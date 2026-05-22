@@ -26,7 +26,7 @@ export type NotificationResponseDto = {
     /**
      * Optional deep-link URL
      */
-    link?: string | null;
+    link?: Record<string, any> | null;
     /**
      * Whether the notification has been read
      */
