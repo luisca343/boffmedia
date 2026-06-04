@@ -2,8 +2,8 @@
 
 import Link from "next/link";
 import { useTranslations } from "next-intl";
-import { BoffButton as Button } from "@/components/ui/primitives/boffmedia/button";
-import { Icon } from "@/components/ui/primitives/boffmedia/icon";
+import { BoffButton as Button } from "@/components/boffmedia/primitives/button";
+import { Icon } from "@/components/boffmedia/primitives/icon";
 
 export function BoffFooter() {
   const t = useTranslations("boffmedia.footer");
@@ -26,7 +26,7 @@ export function BoffFooter() {
           <div className="flex flex-col gap-[1.1rem] max-w-[30ch]">
             <Link href="/" className="inline-flex items-center gap-[0.6rem]">
               <img
-                src="/assets/boff-logo.webp"
+                src="/img/boff-logo.webp"
                 alt=""
                 width={34}
                 height={34}
