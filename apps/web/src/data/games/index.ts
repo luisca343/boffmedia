@@ -2,11 +2,12 @@ import { pokemon } from "./pokemon";
 import { mhwilds } from "./mhwilds";
 import { otros } from "./otros";
 import { minecraft } from "./minecraft";
+import { hytale } from "./hytale";
 import type { GameEntry, LandingCardConfig, ToolEntry } from "./types";
 
 export type { GameEntry, ToolEntry, CategoryEntry, LandingCardConfig, ExternalLinkEntry } from "./types";
 
-const registry: Record<string, GameEntry> = { pokemon, mhwilds, otros, minecraft };
+const registry: Record<string, GameEntry> = { pokemon, mhwilds, otros, minecraft, hytale };
 
 export function getGameEntry(slug: string): GameEntry | undefined {
   return registry[slug];

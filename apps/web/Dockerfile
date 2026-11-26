@@ -20,6 +20,7 @@ COPY packages/pkmn-names/package.json ./packages/pkmn-names/
 # Domain tool packages are `workspace:*` dependencies of apps/web since the
 # tools extraction — without their manifests here, `pnpm install` cannot resolve
 # @boffmedia/tool-kit, /tools-minecraft or /tools-mhwilds and the build dies.
+COPY packages/tools/hytale/package.json ./packages/tools/hytale/
 COPY packages/tools/kit/package.json ./packages/tools/kit/
 COPY packages/tools/battlesim/package.json ./packages/tools/battlesim/
 COPY packages/tools/mewgenics/package.json ./packages/tools/mewgenics/

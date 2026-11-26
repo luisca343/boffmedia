@@ -165,6 +165,22 @@
       "es": "Has agotado tu presupuesto diario de FicusAI. Vuelve a intentarlo mañana.",
       "where": "api/smartrotom/ficusai/ficusai.facade.service.ts"
     },
+    "HYTALE_ENGINE_UNAVAILABLE": {
+      "es": "Esta versión del mapa no está disponible. Inténtalo más tarde.",
+      "where": "api/boffmedia/herramientas/hytale/hytale.service.ts"
+    },
+    "HYTALE_INVALID_SEED": {
+      "es": "La semilla debe ser un entero válido de 64 bits.",
+      "where": "api/boffmedia/herramientas/hytale/hytale.service.ts"
+    },
+    "HYTALE_INVALID_TILE": {
+      "es": "La zona solicitada está fuera de los límites del mapa.",
+      "where": "api/boffmedia/herramientas/hytale/hytale.service.ts"
+    },
+    "HYTALE_WORKER_BUSY": {
+      "es": "El servicio de mapas está ocupado. Inténtalo de nuevo en unos segundos.",
+      "where": "api/boffmedia/herramientas/hytale/hytale.service.ts"
+    },
     "MATCH_AMENDMENT_CONFLICT": {
       "es": "La partida fue corregida por otro administrador. Vuelve a cargarla antes de corregirla de nuevo.",
       "where": "boffmedia/tournaments/services/matches.service.ts"

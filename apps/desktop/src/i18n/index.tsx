@@ -4,6 +4,7 @@ import { configureUi, DEFAULT_LOCALE, isAppLocale, type AppLocale } from "@boffm
 
 import { openUrl } from "../runtime"
 
+import { messages as toolsHytaleMessages } from "@boffmedia/tools-hytale/catalog"
 import { messages as toolsMinecraftMessages } from "@boffmedia/tools-minecraft/catalog"
 import { messages as toolsMhwildsMessages } from "@boffmedia/tools-mhwilds/catalog"
 import { messages as toolsPokemonMessages } from "@boffmedia/tools-pokemon/catalog"
@@ -77,6 +78,7 @@ function flatten(node: unknown, prefix: string, out: Dict): Dict {
 // stopped being readable, and adding one more meant re-indenting all of it.
 // Order is bottom-up — last flattened wins.
 const CATALOGS = [
+  toolsHytaleMessages,
   toolsMinecraftMessages,
   toolsMhwildsMessages,
   toolsPokemonMessages,

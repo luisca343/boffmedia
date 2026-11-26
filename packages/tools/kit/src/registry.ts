@@ -12,7 +12,7 @@ import type { ComponentType, LazyExoticComponent } from "react";
 
 import type { ToolCapability } from "./host";
 
-export type ToolDomain = "minecraft" | "pokemon" | "mhwilds" | "misc";
+export type ToolDomain = "hytale" | "minecraft" | "pokemon" | "mhwilds" | "misc";
 
 /** See `ToolManifest.layout`. */
 export type ToolLayout = "document" | "viewport";

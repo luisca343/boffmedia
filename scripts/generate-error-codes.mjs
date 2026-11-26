@@ -19,6 +19,10 @@ const API_OUT = join(ROOT, 'apps/api/src/common/errors/error-codes.generated.ts'
 const SHARED_OUT = join(ROOT, 'packages/shared/src/errorCodes.generated.ts');
 
 const catalog = JSON.parse(readFileSync(CATALOG, 'utf8'));
+const unexpectedKeys = Object.keys(catalog).filter((key) => key !== '$comment' && key !== 'codes');
+if (unexpectedKeys.length) {
+  throw new Error(`Unexpected error catalog root keys: ${unexpectedKeys.join(', ')}. Put error codes inside "codes".`);
+}
 const codes = Object.keys(catalog.codes).sort();
 
 for (const code of codes) {

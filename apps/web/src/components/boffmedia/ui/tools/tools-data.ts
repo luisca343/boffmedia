@@ -8,7 +8,7 @@ import { hueColorOf, hueStyle, type ToolCardData as UiToolCardData } from "@boff
 export { hueColorOf, hueStyle }
 
 /** Games shown in the v3 tools hub, in order. */
-export const HUB_SLUGS = ["pokemon", "mhwilds", "otros", "minecraft"] as const
+export const HUB_SLUGS = ["pokemon", "mhwilds", "otros", "minecraft", "hytale"] as const
 
 export type HubSlug = (typeof HUB_SLUGS)[number]
 

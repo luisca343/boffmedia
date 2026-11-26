@@ -20,6 +20,7 @@ export interface ToolDomainMeta {
 }
 
 export const TOOL_DOMAIN_META: Record<ToolDomain, ToolDomainMeta> = {
+  hytale: { hue: 190, logoLabel: "H", nameKey: "tools.hytale.gameName", taglineKey: "tools.hytale.description" },
   mhwilds: { hue: 130, logoLabel: "MH", nameKey: "tools.domains.mhwilds.name", taglineKey: "tools.domains.mhwilds.tagline" },
   minecraft: { hue: 145, logoLabel: "M", nameKey: "tools.domains.minecraft.name", taglineKey: "tools.domains.minecraft.tagline" },
   pokemon: { hue: 28, logoLabel: "P", nameKey: "tools.domains.pokemon.name", taglineKey: "tools.domains.pokemon.tagline" },
@@ -28,4 +29,4 @@ export const TOOL_DOMAIN_META: Record<ToolDomain, ToolDomainMeta> = {
 
 /** Section order. Domains absent from the registry are skipped, so this is a
  *  preference, not a promise that all four appear. */
-export const TOOL_DOMAIN_ORDER: ToolDomain[] = ["mhwilds", "minecraft", "pokemon", "misc"]
+export const TOOL_DOMAIN_ORDER: ToolDomain[] = ["mhwilds", "minecraft", "hytale", "pokemon", "misc"]

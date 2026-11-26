@@ -45,6 +45,10 @@ export const ApiErrorCode = {
   EVENT_LIFECYCLE_FORWARD_ONLY: 'EVENT_LIFECYCLE_FORWARD_ONLY',
   EVENT_REOPEN_BLOCKED_BY_RANDOMIZER: 'EVENT_REOPEN_BLOCKED_BY_RANDOMIZER',
   FICUSAI_DAILY_BUDGET_SPENT: 'FICUSAI_DAILY_BUDGET_SPENT',
+  HYTALE_ENGINE_UNAVAILABLE: 'HYTALE_ENGINE_UNAVAILABLE',
+  HYTALE_INVALID_SEED: 'HYTALE_INVALID_SEED',
+  HYTALE_INVALID_TILE: 'HYTALE_INVALID_TILE',
+  HYTALE_WORKER_BUSY: 'HYTALE_WORKER_BUSY',
   MATCH_AMENDMENT_CONFLICT: 'MATCH_AMENDMENT_CONFLICT',
   MATCH_SETTLED_CONCURRENTLY: 'MATCH_SETTLED_CONCURRENTLY',
   MODERATION_AUTHOR_UNKNOWN: 'MODERATION_AUTHOR_UNKNOWN',
@@ -140,6 +144,12 @@ export const API_ERROR_FALLBACK_ES: Record<ApiErrorCode, string> = {
     'No se puede reabrir: el evento tiene un randomizer que ya no es borrador. Ciérralo o elimínalo antes.',
   FICUSAI_DAILY_BUDGET_SPENT:
     'Has agotado tu presupuesto diario de FicusAI. Vuelve a intentarlo mañana.',
+  HYTALE_ENGINE_UNAVAILABLE:
+    'Esta versión del mapa no está disponible. Inténtalo más tarde.',
+  HYTALE_INVALID_SEED: 'La semilla debe ser un entero válido de 64 bits.',
+  HYTALE_INVALID_TILE: 'La zona solicitada está fuera de los límites del mapa.',
+  HYTALE_WORKER_BUSY:
+    'El servicio de mapas está ocupado. Inténtalo de nuevo en unos segundos.',
   MATCH_AMENDMENT_CONFLICT:
     'La partida fue corregida por otro administrador. Vuelve a cargarla antes de corregirla de nuevo.',
   MATCH_SETTLED_CONCURRENTLY:
