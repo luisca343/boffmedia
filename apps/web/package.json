@@ -118,7 +118,8 @@
     "three": "^0.163.0",
     "websocket": "^1.0.35",
     "zod": "^4.4.3",
-    "zustand": "^4.5.0"
+    "zustand": "^4.5.0",
+    "@boffmedia/tools-hytale": "workspace:*"
   },
   "devDependencies": {
     "@boffmedia/tailwind-config": "workspace:*",

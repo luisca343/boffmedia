@@ -1,5 +1,6 @@
 import { getRequestConfig } from 'next-intl/server';
 import { cookies, headers } from 'next/headers';
+import { messages as toolsHytaleMessages } from '@boffmedia/tools-hytale/catalog';
 import { messages as toolsMinecraftMessages } from '@boffmedia/tools-minecraft/catalog';
 import { messages as toolsMhwildsMessages } from '@boffmedia/tools-mhwilds/catalog';
 import { messages as toolsPokemonMessages } from '@boffmedia/tools-pokemon/catalog';
@@ -155,7 +156,7 @@ export default getRequestConfig(async () => {
     // `@boffmedia/ui` owns strings too, on the same rule: the giveaways kit
     // renders them and lives there, so it carries them rather than each host
     // keeping its own copy.
-    return deepMerge(withBattlesim, uiMessages[loc] as DeepMergeable);
+    return deepMerge(deepMerge(withBattlesim, toolsHytaleMessages[loc] as DeepMergeable), uiMessages[loc] as DeepMergeable);
   };
 
   const messages = await load(locale);

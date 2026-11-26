@@ -123,6 +123,7 @@ export default defineConfig({
       "@boffmedia/ui": resolve(__dirname, "../../packages/ui/src"),
       // Tool packages ship TS source too ("Consumed as TS source").
       "@boffmedia/tool-kit": resolve(__dirname, "../../packages/tools/kit/src"),
+      "@boffmedia/tools-hytale": resolve(__dirname, "../../packages/tools/hytale/src"),
       "@boffmedia/tools-minecraft": resolve(__dirname, "../../packages/tools/minecraft/src"),
       // Source, not `dist`, because the published package is CJS-only — its
       // `exports` map has `require` and `default` and no `import`, so Rollup

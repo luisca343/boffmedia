@@ -40,7 +40,8 @@
     "push": "drizzle-kit push",
     "generate-api": "openapi --input http://localhost:34301/api-json --output ./src/generated/api --client axios",
     "generate:models": "openapi --input http://localhost:34301/api-json --output ./src/generated --exportModels true --exportServices false --exportCore false",
-    "generate:shared": "openapi --input http://localhost:34301/api-json --output ../../packages/shared/src --exportModels true --exportServices false --exportCore false",
+    "generate:shared:hytale": "node scripts/generate-hytale-shared.cjs",
+    "generate:shared": "openapi --input http://localhost:34301/api-json --output ../../packages/shared/src --exportModels true --exportServices false --exportCore false && node scripts/generate-hytale-shared.cjs",
     "fix-pnpm": "powershell -ExecutionPolicy Bypass -File ./fix-pnpm.ps1",
     "convert-mod": "ts-node -P scripts/convert-showdown-mod/tsconfig.json scripts/convert-showdown-mod/index.ts",
     "add-regulation": "ts-node -P scripts/add-regulation/tsconfig.json scripts/add-regulation/index.ts"

@@ -78,6 +78,9 @@ jobs:
 
       # Three exporter suites read multi-MB game exports from docs/schem/, which
       # .gitignore excludes. They skip themselves here — see schem-fixtures.ts.
+      - name: tools-hytale
+        run: pnpm --filter @boffmedia/tools-hytale test
+
       - name: tools-minecraft
         run: pnpm --filter @boffmedia/tools-minecraft test
 

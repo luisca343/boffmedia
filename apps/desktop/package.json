@@ -33,7 +33,8 @@
     "@sentry/browser": "^10.73.0",
     "@tauri-apps/api": "^2.1.1",
     "react": "19.2.3",
-    "react-dom": "19.2.3"
+    "react-dom": "19.2.3",
+    "@boffmedia/tools-hytale": "workspace:*"
   },
   "devDependencies": {
     "@tauri-apps/cli": "^2.1.0",

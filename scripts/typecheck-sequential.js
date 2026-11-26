@@ -23,6 +23,7 @@ const PACKAGES = [
   'packages/pokemon-identity',
   'packages/pkmn-names',
   'packages/tools/kit',
+  'packages/tools/hytale',
   'packages/tools/minecraft',
   'packages/tools/mhwilds',
   'packages/tools/pokemon',

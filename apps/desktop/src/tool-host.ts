@@ -9,6 +9,7 @@
 // the tool components and the schematic UI kit, which drags three.js into the
 // startup chunk. `./tools` only holds the declarative manifests plus their
 // `lazy()` component references, so the heavy code stays behind the split.
+import { hytaleTools } from "@boffmedia/tools-hytale/tools"
 import { minecraftTools } from "@boffmedia/tools-minecraft/tools"
 import { mhwildsTools } from "@boffmedia/tools-mhwilds/tools"
 import { pokemonTools } from "@boffmedia/tools-pokemon/tools"
@@ -531,6 +532,7 @@ void loadToolApiBaseUrl()
 // The Tools hub renders from the registry, so a domain package becomes visible
 // by being registered here and nowhere else.
 registerTools([
+  ...hytaleTools,
   ...minecraftTools,
   ...mhwildsTools,
   ...pokemonTools,

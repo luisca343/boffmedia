@@ -53,6 +53,8 @@ lint-typecheck:
   script:
     - pnpm --filter api exec tsc --noEmit
     - pnpm --filter web exec tsc --noEmit
+    - pnpm --filter @boffmedia/tools-hytale type-check
+    - pnpm --filter @boffmedia/tools-hytale test
   rules:
     - if: $CI_COMMIT_BRANCH == "master"
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
@@ -97,6 +99,7 @@ build-web:
       changes:
         - apps/web/**/*
         - packages/shared/**/*
+        - packages/tools/**/*
         - public/**/*
         - pnpm-lock.yaml
         - pnpm-workspace.yaml
@@ -136,6 +139,7 @@ build-api:
       changes:
         - apps/api/**/*
         - packages/shared/**/*
+        - packages/tools/**/*
         - public/**/*
         - pnpm-lock.yaml
         - pnpm-workspace.yaml
