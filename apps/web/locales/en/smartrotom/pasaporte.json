@@ -52,6 +52,8 @@
       }
     },
     "carne": {
+      "loadError": "The official trainer card could not be loaded.",
+      "retry": "Try again",
       "eyebrow": "Identity Document · Visa",
       "title": "Official Trainer Card",
       "bandAuthority": "GOBIERNO DE TERAS · BORDER OFFICE",

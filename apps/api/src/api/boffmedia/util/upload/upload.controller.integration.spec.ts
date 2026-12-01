@@ -76,6 +76,41 @@ describe('UploadController — integration (ValidationPipe + GlobalExceptionFilt
 
   beforeEach(() => jest.clearAllMocks());
 
+  it('uses metadata supplied after the file part without writing it in Multer', async () => {
+    const uploadFile = jest.mocked(mockFacade.uploadFile!);
+    uploadFile.mockResolvedValue({
+      filename: 'capture.txt',
+      path: '/uploads/captures/capture.txt',
+      url: '/uploads/captures/capture.txt',
+      size: 7,
+      mimetype: 'text/plain',
+    });
+    const buffer = Buffer.from('capture');
+
+    await request(app.getHttpServer())
+      .post('/upload/file')
+      .attach('file', buffer, 'upload.txt')
+      .field('path', 'captures')
+      .field('filename', 'capture.txt')
+      .expect(201);
+
+    expect(mockFacade.uploadFile).toHaveBeenCalledWith({
+      file: expect.objectContaining({ buffer, originalname: 'upload.txt' }),
+      path: 'captures',
+      filename: 'capture.txt',
+      actor: expect.objectContaining({ userId: 1 }),
+    });
+    expect(uploadFile.mock.calls[0][0].file.path).toBeUndefined();
+  });
+
+  it('rejects files over the multipart limit before the service runs', async () => {
+    await request(app.getHttpServer())
+      .post('/upload/file')
+      .attach('file', Buffer.alloc(10 * 1024 * 1024 + 1), 'oversize.txt')
+      .expect(413);
+    expect(mockFacade.uploadFile).not.toHaveBeenCalled();
+  });
+
   // ── DELETE /upload/file ───────────────────────────────────────────────────
 
   describe('DELETE /upload/file', () => {

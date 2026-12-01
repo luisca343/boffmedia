@@ -9,7 +9,7 @@ import type {
   LootboxConfigEntity,
   OpenLootBoxResponseDto,
 } from "@boffmedia/shared"
-import { rotomGETOrThrow, rotomPOSTOrThrow } from "@/services/boffAPI"
+import { rotomAuthedGETOrThrow, rotomGETOrThrow, rotomPOSTOrThrow } from "@/services/boffAPI"
 import { useRotomUuid } from "@/components/smartrotom/behavior/useRotomUuid"
 import { darCaja } from "@/services/mcef/mcefApi"
 
@@ -48,7 +48,7 @@ export function useArcadeInventory() {
   const uuid = useArcadeUuid()
   return useQuery({
     queryKey: arcadeKeys.inventory(uuid ?? ""),
-    queryFn: () => rotomGETOrThrow<ArcadeInventoryResponse>(`/arcade/inventory/${uuid}`),
+    queryFn: () => rotomAuthedGETOrThrow<ArcadeInventoryResponse>(`/arcade/inventory/${uuid}`),
     enabled: Boolean(uuid),
   })
 }

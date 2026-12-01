@@ -36,14 +36,6 @@ export class JwtAuthGuard extends AuthGuard('jwt') {
     ]);
     if (isPublic) return true;
 
-    // Infra routes served by library controllers we can't decorate with
-    // @Public() (Prometheus /metrics). Swagger (/api-json) and static /public
-    // are served outside the Nest router, so they already bypass this guard.
-    const req = context.switchToHttp().getRequest();
-    if (typeof req?.url === 'string' && req.url.split('?')[0] === '/metrics') {
-      return true;
-    }
-
     return super.canActivate(context);
   }
 

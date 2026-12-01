@@ -21,7 +21,8 @@ export class MetricsMiddleware implements NestMiddleware {
     const start = Date.now();
     res.on('finish', () => {
       const duration = Date.now() - start;
-      const route = (req.route?.path as string | undefined) ?? req.path;
+      const route =
+        typeof req.route?.path === 'string' ? req.route.path : 'unmatched';
       const labels = {
         method: req.method,
         route,

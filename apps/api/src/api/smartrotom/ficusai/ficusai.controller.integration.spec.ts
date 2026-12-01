@@ -27,6 +27,7 @@ const mockFacade = {
 };
 
 const VALID_UUID = '67d9b543-5ac9-41e1-a8a5-20d7689e24a4';
+const SECOND_UUID = '6191dc53-81b9-4fdd-8bc8-1e2229d72fc7';
 
 const SAMPLE_MESSAGE = {
   sender: 'user',
@@ -96,6 +97,26 @@ describe('FicusAIController — integration (ValidationPipe + GlobalExceptionFil
 
   beforeEach(() => {
     jest.resetAllMocks();
+  });
+
+  it.each(['messages', 'stats'])(
+    'rejects requests for another player’s %s',
+    async (route) => {
+      await request(app.getHttpServer())
+        .get(`/smartrotom/ficusai/${route}`)
+        .query({ uuid: SECOND_UUID })
+        .expect(403);
+      expect(mockFacade.getMessages).not.toHaveBeenCalled();
+      expect(mockFacade.getUserMessageCount).not.toHaveBeenCalled();
+    },
+  );
+
+  it('never starts a conversation request for a different player', async () => {
+    await request(app.getHttpServer())
+      .post('/smartrotom/ficusai/send')
+      .send({ uuid: SECOND_UUID, server: 'server-1', mensaje: SAMPLE_MESSAGE })
+      .expect(403);
+    expect(mockFacade.sendMessage).not.toHaveBeenCalled();
   });
 
   // ── GET /smartrotom/ficusai/health ────────────────────────────────────────

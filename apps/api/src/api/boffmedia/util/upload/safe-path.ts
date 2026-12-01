@@ -1,29 +1,8 @@
 import { BadRequestException } from '@nestjs/common';
+import { randomUUID } from 'crypto';
 import { basename, resolve, sep } from 'path';
 
 import { uploadsPath } from '@/config/paths';
-
-/**
- * Path safety for the upload module.
- *
- * These are plain functions, not repository methods, because multer's
- * `diskStorage` callbacks are static configuration on the controller — they run
- * outside Nest's DI *and* before the global `ValidationPipe`, so a DTO
- * constraint cannot protect them. Every guard here therefore has to be callable
- * from that context.
- *
- * The attack this closes: multer writes to `join(destination, filename)` the
- * moment the body streams in. A `filename` of `../../../public/evil.html` put
- * the bytes outside the uploads root immediately. `validateFilename()` in
- * FileUploadService *does* reject a filename containing a separator, but it runs
- * afterwards and throws — so the rename that would have pulled the file back
- * into the root never happened, and the attacker's file stayed where it landed.
- *
- * `..` is the only real escape: `join(root, '/etc/passwd')` yields
- * `root/etc/passwd`, so an absolute segment is harmless. Both are rejected
- * anyway, and `assertWithinUploads` re-checks the resolved result so a future
- * edit to either regex cannot silently reopen the hole.
- */
 
 /**
  * A subdirectory under the uploads root: lowercase segments, at most four deep.
@@ -34,6 +13,7 @@ const SUBDIR_RE = /^[a-z0-9][a-z0-9_-]*(?:\/[a-z0-9][a-z0-9_-]*){0,3}$/;
 
 /** A single filename: no separators, no leading dot, one extension. */
 const FILENAME_RE = /^[A-Za-z0-9][A-Za-z0-9._-]{0,119}$/;
+const WINDOWS_DEVICE_RE = /^(?:con|prn|aux|nul|com[0-9]|lpt[0-9])(?:\.|$)/i;
 
 /** Extensions we are willing to write, whatever the client claims. */
 export const ALLOWED_IMAGE_EXTENSIONS = new Set([
@@ -62,12 +42,11 @@ const IMAGE_MAGIC: ReadonlyArray<{
   { ext: '.jpg', test: (b) => b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff },
   {
     ext: '.png',
-    test: (b) =>
-      b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47,
+    test: (b) => b.subarray(0, 8).toString('hex') === '89504e470d0a1a0a',
   },
   {
     ext: '.gif',
-    test: (b) => b.subarray(0, 3).toString('latin1') === 'GIF',
+    test: (b) => /^(GIF87a|GIF89a)$/.test(b.subarray(0, 6).toString('latin1')),
   },
   {
     ext: '.webp',
@@ -91,7 +70,11 @@ export function safeSubdir(raw: unknown): string | undefined {
   const value = first(raw);
   if (!value) return undefined;
 
-  if (!SUBDIR_RE.test(value)) {
+  if (
+    value.length > 128 ||
+    !SUBDIR_RE.test(value) ||
+    value.split('/').some((segment) => WINDOWS_DEVICE_RE.test(segment))
+  ) {
     throw new BadRequestException(
       'Invalid upload path: use lowercase folder names such as "profiles" or "blog/images"',
     );
@@ -101,10 +84,8 @@ export function safeSubdir(raw: unknown): string | undefined {
 
 /**
  * Derives the name to write. A client name is kept when it is already safe —
- * the web sends `${userId}-${Date.now()}.jpg` and callers read the returned
- * `url`, so preserving it costs nothing — but it is reduced to a bare basename
- * first and must carry an allowed extension. Anything else gets a generated
- * name rather than an error, so a caller with an odd filename still succeeds.
+ * the web sends `${userId}-${Date.now()}.jpg`. A missing name is generated
+ * with a UUID and retains the source extension if it is allowed.
  */
 export function safeFilename(
   raw: unknown,
@@ -120,6 +101,7 @@ export function safeFilename(
       bare !== requested ||
       !FILENAME_RE.test(bare) ||
       bare.includes('..') ||
+      WINDOWS_DEVICE_RE.test(bare) ||
       !allowed.has(extensionOf(bare))
     ) {
       throw new BadRequestException(
@@ -131,7 +113,7 @@ export function safeFilename(
 
   const ext = extensionOf(basename(originalName ?? ''));
   const safeExt = allowed.has(ext) ? ext : '.bin';
-  return `${Date.now()}-${Math.round(Math.random() * 1e9)}${safeExt}`;
+  return `${randomUUID()}${safeExt}`;
 }
 
 /**
@@ -181,21 +163,8 @@ export function resolveWithinUploads(
   return target;
 }
 
-/** Throws unless `candidate` is inside the uploads root. */
-export function assertWithinUploads(candidate: string): string {
-  const root = resolve(uploadsPath());
-  const target = resolve(candidate);
-
-  if (target !== root && !target.startsWith(root + sep)) {
-    throw new BadRequestException('Invalid upload location');
-  }
-  return target;
-}
-
 /**
- * Confirms the bytes are actually the image type the extension claims. Called
- * after the file is on disk (multer streams it) but before it is accepted, so a
- * mismatch is deleted rather than served.
+ * Identifies supported image signatures before publication.
  */
 export function sniffImageExtension(head: Buffer): string | null {
   for (const candidate of IMAGE_MAGIC) {

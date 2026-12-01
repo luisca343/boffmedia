@@ -112,7 +112,7 @@ export class StarbankTransactionService {
     }
 
     // Check sufficient balance
-    if (fromAccount.balance < transferDto.amount) {
+    if (!idempotencyKey && fromAccount.balance < transferDto.amount) {
       throw new ConflictException({
         message: 'Insufficient balance',
         code: ApiErrorCode.BANK_INSUFFICIENT_FUNDS,
@@ -132,6 +132,13 @@ export class StarbankTransactionService {
     const result = await this.transactionRepository.create(transactionData);
 
     if (!result.success) {
+      if (result.message === 'Insufficient balance') {
+        throw new ConflictException({
+          message: result.message,
+          code: ApiErrorCode.BANK_INSUFFICIENT_FUNDS,
+          userMessage: 'Saldo insuficiente.',
+        });
+      }
       // The repository re-checks under a row lock (authoritative against races);
       // surface its business message rather than a generic 500.
       throw new ConflictException({

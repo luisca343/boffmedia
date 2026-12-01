@@ -10,10 +10,12 @@ import { PassportPhoto } from "../PassportPhoto"
 import { Card, HoloStamp, Mrz, PageHead, SectionLabel, Skeleton, Stat } from "../ui"
 
 export function Identidad({
+  uuid,
   profile,
   stats,
   loading,
 }: {
+  uuid: string | null
   profile?: Passport | null
   stats?: MinecraftStats | null
   loading: boolean
@@ -29,7 +31,9 @@ export function Identidad({
       <>
         <PageHead eyebrow={t("identidad.eyebrow")} title={t("identidad.title")} />
         <div className="flex gap-[1.125rem]">
-          <Skeleton className="h-[12.5rem] w-[7.5rem]" />
+          <div className="flex-none w-[7.5rem]">
+            <PassportPhoto uuid={uuid} />
+          </div>
           <div className="grid flex-1 grid-cols-2 gap-[0.5625rem]">
             {Array.from({ length: 4 }, (_, i) => (
               <Skeleton key={i} className="h-[4.625rem]" />
@@ -50,7 +54,7 @@ export function Identidad({
       <div className="flex items-start gap-[1.125rem]">
         <div className="flex-none text-center">
           <div className="rounded-[10px] border border-ps-ink/22 bg-white/40 p-1.5 shadow-[inset_0_0_10px_rgba(80,60,30,.12)]">
-            <PassportPhoto uuid={profile?.uuid} />
+            <PassportPhoto uuid={uuid} />
           </div>
           <p className="mt-[0.4375rem] font-ps-ceremony text-[0.9375rem]">{profile?.username ?? "—"}</p>
           <p className="font-ps-mono text-[0.625rem] tracking-[.08em] text-ps-ink-faint">{profile?.title ?? ""}</p>

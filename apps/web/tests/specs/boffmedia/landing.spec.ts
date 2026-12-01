@@ -30,3 +30,16 @@ test.describe("Landing page", () => {
     await expect(landingPage.featuredSectionHeading).toBeVisible()
   })
 })
+
+test.describe("Localized client navigation", () => {
+  test.use({ locale: "es-ES" })
+
+  test("loads the download catalog when navigating from the landing page", async ({ landingPage, page }) => {
+    await landingPage.goto()
+    await page.evaluate(() => { document.documentElement.dataset.routeNavigation = "landing" })
+    await page.locator('a[href="/app"]:visible').first().click()
+
+    await expect(page.getByRole("heading", { name: "Descarga la app", exact: true })).toBeVisible()
+    await expect(page.locator("html")).toHaveAttribute("data-route-navigation", "landing")
+  })
+})

@@ -131,6 +131,33 @@ describe('parseEnv', () => {
     ).not.toThrow();
   });
 
+  it.each([
+    undefined,
+    'http://api.example.org',
+    'https://api.example.org/releases',
+    'https://id:secret@api.example.org',
+    'https://api.example.org?debug=1',
+  ])('rejects an invalid production Desktop update origin (%s)', (origin) => {
+    expect(() =>
+      parseEnv({
+        ...validEnv(),
+        NODE_ENV: 'production',
+        WEB_URL: 'https://www.example.org',
+        DESKTOP_UPDATE_BASE_URL: origin,
+      }),
+    ).toThrow(/DESKTOP_UPDATE_BASE_URL/);
+  });
+
+  it('normalizes a valid production Desktop update origin', () => {
+    const parsed = parseEnv({
+      ...validEnv(),
+      NODE_ENV: 'production',
+      WEB_URL: 'https://www.example.org',
+      DESKTOP_UPDATE_BASE_URL: 'https://API.example.org:443/',
+    });
+    expect(parsed.DESKTOP_UPDATE_BASE_URL).toBe('https://api.example.org');
+  });
+
   it('exports the schema so the .env.example gate can read its key list', () => {
     // scripts/check-env-example.mjs walks this shape. If the export shape
     // changes, that gate stops finding keys — and a gate that finds nothing

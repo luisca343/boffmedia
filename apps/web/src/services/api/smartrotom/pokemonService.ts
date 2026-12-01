@@ -305,7 +305,7 @@ export class PokemonService {
    * Refresh sprite manifest
    */
   static refreshSpriteManifest() {
-    return rotomAuthedPOST("/pokemon/sprites/refresh", {});
+    return rotomAuthedPOST<{ count: number }>("/pokemon/sprites/refresh", {});
   }
 
   /**

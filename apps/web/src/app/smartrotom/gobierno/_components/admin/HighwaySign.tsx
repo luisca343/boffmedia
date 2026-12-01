@@ -1,11 +1,11 @@
-import { Icon, type IconName } from "../ui"
+import { Icon, type IconName } from "../ui/Icon"
 
 /**
  * A literal reproduction of a highway sign — road-class liveries are real-world colours,
  * not this design system's palette, so raw hex/gradients here are the sanctioned
  * exception to the gt-token-only rule (SMARTROTOM_V3 hard rule #3). Kept as inline
  * `style` only (no Tailwind classes) because this component is also rendered inside the
- * `/smartrotom/cartel` edge `ImageResponse` route, which cannot resolve Tailwind or
+ * `/smartrotom/cartel` `ImageResponse` route, which cannot resolve Tailwind or
  * `.gt-app` CSS custom properties.
  */
 export type CartelRoadType = "autopista" | "nacional" | "comarcal" | "rural"
@@ -84,6 +84,12 @@ const DIR_ICON: Record<string, IconName> = {
   right: "arrowRight",
 }
 
+const DIR_TEXT: Record<string, string> = {
+  down: "↓",
+  left: "←",
+  right: "→",
+}
+
 /** Edit-time form state: `dist` is the raw <Field> string, converted to number on save. */
 export type CartelDestinationInput = { dest: string; dist: string; dir: string }
 
@@ -96,12 +102,14 @@ export function HighwaySign({
   destinations = [],
   unit = "bq",
   width = 440,
+  renderImage = false,
 }: {
   type?: string
   highway?: string
   destinations?: CartelDestinationDisplay[]
   unit?: string
   width?: number
+  renderImage?: boolean
 }) {
   const t = SIGN_THEMES[type as CartelRoadType] || SIGN_THEMES.autopista
   const dests = destinations.length ? destinations : [{ dest: "", dist: "", dir: "recto" }]
@@ -109,6 +117,8 @@ export function HighwaySign({
   return (
     <div
       style={{
+        display: "flex",
+        flexDirection: "column",
         width,
         background: t.bg,
         borderRadius: 14,
@@ -123,7 +133,7 @@ export function HighwaySign({
       }}
     >
       <div style={{ height: 7, background: t.trim }} />
-      <div style={{ padding: "16px 18px 0" }}>
+      <div style={{ display: "flex", flexDirection: "column", padding: "16px 18px 0" }}>
         <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 14 }}>
           <div
             style={{
@@ -163,16 +173,18 @@ export function HighwaySign({
               <span style={{ display: "flex", alignItems: "center", gap: 12, minWidth: 0, flex: "1 1 auto" }}>
                 <span
                   style={{
-                    display: "grid",
-                    placeItems: "center",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
                     width: 30,
                     height: 30,
                     borderRadius: "50%",
                     background: t.arrowBg,
+                    fontSize: 18,
                     flex: "0 0 auto",
                   }}
                 >
-                  <Icon name={DIR_ICON[d.dir] || "arrowUp"} size={18} />
+                  {renderImage ? (DIR_TEXT[d.dir] || "↑") : <Icon name={DIR_ICON[d.dir] || "arrowUp"} size={18} />}
                 </span>
                 <span
                   style={{
@@ -190,6 +202,7 @@ export function HighwaySign({
               {d.dist !== "" && d.dist != null && (
                 <span
                   style={{
+                    display: "flex",
                     fontWeight: 800,
                     fontSize: 17,
                     background: t.distBg,
@@ -200,7 +213,7 @@ export function HighwaySign({
                     fontVariantNumeric: "tabular-nums",
                   }}
                 >
-                  {d.dist} {unit}
+                  {`${d.dist} ${unit}`}
                 </span>
               )}
             </div>

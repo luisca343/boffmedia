@@ -19,6 +19,7 @@ import { ConfigModule } from '@nestjs/config';
 import { env } from './config/env';
 import { PrometheusModule } from '@willsoto/nestjs-prometheus';
 import { METRICS_PATH } from '@/_utils/metrics/metrics.constants';
+import { MetricsController } from '@/_utils/metrics/metrics.controller';
 import { MetricsMiddleware } from './_utils/metrics/metrics.middleware';
 import { SmartRotomAppsModule } from '@api/smartrotom/apps/apps.module';
 import { SmartRotomUsersModule } from '@api/smartrotom/users/users.module';
@@ -90,26 +91,13 @@ import { publicPath } from '@/config/paths';
     // Global: provides AuditService/AuditRepository to every module, including
     // the ones that reach an audit writer transitively without knowing it.
     AuditModule,
-    // The module owns this route, so no Nest guard or @Public() decorator
-    // applies to it: METRICS_PATH is unauthenticated wherever the port is
-    // reachable. It must be restricted at the reverse proxy — Prometheus
-    // scrapes it over the Docker bridge (172.17.0.1:34301), never the public
-    // edge. Tracked in docs/infrastructure-integration-plan.md.
     PrometheusModule.register({
       defaultMetrics: { enabled: true },
       path: METRICS_PATH,
+      controller: MetricsController,
     }),
-    // Rate limiting: 120 requests/minute, enforced in two layers.
-    //
-    // `GlobalThrottlerGuard` (below) covers every SIGNED-IN caller, keyed on the
-    // account. It skips anonymous and mod traffic, because behind the Next.js
-    // proxy there is no usable per-caller IP to key those on — the reason this
-    // was previously left per-route. Long-lived SSE/tool streams are one request
-    // each, so they sit far inside the limit.
-    //
-    // Routes that must limit ANONYMOUS callers still carry their own
-    // `@Throttle` (auth, invite redemption, suggestions, tool aggregations),
-    // since the global guard cannot see them.
+    // Default per-route limit. The global guard uses account IDs and uses a
+    // validated proxy chain for anonymous traffic when ingress is configured.
     ThrottlerModule.forRoot([{ ttl: 60_000, limit: 120 }]),
     // Daily purge of notifications, audit trails, expired invites and note
     // versions. Housekeeping only — every read path is correct without it.

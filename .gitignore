@@ -34,6 +34,15 @@ docs/handoffs/**
 .env.janus
 
 docs/**
+!docs/guia/
+!docs/guia/*.md
+!docs/guia/ficus-simulator-repeticiones.excalidraw
+!docs/guia/herramientas/
+!docs/guia/herramientas/*.md
+!docs/guia/smartrotom/
+!docs/guia/smartrotom/*.md
+!docs/guia/fixtures/
+!docs/guia/fixtures/packs.mjs
 
 # VGC training data (too large for git)
 *.parquet

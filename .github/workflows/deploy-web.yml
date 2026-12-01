@@ -19,9 +19,7 @@ on:
       - 'pnpm-workspace.yaml'
 
 jobs:
-  # Load-bearing for the web image specifically: next.config.mjs sets
-  # typescript.ignoreBuildErrors, so the build below succeeds with real type
-  # errors. This job is the only thing that fails on them.
+  # Reuse the workspace and API integration checks before the image build.
   validate:
     uses: ./.github/workflows/validate.yml
 

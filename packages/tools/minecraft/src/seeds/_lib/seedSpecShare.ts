@@ -14,11 +14,8 @@
  * half-populated spec.
  */
 
-import * as pakoModule from "pako";
+import { deflate, inflate } from "pako";
 import type { UiSpec } from "../_spec/model";
-
-// Handle both ESM and CommonJS imports of pako
-const pako = (pakoModule as { default?: typeof pakoModule } & typeof pakoModule).default || pakoModule;
 
 /** Current encoding version. Bump this if the format changes. */
 const SHARE_LINK_VERSION = 1;
@@ -45,7 +42,7 @@ export function encodeSpec(spec: UiSpec): string {
   try {
     const json = JSON.stringify(spec);
     const jsonBytes = new TextEncoder().encode(json);
-    const compressed = pako.deflate(jsonBytes);
+    const compressed = deflate(jsonBytes);
 
     // Prepend version byte
     const withVersion = new Uint8Array(1 + compressed.length);
@@ -123,7 +120,7 @@ export function decodeSpec(encoded: string): UiSpec {
 
     let jsonBytes: Uint8Array;
     try {
-      jsonBytes = pako.inflate(compressed);
+      jsonBytes = inflate(compressed);
     } catch (err) {
       throw new SpecShareError(
         "The share link data is corrupted. Please verify the link and try again."

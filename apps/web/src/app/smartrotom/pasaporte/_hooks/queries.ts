@@ -1,6 +1,7 @@
 "use client"
 
 import { useQuery } from "@tanstack/react-query"
+import { useSession } from "next-auth/react"
 import type {
   PasaporteLogroEntity,
   PasaporteProfileEntity,
@@ -13,7 +14,7 @@ import type {
 } from "@boffmedia/shared"
 import { PasaporteService } from "@/services/api/smartrotom/pasaporteService"
 import { type MinecraftStats } from "@/services/api/smartrotom/playerService"
-import { rotomGETOrThrow, rotomPOSTOrThrow, wingullPOSTOrThrow } from "@/services/boffAPI"
+import { ApiError, rotomAuthedGETOrThrow, rotomPOSTOrThrow, wingullPOSTOrThrow } from "@/services/boffAPI"
 import { useRotomUuid } from "@/components/smartrotom/behavior/useRotomUuid"
 
 /** The SmartRotom uuid every passport route is keyed by. `null` until signed in. */
@@ -32,10 +33,27 @@ export const pasaporteKeys = {
   replay: (uuid: string, replayId: number) => ["pasaporte", "replay", uuid, replayId] as const,
 }
 
+// An optional-auth read returns 404 when it cannot identify the owner of an
+// unissued passport. Try once with a renewed session before surfacing it.
+function mayNeedSessionRefresh(error: unknown) {
+  return error instanceof ApiError && (error.statusCode === 401 || error.statusCode === 404)
+}
+
 export function usePassportProfile(uuid?: string | null) {
+  const { update } = useSession()
   return useQuery({
     queryKey: pasaporteKeys.profile(uuid ?? ""),
-    queryFn: () => PasaporteService.getProfile(uuid!),
+    queryFn: async () => {
+      try {
+        return await PasaporteService.getProfile(uuid!)
+      } catch (error) {
+        if (!mayNeedSessionRefresh(error)) throw error
+        const renewed = await update({})
+        if (!renewed?.user?.accessToken || renewed.user.smartRotomUser?.uuid !== uuid) throw error
+        return PasaporteService.getProfile(uuid!)
+      }
+    },
+    retry: (attempt, error) => !mayNeedSessionRefresh(error) && attempt < 2,
     enabled: !!uuid,
   })
 }
@@ -99,12 +117,12 @@ export function useLedger(uuid?: string | null) {
   return useQuery({
     queryKey: pasaporteKeys.ledger(uuid ?? ""),
     queryFn: async () => {
-      const accounts = await rotomGETOrThrow<StarBankAccount[]>(`/starbank/accounts/${uuid}`)
+      const accounts = await rotomAuthedGETOrThrow<StarBankAccount[]>(`/starbank/accounts/${uuid}`)
       const accountIds = accounts.map((a) => a.id)
 
       const perAccount = await Promise.all(
         accountIds.map((id) =>
-          rotomGETOrThrow<StarBankTransaction[]>(`/starbank/transactions/${id}?limit=100`),
+          rotomAuthedGETOrThrow<StarBankTransaction[]>(`/starbank/transactions/${id}?limit=100`),
         ),
       )
 

@@ -1,19 +1,29 @@
-import { Injectable, Inject } from '@nestjs/common';
+import {
+  ConflictException,
+  ForbiddenException,
+  Injectable,
+  Inject,
+  PayloadTooLargeException,
+} from '@nestjs/common';
 import { MySql2Database } from 'drizzle-orm/mysql2';
-import { eq, and, isNull, gte, sql } from 'drizzle-orm';
+import { eq, and, isNull, sql } from 'drizzle-orm';
 import { DRIZZLE } from '@api/_utils/drizzle/drizzle.module';
 import {
   boffMediaUploads,
   BoffMediaUpload,
 } from '@/_db/schema/BoffMediaUploads';
+import { packBlobUploadUsage } from '@/_db/schema/Packs';
+import { boffMediaUsers } from '@/_db/schema/BoffMedia';
+import { env } from '@/config/env';
+
+type UploadReader = Pick<MySql2Database<Record<string, never>>, 'select'>;
 
 /**
  * Track which Boffmedia user uploaded which file. Files written before this table
  * exists have no row and are treated as legacy — admin-only access per the schema
  * comment.
  *
- * `subdir` is always validated by the service and stored as-is; `filename` is
- * already sanitised by multer's storage engine. The unique index on
+ * The service validates both parts of the location. The unique index on
  * (subdir, filename) enforces that a re-upload to the same location will
  * conflict at the DB level rather than silently inheriting the old owner.
  */
@@ -24,10 +34,8 @@ export class UploadsRepository {
   ) {}
 
   /**
-   * Record a newly uploaded file and its owner.
-   *
-   * Throws on a duplicate (subdir, filename) pair — the caller must check
-   * whether a file already exists on disk and handle it before calling this.
+   * Reserve the location and quota before publishing. A failed publication
+   * rolls back the row while the unique index serializes competing destinations.
    */
   async registerUpload(
     ownerUserId: number,
@@ -35,19 +43,77 @@ export class UploadsRepository {
     filename: string,
     mimetype: string,
     size: number,
-  ): Promise<BoffMediaUpload> {
-    const rows = await this.db
-      .insert(boffMediaUploads)
-      .values({
-        ownerUserId,
-        subdir,
-        filename,
-        mimetype,
-        size,
-      })
-      .$returningId();
+    publish: () => Promise<void>,
+  ): Promise<void> {
+    await this.db.transaction(async (tx) => {
+      await this.lockAndCheckQuota(tx, ownerUserId, size);
 
-    return this.findById(rows[0].id);
+      try {
+        await tx.insert(boffMediaUploads).values({
+          ownerUserId,
+          subdir,
+          filename,
+          mimetype,
+          size,
+        });
+      } catch (error) {
+        const e = error as NodeJS.ErrnoException & {
+          cause?: NodeJS.ErrnoException;
+        };
+        if (e.code === 'ER_DUP_ENTRY' || e.cause?.code === 'ER_DUP_ENTRY') {
+          throw new ConflictException(
+            'An upload already exists at this location',
+          );
+        }
+        throw error;
+      }
+      await publish();
+    });
+  }
+
+  /** Bill each received blob against the same budget as ordinary uploads. */
+  async registerBlobUpload(
+    ownerUserId: number,
+    size: number,
+    publish: () => Promise<void>,
+  ): Promise<void> {
+    await this.db.transaction(async (tx) => {
+      const day = await this.lockAndCheckQuota(tx, ownerUserId, size);
+      await tx
+        .insert(packBlobUploadUsage)
+        .values({ userId: ownerUserId, day, size })
+        .onDuplicateKeyUpdate({
+          set: { size: sql`${packBlobUploadUsage.size} + ${size}` },
+        });
+      await publish();
+    });
+  }
+
+  private async lockAndCheckQuota(
+    tx: UploadReader,
+    ownerUserId: number,
+    size: number,
+  ): Promise<string> {
+    const [owner] = await tx
+      .select({ id: boffMediaUsers.id })
+      .from(boffMediaUsers)
+      .where(eq(boffMediaUsers.id, ownerUserId))
+      .for('update');
+    if (!owner) throw new ForbiddenException('Upload owner does not exist');
+
+    const day = new Date().toISOString().slice(0, 10);
+    const quota = env.UPLOAD_DAILY_QUOTA_MB * 1024 * 1024;
+    if (
+      quota > 0 &&
+      (await this.getDailyUploadSizeBytes(ownerUserId, tx, day)) + size > quota
+    ) {
+      throw new PayloadTooLargeException({
+        message: 'Daily upload quota exceeded',
+        userMessage:
+          'Has alcanzado el límite de subidas diarias. Inténtalo mañana.',
+      });
+    }
+    return day;
   }
 
   /**
@@ -88,41 +154,17 @@ export class UploadsRepository {
   }
 
   /**
-   * Fetch an upload by id.
+   * Count bytes uploaded during the UTC day, including files since deleted.
    */
-  private async findById(id: number): Promise<BoffMediaUpload> {
-    const result = await this.db
-      .select()
-      .from(boffMediaUploads)
-      .where(eq(boffMediaUploads.id, id))
-      .limit(1);
+  async getDailyUploadSizeBytes(
+    ownerUserId: number,
+    db: UploadReader = this.db,
+    day = new Date().toISOString().slice(0, 10),
+  ): Promise<number> {
+    const startSeconds = Date.parse(day) / 1000;
+    const endSeconds = startSeconds + 86400;
 
-    if (result.length === 0) {
-      throw new Error(`Upload not found: ${id}`);
-    }
-    return result[0];
-  }
-
-  /**
-   * Calculate total bytes uploaded by a user in the current UTC day (A17: daily quota tracking).
-   * Returns the sum of all non-deleted uploads with createdAt in today's date range.
-   */
-  async getDailyUploadSizeBytes(ownerUserId: number): Promise<number> {
-    // Calculate today's start and end in UTC
-    const now = new Date();
-    const dayStart = new Date(
-      Date.UTC(
-        now.getUTCFullYear(),
-        now.getUTCMonth(),
-        now.getUTCDate(),
-        0,
-        0,
-        0,
-        0,
-      ),
-    );
-
-    const result = await this.db
+    const [result] = await db
       .select({
         totalSize: sql<number>`COALESCE(SUM(${boffMediaUploads.size}), 0)`,
       })
@@ -130,11 +172,21 @@ export class UploadsRepository {
       .where(
         and(
           eq(boffMediaUploads.ownerUserId, ownerUserId),
-          isNull(boffMediaUploads.deletedAt),
-          gte(boffMediaUploads.createdAt, dayStart),
+          sql`UNIX_TIMESTAMP(${boffMediaUploads.createdAt}) >= ${startSeconds}`,
+          sql`UNIX_TIMESTAMP(${boffMediaUploads.createdAt}) < ${endSeconds}`,
         ),
       );
 
-    return result.length > 0 ? result[0].totalSize || 0 : 0;
+    const [blobs] = await db
+      .select({ size: packBlobUploadUsage.size })
+      .from(packBlobUploadUsage)
+      .where(
+        and(
+          eq(packBlobUploadUsage.userId, ownerUserId),
+          eq(packBlobUploadUsage.day, day),
+        ),
+      );
+
+    return Number(result?.totalSize ?? 0) + (blobs?.size ?? 0);
   }
 }

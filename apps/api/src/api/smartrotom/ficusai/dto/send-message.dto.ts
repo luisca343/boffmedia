@@ -1,6 +1,12 @@
 import { BaseDto } from '@api/_utils/dto/base.dto';
 import { ApiProperty } from '@nestjs/swagger';
-import { IsString, IsUUID, ValidateNested, IsNotEmpty } from 'class-validator';
+import {
+  IsDefined,
+  IsString,
+  IsUUID,
+  ValidateNested,
+  IsNotEmpty,
+} from 'class-validator';
 import { Type } from 'class-transformer';
 import { FicusMessageContentDto } from './ficus-message-content.dto';
 
@@ -26,6 +32,7 @@ export class SendMessageDto extends BaseDto {
     description: 'Message content to send',
     type: FicusMessageContentDto,
   })
+  @IsDefined()
   @ValidateNested()
   @Type(() => FicusMessageContentDto)
   mensaje: FicusMessageContentDto;

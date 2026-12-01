@@ -12,7 +12,8 @@ import { UiRuntimeClient } from "@/lib/UiRuntimeClient"
 
 
 import { NextIntlClientProvider } from "next-intl"
-import { getLocale, getMessages } from "next-intl/server"
+import { getLocale } from "next-intl/server"
+import { loadMessages } from "@/i18n/catalog"
 import type React from "react" // Import React
 
 // Revalidate every 60 seconds for locale changes instead of forcing dynamic
@@ -33,7 +34,7 @@ export default async function RootLayout({
 
   try {
     locale = await getLocale()
-    messages = await getMessages()
+    messages = await loadMessages(locale, "core")
   } catch (error) {
     console.error("Error loading locale or messages:", error)
     // Fallback to default values if there's an error

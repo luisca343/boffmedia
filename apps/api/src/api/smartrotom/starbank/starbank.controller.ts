@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   Body,
   Controller,
   Get,
@@ -368,12 +369,11 @@ export class StarbankController {
     @Body(ValidationPipe) transferDto: CreateTransferDto,
     @Req() req: Request,
   ): Promise<void> {
-    // Read Idempotency-Key header to enable retry safety: if the same key is
-    // submitted twice, the second request receives the original result without
-    // performing a second transfer.
-    const idempotencyKey = (
-      req.headers['idempotency-key'] as string | undefined
-    )?.trim();
+    const header = req.headers['idempotency-key'];
+    if (Array.isArray(header) || (header && header.length > 255)) {
+      throw new BadRequestException('Invalid idempotency key');
+    }
+    const idempotencyKey = header?.trim() || undefined;
 
     return await this.starbankFacadeService.transfer(
       transferDto.from,

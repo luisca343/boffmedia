@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { isIP } from 'node:net';
 
 /**
  * The schema, exported separately from the parsed value so it can be exercised
@@ -12,6 +13,27 @@ export const envSchema = z
     // App
     NODE_ENV: z.string().default('development'),
     PORT: z.coerce.number().default(34301),
+    METRICS_SCRAPE_TOKEN: z
+      .string()
+      .regex(/^[A-Za-z0-9_-]{32,}$/)
+      .or(z.literal('').transform(() => undefined))
+      .optional(),
+    THROTTLE_TRUSTED_PROXY_IPS: z
+      .string()
+      .default('')
+      .transform((value) =>
+        value.trim() ? value.split(',').map((address) => address.trim()) : [],
+      )
+      .pipe(
+        z.array(
+          z
+            .string()
+            .refine(
+              (address) => isIP(address) !== 0 && !address.includes('%'),
+              'Expected an IPv4 or IPv6 address',
+            ),
+        ),
+      ),
     // WebSocket gateway port. Kept env-driven so it can move without a code
     // change; 34304 stays the effective default.
     SOCKET_PORT: z.coerce.number().default(34304),
@@ -202,11 +224,29 @@ export const envSchema = z
     // the bytes are served by a controller route so downloads stay countable
     // and the layout on disk is not part of the public contract.
     DESKTOP_RELEASE_DIR: z.string().optional(),
-    // Absolute origin the updater feed puts in its `url` fields. Tauri fetches
-    // that URL from a separate process, so a relative path is useless. Unset =
-    // derive it from the incoming request (x-forwarded-proto/host), which is
-    // right in dev and behind a well-configured proxy, wrong behind a bad one.
-    DESKTOP_UPDATE_BASE_URL: z.string().optional(),
+    // Public origin used by the Desktop update and download endpoints.
+    DESKTOP_UPDATE_BASE_URL: z
+      .string()
+      .trim()
+      .transform((value, ctx) => {
+        if (!value) return undefined;
+        const url = URL.parse(value);
+        if (
+          !url ||
+          !/^https?:\/\/[^/?#\\]+\/?$/i.test(value) ||
+          url.username ||
+          url.password
+        ) {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            message:
+              'Must be an HTTP(S) origin without credentials, path, query or fragment',
+          });
+          return z.NEVER;
+        }
+        return url.origin;
+      })
+      .optional(),
     // D15. The ed25519 PRIVATE key that signs pack manifests, base64 PKCS#8
     // DER. Generate one with `node scripts/generate-pack-signing-key.mjs`.
     //
@@ -289,7 +329,12 @@ export const envSchema = z
 
     // A19: Per-user daily token budget for FicusAI (LLM usage). In tokens.
     // Default 100k tokens/day per user. 0 = unlimited.
-    FICUSAI_DAILY_TOKEN_BUDGET: z.coerce.number().default(100000),
+    FICUSAI_DAILY_TOKEN_BUDGET: z.coerce
+      .number()
+      .int()
+      .nonnegative()
+      .max(1_000_000_000)
+      .default(100000),
   })
   .superRefine((cfg, ctx) => {
     // In production a missing/localhost WEB_URL would silently ship localhost
@@ -302,6 +347,13 @@ export const envSchema = z
           path: ['WEB_URL'],
           message:
             'WEB_URL must be set to the public web origin in production (not localhost)',
+        });
+      }
+      if (!cfg.DESKTOP_UPDATE_BASE_URL?.startsWith('https://')) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['DESKTOP_UPDATE_BASE_URL'],
+          message: 'Must be set to the public HTTPS API origin in production',
         });
       }
     }
@@ -392,3 +444,6 @@ function loadEnv(): z.infer<typeof envSchema> {
 }
 
 export const env = loadEnv();
+
+export const desktopUpdateOrigin =
+  env.DESKTOP_UPDATE_BASE_URL ?? `http://localhost:${env.PORT}`;

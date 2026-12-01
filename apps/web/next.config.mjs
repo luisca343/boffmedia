@@ -5,6 +5,9 @@ import nextra from 'nextra'
 
 const withNextIntl = createNextIntlPlugin();
 
+const webOrigin = process.env.NEXT_PUBLIC_URL;
+const webUrl = webOrigin && URL.canParse(webOrigin) ? new URL(webOrigin) : undefined;
+
 // Release tag for Sentry (audit X5). Read here rather than in the app because
 // package.json is not something a browser bundle should be pulling in, and
 // `process.env.npm_package_version` is only set when the process was started by
@@ -20,9 +23,13 @@ const nextConfig = {
     reactStrictMode: false,
     output: "standalone",
 
+    // Allow Next's development WebSocket through the configured web origin.
+    allowedDevOrigins: webUrl && ['http:', 'https:'].includes(webUrl.protocol) ? [webUrl.hostname] : [],
+
     // @boffmedia/ui ships TypeScript source, not a build.
     transpilePackages: ['@boffmedia/tools-hytale', '@boffmedia/ui', '@boffmedia/tool-kit', '@boffmedia/pkmn-names', '@boffmedia/tools-minecraft', '@boffmedia/tools-mhwilds', '@boffmedia/tools-pokemon', '@boffmedia/tools-mewgenics', '@boffmedia/tools-misc', '@boffmedia/tools-battlesim'],
     typescript: {
+        // The workspace build runs tsc before Next starts bundling.
         ignoreBuildErrors: true,
     },
 

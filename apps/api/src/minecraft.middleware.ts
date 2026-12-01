@@ -18,15 +18,12 @@ export class MinecraftMiddleware implements NestMiddleware {
     const serverField = req.body && req.body.server;
     if (isGet || (serverField && serverField === mcWorld)) {
       if (LoggingUtil.getInstance().getLogging()) {
-        this.logger.log(`Accessing ${req.method} ${req.url}`);
-        if (req.body && Object.keys(req.body).length > 0)
-          this.logger.log(req.body);
+        this.logger.log(`Accessing ${req.method} ${req.path}`);
       }
       next();
     } else {
       if (LoggingUtil.getInstance().getLogging()) {
-        this.logger.log(`Failed to access ${req.method} ${req.url}`);
-        if (req.body) this.logger.log(req.body);
+        this.logger.log(`Failed to access ${req.method} ${req.path}`);
       }
       res
         .status(403)

@@ -201,15 +201,15 @@ describe('AuthService', () => {
       expect(refresh).toMatchObject({ sv: 2 });
     });
 
-    it('omits the session version claim from in-game session tokens', async () => {
+    it('versions in-game tokens while keeping their scope and roles limited', async () => {
       usersRepository.getSessionVersion.mockResolvedValue(2);
 
       await service.login(fullUser, 'ingame');
 
       const [access] = jwtService.sign.mock.calls[0];
       const [refresh] = jwtService.sign.mock.calls[1];
-      expect(access).not.toHaveProperty('sv');
-      expect(refresh).not.toHaveProperty('sv');
+      expect(access).toMatchObject({ typ: 'ingame', sv: 2, roles: [] });
+      expect(refresh).toMatchObject({ typ: 'refresh', scope: 'ingame', sv: 2 });
     });
 
     it('defaults session version to 0 when repository returns null', async () => {
@@ -298,7 +298,7 @@ describe('AuthService', () => {
       expect(refresh).toMatchObject({ sv: 3 });
     });
 
-    it('omits the session version claim from refreshed in-game session tokens', async () => {
+    it('uses the current version when refreshing a narrowed in-game session', async () => {
       jwtService.verify.mockReturnValue({
         sub: 1,
         username: 'TrainerAsh',
@@ -314,8 +314,8 @@ describe('AuthService', () => {
 
       const [access] = jwtService.sign.mock.calls[0];
       const [refresh] = jwtService.sign.mock.calls[1];
-      expect(access).not.toHaveProperty('sv');
-      expect(refresh).not.toHaveProperty('sv');
+      expect(access).toMatchObject({ typ: 'ingame', sv: 3, roles: [] });
+      expect(refresh).toMatchObject({ typ: 'refresh', scope: 'ingame', sv: 3 });
     });
 
     it('should keep an ingame session narrowed across a refresh', async () => {

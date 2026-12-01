@@ -21,9 +21,11 @@ export const useSpriteManifestStore = create<SpriteManifestState>((set, get) => 
   fetchManifest: async () => {
     set({ isLoading: true, error: null });
     try {
-      console.log('Fetching sprite manifest...');
-      const manifest = (await PokemonService.getSpriteManifest()).data as SpriteManifest;
-      set({ manifest, isLoading: false });
+      const result = await PokemonService.getSpriteManifest();
+      if (!result.success || !result.data?.sprites) {
+        throw new Error(result.userMessage ?? 'Failed to fetch sprite manifest');
+      }
+      set({ manifest: result.data, isLoading: false });
     } catch (error) {
       console.error('Error fetching sprite manifest:', error);
       set({ 
@@ -36,9 +38,12 @@ export const useSpriteManifestStore = create<SpriteManifestState>((set, get) => 
   refreshManifest: async () => {
     set({ isLoading: true, error: null });
     try {
-      const result = (await PokemonService.refreshSpriteManifest()).data as { count: number };
+      const result = await PokemonService.refreshSpriteManifest();
+      if (!result.success || !result.data) {
+        throw new Error(result.userMessage ?? 'Failed to refresh sprite manifest');
+      }
       await get().fetchManifest();
-      return result.count;
+      return get().error ? null : result.data.count;
     } catch (error) {
       console.error('Error refreshing sprite manifest:', error);
       set({ 

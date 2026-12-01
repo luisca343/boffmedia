@@ -1,4 +1,7 @@
 import { HttpException, Injectable, Inject } from '@nestjs/common';
+import { createHash } from 'node:crypto';
+import { setTimeout as delay } from 'node:timers/promises';
+import { ConflictError } from '@/common/errors/domain-error';
 import { DRIZZLE } from '@api/_utils/drizzle/drizzle.module';
 import { MySql2Database } from 'drizzle-orm/mysql2';
 import { and, eq, inArray, or, desc } from 'drizzle-orm';
@@ -11,8 +14,6 @@ import {
 import { StarBankTransaction } from '../entities/starbank-transaction.entity';
 import { AccountType } from '../enums/account-type.enum';
 import { TransactionType } from '../enums/transaction-type.enum';
-import { STARBANK_ACCOUNT_REPOSITORY_TOKEN } from '@api/_utils/repositories/interfaces/repository.token';
-import { IStarbankAccountRepository } from './interfaces/starbank-account.repository';
 import { Logger } from 'nestjs-pino';
 import {
   CreateTransactionData,
@@ -25,11 +26,7 @@ export class StarbankTransactionRepository implements IStarbankTransactionReposi
     private readonly logger: Logger,
 
     @Inject(DRIZZLE) private readonly db: MySql2Database<Record<string, never>>,
-    @Inject(STARBANK_ACCOUNT_REPOSITORY_TOKEN)
-    private readonly accountRepository: IStarbankAccountRepository,
   ) {}
-
-  private cachedSystemAccountId: number | null = null;
 
   /**
    * The SYSTEM account's id, resolved inside the caller's transaction so a mint and the lock it
@@ -39,146 +36,202 @@ export class StarbankTransactionRepository implements IStarbankTransactionReposi
   private async systemAccountId(
     tx: Pick<MySql2Database<Record<string, never>>, 'select'>,
   ): Promise<number> {
-    if (this.cachedSystemAccountId) return this.cachedSystemAccountId;
     const rows = await tx
       .select({ id: starBankAccounts.id })
       .from(starBankAccounts)
-      .where(eq(starBankAccounts.type, AccountType.SYSTEM));
-    if (!rows[0]) {
-      throw new Error(
-        'The SYSTEM StarBank account does not exist. Run the pending migrations.',
-      );
+      .where(eq(starBankAccounts.type, AccountType.SYSTEM))
+      .limit(2);
+    if (rows.length !== 1) {
+      throw new Error('StarBank requires exactly one SYSTEM account.');
     }
-    this.cachedSystemAccountId = rows[0].id;
-    return this.cachedSystemAccountId;
+    return rows[0].id;
   }
 
-  // ==================== TRANSACTION REPOSITORY IMPLEMENTATION ====================
+  private async lockAccounts(
+    tx: Pick<MySql2Database<Record<string, never>>, 'select'>,
+    firstId: number,
+    secondId: number,
+  ) {
+    const lock = async (id: number) => {
+      const [account] = await tx
+        .select({
+          id: starBankAccounts.id,
+          balance: starBankAccounts.balance,
+          type: starBankAccounts.type,
+        })
+        .from(starBankAccounts)
+        .where(eq(starBankAccounts.id, id))
+        .for('update');
+      return account;
+    };
+    // Separate primary-key lookups make lock order independent of query plans.
+    const low = await lock(Math.min(firstId, secondId));
+    const high = await lock(Math.max(firstId, secondId));
+    return firstId < secondId ? [low, high] : [high, low];
+  }
+
+  private async findReplay(
+    tx: Pick<MySql2Database<Record<string, never>>, 'select'>,
+    data: CreateTransactionData,
+  ) {
+    if (!data.idempotencyKey) return undefined;
+    const [existing] = await tx
+      .select({
+        id: starBankTransactions.id,
+        to: starBankTransactions.toAccountId,
+        amount: starBankTransactions.amount,
+        reason: starBankTransactions.reason,
+        type: starBankTransactions.type,
+      })
+      .from(starBankTransactions)
+      .where(
+        and(
+          eq(starBankTransactions.fromAccountId, data.from),
+          eq(starBankTransactions.idempotencyKey, data.idempotencyKey),
+        ),
+      )
+      .limit(1);
+    if (!existing) return undefined;
+    // The ledger row itself preserves the canonical operation, including
+    // transactions created before payload comparisons were enforced.
+    if (
+      this.operationFingerprint(existing) !== this.operationFingerprint(data)
+    ) {
+      throw new ConflictError(
+        'BANK_IDEMPOTENCY_CONFLICT',
+        'Idempotency key belongs to a different operation',
+      );
+    }
+    return { success: true, transactionId: existing.id };
+  }
+
+  private operationFingerprint(
+    data: Pick<CreateTransactionData, 'to' | 'amount' | 'reason'> & {
+      type: string;
+    },
+  ): string {
+    return createHash('sha256')
+      .update(JSON.stringify([data.to, data.amount, data.type, data.reason]))
+      .digest('hex');
+  }
+
+  private async retryDeadlocks<T>(operation: () => Promise<T>): Promise<T> {
+    for (let attempt = 1; ; attempt += 1) {
+      try {
+        return await operation();
+      } catch (error) {
+        const code = this.mysqlErrorCode(error);
+        if (
+          attempt === 3 ||
+          (code !== 'ER_LOCK_DEADLOCK' && code !== 'ER_LOCK_WAIT_TIMEOUT')
+        ) {
+          throw error;
+        }
+        await delay(attempt * 25);
+      }
+    }
+  }
+
+  private mysqlErrorCode(error: unknown): string | undefined {
+    const failure = error as {
+      code?: string;
+      cause?: { code?: string };
+    } | null;
+    return failure?.cause?.code ?? failure?.code;
+  }
 
   async create(
     transactionData: CreateTransactionData,
   ): Promise<{ success: boolean; message?: string; transactionId?: number }> {
     const { from: fromId, to: toId, amount, idempotencyKey } = transactionData;
 
-    // If an idempotency key is provided, check if this transaction already exists.
-    // MySQL allows NULL in UNIQUE indexes, so only non-NULL keys trigger the lookup.
-    if (idempotencyKey) {
-      const existing = await this.db
-        .select({ id: starBankTransactions.id })
-        .from(starBankTransactions)
-        .where(
-          and(
-            eq(starBankTransactions.idempotencyKey, idempotencyKey),
-            // Scoped to the paying account: a bare key match would return a
-            // different user's transaction and drop this transfer entirely.
-            eq(starBankTransactions.fromAccountId, fromId),
-          ),
-        )
-        .limit(1);
-
-      if (existing.length > 0) {
-        // Idempotent replay: return the existing transaction without creating a duplicate.
-        return { success: true, transactionId: existing[0].id };
-      }
+    if (!Number.isSafeInteger(amount) || amount <= 0 || fromId === toId) {
+      return { success: false, message: 'Invalid transfer amount or accounts' };
     }
 
     try {
-      // The debit, credit and ledger insert must be one atomic unit, and the
-      // balance read must hold a row lock until the write commits — otherwise
-      // two concurrent transfers both read the same balance and the second
-      // overwrite silently loses money. Everything runs on `tx`; `SELECT … FOR
-      // UPDATE` serialises transfers touching the same account.
-      return await this.db.transaction(async (tx) => {
-        const lockAccount = async (id: number) => {
-          const rows = await tx
-            .select({
-              id: starBankAccounts.id,
-              balance: starBankAccounts.balance,
-              type: starBankAccounts.type,
+      return await this.retryDeadlocks(() =>
+        this.db.transaction(async (tx) => {
+          const [fromAccount, toAccount] = await this.lockAccounts(
+            tx,
+            fromId,
+            toId,
+          );
+          const replay = await this.findReplay(tx, transactionData);
+          if (replay) return replay;
+
+          if (!fromAccount) {
+            return { success: false, message: 'Source account not found' };
+          }
+          if (!toAccount) {
+            return { success: false, message: 'Destination account not found' };
+          }
+          if (
+            !Number.isSafeInteger(fromAccount.balance) ||
+            !Number.isSafeInteger(toAccount.balance)
+          ) {
+            return {
+              success: false,
+              message: 'Balance exceeds the supported range',
+            };
+          }
+          // SYSTEM is where money is minted from, so it is the one account that may go
+          // negative: its balance is the negative of all money in circulation.
+          if (
+            fromAccount.type !== AccountType.SYSTEM &&
+            (fromAccount.balance ?? 0) < amount
+          ) {
+            return { success: false, message: 'Insufficient balance' };
+          }
+
+          const fromBalance = (fromAccount.balance ?? 0) - amount;
+          const toBalance = (toAccount.balance ?? 0) + amount;
+
+          if (
+            !Number.isSafeInteger(fromBalance) ||
+            !Number.isSafeInteger(toBalance)
+          ) {
+            return {
+              success: false,
+              message: 'Balance exceeds the supported range',
+            };
+          }
+
+          await tx
+            .update(starBankAccounts)
+            .set({ balance: fromBalance })
+            .where(eq(starBankAccounts.id, fromId));
+          await tx
+            .update(starBankAccounts)
+            .set({ balance: toBalance })
+            .where(eq(starBankAccounts.id, toId));
+
+          const inserted = await tx
+            .insert(starBankTransactions)
+            .values({
+              fromAccountId: fromId,
+              toAccountId: toId,
+              amount,
+              fromBalance,
+              toBalance,
+              reason: transactionData.reason,
+              type: transactionData.type,
+              date: new Date(),
+              idempotencyKey: idempotencyKey ?? null,
             })
-            .from(starBankAccounts)
-            .where(eq(starBankAccounts.id, id))
-            .for('update');
-          return rows[0] ?? null;
-        };
+            .execute();
 
-        const fromAccount = await lockAccount(fromId);
-        const toAccount = await lockAccount(toId);
-
-        if (!fromAccount) {
-          return { success: false, message: 'Source account not found' };
-        }
-        if (!toAccount) {
-          return { success: false, message: 'Destination account not found' };
-        }
-        // SYSTEM is where money is minted from, so it is the one account that may go
-        // negative: its balance is the negative of all money in circulation.
-        if (
-          fromAccount.type !== AccountType.SYSTEM &&
-          (fromAccount.balance ?? 0) < amount
-        ) {
-          return { success: false, message: 'Insufficient balance' };
-        }
-
-        const fromBalance = (fromAccount.balance ?? 0) - amount;
-        const toBalance = (toAccount.balance ?? 0) + amount;
-
-        await tx
-          .update(starBankAccounts)
-          .set({ balance: fromBalance })
-          .where(eq(starBankAccounts.id, fromId));
-        await tx
-          .update(starBankAccounts)
-          .set({ balance: toBalance })
-          .where(eq(starBankAccounts.id, toId));
-
-        const inserted = await tx
-          .insert(starBankTransactions)
-          .values({
-            fromAccountId: fromId,
-            toAccountId: toId,
-            amount,
-            fromBalance,
-            toBalance,
-            reason: transactionData.reason,
-            type: transactionData.type,
-            date: new Date(),
-            idempotencyKey: idempotencyKey ?? null,
-          })
-          .execute();
-
-        return { success: true, transactionId: inserted[0].insertId };
-      });
-    } catch (error: any) {
-      // The transaction has rolled back — no partial balance change persisted.
-      // UNIQUE constraint violation on idempotencyKey means a concurrent request won the
-      // race; just return success with no ID since the original is already persisted.
-      if (error.code === 'ER_DUP_ENTRY' && idempotencyKey) {
-        this.logger.debug(
-          `Idempotency key ${idempotencyKey} already exists — returning existing transaction`,
-        );
-        const existing = await this.db
-          .select({ id: starBankTransactions.id })
-          .from(starBankTransactions)
-          .where(
-            and(
-              eq(starBankTransactions.idempotencyKey, idempotencyKey),
-              // Scoped to the paying account: a bare key match would return a
-              // different user's transaction and drop this transfer entirely.
-              eq(starBankTransactions.fromAccountId, fromId),
-            ),
-          )
-          .limit(1);
-        if (existing.length > 0) {
-          return { success: true, transactionId: existing[0].id };
-        }
+          return { success: true, transactionId: inserted[0].insertId };
+        }),
+      );
+    } catch (error) {
+      if (error instanceof ConflictError) throw error;
+      if (this.mysqlErrorCode(error) === 'ER_DUP_ENTRY' && idempotencyKey) {
+        const replay = await this.findReplay(this.db, transactionData);
+        if (replay) return replay;
       }
-
       this.logger.error('Failed to create transaction:', error);
-      return {
-        success: false,
-        message: `Transaction failed: ${error.message}`,
-      };
+      return { success: false, message: 'Transaction failed' };
     }
   }
 
@@ -192,85 +245,92 @@ export class StarbankTransactionRepository implements IStarbankTransactionReposi
     delta?: number;
     newBalance?: number;
   }> {
-    if (targetBalance < 0) {
+    if (!Number.isSafeInteger(targetBalance) || targetBalance < 0) {
       return { success: false, message: 'Target balance must be non-negative' };
     }
     try {
       // FOR UPDATE holds the row lock until commit, so a concurrent transfer cannot
       // land between the read and the set and leave the balance off target. Mirrors `create`.
-      return await this.db.transaction(async (tx) => {
-        const systemId = await this.systemAccountId(tx);
-        if (accountId === systemId) {
-          return {
-            success: false,
-            message: 'Cannot set the system account balance',
-          };
-        }
-        const rows = await tx
-          .select({
-            id: starBankAccounts.id,
-            balance: starBankAccounts.balance,
-          })
-          .from(starBankAccounts)
-          .where(eq(starBankAccounts.id, accountId))
-          .for('update');
-        const account = rows[0];
-        if (!account) {
-          return { success: false, message: 'Account not found' };
-        }
+      return await this.retryDeadlocks(() =>
+        this.db.transaction(async (tx) => {
+          const systemId = await this.systemAccountId(tx);
+          if (accountId === systemId) {
+            return {
+              success: false,
+              message: 'Cannot set the system account balance',
+            };
+          }
+          const [account, system] = await this.lockAccounts(
+            tx,
+            accountId,
+            systemId,
+          );
+          if (!account) {
+            return { success: false, message: 'Account not found' };
+          }
+          if (!system || system.type !== AccountType.SYSTEM) {
+            return { success: false, message: 'System account not found' };
+          }
+          if (
+            !Number.isSafeInteger(account.balance) ||
+            !Number.isSafeInteger(system.balance)
+          ) {
+            return {
+              success: false,
+              message: 'Balance exceeds the supported range',
+            };
+          }
 
-        const current = account.balance ?? 0;
-        const delta = targetBalance - current;
-        if (delta === 0) {
-          // Nothing to correct — no ledger noise for a no-op set.
-          return { success: true, delta: 0, newBalance: current };
-        }
+          const current = account.balance ?? 0;
+          const delta = targetBalance - current;
+          if (delta === 0) {
+            // Nothing to correct — no ledger noise for a no-op set.
+            return { success: true, delta: 0, newBalance: current };
+          }
 
-        await tx
-          .update(starBankAccounts)
-          .set({ balance: targetBalance })
-          .where(eq(starBankAccounts.id, accountId));
+          const systemBalance = system.balance - delta;
+          if (
+            !Number.isSafeInteger(delta) ||
+            !Number.isSafeInteger(systemBalance)
+          ) {
+            return {
+              success: false,
+              message: 'Balance exceeds the supported range',
+            };
+          }
 
-        // Ledger the correction as a mint/burn against the SYSTEM account: delta>0 credits
-        // the account, delta<0 debits it. Both sides record their post-set balance, and the
-        // SYSTEM side moves the opposite way — it is the counterparty, not a placeholder.
-        // (It was the literal id 0 until migration 0040, which no row could ever have: both
-        // FKs point at rotom_starbank_accounts.id, so every AJUSTE insert failed.)
-        const isMint = delta > 0;
-        const systemRows = await tx
-          .select({ balance: starBankAccounts.balance })
-          .from(starBankAccounts)
-          .where(eq(starBankAccounts.id, systemId))
-          .for('update');
-        const systemBalance = (systemRows[0]?.balance ?? 0) - delta;
-        await tx
-          .update(starBankAccounts)
-          .set({ balance: systemBalance })
-          .where(eq(starBankAccounts.id, systemId));
+          await tx
+            .update(starBankAccounts)
+            .set({ balance: targetBalance })
+            .where(eq(starBankAccounts.id, accountId));
 
-        await tx
-          .insert(starBankTransactions)
-          .values({
-            fromAccountId: isMint ? systemId : accountId,
-            toAccountId: isMint ? accountId : systemId,
-            amount: Math.abs(delta),
-            fromBalance: isMint ? systemBalance : targetBalance,
-            toBalance: isMint ? targetBalance : systemBalance,
-            reason,
-            type: TransactionType.AJUSTE,
-            date: new Date(),
-          })
-          .execute();
+          // Balance corrections settle the delta against the SYSTEM account.
+          const isMint = delta > 0;
+          await tx
+            .update(starBankAccounts)
+            .set({ balance: systemBalance })
+            .where(eq(starBankAccounts.id, systemId));
 
-        return { success: true, delta, newBalance: targetBalance };
-      });
-    } catch (error: any) {
-      // Rolled back — no partial change persisted.
+          await tx
+            .insert(starBankTransactions)
+            .values({
+              fromAccountId: isMint ? systemId : accountId,
+              toAccountId: isMint ? accountId : systemId,
+              amount: Math.abs(delta),
+              fromBalance: isMint ? systemBalance : targetBalance,
+              toBalance: isMint ? targetBalance : systemBalance,
+              reason,
+              type: TransactionType.AJUSTE,
+              date: new Date(),
+            })
+            .execute();
+
+          return { success: true, delta, newBalance: targetBalance };
+        }),
+      );
+    } catch (error) {
       this.logger.error('Failed to set balance:', error);
-      return {
-        success: false,
-        message: `Set balance failed: ${error.message}`,
-      };
+      return { success: false, message: 'Set balance failed' };
     }
   }
 

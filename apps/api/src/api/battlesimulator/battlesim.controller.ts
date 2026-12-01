@@ -23,6 +23,7 @@ import {
   ApiQuery,
 } from '@nestjs/swagger';
 import { DesktopOrUserAuthGuard } from '@api/packs/guards/desktop-or-user-auth.guard';
+import { UserThrottlerGuard } from '@api/_utils/guards/user-throttler.guard';
 import { CurrentUser } from '@api/_utils/decorators/current-user.decorator';
 import { Public } from '@api/_utils/decorators/public.decorator';
 import type { AuthPrincipal } from '@api/_utils/decorators/current-user.decorator';
@@ -63,7 +64,8 @@ export class BattlesimController {
    * Mint a short-lived ticket for WebSocket authentication.
    */
   @Post('ws-ticket')
-  @UseGuards(DesktopOrUserAuthGuard)
+  @Public()
+  @UseGuards(DesktopOrUserAuthGuard, UserThrottlerGuard)
   @Clients(CLIENT.WEB, CLIENT.DESKTOP, CLIENT.INGAME)
   @Throttle({ default: { limit: 10, ttl: 60000 } })
   @ApiBearerAuth('JWT')
@@ -95,7 +97,8 @@ export class BattlesimController {
    * Excludes tombstones.
    */
   @Get('replays')
-  @UseGuards(DesktopOrUserAuthGuard)
+  @Public()
+  @UseGuards(DesktopOrUserAuthGuard, UserThrottlerGuard)
   @Clients(CLIENT.WEB, CLIENT.DESKTOP, CLIENT.INGAME)
   @ApiBearerAuth('JWT')
   @ApiOperation({
@@ -139,7 +142,8 @@ export class BattlesimController {
    * Validates log size (~8 MB limit for MEDIUMTEXT).
    */
   @Put('replays/:clientId')
-  @UseGuards(DesktopOrUserAuthGuard)
+  @Public()
+  @UseGuards(DesktopOrUserAuthGuard, UserThrottlerGuard)
   @Clients(CLIENT.WEB, CLIENT.DESKTOP, CLIENT.INGAME)
   @HttpCode(HttpStatus.OK)
   @Throttle({ default: { limit: 30, ttl: 60000 } })
@@ -294,7 +298,8 @@ export class BattlesimController {
    * other devices during merge. The client filters them from the UI.
    */
   @Get('teams')
-  @UseGuards(DesktopOrUserAuthGuard)
+  @Public()
+  @UseGuards(DesktopOrUserAuthGuard, UserThrottlerGuard)
   @Clients(CLIENT.WEB, CLIENT.DESKTOP, CLIENT.INGAME)
   @ApiBearerAuth('JWT')
   @ApiOperation({
@@ -324,7 +329,8 @@ export class BattlesimController {
    * Idempotent upsert of a team. Dedupes on (user_id, client_id).
    */
   @Put('teams/:clientId')
-  @UseGuards(DesktopOrUserAuthGuard)
+  @Public()
+  @UseGuards(DesktopOrUserAuthGuard, UserThrottlerGuard)
   @Clients(CLIENT.WEB, CLIENT.DESKTOP, CLIENT.INGAME)
   @HttpCode(HttpStatus.OK)
   @Throttle({ default: { limit: 30, ttl: 60000 } })
@@ -382,7 +388,8 @@ export class BattlesimController {
    * Idempotent: deleting an already-deleted team succeeds silently.
    */
   @Delete('teams/:clientId')
-  @UseGuards(DesktopOrUserAuthGuard)
+  @Public()
+  @UseGuards(DesktopOrUserAuthGuard, UserThrottlerGuard)
   @Clients(CLIENT.WEB, CLIENT.DESKTOP, CLIENT.INGAME)
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiBearerAuth('JWT')

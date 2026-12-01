@@ -166,14 +166,9 @@ export class AuthService {
     // (unscoped) sessions keep their real roles.
     const isIngame = scope === TOKEN_TYPE.INGAME;
 
-    // Fetch the current session version for website sessions. In-game sessions
-    // do not use session version — they prove only a Minecraft identity, not
-    // account ownership.
-    let sessionVersion: number | undefined;
-    if (!isIngame) {
-      sessionVersion =
-        (await this.usersRepository.getSessionVersion(user.id)) ?? 0;
-    }
+    // JwtStrategy checks both website and in-game access tokens.
+    const sessionVersion =
+      (await this.usersRepository.getSessionVersion(user.id)) ?? 0;
 
     const payload = {
       username: user.name,
@@ -181,7 +176,7 @@ export class AuthService {
       email: user.email,
       roles: isIngame ? [] : user.roles,
       mcUuid: user.mcUuid,
-      ...(sessionVersion !== undefined ? { sv: sessionVersion } : {}),
+      sv: sessionVersion,
     };
 
     return {
@@ -362,14 +357,8 @@ export class AuthService {
         );
       }
 
-      // For website sessions, fetch the current session version. In-game sessions
-      // are narrowed and do not use session version — they prove only Minecraft
-      // identity, not account ownership.
-      let sessionVersion: number | undefined;
-      if (!scope) {
-        sessionVersion =
-          (await this.usersRepository.getSessionVersion(user.id)) ?? 0;
-      }
+      const sessionVersion =
+        (await this.usersRepository.getSessionVersion(user.id)) ?? 0;
 
       const newPayload = {
         username: user.username,
@@ -379,7 +368,7 @@ export class AuthService {
         // reintroduce them from the DB.
         roles: scope === TOKEN_TYPE.INGAME ? [] : roles,
         mcUuid: user.uuid,
-        ...(sessionVersion !== undefined ? { sv: sessionVersion } : {}),
+        sv: sessionVersion,
       };
 
       return {

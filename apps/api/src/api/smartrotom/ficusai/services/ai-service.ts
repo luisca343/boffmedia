@@ -1,5 +1,11 @@
 import { Injectable } from '@nestjs/common';
-import { GoogleGenAI, Type } from '@google/genai';
+import {
+  GoogleGenAI,
+  Type,
+  type FunctionDeclaration,
+  type GenerateContentConfig,
+  type GenerateContentResponse,
+} from '@google/genai';
 import { env } from '@/config/env';
 import { FicusMessageContentDto } from '../dto/ficus-message-content.dto';
 import { MessagePartType } from '../dto/message-part.dto';
@@ -18,14 +24,18 @@ export class AIService {
 
   async initialize(): Promise<void> {
     if (!this.gemini) {
-      this.gemini = new GoogleGenAI({ apiKey: env.GEMINI_API_KEY });
+      this.gemini = new GoogleGenAI({
+        apiKey: env.GEMINI_API_KEY,
+        httpOptions: { timeout: 25_000, retryOptions: { attempts: 1 } },
+      });
     }
   }
 
   async generateResponse(
     userMessage: FicusMessageContentDto,
     contextMessages: FicusMessageContentDto[],
-  ): Promise<any> {
+    uuid: string,
+  ): Promise<GenerateContentResponse> {
     await this.initialize();
 
     const globalContext = `Eres Profesor Ficus, asistente virtual para la región ficticia de Teras en este servidor Pokémon.
@@ -73,15 +83,12 @@ export class AIService {
 
     const functionDeclarations = this.getFunctionDeclarations();
 
-    const response = await this.gemini.models.generateContent({
-      model: 'gemini-2.5-flash-lite',
-      contents: userText,
-      config: {
-        tools: [{ functionDeclarations: functionDeclarations as any }],
-      },
+    return this.generateForUser(uuid, 'gemini-2.5-flash-lite', userText, {
+      maxOutputTokens: 1024,
+      thinkingConfig: { thinkingBudget: 0 },
+      automaticFunctionCalling: { disable: true },
+      tools: [{ functionDeclarations }],
     });
-
-    return response;
   }
 
   // New method to generate fallback response using Gemma
@@ -90,6 +97,7 @@ export class AIService {
     similarPokemon: string[],
     userMessage: FicusMessageContentDto,
     contextMessages: FicusMessageContentDto[],
+    uuid: string,
   ): Promise<FicusMessageContentDto> {
     await this.initialize();
 
@@ -132,14 +140,15 @@ export class AIService {
     Responde en el mismo idioma que el usuario y mantén la respuesta concisa pero útil.`;
 
     try {
-      const response = await this.gemini.models.generateContent({
-        model: 'gemma-3-12b-it',
-        contents: fallbackPrompt,
-        config: {
+      const response = await this.generateForUser(
+        uuid,
+        'gemma-3-12b-it',
+        fallbackPrompt,
+        {
           maxOutputTokens: 200,
           temperature: 0.7,
         },
-      });
+      );
 
       const responseText =
         response.text ||
@@ -154,11 +163,8 @@ export class AIService {
           },
         ],
       };
-    } catch (error: any) {
-      this.logger.error(
-        'Error generating fallback response with Gemma:',
-        error,
-      );
+    } catch {
+      this.logger.error('Error generating FicusAI fallback response');
 
       // Fallback to basic response if Gemma fails
       return {
@@ -171,6 +177,26 @@ export class AIService {
         ],
       };
     }
+  }
+
+  private generateForUser(
+    uuid: string,
+    model: string,
+    contents: string,
+    config: GenerateContentConfig & { maxOutputTokens: number },
+  ): Promise<GenerateContentResponse> {
+    // UTF-8 bytes plus tool declarations and framing give a conservative local
+    // estimate without sending a second copy of the conversation to count tokens.
+    const inputEstimate =
+      Buffer.byteLength(contents) +
+      Buffer.byteLength(JSON.stringify(config.tools ?? [])) +
+      256;
+    return this.budgetService.withBudget(
+      uuid,
+      inputEstimate,
+      config.maxOutputTokens,
+      () => this.gemini.models.generateContent({ model, contents, config }),
+    );
   }
 
   deduplicateFunctionCalls(functionCalls: any[]): any[] {
@@ -186,18 +212,13 @@ export class AIService {
       if (!seen.has(key)) {
         seen.add(key);
         unique.push(call);
-      } else {
-        this.logger.log(
-          `[Deduplication] Skipping duplicate call: ${call.name} with args:`,
-          call.args,
-        );
       }
     }
 
     return unique;
   }
 
-  private getFunctionDeclarations() {
+  private getFunctionDeclarations(): FunctionDeclaration[] {
     return [
       {
         name: 'countPokemon',

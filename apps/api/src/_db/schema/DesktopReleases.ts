@@ -16,7 +16,7 @@ import {
 // them, so the platform key has to be a column and not a JSON blob.
 //
 // The bytes themselves are NOT in the database. They live under
-// DESKTOP_RELEASE_DIR; this table is the index, mirroring how packs keeps
+// the Laboon desktop-releases directory; this table is the index, mirroring how packs keeps
 // override blobs on disk and their metadata in MySQL.
 
 /** Tauri's platform key: `{os}-{arch}` — windows-x86_64, darwin-aarch64, … */
@@ -40,6 +40,8 @@ export const desktopReleases = mysqlTable(
      *  .nsis.zip, .AppImage.tar.gz, .app.tar.gz), so it is never normalised
      *  away. */
     artifactName: varchar('artifact_name', { length: 255 }).notNull(),
+    /** Immutable upload generation; null locates a file in the legacy layout. */
+    artifactStorageId: char('artifact_storage_id', { length: 36 }),
     /** Computed from the bytes as they land, never taken from the client. */
     artifactSha512: char('artifact_sha512', { length: 128 }).notNull(),
     sizeBytes: int('size_bytes', { unsigned: true }).notNull(),

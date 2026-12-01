@@ -73,22 +73,39 @@ export class DesktopReleasesRepository {
       .orderBy(desc(desktopReleases.createdAt));
   }
 
-  /** Idempotent by (version, target): a re-upload replaces the artifact row so
-   *  the unique index never has to reject a legitimate retry. */
-  async upsert(row: NewDesktopRelease): Promise<void> {
-    await this.db
-      .insert(desktopReleases)
-      .values(row)
-      .onDuplicateKeyUpdate({
-        set: {
-          signature: row.signature,
-          notes: row.notes,
-          artifactName: row.artifactName,
-          artifactSha512: row.artifactSha512,
-          sizeBytes: row.sizeBytes,
-          uploadedBy: row.uploadedBy,
-        },
-      });
+  /** Re-upload replaces the artifact pointer while preserving rollout state. */
+  async upsert(
+    row: NewDesktopRelease & { artifactStorageId: string },
+  ): Promise<DesktopRelease> {
+    return this.db.transaction(async (tx) => {
+      await tx
+        .insert(desktopReleases)
+        .values(row)
+        .onDuplicateKeyUpdate({
+          set: {
+            signature: row.signature,
+            notes: row.notes,
+            artifactName: row.artifactName,
+            artifactStorageId: row.artifactStorageId,
+            artifactSha512: row.artifactSha512,
+            sizeBytes: row.sizeBytes,
+            uploadedBy: row.uploadedBy,
+          },
+        });
+
+      const [stored] = await tx
+        .select()
+        .from(desktopReleases)
+        .where(
+          and(
+            eq(desktopReleases.version, row.version),
+            eq(desktopReleases.target, row.target),
+          ),
+        )
+        .limit(1);
+      if (!stored) throw new Error('Desktop release upsert returned no row');
+      return stored;
+    });
   }
 
   async setPublished(id: number, published: boolean): Promise<void> {
@@ -112,7 +129,17 @@ export class DesktopReleasesRepository {
       .where(eq(desktopReleases.id, id));
   }
 
-  async remove(id: number): Promise<void> {
-    await this.db.delete(desktopReleases).where(eq(desktopReleases.id, id));
+  async remove(id: number): Promise<DesktopRelease | null> {
+    return this.db.transaction(async (tx) => {
+      const [row] = await tx
+        .select()
+        .from(desktopReleases)
+        .where(eq(desktopReleases.id, id))
+        .for('update');
+      if (!row) return null;
+
+      await tx.delete(desktopReleases).where(eq(desktopReleases.id, id));
+      return row;
+    });
   }
 }

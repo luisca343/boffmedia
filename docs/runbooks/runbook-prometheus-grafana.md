@@ -50,6 +50,8 @@ scrape_configs:
   - job_name: 'boffmedia-api'
     scrape_interval: 15s
     metrics_path: /metrics
+    authorization:
+      credentials_file: /run/secrets/boffmedia-metrics-token
     static_configs:
       - targets: ['172.17.0.1:34301']
 
@@ -131,14 +133,11 @@ pnpm --filter api add @willsoto/nestjs-prometheus prom-client
 - `apps/api/src/_utils/metrics/metrics.middleware.ts` — new file, tracks `http_request_duration_ms` (Histogram) and `http_requests_total` (Counter) per method/route/status_code
 
 **Endpoint:** `GET /metrics` on port 34301  
-**After deploy, verify:** `curl http://localhost:34301/metrics | head -20`
+Set `METRICS_SCRAPE_TOKEN` in the API's secret configuration and mount the same value as the Prometheus credentials file before deploying. Generate the value with `openssl rand -hex 32` and restrict read access to the two services. Check that the `boffmedia-api` target reports **UP** in Prometheus. A local request without a token should return `401`.
 
 ### Restricting `/metrics`
 
-No Nest guard can protect this route — the Prometheus module owns it, and
-`JwtAuthGuard` waves it through explicitly. It is unauthenticated wherever the
-port is reachable, so it has to be closed at the edge. There are **two** ways in,
-and closing only the first leaves it open:
+The API requires the scrape token even on the Docker bridge. Keep the bridge binding and the edge restriction in place so the scrape stays on the private network.
 
 **1. Through the proxy** — Nginx Proxy Manager → the API's Proxy Host → the
 *Advanced* tab, which is inserted inside the `server` block and so wins over the

@@ -1,50 +1,8 @@
 import { getRequestConfig } from 'next-intl/server';
 import { cookies, headers } from 'next/headers';
-import { messages as toolsHytaleMessages } from '@boffmedia/tools-hytale/catalog';
-import { messages as toolsMinecraftMessages } from '@boffmedia/tools-minecraft/catalog';
-import { messages as toolsMhwildsMessages } from '@boffmedia/tools-mhwilds/catalog';
-import { messages as toolsPokemonMessages } from '@boffmedia/tools-pokemon/catalog';
-import { messages as toolsMewgenicsMessages } from '@boffmedia/tools-mewgenics/catalog';
-import { messages as toolsMiscMessages } from '@boffmedia/tools-misc/catalog';
-import { messages as toolsBattlesimMessages } from '@boffmedia/tools-battlesim/catalog';
-import { messages as uiMessages } from '@boffmedia/ui/messages';
-import { ALL_NAMESPACES } from './manifest.generated';
-import { namespacesFor, PATHNAME_HEADER } from './scopes';
-
-// Supported locales
-const SUPPORTED_LOCALES = ['en', 'es'] as const;
-const DEFAULT_LOCALE = 'es';
-
-type SupportedLocale = typeof SUPPORTED_LOCALES[number];
-
-// Helper function for deep merging objects
-interface DeepMergeable {
-  [key: string]: any;
-}
-
-const deepMerge = <T extends DeepMergeable, S extends DeepMergeable>(target: T, source: S): T & S => {
-  const output = { ...target } as any;
-  
-  if (isObject(target) && isObject(source)) {
-    Object.keys(source).forEach(key => {
-      if (isObject(source[key])) {
-        if (!(key in target)) {
-          Object.assign(output, { [key]: source[key] });
-        } else {
-          output[key] = deepMerge(target[key], source[key]);
-        }
-      } else {
-        Object.assign(output, { [key]: source[key] });
-      }
-    });
-  }
-  
-  return output as T & S;
-};
-
-const isObject = (item: unknown): item is Record<string, any> => {
-  return item !== null && typeof item === 'object' && !Array.isArray(item);
-};
+import { DEFAULT_LOCALE, loadMessages, SUPPORTED_LOCALES, type SupportedLocale } from './catalog';
+import { mergeMessages } from './merge-messages';
+import { PATHNAME_HEADER, scopeForPathname } from './scopes';
 
 /**
  * Validate and normalize locale
@@ -107,7 +65,7 @@ const getLocaleFromCookies = async (): Promise<SupportedLocale | null> => {
   }
 };
 
-/** The pathname published by middleware; '' when it did not run (see namespacesFor). */
+/** The post-rewrite pathname published by the proxy, when available. */
 const requestPathname = async (): Promise<string> => {
   try {
     return (await headers()).get(PATHNAME_HEADER) ?? '';
@@ -129,45 +87,17 @@ const determineLocale = async (): Promise<SupportedLocale> => {
   return headerLocale;
 };
 
-export default getRequestConfig(async () => {
-  const locale = await determineLocale();
-  const paths = namespacesFor(await requestPathname(), ALL_NAMESPACES);
+export default getRequestConfig(async ({ locale: requestedLocale }) => {
+  const locale = requestedLocale ? validateLocale(requestedLocale) : await determineLocale();
+  const pathname = await requestPathname();
+  if (!pathname) return { locale, messages: await loadMessages(locale, 'all') };
 
-  const load = async (loc: SupportedLocale) => {
-    const modules = await Promise.all(
-      paths.map((path) =>
-        import(`../../locales/${loc}/${path}`).catch((err) => {
-          console.warn(`Failed to load translation: ${path} for locale ${loc}`, err.message);
-          return { default: {} };
-        }),
-      ),
-    );
-    const fromFiles = modules.reduce<DeepMergeable>((acc, m) => deepMerge(acc, m.default), {});
-    // Workspace tool packages own their own es/en catalogs and hosts merge
-    // them. Merged in unconditionally rather than through the pathname scope
-    // manifest, which only knows about files under locales/ — the payload is a
-    // few hundred keys.
-    const withMinecraft = deepMerge(fromFiles, toolsMinecraftMessages[loc] as DeepMergeable);
-    const withMhwilds = deepMerge(withMinecraft, toolsMhwildsMessages[loc] as DeepMergeable);
-    const withPokemon = deepMerge(withMhwilds, toolsPokemonMessages[loc] as DeepMergeable);
-    const withMewgenics = deepMerge(withPokemon, toolsMewgenicsMessages[loc] as DeepMergeable);
-    const withMisc = deepMerge(withMewgenics, toolsMiscMessages[loc] as DeepMergeable);
-    const withBattlesim = deepMerge(withMisc, toolsBattlesimMessages[loc] as DeepMergeable);
-    // `@boffmedia/ui` owns strings too, on the same rule: the giveaways kit
-    // renders them and lives there, so it carries them rather than each host
-    // keeping its own copy.
-    return deepMerge(deepMerge(withBattlesim, toolsHytaleMessages[loc] as DeepMergeable), uiMessages[loc] as DeepMergeable);
-  };
+  const prefix = scopeForPathname(pathname);
+  if (!prefix) return { locale, messages: await loadMessages(locale, 'core') };
 
-  const messages = await load(locale);
-
-  // A non-default locale merges on top of `es` so a missing key falls back rather
-  // than rendering its own name.
-  return {
-    locale,
-    messages:
-      locale === DEFAULT_LOCALE ? messages : deepMerge(await load(DEFAULT_LOCALE), messages),
-  };
+  const [core, additions] = await Promise.all([
+    loadMessages(locale, 'core'),
+    loadMessages(locale, prefix),
+  ]);
+  return { locale, messages: mergeMessages(core, additions) };
 });
-
-// touched to refresh dev-server message graph (mewgenics builder keys)

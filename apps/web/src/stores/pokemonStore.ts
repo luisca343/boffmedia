@@ -9,6 +9,7 @@ interface PokemonState {
   pokemonByDex: Record<number, Pokemon>
   isLoading: boolean
   error: string | null
+  pokedexError: string | null
   fetchingPokedex: boolean
   currentPokedexUuid: string | null
   pokedexFetchedAt: number | null
@@ -40,12 +41,13 @@ export const usePokemonStore = create<PokemonState>((set, get) => ({
   pokemonByDex: {},
   isLoading: false,
   error: null,
+  pokedexError: null,
   fetchingPokedex: false,
   currentPokedexUuid: null,
   pokedexFetchedAt: null,
 
   fetchPokedex: async (uuid: string) => {
-    const { fetchingPokedex, currentPokedexUuid, pokedexData, pokedexFetchedAt } = get()
+    const { currentPokedexUuid, pokedexData, pokedexFetchedAt } = get()
 
     if (
       pokedexData &&
@@ -57,39 +59,22 @@ export const usePokemonStore = create<PokemonState>((set, get) => ({
     }
 
     // If there's already a fetch in progress for this UUID, wait for it
-    if (pendingFetches.has(uuid)) {
-      return pendingFetches.get(uuid)
-    }
+    const samePlayer = pendingFetches.get(uuid)
+    if (samePlayer) return samePlayer
 
     // If already fetching a different UUID, wait for it to complete
-    if (fetchingPokedex) {
-      return new Promise((resolve) => {
-        const checkComplete = () => {
-          const currentState = get()
-          if (!currentState.fetchingPokedex) {
-            resolve()
-          } else {
-            setTimeout(checkComplete, 100)
-          }
-        }
-        checkComplete()
-      })
+    const previousRequest = pendingFetches.values().next().value
+    if (previousRequest) {
+      await previousRequest.catch(() => undefined)
+      return get().fetchPokedex(uuid)
     }
-
-    set({ isLoading: true, error: null, fetchingPokedex: true })
     
     const fetchPromise = PokemonService.getDetailedPokedexStatus(uuid)
       .then(response => {
         // An HTTP error resolves to `{ success: false }` with no data; writing it through
         // would blank a dex that was working.
         if (response.success !== true || !response.data) {
-          set({
-            error: "Failed to fetch Pokedex data",
-            isLoading: false,
-            fetchingPokedex: false,
-          })
-          pendingFetches.delete(uuid)
-          return get().pokedexData ?? undefined
+          throw new Error(response.userMessage ?? "Failed to fetch Pokedex data")
         }
 
         set({
@@ -103,12 +88,23 @@ export const usePokemonStore = create<PokemonState>((set, get) => ({
         return response.data
       })
       .catch(error => {
-        set({ error: "Failed to fetch Pokedex data", isLoading: false, fetchingPokedex: false })
+        set({
+          pokedexError: error instanceof Error ? error.message : "Failed to fetch Pokedex data",
+          isLoading: false,
+          fetchingPokedex: false,
+        })
         pendingFetches.delete(uuid)
         throw error
       })
     
     pendingFetches.set(uuid, fetchPromise)
+    set({
+      isLoading: true,
+      pokedexError: null,
+      fetchingPokedex: true,
+      currentPokedexUuid: uuid,
+      ...(currentPokedexUuid !== uuid && { pokedexData: null, pokedexFetchedAt: null }),
+    })
     return fetchPromise
   },
 
@@ -164,8 +160,7 @@ export const usePokemonStore = create<PokemonState>((set, get) => ({
   },
 
   getPokedexData: async (uuid: string) => {
-    await get().fetchPokedex(uuid)
-    return get().pokedexData
+    return (await get().fetchPokedex(uuid)) ?? null
   },
 }))
 

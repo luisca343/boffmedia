@@ -57,10 +57,12 @@ export function Carne({
   profile,
   stats,
   loading,
+  onRetry,
 }: {
   profile?: Passport | null
   stats?: MinecraftStats | null
   loading: boolean
+  onRetry: () => void
 }) {
   const t = useTranslations("pasaporte")
   const locale = useLocale()
@@ -72,7 +74,20 @@ export function Carne({
     return (
       <>
         <PageHead eyebrow={t("carne.eyebrow")} title={t("carne.title")} />
-        <Skeleton className="h-[18.75rem] rounded-2xl" />
+        {loading ? (
+          <Skeleton className="h-[18.75rem] rounded-2xl" />
+        ) : (
+          <div className="space-y-2 rounded-2xl border border-ps-ink/22 p-4">
+            <p role="alert">{t("carne.loadError")}</p>
+            <button
+              type="button"
+              className="rounded border border-ps-ink/22 px-3 py-1 font-ps-mono text-ps-info-deep"
+              onClick={() => onRetry()}
+            >
+              {t("carne.retry")}
+            </button>
+          </div>
+        )}
       </>
     )
   }
@@ -150,7 +165,7 @@ export function Carne({
             <div className="col-span-2 grid grid-cols-3 gap-2.5">
               <Code label={t("carne.field.issued")} value={docDate(issued, locale)} />
               <Code label={t("carne.field.expires")} value={docDate(expires, locale)} />
-              <Code label={t("carne.field.hours")} value={`${hours}h`} />
+            <Code label={t("carne.field.hours")} value={stats ? `${hours}h` : "—"} />
             </div>
             <Code label={t("carne.field.rank")} value={String(profile.rank).padStart(2, "0")} />
           </div>

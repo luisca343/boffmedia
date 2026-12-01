@@ -52,11 +52,8 @@ jobs:
           node-version: 22
           cache: pnpm
 
-      # Not --frozen-lockfile, for the reason validate.yml documents: the API
-      # image installs with --no-frozen-lockfile, and a gate stricter than the
-      # thing it gates fails on drift that would have deployed fine.
       - name: Install dependencies
-        run: pnpm install --no-frozen-lockfile
+        run: pnpm install --frozen-lockfile
 
       # `web`'s `test` script is Playwright, not vitest — the unit suite is
       # `test:unit`. Running `pnpm -r test` here would launch a browser project
@@ -159,42 +156,6 @@ jobs:
         working-directory: apps/desktop/src-tauri
         run: cargo clippy --all-targets -- -D warnings
 
-  # Integration tests: MySQL with Testcontainers.
-  # These run against a REAL database (not fakes), so they verify behaviors
-  # fakes cannot model: unique-key collisions, FK constraints, migrations,
-  # and soft-delete with PII scrubbing.
-  #
-  # BLOCKING, deliberately. The suite decides at load time whether a Docker
-  # endpoint exists and reports itself skipped when there is none, so a runner
-  # without Docker is already a pass — `continue-on-error` here would only hide
-  # a genuine failure, which is the entire thing this job exists to catch.
-  #
-  # No docker-in-docker service either: ubuntu-latest ships a working daemon and
-  # testcontainers talks to it directly.
-  integration:
-    name: Integration tests (MySQL + Testcontainers)
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
-
-      - name: Install pnpm
-        uses: pnpm/action-setup@v4
-
-      - name: Set up Node
-        uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: pnpm
-
-      - name: Install dependencies
-        run: pnpm install --no-frozen-lockfile
-
-      - name: API integration tests (MySQL)
-        run: pnpm --filter api test:integration
-
   # B7. The battle simulator, driven in a real browser against a real bundle.
   #
   # BLOCKING, unlike the Playwright job below, and the difference is the whole
@@ -231,7 +192,7 @@ jobs:
           cache: pnpm
 
       - name: Install dependencies
-        run: pnpm install --no-frozen-lockfile
+        run: pnpm install --frozen-lockfile
 
       - name: Cache Playwright browsers
         uses: actions/cache@v4
@@ -297,7 +258,7 @@ jobs:
           cache: pnpm
 
       - name: Install dependencies
-        run: pnpm install --no-frozen-lockfile
+        run: pnpm install --frozen-lockfile
 
       # Says out loud which half of the matrix can actually run, so a green tick
       # here is never mistaken for "the authenticated suites passed".

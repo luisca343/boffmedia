@@ -12,6 +12,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { Logger } from 'nestjs-pino';
 import { eq } from 'drizzle-orm';
+import { DRIZZLE } from '@api/_utils/drizzle/drizzle.module';
 import {
   describeIntegration,
   setupIntegration,
@@ -27,6 +28,7 @@ import {
   boffMediaUserRoles,
 } from '@/_db/schema/BoffMedia';
 import { boffMediaParticipants } from '@/_db/schema/BoffMediaEvents';
+import { rotomUsers } from '@/_db/schema/SmartRotom';
 import { CreateUserDto } from '../dto/create-user.dto';
 
 describeIntegration('BoffMediaUsersRepository (Integration)', () => {
@@ -58,7 +60,7 @@ describeIntegration('BoffMediaUsersRepository (Integration)', () => {
           useValue: logger,
         },
         {
-          provide: 'DRIZZLE',
+          provide: DRIZZLE,
           useValue: db,
         },
       ],
@@ -150,6 +152,9 @@ describeIntegration('BoffMediaUsersRepository (Integration)', () => {
         profilePicture: '/boffmedia/img/profile.png',
       };
 
+      await db
+        .insert(rotomUsers)
+        .values({ uuid: userData.uuid, username: userData.username });
       await repository.createUser(userData);
     });
 

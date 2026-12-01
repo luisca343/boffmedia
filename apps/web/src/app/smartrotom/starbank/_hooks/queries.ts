@@ -3,8 +3,8 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import type { CreateTransferDto, StarBankAccount, StarBankTransaction } from "@boffmedia/shared"
 import {
+  rotomAuthedGETOrThrow,
   rotomAuthedPOSTOrThrow,
-  rotomGETOrThrow,
   rotomMultipartPATCHOrThrow,
   rotomMultipartPOSTOrThrow,
 } from "@/services/boffAPI"
@@ -25,7 +25,7 @@ export const starbankKeys = {
 export function useAccounts(uuid?: string | null) {
   return useQuery({
     queryKey: starbankKeys.accounts(uuid),
-    queryFn: () => rotomGETOrThrow<StarBankAccount[]>(`/starbank/accounts/${uuid}`),
+    queryFn: () => rotomAuthedGETOrThrow<StarBankAccount[]>(`/starbank/accounts/${uuid}`),
     enabled: Boolean(uuid),
   })
 }
@@ -34,14 +34,14 @@ export function useAccounts(uuid?: string | null) {
 export function useAllAccounts() {
   return useQuery({
     queryKey: starbankKeys.allAccounts(),
-    queryFn: () => rotomGETOrThrow<StarBankAccount[]>("/starbank/accounts"),
+    queryFn: () => rotomAuthedGETOrThrow<StarBankAccount[]>("/starbank/accounts"),
   })
 }
 
 export function useBalance(uuid?: string | null) {
   return useQuery({
     queryKey: starbankKeys.balance(uuid),
-    queryFn: () => rotomGETOrThrow<{ balance: number }>(`/starbank/balance/${uuid}`),
+    queryFn: () => rotomAuthedGETOrThrow<{ balance: number }>(`/starbank/balance/${uuid}`),
     enabled: Boolean(uuid),
   })
 }
@@ -50,7 +50,7 @@ export function useTransactions(accountId: number, limit?: number) {
   return useQuery({
     queryKey: starbankKeys.transactions(accountId, limit),
     queryFn: () =>
-      rotomGETOrThrow<StarBankTransaction[]>(`/starbank/transactions/${accountId}${limit ? `?limit=${limit}` : ""}`),
+      rotomAuthedGETOrThrow<StarBankTransaction[]>(`/starbank/transactions/${accountId}${limit ? `?limit=${limit}` : ""}`),
     enabled: Number.isFinite(accountId) && accountId > 0,
   })
 }
@@ -58,7 +58,7 @@ export function useTransactions(accountId: number, limit?: number) {
 export function useTransfers(accountId: number) {
   return useQuery({
     queryKey: starbankKeys.transfers(accountId),
-    queryFn: () => rotomGETOrThrow<StarBankTransaction[]>(`/starbank/transfers/${accountId}`),
+    queryFn: () => rotomAuthedGETOrThrow<StarBankTransaction[]>(`/starbank/transfers/${accountId}`),
     enabled: Number.isFinite(accountId) && accountId > 0,
   })
 }

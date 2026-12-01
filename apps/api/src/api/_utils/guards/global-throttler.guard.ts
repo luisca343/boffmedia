@@ -1,58 +1,61 @@
 import { ExecutionContext, Injectable } from '@nestjs/common';
 import { ThrottlerGuard } from '@nestjs/throttler';
+import { isIP } from 'node:net';
+import { env } from '@/config/env';
 
-/**
- * The app-wide rate limit, registered as an `APP_GUARD` after `JwtAuthGuard` so
- * `req.user` is already populated and can be used as the key.
- *
- * **Keyed on the account, not the IP, and that is not a preference — an IP key
- * would not work here at all.** The web app proxies its API calls through its
- * own Next.js server, so almost every request arrives from that one address and
- * `trust proxy` is not enabled, which means `req.ip` is the proxy's socket
- * address rather than the visitor's. An IP-keyed global limit would therefore
- * put every signed-in user into a single shared bucket and throttle the entire
- * site as one caller. (See `AuthThrottlerGuard`, which reached the same
- * conclusion for the auth routes and keys on the submitted identifier.)
- *
- * Two categories are skipped:
- *
- *  - **Server-to-server traffic from the Minecraft mod** (`req.serverAuthed`).
- *    It is one trusted caller with legitimately high volume, authenticated by
- *    the shared `TERAS_API_TOKEN`; shaping it with a per-caller limit would
- *    throttle the whole game server.
- *  - **Anonymous requests.** With no account to key on they would all collapse
- *    into the proxy-IP bucket described above, so a global limit here would be
- *    the very outage it is meant to prevent. Public routes that actually need
- *    limiting carry an explicit `@Throttle` instead — auth, invite redemption,
- *    suggestions, and the expensive tool aggregations.
- *
- * **Do not "fix" the anonymous gap by enabling `trust proxy`.** The API is
- * reachable directly, not only through the Next server, so `X-Forwarded-For` is
- * caller-controlled: trusting it would let anyone mint a fresh throttle key per
- * request and bypass every limit here — including the explicit `@Throttle`
- * routes above, which today are the only thing standing in front of auth. That
- * is strictly worse than the present gap, where anonymous traffic is unlimited
- * but no key can be forged. The order matters: restrict ingress so the API is
- * only reachable through the proxy, and only then trust the header from that
- * one address.
- */
+type ThrottleRequest = {
+  serverAuthed?: boolean;
+  user?: { userId?: number };
+  socket?: { remoteAddress?: string };
+  headers?: { 'x-forwarded-for'?: string | string[] };
+};
+
+function normalizeIp(value: string): string | undefined {
+  if (isIP(value) === 4) return value;
+  if (isIP(value) !== 6 || value.includes('%')) return undefined;
+
+  const canonical = new URL(`http://[${value}]/`).hostname.slice(1, -1);
+  const mapped = /^::ffff:([0-9a-f]+):([0-9a-f]+)$/.exec(canonical);
+  if (!mapped) return canonical;
+  const high = Number.parseInt(mapped[1], 16);
+  const low = Number.parseInt(mapped[2], 16);
+  return [high >> 8, high & 255, low >> 8, low & 255].join('.');
+}
+
+/** A forwarded address is usable only when every nearer hop is trusted. */
+function anonymousTracker(req: ThrottleRequest): string {
+  const peer = normalizeIp(req.socket?.remoteAddress ?? '');
+  const trusted = new Set(env.THROTTLE_TRUSTED_PROXY_IPS.map(normalizeIp));
+  const forwarded = req.headers?.['x-forwarded-for'];
+  if (!peer || !trusted.has(peer) || typeof forwarded !== 'string') {
+    return peer ?? 'unknown';
+  }
+
+  for (const hop of forwarded.split(',').reverse()) {
+    const address = normalizeIp(hop.trim());
+    if (!address) return peer;
+    if (!trusted.has(address)) return address;
+  }
+  return peer;
+}
+
+/** Rates HTTP requests by account, or by network peer once ingress is configured. */
 @Injectable()
 export class GlobalThrottlerGuard extends ThrottlerGuard {
   protected async shouldSkip(context: ExecutionContext): Promise<boolean> {
     if (context.getType() !== 'http') return true;
-
-    const req = context.switchToHttp().getRequest<{
-      serverAuthed?: boolean;
-      user?: { userId?: number };
-    }>();
-
+    const req = context.switchToHttp().getRequest<ThrottleRequest>();
     if (req.serverAuthed) return true;
 
-    // No account to key on — see the class comment.
-    return typeof req.user?.userId !== 'number';
+    return (
+      typeof req.user?.userId !== 'number' &&
+      env.THROTTLE_TRUSTED_PROXY_IPS.length === 0
+    );
   }
 
-  protected async getTracker(req: Record<string, any>): Promise<string> {
-    return `user:${req.user?.userId}`;
+  protected async getTracker(req: ThrottleRequest): Promise<string> {
+    return typeof req.user?.userId === 'number'
+      ? `user:${req.user.userId}`
+      : `anonymous:${anonymousTracker(req)}`;
   }
 }

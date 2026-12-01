@@ -17,10 +17,10 @@ export function SpriteManifestProvider({
   
   useEffect(() => {
     // Load manifest on mount if not already loaded
-    if (!manifest && !isLoading) {
+    if (!manifest && !isLoading && !error) {
       fetchManifest()
     }
-  }, [manifest, fetchManifest, isLoading])
+  }, [manifest, fetchManifest, isLoading, error])
   
   // Show loading state while manifest is loading
   if (isLoading && !manifest) {

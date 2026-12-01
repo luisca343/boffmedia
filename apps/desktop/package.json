@@ -32,8 +32,8 @@
     "@boffmedia/ui": "workspace:*",
     "@sentry/browser": "^10.73.0",
     "@tauri-apps/api": "^2.1.1",
-    "react": "19.2.3",
-    "react-dom": "19.2.3",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
     "@boffmedia/tools-hytale": "workspace:*"
   },
   "devDependencies": {

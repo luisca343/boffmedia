@@ -1,0 +1,1 @@
+ALTER TABLE `desktop_releases` ADD `artifact_storage_id` char(36);

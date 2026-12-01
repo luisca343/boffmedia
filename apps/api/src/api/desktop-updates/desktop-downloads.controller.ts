@@ -1,8 +1,7 @@
-import { Controller, Get, HttpStatus, Req } from '@nestjs/common';
+import { Controller, Get, HttpStatus } from '@nestjs/common';
 import { ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
-import type { Request } from 'express';
 import { Public } from '@api/_utils/decorators/public.decorator';
-import { env } from '@/config/env';
+import { desktopUpdateOrigin } from '@/config/env';
 import { DesktopUpdatesService } from './desktop-updates.service';
 import { DesktopDownloadEntity } from './entities/desktop-updates.entity';
 
@@ -26,20 +25,7 @@ export class DesktopDownloadsController {
       'La build publicada más reciente de cada plataforma, con tamaño y SHA-512 para verificar el archivo descargado.',
   })
   @ApiResponse({ status: HttpStatus.OK, type: [DesktopDownloadEntity] })
-  async list(@Req() req: Request): Promise<DesktopDownloadEntity[]> {
-    return this.updates.downloads(baseUrl(req));
+  async list(): Promise<DesktopDownloadEntity[]> {
+    return this.updates.downloads(desktopUpdateOrigin);
   }
-}
-
-/** Igual que en el feed: la URL tiene que ser absoluta porque se pinta en un
- *  enlace de descarga y puede consumirse desde otro origen. */
-function baseUrl(req: Request): string {
-  if (env.DESKTOP_UPDATE_BASE_URL) {
-    return env.DESKTOP_UPDATE_BASE_URL.replace(/\/+$/, '');
-  }
-  const proto =
-    (req.headers['x-forwarded-proto'] as string | undefined) ?? req.protocol;
-  const host =
-    (req.headers['x-forwarded-host'] as string | undefined) ?? req.get('host');
-  return `${proto.split(',')[0]}://${host}`;
 }

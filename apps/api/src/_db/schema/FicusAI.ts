@@ -59,7 +59,7 @@ export const ficusAiUsage = mysqlTable(
         onUpdate: 'cascade',
       }),
     // Date in YYYY-MM-DD format. Combined with uuid, this is unique.
-    date: date('date', { mode: 'date' }).notNull(),
+    date: date('date', { mode: 'string' }).notNull(),
     // Input tokens consumed (prompt tokens)
     inputTokens: int('input_tokens').notNull().default(0),
     // Output tokens consumed (response tokens)

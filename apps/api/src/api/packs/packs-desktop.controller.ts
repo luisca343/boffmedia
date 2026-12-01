@@ -20,9 +20,7 @@ import {
   ApiResponse,
   ApiTags,
 } from '@nestjs/swagger';
-import { Request } from 'express';
-import { mkdir } from 'fs/promises';
-import { diskStorage } from 'multer';
+import { memoryStorage } from 'multer';
 import { Public } from '@api/_utils/decorators/public.decorator';
 import { AuthPrincipal } from '@api/_utils/decorators/current-user.decorator';
 import { USER_ROLES } from '@api/_utils/auth/roles.constants';
@@ -35,46 +33,9 @@ import {
 import { BlobUploadEntity, PackIdEntity } from './entities/packs.entity';
 import { DesktopAdminGuard } from './guards/desktop-admin.guard';
 import type { DesktopRequest } from './guards/desktop-auth.guard';
-import {
-  resolveWithinUploads,
-  safeFilename,
-  ALLOWED_IMAGE_EXTENSIONS,
-} from '../boffmedia/util/upload/safe-path';
 import { PacksDownloadsService } from './packs-downloads.service';
 import { PacksService } from './packs.service';
 import { CLIENT, Clients } from '@api/_utils/decorators/clients.decorator';
-
-/**
- * Desktop image storage for pack uploads (icons and gallery images).
- *
- * Matches the web upload endpoint's security policy: validated paths and
- * filenames through the multer engine, before the request body reaches service
- * code. The storage is shared between both transports so the allowlists,
- * filename rules, and directory layout are one implementation.
- */
-function desktopImageStorage() {
-  return diskStorage({
-    destination: async (_req, _file, callback) => {
-      try {
-        const uploadPath = resolveWithinUploads('packs');
-        await mkdir(uploadPath, { recursive: true });
-        callback(null, uploadPath);
-      } catch (error: any) {
-        callback(error, '');
-      }
-    },
-    filename: (_req, file, callback) => {
-      try {
-        callback(
-          null,
-          safeFilename(undefined, file.originalname, ALLOWED_IMAGE_EXTENSIONS),
-        );
-      } catch (error: any) {
-        callback(error, '');
-      }
-    },
-  });
-}
 
 /**
  * Publishing a pack from the desktop app.
@@ -211,11 +172,8 @@ export class PacksDesktopController {
   })
   @ApiConsumes('application/octet-stream')
   @ApiResponse({ status: HttpStatus.CREATED, type: BlobUploadEntity })
-  async uploadBlob(@Req() req: Request): Promise<BlobUploadEntity> {
-    const desktopReq = req as DesktopRequest;
-    const userId = this.actorId(desktopReq);
-    // Pass userId for per-user daily quota check (A17)
-    return this.downloads.storeBlob(req, userId ?? undefined);
+  async uploadBlob(@Req() req: DesktopRequest): Promise<BlobUploadEntity> {
+    return this.downloads.storeBlob(req, this.desktopPrincipal(req).userId);
   }
 
   // ── Icon and gallery images (D2) ─────────────────────────────────────────
@@ -238,10 +196,10 @@ export class PacksDesktopController {
   @ApiConsumes('multipart/form-data')
   @UseInterceptors(
     FileInterceptor('file', {
-      storage: desktopImageStorage(),
+      storage: memoryStorage(),
       // 5 MB, matching /upload/image. A pack icon is a 512px PNG; anything near
       // this ceiling is a mistake worth refusing early.
-      limits: { fileSize: 5 * 1024 * 1024 },
+      limits: { fileSize: 5 * 1024 * 1024, files: 1, fields: 0 },
     }),
   )
   async uploadImage(

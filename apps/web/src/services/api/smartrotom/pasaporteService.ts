@@ -1,4 +1,4 @@
-import { rotomGETOrThrow } from "@/services/boffAPI"
+import { rotomAuthedGETOrThrow, rotomGETOrThrow } from "@/services/boffAPI"
 import type {
   PasaporteLogroEntity,
   PasaporteProfileEntity,
@@ -16,7 +16,7 @@ import type {
 export class PasaporteService {
   /** Identity + the derived rank/title/completion the carné and the MRZ are printed from. */
   static getProfile(uuid: string): Promise<PasaporteProfileEntity> {
-    return rotomGETOrThrow<PasaporteProfileEntity>(`/pasaporte/profile/${uuid}`)
+    return rotomAuthedGETOrThrow<PasaporteProfileEntity>(`/pasaporte/profile/${uuid}`)
   }
 
   /** Every logro with the trainer's progress on it — completed or not. */

@@ -36,6 +36,20 @@
       "when": 1789573048256,
       "tag": "0004_watery_the_renegades",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "5",
+      "when": 1795804352486,
+      "tag": "0005_desktop_artifact_storage_id",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "5",
+      "when": 1795804685730,
+      "tag": "0006_pack_blob_upload_usage",
+      "breakpoints": true
     }
   ]
 }

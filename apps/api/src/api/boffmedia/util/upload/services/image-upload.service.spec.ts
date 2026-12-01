@@ -124,11 +124,11 @@ describe('ImageUploadService', () => {
       mockFileUploadService.validateFileSize.mockResolvedValue(true);
       mockFileUploadService.uploadFile.mockResolvedValue({} as any);
 
-      await service.uploadImage({ file, maxSizeInMB: 10, actor });
+      await service.uploadImage({ file, maxSizeInMB: 2, actor });
 
       expect(mockFileUploadService.validateFileSize).toHaveBeenCalledWith(
         file,
-        10 * 1024 * 1024,
+        2 * 1024 * 1024,
       );
     });
   });

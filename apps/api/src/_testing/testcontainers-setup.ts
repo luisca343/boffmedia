@@ -64,9 +64,7 @@ export async function startTestDatabase(): Promise<TestDatabaseConfig> {
         MYSQL_ROOT_PASSWORD: 'test_root_password',
       })
       .withExposedPorts(3306)
-      .withWaitStrategy(
-        Wait.forLogMessage(/port: 3306  MySQL Server - MySQL Community Server/),
-      )
+      .withWaitStrategy(Wait.forListeningPorts())
       .withStartupTimeout(60000)
       .start();
 
