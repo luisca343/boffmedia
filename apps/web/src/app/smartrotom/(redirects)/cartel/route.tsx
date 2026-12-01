@@ -2,8 +2,6 @@ import { HighwaySign } from '@/app/smartrotom/gobierno/_components/admin/Highway
 import { ImageResponse } from 'next/og';
 import { NextRequest } from 'next/server';
 
-export const runtime = 'edge';
-
 // Shares a saved Señalización cartel as an image. `tipo`/`via`/`dest#`/`dist#`/`dir#` are
 // the exact param names the Señalización builder (apps/web/src/app/smartrotom/gobierno/
 // admin/senalizacion) writes into its shareable link.
@@ -25,7 +23,7 @@ export async function GET(request: NextRequest) {
 
     return new ImageResponse(
       (
-        <HighwaySign type={tipo} highway={highway} destinations={destinations} width={500} />
+        <HighwaySign type={tipo} highway={highway} destinations={destinations} width={500} renderImage />
       ),
       {
         width: 500,

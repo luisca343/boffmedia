@@ -4,6 +4,7 @@ import type { ReactNode } from "react"
 import { ArcadePrefsProvider } from "./_hooks/useArcadePrefs"
 import { AppQueryProvider as ArcadeQueryProvider } from "@/components/smartrotom/behavior/QueryProvider"
 import { ArcadeShell } from "./_components/ArcadeShell"
+import { CatalogScope } from "@/i18n/CatalogScope"
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("pageMeta.smartrotom")
@@ -12,10 +13,12 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default function ArcadeLayout({ children }: { children: ReactNode }) {
   return (
-    <ArcadeQueryProvider>
-      <ArcadePrefsProvider>
-        <ArcadeShell>{children}</ArcadeShell>
-      </ArcadePrefsProvider>
-    </ArcadeQueryProvider>
+    <CatalogScope prefix="/smartrotom/arcade">
+      <ArcadeQueryProvider>
+        <ArcadePrefsProvider>
+          <ArcadeShell>{children}</ArcadeShell>
+        </ArcadePrefsProvider>
+      </ArcadeQueryProvider>
+    </CatalogScope>
   )
 }

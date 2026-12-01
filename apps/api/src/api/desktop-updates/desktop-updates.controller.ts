@@ -16,7 +16,7 @@ import {
 import type { Request, Response } from 'express';
 import { Public } from '@api/_utils/decorators/public.decorator';
 import { SkipEnvelope } from '@/common/decorators/skip-envelope.decorator';
-import { env } from '@/config/env';
+import { desktopUpdateOrigin } from '@/config/env';
 import { DesktopUpdatesService } from './desktop-updates.service';
 import { UpdaterFeedEntity } from './entities/desktop-updates.entity';
 
@@ -65,7 +65,7 @@ export class DesktopUpdatesController {
     const feed = await this.updates.feed(
       target,
       currentVersion,
-      baseUrl(req),
+      desktopUpdateOrigin,
       clientId,
     );
     if (!feed) {
@@ -118,7 +118,7 @@ export class DesktopUpdatesController {
     const feed = await this.updates.feed(
       target,
       '0.0.0',
-      baseUrl(req),
+      desktopUpdateOrigin,
       clientId,
     );
     if (!feed) {
@@ -127,19 +127,4 @@ export class DesktopUpdatesController {
     }
     return feed;
   }
-}
-
-/** Tauri descarga la URL del feed desde otro proceso, así que tiene que ser
- *  absoluta. DESKTOP_UPDATE_BASE_URL manda; si no está, se deriva de las
- *  cabeceras del proxy, que es correcto en dev y detrás de un proxy bien
- *  configurado. */
-function baseUrl(req: Request): string {
-  if (env.DESKTOP_UPDATE_BASE_URL) {
-    return env.DESKTOP_UPDATE_BASE_URL.replace(/\/+$/, '');
-  }
-  const proto =
-    (req.headers['x-forwarded-proto'] as string | undefined) ?? req.protocol;
-  const host =
-    (req.headers['x-forwarded-host'] as string | undefined) ?? req.get('host');
-  return `${proto.split(',')[0]}://${host}`;
 }

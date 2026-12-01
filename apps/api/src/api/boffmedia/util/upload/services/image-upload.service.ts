@@ -11,6 +11,7 @@ import {
   FileUploadRequest,
   FileUploadResponse,
 } from './file-upload.service';
+import { ALLOWED_IMAGE_EXTENSIONS, safeFilename } from '../safe-path';
 
 export interface ImageUploadRequest extends FileUploadRequest {
   maxSizeInMB?: number;
@@ -52,9 +53,11 @@ export class ImageUploadService {
     }
 
     // Validate file size
-    const maxSize = maxSizeInMB
-      ? maxSizeInMB * 1024 * 1024
-      : this.defaultMaxSizeInBytes;
+    const requestedMax = Number(maxSizeInMB);
+    const maxSize =
+      Number.isFinite(requestedMax) && requestedMax > 0
+        ? Math.min(requestedMax * 1024 * 1024, this.defaultMaxSizeInBytes)
+        : this.defaultMaxSizeInBytes;
     const isValidSize = await this.fileUploadService.validateFileSize(
       file,
       maxSize,
@@ -70,7 +73,15 @@ export class ImageUploadService {
     await this.validateImageDimensions(file);
 
     // Upload the image
-    return this.fileUploadService.uploadFile({ file, ...uploadRequest });
+    return this.fileUploadService.uploadFile({
+      file,
+      ...uploadRequest,
+      filename: safeFilename(
+        uploadRequest.filename,
+        file.originalname,
+        ALLOWED_IMAGE_EXTENSIONS,
+      ),
+    });
   }
 
   /** Validate image dimensions by reading metadata only (fast, safe against bombs).

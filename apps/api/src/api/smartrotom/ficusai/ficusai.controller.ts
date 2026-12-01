@@ -6,6 +6,7 @@ import {
   Body,
   Query,
   HttpStatus,
+  Header,
 } from '@nestjs/common';
 import { Public } from '@api/_utils/decorators/public.decorator';
 import { ApiTags, ApiOperation, ApiResponse, ApiQuery } from '@nestjs/swagger';
@@ -18,17 +19,19 @@ import { FicusAiUserStatsEntity } from './entities/ficusai-user-stats.entity';
 import { FicusAiHealthEntity } from './entities/ficusai-health.entity';
 import { CurrentMcUuid } from '@api/_utils/decorators/current-user.decorator';
 import { RequireSession } from '@api/_utils/decorators/require-session.decorator';
+import { assertActsAsSelf } from '@api/_utils/auth/actor';
 
 @ApiTags('FicusAI - Chat Assistant')
-// The assistant answers for ONE player: the conversation is theirs. Reads of
-// public stats stay open; sending, initialising and clearing take the player
-// from the session, not from a query string or body field.
+// The service health route is public. Chat history and its statistics belong
+// to the player identified by the session.
 @Public()
 @Controller('smartrotom/ficusai')
 export class FicusAIController {
   constructor(private readonly ficusAIFacadeService: FicusAIFacadeService) {}
 
+  @RequireSession()
   @Get('messages')
+  @Header('Cache-Control', 'private, no-store')
   @ApiOperation({
     summary: 'Get chat messages for a user',
     description:
@@ -56,8 +59,13 @@ export class FicusAIController {
   })
   async getMessages(
     @Query() getMessagesDto: GetMessagesDto,
+    @CurrentMcUuid() uuid: string,
   ): Promise<FicusMessageContentDto[]> {
-    return this.ficusAIFacadeService.getMessages(getMessagesDto);
+    assertActsAsSelf(getMessagesDto.uuid, {
+      mcUuid: uuid,
+      serverAuthed: false,
+    });
+    return this.ficusAIFacadeService.getMessages({ ...getMessagesDto, uuid });
   }
 
   @RequireSession()
@@ -78,8 +86,13 @@ export class FicusAIController {
   })
   async sendMessage(
     @Body() sendMessageDto: SendMessageDto,
+    @CurrentMcUuid() uuid: string,
   ): Promise<FicusMessageContentDto> {
-    return this.ficusAIFacadeService.sendMessage(sendMessageDto);
+    assertActsAsSelf(sendMessageDto.uuid, {
+      mcUuid: uuid,
+      serverAuthed: false,
+    });
+    return this.ficusAIFacadeService.sendMessage({ ...sendMessageDto, uuid });
   }
 
   @RequireSession()
@@ -133,7 +146,9 @@ export class FicusAIController {
     };
   }
 
+  @RequireSession()
   @Get('stats')
+  @Header('Cache-Control', 'private, no-store')
   @ApiOperation({
     summary: 'Get user chat statistics',
     description: 'Returns statistics about the user chat history',
@@ -148,7 +163,11 @@ export class FicusAIController {
     description: 'User UUID',
     example: '67d9b543-5ac9-41e1-a8a5-20d7689e24a4',
   })
-  async getUserStats(@Query('uuid') uuid: string) {
+  async getUserStats(
+    @Query('uuid') requestedUuid: string,
+    @CurrentMcUuid() uuid: string,
+  ) {
+    assertActsAsSelf(requestedUuid, { mcUuid: uuid, serverAuthed: false });
     const messageCount =
       await this.ficusAIFacadeService.getUserMessageCount(uuid);
 

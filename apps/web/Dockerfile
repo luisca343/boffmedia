@@ -34,7 +34,7 @@ COPY packages/pack-schema ./packages/pack-schema
 COPY packages/asset-paths ./packages/asset-paths
 COPY apps/web/package.json ./apps/web/
 
-RUN pnpm install --no-frozen-lockfile
+RUN pnpm install --frozen-lockfile
 
 # ---- Build stage ----
 FROM deps AS builder

@@ -27,6 +27,10 @@ import { RolesGuard } from '@api/_utils/guards/roles.guard';
 import { FullSessionGuard } from '@api/_utils/guards/full-session.guard';
 import { STEP_UP_HEADER, StepUpGuard } from '@api/_utils/guards/step-up.guard';
 import { Roles } from '@api/_utils/decorators/roles.decorator';
+import {
+  CurrentUser,
+  type AuthPrincipal,
+} from '@api/_utils/decorators/current-user.decorator';
 import { USER_ROLES } from '@api/_utils/auth/roles.constants';
 import { PacksDownloadsService } from './packs-downloads.service';
 import { PacksService } from './packs.service';
@@ -157,8 +161,11 @@ export class PacksController {
   })
   @ApiConsumes('application/octet-stream')
   @ApiResponse({ status: HttpStatus.CREATED, type: BlobUploadEntity })
-  async uploadBlob(@Req() req: Request): Promise<BlobUploadEntity> {
-    return this.downloads.storeBlob(req);
+  async uploadBlob(
+    @Req() req: Request,
+    @CurrentUser() actor: AuthPrincipal,
+  ): Promise<BlobUploadEntity> {
+    return this.downloads.storeBlob(req, actor.userId);
   }
 
   // ── Mod catalog ──────────────────────────────────────────────────────────

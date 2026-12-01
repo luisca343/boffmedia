@@ -27,7 +27,7 @@ COPY packages/pokemon-identity ./packages/pokemon-identity
 COPY packages/battle-core ./packages/battle-core
 COPY apps/api/package.json ./apps/api/
 
-RUN pnpm install --no-frozen-lockfile
+RUN pnpm install --frozen-lockfile
 
 # ---- Build stage ----
 FROM deps AS builder

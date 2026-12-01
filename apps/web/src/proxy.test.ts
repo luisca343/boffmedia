@@ -1,9 +1,7 @@
 import { describe, expect, it } from "vitest"
 import { NextRequest } from "next/server"
 import { proxy } from "./proxy"
-import { PATHNAME_HEADER } from "./i18n/scopes"
-import { ALL_NAMESPACES } from "./i18n/manifest.generated"
-import { namespacesFor, narrowNamespaces } from "./i18n/scopes"
+import { PATHNAME_HEADER, scopeForPathname } from "./i18n/scopes"
 
 const request = (url: string, headers?: Record<string, string>) =>
   new NextRequest(new Request(url, { headers }))
@@ -31,17 +29,37 @@ describe("proxy", () => {
     expect(await proxy(request("https://boffmedia.es/_next/static/x"))).toBeUndefined()
   })
 
-  it("publishes a pathname the scoping layer can narrow with", async () => {
-    // Scoping is DISABLED (see scopes.ts — the root-layout provider cannot deliver a
-    // per-route message set), so `namespacesFor` deliberately returns everything. What
-    // the proxy still owes is a usable pathname, which `narrowNamespaces` proves.
-    const res = await proxy(request("https://boffmedia.es/torneos"))
-    const pathname = publishedPathname(res) ?? ""
-    expect(pathname).toBe("/torneos")
+  it.each([
+    ["SMARTROTOM.BOFFMEDIA.ES.:443", "/pokedex", "/smartrotom/pokedex"],
+    ["battlesim.ficuslab.es", "/", "/battlesim"],
+    ["smartrotom.local.boffmedia.es:3000", "/apiario", "/smartrotom/apiario"],
+    ["battlesim.localhost:3000", "/teams/api", "/battlesim/teams/api"],
+  ])("rewrites %s%s to %s", async (host, pathname, destination) => {
+    const response = await proxy(request(`https://boffmedia.es${pathname}?page=2`, { host }))
+    const rewrite = new URL(response!.headers.get("x-middleware-rewrite")!)
+    expect(rewrite.pathname).toBe(destination)
+    expect(rewrite.search).toBe("?page=2")
+    expect(publishedPathname(response)).toBe(destination)
+  })
 
-    expect(namespacesFor(pathname, ALL_NAMESPACES)).toEqual([...ALL_NAMESPACES])
-    expect(narrowNamespaces(pathname, ALL_NAMESPACES).length).toBeLessThan(
-      ALL_NAMESPACES.length,
-    )
+  it.each([
+    ["www.boffmedia.es", "/pokedex"],
+    ["unknown.boffmedia.es", "/pokedex"],
+    ["smartrotom.other.example", "/pokedex"],
+    ["smartrotom.boffmedia.es:65536", "/pokedex"],
+    ["smartrotom.boffmedia.es", "/api"],
+    ["battlesim.boffmedia.es", "/api/auth/session"],
+    ["smartrotom.boffmedia.es", "/smartrotom/pokedex"],
+  ])("keeps the original route for %s%s", async (host, pathname) => {
+    const response = await proxy(request(`https://boffmedia.es${pathname}`, { host }))
+    expect(response?.headers.has("x-middleware-rewrite")).toBe(false)
+    expect(publishedPathname(response)).toBe(pathname)
+  })
+
+  it("scopes server translations using the path the proxy actually renders", async () => {
+    const res = await proxy(request("https://smartrotom.boffmedia.es/pokedex/entrada/25", { host: "smartrotom.boffmedia.es" }))
+    const pathname = publishedPathname(res) ?? ""
+    expect(pathname).toBe("/smartrotom/pokedex/entrada/25")
+    expect(scopeForPathname(pathname)).toBe("/smartrotom/pokedex")
   })
 })

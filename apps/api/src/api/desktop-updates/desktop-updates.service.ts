@@ -3,12 +3,13 @@ import {
   Injectable,
   Logger,
   NotFoundException,
+  PayloadTooLargeException,
 } from '@nestjs/common';
 import { createHash, randomUUID } from 'crypto';
-import { createReadStream, createWriteStream } from 'fs';
-import { mkdir, rename, rm, stat } from 'fs/promises';
+import { createWriteStream } from 'fs';
+import { mkdir, open, rm, rmdir } from 'fs/promises';
 import { basename, dirname, join } from 'path';
-import type { Readable } from 'stream';
+import { Readable, Transform } from 'stream';
 import { pipeline } from 'stream/promises';
 import { laboonPath } from '@/config/paths';
 import { DesktopRelease } from '@/_db/schema/DesktopReleases';
@@ -31,6 +32,9 @@ const TARGET_RE = /^[a-z0-9]+-[a-z0-9_]+$/;
 
 /** Semver-ish. Tauri strips a leading `v`; we never store one. */
 const VERSION_RE = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/;
+
+/** MySQL stores size_bytes as an unsigned INT. */
+const MAX_ARTIFACT_BYTES = 0xffffffff;
 
 export interface ArtifactStream {
   stream: Readable;
@@ -183,28 +187,24 @@ export class DesktopUpdatesService {
       });
     }
 
-    const path = artifactPath(row.version, row.target, row.artifactName);
-    const size = await stat(path).then(
-      (s) => s.size,
-      () => null,
-    );
-    if (size === null) {
-      // A published row whose bytes are gone is an operator problem; say so in
-      // the log, because the launcher will only ever see a 404.
-      this.logger.error(
-        `Falta en disco el artefacto ${row.version}/${row.target}`,
-      );
-      throw new NotFoundException({
-        message: `artifact for ${row.version}/${row.target} is missing on disk`,
-        userMessage: 'Esa versión de la app no está disponible.',
-      });
+    const file = await open(artifactPath(row), 'r').catch(() => null);
+    const info = await file?.stat().catch(() => null);
+    if (file && info?.isFile() && info.size === row.sizeBytes) {
+      return {
+        stream: file.createReadStream(),
+        contentLength: info.size,
+        filename: row.artifactName,
+      };
     }
 
-    return {
-      stream: createReadStream(path),
-      contentLength: size,
-      filename: row.artifactName,
-    };
+    await file?.close();
+    this.logger.error(
+      `Artefacto ausente o incompleto ${row.version}/${row.target}`,
+    );
+    throw new NotFoundException({
+      message: `artifact for ${row.version}/${row.target} is unavailable on disk`,
+      userMessage: 'Esa versión de la app no está disponible.',
+    });
   }
 
   // ── Publishing ───────────────────────────────────────────────────────────
@@ -212,10 +212,8 @@ export class DesktopUpdatesService {
   /**
    * Ingest a release artifact. The bytes arrive as a raw octet-stream body —
    * `express.json()` is content-type gated, so nothing has consumed the request
-   * and it streams straight to disk. Same temp-file-then-rename dance as the
-   * pack blobs: a half-written artifact under its final name would be served,
-   * fail signature verification on every machine at once, and look like a
-   * compromised key rather than a dropped upload.
+   * and it streams straight to a private generation on disk. The row starts
+   * pointing to that generation only after the stream has flushed and closed.
    */
   async publishArtifact(
     source: Readable,
@@ -233,7 +231,7 @@ export class DesktopUpdatesService {
     // basename() and not a regex: the file name comes from a header and would
     // otherwise be a path traversal straight out of the release directory.
     const filename = basename(input.filename).replace(/[^A-Za-z0-9._-]/g, '_');
-    if (!filename || filename.startsWith('.')) {
+    if (!filename || filename.startsWith('.') || filename.length > 255) {
       throw new BadRequestException({
         message: 'invalid artifact filename',
         userMessage: 'El nombre del archivo no es válido.',
@@ -246,52 +244,80 @@ export class DesktopUpdatesService {
       });
     }
 
-    const dir = releaseDir();
-    await mkdir(join(dir, 'tmp'), { recursive: true });
-    const temp = join(dir, 'tmp', `${randomUUID()}.part`);
+    const artifact = {
+      version,
+      target,
+      artifactName: filename,
+      artifactStorageId: randomUUID(),
+    };
+    const path = artifactPath(artifact);
+    const generationDir = dirname(path);
+    await mkdir(dirname(generationDir), { recursive: true });
+    // Reserve a directory exclusively. A failed reservation never enters
+    // cleanup, so even a collision cannot remove another upload's bytes.
+    await mkdir(generationDir);
 
     const hash = createHash('sha512');
     let size = 0;
-    source.on('data', (chunk: Buffer) => {
-      hash.update(chunk);
-      size += chunk.length;
+    const measure = new Transform({
+      transform(chunk: Buffer, _encoding, callback) {
+        size += chunk.length;
+        if (size > MAX_ARTIFACT_BYTES) {
+          callback(
+            new PayloadTooLargeException('El instalador es demasiado grande.'),
+          );
+          return;
+        }
+        hash.update(chunk);
+        callback(null, chunk);
+      },
     });
 
     try {
-      await pipeline(source, createWriteStream(temp));
+      await pipeline(
+        source,
+        measure,
+        createWriteStream(path, { flags: 'wx', flush: true }),
+      );
+      if (size === 0) {
+        throw new BadRequestException({
+          message: 'empty artifact upload',
+          userMessage: 'El archivo está vacío.',
+        });
+      }
     } catch (error: unknown) {
-      await rm(temp, { force: true });
+      await this.removeArtifact(artifact);
+      if (
+        error instanceof BadRequestException ||
+        error instanceof PayloadTooLargeException
+      ) {
+        throw error;
+      }
       throw new BadRequestException({
         message: `artifact upload failed: ${error instanceof Error ? error.message : String(error)}`,
         userMessage: 'La subida se ha interrumpido. Inténtalo de nuevo.',
       });
     }
 
-    if (size === 0) {
-      await rm(temp, { force: true });
-      throw new BadRequestException({
-        message: 'empty artifact upload',
-        userMessage: 'El archivo está vacío.',
-      });
+    try {
+      return toEntity(
+        await this.releases.upsert({
+          ...artifact,
+          signature: input.signature.trim(),
+          notes: input.notes,
+          artifactSha512: hash.digest('hex'),
+          sizeBytes: size,
+          uploadedBy: actorId,
+        }),
+      );
+    } catch (error: unknown) {
+      // A lost SQL acknowledgement can mean the row already references this
+      // generation. Leave its bytes available for reconciliation.
+      this.logger.warn(
+        `Conservado artefacto ${version}/${target}/${artifact.artifactStorageId} tras fallo de persistencia`,
+      );
+      throw error;
     }
-
-    const path = artifactPath(version, target, filename);
-    await mkdir(dirname(path), { recursive: true });
-    await rename(temp, path);
-
-    await this.releases.upsert({
-      version,
-      target,
-      signature: input.signature.trim(),
-      notes: input.notes,
-      artifactName: filename,
-      artifactSha512: hash.digest('hex'),
-      sizeBytes: size,
-      uploadedBy: actorId,
-    });
-
-    const row = await this.releases.findByVersionTarget(version, target);
-    return toEntity(row!);
   }
 
   async list(): Promise<DesktopReleaseEntity[]> {
@@ -336,12 +362,24 @@ export class DesktopUpdatesService {
   }
 
   async remove(id: number): Promise<void> {
-    const row = await this.releases.findById(id);
+    const row = await this.releases.remove(id);
     if (!row) throw new NotFoundException('Release no encontrada');
-    await this.releases.remove(id);
-    await rm(artifactPath(row.version, row.target, row.artifactName), {
-      force: true,
-    });
+    await this.removeArtifact(row);
+  }
+
+  private async removeArtifact(artifact: ArtifactLocation): Promise<void> {
+    const path = artifactPath(artifact);
+    try {
+      await rm(path, { force: true });
+      if (artifact.artifactStorageId !== null) {
+        await rmdir(dirname(path));
+      }
+    } catch (error: unknown) {
+      this.logger.warn(
+        `No se pudo limpiar el artefacto ${artifact.version}/${artifact.target}/${artifact.artifactStorageId ?? artifact.artifactName}`,
+        error,
+      );
+    }
   }
 
   private assertTarget(target: string): string {
@@ -384,19 +422,16 @@ function toEntity(row: DesktopRelease): DesktopReleaseEntity {
   };
 }
 
-function releaseDir(): string {
-  return laboonPath('desktop-releases');
-}
+type ArtifactLocation = Pick<
+  DesktopRelease,
+  'version' | 'target' | 'artifactName' | 'artifactStorageId'
+>;
 
-/** `<dir>/<version>/<target>/<artifactName>` — one directory per release so an
- *  operator can drop or archive a whole version by hand. Every segment is
- *  validated by the caller; nothing here re-derives a path from user input. */
-function artifactPath(
-  version: string,
-  target: string,
-  filename: string,
-): string {
-  return join(releaseDir(), version, target, filename);
+function artifactPath(row: ArtifactLocation): string {
+  const directory = laboonPath('desktop-releases', row.version, row.target);
+  return row.artifactStorageId === null
+    ? join(directory, row.artifactName)
+    : join(directory, '.artifacts', row.artifactStorageId, 'artifact');
 }
 
 function stripV(version: string): string {

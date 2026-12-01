@@ -1,8 +1,10 @@
 import { sql } from 'drizzle-orm';
 import {
   mysqlEnum,
+  bigint,
   boolean,
   char,
+  date,
   foreignKey,
   index,
   int,
@@ -282,3 +284,22 @@ export const packAudit = mysqlTable(
 );
 
 export type PackAudit = typeof packAudit.$inferSelect;
+
+export const packBlobUploadUsage = mysqlTable(
+  'pack_blob_upload_usage',
+  {
+    userId: int('user_id').notNull(),
+    day: date('day', { mode: 'string' }).notNull(),
+    size: bigint('size', { mode: 'number', unsigned: true }).notNull(),
+  },
+  (t) => ({
+    pk: primaryKey({ name: 'pbu_user_day_pk', columns: [t.userId, t.day] }),
+    userFk: foreignKey({
+      name: 'pbu_user_fk',
+      columns: [t.userId],
+      foreignColumns: [boffMediaUsers.id],
+    })
+      .onDelete('cascade')
+      .onUpdate('cascade'),
+  }),
+);

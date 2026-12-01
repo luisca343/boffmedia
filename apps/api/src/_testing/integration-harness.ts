@@ -1,5 +1,7 @@
 import { readdirSync, statSync } from 'node:fs';
 import { drizzle } from 'drizzle-orm/mysql2';
+import { migrate } from 'drizzle-orm/mysql2/migrator';
+import { join } from 'node:path';
 import { MySql2Database } from 'drizzle-orm/mysql2';
 import { createPool, Pool } from 'mysql2/promise';
 import {
@@ -123,6 +125,10 @@ function dockerEndpointPresent(): boolean {
 
 export const DOCKER_AVAILABLE = dockerEndpointPresent();
 
+if (!DOCKER_AVAILABLE && process.env.CI === 'true') {
+  throw new Error('Docker is required for API integration tests in CI');
+}
+
 /**
  * Use in place of `describe` for every integration suite. With no Docker the
  * suite is reported as skipped, not failed, and nothing in it is evaluated.
@@ -184,61 +190,9 @@ export async function resetDatabase(): Promise<void> {
   }
 }
 
-/**
- * Run Drizzle migrations to set up the schema.
- * This reads migrations from drizzle/migrations/ and applies all pending ones.
- */
+/** Apply the same ordered migration journal used by the app's database tooling. */
 export async function runMigrations(): Promise<void> {
-  if (!globalPool) {
-    throw new Error('Database pool not initialized');
-  }
-
-  const fs = await import('fs');
-  const path = await import('path');
-
-  // Read migration files from the standard location
-  const migrationsDir = path.join(process.cwd(), 'drizzle', 'migrations');
-
-  if (!fs.existsSync(migrationsDir)) {
-    throw new Error(
-      `Migrations directory not found: ${migrationsDir}. Run 'pnpm generate' first.`,
-    );
-  }
-
-  const connection = await globalPool.getConnection();
-  try {
-    // Execute all .sql files in order
-    const files = fs
-      .readdirSync(migrationsDir)
-      .filter((f: string) => f.endsWith('.sql'))
-      .sort();
-
-    for (const file of files) {
-      const filepath = path.join(migrationsDir, file);
-      const sql = fs.readFileSync(filepath, 'utf-8');
-
-      // Split on `;` and execute each statement separately
-      const statements = sql
-        .split(';')
-        .map((s: string) => s.trim())
-        .filter((s: string) => s.length > 0);
-
-      for (const statement of statements) {
-        try {
-          await connection.execute(statement);
-        } catch (err: any) {
-          // Skip errors about already-existing objects (idempotency)
-          if (
-            err.message.includes('already exists') ||
-            err.message.includes('Duplicate')
-          ) {
-            continue;
-          }
-          throw err;
-        }
-      }
-    }
-  } finally {
-    connection.release();
-  }
+  await migrate(getIntegrationDatabase(), {
+    migrationsFolder: join(process.cwd(), 'drizzle', 'migrations'),
+  });
 }

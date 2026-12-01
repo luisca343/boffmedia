@@ -2,24 +2,27 @@ import {
   Injectable,
   BadRequestException,
   ForbiddenException,
+  PayloadTooLargeException,
 } from '@nestjs/common';
-import { promises as fs } from 'fs';
-import { join } from 'path';
 import { UploadRepository } from '@repositories/boffmedia/upload.repository';
 import { UploadsRepository } from '@repositories/boffmedia/uploads.repository';
 import { AuthPrincipal } from '@api/_utils/decorators/current-user.decorator';
 import { USER_ROLES } from '@api/_utils/auth/roles.constants';
 import {
-  assertWithinUploads,
+  ALLOWED_IMAGE_EXTENSIONS,
+  extensionMatchesSniff,
+  extensionOf,
   resolveWithinUploads,
   safeExistingFilename,
+  safeFilename,
   safeSubdir,
+  sniffImageExtension,
 } from '../safe-path';
 
 export interface FileUploadRequest {
   file: Express.Multer.File;
   path?: string;
-  filename?: string;
+  filename?: string | string[];
   actor: AuthPrincipal;
 }
 
@@ -51,84 +54,50 @@ export class FileUploadService {
       throw new BadRequestException('Actor is required');
     }
 
-    // `safeSubdir` throws on anything that is not a plain relative folder, so
-    // a rejected path never reaches `join`. The filename is whatever multer
-    // already wrote, re-validated here because this service is also reachable
-    // from callers that do not go through the controller's storage engine.
     const sanitizedPath = safeSubdir(path) ?? '';
-    const finalFilename = safeExistingFilename(
-      this.determineFinalFilename(file, filename),
-    );
-
-    // Get upload directory
-    const uploadDir =
-      await this.uploadRepository.getUploadDirectory(sanitizedPath);
-
-    // Handle both disk storage (file.path) and memory storage (file.buffer).
-    // Disk storage: multer already wrote the file, so move it to the final destination.
-    // Memory storage: the file is in memory, so write it to the destination.
-    let uploadedFile;
-    if (file.path) {
-      uploadedFile = await this.uploadRepository.saveFile(
-        file.path,
-        uploadDir,
-        finalFilename,
-      );
-    } else if (file.buffer) {
-      // Write into the directory the repository just created, rather than
-      // re-deriving the path from the raw inputs: two independent sources for
-      // one path drift the moment either side changes (and made the write land
-      // somewhere the mkdir had not happened). `assertWithinUploads` keeps the
-      // containment guarantee on the value actually used.
-      const finalPath = assertWithinUploads(join(uploadDir, finalFilename));
-      await fs.writeFile(finalPath, file.buffer);
-      const stats = await fs.stat(finalPath);
-      uploadedFile = {
-        filename: finalFilename,
-        originalName: finalFilename,
-        path: finalPath,
-        mimetype: file.mimetype,
-        size: stats.size,
-        uploadDir,
-        url: '',
-        createdAt: new Date(),
-      };
-    } else {
-      throw new BadRequestException('File must have either path or buffer');
+    const finalFilename = safeFilename(filename, file.originalname);
+    const finalPath = resolveWithinUploads(sanitizedPath, finalFilename);
+    if (!Buffer.isBuffer(file.buffer) || !file.buffer.length) {
+      throw new BadRequestException('No file content provided');
+    }
+    const size = file.buffer.length;
+    if (size > 10 * 1024 * 1024) {
+      throw new PayloadTooLargeException('File size exceeds 10MB');
+    }
+    const extension = extensionOf(finalFilename);
+    let mimetype =
+      extension === '.bin' ? 'application/octet-stream' : file.mimetype;
+    if (ALLOWED_IMAGE_EXTENSIONS.has(extension)) {
+      const sniffed = sniffImageExtension(file.buffer);
+      if (!sniffed || !extensionMatchesSniff(extension, sniffed)) {
+        throw new BadRequestException(
+          'File content does not match the image type',
+        );
+      }
+      mimetype =
+        sniffed === '.jpg' ? 'image/jpeg' : `image/${sniffed.slice(1)}`;
     }
 
-    // Register ownership after successful write
+    const stagedFile = await this.uploadRepository.stageFile(file.buffer);
     try {
       await this.uploadsRepository.registerUpload(
         actor.userId,
         sanitizedPath,
         finalFilename,
-        file.mimetype,
-        uploadedFile.size,
+        mimetype,
+        size,
+        () => this.uploadRepository.publishFile(stagedFile, finalPath),
       );
-    } catch (error: any) {
-      // If registration fails (e.g., duplicate location), delete the file and throw.
-      // This keeps the disk and the database in sync.
-      try {
-        await this.uploadRepository.deleteFile(uploadedFile.path);
-      } catch {
-        // Log but don't re-throw: the registration error is more informative.
-      }
-      throw error;
+    } finally {
+      await this.uploadRepository.removeStagedFile(stagedFile);
     }
-
-    // Construct URL
-    const url = this.uploadRepository.constructUrlPath(
-      sanitizedPath,
-      finalFilename,
-    );
 
     return {
       filename: finalFilename,
-      path: uploadedFile.path,
-      url,
-      size: uploadedFile.size,
-      mimetype: file.mimetype,
+      path: finalPath,
+      url: this.uploadRepository.constructUrlPath(sanitizedPath, finalFilename),
+      size,
+      mimetype,
     };
   }
 
@@ -231,21 +200,6 @@ export class FileUploadService {
       size: fileInfo?.size,
       createdAt: fileInfo?.createdAt,
     };
-  }
-
-  private determineFinalFilename(
-    file: Express.Multer.File,
-    customFilename?: string,
-  ): string {
-    if (customFilename) {
-      return customFilename;
-    }
-
-    if (file.filename) {
-      return file.filename;
-    }
-
-    return this.uploadRepository.generateUniqueFilename(file.originalname);
   }
 
   async validateFileType(

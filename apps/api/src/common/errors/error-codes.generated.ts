@@ -21,6 +21,7 @@ export const ApiErrorCode = {
   BANK_ACCOUNT_NOT_YOURS: 'BANK_ACCOUNT_NOT_YOURS',
   BANK_AMOUNT_NOT_POSITIVE: 'BANK_AMOUNT_NOT_POSITIVE',
   BANK_BALANCE_ADJUST_FAILED: 'BANK_BALANCE_ADJUST_FAILED',
+  BANK_IDEMPOTENCY_CONFLICT: 'BANK_IDEMPOTENCY_CONFLICT',
   BANK_INSUFFICIENT_FUNDS: 'BANK_INSUFFICIENT_FUNDS',
   BANK_INSUFFICIENT_FUNDS_PURCHASE: 'BANK_INSUFFICIENT_FUNDS_PURCHASE',
   BANK_NEGATIVE_BALANCE: 'BANK_NEGATIVE_BALANCE',
@@ -45,6 +46,8 @@ export const ApiErrorCode = {
   EVENT_LIFECYCLE_FORWARD_ONLY: 'EVENT_LIFECYCLE_FORWARD_ONLY',
   EVENT_REOPEN_BLOCKED_BY_RANDOMIZER: 'EVENT_REOPEN_BLOCKED_BY_RANDOMIZER',
   FICUSAI_DAILY_BUDGET_SPENT: 'FICUSAI_DAILY_BUDGET_SPENT',
+  FICUSAI_INPUT_TOO_LARGE: 'FICUSAI_INPUT_TOO_LARGE',
+  FICUSAI_REQUEST_BUSY: 'FICUSAI_REQUEST_BUSY',
   HYTALE_ENGINE_UNAVAILABLE: 'HYTALE_ENGINE_UNAVAILABLE',
   HYTALE_INVALID_SEED: 'HYTALE_INVALID_SEED',
   HYTALE_INVALID_TILE: 'HYTALE_INVALID_TILE',
@@ -110,6 +113,8 @@ export const API_ERROR_FALLBACK_ES: Record<ApiErrorCode, string> = {
   BANK_ACCOUNT_NOT_YOURS: 'Esa cuenta no es tuya.',
   BANK_AMOUNT_NOT_POSITIVE: 'El importe debe ser mayor que cero.',
   BANK_BALANCE_ADJUST_FAILED: 'No se pudo ajustar el saldo.',
+  BANK_IDEMPOTENCY_CONFLICT:
+    'La clave de reintento ya está asociada a otra transferencia.',
   BANK_INSUFFICIENT_FUNDS: 'Saldo insuficiente.',
   BANK_INSUFFICIENT_FUNDS_PURCHASE: 'Saldo insuficiente para la compra.',
   BANK_NEGATIVE_BALANCE: 'El saldo no puede ser negativo.',
@@ -144,6 +149,10 @@ export const API_ERROR_FALLBACK_ES: Record<ApiErrorCode, string> = {
     'No se puede reabrir: el evento tiene un randomizer que ya no es borrador. Ciérralo o elimínalo antes.',
   FICUSAI_DAILY_BUDGET_SPENT:
     'Has agotado tu presupuesto diario de FicusAI. Vuelve a intentarlo mañana.',
+  FICUSAI_INPUT_TOO_LARGE:
+    'El mensaje y el historial reciente superan el límite de FicusAI. Prueba con un mensaje más corto.',
+  FICUSAI_REQUEST_BUSY:
+    'FicusAI está procesando otras solicitudes. Inténtalo de nuevo en unos segundos.',
   HYTALE_ENGINE_UNAVAILABLE:
     'Esta versión del mapa no está disponible. Inténtalo más tarde.',
   HYTALE_INVALID_SEED: 'La semilla debe ser un entero válido de 64 bits.',

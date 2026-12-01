@@ -14,7 +14,8 @@ import { cn } from "@/lib/utils"
  * introducing a second service. It renders on demand from the uuid: there is no stored asset
  * and nothing to fake.
  *
- * When the render is unavailable the frame stays EMPTY. Never fall back to a drawn
+ * If the full-body render fails, try the avatar for the same UUID. If both fail,
+ * the frame stays EMPTY. Never fall back to a drawn
  * figure: a passport carrying a stranger's face is worse than one carrying none.
  * An unphotographed holder gets "SIN FOTOGRAFÍA", which is what a registry would
  * actually print.
@@ -32,9 +33,10 @@ export function PassportPhoto({
   className?: string
 }) {
   const t = useTranslations("pasaporte")
-  const [failed, setFailed] = useState(false)
+  const [failure, setFailure] = useState<{ uuid: string; renders: number }>()
+  const failedRenders = failure?.uuid === uuid ? failure?.renders ?? 0 : 0
 
-  if (!uuid || failed) {
+  if (!uuid || failedRenders >= 2) {
     return (
       <div
         style={{ width: size, height: Math.round(size * 1.45) }}
@@ -53,11 +55,11 @@ export function PassportPhoto({
   return (
     <img
       // 2× so the skin stays crisp on a retina counter.
-      src={`https://mc-heads.net/body/${encodeURIComponent(uuid)}/${size * 2}`}
+      src={`https://mc-heads.net/${failedRenders === 0 ? "body" : "avatar"}/${encodeURIComponent(uuid)}/${size * 2}`}
       alt={t("passportPhoto.alt")}
       draggable={false}
       referrerPolicy="no-referrer"
-      onError={() => setFailed(true)}
+      onError={() => setFailure({ uuid, renders: failedRenders + 1 })}
       style={{ imageRendering: "pixelated", maxWidth: size }}
       className={cn("mx-auto block h-auto w-full object-contain", className)}
     />

@@ -7,18 +7,13 @@ import { AuthPrincipal } from '@api/_utils/decorators/current-user.decorator';
 import { USER_ROLES } from '@api/_utils/auth/roles.constants';
 import { promises as fsPromises } from 'fs';
 import { join } from 'path';
-import { uploadsPath } from '@/config/paths';
+import { tmpdir } from 'os';
+import * as paths from '@/config/paths';
 
 const mockRepo = {
-  sanitizePath: jest.fn((p) => p),
-  validateFilename: jest.fn(),
-  getUploadDirectory: jest.fn(),
-  saveFile: jest.fn(),
-  constructUrlPath: jest.fn(),
   fileExists: jest.fn(),
   deleteFile: jest.fn(),
   getFileInfo: jest.fn(),
-  generateUniqueFilename: jest.fn(),
 };
 
 const mockUploadsRepo = {
@@ -58,20 +53,6 @@ describe('FileUploadService', () => {
 
   beforeEach(async () => {
     jest.clearAllMocks();
-    mockRepo.validateFilename.mockReturnValue(true);
-    mockRepo.getUploadDirectory.mockResolvedValue('/uploads');
-    mockRepo.constructUrlPath.mockReturnValue('/uploads/photo.png');
-    mockUploadsRepo.registerUpload.mockResolvedValue({
-      id: 1,
-      ownerUserId: 1,
-      subdir: '',
-      filename: 'photo.png',
-      mimetype: 'image/png',
-      size: 1024,
-      createdAt: new Date(),
-      deletedAt: null,
-    });
-
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         FileUploadService,
@@ -90,174 +71,259 @@ describe('FileUploadService', () => {
   // ─── uploadFile ───────────────────────────────────────────────────────────────
 
   describe('uploadFile()', () => {
-    it('saves file and returns response with url and metadata', async () => {
-      const file = makeFile();
-      const actor = makeActor();
-      mockRepo.saveFile.mockResolvedValue({
-        path: '/uploads/photo.png',
-        size: 1024,
+    let root: string;
+    let uploadService: FileUploadService;
+    let register: jest.SpiedFunction<UploadsRepository['registerUpload']>;
+    const file = (content = 'photo'): Express.Multer.File => {
+      const buffer = Buffer.concat([
+        Buffer.from('89504e470d0a1a0a', 'hex'),
+        Buffer.from(content),
+      ]);
+      return {
+        ...makeFile(
+          'photo.png',
+          buffer.length,
+          'application/octet-stream',
+          false,
+        ),
+        buffer,
+      };
+    };
+
+    beforeEach(async () => {
+      root = await fsPromises.mkdtemp(join(tmpdir(), 'boff-upload-'));
+      jest
+        .spyOn(paths, 'uploadsPath')
+        .mockImplementation((...segments) => join(root, ...segments));
+      register = mockUploadsRepo.registerUpload;
+      register.mockImplementation(
+        async (_owner, _path, _name, _mime, _size, publish) => {
+          await publish();
+        },
+      );
+      uploadService = new FileUploadService(
+        new UploadRepository(),
+        mockUploadsRepo as unknown as UploadsRepository,
+      );
+    });
+
+    afterEach(async () => {
+      jest.restoreAllMocks();
+      await fsPromises.rm(root, { recursive: true, force: true });
+    });
+
+    it('preserves custom URLs and persists the bytes and detected MIME type', async () => {
+      const image = file();
+      const result = await uploadService.uploadFile({
+        file: image,
+        actor: makeActor(),
+        path: 'profiles/covers',
+        filename: '42-cover-1712345678901.png',
       });
 
-      const result = await service.uploadFile({ file, actor });
-
-      expect(result.url).toBe('/uploads/photo.png');
-      expect(result.filename).toBe('photo.png');
-      expect(result.mimetype).toBe('image/png');
-      expect(result.size).toBe(1024);
-      expect(mockRepo.saveFile).toHaveBeenCalledWith(
-        '/tmp/photo.png',
-        '/uploads',
-        'photo.png',
+      expect(result).toEqual({
+        url: '/uploads/profiles/covers/42-cover-1712345678901.png',
+        filename: '42-cover-1712345678901.png',
+        path: join(root, 'profiles', 'covers', '42-cover-1712345678901.png'),
+        size: image.buffer.length,
+        mimetype: 'image/png',
+      });
+      await expect(fsPromises.readFile(result.path)).resolves.toEqual(
+        image.buffer,
       );
-      expect(mockUploadsRepo.registerUpload).toHaveBeenCalledWith(
+      expect(register).toHaveBeenCalledWith(
         1,
-        '',
-        'photo.png',
+        'profiles/covers',
+        result.filename,
         'image/png',
-        1024,
+        image.buffer.length,
+        expect.any(Function),
+      );
+      await expect(fsPromises.readdir(join(root, '.staging'))).resolves.toEqual(
+        [],
       );
     });
 
-    it('uses custom filename when provided', async () => {
-      const file = makeFile('original.png');
-      const actor = makeActor();
-      mockRepo.saveFile.mockResolvedValue({
-        path: '/uploads/custom.png',
-        size: 1024,
+    it('generates independent names for files without a custom filename', async () => {
+      const first = await uploadService.uploadFile({
+        file: file(),
+        actor: makeActor(),
       });
-      mockRepo.constructUrlPath.mockReturnValue('/uploads/custom.png');
-
-      const result = await service.uploadFile({
-        file,
-        filename: 'custom.png',
-        actor,
+      const second = await uploadService.uploadFile({
+        file: file(),
+        actor: makeActor(),
       });
-
-      expect(result.filename).toBe('custom.png');
-    });
-
-    it('generates unique filename when file has no filename or custom override', async () => {
-      const file = { ...makeFile(), filename: undefined } as any;
-      const actor = makeActor();
-      mockRepo.generateUniqueFilename.mockReturnValue('unique-123.png');
-      mockRepo.saveFile.mockResolvedValue({
-        path: '/uploads/unique-123.png',
-        size: 512,
-      });
-
-      await service.uploadFile({ file, actor });
-
-      expect(mockRepo.generateUniqueFilename).toHaveBeenCalledWith('photo.png');
+      expect(first.filename).toMatch(/^[\da-f-]{36}\.png$/);
+      expect(first.filename).not.toBe(second.filename);
     });
 
     it('throws when no file is provided', async () => {
-      const actor = makeActor();
       await expect(
-        service.uploadFile({ file: null as any, actor }),
+        uploadService.uploadFile({
+          file: null as unknown as Express.Multer.File,
+          actor: makeActor(),
+        }),
       ).rejects.toThrow('No file provided');
     });
 
     it('throws when no actor is provided', async () => {
-      const file = makeFile();
       await expect(
-        service.uploadFile({ file, actor: null as any }),
+        uploadService.uploadFile({
+          file: file(),
+          actor: null as unknown as AuthPrincipal,
+        }),
       ).rejects.toThrow('Actor is required');
     });
 
-    // Filename validation is no longer a repository method the caller may skip
-    // or mock away: it is a pure guard in ../safe-path applied on every path
-    // into the filesystem. These cases are the traversal that used to escape
-    // the uploads root.
-    it.each([
-      '../evil.png',
-      '../../../public/evil.html',
-      'nested/evil.png',
-      '..\evil.png',
-    ])('refuses a traversing filename (%s)', async (filename) => {
-      const actor = makeActor();
-      await expect(
-        service.uploadFile({ file: makeFile(), filename, actor }),
-      ).rejects.toThrow('Invalid filename');
-    });
-
-    it.each(['../secrets', '/etc', 'Profiles', 'a/../../b'])(
-      'refuses a traversing or non-conforming path (%s)',
-      async (path) => {
-        const actor = makeActor();
+    it.each(['../image.png', 'nested/image.png', '..\\image.png', 'NUL.png'])(
+      'rejects invalid filenames (%s) before reserving ownership',
+      async (filename) => {
         await expect(
-          service.uploadFile({ file: makeFile(), path, actor }),
-        ).rejects.toThrow('Invalid upload path');
+          uploadService.uploadFile({
+            file: file(),
+            filename,
+            actor: makeActor(),
+          }),
+        ).rejects.toThrow('Invalid filename');
+        expect(register).not.toHaveBeenCalled();
       },
     );
 
-    it('accepts the shapes the web actually sends', async () => {
-      const actor = makeActor();
-      mockRepo.saveFile.mockResolvedValue({ path: '/uploads', size: 10 });
+    it.each(['../photos', '/photos', 'Profiles', 'a/../../b'])(
+      'rejects invalid destinations (%s) before reserving ownership',
+      async (path) => {
+        await expect(
+          uploadService.uploadFile({ file: file(), path, actor: makeActor() }),
+        ).rejects.toThrow('Invalid upload path');
+        expect(register).not.toHaveBeenCalled();
+      },
+    );
+
+    it('rejects mismatched content without writing either staging or public files', async () => {
+      await expect(
+        uploadService.uploadFile({
+          file: file(),
+          filename: 'photo.webp',
+          actor: makeActor(),
+        }),
+      ).rejects.toThrow('File content does not match the image type');
+      expect(register).not.toHaveBeenCalled();
+      await expect(fsPromises.readdir(root)).resolves.toEqual([]);
+    });
+
+    it('leaves a legacy file intact when another user selects its name', async () => {
+      const legacyPath = join(root, 'photo.png');
+      await fsPromises.writeFile(legacyPath, 'existing bytes');
+      await expect(
+        uploadService.uploadFile({
+          file: file(),
+          filename: 'photo.png',
+          actor: makeActor(2),
+        }),
+      ).rejects.toMatchObject({ status: 409 });
+
+      await expect(fsPromises.readFile(legacyPath, 'utf8')).resolves.toBe(
+        'existing bytes',
+      );
+      await expect(fsPromises.readdir(join(root, '.staging'))).resolves.toEqual(
+        [],
+      );
+    });
+
+    it('lets only one simultaneous upload publish to a shared destination', async () => {
+      const files = [file('first'), file('second')];
+      const results = await Promise.allSettled(
+        files.map((image, i) =>
+          uploadService.uploadFile({
+            file: image,
+            filename: 'photo.png',
+            actor: makeActor(i + 1),
+          }),
+        ),
+      );
+
+      const winner = results.findIndex(
+        (result) => result.status === 'fulfilled',
+      );
+      expect(winner).toBeGreaterThanOrEqual(0);
+      expect(results[1 - winner]).toMatchObject({
+        status: 'rejected',
+        reason: { status: 409 },
+      });
+      await expect(
+        fsPromises.readFile(join(root, 'photo.png')),
+      ).resolves.toEqual(files[winner].buffer);
+      await expect(fsPromises.readdir(join(root, '.staging'))).resolves.toEqual(
+        [],
+      );
+    });
+
+    it('keeps existing bytes and removes only private staging when registration fails', async () => {
+      const existing = join(root, 'photo.png');
+      await fsPromises.writeFile(existing, 'existing bytes');
+      register.mockRejectedValueOnce(new Error('Database unavailable'));
 
       await expect(
-        service.uploadFile({
-          file: makeFile(),
-          path: 'profiles/covers',
-          filename: '42-cover-1712345678901.jpg',
-          actor,
+        uploadService.uploadFile({
+          file: file(),
+          filename: 'photo.png',
+          actor: makeActor(2),
         }),
-      ).resolves.toMatchObject({ filename: '42-cover-1712345678901.jpg' });
+      ).rejects.toThrow('Database unavailable');
+
+      await expect(fsPromises.readFile(existing, 'utf8')).resolves.toBe(
+        'existing bytes',
+      );
+      await expect(fsPromises.readdir(join(root, '.staging'))).resolves.toEqual(
+        [],
+      );
     });
 
-    // The buffer branch is what the desktop pack-image route uses
-    // (memoryStorage, so `file.path` is undefined); it was completely broken
-    // before — `fs.rename(undefined, ...)`. The two filesystem calls are stubbed
-    // rather than exercised: `var/uploads` is a symlink into a dev-machine path,
-    // so touching it makes this unit test depend on local layout. What matters
-    // here is that the buffer branch runs, writes to a contained path, and
-    // registers ownership.
-    it('uploads file from buffer when file.path is undefined', async () => {
-      const dir = uploadsPath('packs');
-      mockRepo.getUploadDirectory.mockResolvedValue(dir);
-      const write = jest
+    it('cleans a partial private write without registering or touching the public file', async () => {
+      const existing = join(root, 'photo.png');
+      await fsPromises.writeFile(existing, 'existing bytes');
+      const writeFile = fsPromises.writeFile;
+      jest
         .spyOn(fsPromises, 'writeFile')
-        .mockResolvedValue(undefined);
-      const stat = jest
-        .spyOn(fsPromises, 'stat')
-        .mockResolvedValue({ size: 1024 } as never);
+        .mockImplementationOnce(async (...args) => {
+          await writeFile(...args);
+          throw new Error('Disk write failed');
+        });
 
-      try {
-        const file = makeFile('photo.png', 1024, 'image/png', false);
+      await expect(
+        uploadService.uploadFile({
+          file: file(),
+          filename: 'photo.png',
+          actor: makeActor(2),
+        }),
+      ).rejects.toThrow('Disk write failed');
 
-        const result = await service.uploadFile({ file, actor: makeActor() });
-
-        expect(result.filename).toBe('photo.png');
-        expect(mockRepo.saveFile).not.toHaveBeenCalled();
-        expect(write).toHaveBeenCalledWith(join(dir, 'photo.png'), file.buffer);
-        expect(mockUploadsRepo.registerUpload).toHaveBeenCalledWith(
-          1,
-          '',
-          'photo.png',
-          'image/png',
-          1024,
-        );
-      } finally {
-        write.mockRestore();
-        stat.mockRestore();
-      }
+      expect(register).not.toHaveBeenCalled();
+      await expect(fsPromises.readFile(existing, 'utf8')).resolves.toBe(
+        'existing bytes',
+      );
+      await expect(fsPromises.readdir(join(root, '.staging'))).resolves.toEqual(
+        [],
+      );
     });
 
-    it('deletes file on disk if registration fails', async () => {
-      const file = makeFile();
-      const actor = makeActor();
-      mockRepo.saveFile.mockResolvedValue({
-        path: '/uploads/photo.png',
-        size: 1024,
-      });
-      mockUploadsRepo.registerUpload.mockRejectedValue(
-        new Error('Duplicate location'),
-      );
+    it('rejects linked directories in the public destination', async () => {
+      const other = join(root, 'other');
+      await fsPromises.mkdir(other);
+      await fsPromises.symlink(other, join(root, 'profiles'), 'junction');
 
-      await expect(service.uploadFile({ file, actor })).rejects.toThrow(
-        'Duplicate location',
+      await expect(
+        uploadService.uploadFile({
+          file: file(),
+          path: 'profiles',
+          filename: 'photo.png',
+          actor: makeActor(),
+        }),
+      ).rejects.toThrow('Invalid upload directory');
+      await expect(fsPromises.readdir(other)).resolves.toEqual([]);
+      await expect(fsPromises.readdir(join(root, '.staging'))).resolves.toEqual(
+        [],
       );
-
-      expect(mockRepo.deleteFile).toHaveBeenCalledWith('/uploads/photo.png');
     });
   });
 

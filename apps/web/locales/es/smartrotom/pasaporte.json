@@ -52,6 +52,8 @@
       }
     },
     "carne": {
+      "loadError": "No se ha podido cargar el carné oficial.",
+      "retry": "Volver a intentar",
       "eyebrow": "Documento de Identidad · Visado",
       "title": "Carné Oficial",
       "bandAuthority": "GOBIERNO DE TERAS · DIRECCIÓN DE FRONTERAS",

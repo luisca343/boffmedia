@@ -1,5 +1,5 @@
 import { createHash } from 'crypto';
-import { mkdtemp, rm } from 'fs/promises';
+import { mkdtemp, readdir, rm } from 'fs/promises';
 import { tmpdir } from 'os';
 import { join } from 'path';
 import { Readable } from 'stream';
@@ -9,6 +9,7 @@ import {
 } from '@nestjs/common';
 
 import { env } from '@/config/env';
+import * as paths from '@/config/paths';
 import { PacksDownloadsService } from './packs-downloads.service';
 import { UploadsRepository } from '@api/_repositories/boffmedia/uploads.repository';
 
@@ -24,16 +25,17 @@ jest.mock('fs/promises', () => ({
 describe('PacksDownloadsService — override blobs', () => {
   let service: PacksDownloadsService;
   let dir: string;
-  let previous: string | undefined;
+  let laboon: jest.SpiedFunction<typeof paths.laboonPath>;
 
   beforeAll(async () => {
     dir = await mkdtemp(join(tmpdir(), 'pack-blobs-'));
-    previous = env.PACK_BLOB_DIR;
-    (env as { PACK_BLOB_DIR?: string }).PACK_BLOB_DIR = dir;
+    laboon = jest
+      .spyOn(paths, 'laboonPath')
+      .mockImplementation((...segments) => join(dir, ...segments));
   });
 
   afterAll(async () => {
-    (env as { PACK_BLOB_DIR?: string }).PACK_BLOB_DIR = previous;
+    laboon.mockRestore();
     await rm(dir, { recursive: true, force: true });
   });
 
@@ -83,15 +85,16 @@ describe('PacksDownloadsService — override blobs', () => {
 describe('PacksDownloadsService — A17 behavioral tests', () => {
   let service: PacksDownloadsService;
   let dir: string;
-  let previous: string | undefined;
+  let laboon: jest.SpiedFunction<typeof paths.laboonPath>;
   let mockUploadsRepository: jest.Mocked<UploadsRepository>;
   let mockHttpService: any;
   let mockStatfs: jest.Mock;
 
   beforeAll(async () => {
     dir = await mkdtemp(join(tmpdir(), 'pack-blobs-a17-behavior-'));
-    previous = env.PACK_BLOB_DIR;
-    (env as { PACK_BLOB_DIR?: string }).PACK_BLOB_DIR = dir;
+    laboon = jest
+      .spyOn(paths, 'laboonPath')
+      .mockImplementation((...segments) => join(dir, ...segments));
 
     // Get reference to mocked statfs
     // eslint-disable-next-line @typescript-eslint/no-require-imports -- Access mocked fs/promises for testing
@@ -99,7 +102,7 @@ describe('PacksDownloadsService — A17 behavioral tests', () => {
   });
 
   afterAll(async () => {
-    (env as { PACK_BLOB_DIR?: string }).PACK_BLOB_DIR = previous;
+    laboon.mockRestore();
     await rm(dir, { recursive: true, force: true });
   });
 
@@ -108,6 +111,10 @@ describe('PacksDownloadsService — A17 behavioral tests', () => {
 
     mockUploadsRepository = {
       getDailyUploadSizeBytes: jest.fn(),
+      registerBlobUpload: jest.fn(
+        (_userId: number, _size: number, publish: () => Promise<void>) =>
+          publish(),
+      ),
     } as any;
 
     mockHttpService = {};
@@ -121,6 +128,22 @@ describe('PacksDownloadsService — A17 behavioral tests', () => {
   });
 
   describe('daily quota enforcement', () => {
+    it('stops an upload at the remaining quota and clears its temporary file', async () => {
+      mockUploadsRepository.getDailyUploadSizeBytes.mockResolvedValue(
+        env.UPLOAD_DAILY_QUOTA_MB * 1024 * 1024 - 4,
+      );
+      const bytes = Buffer.from('five!');
+      const sha512 = createHash('sha512').update(bytes).digest('hex');
+
+      await expect(
+        service.storeBlob(Readable.from([bytes]), 1),
+      ).rejects.toThrow(PayloadTooLargeException);
+      await expect(service.blobSize(sha512)).resolves.toBeNull();
+      await expect(readdir(join(dir, 'pack-blobs', 'tmp'))).resolves.toEqual(
+        [],
+      );
+    });
+
     it('rejects when daily total already at quota (userId provided)', async () => {
       const dailyQuotaMB = env.UPLOAD_DAILY_QUOTA_MB;
       const dailyQuotaBytes = dailyQuotaMB * 1024 * 1024;
@@ -154,9 +177,33 @@ describe('PacksDownloadsService — A17 behavioral tests', () => {
 
       expect(result).toHaveProperty('sha512');
       expect(result.size).toBe(bytes.length);
+      expect(mockUploadsRepository.registerBlobUpload).toHaveBeenCalledWith(
+        1,
+        bytes.length,
+        expect.any(Function),
+      );
       expect(
         mockUploadsRepository.getDailyUploadSizeBytes,
       ).toHaveBeenCalledWith(1);
+    });
+
+    it('cleans staging when concurrent consumption leaves insufficient quota at publication', async () => {
+      jest
+        .mocked(mockUploadsRepository.getDailyUploadSizeBytes)
+        .mockResolvedValue(0);
+      jest
+        .mocked(mockUploadsRepository.registerBlobUpload)
+        .mockRejectedValue(new PayloadTooLargeException());
+      const bytes = Buffer.from('blob rejected after streaming');
+      const sha512 = createHash('sha512').update(bytes).digest('hex');
+
+      await expect(
+        service.storeBlob(Readable.from([bytes]), 1),
+      ).rejects.toThrow(PayloadTooLargeException);
+      await expect(service.blobSize(sha512)).resolves.toBeNull();
+      await expect(readdir(join(dir, 'pack-blobs', 'tmp'))).resolves.toEqual(
+        [],
+      );
     });
   });
 

@@ -1,6 +1,10 @@
 import { NotFoundException } from '@nestjs/common';
+import { Reflector } from '@nestjs/core';
 import { Test } from '@nestjs/testing';
+import { IS_OPTIONAL_AUTH_KEY } from '@api/_utils/decorators/optional-auth.decorator';
+import { IS_PUBLIC_KEY } from '@api/_utils/decorators/public.decorator';
 
+import { PasaporteController } from './pasaporte.controller';
 import { PasaporteService } from './pasaporte.service';
 import { PasaporteRepository } from './pasaporte.repository';
 
@@ -21,6 +25,24 @@ import { PasaporteRepository } from './pasaporte.repository';
 
 const OWNER = 'aaaaaaaa-1111-4111-8111-aaaaaaaaaaaa';
 const STRANGER = 'bbbbbbbb-2222-4222-8222-bbbbbbbbbbbb';
+
+it('lets the JWT guard identify the passport reader and keeps the other reads public', () => {
+  const reflector = new Reflector();
+  const { getProfile, getLogros, getSeason } = PasaporteController.prototype;
+  const profileRoute = [getProfile, PasaporteController];
+  expect(reflector.getAllAndOverride(IS_PUBLIC_KEY, profileRoute)).toBeFalsy();
+  expect(reflector.getAllAndOverride(IS_OPTIONAL_AUTH_KEY, profileRoute)).toBe(
+    true,
+  );
+  for (const handler of [getLogros, getSeason]) {
+    expect(
+      reflector.getAllAndOverride(IS_PUBLIC_KEY, [
+        handler,
+        PasaporteController,
+      ]),
+    ).toBe(true);
+  }
+});
 
 const existingProfile = {
   uuid: OWNER,

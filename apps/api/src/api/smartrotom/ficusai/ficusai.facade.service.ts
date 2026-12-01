@@ -3,7 +3,6 @@ import { ValidationError } from '@/common/errors/domain-error';
 import { MessageService } from './services/messages.service';
 import { AIService } from './services/ai-service';
 import { PokemonDataService } from './services/pokemon-data.service';
-import { UsageBudgetService } from './services/usage-budget.service';
 import { FicusMessageContentDto } from './dto/ficus-message-content.dto';
 import { SendMessageDto } from './dto/send-message.dto';
 import { GetMessagesDto } from './dto/get-messages.dto';
@@ -15,17 +14,12 @@ import { Logger } from 'nestjs-pino';
 
 @Injectable()
 export class FicusAIFacadeService {
-  // Store current message and context for fallback responses
-  private currentUserMessage: FicusMessageContentDto;
-  private currentContextMessages: FicusMessageContentDto[];
-
   constructor(
     private readonly logger: Logger,
 
     private readonly messageService: MessageService,
     private readonly aiService: AIService,
     private readonly pokemonDataService: PokemonDataService,
-    private readonly budgetService: UsageBudgetService,
   ) {}
 
   // ==================== MESSAGE MANAGEMENT ====================
@@ -55,33 +49,10 @@ export class FicusAIFacadeService {
   ): Promise<FicusMessageContentDto> {
     const { uuid, mensaje } = sendMessageDto;
 
-    // Check daily token budget (estimate ~100 tokens per message)
-    const withinBudget = await this.budgetService.checkAndLogUsage(uuid, 100);
-    if (!withinBudget) {
-      // A domain error, not a Nest exception: GlobalExceptionFilter maps it to
-      // the same body every other error uses, and check-domain-errors.mjs
-      // ratchets on services importing HTTP exceptions (A5).
-      const dailyBudget = this.budgetService.getDailyBudget();
-      const usedToday = await this.budgetService.getTodayUsage(uuid);
-      throw new ValidationError(
-        'FICUSAI_DAILY_BUDGET_SPENT',
-        `Daily token budget exceeded: ${usedToday}/${dailyBudget}`,
-      );
-    }
-
-    // Store user message if it's from user
+    const aiResponse = await this.generateAIResponse(uuid, mensaje);
     if (mensaje.sender === MessageSender.USER) {
       await this.messageService.storeMessage(uuid, mensaje);
     }
-
-    // Get AI response
-    const aiResponse = await this.generateAIResponse(uuid, mensaje);
-
-    // Log actual token usage (will be improved with real token counts from API)
-    // For now, estimate ~150 tokens output per response
-    await this.budgetService.logUsage(uuid, 100, 150);
-
-    // Store and return the AI response
     await this.messageService.storeMessage(uuid, aiResponse);
     return aiResponse;
   }
@@ -93,33 +64,29 @@ export class FicusAIFacadeService {
     userMessage: FicusMessageContentDto,
   ): Promise<FicusMessageContentDto> {
     try {
-      // Store current message and context for potential fallback responses
-      this.currentUserMessage = userMessage;
-      this.currentContextMessages =
-        await this.messageService.getMessagesForContext(uuid, 5);
+      const contextMessages = await this.messageService.getMessagesForContext(
+        uuid,
+        5,
+      );
 
       // Generate AI response
       const geminiResponse = await this.aiService.generateResponse(
         userMessage,
-        this.currentContextMessages,
+        contextMessages,
+        uuid,
       );
-
-      this.logger.log('================= Gemini Response ================');
-      this.logger.log(geminiResponse);
 
       // Process function calls if present
       if (
         geminiResponse.functionCalls &&
         geminiResponse.functionCalls.length > 0
       ) {
-        this.logger.log(
-          'Function calls found in Gemini response:',
-          geminiResponse.functionCalls,
-        );
-
         return await this.processFunctionCalls(
-          geminiResponse.functionCalls,
+          geminiResponse.functionCalls.slice(0, 8),
           geminiResponse.text,
+          userMessage,
+          contextMessages,
+          uuid,
         );
       } else {
         // No function calls, return simple text response
@@ -137,8 +104,9 @@ export class FicusAIFacadeService {
           ],
         };
       }
-    } catch (error: any) {
-      this.logger.error('Error generating AI response:', error);
+    } catch (error) {
+      if (error instanceof ValidationError) throw error;
+      this.logger.error('Error generating FicusAI response');
       return {
         sender: MessageSender.BOT,
         parts: [
@@ -156,7 +124,10 @@ export class FicusAIFacadeService {
 
   private async processFunctionCalls(
     functionCalls: any[],
-    responseText?: string,
+    responseText: string | undefined,
+    userMessage: FicusMessageContentDto,
+    contextMessages: FicusMessageContentDto[],
+    uuid: string,
   ): Promise<FicusMessageContentDto> {
     const allParts: { type: string; content: any }[] = [];
     const requestedTypes: Set<string> = new Set();
@@ -174,11 +145,6 @@ export class FicusAIFacadeService {
 
     // Process each function call
     for (const call of uniqueCalls) {
-      this.logger.log(
-        `Processing function call: ${call.name} with args:`,
-        call.args,
-      );
-
       try {
         const functionParts = await this.executeFunctionCall(
           call,
@@ -195,15 +161,14 @@ export class FicusAIFacadeService {
         );
       } catch (error: any) {
         if (error instanceof PokemonNotFoundError) {
-          this.logger.log(`Handling Pokémon not found: ${error.pokemonName}`);
-
           // Generate intelligent response using Gemma
           const fallbackResponse =
             await this.aiService.generateFallbackResponse(
               error.pokemonName,
               error.similarPokemon,
-              this.currentUserMessage,
-              this.currentContextMessages,
+              userMessage,
+              contextMessages,
+              uuid,
             );
 
           // Return the fallback response directly
@@ -294,10 +259,6 @@ export class FicusAIFacadeService {
 
           // If Pokémon not found, throw error to trigger fallback response
           if (pokemonData === null) {
-            this.logger.log(
-              `Pokémon "${call.args.pokemon}" not found, will generate fallback response with Gemma`,
-            );
-
             // Get similar Pokémon suggestions
             const similarPokemon =
               this.pokemonDataService.getSimilarPokemonNames(
@@ -311,10 +272,7 @@ export class FicusAIFacadeService {
 
           return pokemonData;
         } else {
-          this.logger.error(
-            'Invalid pokemon argument type for getPokemonData:',
-            call.args.pokemon,
-          );
+          this.logger.error('Invalid pokemon argument type for getPokemonData');
           return [
             {
               type: MessagePartType.TEXT,

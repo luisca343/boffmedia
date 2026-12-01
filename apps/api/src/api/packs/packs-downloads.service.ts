@@ -12,7 +12,7 @@ import { createHash, randomUUID } from 'crypto';
 import { createReadStream, createWriteStream } from 'fs';
 import { mkdir, rename, rm, stat, statfs } from 'fs/promises';
 import { dirname, join } from 'path';
-import type { Readable } from 'stream';
+import { Transform, type Readable } from 'stream';
 import { pipeline } from 'stream/promises';
 import { firstValueFrom } from 'rxjs';
 import { env } from '@/config/env';
@@ -232,7 +232,7 @@ export class PacksDownloadsService {
    * (correct-looking) name would be served forever and fail verification on
    * every machine.
    *
-   * Optionally checks per-user daily quota (A17) if userId is provided.
+   * Pack authoring provides a user ID so blob bytes count toward the daily quota.
    */
   async storeBlob(
     source: Readable,
@@ -258,8 +258,8 @@ export class PacksDownloadsService {
       }
     }
 
-    // Check per-user daily quota (A17: prevent individual users from exhausting storage)
-    if (userId && this.dailyQuotaBytes > 0) {
+    let uploadLimit = MAX_BLOB_BYTES;
+    if (userId !== undefined && this.dailyQuotaBytes > 0) {
       const dailyUsed =
         await this.uploadsRepository.getDailyUploadSizeBytes(userId);
       const remaining = this.dailyQuotaBytes - dailyUsed;
@@ -270,6 +270,7 @@ export class PacksDownloadsService {
             'Has alcanzado el límite de subidas diarias. Inténtalo mañana.',
         });
       }
+      uploadLimit = Math.min(uploadLimit, remaining);
     }
 
     const dir = blobDir();
@@ -278,27 +279,30 @@ export class PacksDownloadsService {
 
     const hash = createHash('sha512');
     let size = 0;
-    let tooLarge = false;
-    source.on('data', (chunk: Buffer) => {
-      size += chunk.length;
-      if (size > MAX_BLOB_BYTES) {
-        tooLarge = true;
-        source.destroy();
-        return;
-      }
-      hash.update(chunk);
+    const limitAndHash = new Transform({
+      transform(chunk: Buffer, _encoding, callback) {
+        if (size + chunk.length > uploadLimit) {
+          return callback(
+            new PayloadTooLargeException({
+              message: `Blob exceeds the ${uploadLimit}-byte upload limit`,
+              userMessage:
+                uploadLimit < MAX_BLOB_BYTES
+                  ? 'El archivo supera el espacio que queda en tu cuota de hoy.'
+                  : 'Ese archivo es demasiado grande (máx. 512 MB).',
+            }),
+          );
+        }
+        size += chunk.length;
+        hash.update(chunk);
+        callback(null, chunk);
+      },
     });
 
     try {
-      await pipeline(source, createWriteStream(temp));
+      await pipeline(source, limitAndHash, createWriteStream(temp));
     } catch (error: unknown) {
       await rm(temp, { force: true });
-      if (tooLarge) {
-        throw new PayloadTooLargeException({
-          message: `blob exceeds ${MAX_BLOB_BYTES} bytes`,
-          userMessage: 'Ese archivo es demasiado grande (máx. 512 MB).',
-        });
-      }
+      if (error instanceof PayloadTooLargeException) throw error;
       throw new BadRequestException({
         message: `blob upload failed: ${asMessage(error)}`,
         userMessage: 'La subida se ha interrumpido. Inténtalo de nuevo.',
@@ -315,10 +319,18 @@ export class PacksDownloadsService {
 
     const sha512 = hash.digest('hex');
     const path = blobPath(sha512);
-    await mkdir(dirname(path), { recursive: true });
-    // rename over an existing blob is a no-op in content terms (same hash, same
-    // bytes) and keeps re-uploads idempotent.
-    await rename(temp, path);
+    try {
+      const publish = async () => {
+        await mkdir(dirname(path), { recursive: true });
+        // An existing destination has the same digest and contains the same bytes.
+        await rename(temp, path);
+      };
+      if (userId === undefined) await publish();
+      else
+        await this.uploadsRepository.registerBlobUpload(userId, size, publish);
+    } finally {
+      await rm(temp, { force: true });
+    }
     return { sha512, size };
   }
 }

@@ -65,7 +65,7 @@ import {
   Store,
   Sprout,
   type IconGlyph,
-} from "@boffmedia/ui"
+} from "@boffmedia/ui/primitives/icon"
 
 // The whole icon set â€” shared registry glyphs standing in for the hand-drawn path
 // map this replaced. See the migration ledger for fidelity notes.

@@ -15,6 +15,9 @@ import {
   runMigrations,
   resetDatabase,
 } from '@/_testing/integration-harness';
+import { sql } from 'drizzle-orm';
+import { DesktopReleasesRepository } from '@api/desktop-updates/repositories/desktop-releases.repository';
+import { desktopReleases } from './schema/DesktopReleases';
 
 describeIntegration('Database Migrations (Integration)', () => {
   beforeAll(async () => {
@@ -158,12 +161,16 @@ describeIntegration('Database Migrations (Integration)', () => {
 
       // Query foreign keys
       const [fks] = await (db as any).execute(`
-        SELECT CONSTRAINT_NAME, COLUMN_NAME, REFERENCED_TABLE_NAME,
-               REFERENCED_COLUMN_NAME, UPDATE_RULE, DELETE_RULE
-        FROM INFORMATION_SCHEMA.KEY_COLUMN_USAGE
-        WHERE TABLE_NAME = 'boffmedia_user_roles'
-        AND TABLE_SCHEMA = 'test_db'
-        AND REFERENCED_TABLE_NAME IS NOT NULL
+        SELECT k.CONSTRAINT_NAME, k.COLUMN_NAME, k.REFERENCED_TABLE_NAME,
+               k.REFERENCED_COLUMN_NAME, r.UPDATE_RULE, r.DELETE_RULE
+        FROM INFORMATION_SCHEMA.KEY_COLUMN_USAGE AS k
+        JOIN INFORMATION_SCHEMA.REFERENTIAL_CONSTRAINTS AS r
+          ON r.CONSTRAINT_SCHEMA = k.CONSTRAINT_SCHEMA
+          AND r.CONSTRAINT_NAME = k.CONSTRAINT_NAME
+          AND r.TABLE_NAME = k.TABLE_NAME
+        WHERE k.TABLE_NAME = 'boffmedia_user_roles'
+        AND k.TABLE_SCHEMA = 'test_db'
+        AND k.REFERENCED_TABLE_NAME IS NOT NULL
       `);
 
       const fkMap = new Map();
@@ -204,12 +211,77 @@ describeIntegration('Database Migrations (Integration)', () => {
   });
 
   it('should be idempotent — running migrations twice should not fail', async () => {
-    // This is already implicitly tested by running migrations once in beforeAll,
-    // but we document it here. If migrations were not idempotent, they would have
-    // failed during the beforeAll setup, and this entire suite would be in trouble.
-    // The fact that we got this far means idempotency held.
-    expect(true).toBe(true);
-    console.log('✓ Migrations are idempotent (verified by setup success)');
+    await expect(runMigrations()).resolves.toBeUndefined();
+  });
+
+  it('adds a nullable storage pointer for legacy desktop releases', async () => {
+    const [columns] = await getIntegrationDatabase().execute(sql`
+      SELECT COLUMN_TYPE AS type, IS_NULLABLE AS nullable
+      FROM INFORMATION_SCHEMA.COLUMNS
+      WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'desktop_releases'
+        AND COLUMN_NAME = 'artifact_storage_id'
+    `);
+    expect(columns).toEqual([{ type: 'char(36)', nullable: 'YES' }]);
+  });
+
+  it('preserves rollout state and returns the generation written by each concurrent update', async () => {
+    const db = getIntegrationDatabase();
+    const repository = new DesktopReleasesRepository(db);
+    const legacy = {
+      version: '1.2.3',
+      target: 'windows-x86_64',
+      signature: 'legacy signature',
+      artifactName: 'installer.exe',
+      artifactSha512: '0'.repeat(128),
+      sizeBytes: 12,
+    };
+    await db.insert(desktopReleases).values({
+      ...legacy,
+      published: true,
+      rolloutPercent: 20,
+      paused: true,
+    });
+    const first = {
+      ...legacy,
+      artifactStorageId: '282807c0-e52f-4e02-8e6d-cc2ae08a1c56',
+      artifactSha512: 'a'.repeat(128),
+      signature: 'first signature',
+    };
+    const second = {
+      ...legacy,
+      artifactStorageId: 'dd0a0e16-adc9-4c72-aee2-593b9b01b97c',
+      artifactSha512: 'b'.repeat(128),
+      signature: 'second signature',
+    };
+    const [firstResult, secondResult] = await Promise.all([
+      repository.upsert(first),
+      repository.upsert(second),
+    ]);
+    expect(firstResult).toMatchObject({
+      ...first,
+      published: true,
+      paused: true,
+      rolloutPercent: 20,
+    });
+    expect(secondResult).toMatchObject({
+      ...second,
+      id: firstResult.id,
+      published: true,
+      paused: true,
+      rolloutPercent: 20,
+    });
+    const latest = await repository.findByVersionTarget(
+      legacy.version,
+      legacy.target,
+    );
+    expect([firstResult, secondResult]).toContainEqual(latest);
+    await expect(repository.remove(firstResult.id)).resolves.toMatchObject({
+      artifactStorageId: latest?.artifactStorageId,
+      signature: latest?.signature,
+    });
+    await expect(
+      repository.findByVersionTarget(legacy.version, legacy.target),
+    ).resolves.toBeNull();
   });
 
   describe('Schema integrity', () => {

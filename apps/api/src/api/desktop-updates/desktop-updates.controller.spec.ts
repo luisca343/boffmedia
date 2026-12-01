@@ -3,6 +3,7 @@ import { DesktopUpdatesController } from './desktop-updates.controller';
 import { DesktopUpdatesService } from './desktop-updates.service';
 import { DesktopReleasesRepository } from './repositories/desktop-releases.repository';
 import { DesktopRelease } from '@/_db/schema/DesktopReleases';
+import { desktopUpdateOrigin } from '@/config/env';
 
 describe('DesktopUpdatesController', () => {
   let controller: DesktopUpdatesController;
@@ -17,6 +18,7 @@ describe('DesktopUpdatesController', () => {
     signature: 'test-sig',
     notes: 'Test release',
     artifactName: 'test.exe',
+    artifactStorageId: null,
     artifactSha512: 'abc123',
     sizeBytes: 1000,
     published: true,
@@ -50,6 +52,25 @@ describe('DesktopUpdatesController', () => {
   });
 
   describe('feed with rollout bucketing', () => {
+    it('uses the configured origin independently of the request origin', async () => {
+      jest
+        .spyOn(repository, 'listPublishedForTarget')
+        .mockResolvedValue([mockRelease()]);
+      const req = {
+        headers: {
+          host: 'secondary.example',
+          'x-forwarded-host': 'proxy.example',
+        },
+      } as unknown as Parameters<DesktopUpdatesController['feed']>[2];
+      const res = { status: jest.fn() } as unknown as Parameters<
+        DesktopUpdatesController['feed']
+      >[3];
+
+      const feed = await controller.feed('windows-x86_64', '1.0.0', req, res);
+      expect(feed?.platforms['windows-x86_64'].url).toBe(
+        `${desktopUpdateOrigin}/desktop/updates/download/2.0.0/windows-x86_64`,
+      );
+    });
     it('should pass install ID from header to the service', async () => {
       const release = mockRelease({
         version: '2.0.0',

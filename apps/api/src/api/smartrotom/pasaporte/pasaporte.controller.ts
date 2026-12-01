@@ -12,7 +12,6 @@ import {
 } from './entities/pasaporte.entity';
 
 @ApiTags('SmartRotom | Pasaporte')
-@Public()
 @Controller('smartrotom/pasaporte')
 export class PasaporteController {
   constructor(private readonly pasaporteService: PasaporteService) {}
@@ -45,6 +44,7 @@ export class PasaporteController {
 
   // ownership-ok: public by design - it reports each achievement's global rarity %,
   // so it is built around cross-player aggregation.
+  @Public()
   @Get('logros/:uuid')
   @ApiOperation({
     summary:
@@ -63,6 +63,7 @@ export class PasaporteController {
 
   // ownership-ok: public by design - derived entirely from replays, which are
   // themselves public.
+  @Public()
   @Get('season/:uuid')
   @ApiOperation({
     summary:

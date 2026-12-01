@@ -3,7 +3,6 @@ import { Logger } from 'nestjs-pino';
 import { FicusAIFacadeService } from './ficusai.facade.service';
 import { MessageService } from './services/messages.service';
 import { AIService } from './services/ai-service';
-import { UsageBudgetService } from './services/usage-budget.service';
 import { PokemonDataService } from './services/pokemon-data.service';
 import { MessageSender } from './enums/message-sender.enum';
 import { MessagePartType } from './dto/message-part.dto';
@@ -45,13 +44,6 @@ const userMessage = {
 
 describe('FicusAIFacadeService', () => {
   let service: FicusAIFacadeService;
-  const mockUsageBudget = {
-    checkAndLogUsage: jest.fn().mockResolvedValue(true),
-    logUsage: jest.fn().mockResolvedValue(undefined),
-    getTodayUsage: jest.fn().mockResolvedValue(0),
-    getDailyBudget: jest.fn().mockReturnValue(100_000),
-  };
-
   beforeEach(async () => {
     jest.clearAllMocks();
     mockAiService.deduplicateFunctionCalls.mockImplementation((calls) => calls);
@@ -63,10 +55,6 @@ describe('FicusAIFacadeService', () => {
         { provide: MessageService, useValue: mockMessageService },
         { provide: AIService, useValue: mockAiService },
         { provide: PokemonDataService, useValue: mockPokemonDataService },
-        // A19: the facade now checks a per-user daily token budget before it
-        // calls the model. Faked here so this suite keeps testing delegation;
-        // the budget arithmetic is covered by its own service spec.
-        { provide: UsageBudgetService, useValue: mockUsageBudget },
       ],
     }).compile();
 
@@ -149,6 +137,80 @@ describe('FicusAIFacadeService', () => {
   // ─── sendMessage ──────────────────────────────────────────────────────────────
 
   describe('sendMessage()', () => {
+    it('keeps each conversation’s context while another request completes', async () => {
+      const firstHistory = [botMessage];
+      const secondHistory = [
+        {
+          ...botMessage,
+          parts: [
+            { type: MessagePartType.TEXT, content: 'Different conversation' },
+          ],
+        },
+      ];
+      const secondMessage = {
+        ...userMessage,
+        parts: [{ type: MessagePartType.TEXT, content: 'Second message' }],
+      };
+      mockMessageService.getMessagesForContext
+        .mockResolvedValueOnce(firstHistory)
+        .mockResolvedValueOnce(secondHistory);
+      mockMessageService.storeMessage.mockResolvedValue(undefined);
+      mockPokemonDataService.getPokemonDataParts.mockReturnValue(null);
+      mockPokemonDataService.getSimilarPokemonNames.mockReturnValue([
+        'Pikachu',
+      ]);
+      mockAiService.generateFallbackResponse.mockResolvedValue(botMessage);
+
+      type ModelReply = {
+        text: string;
+        functionCalls: { name: string; args: { pokemon: string } }[];
+      };
+      let finishFirstModel!: (reply: ModelReply) => void;
+      let notifyFirstStarted!: () => void;
+      const firstStarted = new Promise<void>((resolve) => {
+        notifyFirstStarted = resolve;
+      });
+      const firstReply = new Promise<ModelReply>((resolve) => {
+        finishFirstModel = resolve;
+      });
+      mockAiService.generateResponse
+        .mockImplementationOnce(() => {
+          notifyFirstStarted();
+          return firstReply;
+        })
+        .mockResolvedValueOnce({
+          text: 'Reply to second player',
+          functionCalls: [],
+        });
+
+      const first = service.sendMessage({
+        uuid: 'first',
+        mensaje: userMessage,
+        server: 'test',
+      });
+      await firstStarted;
+      await service.sendMessage({
+        uuid: 'second',
+        mensaje: secondMessage,
+        server: 'test',
+      });
+      finishFirstModel({
+        text: '',
+        functionCalls: [
+          { name: 'getPokemonData', args: { pokemon: 'Unknown' } },
+        ],
+      });
+      await expect(first).resolves.toEqual(botMessage);
+
+      expect(mockAiService.generateFallbackResponse).toHaveBeenCalledWith(
+        'Unknown',
+        ['Pikachu'],
+        userMessage,
+        firstHistory,
+        'first',
+      );
+    });
+
     it('stores user message, gets AI response with no function calls, returns bot message', async () => {
       mockMessageService.storeMessage.mockResolvedValue(undefined);
       mockMessageService.getMessagesForContext.mockResolvedValue([]);
@@ -167,6 +229,7 @@ describe('FicusAIFacadeService', () => {
       expect(mockAiService.generateResponse).toHaveBeenCalledWith(
         userMessage,
         [],
+        'test-uuid',
       );
       expect(result.sender).toBe(MessageSender.BOT);
       expect(result.parts[0].content).toBe('Hola! Soy FicusAI.');

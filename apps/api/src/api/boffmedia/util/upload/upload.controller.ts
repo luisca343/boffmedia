@@ -22,8 +22,7 @@ import {
   ApiBearerAuth,
 } from '@nestjs/swagger';
 import { JwtAuthGuard } from '@api/auth/jwt-auth.guard';
-import { diskStorage } from 'multer';
-import { mkdir, open, unlink } from 'fs/promises';
+import { memoryStorage } from 'multer';
 
 import { UploadFacadeService } from './upload.facade.service';
 import { UploadImageDto, UploadFileDto, DeleteFileDto } from './dto/upload.dto';
@@ -32,57 +31,7 @@ import {
   CurrentUser,
   AuthPrincipal,
 } from '@api/_utils/decorators/current-user.decorator';
-import {
-  ALLOWED_FILE_EXTENSIONS,
-  ALLOWED_IMAGE_EXTENSIONS,
-  extensionMatchesSniff,
-  extensionOf,
-  resolveWithinUploads,
-  safeFilename,
-  safeSubdir,
-  sniffImageExtension,
-} from './safe-path';
-
-/**
- * Multer storage used by both upload routes.
- *
- * Both callbacks run as the request body streams in — before the global
- * `ValidationPipe`, and before any service code — so this is the only layer that
- * can stop a traversal. Previously `destination` and `filename` took
- * `req.body.path` / `req.body.filename` verbatim, and multer writes to
- * `join(destination, filename)`: a filename of `../../../public/evil.html` put
- * attacker bytes outside the uploads root. The service's own `validateFilename`
- * did reject it, but only afterwards, and throwing there left the file exactly
- * where multer had already put it.
- */
-function safeDiskStorage(allowed: ReadonlySet<string>) {
-  return diskStorage({
-    destination: async (req, _file, callback) => {
-      try {
-        const subdir = safeSubdir((req.body as Record<string, unknown>)?.path);
-        const uploadPath = resolveWithinUploads(subdir);
-        await mkdir(uploadPath, { recursive: true });
-        callback(null, uploadPath);
-      } catch (error: any) {
-        callback(error, '');
-      }
-    },
-    filename: (req, file, callback) => {
-      try {
-        callback(
-          null,
-          safeFilename(
-            (req.body as Record<string, unknown>)?.filename,
-            file.originalname,
-            allowed,
-          ),
-        );
-      } catch (error: any) {
-        callback(error, '');
-      }
-    },
-  });
-}
+import { ALLOWED_IMAGE_EXTENSIONS, extensionOf, safeSubdir } from './safe-path';
 
 function imageFileFilter(
   _req: unknown,
@@ -102,30 +51,6 @@ function imageFileFilter(
     );
   }
   callback(null, true);
-}
-
-/**
- * Confirms the bytes really are the image type the extension claims, and
- * removes the file if they are not. The extension check above is on a
- * client-supplied name; this reads the file multer just wrote, so a `.png`
- * carrying HTML or a script is deleted before anything can serve it.
- */
-async function assertImageContent(file: Express.Multer.File): Promise<void> {
-  const head = Buffer.alloc(16);
-  const handle = await open(file.path, 'r');
-  try {
-    await handle.read(head, 0, head.length, 0);
-  } finally {
-    await handle.close();
-  }
-
-  const sniffed = sniffImageExtension(head);
-  if (!sniffed || !extensionMatchesSniff(extensionOf(file.filename), sniffed)) {
-    await unlink(file.path).catch(() => undefined);
-    throw new BadRequestException(
-      'That file is not a valid image. Upload a JPG, PNG, GIF or WebP.',
-    );
-  }
 }
 
 @ApiTags('BoffMedia 🛠 | Upload')
@@ -169,10 +94,13 @@ export class UploadController {
   })
   @UseInterceptors(
     FileInterceptor('file', {
-      storage: safeDiskStorage(ALLOWED_IMAGE_EXTENSIONS),
+      storage: memoryStorage(),
       fileFilter: imageFileFilter,
       limits: {
         fileSize: 5 * 1024 * 1024, // 5MB limit
+        files: 1,
+        fields: 3,
+        fieldSize: 256,
       },
     }),
   )
@@ -191,17 +119,10 @@ export class UploadController {
       throw new BadRequestException('Authentication required');
     }
 
-    await assertImageContent(file);
-
-    // multer has already validated both values and written the bytes to a
-    // location inside the uploads root. Reuse exactly what it produced instead
-    // of re-deriving from the raw body, so there is only one sanitised value in
-    // play and the service's move becomes a no-op rather than a second chance
-    // to go somewhere else.
     const result = await this.uploadFacadeService.uploadImage({
       file,
       path: safeSubdir(path),
-      filename: file.filename,
+      filename,
       maxSizeInMB: maxSizeInMB || 5,
       actor,
     });
@@ -227,9 +148,12 @@ export class UploadController {
   })
   @UseInterceptors(
     FileInterceptor('file', {
-      storage: safeDiskStorage(ALLOWED_FILE_EXTENSIONS),
+      storage: memoryStorage(),
       limits: {
         fileSize: 10 * 1024 * 1024, // 10MB limit for general files
+        files: 1,
+        fields: 2,
+        fieldSize: 256,
       },
     }),
   )
@@ -247,12 +171,10 @@ export class UploadController {
       throw new BadRequestException('Authentication required');
     }
 
-    // As in uploadImage: multer already produced sanitised values, so pass
-    // those on rather than the raw body fields.
     const result = await this.uploadFacadeService.uploadFile({
       file,
       path: safeSubdir(path),
-      filename: file.filename,
+      filename,
       actor,
     });
 

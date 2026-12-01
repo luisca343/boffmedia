@@ -74,7 +74,7 @@ const icuArgs = (s) => {
 const files = namespaceFiles();
 
 // Workspace packages own their own catalogs and both hosts merge them
-// UNCONDITIONALLY — see apps/web/src/i18n/request.ts. They are therefore always
+// UNCONDITIONALLY — see apps/web/src/i18n/catalog.ts. They are therefore always
 // loaded, on every route, and a key living in one is just as reachable as a
 // CORE file's. Without this the checker reports every package-owned key as
 // undefined, because it only ever reads apps/web/locales.
@@ -232,15 +232,26 @@ const routeOf = (file) => {
 
 const NS_CALL = /(?:useTranslations|getTranslations)\(\s*(["'`])([^"'`]*)\1/g;
 const rootUsage = new Map();
+const scopeLayouts = new Set();
 
 for (const file of sources) {
   const src = readFileSync(file, "utf8");
+  if (/(?:^|[\\/])layout\.tsx$/.test(file)) {
+    const prefix = src.match(/<CatalogScope\s+prefix="([^"]+)"/)?.[1];
+    if (prefix && routeOf(file) === prefix) scopeLayouts.add(prefix);
+  }
   if (!src.includes("next-intl")) continue;
   for (const m of src.matchAll(NS_CALL)) {
     const root = m[2].split(".")[0];
     if (!root) continue; // root-namespace translator, reported separately
     if (!rootUsage.has(root)) rootUsage.set(root, new Set());
     rootUsage.get(root).add(file);
+  }
+}
+
+for (const prefix of new Set([...scoped.values()].flat())) {
+  if (!scopeLayouts.has(prefix)) {
+    violations.push(`scope ${prefix} requires CatalogScope with that prefix in its segment layout`);
   }
 }
 

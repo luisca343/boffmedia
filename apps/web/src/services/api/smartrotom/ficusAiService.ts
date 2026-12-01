@@ -1,4 +1,4 @@
-import { rotomGET, rotomPOST, rotomDELETE, ApiResponse } from '@/services/boffAPI';
+import { rotomGET, rotomAuthedGET, rotomAuthedPOST, rotomAuthedDELETE, ApiResponse } from '@/services/boffAPI';
 import { 
   FicusAiHealthEntity,
   FicusAiUserStatsEntity,
@@ -35,21 +35,21 @@ export class FicusAIService {
       ...(params.limit && { limit: params.limit.toString() })
     });
     
-    return rotomGET<FicusMessageContentDto[]>(`/ficusai/messages?${queryParams}`);
+    return rotomAuthedGET<FicusMessageContentDto[]>(`/ficusai/messages?${queryParams}`);
   }
 
   /**
    * Send a message to the AI assistant
    */
   static sendMessage(sendMessageDto: SendMessageDto): Promise<ApiResponse<FicusMessageContentDto>> {
-    return rotomPOST<FicusMessageContentDto>('/ficusai/send', sendMessageDto);
+    return rotomAuthedPOST<FicusMessageContentDto>('/ficusai/send', sendMessageDto);
   }
 
   /**
    * Initialize chat for a user (create welcome message)
    */
   static initializeChat(uuid: string): Promise<ApiResponse<FicusMessageContentDto>> {
-    return rotomPOST<FicusMessageContentDto>('/ficusai/initialize', { uuid });
+    return rotomAuthedPOST<FicusMessageContentDto>('/ficusai/initialize', { uuid });
   }
 
   /**
@@ -57,7 +57,7 @@ export class FicusAIService {
    */
   static deleteUserMessages(uuid: string): Promise<ApiResponse<SuccessResponse>> {
     const queryParams = new URLSearchParams({ uuid });
-    return rotomDELETE<SuccessResponse>(`/ficusai/messages?${queryParams}`);
+    return rotomAuthedDELETE<SuccessResponse>(`/ficusai/messages?${queryParams}`);
   }
 
   /**
@@ -65,7 +65,7 @@ export class FicusAIService {
    */
   static getUserStats(uuid: string): Promise<ApiResponse<FicusAiUserStatsEntity>> {
     const queryParams = new URLSearchParams({ uuid });
-    return rotomGET<FicusAiUserStatsEntity>(`/ficusai/stats?${queryParams}`);
+    return rotomAuthedGET<FicusAiUserStatsEntity>(`/ficusai/stats?${queryParams}`);
   }
 
   /**

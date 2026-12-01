@@ -276,14 +276,20 @@ export function PassportBook() {
         case "identidad":
           return (
             <Identidad
+              uuid={uuid}
               profile={profile.data}
               stats={stats.data}
-              loading={profile.isPending || stats.isPending}
+              loading={stats.isPending}
             />
           )
         case "carne":
           return (
-            <Carne profile={profile.data} stats={stats.data} loading={profile.isPending || stats.isPending} />
+            <Carne
+              profile={profile.data}
+              stats={stats.data}
+              loading={profile.isPending || (!profile.data && profile.isFetching)}
+              onRetry={profile.refetch}
+            />
           )
         case "equipo":
           return <Equipo team={team.data} loading={team.isPending} />
@@ -377,8 +383,11 @@ export function PassportBook() {
     pageOf,
     stamps,
     milestones,
+    uuid,
     profile.data,
     profile.isPending,
+    profile.isFetching,
+    profile.refetch,
     stats.data,
     stats.isPending,
     team.data,

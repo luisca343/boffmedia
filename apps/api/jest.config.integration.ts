@@ -4,8 +4,7 @@
  *
  * This is a SEPARATE project from the main test suite (jest.config.ts). The main
  * suite fakes all databases and runs as part of the main test gate. This suite
- * runs against real MySQL and is optional — it skips gracefully if Docker is
- * unavailable, so pnpm test and local dev stay fast.
+ * requires Docker in CI. Local runs can skip it when Docker is unavailable.
  */
 module.exports = {
   displayName: 'api-integration',
@@ -35,6 +34,6 @@ module.exports = {
   workerIdleMemoryLimit: '512MB',
   coverageReporters: ['text-summary'],
   collectCoverage: false,
-  // Increase timeout for container startup
-  testTimeout: 60000,
+  // Cold runs may have to pull MySQL and Testcontainers' cleanup image.
+  testTimeout: 120_000,
 };

@@ -1,10 +1,7 @@
 name: Validate
 
-# The gate the deploy workflows depend on. It exists because neither of them
-# compiles anything they ship: the API image builds from `nest build`, and the
-# web image builds with `typescript.ignoreBuildErrors: true` in next.config.mjs,
-# so `next build` succeeds WITH real type errors. Without this job a type error
-# reaches production and nothing fails on the way.
+# Shared release gate for type-checking the full workspace and running API tests.
+# The web package also type-checks independently before bundling its image.
 #
 # `pnpm lint` is not eslint — it chains six check-* scripts that encode rules
 # invisible in the component code (layering, i18n parity, design-system
@@ -38,11 +35,8 @@ jobs:
           node-version: 22
           cache: pnpm
 
-      # Not --frozen-lockfile: the API image builds with --no-frozen-lockfile,
-      # and a gate stricter than the thing it gates fails on lockfile drift that
-      # would have deployed fine. Keep the two in step.
       - name: Install dependencies
-        run: pnpm install --no-frozen-lockfile
+        run: pnpm install --frozen-lockfile
 
       - name: Type-check all packages
         run: pnpm type-check
@@ -54,3 +48,29 @@ jobs:
       # expected and handled — check-fonts skips itself when it is missing.
       - name: API test suite
         run: pnpm --filter api test
+
+  integration:
+    name: Integration tests (MySQL + Testcontainers)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Check Docker and run API integration tests (MySQL)
+        run: |
+          docker info --format "{{.ServerVersion}}"
+          pnpm --filter api test:integration

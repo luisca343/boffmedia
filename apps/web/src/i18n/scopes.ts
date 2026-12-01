@@ -3,8 +3,8 @@ import type { Namespace } from "./manifest.generated"
 /**
  * The header carrying the request pathname. Set by `src/proxy.ts`: on Next 16 a
  * `middleware.ts` here does NOT run and 404s every route. The header stays absent
- * on requests the proxy skips (static files, `_next`), and `namespacesFor` then
- * loads every namespace rather than guessing.
+ * on requests the proxy skips (static files, `_next`). Server translations
+ * fall back to the full catalog when the path is unavailable.
  */
 export const PATHNAME_HEADER = "x-pathname"
 
@@ -18,10 +18,7 @@ export const PATHNAME_HEADER = "x-pathname"
  *
  * Route-group segments in parentheses are NOT part of the URL — match real pathnames.
  */
-export const SCOPED_NAMESPACES: ReadonlyArray<{
-  prefix: string
-  namespaces: readonly Namespace[]
-}> = [
+export const SCOPED_NAMESPACES = [
   {
     // 425 KB of Pokémon data — 69% of the payload if every page ships it.
     prefix: "/smartrotom/pokedex",
@@ -49,60 +46,23 @@ export const SCOPED_NAMESPACES: ReadonlyArray<{
   // so scoping it to /smartrotom/misiones blanks them. check:i18n catches this.
   // Entirely off /smartrotom, so no other route can reach it.
   { prefix: "/wingull", namespaces: ["wingull.json"] },
-  // Only the download page uses it, and nothing links its copy from elsewhere.
+  // The download page and public pack views share this catalog.
   { prefix: "/app", namespaces: ["app.json"] },
   // bidkea (0.9 KB), liga (0.2 KB) and guias (65 B) stay CORE on purpose: an entry
   // here is only worth its config cost when the file is big enough to matter.
-]
+] as const satisfies ReadonlyArray<{ prefix: string; namespaces: readonly Namespace[] }>
 
-/**
- * DISABLED 2026-07-28 — narrowing is unsound while the provider lives in the root layout.
- *
- * `NextIntlClientProvider` is mounted in `app/layout.tsx` with `await getMessages()`.
- * The root layout is shared by every route and does NOT re-render on client-side
- * navigation, so the message set is frozen at whatever the ENTRY pathname resolved to.
- * Enter on `/smartrotom` (CORE only), then click through to `/smartrotom/rooker`, and
- * every `rooker.*` key is missing at once — the whole app renders MISSING_MESSAGE.
- * A direct load of the same URL works, which is why curl probes all looked green.
- *
- * Re-enabling requires the provider to re-render per route — move it into a
- * per-segment layout (or pass messages per route) FIRST, then flip this to true and
- * verify by CLIENT-SIDE NAVIGATION, not by loading the URL directly.
- *
- * Until then every namespace loads on every request: the pre-2026-07-27 behaviour.
- * Costs bytes (~630 KB vs 169 KB on a typical page), never correctness.
- */
-const SCOPING_ENABLED = false
+export type ScopedPrefix = (typeof SCOPED_NAMESPACES)[number]["prefix"]
+const scoped = new Set<Namespace>(SCOPED_NAMESPACES.flatMap((scope) => [...scope.namespaces]))
 
-/**
- * Namespaces to load for a pathname: CORE plus anything scoped to it.
- *
- * An empty pathname means the proxy did not run (it is the only source of the
- * URL here). That must load EVERYTHING — narrowing on an unknown route would
- * blank out exactly the scoped pages. Heavier, never broken.
- */
-export function namespacesFor(
-  pathname: string,
-  all: readonly Namespace[],
-): Namespace[] {
-  if (!SCOPING_ENABLED) return [...all]
-  return narrowNamespaces(pathname, all)
+export function coreNamespaces(all: readonly Namespace[]): Namespace[] {
+  return all.filter((namespace) => !scoped.has(namespace))
 }
 
-/**
- * The narrowing itself, independent of {@link SCOPING_ENABLED}. Exported so the
- * behaviour stays under test while scoping is off — the logic is correct, it is the
- * root-layout provider that cannot deliver it. Do not call this directly.
- */
-export function narrowNamespaces(
-  pathname: string,
-  all: readonly Namespace[],
-): Namespace[] {
-  if (!pathname) return [...all]
+export function scopeForPathname(pathname: string): ScopedPrefix | undefined {
+  return SCOPED_NAMESPACES.find(({ prefix }) => pathname === prefix || pathname.startsWith(`${prefix}/`))?.prefix
+}
 
-  const scoped = new Set(SCOPED_NAMESPACES.flatMap((s) => s.namespaces))
-  const active = SCOPED_NAMESPACES.filter((s) => pathname.startsWith(s.prefix)).flatMap(
-    (s) => s.namespaces,
-  )
-  return all.filter((ns) => !scoped.has(ns) || active.includes(ns))
+export function segmentNamespaces(prefix: ScopedPrefix): readonly Namespace[] {
+  return SCOPED_NAMESPACES.find((scope) => scope.prefix === prefix)?.namespaces ?? []
 }

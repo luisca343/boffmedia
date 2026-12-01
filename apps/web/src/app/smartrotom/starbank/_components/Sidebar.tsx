@@ -66,7 +66,7 @@ export function Sidebar({ currentPage, account, onOpenAccounts }: { currentPage:
         onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && onOpenAccounts()}
         className="flex cursor-pointer items-center gap-2.5 rounded-sb-md border border-white/[0.07] bg-white/[0.04] p-3"
       >
-        <span className="size-9 shrink-0 overflow-hidden rounded-[10px] bg-white shadow-[0_0_0_2px_rgba(255,255,255,.1)]">
+        <span className="inline-flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-[10px] bg-white shadow-[0_0_0_2px_rgba(255,255,255,.1)]">
           <AccountAvatar account={account ?? undefined} size={36} square />
         </span>
         <div className="flex min-w-0 flex-1 flex-col">

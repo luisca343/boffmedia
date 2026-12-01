@@ -1,138 +1,124 @@
-import { Injectable } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  Injectable,
+  Logger,
+} from '@nestjs/common';
 import { promises as fs } from 'fs';
-import { join } from 'path';
+import { dirname, isAbsolute, join, relative, resolve, sep } from 'path';
 
 import { uploadsPath } from '@/config/paths';
 
-export interface UploadedFileDetails {
-  filename: string;
-  originalName: string;
-  path: string;
-  mimetype: string;
-  size: number;
-  uploadDir: string;
-  url: string;
-  createdAt: Date;
-}
-
-export interface FileUploadData {
-  file: Express.Multer.File;
-  destinationPath?: string;
-  customFilename?: string;
-}
-
 @Injectable()
 export class UploadRepository {
-  // Uploads are written while the app runs, so they live in the laboon store
-  // rather than the read-only asset tree. The `/uploads` URL prefix built by
-  // `constructUrlPath` is unaffected — only the directory behind it.
-  private readonly baseUploadDir = uploadsPath();
+  private readonly logger = new Logger(UploadRepository.name);
+  private readonly baseUploadDir = resolve(uploadsPath());
 
-  // ==================== DIRECTORY OPERATIONS ====================
-
-  async ensureDirectoryExists(path: string): Promise<void> {
-    await fs.mkdir(path, { recursive: true });
+  async stageFile(buffer: Buffer): Promise<string> {
+    await fs.mkdir(this.baseUploadDir, { recursive: true });
+    const staging = join(this.baseUploadDir, '.staging');
+    await this.ensureDirectory(staging, true, 0o700);
+    const directory = await fs.mkdtemp(join(staging, 'upload-'));
+    const filePath = join(directory, 'data');
+    try {
+      await fs.writeFile(filePath, buffer, { flag: 'wx' });
+      return filePath;
+    } catch (error) {
+      await this.removeStagedFile(filePath);
+      throw error;
+    }
   }
 
-  async getUploadDirectory(subPath?: string): Promise<string> {
-    const uploadDir = subPath
-      ? join(this.baseUploadDir, subPath)
-      : this.baseUploadDir;
-    await this.ensureDirectoryExists(uploadDir);
-    return uploadDir;
+  async removeStagedFile(filePath: string): Promise<void> {
+    try {
+      await this.unlinkIfPresent(filePath);
+      await fs.rmdir(dirname(filePath));
+    } catch (error) {
+      this.logger.error('Could not remove private upload staging file', error);
+    }
   }
 
-  // ==================== FILE OPERATIONS ====================
-
-  async saveFile(
-    sourceFilePath: string,
-    destinationPath: string,
-    filename: string,
-  ): Promise<UploadedFileDetails> {
-    const finalFilePath = join(destinationPath, filename);
-
-    // Move file from temp location to final destination
-    await fs.rename(sourceFilePath, finalFilePath);
-
-    // Get file stats
-    const stats = await fs.stat(finalFilePath);
-
-    return {
-      filename,
-      originalName: filename,
-      path: finalFilePath,
-      mimetype: '', // Will be set by service
-      size: stats.size,
-      uploadDir: destinationPath,
-      url: '', // Will be constructed by service
-      createdAt: new Date(),
-    };
+  async publishFile(stagedFile: string, filePath: string): Promise<void> {
+    await this.checkParentDirectories(filePath, true);
+    try {
+      // Both paths are on the same local filesystem. The link makes complete
+      // bytes visible atomically and fails if the destination already exists.
+      await fs.link(stagedFile, filePath);
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code === 'EEXIST') {
+        throw new ConflictException(
+          'An upload already exists at this location',
+        );
+      }
+      throw error;
+    }
   }
 
   async deleteFile(filePath: string): Promise<void> {
-    try {
-      await fs.unlink(filePath);
-    } catch (error: any) {
-      // File might not exist, which is okay
-      if (error.code !== 'ENOENT') {
-        throw error;
-      }
+    if (await this.fileExists(filePath)) {
+      await this.unlinkIfPresent(filePath);
     }
   }
 
   async fileExists(filePath: string): Promise<boolean> {
-    try {
-      await fs.access(filePath);
-      return true;
-    } catch {
-      return false;
-    }
+    return (await this.getFileInfo(filePath)) !== null;
   }
 
   async getFileInfo(
     filePath: string,
   ): Promise<{ size: number; createdAt: Date } | null> {
     try {
-      const stats = await fs.stat(filePath);
-      return {
-        size: stats.size,
-        createdAt: stats.birthtime,
-      };
-    } catch {
-      return null;
+      await this.checkParentDirectories(filePath, false);
+      const stats = await fs.lstat(filePath);
+      if (!stats.isFile()) return null;
+      return { size: stats.size, createdAt: stats.birthtime };
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code === 'ENOENT') return null;
+      throw error;
     }
   }
 
-  // ==================== PATH UTILITIES ====================
+  private async checkParentDirectories(filePath: string, create: boolean) {
+    const subdir = relative(this.baseUploadDir, dirname(filePath));
+    if (isAbsolute(subdir) || subdir.split(sep).includes('..')) {
+      throw new BadRequestException('Invalid upload location');
+    }
 
-  generateUniqueFilename(originalName: string): string {
-    const timestamp = Date.now();
-    const random = Math.round(Math.random() * 1e9);
-    const extension = originalName.substring(originalName.lastIndexOf('.'));
-    return `${timestamp}-${random}${extension}`;
+    // The configured root itself can be a deployment-managed symlink. Paths
+    // underneath it come from requests and must traverse real directories.
+    let directory = this.baseUploadDir;
+    for (const segment of subdir.split(sep).filter(Boolean)) {
+      directory = join(directory, segment);
+      await this.ensureDirectory(directory, create);
+    }
   }
 
-  constructUrlPath(subPath?: string, filename?: string): string {
-    if (!filename) return '';
-
-    const urlPath = subPath
-      ? `uploads/${subPath}/${filename}`
-      : `uploads/${filename}`;
-    return `/${urlPath}`;
+  private async ensureDirectory(
+    directory: string,
+    create: boolean,
+    mode?: number,
+  ): Promise<void> {
+    if (create) {
+      try {
+        await fs.mkdir(directory, { mode });
+      } catch (error) {
+        if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw error;
+      }
+    }
+    if (!(await fs.lstat(directory)).isDirectory()) {
+      throw new BadRequestException('Invalid upload directory');
+    }
   }
 
-  sanitizePath(path: string): string {
-    // Remove any dangerous path traversal attempts
-    return path.replace(/\.\./g, '').replace(/[<>:"|?*]/g, '');
+  private async unlinkIfPresent(filePath: string): Promise<void> {
+    try {
+      await fs.unlink(filePath);
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
+    }
   }
 
-  validateFilename(filename: string): boolean {
-    // Check for valid filename characters
-    const invalidChars = /[<>:"|?*\\\/]/;
-    return (
-      !invalidChars.test(filename) &&
-      filename.length > 0 &&
-      filename.length <= 255
-    );
+  constructUrlPath(subPath: string, filename: string): string {
+    return subPath ? `/uploads/${subPath}/${filename}` : `/uploads/${filename}`;
   }
 }

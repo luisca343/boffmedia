@@ -79,16 +79,21 @@ async function bootstrap() {
   // Static assets are served only under the prefixes external consumers rely on
   // (DB-stored URLs, Minecraft clients, the external blog) — not the whole folder
   // at the root, so an API route never pays a filesystem probe per request.
-  // sprites/packs/jcef are content-addressed or append-only → immutable; uploads
-  // are overwritten in place (profile pics keyed by userId) → short TTL, and they
-  // come from the laboon store because they are written while the app runs.
+  // Sprites, packs and JCEF are content-addressed or append-only. Uploads
+  // written at runtime use the local uploads volume and a short TTL.
   const staticOpts = (
     maxAge: string,
   ): Parameters<typeof express.static>[1] => ({
     index: false,
     maxAge,
   });
-  app.use('/uploads', express.static(uploadsPath(), staticOpts('5m')));
+  app.use(
+    '/uploads',
+    express.static(uploadsPath(), {
+      ...staticOpts('5m'),
+      dotfiles: 'deny',
+    }),
+  );
   app.use(
     '/jcef',
     express.static(publicPath('jcef'), {
@@ -181,19 +186,6 @@ async function bootstrap() {
           hideTestRequestButton: false, // Ensure the button is visible
         },
       }),
-    );
-  }
-
-  // Unset is a WORKING but degraded state, which is why it warns rather than
-  // throws: the download/update URLs fall back to `x-forwarded-proto`/`-host`,
-  // so an unexpected Host header mints a wrong absolute URL for the Tauri
-  // updater. A deployed .env naming the variable anything but
-  // `DESKTOP_UPDATE_BASE_URL` lands here silently.
-  if (!env.DESKTOP_UPDATE_BASE_URL) {
-    console.warn(
-      '[config] DESKTOP_UPDATE_BASE_URL is not set — desktop update and ' +
-        'download URLs will be derived from request headers. Set it in ' +
-        'production to pin the absolute URL.',
     );
   }
 

@@ -65,6 +65,10 @@
       "es": "No se pudo ajustar el saldo.",
       "where": "smartrotom/starbank"
     },
+    "BANK_IDEMPOTENCY_CONFLICT": {
+      "es": "La clave de reintento ya está asociada a otra transferencia.",
+      "where": "api/smartrotom/starbank/repositories/starbank-transaction.repository.ts"
+    },
     "BANK_INSUFFICIENT_FUNDS": {
       "es": "Saldo insuficiente.",
       "where": "smartrotom/starbank"
@@ -163,7 +167,15 @@
     },
     "FICUSAI_DAILY_BUDGET_SPENT": {
       "es": "Has agotado tu presupuesto diario de FicusAI. Vuelve a intentarlo mañana.",
-      "where": "api/smartrotom/ficusai/ficusai.facade.service.ts"
+      "where": "api/smartrotom/ficusai/services/usage-budget.service.ts"
+    },
+    "FICUSAI_INPUT_TOO_LARGE": {
+      "es": "El mensaje y el historial reciente superan el límite de FicusAI. Prueba con un mensaje más corto.",
+      "where": "api/smartrotom/ficusai/services/usage-budget.service.ts"
+    },
+    "FICUSAI_REQUEST_BUSY": {
+      "es": "FicusAI está procesando otras solicitudes. Inténtalo de nuevo en unos segundos.",
+      "where": "api/smartrotom/ficusai/services/usage-budget.service.ts"
     },
     "HYTALE_ENGINE_UNAVAILABLE": {
       "es": "Esta versión del mapa no está disponible. Inténtalo más tarde.",
