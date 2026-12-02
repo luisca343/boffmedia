@@ -25,6 +25,7 @@ export interface IPokemonRepository {
   getUserPokedexRegistries(
     uuid: string,
     limit?: number,
+    since?: Date,
   ): Promise<PokedexRegistryResult[]>;
   getAllUserPokedexRegistries(uuid: string): Promise<PokedexRegistryResult[]>;
 

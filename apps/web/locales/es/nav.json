@@ -133,7 +133,9 @@
       "clearAll": "Limpiar",
       "markAllRead": "Marcar todas como leídas",
       "markRead": "Marcar como leída",
-      "unread": "no leída"
+      "unread": "no leída",
+      "loadError": "No se pudieron cargar las notificaciones",
+      "retry": "Reintentar"
     },
     "v3": {
       "home": "Inicio",

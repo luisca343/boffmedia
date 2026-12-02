@@ -1,4 +1,5 @@
 "use client"
+import { SrSegmented } from "@/components/smartrotom/ui/segmented"
 
 import { useRouter } from "next/navigation"
 import { useLocale, useTranslations } from "next-intl"
@@ -6,10 +7,12 @@ import { useTransition } from "react"
 import { Globe } from "@boffmedia/ui"
 
 interface LanguageSwitcherProps {
-  variant?: "default" | "mobile"
+  variant?: "default" | "mobile" | "segmented"
+  /** aria-label for the segmented group (the visible heading is supplied by the caller). */
+  groupLabel?: string
 }
 
-export default function LanguageSwitcher({ variant = "default" }: LanguageSwitcherProps) {
+export default function LanguageSwitcher({ variant = "default", groupLabel }: LanguageSwitcherProps) {
   const locale = useLocale()
   const router = useRouter()
   const [isPending, startTransition] = useTransition()
@@ -28,6 +31,18 @@ export default function LanguageSwitcher({ variant = "default" }: LanguageSwitch
     startTransition(() => {
       router.refresh();
     });
+  }
+
+  if (variant === "segmented") {
+    return (
+      <SrSegmented
+        label={groupLabel ?? t("label")}
+        value={locale}
+        disabled={isPending}
+        onChange={handleLocaleChange}
+        options={locales.map((loc) => ({ value: loc.code, label: loc.fullLabel }))}
+      />
+    )
   }
 
   if (variant === "mobile") {

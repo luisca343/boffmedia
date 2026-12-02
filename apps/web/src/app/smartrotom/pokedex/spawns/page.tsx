@@ -13,16 +13,10 @@ import { StatusPill } from "../_components/ui"
 import { SpawnTile } from "../_components/SpawnTile"
 import { RARITY_META } from "../_utils/dexMeta"
 import type { PossibleSpawn } from "../_components/PossibleSpawns"
+import { DexChromeStyles } from "../_components/DexChromeStyles"
+import { DexHomeStyles } from "../_components/DexHomeStyles"
+import { RARITY_ORDER, classifyRarity, type RarityTier } from "../_utils/spawnRarity"
 
-const RARITY_ORDER = ["legendary", "ultra", "rare", "uncommon", "common"]
-
-function classifyRarity(percentage: number): string {
-  if (percentage <= 0.001) return "legendary"
-  if (percentage <= 0.1) return "ultra"
-  if (percentage <= 0.5) return "rare"
-  if (percentage <= 2) return "uncommon"
-  return "common"
-}
 
 export default function SpawnsPage() {
   const t = useTranslations("pokedex")
@@ -62,7 +56,7 @@ export default function SpawnsPage() {
     return false
   }
 
-  const grouped: Record<string, PossibleSpawn[]> = {}
+  const grouped: Partial<Record<RarityTier, PossibleSpawn[]>> = {}
   for (const s of spawns) {
     if (isHidden(s.dex, s.form)) continue
     const r = classifyRarity(s.percentage)
@@ -72,6 +66,8 @@ export default function SpawnsPage() {
 
   return (
     <ScreenShell>
+      <DexChromeStyles />
+      <DexHomeStyles />
       <PageHead
         icon={CompassIcon}
         eyebrow={t("spawns_eyebrow")}
@@ -131,7 +127,7 @@ export default function SpawnsPage() {
           if (!items || items.length === 0) return null
           const meta = RARITY_META[gid]
           return (
-            <div key={gid} className="flex flex-col gap-2">
+            <div key={gid} className="dex-scope flex flex-col gap-2">
               <div className="flex items-center gap-2.5 text-[0.6875rem] tracking-wider uppercase font-pk-mono font-semibold" style={{ color: meta.fg }}>
                 <span className="flex items-center gap-1.5">
                   <span className="w-2 h-2 rounded-full" style={{ background: meta.fg, boxShadow: `0 0 6px ${meta.fg}` }} />
@@ -145,7 +141,8 @@ export default function SpawnsPage() {
                   <SpawnTile
                     key={`${s.dex}-${s.form}-${i}`}
                     spawn={s}
-                    accent={meta.fg}
+                    tier={gid}
+                    index={i}
                     status={getPokemonStatus(s.dex, s.form || "base")}
                   />
                 ))}

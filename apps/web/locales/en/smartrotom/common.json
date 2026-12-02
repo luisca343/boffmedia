@@ -9,7 +9,15 @@
       "signIn": "Sign in",
       "signOut": "Sign out",
       "copied": "Copied",
-      "token": "Token"
+      "token": "Token",
+      "appearance": "Appearance",
+      "language": "Language",
+      "account": "Account",
+      "inGame": "In game",
+      "inBrowser": "In the browser",
+      "theme": "Theme",
+      "languageHint": "Language for SmartRotom's menus and apps.",
+      "signedOut": "You're not signed in."
     },
     "error": {
       "detected": "Error Detected",
@@ -50,7 +58,8 @@
     },
     "notFound": {
       "title": "404",
-      "message": "Page not found."
+      "message": "Page not found.",
+      "home": "Back to home"
     },
     "appError": {
       "crashed": "This app has crashed",
@@ -62,7 +71,21 @@
       "close": "Close",
       "language": "Language",
       "connected": "Connected with id {id}",
-      "disconnected": "Not connected"
+      "disconnected": "Not connected",
+      "back": "Back",
+      "forward": "Forward",
+      "reload": "Reload",
+      "assistant": "Assistant",
+      "notifications": "Notifications",
+      "notificationsUnread": "Notifications, {count} unread",
+      "offline": "Offline",
+      "path": "Path",
+      "home": "Home",
+      "clock": {
+        "game": "Game time {time}",
+        "real": "Real time {time}",
+        "toggle": "Click to switch"
+      }
     },
     "calls": {
       "missed": "Missed call",
@@ -86,7 +109,8 @@
     },
     "clock": {
       "rainExpected": "Rain expected at",
-      "clearExpected": "Clear at"
+      "clearExpected": "Clear at",
+      "label": "Game time"
     },
     "appGrid": {
       "updatingOrder": "Updating order..."
@@ -124,6 +148,123 @@
       "needsGame": "This requires Minecraft",
       "onlyInGame": "This feature only works inside the game. Open SmartRotom in your Minecraft client.",
       "openInGame": "Run Minecraft and open the mod menu to access this app."
+    },
+    "ficus": {
+      "name": "Professor Ficus",
+      "subtitle": "Ask about the Pokédex",
+      "you": "You",
+      "greeting": "Hi, I'm Professor Ficus, your virtual assistant. How can I help?",
+      "placeholder": "Type your message here…",
+      "send": "Send message",
+      "typing": "Typing…",
+      "loading": "Loading the assistant",
+      "sendFailed": "Couldn't send",
+      "retry": "Retry",
+      "historyError": "Couldn't load the previous conversation.",
+      "suggestions": {
+        "title": "Try asking",
+        "where": "Where does Charizard spawn?",
+        "moves": "What moves does Gengar learn?",
+        "type": "What type is Lucario?"
+      },
+      "card": {
+        "tabs": {
+          "overview": "Overview",
+          "stats": "Stats",
+          "moves": "Moves",
+          "types": "Types",
+          "habitat": "Habitat"
+        },
+        "overview": {
+          "totalBaseStats": "Base stat total",
+          "biomes": "Biomes",
+          "moveTypes": "Move categories",
+          "types": "Types",
+          "mainStats": "Main stats"
+        },
+        "stats": {
+          "hp": "HP",
+          "attack": "Attack",
+          "defense": "Defense",
+          "specialAttack": "Sp. Atk",
+          "specialDefense": "Sp. Def",
+          "speed": "Speed",
+          "total": "Total"
+        },
+        "moves": {
+          "searchPlaceholder": "Search move…",
+          "searchLabel": "Search moves",
+          "clearSearch": "Clear search",
+          "closeDetail": "Close move details",
+          "noResults": "No moves found for \"{term}\"",
+          "level": "Level {level}",
+          "categories": {
+            "levelUpMoves": "Level-up",
+            "tutorMoves": "Tutor",
+            "eggMoves": "Egg",
+            "tmMoves": "TM",
+            "tmMoves1": "TM (gen 1)",
+            "tmMoves2": "TM (gen 2)",
+            "tmMoves3": "TM (gen 3)",
+            "tmMoves4": "TM (gen 4)",
+            "tmMoves5": "TM (gen 5)",
+            "tmMoves6": "TM (gen 6)",
+            "tmMoves7": "TM (gen 7)",
+            "tmMoves8": "TM (gen 8)",
+            "trMoves": "TR",
+            "hmMoves": "HM",
+            "transferMoves": "Transfer"
+          },
+          "levelShort": "Lv.",
+          "move": "Move",
+          "details": "Details"
+        },
+        "types": {
+          "isOfType": "{name} is of type:"
+        },
+        "habitat": {
+          "intro": "{name} can be found in the following biomes:",
+          "empty": "No valid biomes available."
+        },
+        "empty": {
+          "noData": "No data available to display."
+        },
+        "biomes": {
+          "title": "Biomes"
+        },
+        "move": {
+          "loading": "Loading…",
+          "basePower": "Base power",
+          "accuracy": "Accuracy",
+          "pp": "PP",
+          "contact": "Contact",
+          "yes": "Yes",
+          "no": "No",
+          "originalName": "Original name",
+          "effects": "Effects",
+          "range": "Range",
+          "rangeInfo": "Range info",
+          "legendNone": "Does not reach the target",
+          "legendHit": "Reaches the target",
+          "legendAll": "Reaches all targets",
+          "opponent": "Opponent",
+          "user": "User",
+          "ally": "Ally",
+          "zInfo": "Z info",
+          "zCrystal": "Z crystal",
+          "zName": "Z name",
+          "zPower": "Z power"
+        },
+        "effect": {
+          "hp": "HP: {value}%",
+          "hpLabel": "Remaining HP",
+          "power": "Power: {value}"
+        }
+      },
+      "inputHint": "Enter to send · Shift + Enter for a new line"
+    },
+    "home": {
+      "owner": "SmartRotom of"
     }
   }
 }

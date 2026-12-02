@@ -7,6 +7,8 @@ export interface SrTooltipProps {
   content: ReactNode
   children: ReactNode
   className?: string
+  /** Suppresses the bubble (e.g. while the trigger's own panel is open) without remounting children. */
+  disabled?: boolean
 }
 
 /**
@@ -14,7 +16,7 @@ export interface SrTooltipProps {
  * trigger. No Radix, no portal — the chrome never needs to escape its own stacking
  * context, so the plain CSS/positioning version is all `Tooltip` ever was here.
  */
-export function SrTooltip({ content, children, className }: SrTooltipProps) {
+export function SrTooltip({ content, children, className, disabled }: SrTooltipProps) {
   const [open, setOpen] = useState(false)
   const id = useId()
 
@@ -25,10 +27,10 @@ export function SrTooltip({ content, children, className }: SrTooltipProps) {
       onMouseLeave={() => setOpen(false)}
       onFocus={() => setOpen(true)}
       onBlur={() => setOpen(false)}
-      aria-describedby={open ? id : undefined}
+      aria-describedby={open && !disabled ? id : undefined}
     >
       {children}
-      {open && (
+      {open && !disabled && (
         <span
           role="tooltip"
           id={id}

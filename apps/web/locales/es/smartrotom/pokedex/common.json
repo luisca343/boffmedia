@@ -212,20 +212,12 @@
     "spawns_visible_of": "visibles",
     "spawns_no_pokemon": "No hay Pokémon apareciendo ahora mismo.",
     "topbar_search_placeholder": "Buscar Pokémon, movimiento, habilidad…",
+    "topbar_search_placeholder_short": "Buscar en la Pokédex",
     "topbar_search_aria": "Buscar Pokémon, movimiento, habilidad",
     "topbar_refresh_aria": "Actualizar datos de la Pokédex",
     "topbar_result_one": "# resultado",
     "topbar_result_other": "# resultados",
-    "spawnscard_updates_in": "Actualiza en {tick}s",
     "recent_view_all": "Ver todo",
-    "recent_no_records": "Sin registros todavía",
-    "streak_captures_week": "capturas esta semana",
-    "goals_gen1": "Gen 1 completa",
-    "goals_shiny_hunter": "Cazador shiny",
-    "goals_type_master": "Maestro de tipos",
-    "progress_last_capture": "Última captura",
-    "progress_streak_day": "día",
-    "progress_streak_days": "días",
     "dexlist_search_placeholder": "Buscar por nombre o número…",
     "dexlist_no_results": "No se encontraron Pokémon que coincidan con la búsqueda.",
     "lastregistries_no_records": "No hay registros recientes",
@@ -240,6 +232,10 @@
     "dexlist_loading": "Cargando Pokémon...",
     "dexlist_results": "resultados",
     "dexlist_total": "Total",
+    "dexlist_favorites": "Favoritos",
+    "dexlist_favorites_empty": "Aún no tienes favoritos.",
+    "dexlist_favorites_empty_hint": "Usa el marcador de una entrada para añadirla aquí.",
+    "dexlist_favorites_filter": "Ver solo favoritos",
     "entrada_moves": "Movimientos",
     "goals_edit": "Editar",
     "goals_title": "Objetivos",
@@ -277,12 +273,8 @@
     "movimientos_title": "Movimientos",
     "movimientos_total": "Total",
     "progress_captured": "Capturados",
-    "progress_pending": "Pendientes",
     "progress_seen": "Vistos",
     "progress_shiny": "Shiny",
-    "progress_streak": "Racha",
-    "progress_title": "Progreso",
-    "recent_title": "Reciente",
     "registro_identifying": "Identificando...",
     "registro_registering": "Registrando...",
     "registro_scanning": "Escaneando...",
@@ -290,13 +282,11 @@
     "sidebar_abilities": "Habilidades",
     "sidebar_appearances": "Apariencias",
     "sidebar_biomes": "Biomas",
-    "sidebar_connected": "Conectado",
     "sidebar_data": "Datos",
     "sidebar_home": "Inicio",
     "sidebar_moves": "Movimientos",
     "sidebar_pokemon": "Pokémon",
     "sidebar_reference": "Referencia",
-    "sidebar_settings": "Ajustes",
     "sidebar_types": "Tipos",
     "spawns_captured": "Capturados",
     "spawns_desc": "Lugares de aparición",
@@ -308,12 +298,10 @@
     "spawns_visible": "Visible",
     "spawns_outdated": "No en el juego",
     "spawns_outdatedDesc": "Los datos de apariciones se actualizan solo en el juego. Los datos que ves aquí pueden estar desactualizados.",
-    "spawnscard_active": "Activo",
     "spawnscard_all": "Todos",
     "spawnscard_rares": "Raro",
     "spawnscard_ultra": "Ultra raro",
-    "spawntile_new": "NUEVO",
-    "streak_captures": "capturas",
+    "spawntile_new": "Nuevo",
     "streak_title": "Racha",
     "tipos_desc": "Tabla de efectividad de tipos",
     "tipos_eyebrow": "Tipos",
@@ -351,18 +339,57 @@
       "legendary": "Legendario"
     },
     "hero": {
+      "modelOpen": "Ver en 3D",
+      "modelClose": "Ver sprite",
+      "modelLoading": "Cargando…",
+      "modelUnavailable": "Modelo 3D no disponible.",
+      "modelLabel": "Modelo 3D de {name}",
       "forms": "Formas",
       "baseForm": "Base",
       "rankingPosition": "Posición #{rank} del ranking",
       "unranked": "Sin clasificar",
-      "dexNumber": "N.º {dex}"
+      "dexNumber": "N.º {dex}",
+      "modelPlay": "Reproducir animación",
+      "modelPause": "Pausar animación",
+      "modelClips": "Animación",
+      "modelNoVariant": "Sin modelo 3D para esta variante",
+      "modelUnsupported": "Este dispositivo no admite 3D",
+      "genderLabel": "Género",
+      "genderMale": "Macho",
+      "genderFemale": "Hembra",
+      "palettesChoose": "Elige una paleta",
+      "modelClip": {
+        "idle": "Reposo",
+        "idle_swim": "Reposo nadando",
+        "walk": "Caminar",
+        "fly": "Volar",
+        "swim": "Nadar",
+        "special": "Especial {n}",
+        "shake_left": "Sacudida izquierda",
+        "shake_right": "Sacudida derecha",
+        "bounce_open": "Rebote abierto",
+        "bounce_close": "Rebote cerrado",
+        "break": "Romper",
+        "other": "Otra"
+      },
+      "navPrevious": "Anterior (#{dex} {name})",
+      "navNext": "Siguiente (#{dex} {name})",
+      "share": "Compartir entrada",
+      "shareTitle": "{name} · Pokédex de SmartRotom",
+      "copied": "Enlace copiado",
+      "copyFailed": "No se pudo copiar el enlace",
+      "favoriteAdd": "Añadir a favoritos",
+      "favoriteRemove": "Quitar de favoritos",
+      "sections": "Secciones de la entrada"
     },
     "evoTree": {
       "loadError": "No se pudo cargar la línea evolutiva",
       "noEvolution": "Este Pokémon no evoluciona",
       "evolves": "Evoluciona",
       "or": "o",
-      "specificBiomes": "En biomas específicos"
+      "specificBiomes": "En biomas específicos",
+      "moreNatures": "+{count} más",
+      "fewerNatures": "ver menos"
     },
     "sprite": {
       "pokemonAlt": "Pokémon",
@@ -372,19 +399,164 @@
       "levelRange": "Nv. {range}",
       "methodGround": "Tierra"
     },
-    "hub": {
-      "footerCounts": "{indexed} indexados · {generable} generables"
-    },
-    "progress": {
-      "justNow": "ahora",
-      "barAria": "{pct}% capturados, {seen} vistos, {shiny} shiny",
-      "streakCount": "{count, plural, one {# día} other {# días}}"
-    },
-    "streak": {
-      "capturesCount": "{count, plural, one {# captura} other {# capturas}}"
-    },
     "sidebar": {
-      "userFallback": "Usuario"
+      "nav": "Secciones de la Pokédex",
+      "collapse": "Contraer barra lateral",
+      "expand": "Expandir barra lateral",
+      "progressAria": "{caught} de {total} capturados ({pct} %), {seen} vistos",
+      "progressSignedOut": "Inicia sesión para seguir tu progreso",
+      "progressUnavailable": "Progreso no disponible",
+      "recentTitle": "Recientes",
+      "recentEmpty": "Las entradas que abras aparecerán aquí",
+      "countAria": "{label}: {count}"
+    },
+    "dexlist_filters": "Filtros",
+    "dexlist_filters_clear": "Limpiar filtros",
+    "dexlist_filter_gen": "Generación",
+    "dexlist_filter_type": "Tipo",
+    "dexlist_filter_status": "Estado",
+    "dexlist_filter_all": "Todos",
+    "dexlist_filter_all_gens": "Todas",
+    "dexlist_filter_unseen": "Sin ver",
+    "home": {
+      "topbar": {
+        "surprise": "Sorpréndeme: abre un Pokémon que aún no has capturado",
+        "surpriseSignedOut": "Inicia sesión para que te sorprendamos con un Pokémon",
+        "surpriseLoading": "Cargando la Pokédex…",
+        "surpriseDone": "¡Ya los has capturado todos!",
+        "filter": "Abrir la lista de Pokémon con los filtros"
+      },
+      "spawns": {
+        "title": "Apariciones en vivo",
+        "statusLive": "{count, plural, one {# Pokémon cerca} other {# Pokémon cerca}}",
+        "statusScanning": "Escaneando la zona…",
+        "locationAria": "Tu posición: {world}, coordenadas {x}, {y}, {z}",
+        "refreshAria": "Actualizar apariciones ahora (siguiente lectura en {seconds} s)",
+        "refreshNow": "Actualizar apariciones ahora",
+        "filterAria": "Filtrar por rareza",
+        "legendAria": "Rarezas presentes",
+        "spotlightEyebrow": "Lo más raro cerca",
+        "spotlightEyebrowSample": "Destacado",
+        "chance": "Probabilidad",
+        "spotlightOpen": "Ver entrada",
+        "spotlightUnseen": "¡Nunca lo has visto! Es tu oportunidad.",
+        "spotlightSeen": "Lo has visto, pero aún no lo has capturado.",
+        "spotlightCaught": "Ya está en tu colección.",
+        "spotlightShiny": "Lo tienes en versión shiny.",
+        "gridTitle": "También cerca",
+        "gridEmptyFilter": "Ahora mismo no hay apariciones de esta rareza.",
+        "viewAll": "{count, plural, one {Ver # aparición} other {Ver las # apariciones}}",
+        "tileAria": "{name} · {rarity} · {pct} %",
+        "loadingTitle": "Buscando Pokémon cerca…",
+        "loadingBody": "Leyendo del juego qué Pokémon pueden aparecer a tu alrededor.",
+        "emptyTitle": "Nada apareciendo cerca",
+        "emptyBody": "Prueba en otro bioma, a otra hora del día o con otro clima. El radar vuelve a escanear solo.",
+        "sampleChip": "Datos de ejemplo",
+        "sampleHint": "Lista de ejemplo: las apariciones en vivo solo se leen dentro del juego."
+      },
+      "collection": {
+        "title": "Tu colección",
+        "statShiny": "shiny",
+        "statGens": "generaciones completas",
+        "statTypes": "tipos con capturas",
+        "statLegendary": "legendarios",
+        "gensTitle": "Por generación",
+        "typesTitle": "Cobertura de tipos",
+        "genLabel": "Gen {gen}",
+        "genAria": "{name}: {caught} de {total} capturados, {seen} vistos. Ver en la lista",
+        "typeAria": "{type}: {caught} de {total} capturados. Ver en la lista",
+        "regionNone": "Sin región",
+        "regions": {
+          "r1": "Kanto",
+          "r2": "Johto",
+          "r3": "Hoenn",
+          "r4": "Sinnoh",
+          "r5": "Teselia",
+          "r6": "Kalos",
+          "r7": "Alola",
+          "r8": "Galar",
+          "r9": "Paldea",
+          "r10": "Teras"
+        }
+      },
+      "timeline": {
+        "title": "Capturas recientes",
+        "today": "Hoy",
+        "yesterday": "Ayer",
+        "empty": "Aún no hay capturas",
+        "emptyHint": "Cuando atrapes un Pokémon aparecerá aquí, agrupado por día."
+      },
+      "streak": {
+        "legendCaught": "Capturas",
+        "legendSeen": "Solo vistos",
+        "streakLabel": "{count, plural, one {día seguido capturando} other {días seguidos capturando}}",
+        "caughtWeek": "{count, plural, one {# captura esta semana} other {# capturas esta semana}}",
+        "caughtWeekAtLeast": "{count}+ capturas esta semana",
+        "seenWeek": "{count, plural, one {# solo visto} other {# solo vistos}}",
+        "barAria": "{day}: {caught} capturas, {seen} solo vistos",
+        "todayHint": "Captura algo hoy para no perder la racha.",
+        "startHint": "Captura un Pokémon para empezar una racha."
+      },
+      "goals": {
+        "dialogTitle": "Elige tus objetivos",
+        "dialogDesc": "Elige hasta {max}. Se guardan en este navegador.",
+        "groupCollection": "Colección",
+        "groupGenerations": "Generaciones",
+        "selectedCount": "{count} de {max} elegidos",
+        "full": "Ya tienes {max} objetivos. Quita uno para elegir otro.",
+        "save": "Guardar",
+        "cancel": "Cancelar",
+        "reset": "Restablecer",
+        "close": "Cerrar",
+        "done": "¡Conseguido!",
+        "empty": "Sin objetivos. Pulsa Editar para elegir alguno.",
+        "preset": {
+          "nextGen": {
+            "title": "Completa {name}",
+            "desc": "La generación que tienes más cerca"
+          },
+          "catchMilestone": {
+            "title": "Próximo hito: {total} especies",
+            "desc": "Especies capturadas"
+          },
+          "weekCatch": {
+            "title": "Captura {total} esta semana",
+            "desc": "Solo capturas, no avistamientos"
+          },
+          "streak": {
+            "title": "Racha de {total} días",
+            "desc": "Días seguidos capturando"
+          },
+          "typeMaster": {
+            "title": "Maestro de tipos",
+            "desc": "Al menos una captura de cada tipo"
+          },
+          "typeSpecialist": {
+            "title": "Especialista en tipo {type}",
+            "desc": "El tipo que tienes más cerca"
+          },
+          "shinyHunter": {
+            "title": "Cazador shiny",
+            "desc": "Llega a {total} shiny"
+          },
+          "explorer": {
+            "title": "Explorador",
+            "desc": "Ve la mitad de la Pokédex"
+          },
+          "legendary": {
+            "title": "Coleccionista legendario",
+            "desc": "Legendarios y singulares capturados"
+          },
+          "ultraBeasts": {
+            "title": "Cazador de ultraentes",
+            "desc": "Ultraentes capturados"
+          },
+          "gen": {
+            "title": "Completa {name}",
+            "desc": "Especies capturadas de la generación"
+          }
+        }
+      }
     }
   }
 }

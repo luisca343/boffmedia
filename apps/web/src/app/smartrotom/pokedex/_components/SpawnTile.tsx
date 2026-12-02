@@ -1,85 +1,70 @@
 "use client"
 
 import Link from "next/link"
+import type { CSSProperties } from "react"
 import { useTranslations } from "next-intl"
-import { PokedexArtImage as ArtImage, PokedexImageFallback as ImageFallback } from "./PokedexArtImage"
+import { PokemonSprite } from "./PokemonSprite"
+import { PokeballIcon } from "./ui"
 import { PokedexStatus } from "../dexUtils"
-import { getSpriteUrl } from "@/utils/spriteUtils"
+import { RARITY_META } from "../_utils/dexMeta"
+import { inkOn } from "../_utils/typeAccent"
+import { classifyRarity, formatPercentage, spawnLabel, type RarityTier } from "../_utils/spawnRarity"
 import type { PossibleSpawn } from "./PossibleSpawns"
 
-const SHADOW = "drop-shadow(0 3px 4px rgba(0,0,0,.3))"
-
-function formatPercentage(pct: number): string {
-  if (pct <= 0.0009) return pct.toFixed(4)
-  if (pct <= 0.009) return pct.toFixed(3)
-  return pct.toFixed(2)
-}
-
+/**
+ * One live spawn. Tinted by its rarity tier (`--tier`); never-seen entries get a
+ * "New" badge and a silhouette — their name stays hidden as a single "???".
+ */
 export function SpawnTile({
   spawn,
-  accent,
   status,
+  tier = classifyRarity(spawn.percentage),
+  index = 0,
 }: {
   spawn: PossibleSpawn
-  accent: string
   status: PokedexStatus
+  tier?: RarityTier
+  /** Position in the grid, for the staggered entrance. */
+  index?: number
 }) {
   const t = useTranslations("pokedex")
   const form = spawn.form || "base"
-  const palette = spawn.palette || "none"
-  const isUnseen = status === PokedexStatus.UNSEEN
-  const spriteUrl = getSpriteUrl({ id: spawn.dex, form, palette })
-
-  // The default form and palette are skipped by name, not by an empty translation:
-  // `form_base` is blank but `palette_none` reads "Base". Anything the locale lacks
-  // falls back to its raw id.
-  const label = (kind: string, value: string) => (t.has(`${kind}_${value}`) ? t(`${kind}_${value}`) : value)
-  const formLabel = form === "base" ? "" : label("form", form)
-  const paletteLabel = palette === "none" ? "" : label("palette", palette)
-
-  // Unknown hides each part but keeps their count, so a variant still reads as a variant.
-  const parts = [spawn.species, formLabel, paletteLabel].filter(Boolean)
-  const name = (isUnseen ? parts.map(() => "???") : parts).join(" ")
+  const unseen = status === PokedexStatus.UNSEEN
+  const caught = status === PokedexStatus.CAUGHT || status === PokedexStatus.SHINY
+  const meta = RARITY_META[tier]
+  const name = spawnLabel(t, spawn, unseen)
+  const pct = formatPercentage(spawn.percentage)
+  const label = t("home.spawns.tileAria", { name, rarity: t(meta.labelKey), pct })
 
   return (
-    <div
-      className="rounded-[10px] transition-all hover:-translate-y-0.5"
-      style={{ background: `radial-gradient(80px 60px at 50% 0%, ${accent}, transparent 70%), rgba(255, 255, 255, 0.025)` }}
+    <Link
+      href={`/smartrotom/pokedex/entrada/${spawn.dex}/${form}`}
+      aria-label={label}
+      title={label}
+      className="dex-spawn-tile dex-rise"
+      style={{ "--tier": meta.fg, "--tier-ink": inkOn(meta.fg), "--i": Math.min(index, 24) } as CSSProperties}
     >
-      <Link
-        href={`/smartrotom/pokedex/entrada/${spawn.dex}/${form}`}
-        className="relative border border-white/[0.06] rounded-[10px] p-2.5 flex flex-col items-center gap-1 text-pk-surface-100 hover:border-pk-primary-400/30 transition-colors"
-      >
-        {isUnseen && (
-          <span
-            className="absolute top-1.5 right-1.5 font-pk-mono text-[0.5rem] font-bold tracking-widest px-1 py-px rounded"
-            style={{ background: accent, color: "#030609" }}
-          >
-            {t("spawntile_new")}
-          </span>
-        )}
-        <ArtImage
-          src={spriteUrl}
-          alt={name}
+      {unseen && <span className="dex-new-badge">{t("spawntile_new")}</span>}
+      {caught && (
+        <span className="dex-caught-mark" data-shiny={status === PokedexStatus.SHINY} aria-hidden="true">
+          <PokeballIcon size={11} color="currentColor" />
+        </span>
+      )}
+      <div className="dex-spawn-sprite">
+        <PokemonSprite
+          id={spawn.dex}
+          form={form}
+          palette={spawn.palette || "none"}
           width={56}
           height={56}
-          fit="contain"
-          // An inline filter beats a brightness-0 class, so the silhouette has to live here too.
-          style={{ imageRendering: "pixelated", filter: isUnseen ? `brightness(0) ${SHADOW}` : SHADOW }}
-          fallback={
-            <ImageFallback
-              kind="pokemon"
-              alt={name}
-              style={{ width: 56, height: 56 }}
-              className="border-0 bg-transparent text-pk-surface-500"
-            />
-          }
+          hide={true}
+          className="drop-shadow-[0_4px_5px_rgba(0,0,0,0.4)]"
         />
-        <span className="text-[0.6875rem] font-medium text-pk-surface-200 text-center leading-tight">{name}</span>
-        <span className="font-pk-mono text-[0.6875rem] tabular-nums font-semibold" style={{ color: accent }}>
-          {formatPercentage(spawn.percentage)}%
-        </span>
-      </Link>
-    </div>
+      </div>
+      <span className="w-full truncate text-center text-xs leading-tight text-pk-surface-200">{name}</span>
+      <span className="font-pk-mono text-xs font-bold tabular-nums" style={{ color: meta.fg }}>
+        {pct}%
+      </span>
+    </Link>
   )
 }

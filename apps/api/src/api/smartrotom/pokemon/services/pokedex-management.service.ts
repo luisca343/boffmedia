@@ -341,11 +341,16 @@ export class PokedexManagementService {
     }
   }
 
-  async getPokedexRegistries(uuid: string, limit: number = 20): Promise<any[]> {
+  async getPokedexRegistries(
+    uuid: string,
+    limit: number = 20,
+    since?: Date,
+  ): Promise<any[]> {
     try {
       const registries = await this.pokemonRepository.getUserPokedexRegistries(
         uuid,
         limit,
+        since,
       );
 
       // Enhance each registry with Pokemon data

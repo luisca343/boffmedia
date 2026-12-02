@@ -1,13 +1,15 @@
 "use client"
-import { useCallback } from "react"
-import { motion } from "framer-motion"
+import { useCallback, useRef } from "react"
+import { motion, useReducedMotion } from "framer-motion"
+import { Loading } from "@/components/smartrotom/Loading"
 import { useOrderApps } from "@/hooks/apps/useOrderApps"
 import { SortableContext } from "@dnd-kit/sortable"
-import { DndContext, type DragEndEvent, DragOverlay } from "@dnd-kit/core"
+import { DndContext, type DragEndEvent, DragOverlay, KeyboardSensor, PointerSensor, useSensor, useSensors } from "@dnd-kit/core"
+import { sortableKeyboardCoordinates } from "@dnd-kit/sortable"
 import { SmartRotomAppExtended } from "@/types"
 import { snapCenterToCursor } from "@dnd-kit/modifiers"
 import { stablePositionStrategy } from "@/lib/drag-and-drop"
-import { useActiveDragItem, useDndSensors, COLLISION_STRATEGIES, DROP_ANIMATIONS } from '@/lib/dnd-kit-setup'
+import { useActiveDragItem, DEFAULT_SENSOR_CONFIGS, COLLISION_STRATEGIES, DROP_ANIMATIONS } from '@/lib/dnd-kit-setup'
 import AppSlot from './AppSlot'
 import { App } from "./App"
 import { useTranslations } from "next-intl"
@@ -28,10 +30,22 @@ interface AppGridProps {
 export default function AppGrid({ apps, setApps, className }: AppGridProps) {
   const { orderApps, isLoading } = useOrderApps()
   const t = useTranslations("smartrotom.appGrid")
+  const reduceMotion = useReducedMotion()
+  // Entry animation plays on the first mount only; re-renders (reorders) never replay it.
+  const animateEntry = useRef(!reduceMotion).current
   
   // Use the same drag and drop setup as PC page
   const { activeDragItem, handleDragStart, handleDragEnd } = useActiveDragItem()
-  const sensors = useDndSensors()
+  // Same sensors as useDndSensors, except keyboard pickup is Space only: the app link
+  // is the single focus stop, so Enter must stay free to open the app.
+  const pointerSensor = useSensor(PointerSensor, {
+    activationConstraint: DEFAULT_SENSOR_CONFIGS.pointer.activationConstraint,
+  })
+  const keyboardSensor = useSensor(KeyboardSensor, {
+    coordinateGetter: sortableKeyboardCoordinates,
+    keyboardCodes: { start: ["Space"], cancel: ["Escape"], end: ["Space", "Enter"] },
+  })
+  const sensors = useSensors(pointerSensor, keyboardSensor)
 
   // Create a fixed grid with apps positioned by their order
   const createGridSlots = () => {
@@ -114,22 +128,6 @@ export default function AppGrid({ apps, setApps, className }: AppGridProps) {
     setApps(updatedApps)
   }, [apps, setApps, orderApps])
 
-  if (isLoading) {
-    return (
-      <div className="flex items-center justify-center h-32 ">
-        <motion.div
-          className="text-slate-300 flex items-center gap-2"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ duration: 0.3 }}
-        >
-          <div className="w-4 h-4 border-2 border-blue-400 border-t-transparent rounded-full animate-spin" />
-          {t("updatingOrder")}
-        </motion.div>
-      </div>
-    )
-  }
-
   const gridSlots = createGridSlots()
   const slotIds = gridSlots.map((_, index) => `slot-${index}`)
 
@@ -142,18 +140,18 @@ export default function AppGrid({ apps, setApps, className }: AppGridProps) {
     >
       <SortableContext items={slotIds} strategy={stablePositionStrategy}>
         <motion.div
-          className={`grid grid-cols-8 gap-2 p-2 pt-2 pb-16 overflow-auto select-none ${className || ''}`}
-          initial={{ opacity: 0, y: 20 }}
+          className={`grid w-full grid-cols-8 gap-x-[1.5vw] gap-y-[3.5vh] px-[3.5vw] pb-16 select-none [--app-icon:clamp(4.5rem,min(7.5vw,15vh),10rem)] [--app-label:clamp(0.875rem,1vw,1.25rem)] ${className || ''}`}
+          initial={animateEntry ? { opacity: 0, y: 20 } : false}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.5, staggerChildren: 0.02 }}
         >
           {gridSlots.map((app, index) => (
             <motion.div
               key={`slot-${index}`}
-              initial={{ opacity: 0, scale: 0.8 }}
+              initial={animateEntry ? { opacity: 0, scale: 0.8 } : false}
               animate={{ opacity: 1, scale: 1 }}
-              transition={{ 
-                duration: 0.3, 
+              transition={{
+                duration: 0.3,
                 delay: index * 0.01,
                 type: "spring",
                 stiffness: 200
@@ -169,6 +167,17 @@ export default function AppGrid({ apps, setApps, className }: AppGridProps) {
         </motion.div>
       </SortableContext>
 
+      {isLoading && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="fixed bottom-4 left-1/2 z-40 flex -translate-x-1/2 items-center gap-2 border border-sr-line bg-sr-panel px-3 py-1.5 text-xs text-sr-txt-muted"
+        >
+          <Loading width={14} height={14} colorClass="border-sr-accent" />
+          {t("updatingOrder")}
+        </div>
+      )}
+
       {/* Drag Overlay - matching PC page pattern */}
       <DragOverlay 
         dropAnimation={DROP_ANIMATIONS.none}
@@ -176,14 +185,12 @@ export default function AppGrid({ apps, setApps, className }: AppGridProps) {
       >
         {activeDragItem && activeDragItem.app && (
           <motion.div
-            className="transform scale-110 rotate-3 opacity-90"
-            initial={{ scale: 1, rotate: 0 }}
-            animate={{ scale: 1.1, rotate: 3 }}
+            className="opacity-90"
+            initial={reduceMotion ? false : { scale: 1, rotate: 0 }}
+            animate={reduceMotion ? { scale: 1, rotate: 0 } : { scale: 1.1, rotate: 3 }}
             transition={{ duration: 0.2 }}
           >
             <App app={activeDragItem.app} />
-            {/* Visual feedback overlay */}
-            <div className="absolute inset-0 bg-blue-400/20 rounded-lg border-2 border-blue-400/50 pointer-events-none" />
           </motion.div>
         )}
       </DragOverlay>

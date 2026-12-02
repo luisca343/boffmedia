@@ -14,6 +14,7 @@ import { ArrowRightIcon } from "@boffmedia/ui"
 import PokemonList from "./_components/PokemonList"
 import { TypeEffectivenessSection } from "./_components/TypeEffectivenessSection"
 import { PalettesSection } from "./_components/PalettesSection"
+import { EntryVariantProvider, type GenderPalettes } from "./_components/EntryVariantContext"
 import { getTranslations } from "next-intl/server"
 import { connection } from "next/server"
 
@@ -54,6 +55,8 @@ export default async function EntradaPokedex({ params }: any) {
   // Every read below resolves to `{ success: false }` on an HTTP error instead of throwing.
   // Reading `.data` off that gives `undefined`, and the destructuring/`.forms` access that
   // follows would crash the route into the error boundary rather than show "no encontrado".
+  // next/prev only needs the dex: start it now so it overlaps the Pokémon lookup.
+  const nextPrevPending = PokemonService.getNextPrev(pokemonIndex)
   const pokemonRes = await PokemonService.getPokemonByDex(pokemonIndex)
   const pokemon = (pokemonRes.success ? pokemonRes.data : undefined) as Pokemon | undefined
 
@@ -70,55 +73,59 @@ export default async function EntradaPokedex({ params }: any) {
     formIndex = parseInt(formIndex + "") - 1
   }
 
-  const nextPrevRes = await PokemonService.getNextPrev(pokemonIndex)
-  const { next, prev } = (nextPrevRes.success ? nextPrevRes.data : undefined) ?? { next: null, prev: null }
-
-  const movesRes = await PokemonService.getMoves(pokemonIndex, formIndex)
-  const moves = movesRes.success ? movesRes.data : undefined
-
   if (!pokemon.forms[formIndex]) return <h1 className="p-6 text-pk-surface-100">{t("entrada_form_not_found", { id: formIndex })}</h1>
 
   const formName = getFormName(pokemon, formIndex)
-  const spawnsRes = await PokemonService.getSpawns(getPokemonId(pokemon.name, formName))
+  // Independent reads: one round trip instead of three in a row.
+  const [nextPrevRes, movesRes, spawnsRes] = await Promise.all([
+    nextPrevPending,
+    PokemonService.getMoves(pokemonIndex, formIndex),
+    PokemonService.getSpawns(getPokemonId(pokemon.name, formName)),
+  ])
+  const { next, prev } = (nextPrevRes.success ? nextPrevRes.data : undefined) ?? { next: null, prev: null }
+  const moves = movesRes.success ? movesRes.data : undefined
   const spawns = ((spawnsRes.success ? spawnsRes.data : undefined) ?? []) as SpawnInfo[]
 
   const type1 = (pokemon.forms[formIndex]?.types?.[0] ?? pokemon.forms[0]?.types?.[0]) as string
   const type2 = (pokemon.forms[formIndex]?.types?.[1] ?? pokemon.forms[0]?.types?.[1]) as string
 
   const genderProperties = pokemon.forms[formIndex].genderProperties as GenderProperties[]
-  const palettes = genderProperties?.map((gender) =>
-    gender.palettes.map((palette) => {
+  const palettes: GenderPalettes[] = (genderProperties ?? []).map((gender) => ({
+    gender: gender.gender,
+    palettes: gender.palettes.map((palette) => {
       const sprite = typeof palette.sprite === "object" ? palette.sprite.resource?.split(":")[1] : palette.sprite?.split(":")[1]
       return { name: palette.name, sprite }
-    })
-  )
+    }),
+  }))
 
   return (
     <EntryHeader pokemon={pokemon} formName={formName} prev={prev} next={next}>
+      <EntryVariantProvider key={`${pokemon.dex}:${formName}`} palettes={palettes}>
       <div className="flex flex-col gap-8 px-7 pt-7 pb-[3.75rem] min-w-0">
-        <section id="info" className="scroll-mt-[130px]">
-          <div className="flex flex-col gap-7">
+        <section id="info" className="scroll-mt-4">
+          {/* Design: hero card left (380px), description/data/abilities right; one column below 1100px. */}
+          <div className="grid grid-cols-1 min-[1100px]:grid-cols-[380px_minmax(0,1fr)] gap-7 items-start">
             <EntryHero pokemon={pokemon} formIndex={formIndex} formName={formName} />
             <BasicInfo pokemon={pokemon} formIndex={formIndex} formName={formName} />
           </div>
         </section>
 
-        <section id="evo" className="scroll-mt-[130px]">
+        <section id="evo" className="scroll-mt-4">
           <SectionHead num="02" title={t("entrada_evolution_chain")} />
-          <EvoTree params={{ id: pokemon.dex.toString() }} />
+          <EvoTree params={{ id: pokemon.dex.toString(), form: formName }} />
         </section>
 
-        <section id="stats" className="scroll-mt-[130px]">
+        <section id="stats" className="scroll-mt-4">
           <SectionHead num="03" title={t("entrada_base_stats")} sub={t("entrada_stats_sub")} />
           <StatsTable pokemon={pokemon} formIndex={formIndex} />
         </section>
 
-        <section id="effect" className="scroll-mt-[130px]">
+        <section id="effect" className="scroll-mt-4">
           <SectionHead num="04" title={t("entrada_type_effectiveness")} />
           <TypeEffectivenessSection type1={type1} type2={type2} />
         </section>
 
-        <section id="spawns" className="scroll-mt-[130px]">
+        <section id="spawns" className="scroll-mt-4">
           <SectionHead
             num="05"
             title={t("entrada_spawn_locations")}
@@ -132,16 +139,17 @@ export default async function EntradaPokedex({ params }: any) {
           <SpawnTable spawns={spawns} />
         </section>
 
-        <section id="moves" className="scroll-mt-[130px]">
+        <section id="moves" className="scroll-mt-4">
           <SectionHead num="06" title={t("entrada_moves")} />
           <UnifiedMovesTable pokemon={pokemon} formIndex={formIndex} moveData={moves} />
         </section>
 
-        <section id="variants" className="scroll-mt-[130px]">
+        <section id="variants" className="scroll-mt-4">
           <SectionHead num="07" title={t("entrada_variants_and_shiny")} />
-          <PalettesSection palettes={palettes} pokemonIndex={pokemonIndex} formName={formName} />
+          <PalettesSection pokemonIndex={pokemonIndex} formName={formName} />
         </section>
       </div>
+      </EntryVariantProvider>
     </EntryHeader>
   )
 }

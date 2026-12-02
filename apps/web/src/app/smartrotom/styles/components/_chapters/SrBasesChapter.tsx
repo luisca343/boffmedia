@@ -50,7 +50,7 @@ const SYSTEMS = [
 ] as const
 
 // The palette is var-backed (globals.css maps every --sr-* onto a themeable var), so the
-// five-theme picker recolours these swatches for free — no per-theme swatch list.
+// theme picker recolours these swatches for free — no per-theme swatch list.
 const SR_TOKENS = [
   ["bg-sr-bg", "Fondo"],
   ["bg-sr-panel", "Panel"],
@@ -166,8 +166,9 @@ export function SrBasesChapter() {
           <>
             Cada token <code>sr-*</code> es un alias: <code>--sr-accent</code> apunta a{" "}
             <code>--primary</code>, <code>--sr-panel</code> a <code>--layer-2</code>… Por eso el chrome
-            hereda gratis los cinco temas del selector de Ajustes (Oscuro, Claro, Tulipán, Mizu, Oasis) sin
-            una sola línea de CSS por tema.
+            hereda gratis los temas del selector de Ajustes sin una sola línea de CSS por tema. Hoy el selector
+            solo ofrece Oscuro y Auto; el resto de paletas queda oculto hasta que existan. El naranja marca
+            tres cosas: dónde estás, qué hay de nuevo y la acción principal.
           </>
         }
       >
@@ -186,10 +187,10 @@ export function SrBasesChapter() {
             </>
           }
         >
-          <span className="cut [--cut:7px] bg-sr-accent px-4 py-2 font-mono text-[0.6875rem] font-semibold uppercase tracking-[0.12em] text-sr-accent-ink">
+          <span className="cut [--cut:7px] bg-sr-accent px-4 py-2 font-mono text-[0.6875rem] font-semibold text-sr-accent-ink">
             accent · ink
           </span>
-          <span className="cut cut-edge-slant [--cut:7px] [--cut-line:var(--sr-accent-line)] border border-solid border-sr-accent-line bg-sr-accent-soft px-4 py-2 font-mono text-[0.6875rem] font-semibold uppercase tracking-[0.12em] text-sr-accent-bright">
+          <span className="cut cut-edge-slant [--cut:7px] [--cut-line:var(--sr-accent-line)] border border-solid border-sr-accent-line bg-sr-accent-soft px-4 py-2 font-mono text-[0.6875rem] font-semibold text-sr-accent-bright">
             accent-soft · line
           </span>
           <span className="font-body text-[0.875rem] text-sr-txt-muted">← cambia con el tema activo</span>
@@ -204,7 +205,7 @@ export function SrBasesChapter() {
             <span
               key={label}
               className={cn(
-                "border-y-0 border-r-0 border-l-4 border-solid bg-sr-panel-2 px-4 py-[0.625rem] font-mono text-[0.75rem] font-semibold uppercase tracking-[0.1em]",
+                "border-y-0 border-r-0 border-l-4 border-solid bg-sr-panel-2 px-4 py-[0.625rem] font-mono text-[0.75rem] font-semibold",
                 tone,
               )}
             >
@@ -248,12 +249,12 @@ export function SrBasesChapter() {
                 </h4>,
               ],
               [
-                "Primitiva / display 700 recto / 11–15px",
+                "Botón principal / display 700 recto / 11–15px",
                 <span
                   key="d"
                   className="font-display text-[0.875rem] font-bold not-italic uppercase leading-none tracking-[0.08em] text-sr-txt"
                 >
-                  Botones y badges nunca en cursiva
+                  Títulos de pantalla, botón principal y ruta del nav
                 </span>,
               ],
               [
@@ -289,7 +290,9 @@ export function SrBasesChapter() {
         title="Geometría"
         lead={
           <>
-            Nada de radios: la firma es el corte diagonal. Las cuatro utilidades{" "}
+            Nada de radios: la firma es el corte diagonal, y solo va en lo que se pulsa y en los paneles
+            flotantes — nunca en texto, filas ni etiquetas. Las mayúsculas con tracking son igual de escasas:
+            títulos de pantalla, botón principal y la ruta del nav. Las cuatro utilidades{" "}
             <code>cut / cut-seal / cut-corner / cut-tag</code> son <strong className="text-sr-txt">globales</strong>{" "}
             (viven en <code>addComponents</code> de <code>tailwind.config.ts</code>, no las posee Boffmedia) y el
             chrome tira de ellas. El tamaño va por token: <code>--cut</code>, <code>--cut-lg</code>,{" "}
@@ -329,7 +332,7 @@ export function SrBasesChapter() {
               <div
                 key={s}
                 className={cn(
-                  "border-y-0 border-r-0 border-l-4 border-solid bg-sr-panel-2 py-[0.6875rem] px-4 font-mono text-[0.75rem] font-semibold uppercase tracking-[0.1em]",
+                  "border-y-0 border-r-0 border-l-4 border-solid bg-sr-panel-2 py-[0.6875rem] px-4 font-mono text-[0.75rem] font-semibold",
                   s === "Activo" ? "border-l-sr-accent text-sr-txt" : "border-l-sr-line text-sr-txt-dim",
                 )}
               >

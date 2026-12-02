@@ -1,0 +1,430 @@
+{
+  "sources": {
+    "default_resourcepack_9.4.0": 3187,
+    "default_resourcepack": 695,
+    "resourcepack": 64
+  },
+  "available": 3946,
+  "unavailable": [
+    {
+      "dex": 26,
+      "form": "omnitrix",
+      "gender": "ALL",
+      "palette": "shiny",
+      "reason": "Missing asset pixelmon:pokemon/026_raichu/all/omnitrix/shiny/texture.png"
+    },
+    {
+      "dex": 28,
+      "form": "omnitrix",
+      "gender": "ALL",
+      "palette": "shiny",
+      "reason": "Missing asset pixelmon:pokemon/028_sandslash/all/omnitrix/shiny/texture.png"
+    },
+    {
+      "dex": 28,
+      "form": "teras",
+      "gender": "ALL",
+      "palette": "shiny",
+      "reason": "Missing asset pixelmon:pokemon/028_sandslash/all/teras/shiny/texture.png"
+    },
+    {
+      "dex": 68,
+      "form": "omnitrix",
+      "gender": "ALL",
+      "palette": "shiny",
+      "reason": "Missing asset pixelmon:pokemon/068_machamp/all/omnitrix/shiny/texture.png"
+    },
+    {
+      "dex": 68,
+      "form": "omnitrixgmax",
+      "gender": "ALL",
+      "palette": "shiny",
+      "reason": "Missing asset pixelmon:pokemon/068_machamp/all/omnitrixgmax/shiny/texture.png"
+    },
+    {
+      "dex": 76,
+      "form": "omnitrix",
+      "gender": "ALL",
+      "palette": "shiny",
+      "reason": "Missing asset pixelmon:pokemon/076_golem/all/omnitrix/shiny/texture.png"
+    },
+    {
+      "dex": 97,
+      "form": "base",
+      "gender": "ALL",
+      "palette": "shiny",
+      "reason": "Missing asset pixelmon:pokemon/097_hypno/all/omnitrix/shiny/texture.png"
+    },
+    {
+      "dex": 132,
+      "form": "omnitrix",
+      "gender": "ALL",
+      "palette": "shiny",
+      "reason": "Missing asset pixelmon:pokemon/132_ditto/all/omnitrix/shiny/texture.png"
+    },
+    {
+      "dex": 160,
+      "form": "omnitrix",
+      "gender": "ALL",
+      "palette": "shiny",
+      "reason": "Missing asset pixelmon:pokemon/160_feraligatr/omnitrix/base/shiny/texture.png"
+    },
+    {
+      "dex": 212,
+      "form": "teras",
+      "gender": "ALL",
+      "palette": "shiny",
+      "reason": "Missing asset pixelmon:pokemon/212_scizor/all/teras/shiny/texture.png"
+    },
+    {
+      "dex": 212,
+      "form": "terasmega",
+      "gender": "ALL",
+      "palette": "shiny",
+      "reason": "Missing asset pixelmon:pokemon/212_scizor/all/terasmega/shiny/texture.png"
+    },
+    {
+      "dex": 229,
+      "form": "mega",
+      "gender": "ALL",
+      "palette": "ashen",
+      "reason": "Missing asset pixelmon:pokemon/229_houndoom/all/mega/ashen/texture.png"
+    },
+    {
+      "dex": 254,
+      "form": "omnitrix",
+      "gender": "ALL",
+      "palette": "shiny",
+      "reason": "Missing asset pixelmon:pokemon/254_sceptile/all/omnitrix/shiny/texture.png"
+    },
+    {
+      "dex": 280,
+      "form": "teras",
+      "gender": "ALL",
+      "palette": "shiny",
+      "reason": "Missing asset pixelmon:pokemon/280_ralts/all/teras/shiny/texture.png"
+    },
+    {
+      "dex": 281,
+      "form": "teras",
+      "gender": "ALL",
+      "palette": "shiny",
+      "reason": "Missing asset pixelmon:pokemon/281_kirlia/all/teras/shiny/texture.png"
+    },
+    {
+      "dex": 282,
+      "form": "teras",
+      "gender": "ALL",
+      "palette": "shiny",
+      "reason": "Missing asset pixelmon:pokemon/282_gardevoir/all/teras/shiny/texture.png"
+    },
+    {
+      "dex": 282,
+      "form": "terasmega",
+      "gender": "ALL",
+      "palette": "shiny",
+      "reason": "Missing asset pixelmon:pokemon/282_gardevoir/all/terasmega/shiny/texture.png"
+    },
+    {
+      "dex": 302,
+      "form": "mega",
+      "gender": "ALL",
+      "palette": "drowned",
+      "reason": "Missing asset pixelmon:pokemon/302_sableye/all/mega/drowned/texture.png"
+    },
+    {
+      "dex": 302,
+      "form": "mega",
+      "gender": "ALL",
+      "palette": "zombie",
+      "reason": "Missing asset pixelmon:pokemon/302_sableye/all/mega/zombie/texture.png"
+    },
+    {
+      "dex": 302,
+      "form": "omnitrix",
+      "gender": "ALL",
+      "palette": "shiny",
+      "reason": "Missing asset pixelmon:pokemon/302_sableye/all/omnitrix/shiny/texture.png"
+    },
+    {
+      "dex": 302,
+      "form": "omnitrixmega",
+      "gender": "ALL",
+      "palette": "shiny",
+      "reason": "Missing asset pixelmon:pokemon/302_sableye/all/omnitrixmega/shiny/texture.png"
+    },
+    {
+      "dex": 455,
+      "form": "teras",
+      "gender": "ALL",
+      "palette": "shiny",
+      "reason": "Missing asset pixelmon:pokemon/455_carnivine/all/teras/shiny/texture.png"
+    },
+    {
+      "dex": 472,
+      "form": "teras",
+      "gender": "ALL",
+      "palette": "shiny",
+      "reason": "Missing asset pixelmon:pokemon/472_gliscor/all/teras/shiny/texture.png"
+    },
+    {
+      "dex": 475,
+      "form": "teras",
+      "gender": "ALL",
+      "palette": "shiny",
+      "reason": "Missing asset pixelmon:pokemon/475_gallade/all/teras/shiny/texture.png"
+    },
+    {
+      "dex": 565,
+      "form": "omnitrix",
+      "gender": "ALL",
+      "palette": "shiny",
+      "reason": "Missing asset pixelmon:pokemon/565_carracosta/all/omnitrix/shiny/texture.png"
+    },
+    {
+      "dex": 577,
+      "form": "teras",
+      "gender": "ALL",
+      "palette": "shiny",
+      "reason": "Missing asset pixelmon:pokemon/577_solosis/all/teras/shiny/texture.png"
+    },
+    {
+      "dex": 578,
+      "form": "teras",
+      "gender": "ALL",
+      "palette": "shiny",
+      "reason": "Missing asset pixelmon:pokemon/578_duosion/all/teras/shiny/texture.png"
+    },
+    {
+      "dex": 579,
+      "form": "teras",
+      "gender": "ALL",
+      "palette": "shiny",
+      "reason": "Missing asset pixelmon:pokemon/579_reuniclus/all/teras/shiny/texture.png"
+    },
+    {
+      "dex": 607,
+      "form": "teras",
+      "gender": "ALL",
+      "palette": "shiny",
+      "reason": "Missing asset pixelmon:pokemon/607_litwick/all/teras/shiny/texture.png"
+    },
+    {
+      "dex": 608,
+      "form": "teras",
+      "gender": "ALL",
+      "palette": "shiny",
+      "reason": "Missing asset pixelmon:pokemon/608_lampent/all/teras/shiny/texture.png"
+    },
+    {
+      "dex": 609,
+      "form": "teras",
+      "gender": "ALL",
+      "palette": "shiny",
+      "reason": "Missing asset pixelmon:pokemon/609_chandelure/all/teras/shiny/texture.png"
+    },
+    {
+      "dex": 686,
+      "form": "teras",
+      "gender": "ALL",
+      "palette": "shiny",
+      "reason": "Missing asset pixelmon:pokemon/686_inkay/all/teras/shiny/texture.png"
+    },
+    {
+      "dex": 687,
+      "form": "teras",
+      "gender": "ALL",
+      "palette": "shiny",
+      "reason": "Missing asset pixelmon:pokemon/687_malamar/all/teras/shiny/texture.png"
+    },
+    {
+      "dex": 727,
+      "form": "omnitrix",
+      "gender": "ALL",
+      "palette": "shiny",
+      "reason": "Missing asset pixelmon:pokemon/727_incineroar/all/omnitrix/shiny/texture.png"
+    },
+    {
+      "dex": 727,
+      "form": "teras",
+      "gender": "ALL",
+      "palette": "shiny",
+      "reason": "Missing asset pixelmon:pokemon/727_incineroar/all/teras/shiny/texture.png"
+    },
+    {
+      "dex": 747,
+      "form": "teras",
+      "gender": "ALL",
+      "palette": "shiny",
+      "reason": "Missing asset pixelmon:pokemon/747_mareanie/all/teras/shiny/texture.png"
+    },
+    {
+      "dex": 748,
+      "form": "teras",
+      "gender": "ALL",
+      "palette": "shiny",
+      "reason": "Missing asset pixelmon:pokemon/748_toxapex/all/teras/shiny/texture.png"
+    },
+    {
+      "dex": 756,
+      "form": "teras",
+      "gender": "ALL",
+      "palette": "shiny",
+      "reason": "Missing asset pixelmon:pokemon/756_shiinotic/all/teras/shiny/texture.png"
+    },
+    {
+      "dex": 802,
+      "form": "omnitrix",
+      "gender": "ALL",
+      "palette": "shiny",
+      "reason": "Missing asset pixelmon:pokemon/802_marshadow/all/omnitrix/shiny/texture.png"
+    },
+    {
+      "dex": 818,
+      "form": "base",
+      "gender": "ALL",
+      "palette": "shiny",
+      "reason": "Unsupported texture encoding texture.png"
+    },
+    {
+      "dex": 873,
+      "form": "omnitrix",
+      "gender": "ALL",
+      "palette": "shiny",
+      "reason": "Missing asset pixelmon:pokemon/873_frosmoth/omnitrix/base/shiny/texture.png"
+    },
+    {
+      "dex": 900,
+      "form": "omnitrix",
+      "gender": "ALL",
+      "palette": "shiny",
+      "reason": "Missing asset pixelmon:pokemon/900_kleavor/all/omnitrix/shiny/texture.png"
+    },
+    {
+      "dex": 920,
+      "form": "omnitrix",
+      "gender": "ALL",
+      "palette": "shiny",
+      "reason": "Missing asset pixelmon:pokemon/920_lokix/all/omnitrix/shiny/texture.png"
+    },
+    {
+      "dex": 945,
+      "form": "omnitrix",
+      "gender": "ALL",
+      "palette": "shiny",
+      "reason": "Missing asset pixelmon:pokemon/945_grafaiai/all/omnitrix/shiny/texture.png"
+    },
+    {
+      "dex": 9014,
+      "form": "base",
+      "gender": "ALL",
+      "palette": "master",
+      "reason": "Missing asset pixelmon:textures/pokemon/9014_ironbomb/all/master/none/masterbomb.bmd"
+    },
+    {
+      "dex": 9016,
+      "form": "base",
+      "gender": "ALL",
+      "palette": "pink",
+      "reason": "Missing asset pixelmon:pokemon/9016_tyrantbeetle/all/base/pink/texture.png"
+    },
+    {
+      "dex": 9016,
+      "form": "base",
+      "gender": "ALL",
+      "palette": "santa",
+      "reason": "Missing asset pixelmon:pokemon/9016_tyrantbeetle/all/santa/none/model.pqc"
+    },
+    {
+      "dex": 9201,
+      "form": "base",
+      "gender": "ALL",
+      "palette": "shiny",
+      "reason": "Missing asset pixelmon:pokemon/9201_sandcargo/all/base/shiny/texture.png"
+    },
+    {
+      "dex": 10002,
+      "form": "base",
+      "gender": "ALL",
+      "palette": "shiny",
+      "reason": "Missing asset pixelmon:pokemon/10002_mktini/all/base/shiny/texture.png"
+    },
+    {
+      "dex": 10003,
+      "form": "base",
+      "gender": "ALL",
+      "palette": "shiny",
+      "reason": "Missing asset pixelmon:pokemon/10003_mkair/all/base/shiny/texture.png"
+    },
+    {
+      "dex": 10004,
+      "form": "base",
+      "gender": "ALL",
+      "palette": "shiny",
+      "reason": "Missing asset pixelmon:pokemon/10004_mknite/all/base/shiny/texture.png"
+    },
+    {
+      "dex": 10005,
+      "form": "base",
+      "gender": "ALL",
+      "palette": "shiny",
+      "reason": "Missing asset pixelmon:pokemon/10005_gizor/all/base/shiny/texture.png"
+    },
+    {
+      "dex": 10006,
+      "form": "base",
+      "gender": "ALL",
+      "palette": "shiny",
+      "reason": "Missing asset pixelmon:pokemon/10006_giazong/all/base/shiny/texture.png"
+    },
+    {
+      "dex": 10007,
+      "form": "base",
+      "gender": "ALL",
+      "palette": "shiny",
+      "reason": "Missing asset pixelmon:pokemon/10007_fractooth/all/base/shiny/texture.png"
+    },
+    {
+      "dex": 10009,
+      "form": "base",
+      "gender": "ALL",
+      "palette": "shiny",
+      "reason": "Missing asset pixelmon:pokemon/10009_itzaludon/all/base/shiny/texture.png"
+    },
+    {
+      "dex": 10010,
+      "form": "base",
+      "gender": "ALL",
+      "palette": "shiny",
+      "reason": "Missing asset pixelmon:pokemon/10010_thillarudon/all/base/shiny/texture.png"
+    },
+    {
+      "dex": 10012,
+      "form": "base",
+      "gender": "ALL",
+      "palette": "shiny",
+      "reason": "Missing asset pixelmon:pokemon/10012_cococute/all/base/shiny/texture.png"
+    },
+    {
+      "dex": 10013,
+      "form": "base",
+      "gender": "ALL",
+      "palette": "pink",
+      "reason": "Missing asset pixelmon:pokemon/10013_cocoareca/all/base/pink/texture.png"
+    },
+    {
+      "dex": 10013,
+      "form": "base",
+      "gender": "ALL",
+      "palette": "shiny",
+      "reason": "Missing asset pixelmon:pokemon/10013_cocoareca/all/base/shiny/texture.png"
+    },
+    {
+      "dex": 10014,
+      "form": "base",
+      "gender": "ALL",
+      "palette": "shiny",
+      "reason": "Missing asset pixelmon:pokemon/10014_cocolada/all/base/shiny/texture.png"
+    }
+  ]
+}

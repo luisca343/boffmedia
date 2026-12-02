@@ -195,12 +195,23 @@ export function getPokemonId(name: string, form: string) {
   return `${name.toLowerCase()}_${form.toLowerCase()}`
 }
 
+/**
+ * `form_<id>` label, or the raw id when the catalogue has no such key — an unknown
+ * form id reads as itself instead of a raw `pokedex.form_xyz` missing-key string.
+ * Translators without `has` (none today) keep the old unguarded behaviour.
+ */
+function formLabel(form: string, t: any): string {
+  const key = `form_${form}`
+  if (typeof t?.has === "function" && !t.has(key)) return form === "base" ? "" : form
+  return t(key)
+}
+
 export function getPokemonNameAndForm(name: string, form: string, t: any) {
-  return t(`form`, { pokemon: getPokemonName(name, t), form: `${t(`form_${form}`)}` })
+  return t(`form`, { pokemon: getPokemonName(name, t), form: formLabel(form, t) })
 }
 
 export function getForm(form: string, t: any) {
-  return t(`form_${form || "base"}`)
+  return formLabel(form || "base", t)
 }
 
 export function getFormIndex(pokemon: Pokemon, formName: string) {
@@ -266,7 +277,7 @@ export function getDisplayName(
   if (!getDisplayStatus(id, form, hide)) return "???"
 
   //if (form.includes('segment')) form = 'base';
-  const formDisplay = form !== "base" ? t(`form_${form}`) : ""
+  const formDisplay = form !== "base" ? formLabel(form, t) : ""
   const paletteDisplay = palette !== "none" ? t(`palette_${palette}`) : ""
   return `${name}${formDisplay ? ` ${formDisplay}` : ""}${paletteDisplay ? ` ${paletteDisplay}` : ""}`
 }
@@ -277,3 +288,26 @@ export function getVisibility(status: PokedexStatus, hideCaught: boolean, hideSe
   return true
 }
 
+
+export type SpriteVisibility = "hidden" | "silhouette" | "revealed"
+
+/**
+ * The single rule deciding what a sprite shows for a (dex, form) status. PokemonSprite and the
+ * 3D toggle both read it, so 3D is offered exactly when the sprite would be revealed.
+ */
+export function spriteVisibility(
+  status: PokedexStatus,
+  { hide = false, hideCaught = false, hideSeen = false }: { hide?: boolean; hideCaught?: boolean; hideSeen?: boolean },
+): SpriteVisibility {
+  if (!getVisibility(status, hideCaught, hideSeen)) return "hidden"
+  return status === PokedexStatus.UNSEEN && hide ? "silhouette" : "revealed"
+}
+
+type PaletteTranslator = { (key: string): string; has: (key: string) => boolean }
+
+/** Localised palette name; falls back to a title-cased name, never the raw id. */
+export function paletteLabel(t: PaletteTranslator, name: string): string {
+  const key = `palette_${name}`
+  if (t.has(key)) return t(key)
+  return name.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase())
+}

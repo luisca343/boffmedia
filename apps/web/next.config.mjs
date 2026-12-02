@@ -13,6 +13,7 @@ const webUrl = webOrigin && URL.canParse(webOrigin) ? new URL(webOrigin) : undef
 // `process.env.npm_package_version` is only set when the process was started by
 // a package manager script — which a container entrypoint is not.
 const webPackageVersion = createRequire(import.meta.url)('./package.json').version;
+const isDevelopment = process.env.NODE_ENV === 'development';
 
 const bundleAnalyzer = withBundleAnalyzer({
     enabled: process.env.ANALYZE === 'true',
@@ -20,6 +21,8 @@ const bundleAnalyzer = withBundleAnalyzer({
 });
 
 const nextConfig = {
+    // A fresh dev server must also bypass chunks cached before no-store applied.
+    ...(isDevelopment ? { deploymentId: process.env.NEXT_DEPLOYMENT_ID || `dev-${Date.now().toString(36)}` } : {}),
     reactStrictMode: false,
     output: "standalone",
 
@@ -73,7 +76,17 @@ const nextConfig = {
         const revalidating = [
             { key: 'Cache-Control', value: 'public, max-age=3600, must-revalidate' },
         ];
+        // Short revalidation for model index/shards: they change on every publish.
+        const shortRevalidate = [
+            { key: 'Cache-Control', value: 'public, max-age=300, must-revalidate' },
+        ];
         return [
+            // Turbopack reuses chunk URLs in dev. A tunnel or CDN can turn a
+            // revalidation header into a browser TTL and serve old code after reload.
+            ...(isDevelopment ? [{
+                source: '/_next/static/chunks/:path*',
+                headers: [{ key: 'Cache-Control', value: 'no-store' }],
+            }] : []),
             { source: '/boffmedia/fonts/:path*', headers: immutable },
             { source: '/boffmedia/brand/:path*', headers: immutable },
             // NOT immutable: tool datasets are regenerated in place by their
@@ -93,6 +106,11 @@ const nextConfig = {
             { source: '/boffmedia/tools/packs/index.json', headers: revalidating },
             { source: '/smartrotom/img/:path*', headers: immutable },
             { source: '/smartrotom/packs/:path*', headers: immutable },
+            // Pixelmon 3D models (v2): binaries are content-hashed (immutable); the index and
+            // species shards are revalidated so a publish becomes visible within minutes.
+            { source: '/smartrotom/models/v2/assets/:path*', headers: immutable },
+            { source: '/smartrotom/models/v2/species/:path*', headers: shortRevalidate },
+            { source: '/smartrotom/models/v2/index.json', headers: shortRevalidate },
             { source: '/jcef/:path*', headers: immutable },
             { source: '/boffmedia/img/:path*', headers: oneHour },
             { source: '/blog/:path*', headers: oneHour },

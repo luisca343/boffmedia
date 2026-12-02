@@ -9,7 +9,15 @@
       "signIn": "Iniciar sesión",
       "signOut": "Cerrar sesión",
       "copied": "Copiado",
-      "token": "Token"
+      "token": "Token",
+      "appearance": "Apariencia",
+      "language": "Idioma",
+      "account": "Cuenta",
+      "inGame": "En el juego",
+      "inBrowser": "En el navegador",
+      "theme": "Tema",
+      "languageHint": "Idioma de los menús y de las apps de SmartRotom.",
+      "signedOut": "No has iniciado sesión."
     },
     "error": {
       "detected": "Error Detectado",
@@ -50,7 +58,8 @@
     },
     "notFound": {
       "title": "404",
-      "message": "Página no encontrada."
+      "message": "Página no encontrada.",
+      "home": "Volver al inicio"
     },
     "appError": {
       "crashed": "Esta app ha fallado",
@@ -62,7 +71,21 @@
       "close": "Cerrar",
       "language": "Idioma",
       "connected": "Conectado con id {id}",
-      "disconnected": "No conectado"
+      "disconnected": "No conectado",
+      "back": "Atrás",
+      "forward": "Adelante",
+      "reload": "Recargar",
+      "assistant": "Asistente",
+      "notifications": "Notificaciones",
+      "notificationsUnread": "Notificaciones, {count} sin leer",
+      "offline": "Sin conexión",
+      "path": "Ruta",
+      "home": "Inicio",
+      "clock": {
+        "game": "Hora del juego {time}",
+        "real": "Hora real {time}",
+        "toggle": "Clic para cambiar"
+      }
     },
     "calls": {
       "missed": "Llamada perdida",
@@ -86,7 +109,8 @@
     },
     "clock": {
       "rainExpected": "Lluvia prevista a las",
-      "clearExpected": "Despejado a las"
+      "clearExpected": "Despejado a las",
+      "label": "Hora del juego"
     },
     "appGrid": {
       "updatingOrder": "Actualizando orden..."
@@ -124,6 +148,123 @@
       "needsGame": "Esto requiere Minecraft",
       "onlyInGame": "Esta función solo funciona dentro del juego. Abre SmartRotom en tu cliente de Minecraft.",
       "openInGame": "Ejecuta Minecraft y abre el menú de mods para acceder a esta app."
+    },
+    "ficus": {
+      "name": "Profesor Ficus",
+      "subtitle": "Pregúntale sobre la Pokédex",
+      "you": "Tú",
+      "greeting": "Hola, soy Profesor Ficus, tu asistente virtual. ¿En qué puedo ayudarte?",
+      "placeholder": "Escribe tu mensaje aquí…",
+      "send": "Enviar mensaje",
+      "typing": "Escribiendo…",
+      "loading": "Cargando el asistente",
+      "sendFailed": "No se pudo enviar",
+      "retry": "Reintentar",
+      "historyError": "No se pudo cargar la conversación anterior.",
+      "suggestions": {
+        "title": "Prueba a preguntar",
+        "where": "¿Dónde sale Charizard?",
+        "moves": "¿Qué ataques aprende Gengar?",
+        "type": "¿De qué tipo es Lucario?"
+      },
+      "card": {
+        "tabs": {
+          "overview": "Resumen",
+          "stats": "Estadísticas",
+          "moves": "Movimientos",
+          "types": "Tipos",
+          "habitat": "Hábitat"
+        },
+        "overview": {
+          "totalBaseStats": "Total de estadísticas base",
+          "biomes": "Biomas",
+          "moveTypes": "Tipos de movimientos",
+          "types": "Tipos",
+          "mainStats": "Estadísticas principales"
+        },
+        "stats": {
+          "hp": "PS",
+          "attack": "Ataque",
+          "defense": "Defensa",
+          "specialAttack": "At. Especial",
+          "specialDefense": "Def. Especial",
+          "speed": "Velocidad",
+          "total": "Total"
+        },
+        "moves": {
+          "searchPlaceholder": "Buscar movimiento…",
+          "searchLabel": "Buscar movimiento",
+          "clearSearch": "Borrar búsqueda",
+          "closeDetail": "Cerrar detalle del movimiento",
+          "noResults": "No se encontraron movimientos con \"{term}\"",
+          "level": "Nivel {level}",
+          "categories": {
+            "levelUpMoves": "Por nivel",
+            "tutorMoves": "Tutor",
+            "eggMoves": "Huevo",
+            "tmMoves": "MT",
+            "tmMoves1": "MT (gen 1)",
+            "tmMoves2": "MT (gen 2)",
+            "tmMoves3": "MT (gen 3)",
+            "tmMoves4": "MT (gen 4)",
+            "tmMoves5": "MT (gen 5)",
+            "tmMoves6": "MT (gen 6)",
+            "tmMoves7": "MT (gen 7)",
+            "tmMoves8": "MT (gen 8)",
+            "trMoves": "DT",
+            "hmMoves": "MO",
+            "transferMoves": "Transferencia"
+          },
+          "levelShort": "Nv.",
+          "move": "Movimiento",
+          "details": "Detalles"
+        },
+        "types": {
+          "isOfType": "{name} es de tipo:"
+        },
+        "habitat": {
+          "intro": "{name} puede encontrarse en los siguientes biomas:",
+          "empty": "No hay biomas válidos disponibles."
+        },
+        "empty": {
+          "noData": "No hay datos disponibles para mostrar."
+        },
+        "biomes": {
+          "title": "Biomas"
+        },
+        "move": {
+          "loading": "Cargando…",
+          "basePower": "Poder base",
+          "accuracy": "Precisión",
+          "pp": "PP",
+          "contact": "Contacto",
+          "yes": "Sí",
+          "no": "No",
+          "originalName": "Nombre original",
+          "effects": "Efectos",
+          "range": "Alcance",
+          "rangeInfo": "Información de alcance",
+          "legendNone": "No alcanza al objetivo",
+          "legendHit": "Alcanza al objetivo",
+          "legendAll": "Alcanza a todos los objetivos",
+          "opponent": "Oponente",
+          "user": "Usuario",
+          "ally": "Aliado",
+          "zInfo": "Información Z",
+          "zCrystal": "Cristal Z",
+          "zName": "Nombre Z",
+          "zPower": "Poder Z"
+        },
+        "effect": {
+          "hp": "PS: {value}%",
+          "hpLabel": "Vida restante",
+          "power": "Poder: {value}"
+        }
+      },
+      "inputHint": "Intro para enviar · Mayús + Intro para una línea nueva"
+    },
+    "home": {
+      "owner": "SmartRotom de"
     }
   }
 }

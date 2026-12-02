@@ -13,7 +13,7 @@ export function getEvolutionMethod(evolution: Evolution, t: any) {
       conditions.push(
         <div className="flex items-center justify-center" key="interact">
           <span className="mx-1">{t(`evolution_interact`, { item: t(`item_${itemId}`) })}</span>
-          <ItemSprite name={itemId} width={30} height={30} />
+          <ItemSprite name={itemId} width={24} height={24} />
         </div>
       )
       break
@@ -41,10 +41,14 @@ export function getEvolutionMethod(evolution: Evolution, t: any) {
     })
   }
 
+  // The method (level, item, trade…) leads; extra conditions follow as quieter lines.
   return (
-    <div className="flex flex-col items-center gap-0.5 text-center">
+    <div className="flex flex-col items-center gap-1 text-center">
       {conditions.map((condition, i) => (
-        <div key={`cond-${i}`} className="text-[0.6875rem] text-pk-surface-200 leading-tight">
+        <div
+          key={`cond-${i}`}
+          className={i === 0 ? "text-[0.75rem] font-semibold leading-snug text-pk-surface-50" : "text-[0.6875rem] leading-snug text-pk-surface-300"}
+        >
           {condition}
         </div>
       ))}
@@ -101,8 +105,27 @@ function addConditionByType(condition: any, conditionKey: string, conditions: Re
       break
     case "nature":
     case "evolution_nature":
-      const nature = condition.natures.map((n: string) => t(`nature_${n.toLowerCase()}`)).join(", ")
-      conditions.push(<span key={conditionKey}>{t(`evolution_nature`, { nature })}</span>)
+      // Nature splits (e.g. Toxtricity) list a dozen natures per branch: show three and a
+      // "+N more" toggle. <details> needs no JS and, unlike a hover title, works on touch.
+      const natures = (condition.natures as string[]).map((n) => t(`nature_${n.toLowerCase()}`))
+      if (natures.length <= 3) {
+        conditions.push(<span key={conditionKey}>{t(`evolution_nature`, { nature: natures.join(", ") })}</span>)
+        break
+      }
+      conditions.push(
+        <details key={conditionKey} className="group">
+          {/* The summary is the whole toggle: three natures + "+N more" closed, all of them +
+              "show less" open. A body-level close button would need JS in this server tree. */}
+          <summary className="cursor-pointer list-none [&::-webkit-details-marker]:hidden">
+            <span className="group-open:hidden">{t(`evolution_nature`, { nature: natures.slice(0, 3).join(", ") })} </span>
+            <span className="hidden group-open:inline">{t(`evolution_nature`, { nature: natures.join(", ") })} </span>
+            <span className="whitespace-nowrap text-pk-primary-300 underline decoration-dotted underline-offset-2">
+              <span className="group-open:hidden">{t("evoTree.moreNatures", { count: natures.length - 3 })}</span>
+              <span className="hidden group-open:inline">{t("evoTree.fewerNatures")}</span>
+            </span>
+          </summary>
+        </details>,
+      )
       break
     case "party":
       const partyMembers = [
@@ -118,7 +141,7 @@ function addConditionByType(condition: any, conditionKey: string, conditions: Re
       conditions.push(
         <div key={conditionKey} className="flex items-center justify-center">
           <span className="mx-1">{t(`evolution_heldItem`, { item: t(`item_${heldItemId}`) })}</span>
-          <ItemSprite name={heldItemId} width={30} height={30} />
+          <ItemSprite name={heldItemId} width={24} height={24} />
         </div>
       )
       break

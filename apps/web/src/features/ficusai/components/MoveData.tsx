@@ -1,147 +1,130 @@
 "use client"
-import TypeBadge from "@/components/shared/pokemon/TypeBadge";
+import { TypeBadgeSmall } from "@/components/shared/pokemon/TypeBadge";
 import { MoveEffect } from "./MoveEffect";
-import { HoverCard, HoverCardContent, HoverCardTrigger } from "@/components/ui/primitives/hover-card";
 import { InfoIcon } from "@boffmedia/ui";
 import { useTranslations } from "next-intl";
 import { useGetMove } from "@/hooks/pokemon/useGetMove";
 import { getTranslatedMoveName } from "@/utils/pokemonTranslations";
+import { SrPopover, SrPopoverTrigger, SrPopoverContent } from "@/components/smartrotom/chrome/SrPopover";
+import { cn } from "@/lib/utils";
+
+const SECTION_TITLE = "font-display text-sm font-bold text-sr-txt mb-2";
 
 export default function MoveDataElement({id, isFullPage = false} : {id: string, isFullPage?: boolean}){
     const t = useTranslations("pokedex");
+    const tc = useTranslations("smartrotom.ficus.card");
     const { move } = useGetMove(id);
 
     if(!move) return (
-        <div className="flex justify-center items-center p-2">
-            <div className="text-ink text-base animate-pulse">Cargando...</div>
+        <div className="flex items-center p-2">
+            <div className="text-sr-txt-muted text-sm motion-safe:animate-pulse">{tc("move.loading")}</div>
         </div>
     );
 
+    const rows: [string, React.ReactNode][] = [];
+    if (move.basePower > 0) rows.push([tc("move.basePower"), move.basePower]);
+    if (move.accuracy > 0) rows.push([tc("move.accuracy"), move.accuracy]);
+    rows.push([tc("move.pp"), `${move.ppBase} (${move.ppMax})`]);
+    rows.push([tc("move.contact"), move.makesContact ? tc("move.yes") : tc("move.no")]);
+    if (isFullPage) rows.push([tc("move.originalName"), move.attackName]);
+
     return(
-        <div className={`space-y-4 ${isFullPage ? "" : "text-center"}`}>
+        <div className="space-y-3 text-left">
             {!isFullPage && (
-                <div className="text-center">
-                    <h2 className="text-xl font-bold text-ink">
-                        {getTranslatedMoveName(move.attackName, t)}
-                    </h2>
-                </div>
+                <h2 className="font-display text-xl font-bold text-sr-txt">
+                    {getTranslatedMoveName(move.attackName, t)}
+                </h2>
             )}
-            
-            <div className={`flex justify-center space-x-4`}>
-                <TypeBadge type={move.attackType.toLowerCase()} />
-                <TypeBadge type={move.attackCategory.toLowerCase()} />
+
+            <div className="flex flex-wrap gap-1.5">
+                <TypeBadgeSmall type={move.attackType.toLowerCase()} className="!m-0 !rounded-none" />
+                <TypeBadgeSmall type={move.attackCategory.toLowerCase()} className="!m-0 !rounded-none" />
             </div>
-            
-            <div className={`grid grid-cols-2 gap-3 bg-layer-2/50 rounded-lg p-4 border border-edge/30 ${isFullPage ? "" : "max-w-[50vw] mx-auto"}`}>
-                {move.basePower > 0 && (
-                    <>
-                        <div className="text-ink font-medium">Poder Base</div>
-                        <div className="text-ink text-right">{move.basePower}</div>
-                    </>
-                )}
-                {move.accuracy > 0 && (
-                    <>
-                        <div className="text-ink font-medium">Precisión</div>
-                        <div className="text-ink text-right">{move.accuracy}</div>
-                    </>
-                )}
-                <div className="text-ink font-medium">PP</div>
-                <div className="text-ink text-right">{move.ppBase} ({move.ppMax})</div>
-                <div className="text-ink font-medium">Contacto</div>
-                <div className="text-ink text-right">{move.makesContact ? "Sí" : "No"}</div>
-                
-                {isFullPage && (
-                    <>
-                        <div className="text-ink font-medium">Nombre Original</div>
-                        <div className="text-ink text-right">{move.attackName}</div>
-                    </>
-                )}
-            </div>
-            
+
+            <dl className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-1 border-y border-sr-line py-2 text-sm">
+                {rows.map(([label, value]) => (
+                    <div key={label} className="contents">
+                        <dt className="text-sr-txt-muted">{label}</dt>
+                        <dd className="text-right tabular-nums text-sr-txt">{value}</dd>
+                    </div>
+                ))}
+            </dl>
+
             {move.effects.length > 0 && (
                 <div>
-                    <div className={`text-lg font-semibold text-ink mb-2 ${isFullPage ? "" : "text-center"}`}>Efectos</div>
-                    <div className="bg-layer-2/50 rounded-lg p-4 border border-edge/30">
-                        <div className={`flex flex-col ${!isFullPage && "text-center"} space-y-2 text-ink`}>
-                            {move.effects.map((effect) => (
-                                <MoveEffect key={effect.effectTypeID + effect.type} effect={effect} />
-                            ))}
-                        </div>
+                    <div className={SECTION_TITLE}>{tc("move.effects")}</div>
+                    <div className="flex flex-col gap-2 text-sm text-sr-txt">
+                        {move.effects.map((effect) => (
+                            <MoveEffect key={effect.effectTypeID + effect.type} effect={effect} />
+                        ))}
                     </div>
                 </div>
             )}
-            
+
             <div>
-                <div className={`text-lg font-semibold text-ink mb-2 ${isFullPage ? "" : "text-center"}`}>Alcance</div>
+                <div className={SECTION_TITLE}>{tc("move.range")}</div>
                 <MoveTargets targetInfo={move.targetingInfo} />
             </div>
 
             {isFullPage && move.z && move.z.length > 0 && (
                 <div>
-                    <div className="text-lg font-semibold text-ink mb-2">Información Z</div>
-                    <div className="bg-layer-2/50 rounded-lg p-4 border border-edge/30">
-                        <div className="grid grid-cols-2 gap-3">
-                            <div className="text-ink font-medium">Cristal Z</div>
-                            <div className="text-ink text-right">{move.z[0].crystal || "—"}</div>
-                            
-                            <div className="text-ink font-medium">Nombre Z</div>
-                            <div className="text-ink text-right">{move.z[0].attackName || "—"}</div>
-                            
-                            <div className="text-ink font-medium">Poder Z</div>
-                            <div className="text-ink text-right">{move.z[0].basePower || "—"}</div>
-                        </div>
-                    </div>
+                    <div className={SECTION_TITLE}>{tc("move.zInfo")}</div>
+                    <dl className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-1 text-sm">
+                        <dt className="text-sr-txt-muted">{tc("move.zCrystal")}</dt>
+                        <dd className="text-right text-sr-txt">{move.z[0].crystal || "—"}</dd>
+                        <dt className="text-sr-txt-muted">{tc("move.zName")}</dt>
+                        <dd className="text-right text-sr-txt">{move.z[0].attackName || "—"}</dd>
+                        <dt className="text-sr-txt-muted">{tc("move.zPower")}</dt>
+                        <dd className="text-right tabular-nums text-sr-txt">{move.z[0].basePower || "—"}</dd>
+                    </dl>
                 </div>
             )}
         </div>
     );
 
     function Cell({ children, isActive, hitsAll }: { children: React.ReactNode, isActive: boolean, hitsAll?: boolean }) {
-        const bgColor = isActive && hitsAll ? "bg-red-500" : isActive ? "bg-primary-soft" : "bg-layer-3";
-        const textColor = isActive ? "text-black" : "text-ink";
-        const borderColor = isActive && hitsAll ? "border-red-500" : isActive ? "border-primary" : "border-edge";
-    
+        const state = isActive && hitsAll
+            ? "bg-sr-bad border-sr-bad text-sr-accent-ink"
+            : isActive
+            ? "bg-sr-accent border-sr-accent text-sr-accent-ink"
+            : "bg-sr-panel-2 border-sr-line text-sr-txt-muted";
+
         return (
-            <div className={`border ${borderColor} ${bgColor} ${textColor} flex items-center justify-center text-center col-span-1 row-span-1 p-1 text-xs`}>
+            <div className={cn("border flex items-center justify-center text-center p-1 text-xs", state)}>
                 {children}
             </div>
         );
     }
-    
+
     function MoveTargets({ targetInfo }: { targetInfo: { hitsAll: boolean, hitsOppositeFoe: boolean, hitsAdjacentFoe: boolean, hitsExtendedFoe: boolean, hitsSelf: boolean, hitsAdjacentAlly: boolean, hitsExtendedAlly: boolean } }) {
+        const legend: [string, string][] = [
+            ["bg-sr-panel-2 border-sr-line", tc("move.legendNone")],
+            ["bg-sr-accent border-sr-accent", tc("move.legendHit")],
+            ["bg-sr-bad border-sr-bad", tc("move.legendAll")],
+        ];
         return (
-            <div className="bg-layer-2/50 rounded-lg p-4 border border-edge/30">
-                <div className="flex justify-center items-center mb-3">
-                    <HoverCard>
-                        <HoverCardTrigger>
-                            <div className="flex items-center">
-                                <InfoIcon className="w-4 h-4 mr-1 text-ink" />
-                                <span className="text-ink text-sm">Información de alcance</span>
+            <div className="space-y-2">
+                <SrPopover>
+                    <SrPopoverTrigger className="inline-flex items-center gap-1 text-xs text-sr-txt-muted hover:text-sr-txt focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sr-accent">
+                        <InfoIcon className="w-4 h-4" />
+                        <span>{tc("move.rangeInfo")}</span>
+                    </SrPopoverTrigger>
+                    <SrPopoverContent className="left-0 translate-x-0 w-64 border border-sr-line-2 bg-sr-panel p-2 text-sm text-sr-txt">
+                        {legend.map(([swatch, label]) => (
+                            <div key={label} className="flex items-center mb-1 last:mb-0">
+                                <div className={cn("w-3 h-3 border mr-2 shrink-0", swatch)}></div>
+                                <span>{label}</span>
                             </div>
-                        </HoverCardTrigger>
-                        <HoverCardContent className="bg-layer-2 text-ink w-64 border-edge-strong border z-50 p-2 text-sm">
-                            <div className="flex items-center mb-1">
-                                <div className="w-3 h-3 bg-layer-3 border border-edge mr-2"></div>
-                                <span>No alcanza al objetivo</span>
-                            </div>
-                            <div className="flex items-center mb-1">
-                                <div className="w-3 h-3 bg-primary-soft border border-primary mr-2"></div>
-                                <span>Alcanza al objetivo</span>
-                            </div>
-                            <div className="flex items-center">
-                                <div className="w-3 h-3 bg-red-500 border border-red-500 mr-2"></div>
-                                <span>Alcanza a todos los objetivos</span>
-                            </div>
-                        </HoverCardContent>
-                    </HoverCard>
-                </div>
-                <div className="grid grid-cols-3 grid-rows-2 gap-1 h-14 max-w-[18.75rem] m-auto">
-                    <Cell isActive={targetInfo.hitsOppositeFoe} hitsAll={targetInfo.hitsAll}>Oponente</Cell>
-                    <Cell isActive={targetInfo.hitsAdjacentFoe} hitsAll={targetInfo.hitsAll}>Oponente</Cell>
-                    <Cell isActive={targetInfo.hitsExtendedFoe} hitsAll={targetInfo.hitsAll}>Oponente</Cell>
-                    <Cell isActive={targetInfo.hitsSelf} hitsAll={targetInfo.hitsAll}>Usuario</Cell>
-                    <Cell isActive={targetInfo.hitsAdjacentAlly} hitsAll={targetInfo.hitsAll}>Aliado</Cell>
-                    <Cell isActive={targetInfo.hitsExtendedAlly} hitsAll={targetInfo.hitsAll}>Aliado</Cell>
+                        ))}
+                    </SrPopoverContent>
+                </SrPopover>
+                <div className="grid grid-cols-3 grid-rows-2 gap-1 h-14 max-w-[18.75rem]">
+                    <Cell isActive={targetInfo.hitsOppositeFoe} hitsAll={targetInfo.hitsAll}>{tc("move.opponent")}</Cell>
+                    <Cell isActive={targetInfo.hitsAdjacentFoe} hitsAll={targetInfo.hitsAll}>{tc("move.opponent")}</Cell>
+                    <Cell isActive={targetInfo.hitsExtendedFoe} hitsAll={targetInfo.hitsAll}>{tc("move.opponent")}</Cell>
+                    <Cell isActive={targetInfo.hitsSelf} hitsAll={targetInfo.hitsAll}>{tc("move.user")}</Cell>
+                    <Cell isActive={targetInfo.hitsAdjacentAlly} hitsAll={targetInfo.hitsAll}>{tc("move.ally")}</Cell>
+                    <Cell isActive={targetInfo.hitsExtendedAlly} hitsAll={targetInfo.hitsAll}>{tc("move.ally")}</Cell>
                 </div>
             </div>
         );

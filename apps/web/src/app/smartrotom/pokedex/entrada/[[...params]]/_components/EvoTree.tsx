@@ -2,9 +2,9 @@ import { getTranslations } from "next-intl/server"
 import { PokemonService } from "@/services/api/smartrotom/pokemonService"
 import { InfoIcon } from "@boffmedia/ui"
 import { TreeRenderer } from "./TreeRenderer"
-import { PokemonSpriteLink } from "../../../_components/PokemonSprite"
+import { EvoNodeCard } from "./EvoNodeCard"
 
-export async function EvoTree({ params }: { params: { id: string } }) {
+export async function EvoTree({ params }: { params: { id: string; form?: string } }) {
   const currentDex = parseInt(params.id)
   const t = await getTranslations("pokedex")
 
@@ -25,7 +25,7 @@ export async function EvoTree({ params }: { params: { id: string } }) {
   const firstKey = Object.keys(tree)[0]
   if (firstKey) {
     const node = tree[firstKey]
-    baseForm = { dex: node.dex, form: firstKey.split("_")[1] || "base", spriteUrl: node.spriteUrl }
+    baseForm = { dex: node.dex, form: firstKey.split("_")[1] || "base" }
   }
 
   const hasEvolutions = depth > 1
@@ -35,7 +35,7 @@ export async function EvoTree({ params }: { params: { id: string } }) {
       <div className="flex flex-col items-center justify-center text-center rounded-xl bg-white/[0.02] p-6 border border-white/[0.05]">
         {baseForm && (
           <div className="flex justify-center mb-4">
-            <PokemonSpriteLink id={baseForm.dex} form={baseForm.form} palette="none" width={120} height={120} hide={true} displayName={true} />
+            <EvoNodeCard dex={baseForm.dex} form={baseForm.form} current={baseForm.dex === currentDex} />
           </div>
         )}
         <div className="flex items-center justify-center gap-2 text-base text-pk-surface-300">
@@ -47,8 +47,8 @@ export async function EvoTree({ params }: { params: { id: string } }) {
   }
 
   return (
-    <div className="overflow-x-auto py-2 px-1">
-      <TreeRenderer tree={tree} t={t} currentDex={currentDex} />
+    <div className="overflow-x-auto p-2">
+      <TreeRenderer tree={tree} t={t} currentDex={currentDex} currentForm={params.form ?? "base"} />
     </div>
   )
 }

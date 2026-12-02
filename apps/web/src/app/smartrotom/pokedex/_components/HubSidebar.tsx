@@ -4,91 +4,137 @@ import { usePathname } from "next/navigation"
 import Link from "next/link"
 import { useTranslations } from "next-intl"
 import { PokeballIcon } from "./ui"
-import { HomeIcon, BookOpenIcon, MapIcon, ZapIcon, SparklesIcon, SettingsIcon } from "@boffmedia/ui"
-import { useBoffSession } from "@/services/useBoffSession"
+import {
+  BookOpenIcon,
+  ChevronLeftIcon,
+  ChevronRightIcon,
+  HomeIcon,
+  MapIcon,
+  Palette,
+  SparklesIcon,
+  Swords,
+  Target,
+  type IconGlyph,
+} from "@boffmedia/ui"
+import { ALL_TYPES } from "../_utils/typeColors"
+import { useDexCounts } from "../_hooks/useDexCounts"
+import { useSidebarCollapsed } from "../_hooks/useSidebarCollapsed"
+import { DexChromeStyles } from "./DexChromeStyles"
+import { DexProgress } from "./DexProgress"
+import { RecentlyViewed } from "./RecentlyViewed"
 
-type NavItem = { href: string; label: string; icon: typeof HomeIcon; tail?: string }
+type NavItem = { href: string; label: string; icon: IconGlyph; count?: number }
 
+/**
+ * Pokédex navigation. Reads the type accent (`--pk-accent`) from whatever wraps it —
+ * the entry page sets it from the current Pokémon; everywhere else it is the
+ * Pokédex orange. Collapses to an icon rail, persisted per browser.
+ */
 export function HubSidebar() {
   const t = useTranslations("pokedex")
-  const pathname = usePathname()
-  const { session } = useBoffSession()
+  const pathname = usePathname() ?? ""
+  const counts = useDexCounts()
+  const [collapsed, toggleCollapsed] = useSidebarCollapsed()
 
   const NAV_DATA: NavItem[] = [
     { href: "/smartrotom/pokedex", label: t("sidebar_home"), icon: HomeIcon },
-    { href: "/smartrotom/pokedex/entrada", label: t("sidebar_pokemon"), icon: BookOpenIcon, tail: "905" },
-    { href: "/smartrotom/pokedex/spawns", label: t("sidebar_appearances"), icon: MapIcon, tail: "21" },
-    { href: "/smartrotom/pokedex/localizacion", label: t("sidebar_biomes"), icon: MapIcon, tail: "48" },
+    { href: "/smartrotom/pokedex/entrada", label: t("sidebar_pokemon"), icon: BookOpenIcon, count: counts.pokemon },
+    { href: "/smartrotom/pokedex/spawns", label: t("sidebar_appearances"), icon: Target },
+    { href: "/smartrotom/pokedex/localizacion", label: t("sidebar_biomes"), icon: MapIcon, count: counts.biomes },
   ]
 
   const NAV_REF: NavItem[] = [
-    { href: "/smartrotom/pokedex/movimientos", label: t("sidebar_moves"), icon: ZapIcon, tail: "924" },
-    { href: "/smartrotom/pokedex/habilidades", label: t("sidebar_abilities"), icon: SparklesIcon, tail: "298" },
-    { href: "/smartrotom/pokedex/tipos", label: t("sidebar_types"), icon: BookOpenIcon },
+    { href: "/smartrotom/pokedex/movimientos", label: t("sidebar_moves"), icon: Swords, count: counts.moves },
+    { href: "/smartrotom/pokedex/habilidades", label: t("sidebar_abilities"), icon: SparklesIcon, count: counts.abilities },
+    { href: "/smartrotom/pokedex/tipos", label: t("sidebar_types"), icon: Palette, count: ALL_TYPES.length },
   ]
 
+  const toggleLabel = collapsed ? t("sidebar.expand") : t("sidebar.collapse")
+  const ToggleIcon = collapsed ? ChevronRightIcon : ChevronLeftIcon
+
   return (
-    <aside className="hidden lg:flex flex-col w-[16.25rem] shrink-0 bg-white/[0.015] border-r border-white/[0.05] p-[18px_14px] gap-[1.375rem]">
-      <div className="flex items-center gap-[0.625rem] pb-[0.875rem] px-2 border-b border-white/[0.05]">
-        <div className="w-8 h-8 rounded-[10px] bg-gradient-to-br from-pk-primary-400 to-pk-primary-700 grid place-items-center shadow-[0_4px_12px_rgba(249,115,22,0.3)]">
-          <PokeballIcon size={18} color="white" />
-        </div>
-        <div className="flex flex-col gap-px">
-          <b className="font-pk-display text-sm font-bold text-pk-surface-50 tracking-tight">Pokédex</b>
-          <span className="font-pk-mono text-[0.625rem] text-pk-surface-500 tracking-widest uppercase">SmartRotom</span>
-        </div>
-      </div>
-
-      <NavSection items={NAV_DATA} label={t("sidebar_data")} pathname={pathname} />
-      <NavSection items={NAV_REF} label={t("sidebar_reference")} pathname={pathname} />
-
-      <div className="mt-auto flex flex-col gap-[0.625rem] p-3 bg-white/[0.02] border border-white/[0.05] rounded-[10px]">
-        <div className="flex items-center gap-[0.625rem] text-xs">
-          <div className="w-7 h-7 rounded-md bg-gradient-to-br from-[#84cc16] to-[#16a34a] grid place-items-center font-pk-display font-bold text-[0.8125rem] text-white">
-            {session?.user?.name?.[0]?.toUpperCase() || "U"}
+    <aside
+      data-collapsed={collapsed}
+      aria-label={t("sidebar.nav")}
+      className="dex-scope dex-sidebar hidden h-full shrink-0 flex-col lg:flex"
+    >
+      <DexChromeStyles />
+      <div className="flex h-full min-h-0 flex-col gap-4 overflow-y-auto overflow-x-hidden px-3.5 py-4 scrollbar-none">
+        <div className={`flex items-center gap-3 border-b border-white/[0.05] pb-4 ${collapsed ? "flex-col px-0" : "px-1"}`}>
+          <div className="dex-brand-tile" aria-hidden="true">
+            <PokeballIcon size={20} color="currentColor" />
           </div>
-          <div className="flex flex-col gap-px min-w-0">
-            <b className="text-[0.78125rem] text-pk-surface-100">{session?.user?.name || t("sidebar.userFallback")}</b>
-            <span className="text-[0.65625rem] text-pk-surface-500 font-pk-mono">{t("sidebar_connected")} · server-01</span>
-          </div>
+          {!collapsed && (
+            <div className="flex min-w-0 flex-col">
+              <b className="font-pk-display text-sm font-bold tracking-tight text-pk-surface-50">Pokédex</b>
+              <span className="text-xs text-pk-surface-400">SmartRotom</span>
+            </div>
+          )}
+          <button
+            type="button"
+            onClick={toggleCollapsed}
+            aria-label={toggleLabel}
+            aria-expanded={!collapsed}
+            title={toggleLabel}
+            className={`dex-focus grid h-7 w-7 place-items-center rounded-lg text-pk-surface-400 transition-colors hover:bg-white/[0.05] hover:text-pk-surface-100 ${collapsed ? "" : "ml-auto"}`}
+          >
+            <ToggleIcon className="h-4 w-4" />
+          </button>
         </div>
-        <button className="flex items-center gap-[0.6875rem] px-2 py-1.5 rounded-md text-xs text-pk-surface-300 hover:text-pk-surface-100 hover:bg-white/[0.04] transition-colors">
-          <SettingsIcon className="w-3.5 h-3.5" />
-          {t("sidebar_settings")}
-        </button>
+
+        <DexProgress collapsed={collapsed} />
+
+        {/* Two groups, no visible headings: the larger gap between them is the split. The
+            names stay as each nav landmark's accessible name. */}
+        <div className="flex flex-col gap-6">
+          <NavSection items={NAV_DATA} label={t("sidebar_data")} pathname={pathname} collapsed={collapsed} />
+          <NavSection items={NAV_REF} label={t("sidebar_reference")} pathname={pathname} collapsed={collapsed} />
+        </div>
+
+        <RecentlyViewed collapsed={collapsed} />
       </div>
     </aside>
   )
 }
 
-function NavSection({ items, label, pathname }: { items: NavItem[]; label: string; pathname: string }) {
+function NavSection({
+  items,
+  label,
+  pathname,
+  collapsed,
+}: {
+  items: NavItem[]
+  label: string
+  pathname: string
+  collapsed: boolean
+}) {
+  const t = useTranslations("pokedex")
   return (
-    <nav className="flex flex-col gap-0.5">
-      <div className="font-pk-mono text-[0.625rem] tracking-[0.12em] uppercase text-pk-surface-500 px-[0.625rem] pb-1.5">
-        {label}
-      </div>
+    <nav className="flex flex-col gap-1" aria-label={label}>
       {items.map((item) => {
         const isActive =
           item.href === "/smartrotom/pokedex"
             ? pathname === item.href
             : pathname === item.href || pathname.startsWith(item.href + "/")
         const Icon = item.icon
+        const fullLabel = item.count !== undefined ? t("sidebar.countAria", { label: item.label, count: item.count }) : item.label
         return (
           <Link
             key={item.href}
             href={item.href}
-            className={`flex items-center gap-[0.6875rem] py-[0.5625rem] px-[0.625rem] rounded-lg text-[0.84375rem] font-medium transition-colors ${
-              isActive
-                ? "bg-pk-primary-400/[0.12] text-pk-primary-200 shadow-[inset_0_0_0_1px_rgba(249,115,22,0.25)]"
-                : "text-pk-surface-300 hover:text-pk-surface-100 hover:bg-white/[0.04]"
-            }`}
+            aria-current={isActive ? "page" : undefined}
+            aria-label={collapsed ? fullLabel : undefined}
+            title={collapsed ? fullLabel : undefined}
+            className="dex-nav-link dex-focus"
           >
-            <Icon className={`w-[1.125rem] h-[1.125rem] ${isActive ? "text-pk-primary-300" : "text-pk-surface-400"}`} />
-            {item.label}
-            {item.tail && (
-              <span className="ml-auto font-pk-mono text-[0.625rem] text-pk-surface-500 bg-white/[0.04] px-1.5 py-0.5 rounded">
-                {item.tail}
-              </span>
+            <span className="dex-nav-icon">
+              <Icon className="h-4 w-4" />
+            </span>
+            {!collapsed && (
+              <>
+                <span className="truncate">{item.label}</span>
+                {item.count !== undefined && <span className="dex-count font-pk-mono">{item.count}</span>}
+              </>
             )}
           </Link>
         )

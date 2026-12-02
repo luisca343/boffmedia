@@ -20,7 +20,8 @@ export function SrPrimitivasChapter() {
         title="Botones"
         lead={
           <>
-            <code>SmartRotomButton</code> — corte diagonal, borde de 2px y display recto en mayúsculas. Cinco
+            <code>SmartRotomButton</code> — corte diagonal y borde de 2px. Solo el botón principal (<code>default</code>) va en display
+            recto en mayúsculas; el resto de variantes, en minúsculas con capitalización normal. Cinco
             variantes y cuatro tamaños; el tamaño también ajusta el corte (<code>[--cut:7px]</code> en{" "}
             <code>sm</code>, 11px en <code>lg</code>).
           </>
@@ -82,8 +83,9 @@ export function SrPrimitivasChapter() {
         title="Badges"
         lead={
           <>
-            <code>SmartRotomBadge</code> — la etiqueta de 11px con corte de 5px. Tres variantes; la tercera,{" "}
-            <code>button</code>, es la única interactiva (cursor y relleno de acento al pasar el cursor).
+            <code>SmartRotomBadge</code> — la etiqueta de 11px, sin mayúsculas. Tres variantes; la tercera,{" "}
+            <code>button</code>, es la única interactiva y la única con corte de 5px (cursor y relleno de acento
+            al pasar el cursor); <code>default</code> y <code>neutral</code> son rectángulos planos.
           </>
         }
       >
@@ -121,7 +123,8 @@ export function SrPrimitivasChapter() {
         lead={
           <>
             <code>SmartRotomPanel</code> — la superficie del chrome. Cabecera opcional (<code>title</code> +{" "}
-            <code>aside</code>) y esquina cortada (<code>cut-corner</code>) salvo que pidas <code>flat</code>.
+            <code>aside</code>) y esquina cortada (<code>cut-corner</code>) salvo que pidas <code>flat</code>. La cabecera va en
+            minúsculas con capitalización normal, sin mayúsculas.
             El relleno del cuerpo se sobrescribe con <code>bodyClassName</code>.
           </>
         }
@@ -169,7 +172,7 @@ export function SrPrimitivasChapter() {
               {["Perfil", "Tema", "Sonido"].map((row) => (
                 <span
                   key={row}
-                  className="border-x-0 border-t-0 border-b border-solid border-sr-line py-[0.6875rem] px-4 font-mono text-[0.75rem] uppercase tracking-[0.1em] text-sr-txt-muted last:border-b-0"
+                  className="border-x-0 border-t-0 border-b border-solid border-sr-line py-[0.6875rem] px-4 font-mono text-[0.75rem] text-sr-txt-muted last:border-b-0"
                 >
                   {row}
                 </span>

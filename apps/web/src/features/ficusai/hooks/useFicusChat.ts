@@ -15,21 +15,25 @@ function mapDtoToMensaje(dto: any): Mensaje {
       : [],
   };
 }
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
+import { useTranslations } from "next-intl";
 import { FicusAIService } from "@/services/api/smartrotom/ficusAiService";
 import { useRotomUuid } from "@/components/smartrotom/behavior/useRotomUuid";
 import { Mensaje } from "../types";
 
 export function useFicusChat() {
   const uuid = useRotomUuid();
-  
+  const t = useTranslations("smartrotom.ficus");
+  const nextId = useRef(0);
+  const newId = () => `local-${++nextId.current}`;
+
   const [messages, setMessages] = useState<Mensaje[]>([
     {
       sender: "bot",
       parts: [
         {
           type: "text",
-          content: "Hola, soy Profesor Ficus, tu asistente virtual. ¿En qué puedo ayudarte?",
+          content: t("greeting"),
         },
       ],
     },
@@ -37,35 +41,41 @@ export function useFicusChat() {
   const [isTyping, setIsTyping] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
 
-  // Load existing messages
-  useEffect(() => {
-    if (!uuid) return;
-    
-    const fetchMessages = async () => {
-      try {
-        setIsLoading(true);
-        const response = await FicusAIService.getRecentMessages(uuid, 20);
-        let dtos = response.data || [];
-        let msgs = Array.isArray(dtos) ? dtos.map(mapDtoToMensaje) : [];
-        if (!msgs || msgs.length === 0) {
-          const firstMessage = await FicusAIService.initializeChat(uuid);
-          msgs = firstMessage.data ? [mapDtoToMensaje(firstMessage.data)] : [];
-        }
-        setMessages(msgs);
-      } catch (error) {
-        console.error("Error fetching messages:", error);
-      } finally {
-        setIsLoading(false);
-      }
-    };
+  const [historyError, setHistoryError] = useState(false);
 
-    fetchMessages();
+  // Load existing messages
+  const loadHistory = useCallback(async () => {
+    if (!uuid) return;
+    try {
+      setIsLoading(true);
+      setHistoryError(false);
+      const response = await FicusAIService.getRecentMessages(uuid, 20);
+      let dtos = response.data || [];
+      let msgs = Array.isArray(dtos) ? dtos.map(mapDtoToMensaje) : [];
+      if (!msgs || msgs.length === 0) {
+        const firstMessage = await FicusAIService.initializeChat(uuid);
+        msgs = firstMessage.data ? [mapDtoToMensaje(firstMessage.data)] : [];
+      }
+      // Keep anything sent from this session (they carry a local id) after the history.
+      setMessages(prev => [...msgs, ...prev.filter(m => m.id)]);
+    } catch (error) {
+      console.error("Error fetching messages:", error);
+      setHistoryError(true);
+    } finally {
+      setIsLoading(false);
+    }
   }, [uuid]);
+
+  useEffect(() => {
+    loadHistory();
+  }, [loadHistory]);
 
   const sendMessage = async (text: string) => {
     if (!text.trim() || isTyping || !uuid) return;
 
+    const userId = newId();
     const userMessage: Mensaje = {
+      id: userId,
       sender: "user",
       parts: [{ type: "text", content: text }],
     };
@@ -79,7 +89,7 @@ export function useFicusChat() {
       const botMessage = response.data ? mapDtoToMensaje(response.data) : undefined;
       
       // Create animated message
-      const animatedMessage: Mensaje = { sender: "bot", parts: [] };
+      const animatedMessage: Mensaje = { id: newId(), sender: "bot", parts: [] };
       setMessages(prev => [...prev, animatedMessage]);
 
       // Process each part with animation
@@ -104,15 +114,26 @@ export function useFicusChat() {
       }
     } catch (error) {
       console.error("Error sending message:", error);
-      // Remove the user message on error
-      setMessages(prev => prev.slice(0, -1));
+      // Keep the user's message, flagged so the UI can offer a retry.
+      setMessages(prev => prev.map(m => (m.id === userId ? { ...m, status: "failed" as const } : m)));
     } finally {
       setIsTyping(false);
     }
   };
 
+  const retryMessage = (id: string) => {
+    const failed = messages.find(m => m.id === id && m.status === "failed");
+    const part = failed?.parts[0];
+    if (!failed || part?.type !== "text" || isTyping) return;
+    setMessages(prev => prev.filter(m => m.id !== id));
+    void sendMessage(part.content as string);
+  };
+
   return {
     messages,
+    historyError,
+    retryHistory: loadHistory,
+    retryMessage,
     isTyping,
     isLoading,
     sendMessage,

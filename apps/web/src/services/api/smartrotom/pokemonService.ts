@@ -272,8 +272,12 @@ export class PokemonService {
   /**
    * Get Pokedex registries for user
    */
-  static getPokedexRegistries(uuid: string) {
-    return rotomGET<Registry[]>(`/pokemon/dex/registries/${uuid}`);
+  static getPokedexRegistries(uuid: string, opts?: { since?: string; limit?: number }) {
+    const params = new URLSearchParams();
+    if (opts?.since) params.set('since', opts.since);
+    if (opts?.limit) params.set('limit', String(opts.limit));
+    const qs = params.toString();
+    return rotomGET<Registry[]>(`/pokemon/dex/registries/${uuid}${qs ? `?${qs}` : ''}`);
   }
 
   // ==================== INTEGRATION OPERATIONS ====================
@@ -320,6 +324,13 @@ export class PokemonService {
    */
   static getPokemonCount() {
     return rotomGET<{ count: number }>("/pokemon/count");
+  }
+
+  /**
+   * Catalogue sizes (Pokémon, moves, abilities, biomes) in one lightweight call.
+   */
+  static getCatalogCounts() {
+    return rotomGET<{ pokemon: number; moves: number; abilities: number; biomes: number }>("/pokemon/counts");
   }
 }
 

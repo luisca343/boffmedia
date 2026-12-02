@@ -6,6 +6,8 @@ import { useEffect, useState } from "react"
 import { useTranslations } from "next-intl"
 
 import { SmartRotomBadge } from "@/components/smartrotom/ui"
+import { NAV_ICON, NAV_ICON_BUTTON } from "@/components/smartrotom/chrome/NavButton"
+import { SrTooltip } from "@/components/smartrotom/chrome/SrTooltip"
 import { ChangelogService } from "@/services/api/boffmedia/changelogService"
 import { useBoffSession } from "@/services/useBoffSession"
 
@@ -40,19 +42,18 @@ export function ChangelogLink() {
     }
   }, [status])
 
+  const label = unreadCount > 0 ? t("openWithUnread", { count: unreadCount }) : t("open")
+
   return (
-    <Link
-      href="/smartrotom/changelog"
-      aria-label={unreadCount > 0 ? t("openWithUnread", { count: unreadCount }) : t("open")}
-      title={unreadCount > 0 ? t("openWithUnread", { count: unreadCount }) : t("open")}
-      className="group relative mx-0.5 flex h-8 w-8 items-center justify-center rounded-none transition-colors hover:bg-sr-panel-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sr-accent"
-    >
-      <BookOpen size={20} aria-hidden="true" className="text-sr-txt-muted transition-colors group-hover:text-sr-accent-bright" />
-      {unreadCount > 0 && (
-        <SmartRotomBadge variant="button" className="absolute -bottom-2 -right-2 z-50 px-1.5">
-          {unreadCount > 99 ? "99+" : unreadCount}
-        </SmartRotomBadge>
-      )}
-    </Link>
+    <SrTooltip content={label}>
+      <Link href="/smartrotom/changelog" aria-label={label} className={NAV_ICON_BUTTON}>
+        <BookOpen size={20} strokeWidth={2} aria-hidden="true" className={NAV_ICON} />
+        {unreadCount > 0 && (
+          <SmartRotomBadge variant="default" aria-hidden="true" className="absolute -right-1 -top-1 z-50 px-1.5">
+            {unreadCount > 99 ? "99+" : unreadCount}
+          </SmartRotomBadge>
+        )}
+      </Link>
+    </SrTooltip>
   )
 }

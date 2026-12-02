@@ -3,6 +3,7 @@
 import { useTranslations } from "next-intl"
 import { useSocketState } from "@/services/useSocketState"
 import { useEffect, useState } from "react"
+import { usePathname } from "next/navigation"
 import useSocketStore from "@/stores/useSocketStore"
 import { AlertCircle, Wifi, WifiOff } from "@boffmedia/ui"
 
@@ -16,6 +17,7 @@ export function BoffmediaConnectionBanner() {
   const t = useTranslations("common.connection")
   const { state, isReconnecting, isOffline, isFailed } = useSocketState()
   const { socket } = useSocketStore()
+  const pathname = usePathname()
   const [retryCountdown, setRetryCountdown] = useState<number | null>(null)
 
   // Update retry countdown when reconnect attempt changes
@@ -30,7 +32,22 @@ export function BoffmediaConnectionBanner() {
     setRetryCountdown(null)
   }, [isReconnecting, socket])
 
+  // SmartRotom mounts its own banner (RotomConnectionBanner) below its nav; two stacked
+  // banners for one lost socket would also cover the SmartRotom nav.
+  const onSmartRotom =
+    pathname?.startsWith("/smartrotom") ||
+    (typeof window !== "undefined" && window.location.hostname.includes("smartrotom"))
+  if (onSmartRotom) {
+    return null
+  }
+
   if (state === "connected") {
+    return null
+  }
+
+  // No socket was ever created (logged-out visitor): the store idles at "offline",
+  // which is not a lost connection. A failed state still shows.
+  if (!socket && !isFailed) {
     return null
   }
 
