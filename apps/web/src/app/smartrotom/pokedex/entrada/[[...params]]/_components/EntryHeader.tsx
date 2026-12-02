@@ -6,7 +6,7 @@ import { getPokemonNameAndForm, PILL_STATUS, PokedexStatus } from "../../../dexU
 import { usePokedexData } from "@/hooks/usePokedexData"
 import type { Pokemon } from "@/types/Pokemon"
 import { useTranslations } from "next-intl"
-import { StatusPill, TypeChip, TypeGlyph } from "../../../_components/ui"
+import { StatusPill, TypeChips } from "../../../_components/ui"
 import { HubSidebar } from "../../../_components/HubSidebar"
 import { DexChromeStyles } from "../../../_components/DexChromeStyles"
 import { accentStyle, resolveAccent } from "../../../_utils/typeAccent"
@@ -99,16 +99,12 @@ export function EntryHeader({
                 <h1 className="dex-name m-0 mt-0.5 truncate font-pk-display font-bold tracking-tight text-pk-surface-50">
                   {displayName}
                 </h1>
-                <span className="dex-compact-only flex shrink-0 items-center gap-1 text-pk-surface-200" aria-hidden="true">
-                  {types?.map((type) => (
-                    <TypeGlyph key={type} type={type} size={14} />
-                  ))}
+                <span className="dex-compact-only flex shrink-0 items-center" aria-hidden="true">
+                  <TypeChips types={types ?? []} size="sm" showLabel={false} />
                 </span>
               </div>
               <div className="dex-chips flex flex-wrap items-center gap-2">
-                {types?.map((type) => (
-                  <TypeChip key={type} type={type} size="md" />
-                ))}
+                <TypeChips types={types ?? []} size="md" />
                 <StatusPill status={PILL_STATUS[status]} size="md" showDot={false} />
               </div>
             </div>

@@ -1,7 +1,7 @@
 "use client"
 import { useState, useMemo } from "react"
 import { getPokemonDefense } from "../../dexUtils"
-import { TypeChip } from "../../_components/ui"
+import { TypeChip, TypeChips } from "../../_components/ui"
 import { TYPE_LABEL_KEYS, ALL_TYPES } from "../../_utils/typeColors"
 import { useTranslations } from "next-intl"
 
@@ -59,13 +59,7 @@ export default function TypeAnalysis() {
           </select>
         </div>
         <div className="ml-auto flex gap-2 items-center">
-          <TypeChip type={type1} size="lg" />
-          {type2 && (
-            <>
-              <span className="text-pk-surface-500">+</span>
-              <TypeChip type={type2} size="lg" />
-            </>
-          )}
+          <TypeChips types={[type1, type2]} size="lg" />
         </div>
       </div>
 

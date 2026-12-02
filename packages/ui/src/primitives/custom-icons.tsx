@@ -87,25 +87,32 @@ export function RotomMark({ size = 28, filled = true, className = "" }: RotomMar
   )
 }
 
+// One filled silhouette per type on a 24px grid, drawn to stay distinct at 11px
+// inside a type-coloured block. Strokes only where a silhouette cannot carry the
+// shape (ice, bug legs); those groups set their own stroke so the svg fill stays.
 const POKEMON_TYPE_GLYPHS: Record<string, ReactNode> = {
-  fire: <path d="M12 2c1 3 4 5 4 9a4 4 0 0 1-8 0c0-2 2-3 2-5 0 2 2 3 2 5" />,
-  water: <path d="M12 3s6 7 6 11a6 6 0 0 1-12 0c0-4 6-11 6-11Z" />,
-  grass: <path d="M12 22c0-6 5-10 10-12-2 8-6 12-10 12ZM12 22c0-6-5-10-10-12 2 8 6 12 10 12Z" />,
-  electric: <path d="m13 2-9 13h7l-2 7 9-13h-7l2-7Z" />,
-  ice: <path d="M12 2v20M2 12h20M4 4l16 16M20 4 4 20" />,
-  fighting: <path d="M7 4h10v8a5 5 0 0 1-10 0V4Z" />,
-  poison: <path d="M12 3a4 4 0 0 0-4 4v3h8V7a4 4 0 0 0-4-4ZM5 10h14l-2 11H7L5 10Z" />,
-  ground: <path d="M3 16h18M5 16l3-6 4 4 3-3 4 5" />,
-  flying: <path d="M2 12c4-6 9-9 20-9-3 4-7 7-12 9 4 0 7 0 10 2-5 2-12 2-18-2Z" />,
-  psychic: <path d="M12 2 22 12 12 22 2 12Z" />,
-  bug: <path d="M12 3v18M3 8h18M3 16h18M6 5l3 3M18 5l-3 3M6 19l3-3M18 19l-3-3" />,
-  rock: <path d="m12 3 9 7-4 11H7L3 10Z" />,
-  ghost: <path d="M5 22V10a7 7 0 0 1 14 0v12l-3-2-2 2-2-2-2 2-2-2-3 2Z" />,
-  dragon: <path d="m12 2 10 18H2Z" />,
-  dark: <path d="M22 12a10 10 0 1 1-10-10A8 8 0 0 0 22 12Z" />,
-  steel: <path d="M5 5l7-3 7 3 3 7-3 7-7 3-7-3-3-7Z" />,
-  fairy: <path d="M12 2v8l7-4-3 8 7 0-7 4 3 8-7-4v8l-7-4 3-8H2l7-4-3-8 7 4Z" />,
-  normal: <circle cx="12" cy="12" r="6" />,
+  normal: <circle cx="12" cy="12" r="7.5" />,
+  fire: <path d="M12.5 1.5c.4 3.6 2.4 5.6 4.2 7.7A7.5 7.5 0 0 1 12 22.5 7.3 7.3 0 0 1 4.5 15c0-3 1.4-5 3.2-6.4.1 2 .9 3.4 2.4 4.1-.6-4.3.5-8 2.4-11.2Z" />,
+  water: <path d="M12 2s7 7.6 7 12.5a7 7 0 0 1-14 0C5 9.6 12 2 12 2Z" />,
+  grass: <path d="M21.5 2.5C10.5 2.5 4 8.3 4 15.5c0 1.6.4 3 1 4.2L2.6 22.1l1.3 1.3 2.4-2.4A7.5 7.5 0 0 0 10.6 22.5c6.7 0 11.4-7 10.9-20Z" />,
+  electric: <path d="M14 1.5 4 14h7l-2 8.5L20 10h-7l1-8.5Z" />,
+  ice: <g fill="none" stroke="currentColor" strokeWidth={2.6} strokeLinecap="round"><path d="M12 2.5v19M3.8 7.25l16.4 9.5M20.2 7.25 3.8 16.75" /></g>,
+  fighting: <path fillRule="evenodd" d="M4.5 8.5A2.5 2.5 0 0 1 7 6h10.5A2.5 2.5 0 0 1 20 8.5V14a8 8 0 0 1-8 8h-1a6.5 6.5 0 0 1-6.5-6.5Zm4.6-2.5v5.5h1.4V6Zm4 0v5.5h1.4V6Z" />,
+  poison: <path d="M12.5 2.5a5.5 5.5 0 1 1 0 11 5.5 5.5 0 0 1 0-11ZM6 13.5a4 4 0 1 1 0 8 4 4 0 0 1 0-8ZM17.5 15.5a3 3 0 1 1 0 6 3 3 0 0 1 0-6Z" />,
+  ground: <path d="M2.5 5h19v3.6h-19Zm2.5 5.7h14v3.6H5Zm3 5.7h8V20H8Z" />,
+  flying: <path d="M2 13C6 6 11 3 22 3c-2.6 4-6.4 7-11.2 9 4 0 7 .3 9.7 2.2C15.5 16.6 8 16.8 2 13Z" />,
+  psychic: <path fillRule="evenodd" d="M12 5C6.6 5 2.8 8.8 1.5 12c1.3 3.2 5.1 7 10.5 7s9.2-3.8 10.5-7C21.2 8.8 17.4 5 12 5Zm0 3a4 4 0 1 1 0 8 4 4 0 0 1 0-8Zm0 2.2a1.8 1.8 0 1 0 0 3.6 1.8 1.8 0 0 0 0-3.6Z" />,
+  bug: <><path d="M12 7.5a5 5 0 0 1 5 5V16a5 5 0 0 1-10 0v-3.5a5 5 0 0 1 5-5ZM12 2a3 3 0 1 1 0 6 3 3 0 0 1 0-6Z" /><g fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round"><path d="M7 12H3M7 17H3M17 12h4M17 17h4" /></g></>,
+  rock: <path fillRule="evenodd" d="M8 2.5h7.5l6.5 7.5-2.8 11H4.8L2 11.5Zm3.2 3 1.4 4.8-3 3.2 1.2 5 1.3-.2-1-4.3 3-3.2-1.5-5.3Z" />,
+  ghost: <path fillRule="evenodd" d="M4.5 22V10a7.5 7.5 0 0 1 15 0v12l-2.5-2-2.5 2-2.5-2-2.5 2-2.5-2Zm4.5-12a1.6 2 0 1 0 0 4 1.6 2 0 0 0 0-4Zm6 0a1.6 2 0 1 0 0 4 1.6 2 0 0 0 0-4Z" />,
+  dragon: <path d="M4 21.5C4.5 12 9 5 17 2c-2.8 4.3-3.8 8.3-3.2 12.3L17.5 11c.6 5.8-3 9.6-8.2 10.5Z" />,
+  dark: <path d="M21.5 13.5A9.5 9.5 0 1 1 10.5 2.5a7.5 7.5 0 0 0 11 11Z" />,
+  steel: <path fillRule="evenodd" d="M12 1.8 20.8 6.9v10.2L12 22.2l-8.8-5.1V6.9Zm0 6.2a4 4 0 1 0 0 8 4 4 0 0 0 0-8Z" />,
+  fairy: <path d="M12 1.5c1 5.6 4 9 10.5 10.5C16 13.5 13 16.9 12 22.5 11 16.9 8 13.5 1.5 12 8 10.5 11 7.1 12 1.5Z" />,
+  // Move-damage categories share the badge, so they get glyphs too.
+  physical: <path d="m12 2 2.2 5.3 5.6-1.9-2 5.4L22 13l-5.2 1.6 1.4 5.6-5.1-2.8L9.4 22l-.6-5.7L3 15.5l4.2-3.6L3.5 7l5.6.8Z" />,
+  special: <path fillRule="evenodd" d="M12 2.5a9.5 9.5 0 1 1 0 19 9.5 9.5 0 0 1 0-19Zm0 3.5a6 6 0 1 0 0 12 6 6 0 0 0 0-12Zm0 2.8a3.2 3.2 0 1 1 0 6.4 3.2 3.2 0 0 1 0-6.4Z" />,
+  status: <path fillRule="evenodd" d="M12 2.5a9.5 9.5 0 1 1 0 19 9.5 9.5 0 0 1 0-19ZM12 5v14a7 7 0 0 0 0-14Z" />,
 }
 
 export function PokemonTypeGlyph({ type, size = 12 }: { type: string; size?: number }) {

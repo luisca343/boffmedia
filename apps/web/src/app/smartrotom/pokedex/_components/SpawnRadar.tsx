@@ -12,7 +12,7 @@ import { SPAWN_REFRESH_MS, useCountdown, type PlayerSpot, type SpawnFeed } from 
 import type { PossibleSpawn } from "./PossibleSpawns"
 import { PokemonSprite } from "./PokemonSprite"
 import { SpawnTile } from "./SpawnTile"
-import { PokeballIcon, StatusPill, TypeChip } from "./ui"
+import { PokeballIcon, StatusPill, TypeChips } from "./ui"
 
 type Filter = "all" | "ultra" | "rare"
 const FILTER_TIERS: Record<Filter, RarityTier[] | null> = { all: null, ultra: ["legendary", "ultra"], rare: ["rare"] }
@@ -304,7 +304,7 @@ function Spotlight({
           </h3>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          {!unseen && types.map((type) => <TypeChip key={type} type={type} size="sm" />)}
+          {!unseen && <TypeChips types={types} size="sm" />}
           <StatusPill status={PILL_STATUS[status]} size="sm" showDot={false} />
         </div>
         <p className="m-0 text-[0.78125rem] leading-snug text-pk-surface-200">{blurb}</p>

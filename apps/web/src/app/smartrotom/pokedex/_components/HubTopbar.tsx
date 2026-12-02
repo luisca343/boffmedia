@@ -5,7 +5,7 @@ import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { useTranslations } from "next-intl"
 import { SearchIcon, ZapIcon, FilterIcon, RefreshCwIcon } from "@boffmedia/ui"
-import { TypeChip, StatusPill } from "./ui"
+import { TypeChips, StatusPill } from "./ui"
 import { PokedexArtImage as ArtImage, PokedexImageFallback as ImageFallback } from "./PokedexArtImage"
 import { usePokedexData } from "@/hooks/usePokedexData"
 import { PokedexStatus } from "../dexUtils"
@@ -176,11 +176,7 @@ export function HubTopbar({ onRefresh }: { onRefresh?: () => void }) {
                     }
                   />
                   <span className="text-sm text-pk-surface-100 flex-1">{p.name}</span>
-                  <span className="flex gap-1">
-                    {p.forms?.[0]?.types?.map((type: string) => (
-                      <TypeChip key={type} type={type} size="sm" showLabel={false} />
-                    ))}
-                  </span>
+                  <TypeChips types={p.forms?.[0]?.types ?? []} size="sm" showLabel={false} className="flex" />
                   <StatusPill status={statusKey} size="sm" showLabel={false} />
                 </button>
               )

@@ -7,7 +7,7 @@ import type { Pokemon } from "@/types/Pokemon"
 import { usePokedexData } from "@/hooks/usePokedexData"
 import { useTranslations } from "next-intl"
 import { PokemonSprite } from "../../../_components/PokemonSprite"
-import { TypeChip } from "../../../_components/ui"
+import { TypeChips } from "../../../_components/ui"
 import { getForm, spriteVisibility } from "../../../dexUtils"
 import { TYPE_COLORS } from "../../../_utils/typeColors"
 import { heroPill, heroPillActive } from "../../../_utils/heroPill"
@@ -151,9 +151,7 @@ export function EntryHero({ pokemon, formIndex, formName }: { pokemon: Pokemon; 
       )}
 
       <div className="flex justify-center gap-2">
-        {types?.map((type) => (
-          <TypeChip key={type} type={type} size="lg" />
-        ))}
+        <TypeChips types={types ?? []} size="lg" />
       </div>
 
       {pokemon.forms.length > 1 && (
