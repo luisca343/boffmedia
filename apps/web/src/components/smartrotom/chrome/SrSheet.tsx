@@ -2,6 +2,7 @@
 
 import { createContext, useContext, useState, type ReactNode } from "react"
 import { cn } from "@/lib/utils"
+import { SrTooltip } from "@/components/smartrotom/chrome/SrTooltip"
 import { ModalShell } from "@/components/smartrotom/behavior/ModalShell"
 
 interface SrSheetCtx {
@@ -28,19 +29,31 @@ export function SrSheet({ children }: { children: ReactNode }) {
   return <Ctx.Provider value={{ open, setOpen }}>{children}</Ctx.Provider>
 }
 
-export function SrSheetTrigger({ children, className }: { children: ReactNode; className?: string }) {
+export function SrSheetTrigger({
+  children,
+  className,
+  tooltip,
+  "aria-label": ariaLabel,
+}: {
+  children: ReactNode
+  className?: string
+  /** Optional hover/focus label shown under the trigger. */
+  tooltip?: ReactNode
+  "aria-label"?: string
+}) {
   const { open, setOpen } = useSheetCtx()
-  return (
-    <button type="button" aria-expanded={open} aria-haspopup="dialog" className={className} onClick={() => setOpen(true)}>
+  const button = (
+    <button type="button" aria-label={ariaLabel} aria-expanded={open} aria-haspopup="dialog" className={className} onClick={() => setOpen(true)}>
       {children}
     </button>
   )
+  return tooltip ? <SrTooltip content={tooltip} disabled={open}>{button}</SrTooltip> : button
 }
 
-export function SrSheetClose({ children, className }: { children: ReactNode; className?: string }) {
+export function SrSheetClose({ children, className, "aria-label": ariaLabel }: { children: ReactNode; className?: string; "aria-label"?: string }) {
   const { setOpen } = useSheetCtx()
   return (
-    <button type="button" className={className} onClick={() => setOpen(false)}>
+    <button type="button" aria-label={ariaLabel} className={className} onClick={() => setOpen(false)}>
       {children}
     </button>
   )
@@ -49,7 +62,7 @@ export function SrSheetClose({ children, className }: { children: ReactNode; cla
 type SrSheetSide = "top" | "right"
 
 const SCRIM_FADE =
-  "animate-in fade-in-0 animate-duration-300 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:animate-duration-300"
+  "motion-reduce:animate-none animate-in fade-in-0 animate-duration-300 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:animate-duration-300"
 
 const SIDE_SCRIM: Record<SrSheetSide, string> = {
   top: `z-50 flex items-start justify-center bg-black/80 ${SCRIM_FADE}`,
@@ -57,8 +70,8 @@ const SIDE_SCRIM: Record<SrSheetSide, string> = {
 }
 
 const SIDE_PANEL: Record<SrSheetSide, string> = {
-  top: "w-full border-b gap-4 p-6 animate-in slide-in-from-top animate-duration-500 data-[state=closed]:animate-out data-[state=closed]:slide-out-to-top data-[state=closed]:animate-duration-300",
-  right: "h-full w-3/4 border-l gap-4 p-6 animate-in slide-in-from-right animate-duration-500 data-[state=closed]:animate-out data-[state=closed]:slide-out-to-right data-[state=closed]:animate-duration-300",
+  top: "w-full border-b gap-4 p-6 motion-reduce:animate-none animate-in slide-in-from-top animate-duration-500 data-[state=closed]:animate-out data-[state=closed]:slide-out-to-top data-[state=closed]:animate-duration-300",
+  right: "h-full w-3/4 border-l gap-4 p-6 motion-reduce:animate-none animate-in slide-in-from-right animate-duration-500 data-[state=closed]:animate-out data-[state=closed]:slide-out-to-right data-[state=closed]:animate-duration-300",
 }
 
 // Must match the data-[state=closed] duration above.

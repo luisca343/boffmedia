@@ -1,4 +1,8 @@
 export type Mensaje = {
+  /** Client-side id for messages created in this session (stable React key). */
+  id?: string;
+  /** Set on a user message whose send failed; it is kept so the player can retry. */
+  status?: "failed";
   sender: "user" | "bot";
   parts: MessagePart[];
 };

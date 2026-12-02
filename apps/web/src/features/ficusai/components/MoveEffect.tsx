@@ -1,6 +1,22 @@
 import { InternalLink } from "@/components/ui/navigation/Link"
-import { Slider } from "@/components/ui/primitives/slider"
 import { useState } from "react"
+import { useTranslations } from "next-intl"
+
+/** Native range input styled with the sr accent (replaces the legacy shadcn Slider). */
+function HpRange({ value, onChange, label }: { value: number, onChange: (v: number) => void, label: string }) {
+    return (
+        <input
+            type="range"
+            min={0}
+            max={100}
+            step={0.1}
+            value={value}
+            aria-label={label}
+            onChange={(e) => onChange(Number(e.target.value))}
+            className="my-2 block w-full max-w-[18.75rem] cursor-pointer accent-[var(--sr-accent)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sr-accent"
+        />
+    )
+}
 
 
 export type MoveData = {
@@ -143,13 +159,13 @@ export function MoveEffect({effect} : {effect: Effect}){
             return <span>Este movimiento consume las cargas almacenadas por <InternalLink href="pokedex/movimientos/Stockpile">Stockpile</InternalLink> para aumentar la vida del usuario.
                 Recupera 25% de la vida si hay 1 carga, 50% si hay 2 cargas, 75% si hay 3 cargas</span>
         case 'Spikes':
-            return <span>Este movimiento coloca hasta ${effect.maxLayers} de púas que dañan a los Pokémon que entran en el campo</span>
+            return <span>Este movimiento coloca hasta {effect.maxLayers} capas de púas que dañan a los Pokémon que entran en el campo</span>
         case 'StealthRock':
             return <span>Este movimiento coloca rocas que dañan a los Pokémon que entran en el campo</span>
         case 'StickyWeb':
             return <span>Este movimiento coloca una telaraña que reduce la velocidad de los Pokémon que entran en el campo</span>
         case 'ToxicSpikes':
-            return <span>Este movimiento coloca hasta ${effect.maxLayers} de púas venenosas que envenenan a los Pokémon que entran en el campo</span>
+            return <span>Este movimiento coloca hasta {effect.maxLayers} capas de púas venenosas que envenenan a los Pokémon que entran en el campo</span>
         case 'Tailwind':
             return <span>Este movimiento aumenta la velocidad de los Pokémon del equipo durante 4 turnos</span>
         case 'TrickRoom':
@@ -477,24 +493,27 @@ export function MoveEffect({effect} : {effect: Effect}){
     }
 
     function FlailCalculator(){
-        const [hp, setHP] = useState([100])
+        const tc = useTranslations("smartrotom.ficus.card")
+        const [hp, setHP] = useState(100)
+        const power = hp > 68.75 ? 20 : hp > 35.42 ? 40 : hp > 20.83 ? 80 : hp > 10.42 ? 100 : hp > 4.17 ? 150 : 200
         return (
-            <div>
-                <span>HP: {hp}%</span>
-                <Slider min={0} max={100} defaultValue={hp} onValueChange={(value) => setHP(value)} step={0.1}/>
-                <span className="text-center">Poder: {hp[0] > 68.75 ? 20 : hp[0] > 35.42 ? 40 : hp[0] > 20.83 ? 80 : hp[0] > 10.42 ? 100 : hp[0] > 4.17 ? 150 : 200}</span>
+            <div className="mt-2 text-sr-txt">
+                <span className="text-xs text-sr-txt-muted tabular-nums">{tc("effect.hp", { value: hp })}</span>
+                <HpRange value={hp} onChange={setHP} label={tc("effect.hpLabel")} />
+                <span className="font-display text-sm font-bold tabular-nums">{tc("effect.power", { value: power })}</span>
             </div>
         )
     }
 
 
     function EruptionCalculator(){
-        const [hp, setHP] = useState([100])
+        const tc = useTranslations("smartrotom.ficus.card")
+        const [hp, setHP] = useState(100)
         return (
-            <div>
-                <span>HP: {hp}%</span>
-                <Slider min={0} max={100} defaultValue={hp} onValueChange={(value) => setHP(value)} step={0.1}/>
-                <span className="text-center">Poder: {Math.floor(150 * hp[0] / 100)}</span>
+            <div className="mt-2 text-sr-txt">
+                <span className="text-xs text-sr-txt-muted tabular-nums">{tc("effect.hp", { value: hp })}</span>
+                <HpRange value={hp} onChange={setHP} label={tc("effect.hpLabel")} />
+                <span className="font-display text-sm font-bold tabular-nums">{tc("effect.power", { value: Math.floor(150 * hp / 100) })}</span>
             </div>
         )
     }

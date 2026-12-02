@@ -54,6 +54,7 @@ const mockPokemonFacade = {
   refreshSpriteManifest: jest.fn(),
   getPmdPortrait: jest.fn(),
   countPokemon: jest.fn(),
+  getCatalogCounts: jest.fn(),
 };
 
 const mockWingullFacade = {
@@ -617,8 +618,38 @@ describe('PokemonController — integration (ValidationPipe + GlobalExceptionFil
       expect(res.status).toBe(200);
       expect(mockPokemonFacade.getPokedexRegistries).toHaveBeenCalledWith(
         MOCK_UUID,
+        undefined,
+        undefined,
       );
     });
+
+    it('parses since and limit', async () => {
+      mockPokemonFacade.getPokedexRegistries.mockResolvedValue([]);
+
+      const res = await request(app.getHttpServer()).get(
+        `/smartrotom/pokemon/dex/registries/${MOCK_UUID}?since=2026-09-03T00:00:00.000Z&limit=500`,
+      );
+
+      expect(res.status).toBe(200);
+      expect(mockPokemonFacade.getPokedexRegistries).toHaveBeenCalledWith(
+        MOCK_UUID,
+        500,
+        new Date('2026-09-03T00:00:00.000Z'),
+      );
+    });
+
+    it.each(['limit=501', 'limit=0', 'limit=abc', 'since=yesterday'])(
+      'rejects invalid query %s with 400',
+      async (qs) => {
+        mockPokemonFacade.getPokedexRegistries.mockClear();
+        const res = await request(app.getHttpServer()).get(
+          `/smartrotom/pokemon/dex/registries/${MOCK_UUID}?${qs}`,
+        );
+
+        expect(res.status).toBe(400);
+        expect(mockPokemonFacade.getPokedexRegistries).not.toHaveBeenCalled();
+      },
+    );
   });
 
   // ── Utility operations ───────────────────────────────────────────────────
@@ -700,6 +731,20 @@ describe('PokemonController — integration (ValidationPipe + GlobalExceptionFil
 
       expect(res.status).toBe(200);
       expect(mockPokemonFacade.countPokemon).toHaveBeenCalled();
+    });
+  });
+
+  describe('GET /smartrotom/pokemon/counts', () => {
+    it('returns 200 and the catalogue sizes', async () => {
+      const counts = { pokemon: 1025, moves: 900, abilities: 300, biomes: 60 };
+      mockPokemonFacade.getCatalogCounts.mockReturnValue(counts);
+
+      const res = await request(app.getHttpServer()).get(
+        '/smartrotom/pokemon/counts',
+      );
+
+      expect(res.status).toBe(200);
+      expect(res.body).toEqual(counts);
     });
   });
 

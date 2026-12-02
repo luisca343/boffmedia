@@ -86,13 +86,28 @@ function normalizeSpawnVariant(spawn: PossibleSpawn): PossibleSpawn {
     return form ? { ...spawn, form, palette: 'none' } : spawn;
 }
 
-export async function getSpawns(): Promise<QueryResult<PossibleSpawn[]>> {
+/**
+ * The live spawn list around the player, as the mod reports it. Outside the game
+ * (or when the read fails) the result carries `error` and NO data — callers that
+ * must tell "nothing nearby" from "could not read" use this one.
+ */
+export async function readSpawns(): Promise<QueryResult<PossibleSpawn[]>> {
     const result = await mcefQuery<PossibleSpawn[]>('GET_SPAWNS');
+    if (result.error) return result;
+    return { ...result, data: result.data?.map(normalizeSpawnVariant) };
+}
+
+/**
+ * `readSpawns` with the static placeholder substituted on error. The placeholder
+ * is a fixed species list with a uniform `percentage: 5` — never present it as
+ * live data (the Pokédex home showed every spawn at 5.00 % because of it).
+ */
+export async function getSpawns(): Promise<QueryResult<PossibleSpawn[]>> {
+    const result = await readSpawns();
     if (result.error) {
         return { data: getSpawnsPlaceholder, status: 200 } as QueryResult<PossibleSpawn[]>;
     }
-
-    return { ...result, data: result.data?.map(normalizeSpawnVariant) };
+    return result;
 }
 
 export async function setCall(callData: CallData): Promise<QueryResult<any>> {

@@ -1,7 +1,7 @@
-import { memo, useState } from 'react'
+import { memo } from 'react'
 import { RotomApp as SmartRotomApp } from "@boffmedia/shared"
 import { App } from "./App"
-import { motion } from "framer-motion"
+import { motion, useReducedMotion } from "framer-motion"
 import { useSortable } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
 
@@ -20,13 +20,14 @@ const AppSlot = memo(function AppSlot({
   isSelected = false,
   onClick
 }: AppSlotProps) {
-  const [isHovered, setIsHovered] = useState(false)
+  const reduceMotion = useReducedMotion()
 
   // Setup dnd-kit sortable - matching PokemonSlot pattern
   const {
     attributes,
     listeners,
     setNodeRef,
+    setActivatorNodeRef,
     transform,
     transition,
     isDragging,
@@ -46,36 +47,30 @@ const AppSlot = memo(function AppSlot({
     transition: isDragging ? 'none' : transition,
   }
 
+  // The wrapper must not be a tab stop or a second "button" around the app link:
+  // the link is the one focus stop, and (via setActivatorNodeRef) also the keyboard
+  // drag activator — Space picks the app up, Enter opens it (see AppGrid sensors).
+  const { role: _role, tabIndex: _tabIndex, "aria-describedby": describedBy, "aria-roledescription": _rd, ...wrapperAttrs } = attributes
+
   // Empty slot - invisible by default, visible when dragging over
   if (!app) {
     return (
       <div 
         ref={setNodeRef} 
         style={style} 
-        {...attributes}
+        {...wrapperAttrs}
         {...listeners}
       >
         <div className="flex flex-col items-center justify-center m-auto hover:cursor-pointer mb-2">
           <div 
-            className={`rounded-xl flex items-center justify-center transition-all duration-200 cursor-pointer group backdrop-blur-sm w-24 h-24 sm:w-36 sm:h-36 ${
-              isOver 
-                ? 'bg-gradient-to-br from-gray-600/20 to-gray-800/20 border-2 border-blue-400 bg-blue-400/20 shadow-blue-400/50 shadow-lg' 
+            className={`rounded-2xl flex items-center justify-center transition-colors duration-200 w-[var(--app-icon,9rem)] h-[var(--app-icon,9rem)] ${
+              isOver
+                ? 'border-2 border-dashed border-sr-accent-line bg-sr-accent-soft'
                 : 'border-2 border-transparent'
             }`}
-          >
-            {isOver && (
-              <>
-                <div className="absolute inset-0 bg-gradient-to-br from-white/5 via-transparent to-black/5 pointer-events-none rounded-xl" />
-                <div className="text-slate-500 group-hover:text-slate-400 transition-colors relative z-10">
-                  <div className="w-6 h-6 border-2 border-dashed border-current rounded-full opacity-50 flex items-center justify-center">
-                    <div className="w-2 h-2 bg-current rounded-full opacity-60" />
-                  </div>
-                </div>
-              </>
-            )}
-          </div>
+          />
           {/* Match the text height from filled apps - invisible spacer */}
-          <p className="text-transparent text-center text-base sm:text-lg lg:text-xl mt-2">
+          <p className="text-transparent text-center text-[length:var(--app-label,1.125rem)] mt-2">
             &nbsp;
           </p>
         </div>
@@ -87,43 +82,25 @@ const AppSlot = memo(function AppSlot({
     <div 
       ref={setNodeRef} 
       style={style} 
-      {...attributes}
+      {...wrapperAttrs}
       {...listeners}
     >
-      <motion.div 
-        className={`rounded-xl cursor-grab active:cursor-grabbing transition-all duration-200 overflow-hidden flex items-center justify-center ${
+      <motion.div
+        className={`rounded-2xl cursor-grab active:cursor-grabbing flex items-center justify-center ${
           isOver
-            ? 'ring-2 ring-blue-400 ring-opacity-60'
-            : isSelected 
-            ? 'ring-2 ring-yellow-400 ring-opacity-60' 
-            : isDragging 
-            ? 'opacity-50' 
-            : 'hover:scale-105'
-        }`}
+            ? 'ring-2 ring-sr-accent bg-sr-accent-soft'
+            : isSelected
+            ? 'ring-2 ring-sr-accent-bright'
+            : ''
+        } ${isDragging ? 'opacity-50' : ''}`}
         onClick={onClick}
-        onMouseEnter={() => setIsHovered(true)}
-        onMouseLeave={() => setIsHovered(false)}
-        whileHover={{ y: -2 }}
-        whileTap={{ scale: 0.95 }}
+        whileHover={reduceMotion ? undefined : { y: -2 }}
+        whileTap={reduceMotion ? undefined : { scale: 0.95 }}
         transition={{ duration: 0.2 }}
       >
         <div className="w-full h-full flex items-center justify-center">
-          <App app={app} />
+          <App app={app} linkRef={setActivatorNodeRef} linkAriaDescribedBy={describedBy} />
         </div>
-        
-        {/* Subtle glow effect on hover */}
-        <motion.div
-          className="absolute inset-0 rounded-xl bg-gradient-to-r from-blue-400/0 via-blue-400/10 to-purple-400/0 opacity-0 pointer-events-none"
-          animate={{ opacity: isHovered ? 1 : 0 }}
-          transition={{ duration: 0.3 }}
-        />
-
-        {/* Drag over indicator */}
-        {isOver && (
-          <div className="absolute inset-0 bg-blue-400/15 border-2 border-blue-400 rounded-xl pointer-events-none backdrop-blur-sm">
-            <div className="absolute inset-2 border border-dashed border-blue-400/60 rounded-lg opacity-75" />
-          </div>
-        )}
       </motion.div>
     </div>
   )

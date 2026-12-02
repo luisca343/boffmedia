@@ -1,23 +1,26 @@
 "use client";
-import { useState, useMemo, FC } from "react";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/primitives/tabs";
-import { Badge } from "@/components/ui/primitives/badge";
-import { HoverCard, HoverCardContent, HoverCardTrigger } from "@/components/ui/primitives/hover-card";
+import { useState, useMemo, Fragment, FC } from "react";
+import * as Tabs from "@radix-ui/react-tabs";
 import { useTranslations } from "next-intl";
-import { Search, X } from "@boffmedia/ui";
-import { Input } from "@/components/ui/primitives/input";
-import { Button } from "@/components/ui/primitives/button";
+import { ChevronRight, MapPin, Search, X } from "@boffmedia/ui";
 import { ImageFallback } from "@boffmedia/ui";
 import { ArtImage } from "@/components/boffmedia/ui/tools/ArtImage";
 
-import TypeBadge from "@/components/shared/pokemon/TypeBadge";
+import { TypeBadgeSmall, colors as typeColors } from "@/components/shared/pokemon/TypeBadge";
 import MoveDataElement from "./MoveData";
 
-import { getStatColor, statToPercentage, getTotalStatColor } from "@/lib/pokemonColors";
-import { getTranslatedMoveName, getTranslatedMoveCategory, getTranslatedBiomeName, filterVisibleBiomes } from "@/utils/pokemonTranslations";
+import { cn } from "@/lib/utils";
+import { getTranslatedMoveName, getTranslatedBiomeName, filterVisibleBiomes } from "@/utils/pokemonTranslations";
 import { useSpriteManifestStore } from "@/stores/spriteManifestStore";
 
 import { PokemonStats } from "../types";
+
+/*
+ * A Pokédex answer card. The assistant usually sends ONE kind of data per answer (the
+ * moves, or the habitat, or the stats), so the card shows only the sections it has:
+ * one section renders bare, several get tabs. Data is laid out as data — tables and
+ * lists with aligned columns — not as clouds of chips.
+ */
 
 export interface PokemonData {
   id: number;
@@ -29,356 +32,329 @@ export interface PokemonData {
   habitat?: string[];
 }
 
-interface PokemonDataCardProps {
-  data: PokemonData;
-}
+// Loosely typed on purpose: the pokedex catalog is lazy-loaded and keys are dynamic.
+type Translate = ((key: string, values?: Record<string, any>) => string) & { has?: (key: string) => boolean };
+
+const FOCUS_RING =
+  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-sr-accent";
+
+const sumStats = (s: PokemonStats) => s.hp + s.attack + s.defense + s.specialAttack + s.specialDefense + s.speed;
 
 /* ---------- Header ---------- */
-const PokemonHeader: FC<{ sprite?: string; name: string; types?: string[] }> = ({ sprite, name, types }) => (
-  <div className="text-center mb-6">
-    <ArtImage
-      src={sprite}
-      alt={name}
-      width={96}
-      height={96}
-      fit="contain"
-      className="mx-auto mb-2 h-24 w-24"
-      style={{ imageRendering: "pixelated" }}
-      fallback={
-        <ImageFallback
-          kind="pokemon"
-          alt={name}
-          style={{ width: 96, height: 96 }}
-          className="mx-auto mb-2 border-0 bg-transparent text-ink-muted"
-        />
-      }
-    />
-    <h2 className="text-2xl font-bold text-ink mb-3">{name}</h2>
-    {types && types.length > 0 && (
-      <div className="flex justify-center gap-2">
-        {types.map((type, idx) => (
-          <TypeBadge key={idx} type={type} />
-        ))}
-      </div>
-    )}
-  </div>
-);
-
-/* ---------- Stats Bar ---------- */
-const StatBar: FC<{ label: string; value: number }> = ({ label, value }) => {
-  const color = getStatColor(value);
-  const percentage = statToPercentage(value);
-  return (
-    <div className="flex items-center gap-3">
-      <div className="w-24 text-sm text-ink font-medium">{label}:</div>
-      <div className="w-12 text-sm text-ink font-mono text-right">{value}</div>
-      <div className="flex-1">
-        <div className="w-full bg-layer-3 rounded-full h-2">
-          <div
-            className="h-2 rounded-full transition-all duration-300"
-            style={{ width: `${percentage}%`, backgroundColor: color }}
-          />
-        </div>
-      </div>
-    </div>
-  );
-};
-
-/* ---------- Overview ---------- */
-const OverviewSection: FC<{ stats?: PokemonStats; habitatCount: number; moveTypes: number; typeCount: number }> = ({
-  stats,
-  habitatCount,
-  moveTypes,
-  typeCount,
+const PokemonHeader: FC<{ sprite?: string; name: string; types?: string[]; dex?: number; total?: number; tc: Translate }> = ({
+  sprite,
+  name,
+  types,
+  dex,
+  total,
+  tc,
 }) => {
-  const totalStats = stats
-    ? stats.hp + stats.attack + stats.defense + stats.specialAttack + stats.specialDefense + stats.speed
-    : 0;
+  const tint = typeColors[(types?.[0] ?? "").toLowerCase() as keyof typeof typeColors]?.backgroundColor;
   return (
-    <div className="space-y-6">
-      <div className="grid grid-cols-2 gap-4">
-        {stats && (
-          <InfoCard value={totalStats} label="Total Base Stats" />
-        )}
-        <InfoCard value={habitatCount} label="Biomas" />
-        <InfoCard value={moveTypes} label="Tipos de Movimientos" />
-        <InfoCard value={typeCount} label="Tipos" />
+    <div className="flex items-center gap-4 p-4">
+      <div
+        className="grid h-[4.5rem] w-[4.5rem] shrink-0 place-items-center border border-sr-line"
+        style={{ background: tint ? `color-mix(in srgb, ${tint} 24%, var(--sr-panel))` : "var(--sr-panel)" }}
+      >
+        <ArtImage
+          src={sprite}
+          alt=""
+          width={64}
+          height={64}
+          fit="contain"
+          className="h-16 w-16 drop-shadow-[0_2px_0_rgba(0,0,0,0.35)]"
+          style={{ imageRendering: "pixelated" }}
+          fallback={<ImageFallback kind="pokemon" alt="" style={{ width: 40, height: 40 }} className="border-0 bg-transparent text-sr-txt-dim" />}
+        />
       </div>
-
-      {stats && (
-        <div className="space-y-3">
-          <h4 className="text-ink font-medium">Estadísticas Principales</h4>
-          <StatBar label="PS" value={stats.hp} />
-          <StatBar label="Ataque" value={stats.attack} />
-          <StatBar label="Velocidad" value={stats.speed} />
+      <div className="min-w-0 flex-1">
+        {dex ? <p className="font-display text-xs font-bold tabular-nums leading-none text-sr-txt-dim">Nº {String(dex).padStart(4, "0")}</p> : null}
+        <h2 className="mt-1 truncate font-display text-[1.75rem] font-bold leading-none text-sr-txt">{name}</h2>
+        {types && types.length > 0 && (
+          <div className="mt-2 flex flex-wrap gap-1">
+            {types.map((type) => (
+              <TypeBadgeSmall key={type} type={type} className="!m-0 !rounded-none" />
+            ))}
+          </div>
+        )}
+      </div>
+      {total !== undefined && (
+        <div className="shrink-0 border-l border-sr-line pl-4 text-right">
+          <p className="font-display text-[1.75rem] font-bold tabular-nums leading-none text-sr-txt">{total}</p>
+          <p className="mt-1 text-xs text-sr-txt-muted">{tc("overview.totalBaseStats")}</p>
         </div>
       )}
     </div>
   );
 };
 
-const InfoCard: FC<{ value: number; label: string }> = ({ value, label }) => (
-  <div className="bg-layer-3/30 rounded-lg p-4 text-center">
-    <div className="text-2xl font-bold text-ink">{value}</div>
-    <div className="text-sm text-ink-muted">{label}</div>
-  </div>
-);
+/* ---------- Stats ---------- */
+// sr-bad -> sr-warn -> sr-ok ramp; the bar is scaled to 200 so differences stay visible.
+const statColor = (v: number) => (v < 60 ? "var(--sr-bad)" : v < 100 ? "var(--sr-warn)" : "var(--sr-ok)");
 
-/* ---------- Full Stats ---------- */
-const StatsSection: FC<{ stats: PokemonStats }> = ({ stats }) => {
-  const totalStats = stats.hp + stats.attack + stats.defense + stats.specialAttack + stats.specialDefense + stats.speed;
-  const statItems = [
-    { label: "PS", value: stats.hp },
-    { label: "Ataque", value: stats.attack },
-    { label: "Defensa", value: stats.defense },
-    { label: "At. Especial", value: stats.specialAttack },
-    { label: "Def. Especial", value: stats.specialDefense },
-    { label: "Velocidad", value: stats.speed },
-  ];
-
+const StatsSection: FC<{ stats: PokemonStats; tc: Translate }> = ({ stats, tc }) => {
+  const rows = [
+    [tc("stats.hp"), stats.hp],
+    [tc("stats.attack"), stats.attack],
+    [tc("stats.defense"), stats.defense],
+    [tc("stats.specialAttack"), stats.specialAttack],
+    [tc("stats.specialDefense"), stats.specialDefense],
+    [tc("stats.speed"), stats.speed],
+  ] as const;
   return (
-    <div className="space-y-4">
-      <div className="bg-layer-3/30 rounded-lg p-4 mb-4 flex justify-between items-center">
-        <span className="text-ink font-medium">Total Base Stats</span>
-        <div className="flex items-center gap-2">
-          <span className="text-2xl font-bold text-ink">{totalStats}</span>
-          <div className="w-3 h-3 rounded-full" style={{ backgroundColor: getTotalStatColor(totalStats) }} />
-        </div>
-      </div>
-      <div className="space-y-3">
-        {statItems.map((s, i) => (
-          <StatBar key={i} label={s.label} value={s.value} />
+    <table className="w-full text-sm">
+      <tbody>
+        {rows.map(([label, value]) => (
+          <tr key={label} className="border-b border-sr-line last:border-0">
+            <th scope="row" className="w-32 py-2 pr-3 text-left font-normal text-sr-txt-muted">{label}</th>
+            <td className="w-12 py-2 pr-4 text-right font-display text-base font-bold tabular-nums text-sr-txt">{value}</td>
+            <td className="py-2">
+              <div className="h-1.5 w-full bg-sr-panel-2" aria-hidden>
+                <div className="h-full" style={{ width: `${Math.min(100, (value / 200) * 100)}%`, backgroundColor: statColor(value) }} />
+              </div>
+            </td>
+          </tr>
         ))}
-      </div>
-    </div>
+      </tbody>
+    </table>
   );
 };
 
 /* ---------- Moves ---------- */
-const MovesSection: FC<{ moves: Record<string, any>; searchTerm: string; setSearchTerm: (v: string) => void; t: any }> = ({
-  moves,
-  searchTerm,
-  setSearchTerm,
-  t,
-}) => {
-  const filteredMoves = useMemo(() => {
-    const filtered: Record<string, any> = {};
-    Object.entries(moves).forEach(([type, moveList]) => {
-      if (!moveList || (Array.isArray(moveList) && moveList.length === 0)) return;
-      if (!searchTerm.trim()) return (filtered[type] = moveList);
+type MoveRow = { key: string; move: string; level?: number };
 
-      const match = (move: string) => {
-        const translated = getTranslatedMoveName(move, t);
-        return move.toLowerCase().includes(searchTerm.toLowerCase()) || translated.toLowerCase().includes(searchTerm.toLowerCase());
-      };
+function rowsFor(type: string, list: any): MoveRow[] {
+  if (!Array.isArray(list)) return [];
+  if (type === "levelUpMoves") {
+    return list.flatMap((lvl: any) =>
+      (lvl.attacks ?? []).map((move: string, i: number) => ({ key: `${lvl.level}-${move}-${i}`, move, level: lvl.level })),
+    );
+  }
+  return list.map((move: string, i: number) => ({ key: `${move}-${i}`, move }));
+}
 
-      if (type === "levelUpMoves" && Array.isArray(moveList)) {
-        const filteredLevels = moveList
-          .map((lvl: any) => ({
-            ...lvl,
-            attacks: lvl.attacks?.filter(match),
-          }))
-          .filter((lvl: any) => lvl.attacks?.length);
-        if (filteredLevels.length) filtered[type] = filteredLevels;
-      } else if (Array.isArray(moveList)) {
-        const filteredList = moveList.filter(match);
-        if (filteredList.length) filtered[type] = filteredList;
-      }
-    });
-    return filtered;
-  }, [moves, searchTerm, t]);
+const MovesSection: FC<{ moves: Record<string, any>; t: Translate; tc: Translate }> = ({ moves, t, tc }) => {
+  const categories = useMemo(
+    () => Object.entries(moves).map(([type, list]) => ({ type, rows: rowsFor(type, list) })).filter((c) => c.rows.length),
+    [moves],
+  );
+  const [category, setCategory] = useState(categories[0]?.type);
+  const [query, setQuery] = useState("");
+  const [open, setOpen] = useState<string | null>(null);
+
+  const label = (type: string) => {
+    const key = `moves.categories.${type}`;
+    return tc.has?.(key) === false ? type : tc(key);
+  };
+
+  const current = categories.find((c) => c.type === category) ?? categories[0];
+  const q = query.trim().toLowerCase();
+  const rows = (current?.rows ?? []).filter(
+    (r) => !q || r.move.toLowerCase().includes(q) || getTranslatedMoveName(r.move, t).toLowerCase().includes(q),
+  );
+  const showLevel = current?.type === "levelUpMoves";
+
+  if (!current) return null;
 
   return (
-    <div className="space-y-4">
-      <SearchInput searchTerm={searchTerm} setSearchTerm={setSearchTerm} />
-      {Object.keys(filteredMoves).length === 0 && searchTerm ? (
-  <div className="text-center py-8 text-ink-muted">No se encontraron movimientos con &quot;{searchTerm}&quot;</div>
-      ) : (
-        Object.entries(filteredMoves).map(([type, moveList], idx) => (
-          <MoveCategory key={idx} type={type} moveList={moveList} t={t} />
-        ))
-      )}
+    <div>
+      <div className="flex flex-wrap items-center gap-2 px-4 pb-3">
+        {categories.length > 1 && (
+          <div role="group" aria-label={tc("tabs.moves")} className="flex flex-wrap gap-1">
+            {categories.map((c) => {
+              const active = c.type === current.type;
+              return (
+                <button
+                  key={c.type}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => {
+                    setCategory(c.type);
+                    setOpen(null);
+                  }}
+                  className={cn(
+                    "h-8 border px-2.5 text-xs transition-colors",
+                    FOCUS_RING,
+                    active
+                      ? "border-sr-line-2 bg-sr-panel-2 font-semibold text-sr-txt"
+                      : "border-transparent text-sr-txt-muted hover:text-sr-txt",
+                  )}
+                >
+                  {label(c.type)} <span className="tabular-nums text-sr-txt-dim">{c.rows.length}</span>
+                </button>
+              );
+            })}
+          </div>
+        )}
+        <div className="relative ml-auto w-full sm:w-56">
+          <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-sr-txt-dim" aria-hidden />
+          <input
+            type="search"
+            aria-label={tc("moves.searchLabel")}
+            placeholder={tc("moves.searchPlaceholder")}
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            className="h-8 w-full border border-sr-line bg-sr-panel pl-8 pr-8 text-sm text-sr-txt placeholder:text-sr-txt-dim outline-none transition-colors focus:border-sr-accent [&::-webkit-search-cancel-button]:hidden"
+          />
+          {query && (
+            <button
+              type="button"
+              onClick={() => setQuery("")}
+              aria-label={tc("moves.clearSearch")}
+              className={cn("absolute right-0.5 top-1/2 grid h-7 w-7 -translate-y-1/2 place-items-center text-sr-txt-muted hover:text-sr-txt", FOCUS_RING)}
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          )}
+        </div>
+      </div>
+
+      <div className="max-h-[20rem] overflow-y-auto border-t border-sr-line">
+        {rows.length === 0 ? (
+          <p className="px-4 py-6 text-center text-sm text-sr-txt-muted">{tc("moves.noResults", { term: query })}</p>
+        ) : (
+          <table className="w-full text-sm">
+            <thead className="sticky top-0 z-10 bg-sr-bg">
+              <tr className="border-b border-sr-line text-left text-xs text-sr-txt-dim">
+                {showLevel && <th scope="col" className="w-16 py-2 pl-4 font-medium">{tc("moves.levelShort")}</th>}
+                <th scope="col" className={cn("py-2 font-medium", !showLevel && "pl-4")}>{tc("moves.move")}</th>
+                <th scope="col" className="w-10"><span className="sr-only">{tc("moves.details")}</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((r, i) => {
+                const expanded = open === r.key;
+                const newLevel = showLevel && (i === 0 || rows[i - 1].level !== r.level);
+                return (
+                  <Fragment key={r.key}>
+                    <tr
+                      className={cn(
+                        "group border-b border-sr-line last:border-0",
+                        expanded ? "bg-sr-panel-2" : "hover:bg-sr-panel",
+                      )}
+                    >
+                      {showLevel && (
+                        <td className="py-0 pl-4 font-display text-sm font-bold tabular-nums text-sr-txt-muted">
+                          {newLevel ? r.level : ""}
+                        </td>
+                      )}
+                      <td colSpan={2} className="p-0">
+                        <button
+                          type="button"
+                          aria-expanded={expanded}
+                          onClick={() => setOpen(expanded ? null : r.key)}
+                          className={cn("flex h-9 w-full items-center justify-between gap-3 pr-3 text-left", !showLevel && "pl-4", FOCUS_RING)}
+                        >
+                          <span className={cn("truncate text-sr-txt", expanded && "font-semibold")}>{getTranslatedMoveName(r.move, t)}</span>
+                          <ChevronRight
+                            className={cn(
+                              "h-4 w-4 shrink-0 text-sr-txt-dim transition-transform group-hover:text-sr-txt-muted",
+                              expanded && "rotate-90 text-sr-accent",
+                            )}
+                            aria-hidden
+                          />
+                        </button>
+                      </td>
+                    </tr>
+                    {expanded && (
+                      <tr className="border-b border-sr-line bg-sr-panel-2">
+                        <td colSpan={3} className="border-l-2 border-l-sr-accent px-4 pb-4 pt-1">
+                          <MoveDataElement id={r.move} />
+                        </td>
+                      </tr>
+                    )}
+                  </Fragment>
+                );
+              })}
+            </tbody>
+          </table>
+        )}
+      </div>
     </div>
   );
 };
 
-const SearchInput: FC<{ searchTerm: string; setSearchTerm: (v: string) => void }> = ({ searchTerm, setSearchTerm }) => (
-  <div className="relative">
-    <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-ink-muted h-4 w-4" />
-    <Input
-      type="text"
-      placeholder="Buscar movimiento..."
-      value={searchTerm}
-      onChange={(e) => setSearchTerm(e.target.value)}
-      className="pl-10 pr-10 bg-layer-3/50 border-edge text-ink placeholder:text-ink-muted"
-    />
-    {searchTerm && (
-      <Button
-        variant="ghost"
-        size="sm"
-        onClick={() => setSearchTerm("")}
-        className="absolute right-1 top-1/2 transform -translate-y-1/2 h-8 w-8 p-0 text-ink-muted hover:text-ink"
-      >
-        <X className="h-4 w-4" />
-      </Button>
-    )}
-  </div>
-);
-
-const MoveCategory: FC<{ type: string; moveList: any; t: any }> = ({ type, moveList, t }) => (
-  <div className="bg-layer-3/30 rounded-lg p-4">
-    <h4 className="text-primary-hover font-semibold mb-3">
-      {getTranslatedMoveCategory(type, t)} (
-      {type === "levelUpMoves" && Array.isArray(moveList)
-        ? moveList.reduce((total: number, lvl: any) => total + (lvl.attacks?.length || 0), 0)
-        : Array.isArray(moveList)
-        ? moveList.length
-        : 0}
-      )
-    </h4>
-    {type === "levelUpMoves" && Array.isArray(moveList) ? (
-      <div className="space-y-3">
-        {moveList.map((lvl: any, i: number) => (
-          <div key={i} className="space-y-2">
-            <div className="text-sm font-medium text-ink">Nivel {lvl.level}</div>
-            <MoveBadges moves={lvl.attacks} t={t} />
-          </div>
-        ))}
-      </div>
-    ) : (
-      <MoveBadges moves={moveList} t={t} />
-    )}
-  </div>
-);
-
-const MoveBadges: FC<{ moves: string[]; t: any }> = ({ moves, t }) => (
-  <div className="flex flex-wrap gap-2">
-    {moves.map((move, idx) => (
-      <HoverCard key={idx}>
-        <HoverCardTrigger>
-          <Badge variant="secondary" className="bg-layer-3 text-ink hover:bg-layer-3 text-xs cursor-pointer transition-colors">
-            {getTranslatedMoveName(move, t)}
-          </Badge>
-        </HoverCardTrigger>
-        <HoverCardContent
-          className="bg-layer-3 text-ink w-[25rem] border-edge-strong border font-normal"
-          style={{ zIndex: 9999 }}
-          side="top"
-          align="center"
-        >
-          <MoveDataElement id={move} />
-        </HoverCardContent>
-      </HoverCard>
-    ))}
-  </div>
-);
-
-/* ---------- Types ---------- */
-const TypesSection: FC<{ name: string; types: string[] }> = ({ name, types }) => (
-  <div className="space-y-4">
-    <div className="text-ink text-sm">{name} es de tipo:</div>
-    <div className="flex justify-center gap-3">
-      {types.map((type, idx) => (
-        <TypeBadge key={idx} type={type} />
-      ))}
-    </div>
-  </div>
-);
-
 /* ---------- Habitat ---------- */
-const HabitatSection: FC<{ name: string; biomes: string[]; t: any }> = ({ name, biomes, t }) => (
-  <div className="space-y-4">
-    <div className="text-ink text-sm">{name} puede encontrarse en los siguientes biomas:</div>
-    <div className="flex flex-wrap gap-2">
-      {biomes.map((biome, idx) => (
-        <Badge
-          key={idx}
-          variant="outline"
-          className="bg-warning/20 border-warning-border text-warning-hover hover:bg-warning/30"
-        >
-          {getTranslatedBiomeName(biome, t)}
-        </Badge>
+export const BiomeList: FC<{ biomes: string[]; t: Translate; tc: Translate }> = ({ biomes, t, tc }) =>
+  biomes.length > 0 ? (
+    <ul className="grid grid-cols-1 gap-x-6 sm:grid-cols-2">
+      {biomes.map((biome) => (
+        <li key={biome} className="flex h-9 items-center gap-2.5 border-b border-sr-line text-sm text-sr-txt">
+          <MapPin className="h-3.5 w-3.5 shrink-0 text-sr-txt-dim" aria-hidden />
+          <span className="truncate">{getTranslatedBiomeName(biome, t)}</span>
+        </li>
       ))}
-    </div>
-    {biomes.length === 0 && <div className="text-ink-muted text-sm italic">No hay biomas válidos disponibles.</div>}
-  </div>
-);
+    </ul>
+  ) : (
+    <p className="text-sm text-sr-txt-muted">{tc("habitat.empty")}</p>
+  );
 
 /* ---------- Main Card ---------- */
-export default function PokemonDataCard({ data }: PokemonDataCardProps) {
-  const t = useTranslations("pokedex");
-  const [searchTerm, setSearchTerm] = useState("");
+export const CARD_FRAME = "w-full border border-sr-line bg-sr-bg cut-corner cut-corner-edge [--cut-lg:14px] [--cut-line:var(--sr-line)]";
+
+export default function PokemonDataCard({ data }: { data: PokemonData }) {
+  const t = useTranslations("pokedex") as unknown as Translate;
+  const tc = useTranslations("smartrotom.ficus.card") as unknown as Translate;
 
   const { id, form = "base", pokemonName, types, stats, moves, habitat } = data;
-
   const { getSprite } = useSpriteManifestStore();
   const spriteInfo = getSprite({ id, form });
+  const biomes = useMemo(() => filterVisibleBiomes(habitat || []), [habitat]);
 
-  const filteredBiomes = useMemo(() => filterVisibleBiomes(habitat || []), [habitat]);
+  const moveCount = useMemo(
+    () => (moves ? Object.entries(moves).reduce((n, [type, list]) => n + rowsFor(type, list).length, 0) : 0),
+    [moves],
+  );
 
-  const availableTabs = useMemo(() => {
-    const tabs = [{ id: "overview", label: "Resumen" }];
-    if (stats) tabs.push({ id: "stats", label: "Estadísticas" });
-    if (moves && Object.keys(moves).length) tabs.push({ id: "moves", label: "Movimientos" });
-    if (types?.length) tabs.push({ id: "types", label: "Tipos" });
-    if (habitat?.length) tabs.push({ id: "habitat", label: "Hábitat" });
-    return tabs;
-  }, [stats, moves, types, habitat]);
+  const sections = useMemo(() => {
+    const s: { id: string; label: string; count?: number; node: React.ReactNode; pad: boolean }[] = [];
+    if (moves && moveCount) s.push({ id: "moves", label: tc("tabs.moves"), count: moveCount, node: <MovesSection moves={moves} t={t} tc={tc} />, pad: false });
+    if (habitat) s.push({ id: "habitat", label: tc("tabs.habitat"), count: biomes.length, node: <BiomeList biomes={biomes} t={t} tc={tc} />, pad: true });
+    if (stats) s.push({ id: "stats", label: tc("tabs.stats"), node: <StatsSection stats={stats} tc={tc} />, pad: true });
+    return s;
+  }, [moves, moveCount, habitat, biomes, stats, t, tc]);
 
-  const [activeTab, setActiveTab] = useState(availableTabs[0]?.id);
-
-  if (!availableTabs.length) {
-    return (
-      <div className="bg-layer-3/50 rounded-lg p-6 mt-3 border border-edge text-center">
-        <div className="text-ink-muted">No hay datos disponibles para mostrar.</div>
-      </div>
-    );
-  }
+  const [active, setActive] = useState(sections[0]?.id);
 
   return (
-    <div className="bg-layer-3/50 rounded-lg p-6 mt-3 border border-edge max-w-4xl w-full sm:w-[26.25rem]">
-      <PokemonHeader sprite={spriteInfo?.path} name={pokemonName} types={types} />
-      <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-        {availableTabs.length > 1 && (
-          <TabsList className={`grid w-full grid-cols-${availableTabs.length} mb-6 bg-layer-3/50`}>
-            {availableTabs.map((tab) => (
-              <TabsTrigger key={tab.id} value={tab.id} className="data-[state=active]:bg-primary-active">
-                {tab.label}
-              </TabsTrigger>
+    <article className={CARD_FRAME} aria-label={pokemonName}>
+      <PokemonHeader sprite={spriteInfo?.path} name={pokemonName} types={types} dex={id} total={stats ? sumStats(stats) : undefined} tc={tc} />
+
+      {sections.length === 0 ? (
+        <p className="border-t border-sr-line px-4 py-5 text-sm text-sr-txt-muted">{tc("empty.noData")}</p>
+      ) : sections.length === 1 ? (
+        <section aria-label={sections[0].label} className="border-t border-sr-line">
+          <h3 className="px-4 pb-2 pt-3 font-display text-base font-bold text-sr-txt">
+            {sections[0].label}
+            {sections[0].count !== undefined && <span className="ml-1.5 font-normal tabular-nums text-sr-txt-dim">{sections[0].count}</span>}
+          </h3>
+          <div className={sections[0].pad ? "px-4 pb-4" : ""}>{sections[0].node}</div>
+        </section>
+      ) : (
+        <Tabs.Root value={active} onValueChange={setActive}>
+          <Tabs.List aria-label={pokemonName} className="flex gap-5 border-y border-sr-line px-4">
+            {sections.map((s) => (
+              <Tabs.Trigger
+                key={s.id}
+                value={s.id}
+                className={cn(
+                  "relative -mb-px flex h-10 items-center gap-1.5 border-b-2 border-transparent font-display text-sm font-bold text-sr-txt-muted transition-colors hover:text-sr-txt",
+                  "data-[state=active]:border-sr-accent data-[state=active]:text-sr-txt",
+                  FOCUS_RING,
+                )}
+              >
+                {s.label}
+                {s.count !== undefined && <span className="font-normal tabular-nums text-sr-txt-dim">{s.count}</span>}
+              </Tabs.Trigger>
             ))}
-          </TabsList>
-        )}
-        <div className="min-h-[18.75rem]">
-          <TabsContent value="overview">
-            <OverviewSection
-              stats={stats}
-              habitatCount={filteredBiomes.length}
-              moveTypes={moves ? Object.keys(moves).length : 0}
-              typeCount={types?.length || 0}
-            />
-          </TabsContent>
-          {stats && (
-            <TabsContent value="stats">
-              <StatsSection stats={stats} />
-            </TabsContent>
-          )}
-          {moves && (
-            <TabsContent value="moves">
-              <MovesSection moves={moves} searchTerm={searchTerm} setSearchTerm={setSearchTerm} t={t} />
-            </TabsContent>
-          )}
-          {types && (
-            <TabsContent value="types">
-              <TypesSection name={pokemonName} types={types} />
-            </TabsContent>
-          )}
-          {habitat && (
-            <TabsContent value="habitat">
-              <HabitatSection name={pokemonName} biomes={filteredBiomes} t={t} />
-            </TabsContent>
-          )}
-        </div>
-      </Tabs>
-    </div>
+          </Tabs.List>
+          {sections.map((s) => (
+            <Tabs.Content key={s.id} value={s.id} className={cn(FOCUS_RING, s.pad ? "p-4" : "pt-3")}>
+              {s.node}
+            </Tabs.Content>
+          ))}
+        </Tabs.Root>
+      )}
+    </article>
   );
 }

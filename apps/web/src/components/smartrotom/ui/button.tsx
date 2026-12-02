@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils"
 const buttonVariants = cva(
   cn(
     "cut cut-edge-slant [--cut-w:2px] relative inline-flex items-center justify-center gap-2 whitespace-nowrap select-none",
-    "font-display font-bold not-italic uppercase tracking-[0.08em] leading-none",
+    "font-display font-semibold not-italic leading-none",
     "border-2 border-solid no-underline",
     "transition-[background,border-color,color,transform] duration-[140ms] active:translate-y-px",
     "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sr-accent focus-visible:ring-offset-2 focus-visible:ring-offset-sr-bg",
@@ -18,7 +18,7 @@ const buttonVariants = cva(
       variant: {
         // filled accent — the primary CTA
         default:
-          "bg-sr-accent border-sr-accent [--cut-line:var(--sr-accent)] text-sr-accent-ink hover:bg-sr-accent-bright hover:border-sr-accent-bright hover:[--cut-line:var(--sr-accent-bright)]",
+          "font-bold uppercase tracking-[0.08em] bg-sr-accent border-sr-accent [--cut-line:var(--sr-accent)] text-sr-accent-ink hover:bg-sr-accent-bright hover:border-sr-accent-bright hover:[--cut-line:var(--sr-accent-bright)]",
         // outline — neutral / secondary action
         neutral:
           "bg-transparent border-sr-line-2 [--cut-line:var(--sr-line-2)] text-sr-txt hover:border-sr-accent hover:[--cut-line:var(--sr-accent)] hover:text-sr-accent-bright",

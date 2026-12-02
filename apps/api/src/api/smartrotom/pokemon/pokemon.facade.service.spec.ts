@@ -520,6 +520,19 @@ describe('PokemonFacadeService', () => {
 
       expect(result).toEqual(registries);
     });
+
+    it('forwards limit and since', async () => {
+      (pokedexService.getPokedexRegistries as jest.Mock).mockResolvedValue([]);
+      const since = new Date('2026-09-03T00:00:00.000Z');
+
+      await service.getPokedexRegistries('test-uuid', 500, since);
+
+      expect(pokedexService.getPokedexRegistries).toHaveBeenCalledWith(
+        'test-uuid',
+        500,
+        since,
+      );
+    });
   });
 
   describe('getTerasPokemonShowdownData', () => {

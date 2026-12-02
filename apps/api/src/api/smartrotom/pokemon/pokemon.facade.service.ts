@@ -112,6 +112,27 @@ export class PokemonFacadeService {
     }
   }
 
+  /** Catalogue sizes for the Pokédex sidebar, from the in-memory data (no payload lists). */
+  getCatalogCounts(): {
+    pokemon: number;
+    moves: number;
+    abilities: number;
+    biomes: number;
+  } {
+    try {
+      return {
+        pokemon: this.pokemonDataService.countPokemon(),
+        moves: this.pokemonDataService.getAllMoves().length,
+        abilities: this.pokemonDataService.getAllAbilities().length,
+        biomes: Object.keys(this.pokemonDataService.getBiomes()).length,
+      };
+    } catch (error: any) {
+      this.logger.error('Error getting catalogue counts:', error);
+      if (error instanceof HttpException) throw error;
+      throw new Error(`Failed to retrieve catalogue counts: ${error.message}`);
+    }
+  }
+
   // ==================== EVOLUTION OPERATIONS ====================
 
   getEvoTree(id: number): {
@@ -411,9 +432,13 @@ export class PokemonFacadeService {
     }
   }
 
-  async getPokedexRegistries(uuid: string): Promise<any[]> {
+  async getPokedexRegistries(
+    uuid: string,
+    limit?: number,
+    since?: Date,
+  ): Promise<any[]> {
     try {
-      return await this.pokedexService.getPokedexRegistries(uuid);
+      return await this.pokedexService.getPokedexRegistries(uuid, limit, since);
     } catch (error: any) {
       this.logger.error(`Error getting pokedex registries for ${uuid}:`, error);
       // A typed HTTP error (404/403/409…) has to reach the client as itself;

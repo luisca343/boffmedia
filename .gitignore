@@ -18,6 +18,8 @@ apps/api/*.json
 !apps/api/tsconfig.spec.json
 
 /public/
+/.pixelmon-model-report.toon
+/scripts/tools/__pycache__/
 apps/*/public/
 laboon/
 apps/*/laboon

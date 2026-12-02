@@ -5,7 +5,7 @@ import {
   PokedexRegistry,
   pokedexRegistry,
 } from '@/_db/schema/SmartRotomPokedex';
-import { eq, and, desc } from 'drizzle-orm';
+import { eq, and, desc, gte, or } from 'drizzle-orm';
 import { IPokemonRepository } from './interfaces/pokemon.repository.interface';
 import { Logger } from 'nestjs-pino';
 
@@ -175,8 +175,20 @@ export class PokemonRepository implements IPokemonRepository {
   async getUserPokedexRegistries(
     uuid: string,
     limit: number = 20,
+    since?: Date,
   ): Promise<PokedexRegistryResult[]> {
     try {
+      // `uuid` leads the unique index (uuid, pokemon_id, form_id, palette_id), so the
+      // per-trainer scan is indexed; the date bound filters that small set in place.
+      const where = since
+        ? and(
+            eq(pokedexRegistry.uuid, uuid),
+            or(
+              gte(pokedexRegistry.caughtAt, since),
+              gte(pokedexRegistry.seenAt, since),
+            ),
+          )
+        : eq(pokedexRegistry.uuid, uuid);
       return await this.db
         .select({
           pokemonId: pokedexRegistry.pokemonId,
@@ -186,7 +198,7 @@ export class PokemonRepository implements IPokemonRepository {
           caughtAt: pokedexRegistry.caughtAt,
         })
         .from(pokedexRegistry)
-        .where(eq(pokedexRegistry.uuid, uuid))
+        .where(where)
         .orderBy(desc(pokedexRegistry.id))
         .limit(limit)
         .execute();

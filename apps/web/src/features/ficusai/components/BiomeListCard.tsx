@@ -1,31 +1,22 @@
 "use client";
-import { Badge } from "@/components/ui/primitives/badge";
 import { useTranslations } from "next-intl";
-import { getTranslatedBiomeName, filterVisibleBiomes } from "@/utils/pokemonTranslations";
+import { filterVisibleBiomes } from "@/utils/pokemonTranslations";
+import { BiomeList, CARD_FRAME } from "./CompletePokemonCard";
 
-interface BiomeListCardProps {
-  biomes: string[];
-}
-
-export default function BiomeListCard({ biomes }: BiomeListCardProps) {
-  const t = useTranslations("pokedex");
+export default function BiomeListCard({ biomes }: { biomes: string[] }) {
+  const t = useTranslations("pokedex") as any;
+  const tc = useTranslations("smartrotom.ficus.card") as any;
   // Was rendering every namespace, unlike the four other biome views.
   const visible = filterVisibleBiomes(biomes);
-  
+
   return (
-    <div className="bg-layer-3/50 rounded-lg p-4 mt-3 border border-edge">
-      <h3 className="text-lg font-bold text-ink mb-4">Biomas</h3>
-      <div className="flex flex-wrap gap-2">
-        {visible.map((biome, index) => (
-          <Badge 
-            key={index}
-            variant="outline"
-            className="bg-warning/20 border-warning-border text-warning-hover hover:bg-warning/30"
-          >
-            {getTranslatedBiomeName(biome, t)}
-          </Badge>
-        ))}
+    <section className={CARD_FRAME} aria-label={tc("biomes.title")}>
+      <h3 className="px-4 pb-2 pt-3 font-display text-base font-bold text-sr-txt">
+        {tc("biomes.title")} <span className="font-normal tabular-nums text-sr-txt-dim">{visible.length}</span>
+      </h3>
+      <div className="px-4 pb-4">
+        <BiomeList biomes={visible} t={t} tc={tc} />
       </div>
-    </div>
+    </section>
   );
 }

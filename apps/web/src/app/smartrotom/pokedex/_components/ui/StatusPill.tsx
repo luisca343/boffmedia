@@ -11,10 +11,13 @@ export function StatusPill({
   status = "unknown",
   size = "md",
   showLabel = true,
+  showDot = true,
 }: {
   status?: DexStatus | string
   size?: "sm" | "md" | "lg"
   showLabel?: boolean
+  /** Drop the dot when the label is shown and the colour is not a chart/legend key. */
+  showDot?: boolean
 }) {
   const t = useTranslations("pokedex")
   const meta = STATUS_META[status as DexStatus] ?? STATUS_META.unknown
@@ -38,16 +41,18 @@ export function StatusPill({
         border: `1px solid ${meta.fg}33`,
       }}
     >
-      <span
-        style={{
-          width: s.dot,
-          height: s.dot,
-          borderRadius: "50%",
-          background: meta.fg,
-          boxShadow: `0 0 6px ${meta.fg}`,
-          flexShrink: 0,
-        }}
-      />
+      {(showDot || !showLabel) && (
+        <span
+          style={{
+            width: s.dot,
+            height: s.dot,
+            borderRadius: "50%",
+            background: meta.fg,
+            boxShadow: `0 0 6px ${meta.fg}`,
+            flexShrink: 0,
+          }}
+        />
+      )}
       {showLabel && label}
     </span>
   )

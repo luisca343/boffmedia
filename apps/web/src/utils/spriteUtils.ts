@@ -32,3 +32,23 @@ export function getSpriteUrl(options: GetSpriteUrlOptions): string | null {
 export function useGetSpriteUrl(): (options: GetSpriteUrlOptions) => string | null {
   return getSpriteUrl;
 }
+/**
+ * URL for a sprite named by its Pixelmon resource path, e.g.
+ * `pokemon/129_magikarp/male/base/shiny/sprite.png` (a `pixelmon:` prefix is accepted).
+ *
+ * The API names each gender's palette sprite exactly, while the manifest is keyed by
+ * `id:form:palette` only — no gender, one path per key — so it cannot tell male from female
+ * variants, nor two palettes that share a name. The resource carries no pack folder, so it is
+ * borrowed from the manifest entry for the same key. Null when there is nothing to borrow from;
+ * callers then fall back to {@link getSpriteUrl}.
+ */
+export function getResourceSpriteUrl(resource: string | undefined, options: GetSpriteUrlOptions): string | null {
+  if (!resource) return null;
+  const manifestUrl = getSpriteUrl(options);
+  if (!manifestUrl) return null;
+  const marker = '/textures/';
+  const at = manifestUrl.toLowerCase().lastIndexOf(marker);
+  if (at < 0) return null;
+  const path = resource.slice(resource.indexOf(':') + 1).replace(/^\/+/, '');
+  return `${manifestUrl.slice(0, at + marker.length)}${path}`;
+}

@@ -212,20 +212,12 @@
     "spawns_visible_of": "visible",
     "spawns_no_pokemon": "No Pokémon appearing right now.",
     "topbar_search_placeholder": "Search Pokémon, move, ability…",
+    "topbar_search_placeholder_short": "Search the Pokédex",
     "topbar_search_aria": "Search Pokémon, move, ability",
     "topbar_refresh_aria": "Refresh Pokédex data",
     "topbar_result_one": "# result",
     "topbar_result_other": "# results",
-    "spawnscard_updates_in": "Updates in {tick}s",
     "recent_view_all": "View all",
-    "recent_no_records": "No records yet",
-    "streak_captures_week": "captures this week",
-    "goals_gen1": "Complete Gen 1",
-    "goals_shiny_hunter": "Shiny Hunter",
-    "goals_type_master": "Type Master",
-    "progress_last_capture": "Last capture",
-    "progress_streak_day": "day",
-    "progress_streak_days": "days",
     "dexlist_search_placeholder": "Search by name or number…",
     "dexlist_no_results": "No Pokémon match the search.",
     "lastregistries_no_records": "No recent records",
@@ -240,6 +232,10 @@
     "dexlist_loading": "Loading Pokémon...",
     "dexlist_results": "results",
     "dexlist_total": "Total",
+    "dexlist_favorites": "Favourites",
+    "dexlist_favorites_empty": "No favourites yet.",
+    "dexlist_favorites_empty_hint": "Use the bookmark on an entry to add it here.",
+    "dexlist_favorites_filter": "Show favourites only",
     "entrada_moves": "Moves",
     "goals_edit": "Edit",
     "goals_title": "Goals",
@@ -277,12 +273,8 @@
     "movimientos_title": "Moves",
     "movimientos_total": "Total",
     "progress_captured": "Captured",
-    "progress_pending": "Pending",
     "progress_seen": "Seen",
     "progress_shiny": "Shiny",
-    "progress_streak": "Streak",
-    "progress_title": "Progress",
-    "recent_title": "Recent",
     "registro_identifying": "Identifying...",
     "registro_registering": "Registering...",
     "registro_scanning": "Scanning...",
@@ -290,13 +282,11 @@
     "sidebar_abilities": "Abilities",
     "sidebar_appearances": "Appearances",
     "sidebar_biomes": "Biomes",
-    "sidebar_connected": "Connected",
     "sidebar_data": "Data",
     "sidebar_home": "Home",
     "sidebar_moves": "Moves",
     "sidebar_pokemon": "Pokémon",
     "sidebar_reference": "Reference",
-    "sidebar_settings": "Settings",
     "sidebar_types": "Types",
     "spawns_captured": "Captured",
     "spawns_desc": "Spawn locations",
@@ -308,12 +298,10 @@
     "spawns_visible": "Visible",
     "spawns_outdated": "Not in-game",
     "spawns_outdatedDesc": "Spawn data updates only in-game. The data shown here may be outdated.",
-    "spawnscard_active": "Active",
     "spawnscard_all": "All",
     "spawnscard_rares": "Rare",
     "spawnscard_ultra": "Ultra Rare",
-    "spawntile_new": "NEW",
-    "streak_captures": "captures",
+    "spawntile_new": "New",
     "streak_title": "Streak",
     "tipos_desc": "Type effectiveness chart",
     "tipos_eyebrow": "Types",
@@ -351,18 +339,57 @@
       "legendary": "Legendary"
     },
     "hero": {
+      "modelOpen": "View in 3D",
+      "modelClose": "Show sprite",
+      "modelLoading": "Loading…",
+      "modelUnavailable": "3D model unavailable.",
+      "modelLabel": "3D model of {name}",
       "forms": "Forms",
       "baseForm": "Base",
       "rankingPosition": "Rank #{rank} in the ranking",
       "unranked": "Unranked",
-      "dexNumber": "No. {dex}"
+      "dexNumber": "No. {dex}",
+      "modelPlay": "Play animation",
+      "modelPause": "Pause animation",
+      "modelClips": "Animation",
+      "modelNoVariant": "No 3D model for this variant",
+      "modelUnsupported": "3D is not supported on this device",
+      "genderLabel": "Gender",
+      "genderMale": "Male",
+      "genderFemale": "Female",
+      "palettesChoose": "Choose a palette",
+      "modelClip": {
+        "idle": "Idle",
+        "idle_swim": "Swimming idle",
+        "walk": "Walk",
+        "fly": "Fly",
+        "swim": "Swim",
+        "special": "Special {n}",
+        "shake_left": "Shake left",
+        "shake_right": "Shake right",
+        "bounce_open": "Bounce open",
+        "bounce_close": "Bounce close",
+        "break": "Break",
+        "other": "Other"
+      },
+      "navPrevious": "Previous (#{dex} {name})",
+      "navNext": "Next (#{dex} {name})",
+      "share": "Share entry",
+      "shareTitle": "{name} · SmartRotom Pokédex",
+      "copied": "Link copied",
+      "copyFailed": "Couldn't copy the link",
+      "favoriteAdd": "Add to favourites",
+      "favoriteRemove": "Remove from favourites",
+      "sections": "Entry sections"
     },
     "evoTree": {
       "loadError": "Could not load the evolution line",
       "noEvolution": "This Pokémon does not evolve",
       "evolves": "Evolves",
       "or": "or",
-      "specificBiomes": "In specific biomes"
+      "specificBiomes": "In specific biomes",
+      "moreNatures": "+{count} more",
+      "fewerNatures": "show less"
     },
     "sprite": {
       "pokemonAlt": "Pokémon",
@@ -372,19 +399,164 @@
       "levelRange": "Lv. {range}",
       "methodGround": "Land"
     },
-    "hub": {
-      "footerCounts": "{indexed} indexed · {generable} generable"
-    },
-    "progress": {
-      "justNow": "now",
-      "barAria": "{pct}% caught, {seen} seen, {shiny} shiny",
-      "streakCount": "{count, plural, one {# day} other {# days}}"
-    },
-    "streak": {
-      "capturesCount": "{count, plural, one {# capture} other {# captures}}"
-    },
     "sidebar": {
-      "userFallback": "User"
+      "nav": "Pokédex sections",
+      "collapse": "Collapse sidebar",
+      "expand": "Expand sidebar",
+      "progressAria": "{caught} of {total} caught ({pct}%), {seen} seen",
+      "progressSignedOut": "Sign in to track your progress",
+      "progressUnavailable": "Progress unavailable",
+      "recentTitle": "Recent",
+      "recentEmpty": "Entries you open will show up here",
+      "countAria": "{label}: {count}"
+    },
+    "dexlist_filters": "Filters",
+    "dexlist_filters_clear": "Clear filters",
+    "dexlist_filter_gen": "Generation",
+    "dexlist_filter_type": "Type",
+    "dexlist_filter_status": "Status",
+    "dexlist_filter_all": "All",
+    "dexlist_filter_all_gens": "All",
+    "dexlist_filter_unseen": "Unseen",
+    "home": {
+      "topbar": {
+        "surprise": "Surprise me: open a Pokémon you haven't caught yet",
+        "surpriseSignedOut": "Sign in to get a surprise Pokémon",
+        "surpriseLoading": "Loading the Pokédex…",
+        "surpriseDone": "You've caught them all!",
+        "filter": "Open the Pokémon list with filters"
+      },
+      "spawns": {
+        "title": "Live spawns",
+        "statusLive": "{count, plural, one {# Pokémon nearby} other {# Pokémon nearby}}",
+        "statusScanning": "Scanning the area…",
+        "locationAria": "Your position: {world}, coordinates {x}, {y}, {z}",
+        "refreshAria": "Refresh spawns now (next read in {seconds}s)",
+        "refreshNow": "Refresh spawns now",
+        "filterAria": "Filter by rarity",
+        "legendAria": "Rarities present",
+        "spotlightEyebrow": "Rarest nearby",
+        "spotlightEyebrowSample": "Featured",
+        "chance": "Chance",
+        "spotlightOpen": "Open entry",
+        "spotlightUnseen": "You've never seen it! Here's your chance.",
+        "spotlightSeen": "You've seen it, but haven't caught it yet.",
+        "spotlightCaught": "Already in your collection.",
+        "spotlightShiny": "You have it as a shiny.",
+        "gridTitle": "Also nearby",
+        "gridEmptyFilter": "Nothing of this rarity is spawning right now.",
+        "viewAll": "{count, plural, one {See # spawn} other {See all # spawns}}",
+        "tileAria": "{name} · {rarity} · {pct}%",
+        "loadingTitle": "Looking for Pokémon nearby…",
+        "loadingBody": "Reading from the game which Pokémon can spawn around you.",
+        "emptyTitle": "Nothing spawning nearby",
+        "emptyBody": "Try another biome, time of day or weather. The radar rescans on its own.",
+        "sampleChip": "Sample data",
+        "sampleHint": "Sample list: live spawns are only read in game."
+      },
+      "collection": {
+        "title": "Your collection",
+        "statShiny": "shiny",
+        "statGens": "generations complete",
+        "statTypes": "types caught",
+        "statLegendary": "legendaries",
+        "gensTitle": "By generation",
+        "typesTitle": "Type coverage",
+        "genLabel": "Gen {gen}",
+        "genAria": "{name}: {caught} of {total} caught, {seen} seen. View in the list",
+        "typeAria": "{type}: {caught} of {total} caught. View in the list",
+        "regionNone": "No region",
+        "regions": {
+          "r1": "Kanto",
+          "r2": "Johto",
+          "r3": "Hoenn",
+          "r4": "Sinnoh",
+          "r5": "Unova",
+          "r6": "Kalos",
+          "r7": "Alola",
+          "r8": "Galar",
+          "r9": "Paldea",
+          "r10": "Teras"
+        }
+      },
+      "timeline": {
+        "title": "Recent captures",
+        "today": "Today",
+        "yesterday": "Yesterday",
+        "empty": "No captures yet",
+        "emptyHint": "Pokémon you catch show up here, grouped by day."
+      },
+      "streak": {
+        "legendCaught": "Captures",
+        "legendSeen": "Seen only",
+        "streakLabel": "{count, plural, one {day catching in a row} other {days catching in a row}}",
+        "caughtWeek": "{count, plural, one {# capture this week} other {# captures this week}}",
+        "caughtWeekAtLeast": "{count}+ captures this week",
+        "seenWeek": "{count, plural, one {# seen only} other {# seen only}}",
+        "barAria": "{day}: {caught} captures, {seen} seen only",
+        "todayHint": "Catch something today to keep the streak going.",
+        "startHint": "Catch a Pokémon to start a streak."
+      },
+      "goals": {
+        "dialogTitle": "Choose your goals",
+        "dialogDesc": "Pick up to {max}. They're saved in this browser.",
+        "groupCollection": "Collection",
+        "groupGenerations": "Generations",
+        "selectedCount": "{count} of {max} selected",
+        "full": "You already have {max} goals. Remove one to pick another.",
+        "save": "Save",
+        "cancel": "Cancel",
+        "reset": "Reset",
+        "close": "Close",
+        "done": "Done!",
+        "empty": "No goals. Press Edit to pick some.",
+        "preset": {
+          "nextGen": {
+            "title": "Complete {name}",
+            "desc": "The generation you're closest to finishing"
+          },
+          "catchMilestone": {
+            "title": "Next milestone: {total} species",
+            "desc": "Species caught"
+          },
+          "weekCatch": {
+            "title": "Catch {total} this week",
+            "desc": "Captures only, not sightings"
+          },
+          "streak": {
+            "title": "{total}-day streak",
+            "desc": "Days in a row catching"
+          },
+          "typeMaster": {
+            "title": "Type master",
+            "desc": "At least one capture of every type"
+          },
+          "typeSpecialist": {
+            "title": "{type} specialist",
+            "desc": "The type you're closest to finishing"
+          },
+          "shinyHunter": {
+            "title": "Shiny hunter",
+            "desc": "Reach {total} shinies"
+          },
+          "explorer": {
+            "title": "Explorer",
+            "desc": "See half the Pokédex"
+          },
+          "legendary": {
+            "title": "Legendary collector",
+            "desc": "Legendary and mythical Pokémon caught"
+          },
+          "ultraBeasts": {
+            "title": "Ultra Beast hunter",
+            "desc": "Ultra Beasts caught"
+          },
+          "gen": {
+            "title": "Complete {name}",
+            "desc": "Species caught in this generation"
+          }
+        }
+      }
     }
   }
 }

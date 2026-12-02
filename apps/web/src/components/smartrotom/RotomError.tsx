@@ -1,8 +1,9 @@
 "use client"
 import { AlertTriangle, HelpCircle } from "@boffmedia/ui"
-import { motion } from "framer-motion"
+import { motion, useReducedMotion } from "framer-motion"
 import { useState } from "react"
 import { useTranslations } from "next-intl"
+import { SmartRotomButton } from "@/components/smartrotom/ui"
 
 export interface RotomErrorHelp {
   possibleCauses: string[];
@@ -20,7 +21,7 @@ export interface RotomErrorProps {
 
 export function RotomErrorPage(props: RotomErrorProps) {
   return (
-    <div className="flex flex-col items-center justify-center h-full bg-primary-hover text-primary-active font-mono">
+    <div className="flex flex-col items-center justify-center h-full bg-sr-bg text-sr-txt p-4">
       <RotomError {...props} />
     </div>
   )
@@ -36,70 +37,60 @@ export function RotomError({
 }: RotomErrorProps) {
   const t = useTranslations("smartrotom.error")
   const [showHelp, setShowHelp] = useState(initialShowHelp);
+  const reduceMotion = useReducedMotion()
 
   const resolvedTitle = title ?? t("detected")
   const resolvedActionText = actionText ?? t("retry")
 
   return (
     <motion.div
-      initial={{ opacity: 0, y: -20 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.5 }}
-      className="bg-primary-soft p-8 rounded-lg shadow-lg border-2 border-primary max-w-md"
+      initial={reduceMotion ? false : { opacity: 0 }}
+      animate={{ opacity: 1 }}
+      transition={{ duration: 0.2 }}
+      className="bg-sr-panel border border-sr-line cut-corner cut-corner-edge [--cut-line:var(--sr-line)] p-6 max-w-md w-full"
     >
-      <div className="flex items-center justify-between mb-4">
-        <div className="flex items-center">
-          <AlertTriangle className="w-8 h-8 text-primary mr-2" />
-          <h1 className="text-2xl font-bold">{resolvedTitle}</h1>
+      <div className="flex items-center justify-between gap-3 mb-3">
+        <div className="flex items-center gap-2">
+          <AlertTriangle size={20} className="text-sr-bad shrink-0" />
+          <h1 className="font-display text-xl font-semibold">{resolvedTitle}</h1>
         </div>
         {help && (
           <button
+            type="button"
             onClick={() => setShowHelp(!showHelp)}
-            className="text-primary-active hover:text-primary-active"
+            aria-expanded={showHelp}
+            aria-label={t("showHelp")}
             title={t("showHelp")}
+            className="text-sr-txt-muted hover:text-sr-txt focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sr-accent"
           >
             <HelpCircle size={20} />
           </button>
         )}
       </div>
 
-      <div className="bg-primary-soft p-4 rounded mb-4">
-        <p className="text-sm">{error || t("unknown")}</p>
-      </div>
+      <p className="text-sm text-sr-txt-muted mb-4">{error || t("unknown")}</p>
 
       {showHelp && help && (
-        <motion.div
-          initial={{ opacity: 0, height: 0 }}
-          animate={{ opacity: 1, height: "auto" }}
-          transition={{ duration: 0.3 }}
-          className="mb-4"
-        >
-          <div className="bg-primary-soft p-4 rounded border border-primary">
-            <h3 className="font-bold mb-2">{t("possibleCauses")}</h3>
-            <ul className="list-disc pl-5 text-sm mb-3">
-              {help.possibleCauses.map((cause, i) => (
-                <li key={i}>{cause}</li>
-              ))}
-            </ul>
+        <div className="mb-4">
+          <h3 className="text-sm font-semibold mb-1">{t("possibleCauses")}</h3>
+          <ul className="list-disc pl-5 text-sm text-sr-txt-muted mb-3">
+            {help.possibleCauses.map((cause, i) => (
+              <li key={i}>{cause}</li>
+            ))}
+          </ul>
 
-            <h3 className="font-bold mb-2">{t("solutions")}</h3>
-            <ul className="list-disc pl-5 text-sm">
-              {help.solutions.map((solution, i) => (
-                <li key={i}>{solution}</li>
-              ))}
-            </ul>
-          </div>
-        </motion.div>
+          <h3 className="text-sm font-semibold mb-1">{t("solutions")}</h3>
+          <ul className="list-disc pl-5 text-sm text-sr-txt-muted">
+            {help.solutions.map((solution, i) => (
+              <li key={i}>{solution}</li>
+            ))}
+          </ul>
+        </div>
       )}
 
       {onAction && (
         <div className="mt-4 text-center">
-          <button
-            onClick={onAction}
-            className="px-4 py-2 bg-primary text-white rounded hover:bg-primary-active transition-colors"
-          >
-            {resolvedActionText}
-          </button>
+          <SmartRotomButton onClick={onAction}>{resolvedActionText}</SmartRotomButton>
         </div>
       )}
     </motion.div>

@@ -28,6 +28,7 @@ import { PokemonFacadeService } from './pokemon.facade.service';
 // Import DTOs
 import { RegisterPokemonDto } from './dto/register-pokemon.dto';
 import { UpdateDexDto } from './dto/update-dex.dto';
+import { RegistriesQueryDto } from './dto/registries-query.dto';
 import { UuidDto } from '../_dto/smartrotom-request-dto';
 
 // Import Response Entities
@@ -656,8 +657,13 @@ export class PokemonController {
   @ApiParam({ name: 'uuid', description: 'User UUID' })
   async getPokedexRegistries(
     @Param('uuid') uuid: string,
+    @Query() query: RegistriesQueryDto,
   ): Promise<PokedexRegistry[]> {
-    return await this.pokemonFacadeService.getPokedexRegistries(uuid);
+    return await this.pokemonFacadeService.getPokedexRegistries(
+      uuid,
+      query.limit,
+      query.since ? new Date(query.since) : undefined,
+    );
   }
 
   // ==================== INTEGRATION OPERATIONS ====================
@@ -790,5 +796,29 @@ export class PokemonController {
   })
   async getPokemonCount() {
     return { count: this.pokemonFacadeService.countPokemon() };
+  }
+
+  @Get('counts')
+  @ApiOperation({
+    summary: 'Get catalogue sizes (Pokémon, moves, abilities, biomes)',
+  })
+  @ApiResponse({
+    status: HttpStatus.OK,
+    description: 'Catalogue sizes retrieved successfully.',
+    schema: {
+      type: 'object',
+      properties: {
+        pokemon: { type: 'number', example: 1025 },
+        moves: { type: 'number', example: 920 },
+        abilities: { type: 'number', example: 310 },
+        biomes: { type: 'number', example: 64 },
+      },
+    },
+  })
+  @ApiInternalServerErrorResponse({
+    description: 'Failed to retrieve catalogue sizes.',
+  })
+  async getCatalogCounts() {
+    return this.pokemonFacadeService.getCatalogCounts();
   }
 }

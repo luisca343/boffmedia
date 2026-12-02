@@ -10,6 +10,7 @@ import {
   type ReactNode,
 } from "react"
 import { cn } from "@/lib/utils"
+import { SrTooltip } from "@/components/smartrotom/chrome/SrTooltip"
 
 interface SrPopoverCtx {
   open: boolean
@@ -61,10 +62,14 @@ export function SrPopover({ children }: { children: ReactNode }) {
 export function SrPopoverTrigger({
   className,
   children,
+  tooltip,
   ...rest
-}: ButtonHTMLAttributes<HTMLButtonElement>) {
+}: ButtonHTMLAttributes<HTMLButtonElement> & {
+  /** Optional hover/focus label; hidden while the popover is open so it never covers the panel. */
+  tooltip?: ReactNode
+}) {
   const { open, setOpen } = usePopoverCtx()
-  return (
+  const button = (
     <button
       type="button"
       aria-expanded={open}
@@ -76,6 +81,7 @@ export function SrPopoverTrigger({
       {children}
     </button>
   )
+  return tooltip ? <SrTooltip content={tooltip} disabled={open}>{button}</SrTooltip> : button
 }
 
 // Must match the data-[state=closed] duration below.
@@ -108,7 +114,7 @@ export function SrPopoverContent({
       data-state={open ? "open" : "closed"}
       className={cn(
         "absolute left-1/2 top-full z-50 mt-2 -translate-x-1/2 outline-none",
-        "animate-in fade-in-0 zoom-in-95 animate-duration-150 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[state=closed]:animate-duration-150 data-[state=closed]:pointer-events-none",
+        "motion-reduce:animate-none animate-in fade-in-0 zoom-in-95 animate-duration-150 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[state=closed]:animate-duration-150 data-[state=closed]:pointer-events-none",
         className,
       )}
     >

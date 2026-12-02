@@ -14,6 +14,22 @@ La entrada canónica es `/smartrotom/pokedex`, con un layout que monta `usePoked
 | Localización | La ficha muestra condiciones por especie y forma. El acceso inverso agrupa por bioma visible y permite ocultar vistos o capturados entre los resultados. `PokemonDataManagementService.initializeData` carga los datos del catálogo, movimientos y spawns. [Datos de aparición](../../../apps/api/src/api/smartrotom/pokemon/services/data/spawn-data.service.ts) · [Biomas](../../../apps/web/src/app/smartrotom/pokedex/localizacion/page.tsx) · [Detalle](<../../../apps/web/src/app/smartrotom/pokedex/localizacion/[...id]/page.tsx>). |
 | Apariciones cercanas | El hub y `SpawnsPage` llaman a `getSpawns` de MCEF. La lista detallada se refresca cada 30 segundos y permite excluir vistos o capturados. Fuera de Minecraft el puente devuelve ejemplos. [Puente](../../../apps/web/src/services/mcef/mcefApi.ts) · [Pantalla](../../../apps/web/src/app/smartrotom/pokedex/spawns/page.tsx). |
 
+## Modelos 3D
+
+SmartRotom ofrece «Ver en 3D» en la ficha web cuando el sprite se mostraría (especie vista o capturada) y existe un modelo para el género y la paleta elegidos en la sección de variantes. En escritorio ya no hay pestaña «Pokédex 3D». Los modelos viven en `public/smartrotom/models/v2/`: un `index.json`, un fragmento por especie en `species/<dex>.<hash>.json` y los binarios comprimidos con hash en `assets/`. El cliente descarga el índice y solo el fragmento de la especie abierta. La ruta `v1` ya no se referencia.
+
+**Requisitos.** Los packs de Pixelmon 9.4.0 y Wingull en `public/smartrotom/packs` (solo lectura), Python 3 y las dependencias de Node del repositorio instaladas con `pnpm install`.
+
+**Construir.** Desde la raíz, `pnpm build:pixelmon-models`. Para probar, `--dex 25,6,130` limita las especies, `--dry-run` calcula sin escribir y `--audit` solo comprueba la resolución de recursos. `--max-mb <n>` hace fallar la compilación si el total supera ese tamaño (300 por defecto). El informe local `.pixelmon-model-report.toon` lista variantes no disponibles, modelos sin clips, clips sin normalizar y el total en MB.
+
+**Comprimir.** Es automático: el generador invoca una vez el compresor de Node. La caché está en `public/smartrotom/models/.cache` y se indexa por el hash del origen, así que repetir la compilación omite lo que no cambió. `--no-compress` publica los binarios sin comprimir, solo para depurar.
+
+**Publicar.** Con `BOFF_DEPLOY_HOST=usuario@host scripts/deploy/sync-models.sh` (admite `--dry-run` y `--no-build`). El orden es `assets/`, luego `species/` y por último `index.json`, de modo que el cambio de índice es atómico. Nunca borra en esa pasada. Para limpiar huérfanos, ejecuta `--prune` en la publicación siguiente o al menos diez minutos después, nunca en la misma invocación, porque los clientes pueden conservar el índice anterior hasta cinco minutos.
+
+**Cabeceras.** `apps/web/next.config.mjs` marca `/smartrotom/models/v2/assets/*` como inmutable y `index.json` y `species/*` como `public, max-age=300, must-revalidate`. Si `NEXT_PUBLIC_STATIC_URL` apunta a otro host, ese host debe repetir ambas reglas y enviar `Access-Control-Allow-Origin` para el origen web.
+
+**Revertir.** Oculta el botón de 3D en `EntryHero`: el sprite sigue siendo el valor por defecto y el visor es solo una capa opcional. La ruta `v2` es independiente, así que no hay que retirar archivos.
+
 ## ¿Por qué falta una captura?
 
 1. **Registro desde juego.** En Teras, `PixelmonDexSync.onPokedexChanged` escucha `Pixelmon.EVENT_BUS` y escribe desde el host. Descarta `UNKNOWN` y encuentros sin especie resoluble. `SmartRotomService.registerPokedex` omite especies sin número nacional positivo. `registrationBody` envía `server`, UUID Minecraft, número de especie, forma, paleta y estado (0 visto, 1 captura). Las rutas del clon de Teras son `src/main/java/es/boffmedia/teras/dex/pixelmon/PixelmonDexSync.java` y `src/main/java/es/boffmedia/teras/util/net/SmartRotomService.java`. La especificación del cuerpo está en `src/test/java/es/boffmedia/teras/util/net/PokedexRegistrationBodyTest.java`. [Dossier de integración](../wingull.md).

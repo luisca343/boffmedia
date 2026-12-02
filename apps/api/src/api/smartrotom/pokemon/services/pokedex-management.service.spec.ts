@@ -278,6 +278,20 @@ describe('PokedexManagementService', () => {
       expect(mockRepo.getUserPokedexRegistries).toHaveBeenCalledWith(
         'uuid-1',
         10,
+        undefined,
+      );
+    });
+
+    it('forwards the since bound to the repository', async () => {
+      mockRepo.getUserPokedexRegistries.mockResolvedValue([]);
+      const since = new Date('2026-09-03T00:00:00.000Z');
+
+      await service.getPokedexRegistries('uuid-1', 500, since);
+
+      expect(mockRepo.getUserPokedexRegistries).toHaveBeenCalledWith(
+        'uuid-1',
+        500,
+        since,
       );
     });
 

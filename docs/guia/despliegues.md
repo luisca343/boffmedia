@@ -30,6 +30,7 @@ El [changelog](../../CHANGELOG.md) acredita la descripción de los cambios. Para
 | Observabilidad | Métricas en API y material versionado de Grafana/Prometheus. Operación de plataforma. [Runbook](../runbooks/runbook-prometheus-grafana.md) · [Dashboard](../grafana-dashboard-boffmedia.json). | Panel, alerta y ventana de incidente del entorno. |
 | App y packs | Workflow Windows y feed para la app. API y almacenamiento de blobs para packs. Operación de releases y autoría de packs. [Manual](escritorio.md). | Versión que ofrece el canal y artefacto firmado o manifiesto. |
 | Wingull | Servidor, panel Dondozo y recursos de temporada. Operación del servidor y responsables de mods. [Dossier](wingull.md). | Manifiesto aplicado y referencia de temporada en servicio. |
+| Modelos 3D de la Pokédex | Fragmentos y binarios con hash bajo `/smartrotom/models/v2/`, publicados con `scripts/deploy/sync-models.sh` y servidos con las cabeceras de `next.config.mjs`. Operación de recursos web. [Runbook](smartrotom/pokedex.md#modelos-3d). | Índice publicado, tamaño total del informe y cabeceras observadas en el entorno. |
 
 Para la selección compartible, el [borrador de operación](guia-compartible-operacion.md) resume el recorrido por función. Los costes agregados se añadirán cuando exista una fuente con periodo y alcance.
 

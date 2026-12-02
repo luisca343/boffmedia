@@ -1,8 +1,6 @@
 "use client"
 import Image from "next/image"
 import { useState } from "react"
-import { motion } from "framer-motion"
-import { CSS } from "@dnd-kit/utilities"
 import { ASSET, staticAsset } from '@/lib/assets'
 import { InternalLink } from "../../ui/navigation/Link"
 import { RotomApp as SmartRotomApp } from "@boffmedia/shared"
@@ -11,11 +9,18 @@ interface AppIconProps {
   app: SmartRotomApp
   size?: "small" | "normal"
   withLink?: boolean
+  /** Ref for the app link (AppSlot uses it as the dnd-kit keyboard activator). */
+  linkRef?: React.Ref<HTMLAnchorElement>
+  /** Extra aria wiring for the link (e.g. dnd-kit's instructions id). */
+  linkAriaDescribedBy?: string
 }
 
-function AppIcon({ app, size, withLink = true }: AppIconProps) {
-  const estilos = size === "small" ? "w-16 h-16 sm:w-20 sm:h-20" : "w-24 h-24 sm:w-36 sm:h-36"
-  const textSize = size === "small" ? "text-xs sm:text-sm" : "text-base sm:text-lg lg:text-xl"
+const LINK_FOCUS =
+  "flex flex-col items-center rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sr-accent focus-visible:ring-offset-2 focus-visible:ring-offset-transparent"
+
+function AppIcon({ app, size, withLink = true, linkRef, linkAriaDescribedBy }: AppIconProps) {
+  const estilos = size === "small" ? "w-16 h-16 sm:w-20 sm:h-20" : "w-[var(--app-icon,9rem)] h-[var(--app-icon,9rem)]"
+  const textSize = size === "small" ? "text-xs sm:text-sm" : "text-[length:var(--app-label,1.125rem)]"
   // A missing icon file degrades to a letter tile instead of a broken image.
   const [failed, setFailed] = useState(false)
 
@@ -44,7 +49,7 @@ function AppIcon({ app, size, withLink = true }: AppIconProps) {
   )
 
   return withLink && app.url ? (
-    <InternalLink href={app.url} className="flex flex-col items-center">
+    <InternalLink href={app.url} className={LINK_FOCUS} ref={linkRef} aria-describedby={linkAriaDescribedBy}>
       {icon}
     </InternalLink>
   ) : (
@@ -54,15 +59,15 @@ function AppIcon({ app, size, withLink = true }: AppIconProps) {
   )
 }
 
-export function App({ app, size = "normal", withLink = true }: AppIconProps) {
+export function App({ app, size = "normal", linkRef, linkAriaDescribedBy }: AppIconProps) {
 
   return (
     <li
       className={`flex flex-col items-center justify-center m-auto hover:cursor-pointer mb-2`}
     >
-      <motion.div whileHover={{ scale: 1 }} key={app.id} className="flex flex-col items-center">
-          <AppIcon app={app} size={size} withLink={true} />
-        </motion.div>
+      <div key={app.id} className="flex flex-col items-center">
+        <AppIcon app={app} size={size} withLink={true} linkRef={linkRef} linkAriaDescribedBy={linkAriaDescribedBy} />
+      </div>
     </li>
   )
 }

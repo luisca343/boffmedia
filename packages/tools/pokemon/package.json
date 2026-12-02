@@ -7,6 +7,8 @@
   "exports": {
     ".": "./src/index.ts",
     "./catalog": "./src/catalog/index.ts",
+    "./model-catalog": "./src/model-catalog.ts",
+    "./model-viewer": "./src/ModelViewer.tsx",
     "./*": "./src/*"
   },
   "dependencies": {
@@ -20,6 +22,7 @@
     "@pkmn/img": "^0.2.40",
     "@smogon/calc": "^0.11.0",
     "lz-string": "^1.5.0",
+    "three": "^0.163.0",
     "zustand": "^4.5.0"
   },
   "peerDependencies": {
@@ -34,6 +37,7 @@
     "@types/node": "^24.2.1",
     "@types/react": "19.2.7",
     "@types/react-dom": "19.2.3",
+    "@types/three": "^0.185.0",
     "vitest": "^4.1.10"
   }
 }

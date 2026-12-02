@@ -133,7 +133,9 @@
       "clearAll": "Clear all",
       "markAllRead": "Mark all as read",
       "markRead": "Mark as read",
-      "unread": "unread"
+      "unread": "unread",
+      "loadError": "Couldn't load notifications",
+      "retry": "Retry"
     },
     "v3": {
       "home": "Home",

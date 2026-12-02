@@ -2,78 +2,103 @@ import React from "react"
 import { SubTree, PokemonEvo } from "@/types/pokedex"
 import { Evolution } from "@/types/Pokemon"
 import { ChevronRightIcon } from "@boffmedia/ui"
-import { PokemonSpriteLink } from "../../../_components/PokemonSprite"
 import { getEvolutionMethod } from "./EvolutionConditions"
+import { EvoNodeCard } from "./EvoNodeCard"
 
-// Horizontal evolution chain (entry-evo). Branches (e.g. Eevee) stack vertically
-// after the shared node; a linear chain renders as a single horizontal row.
-export function TreeRenderer({ tree, t, currentDex }: { tree: SubTree; t: any; currentDex: number }) {
+const LINE = "bg-white/[0.12]"
+
+// Horizontal evolution chain (entry-evo), drawn as a tree: a stage connects to its evolutions
+// through a bracket (parent ─┬─ method → child). Branches (Eevee, Toxtricity) stack vertically;
+// a linear chain is one straight line. The method that leads into the entry on screen is tinted.
+export function TreeRenderer({ tree, t, currentDex, currentForm }: { tree: SubTree; t: any; currentDex: number; currentForm: string }) {
+  // Branches can repeat a species in different forms (Toxtricity/Punktricity: amped vs lowkey):
+  // highlight only the node for the form on screen, unless the tree has no node for that form.
+  const formInTree = treeHas(tree, (dex, form) => dex === currentDex && form === currentForm)
+  const isCurrent = (dex: number, form: string) => dex === currentDex && (!formInTree || form === currentForm)
   return (
-    <div className="flex flex-col gap-6 w-max">
+    <div className="flex w-max flex-col gap-6">
       {Object.keys(tree).map((key) => (
-        <EvoNodeRow key={key} node={tree[key]} formKey={key} t={t} currentDex={currentDex} />
+        <EvoBranch key={key} node={tree[key]} formKey={key} t={t} isCurrent={isCurrent} />
       ))}
     </div>
   )
 }
 
-function EvoNode({ node, form, current }: { node: PokemonEvo; form: string; current: boolean }) {
+const formOf = (formKey: string) => formKey.split("_")[1] || "base"
+
+function treeHas(tree: SubTree, match: (dex: number, form: string) => boolean): boolean {
+  return Object.entries(tree ?? {}).some(([key, node]) => match(node.dex, formOf(key)) || treeHas(node.evos, match))
+}
+
+function EvoBranch({ node, formKey, t, isCurrent }: { node: PokemonEvo; formKey: string; t: any; isCurrent: (dex: number, form: string) => boolean }) {
+  const form = formOf(formKey)
+  if (!node.pkm) return null
+  const evoKeys = Object.keys(node.evos || {}).filter((key) => node.evos[key]?.pkm)
+
+  return (
+    <div className="flex items-center">
+      <EvoNodeCard dex={node.dex} form={form} current={isCurrent(node.dex, form)} />
+      {evoKeys.length > 0 && (
+        <>
+          <div aria-hidden="true" className={`h-px w-3 shrink-0 ${LINE}`} />
+          <ul className="flex flex-col">
+            {evoKeys.map((key, i) => {
+              const child = node.evos[key]
+              const leadsHere = isCurrent(child.dex, formOf(key))
+              // The bracket's vertical bar runs between the first and last branch's centres, so
+              // each row draws its own piece of it; a single branch needs no bar at all.
+              const bar =
+                evoKeys.length === 1 ? null
+                  : i === 0 ? "top-1/2 bottom-0"
+                    : i === evoKeys.length - 1 ? "top-0 bottom-1/2"
+                      : "inset-y-0"
+              return (
+                <li key={key} className="relative flex items-center py-2 pl-3">
+                  {bar && <span aria-hidden="true" className={`absolute left-0 w-px ${bar} ${LINE}`} />}
+                  <span aria-hidden="true" className={`absolute left-0 top-1/2 h-px w-3 ${LINE}`} />
+                  <EvoMethod methods={child.methods ?? []} t={t} highlighted={leadsHere} />
+                  <EvoArrow highlighted={leadsHere} />
+                  <EvoBranch node={child} formKey={key} t={t} isCurrent={isCurrent} />
+                </li>
+              )
+            })}
+          </ul>
+        </>
+      )}
+    </div>
+  )
+}
+
+function EvoMethod({ methods, t, highlighted }: { methods: Evolution[]; t: any; highlighted: boolean }) {
   return (
     <div
-      className={`flex flex-col items-center gap-2 p-[14px_12px] rounded-xl min-w-[8.125rem] shrink-0 transition-all ${
-        current
-          ? "border border-pk-primary-400/50 bg-pk-primary-400/[0.08] shadow-[0_0_18px_rgba(249,115,22,0.15)]"
-          : "border border-white/[0.06] bg-white/[0.02] hover:border-pk-primary-400/30 hover:bg-pk-primary-400/[0.04]"
+      className={`w-[11.5rem] shrink-0 rounded-lg border px-3 py-2 text-center ${
+        highlighted ? "border-pk-primary-400/40 bg-pk-primary-400/[0.06]" : "border-white/[0.08] bg-white/[0.03]"
       }`}
     >
-      <PokemonSpriteLink id={node.dex} form={form} palette="none" width={64} height={64} hide={true} displayName={true} url={node.spriteUrl} />
-      <span className="font-pk-mono text-[0.625rem] text-pk-surface-500">#{String(node.dex).padStart(3, "0")}</span>
-    </div>
-  )
-}
-
-function EvoArrow({ methods, t }: { methods: Evolution[]; t: any }) {
-  return (
-    <div className="flex flex-col items-center gap-1 text-pk-surface-500 text-[0.65625rem] font-pk-mono uppercase tracking-[0.08em] shrink-0">
-      <div className="text-center max-w-[10rem]">
-        {methods.length ? (
-          methods.map((m, i) => (
-            <React.Fragment key={i}>
-              {i > 0 && <div className="text-[0.5rem] text-pk-surface-600 my-0.5">{t("evoTree.or")}</div>}
-              {getEvolutionMethod(m, t)}
-            </React.Fragment>
-          ))
-        ) : (
-          <span>{t("evoTree.evolves")}</span>
-        )}
-      </div>
-      <ChevronRightIcon className="w-3.5 h-3.5" />
-      <div className="w-9 h-px bg-pk-surface-600" />
-    </div>
-  )
-}
-
-function EvoNodeRow({ node, formKey, t, currentDex }: { node: PokemonEvo; formKey: string; t: any; currentDex: number }) {
-  const form = formKey.split("_")[1] || "base"
-  const evoKeys = Object.keys(node.evos || {})
-  if (!node.pkm) return null
-
-  return (
-    <div className="flex items-center gap-3.5">
-      <EvoNode node={node} form={form} current={node.dex === currentDex} />
-      {evoKeys.length > 0 && (
-        <div className="flex flex-col gap-4">
-          {evoKeys.map((ek) => {
-            const evoNode = node.evos[ek]
-            return (
-              <div key={ek} className="flex items-center gap-3.5">
-                <EvoArrow methods={evoNode.methods ?? []} t={t} />
-                <EvoNodeRow node={evoNode} formKey={ek} t={t} currentDex={currentDex} />
+      {methods.length ? (
+        methods.map((m, i) => (
+          <React.Fragment key={i}>
+            {i > 0 && (
+              <div className="my-1.5 flex items-center gap-2 font-pk-mono text-[0.5625rem] uppercase tracking-[0.12em] text-pk-surface-500 before:h-px before:flex-1 before:bg-white/[0.08] after:h-px after:flex-1 after:bg-white/[0.08]">
+                {t("evoTree.or")}
               </div>
-            )
-          })}
-        </div>
+            )}
+            {getEvolutionMethod(m, t)}
+          </React.Fragment>
+        ))
+      ) : (
+        <span className="text-[0.75rem] font-semibold text-pk-surface-100">{t("evoTree.evolves")}</span>
       )}
+    </div>
+  )
+}
+
+function EvoArrow({ highlighted }: { highlighted: boolean }) {
+  return (
+    <div aria-hidden="true" className="mr-0.5 flex shrink-0 items-center">
+      <div className={`h-px w-5 ${highlighted ? "bg-pk-primary-400/50" : LINE}`} />
+      <ChevronRightIcon className={`-ml-2 h-3.5 w-3.5 ${highlighted ? "text-pk-primary-300" : "text-pk-surface-500"}`} />
     </div>
   )
 }

@@ -1,48 +1,55 @@
 "use client"
-import { RefreshCcw, BellRing, ChevronLeft, ChevronRight, Settings, Cpu, type IconGlyph } from "@boffmedia/ui";
+import { RefreshCcw, BellRing, ChevronLeft, ChevronRight, Settings, Rotom, type IconGlyph } from "@boffmedia/ui";
 import { useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
+import { SrTooltip } from "@/components/smartrotom/chrome/SrTooltip";
 
-const chrome =
-    "rounded-none h-8 w-8 mx-0.5 flex items-center justify-center group transition-colors hover:bg-sr-panel-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sr-accent";
-const glyph = "text-sr-txt-muted transition-colors group-hover:text-sr-accent-bright";
+/** Shared by every icon-only control in the bar; applied to the FOCUSABLE element. */
+export const NAV_ICON_BUTTON =
+    "group relative h-8 w-8 grid place-items-center rounded-none transition-colors hover:bg-sr-panel-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sr-accent";
+export const NAV_ICON = "text-sr-txt-muted transition-colors group-hover:text-sr-accent-bright";
 
-export function NavButton({Icono, strokeWidth = 2.25, onClick = null, label} : {onClick?:any,strokeWidth?: number, Icono: IconGlyph, label: string}){
+function NavGlyph({ Icono }: { Icono: IconGlyph }) {
+    return <Icono size={20} strokeWidth={2} aria-hidden="true" className={NAV_ICON} />
+}
+
+export function NavButton({Icono, onClick, label} : {onClick?: () => void, Icono: IconGlyph, label: string}){
     return (
-        <button aria-label={label} className={chrome} onClick={onClick}>
-            <Icono strokeWidth={strokeWidth} height={22} width={22} className={glyph}/>
-        </button>
+        <SrTooltip content={label}>
+            <button type="button" aria-label={label} className={NAV_ICON_BUTTON} onClick={onClick}>
+                <NavGlyph Icono={Icono} />
+            </button>
+        </SrTooltip>
     )
 }
 
 export function PrevButton(){
     const router = useRouter();
-    return <NavButton Icono={ChevronLeft} label="Previous" onClick={() => router.back()}/>
+    const t = useTranslations("smartrotom.nav");
+    return <NavButton Icono={ChevronLeft} label={t("back")} onClick={() => router.back()}/>
 }
 
 export function NextButton(){
     const router = useRouter();
-    return <NavButton Icono={ChevronRight} label="Next" onClick={() => router.forward()}/>
+    const t = useTranslations("smartrotom.nav");
+    return <NavButton Icono={ChevronRight} label={t("forward")} onClick={() => router.forward()}/>
 }
 
 export function ReloadButton(){
     const router = useRouter();
-    return <NavButton Icono={RefreshCcw} label="Reload" strokeWidth={2} onClick={() => router.refresh()}/>
+    const t = useTranslations("smartrotom.nav");
+    return <NavButton Icono={RefreshCcw} label={t("reload")} onClick={() => router.refresh()}/>
 }
 
-export function NotificationButton(){
-    return <span aria-label={"Notifications"} className={chrome}>
-        <BellRing strokeWidth={2} height={20} width={20} className={glyph}/>
-    </span>
+// Glyph-only: the label, tooltip and focus ring live on the SrSheetTrigger / SrPopoverTrigger button.
+export function NotificationIcon(){
+    return <NavGlyph Icono={BellRing} />
 }
 
-export function SettingsButton(){
-    return <span aria-label={"Settings"} className={chrome}>
-        <Settings strokeWidth={2} height={20} width={20} className={glyph}/>
-    </span>
+export function SettingsIcon(){
+    return <NavGlyph Icono={Settings} />
 }
 
-export function AIButton(){
-    return <span aria-label={"AI"} className={chrome}>
-        <Cpu strokeWidth={2} height={20} width={20} className={glyph}/>
-    </span>
+export function AssistantIcon(){
+    return <NavGlyph Icono={Rotom} />
 }
