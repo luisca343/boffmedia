@@ -4,7 +4,9 @@ import Link from "next/link"
 import Image from "next/image"
 import { useTranslations } from "next-intl"
 import { Icon, type IconName } from "@boffmedia/ui"
+import type { ToolId } from "@boffmedia/tool-access"
 import { FOOTER_COLS, FOOTER_SOCIAL } from "@/components/boffmedia/ui/navigation/nav-data"
+import { FooterToolLink } from "./FooterToolLink"
 
 /** A single footer link target (already resolved — label passed separately). */
 type FooterAnchorTarget = { route?: string; href?: string; external?: boolean }
@@ -38,6 +40,8 @@ function FooterAnchor({ link, label }: { link: FooterAnchorTarget; label: string
 
 export interface FooterColLink extends FooterAnchorTarget {
   label: string
+  /** When set, the link only renders while the viewer can see that tool. */
+  toolId?: ToolId
 }
 
 /** Reusable footer link column: display header + list with reveal-on-hover chevron. */
@@ -48,11 +52,20 @@ export function FooterCol({ title, links }: { title: string; links: FooterColLin
         {title}
       </h6>
       <ul className="grid list-none gap-[3px] p-0">
-        {links.map((l) => (
-          <li key={l.label}>
-            <FooterAnchor link={l} label={l.label} />
-          </li>
-        ))}
+        {links.map((l) => {
+          const item = (
+            <li key={l.label}>
+              <FooterAnchor link={l} label={l.label} />
+            </li>
+          )
+          return l.toolId ? (
+            <FooterToolLink key={l.label} toolId={l.toolId}>
+              {item}
+            </FooterToolLink>
+          ) : (
+            item
+          )
+        })}
       </ul>
     </nav>
   )
@@ -111,7 +124,7 @@ export function Footer() {
             <FooterCol
               key={c.titleKey}
               title={t(c.titleKey)}
-              links={c.links.map((l) => ({ label: t(l.labelKey), route: l.route, href: l.href, external: l.external }))}
+              links={c.links.map((l) => ({ label: t(l.labelKey), route: l.route, href: l.href, external: l.external, toolId: l.toolId }))}
             />
           ))}
         </div>

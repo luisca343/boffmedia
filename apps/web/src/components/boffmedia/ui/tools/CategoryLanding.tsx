@@ -10,7 +10,7 @@ import { TxSection } from "./TxSection"
 import { ArtImage } from "./ArtImage"
 import { Bleed } from "./ToolShell"
 import { buildCategory, hueStyle, type CategoryData, type ExtLinkData } from "./tools-data"
-import { useViewerRoles } from "@/services/useBoffSession"
+import { useToolAccessView } from "./ToolAccessProvider"
 
 // ── full-bleed game banner (real key-art image) ──────────────────────────────
 export function GameBanner({ cat }: { cat: CategoryData }) {
@@ -147,8 +147,8 @@ export function CategoryLanding({ slug }: { slug: string }) {
   const t = useTranslations()
   const tCat = useTranslations("toolsUi.category")
   const tHub = useTranslations("toolsUi.hub")
-  const roles = useViewerRoles()
-  const cat = React.useMemo(() => buildCategory(slug, t, roles), [slug, t, roles])
+  const view = useToolAccessView()
+  const cat = React.useMemo(() => buildCategory(slug, t, view), [slug, t, view])
   if (!cat) return null
 
   return (

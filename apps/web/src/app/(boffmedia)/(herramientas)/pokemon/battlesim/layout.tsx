@@ -1,5 +1,6 @@
 import { Suspense } from "react"
 
+import { ToolGate } from "@/app/(boffmedia)/(herramientas)/_components/ToolGate"
 import { BsimRouted } from "./_components/BsimRouted"
 
 /**
@@ -18,12 +19,12 @@ import { BsimRouted } from "./_components/BsimRouted"
  */
 export default function BattlesimLayout({ children }: { children: React.ReactNode }) {
   return (
-    <>
+    <ToolGate id="pokemon.battlesim">
       {/* `useSearchParams` inside — Next requires a boundary for it. */}
       <Suspense>
         <BsimRouted />
       </Suspense>
       {children}
-    </>
+    </ToolGate>
   )
 }

@@ -1,9 +1,12 @@
 import type { Metadata } from "next"
+import { gatedMetadata } from "@/app/(boffmedia)/(herramientas)/_components/gatedMetadata"
 import { getTranslations } from "next-intl/server"
 
 export async function generateMetadata(): Promise<Metadata> {
-  const t = await getTranslations("pageMeta.herramientas")
-  return { title: t("battlesimShowdown.title"), description: t("battlesimShowdown.description") }
+  return gatedMetadata("pokemon.battlesim", async () => {
+    const t = await getTranslations("pageMeta.herramientas")
+    return { title: t("battlesimShowdown.title"), description: t("battlesimShowdown.description") }
+  })
 }
 
 // The route exists for SEO and for shareable links, and for nothing else: the

@@ -17,6 +17,8 @@ interface Props {
   recent: RecentUpdate[]
   loggedIn: boolean
   go: (view: "cartas" | "coleccion" | "sobres") => void
+  /** Hides jump actions to sub-tools the viewer cannot open. Absent = all allowed. */
+  can?: (view: "cartas" | "coleccion" | "sobres") => boolean
   onGallery: (username: string) => void
 }
 
@@ -24,7 +26,7 @@ function isEx(name: string): boolean {
   return /\bex\b/i.test(name)
 }
 
-export function PanelView({ data, owned, effective, recent, loggedIn, go, onGallery }: Props) {
+export function PanelView({ data, owned, effective, recent, loggedIn, go, can = () => true, onGallery }: Props) {
   const t = useToolT(TCGP_NS)
   const locale = useLocale()
   const [user, setUser] = useState("")
@@ -57,9 +59,9 @@ export function PanelView({ data, owned, effective, recent, loggedIn, go, onGall
           </h1>
           <p className="mt-2 max-w-[52ch] text-[0.9375rem] leading-relaxed text-txt-muted">{t("app.panel.lead")}</p>
           <div className="mt-[1.125rem] flex flex-wrap gap-[0.625rem]">
-            <Button variant="pri" icon="cards" onClick={() => go("cartas")}>{t("app.panel.exploreCards")}</Button>
-            <Button icon="grid" onClick={() => go("coleccion")}>{t("app.panel.myCollection")}</Button>
-            <Button variant="ghost" icon="inbox" iconRight="arrow" onClick={() => go("sobres")}>{t("app.panel.openPacks")}</Button>
+            {can("cartas") && <Button variant="pri" icon="cards" onClick={() => go("cartas")}>{t("app.panel.exploreCards")}</Button>}
+            {can("coleccion") && <Button icon="grid" onClick={() => go("coleccion")}>{t("app.panel.myCollection")}</Button>}
+            {can("sobres") && <Button variant="ghost" icon="inbox" iconRight="arrow" onClick={() => go("sobres")}>{t("app.panel.openPacks")}</Button>}
           </div>
         </div>
       </div>
@@ -75,7 +77,7 @@ export function PanelView({ data, owned, effective, recent, loggedIn, go, onGall
 
       <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[1.5fr_1fr]">
         <div className="grid gap-5">
-          <Panel title={t("app.panel.progressBySet")} aside={<Button size="sm" variant="ghost" iconRight="arrow" onClick={() => go("coleccion")}>{t("app.panel.viewCollection")}</Button>}>
+          <Panel title={t("app.panel.progressBySet")} aside={can("coleccion") ? <Button size="sm" variant="ghost" iconRight="arrow" onClick={() => go("coleccion")}>{t("app.panel.viewCollection")}</Button> : undefined}>
             <div className="grid gap-4">
               {data.sets.map((s) => {
                 const have = s.cards.filter((c) => effective(c.id) > 0).length

@@ -18,8 +18,9 @@ import {
   getTool,
   getToolHost,
   listTools,
+  useIsToolAccessible,
+  useToolAccessView,
   useToolOnline,
-  useToolSession,
   type ToolDomain,
   type ToolManifest,
 } from "@boffmedia/tool-kit"
@@ -72,12 +73,12 @@ export function Tools() {
   // was drawn. What this buys is a grid that does not advertise a door this
   // account cannot open. An offline restore carries no roles, so a role-gated
   // tool stays hidden until a live session says otherwise.
-  const roles = useToolSession().user?.roles
+  const { roles, access } = useToolAccessView()
 
   // The registry is populated by the import-time side effect in `tool-host.ts`'s
   // sibling registration (see main.tsx) — reading it in a memo keeps the sort
   // out of every render.
-  const tools = useMemo(() => listTools({ roles }).filter(supported), [roles])
+  const tools = useMemo(() => listTools({ roles, access }).filter(supported), [roles, access])
 
   // The manifest carries message KEYS; the cards want display text. Resolving
   // once here is also what makes the search work on what the player can see
@@ -178,6 +179,7 @@ export function ToolView() {
   const { selectedToolId, go } = useApp()
   const online = useToolOnline()
   const tool = selectedToolId ? getTool(selectedToolId) : undefined
+  const accessible = useIsToolAccessible(selectedToolId ?? "")
 
   // Only a desktop host with a manifest that opts in ever prefetches anything
   // — dev:renderer reaches the loose tree through the Vite proxy, and the web
@@ -197,6 +199,30 @@ export function ToolView() {
         >
           {t("back")}
         </button>
+      </div>
+    )
+  }
+
+  // An admin switch can flip while the tool is open. Say so inside the normal
+  // layout, with a way back, rather than closing it under the player's hands.
+  if (!accessible) {
+    return (
+      <div className="flex h-full min-h-0 flex-col">
+        <SectionBar
+          bordered
+          label={t("back")}
+          onBack={() => go("tools")}
+          title={tRoot(tool.titleKey)}
+        />
+        <div className="p-6">
+          <Empty icon="alert" title={t("unavailableTitle")} lead={t("unavailableBody")} />
+          <button
+            onClick={() => go("tools")}
+            className="mt-3 text-sm text-accent hover:underline"
+          >
+            {t("back")}
+          </button>
+        </div>
       </div>
     )
   }

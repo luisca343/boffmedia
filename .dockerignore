@@ -6,6 +6,8 @@
 .env
 .env.*
 !.env.example
+apps/web/.env*
+!apps/web/.env.example
 
 # Build outputs
 dist/

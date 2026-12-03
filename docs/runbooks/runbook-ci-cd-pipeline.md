@@ -1,126 +1,74 @@
-# Runbook: GitLab CI/CD Pipeline
+# Desplegar Boffmedia con GitHub Actions y GitLab
 
-> **Status**: Validate stage working. Build stage failing — under investigation. Deploy stage untested.  
-> **Last updated**: 2026-05-17  
-> **BookStack target**: Infrastructure → DevOps → Runbooks → CI/CD Pipeline
+Los dos pipelines compilan desde el SHA del job, lo guardan en la etiqueta OCI
+`org.opencontainers.image.revision` y despliegan con
+`/opt/scripts/deploy.sh`. GitHub etiqueta sus imágenes
+`github-<run_number>-<run_attempt>` y GitLab usa `gitlab-<job_id>`.
 
----
+## Preparar el host
 
-## Overview
+1. Instala la versión candidata de `scripts/deploy/deploy.sh` en la ruta
+   `/opt/scripts/deploy.sh` del host con permiso de ejecución.
+2. Confirma los montajes `/mnt/public` y `/mnt/laboon`, el archivo privado
+   `/etc/boffmedia/api.env` y el de web `/docker/config/boffmedia/web.env`.
+   API usa el montaje de recursos del contenedor activo o el que indique
+   `API_PUBLIC_DIR`; si no hay ninguno, usa `/mnt/public`.
+   Comprueba que el proxy de Socket.IO apunta al puerto publicado por el
+   script. Su valor por defecto es 34304 y se deriva de `SOCKET_PORT` en la
+   configuración de la API. El host puede indicar `API_SOCKET_HOST_PORT`.
+3. Conserva los digests activos y verifica una copia restaurable de las bases.
+   Compara el esquema y `__drizzle_migrations` con el journal del candidato.
+   Ensaya las migraciones pendientes sobre la copia y aplícalas en la ventana
+   de release. El SQL de backfill solo registra migraciones ya aplicadas.
+4. Si Discord corre en un contenedor separado, confirma
+   `DISCORD_BOT_ENABLED=false` en la API y el token del bot en su entorno.
+   El script comprueba la configuración de la API antes de iniciar otro bot.
 
-Three-stage pipeline: validate → build → deploy.
+## Configuración de los pipelines
 
-| Stage | Jobs | Trigger | Status |
-|---|---|---|---|
-| validate | `lint-typecheck` | Every push to master, every MR, every tag | ✅ Working |
-| build | `build-web`, `build-api` | Master (file changes) or tag | ⚠ Failing — under investigation |
-| deploy | `deploy-web`, `deploy-api` | Git tags only (Option B) | ⏳ Untested — depends on build |
-
-**Deploy strategy**: Option B — manual Git tag. Merges to master do not deploy automatically. To release:
-```bash
-git tag v1.2.3 && git push origin v1.2.3
-```
-
----
-
-## Pipeline file
-
-Location: `.gitlab-ci.yml` in the repo root.
-
-### Stage: validate
-
-Runs `tsc --noEmit` for both `api` and `web`. Blocks build if typecheck fails.
-
-- Runs on: master pushes, MRs, tags
-- Image: `node:20-alpine`
-- Runner tag: `docker`
-- Cache: `pnpm-lock.yaml`-keyed pnpm store
-
-### Stage: build
-
-Docker build + push to Docker Hub. Two jobs run in parallel:
-
-| Job | Image tag | Dockerfile |
-|---|---|---|
-| `build-api` | `luisca343/boffmedia-server2:latest` + `:{CI_PIPELINE_IID}` | `apps/api/Dockerfile` |
-| `build-web` | `luisca343/boffmedia-web2:latest` + `:{CI_PIPELINE_IID}` | `apps/web/Dockerfile` |
-
-Web build injects env vars from GitLab CI/CD variables into `.env.production.local` before building.
-
-### Stage: deploy
-
-SSH into the production server, pull the new image, restart the container.
-
-| Job | Container restarted |
+| Destino | Valores |
 |---|---|
-| `deploy-api` | `boffmedia-server` |
-| `deploy-web` | `boffmedia-web` |
+| Secretos de despliegue en ambos sistemas | `DOCKERHUB_USERNAME`, `DOCKERHUB_TOKEN`, `DEPLOY_HOST`, `SSH_PRIVATE_KEY` en base64, `DEPLOY_KNOWN_HOSTS` con la clave pública SSH del host verificada por otro canal. |
+| Compilación web | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `NEXTAUTH_SECRET`, `NEXTAUTH_URL`, `NEXT_PUBLIC_API`, `NEXT_PUBLIC_SOCKET_URL`, `NEXT_PUBLIC_URL`, `NEXT_PUBLIC_MC_WORLD`. Para Twitch, `NEXT_PUBLIC_TWITCH_CLIENT_ID` y `TWITCH_CLIENT_SECRET`. El nombre antiguo `NEXT_PUBLIC_TWITCH_CLIENT_SECRET` sigue admitido como origen del secreto de servidor. |
+| Configuración pública | `NEXT_PUBLIC_ENV` y `NEXT_PUBLIC_STATIC_URL` son opcionales. En GitHub pueden ser variables del repositorio. Usa las URL del entorno correspondiente. |
+| GitHub Actions para escritorio | `TAURI_SIGNING_PRIVATE_KEY` con el contenido de la clave y `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` si la clave tiene contraseña. El operador necesita acceso al panel de releases y 2FA configurado. |
+| GitHub Actions para Playwright | `BASE_URL` del entorno de pruebas, `NEXT_PUBLIC_API`, `NEXT_PUBLIC_MC_WORLD`, `TEST_USERNAME`, `TEST_PASSWORD`, `TEST_ADMIN_USERNAME` y `TEST_ADMIN_PASSWORD`. Los recorridos autenticados escriben en el entorno indicado. |
+| Runtime | Consulta las plantillas de [API](../../apps/api/.env.example) y [web](../../apps/web/.env.example). La clave TOTP `SECRET_ENCRYPTION_KEY`, los secretos de sesión y las credenciales de las bases existentes deben corresponder al entorno. |
 
-Each deploy job only needs its own build job (`needs: build-api` / `needs: build-web`).
+El archivo de configuración que se usa al compilar web entra como secreto de
+BuildKit. El servidor obtiene sus secretos de ejecución del archivo
+`web.env` montado. Los valores `NEXT_PUBLIC_*` quedan compilados en el
+cliente.
 
----
+## Orden de publicación
 
-## GitLab CI/CD variables required
+1. Confirma `Validate` y `Tests` de GitHub sobre el SHA de publicación,
+   incluida la integración MySQL, y revisa Playwright. Los jobs de GitLab
+   también ejecutan lint, tipos y pruebas unitarias antes de construir.
+2. Si se va a publicar en un orden controlado, configura
+   `BOFFMEDIA_AUTO_DEPLOY=false` en GitHub antes de integrar en `master`.
+   Es una variable del repositorio, y conserva disponibles los despachos
+   manuales. Los dos sistemas pueden construir desde el mismo SHA.
+3. En **GitHub**, lanza **Deploy API**, confirma el SHA, la salud de MySQL,
+   descargas y Discord, y después lanza **Deploy Web** sobre el mismo SHA.
+   En **GitLab**, la etiqueta construye ambas imágenes. El job manual
+   `deploy-production` aplica API, Discord cuando corresponde, y web en ese
+   orden. Lanza una sola de esas vías para aplicar un candidato en el host.
+4. Comprueba los digest en ejecución, el socket, la web y el catálogo de
+   escritorio desde fuera del host. Registra el resultado en
+   [Evidencia de despliegue](../guia/despliegues.md).
+5. Para publicar el instalador Windows, sigue
+   [Publicar Boffmedia App](../../apps/desktop/docs/RELEASING.md).
 
-| Variable | Type | Notes |
-|---|---|---|
-| `DOCKERHUB_TOKEN` | Variable (masked) | Docker Hub access token |
-| `DOCKERHUB_USERNAME` | Variable | `luisca343` |
-| `SSH_PRIVATE_KEY` | File or Variable (protected) | Ed25519 private key for deploy SSH — see below |
-| `DEPLOY_HOST` | Variable (protected) | Production server IP: `148.251.3.244` |
-| `GOOGLE_CLIENT_ID` | Variable | Web build env |
-| `GOOGLE_CLIENT_SECRET` | Variable (masked) | Web build env |
-| `NEXT_PUBLIC_API` | Variable | Web build env |
-| `NEXT_PUBLIC_SOCKET_URL` | Variable | Web build env |
-| `NEXT_PUBLIC_MC_WORLD` | Variable | Web build env |
-| `NEXT_PUBLIC_URL` | Variable | Web build env |
-| `SECRET` | Variable (masked) | Web build env |
-| `NEXTAUTH_SECRET` | Variable (masked) | Web build env |
-| `NEXTAUTH_URL` | Variable | Web build env |
-| `NEXT_PUBLIC_TWITCH_CLIENT_ID` | Variable | Web build env |
-| `NEXT_PUBLIC_TWITCH_CLIENT_SECRET` | Variable (masked) | Web build env |
+## Recuperar un despliegue
 
----
+El script conserva el contenedor previo con sus montajes y entorno hasta que
+el candidato esté listo. Si el arranque o la comprobación fallan, recupera ese
+contenedor y devuelve un error al pipeline. En la API revisa el contenido de
+`/health` y el catálogo de descargas, además del healthcheck de Docker.
 
-## SSH deploy key setup
-
-The deploy uses an Ed25519 key pair. To set up on a new server:
-
-```bash
-# Generate key pair (run locally)
-ssh-keygen -t ed25519 -C "gitlab-ci-deploy" -f ~/.ssh/gitlab_deploy_key -N ""
-
-# Add public key to server
-ssh root@148.251.3.244 "mkdir -p ~/.ssh && chmod 700 ~/.ssh"
-cat ~/.ssh/gitlab_deploy_key.pub | ssh root@148.251.3.244 "cat >> ~/.ssh/authorized_keys && chmod 600 ~/.ssh/authorized_keys"
-
-# Add private key to GitLab
-# Settings → CI/CD → Variables → SSH_PRIVATE_KEY → Type: File, Protected: yes
-```
-
-> **GitLab gotcha**: SSH private keys cannot be Masked (contain characters outside the allowed set). Set the variable type to **File** or leave Masked unchecked — Protected is sufficient.
-
----
-
-## Rollback procedure
-
-To roll back to a previous image:
-
-```bash
-# Option 1 — SSH and pull a specific pipeline IID tag
-ssh root@148.251.3.244 \
-  "docker pull luisca343/boffmedia-server2:1234 && \
-   docker stop boffmedia-server && \
-   docker run -d --name boffmedia-server luisca343/boffmedia-server2:1234"
-
-# Option 2 — Re-run the deploy job from a previous pipeline in GitLab UI
-# CI/CD → Pipelines → find previous passing pipeline → re-run deploy-api
-```
-
----
-
-## Known issues / pending
-
-- **Build stage failing** (as of v0.0.2, 2026-05-17) — Docker build jobs failing for both web and api. Root cause under investigation. Validate stage passes cleanly.
-- **Deploy stage untested** — will be verified once build stage is fixed
-- **Web build env vars** — confirm all `NEXT_PUBLIC_*` variables are set in GitLab before build can succeed
+Si hay que recuperar una revisión tras un despliegue completado, verifica
+primero la compatibilidad con el esquema activo y usa
+`/opt/scripts/deploy.sh <servicio> <etiqueta-anterior>`. Comprueba qué imagen
+quedó en ejecución y registra su digest. La recuperación de una release de
+escritorio se realiza desde el panel.

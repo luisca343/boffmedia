@@ -23,7 +23,7 @@
  */
 
 /** API areas migrated to the query layer. Adding one here is the opt-in. */
-export const QUERY_DOMAINS = ["events", "forum", "profile"] as const
+export const QUERY_DOMAINS = ["events", "forum", "profile", "tool-access"] as const
 export type QueryDomain = (typeof QUERY_DOMAINS)[number]
 
 /** Values usable as a path identifier inside a key. */

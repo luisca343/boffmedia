@@ -86,6 +86,15 @@ export { getTool, isToolVisibleTo, listTools, registerTools } from "./registry";
 export type { ToolDomain, ToolLayout, ToolManifest } from "./registry";
 
 export {
+  ToolAccessContext,
+  ToolAccessProvider,
+  useIsToolAccessible,
+  useToolAccessView,
+} from "./access";
+export type { ToolAccessView } from "./access";
+export type { ToolAccessMap, ToolAccessState, ToolId } from "@boffmedia/tool-access";
+
+export {
   createWebApi,
   createWebApiUrl,
   createWebNetwork,

@@ -78,13 +78,15 @@ function flatten(node: unknown, prefix: string, out: Dict): Dict {
 // stopped being readable, and adding one more meant re-indenting all of it.
 // Order is bottom-up — last flattened wins.
 const CATALOGS = [
-  toolsHytaleMessages,
-  toolsMinecraftMessages,
-  toolsMhwildsMessages,
-  toolsPokemonMessages,
-  toolsMewgenicsMessages,
-  toolsMiscMessages,
-  toolsBattlesimMessages,
+  ...(import.meta.env.MODE === "launcher" ? [] : [
+    toolsHytaleMessages,
+    toolsMinecraftMessages,
+    toolsMhwildsMessages,
+    toolsPokemonMessages,
+    toolsMewgenicsMessages,
+    toolsMiscMessages,
+    toolsBattlesimMessages,
+  ]),
   uiMessages,
   messages,
 ] as const

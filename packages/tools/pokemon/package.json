@@ -15,6 +15,7 @@
     "@boffmedia/asset-paths": "workspace:*",
     "@boffmedia/battle-core": "workspace:*",
     "@boffmedia/pokemon-identity": "workspace:*",
+    "@boffmedia/tool-access": "workspace:*",
     "@boffmedia/shared": "workspace:*",
     "@boffmedia/tool-kit": "workspace:*",
     "@boffmedia/ui": "workspace:*",

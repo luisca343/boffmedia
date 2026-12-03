@@ -5,17 +5,6 @@
 // Import-time side effect, exactly like `./i18n` — call it once at bootstrap,
 // before any tool renders.
 
-// The MANIFEST module, not the package barrel: the barrel eagerly re-exports
-// the tool components and the schematic UI kit, which drags three.js into the
-// startup chunk. `./tools` only holds the declarative manifests plus their
-// `lazy()` component references, so the heavy code stays behind the split.
-import { hytaleTools } from "@boffmedia/tools-hytale/tools"
-import { minecraftTools } from "@boffmedia/tools-minecraft/tools"
-import { mhwildsTools } from "@boffmedia/tools-mhwilds/tools"
-import { pokemonTools } from "@boffmedia/tools-pokemon/tools"
-import { mewgenicsTools } from "@boffmedia/tools-mewgenics/tools"
-import { miscTools } from "@boffmedia/tools-misc/tools"
-import { battlesimToolsFor } from "@boffmedia/tools-battlesim/tools"
 import {
   configureToolHost,
   createToolSession,
@@ -24,7 +13,6 @@ import {
   createWebStorage,
   getToolHost,
   listTools,
-  registerTools,
   webSaveFile,
   ToolApiError,
   retryToolApiRequest,
@@ -64,6 +52,7 @@ import {
   toolOutboxPending,
   webBaseUrl,
 } from "./runtime"
+import { getToolAccessSnapshot } from "./services/toolAccess"
 import { isBundledAsset } from "./bundled-assets.generated"
 
 /** 4 MiB — big enough that per-chunk IPC overhead disappears against disk
@@ -529,20 +518,6 @@ configureToolHost({
 // Rust answers. Blocking boot on a url builder would be the wrong trade.
 void loadToolApiBaseUrl()
 
-// The Tools hub renders from the registry, so a domain package becomes visible
-// by being registered here and nowhere else.
-registerTools([
-  ...hytaleTools,
-  ...minecraftTools,
-  ...mhwildsTools,
-  ...pokemonTools,
-  ...mewgenicsTools,
-  ...miscTools,
-  // D5: showdownProxy false — the PS relay is a website-only arrangement,
-  // and this makes its screens unreachable here rather than merely unlisted.
-  ...battlesimToolsFor({ showdownProxy: false }),
-])
-
 // Dev-only console handle for the capabilities: it exercises a capability
 // directly, without having to drive a tool UI to the screen that happens to use
 // it. Stripped from release bundles by the `import.meta.env.DEV` guard (Vite
@@ -568,7 +543,11 @@ if (import.meta.env.DEV) {
     // is absent here for the same reason it is absent there — not registered
     // is a different fault from not visible, and conflating them sends you
     // looking in the wrong file.
-    tools: () => listTools({ roles: getToolHost().session.user()?.roles }).map((t) => t.id),
+    tools: () =>
+      listTools({
+        roles: getToolHost().session.user()?.roles,
+        access: getToolAccessSnapshot() ?? undefined,
+      }).map((t) => t.id),
     // The offline data seam, exercisable without a tool that writes yet.
     db: (ns: string) => getToolHost().data.db(ns),
     outbox: (ns: string) => getToolHost().data.outbox(ns),

@@ -1,5 +1,5 @@
 # Build from the monorepo root:
-#   docker build -f apps/web/Dockerfile -t boffmedia-web .
+#   docker build --secret id=web_env,src=apps/web/.env.production.local -f apps/web/Dockerfile -t boffmedia-web .
 
 FROM node:24-alpine AS base
 RUN apk add --no-cache libc6-compat
@@ -30,6 +30,8 @@ COPY packages/tools/misc/package.json ./packages/tools/misc/
 COPY packages/tools/pokemon/package.json ./packages/tools/pokemon/
 # Whole package: its `prepare` script builds on install (see apps/api/Dockerfile).
 COPY packages/pack-schema ./packages/pack-schema
+# tool-access is dual-built on install too (CJS for the API), so copy it whole.
+COPY packages/tool-access ./packages/tool-access
 # Same reason as pack-schema above: asset-paths compiles on install.
 COPY packages/asset-paths ./packages/asset-paths
 COPY apps/web/package.json ./apps/web/
@@ -54,7 +56,9 @@ COPY apps/web ./apps/web
 
 ENV NEXT_TELEMETRY_DISABLED=1
 
-RUN pnpm --filter web build
+ARG WEB_CONFIG_HASH
+RUN --mount=type=secret,id=web_env,target=/app/apps/web/.env.production.local,required=true \
+    pnpm --filter web build
 
 # ---- Production image ----
 FROM base AS runner

@@ -1,11 +1,14 @@
-import { getGameEntry, getToolHref, toolsVisibleTo } from "@/data/games"
+import { getGameEntry, getToolHref, toolsVisibleTo, type ToolAccessView } from "@/data/games"
 import { hubConfig } from "@/data/hub"
 import { HUB_SLUGS } from "@/components/boffmedia/ui/tools/tools-data"
 import type { IconName } from "@boffmedia/ui"
+import { canViewerAccessTool, type ToolId } from "@boffmedia/tool-access"
 
 export interface NavItem {
   label: string
   href: string
+  /** Access-catalog id; the item is dropped from menus when the tool is hidden. */
+  toolId?: ToolId
   icon?: IconName
   iconSrc?: string
 }
@@ -43,7 +46,7 @@ export const PRIMARY_NAV: NavEntry[] = [
  * routes and names) — adding a game/tool there updates this menu, the hub,
  * the category landings and the shell sidebar together.
  */
-export function buildToolsSections(t: T, roles?: readonly string[]): NavSection[] {
+export function buildToolsSections(t: T, view: ToolAccessView = {}): NavSection[] {
   return HUB_SLUGS.flatMap((slug) => {
     const game = getGameEntry(slug)
     const hub = hubConfig[slug]
@@ -57,7 +60,7 @@ export function buildToolsSections(t: T, roles?: readonly string[]): NavSection[
           .map((c) => ({
             name: t(c.nameKey),
             href: c.href,
-            items: toolsVisibleTo(c.tools, roles)
+            items: toolsVisibleTo(c.tools, view)
               .filter((tool) => tool.showInSidebar !== false)
               .map((tool) => ({
                 label: t(tool.nameKey),
@@ -73,8 +76,8 @@ export function buildToolsSections(t: T, roles?: readonly string[]): NavSection[
   })
 }
 
-export function buildComunidadSections(t: T): NavSection[] {
-  return [
+export function buildComunidadSections(t: T, view: ToolAccessView = {}): NavSection[] {
+  const sections: NavSection[] = [
     {
       title: t("nav.v3.sections.competition"),
       href: "/clasificacion",
@@ -89,7 +92,7 @@ export function buildComunidadSections(t: T): NavSection[] {
       href: "/eventos",
       items: [
         { label: t("nav.v3.items.events"), href: "/eventos", icon: "trophy" },
-        { label: t("nav.v3.items.raffles"), href: getToolHref("otros", "sorteos"), icon: "gift" },
+        { label: t("nav.v3.items.raffles"), href: getToolHref("otros", "sorteos"), icon: "gift", toolId: "misc.sorteos" },
       ],
     },
     {
@@ -98,6 +101,10 @@ export function buildComunidadSections(t: T): NavSection[] {
       items: [{ label: t("nav.v3.items.app"), href: "/app", icon: "download" }],
     },
   ]
+  return sections.map((section) => ({
+    ...section,
+    items: section.items.filter((item) => !item.toolId || canViewerAccessTool(item.toolId, view)),
+  }))
 }
 
 export interface FooterLink {
@@ -105,6 +112,7 @@ export interface FooterLink {
   href?: string
   labelKey: string
   external?: boolean
+  toolId?: ToolId
 }
 
 export const FOOTER_COLS: { titleKey: string; links: FooterLink[] }[] = [
@@ -122,7 +130,7 @@ export const FOOTER_COLS: { titleKey: string; links: FooterLink[] }[] = [
     titleKey: "community",
     links: [
       { href: "https://discord.gg/TWqjNHQz7d", labelKey: "discord", external: true },
-      { route: getToolHref("otros", "sorteos"), labelKey: "raffles" },
+      { route: getToolHref("otros", "sorteos"), labelKey: "raffles", toolId: "misc.sorteos" },
     ],
   },
   {

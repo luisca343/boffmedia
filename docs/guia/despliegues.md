@@ -18,6 +18,19 @@ Para cada publicación, registra producto, canal, entorno, fecha con zona horari
 
 La pre-release `648220a9a` acredita integración en Git. Las publicaciones quedan pendientes de fuentes operativas. Al preparar la release, añade las primeras filas con evidencia y enlázalas desde el changelog o el runbook del producto.
 
+La candidata para la primera publicación oficial se prepara en
+`boffmedia-v2/pre-release-0.10.0`. Boffmedia App 0.10.0 distribuye el launcher
+Windows x64. Usa el [runbook de los dos pipelines](../runbooks/runbook-ci-cd-pipeline.md)
+para secuenciar API, Discord y web, y registra la prueba del instalador firmado
+antes de publicar el feed.
+
+El 03-12-2026 se conciliaron y aplicaron `0005_desktop_artifact_storage_id` y
+`0006_pack_blob_upload_usage` en la base de preproducción `bofftest`. El
+journal y las estructuras de ambas migraciones quedaron verificados. El
+catálogo público de Ficuslab respondió 200 con una lista vacía y el feed
+versionado respondió 204. El alias `latest` se verifica después de desplegar
+la corrección de la API candidata.
+
 El [changelog](../../CHANGELOG.md) acredita la descripción de los cambios. Para confirmar qué recibe un usuario, añade fecha, canal y artefacto de la publicación al registro de la superficie correspondiente.
 
 ## Superficies y operación

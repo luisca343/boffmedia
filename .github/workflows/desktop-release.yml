@@ -1,25 +1,10 @@
 name: Desktop App Release
 
-# Builds the Boffmedia App on Windows, signs the updater artifact, and uploads it
-# to the API as a DRAFT release. Publishing to the feed stays a deliberate act:
-# by default this leaves the release unpublished so a human reviews it in the
-# admin portal; set `publish: true` to publish in the same run.
-#
-# Windows is mandatory (RELEASING §3.4): WebView2 is what users run, and the
-# updater's `ring`/`zstd-sys` need MSVC's lib.exe — cross-compiling is not an
-# option. There is NO service API key (RELEASING §3.3): the run logs in as a
-# dedicated BOFF_ADMIN user to mint a 1h JWT, so store the username/password as
-# secrets, never a pre-issued token.
-#
-# Code signing is intentionally NOT done here (1.0 ships unsigned): the artifact
-# is minisign-signed for the updater only. The published SHA-512 on /app is
-# what lets anyone verify the download until an Authenticode cert is added.
-
 on:
   workflow_dispatch:
     inputs:
       version:
-        description: "Semver to release (must match src-tauri/tauri.conf.json)"
+        description: "Semver to release (must match the checked-out app version)"
         required: true
         type: string
       environment:
@@ -30,38 +15,25 @@ on:
         options:
           - dev
           - prod
-      notes:
-        description: "Release notes for the update banner. Blank = use this version's CHANGELOG.md section."
-        required: false
-        default: ""
-        type: string
-      publish:
-        description: "Publish to the feed immediately (otherwise leave as draft)"
-        required: false
-        default: false
-        type: boolean
+
+permissions:
+  contents: read
 
 concurrency:
   group: desktop-release
   cancel-in-progress: false
 
 jobs:
-  build-and-upload:
+  build:
     runs-on: windows-latest
     env:
-      # The target key the feed indexes by ({os}-{arch}); the only platform 1.0 ships.
-      TARGET: windows-x86_64
-      # Runtime + compiled host must agree (RELEASING §3.1): prod → api.boffmedia.es,
-      # anything else → the dev API. The build command below picks the matching profile.
-      BOFF_API_URL: ${{ github.event.inputs.environment == 'prod' && 'https://api.boffmedia.es' || 'https://api.ficuslab.es' }}
+      BOFF_API_URL: ${{ inputs.environment == 'prod' && 'https://api.boffmedia.es' || 'https://api.ficuslab.es' }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
       - name: Set up pnpm
         uses: pnpm/action-setup@v4
-        with:
-          version: 10.24.0
 
       - name: Set up Node
         uses: actions/setup-node@v4
@@ -80,96 +52,48 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      # X9. Both checks are BEFORE the build on purpose: the Windows Tauri build
-      # is ~20 minutes, and a release with no notes or a drifted version number
-      # should fail in ten seconds, not at the upload step.
-      - name: Verify the tag matches tauri.conf.json
-        shell: bash
-        run: |
-          conf_version=$(node -p "require('./apps/desktop/src-tauri/tauri.conf.json').version")
-          if [ "$conf_version" != "${{ github.event.inputs.version }}" ]; then
-            echo "::error::tauri.conf.json version ($conf_version) != requested (${{ github.event.inputs.version }}). Bump it first (RELEASING §4.1)."
-            exit 1
-          fi
-          # ...and that package.json and Cargo.toml agree with it. The check
-          # above only ever compared ONE of the three files to the input, so
-          # a Cargo.toml left behind shipped a binary reporting a version the
-          # feed has never heard of.
-          node scripts/release-notes.mjs --check-versions
-
-      - name: Verify this version has release notes
-        shell: bash
-        run: node scripts/release-notes.mjs --check "${{ github.event.inputs.version }}"
-
-      - name: Build + sign (Tauri)
+      - name: Verify the version and release notes
+        shell: pwsh
         env:
-          # createUpdaterArtifacts is already true, so this emits the .exe and its .sig.
-          # Without the key there is no .sig and nothing to upload (RELEASING §3).
+          REQUESTED_VERSION: ${{ inputs.version }}
+        run: |
+          $conf = Get-Content apps/desktop/src-tauri/tauri.conf.json -Raw | ConvertFrom-Json
+          if ($conf.version -cne $env:REQUESTED_VERSION) {
+            throw "Requested version must match tauri.conf.json ($($conf.version))."
+          }
+          node scripts/release-notes.mjs --check-versions
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          node scripts/release-notes.mjs --check $env:REQUESTED_VERSION
+
+      - name: Build and sign the Windows installer
+        env:
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
-        run: >
-          pnpm --filter desktop
-          ${{ github.event.inputs.environment == 'prod' && 'build:prod' || 'build' }}
+        run: pnpm --filter desktop ${{ inputs.environment == 'prod' && 'build:prod' || 'build' }} --bundles nsis
 
-      - name: Upload draft (and optionally publish)
-        shell: bash
-        env:
-          BOFF_ADMIN_USERNAME: ${{ secrets.BOFF_ADMIN_USERNAME }}
-          BOFF_ADMIN_PASSWORD: ${{ secrets.BOFF_ADMIN_PASSWORD }}
-          VERSION: ${{ github.event.inputs.version }}
-          NOTES: ${{ github.event.inputs.notes }}
-          PUBLISH: ${{ github.event.inputs.publish }}
+      - name: Record the installer and signature
+        id: bundle
+        shell: pwsh
         run: |
-          set -euo pipefail
-          # Blank notes fall back to CHANGELOG.md, which is the point of X9: the
-          # text users see in the update banner comes from a file that was
-          # reviewed in a pull request, not from whatever was typed into the
-          # dispatch form at release time.
-          if [ -z "$NOTES" ]; then
-            NOTES=$(node scripts/release-notes.mjs --notes "$VERSION")
-            echo "Notes taken from CHANGELOG.md (${#NOTES} chars)."
-          fi
-          bundle="apps/desktop/src-tauri/target/release/bundle/nsis"
-          # productName is "Boffmedia App", so NSIS emits "Boffmedia App_<ver>_x64-setup.exe"
-          # (with a space). Glob on the stable suffix instead of the product name, so a
-          # future rename cannot silently break the release job again.
-          exe=$(ls "$bundle"/*_x64-setup.exe)
-          sig="$exe.sig"
-          [ -f "$exe" ] && [ -f "$sig" ] || { echo "::error::missing artifact or .sig in $bundle"; exit 1; }
-          echo "Artifact: $exe"
+          $bundleDir = 'apps/desktop/src-tauri/target/release/bundle/nsis'
+          $installers = @(Get-ChildItem -LiteralPath $bundleDir -Filter '*_x64-setup.exe' -File)
+          if ($installers.Count -ne 1) { throw 'Expected exactly one Windows x64 installer.' }
+          $installer = $installers[0]
+          $signature = "$($installer.FullName).sig"
+          if (!(Test-Path -LiteralPath $signature -PathType Leaf)) { throw 'Updater signature is missing.' }
+          "installer=$($installer.FullName)" >> $env:GITHUB_OUTPUT
+          "signature=$signature" >> $env:GITHUB_OUTPUT
+          $hash = (Get-FileHash -LiteralPath $installer.FullName -Algorithm SHA512).Hash
+          "Installer SHA-512: $hash" >> $env:GITHUB_STEP_SUMMARY
+          'Upload the installer and signature in Admin → Releases using the 2FA prompt.' >> $env:GITHUB_STEP_SUMMARY
 
-          # Log in for a fresh 1h admin JWT (RELEASING §3.3). Response is enveloped:
-          # the token lives at .data.access_token, and a POST returns 201, so check
-          # `success`, not the status code.
-          login=$(curl -sS -X POST "$BOFF_API_URL/auth/login" \
-            -H 'Content-Type: application/json' \
-            -d "{\"username\":\"$BOFF_ADMIN_USERNAME\",\"password\":\"$BOFF_ADMIN_PASSWORD\"}")
-          if [ "$(echo "$login" | jq -r '.success')" != "true" ]; then
-            echo "::error::login failed"; exit 1
-          fi
-          token=$(echo "$login" | jq -r '.data.access_token')
-
-          # Raw octet-stream body, sha512 computed server-side (RELEASING §4.3).
-          upload=$(curl -sS -X POST \
-            "$BOFF_API_URL/desktop/admin/releases?version=$VERSION&target=$TARGET&notes=$(jq -rn --arg n "$NOTES" '$n|@uri')" \
-            -H "Authorization: Bearer $token" \
-            -H "Content-Type: application/octet-stream" \
-            -H "X-Updater-Signature: $(cat "$sig")" \
-            -H "X-Artifact-Filename: $(basename "$exe")" \
-            --data-binary "@$exe")
-          if [ "$(echo "$upload" | jq -r '.success')" != "true" ]; then
-            echo "::error::upload failed: $upload"; exit 1
-          fi
-          id=$(echo "$upload" | jq -r '.data.id')
-          echo "Uploaded draft release $id"
-
-          if [ "$PUBLISH" = "true" ]; then
-            pub=$(curl -sS -X POST "$BOFF_API_URL/desktop/admin/releases/$id/publish" \
-              -H "Authorization: Bearer $token")
-            if [ "$(echo "$pub" | jq -r '.success')" != "true" ]; then
-              echo "::error::publish failed: $pub"; exit 1
-            fi
-            echo "Published $VERSION to the $TARGET feed."
-          else
-            echo "Left as draft. Review and publish it from the admin portal."
-          fi
+      # The release API requires a fresh second factor when uploading or
+      # publishing. The operator performs those actions in the admin console.
+      - name: Upload signed bundle for the operator
+        uses: actions/upload-artifact@v4
+        with:
+          name: boffmedia-app-${{ inputs.version }}-windows-x86_64-${{ inputs.environment }}
+          path: |
+            ${{ steps.bundle.outputs.installer }}
+            ${{ steps.bundle.outputs.signature }}
+          if-no-files-found: error

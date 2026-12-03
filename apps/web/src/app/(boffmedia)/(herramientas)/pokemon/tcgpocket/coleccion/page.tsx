@@ -1,11 +1,14 @@
 import type { Metadata } from "next"
+import { gatedMetadata } from "@/app/(boffmedia)/(herramientas)/_components/gatedMetadata"
 import { getTranslations } from "next-intl/server"
 import { Suspense } from "react"
 import { TcgpRouted } from "../_components/TcgpRouted"
 
 export async function generateMetadata(): Promise<Metadata> {
-  const t = await getTranslations("pageMeta.herramientas")
-  return { title: t("tcgpocketColeccion.title"), description: t("tcgpocketColeccion.description") }
+  return gatedMetadata("pokemon.tcgpocket.collection", async () => {
+    const t = await getTranslations("pageMeta.herramientas")
+    return { title: t("tcgpocketColeccion.title"), description: t("tcgpocketColeccion.description") }
+  })
 }
 
 export default function TcgpColeccionPage() {

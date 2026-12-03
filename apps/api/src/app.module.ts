@@ -25,6 +25,7 @@ import { SmartRotomAppsModule } from '@api/smartrotom/apps/apps.module';
 import { SmartRotomUsersModule } from '@api/smartrotom/users/users.module';
 import { InvitesModule } from './api/wingull/invites/invites.module';
 import { BoffMediaUsersModule } from '@api/boffmedia/users/users.module';
+import { ToolAccessModule } from '@api/boffmedia/tool-access/tool-access.module';
 import { DataExportModule } from '@api/boffmedia/data-export/data-export.module';
 import { PokemonModule } from '@api/smartrotom/pokemon/pokemon.module';
 import { ServeStaticModule } from '@nestjs/serve-static';
@@ -114,6 +115,7 @@ import { publicPath } from '@/config/paths';
     SmartRotomAppsModule,
     SmartRotomUsersModule,
     BoffMediaUsersModule,
+    ToolAccessModule,
     DataExportModule,
     InvitesModule,
     PokemonModule,

@@ -1,4 +1,4 @@
-import { useEffect } from "react"
+import { lazy, Suspense, useEffect } from "react"
 
 import { ToastStack } from "@boffmedia/ui"
 
@@ -10,12 +10,19 @@ import { Changelog } from "./screens/Changelog"
 import { PackDetail } from "./screens/PackDetail"
 import { Packs } from "./screens/Packs"
 import { Settings } from "./screens/Settings"
-import { Tools, ToolView } from "./screens/Tools"
 import { BoffSignIn } from "./screens/BoffSignIn"
 import { SignIn } from "./screens/SignIn"
 import { Splash } from "./screens/Splash"
 import { updatesMarkHealthy } from "./runtime"
 import { AppProvider, useApp } from "./state/app"
+import { ToolAccessHostProvider } from "./state/toolAccess"
+
+const Tools = import.meta.env.MODE === "launcher"
+  ? null
+  : lazy(() => import("./screens/Tools").then(({ Tools }) => ({ default: Tools })))
+const ToolView = import.meta.env.MODE === "launcher"
+  ? null
+  : lazy(() => import("./screens/Tools").then(({ ToolView }) => ({ default: ToolView })))
 
 // No router library: six screens behind one union, and Tauri serves from a
 // custom protocol where history-based routing is more trouble than it solves.
@@ -61,8 +68,8 @@ function Router() {
           {view === "logs" && <Logs />}
           {view === "changelog" && <Changelog />}
           {view === "settings" && <Settings />}
-          {view === "tools" && <Tools />}
-          {view === "tool" && <ToolView />}
+          {view === "tools" && Tools && <Suspense><Tools /></Suspense>}
+          {view === "tool" && ToolView && <Suspense><ToolView /></Suspense>}
         </>
       )}
     </Shell>
@@ -94,6 +101,7 @@ function ReportHealthyLaunch() {
 export function App() {
   return (
     <AppProvider>
+      <ToolAccessHostProvider>
       <div className="flex h-full flex-col bg-base text-txt">
         {/* Above everything, always: with native decorations off, this bar is
             the only drag region and the only close button — the splash and
@@ -109,6 +117,7 @@ export function App() {
         </div>
       </div>
       <ToastStack />
+      </ToolAccessHostProvider>
     </AppProvider>
   )
 }

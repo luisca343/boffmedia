@@ -447,12 +447,16 @@ export const PackRuntime = z.object({
 })
 export type PackRuntime = z.infer<typeof PackRuntime>
 
+// Pack manifests have accepted UTC timestamps with minute or second precision.
+// Keep that wire format explicit so a Zod upgrade cannot invalidate old packs.
+const PACK_CREATED_AT = /^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d(?:\.\d+)?)?Z$/
+
 export const PackVersion = z.object({
   /** Opaque, server-assigned. Not semver — packs version on their own clock. */
   id: z.string().min(1),
   /** What users see: "1.4.2", "Season 3", whatever the owner types. */
   name: z.string().min(1),
-  createdAt: z.iso.datetime(),
+  createdAt: z.string().regex(PACK_CREATED_AT),
   /** Minecraft loader/version set. OPTIONAL as of multi-game: required iff the
    *  pack is `minecraft` (enforced in PackManifest.superRefine), forbidden
    *  otherwise. */

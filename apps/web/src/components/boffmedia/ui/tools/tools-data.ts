@@ -1,4 +1,4 @@
-import { getGameEntry, getLandingItems, toolsVisibleTo } from "@/data/games"
+import { getGameEntry, getLandingItems, toolsVisibleTo, type ToolAccessView } from "@/data/games"
 import { hubConfig } from "@/data/hub"
 import { hueColorOf, hueStyle, type ToolCardData as UiToolCardData } from "@boffmedia/ui"
 
@@ -42,15 +42,15 @@ const normHref = (href: string) => (href.startsWith("/") ? href : `/${href}`)
 type T = (key: string, values?: Record<string, string | number | Date>) => string
 
 /** Build one hub game (metadata + landing tools), translated via a root `t`.
- *  `roles` is the viewer's, and drops the tools they are not meant to see —
- *  omitting it hides every role-gated tool. */
-export function buildHubGame(slug: string, t: T, roles?: readonly string[]): HubGame | null {
+ *  `view` is the viewer's roles + tool access, and drops the tools they are not
+ *  meant to see — omitting it hides every role-gated tool. */
+export function buildHubGame(slug: string, t: T, view: ToolAccessView = {}): HubGame | null {
   const game = getGameEntry(slug)
   const hub = hubConfig[slug]
   if (!game || !hub) return null
 
   const hueColor = hueColorOf(hub.hue)
-  const tools: ToolCardData[] = getLandingItems(slug, roles).map((item) => {
+  const tools: ToolCardData[] = getLandingItems(slug, view).map((item) => {
     const base = `${hub.toolNs}.${item.key}`
     return {
       key: item.key,
@@ -83,8 +83,8 @@ export function buildHubGame(slug: string, t: T, roles?: readonly string[]): Hub
   }
 }
 
-export function buildHubGames(t: T, roles?: readonly string[]): HubGame[] {
-  return HUB_SLUGS.map((s) => buildHubGame(s, t, roles)).filter((g): g is HubGame => g !== null)
+export function buildHubGames(t: T, view: ToolAccessView = {}): HubGame[] {
+  return HUB_SLUGS.map((s) => buildHubGame(s, t, view)).filter((g): g is HubGame => g !== null)
 }
 
 export interface ExtLinkData {
@@ -109,8 +109,8 @@ export interface ToolSectionData {
 }
 
 /** Build a game/category landing page's data (banner · featured · tools · external links). */
-export function buildCategory(slug: string, t: T, roles?: readonly string[]): CategoryData | null {
-  const g = buildHubGame(slug, t, roles)
+export function buildCategory(slug: string, t: T, view: ToolAccessView = {}): CategoryData | null {
+  const g = buildHubGame(slug, t, view)
   const game = getGameEntry(slug)
   const hub = hubConfig[slug]
   if (!g || !game || !hub) return null
@@ -139,7 +139,7 @@ export function buildCategory(slug: string, t: T, roles?: readonly string[]): Ca
     .map((category) => {
       const keys = [
         ...(category.landing ? [category.key] : []),
-        ...toolsVisibleTo(category.tools, roles).map((tool) => tool.key),
+        ...toolsVisibleTo(category.tools, view).map((tool) => tool.key),
       ]
       const tools = keys.reduce<ToolCardData[]>((sectionTools, key) => {
         const tool = cardsByKey.get(key)

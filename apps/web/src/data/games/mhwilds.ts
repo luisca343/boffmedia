@@ -31,6 +31,7 @@ export const mhwilds: GameEntry = {
       tools: [
         {
           key: "buildPlanner",
+          toolId: "mhwilds.planner",
           nameKey: "games.mhwilds.tools.planner",
           href: "/mhwilds/builds/planner",
           sidebarIcon: "sword",
@@ -50,6 +51,7 @@ export const mhwilds: GameEntry = {
         },
         {
           key: "weaponTrees",
+          toolId: "mhwilds.tree",
           nameKey: "games.mhwilds.tools.weaponTree",
           href: "/mhwilds/tree",
           sidebarIcon: "tree",
@@ -68,6 +70,7 @@ export const mhwilds: GameEntry = {
         },
         {
           key: "armor",
+          toolId: "mhwilds.armor",
           nameKey: "games.mhwilds.tools.armor",
           href: "/mhwilds/armor",
           sidebarIcon: "shield",
@@ -86,6 +89,7 @@ export const mhwilds: GameEntry = {
         },
         {
           key: "materials",
+          toolId: "mhwilds.wishlist",
           nameKey: "games.mhwilds.tools.materials",
           href: "/mhwilds/wishlist",
           sidebarIcon: "list",
@@ -104,6 +108,7 @@ export const mhwilds: GameEntry = {
         },
         {
           key: "bestiary",
+          toolId: "mhwilds.bestiary",
           nameKey: "games.mhwilds.tools.bestiary",
           href: "/mhwilds/monsters",
           sidebarIcon: "paw",

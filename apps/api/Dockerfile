@@ -16,6 +16,8 @@ COPY packages/shared/package.json ./packages/shared/
 # `prepare` script compiles the package on install, and with only a manifest
 # present that tsc invocation fails and takes the whole install down.
 COPY packages/pack-schema ./packages/pack-schema
+# tool-access is dual-built on install too (CJS for the API), so copy it whole.
+COPY packages/tool-access ./packages/tool-access
 # Same reason as pack-schema above: asset-paths compiles on install.
 COPY packages/asset-paths ./packages/asset-paths
 # Same reason again: pokemon-identity compiles on install, and apps/api
@@ -183,7 +185,7 @@ RUN mkdir -p var/uploads
 # NOTE: mount your Google service-account JSON at runtime, e.g.:
 #   docker run -v /etc/boffmedia/boffmedia-b6e4f721c326.json:/app/boffmedia-b6e4f721c326.json ...
 
-EXPOSE 34301
+EXPOSE 34301 34304
 ENV NODE_OPTIONS="--max-old-space-size=4096"
 
 # Proves the process is listening on 34301 — the failure this catches is a

@@ -80,7 +80,7 @@ const assetProxy = {
   },
 }
 
-export default defineConfig({
+export default defineConfig(({ mode }) => ({
   plugins: [react()],
   // Tauri serves the build from a custom protocol, so asset URLs must be
   // relative rather than rooted at /.
@@ -156,10 +156,12 @@ export default defineConfig({
   build: {
     outDir: "dist",
     emptyOutDir: true,
+    // The renderer's public directory contains seed bundles and tool art.
+    copyPublicDir: mode !== "launcher",
     // WebView2 on Windows and WKWebView on macOS; both are evergreen enough
     // for es2021, and Tauri never ships a legacy browser.
     target: process.env.TAURI_ENV_PLATFORM === "windows" ? "chrome105" : "safari13",
     minify: process.env.TAURI_ENV_DEBUG ? false : "esbuild",
     sourcemap: !!process.env.TAURI_ENV_DEBUG,
   },
-})
+}))

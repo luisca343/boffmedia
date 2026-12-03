@@ -1,5 +1,26 @@
 {
   "admin": {
+    "toolAccess": {
+      "title": "Acceso a herramientas",
+      "desc": "Decide qué herramientas ve cada visitante. Un hijo nunca es más permisivo que su padre.",
+      "colTool": "Herramienta",
+      "colState": "Estado propio",
+      "colDefault": "Por defecto",
+      "colEffective": "Efectivo",
+      "overridden": "Modificado",
+      "inherited": "Restringido por la herramienta padre",
+      "reset": "Restablecer",
+      "states": {
+        "enabled": "Activa",
+        "staff": "Solo equipo",
+        "disabled": "Desactivada"
+      },
+      "saved": "Acceso actualizado",
+      "error": "No se pudo actualizar el acceso",
+      "loadError": "No se pudo cargar el acceso a herramientas",
+      "purgeFailed": "Se guardó el cambio, pero no se pudo purgar la caché del sitio: puede tardar hasta un minuto en verse.",
+      "purgeRetry": "Reintentar purga"
+    },
     "shell": {
       "brand": "Admin",
       "live": "En directo",
@@ -10,6 +31,7 @@
       }
     },
     "nav": {
+      "toolAccess": "Acceso a herramientas",
       "portal": "Portal",
       "tools": "Herramientas",
       "manga": "Manga",

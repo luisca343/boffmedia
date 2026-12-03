@@ -10,6 +10,9 @@
   "scripts": {
     "test": "vitest run"
   },
+  "dependencies": {
+    "@boffmedia/tool-access": "workspace:*"
+  },
   "peerDependencies": {
     "react": ">=19"
   },

@@ -1,4 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
+import request from 'supertest';
 import { DesktopUpdatesController } from './desktop-updates.controller';
 import { DesktopUpdatesService } from './desktop-updates.service';
 import { DesktopReleasesRepository } from './repositories/desktop-releases.repository';
@@ -8,6 +9,7 @@ import { desktopUpdateOrigin } from '@/config/env';
 describe('DesktopUpdatesController', () => {
   let controller: DesktopUpdatesController;
   let repository: DesktopReleasesRepository;
+  let module: TestingModule;
 
   const mockRelease = (
     overrides?: Partial<DesktopRelease>,
@@ -32,7 +34,7 @@ describe('DesktopUpdatesController', () => {
   });
 
   beforeEach(async () => {
-    const module: TestingModule = await Test.createTestingModule({
+    module = await Test.createTestingModule({
       controllers: [DesktopUpdatesController],
       providers: [
         DesktopUpdatesService,
@@ -180,6 +182,23 @@ describe('DesktopUpdatesController', () => {
   });
 
   describe('latest route with rollout bucketing', () => {
+    it('routes the literal latest URL to the platform feed over HTTP', async () => {
+      jest
+        .spyOn(repository, 'listPublishedForTarget')
+        .mockResolvedValue([mockRelease()]);
+
+      const app = module.createNestApplication();
+      await app.init();
+      try {
+        await request(app.getHttpServer())
+          .get('/desktop/updates/latest/windows-x86_64')
+          .expect(200)
+          .expect(({ body }) => expect(body.version).toBe('2.0.0'));
+      } finally {
+        await app.close();
+      }
+    });
+
     it('should pass install ID from header to the service on latest route', async () => {
       const release = mockRelease({
         version: '2.0.0',

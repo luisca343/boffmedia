@@ -1,5 +1,26 @@
 {
   "admin": {
+    "toolAccess": {
+      "title": "Tool access",
+      "desc": "Decide which tools each visitor sees. A child is never more permissive than its parent.",
+      "colTool": "Tool",
+      "colState": "Own state",
+      "colDefault": "Default",
+      "colEffective": "Effective",
+      "overridden": "Overridden",
+      "inherited": "Restricted by the parent tool",
+      "reset": "Reset to default",
+      "states": {
+        "enabled": "Enabled",
+        "staff": "Staff only",
+        "disabled": "Disabled"
+      },
+      "saved": "Access updated",
+      "error": "Could not update access",
+      "loadError": "Could not load tool access",
+      "purgeFailed": "The change was saved, but the site cache could not be purged: it may take up to a minute to show.",
+      "purgeRetry": "Retry purge"
+    },
     "shell": {
       "brand": "Admin",
       "live": "Live",
@@ -10,6 +31,7 @@
       }
     },
     "nav": {
+      "toolAccess": "Tool access",
       "portal": "Portal",
       "tools": "Tools",
       "manga": "Manga",

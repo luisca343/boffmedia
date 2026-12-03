@@ -21,11 +21,14 @@ import { fileURLToPath } from "node:url"
 
 const PROFILES = {
   dev: {
-    apiUrl: "http://localhost:34301",
+    apiUrls: {
+      dev: "http://localhost:34301",
+      build: "https://api.ficuslab.es",
+    },
     config: ["--config", "src-tauri/tauri.dev.conf.json"],
   },
   // No overrides: tauri.conf.json and api.rs already carry production.
-  prod: { apiUrl: null, config: [] },
+  prod: { apiUrls: {}, config: [] },
 }
 
 const [profileName, command, ...rest] = process.argv.slice(2)
@@ -47,9 +50,10 @@ const shellApiUrl = process.env.BOFF_API_URL
 if (existsSync(envFile)) process.loadEnvFile(envFile)
 
 const env = { ...process.env }
+const profileApiUrl = profile.apiUrls[command]
 
 // Signing failures surface only after the whole Rust compile, so check up front.
-if (command === "build" && !env.TAURI_SIGNING_PRIVATE_KEY) {
+if (command === "build" && !rest.includes("--no-bundle") && !env.TAURI_SIGNING_PRIVATE_KEY) {
   console.error(
     "✗ TAURI_SIGNING_PRIVATE_KEY is not set.\n" +
       `  Put it in ${envFile} (see .env.example) — the key file is\n` +
@@ -58,14 +62,14 @@ if (command === "build" && !env.TAURI_SIGNING_PRIVATE_KEY) {
   process.exit(1)
 }
 // Tauri prompts for a passphrase when this is unset, hanging a CI/background
-// build forever. The key was generated without one, so an empty string is right.
+// build forever. An empty string is right for keys generated without a passphrase.
 if (env.TAURI_SIGNING_PRIVATE_KEY && env.TAURI_SIGNING_PRIVATE_KEY_PASSWORD === undefined) {
   env.TAURI_SIGNING_PRIVATE_KEY_PASSWORD = ""
 }
 // An explicit BOFF_API_URL in the shell still wins — that is how you point a
 // build at a third environment without adding a profile for it.
 if (shellApiUrl) env.BOFF_API_URL = shellApiUrl
-else if (profile.apiUrl) env.BOFF_API_URL = profile.apiUrl
+else if (profileApiUrl) env.BOFF_API_URL = profileApiUrl
 else delete env.BOFF_API_URL // prod: fall through to api.rs's compiled default
 
 console.log(`▸ ${command} [${profileName}] → ${env.BOFF_API_URL ?? "https://api.boffmedia.es (compiled default)"}`)

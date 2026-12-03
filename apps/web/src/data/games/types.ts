@@ -1,4 +1,5 @@
 import type { IconName } from "@boffmedia/ui"
+import type { ToolId } from "@boffmedia/tool-access"
 import type { UserRole } from "@boffmedia/shared/roles"
 
 export interface LandingCardConfig {
@@ -18,6 +19,12 @@ export interface LandingCardConfig {
 
 export interface ToolEntry {
   key: string;
+  /**
+   * Access-catalog id (`@boffmedia/tool-access`). Every entry carries one except
+   * the link-only keys in `LINK_ONLY_TOOL_KEYS` (tools that live outside this
+   * registry's gating), which are never hidden by tool access.
+   */
+  toolId?: ToolId;
   nameKey: string;
   href: string;
   sidebarIcon: IconName;
@@ -49,6 +56,8 @@ export interface ToolEntry {
 
 export interface CategoryEntry {
   key: string;
+  /** Set when the category's own href/landing card targets a gated tool. */
+  toolId?: ToolId;
   nameKey: string;
   href?: string;
   /** If the whole category appears as a single card on the game's landing page. */

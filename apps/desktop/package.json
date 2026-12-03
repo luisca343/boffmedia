@@ -1,6 +1,6 @@
 {
   "name": "desktop",
-  "version": "0.9.1-beta.1",
+  "version": "0.10.0",
   "private": true,
   "scripts": {
     "dev": "node scripts/profile.mjs dev dev",
@@ -8,7 +8,7 @@
     "dev:renderer": "node scripts/sync-tool-assets.mjs && vite",
     "build": "node scripts/profile.mjs dev build",
     "build:prod": "node scripts/profile.mjs prod build",
-    "build:renderer": "node scripts/sync-tool-assets.mjs && vite build",
+    "build:renderer": "vite build --mode launcher",
     "build:portable": "node scripts/portable.mjs prod",
     "gen:installer-art": "node scripts/gen-installer-art.mjs",
     "preview": "vite preview",
@@ -22,6 +22,7 @@
     "@boffmedia/shared": "workspace:*",
     "@boffmedia/pack-schema": "workspace:*",
     "@boffmedia/tailwind-config": "workspace:*",
+    "@boffmedia/tool-access": "workspace:*",
     "@boffmedia/tool-kit": "workspace:*",
     "@boffmedia/tools-battlesim": "workspace:*",
     "@boffmedia/tools-mewgenics": "workspace:*",
@@ -43,7 +44,7 @@
     "@types/react-dom": "19.2.3",
     "@vitejs/plugin-react": "^4.3.4",
     "autoprefixer": "^10.0.1",
-    "postcss": "^8",
+    "postcss": "^8.5.18",
     "sharp": "^0.34.5",
     "tailwindcss": "^3.3.0",
     "typescript": "^5.9.2",

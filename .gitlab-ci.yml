@@ -3,80 +3,37 @@ stages:
   - build
   - deploy
 
-
-# ── Shared templates ──────────────────────────────────────────────────────────
-
-.docker_build:
-  stage: build
-  image: docker:27
-  tags:
-    - docker
-  variables:
-    DOCKER_HOST: unix:///var/run/docker.sock
-    DOCKER_BUILDKIT: "1"
-  before_script:
-    - echo "$DOCKERHUB_TOKEN" | docker login -u "$DOCKERHUB_USERNAME" --password-stdin
-
-.ssh_deploy:
-  stage: deploy
-  image: alpine:latest
-  tags:
-    - docker
-  before_script:
-    - apk add --no-cache openssh-client
-    - mkdir -p ~/.ssh
-    - chmod 700 ~/.ssh
-    - echo "$SSH_PRIVATE_KEY" | base64 -d > ~/.ssh/deploy_key
-    - chmod 600 ~/.ssh/deploy_key
-    - ssh-keyscan -H "$DEPLOY_HOST" >> ~/.ssh/known_hosts
-  only:
-    - tags
-
-
-# ── Validate ──────────────────────────────────────────────────────────────────
-
-lint-typecheck:
-  stage: validate
+.node:
   image: node:22-alpine
-  tags:
-    - docker
+  tags: [docker]
   cache:
     key:
-      files:
-        - pnpm-lock.yaml
-    paths:
-      - .pnpm-store/
+      files: [pnpm-lock.yaml]
+    paths: [.pnpm-store/]
   before_script:
-    - npm install -g pnpm
+    - npm install -g pnpm@10.24.0
     - pnpm config set store-dir .pnpm-store
     - pnpm install --frozen-lockfile
-  script:
-    - pnpm --filter api exec tsc --noEmit
-    - pnpm --filter web exec tsc --noEmit
-    - pnpm --filter @boffmedia/tools-hytale type-check
-    - pnpm --filter @boffmedia/tools-hytale test
   rules:
+    - if: $CI_COMMIT_TAG
     - if: $CI_COMMIT_BRANCH == "master"
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
-    - if: $CI_COMMIT_TAG
+
+lint-typecheck:
+  extends: .node
+  stage: validate
+  script:
+    - pnpm type-check
+    - pnpm lint
 
 test:
+  extends: .node
   stage: validate
-  image: node:22-alpine
-  tags:
-    - docker
-  cache:
-    key:
-      files:
-        - pnpm-lock.yaml
-    paths:
-      - .pnpm-store/
-  before_script:
-    - npm install -g pnpm
-    - pnpm config set store-dir .pnpm-store
-    - pnpm install --frozen-lockfile
   script:
-    - NODE_OPTIONS=--max-old-space-size=4096 pnpm --filter api exec jest --runInBand --forceExit --coverage
+    - pnpm --filter api test --forceExit --coverage
+    - pnpm --filter web test:unit
+    - pnpm --filter desktop test
+    - pnpm --filter @boffmedia/tools-hytale test
   coverage: '/Lines\s*:\s*(\d+\.?\d*)%/'
   artifacts:
     reports:
@@ -84,96 +41,92 @@ test:
         coverage_format: cobertura
         path: apps/api/coverage/cobertura-coverage.xml
     expire_in: 7 days
-  rules:
-    - if: $CI_COMMIT_BRANCH == "master"
-    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
-    - if: $CI_COMMIT_TAG
 
-
-# ── Build ─────────────────────────────────────────────────────────────────────
-
-build-web:
-  extends: .docker_build
-  rules:
-    - if: $CI_COMMIT_BRANCH == "master"
-      changes:
-        - apps/web/**/*
-        - packages/shared/**/*
-        - packages/tools/**/*
-        - public/**/*
-        - pnpm-lock.yaml
-        - pnpm-workspace.yaml
-    - if: $CI_COMMIT_TAG
-    - when: manual
-  script:
-    - |
-      cat > apps/web/.env.production.local <<EOF
-      GOOGLE_CLIENT_ID=$GOOGLE_CLIENT_ID
-      GOOGLE_CLIENT_SECRET=$GOOGLE_CLIENT_SECRET
-      NEXT_PUBLIC_API=$NEXT_PUBLIC_API
-      NEXT_PUBLIC_SOCKET_URL=$NEXT_PUBLIC_SOCKET_URL
-      NEXT_PUBLIC_MC_WORLD=$NEXT_PUBLIC_MC_WORLD
-      NEXT_PUBLIC_URL=$NEXT_PUBLIC_URL
-      SECRET=$SECRET
-      NEXTAUTH_SECRET=$NEXTAUTH_SECRET
-      NEXTAUTH_URL=$NEXTAUTH_URL
-      NEXT_PUBLIC_TWITCH_CLIENT_ID=$NEXT_PUBLIC_TWITCH_CLIENT_ID
-      NEXT_PUBLIC_TWITCH_CLIENT_SECRET=$NEXT_PUBLIC_TWITCH_CLIENT_SECRET
-      NEXT_PUBLIC_TERAS_API=$NEXT_PUBLIC_TERAS_API
-      EOF
-    - |
-      docker build \
-        --build-arg BUILDKIT_INLINE_CACHE=1 \
-        --cache-from luisca343/boffmedia-web2:latest \
-        --file apps/web/Dockerfile \
-        --tag luisca343/boffmedia-web2:latest \
-        --tag luisca343/boffmedia-web2:$CI_PIPELINE_IID \
-        .
-    - docker push luisca343/boffmedia-web2:latest
-    - docker push luisca343/boffmedia-web2:$CI_PIPELINE_IID
+.docker_build:
+  stage: build
+  image: docker:27
+  tags: [docker]
+  variables:
+    DOCKER_HOST: unix:///var/run/docker.sock
+    DOCKER_BUILDKIT: "1"
+  before_script:
+    - printf '%s' "$DOCKERHUB_TOKEN" | docker login -u "$DOCKERHUB_USERNAME" --password-stdin
 
 build-api:
   extends: .docker_build
   rules:
+    - if: $CI_COMMIT_TAG
     - if: $CI_COMMIT_BRANCH == "master"
       changes:
         - apps/api/**/*
         - packages/shared/**/*
-        - packages/tools/**/*
-        - public/**/*
+        - packages/pack-schema/**/*
+        - packages/tool-access/**/*
+        - packages/battle-core/**/*
         - pnpm-lock.yaml
         - pnpm-workspace.yaml
+  script:
+    - |
+      tag="gitlab-$CI_JOB_ID"
+      image="luisca343/boffmedia-server2:$tag"
+      docker build --label "org.opencontainers.image.revision=$CI_COMMIT_SHA" \
+        --file apps/api/Dockerfile --tag "$image" .
+      docker push "$image"
+      printf 'API_IMAGE_TAG=%s\n' "$tag" > api-image.env
+  artifacts:
+    reports:
+      dotenv: api-image.env
+
+build-web:
+  extends: .docker_build
+  rules:
     - if: $CI_COMMIT_TAG
-    - when: manual
+    - if: $CI_COMMIT_BRANCH == "master"
+      changes:
+        - apps/web/**/*
+        - packages/shared/**/*
+        - packages/pack-schema/**/*
+        - packages/tool-access/**/*
+        - packages/battle-core/**/*
+        - packages/ui/**/*
+        - packages/tools/**/*
+        - packages/tailwind-config/**/*
+        - pnpm-lock.yaml
+        - pnpm-workspace.yaml
   script:
     - |
-      docker build \
-        --build-arg BUILDKIT_INLINE_CACHE=1 \
-        --cache-from luisca343/boffmedia-server2:latest \
-        --file apps/api/Dockerfile \
-        --tag luisca343/boffmedia-server2:latest \
-        --tag luisca343/boffmedia-server2:$CI_PIPELINE_IID \
-        .
-    - docker push luisca343/boffmedia-server2:latest
-    - docker push luisca343/boffmedia-server2:$CI_PIPELINE_IID
+      tag="gitlab-$CI_JOB_ID"
+      image="luisca343/boffmedia-web2:$tag"
+      env_file="$(mktemp)"
+      trap 'rm -f "$env_file"' EXIT
+      sh scripts/deploy/write-web-env.sh "$env_file"
+      config_hash=$(grep '^NEXT_PUBLIC_' "$env_file" | sha256sum | cut -d ' ' -f 1)
+      docker build --label "org.opencontainers.image.revision=$CI_COMMIT_SHA" \
+        --secret "id=web_env,src=$env_file" --build-arg "WEB_CONFIG_HASH=$config_hash" \
+        --file apps/web/Dockerfile --tag "$image" .
+      docker push "$image"
+      printf 'WEB_IMAGE_TAG=%s\n' "$tag" > web-image.env
+  artifacts:
+    reports:
+      dotenv: web-image.env
 
-
-# ── Deploy (tag-triggered, Option B) ─────────────────────────────────────────
-
-deploy-web:
-  extends: .ssh_deploy
-  needs:
-    - build-web
+deploy-production:
+  stage: deploy
+  image: alpine:latest
+  tags: [docker]
+  resource_group: boffmedia-production
+  environment: production
+  needs: [build-api, build-web]
+  rules:
+    - if: $CI_COMMIT_TAG
+      when: manual
+  before_script:
+    - apk add --no-cache openssh-client
+    - install -m 700 -d ~/.ssh
+    - printf '%s' "${SSH_PRIVATE_KEY:?}" | base64 -d > ~/.ssh/deploy_key
+    - chmod 600 ~/.ssh/deploy_key
+    - printf '%s\n' "${DEPLOY_KNOWN_HOSTS:?}" > ~/.ssh/known_hosts
   script:
     - |
-      ssh -i ~/.ssh/deploy_key -o StrictHostKeyChecking=no root@$DEPLOY_HOST \
-        "docker pull luisca343/boffmedia-web2:latest && docker restart boffmedia-web"
-
-deploy-api:
-  extends: .ssh_deploy
-  needs:
-    - build-api
-  script:
-    - |
-      ssh -i ~/.ssh/deploy_key -o StrictHostKeyChecking=no root@$DEPLOY_HOST \
-        "docker pull luisca343/boffmedia-server2:latest && docker restart boffmedia-server"
+      ssh -o BatchMode=yes -o StrictHostKeyChecking=yes -i ~/.ssh/deploy_key "root@${DEPLOY_HOST:?}" \
+        "/opt/scripts/deploy.sh api ${API_IMAGE_TAG:?} && /opt/scripts/deploy.sh discord $API_IMAGE_TAG && /opt/scripts/deploy.sh web ${WEB_IMAGE_TAG:?}"

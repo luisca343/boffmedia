@@ -7,7 +7,7 @@ export const hytale: GameEntry = {
   slug: 'hytale', nameKey: 'tools.hytale.gameName', icon, logo: icon, color: 'from-sky-800 to-cyan-500', bg: 'bg-sky-950', navHref: '/hytale',
   externalLinks: [],
   categories: [{ key: 'maps', nameKey: 'tools.hytale.category', tools: [{
-    key: 'viewer', nameKey: 'tools.hytale.title', href: '/hytale/seeds', sidebarIcon: 'map', bleed: true,
+    key: 'viewer', toolId: 'hytale.seeds', nameKey: 'tools.hytale.title', href: '/hytale/seeds', sidebarIcon: 'map', bleed: true,
     landing: { icon, fallbackIcon: 'map', fallbackIconColor: 'text-sky-400', color: 'from-sky-800 to-cyan-500', features: ['biomes', 'terrain', 'landmarks'], isNew: true, popularity: 'medium' },
   }] }],
 };

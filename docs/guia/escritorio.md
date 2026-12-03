@@ -2,6 +2,9 @@
 
 ¿Cómo elige un pack el jugador y dónde sigue el incidente quien da soporte? La app reúne biblioteca, instancias y herramientas. El launcher es la función que prepara y arranca el juego desde esa app. Referencia `648220a9a`. [Guía](README.md) · [Instalar y actualizar un pack](guia-compartible-packs.md) · [Contrato de packs](packs-escritorio.md).
 
+La distribución instalable 0.10.0 incluye biblioteca, instancias y launcher.
+La edición de desarrollo permite trabajar también con el catálogo de herramientas.
+
 ```mermaid
 flowchart LR
     J["Jugador"] -->|elige pack o herramienta| R["Renderer · React y Vite"]

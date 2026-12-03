@@ -21,6 +21,7 @@ export const ADMIN_SECTIONS = [
   { id: "admin-teams", labelKey: "teams", href: "/admin?section=teams", icon: "users" },
   { id: "admin-achievements", labelKey: "achievements", href: "/admin?section=achievements", icon: "trophy" },
   { id: "admin-tournaments", labelKey: "tournaments", href: "/admin?section=tournaments", icon: "sword" },
+  { id: "admin-tool-access", labelKey: "toolAccess", href: "/admin?section=tools", icon: "settings" },
   { id: "admin-packs", labelKey: "packs", href: "/admin?section=packs", icon: "cube" },
   { id: "admin-releases", labelKey: "releases", href: "/admin?section=releases", icon: "upload" },
   { id: "admin-security", labelKey: "security", href: "/admin?section=security", icon: "shield" },

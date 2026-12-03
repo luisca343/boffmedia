@@ -514,6 +514,9 @@ export const AUDIT_SUBJECT = {
   REPORT: 'report',
   CONTENT: 'content',
   USER: 'user',
+  // `tool` is an admin changing a tool's access state (subjectId is the 0
+  // sentinel: tool ids are strings, the column is int). Same rule: stays last.
+  TOOL: 'tool',
 } as const;
 
 export type AuditSubject = (typeof AUDIT_SUBJECT)[keyof typeof AUDIT_SUBJECT];
@@ -530,6 +533,7 @@ export const boffMediaAudit = mysqlTable(
       AUDIT_SUBJECT.REPORT,
       AUDIT_SUBJECT.CONTENT,
       AUDIT_SUBJECT.USER,
+      AUDIT_SUBJECT.TOOL,
     ]).notNull(),
     subjectId: int('subject_id').notNull(),
     /** Dotted action, e.g. `event.status`, `event.reopen`, `match.amend`. */

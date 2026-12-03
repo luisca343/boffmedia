@@ -109,10 +109,10 @@ export function ReactionControl({ reactions, mine, onReact, disabled = false }: 
             <button
               key={r.type}
               type="button"
-              role="menuitem"
+              role="menuitemradio"
               title={t(`reactions.${r.type}`)}
               aria-label={t(`reactions.${r.type}`)}
-              aria-pressed={mine === r.type}
+              aria-checked={mine === r.type}
               disabled={disabled}
               onClick={(e) => {
                 e.stopPropagation()

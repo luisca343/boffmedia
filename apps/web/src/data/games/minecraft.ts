@@ -21,6 +21,7 @@ export const minecraft: GameEntry = {
       tools: [
         {
           key: "schematicCompat",
+          toolId: "minecraft.schematic-compat",
           nameKey: "games.minecraft.tools.schematicCompat",
           href: "/minecraft/schematic-compat",
           sidebarIcon: "grid",
@@ -39,6 +40,7 @@ export const minecraft: GameEntry = {
         },
         {
           key: "seedFinder",
+          toolId: "minecraft.seeds",
           nameKey: "games.minecraft.tools.seedFinder",
           href: "/minecraft/seeds",
           sidebarIcon: "grid",
@@ -60,6 +62,7 @@ export const minecraft: GameEntry = {
         },
         {
           key: "schematicViewer",
+          toolId: "minecraft.schematic-viewer",
           nameKey: "games.minecraft.tools.schematicViewer",
           href: "/minecraft/schematic-viewer",
           sidebarIcon: "cube",

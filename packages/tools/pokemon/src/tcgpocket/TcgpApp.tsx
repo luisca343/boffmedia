@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react"
 
+import { useIsToolAccessible } from "@boffmedia/tool-kit"
 import { Icon, Spinner, Empty, SearchInput, ToolStrip, type IconName } from "@boffmedia/ui"
 import { cn } from "@boffmedia/ui/cn"
 import { TCGP_NS, useToolT } from "../i18n"
@@ -61,7 +62,14 @@ export function TcgpApp({
   // there with no routing at all; on the web the prop always wins.
   const [ownView, setOwnView] = useState<TcgpView>(viewProp ?? "panel")
   const [ownGalleryUser, setOwnGalleryUser] = useState<string | null>(null)
-  const view = viewProp ?? ownView
+  // One hook per gated tab (fixed count). Panel has no child id: it IS the parent tool.
+  const canCards = useIsToolAccessible("pokemon.tcgpocket.cards")
+  const canCollection = useIsToolAccessible("pokemon.tcgpocket.collection")
+  const canPacks = useIsToolAccessible("pokemon.tcgpocket.packs")
+  const can = (key: TcgpView) =>
+    key === "cartas" ? canCards : key === "coleccion" ? canCollection : key === "sobres" ? canPacks : true
+  const requested = viewProp ?? ownView
+  const view: TcgpView = can(requested) ? requested : "panel"
   const galleryUser = view === "coleccion" ? (galleryUserProp ?? ownGalleryUser) : null
 
   const { data, loading, error, refresh } = useTcgpCards()
@@ -84,6 +92,7 @@ export function TcgpApp({
   }
   const openCard = (card: TcgCard, list: TcgCard[]) => setDrawer({ card, list })
   const goGallery = (user: string) => {
+    if (!canCollection) return
     setOwnGalleryUser(user)
     setOwnView("coleccion")
     onGalleryUserChange?.(user)
@@ -110,7 +119,7 @@ export function TcgpApp({
           shared ToolStrip height instead of creating a second navigation row. */}
       <ToolStrip>
         <nav role="tablist" aria-label="TCG Pocket" className="-my-2 flex min-w-0 flex-1 gap-[2px] overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-          {TABS.map((tab) => {
+          {TABS.filter((tab) => can(tab.key)).map((tab) => {
             const on = tab.key === view
             return (
               <button key={tab.key} role="tab" aria-selected={on} type="button" onClick={() => nav(tab.key)}
@@ -160,7 +169,7 @@ export function TcgpApp({
             <SobresView data={data} effective={collection.effective} initialSetId={expansion} onOpenCard={openCard} />
           ) : (
             <PanelView data={data} owned={collection.owned} effective={collection.effective} recent={collection.recent}
-              loggedIn={collection.loggedIn} go={nav} onGallery={goGallery} />
+              loggedIn={collection.loggedIn} go={nav} can={can} onGallery={goGallery} />
           )}
         </div>
       </div>

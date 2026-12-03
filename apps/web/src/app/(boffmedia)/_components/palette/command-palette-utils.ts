@@ -1,5 +1,6 @@
 import { PRIMARY_NAV } from "@/components/boffmedia/ui/navigation/nav-data"
 import { buildHubGames } from "@/components/boffmedia/ui/tools/tools-data"
+import type { ToolAccessView } from "@/data/games"
 import { USER_ROLES } from "@boffmedia/shared/roles"
 import type { IconName } from "@boffmedia/ui"
 import { assembleEntries } from "./command-palette-logic"
@@ -28,9 +29,9 @@ type T = (key: string) => string
  */
 export function buildCommandPaletteEntries(
   t: T,
-  roles?: readonly string[],
+  view: ToolAccessView = {},
 ): CommandPaletteEntry[] {
-  const tools = buildHubGames(t, roles).flatMap((game) =>
+  const tools = buildHubGames(t, view).flatMap((game) =>
     game.tools.map((tool) => ({
       key: tool.key,
       title: tool.title,
@@ -42,7 +43,7 @@ export function buildCommandPaletteEntries(
   return assembleEntries({
     routes: PRIMARY_NAV,
     tools,
-    isAdmin: roles?.includes(USER_ROLES.BOFF_ADMIN) ?? false,
+    isAdmin: view.roles?.includes(USER_ROLES.BOFF_ADMIN) ?? false,
     t,
   })
 }

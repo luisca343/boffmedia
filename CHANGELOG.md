@@ -36,6 +36,17 @@ input is left blank. So an entry written badly is an entry users read.
   `path` array.
 - `pnpm lint` no longer rewrites files. Fixing is `pnpm lint:fix`.
 
+## [0.10.0] - 2026-12-03
+
+Primera versión oficial de Boffmedia App para Windows de 64 bits.
+
+- Instala, actualiza y arranca los packs desde tu biblioteca. Cada instancia
+  guarda sus mundos y sus ajustes de juego.
+- Entra con tu cuenta de Boffmedia para acceder a tus packs y vincula Minecraft
+  cuando lo necesites para jugar.
+- Consulta el progreso de las descargas, los avisos de actualización de la App
+  y los registros de juego desde el launcher.
+
 ## [0.9.1-beta.1] - 2026-09-10
 
 First public prerelease of the next Boffmedia App build.

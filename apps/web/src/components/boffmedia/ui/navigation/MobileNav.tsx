@@ -8,7 +8,7 @@ import { Icon, IconButton, ToolIcon } from "@boffmedia/ui"
 import { LangSwitcher } from "./LangSwitcher"
 import { MobileAccount } from "./AccountNav"
 import { PRIMARY_NAV, buildToolsSections, buildComunidadSections, type NavSection } from "./nav-data"
-import { useViewerRoles } from "@/services/useBoffSession"
+import { useToolAccessView } from "@/components/boffmedia/ui/tools/ToolAccessProvider"
 import { ChangelogLink } from "./ChangelogLink"
 
 function sectionItems(sections: NavSection[]) {
@@ -73,9 +73,9 @@ function NavAccordion({ label, sections, onNavigate }: { label: string; sections
 export function MobileNav({ pathname }: { pathname: string }) {
   const t = useTranslations()
   const tNav = useTranslations("nav.v3")
-  const roles = useViewerRoles()
-  const toolsSections = React.useMemo(() => buildToolsSections(t, roles), [t, roles])
-  const comunidadSections = React.useMemo(() => buildComunidadSections(t), [t])
+  const view = useToolAccessView()
+  const toolsSections = React.useMemo(() => buildToolsSections(t, view), [t, view])
+  const comunidadSections = React.useMemo(() => buildComunidadSections(t, view), [t, view])
   const [open, setOpen] = React.useState(false)
 
   React.useEffect(() => {

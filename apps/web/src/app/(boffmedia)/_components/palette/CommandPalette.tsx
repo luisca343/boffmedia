@@ -4,6 +4,7 @@ import * as React from "react"
 import { useRouter } from "next/navigation"
 import { useTranslations } from "next-intl"
 import { useViewerRoles } from "@/services/useBoffSession"
+import { useToolAccessView } from "@/components/boffmedia/ui/tools/ToolAccessProvider"
 import { buildCommandPaletteEntries, matchesQuery, sortEntries } from "./command-palette-utils"
 import type { CommandPaletteEntry } from "./command-palette-utils"
 
@@ -63,6 +64,7 @@ function CommandPaletteContent({
   const t = useTranslations()
   const tNav = useTranslations("nav.v3")
   const roles = useViewerRoles()
+  const view = useToolAccessView()
 
   const [query, setQuery] = React.useState("")
   const [selectedIndex, setSelectedIndex] = React.useState(0)
@@ -71,8 +73,8 @@ function CommandPaletteContent({
 
   // Build entries (this is the full list)
   const allEntries = React.useMemo(
-    () => buildCommandPaletteEntries(t, roles),
-    [t, roles],
+    () => buildCommandPaletteEntries(t, view),
+    [t, view],
   )
 
   // Filter and sort entries based on query

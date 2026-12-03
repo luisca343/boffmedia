@@ -23,6 +23,7 @@ import { MhwildsAnatomyAdmin } from "../_sections/mhwilds-anatomy-admin";
 import MangaDownloader from "../_sections/manga-admin/MangaDownloader";
 import MangaLibrary from "../_sections/manga-admin/MangaLibrary";
 import MangaConfig from "../_sections/manga-admin/MangaConfig";
+import { ToolAccessAdmin } from "../_sections/tool-access-admin";
 import { AuditAdmin } from "../_sections/audit-admin";
 import { ChangelogAdmin } from "../_sections/changelog-admin";
 import UnauthorizedPage from "@/components/boffmedia/ui/layout/Unauthorized";
@@ -61,6 +62,7 @@ const NAV_META: {
   {
     labelKey: "tools",
     items: [
+      { id: "tools", labelKey: "toolAccess", icon: "settings" },
       { id: "tcgp", labelKey: "tcgp", icon: "cards" },
       { id: "vgc-meta", labelKey: "vgcMeta", icon: "chart" },
       { id: "mhwilds-anatomy", labelKey: "mhwildsAnatomy", icon: "crosshair" },
@@ -137,6 +139,7 @@ function AdminContent() {
       {section === "packs" && <PacksAdmin />}
       {section === "releases" && <DesktopReleasesAdmin />}
       {section === "randomizer" && <RandomizerAdmin />}
+      {section === "tools" && <ToolAccessAdmin />}
       {section === "tcgp" && <TcgpSync />}
       {section === "vgc-meta" && <VgcMetaPanel />}
       {section === "mhwilds-anatomy" && <MhwildsAnatomyAdmin />}

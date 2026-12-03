@@ -179,13 +179,15 @@ export function AppRail() {
         label={t("play")}
         onClick={() => go("packs")}
       />
-      <RailButton
-        active={isSection("tools")}
-        icon="wrench"
-        size={SECTION_ICON}
-        label={t("tools")}
-        onClick={() => go("tools")}
-      />
+      {import.meta.env.MODE !== "launcher" && (
+        <RailButton
+          active={isSection("tools")}
+          icon="wrench"
+          size={SECTION_ICON}
+          label={t("tools")}
+          onClick={() => go("tools")}
+        />
+      )}
 
       <div className="flex-1" />
 
