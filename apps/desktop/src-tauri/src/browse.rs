@@ -268,7 +268,7 @@ pub async fn instance_screenshots(
             name,
         });
     }
-    out.sort_by(|a, b| b.modified.cmp(&a.modified));
+    out.sort_by_key(|screenshot| std::cmp::Reverse(screenshot.modified));
     Ok(out)
 }
 

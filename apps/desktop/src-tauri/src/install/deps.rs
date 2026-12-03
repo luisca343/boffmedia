@@ -473,20 +473,20 @@ pub fn missing_requires(
         };
         let to_feature = owner_of.get(&edge.to);
         match to_feature {
-            Some(to_feature) if to_feature == from_feature => {}
-            Some(to_feature) => {
-                if !declared.contains(&(from_feature.clone(), to_feature.clone())) {
-                    out.push(MissingRequires {
-                        feature: from_feature.clone(),
-                        needs: to_feature.clone(),
-                        from_path: edge.from.clone(),
-                        to_path: edge.to.clone(),
-                        mod_id: edge.mod_id.clone(),
-                        to_is_library: false,
-                    });
-                }
+            Some(to_feature)
+                if to_feature != from_feature
+                    && !declared.contains(&(from_feature.clone(), to_feature.clone())) =>
+            {
+                out.push(MissingRequires {
+                    feature: from_feature.clone(),
+                    needs: to_feature.clone(),
+                    from_path: edge.from.clone(),
+                    to_path: edge.to.clone(),
+                    mod_id: edge.mod_id.clone(),
+                    to_is_library: false,
+                });
             }
-            None => {}
+            _ => {}
         }
     }
     out.sort_by(|a, b| (&a.feature, &a.needs).cmp(&(&b.feature, &b.needs)));
@@ -536,7 +536,7 @@ mod tests {
         lib.enabled = false;
         let mut dep = jar("mods/moreculling.jar", &["moreculling"], &["cloth_config"], &[]);
         dep.enabled = false;
-        let (_, _, broken) = resolve(&vec![dep, lib]);
+        let (_, _, broken) = resolve(&[dep, lib]);
         assert!(broken.is_empty());
     }
 

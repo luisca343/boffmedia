@@ -178,7 +178,8 @@ jobs:
   # server step to keep in sync.
   battlesim-e2e:
     name: E2E (battlesim, local AI path)
-    runs-on: ubuntu-latest
+    # Playwright's locked version has Chromium dependencies for Ubuntu 24.04.
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
 
     steps:
@@ -201,10 +202,10 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
+          key: playwright-ubuntu-24.04-${{ hashFiles('pnpm-lock.yaml') }}
 
       - name: Install Chromium
-        run: npx playwright install --with-deps chromium
+        run: pnpm --filter @boffmedia/tools-battlesim exec playwright install --with-deps chromium
 
       - name: Run the battlesim e2e suite
         run: pnpm --filter @boffmedia/tools-battlesim e2e
@@ -243,7 +244,7 @@ jobs:
   # tests/admin.setup.ts and playwright.config.ts already read.
   e2e:
     name: E2E (Playwright, non-blocking)
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     continue-on-error: true
 
@@ -281,14 +282,12 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
+          key: playwright-ubuntu-24.04-${{ hashFiles('pnpm-lock.yaml') }}
 
       - name: Install Chromium
-        working-directory: apps/web
-        run: npx playwright install --with-deps chromium
+        run: pnpm --filter web exec playwright install --with-deps chromium
 
       - name: Run Playwright
-        working-directory: apps/web
         env:
           BASE_URL: ${{ secrets.BASE_URL }}
           NEXT_PUBLIC_API: ${{ secrets.NEXT_PUBLIC_API }}
@@ -297,7 +296,7 @@ jobs:
           TEST_PASSWORD: ${{ secrets.TEST_PASSWORD }}
           TEST_ADMIN_USERNAME: ${{ secrets.TEST_ADMIN_USERNAME }}
           TEST_ADMIN_PASSWORD: ${{ secrets.TEST_ADMIN_PASSWORD }}
-        run: npx playwright test
+        run: pnpm --filter web test
 
       - name: Upload the HTML report
         if: always()

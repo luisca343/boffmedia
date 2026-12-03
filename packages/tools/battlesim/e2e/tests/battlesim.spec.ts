@@ -39,8 +39,8 @@ import { test, expect, type Page } from "@playwright/test"
 
 const LAUNCH_AI = "tools.battlesim.app.lobby.launch.ia"
 const TAB_HOME = "tools.battlesim.tabs.home"
-const TAB_TEAMS = "tools.battlesim.tabs.teams"
 const TAB_REPLAYS = "tools.battlesim.tabs.replays"
+const TEAM_BUILDER = /tools\.battlesim\.app\.lobby\.tiles\.builder/
 
 /** The engine wants a choice from the player. */
 const YOUR_TURN = /tabs\.state\.yourTurn/
@@ -95,17 +95,22 @@ test.describe("battlesim (local AI path)", () => {
 
   test("1. the hub mounts with its tab bar and lobby tiles", async ({ page }) => {
     await expect(page.getByRole("tab", { name: TAB_HOME })).toBeVisible()
-    await expect(page.getByRole("tab", { name: TAB_TEAMS })).toBeVisible()
     await expect(page.getByRole("tab", { name: TAB_REPLAYS })).toBeVisible()
+    await expect(page.getByRole("button", { name: TEAM_BUILDER })).toBeVisible()
     // The lobby's launch affordance — the entry point every other scenario uses.
     await expect(page.getByRole("button", { name: LAUNCH_AI })).toBeEnabled()
     // Exactly one layer is mounted before any room is opened.
     await expect(page.locator("[data-bsim-layer]")).toHaveCount(1)
   })
 
-  test("2. hub -> teams -> replays -> hub leaves the tool alive", async ({ page }) => {
-    await page.getByRole("tab", { name: TAB_TEAMS }).click()
-    await expect(page.getByRole("tab", { name: TAB_TEAMS })).toHaveAttribute("aria-selected", "true")
+  test("2. the Team Builder opens separately and the hub stays usable", async ({ page, context }) => {
+    await context.route("**/pokemon/teambuilder", (route) => route.fulfill({ body: "Team Builder" }))
+    const [teamBuilder] = await Promise.all([
+      context.waitForEvent("page"),
+      page.getByRole("button", { name: TEAM_BUILDER }).click(),
+    ])
+    await expect(teamBuilder).toHaveURL(/\/pokemon\/teambuilder$/)
+    await teamBuilder.close()
 
     await page.getByRole("tab", { name: TAB_REPLAYS }).click()
     await expect(page.getByRole("tab", { name: TAB_REPLAYS })).toHaveAttribute("aria-selected", "true")

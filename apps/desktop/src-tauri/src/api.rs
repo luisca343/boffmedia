@@ -1323,7 +1323,7 @@ pub struct ServerHealth {
 /// nothing is loading. Kept short so a down server is reported in seconds
 /// rather than held behind the same budget as a real request.
 #[tauri::command]
-pub async fn server_health(api: tauri::State<'_, ApiState>) -> Result<ServerHealth, ()> {
+pub async fn server_health(api: tauri::State<'_, ApiState>) -> Result<ServerHealth, ApiError> {
     let res = api
         .http
         .get(format!("{}/health", base_url()))

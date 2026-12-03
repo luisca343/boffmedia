@@ -270,7 +270,7 @@ pub async fn instance_worlds(
 
     // Never-played worlds (last_played 0) sink to the bottom rather than
     // floating to the top as "oldest".
-    out.sort_by(|a, b| b.last_played.cmp(&a.last_played));
+    out.sort_by_key(|world| std::cmp::Reverse(world.last_played));
     Ok(out)
 }
 

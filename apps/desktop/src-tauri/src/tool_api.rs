@@ -17,17 +17,12 @@ use crate::api::{base_url, error_message, response_error, ApiError, ApiState, CO
 
 /// Whether the call needs the player's session. Mirrors `ToolApiAuth` in
 /// `@boffmedia/tool-kit`.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Deserialize)]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, serde::Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum ToolAuth {
+    #[default]
     Optional,
     Required,
-}
-
-impl Default for ToolAuth {
-    fn default() -> Self {
-        Self::Optional
-    }
 }
 
 #[derive(Debug, serde::Deserialize)]

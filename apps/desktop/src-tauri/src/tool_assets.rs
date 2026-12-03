@@ -620,7 +620,10 @@ async fn write_etag(file: &Path, etag: &str) {
 fn store(dir: &Path, file: &Path, bytes: &[u8]) {
     let temp = file.with_extension("part");
     if std::fs::write(&temp, bytes).is_ok() && std::fs::rename(&temp, file).is_ok() {
-        if WRITES.fetch_add(1, Ordering::Relaxed) % SWEEP_EVERY == 0 {
+        if WRITES
+            .fetch_add(1, Ordering::Relaxed)
+            .is_multiple_of(SWEEP_EVERY)
+        {
             let dir = dir.to_path_buf();
             tauri::async_runtime::spawn_blocking(move || sweep(&dir));
         }

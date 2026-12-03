@@ -1938,7 +1938,7 @@ pub async fn instance_content(
             path,
         });
     }
-    out.sort_by(|a, b| a.path.to_lowercase().cmp(&b.path.to_lowercase()));
+    out.sort_by_cached_key(|file| file.path.to_lowercase());
     Ok(out)
 }
 
@@ -2664,7 +2664,7 @@ pub async fn instance_extra_files(
             });
         }
     }
-    out.sort_by(|a, b| a.path.to_lowercase().cmp(&b.path.to_lowercase()));
+    out.sort_by_cached_key(|file| file.path.to_lowercase());
     Ok(out)
 }
 

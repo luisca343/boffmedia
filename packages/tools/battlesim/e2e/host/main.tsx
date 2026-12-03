@@ -22,6 +22,7 @@
  * Next's router; see the header of tests/battlesim.spec.ts.
  */
 import { createRoot } from "react-dom/client"
+import { configureToolHost, createWebToolHost } from "@boffmedia/tool-kit"
 
 import "./index.css"
 
@@ -30,5 +31,6 @@ import { BsimRoot, battlesimToolsFor } from "../../src"
 // `false`: the Showdown relay is a network path, and this suite has no network.
 // The website passes `true` here; the launcher passes `false` as well.
 battlesimToolsFor({ showdownProxy: false })
+configureToolHost(createWebToolHost())
 
 createRoot(document.getElementById("root")!).render(<BsimRoot />)

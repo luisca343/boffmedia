@@ -29,21 +29,16 @@ use crate::pack::PackManifest;
 pub const SYNTHETIC_GROUP_ID: &str = "otros";
 
 /// How many features in a group may be on at once.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum Select {
     /// Independent switches.
+    #[default]
     Any,
     /// Exactly one on at all times — a radio.
     One,
     /// A radio plus "ninguno".
     AtMostOne,
-}
-
-impl Default for Select {
-    fn default() -> Self {
-        Self::Any
-    }
 }
 
 impl Select {

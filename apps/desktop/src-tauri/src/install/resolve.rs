@@ -173,10 +173,7 @@ fn supports_quick_play(minecraft: &str) -> bool {
 
 /// Mirrors `loaderOf()` — first key present wins, in this fixed order.
 pub fn loader_of(manifest: &PackManifest) -> Option<(LoaderKind, String)> {
-    let deps = match &manifest.version.dependencies {
-        Some(d) => d,
-        None => return None,
-    };
+    let deps = manifest.version.dependencies.as_ref()?;
     if let Some(v) = &deps.forge {
         return Some((LoaderKind::Forge, v.to_string()));
     }

@@ -507,7 +507,7 @@ mod tests {
             for mods in [0_usize, 7, 214, 333] {
                 let heap = recommended_heap_mib(mods, ram);
                 assert!(
-                    heap % STEP_MIB == 0 || heap == MIN_HEAP_MIB,
+                    heap.is_multiple_of(STEP_MIB) || heap == MIN_HEAP_MIB,
                     "{heap} is not a 512 MiB step"
                 );
             }
