@@ -1,3 +1,4 @@
+import { sql } from 'drizzle-orm';
 import {
   boolean,
   char,
@@ -40,8 +41,6 @@ export const desktopReleases = mysqlTable(
      *  .nsis.zip, .AppImage.tar.gz, .app.tar.gz), so it is never normalised
      *  away. */
     artifactName: varchar('artifact_name', { length: 255 }).notNull(),
-    /** Immutable upload generation; null locates a file in the legacy layout. */
-    artifactStorageId: char('artifact_storage_id', { length: 36 }),
     /** Computed from the bytes as they land, never taken from the client. */
     artifactSha512: char('artifact_sha512', { length: 128 }).notNull(),
     sizeBytes: int('size_bytes', { unsigned: true }).notNull(),
@@ -49,7 +48,7 @@ export const desktopReleases = mysqlTable(
      *  release live for machines whose own bundle is not up yet. */
     published: boolean('published').notNull().default(false),
     /** What the feed reports as `pub_date`. Set when published, not at upload. */
-    publishedAt: timestamp('published_at'),
+    publishedAt: timestamp('published_at').default(sql`NULL`),
     /** boffmedia user id of the admin who uploaded it. No FK: the release must
      *  outlive the account, exactly like pack_audit. */
     uploadedBy: int('uploaded_by'),
@@ -62,6 +61,8 @@ export const desktopReleases = mysqlTable(
     paused: boolean('paused').notNull().default(false),
     createdAt: timestamp('created_at').notNull().defaultNow(),
     updatedAt: timestamp('updated_at').notNull().defaultNow().onUpdateNow(),
+    /** Immutable upload generation; null locates a file in the legacy layout. */
+    artifactStorageId: char('artifact_storage_id', { length: 36 }),
   },
   (table) => ({
     // Re-uploading the same (version, target) replaces the row rather than

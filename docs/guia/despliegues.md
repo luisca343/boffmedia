@@ -24,6 +24,11 @@ Windows x64. Usa el [runbook de los dos pipelines](../runbooks/runbook-ci-cd-pip
 para secuenciar API, Discord y web, y registra la prueba del instalador firmado
 antes de publicar el feed.
 
+La base de producción de 0.10.0 se inicializa vacía con una sola migración.
+El [procedimiento de inicialización](../runbooks/runbook-ci-cd-pipeline.md#inicializar-la-base-de-producción-de-0100)
+indica cuándo aplicar la migración, cargar los datos de arranque e importar
+los datos conservados.
+
 El 03-12-2026 se conciliaron y aplicaron `0005_desktop_artifact_storage_id` y
 `0006_pack_blob_upload_usage` en la base de preproducción `bofftest`. El
 journal y las estructuras de ambas migraciones quedaron verificados. El

@@ -1,53 +1,13 @@
 #!/usr/bin/env node
 /**
- * The other half of N25: `drizzle-kit generate` was repaired by rebuilding the
- * snapshot chain, but `drizzle-kit migrate` is still unusable, and for an
- * unrelated reason -- `__drizzle_migrations` is EMPTY.
+ * Generate a backfill for a database whose schema already matches the journal
+ * and whose migration ledger is empty. The operator verifies those conditions
+ * before running the SQL. A fresh database needs `pnpm --filter api migrate`.
  *
- * WHAT THAT MEANS. The migrator reads exactly one row:
- *
- *     select id, hash, created_at from `__drizzle_migrations`
- *       order by created_at desc limit 1
- *
- * and then applies every migration whose folder timestamp is newer than that
- * row. With no rows at all, "newer than nothing" is all 21 of them -- against a
- * schema where all 21 are already applied. The first CREATE TABLE would fail on
- * "table already exists", and it would fail HALFWAY, having run whatever came
- * before it. So the ledger is not bookkeeping: it is the only thing standing
- * between `pnpm --filter api migrate` and a half-applied database.
- *
- * This writes the backfill that makes the ledger true. It does NOT run it --
- * owner decision 2026-09-05: a script you apply deliberately, never something
- * that writes to the migrations ledger on its own. A wrong guess about which
- * migrations are applied is silent and very hard to unwind.
- *
- * THE HASHES ARE NOT COMPUTED HERE. They come from drizzle-orm's own
- * `readMigrationFiles`, the exact function the migrator calls, so they cannot
- * drift from what it will compare against. Reimplementing "sha256 of the file"
- * would be a guess that happens to work until a drizzle release changes it.
- *
- * THE GENERATED SQL IS SAFE TO RUN TWICE AND REFUSES A NON-EMPTY LEDGER. It
- * reads the row count into a variable first and inserts only when that count is
- * zero. A database that has been partially migrated by hand therefore comes out
- * untouched rather than quietly stamped as complete -- which is the failure this
- * whole file exists to prevent, and it would be absurd to reintroduce it here.
- *
- * BEFORE YOU RUN IT, on a database you care about: this asserts that every
- * migration in the journal is already applied. That is true of this deployment
- * (migrations are applied by hand on the server, and the schema is current). It
- * is NOT true of a fresh database -- there, run the migrations, do not backfill.
- *
- * MEASURED, through drizzle's own migrator rather than by reasoning about it --
- * `MySqlDialect.migrate()` driven against a stub session that counts the
- * statements it would issue:
- *
- *   empty ledger (today)             537 statements, against a schema that has them
- *   backfilled ledger                  0
- *   backfilled minus the last one      4   (that migration's own statements)
- *
- * The third line is the one that matters: the backfill must not turn `migrate`
- * into a permanent no-op. It does not -- a genuinely pending migration still
- * runs. A fix here that made all three read 0 would look like a success.
+ * Drizzle compares the latest ledger timestamp with the journal timestamps.
+ * A missing ledger makes every migration pending, even on an existing schema.
+ * Use Drizzle's own migration reader for the timestamps and file hashes.
+ * The generated SQL leaves any non-empty ledger untouched.
  *
  *   node scripts/generate-migration-backfill.mjs          # write the file
  *   node scripts/generate-migration-backfill.mjs --check  # fail if it is stale
@@ -124,9 +84,7 @@ const sql = `-- GENERATED FILE -- DO NOT EDIT.
 -- Source:     apps/api/drizzle/migrations (read through drizzle-orm's own readMigrationFiles)
 -- Regenerate: node scripts/generate-migration-backfill.mjs
 --
--- Marks the ${migrations.length} migrations in the journal as ALREADY APPLIED, so that
--- \`drizzle-kit migrate\` becomes usable instead of trying to replay all of them
--- against a schema that already has them.
+-- Records the current journal (${migrations.length} entries) in an empty ledger.
 --
 -- RUN THIS ONLY ON A DATABASE WHERE EVERY MIGRATION IN THE JOURNAL IS ALREADY
 -- APPLIED. On a fresh database, run the migrations instead -- backfilling there
@@ -144,9 +102,7 @@ CREATE TABLE IF NOT EXISTS \`__drizzle_migrations\` (
   created_at bigint
 );
 
--- Read the count BEFORE inserting anything: once the first row lands the table
--- is no longer empty, so a per-row \`WHERE NOT EXISTS\` would insert exactly one
--- migration and skip the other ${migrations.length - 1}.
+-- Read the count once before inserting the journal entries.
 SET @ledger_rows := (SELECT COUNT(*) FROM \`__drizzle_migrations\`);
 
 INSERT INTO \`__drizzle_migrations\` (\`hash\`, \`created_at\`)

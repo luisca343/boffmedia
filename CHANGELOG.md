@@ -10,10 +10,10 @@ tags and are not versioned here. When a change to either is something a player
 would notice, it goes under the app release that shipped alongside it — a
 changelog is organised around who reads it, not around which container restarted.
 
-**This file is load-bearing, not decoration.** `.github/workflows/desktop-release.yml`
-refuses to build a version that has no section here, and uses the section body as
-the release notes shown in the in-app update banner when the workflow's `notes`
-input is left blank. So an entry written badly is an entry users read.
+`.github/workflows/desktop-release.yml` checks that the requested version has a
+section here. Use `node scripts/release-notes.mjs --notes <version>` to get the
+text for the release's **Notes** field in the launcher admin panel. The public
+changelog in the web and the app is published from **Administration → Changelog**.
 
 - Draft a starting point from the commits: `node scripts/release-notes.mjs --draft [<since>]`
   — then rewrite every line. Commit subjects are addressed to developers.

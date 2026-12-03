@@ -17,12 +17,57 @@ Los dos pipelines compilan desde el SHA del job, lo guardan en la etiqueta OCI
    script. Su valor por defecto es 34304 y se deriva de `SOCKET_PORT` en la
    configuración de la API. El host puede indicar `API_SOCKET_HOST_PORT`.
 3. Conserva los digests activos y verifica una copia restaurable de las bases.
-   Compara el esquema y `__drizzle_migrations` con el journal del candidato.
-   Ensaya las migraciones pendientes sobre la copia y aplícalas en la ventana
-   de release. El SQL de backfill solo registra migraciones ya aplicadas.
+   Para el primer arranque de 0.10.0, sigue la inicialización de producción
+   que se describe a continuación. En despliegues posteriores, compara el
+   esquema y `__drizzle_migrations` con el journal del candidato y ensaya las
+   migraciones pendientes sobre una copia antes de aplicarlas.
 4. Si Discord corre en un contenedor separado, confirma
    `DISCORD_BOT_ENABLED=false` en la API y el token del bot en su entorno.
    El script comprueba la configuración de la API antes de iniciar otro bot.
+
+## Inicializar la base de producción de 0.10.0
+
+1. Desde el checkout del SHA de publicación, instala las dependencias con
+   `pnpm install --frozen-lockfile`. Carga el entorno completo de producción y
+   confirma que `DATABASE_URL` y `DB_HOST`/`DB_PORT`/`DB_NAME` apuntan a la misma
+   base vacía. Con la conexión de `DATABASE_URL`, comprueba el destino y verifica
+   que la segunda consulta devuelve cero, incluyendo
+   cualquier tabla `__drizzle_migrations` que pudiera quedar de un arranque previo.
+
+   ```sql
+   SELECT DATABASE(), @@hostname;
+   SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE();
+   ```
+
+2. Ejecuta `pnpm --filter api migrate`. Drizzle aplica
+   [`0000_baseline_0_10_0.sql`](../../apps/api/drizzle/migrations/0000_baseline_0_10_0.sql)
+   y registra su huella en `__drizzle_migrations`. Comprueba que hay una sola fila
+   `SELECT id, hash, created_at FROM __drizzle_migrations;`.
+3. Prepara una copia privada de
+   [`seed-all.sql`](../../apps/api/drizzle/seed/seed-all.sql), configura el correo
+   del administrador y su hash bcrypt como indica el archivo, y ejecútala con el
+   cliente SQL en `utf8mb4`. Importa después los datos que hayas reservado,
+   usando listas de columnas, respetando las claves foráneas y conciliando
+   cualquier fila que coincida con el seed. Conserva el registro que Drizzle
+   acaba de crear al importar.
+   Ejecuta después
+   [`changelog-boffmedia-app-0.10.0.sql`](../../apps/api/drizzle/seed/changelog-boffmedia-app-0.10.0.sql)
+   en la misma base y con `utf8mb4`. Crea el borrador bilingüe de la primera
+   versión oficial y conserva las entradas que hayas importado.
+4. Continúa con el despliegue de la API y las comprobaciones en el orden de
+   publicación de este runbook.
+
+Las bases con el historial anterior, incluida `bofftest`, requieren comprobar
+su esquema y reconciliar su historial antes de ejecutar `migrate` desde esta
+revisión. El SQL de backfill se reserva para bases con el esquema completo ya
+aplicado y el historial vacío.
+
+Si aplicas el esquema desde un cliente SQL, quita los separadores de Drizzle
+de una copia con `sed 's/--> statement-breakpoint//g'`. Después de comprobar
+que el esquema entero se ha aplicado, registra la migración con
+[`backfill-drizzle-migrations.sql`](../../apps/api/drizzle/backfill-drizzle-migrations.sql)
+y verifica que `__drizzle_migrations` contiene una sola fila. Continúa con el
+seed y la importación del paso 3.
 
 ## Configuración de los pipelines
 
@@ -58,7 +103,9 @@ cliente.
    escritorio desde fuera del host. Registra el resultado en
    [Evidencia de despliegue](../guia/despliegues.md).
 5. Para publicar el instalador Windows, sigue
-   [Publicar Boffmedia App](../../apps/desktop/docs/RELEASING.md).
+   [Publicar Boffmedia App](../../apps/desktop/docs/RELEASING.md). Una vez
+   disponible en `/app`, publica su anuncio en **Administración → Novedades**.
+   Comprueba que aparece en `/changelog` y en **Novedades** del launcher de producción.
 
 ## Recuperar un despliegue
 
