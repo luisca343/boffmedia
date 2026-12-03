@@ -76,6 +76,9 @@ const nextConfig = {
         const revalidating = [
             { key: 'Cache-Control', value: 'public, max-age=3600, must-revalidate' },
         ];
+        const mutablePackAssets = [
+            { key: 'Cache-Control', value: 'public, max-age=0, must-revalidate' },
+        ];
         // Short revalidation for model index/shards: they change on every publish.
         const shortRevalidate = [
             { key: 'Cache-Control', value: 'public, max-age=300, must-revalidate' },
@@ -106,6 +109,8 @@ const nextConfig = {
             { source: '/boffmedia/tools/packs/index.json', headers: revalidating },
             { source: '/smartrotom/img/:path*', headers: immutable },
             { source: '/smartrotom/packs/:path*', headers: immutable },
+            { source: '/smartrotom/packs/resourcepack/:path*', headers: mutablePackAssets },
+            { source: '/smartrotom/packs/sprite-manifest.json', headers: mutablePackAssets },
             // Pixelmon 3D models (v2): binaries are content-hashed (immutable); the index and
             // species shards are revalidated so a publish becomes visible within minutes.
             { source: '/smartrotom/models/v2/assets/:path*', headers: immutable },

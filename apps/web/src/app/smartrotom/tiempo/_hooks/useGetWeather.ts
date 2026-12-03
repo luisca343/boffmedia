@@ -10,6 +10,8 @@ export default function useGetWeather() {
   });
   const [changeTime, setChangeTime] = useState(0);
   const [minecraftTime, setMinecraftTime] = useState(0);
+  // Lets screens tell "still loading" from "the server never answered".
+  const [status, setStatus] = useState<"loading" | "ready" | "error">("loading");
 
   const fetchWeatherData = useCallback(async () => {
     try {
@@ -18,6 +20,7 @@ export default function useGetWeather() {
       const res = await WingullService.getWeather();
       if (!res.success || !res.data) {
         console.error("Error fetching weather data:", res.message || res.error);
+        setStatus((prev) => (prev === "ready" ? prev : "error"));
         return;
       }
       const data = res.data;
@@ -25,12 +28,15 @@ export default function useGetWeather() {
       setWeatherData(data);
       setChangeTime(data.changeTime);
       setMinecraftTime(data.minecraftTime);
+      setStatus("ready");
     } catch (error) {
       console.error("Error fetching weather data:", error);
+      setStatus((prev) => (prev === "ready" ? prev : "error"));
     }
   }, []);
 
   const refreshWeather = useCallback(() => {
+    setStatus((prev) => (prev === "error" ? "loading" : prev));
     fetchWeatherData();
   }, [fetchWeatherData]);
 
@@ -50,5 +56,6 @@ export default function useGetWeather() {
     changeTime,
     minecraftTime,
     refreshWeather,
+    status,
   };
 }

@@ -47,7 +47,7 @@ function StarbankLayoutBody({ children }: Readonly<{ children: React.ReactNode }
 
   return (
     <div
-      className="sb-app relative grid h-[calc(100dvh_-_3rem)] w-full min-w-0 grid-cols-1 overflow-hidden bg-sb-bg font-sb text-sb-fg [font-feature-settings:'cv11','ss01','ss03'] md:grid-cols-[16rem_1fr]"
+      className="sb-app relative grid h-[calc(100dvh_-_var(--sr-nav-h,3rem))] w-full min-w-0 grid-cols-1 overflow-hidden bg-sb-bg font-sb text-sb-fg [font-feature-settings:'cv11','ss01','ss03'] md:grid-cols-[16rem_1fr]"
       data-theme={theme}
     >
       <div className="pointer-events-none absolute inset-0 z-0" style={{ background: MESH[theme] }} aria-hidden />

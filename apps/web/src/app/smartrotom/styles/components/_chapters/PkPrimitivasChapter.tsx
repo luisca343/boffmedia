@@ -1,7 +1,7 @@
 "use client"
 
 import * as React from "react"
-import { BookOpenIcon, MapIcon } from "@boffmedia/ui"
+
 import { Sample, Section } from "../showcase-shared"
 import { PokeballIcon, StatusPill, TypeChip, TypeChips, TypeGlyph, useTypeLabel } from "../../../pokedex/_components/ui"
 import { MetaStat, PageHead } from "../../../pokedex/_components/PageHead"
@@ -249,8 +249,6 @@ export function PkPrimitivasChapter() {
         >
           <div className="w-full">
             <PageHead
-              icon={MapIcon}
-              eyebrow="Base de datos"
               title="Apariciones"
               desc="Dónde y cuándo aparece cada especie: bioma, franja horaria y rareza."
               meta={
@@ -270,8 +268,6 @@ export function PkPrimitivasChapter() {
         >
           <div className="w-full">
             <PageHead
-              icon={BookOpenIcon}
-              eyebrow="Referencia"
               title="Movimientos"
               desc="Potencia, precisión, tipo y efecto de cada movimiento del juego."
               meta={<MetaStat label="Total" value={924} />}

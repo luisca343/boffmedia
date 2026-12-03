@@ -8,6 +8,11 @@ import { publicPath } from '@/config/paths';
 import { BiomeTagService } from './biome-tag.service';
 import { readBiomeKeys } from '../../utils/biome-keys';
 
+/** A real biome id (`ns:path`), as opposed to a category label (`swamps`) or a tag (`#ns:tag`). */
+function isConcreteBiomeId(biome: string): boolean {
+  return biome.includes(':') && !biome.startsWith('#');
+}
+
 @Injectable()
 export class SpawnDataService extends BaseDataService {
   constructor(
@@ -190,8 +195,21 @@ export class SpawnDataService extends BaseDataService {
    * to the resolved index, which is what makes /localizacion/minecraft:badlands
    * answerable at all.
    */
+  /**
+   * Everything that can spawn in `biome`.
+   *
+   * A concrete id (`minecraft:swamp`) gets its category-expanded bucket: a literal id resolves
+   * to itself, so that bucket already holds the spawns that name it directly PLUS every spawn
+   * of the categories covering it. Preferring the direct bucket (the old behaviour) hid all
+   * category spawns from any biome that had even one direct spawn.
+   * A category label (`swamps`) or a tag (`#…`) is not a place: it keeps the spawns written
+   * against it.
+   */
   getSpawnByBiome(biome: string): SpawnInfo[] {
-    return this.spawnByBiome[biome] || this.spawnByResolvedBiome[biome] || [];
+    if (isConcreteBiomeId(biome)) {
+      return this.spawnByResolvedBiome[biome] || this.spawnByBiome[biome] || [];
+    }
+    return this.spawnByBiome[biome] || [];
   }
 
   /** Spawns for a concrete biome id only, ignoring category labels. */
@@ -232,26 +250,29 @@ export class SpawnDataService extends BaseDataService {
     return this.spawnByPokemonAndForm;
   }
 
+  /**
+   * Every biome key a player can look up, with how many distinct Pokémon (species + form)
+   * spawn there - the same number the biome page states, so list and page agree.
+   *
+   * Keys are the category labels as written plus every concrete biome reachable through a
+   * category, not only the ids a condition names literally. Counting raw spawn rules (the old
+   * behaviour) double-counted a Pokémon with several rules and ignored category spawns.
+   */
   getAllBiomes(): { [key: string]: number } {
-    const biomes: { [key: string]: number } = {};
-    const allSpawns = this.getAllSpawns();
-
-    for (const [_pokemonId, spawnInfos] of Object.entries(allSpawns)) {
-      spawnInfos.forEach((spawnInfo) => {
-        readBiomeKeys(spawnInfo.condition).forEach((biome) => {
-          if (!biomes[biome]) {
-            biomes[biome] = 0;
-          }
-          biomes[biome]++;
-        });
-      });
+    const keys = new Set([
+      ...Object.keys(this.spawnByBiome),
+      ...Object.keys(this.spawnByResolvedBiome),
+    ]);
+    const counts: [string, number][] = [];
+    for (const biome of keys) {
+      const distinct = new Set(
+        this.getSpawnByBiome(biome).map(
+          (s) => `${s.pokemonDex || s.pokemonName}:${s.pokemonForm || 'base'}`,
+        ),
+      );
+      if (distinct.size > 0) counts.push([biome, distinct.size]);
     }
-
-    const sortedBiomes = Object.fromEntries(
-      Object.entries(biomes).sort(([, a], [, b]) => b - a),
-    );
-
-    return sortedBiomes;
+    return Object.fromEntries(counts.sort(([, a], [, b]) => b - a));
   }
 
   getPokemonByBiome(biomeName: string): {

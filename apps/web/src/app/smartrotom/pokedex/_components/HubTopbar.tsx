@@ -13,7 +13,7 @@ import { getSpriteUrl } from "@/utils/spriteUtils"
 import { useCatalogue } from "../_hooks/useCatalogue"
 
 /**
- * Home top bar: the search palette (⌘K), refresh, "Surprise me" (a random species
+ * Home search row (inside the masthead): the search palette (⌘K), refresh, "Surprise me" (a random species
  * the player has not caught yet) and a shortcut to the list with its filters open.
  */
 export function HubTopbar({ onRefresh }: { onRefresh?: () => void }) {
@@ -100,12 +100,12 @@ export function HubTopbar({ onRefresh }: { onRefresh?: () => void }) {
 
   return (
     <div className="flex items-center gap-3 justify-between">
-      <div className="relative flex-1 max-w-[33.75rem]">
+      <div className="relative min-w-0 flex-1">
         <SearchIcon className="absolute left-3.5 top-1/2 -translate-y-1/2 w-[1.0625rem] h-[1.0625rem] text-pk-surface-400 pointer-events-none" />
         <input
           ref={inputRef}
           type="search"
-          className="w-full bg-white/[0.04] border border-white/[0.08] rounded-[10px] py-[0.6875rem] pr-3 pl-[2.625rem] text-sm text-pk-surface-50 font-pk outline-none placeholder:text-pk-surface-400 focus:border-[color:var(--dx-line)] focus:bg-white/[0.06] focus:shadow-[0_0_0_3px_color-mix(in_oklab,var(--dx-a)_18%,transparent)] transition-[border-color,background-color,box-shadow]"
+          className="w-full bg-white/[0.04] border border-white/[0.08] rounded-xl py-[0.8125rem] pr-3 pl-[2.625rem] text-sm text-pk-surface-50 font-pk outline-none placeholder:text-pk-surface-400 focus:border-[color:var(--dx-line)] focus:bg-white/[0.06] focus:shadow-[0_0_0_3px_color-mix(in_oklab,var(--dx-a)_18%,transparent)] transition-[border-color,background-color,box-shadow]"
           placeholder={compact ? t("topbar_search_placeholder_short") : t("topbar_search_placeholder")}
           value={query}
           onChange={(e) => {

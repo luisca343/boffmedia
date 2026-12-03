@@ -1,153 +1,187 @@
 "use client"
 import { useEffect, useState } from "react"
-import { OutdatedDataWarning } from "@/components/smartrotom/behavior/OutdatedDataWarning";
+import Link from "next/link"
 import { useTranslations } from "next-intl"
-import { CompassIcon, AlertCircle } from "@boffmedia/ui"
-import { getSpawns } from "@/services/mcef/mcefApi"
-import { useIsMinecraft } from "@/components/smartrotom/behavior/useIsMinecraft"
+import { BookmarkIcon } from "@boffmedia/ui"
+import { favoriteKey, useFavoriteKeys } from "../_hooks/useFavorites"
 import { usePokedexData } from "@/hooks/usePokedexData"
 import { PokedexStatus } from "../dexUtils"
 import { ScreenShell } from "../_components/ScreenShell"
 import { PageHead, MetaStat } from "../_components/PageHead"
-import { StatusPill } from "../_components/ui"
 import { SpawnTile } from "../_components/SpawnTile"
+import { ScreenMessage } from "../_components/ScreenState"
 import { RARITY_META } from "../_utils/dexMeta"
 import type { PossibleSpawn } from "../_components/PossibleSpawns"
 import { DexChromeStyles } from "../_components/DexChromeStyles"
 import { DexHomeStyles } from "../_components/DexHomeStyles"
-import { RARITY_ORDER, classifyRarity, type RarityTier } from "../_utils/spawnRarity"
+import { RARITY_ORDER, byRarity, classifyRarity, spawnKey, type RarityTier } from "../_utils/spawnRarity"
+import { useCountdown, useLiveSpawns } from "../_hooks/useLiveSpawns"
 
+const chipBase =
+  "min-h-8 rounded-md px-3 py-1 text-[0.8125rem] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pk-primary-300"
+const chipIdle = `${chipBase} bg-white/[0.03] text-pk-surface-300 shadow-[inset_0_0_0_1px_rgba(255,255,255,.08)] hover:text-pk-surface-50`
+const chipOn = `${chipBase} bg-pk-primary-400/[0.14] text-pk-primary-200 shadow-[inset_0_0_0_1px_rgba(251,146,60,.55)]`
 
+/**
+ * Nearby spawns: what can appear around the player right now, rarest first. Reads the same
+ * feed as the home radar (useLiveSpawns), so outside the game it shows the placeholder list
+ * and SAYS so — no tiers, no percentages — instead of passing it off as live data.
+ */
 export default function SpawnsPage() {
   const t = useTranslations("pokedex")
-  const inMinecraft = useIsMinecraft()
-  const [spawns, setSpawns] = useState<PossibleSpawn[]>([])
-  const [tick, setTick] = useState(30)
+  const { feed, nextAt } = useLiveSpawns()
+  const seconds = useCountdown(nextAt)
   const [hideCaught, setHideCaught] = useState(false)
   const [hideSeen, setHideSeen] = useState(false)
   const { getPokemonStatus } = usePokedexData()
-
+  // `?fav=1` (set by the home radar) opens with "favourites only" on; toggling keeps the URL in
+  // sync so Back and reloads land on the same view.
+  const [favoritesOnly, setFavoritesOnly] = useState(false)
+  const [urlRead, setUrlRead] = useState(false)
+  const favoriteKeys = useFavoriteKeys()
+  // Read after mount (not during render): the server has no URL to agree with.
   useEffect(() => {
-    const fetchSpawns = async () => {
-      try {
-        const result = await getSpawns()
-        const res = result.data ?? []
-        res.sort((a, b) => b.rarity - a.rarity)
-        setSpawns(res)
-      } catch (e) {
-        console.error("Error fetching spawns:", e)
-        setSpawns([])
-      }
-    }
-    fetchSpawns()
-    const interval = setInterval(fetchSpawns, 30000)
-    return () => clearInterval(interval)
+    setFavoritesOnly(new URLSearchParams(window.location.search).get("fav") === "1")
+    setUrlRead(true)
   }, [])
-
   useEffect(() => {
-    const i = setInterval(() => setTick((prev) => (prev <= 0 ? 30 : prev - 1)), 1000)
-    return () => clearInterval(i)
-  }, [])
+    if (!urlRead) return
+    const next = new URLSearchParams(window.location.search)
+    if (favoritesOnly) next.set("fav", "1")
+    else next.delete("fav")
+    const qs = next.toString()
+    const url = `${window.location.pathname}${qs ? `?${qs}` : ""}`
+    if (url !== `${window.location.pathname}${window.location.search}`) window.history.replaceState(window.history.state, "", url)
+  }, [favoritesOnly, urlRead])
 
-  const isHidden = (dex: number, form: string) => {
-    const s = getPokemonStatus(dex, form || "base")
-    if (hideCaught && (s === PokedexStatus.CAUGHT || s === PokedexStatus.SHINY)) return true
-    if (hideSeen && s === PokedexStatus.SEEN) return true
+  const ready = feed.state === "ready"
+  const sample = ready && feed.sample
+  const spawns = ready ? [...feed.spawns].sort(byRarity) : []
+
+  // "Caught" includes shiny catches, the same rule as the biome pages.
+  const isHidden = (s: PossibleSpawn) => {
+    const st = getPokemonStatus(s.dex, s.form || "base")
+    if (hideCaught && (st === PokedexStatus.CAUGHT || st === PokedexStatus.SHINY)) return true
+    if (hideSeen && st === PokedexStatus.SEEN) return true
     return false
   }
+  const isFavorite = (s: PossibleSpawn) => favoriteKeys.has(favoriteKey(s.dex, s.form))
+  const favoriteMatches = favoritesOnly ? spawns.filter(isFavorite) : spawns
+  const visible = favoriteMatches.filter((s) => !isHidden(s))
 
   const grouped: Partial<Record<RarityTier, PossibleSpawn[]>> = {}
-  for (const s of spawns) {
-    if (isHidden(s.dex, s.form)) continue
-    const r = classifyRarity(s.percentage)
-    ;(grouped[r] ??= []).push(s)
-  }
-  const total = Object.values(grouped).reduce((a, b) => a + b.length, 0)
+  if (!sample) for (const s of visible) (grouped[classifyRarity(s.percentage)] ??= []).push(s)
+
+  const tile = (s: PossibleSpawn, i: number, tier?: RarityTier) => (
+    <SpawnTile key={spawnKey(s)} spawn={s} tier={tier} index={i} sample={sample} status={getPokemonStatus(s.dex, s.form || "base")} />
+  )
+  const grid = "grid grid-cols-[repeat(auto-fill,minmax(7.5rem,1fr))] gap-2"
 
   return (
     <ScreenShell>
       <DexChromeStyles />
       <DexHomeStyles />
       <PageHead
-        icon={CompassIcon}
-        eyebrow={t("spawns_eyebrow")}
         title={t("spawns_title")}
         desc={t("spawns_desc")}
         meta={
           <>
-            <MetaStat label={t("spawns_visible")} value={total} />
-            {inMinecraft && (
-              <span className="inline-flex items-center justify-end gap-1.5 font-pk-mono text-pk-secondary-400">
-                <span className="w-1.5 h-1.5 rounded-full bg-pk-secondary-400 shadow-[0_0_6px_#22d3ee] animate-pulse" />⟳ {tick}s
+            <MetaStat label={t("spawns_visible")} value={visible.length} />
+            {!sample && seconds !== null && (
+              <span className="font-pk-mono text-pk-surface-400" aria-live="off">
+                ⟳ {seconds}s
               </span>
             )}
           </>
         }
       />
 
-      <OutdatedDataWarning
-        message={t("spawns_outdated")}
-        description={t("spawns_outdatedDesc")}
-      />
+      {sample && (
+        <p role="note" className="m-0 flex flex-wrap items-center gap-x-2 gap-y-1 border-l-2 border-pk-surface-400 pl-3 text-[0.8125rem] text-pk-surface-300">
+          <b className="font-semibold text-pk-surface-50">{t("home.spawns.sampleChip")}</b>
+          {t("home.spawns.sampleHint")}
+        </p>
+      )}
 
-      <div className="flex items-center gap-3 flex-wrap bg-white/[0.02] border border-white/[0.05] rounded-xl p-2.5">
-        <span className="font-pk-mono text-[0.6875rem] tracking-[0.1em] uppercase text-pk-surface-400 mr-1">{t("spawns_hide")}</span>
-        <div className="flex gap-1.5">
-          <button
-            onClick={() => setHideCaught((c) => !c)}
-            aria-pressed={hideCaught}
-            className={`inline-flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-xs font-medium border transition-colors ${
-              hideCaught ? "bg-pk-primary-400/[0.14] border-pk-primary-400/35 text-pk-primary-200" : "bg-white/[0.03] border-white/[0.07] text-pk-surface-300 hover:text-pk-surface-100"
-            }`}
-          >
-            <StatusPill status="caught" size="sm" showLabel={false} />
-            {t("spawns_captured")}
-          </button>
-          <button
-            onClick={() => setHideSeen((c) => !c)}
-            aria-pressed={hideSeen}
-            className={`inline-flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-xs font-medium border transition-colors ${
-              hideSeen ? "bg-pk-primary-400/[0.14] border-pk-primary-400/35 text-pk-primary-200" : "bg-white/[0.03] border-white/[0.07] text-pk-surface-300 hover:text-pk-surface-100"
-            }`}
-          >
-            <StatusPill status="seen" size="sm" showLabel={false} />
-            {t("spawns_seen")}
-          </button>
-        </div>
-        <span className="ml-auto text-[0.6875rem] text-pk-surface-500 font-pk-mono">
-          {t("spawns_visible_of")} <b className="text-pk-surface-100">{total}</b> {t("spawns_of")} {spawns.length}
-        </span>
+      <div className="dex-scope flex flex-wrap items-center gap-2">
+        <button type="button" onClick={() => setFavoritesOnly((v) => !v)} aria-pressed={favoritesOnly} className={`${favoritesOnly ? chipOn : chipIdle} inline-flex items-center gap-1.5`}>
+          <BookmarkIcon className="h-3.5 w-3.5" aria-hidden="true" />
+          {t("fav_only")}
+        </button>
+        <span aria-hidden="true" className="mx-1 h-5 w-px bg-white/[0.1]" />
+        <span className="font-pk-mono text-[0.625rem] uppercase tracking-[0.12em] text-pk-surface-500">{t("spawns_hide")}</span>
+        <button type="button" onClick={() => setHideCaught((c) => !c)} aria-pressed={hideCaught} className={hideCaught ? chipOn : chipIdle}>
+          {t("spawns_captured")}
+        </button>
+        <button type="button" onClick={() => setHideSeen((c) => !c)} aria-pressed={hideSeen} className={hideSeen ? chipOn : chipIdle}>
+          {t("spawns_seen")}
+        </button>
+        {ready && (
+          <span className="basis-full font-pk-mono text-[0.75rem] text-pk-surface-500 sm:ml-auto sm:basis-auto">
+            {t("spawns_visible_of")} <b className="text-pk-surface-100">{visible.length}</b> {t("spawns_of")} {spawns.length}
+          </span>
+        )}
       </div>
 
-      {total === 0 ? (
-        <div className="bg-white/[0.02] border border-white/[0.05] rounded-xl p-8 text-center text-pk-surface-400 text-sm">{t("spawns_no_pokemon")}</div>
+      {!ready ? (
+        <div aria-busy="true" aria-label={t("spawns_loading")} className={grid}>
+          {Array.from({ length: 12 }, (_, i) => (
+            <div key={i} className="h-[8.5rem] animate-pulse rounded-lg bg-white/[0.025] motion-reduce:animate-none" />
+          ))}
+        </div>
+      ) : favoritesOnly && favoriteKeys.size === 0 ? (
+        <ScreenMessage
+          title={t("dexlist_favorites_empty")}
+          hint={t("fav_none_hint")}
+          action={
+            <Link href="/smartrotom/pokedex/entrada" className={chipIdle + " inline-flex items-center"}>
+              {t("fav_browse")}
+            </Link>
+          }
+        />
+      ) : favoritesOnly && spawns.length > 0 && favoriteMatches.length === 0 ? (
+        <ScreenMessage
+          title={t(sample ? "fav_no_match_sample" : "fav_no_match_nearby", { count: favoriteKeys.size })}
+          hint={t("fav_no_match_hint", { count: spawns.length })}
+          action={
+            <button type="button" onClick={() => setFavoritesOnly(false)} className={chipIdle}>
+              {t("fav_show_all_spawns")}
+            </button>
+          }
+        />
+      ) : visible.length === 0 ? (
+        <ScreenMessage
+          title={spawns.length === 0 ? t("spawns_no_pokemon") : t("spawns_all_hidden")}
+          action={
+            spawns.length > 0 ? (
+              <button
+                type="button"
+                onClick={() => {
+                  setHideCaught(false)
+                  setHideSeen(false)
+                }}
+                className={chipIdle}
+              >
+                {t("dexlist_filters_clear")}
+              </button>
+            ) : null
+          }
+        />
+      ) : sample ? (
+        <div className={`dex-scope ${grid}`}>{visible.map((s, i) => tile(s, i))}</div>
       ) : (
         RARITY_ORDER.map((gid) => {
           const items = grouped[gid]
-          if (!items || items.length === 0) return null
+          if (!items?.length) return null
           const meta = RARITY_META[gid]
           return (
-            <div key={gid} className="dex-scope flex flex-col gap-2">
-              <div className="flex items-center gap-2.5 text-[0.6875rem] tracking-wider uppercase font-pk-mono font-semibold" style={{ color: meta.fg }}>
-                <span className="flex items-center gap-1.5">
-                  <span className="w-2 h-2 rounded-full" style={{ background: meta.fg, boxShadow: `0 0 6px ${meta.fg}` }} />
-                  {t(meta.labelKey)}
-                  <span className="text-pk-surface-500 font-medium ml-1.5">· {items.length}</span>
-                </span>
-                <span className="flex-1 h-px bg-white/[0.06]" />
-              </div>
-              <div className="grid grid-cols-[repeat(auto-fill,minmax(6rem,1fr))] gap-2">
-                {items.map((s, i) => (
-                  <SpawnTile
-                    key={`${s.dex}-${s.form}-${i}`}
-                    spawn={s}
-                    tier={gid}
-                    index={i}
-                    status={getPokemonStatus(s.dex, s.form || "base")}
-                  />
-                ))}
-              </div>
-            </div>
+            <section key={gid} aria-labelledby={`tier-${gid}`} className="dex-scope flex flex-col gap-2.5">
+              <h2 id={`tier-${gid}`} className="m-0 flex items-baseline gap-2 border-b border-white/[0.08] pb-2 font-pk-display text-[1rem] font-semibold" style={{ color: meta.fg }}>
+                {t(meta.labelKey)}
+                <span className="font-pk-mono text-[0.75rem] font-normal text-pk-surface-500">{items.length}</span>
+              </h2>
+              <div className={grid}>{items.map((s, i) => tile(s, i, gid))}</div>
+            </section>
           )
         })
       )}

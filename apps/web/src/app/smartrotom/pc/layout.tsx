@@ -44,7 +44,7 @@ export default function PCLayout({ children }: { children: ReactNode }) {
 
   return (
     <PCQueryProvider>
-      <div className="pc-app pc-canvas flex h-[calc(100dvh_-_3rem)] w-full min-w-0 flex-col overflow-hidden font-pc text-pc-fg antialiased">
+      <div className="pc-app pc-canvas flex h-[calc(100dvh_-_var(--sr-nav-h,3rem))] w-full min-w-0 flex-col overflow-hidden font-pc text-pc-fg antialiased">
         {children}
       </div>
     </PCQueryProvider>

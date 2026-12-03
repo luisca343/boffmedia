@@ -233,13 +233,15 @@ export default function AppWrapper({
   }
 
   return (
+    // --sr-nav-h is the bar's height. Every app layout that sizes itself to "below the
+    // bar" reads it instead of hard-coding 3rem, so the bar can change in one place.
     <section
       id="smartrotom"
-      className={`roboto flex h-screen flex-col ${tema} text-black bg-transparent`}
+      className={`roboto flex h-screen flex-col ${tema} text-black bg-transparent [--sr-nav-h:3rem]`}
     >
       <RotomNav />
       <ToastContainer position="bottom-right" theme="dark" />
-      <main className="relative flex-1 min-h-0 pt-12 flex overflow-hidden">
+      <main className="relative flex-1 min-h-0 pt-[var(--sr-nav-h)] flex overflow-hidden">
         <CallStatus />
         <div className="h-full w-full [&>*]:w-full flex overflow-hidden">{children}</div>
       </main>

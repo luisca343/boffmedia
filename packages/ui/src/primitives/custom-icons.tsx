@@ -115,7 +115,11 @@ const POKEMON_TYPE_GLYPHS: Record<string, ReactNode> = {
   status: <path fillRule="evenodd" d="M12 2.5a9.5 9.5 0 1 1 0 19 9.5 9.5 0 0 1 0-19ZM12 5v14a7 7 0 0 0 0-14Z" />,
 }
 
-export function PokemonTypeGlyph({ type, size = 12 }: { type: string; size?: number }) {
+/**
+ * The built-in vector type glyphs: the fallback for `PokemonTypeGlyph` (pokemon-type-glyph.tsx)
+ * while the host's type icon files load, or when a host does not serve them.
+ */
+export function PokemonTypeSvgGlyph({ type, size = 12 }: { type: string; size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true">
       {POKEMON_TYPE_GLYPHS[type] || POKEMON_TYPE_GLYPHS.normal}

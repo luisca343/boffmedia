@@ -16,7 +16,7 @@ export function TreeRenderer({ tree, t, currentDex, currentForm }: { tree: SubTr
   const formInTree = treeHas(tree, (dex, form) => dex === currentDex && form === currentForm)
   const isCurrent = (dex: number, form: string) => dex === currentDex && (!formInTree || form === currentForm)
   return (
-    <div className="flex w-max flex-col gap-6">
+    <div className="flex w-full min-w-max flex-col gap-6">
       {Object.keys(tree).map((key) => (
         <EvoBranch key={key} node={tree[key]} formKey={key} t={t} isCurrent={isCurrent} />
       ))}
@@ -36,12 +36,18 @@ function EvoBranch({ node, formKey, t, isCurrent }: { node: PokemonEvo; formKey:
   const evoKeys = Object.keys(node.evos || {}).filter((key) => node.evos[key]?.pkm)
 
   return (
-    <div className="flex items-center">
+    // A stage with evolutions grows so its connectors stretch across the row; a final stage keeps
+    // its own width so the chain ends on the Pokémon, not on empty space.
+    // `flex-auto` (basis = content), not `flex-1` (basis 0): with basis 0 a later stage splits the
+    // row with the connector before it and then spends its half on cards, so each connector down
+    // the chain came out shorter than the one before. With content bases, every connector gets
+    // the same share of the leftover space.
+    <div className={`flex items-center ${evoKeys.length > 0 ? "flex-auto" : ""}`}>
       <EvoNodeCard dex={node.dex} form={form} current={isCurrent(node.dex, form)} />
       {evoKeys.length > 0 && (
         <>
           <div aria-hidden="true" className={`h-px w-3 shrink-0 ${LINE}`} />
-          <ul className="flex flex-col">
+          <ul className="m-0 flex flex-1 list-none flex-col p-0">
             {evoKeys.map((key, i) => {
               const child = node.evos[key]
               const leadsHere = isCurrent(child.dex, formOf(key))
@@ -69,36 +75,34 @@ function EvoBranch({ node, formKey, t, isCurrent }: { node: PokemonEvo; formKey:
   )
 }
 
+// The condition is a label on the connector, not a box: it reads as "how you get from A to B".
+// Rows 1fr / auto / 1fr keep the line at the exact vertical centre, level with the bracket lines,
+// however many lines the condition text takes.
 function EvoMethod({ methods, t, highlighted }: { methods: Evolution[]; t: any; highlighted: boolean }) {
   return (
-    <div
-      className={`w-[11.5rem] shrink-0 rounded-lg border px-3 py-2 text-center ${
-        highlighted ? "border-pk-primary-400/40 bg-pk-primary-400/[0.06]" : "border-white/[0.08] bg-white/[0.03]"
-      }`}
-    >
-      {methods.length ? (
-        methods.map((m, i) => (
-          <React.Fragment key={i}>
-            {i > 0 && (
-              <div className="my-1.5 flex items-center gap-2 font-pk-mono text-[0.5625rem] uppercase tracking-[0.12em] text-pk-surface-500 before:h-px before:flex-1 before:bg-white/[0.08] after:h-px after:flex-1 after:bg-white/[0.08]">
-                {t("evoTree.or")}
-              </div>
-            )}
-            {getEvolutionMethod(m, t)}
-          </React.Fragment>
-        ))
-      ) : (
-        <span className="text-[0.75rem] font-semibold text-pk-surface-100">{t("evoTree.evolves")}</span>
-      )}
+    <div className="grid min-w-[9.5rem] flex-[1_1_9.5rem] grid-rows-[1fr_auto_1fr]">
+      <div className={`self-end px-2 pb-1.5 text-center text-[0.75rem] leading-snug ${highlighted ? "text-pk-surface-50" : "text-pk-surface-300"}`}>
+        {methods.length ? (
+          methods.map((m, i) => (
+            <React.Fragment key={i}>
+              {i > 0 && <div className="my-1 font-pk-mono text-[0.5625rem] uppercase tracking-[0.12em] text-pk-surface-500">{t("evoTree.or")}</div>}
+              {getEvolutionMethod(m, t)}
+            </React.Fragment>
+          ))
+        ) : (
+          <span className="font-semibold">{t("evoTree.evolves")}</span>
+        )}
+      </div>
+      <div aria-hidden="true" className={`h-px ${highlighted ? "bg-[var(--pk-accent-ui,#fb923c)]" : LINE}`} />
+      <div aria-hidden="true" />
     </div>
   )
 }
 
 function EvoArrow({ highlighted }: { highlighted: boolean }) {
   return (
-    <div aria-hidden="true" className="mr-0.5 flex shrink-0 items-center">
-      <div className={`h-px w-5 ${highlighted ? "bg-pk-primary-400/50" : LINE}`} />
-      <ChevronRightIcon className={`-ml-2 h-3.5 w-3.5 ${highlighted ? "text-pk-primary-300" : "text-pk-surface-500"}`} />
+    <div aria-hidden="true" className="mr-1 flex shrink-0 items-center">
+      <ChevronRightIcon className={`-ml-1.5 h-3.5 w-3.5 ${highlighted ? "text-[var(--pk-accent-ui,#fb923c)]" : "text-pk-surface-500"}`} />
     </div>
   )
 }

@@ -749,9 +749,11 @@ const config: Config = {
             600: "#9333ea", 900: "#4c1d95",
           },
           highlight: { 400: "#a3e635", 500: "#84cc16" },
+          // 500 lifted from #677790 (3.9:1 on the lightest Pokédex panel) to #75859d (4.8:1):
+          // it carries the small mono labels — dex numbers, column heads, counts.
           surface: {
             50: "#f9fbfd", 100: "#f2f6fa", 200: "#e4eaf2", 300: "#cdd7e3",
-            400: "#97a6bb", 500: "#677790", 600: "#4a576e", 700: "#36415a",
+            400: "#97a6bb", 500: "#75859d", 600: "#4a576e", 700: "#36415a",
             800: "#18212f", 900: "#0c1321", 950: "#030609",
           },
           success: "#10b981", warning: "#f59e0b", error: "#ef4444",

@@ -6,7 +6,15 @@ import { SmartRotomAppExtended } from "@/types"
 
 export function AppList() {
   const uuid = useRotomUuid()
-  const { apps, setApps } = useGetAppsForPlayer(uuid!)
+  const { apps, setApps, isLoading, error, refetch } = useGetAppsForPlayer(uuid!)
 
-  return <AppGrid apps={apps as SmartRotomAppExtended[]} setApps={setApps as (apps: SmartRotomAppExtended[]) => void} />
+  return (
+    <AppGrid
+      apps={apps as SmartRotomAppExtended[]}
+      setApps={setApps as (apps: SmartRotomAppExtended[]) => void}
+      loading={isLoading}
+      error={error}
+      onRetry={refetch}
+    />
+  )
 }

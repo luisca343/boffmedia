@@ -30,7 +30,7 @@ export default function WigglypopLayout({ children }: { children: ReactNode }) {
 
   return (
     <WigglypopQueryProvider>
-      <div className="wp-app flex h-[calc(100dvh_-_3rem)] w-full min-w-0 flex-col overflow-hidden font-wp text-wp-fg">
+      <div className="wp-app flex h-[calc(100dvh_-_var(--sr-nav-h,3rem))] w-full min-w-0 flex-col overflow-hidden font-wp text-wp-fg">
         <WigglypopShell>{children}</WigglypopShell>
         <ToastHost />
       </div>

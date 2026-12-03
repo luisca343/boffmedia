@@ -49,9 +49,31 @@ export function inkOn(hex: string): string {
   return vsDark >= vsLight ? INK_DARK : INK_LIGHT
 }
 
+/**
+ * The accent lifted toward white until it reaches 3:1 against the lightest Pokédex panel, for
+ * anything that must be SEEN in the accent: focus rings, selection outlines, divider lines.
+ * Dark and Ghost primaries are below 3:1 as-is; the bright types come back unchanged.
+ */
+const UI_SURFACE = "#121722"
+export function accentForUi(hex: string, minRatio = 3): string {
+  const raw = hex.replace("#", "")
+  const n = Number.parseInt(raw.length === 3 ? raw.split("").map((c) => c + c).join("") : raw.slice(0, 6), 16)
+  if (Number.isNaN(n)) return hex
+  const rgb = [(n >> 16) & 255, (n >> 8) & 255, n & 255]
+  const surface = relativeLuminance(UI_SURFACE)
+  for (let w = 0; w <= 1; w += 0.05) {
+    const mixed = `#${rgb.map((v) => Math.round(v + (255 - v) * w).toString(16).padStart(2, "0")).join("")}`
+    if ((relativeLuminance(mixed) + 0.05) / (surface + 0.05) >= minRatio) return mixed
+  }
+  return "#ffffff"
+}
+
 export function accentStyle({ primary, secondary }: Accent): CSSProperties {
   return {
     "--pk-accent": primary,
+    "--pk-accent-ui": accentForUi(primary),
+    // Same lift to 4.5:1, for small TEXT set in the accent (section numbers).
+    "--pk-accent-text": accentForUi(primary, 4.5),
     "--pk-accent-2": secondary,
     "--pk-on-accent": inkOn(primary),
   } as CSSProperties

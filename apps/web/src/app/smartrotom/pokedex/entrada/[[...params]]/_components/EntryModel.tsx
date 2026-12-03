@@ -5,7 +5,7 @@ import { createPortal } from "react-dom"
 import { useTranslations } from "next-intl"
 import type { ModelEntry } from "@boffmedia/tools-pokemon/model-catalog"
 import { ModelViewer, useReducedMotion, type ModelViewerStatus } from "@boffmedia/tools-pokemon/model-viewer"
-import { staticAssetUrl } from "@/lib/assets"
+import { modelAssetUrl } from "../../../_utils/modelCatalog"
 import { heroPill, heroPillActive } from "../../../_utils/heroPill"
 
 interface EntryModelProps {
@@ -52,7 +52,7 @@ export function EntryModel({ entry, name, onUnsupported, onStatus, controlsTarge
       {/* No per-variant key: the viewer swaps variants internally and keeps one WebGL context. */}
       <ModelViewer
         entry={entry}
-        assetUrl={staticAssetUrl}
+        assetUrl={modelAssetUrl}
         clip={activeClip}
         playing={playing}
         label={t("modelLabel", { name })}

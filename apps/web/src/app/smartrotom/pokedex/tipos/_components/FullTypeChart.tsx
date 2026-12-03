@@ -1,100 +1,152 @@
 "use client"
-import React, { useState } from "react"
-import { typeChart } from "../../dexUtils"
-import { TypeGlyph } from "../../_components/ui"
-import { TYPE_COLORS, TYPE_LABEL_KEYS, ALL_TYPES } from "../../_utils/typeColors"
-import { getContrastingTextColor } from "../../_utils/dexMeta"
+import { useState, type CSSProperties } from "react"
 import { useTranslations } from "next-intl"
-
-// Attacker's perspective: 2× = green (good), ½ = red (bad), 0 = purple (immune).
-function multSymbol(m: number) {
-  if (m === 4) return "4×"
-  if (m === 2) return "2×"
-  if (m === 0.5) return "½"
-  if (m === 0.25) return "¼"
-  if (m === 0) return "0"
-  return "·"
-}
-function multStyle(m: number): { background: string; color: string } {
-  if (m === 2 || m === 4) return { background: "rgba(163,230,53,.16)", color: "#a3e635" }
-  if (m === 0.5 || m === 0.25) return { background: "rgba(239,68,68,.16)", color: "#f87171" }
-  if (m === 0) return { background: "rgba(192,132,252,.18)", color: "#c084fc" }
-  return { background: "rgba(255,255,255,.025)", color: "#677790" }
-}
+import { typeChart } from "../../dexUtils"
+import { TypeChip, TypeGlyph } from "../../_components/ui"
+import { TYPE_LABEL_KEYS, ALL_TYPES, TYPE_COLORS } from "../../_utils/typeColors"
+import { tone } from "../_utils/effectiveness"
+import { FOCUS } from "./TypePicker"
 
 const LEGEND = [
-  { s: "2×", style: { background: "rgba(163,230,53,.16)", color: "#a3e635" }, key: "chart_super_effective" },
-  { s: "·", style: { background: "rgba(255,255,255,.03)", color: "#677790" }, key: "chart_normal_damage" },
-  { s: "½", style: { background: "rgba(239,68,68,.16)", color: "#f87171" }, key: "chart_not_effective" },
-  { s: "0", style: { background: "rgba(192,132,252,.18)", color: "#c084fc" }, key: "chart_no_effect" },
+  { m: 2, key: "chart_super_effective" },
+  { m: 0.5, key: "chart_not_effective" },
+  { m: 0, key: "chart_no_effect" },
+  { m: 1, key: "eff_normal" },
 ]
+const VERDICT: Record<string, string> = { "2": "chart_super_effective", "0.5": "chart_not_effective", "0": "chart_no_effect", "1": "chart_normal_damage" }
 
-export default function FullTypeChart() {
+/**
+ * Every single-type matchup, attacker by row, defender by column, in the page's multiplier
+ * colours. Hovering a cell reads the matchup out in words above the table; a row or column
+ * header opens that type in the analysis view. Header row and attacker column stay
+ * pinned while the table scrolls, so on a phone each number still traces back to its types.
+ */
+export default function FullTypeChart({ selected, onPick }: { selected: string[]; onPick: (type: string) => void }) {
   const t = useTranslations("pokedex")
-  const [hover, setHover] = useState<{ axis: "atk" | "def"; type: string } | null>(null)
+  const [hover, setHover] = useState<{ atk: string; def: string } | null>(null)
+  const label = (tp: string) => t(TYPE_LABEL_KEYS[tp])
+  const lit = (atk: string | null, def: string | null) => (hover ? hover.atk === atk || hover.def === def : false)
+
+  const m = hover ? (typeChart[hover.atk]?.[hover.def] ?? 1) : null
 
   return (
-    <div className="grid grid-cols-1 xl:grid-cols-[1fr_13.75rem] gap-[1.375rem] items-start">
-      <div className="overflow-x-auto">
-        <div className="grid gap-0.5 bg-white/[0.02] border border-white/[0.05] rounded-[10px] p-2 min-w-[35rem]" style={{ gridTemplateColumns: "36px repeat(18, minmax(0, 1fr))" }}>
-          <div className="grid place-items-center text-pk-surface-500 font-pk-mono text-[0.5625rem] bg-white/[0.02] rounded aspect-square">A↓D→</div>
-          {ALL_TYPES.map((tp) => (
-            <div
-              key={"h-" + tp}
-              className="grid place-items-center aspect-square rounded"
-              style={{ background: TYPE_COLORS[tp], color: getContrastingTextColor(TYPE_COLORS[tp]) }}
-              title={t(TYPE_LABEL_KEYS[tp])}
-              onMouseEnter={() => setHover({ axis: "def", type: tp })}
-              onMouseLeave={() => setHover(null)}
-            >
-              <TypeGlyph type={tp} size={14} />
-            </div>
-          ))}
+    <section id="tipos-chart" aria-label={t("tipos_full_chart")} className="flex min-w-0 flex-col gap-3">
 
-          {ALL_TYPES.map((atk) => (
-            <React.Fragment key={"row-" + atk}>
-              <div
-                className="grid place-items-center aspect-square rounded"
-                style={{ background: TYPE_COLORS[atk], color: getContrastingTextColor(TYPE_COLORS[atk]) }}
-                title={t(TYPE_LABEL_KEYS[atk])}
-                onMouseEnter={() => setHover({ axis: "atk", type: atk })}
-                onMouseLeave={() => setHover(null)}
-              >
-                <TypeGlyph type={atk} size={14} />
-              </div>
+      <div className="flex flex-col gap-2">
+        <ul aria-label={t("tipos.legendAria")} className="m-0 flex list-none flex-wrap items-center gap-x-4 gap-y-1.5 p-0 text-[0.8125rem] text-pk-surface-300">
+          {LEGEND.map((r) => {
+            const tn = tone(r.m)
+            return (
+              <li key={r.key} className="flex items-center gap-1.5">
+                <span aria-hidden="true" className="grid h-6 w-6 place-items-center rounded text-[0.8125rem] font-bold shadow-[inset_0_0_0_1px_rgba(255,255,255,.06)]" style={{ background: tn.bg, color: tn.fg }}>
+                  {tn.glyph}
+                </span>
+                {t(r.key)}
+              </li>
+            )
+          })}
+        </ul>
+        {/* The readout: the hovered matchup in words, so nobody has to trace a row and a column by eye. */}
+        <p aria-live="polite" className="m-0 flex min-h-7 flex-wrap items-center gap-2 text-[0.8125rem] text-pk-surface-300">
+          {hover && m !== null ? (
+            <>
+              <TypeChip type={hover.atk} size="sm" />
+              <span aria-hidden="true">→</span>
+              <span className="sr-only">{t("tipos.against")}</span>
+              <TypeChip type={hover.def} size="sm" />
+              <b className="tabular-nums" style={{ color: tone(m).fg === tone(1).fg ? "#e2e8f0" : tone(m).fg }}>
+                ×{tone(m).glyph || "1"}
+              </b>
+              <span>{t(VERDICT[String(m)])}</span>
+            </>
+          ) : (
+            <span className="text-pk-surface-500">{t("tipos.readoutIdle")}</span>
+          )}
+        </p>
+      </div>
+
+      <div className="w-fit max-w-full overflow-auto rounded-xl bg-[#0a0d13] ring-1 ring-inset ring-white/[0.06]" onMouseLeave={() => setHover(null)}>
+        <table className="border-separate border-spacing-[3px] p-1.5">
+          <caption className="sr-only">{t("tipos.chartCaption")}</caption>
+          <thead>
+            <tr>
+              <th scope="col" className="sticky left-0 top-0 z-30 bg-[#0a0d13] p-1 text-left align-bottom text-[0.6875rem] font-medium leading-tight text-pk-surface-500">
+                <span aria-hidden="true">
+                  {t("tipos.axisAtk")} ↓<br />
+                  {t("tipos.axisDef")} →
+                </span>
+              </th>
               {ALL_TYPES.map((def) => {
-                const m = typeChart[atk]?.[def] ?? 1
-                const hl = (hover?.axis === "def" && hover.type === def) || (hover?.axis === "atk" && hover.type === atk)
+                const on = selected.includes(def)
                 return (
-                  <div
-                    key={atk + def}
-                    className="grid place-items-center aspect-square rounded font-pk-mono text-[0.6875rem] font-semibold tabular-nums cursor-default"
-                    style={{ ...multStyle(m), ...(hl ? { boxShadow: "inset 0 0 0 1px rgba(249,115,22,.5)" } : {}) }}
-                    title={`${t(TYPE_LABEL_KEYS[atk])} → ${t(TYPE_LABEL_KEYS[def])}: ×${m}`}
-                  >
-                    {multSymbol(m)}
-                  </div>
+                  <th key={def} scope="col" className="sticky top-0 z-20 bg-[#0a0d13] p-0 pb-1">
+                    <button
+                      type="button"
+                      onClick={() => onPick(def)}
+                      title={label(def)}
+                      aria-label={t("tipos.pickOne", { type: label(def) })}
+                      aria-pressed={on}
+                      className={`mx-auto grid h-8 w-8 place-items-center rounded-full text-white transition-opacity ${FOCUS} ${hover && !lit(null, def) ? "opacity-45" : ""}`}
+                      style={{ background: TYPE_COLORS[def], boxShadow: on ? "0 0 0 2px #0a0d13, 0 0 0 4px #f1f5f9" : undefined } as CSSProperties}
+                    >
+                      <TypeGlyph type={def} size={15} />
+                    </button>
+                  </th>
                 )
               })}
-            </React.Fragment>
-          ))}
-        </div>
+            </tr>
+          </thead>
+          <tbody>
+            {ALL_TYPES.map((atk) => {
+              const on = selected.includes(atk)
+              return (
+                <tr key={atk}>
+                  <th scope="row" className="sticky left-0 z-10 bg-[#0a0d13] p-0 pr-1.5 text-left">
+                    <button
+                      type="button"
+                      onClick={() => onPick(atk)}
+                      aria-label={t("tipos.pickOne", { type: label(atk) })}
+                      aria-pressed={on}
+                      className={`flex rounded-[5px] transition-opacity ${FOCUS} ${hover && !lit(atk, null) ? "opacity-45" : ""}`}
+                      style={{ boxShadow: on ? "0 0 0 2px #0a0d13, 0 0 0 4px #f1f5f9" : undefined }}
+                    >
+                      <span className="sm:hidden">
+                        <TypeChip type={atk} size="md" showLabel={false} />
+                      </span>
+                      <span className="hidden sm:inline-flex">
+                        <TypeChip type={atk} size="md" />
+                      </span>
+                    </button>
+                  </th>
+                  {ALL_TYPES.map((def) => {
+                    const mult = typeChart[atk]?.[def] ?? 1
+                    const tn = tone(mult)
+                    const cross = lit(atk, def)
+                    const here = hover?.atk === atk && hover?.def === def
+                    return (
+                      <td
+                        key={def}
+                        onMouseEnter={() => setHover({ atk, def })}
+                        title={`${label(atk)} → ${label(def)}: ×${mult}`}
+                        className="h-9 w-9 min-w-9 rounded-md p-0 text-center text-[0.9375rem] font-bold tabular-nums transition-[box-shadow,opacity]"
+                        style={{
+                          background: tn.bg,
+                          color: tn.fg,
+                          opacity: hover && !cross ? 0.55 : 1,
+                          boxShadow: here ? "inset 0 0 0 2px #f1f5f9" : cross ? "inset 0 0 0 1px rgba(241,245,249,.28)" : undefined,
+                        }}
+                      >
+                        <span aria-hidden="true">{tn.glyph}</span>
+                        <span className="sr-only">×{mult}</span>
+                      </td>
+                    )
+                  })}
+                </tr>
+              )
+            })}
+          </tbody>
+        </table>
       </div>
-
-      <div className="bg-white/[0.02] border border-white/[0.05] rounded-[10px] p-[16px_18px] flex flex-col gap-2.5">
-        <h4 className="font-pk-mono text-[0.625rem] tracking-[0.1em] uppercase text-pk-surface-500 mb-1">{t("chart_legend")}</h4>
-        {LEGEND.map((r) => (
-          <div key={r.key} className="flex items-center gap-2.5 text-[0.78125rem] text-pk-surface-200">
-            <span className="w-6 h-6 rounded grid place-items-center font-pk-mono text-[0.625rem] font-semibold" style={r.style}>
-              {r.s}
-            </span>
-            {t(r.key)}
-          </div>
-        ))}
-        <div className="text-[0.71875rem] text-pk-surface-500 leading-[1.5] pt-3 border-t border-white/[0.05] mt-1">
-          {t("chart_hint")}
-        </div>
-      </div>
-    </div>
+    </section>
   )
 }

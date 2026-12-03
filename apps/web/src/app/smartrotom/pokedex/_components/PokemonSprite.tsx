@@ -43,6 +43,11 @@ export type PokemonSpriteLinkProps = PokemonSpriteProps & {
   link?: boolean
 }
 
+// An undiscovered Pokémon is a black silhouette with a light contour, so its shape still reads
+// on the Pokédex's near-black surfaces (a bare black sprite disappears into them). Tailwind
+// composes both into one `filter`, drop-shadow last, so the contour stays light.
+const SILHOUETTE = "brightness-0 drop-shadow-[0_0_1px_rgba(205,215,227,0.85)]"
+
 export function PokemonSpriteLink({children, id, form, palette, width = 80, height = 80, pixelated = true, hide = false, showStatus = true, displayName = false, hideCaught = false, hideSeen = false }: PokemonSpriteLinkProps) {
   const {getPokemonStatus, getVisibility} = usePokedexData()
   const status = getPokemonStatus(id, form)
@@ -138,7 +143,7 @@ export function PokemonSprite({
           src={imageUrl || "/placeholder.svg"}
           alt={t("sprite.pokemonAlt")}
           style={{ imageRendering: pixelated ? "pixelated" : "auto",  height: 'auto' }}
-          className={`${visibility === "silhouette" || forceBlack ? `brightness-0 ${inverted ? "invert" : ""}` : ""}`}
+          className={`${visibility === "silhouette" || forceBlack ? `${SILHOUETTE} ${inverted ? "invert" : ""}` : ""}`}
           fit="contain"
           fallback={fallbackUrl && fallbackUrl !== imageUrl ? (
             <ArtImage
@@ -147,7 +152,7 @@ export function PokemonSprite({
               src={fallbackUrl}
               alt={t("sprite.pokemonAlt")}
               style={{ imageRendering: pixelated ? "pixelated" : "auto", height: 'auto' }}
-              className={`${visibility === "silhouette" || forceBlack ? `brightness-0 ${inverted ? "invert" : ""}` : ""}`}
+              className={`${visibility === "silhouette" || forceBlack ? `${SILHOUETTE} ${inverted ? "invert" : ""}` : ""}`}
               fit="contain"
               fallback={iconFallback}
             />

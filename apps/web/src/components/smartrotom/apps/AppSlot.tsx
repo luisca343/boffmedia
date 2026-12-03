@@ -1,8 +1,9 @@
 import { memo } from 'react'
 import { RotomApp as SmartRotomApp } from "@boffmedia/shared"
-import { App } from "./App"
+import { App, AppPlate } from "./App"
 import { motion, useReducedMotion } from "framer-motion"
 import { useSortable } from '@dnd-kit/sortable'
+import { useDndContext } from '@dnd-kit/core'
 import { CSS } from '@dnd-kit/utilities'
 
 interface AppSlotProps {
@@ -21,6 +22,9 @@ const AppSlot = memo(function AppSlot({
   onClick
 }: AppSlotProps) {
   const reduceMotion = useReducedMotion()
+  // Any drag in progress, not just this slot's: empty cells show as sockets then.
+  const { active } = useDndContext()
+  const dragging = active !== null
 
   // Setup dnd-kit sortable - matching PokemonSlot pattern
   const {
@@ -52,25 +56,27 @@ const AppSlot = memo(function AppSlot({
   // drag activator — Space picks the app up, Enter opens it (see AppGrid sensors).
   const { role: _role, tabIndex: _tabIndex, "aria-describedby": describedBy, "aria-roledescription": _rd, ...wrapperAttrs } = attributes
 
-  // Empty slot - invisible by default, visible when dragging over
+  // Empty cell: invisible at rest; while dragging it shows as a dashed socket, and
+  // the one under the pointer turns orange. Same plate shape, so the target is exact.
   if (!app) {
     return (
-      <div 
-        ref={setNodeRef} 
-        style={style} 
+      <div
+        ref={setNodeRef}
+        style={style}
         {...wrapperAttrs}
         {...listeners}
       >
-        <div className="flex flex-col items-center justify-center m-auto hover:cursor-pointer mb-2">
-          <div 
-            className={`rounded-2xl flex items-center justify-center transition-colors duration-200 w-[var(--app-icon,9rem)] h-[var(--app-icon,9rem)] ${
-              isOver
-                ? 'border-2 border-dashed border-sr-accent-line bg-sr-accent-soft'
-                : 'border-2 border-transparent'
-            }`}
-          />
-          {/* Match the text height from filled apps - invisible spacer */}
-          <p className="text-transparent text-center text-[length:var(--app-label,1.125rem)] mt-2">
+        <div className="flex flex-col items-center justify-center m-auto mb-2">
+          {dragging ? (
+            <AppPlate
+              tone={isOver ? "socketOver" : "socket"}
+              className={`w-[var(--app-icon,9rem)] h-[var(--app-icon,9rem)] transition-transform duration-150 ${isOver ? "scale-105" : ""}`}
+            />
+          ) : (
+            <div className="w-[var(--app-icon,9rem)] h-[var(--app-icon,9rem)]" />
+          )}
+          {/* Keeps the cell as tall as a filled one (label line). */}
+          <p aria-hidden className="text-transparent text-center text-[length:var(--app-label,1.125rem)] mt-2">
             &nbsp;
           </p>
         </div>
@@ -78,28 +84,26 @@ const AppSlot = memo(function AppSlot({
     )
   }
 
+  const tone = isDragging ? "origin" : isOver ? "target" : isSelected ? "target" : "idle"
+
   return (
-    <div 
-      ref={setNodeRef} 
-      style={style} 
+    <div
+      ref={setNodeRef}
+      style={style}
       {...wrapperAttrs}
       {...listeners}
     >
       <motion.div
-        className={`rounded-2xl cursor-grab active:cursor-grabbing flex items-center justify-center ${
-          isOver
-            ? 'ring-2 ring-sr-accent bg-sr-accent-soft'
-            : isSelected
-            ? 'ring-2 ring-sr-accent-bright'
-            : ''
-        } ${isDragging ? 'opacity-50' : ''}`}
+        className="cursor-grab active:cursor-grabbing flex items-center justify-center"
         onClick={onClick}
-        whileHover={reduceMotion ? undefined : { y: -2 }}
+        // Framer owns this element's transform, so the swap-target bump goes through it.
+        animate={{ scale: isOver && !isDragging && !reduceMotion ? 1.05 : 1 }}
+        whileHover={reduceMotion || dragging ? undefined : { y: -3 }}
         whileTap={reduceMotion ? undefined : { scale: 0.95 }}
         transition={{ duration: 0.2 }}
       >
         <div className="w-full h-full flex items-center justify-center">
-          <App app={app} linkRef={setActivatorNodeRef} linkAriaDescribedBy={describedBy} />
+          <App app={app} tone={tone} linkRef={setActivatorNodeRef} linkAriaDescribedBy={describedBy} />
         </div>
       </motion.div>
     </div>

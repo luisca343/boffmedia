@@ -3,11 +3,12 @@
 import { usePathname } from "next/navigation"
 import Link from "next/link"
 import { useTranslations } from "next-intl"
-import { PokeballIcon } from "./ui"
+import { DexBrand } from "./DexBrand"
 import {
   BookOpenIcon,
   ChevronLeftIcon,
   ChevronRightIcon,
+  User,
   HomeIcon,
   MapIcon,
   Palette,
@@ -39,6 +40,7 @@ export function HubSidebar() {
   const NAV_DATA: NavItem[] = [
     { href: "/smartrotom/pokedex", label: t("sidebar_home"), icon: HomeIcon },
     { href: "/smartrotom/pokedex/entrada", label: t("sidebar_pokemon"), icon: BookOpenIcon, count: counts.pokemon },
+    { href: "/smartrotom/pokedex/mi-pokedex", label: t("sidebar_mine"), icon: User },
     { href: "/smartrotom/pokedex/spawns", label: t("sidebar_appearances"), icon: Target },
     { href: "/smartrotom/pokedex/localizacion", label: t("sidebar_biomes"), icon: MapIcon, count: counts.biomes },
   ]
@@ -53,6 +55,7 @@ export function HubSidebar() {
   const ToggleIcon = collapsed ? ChevronRightIcon : ChevronLeftIcon
 
   return (
+    <>
     <aside
       data-collapsed={collapsed}
       aria-label={t("sidebar.nav")}
@@ -61,15 +64,7 @@ export function HubSidebar() {
       <DexChromeStyles />
       <div className="flex h-full min-h-0 flex-col gap-4 overflow-y-auto overflow-x-hidden px-3.5 py-4 scrollbar-none">
         <div className={`flex items-center gap-3 border-b border-white/[0.05] pb-4 ${collapsed ? "flex-col px-0" : "px-1"}`}>
-          <div className="dex-brand-tile" aria-hidden="true">
-            <PokeballIcon size={20} color="currentColor" />
-          </div>
-          {!collapsed && (
-            <div className="flex min-w-0 flex-col">
-              <b className="font-pk-display text-sm font-bold tracking-tight text-pk-surface-50">Pokédex</b>
-              <span className="text-xs text-pk-surface-400">SmartRotom</span>
-            </div>
-          )}
+          <DexBrand compact={collapsed} />
           <button
             type="button"
             onClick={toggleCollapsed}
@@ -94,6 +89,46 @@ export function HubSidebar() {
         <RecentlyViewed collapsed={collapsed} />
       </div>
     </aside>
+    <DexMobileNav items={[...NAV_DATA, ...NAV_REF]} pathname={pathname} label={t("sidebar.nav")} />
+    </>
+  )
+}
+
+/**
+ * Below `lg` the sidebar is hidden, so every Pokédex section stays one tap away from this bar.
+ * Fixed to the bottom (thumb reach), scrolls sideways if the labels do not fit; the active
+ * section is marked with the type accent and `aria-current`. Scroll containers reserve its
+ * height with `max-lg:pb-*`.
+ */
+function DexMobileNav({ items, pathname, label }: { items: NavItem[]; pathname: string; label: string }) {
+  return (
+    <nav
+      aria-label={label}
+      className="dex-scope fixed inset-x-0 bottom-0 z-40 border-t border-white/[0.08] bg-[#070a10]/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md lg:hidden"
+    >
+      <ul className="m-0 flex list-none overflow-x-auto p-0 scrollbar-none">
+        {items.map((item) => {
+          const isActive =
+            item.href === "/smartrotom/pokedex" ? pathname === item.href : pathname === item.href || pathname.startsWith(item.href + "/")
+          const Icon = item.icon
+          return (
+            <li key={item.href} className="min-w-[5.5rem] flex-1">
+              <Link
+                href={item.href}
+                aria-current={isActive ? "page" : undefined}
+                className={`relative flex h-14 flex-col items-center justify-center gap-1 px-1 text-[0.6875rem] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--pk-accent-ui,#fb923c)] ${
+                  isActive ? "text-pk-surface-50" : "text-pk-surface-400 hover:text-pk-surface-100"
+                }`}
+              >
+                {isActive && <span aria-hidden="true" className="absolute inset-x-3 top-0 h-0.5 rounded-full bg-[var(--pk-accent-ui,#fb923c)]" />}
+                <Icon className={`h-[1.125rem] w-[1.125rem] ${isActive ? "text-[var(--pk-accent-ui,#fb923c)]" : ""}`} />
+                <span className="max-w-full truncate">{item.label}</span>
+              </Link>
+            </li>
+          )
+        })}
+      </ul>
+    </nav>
   )
 }
 

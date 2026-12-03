@@ -8,6 +8,7 @@ import { useGoals } from "../_hooks/useGoals"
 import { DEFAULT_GOALS, MAX_GOALS, goalPresets, type GoalContext, type GoalPreset, type GoalProgress } from "../_utils/goalPresets"
 import type { WeekActivity } from "../_utils/captureLog"
 import { TYPE_LABEL_KEYS } from "../_utils/typeColors"
+import { generationLabel, regionName, TERAS_GENERATION } from "../_utils/generation"
 
 // Preset id → message key segment. Generation presets (`gen-N`) share one.
 // No per-goal icon: a checkbox + text in the picker, and the progress bar colour in the list.
@@ -68,9 +69,10 @@ export function GoalsCard({
 
   const genNameOf = (progress: GoalProgress) => {
     if (progress.gen === undefined) return ""
-    const regionKey = `home.collection.regions.r${progress.gen}`
-    const region = t.has(regionKey) ? t(regionKey) : null
-    return `${t("home.collection.genLabel", { gen: progress.gen })}${region ? ` · ${region}` : ""}`
+    const label = generationLabel(t, progress.gen)
+    if (progress.gen === TERAS_GENERATION) return label
+    const region = regionName(t, progress.gen)
+    return region ? `${label} · ${region}` : label
   }
   const titleOf = ({ preset, progress }: Resolved) => {
     const { key } = metaOf(preset.id)

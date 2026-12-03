@@ -77,15 +77,16 @@ export const usePokemonStore = create<PokemonState>((set, get) => ({
           throw new Error(response.userMessage ?? "Failed to fetch Pokedex data")
         }
 
+        const data = normalizePokedexData(response.data)
         set({
-          pokedexData: response.data,
+          pokedexData: data,
           isLoading: false,
           fetchingPokedex: false,
           currentPokedexUuid: uuid,
           pokedexFetchedAt: Date.now()
         })
         pendingFetches.delete(uuid)
-        return response.data
+        return data
       })
       .catch(error => {
         set({
@@ -109,7 +110,7 @@ export const usePokemonStore = create<PokemonState>((set, get) => ({
   },
 
   updatePokedexData: (newData: PokedexData) => {
-    set({ pokedexData: newData, pokedexFetchedAt: Date.now() })
+    set({ pokedexData: normalizePokedexData(newData), pokedexFetchedAt: Date.now() })
   },
 
   // Marks the snapshot stale without clearing it, so the dex stays on screen until it reloads.
@@ -164,3 +165,25 @@ export const usePokemonStore = create<PokemonState>((set, get) => ({
   },
 }))
 
+
+// The API keys registries as `${pokemonId}:${formId}` straight from the table, with no base-form
+// normalisation (its branch for it is empty), so a base form stored as "" / "none" / "normal"
+// arrives as `6:` and never matches the `6:base` the UI asks for. A capture is also a sighting,
+// but a registry can carry `caughtAt` without `seenAt`. Normalise both here, once, so every
+// screen agrees: base aliases → `base`, lowercase forms, and every caught key is also seen.
+const BASE_FORM_ALIASES = new Set(["", "none", "normal", "default"])
+
+export function normalizeDexKey(key: string): string {
+  const i = key.indexOf(":")
+  const dex = i === -1 ? key : key.slice(0, i)
+  const form = (i === -1 ? "" : key.slice(i + 1)).trim().toLowerCase()
+  return `${dex}:${BASE_FORM_ALIASES.has(form) ? "base" : form}`
+}
+
+export function normalizePokedexData(data: PokedexData): PokedexData {
+  const norm = (keys?: string[]) => Array.from(new Set((keys ?? []).map(normalizeDexKey)))
+  const caughtPokemon = norm(data.caughtPokemon)
+  const shinyPokemon = norm(data.shinyPokemon)
+  const seenPokemon = Array.from(new Set([...norm(data.seenPokemon), ...caughtPokemon]))
+  return { ...data, seenPokemon, caughtPokemon, shinyPokemon }
+}

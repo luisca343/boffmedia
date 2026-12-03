@@ -109,11 +109,17 @@
     },
     "clock": {
       "rainExpected": "Rain expected at",
+      "unavailable": "No weather data",
+      "retry": "Try again",
       "clearExpected": "Clear at",
       "label": "Game time"
     },
     "appGrid": {
-      "updatingOrder": "Updating order..."
+      "updatingOrder": "Updating order...",
+      "dragHint": "Drop on an empty slot to move the app, or on another app to swap them. Esc cancels.",
+      "loading": "Loading your apps",
+      "loadError": "Your apps couldn't be loaded.",
+      "retry": "Try again"
     },
     "languageSwitcher": {
       "label": "Language:"

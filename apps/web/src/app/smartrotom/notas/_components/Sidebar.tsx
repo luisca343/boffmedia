@@ -124,7 +124,7 @@ export function Sidebar(props: SidebarProps) {
 
   return (
     <aside
-      className={`flex w-[15rem] flex-none flex-col border-r border-nt-border bg-nt-bg-2 max-md:fixed max-md:inset-y-0 max-md:left-0 max-md:top-12 max-md:z-[60] max-md:shadow-[0_18px_50px_-12px_rgba(0,0,0,.7)] max-md:transition-transform ${
+      className={`flex w-[15rem] flex-none flex-col border-r border-nt-border bg-nt-bg-2 max-md:fixed max-md:inset-y-0 max-md:left-0 max-md:top-[var(--sr-nav-h,3rem)] max-md:z-[60] max-md:shadow-[0_18px_50px_-12px_rgba(0,0,0,.7)] max-md:transition-transform ${
         props.railOpen ? "max-md:translate-x-0" : "max-md:-translate-x-full"
       }`}
       role="navigation"

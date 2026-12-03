@@ -11,7 +11,7 @@ import { SrPopover, SrPopoverTrigger, SrPopoverContent } from "@/components/smar
 import { useBoffSession } from "@/services/useBoffSession";
 import { MinecraftFunctions } from "@/components/smartrotom/MinecraftFunctions";
 import { SrTooltip } from "@/components/smartrotom/chrome/SrTooltip";
-import { NAV_ICON_BUTTON, SettingsIcon, AssistantIcon, NotificationIcon, NextButton, PrevButton, ReloadButton } from "@/components/smartrotom/chrome/NavButton";
+import { NAV_ICON_BUTTON, SettingsIcon, AssistantIcon, NotificationIcon, NextButton, PrevButton, ReloadAction } from "@/components/smartrotom/chrome/NavButton";
 import { SrSheet, SrSheetClose, SrSheetContent, SrSheetHeader, SrSheetTitle, SrSheetTrigger } from "@/components/smartrotom/chrome/SrSheet";
 import useSocketStore from "@/stores/useSocketStore";
 import { SmartRotomBadge, SmartRotomButton, SmartRotomPanel } from "@/components/smartrotom/ui";
@@ -90,13 +90,12 @@ export function RotomNav() {
 
   return (
     <nav
-      className={`h-12 z-20 flex items-center gap-0.5 px-2 fixed w-full border-b border-sr-line backdrop-blur-sm ${
+      className={`h-[var(--sr-nav-h)] z-20 flex items-center gap-0.5 px-2 fixed w-full border-b border-sr-line backdrop-blur-sm ${
         pathname.includes("pokedex") ? "bg-sr-bg" : "bg-sr-panel"
       }`}
     >
       <PrevButton />
       <NextButton />
-      <ReloadButton />
       <BreadcrumbNav className="flex-1 mx-2" />
       <span className="flex-1 sm:hidden" />
       <ChangelogLink />
@@ -116,10 +115,12 @@ export function RotomNav() {
             <X size={16} aria-hidden="true" />
           </SrSheetClose>
           <div className="mx-auto w-full max-w-[64rem] pb-2">
-            <SrSheetHeader className="mb-6">
+            <SrSheetHeader className="mb-6 flex flex-row items-center gap-4 space-y-0 pr-12">
               <SrSheetTitle className="font-display text-3xl font-bold leading-none text-sr-txt">
                 {t("settings")}
               </SrSheetTitle>
+              {/* Moved out of the bar: rarely needed, but the way out when a screen is stuck. */}
+              <span className="ml-auto"><ReloadAction /></span>
             </SrSheetHeader>
             <SettingsPage />
           </div>

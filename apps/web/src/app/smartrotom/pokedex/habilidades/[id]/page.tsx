@@ -1,7 +1,6 @@
 import { ScreenShell } from "../../_components/ScreenShell"
-import { PageHead } from "../../_components/PageHead"
+import { BackLink } from "../../_components/RefDetail"
 import { AbilityDetailPane } from "../_components/AbilityDetailPane"
-import { SparklesIcon } from "@boffmedia/ui"
 import { getTranslations } from "next-intl/server"
 
 export default async function AbilityDetailPage({ params }: { params: Promise<{ id: string }> }) {
@@ -11,9 +10,9 @@ export default async function AbilityDetailPage({ params }: { params: Promise<{ 
 
   return (
     <ScreenShell>
-      <PageHead icon={SparklesIcon} eyebrow={t("abilitydetail_eyebrow")} title={t("abilitydetail_title")} desc={t("abilitydetail_desc")} />
-      <div className="max-w-[35rem]">
-        <AbilityDetailPane abilityKey={abilityKey} />
+      <BackLink href="/smartrotom/pokedex/habilidades" label={t("habilidades_title")} />
+      <div className="max-w-[56rem]">
+        <AbilityDetailPane abilityKey={abilityKey} level={1} />
       </div>
     </ScreenShell>
   )

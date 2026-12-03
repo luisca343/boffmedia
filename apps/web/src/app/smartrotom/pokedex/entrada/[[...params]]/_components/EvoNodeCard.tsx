@@ -10,10 +10,11 @@ import { getForm, PokedexStatus } from "../../../dexUtils"
 const SPRITE = 72
 
 const card =
-  "relative flex w-[8.5rem] shrink-0 flex-col items-center gap-1.5 rounded-xl border p-[14px_12px] text-center transition-colors"
-const currentCard = "border-pk-primary-400/50 bg-pk-primary-400/[0.08] shadow-[0_0_18px_rgba(249,115,22,0.15)]"
+  "relative flex w-[7.5rem] shrink-0 flex-col items-center gap-1 rounded-xl px-2 pb-2.5 pt-2 text-center transition-colors"
+const currentCard =
+  "bg-[color-mix(in_oklab,var(--pk-accent-ui,#fb923c)_12%,transparent)] shadow-[inset_0_0_0_1px_var(--pk-accent-ui,#fb923c)]"
 const linkCard =
-  "border-white/[0.06] bg-white/[0.02] hover:border-pk-primary-400/30 hover:bg-pk-primary-400/[0.04] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pk-primary-400/60"
+  "hover:bg-white/[0.04] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--pk-accent-ui,#fb923c)]"
 
 /**
  * One stage of the evolution chain. The whole card is the link (the current entry is not a link),
@@ -28,10 +29,10 @@ export function EvoNodeCard({ dex, form, current }: { dex: number; form: string;
 
   const body = (
     <>
-      <span className="absolute right-2 top-2 flex">
+      <span className="absolute right-1.5 top-1.5 flex">
         <StatusIconv2 status={status} palette="none" width={48} height={48} />
       </span>
-      <div className="grid h-[4.5rem] w-[4.5rem] place-items-center">
+      <div className="grid h-[4.5rem] w-[4.5rem] place-items-center rounded-full bg-[radial-gradient(closest-side,rgba(255,255,255,.06),transparent)]">
         <PokemonSprite id={dex} form={form} palette="none" width={SPRITE} height={SPRITE} hide={true} />
       </div>
       <div className="leading-tight [&>span]:text-[0.8125rem] [&>span]:font-semibold [&>span]:text-pk-surface-50">
