@@ -1,4 +1,4 @@
-/* eslint-disable @next/next/no-img-element */
+
 "use client"
 
 import { useEffect, useState } from "react"
@@ -9,8 +9,12 @@ import { BarraEnergia } from "../_components/BarraEnergia"
 import { useRouter } from 'next/navigation';
 import { Button } from "@/components/ui/primitives/button"
 import { useBoffSession } from "@/services/useBoffSession"
+import { useRotomUuid } from "@/components/smartrotom/behavior/useRotomUuid"
+import { useGuardedSubmit } from "@/components/smartrotom/behavior/useGuardedSubmit"
 import { RewardEntry } from "@/types/mina"
 import { MinaService } from "@/services/api/smartrotom/minaService"
+import { useTranslations } from "next-intl"
+import { ASSET, staticAsset } from '@/lib/assets'
 
 enum Tool {
     PICKAXE = 1,
@@ -18,7 +22,9 @@ enum Tool {
 }
 
 export default function Jugar(){
+    const t = useTranslations("mina")
     const { session } = useBoffSession();
+    const uuid = useRotomUuid();
     const [index, setIndex] = useState(0)
     const [mineMap, setMap] = useState<Array<Array<any>>>([])
     const [rewards, setRewards] = useState<{ reward: RewardEntry; x: number; y: number; }[]>([]) 
@@ -50,6 +56,14 @@ export default function Jugar(){
         await setDamage(0)
     }
 
+    // playGame spends a run's energy, so a second click before the first resolves
+    // costs the player twice for one game.
+    const { submit: startGame, isPending: starting } = useGuardedSubmit(async () => {
+        await jugar(session, router, "/smartrotom/mina")
+        setOpen(false)
+        await generateMap()
+    })
+
     useEffect(() => {
         setOpen(true)
         //generarMapa()
@@ -60,7 +74,7 @@ export default function Jugar(){
         setDamage(49)
         gameOver()
        }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+     
     }, [damage])
 
     async function click (fila: number , columna: number) {
@@ -160,39 +174,36 @@ export default function Jugar(){
         if(open) return
         setOpen(true)
         let obtained = obtainedRewards.map(reward => ({id: reward.reward.id, value: reward.reward.value}))
-        await MinaService.endGame({uuid: session?.user.smartRotomUser?.uuid!, rewards: obtained})
+        await MinaService.endGame({uuid: uuid!, rewards: obtained})
         await setIndex(index + 1)
     }
 
     return (
-        <div className="bg-cover bg-repeat  overflow-hidden" style={{backgroundImage: 'url(/smartrotom/img/apps/mina/gui/fondo.png)'}}>
+        <div className="bg-cover bg-repeat  overflow-hidden" style={{backgroundImage: `url(${staticAsset(ASSET.smartrotom.img, 'apps/mina/gui/fondo.png')})`}}>
             <AlertDialog open={open}>
-                <AlertDialogContent className='bg-surface-900 border-surface-950'>
-                    {obtainedRewards.length === 0 ?  <></> : <div className="w-full text-surface-50 text-center text-2xl">Recompensas obtenidas</div>}
+                <AlertDialogContent className='bg-layer-1 border-edge-strong'>
+                    {obtainedRewards.length === 0 ?  <></> : <div className="w-full text-ink text-center text-2xl">{t("play.rewardsObtained")}</div>}
                     <div className="flex flex-row justify-center items-center">
                     {obtainedRewards.map((reward, i) => {
                         return (
                             <div key={i} className="flex flex-col flex-wrap w-ful justify-center items-center m-2">
-                                <img src={`/smartrotom/img/apps/mina/recompensas/${reward.reward.itemId.split(':')[1]}.png`} alt="" 
+                                <img src={staticAsset(ASSET.smartrotom.img, 'apps/mina/recompensas', `${reward.reward.itemId.split(':')[1]}.png`)} alt=""
                                     className="w-12 h-12"
                                     style={{imageRendering: "pixelated"}}
-                                    
+
                                     />
-                                <div className="text-surface-50">{reward.reward.name}</div>
+                                <div className="text-ink">{reward.reward.name}</div>
                             </div>
                     )})}
                     </div>
                     <BarraEnergia/>
                     <div className="flex justify-evenly">
                         <Button 
-                            className="text-surface-50 border border-surface-50 hover:bg-surface-600"
-                            onClick={async () => {
-                                jugar(session, router, "/smartrotom/mina")
-                                setOpen(false)
-                                generateMap()
-                            }}>
-                            {index === 0 ? 'Jugar' : 'Volver a Jugar'}</Button>
-                        <Button className="text-surface-50 border border-surface-50 hover:bg-surface-600" onClick={() => router.replace('/smartrotom/mina')}>Cerrar</Button>
+                            className="text-ink border border-edge hover:bg-layer-3"
+                            onClick={() => { startGame() }}
+                            disabled={starting}>
+                            {index === 0 ? t("play.start") : t("play.playAgain")}</Button>
+                        <Button className="text-ink border border-edge hover:bg-layer-3" onClick={() => router.replace('/smartrotom/mina')}>{t("play.close")}</Button>
                     </div>
                 </AlertDialogContent>
             </AlertDialog>
@@ -200,13 +211,13 @@ export default function Jugar(){
         <motion.div className="flex w-full h-full"
         
         >
-            <audio id='pick' src='/smartrotom/audio/apps/mina/pick.ogg'></audio>
-            <audio id='hammer' src='/smartrotom/audio/apps/mina/hammer.mp3'></audio>
-            <audio id='item' src='/smartrotom/audio/apps/mina/item.mp3'></audio>
+            <audio id='pick' src={staticAsset(ASSET.smartrotom.audio, 'apps/mina/pick.ogg')}></audio>
+            <audio id='hammer' src={staticAsset(ASSET.smartrotom.audio, 'apps/mina/hammer.mp3')}></audio>
+            <audio id='item' src={staticAsset(ASSET.smartrotom.audio, 'apps/mina/item.mp3')}></audio>
 
             <div className="h-full flex-1 flex flex-col ">
                 <div className="bg-red-400 h-[10vh]" >
-                    <img className="h-full w-full m-auto" src={`/smartrotom/img/apps/mina/barra/barra${damage}.png`} alt="" />
+                    <img className="h-full w-full m-auto" src={staticAsset(ASSET.smartrotom.img, 'apps/mina/barra', `barra${damage}.png`)} alt="" />
                 </div>
                 <div className="relative w-full h-full flex-col overflow-auto">
                 <div id="rewards" className="absolute top-0 left-0 w-full h-full z-0 pointer-events-none">
@@ -214,16 +225,16 @@ export default function Jugar(){
                         return (
                             <motion.div key={i} className="absolute z-0"
                             animate={shakeAnim} style={{
-                                top: `calc(${(reward.y - 1) * 100 / rowNum}% + ${100 / rowNum}%)`, 
-                                left: `calc(${(reward.x -1) * 100 / colNum}% + ${100 / colNum}%)`, 
-                                width: `${reward.reward.width * 100 / colNum}%`, 
+                                top: `calc(${(reward.y - 1) * 100 / rowNum}% + ${100 / rowNum}%)`,
+                                left: `calc(${(reward.x -1) * 100 / colNum}% + ${100 / colNum}%)`,
+                                width: `${reward.reward.width * 100 / colNum}%`,
                                 height: `${reward.reward.height * 100 / rowNum}%`
                             }}>
-                                <img src={`/smartrotom/img/apps/mina/recompensas/${reward.reward.itemId.split(':')[1]}.png`} 
-                                alt="" 
+                                <img src={staticAsset(ASSET.smartrotom.img, 'apps/mina/recompensas', `${reward.reward.itemId.split(':')[1]}.png`)}
+                                alt=""
                                 className="w-full h-full z-0"
                                 style={{imageRendering: "pixelated"}}
-                                
+
                                 />
                             </motion.div>
                         )
@@ -243,7 +254,7 @@ export default function Jugar(){
                                             shake()
                                         }}
                                         >
-                                        <img className="hover:brightness-110 h-full w-full z-10 select-none no-drag " src={`/smartrotom/img/apps/mina/gui/muro${cell.estado}.png`} alt="" />
+                                        <img className="hover:brightness-110 h-full w-full z-10 select-none no-drag " src={staticAsset(ASSET.smartrotom.img, 'apps/mina/gui', `muro${cell.estado}.png`)} alt="" />
                                         </motion.div>
                                     )
                                 })}
@@ -253,9 +264,9 @@ export default function Jugar(){
                 </div>
                 </div >
             </div>
-            <div className="bg-secondary-400 h-full w-[15%] flex flex-col items-center justify-end pt-72  bg-no-repeat bg-cover" style={{backgroundImage:`url(/smartrotom/img/apps/mina/gui/barraHerramientas.png)`}}>
-                <img onClick={() => setTool(Tool.PICKAXE)} className="m-auto w-full  p-2lg:p-6" src={`/smartrotom/img/apps/mina/gui/btn_azul${tool === Tool.PICKAXE ? '1': '0'}.png`} alt="" />
-                <img onClick={() => setTool(Tool.HAMMER)} className="m-auto  w-full p-2 lg:p-6" src={`/smartrotom/img/apps/mina/gui/btn_rojo${tool === Tool.HAMMER ? '1': '0'}.png`} alt="" />
+            <div className="bg-secondary-hover h-full w-[15%] flex flex-col items-center justify-end pt-72  bg-no-repeat bg-cover" style={{backgroundImage:`url(${staticAsset(ASSET.smartrotom.img, 'apps/mina/gui/barraHerramientas.png')})`}}>
+                <img onClick={() => setTool(Tool.PICKAXE)} className="m-auto w-full  p-2lg:p-6" src={staticAsset(ASSET.smartrotom.img, 'apps/mina/gui', `btn_azul${tool === Tool.PICKAXE ? '1': '0'}.png`)} alt="" />
+                <img onClick={() => setTool(Tool.HAMMER)} className="m-auto  w-full p-2 lg:p-6" src={staticAsset(ASSET.smartrotom.img, 'apps/mina/gui', `btn_rojo${tool === Tool.HAMMER ? '1': '0'}.png`)} alt="" />
             </div>
         </motion.div>
         </div>

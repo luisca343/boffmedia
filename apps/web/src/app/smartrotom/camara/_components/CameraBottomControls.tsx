@@ -1,4 +1,5 @@
-import { Camera, Image } from "lucide-react"
+import { Camera, Image as ImageIcon } from "@boffmedia/ui"
+import { useTranslations } from "next-intl"
 import { Button } from "@/components/ui/primitives/button"
 
 interface CameraBottomControlsProps {
@@ -14,16 +15,18 @@ export function CameraBottomControls({
   onOpenGallery, 
   onCapture 
 }: CameraBottomControlsProps) {
+  const t = useTranslations("camara")
   return (
-    <div className="h-24 bg-black flex items-center justify-between px-8">
+    <div className="h-24 bg-gradient-to-t from-black/60 to-transparent flex items-center justify-between px-8">
       <Button 
         variant="ghost" 
         size="icon" 
         className="rounded-full"
         onClick={onOpenGallery}
+        aria-label={t("controls.openGallery")}
         disabled={galleryCount === 0}
       >
-        <Image className="h-8 w-8"/>
+        <ImageIcon className="h-8 w-8" aria-hidden="true" />
         {galleryCount > 0 && (
           <span className="absolute top-0 right-0 bg-red-500 text-white text-xs rounded-full h-5 w-5 flex items-center justify-center">
             {galleryCount}
@@ -35,6 +38,7 @@ export function CameraBottomControls({
         size="icon" 
         className="rounded-full border-4 border-white p-1"
         onClick={onCapture}
+        aria-label={t("controls.capture")}
         disabled={isCapturing}
       >
         <div className={`bg-white rounded-full h-16 w-16 ${isCapturing ? 'animate-pulse' : ''}`}></div>

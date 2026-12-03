@@ -2,6 +2,7 @@
 /* istanbul ignore file */
 /* tslint:disable */
 /* eslint-disable */
+import type { EventModules } from './EventModules';
 export type Event = {
     /**
      * Unique identifier for the event
@@ -32,9 +33,9 @@ export type Event = {
      */
     banner?: string;
     /**
-     * Event start date
+     * Event start date. Null while the event is still undated.
      */
-    startDate: string;
+    startDate?: string | null;
     /**
      * Event end date
      */
@@ -51,6 +52,10 @@ export type Event = {
      * Event type
      */
     type: Event.type;
+    /**
+     * Pack this event grants access to. Membership in the event is the entitlement.
+     */
+    packId?: string | null;
     /**
      * Game name
      */
@@ -75,6 +80,14 @@ export type Event = {
      * Child events if this is a parent event
      */
     childEvents?: Array<Event>;
+    /**
+     * Optional modules present on this event. Only populated by the single-event endpoint — the list endpoint omits it.
+     */
+    modules?: EventModules;
+    /**
+     * Number of participants in the event. Only populated by list endpoints.
+     */
+    participantCount?: number;
 };
 export namespace Event {
     /**

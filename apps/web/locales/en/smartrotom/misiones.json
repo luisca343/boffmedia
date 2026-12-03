@@ -1,0 +1,235 @@
+{
+  "misiones": {
+    "board": {
+      "loading": "Taking down the quests from the board…",
+      "closedTitle": "✦ Board closed ✦",
+      "closedHeading": "No one answers at the inn",
+      "closedDescription": "The quests are kept by the Minecraft server; the board only hangs them. If the server is down, there is nothing to take down here.",
+      "retry": "Try again",
+      "emptyBoard": "No quests on the board yet.",
+      "emptyFiltered": "The board is empty with those criteria. Change the filters."
+    },
+    "errors": {
+      "outsideGame": "The quest board can only be read from inside the game.",
+      "unreadable": "The quest board could not be read."
+    },
+    "playerHeader": {
+      "adventurerLog": "Adventurer's log",
+      "questsInKingdoms": "Quests in {count, plural, one {# kingdom} other {# kingdoms}}",
+      "noQuests": "No quests on the board",
+      "completedQuests": "Quests completed",
+      "active": "Active",
+      "available": "Available",
+      "sealed": "Sealed",
+      "kingdoms": "Kingdoms",
+      "inn": "❦ Rotom Inn",
+      "questsOnBoard": "⚔ {count} quests on the board",
+      "defaultName": "Adventurer"
+    },
+    "boardFilters": {
+      "filterByKingdom": "Filter by kingdom",
+      "remove": "Remove",
+      "searchPlaceholder": "Search quest, NPC, kingdom…",
+      "searchLabel": "Search the board",
+      "all": "All",
+      "sortOrder": "Sort: by seal",
+      "sortLevel": "Sort: by level",
+      "sortName": "Sort: alphabetical"
+    },
+    "questPaper": {
+      "completed": "Completed",
+      "failed": "Failed",
+      "repeatable": "Repeatable",
+      "level": "Lv. {level}",
+      "from": "from {npc}",
+      "unknown": "Unknown",
+      "objectives": "{done}/{total} objectives",
+      "reward": "Reward"
+    },
+    "questLetter": {
+      "readLetter": "Read letter",
+      "close": "Close",
+      "closeQuest": "Close the quest",
+      "badge": "✦ Quest ✦",
+      "from": "from",
+      "viewDossier": "View {name}'s dossier",
+      "level": "Lv. {level}",
+      "repeatable": "· Repeatable",
+      "objectives": "⚜ Objectives ⚜",
+      "rewards": "⚜ Rewards ⚜",
+      "wordsOf": "— words of {name}",
+      "signedOff": "Signed in ink and oath,",
+      "anonymous": "Anonymous",
+      "tracking": "Tracking",
+      "track": "Track quest",
+      "goToMap": "Go to the map"
+    },
+    "questChain": {
+      "title": "Quest chain",
+      "here": "Here",
+      "level": "Lv. {level}"
+    },
+    "journalEntry": {
+      "title": "Journal entry",
+      "relatedQuest": "— related quest"
+    },
+    "npcDossier": {
+      "title": "NPC dossier",
+      "ariaLabel": "{name}'s dossier",
+      "close": "Close",
+      "eyebrow": "✦ Dossier ✦",
+      "quests": "Quests",
+      "active": "Active",
+      "completed": "Completed",
+      "questsOf": "{name}'s quests",
+      "level": " · Lv. {level}",
+      "empty": "No quests on the board yet."
+    },
+    "satchelSlot": {
+      "empty": "Empty slot",
+      "notObtained": "Not obtained yet",
+      "lockedTitle": "{name} — Not obtained yet"
+    },
+    "trackedQuest": {
+      "title": "Tracked quest",
+      "ribbon": "¶ Tracked Quest",
+      "level": " · Lv. {level}",
+      "repeatable": " · Repeatable",
+      "commissionedBy": "commissioned by",
+      "unknown": "Unknown",
+      "next": "Next",
+      "rewardsAria": "Rewards",
+      "continue": "Continue"
+    },
+    "threadWall": {
+      "title": "Thread wall",
+      "thread": "❦ Thread {index} · {region}",
+      "looseEnds": "Loose ends"
+    },
+    "sideRail": {
+      "eyebrow": "✦ Rotom Inn ✦",
+      "brand": "Guild of Explorers",
+      "tagline": "— Adventurer's log —",
+      "ariaLabel": "Guild of Explorers sections",
+      "footer": "◆ Rotom · Codex",
+      "tabs": {
+        "board": { "label": "The Board", "short": "Board" },
+        "story": { "label": "The Story", "short": "Story" },
+        "map": { "label": "Kingdom Map", "short": "Map" },
+        "backpack": { "label": "The Backpack", "short": "Backpack" },
+        "log": { "label": "Log", "short": "Log" },
+        "mazmorra": { "label": "The Dungeon", "short": "Dungeon" }
+      }
+    },
+    "mazmorra": {
+      "eyebrow": "Expedition",
+      "title": "The Dungeon",
+      "subtitle": "The depths kept beneath Pallet Town — descend, and let your name be carved in stone",
+      "loading": "Descending into the depths…",
+      "leaderboard": {
+        "title": "Leaderboard",
+        "empty": "No one has entered the dungeon yet.",
+        "columns": {
+          "rank": "Rank",
+          "player": "Player",
+          "floors": "Floors",
+          "clears": "Clears",
+          "bestTime": "Best time"
+        }
+      },
+      "personalRecord": {
+        "title": "Your best expedition",
+        "loading": "Looking up your best expedition…",
+        "empty": "You haven't completed an expedition yet.",
+        "stats": {
+          "floors": "Floors",
+          "stage": "Stage",
+          "clearTime": "Time",
+          "curses": "Curses"
+        },
+        "status": {
+          "completed": "Expedition completed",
+          "failed": "Expedition not completed"
+        }
+      }
+    },
+    "kingdomMap": {
+      "title": "Kingdom map",
+      "mapTitle": "KINGDOM OF KANTO",
+      "mapSubtitle": "— anno aventurae · MMXXVI —",
+      "active": "active",
+      "more": "+{count} more",
+      "legend": "Legend",
+      "legendActive": "Active quest",
+      "legendAvailable": "Available",
+      "legendLocked": "No new quests",
+      "legendRoad": "Royal road",
+      "legendSea": "Sea route"
+    },
+    "scatterLayer": {
+      "title": "Scatter layer",
+      "wantedLabel": "WANTED",
+      "wantedName": "TEAM ROCKET",
+      "wantedReward": "Reward 5000₽",
+      "postItFooter": "— Oak",
+      "postIt": "If you find <b>Mew</b>, bring it to the lab immediately!",
+      "clippingSource": "Diario Pokémon",
+      "clippingHeadline": "ROTOM VANISHES FROM A TELEVISION",
+      "clippingBody": "The strange electric ghost Pokémon is up to its old tricks again. Witnesses claim to have seen it slip into an old bicycle on the outskirts of Viridian Forest. If you see Rotom, do not try to catch it alone."
+    },
+    "rewardCard": {
+      "title": "Reward"
+    },
+    "trama": {
+      "eyebrow": "The common thread",
+      "title": "The Story",
+      "subtitle": "Every quest tied to the next with thread and pins — follow the trail",
+      "loading": "Unwinding the thread…",
+      "empty": "No one has tied a quest yet."
+    },
+    "mapa": {
+      "eyebrow": "Atlas",
+      "title": "Kingdom Map",
+      "subtitle": "Drawn by cartographers of Pallet Town — stick a pin in to see its quests",
+      "loading": "Unrolling the kingdom map…",
+      "empty": "No one has charted any quests yet. The kingdom awaits its first one."
+    },
+    "mochila": {
+      "eyebrow": "Belongings",
+      "title": "The Backpack",
+      "loading": "Gathering the inventory…",
+      "summary": "{owned} treasures claimed · {locked} still to earn",
+      "ownedTitle": "◆ In the backpack",
+      "ownedEmpty": "Your backpack is empty. Complete quests to fill it.",
+      "lockedTitle": "◇ Loot to claim",
+      "lockedEmpty": "You have claimed all the available loot."
+    },
+    "nav": {
+      "board": "Board",
+      "log": "Log",
+      "backpack": "Backpack",
+      "map": "Map",
+      "story": "Story"
+    },
+    "status": {
+      "active": "Active",
+      "available": "Available",
+      "locked": "Sealed",
+      "completed": "Completed",
+      "failed": "Failed"
+    },
+    "bitacora": {
+      "eyebrow": "Journal",
+      "title": "Dialogue Log",
+      "subtitle": "Every word recorded in indelible ink",
+      "loading": "Gathering the log…",
+      "searchPlaceholder": "Search the log…",
+      "searchAriaLabel": "Search the log",
+      "emptyTitle": "No dialogue entries yet.",
+      "noResults": "No entries match that search."
+    },
+    "letter": {
+      "unknownNpc": "an unknown person"
+    }
+  }
+}

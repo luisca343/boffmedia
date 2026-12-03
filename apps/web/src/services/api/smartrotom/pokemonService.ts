@@ -1,7 +1,10 @@
 
-import { rotomGET, rotomPOST } from "@/services/boffAPI"
+import { rotomGET, rotomAuthedPOST } from '@/services/boffAPI';
+import { ASSET, joinAssetPath } from '@boffmedia/asset-paths';
 import { EvolutionTree, PokedexData, PokemonMove, Registry } from "@/types/pokedex";
 import { NextPrev, Pokemon, SpeciesMoveEntry, SpriteManifest } from "@/types/Pokemon";
+import type { AbilityCount, MoveCount } from "@boffmedia/shared";
+export type { AbilityCount, MoveCount };
 
 type ImageResult = {
   url: string;
@@ -62,16 +65,6 @@ export type MoveEffect = {
   damage?: number,
 }
 
-
-export interface MoveCount {
-    name: string;
-    count: number;
-}
-
-export type AbilityCount = {
-  name: string;
-  count: number;
-};
 
 export type Ability = {
   name: string;
@@ -204,7 +197,10 @@ export class PokemonService {
    * Get Pokemon found in a specific biome
    */
   static getPokemonByBiome(name: string) {
-    return rotomGET(`/pokemon/biome/${name}`);
+    // Must be encoded: `terralith:cave/fungal_caves` contains a slash, and a raw
+    // one 404s against the `biome/:name` route. Express does not normalise %2F,
+    // so the encoded form reaches the param intact.
+    return rotomGET(`/pokemon/biome/${encodeURIComponent(name)}`);
   }
 
   /**
@@ -250,14 +246,14 @@ export class PokemonService {
    * Register a Pokemon encounter
    */
   static registerPokemon(uuid: string, pokemonId: number, form: string, palette: string, status: string) {
-    return rotomPOST(`/pokemon/register`, { uuid, pokemonId, form, palette, status });
+    return rotomAuthedPOST(`/pokemon/register`, { uuid, pokemonId, form, palette, status });
   }
 
   /**
    * Bulk update Pokedex
    */
   static updateDex(uuid: string, SEEN: number[], CAUGHT: number[]) {
-    return rotomPOST(`/pokemon/dex/update`, { uuid, SEEN, CAUGHT });
+    return rotomAuthedPOST(`/pokemon/dex/update`, { uuid, SEEN, CAUGHT });
   }
 
   /**
@@ -277,8 +273,12 @@ export class PokemonService {
   /**
    * Get Pokedex registries for user
    */
-  static getPokedexRegistries(uuid: string) {
-    return rotomGET<Registry[]>(`/pokemon/dex/registries/${uuid}`);
+  static getPokedexRegistries(uuid: string, opts?: { since?: string; limit?: number }) {
+    const params = new URLSearchParams();
+    if (opts?.since) params.set('since', opts.since);
+    if (opts?.limit) params.set('limit', String(opts.limit));
+    const qs = params.toString();
+    return rotomGET<Registry[]>(`/pokemon/dex/registries/${uuid}${qs ? `?${qs}` : ''}`);
   }
 
   // ==================== INTEGRATION OPERATIONS ====================
@@ -302,15 +302,31 @@ export class PokemonService {
   /**
    * Get sprite manifest
    */
-  static getSpriteManifest() {
-    return rotomGET<SpriteManifest>("/pokemon/sprites/manifest");
+  static async getSpriteManifest(): Promise<{
+    success: boolean;
+    statusCode: number;
+    data?: SpriteManifest;
+    userMessage?: string;
+  }> {
+    const response = await fetch(
+      joinAssetPath(ASSET.smartrotom.packs, "sprite-manifest.json"),
+      { cache: "no-cache" },
+    );
+    if (!response.ok) {
+      return { success: false, statusCode: response.status };
+    }
+    return {
+      success: true,
+      statusCode: response.status,
+      data: await response.json() as SpriteManifest,
+    };
   }
 
   /**
    * Refresh sprite manifest
    */
   static refreshSpriteManifest() {
-    return rotomPOST("/pokemon/sprites/refresh", {});
+    return rotomAuthedPOST<{ count: number }>("/pokemon/sprites/refresh", {});
   }
 
   /**
@@ -325,6 +341,13 @@ export class PokemonService {
    */
   static getPokemonCount() {
     return rotomGET<{ count: number }>("/pokemon/count");
+  }
+
+  /**
+   * Catalogue sizes (Pokémon, moves, abilities, biomes) in one lightweight call.
+   */
+  static getCatalogCounts() {
+    return rotomGET<{ pokemon: number; moves: number; abilities: number; biomes: number }>("/pokemon/counts");
   }
 }
 

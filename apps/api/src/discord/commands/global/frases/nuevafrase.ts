@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { Context, SlashCommand, SlashCommandContext, Options } from 'necord';
 import { CommandsService } from '@/discord/_commands/commands.service';
 import { NuevaFraseDto } from './_dto/nuevafrase.dto';
+import { DISCORD_GUILDS } from '../../../_main/discord.config';
 
 @Injectable()
 export class NuevaFraseCommand {
@@ -10,13 +11,18 @@ export class NuevaFraseCommand {
   @SlashCommand({
     name: 'nuevafrase',
     description: 'Añadir una nueva frase',
-    guilds: ['516237304101339156'],
+    guilds: DISCORD_GUILDS,
   })
   public async onNuevaFrase(
     @Context() [interaction]: SlashCommandContext,
-    @Options() { usuario, frase, comentario }: NuevaFraseDto
+    @Options() { usuario, frase, comentario }: NuevaFraseDto,
   ) {
-    const response = await this.service.addQuote(interaction.guildId, usuario, frase, comentario);
+    const response = await this.service.addQuote(
+      interaction.guildId!,
+      usuario,
+      frase,
+      comentario,
+    );
     await interaction.reply(response);
   }
 }

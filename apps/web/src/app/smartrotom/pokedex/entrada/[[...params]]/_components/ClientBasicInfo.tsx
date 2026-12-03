@@ -1,161 +1,100 @@
 "use client"
 
 import type { Abilities, Pokemon } from "@/types/Pokemon"
-import { HoverCard, HoverCardContent, HoverCardTrigger } from "@/components/ui/primitives/hover-card"
-import { PokemonSprite } from "../../../_components/PokemonSprite"
-import TypeBadge from "./TypeBadge"
+import Link from "next/link"
 import { useTranslations } from "next-intl"
-import { InformationCircleIcon, StarIcon } from "@heroicons/react/24/outline"
-import { getDisplayStatus } from "../../../dexUtils"
-import { Badge } from "@/components/ui/primitives/badge"
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/primitives/tooltip"
-import AbilityDataElement from "../../../habilidades/_components/AbilityData"
-import { InternalLink } from "@/components/ui/navigation/Link"
+import { ChevronRightIcon, SparklesIcon } from "@boffmedia/ui"
+import { PokedexStatus } from "../../../dexUtils"
+import { usePokedexData } from "@/hooks/usePokedexData"
 
-interface BasicInfoProps {
-  pokemon: Pokemon
-  formIndex: number
-  formName: string
+// Small labels, not headings-as-decoration: the section already has its title in the tabs.
+function Label({ id, children }: { id: string; children: React.ReactNode }) {
+  return (
+    <h3 id={id} className="m-0 mb-2 font-pk-mono text-[0.625rem] font-medium uppercase tracking-[0.12em] text-pk-surface-500">
+      {children}
+    </h3>
+  )
 }
 
-export function BasicInfo({ pokemon, formIndex, formName}: BasicInfoProps) {
+// The right column of the info grid: Descripción · Datos · Habilidades.
+export function BasicInfo({ pokemon, formIndex, formName }: { pokemon: Pokemon; formIndex: number; formName: string }) {
   const t = useTranslations("pokedex")
-  const isVisible = getDisplayStatus(pokemon.dex, formName, true)
-  const types = pokemon.forms[formIndex].types ? pokemon.forms[formIndex].types : (pokemon.forms[0].types as any)
+  const { getPokemonStatus } = usePokedexData()
+  const isVisible = getPokemonStatus(pokemon.dex, formName) !== PokedexStatus.UNSEEN
   const description = isVisible ? t(`pixelmon_${pokemon.name.toLowerCase()}_description`) : t("unknown_description")
-  const rank = pokemon.forms[formIndex].rank
-    ? pokemon.forms[formIndex].rank
-    : (pokemon.forms[0].rank as { ranking: number; type1: string; type2: string; tier: string })
+  const abilities = (pokemon.forms[formIndex].abilities || pokemon.forms[0].abilities) as Abilities
 
-  const abilities = pokemon.forms[formIndex].abilities
-    ? pokemon.forms[formIndex].abilities
-    : (pokemon.forms[0].abilities as Abilities)
+  const height = pokemon.forms[formIndex].dimensions?.height || pokemon.forms[0]?.dimensions?.height
+  const catchRate = pokemon.forms[formIndex].catchRate ?? pokemon.forms[0]?.catchRate
+  const baseExp = pokemon.forms[formIndex].spawn?.baseExp ?? pokemon.forms[0]?.spawn?.baseExp
+
+  const facts = [
+    { label: t("info_height"), value: height ? `${height}` : "—", unit: "m" },
+    { label: t("info_weight"), value: pokemon.forms[formIndex].weight || pokemon.forms[0]?.weight || "—", unit: "kg" },
+    { label: t("info_catch_rate"), value: catchRate !== undefined ? `${catchRate}` : "—", unit: "/255" },
+    { label: t("info_base_exp"), value: baseExp !== undefined ? `${baseExp}` : "—", unit: "" },
+  ]
+
+  const renderAbility = (ability: string, hidden: boolean) => {
+    const key = ability.replace(/\s+/g, "")
+    return (
+      <li key={ability}>
+        <Link
+          href={`/smartrotom/pokedex/habilidades/${ability}`}
+          className="group grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-0.5 py-3 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--pk-accent-ui,#fb923c)]"
+        >
+          <span className="flex items-center gap-2 text-[0.9375rem] font-semibold text-pk-surface-50 group-hover:underline group-hover:decoration-white/30 group-hover:underline-offset-4">
+            {t(`ability_${key}`)}
+            {hidden && (
+              <span className="inline-flex items-center gap-1 rounded px-1.5 py-px font-pk-mono text-[0.5625rem] font-medium uppercase tracking-[0.08em] text-pk-accent-300 shadow-[inset_0_0_0_1px_rgba(192,132,252,.45)]">
+                <SparklesIcon className="h-2.5 w-2.5" />
+                {t("info_hidden_ability")}
+              </span>
+            )}
+          </span>
+          <ChevronRightIcon className="row-span-2 h-4 w-4 self-center text-pk-surface-500 transition-transform group-hover:translate-x-0.5 group-hover:text-pk-surface-200" />
+          <span className="text-[0.8125rem] leading-[1.5] text-pk-surface-300">{t(`ability_${key}_description`)}</span>
+        </Link>
+      </li>
+    )
+  }
+
+  const idBase = `info-${pokemon.dex}`
 
   return (
-    <section className="flex flex-col lg:flex-row gap-8 p-6 rounded-xl shadow-lg">
-      <div className="flex flex-col items-center">
-        <div className="relative" style={{ width: 240, height: 240 }}>
-          <div className="absolute inset-0 bg-gradient-radial from-surface-600/10 to-transparent rounded-full"></div>
-          <div className="absolute inset-0 animate-pulse-slow opacity-30 bg-gradient-radial from-primary-500/10 to-transparent rounded-full"></div>
-          <PokemonSprite
-            id={pokemon.dex}
-            form={formName}
-            palette="none"
-            width={220}
-            height={220}
-            pixelated={true}
-            showStatus={false}
-            hide={true}
-            className="drop-shadow-xl"
-            url={pokemon.forms[formIndex].spriteUrl}
-          />
-        </div>
+    <div className="flex min-w-0 flex-col gap-6">
+      <section aria-labelledby={`${idBase}-desc`}>
+        <Label id={`${idBase}-desc`}>{t("info_description")}</Label>
+        <p className="m-0 max-w-[62ch] text-[1.0625rem] leading-[1.6] text-pk-surface-100">{description}</p>
+      </section>
 
-        {/* Types with enhanced tooltip */}
-        <TooltipProvider>
-          <Tooltip>
-            <TooltipTrigger>
-              <div className="flex justify-center items-center gap-2 mt-3">
-                {types.map((type: string) => (
-                  <TypeBadge key={type} type={type}/>
-                ))}
-              </div>
-            </TooltipTrigger>
-            <TooltipContent className="bg-surface-800 border-surface-600 text-surface-100">
-              <p>Tipos de Pokémon</p>
-            </TooltipContent>
-          </Tooltip>
-        </TooltipProvider>
+      <section aria-labelledby={`${idBase}-data`}>
+        <Label id={`${idBase}-data`}>{t("info_data")}</Label>
+        <dl className="m-0 grid grid-cols-2 border-y border-white/[0.06] sm:grid-cols-4">
+          {facts.map((fact, i) => (
+            <div
+              key={fact.label}
+              className={`flex flex-col gap-1 py-3 sm:px-4 sm:first:pl-0 ${i % 2 === 1 ? "pl-4" : ""} ${
+                i > 0 ? "sm:border-l sm:border-white/[0.06]" : ""
+              } ${i % 2 === 1 ? "border-l border-white/[0.06]" : ""} ${i > 1 ? "border-t border-white/[0.06] sm:border-t-0" : ""}`}
+            >
+              <dt className="font-pk-mono text-[0.625rem] uppercase tracking-[0.1em] text-pk-surface-500">{fact.label}</dt>
+              <dd className="m-0 flex items-baseline gap-1 tabular-nums">
+                <span className="text-[1.25rem] font-bold text-pk-surface-50">{fact.value}</span>
+                {fact.unit && <span className="text-xs font-medium text-pk-surface-400">{fact.unit}</span>}
+              </dd>
+            </div>
+          ))}
+        </dl>
+      </section>
 
-        {/* Ranking card with improved visual hierarchy */}
-        {rank && (
-          <div className="mt-4 bg-surface-800/80 p-3 rounded-lg border border-surface-600/50 w-full max-w-[240px]">
-            <div className="flex items-center justify-between">
-              <h3 className="text-primary-300 font-medium flex items-center gap-1">
-                <StarIcon className="h-4 w-4" />
-                Ficus Ranking
-              </h3>
-              <Badge variant="outline" className="bg-primary-900/30 text-primary-100">
-                {rank?.tier || "N/A"}
-              </Badge>
-            </div>
-            <div className="mt-2 text-center">
-              <span className="text-2xl font-bold text-surface-50">
-                {rank.ranking > 0 ? `#${rank.ranking}` : "No clasificado"}
-              </span>
-            </div>
-          </div>
-        )}
-      </div>
-
-      {/* Right column: Description and abilities */}
-      <div className="flex flex-col flex-1 justify-between">
-        {/* Description with distinct styling */}
-        <div className="mb-6">
-          <h2 className="text-sm uppercase tracking-wider text-primary-300/70 mb-2">Descripción</h2>
-          <p className="text-xl leading-relaxed text-surface-100 font-light border-l-2 border-primary-500/30 pl-4">
-            {description}
-          </p>
-        </div>
-        
-        {/* Abilities section with improved layout */}
-        <div className="space-y-4">
-          <h2 className="text-sm uppercase tracking-wider text-primary-300/70">Habilidades</h2>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {/* Standard abilities */}
-          <div className="bg-surface-800/60 p-4 rounded-lg border border-surface-600/30">
-            <h3 className="font-medium text-primary-200 mb-3">Estándar</h3>
-            <div className="flex flex-wrap gap-2">
-              {abilities?.abilities.map((ability: string) => (
-                <HoverCard key={ability} openDelay={300} closeDelay={100}>
-                  <HoverCardTrigger asChild>
-                    <InternalLink 
-                      href={`pokedex/habilidades/${ability}`} 
-                      className="inline-block"
-                    >
-                      <span className="bg-surface-700/70 px-3 py-1.5 rounded-md text-surface-50 text-sm flex items-center gap-1 hover:bg-surface-600/70 transition-colors cursor-pointer">
-                        <span>{t(`ability_${ability.replace(/\s+/g, "")}`)}</span>
-                        <InformationCircleIcon className="h-3.5 w-3.5 text-primary-300/70" />
-                      </span>
-                    </InternalLink>
-                  </HoverCardTrigger>
-                  <HoverCardContent className="bg-surface-700 text-surface-50 w-[350px] border-surface-600 border font-normal p-4 rounded-lg z-50 shadow-xl">
-                    <AbilityDataElement id={ability} />
-                  </HoverCardContent>
-                </HoverCard>
-              ))}
-            </div>
-          </div>
-
-          {/* Hidden abilities (if any) */}
-          {abilities?.hiddenAbilities && abilities.hiddenAbilities.length > 0 && (
-            <div className="bg-surface-800/60 p-4 rounded-lg border border-surface-600/30">
-              <h3 className="font-medium text-primary-200 mb-3">Oculta</h3>
-              <div className="flex flex-wrap gap-2">
-                {abilities?.hiddenAbilities.map((ability: string) => (
-                  <HoverCard key={ability} openDelay={300} closeDelay={100}>
-                    <HoverCardTrigger asChild>
-                      <InternalLink 
-                        href={`pokedex/habilidades/${ability}`} 
-                        className="inline-block"
-                      >
-                        <span className="bg-primary-900/50 px-3 py-1.5 rounded-md text-primary-100 text-sm font-medium flex items-center gap-1 hover:bg-primary-900/70 transition-colors cursor-pointer">
-                          <span>{t(`ability_${ability.replace(/\s+/g, "")}`)}</span>
-                          <InformationCircleIcon className="h-3.5 w-3.5 text-primary-200/70" />
-                        </span>
-                      </InternalLink>
-                    </HoverCardTrigger>
-                    <HoverCardContent className="bg-surface-700 text-surface-50 w-[350px] border-surface-600 border font-normal p-4 rounded-lg z-50 shadow-xl">
-                      <AbilityDataElement id={ability} />
-                    </HoverCardContent>
-                  </HoverCard>
-                ))}
-              </div>
-            </div>
-          )}
-          </div>
-        </div>
-      </div>
-    </section>
+      <section aria-labelledby={`${idBase}-abilities`}>
+        <Label id={`${idBase}-abilities`}>{t("info_abilities")}</Label>
+        <ul className="m-0 list-none divide-y divide-white/[0.06] border-y border-white/[0.06] p-0">
+          {abilities?.abilities?.map((ability: string) => renderAbility(ability, false))}
+          {abilities?.hiddenAbilities?.map((ability: string) => renderAbility(ability, true))}
+        </ul>
+      </section>
+    </div>
   )
 }

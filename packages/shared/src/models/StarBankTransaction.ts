@@ -76,6 +76,13 @@ export namespace StarBankTransaction {
         DERROTA_ENTRENADOR = 'DERROTA_ENTRENADOR',
         DEPOSITO = 'DEPOSITO',
         RETIRO = 'RETIRO',
+        MULTA = 'MULTA',
+        TASA = 'TASA',
+        AJUSTE = 'AJUSTE',
+        SUBASTA = 'SUBASTA',
+        RECOMPENSA = 'RECOMPENSA',
+        MERCADO = 'MERCADO',
+        VENTA_P2P = 'VENTA_P2P',
     }
 }
 

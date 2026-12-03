@@ -1,27 +1,63 @@
 {
-    "games": {
-        "pokemon": {
-            "name": "Pokémon",
-            "categories": {
-                "tcgpocket": "TCG Pocket",
-                "others": "Otros"
-            },
-            "tools": {
-                "gallery": "Galería",
-                "cardList": "Lista de Cartas",
-                "battles": "Combates",
-                "skyGenerator": "Generador de Correos"
-            }
-        },
-        "mhwilds": {
-            "name": "Monster Hunter Wilds",
-            "categories": {
-                "buildPlanner": "Planificador de Builds"
-            },
-            "tools": {
-                "planner": "Planificador",
-                "weaponTree": "Árbol de Armas"
-            }
-        }
+  "games": {
+    "pokemon": {
+      "name": "Pokémon",
+      "categories": {
+        "competitive": "Competitivo",
+        "tcgpocket": "TCG Pocket",
+        "others": "Otros"
+      },
+      "tools": {
+        "meta": "Análisis de Meta",
+        "speed": "Velocidad",
+        "tracker": "Tracker",
+        "tcgPanel": "Panel",
+        "cardList": "Cartas",
+        "collection": "Colección",
+        "packs": "Sobres",
+        "battles": "Combates",
+        "skyGenerator": "Generador de Correos",
+        "pokedex": "Pokédex",
+        "damageCalc": "Calculadora de daño",
+        "battlesim": "Battlesim",
+        "teambuilder": "Teambuilder"
+      }
+    },
+    "mhwilds": {
+      "name": "Monster Hunter Wilds",
+      "categories": {
+        "buildPlanner": "Planificador de Builds"
+      },
+      "tools": {
+        "planner": "Planificador",
+        "weaponTree": "Árbol de Armas",
+        "bestiary": "Bestiario",
+        "armor": "Armaduras",
+        "materials": "Lista de materiales"
+      }
+    },
+    "otros": {
+      "name": "Otras Herramientas",
+      "categories": {
+        "all": "Herramientas"
+      },
+      "tools": {
+        "sorteos": "Sorteos",
+        "keys": "Claves de Steam",
+        "mewgenics": "Codex Mewgenics",
+        "steamfree": "Gratis en Steam"
+      }
+    },
+    "minecraft": {
+      "name": "Minecraft",
+      "categories": {
+        "tools": "Herramientas"
+      },
+      "tools": {
+        "schematicCompat": "Compatibilidad de Schematics",
+        "seedFinder": "Buscador de Semillas",
+        "schematicViewer": "Visor de Schematics"
+      }
     }
+  }
 }

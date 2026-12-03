@@ -1,0 +1,76 @@
+name: Validate
+
+# Shared release gate for type-checking the full workspace and running API tests.
+# The web package also type-checks independently before bundling its image.
+#
+# `pnpm lint` is not eslint — it chains six check-* scripts that encode rules
+# invisible in the component code (layering, i18n parity, design-system
+# crossing, schema drift, error codes). Run it as the script, never bare eslint.
+#
+# Keep this workflow lean. Both deploys reuse it through `workflow_call`, so
+# every job added here goes in front of every release. The vitest suites,
+# `cargo test` and Playwright gate the PR instead, in tests.yml — which is also
+# where the reasoning for that split is written down.
+
+on:
+  workflow_call:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Type-check all packages
+        run: pnpm type-check
+
+      - name: Lint (eslint + the six check-* scripts)
+        run: pnpm lint
+
+      # public/ is an untracked asset volume, so it is absent here. That is
+      # expected and handled — check-fonts skips itself when it is missing.
+      - name: API test suite
+        run: pnpm --filter api test
+
+  integration:
+    name: Integration tests (MySQL + Testcontainers)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Check Docker and run API integration tests (MySQL)
+        run: |
+          docker info --format "{{.ServerVersion}}"
+          pnpm --filter api test:integration

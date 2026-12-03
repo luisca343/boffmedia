@@ -1,25 +1,34 @@
-import { Injectable, Inject } from '@nestjs/common';
+import { HttpException, Injectable, Inject } from '@nestjs/common';
 import { DRIZZLE } from '@api/_utils/drizzle/drizzle.module';
 import { MySql2Database } from 'drizzle-orm/mysql2';
-import { eq } from 'drizzle-orm';
+import { and, eq } from 'drizzle-orm';
 import { RowDataPacket } from 'mysql2';
-import { 
-  StarBankAccount as DbStarBankAccount, 
-  starBankAccounts, 
-  starBankUsersAccounts 
+import {
+  StarBankAccount as DbStarBankAccount,
+  starBankAccounts,
+  starBankUserAccounts,
 } from '@/_db/schema/SmartRotomStarBank';
 import { BaseRepositoryImpl } from '@api/_utils/repositories/base-repository';
 import { StarBankAccount } from '../entities/starbank-account.entity';
 import { AccountType } from '../enums/account-type.enum';
-import { CreateAccountData, IStarbankAccountRepository } from './interfaces/starbank-account.repository';
+import { Logger } from 'nestjs-pino';
+import {
+  CreateAccountData,
+  IStarbankAccountRepository,
+} from './interfaces/starbank-account.repository';
 
 @Injectable()
-export class StarbankAccountRepository 
-  extends BaseRepositoryImpl<StarBankAccount, CreateAccountData, Partial<CreateAccountData>>
-  implements IStarbankAccountRepository {
-
+export class StarbankAccountRepository
+  extends BaseRepositoryImpl<
+    StarBankAccount,
+    CreateAccountData,
+    Partial<CreateAccountData>
+  >
+  implements IStarbankAccountRepository
+{
   constructor(
-    @Inject(DRIZZLE) db: MySql2Database<Record<string, never>>
+    private readonly logger: Logger,
+    @Inject(DRIZZLE) db: MySql2Database<Record<string, never>>,
   ) {
     super(db, starBankAccounts);
   }
@@ -31,27 +40,32 @@ export class StarbankAccountRepository
     if (!result.success || !result.accountId) {
       throw new Error(result.message || 'Failed to create account');
     }
-    
+
     const account = await this.findById(result.accountId);
     if (!account) {
       throw new Error('Account created but not found');
     }
-    
+
     return account;
   }
 
-  async update(id: number, updateData: Partial<CreateAccountData>): Promise<StarBankAccount> {
-    await this.db.update(starBankAccounts)
+  async update(
+    id: number,
+    updateData: Partial<CreateAccountData>,
+  ): Promise<StarBankAccount> {
+    await this.db
+      .update(starBankAccounts)
       .set({
-        ...updateData
+        ...updateData,
       } as DbStarBankAccount)
       .where(eq(starBankAccounts.id, id));
-    
-    return this.findById(id);
+
+    return this.findById(id) as Promise<StarBankAccount>;
   }
 
   async delete(id: number): Promise<boolean> {
-    const result = await this.db.delete(starBankAccounts)
+    const result = await this.db
+      .delete(starBankAccounts)
       .where(eq(starBankAccounts.id, id));
     return result[0].affectedRows > 0;
   }
@@ -88,35 +102,134 @@ export class StarbankAccountRepository
         .where(eq(starBankAccounts.type, type));
 
       return result.map(this.mapToEntity);
-    } catch (error) {
-      console.error(`Failed to find accounts by type ${type}:`, error);
+    } catch (error: any) {
+      this.logger.error(`Failed to find accounts by type ${type}:`, error);
+      // A typed HTTP error (404/403/409…) has to reach the client as itself;
+      // wrapping it in a bare Error turned all of them into 500s.
+      if (error instanceof HttpException) throw error;
       throw new Error(`Failed to find accounts by type: ${error.message}`);
     }
   }
 
-  async findUserMainAccount(uuid: string): Promise<{ id: number; balance: number } | null> {
+  /** Who owns an account, or null for a house account — those have no owner by design. */
+  async findAccountOwnerUuid(accountId: number): Promise<string | null> {
+    try {
+      const result = await this.db
+        .select({ uuid: starBankUserAccounts.uuid })
+        .from(starBankUserAccounts)
+        .where(eq(starBankUserAccounts.accountId, accountId));
+
+      return result.length > 0 ? result[0].uuid : null;
+    } catch (error: any) {
+      this.logger.error(
+        `Failed to find the owner of account ${accountId}:`,
+        error,
+      );
+      // A typed HTTP error (404/403/409…) has to reach the client as itself;
+      // wrapping it in a bare Error turned all of them into 500s.
+      if (error instanceof HttpException) throw error;
+      throw new Error(`Failed to find account owner: ${error.message}`);
+    }
+  }
+
+  // Deliberately narrow: name and image only. Balance moves through the ledger and nowhere
+  // else, and `type` is not something an edit form gets to change.
+  async updateAccountDetails(
+    accountId: number,
+    details: { name?: string; image?: string },
+  ): Promise<void> {
+    const changes: Partial<DbStarBankAccount> = {};
+    if (details.name !== undefined) changes.name = details.name;
+    if (details.image !== undefined) changes.image = details.image;
+    if (Object.keys(changes).length === 0) return;
+
+    try {
+      await this.db
+        .update(starBankAccounts)
+        .set(changes as DbStarBankAccount)
+        .where(eq(starBankAccounts.id, accountId))
+        .execute();
+    } catch (error: any) {
+      this.logger.error(`Failed to update account ${accountId}:`, error);
+      // A typed HTTP error (404/403/409…) has to reach the client as itself;
+      // wrapping it in a bare Error turned all of them into 500s.
+      if (error instanceof HttpException) throw error;
+      throw new Error(`Failed to update account: ${error.message}`);
+    }
+  }
+
+  async findHouseAccount(
+    type: AccountType,
+    name: string,
+  ): Promise<StarBankAccount | null> {
     try {
       const result = await this.db
         .select({
           id: starBankAccounts.id,
-          balance: starBankAccounts.balance
+          balance: starBankAccounts.balance,
+          name: starBankAccounts.name,
+          type: starBankAccounts.type,
+          image: starBankAccounts.image,
         })
         .from(starBankAccounts)
-        .innerJoin(starBankUsersAccounts, eq(starBankAccounts.id, starBankUsersAccounts.accountId))
-        .where(eq(starBankUsersAccounts.uuid, uuid))
+        .where(
+          and(eq(starBankAccounts.type, type), eq(starBankAccounts.name, name)),
+        );
+
+      return result.length > 0 ? this.mapToEntity(result[0]) : null;
+    } catch (error: any) {
+      this.logger.error(`Failed to find house account ${type}/${name}:`, error);
+      // A typed HTTP error (404/403/409…) has to reach the client as itself;
+      // wrapping it in a bare Error turned all of them into 500s.
+      if (error instanceof HttpException) throw error;
+      throw new Error(`Failed to find house account: ${error.message}`);
+    }
+  }
+
+  // Not `create()`: that always links the new account to a player uuid in
+  // rotom_starbank_user_accounts, and a house account has no owner.
+  async createOwnerlessAccount(
+    name: string,
+    type: AccountType,
+  ): Promise<number> {
+    const result = await this.db
+      .insert(starBankAccounts)
+      .values({ name, balance: 0, type })
+      .execute();
+    return result[0].insertId;
+  }
+
+  async findUserMainAccount(
+    uuid: string,
+  ): Promise<{ id: number; balance: number } | null> {
+    try {
+      const result = await this.db
+        .select({
+          id: starBankAccounts.id,
+          balance: starBankAccounts.balance,
+        })
+        .from(starBankAccounts)
+        .innerJoin(
+          starBankUserAccounts,
+          eq(starBankAccounts.id, starBankUserAccounts.accountId),
+        )
+        .where(eq(starBankUserAccounts.uuid, uuid))
         .execute();
 
-      return result.length > 0 ? result[0] : null;
-    } catch (error) {
-      console.error(`Failed to find main account for ${uuid}:`, error);
+      return result.length > 0
+        ? (result[0] as { id: number; balance: number })
+        : null;
+    } catch (error: any) {
+      this.logger.error(`Failed to find main account for ${uuid}:`, error);
+      // A typed HTTP error (404/403/409…) has to reach the client as itself;
+      // wrapping it in a bare Error turned all of them into 500s.
+      if (error instanceof HttpException) throw error;
       throw new Error(`Failed to find main account: ${error.message}`);
     }
   }
 
   async updateBalance(accountId: number, newBalance: number): Promise<boolean> {
     try {
-      if (accountId === 0) return true; // System account
-
       await this.db
         .update(starBankAccounts)
         .set({ balance: newBalance } as DbStarBankAccount)
@@ -124,8 +237,14 @@ export class StarbankAccountRepository
         .execute();
 
       return true;
-    } catch (error) {
-      console.error(`Failed to update balance for account ${accountId}:`, error);
+    } catch (error: any) {
+      this.logger.error(
+        `Failed to update balance for account ${accountId}:`,
+        error,
+      );
+      // A typed HTTP error (404/403/409…) has to reach the client as itself;
+      // wrapping it in a bare Error turned all of them into 500s.
+      if (error instanceof HttpException) throw error;
       throw new Error(`Failed to update account balance: ${error.message}`);
     }
   }
@@ -134,12 +253,12 @@ export class StarbankAccountRepository
     try {
       const accounts = await this.findUserAccounts(uuid);
       if (accounts.length === 0) return 0;
-      
+
       // Return main account balance or first account balance
-      const mainAccount = accounts.find(acc => acc.type === AccountType.MAIN);
+      const mainAccount = accounts.find((acc) => acc.type === AccountType.MAIN);
       return mainAccount ? mainAccount.balance : accounts[0].balance;
-    } catch (error) {
-      console.error(`Failed to get balance for user ${uuid}:`, error);
+    } catch (error: any) {
+      this.logger.error(`Failed to get balance for user ${uuid}:`, error);
       return 0;
     }
   }
@@ -148,8 +267,11 @@ export class StarbankAccountRepository
     try {
       const account = await this.findAccountById(accountId);
       return !!account;
-    } catch (error) {
-      console.error(`Failed to check if account ${accountId} exists:`, error);
+    } catch (error: any) {
+      this.logger.error(
+        `Failed to check if account ${accountId} exists:`,
+        error,
+      );
       return false;
     }
   }
@@ -163,35 +285,48 @@ export class StarbankAccountRepository
       balance: dbResult.balance,
       type: dbResult.type as AccountType,
       uuid: dbResult.uuid,
-      image: dbResult.image
+      image: dbResult.image,
     };
   }
 
-  private async createAccount(accountData: CreateAccountData): Promise<{ success: boolean; accountId?: number; message?: string }> {
+  private async createAccount(
+    accountData: CreateAccountData,
+  ): Promise<{ success: boolean; accountId?: number; message?: string }> {
     try {
-      const result = await this.db.insert(starBankAccounts).values({
-        name: accountData.name,
-        balance: accountData.initialBalance || 0,
-        type: accountData.type || AccountType.SECONDARY,
-        image: accountData.image
-      } as DbStarBankAccount).execute() as RowDataPacket[];
+      const result = (await this.db
+        .insert(starBankAccounts)
+        .values({
+          name: accountData.name,
+          balance: accountData.initialBalance || 0,
+          type: accountData.type || AccountType.SECONDARY,
+          image: accountData.image,
+        } as DbStarBankAccount)
+        .execute()) as RowDataPacket[];
 
       const accountId = result[0].insertId;
 
       // Link account to user
-      await this.db.insert(starBankUsersAccounts).values({
-        uuid: accountData.uuid,
-        accountId: accountId
-      }).execute();
+      await this.db
+        .insert(starBankUserAccounts)
+        .values({
+          uuid: accountData.uuid,
+          accountId: accountId,
+        })
+        .execute();
 
       return { success: true, accountId };
-    } catch (error) {
-      console.error('Failed to create account:', error);
-      return { success: false, message: `Account creation failed: ${error.message}` };
+    } catch (error: any) {
+      this.logger.error('Failed to create account:', error);
+      return {
+        success: false,
+        message: `Account creation failed: ${error.message}`,
+      };
     }
   }
 
-  private async findAccountById(accountId: number): Promise<StarBankAccount | null> {
+  private async findAccountById(
+    accountId: number,
+  ): Promise<StarBankAccount | null> {
     try {
       const result = await this.db
         .select({
@@ -199,16 +334,22 @@ export class StarbankAccountRepository
           balance: starBankAccounts.balance,
           name: starBankAccounts.name,
           type: starBankAccounts.type,
-          uuid: starBankUsersAccounts.uuid
+          uuid: starBankUserAccounts.uuid,
         })
         .from(starBankAccounts)
-        .leftJoin(starBankUsersAccounts, eq(starBankAccounts.id, starBankUsersAccounts.accountId))
+        .leftJoin(
+          starBankUserAccounts,
+          eq(starBankAccounts.id, starBankUserAccounts.accountId),
+        )
         .where(eq(starBankAccounts.id, accountId))
         .execute();
 
       return result.length > 0 ? this.mapToEntity(result[0]) : null;
-    } catch (error) {
-      console.error(`Failed to find account ${accountId}:`, error);
+    } catch (error: any) {
+      this.logger.error(`Failed to find account ${accountId}:`, error);
+      // A typed HTTP error (404/403/409…) has to reach the client as itself;
+      // wrapping it in a bare Error turned all of them into 500s.
+      if (error instanceof HttpException) throw error;
       throw new Error(`Failed to find account: ${error.message}`);
     }
   }
@@ -221,16 +362,22 @@ export class StarbankAccountRepository
           balance: starBankAccounts.balance,
           name: starBankAccounts.name,
           type: starBankAccounts.type,
-          image: starBankAccounts.image
+          image: starBankAccounts.image,
         })
         .from(starBankAccounts)
-        .innerJoin(starBankUsersAccounts, eq(starBankAccounts.id, starBankUsersAccounts.accountId))
-        .where(eq(starBankUsersAccounts.uuid, uuid))
+        .innerJoin(
+          starBankUserAccounts,
+          eq(starBankAccounts.id, starBankUserAccounts.accountId),
+        )
+        .where(eq(starBankUserAccounts.uuid, uuid))
         .execute();
 
       return result.map(this.mapToEntity);
-    } catch (error) {
-      console.error(`Failed to find accounts for ${uuid}:`, error);
+    } catch (error: any) {
+      this.logger.error(`Failed to find accounts for ${uuid}:`, error);
+      // A typed HTTP error (404/403/409…) has to reach the client as itself;
+      // wrapping it in a bare Error turned all of them into 500s.
+      if (error instanceof HttpException) throw error;
       throw new Error(`Failed to find user accounts: ${error.message}`);
     }
   }
@@ -242,14 +389,17 @@ export class StarbankAccountRepository
           id: starBankAccounts.id,
           balance: starBankAccounts.balance,
           name: starBankAccounts.name,
-          type: starBankAccounts.type
+          type: starBankAccounts.type,
         })
         .from(starBankAccounts)
         .execute();
 
       return result.map(this.mapToEntity);
-    } catch (error) {
-      console.error('Failed to find all accounts:', error);
+    } catch (error: any) {
+      this.logger.error('Failed to find all accounts:', error);
+      // A typed HTTP error (404/403/409…) has to reach the client as itself;
+      // wrapping it in a bare Error turned all of them into 500s.
+      if (error instanceof HttpException) throw error;
       throw new Error(`Failed to find all accounts: ${error.message}`);
     }
   }

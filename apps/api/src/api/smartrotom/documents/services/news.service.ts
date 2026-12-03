@@ -1,18 +1,27 @@
 import { Injectable, Inject } from '@nestjs/common';
 import { NEWS_REPOSITORY_TOKEN } from '../repositories/interfaces/documents.repository.token';
-import { INewsRepository } from '../repositories/interfaces/news.repository.interface';
+import {
+  INewsRepository,
+  NewsCommentRow,
+  EditorialBoardRow,
+  NewsIssueRow,
+} from '../repositories/interfaces/news.repository.interface';
 import { NewsDetails } from '../repositories/documents.repository';
+import { sanitizeRichText } from '@/common/html/sanitize-rich-text';
 
 export interface CreateNewsRequest {
   title: string;
   subtitle?: string;
   category?: string;
   subcategory?: string;
-  published?: number;
-  featured?: number;
+  published?: boolean;
+  featured?: boolean;
   content?: string;
   buttonText?: string;
   imageUrl?: string;
+  author?: string;
+  authorRole?: string;
+  issue?: number;
 }
 
 export interface UpdateNewsRequest {
@@ -20,11 +29,14 @@ export interface UpdateNewsRequest {
   subtitle?: string;
   category?: string;
   subcategory?: string;
-  published?: number;
-  featured?: number;
+  published?: boolean;
+  featured?: boolean;
   content?: string;
   buttonText?: string;
   imageUrl?: string;
+  author?: string;
+  authorRole?: string;
+  issue?: number;
 }
 
 export interface NewsResponse {
@@ -41,14 +53,14 @@ export class NewsService {
 
   async getAllNews(): Promise<NewsResponse> {
     const allNews = await this.newsRepository.findAllNews();
-    const featured = allNews.find(item => item.featured === 1) || null;
+    const featured = allNews.find((item) => item.featured) || null;
 
     return { featured, news: allNews };
   }
 
   async getPublishedNews(): Promise<NewsResponse> {
     const publishedNews = await this.newsRepository.findPublishedNews();
-    const featured = publishedNews.find(item => item.featured === 1) || null;
+    const featured = publishedNews.find((item) => item.featured) || null;
 
     return { featured, news: publishedNews };
   }
@@ -78,38 +90,58 @@ export class NewsService {
     }
 
     // Validate URL if provided
-    if (createNewsRequest.imageUrl && !this.isValidUrl(createNewsRequest.imageUrl)) {
+    if (
+      createNewsRequest.imageUrl &&
+      !this.isValidUrl(createNewsRequest.imageUrl)
+    ) {
       throw new Error('Invalid image URL format');
     }
 
     const result = await this.newsRepository.createNews({
       ...createNewsRequest,
       title: title.trim(),
-      content: content.trim()
+      // CKEditor ships SourceEditing and HtmlEmbed to the newsroom, so `content`
+      // is attacker-controlled markup, not just formatted text. Sanitized here
+      // rather than in the controller because `saveDocument`-style callers and
+      // the version restore path all funnel through the services.
+      content: sanitizeRichText(content).trim(),
     });
 
     return this.getNewsById(result.insertId);
   }
 
-  async updateNews(newsId: number, updateNewsRequest: UpdateNewsRequest): Promise<NewsDetails> {
+  async updateNews(
+    newsId: number,
+    updateNewsRequest: UpdateNewsRequest,
+  ): Promise<NewsDetails> {
     const existingNews = await this.newsRepository.findNewsById(newsId);
     if (!existingNews) {
-      const news = await this.createNews(updateNewsRequest as CreateNewsRequest);
+      const news = await this.createNews(
+        updateNewsRequest as CreateNewsRequest,
+      );
       const id = news.id;
       return this.getNewsById(id);
     }
 
     // Validate URL if provided
-    if (updateNewsRequest.imageUrl && !this.isValidUrl(updateNewsRequest.imageUrl)) {
+    if (
+      updateNewsRequest.imageUrl &&
+      !this.isValidUrl(updateNewsRequest.imageUrl)
+    ) {
       throw new Error('Invalid image URL format');
     }
 
     const updateData: any = {};
-    
-    Object.keys(updateNewsRequest).forEach(key => {
+
+    Object.keys(updateNewsRequest).forEach((key) => {
       const value = updateNewsRequest[key as keyof UpdateNewsRequest];
       if (value !== undefined) {
-        if (typeof value === 'string') {
+        if (key === 'content' && typeof value === 'string') {
+          // The generic string branch below only trims. `content` is the one
+          // field that carries editor HTML, so it needs the allowlist too —
+          // an update would otherwise be a way around the create-path gate.
+          updateData[key] = sanitizeRichText(value).trim();
+        } else if (typeof value === 'string') {
           updateData[key] = value.trim();
         } else {
           updateData[key] = value;
@@ -130,7 +162,10 @@ export class NewsService {
     await this.newsRepository.deleteNews(newsId);
   }
 
-  async updateNewsStatus(publishedIds: number[], featuredId: number): Promise<{ success: boolean }> {
+  async updateNewsStatus(
+    publishedIds: number[],
+    featuredId: number,
+  ): Promise<{ success: boolean }> {
     // Validate published IDs
     if (!Array.isArray(publishedIds)) {
       throw new Error('Published IDs must be an array');
@@ -155,21 +190,24 @@ export class NewsService {
     }
 
     // Reset all news to unpublished and unfeatured
-    await this.newsRepository.updateAllNewsPublishedStatus(0);
-    await this.newsRepository.updateAllNewsFeaturedStatus(0);
+    await this.newsRepository.updateAllNewsPublishedStatus(false);
+    await this.newsRepository.updateAllNewsFeaturedStatus(false);
 
     // Set published status for specified news
     if (publishedIds.length > 0) {
-      await this.newsRepository.updateNewsPublishedStatus(publishedIds, 1);
+      await this.newsRepository.updateNewsPublishedStatus(publishedIds, true);
     }
 
     // Set featured status
-    await this.newsRepository.updateNewsFeaturedStatus(featuredId, 1);
+    await this.newsRepository.updateNewsFeaturedStatus(featuredId, true);
 
     return { success: true };
   }
 
-  async saveNews(news: CreateNewsRequest, newsId: number): Promise<{ success: boolean; id: number }> {
+  async saveNews(
+    news: CreateNewsRequest,
+    newsId: number,
+  ): Promise<{ success: boolean; id: number }> {
     // Legacy method for backward compatibility
     if (newsId === 0) {
       const newNews = await this.createNews(news);
@@ -187,5 +225,75 @@ export class NewsService {
     } catch {
       return false;
     }
+  }
+
+  // ==================== COMMENTS ====================
+
+  async getComments(newsId: number): Promise<NewsCommentRow[]> {
+    if (!newsId || newsId <= 0) {
+      throw new Error('Valid news ID is required');
+    }
+    return this.newsRepository.findCommentsByNewsId(newsId);
+  }
+
+  async addComment(
+    newsId: number,
+    uuid: string,
+    body: string,
+  ): Promise<NewsCommentRow> {
+    if (!newsId || newsId <= 0) {
+      throw new Error('Valid news ID is required');
+    }
+    if (!uuid) {
+      throw new Error('User UUID is required');
+    }
+    if (!body || !body.trim()) {
+      throw new Error('Comment body is required');
+    }
+
+    const news = await this.newsRepository.findNewsById(newsId);
+    if (!news) {
+      throw new Error('News not found');
+    }
+
+    return this.newsRepository.createComment(newsId, uuid, body.trim());
+  }
+
+  async removeComment(commentId: number): Promise<void> {
+    if (!commentId || commentId <= 0) {
+      throw new Error('Valid comment ID is required');
+    }
+    await this.newsRepository.deleteComment(commentId);
+  }
+
+  // ==================== CLAPS ====================
+
+  async clapNews(newsId: number): Promise<{ id: number; claps: number }> {
+    const news = await this.newsRepository.findNewsById(newsId);
+    if (!news) {
+      throw new Error('News not found');
+    }
+
+    const claps = await this.newsRepository.incrementClaps(newsId);
+    return { id: newsId, claps };
+  }
+
+  // ==================== EDITORIAL BOARD & ISSUES ====================
+
+  async getEditorialBoard(): Promise<EditorialBoardRow[]> {
+    return this.newsRepository.findEditorialBoard();
+  }
+
+  async getIssues(): Promise<NewsIssueRow[]> {
+    return this.newsRepository.findIssues();
+  }
+
+  // ==================== NEWSLETTER ====================
+
+  async subscribeNewsletter(email: string): Promise<{ success: boolean }> {
+    if (!email || !email.trim()) {
+      throw new Error('Email is required');
+    }
+    return this.newsRepository.subscribeNewsletter(email.trim().toLowerCase());
   }
 }

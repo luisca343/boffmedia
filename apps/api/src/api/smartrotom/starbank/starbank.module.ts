@@ -7,11 +7,12 @@ import { StarbankAccountRepository } from './repositories/starbank-account.repos
 import { StarbankTransactionRepository } from './repositories/starbank-transaction.repository';
 import { StarbankAccountService } from './services/starbank-account.service';
 import { StarbankTransactionService } from './services/starbank-transaction.service';
+import { StarbankHouseAccountService } from './services/starbank-house-account.service';
 import { StarbankFacadeService } from './starbank.facade.service';
 import { StarbankController } from './starbank.controller';
-import { 
-  STARBANK_ACCOUNT_REPOSITORY_TOKEN, 
-  STARBANK_TRANSACTION_REPOSITORY_TOKEN 
+import {
+  STARBANK_ACCOUNT_REPOSITORY_TOKEN,
+  STARBANK_TRANSACTION_REPOSITORY_TOKEN,
 } from '@api/_utils/repositories/interfaces/repository.token';
 
 @Module({
@@ -27,16 +28,17 @@ import {
       provide: STARBANK_TRANSACTION_REPOSITORY_TOKEN,
       useClass: StarbankTransactionRepository,
     },
-    
+
     // Service providers
     StarbankAccountService,
     StarbankTransactionService,
-    
+    // Resolves the ownerless house accounts by (type, name); StarbankTransactionService
+    // settles its mint/burn flows against the SYSTEM one.
+    StarbankHouseAccountService,
+
     // Facade provider
     StarbankFacadeService,
   ],
-  exports: [
-    StarbankFacadeService,
-  ],
+  exports: [StarbankFacadeService],
 })
 export class StarbankModule {}

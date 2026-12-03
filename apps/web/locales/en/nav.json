@@ -1,5 +1,5 @@
 {
- "nav": {
+  "nav": {
     "ariaLabel": "Main Navigation",
     "openMenu": "Open menu",
     "links": {
@@ -7,7 +7,8 @@
       "games": "Games",
       "events": "Events",
       "tools": "Tools",
-      "pixelmonWingull": "Pixelmon Wingull"
+      "pixelmonWingull": "Pixelmon Wingull",
+      "profile": "Profile"
     },
     "auth": {
       "logout": "Log out",
@@ -80,6 +81,14 @@
             "title": "Pokémon",
             "description": "Tools related to Pokémon games",
             "items": {
+              "vgc": {
+                "label": "VGC",
+                "description": "Meta analysis, speed tiers and tracker for VGC"
+              },
+              "damageCalc": {
+                "label": "Damage Calculator",
+                "description": "Calculate VGC damage with full field conditions"
+              },
               "pmdsky": {
                 "label": "Explorers of Sky",
                 "description": "Mail generator for Pokémon Mystery Dungeon"
@@ -115,6 +124,83 @@
             }
           }
         }
+      }
+    },
+    "notifications": {
+      "title": "Notifications",
+      "emptyState": "No notifications",
+      "loading": "Loading...",
+      "clearAll": "Clear all",
+      "markAllRead": "Mark all as read",
+      "markRead": "Mark as read",
+      "unread": "unread",
+      "loadError": "Couldn't load notifications",
+      "retry": "Retry"
+    },
+    "v3": {
+      "home": "Home",
+      "tools": "Tools",
+      "community": "Community",
+      "search": "Search",
+      "theme": "Toggle theme",
+      "login": "Log in",
+      "register": "Sign up",
+      "account": "Account",
+      "profile": "My profile",
+      "tournaments": "My tournaments",
+      "activity": "My activity",
+      "settings": "Settings",
+      "admin": "Admin panel",
+      "logout": "Log out",
+      "openMenu": "Open menu",
+      "closeMenu": "Close menu",
+      "mobileNavAria": "Mobile navigation",
+      "menuOf": "{label} menu",
+      "language": "Language",
+      "notifications": "Notifications",
+      "markRead": "Mark as read",
+      "clear": "Clear",
+      "noNotifications": "No notifications",
+      "delete": "Delete",
+      "palette": {
+        "noResults": "No results found",
+        "hint": "↑ ↓ to navigate • ⏎ to select • Esc to close",
+        "category": {
+          "route": "Route",
+          "tool": "Tool",
+          "admin": "Admin"
+        }
+      },
+      "sections": {
+        "competition": "Competition",
+        "participate": "Take part",
+        "play": "Play"
+      },
+      "items": {
+        "games": "Games",
+        "ranking": "Ranking",
+        "events": "Events",
+        "raffles": "Raffles",
+        "tournaments": "Tournaments",
+        "app": "Boffmedia App"
+      },
+      "footer": {
+        "copyright": "© {year} Boffmedia",
+        "build": "Boffmedia Web",
+        "tagline": "Gaming community: tournaments, servers, competitive tools and a season that never stops.",
+        "explore": "Explore",
+        "community": "Community",
+        "system": "System",
+        "events": "Events",
+        "games": "Games",
+        "tools": "Tools",
+        "ranking": "Ranking",
+        "raffles": "Raffles",
+        "profile": "My profile",
+        "privacy": "Privacy",
+        "web": "Web",
+        "discord": "Discord",
+        "app": "Download the app"
       }
     }
   }

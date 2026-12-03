@@ -1,4 +1,4 @@
-import { Injectable, Inject, forwardRef } from '@nestjs/common';
+import { Injectable, Inject, forwardRef, HttpException } from '@nestjs/common';
 import { ChatService, CreateChatRequest } from './services/chat.service';
 import { MessageService } from './services/message.service';
 import { GroupService } from './services/group.service';
@@ -7,16 +7,19 @@ import { SocketsGateway } from '../../_utils/sockets/sockets.gateway';
 import { RotomMessage } from './entities/message.entity';
 import { Group } from './entities/group.entity';
 import { WingullFacadeService } from '../wingull/wingull.facade.service';
+import { Logger } from 'nestjs-pino';
 
 export interface CreateChatMessageRequest {
   uuid: string;
   message: string;
-type: string;
+  type: string;
 }
 
 @Injectable()
 export class ChatappFacadeService {
   constructor(
+    private readonly logger: Logger,
+
     private readonly chatService: ChatService,
     private readonly messageService: MessageService,
     private readonly groupService: GroupService,
@@ -31,8 +34,11 @@ export class ChatappFacadeService {
   async createChat(createChatRequest: CreateChatRequest): Promise<number> {
     try {
       return await this.chatService.createChat(createChatRequest);
-    } catch (error) {
-      console.error('Error creating chat:', error);
+    } catch (error: any) {
+      this.logger.error('Error creating chat:', error);
+      // A typed HTTP error (404/403/409…) has to reach the client as itself;
+      // wrapping it in a bare Error turned all of them into 500s.
+      if (error instanceof HttpException) throw error;
       throw new Error(`Failed to create chat: ${error.message}`);
     }
   }
@@ -40,158 +46,292 @@ export class ChatappFacadeService {
   async getChats(uuid: string): Promise<Group[]> {
     try {
       return await this.groupService.getUserGroups(uuid);
-    } catch (error) {
-      console.error(`Error getting chats for user ${uuid}:`, error);
+    } catch (error: any) {
+      this.logger.error(`Error getting chats for user ${uuid}:`, error);
+      // A typed HTTP error (404/403/409…) has to reach the client as itself;
+      // wrapping it in a bare Error turned all of them into 500s.
+      if (error instanceof HttpException) throw error;
       throw new Error(`Failed to retrieve chats: ${error.message}`);
     }
   }
 
-  async getChatById(chatId: number, requestingUserUuid: string): Promise<Group> {
+  async getChatById(
+    chatId: number,
+    requestingUserUuid: string,
+  ): Promise<Group> {
     try {
       return await this.groupService.getGroupById(chatId, requestingUserUuid);
-    } catch (error) {
-      console.error(`Error getting chat ${chatId}:`, error);
+    } catch (error: any) {
+      this.logger.error(`Error getting chat ${chatId}:`, error);
+      // A typed HTTP error (404/403/409…) has to reach the client as itself;
+      // wrapping it in a bare Error turned all of them into 500s.
+      if (error instanceof HttpException) throw error;
       throw new Error(`Failed to retrieve chat: ${error.message}`);
     }
   }
 
   // ==================== MESSAGE MANAGEMENT ====================
 
-  async getMessages(chatId: number): Promise<RotomMessage[]> {
+  async getMessages(
+    chatId: number,
+    limit?: number,
+    before?: number,
+  ): Promise<RotomMessage[]> {
     try {
-      return await this.messageService.getMessages(chatId);
-    } catch (error) {
-      console.error(`Error getting messages for chat ${chatId}:`, error);
+      return await this.messageService.getMessages(chatId, limit, before);
+    } catch (error: any) {
+      this.logger.error(`Error getting messages for chat ${chatId}:`, error);
+      // A typed HTTP error (404/403/409…) has to reach the client as itself;
+      // wrapping it in a bare Error turned all of them into 500s.
+      if (error instanceof HttpException) throw error;
       throw new Error(`Failed to retrieve messages: ${error.message}`);
     }
   }
 
   async createMessage(
-    chatId: number, 
-    createMessageRequest: CreateChatMessageRequest
+    chatId: number,
+    createMessageRequest: CreateChatMessageRequest,
   ): Promise<RotomMessage> {
     try {
       const { messageId, message } = await this.messageService.createMessage(
         chatId,
-        createMessageRequest
+        createMessageRequest,
       );
 
       // Emit message to all chat members via WebSocket
-      await this.emitMessageToChat(chatId, messageId, message, createMessageRequest);
+      await this.emitMessageToChat(
+        chatId,
+        messageId,
+        message,
+        createMessageRequest,
+      );
 
       // If this is a text message sent to global chat (chatId -1), broadcast to Minecraft
       if (chatId === -1 && createMessageRequest.type === 'text') {
         try {
           await this.wingullFacadeService.globalchat(
             createMessageRequest.uuid,
-            createMessageRequest.message
+            createMessageRequest.message,
           );
-          console.log(`Broadcasted global chat message to Minecraft from ${createMessageRequest.uuid}`);
+          this.logger.log(
+            `Broadcasted global chat message to Minecraft from ${createMessageRequest.uuid}`,
+          );
         } catch (minecraftError) {
-          console.error('Error broadcasting to Minecraft:', minecraftError);
+          this.logger.error('Error broadcasting to Minecraft:', minecraftError);
           // Don't throw - message was already saved and sent to web clients
         }
       }
 
       return message;
-    } catch (error) {
-      console.error(`Error creating message in chat ${chatId}:`, error);
+    } catch (error: any) {
+      this.logger.error(`Error creating message in chat ${chatId}:`, error);
+      // A typed HTTP error (404/403/409…) has to reach the client as itself;
+      // wrapping it in a bare Error turned all of them into 500s.
+      if (error instanceof HttpException) throw error;
       throw new Error(`Failed to create message: ${error.message}`);
     }
   }
 
   async createGlobalMessage(
-    createMessageRequest: CreateChatMessageRequest
+    createMessageRequest: CreateChatMessageRequest,
   ): Promise<RotomMessage> {
     try {
-      console.log('Creating global message:', createMessageRequest);
-      const { messageId, message } = await this.messageService.createGlobalMessage(
-        createMessageRequest
-      );
+      this.logger.log('Creating global message:', createMessageRequest);
+      const { messageId, message } =
+        await this.messageService.createGlobalMessage(createMessageRequest);
 
-      console.log('Created global message with ID:', messageId);
+      this.logger.log('Created global message with ID:', messageId);
 
       // Emit global message via WebSocket
       await this.emitGlobalMessage(messageId, message, createMessageRequest);
 
       return message;
-    } catch (error) {
-      console.error('Error creating global message:', error);
+    } catch (error: any) {
+      this.logger.error('Error creating global message:', error);
+      // A typed HTTP error (404/403/409…) has to reach the client as itself;
+      // wrapping it in a bare Error turned all of them into 500s.
+      if (error instanceof HttpException) throw error;
       throw new Error(`Failed to create global message: ${error.message}`);
     }
   }
 
   async updateMessage(
-    messageId: number, 
-    content: string, 
-    senderUuid: string
+    messageId: number,
+    content: string,
+    senderUuid: string,
   ): Promise<RotomMessage> {
     try {
-      return await this.messageService.updateMessage(messageId, content, senderUuid);
-    } catch (error) {
-      console.error(`Error updating message ${messageId}:`, error);
+      return await this.messageService.updateMessage(
+        messageId,
+        content,
+        senderUuid,
+      );
+    } catch (error: any) {
+      this.logger.error(`Error updating message ${messageId}:`, error);
+      // A typed HTTP error (404/403/409…) has to reach the client as itself;
+      // wrapping it in a bare Error turned all of them into 500s.
+      if (error instanceof HttpException) throw error;
       throw new Error(`Failed to update message: ${error.message}`);
     }
   }
 
-  async deleteMessage(messageId: number, senderUuid: string): Promise<{ success: boolean; message: string }> {
+  async deleteMessage(
+    messageId: number,
+    senderUuid: string,
+  ): Promise<{ success: boolean; message: string }> {
     try {
       await this.messageService.deleteMessage(messageId, senderUuid);
       return {
         success: true,
-        message: 'Message deleted successfully'
+        message: 'Message deleted successfully',
       };
-    } catch (error) {
-      console.error(`Error deleting message ${messageId}:`, error);
+    } catch (error: any) {
+      this.logger.error(`Error deleting message ${messageId}:`, error);
+      // A typed HTTP error (404/403/409…) has to reach the client as itself;
+      // wrapping it in a bare Error turned all of them into 500s.
+      if (error instanceof HttpException) throw error;
       throw new Error(`Failed to delete message: ${error.message}`);
     }
   }
 
-  async markMessageAsRead(messageId: number, uuid: string): Promise<{ success: boolean; message: string }> {
+  async markMessageAsRead(
+    messageId: number,
+    uuid: string,
+  ): Promise<{ success: boolean; message: string }> {
     try {
       await this.messageService.markMessageAsRead(messageId, uuid);
+      this.socketGateway.server.emit('chat:read', { messageId, uuid });
       return {
         success: true,
-        message: 'Message marked as read'
+        message: 'Message marked as read',
       };
-    } catch (error) {
-      console.error(`Error marking message ${messageId} as read:`, error);
+    } catch (error: any) {
+      this.logger.error(`Error marking message ${messageId} as read:`, error);
+      // A typed HTTP error (404/403/409…) has to reach the client as itself;
+      // wrapping it in a bare Error turned all of them into 500s.
+      if (error instanceof HttpException) throw error;
       throw new Error(`Failed to mark message as read: ${error.message}`);
     }
+  }
+
+  async markChatAsRead(
+    chatId: number,
+    uuid: string,
+  ): Promise<{ success: boolean; message: string; marked: number }> {
+    try {
+      const messageIds = await this.messageService.markChatAsRead(chatId, uuid);
+      if (messageIds.length > 0) {
+        this.socketGateway.server.emit('chat:read:bulk', {
+          chatId,
+          messageIds,
+          uuid,
+        });
+      }
+      return {
+        success: true,
+        message: `Marked ${messageIds.length} message(s) as read`,
+        marked: messageIds.length,
+      };
+    } catch (error: any) {
+      if (error instanceof HttpException) throw error;
+      this.logger.error(`Error marking chat ${chatId} as read:`, error);
+      // A typed HTTP error (404/403/409…) has to reach the client as itself;
+      // wrapping it in a bare Error turned all of them into 500s.
+      if (error instanceof HttpException) throw error;
+      throw new Error(`Failed to mark chat as read: ${error.message}`);
+    }
+  }
+
+  async toggleReaction(
+    messageId: number,
+    uuid: string,
+    emoji: string,
+  ): Promise<{ success: boolean; message: string }> {
+    try {
+      const { chatId, reactions } = await this.messageService.toggleReaction(
+        messageId,
+        uuid,
+        emoji,
+      );
+      this.socketGateway.server.emit('chat:reaction', {
+        chatId,
+        messageId,
+        reactions,
+      });
+      return { success: true, message: 'Reaction updated' };
+    } catch (error: any) {
+      this.logger.error(`Error toggling reaction on ${messageId}:`, error);
+      // A typed HTTP error (404/403/409…) has to reach the client as itself;
+      // wrapping it in a bare Error turned all of them into 500s.
+      if (error instanceof HttpException) throw error;
+      throw new Error(`Failed to toggle reaction: ${error.message}`);
+    }
+  }
+
+  async setChatPinned(
+    chatId: number,
+    uuid: string,
+    pinned: boolean,
+  ): Promise<{ success: boolean; message: string }> {
+    await this.groupService.setPinned(chatId, uuid, pinned);
+    return { success: true, message: pinned ? 'Chat pinned' : 'Chat unpinned' };
+  }
+
+  async setChatMuted(
+    chatId: number,
+    uuid: string,
+    muted: boolean,
+  ): Promise<{ success: boolean; message: string }> {
+    await this.groupService.setMuted(chatId, uuid, muted);
+    return { success: true, message: muted ? 'Chat muted' : 'Chat unmuted' };
   }
 
   // ==================== GROUP MANAGEMENT ====================
 
   async addMemberToGroup(
-    groupId: number, 
-    uuid: string, 
-    requestingUserUuid: string
+    groupId: number,
+    uuid: string,
+    requestingUserUuid: string,
   ): Promise<{ success: boolean; message: string }> {
     try {
-      await this.groupService.addMemberToGroup(groupId, uuid, requestingUserUuid);
+      await this.groupService.addMemberToGroup(
+        groupId,
+        uuid,
+        requestingUserUuid,
+      );
       return {
         success: true,
-        message: 'Member added to group successfully'
+        message: 'Member added to group successfully',
       };
-    } catch (error) {
-      console.error(`Error adding member to group ${groupId}:`, error);
+    } catch (error: any) {
+      this.logger.error(`Error adding member to group ${groupId}:`, error);
+      // A typed HTTP error (404/403/409…) has to reach the client as itself;
+      // wrapping it in a bare Error turned all of them into 500s.
+      if (error instanceof HttpException) throw error;
       throw new Error(`Failed to add member to group: ${error.message}`);
     }
   }
 
   async removeMemberFromGroup(
-    groupId: number, 
-    uuid: string, 
-    requestingUserUuid: string
+    groupId: number,
+    uuid: string,
+    requestingUserUuid: string,
   ): Promise<{ success: boolean; message: string }> {
     try {
-      await this.groupService.removeMemberFromGroup(groupId, uuid, requestingUserUuid);
+      await this.groupService.removeMemberFromGroup(
+        groupId,
+        uuid,
+        requestingUserUuid,
+      );
       return {
         success: true,
-        message: 'Member removed from group successfully'
+        message: 'Member removed from group successfully',
       };
-    } catch (error) {
-      console.error(`Error removing member from group ${groupId}:`, error);
+    } catch (error: any) {
+      this.logger.error(`Error removing member from group ${groupId}:`, error);
+      // A typed HTTP error (404/403/409…) has to reach the client as itself;
+      // wrapping it in a bare Error turned all of them into 500s.
+      if (error instanceof HttpException) throw error;
       throw new Error(`Failed to remove member from group: ${error.message}`);
     }
   }
@@ -200,30 +340,43 @@ export class ChatappFacadeService {
 
   async initiateCall(chatId: number, callerUuid: string): Promise<CallSession> {
     try {
-      const callSession = await this.callService.initializeCall(chatId, callerUuid);
-      
+      const callSession = await this.callService.initializeCall(
+        chatId,
+        callerUuid,
+      );
+
       // Emit call signal to all chat members
       await this.emitCallToChat(callSession);
 
       return callSession;
-    } catch (error) {
-      console.error(`Error initiating call in chat ${chatId}:`, error);
+    } catch (error: any) {
+      this.logger.error(`Error initiating call in chat ${chatId}:`, error);
+      if (error instanceof HttpException) throw error;
+      // A typed HTTP error (404/403/409…) has to reach the client as itself;
+      // wrapping it in a bare Error turned all of them into 500s.
+      if (error instanceof HttpException) throw error;
       throw new Error(`Failed to initiate call: ${error.message}`);
     }
   }
 
   async endCall(chatId: number, startTime: number): Promise<RotomMessage> {
     try {
-      const { messageId, duration } = await this.callService.endCall(chatId, startTime);
-      
+      const { messageId, duration } = await this.callService.endCall(
+        chatId,
+        startTime,
+      );
+
       return {
         id: messageId,
         text: duration.toString(),
         date: new Date(),
-        uuid: 'system'
+        uuid: 'system',
       };
-    } catch (error) {
-      console.error(`Error ending call in chat ${chatId}:`, error);
+    } catch (error: any) {
+      this.logger.error(`Error ending call in chat ${chatId}:`, error);
+      // A typed HTTP error (404/403/409…) has to reach the client as itself;
+      // wrapping it in a bare Error turned all of them into 500s.
+      if (error instanceof HttpException) throw error;
       throw new Error(`Failed to end call: ${error.message}`);
     }
   }
@@ -231,30 +384,37 @@ export class ChatappFacadeService {
   // ==================== PRIVATE HELPER METHODS ====================
 
   private async emitMessageToChat(
-    chatId: number, 
-    messageId: number, 
+    chatId: number,
+    messageId: number,
     message: RotomMessage,
-    createMessageRequest: CreateChatMessageRequest
+    createMessageRequest: CreateChatMessageRequest,
   ): Promise<void> {
     try {
       // Get chat members for targeted message sending
-      const chatMembers = chatId === 1 
-        ? Array.from(this.socketGateway.users.values()) 
-        : await this.getChatMembersForSocket(chatId, createMessageRequest.uuid);
+      const chatMembers =
+        chatId === 1
+          ? Array.from(this.socketGateway.users.values())
+          : await this.getChatMembersForSocket(
+              chatId,
+              createMessageRequest.uuid,
+            );
 
       let sentToSelf = true;
 
       for (const member of chatMembers) {
         const socket = this.socketGateway.users.get(member.uuid);
-        
-        if (socket && (member.uuid !== createMessageRequest.uuid || !sentToSelf)) {
+
+        if (
+          socket &&
+          (member.uuid !== createMessageRequest.uuid || !sentToSelf)
+        ) {
           this.socketGateway.server.to(socket.socketId).emit('chat:message', {
             chatId,
             id: messageId,
             type: createMessageRequest.type,
             content: message.text,
             createdAt: new Date(),
-            uuid: createMessageRequest.uuid
+            uuid: createMessageRequest.uuid,
           });
 
           if (member.uuid === createMessageRequest.uuid) {
@@ -262,24 +422,27 @@ export class ChatappFacadeService {
           }
         }
       }
-    } catch (error) {
-      console.error('Error emitting message to chat:', error);
+    } catch (error: any) {
+      this.logger.error('Error emitting message to chat:', error);
       // Don't throw error here as message was already saved
     }
   }
 
   private async emitGlobalMessage(
-    messageId: number, 
+    messageId: number,
     message: RotomMessage,
-    createMessageRequest: CreateChatMessageRequest
+    createMessageRequest: CreateChatMessageRequest,
   ): Promise<void> {
     try {
-      console.log('Emitting global message via WebSocket');
-      console.log('Current connected users:', Array.from(this.socketGateway.users.keys()));
+      this.logger.log('Emitting global message via WebSocket');
+      this.logger.log(
+        'Current connected users:',
+        Array.from(this.socketGateway.users.keys()),
+      );
       for (const socketData of this.socketGateway.users.values()) {
-        console.log('Emitting global message to:', socketData.uuid);
+        this.logger.log('Emitting global message to:', socketData.uuid);
         const socket = this.socketGateway.users.get(socketData.uuid);
-        console.log('Socket data:', socket);
+        this.logger.log('Socket data:', socket);
         if (socket) {
           this.socketGateway.server.to(socket.socketId).emit('chat:message', {
             chatId: -1,
@@ -287,24 +450,26 @@ export class ChatappFacadeService {
             type: createMessageRequest.type,
             content: message.text,
             createdAt: new Date(),
-            uuid: createMessageRequest.uuid
+            uuid: createMessageRequest.uuid,
           });
         }
       }
-    } catch (error) {
-      console.error('Error emitting global message:', error);
+    } catch (error: any) {
+      this.logger.error('Error emitting global message:', error);
     }
   }
 
   private async emitCallToChat(callSession: CallSession): Promise<void> {
     try {
-      const { chatId, caller, users } = callSession;
-      
+      const { caller, users } = callSession;
+
       // Get caller socket
       const callerSocket = this.socketGateway.users.get(caller);
       if (callerSocket) {
-        console.log('Emitting call to caller:', caller);
-        this.socketGateway.server.to(callerSocket.socketId).emit('chat:call', callSession);
+        this.logger.log('Emitting call to caller:', caller);
+        this.socketGateway.server
+          .to(callerSocket.socketId)
+          .emit('chat:call', callSession);
       }
 
       // Emit to all other call participants
@@ -312,21 +477,28 @@ export class ChatappFacadeService {
         if (user.uuid !== caller) {
           const userSocket = this.socketGateway.users.get(user.uuid);
           if (userSocket) {
-            this.socketGateway.server.to(userSocket.socketId).emit('chat:call', callSession);
+            this.socketGateway.server
+              .to(userSocket.socketId)
+              .emit('chat:call', callSession);
           }
         }
       }
-    } catch (error) {
-      console.error('Error emitting call to chat:', error);
+    } catch (error: any) {
+      this.logger.error('Error emitting call to chat:', error);
       // Don't throw error here as call was already initialized
     }
   }
 
-  private async getChatMembersForSocket(chatId: number, requestUuid: string): Promise<{ uuid: string }[]> {
+  private async getChatMembersForSocket(
+    chatId: number,
+    requestUuid: string,
+  ): Promise<{ uuid: string }[]> {
     try {
-      return await this.groupService.getGroupById(chatId, requestUuid).then(group => group.members);
-    } catch (error) {
-      console.error('Error getting chat members for socket:', error);
+      return await this.groupService
+        .getGroupById(chatId, requestUuid)
+        .then((group) => group.members);
+    } catch (error: any) {
+      this.logger.error('Error getting chat members for socket:', error);
       return [];
     }
   }

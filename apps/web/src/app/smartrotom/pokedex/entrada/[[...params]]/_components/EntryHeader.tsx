@@ -1,91 +1,129 @@
 "use client"
-import Link from "next/link";
-import { PokemonSprite } from "../../../_components/PokemonSprite";
-import { ChevronLeftIcon, ChevronRightIcon } from "@heroicons/react/24/outline";
-import { getDisplayStatus, getPokemonNameAndForm } from "../../../dexUtils";
-import { Pokemon } from "@/types/Pokemon";
-import { InternalLink } from "@/components/ui/navigation/Link";
-import { useTranslations } from "next-intl";
 
-export function EntryHeader({pokemon, formName, prev, next} : {pokemon: Pokemon, formName: string, prev: {dex: number, name: string, spriteUrl: string}, next: {dex: number, name: string, spriteUrl: string}}) {
-    const t = useTranslations("pokedex");
-    
-    return (
-        <header className="flex flex-col bg-surface-950 text-surface-50 sm:h-24 z-10 p-2 shadow-md">
-            {/* Navigation row */}
-            <div className="w-full flex flex-1 justify-between items-center">
-                {/* Previous Pokemon */}
-                <InternalLink className="flex items-center hover:text-primary-400 transition-colors group" 
-                    href={`pokedex/entrada/${prev.dex}`}>
-                    <div className="flex items-center">
-                        <PokemonSprite 
-                            id={prev.dex} 
-                            form="base" 
-                            palette='none' 
-                            width={50} 
-                            height={50} 
-                            hide={true} 
-                            inverted={true}
-                            className="transform group-hover:scale-110 transition-transform"
-                            url={prev.spriteUrl}
-                        />
-                        <ChevronLeftIcon className="w-6 h-6"/>
-                    </div>
-                    <div className="hidden md:block">#{prev.dex} - {getDisplayStatus(prev.dex, 'base', true) ? prev.name : '???'}</div>
-                </InternalLink>
-                
-                {/* Current Pokemon */}
-                <div className="flex items-center justify-center text-2xl sm:text-3xl md:text-4xl font-bold">
-                    <span className="hidden xs:block">#{pokemon.dex} - </span>
-                    <span className="truncate max-w-[200px] sm:max-w-none">
-                        {getDisplayStatus(pokemon.dex, formName, true) ? getPokemonNameAndForm(pokemon.name, formName, t) : '???'}
-                    </span>
-                    <PokemonSprite 
-                        id={pokemon.dex} 
-                        form={formName} 
-                        palette='none' 
-                        width={50} 
-                        height={50} 
-                        hide={true} 
-                        inverted={true}
-                        url={pokemon.forms[0].spriteUrl}
-                    />
+import { useEffect, useState } from "react"
+import { PokemonSprite } from "../../../_components/PokemonSprite"
+import { getPokemonNameAndForm, PILL_STATUS, PokedexStatus } from "../../../dexUtils"
+import { usePokedexData } from "@/hooks/usePokedexData"
+import type { Pokemon } from "@/types/Pokemon"
+import { useTranslations } from "next-intl"
+import { StatusPill, TypeChips } from "../../../_components/ui"
+import { HubSidebar } from "../../../_components/HubSidebar"
+import { DexChromeStyles } from "../../../_components/DexChromeStyles"
+import { accentStyle, resolveAccent } from "../../../_utils/typeAccent"
+import { useTypeAccent } from "../../../_hooks/useTypeAccent"
+import { useCompactOnScroll } from "../../../_hooks/useCompactOnScroll"
+import { recordRecentlyViewed } from "../../../_hooks/useRecentlyViewed"
+import { EntryTabs } from "./EntryTabs"
+import { EntryPager, type PagerTarget } from "./EntryPager"
+import { EntryActions } from "./EntryActions"
+
+/**
+ * Entry chrome: type-reactive hero header that compacts into a slim bar as the
+ * content pane scrolls, section tabs, share/favourite, and the prev/next pager.
+ *
+ * The current Pokémon's types set `--pk-accent` / `--pk-accent-2` on the root, so
+ * the sidebar, tabs and header all re-tint together and cross-fade between entries.
+ */
+export function EntryHeader({
+  pokemon,
+  formName,
+  prev,
+  next,
+  children,
+}: {
+  pokemon: Pokemon
+  formName: string
+  // Null when the nextprev lookup failed — the entry still renders, just without the pager.
+  prev: PagerTarget
+  next: PagerTarget
+  children?: React.ReactNode
+}) {
+  const t = useTranslations("pokedex")
+  // Follow the selected form (its types and sprite), falling back to the first form's.
+  const form = pokemon.forms.find((f) => (f.name || "base") === formName) ?? pokemon.forms[0]
+  // Single-type species can carry an empty second slot; drop it so it never renders as "normal".
+  const types = ((form?.types ?? pokemon.forms[0]?.types) as (string | null | undefined)[] | undefined)?.filter(
+    (type): type is string => Boolean(type),
+  )
+  // Subscribed, not read once: the dex usually lands after this renders.
+  const { getPokemonStatus } = usePokedexData()
+  const status = getPokemonStatus(pokemon.dex, formName)
+  const isVisible = status !== PokedexStatus.UNSEEN
+  const displayName = isVisible ? getPokemonNameAndForm(pokemon.name, formName, t).trim() : "???"
+  const dexLabel = String(pokemon.dex).padStart(4, "0")
+
+  const accent = useTypeAccent(resolveAccent(types))
+  // The scroll container is the content pane below the header, not the window.
+  const [scrollEl, setScrollEl] = useState<HTMLDivElement | null>(null)
+  const compact = useCompactOnScroll(scrollEl)
+
+  const spriteUrl = form?.spriteUrl
+  useEffect(() => {
+    recordRecentlyViewed({ dex: pokemon.dex, form: formName, name: pokemon.name, spriteUrl })
+  }, [pokemon.dex, formName, pokemon.name, spriteUrl])
+
+  return (
+    <div className="dex-scope dex-accent-root flex h-full" style={accentStyle(accent)}>
+      <DexChromeStyles />
+      <HubSidebar />
+      <div className="flex min-w-0 flex-1 flex-col">
+        <header className="dex-header" data-compact={compact}>
+          <div className="dex-header-fx" aria-hidden="true" />
+
+          <div className="dex-header-row">
+            <div className="dex-portrait">
+              {/* Faint radar rings: the home radar's signature, echoed behind the sprite. */}
+              <div className="dex-portrait-rings" aria-hidden="true" />
+              <div className="dex-portrait-glow" aria-hidden="true" />
+              <div className="dex-portrait-shadow" aria-hidden="true" />
+              <div className="dex-portrait-sprite">
+                <div className="dex-bob">
+                  <PokemonSprite
+                    id={pokemon.dex}
+                    form={formName}
+                    palette="none"
+                    width={128}
+                    height={128}
+                    hide={true}
+                    inverted={true}
+                    url={spriteUrl}
+                    className="drop-shadow-[0_8px_10px_rgba(0,0,0,0.45)]"
+                  />
                 </div>
-                
-                {/* Next Pokemon */}
-                <InternalLink className="flex items-center hover:text-primary-400 transition-colors group" 
-                    href={`pokedex/entrada/${next.dex}`}>
-                    <div className="hidden md:block text-right">#{next.dex} - {getDisplayStatus(next.dex, 'base', true) ? next.name : '???'}</div>
-                    <div className="flex items-center">
-                        <ChevronRightIcon className="w-6 h-6"/>
-                        <PokemonSprite 
-                            id={next.dex} 
-                            form="base" 
-                            palette='none' 
-                            width={50} 
-                            height={50} 
-                            hide={true} 
-                            inverted={true}
-                            className="transform group-hover:scale-110 transition-transform"
-                            url={next.spriteUrl}
-                        />
-                    </div>
-                </InternalLink>
+              </div>
             </div>
-            
-            {/* Navigation tabs */}
-            <div className="w-full flex justify-evenly items-center scroll-smooth mt-2 overflow-x-auto pb-2 scrollbar-thin scrollbar-thumb-primary-600 scrollbar-track-surface-800">
-                <Link className="px-2 py-1 hover:text-primary-400 transition-colors whitespace-nowrap" href={`#info`}>Info</Link>
-                <Link className="px-2 py-1 hover:text-primary-400 transition-colors whitespace-nowrap" href={`#evotree`}>Árbol evolutivo</Link>
-                {pokemon.forms.length > 1 && 
-                    <Link className="px-2 py-1 hover:text-primary-400 transition-colors whitespace-nowrap" href={`#forms`}>Formas</Link>
-                }
-                <Link className="px-2 py-1 hover:text-primary-400 transition-colors whitespace-nowrap" href={`#typedata`}>Tipos</Link>
-                <Link className="px-2 py-1 hover:text-primary-400 transition-colors whitespace-nowrap" href={`#stats`}>Estadísticas</Link>
-                <Link className="px-2 py-1 hover:text-primary-400 transition-colors whitespace-nowrap" href={`#spawns`}>Localizaciones</Link>
-                <Link className="px-2 py-1 hover:text-primary-400 transition-colors whitespace-nowrap" href={`#moves`}>Movimientos</Link>
-                <Link className="px-2 py-1 hover:text-primary-400 transition-colors whitespace-nowrap" href={`#palettes`}>Variantes</Link>
+
+            <div className="min-w-0 flex-1">
+              <div className="dex-meta font-pk-mono text-pk-surface-400">{t("hero.dexNumber", { dex: dexLabel })}</div>
+              <div className="flex min-w-0 items-center gap-3">
+                <h1 className="dex-name m-0 mt-0.5 truncate font-pk-display font-bold tracking-tight text-pk-surface-50">
+                  {displayName}
+                </h1>
+                <span className="dex-compact-only flex shrink-0 items-center" aria-hidden="true">
+                  <TypeChips types={types ?? []} size="sm" showLabel={false} />
+                </span>
+              </div>
+              <div className="dex-chips flex flex-wrap items-center gap-2">
+                <TypeChips types={types ?? []} size="md" />
+                <StatusPill status={PILL_STATUS[status]} size="md" showDot={false} />
+              </div>
             </div>
+
+            <div className="ml-auto flex shrink-0 items-center gap-2">
+              <EntryActions dex={pokemon.dex} form={formName} shareName={isVisible ? displayName : `#${dexLabel}`} />
+              <EntryPager prev={prev} next={next} />
+            </div>
+          </div>
+
+          <EntryTabs resetKey={`${pokemon.dex}:${formName}`} />
         </header>
-    );
+
+        {children && (
+          <div ref={setScrollEl} className="flex-1 overflow-auto max-lg:pb-16">
+            {children}
+          </div>
+        )}
+      </div>
+    </div>
+  )
 }

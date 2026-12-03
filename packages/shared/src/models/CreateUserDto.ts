@@ -28,6 +28,14 @@ export type CreateUserDto = {
      */
     profilePicture?: string;
     /**
+     * Cover (banner) image URL
+     */
+    coverImage?: string;
+    /**
+     * Short user biography
+     */
+    bio?: string;
+    /**
      * Google ID for OAuth
      */
     googleId?: string;
@@ -35,5 +43,9 @@ export type CreateUserDto = {
      * Discord ID for OAuth
      */
     discordId?: string;
+    /**
+     * Twitch ID for OAuth
+     */
+    twitchId?: string;
 };
 

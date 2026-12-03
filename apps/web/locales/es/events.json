@@ -1,0 +1,284 @@
+{
+  "events": {
+    "kicker": "Comunidad",
+    "title": "Eventos",
+    "lead": "Torneos, retos y temporadas de la comunidad. Participa, gana logros y sube en la clasificación.",
+    "search": "Buscar evento…",
+    "loadMore": "Cargar más",
+    "count": "{count, plural, =0 {Sin eventos} one {# evento} other {# eventos}}",
+    "filter": {
+      "all": "Todos",
+      "active": "En curso",
+      "upcoming": "Próximos",
+      "completed": "Finalizados"
+    },
+    "status": {
+      "active": "En curso",
+      "upcoming": "Próximo",
+      "completed": "Finalizado"
+    },
+    "type": {
+      "event": "Evento",
+      "server": "Servidor"
+    },
+    "card": {
+      "starts": "Empieza {date}",
+      "ends": "Hasta {date}",
+      "game": "Juego",
+      "timezone": "Hora de España"
+    },
+    "countdown": {
+      "days": "días",
+      "hours": "hrs",
+      "minutes": "min"
+    },
+    "empty": {
+      "title": "Sin eventos",
+      "lead": "No hay eventos que coincidan con tu búsqueda."
+    },
+    "error": {
+      "title": "Error al cargar los eventos",
+      "retry": "Reintentar"
+    },
+    "detail": {
+      "back": "Eventos",
+      "leaveTitle": "Salir del evento",
+      "about": "Sobre el evento",
+      "achievements": "Logros",
+      "leaderboard": "Clasificación",
+      "viewAll": "Ver todos",
+      "points": "pts",
+      "empty": "Este evento aún no tiene logros.",
+      "leaderEmpty": "Todavía no hay clasificación.",
+      "colRank": "#",
+      "colPlayer": "Jugador",
+      "colPoints": "Puntos",
+      "colMedals": "Medallas",
+      "colAchievements": "Logros",
+      "participants": "Participantes",
+      "participate": "Participar",
+      "participating": "Participando",
+      "removedNotice": "Se te ha eliminado de este evento y no puedes volver a unirte.",
+      "loginToJoin": "Entrar para participar",
+      "notFound": "Evento no encontrado",
+      "notFoundLead": "Este evento no existe o ha sido retirado.",
+      "randomlockeTitle": "Randomlocke",
+      "randomlockeRunning": "Estado de preparación",
+      "randomlockeFinished": "Resultados verificables",
+      "randomlockeStatus": "Estado",
+      "randomlockeEmpty": "Este evento no tiene configuraciones de randomizer.",
+      "randomlockeParticipant": "Participante",
+      "randomlockeSeed": "Semilla",
+      "randomlockeOutput": "Hash de verificación",
+      "randomlockeLog": "Log",
+      "randomlockeSettings": "Descargar ajustes (.rnqs)",
+      "randomlockeDownload": "Descargar",
+      "randomlockeVerifyTitle": "Verificar resultados",
+      "randomlockeVerifyHint": "Re-ejecuta FVX con la semilla y los ajustes publicados en una ROM limpia y compara el hash de salida.",
+      "randomlockeVerifyCommand": "Comando FVX:",
+      "randomlockeStatusPending": "Pendiente",
+      "randomlockeStatusClaimed": "Reclamado",
+      "randomlockeStatusPatched": "Parcheado",
+      "randomlockeStatusVerified": "Verificado",
+      "randomlockeLoadError": "No se pudieron cargar los resultados de randomlocke",
+      "randomlockeDownloadError": "Error al descargar",
+      "randomlockeCopy": "Clic para copiar",
+      "randomlockeCopied": "Copiado",
+      "randomlockeParticipants": "{count, plural, one {# participante} other {# participantes}}",
+      "leave": "Salir del evento",
+      "left": "Has salido del evento.",
+      "leaveConfirm": "Al salir perderás el acceso al pack que te daba este evento. ¿Continuar?",
+      "tournamentCta": "Ver el torneo",
+      "tournamentStatus": {
+        "draft": "Borrador",
+        "registration": "Inscripciones abiertas",
+        "live": "En juego",
+        "completed": "Finalizado",
+        "cancelled": "Cancelado"
+      }
+    },
+    "organizer": {
+      "tagOfficial": "Oficial",
+      "tagCoorg": "Co-org",
+      "tagCommunity": "Comunidad",
+      "labelBoffmedia": "Organiza Boffmedia",
+      "labelCoorg": "Co-organizado",
+      "labelPlatform": "En la plataforma",
+      "lineBoffmedia": "Un evento propio, organizado de principio a fin por Boffmedia.",
+      "lineCoorg": "Organizado por Boffmedia junto a {name}.",
+      "linePlatform": "{name} organiza este evento. Boffmedia aporta la plataforma, las inscripciones y los logros.",
+      "inBoffmedia": "en Boffmedia",
+      "by": "Por"
+    },
+    "invite": {
+      "title": "Canjear una invitación",
+      "lead": "Introduce el código que te han dado para entrar en un evento privado.",
+      "codeLabel": "Código de invitación",
+      "codeHint": "No distingue mayúsculas.",
+      "redeem": "Unirse al evento",
+      "joined": "Te has unido al evento.",
+      "alreadyMember": "Ya estás en este evento.",
+      "failed": "Ese código no es válido.",
+      "loginFirst": "Inicia sesión para canjear",
+      "note": "Unirte al evento es lo que te da su pack en la app."
+    }
+  },
+  "logros": {
+    "kicker": "Comunidad",
+    "title": "Logros",
+    "lead": "El catálogo completo de logros y medallas que puedes conseguir en los eventos de la comunidad.",
+    "search": "Buscar logro…",
+    "count": "{count, plural, =0 {Sin logros} one {# logro} other {# logros}}",
+    "totalPoints": "{points} puntos en juego",
+    "statPoints": "Puntos",
+    "filter": {
+      "all": "Todos",
+      "achievement": "Logros",
+      "medal": "Medallas"
+    },
+    "rarity": {
+      "bronze": "Bronce",
+      "silver": "Plata",
+      "gold": "Oro",
+      "platinum": "Platino",
+      "diamond": "Diamante"
+    },
+    "empty": {
+      "title": "Sin logros",
+      "lead": "No hay logros que coincidan con tu búsqueda."
+    },
+    "error": {
+      "title": "Error al cargar los logros",
+      "retry": "Reintentar"
+    }
+  },
+  "juegos": {
+    "kicker": "Comunidad",
+    "title": "Juegos",
+    "lead": "Todos los juegos de la plataforma: aventuras, competiciones y servidores con su propia temporada.",
+    "search": "Buscar juego…",
+    "count": "{count, plural, =0 {Sin juegos} one {# juego} other {# juegos}}",
+    "filter": {
+      "all": "Todos",
+      "active": "Activos"
+    },
+    "active": "Activo",
+    "inactive": "Inactivo",
+    "since": "Desde {date}",
+    "empty": {
+      "title": "Sin juegos",
+      "lead": "Estamos preparando nuevos juegos. Vuelve pronto."
+    },
+    "error": {
+      "title": "Error al cargar los juegos",
+      "retry": "Reintentar"
+    },
+    "detail": {
+      "back": "Juegos",
+      "events": "Eventos",
+      "noEvents": "Este juego aún no tiene eventos.",
+      "viewEvents": "Ver eventos",
+      "notFound": "Juego no encontrado",
+      "notFoundLead": "Este juego no existe o ha sido retirado."
+    }
+  },
+  "community": {
+    "kicker": "Comunidad",
+    "title": "Comunidad",
+    "lead": "Torneos en marcha, la clasificación global y una comunidad activa en Discord. Aquí empieza tu temporada.",
+    "discord": {
+      "title": "Únete al Discord",
+      "lead": "Charla, encuentra rivales y entérate de cada evento en tiempo real.",
+      "cta": "Entrar al Discord"
+    },
+    "events": {
+      "title": "Próximos eventos",
+      "viewAll": "Ver todos"
+    },
+    "players": {
+      "title": "Mejores jugadores",
+      "viewAll": "Ver clasificación"
+    },
+    "links": {
+      "events": "Eventos",
+      "ranking": "Clasificación",
+      "achievements": "Logros",
+      "calendar": "Calendario"
+    },
+    "empty": "Nada por ahora.",
+    "vote": {
+      "up": "Votar a favor",
+      "down": "Votar en contra"
+    }
+  },
+  "calendario": {
+    "kicker": "Comunidad",
+    "title": "Calendario",
+    "lead": "Todos los eventos de la comunidad ordenados por fecha.",
+    "today": "Hoy",
+    "empty": {
+      "title": "Sin eventos programados",
+      "lead": "Cuando se anuncien nuevos eventos aparecerán aquí."
+    },
+    "error": {
+      "title": "Error al cargar el calendario",
+      "retry": "Reintentar"
+    }
+  },
+  "sugerir": {
+    "kicker": "Comunidad",
+    "title": "Sugerir evento",
+    "lead": "¿Tienes una idea para un evento? Cuéntanosla y, si encaja, podríamos hacerla realidad.",
+    "type": {
+      "label": "Tipo de evento",
+      "event": {
+        "label": "Evento competitivo",
+        "desc": "Competición con medallas y premios."
+      },
+      "server": {
+        "label": "Servidor especial",
+        "desc": "Servidor con eventos, mecánicas y logros propios."
+      }
+    },
+    "fields": {
+      "title": "Nombre del evento",
+      "titlePh": "Un nombre para tu evento…",
+      "game": "Juego",
+      "gamePh": "Selecciona un juego",
+      "gameOther": "Otro / por definir",
+      "description": "Descripción",
+      "descriptionPh": "Describe tu evento. ¿Qué lo hace especial? ¿Qué actividades incluye?",
+      "extra": "Información adicional",
+      "extraPh": "Reglas especiales, premios sugeridos, modalidades específicas…",
+      "start": "Fecha propuesta",
+      "end": "Fecha de fin",
+      "max": "Participantes máx.",
+      "maxPh": "Sin límite"
+    },
+    "preview": {
+      "title": "Vista previa",
+      "untitled": "Tu evento",
+      "noGame": "Juego por definir",
+      "noDate": "Fecha por definir",
+      "maxLabel": "Máx. {count}"
+    },
+    "submit": "Enviar sugerencia",
+    "submitting": "Enviando…",
+    "guidelines": {
+      "title": "Antes de enviar",
+      "g1": "Explica la idea con el mayor detalle posible.",
+      "g2": "Propón fechas realistas con margen para organizarlo.",
+      "g3": "Indica premios o mecánicas si ya los tienes en mente.",
+      "g4": "Recibirás respuesta del equipo si tu evento sigue adelante."
+    },
+    "success": {
+      "title": "¡Sugerencia enviada!",
+      "lead": "Gracias por tu idea. El equipo la revisará y, si encaja, la verás pronto entre los eventos.",
+      "another": "Sugerir otro",
+      "back": "Volver a eventos"
+    },
+    "toast": "Sugerencia enviada. ¡Gracias por tu idea!",
+    "errorToast": "No se pudo enviar la sugerencia. Inténtalo de nuevo.",
+    "loginRequired": "Inicia sesión para enviar una sugerencia."
+  }
+}

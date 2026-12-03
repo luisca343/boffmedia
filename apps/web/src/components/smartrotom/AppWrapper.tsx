@@ -1,19 +1,57 @@
 "use client"
 import type { Session } from "next-auth"
-import { RotomNav } from "../ui/navigation/RotomNav"
+import { RotomNav } from "./RotomNav"
 import { signIn, signOut } from "next-auth/react"
 import { LoadingScreen } from "./Loading"
 import { CallStatus } from "./calls/CallStatus"
 import { useEffect, useState } from "react"
 import { useSession } from "next-auth/react"
-import { AuthForm } from "@/app/auth/AuthForm"
+import { useRotomUuid } from "./behavior/useRotomUuid"
+import { usePathname, useRouter } from "next/navigation"
 import "react-toastify/dist/ReactToastify.css"
 import { ToastContainer } from "react-toastify"
-import { getMcUserData } from "@/services/mcef/mcefApi"
+import { getMcUserData, joinMinecraftServer } from "@/services/mcef/mcefApi"
+import { AuthService } from "@/services/api/boffmedia/authService"
 import { isMinecraft } from "@/services/mcef/mcefHelper"
 import { MinecraftAuthForm } from "./MinecraftAuthForm"
-import { RotomError, RotomErrorPage } from "./RotomError"
-import { RotomErrorCodeKey } from "./RotomErrorSystem"
+import { RotomErrorPage } from "./RotomError"
+import { useRotomThemeClass } from "./theme/useRotomTheme"
+import { useTranslations } from "next-intl"
+
+/**
+ * Runs the Mojang identity handshake and returns the `serverId` the sign-in
+ * trades for a session, or `null` when it could not complete.
+ *
+ * 1. the API issues a serverId (60s, single use)
+ * 2. the mod joins Mojang with the running game's own access token
+ * 3. the sign-in trades the serverId for a session the API verified via hasJoined
+ *
+ * `null` means no sign-in — never "fall back to the `world` string". Failing
+ * here is a real failure: a jar that cannot prove its identity is not served,
+ * rather than trusted on its word.
+ */
+async function mcJoinServerId(username: string): Promise<string | null> {
+  try {
+    const challenge = await AuthService.minecraftChallenge()
+    const serverId = challenge.data?.serverId
+    if (!serverId) return null
+
+    const join = await joinMinecraftServer(serverId)
+    if (join.error || !join.data?.ok) {
+      console.warn("Minecraft handshake failed:", join.error)
+      return null
+    }
+    // The mod answers with the profile it actually joined as. If that is not who
+    // the page thinks it is, the API would refuse anyway (hasJoined is keyed on
+    // the username) — bail early rather than burn the challenge.
+    if (join.data.username !== username) return null
+
+    return serverId
+  } catch (error) {
+    console.warn("Minecraft handshake failed:", error)
+    return null
+  }
+}
 
 export default function AppWrapper({
   children,
@@ -24,26 +62,61 @@ export default function AppWrapper({
     data: Session
     status: string
   }
+  const rotomUuid = useRotomUuid()
   const [datosUsuario, setDatosUsuario] = useState<Object | null>(null)
   const [isMC, setIsMC] = useState(false)
+  const t = useTranslations("smartrotom")
+  const router = useRouter()
+  const pathname = usePathname()
+  const isPublicSmartRotomRoute =
+    pathname === "/smartrotom/changelog" || pathname.startsWith("/smartrotom/changelog/")
 
-  const [tema, setTema] = useState("")
+  // Out of the game there is no MCEF bridge and no reason for SmartRotom to own
+  // a login form: `/entrar` is the single entry point, and it comes back here.
+  // In game this branch never runs — MinecraftAuthForm handles the Mojang
+  // handshake below.
+  const needsWebSignIn = status === "unauthenticated" && !isMC && !isPublicSmartRotomRoute
+  useEffect(() => {
+    if (!needsWebSignIn) return
+    router.replace(`/entrar?redirect=${encodeURIComponent(pathname || "/smartrotom")}`)
+  }, [needsWebSignIn, pathname, router])
 
-  /*
-    if ('speechSynthesis' in window) {
-      var msg = new SpeechSynthesisUtterance();
-      var voices = window.speechSynthesis.getVoices();
-      msg.voice = voices[10]; 
-      msg.volume = 1; // From 0 to 1
-      msg.rate = 1; // From 0.1 to 10
-      msg.pitch = 2; // From 0 to 2
-      msg.text = "Como estas Joel";
-      msg.lang = 'es';
-      speechSynthesis.speak(msg);
-     }else{
-       // Speech Synthesis Not Supported 😣
-       alert("Sorry, your browser doesn't support text to speech!");
-     }*/
+  const tema = useRotomThemeClass()
+
+  const NOT_LINKED_SMARTROTOM = {
+    message: t("notLinked.smartrotomMessage"),
+    help: {
+      possibleCauses: [
+        t("notLinked.smartrotomCauses.0"),
+        t("notLinked.smartrotomCauses.1"),
+      ],
+      solutions: [
+        t("notLinked.smartrotomSolutions.0"),
+        t("notLinked.smartrotomSolutions.1"),
+        t("notLinked.smartrotomSolutions.2"),
+      ],
+    },
+  }
+
+  const NOT_LINKED_BOFFMEDIA = {
+    message: t("notLinked.boffmediaMessage"),
+    help: {
+      possibleCauses: [
+        t("notLinked.boffmediaCauses.0"),
+        t("notLinked.boffmediaCauses.1"),
+      ],
+      solutions: [
+        t("notLinked.boffmediaSolutions.0"),
+        t("notLinked.boffmediaSolutions.1"),
+      ],
+    },
+  }
+
+  const AuthScreen = ({ children }: { children: React.ReactNode }) => (
+    <div className={`roboto h-screen w-full overflow-y-auto ${tema}`}>
+      {children}
+    </div>
+  )
 
   useEffect(() => {
     const isSmart = isMinecraft()
@@ -60,11 +133,21 @@ export default function AppWrapper({
         }
 
         if (data) {
-          const response = await signIn("minecraft", {
+          // No serverId, no session: the handshake is the only credential now,
+          // so there is nothing to attempt a sign-in with. Showing the player
+          // the signed-out phone beats sending a request that cannot succeed.
+          const serverId = await mcJoinServerId(data.username)
+          if (!serverId) {
+            setDatosUsuario(null)
+            return
+          }
+
+          await signIn("minecraft", {
             redirect: false,
             username: data.username,
             uuid: data.uuid,
             world: data.world,
+            serverId,
           })
 
           setDatosUsuario(data)
@@ -77,15 +160,29 @@ export default function AppWrapper({
   }, [])
 
   if (status === "loading") {
-    return <LoadingScreen />
+    return (
+      <AuthScreen>
+        <LoadingScreen />
+      </AuthScreen>
+    )
   }
 
   if (status === "unauthenticated" && isMC) {
-    return <MinecraftAuthForm mcUserData={datosUsuario} />
+    return (
+      <AuthScreen>
+        <MinecraftAuthForm mcUserData={datosUsuario} />
+      </AuthScreen>
+    )
   }
 
-  if (status === "unauthenticated" && !isMC) {
-    return <AuthForm url="boffmedia" redirect="/smartrotom" />
+  if (needsWebSignIn) {
+    // The effect above is already navigating to /entrar; hold the loading
+    // screen rather than flashing an empty shell on the way out.
+    return (
+      <AuthScreen>
+        <LoadingScreen />
+      </AuthScreen>
+    )
   }
 
   function boffMediaLinked(): boolean {
@@ -93,51 +190,58 @@ export default function AppWrapper({
   }
 
   function smartRotomLinked(): boolean {
-    return session?.user.smartRotomUser?.uuid ? true : false
+    return rotomUuid ? true : false
   }
 
-  if (status === "authenticated" && !smartRotomLinked()) {
+  if (!isPublicSmartRotomRoute && status === "authenticated" && !smartRotomLinked()) {
     if (!isMC)
       return (
-        <RotomErrorPage 
-          errorCode={"SMARTROTOM_NOT_LINKED" as RotomErrorCodeKey}
-          context={{ 
-            userId: session?.user?.id,
-            hasMinecraft: isMC
-          }}
-          onAction={() => signOut({ callbackUrl: "/" })} 
-          actionText="Cerrar sesión"
-          showHelp={true}
-        />
+        <AuthScreen>
+          <RotomErrorPage
+            error={NOT_LINKED_SMARTROTOM.message}
+            help={NOT_LINKED_SMARTROTOM.help}
+            onAction={() => signOut({ callbackUrl: "/" })}
+            actionText={t("settings.signOut")}
+            showHelp={true}
+          />
+        </AuthScreen>
       )
-    return <div>
-      <button
-        className="bg-red-500 text-white px-4 py-2 rounded"
-        onClick={() => signOut({ callbackUrl: "/" })}
-      >
-        Cerrar sesión
-      </button>
-    </div>
+    return (
+      <AuthScreen>
+        <div className="flex h-full items-center justify-center">
+          <button
+            className="bg-red-500 text-white px-4 py-2 rounded"
+            onClick={() => signOut({ callbackUrl: "/" })}
+          >
+            {t("settings.signOut")}
+          </button>
+        </div>
+      </AuthScreen>
+    )
   }
 
-  if (status === "authenticated" && !boffMediaLinked()) {
+  if (!isPublicSmartRotomRoute && status === "authenticated" && !boffMediaLinked()) {
     return (
-      <RotomError 
-        errorCode={"BOFFMEDIA_NOT_LINKED" as RotomErrorCodeKey}
-        context={{ userId: session?.user?.id }}
-        showHelp={true}
-      />
+      <AuthScreen>
+        <RotomErrorPage
+          error={NOT_LINKED_BOFFMEDIA.message}
+          help={NOT_LINKED_BOFFMEDIA.help}
+          showHelp={true}
+        />
+      </AuthScreen>
     )
   }
 
   return (
+    // --sr-nav-h is the bar's height. Every app layout that sizes itself to "below the
+    // bar" reads it instead of hard-coding 3rem, so the bar can change in one place.
     <section
       id="smartrotom"
-      className={`roboto flex flex-col min-h-screen ${tema} text-black bg-transparent`}
+      className={`roboto flex h-screen flex-col ${tema} text-black bg-transparent [--sr-nav-h:3rem]`}
     >
-      <RotomNav setTema={setTema} />
+      <RotomNav />
       <ToastContainer position="bottom-right" theme="dark" />
-      <main className="relative flex-1 pt-12 flex overflow-hidden">
+      <main className="relative flex-1 min-h-0 pt-[var(--sr-nav-h)] flex overflow-hidden">
         <CallStatus />
         <div className="h-full w-full [&>*]:w-full flex overflow-hidden">{children}</div>
       </main>

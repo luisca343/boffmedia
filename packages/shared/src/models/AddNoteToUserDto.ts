@@ -4,11 +4,15 @@
 /* eslint-disable */
 export type AddNoteToUserDto = {
     /**
+     * Server UUID (automatically added by middleware)
+     */
+    server?: string;
+    /**
      * Document ID
      */
     documentId: number;
     /**
-     * User UUID
+     * UUID of the player the note is shared with (NOT the caller)
      */
     uuid: string;
 };

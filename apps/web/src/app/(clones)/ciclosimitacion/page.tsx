@@ -2,7 +2,7 @@ import { Button } from "@/components/ui/primitives/button";
 import { Header } from "./_components/Header";
 import { Sidebar } from "./_components/Sidebar";
 import { TopBar } from "./_components/TopBar";
-import { ExternalLink } from "lucide-react";
+import { ExternalLink } from "@boffmedia/ui";
 import Link from "next/link";
 
 export default function Page() {
@@ -10,7 +10,7 @@ export default function Page() {
     <div className="font-['Roboto',_sans-serif] text-base text-[#444] bg-white min-h-screen flex flex-col">
       <TopBar />
       <Header />
-      <div className="flex flex-1 pt-[98px]">
+      <div className="flex flex-1 pt-[6.125rem]">
         <Sidebar isSidebarCollapsed={false} />
         <div className={`font-sans text-base text-[#444] bg-white flex-1 ml-60`}>
           <header className="text-black p-4">
@@ -36,7 +36,7 @@ export default function Page() {
                 <li>Conversor JSON a DBUnit XML</li>
               </ul>
 
-              <p className="text-sm text-surface-600 mb-4">
+              <p className="text-sm text-ink-dim mb-4">
                 Para acceder a una herramienta específica, seleccione la opción
                 correspondiente en el menú de navegación.
               </p>
@@ -49,7 +49,7 @@ export default function Page() {
               </Link>
             </div>
 
-            <footer className="mt-8 text-sm text-surface-600">
+            <footer className="mt-8 text-sm text-ink-dim">
               <p>
                 Para acceder a la aplicación con usuario y contraseña, debe
                 hacer clic en el icono de la esquina superior derecha.

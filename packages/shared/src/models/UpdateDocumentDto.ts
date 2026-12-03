@@ -4,6 +4,10 @@
 /* eslint-disable */
 export type UpdateDocumentDto = {
     /**
+     * Server UUID (automatically added by middleware)
+     */
+    server?: string;
+    /**
      * Document title
      */
     title?: string;
@@ -18,6 +22,14 @@ export type UpdateDocumentDto = {
     /**
      * Whether the document is public
      */
-    public?: number;
+    public?: boolean;
+    /**
+     * Whether the document is pinned
+     */
+    pinned?: boolean;
+    /**
+     * Folder the document belongs to; null moves it to the root
+     */
+    folderId?: number | null;
 };
 

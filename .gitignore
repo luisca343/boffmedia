@@ -15,5 +15,54 @@ apps/*/package-lock.json
 apps/api/*.json
 !apps/api/package.json
 !apps/api/nest-cli.json
+!apps/api/tsconfig.spec.json
 
-public/
+/public/
+/.pixelmon-model-report.toon
+/scripts/tools/__pycache__/
+apps/*/public/
+laboon/
+apps/*/laboon
+# Runtime uploads (local-disk tier): written by the app, never committed.
+/var/
+apps/*/var/
+
+# API runtime cache (imageCache.json etc.) — regenerable, never commit
+apps/api/var/
+
+docs/handoffs/**
+
+.janus/memory/
+.env.janus
+
+docs/**
+!docs/guia/
+!docs/guia/*.md
+!docs/guia/ficus-simulator-repeticiones.excalidraw
+!docs/guia/herramientas/
+!docs/guia/herramientas/*.md
+!docs/guia/smartrotom/
+!docs/guia/smartrotom/*.md
+!docs/guia/fixtures/
+!docs/guia/fixtures/packs.mjs
+
+# VGC training data (too large for git)
+*.parquet
+docs/vgc_data/
+
+# ML training artifacts
+training/.venv/
+training/__pycache__/
+training/configs/
+training/models/
+*.pyc
+*.pyo
+__pycache__/
+
+.agents
+.horus/
+.claude
+.sdd/current/*
+
+# Comparison artifact from scripts/tools/build-teras-mod.mjs (regenerable)
+scripts/tools/teras-pokedex.generated.ts

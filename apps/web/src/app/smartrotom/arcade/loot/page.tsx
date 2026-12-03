@@ -1,96 +1,210 @@
-"use client";
+"use client"
 
-import StarsBackground from "../_components/StarsBackground";
-import LootBoxGame from "./_components/_main/LootBoxGame";
-import { ToastContainer } from "react-toastify";
-import ArcadeTopBar from "../_components/ArcadeTopBar";
-import ArcadeFooter from "../_components/ArcadeFooter";
-import "react-toastify/dist/ReactToastify.css";
+import Link from "next/link"
+import { useState } from "react"
+import { useTranslations } from "next-intl"
+import type { OpenLootBoxResponseDto } from "@boffmedia/shared"
+import { userMessageFrom } from "@/services/boffAPI"
+import {
+  useArcadeInventory,
+  useArcadeUuid,
+  useLootboxConfig,
+  useOpenLootbox,
+} from "../_hooks/queries"
+import {
+  boxAccent,
+  ownedBoxes,
+  resolveBoxes,
+  totalBoxesOwned,
+  type ResolvedBox,
+} from "../_utils/inventory"
+import {
+  Button,
+  Icon,
+  Panel,
+  SectionTitle,
+  Skeleton,
+  Tag,
+  type ArAccent,
+} from "../_components/ui"
+import { BoxCarousel } from "./_components/BoxCarousel"
+import { BoxOddsPanel } from "./_components/BoxOddsPanel"
+import { LootInfoModal } from "./_components/LootInfoModal"
+import { OpeningStage } from "./_components/OpeningStage"
 
-export default function LootBoxPage() {
-  return (
-    <div className="min-h-full w-full bg-gradient-to-b from-indigo-950 via-accent-950 to-violet-950 flex flex-col relative overflow-hidden font-mono">
-      <StarsBackground />
-      
-      {/* Toast container for notifications */}
-      <ToastContainer
-        position="top-right"
-        autoClose={5000}
-        hideProgressBar={false}
-        newestOnTop
-        closeOnClick
-        rtl={false}
-        pauseOnFocusLoss
-        draggable
-        pauseOnHover
-        theme="dark"
-      />
-      
-      {/* Use common ArcadeTopBar component */}
-      <ArcadeTopBar 
-        title="Poké Cajas & Colección" 
-      />
+interface OpenSession {
+  /** Bumped per open so back-to-back rolls remount the reel instead of reusing it. */
+  nonce: number
+  box: ResolvedBox
+  result: OpenLootBoxResponseDto
+}
 
-      <main className="flex-grow p-6 overflow-auto container mx-auto max-w-7xl relative z-10">
-        {/* Main content */}
-        <div className="w-full bg-surface-900/70 rounded-xl border-2 border-indigo-500/30 shadow-xl overflow-hidden p-6 mb-8">
-          <LootBoxGame />
+// SectionTitle has no lime accent, so the green box borrows the system cyan.
+const TITLE_ACCENT: Record<string, ArAccent> = {
+  cyan: "cyan",
+  lime: "cyan",
+  magenta: "magenta",
+  violet: "violet",
+  amber: "amber",
+}
+
+export default function LootPage() {
+  const t = useTranslations("arcade")
+  const uuid = useArcadeUuid()
+  const config = useLootboxConfig()
+  const inventory = useArcadeInventory()
+  const openBox = useOpenLootbox()
+
+  const [index, setIndex] = useState(0)
+  const [info, setInfo] = useState(false)
+  const [session, setSession] = useState<OpenSession | null>(null)
+
+  const boxes = resolveBoxes(config.data)
+  const owned = ownedBoxes(inventory.data, boxes)
+  const total = totalBoxesOwned(owned)
+  const box: ResolvedBox | undefined = boxes[Math.min(index, Math.max(boxes.length - 1, 0))]
+
+  const open = async (target: ResolvedBox) => {
+    if (openBox.isPending) return
+    try {
+      const result = await openBox.mutateAsync(target.id)
+      setSession((prev) => ({ nonce: (prev?.nonce ?? 0) + 1, box: target, result }))
+    } catch {
+      // `openBox.isError` renders the failure; a rejected promise must not bubble.
+    }
+  }
+
+  if (config.isLoading || inventory.isLoading) {
+    return (
+      <div className="space-y-4">
+        <Skeleton className="h-[4.25rem] rounded-2xl" />
+        <div className="grid gap-4 lg:grid-cols-[1.4fr_1fr]">
+          <Skeleton className="h-[23.75rem] rounded-2xl" />
+          <Skeleton className="h-[23.75rem] rounded-2xl" />
         </div>
-        
-        {/* Use common ArcadeFooter component */}
-        <ArcadeFooter 
-          title="Poké Cajas v1.0" 
-          description="¡Colecciona objetos raros y completa tu colección!" 
-        />
-      </main>
-      
-      {/* Add custom styles for animations */}
-      <style jsx global>{`
-        @keyframes scanline {
-          0% { transform: translateY(-100%); }
-          100% { transform: translateY(100%); }
-        }
-        .animate-scanline {
-          animation: scanline 2s linear infinite;
-        }
-        .text-shadow-lg {
-          text-shadow: 0 0 8px rgba(255, 255, 255, 0.5);
-        }
-        @keyframes text-shine {
-          0% { background-position: 0% 50%; }
-          100% { background-position: 100% 50%; }
-        }
-        .animate-text-shine {
-          background-size: 200% auto;
-          animation: text-shine 4s linear infinite;
-        }
-        @keyframes shine {
-          0% { transform: translateX(-100%); }
-          100% { transform: translateX(100%); }
-        }
-        .animate-shine {
-          animation: shine 1.5s infinite;
-        }
-        @keyframes float-particle {
-          0% { transform: translateY(0) translateX(0); opacity: 0.2; }
-          50% { transform: translateY(-10px) translateX(5px); opacity: 0.8; }
-          100% { transform: translateY(0) translateX(0); opacity: 0.2; }
-        }
-        .animate-float-particle {
-          animation: float-particle 3s infinite ease-in-out;
-        }
-        @keyframes fadeIn {
-          0% { opacity: 0; }
-          100% { opacity: 1; }
-        }
-        .animate-fadeIn {
-          animation: fadeIn 0.3s ease-in-out;
-        }
-        .neon-text-yellow {
-          text-shadow: 0 0 5px rgba(253, 224, 71, 0.8),
-                      0 0 10px rgba(253, 224, 71, 0.5);
-        }
-      `}</style>
-    </div>
-  );
+      </div>
+    )
+  }
+
+  if (config.isError || boxes.length === 0) {
+    return (
+      <Panel tone="deep">
+        <p role="alert" className="font-ar-mono text-[0.75rem] text-ar-danger">
+          {t("loot.noBoxesLoaded")}
+        </p>
+        <Button
+          variant="outline"
+          size="sm"
+          className="mt-3"
+          icon={<Icon.Reset s={12} />}
+          onClick={() => void config.refetch()}
+        >
+          {t("common.retry")}
+        </Button>
+      </Panel>
+    )
+  }
+
+  if (session) {
+    return (
+      <OpeningStage
+        key={session.nonce}
+        box={session.box}
+        result={session.result}
+        owned={owned[session.box.id] ?? 0}
+        opening={openBox.isPending}
+        onOpenAnother={() => void open(session.box)}
+        onBack={() => setSession(null)}
+      />
+    )
+  }
+
+  return (
+    <>
+      <Panel tone="deep" tight className="mb-4">
+        <div className="flex flex-wrap items-center justify-between gap-3.5">
+          <div className="flex items-center gap-3.5">
+            <Link
+              href="/smartrotom/arcade"
+              className="ar-lift inline-flex items-center gap-1.5 rounded-lg border border-white/10 px-2.5 py-1.5 font-ar text-[0.6875rem] font-semibold uppercase tracking-[0.08em] text-ar-ink-dim hover:text-ar-ink"
+            >
+              <Icon.Chevron s={12} dir="left" /> {t("sidebar.arcade")}
+            </Link>
+            <span className="ar-chrom font-ar-display text-[0.9375rem] text-ar-ink">{t("loot.title")}</span>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2.5">
+            {total === 0 ? (
+              <Tag tone="ghost" size="md">
+                {t("loot.noBoxes")}
+              </Tag>
+            ) : (
+              boxes
+                .filter((b) => (owned[b.id] ?? 0) > 0)
+                .map((b) => (
+                  <Tag key={b.id} tone={boxAccent(b.theme)} size="md">
+                    {owned[b.id]}× {b.name}
+                  </Tag>
+                ))
+            )}
+            <Link
+              href="/smartrotom/arcade/coleccion"
+              className="ar-lift inline-flex items-center gap-2 rounded-lg border border-ar-cyan/45 px-3 py-1.5 font-ar text-[0.6875rem] font-semibold uppercase tracking-[0.08em] text-ar-cyan shadow-[inset_0_0_20px_rgb(var(--ar-cyan)/.08)]"
+            >
+              <Icon.Grid s={12} /> {t("loot.miCollection")}
+            </Link>
+          </div>
+        </div>
+      </Panel>
+
+      {!uuid && (
+        <Panel tone="deep" tight className="mb-4">
+          <p role="alert" className="font-ar-mono text-[0.75rem] text-ar-amber">
+            {t("common.loginRequiredBoxes")}
+          </p>
+        </Panel>
+      )}
+
+      {openBox.isError && (
+        <Panel tone="deep" tight className="mb-4">
+          <p role="alert" className="font-ar-mono text-[0.75rem] text-ar-danger">
+            {userMessageFrom(openBox.error, t("loot.boxOpenError"))}
+          </p>
+        </Panel>
+      )}
+
+      {box && (
+        <>
+          <SectionTitle
+            kicker={t("loot.selectBox")}
+            title={box.name}
+            accent={TITLE_ACCENT[boxAccent(box.theme)] ?? "violet"}
+            right={
+              <Button
+                variant="ghost"
+                size="sm"
+                icon={<Icon.Info s={12} />}
+                onClick={() => setInfo(true)}
+              >
+                {t("loot.howItWorks")}
+              </Button>
+            }
+          />
+
+          <div className="grid items-start gap-4 lg:grid-cols-[1.4fr_1fr]">
+            <BoxCarousel boxes={boxes} index={index} onIndex={setIndex} owned={owned} />
+            <BoxOddsPanel
+              box={box}
+              owned={owned[box.id] ?? 0}
+              opening={openBox.isPending}
+              onOpen={() => void open(box)}
+              onShowInfo={() => setInfo(true)}
+            />
+          </div>
+        </>
+      )}
+
+      <LootInfoModal open={info} onClose={() => setInfo(false)} box={box} />
+    </>
+  )
 }

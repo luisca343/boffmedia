@@ -1,12 +1,15 @@
 "use client"
 import { useState } from "react";
+import { useTranslations } from "next-intl";
 
 export function ContactForm() {
+  const t = useTranslations("boffmedia");
   const [formData, setFormData] = useState({
     name: "",
     email: "",
     message: "",
   });
+  const [sent, setSent] = useState(false);
 
   const handleChange = (
     e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>
@@ -24,17 +27,17 @@ export function ContactForm() {
     console.log("Form submitted:", formData);
     // Reset form after submission
     setFormData({ name: "", email: "", message: "" });
-    alert("Mensaje enviado. ¡Gracias por contactarnos!");
+    setSent(true);
   };
 
   return (
     <form
       onSubmit={handleSubmit}
-      className="bg-surface-800 p-6 rounded-lg shadow-lg"
+      className="bg-panel-2 p-6 rounded-lg shadow-lg"
     >
       <div className="mb-4">
-        <label htmlFor="name" className="block text-primary-300 mb-2">
-          Nombre
+        <label htmlFor="name" className="block text-accent-bright mb-2">
+          {t("contact.nameLabel")}
         </label>
         <input
           type="text"
@@ -42,13 +45,13 @@ export function ContactForm() {
           name="name"
           value={formData.name}
           onChange={handleChange}
-          className="w-full p-2 rounded bg-surface-700 text-white border border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500"
+          className="w-full p-2 rounded bg-panel-2 text-white border border-accent focus:outline-none focus:ring-2 focus:ring-accent"
           required
         />
       </div>
       <div className="mb-4">
-        <label htmlFor="email" className="block text-primary-300 mb-2">
-          Correo Electrónico
+        <label htmlFor="email" className="block text-accent-bright mb-2">
+          {t("contact.emailLabel")}
         </label>
         <input
           type="email"
@@ -56,29 +59,34 @@ export function ContactForm() {
           name="email"
           value={formData.email}
           onChange={handleChange}
-          className="w-full p-2 rounded bg-surface-700 text-white border border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500"
+          className="w-full p-2 rounded bg-panel-2 text-white border border-accent focus:outline-none focus:ring-2 focus:ring-accent"
           required
         />
       </div>
       <div className="mb-4">
-        <label htmlFor="message" className="block text-primary-300 mb-2">
-          Mensaje
+        <label htmlFor="message" className="block text-accent-bright mb-2">
+          {t("contact.messageLabel")}
         </label>
         <textarea
           id="message"
           name="message"
           value={formData.message}
           onChange={handleChange}
-          className="w-full p-2 rounded bg-surface-700 text-white border border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500"
+          className="w-full p-2 rounded bg-panel-2 text-white border border-accent focus:outline-none focus:ring-2 focus:ring-accent"
           rows={4}
           required
         ></textarea>
       </div>
+      {sent && (
+        <p className="mb-4 text-accent-bright">
+          {t("contact.successMessage")}
+        </p>
+      )}
       <button
         type="submit"
-        className="bg-gradient-to-r from-primary-500 to-primary-700 px-6 py-2 rounded-full text-white font-bold hover:from-primary-600 hover:to-primary-800 transition duration-300 shadow-neon"
+        className="bg-gradient-to-r from-accent to-accent-bright px-6 py-2 rounded-full text-white font-bold hover:from-accent-bright hover:to-accent-soft transition duration-300 shadow-neon"
       >
-        Enviar
+        {t("contact.submit")}
       </button>
     </form>
   );

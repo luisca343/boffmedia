@@ -1,5 +1,5 @@
 import { TcgSeriesDto } from '../../dto/tcg-series.dto';
-import { UserCard, UserCardHistory } from '@/_db/schema/TCG';
+import { TcgUserCard, TcgUserCardHistory } from '@/_db/schema/Tcg';
 
 export interface ITcgRepository {
   // ==================== SERIES OPERATIONS ====================
@@ -16,6 +16,7 @@ export interface ITcgRepository {
   checkExistingSets(seriesId: string): Promise<any[]>;
 
   // ==================== CARDS OPERATIONS ====================
+  getCardsBySeriesId(seriesId: string): Promise<any[]>;
   getCardsBySetId(setId: string): Promise<any[]>;
   insertCards(cards: any[]): Promise<void>;
   findCardById(id: string): Promise<any | null>;
@@ -23,11 +24,19 @@ export interface ITcgRepository {
   checkExistingCards(setId: string): Promise<any[]>;
 
   // ==================== USER CARDS OPERATIONS ====================
-  getUserCards(userId: number): Promise<UserCard[]>;
-  getUserCard(userId: number, cardId: string): Promise<UserCard | null>;
+  getUserCards(userId: number): Promise<TcgUserCard[]>;
+  getUserCard(userId: number, cardId: string): Promise<TcgUserCard | null>;
   addUserCard(userId: number, cardId: string, quantity: number): Promise<void>;
-  updateUserCardQuantity(userId: number, cardId: string, quantity: number): Promise<void>;
+  updateUserCardQuantity(
+    userId: number,
+    cardId: string,
+    quantity: number,
+  ): Promise<void>;
   removeUserCard(userId: number, cardId: string): Promise<void>;
-  getUserCardHistory(userId: number): Promise<UserCardHistory[]>;
-  addUserCardHistory(userId: number, cardId: string, quantityChange: number): Promise<void>;
+  getUserCardHistory(userId: number): Promise<TcgUserCardHistory[]>;
+  addUserCardHistory(
+    userId: number,
+    cardId: string,
+    quantityChange: number,
+  ): Promise<void>;
 }

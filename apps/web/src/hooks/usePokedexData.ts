@@ -1,52 +1,37 @@
-import { useState, useEffect } from "react"
+import { useEffect } from "react"
 import { usePokemonStore } from "@/stores/pokemonStore"
-import type { PokedexData } from "@/types/pokedex"
-import { useBoffSession } from "@/services/useBoffSession"
+import { useRotomUuid } from "@/components/smartrotom/behavior/useRotomUuid"
 import { PokedexStatus } from "@/app/smartrotom/pokedex/dexUtils"
+import { usePokedexSockets } from "@/app/smartrotom/pokedex/_hooks/usePokedexSockets"
 
-export function usePokedexData() {
-  const {session} = useBoffSession()
-  const [isLoading, setIsLoading] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+/** The segment owns loading and socket invalidations for every Pokédex view. */
+export function useLoadPokedex() {
+  usePokedexSockets()
+  const uuid = useRotomUuid()
   const getPokedexData = usePokemonStore((state) => state.getPokedexData)
-  const pokedexData = usePokemonStore((state) => state.pokedexData)
-  const fetchingPokedex = usePokemonStore((state) => state.fetchingPokedex)
-  
+  const pokedexFetchedAt = usePokemonStore((state) => state.pokedexFetchedAt)
 
   useEffect(() => {
-    async function fetchData() {
-      if (fetchingPokedex) return // Don't start a new fetch if one is already in progress
-      
-      setIsLoading(true)
-      setError(null)
-      try {
-        await getPokedexData(session.user.smartRotomUser?.uuid!)
-      } catch (err) {
-        setError("Failed to fetch Pokedex data")
-      } finally {
-        setIsLoading(false)
-      }
-    }
+    if (uuid) void getPokedexData(uuid).catch(() => undefined)
+  }, [uuid, getPokedexData, pokedexFetchedAt])
+}
 
-    if (!pokedexData && session.user.smartRotomUser?.uuid) {
-      fetchData()
-    }
-  }, [session.user.smartRotomUser?.uuid, pokedexData, fetchingPokedex])
+export function usePokedexData() {
+  const uuid = useRotomUuid()
+  const getPokedexData = usePokemonStore((state) => state.getPokedexData)
+  const invalidatePokedex = usePokemonStore((state) => state.invalidatePokedex)
+  const pokedexData = usePokemonStore((state) => state.currentPokedexUuid === uuid ? state.pokedexData : null)
+  const error = usePokemonStore((state) => state.currentPokedexUuid === uuid ? state.pokedexError : null)
+  const isLoading = usePokemonStore((state) => Boolean(uuid) && state.fetchingPokedex &&
+    (state.currentPokedexUuid !== uuid || !state.pokedexData))
 
   const refetch = async () => {
-    if (!session.user.smartRotomUser?.uuid) return
-    
-    setIsLoading(true)
-    setError(null)
-    try {
-      await getPokedexData(session.user.smartRotomUser.uuid)
-    } catch (err) {
-      setError("Failed to fetch Pokedex data")
-    } finally {
-      setIsLoading(false)
-    }
+    if (!uuid) return
+
+    invalidatePokedex()
+    await getPokedexData(uuid).catch(() => undefined)
   }
-  
+
   const isCaught = (pokemonId: number, form: string): boolean => {
     if (!pokedexData) return false
     return pokedexData.caughtPokemon.includes(`${pokemonId}:${form}`)

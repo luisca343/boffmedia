@@ -1,4 +1,4 @@
-import { rotomGET, rotomPOST, ApiResponse } from '@/services/boffAPI';
+import { rotomGET, rotomPOST, ApiResponse, rotomAuthedPOST } from '@/services/boffAPI';
 import type { 
   UserAchievement,
   Replay,
@@ -35,7 +35,22 @@ export class AchievementService {
    * Get replay for a player
    */
   static getReplay(uuid: string, replayId: number): Promise<ApiResponse<Replay>> {
-    return rotomGET<Replay>(`/achievement/replays/${uuid}/${replayId}`);
+    // The API exposes this as POST /achievement/get-replay (GetReplayDto body).
+    return rotomPOST<Replay>('/achievement/get-replay', { uuid, replayId });
+  }
+
+  /**
+   * Create a new replay (used by Showdown battles to persist replays client-side)
+   */
+  static createReplay(data: {
+    side1: string;
+    side2: string;
+    team1: string;
+    team2: string;
+    replay: string;
+    winner: string;
+  }): Promise<ApiResponse<{ replayId: number }>> {
+    return rotomAuthedPOST<{ replayId: number }>('/achievement/create-replay', data);
   }
 
   /**

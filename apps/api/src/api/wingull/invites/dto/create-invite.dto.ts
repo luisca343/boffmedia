@@ -1,6 +1,15 @@
+import { ApiProperty } from '@nestjs/swagger';
+
 export class CreateInviteDto {
-    username: string;
-    mc_username: string;
-    email: string;
-    password: string;
+  @ApiProperty()
+  username: string;
+
+  @ApiProperty()
+  mc_username: string;
+
+  @ApiProperty()
+  email: string;
+
+  @ApiProperty()
+  password: string;
 }

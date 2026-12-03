@@ -1,14 +1,35 @@
-import { Controller, Get, Post, Body, Param, Delete } from '@nestjs/common';
+import { Roles } from '@api/_utils/decorators/roles.decorator';
+import {
+  Controller,
+  Get,
+  Post,
+  Body,
+  Param,
+  Delete,
+  UseGuards,
+} from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiResponse } from '@nestjs/swagger';
 import { TwitchMonitorService } from './services/twitch-monitor.service';
 import { TwitchApiService } from './services/twitch-api.service';
 import { NotificationService } from './services/notification.service';
-import { NotificationTarget } from './interfaces/notification.interface';
+import { NotificationTargetDto } from './dto/notification-target.dto';
+import { Logger } from 'nestjs-pino';
+import { SkipEnvelope } from '@/common/decorators/skip-envelope.decorator';
+import { JwtAuthGuard } from '@api/auth/jwt-auth.guard';
+import { RolesGuard } from '@api/_utils/guards/roles.guard';
+import { USER_ROLES } from '@api/_utils/auth/roles.constants';
+import { Public } from '@api/_utils/decorators/public.decorator';
+import { RequireSession } from '@api/_utils/decorators/require-session.decorator';
 
 @ApiTags('Automation - Twitch')
+// Stream status is public; changing what is monitored or where notifications land is not.
+@Public()
 @Controller('automation/twitch')
+@SkipEnvelope()
 export class TwitchController {
   constructor(
+    private readonly logger: Logger,
+
     private readonly twitchMonitorService: TwitchMonitorService,
     private readonly twitchApiService: TwitchApiService,
     private readonly notificationService: NotificationService,
@@ -21,13 +42,16 @@ export class TwitchController {
     return {
       status: 'active',
       monitoring: this.twitchMonitorService.getMonitoringStatus(),
-      targets: this.notificationService.getTargets().map(target => ({
+      targets: this.notificationService.getTargets().map((target) => ({
         type: target.type,
         configured: true,
       })),
     };
   }
 
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(USER_ROLES.BOFF_ADMIN, USER_ROLES.BOFF_ADMIN_CONTENT)
+  @RequireSession()
   @Post('check-now')
   @ApiOperation({ summary: 'Trigger immediate stream check' })
   @ApiResponse({ status: 200, description: 'Manual check completed' })
@@ -44,7 +68,7 @@ export class TwitchController {
   @ApiResponse({ status: 200, description: 'Stream information for the user' })
   async getStreamByUsername(@Param('username') username: string) {
     const stream = await this.twitchApiService.getStreamByUsername(username);
-    console.log(stream);
+    this.logger.log(stream);
     return {
       username,
       isLive: !!stream,
@@ -55,11 +79,17 @@ export class TwitchController {
 
   private streamContainsWingull(stream: any): boolean {
     const titleContains = stream.title?.toLowerCase().includes('wingull');
-    const tagsContain = stream.tags?.some((tag: string) => tag.toLowerCase().includes('wingull'));
-    const gameIsPixelmonWingull = stream.game_name?.toLowerCase() === 'pixelmon wingull 2';
+    const tagsContain = stream.tags?.some((tag: string) =>
+      tag.toLowerCase().includes('wingull'),
+    );
+    const gameIsPixelmonWingull =
+      stream.game_name?.toLowerCase() === 'pixelmon wingull 2';
     return titleContains || tagsContain || gameIsPixelmonWingull;
   }
 
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(USER_ROLES.BOFF_ADMIN, USER_ROLES.BOFF_ADMIN_CONTENT)
+  @RequireSession()
   @Post('monitor/user/:username')
   @ApiOperation({ summary: 'Add user to monitoring list' })
   @ApiResponse({ status: 200, description: 'User added to monitoring' })
@@ -71,6 +101,9 @@ export class TwitchController {
     };
   }
 
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(USER_ROLES.BOFF_ADMIN, USER_ROLES.BOFF_ADMIN_CONTENT)
+  @RequireSession()
   @Delete('monitor/user/:username')
   @ApiOperation({ summary: 'Remove user from monitoring list' })
   @ApiResponse({ status: 200, description: 'User removed from monitoring' })
@@ -82,10 +115,13 @@ export class TwitchController {
     };
   }
 
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(USER_ROLES.BOFF_ADMIN, USER_ROLES.BOFF_ADMIN_CONTENT)
+  @RequireSession()
   @Post('notifications/target')
   @ApiOperation({ summary: 'Add notification target' })
   @ApiResponse({ status: 200, description: 'Notification target added' })
-  addNotificationTarget(@Body() target: NotificationTarget) {
+  addNotificationTarget(@Body() target: NotificationTargetDto) {
     this.notificationService.addTarget(target);
     return {
       message: 'Notification target added successfully',
@@ -93,6 +129,9 @@ export class TwitchController {
     };
   }
 
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(USER_ROLES.BOFF_ADMIN, USER_ROLES.BOFF_ADMIN_CONTENT)
+  @RequireSession()
   @Delete('notifications/target/:type')
   @ApiOperation({ summary: 'Remove notification target' })
   @ApiResponse({ status: 200, description: 'Notification target removed' })

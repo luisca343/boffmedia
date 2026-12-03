@@ -1,5 +1,11 @@
 import { Injectable, Inject, BadRequestException } from '@nestjs/common';
-import { IMineRepository, PlayerStatistics, RankingEntry, UnclaimedItem } from '../repositories/interfaces/mine.repository.interface';
+import {
+  IMineRepository,
+  PlayerStatistics,
+  RankingEntry,
+  UnclaimedItem,
+  HistoryEntry,
+} from '../repositories/interfaces/mine.repository.interface';
 import { MINE_REPOSITORY_TOKEN } from '@api/_utils/repositories/interfaces/repository.token';
 
 export interface PlayerHistory {
@@ -7,6 +13,10 @@ export interface PlayerHistory {
 }
 
 export interface ClaimResponse {
+  /** Only the items this call won. Grant from this, never from a client-side
+   *  view of what was unclaimed. Kept in sync with `entities/claim-response.entity.ts`,
+   *  which is what Swagger and `generate:shared` read. */
+  claimedItems: UnclaimedItem[];
   claimedIds: number[];
   totalClaimed: number;
   success: boolean;
@@ -29,7 +39,7 @@ export class PlayerService {
     }
 
     const historyEntries = await this.mineRepository.findPlayerHistory(uuid);
-    
+
     // Group by game ID
     const groupedHistory = historyEntries.reduce((acc, entry) => {
       if (!acc[entry.id]) {
@@ -46,7 +56,9 @@ export class PlayerService {
     return this.mineRepository.findTopPlayers(50);
   }
 
-  async getPlayerRank(uuid: string): Promise<{ rank: number; totalValue: number } | null> {
+  async getPlayerRank(
+    uuid: string,
+  ): Promise<{ rank: number; totalValue: number } | null> {
     if (!uuid) {
       throw new BadRequestException('UUID is required');
     }
@@ -60,26 +72,26 @@ export class PlayerService {
     }
 
     const unclaimedItems = await this.mineRepository.findUnclaimedItems(uuid);
-    
+
     // Aggregate items by itemId
     const aggregatedItems = new Map<string, UnclaimedItem>();
-    
+
     for (const item of unclaimedItems) {
       const existingItem = aggregatedItems.get(item.itemId);
-      
+
       if (existingItem) {
         existingItem.amount = (existingItem.amount || 1) + (item.amount || 1);
       } else {
         // Create new aggregated item
         aggregatedItems.set(item.itemId, {
-          id: item.id, 
+          id: item.id,
           itemId: item.itemId,
           type: item.type,
-          amount: item.amount || 1
+          amount: item.amount || 1,
         });
       }
     }
-    
+
     return Array.from(aggregatedItems.values());
   }
 
@@ -88,23 +100,16 @@ export class PlayerService {
       throw new BadRequestException('UUID is required');
     }
 
-    const unclaimedItems = await this.mineRepository.findUnclaimedItems(uuid);
-    
-    if (unclaimedItems.length === 0) {
-      return {
-        claimedIds: [],
-        totalClaimed: 0,
-        success: true
-      };
-    }
-
-    const itemIds = unclaimedItems.map(item => item.id);
-    await this.mineRepository.claimInventoryItems(itemIds);
+    // Claims and reports in one atomic step. Callers must grant from `claimedItems`
+    // and never from their own view of what was unclaimed: an empty list here means
+    // a concurrent claim already took the rows, and granting anyway duplicates items.
+    const claimedItems = await this.mineRepository.claimUnclaimedFor(uuid);
 
     return {
-      claimedIds: itemIds,
-      totalClaimed: unclaimedItems.length,
-      success: true
+      claimedItems,
+      claimedIds: claimedItems.map((item) => item.id),
+      totalClaimed: claimedItems.length,
+      success: true,
     };
   }
 
@@ -115,12 +120,12 @@ export class PlayerService {
 
     const [stats, ranking] = await Promise.all([
       this.mineRepository.getPlayerStats(uuid),
-      this.mineRepository.findPlayerRanking(uuid)
+      this.mineRepository.findPlayerRanking(uuid),
     ]);
 
     return {
       ...stats,
-      ranking
+      ranking,
     };
   }
 

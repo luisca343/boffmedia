@@ -1,0 +1,23 @@
+# Ficus Simulator
+
+¿Dónde preparo un equipo, juego un combate o investigo una repetición? Ficha para jugadores y colaboradores. Identidad `pokemon.battlesim`, entrada web `/pokemon/battlesim` y hub de escritorio. BattleSim es el nombre abreviado en el código. Referencia de implementación `648220a9a`. [Herramientas](herramientas.md) · [Liga y SmartRotom](smartrotom.md).
+
+- El constructor recibe un formato y un equipo con sus sets. La ficha [Constructor de equipos](herramientas/pokemon.teambuilder.md) explica la entrada directa. Cambiar legalidad, formatos o cálculo empieza en [battle-core](../../packages/battle-core), y se contrasta con el cliente y el servidor que lo consumen.
+- [BsimRoot](../../packages/tools/battlesim/src/BsimRoot.tsx) enruta el cliente compartido. En web, [BsimRouted](<../../apps/web/src/app/(boffmedia)/(herramientas)/pokemon/battlesim/_components/BsimRouted.tsx>) conserva el montaje y adapta la URL. El [registro de escritorio](../../apps/desktop/src/tool-host.ts) habilita el simulador sin el relay externo de Showdown. Para ese relay, empieza en el adaptador web.
+- El modo conectado pide un ticket de vida corta a `BattlesimController.wsTicket`. La capa de [combate](../../apps/api/src/api/battlesimulator/battle) gestiona el socket y `BattleRoom` aplica acciones y acumula el protocolo en `replay`. La autenticación y los formatos disponibles dependen del modo. [Controlador](../../apps/api/src/api/battlesimulator/battlesim.controller.ts) · [Sala](../../apps/api/src/api/battlesimulator/battle/battle.room.ts).
+
+## De un enlace al visor
+
+[Dibujo editable de las dos fuentes y el visor](ficus-simulator-repeticiones.excalidraw).
+
+El visor `ReplayDetailView` recibe el ID del adaptador. La rama por UUID o fuente `local` llama a `getReplay` en el almacén local del simulador. La API también expone las repeticiones sincronizadas del simulador por `GET /battlesimulator/replays/:id` y `BattlesimRepository.getReplayById`. Las subidas propias usan `PUT /battlesimulator/replays/:clientId` y deduplican por usuario e ID de cliente. El enlace numérico usa `GET /battlesimulator/replays/liga/:id`, que llama a `leagueReplays.findReplayById` y devuelve equipos, participantes y log desde Liga. El acumulador de `BattleRoom` pertenece al flujo de combate. El almacenamiento de Liga entra por su propio servicio. [Visor](../../packages/tools/battlesim/src/replay/ReplayDetailView.tsx) · [Almacén local](../../packages/tools/battlesim/src/storage.ts) · [Repositorio API](../../apps/api/src/api/battlesimulator/battlesim.repository.ts) · [Servicio de Liga](../../apps/api/src/api/smartrotom/liga/services/replay.service.ts).
+
+El prefijo histórico `/battlesim/replay/[id]` redirige a `/pokemon/battlesim/replay/[id]`. En SmartRotom, la tarjeta de combate de Rooker enlaza `/smartrotom/liga/camaralucha/ver/[id]`, que llama a `LigaService.getReplay` y monta el reproductor compartido. [Redirección](<../../apps/web/src/app/battlesim/replay/[id]/page.tsx>) · [Tarjeta](../../apps/web/src/app/smartrotom/rooker/_components/cards/BattleCard.tsx) · [Visor SmartRotom](<../../apps/web/src/app/smartrotom/liga/camaralucha/ver/[id]/page.tsx>).
+
+Para un enlace expirado, identifica primero el origen y comprueba el ID y la respuesta del endpoint correspondiente. Para un combate activo que deja de avanzar, comprueba ticket, socket, sala y último mensaje de protocolo. Para un cambio en la presentación del log, revisa ambos orígenes en el visor. [Auditoría de replays](../audits/battlesim-replay-audit.md) · [Especificación de la ruta Liga](../../apps/api/src/api/battlesimulator/__tests__/league-replay-route.spec.ts).
+
+## Cambiar un formato sin acoplarlo a una pantalla
+
+`BSIM_FORMATS` describe ID, tamaño de equipo, generación y origen del equipo. Un formato aleatorio permite que el motor genere equipo. Uno de equipo necesita el equipo empaquetado desde el constructor o el modo que abre la partida. Revisa el selector, el constructor, el worker y el consumidor del servidor al cambiar un ID o la clase de formato. Los casos de formato cubren esa frontera. [Tabla](../../packages/battle-core/src/formats.ts) · [Especificación](../../packages/battle-core/src/formats.spec.ts).
+
+En combate local, `LocalBattleEngineStore` retiene worker y sesiones fuera del árbol de componentes. Da un margen a los remontajes y conserva el combate al reconstruir el lienzo. `rqid` vincula una elección a la petición que se está respondiendo. Si una pantalla reaparece pero la partida se pierde, revisa `retain`, `release` y el ciclo de `BattleSession`. Si el juego conectado falla en otro modo, sigue ticket y sala antes de atribuirlo al motor local. [Motor local](../../packages/tools/battlesim/src/play/localEngine.ts).

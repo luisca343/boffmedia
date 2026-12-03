@@ -1,0 +1,261 @@
+/* The Boffmedia v3 token values. Pairs with base.ts, which only maps names to
+   these vars. Extracted verbatim from apps/web globals.css so the launcher and
+   the web app cannot drift.
+
+   CASCADE: must load AFTER any host block that defines the same names (in
+   apps/web an earlier :root aliases --accent to --secondary for not-yet-
+   migrated components). apps/web imports it after globals.css in layout.tsx. */
+
+/* ===========================================================================
+   BOFFMEDIA — theme tokens (default)
+   Graphite, steel, brand orange. Dark native, light variant.
+   Declared after the earlier blocks so shared token names (--bg, --text,
+   --accent, --font-*) resolve here. Legacy-only tokens (--layer-1, --secondary,
+   …) remain defined above for not-yet-migrated components during migration.
+   =========================================================================== */
+:root {
+  /* brand */
+  --naranja: #ff5c0a;
+  --naranja-bright: #ff7a33;
+  --naranja-ink: #0b0d11; /* text on orange */
+
+  /* type */
+  --font-display: "Saira Condensed", "Arial Narrow", sans-serif;
+  --font-body: "Saira", sans-serif;
+  --font-mono: "IBM Plex Mono", monospace;
+
+  /* geometry — in rem so the chamfer keeps its ratio to the box it cuts once
+     the display scale steps up (see DISPLAY SCALE below); a 10px cut on a
+     19px-root button reads as a nick rather than as the brand shape. */
+  --cut: 0.625rem;    /* diagonal corner cut for buttons/chips */
+  --cut-lg: 1rem;     /* panels / heroes */
+  --bar: 0.25rem;     /* accent side bar */
+
+  /* motion */
+  --t-fast: 140ms cubic-bezier(0.2, 0.7, 0.3, 1);
+  --t-med: 260ms cubic-bezier(0.2, 0.7, 0.3, 1);
+  --t-slow: 600ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+:root,
+[data-theme="dark"] {
+  --bg: #0b0d11;
+  --bg-2: #0d1015;         /* alternating section */
+  --bg-deep: #000000;      /* topbar / footer */
+  --panel: #13161c;
+  --panel-2: #181c24;      /* hover / nested */
+  --line: #262b35;
+  --line-2: #333a48;       /* emphasized borders */
+  --text: #f2f4f8;
+  --muted: #9aa3b2;
+  --dim: #5f6774;
+  --accent: var(--naranja);
+  --accent-bright: var(--naranja-bright);
+  --accent-soft: rgba(255, 92, 10, 0.13);
+  --accent-line: rgba(255, 92, 10, 0.45);
+  --ok: #34d377;
+  --warn: #ffb224;
+  --bad: #ff4d5e;
+  --info: #4da3ff;
+  --ok-soft: rgba(52, 211, 119, 0.13);
+  --warn-soft: rgba(255, 178, 36, 0.13);
+  --bad-soft: rgba(255, 77, 94, 0.13);
+  --info-soft: rgba(77, 163, 255, 0.13);
+  --shadow: 0 18px 50px rgba(0, 0, 0, 0.45);
+  --scrim: rgba(0, 0, 0, 0.6);
+  --stripe: rgba(255, 255, 255, 0.045);
+
+  /* scrollbar */
+  --sb-idle: rgba(154, 163, 178, 0.22);
+  --sb-hover: rgba(154, 163, 178, 0.48);
+  --sb-drag: var(--accent);
+}
+
+[data-theme="light"] {
+  --bg: #eef0f3;
+  --bg-2: #e7eaee;
+  --bg-deep: #101318;      /* topbar stays broadcast-black */
+  --panel: #ffffff;
+  --panel-2: #f5f6f8;
+  --line: #d5dae2;
+  --line-2: #b9c0cc;
+  --text: #14171c;
+  --muted: #5a6270;
+  --dim: #8b93a1;
+  --accent: #f04e00;
+  --accent-bright: #ff5c0a;
+  --accent-soft: rgba(240, 78, 0, 0.10);
+  --accent-line: rgba(240, 78, 0, 0.45);
+  --ok: #148947;
+  --warn: #a86a00;
+  --bad: #cf2438;
+  --info: #1668c7;
+  --ok-soft: rgba(20, 137, 71, 0.10);
+  --warn-soft: rgba(168, 106, 0, 0.12);
+  --bad-soft: rgba(207, 36, 56, 0.10);
+  --info-soft: rgba(22, 104, 199, 0.10);
+  --shadow: 0 18px 44px rgba(20, 23, 28, 0.14);
+  --scrim: rgba(20, 23, 28, 0.5);
+  --stripe: rgba(20, 23, 28, 0.05);
+
+  /* scrollbar */
+  --sb-idle: rgba(20, 23, 28, 0.20);
+  --sb-hover: rgba(20, 23, 28, 0.42);
+  --sb-drag: var(--accent);
+}
+
+/* ===========================================================================
+   DISPLAY SCALE — the large-screen tier
+   ===========================================================================
+   The problem this solves: the whole product was authored in px literals
+   (10.7k arbitrary `[Npx]` values against 13 rem ones) and stopped responding
+   at `lg`. On a 1440p or 4K panel it therefore rendered as a 1080p interface
+   with the extra pixels handed to the margins — the rail, the bars, the type
+   and the gutters were all exactly the size they are on a laptop.
+
+   The lever is `--ui-scale` on <html>. It is a PERCENTAGE, not a px value, so
+   it multiplies the reader's own default font size instead of overriding it —
+   a person who set 20px in their browser keeps that preference and gets our
+   step on top of it. Everything expressed in rem then rides it: Tailwind's
+   whole spacing scale, its `t-*` type scale, and the px literals that the
+   px->rem pass converted.
+
+   Two steps, keyed off CSS pixel width and DELIBERATELY not devicePixelRatio:
+   a 4K panel driven at 200% OS scaling reports 1920 CSS px and must get the
+   1600 tier, not the 2240 one — the OS setting is the user telling us how big
+   they want things, and overriding it is the bug, not the feature.
+
+     < 1600px   1.00  — byte-identical to what shipped before. A laptop,
+                        1366x768 and every phone are untouched by construction.
+     >= 1600px  1.09  — 1080p-at-100% on a large panel, and 1440p at 125%.
+     >= 2240px  1.19  — 2560x1440 at 100% (109 PPI vs a 24" 1080p's 92, so the
+                        ratio is the physical compensation, not a taste call).
+
+   Widths are two tokens, not one, because the answer differs by content: prose
+   has a readable measure that more pixels cannot improve, while a card grid
+   genuinely wants the room. `.wrap` caps for reading; `.wrap-wide` is for the
+   grid and dashboard views. Both are defined in apps/web's tailwind.config.
+
+   `--tool-pad` is declared HERE for the first time. It was documented as the
+   host shell's to own and then never set by either host, so every call site had
+   silently been running on the `clamp(14px,2vw,32px)` fallback baked into its
+   own `var()` — the token was decorative and could not be retuned at all.
+   =========================================================================== */
+:root {
+  --ui-scale: 100%;
+  /* Page gutter widths, consumed by `.wrap` / `.wrap-wide`. */
+  --wrap-max: 1280px;
+  --wrap-max-wide: 1280px;
+  --wrap-pad: 2.5rem;
+  /* Gutter inside a tool's chrome. Owned by the host, read by @boffmedia/ui. */
+  --tool-pad: clamp(14px, 2vw, 32px);
+  /* Height of a tool's sticky bar (`ToolStrip`). In rem so it rides the scale
+     with the type it has to stay centred around. */
+  --tool-bar-h: 3.625rem;
+  /* ToolShell's side rail: open and minimised widths. */
+  --rail-open: 16.5rem;
+  --rail-min: 4.5rem;
+}
+
+@media (min-width: 1600px) {
+  :root {
+    --ui-scale: 109.375%;
+    --wrap-max: 1460px;
+    --wrap-max-wide: 1680px;
+    --wrap-pad: 3rem;
+    --tool-pad: clamp(20px, 2.2vw, 40px);
+    --rail-open: 17.5rem;
+  }
+}
+
+@media (min-width: 2240px) {
+  :root {
+    --ui-scale: 118.75%;
+    --wrap-max: 1600px;
+    /* `min()` rather than a flat number: on a 21:9 ultrawide 88vw is 3000px,
+       which is not a layout, it is a horizon. */
+    --wrap-max-wide: min(2100px, 88vw);
+    --wrap-pad: 3.5rem;
+    --tool-pad: clamp(28px, 2.4vw, 56px);
+    --rail-open: 18.5rem;
+  }
+}
+
+html { font-size: var(--ui-scale); }
+
+/* ===========================================================================
+   SHARED KEYFRAMES — every `animate-[bm-*]` reachable from @boffmedia/ui or a
+   packages/tools/* package.
+
+   They live HERE, not in apps/web/src/styles/animations.css, because
+   apps/desktop loads this file (src/index.css) and never loads the web's
+   animations sheet. A keyframe defined only there is silently inert in the
+   launcher: the class compiles, the animation runs, nothing moves. Skeleton
+   shimmer, toasts, menus, modals and the battlesim HUD all fell in that hole.
+
+   The web still loads both sheets; these definitions were DELETED from
+   animations.css in the same change so no name is declared twice.
+   Web-only keyframes (bm-nd-*, bm-livedot, bm-drop, lv4-*, tv-*, dk-*, sch*,
+   sysload-*) stay in animations.css — nothing outside apps/web uses them.
+   =========================================================================== */
+
+/* kit — spinner, pulse, skeleton shimmer, ticker marquee */
+@keyframes bm-spin { to { transform: rotate(360deg); } }
+@keyframes bm-pulse { 50% { opacity: 0.72; } }
+@keyframes bm-shimmer { 0% { background-position: 100% 0; } 100% { background-position: -120% 0; } }
+@keyframes bm-tick { to { transform: translateX(-100%); } }
+
+/* kit — surface entrances (menu, toast, modal, drawer, fade) */
+@keyframes bm-menu-in { from { opacity: 0; transform: translateY(-4px); } }
+@keyframes bm-toast-in { from { opacity: 0; transform: translateX(16px); } }
+@keyframes bm-modal-in { from { opacity: 0; transform: translateY(14px) scale(0.98); } }
+@keyframes bm-fade { from { opacity: 0; } }
+/* One definition: animations.css carried two near-identical ones (28px / 30px). */
+@keyframes bm-drawer-in { from { opacity: 0; transform: translateX(28px); } }
+
+/* tools — code-block scanline, preview-stage bob, giveaway confetti */
+@keyframes bm-scan { 0% { top: -25%; } 100% { top: 115%; } }
+@keyframes bm-bob { 0%, 100% { translate: 0 0; } 50% { translate: 0 -9px; } }
+@keyframes bm-srt-conf { 0% { opacity: 0; transform: translateY(-10px) rotate(0deg); } 10% { opacity: 1; } 80% { opacity: 0.85; } 100% { opacity: 0; transform: translateY(560px) rotate(540deg); } }
+
+/* battlesim «Bx» HUD — plate hit flash + low-timer blink + HP delta labels */
+@keyframes bm-hitflash { 0%, 100% { background: color-mix(in srgb, var(--panel) 88%, transparent); } 40% { background: color-mix(in srgb, var(--bad) 22%, var(--panel)); } }
+@keyframes bm-blink { 50% { opacity: 0.35; } }
+/* An ENTRANCE, not a lifetime: the "−37%" labels under an HP bar rise into
+   place and then stay, because what removes them is the next `|turn|` clearing
+   the ledger entry, never a timer. `both` so the from-state applies during the
+   stagger delay rather than flashing the label at full opacity first. */
+@keyframes bm-hprise { from { opacity: 0; transform: translateY(5px); } }
+
+/* ---------------------------------------------------------------------------
+   REDUCED MOTION. apps/web's globals.css deliberately collapses TRANSITIONS
+   only and leaves animations running so loading indicators keep indicating, and
+   apps/desktop has no such rule at all — so the neutralisation lives here, with
+   the keyframes it neutralises.
+
+   Redefining each keyframe with a no-op body (CSS cannot select elements by
+   animation-name) makes the animation inert wherever it is used — the body is
+   `animation-timing-function` rather than `{}` so a minifier cannot drop the
+   rule as empty and resurrect the original,
+   in both hosts, without needing every call site to remember
+   `motion-reduce:animate-none`. Call sites should still carry it.
+
+   bm-spin is INTENTIONALLY not neutralised: a frozen spinner reads as a hung
+   app, and its rotation is information, not decoration.
+   --------------------------------------------------------------------------- */
+@media (prefers-reduced-motion: reduce) {
+  @keyframes bm-pulse { from, to { animation-timing-function: linear; } }
+  @keyframes bm-shimmer { from, to { animation-timing-function: linear; } }
+  @keyframes bm-tick { from, to { animation-timing-function: linear; } }
+  @keyframes bm-menu-in { from, to { animation-timing-function: linear; } }
+  @keyframes bm-toast-in { from, to { animation-timing-function: linear; } }
+  @keyframes bm-modal-in { from, to { animation-timing-function: linear; } }
+  @keyframes bm-fade { from, to { animation-timing-function: linear; } }
+  @keyframes bm-drawer-in { from, to { animation-timing-function: linear; } }
+  @keyframes bm-scan { from, to { animation-timing-function: linear; } }
+  @keyframes bm-bob { from, to { animation-timing-function: linear; } }
+  @keyframes bm-srt-conf { from, to { animation-timing-function: linear; } }
+  @keyframes bm-hitflash { from, to { animation-timing-function: linear; } }
+  @keyframes bm-blink { from, to { animation-timing-function: linear; } }
+  @keyframes bm-hprise { from, to { animation-timing-function: linear; } }
+}

@@ -20,6 +20,22 @@ export type Document = {
      */
     type: number;
     /**
+     * Whether the note is publicly readable
+     */
+    public: boolean;
+    /**
+     * Whether the note is pinned
+     */
+    pinned: boolean;
+    /**
+     * Folder ID the document belongs to, or null
+     */
+    folderId: number | null;
+    /**
+     * Soft-delete timestamp; null means live
+     */
+    deletedAt: string | null;
+    /**
      * Document creation date
      */
     createdAt: string;

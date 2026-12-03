@@ -25,17 +25,62 @@
       "@/*": [
         "./src/*"
       ],
-      "@generated/*": [
-        "./src/generated/*"
-      ],
-      "@components/*": [
-        "./src/components/*"
-      ],
       "@boffmedia/shared": [
         "../../packages/shared/src"
       ],
+      "@boffmedia/tailwind-config/*": [
+        "../../packages/tailwind-config/*"
+      ],
+      "@boffmedia/tool-kit": [
+        "../../packages/tools/kit/src"
+      ],
+      "@boffmedia/tools-minecraft": [
+        "../../packages/tools/minecraft/src"
+      ],
+      "@boffmedia/tools-minecraft/*": [
+        "../../packages/tools/minecraft/src/*"
+      ],
+      "@boffmedia/tools-mhwilds": [
+        "../../packages/tools/mhwilds/src"
+      ],
+      "@boffmedia/tools-mhwilds/*": [
+        "../../packages/tools/mhwilds/src/*"
+      ],
+      "@boffmedia/tools-mewgenics": [
+        "../../packages/tools/mewgenics/src"
+      ],
+      "@boffmedia/tools-mewgenics/*": [
+        "../../packages/tools/mewgenics/src/*"
+      ],
+      "@boffmedia/tools-battlesim": [
+        "../../packages/tools/battlesim/src"
+      ],
+      "@boffmedia/tools-battlesim/*": [
+        "../../packages/tools/battlesim/src/*"
+      ],
+      "@boffmedia/tools-pokemon": [
+        "../../packages/tools/pokemon/src"
+      ],
+      "@boffmedia/tools-pokemon/*": [
+        "../../packages/tools/pokemon/src/*"
+      ],
+      "@boffmedia/battle-core": [
+        "../../packages/battle-core/dist/cjs/index"
+      ],
+      "@boffmedia/ui": [
+        "../../packages/ui/src"
+      ],
+      "@boffmedia/ui/*": [
+        "../../packages/ui/src/*"
+      ],
       "@boffmedia/shared/*": [
         "../../packages/shared/src/*"
+      ],
+      "@boffmedia/tools-hytale": [
+        "../../packages/tools/hytale/src"
+      ],
+      "@boffmedia/tools-hytale/*": [
+        "../../packages/tools/hytale/src/*"
       ]
     },
     "target": "ES2017"
@@ -58,6 +103,7 @@
   "exclude": [
     "node_modules",
     "public",
-    ".next"
+    ".next",
+    "src/ckeditor5"
   ]
 }

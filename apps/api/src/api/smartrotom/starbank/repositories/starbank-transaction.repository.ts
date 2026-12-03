@@ -1,91 +1,362 @@
-import { Injectable, Inject } from '@nestjs/common';
+import { HttpException, Injectable, Inject } from '@nestjs/common';
+import { createHash } from 'node:crypto';
+import { setTimeout as delay } from 'node:timers/promises';
+import { ConflictError } from '@/common/errors/domain-error';
 import { DRIZZLE } from '@api/_utils/drizzle/drizzle.module';
 import { MySql2Database } from 'drizzle-orm/mysql2';
-import { eq, or, desc } from 'drizzle-orm';
+import { and, eq, inArray, or, desc } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/mysql-core';
-import { 
-  starBankAccounts, 
-  starBankTransactions, 
-  starBankUsersAccounts 
+import {
+  starBankAccounts,
+  starBankTransactions,
+  starBankUserAccounts,
 } from '@/_db/schema/SmartRotomStarBank';
-import { smartrotomUsers } from '@/_db/schema/SmartRotom';
 import { StarBankTransaction } from '../entities/starbank-transaction.entity';
+import { AccountType } from '../enums/account-type.enum';
 import { TransactionType } from '../enums/transaction-type.enum';
-import { STARBANK_ACCOUNT_REPOSITORY_TOKEN } from '@api/_utils/repositories/interfaces/repository.token';
-import { IStarbankAccountRepository } from './interfaces/starbank-account.repository';
-import { CreateTransactionData, IStarbankTransactionRepository } from './interfaces/starbank-transaction.repository';
+import { Logger } from 'nestjs-pino';
+import {
+  CreateTransactionData,
+  IStarbankTransactionRepository,
+} from './interfaces/starbank-transaction.repository';
 
 @Injectable()
 export class StarbankTransactionRepository implements IStarbankTransactionRepository {
-
   constructor(
+    private readonly logger: Logger,
+
     @Inject(DRIZZLE) private readonly db: MySql2Database<Record<string, never>>,
-    @Inject(STARBANK_ACCOUNT_REPOSITORY_TOKEN) 
-    private readonly accountRepository: IStarbankAccountRepository,
   ) {}
 
-  // ==================== TRANSACTION REPOSITORY IMPLEMENTATION ====================
+  /**
+   * The SYSTEM account's id, resolved inside the caller's transaction so a mint and the lock it
+   * takes stay in one atomic unit. Seeded by `pnpm run seed:house-accounts`; a missing row means
+   * that seed has not run, and failing is better than writing an FK-violating ledger row.
+   */
+  private async systemAccountId(
+    tx: Pick<MySql2Database<Record<string, never>>, 'select'>,
+  ): Promise<number> {
+    const rows = await tx
+      .select({ id: starBankAccounts.id })
+      .from(starBankAccounts)
+      .where(eq(starBankAccounts.type, AccountType.SYSTEM))
+      .limit(2);
+    if (rows.length !== 1) {
+      throw new Error('StarBank requires exactly one SYSTEM account.');
+    }
+    return rows[0].id;
+  }
 
-  async create(transactionData: CreateTransactionData): Promise<{ success: boolean; message?: string }> {
-    try {
-      // Get current balances
-      const fromAccount = transactionData.from === 0 ? null : await this.accountRepository.findById(transactionData.from);
-      const toAccount = transactionData.to === 0 ? null : await this.accountRepository.findById(transactionData.to);
+  private async lockAccounts(
+    tx: Pick<MySql2Database<Record<string, never>>, 'select'>,
+    firstId: number,
+    secondId: number,
+  ) {
+    const lock = async (id: number) => {
+      const [account] = await tx
+        .select({
+          id: starBankAccounts.id,
+          balance: starBankAccounts.balance,
+          type: starBankAccounts.type,
+        })
+        .from(starBankAccounts)
+        .where(eq(starBankAccounts.id, id))
+        .for('update');
+      return account;
+    };
+    // Separate primary-key lookups make lock order independent of query plans.
+    const low = await lock(Math.min(firstId, secondId));
+    const high = await lock(Math.max(firstId, secondId));
+    return firstId < secondId ? [low, high] : [high, low];
+  }
 
-      // Validate accounts exist (except system account 0)
-      if (transactionData.from !== 0 && !fromAccount) {
-        return { success: false, message: 'Source account not found' };
+  private async findReplay(
+    tx: Pick<MySql2Database<Record<string, never>>, 'select'>,
+    data: CreateTransactionData,
+  ) {
+    if (!data.idempotencyKey) return undefined;
+    const [existing] = await tx
+      .select({
+        id: starBankTransactions.id,
+        to: starBankTransactions.toAccountId,
+        amount: starBankTransactions.amount,
+        reason: starBankTransactions.reason,
+        type: starBankTransactions.type,
+      })
+      .from(starBankTransactions)
+      .where(
+        and(
+          eq(starBankTransactions.fromAccountId, data.from),
+          eq(starBankTransactions.idempotencyKey, data.idempotencyKey),
+        ),
+      )
+      .limit(1);
+    if (!existing) return undefined;
+    // The ledger row itself preserves the canonical operation, including
+    // transactions created before payload comparisons were enforced.
+    if (
+      this.operationFingerprint(existing) !== this.operationFingerprint(data)
+    ) {
+      throw new ConflictError(
+        'BANK_IDEMPOTENCY_CONFLICT',
+        'Idempotency key belongs to a different operation',
+      );
+    }
+    return { success: true, transactionId: existing.id };
+  }
+
+  private operationFingerprint(
+    data: Pick<CreateTransactionData, 'to' | 'amount' | 'reason'> & {
+      type: string;
+    },
+  ): string {
+    return createHash('sha256')
+      .update(JSON.stringify([data.to, data.amount, data.type, data.reason]))
+      .digest('hex');
+  }
+
+  private async retryDeadlocks<T>(operation: () => Promise<T>): Promise<T> {
+    for (let attempt = 1; ; attempt += 1) {
+      try {
+        return await operation();
+      } catch (error) {
+        const code = this.mysqlErrorCode(error);
+        if (
+          attempt === 3 ||
+          (code !== 'ER_LOCK_DEADLOCK' && code !== 'ER_LOCK_WAIT_TIMEOUT')
+        ) {
+          throw error;
+        }
+        await delay(attempt * 25);
       }
-      if (transactionData.to !== 0 && !toAccount) {
-        return { success: false, message: 'Destination account not found' };
-      }
-
-      // Check sufficient balance
-      if (fromAccount && fromAccount.balance < transactionData.amount) {
-        return { success: false, message: 'Insufficient balance' };
-      }
-
-      // Calculate new balances
-      const fromBalance = fromAccount ? fromAccount.balance - transactionData.amount : 0;
-      const toBalance = toAccount ? toAccount.balance + transactionData.amount : 0;
-
-      // Update balances
-      if (fromAccount) {
-        await this.accountRepository.updateBalance(transactionData.from, fromBalance);
-      }
-      if (toAccount) {
-        await this.accountRepository.updateBalance(transactionData.to, toBalance);
-      }
-
-      // Record transaction
-      await this.db.insert(starBankTransactions).values({
-        from: transactionData.from,
-        to: transactionData.to,
-        amount: transactionData.amount,
-        fromBalance,
-        toBalance,
-        reason: transactionData.reason,
-        type: transactionData.type,
-        date: new Date().toISOString(),
-      }).execute();
-
-      return { success: true };
-    } catch (error) {
-      console.error('Failed to create transaction:', error);
-      return { success: false, message: `Transaction failed: ${error.message}` };
     }
   }
 
-  async findByAccountId(accountId: number, limit: number = 50): Promise<StarBankTransaction[]> {
+  private mysqlErrorCode(error: unknown): string | undefined {
+    const failure = error as {
+      code?: string;
+      cause?: { code?: string };
+    } | null;
+    return failure?.cause?.code ?? failure?.code;
+  }
+
+  async create(
+    transactionData: CreateTransactionData,
+  ): Promise<{ success: boolean; message?: string; transactionId?: number }> {
+    const { from: fromId, to: toId, amount, idempotencyKey } = transactionData;
+
+    if (!Number.isSafeInteger(amount) || amount <= 0 || fromId === toId) {
+      return { success: false, message: 'Invalid transfer amount or accounts' };
+    }
+
     try {
-      const toJoin = alias(starBankAccounts, "to");
-      const fromJoin = alias(starBankAccounts, "from");
+      return await this.retryDeadlocks(() =>
+        this.db.transaction(async (tx) => {
+          const [fromAccount, toAccount] = await this.lockAccounts(
+            tx,
+            fromId,
+            toId,
+          );
+          const replay = await this.findReplay(tx, transactionData);
+          if (replay) return replay;
+
+          if (!fromAccount) {
+            return { success: false, message: 'Source account not found' };
+          }
+          if (!toAccount) {
+            return { success: false, message: 'Destination account not found' };
+          }
+          if (
+            !Number.isSafeInteger(fromAccount.balance) ||
+            !Number.isSafeInteger(toAccount.balance)
+          ) {
+            return {
+              success: false,
+              message: 'Balance exceeds the supported range',
+            };
+          }
+          // SYSTEM is where money is minted from, so it is the one account that may go
+          // negative: its balance is the negative of all money in circulation.
+          if (
+            fromAccount.type !== AccountType.SYSTEM &&
+            (fromAccount.balance ?? 0) < amount
+          ) {
+            return { success: false, message: 'Insufficient balance' };
+          }
+
+          const fromBalance = (fromAccount.balance ?? 0) - amount;
+          const toBalance = (toAccount.balance ?? 0) + amount;
+
+          if (
+            !Number.isSafeInteger(fromBalance) ||
+            !Number.isSafeInteger(toBalance)
+          ) {
+            return {
+              success: false,
+              message: 'Balance exceeds the supported range',
+            };
+          }
+
+          await tx
+            .update(starBankAccounts)
+            .set({ balance: fromBalance })
+            .where(eq(starBankAccounts.id, fromId));
+          await tx
+            .update(starBankAccounts)
+            .set({ balance: toBalance })
+            .where(eq(starBankAccounts.id, toId));
+
+          const inserted = await tx
+            .insert(starBankTransactions)
+            .values({
+              fromAccountId: fromId,
+              toAccountId: toId,
+              amount,
+              fromBalance,
+              toBalance,
+              reason: transactionData.reason,
+              type: transactionData.type,
+              date: new Date(),
+              idempotencyKey: idempotencyKey ?? null,
+            })
+            .execute();
+
+          return { success: true, transactionId: inserted[0].insertId };
+        }),
+      );
+    } catch (error) {
+      if (error instanceof ConflictError) throw error;
+      if (this.mysqlErrorCode(error) === 'ER_DUP_ENTRY' && idempotencyKey) {
+        const replay = await this.findReplay(this.db, transactionData);
+        if (replay) return replay;
+      }
+      this.logger.error('Failed to create transaction:', error);
+      return { success: false, message: 'Transaction failed' };
+    }
+  }
+
+  async setBalance(
+    accountId: number,
+    targetBalance: number,
+    reason: string,
+  ): Promise<{
+    success: boolean;
+    message?: string;
+    delta?: number;
+    newBalance?: number;
+  }> {
+    if (!Number.isSafeInteger(targetBalance) || targetBalance < 0) {
+      return { success: false, message: 'Target balance must be non-negative' };
+    }
+    try {
+      // FOR UPDATE holds the row lock until commit, so a concurrent transfer cannot
+      // land between the read and the set and leave the balance off target. Mirrors `create`.
+      return await this.retryDeadlocks(() =>
+        this.db.transaction(async (tx) => {
+          const systemId = await this.systemAccountId(tx);
+          if (accountId === systemId) {
+            return {
+              success: false,
+              message: 'Cannot set the system account balance',
+            };
+          }
+          const [account, system] = await this.lockAccounts(
+            tx,
+            accountId,
+            systemId,
+          );
+          if (!account) {
+            return { success: false, message: 'Account not found' };
+          }
+          if (!system || system.type !== AccountType.SYSTEM) {
+            return { success: false, message: 'System account not found' };
+          }
+          if (
+            !Number.isSafeInteger(account.balance) ||
+            !Number.isSafeInteger(system.balance)
+          ) {
+            return {
+              success: false,
+              message: 'Balance exceeds the supported range',
+            };
+          }
+
+          const current = account.balance ?? 0;
+          const delta = targetBalance - current;
+          if (delta === 0) {
+            // Nothing to correct — no ledger noise for a no-op set.
+            return { success: true, delta: 0, newBalance: current };
+          }
+
+          const systemBalance = system.balance - delta;
+          if (
+            !Number.isSafeInteger(delta) ||
+            !Number.isSafeInteger(systemBalance)
+          ) {
+            return {
+              success: false,
+              message: 'Balance exceeds the supported range',
+            };
+          }
+
+          await tx
+            .update(starBankAccounts)
+            .set({ balance: targetBalance })
+            .where(eq(starBankAccounts.id, accountId));
+
+          // Balance corrections settle the delta against the SYSTEM account.
+          const isMint = delta > 0;
+          await tx
+            .update(starBankAccounts)
+            .set({ balance: systemBalance })
+            .where(eq(starBankAccounts.id, systemId));
+
+          await tx
+            .insert(starBankTransactions)
+            .values({
+              fromAccountId: isMint ? systemId : accountId,
+              toAccountId: isMint ? accountId : systemId,
+              amount: Math.abs(delta),
+              fromBalance: isMint ? systemBalance : targetBalance,
+              toBalance: isMint ? targetBalance : systemBalance,
+              reason,
+              type: TransactionType.AJUSTE,
+              date: new Date(),
+            })
+            .execute();
+
+          return { success: true, delta, newBalance: targetBalance };
+        }),
+      );
+    } catch (error) {
+      this.logger.error('Failed to set balance:', error);
+      return { success: false, message: 'Set balance failed' };
+    }
+  }
+
+  // Accounts owned by a user, as a subquery for IN (…) filters — the previous
+  // implementations "filtered" by user with non-filtering joins, so the per-user
+  // listings returned the whole bank's rows.
+  private ownedAccountIds(uuid: string) {
+    return this.db
+      .select({ accountId: starBankUserAccounts.accountId })
+      .from(starBankUserAccounts)
+      .where(eq(starBankUserAccounts.uuid, uuid));
+  }
+
+  async findByAccountId(
+    accountId: number,
+    limit: number = 50,
+  ): Promise<StarBankTransaction[]> {
+    try {
+      const toJoin = alias(starBankAccounts, 'to');
+      const fromJoin = alias(starBankAccounts, 'from');
 
       const result = await this.db
-        .selectDistinct({
-          from: starBankTransactions.from,
-          to: starBankTransactions.to,
-          isPayer: eq(starBankTransactions.from, accountId),
+        .select({
+          from: starBankTransactions.fromAccountId,
+          to: starBankTransactions.toAccountId,
+          isPayer: eq(starBankTransactions.fromAccountId, accountId),
           amount: starBankTransactions.amount,
           reason: starBankTransactions.reason,
           fromBalance: starBankTransactions.fromBalance,
@@ -95,39 +366,51 @@ export class StarbankTransactionRepository implements IStarbankTransactionReposi
           fromName: fromJoin.name,
           toType: toJoin.type,
           fromType: fromJoin.type,
-          date: starBankTransactions.date
+          date: starBankTransactions.date,
         })
         .from(starBankTransactions)
-        .innerJoin(toJoin, eq(starBankTransactions.to, toJoin.id))
-        .innerJoin(fromJoin, eq(starBankTransactions.from, fromJoin.id))
-        .leftJoin(starBankUsersAccounts, or(
-          eq(toJoin.id, starBankUsersAccounts.accountId),
-          eq(fromJoin.id, starBankUsersAccounts.accountId)
-        ))
-        .where(or(
-          eq(starBankTransactions.from, accountId),
-          eq(starBankTransactions.to, accountId)
-        ))
+        .innerJoin(toJoin, eq(starBankTransactions.toAccountId, toJoin.id))
+        .innerJoin(
+          fromJoin,
+          eq(starBankTransactions.fromAccountId, fromJoin.id),
+        )
+        .where(
+          or(
+            eq(starBankTransactions.fromAccountId, accountId),
+            eq(starBankTransactions.toAccountId, accountId),
+          ),
+        )
         .limit(limit)
         .orderBy(desc(starBankTransactions.date))
         .execute();
 
       return result.map(this.mapToEntity);
-    } catch (error) {
-      console.error(`Failed to find transactions for account ${accountId}:`, error);
+    } catch (error: any) {
+      this.logger.error(
+        `Failed to find transactions for account ${accountId}:`,
+        error,
+      );
+      // A typed HTTP error (404/403/409…) has to reach the client as itself;
+      // wrapping it in a bare Error turned all of them into 500s.
+      if (error instanceof HttpException) throw error;
       throw new Error(`Failed to find account transactions: ${error.message}`);
     }
   }
 
-  async findByUserUuid(uuid: string, limit: number = 50): Promise<StarBankTransaction[]> {
+  async findByUserUuid(
+    uuid: string,
+    limit: number = 50,
+  ): Promise<StarBankTransaction[]> {
     try {
-      const toJoin = alias(starBankAccounts, "to");
-      const fromJoin = alias(starBankAccounts, "from");
+      const toJoin = alias(starBankAccounts, 'to');
+      const fromJoin = alias(starBankAccounts, 'from');
+      const owned = this.ownedAccountIds(uuid);
 
       const result = await this.db
-        .selectDistinct({
-          from: starBankTransactions.from,
-          to: starBankTransactions.to,
+        .select({
+          from: starBankTransactions.fromAccountId,
+          to: starBankTransactions.toAccountId,
+          isPayer: inArray(starBankTransactions.fromAccountId, owned),
           amount: starBankTransactions.amount,
           reason: starBankTransactions.reason,
           fromBalance: starBankTransactions.fromBalance,
@@ -137,36 +420,47 @@ export class StarbankTransactionRepository implements IStarbankTransactionReposi
           fromName: fromJoin.name,
           toType: toJoin.type,
           fromType: fromJoin.type,
-          date: starBankTransactions.date
+          date: starBankTransactions.date,
         })
         .from(starBankTransactions)
-        .innerJoin(toJoin, eq(starBankTransactions.to, toJoin.id))
-        .innerJoin(fromJoin, eq(starBankTransactions.from, fromJoin.id))
-        .leftJoin(starBankUsersAccounts, or(
-          eq(toJoin.id, starBankUsersAccounts.accountId),
-          eq(fromJoin.id, starBankUsersAccounts.accountId)
-        ))
-        .leftJoin(smartrotomUsers, eq(starBankUsersAccounts.uuid, uuid))
+        .innerJoin(toJoin, eq(starBankTransactions.toAccountId, toJoin.id))
+        .innerJoin(
+          fromJoin,
+          eq(starBankTransactions.fromAccountId, fromJoin.id),
+        )
+        .where(
+          or(
+            inArray(starBankTransactions.fromAccountId, owned),
+            inArray(starBankTransactions.toAccountId, owned),
+          ),
+        )
         .limit(limit)
         .orderBy(desc(starBankTransactions.date))
         .execute();
 
       return result.map(this.mapToEntity);
-    } catch (error) {
-      console.error(`Failed to find transactions for user ${uuid}:`, error);
+    } catch (error: any) {
+      this.logger.error(`Failed to find transactions for user ${uuid}:`, error);
+      // A typed HTTP error (404/403/409…) has to reach the client as itself;
+      // wrapping it in a bare Error turned all of them into 500s.
+      if (error instanceof HttpException) throw error;
       throw new Error(`Failed to find user transactions: ${error.message}`);
     }
   }
 
-  async findTransfersByAccount(accountId: number, limit: number = 10): Promise<StarBankTransaction[]> {
+  async findTransfersByAccount(
+    accountId: number,
+    limit: number = 10,
+  ): Promise<StarBankTransaction[]> {
     try {
-      const toJoin = alias(starBankAccounts, "to");
-      const fromJoin = alias(starBankAccounts, "from");
+      const toJoin = alias(starBankAccounts, 'to');
+      const fromJoin = alias(starBankAccounts, 'from');
 
       const result = await this.db
-        .selectDistinct({
-          from: starBankTransactions.from,
-          to: starBankTransactions.to,
+        .select({
+          from: starBankTransactions.fromAccountId,
+          to: starBankTransactions.toAccountId,
+          isPayer: eq(starBankTransactions.fromAccountId, accountId),
           amount: starBankTransactions.amount,
           reason: starBankTransactions.reason,
           fromBalance: starBankTransactions.fromBalance,
@@ -176,36 +470,54 @@ export class StarbankTransactionRepository implements IStarbankTransactionReposi
           fromName: fromJoin.name,
           toType: toJoin.type,
           fromType: fromJoin.type,
-          date: starBankTransactions.date
+          date: starBankTransactions.date,
         })
         .from(starBankTransactions)
-        .innerJoin(toJoin, eq(starBankTransactions.to, toJoin.id))
-        .innerJoin(fromJoin, eq(starBankTransactions.from, fromJoin.id))
-        .innerJoin(starBankUsersAccounts, or(
-          eq(toJoin.id, starBankUsersAccounts.accountId),
-          eq(fromJoin.id, starBankUsersAccounts.accountId)
-        ))
-        .where(eq(starBankTransactions.type, TransactionType.TRANSFERENCIA))
+        .innerJoin(toJoin, eq(starBankTransactions.toAccountId, toJoin.id))
+        .innerJoin(
+          fromJoin,
+          eq(starBankTransactions.fromAccountId, fromJoin.id),
+        )
+        .where(
+          and(
+            eq(starBankTransactions.type, TransactionType.TRANSFERENCIA),
+            or(
+              eq(starBankTransactions.fromAccountId, accountId),
+              eq(starBankTransactions.toAccountId, accountId),
+            ),
+          ),
+        )
         .limit(limit)
         .orderBy(desc(starBankTransactions.date))
         .execute();
 
       return result.map(this.mapToEntity);
-    } catch (error) {
-      console.error(`Failed to find transfers for account ${accountId}:`, error);
+    } catch (error: any) {
+      this.logger.error(
+        `Failed to find transfers for account ${accountId}:`,
+        error,
+      );
+      // A typed HTTP error (404/403/409…) has to reach the client as itself;
+      // wrapping it in a bare Error turned all of them into 500s.
+      if (error instanceof HttpException) throw error;
       throw new Error(`Failed to find account transfers: ${error.message}`);
     }
   }
 
-  async findTransfersByUser(uuid: string, limit: number = 10): Promise<StarBankTransaction[]> {
+  async findTransfersByUser(
+    uuid: string,
+    limit: number = 10,
+  ): Promise<StarBankTransaction[]> {
     try {
-      const toJoin = alias(starBankAccounts, "to");
-      const fromJoin = alias(starBankAccounts, "from");
+      const toJoin = alias(starBankAccounts, 'to');
+      const fromJoin = alias(starBankAccounts, 'from');
+      const owned = this.ownedAccountIds(uuid);
 
       const result = await this.db
         .select({
-          from: starBankTransactions.from,
-          to: starBankTransactions.to,
+          from: starBankTransactions.fromAccountId,
+          to: starBankTransactions.toAccountId,
+          isPayer: inArray(starBankTransactions.fromAccountId, owned),
           amount: starBankTransactions.amount,
           reason: starBankTransactions.reason,
           fromBalance: starBankTransactions.fromBalance,
@@ -215,37 +527,49 @@ export class StarbankTransactionRepository implements IStarbankTransactionReposi
           fromName: fromJoin.name,
           toType: toJoin.type,
           fromType: fromJoin.type,
-          date: starBankTransactions.date
+          date: starBankTransactions.date,
         })
         .from(starBankTransactions)
-        .innerJoin(toJoin, eq(starBankTransactions.to, toJoin.id))
-        .innerJoin(fromJoin, eq(starBankTransactions.from, fromJoin.id))
-        .innerJoin(starBankUsersAccounts, or(
-          eq(toJoin.id, starBankUsersAccounts.accountId),
-          eq(fromJoin.id, starBankUsersAccounts.accountId)
-        ))
-        .innerJoin(smartrotomUsers, eq(starBankUsersAccounts.uuid, uuid))
-        .where(eq(starBankTransactions.type, TransactionType.TRANSFERENCIA))
+        .innerJoin(toJoin, eq(starBankTransactions.toAccountId, toJoin.id))
+        .innerJoin(
+          fromJoin,
+          eq(starBankTransactions.fromAccountId, fromJoin.id),
+        )
+        .where(
+          and(
+            eq(starBankTransactions.type, TransactionType.TRANSFERENCIA),
+            or(
+              inArray(starBankTransactions.fromAccountId, owned),
+              inArray(starBankTransactions.toAccountId, owned),
+            ),
+          ),
+        )
         .limit(limit)
         .orderBy(desc(starBankTransactions.date))
         .execute();
 
       return result.map(this.mapToEntity);
-    } catch (error) {
-      console.error(`Failed to find transfers for user ${uuid}:`, error);
+    } catch (error: any) {
+      this.logger.error(`Failed to find transfers for user ${uuid}:`, error);
+      // A typed HTTP error (404/403/409…) has to reach the client as itself;
+      // wrapping it in a bare Error turned all of them into 500s.
+      if (error instanceof HttpException) throw error;
       throw new Error(`Failed to find user transfers: ${error.message}`);
     }
   }
 
-  async findByType(type: TransactionType, limit: number = 50): Promise<StarBankTransaction[]> {
+  async findByType(
+    type: TransactionType,
+    limit: number = 50,
+  ): Promise<StarBankTransaction[]> {
     try {
-      const toJoin = alias(starBankAccounts, "to");
-      const fromJoin = alias(starBankAccounts, "from");
+      const toJoin = alias(starBankAccounts, 'to');
+      const fromJoin = alias(starBankAccounts, 'from');
 
       const result = await this.db
         .select({
-          from: starBankTransactions.from,
-          to: starBankTransactions.to,
+          from: starBankTransactions.fromAccountId,
+          to: starBankTransactions.toAccountId,
           amount: starBankTransactions.amount,
           reason: starBankTransactions.reason,
           fromBalance: starBankTransactions.fromBalance,
@@ -255,18 +579,24 @@ export class StarbankTransactionRepository implements IStarbankTransactionReposi
           fromName: fromJoin.name,
           toType: toJoin.type,
           fromType: fromJoin.type,
-          date: starBankTransactions.date
+          date: starBankTransactions.date,
         })
         .from(starBankTransactions)
-        .innerJoin(toJoin, eq(starBankTransactions.to, toJoin.id))
-        .innerJoin(fromJoin, eq(starBankTransactions.from, fromJoin.id))
+        .innerJoin(toJoin, eq(starBankTransactions.toAccountId, toJoin.id))
+        .innerJoin(
+          fromJoin,
+          eq(starBankTransactions.fromAccountId, fromJoin.id),
+        )
         .where(eq(starBankTransactions.type, type))
         .limit(limit)
         .orderBy(desc(starBankTransactions.date));
 
       return result.map(this.mapToEntity);
-    } catch (error) {
-      console.error(`Failed to find transactions by type ${type}:`, error);
+    } catch (error: any) {
+      this.logger.error(`Failed to find transactions by type ${type}:`, error);
+      // A typed HTTP error (404/403/409…) has to reach the client as itself;
+      // wrapping it in a bare Error turned all of them into 500s.
+      if (error instanceof HttpException) throw error;
       throw new Error(`Failed to find transactions by type: ${error.message}`);
     }
   }
@@ -277,7 +607,8 @@ export class StarbankTransactionRepository implements IStarbankTransactionReposi
     return {
       from: dbResult.from,
       to: dbResult.to,
-      isPayer: dbResult.isPayer,
+      // MySQL returns 1/0 for boolean select expressions
+      isPayer: !!dbResult.isPayer,
       amount: dbResult.amount,
       reason: dbResult.reason,
       fromBalance: dbResult.fromBalance,
@@ -289,7 +620,9 @@ export class StarbankTransactionRepository implements IStarbankTransactionReposi
       fromType: dbResult.fromType,
       toType: dbResult.toType,
       displayName: dbResult.isPayer ? dbResult.toName : dbResult.fromName,
-      displayAccountType: dbResult.isPayer ? dbResult.toType : dbResult.fromType
+      displayAccountType: dbResult.isPayer
+        ? dbResult.toType
+        : dbResult.fromType,
     };
   }
 }

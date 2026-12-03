@@ -1,18 +1,11 @@
-"use client"
-import { usePokedexData } from "@/hooks/usePokedexData";
-import { LoadingScreen } from "@/components/smartrotom/Loading";
+import type { ReactNode } from "react"
+import { CatalogScope } from "@/i18n/CatalogScope"
+import ClientLayout from "./layout-client"
 
-export default function RootLayout({
-  children,
-}: Readonly<{
-  children: React.ReactNode;
-}>) {
-
-  const { isLoading } = usePokedexData()
-  if(isLoading) return <LoadingScreen/>
-
-  return (<>
-    {children}
-    </>
-  );
+export default function Layout({ children }: { children: ReactNode }) {
+  return (
+    <CatalogScope prefix="/smartrotom/pokedex">
+      <ClientLayout>{children}</ClientLayout>
+    </CatalogScope>
+  )
 }

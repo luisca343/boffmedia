@@ -1,9 +1,22 @@
-import { Injectable, NotFoundException, ConflictException, BadRequestException, Inject } from '@nestjs/common';
-import { SmartRotomApp } from '@/_db/schema/SmartRotom';
+import {
+  Injectable,
+  NotFoundException,
+  ConflictException,
+  BadRequestException,
+  Inject,
+} from '@nestjs/common';
+import { RotomApp } from '@/_db/schema/SmartRotom';
 import { IUserAppsRepository } from '../repositories/interfaces/user-apps-repository.interface';
 import { IAppsRepository } from '../repositories/interfaces/apps-repository.interface';
-import { APPS_REPOSITORY_TOKEN, USER_APPS_REPOSITORY_TOKEN } from '@api/_utils/repositories/interfaces/repository.token';
-import { AppStatus } from '../enums/app-status.enum';
+import {
+  APPS_REPOSITORY_TOKEN,
+  USER_APPS_REPOSITORY_TOKEN,
+} from '@api/_utils/repositories/interfaces/repository.token';
+import {
+  APP_GRID_SLOTS,
+  firstFreeSlot,
+  isGridSlot,
+} from '../app-grid.constants';
 
 @Injectable()
 export class UserAppsService {
@@ -16,12 +29,15 @@ export class UserAppsService {
 
   // ==================== PLAYER APP MANAGEMENT ====================
 
-  async getAppsForPlayer(uuid: string): Promise<SmartRotomApp[]> {
+  async getAppsForPlayer(uuid: string): Promise<RotomApp[]> {
     this.validateUuid(uuid);
     return this.userAppsRepository.getAppsForPlayer(uuid);
   }
 
-  async addAppToPlayer(uuid: string, appId: number): Promise<{ success: boolean }> {
+  async addAppToPlayer(
+    uuid: string,
+    appId: number,
+  ): Promise<{ success: boolean }> {
     this.validateUuid(uuid);
     this.validateAppId(appId);
 
@@ -30,20 +46,37 @@ export class UserAppsService {
       throw new NotFoundException('App not found');
     }
 
-    if (app.active == AppStatus.INACTIVE) {
+    if (!app.active) {
       throw new BadRequestException('App is inactive');
     }
 
-    const existingUserApp = await this.userAppsRepository.findUserApp(uuid, appId);
+    const existingUserApp = await this.userAppsRepository.findUserApp(
+      uuid,
+      appId,
+    );
     if (existingUserApp) {
       throw new ConflictException('App already added to player');
     }
 
-    const appOrder = await this.userAppsRepository.findByPlayerUuid(uuid);
-    let order = 1;
-    const usedOrders = new Set(appOrder.map(a => a.order));
-    while (usedOrders.has(order) && order <= 36) {
-      order++;
+    // The lowest FREE cell, counting from 0. This scan used to start at 1, which
+    // is why the very first app a player was given landed in the second slot and
+    // cell 0 could only ever be filled by dragging something into it. It also
+    // stopped at 36 while the grid has APP_GRID_SLOTS cells, and on overflow fell
+    // out of the loop and inserted the out-of-range value anyway.
+    // `order` is nullable in the schema, and a null one is not occupying a cell —
+    // it is a row the dock cannot place. Treat it as free so the next add does not
+    // skip a slot on its account.
+    const dock = await this.userAppsRepository.findByPlayerUuid(uuid);
+    const taken = new Set(
+      dock
+        .map((a) => a.order)
+        .filter((o): o is number => o !== null && o !== undefined),
+    );
+    const order = firstFreeSlot(taken);
+    if (order === null) {
+      throw new ConflictException(
+        `The player's dock is full (${APP_GRID_SLOTS} slots)`,
+      );
     }
 
     await this.userAppsRepository.addUserApp(uuid, appId, order);
@@ -51,7 +84,10 @@ export class UserAppsService {
     return { success: true };
   }
 
-  async removeAppFromPlayer(uuid: string, appId: number): Promise<{ success: boolean }> {
+  async removeAppFromPlayer(
+    uuid: string,
+    appId: number,
+  ): Promise<{ success: boolean }> {
     this.validateUuid(uuid);
     this.validateAppId(appId);
 
@@ -66,33 +102,59 @@ export class UserAppsService {
   // ==================== APP ORDERING ====================
 
   async orderAppsForPlayer(
-    order: { id: number | string; order: number }[], 
-    uuid: string
+    order: { id: number | string; order: number }[],
+    uuid: string,
   ): Promise<{ success: boolean }> {
     this.validateUuid(uuid);
-    
+
     if (!order?.length) {
       throw new BadRequestException('Order data is required');
     }
 
-    // Get existing apps for the player
+    // An id the player does not own is ignored, but a bad SLOT is rejected: a cell
+    // outside the grid does not sort last, it makes the app vanish from the dock,
+    // and two apps sharing a cell silently hides one of them. Both used to be
+    // written straight through from the client.
     const existingApps = await this.userAppsRepository.findByPlayerUuid(uuid);
-    const existingAppIds = new Set(existingApps.map(app => app.appId));
+    const existingAppIds = new Set(existingApps.map((app) => app.appId));
+    const validOrder = order.filter((app) =>
+      existingAppIds.has(Number(app.id)),
+    );
 
-    // Filter out any apps that are not in the existing set
-    const validOrder = order.filter(app => existingAppIds.has(Number(app.id)));
-
-    // Update the order of existing apps
+    const claimed = new Set<number>();
     for (const app of validOrder) {
-      await this.userAppsRepository.updateOrder(uuid, Number(app.id), app.order);
+      const slot = Number(app.order);
+      if (!isGridSlot(slot)) {
+        throw new BadRequestException(
+          `Slot ${app.order} is outside the ${APP_GRID_SLOTS}-cell grid`,
+        );
+      }
+      if (claimed.has(slot)) {
+        throw new BadRequestException(`Slot ${slot} was assigned twice`);
+      }
+      claimed.add(slot);
     }
 
-    // Reset order for apps not in the valid order list
-    const validAppIds = validOrder.map(app => Number(app.id));
-    const appsToReset = Array.from(existingAppIds).filter(id => !validAppIds.includes(id));
-    
-    if (appsToReset.length > 0) {
-      await this.userAppsRepository.resetOrderExcept(uuid, appsToReset);
+    for (const app of validOrder) {
+      await this.userAppsRepository.updateOrder(
+        uuid,
+        Number(app.id),
+        Number(app.order),
+      );
+    }
+
+    // Apps the payload left out are compacted into the lowest free cells. They used
+    // to be handed to `resetOrderExcept(uuid, appsToReset)`, which resets everything
+    // NOT in the list it is given — so it wiped the order just written for the apps
+    // that WERE ordered, and parked them at 999, past the end of the grid.
+    const placed = new Set(validOrder.map((app) => Number(app.id)));
+    for (const appId of existingAppIds) {
+      if (placed.has(appId)) continue;
+      const slot = firstFreeSlot(claimed);
+      // Dock full: leave the app where it is rather than move it out of the grid.
+      if (slot === null) break;
+      claimed.add(slot);
+      await this.userAppsRepository.updateOrder(uuid, appId, slot);
     }
 
     return { success: true };

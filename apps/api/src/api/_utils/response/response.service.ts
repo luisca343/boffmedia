@@ -1,15 +1,16 @@
-import { Injectable, HttpStatus, HttpException, Logger } from '@nestjs/common';
+import { Injectable, HttpStatus, HttpException } from '@nestjs/common';
+import { Logger } from 'nestjs-pino';
 
 @Injectable()
 export class ResponseService {
   constructor(private readonly logger: Logger) {}
 
-  logRequest(action: string, data: any) {
-    //this.logger.log(`${action} data:`, data);
+  logRequest(_action: string, _data: any) {
+    //this.logger.log(`${_action} data:`, _data);
   }
 
-  logSuccess(action: string, data: any) {
-    //this.logger.log(`${action} successfully:`, data);
+  logSuccess(_action: string, _data: any) {
+    //this.logger.log(`${_action} successfully:`, _data);
   }
 
   createSuccessResponse(message: string, data: any) {
@@ -21,7 +22,7 @@ export class ResponseService {
     };
   }
 
-  handleError(action: string, error: any, data?: any) {
+  handleError(action: string, error: any, _data?: any) {
     this.logger.error(`Failed to ${action}:`, error.message);
     throw new HttpException(
       {

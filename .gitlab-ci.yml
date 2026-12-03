@@ -1,0 +1,132 @@
+stages:
+  - validate
+  - build
+  - deploy
+
+.node:
+  image: node:22-alpine
+  tags: [docker]
+  cache:
+    key:
+      files: [pnpm-lock.yaml]
+    paths: [.pnpm-store/]
+  before_script:
+    - npm install -g pnpm@10.24.0
+    - pnpm config set store-dir .pnpm-store
+    - pnpm install --frozen-lockfile
+  rules:
+    - if: $CI_COMMIT_TAG
+    - if: $CI_COMMIT_BRANCH == "master"
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+
+lint-typecheck:
+  extends: .node
+  stage: validate
+  script:
+    - pnpm type-check
+    - pnpm lint
+
+test:
+  extends: .node
+  stage: validate
+  script:
+    - pnpm --filter api test --forceExit --coverage
+    - pnpm --filter web test:unit
+    - pnpm --filter desktop test
+    - pnpm --filter @boffmedia/tools-hytale test
+  coverage: '/Lines\s*:\s*(\d+\.?\d*)%/'
+  artifacts:
+    reports:
+      coverage_report:
+        coverage_format: cobertura
+        path: apps/api/coverage/cobertura-coverage.xml
+    expire_in: 7 days
+
+.docker_build:
+  stage: build
+  image: docker:27
+  tags: [docker]
+  variables:
+    DOCKER_HOST: unix:///var/run/docker.sock
+    DOCKER_BUILDKIT: "1"
+  before_script:
+    - printf '%s' "$DOCKERHUB_TOKEN" | docker login -u "$DOCKERHUB_USERNAME" --password-stdin
+
+build-api:
+  extends: .docker_build
+  rules:
+    - if: $CI_COMMIT_TAG
+    - if: $CI_COMMIT_BRANCH == "master"
+      changes:
+        - apps/api/**/*
+        - packages/shared/**/*
+        - packages/pack-schema/**/*
+        - packages/tool-access/**/*
+        - packages/battle-core/**/*
+        - pnpm-lock.yaml
+        - pnpm-workspace.yaml
+  script:
+    - |
+      tag="gitlab-$CI_JOB_ID"
+      image="luisca343/boffmedia-server2:$tag"
+      docker build --label "org.opencontainers.image.revision=$CI_COMMIT_SHA" \
+        --file apps/api/Dockerfile --tag "$image" .
+      docker push "$image"
+      printf 'API_IMAGE_TAG=%s\n' "$tag" > api-image.env
+  artifacts:
+    reports:
+      dotenv: api-image.env
+
+build-web:
+  extends: .docker_build
+  rules:
+    - if: $CI_COMMIT_TAG
+    - if: $CI_COMMIT_BRANCH == "master"
+      changes:
+        - apps/web/**/*
+        - packages/shared/**/*
+        - packages/pack-schema/**/*
+        - packages/tool-access/**/*
+        - packages/battle-core/**/*
+        - packages/ui/**/*
+        - packages/tools/**/*
+        - packages/tailwind-config/**/*
+        - pnpm-lock.yaml
+        - pnpm-workspace.yaml
+  script:
+    - |
+      tag="gitlab-$CI_JOB_ID"
+      image="luisca343/boffmedia-web2:$tag"
+      env_file="$(mktemp)"
+      trap 'rm -f "$env_file"' EXIT
+      sh scripts/deploy/write-web-env.sh "$env_file"
+      config_hash=$(grep '^NEXT_PUBLIC_' "$env_file" | sha256sum | cut -d ' ' -f 1)
+      docker build --label "org.opencontainers.image.revision=$CI_COMMIT_SHA" \
+        --secret "id=web_env,src=$env_file" --build-arg "WEB_CONFIG_HASH=$config_hash" \
+        --file apps/web/Dockerfile --tag "$image" .
+      docker push "$image"
+      printf 'WEB_IMAGE_TAG=%s\n' "$tag" > web-image.env
+  artifacts:
+    reports:
+      dotenv: web-image.env
+
+deploy-production:
+  stage: deploy
+  image: alpine:latest
+  tags: [docker]
+  resource_group: boffmedia-production
+  environment: production
+  needs: [build-api, build-web]
+  rules:
+    - if: $CI_COMMIT_TAG
+      when: manual
+  before_script:
+    - apk add --no-cache openssh-client
+    - install -m 700 -d ~/.ssh
+    - printf '%s' "${SSH_PRIVATE_KEY:?}" | base64 -d > ~/.ssh/deploy_key
+    - chmod 600 ~/.ssh/deploy_key
+    - printf '%s\n' "${DEPLOY_KNOWN_HOSTS:?}" > ~/.ssh/known_hosts
+  script:
+    - |
+      ssh -o BatchMode=yes -o StrictHostKeyChecking=yes -i ~/.ssh/deploy_key "root@${DEPLOY_HOST:?}" \
+        "/opt/scripts/deploy.sh api ${API_IMAGE_TAG:?} && /opt/scripts/deploy.sh discord $API_IMAGE_TAG && /opt/scripts/deploy.sh web ${WEB_IMAGE_TAG:?}"

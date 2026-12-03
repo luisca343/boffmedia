@@ -1,5 +1,4 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { Cron, CronExpression } from '@nestjs/schedule';
 import { TwitchApiService } from './twitch-api.service';
 import { NotificationService } from './notification.service';
 import { TwitchStream } from '../interfaces/twitch-stream.interface';
@@ -37,7 +36,7 @@ export class TwitchMonitorService {
       this.cleanupStreamCache();
 
       this.logger.log('Stream monitoring cycle completed');
-    } catch (error) {
+    } catch (error: any) {
       this.logger.error('Error during stream monitoring cycle', error.stack);
     }
   }
@@ -45,7 +44,10 @@ export class TwitchMonitorService {
   /**
    * Manual trigger for immediate check
    */
-  async checkStreamsNow(): Promise<{ foundStreams: number; notifications: number }> {
+  async checkStreamsNow(): Promise<{
+    foundStreams: number;
+    notifications: number;
+  }> {
     this.logger.log('Manual stream check triggered');
 
     let foundStreams = 0;
@@ -57,7 +59,7 @@ export class TwitchMonitorService {
       notifications = userResults.notifications;
 
       return { foundStreams, notifications };
-    } catch (error) {
+    } catch (error: any) {
       this.logger.error('Error during manual stream check', error.stack);
       throw error;
     }
@@ -66,9 +68,14 @@ export class TwitchMonitorService {
   /**
    * Check streams by monitored users
    */
-  private async checkStreamsByUsers(): Promise<{ foundStreams: number; notifications: number }> {
+  private async checkStreamsByUsers(): Promise<{
+    foundStreams: number;
+    notifications: number;
+  }> {
     if (this.monitoredUsers.length === 0) {
-      this.logger.log('No users to monitor. Add users with addMonitoredUser() method.');
+      this.logger.log(
+        'No users to monitor. Add users with addMonitoredUser() method.',
+      );
       return { foundStreams: 0, notifications: 0 };
     }
 
@@ -76,22 +83,29 @@ export class TwitchMonitorService {
     let notifications = 0;
 
     try {
-      const streams = await this.twitchApiService.getStreamsByUsernames(this.monitoredUsers);
+      const streams = await this.twitchApiService.getStreamsByUsernames(
+        this.monitoredUsers,
+      );
       foundStreams = streams.length;
 
       for (const stream of streams) {
         // Check if stream contains "wingull" in title, tags, or game
         const containsWingull = this.streamContainsWingull(stream);
-        
+
         if (containsWingull) {
           const notificationSent = await this.processStream(stream, 'user');
           if (notificationSent) notifications++;
         } else {
-          this.logger.debug(`Stream ${stream.user_name} does not contain "wingull" - skipping notification`);
+          this.logger.debug(
+            `Stream ${stream.user_name} does not contain "wingull" - skipping notification`,
+          );
         }
       }
-    } catch (error) {
-      this.logger.error('Failed to check streams for monitored users', error.stack);
+    } catch (error: any) {
+      this.logger.error(
+        'Failed to check streams for monitored users',
+        error.stack,
+      );
     }
 
     return { foundStreams, notifications };
@@ -103,26 +117,27 @@ export class TwitchMonitorService {
   private streamContainsWingull(stream: TwitchStream): boolean {
     // Check title for "wingull"
     const titleContains = stream.title?.toLowerCase().includes('wingull');
-    
+
     // Check tags for "wingull"
-    const tagsContain = stream.tags?.some(tag => 
-      tag.toLowerCase().includes('wingull')
+    const tagsContain = stream.tags?.some((tag) =>
+      tag.toLowerCase().includes('wingull'),
     );
-    
+
     // Check if game is exactly "Pixelmon Wingull 2"
-    const gameIsPixelmonWingull = stream.game_name?.toLowerCase() === 'pixelmon wingull 2';
-    
+    const gameIsPixelmonWingull =
+      stream.game_name?.toLowerCase() === 'pixelmon wingull 2';
+
     const result = titleContains || tagsContain || gameIsPixelmonWingull;
-    
+
     if (result) {
       this.logger.log(
         `Stream "${stream.user_name}" contains wingull content - ` +
-        `Title: ${titleContains ? '✓' : '✗'}, ` +
-        `Tags: ${tagsContain ? '✓' : '✗'}, ` +
-        `Game is "Pixelmon Wingull 2": ${gameIsPixelmonWingull ? '✓' : '✗'}`
+          `Title: ${titleContains ? '✓' : '✗'}, ` +
+          `Tags: ${tagsContain ? '✓' : '✗'}, ` +
+          `Game is "Pixelmon Wingull 2": ${gameIsPixelmonWingull ? '✓' : '✗'}`,
       );
     }
-    
+
     return result;
   }
 
@@ -131,7 +146,7 @@ export class TwitchMonitorService {
    */
   private async processStream(
     stream: TwitchStream,
-    source: 'user',
+    _source: 'user',
   ): Promise<boolean> {
     const cacheKey = stream.user_id;
     const existing = this.streamCache.get(cacheKey);
@@ -180,8 +195,10 @@ export class TwitchMonitorService {
   /**
    * Mark streams as offline if they're no longer in the current check
    */
-  private async markStreamsOffline(currentStreamIds: Set<string>): Promise<void> {
-    for (const [userId, cached] of this.streamCache) {
+  private async markStreamsOffline(
+    currentStreamIds: Set<string>,
+  ): Promise<void> {
+    for (const [_userId, cached] of this.streamCache) {
       if (cached.isCurrentlyLive && !currentStreamIds.has(cached.streamId)) {
         // Stream went offline
         cached.isCurrentlyLive = false;
@@ -235,7 +252,9 @@ export class TwitchMonitorService {
     cachedStreams: number;
     liveStreams: number;
   } {
-    const liveStreams = Array.from(this.streamCache.values()).filter(s => s.isCurrentlyLive).length;
+    const liveStreams = Array.from(this.streamCache.values()).filter(
+      (s) => s.isCurrentlyLive,
+    ).length;
 
     return {
       monitoredUsers: this.monitoredUsers,

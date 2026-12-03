@@ -72,3 +72,127 @@
 .animate-appear {
   animation: appear 0.3s ease-out;
 }
+
+/* BSX Plate — aimed (ghost/anticipated damage) amber breathing pulse */
+@keyframes bsx-aim-pulse {
+  0%, 100% { box-shadow: 0 0 0 1px color-mix(in srgb, var(--amber-400) 45%, transparent) inset, 0 0 12px -8px var(--amber-400); }
+  50% { box-shadow: 0 0 0 1px color-mix(in srgb, var(--amber-400) 90%, transparent) inset, 0 0 22px -6px var(--amber-400); }
+}
+
+/* BSX Ring — low-time warning pulse (was referenced but undefined) */
+@keyframes bsx-ring-low {
+  0%, 100% { transform: scale(1); filter: none; }
+  50% { transform: scale(1.06); filter: drop-shadow(0 0 6px var(--rose-500)); }
+}
+
+/* Battle action dock — phase enter (move ↔ switch ↔ team) */
+@keyframes bsx-dock-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+.bsx-dock-in { animation: bsx-dock-in var(--dur) var(--ease) both; }
+
+/* HP plate — brief damage flash when HP drops */
+@keyframes bsx-dmg-flash {
+  0% { filter: brightness(1.7) saturate(1.5); }
+  100% { filter: none; }
+}
+.bsx-dmg-flash { animation: bsx-dmg-flash var(--dur-slow) ease-out both; }
+
+/* End-of-battle banner entrance */
+@keyframes bsx-end-in {
+  from { opacity: 0; transform: scale(.92); }
+  to { opacity: 1; transform: none; }
+}
+.bsx-end-in { animation: bsx-end-in var(--dur-slow) var(--ease) both; }
+
+/* Respect user motion preferences for battle UI flourishes */
+@media (prefers-reduced-motion: reduce) {
+  .bsx-dock-in,
+  .bsx-dmg-flash,
+  .bsx-end-in {
+    animation: none !important;
+  }
+  .animate-pulse {
+    animation: none !important;
+  }
+}
+
+/* System states — floating orbs drift */
+@keyframes floatdrift {
+  0%   { transform: translate(0, 0) scale(1); }
+  100% { transform: translate(4vmax, -3vmax) scale(1.08); }
+}
+
+/* System states — loading ring spin */
+@keyframes sysload-spin {
+  to { transform: rotate(360deg); }
+}
+
+/* System states — logo pulse */
+@keyframes sysload-pulse {
+  0%,100% { transform: scale(1); opacity: 0.78; }
+  50% { transform: scale(1.09); opacity: 1; }
+}
+
+/* System states — bouncing dots */
+@keyframes sysload-bounce {
+  0%,100% { opacity: 0.25; transform: translateY(0); }
+  50% { opacity: 1; transform: translateY(-3px); }
+}
+
+/* System states — indeterminate progress bar slide */
+@keyframes sysload-slide {
+  0% { transform: translateX(-120%); }
+  100% { transform: translateX(320%); }
+}
+
+/* System states — pulsing dot (maintenance/coming-soon pill) */
+@keyframes pulse-dot {
+  0%,100% { opacity: 0.5; }
+  50% { opacity: 1; }
+}
+
+/* System states theater — entrance animation */
+@keyframes statetheater-in {
+  from { opacity: 0; transform: translateY(8px); }
+}
+
+/* Boffmedia — popover/notification enter, live dot, topbar pulse, marquee.
+   (spinner, pulse, ticker marquee moved to @boffmedia/tailwind-config/base.css) */
+@keyframes bm-nd-pop { from { opacity: 0; transform: translateY(-5px); } }
+@keyframes bm-nd-item { from { opacity: 0; transform: translateY(-4px); } }
+@keyframes bm-livedot {
+  0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--ok) 55%, transparent); }
+  50% { box-shadow: 0 0 0 5px transparent; }
+}
+@keyframes bm-topbar-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.78; } }
+@keyframes bm-marquee { to { transform: translateX(-50%); } }
+
+/* Boffmedia landing — hero art drop, float pulse, chapter progress */
+@keyframes bm-drop { to { top: 110%; } }
+@keyframes bm-float-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
+@keyframes bm-prog { from { width: 0; } to { width: 100%; } }
+
+/* Boffmedia landing «Travesía» — atmosphere blink/spin, hero bob + ignition drop,
+   spine current flow, pulse/arrival ping */
+@keyframes lv4-blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.25; } }
+@keyframes lv4-spin { to { transform: rotate(360deg); } }
+@keyframes tv-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
+@keyframes tv-drop { 0% { transform: translateY(-18px); opacity: 0; } 25% { opacity: 1; } 100% { transform: translateY(118px); opacity: 0; } }
+@keyframes tv-flow { to { background-position: 0 36px; } }
+@keyframes tv-ping { 0% { transform: translate(-50%, -50%) scale(0.4); opacity: 0.9; } 100% { transform: translate(-50%, -50%) scale(1.5); opacity: 0; } }
+
+/* Schematic Compat — iso stage float + bulk-rules sheet in */
+@keyframes schfloat { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-7px); } }
+@keyframes schfade { from { opacity: 0; } }
+@keyframes schslide { from { transform: translateX(30px); opacity: 0; } }
+
+/* Datakit — round stepper live pulse + toast slide-up */
+@keyframes dk-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
+@keyframes dk-toastin { from { transform: translate(-50%, 10px); opacity: 0; } }
+
+@keyframes mh-shimmer {
+  from { background-position: 180% 0; }
+  to { background-position: -40% 0; }
+}

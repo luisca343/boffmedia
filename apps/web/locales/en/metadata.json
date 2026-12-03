@@ -1,0 +1,350 @@
+{
+  "pageMeta": {
+    "changelog": {
+      "title": "What's new - Boffmedia",
+      "description": "Boffmedia changes, improvements and new features."
+    },
+    "foro": {
+      "index": {
+        "title": "Forum · Boffmedia",
+        "description": "Discussion, questions and strategy with the Boffmedia community."
+      },
+      "categoria": {
+        "title": "Board · Forum · Boffmedia",
+        "description": "Threads and discussions on this board."
+      },
+      "hilo": {
+        "title": "Thread · Forum · Boffmedia",
+        "description": "Thread detail: posts and replies from the community."
+      }
+    },
+    "perfil": {
+      "publico": {
+        "title": "Profile · Boffmedia",
+        "description": "Public profile: achievements, stats and recent activity."
+      },
+      "propio": {
+        "title": "My profile · Boffmedia",
+        "description": "Manage your account, avatar and linked accounts."
+      }
+    },
+    "comunidad": {
+      "index": {
+        "title": "Community · Boffmedia",
+        "description": "Tournaments, leaderboards, achievements and the Boffmedia Discord community."
+      },
+      "clasificacion": {
+        "title": "Global leaderboard · Boffmedia",
+        "description": "The ranking of the whole Boffmedia community: points, medals and achievements."
+      },
+      "logros": {
+        "title": "Achievements · Boffmedia",
+        "description": "The full catalogue of Boffmedia community achievements and medals."
+      },
+      "calendario": {
+        "title": "Calendar · Boffmedia",
+        "description": "Every Boffmedia community event, sorted by date."
+      }
+    },
+    "auth": {
+      "entrar": {
+        "title": "Sign in · Boffmedia",
+        "description": "Sign in or create your Boffmedia account."
+      },
+      "recuperar": {
+        "title": "Recover password · Boffmedia",
+        "description": "Get a link to reset your Boffmedia password."
+      },
+      "restablecer": {
+        "title": "Reset password · Boffmedia",
+        "description": "Choose a new password for your Boffmedia account."
+      },
+      "verificarEmail": {
+        "title": "Verify email · Boffmedia",
+        "description": "Verify your Boffmedia email address."
+      }
+    },
+    "eventos": {
+      "index": {
+        "title": "Events · Boffmedia",
+        "description": "Tournaments, challenges and seasons from the Boffmedia community."
+      },
+      "detalle": {
+        "title": "Event · Boffmedia",
+        "description": "Event detail: achievements, participants and standings."
+      },
+      "sugerir": {
+        "title": "Suggest an event · Boffmedia",
+        "description": "Pitch an event for the Boffmedia community."
+      },
+      "invitacion": {
+        "title": "Redeem an invitation · Boffmedia",
+        "description": "Join a private Boffmedia event with an invitation code."
+      }
+    },
+    "juegos": {
+      "index": {
+        "title": "Games · Boffmedia",
+        "description": "Every game on the Boffmedia platform."
+      },
+      "detalle": {
+        "title": "Game · Boffmedia",
+        "description": "Game detail and its events."
+      }
+    },
+    "herramientas": {
+      "battlesim": {
+        "title": "Battlesim",
+        "description": "Pokémon battle simulator — play against the AI, PvP or on Showdown."
+      },
+      "mewgenics": {
+        "title": "Mewgenics Codex",
+        "description": "The complete Mewgenics database: items, bestiary, abilities, passives, statuses, events, classes and maps.",
+        "builder": {
+          "title": "Mewgenics Cat Builder",
+          "description": "Build and customize your own cat from Mewgenics parts, palettes, and poses"
+        }
+      },
+      "steamfree": {
+        "title": "Free on Steam",
+        "description": "Every game Steam is giving away at 100 % off right now, with a live countdown to claim each one."
+      },
+      "sorteos": {
+        "title": "Giveaways",
+        "description": "Quick draw: paste your entrant list and pick winners instantly."
+      },
+      "keys": {
+        "title": "Steam keys",
+        "description": "The community's Steam key catalogue for giveaways and handouts."
+      },
+      "biblioteca": {
+        "title": "Library",
+        "description": "Game catalogue by console and region."
+      },
+      "myrient": {
+        "title": "Myrient",
+        "description": "Browse and search the Myrient catalogue."
+      },
+      "manga": {
+        "title": "Manga reader",
+        "description": "Read the chapters downloaded into the Boffmedia library."
+      },
+      "mangaLibrary": {
+        "title": "Manga library",
+        "description": "Downloaded series, status and available chapters."
+      },
+      "pmdsky": {
+        "title": "PMD Sky",
+        "description": "Pokémon Mystery Dungeon: Explorers of Sky tool."
+      },
+      "mhwildsPlanner": {
+        "title": "Build planner",
+        "description": "Build Monster Hunter Wilds sets: weapons, armour, charms and decorations."
+      },
+      "mhwildsMonsters": {
+        "title": "Bestiary",
+        "description": "Every Monster Hunter Wilds monster: weaknesses, parts and materials."
+      },
+      "mhwildsTree": {
+        "title": "Weapon tree",
+        "description": "The full upgrade tree for every Monster Hunter Wilds weapon class."
+      },
+      "mhwildsArmor": {
+        "title": "Armor sets",
+        "description": "Browse Monster Hunter Wilds armor sets and calculate their materials."
+      },
+      "mhwildsWishlist": {
+        "title": "Material checklist",
+        "description": "Calculate materials and zenny for everything you want to craft in Monster Hunter Wilds."
+      },
+      "schematicViewer": {
+        "title": "Schematic viewer",
+        "description": "Open and explore Minecraft schematics in 3D."
+      },
+      "seedFinder": {
+        "title": "Seed finder",
+        "description": "Evaluate a Minecraft seed's world generation in your browser, with your own datapacks."
+      },
+      "schematicCompat": {
+        "title": "Schematic compatibility",
+        "description": "Check whether a Minecraft schematic works on another version."
+      },
+      "tcgpocket": {
+        "title": "TCG Pocket",
+        "description": "Collection, packs, cards and battles from Pokémon TCG Pocket."
+      },
+      "tcgpocketCartas": {
+        "title": "Cards · TCG Pocket",
+        "description": "Browse every Pokémon TCG Pocket card by series and set."
+      },
+      "tcgpocketCarta": {
+        "title": "Card · TCG Pocket",
+        "description": "Card detail: attacks, rarity and set."
+      },
+      "tcgpocketColeccion": {
+        "title": "My collection · TCG Pocket",
+        "description": "Track the cards you own and the ones you are missing."
+      },
+      "tcgpocketCombates": {
+        "title": "Battles · TCG Pocket",
+        "description": "Pokémon TCG Pocket battles."
+      },
+      "tcgpocketGaleria": {
+        "title": "Galleries · TCG Pocket",
+        "description": "The collections the community has on show."
+      },
+      "tcgpocketGaleriaUsuario": {
+        "title": "Gallery · TCG Pocket",
+        "description": "The cards this trainer has on show."
+      },
+      "tcgpocketSobres": {
+        "title": "Packs · TCG Pocket",
+        "description": "Open packs from every Pokémon TCG Pocket set."
+      },
+      "tcgpocketSobre": {
+        "title": "Set packs · TCG Pocket",
+        "description": "Open packs from this Pokémon TCG Pocket set."
+      },
+      "vgcDamageCalculator": {
+        "title": "Damage calculator",
+        "description": "Instant VGC and singles damage ranges, with shareable links."
+      },
+      "vgcMeta": {
+        "title": "Meta analysis",
+        "description": "Usage, trends and per-species detail of the VGC meta."
+      },
+      "vgcMetaEspecie": {
+        "title": "Species · Meta analysis",
+        "description": "Usage, spreads, moves, items and common teammates."
+      },
+      "vgcSpeed": {
+        "title": "Speed tiers",
+        "description": "Compare VGC speeds across nature, EVs, item and modifiers."
+      },
+      "vgcTracker": {
+        "title": "VGC Tracker",
+        "description": "Log your VGC games and analyse your performance."
+      },
+      "vgcTrackerSesion": {
+        "title": "Session · VGC Tracker",
+        "description": "Games, series and statistics for this session."
+      },
+      "vgcTrackerPartida": {
+        "title": "Game · VGC Tracker",
+        "description": "Game detail: teams, result and notes."
+      },
+      "vgcTrackerSerie": {
+        "title": "Series · VGC Tracker",
+        "description": "Series detail and its games."
+      },
+      "battlesimPlay": {
+        "title": "Play · Battlesim",
+        "description": "Battle the AI in the Boffmedia simulator."
+      },
+      "battlesimPvp": {
+        "title": "PvP · Battlesim",
+        "description": "Create or join a room and battle another trainer."
+      },
+      "battlesimPvpSala": {
+        "title": "PvP room · Battlesim",
+        "description": "PvP battle in progress."
+      },
+      "battlesimReplay": {
+        "title": "Replays · Battlesim",
+        "description": "Watch saved battles again."
+      },
+      "battlesimReplayDetalle": {
+        "title": "Replay · Battlesim",
+        "description": "Play this battle back turn by turn."
+      },
+      "battlesimShowdown": {
+        "title": "Showdown · Battlesim",
+        "description": "Connect to Pokémon Showdown from Boffmedia."
+      },
+      "battlesimShowdownSala": {
+        "title": "Showdown room · Battlesim",
+        "description": "Showdown battle in progress."
+      }
+    },
+    "smartrotom": {
+      "changelog": {
+        "title": "What's new - SmartRotom",
+        "description": "SmartRotom changes and improvements."
+      },
+      "index": {
+        "title": "SmartRotom",
+        "description": "SmartRotom"
+      },
+      "arcade": {
+        "title": "Arcade · SmartRotom",
+        "description": "Minigames, daily streak and crates from the SmartRotom server."
+      }
+    },
+    "app": {
+      "index": {
+        "title": "Boffmedia App · Boffmedia",
+        "description": "Download Boffmedia App: install, update and launch the community Minecraft packs, with the Boffmedia tools built in."
+      },
+      "autorizar": {
+        "title": "Authorize the app · Boffmedia",
+        "description": "Approve a Boffmedia App sign-in with your Boffmedia account."
+      }
+    },
+    "torneos": {
+      "index": {
+        "title": "Tournaments · Boffmedia",
+        "description": "Elimination brackets, leagues, groups and standings from the Boffmedia community."
+      },
+      "detalle": {
+        "title": "Tournament · Boffmedia",
+        "description": "Tournament detail: rules, prizes, entrants and bracket."
+      },
+      "partida": {
+        "title": "Match · Tournaments · Boffmedia",
+        "description": "Your match: report the result and talk to your opponent."
+      }
+    },
+    "contacto": {
+      "index": {
+        "title": "Contact · Boffmedia",
+        "description": "Get in touch: questions, issues and collaborations with Boffmedia."
+      }
+    },
+    "admin": {
+      "index": {
+        "title": "Administration · Boffmedia",
+        "description": "Boffmedia administration console."
+      }
+    },
+    "wingull": {
+      "index": {
+        "title": "Pixelmon Wingull · Boffmedia",
+        "description": "Boffmedia's Pixelmon server: information, towns and how to join."
+      },
+      "pueblos": {
+        "title": "Towns · Pixelmon Wingull",
+        "description": "Every town on the Pixelmon Wingull server."
+      },
+      "pueblo": {
+        "title": "Town · Pixelmon Wingull",
+        "description": "Town detail: residents, plots and economy."
+      },
+      "invitacion": {
+        "title": "Invite · Pixelmon Wingull",
+        "description": "Redeem your invite to join Pixelmon Wingull."
+      }
+    },
+    "home": {
+      "index": {
+        "title": "Boffmedia",
+        "description": "A gaming community: competitive tools, tournaments, Minecraft servers, giveaways and a season always in motion."
+      }
+    },
+    "showdownDebug": {
+      "index": {
+        "title": "Showdown console · Boffmedia",
+        "description": "Debug console for the Pokémon Showdown proxy. Administrators only."
+      }
+    }
+  }
+}

@@ -1,11 +1,15 @@
-import { Injectable } from '@nestjs/common';
+import { HttpException, Injectable } from '@nestjs/common';
 import axios, { AxiosResponse } from 'axios';
 import { WingullBalanceDto } from '../dto/wingull-balance.dto';
 import { IWingullEconomyRepository } from './interfaces/wingull-economy.repository.interface';
+import { Logger } from 'nestjs-pino';
+import { env } from '@/config/env';
 
 @Injectable()
 export class WingullEconomyRepository implements IWingullEconomyRepository {
-  private readonly WINGULL_API_BASE_URL = process.env.WINGULL_API;
+  constructor(private readonly logger: Logger) {}
+
+  private readonly WINGULL_API_BASE_URL = env.WINGULL_API;
   private readonly DEFAULT_TIMEOUT = 10000;
 
   async updateBalanceInAPI(balanceData: WingullBalanceDto): Promise<any> {
@@ -20,12 +24,15 @@ export class WingullEconomyRepository implements IWingullEconomyRepository {
           timeout: this.DEFAULT_TIMEOUT,
           headers: {
             'Content-Type': 'application/json',
-          }
-        }
+          },
+        },
       );
       return response.data.data;
-    } catch (error) {
-      console.error('Failed to update balance in WINGULL API:', error);
+    } catch (error: any) {
+      this.logger.error('Failed to update balance in WINGULL API:', error);
+      // A typed HTTP error (404/403/409…) has to reach the client as itself;
+      // wrapping it in a bare Error turned all of them into 500s.
+      if (error instanceof HttpException) throw error;
       throw new Error(`Balance update failed: ${error.message}`);
     }
   }
@@ -45,12 +52,18 @@ export class WingullEconomyRepository implements IWingullEconomyRepository {
           timeout: this.DEFAULT_TIMEOUT,
           headers: {
             'Content-Type': 'application/json',
-          }
-        }
+          },
+        },
       );
       return response.data.data;
-    } catch (error) {
-      console.error(`Failed to get current balance for UUID ${uuid}:`, error);
+    } catch (error: any) {
+      this.logger.error(
+        `Failed to get current balance for UUID ${uuid}:`,
+        error,
+      );
+      // A typed HTTP error (404/403/409…) has to reach the client as itself;
+      // wrapping it in a bare Error turned all of them into 500s.
+      if (error instanceof HttpException) throw error;
       throw new Error(`Current balance retrieval failed: ${error.message}`);
     }
   }
@@ -70,12 +83,15 @@ export class WingullEconomyRepository implements IWingullEconomyRepository {
           timeout: this.DEFAULT_TIMEOUT,
           headers: {
             'Content-Type': 'application/json',
-          }
-        }
+          },
+        },
       );
       return response.data.data;
-    } catch (error) {
-      console.error(`Failed to get money for UUID ${uuid}:`, error);
+    } catch (error: any) {
+      this.logger.error(`Failed to get money for UUID ${uuid}:`, error);
+      // A typed HTTP error (404/403/409…) has to reach the client as itself;
+      // wrapping it in a bare Error turned all of them into 500s.
+      if (error instanceof HttpException) throw error;
       throw new Error(`Money retrieval failed: ${error.message}`);
     }
   }

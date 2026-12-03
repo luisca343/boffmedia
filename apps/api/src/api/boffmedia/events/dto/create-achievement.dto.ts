@@ -1,91 +1,87 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { IsString, IsInt, IsOptional, Min, MaxLength, IsEnum } from 'class-validator';
+import {
+  IsString,
+  IsInt,
+  IsOptional,
+  Min,
+  MaxLength,
+  IsEnum,
+} from 'class-validator';
 
-export class CreateAchievementDto {
-  @ApiProperty({ 
+export class CreateEventAchievementDto {
+  @ApiProperty({
     description: 'The name of the achievement',
-    example: 'First Kill'
+    example: 'First Kill',
   })
   @IsString()
   @MaxLength(255)
   name: string;
 
-  @ApiProperty({ 
+  @ApiProperty({
     description: 'The description of the achievement',
-    example: 'Get your first kill in the game'
+    example: 'Get your first kill in the game',
   })
   @IsString()
   description: string;
 
-  @ApiProperty({ 
+  @ApiProperty({
     description: 'The icon path',
-    example: '/icons/first-kill.png'
+    example: '/icons/first-kill.png',
   })
   @IsString()
   @MaxLength(500)
   icon: string;
 
-  @ApiProperty({ 
+  @ApiProperty({
     description: 'Points awarded for this achievement',
-    example: 100
+    example: 100,
   })
   @IsInt()
   @Min(0)
   points: number;
 
-  @ApiProperty({ 
+  @ApiProperty({
     description: 'Maximum progress needed to complete achievement',
-    example: 1
+    example: 1,
   })
   @IsInt()
   @Min(1)
   maxProgress: number;
 
-  @ApiProperty({ 
+  // Required: both columns are NOT NULL with no default, so an omitted value
+  // would die as a 500 on insert instead of a 400 here.
+  @ApiProperty({
     description: 'Type of item',
     enum: ['achievement', 'medal'],
     example: 'achievement',
-    required: false
   })
-  @IsOptional()
   @IsEnum(['achievement', 'medal'])
-  itemType?: 'achievement' | 'medal';
+  itemType: 'achievement' | 'medal';
 
-  @ApiProperty({ 
+  @ApiProperty({
     description: 'Category of the achievement',
     enum: ['competition', 'challenge', 'participation', 'achievement'],
     example: 'achievement',
-    required: false
   })
-  @IsOptional()
-  @IsEnum(['competition', 'challenge', 'participation'])
-  category?: 'competition' | 'challenge' | 'participation';
+  @IsEnum(['competition', 'challenge', 'participation', 'achievement'])
+  category: 'competition' | 'challenge' | 'participation' | 'achievement';
 
-  @ApiProperty({ 
+  @ApiProperty({
     description: 'Rarity of the achievement',
     enum: ['bronze', 'silver', 'gold', 'platinum', 'diamond'],
     example: 'bronze',
-    required: false
+    required: false,
   })
   @IsOptional()
   @IsEnum(['bronze', 'silver', 'gold', 'platinum', 'diamond'])
   rarity?: 'bronze' | 'silver' | 'gold' | 'platinum' | 'diamond';
 
-  @ApiProperty({ 
+  @ApiProperty({
     description: 'Display order',
     example: 1,
-    required: false
+    required: false,
   })
   @IsOptional()
   @IsInt()
   order?: number;
-
-  @ApiProperty({ 
-    description: 'Whether the achievement is active',
-    example: 1,
-    required: false
-  })
-  @IsOptional()
-  @IsInt()
-  active?: number;
 }

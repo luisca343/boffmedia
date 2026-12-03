@@ -1,56 +1,54 @@
-import React from "react"
 import { getTranslations } from "next-intl/server"
 import { PokemonService } from "@/services/api/smartrotom/pokemonService"
-import { InformationCircleIcon } from "@heroicons/react/24/outline"
+import { InfoIcon } from "@boffmedia/ui"
 import { TreeRenderer } from "./TreeRenderer"
-import { PokemonSpriteLink } from "../../../_components/PokemonSprite"
+import { EvoNodeCard } from "./EvoNodeCard"
 
-export async function EvoTree({params}: {params: {id: string}}) {
-  const {tree, depth} = (await PokemonService.getEvoTree(parseInt(params.id))).data!
-  const t = await getTranslations("");
+export async function EvoTree({ params }: { params: { id: string; form?: string } }) {
+  const currentDex = parseInt(params.id)
+  const t = await getTranslations("pokedex")
 
-  
-  let baseForm = null;
-  const firstKey = Object.keys(tree)[0];
-  if (firstKey) {
-    const node = tree[firstKey];
-    baseForm = {
-      key: firstKey,
-      dex: node.dex,
-      form: firstKey.split('_')[1] || 'base',
-      spriteUrl: node.spriteUrl,
-    };
+  // An HTTP error resolves to `{ success: false }`; destructuring `.data!` off it throws
+  // and takes the whole entry route down with it.
+  const res = await PokemonService.getEvoTree(currentDex)
+  if (!res.success || !res.data) {
+    return (
+      <div className="flex items-center justify-center gap-2 border-y border-white/[0.06] py-5 text-base text-pk-surface-300">
+        <InfoIcon className="h-5 w-5" />
+        <span>{t("evoTree.loadError")}</span>
+      </div>
+    )
   }
-  
-  const hasEvolutions = depth > 1;
+  const { tree, depth } = res.data
 
-  return (
-    <div className="text-surface-50 flex justify-center overflow-x-auto pb-4">
-      <div className="min-w-[700px]">
-        {hasEvolutions ? (
-          <TreeRenderer tree={tree} t={t} />
-        ) : (
-          <div className="h-full flex-col justify-center items-center text-center rounded-lg m-2 bg-surface-700/20 p-6 border border-surface-600/30">
-            {baseForm && (
-              <div className="flex justify-center mb-4">
-                <PokemonSpriteLink
-                  id={baseForm.dex}
-                  form={baseForm.form}
-                  palette="none"
-                  width={120}
-                  height={120}
-                  hide={true}
-                  displayName={true}
-                />
-              </div>
-            )}
-            <div className="flex items-center justify-center gap-2 text-xl text-surface-300">
-              <InformationCircleIcon className="h-6 w-6" />
-              <span className="text-shadow-border1">Este Pokémon no tiene evoluciones</span>
-            </div>
+  let baseForm = null
+  const firstKey = Object.keys(tree)[0]
+  if (firstKey) {
+    const node = tree[firstKey]
+    baseForm = { dex: node.dex, form: firstKey.split("_")[1] || "base" }
+  }
+
+  const hasEvolutions = depth > 1
+
+  if (!hasEvolutions) {
+    return (
+      <div className="flex flex-col items-center justify-center text-center border-y border-white/[0.06] py-5">
+        {baseForm && (
+          <div className="flex justify-center mb-4">
+            <EvoNodeCard dex={baseForm.dex} form={baseForm.form} current={baseForm.dex === currentDex} />
           </div>
         )}
+        <div className="flex items-center justify-center gap-2 text-base text-pk-surface-300">
+          <InfoIcon className="h-5 w-5" />
+          <span>{t("evoTree.noEvolution")}</span>
+        </div>
       </div>
+    )
+  }
+
+  return (
+    <div className="overflow-x-auto p-2">
+      <TreeRenderer tree={tree} t={t} currentDex={currentDex} currentForm={params.form ?? "base"} />
     </div>
   )
 }

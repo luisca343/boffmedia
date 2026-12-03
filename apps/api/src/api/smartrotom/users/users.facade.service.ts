@@ -1,10 +1,11 @@
 import { Injectable } from '@nestjs/common';
 import { UsersService, UserCreationResult } from './services/users.service';
-import { SmartRotomUser } from '@/_db/schema/SmartRotom';
+import { RotomUser } from '@/_db/schema/SmartRotom';
 import { CreateSmartrotomUserDto } from './dto/create-user.dto';
 import { UpdateSmartrotomUserDto } from './dto/update-user.dto';
 import { StarbankFacadeService } from '../starbank/starbank.facade.service';
 import { ChatappFacadeService } from '../chatapp/chatapp.facade.service';
+import { Logger } from 'nestjs-pino';
 
 export interface UserInitializationData {
   uuid: string;
@@ -13,48 +14,55 @@ export interface UserInitializationData {
 }
 
 export interface InitializationResult {
-  user: SmartRotomUser;
+  user: RotomUser;
   accounts: any[];
   isNewUser: boolean;
   isNewAccount: boolean;
 }
 
 export interface UserWithAccounts {
-  user: SmartRotomUser;
+  user: RotomUser;
   accounts: any[];
 }
 
 @Injectable()
 export class UsersFacadeService {
   constructor(
+    private readonly logger: Logger,
+
     private readonly usersService: UsersService,
     private readonly starbankService: StarbankFacadeService,
-    private readonly chatAppService: ChatappFacadeService
+    private readonly chatAppService: ChatappFacadeService,
   ) {}
 
   // ==================== USER MANAGEMENT ====================
 
-  async getAllUsers(): Promise<SmartRotomUser[]> {
+  async getAllUsers(): Promise<RotomUser[]> {
     return this.usersService.getAllUsers();
   }
 
-  async getUserById(id: number): Promise<SmartRotomUser> {
+  async getUserById(id: number): Promise<RotomUser> {
     return this.usersService.getUserById(id);
   }
 
-  async getUserByUuid(uuid: string): Promise<SmartRotomUser | null> {
+  async getUserByUuid(uuid: string): Promise<RotomUser | null> {
     return this.usersService.getUserByUuid(uuid);
   }
 
-  async createUser(createUserDto: CreateSmartrotomUserDto): Promise<SmartRotomUser> {
+  async createUser(createUserDto: CreateSmartrotomUserDto): Promise<RotomUser> {
     return this.usersService.createUser(createUserDto);
   }
 
-  async findOrCreateUser(createUserDto: CreateSmartrotomUserDto): Promise<UserCreationResult> {
+  async findOrCreateUser(
+    createUserDto: CreateSmartrotomUserDto,
+  ): Promise<UserCreationResult> {
     return this.usersService.findOrCreateUser(createUserDto);
   }
 
-  async updateUser(id: number, updateUserDto: UpdateSmartrotomUserDto): Promise<SmartRotomUser> {
+  async updateUser(
+    id: number,
+    updateUserDto: UpdateSmartrotomUserDto,
+  ): Promise<RotomUser> {
     return this.usersService.updateUser(id, updateUserDto);
   }
 
@@ -64,16 +72,18 @@ export class UsersFacadeService {
 
   // ==================== INTEGRATED OPERATIONS ====================
 
-  async initializeUserAndAccounts(data: UserInitializationData): Promise<InitializationResult> {
+  async initializeUserAndAccounts(
+    data: UserInitializationData,
+  ): Promise<InitializationResult> {
     // Find or create user
     const userResult = await this.usersService.findOrCreateUser({
       uuid: data.uuid,
       username: data.username,
-      world: data.world
+      world: data.world,
     });
 
     // Check existing accounts
-    let accounts = await this.starbankService.getAccounts(data.uuid);
+    const accounts = await this.starbankService.getAccounts(data.uuid);
     let isNewAccount = false;
 
     // Create main StarBank account if none exist
@@ -82,23 +92,34 @@ export class UsersFacadeService {
       isNewAccount = true;
 
       const mainAccount = await this.starbankService.getMainAccount(data.uuid);
-      await this.starbankService.transferFromSystem(mainAccount.id, 1000, 'Ingreso de Bienvenida');
-      console.log(`Welcome bonus credited to user ${data.uuid}`);
+      await this.starbankService.transferFromSystem(
+        mainAccount!.id,
+        1000,
+        'Ingreso de Bienvenida',
+      );
+      this.logger.log(`Welcome bonus credited to user ${data.uuid}`);
     }
 
     // Create saved messages chat (non-blocking)
     try {
-      await this.chatAppService.createChat({player: data.uuid, users: [], name: 'Mensajes Guardados'});
-      console.log(`Saved Messages chat created for user ${data.uuid}`);
-    } catch (error) {
-      console.warn(`Failed to create Saved Messages chat for user ${data.uuid}, continuing anyway:`, error.message);
+      await this.chatAppService.createChat({
+        player: data.uuid,
+        users: [],
+        name: 'Mensajes Guardados',
+      });
+      this.logger.log(`Saved Messages chat created for user ${data.uuid}`);
+    } catch (error: any) {
+      this.logger.warn(
+        `Failed to create Saved Messages chat for user ${data.uuid}, continuing anyway:`,
+        error.message,
+      );
     }
 
     return {
       user: userResult.user,
       accounts: accounts || [],
       isNewUser: userResult.isNew,
-      isNewAccount
+      isNewAccount,
     };
   }
 
@@ -112,17 +133,21 @@ export class UsersFacadeService {
 
     return {
       user,
-      accounts: accounts || []
+      accounts: accounts || [],
     };
   }
 
   // ==================== BATCH OPERATIONS ====================
 
-  async getMultipleUsers(uuids: string[]): Promise<{ [uuid: string]: SmartRotomUser | null }> {
+  async getMultipleUsers(
+    uuids: string[],
+  ): Promise<{ [uuid: string]: RotomUser | null }> {
     return this.usersService.getMultipleUsers(uuids);
   }
 
-  async getMultipleUsersWithAccounts(uuids: string[]): Promise<{ [uuid: string]: UserWithAccounts | null }> {
+  async getMultipleUsersWithAccounts(
+    uuids: string[],
+  ): Promise<{ [uuid: string]: UserWithAccounts | null }> {
     const results: { [uuid: string]: UserWithAccounts | null } = {};
 
     // Process in batches to avoid overwhelming the system
@@ -134,8 +159,11 @@ export class UsersFacadeService {
         try {
           const userWithAccounts = await this.getUserWithAccounts(uuid);
           return { uuid, result: userWithAccounts };
-        } catch (error) {
-          console.error(`Failed to get user with accounts for ${uuid}:`, error);
+        } catch (error: any) {
+          this.logger.error(
+            `Failed to get user with accounts for ${uuid}:`,
+            error,
+          );
           return { uuid, result: null };
         }
       });
@@ -158,13 +186,13 @@ export class UsersFacadeService {
     usersWithoutAccounts: number;
   }> {
     const totalUsers = await this.usersService.getUserCount();
-    
+
     // This would need more sophisticated querying for accurate counts
     // For now, return basic stats
     return {
       totalUsers,
       usersWithAccounts: 0, // Would need to implement
-      usersWithoutAccounts: 0 // Would need to implement
+      usersWithoutAccounts: 0, // Would need to implement
     };
   }
 

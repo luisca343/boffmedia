@@ -1,5 +1,5 @@
-import { PokemonW, SuccessResponse, TaxiStop, TeleportPlayerDto, Weather, Performance } from '@boffmedia/shared';
-import { wingullGET, wingullPOST, ApiResponse, rotomPOST } from '@/services/boffAPI';
+import { PlayerStats, PokemonW, Region, SuccessResponse, TaxiStop, TeleportPlayerDto, Weather, Performance } from '@boffmedia/shared';
+import { wingullGET, wingullAuthedGET, wingullPOST, ApiResponse, rotomPOST } from '@/services/boffAPI';
 import { 
     BattleTeamData, 
     BattleTeam, 
@@ -9,22 +9,8 @@ import {
 
 
 
-export type Region = {
-    name: string;
-    players: number;
-    status: string;
-};
-
-export type PlayerStats = {
-    uuid: string;
-    username: string;
-    level: number;
-    experience: number;
-    playtime: number;
-    badges: number;
-    pokemonCaught: number;
-    pokemonSeen: number;
-};
+export type ServerRegion = Region;
+export type PixelmonPlayerStats = PlayerStats;
 
 export class WingullService {
     // ==================== ECONOMY ENDPOINTS ====================
@@ -106,8 +92,10 @@ export class WingullService {
     /**
     * Get server performance data
     */
+    // Authed, not anonymous: the route is gated to ROTOM_ADMIN / BOFF_ADMIN
+    // (Gobierno > Administracion > Rendimiento) and 401s without a Bearer.
     static getPerformance() {
-        return wingullGET<Performance>('/performance');
+        return wingullAuthedGET<Performance>('/performance');
     }
     
     /**
@@ -132,14 +120,7 @@ export class WingullService {
     }
     
     /**
-     * Fetch all WorldGuard worlds
-     */
-    static getWorldGuardWorlds() {
-        return wingullGET<any>('/worldguard-worlds');
-    }
-    
-    /**
-     * Fetch player's owned regions by UUID
+     * Fetch the regions a player owns, by UUID
      */
     static getPlayersOwnedRegions(uuid: string) {
         return wingullGET<any>(`/owned-regions/${uuid}`);

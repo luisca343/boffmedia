@@ -1,11 +1,26 @@
-import { Injectable, BadRequestException, ConflictException } from '@nestjs/common';
-import * as bcrypt from 'bcrypt';
+import { Injectable } from '@nestjs/common';
 import { BoffMediaUsersRepository } from '@api/boffmedia/users/repositories/users.repository';
-import { BoffMediaUser } from '@/_db/schema/BoffMedia';
 import { PasswordService } from '@api/auth/password.service';
-import { BoffMediaUserSafe, FullUserData, FullUserDataSafe } from '../repositories/interfaces/users.repository.interface';
+import {
+  BoffMediaUserSafe,
+  FullUserData,
+  FullUserDataSafe,
+} from '../repositories/interfaces/users.repository.interface';
 import { CreateUserDto } from '../dto/create-user.dto';
 import { UpdateUserDto } from '../dto/update-user.dto';
+import { Logger } from 'nestjs-pino';
+import { DEFAULT_PROFILE_PICTURE } from '../users.constants';
+import { throwIfDatabaseUnavailable } from '@api/_utils/database-availability';
+import {
+  DomainError,
+  ValidationError,
+  ConflictError,
+  NotFoundError,
+  UnauthorizedError,
+} from '@/common/errors/domain-error';
+import { ApiErrorCode } from '@/common/errors/error-codes.generated';
+import { AuditService } from '@api/_repositories/audit.service';
+import { AUDIT_SUBJECT } from '@/_db/schema/BoffMediaEvents';
 
 export interface UserCreationResult {
   user: BoffMediaUserSafe;
@@ -21,6 +36,9 @@ export interface SessionUser {
   id: number;
   name: string;
   email: string;
+  roles: string[];
+  /** Linked Minecraft uuid; minted as the `mcUuid` JWT claim. */
+  mcUuid?: string;
   smartRotomUser: {
     username: string;
     uuid: string;
@@ -32,6 +50,24 @@ export interface GoogleUserData {
   email: string;
   name: string;
   googleId: string;
+  profilePicture?: string;
+}
+
+export interface DiscordUserData {
+  discordId: string;
+  // Discord only returns an email when the `email` scope is granted; account
+  // creation requires it, but linking by discordId does not.
+  email?: string;
+  name?: string;
+  profilePicture?: string;
+}
+
+export interface TwitchUserData {
+  twitchId: string;
+  // Twitch only returns an email with the `user:read:email` scope and a verified
+  // address; account creation requires it, linking by twitchId does not.
+  email?: string;
+  name?: string;
   profilePicture?: string;
 }
 
@@ -62,8 +98,11 @@ export class BoffMediaUsersManagementService {
   private readonly saltRounds = 12;
 
   constructor(
+    private readonly logger: Logger,
+
     private readonly usersRepository: BoffMediaUsersRepository,
-    private readonly passwordService: PasswordService
+    private readonly passwordService: PasswordService,
+    private readonly audit: AuditService,
   ) {}
 
   // ==================== USER CREATION ====================
@@ -72,62 +111,85 @@ export class BoffMediaUsersManagementService {
     // Validate input
     const validation = this.validateUserData(userData);
     if (!validation.isValid) {
-      throw new BadRequestException(`Invalid user data: ${validation.errors.join(', ')}`);
+      throw new ValidationError(
+        ApiErrorCode.AUTH_INVALID_CREDENTIALS,
+        `Invalid user data: ${validation.errors.join(', ')}`,
+      );
     }
 
     try {
       // Check for existing users
-      const existingUsers = await this.usersRepository.checkMultipleFieldsExist({
-        username: userData.username,
-        email: userData.email,
-        uuid: userData.uuid
-      });
+      const existingUsers = await this.usersRepository.checkMultipleFieldsExist(
+        {
+          username: userData.username,
+          email: userData.email,
+          uuid: userData.uuid,
+        },
+      );
 
       if (existingUsers.length > 0) {
         const conflicts = [];
-        if (existingUsers.some(u => u.username === userData.username)) {
+        if (existingUsers.some((u) => u.username === userData.username)) {
           conflicts.push('username');
         }
-        if (existingUsers.some(u => u.email === userData.email)) {
+        if (existingUsers.some((u) => u.email === userData.email)) {
           conflicts.push('email');
         }
-        if (userData.uuid && existingUsers.some(u => u.uuid === userData.uuid)) {
+        if (
+          userData.uuid &&
+          existingUsers.some((u) => u.uuid === userData.uuid)
+        ) {
           conflicts.push('uuid');
         }
-        throw new ConflictException(`User already exists with: ${conflicts.join(', ')}`);
+        throw new ConflictError(
+          ApiErrorCode.ACTOR_NOT_SELF,
+          `User already exists with: ${conflicts.join(', ')}`,
+        );
       }
 
       // Hash password using PasswordService
-      const hashedPassword = await this.passwordService.hashPassword(userData.password);
-      
+      const hashedPassword = await this.passwordService.hashPassword(
+        userData.password,
+      );
+
       // Create user with hashed password
       const userDataWithHashedPassword = {
         ...userData,
         password: hashedPassword,
-        profilePicture: userData.profilePicture || "https://cdn.boffmedia.com/default-profile.png"
+        profilePicture: userData.profilePicture || DEFAULT_PROFILE_PICTURE,
       };
 
-      console.log('Creating new BoffMedia user:', { username: userData.username, email: userData.email });
-      const newUser = await this.usersRepository.createUser(userDataWithHashedPassword);
+      this.logger.log('Creating new BoffMedia user:', {
+        username: userData.username,
+        email: userData.email,
+      });
+      const newUser = await this.usersRepository.createUser(
+        userDataWithHashedPassword,
+      );
 
       // Create participant entry
-      await this.usersRepository.createParticipant(newUser.id, newUser.username);
+      await this.usersRepository.createParticipant(
+        newUser.id,
+        newUser.username,
+      );
 
       return newUser;
-    } catch (error) {
-      if (error instanceof BadRequestException || error instanceof ConflictException) {
+    } catch (error: any) {
+      if (error instanceof ValidationError || error instanceof ConflictError) {
         throw error;
       }
-      console.error('Failed to create user:', error);
-      throw new Error(`User creation failed: ${error.message}`);
+      this.logger.error('Failed to create user:', error);
+      throw error;
     }
   }
 
   async findOrCreateUser(userData: CreateUserDto): Promise<UserCreationResult> {
     try {
       // Try to find existing user by username or email
-      let user = await this.usersRepository.findUserByUsername(userData.username);
-      
+      let user = await this.usersRepository.findUserByUsername(
+        userData.username,
+      );
+
       if (!user && userData.email) {
         user = await this.usersRepository.findUserByEmail(userData.email);
       }
@@ -139,9 +201,10 @@ export class BoffMediaUsersManagementService {
       // Create new user if not found
       const newUser = await this.createUser(userData);
       return { user: newUser, isNew: true };
-    } catch (error) {
-      console.error('Error in findOrCreateUser:', error);
-      throw new Error(`Failed to find or create user: ${error.message}`);
+    } catch (error: any) {
+      this.logger.error('Error in findOrCreateUser:', error);
+      if (error instanceof DomainError) throw error;
+      throw error;
     }
   }
 
@@ -150,160 +213,529 @@ export class BoffMediaUsersManagementService {
   async getAllUsers(): Promise<BoffMediaUserSafe[]> {
     try {
       return await this.usersRepository.findAllUsers();
-    } catch (error) {
-      console.error('Failed to get all users:', error);
-      throw new Error(`Failed to retrieve users: ${error.message}`);
+    } catch (error: any) {
+      this.logger.error('Failed to get all users:', error);
+      if (error instanceof DomainError) throw error;
+      throw error;
     }
   }
 
   async getUserById(id: number): Promise<BoffMediaUserSafe | null> {
     if (!id || id <= 0) {
-      throw new BadRequestException('Valid ID is required');
+      throw new ValidationError(
+        ApiErrorCode.AUTH_INVALID_CREDENTIALS,
+        'Valid ID is required',
+      );
     }
 
     try {
       return await this.usersRepository.findUserById(id);
-    } catch (error) {
-      console.error(`Failed to get user by ID ${id}:`, error);
-      throw new Error(`Failed to retrieve user: ${error.message}`);
+    } catch (error: any) {
+      this.logger.error(`Failed to get user by ID ${id}:`, error);
+      if (error instanceof DomainError) throw error;
+      throw error;
     }
   }
 
   async getUserByUsername(username: string): Promise<BoffMediaUserSafe | null> {
     if (!username || username.trim() === '') {
-      throw new BadRequestException('Username is required');
+      throw new ValidationError(
+        ApiErrorCode.AUTH_INVALID_CREDENTIALS,
+        'Username is required',
+      );
     }
 
     try {
       return await this.usersRepository.findUserByUsername(username);
-    } catch (error) {
-      console.error(`Failed to get user by username ${username}:`, error);
-      throw new Error(`Failed to retrieve user: ${error.message}`);
+    } catch (error: any) {
+      this.logger.error(`Failed to get user by username ${username}:`, error);
+      if (error instanceof DomainError) throw error;
+      throw error;
     }
   }
 
   async getUserByEmail(email: string): Promise<BoffMediaUserSafe | null> {
     if (!email || email.trim() === '') {
-      throw new BadRequestException('Email is required');
+      throw new ValidationError(
+        ApiErrorCode.AUTH_INVALID_CREDENTIALS,
+        'Email is required',
+      );
     }
 
     try {
       return await this.usersRepository.findUserByEmail(email);
-    } catch (error) {
-      console.error(`Failed to get user by email ${email}:`, error);
-      throw new Error(`Failed to retrieve user: ${error.message}`);
+    } catch (error: any) {
+      this.logger.error(`Failed to get user by email ${email}:`, error);
+      if (error instanceof DomainError) throw error;
+      throw error;
     }
   }
 
   async getUserByUuid(uuid: string): Promise<BoffMediaUserSafe | null> {
     if (!uuid || uuid.trim() === '') {
-      throw new BadRequestException('UUID is required');
+      throw new ValidationError(
+        ApiErrorCode.AUTH_INVALID_CREDENTIALS,
+        'UUID is required',
+      );
     }
 
     try {
       return await this.usersRepository.findUserByUuid(uuid);
-    } catch (error) {
-      console.error(`Failed to get user by UUID ${uuid}:`, error);
-      throw new Error(`Failed to retrieve user: ${error.message}`);
+    } catch (error: any) {
+      this.logger.error(`Failed to get user by UUID ${uuid}:`, error);
+      if (error instanceof DomainError) throw error;
+      throw error;
     }
   }
 
   async getUserByGoogleId(googleId: string): Promise<BoffMediaUserSafe | null> {
     if (!googleId || googleId.trim() === '') {
-      throw new BadRequestException('Google ID is required');
+      throw new ValidationError(
+        ApiErrorCode.AUTH_INVALID_CREDENTIALS,
+        'Google ID is required',
+      );
     }
 
     try {
       return await this.usersRepository.findUserByGoogleId(googleId);
-    } catch (error) {
-      console.error(`Failed to get user by Google ID ${googleId}:`, error);
-      throw new Error(`Failed to retrieve user: ${error.message}`);
+    } catch (error: any) {
+      this.logger.error(`Failed to get user by Google ID ${googleId}:`, error);
+      if (error instanceof DomainError) throw error;
+      throw error;
+    }
+  }
+
+  async getUserByDiscordId(
+    discordId: string,
+  ): Promise<BoffMediaUserSafe | null> {
+    if (!discordId || discordId.trim() === '') {
+      throw new ValidationError(
+        ApiErrorCode.AUTH_INVALID_CREDENTIALS,
+        'Discord ID is required',
+      );
+    }
+
+    try {
+      return await this.usersRepository.findUserByDiscordId(discordId);
+    } catch (error: any) {
+      this.logger.error(
+        `Failed to get user by Discord ID ${discordId}:`,
+        error,
+      );
+      if (error instanceof DomainError) throw error;
+      throw error;
+    }
+  }
+
+  async getUserByTwitchId(twitchId: string): Promise<BoffMediaUserSafe | null> {
+    if (!twitchId || twitchId.trim() === '') {
+      throw new ValidationError(
+        ApiErrorCode.AUTH_INVALID_CREDENTIALS,
+        'Twitch ID is required',
+      );
+    }
+
+    try {
+      return await this.usersRepository.findUserByTwitchId(twitchId);
+    } catch (error: any) {
+      this.logger.error(`Failed to get user by Twitch ID ${twitchId}:`, error);
+      if (error instanceof DomainError) throw error;
+      throw error;
     }
   }
 
   // ==================== FULL USER RETRIEVAL ====================
-  async getFullUserByUsernameWithPassword(username: string): Promise<FullUserData | null> {
+  async getFullUserByUsernameWithPassword(
+    username: string,
+  ): Promise<FullUserData | null> {
     if (!username || username.trim() === '') {
-      throw new BadRequestException('Username is required');
+      throw new ValidationError(
+        ApiErrorCode.AUTH_INVALID_CREDENTIALS,
+        'Username is required',
+      );
     }
 
     try {
-      return await this.usersRepository.findFullUserByUsernameWithPassword(username);
-    } catch (error) {
-      console.error(`Failed to get full user by username ${username}:`, error);
-      throw new Error(`Failed to retrieve full user: ${error.message}`);
+      return await this.usersRepository.findFullUserByUsernameWithPassword(
+        username,
+      );
+    } catch (error: any) {
+      this.logger.error(
+        `Failed to get full user by username ${username}:`,
+        error,
+      );
+      if (error instanceof DomainError) throw error;
+      throw error;
     }
   }
 
-  async getFullUserByUsername(username: string): Promise<FullUserDataSafe | null> {
+  async getFullUserByUsername(
+    username: string,
+  ): Promise<FullUserDataSafe | null> {
     if (!username || username.trim() === '') {
-      throw new BadRequestException('Username is required');
+      throw new ValidationError(
+        ApiErrorCode.AUTH_INVALID_CREDENTIALS,
+        'Username is required',
+      );
     }
 
     try {
       return await this.usersRepository.findFullUserByUsername(username);
-    } catch (error) {
-      console.error(`Failed to get full user by username ${username}:`, error);
-      throw new Error(`Failed to retrieve full user: ${error.message}`);
+    } catch (error: any) {
+      this.logger.error(
+        `Failed to get full user by username ${username}:`,
+        error,
+      );
+      if (error instanceof DomainError) throw error;
+      throw error;
     }
   }
 
   async getFullUserByEmail(email: string): Promise<FullUserDataSafe | null> {
     if (!email || email.trim() === '') {
-      throw new BadRequestException('Email is required');
+      throw new ValidationError(
+        ApiErrorCode.AUTH_INVALID_CREDENTIALS,
+        'Email is required',
+      );
     }
 
     try {
       return await this.usersRepository.findFullUserByEmail(email);
-    } catch (error) {
-      console.error(`Failed to get full user by email ${email}:`, error);
-      throw new Error(`Failed to retrieve full user: ${error.message}`);
+    } catch (error: any) {
+      this.logger.error(`Failed to get full user by email ${email}:`, error);
+      if (error instanceof DomainError) throw error;
+      throw error;
     }
   }
 
   async getFullUserByUuid(uuid: string): Promise<FullUserDataSafe | null> {
     if (!uuid || uuid.trim() === '') {
-      throw new BadRequestException('UUID is required');
+      throw new ValidationError(
+        ApiErrorCode.AUTH_INVALID_CREDENTIALS,
+        'UUID is required',
+      );
     }
 
     try {
       return await this.usersRepository.findFullUserByUuid(uuid);
-    } catch (error) {
-      console.error(`Failed to get full user by UUID ${uuid}:`, error);
-      throw new Error(`Failed to retrieve full user: ${error.message}`);
+    } catch (error: any) {
+      this.logger.error(`Failed to get full user by UUID ${uuid}:`, error);
+      if (error instanceof DomainError) throw error;
+      throw error;
     }
   }
 
   // ==================== USER UPDATE ====================
 
-  async updateUser(id: number, updateData: UpdateUserDto): Promise<BoffMediaUserSafe> {
+  async updateUser(
+    id: number,
+    updateData: UpdateUserDto,
+  ): Promise<BoffMediaUserSafe> {
     if (!id || id <= 0) {
-      throw new BadRequestException('Valid ID is required');
+      throw new ValidationError(
+        ApiErrorCode.AUTH_INVALID_CREDENTIALS,
+        'Valid ID is required',
+      );
     }
 
     // Validate update data
     if (updateData.username && !this.isValidUsername(updateData.username)) {
-      throw new BadRequestException('Invalid username format');
+      throw new ValidationError(
+        ApiErrorCode.AUTH_INVALID_CREDENTIALS,
+        'Invalid username format',
+      );
     }
 
     if (updateData.email && !this.isValidEmail(updateData.email)) {
-      throw new BadRequestException('Invalid email format');
+      throw new ValidationError(
+        ApiErrorCode.AUTH_INVALID_CREDENTIALS,
+        'Invalid email format',
+      );
     }
 
     try {
-      // If password is being updated, validate and hash it
-      if (updateData.password) {
-        const passwordValidation = this.passwordService.validatePassword(updateData.password);
-        if (!passwordValidation.isValid) {
-          throw new BadRequestException(`Password validation failed: ${passwordValidation.errors.join(', ')}`);
-        }
-        updateData.password = await this.passwordService.hashPassword(updateData.password);
-      }
-
+      // Password and OAuth-identity changes are intentionally NOT handled here.
+      // UpdateUserDto carries no `password`/`googleId`/`discordId`/`uuid`, so a
+      // generic profile update cannot overwrite credentials or hijack an
+      // account. Password change belongs to its own owner-checked endpoint.
       return await this.usersRepository.updateUser(id, updateData);
-    } catch (error) {
-      console.error(`Failed to update user ${id}:`, error);
-      throw new Error(`User update failed: ${error.message}`);
+    } catch (error: any) {
+      this.logger.error(`Failed to update user ${id}:`, error);
+      if (error instanceof DomainError) throw error;
+      throw error;
+    }
+  }
+
+  /**
+   * Change a user's password. Verifies the current password first, so this is
+   * the only path that can set a password (the generic update can't). OAuth-only
+   * accounts (no local password) can't use it.
+   */
+  async changePassword(
+    id: number,
+    currentPassword: string,
+    newPassword: string,
+  ): Promise<{ success: boolean }> {
+    if (!id || id <= 0) {
+      throw new ValidationError(
+        ApiErrorCode.AUTH_INVALID_CREDENTIALS,
+        'Valid ID is required',
+      );
+    }
+
+    const user = await this.usersRepository.findUserById(id);
+    if (!user) {
+      throw new NotFoundError(ApiErrorCode.ACTOR_NOT_SELF, 'User not found');
+    }
+
+    const full = await this.usersRepository.findFullUserByUsernameWithPassword(
+      user.username,
+    );
+    if (!full?.boffmedia_users.password) {
+      throw new ValidationError(
+        ApiErrorCode.AUTH_INVALID_CREDENTIALS,
+        'This account has no password (linked via an OAuth provider)',
+      );
+    }
+
+    const currentValid = await this.passwordService.verifyPassword(
+      currentPassword,
+      full.boffmedia_users.password,
+    );
+    if (!currentValid) {
+      throw new UnauthorizedError(
+        ApiErrorCode.AUTH_INVALID_CREDENTIALS,
+        'Current password is incorrect',
+      );
+    }
+
+    const validation = this.passwordService.validatePassword(newPassword);
+    if (!validation.isValid) {
+      throw new ValidationError(
+        ApiErrorCode.AUTH_INVALID_CREDENTIALS,
+        `Password validation failed: ${validation.errors.join(', ')}`,
+      );
+    }
+
+    const hashed = await this.passwordService.hashPassword(newPassword);
+    await this.usersRepository.updateUser(id, { password: hashed });
+    // Invalidate all outstanding web sessions: password change signs the user out everywhere.
+    await this.usersRepository.bumpSessionVersion(id);
+    // Audited here rather than in `bumpSessionVersion`: the repository knows a
+    // counter moved, not why. Password change, password reset and an explicit
+    // sign-out-everywhere all bump it, and telling them apart afterwards is the
+    // entire point of the row. Never throws — see AuditService.
+    await this.audit.record({
+      domain: 'boffmedia',
+      subjectType: AUDIT_SUBJECT.USER,
+      subjectId: id,
+      action: 'user.password_change',
+      actor: id,
+      metadata: { sessionsRevoked: true },
+    });
+    return { success: true };
+  }
+
+  // ==================== PROVIDER LINKING ====================
+
+  /**
+   * Link a verified SteamID64 to a user. Steam has no OAuth login of its own
+   * (OpenID, no email) — it is link-only, attached to an already-authenticated
+   * account. The web verifies the Steam OpenID assertion before calling this.
+   */
+  async linkSteam(id: number, steamId: string): Promise<BoffMediaUserSafe> {
+    if (!id || id <= 0) {
+      throw new ValidationError(
+        ApiErrorCode.AUTH_INVALID_CREDENTIALS,
+        'Valid ID is required',
+      );
+    }
+    if (!steamId || !/^\d{17}$/.test(steamId)) {
+      throw new ValidationError(
+        ApiErrorCode.AUTH_INVALID_CREDENTIALS,
+        'A valid SteamID64 is required',
+      );
+    }
+
+    // Refuse to steal a SteamID already linked to a different account.
+    const owner = await this.usersRepository.findUserBySteamId(steamId);
+    if (owner && owner.id !== id) {
+      throw new ConflictError(
+        ApiErrorCode.ACTOR_NOT_SELF,
+        'This Steam account is already linked to another user',
+      );
+    }
+
+    try {
+      return await this.usersRepository.updateUser(id, {
+        steamId,
+      } as UpdateUserDto);
+    } catch (error: any) {
+      this.logger.error(`Failed to link Steam for user ${id}:`, error);
+      if (error instanceof DomainError) throw error;
+      throw error;
+    }
+  }
+
+  /**
+   * Attach a Discord id to a user, by user id — session-preserving linking from
+   * the profile (as opposed to Discord *login*, which merges by email). The web
+   * verifies the Discord OAuth handshake before calling this.
+   */
+  async linkDiscord(id: number, discordId: string): Promise<BoffMediaUserSafe> {
+    if (!id || id <= 0) {
+      throw new ValidationError(
+        ApiErrorCode.AUTH_INVALID_CREDENTIALS,
+        'Valid ID is required',
+      );
+    }
+    if (!discordId || !/^\d{5,32}$/.test(discordId)) {
+      throw new ValidationError(
+        ApiErrorCode.AUTH_INVALID_CREDENTIALS,
+        'A valid Discord ID is required',
+      );
+    }
+
+    // Refuse to steal a Discord account already linked to someone else.
+    const owner = await this.usersRepository.findUserByDiscordId(discordId);
+    if (owner && owner.id !== id) {
+      throw new ConflictError(
+        ApiErrorCode.ACTOR_NOT_SELF,
+        'This Discord account is already linked to another user',
+      );
+    }
+
+    try {
+      return await this.usersRepository.updateUser(id, {
+        discordId,
+      } as UpdateUserDto);
+    } catch (error: any) {
+      this.logger.error(`Failed to link Discord for user ${id}:`, error);
+      if (error instanceof DomainError) throw error;
+      throw error;
+    }
+  }
+
+  /**
+   * Attach a Google id (`sub`) to a user, by user id — session-preserving
+   * linking from the profile (as opposed to Google *login*, which merges by
+   * email). The web verifies the Google OAuth handshake before calling this.
+   */
+  async linkGoogle(id: number, googleId: string): Promise<BoffMediaUserSafe> {
+    if (!id || id <= 0) {
+      throw new ValidationError(
+        ApiErrorCode.AUTH_INVALID_CREDENTIALS,
+        'Valid ID is required',
+      );
+    }
+    if (!googleId || googleId.trim() === '' || googleId.length > 255) {
+      throw new ValidationError(
+        ApiErrorCode.AUTH_INVALID_CREDENTIALS,
+        'A valid Google ID is required',
+      );
+    }
+
+    // Refuse to steal a Google account already linked to someone else.
+    const owner = await this.usersRepository.findUserByGoogleId(googleId);
+    if (owner && owner.id !== id) {
+      throw new ConflictError(
+        ApiErrorCode.ACTOR_NOT_SELF,
+        'This Google account is already linked to another user',
+      );
+    }
+
+    try {
+      return await this.usersRepository.updateUser(id, {
+        googleId,
+      } as UpdateUserDto);
+    } catch (error: any) {
+      this.logger.error(`Failed to link Google for user ${id}:`, error);
+      if (error instanceof DomainError) throw error;
+      throw error;
+    }
+  }
+
+  /**
+   * Attach a Twitch id to a user, by user id — session-preserving linking from
+   * the profile (as opposed to Twitch *login*, which merges by email). The web
+   * verifies the Twitch OAuth handshake before calling this.
+   */
+  async linkTwitch(id: number, twitchId: string): Promise<BoffMediaUserSafe> {
+    if (!id || id <= 0) {
+      throw new ValidationError(
+        ApiErrorCode.AUTH_INVALID_CREDENTIALS,
+        'Valid ID is required',
+      );
+    }
+    if (!twitchId || !/^\d{1,20}$/.test(twitchId)) {
+      throw new ValidationError(
+        ApiErrorCode.AUTH_INVALID_CREDENTIALS,
+        'A valid Twitch ID is required',
+      );
+    }
+
+    // Refuse to steal a Twitch account already linked to someone else.
+    const owner = await this.usersRepository.findUserByTwitchId(twitchId);
+    if (owner && owner.id !== id) {
+      throw new ConflictError(
+        ApiErrorCode.ACTOR_NOT_SELF,
+        'This Twitch account is already linked to another user',
+      );
+    }
+
+    try {
+      return await this.usersRepository.updateUser(id, {
+        twitchId,
+      } as UpdateUserDto);
+    } catch (error: any) {
+      this.logger.error(`Failed to link Twitch for user ${id}:`, error);
+      if (error instanceof DomainError) throw error;
+      throw error;
+    }
+  }
+
+  /**
+   * Clear a linked provider id (google/discord/twitch/steam) on a user.
+   * Only removes the link — re-linking happens through the normal flow.
+   */
+  async unlinkProvider(
+    id: number,
+    provider: 'google' | 'discord' | 'twitch' | 'steam',
+  ): Promise<BoffMediaUserSafe> {
+    if (!id || id <= 0) {
+      throw new ValidationError(
+        ApiErrorCode.AUTH_INVALID_CREDENTIALS,
+        'Valid ID is required',
+      );
+    }
+
+    const column = {
+      google: 'googleId',
+      discord: 'discordId',
+      twitch: 'twitchId',
+      steam: 'steamId',
+    }[provider] as
+      | 'googleId'
+      | 'discordId'
+      | 'twitchId'
+      | 'steamId'
+      | undefined;
+
+    if (!column) {
+      throw new ValidationError(
+        ApiErrorCode.AUTH_INVALID_CREDENTIALS,
+        `Unsupported provider: ${provider}`,
+      );
+    }
+
+    try {
+      return await this.usersRepository.updateUser(id, {
+        [column]: null,
+      } as UpdateUserDto);
+    } catch (error: any) {
+      this.logger.error(`Failed to unlink ${provider} for user ${id}:`, error);
+      if (error instanceof DomainError) throw error;
+      throw error;
     }
   }
 
@@ -311,30 +743,41 @@ export class BoffMediaUsersManagementService {
 
   async deleteUser(id: number): Promise<{ success: boolean; message: string }> {
     if (!id || id <= 0) {
-      throw new BadRequestException('Valid ID is required');
+      throw new ValidationError(
+        ApiErrorCode.AUTH_INVALID_CREDENTIALS,
+        'Valid ID is required',
+      );
     }
 
     try {
       const success = await this.usersRepository.deleteUser(id);
-      
+
       return {
         success,
-        message: success ? 'User deleted successfully' : 'Failed to delete user'
+        message: success
+          ? 'User deleted successfully'
+          : 'Failed to delete user',
       };
-    } catch (error) {
-      console.error(`Failed to delete user ${id}:`, error);
+    } catch (error: any) {
+      this.logger.error(`Failed to delete user ${id}:`, error);
       return {
         success: false,
-        message: `User deletion failed: ${error.message}`
+        message: `User deletion failed: ${error.message}`,
       };
     }
   }
 
   // ==================== AUTHENTICATION ====================
 
-  async validateUser(username: string, password: string): Promise<SessionUser | null> {
+  async validateUser(
+    username: string,
+    password: string,
+  ): Promise<SessionUser | null> {
     if (!username || !password) {
-      throw new BadRequestException('Username and password are required');
+      throw new ValidationError(
+        ApiErrorCode.AUTH_INVALID_CREDENTIALS,
+        'Username and password are required',
+      );
     }
 
     try {
@@ -343,15 +786,28 @@ export class BoffMediaUsersManagementService {
         return null;
       }
 
+      // OAuth-only accounts have no local password → credentials login can't apply.
+      if (!fullUser.boffmedia_users.password) {
+        return null;
+      }
+
       // Use PasswordService for verification
-      const isValidPassword = await this.passwordService.verifyPassword(password, fullUser.boffmedia_users.password);
+      const isValidPassword = await this.passwordService.verifyPassword(
+        password,
+        fullUser.boffmedia_users.password,
+      );
       if (!isValidPassword) {
         return null;
       }
 
-      return this.createSessionUser(fullUser);
-    } catch (error) {
-      console.error(`Failed to validate user ${username}:`, error);
+      const roles = await this.getUserRoles(fullUser.boffmedia_users.id);
+      return this.createSessionUser(fullUser, roles);
+    } catch (error: any) {
+      this.logger.error(`Failed to validate user ${username}:`, error);
+      // `null` here means "these credentials are not valid", which the caller
+      // turns into 401. An unreachable database has not established that, so it
+      // must not borrow the answer — it leaves as a 503.
+      throwIfDatabaseUnavailable(error);
       return null;
     }
   }
@@ -360,19 +816,29 @@ export class BoffMediaUsersManagementService {
 
   async createFromGoogle(googleUser: GoogleUserData): Promise<SessionUser> {
     try {
-      // Check if user already exists
-      let existingUser = await this.getUserByGoogleId(googleUser.googleId);
-      
+      // Resolve by google id first (when the caller sent one — older login
+      // requests didn't, and getUserByGoogleId throws on an empty id).
+      let existingUser = googleUser.googleId
+        ? await this.getUserByGoogleId(googleUser.googleId)
+        : null;
+
       if (!existingUser) {
         // Check by email
         existingUser = await this.getUserByEmail(googleUser.email);
-        
+
         if (existingUser) {
-          // Update existing user with Google ID
-          existingUser = await this.updateUser(existingUser.id, {
-            googleId: googleUser.googleId,
-            profilePicture: googleUser.profilePicture || existingUser.profilePicture
-          });
+          // Link Google to the existing account. Goes straight to the repository:
+          // googleId is not a public UpdateUserDto field (account-takeover guard).
+          existingUser = await this.usersRepository.updateUser(
+            existingUser.id,
+            {
+              googleId: googleUser.googleId,
+              profilePicture:
+                googleUser.profilePicture || existingUser.profilePicture,
+              // Google verifies the address — trust it.
+              emailVerified: true,
+            },
+          );
         } else {
           // Create new user with secure random password
           const userData: CreateUserDto = {
@@ -380,49 +846,221 @@ export class BoffMediaUsersManagementService {
             username: this.generateUsernameFromEmail(googleUser.email),
             password: this.passwordService.generateOAuthPassword(), // Use PasswordService
             googleId: googleUser.googleId,
-            profilePicture: googleUser.profilePicture || "https://cdn.boffmedia.com/default-profile.png"
+            profilePicture:
+              googleUser.profilePicture || DEFAULT_PROFILE_PICTURE,
           };
 
           existingUser = await this.createUser(userData);
+          // Google verifies the address — new Google accounts start verified.
+          existingUser = await this.usersRepository.updateUser(
+            existingUser.id,
+            { emailVerified: true },
+          );
         }
       }
 
-      const fullUser = await this.getFullUserByUsernameWithPassword(existingUser.username);
+      const fullUser = await this.getFullUserByUsernameWithPassword(
+        existingUser.username,
+      );
       if (!fullUser) {
-        throw new Error('Failed to retrieve full user data after Google authentication');
+        throw new Error(
+          'Failed to retrieve full user data after Google authentication',
+        );
       }
 
-      return this.createSessionUser(fullUser);
-    } catch (error) {
-      console.error('Failed to create user from Google:', error);
-      throw new Error(`Google authentication failed: ${error.message}`);
+      const roles = await this.getUserRoles(fullUser.boffmedia_users.id);
+      return this.createSessionUser(fullUser, roles);
+    } catch (error: any) {
+      this.logger.error('Failed to create user from Google:', error);
+      if (error instanceof DomainError) throw error;
+      throw error;
+    }
+  }
+
+  // ==================== DISCORD AUTHENTICATION ====================
+
+  async createFromDiscord(discordUser: DiscordUserData): Promise<SessionUser> {
+    try {
+      // Resolve by discordId first (returning Discord user).
+      let existingUser = await this.getUserByDiscordId(discordUser.discordId);
+
+      if (!existingUser) {
+        // Then by email — links Discord to an existing account.
+        if (discordUser.email) {
+          existingUser = await this.getUserByEmail(discordUser.email);
+        }
+
+        if (existingUser) {
+          // Attach discordId to the matched account. Straight to the repository:
+          // discordId is not a public UpdateUserDto field (account-takeover guard).
+          existingUser = await this.usersRepository.updateUser(
+            existingUser.id,
+            {
+              discordId: discordUser.discordId,
+              profilePicture:
+                discordUser.profilePicture || existingUser.profilePicture,
+              // Discord returns the email only for verified accounts — trust it.
+              emailVerified: true,
+            },
+          );
+        } else {
+          // A brand-new Discord account needs an email to onboard (email is
+          // NOT NULL). The web requests the `email` scope, so this is expected.
+          if (!discordUser.email) {
+            throw new Error('Discord did not provide an email address');
+          }
+
+          const userData: CreateUserDto = {
+            email: discordUser.email,
+            username: this.generateUsernameFromEmail(discordUser.email),
+            password: this.passwordService.generateOAuthPassword(),
+            discordId: discordUser.discordId,
+            profilePicture:
+              discordUser.profilePicture || DEFAULT_PROFILE_PICTURE,
+          };
+
+          existingUser = await this.createUser(userData);
+          existingUser = await this.usersRepository.updateUser(
+            existingUser.id,
+            {
+              emailVerified: true,
+            },
+          );
+        }
+      }
+
+      const fullUser = await this.getFullUserByUsernameWithPassword(
+        existingUser.username,
+      );
+      if (!fullUser) {
+        throw new Error(
+          'Failed to retrieve full user data after Discord authentication',
+        );
+      }
+
+      const roles = await this.getUserRoles(fullUser.boffmedia_users.id);
+      return this.createSessionUser(fullUser, roles);
+    } catch (error: any) {
+      this.logger.error('Failed to create user from Discord:', error);
+      if (error instanceof DomainError) throw error;
+      throw error;
+    }
+  }
+
+  // ==================== TWITCH AUTHENTICATION ====================
+
+  async createFromTwitch(twitchUser: TwitchUserData): Promise<SessionUser> {
+    try {
+      // Resolve by twitchId first (returning Twitch user).
+      let existingUser = await this.getUserByTwitchId(twitchUser.twitchId);
+
+      if (!existingUser) {
+        // Then by email — links Twitch to an existing account.
+        if (twitchUser.email) {
+          existingUser = await this.getUserByEmail(twitchUser.email);
+        }
+
+        if (existingUser) {
+          // Attach twitchId to the matched account. Straight to the repository:
+          // twitchId is not a public UpdateUserDto field (account-takeover guard).
+          existingUser = await this.usersRepository.updateUser(
+            existingUser.id,
+            {
+              twitchId: twitchUser.twitchId,
+              profilePicture:
+                twitchUser.profilePicture || existingUser.profilePicture,
+              // Twitch returns the email only for verified accounts — trust it.
+              emailVerified: true,
+            },
+          );
+        } else {
+          // A brand-new Twitch account needs an email to onboard (email is
+          // NOT NULL). The web requests the `user:read:email` scope.
+          if (!twitchUser.email) {
+            throw new Error('Twitch did not provide an email address');
+          }
+
+          const userData: CreateUserDto = {
+            email: twitchUser.email,
+            username: this.generateUsernameFromEmail(twitchUser.email),
+            password: this.passwordService.generateOAuthPassword(),
+            twitchId: twitchUser.twitchId,
+            profilePicture:
+              twitchUser.profilePicture || DEFAULT_PROFILE_PICTURE,
+          };
+
+          existingUser = await this.createUser(userData);
+          existingUser = await this.usersRepository.updateUser(
+            existingUser.id,
+            {
+              emailVerified: true,
+            },
+          );
+        }
+      }
+
+      const fullUser = await this.getFullUserByUsernameWithPassword(
+        existingUser.username,
+      );
+      if (!fullUser) {
+        throw new Error(
+          'Failed to retrieve full user data after Twitch authentication',
+        );
+      }
+
+      const roles = await this.getUserRoles(fullUser.boffmedia_users.id);
+      return this.createSessionUser(fullUser, roles);
+    } catch (error: any) {
+      this.logger.error('Failed to create user from Twitch:', error);
+      if (error instanceof DomainError) throw error;
+      throw error;
     }
   }
 
   // ==================== MINECRAFT INTEGRATION ====================
 
-  async createMinecraftUser(registerData: MinecraftRegistrationData): Promise<BoffMediaUserSafe> {
+  async createMinecraftUser(
+    registerData: MinecraftRegistrationData,
+  ): Promise<BoffMediaUserSafe> {
     try {
       const userData: CreateUserDto = {
         email: registerData.email,
         username: registerData.username,
         password: registerData.password,
-        uuid: registerData.minecraft.uuid
+        uuid: registerData.minecraft.uuid,
       };
 
       return await this.createUser(userData);
-    } catch (error) {
-      console.error('Failed to create Minecraft user:', error);
-      throw new Error(`Minecraft user creation failed: ${error.message}`);
+    } catch (error: any) {
+      this.logger.error('Failed to create Minecraft user:', error);
+      if (error instanceof DomainError) throw error;
+      throw error;
     }
   }
 
-  async linkMinecraftAccount(linkData: MinecraftLinkData): Promise<BoffMediaUserSafe> {
+  /** Records an already-proved Minecraft identity on an account. `uuid` is not a
+   *  public UpdateUserDto field, so it goes through the repository directly. */
+  async setMinecraftUuid(
+    userId: number,
+    uuid: string,
+  ): Promise<BoffMediaUserSafe> {
+    return this.usersRepository.updateUser(userId, { uuid });
+  }
+
+  async linkMinecraftAccount(
+    linkData: MinecraftLinkData,
+  ): Promise<BoffMediaUserSafe> {
     try {
       // Validate user credentials first
-      const sessionUser = await this.validateUser(linkData.username, linkData.password);
+      const sessionUser = await this.validateUser(
+        linkData.username,
+        linkData.password,
+      );
       if (!sessionUser) {
-        throw new BadRequestException('Invalid credentials');
+        throw new ValidationError(
+          ApiErrorCode.AUTH_INVALID_CREDENTIALS,
+          'Invalid credentials',
+        );
       }
 
       // Find the user and update with Minecraft UUID
@@ -431,12 +1069,14 @@ export class BoffMediaUsersManagementService {
         throw new Error('User not found');
       }
 
-      return await this.updateUser(user.id, {
-        uuid: linkData.minecraft.uuid
+      // uuid is not a public UpdateUserDto field → link via the repository.
+      return await this.usersRepository.updateUser(user.id, {
+        uuid: linkData.minecraft.uuid,
       });
-    } catch (error) {
-      console.error('Failed to link Minecraft account:', error);
-      throw new Error(`Minecraft account linking failed: ${error.message}`);
+    } catch (error: any) {
+      this.logger.error('Failed to link Minecraft account:', error);
+      if (error instanceof DomainError) throw error;
+      throw error;
     }
   }
 
@@ -444,14 +1084,18 @@ export class BoffMediaUsersManagementService {
 
   async getUserRoles(userId: number): Promise<string[]> {
     if (!userId || userId <= 0) {
-      throw new BadRequestException('Valid user ID is required');
+      throw new ValidationError(
+        ApiErrorCode.AUTH_INVALID_CREDENTIALS,
+        'Valid user ID is required',
+      );
     }
 
     try {
       return await this.usersRepository.getUserRoles(userId);
-    } catch (error) {
-      console.error(`Failed to get user roles for ${userId}:`, error);
-      throw new Error(`Failed to get user roles: ${error.message}`);
+    } catch (error: any) {
+      this.logger.error(`Failed to get user roles for ${userId}:`, error);
+      if (error instanceof DomainError) throw error;
+      throw error;
     }
   }
 
@@ -460,24 +1104,33 @@ export class BoffMediaUsersManagementService {
   async getUserCount(): Promise<number> {
     try {
       return await this.usersRepository.getUserCount();
-    } catch (error) {
-      console.error('Failed to get user count:', error);
+    } catch (error: any) {
+      this.logger.error('Failed to get user count:', error);
       return 0;
     }
   }
 
   // ==================== PRIVATE HELPER METHODS ====================
 
-  private createSessionUser(fullUser: FullUserData): SessionUser {
+  private createSessionUser(
+    fullUser: FullUserData,
+    roles: string[] = [],
+  ): SessionUser {
     return {
       id: fullUser.boffmedia_users.id,
       name: fullUser.boffmedia_users.username,
       email: fullUser.boffmedia_users.email,
-      smartRotomUser: fullUser.rotom_users ? {
-        username: fullUser.rotom_users.username,
-        uuid: fullUser.rotom_users.uuid,
-        world: fullUser.rotom_users.world || ''
-      } : null
+      roles,
+      // Load-bearing: `@CurrentMcUuid()` 403s without it, and `assertActsAsSelf`
+      // silently skips ownership checks without it.
+      mcUuid: fullUser.boffmedia_users.uuid ?? undefined,
+      smartRotomUser: fullUser.rotom_users
+        ? {
+            username: fullUser.rotom_users.username,
+            uuid: fullUser.rotom_users.uuid,
+            world: fullUser.rotom_users.world || '',
+          }
+        : null,
     };
   }
 
@@ -492,7 +1145,9 @@ export class BoffMediaUsersManagementService {
   private validateUserData(userData: CreateUserDto): UserValidationResult {
     const errors: string[] = [];
 
-    console.log('Validating user data:', userData);
+    this.logger.log(
+      `Validating user data for ${userData.username ?? '<no username>'}`,
+    );
 
     if (!userData.email || userData.email.trim() === '') {
       errors.push('Email is required');
@@ -518,7 +1173,7 @@ export class BoffMediaUsersManagementService {
 
     return {
       isValid: errors.length === 0,
-      errors
+      errors,
     };
   }
 
@@ -537,6 +1192,8 @@ export class BoffMediaUsersManagementService {
   }
 
   private isValidUuid(uuid: string): boolean {
-    return /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(uuid);
+    return /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
+      uuid,
+    );
   }
 }

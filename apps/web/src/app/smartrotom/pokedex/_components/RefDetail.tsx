@@ -1,0 +1,104 @@
+"use client"
+import Link from "next/link"
+import { useState, type ReactNode } from "react"
+import { useTranslations } from "next-intl"
+import { PokemonSprite } from "./PokemonSprite"
+
+// Building blocks shared by the Move and Ability detail panes, so both read the same way:
+// heading, divided data strip, lead description, then the Pokémon that have it.
+
+export function DetailHeading({ level, children, badges }: { level: 1 | 2; children: ReactNode; badges?: ReactNode }) {
+  const H = level === 1 ? "h1" : "h2"
+  return (
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-white/[0.08] pb-3">
+      <H className={`m-0 font-pk-display font-bold tracking-tight text-pk-surface-50 ${level === 1 ? "text-[1.75rem]" : "text-[1.25rem]"}`}>
+        {children}
+      </H>
+      {badges && <div className="flex flex-wrap items-center gap-1.5">{badges}</div>}
+    </div>
+  )
+}
+
+export function DataStrip({ items }: { items: { label: string; value: ReactNode }[] }) {
+  return (
+    <dl className="m-0 grid grid-cols-2 border-b border-white/[0.06] sm:grid-cols-4">
+      {items.map((it, i) => (
+        <div
+          key={it.label}
+          className={`flex flex-col gap-1 py-3 ${i % 2 === 1 ? "border-l border-white/[0.06] pl-4" : ""} ${
+            i > 0 ? "sm:border-l sm:border-white/[0.06] sm:pl-4" : ""
+          } ${i > 1 ? "border-t border-white/[0.06] sm:border-t-0" : ""}`}
+        >
+          <dt className="font-pk-mono text-[0.625rem] uppercase tracking-[0.1em] text-pk-surface-500">{it.label}</dt>
+          <dd className="m-0 text-[1.125rem] font-bold tabular-nums text-pk-surface-50">{it.value}</dd>
+        </div>
+      ))}
+    </dl>
+  )
+}
+
+export function LeadText({ children }: { children: ReactNode }) {
+  return <p className="m-0 max-w-[62ch] text-[0.9375rem] leading-[1.6] text-pk-surface-100">{children}</p>
+}
+
+type Learner = { speciesID: number; form?: string; spriteUrl?: string }
+
+/** The Pokémon that learn a move / carry an ability. Undiscovered ones stay silhouettes. */
+export function LearnerGrid({ title, pokemon, initial = 24 }: { title: string; pokemon: Learner[]; initial?: number }) {
+  const t = useTranslations("pokedex")
+  const [all, setAll] = useState(false)
+  if (pokemon.length === 0) return null
+  const shown = all ? pokemon : pokemon.slice(0, initial)
+  return (
+    <section>
+      <h3 className="m-0 mb-2 flex items-baseline gap-2 font-pk-mono text-[0.625rem] font-medium uppercase tracking-[0.12em] text-pk-surface-500">
+        {title}
+        <span className="tabular-nums text-pk-surface-300">{pokemon.length}</span>
+      </h3>
+      <ul className="m-0 grid list-none grid-cols-[repeat(auto-fill,minmax(3.75rem,1fr))] gap-1 p-0">
+        {shown.map((p, i) => (
+          <li key={`${p.speciesID}-${p.form}-${i}`}>
+            <Link
+              href={`/smartrotom/pokedex/entrada/${p.speciesID}/${p.form || "base"}`}
+              className="flex flex-col items-center gap-0.5 rounded-md py-1.5 transition-colors hover:bg-white/[0.05] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pk-primary-300"
+            >
+              <PokemonSprite id={p.speciesID} form={p.form || "base"} palette="none" width={44} height={44} hide={true} showStatus={false} url={p.spriteUrl} />
+              <span className="font-pk-mono text-[0.5625rem] tabular-nums text-pk-surface-500">#{String(p.speciesID).padStart(4, "0")}</span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+      {pokemon.length > initial && (
+        <button
+          type="button"
+          onClick={() => setAll((v) => !v)}
+          className="mt-2 rounded px-1 py-0.5 text-[0.8125rem] text-pk-surface-300 underline-offset-4 hover:text-pk-surface-50 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pk-primary-300"
+        >
+          {all ? t("ref_show_less") : t("ref_show_all", { count: pokemon.length })}
+        </button>
+      )}
+    </section>
+  )
+}
+
+export function DetailSkeleton() {
+  return (
+    <div aria-busy="true" className="flex flex-col gap-3">
+      <span className="h-6 w-48 animate-pulse rounded bg-white/[0.06] motion-reduce:animate-none" />
+      <span className="h-14 w-full animate-pulse rounded bg-white/[0.035] motion-reduce:animate-none" />
+      <span className="h-20 w-full animate-pulse rounded bg-white/[0.03] motion-reduce:animate-none" />
+    </div>
+  )
+}
+
+export function BackLink({ href, label }: { href: string; label: string }) {
+  return (
+    <Link
+      href={href}
+      className="inline-flex items-center gap-1.5 self-start rounded text-[0.8125rem] text-pk-surface-400 transition-colors hover:text-pk-surface-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pk-primary-300"
+    >
+      <span aria-hidden="true">←</span>
+      {label}
+    </Link>
+  )
+}

@@ -8,12 +8,12 @@ export type PlayerAppDto = {
      */
     server?: string;
     /**
+     * Target player's Minecraft uuid. Admin-only; defaults to the caller.
+     */
+    uuid?: string;
+    /**
      * The id of the app
      */
     id: number;
-    /**
-     * The uuid of the player
-     */
-    uuid: string;
 };
 

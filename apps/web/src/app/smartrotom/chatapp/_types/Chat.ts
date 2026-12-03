@@ -1,4 +1,5 @@
 import type { Screenshot } from "@/stores/cameraGalleryStore";
+import type { ChatMember } from "@boffmedia/shared";
 
 export interface Position {
     x: number;
@@ -80,6 +81,10 @@ export type Message = {
     type: string;
 }
 
+// Pre-Phase-5 shape kept for `useGetChats.ts`'s socket-cache updates; the UI itself is wired
+// to `_types/view.ts`'s `ChatVM`/`ChatMessageVM`. `members` matches the wire's `ChatMember[]`
+// (only `.id`/`.messages`/`.unread` are actually read off this type). `Message` stays local —
+// it is the socket payload (carries `chatId`) and has no generated counterpart.
 export type ChatData = {
     id: number;
     name: string;
@@ -89,5 +94,5 @@ export type ChatData = {
     updatedAt: string;
     messages: Message[];
     unread: number;
-    members: string[];
+    members: ChatMember[];
 }

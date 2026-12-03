@@ -24,13 +24,13 @@ export type News = {
      */
     subcategory: string;
     /**
-     * Published status (0=draft, 1=published)
+     * Published, as opposed to a draft
      */
-    published: number;
+    published: boolean;
     /**
-     * Featured status (0=normal, 1=featured)
+     * Featured on the news landing page
      */
-    featured: number;
+    featured: boolean;
     /**
      * News content
      */
@@ -51,5 +51,21 @@ export type News = {
      * News last update date
      */
     updatedAt: string;
+    /**
+     * Byline author name
+     */
+    author: string | null;
+    /**
+     * Author masthead role
+     */
+    authorRole: string | null;
+    /**
+     * Magazine issue number
+     */
+    issue: number | null;
+    /**
+     * Number of claps (reader appreciation) received
+     */
+    claps: number;
 };
 

@@ -4,17 +4,22 @@ import { cva, type VariantProps } from "class-variance-authority"
 import { cn } from "@/lib/utils"
 
 const badgeVariants = cva(
-  'inline-flex items-center rounded-full border-2 text-black border-black  px-2.5 font-base py-0.5 text-xs transition-colors focus:outline-none focus:ring-2 focus:ring-black focus:ring-offset-2',
+  cn(
+    "inline-flex items-center justify-center gap-1",
+    "font-display font-bold not-italic leading-none tabular-nums",
+    "text-[0.6875rem] px-2 py-1 border border-solid transition-colors",
+  ),
   {
     variants: {
       variant: {
-        default: 'bg-primary-500',
-        neutral: 'bg-white dark:bg-darkBg dark:text-darkText',
-        button: 'bg-primary-500 hover:bg-primary-400 cursor-pointer',
+        default: "bg-sr-accent border-sr-accent text-sr-accent-ink",
+        neutral: "bg-sr-panel-2 border-sr-line text-sr-txt",
+        button:
+          "cut cut-edge-slant [--cut:5px] bg-sr-accent-soft border-sr-accent-line [--cut-line:var(--sr-accent-line)] text-sr-accent-bright cursor-pointer hover:bg-sr-accent hover:text-sr-accent-ink hover:border-sr-accent hover:[--cut-line:var(--sr-accent)]",
       },
     },
     defaultVariants: {
-      variant: 'default',
+      variant: "default",
     },
   },
 )
@@ -24,9 +29,7 @@ export interface BadgeProps
     VariantProps<typeof badgeVariants> {}
 
 function SmartRotomBadge({ className, variant, ...props }: BadgeProps) {
-  return (
-    <div className={cn(badgeVariants({ variant }), className)} {...props} />
-  )
+  return <div className={cn(badgeVariants({ variant }), className)} {...props} />
 }
 
 export { SmartRotomBadge, badgeVariants }

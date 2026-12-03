@@ -1,29 +1,29 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { AppStatus } from '../enums/app-status.enum';
 
-export class SmartRotomApp {
-  @ApiProperty({ 
-    example: 1, 
-    description: 'Unique identifier for the app' 
+export class RotomApp {
+  @ApiProperty({
+    example: 1,
+    description: 'Unique identifier for the app',
   })
   id: number;
 
-  @ApiProperty({ 
-    example: 'Mina', 
-    description: 'Name of the app' 
+  @ApiProperty({
+    example: 'Mina',
+    description: 'Name of the app',
   })
   name: string;
 
-  @ApiProperty({ 
-    example: 'mina', 
-    description: 'URL or path to the app' 
+  @ApiProperty({
+    example: 'mina',
+    description: 'URL or path to the app',
+    type: String,
+    nullable: true,
   })
-  url: string;
+  url: string | null;
 
-  @ApiProperty({ 
-    example: AppStatus.ACTIVE, 
+  @ApiProperty({
+    example: true,
     description: 'Whether the app is active',
-    enum: AppStatus
   })
-  active: AppStatus;
+  active: boolean;
 }

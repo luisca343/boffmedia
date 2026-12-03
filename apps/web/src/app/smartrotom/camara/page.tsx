@@ -1,27 +1,36 @@
 'use client'
 
 import { useState, useEffect } from "react"
+import { useTranslations } from "next-intl"
 import { takeScreenshot } from "@/services/mcef/mcefApi"
+import { isMinecraft } from "@/services/mcef/mcefHelper"
 import { toast } from "react-toastify"
+import { useAudio } from "@/hooks/useAudio"
 import { useCameraGalleryStore } from "@/stores/cameraGalleryStore"
+import { InGameOnly } from "@/components/smartrotom/behavior/InGameOnly"
 import { CameraControls } from "./_components/CameraControls"
 import { CameraBottomControls } from "./_components/CameraBottomControls"
 import { GalleryView } from "./_components/GalleryView"
 import { ScreenshotPreviewDialog } from "./_components/ScreenshotPreviewDialog"
 
-export default function CameraApp() {
+function CameraAppContent() {
+  const t = useTranslations("camara")
   const [includeUI, setIncludeUI] = useState(false)
   const [isCapturing, setIsCapturing] = useState(false)
   const [showGallery, setShowGallery] = useState(false)
   const [previewIndex, setPreviewIndex] = useState<number | null>(null)
   
   const { gallery, addScreenshot, removeScreenshot } = useCameraGalleryStore()
+  const shutter = useAudio('/smartrotom/audio/apps/camera/camera.mp3')
 
+  // Only in-game: outside MCEF there is no world to composite against, and a
+  // transparent page would leave the white controls on the browser's white canvas.
   useEffect(() => {
-    console.log('previewIndex changed to:', previewIndex)
-    console.log('Gallery length:', gallery.length)
-    console.log('Dialog should be open:', previewIndex !== null)
-  }, [previewIndex, gallery.length])
+    if (!isMinecraft()) return
+    const root = document.documentElement
+    root.classList.add('mcef-transparent')
+    return () => root.classList.remove('mcef-transparent')
+  }, [])
 
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
@@ -56,13 +65,14 @@ export default function CameraApp() {
       })
 
       if (result.success && result.image) {
+        shutter.play()
         addScreenshot(result.image, result.location, result.entities)
-        toast.success('Screenshot saved to gallery')
+        toast.success(t("page.screenshotSaved"))
       } else {
-        toast.error(result.error || 'Failed to capture screenshot')
+        toast.error(result.error || t("page.screenshotFailed"))
       }
     } catch (error) {
-      toast.error('Error capturing screenshot')
+      toast.error(t("page.screenshotError"))
       console.error('Screenshot error:', error)
     } finally {
       setIsCapturing(false)
@@ -70,7 +80,6 @@ export default function CameraApp() {
   }
 
   const handleImageClick = (index: number) => {
-    console.log('handleImageClick called with index:', index)
     setPreviewIndex(index)
   }
 
@@ -102,17 +111,10 @@ export default function CameraApp() {
     }
   }
 
-  const handleZoomChange = (level: number) => {
-    console.log('Zoom level changed to:', level)
-  }
-
   return (
-    <div className="flex flex-col h-full bg-black bg-opacity-20 text-white">
-      {/* Camera View Area */}
+    <div className="flex flex-col h-full text-white">
+      {/* Camera View Area — no paint of its own: the game shows through it */}
       <div className="flex-1 relative">
-        {/* Transparent background for camera view */}
-        <div className="absolute inset-0 bg-transparent"></div>
-
         {/* Gallery view */}
         {showGallery && (
           <GalleryView
@@ -127,7 +129,6 @@ export default function CameraApp() {
         <CameraControls
           includeUI={includeUI}
           onToggleUI={() => setIncludeUI(!includeUI)}
-          onZoomChange={handleZoomChange}
         />
       </div>
 
@@ -149,5 +150,13 @@ export default function CameraApp() {
         onCapture={handleCapture}
       />
     </div>
+  )
+}
+
+export default function CameraApp() {
+  return (
+    <InGameOnly messageKey="minecraft.onlyInGame">
+      <CameraAppContent />
+    </InGameOnly>
   )
 }

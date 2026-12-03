@@ -1,27 +1,47 @@
-import { Body, Controller, Get, Param, Post, UploadedFile, UseInterceptors } from '@nestjs/common';
+import { Controller, Get, Param, Query, UseGuards } from '@nestjs/common';
+import { ApiTags, ApiBearerAuth } from '@nestjs/swagger';
+import { Public } from '@api/_utils/decorators/public.decorator';
+import { JwtAuthGuard } from '@api/auth/jwt-auth.guard';
+import { RolesGuard } from '@api/_utils/guards/roles.guard';
+import { Roles } from '@api/_utils/decorators/roles.decorator';
+import { USER_ROLES } from '@api/_utils/auth/roles.constants';
+import { DesktopOrUserAuthGuard } from '@api/packs/guards/desktop-or-user-auth.guard';
 import { AppService } from './app.service';
-import { FileInterceptor } from '@nestjs/platform-express';
-import { createWriteStream } from 'fs';
-import { mkdir } from 'fs/promises';
 import { promises as fs } from 'fs';
-import axios from 'axios';
 import { join } from 'path';
-import { ApiTags } from '@nestjs/swagger';
+import { SkipEnvelope } from './common/decorators/skip-envelope.decorator';
+import { CLIENT, Clients } from '@api/_utils/decorators/clients.decorator';
 
+/**
+ * Root system operations: health diagnostics, logging control, etc.
+ * These require BOFF_ADMIN only (superuser access) — not delegated to sub-roles.
+ *
+ * Auth here is per route and must stay that way. JwtAuthGuard resolves
+ * IS_PUBLIC_KEY from the handler first and the controller class second and
+ * takes the first defined value, so a class-level @Public() would neuter
+ * @UseGuards on every guarded route below.
+ *
+ * Each guarded route in this controller requires BOFF_ADMIN because:
+ * - Health/admin (detailed diagnostics) is sensitive (aids reconnaissance)
+ * - Logging toggles are disk-fill vectors if left open to sub-roles
+ * - These operations affect the whole system, not just content
+ */
 @ApiTags('Boffmedia')
 @Controller()
+@SkipEnvelope()
 export class AppController {
   constructor(private readonly appService: AppService) {}
 
-  @Get("zomboid")
+  @Public()
+  @Get('zomboid')
   async zomboid() {
-    const filePath = join(__dirname, '..', 'public', 'data', 'zomboid', 'data.txt');
+    const filePath = join(process.cwd(), 'data', 'zomboid', 'data.txt');
     try {
       const data = await fs.readFile(filePath, 'utf8');
       const lines = data.split('\n');
-      const result = {};
+      const result: Record<string, any> = {};
 
-      lines.forEach(line => {
+      lines.forEach((line) => {
         const [key, value] = line.split('=');
         if (key && value) {
           const baseKey = key.replace(/Date$/, '');
@@ -37,72 +57,107 @@ export class AppController {
       });
 
       return result;
-    } catch (err) {
+    } catch (_err: any) {
       return { error: 'Failed to read file' };
     }
   }
 
+  /**
+   * The container HEALTHCHECK and any external prober call this unauthenticated,
+   * so it must stay @Public(). It answers 200 even when a dependency is down —
+   * `status` carries the degradation — so a database blip cannot restart-loop
+   * the container. Only returns minimal status; detailed diagnostics require
+   * admin role (see GET /health/admin).
+   */
+  @Public()
   @Get('health')
   async getHealth() {
     return this.appService.getHealth();
   }
 
+  /**
+   * Admin-only health diagnostics: memory usage, connection latencies, uptime,
+   * response times, and per-service status. Gated behind admin role because
+   * these details could aid reconnaissance (e.g. "process is low on memory",
+   * "database connection is slow", "Wingull API is unreachable").
+   */
+  @Get('health/admin')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  // SUPERUSER_ONLY_REASON: system operations, not content or releases.
+  @Roles(USER_ROLES.BOFF_ADMIN)
+  @ApiBearerAuth('JWT')
+  async getHealthAdmin() {
+    return this.appService.getHealthAdmin();
+  }
+
+  /**
+   * Service banner for the API root. Deliberately carries no configuration:
+   * anything reachable without a token answers only with what it already
+   * announces about itself.
+   */
+  @Public()
   @Get()
-  getDBPort(): number {
-    return this.appService.getDBPort();
+  getRoot(): { service: string; status: string } {
+    return { service: 'boffmedia-api', status: 'ok' };
   }
 
-  @Get("togglelogging")
+  /**
+   * Flips production log verbosity for the whole process, so it is an
+   * admin-only switch: left open it is a disk-fill vector.
+   */
+  @Get('togglelogging')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  // SUPERUSER_ONLY_REASON: system operations, not content or releases.
+  @Roles(USER_ROLES.BOFF_ADMIN)
+  @ApiBearerAuth('JWT')
   toggleLogging() {
-    return {logging: this.appService.toggleLogging()}
+    return { logging: this.appService.toggleLogging() };
   }
 
-  @Get("smartrotom/patata")
-  async test2() {
-    const result = [];
-    for (let i = 1; i <= 75; i++) {
-      const prazas = i;
-      const prazas_a = Math.floor(Math.random() * (prazas * 0.05) + prazas * 0.7);
-      const prazas_a_disc = prazas - prazas_a
-      const prazas_deportista = 0;
-      result.push(`INSERT INTO prazas_cupo_adultos (COD_ASISTENCIA, PRAZAS, PRAZAS_A, PRAZAS_A_DISC, PRAZAS_DEPORTISTA) VALUES (1, ${prazas}, ${prazas_a}, ${prazas_a_disc}, ${prazas_deportista})`)
-      result.push(`INSERT INTO prazas_cupo_adultos (COD_ASISTENCIA, PRAZAS, PRAZAS_A, PRAZAS_A_DISC, PRAZAS_DEPORTISTA) VALUES (2, ${prazas}, ${prazas_a}, ${prazas_a_disc}, ${prazas_deportista})`)
-    }
-    return result
-  }
-  
-  @Post("jcef/:sha")
-  @UseInterceptors(FileInterceptor('file'))
-  async uploadFile(@UploadedFile() file: Express.Multer.File, @Param('sha') sha: string) {
-    await mkdir(`public/jcef/${sha}`, { recursive: true });
-    const writeStream = createWriteStream(`public/jcef/${sha}/${file.originalname}`);
-    writeStream.write(file.buffer);
-    return this.appService.uploadFile(file);
-  }
-
-  @Post("googlemaps")
-  async googlemap(@Body() body: {url: string}) {
-    const data = await axios.get(body.url);
-    return data.data;
-  }
-
-  @Get("blogicons")
+  @Public()
+  @Get('blogicons')
   async blogicons() {
     return await this.appService.blogicons();
   }
 
-  @Post("netfluis")
-  async netfluis(@Body() body: {url: string}) {
-    return {url: ""};
-  }
-
-  @Get("steamkeys")
+  /**
+   * El inventario de claves de Steam de Boffmedia. Solo BOFF_ADMIN.
+   *
+   * `@Public()` se queda: marca la ruta como exenta del `JwtAuthGuard` GLOBAL,
+   * que rechaza un token de la app por su claim `typ` antes de que ningún guard
+   * de aquí llegue a ejecutarse. La autenticación real son los dos guards de
+   * debajo — mismo patrón que `packs/launcher/me`.
+   *
+   * `DesktopOrUserAuthGuard` acepta las dos credenciales (sesión web y sesión de
+   * la app) y rellena `req.user.roles` en ambos casos, que es lo que
+   * `RolesGuard` lee. Las dos superficies muestran esta herramienta, así que
+   * las dos tienen que poder autenticarse contra ella.
+   */
+  @Public()
+  @UseGuards(DesktopOrUserAuthGuard, RolesGuard)
+  @Clients(CLIENT.WEB, CLIENT.DESKTOP, CLIENT.INGAME)
+  // SUPERUSER_ONLY_REASON: system operations, not content or releases.
+  @Roles(USER_ROLES.BOFF_ADMIN)
+  @ApiBearerAuth('JWT')
+  @Get('steamkeys')
   async steamkeys() {
     return await this.appService.steamKeys();
   }
 
-  @Get("steamdata/:steamID")
-  async steamData(@Param("steamID") steamID: string) {
+  @Public()
+  @Get('steamdata/:steamID')
+  async steamData(@Param('steamID') steamID: string) {
     return await this.appService.getSteamData(steamID);
+  }
+
+  /**
+   * Games that are 100 % off on Steam right now — the API-side mirror of
+   * store.steampowered.com/search/?maxprice=free&category1=998&specials=1.
+   * The lang query is the UI locale (es|en); prices are always quoted in EUR.
+   */
+  @Public()
+  @Get('steamfree')
+  async steamFree(@Query('lang') lang?: string) {
+    return await this.appService.getSteamFreeGames(lang);
   }
 }

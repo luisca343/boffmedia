@@ -3,5 +3,21 @@
 /* tslint:disable */
 /* eslint-disable */
 export type UpdateAppDto = {
+    /**
+     * Server UUID (automatically added by middleware)
+     */
+    server?: string;
+    /**
+     * The name of the app
+     */
+    name?: string;
+    /**
+     * The URL of the app
+     */
+    url?: string;
+    /**
+     * The active status of the app
+     */
+    active?: boolean;
 };
 

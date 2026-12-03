@@ -1,7 +1,12 @@
-"use client";
+import type { Metadata } from "next"
+import { getTranslations } from "next-intl/server"
+import { CommunityView } from "./_components/CommunityView"
 
-import Construction from "@/components/common/Construction";
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations("pageMeta.comunidad")
+  return { title: t("index.title"), description: t("index.description") }
+}
 
-export default function ConstructionPage() {
-  return <Construction />;
+export default function CommunityPage() {
+  return <CommunityView />
 }

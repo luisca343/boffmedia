@@ -20,7 +20,7 @@ export function MainContent({ isSidebarCollapsed }: MainContentProps) {
 
       <form>
         <fieldset className="w-auto p-[0.15em_0.3em_0.2em_0.4em] m-[0.15em] border border-solid border-[#c4c4c4] rounded-[4px]">
-          <legend className="block p-0 mb-[22px] text-[1.4em] font-bold leading-[inherit] text-[#1d71b8] border-0">
+          <legend className="block p-0 mb-[1.375rem] text-[1.4em] font-bold leading-[inherit] text-[#1d71b8] border-0">
             Datos de conversión
           </legend>
           
@@ -35,7 +35,7 @@ export function MainContent({ isSidebarCollapsed }: MainContentProps) {
                   value={tableName}
                   onChange={(e) => setTableName(e.target.value)}
                   placeholder="Ingresa el nombre de la tabla"
-                  className="bg-white w-full mt-1 px-3 py-2 border border-[#ccc] rounded-md shadow-sm focus:outline-none focus:ring-secondary-500 focus:border-secondary-500 text-black"
+                  className="bg-white w-full mt-1 px-3 py-2 border border-[#ccc] rounded-md shadow-sm focus:outline-none focus:ring-secondary focus:border-secondary text-black"
                 />
               </div>
             </div>
@@ -51,7 +51,7 @@ export function MainContent({ isSidebarCollapsed }: MainContentProps) {
                   onChange={(e) => setJsonInput(e.target.value)}
                   placeholder="Pega tu JSON aquí"
                   rows={10}
-                  className="bg-white w-full mt-1 px-3 py-2 border border-[#ccc] rounded-md shadow-sm focus:outline-none focus:ring-secondary-500 focus:border-secondary-500"
+                  className="bg-white w-full mt-1 px-3 py-2 border border-[#ccc] rounded-md shadow-sm focus:outline-none focus:ring-secondary focus:border-secondary"
                 />
               </div>
             </div>

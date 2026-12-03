@@ -1,16 +1,17 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { useEffect, useMemo, useState } from "react"
+import { useTranslations } from "next-intl"
 import { StatusIconv2 } from "./StatusIcon"
-import { InternalLink } from "@/components/ui/navigation/Link"
+import Link from "next/link"
 import { usePokemonStore } from "@/stores/pokemonStore"
 import { Loading } from "@/components/smartrotom/Loading"
-import { getItemSprite, getPokemonNameFromIdAndForm, getVisibility, PokedexStatus } from "../dexUtils"
+import { getItemSprite, getPokemonNameFromIdAndForm, PokedexStatus, spriteVisibility } from "../dexUtils"
 import { usePokemonSprite } from "../_hooks/usePokemonSprite"
 import { usePokedexData } from "@/hooks/usePokedexData"
-import Image from "next/image"
 import { useSpriteManifestStore } from "@/stores/spriteManifestStore"
-import { getSpriteUrl } from "@/utils/spriteUtils"
+import { getResourceSpriteUrl, getSpriteUrl } from "@/utils/spriteUtils"
+import { PokedexArtImage as ArtImage, PokedexImageFallback as ImageFallback } from "./PokedexArtImage"
 
 export type PokemonSpriteProps = {
   children?: any
@@ -28,6 +29,11 @@ export type PokemonSpriteProps = {
   hideSeen?: boolean
   inverted?: boolean
   url?: string
+  /**
+   * Exact Pixelmon sprite resource for this variant (from the API's genderProperties). Wins over
+   * the manifest, which has no gender; if the image fails to load the manifest sprite is shown.
+   */
+  resource?: string
 
   className?: string
 }
@@ -37,6 +43,11 @@ export type PokemonSpriteLinkProps = PokemonSpriteProps & {
   link?: boolean
 }
 
+// An undiscovered Pokémon is a black silhouette with a light contour, so its shape still reads
+// on the Pokédex's near-black surfaces (a bare black sprite disappears into them). Tailwind
+// composes both into one `filter`, drop-shadow last, so the contour stays light.
+const SILHOUETTE = "brightness-0 drop-shadow-[0_0_1px_rgba(205,215,227,0.85)]"
+
 export function PokemonSpriteLink({children, id, form, palette, width = 80, height = 80, pixelated = true, hide = false, showStatus = true, displayName = false, hideCaught = false, hideSeen = false }: PokemonSpriteLinkProps) {
   const {getPokemonStatus, getVisibility} = usePokedexData()
   const status = getPokemonStatus(id, form)
@@ -45,9 +56,9 @@ export function PokemonSpriteLink({children, id, form, palette, width = 80, heig
   if (!isVisible) return null
 
   return (
-    <InternalLink
-      className="flex flex-col items-center hover:bg-surface-400 rounded-sm text-center w-24 2xl:w-20 text-surface-50"
-      href={`pokedex/entrada/${id}/${form}`}
+    <Link
+      className="flex w-24 flex-col items-center rounded-sm text-center text-pk-surface-100 hover:bg-pk-surface-800 2xl:w-20"
+      href={`/smartrotom/pokedex/entrada/${id}/${form}`}
     >
       <PokemonSprite
         id={id}
@@ -63,7 +74,7 @@ export function PokemonSpriteLink({children, id, form, palette, width = 80, heig
         hideCaught={hideCaught}
         hideSeen={hideSeen}
       />
-    </InternalLink>
+    </Link>
   )
 }
 
@@ -74,8 +85,9 @@ export function PokemonSprite({
   palette, 
   width = 100, 
   height = 100, 
-  url, 
-  pixelated = true, 
+  url,
+  resource,
+  pixelated = true,
   hide = false, 
   showStatus = false, 
   forceBlack = false, 
@@ -85,32 +97,39 @@ export function PokemonSprite({
   inverted = false, 
   className 
 }: PokemonSpriteProps) {
-  const { getPokemonStatus, getVisibility } = usePokedexData()
+  const t = useTranslations("pokedex")
+  const { getPokemonStatus } = usePokedexData()
   const status = getPokemonStatus(id, form)
-  const isVisible = getVisibility(id, form, hideCaught, hideSeen)
-  const [imageUrl, setImageUrl] = useState<string | null>(null)
-  const [isLoading, setIsLoading] = useState(true)
-  
-  useEffect(() => {
-    // If URL is directly provided, use it
-    if (url) {
-      const formattedUrl = url.startsWith('http') || url.startsWith('/') 
-        ? url 
-        : `${url.replace(/\\/g, '/')}`;
-      
-      setImageUrl(formattedUrl);
-      setIsLoading(false);
-      return;
+  const visibility = spriteVisibility(status, { hide, hideCaught, hideSeen })
+  // Resolved during render, not in an effect: a known URL paints on the first frame instead of
+  // flashing a loader on every mount. Subscribing to the manifest re-resolves once it lands.
+  const manifest = useSpriteManifestStore((state) => state.manifest)
+  const { imageUrl, fallbackUrl } = useMemo(() => {
+    const direct = url ? (url.startsWith('http') || url.startsWith('/') ? url : url.replace(/\\/g, '/')) : null
+    if (resource && manifest) {
+      // The exact per-gender resource first; the manifest sprite if that file is missing.
+      const exact = getResourceSpriteUrl(resource, { id, form, palette })
+      if (exact) return { imageUrl: exact, fallbackUrl: getSpriteUrl({ id, form, palette }) }
     }
-    
-    // Get sprite URL using the utility function
-    const spriteUrl = getSpriteUrl({ id, form, palette });
-    setImageUrl(spriteUrl || "/placeholder.svg");
-    setIsLoading(false);
-  }, [id, form, palette, url]);
+    if (direct) return { imageUrl: direct, fallbackUrl: null }
+    if (!manifest) return { imageUrl: null, fallbackUrl: null }
+    return { imageUrl: getSpriteUrl({ id, form, palette }) || "/placeholder.svg", fallbackUrl: null }
+  }, [manifest, id, form, palette, url, resource])
 
-  if (isLoading) return <Loading width={width} height={height} />
-  if (!isVisible) return null
+  if (visibility === "hidden") return null
+  // Only while the sprite manifest itself is still loading: a quiet placeholder of the final
+  // size, so nothing around it moves when the image arrives.
+  if (!imageUrl) return <div aria-hidden="true" style={{ width, height }} className={`animate-pulse rounded-xl bg-white/[0.03] ${className ?? ""}`} />
+
+  const iconFallback = (
+    <ImageFallback
+      kind="pokemon"
+      alt={t("sprite.pokemonAlt")}
+      iconSize={Math.max(18, Math.round(Math.min(width, height) * 0.34))}
+      style={{ width, height }}
+      className="border-0 bg-transparent text-pk-surface-400"
+    />
+  )
 
   return (
     <>
@@ -118,13 +137,26 @@ export function PokemonSprite({
         style={{ width, maxHeight: height }}
         className={`relative ${className}`}
       >
-        <Image
+        <ArtImage
           width={width}
           height={height}
           src={imageUrl || "/placeholder.svg"}
-          alt="pokemon"
+          alt={t("sprite.pokemonAlt")}
           style={{ imageRendering: pixelated ? "pixelated" : "auto",  height: 'auto' }}
-          className={`${(status === PokedexStatus.UNSEEN && hide) || forceBlack ? `brightness-0 ${inverted ? "invert" : ""}` : ""}`}
+          className={`${visibility === "silhouette" || forceBlack ? `${SILHOUETTE} ${inverted ? "invert" : ""}` : ""}`}
+          fit="contain"
+          fallback={fallbackUrl && fallbackUrl !== imageUrl ? (
+            <ArtImage
+              width={width}
+              height={height}
+              src={fallbackUrl}
+              alt={t("sprite.pokemonAlt")}
+              style={{ imageRendering: pixelated ? "pixelated" : "auto", height: 'auto' }}
+              className={`${visibility === "silhouette" || forceBlack ? `${SILHOUETTE} ${inverted ? "invert" : ""}` : ""}`}
+              fit="contain"
+              fallback={iconFallback}
+            />
+          ) : iconFallback}
         />
         {showStatus && (
           <div className="absolute top-1 right-1">
@@ -158,6 +190,7 @@ export function PokemonNameElement({
 }
 
 export function ItemSprite({ name, width = 100, height = 100 }: { name: string; width?: number; height?: number }) {
+  const t = useTranslations("pokedex")
   const [imageUrl, setImageUrl] = useState() as any
   const [loaded, setLoaded] = useState(false)
 
@@ -170,13 +203,20 @@ export function ItemSprite({ name, width = 100, height = 100 }: { name: string; 
 
   if (!loaded) return <Loading width={width} height={height} />
   return (
-    <img
+    <ArtImage
       width={width}
       height={height}
       src={imageUrl?.url || "/placeholder.svg"}
-      alt="item"
+      alt={t("sprite.itemAlt")}
       style={{ imageRendering: "pixelated" }}
+      fit="contain"
+      fallback={
+        <ImageFallback
+          alt={t("sprite.itemAlt")}
+          style={{ width, height }}
+          className="border-0 bg-transparent"
+        />
+      }
     />
   )
 }
-

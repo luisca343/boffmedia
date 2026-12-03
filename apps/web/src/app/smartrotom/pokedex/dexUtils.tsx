@@ -3,6 +3,8 @@ import type { Palette, Pokemon } from "@/types/Pokemon"
 import { usePokemonStore } from "@/stores/pokemonStore"
 import { PokemonService } from "@/services/api/smartrotom/pokemonService"
 import type { Pokemon as PokemonType } from "@/types/Pokemon"
+import type { DexStatus } from "./_utils/dexMeta"
+import { TYPE_EFF } from "@boffmedia/pokemon-identity"
 
 const SPRITES_BASE_URL = "/smartrotom/packs"
 const IMAGES_BASE_URL = "/smartrotom/img/sprites"
@@ -109,7 +111,7 @@ export async function getPokemonSprite(
   }
   const sprite = getSpriteURL(paletteData, id).split(":")[1]
 
-  const defaultUrl = `${SPRITES_BASE_URL}/default_resourcepack/assets/pixelmon/textures/${sprite}`
+  const defaultUrl = `${SPRITES_BASE_URL}/default_resourcepack_9.4.0/assets/pixelmon/textures/${sprite}`
   const fallbackUrl = `${SPRITES_BASE_URL}/resourcepack/assets/pixelmon/textures/${sprite}`
 
   try {
@@ -154,6 +156,13 @@ export enum PokedexStatus {
   SHINY = 3,
 }
 
+export const PILL_STATUS: Record<PokedexStatus, DexStatus> = {
+  [PokedexStatus.UNSEEN]: "unknown",
+  [PokedexStatus.SEEN]: "seen",
+  [PokedexStatus.CAUGHT]: "caught",
+  [PokedexStatus.SHINY]: "shiny",
+}
+
 export function getPokedexStatus(
   pokemonId: number,
   form: string,
@@ -169,8 +178,9 @@ export function getPokedexStatus(
 }
 
 export async function getItemSprite(name: string) {
-  const img = (await PokemonService.getItemSprite(name)).data
-  return await img
+  const res = await PokemonService.getItemSprite(name)
+  if (!res.success || !res.data) return null
+  return res.data
 }
 
 export function getPokemonName(name: string, t: any) {
@@ -185,73 +195,40 @@ export function getPokemonId(name: string, form: string) {
   return `${name.toLowerCase()}_${form.toLowerCase()}`
 }
 
+/**
+ * `form_<id>` label, or the raw id when the catalogue has no such key — an unknown
+ * form id reads as itself instead of a raw `pokedex.form_xyz` missing-key string.
+ * Translators without `has` (none today) keep the old unguarded behaviour.
+ */
+function formLabel(form: string, t: any): string {
+  const key = `form_${form}`
+  if (typeof t?.has === "function" && !t.has(key)) return form === "base" ? "" : form
+  return t(key)
+}
+
 export function getPokemonNameAndForm(name: string, form: string, t: any) {
-  return t(`form`, { pokemon: getPokemonName(name, t), form: `${t(`form_${form}`)}` })
+  return t(`form`, { pokemon: getPokemonName(name, t), form: formLabel(form, t) })
 }
 
 export function getForm(form: string, t: any) {
-  return t(`form_${form || "base"}`)
+  return formLabel(form || "base", t)
 }
 
 export function getFormIndex(pokemon: Pokemon, formName: string) {
   return pokemon.forms.findIndex((form) => form.name == formName)
 }
 
-// Damage dealt by a move of a certain type to a pokemon of a certain type
-export const typeChart = {
-  normal: { ghost: 0, rock: 0.5, steel: 0.5 },
-  fire: { fire: 0.5, water: 0.5, grass: 2, ice: 2, bug: 2, rock: 0.5, dragon: 0.5, steel: 2 },
-  water: { fire: 2, water: 0.5, grass: 0.5, ground: 2, rock: 2, dragon: 0.5 },
-  grass: {
-    fire: 0.5,
-    water: 2,
-    grass: 0.5,
-    poison: 0.5,
-    ground: 2,
-    flying: 0.5,
-    bug: 0.5,
-    rock: 2,
-    dragon: 0.5,
-    steel: 0.5,
-  },
-  electric: { water: 2, electric: 0.5, grass: 0.5, ground: 0, flying: 2, dragon: 0.5 },
-  ice: { fire: 0.5, water: 0.5, grass: 2, ice: 0.5, ground: 2, flying: 2, dragon: 2, steel: 0.5 },
-  fighting: {
-    normal: 2,
-    ice: 2,
-    poison: 0.5,
-    flying: 0.5,
-    psychic: 0.5,
-    bug: 0.5,
-    rock: 2,
-    ghost: 0,
-    dark: 2,
-    steel: 2,
-    fairy: 0.5,
-  },
-  poison: { grass: 2, poison: 0.5, ground: 0.5, rock: 0.5, ghost: 0.5, steel: 0, fairy: 2 },
-  ground: { fire: 2, electric: 2, grass: 0.5, poison: 2, flying: 0, rock: 2, bug: 0.5, steel: 2 },
-  flying: { electric: 0.5, grass: 2, fighting: 2, bug: 2, rock: 0.5, steel: 0.5 },
-  psychic: { fighting: 2, poison: 2, psychic: 0.5, dark: 0, steel: 0.5 },
-  bug: {
-    fire: 0.5,
-    grass: 2,
-    fighting: 0.5,
-    poison: 0.5,
-    flying: 0.5,
-    psychic: 2,
-    ghost: 0.5,
-    dark: 2,
-    steel: 0.5,
-    fairy: 0.5,
-  },
-  rock: { fire: 2, ice: 2, fighting: 0.5, ground: 0.5, flying: 2, bug: 2, steel: 0.5 },
-  ghost: { normal: 0, psychic: 2, ghost: 2, dark: 0.5 },
-  dragon: { dragon: 2, steel: 0.5, fairy: 0 },
-  dark: { fighting: 0.5, psychic: 2, ghost: 2, dark: 0.5, fairy: 0.5 },
-  steel: { fire: 0.5, water: 0.5, electric: 0.5, ice: 2, rock: 2, steel: 0.5, fairy: 2 },
-  fairy: { fighting: 2, poison: 0.5, dragon: 2, dark: 2, steel: 0.5, fire: 0.5 },
-} as { [key: string]: { [key: string]: number } }
+// Damage dealt by a move of a certain type to a pokemon of a certain type.
+// Canonical implementation from @boffmedia/pokemon-identity.
+// Lowercased for compatibility with the existing code that iterates over typeChart keys.
+export const typeChart = Object.fromEntries(
+  Object.entries(TYPE_EFF).map(([key, value]) => [
+    key.toLowerCase(),
+    Object.fromEntries(
+      Object.entries(value).map(([k, v]) => [k.toLowerCase(), v])
+    )
+  ])
+) as { [key: string]: { [key: string]: number } }
 
 export function getEffectifity(moveType: string, targetType: string) {
   return typeChart[moveType.toLowerCase()][targetType] || 1
@@ -300,7 +277,7 @@ export function getDisplayName(
   if (!getDisplayStatus(id, form, hide)) return "???"
 
   //if (form.includes('segment')) form = 'base';
-  const formDisplay = form !== "base" ? t(`form_${form}`) : ""
+  const formDisplay = form !== "base" ? formLabel(form, t) : ""
   const paletteDisplay = palette !== "none" ? t(`palette_${palette}`) : ""
   return `${name}${formDisplay ? ` ${formDisplay}` : ""}${paletteDisplay ? ` ${paletteDisplay}` : ""}`
 }
@@ -311,3 +288,26 @@ export function getVisibility(status: PokedexStatus, hideCaught: boolean, hideSe
   return true
 }
 
+
+export type SpriteVisibility = "hidden" | "silhouette" | "revealed"
+
+/**
+ * The single rule deciding what a sprite shows for a (dex, form) status. PokemonSprite and the
+ * 3D toggle both read it, so 3D is offered exactly when the sprite would be revealed.
+ */
+export function spriteVisibility(
+  status: PokedexStatus,
+  { hide = false, hideCaught = false, hideSeen = false }: { hide?: boolean; hideCaught?: boolean; hideSeen?: boolean },
+): SpriteVisibility {
+  if (!getVisibility(status, hideCaught, hideSeen)) return "hidden"
+  return status === PokedexStatus.UNSEEN && hide ? "silhouette" : "revealed"
+}
+
+type PaletteTranslator = { (key: string): string; has: (key: string) => boolean }
+
+/** Localised palette name; falls back to a title-cased name, never the raw id. */
+export function paletteLabel(t: PaletteTranslator, name: string): string {
+  const key = `palette_${name}`
+  if (t.has(key)) return t(key)
+  return name.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase())
+}

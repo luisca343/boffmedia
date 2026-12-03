@@ -1,14 +1,18 @@
-import { Injectable } from '@nestjs/common';
+import { HttpException, Injectable } from '@nestjs/common';
 import axios, { AxiosResponse } from 'axios';
 import { Weather } from '../entities/weather.entity';
 import { IWingullWorldRepository } from './interfaces/wingull-world.repository.interface';
 import { Performance } from '../entities/performance.entity';
 import { Region } from '../entities/region.entity';
 import { SuccessResponse } from '@api/_utils/entities/common-response.entity';
+import { Logger } from 'nestjs-pino';
+import { env } from '@/config/env';
 
 @Injectable()
 export class WingullWorldRepository implements IWingullWorldRepository {
-  private readonly WINGULL_API_BASE_URL = process.env.WINGULL_API;
+  constructor(private readonly logger: Logger) {}
+
+  private readonly WINGULL_API_BASE_URL = env.WINGULL_API;
   private readonly DEFAULT_TIMEOUT = 10000;
 
   async getPerformanceFromAPI(): Promise<Performance> {
@@ -26,8 +30,11 @@ export class WingullWorldRepository implements IWingullWorldRepository {
         },
       );
       return response.data.data;
-    } catch (error) {
-      console.error('Failed to get performance data:', error);
+    } catch (error: any) {
+      this.logger.error('Failed to get performance data:', error);
+      // A typed HTTP error (404/403/409…) has to reach the client as itself;
+      // wrapping it in a bare Error turned all of them into 500s.
+      if (error instanceof HttpException) throw error;
       throw new Error(`Performance data retrieval failed: ${error.message}`);
     }
   }
@@ -51,8 +58,11 @@ export class WingullWorldRepository implements IWingullWorldRepository {
         return this.mergeRegionsWithColors(response.data.data, townColors);
       }*/
       return response.data.data;
-    } catch (error) {
-      console.error('Failed to get regions data:', error);
+    } catch (error: any) {
+      this.logger.error('Failed to get regions data:', error);
+      // A typed HTTP error (404/403/409…) has to reach the client as itself;
+      // wrapping it in a bare Error turned all of them into 500s.
+      if (error instanceof HttpException) throw error;
       throw new Error(`Regions data retrieval failed: ${error.message}`);
     }
   }
@@ -72,8 +82,11 @@ export class WingullWorldRepository implements IWingullWorldRepository {
         },
       );
       return response.data.data as Weather;
-    } catch (error) {
-      console.error('Failed to get weather data:', error);
+    } catch (error: any) {
+      this.logger.error('Failed to get weather data:', error);
+      // A typed HTTP error (404/403/409…) has to reach the client as itself;
+      // wrapping it in a bare Error turned all of them into 500s.
+      if (error instanceof HttpException) throw error;
       throw new Error(`Weather data retrieval failed: ${error.message}`);
     }
   }
@@ -94,8 +107,11 @@ export class WingullWorldRepository implements IWingullWorldRepository {
         },
       );
       return response.data.data;
-    } catch (error) {
-      console.error('Failed to update NPCs:', error);
+    } catch (error: any) {
+      this.logger.error('Failed to update NPCs:', error);
+      // A typed HTTP error (404/403/409…) has to reach the client as itself;
+      // wrapping it in a bare Error turned all of them into 500s.
+      if (error instanceof HttpException) throw error;
       throw new Error(`NPCs update failed: ${error.message}`);
     }
   }

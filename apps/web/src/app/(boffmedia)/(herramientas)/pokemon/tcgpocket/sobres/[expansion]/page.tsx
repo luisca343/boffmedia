@@ -1,22 +1,20 @@
-"use client";
-import { PtcgpService } from "@/services/api/boffmedia/ptcgpService";
-import { useEffect, useState } from "react";
-import { CardsList } from "../../_components/CardsList";
-import { TcgCard } from "@boffmedia/shared";
+import type { Metadata } from "next"
+import { gatedMetadata } from "@/app/(boffmedia)/(herramientas)/_components/gatedMetadata"
+import { getTranslations } from "next-intl/server"
+import { Suspense } from "react"
+import { TcgpRouted } from "../../_components/TcgpRouted"
 
-export default function Expansions({
-  params,
-}: {
-  params: { expansion: string };
-}) {
-  const { expansion } = params;
-  const [cards, setCards] = useState<TcgCard[]>([]);
+export async function generateMetadata(): Promise<Metadata> {
+  return gatedMetadata("pokemon.tcgpocket.packs", async () => {
+    const t = await getTranslations("pageMeta.herramientas")
+    return { title: t("tcgpocketSobre.title"), description: t("tcgpocketSobre.description") }
+  })
+}
 
-  useEffect(() => {
-    PtcgpService.getCardsForSet(expansion).then((response) => {
-      setCards(response.data || []);
-    });
-  }, [expansion]);
-
-  return <CardsList cards={cards} />;
+export default function TcgpPackPage({ params }: { params: { expansion: string } }) {
+  return (
+    <Suspense>
+      <TcgpRouted view="sobres" expansion={params.expansion} />
+    </Suspense>
+  )
 }

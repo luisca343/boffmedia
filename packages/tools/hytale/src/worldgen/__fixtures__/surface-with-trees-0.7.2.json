@@ -1,0 +1,2050 @@
+{
+  "engine": {
+    "id": "hytale-0.7.2-v1-bad0ffcd570446e4",
+    "gameVersion": "0.7.2",
+    "patchline": "release",
+    "provider": "Hytale",
+    "config": "Default",
+    "sourceRevision": "387dc7e0aa08a887d3e013de7ec1752b8ae9e53e",
+    "serverRevision": "d769dc3d57881261a62858e1394f0e4de9a21eca",
+    "serverHash": "23f71f03763422ce7c04df191db49cd0e7d87d43b12baad75c43fdc202410aff",
+    "assetsHash": "ee8f8d5b332874eb928144726077fa66f80c117a5412017a5cde6fce2d9bb2a0",
+    "adapterHash": "5447753f5fc83965b9420a720a7b7406ae12a6917a6bd1ae9efe2afc2b1223b9",
+    "javaVersion": "25.0.1",
+    "schema": 1,
+    "configVersion": "0.0.0",
+    "chunkSize": 32,
+    "maxCoordinate": 2000000,
+    "accuracy": "terrain-overview",
+    "structureCategories": [
+      "spawn",
+      "temple"
+    ]
+  },
+  "fixtures": [
+    {
+      "seed": "12345",
+      "samples": [
+        {
+          "x": 0,
+          "z": 0,
+          "topBlock": 2409,
+          "tint": 8362783,
+          "environment": 120,
+          "groundColor": 13354151
+        },
+        {
+          "x": -1,
+          "z": -1,
+          "topBlock": 1530,
+          "tint": 6919951,
+          "environment": 120,
+          "groundColor": 7565397
+        },
+        {
+          "x": -33,
+          "z": 32,
+          "topBlock": 909,
+          "tint": 6919951,
+          "environment": 120,
+          "groundColor": 13683910
+        },
+        {
+          "x": 1999990,
+          "z": -1999990,
+          "topBlock": 414,
+          "tint": 3979384,
+          "environment": 88,
+          "groundColor": 8683095
+        },
+        {
+          "x": -144,
+          "z": 146,
+          "topBlock": 2400,
+          "tint": 3903026,
+          "environment": 78,
+          "groundColor": 3903026
+        },
+        {
+          "x": -128,
+          "z": 146,
+          "topBlock": 2400,
+          "tint": 3903026,
+          "environment": 78,
+          "groundColor": 3903026
+        },
+        {
+          "x": -333,
+          "z": 302,
+          "topBlock": 2400,
+          "tint": 6004264,
+          "environment": 78,
+          "groundColor": 6004264
+        },
+        {
+          "x": 12881,
+          "z": -11604,
+          "topBlock": 1072,
+          "tint": 3979384,
+          "environment": 116,
+          "groundColor": 16571516
+        },
+        {
+          "x": -7559,
+          "z": 5336,
+          "topBlock": 1599,
+          "tint": 2561846,
+          "environment": 122,
+          "groundColor": 3482146
+        },
+        {
+          "x": -5314,
+          "z": 3832,
+          "topBlock": 1530,
+          "tint": 3979384,
+          "environment": 116,
+          "groundColor": 7565397
+        },
+        {
+          "x": -7210,
+          "z": 3108,
+          "topBlock": 2400,
+          "tint": 6526758,
+          "environment": 78,
+          "groundColor": 6526758
+        },
+        {
+          "x": 1622,
+          "z": 6978,
+          "topBlock": 2037,
+          "tint": 4750925,
+          "environment": 107,
+          "groundColor": 4541008
+        },
+        {
+          "x": -7617,
+          "z": -2689,
+          "topBlock": 2356,
+          "tint": 16047937,
+          "environment": 117,
+          "groundColor": 15781754
+        },
+        {
+          "x": 12795,
+          "z": -6477,
+          "topBlock": 2409,
+          "tint": 3979384,
+          "environment": 87,
+          "groundColor": 13354151
+        },
+        {
+          "x": -10029,
+          "z": 9328,
+          "topBlock": 414,
+          "tint": 3979384,
+          "environment": 76,
+          "groundColor": 8683095
+        },
+        {
+          "x": 13517,
+          "z": 4396,
+          "topBlock": 2400,
+          "tint": 6004264,
+          "environment": 78,
+          "groundColor": 6004264
+        },
+        {
+          "x": 118,
+          "z": -5531,
+          "topBlock": 1599,
+          "tint": 2561846,
+          "environment": 122,
+          "groundColor": 3482146
+        },
+        {
+          "x": 5141,
+          "z": -11261,
+          "topBlock": 1072,
+          "tint": 14007152,
+          "environment": 15,
+          "groundColor": 16571516
+        },
+        {
+          "x": -5737,
+          "z": -4258,
+          "topBlock": 2400,
+          "tint": 6004264,
+          "environment": 78,
+          "groundColor": 6004264
+        },
+        {
+          "x": 5611,
+          "z": -10152,
+          "topBlock": 1253,
+          "tint": 7974701,
+          "environment": 88,
+          "groundColor": 7974701
+        },
+        {
+          "x": 417,
+          "z": -139,
+          "topBlock": 1599,
+          "tint": 2561846,
+          "environment": 122,
+          "groundColor": 3482146
+        },
+        {
+          "x": -2430,
+          "z": 13672,
+          "topBlock": 2400,
+          "tint": 6526758,
+          "environment": 78,
+          "groundColor": 6526758
+        },
+        {
+          "x": 7347,
+          "z": 6028,
+          "topBlock": 1091,
+          "tint": 14324023,
+          "environment": 71,
+          "groundColor": 12088124
+        },
+        {
+          "x": 32303,
+          "z": -14216,
+          "topBlock": 2400,
+          "tint": 8300073,
+          "environment": 78,
+          "groundColor": 8300073
+        },
+        {
+          "x": 182747,
+          "z": -163777,
+          "topBlock": 1072,
+          "tint": 12171304,
+          "environment": 14,
+          "groundColor": 16571516
+        },
+        {
+          "x": 22872,
+          "z": 106879,
+          "topBlock": 1599,
+          "tint": 2561846,
+          "environment": 122,
+          "groundColor": 3482146
+        },
+        {
+          "x": 129730,
+          "z": 144507,
+          "topBlock": 2400,
+          "tint": 3114634,
+          "environment": 73,
+          "groundColor": 3114634
+        },
+        {
+          "x": 159510,
+          "z": -133060,
+          "topBlock": 2400,
+          "tint": 6526758,
+          "environment": 78,
+          "groundColor": 6526758
+        },
+        {
+          "x": 70932,
+          "z": -93171,
+          "topBlock": 2161,
+          "tint": 14200649,
+          "environment": 102,
+          "groundColor": 14200649
+        },
+        {
+          "x": 32026,
+          "z": 86173,
+          "topBlock": 1072,
+          "tint": 14005846,
+          "environment": 15,
+          "groundColor": 16571516
+        },
+        {
+          "x": -197123,
+          "z": 78192,
+          "topBlock": 2400,
+          "tint": 8300073,
+          "environment": 78,
+          "groundColor": 8300073
+        }
+      ]
+    },
+    {
+      "seed": "0",
+      "samples": [
+        {
+          "x": 0,
+          "z": 0,
+          "topBlock": 2356,
+          "tint": 8362783,
+          "environment": 78,
+          "groundColor": 15781754
+        },
+        {
+          "x": -1,
+          "z": -1,
+          "topBlock": 2356,
+          "tint": 8362783,
+          "environment": 78,
+          "groundColor": 15781754
+        },
+        {
+          "x": -33,
+          "z": 32,
+          "topBlock": 1050,
+          "tint": 8362783,
+          "environment": 93,
+          "groundColor": 8362783
+        },
+        {
+          "x": 1999990,
+          "z": -1999990,
+          "topBlock": 414,
+          "tint": 7249460,
+          "environment": 88,
+          "groundColor": 8683095
+        },
+        {
+          "x": -877,
+          "z": 261,
+          "topBlock": 1253,
+          "tint": 3903026,
+          "environment": 78,
+          "groundColor": 3903026
+        },
+        {
+          "x": -861,
+          "z": 261,
+          "topBlock": 1253,
+          "tint": 3903026,
+          "environment": 78,
+          "groundColor": 3903026
+        },
+        {
+          "x": -849,
+          "z": 514,
+          "topBlock": 2400,
+          "tint": 6004264,
+          "environment": 78,
+          "groundColor": 6004264
+        },
+        {
+          "x": -10682,
+          "z": -9271,
+          "topBlock": 1072,
+          "tint": 14007152,
+          "environment": 15,
+          "groundColor": 16571516
+        },
+        {
+          "x": -14722,
+          "z": 6644,
+          "topBlock": 1599,
+          "tint": 7759411,
+          "environment": 122,
+          "groundColor": 3482146
+        },
+        {
+          "x": 3364,
+          "z": 13077,
+          "topBlock": 2356,
+          "tint": 16047937,
+          "environment": 117,
+          "groundColor": 15781754
+        },
+        {
+          "x": 7846,
+          "z": 7205,
+          "topBlock": 1253,
+          "tint": 5605402,
+          "environment": 93,
+          "groundColor": 5605402
+        },
+        {
+          "x": 10915,
+          "z": 2233,
+          "topBlock": 1599,
+          "tint": 2561846,
+          "environment": 122,
+          "groundColor": 3482146
+        },
+        {
+          "x": 1500,
+          "z": -231,
+          "topBlock": 1253,
+          "tint": 6004264,
+          "environment": 78,
+          "groundColor": 6004264
+        },
+        {
+          "x": -512,
+          "z": -794,
+          "topBlock": 2037,
+          "tint": 3569212,
+          "environment": 107,
+          "groundColor": 4541008
+        },
+        {
+          "x": -14574,
+          "z": 236,
+          "topBlock": 2760,
+          "tint": 3569212,
+          "environment": 107,
+          "groundColor": 3569212
+        },
+        {
+          "x": -1426,
+          "z": -2956,
+          "topBlock": 2409,
+          "tint": 3979384,
+          "environment": 87,
+          "groundColor": 13354151
+        },
+        {
+          "x": 8249,
+          "z": 9471,
+          "topBlock": 1599,
+          "tint": 2561846,
+          "environment": 122,
+          "groundColor": 3482146
+        },
+        {
+          "x": 14631,
+          "z": -7286,
+          "topBlock": 1072,
+          "tint": 13615213,
+          "environment": 102,
+          "groundColor": 16571516
+        },
+        {
+          "x": -3245,
+          "z": -2204,
+          "topBlock": 414,
+          "tint": 3979384,
+          "environment": 116,
+          "groundColor": 8683095
+        },
+        {
+          "x": -8445,
+          "z": 13053,
+          "topBlock": 672,
+          "tint": 4750925,
+          "environment": 9,
+          "groundColor": 14545140
+        },
+        {
+          "x": 7661,
+          "z": -1469,
+          "topBlock": 1253,
+          "tint": 6004264,
+          "environment": 78,
+          "groundColor": 6004264
+        },
+        {
+          "x": -12698,
+          "z": 13067,
+          "topBlock": 2356,
+          "tint": 16047937,
+          "environment": 117,
+          "groundColor": 15781754
+        },
+        {
+          "x": -1814,
+          "z": -11095,
+          "topBlock": 2245,
+          "tint": 10657109,
+          "environment": 118,
+          "groundColor": 3618615
+        },
+        {
+          "x": 42632,
+          "z": 123578,
+          "topBlock": 1530,
+          "tint": 3979384,
+          "environment": 104,
+          "groundColor": 7565397
+        },
+        {
+          "x": 75307,
+          "z": -169511,
+          "topBlock": 1072,
+          "tint": 14005846,
+          "environment": 15,
+          "groundColor": 16571516
+        },
+        {
+          "x": -154197,
+          "z": 196354,
+          "topBlock": 1599,
+          "tint": 7889203,
+          "environment": 122,
+          "groundColor": 3482146
+        },
+        {
+          "x": 60963,
+          "z": 75938,
+          "topBlock": 2242,
+          "tint": 6919951,
+          "environment": 93,
+          "groundColor": 7380268
+        },
+        {
+          "x": 166284,
+          "z": -174606,
+          "topBlock": 2245,
+          "tint": 10657109,
+          "environment": 118,
+          "groundColor": 3618615
+        },
+        {
+          "x": -153746,
+          "z": 75796,
+          "topBlock": 2245,
+          "tint": 5991013,
+          "environment": 118,
+          "groundColor": 3618615
+        },
+        {
+          "x": 74407,
+          "z": -77795,
+          "topBlock": 2161,
+          "tint": 14200649,
+          "environment": 74,
+          "groundColor": 14200649
+        },
+        {
+          "x": 28901,
+          "z": 123191,
+          "topBlock": 1072,
+          "tint": 12171304,
+          "environment": 15,
+          "groundColor": 16571516
+        }
+      ]
+    },
+    {
+      "seed": "-2",
+      "samples": [
+        {
+          "x": 0,
+          "z": 0,
+          "topBlock": 2356,
+          "tint": 6004264,
+          "environment": 78,
+          "groundColor": 15781754
+        },
+        {
+          "x": -1,
+          "z": -1,
+          "topBlock": 2356,
+          "tint": 6004264,
+          "environment": 78,
+          "groundColor": 15781754
+        },
+        {
+          "x": -33,
+          "z": 32,
+          "topBlock": 1253,
+          "tint": 3903026,
+          "environment": 78,
+          "groundColor": 3903026
+        },
+        {
+          "x": 1999990,
+          "z": -1999990,
+          "topBlock": 414,
+          "tint": 7974701,
+          "environment": 88,
+          "groundColor": 8683095
+        },
+        {
+          "x": -77,
+          "z": 293,
+          "topBlock": 2400,
+          "tint": 6526758,
+          "environment": 78,
+          "groundColor": 6526758
+        },
+        {
+          "x": -61,
+          "z": 293,
+          "topBlock": 1453,
+          "tint": 6526758,
+          "environment": 78,
+          "groundColor": 8608817
+        },
+        {
+          "x": -238,
+          "z": 129,
+          "topBlock": 414,
+          "tint": 6004264,
+          "environment": 78,
+          "groundColor": 8683095
+        },
+        {
+          "x": -9742,
+          "z": -12644,
+          "topBlock": 1253,
+          "tint": 7974701,
+          "environment": 88,
+          "groundColor": 7974701
+        },
+        {
+          "x": 2730,
+          "z": -3567,
+          "topBlock": 1599,
+          "tint": 2561846,
+          "environment": 122,
+          "groundColor": 3482146
+        },
+        {
+          "x": -242,
+          "z": -7328,
+          "topBlock": 1253,
+          "tint": 4942105,
+          "environment": 19,
+          "groundColor": 4942105
+        },
+        {
+          "x": -157,
+          "z": -2003,
+          "topBlock": 672,
+          "tint": 3569212,
+          "environment": 9,
+          "groundColor": 14545140
+        },
+        {
+          "x": -6472,
+          "z": 14636,
+          "topBlock": 1253,
+          "tint": 10903603,
+          "environment": 24,
+          "groundColor": 10903603
+        },
+        {
+          "x": 12574,
+          "z": -4468,
+          "topBlock": 1072,
+          "tint": 14006894,
+          "environment": 15,
+          "groundColor": 16571516
+        },
+        {
+          "x": -5132,
+          "z": 2908,
+          "topBlock": 414,
+          "tint": 3979384,
+          "environment": 88,
+          "groundColor": 8683095
+        },
+        {
+          "x": 1483,
+          "z": 3500,
+          "topBlock": 2356,
+          "tint": 3979384,
+          "environment": 104,
+          "groundColor": 15781754
+        },
+        {
+          "x": -8366,
+          "z": -3283,
+          "topBlock": 2400,
+          "tint": 8300073,
+          "environment": 78,
+          "groundColor": 8300073
+        },
+        {
+          "x": -404,
+          "z": 4258,
+          "topBlock": 2356,
+          "tint": 16047937,
+          "environment": 117,
+          "groundColor": 15781754
+        },
+        {
+          "x": -4231,
+          "z": -12936,
+          "topBlock": 2409,
+          "tint": 3979384,
+          "environment": 87,
+          "groundColor": 13354151
+        },
+        {
+          "x": 8342,
+          "z": -10060,
+          "topBlock": 1599,
+          "tint": 3903026,
+          "environment": 118,
+          "groundColor": 3482146
+        },
+        {
+          "x": 5797,
+          "z": -12493,
+          "topBlock": 1253,
+          "tint": 8300073,
+          "environment": 115,
+          "groundColor": 8300073
+        },
+        {
+          "x": 8746,
+          "z": -3511,
+          "topBlock": 1408,
+          "tint": 3979384,
+          "environment": 104,
+          "groundColor": 16370519
+        },
+        {
+          "x": -6853,
+          "z": 12371,
+          "topBlock": 2161,
+          "tint": 14200649,
+          "environment": 74,
+          "groundColor": 14200649
+        },
+        {
+          "x": 1955,
+          "z": 5824,
+          "topBlock": 2409,
+          "tint": 8300073,
+          "environment": 78,
+          "groundColor": 13354151
+        },
+        {
+          "x": -103176,
+          "z": -179720,
+          "topBlock": 414,
+          "tint": 3979384,
+          "environment": 76,
+          "groundColor": 8683095
+        },
+        {
+          "x": -17920,
+          "z": 137406,
+          "topBlock": 1253,
+          "tint": 8300073,
+          "environment": 78,
+          "groundColor": 8300073
+        },
+        {
+          "x": -159202,
+          "z": 107330,
+          "topBlock": 826,
+          "tint": 10903603,
+          "environment": 24,
+          "groundColor": 9593924
+        },
+        {
+          "x": 77451,
+          "z": 106323,
+          "topBlock": 1072,
+          "tint": 14007152,
+          "environment": 15,
+          "groundColor": 16571516
+        },
+        {
+          "x": 18052,
+          "z": 149845,
+          "topBlock": 414,
+          "tint": 8300073,
+          "environment": 78,
+          "groundColor": 8683095
+        },
+        {
+          "x": -27782,
+          "z": 180458,
+          "topBlock": 1253,
+          "tint": 6649101,
+          "environment": 19,
+          "groundColor": 6649101
+        },
+        {
+          "x": 72483,
+          "z": -90687,
+          "topBlock": 1253,
+          "tint": 3903026,
+          "environment": 78,
+          "groundColor": 3903026
+        },
+        {
+          "x": 12784,
+          "z": 20473,
+          "topBlock": 2622,
+          "tint": 14324023,
+          "environment": 102,
+          "groundColor": 12422981
+        }
+      ]
+    },
+    {
+      "seed": "-2147483648",
+      "samples": [
+        {
+          "x": 0,
+          "z": 0,
+          "topBlock": 2356,
+          "tint": 6004264,
+          "environment": 78,
+          "groundColor": 15781754
+        },
+        {
+          "x": -1,
+          "z": -1,
+          "topBlock": 2356,
+          "tint": 6004264,
+          "environment": 78,
+          "groundColor": 15781754
+        },
+        {
+          "x": -33,
+          "z": 32,
+          "topBlock": 2400,
+          "tint": 6526758,
+          "environment": 78,
+          "groundColor": 6526758
+        },
+        {
+          "x": 1999990,
+          "z": -1999990,
+          "topBlock": 414,
+          "tint": 7249460,
+          "environment": 88,
+          "groundColor": 8683095
+        },
+        {
+          "x": -885,
+          "z": 229,
+          "topBlock": 1253,
+          "tint": 6004264,
+          "environment": 78,
+          "groundColor": 6004264
+        },
+        {
+          "x": -869,
+          "z": 229,
+          "topBlock": 1253,
+          "tint": 3903026,
+          "environment": 78,
+          "groundColor": 3903026
+        },
+        {
+          "x": -891,
+          "z": 474,
+          "topBlock": 2400,
+          "tint": 6004264,
+          "environment": 78,
+          "groundColor": 6004264
+        },
+        {
+          "x": -14898,
+          "z": -6694,
+          "topBlock": 187,
+          "tint": 14315575,
+          "environment": 71,
+          "groundColor": 8873032
+        },
+        {
+          "x": 1946,
+          "z": 4466,
+          "topBlock": 1072,
+          "tint": 13614701,
+          "environment": 117,
+          "groundColor": 16571516
+        },
+        {
+          "x": -12027,
+          "z": 5905,
+          "topBlock": 1072,
+          "tint": 16047937,
+          "environment": 117,
+          "groundColor": 16571516
+        },
+        {
+          "x": 787,
+          "z": 1948,
+          "topBlock": 2356,
+          "tint": 3979384,
+          "environment": 116,
+          "groundColor": 15781754
+        },
+        {
+          "x": 13641,
+          "z": 13342,
+          "topBlock": 414,
+          "tint": 3979384,
+          "environment": 76,
+          "groundColor": 8683095
+        },
+        {
+          "x": 10732,
+          "z": -13331,
+          "topBlock": 2356,
+          "tint": 7249460,
+          "environment": 88,
+          "groundColor": 15781754
+        },
+        {
+          "x": 5,
+          "z": -12016,
+          "topBlock": 672,
+          "tint": 6919559,
+          "environment": 9,
+          "groundColor": 14545140
+        },
+        {
+          "x": 3257,
+          "z": -7610,
+          "topBlock": 2400,
+          "tint": 6004264,
+          "environment": 78,
+          "groundColor": 6004264
+        },
+        {
+          "x": -11911,
+          "z": 11649,
+          "topBlock": 1072,
+          "tint": 14007152,
+          "environment": 15,
+          "groundColor": 16571516
+        },
+        {
+          "x": 7715,
+          "z": -310,
+          "topBlock": 1072,
+          "tint": 14007152,
+          "environment": 15,
+          "groundColor": 16571516
+        },
+        {
+          "x": -140,
+          "z": -4341,
+          "topBlock": 2400,
+          "tint": 8300073,
+          "environment": 78,
+          "groundColor": 8300073
+        },
+        {
+          "x": -4545,
+          "z": -13755,
+          "topBlock": 1253,
+          "tint": 3903026,
+          "environment": 78,
+          "groundColor": 3903026
+        },
+        {
+          "x": -3053,
+          "z": 14998,
+          "topBlock": 2400,
+          "tint": 3114634,
+          "environment": 73,
+          "groundColor": 3114634
+        },
+        {
+          "x": -7658,
+          "z": -10780,
+          "topBlock": 1408,
+          "tint": 3979384,
+          "environment": 88,
+          "groundColor": 16370519
+        },
+        {
+          "x": 10814,
+          "z": -7028,
+          "topBlock": 1890,
+          "tint": 3979384,
+          "environment": 87,
+          "groundColor": 6382949
+        },
+        {
+          "x": -13941,
+          "z": -4051,
+          "topBlock": 2161,
+          "tint": 15126121,
+          "environment": 102,
+          "groundColor": 15126121
+        },
+        {
+          "x": -31829,
+          "z": 169052,
+          "topBlock": 1698,
+          "tint": 8876863,
+          "environment": 10,
+          "groundColor": 9991227
+        },
+        {
+          "x": -52503,
+          "z": -51779,
+          "topBlock": 1091,
+          "tint": 14315575,
+          "environment": 71,
+          "groundColor": 12088124
+        },
+        {
+          "x": 148836,
+          "z": 63394,
+          "topBlock": 414,
+          "tint": 6004264,
+          "environment": 78,
+          "groundColor": 8683095
+        },
+        {
+          "x": 47053,
+          "z": 185464,
+          "topBlock": 414,
+          "tint": 4750925,
+          "environment": 9,
+          "groundColor": 8683095
+        },
+        {
+          "x": 76509,
+          "z": -44778,
+          "topBlock": 1072,
+          "tint": 14007152,
+          "environment": 15,
+          "groundColor": 16571516
+        },
+        {
+          "x": -86758,
+          "z": 125631,
+          "topBlock": 1072,
+          "tint": 13614701,
+          "environment": 117,
+          "groundColor": 16571516
+        },
+        {
+          "x": -77550,
+          "z": -19569,
+          "topBlock": 1072,
+          "tint": 3979384,
+          "environment": 116,
+          "groundColor": 16571516
+        },
+        {
+          "x": 117012,
+          "z": 45574,
+          "topBlock": 1072,
+          "tint": 3979384,
+          "environment": 116,
+          "groundColor": 16571516
+        }
+      ]
+    },
+    {
+      "seed": "2147483647",
+      "samples": [
+        {
+          "x": 0,
+          "z": 0,
+          "topBlock": 2356,
+          "tint": 8362783,
+          "environment": 78,
+          "groundColor": 15781754
+        },
+        {
+          "x": -1,
+          "z": -1,
+          "topBlock": 2356,
+          "tint": 8362783,
+          "environment": 78,
+          "groundColor": 15781754
+        },
+        {
+          "x": -33,
+          "z": 32,
+          "topBlock": 1453,
+          "tint": 14718510,
+          "environment": 93,
+          "groundColor": 8608817
+        },
+        {
+          "x": 1999990,
+          "z": -1999990,
+          "topBlock": 1408,
+          "tint": 7249460,
+          "environment": 88,
+          "groundColor": 16370519
+        },
+        {
+          "x": -957,
+          "z": 328,
+          "topBlock": 2400,
+          "tint": 6526758,
+          "environment": 78,
+          "groundColor": 6526758
+        },
+        {
+          "x": -941,
+          "z": 328,
+          "topBlock": 2400,
+          "tint": 6526758,
+          "environment": 78,
+          "groundColor": 6526758
+        },
+        {
+          "x": -1128,
+          "z": 158,
+          "topBlock": 1253,
+          "tint": 3903026,
+          "environment": 78,
+          "groundColor": 3903026
+        },
+        {
+          "x": 7720,
+          "z": 1219,
+          "topBlock": 1253,
+          "tint": 6004264,
+          "environment": 78,
+          "groundColor": 6004264
+        },
+        {
+          "x": -13523,
+          "z": -10471,
+          "topBlock": 1599,
+          "tint": 2561846,
+          "environment": 122,
+          "groundColor": 3482146
+        },
+        {
+          "x": -810,
+          "z": -7127,
+          "topBlock": 1253,
+          "tint": 3114634,
+          "environment": 73,
+          "groundColor": 3114634
+        },
+        {
+          "x": -9716,
+          "z": 12009,
+          "topBlock": 2356,
+          "tint": 3979384,
+          "environment": 116,
+          "groundColor": 15781754
+        },
+        {
+          "x": 1975,
+          "z": -1741,
+          "topBlock": 1072,
+          "tint": 3979384,
+          "environment": 116,
+          "groundColor": 16571516
+        },
+        {
+          "x": 11419,
+          "z": -10913,
+          "topBlock": 2245,
+          "tint": 6004264,
+          "environment": 118,
+          "groundColor": 3618615
+        },
+        {
+          "x": 12854,
+          "z": -11827,
+          "topBlock": 2409,
+          "tint": 3979384,
+          "environment": 87,
+          "groundColor": 13354151
+        },
+        {
+          "x": -10509,
+          "z": -3416,
+          "topBlock": 1408,
+          "tint": 3979384,
+          "environment": 88,
+          "groundColor": 16370519
+        },
+        {
+          "x": 8794,
+          "z": 2143,
+          "topBlock": 2400,
+          "tint": 6004264,
+          "environment": 78,
+          "groundColor": 6004264
+        },
+        {
+          "x": 6435,
+          "z": -5686,
+          "topBlock": 2037,
+          "tint": 3569212,
+          "environment": 107,
+          "groundColor": 4541008
+        },
+        {
+          "x": -5475,
+          "z": 4300,
+          "topBlock": 1253,
+          "tint": 6004264,
+          "environment": 78,
+          "groundColor": 6004264
+        },
+        {
+          "x": 13471,
+          "z": -11164,
+          "topBlock": 1599,
+          "tint": 2561846,
+          "environment": 122,
+          "groundColor": 3482146
+        },
+        {
+          "x": -2069,
+          "z": 14903,
+          "topBlock": 1072,
+          "tint": 14006894,
+          "environment": 15,
+          "groundColor": 16571516
+        },
+        {
+          "x": 1088,
+          "z": -7224,
+          "topBlock": 414,
+          "tint": 3979384,
+          "environment": 88,
+          "groundColor": 8683095
+        },
+        {
+          "x": 14561,
+          "z": -4914,
+          "topBlock": 1453,
+          "tint": 8362783,
+          "environment": 93,
+          "groundColor": 8608817
+        },
+        {
+          "x": -5484,
+          "z": 6551,
+          "topBlock": 2245,
+          "tint": 5135700,
+          "environment": 118,
+          "groundColor": 3618615
+        },
+        {
+          "x": 115675,
+          "z": 76068,
+          "topBlock": 2161,
+          "tint": 13615213,
+          "environment": 102,
+          "groundColor": 13615213
+        },
+        {
+          "x": 168672,
+          "z": 5057,
+          "topBlock": 2400,
+          "tint": 6004264,
+          "environment": 78,
+          "groundColor": 6004264
+        },
+        {
+          "x": 34466,
+          "z": 163237,
+          "topBlock": 413,
+          "tint": 3903026,
+          "environment": 93,
+          "groundColor": 9654319
+        },
+        {
+          "x": -49981,
+          "z": 187576,
+          "topBlock": 414,
+          "tint": 5203997,
+          "environment": 10,
+          "groundColor": 8683095
+        },
+        {
+          "x": -179760,
+          "z": 82660,
+          "topBlock": 1072,
+          "tint": 3979384,
+          "environment": 116,
+          "groundColor": 16571516
+        },
+        {
+          "x": 115939,
+          "z": -105547,
+          "topBlock": 1408,
+          "tint": 6722581,
+          "environment": 76,
+          "groundColor": 16370519
+        },
+        {
+          "x": -107517,
+          "z": -185979,
+          "topBlock": 2356,
+          "tint": 3903026,
+          "environment": 78,
+          "groundColor": 15781754
+        },
+        {
+          "x": 57788,
+          "z": 195057,
+          "topBlock": 2400,
+          "tint": 8300073,
+          "environment": 78,
+          "groundColor": 8300073
+        }
+      ]
+    },
+    {
+      "seed": "9007199254740993",
+      "samples": [
+        {
+          "x": 0,
+          "z": 0,
+          "topBlock": 1253,
+          "tint": 8362783,
+          "environment": 120,
+          "groundColor": 8362783
+        },
+        {
+          "x": -1,
+          "z": -1,
+          "topBlock": 1253,
+          "tint": 8362783,
+          "environment": 120,
+          "groundColor": 8362783
+        },
+        {
+          "x": -33,
+          "z": 32,
+          "topBlock": 2400,
+          "tint": 8300073,
+          "environment": 78,
+          "groundColor": 8300073
+        },
+        {
+          "x": 1999990,
+          "z": -1999990,
+          "topBlock": 414,
+          "tint": 7974701,
+          "environment": 88,
+          "groundColor": 8683095
+        },
+        {
+          "x": -152,
+          "z": -146,
+          "topBlock": 1253,
+          "tint": 6004264,
+          "environment": 78,
+          "groundColor": 6004264
+        },
+        {
+          "x": -136,
+          "z": -146,
+          "topBlock": 1253,
+          "tint": 6004264,
+          "environment": 78,
+          "groundColor": 6004264
+        },
+        {
+          "x": -321,
+          "z": 32,
+          "topBlock": 2400,
+          "tint": 6004264,
+          "environment": 78,
+          "groundColor": 6004264
+        },
+        {
+          "x": -6349,
+          "z": -5830,
+          "topBlock": 2293,
+          "tint": 7759411,
+          "environment": 118,
+          "groundColor": 7759411
+        },
+        {
+          "x": -9598,
+          "z": -9724,
+          "topBlock": 2409,
+          "tint": 3979384,
+          "environment": 76,
+          "groundColor": 13354151
+        },
+        {
+          "x": -3272,
+          "z": -481,
+          "topBlock": 1890,
+          "tint": 3979384,
+          "environment": 76,
+          "groundColor": 6382949
+        },
+        {
+          "x": 116,
+          "z": -5522,
+          "topBlock": 1072,
+          "tint": 3979384,
+          "environment": 116,
+          "groundColor": 16571516
+        },
+        {
+          "x": -3812,
+          "z": -14996,
+          "topBlock": 1253,
+          "tint": 6004264,
+          "environment": 78,
+          "groundColor": 6004264
+        },
+        {
+          "x": 10480,
+          "z": 14457,
+          "topBlock": 2400,
+          "tint": 3114634,
+          "environment": 73,
+          "groundColor": 3114634
+        },
+        {
+          "x": 7107,
+          "z": 14916,
+          "topBlock": 2161,
+          "tint": 14200649,
+          "environment": 74,
+          "groundColor": 14200649
+        },
+        {
+          "x": -8954,
+          "z": 9860,
+          "topBlock": 1072,
+          "tint": 16047937,
+          "environment": 117,
+          "groundColor": 16571516
+        },
+        {
+          "x": -12742,
+          "z": -13776,
+          "topBlock": 414,
+          "tint": 3979384,
+          "environment": 88,
+          "groundColor": 8683095
+        },
+        {
+          "x": -2331,
+          "z": -7137,
+          "topBlock": 2731,
+          "tint": 8876863,
+          "environment": 10,
+          "groundColor": 4801081
+        },
+        {
+          "x": 8135,
+          "z": -3190,
+          "topBlock": 2760,
+          "tint": 4024610,
+          "environment": 10,
+          "groundColor": 4024610
+        },
+        {
+          "x": 1953,
+          "z": -8585,
+          "topBlock": 1599,
+          "tint": 2561846,
+          "environment": 122,
+          "groundColor": 3482146
+        },
+        {
+          "x": -10938,
+          "z": -8251,
+          "topBlock": 414,
+          "tint": 8300073,
+          "environment": 78,
+          "groundColor": 8683095
+        },
+        {
+          "x": -14024,
+          "z": -12844,
+          "topBlock": 2356,
+          "tint": 7249460,
+          "environment": 88,
+          "groundColor": 15781754
+        },
+        {
+          "x": -10261,
+          "z": 3362,
+          "topBlock": 1599,
+          "tint": 7759411,
+          "environment": 122,
+          "groundColor": 3482146
+        },
+        {
+          "x": -1831,
+          "z": -5065,
+          "topBlock": 1072,
+          "tint": 3979384,
+          "environment": 116,
+          "groundColor": 16571516
+        },
+        {
+          "x": -71794,
+          "z": 177436,
+          "topBlock": 2356,
+          "tint": 3979384,
+          "environment": 116,
+          "groundColor": 15781754
+        },
+        {
+          "x": 133417,
+          "z": 68643,
+          "topBlock": 1253,
+          "tint": 6004264,
+          "environment": 78,
+          "groundColor": 6004264
+        },
+        {
+          "x": 104009,
+          "z": 151829,
+          "topBlock": 1072,
+          "tint": 3979384,
+          "environment": 116,
+          "groundColor": 16571516
+        },
+        {
+          "x": 90102,
+          "z": 12351,
+          "topBlock": 2400,
+          "tint": 6004264,
+          "environment": 78,
+          "groundColor": 6004264
+        },
+        {
+          "x": 149452,
+          "z": 178176,
+          "topBlock": 1253,
+          "tint": 3903026,
+          "environment": 93,
+          "groundColor": 3903026
+        },
+        {
+          "x": 97301,
+          "z": 153298,
+          "topBlock": 2356,
+          "tint": 7249460,
+          "environment": 88,
+          "groundColor": 15781754
+        },
+        {
+          "x": 65934,
+          "z": -55928,
+          "topBlock": 414,
+          "tint": 3979384,
+          "environment": 88,
+          "groundColor": 8683095
+        },
+        {
+          "x": -64160,
+          "z": -173462,
+          "topBlock": 2760,
+          "tint": 3569212,
+          "environment": 9,
+          "groundColor": 3569212
+        }
+      ]
+    },
+    {
+      "seed": "-9223372036854775808",
+      "samples": [
+        {
+          "x": 0,
+          "z": 0,
+          "topBlock": 2356,
+          "tint": 8362783,
+          "environment": 78,
+          "groundColor": 15781754
+        },
+        {
+          "x": -1,
+          "z": -1,
+          "topBlock": 2356,
+          "tint": 8362783,
+          "environment": 78,
+          "groundColor": 15781754
+        },
+        {
+          "x": -33,
+          "z": 32,
+          "topBlock": 1050,
+          "tint": 8362783,
+          "environment": 93,
+          "groundColor": 8362783
+        },
+        {
+          "x": 1999990,
+          "z": -1999990,
+          "topBlock": 414,
+          "tint": 7249460,
+          "environment": 88,
+          "groundColor": 8683095
+        },
+        {
+          "x": -877,
+          "z": 261,
+          "topBlock": 1253,
+          "tint": 3903026,
+          "environment": 78,
+          "groundColor": 3903026
+        },
+        {
+          "x": -861,
+          "z": 261,
+          "topBlock": 1253,
+          "tint": 3903026,
+          "environment": 78,
+          "groundColor": 3903026
+        },
+        {
+          "x": -849,
+          "z": 514,
+          "topBlock": 2400,
+          "tint": 6004264,
+          "environment": 78,
+          "groundColor": 6004264
+        },
+        {
+          "x": -2166,
+          "z": 5102,
+          "topBlock": 1253,
+          "tint": 5605402,
+          "environment": 93,
+          "groundColor": 5605402
+        },
+        {
+          "x": 67,
+          "z": -14371,
+          "topBlock": 1253,
+          "tint": 6004264,
+          "environment": 78,
+          "groundColor": 6004264
+        },
+        {
+          "x": 2103,
+          "z": -14627,
+          "topBlock": 1253,
+          "tint": 6649101,
+          "environment": 19,
+          "groundColor": 6649101
+        },
+        {
+          "x": 12517,
+          "z": 1349,
+          "topBlock": 1408,
+          "tint": 3979384,
+          "environment": 88,
+          "groundColor": 16370519
+        },
+        {
+          "x": 2147,
+          "z": -14847,
+          "topBlock": 1253,
+          "tint": 6919951,
+          "environment": 120,
+          "groundColor": 6919951
+        },
+        {
+          "x": -10553,
+          "z": 5818,
+          "topBlock": 2622,
+          "tint": 13932599,
+          "environment": 102,
+          "groundColor": 12422981
+        },
+        {
+          "x": 6166,
+          "z": 11678,
+          "topBlock": 1530,
+          "tint": 3979384,
+          "environment": 88,
+          "groundColor": 7565397
+        },
+        {
+          "x": -6855,
+          "z": -7981,
+          "topBlock": 2409,
+          "tint": 4750925,
+          "environment": 9,
+          "groundColor": 13354151
+        },
+        {
+          "x": -5704,
+          "z": 8287,
+          "topBlock": 1253,
+          "tint": 6919951,
+          "environment": 120,
+          "groundColor": 6919951
+        },
+        {
+          "x": 4228,
+          "z": -2343,
+          "topBlock": 1530,
+          "tint": 3979384,
+          "environment": 104,
+          "groundColor": 7565397
+        },
+        {
+          "x": 2901,
+          "z": -568,
+          "topBlock": 1530,
+          "tint": 3979384,
+          "environment": 88,
+          "groundColor": 7565397
+        },
+        {
+          "x": 10322,
+          "z": 7220,
+          "topBlock": 1253,
+          "tint": 3903026,
+          "environment": 93,
+          "groundColor": 3903026
+        },
+        {
+          "x": 11006,
+          "z": -10853,
+          "topBlock": 1599,
+          "tint": 7759411,
+          "environment": 122,
+          "groundColor": 3482146
+        },
+        {
+          "x": 12424,
+          "z": 8583,
+          "topBlock": 1599,
+          "tint": 2561846,
+          "environment": 122,
+          "groundColor": 3482146
+        },
+        {
+          "x": 13438,
+          "z": -7467,
+          "topBlock": 1253,
+          "tint": 5605402,
+          "environment": 93,
+          "groundColor": 5605402
+        },
+        {
+          "x": -7725,
+          "z": -13252,
+          "topBlock": 2400,
+          "tint": 6004264,
+          "environment": 78,
+          "groundColor": 6004264
+        },
+        {
+          "x": 113051,
+          "z": -196203,
+          "topBlock": 2293,
+          "tint": 5857133,
+          "environment": 68,
+          "groundColor": 5857133
+        },
+        {
+          "x": 47327,
+          "z": -102044,
+          "topBlock": 826,
+          "tint": 12040238,
+          "environment": 74,
+          "groundColor": 9593924
+        },
+        {
+          "x": -78136,
+          "z": 87705,
+          "topBlock": 2731,
+          "tint": 3979384,
+          "environment": 101,
+          "groundColor": 4801081
+        },
+        {
+          "x": -108765,
+          "z": -85907,
+          "topBlock": 276,
+          "tint": 6004264,
+          "environment": 118,
+          "groundColor": 4013630
+        },
+        {
+          "x": -151108,
+          "z": -108709,
+          "topBlock": 2356,
+          "tint": 3979384,
+          "environment": 104,
+          "groundColor": 15781754
+        },
+        {
+          "x": 151792,
+          "z": 175860,
+          "topBlock": 1698,
+          "tint": 8876863,
+          "environment": 10,
+          "groundColor": 9991227
+        },
+        {
+          "x": -41999,
+          "z": 174778,
+          "topBlock": 2622,
+          "tint": 13932599,
+          "environment": 102,
+          "groundColor": 12422981
+        },
+        {
+          "x": -178662,
+          "z": 90982,
+          "topBlock": 2161,
+          "tint": 13615213,
+          "environment": 102,
+          "groundColor": 13615213
+        }
+      ]
+    },
+    {
+      "seed": "9223372036854775806",
+      "samples": [
+        {
+          "x": 0,
+          "z": 0,
+          "topBlock": 2356,
+          "tint": 6004264,
+          "environment": 78,
+          "groundColor": 15781754
+        },
+        {
+          "x": -1,
+          "z": -1,
+          "topBlock": 2356,
+          "tint": 6004264,
+          "environment": 78,
+          "groundColor": 15781754
+        },
+        {
+          "x": -33,
+          "z": 32,
+          "topBlock": 1253,
+          "tint": 3903026,
+          "environment": 78,
+          "groundColor": 3903026
+        },
+        {
+          "x": 1999990,
+          "z": -1999990,
+          "topBlock": 414,
+          "tint": 7974701,
+          "environment": 88,
+          "groundColor": 8683095
+        },
+        {
+          "x": -77,
+          "z": 293,
+          "topBlock": 2400,
+          "tint": 6526758,
+          "environment": 78,
+          "groundColor": 6526758
+        },
+        {
+          "x": -61,
+          "z": 293,
+          "topBlock": 1453,
+          "tint": 6526758,
+          "environment": 78,
+          "groundColor": 8608817
+        },
+        {
+          "x": -238,
+          "z": 129,
+          "topBlock": 414,
+          "tint": 6004264,
+          "environment": 78,
+          "groundColor": 8683095
+        },
+        {
+          "x": 2161,
+          "z": -4635,
+          "topBlock": 2622,
+          "tint": 13382451,
+          "environment": 76,
+          "groundColor": 12422981
+        },
+        {
+          "x": 10680,
+          "z": -14443,
+          "topBlock": 1253,
+          "tint": 8300073,
+          "environment": 78,
+          "groundColor": 8300073
+        },
+        {
+          "x": 14771,
+          "z": 841,
+          "topBlock": 672,
+          "tint": 6919559,
+          "environment": 9,
+          "groundColor": 14545140
+        },
+        {
+          "x": -14625,
+          "z": -3782,
+          "topBlock": 1408,
+          "tint": 3979384,
+          "environment": 104,
+          "groundColor": 16370519
+        },
+        {
+          "x": 8922,
+          "z": 12180,
+          "topBlock": 1890,
+          "tint": 3979384,
+          "environment": 87,
+          "groundColor": 6382949
+        },
+        {
+          "x": 14195,
+          "z": 4287,
+          "topBlock": 1453,
+          "tint": 14718510,
+          "environment": 93,
+          "groundColor": 8608817
+        },
+        {
+          "x": 2702,
+          "z": 10399,
+          "topBlock": 1072,
+          "tint": 14007152,
+          "environment": 15,
+          "groundColor": 16571516
+        },
+        {
+          "x": 3490,
+          "z": 14651,
+          "topBlock": 1408,
+          "tint": 3979384,
+          "environment": 104,
+          "groundColor": 16370519
+        },
+        {
+          "x": -5635,
+          "z": 11023,
+          "topBlock": 1408,
+          "tint": 3979384,
+          "environment": 88,
+          "groundColor": 16370519
+        },
+        {
+          "x": -9463,
+          "z": 14150,
+          "topBlock": 1530,
+          "tint": 3979384,
+          "environment": 88,
+          "groundColor": 7565397
+        },
+        {
+          "x": -9555,
+          "z": 7993,
+          "topBlock": 1072,
+          "tint": 13614701,
+          "environment": 117,
+          "groundColor": 16571516
+        },
+        {
+          "x": 14294,
+          "z": -844,
+          "topBlock": 1599,
+          "tint": 7759411,
+          "environment": 122,
+          "groundColor": 3482146
+        },
+        {
+          "x": -5385,
+          "z": -14078,
+          "topBlock": 1742,
+          "tint": 12616520,
+          "environment": 87,
+          "groundColor": 8094291
+        },
+        {
+          "x": -10595,
+          "z": 12352,
+          "topBlock": 2760,
+          "tint": 4024610,
+          "environment": 124,
+          "groundColor": 4024610
+        },
+        {
+          "x": 6488,
+          "z": 6051,
+          "topBlock": 2400,
+          "tint": 3903026,
+          "environment": 78,
+          "groundColor": 3903026
+        },
+        {
+          "x": -5644,
+          "z": -6776,
+          "topBlock": 1253,
+          "tint": 6919951,
+          "environment": 93,
+          "groundColor": 6919951
+        },
+        {
+          "x": -74441,
+          "z": 3959,
+          "topBlock": 1050,
+          "tint": 10903603,
+          "environment": 24,
+          "groundColor": 10903603
+        },
+        {
+          "x": -15969,
+          "z": 179944,
+          "topBlock": 2245,
+          "tint": 6004264,
+          "environment": 118,
+          "groundColor": 3618615
+        },
+        {
+          "x": -157138,
+          "z": 97653,
+          "topBlock": 1253,
+          "tint": 3114634,
+          "environment": 73,
+          "groundColor": 3114634
+        },
+        {
+          "x": -182398,
+          "z": 80279,
+          "topBlock": 2409,
+          "tint": 8941109,
+          "environment": 10,
+          "groundColor": 13354151
+        },
+        {
+          "x": -105631,
+          "z": -11625,
+          "topBlock": 2161,
+          "tint": 9799450,
+          "environment": 102,
+          "groundColor": 9799450
+        },
+        {
+          "x": 21226,
+          "z": -114710,
+          "topBlock": 2161,
+          "tint": 11584556,
+          "environment": 74,
+          "groundColor": 11584556
+        },
+        {
+          "x": 133612,
+          "z": -40052,
+          "topBlock": 414,
+          "tint": 3979384,
+          "environment": 88,
+          "groundColor": 8683095
+        },
+        {
+          "x": -93889,
+          "z": 3075,
+          "topBlock": 1599,
+          "tint": 7889203,
+          "environment": 122,
+          "groundColor": 3482146
+        }
+      ]
+    }
+  ]
+}

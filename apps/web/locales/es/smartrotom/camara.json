@@ -1,0 +1,71 @@
+{
+  "camara": {
+    "page": {
+      "screenshotSaved": "Captura guardada en el álbum",
+      "screenshotFailed": "No se pudo capturar la pantalla",
+      "screenshotError": "Error al capturar la pantalla"
+    },
+    "album": {
+      "title": "Álbum"
+    },
+    "error": {
+      "appName": "Cámara"
+    },
+    "controls": {
+      "hideUi": "Ocultar interfaz",
+      "showUi": "Mostrar interfaz",
+      "uiOn": "UI: ACTIVA",
+      "uiOff": "UI: OCULTA",
+      "openGallery": "Abrir galería",
+      "capture": "Hacer foto"
+    },
+    "gallery": {
+      "title": "Galería",
+      "photoCount": "{count, plural, one {# foto} other {# fotos}}",
+      "emptyTitle": "Sin capturas",
+      "emptyBody": "Haz una foto para empezar",
+      "emptySubtext": "Toma una foto para empezar",
+      "deleteConfirm": "¿Eliminar esta captura?",
+      "deleteLabel": "Eliminar",
+      "screenshotAlt": "Captura {n}"
+    },
+    "preview": {
+      "downloaded": "Captura descargada",
+      "deleteConfirm": "¿Eliminar esta captura?",
+      "deleted": "Captura eliminada",
+      "prev": "Anterior",
+      "next": "Siguiente",
+      "prevAriaLabel": "Anterior",
+      "nextAriaLabel": "Siguiente",
+      "download": "Descargar",
+      "delete": "Eliminar",
+      "imageAlt": "Vista previa de captura"
+    },
+    "metadata": {
+      "timestamp": "Marca de tiempo",
+      "location": "Ubicación",
+      "position": "Posición:",
+      "lookingAt": "Mirando hacia:",
+      "detected": "Detectados ({count})",
+      "detectedHeading": "Detectados ({count})",
+      "typeStatue": "Estatua",
+      "typeNpc": "NPC",
+      "typeEntity": "Entidad",
+      "pokemon": "Pokémon",
+      "statue": "Estatua",
+      "npc": "NPC",
+      "entity": "Entidad",
+      "distanceCoverage": "{distance}m · {coverage}% visible",
+      "noMetadata": "Sin metadatos para esta captura"
+    },
+    "flashlight": {
+      "turnOff": "Apagar linterna",
+      "turnOn": "Encender linterna"
+    },
+    "zoom": {
+      "setZoom": "Establecer zoom a {factor}",
+      "decrease": "Reducir zoom",
+      "increase": "Aumentar zoom"
+    }
+  }
+}

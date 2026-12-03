@@ -1,136 +1,152 @@
 "use client"
-import { typeChart } from '../../dexUtils';
-import { useTranslations } from "next-intl";
-import { colors } from '../../entrada/[[...params]]/_components/TypeBadge';
+import { useState, type CSSProperties } from "react"
+import { useTranslations } from "next-intl"
+import { typeChart } from "../../dexUtils"
+import { TypeChip, TypeGlyph } from "../../_components/ui"
+import { TYPE_LABEL_KEYS, ALL_TYPES, TYPE_COLORS } from "../../_utils/typeColors"
+import { tone } from "../_utils/effectiveness"
+import { FOCUS } from "./TypePicker"
 
-export default function FullTypeChart() {
-    const t = useTranslations("pokedex");
-    const pokemonTypes = [
-        "normal", "fire", "water", "electric", "grass", "ice", "fighting",
-        "poison", "ground", "flying", "psychic", "bug", "rock", "ghost",
-        "dragon", "dark", "steel", "fairy"
-    ];
+const LEGEND = [
+  { m: 2, key: "chart_super_effective" },
+  { m: 0.5, key: "chart_not_effective" },
+  { m: 0, key: "chart_no_effect" },
+  { m: 1, key: "eff_normal" },
+]
+const VERDICT: Record<string, string> = { "2": "chart_super_effective", "0.5": "chart_not_effective", "0": "chart_no_effect", "1": "chart_normal_damage" }
 
-    // Function to get effectiveness and corresponding styling
-    const getEffectivenessCell = (attackType: string, defenseType: string) => {
-        const effectiveness = typeChart[attackType]?.[defenseType] ?? 1;
-        
-        let bgColor = "bg-surface-600";  // Default color for neutral effectiveness
-        let textColor = "text-surface-100";
-        let effectivenessText = "";
-        
-        if (effectiveness === 2) {
-            bgColor = "bg-highlight-700";
-            textColor = "text-highlight-100";
-            effectivenessText = "2×";
-        } else if (effectiveness === 0.5) {
-            bgColor = "bg-red-700";
-            textColor = "text-red-100";
-            effectivenessText = "½×";
-        } else if (effectiveness === 0) {
-            bgColor = "bg-surface-900";
-            textColor = "text-surface-400";
-            effectivenessText = "0";
-        }
-        
-        return (
-            <div 
-                className={`${bgColor} ${textColor} flex items-center justify-center w-9 h-9 text-xs font-bold rounded-sm m-0.5`}
-                title={`${t(`type_${attackType}`)} → ${t(`type_${defenseType}`)}: ${effectiveness}x`}
-            >
-                {effectivenessText}
-            </div>
-        );
-    };
+/**
+ * Every single-type matchup, attacker by row, defender by column, in the page's multiplier
+ * colours. Hovering a cell reads the matchup out in words above the table; a row or column
+ * header opens that type in the analysis view. Header row and attacker column stay
+ * pinned while the table scrolls, so on a phone each number still traces back to its types.
+ */
+export default function FullTypeChart({ selected, onPick }: { selected: string[]; onPick: (type: string) => void }) {
+  const t = useTranslations("pokedex")
+  const [hover, setHover] = useState<{ atk: string; def: string } | null>(null)
+  const label = (tp: string) => t(TYPE_LABEL_KEYS[tp])
+  const lit = (atk: string | null, def: string | null) => (hover ? hover.atk === atk || hover.def === def : false)
 
-    // Function to get the type cell with the icon and the correct background color
-    const getTypeCell = (type: string, isHeader: boolean = false) => {
-        const typeColor = colors[type]?.backgroundColor || "#666666";
-        
-        return (
-            <div 
-                className={`w-9 h-9 flex items-center justify-center font-medium rounded-sm m-0.5 ${isHeader ? 'sticky top-0 z-10' : ''}`}
-                style={{ backgroundColor: typeColor }}
-            >
-                <img 
-                    src={`/smartrotom/img/types/${type.toLowerCase()}.png`} 
-                    className="w-6 h-6" 
-                    alt={t(`type_${type}`)}
-                    title={t(`type_${type}`)}
-                />
-            </div>
-        );
-    };
+  const m = hover ? (typeChart[hover.atk]?.[hover.def] ?? 1) : null
 
-    return (
-        <div className="overflow-x-auto">
-            <div className="text-lg font-medium text-surface-100 mb-3">Tabla de Efectividad de Tipos</div>
-            <div className="flex flex-col lg:flex-row items-start gap-6">
-                <div className="overflow-x-auto">
-                    <div className="inline-block align-middle rounded-lg border border-surface-600 overflow-hidden bg-surface-800/50">
-                        <table className="border-collapse">
-                            <thead>
-                                <tr>
-                                    {/* Empty top-left corner */}
-                                    <th className="bg-surface-800 text-surface-100 font-bold p-0 sticky top-0 left-0 z-20">
-                                        <div className="w-9 h-9 flex items-center justify-center text-xs m-0.5">↓→</div>
-                                    </th>
-                                    
-                                    {/* Top row - Defending types */}
-                                    {pokemonTypes.map((defenseType) => (
-                                        <th key={`def-${defenseType}`} className="sticky top-0 z-10 p-0">
-                                            {getTypeCell(defenseType, true)}
-                                        </th>
-                                    ))}
-                                </tr>
-                            </thead>
-                            <tbody>
-                                {/* Side column - Attacking types */}
-                                {pokemonTypes.map((attackType) => (
-                                    <tr key={`row-${attackType}`}>
-                                        <td className="sticky left-0 z-10 p-0">
-                                            {getTypeCell(attackType)}
-                                        </td>
-                                        
-                                        {/* Effectiveness cells */}
-                                        {pokemonTypes.map((defenseType) => (
-                                            <td key={`${attackType}-${defenseType}`} className="p-0">
-                                                {getEffectivenessCell(attackType, defenseType)}
-                                            </td>
-                                        ))}
-                                    </tr>
-                                ))}
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
-                
-                <div className="bg-surface-700/30 p-4 rounded-lg flex-shrink-0 lg:w-56">
-                    <h3 className="text-base font-medium text-surface-100 mb-3">Leyenda</h3>
-                    <div className="flex flex-col gap-3">
-                        <div className="flex items-center gap-2">
-                            <div className="bg-highlight-700 text-highlight-100 h-7 w-9 flex items-center justify-center rounded-sm text-xs font-bold">2×</div>
-                            <span className="text-sm text-surface-200">Super efectivo</span>
-                        </div>
-                        <div className="flex items-center gap-2">
-                            <div className="bg-surface-600 text-surface-100 h-7 w-9 flex items-center justify-center rounded-sm"></div>
-                            <span className="text-sm text-surface-200">Daño normal</span>
-                        </div>
-                        <div className="flex items-center gap-2">
-                            <div className="bg-red-700 text-red-100 h-7 w-9 flex items-center justify-center rounded-sm text-xs font-bold">½×</div>
-                            <span className="text-sm text-surface-200">Poco efectivo</span>
-                        </div>
-                        <div className="flex items-center gap-2">
-                            <div className="bg-surface-900 text-surface-400 h-7 w-9 flex items-center justify-center rounded-sm text-xs font-bold">0</div>
-                            <span className="text-sm text-surface-200">Sin efecto</span>
-                        </div>
-                    </div>
-                    
-                    <div className="mt-4 pt-4 border-t border-surface-600">
-                        <p className="text-xs text-surface-300">Las filas representan los tipos atacantes, mientras que las columnas muestran los tipos defensivos.</p>
-                    </div>
-                </div>
-            </div>
-        </div>
-    );
+  return (
+    <section id="tipos-chart" aria-label={t("tipos_full_chart")} className="flex min-w-0 flex-col gap-3">
+
+      <div className="flex flex-col gap-2">
+        <ul aria-label={t("tipos.legendAria")} className="m-0 flex list-none flex-wrap items-center gap-x-4 gap-y-1.5 p-0 text-[0.8125rem] text-pk-surface-300">
+          {LEGEND.map((r) => {
+            const tn = tone(r.m)
+            return (
+              <li key={r.key} className="flex items-center gap-1.5">
+                <span aria-hidden="true" className="grid h-6 w-6 place-items-center rounded text-[0.8125rem] font-bold shadow-[inset_0_0_0_1px_rgba(255,255,255,.06)]" style={{ background: tn.bg, color: tn.fg }}>
+                  {tn.glyph}
+                </span>
+                {t(r.key)}
+              </li>
+            )
+          })}
+        </ul>
+        {/* The readout: the hovered matchup in words, so nobody has to trace a row and a column by eye. */}
+        <p aria-live="polite" className="m-0 flex min-h-7 flex-wrap items-center gap-2 text-[0.8125rem] text-pk-surface-300">
+          {hover && m !== null ? (
+            <>
+              <TypeChip type={hover.atk} size="sm" />
+              <span aria-hidden="true">→</span>
+              <span className="sr-only">{t("tipos.against")}</span>
+              <TypeChip type={hover.def} size="sm" />
+              <b className="tabular-nums" style={{ color: tone(m).fg === tone(1).fg ? "#e2e8f0" : tone(m).fg }}>
+                ×{tone(m).glyph || "1"}
+              </b>
+              <span>{t(VERDICT[String(m)])}</span>
+            </>
+          ) : (
+            <span className="text-pk-surface-500">{t("tipos.readoutIdle")}</span>
+          )}
+        </p>
+      </div>
+
+      <div className="w-fit max-w-full overflow-auto rounded-xl bg-[#0a0d13] ring-1 ring-inset ring-white/[0.06]" onMouseLeave={() => setHover(null)}>
+        <table className="border-separate border-spacing-[3px] p-1.5">
+          <caption className="sr-only">{t("tipos.chartCaption")}</caption>
+          <thead>
+            <tr>
+              <th scope="col" className="sticky left-0 top-0 z-30 bg-[#0a0d13] p-1 text-left align-bottom text-[0.6875rem] font-medium leading-tight text-pk-surface-500">
+                <span aria-hidden="true">
+                  {t("tipos.axisAtk")} ↓<br />
+                  {t("tipos.axisDef")} →
+                </span>
+              </th>
+              {ALL_TYPES.map((def) => {
+                const on = selected.includes(def)
+                return (
+                  <th key={def} scope="col" className="sticky top-0 z-20 bg-[#0a0d13] p-0 pb-1">
+                    <button
+                      type="button"
+                      onClick={() => onPick(def)}
+                      title={label(def)}
+                      aria-label={t("tipos.pickOne", { type: label(def) })}
+                      aria-pressed={on}
+                      className={`mx-auto grid h-8 w-8 place-items-center rounded-full text-white transition-opacity ${FOCUS} ${hover && !lit(null, def) ? "opacity-45" : ""}`}
+                      style={{ background: TYPE_COLORS[def], boxShadow: on ? "0 0 0 2px #0a0d13, 0 0 0 4px #f1f5f9" : undefined } as CSSProperties}
+                    >
+                      <TypeGlyph type={def} size={15} />
+                    </button>
+                  </th>
+                )
+              })}
+            </tr>
+          </thead>
+          <tbody>
+            {ALL_TYPES.map((atk) => {
+              const on = selected.includes(atk)
+              return (
+                <tr key={atk}>
+                  <th scope="row" className="sticky left-0 z-10 bg-[#0a0d13] p-0 pr-1.5 text-left">
+                    <button
+                      type="button"
+                      onClick={() => onPick(atk)}
+                      aria-label={t("tipos.pickOne", { type: label(atk) })}
+                      aria-pressed={on}
+                      className={`flex rounded-[5px] transition-opacity ${FOCUS} ${hover && !lit(atk, null) ? "opacity-45" : ""}`}
+                      style={{ boxShadow: on ? "0 0 0 2px #0a0d13, 0 0 0 4px #f1f5f9" : undefined }}
+                    >
+                      <span className="sm:hidden">
+                        <TypeChip type={atk} size="md" showLabel={false} />
+                      </span>
+                      <span className="hidden sm:inline-flex">
+                        <TypeChip type={atk} size="md" />
+                      </span>
+                    </button>
+                  </th>
+                  {ALL_TYPES.map((def) => {
+                    const mult = typeChart[atk]?.[def] ?? 1
+                    const tn = tone(mult)
+                    const cross = lit(atk, def)
+                    const here = hover?.atk === atk && hover?.def === def
+                    return (
+                      <td
+                        key={def}
+                        onMouseEnter={() => setHover({ atk, def })}
+                        title={`${label(atk)} → ${label(def)}: ×${mult}`}
+                        className="h-9 w-9 min-w-9 rounded-md p-0 text-center text-[0.9375rem] font-bold tabular-nums transition-[box-shadow,opacity]"
+                        style={{
+                          background: tn.bg,
+                          color: tn.fg,
+                          opacity: hover && !cross ? 0.55 : 1,
+                          boxShadow: here ? "inset 0 0 0 2px #f1f5f9" : cross ? "inset 0 0 0 1px rgba(241,245,249,.28)" : undefined,
+                        }}
+                      >
+                        <span aria-hidden="true">{tn.glyph}</span>
+                        <span className="sr-only">×{mult}</span>
+                      </td>
+                    )
+                  })}
+                </tr>
+              )
+            })}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  )
 }

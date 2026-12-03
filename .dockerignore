@@ -6,6 +6,8 @@
 .env
 .env.*
 !.env.example
+apps/web/.env*
+!apps/web/.env.example
 
 # Build outputs
 dist/
@@ -17,15 +19,19 @@ apps/*/.next
 node_modules/
 apps/*/node_modules
 packages/*/node_modules
+packages/tools/*/node_modules
 
 # pnpm lockfiles inside apps (root lockfile is used)
 apps/*/pnpm-lock.yaml
 apps/*/package-lock.json
 
-# Junctions/symlinks — public folder is mounted as a Docker volume at runtime
+# Junctions/symlinks — mounted as Docker volumes at runtime
 apps/api/public
 apps/web/public
 public/
+apps/api/laboon
+laboon/
+var/
 
 # Dev/IDE
 .vscode/

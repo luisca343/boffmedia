@@ -1,16 +1,22 @@
-import { Injectable } from '@nestjs/common';
+import { HttpException, Injectable } from '@nestjs/common';
 import { PokemonDataManagementService } from './services/pokemon-data-management.service';
-import { PokedexManagementService, RegistrationResult } from './services/pokedex-management.service';
+import {
+  PokedexManagementService,
+  RegistrationResult,
+} from './services/pokedex-management.service';
 import { PokemonIntegrationService } from './services/pokemon-integration.service';
-import { Pokemon, Attack } from './interfaces/pokemon.interface';
+import { Pokemon } from './interfaces/pokemon.interface';
 import { EvoTreeNode } from './services/data/pokemon-data.service';
-import Fuse, { FuseResult } from 'fuse.js';
+import { FuseResult } from 'fuse.js';
 import { FullMove } from './entities/pokemon-move.entity';
 import { SpawnInfo } from './entities/pokemon-spawn.entity';
+import { Logger } from 'nestjs-pino';
 
 @Injectable()
 export class PokemonFacadeService {
   constructor(
+    private readonly logger: Logger,
+
     private readonly pokemonDataService: PokemonDataManagementService,
     private readonly pokedexService: PokedexManagementService,
     private readonly integrationService: PokemonIntegrationService,
@@ -21,9 +27,14 @@ export class PokemonFacadeService {
   async initializeService(): Promise<void> {
     try {
       await this.pokemonDataService.initializeData();
-    } catch (error) {
-      console.error('Error initializing Pokemon service:', error);
-      throw new Error(`Pokemon service initialization failed: ${error.message}`);
+    } catch (error: any) {
+      this.logger.error('Error initializing Pokemon service:', error);
+      // A typed HTTP error (404/403/409…) has to reach the client as itself;
+      // wrapping it in a bare Error turned all of them into 500s.
+      if (error instanceof HttpException) throw error;
+      throw new Error(
+        `Pokemon service initialization failed: ${error.message}`,
+      );
     }
   }
 
@@ -32,8 +43,11 @@ export class PokemonFacadeService {
   getAllPokemon(): Pokemon[] {
     try {
       return this.pokemonDataService.getAllPokemon();
-    } catch (error) {
-      console.error('Error getting all Pokemon:', error);
+    } catch (error: any) {
+      this.logger.error('Error getting all Pokemon:', error);
+      // A typed HTTP error (404/403/409…) has to reach the client as itself;
+      // wrapping it in a bare Error turned all of them into 500s.
+      if (error instanceof HttpException) throw error;
       throw new Error(`Failed to retrieve all Pokemon: ${error.message}`);
     }
   }
@@ -41,8 +55,11 @@ export class PokemonFacadeService {
   getPokemonByDex(dex: number): Pokemon | undefined {
     try {
       return this.pokemonDataService.getPokemonByDex(dex);
-    } catch (error) {
-      console.error(`Error getting Pokemon by dex ${dex}:`, error);
+    } catch (error: any) {
+      this.logger.error(`Error getting Pokemon by dex ${dex}:`, error);
+      // A typed HTTP error (404/403/409…) has to reach the client as itself;
+      // wrapping it in a bare Error turned all of them into 500s.
+      if (error instanceof HttpException) throw error;
       throw new Error(`Failed to retrieve Pokemon by dex: ${error.message}`);
     }
   }
@@ -50,18 +67,26 @@ export class PokemonFacadeService {
   getPokemonByName(name: string): Pokemon | undefined {
     try {
       return this.pokemonDataService.getPokemonByName(name);
-    } catch (error) {
-      console.error(`Error getting Pokemon by name ${name}:`, error);
+    } catch (error: any) {
+      this.logger.error(`Error getting Pokemon by name ${name}:`, error);
+      // A typed HTTP error (404/403/409…) has to reach the client as itself;
+      // wrapping it in a bare Error turned all of them into 500s.
+      if (error instanceof HttpException) throw error;
       throw new Error(`Failed to retrieve Pokemon by name: ${error.message}`);
     }
   }
 
-  searchPokemonByName(name: string, amount: number = 16): FuseResult<Pokemon>[] {
+  searchPokemonByName(
+    name: string,
+    amount: number = 16,
+  ): FuseResult<Pokemon>[] {
     try {
-      
       return this.pokemonDataService.searchPokemonByName(name, amount);
-    } catch (error) {
-      console.error(`Error searching Pokemon by name ${name}:`, error);
+    } catch (error: any) {
+      this.logger.error(`Error searching Pokemon by name ${name}:`, error);
+      // A typed HTTP error (404/403/409…) has to reach the client as itself;
+      // wrapping it in a bare Error turned all of them into 500s.
+      if (error instanceof HttpException) throw error;
       throw new Error(`Failed to search Pokemon: ${error.message}`);
     }
   }
@@ -69,8 +94,11 @@ export class PokemonFacadeService {
   getPokemonNames(): string[] {
     try {
       return this.pokemonDataService.getPokemonNames();
-    } catch (error) {
-      console.error('Error getting Pokemon names:', error);
+    } catch (error: any) {
+      this.logger.error('Error getting Pokemon names:', error);
+      // A typed HTTP error (404/403/409…) has to reach the client as itself;
+      // wrapping it in a bare Error turned all of them into 500s.
+      if (error instanceof HttpException) throw error;
       throw new Error(`Failed to retrieve Pokemon names: ${error.message}`);
     }
   }
@@ -78,28 +106,61 @@ export class PokemonFacadeService {
   countPokemon(): number {
     try {
       return this.pokemonDataService.countPokemon();
-    } catch (error) {
-      console.error('Error counting Pokemon:', error);
+    } catch (error: any) {
+      this.logger.error('Error counting Pokemon:', error);
       return 0;
+    }
+  }
+
+  /** Catalogue sizes for the Pokédex sidebar, from the in-memory data (no payload lists). */
+  getCatalogCounts(): {
+    pokemon: number;
+    moves: number;
+    abilities: number;
+    biomes: number;
+  } {
+    try {
+      return {
+        pokemon: this.pokemonDataService.countPokemon(),
+        moves: this.pokemonDataService.getAllMoves().length,
+        abilities: this.pokemonDataService.getAllAbilities().length,
+        biomes: Object.keys(this.pokemonDataService.getBiomes()).length,
+      };
+    } catch (error: any) {
+      this.logger.error('Error getting catalogue counts:', error);
+      if (error instanceof HttpException) throw error;
+      throw new Error(`Failed to retrieve catalogue counts: ${error.message}`);
     }
   }
 
   // ==================== EVOLUTION OPERATIONS ====================
 
-  getEvoTree(id: number): { depth: number; tree: { [key: string]: EvoTreeNode } } {
+  getEvoTree(id: number): {
+    depth: number;
+    tree: { [key: string]: EvoTreeNode };
+  } {
     try {
       return this.pokemonDataService.getEvoTree(id);
-    } catch (error) {
-      console.error(`Error getting evolution tree for ${id}:`, error);
+    } catch (error: any) {
+      this.logger.error(`Error getting evolution tree for ${id}:`, error);
+      // A typed HTTP error (404/403/409…) has to reach the client as itself;
+      // wrapping it in a bare Error turned all of them into 500s.
+      if (error instanceof HttpException) throw error;
       throw new Error(`Failed to retrieve evolution tree: ${error.message}`);
     }
   }
 
-  getNextPrev(id: number): { prev: Pokemon | undefined; next: Pokemon | undefined } {
+  getNextPrev(id: number): {
+    prev: Pokemon | undefined;
+    next: Pokemon | undefined;
+  } {
     try {
       return this.pokemonDataService.getNextPrev(id);
-    } catch (error) {
-      console.error(`Error getting next/prev for ${id}:`, error);
+    } catch (error: any) {
+      this.logger.error(`Error getting next/prev for ${id}:`, error);
+      // A typed HTTP error (404/403/409…) has to reach the client as itself;
+      // wrapping it in a bare Error turned all of them into 500s.
+      if (error instanceof HttpException) throw error;
       throw new Error(`Failed to retrieve next/prev Pokemon: ${error.message}`);
     }
   }
@@ -109,8 +170,11 @@ export class PokemonFacadeService {
   getAllMoves(): { name: string; count: number }[] {
     try {
       return this.pokemonDataService.getAllMoves();
-    } catch (error) {
-      console.error('Error getting all moves:', error);
+    } catch (error: any) {
+      this.logger.error('Error getting all moves:', error);
+      // A typed HTTP error (404/403/409…) has to reach the client as itself;
+      // wrapping it in a bare Error turned all of them into 500s.
+      if (error instanceof HttpException) throw error;
       throw new Error(`Failed to retrieve all moves: ${error.message}`);
     }
   }
@@ -118,8 +182,11 @@ export class PokemonFacadeService {
   getMove(name: string): FullMove | undefined {
     try {
       return this.pokemonDataService.getMove(name);
-    } catch (error) {
-      console.error(`Error getting move ${name}:`, error);
+    } catch (error: any) {
+      this.logger.error(`Error getting move ${name}:`, error);
+      // A typed HTTP error (404/403/409…) has to reach the client as itself;
+      // wrapping it in a bare Error turned all of them into 500s.
+      if (error instanceof HttpException) throw error;
       throw new Error(`Failed to retrieve move: ${error.message}`);
     }
   }
@@ -127,17 +194,28 @@ export class PokemonFacadeService {
   getPokemonMoves(id: number, formIndex: number): any {
     try {
       return this.pokemonDataService.getPokemonMoves(id, formIndex);
-    } catch (error) {
-      console.error(`Error getting moves for Pokemon ${id}, form ${formIndex}:`, error);
+    } catch (error: any) {
+      this.logger.error(
+        `Error getting moves for Pokemon ${id}, form ${formIndex}:`,
+        error,
+      );
+      // A typed HTTP error (404/403/409…) has to reach the client as itself;
+      // wrapping it in a bare Error turned all of them into 500s.
+      if (error instanceof HttpException) throw error;
       throw new Error(`Failed to retrieve Pokemon moves: ${error.message}`);
     }
   }
 
-  getPokemonByMove(name: string): { speciesID: number; form: string }[] | undefined {
+  getPokemonByMove(
+    name: string,
+  ): { speciesID: number; form: string }[] | undefined {
     try {
       return this.pokemonDataService.getPokemonByMove(name);
-    } catch (error) {
-      console.error(`Error getting Pokemon by move ${name}:`, error);
+    } catch (error: any) {
+      this.logger.error(`Error getting Pokemon by move ${name}:`, error);
+      // A typed HTTP error (404/403/409…) has to reach the client as itself;
+      // wrapping it in a bare Error turned all of them into 500s.
+      if (error instanceof HttpException) throw error;
       throw new Error(`Failed to retrieve Pokemon by move: ${error.message}`);
     }
   }
@@ -147,8 +225,11 @@ export class PokemonFacadeService {
   getAllAbilities(): { name: string; count: number }[] {
     try {
       return this.pokemonDataService.getAllAbilities();
-    } catch (error) {
-      console.error('Error getting all abilities:', error);
+    } catch (error: any) {
+      this.logger.error('Error getting all abilities:', error);
+      // A typed HTTP error (404/403/409…) has to reach the client as itself;
+      // wrapping it in a bare Error turned all of them into 500s.
+      if (error instanceof HttpException) throw error;
       throw new Error(`Failed to retrieve all abilities: ${error.message}`);
     }
   }
@@ -156,18 +237,28 @@ export class PokemonFacadeService {
   getAbility(name: string): any {
     try {
       return this.pokemonDataService.getAbility(name);
-    } catch (error) {
-      console.error(`Error getting ability ${name}:`, error);
+    } catch (error: any) {
+      this.logger.error(`Error getting ability ${name}:`, error);
+      // A typed HTTP error (404/403/409…) has to reach the client as itself;
+      // wrapping it in a bare Error turned all of them into 500s.
+      if (error instanceof HttpException) throw error;
       throw new Error(`Failed to retrieve ability: ${error.message}`);
     }
   }
 
-  getPokemonByAbility(name: string): { speciesID: number; form: string; speciesName: string }[] {
+  getPokemonByAbility(
+    name: string,
+  ): { speciesID: number; form: string; speciesName: string }[] {
     try {
       return this.pokemonDataService.getPokemonByAbility(name);
-    } catch (error) {
-      console.error(`Error getting Pokemon by ability ${name}:`, error);
-      throw new Error(`Failed to retrieve Pokemon by ability: ${error.message}`);
+    } catch (error: any) {
+      this.logger.error(`Error getting Pokemon by ability ${name}:`, error);
+      // A typed HTTP error (404/403/409…) has to reach the client as itself;
+      // wrapping it in a bare Error turned all of them into 500s.
+      if (error instanceof HttpException) throw error;
+      throw new Error(
+        `Failed to retrieve Pokemon by ability: ${error.message}`,
+      );
     }
   }
 
@@ -176,30 +267,48 @@ export class PokemonFacadeService {
   getSpawnByPokemon(name: string): SpawnInfo[] {
     try {
       return this.pokemonDataService.getSpawnByPokemon(name);
-    } catch (error) {
-      console.error(`Error getting spawns for Pokemon ${name}:`, error);
+    } catch (error: any) {
+      this.logger.error(`Error getting spawns for Pokemon ${name}:`, error);
+      // A typed HTTP error (404/403/409…) has to reach the client as itself;
+      // wrapping it in a bare Error turned all of them into 500s.
+      if (error instanceof HttpException) throw error;
       throw new Error(`Failed to retrieve Pokemon spawns: ${error.message}`);
     }
   }
 
   getBiomes(): { name: string; count: number }[] {
-      try {
-          const biomesObject = this.pokemonDataService.getBiomes();
-          return Object.entries(biomesObject).map(([name, count]) => ({
-              name,
-              count
-          }));
-      } catch (error) {
-          console.error('Error getting biomes:', error);
-          throw new Error(`Failed to retrieve biomes: ${error.message}`);
-      }
+    try {
+      const biomesObject = this.pokemonDataService.getBiomes();
+      return Object.entries(biomesObject).map(([name, count]) => ({
+        name,
+        count,
+      }));
+    } catch (error: any) {
+      this.logger.error('Error getting biomes:', error);
+      // A typed HTTP error (404/403/409…) has to reach the client as itself;
+      // wrapping it in a bare Error turned all of them into 500s.
+      if (error instanceof HttpException) throw error;
+      throw new Error(`Failed to retrieve biomes: ${error.message}`);
+    }
   }
 
-  getPokemonByBiome(name: string): { [key: string]: Array<{ dex: number; species: string; form: string; palette: string; rarity: number; percentage: number }> } {
+  getPokemonByBiome(name: string): {
+    [key: string]: Array<{
+      dex: number;
+      species: string;
+      form: string;
+      palette: string;
+      rarity: number;
+      percentage: number;
+    }>;
+  } {
     try {
       return this.pokemonDataService.getPokemonByBiome(name);
-    } catch (error) {
-      console.error(`Error getting Pokemon by biome ${name}:`, error);
+    } catch (error: any) {
+      this.logger.error(`Error getting Pokemon by biome ${name}:`, error);
+      // A typed HTTP error (404/403/409…) has to reach the client as itself;
+      // wrapping it in a bare Error turned all of them into 500s.
+      if (error instanceof HttpException) throw error;
       throw new Error(`Failed to retrieve Pokemon by biome: ${error.message}`);
     }
   }
@@ -207,9 +316,14 @@ export class PokemonFacadeService {
   getBiomesByPokemon(name: string): string[] {
     try {
       return this.pokemonDataService.getBiomesByPokemon(name);
-    } catch (error) {
-      console.error(`Error getting biomes for Pokemon ${name}:`, error);
-      throw new Error(`Failed to retrieve biomes for Pokemon: ${error.message}`);
+    } catch (error: any) {
+      this.logger.error(`Error getting biomes for Pokemon ${name}:`, error);
+      // A typed HTTP error (404/403/409…) has to reach the client as itself;
+      // wrapping it in a bare Error turned all of them into 500s.
+      if (error instanceof HttpException) throw error;
+      throw new Error(
+        `Failed to retrieve biomes for Pokemon: ${error.message}`,
+      );
     }
   }
 
@@ -225,8 +339,11 @@ export class PokemonFacadeService {
   }): Promise<any> {
     try {
       return await this.pokemonDataService.getImage(params);
-    } catch (error) {
-      console.error('Error getting Pokemon image:', error);
+    } catch (error: any) {
+      this.logger.error('Error getting Pokemon image:', error);
+      // A typed HTTP error (404/403/409…) has to reach the client as itself;
+      // wrapping it in a bare Error turned all of them into 500s.
+      if (error instanceof HttpException) throw error;
       throw new Error(`Failed to retrieve Pokemon image: ${error.message}`);
     }
   }
@@ -234,8 +351,11 @@ export class PokemonFacadeService {
   getItemSprite(name: string): any {
     try {
       return this.pokemonDataService.getItemSprite(name);
-    } catch (error) {
-      console.error(`Error getting item sprite ${name}:`, error);
+    } catch (error: any) {
+      this.logger.error(`Error getting item sprite ${name}:`, error);
+      // A typed HTTP error (404/403/409…) has to reach the client as itself;
+      // wrapping it in a bare Error turned all of them into 500s.
+      if (error instanceof HttpException) throw error;
       throw new Error(`Failed to retrieve item sprite: ${error.message}`);
     }
   }
@@ -247,21 +367,36 @@ export class PokemonFacadeService {
     pokemonId: number,
     form: string,
     palette: string,
-    status: number
+    status: number,
   ): Promise<RegistrationResult> {
     try {
-      return await this.pokedexService.registerPokemon(uuid, pokemonId, form, palette, status);
-    } catch (error) {
-      console.error('Error registering Pokemon:', error);
+      return await this.pokedexService.registerPokemon(
+        uuid,
+        pokemonId,
+        form,
+        palette,
+        status,
+      );
+    } catch (error: any) {
+      this.logger.error('Error registering Pokemon:', error);
+      // A typed HTTP error (404/403/409…) has to reach the client as itself;
+      // wrapping it in a bare Error turned all of them into 500s.
+      if (error instanceof HttpException) throw error;
       throw new Error(`Failed to register Pokemon: ${error.message}`);
     }
   }
 
-  async updateDex(uuid: string, data: { SEEN: number[], CAUGHT: number[] }): Promise<any> {
+  async updateDex(
+    uuid: string,
+    data: { SEEN: number[]; CAUGHT: number[] },
+  ): Promise<any> {
     try {
       return await this.integrationService.updateDexWithSync(uuid, data);
-    } catch (error) {
-      console.error('Error updating dex:', error);
+    } catch (error: any) {
+      this.logger.error('Error updating dex:', error);
+      // A typed HTTP error (404/403/409…) has to reach the client as itself;
+      // wrapping it in a bare Error turned all of them into 500s.
+      if (error instanceof HttpException) throw error;
       throw new Error(`Failed to update dex: ${error.message}`);
     }
   }
@@ -269,27 +404,49 @@ export class PokemonFacadeService {
   async getPokedexStatistics(uuid: string): Promise<any> {
     try {
       return await this.pokedexService.getPokedexStatistics(uuid);
-    } catch (error) {
-      console.error(`Error getting pokedex statistics for ${uuid}:`, error);
-      throw new Error(`Failed to retrieve pokedex statistics: ${error.message}`);
+    } catch (error: any) {
+      this.logger.error(`Error getting pokedex statistics for ${uuid}:`, error);
+      // A typed HTTP error (404/403/409…) has to reach the client as itself;
+      // wrapping it in a bare Error turned all of them into 500s.
+      if (error instanceof HttpException) throw error;
+      throw new Error(
+        `Failed to retrieve pokedex statistics: ${error.message}`,
+      );
     }
   }
 
   async getDetailedPokedexStatus(uuid: string): Promise<any> {
     try {
       return await this.pokedexService.getDetailedPokedexStatus(uuid);
-    } catch (error) {
-      console.error(`Error getting detailed pokedex status for ${uuid}:`, error);
-      throw new Error(`Failed to retrieve detailed pokedex status: ${error.message}`);
+    } catch (error: any) {
+      this.logger.error(
+        `Error getting detailed pokedex status for ${uuid}:`,
+        error,
+      );
+      // A typed HTTP error (404/403/409…) has to reach the client as itself;
+      // wrapping it in a bare Error turned all of them into 500s.
+      if (error instanceof HttpException) throw error;
+      throw new Error(
+        `Failed to retrieve detailed pokedex status: ${error.message}`,
+      );
     }
   }
 
-  async getPokedexRegistries(uuid: string): Promise<any[]> {
+  async getPokedexRegistries(
+    uuid: string,
+    limit?: number,
+    since?: Date,
+  ): Promise<any[]> {
     try {
-      return await this.pokedexService.getPokedexRegistries(uuid);
-    } catch (error) {
-      console.error(`Error getting pokedex registries for ${uuid}:`, error);
-      throw new Error(`Failed to retrieve pokedex registries: ${error.message}`);
+      return await this.pokedexService.getPokedexRegistries(uuid, limit, since);
+    } catch (error: any) {
+      this.logger.error(`Error getting pokedex registries for ${uuid}:`, error);
+      // A typed HTTP error (404/403/409…) has to reach the client as itself;
+      // wrapping it in a bare Error turned all of them into 500s.
+      if (error instanceof HttpException) throw error;
+      throw new Error(
+        `Failed to retrieve pokedex registries: ${error.message}`,
+      );
     }
   }
 
@@ -298,8 +455,11 @@ export class PokemonFacadeService {
   async getTerasPokemonShowdownData(): Promise<any> {
     try {
       return await this.integrationService.getTerasPokemonShowdownData();
-    } catch (error) {
-      console.error('Error getting Teras Pokemon Showdown data:', error);
+    } catch (error: any) {
+      this.logger.error('Error getting Teras Pokemon Showdown data:', error);
+      // A typed HTTP error (404/403/409…) has to reach the client as itself;
+      // wrapping it in a bare Error turned all of them into 500s.
+      if (error instanceof HttpException) throw error;
       throw new Error(`Failed to retrieve Showdown data: ${error.message}`);
     }
   }
@@ -309,8 +469,11 @@ export class PokemonFacadeService {
   getWordleData(): any[] {
     try {
       return this.pokemonDataService.getWordleData();
-    } catch (error) {
-      console.error('Error getting Wordle data:', error);
+    } catch (error: any) {
+      this.logger.error('Error getting Wordle data:', error);
+      // A typed HTTP error (404/403/409…) has to reach the client as itself;
+      // wrapping it in a bare Error turned all of them into 500s.
+      if (error instanceof HttpException) throw error;
       throw new Error(`Failed to retrieve Wordle data: ${error.message}`);
     }
   }
@@ -320,8 +483,11 @@ export class PokemonFacadeService {
   getSpriteManifest(): any {
     try {
       return this.pokemonDataService.getSpriteManifest();
-    } catch (error) {
-      console.error('Error getting sprite manifest:', error);
+    } catch (error: any) {
+      this.logger.error('Error getting sprite manifest:', error);
+      // A typed HTTP error (404/403/409…) has to reach the client as itself;
+      // wrapping it in a bare Error turned all of them into 500s.
+      if (error instanceof HttpException) throw error;
       throw new Error(`Failed to retrieve sprite manifest: ${error.message}`);
     }
   }
@@ -329,8 +495,11 @@ export class PokemonFacadeService {
   async refreshSpriteManifest(): Promise<void> {
     try {
       await this.pokemonDataService.refreshSpriteManifest();
-    } catch (error) {
-      console.error('Error refreshing sprite manifest:', error);
+    } catch (error: any) {
+      this.logger.error('Error refreshing sprite manifest:', error);
+      // A typed HTTP error (404/403/409…) has to reach the client as itself;
+      // wrapping it in a bare Error turned all of them into 500s.
+      if (error instanceof HttpException) throw error;
       throw new Error(`Failed to refresh sprite manifest: ${error.message}`);
     }
   }
@@ -340,8 +509,11 @@ export class PokemonFacadeService {
   async getPmdPortrait(name: string): Promise<{ url: string }> {
     try {
       return await this.pokemonDataService.getPmdPortrait(name);
-    } catch (error) {
-      console.error(`Error getting PMD portrait for ${name}:`, error);
+    } catch (error: any) {
+      this.logger.error(`Error getting PMD portrait for ${name}:`, error);
+      // A typed HTTP error (404/403/409…) has to reach the client as itself;
+      // wrapping it in a bare Error turned all of them into 500s.
+      if (error instanceof HttpException) throw error;
       throw new Error(`Failed to retrieve PMD portrait: ${error.message}`);
     }
   }

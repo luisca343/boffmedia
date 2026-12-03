@@ -1,41 +1,40 @@
-import { Coins, ArrowUp } from "lucide-react";
+"use client"
+
+import { useTranslations } from "next-intl"
+import { Panel } from "../../_components/ui"
 
 interface ScoreboardProps {
-  roundScore: number;
-  totalCoins: number;
-  level: number;
+  roundScore: number
+  totalCoins: number
+  level: number
 }
 
-export default function Scoreboard({
-  roundScore,
-  totalCoins,
-  level,
-}: ScoreboardProps) {
+/**
+ * The cabinet's score readout. The big figure is the round multiplier — the one
+ * a Voltorb takes away — with the level and the banked total underneath.
+ */
+export default function Scoreboard({ roundScore, totalCoins, level }: ScoreboardProps) {
+  const t = useTranslations("arcade")
   return (
-    <div className="flex flex-col space-y-3">
-      <div className="flex justify-between items-center bg-indigo-900/40 p-2 rounded-md border border-indigo-700/50">
-        <span className="text-cyan-300 font-medium">Nivel:</span>
-        <div className="flex items-center">
-          <ArrowUp className={`h-4 w-4 ${level > 5 ? "text-orange-400" : "text-emerald-400"} mr-1`} />
-          <span className={`font-mono font-bold ${level > 5 ? "text-orange-300" : "text-emerald-300"}`}>{level}</span>
-        </div>
+    <Panel tone="cyan" tight>
+      <div className="mb-2 font-ar-display text-[0.5625rem] uppercase tracking-[0.18em] text-ar-cyan">
+        {t("voltorb.score")}
       </div>
-      
-      <div className="flex justify-between items-center bg-indigo-900/40 p-2 rounded-md border border-indigo-700/50">
-        <span className="text-cyan-300 font-medium">Ronda:</span>
-        <div className="flex items-center">
-          <Coins className="h-4 w-4 text-yellow-500 mr-1" />
-          <span className="text-yellow-300 font-mono font-bold">{roundScore}</span>
-        </div>
+      <div
+        key={roundScore}
+        className="ar-glow-cyan animate-ar-pop py-2.5 text-center font-ar-display text-[1.625rem] tabular-nums text-ar-ink motion-reduce:animate-none sm:text-[2rem]"
+      >
+        <span className="text-ar-cyan">×</span>
+        {roundScore}
       </div>
-      
-      <div className="flex justify-between items-center bg-indigo-900/40 p-2 rounded-md border border-indigo-700/50">
-        <span className="text-cyan-300 font-medium">Total:</span>
-        <div className="flex items-center">
-          <Coins className="h-4 w-4 text-yellow-500 mr-1" />
-          <span className="text-yellow-300 font-mono font-bold">{totalCoins}</span>
-        </div>
+      <div className="mt-2 flex items-center justify-between font-ar-mono text-[0.6875rem] text-ar-ink-dim">
+        <span>
+          {t("voltorb.level")} <b className="text-ar-ink">{level}</b>
+        </span>
+        <span>
+          {t("voltorb.total")} <b className="tabular-nums text-ar-amber">{totalCoins}</b>
+        </span>
       </div>
-    </div>
-  );
+    </Panel>
+  )
 }

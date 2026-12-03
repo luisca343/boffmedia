@@ -1,0 +1,180 @@
+{
+  "profile": {
+    "kicker": "Account",
+    "title": "My profile",
+    "edit": "Edit profile",
+    "save": "Save changes",
+    "saving": "Saving…",
+    "saved": "Profile updated",
+    "saveError": "Could not save the profile",
+    "memberSince": "Member since {year}",
+    "form": {
+      "name": "Name",
+      "email": "Email",
+      "bio": "Bio"
+    },
+    "section": {
+      "account": "Account details",
+      "linked": "Linked accounts",
+      "trophies": "Trophy case",
+      "activity": "Recent activity",
+      "tournaments": "My tournaments"
+    },
+    "tournaments": {
+      "emptyTitle": "No tournaments yet",
+      "emptyBody": "Join a community tournament and it will show up here.",
+      "champion": "Champion",
+      "status": {
+        "active": "Active",
+        "eliminated": "Eliminated",
+        "withdrew": "Withdrew",
+        "disqualified": "Disqualified"
+      }
+    },
+    "tabs": {
+      "private": "Private",
+      "public": "Public",
+      "tournaments": "Tournaments"
+    },
+    "tours": {
+      "kicker": "Account · Competition",
+      "title": "My tournaments",
+      "viewAll": "View all tournaments",
+      "registered": "Registered",
+      "emptyTitle": "No tournaments yet",
+      "emptyBody": "Join a community tournament and it will show up here.",
+      "groups": {
+        "live": "Ongoing",
+        "soon": "Upcoming",
+        "done": "History"
+      }
+    },
+    "live": {
+      "badge": "Live",
+      "round": "Round {n} · in progress",
+      "vs": "vs.",
+      "enter": "Enter my match",
+      "record": "Record",
+      "points": "Points",
+      "progress": "Round",
+      "format": {
+        "single": "Single elim",
+        "double": "Double elim",
+        "groups": "Groups",
+        "roundrobin": "Round robin",
+        "swiss": "Swiss",
+        "leaderboard": "Leaderboard"
+      }
+    },
+    "stats": {
+      "rank": "Global rank",
+      "points": "Points",
+      "achievements": "Achievements",
+      "medals": "Medals",
+      "ofTotal": "of {total}"
+    },
+    "trophies": {
+      "emptyTitle": "No trophies yet",
+      "emptyBody": "Take part in events to unlock achievements and medals."
+    },
+    "activity": {
+      "unlocked": "Unlocked",
+      "joined": "Joined",
+      "emptyTitle": "No activity",
+      "emptyBody": "Your event activity will show up here."
+    },
+    "linked": {
+      "linked": "Linked",
+      "unlinked": "Not linked",
+      "link": "Link",
+      "unlink": "Unlink",
+      "unlinkedDone": "Account unlinked",
+      "soon": "Coming soon",
+      "steamLinked": "Steam account linked",
+      "steamTaken": "That Steam account is already linked to another user",
+      "steamError": "Couldn't link Steam. Please try again.",
+      "discordLinked": "Discord account linked",
+      "discordTaken": "That Discord account is already linked to another user",
+      "discordError": "Couldn't link Discord. Please try again.",
+      "googleLinked": "Google account linked",
+      "googleTaken": "That Google account is already linked to another user",
+      "googleError": "Couldn't link Google. Please try again.",
+      "twitchLinked": "Twitch account linked",
+      "twitchTaken": "That Twitch account is already linked to another user",
+      "twitchError": "Couldn't link Twitch. Please try again."
+    },
+    "rarity": {
+      "bronze": "Bronze",
+      "silver": "Silver",
+      "gold": "Gold",
+      "platinum": "Platinum",
+      "diamond": "Diamond"
+    },
+    "status": {
+      "online": "Online",
+      "offline": "Offline"
+    },
+    "avatar": {
+      "change": "Change photo",
+      "error": "Could not upload the image",
+      "badType": "Invalid format. Use JPG, PNG, WEBP or GIF.",
+      "tooBig": "The image exceeds the {mb} MB maximum.",
+      "updated": "Photo updated"
+    },
+    "cover": {
+      "change": "Change cover",
+      "error": "Could not upload the cover",
+      "updated": "Cover updated"
+    },
+    "loggedOut": {
+      "title": "Sign in required",
+      "body": "Sign in to view your profile.",
+      "cta": "Sign in"
+    },
+    "public": {
+      "title": "{name}’s profile",
+      "note": "You are viewing {name}’s public profile.",
+      "loading": "Loading profile…",
+      "notFoundTitle": "Profile not found",
+      "notFoundBody": "No user exists with that name.",
+      "viewMine": "View public profile"
+    },
+    "linkMc": {
+      "title": "Link your Minecraft account",
+      "lead": "Open Microsoft, enter the code below and sign in with the account that owns Minecraft.",
+      "codeLabel": "Your code",
+      "openMicrosoft": "Open Microsoft",
+      "waiting": "Waiting for you to finish in Microsoft…",
+      "linked": "Minecraft account linked: {name}",
+      "doneShort": "Linked.",
+      "declined": "You cancelled the authorization.",
+      "expired": "The code expired. Try again.",
+      "failed": "Could not link the account.",
+      "cancel": "Cancel",
+      "close": "Close"
+    },
+    "emailUnverified": {
+      "title": "Email not verified",
+      "lead": "Verify your email so you can authorize the app and recover your account if you lose your password."
+    },
+    "dataExport": {
+      "title": "Your data",
+      "lead": "You can ask for a copy of everything we hold about your account. We prepare it in the background and hand it back as a single JSON file.",
+      "scope": "It contains only what is yours. Messages someone else wrote — even inside your conversation or under your thread — are their data and are not in the file.",
+      "request": "Request my data",
+      "requestAgain": "Request it again",
+      "queued": "We are preparing your data. We will tell you here when it is ready.",
+      "preparingTitle": "Preparing your copy",
+      "preparingBody": "This can take a few minutes. You can close the page — it will keep going.",
+      "readyTitle": "Your copy is ready",
+      "readyBody": "You can download it until {date}. After that it is deleted from the server.",
+      "download": "Download",
+      "downloadFailed": "We could not download the file. Please try again.",
+      "expiredTitle": "This copy has expired",
+      "expiredBody": "The file has been deleted from the server. You can request a new one whenever you like.",
+      "failedTitle": "Something went wrong",
+      "failedBody": "We could not prepare your copy. Request it again; if it keeps failing, get in touch.",
+      "failed": "We could not request your data."
+    }
+  }
+}

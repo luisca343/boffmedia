@@ -1,6 +1,13 @@
-import { Injectable } from '@nestjs/common';
-import { MhwildsDataService, WeaponTreeResult, CharmRankResult } from './services/mhwilds-data.service';
-import { MhwildsCacheService, CacheOperationResult } from './services/mhwilds-cache.service';
+import { HttpException, Injectable } from '@nestjs/common';
+import {
+  MhwildsDataService,
+  WeaponTreeResult,
+  CharmRankResult,
+} from './services/mhwilds-data.service';
+import {
+  MhwildsCacheService,
+  CacheOperationResult,
+} from './services/mhwilds-cache.service';
 
 @Injectable()
 export class MhwildsFacadeService {
@@ -15,7 +22,10 @@ export class MhwildsFacadeService {
     try {
       const result = await this.mhwildsDataService.getWeapons(locale);
       return result.data;
-    } catch (error) {
+    } catch (error: any) {
+      // A typed HTTP error (404/403/409…) has to reach the client as itself;
+      // wrapping it in a bare Error turned all of them into 500s.
+      if (error instanceof HttpException) throw error;
       throw new Error(`Failed to get weapons: ${error.message}`);
     }
   }
@@ -24,7 +34,10 @@ export class MhwildsFacadeService {
     try {
       const result = await this.mhwildsDataService.getArmor(locale);
       return result.data;
-    } catch (error) {
+    } catch (error: any) {
+      // A typed HTTP error (404/403/409…) has to reach the client as itself;
+      // wrapping it in a bare Error turned all of them into 500s.
+      if (error instanceof HttpException) throw error;
       throw new Error(`Failed to get armor: ${error.message}`);
     }
   }
@@ -33,7 +46,10 @@ export class MhwildsFacadeService {
     try {
       const result = await this.mhwildsDataService.getCharms(locale);
       return result.data;
-    } catch (error) {
+    } catch (error: any) {
+      // A typed HTTP error (404/403/409…) has to reach the client as itself;
+      // wrapping it in a bare Error turned all of them into 500s.
+      if (error instanceof HttpException) throw error;
       throw new Error(`Failed to get charms: ${error.message}`);
     }
   }
@@ -42,7 +58,10 @@ export class MhwildsFacadeService {
     try {
       const result = await this.mhwildsDataService.getDecorations(locale);
       return result.data;
-    } catch (error) {
+    } catch (error: any) {
+      // A typed HTTP error (404/403/409…) has to reach the client as itself;
+      // wrapping it in a bare Error turned all of them into 500s.
+      if (error instanceof HttpException) throw error;
       throw new Error(`Failed to get decorations: ${error.message}`);
     }
   }
@@ -51,8 +70,23 @@ export class MhwildsFacadeService {
     try {
       const result = await this.mhwildsDataService.getSkills(locale);
       return result.data;
-    } catch (error) {
+    } catch (error: any) {
+      // A typed HTTP error (404/403/409…) has to reach the client as itself;
+      // wrapping it in a bare Error turned all of them into 500s.
+      if (error instanceof HttpException) throw error;
       throw new Error(`Failed to get skills: ${error.message}`);
+    }
+  }
+
+  async getMonsters(locale: string = 'es'): Promise<any[]> {
+    try {
+      const result = await this.mhwildsDataService.getMonsters(locale);
+      return result.data;
+    } catch (error: any) {
+      // A typed HTTP error (404/403/409…) has to reach the client as itself;
+      // wrapping it in a bare Error turned all of them into 500s.
+      if (error instanceof HttpException) throw error;
+      throw new Error(`Failed to get monsters: ${error.message}`);
     }
   }
 
@@ -62,7 +96,10 @@ export class MhwildsFacadeService {
     try {
       const result = await this.mhwildsDataService.getAllCharmRanks(locale);
       return result.data;
-    } catch (error) {
+    } catch (error: any) {
+      // A typed HTTP error (404/403/409…) has to reach the client as itself;
+      // wrapping it in a bare Error turned all of them into 500s.
+      if (error instanceof HttpException) throw error;
       throw new Error(`Failed to get charm ranks: ${error.message}`);
     }
   }
@@ -70,22 +107,34 @@ export class MhwildsFacadeService {
   async createWeaponTree(locale: string = 'es'): Promise<WeaponTreeResult> {
     try {
       return await this.mhwildsDataService.createWeaponTree(locale);
-    } catch (error) {
+    } catch (error: any) {
+      // A typed HTTP error (404/403/409…) has to reach the client as itself;
+      // wrapping it in a bare Error turned all of them into 500s.
+      if (error instanceof HttpException) throw error;
       throw new Error(`Failed to create weapon tree: ${error.message}`);
     }
   }
 
   // ==================== SEARCH AND FILTER OPERATIONS ====================
 
-  async searchWeaponsByName(locale: string, searchTerm: string): Promise<any[]> {
+  async searchWeaponsByName(
+    locale: string,
+    searchTerm: string,
+  ): Promise<any[]> {
     try {
       if (!searchTerm || searchTerm.trim().length < 2) {
         throw new Error('Search term must be at least 2 characters long');
       }
-      
-      const result = await this.mhwildsDataService.searchWeaponsByName(locale, searchTerm.trim());
+
+      const result = await this.mhwildsDataService.searchWeaponsByName(
+        locale,
+        searchTerm.trim(),
+      );
       return result.data;
-    } catch (error) {
+    } catch (error: any) {
+      // A typed HTTP error (404/403/409…) has to reach the client as itself;
+      // wrapping it in a bare Error turned all of them into 500s.
+      if (error instanceof HttpException) throw error;
       throw new Error(`Failed to search weapons: ${error.message}`);
     }
   }
@@ -95,10 +144,16 @@ export class MhwildsFacadeService {
       if (!kind || kind.trim().length === 0) {
         throw new Error('Weapon kind is required');
       }
-      
-      const result = await this.mhwildsDataService.getWeaponsByKind(locale, kind.trim());
+
+      const result = await this.mhwildsDataService.getWeaponsByKind(
+        locale,
+        kind.trim(),
+      );
       return result.data;
-    } catch (error) {
+    } catch (error: any) {
+      // A typed HTTP error (404/403/409…) has to reach the client as itself;
+      // wrapping it in a bare Error turned all of them into 500s.
+      if (error instanceof HttpException) throw error;
       throw new Error(`Failed to get weapons by kind: ${error.message}`);
     }
   }
@@ -108,10 +163,16 @@ export class MhwildsFacadeService {
       if (!Number.isInteger(rarity) || rarity < 1 || rarity > 10) {
         throw new Error('Rarity must be an integer between 1 and 10');
       }
-      
-      const result = await this.mhwildsDataService.getArmorByRarity(locale, rarity);
+
+      const result = await this.mhwildsDataService.getArmorByRarity(
+        locale,
+        rarity,
+      );
       return result.data;
-    } catch (error) {
+    } catch (error: any) {
+      // A typed HTTP error (404/403/409…) has to reach the client as itself;
+      // wrapping it in a bare Error turned all of them into 500s.
+      if (error instanceof HttpException) throw error;
       throw new Error(`Failed to get armor by rarity: ${error.message}`);
     }
   }
@@ -127,20 +188,26 @@ export class MhwildsFacadeService {
   }> {
     try {
       return await this.mhwildsDataService.getDataStatistics(locale);
-    } catch (error) {
+    } catch (error: any) {
+      // A typed HTTP error (404/403/409…) has to reach the client as itself;
+      // wrapping it in a bare Error turned all of them into 500s.
+      if (error instanceof HttpException) throw error;
       throw new Error(`Failed to get data statistics: ${error.message}`);
     }
   }
 
   // ==================== CACHE MANAGEMENT OPERATIONS ====================
 
-  async clearCache(resourceType?: string, locale?: string): Promise<CacheOperationResult> {
+  async clearCache(
+    resourceType?: string,
+    locale?: string,
+  ): Promise<CacheOperationResult> {
     try {
       return await this.mhwildsCacheService.clearCache(resourceType, locale);
-    } catch (error) {
+    } catch (error: any) {
       return {
         success: false,
-        message: `Cache clearing failed: ${error.message}`
+        message: `Cache clearing failed: ${error.message}`,
       };
     }
   }
@@ -148,10 +215,10 @@ export class MhwildsFacadeService {
   async getCacheStatistics(): Promise<CacheOperationResult> {
     try {
       return await this.mhwildsCacheService.getCacheStatistics();
-    } catch (error) {
+    } catch (error: any) {
       return {
         success: false,
-        message: `Failed to get cache statistics: ${error.message}`
+        message: `Failed to get cache statistics: ${error.message}`,
       };
     }
   }
@@ -159,10 +226,10 @@ export class MhwildsFacadeService {
   async warmupCache(locale: string): Promise<CacheOperationResult> {
     try {
       return await this.mhwildsCacheService.warmupCache(locale);
-    } catch (error) {
+    } catch (error: any) {
       return {
         success: false,
-        message: `Cache warmup failed: ${error.message}`
+        message: `Cache warmup failed: ${error.message}`,
       };
     }
   }
@@ -170,10 +237,10 @@ export class MhwildsFacadeService {
   async validateCache(locale: string): Promise<CacheOperationResult> {
     try {
       return await this.mhwildsCacheService.validateCache(locale);
-    } catch (error) {
+    } catch (error: any) {
       return {
         success: false,
-        message: `Cache validation failed: ${error.message}`
+        message: `Cache validation failed: ${error.message}`,
       };
     }
   }
@@ -181,10 +248,10 @@ export class MhwildsFacadeService {
   async optimizeCache(): Promise<CacheOperationResult> {
     try {
       return await this.mhwildsCacheService.optimizeCache();
-    } catch (error) {
+    } catch (error: any) {
       return {
         success: false,
-        message: `Cache optimization failed: ${error.message}`
+        message: `Cache optimization failed: ${error.message}`,
       };
     }
   }
@@ -197,10 +264,10 @@ export class MhwildsFacadeService {
       if (cacheStats.success && cacheStats.stats) {
         return cacheStats.stats.locales;
       }
-      
+
       // Return default supported locales if cache stats fail
       return ['es', 'en', 'ja', 'fr', 'de', 'it', 'ko', 'zh-CN', 'zh-TW'];
-    } catch (error) {
+    } catch (_error: any) {
       // Fallback to default locales
       return ['es', 'en'];
     }
@@ -212,10 +279,10 @@ export class MhwildsFacadeService {
       if (cacheStats.success && cacheStats.stats) {
         return cacheStats.stats.resources;
       }
-      
+
       // Return default resources if cache stats fail
       return ['weapons', 'armor', 'charms', 'decorations', 'skills'];
-    } catch (error) {
+    } catch (_error: any) {
       // Fallback to default resources
       return ['weapons', 'armor', 'charms', 'decorations', 'skills'];
     }

@@ -1,40 +1,8 @@
 import { getRequestConfig } from 'next-intl/server';
 import { cookies, headers } from 'next/headers';
-
-// Supported locales
-const SUPPORTED_LOCALES = ['en', 'es'] as const;
-const DEFAULT_LOCALE = 'es';
-
-type SupportedLocale = typeof SUPPORTED_LOCALES[number];
-
-// Helper function for deep merging objects
-interface DeepMergeable {
-  [key: string]: any;
-}
-
-const deepMerge = <T extends DeepMergeable, S extends DeepMergeable>(target: T, source: S): T & S => {
-  const output = { ...target } as any;
-  
-  if (isObject(target) && isObject(source)) {
-    Object.keys(source).forEach(key => {
-      if (isObject(source[key])) {
-        if (!(key in target)) {
-          Object.assign(output, { [key]: source[key] });
-        } else {
-          output[key] = deepMerge(target[key], source[key]);
-        }
-      } else {
-        Object.assign(output, { [key]: source[key] });
-      }
-    });
-  }
-  
-  return output as T & S;
-};
-
-const isObject = (item: unknown): item is Record<string, any> => {
-  return item !== null && typeof item === 'object' && !Array.isArray(item);
-};
+import { DEFAULT_LOCALE, loadMessages, SUPPORTED_LOCALES, type SupportedLocale } from './catalog';
+import { mergeMessages } from './merge-messages';
+import { PATHNAME_HEADER, scopeForPathname } from './scopes';
 
 /**
  * Validate and normalize locale
@@ -97,6 +65,15 @@ const getLocaleFromCookies = async (): Promise<SupportedLocale | null> => {
   }
 };
 
+/** The post-rewrite pathname published by the proxy, when available. */
+const requestPathname = async (): Promise<string> => {
+  try {
+    return (await headers()).get(PATHNAME_HEADER) ?? '';
+  } catch {
+    return '';
+  }
+};
+
 /**
  * Determine the current locale
  */
@@ -110,75 +87,17 @@ const determineLocale = async (): Promise<SupportedLocale> => {
   return headerLocale;
 };
 
-export default getRequestConfig(async () => {
-  // Determine locale with proper error handling
-  const locale = await determineLocale();
-  
-  // Define paths to import
-  const paths = [
-    'boffmedia.json',
-    'nav.json',
-    'items.json',
-    'tools/games.json',
-    'tools/mhwilds.json',
-    'tools/pokemon.json',
-    'smartrotom/pokedex/abilities.json',
-    'smartrotom/pokedex/common.json',
-    'smartrotom/pokedex/forms.json',
-    'smartrotom/pokedex/moves.json',
-    'smartrotom/pokedex/spawns.json',
-    'tools/pmdsky/common.json',
-    'tools/pmdsky/dungeons.json',
-    'tools/tcgpocket/common.json',
-    'common.json',
-    'twitch.json',
-    'youtube.json',
-  ];
-  
-  // Load translations for the current locale
-  const imports = await Promise.all(
-    paths.map(path => 
-      import(`../../locales/${locale}/${path}`)
-        .catch(err => {
-          console.warn(`Failed to load translation: ${path} for locale ${locale}`, err.message);
-          return { default: {} };
-        })
-    )
-  );
-  
-  // Deep merge current locale messages
-  let currentLocaleMessages = {};
-  imports.forEach(module => {
-    currentLocaleMessages = deepMerge(currentLocaleMessages, module.default);
-  });
+export default getRequestConfig(async ({ locale: requestedLocale }) => {
+  const locale = requestedLocale ? validateLocale(requestedLocale) : await determineLocale();
+  const pathname = await requestPathname();
+  if (!pathname) return { locale, messages: await loadMessages(locale, 'all') };
 
-  // If current locale is not the default, load default locale as fallback
-  let messages = currentLocaleMessages;
-  
-  if (locale !== DEFAULT_LOCALE) {
-    // Load default locale translations
-    const defaultImports = await Promise.all(
-      paths.map(path => 
-        import(`../../locales/${DEFAULT_LOCALE}/${path}`)
-          .catch(err => {
-            console.warn(`Failed to load translation: ${path} for default locale ${DEFAULT_LOCALE}`, err.message);
-            return { default: {} };
-          })
-      )
-    );
-    
-    // Deep merge default locale messages
-    let defaultMessages = {};
-    defaultImports.forEach(module => {
-      defaultMessages = deepMerge(defaultMessages, module.default);
-    });
-    
-    // Deep merge default messages with current locale messages (current locale takes precedence)
-    messages = deepMerge(defaultMessages, currentLocaleMessages);
-  }
+  const prefix = scopeForPathname(pathname);
+  if (!prefix) return { locale, messages: await loadMessages(locale, 'core') };
 
-  return {
-    locale,
-    messages,
-  };
+  const [core, additions] = await Promise.all([
+    loadMessages(locale, 'core'),
+    loadMessages(locale, prefix),
+  ]);
+  return { locale, messages: mergeMessages(core, additions) };
 });

@@ -1,0 +1,37 @@
+{
+  "compilerOptions": {
+    "lib": ["dom", "dom.iterable", "esnext"],
+    "target": "ES2020",
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "jsx": "react-jsx",
+    "strict": true,
+    "noEmit": true,
+    "skipLibCheck": true,
+    "esModuleInterop": true,
+    "isolatedModules": true,
+    "resolveJsonModule": true,
+    "types": ["vite/client", "vitest/globals"],
+    "paths": {
+      "@/*": ["./src/*"],
+      "@boffmedia/tool-kit": ["../../packages/tools/kit/src"],
+      "@boffmedia/battle-core": ["../../packages/battle-core/dist/cjs/index"],
+      "@boffmedia/tools-hytale": ["../../packages/tools/hytale/src"],
+      "@boffmedia/tools-hytale/*": ["../../packages/tools/hytale/src/*"],
+      "@boffmedia/tools-minecraft": ["../../packages/tools/minecraft/src"],
+      "@boffmedia/tools-minecraft/*": ["../../packages/tools/minecraft/src/*"],
+      "@boffmedia/tools-mhwilds": ["../../packages/tools/mhwilds/src"],
+      "@boffmedia/tools-mhwilds/*": ["../../packages/tools/mhwilds/src/*"],
+      "@boffmedia/tools-mewgenics": ["../../packages/tools/mewgenics/src"],
+      "@boffmedia/tools-mewgenics/*": ["../../packages/tools/mewgenics/src/*"],
+      "@boffmedia/tools-battlesim": ["../../packages/tools/battlesim/src"],
+      "@boffmedia/tools-battlesim/*": ["../../packages/tools/battlesim/src/*"],
+      "@boffmedia/tools-pokemon": ["../../packages/tools/pokemon/src"],
+      "@boffmedia/tools-pokemon/*": ["../../packages/tools/pokemon/src/*"],
+      "@boffmedia/ui": ["../../packages/ui/src"],
+      "@boffmedia/ui/*": ["../../packages/ui/src/*"],
+      "@boffmedia/tailwind-config/*": ["../../packages/tailwind-config/*"]
+    }
+  },
+  "include": ["src/**/*.ts", "src/**/*.tsx", "vite.config.ts", "tailwind.config.ts"]
+}

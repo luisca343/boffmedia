@@ -1,0 +1,276 @@
+{
+  "smartrotom": {
+    "settings": {
+      "themes": "Themes",
+      "themeHint": "Apps with their own theme (Chat, Notes) display in",
+      "dark": "dark",
+      "light": "light",
+      "session": "Session",
+      "signIn": "Sign in",
+      "signOut": "Sign out",
+      "copied": "Copied",
+      "token": "Token",
+      "appearance": "Appearance",
+      "language": "Language",
+      "account": "Account",
+      "inGame": "In game",
+      "inBrowser": "In the browser",
+      "theme": "Theme",
+      "languageHint": "Language for SmartRotom's menus and apps.",
+      "signedOut": "You're not signed in."
+    },
+    "error": {
+      "detected": "Error Detected",
+      "retry": "Retry",
+      "showHelp": "Show help",
+      "unknown": "Unknown error",
+      "possibleCauses": "Possible causes:",
+      "solutions": "Solutions:"
+    },
+    "auth": {
+      "linkAccount": "Link Account",
+      "linkMovedTitle": "Link on the website",
+      "linkMovedLead": "In-game linking has moved. To connect your Minecraft account to a BoffMedia account, open the website in a browser and link or create your account there.",
+      "close": "Close",
+      "linkExisting": "Link Existing Account",
+      "createNew": "Create New Account",
+      "minecraftUser": "Minecraft User:",
+      "linkPrompt": "To continue, you need to link your BoffMedia account",
+      "hasAccount": "I have a BoffMedia account",
+      "createAccount": "Create new account",
+      "cancelLink": "Cancel Linking",
+      "username": "Username",
+      "password": "Password",
+      "email": "Email",
+      "confirmPassword": "Confirm Password",
+      "back": "Back",
+      "link": "Link",
+      "linking": "Linking...",
+      "create": "Create Account",
+      "creating": "Creating...",
+      "linkSuccess": "Account linked successfully",
+      "createSuccess": "Account created and linked successfully",
+      "linkError": "Error linking account",
+      "minecraftLinkError": "Error linking Minecraft account",
+      "createError": "Error creating account",
+      "loginNewError": "Error signing in with new account",
+      "passwordMismatch": "Passwords do not match"
+    },
+    "notFound": {
+      "title": "404",
+      "message": "Page not found.",
+      "home": "Back to home"
+    },
+    "appError": {
+      "crashed": "This app has crashed",
+      "retry": "Retry",
+      "backToMenu": "Back to menu"
+    },
+    "nav": {
+      "settings": "Settings",
+      "close": "Close",
+      "language": "Language",
+      "connected": "Connected with id {id}",
+      "disconnected": "Not connected",
+      "back": "Back",
+      "forward": "Forward",
+      "reload": "Reload",
+      "assistant": "Assistant",
+      "notifications": "Notifications",
+      "notificationsUnread": "Notifications, {count} unread",
+      "offline": "Offline",
+      "path": "Path",
+      "home": "Home",
+      "clock": {
+        "game": "Game time {time}",
+        "real": "Real time {time}",
+        "toggle": "Click to switch"
+      }
+    },
+    "calls": {
+      "missed": "Missed call",
+      "calling": "Calling...",
+      "connecting": "Connecting...",
+      "encrypted": "End-to-end encrypted call",
+      "participants": "{count} participants",
+      "yourCall": "Your call",
+      "incoming": "Incoming call",
+      "minimize": "Minimize",
+      "mute": "Mute",
+      "muted": "Muted",
+      "camera": "Camera",
+      "cameraOff": "No camera",
+      "speaker": "Speaker",
+      "accept": "Accept",
+      "hangUp": "Hang up",
+      "expand": "Expand",
+      "you": "You",
+      "call": "Call"
+    },
+    "clock": {
+      "rainExpected": "Rain expected at",
+      "unavailable": "No weather data",
+      "retry": "Try again",
+      "clearExpected": "Clear at",
+      "label": "Game time"
+    },
+    "appGrid": {
+      "updatingOrder": "Updating order...",
+      "dragHint": "Drop on an empty slot to move the app, or on another app to swap them. Esc cancels.",
+      "loading": "Loading your apps",
+      "loadError": "Your apps couldn't be loaded.",
+      "retry": "Try again"
+    },
+    "languageSwitcher": {
+      "label": "Language:"
+    },
+    "presence": {
+      "online": "Online",
+      "ingame": "In-game",
+      "offline": "Offline"
+    },
+    "notLinked": {
+      "smartrotomMessage": "SmartRotom user not linked. Access Minecraft before using the web.",
+      "smartrotomCauses": {
+        "0": "You have not logged into Minecraft",
+        "1": "Minecraft session data is invalid"
+      },
+      "smartrotomSolutions": {
+        "0": "Log into Minecraft first",
+        "1": "Restart the Minecraft client",
+        "2": "Contact support if the problem persists"
+      },
+      "boffmediaMessage": "BoffMedia user not linked",
+      "boffmediaCauses": {
+        "0": "You have not linked your BoffMedia account",
+        "1": "The connection to BoffMedia has failed"
+      },
+      "boffmediaSolutions": {
+        "0": "Link your BoffMedia account in settings",
+        "1": "Log out and log back in"
+      }
+    },
+    "minecraft": {
+      "needsGame": "This requires Minecraft",
+      "onlyInGame": "This feature only works inside the game. Open SmartRotom in your Minecraft client.",
+      "openInGame": "Run Minecraft and open the mod menu to access this app."
+    },
+    "ficus": {
+      "name": "Professor Ficus",
+      "subtitle": "Ask about the Pokédex",
+      "you": "You",
+      "greeting": "Hi, I'm Professor Ficus, your virtual assistant. How can I help?",
+      "placeholder": "Type your message here…",
+      "send": "Send message",
+      "typing": "Typing…",
+      "loading": "Loading the assistant",
+      "sendFailed": "Couldn't send",
+      "retry": "Retry",
+      "historyError": "Couldn't load the previous conversation.",
+      "suggestions": {
+        "title": "Try asking",
+        "where": "Where does Charizard spawn?",
+        "moves": "What moves does Gengar learn?",
+        "type": "What type is Lucario?"
+      },
+      "card": {
+        "tabs": {
+          "overview": "Overview",
+          "stats": "Stats",
+          "moves": "Moves",
+          "types": "Types",
+          "habitat": "Habitat"
+        },
+        "overview": {
+          "totalBaseStats": "Base stat total",
+          "biomes": "Biomes",
+          "moveTypes": "Move categories",
+          "types": "Types",
+          "mainStats": "Main stats"
+        },
+        "stats": {
+          "hp": "HP",
+          "attack": "Attack",
+          "defense": "Defense",
+          "specialAttack": "Sp. Atk",
+          "specialDefense": "Sp. Def",
+          "speed": "Speed",
+          "total": "Total"
+        },
+        "moves": {
+          "searchPlaceholder": "Search move…",
+          "searchLabel": "Search moves",
+          "clearSearch": "Clear search",
+          "closeDetail": "Close move details",
+          "noResults": "No moves found for \"{term}\"",
+          "level": "Level {level}",
+          "categories": {
+            "levelUpMoves": "Level-up",
+            "tutorMoves": "Tutor",
+            "eggMoves": "Egg",
+            "tmMoves": "TM",
+            "tmMoves1": "TM (gen 1)",
+            "tmMoves2": "TM (gen 2)",
+            "tmMoves3": "TM (gen 3)",
+            "tmMoves4": "TM (gen 4)",
+            "tmMoves5": "TM (gen 5)",
+            "tmMoves6": "TM (gen 6)",
+            "tmMoves7": "TM (gen 7)",
+            "tmMoves8": "TM (gen 8)",
+            "trMoves": "TR",
+            "hmMoves": "HM",
+            "transferMoves": "Transfer"
+          },
+          "levelShort": "Lv.",
+          "move": "Move",
+          "details": "Details"
+        },
+        "types": {
+          "isOfType": "{name} is of type:"
+        },
+        "habitat": {
+          "intro": "{name} can be found in the following biomes:",
+          "empty": "No valid biomes available."
+        },
+        "empty": {
+          "noData": "No data available to display."
+        },
+        "biomes": {
+          "title": "Biomes"
+        },
+        "move": {
+          "loading": "Loading…",
+          "basePower": "Base power",
+          "accuracy": "Accuracy",
+          "pp": "PP",
+          "contact": "Contact",
+          "yes": "Yes",
+          "no": "No",
+          "originalName": "Original name",
+          "effects": "Effects",
+          "range": "Range",
+          "rangeInfo": "Range info",
+          "legendNone": "Does not reach the target",
+          "legendHit": "Reaches the target",
+          "legendAll": "Reaches all targets",
+          "opponent": "Opponent",
+          "user": "User",
+          "ally": "Ally",
+          "zInfo": "Z info",
+          "zCrystal": "Z crystal",
+          "zName": "Z name",
+          "zPower": "Z power"
+        },
+        "effect": {
+          "hp": "HP: {value}%",
+          "hpLabel": "Remaining HP",
+          "power": "Power: {value}"
+        }
+      },
+      "inputHint": "Enter to send · Shift + Enter for a new line"
+    },
+    "home": {
+      "owner": "SmartRotom of"
+    }
+  }
+}

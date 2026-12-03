@@ -7,10 +7,13 @@ import useSocketStore from "@/stores/useSocketStore"
 import { type CallData, type UserData, UserStatus } from "../types/call"
 import { ExpandedView } from "./ExpandedView"
 import { CollapsedView } from "./CollapsedView"
+import { useTranslations } from "next-intl"
+import { ASSET, staticAsset } from '@/lib/assets'
 
 export function CallStatus() {
   const { socket } = useSocketStore()
   const { session } = useBoffSession()
+  const t = useTranslations("smartrotom.calls")
   const [activeCall, setActiveCall] = useState<CallData>({
     users: [],
     caller: "",
@@ -24,7 +27,7 @@ export function CallStatus() {
     const intervalId = setInterval(() => {
       const activeUser = activeCall.users.find((user) => user.uuid === getSmartRotomUser(session).uuid)
       if (callStartTime && Date.now() - callStartTime > 3000000 && activeUser?.status === UserStatus.RINGING) {
-        toast.error("Llamada perdida")
+        toast.error(t("missed"))
         exitCall()
       }
     }, 1000)
@@ -183,13 +186,18 @@ export function CallStatus() {
 
   return (
     <nav
-      className={`flex flex-col items-center justify-center fixed transition-all duration-300 ease-in-out ${
-        isExpanded 
-          ? "inset-0 w-full h-full bg-surface-900/95 backdrop-blur-sm z-50" 
-          : "top-14 left-2 w-64 bg-surface-800/95 backdrop-blur-sm rounded-lg shadow-xl border border-surface-700 z-30"
-      } text-surface-50 font-medium ${activeCall.caller ? "" : "hidden"}`}
+      style={
+        isExpanded
+          ? { background: "radial-gradient(900px 600px at 50% -8%, rgba(0,168,132,.26), transparent 60%), linear-gradient(180deg,#0d171d,#060d11)" }
+          : undefined
+      }
+      className={`fixed transition-all duration-300 ease-in-out ${
+        isExpanded
+          ? "inset-0 z-50 flex flex-col"
+          : "left-3 top-16 z-30 w-[20rem] max-w-[calc(100vw-24px)] overflow-hidden rounded-[16px] border border-[#2a3942] bg-[#111b21] shadow-[0_24px_60px_-18px_rgba(0,0,0,.55)]"
+      } text-[#e9edef] ${activeCall.caller ? "" : "hidden"}`}
     >
-      <audio ref={audioRef} src="/smartrotom/audio/apps/chatapp/denden.mp3" preload="auto"></audio>
+      <audio ref={audioRef} src={staticAsset(ASSET.smartrotom.audio, 'apps/chatapp/denden.mp3')} preload="auto"></audio>
       {isExpanded ? (
         <ExpandedView
           activeCall={activeCall}

@@ -1,5 +1,5 @@
 # Build from the monorepo root:
-#   docker build -f apps/web/Dockerfile -t boffmedia-web .
+#   docker build --secret id=web_env,src=apps/web/.env.production.local -f apps/web/Dockerfile -t boffmedia-web .
 
 FROM node:24-alpine AS base
 RUN apk add --no-cache libc6-compat
@@ -12,6 +12,28 @@ WORKDIR /app
 # Copy workspace manifests for layer caching
 COPY package.json pnpm-workspace.yaml pnpm-lock.yaml ./
 COPY packages/shared/package.json ./packages/shared/
+COPY packages/ui/package.json ./packages/ui/
+COPY packages/tailwind-config/package.json ./packages/tailwind-config/
+COPY packages/pokemon-identity ./packages/pokemon-identity
+COPY packages/battle-core ./packages/battle-core
+COPY packages/pkmn-names/package.json ./packages/pkmn-names/
+# Domain tool packages are `workspace:*` dependencies of apps/web since the
+# tools extraction — without their manifests here, `pnpm install` cannot resolve
+# @boffmedia/tool-kit, /tools-minecraft or /tools-mhwilds and the build dies.
+COPY packages/tools/hytale/package.json ./packages/tools/hytale/
+COPY packages/tools/kit/package.json ./packages/tools/kit/
+COPY packages/tools/battlesim/package.json ./packages/tools/battlesim/
+COPY packages/tools/mewgenics/package.json ./packages/tools/mewgenics/
+COPY packages/tools/minecraft/package.json ./packages/tools/minecraft/
+COPY packages/tools/mhwilds/package.json ./packages/tools/mhwilds/
+COPY packages/tools/misc/package.json ./packages/tools/misc/
+COPY packages/tools/pokemon/package.json ./packages/tools/pokemon/
+# Whole package: its `prepare` script builds on install (see apps/api/Dockerfile).
+COPY packages/pack-schema ./packages/pack-schema
+# tool-access is dual-built on install too (CJS for the API), so copy it whole.
+COPY packages/tool-access ./packages/tool-access
+# Same reason as pack-schema above: asset-paths compiles on install.
+COPY packages/asset-paths ./packages/asset-paths
 COPY apps/web/package.json ./apps/web/
 
 RUN pnpm install --frozen-lockfile
@@ -21,11 +43,22 @@ FROM deps AS builder
 WORKDIR /app
 
 COPY packages/shared ./packages/shared
+COPY packages/pkmn-names ./packages/pkmn-names
+# @boffmedia/ui ships TypeScript source (transpilePackages) and
+# @boffmedia/tailwind-config carries the v3 tokens AND the webfonts — without
+# it the build succeeds and every page renders in a fallback typeface.
+COPY packages/ui ./packages/ui
+COPY packages/tailwind-config ./packages/tailwind-config
+# Same deal as @boffmedia/ui: the tool packages ship TS source that Next
+# transpiles, and their message catalogs are merged at request time.
+COPY packages/tools ./packages/tools
 COPY apps/web ./apps/web
 
 ENV NEXT_TELEMETRY_DISABLED=1
 
-RUN pnpm --filter web build
+ARG WEB_CONFIG_HASH
+RUN --mount=type=secret,id=web_env,target=/app/apps/web/.env.production.local,required=true \
+    pnpm --filter web build
 
 # ---- Production image ----
 FROM base AS runner

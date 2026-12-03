@@ -1,8 +1,8 @@
 import { Injectable } from '@nestjs/common';
 import { AchievementsRepository } from '../../../_repositories/boffmedia/achievements.repository';
-import { Achievement } from '@/_db/schema/Events';
-import { CreateAchievementDto } from '../dto/create-achievement.dto';
-import { UpdateAchievementDto } from '../dto/update-achievement.dto';
+import { Achievement } from '@/_db/schema/BoffMediaEvents';
+import { CreateEventAchievementDto } from '../dto/create-achievement.dto';
+import { UpdateEventAchievementDto } from '../dto/update-achievement.dto';
 
 @Injectable()
 export class AchievementsService {
@@ -15,12 +15,13 @@ export class AchievementsService {
   }
 
   async getAchievementById(id: number): Promise<Achievement> {
-    return this.achievementsRepository.findById(id);
+    return this.achievementsRepository.findById(id) as Promise<Achievement>;
   }
 
   async getAchievementsByEventId(eventId: number): Promise<Achievement[]> {
     // Ensure the event exists first
-    const eventExists = await this.achievementsRepository.checkEventExists(eventId);
+    const eventExists =
+      await this.achievementsRepository.checkEventExists(eventId);
     if (!eventExists) {
       return [];
     }
@@ -28,7 +29,10 @@ export class AchievementsService {
     return this.achievementsRepository.findByEventId(eventId);
   }
 
-  async createAchievement(eventId: number, createAchievementDto: CreateAchievementDto): Promise<Achievement> {
+  async createAchievement(
+    eventId: number,
+    createAchievementDto: CreateEventAchievementDto,
+  ): Promise<Achievement> {
     const achievementData = {
       eventId,
       name: createAchievementDto.name,
@@ -46,16 +50,24 @@ export class AchievementsService {
     return this.getAchievementById(result.insertId);
   }
 
-  async updateAchievement(id: number, updateAchievementDto: UpdateAchievementDto): Promise<Achievement> {
-    const achievementData = {
-      name: updateAchievementDto.name,
-      description: updateAchievementDto.description,
-      icon: updateAchievementDto.icon,
-      maxProgress: updateAchievementDto.maxProgress || 1,
-      points: updateAchievementDto.points,
-      category: updateAchievementDto.category,
-      rarity: updateAchievementDto.rarity,
-      order: updateAchievementDto.order || 0,
+  async updateAchievement(
+    id: number,
+    updateAchievementDto: UpdateEventAchievementDto,
+  ): Promise<Achievement> {
+    // Only the keys actually sent are written: `maxProgress || 1` turned any
+    // partial PATCH into a silent reset to 1 (instantly "completing" every
+    // in-flight progress row) and `order || 0` dropped the display order.
+    const d = updateAchievementDto;
+    const achievementData: Partial<Achievement> = {
+      ...(d.name !== undefined ? { name: d.name } : {}),
+      ...(d.description !== undefined ? { description: d.description } : {}),
+      ...(d.icon !== undefined ? { icon: d.icon } : {}),
+      ...(d.maxProgress !== undefined ? { maxProgress: d.maxProgress } : {}),
+      ...(d.points !== undefined ? { points: d.points } : {}),
+      ...(d.itemType !== undefined ? { itemType: d.itemType } : {}),
+      ...(d.category !== undefined ? { category: d.category } : {}),
+      ...(d.rarity !== undefined ? { rarity: d.rarity } : {}),
+      ...(d.order !== undefined ? { order: d.order } : {}),
     };
 
     await this.achievementsRepository.update(id, achievementData);
@@ -63,7 +75,8 @@ export class AchievementsService {
   }
 
   async validateAchievementExists(achievementId: number): Promise<boolean> {
-    const achievement = await this.achievementsRepository.findById(achievementId);
+    const achievement =
+      await this.achievementsRepository.findById(achievementId);
     return !!achievement;
   }
 
@@ -75,12 +88,19 @@ export class AchievementsService {
     return this.achievementsRepository.getParticipantProgress(participantId);
   }
 
-  async getParticipantProgressByEvent(participantId: number, eventId: number): Promise<any[]> {
-    const eventExists = await this.achievementsRepository.checkEventExists(eventId);
+  async getParticipantProgressByEvent(
+    participantId: number,
+    eventId: number,
+  ): Promise<any[]> {
+    const eventExists =
+      await this.achievementsRepository.checkEventExists(eventId);
     if (!eventExists) {
       return [];
     }
 
-    return this.achievementsRepository.getParticipantProgressByEvent(participantId, eventId);
+    return this.achievementsRepository.getParticipantProgressByEvent(
+      participantId,
+      eventId,
+    );
   }
 }

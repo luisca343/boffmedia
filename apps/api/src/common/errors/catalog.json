@@ -1,0 +1,305 @@
+{
+  "$comment": "SOURCE OF TRUTH for user-facing API error codes. Edit this file, then run `pnpm generate:shared` (or `pnpm generate:error-codes`) to regenerate apps/api/src/common/errors/error-codes.generated.ts and packages/shared/src/errorCodes.generated.ts. Never edit either generated file by hand. Only add a code for an error that ACTUALLY reaches a user; internal/500 errors get no code. `es` is the Spanish fallback the API ships as `userMessage` — the web translates by code and falls back to it.",
+  "codes": {
+    "ACTOR_NOT_SELF": {
+      "es": "No puedes actuar en nombre de otro jugador.",
+      "where": "api/_utils/auth/actor.ts"
+    },
+    "AUTH_CLIENT_NOT_ALLOWED": {
+      "es": "Esta acción no está disponible desde esta aplicación.",
+      "where": "api/_utils/guards/clients.guard.ts"
+    },
+    "AUTH_EMAIL_NOT_VERIFIED": {
+      "es": "Verifica tu correo antes de continuar. Te hemos enviado un enlace al registrarte.",
+      "where": "api/packs/desktop-device.service.ts"
+    },
+    "AUTH_INVALID_CREDENTIALS": {
+      "es": "Usuario o contraseña incorrectos.",
+      "where": "api/auth/auth.controller.ts"
+    },
+    "AUTH_REFRESH_INVALID": {
+      "es": "Tu sesión ha caducado. Vuelve a iniciar sesión.",
+      "where": "api/auth/auth.service.ts"
+    },
+    "AUTH_REFRESH_REUSE_DETECTED": {
+      "es": "Tu sesión se ha cerrado por seguridad: se ha reutilizado un token ya canjeado. Vuelve a iniciar sesión.",
+      "where": "api/auth/auth.service.ts"
+    },
+    "AUTH_STEP_UP_REQUIRED": {
+      "es": "Confirma esta acción con tu código de verificación en dos pasos.",
+      "where": "api/_utils/guards/step-up.guard.ts"
+    },
+    "AUTH_TWO_FACTOR_ALREADY_ENROLLED": {
+      "es": "Esta cuenta ya tiene la verificación en dos pasos activada.",
+      "where": "api/auth/two-factor/two-factor.service.ts"
+    },
+    "AUTH_TWO_FACTOR_ENROLMENT_REQUIRED": {
+      "es": "Tu cuenta de administración necesita verificación en dos pasos antes de continuar.",
+      "where": "api/auth/two-factor/two-factor.service.ts"
+    },
+    "AUTH_TWO_FACTOR_INVALID_CODE": {
+      "es": "El código no es válido o ya ha caducado.",
+      "where": "api/auth/two-factor/two-factor.service.ts"
+    },
+    "AUTH_TWO_FACTOR_NOT_ENROLLED": {
+      "es": "Esta cuenta todavía no tiene la verificación en dos pasos activada.",
+      "where": "api/auth/two-factor/two-factor.service.ts"
+    },
+    "AUTH_TWO_FACTOR_REQUIRED": {
+      "es": "Introduce el código de verificación de tu aplicación de autenticación.",
+      "where": "api/auth/two-factor/two-factor.service.ts"
+    },
+    "AUTH_TWO_FACTOR_UNAVAILABLE": {
+      "es": "La verificación en dos pasos no está disponible en este servidor. Avisa a un administrador.",
+      "where": "api/auth/two-factor/two-factor.service.ts"
+    },
+    "BANK_ACCOUNT_NOT_OWNED": {
+      "es": "No puedes transferir desde una cuenta que no es tuya.",
+      "where": "smartrotom/starbank"
+    },
+    "BANK_AMOUNT_NOT_POSITIVE": {
+      "es": "El importe debe ser mayor que cero.",
+      "where": "smartrotom/starbank"
+    },
+    "BANK_BALANCE_ADJUST_FAILED": {
+      "es": "No se pudo ajustar el saldo.",
+      "where": "smartrotom/starbank"
+    },
+    "BANK_IDEMPOTENCY_CONFLICT": {
+      "es": "La clave de reintento ya está asociada a otra transferencia.",
+      "where": "api/smartrotom/starbank/repositories/starbank-transaction.repository.ts"
+    },
+    "BANK_INSUFFICIENT_FUNDS": {
+      "es": "Saldo insuficiente.",
+      "where": "smartrotom/starbank"
+    },
+    "BANK_INSUFFICIENT_FUNDS_PURCHASE": {
+      "es": "Saldo insuficiente para la compra.",
+      "where": "smartrotom/starbank"
+    },
+    "BANK_NEGATIVE_BALANCE": {
+      "es": "El saldo no puede ser negativo.",
+      "where": "smartrotom/starbank"
+    },
+    "BANK_SAME_ACCOUNT": {
+      "es": "No puedes transferir a la misma cuenta.",
+      "where": "smartrotom/starbank"
+    },
+    "BANK_SOURCE_ACCOUNT_NOT_FOUND": {
+      "es": "La cuenta de origen no existe.",
+      "where": "smartrotom/starbank"
+    },
+    "BANK_TARGET_ACCOUNT_NOT_FOUND": {
+      "es": "La cuenta de destino no existe.",
+      "where": "smartrotom/starbank"
+    },
+    "BANK_TRANSFER_FAILED": {
+      "es": "No se pudo completar la transferencia.",
+      "where": "smartrotom/starbank"
+    },
+    "CHAT_CALL_NO_PARTICIPANTS": {
+      "es": "No hay nadie más en el chat para llamar.",
+      "where": "smartrotom/chatapp/services/call.service.ts"
+    },
+    "BANK_ACCOUNT_NOT_YOURS": {
+      "es": "Esa cuenta no es tuya.",
+      "where": "smartrotom/starbank/starbank.facade.service.ts"
+    },
+    "CHAT_GROUP_NO_ACCESS": {
+      "es": "No tienes acceso a este grupo.",
+      "where": "smartrotom/chatapp/services/group.service.ts"
+    },
+    "CHAT_MEMBERSHIP_FIXED": {
+      "es": "La lista de miembros de este chat no se puede modificar.",
+      "where": "smartrotom/chatapp/services/group.service.ts"
+    },
+    "CHAT_MESSAGE_NOT_DELETABLE": {
+      "es": "No puedes eliminar este mensaje.",
+      "where": "smartrotom/chatapp/services/message.service.ts"
+    },
+    "CHAT_MESSAGE_NOT_EDITABLE": {
+      "es": "No puedes editar este mensaje.",
+      "where": "smartrotom/chatapp/services/message.service.ts"
+    },
+    "CHAT_NOT_FOUND": {
+      "es": "No se encontró el chat.",
+      "where": "smartrotom/chatapp"
+    },
+    "CHAT_NOT_MEMBER": {
+      "es": "No formas parte de este chat.",
+      "where": "smartrotom/chatapp"
+    },
+    "CHANGELOG_CONTENT_INVALID": {
+      "es": "Revisa el contenido de la novedad antes de guardarla.",
+      "where": "api/boffmedia/changelog/changelog.service.ts"
+    },
+    "CHANGELOG_ENTRY_NOT_FOUND": {
+      "es": "Esta novedad ya no existe.",
+      "where": "api/boffmedia/changelog/changelog.service.ts"
+    },
+    "CHANGELOG_SPANISH_REVIEW_REQUIRED": {
+      "es": "Revisa la traducción al español antes de publicar la novedad.",
+      "where": "api/boffmedia/changelog/changelog.service.ts"
+    },
+    "DATA_EXPORT_EXPIRED": {
+      "es": "Esta copia de tus datos ha caducado y se ha borrado. Puedes volver a pedirla.",
+      "where": "api/boffmedia/data-export/data-export.service.ts"
+    },
+    "DATA_EXPORT_NOT_READY": {
+      "es": "Todavía estamos preparando tus datos. Te avisaremos cuando puedas descargarlos.",
+      "where": "api/boffmedia/data-export/data-export.service.ts"
+    },
+    "DATA_EXPORT_TOO_SOON": {
+      "es": "Ya has pedido tus datos hace poco. Espera un poco antes de volver a pedirlos.",
+      "where": "api/boffmedia/data-export/data-export.service.ts"
+    },
+    "EVENT_DELETE_BLOCKED_BY_TOURNAMENT": {
+      "es": "No se puede eliminar este evento: tiene un torneo anexo. Elimina o desvincula el torneo primero.",
+      "where": "boffmedia/events/services/events.service.ts"
+    },
+    "EVENT_LIFECYCLE_FORWARD_ONLY": {
+      "es": "El ciclo de vida del evento solo avanza. Marca «reabrir» si de verdad quieres retrocederlo.",
+      "where": "boffmedia/events/services/events.service.ts"
+    },
+    "EVENT_REOPEN_BLOCKED_BY_RANDOMIZER": {
+      "es": "No se puede reabrir: el evento tiene un randomizer que ya no es borrador. Ciérralo o elimínalo antes.",
+      "where": "boffmedia/events/services/events.service.ts"
+    },
+    "FICUSAI_DAILY_BUDGET_SPENT": {
+      "es": "Has agotado tu presupuesto diario de FicusAI. Vuelve a intentarlo mañana.",
+      "where": "api/smartrotom/ficusai/services/usage-budget.service.ts"
+    },
+    "FICUSAI_INPUT_TOO_LARGE": {
+      "es": "El mensaje y el historial reciente superan el límite de FicusAI. Prueba con un mensaje más corto.",
+      "where": "api/smartrotom/ficusai/services/usage-budget.service.ts"
+    },
+    "FICUSAI_REQUEST_BUSY": {
+      "es": "FicusAI está procesando otras solicitudes. Inténtalo de nuevo en unos segundos.",
+      "where": "api/smartrotom/ficusai/services/usage-budget.service.ts"
+    },
+    "HYTALE_ENGINE_UNAVAILABLE": {
+      "es": "Esta versión del mapa no está disponible. Inténtalo más tarde.",
+      "where": "api/boffmedia/herramientas/hytale/hytale.service.ts"
+    },
+    "HYTALE_INVALID_SEED": {
+      "es": "La semilla debe ser un entero válido de 64 bits.",
+      "where": "api/boffmedia/herramientas/hytale/hytale.service.ts"
+    },
+    "HYTALE_INVALID_TILE": {
+      "es": "La zona solicitada está fuera de los límites del mapa.",
+      "where": "api/boffmedia/herramientas/hytale/hytale.service.ts"
+    },
+    "HYTALE_WORKER_BUSY": {
+      "es": "El servicio de mapas está ocupado. Inténtalo de nuevo en unos segundos.",
+      "where": "api/boffmedia/herramientas/hytale/hytale.service.ts"
+    },
+    "MATCH_AMENDMENT_CONFLICT": {
+      "es": "La partida fue corregida por otro administrador. Vuelve a cargarla antes de corregirla de nuevo.",
+      "where": "boffmedia/tournaments/services/matches.service.ts"
+    },
+    "MATCH_SETTLED_CONCURRENTLY": {
+      "es": "La partida se resolvió mientras enviabas el resultado. Vuelve a cargarla antes de corregirla.",
+      "where": "boffmedia/tournaments/services/matches.service.ts"
+    },
+    "MODERATION_AUTHOR_UNKNOWN": {
+      "es": "No hemos podido identificar a quien publicó este contenido.",
+      "where": "boffmedia/moderation/moderation.service.ts"
+    },
+    "MODERATION_CONTENT_BANNED": {
+      "es": "No puedes publicar contenido mientras dure tu sanción.",
+      "where": "boffmedia/moderation/moderation.service.ts"
+    },
+    "MODERATION_CONTENT_NOT_FOUND": {
+      "es": "Este contenido ya no existe.",
+      "where": "boffmedia/moderation/moderation.service.ts"
+    },
+    "MODERATION_CONTENT_TYPE_UNKNOWN": {
+      "es": "Este tipo de contenido no se puede reportar.",
+      "where": "boffmedia/moderation/moderation.service.ts"
+    },
+    "MODERATION_NOT_HIDDEN": {
+      "es": "Este contenido no lo ocultó el equipo de moderación.",
+      "where": "boffmedia/moderation/moderation.service.ts"
+    },
+    "MODERATION_REPORT_NOT_FOUND": {
+      "es": "No hay ningún reporte abierto sobre este contenido.",
+      "where": "boffmedia/moderation/moderation.service.ts"
+    },
+    "MODERATION_SELF_REPORT": {
+      "es": "No puedes reportar tu propio contenido.",
+      "where": "boffmedia/moderation/moderation.service.ts"
+    },
+    "SERVICE_DATABASE_UNAVAILABLE": {
+      "es": "El servicio no está disponible ahora mismo. Vuelve a intentarlo en unos minutos.",
+      "where": "api/_utils/database-availability.ts"
+    },
+    "TAXI_INSUFFICIENT_FUNDS": {
+      "es": "No tienes saldo suficiente para este viaje.",
+      "where": "smartrotom/taxi/taxi.service.ts"
+    },
+    "TAXI_IN_DUNGEON_RUN": {
+      "es": "No puedes coger un taxi durante una mazmorra.",
+      "where": "smartrotom/taxi/taxi.service.ts"
+    },
+    "TAXI_PLAYER_OFFLINE": {
+      "es": "Tienes que estar conectado al servidor para viajar.",
+      "where": "smartrotom/taxi/taxi.service.ts"
+    },
+    "TAXI_SERVER_BUSY": {
+      "es": "El servidor no ha respondido a tiempo. No se te ha cobrado nada.",
+      "where": "smartrotom/taxi/taxi.service.ts"
+    },
+    "TAXI_STOP_NOT_FOUND": {
+      "es": "Esa parada de taxi ya no existe.",
+      "where": "smartrotom/taxi/taxi.service.ts"
+    },
+    "TAXI_UNSAFE_ARRIVAL": {
+      "es": "No hay un sitio seguro donde dejarte en esa parada.",
+      "where": "smartrotom/taxi/taxi.service.ts"
+    },
+    "TOOL_ACCESS_UNKNOWN_TOOL": {
+      "es": "Esa herramienta no existe.",
+      "where": "api/boffmedia/tool-access"
+    },
+    "TOURNAMENT_CHECKIN_CLOSED": {
+      "es": "El check-in no está abierto.",
+      "where": "boffmedia/tournaments/services/registration.service.ts"
+    },
+    "TOURNAMENT_EVENT_MEMBERSHIP_REQUIRED": {
+      "es": "Este torneo pertenece a un evento: únete al evento antes de inscribirte.",
+      "where": "boffmedia/tournaments/services/registration.service.ts"
+    },
+    "TOURNAMENT_PARTICIPANT_IN_BRACKET": {
+      "es": "Ese participante ya está en el cuadro. Cambia su estado a retirado o descalificado en vez de borrarlo.",
+      "where": "boffmedia/tournaments/services/registration.service.ts"
+    },
+    "TOURNAMENT_PROPOSAL_ALREADY_EXISTS": {
+      "es": "Ya hay un resultado propuesto para esta partida.",
+      "where": "boffmedia/tournaments/services/match-report.service.ts"
+    },
+    "TOURNAMENT_PROPOSAL_AUTO_VERIFIED": {
+      "es": "La propuesta ya se auto-verificó — pide a un juez que la corrija.",
+      "where": "boffmedia/tournaments/services/match-report.service.ts"
+    },
+    "TOURNAMENT_PROPOSAL_INVALIDATED": {
+      "es": "La propuesta quedó invalidada por un cambio en la partida.",
+      "where": "boffmedia/tournaments/services/match-report.service.ts"
+    },
+    "TOURNAMENT_PROPOSAL_SETTLED_CONCURRENTLY": {
+      "es": "La propuesta ya se resolvió mientras enviabas la disputa.",
+      "where": "boffmedia/tournaments/services/match-report.service.ts"
+    },
+    "TOURNAMENT_REOPEN_BLOCKED_BY_COMPLETED_EVENT": {
+      "es": "No se puede cambiar un torneo cuyo evento padre ya ha finalizado.",
+      "where": "boffmedia/tournaments/services/tournaments.service.ts"
+    },
+    "TOURNAMENT_TEAMSHEET_LOCKED": {
+      "es": "Las listas de equipo están bloqueadas: el torneo ya ha empezado.",
+      "where": "boffmedia/tournaments/services/match-report.service.ts"
+    },
+    "TOURNAMENT_TEAMSHEET_REQUIRED": {
+      "es": "Envía tu lista de equipo antes de hacer check-in.",
+      "where": "boffmedia/tournaments/services/registration.service.ts"
+    }
+  }
+}

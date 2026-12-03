@@ -1,21 +1,19 @@
 import { Injectable } from '@nestjs/common';
 import { GamesRepository } from '../../../_repositories/boffmedia/games.repository';
-import { Game } from '@/_db/schema/Events';
+import { Game } from '@/_db/schema/BoffMediaEvents';
 import { CreateGameDto } from '../dto/create-game.dto';
 import { UpdateEventDto } from '../dto/update-event.dto';
 
 @Injectable()
 export class GamesService {
-  constructor(
-    private readonly gamesRepository: GamesRepository,
-  ) {}
+  constructor(private readonly gamesRepository: GamesRepository) {}
 
   async getAllGames(): Promise<Game[]> {
     return this.gamesRepository.findAll();
   }
 
   async getGameById(id: number): Promise<Game> {
-    return this.gamesRepository.findById(id);
+    return this.gamesRepository.findById(id) as Promise<Game>;
   }
 
   async createGame(createGameDto: CreateGameDto): Promise<Game> {

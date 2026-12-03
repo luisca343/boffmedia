@@ -1,0 +1,13 @@
+node_modules/
+host/node_modules/
+# Vite's cacheDir for the e2e host. It holds a pre-bundled react-dom, which is
+# both large and full of dangerouslySetInnerHTML call sites that are not ours.
+host/.vite/
+/test-results/
+/playwright-report/
+/blob-report/
+/playwright/.cache/
+# The B15 cold-start measurement, rewritten on every run. It is a same-machine
+# trend line, not a committed baseline -- committing it would produce a diff on
+# every run and invite someone to "fix" a number by editing the file.
+/worker-cold-start.json

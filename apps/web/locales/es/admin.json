@@ -1,0 +1,2890 @@
+{
+  "admin": {
+    "toolAccess": {
+      "title": "Acceso a herramientas",
+      "desc": "Decide qué herramientas ve cada visitante. Un hijo nunca es más permisivo que su padre.",
+      "colTool": "Herramienta",
+      "colState": "Estado propio",
+      "colDefault": "Por defecto",
+      "colEffective": "Efectivo",
+      "overridden": "Modificado",
+      "inherited": "Restringido por la herramienta padre",
+      "reset": "Restablecer",
+      "states": {
+        "enabled": "Activa",
+        "staff": "Solo equipo",
+        "disabled": "Desactivada"
+      },
+      "saved": "Acceso actualizado",
+      "error": "No se pudo actualizar el acceso",
+      "loadError": "No se pudo cargar el acceso a herramientas",
+      "purgeFailed": "Se guardó el cambio, pero no se pudo purgar la caché del sitio: puede tardar hasta un minuto en verse.",
+      "purgeRetry": "Reintentar purga"
+    },
+    "shell": {
+      "brand": "Admin",
+      "live": "En directo",
+      "env": {
+        "production": "Producción",
+        "staging": "Staging",
+        "development": "Local"
+      }
+    },
+    "nav": {
+      "toolAccess": "Acceso a herramientas",
+      "portal": "Portal",
+      "tools": "Herramientas",
+      "manga": "Manga",
+      "games": "Juegos",
+      "events": "Eventos",
+      "teams": "Equipos",
+      "achievements": "Logros",
+      "tournaments": "Torneos",
+      "tcgp": "TCG Pocket",
+      "vgcMeta": "VGC Meta",
+      "mhwildsAnatomy": "Anatomía MH Wilds",
+      "mangaDownloader": "Descargador",
+      "mangaLibrary": "Biblioteca",
+      "mangaConfig": "Config",
+      "app": "App",
+      "packs": "Packs",
+      "releases": "Releases",
+      "randomizer": "Randomizer",
+      "account": "Cuenta",
+      "security": "Seguridad",
+      "audit": "Auditoría",
+      "moderation": "Moderación",
+      "changelog": "Novedades"
+    },
+    "changelog": {
+      "title": "Novedades del producto",
+      "description": "Redacta y publica anuncios para Boffmedia y SmartRotom.",
+      "loading": "Cargando...",
+      "newEntry": "Nueva entrada",
+      "editEntry": "Editar entrada",
+      "selectEntry": "Selecciona una entrada para editarla.",
+      "product": "Producto",
+      "platform": "Plataforma",
+      "version": "Versión",
+      "translations": "Traducciones",
+      "status": "Estado",
+      "spanish": "Español",
+      "english": "English",
+      "titleLabel": "Título",
+      "summaryLabel": "Resumen",
+      "bodyLabel": "Contenido Markdown",
+      "ctaLabel": "Texto del botón",
+      "ctas": "Destinos de botones",
+      "ctaProduct": "Producto del destino",
+      "ctaPlatform": "Plataforma del destino",
+      "ctaUrl": "URL",
+      "addCta": "Añadir destino",
+      "removeCta": "Quitar",
+      "preview": "Vista previa",
+      "save": "Guardar borrador",
+      "saving": "Guardando...",
+      "create": "Crear borrador",
+      "publish": "Publicar",
+      "unpublish": "Retirar publicación",
+      "delete": "Eliminar borrador",
+      "confirmDelete": "¿Eliminar este borrador?",
+      "loadFailed": "No se pudieron cargar las entradas.",
+      "saveFailed": "No se pudo guardar la entrada.",
+      "actionFailed": "No se pudo completar la acción.",
+      "saved": "Borrador guardado.",
+      "published": "Entrada publicada.",
+      "unpublished": "Entrada retirada de publicación.",
+      "deleted": "Borrador eliminado.",
+      "draft": "Borrador",
+      "publishedStatus": "Publicada",
+      "unpublishedStatus": "No publicada",
+      "reviewed": "Revisada",
+      "translated": "Traducida",
+      "boffmedia": "Boffmedia",
+      "smartrotom": "SmartRotom",
+      "all": "Todos",
+      "web": "Web",
+      "desktop": "App"
+    },
+    "crud": {
+      "count": "{count} {plural}",
+      "searchPlaceholder": "Buscar {plural}…",
+      "new": "Nuevo",
+      "newEntity": "Nuevo {singular}",
+      "actions": "Acciones",
+      "viewAction": "Ver página",
+      "editAction": "Editar",
+      "deleteAction": "Eliminar",
+      "viewPage": "Ver página",
+      "cancel": "Cancelar",
+      "loading": "Cargando {plural}…",
+      "errorTitle": "Error al cargar {plural}",
+      "retry": "Reintentar",
+      "emptyTitle": "No hay {plural}",
+      "emptyLead": "Crea el primer {singular} para comenzar.",
+      "noResultsTitle": "Sin resultados",
+      "noResultsLead": "Prueba con otros términos de búsqueda.",
+      "clearSearch": "Limpiar búsqueda",
+      "createTitle": "Crear {singular}",
+      "createDesc": "Completa el formulario para añadir un nuevo {singular}.",
+      "creating": "Creando…",
+      "createSubmit": "Crear {singular}",
+      "editTitle": "Editar {singular}",
+      "editDesc": "Actualiza la información del {singular} seleccionado.",
+      "updating": "Actualizando…",
+      "saveChanges": "Guardar cambios",
+      "deleteTitle": "Confirmar eliminación",
+      "deleteConfirm": "¿Seguro que deseas eliminar este {singular}? Esta acción no se puede deshacer.",
+      "createdOk": "{singular} creado con éxito.",
+      "createdErr": "Error al crear {singular}.",
+      "updatedOk": "{singular} actualizado con éxito.",
+      "updatedErr": "Error al actualizar {singular}.",
+      "deletedOk": "{singular} eliminado con éxito.",
+      "deletedErr": "Error al eliminar {singular}."
+    },
+    "games": {
+      "title": "Gestión de juegos",
+      "desc": "Administra los juegos disponibles para eventos.",
+      "singular": "juego",
+      "plural": "juegos",
+      "colGame": "Juego",
+      "colDescription": "Descripción",
+      "colDate": "Fecha"
+    },
+    "events": {
+      "title": "Gestión de eventos",
+      "desc": "Administra los eventos del portal.",
+      "singular": "evento",
+      "plural": "eventos",
+      "colEvent": "Evento",
+      "colGame": "Juego",
+      "colStatus": "Estado",
+      "colStart": "Inicio",
+      "statusUpcoming": "Próximo",
+      "statusActive": "Activo",
+      "statusCompleted": "Completado",
+      "panel": {
+        "desc": "Configuración, miembros e invitaciones de este evento.",
+        "back": "Volver",
+        "viewPage": "Ver página",
+        "lifecycle": "Ciclo de vida",
+        "notActiveNotice": "Este evento no está activo. Los jugadores pueden unirse, pero no podrás abrir una configuración de randomizer hasta activarlo.",
+        "tabParticipants": "Miembros",
+        "tabInvites": "Invitaciones",
+        "status": {
+          "upcoming": "Próximo",
+          "active": "Activo",
+          "completed": "Completado"
+        },
+        "tabConfig": "Configuración",
+        "lifecycleDesc": "El estado del evento. Solo un evento activo puede tener una configuración de randomizer abierta.",
+        "randomizerSection": "Randomizer",
+        "randomizerSectionDesc": "Configuración del randomizer y asignaciones de los participantes.",
+        "reopenConfirm": "Vas a retroceder el evento de {from} a {to}. Solo debería hacerse si se cerró por error. ¿Continuar?",
+        "reopenTitle": "Reabrir el evento",
+        "reopenCta": "Reabrir",
+        "statusFailed": "No se pudo cambiar el estado del evento."
+      },
+      "participants": {
+        "title": "Miembros",
+        "desc": "Los miembros con estado registrado o confirmado tienen derecho al pack del evento. Expulsar a alguien le retira ese acceso.",
+        "loading": "Cargando miembros…",
+        "loadError": "No se han podido cargar los miembros.",
+        "empty": "Todavía no se ha unido nadie.",
+        "userId": "Usuario {id}",
+        "count": "{count, plural, =0 {Sin miembros} one {# miembro} other {# miembros}}",
+        "remove": "Expulsar del evento",
+        "status": {
+          "registered": "Registrado",
+          "confirmed": "Confirmado",
+          "declined": "Rechazado",
+          "removed": "Expulsado"
+        },
+        "actionError": "No se pudo completar la acción."
+      },
+      "invites": {
+        "title": "Invitaciones",
+        "desc": "Un código es la única forma de que un jugador entre en un evento privado.",
+        "publicNotice": "Este evento es público, así que cualquiera puede unirse sin código. Las invitaciones siguen funcionando.",
+        "loadError": "No se han podido cargar las invitaciones.",
+        "maxUsesLabel": "Usos máximos",
+        "maxUsesHint": "Cuántos jugadores pueden canjear este código.",
+        "expiresLabel": "Caduca (opcional)",
+        "expiresHint": "Déjalo vacío para que no caduque.",
+        "create": "Crear código",
+        "empty": "Aún no hay invitaciones.",
+        "live": "Activo",
+        "spent": "Agotado",
+        "uses": "{used}/{max} usados",
+        "copy": "Copiar código",
+        "revoke": "Revocar",
+        "actionError": "No se pudo completar la acción."
+      },
+      "manage": "Gestionar"
+    },
+    "teams": {
+      "title": "Gestión de equipos",
+      "desc": "Administra los equipos de los eventos.",
+      "singular": "equipo",
+      "plural": "equipos",
+      "colTeam": "Equipo",
+      "colEventId": "Evento ID",
+      "colStatus": "Estado",
+      "colPoints": "Puntos"
+    },
+    "achievements": {
+      "title": "Gestión de logros",
+      "desc": "Administra los logros y medallas del portal.",
+      "singular": "logro",
+      "plural": "logros",
+      "colAchievement": "Logro",
+      "colPoints": "Pts",
+      "colRarity": "Rareza",
+      "colCategory": "Categoría",
+      "eventFallback": "Evento #{id}"
+    },
+    "form": {
+      "cancel": "Cancelar",
+      "game": {
+        "titleLabel": "Título",
+        "titleHint": "Este será el nombre principal del juego.",
+        "titlePlaceholder": "Nombre del juego",
+        "descLabel": "Descripción",
+        "descHint": "Proporciona una descripción detallada del juego.",
+        "descPlaceholder": "Describe el juego",
+        "iconLabel": "Icono URL",
+        "iconHint": "URL de la imagen que se usará como icono."
+      },
+      "event": {
+        "parentLabel": "Servidor principal (opcional)",
+        "parentHintChild": "Este evento será parte de un servidor principal.",
+        "parentHint": "Opcionalmente, este evento puede ser parte de un servidor principal.",
+        "parentNone": "Ninguno (Evento independiente)",
+        "titleLabel": "Título",
+        "titleHint": "Este será el nombre principal del evento.",
+        "titlePlaceholder": "Nombre del evento",
+        "descLabel": "Descripción",
+        "descHint": "Proporciona una descripción detallada del evento.",
+        "descPlaceholder": "Describe el evento",
+        "gameLabel": "Juego",
+        "gameHint": "Selecciona el juego para este evento.",
+        "gameLoading": "Cargando juegos…",
+        "gamePlaceholder": "Selecciona un juego",
+        "startLabel": "Fecha de inicio",
+        "endLabel": "Fecha de finalización",
+        "dateHint": "Opcional — puedes dejarla vacía y ponerla más tarde.",
+        "typeLabel": "Tipo de evento",
+        "typeHintChild": "Los eventos dentro de un servidor son siempre de tipo 'evento'.",
+        "typeHint": "Selecciona el tipo de evento.",
+        "typeEvent": "Evento",
+        "typeServer": "Servidor",
+        "visibilityLabel": "Visibilidad",
+        "visibilityHint": "Controla quién puede ver este evento.",
+        "visibilityPublic": "Público",
+        "visibilityPrivate": "Privado",
+        "iconLabel": "Icono URL (opcional)",
+        "iconHint": "URL de la imagen que se usará como icono.",
+        "bannerLabel": "Banner URL (opcional)",
+        "bannerHint": "URL de la imagen que se usará como banner.",
+        "statusLabel": "Estado del ciclo de vida",
+        "statusHint": "El randomizer exige un evento activo; ya no lo activa por ti.",
+        "statusUpcoming": "Próximo",
+        "statusActive": "Activo",
+        "statusCompleted": "Completado",
+        "packLabel": "Pack (opcional)",
+        "packHint": "Unirse a este evento da derecho al pack en la app.",
+        "packLoading": "Cargando packs…",
+        "packNone": "Sin pack"
+      },
+      "team": {
+        "nameLabel": "Nombre del equipo",
+        "nameHint": "Este será el nombre principal del equipo.",
+        "namePlaceholder": "Nombre del equipo",
+        "tagLabel": "Tag del equipo",
+        "tagHint": "Un identificador corto (máx. 5 caracteres).",
+        "eventLabel": "Evento",
+        "eventHint": "Selecciona el evento al que pertenecerá este equipo.",
+        "eventLoading": "Cargando eventos…",
+        "eventPlaceholder": "Selecciona un evento",
+        "leaderLabel": "Líder del equipo",
+        "leaderHint": "El usuario que liderará el equipo y será su primer miembro.",
+        "leaderLoading": "Cargando usuarios…",
+        "leaderPlaceholder": "Selecciona un usuario",
+        "iconLabel": "Icono URL (opcional)",
+        "iconHint": "URL de la imagen que se usará como icono del equipo."
+      },
+      "achievement": {
+        "nameLabel": "Nombre del logro",
+        "nameHint": "Este será el nombre que verán los usuarios.",
+        "namePlaceholder": "Nombre del logro",
+        "descLabel": "Descripción",
+        "descHint": "Una descripción clara de lo que representa este logro.",
+        "descPlaceholder": "Describe el logro",
+        "eventLabel": "Evento",
+        "eventHint": "Selecciona el evento al que pertenecerá este logro.",
+        "eventLoading": "Cargando eventos…",
+        "eventPlaceholder": "Selecciona un evento",
+        "pointsLabel": "Puntos",
+        "pointsHint": "Puntos que otorga este logro.",
+        "maxProgressLabel": "Progreso máximo",
+        "maxProgressHint": "Progreso necesario para completarlo.",
+        "iconLabel": "Icono",
+        "iconHint": "Ruta del icono (ej: /icons/achievement.png).",
+        "itemTypeLabel": "Tipo de item",
+        "itemTypeAchievement": "Logro",
+        "itemTypeMedal": "Medalla",
+        "categoryLabel": "Categoría",
+        "categoryChallenge": "Desafío",
+        "categoryCompetition": "Competición",
+        "categoryParticipation": "Participación",
+        "rarityLabel": "Rareza",
+        "rarityBronze": "Bronce",
+        "raritySilver": "Plata",
+        "rarityGold": "Oro",
+        "rarityPlatinum": "Platino",
+        "rarityDiamond": "Diamante",
+        "orderLabel": "Orden",
+        "orderHint": "Orden de visualización."
+      }
+    },
+    "tcgp": {
+      "title": "Sincronización TCG Pocket",
+      "desc": "Elige qué datos descargar y de qué colecciones. Cada tipo de dato se sincroniza por separado, así una actualización pequeña no arrastra gigas de imágenes.",
+      "refreshStatus": "Comprobar estado",
+      "statusFailed": "No se ha podido leer el estado",
+      "remoteDown": "Catálogo remoto no disponible",
+      "remoteDownHint": "Se muestran solo los datos locales, así que no se puede comparar con lo que hay publicado.",
+      "kpiSets": "Colecciones",
+      "kpiCards": "Cartas",
+      "kpiImages": "Ilustraciones",
+      "kpiPending": "Pendientes",
+      "kpiOutdated": "{count} incompletas",
+      "kpiUpToDate": "Todo al día",
+      "kpiOfRemote": "de {count} publicadas",
+      "kpiPendingFoot": "colecciones por completar",
+      "whatTitle": "¿Qué quieres descargar?",
+      "presetUpdate": "Solo lo que falta",
+      "presetFull": "Importación completa",
+      "typeSeries": "Series",
+      "typeSeriesHint": "La lista de series del juego. Ligero, casi nunca cambia.",
+      "typeSets": "Colecciones",
+      "typeSetsHint": "Catálogo de expansiones: nombres, símbolos y número de cartas.",
+      "typeCards": "Cartas",
+      "typeCardsHint": "Datos de cada carta: nombre, ataques, rareza, descripción.",
+      "typeImages": "Imágenes",
+      "typeImagesHint": "Ilustraciones de las cartas (EN y ES). Es la parte pesada. Una carta cuenta como lista en cuanto tiene ilustración en algún idioma: tcgdex no publica ambos idiomas para muchas promos.",
+      "typeImagesWarn": "Descarga pesada",
+      "typeForce": "Volver a descargar lo existente",
+      "typeForceHint": "Sin esto solo se rellena lo que falta y una repetición tarda segundos.",
+      "readingSets": "{have} de {total}",
+      "readingCards": "{have} de {total}",
+      "readingImages": "{have} de {total} cartas con ilustración",
+      "setsTitle": "Colecciones",
+      "setsIgnored": "Marca «Cartas» o «Imágenes» para que la selección de colecciones tenga efecto.",
+      "selectedCount": "{count}/{total} seleccionadas",
+      "selectAll": "Todas",
+      "selectIncomplete": "Solo incompletas",
+      "selectNone": "Ninguna",
+      "noSets": "No hay colecciones. Sincroniza primero series y colecciones.",
+      "colSet": "Colección",
+      "colCards": "Cartas",
+      "colImages": "Imágenes",
+      "colState": "Estado",
+      "state": {
+        "ok": "Al día",
+        "missing": "Sin datos",
+        "cards-partial": "Faltan cartas",
+        "images-partial": "Faltan imágenes"
+      },
+      "stage": {
+        "series": "Series",
+        "sets": "Colecciones",
+        "cards": "Cartas",
+        "images": "Imágenes"
+      },
+      "run": {
+        "idle": "En espera",
+        "queued": "En cola",
+        "running": "En curso",
+        "done": "Completado",
+        "error": "Con errores",
+        "cancelled": "Cancelado",
+        "pending": "Pendiente",
+        "skipped": "Omitida",
+        "failed": "Error"
+      },
+      "runTitle": "Sincronización",
+      "metricDownloaded": "Nuevos",
+      "metricUpdated": "Actualizados",
+      "metricSkipped": "Omitidos",
+      "metricFailed": "Fallidos",
+      "metricDuration": "Duración",
+      "failuresTitle": "{count} incidencias",
+      "retryFailed": "Reintentar {count} fallidas",
+      "cancel": "Detener",
+      "reset": "Limpiar",
+      "planTitle": "Se va a descargar",
+      "planLine": "{sets} colecciones · ~{cards} cartas · hasta {images} imágenes",
+      "planSkipped": "{count} ya al día se omitirán",
+      "startSync": "Sincronizar",
+      "error": "Error durante la sincronización",
+      "noArtworkUpstream": "{count} sin ilustración publicada"
+    },
+    "vgc": {
+      "title": "VGC Meta",
+      "tabSmogon": "Smogon",
+      "tabChampions": "Champions",
+      "tabLimitless": "Limitless",
+      "descSmogon": "Importa snapshots de stats.txt + moveset.txt",
+      "descChampions": "Importa CSV de VGCPastes (Google Sheets)",
+      "descLimitless": "Importa torneos de Limitless TCG",
+      "invalidSession": "Sesión inválida: vuelve a iniciar sesión con una cuenta BOFF_ADMIN.",
+      "reload": "Recargar",
+      "smogon": {
+        "intro": "Importa stats.txt + moveset.txt de Smogon y normaliza los datos en la base de datos.",
+        "storedTitle": "Snapshots almacenados",
+        "empty": "Sin snapshots.",
+        "colFormat": "Formato",
+        "colMonth": "Mes",
+        "colCutoff": "Cutoff",
+        "colPkm": "Pkm",
+        "colImported": "Importado",
+        "importTitle": "Importar nuevo snapshot",
+        "format": "Formato",
+        "month": "Mes (YYYY-MM)",
+        "cutoff": "Cutoff",
+        "cutoffAll": "0 (all)",
+        "noFormat": "No hay formato disponible. Registra primero un reglamento en Champions.",
+        "importOk": "Importados {count} Pokémon.",
+        "importErr": "Error al importar el snapshot.",
+        "deleteOk": "Snapshot {format} {month}-{cutoff} eliminado.",
+        "deleteErr": "Error al eliminar el snapshot.",
+        "loadErr": "No se pudieron cargar los snapshots.",
+        "loadRegErr": "No se pudieron cargar los reglamentos.",
+        "importing": "Importando…",
+        "import": "Importar snapshot",
+        "deleteTitle": "Eliminar snapshot"
+      },
+      "champions": {
+        "intro": "Importa datos del CSV de VGCPastes (Google Sheets). Agrega uso por especie y co-aparición de compañeros de equipo.",
+        "registerTitle": "Registrar reglamento",
+        "idPlaceholder": "id (ej. gen9vgc2026regf)",
+        "idHint": "Identificador corto y permanente. Se usa en las URLs y enlaza los datos importados: no lo cambies una vez tenga torneos o pastes.",
+        "formatPlaceholder": "Igual que el id",
+        "formatHint": "Formato del simulador (@pkmn/sim). Define qué Pokémon son legales, las tiers de velocidad y la calculadora. Si lo dejas vacío se usa el id.",
+        "namePlaceholder": "Nombre visible",
+        "nameHint": "Como aparece en los selectores de reglamento de la web.",
+        "gidPlaceholder": "GID de VGCPastes (opcional)",
+        "gidHint": "GID de la hoja de Google de VGCPastes. Sin él no se puede importar el CSV ni descargar los pastes.",
+        "activeLabel": "Reglamento activo",
+        "activeHint": "Al desactivarlo desaparece de los selectores de la web, pero conserva todos los datos importados.",
+        "inactiveTag": "Inactivo",
+        "edit": "Editar",
+        "saving": "Guardando…",
+        "save": "Guardar reglamento",
+        "configuredTitle": "Reglamentos configurados",
+        "colRegulation": "Reglamento",
+        "colStatus": "Estado",
+        "empty": "Sin reglamentos configurados.",
+        "teamsImported": "{count} equipos importados",
+        "statusRunningCsv": "Importando CSV",
+        "statusRunningPastes": "Descargando pastes",
+        "statusRunningPastesProgress": "Descargando pastes ({fetched}/{total})",
+        "statusDone": "Importado",
+        "statusError": "Error",
+        "statusNoData": "Sin datos",
+        "importCsv": "Importar CSV",
+        "importingCsv": "Importando…",
+        "fetchPastes": "Descargar pastes",
+        "fetchingPastes": "Descargando…",
+        "importOk": "Importados {count} equipos para {id}.",
+        "importErr": "Error al importar los datos de Champions.",
+        "pastesOk": "Descargados {fetched} pastes ({cached} en caché, {failed} fallidos) de {total} equipos.",
+        "pastesOkSimple": "Pastes descargados para {id}.",
+        "pastesErr": "Error al descargar los pastes.",
+        "missingFields": "Completa el id y el nombre para registrar el reglamento.",
+        "saveOk": "Reglamento {id} guardado.",
+        "saveErr": "Error al guardar el reglamento.",
+        "loadErr": "No se pudo cargar el estado de Champions.",
+        "source": "Fuente: hoja de Google de VGCPastes · El GID se configura por reglamento en este mismo formulario."
+      },
+      "limitless": {
+        "intro": "Importa torneos de <a>Limitless TCG</a> para agregar estadísticas de uso de los decklists VGC. Solo se necesitan 2 peticiones a la API por torneo.",
+        "importTitle": "Importar torneo",
+        "urlLabel": "URL del torneo",
+        "regulation": "Reglamento",
+        "maxPlayers": "Max jugadores (opcional)",
+        "maxPlayersPlaceholder": "Todos",
+        "importing": "Iniciando…",
+        "import": "Importar torneo",
+        "importedTitle": "Torneos importados",
+        "empty": "No hay torneos importados para este reglamento.",
+        "colTournament": "Torneo",
+        "colStatus": "Estado",
+        "colPlayers": "Jugadores",
+        "colLoaded": "Cargados",
+        "statusRunning": "Procesando",
+        "statusDone": "Listo",
+        "statusError": "Error",
+        "statusPending": "Pendiente",
+        "noUrl": "Introduce la URL del torneo.",
+        "noRegulation": "No hay ningún reglamento disponible. Regístralo primero en Champions.",
+        "invalidMax": "Max jugadores debe ser un número positivo.",
+        "startedOk": "Importación iniciada (ID #{id}). Procesando en segundo plano…",
+        "startErr": "Error al iniciar la importación.",
+        "loadRegErr": "No se pudieron cargar los reglamentos.",
+        "source": "Fuente: Limitless TCG API · 2 peticiones por torneo · Los decklists VGC son JSON estructurado."
+      }
+    },
+    "mhwilds": {
+      "title": "Editor de anatomía MH Wilds",
+      "description": "Ajusta las posiciones de las llamadas del Hunter's Manual sobre las páginas reales extraídas del juego. Las correcciones se guardan por fixedId y sobreviven a futuras actualizaciones y DLC.",
+      "monsters": "Monstruos",
+      "largeMonsters": "Monstruos grandes",
+      "search": "Buscar monstruo…",
+      "loading": "Cargando bestiario local…",
+      "loadError": "No se pudo cargar el bestiario local.",
+      "loadOverridesError": "No se pudieron cargar las correcciones guardadas.",
+      "errorTitle": "Editor no disponible",
+      "savedTitle": "Cambios guardados",
+      "saved": "Las posiciones se guardaron y ya se aplican al bestiario público.",
+      "saveError": "No se pudieron guardar las posiciones.",
+      "reset": "Se restauraron las posiciones generadas por el juego.",
+      "resetError": "No se pudieron restaurar las posiciones.",
+      "corrected": "Corregido",
+      "generated": "Generado",
+      "chooseMonster": "Selecciona un monstruo para editarlo.",
+      "dragHint": "Arrastra los marcadores sobre la página anatómica real",
+      "manualAlt": "Página anatómica real de {name}",
+      "manualReady": "Página del manual lista",
+      "manualPending": "Página del manual pendiente",
+      "manualMissing": "Página no disponible en esta versión",
+      "manualMissingDetail": "El informe del juego sí está presente. Cuando el parche incluya la página, aparecerá aquí y las posiciones guardadas se aplicarán automáticamente.",
+      "noAnatomyForMonster": "Este monstruo de actualización tiene datos e icono, pero la instalación actual no contiene su textura anatómica.",
+      "markers": "Marcadores",
+      "visibleParts": "Partes visibles",
+      "fixedId": "fixedId del juego",
+      "selectedMarker": "Marcador seleccionado",
+      "moveMarker": "Mover marcador {number}",
+      "unknownPart": "Parte desconocida",
+      "save": "Guardar posiciones",
+      "restore": "Restaurar juego"
+    },
+    "manga": {
+      "downloader": {
+        "title": "Descargador de manga",
+        "sub": "Busca una serie en NovelCool, elige los capítulos y descárgalos al servidor.",
+        "sources": "Fuentes disponibles",
+        "sourceActive": "Activo",
+        "sourceInactive": "No disponible",
+        "sourceNovelcoolDesc": "Manga y manhwa en español",
+        "sourcePkprojectDesc": "Pokémon Adventures",
+        "tunnel": "Túnel de navegador",
+        "tunnelDesc": "Usar navegador remoto (tunnel) para scraping",
+        "search": "Buscar serie",
+        "searchBtn": "Buscar",
+        "searchPlaceholder": "Buscar serie, ej. «Raeliana»…",
+        "orUrl": "O introduce la URL de la serie",
+        "load": "Cargar",
+        "resultsPick": "{n} resultado{n, plural, one {} other {s}} — elige una serie",
+        "noResults": "Sin resultados.",
+        "filterChapters": "Filtrar capítulos…",
+        "deselect": "Deseleccionar",
+        "selectAllN": "Selec. todos ({n})",
+        "range": "Rango",
+        "select": "Seleccionar",
+        "chaptersN": "{n} capítulo{n, plural, one {} other {s}} disponible{n, plural, one {} other {s}}",
+        "downloadedN": "{n} descargados",
+        "skipDownloaded": "Saltar descargados",
+        "loadingChapters": "Cargando capítulos…",
+        "downloadingNote": "Descargando con Playwright… (puede tardar varios minutos por capítulo)",
+        "progress": "Progreso de descarga",
+        "downloadComplete": "Descarga completada",
+        "downloadingN": "Descargando… {completed} / {total}",
+        "imagesDlN": "{n} imágenes DL",
+        "failedN": "{n} fallidas",
+        "hideChaptersN": "Ocultar capítulos ({n})",
+        "showChaptersN": "Ver capítulos ({n})",
+        "chapterMeta": "{dl} DL · {skip} skip",
+        "chapterErr": "{n} err",
+        "selectedN": "{count} capítulo{count, plural, one {} other {s}} seleccionado{count, plural, one {} other {s}}",
+        "estMin": "~{n} min est.",
+        "downloadSelection": "Descargar selección",
+        "metadata": "Metadatos EPUB",
+        "clear": "Cerrar",
+        "searchErr": "Error al buscar.",
+        "connErr": "No se pudo conectar con el servidor.",
+        "urlErr": "No se pudo obtener la información de la serie.",
+        "chaptersErr": "Error al obtener capítulos.",
+        "downloadErr": "Error: {msg}"
+      },
+      "library": {
+        "title": "Biblioteca de manga",
+        "refresh": "Recargar",
+        "refreshError": "Error al recargar",
+        "backToLibrary": "Biblioteca",
+        "noSeries": "No hay series en la biblioteca.",
+        "chaptersN": "{count} capítulo{count, plural, one {} other {s}}",
+        "metadata": "Metadatos EPUB",
+        "applyAllEpub": "Aplicar a todos los EPUB",
+        "applying": "Aplicando…",
+        "epubUpdatedN": "{updated}/{total} EPUB actualizados",
+        "selectAll": "Seleccionar todos",
+        "deselectAll": "Deseleccionar",
+        "selectedN": "{count} seleccionado{count, plural, one {} other {s}}",
+        "noChapters": "Sin capítulos.",
+        "pagesN": "{n}p",
+        "loadingPages": "Cargando páginas…",
+        "pagesError": "Error al cargar las páginas.",
+        "noPages": "Sin páginas disponibles.",
+        "includeAll": "Incluir todo",
+        "excludeAll": "Excluir todo",
+        "invert": "Invertir",
+        "excludedN": "{n} excluida{n, plural, one {} other {s}}",
+        "includedN": "{n} pág. incluidas",
+        "includedOfN": "{included} / {total} pág.",
+        "patternNote": "Patrón (capítulos sin selección manual):",
+        "removeFirst": "Quitar primeras",
+        "removeLast": "Quitar últimas",
+        "advanced": "Avanzado",
+        "basic": "Básico",
+        "cover": "Portada",
+        "processing": "Procesando…",
+        "exportSelected": "Exportar EPUB",
+        "updateEpub": "Actualizar EPUB",
+        "updateMetadata": "Actualizar metadatos",
+        "updatingMetadata": "Actualizando…",
+        "okN": "{n} ok",
+        "errN": "{n} err",
+        "cbz": "CBZ",
+        "epub": "EPUB"
+      },
+      "config": {
+        "title": "Configuración de manga",
+        "sub": "Programa la comprobación automática de nuevos capítulos y gestiona el estado de cada serie.",
+        "autoUpdate": "Auto-actualización",
+        "cronTask": "Tarea programada",
+        "cronDesc": "Comprueba nuevos capítulos en series marcadas como «En curso».",
+        "cronExpr": "Expresión cron (UTC)",
+        "cronDefault": "Predeterminado:",
+        "save": "Guardar",
+        "runNow": "Ejecutar ahora",
+        "running": "Iniciando…",
+        "runError": "Error al iniciar la tarea.",
+        "seriesStatus": "Estado de series",
+        "loadingConfig": "Cargando configuración…",
+        "noSeries": "No hay series registradas. Descarga una serie para verla aquí.",
+        "checked": "Revisado: {date}",
+        "status_ongoing": "En curso",
+        "status_completed": "Completado",
+        "status_hiatus": "En pausa"
+      },
+      "metadata": {
+        "heading": "Metadatos",
+        "title": "Título",
+        "language": "Idioma",
+        "author": "Autor/a",
+        "illustrator": "Ilustrador/a",
+        "sortPlaceholder": "Orden (Apellido, Nombre)",
+        "autoSort": "Auto",
+        "publisher": "Editorial",
+        "year": "Año",
+        "subjects": "Etiquetas",
+        "subjectsHint": "acción, aventura, fantasía…",
+        "save": "Guardar metadatos",
+        "saved": "Guardado"
+      }
+    },
+    "packs": {
+      "title": "Packs de la app",
+      "desc": "Crea packs, publica versiones y controla quién puede instalarlos.",
+      "packs": "Packs",
+      "detail": "Detalle",
+      "newPack": "Nuevo pack",
+      "editPack": "Editar pack",
+      "editPackLead": "Actualiza el nombre, resumen, icono, galería y acceso del pack. El slug y el tipo de juego son fijos.",
+      "slugImmutable": "Permanente — no se puede cambiar tras la creación.",
+      "savePack": "Guardar cambios",
+      "packSaved": "Pack guardado",
+      "packSaveFailed": "No se pudo guardar el pack",
+      "accessPasswordDeprecated": "El acceso por contraseña está obsoleto. Cambia a público o lista de permitidos para migrar este pack; no podrás volver atrás.",
+      "create": "Crear",
+      "cancel": "Cancelar",
+      "created": "Pack creado",
+      "createFailed": "No se pudo crear el pack",
+      "name": "Nombre",
+      "slug": "Slug",
+      "slugHint": "Identificador en minúsculas, separado por guiones",
+      "slugInvalid": "Solo minúsculas, números y guiones",
+      "summary": "Descripción",
+      "accessKind": "Tipo de acceso",
+      "password": "Contraseña",
+      "passwordHint": "Mínimo 4 caracteres",
+      "newPackSetup": "Configuración del pack",
+      "identitySection": "Identidad del pack",
+      "identitySectionLead": "Elige el nombre que reconocerán los jugadores y el identificador permanente de la app.",
+      "summaryPlaceholder": "Una descripción breve para la app y otros administradores…",
+      "gameTypeSection": "Tipo de juego",
+      "gameTypeSectionLead": "Elige el juego para el que es este pack. El tipo es permanente y no se puede cambiar después de crear el pack.",
+      "gameType": {
+        "minecraft": "Minecraft",
+        "emulator": "Emulador",
+        "zomboid": "Project Zomboid",
+        "stardew": "Stardew Valley"
+      },
+      "gameTypeLead": {
+        "minecraft": "Mods, loaders y servidores multijugador.",
+        "emulator": "Juegos basados en ROM con emuladores configurables.",
+        "zomboid": "Supervivencia y construcción de bases con mods.",
+        "stardew": "Juego de granja con packs comunitarios y mods de contenido."
+      },
+      "gameTypePermanent": "El tipo de juego es permanente y no se puede cambiar después de crear el pack.",
+      "comingSoon": "próximamente",
+      "accessSection": "Acceso a la instalación",
+      "accessSectionLead": "Decide quién puede instalar este pack. Después podrás gestionar invitaciones y accesos.",
+      "accessLead": {
+        "public": "Cualquiera con la app puede instalarlo.",
+        "password": "Los jugadores introducen una contraseña compartida antes de instalarlo.",
+        "allowlist": "Solo las cuentas de Minecraft autorizadas pueden instalarlo."
+      },
+      "serverSection": "Dirección del servidor",
+      "serverSectionLead": "Pon un host para convertirlo en un pack de servidor: la app muestra el estado del servidor y puede conectarse solo al iniciar.",
+      "serverHost": "Host",
+      "serverHostHint": "Nombre de host o IP, sin esquema (p. ej. play.example.com). Déjalo vacío para un pack de cliente.",
+      "serverPort": "Puerto",
+      "serverPortHint": "Por defecto 25565",
+      "serverSave": "Guardar servidor",
+      "serverSaved": "Dirección del servidor guardada",
+      "serverCleared": "Dirección del servidor eliminada",
+      "serverSaveFailed": "No se pudo guardar la dirección del servidor",
+      "slugPending": "Slug pendiente",
+      "slugPreview": "Identificador permanente de la app",
+      "access": {
+        "public": "Público",
+        "password": "Con contraseña",
+        "allowlist": "Lista de permitidos"
+      },
+      "kpiPacks": "Packs",
+      "kpiVersions": "Versiones",
+      "kpiGrants": "Accesos concedidos",
+      "noPacks": "Todavía no hay packs",
+      "noPacksLead": "Crea el primero para que la app tenga algo que instalar.",
+      "selectPack": "Selecciona un pack",
+      "selectPackLead": "Elige un pack de la lista para gestionarlo.",
+      "archived": "Archivado",
+      "live": "Publicado",
+      "noPublished": "Sin publicar",
+      "versionsShort": "ver.",
+      "grantsShort": "accesos",
+      "tabVersions": "Versiones",
+      "tabAccess": "Acceso",
+      "tabInvites": "Invitaciones",
+      "tabAudit": "Auditoría",
+      "noVersions": "Sin versiones",
+      "noVersionsLead": "Publica una versión para que el pack sea instalable.",
+      "draft": "Borrador",
+      "publishedPill": "Publicada",
+      "latest": "Última",
+      "files": "archivos",
+      "publish": "Publicar",
+      "published": "Versión publicada",
+      "publishFailed": "No se pudo publicar",
+      "grantUuid": "UUID de Minecraft",
+      "grantUuidHint": "El UUID con guiones de la cuenta a autorizar",
+      "uuidInvalid": "UUID no válido",
+      "grant": "Conceder",
+      "grantFailed": "No se pudo conceder el acceso",
+      "revoke": "Revocar",
+      "revokeFailed": "No se pudo revocar",
+      "noAccess": "Nadie tiene acceso",
+      "noAccessLead": "Concede acceso por UUID o crea una invitación.",
+      "aclIrrelevant": "Este pack no usa lista de permitidos, así que estos accesos no se aplican.",
+      "maxUses": "Usos máximos",
+      "newInvite": "Crear invitación",
+      "inviteCreated": "Invitación creada",
+      "inviteFailed": "No se pudo crear la invitación",
+      "noInvites": "Sin invitaciones",
+      "revoked": "Revocada",
+      "exhausted": "Agotada",
+      "active": "Activa",
+      "copy": "Copiar",
+      "noAudit": "Sin actividad registrada",
+      "archive": "Archivar",
+      "unarchive": "Restaurar",
+      "archiveFailed": "No se pudo archivar",
+      "showArchived": "Ver archivados",
+      "newVersion": "Nueva versión",
+      "metadataLeadTitle": "Datos de la versión",
+      "metadataLead": "Define lo que verán los jugadores y el runtime exacto de Minecraft para el que está construida.",
+      "versionIdentity": "Identidad de la versión",
+      "versionIdentityLead": "Mantén la etiqueta visible para jugadores breve y usa las notas para registrar los cambios.",
+      "notesPlaceholder": "¿Qué ha cambiado en esta versión?",
+      "runtimeSection": "Destino del runtime",
+      "runtimeSectionLead": "La versión de Minecraft y el loader determinan qué archivos del catálogo son compatibles.",
+      "jvmSection": "JVM recomendada",
+      "jvmSectionLead": "Es una recomendación, no un ajuste: la app la aplica cuando un jugador instala este pack por primera vez y nunca más, así que editarla aquí no reconfigura a quien ya lo tiene.",
+      "jvmMemory": "Memoria recomendada",
+      "jvmMemoryHint": "MiB. Déjalo vacío para que la app calcule la memoria según los mods y la RAM del equipo",
+      "jvmArgs": "Parámetros de la JVM",
+      "jvmArgsHint": "Parámetros de ajuste separados por espacios. No pongas -Xmx aquí: usa el campo de la izquierda",
+      "jvmArgsPlaceholder": "-XX:+UseG1GC -Xms2G",
+      "jvmArgsRejected": "Rechazados: {args}. Solo se aceptan parámetros de ajuste; nada que pueda ejecutar un comando o cargar código sin verificar.",
+      "versionName": "Nombre de la versión",
+      "versionNameHint": "Lo que ven los jugadores: «1.4.2», «Temporada 3»…",
+      "minecraft": "Versión de Minecraft",
+      "loader": "Mod loader",
+      "loaderVersion": "Versión del loader",
+      "notes": "Notas",
+      "changelog": "Registro de cambios",
+      "changelogPlaceholder": "¿Qué ha cambiado en esta versión? (los jugadores lo verán)",
+      "changelogHint": "Se muestra en las páginas de detalles del pack para informar a los jugadores de las novedades.",
+      "mods": "Mods",
+      "modsHint": "Búscalos en Modrinth o CurseForge, o añádelos por URL o subiendo el .jar. Cada elección se resuelve a sha512 en el servidor.",
+      "modsInvalid": "Esto no es un array JSON válido",
+      "platformModrinth": "Modrinth",
+      "platformCurseforge": "CurseForge",
+      "modSearchPlaceholder": "Buscar mods…",
+      "needMinecraft": "Indica la versión de Minecraft",
+      "needMinecraftLead": "Sin versión no se puede filtrar el catálogo, y saldrían mods incompatibles.",
+      "searching": "Buscando…",
+      "noModResults": "Ningún mod coincide con esa búsqueda para esta versión y loader.",
+      "searchPrompt": "Escribe para buscar en el catálogo.",
+      "loadingFiles": "Cargando archivos…",
+      "noCompatibleFiles": "Este mod no tiene archivos para esta versión y loader.",
+      "releaseType": {
+        "release": "Release",
+        "beta": "Beta",
+        "alpha": "Alpha"
+      },
+      "addMod": "Añadir",
+      "resolving": "Resolviendo…",
+      "notDistributable": "No distribuible",
+      "notDistributableLead": "El autor ha prohibido la distribución por terceros en CurseForge: la app no puede descargar ese archivo automáticamente. Súbelo a mano o elige otra versión.",
+      "resolveFailed": "No se pudo resolver el archivo",
+      "addByUrl": "Añadir por URL",
+      "addByUrlHint": "El servidor descarga el archivo y calcula su sha512.",
+      "add": "Añadir",
+      "uploadJar": "Subir un .jar",
+      "uploadJarHint": "Para mods que no están en ningún catálogo. Se guardan en nuestro almacén por contenido.",
+      "chooseJars": "Elegir archivos",
+      "selectedMods": "Mods seleccionados ({count})",
+      "noModsSelected": "Todavía no has añadido ningún mod.",
+      "sourceKind": {
+        "curseforge": "CurseForge",
+        "modrinth": "Modrinth",
+        "url": "URL",
+        "override": "Propio"
+      },
+      "duplicatePath": "Ruta duplicada: el manifiesto las rechaza sin distinguir mayúsculas.",
+      "remove": "Quitar",
+      "advancedJson": "Avanzado: pegar JSON",
+      "advancedJsonHint": "Se añade tal cual a la lista de archivos. El servidor sigue validándolo con pack-schema.",
+      "overrides": "Archivos propios",
+      "overridesHint": "Configs, scripts y resource packs que alojamos nosotros. Se suben al almacén por contenido antes de crear la versión.",
+      "prefix": "Carpeta destino",
+      "addFiles": "Añadir archivos",
+      "addFolder": "Añadir carpeta",
+      "blobFailed": "No se pudo subir un archivo",
+      "versionCreated": "Versión creada",
+      "versionFailed": "No se pudo crear la versión",
+      "uploadState": {
+        "pending": "En cola",
+        "hashing": "Calculando hash",
+        "uploading": "Subiendo",
+        "reused": "Ya estaba",
+        "done": "Subido",
+        "error": "Error"
+      },
+      "minecraftHint": "Desde el manifiesto oficial de Mojang",
+      "releasesOnly": "Solo releases",
+      "includeSnapshots": "Con snapshots",
+      "noLoaderBuilds": "No hay builds para esa versión de Minecraft",
+      "noVersionsFound": "Sin coincidencias",
+      "tagLatest": "última",
+      "tagRecommended": "recomendada",
+      "tagSnapshot": "snapshot",
+      "loading": "Cargando…",
+      "projectType": "Tipo",
+      "type": {
+        "mod": "Mods",
+        "resourcepack": "Recursos",
+        "shader": "Shaders",
+        "datapack": "Datapacks"
+      },
+      "sort": "Orden",
+      "sortBy": {
+        "downloads": "Descargas",
+        "follows": "Seguidores",
+        "updated": "Actualizado",
+        "relevance": "Relevancia",
+        "name": "Nombre"
+      },
+      "categories": "Categorías",
+      "allCategories": "Todas",
+      "added": "Añadido",
+      "loadMore": "Ver más ({shown}/{total})",
+      "close": "Cerrar",
+      "compatibleOnly": "Compatibles",
+      "allFiles": "Todos",
+      "depsCount": "{count} dep.",
+      "linkSource": "Código",
+      "linkIssues": "Incidencias",
+      "linkWebsite": "Web",
+      "side": {
+        "client": {
+          "required": "Cliente: obligatorio",
+          "optional": "Cliente: opcional",
+          "unsupported": "Solo servidor"
+        },
+        "server": {
+          "required": "Servidor: obligatorio",
+          "optional": "Servidor: opcional",
+          "unsupported": "Solo cliente"
+        }
+      },
+      "viaDependency": "dependencia",
+      "totalSize": "Tamaño total: {size}",
+      "loaderFabric": "Fabric",
+      "connectorToggle": "Incluir Fabric",
+      "connectorHint": "Este pack usa Sinytra Connector, así que puede cargar mods de Fabric en NeoForge.",
+      "connectorNote": "Se muestran mods de Fabric porque este pack puede usar Sinytra Connector. Connector permite instalarlos, no garantiza que funcionen: los mods que dependen a fondo de las tripas de Fabric pueden fallar igualmente.",
+      "connectorSubstituted": "Sustituido por la versión de NeoForge",
+      "connectorCompanionsAdded": "Connector y Forgified Fabric API añadidos",
+      "resolvingDependency": "Resolviendo dependencia: {name}",
+      "depsSkipped": "Dependencias sin versión compatible",
+      "depsAdded": "{count} dependencias añadidas",
+      "importTitle": "Importar",
+      "importArchive": "Importar .mrpack o .zip",
+      "importSection": "Partir de un pack existente",
+      "importSectionLead": "Importa datos, mods y archivos propios desde un archivo de Modrinth o CurseForge.",
+      "importHint": "Un pack de CurseForge se descarga entero para calcular sus hashes: puede tardar.",
+      "importReading": "Leyendo el archivo…",
+      "importError": {
+        "notAZip": "Ese archivo no es un zip válido",
+        "unknownFormat": "Formato de pack no reconocido"
+      },
+      "importSkipped": "{count} archivos no se han podido importar",
+      "importDone": "{count} archivos importados",
+      "editVersion": "Editar versión",
+      "cloneVersion": "Clonar versión",
+      "editorNotYetAvailable": "Editor de versión no disponible todavía",
+      "editorComingSoon": "El editor de versiones para packs de {gameType} estará disponible en una próxima versión.",
+      "versionUpdated": "Versión actualizada",
+      "versionDeleted": "Versión borrada",
+      "cloneFailed": "No se ha podido cargar la versión de origen",
+      "deleteFailed": "No se ha podido borrar",
+      "clone": "Clonar",
+      "edit": "Editar",
+      "delete": "Borrar",
+      "newPackLead": "El slug es permanente: la app y todos los manifiestos guardados lo referencian.",
+      "backToPack": "Volver al pack",
+      "back": "Atrás",
+      "continue": "Continuar",
+      "vanilla": "Vanilla",
+      "saveVersion": "Guardar cambios",
+      "stepOf": "Paso {n} de {total}",
+      "description": {
+        "label": "Descripción",
+        "placeholder": "Una descripción más larga y detallada de lo que contiene este pack…"
+      },
+      "descriptionCharCount": "{current} / {max}",
+      "icon": {
+        "label": "Icono del pack",
+        "upload": "Subir imagen",
+        "urlFallback": "O pegar una URL",
+        "uploadFailed": "Error al subir"
+      },
+      "gallery": {
+        "label": "Galería",
+        "add": "Añadir imagen",
+        "alt": "Texto alternativo",
+        "altPlaceholder": "Describe esta imagen para accesibilidad…",
+        "remove": "Quitar",
+        "maxAlt": "Máximo 256 caracteres",
+        "uploadFailed": "No se pudo subir la imagen.",
+        "maxImages": "Máximo 15 imágenes"
+      },
+      "worlds": {
+        "label": "Mundos incluidos",
+        "folder": "Nombre de la carpeta de guardado",
+        "folderPlaceholder": "p.ej. Dimension 12, World Nether",
+        "folderHint": "No distingue mayúsculas; debe ser único en esta versión",
+        "folderRequired": "Escribe un nombre de carpeta",
+        "help": "Para el MVP: máximo 1 mundo por versión. Sube el .zip de tu carpeta de guardado de Minecraft.",
+        "none": "Aún no se han añadido mundos.",
+        "upload": "Subir mundo .zip",
+        "remove": "Quitar",
+        "duplicateFolder": "Nombre de carpeta ya en uso",
+        "worldsEdited": "Mundos actualizados"
+      },
+      "optionalEditor": {
+        "label": "Contenido opcional",
+        "lead": "Agrupa lo que el jugador puede activar o desactivar. La unidad es una OPCIÓN, no un archivo: «Shaders» son Iris, Sodium, su config y el .zip, y quien pueda activar tres de esos cuatro tiene un crash, no una elección.",
+        "emptyTitle": "Sin contenido opcional",
+        "emptyDesc": "Esta versión instala todos sus archivos siempre. Crea un grupo para dejar que el jugador elija.",
+        "addGroup": "Añadir grupo",
+        "removeGroup": "Eliminar grupo",
+        "addFeature": "Añadir opción",
+        "removeFeature": "Eliminar opción",
+        "groupName": "Nombre del grupo",
+        "groupNamePlaceholder": "Rendimiento, Shaders, Extras…",
+        "groupDescription": "Descripción del grupo",
+        "selectMode": "Cuántas se pueden activar",
+        "mode": {
+          "any": "Las que quiera",
+          "one": "Exactamente una",
+          "atMostOne": "Una o ninguna"
+        },
+        "featureName": "Nombre de la opción",
+        "featureDescription": "Descripción",
+        "defaultState": "Por defecto",
+        "defaultOn": "Activada",
+        "defaultOff": "Desactivada",
+        "activation": "Activación",
+        "activationFile": "Archivo que se activa",
+        "activationKind": {
+          "none": "Ninguna (solo instalar)",
+          "resourcepack": "Paquete de recursos",
+          "shaderpack": "Shader",
+          "datapack": "Datapack"
+        },
+        "requires": "Necesita",
+        "requiresHint": "Activar esta opción activará también las marcadas aquí, y desactivar una de ellas desactivará esta.",
+        "paths": "Archivos de esta opción",
+        "pathsHint": "Se marcarán como env.client «optional» al guardar. Un archivo solo puede pertenecer a una opción.",
+        "pathsFilter": "Filtrar {count} archivo(s) por nombre…",
+        "pathsFilterLabel": "Filtrar archivos por nombre",
+        "pathsNoMatch": "Ningún archivo coincide con «{query}».",
+        "pathsHiddenSelected": "{count} archivo(s) de esta opción no coinciden con el filtro y no se ven aquí.",
+        "errorNoPaths": "Una opción necesita al menos un archivo.",
+        "errorOneDefault": "Un grupo «Exactamente una» necesita justo una opción activada por defecto (hay {count}).",
+        "errorAtMostOneDefault": "Un grupo «Una o ninguna» admite como mucho una activada por defecto (hay {count}).",
+        "errorShaderpackGroup": "Un shader necesita un grupo «Exactamente una» o «Una o ninguna»: solo puede haber un shader activo.",
+        "errorDatapackDir": "Un datapack debe estar dentro de {dirs} para que un cargador global lo lea."
+      },
+      "step": {
+        "metadata": "Datos",
+        "loader": "Loader",
+        "mods": "Mods",
+        "files": "Archivos",
+        "worlds": "Mundos",
+        "review": "Revisión"
+      },
+      "reviewLead": "El servidor valida el manifiesto completo con pack-schema antes de guardarlo.",
+      "confirm": "Confirmar",
+      "confirmLead": "Esta acción no se puede deshacer.",
+      "confirmDeleteVersion": "¿Eliminar esta versión?",
+      "confirmDeleteVersionLead": "«{name}» es un borrador y se eliminará definitivamente.",
+      "confirmRevokeAccess": "¿Revocar el acceso?",
+      "confirmRevokeAccessLead": "{uuid} dejará de poder instalar este pack.",
+      "confirmRevokeInvite": "¿Revocar esta invitación?",
+      "confirmRevokeInviteLead": "El código {code} deja de funcionar de inmediato; nadie más podrá canjearlo.",
+      "filterPacks": "Filtrar packs…",
+      "noPackMatches": "Ningún pack coincide con el filtro.",
+      "emulator": {
+        "kindSection": "Tipo de emulador",
+        "kindSectionLead": "Elige el emulador para el que está optimizado este pack.",
+        "kind": "Emulador",
+        "romSection": "ROM limpia",
+        "romSectionLead": "El administrador suministra su propia copia del ROM. Se calcula su hash en el navegador sin subirse. El lanzador verifica que el ROM del jugador coincida con este hash.",
+        "romSourceLabel": "Origen de la ROM",
+        "romSourceHelp": "De dónde sale el hash esperado. Los bytes de la ROM no se suben en ningún caso: solo se guarda el hash con el que el lanzador comprueba el volcado del jugador.",
+        "romSourceLibrary": "Biblioteca de ROMs del randomizer",
+        "romSourceFile": "Un archivo local (se calcula el hash en el navegador)",
+        "romSourceFileWarning": "Un evento de randomizer rechaza todas las reclamaciones si el hash de la ROM del pack no es idéntico al de la ROM de la biblioteca que fijó. Calcular el hash de un volcado local solo coincide si es exactamente el mismo archivo: elige de la biblioteca salvo que ningún evento use este pack.",
+        "romLibraryPick": "ROM de la biblioteca",
+        "romLibraryNone": "Elige una ROM…",
+        "romLibraryLoading": "Cargando biblioteca…",
+        "romLibraryEmpty": "Todavía no hay ninguna ROM {platform} en la biblioteca. Sube una en Randomizer → ROMs.",
+        "romLibraryError": "No se pudo cargar la biblioteca de ROMs.",
+        "reviewRomLibrary": "Biblioteca · {name}",
+        "reviewRomFile": "Archivo local · {name}",
+        "romHint": "Pista para el jugador",
+        "romHintHelp": "Muestra al jugador qué versión y región necesita. Ejemplo: «Pokémon Esmeralda v1.0 EUR»",
+        "romHintPlaceholder": "p. ej. «Pokémon Esmeralda v1.0, volcado propio de tu cartucho»",
+        "romFile": "Archivo del ROM",
+        "selectRom": "Elegir ROM",
+        "romInfo": "Tamaño: {size} MB · Hash: {hash}",
+        "romPath": "Ruta del ROM",
+        "romhackToggle": "Es una ROM modificada (romhack)",
+        "romhackToggleLead": "Si activás esto, podrás subir un parche BPS/UPS y el resultado parchado.",
+        "romhackSection": "Romhack (parche + resultado)",
+        "romhackSectionLead": "Sube el parche y el resultado ya parchado. El lanzador verifica que coinciden con tus valores hash.",
+        "baseFile": "Archivo base limpio",
+        "patchFile": "Archivo del parche (.bps/.ups)",
+        "patchFormat": "Formato del parche",
+        "patchedFile": "Archivo resultado parchado",
+        "patchedPath": "Ruta del ROM parchado",
+        "saveToggle": "Incluir archivo de guardado inicial",
+        "saveToggleLead": "Un guardado de inicio (p. ej. después del primer pueblo) se escribe al instalar, una única vez.",
+        "saveFile": "Archivo de guardado (.sav)",
+        "savePath": "Ruta del guardado",
+        "biosSectionLead": "Para emuladores específicos: BIOS, firmware u otros archivos en binario que el ROM necesita. mGBA no necesita BIOS; melonDS tiene reemplazos incorporados.",
+        "biosSection": "Archivos adicionales (BIOS/firmware)",
+        "addExtraFile": "Añadir archivo",
+        "biosHint": "Archivo del sistema obligatorio",
+        "fileRequired": "Obligatorio",
+        "fileOptional": "Opcional",
+        "argsUnterminated": "Comilla sin cerrar en los argumentos.",
+        "argsTooMany": "Demasiados argumentos (máx. {max}).",
+        "argsTooLong": "Un argumento es demasiado largo (máx. {max} caracteres).",
+        "advancedSection": "Flags avanzados",
+        "advancedSectionLead": "Banderas adicionales de línea de comandos que se pasan antes de la ruta del ROM.",
+        "args": "Argumentos de CLI",
+        "argsHint": "p. ej. --fullscreen --skip-bios",
+        "selectFile": "Elegir archivo",
+        "reviewNote": "El servidor valida el manifiesto completo con pack-schema antes de guardarlo.",
+        "romHashFailed": "No se pudo calcular el hash del archivo",
+        "patchUploadFailed": "No se pudo subir el parche",
+        "saveUploadFailed": "No se pudo subir el guardado",
+        "reviewSection": "Revisa esta versión",
+        "reviewSectionLead": "Lo que instalará la app. No se sube nada hasta que confirmes.",
+        "startingSave": "Partida inicial"
+      },
+      "derivedFromEvents": "También con acceso por participar en un evento",
+      "derivedMembers": "{count} miembros",
+      "grantUser": "Conceder a una cuenta",
+      "grantUserHint": "Busca por nombre de usuario o correo. Es la forma normal de conceder un pack.",
+      "grantUserPlaceholder": "Usuario o correo…",
+      "preGrantTitle": "Pre-conceder a un UUID de Minecraft",
+      "preGrantHint": "Solo para un jugador que todavía no se ha registrado. Se convierte en concesión real en cuanto vincule ese UUID.",
+      "sourceAdmin": "Admin",
+      "sourceInvite": "Invitación",
+      "confirmRevokeUserLead": "¿Revocar el acceso de {name} a este pack? El acceso que tenga por participar en un evento se mantiene.",
+      "emulatorStep": {
+        "metadata": "Identidad",
+        "rom": "ROM",
+        "files": "Archivos",
+        "review": "Revisión"
+      }
+    },
+    "job": {
+      "status": {
+        "idle": "En espera",
+        "queued": "Encolado",
+        "running": "En ejecución",
+        "done": "Completado",
+        "error": "Error",
+        "cancelled": "Cancelado"
+      }
+    },
+    "releases": {
+      "title": "Releases de la app",
+      "desc": "Sube bundles firmados y decide cuándo aparecen en el feed de actualización.",
+      "refresh": "Actualizar",
+      "securityTitle": "Publicación protegida",
+      "securityLead": "El bundle se guarda como borrador. Solo las releases publicadas aparecen en el feed y la app verifica la firma minisign antes de instalar.",
+      "kpiTotal": "Total",
+      "kpiPublished": "Publicadas",
+      "kpiDrafts": "Borradores",
+      "uploadTitle": "Subir release",
+      "version": "Versión",
+      "versionHint": "Semver sin la v inicial, por ejemplo 0.0.2.",
+      "versionInvalid": "Usa una versión semver válida, como 0.0.2.",
+      "target": "Plataforma",
+      "targets": {
+        "windows": "Windows x86_64",
+        "linux": "Linux x86_64",
+        "macIntel": "macOS Intel",
+        "macApple": "macOS Apple Silicon"
+      },
+      "artifact": "Bundle firmado",
+      "artifactHint": "Selecciona el bundle generado por Tauri, por ejemplo .msi o .exe.",
+      "signature": "Firma minisign",
+      "signatureHint": "Selecciona el archivo .sig que acompaña al bundle.",
+      "filesRequired": "Selecciona el bundle y su archivo .sig.",
+      "signatureEmpty": "El archivo de firma está vacío.",
+      "notes": "Notas",
+      "notesHint": "Estas notas se mostrarán en la app.",
+      "draftNotice": "Se sube como borrador",
+      "upload": "Subir borrador",
+      "uploaded": "Release subida",
+      "draftCreated": "Ya puedes revisarla y publicarla.",
+      "uploadFailed": "No se pudo subir la release",
+      "tryAgain": "Inténtalo de nuevo.",
+      "listTitle": "Releases registradas",
+      "emptyTitle": "Todavía no hay releases",
+      "emptyLead": "Sube el primer bundle firmado para empezar.",
+      "loadFailed": "No se pudieron cargar las releases.",
+      "colRelease": "Release",
+      "colArtifact": "Artefacto",
+      "colStatus": "Estado",
+      "colActions": "Acciones",
+      "publishedStatus": "Publicada",
+      "draftStatus": "Borrador",
+      "publish": "Publicar",
+      "unpublish": "Despublicar",
+      "published": "Release publicada",
+      "unpublished": "Release despublicada",
+      "publishFailed": "No se pudo publicar",
+      "unpublishFailed": "No se pudo despublicar",
+      "hashCopied": "Hash copiado",
+      "hashCopyFailed": "No se ha podido copiar el hash",
+      "copyHash": "Copiar hash",
+      "confirmPublish": "Publicar release",
+      "confirmPublishLead": "¿Publicar la versión {version} para que aparezca en el feed de actualización?",
+      "confirmUnpublish": "Despublicar release",
+      "confirmUnpublishLead": "¿Despublicar la versión {version}? Se ocultará del feed de actualización.",
+      "details": "Detalles",
+      "rolloutPercent": "Porcentaje de despliegue",
+      "rolloutHint": "Porcentaje de clientes (0-100) que recibirán esta release. Los clientes se asignan a grupos de forma determinista usando su device ID.",
+      "rolloutInvalid": "Introduce un valor entre 0 y 100.",
+      "rolloutFailed": "No se ha podido actualizar el porcentaje de despliegue",
+      "rolloutUpdated": "Porcentaje de despliegue actualizado",
+      "pause": "Pausar",
+      "resume": "Reanudar",
+      "paused": "Release pausada",
+      "resumed": "Release reanudada",
+      "pauseFailed": "No se ha podido pausar la release",
+      "resumeFailed": "No se ha podido reanudar la release",
+      "pausedWarning": "Pausada",
+      "apply": "Aplicar"
+    },
+    "twoFactor": {
+      "sectionTitle": "Seguridad de la cuenta",
+      "sectionDesc": "Verificación en dos pasos y códigos de recuperación de tu propia cuenta de administración.",
+      "kpiRequired": "Obligatoria",
+      "kpiEnrolled": "Activada",
+      "kpiBackupCodes": "Códigos sin usar",
+      "yes": "Sí",
+      "no": "No",
+      "notEnrolledWarning": "Esta cuenta necesita verificación en dos pasos. Se te pedirá activarla la próxima vez que inicies sesión.",
+      "lowBackupCodes": "Te quedan muy pocos códigos de recuperación. Genera un juego nuevo.",
+      "regenerateTitle": "Códigos de recuperación",
+      "regenerateLead": "Generar un juego nuevo invalida todos los anteriores. Necesitas un código de tu aplicación de autenticación para hacerlo.",
+      "regenerateSubmit": "Generar códigos nuevos",
+      "codesRegenerated": "Códigos regenerados",
+      "codesLead": "Son de un solo uso y solo se muestran ahora.",
+      "codeLabel": "Código de 6 dígitos",
+      "invalidCode": "El código no es válido o ya ha caducado.",
+      "stepUpTitle": "Confirma esta acción",
+      "stepUpLead": "Publicar cambia lo que se ejecuta en el equipo de otras personas. Introduce el código de tu aplicación de autenticación para confirmar que eres tú quien está al teclado ahora mismo.",
+      "confirm": "Confirmar",
+      "cancel": "Cancelar"
+    },
+    "moderation": {
+      "title": "Moderación",
+      "desc": "Contenido reportado por la comunidad. Se publica al instante; aquí se revisa después.",
+      "loadFailed": "No se ha podido cargar la cola de reportes.",
+      "actionFailed": "No se ha podido aplicar la acción.",
+      "reasonRequired": "Escribe un motivo antes de continuar.",
+      "queueTitle": "Cola de reportes",
+      "kpiItems": "Elementos",
+      "kpiReports": "Reportes",
+      "kpiRepeat": "Reincidentes",
+      "filterStatus": "Estado",
+      "filterSort": "Orden",
+      "filterType": "Tipo",
+      "status": {
+        "open": "Abiertos",
+        "actioned": "Con acción",
+        "dismissed": "Descartados"
+      },
+      "sort": {
+        "reports": "Más reportado",
+        "oldest": "Más antiguo",
+        "newest": "Más reciente"
+      },
+      "type": {
+        "all": "Todo",
+        "forum_thread": "Hilo del foro",
+        "forum_post": "Mensaje del foro",
+        "rooker_post": "Trino",
+        "user_profile": "Perfil"
+      },
+      "reason": {
+        "spam": "Spam",
+        "harassment": "Acoso",
+        "hate": "Odio",
+        "sexual": "Contenido sexual",
+        "illegal": "Contenido ilegal",
+        "off_topic": "Fuera de lugar",
+        "other": "Otro"
+      },
+      "emptyTitle": "Nada pendiente",
+      "emptyLead": "No hay contenido reportado esperando revisión.",
+      "reportsCount": "{count} reportes",
+      "hiddenFlag": "Oculto",
+      "goneFlag": "Ya no existe",
+      "bannedFlag": "Sancionado",
+      "ageDays": "{count} d",
+      "noExcerpt": "(sin texto)",
+      "unknownAuthor": "Autor desconocido",
+      "authorTotal": "{count} reportes en total",
+      "authorActioned": "{count} con acción",
+      "authorSanctions": "{count} sanciones",
+      "reasons": "Motivos",
+      "dismiss": "Descartar",
+      "hide": "Ocultar",
+      "unhide": "Restaurar",
+      "sanction": "Sancionar",
+      "prev": "Anterior",
+      "next": "Siguiente",
+      "pageOf": "{from}–{to} de {total}",
+      "cancel": "Cancelar",
+      "working": "Aplicando…",
+      "confirmAction": "Confirmar",
+      "confirm": {
+        "dismiss": "Descartar los reportes",
+        "hide": "Ocultar el contenido",
+        "unhide": "Restaurar el contenido",
+        "sanction": "Sancionar al autor"
+      },
+      "done": {
+        "dismiss": "Reportes descartados",
+        "hide": "Contenido oculto",
+        "unhide": "Contenido restaurado",
+        "sanction": "Sanción aplicada"
+      },
+      "reasonLabel": "Motivo",
+      "reasonHint": "Queda registrado en la auditoría. Escríbelo para quien lo lea dentro de seis meses.",
+      "banDays": "Días",
+      "banDaysHint": "Cuánto dura la restricción para publicar.",
+      "banPermanent": "Sin fecha de fin"
+    },
+    "audit": {
+      "title": "Auditoría",
+      "desc": "Registro de cambios realizados por administradores.",
+      "logs": "Registros de auditoría",
+      "loadFailed": "No se ha podido cargar los registros de auditoría.",
+      "emptyTitle": "Sin registros",
+      "emptyLead": "No hay cambios registrados en el período seleccionado.",
+      "colAction": "Acción",
+      "colSubject": "Sujeto",
+      "colActor": "Realizado por",
+      "colTime": "Fecha y hora",
+      "colMetadata": "Detalles",
+      "filterSubjectType": "Tipo",
+      "noActor": "Sistema",
+      "pagination": "{from}–{to} de {total}",
+      "loadMore": "Cargar más"
+    }
+  },
+  "tournaments": {
+    "title": "Torneos",
+    "subtitle": "Crea y gestiona torneos de la comunidad",
+    "notFound": "Torneo no encontrado.",
+    "back": "Volver",
+    "viewPage": "Ver página",
+    "participants": "Participantes",
+    "checkIn": "Check-in",
+    "matches": "Partidas",
+    "phase": "Fase",
+    "round": "Ronda",
+    "champion": "Campeón",
+    "openReg": "Abrir inscripción",
+    "closeCheckIn": "Cerrar check-in",
+    "openCheckIn": "Abrir check-in",
+    "closeReg": "Cerrar inscripción",
+    "colSeed": "#",
+    "colParticipant": "Participante",
+    "colEntry": "Entrada",
+    "colStatus": "Estado",
+    "colVerified": "Verificación",
+    "colActions": "Acciones",
+    "guestName": "Invitado sin cuenta…",
+    "entryTeam": "Equipo",
+    "remove": "Quitar",
+    "noEntrants": "Todavía no hay participantes",
+    "tabOverview": "Resumen",
+    "tabConfig": "Configuración",
+    "tabParticipants": "Participantes",
+    "tabMatches": "Partidas",
+    "stage": {
+      "draft": "Borrador",
+      "registration": "Inscripción",
+      "live": "En juego",
+      "completed": "Finalizado"
+    },
+    "statusLabel": {
+      "draft": "Borrador",
+      "registration": "Inscripción abierta",
+      "live": "En juego",
+      "completed": "Finalizado",
+      "cancelled": "Cancelado"
+    },
+    "next": {
+      "report": "Reportar resultados ({count})",
+      "reopen": "Reabrir como borrador"
+    },
+    "attention": {
+      "title": "Atención",
+      "clear": "Todo en orden: nada requiere tu intervención ahora mismo.",
+      "regInconsistent": "La inscripción figura como abierta, pero el torneo sigue en borrador: nadie puede inscribirse.",
+      "missingSteps": "{count, plural, one {# inscrito no ha completado} other {# inscritos no han completado}} los pasos de entrada y {count, plural, one {quedará} other {quedarán}} fuera al cerrar el cupo.",
+      "droppedReadmittable": "{count, plural, one {# participante quedó} other {# participantes quedaron}} fuera del cupo. Se puede readmitir hasta que se genere el cuadro.",
+      "deadlinePassedUnresolved": "El cierre del cupo ya ha pasado y el cupo sigue abierto.",
+      "deadlineSoon": "El cupo se cierra en {hours, plural, one {# hora} other {# horas}}.",
+      "startSoonCheckInClosed": "El torneo empieza en {hours, plural, one {# hora} other {# horas}} y el check-in sigue cerrado.",
+      "disputed": "{count, plural, one {# partida está} other {# partidas están}} en disputa.",
+      "judgeCalls": "{count, plural, one {# mesa ha} other {# mesas han}} pedido juez.",
+      "draftBracketUnpublished": "Hay un cuadro generado como borrador que los jugadores aún no ven.",
+      "go": {
+        "openReg": "Abrir inscripción",
+        "publish": "Publicar",
+        "matches": "Ver partidas",
+        "participants": "Ver participantes",
+        "resolve": "Cerrar cupo",
+        "openCheckIn": "Abrir check-in"
+      }
+    },
+    "windows": {
+      "title": "Ventanas",
+      "fieldHint": "Cerrar el cupo deja fuera a quien no haya completado la entrada. Es definitivo."
+    },
+    "entered": "Entrados",
+    "noTeam": "Sin equipo",
+    "groupIdentity": "Identidad",
+    "groupRules": "Formato y reglas",
+    "groupEntry": "Inscripción y entrada",
+    "groupDates": "Fechas",
+    "teamsheetVisibilityHint": "Las hojas solo se revelan cuando el torneo empieza.",
+    "entryDeadlineHint": "Al llegar, el cupo se cierra solo.",
+    "cancelTournament": "Cancelar torneo",
+    "confirmCancel": "¿Cancelar «{name}»? Los jugadores dejarán de verlo como activo. Se puede reabrir como borrador si no se ha jugado nada.",
+    "confirmCancelTitle": "Cancelar torneo",
+    "tournamentCancelled": "Torneo cancelado",
+    "dangerCancelHint": "Lo retira del calendario sin borrar nada. Reversible mientras no exista cuadro.",
+    "dangerDeleteHint": "Borra el torneo, sus inscripciones y sus partidas. No se puede deshacer.",
+    "confirmFinalizeTitle": "Finalizar torneo",
+    "confirmDeleteTitle": "Eliminar torneo",
+    "confirmResolveTitle": "Cerrar el cupo",
+    "matchesEmptyTitle": "Aún no hay cuadro",
+    "matchesEmpty": "Genera el cuadro para empezar a reportar resultados. Antes, revisa en Resumen quién quedaría fuera.",
+    "bracketTitle": "Cuadro y clasificación",
+    "pendingTitle": "Pendientes de reportar",
+    "resultsTitle": "Resultados",
+    "fieldLabel": "Cupo",
+    "fieldOpen": "Abierto",
+    "fieldClosed": "Cerrado",
+    "generateTitle": "Generar el cuadro",
+    "loadingPreview": "Calculando el reparto…",
+    "readmit": "Readmitir",
+    "judgeRequested": "{count} mesa(s) han pedido juez",
+    "teamsheetVisibility": "Visibilidad de las hojas",
+    "teamsheetVisPrivate": "Privadas (solo rival y organización)",
+    "teamsheetVisParticipants": "Abiertas a los participantes",
+    "teamsheetVisPublic": "Públicas",
+    "readmitted": "Participante readmitido",
+    "gapTeamsheet": "falta equipo",
+    "gapCheckIn": "falta check-in",
+    "regNowOpen": "Inscripción abierta",
+    "regNowClosed": "Inscripción cerrada",
+    "resolveField": "Cerrar cupo",
+    "confirmResolve": "Se cerrará el cupo: {entered} participantes entran y {dropped} quedan fuera por no completar los pasos. El cuadro no se genera todavía. ¿Continuar?",
+    "fieldResolved": "Cupo cerrado · {dropped} fuera",
+    "stageDanger": "Zona de riesgo",
+    "generate": "Generar",
+    "generateRound": "Generar ronda {done}/{total}",
+    "generateDraft": "Generar (borrador)",
+    "publish": "Publicar",
+    "advancePhase": "Avanzar fase",
+    "seeding": "Seeding",
+    "seedAsSeeded": "Por seed",
+    "seedRandom": "Aleatorio",
+    "seedAsAdded": "Orden de alta",
+    "onlyCheckedIn": "Solo con check-in",
+    "finalize": "Finalizar",
+    "delete": "Eliminar",
+    "edit": "Editar",
+    "name": "Nombre",
+    "banner": "Banner (URL)",
+    "bestOf": "Al mejor de (BO)",
+    "maxParticipants": "Máx. participantes",
+    "autoVerify": "Auto-verificación (min · vacío = 10)",
+    "registration": "Inscripción",
+    "regOpen": "Abierta",
+    "regClosed": "Cerrada",
+    "startDate": "Inicio",
+    "endDate": "Fin",
+    "description": "Descripción",
+    "rules": "Reglas",
+    "prizes": "Premios",
+    "prizesPlaceholder": "1º — 50€\n2º — 25€",
+    "saveChanges": "Guardar cambios",
+    "newTournament": "Nuevo torneo",
+    "format": "Formato",
+    "competitorType": "Tipo de competidor",
+    "metric": "Métrica",
+    "unit": "Unidad",
+    "groupCount": "Nº de grupos",
+    "advancePerGroup": "Clasifican por grupo",
+    "maxParticipantsOpt": "Máx. participantes (opcional)",
+    "createTournament": "Crear torneo",
+    "noTournaments": "No hay torneos.",
+    "addRegisteredUser": "Añadir usuario registrado",
+    "searchByUsername": "Buscar por nombre de usuario…",
+    "add": "Añadir",
+    "guestEntry": "Entrada",
+    "guestManual": "Invitado (nombre manual)",
+    "country": "País",
+    "score": "Score",
+    "status": "Estado",
+    "seed": "Seed",
+    "verified": "verif.",
+    "notVerified": "sin verif.",
+    "phases": "Fases",
+    "phasesHint": "Fases (opcional · vacío = fase única con el formato de arriba)",
+    "vgcPreset": "Preset VGC oficial",
+    "addPhase": "Fase",
+    "noPhases": "Sin fases definidas: se usará el formato de arriba como fase única.",
+    "phaseN": "Fase {n}",
+    "phaseRounds": "Rondas",
+    "phaseGroups": "Nº de grupos",
+    "phaseFinalsBo": "BO de la final (opcional)",
+    "phaseThirdPlace": "Tercer puesto",
+    "phaseYes": "Sí",
+    "phaseNo": "No",
+    "phaseCarry": "Registro previo",
+    "phaseCarryRestart": "Reiniciar",
+    "phaseCarryDrag": "Arrastrar (carry)",
+    "phaseTiebreak": "Desempate",
+    "phaseTiebreakPoints": "Puntos",
+    "phaseTiebreakResistance": "Resistencia",
+    "phaseAdvance": "Avance",
+    "phaseTopN": "Top N",
+    "phaseMaxLosses": "Máx. derrotas",
+    "phaseAdvanceHint": "Avanzan los <b>top N</b> y además <b>todos</b> los que tengan ≤ derrotas — corte asimétrico (byes para los cabezas de serie sobrantes).",
+    "phaseLastHint": "La última fase es la final (sin regla de avance). El torneo se listará como «{format}».",
+    "phaseAppend": "+ Añadir fase",
+    "phaseAdded": "Fase añadida",
+    "phaseConfirmDelete": "¿Eliminar la fase «{name}»?",
+    "phaseDeleted": "Fase eliminada",
+    "cancel": "Cancelar",
+    "save": "Guardar",
+    "phaseUpdated": "Fase actualizada",
+    "roundScheduler": "Horario de la ronda",
+    "schedule": "Programar",
+    "clearSchedule": "Borrar horario",
+    "roundScheduled": "Ronda programada",
+    "scheduleCleared": "Horario borrado",
+    "reportWaiting": "Completa la ronda actual para desbloquear la siguiente.",
+    "reportNone": "No hay partidas listas para reportar.",
+    "reportLocked": "🔒 {count} partida{count, plural, one {} other {s}} en rondas posteriores — se desbloquean al cerrar la ronda actual.",
+    "reportDisputed": "⚠ {count} partida{count, plural, one {} other {s}} en disputa — revisa el chat de mesa y resuelve con el reporte manual.",
+    "correct": "Corregir",
+    "resultRequired": "Introduce el resultado",
+    "confirmFinalize": "¿Finalizar «{name}»? No podrá reabrirse.",
+    "confirmDelete": "¿Eliminar «{name}»? Esta acción no se puede deshacer.",
+    "statusUpdated": "Estado: {status}",
+    "tournamentCreated": "Torneo creado",
+    "tournamentUpdated": "Torneo actualizado",
+    "tournamentDeleted": "Torneo eliminado",
+    "generatedDraft": "Generado (borrador — no público)",
+    "generated": "Generado",
+    "nameRequired": "El nombre es obligatorio",
+    "roundLabel": {
+      "grand": "Gran final",
+      "final": "Final",
+      "semis": "Semifinales",
+      "quarters": "Cuartos",
+      "eighths": "Octavos",
+      "losers": "Perdedores · ronda {n}",
+      "swiss": "Ronda {n}",
+      "league": "Jornada {n}"
+    },
+    "constants": {
+      "advanceRecord": "Récord (≤ derrotas)",
+      "advanceTopN": "Top N",
+      "advanceTopOrRecord": "Top N + récord (unión)",
+      "advanceAll": "Todos avanzan",
+      "participantActive": "Activo",
+      "participantEliminated": "Eliminado",
+      "participantWithdrew": "Retirado",
+      "participantDisqualified": "Descalificado",
+      "vgcDay1": "Día 1 — Suizo",
+      "vgcDay2": "Día 2 — Suizo",
+      "vgcTopCut": "Top Cut",
+      "participantDropped": "Sin entrar"
+    },
+    "teamsheetRequired": "Lista de equipo",
+    "teamsheetOptional": "Opcional",
+    "teamsheetMandatory": "Obligatoria para entrar (VGC)",
+    "entryDeadline": "Cierre del cupo",
+    "confirmEntryCut": "{entered} jugadores han entrado y {dropped} quedarán fuera por no completar el check-in o la lista de equipo. Se puede readmitir a alguien solo hasta que se genere el cuadro. ¿Continuar?",
+    "singular": "torneo",
+    "plural": "torneos",
+    "searchTournaments": "Buscar torneos…",
+    "colName": "Nombre",
+    "colFormat": "Formato",
+    "colEntrants": "Participantes",
+    "colDate": "Fecha de inicio",
+    "manage": "Gestionar",
+    "createTournamentDesc": "Rellena el formulario para añadir un nuevo torneo."
+  },
+  "data": {
+    "editLabel": "Editar",
+    "deleteLabel": "Eliminar",
+    "viewProfile": "Ver perfil",
+    "muteLabel": "Silenciar",
+    "banLabel": "Banear",
+    "statusActive": "Activo",
+    "statusMuted": "Silenciado",
+    "statusBanned": "Baneado",
+    "pipelineReady": "Listo",
+    "pipelineActive": "Activo",
+    "pipelineQueued": "En cola",
+    "from": "desde"
+  },
+  "randomizer": {
+    "title": "Gestor de Randomizer",
+    "desc": "Administra presets de Randomizer, eventos y asignaciones para carreras competitivas.",
+    "eventPanel": {
+      "tabSetup": "Configuración",
+      "tabAssignments": "Asignaciones",
+      "back": "Volver",
+      "cancel": "Cancelar",
+      "confirm": "Confirmar",
+      "loading": "Cargando configuración…",
+      "colRandomizer": "Randomizer",
+      "openPanel": "Configurar randomizer",
+      "statusNone": "Sin configurar",
+      "statusDraft": "Borrador",
+      "statusOpen": "Abierta",
+      "statusClosed": "Cerrada",
+      "statusPublished": "Publicada",
+      "resolvableOk": "Lista para la app: los participantes pueden reclamar y parchear desde la app.",
+      "issueNoPack": "No resoluble desde la app: el evento no tiene ningún pack vinculado.",
+      "issueEventNotActive": "No resoluble desde la app: el evento no está activo.",
+      "issueConfigNotOpen": "No resoluble desde la app: la configuración no está abierta para reclamaciones.",
+      "form": {
+        "packLabel": "Pack de la app",
+        "packHint": "Vincula este evento con la app — los participantes reclaman a través de este pack.",
+        "packPlaceholder": "Selecciona un pack…",
+        "platformLabel": "Plataforma",
+        "romLabel": "ROM base",
+        "romPlaceholder": "Selecciona una ROM…",
+        "presetLabel": "Preset del randomizer",
+        "presetPlaceholder": "Selecciona un preset…",
+        "titleLabel": "Título del juego",
+        "titlePlaceholder": "p. ej. Pokémon Esmeralda Randomlocke",
+        "romHintLabel": "Pista de ROM",
+        "romHintPlaceholder": "p. ej. Pokémon Esmeralda (ESP) v1.0",
+        "optional": "Opcional",
+        "create": "Crear borrador",
+        "save": "Guardar cambios",
+        "errPackRequired": "Selecciona un pack",
+        "errRomRequired": "Selecciona una ROM base",
+        "errPresetRequired": "Selecciona un preset",
+        "errTitleRequired": "Escribe un título de juego",
+        "noPacks": "Aún no hay packs de emulador. Crea uno y actualiza.",
+        "noPacksLink": "Abrir gestión de packs",
+        "noPresets": "Aún no hay presets. Crea uno en el editor y actualiza.",
+        "noPresetsLink": "Abrir editor de presets",
+        "noRomsForPlatform": "No hay ROMs subidas para esta plataforma.",
+        "uploadRom": "Subir una ROM",
+        "refresh": "Actualizar",
+        "created": "Borrador de configuración creado",
+        "updated": "Configuración actualizada",
+        "createError": "No se pudo crear la configuración",
+        "updateError": "No se pudo actualizar la configuración",
+        "loadPacksError": "No se pudieron cargar los packs",
+        "loadPresetsError": "No se pudieron cargar los presets",
+        "loadRomsError": "No se pudieron cargar las ROMs",
+        "cancel": "Cancelar"
+      },
+      "summary": {
+        "title": "Configuración",
+        "pack": "Pack",
+        "rom": "ROM base",
+        "platform": "Plataforma",
+        "gameTitle": "Título del juego",
+        "settingsHash": "SHA-512 de ajustes",
+        "romHash": "SHA-512 de ROM limpia",
+        "notSet": "Sin definir"
+      },
+      "lifecycle": {
+        "open": "Abrir reclamaciones",
+        "close": "Cerrar reclamaciones",
+        "reopen": "Reabrir reclamaciones",
+        "publish": "Publicar resultados",
+        "delete": "Eliminar configuración",
+        "openConfirmTitle": "Abrir reclamaciones",
+        "openConfirmMsg": "¿Abrir «{name}» para reclamaciones? Los participantes podrán reclamar su semilla sellada desde la app.",
+        "closeConfirmTitle": "Cerrar reclamaciones",
+        "closeConfirmMsg": "¿Cerrar «{name}»? No se aceptarán nuevas reclamaciones.",
+        "reopenConfirmTitle": "Reabrir reclamaciones",
+        "reopenConfirmMsg": "¿Reabrir «{name}»? Las reclamaciones se reanudan con los mismos ajustes y ROM fijados.",
+        "publishConfirmTitle": "Publicar resultados",
+        "publishConfirmMsg": "¿Publicar «{name}»? Las semillas y los ajustes pasarán a ser públicos y no se puede deshacer.",
+        "deleteConfirmTitle": "Eliminar configuración",
+        "deleteConfirmMsg": "¿Eliminar la configuración del randomizer de «{name}»? El evento no se ve afectado. Esta acción no se puede deshacer.",
+        "openSuccess": "Configuración abierta",
+        "closeSuccess": "Configuración cerrada",
+        "reopenSuccess": "Configuración reabierta",
+        "publishSuccess": "Configuración publicada",
+        "deleteSuccess": "Configuración eliminada",
+        "openError": "No se pudo abrir la configuración",
+        "closeError": "No se pudo cerrar la configuración",
+        "reopenError": "No se pudo reabrir la configuración",
+        "publishError": "No se pudo publicar la configuración",
+        "deleteError": "No se pudo eliminar la configuración"
+      },
+      "assignments": {
+        "colParticipant": "Participante",
+        "colStatus": "Estado",
+        "colSealed": "Sellada",
+        "colOutputHash": "Hash de salida",
+        "colActions": "Acciones",
+        "viewLog": "Ver registro",
+        "judgeLog": "Registro del juez",
+        "close": "Cerrar",
+        "empty": "Aún no hay asignaciones",
+        "emptyDesc": "Las asignaciones aparecen cuando los participantes reclaman su semilla desde la app.",
+        "loading": "Cargando asignaciones…",
+        "errorLoading": "No se pudieron cargar las asignaciones",
+        "errorLoadingLog": "No se pudo cargar el registro",
+        "unknownError": "Error desconocido",
+        "statusPending": "Pendiente",
+        "statusClaimed": "Reclamada",
+        "statusPatched": "Parcheada",
+        "statusVerified": "Verificada"
+      },
+      "empty": {
+        "title": "Sin randomizer",
+        "lead": "Este evento no tiene una configuración de randomizer. Añádela solo si es un randomlocke: los participantes recibirán una semilla sellada que parchearán desde la app.",
+        "add": "Añadir randomizer"
+      }
+    },
+    "tabs": {
+      "traits": "Rasgos",
+      "starters": "Iniciales/Estáticos/Intercambios",
+      "moves": "Movimientos",
+      "foes": "Rivales",
+      "wild": "Salvajes",
+      "tmhm": "MT/MO/Tutores",
+      "items": "Objetos",
+      "types": "Tipos",
+      "graphics": "Gráficos",
+      "misc": "Ajustes varios"
+    },
+    "chrome": {
+      "presets": "Presets",
+      "editor": "Editor",
+      "roms": "ROMs",
+      "events": "Eventos",
+      "loadPreset": "Cargar preset…",
+      "newPreset": "Nuevo preset",
+      "importRnqs": "Importar .rnqs",
+      "exportRnqs": "Exportar .rnqs",
+      "save": "Guardar",
+      "cancel": "Cancelar",
+      "dryRun": "Dry-run",
+      "gameSelector": "Selector de juego",
+      "selectGame": "Selecciona un juego…",
+      "generalOptions": "Opciones generales",
+      "limitPokemon": "Limitar Pokémon",
+      "banIrregularAltFormes": "Prohibir formas alternativas irregulares",
+      "banPrematureEvos": "Prohibir evoluciones prematuras",
+      "randomizeIntroMon": "Aleatorizar Pokémon intro",
+      "raceMode": "Modo carrera",
+      "limitPokemonModal": "Configuración de Límite Pokémon",
+      "limitPokemonDesc": "Selecciona generaciones y restricciones",
+      "dryRunDropZone": "Arrastra aquí .gba/.nds ROM",
+      "limitPokemonSub": "Usar solo Pokémon de las generaciones seleccionadas",
+      "banIrregularAltFormesSub": "Evitar formas alternativas irregulares",
+      "banPrematureEvosSub": "Evitar evoluciones prematuras",
+      "randomizeIntroMonSub": "Aleatorizar el Pokémon de la intro",
+      "raceModeSub": "Activar modo carrera (determinista, sin registro de spoilers)",
+      "loadingPresets": "Cargando presets…",
+      "searchPresets": "Buscar presets…",
+      "noPresets": "Sin presets",
+      "noPresetsDesc": "Crea o importa un preset para comenzar",
+      "deleteConfirmTitle": "Eliminar preset",
+      "deleteConfirmMsg": "¿Eliminar «{name}»? Esta acción no se puede deshacer.",
+      "confirmDelete": "Eliminar",
+      "load": "Cargar",
+      "presetDeleted": "Preset eliminado",
+      "deleteError": "Error al eliminar preset",
+      "errorLoadingPresets": "Error al cargar presets",
+      "refresh": "Actualizar",
+      "validationError": "Error de validación",
+      "dirty": "Cambios sin guardar",
+      "savePreset": "Guardar preset",
+      "namePlaceholder": "Nombre del preset",
+      "descriptionPlaceholder": "Descripción (opcional)",
+      "presetSaved": "Preset guardado",
+      "saveError": "No se pudo guardar el preset",
+      "cpgStub": "Gráficos de jugador personalizado — próximamente.",
+      "reasonRequires": "Requiere {setting}",
+      "on": "Activado",
+      "off": "Desactivado",
+      "miscOn": "{count} activados",
+      "reset": "Restablecer",
+      "resetPanel": "Restablecer esta sección a los valores por defecto",
+      "resetField": "Restablecer al valor por defecto",
+      "resetAll": "Restablecer todo",
+      "searchAll": "Buscar en todos los ajustes…",
+      "searchMatches": "{count, plural, =0 {ajustes coinciden} one {ajuste coincide} other {ajustes coinciden}}",
+      "searchNoResults": "Ningún ajuste coincide con tu búsqueda.",
+      "categories": "Categorías",
+      "changes": "Cambios",
+      "close": "Cerrar",
+      "summaryEmpty": "Sin cambios todavía. Todo está en los valores originales del juego.",
+      "view": "Vista",
+      "layout": "Diseño",
+      "density": "Densidad",
+      "layoutRail": "Barra",
+      "layoutTabs": "Pestañas",
+      "layoutDetail": "Maestro-detalle",
+      "layoutScroll": "Desplazamiento",
+      "comfortable": "Cómodo",
+      "compact": "Compacto",
+      "quickApply": "Aplicar preset…",
+      "seedPlaceholder": "Semilla (opcional)",
+      "rollSeed": "Generar una semilla aleatoria",
+      "randomizeAll": "Aleatorizar todo",
+      "randomizeAllDone": "Se aplicó una distribución aleatoria equilibrada",
+      "summary": "Resumen",
+      "run": "Ejecutar",
+      "presetApplied": "Se aplicó «{name}»",
+      "saveBeforeRun": "Guarda un preset primero y luego ejecútalo.",
+      "settingsChanged": "{count, plural, one {# ajuste cambiado respecto a los valores por defecto} other {# ajustes cambiados respecto a los valores por defecto}}",
+      "presetNameLabel": "Nombre del preset",
+      "presetDescLabel": "Descripción (opcional)",
+      "gameScope": "Ámbito de juego",
+      "allGames": "Todos los juegos",
+      "nSettings": "{count, plural, one {# ajuste} other {# ajustes}}",
+      "delete": "Eliminar",
+      "exportError": "Error al exportar"
+    },
+    "quick": {
+      "title": "Randomizar ROM",
+      "run": "Randomizar",
+      "running": "Randomizando…",
+      "dropZone": "Elige una ROM .gba/.nds",
+      "selectRom": "Selecciona una ROM primero",
+      "platform": "Plataforma",
+      "seed": "Semilla",
+      "seedHint": "Opcional",
+      "seedPlaceholder": "Aleatoria si se deja vacío",
+      "cancel": "Cancelar",
+      "done": "ROM randomizada descargada",
+      "error": "Falló la randomización"
+    },
+    "panels": {
+      "baseStatistics": "Estadísticas Base de Pokémon",
+      "baseStatisticsMode": "Modo Estadísticas Base",
+      "bstMode": "Modo BST",
+      "types": "Tipos de Pokémon",
+      "typesMode": "Modo Tipos de Especie",
+      "abilities": "Habilidades de Pokémon",
+      "abilitiesMode": "Modo Habilidades",
+      "evolutions": "Evoluciones de Pokémon",
+      "evolutionsMode": "Modo Evoluciones",
+      "expCurves": "Curvas de Experiencia",
+      "expCurveMode": "Modo Curva de Experiencia",
+      "pokemonPalettes": "Paletas de Pokémon",
+      "pokemonPalettesMode": "Modo Paletas de Pokémon",
+      "customPlayerGraphics": "Gráficos de Jugador Personalizados",
+      "moveData": "Datos de Movimientos",
+      "pokemonMovesets": "Movesets de Pokémon",
+      "pokemonMovesetsMode": "Modo de Movesets",
+      "wildPokemon": "Pokémon Salvaje",
+      "wildTypeRestrictions": "Restricciones de Tipo",
+      "wildTypeRestrictionsMode": "Modo de Restricción de Tipo",
+      "encounterGrouping": "Pokémon Salvaje — Agrupación",
+      "encounterGroupingMode": "Modo de Agrupación de Encuentros",
+      "evolutionRestrictions": "Restricciones de Evolución",
+      "evolutionRestrictionsMode": "Modo de Restricciones de Evolución",
+      "wildCatchLevel": "Pokémon Salvaje — Captura y Nivel",
+      "tmMoves": "Movimientos de MT",
+      "tmMovesMode": "Modo de Movimientos de MT",
+      "tmHmCompatibility": "Compatibilidad MT/HM",
+      "tmHmCompatibilityMode": "Modo de Compatibilidad MT/HM",
+      "tutorMoves": "Movimientos de Tutor",
+      "tutorMovesMode": "Modo de Movimientos de Tutor",
+      "tutorMovesCompatibility": "Compatibilidad de Tutor",
+      "tutorMovesCompatibilityMode": "Modo de Compatibilidad de Tutor",
+      "typeEffectiveness": "Efectividad de Tipos",
+      "typeEffectivenessMode": "Modo de Efectividad de Tipos",
+      "miscTweaks": "Ajustes Varios",
+      "starterPokemon": "Pokémon Iniciales",
+      "starterMode": "Modo de Iniciales",
+      "typeRestrictions": "Restricciones de Tipo",
+      "typeRestrictionsMode": "Modo de Restricciones de Tipo",
+      "starterModifiers": "Modificadores de Iniciales",
+      "staticPokemon": "Pokémon Estáticos",
+      "staticPokemonMode": "Modo de Pokémon Estáticos",
+      "inGameTrades": "Intercambios del Juego",
+      "inGameTradesMode": "Modo de Intercambios del Juego",
+      "trainerPokemon": "Pokémon de Entrenadores",
+      "battleStyle": "Estilo de Combate",
+      "battleStyleMode": "Modo de Estilo de Combate",
+      "totemPokemon": "Pokémon Tótem / Aliados / Auras",
+      "totemMode": "Modo de Pokémon Tótem",
+      "allyMode": "Modo de Pokémon Aliado",
+      "auraMode": "Modo de Aura",
+      "fieldItems": "Objetos de Campo",
+      "fieldItemsMode": "Modo de Objetos de Campo",
+      "specialShopItems": "Objetos de Tiendas Especiales",
+      "specialShopItemsMode": "Modo de Objetos de Tiendas Especiales",
+      "shopItems": "Objetos de Tiendas",
+      "pickupItems": "Objetos de Recogida",
+      "pickupItemsMode": "Modo de Objetos de Recogida"
+    },
+    "opt": {
+      "limitPokemon": {
+        "label": "Limitar Pokémon",
+        "tip": "Usar solo Pokémon de las generaciones seleccionadas"
+      },
+      "banIrregularAltFormes": {
+        "label": "Prohibir formas alternativas irregulares",
+        "tip": "Evitar que aparezcan formas alternativas irregulares"
+      },
+      "banPrematureEvos": {
+        "label": "Prohibir evoluciones prematuras",
+        "tip": "Evitar que aparezcan Pokémon evolucionados antes de su nivel de evolución"
+      },
+      "randomizeIntroMon": {
+        "label": "Aleatorizar Pokémon de la intro",
+        "tip": "Aleatorizar el Pokémon que aparece en la intro del juego"
+      },
+      "raceMode": {
+        "label": "Modo carrera",
+        "tip": "Semilla determinista sin registro de spoilers: todos compiten con la misma ROM"
+      },
+      "baseStatisticsMod": {
+        "UNCHANGED": "Sin cambios",
+        "SHUFFLE": "Barajar",
+        "RANDOM": "Aleatorio"
+      },
+      "bstMod": {
+        "UNCHANGED": "Sin cambios",
+        "RANDOM_BUFF_NERF": "Buff/Nerf Aleatorio",
+        "SHUFFLE": "Barajar",
+        "RANDOM": "Aleatorio"
+      },
+      "baseStatsFollowEvolutions": {
+        "label": "Estadísticas Base Siguen Evoluciones",
+        "tip": "Hacer que las estadísticas de evolución sigan los cambios de estadísticas base"
+      },
+      "baseStatsFollowMegaEvolutions": {
+        "label": "Estadísticas Base Siguen Megaevoluciones",
+        "tip": "Hacer que las estadísticas de megaevolución sigan los cambios de estadísticas base"
+      },
+      "assignEvoStatsRandomly": {
+        "label": "Asignar Estadísticas de Evolución Aleatoriamente",
+        "tip": "Asignar aleatoriamente estadísticas para formas evolucionadas"
+      },
+      "updateBaseStats": {
+        "label": "Actualizar Estadísticas Base",
+        "tip": "Actualizar estadísticas base a una generación específica"
+      },
+      "updateBaseStatsToGeneration": {
+        "label": "Actualizar Estadísticas Base a Generación",
+        "tip": "Selecciona la generación objetivo para las actualizaciones de estadísticas base"
+      },
+      "bstFollowEvolutions": {
+        "label": "BST Sigue Evoluciones",
+        "tip": "Hacer que los cambios de BST de evolución sigan las estadísticas de evolución"
+      },
+      "bstShuffleSwapLegendaries": {
+        "label": "BST Barajar Intercambiar Legendarios",
+        "tip": "Tratar legendarios especialmente durante el barajado de BST"
+      },
+      "speciesTypesMod": {
+        "UNCHANGED": "Sin cambios",
+        "RANDOM_FOLLOW_EVOLUTIONS": "Aleatorio Siguiendo Evoluciones",
+        "COMPLETELY_RANDOM": "Completamente Aleatorio"
+      },
+      "typesFollowMegaEvolutions": {
+        "label": "Tipos Siguen Megaevoluciones",
+        "tip": "Hacer que los tipos de megaevolución sigan los tipos base"
+      },
+      "dualTypeOnly": {
+        "label": "Solo Tipo Dual",
+        "tip": "Permitir solo pokémon de tipo dual"
+      },
+      "abilitiesMod": {
+        "UNCHANGED": "Sin cambios",
+        "RANDOMIZE": "Aleatorizar"
+      },
+      "allowWonderGuard": {
+        "label": "Permitir Manto Espectral",
+        "tip": "Permitir la habilidad Manto Espectral en la aleatorización"
+      },
+      "banBadAbilities": {
+        "label": "Prohibir Habilidades Malas",
+        "tip": "Prevenir que se asignen habilidades débiles"
+      },
+      "banTrappingAbilities": {
+        "label": "Prohibir Habilidades de Atrapamiento",
+        "tip": "Prevenir habilidades de atrapamiento como Mirada Malvada"
+      },
+      "banNegativeAbilities": {
+        "label": "Prohibir Habilidades Negativas",
+        "tip": "Prevenir habilidades con efectos negativos"
+      },
+      "weighDuplicateAbilitiesTogether": {
+        "label": "Ponderar Habilidades Duplicadas Juntas",
+        "tip": "Tratar habilidades duplicadas como una opción"
+      },
+      "abilitiesFollowEvolutions": {
+        "label": "Habilidades Siguen Evoluciones",
+        "tip": "Hacer que las habilidades de evolución sigan las habilidades base"
+      },
+      "abilitiesFollowMegaEvolutions": {
+        "label": "Habilidades Siguen Megaevoluciones",
+        "tip": "Hacer que las habilidades de megaevolución sigan las habilidades base"
+      },
+      "evolutionsMod": {
+        "UNCHANGED": "Sin cambios",
+        "RANDOM": "Aleatorio",
+        "RANDOM_EVERY_LEVEL": "Aleatorio Cada Nivel"
+      },
+      "evosAllowAltFormes": {
+        "label": "Evoluciones Permiten Formas Alternativas",
+        "tip": "Permitir formas alternativas en cadenas de evolución"
+      },
+      "evosForceChange": {
+        "label": "Evoluciones Fuerzan Cambio",
+        "tip": "Forzar que todos los pokémon tengan formas evolucionadas diferentes"
+      },
+      "changeImpossibleEvolutions": {
+        "label": "Cambiar Evoluciones Imposibles",
+        "tip": "Reemplazar evoluciones imposibles con alternativas"
+      },
+      "makeEvolutionsEasier": {
+        "label": "Hacer Evoluciones Más Fáciles",
+        "tip": "Reducir los requisitos de evolución"
+      },
+      "evosMaxThreeStages": {
+        "label": "Evoluciones Máximo Tres Etapas",
+        "tip": "Limitar cadenas de evolución a máximo 3 etapas"
+      },
+      "evosForceGrowth": {
+        "label": "Evoluciones Fuerzan Crecimiento",
+        "tip": "Forzar crecimiento de evolución en formas aleatorizadas"
+      },
+      "evosNoConvergence": {
+        "label": "Evoluciones Sin Convergencia",
+        "tip": "Prevenir que múltiples pokémon evolucionen a la misma forma"
+      },
+      "evosSameTyping": {
+        "label": "Evoluciones Mismo Tipado",
+        "tip": "Mantener tipos de evolución similares a las formas base"
+      },
+      "evosSimilarStrength": {
+        "label": "Evoluciones Fuerza Similar",
+        "tip": "Mantener estadísticas de evolución similares a las estadísticas base"
+      },
+      "removeTimeBasedEvolutions": {
+        "label": "Eliminar Evoluciones Basadas en Tiempo",
+        "tip": "Reemplazar evoluciones basadas en tiempo con alternativas"
+      },
+      "adjustEvolutionLevels": {
+        "label": "Ajustar Niveles de Evolución",
+        "tip": "Aleatorizar requisitos de nivel de evolución"
+      },
+      "expCurveMod": {
+        "LEGENDARIES": "Legendarios",
+        "STRONG_LEGENDARIES": "Legendarios Fuertes",
+        "ALL": "Todos"
+      },
+      "standardizeEXPCurves": {
+        "label": "Estandarizar Curvas de Experiencia",
+        "tip": "Usar una única curva de experiencia para los pokémon seleccionados"
+      },
+      "selectedEXPCurve": {
+        "label": "Curva de Experiencia Seleccionada",
+        "tip": "Elige qué curva de experiencia estandarizar"
+      },
+      "generations": {
+        "gen1": "Generación 1",
+        "gen2": "Generación 2",
+        "gen3": "Generación 3",
+        "gen4": "Generación 4",
+        "gen5": "Generación 5",
+        "gen6": "Generación 6",
+        "gen7": "Generación 7",
+        "gen8": "Generación 8",
+        "gen9": "Generación 9"
+      },
+      "expCurves": {
+        "MEDIUM_FAST": "Medio Rápido",
+        "MEDIUM_SLOW": "Medio Lento",
+        "SLOW": "Lento",
+        "FAST": "Rápido",
+        "ERRATIC": "Errático",
+        "FLUCTUATING": "Fluctuante"
+      },
+      "pokemonPalettesMod": {
+        "UNCHANGED": "Sin cambios",
+        "RANDOM": "Aleatorio"
+      },
+      "pokemonPalettesFollowTypes": {
+        "label": "Seguir Tipos",
+        "tip": "Cuando se selecciona, los colores de Pokémon dependerán del tipo. Por ejemplo, un Bulbasaur de tipo Fuego podría ser rojo, y un Groudon de tipo Planta podría ser verde."
+      },
+      "pokemonPalettesFollowEvolutions": {
+        "label": "Seguir Evoluciones",
+        "tip": "Cada especie de Pokémon tendrá colores similares a los que evoluciona hacia/desde. Cuando las evoluciones son aleatorizadas, los Pokémon obtienen colores similares a sus nuevas evoluciones/preevoluciones."
+      },
+      "pokemonPalettesShinyFromNormal": {
+        "label": "Shiny desde Normal",
+        "tip": "Los colores brillantes de cada especie de Pokémon se convierten en los colores que normalmente tendría, si las paletas no fueran aleatorizadas."
+      },
+      "randomizeMovePowers": {
+        "label": "Aleatorizar Poder del Movimiento",
+        "tip": "Aleatorizar el poder de movimientos dañinos entre 20 y 150."
+      },
+      "randomizeMoveAccuracies": {
+        "label": "Aleatorizar Precisión del Movimiento",
+        "tip": "Aleatorizar precisión de movimientos con restricciones para evitar movimientos rotos."
+      },
+      "randomizeMovePPs": {
+        "label": "Aleatorizar PP del Movimiento",
+        "tip": "Aleatorizar el PP de cada movimiento en múltiplos de 5 (5-40)."
+      },
+      "randomizeMoveTypes": {
+        "label": "Aleatorizar Tipos de Movimiento",
+        "tip": "Aleatorizar el tipo de la mayoría de movimientos."
+      },
+      "randomizeMoveNames": {
+        "label": "Aleatorizar Nombres de Movimientos",
+        "tip": "Aleatorizar nombres de movimientos basados en su tipo (solo Gen 3+)."
+      },
+      "randomizeMoveCategory": {
+        "label": "Aleatorizar Categoría de Movimiento",
+        "tip": "Aleatorizar la categoría de movimientos dañinos entre Físico y Especial (Gen 4+)."
+      },
+      "updateMoves": {
+        "label": "Actualizar Movimientos a Generación",
+        "tip": "Actualizar estadísticas de movimientos a sus valores en la generación seleccionada."
+      },
+      "updateMovesToGeneration": {
+        "label": "Generación",
+        "tip": "Selecciona la generación para actualizar estadísticas de movimientos."
+      },
+      "startWithGuaranteedMoves": {
+        "label": "Movimientos Garantizados en Nivel 1",
+        "tip": "Cada Pokémon obtiene una cantidad garantizada de movimientos en nivel 1; establece el contador con el deslizador."
+      },
+      "guaranteedMoveCount": {
+        "label": "Cantidad de Movimientos Garantizados",
+        "tip": "Número de movimientos garantizados en nivel 1 (1-4; 4 = moveset completo)."
+      },
+      "reorderDamagingMoves": {
+        "label": "Reordenar Movimientos Dañinos",
+        "tip": "Reordena los movimientos para que los menos poderosos se aprendan antes que los poderosos."
+      },
+      "blockBrokenMovesetMoves": {
+        "label": "Sin Movimientos Rotos",
+        "tip": "Batea movimientos que pueden romper el juego de los movesets aleatorios."
+      },
+      "movesetsForceGoodDamaging": {
+        "label": "Forzar % de Movimientos Dañinos Buenos",
+        "tip": "Fuerza un porcentaje de movesets aleatorios para incluir buenos movimientos dañinos."
+      },
+      "movesetsGoodDamagingPercent": {
+        "label": "% Dañinos Buenos",
+        "tip": "Porcentaje de movimientos forzados a ser buenos movimientos dañinos."
+      },
+      "evolutionMovesForAll": {
+        "label": "Movimientos de Evolución para Todos",
+        "tip": "Cada Pokémon aprende un movimiento al evolucionar."
+      },
+      "movesetsMod": {
+        "UNCHANGED": "Sin cambios",
+        "RANDOM_PREFER_SAME_TYPE": "Aleatorio (prefiriendo mismo tipo)",
+        "COMPLETELY_RANDOM": "Completamente aleatorio",
+        "METRONOME_ONLY": "Solo Metronoma"
+      },
+      "randomizeWildPokemon": {
+        "label": "Randomizar Pokémon Salvajes",
+        "tip": "Determina si se deben randomizar los encuentros de Pokémon salvajes."
+      },
+      "useTimeBasedEncounters": {
+        "label": "Usar Encuentros Basados en Tiempo",
+        "tip": "Afecta a juegos que tienen estaciones o encuentros de mañana/día/noche. Si está marcado, cada uno de estos conjuntos se tratará como un área separada. Si no está marcado, la mañana/día/noche y todas las estaciones usarán los mismos datos de encuentro."
+      },
+      "blockWildLegendaries": {
+        "label": "No Usar Legendarios",
+        "tip": "Evita que Pokémon legendarios aparezcan como encuentros salvajes."
+      },
+      "randomizeWildPokemonHeldItems": {
+        "label": "Randomizar Objetos Sostenidos",
+        "tip": "Randomizar los objetos sostenidos por Pokémon salvajes, incluyendo si pueden tener uno o no."
+      },
+      "banBadRandomWildPokemonHeldItems": {
+        "label": "Prohibir Objetos Malos",
+        "tip": "Eliminar objetos 'malos' que no hacen mucho del conjunto de posibles objetos aleatorios para Pokémon salvajes, como bayas y cartas."
+      },
+      "allowWildAltFormes": {
+        "label": "Permitir Formas Alternativas",
+        "tip": "Permitir que formas alternativas de Pokémon, como las diversas formas de Rotom o Deoxys, aparezcan como Pokémon salvajes."
+      },
+      "keepWildTypeThemes": {
+        "label": "Mantener Temas de Conjunto/Zona",
+        "tip": "Todos los conjuntos de encuentros que originalmente tenían un tema de tipo mantendrán ese tema de tipo."
+      },
+      "splitWildZoneByEncounterTypes": {
+        "label": "Dividir por Tipos de Encuentro",
+        "tip": "Dividir el juego, mapa o ubicación por tipos de encuentro, como caminata, surf, pesca y golpe de roca."
+      },
+      "keepWildEvolutionFamilies": {
+        "label": "Mantener Relaciones",
+        "tip": "Si múltiples Pokémon relacionados por evolución aparecen en la misma zona, sus reemplazos también estarán relacionados de la misma manera."
+      },
+      "useMinimumCatchRate": {
+        "label": "Establecer Tasa de Captura Mínima",
+        "tip": "Si está seleccionado, cada Pokémon en el juego con una tasa de captura inferior a cierto nivel tendrá su tasa de captura aumentada."
+      },
+      "minimumCatchRateLevel": {
+        "label": "Nivel de Tasa de Captura",
+        "tip": "Selecciona el nivel de tasa de captura mínima: Nivel 1 (Normal ~10-18%), Nivel 2 (Mejorado ~17-26%), Nivel 3 (Super ~27-37%), Nivel 4 (Ultra ~34-44%), o Nivel 5 (Garantizado)."
+      },
+      "wildLevelsModified": {
+        "label": "Modificador de Nivel por Porcentaje",
+        "tip": "Aplicar un modificador de nivel basado en porcentaje para cada Pokémon salvaje en el juego."
+      },
+      "wildLevelModifier": {
+        "label": "Modificador de Nivel %",
+        "tip": "Ajustar los niveles de Pokémon salvajes por este porcentaje (p. ej., -50% a +50%)."
+      },
+      "catchEmAllEncounters": {
+        "label": "Modo Atrapalos Todos",
+        "tip": "Cada Pokémon aleatorio elegido para reemplazar un encuentro será uno que no haya sido elegido antes. Una vez que se haya elegido cada Pokémon una vez, cualquier Pokémon puede ser elegido."
+      },
+      "similarStrengthEncounters": {
+        "label": "Fortaleza Similar",
+        "tip": "El Pokémon aleatorio que reemplaza cada Pokémon será de poder similar al original."
+      },
+      "balanceShakingGrass": {
+        "label": "Equilibrar Encuentros de Bajo Nivel",
+        "tip": "Establecer un límite superior para el total de estadísticas base de Pokémon salvajes basado en su nivel al usar la configuración de Fortaleza Similar."
+      },
+      "wildPokemonTypeMod": {
+        "NONE": "Ninguno",
+        "KEEP_PRIMARY": "Mantener Tipo Primario",
+        "RANDOM_THEMES": "Temas de Zona Aleatorios"
+      },
+      "wildPokemonZoneMod": {
+        "NONE": "Máximo Posible",
+        "GAME": "1 En Todo el Juego",
+        "NAMED_LOCATION": "1 Por Ubicación Nombrada",
+        "MAP": "1 Por Mapa",
+        "ENCOUNTER_SET": "1 Por Conjunto de Encuentro"
+      },
+      "wildPokemonEvolutionMod": {
+        "NONE": "Ninguno",
+        "BASIC_ONLY": "Solo Pokémon Básicos",
+        "KEEP_STAGE": "Mismo Estadio de Evolución"
+      },
+      "tmsMod": {
+        "UNCHANGED": "Sin cambios",
+        "RANDOM": "Aleatorio"
+      },
+      "blockBrokenTMMoves": {
+        "label": "Sin Movimientos Rotos",
+        "tip": "Activar esta casilla bloqueará los movimientos que pueden romper el juego temprano o tardíamente en los MT aleatorizados. En juegos de primera generación, Dragon Rage, SonicBoom, Spore y todos los movimientos OHKO están prohibidos. A partir de la segunda generación en adelante, solo SonicBoom y Dragon Rage están prohibidos (porque los movimientos OHKO y dormir son significativamente menos peligrosos)."
+      },
+      "keepFieldMoveTMs": {
+        "label": "Mantener Movimientos de Campo en MT",
+        "tip": "Si seleccionas esto, los MT que contienen movimientos de uso en campo se dejarán sin cambios. Esto incluye movimientos como Dig y Teleport, pero no movimientos de curación (Softboiled)."
+      },
+      "tmsForceGoodDamaging": {
+        "label": "Forzar % de Movimientos de Daño Útiles",
+        "tip": "Seleccionar esta opción te permitirá usar el deslizador de abajo para elegir un porcentaje de MT aleatorizados que serán forzados a ser movimientos de daño útiles. Ten en cuenta que otros MT pueden ser seleccionados como movimientos de daño útiles aleatoriamente, esto es simplemente una oportunidad adicional."
+      },
+      "tmsGoodDamagingPercent": {
+        "label": "% de Movimientos de Daño Útiles",
+        "tip": "El porcentaje de MT aleatorizados que serán forzados a ser movimientos de daño útiles."
+      },
+      "tmsHmsCompatibilityMod": {
+        "UNCHANGED": "Sin cambios",
+        "RANDOM_PREFER_TYPE": "Aleatorio (preferir mismo tipo)",
+        "COMPLETELY_RANDOM": "Aleatorio (completamente)",
+        "FULL": "Compatibilidad Total"
+      },
+      "tmsFollowEvolutions": {
+        "label": "Seguir Evoluciones",
+        "tip": "Cuando esto está seleccionado y la compatibilidad de MT es aleatorizada, las evoluciones de un Pokémon heredarán las compatibilidades de MT de ese Pokémon. Además, cuando un Pokémon evoluciona, cada MT tendrá: Aleatorio (preferir mismo tipo): 90% de probabilidad de volverse aprendible si el Pokémon acaba de ganar su tipo a través de la evolución, 10% de otro modo. Aleatorio (completamente): 25% de probabilidad de volverse aprendible sin importar el tipo."
+      },
+      "tmLevelUpMoveSanity": {
+        "label": "Cordura de Movimientos MT/Nivel",
+        "tip": "Si seleccionas esta opción, entonces los Pokémon garantizados aprenderán MT de movimientos que aprenden por nivel. De otro modo, la compatibilidad de movimientos se dejará sin cambios o se decidirá aleatoriamente, dependiendo de tus otras opciones."
+      },
+      "fullHMCompat": {
+        "label": "Compatibilidad Total de HM",
+        "tip": "Si seleccionas esta opción, entonces cada Pokémon aprenderá cada HM, sin importar ninguna otra opción que verifiques."
+      },
+      "moveTutorMovesMod": {
+        "UNCHANGED": "Sin cambios",
+        "RANDOM": "Aleatorio"
+      },
+      "blockBrokenTutorMoves": {
+        "label": "Sin Movimientos Rotos",
+        "tip": "Activar esta casilla bloqueará los movimientos que pueden romper el juego temprano o tardíamente en los tutores aleatorizados. En juegos de primera generación, Dragon Rage, SonicBoom, Spore y todos los movimientos OHKO están prohibidos. A partir de la segunda generación en adelante, solo SonicBoom y Dragon Rage están prohibidos (porque los movimientos OHKO y dormir son significativamente menos peligrosos)."
+      },
+      "keepFieldMoveTutors": {
+        "label": "Mantener Movimientos de Campo en Tutor",
+        "tip": "Si seleccionas esto, los tutores que contienen movimientos de uso en campo se dejarán sin cambios. Esto incluye movimientos como Headbutt, pero no movimientos de curación (Softboiled)."
+      },
+      "tutorsForceGoodDamaging": {
+        "label": "Forzar % de Movimientos de Daño Útiles",
+        "tip": "Seleccionar esta opción te permitirá usar el deslizador de abajo para elegir un porcentaje de tutores aleatorizados que serán forzados a ser movimientos de daño útiles. Ten en cuenta que otros tutores pueden ser seleccionados como movimientos de daño útiles aleatoriamente, esto es simplemente una oportunidad adicional."
+      },
+      "tutorsGoodDamagingPercent": {
+        "label": "% de Movimientos de Daño Útiles",
+        "tip": "El porcentaje de tutores de movimientos aleatorizados que serán forzados a ser movimientos de daño útiles."
+      },
+      "moveTutorsCompatibilityMod": {
+        "UNCHANGED": "Sin cambios",
+        "RANDOM_PREFER_TYPE": "Aleatorio (preferir mismo tipo)",
+        "COMPLETELY_RANDOM": "Aleatorio (completamente)",
+        "FULL": "Compatibilidad Total"
+      },
+      "tutorFollowEvolutions": {
+        "label": "Seguir Evoluciones",
+        "tip": "Cuando esto está seleccionado y la compatibilidad del tutor de movimientos es aleatorizada, las evoluciones de un Pokémon heredarán las compatibilidades del tutor de movimientos de ese Pokémon. Además, cuando un Pokémon evoluciona, cada movimiento tendrá: Aleatorio (preferir mismo tipo): 90% de probabilidad de volverse aprendible si el Pokémon acaba de ganar su tipo a través de la evolución, 10% de otro modo. Aleatorio (completamente): 25% de probabilidad de volverse aprendible sin importar el tipo."
+      },
+      "tutorLevelUpMoveSanity": {
+        "label": "Cordura de Movimientos Tutor/Nivel",
+        "tip": "Si seleccionas esta opción, entonces los Pokémon garantizados aprenderán tutores de movimientos que aprenden por nivel. De otro modo, la compatibilidad de movimientos se dejará sin cambios o se decidirá aleatoriamente, dependiendo de tus otras opciones."
+      },
+      "bstBuffNerfMaxPercentage": {
+        "label": "Buff/Nerf Aleatorio (%)",
+        "tip": "Cambio máximo del BST en porcentaje al usar Buff/Nerf Aleatorio (p. ej. 20 = 80–120 % del BST original)."
+      },
+      "ensureTwoAbilities": {
+        "label": "Garantizar Dos Habilidades",
+        "tip": "Al aleatorizar habilidades, garantiza que cada Pokémon tenga dos habilidades."
+      },
+      "estimateLevelForEvolutionImprovements": {
+        "label": "Usar Niveles de Evolución Estimados",
+        "tip": "Las evoluciones modificadas por 'Cambiar Evoluciones Imposibles' o 'Facilitar Evoluciones' usarán niveles estimados a partir del resto de evoluciones del juego en vez de niveles predefinidos."
+      },
+      "makeEvolutionsEasierLvl": {
+        "label": "Evolucionar Antes del Nivel",
+        "tip": "Nivel al que cada Pokémon debería alcanzar su etapa final cuando 'Facilitar Evoluciones' está activo. En el valor máximo no se cambian los niveles (las demás mejoras siguen aplicándose)."
+      },
+      "typeEffectivenessMod": {
+        "UNCHANGED": "Sin cambios",
+        "RANDOM": "Aleatorio",
+        "RANDOM_BALANCED": "Aleatorio (equilibrado)",
+        "KEEP_IDENTITIES": "Mantener Identidades de Tipo",
+        "INVERSE": "Inverso"
+      },
+      "inverseTypesRandomImmunities": {
+        "label": "Añadir Inmunidades Aleatorias",
+        "tip": "Algunas debilidades se convierten en inmunidades. La cantidad de inmunidades añadidas coincide con la del juego base."
+      },
+      "updateTypeEffectiveness": {
+        "label": "Actualizar Efectividad de Tipos",
+        "tip": "Actualiza debilidades/resistencias/inmunidades a sus valores de Gen 6+ antes de aleatorizar. No añade el tipo Hada."
+      },
+      "miscBWExpPatch": {
+        "label": "Parche EXP de B/N",
+        "tip": "Adapta R/A/Am y O/P/C al sistema de EXP de Blanco/Negro (solo en inglés)."
+      },
+      "miscNerfXAccuracy": {
+        "label": "Debilitar Precisión X",
+        "tip": "Evita que Precisión X de Gen 1 funcione con movimientos de sueño, atrapado y de KO directo."
+      },
+      "miscFixCritRate": {
+        "label": "\"Corregir\" Ratio de Crítico",
+        "tip": "Fija el ratio de crítico de Gen 1 en 1/16 en vez de depender de la Velocidad; Foco Energía/Aumento Crítico y los movimientos de alto crítico se comportan como en juegos posteriores."
+      },
+      "miscFastestText": {
+        "label": "Texto Más Rápido",
+        "tip": "Todos los cuadros de texto aparecen con el mínimo retardo, sin importar la velocidad de texto configurada."
+      },
+      "miscRunningShoesIndoors": {
+        "label": "Zapatillas de Correr en Interiores",
+        "tip": "Permite usar las Zapatillas de Correr en cualquier lugar, como en juegos posteriores."
+      },
+      "miscRandomizePCPotion": {
+        "label": "Aleatorizar Poción del PC",
+        "tip": "Aleatoriza la Poción inicial del PC de objetos por otro objeto útil."
+      },
+      "miscAllowPikachuEvolution": {
+        "label": "Permitir Evolución de Pikachu",
+        "tip": "Permite evolucionar Pikachu a Raichu con una Piedra Trueno (Amarillo)."
+      },
+      "miscGiveNationalDexAt": {
+        "label": "Dar Pokédex Nacional al Inicio",
+        "tip": "Otorga la Pokédex Nacional al inicio junto con la Pokédex regional."
+      },
+      "miscForceChallengeMode": {
+        "label": "Forzar Modo Reto",
+        "tip": "Activa a la fuerza el Modo Reto, ignorando el Sistema de Claves (BW2). No podrás acceder a Fácil o Normal."
+      },
+      "miscLowerCasePokemonNames": {
+        "label": "Nombres de Pokémon en Minúsculas",
+        "tip": "Muestra los nombres de Pokémon en formato Camel Case (p. ej. VENUSAUR pasa a Venusaur)."
+      },
+      "miscRandomizeCatchingTutorial": {
+        "label": "Aleatorizar Tutorial de Captura",
+        "tip": "Aleatoriza el Pokémon que aparece en el tutorial de captura del juego."
+      },
+      "miscBanLuckyEgg": {
+        "label": "Prohibir Huevo Suerte",
+        "tip": "Impide que el Huevo Suerte aparezca como objeto aleatorizado."
+      },
+      "miscNoFreeLuckyEgg": {
+        "label": "Sin Huevo Suerte Gratis",
+        "tip": "Evita que el profesor regale un Huevo Suerte gratis (BW/BW2)."
+      },
+      "miscBanBigMoneyManiac": {
+        "label": "Prohibir Objetos de Maníaco Caros",
+        "tip": "Prohíbe objetos de maníaco con valor superior a 10.000 $ en los grupos de objetos aleatorizados."
+      },
+      "miscSOSBattles": {
+        "label": "Todos los Pokémon Salvajes Pueden Pedir Ayuda",
+        "tip": "Permite que cualquier Pokémon salvaje pida ayuda (combates SOS), no solo los que podían originalmente."
+      },
+      "miscBalanceStaticLevels": {
+        "label": "Equilibrar Niveles de Pokémon Estáticos",
+        "tip": "Reequilibra los niveles de los Pokémon estáticos (fósiles en RF/VH y BW1)."
+      },
+      "miscRetainAltFormes": {
+        "label": "No Revertir Formas Alternativas Temporales",
+        "tip": "Los Pokémon del equipo conservan su forma alternativa tras un reinicio/combate en vez de revertir."
+      },
+      "miscRunWithoutRunningShoes": {
+        "label": "Correr Sin Zapatillas de Correr",
+        "tip": "Permite correr antes de conseguir las Zapatillas de Correr."
+      },
+      "miscFasterHPAndEXPBars": {
+        "label": "Barras de PS y EXP Más Rápidas",
+        "tip": "Duplica la velocidad de las barras de PS y EXP en combate."
+      },
+      "miscFastDistortionWorld": {
+        "label": "Mundo Distorsión Rápido",
+        "tip": "Omite la mayor parte del Mundo Distorsión y te lleva directo al combate con Helio (Platino)."
+      },
+      "miscUpdateRotomFormeTyping": {
+        "label": "Actualizar Tipos de las Formas de Rotom",
+        "tip": "Actualiza las formas electrodoméstico de Rotom a sus tipos de Gen 5+ (p. ej. Rotom Lavadora pasa a Eléctrico/Agua)."
+      },
+      "miscDisableLowHPMusic": {
+        "label": "Desactivar Música de PS Bajos",
+        "tip": "Desactiva la música de advertencia de PS bajos para que siga sonando la pista actual."
+      },
+      "startersMod": {
+        "UNCHANGED": "Sin cambios",
+        "CUSTOM": "Personalizado",
+        "COMPLETELY_RANDOM": "Aleatorio (completo)",
+        "RANDOM_WITH_TWO_EVOLUTIONS": "Aleatorio (básico con 2 evoluciones)",
+        "RANDOM_BASIC": "Aleatorio (cualquier básico)"
+      },
+      "customStarter": {
+        "label1": "Inicial Personalizado 1",
+        "label2": "Inicial Personalizado 2",
+        "label3": "Inicial Personalizado 3",
+        "tip": "ID de especie del inicial personalizado. El editor web aún no dispone de lista de nombres, así que introduce el índice de especie de FVX (se conserva correctamente al exportar)."
+      },
+      "startersTypeMod": {
+        "NONE": "Ninguna",
+        "FIRE_WATER_GRASS": "Fuego, Agua, Planta",
+        "TRIANGLE": "Triángulo de Tipos",
+        "UNIQUE": "Únicos",
+        "SINGLE_TYPE": "Tipo Único"
+      },
+      "startersSingleType": {
+        "label": "Tipo Único",
+        "tip": "Todos los iniciales aleatorios serán de este tipo; 'Aleatorio' elige un tipo para todos.",
+        "RANDOM": "Aleatorio"
+      },
+      "pokemonTypes": {
+        "NORMAL": "Normal",
+        "FIGHTING": "Lucha",
+        "FLYING": "Volador",
+        "GRASS": "Planta",
+        "WATER": "Agua",
+        "FIRE": "Fuego",
+        "ROCK": "Roca",
+        "GROUND": "Tierra",
+        "PSYCHIC": "Psíquico",
+        "BUG": "Bicho",
+        "DRAGON": "Dragón",
+        "ELECTRIC": "Eléctrico",
+        "GHOST": "Fantasma",
+        "POISON": "Veneno",
+        "ICE": "Hielo",
+        "STEEL": "Acero",
+        "DARK": "Siniestro",
+        "FAIRY": "Hada"
+      },
+      "startersNoDualTypes": {
+        "label": "Sin Tipos Dobles",
+        "tip": "Los iniciales elegidos no serán de tipo doble (aún pueden evolucionar a tipos dobles)."
+      },
+      "allowStarterAltFormes": {
+        "label": "Permitir Formas Alternativas",
+        "tip": "Permite que formas alternativas (p. ej. Rotom, Deoxys) aparezcan como iniciales."
+      },
+      "startersNoLegendaries": {
+        "label": "No Usar Legendarios",
+        "tip": "Los Pokémon legendarios no serán elegidos como iniciales."
+      },
+      "startersBSTMinimum": {
+        "label": "BST Mínimo",
+        "tip": "Ningún Pokémon con un BST inferior a este valor podrá ser inicial."
+      },
+      "startersBSTMaximum": {
+        "label": "BST Máximo",
+        "tip": "Ningún Pokémon con un BST superior a este valor podrá ser inicial."
+      },
+      "randomizeStartersHeldItems": {
+        "label": "Aleatorizar Objetos de Iniciales",
+        "tip": "Aleatoriza los objetos que llevan los iniciales cuando sea posible."
+      },
+      "banBadRandomStarterHeldItems": {
+        "label": "Prohibir Objetos Malos",
+        "tip": "Elimina objetos de bajo valor (bayas, correo) del grupo de objetos aleatorios de iniciales."
+      },
+      "staticPokemonMod": {
+        "UNCHANGED": "Sin cambios",
+        "RANDOM_MATCHING": "Cambiar Legendarios y Cambiar Normales",
+        "COMPLETELY_RANDOM": "Aleatorio (completo)",
+        "SIMILAR_STRENGTH": "Aleatorio (fuerza similar)"
+      },
+      "swapStaticMegaEvos": {
+        "label": "Cambiar Mega-Evolucionables",
+        "tip": "Cambia Pokémon estáticos capaces de Mega-Evolución por otros que también puedan."
+      },
+      "limit600": {
+        "label": "Aleatorizar BST 600+",
+        "tip": "Fuerza aleatorización pura en todos los Pokémon estáticos con BST de 600 o más."
+      },
+      "allowStaticAltFormes": {
+        "label": "Permitir Formas Alternativas",
+        "tip": "Permite que formas alternativas aparezcan como Pokémon estáticos."
+      },
+      "limitMainGameLegendaries": {
+        "label": "Limitar Legendarios de la Historia",
+        "tip": "Evita que los legendarios de la historia principal sean reemplazados por Pokémon con mayor BST."
+      },
+      "correctStaticMusic": {
+        "label": "Corregir Música",
+        "tip": "Reproduce la música especial correcta en los encuentros estáticos aleatorizados."
+      },
+      "staticLevelModified": {
+        "label": "Modificador de Nivel Porcentual",
+        "tip": "Activa un modificador de nivel porcentual para cada Pokémon estático."
+      },
+      "staticLevelModifier": {
+        "label": "Modificador de Nivel Estático",
+        "tip": "Cambio porcentual aplicado a los niveles de los Pokémon estáticos."
+      },
+      "inGameTradesMod": {
+        "UNCHANGED": "Sin cambios",
+        "RANDOMIZE_GIVEN": "Aleatorizar Solo el Pokémon Recibido",
+        "RANDOMIZE_GIVEN_AND_REQUESTED": "Aleatorizar Recibido y Solicitado"
+      },
+      "randomizeInGameTradesNicknames": {
+        "label": "Aleatorizar Apodos",
+        "tip": "Aleatoriza los apodos de los Pokémon recibidos en intercambios."
+      },
+      "randomizeInGameTradesOTs": {
+        "label": "Aleatorizar EOs",
+        "tip": "Aleatoriza el Entrenador Original (ID y nombre) de los Pokémon recibidos."
+      },
+      "randomizeInGameTradesIVs": {
+        "label": "Aleatorizar IVs",
+        "tip": "Aleatoriza los IVs de los Pokémon recibidos en intercambios."
+      },
+      "randomizeInGameTradesItems": {
+        "label": "Aleatorizar Objetos",
+        "tip": "Da a cada Pokémon recibido en intercambio un objeto aleatorio."
+      },
+      "trainersMod": {
+        "label": "Pokémon de Entrenadores",
+        "tip": "Cómo se aleatorizan los Pokémon de los entrenadores.",
+        "UNCHANGED": "Sin cambios",
+        "RANDOM": "Aleatorio",
+        "DISTRIBUTED": "Aleatorio (distribución uniforme)",
+        "MAINPLAYTHROUGH": "Aleatorio (distribución uniforme, historia principal)",
+        "TYPE_THEMED": "Temático por Tipo",
+        "TYPE_THEMED_ELITE4_GYMS": "Temático por Tipo (Alto Mando/Gimnasios)",
+        "KEEP_THEMED": "Mantener Temática",
+        "KEEP_THEME_OR_PRIMARY": "Mantener Temática o Tipo Primario"
+      },
+      "battleStyleMod": {
+        "UNCHANGED": "Sin cambios",
+        "RANDOM": "Aleatorio",
+        "SINGLE_STYLE": "Estilo Único"
+      },
+      "battleStyleStyle": {
+        "label": "Estilo de Combate",
+        "tip": "Cuando se elige 'Estilo Único', fija todos los combates de entrenador a este estilo.",
+        "SINGLE_BATTLE": "Combates Individuales",
+        "DOUBLE_BATTLE": "Combates Dobles",
+        "TRIPLE_BATTLE": "Combates Triples",
+        "ROTATION_BATTLE": "Combates de Rotación"
+      },
+      "rivalCarriesStarterThroughout": {
+        "label": "El Rival Conserva su Inicial",
+        "tip": "El rival mantiene su inicial (evolucionado según corresponda) en cada combate."
+      },
+      "trainersUsePokemonOfSimilarStrength": {
+        "label": "Usar Pokémon de Fuerza Similar",
+        "tip": "Los Pokémon de reemplazo tienen una potencia similar al original."
+      },
+      "trainersAvoidDuplicates": {
+        "label": "Evitar Duplicados",
+        "tip": "Los Pokémon aleatorizados de un entrenador son distintos entre sí cuando es posible."
+      },
+      "trainersMatchTypingDistribution": {
+        "label": "Ponderar Tipos por Nº de Pokémon",
+        "tip": "Ajusta el número de entrenadores de cada tipo al número de Pokémon de ese tipo."
+      },
+      "trainersUseLocalPokemon": {
+        "label": "Usar Pokémon Locales",
+        "tip": "Los entrenadores usan solo Pokémon que aparecen en estado salvaje y sus parientes evolutivos."
+      },
+      "trainersBlockLegendaries": {
+        "label": "No Usar Legendarios",
+        "tip": "Los Pokémon legendarios no se asignarán a los entrenadores."
+      },
+      "trainersBlockEarlyWonderGuard": {
+        "label": "Sin Superguarda Temprana",
+        "tip": "Ningún entrenador por debajo del nivel 20 recibirá un Pokémon con Superguarda."
+      },
+      "allowTrainerAlternateFormes": {
+        "label": "Permitir Formas Alternativas",
+        "tip": "Permite que los entrenadores tengan formas alternativas de Pokémon."
+      },
+      "swapTrainerMegaEvos": {
+        "label": "Cambiar Mega-Evolucionables",
+        "tip": "Cambia Pokémon de entrenador que llevan Mega-Piedra por otros que también puedan Mega-Evolucionar."
+      },
+      "shinyChance": {
+        "label": "Pokémon de Entrenador Variocolor Aleatorio",
+        "tip": "Da una probabilidad de 1/256 de que los Pokémon de entrenador sean variocolor."
+      },
+      "randomizeTrainerNames": {
+        "label": "Aleatorizar Nombres de Entrenadores",
+        "tip": "Aleatoriza los nombres de los entrenadores."
+      },
+      "randomizeTrainerClassNames": {
+        "label": "Aleatorizar Nombres de Clase",
+        "tip": "Aleatoriza los nombres de clase de entrenador (p. ej. 'Joven' pasa a 'Inadaptado')."
+      },
+      "trainersEvolveTheirPokemon": {
+        "label": "Los Entrenadores Evolucionan sus Pokémon",
+        "tip": "Garantiza que los Pokémon de entrenador estén evolucionados lo máximo posible para su nivel."
+      },
+      "trainersEvolutionLevelModifier": {
+        "label": "Modificador de Nivel de Evolución",
+        "tip": "Modificador porcentual aplicado a los niveles a los que evolucionan los Pokémon de entrenador."
+      },
+      "trainersLevelModified": {
+        "label": "Modificador de Nivel Porcentual",
+        "tip": "Activa un modificador de nivel porcentual para cada Pokémon de entrenador enemigo."
+      },
+      "trainersLevelModifier": {
+        "label": "Modificador de Nivel de Entrenador",
+        "tip": "Cambio porcentual aplicado a los niveles de los Pokémon de entrenador."
+      },
+      "eliteFourUniquePokemonNumber": {
+        "label": "El Alto Mando Tiene Pokémon Únicos",
+        "tip": "Los entrenadores del Alto Mando/Campeón reciben esta cantidad de Pokémon únicos que no aparecen en ningún otro entrenador."
+      },
+      "additionalBossTrainerPokemon": {
+        "label": "Añadir Pokémon a Entrenadores Jefe",
+        "tip": "Añade esta cantidad de Pokémon a los entrenadores Jefe (máximo 6 en total)."
+      },
+      "additionalImportantTrainerPokemon": {
+        "label": "Añadir Pokémon a Entrenadores Importantes",
+        "tip": "Añade esta cantidad de Pokémon a los entrenadores Importantes (máximo 6 en total)."
+      },
+      "additionalRegularTrainerPokemon": {
+        "label": "Añadir Pokémon a Entrenadores Normales",
+        "tip": "Añade esta cantidad de Pokémon a los entrenadores normales (máximo 6 en total)."
+      },
+      "randomizeHeldItemsForBossTrainerPokemon": {
+        "label": "Objetos — Entrenadores Jefe",
+        "tip": "Añade o reemplaza objetos para los Pokémon de los entrenadores Jefe."
+      },
+      "randomizeHeldItemsForImportantTrainerPokemon": {
+        "label": "Objetos — Entrenadores Importantes",
+        "tip": "Añade o reemplaza objetos para los Pokémon de los entrenadores Importantes."
+      },
+      "randomizeHeldItemsForRegularTrainerPokemon": {
+        "label": "Objetos — Entrenadores Normales",
+        "tip": "Añade o reemplaza objetos para los Pokémon de los entrenadores normales."
+      },
+      "consumableItemsOnlyForTrainerPokemon": {
+        "label": "Solo Consumibles",
+        "tip": "Los objetos de entrenador se eligen entre objetos de un solo uso (sobre todo bayas)."
+      },
+      "sensibleItemsOnlyForTrainerPokemon": {
+        "label": "Objetos Sensatos",
+        "tip": "Los objetos de entrenador se eligen entre objetos que tienen sentido para ese Pokémon."
+      },
+      "highestLevelOnlyGetsItemsForTrainerPokemon": {
+        "label": "Solo el de Mayor Nivel",
+        "tip": "Solo el Pokémon de mayor nivel del entrenador recibe un objeto."
+      },
+      "diverseTypesForBossTrainers": {
+        "label": "Diversidad de Tipos — Entrenadores Jefe",
+        "tip": "Los entrenadores Jefe evitan usar varios Pokémon del mismo tipo."
+      },
+      "diverseTypesForImportantTrainers": {
+        "label": "Diversidad de Tipos — Entrenadores Importantes",
+        "tip": "Los entrenadores Importantes evitan usar varios Pokémon del mismo tipo."
+      },
+      "diverseTypesForRegularTrainers": {
+        "label": "Diversidad de Tipos — Entrenadores Normales",
+        "tip": "Los entrenadores normales evitan usar varios Pokémon del mismo tipo."
+      },
+      "betterBossTrainerMovesets": {
+        "label": "Mejores Movimientos — Entrenadores Jefe",
+        "tip": "Da a los entrenadores Jefe mejores conjuntos de movimientos (MT/tutor/huevo y sinergia)."
+      },
+      "betterImportantTrainerMovesets": {
+        "label": "Mejores Movimientos — Entrenadores Importantes",
+        "tip": "Da a los entrenadores Importantes mejores conjuntos de movimientos (MT/tutor/huevo y sinergia)."
+      },
+      "betterRegularTrainerMovesets": {
+        "label": "Mejores Movimientos — Entrenadores Normales",
+        "tip": "Da a los entrenadores normales mejores conjuntos de movimientos (MT/tutor/huevo y sinergia)."
+      },
+      "totemPokemonMod": {
+        "UNCHANGED": "Sin cambios",
+        "RANDOM": "Aleatorio",
+        "SIMILAR_STRENGTH": "Aleatorio (fuerza similar)"
+      },
+      "allyPokemonMod": {
+        "UNCHANGED": "Sin cambios",
+        "RANDOM": "Aleatorio",
+        "SIMILAR_STRENGTH": "Aleatorio (fuerza similar)"
+      },
+      "auraMod": {
+        "UNCHANGED": "Sin cambios",
+        "RANDOM": "Aleatorio",
+        "SAME_STRENGTH": "Aleatorio (misma fuerza)"
+      },
+      "randomizeTotemHeldItems": {
+        "label": "Aleatorizar Objetos",
+        "tip": "Reemplaza los objetos de los Pokémon Tótem por objetos consumibles."
+      },
+      "allowTotemAltFormes": {
+        "label": "Permitir Formas Alternativas",
+        "tip": "Permite que formas alternativas aparezcan como Pokémon Tótem/Aliados."
+      },
+      "totemLevelsModified": {
+        "label": "Modificador de Nivel Porcentual",
+        "tip": "Activa un modificador de nivel porcentual para los Pokémon Tótem/Aliados."
+      },
+      "totemLevelModifier": {
+        "label": "Modificador de Nivel Tótem",
+        "tip": "Cambio porcentual aplicado a los niveles de los Pokémon Tótem/Aliados."
+      },
+      "fieldItemsMod": {
+        "UNCHANGED": "Sin cambios",
+        "SHUFFLE": "Mezclar",
+        "RANDOM": "Aleatorio",
+        "RANDOM_EVEN": "Aleatorio (distribución uniforme)"
+      },
+      "banBadRandomFieldItems": {
+        "label": "Prohibir Objetos Malos",
+        "tip": "Elimina objetos \"malos\" que no son muy útiles del conjunto de objetos aleatorios de campo, como bayas y correos."
+      },
+      "shopItemsMod": {
+        "UNCHANGED": "Sin cambios",
+        "SHUFFLE": "Mezclar",
+        "RANDOM": "Aleatorio"
+      },
+      "banBadRandomShopItems": {
+        "label": "Prohibir Objetos Malos",
+        "tip": "Elimina objetos \"malos\" que no son muy útiles del conjunto de objetos aleatorios de tienda, como bayas y correos."
+      },
+      "banRegularShopItems": {
+        "label": "Prohibir Objetos Normales de Tienda",
+        "tip": "Elimina objetos normales de tienda del conjunto de posibles objetos aleatorios para tiendas."
+      },
+      "guaranteeEvolutionItems": {
+        "label": "Garantizar Objetos de Evolución",
+        "tip": "Asegura que todos los objetos de evolución aparezcan en las tiendas."
+      },
+      "guaranteeXItems": {
+        "label": "Garantizar Objetos X",
+        "tip": "Asegura que todos los objetos X (incluyendo Protección y Golpe Crítico) aparezcan en las tiendas."
+      },
+      "banOPShopItems": {
+        "label": "Prohibir Objetos Rotos de Tienda",
+        "tip": "Elimina objetos rotos del conjunto, como el Huevo de Suerte y objetos que se venden por precios muy altos."
+      },
+      "balanceShopPrices": {
+        "label": "Equilibrar Precios de Objetos",
+        "tip": "Cambia los precios de muchos objetos para hacerlos más equilibrados. Nota: sin esta opción, algunos precios están seriamente desequilibrados."
+      },
+      "addCheapRareCandiesToShops": {
+        "label": "Añadir Caramelos Raros Baratos",
+        "tip": "Añade Caramelos Raros baratos a todas las tiendas. (Con algunas excepciones, como las tiendas del Pentatlón de HGSS.)"
+      },
+      "pickupItemsMod": {
+        "UNCHANGED": "Sin cambios",
+        "RANDOM": "Aleatorio"
+      },
+      "banBadRandomPickupItems": {
+        "label": "Prohibir Objetos Malos",
+        "tip": "Elimina objetos \"malos\" que no son muy útiles del conjunto de objetos de Recogida, como bayas y correos."
+      }
+    },
+    "events": {
+      "delete": "Eliminar",
+      "cancel": "Cancelar",
+      "romsTab": "ROMs",
+      "romsDesc": "Gestiona la librería de ROMs para configuraciones de randomizer",
+      "romsUploadButton": "Subir ROM",
+      "romsUploadTitle": "Subir ROM a la Librería",
+      "romsName": "Nombre de la ROM",
+      "romsNamePlaceholder": "p.ej., Pokémon Esmeralda v1.0 USA",
+      "romsPlatform": "Plataforma del Juego",
+      "romsFile": "Archivo ROM",
+      "romsUploading": "Subiendo…",
+      "romsUploadSuccess": "ROM subida exitosamente",
+      "romsUploadError": "Error al subir la ROM",
+      "romsUploadInvalid": "El nombre de la ROM y el archivo son obligatorios",
+      "romsDeleteSuccess": "ROM eliminada exitosamente",
+      "romsDeleteError": "Error al eliminar la ROM",
+      "romsDeleteConfirmTitle": "Eliminar ROM",
+      "romsDeleteConfirmMsg": "¿Eliminar «{name}»? Esta acción no se puede deshacer.",
+      "romsDeleteReferencedWarning": "No se puede eliminar «{name}» — está referenciada por {count} configuración(es). Elimina las referencias antes de borrar.",
+      "romsDeleteTooltip": "Eliminar ROM",
+      "romsLoadError": "No se pudieron cargar las ROMs",
+      "romsLoading": "Cargando ROMs…",
+      "romsEmpty": "No hay ROMs en la librería. Sube una para empezar.",
+      "romsReferencedBy": "Usada en {count} configuración(es)"
+    },
+    "rail": {
+      "general": "General",
+      "blurb": {
+        "general": "Restricciones globales aplicadas a todas las categorías.",
+        "traits": "Estadísticas base, tipos, habilidades y evoluciones de cada especie.",
+        "starters": "Trío inicial, restricciones de tipo, Pokémon estáticos y de regalo, intercambios.",
+        "moves": "Estadísticas de movimientos y los que los Pokémon aprenden por nivel.",
+        "foes": "Equipos de entrenadores, objetos, niveles, jefes y estilo de combate.",
+        "wild": "Encuentros en el mundo, ratio de captura, niveles y objetos.",
+        "tmhm": "Movimientos MT, compatibilidad MO y movimientos del Tutor.",
+        "items": "Objetos del terreno, stock de tiendas y recompensas de Recogida.",
+        "types": "La tabla de efectividad de tipos.",
+        "graphics": "Paletas, sprites, nombres y voces — sin impacto en el juego.",
+        "misc": "Ajustes de calidad de vida que no encajan en otro sitio."
+      }
+    },
+    "warnings": {
+      "bstMinMax": "El BST mínimo supera al máximo — ningún inicial puede cumplirlo.",
+      "raceMode": "El modo carrera necesita aleatorización de entrenadores o de Pokémon salvajes.",
+      "metronome": "Los movesets solo-Metrónomo ignoran los ajustes de calidad de MT y Tutor.",
+      "typeChart": "Una tabla de tipos modificada afecta al equilibrio de todo el juego.",
+      "fullHmRedundant": "La compatibilidad MO completa es redundante con la compatibilidad MT/MO completa.",
+      "wonderGuard": "Guardia Especial en entrenadores aleatorios puede disparar la dificultad."
+    }
+  },
+  "validation": {
+    "titleMin": "El título debe tener al menos 3 caracteres",
+    "descMin": "La descripción debe tener al menos 10 caracteres",
+    "nameMin": "El nombre debe tener al menos 3 caracteres",
+    "tagMax": "El tag no puede tener más de 5 caracteres",
+    "iconRequired": "El icono es requerido",
+    "pointsMin": "Los puntos no pueden ser negativos",
+    "progressMin": "El progreso máximo debe ser al menos 1"
+  }
+}

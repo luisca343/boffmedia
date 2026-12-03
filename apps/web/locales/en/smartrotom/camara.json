@@ -1,0 +1,71 @@
+{
+  "camara": {
+    "page": {
+      "screenshotSaved": "Screenshot saved to gallery",
+      "screenshotFailed": "Failed to capture screenshot",
+      "screenshotError": "Error capturing screenshot"
+    },
+    "album": {
+      "title": "Album"
+    },
+    "error": {
+      "appName": "Camera"
+    },
+    "controls": {
+      "hideUi": "Hide UI",
+      "showUi": "Show UI",
+      "uiOn": "UI: ON",
+      "uiOff": "UI: OFF",
+      "openGallery": "Open gallery",
+      "capture": "Take photo"
+    },
+    "gallery": {
+      "title": "Gallery",
+      "photoCount": "{count, plural, one {# photo} other {# photos}}",
+      "emptyTitle": "No screenshots yet",
+      "emptyBody": "Take a photo to get started",
+      "emptySubtext": "Take a photo to get started",
+      "deleteConfirm": "Delete this screenshot?",
+      "deleteLabel": "Delete",
+      "screenshotAlt": "Screenshot {n}"
+    },
+    "preview": {
+      "downloaded": "Screenshot downloaded",
+      "deleteConfirm": "Delete this screenshot?",
+      "deleted": "Screenshot deleted",
+      "prev": "Previous",
+      "next": "Next",
+      "prevAriaLabel": "Previous",
+      "nextAriaLabel": "Next",
+      "download": "Download",
+      "delete": "Delete",
+      "imageAlt": "Screenshot preview"
+    },
+    "metadata": {
+      "timestamp": "Timestamp",
+      "location": "Location",
+      "position": "Position:",
+      "lookingAt": "Looking at:",
+      "detected": "Detected ({count})",
+      "detectedHeading": "Detected ({count})",
+      "typeStatue": "Statue",
+      "typeNpc": "NPC",
+      "typeEntity": "Entity",
+      "pokemon": "Pokémon",
+      "statue": "Statue",
+      "npc": "NPC",
+      "entity": "Entity",
+      "distanceCoverage": "{distance}m · {coverage}% visible",
+      "noMetadata": "No metadata available for this screenshot"
+    },
+    "flashlight": {
+      "turnOff": "Turn off flashlight",
+      "turnOn": "Turn on flashlight"
+    },
+    "zoom": {
+      "setZoom": "Set zoom to {factor}",
+      "decrease": "Zoom out",
+      "increase": "Zoom in"
+    }
+  }
+}

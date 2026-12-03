@@ -1,0 +1,246 @@
+{
+  "torneos": {
+    "listing": {
+      "section": "Community",
+      "title": "Tournaments",
+      "subtitle": "Elimination brackets, leagues, groups and rankings from the Boffmedia community.",
+      "filterAriaLabel": "Filter tournaments",
+      "filterAll": "All",
+      "filterLive": "Live",
+      "filterRegistration": "Registration",
+      "filterCompleted": "Completed",
+      "searchPlaceholder": "Search tournament or game…",
+      "searchAriaLabel": "Search tournaments",
+      "empty": "No tournaments yet.",
+      "players": "{count} players"
+    },
+    "status": {
+      "draft": "Draft",
+      "registration": "Registration open",
+      "live": "Live",
+      "completed": "Completed",
+      "cancelled": "Cancelled"
+    },
+    "detail": {
+      "section": "Tournament",
+      "participants": "{count}{max} participants",
+      "registrationDeadline": "Registration until {date}",
+      "notFound": "Tournament not found",
+      "backToList": "Back to tournaments",
+      "rulesTitle": "Rules",
+      "prizesTitle": "Prizes",
+      "myMatchBanner": "Your match is ready — join the table to play and report the result.",
+      "myMatchCta": "Go to my match →",
+      "rosterEmpty": "No participants yet. Be the first!",
+      "rosterTitle": "Participants · {count}"
+    },
+    "checkin": {
+      "doCheckin": "Check in",
+      "undoCheckin": "✓ Checked in — undo",
+      "toastDone": "Checked in!",
+      "toastUndo": "Check-in undone"
+    },
+    "score": {
+      "submitBtn": "Submit score",
+      "modalTitle": "Submit score",
+      "fieldLabel": "Score",
+      "fieldLabelWithUnit": "Score ({unit})",
+      "evidenceLabel": "Evidence (clip, screenshot… — optional)",
+      "evidencePlaceholder": "https://…",
+      "note": "Each submission replaces your previous score and is pending admin verification.",
+      "cancel": "Cancel",
+      "submit": "Submit",
+      "validationRequired": "Enter your score",
+      "toastOk": "Score submitted — pending verification"
+    },
+    "register": {
+      "loginPrompt": "Sign in to register",
+      "registerBtn": "Register",
+      "withdrawBtn": "Cancel registration",
+      "toastRegistered": "Registered for the tournament!",
+      "toastWithdrawn": "Registration cancelled",
+      "teamModalTitle": "Register team",
+      "teamSubmitBtn": "Register",
+      "teamNameLabel": "Team name",
+      "teamTagLabel": "Tag",
+      "teamMembersLabel": "Members (optional)",
+      "teamMemberPlaceholder": "Player {n}",
+      "teamAddMember": "+ Add member",
+      "teamNameRequired": "Team name is required",
+      "cancel": "Cancel",
+      "teamRemoveMember": "Remove player {n}"
+    },
+    "match": {
+      "notFound": "Match not found",
+      "backToTournament": "Back to tournament",
+      "meFallback": "You"
+    },
+    "chat": {
+      "title": "Table chat",
+      "judgeRequested": "Judge notified",
+      "requestJudge": "Request judge",
+      "judgeToast": "Judge notified",
+      "empty": "The table is open. Good luck!",
+      "judgeSuffix": "judge",
+      "judgeFallback": "Staff",
+      "playerFallback": "Player",
+      "placeholder": "Type a message… (share your battle ID)",
+      "send": "Send",
+      "loadFailed": "Could not load the chat. Retrying in a few seconds."
+    },
+    "report": {
+      "title": "Report matches",
+      "phaseVerified": "Verified",
+      "phaseAwaiting": "Awaiting confirmation",
+      "phaseDispute": "In dispute",
+      "phaseIncoming": "Your turn to verify",
+      "incomingInfo": "has reported the result. Review it and verify if it is correct.",
+      "gameLabel": "Game {n}",
+      "win": "Win",
+      "loss": "Loss",
+      "footerHint": "Mark the result of each game",
+      "resultWin": "You win this game {w}-{l}",
+      "resultLoss": "You lose this game {l}-{w}",
+      "resultNone": "Mark the result",
+      "submit": "Submit report",
+      "incomingScore": "According to {oppName}: {score} in their favour",
+      "dispute": "Dispute",
+      "verify": "Verify",
+      "verifiedScore": "Verified result {score}.",
+      "verifiedWin": "Victory!",
+      "verifiedLoss": "Loss — on to the next one.",
+      "disputeTitle": "Result in dispute.",
+      "disputeBody": "A judge will review the table. Use the chat to explain what happened.",
+      "awaitingReported": "You reported {score}",
+      "awaitingCountdownLabel": "Auto-verify in",
+      "awaitingNote": "The report appears instantly on {oppName}'s table. If they don't respond in time it will be validated automatically to keep the tournament moving.",
+      "cancel": "Cancel"
+    },
+    "spectator": {
+      "done": "Result",
+      "playing": "In game",
+      "disputed": "In dispute"
+    },
+    "teamsheet": {
+      "title": "My team sheet",
+      "update": "Update",
+      "view": "View team",
+      "ofPlayer": "{name}'s team",
+      "rosterTitle": "Teamsheets ({count})",
+      "close": "Close",
+      "submit": "Submit team",
+      "locked": "Locked",
+      "lockedHint": "Sheets lock when the field closes, so this one can no longer change. It is what your opponents see each round.",
+      "info": "Your opponent each round will see this sheet (open teamsheet). Paste your team exported from Pokémon Showdown.",
+      "parsedCount": "{count} Pokémon detected",
+      "formatHint": "Showdown format",
+      "save": "Save",
+      "cancel": "Cancel",
+      "validationPaste": "Paste your team in Showdown format",
+      "toastOk": "Team sheet saved",
+      "viewerHint": "Sheet registered by your rival at sign-up. Copy it to Pokémon Showdown or open it in the calculator to prep your damage rolls."
+    },
+    "view": {
+      "thirdPlace": "Third place",
+      "phaseAriaLabel": "Tournament phase"
+    },
+    "league": {
+      "tableTab": "Table",
+      "crossTab": "Crosstable",
+      "ariaLabel": "League view"
+    },
+    "swiss": {
+      "standingsTab": "Standings",
+      "pairingsTab": "Pairings",
+      "ariaLabel": "Swiss view",
+      "colRank": "#",
+      "colCompetitor": "Competitor",
+      "colPlayed": "GP",
+      "colRecord": "W-L",
+      "colFullRecord": "W-D-L",
+      "colPoints": "Pts",
+      "cutRecord": "Cut · {maxLosses} losses",
+      "cutTopN": "Cut · top {count}",
+      "cutTopOrRecord": "Cut · top {count} + {maxLosses} losses",
+      "cut": "Cut"
+    },
+    "sr": {
+      "title": "Tournaments"
+    },
+    "bracket": {
+      "winnersTitle": "Winners bracket",
+      "losersTitle": "Losers bracket",
+      "grandFinalTitle": "Grand Final",
+      "resetNote": "The challenger forced the bracket reset.",
+      "tbd": "TBD",
+      "radialAriaLabel": "Radial elimination bracket",
+      "tbdShort": "TBD",
+      "champion": "Champion",
+      "finalist": "Finalist",
+      "finalTbd": "Final · TBD",
+      "seed": "Seed {seed}",
+      "live": "In progress",
+      "roundsPlayed": "{played}/{total} rounds",
+      "roundFinal": "Final",
+      "roundSemis": "Semifinals",
+      "roundQuarters": "Quarterfinals",
+      "round16": "Round of 16",
+      "roundOf": "Round of {players}"
+    },
+    "pairings": {
+      "roundAriaLabel": "Round",
+      "roundOption": "Round {round}",
+      "colTable": "Table",
+      "colHome": "Home",
+      "colResult": "Res.",
+      "colAway": "Away",
+      "bye": "bye",
+      "playing": "In progress",
+      "vs": "vs"
+    },
+    "entrant": {
+      "bye": "BYE",
+      "team": "team",
+      "players": "{count, plural, one {# player} other {# players}}"
+    },
+    "standings": {
+      "colCompetitor": "Competitor",
+      "colPlayed": "GP",
+      "colRecord": "W-D-L",
+      "colDiff": "Diff",
+      "colPoints": "Pts",
+      "colForm": "Form",
+      "colW": "W",
+      "colD": "D",
+      "colL": "L",
+      "playedOf": "{done}/{total} played",
+      "resultWin": "Win",
+      "resultLoss": "Loss",
+      "resultDraw": "Draw",
+      "pending": "Pending"
+    },
+    "format": {
+      "swiss": "Swiss",
+      "single": "Single elim.",
+      "double": "Double elim.",
+      "groups": "Groups + knockout",
+      "roundrobin": "League (round robin)",
+      "leaderboard": "Free leaderboard"
+    },
+    "entry": {
+      "eventGate": "This tournament is part of the \"{event}\" event. Join the event to register.",
+      "eventGateCta": "View the event",
+      "pendingTitle": "Your registration does not count as an entry yet",
+      "droppedTitle": "You were left out of the bracket",
+      "droppedLead": "The field closed before you finished the steps. You can still finish them and ask an organiser to re-admit you, as long as the bracket has not been generated.",
+      "enteredTitle": "You're in: you'll be in the pairings",
+      "pendingLead": "Finish the remaining steps before the field closes, or you will be left out of the bracket.",
+      "pendingLeadDeadline": "Finish the remaining steps before {date}, or you will be left out of the bracket.",
+      "step": {
+        "registered": "Registered",
+        "teamsheet": "Team submitted",
+        "checkin": "Checked in"
+      }
+    }
+  }
+}

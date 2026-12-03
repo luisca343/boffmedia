@@ -1,9 +1,9 @@
 import { rotomGET } from "@/services/boffAPI";
 import { useBoffSession } from "@/services/useBoffSession";
 import { useTranslations } from "next-intl";
-import { useEffect, useState, useMemo } from "react";
+import { useCallback, useEffect, useState } from "react";
 
-interface WordlePokemon {
+export interface WordlePokemon {
     name: string;
     transName?: string; // Added translated name field
     gen: number;
@@ -12,6 +12,9 @@ interface WordlePokemon {
     weight: number;
     height: number;
 }
+
+const pickRandom = (list: WordlePokemon[]): WordlePokemon | null =>
+    list.length === 0 ? null : list[Math.floor(Math.random() * list.length)];
 
 export function useGetWordlePokemon() {
     const t = useTranslations('pokedex');
@@ -33,26 +36,40 @@ export function useGetWordlePokemon() {
 
     useEffect(() => {
         if(!getMinecraftUUID()) return;
-        rotomGET(`/pokemon/wordle`).then((res:any) => {
-            // Add translated name to each Pokemon
-            const pokemonWithNames = res.data.map((p: WordlePokemon) => ({
-                ...p,
-                transName: getPokemonTranslatedName(p.name)
-            }));
-            
-            setPokemon(pokemonWithNames);
-            const randomIndex = Math.floor(Math.random() * pokemonWithNames.length);
-            setTargetPokemon(pokemonWithNames[randomIndex]);
-        });
+        rotomGET<WordlePokemon[]>(`/pokemon/wordle`)
+            .then((res) => {
+                // A failed request resolves to `{ success: false }` with no `data`, so
+                // `res.data.map` would throw inside the promise and go unhandled.
+                if (!res.success || !Array.isArray(res.data)) {
+                    console.error("Error fetching wordle pokemon:", res.message || res.error);
+                    return;
+                }
+
+                const pokemonWithNames = res.data.map((p) => ({
+                    ...p,
+                    transName: getPokemonTranslatedName(p.name)
+                }));
+
+                setPokemon(pokemonWithNames);
+                setTargetPokemon(pickRandom(pokemonWithNames));
+            })
+            .catch((e) => console.error("Error fetching wordle pokemon:", e));
     }, []);
 
+    /** Re-rolls the hidden creature. The target has always been picked client-side. */
+    const pickTarget = useCallback(() => {
+        setTargetPokemon((current) => {
+            if (pokemon.length < 2) return pickRandom(pokemon);
+            let next = pickRandom(pokemon);
+            while (next && current && next.name === current.name) next = pickRandom(pokemon);
+            return next;
+        });
+    }, [pokemon]);
+
     return {
-        pokemonData: pokemon, 
-        allTypes: types, 
-        targetPokemon
-    } as {
-        pokemonData: WordlePokemon[], 
-        allTypes: string[], 
-        targetPokemon: WordlePokemon
+        pokemonData: pokemon,
+        allTypes: types,
+        targetPokemon,
+        pickTarget,
     };
 }

@@ -1,0 +1,180 @@
+{
+  "profile": {
+    "kicker": "Cuenta",
+    "title": "Mi perfil",
+    "edit": "Editar perfil",
+    "save": "Guardar cambios",
+    "saving": "Guardando…",
+    "saved": "Perfil actualizado",
+    "saveError": "No se pudo guardar el perfil",
+    "memberSince": "Miembro desde {year}",
+    "form": {
+      "name": "Nombre",
+      "email": "Correo",
+      "bio": "Biografía"
+    },
+    "section": {
+      "account": "Datos de la cuenta",
+      "linked": "Cuentas vinculadas",
+      "trophies": "Vitrina de logros",
+      "activity": "Actividad reciente",
+      "tournaments": "Mis torneos"
+    },
+    "tournaments": {
+      "emptyTitle": "Sin torneos todavía",
+      "emptyBody": "Apúntate a un torneo de la comunidad y aparecerá aquí.",
+      "champion": "Campeón",
+      "status": {
+        "active": "Activo",
+        "eliminated": "Eliminado",
+        "withdrew": "Retirado",
+        "disqualified": "Descalificado"
+      }
+    },
+    "tabs": {
+      "private": "Privada",
+      "public": "Pública",
+      "tournaments": "Torneos"
+    },
+    "tours": {
+      "kicker": "Cuenta · Competición",
+      "title": "Mis torneos",
+      "viewAll": "Ver todos los torneos",
+      "registered": "Inscrito",
+      "emptyTitle": "Sin torneos todavía",
+      "emptyBody": "Apúntate a un torneo de la comunidad y aparecerá aquí.",
+      "groups": {
+        "live": "En curso",
+        "soon": "Próximos",
+        "done": "Historial"
+      }
+    },
+    "live": {
+      "badge": "En vivo",
+      "round": "Ronda {n} · en curso",
+      "vs": "vs.",
+      "enter": "Entrar a mi partida",
+      "record": "Récord",
+      "points": "Puntos",
+      "progress": "Ronda",
+      "format": {
+        "single": "Eliminación directa",
+        "double": "Doble eliminación",
+        "groups": "Grupos",
+        "roundrobin": "Todos contra todos",
+        "swiss": "Suizo",
+        "leaderboard": "Clasificación"
+      }
+    },
+    "stats": {
+      "rank": "Ranking global",
+      "points": "Puntos",
+      "achievements": "Logros",
+      "medals": "Medallas",
+      "ofTotal": "de {total}"
+    },
+    "trophies": {
+      "emptyTitle": "Sin logros todavía",
+      "emptyBody": "Participa en eventos para desbloquear logros y medallas."
+    },
+    "activity": {
+      "unlocked": "Desbloqueó",
+      "joined": "Se unió a",
+      "emptyTitle": "Sin actividad",
+      "emptyBody": "Tu actividad en eventos aparecerá aquí."
+    },
+    "linked": {
+      "linked": "Vinculado",
+      "unlinked": "Sin vincular",
+      "link": "Vincular",
+      "unlink": "Desvincular",
+      "unlinkedDone": "Cuenta desvinculada",
+      "soon": "Próximamente",
+      "steamLinked": "Cuenta de Steam vinculada",
+      "steamTaken": "Esa cuenta de Steam ya está vinculada a otro usuario",
+      "steamError": "No se pudo vincular Steam. Inténtalo de nuevo.",
+      "discordLinked": "Cuenta de Discord vinculada",
+      "discordTaken": "Esa cuenta de Discord ya está vinculada a otro usuario",
+      "discordError": "No se pudo vincular Discord. Inténtalo de nuevo.",
+      "googleLinked": "Cuenta de Google vinculada",
+      "googleTaken": "Esa cuenta de Google ya está vinculada a otro usuario",
+      "googleError": "No se pudo vincular Google. Inténtalo de nuevo.",
+      "twitchLinked": "Cuenta de Twitch vinculada",
+      "twitchTaken": "Esa cuenta de Twitch ya está vinculada a otro usuario",
+      "twitchError": "No se pudo vincular Twitch. Inténtalo de nuevo."
+    },
+    "rarity": {
+      "bronze": "Bronce",
+      "silver": "Plata",
+      "gold": "Oro",
+      "platinum": "Platino",
+      "diamond": "Diamante"
+    },
+    "status": {
+      "online": "En línea",
+      "offline": "Desconectado"
+    },
+    "avatar": {
+      "change": "Cambiar foto",
+      "error": "No se pudo subir la imagen",
+      "badType": "Formato no válido. Usa JPG, PNG, WEBP o GIF.",
+      "tooBig": "La imagen supera el máximo de {mb} MB.",
+      "updated": "Foto actualizada"
+    },
+    "cover": {
+      "change": "Cambiar portada",
+      "error": "No se pudo subir la portada",
+      "updated": "Portada actualizada"
+    },
+    "loggedOut": {
+      "title": "Acceso requerido",
+      "body": "Inicia sesión para ver tu perfil.",
+      "cta": "Entrar"
+    },
+    "public": {
+      "title": "Perfil de {name}",
+      "note": "Estás viendo el perfil público de {name}.",
+      "loading": "Cargando perfil…",
+      "notFoundTitle": "Perfil no encontrado",
+      "notFoundBody": "No existe ningún usuario con ese nombre.",
+      "viewMine": "Ver perfil público"
+    },
+    "linkMc": {
+      "title": "Vincula tu cuenta de Minecraft",
+      "lead": "Abre Microsoft, introduce el código de abajo e inicia sesión con la cuenta que tiene Minecraft.",
+      "codeLabel": "Tu código",
+      "openMicrosoft": "Abrir Microsoft",
+      "waiting": "Esperando a que termines en Microsoft…",
+      "linked": "Cuenta de Minecraft vinculada: {name}",
+      "doneShort": "Vinculada.",
+      "declined": "Has cancelado la autorización.",
+      "expired": "El código ha caducado. Inténtalo otra vez.",
+      "failed": "No se ha podido vincular la cuenta.",
+      "cancel": "Cancelar",
+      "close": "Cerrar"
+    },
+    "emailUnverified": {
+      "title": "Correo sin verificar",
+      "lead": "Verifica tu correo para poder autorizar la app y recuperar tu cuenta si pierdes la contraseña."
+    },
+    "dataExport": {
+      "title": "Tus datos",
+      "lead": "Puedes pedir una copia de todo lo que guardamos sobre tu cuenta. La preparamos en segundo plano y te la damos en un único archivo JSON.",
+      "scope": "Incluye solo lo que es tuyo. Los mensajes que escribió otra persona, aunque estén en tu conversación o bajo tu hilo, son datos suyos y no aparecen en el archivo.",
+      "request": "Pedir mis datos",
+      "requestAgain": "Pedirlos de nuevo",
+      "queued": "Estamos preparando tus datos. Te avisaremos aquí cuando estén listos.",
+      "preparingTitle": "Preparando tu copia",
+      "preparingBody": "Esto puede tardar unos minutos. Puedes cerrar la página: seguirá preparándose.",
+      "readyTitle": "Tu copia está lista",
+      "readyBody": "Podrás descargarla hasta el {date}. Después se borrará del servidor.",
+      "download": "Descargar",
+      "downloadFailed": "No hemos podido descargar el archivo. Vuelve a intentarlo.",
+      "expiredTitle": "La copia ha caducado",
+      "expiredBody": "El archivo se ha borrado del servidor. Puedes volver a pedirlo cuando quieras.",
+      "failedTitle": "Algo ha fallado",
+      "failedBody": "No hemos podido preparar tu copia. Vuelve a pedirla; si sigue fallando, escríbenos.",
+      "failed": "No hemos podido pedir tus datos."
+    }
+  }
+}

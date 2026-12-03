@@ -1,4 +1,4 @@
-import { rotomGET, rotomPOST, rotomPATCH, rotomDELETE, ApiResponse } from '@/services/boffAPI';
+import { rotomGET, rotomPOST, ApiResponse, rotomAuthedPOST } from "@/services/boffAPI";
 import type { 
   ArcadeInventoryItem, 
   OpenLootBoxDto, 
@@ -11,9 +11,7 @@ import type {
   SuccessResponse,
   ArcadeStreak,
   ArcadeInventoryResponse,
-  LootboxConfigEntity,
-  ClaimItemsDto,
-  ClaimItemsResponseDto
+  LootboxConfigEntity
 } from '@boffmedia/shared';
 
 export class ArcadeService {
@@ -56,10 +54,15 @@ export class ArcadeService {
   }
 
   /**
-   * Reset user streak (admin only)
+   * Reset the signed-in player's own streak.
+   *
+   * Took a `uuid` and posted to `/arcade/streak/{uuid}/reset` with the
+   * unauthenticated helper — but the API ignored the uuid and reads the session,
+   * and the route requires one, so this could only ever have 401'd. It now
+   * matches the route it calls.
    */
-  static resetStreak(uuid: string): Promise<ApiResponse<SuccessResponse>> {
-    return rotomPOST<SuccessResponse>(`/arcade/streak/${uuid}/reset`, {});
+  static resetStreak(): Promise<ApiResponse<SuccessResponse>> {
+    return rotomAuthedPOST<SuccessResponse>(`/arcade/streak/reset`, {});
   }
 
   // ==================== INVENTORY ENDPOINTS ====================
@@ -143,7 +146,7 @@ export class ArcadeService {
    * Give lootbox to player
    */
   static giveLootbox(giveLootboxDto: GiveLootboxDto): Promise<ApiResponse<SuccessResponse>> {
-    return rotomPOST<SuccessResponse>('/arcade/lootbox/give', giveLootboxDto);
+    return rotomAuthedPOST<SuccessResponse>('/arcade/lootbox/give', giveLootboxDto);
   }
 
   /**
@@ -153,13 +156,7 @@ export class ArcadeService {
     return rotomGET<LootboxConfigEntity>('/arcade/lootbox/config');
   }
 
-  // ==================== COMBINED ENDPOINTS ====================
-  /**
-   * Claim multiple items from inventory and give them to player in-game
-   */
-  static claimItems(claimItemsDto: ClaimItemsDto): Promise<ApiResponse<ClaimItemsResponseDto>> {
-    return rotomPOST<ClaimItemsResponseDto>('/arcade/claim-items', claimItemsDto);
-  }
+  // Claiming moved to MCEF delivery — see useClaimItems / darCaja('arcade', ids).
 
   /**
    * Get complete user arcade data
@@ -196,7 +193,12 @@ export class ArcadeService {
     const streakResponse = await rotomGET<ArcadeStreak>(`/arcade/streak/${uuid}`);
     
     if (!streakResponse.success) {
-      return streakResponse as any;
+      // Error path: `data` is absent on the wire, so the ArcadeStreak generic never
+      // actually applies here — only the error/success/message fields are forwarded.
+      return streakResponse as unknown as ApiResponse<{
+        streak: ArcadeStreak;
+        canClaim: boolean;
+      }>;
     }
 
     // Simple client-side check (server does the real validation)

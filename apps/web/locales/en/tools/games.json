@@ -3,14 +3,24 @@
     "pokemon": {
       "name": "Pokémon",
       "categories": {
+        "competitive": "Competitive",
         "tcgpocket": "TCG Pocket",
         "others": "Others"
       },
       "tools": {
-        "gallery": "Gallery",
-        "cardList": "Card List",
+        "meta": "Meta Analysis",
+        "speed": "Speed",
+        "tracker": "Tracker",
+        "tcgPanel": "Panel",
+        "cardList": "Cards",
+        "collection": "Collection",
+        "packs": "Packs",
         "battles": "Battles",
-        "skyGenerator": "Wonder Mail Generator"
+        "skyGenerator": "Wonder Mail Generator",
+        "pokedex": "Pokédex",
+        "damageCalc": "Damage Calculator",
+        "battlesim": "Battlesim",
+        "teambuilder": "Team Builder"
       }
     },
     "mhwilds": {
@@ -20,7 +30,33 @@
       },
       "tools": {
         "planner": "Planner",
-        "weaponTree": "Weapon Tree"
+        "weaponTree": "Weapon Tree",
+        "bestiary": "Bestiary",
+        "armor": "Armor",
+        "materials": "Material checklist"
+      }
+    },
+    "otros": {
+      "name": "Other Tools",
+      "categories": {
+        "all": "Tools"
+      },
+      "tools": {
+        "sorteos": "Raffles",
+        "keys": "Steam Keys",
+        "mewgenics": "Mewgenics Codex",
+        "steamfree": "Free on Steam"
+      }
+    },
+    "minecraft": {
+      "name": "Minecraft",
+      "categories": {
+        "tools": "Tools"
+      },
+      "tools": {
+        "schematicCompat": "Schematic Compatibility",
+        "seedFinder": "Seed Finder",
+        "schematicViewer": "Schematic Viewer"
       }
     }
   }

@@ -1,15 +1,99 @@
 import { NextAuthOptions } from "next-auth";
+import { ApiErrorCode } from "@boffmedia/shared/error-codes";
 import CredentialsProvider from "next-auth/providers/credentials";
-import GoogleProvider from "next-auth/providers/google";
+import GoogleProvider, { GoogleProfile } from "next-auth/providers/google";
+import DiscordProvider, { DiscordProfile } from "next-auth/providers/discord";
+import TwitchProvider, { TwitchProfile } from "next-auth/providers/twitch";
+import { env } from "@/config/env";
 import { boffPOST } from '@/services/boffAPI';
 import { BoffUser } from "@/types";
+import type { UserRole } from "@boffmedia/shared/roles";
 import { AuthError, AUTH_ERROR_CODES, handleAuthError } from '@/utils/auth-errors';
 import { CookiesOptions } from "next-auth";
+import type { AuthLoginResponseEntity, AuthRefreshResponseEntity } from "@boffmedia/shared";
+import {
+  PENDING_TWO_FACTOR_USER_ID,
+  type LoginOrChallenge,
+  type TwoFactorSessionUpdate,
+} from "@/features/twoFactorSession";
+
+// Discord OAuth only activates when both credentials are configured — keeps the
+// provider (and the /entrar button) inert until the app secrets are set.
+export const discordEnabled = Boolean(
+  env.DISCORD_ID && env.DISCORD_SECRET,
+);
+
+// Twitch OAuth only activates when both credentials are configured — keeps the
+// provider (and the /entrar button) inert until the app secrets are set.
+export const twitchEnabled = Boolean(
+  env.TWITCH_CLIENT_ID && env.TWITCH_CLIENT_SECRET,
+);
+
+// The session cookie is pinned to a parent domain so the app and its subdomains
+// share one login. That pinning cannot hold on a plain-HTTP local host: the
+// `__Secure-` prefix and `secure: true` both require HTTPS, and a `.ficuslab.es`
+// domain never matches `localhost` — so the browser drops the Set-Cookie without
+// a word and every request afterwards comes back signed out.
+//
+// NODE_ENV cannot make this call. The deployed dev box at ficuslab.es also runs
+// with NODE_ENV !== 'production' — that is precisely why the branch below hands
+// it `.ficuslab.es`. The app's own public origin can: https means a real
+// deployment, http:// means someone is running it on their machine.
+//
+// Fail-closed: an unset/blank URL does NOT start with `http://`, so it keeps the
+// hardened cookie rather than silently downgrading a misconfigured deployment.
+const appUrl = process.env.NEXTAUTH_URL || env.NEXT_PUBLIC_URL;
+const isPlainHttpHost = appUrl.startsWith('http://');
+
+const sessionCookie = {
+  sessionToken: isPlainHttpHost
+    ? {
+        name: 'next-auth.session-token',
+        options: {
+          httpOnly: true,
+          // No `domain` key — host-only, so it binds to whatever host and port
+          // the dev server happens to be on.
+          sameSite: 'lax',
+          path: '/',
+          secure: false,
+        },
+      }
+    : {
+        name: `__Secure-next-auth.session-token`,
+        options: {
+          httpOnly: true,
+          sameSite: 'none',
+          path: '/',
+          secure: true,
+          domain: env.NODE_ENV === 'production' ? '.boffmedia.es' : '.ficuslab.es',
+        },
+      },
+} as Partial<CookiesOptions>;
+
+/**
+ * Refresh failures that mean "this session is over", as opposed to "try again".
+ * Anything else (a 5xx, a timeout) leaves the stored pair alone.
+ */
+const TERMINAL_REFRESH_CODES: string[] = [
+  ApiErrorCode.AUTH_REFRESH_REUSE_DETECTED,
+  ApiErrorCode.AUTH_REFRESH_INVALID,
+  ApiErrorCode.AUTH_TWO_FACTOR_ENROLMENT_REQUIRED,
+];
 
 export const authOptions: NextAuthOptions = {
-  pages: {
+  // `/entrar` is the ONLY login entry point. These two used to point at
+  // `/auth/signin` and `/auth/error`, neither of which is a route — so every
+  // NextAuth-driven sign-in redirect and every provider error landed on a 404.
+  // Errors arrive as `?error=<code>`; AuthScreen surfaces them as a toast.
+  /*
+    pages: {
     signIn: '/auth/signin',
     error: '/auth/error',
+  },
+  */
+  pages: {
+    signIn: '/entrar',
+    error: '/entrar',
   },
   providers: [
     CredentialsProvider({
@@ -22,26 +106,67 @@ export const authOptions: NextAuthOptions = {
       async authorize(credentials, req) {
         try {
           if (!credentials?.username || !credentials?.password) {
-            console.log("Missing credentials");
             return null;
           }
-          
-          console.log("Attempting to authenticate with boffAPI:", credentials.username);
-          const response = (await boffPOST(`/auth/login`, {
+
+          const envelope = await boffPOST<LoginOrChallenge | { error: string }>(`/auth/login`, {
             username: credentials.username,
             password: credentials.password,
-          })).data as any;
-          
-          if (response && !response.error) {
-            console.log("Authentication successful");
-            return response.user as any; // TODO - CREATE FULL USER TYPE
+          });
+
+          // Throttled: return a specific error code the form can recognize
+          if (envelope.statusCode === 429) {
+            throw new Error("AUTH_THROTTLED");
           }
-          
-          console.log("Authentication failed - invalid response:", response);
+
+          // `null` from authorize() means exactly one thing to NextAuth: these
+          // credentials are wrong. The API answers 503 when it could not reach
+          // the database and therefore never checked them — collapsing that into
+          // `null` is what made an outage read as a wrong password all the way
+          // to the login form. Rethrown so the form can say something true.
+          if (envelope.statusCode === 503 || envelope.code === ApiErrorCode.SERVICE_DATABASE_UNAVAILABLE) {
+            throw new Error(ApiErrorCode.SERVICE_DATABASE_UNAVAILABLE);
+          }
+
+          const response = envelope.data;
+
+          // An admin account answers with a CHALLENGE instead of a session: the
+          // password checked out, the second factor has not. The session created
+          // here deliberately carries no accessToken, so it can reach nothing —
+          // TwoFactorGate sends the browser to /entrar/2fa to finish.
+          if (response && 'two_factor' in response && response.two_factor?.required) {
+            return {
+              id: PENDING_TWO_FACTOR_USER_ID,
+              username: credentials.username,
+              name: credentials.username,
+              email: "",
+              roles: [],
+              twoFactorPending: true,
+              twoFactorEnrolled: response.two_factor.enrolled,
+              challengeToken: response.two_factor.challenge_token,
+            };
+          }
+
+          if (response && !('error' in response) && 'user' in response) {
+            const { user } = response;
+            return {
+              ...user,
+              id: String(user.id),
+              roles: user.roles as UserRole[],
+              mcUuid: user.mcUuid ?? undefined,
+              smartRotomUser: user.smartRotomUser ?? undefined,
+              accessToken: response.access_token,
+              refreshToken: response.refresh_token,
+            };
+          }
+
           return null;
         } catch (error) {
           console.error("Authentication error:", error);
-          return null; // Return null instead of throwing
+          // Everything else stays `null` (= bad credentials); only the
+          // "never checked" signal is allowed past.
+          if (error instanceof Error && error.message === ApiErrorCode.SERVICE_DATABASE_UNAVAILABLE) throw error;
+          return null;
         }
       }
     }),
@@ -51,28 +176,61 @@ export const authOptions: NextAuthOptions = {
       credentials: {
         username: { label: "Username", type: "text", placeholder: "Luisca" },
         uuid: { label: "UUID", type: "text" },
-        world: { label: "World", type: "text" }
+        world: { label: "World", type: "text" },
+        // The proven path. Present when the mod completed Mojang's
+        // session/minecraft/join against a serverId this API issued.
+        serverId: { label: "Server ID", type: "text" }
       },
       async authorize(credentials, req) {
         try {
           if (!credentials?.username || !credentials?.uuid || !credentials?.world) {
             throw new AuthError("Missing required Minecraft credentials", AUTH_ERROR_CODES.MISSING_CREDENTIALS);
           }
-          const response = (await boffPOST(`/auth/loginmc`, credentials)).data as any;
-          if (response && !response.error) {
-            const responseData = response.user as any;
-            const user: any = {  // TODO - CREATE FULL USER TYPE
-              id: responseData.id,
-              name: responseData.name,
-              email: responseData.email,
-              image: responseData.image,
+          // `serverId` is the credential, and the only one: the mod joins
+          // Mojang with the running game's own access token and the API confirms
+          // it with hasJoined, so the identity is PROVEN rather than asserted.
+          //
+          // Never authenticate on the `world` string instead. It is documented
+          // non-secret and ships in the browser bundle, so a public UUID would
+          // be enough to impersonate anyone.
+          //
+          // `uuid` and `world` stay in `credentials` because the session's
+          // smartRotomUser block below reports the live game values — they are
+          // display data, never proof of anything.
+          if (!credentials.serverId) {
+            throw new AuthError("Minecraft identity was not proven", AUTH_ERROR_CODES.MISSING_CREDENTIALS);
+          }
+          // Only the declared fields: NextAuth folds csrfToken/callbackUrl/json into
+          // `credentials`, and the API's strict DTOs reject unknown properties.
+          const response = (
+            await boffPOST<AuthLoginResponseEntity | { error: string }>(`/auth/minecraft/session`, {
+              username: credentials.username,
+              serverId: credentials.serverId,
+            })
+          ).data;
+          if (response && !('error' in response)) {
+            const { user } = response;
+            return {
+              id: String(user.id),
+              username: user.username,
+              // The API names this field `username`; the jwt callback maps it to
+              // token.name, which AppWrapper's boffMediaLinked() gate requires.
+              name: user.username,
+              email: user.email,
+              // Without these the MC session carries no roles/mcUuid — role-gated
+              // features (e.g. ROTOM_ADMIN) silently reject every Minecraft login.
+              roles: user.roles as UserRole[],
+              mcUuid: user.mcUuid ?? undefined,
+              accessToken: response.access_token,
+              refreshToken: response.refresh_token,
+              // Prefer the live game credentials over the API's smartRotomUser,
+              // which is `{}` when nothing is linked.
               smartRotomUser: {
                 username: credentials.username,
                 uuid: credentials.uuid,
                 world: credentials.world
               }
             };
-            return user;
           }
           throw new AuthError("Invalid Minecraft credentials", AUTH_ERROR_CODES.INVALID_CREDENTIALS);
         } catch (error) {
@@ -81,34 +239,71 @@ export const authOptions: NextAuthOptions = {
       }
     }),
     GoogleProvider({
-      clientId: process.env.GOOGLE_CLIENT_ID!,
-      clientSecret: process.env.GOOGLE_CLIENT_SECRET!,
+      clientId: env.GOOGLE_CLIENT_ID,
+      clientSecret: env.GOOGLE_CLIENT_SECRET,
       authorization: {
         params: {
           prompt: "select_account"
         }
       }
-    })
+    }),
+    ...(discordEnabled
+      ? [
+          DiscordProvider({
+            clientId: env.DISCORD_ID,
+            clientSecret: env.DISCORD_SECRET,
+            authorization: { params: { scope: "identify email" } },
+          }),
+        ]
+      : []),
+    ...(twitchEnabled
+      ? [
+          TwitchProvider({
+            clientId: env.TWITCH_CLIENT_ID,
+            clientSecret: env.TWITCH_CLIENT_SECRET,
+          }),
+        ]
+      : []),
   ],
   callbacks: {
     async signIn({ user, account, profile }) {
       if (account?.provider === 'google') {
-        
         try {
-          const response = (await boffPOST('/auth/google/callback', { 
+          // GoogleProfile is next-auth's real typed shape for this provider's profile;
+          // `image` is kept as a defensive fallback in case the shape ever drifts.
+          const googleProfile = profile as (GoogleProfile & { image?: string }) | undefined;
+          const response = await boffPOST<LoginOrChallenge>('/auth/google/callback', {
             email: profile?.email,
             name: profile?.name,
-            picture: profile?.image
-          })) as any;
+            picture: googleProfile?.picture ?? googleProfile?.image,
+            googleId: googleProfile?.sub,
+          });
 
-          if (!response.statusCode || response.statusCode !== 200) {
+          if (!response?.success || !response.data) {
             throw new Error('Failed to authenticate with backend');
           }
 
-          const userData = await response.data.user;
-          user.id = userData.id;
-          user.roles = userData.roles;
-          user.smartRotomUser = userData.smartRotomUser;
+          const responseData = response.data;
+
+          // Same gate as the credentials path: reaching an admin account through
+          // Google/Discord/Twitch is the same door, so it needs the same second
+          // factor. Nothing here is a usable session until /entrar/2fa finishes.
+          if ('two_factor' in responseData) {
+            user.id = PENDING_TWO_FACTOR_USER_ID;
+            user.roles = [];
+            user.accessToken = undefined;
+            user.refreshToken = undefined;
+            user.twoFactorPending = true;
+            user.twoFactorEnrolled = responseData.two_factor.enrolled;
+            user.challengeToken = responseData.two_factor.challenge_token;
+            return true;
+          }
+
+          user.id = String(responseData.user.id);
+          user.roles = responseData.user.roles as UserRole[];
+          user.smartRotomUser = responseData.user.smartRotomUser ?? undefined;
+          user.accessToken = responseData.access_token;
+          user.refreshToken = responseData.refresh_token;
 
           return true;
         } catch (error) {
@@ -116,57 +311,182 @@ export const authOptions: NextAuthOptions = {
           return false;
         }
       }
+
+      if (account?.provider === 'discord') {
+        try {
+          const p = profile as DiscordProfile | undefined;
+          const avatar =
+            p?.avatar && p?.id
+              ? `https://cdn.discordapp.com/avatars/${p.id}/${p.avatar}.${
+                  p.avatar.startsWith('a_') ? 'gif' : 'png'
+                }?size=256`
+              : undefined;
+
+          const response = await boffPOST<LoginOrChallenge>('/auth/discord/callback', {
+            discordId: p?.id,
+            email: p?.email,
+            name: p?.global_name ?? p?.username,
+            picture: avatar,
+          });
+
+          if (!response?.success || !response.data) {
+            throw new Error('Failed to authenticate with backend');
+          }
+
+          const responseData = response.data;
+
+          // Same gate as the credentials path: reaching an admin account through
+          // Google/Discord/Twitch is the same door, so it needs the same second
+          // factor. Nothing here is a usable session until /entrar/2fa finishes.
+          if ('two_factor' in responseData) {
+            user.id = PENDING_TWO_FACTOR_USER_ID;
+            user.roles = [];
+            user.accessToken = undefined;
+            user.refreshToken = undefined;
+            user.twoFactorPending = true;
+            user.twoFactorEnrolled = responseData.two_factor.enrolled;
+            user.challengeToken = responseData.two_factor.challenge_token;
+            return true;
+          }
+
+          user.id = String(responseData.user.id);
+          user.roles = responseData.user.roles as UserRole[];
+          user.smartRotomUser = responseData.user.smartRotomUser ?? undefined;
+          user.accessToken = responseData.access_token;
+          user.refreshToken = responseData.refresh_token;
+
+          return true;
+        } catch (error) {
+          console.error('Error in Discord sign in:', error);
+          return false;
+        }
+      }
+
+      if (account?.provider === 'twitch') {
+        try {
+          const p = profile as TwitchProfile | undefined;
+          const response = await boffPOST<LoginOrChallenge>('/auth/twitch/callback', {
+            twitchId: p?.sub,
+            email: p?.email,
+            name: p?.preferred_username,
+            picture: p?.picture,
+          });
+
+          if (!response?.success || !response.data) {
+            throw new Error('Failed to authenticate with backend');
+          }
+
+          const responseData = response.data;
+
+          // Same gate as the credentials path: reaching an admin account through
+          // Google/Discord/Twitch is the same door, so it needs the same second
+          // factor. Nothing here is a usable session until /entrar/2fa finishes.
+          if ('two_factor' in responseData) {
+            user.id = PENDING_TWO_FACTOR_USER_ID;
+            user.roles = [];
+            user.accessToken = undefined;
+            user.refreshToken = undefined;
+            user.twoFactorPending = true;
+            user.twoFactorEnrolled = responseData.two_factor.enrolled;
+            user.challengeToken = responseData.two_factor.challenge_token;
+            return true;
+          }
+
+          user.id = String(responseData.user.id);
+          user.roles = responseData.user.roles as UserRole[];
+          user.smartRotomUser = responseData.user.smartRotomUser ?? undefined;
+          user.accessToken = responseData.access_token;
+          user.refreshToken = responseData.refresh_token;
+
+          return true;
+        } catch (error) {
+          console.error('Error in Twitch sign in:', error);
+          return false;
+        }
+      }
       return true;
     },
-    async jwt({ token, user, account, trigger }) {
-      // If this is a new sign-in, update token with user data
+    async jwt({ token, user, account, trigger, session }) {
       if (user) {
         token.id = user.id;
         token.email = user.email;
-        token.name = user.username;
+        token.name = user.username ?? user.name;
         token.roles = user.roles;
         token.smartRotomUser = user.smartRotomUser;
+        token.image = user.profilePicture ?? user.image ?? null;
+        token.accessToken = user.accessToken;
+        token.refreshToken = user.refreshToken;
+        token.twoFactorPending = user.twoFactorPending;
+        token.twoFactorEnrolled = user.twoFactorEnrolled;
+        token.challengeToken = user.challengeToken;
         token.lastUpdated = Date.now();
       }
 
-      // Refresh user data when:
-      // 1. Explicitly requested (trigger === 'update')
-      // 2. No lastUpdated timestamp exists (first time)
-      // 3. Data is older than 2 minutes
-      // 4. Trigger is undefined (page refresh/reload)
-      const shouldRefresh = trigger === 'update' || 
-        !token.lastUpdated || 
-        (Date.now() - (token.lastUpdated as number) > 2 * 60 * 1000) || // 2 minutes
-        trigger === undefined; // This covers page refresh scenarios
-      
-      if (shouldRefresh && token.id) {
+      // The second factor landed: /entrar/2fa calls `update({ twoFactor })` with
+      // the session the API just minted, and it REPLACES the pending stub here.
+      // Nothing else may write accessToken — the page never has a way to forge
+      // one, it only relays what /auth/2fa/challenge/* returned.
+      const promotion = (session as TwoFactorSessionUpdate | undefined)?.twoFactor;
+      if (trigger === 'update' && promotion) {
+        token.id = String(promotion.user.id);
+        token.name = promotion.user.username;
+        token.email = promotion.user.email;
+        token.roles = promotion.user.roles as UserRole[];
+        token.smartRotomUser = promotion.user.smartRotomUser ?? undefined;
+        token.accessToken = promotion.access_token;
+        token.refreshToken = promotion.refresh_token;
+        token.twoFactorPending = false;
+        token.twoFactorEnrolled = true;
+        token.challengeToken = undefined;
+        token.lastUpdated = Date.now();
+        return token;
+      }
+
+      // Only refresh when explicitly requested or token is approaching expiry (55 min).
+      // Never refresh on every page load (trigger === undefined) — that caused a
+      // broken-refresh storm that prevented the access_token from ever being renewed.
+      const shouldRefresh = trigger === 'update' ||
+        !token.lastUpdated ||
+        (Date.now() - (token.lastUpdated as number) > 55 * 60 * 1000);
+
+      // A pending sign-in has no refresh token to spend, and calling /auth/refresh
+      // with the previous session's one would quietly resurrect it.
+      if (shouldRefresh && !token.twoFactorPending && token.id && token.refreshToken) {
         try {
-          
-          // Send the token object directly to the backend
-          const response = (await boffPOST('/auth/refresh', { 
-            refresh_token: token // Send the entire token object
-          })) as any;
-          
-          if (response && response.statusCode === 200) {
+          const response = await boffPOST<AuthRefreshResponseEntity>('/auth/refresh', {
+            refresh_token: token.refreshToken,
+          });
+
+          // Trust the envelope's own `success`, never a literal status: /auth/refresh
+          // is a @Post with no @HttpCode, so it answers 201 and a `=== 200` check
+          // silently discards every successful refresh.
+          if (response?.success && response.data) {
             const userData = response.data;
-            
-            token.roles = userData.user.roles;
+            token.roles = userData.user.roles as UserRole[];
             token.name = userData.user.name;
             token.email = userData.user.email;
-            token.smartRotomUser = userData.user.smartRotomUser;
+            token.smartRotomUser = userData.user.smartRotomUser ?? undefined;
+            token.image = userData.user.image ?? token.image ?? null;
+            token.accessToken = userData.access_token ?? token.accessToken;
+            token.refreshToken = userData.refresh_token ?? token.refreshToken;
             token.lastUpdated = Date.now();
+          } else if (TERMINAL_REFRESH_CODES.includes(response?.code ?? '')) {
+            // The API said this refresh token is dead, not that it was busy:
+            // reuse was detected on the family, the jti is unknown, or the
+            // account now needs a second factor it has not enrolled. Keeping the
+            // pair would leave the browser signed in on an access token nothing
+            // will ever renew — and, after a detected theft, that is exactly the
+            // session that must stop working.
+            token.accessToken = undefined;
+            token.refreshToken = undefined;
           }
         } catch (error) {
-          console.error('Error refreshing user data:', error);
-          // Don't update lastUpdated on error to retry sooner
+          // A NETWORK failure is not a revocation: keep the tokens and retry on
+          // the next request rather than signing the user out over a blip.
+          console.error('Error refreshing token:', error);
         }
       }
-      
-      if (account && account.provider === "google") {
-        token.accessToken = account.access_token;
-      }
-      
-      console.log('JWT token:', token);
+
       return token;
     },
     async session({ session, token }) {
@@ -175,39 +495,26 @@ export const authOptions: NextAuthOptions = {
         id: token.id as string,
         email: token.email as string,
         name: token.name as string,
-        roles: token.roles as string[],
+        roles: token.roles as UserRole[],
         smartRotomUser: token.smartRotomUser as {
           username: string;
           uuid: string;
           world: string;
-        } | undefined
+        } | undefined,
+        image: token.image as string | null | undefined,
+        accessToken: token.accessToken as string | undefined,
+        twoFactorPending: token.twoFactorPending as boolean | undefined,
+        twoFactorEnrolled: token.twoFactorEnrolled as boolean | undefined,
+        challengeToken: token.challengeToken as string | undefined,
       } as BoffUser;
-      console.log('Session:', session);
       return session;
     },
   },
-  events: {
-    async signIn({ user, account, profile }) {
-      if (account?.provider === 'google') {
-        console.log('Google user signed in:', user);
-      }
-    },
-  },
+  events: {},
   session: {
     strategy: "jwt",
     maxAge: 60 * 60 * 24 * 30, // 30 days
   },
-  secret: process.env.NEXTAUTH_SECRET,
-  cookies: {
-    sessionToken: {
-      name: `__Secure-next-auth.session-token`,
-      options: {
-        httpOnly: true,
-        sameSite: 'none',
-        path: '/',
-        secure: true,
-        domain: process.env.NODE_ENV === 'production' ? '.boffmedia.es' : '.ficuslab.es'
-      }
-    }
-  } as Partial<CookiesOptions>,
+  secret: env.NEXTAUTH_SECRET,
+  cookies: sessionCookie,
 };

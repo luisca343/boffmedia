@@ -1,5 +1,4 @@
-import { INPC } from '@/app/smartrotom/misiones/_types/Quest';
-import { rotomGET, rotomPOST, ApiResponse } from '@/services/boffAPI';
+import { rotomGET, rotomPOST, ApiResponse, rotomAuthedPOST } from "@/services/boffAPI";
 import { SuccessResponse, UploadNpcImageDto } from '@boffmedia/shared';
 import { QuestSystemData } from '@/types/misiones';
 
@@ -19,17 +18,10 @@ export class MisionesService {
   }
 
   /**
-   * Update NPCs
-   */
-  static updateNPCs(npcs: INPC[]) {
-    return rotomPOST<SuccessResponse>('/misiones/npcs', { npcs });
-  }
-
-  /**
    * Upload custom NPC image
    */
   static uploadCustomNpcImage(data: UploadNpcImageDto) {
-    return rotomPOST<SuccessResponse>('/misiones/images/upload', data);
+    return rotomAuthedPOST<SuccessResponse>('/misiones/images/upload', data);
   }
 
   /**
@@ -50,7 +42,7 @@ export class MisionesService {
    * Force refresh quest cache
    */
   static refreshCache() {
-    return rotomPOST<SuccessResponse>('/misiones/cache/refresh', {});
+    return rotomAuthedPOST<SuccessResponse>('/misiones/cache/refresh', {});
   }
 
   /**
@@ -58,27 +50,6 @@ export class MisionesService {
    */
   static getCacheStatus() {
     return rotomGET<SuccessResponse>('/misiones/cache/status');
-  }
-
-  /**
-   * Get all NPCs
-   */
-  static getAllNPCs() {
-    return rotomGET<INPC[]>('/misiones/npcs');
-  }
-
-  /**
-   * Get specific NPC by ID
-   */
-  static getNPCById(id: number) {
-    return rotomGET<INPC>(`/misiones/npcs/${id}`);
-  }
-
-  /**
-   * Get NPCs by quest ID
-   */
-  static getNPCsByQuestId(questId: number) {
-    return rotomGET<INPC[]>(`/misiones/npcs/quest/${questId}`);
   }
 
   /**

@@ -2,14 +2,65 @@ import { PossibleSpawn } from '@/app/smartrotom/pokedex/_components/PossibleSpaw
 import { QueryResult, mcefQuery } from './mcefHelper';
 import { getSpawnsPlaceholder } from './mcefPlaceholders';
 import { CallData } from '@/components/smartrotom/types/call';
+import { UserQuestData } from '@/types/misiones';
 
-export async function getMcUserData(): Promise<QueryResult<{ username: string; uuid: string; world: string, x: number, y: number, z: number }>> {
-    const result = await mcefQuery<{ username: string; uuid: string; world: string, x: number, y: number, z: number }>('GET_USER_DATA');
+export type McUserData = {
+    username: string;
+    uuid: string;
+    world: string;
+    x: number;
+    y: number;
+    z: number;
+    /**
+     * Which grant contract this jar speaks. `"source"` = the backend decides the
+     * items; **absent means legacy** (the page names them), because 1.16.5 has no
+     * such field. Never default this to the new contract: jars update whenever a
+     * player gets one and the page redeploys instantly, so the two are never in
+     * step and a build-time flag could only ever be right for one of them.
+     */
+    cajaProtocol?: 'source';
+};
+
+export async function getMcUserData(): Promise<QueryResult<McUserData>> {
+    const result = await mcefQuery<McUserData>('GET_USER_DATA');
     if (result.error) {
         console.error('Error fetching user data:', result.error);
         return { data: { username: '', uuid: '', world: '', x: 0, y: 0, z: 0 }, status: 500 };
     } else {
         console.log('getDatosUsuarioMC', result.data);
+    }
+    return result;
+}
+
+export type McJoinResult = {
+    ok: boolean;
+    username: string;
+    /** Undashed, as Mojang stores it. The API re-dashes it; nothing here should. */
+    uuid: string;
+};
+
+/**
+ * Step 2 of the Mojang identity handshake: asks the mod to complete
+ * `session/minecraft/join` with the running game's own access token, against the
+ * `serverId` the API just issued.
+ *
+ * The token never reaches this page — the mod does the join and the API confirms
+ * it with Mojang directly. That is the point: `/auth/loginmc` trusted the
+ * `MC_WORLD` string, which ships in this very bundle, so a public UUID was enough
+ * to impersonate anyone.
+ *
+ * A jar older than this query answers `Unknown query type`, which `mcefQuery`
+ * surfaces as status 400 — see the legacy fallback in AppWrapper.
+ */
+export async function joinMinecraftServer(serverId: string): Promise<QueryResult<McJoinResult>> {
+    return mcefQuery<McJoinResult>('MC_JOIN_SERVER', { serverId });
+}
+
+/** Lowercase unlike every other query here: the mod registered it as `getMisiones`. */
+export async function getMisiones(): Promise<QueryResult<UserQuestData>> {
+    const result = await mcefQuery<UserQuestData>('getMisiones');
+    if (result.error) {
+        console.error('Error fetching misiones:', result.error);
     }
     return result;
 }
@@ -22,12 +73,40 @@ export async function openPC(): Promise<void> {
     }
 }
 
-export async function getSpawns(): Promise<QueryResult<PossibleSpawn[]>> {
+/**
+ * Pixelmon's spawn specs pick the Sinistea/Polteageist variant with `palette:phony|authentic`,
+ * but the species data models it as the `phony`/`antique` forms and has no palette of either
+ * name. Passed through, the spawn reads "Sinistea Falsificado Genuino", keys the dex on the
+ * wrong form, and resolves to the phony sprite via the manifest's palette fallback.
+ */
+const SPEC_PALETTE_FORMS: Record<string, string> = { phony: 'phony', authentic: 'antique' };
+
+function normalizeSpawnVariant(spawn: PossibleSpawn): PossibleSpawn {
+    const form = SPEC_PALETTE_FORMS[spawn.palette];
+    return form ? { ...spawn, form, palette: 'none' } : spawn;
+}
+
+/**
+ * The live spawn list around the player, as the mod reports it. Outside the game
+ * (or when the read fails) the result carries `error` and NO data — callers that
+ * must tell "nothing nearby" from "could not read" use this one.
+ */
+export async function readSpawns(): Promise<QueryResult<PossibleSpawn[]>> {
     const result = await mcefQuery<PossibleSpawn[]>('GET_SPAWNS');
+    if (result.error) return result;
+    return { ...result, data: result.data?.map(normalizeSpawnVariant) };
+}
+
+/**
+ * `readSpawns` with the static placeholder substituted on error. The placeholder
+ * is a fixed species list with a uniform `percentage: 5` — never present it as
+ * live data (the Pokédex home showed every spawn at 5.00 % because of it).
+ */
+export async function getSpawns(): Promise<QueryResult<PossibleSpawn[]>> {
+    const result = await readSpawns();
     if (result.error) {
         return { data: getSpawnsPlaceholder, status: 200 } as QueryResult<PossibleSpawn[]>;
-    } 
-    
+    }
     return result;
 }
 
@@ -68,10 +147,32 @@ type ObjetoMC = {
     cantidad: number;
 }
 
-export async function darCaja(objetos: ObjetoMC[]): Promise<QueryResult<any>> {
-    const result = await mcefQuery<any>('DAR_CAJA', { objetos });
+/**
+ * Grant a box by naming a **source**. The backend picks the items, so a modified
+ * client cannot mint its own. Only jars advertising `cajaProtocol: "source"` on
+ * `getUserData` understand this — check first, and fall back to `darCajaLegacy`.
+ */
+export async function darCaja(source: string, ids?: number[]): Promise<QueryResult<any>> {
+    const result = await mcefQuery<any>('DAR_CAJA', ids ? { source, ids } : { source });
     if (result.error) {
         console.error('Error giving box:', result.error);
+    }
+    return result;
+}
+
+/**
+ * The 1.16.5 contract: the page names the items and the mod grants them, with no
+ * backend call at all — so a modified client can mint anything. That hole cannot
+ * be closed from here; only the 1.21.1 port can close it. Kept because it is what
+ * every jar in the wild currently speaks.
+ *
+ * Retire this, and the `cajaProtocol` branch in `claimReward`, once no jar without
+ * that field is left.
+ */
+export async function darCajaLegacy(objetos: ObjetoMC[]): Promise<QueryResult<any>> {
+    const result = await mcefQuery<any>('DAR_CAJA', { objetos });
+    if (result.error) {
+        console.error('Error giving box (legacy):', result.error);
     }
     return result;
 }
@@ -158,7 +259,7 @@ export async function takeScreenshot(
     image: string;
     location: LocationData;
     entities: DetectedEntity[];
-  }>('TAKE_SCREENSHOT', {
+  }>('takeScreenshot', {
     includeUI: options.includeUI ?? true,
     format: options.format ?? 'png',
     quality: options.quality ?? 90
@@ -190,16 +291,68 @@ export interface ZoomLevelResponse {
   error?: string;
 }
 
+export interface ZoomChangedDetail {
+  level: number;
+  factor: number;
+}
+
+export interface FlashlightResponse {
+  success: boolean;
+  /** The switch — what the page's button reflects. */
+  on?: boolean;
+  /** `on` AND the camera still in hand. The mod owns this; the page cannot derive it. */
+  active?: boolean;
+  error?: string;
+}
+
+export interface FlashlightChangedDetail {
+  on: boolean;
+}
+
+declare global {
+  interface WindowEventMap {
+    'teras:zoomchanged': CustomEvent<ZoomChangedDetail>;
+    'teras:flashlightchanged': CustomEvent<FlashlightChangedDetail>;
+  }
+}
+
+/**
+ * The mod pushes only for its own keybinds (`+`/`-`, `L`) — a set from this page fires
+ * nothing, since the page already knows. Without these subscriptions a keypress moves the
+ * viewfinder while the page's readout sits stale.
+ *
+ * The mod emits each change twice, as a `window.on*Changed` global AND this event. Take one
+ * or the other, never both, or every keypress lands twice.
+ */
+function subscribe<K extends 'teras:zoomchanged' | 'teras:flashlightchanged'>(
+  type: K,
+  handler: (detail: WindowEventMap[K]['detail']) => void
+): () => void {
+  const listener = (e: WindowEventMap[K]) => handler(e.detail);
+  window.addEventListener(type, listener);
+  return () => window.removeEventListener(type, listener);
+}
+
+/** @returns an unsubscribe function */
+export function subscribeZoomChanged(handler: (detail: ZoomChangedDetail) => void): () => void {
+  return subscribe('teras:zoomchanged', handler);
+}
+
+/** @returns an unsubscribe function */
+export function subscribeFlashlightChanged(handler: (detail: FlashlightChangedDetail) => void): () => void {
+  return subscribe('teras:flashlightchanged', handler);
+}
+
 /**
  * Gets the current zoom level from Minecraft
  * @returns Promise with the current zoom level (0-4)
  */
 export async function getZoomLevel(): Promise<ZoomLevelResponse> {
   const result = await mcefQuery<{
-    level: number;
-    multiplier: number;
-    factor: number;
-  }>('GET_ZOOM_LEVEL');
+    zoomLevel: number;
+    zoomMultiplier: number;
+    zoomFactor: number;
+  }>('getZoomLevel');
 
   if (result.error) {
     return {
@@ -210,9 +363,9 @@ export async function getZoomLevel(): Promise<ZoomLevelResponse> {
 
   return {
     success: true,
-    level: result.data?.level,
-    multiplier: result.data?.multiplier,
-    factor: result.data?.factor
+    level: result.data?.zoomLevel,
+    multiplier: result.data?.zoomMultiplier,
+    factor: result.data?.zoomFactor
   };
 }
 
@@ -301,11 +454,11 @@ export async function addWaypoint(params: AddWaypointParams): Promise<AddWaypoin
  * @returns Promise with the new zoom level
  */
 export async function setZoomLevel(level: number): Promise<ZoomLevelResponse> {
+  // No zoomMultiplier in this reply, unlike getZoomLevel's.
   const result = await mcefQuery<{
-    level: number;
-    multiplier: number;
-    factor: number;
-  }>('SET_ZOOM_LEVEL', { level });
+    zoomLevel: number;
+    zoomFactor: number;
+  }>('setZoomLevel', { level });
 
   if (result.error) {
     return {
@@ -316,8 +469,56 @@ export async function setZoomLevel(level: number): Promise<ZoomLevelResponse> {
 
   return {
     success: true,
-    level: result.data?.level,
-    multiplier: result.data?.multiplier,
-    factor: result.data?.factor
+    level: result.data?.zoomLevel,
+    factor: result.data?.zoomFactor
+  };
+}
+
+/**
+ * Gets the flashlight state from Minecraft
+ * @returns Promise with the switch (`on`) and whether it is actually lit (`active`)
+ */
+export async function getFlashlight(): Promise<FlashlightResponse> {
+  const result = await mcefQuery<{
+    on: boolean;
+    active: boolean;
+  }>('getFlashlight');
+
+  if (result.error) {
+    return {
+      success: false,
+      error: result.error
+    };
+  }
+
+  return {
+    success: true,
+    on: result.data?.on,
+    active: result.data?.active
+  };
+}
+
+/**
+ * Sets the flashlight switch in Minecraft
+ * @param on The switch. The light only actually lights if the camera is still in hand.
+ * @returns Promise with the resulting `on`/`active`
+ */
+export async function setFlashlight(on: boolean): Promise<FlashlightResponse> {
+  const result = await mcefQuery<{
+    on: boolean;
+    active: boolean;
+  }>('setFlashlight', { on });
+
+  if (result.error) {
+    return {
+      success: false,
+      error: result.error
+    };
+  }
+
+  return {
+    success: true,
+    on: result.data?.on,
+    active: result.data?.active
   };
 }

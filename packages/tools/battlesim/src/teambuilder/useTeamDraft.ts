@@ -1,0 +1,436 @@
+"use client";
+
+/**
+ * The editor's working copy of a team, and the autosave behind it.
+ *
+ * There is no such thing as an unsaved change any more. Every edit — name,
+ * format, species, item, ability, moves, nature, EVs, level, gender, shiny,
+ * tera, slot order — lands in the tool store on a ~300 ms debounce, so closing
+ * the tab mid-build loses nothing and Back never has to ask. Uploading to the
+ * account is a SEPARATE, slower tier: the outbox, fired when the editor
+ * closes, when the player presses Sincronizar, and ~10 s after the last change.
+ *
+ * Three rules this hook exists to keep:
+ *
+ *  - A local autosave must never look like another device's edit. The baseline
+ *    moves BEFORE the write resolves, and every baseline this session produced
+ *    is remembered, so a stale list refresh arriving late cannot raise the
+ *    remote banner against our own work.
+ *  - A background sync that really did change `team.packed` under an edited
+ *    draft still must NOT reset it: it raises `remoteChanged` and waits for
+ *    "Cargar".
+ *  - Comparisons use NORMALISED packed strings. An imported team packs
+ *    differently from the same team re-packed with the editor's defaults, and
+ *    `applyFormatRules` clamps EVs and locks IVs on top of that — so what is
+ *    written is exactly the string the editor is showing, and a team that has
+ *    only been LOOKED at never autosaves itself into a new revision.
+ */
+
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import type { PokemonSet } from "@pkmn/sim";
+import { packTeam, statLimitsFor, unpackTeam, type TeamRecord } from "@boffmedia/battle-core";
+import { useToolSession, type ToolSyncState } from "@boffmedia/tool-kit";
+
+import { battlesimOutbox } from "../storage";
+import { teamDedupeKey, type TeamSyncResult } from "../sync";
+import { applyFormatRules, emptySet, isEmptySet, withSetDefaults } from "./set-defaults";
+
+/** How long after the last change the local write happens. */
+const AUTOSAVE_MS = 300;
+/** How long the editor sits still before it pushes to the account on its own. */
+const IDLE_UPLOAD_MS = 10_000;
+/** How many of our own baselines to remember, for spotting a late list refresh. */
+const SEEN_LIMIT = 24;
+
+export type TeamPatch = Pick<TeamRecord, "name" | "format" | "packed">;
+
+/**
+ * What the header chip is allowed to say — and every value is something the
+ * store or the outbox actually reported, never an assumption.
+ *
+ * T5. This is the kit's vocabulary now. It used to be its own six words, three
+ * of which said the same things under different names:
+ *
+ *   `pending` -> `queued`     the row is in the outbox
+ *   `error`   -> `rejected`   the server refused it for good
+ *   `saved`   -> `synced`     + `serverConfirmed: false` (see below)
+ *
+ * `saved` was the interesting one and the reason this is not a pure rename. It
+ * meant "the local write landed", and it was the DEFAULT -- so a team that is
+ * safely on the server showed "Saved" after a reload, until something touched
+ * it, because nothing had confirmed the upload in THIS session. That is a real
+ * distinction and worth keeping, but it is not a separate sync state: in both
+ * cases nothing is queued and nothing is in flight. It is the same state with
+ * and without a receipt.
+ *
+ * So the state is `synced` either way, and `serverConfirmed` carries the
+ * receipt. The chip picks its label from the pair. Making it a seventh state
+ * would have meant a seventh word in a shared vocabulary that only battlesim
+ * could ever produce, which is the drift T5 exists to undo.
+ */
+export type TbSyncState = ToolSyncState;
+
+export interface TeamDraftIo {
+  /** TIER 1 — write this patch to the tool store. No network. */
+  saveLocal(patch: TeamPatch): Promise<void>;
+  /** TIER 2 — queue whatever is stored for this team and flush the outbox. */
+  sync(): Promise<TeamSyncResult>;
+}
+
+export interface TeamDraft {
+  name: string;
+  format: string;
+  sets: PokemonSet[];
+  /** The on-screen team, packed — what validation and every write both use. */
+  packed: string;
+  /** What the header chip may honestly report. */
+  syncState: TbSyncState;
+  /** True once a flush came back with this team's row gone from the queue.
+   *  Separates "saved here" from "saved here AND in your account" without
+   *  needing a second sync state for it. False while the session resolves. */
+  serverConfirmed: boolean;
+  /** The saved record moved under this draft. `loadRemote` adopts it. */
+  remoteChanged: boolean;
+  setName(name: string): void;
+  setFormat(format: string): void;
+  replaceSets(sets: Partial<PokemonSet>[]): void;
+  updateSet(index: number, set: PokemonSet): void;
+  moveSlot(index: number, dir: -1 | 1): void;
+  duplicateSlot(index: number): number | null;
+  removeSlot(index: number): void;
+  /** Write any debounced change to the store NOW, without waiting for the timer. */
+  flushLocal(): Promise<void>;
+  /** The explicit Sincronizar action: local write first, then queue and send. */
+  syncNow(): Promise<void>;
+  loadRemote(): void;
+}
+
+const sixSlots = (loaded: Partial<PokemonSet>[] | null | undefined, format: string) => {
+  const limits = statLimitsFor(format);
+  return Array.from({ length: 6 }, (_, i) => applyFormatRules(withSetDefaults(loaded?.[i]), limits));
+};
+
+const packSets = (sets: PokemonSet[]) => {
+  const filled = sets.filter((set) => !isEmptySet(set));
+  return filled.length ? packTeam(filled) : "";
+};
+
+/** The stored string re-packed through the editor's own defaults AND the format's. */
+const normalisePacked = (packed: string, format: string) => packSets(sixSlots(packed ? unpackTeam(packed) : null, format));
+
+const same = (a: TeamPatch, b: TeamPatch) => a.name === b.name && a.format === b.format && a.packed === b.packed;
+const fingerprint = (p: TeamPatch) => // The escape, not a raw 0x00 byte. A literal NUL in the source makes the
+// whole file binary to `grep -r`, so a repo-wide sweep for anything
+// declared here -- `TbSyncState` and the derivation below included --
+// silently skips it. Same delimiter, same collision-proofing, visible file.
+  [p.name, p.format, p.packed].join("\u0000");
+
+export function useTeamDraft(team: TeamRecord, io: TeamDraftIo): TeamDraft {
+  const [name, setName] = useState(team.name);
+  const [format, setFormat] = useState(team.format);
+  const [rawSets, setSets] = useState<PokemonSet[]>(() => sixSlots(team.packed ? unpackTeam(team.packed) : null, team.format));
+  const [remoteChanged, setRemoteChanged] = useState(false);
+
+  const [queued, setQueued] = useState(false);
+  const [syncing, setSyncing] = useState(false);
+  const [synced, setSynced] = useState(false);
+  const [failed, setFailed] = useState(false);
+
+  const session = useToolSession();
+  const signedInRef = useRef(session.signedIn);
+  signedInRef.current = session.signedIn;
+
+  const ioRef = useRef(io);
+  ioRef.current = io;
+
+  const alive = useRef(true);
+  const touched = useRef(false);
+  const uncommitted = useRef<TeamPatch | null>(null);
+  const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const idleTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const syncingRef = useRef(false);
+
+  const baseline = useRef<TeamPatch>({ name: team.name, format: team.format, packed: normalisePacked(team.packed, team.format) });
+  // Every state this editor itself put on disk. A list refresh that started
+  // before our write can land after it, carrying an older snapshot; without
+  // this it would read as another device and raise the banner against us.
+  const seen = useRef<string[]>([fingerprint(baseline.current)]);
+  const remember = useCallback((p: TeamPatch) => {
+    seen.current.push(fingerprint(p));
+    if (seen.current.length > SEEN_LIMIT) seen.current.splice(0, seen.current.length - SEEN_LIMIT);
+  }, []);
+
+  // Switching format is not a label change: Champions is level 50 with 31 IVs
+  // and a 32-per-stat cap, so the six sets are re-derived through the new
+  // format's rules here rather than at every mutation point.
+  const sets = useMemo(() => {
+    const limits = statLimitsFor(format);
+    const next = rawSets.map((s) => applyFormatRules(s, limits));
+    return next.every((s, i) => s === rawSets[i]) ? rawSets : next;
+  }, [rawSets, format]);
+
+  const packed = useMemo(() => packSets(sets), [sets]);
+
+  // The write, exactly as the editor is showing it — post-normalisation, so
+  // what lands on disk is what is on screen.
+  const patch: TeamPatch = useMemo(() => ({ name: name.trim() || team.name, format, packed }), [name, format, packed, team.name]);
+
+  // `replaceSets`/`removeSlot` must not re-create on every format change, and a
+  // paste has to land under the format that is selected right now.
+  const formatRef = useRef(format);
+  formatRef.current = format;
+
+  /* ── Tier 1: the local write ───────────────────────────────────────────── */
+
+  const commitLocal = useCallback(
+    async (p: TeamPatch) => {
+      const previous = baseline.current;
+      // The baseline moves BEFORE the write resolves: `saveLocal` refreshes the
+      // list on its way out, so the saved record reaches the effect below while
+      // this promise is still pending, and against the old baseline it would
+      // read as another device's change.
+      const next: TeamPatch = { name: p.name, format: p.format, packed: normalisePacked(p.packed, p.format) };
+      baseline.current = next;
+      remember(next);
+      uncommitted.current = null;
+      try {
+        await ioRef.current.saveLocal(p);
+      } catch {
+        baseline.current = previous;
+        uncommitted.current = p;
+      }
+    },
+    [remember],
+  );
+
+  const flushLocal = useCallback(async () => {
+    if (saveTimer.current) {
+      clearTimeout(saveTimer.current);
+      saveTimer.current = null;
+    }
+    const p = uncommitted.current;
+    if (p) await commitLocal(p);
+  }, [commitLocal]);
+
+  /* ── Tier 2: the account upload ────────────────────────────────────────── */
+
+  const runSync = useCallback(async (force: boolean) => {
+    if (idleTimer.current) {
+      clearTimeout(idleTimer.current);
+      idleTimer.current = null;
+    }
+    // Nothing was edited here, so there is nothing this editor owes the
+    // account: an idempotent re-render must not queue an upload.
+    if (!force && !touched.current) return;
+    if (!signedInRef.current) return;
+    if (syncingRef.current) return;
+    syncingRef.current = true;
+    if (alive.current) {
+      setSyncing(true);
+      setFailed(false);
+    }
+    try {
+      const result = await ioRef.current.sync();
+      if (!alive.current) return;
+      setFailed(result === "rejected");
+      setSynced(result === "synced");
+    } catch {
+      // The row is still in the queue, and `queued` below is what says so.
+    } finally {
+      syncingRef.current = false;
+      if (alive.current) setSyncing(false);
+    }
+  }, []);
+
+  /** Everything the editor owes on its way out: the pending write, then the upload. */
+  const closeOut = useRef<() => Promise<void>>(async () => {});
+  closeOut.current = async () => {
+    await flushLocal();
+    await runSync(false);
+  };
+
+  const syncNow = useCallback(async () => {
+    await flushLocal();
+    await runSync(true);
+  }, [flushLocal, runSync]);
+
+  /* ── Autosave ──────────────────────────────────────────────────────────── */
+
+  useEffect(() => {
+    if (same(patch, baseline.current)) return;
+    touched.current = true;
+    uncommitted.current = patch;
+    // A new edit invalidates the last "Sincronizado": the account no longer
+    // has everything this device does.
+    setSynced(false);
+    setFailed(false);
+    saveTimer.current = setTimeout(() => {
+      saveTimer.current = null;
+      void commitLocal(patch).then(() => {
+        if (!alive.current) return;
+        if (idleTimer.current) clearTimeout(idleTimer.current);
+        idleTimer.current = setTimeout(() => void runSync(false), IDLE_UPLOAD_MS);
+      });
+    }, AUTOSAVE_MS);
+    return () => {
+      if (saveTimer.current) {
+        clearTimeout(saveTimer.current);
+        saveTimer.current = null;
+      }
+    };
+  }, [patch, commitLocal, runSync]);
+
+  // Leaving the editor at all — Back, a tab change, another screen — unmounts
+  // this, and a closed tab never "leaves" anything, so the page lifecycle
+  // events get the same handler. Both are best effort by nature; the debounced
+  // write is 300 ms old at worst.
+  useEffect(() => {
+    const onHide = () => {
+      if (typeof document !== "undefined" && document.visibilityState !== "hidden") return;
+      void closeOut.current();
+    };
+    const onPageHide = () => void closeOut.current();
+    if (typeof document !== "undefined") document.addEventListener("visibilitychange", onHide);
+    if (typeof window !== "undefined") window.addEventListener("pagehide", onPageHide);
+    return () => {
+      if (typeof document !== "undefined") document.removeEventListener("visibilitychange", onHide);
+      if (typeof window !== "undefined") window.removeEventListener("pagehide", onPageHide);
+      // `alive` goes first: the close-out below must not set state on a tree
+      // that is already gone.
+      alive.current = false;
+      if (saveTimer.current) clearTimeout(saveTimer.current);
+      if (idleTimer.current) clearTimeout(idleTimer.current);
+      void closeOut.current();
+    };
+  }, []);
+
+  /* ── What the outbox actually holds for this team ──────────────────────── */
+
+  useEffect(() => {
+    const key = teamDedupeKey(team.clientId);
+    let watching = true;
+    let unsubscribe = () => {};
+    const read = () => {
+      battlesimOutbox()
+        .pending()
+        .then((ops) => {
+          if (watching) setQueued(ops.some((op) => op.dedupeKey === key));
+        })
+        .catch(() => {
+          // No host (tests, server render): "not queued" is the safe answer.
+        });
+    };
+    try {
+      unsubscribe = battlesimOutbox().subscribe(() => read());
+    } catch {
+      return;
+    }
+    return () => {
+      watching = false;
+      unsubscribe();
+    };
+  }, [team.clientId]);
+
+  /* ── The record under us changed ───────────────────────────────────────── */
+
+  const adopt = useCallback(
+    (record: TeamRecord) => {
+      const next: TeamPatch = { name: record.name, format: record.format, packed: normalisePacked(record.packed, record.format) };
+      baseline.current = next;
+      remember(next);
+      uncommitted.current = null;
+      setName(record.name);
+      setFormat(record.format);
+      setSets(sixSlots(record.packed ? unpackTeam(record.packed) : null, record.format));
+      setRemoteChanged(false);
+    },
+    [remember],
+  );
+
+  useEffect(() => {
+    const incoming: TeamPatch = { name: team.name, format: team.format, packed: normalisePacked(team.packed, team.format) };
+    if (same(incoming, baseline.current)) return;
+    // Anything this editor wrote — including a snapshot that reached us late.
+    if (seen.current.includes(fingerprint(incoming))) return;
+    if (touched.current) setRemoteChanged(true);
+    else adopt(team);
+  }, [team, adopt]);
+
+  /* ── Mutations ─────────────────────────────────────────────────────────── */
+
+  const replaceSets = useCallback((next: Partial<PokemonSet>[]) => setSets(sixSlots(next, formatRef.current)), []);
+
+  const updateSet = useCallback((index: number, set: PokemonSet) => {
+    setSets((prev) => prev.map((s, i) => (i === index ? withSetDefaults(set) : s)));
+  }, []);
+
+  const moveSlot = useCallback((index: number, dir: -1 | 1) => {
+    setSets((prev) => {
+      const j = index + dir;
+      if (j < 0 || j >= prev.length) return prev;
+      const next = [...prev];
+      [next[index], next[j]] = [next[j], next[index]];
+      return next;
+    });
+  }, []);
+
+  const duplicateSlot = useCallback(
+    (index: number): number | null => {
+      const source = sets[index];
+      if (!source || isEmptySet(source)) return null;
+      const target = sets.findIndex((s, i) => i !== index && isEmptySet(s));
+      if (target === -1) return null;
+      setSets((prev) => prev.map((s, i) => (i === target ? withSetDefaults({ ...source }) : s)));
+      return target;
+    },
+    [sets],
+  );
+
+  const removeSlot = useCallback((index: number) => {
+    setSets((prev) => prev.map((s, i) => (i === index ? emptySet() : s)));
+  }, []);
+
+  const loadRemote = useCallback(() => adopt(team), [adopt, team]);
+
+  /* ── The chip ──────────────────────────────────────────────────────────── */
+
+  // "loading" is not a no: claiming "no account" while the session resolves
+  // would flash a sign-in prompt at somebody who is already signed in.
+  const syncState: TbSyncState =
+    session.status === "loading"
+      ? "synced"
+      : !session.signedIn
+        ? "local-only"
+        : syncing
+          ? "syncing"
+          : failed
+            ? "rejected"
+            : queued
+              ? "queued"
+              : "synced";
+
+  // The receipt, not a state. `false` while the session resolves, because an
+  // unresolved session has not confirmed anything -- and claiming it had is the
+  // over-statement this split exists to avoid.
+  const serverConfirmed = session.status !== "loading" && session.signedIn && synced;
+
+  return {
+    name,
+    format,
+    sets,
+    packed,
+    syncState,
+    serverConfirmed,
+    remoteChanged,
+    setName,
+    setFormat,
+    replaceSets,
+    updateSet,
+    moveSlot,
+    duplicateSlot,
+    removeSlot,
+    flushLocal,
+    syncNow,
+    loadRemote,
+  };
+}

@@ -1,9 +1,13 @@
-import { Injectable } from '@nestjs/common';
+import { HttpException, Injectable } from '@nestjs/common';
 import axios, { AxiosResponse } from 'axios';
+import { Logger } from 'nestjs-pino';
+import { env } from '@/config/env';
 
 @Injectable()
 export class PlayerRepository {
-  private readonly WINGULL_API_BASE_URL = process.env.WINGULL_API;
+  constructor(private readonly logger: Logger) {}
+
+  private readonly WINGULL_API_BASE_URL = env.WINGULL_API;
   private readonly DEFAULT_TIMEOUT = 10000; // 10 seconds
 
   // TODO: Add type definitions for the return types of these methods
@@ -24,22 +28,34 @@ export class PlayerRepository {
           timeout: this.DEFAULT_TIMEOUT,
           headers: {
             'Content-Type': 'application/json',
-          }
-        }
+          },
+        },
       );
 
       return response.data.data;
-    } catch (error) {
-      console.error(`Failed to fetch player stats for UUID ${uuid}:`, error);
-      
+    } catch (error: any) {
+      this.logger.error(
+        `Failed to fetch player stats for UUID ${uuid}:`,
+        error,
+      );
+
       if (error.code === 'ECONNABORTED') {
+        // A typed HTTP error (404/403/409…) has to reach the client as itself;
+        // wrapping it in a bare Error turned all of them into 500s.
+        if (error instanceof HttpException) throw error;
         throw new Error('Wingull API request timed out');
       }
-      
+
       if (error.response?.status === 404) {
+        // A typed HTTP error (404/403/409…) has to reach the client as itself;
+        // wrapping it in a bare Error turned all of them into 500s.
+        if (error instanceof HttpException) throw error;
         throw new Error('Player not found in Wingull API');
       }
-      
+
+      // A typed HTTP error (404/403/409…) has to reach the client as itself;
+      // wrapping it in a bare Error turned all of them into 500s.
+      if (error instanceof HttpException) throw error;
       throw new Error(`Wingull API stats request failed: ${error.message}`);
     }
   }
@@ -61,22 +77,31 @@ export class PlayerRepository {
           timeout: this.DEFAULT_TIMEOUT,
           headers: {
             'Content-Type': 'application/json',
-          }
-        }
+          },
+        },
       );
 
       return response.data.data;
-    } catch (error) {
-      console.error(`Failed to fetch player team for UUID ${uuid}:`, error);
-      
+    } catch (error: any) {
+      this.logger.error(`Failed to fetch player team for UUID ${uuid}:`, error);
+
       if (error.code === 'ECONNABORTED') {
+        // A typed HTTP error (404/403/409…) has to reach the client as itself;
+        // wrapping it in a bare Error turned all of them into 500s.
+        if (error instanceof HttpException) throw error;
         throw new Error('Wingull API request timed out');
       }
-      
+
       if (error.response?.status === 404) {
+        // A typed HTTP error (404/403/409…) has to reach the client as itself;
+        // wrapping it in a bare Error turned all of them into 500s.
+        if (error instanceof HttpException) throw error;
         throw new Error('Player team not found in Wingull API');
       }
-      
+
+      // A typed HTTP error (404/403/409…) has to reach the client as itself;
+      // wrapping it in a bare Error turned all of them into 500s.
+      if (error instanceof HttpException) throw error;
       throw new Error(`Wingull API team request failed: ${error.message}`);
     }
   }

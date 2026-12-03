@@ -1,0 +1,5 @@
+src/worldgen/kernels/** text eol=lf
+# Kernel fingerprints include trailing blank lines. Preserve archived bytes.
+src/worldgen/kernels/**/old-simplex.mjs whitespace=-blank-at-eof
+src/worldgen/old-simplex.mjs whitespace=-blank-at-eof
+src/data/*.generated.ts text eol=lf

@@ -2,6 +2,17 @@
   "pokemon": {
     "title": "Pokémon",
     "categories": {
+      "competitive": {
+        "name": "Competitive",
+        "tools": {
+          "teamBuilder": "Team Builder",
+          "battlesim": "Battle Simulator",
+          "damageCalc": "Damage Calculator",
+          "meta": "Meta Analysis",
+          "speed": "Speed",
+          "tracker": "Tracker"
+        }
+      },
       "tcgpocket": {
         "name": "TCG Pocket",
         "tools": {
@@ -24,16 +35,70 @@
       },
       "subtitle": "Everything you need for your favorite Pokémon games"
     },
-    "featuredTool": "Featured tool",
     "accessButton": "Access {tool}",
     "explore": "Explore",
     "tools": {
+      "competitive": {
+        "title": "Competitive Pokemon",
+        "description": "Build teams, test battles and analyze your VGC performance",
+        "features": {
+          "teamBuilder": "Team Builder",
+          "battlesim": "Battle Simulator",
+          "damageCalc": "Damage Calculator",
+          "meta": "Meta Analysis",
+          "speed": "Speed",
+          "tracker": "Tracker"
+        }
+      },
       "tcgpocket": {
         "title": "TCG Pocket",
         "description": "Collection, galleries and guide for TCG Pocket",
         "features": {
-          "gallery": "Gallery",
-          "cardList": "Card List",
+          "cardList": "Cards",
+          "collection": "Collection",
+          "packs": "Packs",
+          "battles": "Battles"
+        }
+      },
+      "teambuilder": {
+        "title": "Team Builder",
+        "description": "Create, validate, and prepare your competitive teams.",
+        "features": {
+          "teamBuilder": "Teams"
+        }
+      },
+      "tcgPanel": {
+        "title": "TCG Pocket Dashboard",
+        "description": "Review your TCG Pocket progress and activity.",
+        "features": {
+          "tcgPanel": "Overview"
+        }
+      },
+      "cardList": {
+        "title": "TCG Pocket Cards",
+        "description": "Browse and search every available card.",
+        "features": {
+          "cardList": "Cards"
+        }
+      },
+      "collection": {
+        "title": "TCG Pocket Collection",
+        "description": "Track the cards you own and the ones you still need.",
+        "features": {
+          "collection": "Collection"
+        }
+      },
+      "packs": {
+        "title": "TCG Pocket Packs",
+        "description": "Explore packs and their available cards.",
+        "features": {
+          "packs": "Packs"
+        }
+      },
+      "battles": {
+        "title": "TCG Pocket Battles",
+        "description": "Prepare and review your TCG Pocket battles.",
+        "features": {
           "battles": "Battles"
         }
       },
@@ -49,6 +114,41 @@
         "description": "Complete database of all Pokémon",
         "features": {
           "pokedex": "Pokédex"
+        }
+      },
+      "battlesim": {
+        "title": "Battle Simulator",
+        "description": "Real-time Pokémon battles against the AI, PvP or Showdown, with replays",
+        "features": {
+          "battlesim": "Battle"
+        }
+      },
+      "damageCalc": {
+        "title": "Damage Calculator",
+        "description": "Calculate damage ranges for competitive battles.",
+        "features": {
+          "damageCalc": "VGC Damage"
+        }
+      },
+      "speed": {
+        "title": "VGC Speed",
+        "description": "Compare speed tiers and battle conditions.",
+        "features": {
+          "speed": "Speed"
+        }
+      },
+      "tracker": {
+        "title": "VGC Tracker",
+        "description": "Log matches and analyze your performance.",
+        "features": {
+          "tracker": "Matches"
+        }
+      },
+      "meta": {
+        "title": "VGC Meta",
+        "description": "Analyze usage, trends, and competitive teams.",
+        "features": {
+          "meta": "Meta analysis"
         }
       }
     },

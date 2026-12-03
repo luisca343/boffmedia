@@ -9,7 +9,12 @@ import { ChatMemberRepository } from './repositories/chat-member.repository';
 import { ChatMessageRepository } from './repositories/chat-message.repository';
 import { ChatUserRepository } from './repositories/chat-user.repository';
 // Import tokens
-import { CHAT_REPOSITORY_TOKEN, CHAT_MEMBER_REPOSITORY_TOKEN, CHAT_MESSAGE_REPOSITORY_TOKEN, CHAT_USER_REPOSITORY_TOKEN } from '@api/_utils/repositories/interfaces/chatapp.repository.token';
+import {
+  CHAT_REPOSITORY_TOKEN,
+  CHAT_MEMBER_REPOSITORY_TOKEN,
+  CHAT_MESSAGE_REPOSITORY_TOKEN,
+  CHAT_USER_REPOSITORY_TOKEN,
+} from '@api/_utils/repositories/interfaces/chatapp.repository.token';
 
 // Import domain services
 import { ChatService } from './services/chat.service';
@@ -23,6 +28,7 @@ import { ChatappFacadeService } from './chatapp.facade.service';
 // Import controller
 import { ChatappController } from './chatapp.controller';
 import { SocketsModule } from '@api/_utils/sockets/sockets.module';
+import { PresenceModule } from '@api/_utils/sockets/presence.module';
 import { WingullModule } from '../wingull/wingull.module';
 
 @Module({
@@ -31,7 +37,8 @@ import { WingullModule } from '../wingull/wingull.module';
     ResponseModule,
     LoggerModule,
     DrizzleModule,
-    WingullModule
+    WingullModule,
+    PresenceModule,
   ],
   controllers: [ChatappController],
   providers: [

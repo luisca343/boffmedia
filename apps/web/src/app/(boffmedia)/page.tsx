@@ -1,21 +1,14 @@
+import type { Metadata } from "next"
+import { getTranslations } from "next-intl/server"
+import { LandingPage } from "@/components/boffmedia/ui/landing/LandingPage"
 
-import { getTranslations } from "next-intl/server";
-import { CommunitySection } from "./_components/sections/CommunitySection";
-import { EventsSection } from "./_components/sections/EventsSection";
-import { FeaturedSection } from "./_components/sections/FeaturedSection";
-import { HeroSection } from "./_components/sections/HeroSection";
-import { ToolsSpotlight } from "./_components/sections/ToolsSpotlight";
-
-export default async function Home() {
-  const t = await getTranslations("boffmedia");
-  return (
-    <div className="flex flex-col main">
-      <HeroSection />
-      <FeaturedSection />
-      <EventsSection />
-      <CommunitySection />
-      {/*<CtaSection />*/}
-    </div>
-  )
+// Only a description: the title is deliberately left to the root layout, which
+// swaps BoffMedia/FicusLab by environment. Pinning it here would erase that.
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations("pageMeta.home")
+  return { description: t("index.description") }
 }
 
+export default function Home() {
+  return <LandingPage />
+}

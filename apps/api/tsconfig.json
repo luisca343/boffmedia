@@ -12,11 +12,12 @@
     "baseUrl": "./",
     "incremental": false,
     "skipLibCheck": true,
-    "strictNullChecks": false,
-    "noImplicitAny": false,
-    "strictBindCallApply": false,
-    "forceConsistentCasingInFileNames": false,
-    "noFallthroughCasesInSwitch": false,
+    "strict": true,
+    "strictPropertyInitialization": false,
+    "noImplicitAny": true,
+    "strictNullChecks": true,
+    "strictBindCallApply": true,
+    "noFallthroughCasesInSwitch": true,
     "esModuleInterop": true,
     "allowJs": false,
     "paths": {
@@ -25,11 +26,12 @@
       "@/*": ["src/*"],
       "@boffmedia/shared": ["../../packages/shared/src"],
       "@boffmedia/shared/*": ["../../packages/shared/src/*"]
-    }
+    },
+    "types": ["jest", "node"]
   },
   "watchOptions": {
     "watchFile": "fixedPollingInterval"
   },
-  "include": ["src"],
-  "exclude": ["node_modules", "dist", "public", "**/*.spec.ts", "src/generated"]
+  "include": ["src", "test"],
+  "exclude": ["node_modules", "dist", "public", "src/generated"]
 }

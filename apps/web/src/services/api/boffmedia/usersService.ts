@@ -1,61 +1,25 @@
-import { AuthenticationResultEntity, BoffMediaUserEntity, CreateUserDto, FullUserEntity, IntegratedUserCreationResultEntity, SessionUserEntity, SuccessResponse, UpdateUserDto, UserStatistics, UserWithIntegrationsEntity } from '@boffmedia/shared';
-import { apiGET, apiPOST, apiPUT, apiDELETE, apiPATCH } from '@/services/boffAPI';
+import {
+  AuthenticationResultEntity, BatchUsersDto, BoffMediaUserEntity, CreateUserDto, FullUserEntity,
+  GoogleAuthDto, UserLoginDto,
+  SessionUserEntity, SuccessResponse, UpdateUserDto, UserStatistics, UserValidationResponseEntity,
+  UserRolesResponseEntity, UsersPaginatedResponseEntity, UserWithIntegrationsEntity,
+} from '@boffmedia/shared';
+import {
+  apiGET,
+  apiPOST,
+  apiAuthedPOST,
+  apiAuthedAutoGET,
+  apiAuthedAutoPOST,
+  apiAuthedAutoPATCH,
+  apiAuthedAutoDELETE,
+} from '@/services/boffAPI';
 
-// Additional DTOs for specialized endpoints
-export interface MinecraftRegistrationDto {
-  username: string;
-  email: string;
-  password: string;
-  minecraft: {
-    username: string;
-    uuid: string;
-    world: string;
-  };
-}
+export type { GoogleAuthDto, UserLoginDto };
 
-export interface MinecraftLinkDto {
-  username: string;
-  email: string;
-  password: string;
-  minecraft: {
-    username: string;
-    uuid: string;
-    world: string;
-  };
-}
-
-export interface GoogleAuthDto {
-  email: string;
-  name: string;
-  googleId: string;
-  profilePicture?: string;
-}
-
-export interface LoginDto {
-  username: string;
-  password: string;
-}
-
-export interface BatchUsersRequest {
-  userIds: number[];
-}
-
-export interface UsersPaginatedResponse {
-  users: BoffMediaUserEntity[];
-  total: number;
-  limit?: number;
-  offset?: number;
-}
-
-export interface UserRolesResponse {
-  roles: string[];
-}
-
-export interface UserValidationResponse {
-  exists: boolean;
-  type: string;
-  identifier: string;
-}
+export type BatchUsersRequest = BatchUsersDto;
+export type UsersPaginatedResponse = UsersPaginatedResponseEntity;
+export type UserRolesResponse = UserRolesResponseEntity;
+export type UserValidationResponse = UserValidationResponseEntity;
 
 export class UsersService {
   // ==================== USER CREATION ====================
@@ -65,20 +29,6 @@ export class UsersService {
    */
   static createUser(data: CreateUserDto) {
     return apiPOST<BoffMediaUserEntity>('/users', data);
-  }
-
-  /**
-   * Register a new user with Minecraft integration
-   */
-  static registerMinecraftUser(data: MinecraftRegistrationDto) {
-    return apiPOST<IntegratedUserCreationResultEntity>('/users/minecraft/register', data);
-  }
-
-  /**
-   * Link existing user to Minecraft account
-   */
-  static linkMinecraftAccount(data: MinecraftLinkDto) {
-    return apiPOST<UserWithIntegrationsEntity>('/users/minecraft/link', data);
   }
 
   /**
@@ -100,57 +50,57 @@ export class UsersService {
     
     const queryString = params.toString();
     const url = queryString ? `/users?${queryString}` : '/users';
-    
-    return apiGET<UsersPaginatedResponse>(url);
+
+    return apiAuthedAutoGET<UsersPaginatedResponseEntity>(url);
   }
 
   /**
    * Get user statistics with integrations
    */
   static getStatistics() {
-    return apiGET<UserStatistics>('/users/statistics');
+    return apiAuthedAutoGET<UserStatistics>('/users/statistics');
   }
 
   /**
    * Get user by ID
    */
   static getUser(id: number) {
-    return apiGET<BoffMediaUserEntity>(`/users/${id}`);
+    return apiAuthedAutoGET<BoffMediaUserEntity>(`/users/${id}`);
   }
 
   /**
    * Get user with all integrations (SmartRotom, Starbank, Roles)
    */
   static getUserWithIntegrations(id: number) {
-    return apiGET<UserWithIntegrationsEntity>(`/users/${id}/integrations`);
+    return apiAuthedAutoGET<UserWithIntegrationsEntity>(`/users/${id}/integrations`);
   }
 
   /**
-   * Get user by username
+   * Get user by username (admin-only on the API)
    */
   static getUserByUsername(username: string) {
-    return apiGET<BoffMediaUserEntity>(`/users/username/${username}`);
+    return apiAuthedAutoGET<BoffMediaUserEntity>(`/users/username/${username}`);
   }
 
   /**
-   * Get full user data by username (with SmartRotom data)
+   * Get full user data by username (with SmartRotom data) — admin-only on the API
    */
   static getFullUserByUsername(username: string) {
-    return apiGET<FullUserEntity>(`/users/username/${username}/full`);
+    return apiAuthedAutoGET<FullUserEntity>(`/users/username/${username}/full`);
   }
 
   /**
-   * Get user by email
+   * Get user by email (admin-only on the API)
    */
   static getUserByEmail(email: string) {
-    return apiGET<SessionUserEntity>(`/users/email/${email}`);
+    return apiAuthedAutoGET<SessionUserEntity>(`/users/email/${email}`);
   }
 
   /**
    * Get user roles
    */
   static getUserRoles(id: number) {
-    return apiGET<UserRolesResponse>(`/users/${id}/roles`);
+    return apiAuthedAutoGET<UserRolesResponseEntity>(`/users/${id}/roles`);
   }
 
   // ==================== USER UPDATE ====================
@@ -159,7 +109,46 @@ export class UsersService {
    * Update user by ID
    */
   static updateUser(id: number, data: UpdateUserDto) {
-    return apiPATCH<BoffMediaUserEntity>(`/users/${id}`, data);
+    return apiAuthedAutoPATCH<BoffMediaUserEntity>(`/users/${id}`, data);
+  }
+
+  /**
+   * Unlink a provider (google/discord/twitch/steam) from a user.
+   */
+  static unlinkProvider(id: number, provider: 'google' | 'discord' | 'twitch' | 'steam') {
+    return apiAuthedAutoDELETE<BoffMediaUserEntity>(`/users/${id}/link/${provider}`);
+  }
+
+  /**
+   * Link a verified SteamID64 to a user. Called server-side from the Steam
+   * OpenID callback, so the caller passes the session's API token explicitly.
+   */
+  static linkSteam(id: number, steamId: string, token: string) {
+    return apiAuthedPOST<BoffMediaUserEntity>(`/users/${id}/link/steam`, { steamId }, token);
+  }
+
+  /**
+   * Link a verified Discord id to a user. Called server-side from the Discord
+   * OAuth link callback, so the caller passes the session's API token explicitly.
+   */
+  static linkDiscord(id: number, discordId: string, token: string) {
+    return apiAuthedPOST<BoffMediaUserEntity>(`/users/${id}/link/discord`, { discordId }, token);
+  }
+
+  /**
+   * Link a verified Google id (`sub`) to a user. Called server-side from the
+   * Google OAuth link callback, so the caller passes the session token explicitly.
+   */
+  static linkGoogle(id: number, googleId: string, token: string) {
+    return apiAuthedPOST<BoffMediaUserEntity>(`/users/${id}/link/google`, { googleId }, token);
+  }
+
+  /**
+   * Link a verified Twitch id to a user. Called server-side from the Twitch
+   * OAuth link callback, so the caller passes the session token explicitly.
+   */
+  static linkTwitch(id: number, twitchId: string, token: string) {
+    return apiAuthedPOST<BoffMediaUserEntity>(`/users/${id}/link/twitch`, { twitchId }, token);
   }
 
   // ==================== USER DELETION ====================
@@ -168,7 +157,7 @@ export class UsersService {
    * Delete user by ID
    */
   static deleteUser(id: number) {
-    return apiDELETE<SuccessResponse>(`/users/${id}`);
+    return apiAuthedAutoDELETE<SuccessResponse>(`/users/${id}`);
   }
 
   // ==================== AUTHENTICATION ====================
@@ -176,7 +165,7 @@ export class UsersService {
   /**
    * Authenticate user with username and password
    */
-  static login(data: LoginDto) {
+  static login(data: UserLoginDto) {
     return apiPOST<AuthenticationResultEntity>('/users/auth/login', data);
   }
 
@@ -185,8 +174,8 @@ export class UsersService {
   /**
    * Get multiple users with integrations by IDs
    */
-  static getBatchUsersWithIntegrations(data: BatchUsersRequest) {
-    return apiPOST<UserWithIntegrationsEntity[]>('/users/batch', data);
+  static getBatchUsersWithIntegrations(data: BatchUsersDto) {
+    return apiAuthedAutoPOST<UserWithIntegrationsEntity[]>('/users/batch', data);
   }
 
   // ==================== VALIDATION ====================
@@ -195,7 +184,7 @@ export class UsersService {
    * Validate if user exists by different identifiers
    */
   static validateUserExists(type: 'id' | 'username' | 'email' | 'uuid', identifier: string) {
-    return apiGET<UserValidationResponse>(`/users/validate/${type}/${identifier}`);
+    return apiGET<UserValidationResponseEntity>(`/users/validate/${type}/${identifier}`);
   }
 
   // ==================== CONVENIENCE METHODS ====================
@@ -210,7 +199,7 @@ export class UsersService {
     ]);
     return { 
       user: user.data, 
-      roles: rolesResponse.data?.roles || [] 
+      roles: rolesResponse.data?.roles || []
     };
   }
 

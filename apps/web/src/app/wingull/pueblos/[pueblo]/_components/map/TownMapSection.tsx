@@ -1,3 +1,4 @@
+import { useTranslations } from "next-intl";
 import { TownData } from "../../types";
 import { SectionHeader } from "../shared/section/SectionHeader";
 import { SectionTemplate } from "../shared/section/SectionTemplate";
@@ -9,6 +10,7 @@ interface TownMapSectionProps {
 }
 
 export function TownMapSection({ townData, townName }: TownMapSectionProps) {
+  const t = useTranslations("wingull.map");
   const { colorClaro, colorMedio, colorOscuro, coordenadas, parcelas, negocios, nombre } = townData.textos;
 
   // Check if we have coordinates to show the map
@@ -25,7 +27,7 @@ export function TownMapSection({ townData, townName }: TownMapSectionProps) {
       colorClaro={colorClaro}
       colorMedio={colorMedio}
       colorOscuro={colorOscuro}
-      backgroundGradient="bg-gradient-to-bl from-surface-800 to-surface-600"
+      backgroundGradient="bg-gradient-to-bl from-layer-2 to-layer-3"
     >
 
       <div className="absolute left-0 right-0 top-0 z-20 pointer-events-none" style={{height: '80px'}}>
@@ -36,9 +38,9 @@ export function TownMapSection({ townData, townName }: TownMapSectionProps) {
       </div>
 
       <SectionHeader
-        title={<span style={{color: colorClaro}}>Mapa</span>}
-        subtitle={<span style={{color: colorMedio}}>Interactivo</span>}
-        description={<span>Explora la ubicación de las parcelas disponibles en {nombre} y navega por el territorio</span>}
+        title={<span style={{color: colorClaro}}>{t("titlePrimary")}</span>}
+        subtitle={<span style={{color: colorMedio}}>{t("titleAccent")}</span>}
+        description={<span>{t("description", { town: nombre })}</span>}
         townName={nombre}
         colorClaro={colorClaro}
         colorMedio={colorMedio}

@@ -1,0 +1,99 @@
+name: Desktop App Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Semver to release (must match the checked-out app version)"
+        required: true
+        type: string
+      environment:
+        description: "Which API/profile to build against"
+        required: true
+        default: dev
+        type: choice
+        options:
+          - dev
+          - prod
+
+permissions:
+  contents: read
+
+concurrency:
+  group: desktop-release
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: windows-latest
+    env:
+      BOFF_API_URL: ${{ inputs.environment == 'prod' && 'https://api.boffmedia.es' || 'https://api.ficuslab.es' }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Set up Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache cargo
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: apps/desktop/src-tauri
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Verify the version and release notes
+        shell: pwsh
+        env:
+          REQUESTED_VERSION: ${{ inputs.version }}
+        run: |
+          $conf = Get-Content apps/desktop/src-tauri/tauri.conf.json -Raw | ConvertFrom-Json
+          if ($conf.version -cne $env:REQUESTED_VERSION) {
+            throw "Requested version must match tauri.conf.json ($($conf.version))."
+          }
+          node scripts/release-notes.mjs --check-versions
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          node scripts/release-notes.mjs --check $env:REQUESTED_VERSION
+
+      - name: Build and sign the Windows installer
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        run: pnpm --filter desktop ${{ inputs.environment == 'prod' && 'build:prod' || 'build' }} --bundles nsis
+
+      - name: Record the installer and signature
+        id: bundle
+        shell: pwsh
+        run: |
+          $bundleDir = 'apps/desktop/src-tauri/target/release/bundle/nsis'
+          $installers = @(Get-ChildItem -LiteralPath $bundleDir -Filter '*_x64-setup.exe' -File)
+          if ($installers.Count -ne 1) { throw 'Expected exactly one Windows x64 installer.' }
+          $installer = $installers[0]
+          $signature = "$($installer.FullName).sig"
+          if (!(Test-Path -LiteralPath $signature -PathType Leaf)) { throw 'Updater signature is missing.' }
+          "installer=$($installer.FullName)" >> $env:GITHUB_OUTPUT
+          "signature=$signature" >> $env:GITHUB_OUTPUT
+          $hash = (Get-FileHash -LiteralPath $installer.FullName -Algorithm SHA512).Hash
+          "Installer SHA-512: $hash" >> $env:GITHUB_STEP_SUMMARY
+          'Upload the installer and signature in Admin → Releases using the 2FA prompt.' >> $env:GITHUB_STEP_SUMMARY
+
+      # The release API requires a fresh second factor when uploading or
+      # publishing. The operator performs those actions in the admin console.
+      - name: Upload signed bundle for the operator
+        uses: actions/upload-artifact@v4
+        with:
+          name: boffmedia-app-${{ inputs.version }}-windows-x86_64-${{ inputs.environment }}
+          path: |
+            ${{ steps.bundle.outputs.installer }}
+            ${{ steps.bundle.outputs.signature }}
+          if-no-files-found: error
