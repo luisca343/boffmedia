@@ -50,7 +50,7 @@ export default function PasaporteLayout({ children }: { children: ReactNode }) {
 
   return (
     <div
-      className="ps-app grid h-[calc(100dvh_-_3rem)] w-full min-w-0 grid-rows-[auto_1fr_auto] overflow-hidden font-ps"
+      className="ps-app grid h-[calc(100dvh_-_var(--sr-nav-h,3rem))] w-full min-w-0 grid-rows-[auto_1fr_auto] overflow-hidden font-ps"
       data-ornament={ornament}
       data-motion={motion}
     >

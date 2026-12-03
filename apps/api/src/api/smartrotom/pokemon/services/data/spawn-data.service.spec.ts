@@ -151,4 +151,41 @@ describe('SpawnDataService', () => {
       expect(spawns.length).toBeGreaterThan(0);
     });
   });
+
+  // ─── biome pages: direct + category spawns, distinct counts ──────────────────
+
+  describe('biome lookups', () => {
+    beforeEach(async () => {
+      mockPokemonDataService.getSpeciesByName.mockImplementation((name: string) =>
+        name === 'eevee' ? { dex: 133 } : { dex: 25 },
+      );
+      // Every non-banned folder returns this same file, so each rule is indexed
+      // several times - exactly the duplication the counts must not see.
+      jest.spyOn(service as any, 'readJsonFiles').mockResolvedValue([
+        {
+          spawnInfos: [
+            { typeID: 'pokemon', spec: 'species:pikachu', rarity: 10, condition: { biomes: ['#pixelmon:spawning/forests'] } },
+            { typeID: 'pokemon', spec: 'species:eevee', rarity: 5, condition: { biomes: ['minecraft:forests'] } },
+          ],
+        },
+      ]);
+      await service.loadSpawnData();
+    });
+
+    it('a concrete biome with a direct spawn still gets its categories spawns', () => {
+      const names = new Set(service.getSpawnByBiome('minecraft:forests').map((s) => s.pokemonName));
+      expect(names).toEqual(new Set(['pikachu', 'eevee']));
+    });
+
+    it('a category label keeps only the spawns written against it', () => {
+      const names = new Set(service.getSpawnByBiome('forests').map((s) => s.pokemonName));
+      expect(names).toEqual(new Set(['pikachu']));
+    });
+
+    it('getAllBiomes counts distinct Pokémon, matching the biome page', () => {
+      const counts = service.getAllBiomes();
+      expect(counts['minecraft:forests']).toBe(2);
+      expect(counts['forests']).toBe(1);
+    });
+  });
 });

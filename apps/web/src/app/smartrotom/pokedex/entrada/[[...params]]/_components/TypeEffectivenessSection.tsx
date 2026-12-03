@@ -7,13 +7,15 @@ interface TypeEffectivenessSectionProps {
   type2?: string
 }
 
-const MULT_CONFIG: Record<string, { bg: string; fg: string; label: string; key: string }> = {
-  "4": { bg: "rgba(239,68,68,0.12)", fg: "#ef4444", label: "×4", key: "eff_super_weak" },
-  "2": { bg: "rgba(251,146,60,0.12)", fg: "#fb923c", label: "×2", key: "eff_weak" },
-  "1": { bg: "rgba(255,255,255,0.02)", fg: "#97a6bb", label: "×1", key: "eff_normal" },
-  "0.5": { bg: "rgba(163,230,53,0.1)", fg: "#a3e635", label: "×½", key: "eff_resistant" },
-  "0.25": { bg: "rgba(34,211,238,0.1)", fg: "#22d3ee", label: "×¼", key: "eff_very_resistant" },
-  "0": { bg: "rgba(192,132,252,0.1)", fg: "#c084fc", label: "×0", key: "eff_immune" },
+// Colour lives only on the multiplier, never on the row: red = takes/does more, green = less,
+// violet = none. Neutral (×1) is the least useful fact, so it renders as compact glyphs.
+const MULT_CONFIG: Record<string, { fg: string; label: string; key: string }> = {
+  "4": { fg: "#f87171", label: "×4", key: "eff_super_weak" },
+  "2": { fg: "#fb923c", label: "×2", key: "eff_weak" },
+  "1": { fg: "#97a6bb", label: "×1", key: "eff_normal" },
+  "0.5": { fg: "#a3e635", label: "×½", key: "eff_resistant" },
+  "0.25": { fg: "#4ade80", label: "×¼", key: "eff_very_resistant" },
+  "0": { fg: "#c084fc", label: "×0", key: "eff_immune" },
 }
 
 const DEF_ORDER = ["4", "2", "1", "0.5", "0.25", "0"]
@@ -35,7 +37,7 @@ export function TypeEffectivenessSection({ type1, type2 }: TypeEffectivenessSect
   const coverage = groupByMultiplier(getPokemonCoverage(type1!, type2))
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-2 gap-[1.375rem]">
+    <div className="grid grid-cols-1 gap-x-10 gap-y-6 lg:grid-cols-2">
       <EffColumn title={t("eff_damage_received")} sub={t("eff_by_attacker_type")} data={defense} order={DEF_ORDER} t={t} />
       <EffColumn title={t("eff_damage_dealt")} sub={t("eff_best_multiplier")} data={coverage} order={OFF_ORDER} t={t} />
     </div>
@@ -43,43 +45,36 @@ export function TypeEffectivenessSection({ type1, type2 }: TypeEffectivenessSect
 }
 
 function EffColumn({ title, sub, data, order, t }: { title: string; sub: string; data: Record<string, string[]>; order: string[]; t: any }) {
+  // Empty multiplier rows are noise; ×0 stays only when something is immune.
+  const rows = order.filter((mult) => MULT_CONFIG[mult] && (data[mult]?.length ?? 0) > 0)
   return (
-    <div className="bg-white/[0.015] border border-white/[0.05] rounded-xl p-[16px_18px]">
-      <h4 className="font-pk-display font-semibold text-sm text-pk-surface-50 mb-3.5 pb-3 border-b border-white/[0.05] flex items-center gap-2">
+    <section>
+      <h3 className="m-0 flex flex-wrap items-baseline gap-x-2 border-b border-white/[0.08] pb-2 font-pk-display text-sm font-semibold text-pk-surface-50">
         {title}
-        <span className="font-pk font-normal text-[0.71875rem] text-pk-surface-500 ml-auto">{sub}</span>
-      </h4>
-      <div className="flex flex-col gap-1.5">
-        {order.map((mult) => {
-          const types = data[mult] || []
+        <span className="font-pk text-[0.75rem] font-normal text-pk-surface-500">{sub}</span>
+      </h3>
+      <dl className="m-0">
+        {rows.map((mult) => {
+          const types = data[mult]
           const cfg = MULT_CONFIG[mult]
-          if (!cfg) return null
+          const neutral = mult === "1"
           return (
-            <div
-              key={mult}
-              className="grid gap-3 items-center min-h-[2.875rem] rounded-[10px] px-3 py-2.5 border"
-              style={{ gridTemplateColumns: "110px 1fr 32px", background: cfg.bg, borderColor: `color-mix(in oklab, ${cfg.fg} 22%, transparent)` }}
-            >
-              <div className="flex flex-col border-r pr-2.5" style={{ borderColor: `color-mix(in oklab, ${cfg.fg} 18%, transparent)` }}>
-                <span className="font-pk-display font-bold text-lg leading-none tabular-nums" style={{ color: cfg.fg }}>
+            <div key={mult} className="grid grid-cols-[5.25rem_minmax(0,1fr)] items-start gap-3 border-b border-white/[0.05] py-2.5 last:border-0">
+              <dt className="flex flex-col pt-0.5">
+                <span className="font-pk-display text-[1.0625rem] font-bold leading-none tabular-nums" style={{ color: cfg.fg }}>
                   {cfg.label}
                 </span>
-                <span className="font-pk-mono text-[0.625rem] tracking-[0.08em] uppercase text-pk-surface-400 mt-0.5">{t(cfg.key)}</span>
-              </div>
-              <div className="flex flex-wrap gap-1 items-center">
-                {types.length === 0 ? (
-                  <span className="text-[0.71875rem] text-pk-surface-500 italic">{t("eff_no_types")}</span>
-                ) : (
-                  types.map((type) => <TypeChip key={type} type={type} size="sm" />)
-                )}
-              </div>
-              <span className="font-pk-mono text-[0.6875rem] font-semibold text-pk-surface-400 bg-black/25 px-1.5 py-0.5 rounded text-center tabular-nums">
-                {types.length}
-              </span>
+                <span className="mt-1 font-pk-mono text-[0.5625rem] uppercase tracking-[0.08em] text-pk-surface-500">{t(cfg.key)}</span>
+              </dt>
+              <dd className="m-0 flex flex-wrap items-center gap-1">
+                {types.map((type) => (
+                  <TypeChip key={type} type={type} size="sm" showLabel={!neutral} />
+                ))}
+              </dd>
             </div>
           )
         })}
-      </div>
-    </div>
+      </dl>
+    </section>
   )
 }

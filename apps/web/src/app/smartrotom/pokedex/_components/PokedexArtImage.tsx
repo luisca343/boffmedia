@@ -5,6 +5,7 @@ import Image from "next/image"
 import { Icon } from "@boffmedia/ui"
 import { cn } from "@/lib/utils"
 import { isOptimizableImageSrc } from "@/lib/image-hosts"
+import { ASSET } from "@boffmedia/asset-paths"
 
 interface PokedexImageFallbackProps {
   alt?: string
@@ -73,7 +74,7 @@ export function PokedexArtImage({
   const imageClass = cn(fit === "contain" ? "object-contain" : "object-cover", className)
   const onError = () => setFailedSrc(src)
 
-  if (!isOptimizableImageSrc(src)) {
+  if (src.startsWith(`${ASSET.smartrotom.packs}/`) || !isOptimizableImageSrc(src)) {
     const fill = width == null || height == null
     return (
       <img

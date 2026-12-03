@@ -33,6 +33,20 @@ export interface ModelViewerProps {
    * keep its own placeholder (e.g. the sprite) on screen until then and cross-fade.
    */
   onStatusChange?: (status: ModelViewerStatus) => void
+  /**
+   * Fires each time a variant is put on screen, with the entry it was loaded for. Unlike
+   * onStatusChange (which only fires when the status changes, so stays silent when one model
+   * replaces another), this tells a host that swaps entries which one is showing now.
+   */
+  onShown?: (entry: ModelViewerEntry) => void
+  /**
+   * Where the model sits in the frame. "center" (default) centres its framing box. "bottom" keeps
+   * the same size but lowers the image so the centre of the model's feet rests near the bottom
+   * edge — for hosts that draw a floor under the canvas. A number puts the feet at that height
+   * instead, in clip space (-1 bottom edge, 1 top edge), for a floor drawn higher up the canvas.
+   * Never pushes any part of the framing box out of the frame.
+   */
+  anchor?: "center" | "bottom" | number
   /** false hides the built-in loading/error text, for hosts that draw their own. Defaults to true. */
   showStatus?: boolean
 }
@@ -105,7 +119,7 @@ function disposeVariant(variant: Variant) {
 
 export function ModelViewer({
   entry, assetUrl = directUrl, clip, playing = true, label, loading, error, onUnsupported, onError,
-  onStatusChange, showStatus = true,
+  onStatusChange, onShown, anchor = "center", showStatus = true,
 }: ModelViewerProps) {
   const container = useRef<HTMLDivElement>(null)
   const runtime = useRef<Runtime | null>(null)
@@ -117,9 +131,9 @@ export function ModelViewer({
   }, [status])
 
   // Latest props, readable from long-lived effects without re-running them.
-  const latest = useRef({ entry, assetUrl, clip, playing, onUnsupported, onError })
+  const latest = useRef({ entry, assetUrl, clip, playing, onUnsupported, onError, onShown, anchor })
   useEffect(() => {
-    latest.current = { entry, assetUrl, clip, playing, onUnsupported, onError }
+    latest.current = { entry, assetUrl, clip, playing, onUnsupported, onError, onShown, anchor }
   })
 
   // Effect A: renderer, scene, camera, controls, observers. Mount-only.
@@ -229,6 +243,31 @@ export function ModelViewer({
       controls.maxDistance = distance * 2.5
       camera.updateProjectionMatrix()
       controls.update()
+      anchorFrame()
+    }
+
+    // "bottom" anchor: shift the rendered window (not the camera, so orbiting still pivots on the
+    // model) until the centre of the box's floor sits just above the bottom edge, capped so the
+    // lowest projected corner never leaves the frame.
+    const footPoint = new Vector3()
+    function anchorFrame() {
+      camera.clearViewOffset()
+      const target = latest.current.anchor === "bottom" ? -0.94 : latest.current.anchor
+      if (typeof target !== "number" || !width || !height) return
+      const { min, max, center } = framing ?? latest.current.entry.bounds
+      camera.updateMatrixWorld(true)
+      const foot = footPoint.set(0, min[1] - center[1], 0).project(camera).y
+      let lowest = foot
+      for (let i = 0; i < 8; i += 1) {
+        const y = corner.set(
+          (i & 1 ? max[0] : min[0]) - center[0],
+          (i & 2 ? max[1] : min[1]) - center[1],
+          (i & 4 ? max[2] : min[2]) - center[2],
+        ).project(camera).y
+        lowest = Math.min(lowest, y)
+      }
+      const shift = Math.max(target - foot, -1 - lowest)
+      if (shift < 0) camera.setViewOffset(width, height, 0, (shift * height) / 2, width, height)
     }
 
     function syncViewport() {
@@ -511,6 +550,7 @@ export function ModelViewer({
       }
       runtime.current.setVariant(variant, shownEntry)
       setStatus((current) => (current === "lost" ? current : "ready"))
+      latest.current.onShown?.(shownEntry)
     })
 
     return () => {

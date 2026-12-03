@@ -1,6 +1,7 @@
 "use client"
 
-import { useMemo } from "react"
+import { useCallback, useMemo, useState } from "react"
+import { useTranslations } from "next-intl"
 import { useRotomRequestGated } from "@/hooks/useRotomRequest"
 import { PokemonService } from "@/services/api/smartrotom/pokemonService"
 import { useRotomUuid } from "@/components/smartrotom/behavior/useRotomUuid"
@@ -10,78 +11,85 @@ import type { Registry } from "@/types/pokedex"
 import { accentStyle, resolveAccent } from "../_utils/typeAccent"
 import { byRarity } from "../_utils/spawnRarity"
 import { captureStreak, registriesWindow, weekActivity, type RegistryRow } from "../_utils/captureLog"
+import { speciesLabel } from "../_utils/entryNames"
 import { useTypeAccent } from "../_hooks/useTypeAccent"
 import { useLiveSpawns } from "../_hooks/useLiveSpawns"
 import { useDexBreakdown } from "../_hooks/useDexBreakdown"
+import { useDexCounts } from "../_hooks/useDexCounts"
 import { formTypes } from "../_hooks/useCatalogue"
+import type { PossibleSpawn } from "./PossibleSpawns"
 import { DexChromeStyles } from "./DexChromeStyles"
 import { DexHomeStyles } from "./DexHomeStyles"
-import { HubSidebar } from "./HubSidebar"
-import { HubTopbar } from "./HubTopbar"
-import { SpawnRadar } from "./SpawnRadar"
-import { DexCollection } from "./DexCollection"
-import { CaptureTimeline } from "./CaptureTimeline"
-import { StreakCard } from "./StreakCard"
-import { GoalsCard } from "./GoalsCard"
+import { DexHero } from "./DexHero"
+import { ExploreBand, LandingNav, LiveBand, type RecentCapture } from "./LandingBands"
+
+const SHOWCASE = 5
+const RECENT = 14
 
 /**
- * Pokédex home. There is no "current Pokémon" here, so the page accent
- * (`--pk-accent`, which the sidebar reads too) follows the primary type of the
- * rarest live spawn — and falls back to the Pokédex orange when nothing spawns.
+ * The Pokédex landing: full bleed, no sidebar. A hero with the search and a showcase that cycles
+ * through the rarest Pokémon nearby (the page accent follows it), then a band of doorways into
+ * every section, then what is happening right now. The personal dashboard (activity, goals) is
+ * the Mi Pokédex screen; the living dex is Colección.
  */
 export function PokedexHome() {
+  const t = useTranslations("pokedex")
   const uuid = useRotomUuid()
   const { status } = useBoffSession()
   const signedOut = status === "unauthenticated" || (status === "authenticated" && !uuid)
   const live = useLiveSpawns()
   const { breakdown } = useDexBreakdown()
+  const counts = useDexCounts()
   const pokemonByDex = usePokemonStore((state) => state.pokemonByDex)
-  // One registries read for the timeline, the streak and the goals.
-  // Last 90 days, capped at 500 rows: enough for exact week totals and the streak.
   const window = useMemo(() => registriesWindow(), [])
   const registriesReq = useRotomRequestGated<Registry[]>(Boolean(uuid), PokemonService.getPokedexRegistries, uuid, window)
   const registries = registriesReq.data as RegistryRow[] | undefined
-  const registriesLoading = !signedOut && (status === "loading" || registriesReq.isLoading)
 
   const spawns = useMemo(() => (live.feed.state === "ready" ? [...live.feed.spawns].sort(byRarity) : []), [live.feed])
-  const spotlight = spawns[0]
-  const spotlightTypes = spotlight ? formTypes(pokemonByDex[spotlight.dex], spotlight.form || "base") : []
-  const accent = useTypeAccent(resolveAccent(spotlightTypes))
+  const showcase = spawns.slice(0, SHOWCASE)
+  const [index, setIndex] = useState(0)
+  const typesOf = useCallback((s: PossibleSpawn) => formTypes(pokemonByDex[s.dex], s.form || "base"), [pokemonByDex])
+  const current = showcase[index % Math.max(showcase.length, 1)]
+  const accent = useTypeAccent(resolveAccent(current ? typesOf(current) : []))
 
-  const { week, streak } = useMemo(() => {
+  const { streak, week, recent } = useMemo(() => {
     const rows = registries ?? []
-    return { week: weekActivity(rows), streak: captureStreak(rows).days }
-  }, [registries])
+    const seen = new Set<string>()
+    const out: RecentCapture[] = []
+    const sorted = rows.filter((r) => r.caughtAt).sort((a, b) => new Date(b.caughtAt).getTime() - new Date(a.caughtAt).getTime())
+    for (const r of sorted) {
+      const form = r.formId || "base"
+      const palette = r.paletteId || "none"
+      const key = `${r.pokemonId}:${form}:${palette}`
+      if (seen.has(key)) continue
+      seen.add(key)
+      const species = pokemonByDex[r.pokemonId]?.name ?? r.pokemonName
+      out.push({ dex: r.pokemonId, form, palette, key, name: species ? speciesLabel(t, species) : `#${r.pokemonId}`, at: new Date(r.caughtAt).getTime() })
+      if (out.length >= RECENT) break
+    }
+    return { streak: captureStreak(rows).days, week: weekActivity(rows).days, recent: out }
+  }, [registries, pokemonByDex, t])
 
   return (
-    <div className="dex-scope dex-accent-root flex h-full" style={accentStyle(accent)}>
+    <div className="dex-scope dex-accent-root dex-landing h-full overflow-y-auto" style={accentStyle(accent)}>
       <DexChromeStyles />
       <DexHomeStyles />
-      <HubSidebar />
-
-      <main className="min-w-0 flex-1 overflow-y-auto">
-        <div className="mx-auto flex max-w-[100rem] flex-col gap-6 p-4 sm:p-6">
-          <HubTopbar onRefresh={() => void registriesReq.refetch()} />
-
-          <SpawnRadar
+      <main>
+        <div className="dex-hero-wrap">
+          <LandingNav />
+          <DexHero
+            breakdown={breakdown}
             feed={live.feed}
-            spawns={spawns}
-            spotlightTypes={spotlightTypes}
-            spot={live.spot}
-            nextAt={live.nextAt}
-            busy={live.busy}
-            onRefresh={() => void live.refresh()}
+            showcase={showcase}
+            index={index}
+            onIndex={setIndex}
+            typesOf={typesOf}
+            onRefresh={() => void registriesReq.refetch()}
+            signedOut={signedOut}
           />
-
-          <div className="grid grid-cols-1 items-start gap-8 xl:grid-cols-[minmax(0,1.65fr)_minmax(19rem,1fr)] xl:gap-6">
-            <DexCollection breakdown={breakdown} />
-            <div className="flex min-w-0 flex-col gap-4">
-              <CaptureTimeline registries={registries} loading={registriesLoading} signedOut={signedOut} />
-              <StreakCard registries={registries} loading={registriesLoading} signedOut={signedOut} />
-              <GoalsCard breakdown={breakdown} week={week} streak={streak} />
-            </div>
-          </div>
         </div>
+        <ExploreBand breakdown={breakdown} counts={counts} streak={streak} week={week} spawns={spawns} lastCapture={recent[0]} signedOut={signedOut} />
+        <LiveBand feed={live.feed} spawns={spawns} registries={registries} registriesLoading={status === "loading" || registriesReq.isLoading} signedOut={signedOut} />
       </main>
     </div>
   )

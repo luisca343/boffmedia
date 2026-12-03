@@ -13,7 +13,7 @@ export async function EvoTree({ params }: { params: { id: string; form?: string 
   const res = await PokemonService.getEvoTree(currentDex)
   if (!res.success || !res.data) {
     return (
-      <div className="flex items-center justify-center gap-2 rounded-xl bg-white/[0.02] p-6 border border-white/[0.05] text-base text-pk-surface-300">
+      <div className="flex items-center justify-center gap-2 border-y border-white/[0.06] py-5 text-base text-pk-surface-300">
         <InfoIcon className="h-5 w-5" />
         <span>{t("evoTree.loadError")}</span>
       </div>
@@ -32,7 +32,7 @@ export async function EvoTree({ params }: { params: { id: string; form?: string 
 
   if (!hasEvolutions) {
     return (
-      <div className="flex flex-col items-center justify-center text-center rounded-xl bg-white/[0.02] p-6 border border-white/[0.05]">
+      <div className="flex flex-col items-center justify-center text-center border-y border-white/[0.06] py-5">
         {baseForm && (
           <div className="flex justify-center mb-4">
             <EvoNodeCard dex={baseForm.dex} form={baseForm.form} current={baseForm.dex === currentDex} />

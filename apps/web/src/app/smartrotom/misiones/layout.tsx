@@ -23,7 +23,7 @@ function Tavern({ children }: { children: ReactNode }) {
     // `flex-1` child of a `min-h-screen` column, so a percentage `h-full` never
     // resolves and the tavern would collapse to its content. Same clamp as
     // Starbank / Notas / Taxi — the viewport minus the 3rem RotomNav.
-    <div className="ms-tavern ms-app flex h-[calc(100dvh_-_3rem)] w-full min-w-0 flex-col overflow-hidden font-ms">
+    <div className="ms-tavern ms-app flex h-[calc(100dvh_-_var(--sr-nav-h,3rem))] w-full min-w-0 flex-col overflow-hidden font-ms">
       <div className="relative flex min-h-0 flex-1">
         <SideRail />
 

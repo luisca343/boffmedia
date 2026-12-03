@@ -213,7 +213,7 @@ export default function SmartRotomComponentsShowcase() {
     // AppWrapper's flex tree: the shell is `overflow-hidden`, so if the height fails to
     // resolve the content simply grows and gets clipped with nothing to scroll. Every
     // real SmartRotom app roots itself the same way (`100dvh` minus the 3rem Rotom nav).
-    <div className="flex h-[calc(100dvh_-_3rem)] w-full min-w-0 overflow-hidden bg-sr-bg text-sr-txt">
+    <div className="flex h-[calc(100dvh_-_var(--sr-nav-h,3rem))] w-full min-w-0 overflow-hidden bg-sr-bg text-sr-txt">
       <div ref={scrollRef} className="h-full w-full overflow-y-auto overscroll-contain">
         <main className="mx-auto w-full max-w-[80rem] px-6 md:px-10">
         <div className="pt-[2.125rem]">

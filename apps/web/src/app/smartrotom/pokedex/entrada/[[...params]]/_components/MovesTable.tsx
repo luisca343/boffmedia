@@ -1,11 +1,12 @@
 "use client"
 import { LevelUpMove, Moves, Pokemon } from "@/types/Pokemon"
 import Link from "next/link"
-import { TypeChip } from "../../../_components/ui"
+import { TypeChip, TypeFilter } from "../../../_components/ui"
+import { ALL_TYPES } from "../../../_utils/typeColors"
 import { useTranslations } from "next-intl"
-import { getTranslatedMoveName } from "@/utils/pokemonTranslations"
+import { getMoveTranslationKey, getTranslatedMoveName } from "@/utils/pokemonTranslations"
 import { useMemo, useState } from "react"
-import { SearchIcon, InfoIcon } from "@boffmedia/ui"
+import { SearchIcon, ChevronRightIcon } from "@boffmedia/ui"
 
 interface MoveEntry {
   key: string
@@ -17,19 +18,26 @@ interface MoveEntry {
   pp: number
   level?: number
   source: string
+  effect: string
 }
 
-const CATEGORY_LABELS: Record<string, string> = { physical: "category_physical", special: "category_special", status: "category_status" }
-const CATEGORY_COLORS: Record<string, string> = { physical: "#fb923c", special: "#22d3ee", status: "#cdd7e3" }
-
-// entry-move-row / entry-moves-header column template.
-const GRID = "60px 1.5fr 100px 80px 60px 60px 60px 80px"
+// Columns collapse instead of scrolling: below `sm` accuracy and PP drop out and the category
+// shows as its glyph. The level column exists only on the level-up tab.
+// From `xl` the spare width carries the move's effect (one line, full text on hover) instead
+// of an empty gap between the name and the numbers.
+const GRID_LEVEL =
+  "grid-cols-[2rem_minmax(0,1fr)_auto_auto_2.5rem_1rem] sm:grid-cols-[2.5rem_minmax(0,1fr)_6.5rem_6.5rem_3rem_3rem_4.5rem_1rem] xl:grid-cols-[2.5rem_minmax(9rem,14rem)_6.5rem_6.5rem_3rem_3rem_4.5rem_minmax(0,1fr)_1rem]"
+const GRID_PLAIN =
+  "grid-cols-[minmax(0,1fr)_auto_auto_2.5rem_1rem] sm:grid-cols-[minmax(0,1fr)_6.5rem_6.5rem_3rem_3rem_4.5rem_1rem] xl:grid-cols-[minmax(9rem,14rem)_6.5rem_6.5rem_3rem_3rem_4.5rem_minmax(0,1fr)_1rem]"
+const headCls = "font-pk-mono text-[0.625rem] uppercase tracking-[0.08em] text-pk-surface-500"
+const fieldCls =
+  "rounded-[6px] border border-white/[0.08] bg-white/[0.03] px-2.5 py-1.5 text-[0.8125rem] text-pk-surface-100 outline-none focus-visible:border-[var(--pk-accent-ui,#fb923c)]"
 
 export function UnifiedMovesTable({ pokemon, formIndex, moveData }: { pokemon: Pokemon; formIndex: number; moveData: any }) {
   const t = useTranslations("pokedex")
-  const [tab, setTab] = useState<"level" | "mt" | "egg" | "tutor">("level")
+  const [tab, setTab] = useState<"all" | "level" | "mt" | "egg" | "tutor">("all")
   const [query, setQuery] = useState("")
-  const [typeFilter, setTypeFilter] = useState<string>("all")
+  const [typeFilter, setTypeFilter] = useState<string | null>(null)
 
   const moves = (pokemon.forms[formIndex].moves || pokemon.forms[0].moves) as Moves | undefined
 
@@ -49,6 +57,7 @@ export function UnifiedMovesTable({ pokemon, formIndex, moveData }: { pokemon: P
         pp: data.pp || 0,
         level,
         source,
+        effect: t.has(`${getMoveTranslationKey(moveName)}_description`) ? t(`${getMoveTranslationKey(moveName)}_description`) : "",
       })
     }
 
@@ -71,6 +80,7 @@ export function UnifiedMovesTable({ pokemon, formIndex, moveData }: { pokemon: P
 
   const counts = useMemo(
     () => ({
+      all: new Set(moveEntries.map((m) => m.key)).size,
       level: moveEntries.filter((m) => m.source === "level").length,
       mt: moveEntries.filter((m) => m.source === "mt").length,
       egg: moveEntries.filter((m) => m.source === "egg").length,
@@ -79,12 +89,20 @@ export function UnifiedMovesTable({ pokemon, formIndex, moveData }: { pokemon: P
     [moveEntries]
   )
 
-  const availableTypes = useMemo(() => Array.from(new Set(moveEntries.map((m) => m.type))).sort(), [moveEntries])
+  // Canonical type order (Normal, Fire, Water…), only the types this Pokémon's moves use.
+  const availableTypes = useMemo(() => {
+    const present = new Set(moveEntries.map((m) => m.type))
+    return ALL_TYPES.filter((type) => present.has(type))
+  }, [moveEntries])
 
   const filteredMoves = useMemo(() => {
-    let list = moveEntries.filter((m) => m.source === tab)
+    // "All" lists each move once, however many ways the Pokémon learns it.
+    let list =
+      tab === "all"
+        ? moveEntries.filter((m, i, arr) => arr.findIndex((o) => o.key === m.key) === i)
+        : moveEntries.filter((m) => m.source === tab)
     if (query.trim()) list = list.filter((m) => m.name.toLowerCase().includes(query.toLowerCase()))
-    if (typeFilter !== "all") list = list.filter((m) => m.type === typeFilter)
+    if (typeFilter) list = list.filter((m) => m.type === typeFilter)
     if (tab === "level") list.sort((a, b) => (a.level || 0) - (b.level || 0))
     else list.sort((a, b) => a.name.localeCompare(b.name))
     return list
@@ -93,106 +111,112 @@ export function UnifiedMovesTable({ pokemon, formIndex, moveData }: { pokemon: P
   if (!moves) return <div className="text-pk-surface-300 text-center py-4">{t("moves_not_available")}</div>
 
   const TABS = [
+    { id: "all" as const, label: t("moves_all"), count: counts.all },
     { id: "level" as const, label: t("moves_by_level"), count: counts.level },
     { id: "mt" as const, label: t("moves_tm_hm"), count: counts.mt },
     { id: "egg" as const, label: t("moves_egg"), count: counts.egg },
     { id: "tutor" as const, label: t("moves_tutor"), count: counts.tutor },
   ]
 
+  const showLevel = tab === "level"
+  const grid = showLevel ? GRID_LEVEL : GRID_PLAIN
+
   return (
     <div>
-      <div className="flex gap-1 mb-3.5 border-b border-white/[0.05]">
+      <div className="mb-3 flex gap-1 overflow-x-auto border-b border-white/[0.06]">
         {TABS.map((tb) => {
           const isActive = tab === tb.id
           return (
             <button
               key={tb.id}
+              type="button"
               onClick={() => setTab(tb.id)}
-              aria-current={isActive ? "page" : undefined}
-              className={`px-3.5 py-2.5 text-[0.8125rem] font-medium cursor-pointer relative transition-colors whitespace-nowrap inline-flex items-center gap-1.5 ${
-                isActive ? "text-pk-primary-300" : "text-pk-surface-400 hover:text-pk-surface-100"
+              aria-pressed={isActive}
+              className={`relative inline-flex cursor-pointer items-center gap-1.5 whitespace-nowrap px-3 py-2.5 text-[0.8125rem] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--pk-accent-ui,#fb923c)] ${
+                isActive ? "text-pk-surface-50" : "text-pk-surface-400 hover:text-pk-surface-100"
               }`}
             >
               {tb.label}
-              <span className="font-pk-mono text-[0.625rem] text-pk-surface-500 bg-white/[0.05] px-1.5 py-px rounded-[3px]">{tb.count}</span>
-              {isActive && <span className="absolute left-0 right-0 -bottom-px h-0.5 bg-pk-primary-400" />}
+              <span className="font-pk-mono text-[0.625rem] tabular-nums text-pk-surface-500">{tb.count}</span>
+              {isActive && <span className="absolute inset-x-0 -bottom-px h-0.5 bg-[var(--pk-accent-ui,#fb923c)]" />}
             </button>
           )
         })}
       </div>
 
-      <div className="flex items-center gap-2.5 mb-3">
-        <div className="relative flex-1 max-w-[18.75rem]">
-          <SearchIcon className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-pk-surface-500" />
+      <div className="mb-2 flex flex-wrap items-center gap-2">
+        <label className="relative min-w-[12rem] flex-1 sm:max-w-[18rem]">
+          <span className="sr-only">{t("moves_filter_placeholder")}</span>
+          <SearchIcon className="absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-pk-surface-500" />
           <input
             type="search"
             placeholder={t("moves_filter_placeholder")}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            className="w-full bg-white/[0.03] border border-white/[0.07] rounded-[7px] text-pk-surface-100 text-[0.78125rem] px-2.5 py-1.5 pl-8 outline-none focus:border-pk-primary-400/50"
+            className={`${fieldCls} w-full pl-8`}
           />
-        </div>
-        <select
+        </label>
+        <TypeFilter
           value={typeFilter}
-          onChange={(e) => setTypeFilter(e.target.value)}
-          className="bg-white/[0.03] border border-white/[0.07] rounded-[7px] text-pk-surface-100 text-[0.78125rem] px-2.5 py-1.5 outline-none focus:border-pk-primary-400/50"
-        >
-          <option value="all">{t("moves_any_type")}</option>
-          {availableTypes.map((type) => (
-            <option key={type} value={type}>
-              {t(`type_${type}` as any) || type}
-            </option>
-          ))}
-        </select>
+          onChange={setTypeFilter}
+          label={t("moves_type")}
+          anyLabel={t("moves_any_type")}
+          types={availableTypes}
+        />
       </div>
 
-      <div className="overflow-x-auto">
-        <div className="min-w-[42.5rem]">
-          <div className="grid gap-2.5 px-3 py-2 font-pk-mono text-[0.625rem] tracking-[0.08em] uppercase text-pk-surface-500 border-b border-white/[0.05]" style={{ gridTemplateColumns: GRID }}>
-            <span>{tab === "level" ? t("moves_level") : t("moves_origin")}</span>
-            <span>{t("moves_move")}</span>
-            <span>{t("moves_type")}</span>
-            <span>{t("moves_category")}</span>
-            <span className="text-center">{t("moves_pow")}</span>
-            <span className="text-center">{t("moves_acc")}</span>
-            <span className="text-center">PP</span>
-            <span className="text-center">{t("moves_details")}</span>
-          </div>
-
-          {filteredMoves.length > 0 ? (
-            filteredMoves.map((move, index) => (
-              <Link
-                key={`${move.key}-${index}`}
-                href={`/smartrotom/pokedex/movimientos/${move.key}`}
-                className="grid gap-2.5 px-3 py-2.5 rounded-lg items-center text-[0.8125rem] transition-colors odd:bg-white/[0.012] hover:bg-white/[0.03] odd:hover:bg-white/[0.04]"
-                style={{ gridTemplateColumns: GRID }}
-              >
-                <span className="justify-self-start inline-flex items-center justify-center bg-white/[0.05] rounded-[5px] px-2 py-[3px] font-pk-mono text-[0.6875rem] text-pk-surface-200 font-semibold">
-                  {tab === "level" ? move.level : "—"}
-                </span>
-                <span className="font-medium text-pk-surface-50">{move.name}</span>
-                <span>
-                  <TypeChip type={move.type} size="sm" />
-                </span>
-                <span className="text-[0.6875rem] font-semibold uppercase tracking-[0.04em]" style={{ color: CATEGORY_COLORS[move.category] || "#cdd7e3" }}>
-                  {t(CATEGORY_LABELS[move.category]) || move.category}
-                </span>
-                <span className={`text-center font-pk-mono text-xs tabular-nums ${move.power >= 90 ? "text-pk-primary-300 font-semibold" : "text-pk-surface-300"}`}>
-                  {move.power || "—"}
-                </span>
-                <span className="text-center font-pk-mono text-xs tabular-nums text-pk-surface-300">{move.accuracy || "—"}</span>
-                <span className="text-center font-pk-mono text-xs tabular-nums text-pk-surface-300">{move.pp}</span>
-                <span className="text-center">
-                  <span className="w-[1.625rem] h-[1.625rem] inline-grid place-items-center rounded text-pk-surface-400">
-                    <InfoIcon className="w-3 h-3" />
-                  </span>
-                </span>
-              </Link>
-            ))
-          ) : (
-            <div className="py-[1.875rem] text-center text-pk-surface-500">{t("moves_no_results")}</div>
-          )}
+      <div role="table" aria-label={t("entrada_moves")}>
+        <div role="row" className={`grid ${grid} items-end gap-x-2.5 border-b border-white/[0.06] px-2 py-2 sm:gap-x-3`}>
+          {showLevel && <span role="columnheader" className={headCls}>{t("moves_level")}</span>}
+          <span role="columnheader" className={headCls}>{t("moves_move")}</span>
+          <span role="columnheader" className={headCls}>{t("moves_type")}</span>
+          <span role="columnheader" className={headCls}>{t("moves_category")}</span>
+          <span role="columnheader" className={`${headCls} text-right`}>{t("moves_pow")}</span>
+          <span role="columnheader" className={`${headCls} hidden text-right sm:block`}>{t("moves_acc")}</span>
+          <span role="columnheader" className={`${headCls} hidden text-right sm:block`}>PP</span>
+          <span role="columnheader" className={`${headCls} hidden pl-3 xl:block`}>{t("moves_effect")}</span>
+          <span aria-hidden="true" />
         </div>
+
+        {filteredMoves.length > 0 ? (
+          filteredMoves.map((move, index) => (
+            <Link
+              key={`${move.key}-${index}`}
+              role="row"
+              href={`/smartrotom/pokedex/movimientos/${move.key}`}
+              className={`group grid ${grid} items-center gap-x-2.5 border-b border-white/[0.04] px-2 py-2 text-[0.8125rem] transition-colors last:border-0 hover:bg-white/[0.03] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--pk-accent-ui,#fb923c)] sm:gap-x-3`}
+            >
+              {showLevel && (
+                <span role="cell" className="font-pk-mono text-xs tabular-nums text-pk-surface-400">
+                  {move.level ?? "—"}
+                </span>
+              )}
+              <span role="cell" className="truncate font-medium text-pk-surface-50">{move.name}</span>
+              <span role="cell">
+                <TypeChip type={move.type} size="sm" />
+              </span>
+              <span role="cell">
+                <span className="sm:hidden">
+                  <TypeChip type={move.category} size="sm" showLabel={false} />
+                </span>
+                <span className="hidden sm:inline-flex">
+                  <TypeChip type={move.category} size="sm" />
+                </span>
+              </span>
+              <span role="cell" className={`text-right font-pk-mono text-xs tabular-nums ${move.power ? "font-semibold text-pk-surface-100" : "text-pk-surface-500"}`}>
+                {move.power || "—"}
+              </span>
+              <span role="cell" className="hidden text-right font-pk-mono text-xs tabular-nums text-pk-surface-300 sm:block">{move.accuracy || "—"}</span>
+              <span role="cell" className="hidden whitespace-nowrap text-right font-pk-mono text-xs tabular-nums text-pk-surface-300 sm:block">{move.pp}</span>
+              <span role="cell" className="hidden truncate pl-3 text-[0.78125rem] text-pk-surface-400 xl:block" title={move.effect}>
+                {move.effect}
+              </span>
+              <ChevronRightIcon aria-hidden="true" className="h-3.5 w-3.5 text-pk-surface-500 transition-transform group-hover:translate-x-0.5 group-hover:text-pk-surface-200" />
+            </Link>
+          ))
+        ) : (
+          <div className="py-8 text-center text-[0.8125rem] text-pk-surface-400">{t("moves_no_results")}</div>
+        )}
       </div>
     </div>
   )

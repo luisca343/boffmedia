@@ -169,6 +169,7 @@
     "moves_tm_hm": "MT/MO",
     "moves_filter_placeholder": "Filtrar movimientos…",
     "moves_any_type": "Cualquier tipo",
+    "moves_all": "Todos",
     "moves_no_results": "No hay movimientos con esos filtros.",
     "eff_super_weak": "Súper débil",
     "eff_very_resistant": "Muy resistente",
@@ -176,7 +177,6 @@
     "eff_by_attacker_type": "por tipo atacante",
     "eff_damage_dealt": "Daño Infligido",
     "eff_best_multiplier": "mejor multiplicador de sus tipos",
-    "eff_no_types": "— ningún tipo —",
     "spawn_no_appearances": "Sin apariciones",
     "spawn_wild_message": "Este Pokémon no aparece de forma salvaje.",
     "spawn_unknown_biome": "Bioma desconocido",
@@ -187,24 +187,25 @@
     "move_pokemon": "Pokémon",
     "move_learners": "Pokémon que lo aprenden",
     "ability_carriers": "Portadores",
-    "movimientos_search_placeholder": "Buscar por nombre…",
+    "movimientos_search_placeholder": "Buscar por nombre o efecto…",
     "movimientos_no_results": "No hay movimientos que coincidan con la búsqueda.",
     "habilidades_search_placeholder": "Buscar por nombre o efecto…",
     "habilidades_no_results": "No hay habilidades que coincidan con la búsqueda.",
     "tipos_full_chart": "Tabla completa",
-    "tipos_dual_analysis": "Análisis dual",
     "chart_super_effective": "Súper eficaz",
     "chart_normal_damage": "Daño normal",
     "chart_not_effective": "Poco eficaz",
     "chart_no_effect": "Sin efecto",
-    "analysis_primary_type": "Tipo primario",
-    "analysis_secondary_type": "Tipo secundario (opcional)",
-    "analysis_mono_type": "— Mono tipo —",
-    "analysis_damage_received": "Daño recibido contra este tipo {type}",
-    "localizacion_localizable_species": "Especies localizables",
     "localizacion_no_biomes": "No se encontraron biomas disponibles.",
+    "localizacion_search": "Buscar bioma",
+    "localizacion_search_empty": "Ningún bioma coincide con «{query}».",
+    "localizacion_section_world": "Biomas",
+    "localizacion_section_villages": "Pueblos",
+    "localizacion_section_ultra": "Ultraespacio",
+    "localizacion_section_groups": "Grupos de biomas",
+    "localizacion_groups_hint": "Cada grupo reúne varios biomas parecidos.",
+    "biome_progress": "{total} Pokémon · {caught} atrapados · {seen} vistos",
     "biome_back": "Biomas",
-    "biome_localizable_species": "especies localizables",
     "biome_hide_seen": "Ocultar avistados",
     "biome_hide_caught": "Ocultar atrapados",
     "biome_loading": "Cargando…",
@@ -225,8 +226,6 @@
     "abilitydetail_desc": "Descripción",
     "abilitydetail_eyebrow": "Habilidad",
     "abilitydetail_title": "Detalles de habilidad",
-    "analysis_dual": "Doble tipo",
-    "chart_hint": "Haz clic en un tipo para ver detalles",
     "chart_legend": "Tabla de tipos",
     "dexlist_explore": "Explorar",
     "dexlist_loading": "Cargando Pokémon...",
@@ -249,7 +248,7 @@
     "info_height": "Altura",
     "info_weight": "Peso",
     "localizacion_biomes": "Biomas",
-    "localizacion_desc": "Dónde encontrar Pokémon",
+    "localizacion_desc": "Dónde aparece cada Pokémon. El número indica cuántos Pokémon aparecen en cada sitio.",
     "localizacion_eyebrow": "Ubicación",
     "localizacion_pokemon": "Pokémon",
     "localizacion_title": "Ubicación",
@@ -275,12 +274,15 @@
     "progress_captured": "Capturados",
     "progress_seen": "Vistos",
     "progress_shiny": "Shiny",
+    "registro_done": "Registrado en tu Pokédex",
+    "registro_new": "Nueva entrada",
+    "registro_view": "Ver entrada",
     "registro_identifying": "Identificando...",
     "registro_registering": "Registrando...",
     "registro_scanning": "Escaneando...",
     "secondary_entries": "entradas",
     "sidebar_abilities": "Habilidades",
-    "sidebar_appearances": "Apariencias",
+    "sidebar_appearances": "Apariciones",
     "sidebar_biomes": "Biomas",
     "sidebar_data": "Datos",
     "sidebar_home": "Inicio",
@@ -303,7 +305,6 @@
     "spawnscard_ultra": "Ultra raro",
     "spawntile_new": "Nuevo",
     "streak_title": "Racha",
-    "tipos_desc": "Tabla de efectividad de tipos",
     "tipos_eyebrow": "Tipos",
     "tipos_title": "Tipos",
     "topbar_navigate": "Navegar",
@@ -380,7 +381,8 @@
       "copyFailed": "No se pudo copiar el enlace",
       "favoriteAdd": "Añadir a favoritos",
       "favoriteRemove": "Quitar de favoritos",
-      "sections": "Secciones de la entrada"
+      "sections": "Secciones de la entrada",
+      "palette": "Paleta"
     },
     "evoTree": {
       "loadError": "No se pudo cargar la línea evolutiva",
@@ -397,7 +399,9 @@
     },
     "spawnTable": {
       "levelRange": "Nv. {range}",
-      "methodGround": "Tierra"
+      "methodGround": "Tierra",
+      "weight": "Peso {weight}",
+      "weightHint": "Peso relativo de aparición en Pixelmon: cuanto más bajo, más raro. No es un porcentaje."
     },
     "sidebar": {
       "nav": "Secciones de la Pokédex",
@@ -452,7 +456,7 @@
         "emptyTitle": "Nada apareciendo cerca",
         "emptyBody": "Prueba en otro bioma, a otra hora del día o con otro clima. El radar vuelve a escanear solo.",
         "sampleChip": "Datos de ejemplo",
-        "sampleHint": "Lista de ejemplo: las apariciones en vivo solo se leen dentro del juego."
+        "sampleHint": "Las apariciones en vivo solo se leen dentro del juego."
       },
       "collection": {
         "title": "Tu colección",
@@ -476,7 +480,7 @@
           "r7": "Alola",
           "r8": "Galar",
           "r9": "Paldea",
-          "r10": "Teras"
+          "r1000": "Teras"
         }
       },
       "timeline": {
@@ -556,7 +560,200 @@
             "desc": "Especies capturadas de la generación"
           }
         }
+      },
+      "masthead": {
+        "title": "Pokédex",
+        "statRegions": "regiones completas"
+      },
+      "dex": {
+        "title": "Tu Pokédex viviente",
+        "modeAria": "Explorar por",
+        "modeRegions": "Regiones",
+        "modeTypes": "Tipos",
+        "typeKicker": "Tipo",
+        "showAria": "Mostrar",
+        "showAll": "Todos",
+        "showCaught": "Capturados",
+        "showMissing": "Por capturar",
+        "openList": "Abrir en la lista",
+        "tally": "<b>{caught}</b> capturados · <b>{seen}</b> vistos · <b>{total}</b> en total",
+        "cellAria": "N.º {number} {name}: {status}",
+        "recent": "Capturado esta semana",
+        "emptyMissing": "¡Los tienes todos!",
+        "emptyCaught": "Aún no has capturado ninguno aquí."
+      },
+      "nearby": {
+        "title": "Cerca de ti"
+      },
+      "activity": {
+        "title": "Tu actividad"
+      },
+      "hero": {
+        "tagline": "Todo lo que sabes de los Pokémon de tu mundo: quién vive cerca, qué te falta por capturar y cómo pelean.",
+        "statCaught": "capturados",
+        "showcaseRole": "carrusel",
+        "showcaseAria": "Lo más raro cerca de ti",
+        "showcaseDot": "Mostrar {n} de {total}",
+        "pause": "Pausar el carrusel",
+        "play": "Reanudar el carrusel",
+        "quietTitle": "Nada a la vista",
+        "kicker": "Lo más raro cerca de ti",
+        "regionsAria": "Tu progreso por región",
+        "regionsTitle": "Tu progreso por región",
+        "regionsTitleOut": "Regiones",
+        "totals": "<b>{species}</b>/{speciesTotal} especies · <b>{forms}</b>/{formsTotal} formas · <b>{shiny}</b> shiny",
+        "regionForms": "{caught}/{total} formas",
+        "regionSpecies": "{total} especies"
+      },
+      "explore": {
+        "title": "Explora",
+        "pokemon": {
+          "title": "Pokémon",
+          "desc": "Todas las especies y formas por región, con lo que ya has capturado.",
+          "figure": "{species} especies · {forms} formas",
+          "next": "Te faltan {count} en {region}",
+          "progress": "{caught} de {total}"
+        },
+        "mine": {
+          "title": "Mi Pokédex",
+          "desc": "Tu diario: progreso por región, capturas, objetivos e hitos.",
+          "last": "Última captura: {name}",
+          "streak": "{count, plural, one {día seguido} other {días seguidos}}",
+          "week": "Esta semana"
+        },
+        "spawns": {
+          "title": "Apariciones",
+          "desc": "Los Pokémon que pueden aparecer ahora mismo a tu alrededor.",
+          "figure": "{count} cerca",
+          "unseen": "{count, plural, one {# sin descubrir} other {# sin descubrir}}"
+        },
+        "biomes": {
+          "title": "Biomas",
+          "desc": "Qué aparece en cada bioma del mundo."
+        },
+        "moves": {
+          "title": "Movimientos",
+          "desc": "Potencia, precisión y quién aprende cada movimiento."
+        },
+        "abilities": {
+          "title": "Habilidades",
+          "desc": "Qué hace cada habilidad y qué Pokémon la tienen."
+        },
+        "types": {
+          "title": "Tipos",
+          "desc": "Ventajas y debilidades de los 18 tipos."
+        },
+        "mineGroup": "Tu Pokédex",
+        "refGroup": "Consulta"
+      },
+      "live": {
+        "title": "Ahora mismo",
+        "nearby": "Cerca de ti",
+        "allCaptures": "Tu diario"
       }
+    },
+    "info_overview": "Resumen",
+    "entrada_view_biomes": "Ver biomas",
+    "stats_calc_column": "Calc.",
+    "stats_calc_hint": "valores con tu nivel, IVs, EVs y naturaleza",
+    "DARKNESS": "Sombra",
+    "WATERS": "Agua",
+    "ICE_ROCK": "Roca Hielo",
+    "MOSSY_ROCK": "Roca Musgo",
+    "item_auspicious_armor": "Armadura Auspiciosa",
+    "item_black_belt": "Cinturón Negro",
+    "item_dragonscale": "Escama Dragón",
+    "item_galarica_cuff": "Brazal Galanuez",
+    "item_galarica_wreath": "Corona Galanuez",
+    "item_metal_alloy": "Metal Compuesto",
+    "item_soft_sand": "Arena Fina",
+    "item_syrupy_apple": "Manzana Melosa",
+    "item_whipped_dream": "Dulce de Nata",
+    "status_burn": "Quemadura",
+    "time_afternoon": "Por la tarde",
+    "time_midnight": "A medianoche",
+    "time_morning": "Por la mañana",
+    "dexlist_summary": "{total} especies · {caught} capturadas · {seen} vistas",
+    "dexlist_active_filters": "Filtros activos",
+    "dexlist_remove_filter": "Quitar filtro: {label}",
+    "dexlist_error": "No se pudo cargar la lista de Pokémon.",
+    "dexlist_retry": "Reintentar",
+    "dexlist_no_results_hint": "Prueba con otro nombre o número, o quita algún filtro.",
+    "evolution_interact_any": "Interactuar",
+    "moves_effect": "Efecto",
+    "ref_load_error": "No se pudieron cargar los datos.",
+    "ref_load_error_hint": "Comprueba la conexión y vuelve a intentarlo.",
+    "ref_show_all": "Ver los {count}",
+    "ref_show_less": "Ver menos",
+    "biome_all_hidden": "Todos los Pokémon de este bioma están ocultos por los filtros.",
+    "spawns_all_hidden": "Todas las apariciones están ocultas por los filtros.",
+    "spawns_loading": "Cargando apariciones…",
+    "fav_only": "Solo favoritos",
+    "fav_none_hint": "Marca una forma con el marcador de su entrada para poder filtrar por ella aquí.",
+    "fav_browse": "Explorar la Pokédex",
+    "fav_no_match_nearby": "{count, plural, one {Tu favorito no aparece cerca ahora mismo.} other {Ninguno de tus # favoritos aparece cerca ahora mismo.}}",
+    "fav_no_match_sample": "{count, plural, one {Tu favorito no está en los datos de ejemplo.} other {Ninguno de tus # favoritos está en los datos de ejemplo.}}",
+    "fav_no_match_hint": "{count, plural, one {Hay # aparición cerca que no es favorita.} other {Hay # apariciones cerca que no son favoritas.}}",
+    "fav_show_all_spawns": "Ver todas las apariciones",
+    "fav_view_all_nearby": "Ver favoritos en Apariciones ({count})",
+    "fav_no_match_biome": "{count, plural, one {Tu favorito no puede aparecer en este bioma.} other {Ninguno de tus # favoritos puede aparecer en este bioma.}}",
+    "fav_no_match_biome_hint": "{count, plural, one {Este bioma tiene # posible encuentro.} other {Este bioma tiene # posibles encuentros.}}",
+    "fav_show_all_encounters": "Ver todos los encuentros",
+    "sidebar_mine": "Mi Pokédex",
+    "mine": {
+      "title": "Mi Pokédex",
+      "desc": "Tu diario de entrenador: progreso por región, capturas día a día, objetivos e hitos.",
+      "regionsTitle": "Por región",
+      "journalTitle": "Diario de capturas",
+      "calendarAria": "{count, plural, one {# captura} other {# capturas}} en las últimas {weeks} semanas",
+      "calendarDay": "{count, plural, =0 {sin capturas} one {# captura} other {# capturas}}",
+      "calendarCaption": "{count, plural, one {# captura} other {# capturas}} en las últimas {weeks} semanas",
+      "milestonesTitle": "Hitos",
+      "milestoneSpecies": "{count} especies capturadas",
+      "milestoneRegion": "{region} completa",
+      "milestoneShiny": "Primer shiny",
+      "milestoneDone": "Conseguido",
+      "calendarTitle": "Días de captura"
+    },
+    "index": {
+      "title": "Pokémon",
+      "desc": "Cada especie y cada forma, por región. Con sesión iniciada, también es tu Pokédex viviente: lo capturado, lo visto y lo que falta.",
+      "formsResults": "formas",
+      "unitAria": "Contar especies o formas",
+      "unitSpecies": "Especies",
+      "unitForms": "Formas",
+      "regionsAria": "Regiones",
+      "allRegions": "Todas",
+      "nationalKicker": "Pokédex nacional",
+      "meter": "<b>{caught}</b> de {total} · {pct}%"
+    },
+    "tipos": {
+      "desc": "Elige uno o dos tipos: qué les hace daño, qué resisten, a qué golpean fuerte y qué Pokémon los tienen.",
+      "pickTitle": "Tipos elegidos",
+      "pickHint": "Elige hasta dos tipos",
+      "pickAria": "Elegir tipos",
+      "pickOne": "Analizar {type}",
+      "defTitle": "Al defender",
+      "defDesc": "Daño que recibe de cada tipo atacante",
+      "atkTitle": "Al atacar",
+      "atkDesc": "Daño que hacen sus movimientos de este tipo",
+      "atkDescDual": "El mejor multiplicador entre los movimientos de sus dos tipos",
+      "neutral": "Neutro con {count, plural, one {# tipo} other {# tipos}}",
+      "pokemonTitle": "Pokémon de tipo <types></types>",
+      "pokemonNone": "Ningún Pokémon tiene esta combinación de tipos.",
+      "showAll": "Ver los {count}",
+      "showLess": "Ver menos",
+      "inIndex": "Todos los de tipo {type} en la Pokédex",
+      "chartDesc": "Cada enfrentamiento de un tipo contra otro. Pulsa un tipo de la tabla para analizarlo.",
+      "chartCaption": "Tabla de tipos: filas, tipo atacante; columnas, tipo defensor",
+      "axisAtk": "Ataca",
+      "axisDef": "Defiende",
+      "legendAria": "Leyenda de multiplicadores",
+      "readoutIdle": "Pasa el cursor por una casilla para leer el enfrentamiento.",
+      "against": "contra",
+      "viewAnalysis": "Análisis",
+      "viewAria": "Vista",
+      "pokemonTitlePure": "Pokémon de tipo <types></types> puro"
     }
   }
 }

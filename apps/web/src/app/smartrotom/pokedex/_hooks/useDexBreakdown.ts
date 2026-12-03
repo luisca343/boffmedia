@@ -6,7 +6,14 @@ import type { Pokemon } from "@/types/Pokemon"
 import { ALL_TYPES } from "../_utils/typeColors"
 import { formTypes, useCatalogue } from "./useCatalogue"
 
-export type GenStat = { gen: number; total: number; caught: number; seen: number }
+export type GenStat = {
+  gen: number
+  total: number
+  caught: number
+  seen: number
+  /** Collectible forms (battle-only forms excluded), caught / seen. */
+  forms: { total: number; caught: number; seen: number }
+}
 export type TypeStat = { type: string; total: number; caught: number }
 export type Tally = { total: number; caught: number }
 
@@ -19,11 +26,60 @@ export type DexBreakdown = {
   legendary: Tally
   ultraBeasts: Tally
   species: { total: number; caught: number; seen: number }
+  /** Every collectible form across the dex: the living dex counts these. */
+  forms: { total: number; caught: number; seen: number }
+  /** Normalised `dex:form` keys the player has caught / seen. Use with `formKey`. */
+  caughtForms: Set<string>
+  seenForms: Set<string>
   /** Species that can be registered at all (the catalogue minus `undexable`). */
   dexable: Pokemon[]
 }
 
 const tagsOf = (p: Pokemon) => (p.forms?.[0]?.tags ?? []) as string[]
+const BASE_ALIASES = new Set(["", "base", "none", "normal", "default"])
+
+/** A form's name as the dex stores it: the base form is always `base` (the API normalises the same way). */
+export const formName = (name: string | null | undefined) => {
+  const n = (name ?? "").trim().toLowerCase()
+  return BASE_ALIASES.has(n) ? "base" : n
+}
+
+/**
+ * The forms a living dex counts for a species: every form except the battle-only ones (Mega,
+ * Gigantamax, Primal, Zen…), which the datapack tags `temp`. Never empty for a species with forms.
+ */
+export function collectibleForms(p: Pokemon): string[] {
+  const forms = p.forms ?? []
+  const kept = forms.filter((f) => !((f.tags ?? []) as string[]).includes("temp")).map((f) => formName(f.name))
+  return kept.length ? [...new Set(kept)] : forms.length ? [formName(forms[0].name)] : ["base"]
+}
+
+/**
+ * Whether a form is registered. Species without a form named `base` (Unown `a`, Giratina
+ * `altered`, Burmy `plant`…) can still hold an older `dex:base` registration: it counts as their
+ * first form.
+ */
+export function hasForm(keys: ReadonlySet<string>, p: Pokemon, form: string): boolean {
+  if (keys.has(`${p.dex}:${form}`)) return true
+  return form !== "base" && form === collectibleForms(p)[0] && keys.has(`${p.dex}:base`)
+}
+
+/** A species entry can open any registered form, including temporary forms. */
+export function preferredRegisteredForm(
+  p: Pokemon,
+  caughtForms: ReadonlySet<string> | undefined,
+  seenForms: ReadonlySet<string> | undefined,
+): string {
+  const firstMatch = (keys: ReadonlySet<string> | undefined) =>
+    keys && p.forms?.find(({ name }) => hasForm(keys, p, formName(name)))
+  const form = firstMatch(caughtForms) ?? firstMatch(seenForms)
+  return form?.name || "base"
+}
+
+const normKey = (key: string) => {
+  const i = key.indexOf(":")
+  return i < 0 ? `${key}:base` : `${key.slice(0, i)}:${formName(key.slice(i + 1))}`
+}
 
 /** Dex keys are `dex:form`; a species counts as caught/seen when ANY of its forms is. */
 function dexSet(keys: readonly string[] | undefined): Set<number> {
@@ -49,6 +105,10 @@ export function useDexBreakdown(): { breakdown: DexBreakdown | null; catalogueRe
     const caughtDex = dexSet(pokedexData.caughtPokemon)
     const seenDex = dexSet(pokedexData.seenPokemon)
     caughtDex.forEach((dex) => seenDex.add(dex))
+    const caughtForms = new Set((pokedexData.caughtPokemon ?? []).map(normKey))
+    const seenForms = new Set((pokedexData.seenPokemon ?? []).map(normKey))
+    caughtForms.forEach((key) => seenForms.add(key))
+    const forms = { total: 0, caught: 0, seen: 0 }
 
     const dexable = catalogue.filter((p) => !tagsOf(p).includes("undexable"))
     const gens = new Map<number, GenStat>()
@@ -64,12 +124,25 @@ export function useDexBreakdown(): { breakdown: DexBreakdown | null; catalogueRe
       if (isCaught) caught++
       if (isSeen) seen++
 
+      const own = { total: 0, caught: 0, seen: 0 }
+      for (const form of collectibleForms(p)) {
+        own.total++
+        if (hasForm(caughtForms, p, form)) own.caught++
+        if (hasForm(seenForms, p, form)) own.seen++
+      }
+      forms.total += own.total
+      forms.caught += own.caught
+      forms.seen += own.seen
+
       const gen = Number(p.generation) || 0
       if (gen > 0) {
-        const g = gens.get(gen) ?? { gen, total: 0, caught: 0, seen: 0 }
+        const g = gens.get(gen) ?? { gen, total: 0, caught: 0, seen: 0, forms: { total: 0, caught: 0, seen: 0 } }
         g.total++
         if (isCaught) g.caught++
         if (isSeen) g.seen++
+        g.forms.total += own.total
+        g.forms.caught += own.caught
+        g.forms.seen += own.seen
         gens.set(gen, g)
       }
 
@@ -100,6 +173,9 @@ export function useDexBreakdown(): { breakdown: DexBreakdown | null; catalogueRe
       legendary,
       ultraBeasts,
       species: { total: dexable.length, caught, seen },
+      forms,
+      caughtForms,
+      seenForms,
       dexable,
     }
   }, [catalogue, pokedexData])

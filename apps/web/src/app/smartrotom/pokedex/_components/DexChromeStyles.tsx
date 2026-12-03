@@ -49,13 +49,6 @@ const CSS = `
   content: ""; position: absolute; inset: 0 0 auto 0; height: 260px; z-index: -1; pointer-events: none;
   background: radial-gradient(260px 170px at 20% -12%, color-mix(in oklab, var(--dx-a) 24%, transparent), transparent 72%);
 }
-.dex-brand-tile {
-  position: relative; display: grid; place-items: center; width: 36px; height: 36px; flex-shrink: 0;
-  border-radius: 11px; color: var(--dx-on);
-  background: radial-gradient(circle at 30% 22%, rgba(255,255,255,.4), transparent 46%),
-    linear-gradient(140deg, var(--dx-a), color-mix(in oklab, var(--dx-b) 68%, #000));
-  box-shadow: inset 0 1px 0 rgba(255,255,255,.35), inset 0 0 0 1px rgba(255,255,255,.12);
-}
 .dex-nav-link {
   position: relative; display: flex; align-items: center; gap: .625rem;
   padding: .3125rem .5rem .3125rem .3125rem; border-radius: 11px;
@@ -102,28 +95,29 @@ const CSS = `
   display: flex; flex-wrap: wrap; align-items: center; column-gap: 1.25rem; row-gap: .875rem;
   padding: 2.25rem 1.5rem 1.125rem; transition: padding .35s var(--dx-ease), column-gap .35s var(--dx-ease);
 }
-.dex-portrait { position: relative; flex-shrink: 0; width: 120px; height: 120px; transition: width .35s var(--dx-ease), height .35s var(--dx-ease); }
-/* Echo of the home radar: static rings, no sweep, faded out toward the edge. */
+/* No card: the sprite stands on the header itself, lit by the type accent and
+   centred on the radar rings (the home radar's signature). */
+.dex-portrait { position: relative; flex-shrink: 0; width: 132px; height: 120px; transition: width .35s var(--dx-ease), height .35s var(--dx-ease); }
+/* Static rings, no sweep. Masked to fade out well inside their box so they never meet the header edge. */
 .dex-portrait-rings {
-  --ring: 22px;
-  position: absolute; left: 50%; top: 50%; z-index: -1; width: 300px; aspect-ratio: 1; border-radius: 50%; pointer-events: none;
-  transform: translate(-50%, -50%); opacity: .8; transition: opacity .3s;
-  background: repeating-radial-gradient(circle, transparent 0 calc(var(--ring) - 1px), color-mix(in oklab, var(--dx-a) 30%, transparent) calc(var(--ring) - 1px) var(--ring));
-  -webkit-mask-image: radial-gradient(circle, #000 30%, transparent 70%); mask-image: radial-gradient(circle, #000 30%, transparent 70%);
+  --ring: 20px;
+  position: absolute; left: 50%; top: 50%; z-index: -1; width: 220px; aspect-ratio: 1; border-radius: 50%; pointer-events: none;
+  transform: translate(-50%, -50%); opacity: .55; transition: opacity .3s;
+  background: repeating-radial-gradient(circle, transparent 0 calc(var(--ring) - 1px), color-mix(in oklab, var(--dx-a) 34%, transparent) calc(var(--ring) - 1px) var(--ring));
+  -webkit-mask-image: radial-gradient(circle, rgba(0,0,0,.9) 10%, transparent 62%); mask-image: radial-gradient(circle, rgba(0,0,0,.9) 10%, transparent 62%);
 }
-.dex-portrait-card {
-  position: absolute; inset: 0; overflow: hidden; border-radius: 24px; transform: rotate(-4deg);
-  background: radial-gradient(circle at 28% 18%, rgba(255,255,255,.38), transparent 44%),
-    linear-gradient(150deg, var(--dx-a), color-mix(in oklab, var(--dx-b) 72%, #05080f));
-  box-shadow: 0 14px 28px -16px rgba(0,0,0,.7), inset 0 1px 0 rgba(255,255,255,.3), inset 0 0 0 1px rgba(255,255,255,.14);
-  transition: transform .35s var(--dx-ease), border-radius .35s var(--dx-ease), box-shadow .35s;
+/* Floor light under the feet, not a shape behind the sprite. */
+.dex-portrait-glow {
+  position: absolute; left: 50%; bottom: -6px; width: 180px; height: 96px; pointer-events: none;
+  transform: translateX(-50%); transition: opacity .3s;
+  background: radial-gradient(closest-side, color-mix(in oklab, var(--dx-a) 24%, transparent), transparent);
 }
 .dex-portrait-shadow {
-  position: absolute; left: 50%; bottom: 20px; width: 72px; height: 10px; transform: translateX(-50%); border-radius: 50%;
-  background: radial-gradient(closest-side, rgba(0,0,0,.45), transparent); transition: opacity .3s;
+  position: absolute; left: 50%; bottom: 8px; width: 76px; height: 10px; transform: translateX(-50%); border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(0,0,0,.55), transparent); transition: opacity .3s;
 }
 .dex-portrait-sprite {
-  position: absolute; left: 50%; bottom: 24px; z-index: 1; width: 112px; height: 112px;
+  position: absolute; left: 50%; bottom: 10px; z-index: 1; width: 128px; height: 128px;
   transform: translateX(-50%); transform-origin: 50% 100%;
   transition: transform .35s var(--dx-ease), bottom .35s var(--dx-ease);
 }
@@ -182,9 +176,9 @@ const CSS = `
 .dex-header[data-compact="true"] .dex-header-fx { opacity: .55; }
 .dex-header[data-compact="true"] .dex-portrait-rings,
 .dex-header[data-compact="true"] .dex-portrait-shadow { opacity: 0; }
-.dex-header[data-compact="true"] .dex-portrait { width: 48px; height: 48px; }
-.dex-header[data-compact="true"] .dex-portrait-card { transform: none; border-radius: 12px; box-shadow: inset 0 0 0 1px rgba(255,255,255,.14); }
-.dex-header[data-compact="true"] .dex-portrait-sprite { bottom: 2px; transform: translateX(-50%) scale(.4); }
+.dex-header[data-compact="true"] .dex-portrait { width: 48px; height: 44px; }
+.dex-header[data-compact="true"] .dex-portrait-glow { opacity: .5; }
+.dex-header[data-compact="true"] .dex-portrait-sprite { bottom: 0; transform: translateX(-50%) scale(.4); }
 .dex-header[data-compact="true"] .dex-bob { animation: none; }
 .dex-header[data-compact="true"] .dex-name { font-size: 1.25rem; }
 .dex-header[data-compact="true"] .dex-meta { font-size: .75rem; }
@@ -198,9 +192,10 @@ const CSS = `
 @media (max-width: 639px) {
   .dex-header-row { padding: 1.75rem 1rem 1rem; }
   .dex-header[data-compact="true"] .dex-header-row { padding: .5rem 1rem; }
-  .dex-portrait { width: 96px; height: 96px; }
-  .dex-portrait-rings { width: 240px; }
-  .dex-portrait-sprite { bottom: 18px; transform: translateX(-50%) scale(.86); }
+  .dex-portrait { width: 104px; height: 96px; }
+  .dex-portrait-rings { width: 176px; }
+  .dex-portrait-glow { width: 140px; height: 76px; }
+  .dex-portrait-sprite { bottom: 6px; transform: translateX(-50%) scale(.8); }
   .dex-header[data-compact="true"] .dex-actions-secondary { display: none; }
   .dex-tabs { padding: 0 .5rem; }
 }

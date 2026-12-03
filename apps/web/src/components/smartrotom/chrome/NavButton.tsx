@@ -35,10 +35,20 @@ export function NextButton(){
     return <NavButton Icono={ChevronRight} label={t("forward")} onClick={() => router.forward()}/>
 }
 
-export function ReloadButton(){
+/** Reload, labelled: it lives in the settings sheet now, not in the bar. */
+export function ReloadAction(){
     const router = useRouter();
     const t = useTranslations("smartrotom.nav");
-    return <NavButton Icono={RefreshCcw} label={t("reload")} onClick={() => router.refresh()}/>
+    return (
+        <button
+            type="button"
+            onClick={() => router.refresh()}
+            className="inline-flex items-center gap-2 border border-sr-line bg-sr-panel-2 px-3 py-1.5 text-sm font-semibold text-sr-txt transition-colors hover:border-sr-accent hover:text-sr-accent-bright focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sr-accent"
+        >
+            <RefreshCcw size={16} strokeWidth={2} aria-hidden="true" />
+            {t("reload")}
+        </button>
+    )
 }
 
 // Glyph-only: the label, tooltip and focus ring live on the SrSheetTrigger / SrPopoverTrigger button.

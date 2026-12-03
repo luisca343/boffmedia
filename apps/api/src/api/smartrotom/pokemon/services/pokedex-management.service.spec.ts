@@ -1,6 +1,9 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { Logger } from 'nestjs-pino';
-import { PokedexManagementService } from './pokedex-management.service';
+import {
+  PokedexManagementService,
+  normalizeFormId,
+} from './pokedex-management.service';
 import { PokedexSocketsService } from './pokedex-sockets.service';
 import { PokemonDataManagementService } from './pokemon-data-management.service';
 import { POKEMON_REPOSITORY_TOKEN } from '@api/_utils/repositories/interfaces/repository.token';
@@ -53,6 +56,73 @@ describe('PokedexManagementService', () => {
 
   it('should be defined', () => {
     expect(service).toBeDefined();
+  });
+
+  // ─── getDetailedPokedexStatus ──────────────────────────────────────────────────
+
+  describe('getDetailedPokedexStatus()', () => {
+    const at = new Date('2026-01-01');
+
+    it('normalises base-form spellings to `base` and counts captures as seen', async () => {
+      mockRepo.getAllUserPokedexRegistries.mockResolvedValue([
+        {
+          pokemonId: 6,
+          formId: '',
+          paletteId: 'none',
+          seenAt: null,
+          caughtAt: at,
+        },
+        {
+          pokemonId: 2,
+          formId: 'Base',
+          paletteId: 'none',
+          seenAt: at,
+          caughtAt: null,
+        },
+        {
+          pokemonId: 25,
+          formId: 'none',
+          paletteId: 'shiny',
+          seenAt: at,
+          caughtAt: at,
+        },
+        {
+          pokemonId: 19,
+          formId: 'alolan',
+          paletteId: 'none',
+          seenAt: at,
+          caughtAt: null,
+        },
+      ]);
+      mockDataManagement.getAllPokemon.mockReturnValue([]);
+
+      const result = await service.getDetailedPokedexStatus('uuid-1');
+
+      expect(result.caughtPokemon).toEqual(['6:base', '25:base']);
+      expect(result.seenPokemon).toEqual(
+        expect.arrayContaining(['6:base', '2:base', '25:base', '19:alolan']),
+      );
+      expect(result.seenPokemon).toHaveLength(4);
+      expect(result.shinyPokemon).toEqual(['25:base']);
+    });
+
+    it('normalizeFormId keeps real forms and maps every base alias', () => {
+      expect(
+        [
+          '',
+          ' ',
+          'base',
+          'BASE',
+          'none',
+          'normal',
+          'default',
+          null,
+          undefined,
+        ].map(normalizeFormId),
+      ).toEqual(Array(9).fill('base'));
+      expect(normalizeFormId('Alolan')).toBe('alolan');
+      expect(normalizeFormId('megax')).toBe('megax');
+    });
   });
 
   // ─── registerPokemon ──────────────────────────────────────────────────────────

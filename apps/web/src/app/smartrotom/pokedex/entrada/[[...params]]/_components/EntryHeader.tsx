@@ -72,9 +72,9 @@ export function EntryHeader({
 
           <div className="dex-header-row">
             <div className="dex-portrait">
-              {/* Faint radar rings: the home radar's signature, echoed behind the portrait. */}
+              {/* Faint radar rings: the home radar's signature, echoed behind the sprite. */}
               <div className="dex-portrait-rings" aria-hidden="true" />
-              <div className="dex-portrait-card" />
+              <div className="dex-portrait-glow" aria-hidden="true" />
               <div className="dex-portrait-shadow" aria-hidden="true" />
               <div className="dex-portrait-sprite">
                 <div className="dex-bob">
@@ -82,8 +82,8 @@ export function EntryHeader({
                     id={pokemon.dex}
                     form={formName}
                     palette="none"
-                    width={112}
-                    height={112}
+                    width={128}
+                    height={128}
                     hide={true}
                     inverted={true}
                     url={spriteUrl}
@@ -119,7 +119,7 @@ export function EntryHeader({
         </header>
 
         {children && (
-          <div ref={setScrollEl} className="flex-1 overflow-auto">
+          <div ref={setScrollEl} className="flex-1 overflow-auto max-lg:pb-16">
             {children}
           </div>
         )}

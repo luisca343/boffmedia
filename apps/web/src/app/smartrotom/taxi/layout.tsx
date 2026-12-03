@@ -21,7 +21,7 @@ export default function TaxiLayout({ children }: { children: ReactNode }) {
   return (
     <TaxiQueryProvider>
       <div
-        className="tx-app flex h-[calc(100dvh_-_3rem)] w-full min-w-0 flex-col overflow-hidden bg-tx-bg bg-[image:var(--tx-app-bg)] font-tx text-tx-txt antialiased"
+        className="tx-app flex h-[calc(100dvh_-_var(--sr-nav-h,3rem))] w-full min-w-0 flex-col overflow-hidden bg-tx-bg bg-[image:var(--tx-app-bg)] font-tx text-tx-txt antialiased"
         data-theme={mode}
       >
         {children}

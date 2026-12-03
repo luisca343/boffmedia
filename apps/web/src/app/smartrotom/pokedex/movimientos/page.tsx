@@ -4,88 +4,72 @@ import { useTranslations } from "next-intl"
 import { useGetAllMoves } from "@/hooks/pokemon/useGetAllMoves"
 import { ScreenShell } from "../_components/ScreenShell"
 import { PageHead, MetaStat } from "../_components/PageHead"
+import { RefList } from "../_components/RefList"
+import { SearchField } from "../_components/SearchField"
+import { RetryButton, ScreenMessage, SkeletonRows } from "../_components/ScreenState"
 import { MoveDetailPane } from "./_components/MoveDetailPane"
-import { getTranslatedMoveName } from "@/utils/pokemonTranslations"
-import { ZapIcon, SearchIcon } from "@boffmedia/ui"
+import { getMoveTranslationKey, getTranslatedMoveName } from "@/utils/pokemonTranslations"
 
 export default function MovimientosPage() {
   const t = useTranslations("pokedex")
-  const { moves, isLoading } = useGetAllMoves()
+  const { moves, isLoading, error, refetch } = useGetAllMoves()
   const [q, setQ] = useState("")
   const [selected, setSelected] = useState<string | null>(null)
 
-  const list = useMemo(() => {
+  const nameOf = (name: string) => getTranslatedMoveName(name, t)
+  const descOf = (name: string) => {
+    const key = `${getMoveTranslationKey(name)}_description`
+    return t.has(key) ? t(key) : ""
+  }
+  const items = useMemo(() => {
     const all = moves ?? []
-    const filtered = q.trim()
-      ? all.filter((m) => getTranslatedMoveName(m.name, t).toLowerCase().includes(q.toLowerCase()) || m.name.toLowerCase().includes(q.toLowerCase()))
-      : all
-    return [...filtered].sort((a, b) => b.count - a.count)
+    const term = q.trim().toLowerCase()
+    const mapped = all.map((x) => ({
+      key: x.name,
+      title: nameOf(x.name),
+      alias: x.name,
+      desc: descOf(x.name),
+      count: x.count,
+      href: `/smartrotom/pokedex/movimientos/${encodeURIComponent(x.name)}`,
+    }))
+    const filtered = term
+      ? mapped.filter((m) => m.title.toLowerCase().includes(term) || m.key.toLowerCase().includes(term) || m.desc.toLowerCase().includes(term))
+      : mapped
+    return filtered.sort((a, b) => b.count - a.count)
   }, [moves, q, t])
 
-  const maxCount = useMemo(() => Math.max(1, ...(moves ?? []).map((m) => m.count)), [moves])
-  const activeKey = selected ?? list[0]?.name ?? null
+  const activeKey = selected ?? items[0]?.key ?? null
 
   return (
     <ScreenShell>
       <PageHead
-        icon={ZapIcon}
-        eyebrow={t("movimientos_eyebrow")}
         title={t("movimientos_title")}
         desc={t("movimientos_desc")}
         meta={
           <>
             <MetaStat label={t("movimientos_total")} value={moves?.length ?? 0} />
-            <MetaStat label={t("movimientos_results")} value={list.length} />
+            <MetaStat label={t("movimientos_results")} value={items.length} />
           </>
         }
       />
 
-      <div className="relative">
-        <SearchIcon className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-pk-surface-400" />
-        <input
-          value={q}
-          onChange={(e) => setQ(e.target.value)}
-          placeholder={t("movimientos_search_placeholder")}
-          className="w-full bg-white/[0.03] border border-white/[0.07] rounded-[10px] py-2.5 pr-3.5 pl-10 text-[0.84375rem] text-pk-surface-50 outline-none placeholder:text-pk-surface-500 focus:border-pk-primary-400/50 focus:bg-white/[0.05] focus:shadow-[0_0_0_3px_rgba(249,115,22,0.12)] transition-colors"
-        />
-      </div>
+      <SearchField value={q} onChange={setQ} placeholder={t("movimientos_search_placeholder")} />
 
-      <div className="grid grid-cols-1 xl:grid-cols-[1fr_23.75rem] gap-[1.125rem] items-start">
-        <div className="flex flex-col border border-white/[0.05] rounded-xl overflow-hidden bg-white/[0.012]">
-          {isLoading ? (
-            <div className="p-8 text-center text-pk-surface-500 text-sm">{t("movimientos_loading")}</div>
-          ) : list.length ? (
-            list.map((m) => {
-              const active = activeKey === m.name
-              return (
-                <button
-                  key={m.name}
-                  onClick={() => setSelected(m.name)}
-                  className="grid gap-3.5 items-center px-4 py-3 border-b border-white/[0.04] last:border-0 text-left w-full transition-colors hover:bg-white/[0.03]"
-                  style={{ gridTemplateColumns: "36px 1fr 120px", ...(active ? { background: "rgba(249,115,22,.08)", boxShadow: "inset 0 0 0 1px rgba(249,115,22,.25)" } : {}) }}
-                >
-                  <span className="w-8 h-8 grid place-items-center rounded-lg bg-white/[0.04] text-pk-surface-300">
-                    <ZapIcon className="w-3.5 h-3.5" />
-                  </span>
-                  <span className="flex flex-col gap-[3px] min-w-0">
-                    <span className="text-sm font-semibold text-pk-surface-50 truncate">{getTranslatedMoveName(m.name, t)}</span>
-                    <span className="text-[0.6875rem] text-pk-surface-500 font-pk-mono truncate">{m.name}</span>
-                  </span>
-                  <span className="flex items-center gap-2 justify-end">
-                    <span className="w-[3.75rem] h-1 bg-white/[0.04] rounded-full overflow-hidden">
-                      <span className="block h-full bg-pk-primary-400 rounded-full" style={{ width: `${(m.count / maxCount) * 100}%` }} />
-                    </span>
-                    <span className="font-pk-mono text-xs text-pk-surface-100 tabular-nums font-semibold min-w-[2.25rem] text-right">{m.count}</span>
-                  </span>
-                </button>
-              )
-            })
+      <div className="grid grid-cols-1 items-start gap-8 xl:grid-cols-[minmax(0,1fr)_26rem]">
+        <div className="min-w-0">
+          {isLoading && !moves ? (
+            <SkeletonRows label={t("movimientos_loading")} />
+          ) : error && !moves ? (
+            <ScreenMessage tone="error" title={t("ref_load_error")} action={<RetryButton onClick={() => void refetch()} label={t("dexlist_retry")} />} />
+          ) : items.length ? (
+            <RefList items={items} activeKey={activeKey} onSelect={setSelected} countLabel={t("move_learners")} label={t("movimientos_title")} />
           ) : (
-            <div className="p-[1.875rem] text-center text-pk-surface-500 text-[0.8125rem]">{t("movimientos_no_results")}</div>
+            <ScreenMessage title={t("movimientos_no_results")} hint={t("dexlist_no_results_hint")} />
           )}
         </div>
 
-        <aside className="xl:sticky xl:top-4 flex flex-col gap-3.5">{activeKey && <MoveDetailPane moveKey={activeKey} />}</aside>
+        {/* Beside the list only where both fit; below xl each row links to its detail page. */}
+        <aside className="hidden flex-col gap-6 xl:sticky xl:top-0 xl:flex">{activeKey && <MoveDetailPane moveKey={activeKey} />}</aside>
       </div>
     </ScreenShell>
   )

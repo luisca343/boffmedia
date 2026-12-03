@@ -73,14 +73,14 @@ export function DexProgress({ collapsed }: { collapsed: boolean }) {
     >
       <div className="relative grid shrink-0 place-items-center">
         <Ring size={size} stroke={5} caught={caught} seen={seen} total={total} />
-        <span className="absolute font-pk-display text-[0.8125rem] font-bold tabular-nums text-pk-surface-50">
+        <span className="absolute dex-figure text-[0.8125rem] text-pk-surface-50">
           {pct}
           <span className="text-xs font-normal text-pk-surface-400">%</span>
         </span>
       </div>
       {/* No visible title: the figures say what this is; role="img" + aria-label names it. */}
       <div className="relative flex min-w-0 flex-col gap-1">
-        <span className="font-pk-display text-[0.9375rem] font-bold tabular-nums leading-tight text-pk-surface-50">
+        <span className="dex-figure text-[0.9375rem] leading-tight text-pk-surface-50">
           {caught}
           <span className="font-normal text-pk-surface-400"> / {total}</span>
         </span>

@@ -107,7 +107,9 @@ async function bootstrap() {
     express.static(publicPath('smartrotom'), {
       ...staticOpts('1h'),
       setHeaders: (res, filePath) => {
-        if (/[/\\]smartrotom[/\\](img|packs)[/\\]/.test(filePath)) {
+        if (/[/\\]smartrotom[/\\]packs[/\\](resourcepack[/\\]|sprite-manifest\.json$)/.test(filePath)) {
+          res.setHeader('Cache-Control', 'public, max-age=0, must-revalidate');
+        } else if (/[/\\]smartrotom[/\\](img|packs)[/\\]/.test(filePath)) {
           res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
         }
       },

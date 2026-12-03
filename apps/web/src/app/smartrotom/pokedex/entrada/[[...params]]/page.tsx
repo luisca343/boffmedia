@@ -18,6 +18,8 @@ import { EntryVariantProvider, type GenderPalettes } from "./_components/EntryVa
 import { getTranslations } from "next-intl/server"
 import { connection } from "next/server"
 
+// One heading grammar for every section: number, title, optional count/context, optional
+// action, and a divider underneath that structures the page instead of boxes.
 function SectionHead({
   num,
   title,
@@ -32,14 +34,14 @@ function SectionHead({
   action?: React.ReactNode
 }) {
   return (
-    <div className="flex items-center justify-between mb-3.5">
-      <h2 className="flex items-center gap-2.5 font-pk-display font-bold text-[1.0625rem] tracking-tight text-pk-surface-50 m-0">
-        <span className="font-pk-mono text-[0.625rem] tracking-[0.12em] text-pk-surface-500">{num}</span>
+    <div className="mb-4 flex flex-wrap items-baseline gap-x-3 gap-y-1 border-b border-white/[0.08] pb-2.5">
+      <h2 className="m-0 flex items-baseline gap-2.5 font-pk-display text-[1.125rem] font-bold tracking-tight text-pk-surface-50">
+        <span className="font-pk-mono text-[0.6875rem] font-medium tracking-[0.12em] text-[var(--pk-accent-text,#fb923c)]">{num}</span>
         {title}
-        {meta && <span className="font-pk-mono text-[0.6875rem] text-pk-surface-500 ml-1.5">{meta}</span>}
+        {meta && <span className="font-pk-mono text-[0.75rem] font-normal text-pk-surface-500">{meta}</span>}
       </h2>
-      {sub && <span className="text-[0.6875rem] text-pk-surface-500">{sub}</span>}
-      {action}
+      {sub && <span className="text-[0.75rem] text-pk-surface-500">{sub}</span>}
+      {action && <div className="ml-auto">{action}</div>}
     </div>
   )
 }
@@ -101,10 +103,11 @@ export default async function EntradaPokedex({ params }: any) {
   return (
     <EntryHeader pokemon={pokemon} formName={formName} prev={prev} next={next}>
       <EntryVariantProvider key={`${pokemon.dex}:${formName}`} palettes={palettes}>
-      <div className="flex flex-col gap-8 px-7 pt-7 pb-[3.75rem] min-w-0">
+      <div className="flex w-full min-w-0 flex-col gap-12 px-4 pb-[3.75rem] pt-6 sm:px-7 sm:pt-7">
         <section id="info" className="scroll-mt-4">
-          {/* Design: hero card left (380px), description/data/abilities right; one column below 1100px. */}
-          <div className="grid grid-cols-1 min-[1100px]:grid-cols-[380px_minmax(0,1fr)] gap-7 items-start">
+          <SectionHead num="01" title={t("info_overview")} />
+          {/* Viewer + appearance controls left (360px), description/data/abilities right; one column below 1100px. */}
+          <div className="grid grid-cols-1 items-start gap-8 min-[1100px]:grid-cols-[360px_minmax(0,1fr)]">
             <EntryHero pokemon={pokemon} formIndex={formIndex} formName={formName} />
             <BasicInfo pokemon={pokemon} formIndex={formIndex} formName={formName} />
           </div>
@@ -131,8 +134,8 @@ export default async function EntradaPokedex({ params }: any) {
             title={t("entrada_spawn_locations")}
             meta={`(${spawns?.length ?? 0})`}
             action={
-              <Link href="/smartrotom/pokedex/spawns" className="inline-flex items-center gap-1 text-xs text-pk-surface-400 hover:text-pk-primary-300 transition-colors">
-                {t("entrada_view_full_table")} <ArrowRightIcon className="w-3 h-3" />
+              <Link href="/smartrotom/pokedex/localizacion" className="inline-flex items-center gap-1 text-xs text-pk-surface-400 transition-colors hover:text-pk-surface-50">
+                {t("entrada_view_biomes")} <ArrowRightIcon className="h-3 w-3" />
               </Link>
             }
           />

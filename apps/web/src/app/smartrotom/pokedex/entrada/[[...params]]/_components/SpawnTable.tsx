@@ -28,56 +28,68 @@ export function SpawnTable({ spawns }: { spawns: SpawnInfo[] }) {
 
   if (visibleSpawns.length === 0) {
     return (
-      <div className="bg-white/[0.02] border border-white/[0.05] rounded-xl p-8 text-center">
-        <MapPinIcon className="h-12 w-12 mx-auto text-pk-surface-400 mb-3" />
-        <div className="text-xl text-pk-surface-300">{t("spawn_no_appearances")}</div>
-        <div className="text-sm text-pk-surface-400 mt-2">{t("spawn_wild_message")}</div>
+      <div className="flex items-start gap-3 border-y border-white/[0.06] py-5">
+        <MapPinIcon className="mt-0.5 h-5 w-5 shrink-0 text-pk-surface-500" />
+        <div>
+          <div className="text-[0.9375rem] font-medium text-pk-surface-200">{t("spawn_no_appearances")}</div>
+          <div className="mt-1 text-[0.8125rem] text-pk-surface-400">{t("spawn_wild_message")}</div>
+        </div>
       </div>
     )
   }
 
+  // Location first (where to go), then conditions (when/how), then rarity. `spawn.rarity` is
+  // Pixelmon's relative spawn WEIGHT, not a chance: it is labelled as a weight, never as a %.
   return (
-    <div className="flex flex-col gap-3">
+    <ul className="m-0 list-none divide-y divide-white/[0.06] border-y border-white/[0.06] p-0">
       {visibleSpawns.map((spawn, index) => {
         const meta = getRarityMeta(spawn.rarity)
         const biomas = readBiomeKeys(spawn.condition)
           .filter(isVisibleBiome)
-          .map((biome) => ({ biome, translated: getTranslatedBiomeName(biome, t) }))
+          .map((biome) => getTranslatedBiomeName(biome, t))
 
-        const times = spawn.condition?.times?.map((time) => t(`${time.toLowerCase()}`)) || [t("spawn_any_time")]
-        const method = spawn.stringLocationTypes?.[0] || t("spawnTable.methodGround")
+        // Times and location types are Pixelmon enums; their labels live in spawns.json. An enum
+        // the file doesn't know yet shows as-is rather than as a raw message key.
+        const label = (raw: string) => (t.has(raw.toLowerCase()) ? t(raw.toLowerCase()) : raw)
+        const times = spawn.condition?.times?.map(label) || [t("spawn_any_time")]
+        const method = spawn.stringLocationTypes?.[0] ? label(spawn.stringLocationTypes[0]) : t("spawnTable.methodGround")
         const levels = `${spawn.minLevel}-${spawn.maxLevel}`
+        const conditions = [method, t("spawnTable.levelRange", { range: levels }), times.join(", ")]
 
         return (
-          <div
+          <li
             key={`${spawn.spawnType}-${index}`}
-            className="grid grid-cols-[auto_1fr_auto] gap-3.5 p-3.5 bg-white/[0.02] border border-white/[0.06] rounded-xl items-center"
-            style={{ borderLeftWidth: 3, borderLeftColor: meta.fg }}
+            className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1.5 py-3"
           >
-            <div className="w-11 h-11 rounded-[10px] grid place-items-center" style={{ background: "rgba(255,255,255,0.04)", color: meta.fg }}>
-              <MapPinIcon className="w-5 h-5" />
+            <div className="min-w-0">
+              <div className="flex items-start gap-2 text-[0.9375rem] font-semibold leading-snug text-pk-surface-50">
+                <MapPinIcon className="mt-0.5 h-4 w-4 shrink-0 text-pk-surface-500" />
+                <span>{biomas.join(", ") || t("spawn_unknown_biome")}</span>
+              </div>
+              <ul className="m-0 mt-1.5 flex list-none flex-wrap gap-x-3 gap-y-1 p-0 pl-6 text-[0.75rem] text-pk-surface-300">
+                {conditions.map((c, i) => (
+                  <li key={i} className="flex items-center gap-3">
+                    {i > 0 && <span aria-hidden="true" className="h-3 w-px bg-white/[0.12]" />}
+                    {c}
+                  </li>
+                ))}
+              </ul>
             </div>
 
-            <div>
-              <div className="font-pk-display font-semibold text-sm text-pk-surface-50 mb-1.5">
-                {biomas?.map((b) => b.translated).join(", ") || t("spawn_unknown_biome")}
-              </div>
-              <div className="flex flex-wrap gap-1.5">
-                <span className="inline-flex items-center gap-1 text-[0.6875rem] text-pk-surface-300 bg-white/[0.04] px-2 py-0.5 rounded">{method}</span>
-                <span className="inline-flex items-center gap-1 text-[0.6875rem] text-pk-surface-300 bg-white/[0.04] px-2 py-0.5 rounded">{t("spawnTable.levelRange", { range: levels })}</span>
-                <span className="inline-flex items-center gap-1 text-[0.6875rem] text-pk-surface-300 bg-white/[0.04] px-2 py-0.5 rounded">{times.join(", ")}</span>
-              </div>
-            </div>
-
-            <div className="text-right">
-              <div className="font-pk-mono text-[0.6875rem] text-pk-surface-500">{spawn.rarity}%</div>
-              <div className="font-pk-display font-semibold text-[0.8125rem] uppercase tracking-wider" style={{ color: meta.fg }}>
+            <div className="flex flex-col items-end gap-0.5 text-right">
+              <span
+                className="rounded px-1.5 py-0.5 font-pk-mono text-[0.625rem] font-semibold uppercase tracking-[0.08em]"
+                style={{ color: meta.fg, boxShadow: `inset 0 0 0 1px color-mix(in oklab, ${meta.fg} 45%, transparent)` }}
+              >
                 {t(meta.labelKey)}
-              </div>
+              </span>
+              <span className="font-pk-mono text-[0.6875rem] tabular-nums text-pk-surface-500" title={t("spawnTable.weightHint")}>
+                {t("spawnTable.weight", { weight: spawn.rarity })}
+              </span>
             </div>
-          </div>
+          </li>
         )
       })}
-    </div>
+    </ul>
   )
 }

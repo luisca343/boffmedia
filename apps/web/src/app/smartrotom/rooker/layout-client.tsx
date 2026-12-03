@@ -54,7 +54,7 @@ export default function RookerLayout({ children }: { children: ReactNode }) {
   return (
     <RookerQueryProvider>
       <div
-        className="rk-app flex h-[calc(100dvh_-_3rem)] w-full min-w-0 flex-col overflow-hidden bg-rk-bg font-rk text-rk-fg antialiased"
+        className="rk-app flex h-[calc(100dvh_-_var(--sr-nav-h,3rem))] w-full min-w-0 flex-col overflow-hidden bg-rk-bg font-rk text-rk-fg antialiased"
         data-theme={canvas}
         data-density={display.density}
         data-cards={display.cardStyle}

@@ -1,16 +1,26 @@
 "use client"
 import { useEffect, useState } from "react"
+import Image from "next/image"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { useTranslations } from "next-intl"
 import { HomeIcon } from "@boffmedia/ui"
 import { cn } from "@/lib/utils"
+import { ASSET, staticAsset } from "@/lib/assets"
 import { breadcrumbRewrite, breadcrumbSpan } from "@/utils/breadcrumb-rewrite"
+import { useRotomUuid } from "@/components/smartrotom/behavior/useRotomUuid"
+import { useGetAppsForPlayer } from "@/hooks/apps/useGetAppsForPlayer"
 
 const FOCUS = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sr-accent"
 // Crumbs keep the chrome's display voice: condensed, uppercase, tracked.
 const CRUMB = "block truncate font-display font-bold uppercase tracking-[0.08em] text-[0.6875rem] leading-none"
 
+/**
+ * The path, in the chrome's slanted box, which fills the bar between the controls
+ * (owner's call: a content-sized box left too much empty bar). The app crumb carries the
+ * app's small icon and its display name from the player's dock ("Furret Today", not
+ * "furrettoday").
+ */
 export default function BreadcrumbNav({ className }: { className?: string }) {
   const path = usePathname()
   const t = useTranslations("smartrotom.nav")
@@ -21,6 +31,11 @@ export default function BreadcrumbNav({ className }: { className?: string }) {
   useEffect(() => {
     setOnSubdomain(window.location.hostname.includes("smartrotom"))
   }, [])
+
+  // The bar mounts once per session, so this is one request.
+  const uuid = useRotomUuid()
+  const { apps } = useGetAppsForPlayer(uuid!)
+  const [iconFailed, setIconFailed] = useState<string | null>(null)
 
   const crumbs = parts
     .map((_, index) => ({ index, label: breadcrumbRewrite(parts, index) }))
@@ -38,12 +53,32 @@ export default function BreadcrumbNav({ className }: { className?: string }) {
         {crumbs.map(({ index, label }, i) => {
           const current = i === crumbs.length - 1
           const isHome = label === "smartrotom"
+          // The first segment after the home is the app itself.
+          const isApp = i === 1
+          const slug = parts[index]
           // A crumb can cover more than one segment (a biome id containing a slash), so the
           // target is the crumb's own end, not index + 1 - otherwise the link points at half an id.
           const end = index + breadcrumbSpan(parts, index)
           const url = parts.slice(1, end).join("/")
           const href = onSubdomain ? `/${url}` : `/smartrotom/${url}`
-          const content = isHome ? <HomeIcon size={16} strokeWidth={2} aria-hidden="true" /> : label
+          const text = isApp ? apps.find((a) => a.url === slug)?.name ?? label : label
+          const content = isHome ? (
+            <HomeIcon size={16} strokeWidth={2} aria-hidden="true" />
+          ) : isApp && iconFailed !== slug ? (
+            <span className="flex min-w-0 items-center gap-1.5">
+              <Image
+                src={staticAsset(ASSET.smartrotom.img, "apps", `${slug}.webp`)}
+                alt=""
+                width={32}
+                height={32}
+                className="size-4 shrink-0 object-contain"
+                onError={() => setIconFailed(slug)}
+              />
+              <span className="truncate">{text}</span>
+            </span>
+          ) : (
+            text
+          )
 
           return (
             <li key={`breadcrumb-${index}`} className={cn("flex items-center", current ? "min-w-0 shrink" : "shrink-0")}>
@@ -53,12 +88,14 @@ export default function BreadcrumbNav({ className }: { className?: string }) {
                 </span>
               )}
               {current ? (
-                // Where you are: the one cut, filled chip in the path.
+                // Where you are: orange text on a soft orange tint with the slanted cut, but
+                // no border and no full-height box. The bordered chip shouted; the
+                // underline alone disappeared. The orange is what says "you are here".
                 <span
                   aria-current="page"
                   aria-label={isHome ? t("home") : undefined}
-                  title={isHome ? undefined : label}
-                  className={cn(CRUMB, "max-w-[16rem] px-2 py-1 cut cut-edge-slant [--cut:5px] border bg-sr-accent-soft border-sr-accent-line [--cut-line:var(--sr-accent-line)] text-sr-accent-bright")}
+                  title={isHome ? undefined : text}
+                  className={cn(CRUMB, "max-w-[16rem] px-2 py-[0.3rem] cut [--cut:4px] bg-sr-accent-soft text-sr-accent-bright")}
                 >
                   {content}
                 </span>
@@ -66,7 +103,7 @@ export default function BreadcrumbNav({ className }: { className?: string }) {
                 <Link
                   href={href}
                   aria-label={isHome ? t("home") : undefined}
-                  title={isHome ? undefined : label}
+                  title={isHome ? undefined : text}
                   className={cn(CRUMB, "max-w-[10rem] px-1 text-sr-txt-muted transition-colors hover:text-sr-accent-bright", FOCUS)}
                 >
                   {content}

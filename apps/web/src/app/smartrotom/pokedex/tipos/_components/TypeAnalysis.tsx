@@ -1,104 +1,99 @@
 "use client"
-import { useState, useMemo } from "react"
-import { getPokemonDefense } from "../../dexUtils"
-import { TypeChip, TypeChips } from "../../_components/ui"
-import { TYPE_LABEL_KEYS, ALL_TYPES } from "../../_utils/typeColors"
+import { useMemo } from "react"
 import { useTranslations } from "next-intl"
+import { TypeChip } from "../../_components/ui"
+import { coverageOf, defenceOf, groupByMultiplier, tone } from "../_utils/effectiveness"
 
-const MULT_META: Record<string, { key: string; fg: string; bg: string; label: string }> = {
-  "4": { key: "eff_super_weak", fg: "#ef4444", bg: "rgba(239,68,68,.12)", label: "×4" },
-  "2": { key: "eff_weak", fg: "#fb923c", bg: "rgba(251,146,60,.12)", label: "×2" },
-  "1": { key: "eff_normal", fg: "#97a6bb", bg: "rgba(255,255,255,.02)", label: "×1" },
-  "0.5": { key: "eff_resistant", fg: "#a3e635", bg: "rgba(163,230,53,.1)", label: "×½" },
-  "0.25": { key: "eff_very_resistant", fg: "#22d3ee", bg: "rgba(34,211,238,.1)", label: "×¼" },
-  "0": { key: "eff_immune", fg: "#c084fc", bg: "rgba(192,132,252,.1)", label: "×0" },
-}
-const ORDER = ["4", "2", "1", "0.5", "0.25", "0"]
+const DEFENCE = [
+  { m: 4, key: "eff_super_weak" },
+  { m: 2, key: "eff_weak" },
+  { m: 0.5, key: "eff_resistant" },
+  { m: 0.25, key: "eff_very_resistant" },
+  { m: 0, key: "eff_immune" },
+]
+const ATTACK = [
+  { m: 2, key: "chart_super_effective" },
+  { m: 0.5, key: "chart_not_effective" },
+  { m: 0, key: "chart_no_effect" },
+]
 
-const SELECT = "bg-white/[0.03] border border-white/[0.07] rounded-[7px] py-1.5 px-2.5 text-pk-surface-100 text-[0.84375rem] outline-none focus:border-pk-primary-400/50"
-
-export default function TypeAnalysis() {
+/**
+ * The chosen typing from both sides: what hurts it when it defends, and what it hits hard with
+ * moves of its own types. Only the multipliers that have types in them are listed; neutral
+ * matchups collapse into one quiet line, so a mono type does not show a column of empty bands.
+ */
+export default function TypeAnalysis({ types }: { types: string[] }) {
   const t = useTranslations("pokedex")
-  const [type1, setType1] = useState("fire")
-  const [type2, setType2] = useState<string>("")
-
-  const grouped = useMemo(() => {
-    const def = getPokemonDefense(type1, type2 || undefined)
-    const g: Record<string, string[]> = {}
-    ORDER.forEach((m) => (g[m] = []))
-    Object.entries(def).forEach(([t, m]) => {
-      const k = String(m)
-      if (g[k]) g[k].push(t)
-    })
-    return g
-  }, [type1, type2])
+  const defence = useMemo(() => defenceOf(types), [types])
+  const coverage = useMemo(() => coverageOf(types), [types])
 
   return (
-    <div className="flex flex-col gap-[1.125rem]">
-      <div className="bg-white/[0.025] border border-white/[0.06] rounded-xl p-[18px_20px] flex gap-4 items-center flex-wrap">
-        <div>
-          <div className="font-pk-mono text-[0.625rem] tracking-[0.1em] uppercase text-pk-surface-500 mb-1.5">{t("analysis_primary_type")}</div>
-          <select value={type1} onChange={(e) => setType1(e.target.value)} className={`${SELECT} min-w-[10rem]`}>
-            {ALL_TYPES.map((tp) => (
-              <option key={tp} value={tp}>
-                {t(TYPE_LABEL_KEYS[tp])}
-              </option>
-            ))}
-          </select>
-        </div>
-        <div className="font-pk-display text-2xl text-pk-surface-500">+</div>
-        <div>
-          <div className="font-pk-mono text-[0.625rem] tracking-[0.1em] uppercase text-pk-surface-500 mb-1.5">{t("analysis_secondary_type")}</div>
-          <select value={type2} onChange={(e) => setType2(e.target.value)} className={`${SELECT} min-w-[11.25rem]`}>
-            <option value="">{t("analysis_mono_type")}</option>
-            {ALL_TYPES.filter((tp) => tp !== type1).map((tp) => (
-              <option key={tp} value={tp}>
-                {t(TYPE_LABEL_KEYS[tp])}
-              </option>
-            ))}
-          </select>
-        </div>
-        <div className="ml-auto flex gap-2 items-center">
-          <TypeChips types={[type1, type2]} size="lg" />
-        </div>
-      </div>
-
-      <div className="bg-white/[0.015] border border-white/[0.05] rounded-xl p-[16px_18px]">
-        <h4 className="font-pk-display font-semibold text-sm text-pk-surface-50 mb-3.5 pb-3 border-b border-white/[0.05] flex items-center gap-2">
-          {t("analysis_damage_received", { type: type2 ? t("analysis_dual") : "" })}
-          <span className="font-pk font-normal text-[0.71875rem] text-pk-surface-500 ml-auto">
-            {type2 ? `${t(TYPE_LABEL_KEYS[type1])} + ${t(TYPE_LABEL_KEYS[type2])}` : t(TYPE_LABEL_KEYS[type1])}
-          </span>
-        </h4>
-        <div className="flex flex-col gap-1.5">
-          {ORDER.map((mult) => {
-            const types = grouped[mult]
-            const meta = MULT_META[mult]
-            return (
-              <div
-                key={mult}
-                className="grid grid-cols-[6.875rem_1fr_2rem] gap-3 items-center min-h-[2.875rem] rounded-[10px] px-3 py-2.5 border"
-                style={{ background: meta.bg, borderColor: `color-mix(in oklab, ${meta.fg} 22%, transparent)` }}
-              >
-                <div className="flex flex-col border-r pr-2.5" style={{ borderColor: `color-mix(in oklab, ${meta.fg} 18%, transparent)` }}>
-                  <span className="font-pk-display font-bold text-lg leading-none tabular-nums" style={{ color: meta.fg }}>
-                    {meta.label}
-                  </span>
-                  <span className="font-pk-mono text-[0.625rem] tracking-[0.08em] uppercase text-pk-surface-400">{t(meta.key)}</span>
-                </div>
-                <div className="flex flex-wrap gap-1 items-center">
-                  {types.length === 0 ? (
-                    <span className="text-[0.71875rem] text-pk-surface-500 italic">{t("eff_no_types")}</span>
-                  ) : (
-                    types.map((t) => <TypeChip key={t} type={t} size="sm" />)
-                  )}
-                </div>
-                <span className="font-pk-mono text-[0.6875rem] font-semibold text-pk-surface-400 bg-black/25 px-1.5 py-0.5 rounded text-center tabular-nums">{types.length}</span>
-              </div>
-            )
-          })}
-        </div>
-      </div>
+    <div className="grid min-w-0 gap-4 lg:grid-cols-2">
+      <Side
+        id="tipos-def"
+        title={t("tipos.defTitle")}
+        desc={t("tipos.defDesc")}
+        map={defence}
+        rows={DEFENCE}
+      />
+      <Side
+        id="tipos-atk"
+        title={t("tipos.atkTitle")}
+        desc={types.length > 1 ? t("tipos.atkDescDual") : t("tipos.atkDesc")}
+        map={coverage}
+        rows={ATTACK}
+      />
     </div>
+  )
+}
+
+function Side({ id, title, desc, map, rows }: { id: string; title: string; desc: string; map: Record<string, number>; rows: { m: number; key: string }[] }) {
+  const t = useTranslations("pokedex")
+  const groups = groupByMultiplier(map, rows.map((r) => r.m))
+  const neutral = groupByMultiplier(map, [1])[0]?.types ?? []
+
+  return (
+    <section aria-labelledby={id} className="flex min-w-0 flex-col gap-3 rounded-xl bg-white/[0.02] p-4 ring-1 ring-inset ring-white/[0.06] sm:p-5">
+      <header className="flex flex-col gap-0.5">
+        <h2 id={id} className="m-0 font-pk-display text-[1.0625rem] font-bold tracking-tight text-pk-surface-50">
+          {title}
+        </h2>
+        <p className="m-0 text-[0.8125rem] text-pk-surface-400">{desc}</p>
+      </header>
+      <ul className="m-0 flex list-none flex-col gap-2 p-0">
+        {groups.map(({ m, types }) => {
+          const tn = tone(m)
+          const row = rows.find((r) => r.m === m)!
+          return (
+            <li key={m} className="grid grid-cols-[3rem_minmax(0,1fr)] items-start gap-3 rounded-lg p-2" style={{ background: `color-mix(in oklab, ${tn.bg} 45%, transparent)` }}>
+              <span className="grid h-12 place-items-center rounded-md text-[1.125rem] font-bold tabular-nums" style={{ background: tn.bg, color: tn.fg }}>
+                ×{tn.glyph}
+              </span>
+              <span className="flex min-w-0 flex-col gap-1.5 py-0.5">
+                <span className="text-[0.8125rem] font-semibold" style={{ color: tn.fg }}>
+                  {t(row.key)}
+                  <span className="ml-1.5 font-normal text-pk-surface-400">· {types.length}</span>
+                </span>
+                <span className="flex flex-wrap gap-1">
+                  {types.map((tp) => (
+                    <TypeChip key={tp} type={tp} size="md" />
+                  ))}
+                </span>
+              </span>
+            </li>
+          )
+        })}
+      </ul>
+      {neutral.length > 0 && (
+        <p className="m-0 flex flex-wrap items-center gap-x-2 gap-y-1.5 px-2 text-[0.8125rem] text-pk-surface-400">
+          {t("tipos.neutral", { count: neutral.length })}
+          <span className="flex flex-wrap gap-1 opacity-70">
+            {neutral.map((tp) => (
+              <TypeChip key={tp} type={tp} size="sm" showLabel={false} />
+            ))}
+          </span>
+        </p>
+      )}
+    </section>
   )
 }

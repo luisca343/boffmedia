@@ -34,7 +34,7 @@ export function RotomConnectionBanner() {
 
   return (
     <div
-      className={`fixed top-12 left-0 right-0 z-50 px-4 py-2 flex items-center gap-3 text-sm bg-sr-panel text-sr-txt border-b border-sr-line border-l-2 ${
+      className={`fixed top-[var(--sr-nav-h,3rem)] left-0 right-0 z-50 px-4 py-2 flex items-center gap-3 text-sm bg-sr-panel text-sr-txt border-b border-sr-line border-l-2 ${
         isFailed ? "border-l-sr-bad" : "border-l-sr-warn"
       }`}
       role="alert"

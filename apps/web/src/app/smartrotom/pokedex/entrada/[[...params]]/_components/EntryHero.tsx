@@ -1,21 +1,20 @@
 "use client"
 
-import Link from "next/link"
 import { lazy, Suspense, useEffect, useState } from "react"
 import { useModelPreference } from "../../../_hooks/useModelPreference"
 import type { Pokemon } from "@/types/Pokemon"
 import { usePokedexData } from "@/hooks/usePokedexData"
 import { useTranslations } from "next-intl"
 import { PokemonSprite } from "../../../_components/PokemonSprite"
-import { TypeChips } from "../../../_components/ui"
 import { getForm, spriteVisibility } from "../../../dexUtils"
 import { TYPE_COLORS } from "../../../_utils/typeColors"
 import { heroPill, heroPillActive } from "../../../_utils/heroPill"
 import { findVariant, modelVariantKey, preloadModelAssets } from "@boffmedia/tools-pokemon/model-catalog"
 import type { ModelViewerStatus } from "@boffmedia/tools-pokemon/model-viewer"
-import { staticAssetUrl } from "@/lib/assets"
+import { modelAssetUrl } from "../../../_utils/modelCatalog"
 import { useSpeciesModels } from "../../../_hooks/useSpeciesModels"
 import { useEntryVariant } from "./EntryVariantContext"
+import { AppearanceControls } from "./AppearanceControls"
 
 // EntryModel pulls in the viewer (three.js): keep it out of the entry's main chunk.
 const loadEntryModel = () => import("./EntryModel")
@@ -61,7 +60,7 @@ export function EntryHero({ pokemon, formIndex, formName }: { pokemon: Pokemon; 
   const preload = () => {
     if (variant && !displayModel) {
       void loadEntryModel()
-      preloadModelAssets(variant, staticAssetUrl)
+      preloadModelAssets(variant, modelAssetUrl)
     }
   }
   const types = (pokemon.forms[formIndex].types || pokemon.forms[0].types) as string[]
@@ -72,13 +71,13 @@ export function EntryHero({ pokemon, formIndex, formName }: { pokemon: Pokemon; 
 
   return (
     <div
-      className="rounded-pk-xl border border-white/[0.06] p-[24px_22px] flex flex-col gap-[1.125rem]"
+      className="flex flex-col gap-3 rounded-pk-xl border border-white/[0.06] p-4 sm:p-5"
       style={{ background: `radial-gradient(220px 200px at 50% 30%, ${glow}, transparent 70%), linear-gradient(180deg, rgba(255,255,255,.03), rgba(255,255,255,0))` }}
     >
       {/* Design .entry-hero-portrait: a fixed 300px box. Sprite and model are stacked layers inside
           it, so switching never changes the card's height. The sprite stays mounted and only fades
           out once the model has drawn, which makes "show sprite" instant. */}
-      <div className="relative h-[18.75rem]">
+      <div className="relative h-[15rem] sm:h-[18.75rem]">
         <div
           aria-hidden={modelReady}
           className={`absolute inset-0 grid place-items-center transition-opacity duration-300 ease-out ${modelReady ? "opacity-0" : "opacity-100"}`}
@@ -150,50 +149,25 @@ export function EntryHero({ pokemon, formIndex, formName }: { pokemon: Pokemon; 
         </div>
       )}
 
-      <div className="flex justify-center gap-2">
-        <TypeChips types={types ?? []} size="lg" />
-      </div>
-
-      {pokemon.forms.length > 1 && (
-        <div>
-          <div className="font-pk-mono text-[0.625rem] tracking-[0.12em] uppercase text-pk-surface-400 mb-2 flex items-center gap-2 before:content-[''] before:w-3.5 before:h-px before:bg-current">
-            {t("hero.forms")}
-          </div>
-          <div className="bg-white/[0.04] border border-white/[0.06] rounded-[10px] p-1 flex gap-0.5">
-            {pokemon.forms.map((form, idx) => {
-              const fFormName = form.name || "base"
-              const isCurrent = idx === formIndex
-              return (
-                <Link
-                  key={fFormName}
-                  href={`/smartrotom/pokedex/entrada/${pokemon.dex}/${idx + 1}`}
-                  prefetch={true}
-                  aria-pressed={isCurrent}
-                  className={`flex-1 text-center text-xs font-medium py-2 px-2.5 rounded-[7px] transition-colors ${
-                    isCurrent ? "bg-pk-primary-400/[0.14] text-pk-primary-200" : "text-pk-surface-400 hover:text-pk-surface-100 hover:bg-white/[0.04]"
-                  }`}
-                >
-                  {getForm(fFormName, t) || t("hero.baseForm")}
-                </Link>
-              )
-            })}
-          </div>
-        </div>
-      )}
+      <AppearanceControls pokemon={pokemon} formIndex={formIndex} formName={formName} />
 
       {rank && (
-        <div className="flex items-center gap-3 bg-white/[0.02] border border-white/[0.05] rounded-xl p-[12px_14px]">
-          <div
-            className="w-[2.875rem] h-[2.875rem] rounded-xl grid place-items-center font-pk-display font-extrabold text-[1.375rem]"
-            style={{ background: "rgba(251,191,36,.15)", color: "#fbbf24", border: "1px solid #fbbf24", boxShadow: "0 0 12px rgba(251,191,36,.2)" }}
+        <div className="flex items-center gap-3 border-t border-white/[0.06] pt-3">
+          <span
+            className="grid h-8 w-8 place-items-center rounded-md font-pk-display text-[1rem] font-extrabold"
+            style={{ background: "rgba(251,191,36,.14)", color: "#fbbf24", boxShadow: "inset 0 0 0 1px rgba(251,191,36,.55)" }}
           >
             {rank.tier?.[0] || "?"}
+          </span>
+          <div className="flex min-w-0 flex-1 flex-col">
+            <b className="text-[0.78125rem] font-semibold text-pk-surface-100">Ficus Ranking</b>
+            <span className="text-[0.6875rem] text-pk-surface-400">
+              {rank.ranking > 0 ? t("hero.rankingPosition", { rank: rank.ranking }) : t("hero.unranked")}
+            </span>
           </div>
-          <div className="flex-1 min-w-0 flex flex-col gap-0.5">
-            <b className="text-[0.78125rem] text-pk-surface-100 font-semibold">Ficus Ranking</b>
-            <span className="text-[0.6875rem] text-pk-surface-400">{rank.ranking > 0 ? t("hero.rankingPosition", { rank: rank.ranking }) : t("hero.unranked")}</span>
-          </div>
-          <div className="font-pk-display font-bold text-[1.1875rem] text-pk-surface-50 tabular-nums">{rank.ranking > 0 ? `#${rank.ranking}` : "—"}</div>
+          <span className="font-pk-display text-[1.0625rem] font-bold tabular-nums text-pk-surface-50">
+            {rank.ranking > 0 ? `#${rank.ranking}` : "—"}
+          </span>
         </div>
       )}
     </div>

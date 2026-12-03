@@ -19,6 +19,14 @@ export interface RegistrationResult {
   wasUpdated?: boolean;
 }
 
+const BASE_FORM_ALIASES = new Set(['', 'base', 'none', 'normal', 'default']);
+
+/** Canonical form id for dex keys: trimmed, lowercase, every base-form spelling → `base`. */
+export function normalizeFormId(formId: string | null | undefined): string {
+  const form = (formId ?? '').trim().toLowerCase();
+  return BASE_FORM_ALIASES.has(form) ? 'base' : form;
+}
+
 @Injectable()
 export class PokedexManagementService {
   private dexCache: { [key: string]: { date: Date; data: any[] } } = {};
@@ -284,18 +292,12 @@ export class PokedexManagementService {
       const shinyPokemon = new Set<string>();
 
       registries.forEach((registry) => {
-        const pokemon = this.pokemonDataService.getPokemonByDex(
-          registry.pokemonId,
-        );
-        if (
-          registry.formId === 'base' &&
-          !pokemon?.forms.some((f) => f.name === '')
-        ) {
-          // Handle base form normalization
-        }
-
-        const pokemonFormId = `${registry.pokemonId}:${registry.formId}`;
-        if (registry.seenAt) {
+        // Clients look entries up as `${dex}:${form}` with the base form spelled `base`.
+        // Registries can store the base form as '', 'none', 'normal', 'default' or with other
+        // casing, so normalise here; otherwise e.g. `6:` never matches `6:base`.
+        const pokemonFormId = `${registry.pokemonId}:${normalizeFormId(registry.formId)}`;
+        // A capture is also a sighting: a registry can carry caughtAt without seenAt.
+        if (registry.seenAt || registry.caughtAt) {
           seenPokemon.add(pokemonFormId);
         }
         if (registry.caughtAt) {

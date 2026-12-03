@@ -2,6 +2,7 @@
 
 import { useEffect, useSyncExternalStore } from "react"
 import { PokemonService } from "@/services/api/smartrotom/pokemonService"
+import { isVisibleBiome } from "@/utils/pokemonTranslations"
 
 /**
  * Catalogue sizes for the sidebar badges, from one lightweight `/pokemon/counts` call.
@@ -10,6 +11,10 @@ import { PokemonService } from "@/services/api/smartrotom/pokemonService"
  * Pokédex route, and the numbers only change when the server's datapack does.
  * A failed read leaves that count `undefined`, so its badge is simply not drawn,
  * and the next mount retries it. Nothing here is ever a placeholder number.
+ *
+ * Biomes are the exception: `/counts` sizes every biome key in the packs, including mods and
+ * dimensions this server hides, so the badge said 221 on a page that lists 109. The badge
+ * counts the biome list through the same `isVisibleBiome` filter the page uses instead.
  *
  * Not covered: "Appearances" (spawns) is a live, in-game MCEF read with no catalogue
  * size behind it, so it has no badge.
@@ -29,21 +34,25 @@ const KEYS = ["pokemon", "biomes", "moves", "abilities"] as const
 function loadAll() {
   if (inFlight || KEYS.every((key) => counts[key] !== undefined)) return
   inFlight = true
-  PokemonService.getCatalogCounts()
-    .then((res) => {
-      if (!res?.success || !res.data) return
-      const next = { ...counts }
-      for (const key of KEYS) {
-        const n = res.data[key]
-        if (typeof n === "number" && Number.isFinite(n)) next[key] = n
-      }
-      counts = next
-      emit()
-    })
-    .catch(() => undefined)
-    .finally(() => {
-      inFlight = false
-    })
+  const catalogue = PokemonService.getCatalogCounts().then((res) => {
+    if (!res?.success || !res.data) return
+    const next = { ...counts }
+    for (const key of KEYS) {
+      if (key === "biomes") continue
+      const n = res.data[key]
+      if (typeof n === "number" && Number.isFinite(n)) next[key] = n
+    }
+    counts = next
+    emit()
+  })
+  const biomes = PokemonService.getBiomes().then((res) => {
+    if (!res?.success || !Array.isArray(res.data)) return
+    counts = { ...counts, biomes: res.data.filter((b) => isVisibleBiome(b.name)).length }
+    emit()
+  })
+  Promise.allSettled([catalogue, biomes]).finally(() => {
+    inFlight = false
+  })
 }
 
 function subscribe(listener: () => void) {

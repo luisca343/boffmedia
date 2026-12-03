@@ -2,7 +2,7 @@ import React from "react"
 import { Evolution } from "@/types/Pokemon"
 import { InfoIcon } from "@boffmedia/ui"
 import { ItemSprite } from "../../../_components/PokemonSprite"
-import { getTranslatedBiomeName, isVisibleBiome } from "@/utils/pokemonTranslations"
+import { getTranslatedBiomeName, getTranslatedMoveName, isVisibleBiome } from "@/utils/pokemonTranslations"
 
 export function getEvolutionMethod(evolution: Evolution, t: any) {
   const conditions = [] as React.ReactNode[]
@@ -10,6 +10,11 @@ export function getEvolutionMethod(evolution: Evolution, t: any) {
   switch (evolution.evoType) {
     case "interact":
       const [, itemId] = evolution.item?.itemID.split(":") || []
+      // Some interactions need no item (Kubfu: interact near a scroll, which its condition names).
+      if (!itemId) {
+        conditions.push(<span key="interact" className="font-medium">{t("evolution_interact_any")}</span>)
+        break
+      }
       conditions.push(
         <div className="flex items-center justify-center" key="interact">
           <span className="mx-1">{t(`evolution_interact`, { item: t(`item_${itemId}`) })}</span>
@@ -154,7 +159,7 @@ function addConditionByType(condition: any, conditionKey: string, conditions: Re
       break
     case "move":
       const attackName = condition.attackName.toLowerCase().replace(" ", "_")
-      conditions.push(<span key={conditionKey}>{t(`evolution_move`, { attackName: t(`attack_${attackName}`) })}</span>)
+      conditions.push(<span key={conditionKey}>{t(`evolution_move`, { attackName: getTranslatedMoveName(attackName, t) })}</span>)
       break
     case "status":
       conditions.push(<span key={conditionKey}>{t(`evolution_status`, { status: t(`status_${condition.type.toLowerCase()}`) })}</span>)
@@ -164,7 +169,7 @@ function addConditionByType(condition: any, conditionKey: string, conditions: Re
       break
     case "moveUses":
       const move = condition.move.toLowerCase().replace(" ", "_") as string
-      conditions.push(<span key={conditionKey}>{t(`evolution_moveuses`, { move: t(`attack_${move}`), uses: condition.uses as number })}</span>)
+      conditions.push(<span key={conditionKey}>{t(`evolution_moveuses`, { move: getTranslatedMoveName(move, t), uses: condition.uses as number })}</span>)
       break
     case "gender":
       conditions.push(<span key={conditionKey}>{t(`evolution_gender`, { genders: (condition.genders as string[])?.join(", ") })}</span>)

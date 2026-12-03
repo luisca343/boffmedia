@@ -109,11 +109,17 @@
     },
     "clock": {
       "rainExpected": "Lluvia prevista a las",
+      "unavailable": "Sin datos del tiempo",
+      "retry": "Reintentar",
       "clearExpected": "Despejado a las",
       "label": "Hora del juego"
     },
     "appGrid": {
-      "updatingOrder": "Actualizando orden..."
+      "updatingOrder": "Actualizando orden...",
+      "dragHint": "Suelta en un hueco para mover la app, o sobre otra para intercambiarlas. Esc cancela.",
+      "loading": "Cargando tus apps",
+      "loadError": "No se han podido cargar tus apps.",
+      "retry": "Reintentar"
     },
     "languageSwitcher": {
       "label": "Idioma:"

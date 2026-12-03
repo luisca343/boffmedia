@@ -6,4 +6,4 @@ const base =
 
 export const heroPill = `${base} border-white/[0.06] bg-[rgba(10,15,26,0.7)] text-pk-surface-300 hover:bg-white/[0.06] hover:text-pk-surface-50`
 
-export const heroPillActive = `${base} border-pk-primary-400/30 bg-[rgba(249,115,22,0.14)] text-pk-primary-200`
+export const heroPillActive = `${base} border-[var(--pk-accent-ui,#fb923c)] bg-[color-mix(in_oklab,var(--pk-accent-ui,#fb923c)_20%,transparent)] text-pk-surface-50`

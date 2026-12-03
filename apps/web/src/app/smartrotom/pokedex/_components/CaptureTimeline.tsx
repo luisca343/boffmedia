@@ -4,7 +4,7 @@ import Link from "next/link"
 import { useMemo, type CSSProperties } from "react"
 import { useTranslations } from "next-intl"
 import { useFormat } from "@boffmedia/ui/useFormat"
-import { ArrowRightIcon, SparklesIcon } from "@boffmedia/ui"
+import { SparklesIcon } from "@boffmedia/ui"
 import { usePokemonStore } from "@/stores/pokemonStore"
 import { addDays, captureTimeline, startOfDay, type RegistryRow, type TimelineVariant } from "../_utils/captureLog"
 import { speciesLabel } from "../_utils/entryNames"
@@ -13,24 +13,26 @@ import { PokemonSprite } from "./PokemonSprite"
 const MAX_ROWS = 7
 
 /**
- * Recent captures as a day-grouped timeline. One species caught in several forms
+ * Recent captures as a day-grouped timeline (the body of the home's activity card). One species caught in several forms
  * the same day is one row with a chip per form — not one row per form.
  */
 export function CaptureTimeline({
   registries,
   loading,
   signedOut,
+  maxRows = MAX_ROWS,
 }: {
   registries: RegistryRow[] | undefined
   loading: boolean
   signedOut: boolean
+  maxRows?: number
 }) {
   const t = useTranslations("pokedex")
   const f = useFormat()
   const pokemonByDex = usePokemonStore((state) => state.pokemonByDex)
 
   const days = useMemo(() => {
-    let budget = MAX_ROWS
+    let budget = maxRows
     const out = []
     for (const day of captureTimeline(registries ?? [])) {
       if (budget <= 0) break
@@ -39,7 +41,7 @@ export function CaptureTimeline({
       out.push({ ...day, rows })
     }
     return out
-  }, [registries])
+  }, [registries, maxRows])
 
   const today = startOfDay(Date.now())
   const dayLabel = (start: number) =>
@@ -56,17 +58,7 @@ export function CaptureTimeline({
   }
 
   return (
-    <section className="dex-panel flex flex-col gap-3 p-4" aria-labelledby="dex-timeline-title">
-      <div className="dex-panel-head">
-        <h2 id="dex-timeline-title" className="m-0 font-pk-display text-[0.9375rem] font-bold tracking-tight text-pk-surface-50">
-          {t("home.timeline.title")}
-        </h2>
-        <Link href="/smartrotom/pokedex/registro" className="dex-link dex-focus inline-flex items-center gap-1 rounded text-xs">
-          {t("recent_view_all")}
-          <ArrowRightIcon className="h-3 w-3" />
-        </Link>
-      </div>
-
+    <>
       {signedOut ? (
         <p className="m-0 rounded-xl bg-white/[0.02] px-4 py-6 text-center text-[0.8125rem] text-pk-surface-400">{t("sidebar.progressSignedOut")}</p>
       ) : loading && !registries ? (
@@ -85,7 +77,7 @@ export function CaptureTimeline({
           {days.map((day, d) => (
             <li key={day.key} className="dex-tl-day">
               <span className="dex-tl-dot" aria-hidden="true" />
-              <h3 className="m-0 mb-1 font-pk text-xs font-bold first-letter:uppercase text-pk-surface-300">{dayLabel(day.start)}</h3>
+              <h4 className="m-0 mb-1 font-pk text-xs font-bold first-letter:uppercase text-pk-surface-300">{dayLabel(day.start)}</h4>
               <ul className="m-0 flex list-none flex-col gap-1 p-0">
                 {day.rows.map((row, i) => {
                   const species = pokemonByDex[row.dex]?.name ?? row.name
@@ -125,6 +117,6 @@ export function CaptureTimeline({
           ))}
         </ol>
       )}
-    </section>
+    </>
   )
 }

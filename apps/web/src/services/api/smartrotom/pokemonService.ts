@@ -1,5 +1,6 @@
 
 import { rotomGET, rotomAuthedPOST } from '@/services/boffAPI';
+import { ASSET, joinAssetPath } from '@boffmedia/asset-paths';
 import { EvolutionTree, PokedexData, PokemonMove, Registry } from "@/types/pokedex";
 import { NextPrev, Pokemon, SpeciesMoveEntry, SpriteManifest } from "@/types/Pokemon";
 import type { AbilityCount, MoveCount } from "@boffmedia/shared";
@@ -301,8 +302,24 @@ export class PokemonService {
   /**
    * Get sprite manifest
    */
-  static getSpriteManifest() {
-    return rotomGET<SpriteManifest>("/pokemon/sprites/manifest");
+  static async getSpriteManifest(): Promise<{
+    success: boolean;
+    statusCode: number;
+    data?: SpriteManifest;
+    userMessage?: string;
+  }> {
+    const response = await fetch(
+      joinAssetPath(ASSET.smartrotom.packs, "sprite-manifest.json"),
+      { cache: "no-cache" },
+    );
+    if (!response.ok) {
+      return { success: false, statusCode: response.status };
+    }
+    return {
+      success: true,
+      statusCode: response.status,
+      data: await response.json() as SpriteManifest,
+    };
   }
 
   /**

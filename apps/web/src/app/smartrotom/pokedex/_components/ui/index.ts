@@ -3,4 +3,5 @@
 // design tokens (tailwind.config.ts) + data-driven inline colours.
 export { TypeChip, TypeChips, TypeGlyph, useTypeLabel, type TypeChipSize } from "./TypeChip"
 export { StatusPill } from "./StatusPill"
+export { TypeFilter } from "./TypeFilter"
 export { PokeballIcon } from "./PokeballIcon"

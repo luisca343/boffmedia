@@ -260,7 +260,7 @@ export default function NotesPage() {
 
   return (
     <div
-      className="nt-app flex h-[calc(100dvh_-_3rem)] w-full min-w-0 flex-col overflow-hidden bg-nt-bg font-nt text-nt-fg"
+      className="nt-app flex h-[calc(100dvh_-_var(--sr-nav-h,3rem))] w-full min-w-0 flex-col overflow-hidden bg-nt-bg font-nt text-nt-fg"
       data-theme={theme.theme}
       style={theme.accentStyle}
     >
@@ -275,7 +275,7 @@ export default function NotesPage() {
       <div className="relative flex min-h-0 flex-1">
         {railOpen && (
           <div
-            className="fixed inset-x-0 bottom-0 top-12 z-[55] bg-black/50 md:hidden"
+            className="fixed inset-x-0 bottom-0 top-[var(--sr-nav-h,3rem)] z-[55] bg-black/50 md:hidden"
             onClick={() => setRailOpen(false)}
           />
         )}
