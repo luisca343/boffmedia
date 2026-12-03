@@ -24,6 +24,7 @@ export const pokemon: GameEntry = {
   categories: [
     {
       key: "competitive",
+      toolId: "pokemon.teambuilder",
       nameKey: "games.pokemon.categories.competitive",
       href: "/pokemon/teambuilder",
       landing: {
@@ -40,6 +41,7 @@ export const pokemon: GameEntry = {
       tools: [
         {
           key: "teambuilder",
+          toolId: "pokemon.teambuilder",
           nameKey: "games.pokemon.tools.teambuilder",
           href: "/pokemon/teambuilder",
           sidebarIcon: "layers",
@@ -57,6 +59,7 @@ export const pokemon: GameEntry = {
         },
         {
           key: "battlesim",
+          toolId: "pokemon.battlesim",
           nameKey: "games.pokemon.tools.battlesim",
           href: "/pokemon/battlesim",
           sidebarIcon: "sword",
@@ -74,6 +77,7 @@ export const pokemon: GameEntry = {
         },
         {
           key: "damageCalc",
+          toolId: "pokemon.vgc-calc",
           nameKey: "games.pokemon.tools.damageCalc",
           href: "/pokemon/vgc/damage-calculator",
           sidebarIcon: "calc",
@@ -92,6 +96,7 @@ export const pokemon: GameEntry = {
         },
         {
           key: "speed",
+          toolId: "pokemon.vgc-speed",
           nameKey: "games.pokemon.tools.speed",
           href: "/pokemon/vgc/speed",
           sidebarIcon: "bolt",
@@ -110,6 +115,7 @@ export const pokemon: GameEntry = {
         },
         {
           key: "meta",
+          toolId: "pokemon.vgc-meta",
           nameKey: "games.pokemon.tools.meta",
           href: "/pokemon/vgc/meta",
           sidebarIcon: "chart",
@@ -128,6 +134,7 @@ export const pokemon: GameEntry = {
         },
         {
           key: "tracker",
+          toolId: "pokemon.vgc-tracker",
           nameKey: "games.pokemon.tools.tracker",
           href: "/pokemon/vgc/tracker",
           sidebarIcon: "book",
@@ -148,6 +155,7 @@ export const pokemon: GameEntry = {
     },
     {
       key: "tcgpocket",
+      toolId: "pokemon.tcgpocket",
       nameKey: "games.pokemon.categories.tcgpocket",
       href: "/pokemon/tcgpocket",
       // The whole category appears as a single card on the Pokemon landing page
@@ -168,6 +176,7 @@ export const pokemon: GameEntry = {
       tools: [
         {
           key: "tcgPanel",
+          toolId: "pokemon.tcgpocket",
           nameKey: "games.pokemon.tools.tcgPanel",
           href: "/pokemon/tcgpocket",
           sidebarIcon: "home",
@@ -186,6 +195,7 @@ export const pokemon: GameEntry = {
         },
         {
           key: "cardList",
+          toolId: "pokemon.tcgpocket.cards",
           nameKey: "games.pokemon.tools.cardList",
           href: "/pokemon/tcgpocket/cartas",
           sidebarIcon: "cards",
@@ -204,6 +214,7 @@ export const pokemon: GameEntry = {
         },
         {
           key: "collection",
+          toolId: "pokemon.tcgpocket.collection",
           nameKey: "games.pokemon.tools.collection",
           href: "/pokemon/tcgpocket/coleccion",
           sidebarIcon: "grid",
@@ -222,6 +233,7 @@ export const pokemon: GameEntry = {
         },
         {
           key: "packs",
+          toolId: "pokemon.tcgpocket.packs",
           nameKey: "games.pokemon.tools.packs",
           href: "/pokemon/tcgpocket/sobres",
           sidebarIcon: "inbox",
@@ -240,6 +252,7 @@ export const pokemon: GameEntry = {
         },
         {
           key: "battles",
+          toolId: "pokemon.tcgpocket.battles",
           nameKey: "games.pokemon.tools.battles",
           href: "/pokemon/tcgpocket/combates",
           sidebarIcon: "sword",
@@ -260,11 +273,13 @@ export const pokemon: GameEntry = {
     },
     {
       key: "others",
+      toolId: "pokemon.pmdsky",
       nameKey: "games.pokemon.categories.others",
       href: "/pokemon/pmdsky",
       tools: [
         {
           key: "pmdsky",
+          toolId: "pokemon.pmdsky",
           nameKey: "games.pokemon.tools.skyGenerator",
           href: "/pokemon/pmdsky",
           sidebarIcon: "star",

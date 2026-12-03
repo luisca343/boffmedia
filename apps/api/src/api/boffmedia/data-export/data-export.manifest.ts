@@ -1,6 +1,11 @@
 import type { AnyMySqlColumn, MySqlTable } from 'drizzle-orm/mysql-core';
 
-import { boffMediaUsers, boffMediaUserRoles } from '@/_db/schema/BoffMedia';
+import {
+  boffMediaToolAccess,
+  boffMediaUsers,
+  boffMediaUserRoles,
+} from '@/_db/schema/BoffMedia';
+import { boffMediaUserChangelogState } from '@/_db/schema/BoffMediaChangelog';
 import {
   boffMediaAudit,
   boffMediaEventInvites,
@@ -35,6 +40,7 @@ import { ficusAiMessages, ficusAiUsage } from '@/_db/schema/FicusAI';
 import {
   packAcl,
   packAudit,
+  packBlobUploadUsage,
   packGrants,
   packInvites,
   packVersions,
@@ -264,6 +270,13 @@ export const EXPORTED_TABLES: readonly ExportedTable[] = [
     meaning: 'Which kinds of notification you chose to mute.',
   },
   {
+    table: 'boffmedia_user_changelog_state',
+    section: 'account',
+    drizzle: boffMediaUserChangelogState,
+    ownedBy: [{ column: boffMediaUserChangelogState.userId, key: 'accountId' }],
+    meaning: 'Which product updates your account has marked as seen.',
+  },
+  {
     table: 'boffmedia_uploads',
     section: 'account',
     drizzle: boffMediaUploads,
@@ -278,6 +291,16 @@ export const EXPORTED_TABLES: readonly ExportedTable[] = [
     ownedBy: [{ column: boffMediaAudit.actorUserId, key: 'accountId' }],
     meaning:
       'Administrative actions YOU performed on events and tournaments. Actions staff took about you are recorded here too, but each of those rows identifies the staff member who took it, so they are not in this file — ask support for them.',
+  },
+  {
+    table: 'boffmedia_tool_access',
+    section: 'account',
+    drizzle: boffMediaToolAccess,
+    ownedBy: [
+      { column: boffMediaToolAccess.updatedByUserId, key: 'accountId' },
+    ],
+    meaning:
+      'Tool access switches you changed as an administrator: which tool, the state you set and when.',
   },
   {
     table: 'discord_users',
@@ -478,6 +501,13 @@ export const EXPORTED_TABLES: readonly ExportedTable[] = [
     ownedBy: [{ column: packGrants.userId, key: 'accountId' }],
     redact: ['grantedBy'],
     meaning: 'Modpacks your account is entitled to, and how you got each one.',
+  },
+  {
+    table: 'pack_blob_upload_usage',
+    section: 'launcher',
+    drizzle: packBlobUploadUsage,
+    ownedBy: [{ column: packBlobUploadUsage.userId, key: 'accountId' }],
+    meaning: 'The total size of pack files you uploaded on each recorded day.',
   },
   {
     table: 'pack_acl',
@@ -1220,6 +1250,18 @@ export const EXCLUDED_TABLES: readonly ExcludedTable[] = [
     reason: 'Catalogue of forum categories.',
   },
   { table: 'desktop_releases', reason: 'Catalogue of desktop-app releases.' },
+  {
+    table: 'boffmedia_changelogs',
+    reason: 'Product release catalogue with staff publishing metadata.',
+  },
+  {
+    table: 'boffmedia_changelog_translations',
+    reason: 'Editorial text for product releases.',
+  },
+  {
+    table: 'boffmedia_changelog_ctas',
+    reason: 'Links configured for product releases.',
+  },
   { table: 'packs', reason: 'Catalogue of modpacks.' },
   {
     table: 'tools_randomizer_configs',

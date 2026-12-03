@@ -1,5 +1,12 @@
 {
   "boffmedia": {
+    "toolAccess": {
+      "notFound": {
+        "title": "This tool is not available",
+        "body": "It may be switched off for now or reserved for the team. Check back later or browse the other tools.",
+        "back": "Browse tools"
+      }
+    },
     "hero": {
       "title": {
         "first": "Your gaming adventure",
@@ -268,17 +275,12 @@
       "torneos": {
         "title": "Climb the <em>ranking</em>",
         "lead": "Live brackets, season ranking and a regional grand final. Glory is earned on the server.",
-        "finalLabel": "Grand final · Bo3",
-        "team1Name": "Luisca",
-        "team1Seed": "Seed #1",
-        "team2Name": "SrKamina",
-        "team2Seed": "Seed #2",
-        "mapInGame": "Game 3 · In game",
-        "nextBroadcast": "Next broadcast ·",
+        "nextEvent": "Next event",
+        "loading": "Checking the schedule…",
+        "unavailable": "The schedule is currently unavailable.",
+        "noneScheduled": "There are no upcoming events yet.",
         "ctaTournaments": "View tournaments",
-        "ctaRanking": "View ranking",
-        "fallbackTitle": "Regional Tournament — Wingull 2",
-        "fallbackDate": "14 JUL 2026 · 18:00"
+        "ctaRanking": "View ranking"
       },
       "juegos": {
         "title": "Choose your <em>game</em>",

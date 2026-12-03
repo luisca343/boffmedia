@@ -106,10 +106,10 @@ function zodSchemaKeys(file, anchor, floor) {
 
 // -- 2. what the web deploy actually writes ---------------------------------
 function deployWebKeys() {
-  const file = '.github/workflows/deploy-web.yml';
+  const file = 'scripts/deploy/write-web-env.sh';
   const text = readFileSync(join(ROOT, file), 'utf8');
   const keys = new Set();
-  // echo "KEY=${{ secrets.X }}" >> .env.production.local
+  // Both pipelines source the web build config from this writer.
   for (const m of text.matchAll(/echo\s+"([A-Z][A-Z0-9_]*)=/g)) keys.add(m[1]);
   if (keys.size === 0) {
     failures.push(
@@ -173,7 +173,7 @@ const webPublic = webPublicKeys();
 compare('apps/api/src/config/env.ts declares', schema, apiExample, 'apps/api/.env.example');
 compare('apps/web/src/config/env.ts declares', webSchema, webExample, 'apps/web/.env.example');
 compare(
-  '.github/workflows/deploy-web.yml writes at deploy time',
+  'scripts/deploy/write-web-env.sh writes at build time',
   deployWeb,
   webExample,
   'apps/web/.env.example',

@@ -1628,14 +1628,17 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     removeAccount,
     revalidate,
     revalidating,
-    go: (view, packId, opts) =>
+    go: (view, packId, opts) => {
+      if (import.meta.env.MODE === "launcher" && sectionOfView(view) === "tools")
+        return;
       dispatch({
         type: "view",
         view,
         packId,
         edit: opts?.edit,
         toolId: opts?.toolId,
-      }),
+      });
+    },
     editIntent: state.editIntent,
     clearEditIntent: () => dispatch({ type: "editIntent/clear" }),
     reloadPacks: () => setReloadToken((n) => n + 1),

@@ -18,6 +18,7 @@ const PACKAGES = [
   'apps/desktop',
   'packages/ui',
   'packages/pack-schema',
+  'packages/tool-access',
   'packages/battle-core',
   'packages/asset-paths',
   'packages/pokemon-identity',

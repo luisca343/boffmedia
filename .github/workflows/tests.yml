@@ -73,6 +73,9 @@ jobs:
       - name: pack-schema
         run: pnpm --filter @boffmedia/pack-schema test
 
+      - name: tool-access
+        run: pnpm --filter @boffmedia/tool-access test
+
       # Three exporter suites read multi-MB game exports from docs/schem/, which
       # .gitignore excludes. They skip themselves here — see schem-fixtures.ts.
       - name: tools-hytale

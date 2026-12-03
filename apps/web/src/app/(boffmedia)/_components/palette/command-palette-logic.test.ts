@@ -31,6 +31,13 @@ describe("assembleEntries", () => {
     expect(entries.some((e) => e.href.startsWith("/admin"))).toBe(false)
   })
 
+  it("offers the tool-access section only to an admin", () => {
+    const hrefOf = (isAdmin: boolean) =>
+      assembleEntries({ routes, tools, isAdmin, t }).filter((e) => e.id === "admin-tool-access")
+    expect(hrefOf(false)).toHaveLength(0)
+    expect(hrefOf(true).map((e) => e.href)).toEqual(["/admin?section=tools"])
+  })
+
   it("offers every admin section to an admin", () => {
     const entries = assembleEntries({ routes, tools, isAdmin: true, t })
     expect(entries.filter((e) => e.category === "admin")).toHaveLength(

@@ -1,3 +1,5 @@
+"use client"
+
 import * as React from "react"
 import Link from "next/link"
 import { useTranslations } from "next-intl"
@@ -5,10 +7,14 @@ import { cn } from "@/lib/utils"
 import { Icon, Button } from "@boffmedia/ui"
 import { TvCP } from "../TvCP"
 import { CTA_MONO, CTA_ROW, GLARE, PRI_GLOW } from "../landing-shared"
-import { TV3_TOOLS, TV3_TOOL_COUNT } from "../landing-data"
+import { tv3ToolCount, tv3ToolsFor } from "../landing-data"
+import { useToolAccessView } from "@/components/boffmedia/ui/tools/ToolAccessProvider"
 
 export function TvTools() {
   const t = useTranslations("boffmedia.landing.tools")
+  const view = useToolAccessView()
+  const tools = React.useMemo(() => tv3ToolsFor(view), [view])
+  const toolCount = React.useMemo(() => tv3ToolCount(view), [view])
   return (
     <TvCP
       id="tv-cp1"
@@ -26,11 +32,11 @@ export function TvTools() {
           </span>
           <b className="font-mono text-[0.75rem] font-semibold leading-none tracking-[0.05em] text-[#9aa3b2]">toolkit.boff</b>
           <span className="ml-auto inline-flex items-center gap-[0.4375rem] font-mono text-[0.625rem] font-semibold uppercase leading-none tracking-[0.1em] text-[rgba(var(--zr),var(--zg),var(--zb),1)] transition-colors duration-[260ms] ease-linear">
-            <i className="h-1.5 w-1.5 rounded-full bg-current animate-[lv4-blink_1.6s_infinite] motion-reduce:animate-none" />{t("modulesActive", { count: TV3_TOOLS.length })}
+            <i className="h-1.5 w-1.5 rounded-full bg-current animate-[lv4-blink_1.6s_infinite] motion-reduce:animate-none" />{t("modulesActive", { count: tools.length })}
           </span>
         </div>
         <div className="grid grid-cols-[repeat(auto-fit,minmax(15rem,1fr))] gap-px bg-line max-[520px]:grid-cols-1">
-          {TV3_TOOLS.map((tool) => (
+          {tools.map((tool) => (
             <Link
               href={tool.href}
               key={tool.ix}
@@ -64,7 +70,7 @@ export function TvTools() {
         <Button variant="pri" iconRight="arrow" href="/herramientas" className={PRI_GLOW}>
           {t("ctaOpen")}
         </Button>
-        <span className={CTA_MONO}>{t("utilitiesActive", { count: TV3_TOOL_COUNT })}</span>
+        <span className={CTA_MONO}>{t("utilitiesActive", { count: toolCount })}</span>
       </div>
     </TvCP>
   )

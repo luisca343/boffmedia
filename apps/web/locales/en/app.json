@@ -2,7 +2,7 @@
   "app": {
     "kicker": "Boffmedia App",
     "title": "Download the app",
-    "lead": "One app for every Boffmedia pack: install, update and launch Minecraft with the mods already set up, plus the Boffmedia tools built in. No copying folders by hand.",
+    "lead": "Install, update and launch your Boffmedia packs from the Windows launcher. The app sets up Minecraft and the mods for you.",
     "download": "Download",
     "primaryTitle": "Boffmedia App for {platform}",
     "meta": "Version {version} · {size} · published {date}",

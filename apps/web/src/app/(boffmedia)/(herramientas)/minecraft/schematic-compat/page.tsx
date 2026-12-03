@@ -1,4 +1,5 @@
 import type { Metadata } from "next"
+import { gatedMetadata } from "@/app/(boffmedia)/(herramientas)/_components/gatedMetadata"
 import { getTranslations } from "next-intl/server"
 import { SchematicCompatTool } from "@boffmedia/tools-minecraft";
 
@@ -6,8 +7,10 @@ import { SchematicCompatTool } from "@boffmedia/tools-minecraft";
 // an apps/web concept (globals.css). Keeping it in the package made the shell
 // collapse in every host that does not define that variable.
 export async function generateMetadata(): Promise<Metadata> {
-  const t = await getTranslations("pageMeta.herramientas")
-  return { title: t("schematicCompat.title"), description: t("schematicCompat.description") }
+  return gatedMetadata("minecraft.schematic-compat", async () => {
+    const t = await getTranslations("pageMeta.herramientas")
+    return { title: t("schematicCompat.title"), description: t("schematicCompat.description") }
+  })
 }
 
 export default function SchematicCompatPage() {

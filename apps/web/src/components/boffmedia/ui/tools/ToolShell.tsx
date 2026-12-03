@@ -9,7 +9,7 @@ import { Icon, ToolIcon, type IconName } from "@boffmedia/ui"
 import { useDismiss } from "@boffmedia/ui/hooks/use-dismiss"
 import { useToolChromeLocked } from "@boffmedia/tool-kit"
 import { getGameEntry, toolsVisibleTo, type GameEntry } from "@/data/games"
-import { useViewerRoles } from "@/services/useBoffSession"
+import { useToolAccessView } from "./ToolAccessProvider"
 import { hubConfig } from "@/data/hub"
 import { HUB_SLUGS, hueColorOf, hueStyle } from "./tools-data"
 import { activeToolBase, useToolLinkGuard } from "./useToolLinkGuard"
@@ -36,6 +36,7 @@ function GameSwitch({ slug, compact, hoverOpen }: { slug: string; compact: boole
   const ref = React.useRef<HTMLDivElement>(null)
   const hub = hubConfig[slug]
   const game = getGameEntry(slug)
+  const view = useToolAccessView()
 
   useDismiss(ref, () => setOpen(false), open)
 
@@ -95,6 +96,8 @@ function GameSwitch({ slug, compact, hoverOpen }: { slug: string; compact: boole
           {HUB_SLUGS.map((s) => {
             const g = getGameEntry(s)
             if (!g) return null
+            // A hub whose every tool is hidden is not offered (the current one stays).
+            if (s !== slug && !g.categories.some((c) => toolsVisibleTo(c.tools, view).length > 0)) return null
             return (
               <Link
                 key={s}
@@ -306,8 +309,8 @@ export function ToolShell({ slug, children }: ToolShellProps) {
   const pathname = usePathname() || ""
   const game = getGameEntry(slug)
   const hub = hubConfig[slug]
-  // Listing only — the API refuses an unauthorised call regardless.
-  const roles = useViewerRoles()
+  // Listing only — the route gate and the API refuse an unauthorised call regardless.
+  const view = useToolAccessView()
   const [mobileOpen, setMobileOpen] = React.useState(false)
   const [pinned, setPinned] = React.useState(false)
   /**
@@ -354,7 +357,7 @@ export function ToolShell({ slug, children }: ToolShellProps) {
     return game.categories
       .map((c) => ({
         name: t(c.nameKey),
-        items: toolsVisibleTo(c.tools, roles)
+        items: toolsVisibleTo(c.tools, view)
           .filter((tool) => tool.showInSidebar !== false)
           .map((tool) => ({
             href: tool.href,
@@ -365,7 +368,7 @@ export function ToolShell({ slug, children }: ToolShellProps) {
           })),
       }))
       .filter((g) => g.items.length > 0)
-  }, [game, t, roles])
+  }, [game, t, view])
 
   const bleed = React.useMemo(() => isBleedRoute(game, pathname), [game, pathname])
 

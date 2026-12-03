@@ -34,6 +34,19 @@ import { UpdaterFeedEntity } from './entities/desktop-updates.entity';
 export class DesktopUpdatesController {
   constructor(private readonly updates: DesktopUpdatesService) {}
 
+  /** Literal alias comes first so Express does not match it as a target. */
+  @Get('latest/:target')
+  @Public()
+  @SkipEnvelope()
+  @ApiExcludeEndpoint()
+  async latest(
+    @Param('target') target: string,
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<UpdaterFeedEntity | undefined> {
+    return this.feed(target, '0.0.0', req, res);
+  }
+
   @Get(':target/:currentVersion')
   @Public()
   @SkipEnvelope()
@@ -97,34 +110,5 @@ export class DesktopUpdatesController {
       `attachment; filename="${artifact.filename.replace(/"/g, '')}"`,
     );
     return new StreamableFile(artifact.stream);
-  }
-
-  /** Alias sin versión: útil para enlazar «descargar el launcher» desde la web. */
-  @Get('latest/:target')
-  @Public()
-  @SkipEnvelope()
-  @ApiExcludeEndpoint()
-  async latest(
-    @Param('target') target: string,
-    @Req() req: Request,
-    @Res({ passthrough: true }) res: Response,
-  ): Promise<UpdaterFeedEntity | undefined> {
-    // Same rollout bucketing as the versioned feed (see feed() above).
-    const installId = (
-      req.headers['x-boff-install-id'] as string | undefined
-    )?.trim();
-    const clientId = installId ? { deviceId: installId } : undefined;
-
-    const feed = await this.updates.feed(
-      target,
-      '0.0.0',
-      desktopUpdateOrigin,
-      clientId,
-    );
-    if (!feed) {
-      res.status(HttpStatus.NO_CONTENT);
-      return undefined;
-    }
-    return feed;
   }
 }

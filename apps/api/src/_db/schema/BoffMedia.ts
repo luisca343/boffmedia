@@ -1,8 +1,11 @@
 import {
   boolean,
   char,
+  foreignKey,
   int,
+  mysqlEnum,
   mysqlTable,
+  primaryKey,
   text,
   timestamp,
   varchar,
@@ -98,3 +101,38 @@ export const boffMediaUserRoles = mysqlTable('boffmedia_user_roles', {
 });
 
 export type BoffMediaUserRole = typeof boffMediaUserRoles.$inferSelect;
+
+// Kept local on purpose: apps/api must never import @boffmedia/shared. Mirrors
+// the states in @boffmedia/tool-access (a unit test there pins them).
+export const TOOL_ACCESS_STATES = ['enabled', 'staff', 'disabled'] as const;
+
+export type ToolAccessState = (typeof TOOL_ACCESS_STATES)[number];
+
+// Override-only: a row exists only while a tool differs from its catalog
+// default. No row means "use the default".
+export const boffMediaToolAccess = mysqlTable(
+  'boffmedia_tool_access',
+  {
+    toolId: varchar('tool_id', { length: 64 }).notNull(),
+    state: mysqlEnum('state', TOOL_ACCESS_STATES).notNull(),
+    updatedByUserId: int('updated_by_user_id'),
+    createdAt: timestamp('created_at', { mode: 'date' }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { mode: 'date' })
+      .notNull()
+      .defaultNow()
+      .onUpdateNow(),
+  },
+  (t) => ({
+    pk: primaryKey({ name: 'bta_pk', columns: [t.toolId] }),
+    updatedByFk: foreignKey({
+      name: 'bta_updated_by_fk',
+      columns: [t.updatedByUserId],
+      foreignColumns: [boffMediaUsers.id],
+    })
+      .onDelete('set null')
+      .onUpdate('cascade'),
+  }),
+);
+
+export type BoffMediaToolAccess = typeof boffMediaToolAccess.$inferSelect;
+export type NewBoffMediaToolAccess = typeof boffMediaToolAccess.$inferInsert;

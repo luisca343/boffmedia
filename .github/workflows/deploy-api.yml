@@ -8,81 +8,56 @@ on:
       - 'apps/api/**'
       - 'packages/shared/**'
       - 'packages/pack-schema/**'
+      - 'packages/tool-access/**'
       - 'packages/battle-core/**'
       - 'pnpm-lock.yaml'
       - 'pnpm-workspace.yaml'
 
 jobs:
-  # Nothing here compiles what it ships — `nest build` is the only type-check in
-  # the path and it runs inside the image build. Gate on the real checks first.
   validate:
     uses: ./.github/workflows/validate.yml
 
   build-and-push:
+    if: github.event_name == 'workflow_dispatch' || vars.BOFFMEDIA_AUTO_DEPLOY != 'false'
     needs: validate
     runs-on: ubuntu-latest
+    concurrency:
+      group: boffmedia-api-production
+      cancel-in-progress: false
     env:
       FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+      IMAGE_TAG: github-${{ github.run_number }}-${{ github.run_attempt }}
 
     steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
 
-      - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v3
-
-      - name: Login to DockerHub
+      - name: Login to Docker Hub
         uses: docker/login-action@v3
         with:
           username: ${{ secrets.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
 
-      - name: Build and push Docker image
+      - name: Build and push API image
         uses: docker/build-push-action@v6
         with:
           context: .
           file: apps/api/Dockerfile
           push: true
-          tags: |
-            luisca343/boffmedia-server2:latest
-            luisca343/boffmedia-server2:${{ github.run_number }}
+          tags: luisca343/boffmedia-server2:${{ env.IMAGE_TAG }}
+          labels: org.opencontainers.image.revision=${{ github.sha }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
-      # The run flags live on the host (/opt/scripts/deploy.sh, from
-      # scripts/deploy/deploy.sh in this repo), because volumes, env file and
-      # ports are host facts. The script recreates the container and waits for
-      # the image's HEALTHCHECK, rolling back to the previous tag if the new
-      # one never reports healthy.
-      #
-      # Deploys :${{ github.run_number }}, never :latest — an immutable tag is
-      # what makes the published tag a usable rollback target.
-      #
-      # SSH_PRIVATE_KEY must be stored BASE64 ENCODED: the step pipes it through
-      # `base64 -d`, so a raw PEM decodes to garbage. StrictHostKeyChecking is
-      # left ON so the ssh-keyscan above is not pointless.
-      - name: Deploy to server
+      - name: Deploy API and Discord in order
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
         run: |
-          mkdir -p ~/.ssh
-          chmod 700 ~/.ssh
-          echo "${{ secrets.SSH_PRIVATE_KEY }}" | base64 -d > ~/.ssh/deploy_key
+          install -m 700 -d ~/.ssh
+          printf '%s' "${SSH_PRIVATE_KEY:?}" | base64 -d > ~/.ssh/deploy_key
           chmod 600 ~/.ssh/deploy_key
-          ssh-keyscan -H "${{ secrets.DEPLOY_HOST }}" >> ~/.ssh/known_hosts
-          ssh -i ~/.ssh/deploy_key root@${{ secrets.DEPLOY_HOST }} \
-            "/opt/scripts/deploy.sh api ${{ github.run_number }}"
-
-      # A1. The Discord bot, same image, `dist/discord-main.js` instead of
-      # `dist/main.js`. AFTER the api step, and the order is load-bearing: the
-      # api container has to come up with DISCORD_BOT_ENABLED=false first, or
-      # for the length of this step two gateway clients hold the same token and
-      # Discord hands each interaction to one of them at random -- commands that
-      # intermittently work, a much worse symptom than an outage.
-      #
-      # `continue-on-error` while the split is being adopted: the bot failing to
-      # restart must not fail an API deploy that has already succeeded, and the
-      # api container still carries the bot on any host whose env file has not
-      # been switched over yet.
-      - name: Deploy the Discord bot
-        continue-on-error: true
-        run: |
-          ssh -i ~/.ssh/deploy_key root@${{ secrets.DEPLOY_HOST }}             "/opt/scripts/deploy.sh discord ${{ github.run_number }}"
+          printf '%s\n' "${DEPLOY_KNOWN_HOSTS:?}" > ~/.ssh/known_hosts
+          ssh -o BatchMode=yes -o StrictHostKeyChecking=yes -i ~/.ssh/deploy_key "root@${DEPLOY_HOST:?}" \
+            "/opt/scripts/deploy.sh api $IMAGE_TAG && /opt/scripts/deploy.sh discord $IMAGE_TAG"

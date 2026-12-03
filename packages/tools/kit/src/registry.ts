@@ -8,6 +8,8 @@
  * registry from becoming a dumping ground.
  */
 
+import { canViewerAccessTool } from "@boffmedia/tool-access";
+import type { ToolAccessMap } from "@boffmedia/tool-access";
 import type { ComponentType, LazyExoticComponent } from "react";
 
 import type { ToolCapability } from "./host";
@@ -134,16 +136,27 @@ export function registerTools(manifests: ToolManifest[]): void {
  * asymmetry is deliberate. Every existing call site passes nothing, and the
  * safe reading of "I do not know who this is" for an admin tool is "not them".
  */
-export function isToolVisibleTo(manifest: ToolManifest, roles?: string[]): boolean {
-  if (!manifest.requiredRoles?.length) return true;
-  if (!roles?.length) return false;
-  return manifest.requiredRoles.some((role) => roles.includes(role));
+export function isToolVisibleTo(
+  manifest: ToolManifest,
+  roles?: string[],
+  access?: ToolAccessMap | null,
+): boolean {
+  if (manifest.requiredRoles?.length) {
+    if (!roles?.length) return false;
+    if (!manifest.requiredRoles.some((role) => roles.includes(role))) return false;
+  }
+  // Absent `access` means catalog defaults, so existing callers are unchanged.
+  return canViewerAccessTool(manifest.id, { access, roles });
 }
 
-export function listTools(filter?: { domain?: ToolDomain; roles?: string[] }): ToolManifest[] {
+export function listTools(filter?: {
+  domain?: ToolDomain;
+  roles?: string[];
+  access?: ToolAccessMap | null;
+}): ToolManifest[] {
   const all = [...registry.values()];
   const scoped = filter?.domain ? all.filter((t) => t.domain === filter.domain) : all;
-  const visible = scoped.filter((t) => isToolVisibleTo(t, filter?.roles));
+  const visible = scoped.filter((t) => isToolVisibleTo(t, filter?.roles, filter?.access));
   return visible.sort((a, b) => a.id.localeCompare(b.id));
 }
 

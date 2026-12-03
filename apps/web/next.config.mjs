@@ -46,6 +46,7 @@ const nextConfig = {
             { source: '/auth', destination: '/entrar', permanent: true },
             { source: '/auth/signin', destination: '/entrar', permanent: true },
             { source: '/auth/error', destination: '/entrar', permanent: true },
+            { source: '/launcher', destination: '/app', permanent: true },
         ];
     },
 

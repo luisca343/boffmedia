@@ -50,11 +50,16 @@ export function userMessageFrom(error: unknown, fallback: string): string {
 interface Options extends RequestInit {
   next?: {
     revalidate: number;
+    tags?: string[];
   };
 }
 
 export interface RequestOptions {
   revalidate?: number;
+  /** Next data-cache tags, so a server action can purge this entry. */
+  tags?: string[];
+  /** Pass "no-store" to bypass every cache; do not combine with revalidate > 0. */
+  cache?: RequestCache;
 }
 
 export async function request<T>(
@@ -70,8 +75,14 @@ export async function request<T>(
     },
     next: {
       revalidate: requestOptions?.revalidate ?? 0,
+      ...(requestOptions?.tags?.length ? { tags: requestOptions.tags } : {}),
     },
   };
+  if (requestOptions?.cache) {
+    options.cache = requestOptions.cache;
+    // Next warns when cache:'no-store' meets a revalidate window.
+    if (requestOptions.cache === "no-store") options.next = undefined;
+  }
 
   if (method !== "GET" && data) {
     options.body = JSON.stringify(data);

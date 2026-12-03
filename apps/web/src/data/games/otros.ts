@@ -28,6 +28,7 @@ export const otros: GameEntry = {
       tools: [
         {
           key: "sorteos",
+          toolId: "misc.sorteos",
           nameKey: "games.otros.tools.sorteos",
           href: "/otros/sorteos",
           sidebarIcon: "star",
@@ -43,6 +44,7 @@ export const otros: GameEntry = {
         },
         {
           key: "keys",
+          toolId: "misc.keys",
           nameKey: "games.otros.tools.keys",
           href: "/otros/keys",
           sidebarIcon: "gamepad",
@@ -62,6 +64,7 @@ export const otros: GameEntry = {
         },
         {
           key: "steamfree",
+          toolId: "misc.steamfree",
           nameKey: "games.otros.tools.steamfree",
           href: "/otros/steamfree",
           sidebarIcon: "gift",
@@ -78,6 +81,7 @@ export const otros: GameEntry = {
         },
         {
           key: "mewgenics",
+          toolId: "misc.mewgenics-codex",
           nameKey: "games.otros.tools.mewgenics",
           href: "/otros/mewgenics",
           sidebarIcon: "paw",

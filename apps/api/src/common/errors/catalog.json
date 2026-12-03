@@ -257,6 +257,10 @@
       "es": "No hay un sitio seguro donde dejarte en esa parada.",
       "where": "smartrotom/taxi/taxi.service.ts"
     },
+    "TOOL_ACCESS_UNKNOWN_TOOL": {
+      "es": "Esa herramienta no existe.",
+      "where": "api/boffmedia/tool-access"
+    },
     "TOURNAMENT_CHECKIN_CLOSED": {
       "es": "El check-in no está abierto.",
       "where": "boffmedia/tournaments/services/registration.service.ts"

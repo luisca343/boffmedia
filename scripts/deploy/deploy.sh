@@ -25,27 +25,26 @@ set -euo pipefail
 SERVICE="${1:?usage: deploy.sh <api|web|discord> <tag>}"
 TAG="${2:?usage: deploy.sh <api|web|discord> <tag>}"
 
-# ─── WEB BINDS CONFIRMED (docker inspect boffmedia-web, 2026-09-02) ─────────
-# ─── API BINDS UNCONFIRMED — see the comment above the /srv/boffmedia/public
-#     line below before using the api branch ───────────────────────────────
-# Print the current flags with:
-#   docker inspect boffmedia-server --format '{{json .HostConfig.Binds}} {{json .HostConfig.PortBindings}}'
 case "$SERVICE" in
   api)
     NAME="boffmedia-server"
     IMAGE="luisca343/boffmedia-server2"
+    # Reuse the host's actual asset mount. --mount requires the source to exist.
+    current_public="$(docker inspect --format '{{range .Mounts}}{{if eq .Destination "/app/public"}}{{.Source}}{{end}}{{end}}' "$NAME" 2>/dev/null || true)"
+    api_public="${API_PUBLIC_DIR:-${current_public:-/mnt/public}}"
+    api_env=/etc/boffmedia/api.env
+    socket_port=""
+    if [[ -r "$api_env" ]]; then
+      socket_port="$(sed -n 's/^SOCKET_PORT=//p' "$api_env" | tail -n 1)"
+    fi
+    socket_port="${socket_port:-34304}"
     RUN_FLAGS=(
       -p 34301:34301
-      --env-file /etc/boffmedia/api.env
-      # /srv/boffmedia/public does NOT exist on the host (confirmed 2026-09-02).
-      # /mnt/public is the only public root that exists (docker inspect boffmedia-web, 2026-09-02).
-      # The running boffmedia-server container must therefore carry different,
-      # undeclared binds. Do NOT guess a replacement — before using this
-      # branch, replace the line below with the output of:
-      #   docker inspect boffmedia-server --format '{{json .HostConfig.Binds}}'
-      -v /srv/boffmedia/public:/app/public:ro
+      -p "${API_SOCKET_HOST_PORT:-$socket_port}:$socket_port"
+      --env-file "$api_env"
+      --mount "type=bind,src=$api_public,dst=/app/public,readonly"
       -v /srv/boffmedia/uploads:/app/var/uploads
-      -v /mnt/laboon:/app/laboon
+      --mount type=bind,src=/mnt/laboon,dst=/app/laboon
       -v /etc/boffmedia/boffmedia-b6e4f721c326.json:/app/boffmedia-b6e4f721c326.json:ro
       --restart unless-stopped
     )
@@ -55,10 +54,10 @@ case "$SERVICE" in
     IMAGE="luisca343/boffmedia-web2"
     RUN_FLAGS=(
       -p 34333:3000
-      -v /mnt/public:/app/apps/web/public
-      -v /mnt/public:/app/public
-      -v /docker/config/boffmedia/web.env:/app/.env.local
-      -v /docker/config/boffmedia/web.env:/app/apps/web/.env.local
+      --mount type=bind,src=/mnt/public,dst=/app/apps/web/public,readonly
+      --mount type=bind,src=/mnt/public,dst=/app/public,readonly
+      --mount type=bind,src=/docker/config/boffmedia/web.env,dst=/app/.env.local,readonly
+      --mount type=bind,src=/docker/config/boffmedia/web.env,dst=/app/apps/web/.env.local,readonly
       --restart unless-stopped
     )
     ;;
@@ -81,9 +80,14 @@ case "$SERVICE" in
   discord)
     NAME="boffmedia-discord"
     IMAGE="luisca343/boffmedia-server2"
+    api_bot_enabled="$(docker exec boffmedia-server node -p 'process.env.DISCORD_BOT_ENABLED ?? ""')"
+    if [[ "$api_bot_enabled" != false ]]; then
+      echo "[deploy] Discord stays with the API until DISCORD_BOT_ENABLED=false on that container"
+      exit 0
+    fi
     RUN_FLAGS=(
       --entrypoint node
-      --health-cmd=NONE
+      --no-healthcheck
       --env-file /etc/boffmedia/api.env
       # Same env file as the API on purpose: the bot imports @/config/env, which
       # validates the WHOLE schema at import time (A12), so it needs the DB and
@@ -120,7 +124,6 @@ PREVIOUS_IMAGE="$(docker inspect --format '{{.Config.Image}}' "$NAME" 2>/dev/nul
 
 start_container() {
   local image="$1"
-  docker rm -f "$NAME" >/dev/null 2>&1 || true
   # `"${RUN_ARGS[@]+...}"` rather than a bare `"${RUN_ARGS[@]}"`: expanding an
   # EMPTY array is an unbound-variable error under `set -u` in bash 4, which is
   # what api and web would hit on every deploy. bash 5 permits it; the server's
@@ -128,21 +131,48 @@ start_container() {
   docker run -d --name "$NAME" "${RUN_FLAGS[@]}" "$image"     "${RUN_ARGS[@]+"${RUN_ARGS[@]}"}" >/dev/null
 }
 
-# Resolves to healthy/unhealthy for an image that declares a HEALTHCHECK, and to
-# "none" for one that does not — in which case fall back to "is it still running",
-# because there is nothing better to wait for.
+# The API's liveness check stays healthy through a degraded MySQL connection.
+# Deployment additionally requires a ready database and working release listing.
+api_ready() {
+  docker exec "$NAME" node -e '
+    async function read(path) {
+      const response = await fetch("http://127.0.0.1:34301" + path, {
+        signal: AbortSignal.timeout(5000),
+      });
+      if (!response.ok) throw new Error(String(response.status));
+      return response.json();
+    }
+    Promise.all([read("/health"), read("/desktop/downloads")])
+      .then(([health, downloads]) => {
+        if (health.status !== "ok" || downloads.success !== true ||
+            !Array.isArray(downloads.data)) process.exitCode = 1;
+      })
+      .catch(() => { process.exitCode = 1; });
+  '
+}
+
 wait_for_health() {
+  local check_readiness="${1:-false}"
   local deadline=$(( SECONDS + HEALTH_TIMEOUT ))
   while (( SECONDS < deadline )); do
     local status
     status="$(docker inspect --format '{{if .State.Health}}{{.State.Health.Status}}{{else}}none{{end}}' "$NAME" 2>/dev/null || echo missing)"
     case "$status" in
-      healthy)   return 0 ;;
+      healthy)
+        if [[ "$check_readiness" != true || "$SERVICE" != api ]] || api_ready; then
+          return 0
+        fi
+        sleep 5
+        ;;
       unhealthy) return 1 ;;
       missing)   return 1 ;;
       none)
-        [ "$(docker inspect --format '{{.State.Running}}' "$NAME" 2>/dev/null || echo false)" = "true" ] || return 1
+        local running
+        running="$(docker inspect --format '{{.State.Running}} {{.RestartCount}}' "$NAME" 2>/dev/null)" || return 1
+        [[ "$running" == "true "* ]] || return 1
         sleep 5
+        [[ "$(docker inspect --format '{{.State.Running}} {{.RestartCount}}' "$NAME" 2>/dev/null)" == "$running" ]]
+        return $?
         ;;
       *) sleep 5 ;;
     esac
@@ -152,24 +182,39 @@ wait_for_health() {
 
 echo "[deploy] $SERVICE -> $IMAGE:$TAG  (current: ${PREVIOUS_IMAGE:-none})"
 docker pull "$IMAGE:$TAG"
-start_container "$IMAGE:$TAG"
 
-if wait_for_health; then
+# Keep the previous container and its exact configuration until the new one is ready.
+previous_container=""
+if [[ -n "$PREVIOUS_IMAGE" ]]; then
+  previous_container="$NAME-rollback-$$"
+  docker stop "$NAME" >/dev/null
+  if ! docker rename "$NAME" "$previous_container"; then
+    docker start "$NAME" >/dev/null
+    exit 1
+  fi
+fi
+
+if start_container "$IMAGE:$TAG" && wait_for_health true; then
+  if [[ -n "$previous_container" ]]; then
+    docker rm "$previous_container" >/dev/null || echo "[deploy] could not remove $previous_container" >&2
+  fi
   echo "[deploy] $NAME is healthy on $IMAGE:$TAG"
   exit 0
 fi
 
-echo "[deploy] $NAME did not become healthy within ${HEALTH_TIMEOUT}s" >&2
+echo "[deploy] $NAME failed to start or become ready within ${HEALTH_TIMEOUT}s" >&2
 docker logs --tail 50 "$NAME" >&2 || true
 
-if [ -z "$PREVIOUS_IMAGE" ]; then
+if [[ -z "$previous_container" ]]; then
   echo "[deploy] no previous image recorded — leaving the failed container up for inspection" >&2
   exit 1
 fi
 
 echo "[deploy] rolling back to $PREVIOUS_IMAGE" >&2
-start_container "$PREVIOUS_IMAGE"
-if wait_for_health; then
+docker rm -f "$NAME" >/dev/null 2>&1 || true
+if docker rename "$previous_container" "$NAME" &&
+   docker start "$NAME" >/dev/null &&
+   wait_for_health; then
   echo "[deploy] rolled back to $PREVIOUS_IMAGE" >&2
 else
   echo "[deploy] ROLLBACK ALSO UNHEALTHY — $NAME needs manual attention" >&2

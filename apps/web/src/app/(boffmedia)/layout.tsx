@@ -8,6 +8,8 @@ import '../globals.css'
 import { Navbar } from "@/components/boffmedia/ui/navigation/Navbar";
 import { Footer } from "@/components/boffmedia/ui/layout/Footer";
 import { ToastStack } from "@boffmedia/ui"
+import { ToolAccessProvider } from "@/components/boffmedia/ui/tools/ToolAccessProvider";
+import { getToolAccessMap } from "@/services/api/boffmedia/toolAccessService";
 
 export const metadata: Metadata = {
   title: env.NODE_ENV === 'production' ? "BoffMedia" : "FicusLab",
@@ -19,8 +21,11 @@ export default async function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  // Seeds the access map into the first HTML so a disabled tool never flashes.
+  const access = await getToolAccessMap();
   return (
     <GlobalProviders>
+      <ToolAccessProvider initialAccess={access}>
       <CommandPaletteProvider>
         {/* v3 base heading styles (tailwind.config.ts) are scoped here for the
             whole group now that every route is v3. `display:contents` keeps the
@@ -37,6 +42,7 @@ export default async function RootLayout({
           <BackToTop />
         </div>
       </CommandPaletteProvider>
+      </ToolAccessProvider>
     </GlobalProviders>
   );
 }

@@ -2,7 +2,7 @@
 -- Source:     apps/api/drizzle/migrations (read through drizzle-orm's own readMigrationFiles)
 -- Regenerate: node scripts/generate-migration-backfill.mjs
 --
--- Marks the 7 migrations in the journal as ALREADY APPLIED, so that
+-- Marks the 8 migrations in the journal as ALREADY APPLIED, so that
 -- `drizzle-kit migrate` becomes usable instead of trying to replay all of them
 -- against a schema that already has them.
 --
@@ -24,7 +24,7 @@ CREATE TABLE IF NOT EXISTS `__drizzle_migrations` (
 
 -- Read the count BEFORE inserting anything: once the first row lands the table
 -- is no longer empty, so a per-row `WHERE NOT EXISTS` would insert exactly one
--- migration and skip the other 6.
+-- migration and skip the other 7.
 SET @ledger_rows := (SELECT COUNT(*) FROM `__drizzle_migrations`);
 
 INSERT INTO `__drizzle_migrations` (`hash`, `created_at`)
@@ -36,11 +36,12 @@ SELECT * FROM (
   UNION ALL SELECT '642a9fc6c9ad57e8ee37150e3c324fcb1e81656b866ae75f14650f14fa2ebab2', 1789573048256  -- 0004_watery_the_renegades
   UNION ALL SELECT '488bfb500546b97941b8e932c55760eea59b7a1dc94864e8a9eae023b183479f', 1795804352486  -- 0005_desktop_artifact_storage_id
   UNION ALL SELECT '784e96213635d5b608aafe264c102e90e28a428657311f3e2c5fc23a52d46d07', 1795804685730  -- 0006_pack_blob_upload_usage
+  UNION ALL SELECT 'ddbbc36e4ab3f7439bd50f15b41f4ba7d6aa97222f6f211fd4490a451659f4a3', 1796316268859  -- 0007_tool_access
 ) AS applied
 WHERE @ledger_rows = 0;
 
--- What you should see: 7 rows, and a newest `created_at` of
--- 1795804685730 (0006_pack_blob_upload_usage).
+-- What you should see: 8 rows, and a newest `created_at` of
+-- 1796316268859 (0007_tool_access).
 -- If `ledger_rows_before` is not 0, nothing was written and the ledger already
 -- had content -- work out why before forcing anything.
 SELECT

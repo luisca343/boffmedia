@@ -25,8 +25,8 @@ const core = coreNamespaces(ALL_NAMESPACES)
 
 const loadFile = cache(async (locale: SupportedLocale, namespace: Namespace): Promise<AbstractIntlMessages> => {
   try {
-    const module = await import(/* @vite-ignore */ `../../locales/${locale}/${namespace}`)
-    return module.default
+    const catalog = await import(/* @vite-ignore */ `../../locales/${locale}/${namespace}`)
+    return catalog.default
   } catch (error) {
     console.warn(`Failed to load translation: ${namespace} for locale ${locale}`, error)
     return {}

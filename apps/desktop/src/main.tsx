@@ -14,17 +14,23 @@ import { revealWindow } from "./runtime"
 //
 // "./tool-host" is the same pattern for @boffmedia/tool-kit: it calls
 // configureToolHost() (saveFile → the Rust streamed write, openUrl, storage,
-// api) and registers the domain packages' tool manifests. Both must run before
-// anything renders, which is why they are import-time side effects here.
+// api). The launcher build omits the tool manifests and screens.
 
-createRoot(document.getElementById("root")!).render(
-  <StrictMode>
-    <App />
-  </StrictMode>,
-)
+function renderApp() {
+  createRoot(document.getElementById("root")!).render(
+    <StrictMode>
+      <App />
+    </StrictMode>,
+  )
 
-// After first paint, not before — the window is created hidden precisely so
-// this is the moment it appears.
-requestAnimationFrame(() => {
-  void revealWindow()
-})
+  // The native window is created hidden until the renderer starts.
+  requestAnimationFrame(() => {
+    void revealWindow()
+  })
+}
+
+if (import.meta.env.MODE === "launcher") {
+  renderApp()
+} else {
+  void import("./register-tools").then(renderApp)
+}

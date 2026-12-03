@@ -3,7 +3,6 @@
 import * as React from "react"
 import { useTranslations } from "next-intl"
 import { cn } from "@/lib/utils"
-import { TV3_EVENT_TS } from "./landing-data"
 
 /* Class fragments below are constants so Tailwind scans them literally. */
 
@@ -71,7 +70,7 @@ export const tvGoTo = (id: string) => {
   if (el) window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - 70, behavior: "smooth" })
 }
 
-export function TvCountdown({ to = TV3_EVENT_TS, compact }: { to?: number; compact?: boolean }) {
+export function TvCountdown({ to, compact }: { to: number; compact?: boolean }) {
   const t = useTranslations("boffmedia.landing.countdown")
   const [left, setLeft] = React.useState(() => Math.max(0, to - Date.now()))
   React.useEffect(() => {

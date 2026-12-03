@@ -68,6 +68,7 @@ export const ApiErrorCode = {
   TAXI_SERVER_BUSY: 'TAXI_SERVER_BUSY',
   TAXI_STOP_NOT_FOUND: 'TAXI_STOP_NOT_FOUND',
   TAXI_UNSAFE_ARRIVAL: 'TAXI_UNSAFE_ARRIVAL',
+  TOOL_ACCESS_UNKNOWN_TOOL: 'TOOL_ACCESS_UNKNOWN_TOOL',
   TOURNAMENT_CHECKIN_CLOSED: 'TOURNAMENT_CHECKIN_CLOSED',
   TOURNAMENT_EVENT_MEMBERSHIP_REQUIRED: 'TOURNAMENT_EVENT_MEMBERSHIP_REQUIRED',
   TOURNAMENT_PARTICIPANT_IN_BRACKET: 'TOURNAMENT_PARTICIPANT_IN_BRACKET',
@@ -183,6 +184,7 @@ export const API_ERROR_FALLBACK_ES: Record<ApiErrorCode, string> = {
     'El servidor no ha respondido a tiempo. No se te ha cobrado nada.',
   TAXI_STOP_NOT_FOUND: 'Esa parada de taxi ya no existe.',
   TAXI_UNSAFE_ARRIVAL: 'No hay un sitio seguro donde dejarte en esa parada.',
+  TOOL_ACCESS_UNKNOWN_TOOL: 'Esa herramienta no existe.',
   TOURNAMENT_CHECKIN_CLOSED: 'El check-in no está abierto.',
   TOURNAMENT_EVENT_MEMBERSHIP_REQUIRED:
     'Este torneo pertenece a un evento: únete al evento antes de inscribirte.',

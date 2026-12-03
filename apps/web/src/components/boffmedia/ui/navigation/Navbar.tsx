@@ -14,7 +14,7 @@ import { NotifBell } from "./NotifBell"
 import { MobileNav } from "./MobileNav"
 import { AccountNav } from "./AccountNav"
 import { PRIMARY_NAV, buildToolsSections, buildComunidadSections } from "./nav-data"
-import { useViewerRoles } from "@/services/useBoffSession"
+import { useToolAccessView } from "@/components/boffmedia/ui/tools/ToolAccessProvider"
 import { ChangelogLink } from "./ChangelogLink"
 
 function useTheme() {
@@ -43,9 +43,9 @@ export function Navbar() {
   const { theme, toggle } = useTheme()
   const t = useTranslations()
   const tNav = useTranslations("nav.v3")
-  const roles = useViewerRoles()
-  const toolsSections = React.useMemo(() => buildToolsSections(t, roles), [t, roles])
-  const comunidadSections = React.useMemo(() => buildComunidadSections(t), [t])
+  const view = useToolAccessView()
+  const toolsSections = React.useMemo(() => buildToolsSections(t, view), [t, view])
+  const comunidadSections = React.useMemo(() => buildComunidadSections(t, view), [t, view])
 
   return (
     <nav className="sticky top-0 z-50 flex h-[var(--nav-h)] items-center gap-4 border-b border-line bg-base px-5 transition-[background,border-color] duration-[260ms] min-[640px]:px-10 min-[1120px]:gap-7">
