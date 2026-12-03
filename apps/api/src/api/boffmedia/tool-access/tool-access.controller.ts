@@ -44,6 +44,7 @@ export class ToolAccessController {
 
   @Patch(':toolId')
   @UseGuards(JwtAuthGuard, RolesGuard)
+  // SUPERUSER_ONLY_REASON: This control changes tool availability across all clients.
   @Roles(USER_ROLES.BOFF_ADMIN)
   @ApiOperation({ summary: 'Set (or reset) the access state of a tool' })
   @ApiResponse({ status: HttpStatus.OK, type: ToolAccessEntryDto })
