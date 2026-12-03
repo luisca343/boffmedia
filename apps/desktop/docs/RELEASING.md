@@ -236,8 +236,10 @@ Launcher → Releases`. La pantalla usa la sesión del administrador que ya est�
 iniciada: no hay que copiar ni generar ningún bearer token, ni crear una cuenta
 de servicio.
 
-Selecciona el `-setup.exe` generado por Tauri, su `.sig`, la versión, la plataforma y
-las notas. **Subir borrador** guarda el artefacto sin ofrecerlo todavía a los
+Selecciona el `-setup.exe` generado por Tauri, su `.sig`, la versión y la plataforma.
+Pega en **Notas** la salida de `node scripts/release-notes.mjs --notes <versión>`
+para que el aviso de actualización muestre el texto del repositorio.
+**Subir borrador** guarda el artefacto sin ofrecerlo todavía a los
 launchers. Cuando hayas revisado la fila, pulsa **Publicar**. El botón
 **Despublicar** lo saca del feed sin borrar el artefacto.
 
@@ -257,6 +259,12 @@ Revisa el borrador y confirma **Publicar** en la consola con 2FA. La
 publicación pone el instalador disponible en `/app`. El porcentaje de
 rollout controla qué instalaciones lo reciben en el updater. Para un
 ensayo privado, usa preproducción.
+
+Para el lanzamiento inicial de 0.10.0, revisa y publica «Primera versión oficial
+de Boffmedia App» en **Administración → Novedades** cuando la descarga funcione.
+El [procedimiento de inicialización](../../../docs/runbooks/runbook-ci-cd-pipeline.md#inicializar-la-base-de-producción-de-0100)
+prepara ese borrador para web y escritorio en español e inglés.
+
 ### 4.4.1 El hash publicado
 
 Al publicar, la versión aparece automáticamente en la **página pública de

@@ -31,9 +31,8 @@
  *       so a release without notes fails in ten seconds rather than at upload.
  *
  *   --notes <version>
- *       Print that section's body. The release workflow uses it when the
- *       `notes` input is left blank, which makes CHANGELOG.md the default
- *       source of what users see in the update banner.
+ *       Print that section's body for the operator to paste into the release's
+ *       Notes field in the launcher admin panel.
  *
  *   --draft [<since>]
  *       Group the conventional commits since <since> (a tag, or the previous

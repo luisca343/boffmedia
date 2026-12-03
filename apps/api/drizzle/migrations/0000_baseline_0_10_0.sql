@@ -44,6 +44,15 @@ CREATE TABLE `boffmedia_roles` (
 	CONSTRAINT `boffmedia_roles_name_unique` UNIQUE(`name`)
 );
 --> statement-breakpoint
+CREATE TABLE `boffmedia_tool_access` (
+	`tool_id` varchar(64) NOT NULL,
+	`state` enum('enabled','staff','disabled') NOT NULL,
+	`updated_by_user_id` int,
+	`created_at` timestamp NOT NULL DEFAULT (now()),
+	`updated_at` timestamp NOT NULL DEFAULT (now()) ON UPDATE CURRENT_TIMESTAMP,
+	CONSTRAINT `bta_pk` PRIMARY KEY(`tool_id`)
+);
+--> statement-breakpoint
 CREATE TABLE `boffmedia_user_roles` (
 	`id` int AUTO_INCREMENT NOT NULL,
 	`user_id` int NOT NULL,
@@ -137,6 +146,54 @@ CREATE TABLE `boffmedia_user_totp` (
 	CONSTRAINT `boffmedia_user_totp_user_id` PRIMARY KEY(`user_id`)
 );
 --> statement-breakpoint
+CREATE TABLE `boffmedia_changelog_ctas` (
+	`id` int AUTO_INCREMENT NOT NULL,
+	`changelog_id` int NOT NULL,
+	`product` enum('boffmedia','smartrotom','all') NOT NULL,
+	`platform` enum('all','web','desktop') NOT NULL,
+	`url` varchar(512) NOT NULL,
+	CONSTRAINT `boffmedia_changelog_ctas_id` PRIMARY KEY(`id`),
+	CONSTRAINT `boffmedia_changelog_cta_target_uq` UNIQUE(`changelog_id`,`product`,`platform`)
+);
+--> statement-breakpoint
+CREATE TABLE `boffmedia_changelog_translations` (
+	`id` int AUTO_INCREMENT NOT NULL,
+	`changelog_id` int NOT NULL,
+	`locale` enum('es','en') NOT NULL,
+	`title` varchar(255) NOT NULL,
+	`summary` text,
+	`body` text NOT NULL,
+	`cta_label` varchar(255),
+	`status` enum('draft','translated','reviewed') NOT NULL DEFAULT 'draft',
+	`created_at` timestamp NOT NULL DEFAULT (now()),
+	`updated_at` timestamp NOT NULL DEFAULT (now()) ON UPDATE CURRENT_TIMESTAMP,
+	CONSTRAINT `boffmedia_changelog_translations_id` PRIMARY KEY(`id`),
+	CONSTRAINT `boffmedia_changelog_translation_locale_uq` UNIQUE(`changelog_id`,`locale`)
+);
+--> statement-breakpoint
+CREATE TABLE `boffmedia_changelogs` (
+	`id` int AUTO_INCREMENT NOT NULL,
+	`product` enum('boffmedia','smartrotom','all') NOT NULL,
+	`platform` enum('all','web','desktop') NOT NULL,
+	`version` varchar(32),
+	`status` enum('draft','published','unpublished') NOT NULL DEFAULT 'draft',
+	`published_at` timestamp NULL DEFAULT NULL,
+	`created_by` int,
+	`updated_by` int,
+	`created_at` timestamp NOT NULL DEFAULT (now()),
+	`updated_at` timestamp NOT NULL DEFAULT (now()) ON UPDATE CURRENT_TIMESTAMP,
+	CONSTRAINT `boffmedia_changelogs_id` PRIMARY KEY(`id`)
+);
+--> statement-breakpoint
+CREATE TABLE `boffmedia_user_changelog_state` (
+	`user_id` int NOT NULL,
+	`product` enum('boffmedia','smartrotom') NOT NULL,
+	`last_seen_published_at` timestamp NULL DEFAULT NULL,
+	`last_seen_entry_id` int,
+	`updated_at` timestamp NOT NULL DEFAULT (now()) ON UPDATE CURRENT_TIMESTAMP,
+	CONSTRAINT `boffmedia_user_changelog_state_pk` PRIMARY KEY(`user_id`,`product`)
+);
+--> statement-breakpoint
 CREATE TABLE `boffmedia_data_exports` (
 	`id` int AUTO_INCREMENT NOT NULL,
 	`user_id` int NOT NULL,
@@ -171,7 +228,7 @@ CREATE TABLE `boffmedia_achievements` (
 --> statement-breakpoint
 CREATE TABLE `boffmedia_audit` (
 	`id` int AUTO_INCREMENT NOT NULL,
-	`subject_type` enum('event','tournament','participant','match','report','content','user') NOT NULL,
+	`subject_type` enum('event','tournament','participant','match','report','content','user','tool') NOT NULL,
 	`subject_id` int NOT NULL,
 	`action` varchar(48) NOT NULL,
 	`actor_user_id` int,
@@ -650,12 +707,13 @@ CREATE TABLE `desktop_releases` (
 	`artifact_sha512` char(128) NOT NULL,
 	`size_bytes` int unsigned NOT NULL,
 	`published` boolean NOT NULL DEFAULT false,
-	`published_at` timestamp,
+	`published_at` timestamp NULL DEFAULT NULL,
 	`uploaded_by` int,
 	`rollout_percent` int NOT NULL DEFAULT 100,
 	`paused` boolean NOT NULL DEFAULT false,
 	`created_at` timestamp NOT NULL DEFAULT (now()),
 	`updated_at` timestamp NOT NULL DEFAULT (now()) ON UPDATE CURRENT_TIMESTAMP,
+	`artifact_storage_id` char(36),
 	CONSTRAINT `desktop_releases_id` PRIMARY KEY(`id`),
 	CONSTRAINT `desktop_releases_version_target_uq` UNIQUE(`version`,`target`)
 );
@@ -713,6 +771,18 @@ CREATE TABLE `rotom_ficusai_usage` (
 	CONSTRAINT `ficusai_usage_user_date_idx` UNIQUE(`uuid`,`date`)
 );
 --> statement-breakpoint
+CREATE TABLE `tools_mhwilds_anatomy_overrides` (
+	`id` int AUTO_INCREMENT NOT NULL,
+	`fixed_id` int NOT NULL,
+	`variant_id` varchar(16) NOT NULL,
+	`callouts` json NOT NULL,
+	`updated_by` int NOT NULL,
+	`created_at` timestamp NOT NULL DEFAULT (now()),
+	`updated_at` timestamp NOT NULL DEFAULT (now()) ON UPDATE CURRENT_TIMESTAMP,
+	CONSTRAINT `tools_mhwilds_anatomy_overrides_id` PRIMARY KEY(`id`),
+	CONSTRAINT `mha_fixed_variant_uq` UNIQUE(`fixed_id`,`variant_id`)
+);
+--> statement-breakpoint
 CREATE TABLE `pack_acl` (
 	`pack_id` varchar(32) NOT NULL,
 	`uuid` char(36) NOT NULL,
@@ -731,6 +801,13 @@ CREATE TABLE `pack_audit` (
 	`meta` json,
 	`at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP(),
 	CONSTRAINT `pack_audit_id` PRIMARY KEY(`id`)
+);
+--> statement-breakpoint
+CREATE TABLE `pack_blob_upload_usage` (
+	`user_id` int NOT NULL,
+	`day` date NOT NULL,
+	`size` bigint unsigned NOT NULL,
+	CONSTRAINT `pbu_user_day_pk` PRIMARY KEY(`user_id`,`day`)
 );
 --> statement-breakpoint
 CREATE TABLE `pack_grants` (
@@ -2165,6 +2242,7 @@ CREATE TABLE `rotom_wingull_invites` (
 ALTER TABLE `tools_battlesim_replays` ADD CONSTRAINT `tools_battlesim_replays_user_id_boffmedia_users_id_fk` FOREIGN KEY (`user_id`) REFERENCES `boffmedia_users`(`id`) ON DELETE cascade ON UPDATE cascade;--> statement-breakpoint
 ALTER TABLE `tools_battlesim_replays` ADD CONSTRAINT `tools_battlesim_replays_opponent_user_id_boffmedia_users_id_fk` FOREIGN KEY (`opponent_user_id`) REFERENCES `boffmedia_users`(`id`) ON DELETE set null ON UPDATE cascade;--> statement-breakpoint
 ALTER TABLE `tools_battlesim_teams` ADD CONSTRAINT `tools_battlesim_teams_user_id_boffmedia_users_id_fk` FOREIGN KEY (`user_id`) REFERENCES `boffmedia_users`(`id`) ON DELETE cascade ON UPDATE cascade;--> statement-breakpoint
+ALTER TABLE `boffmedia_tool_access` ADD CONSTRAINT `bta_updated_by_fk` FOREIGN KEY (`updated_by_user_id`) REFERENCES `boffmedia_users`(`id`) ON DELETE set null ON UPDATE cascade;--> statement-breakpoint
 ALTER TABLE `boffmedia_user_roles` ADD CONSTRAINT `boffmedia_user_roles_user_id_boffmedia_users_id_fk` FOREIGN KEY (`user_id`) REFERENCES `boffmedia_users`(`id`) ON DELETE cascade ON UPDATE cascade;--> statement-breakpoint
 ALTER TABLE `boffmedia_user_roles` ADD CONSTRAINT `boffmedia_user_roles_role_id_boffmedia_roles_id_fk` FOREIGN KEY (`role_id`) REFERENCES `boffmedia_roles`(`id`) ON DELETE cascade ON UPDATE cascade;--> statement-breakpoint
 ALTER TABLE `boffmedia_users` ADD CONSTRAINT `boffmedia_users_uuid_rotom_users_uuid_fk` FOREIGN KEY (`uuid`) REFERENCES `rotom_users`(`uuid`) ON DELETE set null ON UPDATE cascade;--> statement-breakpoint
@@ -2173,6 +2251,11 @@ ALTER TABLE `boffmedia_password_reset_tokens` ADD CONSTRAINT `boffmedia_password
 ALTER TABLE `boffmedia_refresh_tokens` ADD CONSTRAINT `boffmedia_refresh_tokens_user_id_boffmedia_users_id_fk` FOREIGN KEY (`user_id`) REFERENCES `boffmedia_users`(`id`) ON DELETE cascade ON UPDATE cascade;--> statement-breakpoint
 ALTER TABLE `boffmedia_user_backup_codes` ADD CONSTRAINT `boffmedia_user_backup_codes_user_id_boffmedia_users_id_fk` FOREIGN KEY (`user_id`) REFERENCES `boffmedia_users`(`id`) ON DELETE cascade ON UPDATE cascade;--> statement-breakpoint
 ALTER TABLE `boffmedia_user_totp` ADD CONSTRAINT `boffmedia_user_totp_user_id_boffmedia_users_id_fk` FOREIGN KEY (`user_id`) REFERENCES `boffmedia_users`(`id`) ON DELETE cascade ON UPDATE cascade;--> statement-breakpoint
+ALTER TABLE `boffmedia_changelog_ctas` ADD CONSTRAINT `boffmedia_changelog_ctas_changelog_id_boffmedia_changelogs_id_fk` FOREIGN KEY (`changelog_id`) REFERENCES `boffmedia_changelogs`(`id`) ON DELETE cascade ON UPDATE cascade;--> statement-breakpoint
+ALTER TABLE `boffmedia_changelog_translations` ADD CONSTRAINT `bct_changelog_fk` FOREIGN KEY (`changelog_id`) REFERENCES `boffmedia_changelogs`(`id`) ON DELETE cascade ON UPDATE cascade;--> statement-breakpoint
+ALTER TABLE `boffmedia_changelogs` ADD CONSTRAINT `bc_created_by_fk` FOREIGN KEY (`created_by`) REFERENCES `boffmedia_users`(`id`) ON DELETE set null ON UPDATE cascade;--> statement-breakpoint
+ALTER TABLE `boffmedia_changelogs` ADD CONSTRAINT `bc_updated_by_fk` FOREIGN KEY (`updated_by`) REFERENCES `boffmedia_users`(`id`) ON DELETE set null ON UPDATE cascade;--> statement-breakpoint
+ALTER TABLE `boffmedia_user_changelog_state` ADD CONSTRAINT `bucs_user_fk` FOREIGN KEY (`user_id`) REFERENCES `boffmedia_users`(`id`) ON DELETE cascade ON UPDATE cascade;--> statement-breakpoint
 ALTER TABLE `boffmedia_data_exports` ADD CONSTRAINT `boffmedia_data_exports_user_id_boffmedia_users_id_fk` FOREIGN KEY (`user_id`) REFERENCES `boffmedia_users`(`id`) ON DELETE cascade ON UPDATE cascade;--> statement-breakpoint
 ALTER TABLE `boffmedia_achievements` ADD CONSTRAINT `a_event_fk` FOREIGN KEY (`event_id`) REFERENCES `boffmedia_events`(`id`) ON DELETE cascade ON UPDATE cascade;--> statement-breakpoint
 ALTER TABLE `boffmedia_event_invites` ADD CONSTRAINT `ei_event_fk` FOREIGN KEY (`event_id`) REFERENCES `boffmedia_events`(`id`) ON DELETE cascade ON UPDATE cascade;--> statement-breakpoint
@@ -2236,7 +2319,9 @@ ALTER TABLE `desktop_device_codes` ADD CONSTRAINT `ddc_user_fk` FOREIGN KEY (`us
 ALTER TABLE `discord_quotes` ADD CONSTRAINT `discord_quotes_discord_id_discord_users_user_id_fk` FOREIGN KEY (`discord_id`) REFERENCES `discord_users`(`user_id`) ON DELETE cascade ON UPDATE cascade;--> statement-breakpoint
 ALTER TABLE `rotom_ficusai_messages` ADD CONSTRAINT `rotom_ficusai_messages_uuid_rotom_users_uuid_fk` FOREIGN KEY (`uuid`) REFERENCES `rotom_users`(`uuid`) ON DELETE cascade ON UPDATE cascade;--> statement-breakpoint
 ALTER TABLE `rotom_ficusai_usage` ADD CONSTRAINT `rotom_ficusai_usage_uuid_rotom_users_uuid_fk` FOREIGN KEY (`uuid`) REFERENCES `rotom_users`(`uuid`) ON DELETE cascade ON UPDATE cascade;--> statement-breakpoint
+ALTER TABLE `tools_mhwilds_anatomy_overrides` ADD CONSTRAINT `mha_updated_by_fk` FOREIGN KEY (`updated_by`) REFERENCES `boffmedia_users`(`id`) ON DELETE restrict ON UPDATE cascade;--> statement-breakpoint
 ALTER TABLE `pack_acl` ADD CONSTRAINT `pack_acl_pack_fk` FOREIGN KEY (`pack_id`) REFERENCES `packs`(`id`) ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE `pack_blob_upload_usage` ADD CONSTRAINT `pbu_user_fk` FOREIGN KEY (`user_id`) REFERENCES `boffmedia_users`(`id`) ON DELETE cascade ON UPDATE cascade;--> statement-breakpoint
 ALTER TABLE `pack_grants` ADD CONSTRAINT `pack_grants_pack_fk` FOREIGN KEY (`pack_id`) REFERENCES `packs`(`id`) ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE `pack_grants` ADD CONSTRAINT `pack_grants_user_fk` FOREIGN KEY (`user_id`) REFERENCES `boffmedia_users`(`id`) ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE `pack_invites` ADD CONSTRAINT `pack_invites_pack_fk` FOREIGN KEY (`pack_id`) REFERENCES `packs`(`id`) ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
@@ -2356,6 +2441,10 @@ CREATE INDEX `rt_family_idx` ON `boffmedia_refresh_tokens` (`family_id`);--> sta
 CREATE INDEX `rt_user_idx` ON `boffmedia_refresh_tokens` (`user_id`);--> statement-breakpoint
 CREATE INDEX `rt_expires_idx` ON `boffmedia_refresh_tokens` (`expires_at`);--> statement-breakpoint
 CREATE INDEX `ubc_user_idx` ON `boffmedia_user_backup_codes` (`user_id`);--> statement-breakpoint
+CREATE INDEX `boffmedia_changelog_cta_changelog_idx` ON `boffmedia_changelog_ctas` (`changelog_id`);--> statement-breakpoint
+CREATE INDEX `boffmedia_changelog_translation_status_idx` ON `boffmedia_changelog_translations` (`changelog_id`,`locale`,`status`);--> statement-breakpoint
+CREATE INDEX `boffmedia_changelog_published_idx` ON `boffmedia_changelogs` (`product`,`platform`,`status`,`published_at`,`id`);--> statement-breakpoint
+CREATE INDEX `boffmedia_changelog_status_idx` ON `boffmedia_changelogs` (`status`,`updated_at`);--> statement-breakpoint
 CREATE INDEX `bde_user_requested_idx` ON `boffmedia_data_exports` (`user_id`,`requested_at`);--> statement-breakpoint
 CREATE INDEX `bde_status_idx` ON `boffmedia_data_exports` (`status`);--> statement-breakpoint
 CREATE INDEX `a_event_idx` ON `boffmedia_achievements` (`event_id`);--> statement-breakpoint
@@ -2415,6 +2504,7 @@ CREATE INDEX `dtel_install_id_created_idx` ON `desktop_telemetry_events` (`insta
 CREATE INDEX `dtel_event_name_created_idx` ON `desktop_telemetry_events` (`event_name`,`created_at`);--> statement-breakpoint
 CREATE INDEX `discord_quotes_server_idx` ON `discord_quotes` (`server_id`,`created_at`);--> statement-breakpoint
 CREATE INDEX `rotom_ficusai_messages_owner_recent_idx` ON `rotom_ficusai_messages` (`uuid`,`id`);--> statement-breakpoint
+CREATE INDEX `mha_fixed_id_idx` ON `tools_mhwilds_anatomy_overrides` (`fixed_id`);--> statement-breakpoint
 CREATE INDEX `pack_acl_uuid_idx` ON `pack_acl` (`uuid`);--> statement-breakpoint
 CREATE INDEX `pack_audit_pack_idx` ON `pack_audit` (`pack_id`);--> statement-breakpoint
 CREATE INDEX `pack_audit_user_idx` ON `pack_audit` (`user_id`);--> statement-breakpoint

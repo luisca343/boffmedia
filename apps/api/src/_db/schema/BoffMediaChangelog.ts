@@ -1,4 +1,6 @@
+import { sql } from 'drizzle-orm';
 import {
+  foreignKey,
   index,
   int,
   mysqlEnum,
@@ -79,15 +81,9 @@ export const boffMediaChangelogs = mysqlTable(
     ])
       .notNull()
       .default(CHANGELOG_STATUS.DRAFT),
-    publishedAt: timestamp('published_at', { mode: 'date' }),
-    createdBy: int('created_by').references(() => boffMediaUsers.id, {
-      onDelete: 'set null',
-      onUpdate: 'cascade',
-    }),
-    updatedBy: int('updated_by').references(() => boffMediaUsers.id, {
-      onDelete: 'set null',
-      onUpdate: 'cascade',
-    }),
+    publishedAt: timestamp('published_at', { mode: 'date' }).default(sql`NULL`),
+    createdBy: int('created_by'),
+    updatedBy: int('updated_by'),
     createdAt: timestamp('created_at', { mode: 'date' }).notNull().defaultNow(),
     updatedAt: timestamp('updated_at', { mode: 'date' })
       .notNull()
@@ -95,6 +91,20 @@ export const boffMediaChangelogs = mysqlTable(
       .onUpdateNow(),
   },
   (table) => ({
+    createdByFk: foreignKey({
+      name: 'bc_created_by_fk',
+      columns: [table.createdBy],
+      foreignColumns: [boffMediaUsers.id],
+    })
+      .onDelete('set null')
+      .onUpdate('cascade'),
+    updatedByFk: foreignKey({
+      name: 'bc_updated_by_fk',
+      columns: [table.updatedBy],
+      foreignColumns: [boffMediaUsers.id],
+    })
+      .onDelete('set null')
+      .onUpdate('cascade'),
     publishedIdx: index('boffmedia_changelog_published_idx').on(
       table.product,
       table.platform,
@@ -114,12 +124,7 @@ export const boffMediaChangelogTranslations = mysqlTable(
   'boffmedia_changelog_translations',
   {
     id: int('id').primaryKey().autoincrement(),
-    changelogId: int('changelog_id')
-      .notNull()
-      .references(() => boffMediaChangelogs.id, {
-        onDelete: 'cascade',
-        onUpdate: 'cascade',
-      }),
+    changelogId: int('changelog_id').notNull(),
     locale: mysqlEnum('locale', [
       CHANGELOG_LOCALE.ES,
       CHANGELOG_LOCALE.EN,
@@ -142,6 +147,13 @@ export const boffMediaChangelogTranslations = mysqlTable(
       .onUpdateNow(),
   },
   (table) => ({
+    changelogFk: foreignKey({
+      name: 'bct_changelog_fk',
+      columns: [table.changelogId],
+      foreignColumns: [boffMediaChangelogs.id],
+    })
+      .onDelete('cascade')
+      .onUpdate('cascade'),
     changelogLocaleUq: uniqueIndex(
       'boffmedia_changelog_translation_locale_uq',
     ).on(table.changelogId, table.locale),
@@ -195,19 +207,14 @@ export const boffMediaChangelogCtas = mysqlTable(
 export const boffMediaUserChangelogState = mysqlTable(
   'boffmedia_user_changelog_state',
   {
-    userId: int('user_id')
-      .notNull()
-      .references(() => boffMediaUsers.id, {
-        onDelete: 'cascade',
-        onUpdate: 'cascade',
-      }),
+    userId: int('user_id').notNull(),
     product: mysqlEnum('product', [
       CHANGELOG_PRODUCT.BOFFMEDIA,
       CHANGELOG_PRODUCT.SMARTROTOM,
     ]).notNull(),
     lastSeenPublishedAt: timestamp('last_seen_published_at', {
       mode: 'date',
-    }),
+    }).default(sql`NULL`),
     lastSeenEntryId: int('last_seen_entry_id'),
     updatedAt: timestamp('updated_at', { mode: 'date' })
       .notNull()
@@ -215,6 +222,13 @@ export const boffMediaUserChangelogState = mysqlTable(
       .onUpdateNow(),
   },
   (table) => ({
+    userFk: foreignKey({
+      name: 'bucs_user_fk',
+      columns: [table.userId],
+      foreignColumns: [boffMediaUsers.id],
+    })
+      .onDelete('cascade')
+      .onUpdate('cascade'),
     pk: primaryKey({
       name: 'boffmedia_user_changelog_state_pk',
       columns: [table.userId, table.product],
