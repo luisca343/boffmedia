@@ -35,7 +35,7 @@ export function VoteRail({
       >
         <Icon name="bolt" size={15} />
       </button>
-      <span className="font-mono text-[1rem]/none font-bold text-txt">{total}</span>
+      <span className="font-mono text-16/none font-bold text-txt">{total}</span>
       <button
         type="button"
         aria-label={t("down")}

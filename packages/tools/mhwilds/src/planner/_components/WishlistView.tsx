@@ -139,8 +139,8 @@ function WishlistTargetRow({
         <WishlistItemVisual kind={entry.kind} item={item} />
         {entry.rarity != null && <MhRarity rarity={entry.rarity} />}
         <span className="min-w-0 flex-1">
-          <b className="block truncate font-body text-[0.8125rem] leading-tight">{entry.name}</b>
-          <span className="mt-0.5 block truncate font-mono text-[0.625rem] uppercase leading-none tracking-[0.06em] text-txt-dim">{kindLabel} / {detail}</span>
+          <b className="block truncate font-body text-13 leading-tight">{entry.name}</b>
+          <span className="mt-0.5 block truncate font-mono text-10 uppercase leading-none tracking-display text-txt-dim">{kindLabel} / {detail}</span>
         </span>
         <button
           type="button"
@@ -152,7 +152,7 @@ function WishlistTargetRow({
           <Icon name="x" size={13} />
         </button>
       </div>
-      {!resolved && <div className="mt-2 font-mono text-[0.625rem] uppercase tracking-[0.06em] text-warn">{t("build_planner.wishlist.targetMissing")}</div>}
+      {!resolved && <div className="mt-2 font-mono text-10 uppercase tracking-display text-warn">{t("build_planner.wishlist.targetMissing")}</div>}
       {weapon && paths && <WishlistRouteChoice weapon={weapon} paths={paths} value={selectedPath} onChange={onRoute} />}
     </div>
   )
@@ -303,7 +303,7 @@ export function WishlistView() {
                 count={t("build_planner.wishlist.itemCount", { count: wishlist.entries.length })}
               >
                 {unresolvedCount > 0 && (
-                  <div className="mb-2.5 flex items-start gap-2 border border-warn bg-base-2 px-2.5 py-2 font-mono text-[0.6875rem] leading-[1.35] text-txt-muted">
+                  <div className="mb-2.5 flex items-start gap-2 border border-warn bg-base-2 px-2.5 py-2 font-mono text-11 leading-[1.35] text-txt-muted">
                     <Icon name="alert" size={14} className="mt-px shrink-0 text-warn" />
                     <span>{t("build_planner.wishlist.unresolved", { count: unresolvedCount })}</span>
                   </div>
@@ -339,10 +339,10 @@ export function WishlistView() {
                 icon="hammer"
                 count={requirements.materials.length}
                 className="xl:sticky xl:top-[calc(var(--tool-sticky-top,0px)_+_var(--tool-bar-h,3.625rem)_+_1rem)]"
-                aside={<span className="font-mono text-[0.6875rem] leading-none text-txt-muted">{t("build_planner.forge.owned", { owned: ownedCount, total: requirements.materials.length })}</span>}
+                aside={<span className="font-mono text-11 leading-none text-txt-muted">{t("build_planner.forge.owned", { owned: ownedCount, total: requirements.materials.length })}</span>}
               >
-                <p className="mb-3 font-mono text-[0.6875rem] leading-[1.4] text-txt-muted">{t("build_planner.wishlist.materialsLead")}</p>
-                <div className="flex flex-wrap gap-x-3 gap-y-1 font-mono text-[0.6875rem] leading-none text-txt-muted">
+                <p className="mb-3 font-mono text-11 leading-[1.4] text-txt-muted">{t("build_planner.wishlist.materialsLead")}</p>
+                <div className="flex flex-wrap gap-x-3 gap-y-1 font-mono text-11 leading-none text-txt-muted">
                   <span>{t("build_planner.forge.steps", { count: requirements.steps })}</span>
                   <span>{t("build_planner.forge.zenny", { amount: requirements.zenny.toLocaleString() })}</span>
                   {weaponPaths.loading && <span>{t("build_planner.forge.loading_path")}</span>}
@@ -367,12 +367,12 @@ export function WishlistView() {
                   </div>
                 ) : (
                   <div className="mt-3">
-                    <Empty icon="hammer" title={t("build_planner.wishlist.noMaterials")} lead={t("build_planner.wishlist.noMaterialsLead")} />
+                    <Empty size="panel" icon="hammer" title={t("build_planner.wishlist.noMaterials")} lead={t("build_planner.wishlist.noMaterialsLead")} />
                   </div>
                 )}
 
                 {requirements.untracked.length > 0 && (
-                  <div className="mt-3 border border-line bg-base-2 px-2.5 py-2 font-mono text-[0.6875rem] leading-[1.35] text-txt-muted">
+                  <div className="mt-3 border border-line bg-base-2 px-2.5 py-2 font-mono text-11 leading-[1.35] text-txt-muted">
                     <b className="text-txt">{t("build_planner.forge.untracked")}</b>{" "}
                     {requirements.untracked.map((source) => source.label).join(", ")}
                   </div>

@@ -29,7 +29,7 @@ export function IndicadoresSections({ rng }: { rng: number }) {
           <Spinner size={16} />
           <Spinner size={22} />
           <Spinner size={30} className="text-accent" />
-          <span className="inline-flex items-center gap-[0.625rem] text-txt-muted text-[0.875rem] ml-2">
+          <span className="inline-flex items-center gap-[0.625rem] text-txt-muted text-14 ml-2">
             <Spinner size={14} /> Cargando datos…
           </span>
         </Sample>
@@ -69,11 +69,11 @@ export function IndicadoresSections({ rng }: { rng: number }) {
             <Kbd>⌘</Kbd>
             <Kbd>K</Kbd>
           </span>
-          <span className={cn(MONO_LABEL, "text-txt-dim normal-case tracking-[0.08em]")}>abre la paleta</span>
+          <span className={cn(MONO_LABEL, "text-txt-dim normal-case tracking-caps")}>abre la paleta</span>
           <span className="inline-flex gap-[0.375rem] items-center ml-[1.125rem]">
             <Kbd>/</Kbd>
           </span>
-          <span className={cn(MONO_LABEL, "text-txt-dim normal-case tracking-[0.08em]")}>busca en componentes</span>
+          <span className={cn(MONO_LABEL, "text-txt-dim normal-case tracking-caps")}>busca en componentes</span>
         </Sample>
       </Section>
 
@@ -97,7 +97,7 @@ export function IndicadoresSections({ rng }: { rng: number }) {
             ].map(([v, t]) => (
               <div key={v} className="flex items-baseline gap-[0.875rem] border-b border-solid border-line px-4 py-[0.6875rem] last:border-b-0">
                 <span className={cn(MONO_LABEL, "text-accent")}>{v}</span>
-                <span className="text-[0.875rem] text-txt-muted">{t}</span>
+                <span className="text-14 text-txt-muted">{t}</span>
               </div>
             ))}
           </div>

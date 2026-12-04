@@ -253,7 +253,7 @@ export function WeaponTreeView() {
         <div className="flex-1 grid place-items-center">
           <div className="flex flex-col items-center gap-3">
             <Spinner />
-            <span className="font-mono text-[0.75rem] uppercase tracking-[0.14em] text-[var(--mh-bright)]">{t("app.loading")}…</span>
+            <span className="font-mono text-12 uppercase tracking-caps-wide text-[var(--mh-bright)]">{t("app.loading")}…</span>
           </div>
         </div>
       </MhApp>
@@ -320,9 +320,9 @@ export function WeaponTreeView() {
         </Chip>
         <span className="flex-1" />
         <span className="inline-flex items-center gap-2">
-          <span className="font-mono text-[0.6875rem] leading-none text-txt-muted">{t("tree.progress")}</span>
+          <span className="font-mono text-11 leading-none text-txt-muted">{t("tree.progress")}</span>
           <MhMeter pct={total ? (ownedCount / total) * 100 : 0} className="w-[5.625rem]" />
-          <b className="font-mono text-[0.75rem] leading-none">{ownedCount}/{total}</b>
+          <b className="font-mono text-12 leading-none">{ownedCount}/{total}</b>
         </span>
       </div>
 
@@ -386,14 +386,14 @@ export function WeaponTreeView() {
               </div>
 
               <div data-canvas-ui="" className="absolute inset-x-0 top-0 z-[6] flex flex-col gap-2 px-3.5 pt-3.5 pointer-events-none sm:flex-row sm:items-start sm:justify-between">
-                <div className="pointer-events-auto flex flex-wrap items-center gap-x-2 gap-y-1 font-mono text-[0.6875rem] leading-none text-txt-dim bg-panel border border-line py-[0.4375rem] px-2.5 select-none">
+                <div className="pointer-events-auto flex flex-wrap items-center gap-x-2 gap-y-1 font-mono text-11 leading-none text-txt-dim bg-panel border border-line py-[0.4375rem] px-2.5 select-none">
                   <Icon name="target" size={13} />
                   <span>{t("tree.dragHint")}</span>
                   <span className="text-txt-dim/70">· {t("tree.zoomHint")}</span>
                 </div>
                 <div className="pointer-events-auto flex items-center gap-[0.3125rem] self-end">
                   <button type="button" onClick={() => zoom(1)} aria-label={t("tree.zoomIn")} className="w-[2.375rem] h-[2.375rem] grid place-items-center bg-panel border border-line text-txt-muted hover:text-txt hover:border-line-2"><Icon name="plus" size={16} /></button>
-                  <div className="w-[3.125rem] h-[2.375rem] grid place-items-center font-mono text-[0.625rem] leading-none text-center text-txt-dim bg-panel border-y border-line">{Math.round(xf.scale * 100)}%</div>
+                  <div className="w-[3.125rem] h-[2.375rem] grid place-items-center font-mono text-10 leading-none text-center text-txt-dim bg-panel border-y border-line">{Math.round(xf.scale * 100)}%</div>
                   <button type="button" onClick={() => zoom(-1)} aria-label={t("tree.zoomOut")} className="w-[2.375rem] h-[2.375rem] grid place-items-center bg-panel border border-line text-txt-muted hover:text-txt hover:border-line-2"><Icon name="minus" size={16} /></button>
                   <button type="button" onClick={fit} aria-label={t("tree.fit")} title={t("tree.fit")} className="w-[2.375rem] h-[2.375rem] grid place-items-center bg-panel border border-line text-txt-muted hover:text-txt hover:border-line-2"><Icon name="grid" size={15} /></button>
                 </div>
@@ -443,10 +443,10 @@ function TreeOutline({ roots, ownedSet, matches, sel, onSel }: { roots: Node[]; 
             <span className="flex items-center gap-2 min-w-0">
               {ownedSet[String(node.id)] && <Icon name="check" size={13} className="text-[var(--mh-bright)]" />}
               <MhRarity rarity={node.rarity} />
-              <b className="font-body text-[0.8125rem] leading-tight truncate">{node.name}</b>
-              {(!node.children || !node.children.length) && <span className="text-txt-dim font-mono text-[0.75rem] leading-none">· {t("tree.final").toLowerCase()}</span>}
+              <b className="font-body text-13 leading-tight truncate">{node.name}</b>
+              {(!node.children || !node.children.length) && <span className="text-txt-dim font-mono text-12 leading-none">· {t("tree.final").toLowerCase()}</span>}
             </span>
-            <span className="flex gap-3 font-mono text-[0.6875rem] leading-none text-txt-muted flex-none">
+            <span className="flex gap-3 font-mono text-11 leading-none text-txt-muted flex-none">
               <span><Icon name="sword" size={11} className="inline align-[-1px]" /> {weaponAttack(node)}</span>
               {sp && <span className="inline-flex items-center gap-1" style={{ color: elementColor(sp.type) }}><MhAttributeIcon type={sp.type} size={11} />{sp.value}</span>}
             </span>
@@ -506,9 +506,9 @@ function TreeDetail({ node, pathKey, nodesByKey, owned, onToggleOwned, onClose, 
           )}
         </div>
         <div className="min-w-0 self-center">
-          <div className="font-display text-[1.05rem] font-bold leading-tight">{node.name}</div>
-          {node.description && <p className="mt-2 font-body text-[0.75rem] leading-[1.4] text-txt-muted">{node.description}</p>}
-          {node.series?.name && <div className="mt-2 font-mono text-[0.625rem] uppercase tracking-[0.08em] text-txt-dim">{node.series.name}</div>}
+          <div className="font-display text-16 font-bold leading-tight">{node.name}</div>
+          {node.description && <p className="mt-2 font-body text-12 leading-[1.4] text-txt-muted">{node.description}</p>}
+          {node.series?.name && <div className="mt-2 font-mono text-10 uppercase tracking-caps text-txt-dim">{node.series.name}</div>}
         </div>
       </div>
       <MhStat3 items={[
@@ -522,8 +522,8 @@ function TreeDetail({ node, pathKey, nodesByKey, owned, onToggleOwned, onClose, 
         <div className="mt-[1.125rem]">
           <MhLabel>{t("tree.improvesFrom")}</MhLabel>
           <button type="button" onClick={() => onGoTo(parentKey!)} className="grid grid-cols-[1fr_auto] items-center gap-3 w-full py-[0.5625rem] px-3 bg-panel border border-line text-left hover:border-line-2">
-            <span className="flex items-center gap-2 min-w-0"><Icon name="back" size={13} className="text-txt-dim" /><MhRarity rarity={parent.rarity} /><b className="font-body text-[0.8125rem] leading-tight truncate">{parent.name}</b></span>
-            <span className="font-mono text-[0.6875rem] leading-none text-txt-muted">{weaponAttack(parent)}</span>
+            <span className="flex items-center gap-2 min-w-0"><Icon name="back" size={13} className="text-txt-dim" /><MhRarity rarity={parent.rarity} /><b className="font-body text-13 leading-tight truncate">{parent.name}</b></span>
+            <span className="font-mono text-11 leading-none text-txt-muted">{weaponAttack(parent)}</span>
           </button>
         </div>
       )}
@@ -545,8 +545,8 @@ function TreeDetail({ node, pathKey, nodesByKey, owned, onToggleOwned, onClose, 
           <div className="flex flex-col gap-1">
             {node.children.map((c: Node) => (
               <button key={occurrenceKey(c, pathKey)} type="button" onClick={() => onGoTo(occurrenceKey(c, pathKey))} className="grid grid-cols-[1fr_auto] items-center gap-3 w-full py-[0.5625rem] px-3 bg-panel border border-line text-left hover:border-line-2">
-                <span className="flex items-center gap-2 min-w-0"><Icon name="chevronRight" size={13} className="text-[var(--mh-bright)]" /><MhRarity rarity={c.rarity} /><b className="font-body text-[0.8125rem] leading-tight truncate">{c.name}</b></span>
-                <span className="font-mono text-[0.6875rem] leading-none text-txt-muted">{weaponAttack(c)}</span>
+                <span className="flex items-center gap-2 min-w-0"><Icon name="chevronRight" size={13} className="text-[var(--mh-bright)]" /><MhRarity rarity={c.rarity} /><b className="font-body text-13 leading-tight truncate">{c.name}</b></span>
+                <span className="font-mono text-11 leading-none text-txt-muted">{weaponAttack(c)}</span>
               </button>
             ))}
           </div>

@@ -147,7 +147,7 @@ export const SorteosStage = React.forwardRef<HTMLDivElement, SorteosStageProps>(
                 {t(modeLabel)}
               </Badge>
               {statusText && (
-                <span className="font-mono text-[0.6875rem] font-semibold uppercase tracking-[0.06em] text-txt-muted">
+                <span className="font-mono text-11 font-semibold uppercase tracking-display text-txt-muted">
                   {statusText}
                 </span>
               )}
@@ -158,7 +158,7 @@ export const SorteosStage = React.forwardRef<HTMLDivElement, SorteosStageProps>(
               {pool.length > 0 && (
                 <div className="hidden [@media(pointer:fine)]:flex items-center gap-[0.5rem]">
                   <Kbd>{t("kbdSpace")}</Kbd>
-                  <span className="text-[0.6875rem] text-txt-muted">
+                  <span className="text-11 text-txt-muted">
                     {phase === "setup"
                       ? t("kbdSpaceDraw")
                       : phase === "spin"
@@ -170,7 +170,7 @@ export const SorteosStage = React.forwardRef<HTMLDivElement, SorteosStageProps>(
               {isFullscreen && (
                 <div className="hidden [@media(pointer:fine)]:flex items-center gap-[0.5rem]">
                   <Kbd>Esc</Kbd>
-                  <span className="text-[0.6875rem] text-txt-muted">{t("kbdLegendEsc")}</span>
+                  <span className="text-11 text-txt-muted">{t("kbdLegendEsc")}</span>
                 </div>
               )}
               <IconButton
@@ -192,11 +192,10 @@ export const SorteosStage = React.forwardRef<HTMLDivElement, SorteosStageProps>(
           >
             {entrants.length === 0 ? (
               <div className="flex flex-1 flex-col items-center justify-center">
-                <Empty
+                <Empty size="panel"
                   icon="gift"
                   title={t("blankTitle")}
                   lead={t("blankText")}
-                  className="py-[2.75rem]"
                 >
                   <Button variant="pri" icon="plus" onClick={onFocusAdd}>
                     {t("blankCta")}
@@ -207,7 +206,7 @@ export const SorteosStage = React.forwardRef<HTMLDivElement, SorteosStageProps>(
               <div className="flex flex-1 flex-col justify-center gap-[1.25rem]">
                 {/* Mode picker */}
                 <div className="flex flex-col gap-[0.5rem]">
-                  <span className="font-mono text-[0.6875rem] font-semibold uppercase tracking-[0.08em] text-txt-muted">
+                  <span className="font-mono text-11 font-semibold uppercase tracking-caps text-txt-muted">
                     {t("modeTitle")}
                   </span>
                   <Seg
@@ -226,7 +225,7 @@ export const SorteosStage = React.forwardRef<HTMLDivElement, SorteosStageProps>(
                     value={drawMode}
                     onChange={(val) => onDrawModeChange(val as SrtDrawMode)}
                   />
-                  <p className="text-[0.6875rem] text-txt-muted font-mono leading-[1.4]">
+                  <p className="text-11 text-txt-muted font-mono leading-[1.4]">
                     {t("modeHint")}
                   </p>
                 </div>
@@ -237,18 +236,18 @@ export const SorteosStage = React.forwardRef<HTMLDivElement, SorteosStageProps>(
                     <Icon name="users" size={22} />
                   </span>
                   <div className="min-w-0">
-                    <b className="font-display text-[1.625rem] font-extrabold italic leading-[0.9] text-txt">
+                    <b className="font-display text-28 font-extrabold italic leading-[0.9] text-txt">
                       {pool.length}
                     </b>
-                    <span className="mt-[0.3125rem] block font-mono text-[0.625rem] font-medium uppercase tracking-[0.1em] text-txt-muted">
+                    <span className="mt-[0.3125rem] block font-mono text-10 font-medium uppercase tracking-caps text-txt-muted">
                       {t("inDraw")}
                     </span>
                   </div>
                   <div className="ml-auto grid gap-[0.375rem] text-right">
-                    <span className="font-mono text-[0.625rem] font-semibold uppercase tracking-[0.06em] text-txt-muted">
+                    <span className="font-mono text-10 font-semibold uppercase tracking-display text-txt-muted">
                       {tRich("extractN", { n: effCount, b: (c) => <b className="text-accent">{c}</b> })}
                     </span>
-                    <span className="font-mono text-[0.625rem] font-semibold uppercase tracking-[0.06em] text-txt-muted">
+                    <span className="font-mono text-10 font-semibold uppercase tracking-display text-txt-muted">
                       {weighted ? t("weightedMode") : t("equalMode")}
                       {exclude && wonNames.size ? ` · ${t("noRepeat")}` : ""}
                     </span>
@@ -269,7 +268,7 @@ export const SorteosStage = React.forwardRef<HTMLDivElement, SorteosStageProps>(
                   type="button"
                   disabled={pool.length === 0}
                   onClick={onRunDraw}
-                  className="cut-corner [--cut-lg:14px] relative inline-flex w-full items-center justify-center gap-[0.75rem] overflow-hidden border-0 p-[1.25rem] font-display text-[1.375rem] font-extrabold italic uppercase tracking-[0.03em] text-accent-ink transition-[filter,transform] [background:repeating-linear-gradient(-55deg,var(--accent)_0_14px,var(--accent-bright)_14px_28px)] enabled:hover:-translate-y-[2px] enabled:hover:brightness-[1.08] disabled:cursor-default disabled:bg-panel-2 disabled:bg-none disabled:text-txt-muted disabled:opacity-50 disabled:grayscale"
+                  className="cut-corner [--cut-lg:14px] relative inline-flex w-full items-center justify-center gap-[0.75rem] overflow-hidden border-0 p-[1.25rem] font-display text-22 font-extrabold italic uppercase tracking-text text-accent-ink transition-[filter,transform] [background:repeating-linear-gradient(-55deg,var(--accent)_0_14px,var(--accent-bright)_14px_28px)] enabled:hover:-translate-y-[2px] enabled:hover:brightness-[1.08] disabled:cursor-default disabled:bg-panel-2 disabled:bg-none disabled:text-txt-muted disabled:opacity-50 disabled:grayscale focus-inset"
                 >
                   <Icon name="bolt" size={20} className="flex-none" />
                   {effCount > 1 ? t("drawN", { n: effCount }) : t("drawOne")}
@@ -323,7 +322,7 @@ export const SorteosStage = React.forwardRef<HTMLDivElement, SorteosStageProps>(
                 <SrtConfetti n={54} />
 
                 <div className="mb-[1.125rem] text-center">
-                  <span className="inline-flex items-center gap-[0.4375rem] border border-accent-line px-[0.6875rem] py-[0.375rem] font-mono text-[0.625rem] font-bold uppercase tracking-[0.14em] text-accent">
+                  <span className="inline-flex items-center gap-[0.4375rem] border border-accent-line px-[0.6875rem] py-[0.375rem] font-mono text-10 font-bold uppercase tracking-caps-wide text-accent">
                     <Icon name="sparkles" size={12} />
                     {t("roundN", { n: roundNumber })}
                   </span>
@@ -357,7 +356,7 @@ export const SorteosStage = React.forwardRef<HTMLDivElement, SorteosStageProps>(
                         className={cn(
                           isFullscreen
                             ? "h-[clamp(3.25rem,9vh,6.5rem)] w-[clamp(3.25rem,9vh,6.5rem)] text-[clamp(1.25rem,3.4vh,2.5rem)]"
-                            : "h-[3.25rem] w-[3.25rem] text-[1.25rem]",
+                            : "h-[3.25rem] w-[3.25rem] text-20",
                         )}
                       >
                         {initials(draw.winners[0].name)}
@@ -365,7 +364,7 @@ export const SorteosStage = React.forwardRef<HTMLDivElement, SorteosStageProps>(
                       <b
                         className={cn(
                           "min-w-0 max-w-full break-words font-display font-extrabold italic leading-none text-accent",
-                          isFullscreen ? "text-[clamp(2.75rem,7vw,7.5rem)]" : "text-[2.5rem]",
+                          isFullscreen ? "text-[clamp(2.75rem,7vw,7.5rem)]" : "text-44",
                         )}
                       >
                         {draw.winners[0].name}
@@ -373,8 +372,8 @@ export const SorteosStage = React.forwardRef<HTMLDivElement, SorteosStageProps>(
                     </div>
                     <p
                       className={cn(
-                        "mt-[0.75rem] font-mono tracking-[0.04em] text-txt-muted",
-                        isFullscreen ? "text-[clamp(0.75rem,1.8vh,1.25rem)]" : "text-[0.75rem]",
+                        "mt-[0.75rem] font-mono tracking-display text-txt-muted",
+                        isFullscreen ? "text-[clamp(0.75rem,1.8vh,1.25rem)]" : "text-12",
                       )}
                     >
                       {tRich("oddsLine", {
@@ -412,7 +411,7 @@ export const SorteosStage = React.forwardRef<HTMLDivElement, SorteosStageProps>(
                       },
                     ]}
                   />
-                  <p className="mt-[0.75rem] text-center font-mono text-[0.625rem] leading-[1.4] text-txt-dim">
+                  <p className="mt-[0.75rem] text-center font-mono text-10 leading-[1.4] text-txt-dim">
                     {t("verifyHint")}
                   </p>
                 </div>

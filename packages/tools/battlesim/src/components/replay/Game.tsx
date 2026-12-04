@@ -53,7 +53,7 @@ function ReplayLoader({ onReplayLoad }: { onReplayLoad: (data: ReplayData) => vo
   };
 
   // The section card every other screen in the tool uses, at the tool's narrow
-  // measure. This was a hand-rolled panel with a bare `<h2 className="text-[1.375rem]">`
+  // measure. This was a hand-rolled panel with a bare `<h2 className="text-22">`
   // that got its weight, its italic and its uppercase from apps/web's
   // `[data-ds] h2` rule — a rule that exists on the website and nowhere in the
   // launcher, where the title rendered as 22px body text.
@@ -68,13 +68,13 @@ function ReplayLoader({ onReplayLoad }: { onReplayLoad: (data: ReplayData) => vo
             aria-label={t('replays.loader.title')}
             aria-invalid={error ? true : undefined}
             spellCheck={false}
-            className="min-h-[13.75rem] font-mono text-[0.78125rem] leading-[1.5]"
+            className="min-h-[13.75rem] font-mono text-13 leading-[1.5]"
           />
           {error && <Banner tone="error">{error}</Banner>}
           <Button variant="pri" icon="upload" className="w-full" disabled={!replayText.trim()} onClick={handleLoadReplay}>
             {t('replays.loader.load')}
           </Button>
-          <p className="m-0 text-center font-mono text-[0.625rem] leading-[1.4] text-txt-dim">{t('replays.loader.hint')}</p>
+          <p className="m-0 text-center font-mono text-10 leading-[1.4] text-txt-dim">{t('replays.loader.hint')}</p>
         </div>
       </BsimSection>
     </div>
@@ -292,7 +292,7 @@ export function Game({replayData, shell: Shell}: {
           )}
           {savedReplayId && (
             <>
-              <span className="inline-flex items-center gap-1.5 font-mono text-[0.6875rem] text-ok">
+              <span className="inline-flex items-center gap-1.5 font-mono text-11 text-ok">
                 <Icon name="check" size={13} />{t('end.replaySaved')}
               </span>
               {/* The address used to be printed raw, as text nobody could
@@ -330,7 +330,7 @@ export function Game({replayData, shell: Shell}: {
         const on = mobileTab === tab;
         return (
           <button key={tab} type="button" role="tab" aria-selected={on} tabIndex={on ? 0 : -1} onClick={() => setMobileTab(tab)}
-            className={cn(BSIM_FOCUS, 'relative flex flex-1 items-center justify-center gap-2 font-mono text-[0.65625rem] font-semibold uppercase tracking-[0.08em] transition-colors duration-[140ms] focus-visible:outline-offset-[-3px]',
+            className={cn(BSIM_FOCUS, 'relative flex flex-1 items-center justify-center gap-2 font-mono text-11 font-semibold uppercase tracking-caps transition-colors duration-[140ms] focus-visible:outline-offset-[-3px]',
               on ? 'text-txt [box-shadow:inset_0_2px_0_var(--accent)]' : 'text-txt-dim')}>
             {tab === 'actions' ? t('battle.rail.actions') : t('battle.rail.log')}
           </button>

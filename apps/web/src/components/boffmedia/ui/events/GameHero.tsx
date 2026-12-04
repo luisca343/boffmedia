@@ -62,38 +62,38 @@ export function GameHero({
           </span>
           {/* [deferred] short code — omitted until the API has it */}
           {game.short && (
-            <span className="font-mono text-[0.6875rem] font-semibold uppercase leading-none tracking-[0.16em] text-txt-muted">{game.short}</span>
+            <span className="font-mono text-11 font-semibold uppercase leading-none tracking-caps-wide text-txt-muted">{game.short}</span>
           )}
           <Badge tone={active ? "ok" : "default"}>{active ? t("active") : t("inactive")}</Badge>
         </div>
         <h1 className="text-[clamp(2.75rem,5.4vw,5.125rem)]/[0.9]">{game.title}</h1>
         {game.description && (
-          <p className="mt-3.5 max-w-[66ch] font-body text-[1.0625rem]/[1.55] text-txt-muted text-pretty">{game.description}</p>
+          <p className="mt-3.5 max-w-[66ch] font-body text-18/[1.55] text-txt-muted text-pretty">{game.description}</p>
         )}
         {children && <div className="mt-[1.375rem] flex flex-wrap gap-3">{children}</div>}
       </div>
 
       <div className="relative z-[3] flex flex-wrap items-center gap-x-6 gap-y-3 border-t border-solid border-[color-mix(in_srgb,var(--ghue)_30%,var(--line))] bg-[color-mix(in_srgb,var(--bg)_80%,transparent)] px-[clamp(1.375rem,3.2vw,2.5rem)] py-[0.8125rem] backdrop-blur-[6px]">
-        <span className="inline-flex items-center gap-2 whitespace-nowrap font-mono text-[0.6875rem]/none font-semibold uppercase tracking-[0.09em] text-txt-muted [&_b]:font-bold [&_b]:text-txt">
+        <span className="inline-flex items-center gap-2 whitespace-nowrap font-mono text-11/none font-semibold uppercase tracking-caps text-txt-muted [&_b]:font-bold [&_b]:text-txt">
           <Icon name="trophy" size={14} className="text-[var(--ghue)]" />
           <b>{eventCount}</b> {t("detail.events")}
         </span>
         {/* [deferred] live-event count — omitted on the real page */}
         {liveCount != null && (
-          <span className="inline-flex items-center gap-2 whitespace-nowrap font-mono text-[0.6875rem]/none font-semibold uppercase tracking-[0.09em] text-txt-muted [&_b]:font-bold [&_b]:text-txt">
+          <span className="inline-flex items-center gap-2 whitespace-nowrap font-mono text-11/none font-semibold uppercase tracking-caps text-txt-muted [&_b]:font-bold [&_b]:text-txt">
             <Icon name="bolt" size={14} className="text-[var(--ghue)]" />
             <b>{liveCount}</b> en curso
           </span>
         )}
         {/* [deferred] player count — not in the API */}
         {game.players != null && (
-          <span className="inline-flex items-center gap-2 whitespace-nowrap font-mono text-[0.6875rem]/none font-semibold uppercase tracking-[0.09em] text-txt-muted [&_b]:font-bold [&_b]:text-txt">
+          <span className="inline-flex items-center gap-2 whitespace-nowrap font-mono text-11/none font-semibold uppercase tracking-caps text-txt-muted [&_b]:font-bold [&_b]:text-txt">
             <Icon name="users" size={14} className="text-[var(--ghue)]" />
             <b>{formatNumber(game.players)}</b> jugadores
           </span>
         )}
         {game.createdAt && (
-          <span className="ml-auto inline-flex items-center gap-2 whitespace-nowrap font-mono text-[0.6875rem]/none font-medium uppercase tracking-[0.09em] text-txt-dim">
+          <span className="ml-auto inline-flex items-center gap-2 whitespace-nowrap font-mono text-11/none font-medium uppercase tracking-caps text-txt-dim">
             <Icon name="calendar" size={14} className="text-txt-dim" />
             {t("since", { date: formatEventDate(game.createdAt, intlLocale) })}
           </span>

@@ -2,7 +2,7 @@
 
 import * as React from "react"
 import { useTranslations } from "next-intl"
-import { Button, Empty, SearchInput, Seg, Spinner, StatChip, ToolBar, ToolHeader } from "@boffmedia/ui"
+import { Button, Empty, ErrorState, SearchInput, Seg, Spinner, StatChip, ToolBar, ToolHeader } from "@boffmedia/ui"
 import { AchievementItem, type AchievementLike } from "@/components/boffmedia/ui/events"
 import { useGetAchievements } from "@/hooks/events/useGetAchievements"
 import { useFormat } from "@boffmedia/ui/useFormat"
@@ -62,11 +62,11 @@ export function LogrosView() {
           <Spinner />
         </div>
       ) : error ? (
-        <Empty icon="alert" title={t("error.title")}>
+        <ErrorState title={t("error.title")}>
           <Button icon="refresh" onClick={() => refetch()}>
             {t("error.retry")}
           </Button>
-        </Empty>
+        </ErrorState>
       ) : filtered.length === 0 ? (
         <Empty icon="star" title={t("empty.title")} lead={t("empty.lead")} />
       ) : (

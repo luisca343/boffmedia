@@ -218,7 +218,7 @@ function GroupBlock({
         <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
           <h3
             id={groupId}
-            className="min-w-0 flex-1 font-display text-[1rem] font-extrabold italic uppercase leading-none tracking-[0.02em] text-txt"
+            className="min-w-0 flex-1 font-display text-16 font-extrabold italic uppercase leading-none tracking-text text-txt"
           >
             {group.name}
           </h3>
@@ -227,7 +227,7 @@ function GroupBlock({
               eleven cards. Exclusive groups say nothing — "1 / 3" is the rule
               restated, not information. */}
           {!exclusive && total > 1 && (
-            <span className="shrink-0 border border-solid border-line bg-panel px-1.5 py-[2px] font-mono text-[0.65625rem] tabular-nums tracking-[0.08em] text-txt-muted">
+            <span className="shrink-0 border border-solid border-line bg-panel px-1.5 py-[2px] font-mono text-11 tabular-nums tracking-caps text-txt-muted">
               {t("optionalGroupCount", { on, total })}
             </span>
           )}
@@ -249,7 +249,7 @@ function GroupBlock({
         {/* The rule ("pick one") is always stated, in the calm voice of a
             caption; the author's description, when there is one, sits with it
             as the sentence the rule applies to. */}
-        <p className="text-[0.78125rem] leading-[1.45] text-txt-muted">
+        <p className="text-13 leading-[1.45] text-txt-muted">
           {group.description ? (
             <>
               {group.description}
@@ -307,7 +307,7 @@ function BulkButton({
       onClick={onClick}
       className={cn(
         "border border-solid border-line px-[0.4375rem] py-[3px]",
-        "font-mono text-[0.625rem] uppercase tracking-[0.08em] transition-colors duration-[140ms]",
+        "font-mono text-10 uppercase tracking-caps transition-colors duration-[140ms]",
         disabled
           ? "cursor-default text-txt-muted opacity-50"
           : "cursor-pointer text-txt-muted hover:border-accent-line hover:text-txt",
@@ -392,7 +392,7 @@ function FeatureCard({
   }
   if (consequence?.libraries?.length) {
     chips.push(
-      <span key="libs" className="font-mono text-[0.65625rem] tracking-[0.06em] text-txt-dim">
+      <span key="libs" className="font-mono text-11 tracking-display text-txt-dim">
         {t("optionalUsesLibrary", { names: consequence.libraries.join(", ") })}
       </span>,
     );
@@ -406,7 +406,7 @@ function FeatureCard({
 
       <span className="flex min-w-0 flex-1 flex-col text-left">
         <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-          <span className="min-w-0 font-display text-[0.875rem] font-bold not-italic uppercase leading-tight tracking-[0.05em] text-txt">
+          <span className="min-w-0 font-display text-14 font-bold not-italic uppercase leading-tight tracking-display text-txt">
             {feature.name}
           </span>
           {feature.default && (
@@ -441,7 +441,7 @@ function FeatureCard({
         </span>
 
         {feature.description && (
-          <span className="mt-1 block text-[0.78125rem] leading-[1.45] text-txt-muted">
+          <span className="mt-1 block text-13 leading-[1.45] text-txt-muted">
             {feature.description}
           </span>
         )}
@@ -452,7 +452,7 @@ function FeatureCard({
       </span>
 
       {size && (
-        <span className="shrink-0 self-start font-mono text-[0.6875rem] tabular-nums tracking-[0.04em] text-txt-dim">
+        <span className="shrink-0 self-start font-mono text-11 tabular-nums tracking-display text-txt-dim">
           {size}
         </span>
       )}
@@ -509,7 +509,7 @@ function FeatureCard({
         onClick={click}
         className={cn(
           shell,
-          "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[3px] focus-visible:outline-accent-line",
+          "focus-ring",
           interactive
             ? cn("cursor-pointer", on ? "hover:bg-[color-mix(in_srgb,var(--accent)_18%,var(--panel))]" : "hover:border-accent-line hover:bg-panel-2")
             : "cursor-default",

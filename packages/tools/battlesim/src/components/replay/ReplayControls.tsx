@@ -90,7 +90,7 @@ export function ReplayControls({
                     max={Math.max(1, lastTurn)}
                     value={Math.min(battle.turn, lastTurn)}
                     onChange={(e) => setCurrentTurn(parseInt(e.target.value, 10))}
-                    className="w-full cursor-pointer accent-accent outline-none focus-visible:outline-2 focus-visible:outline-accent-line focus-visible:outline-offset-[3px]"
+                    className="w-full cursor-pointer accent-accent focus-ring"
                     aria-valuetext={t('replays.ctl.turnOf', { turn: battle.turn, total: lastTurn })}
                     title={`T${battle.turn} / ${lastTurn}`}
                 />
@@ -130,7 +130,7 @@ export function ReplayControls({
                 </div>
 
                 <div className="mx-auto flex items-center gap-2">
-                    <span className="whitespace-nowrap font-mono text-[0.6875rem]/none tabular-nums text-txt-muted">T{battle.turn} / {lastTurn}</span>
+                    <span className="whitespace-nowrap font-mono text-11/none tabular-nums text-txt-muted">T{battle.turn} / {lastTurn}</span>
                     <DkSeg
                         size="sm"
                         value={String(speed)}

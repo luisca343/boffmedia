@@ -74,40 +74,40 @@ export function AchievementItem({
 
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-3">
-          <h3 className="text-[1.125rem]/[1.1] text-txt">{a.name}</h3>
+          <h3 className="text-18/[1.1] text-txt">{a.name}</h3>
           {isMedal && (
-            <span className="inline-flex items-center gap-1 font-mono text-[0.53125rem]/none font-semibold uppercase tracking-[0.1em] text-[color:var(--rc)]">
+            <span className="inline-flex items-center gap-1 font-mono text-9/none font-semibold uppercase tracking-caps text-[color:var(--rc)]">
               <Icon name="star" size={11} />
               Medalla
             </span>
           )}
           {rarity && (
-            <span className="inline-flex items-center border border-solid border-[color:color-mix(in_srgb,var(--rc)_45%,transparent)] px-1.5 py-1 font-mono text-[0.53125rem]/none font-semibold uppercase tracking-[0.1em] text-[color:var(--rc)]">
+            <span className="inline-flex items-center border border-solid border-[color:color-mix(in_srgb,var(--rc)_45%,transparent)] px-1.5 py-1 font-mono text-9/none font-semibold uppercase tracking-caps text-[color:var(--rc)]">
               {t(`rarity.${rarity}`)}
             </span>
           )}
-          <span className="ml-auto flex-none font-mono text-[0.8125rem]/none font-semibold text-accent">
+          <span className="ml-auto flex-none font-mono text-13/none font-semibold text-accent">
             {a.points}
-            <small className="ml-0.5 text-[0.625rem] text-txt-muted">pts</small>
+            <small className="ml-0.5 text-10 text-txt-muted">pts</small>
           </span>
         </div>
-        {a.description && <p className="mt-1.5 font-body text-[0.84375rem]/[1.5] text-txt-muted text-pretty">{a.description}</p>}
+        {a.description && <p className="mt-1.5 font-body text-14/[1.5] text-txt-muted text-pretty">{a.description}</p>}
 
         {/* [deferred] earned date / global-% bar — per-user progress isn't in the catalogue API */}
         {a.earned && a.earnedDate ? (
-          <div className="mt-3 inline-flex items-center gap-1.5 font-mono text-[0.625rem]/none font-medium uppercase tracking-[0.08em] text-ok">
+          <div className="mt-3 inline-flex items-center gap-1.5 font-mono text-10/none font-medium uppercase tracking-caps text-ok">
             <Icon name="check" size={12} />
             Conseguido · {formatEventDate(a.earnedDate)}
           </div>
         ) : a.globalPct != null ? (
           <div className="mt-3 grid max-w-[17.5rem] gap-1.5">
-            <span className="font-mono text-[0.625rem]/none uppercase tracking-[0.08em] text-txt-dim">{a.globalPct}% lo tienen</span>
+            <span className="font-mono text-10/none uppercase tracking-caps text-txt-dim">{a.globalPct}% lo tienen</span>
             <span className="block h-[0.3125rem] overflow-hidden border border-solid border-line bg-base">
               <i className="block h-full bg-[color:var(--rc)]" style={{ width: `${Math.max(0, Math.min(100, a.globalPct))}%` }} />
             </span>
           </div>
         ) : showEvent && a.eventName ? (
-          <div className="mt-3 inline-flex items-center gap-1.5 font-mono text-[0.625rem]/none font-medium uppercase tracking-[0.08em] text-txt-dim">
+          <div className="mt-3 inline-flex items-center gap-1.5 font-mono text-10/none font-medium uppercase tracking-caps text-txt-dim">
             <Icon name="calendar" size={12} />
             {a.eventName}
           </div>

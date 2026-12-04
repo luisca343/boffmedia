@@ -16,17 +16,17 @@ export function StatTile({ icon, value, em, label, delta, deltaTone, className }
       )}
     >
       <Icon name={icon} size={18} className="text-accent" />
-      <div className="mt-3 font-display text-[2.125rem]/none font-extrabold italic text-txt">
+      <div className="mt-3 font-display text-36/none font-extrabold italic text-txt">
         {value}
         {em && <em className="text-accent">{em}</em>}
       </div>
-      <span className="mt-[0.5625rem] block font-mono text-[0.625rem]/none font-medium uppercase tracking-[0.13em] text-txt-muted">
+      <span className="mt-[0.5625rem] block font-mono text-10/none font-medium uppercase tracking-caps-wide text-txt-muted">
         {label}
       </span>
       {delta && (
         <span
           className={cn(
-            "mt-[0.5625rem] inline-block font-mono text-[0.625rem]/none font-medium tracking-[0.06em]",
+            "mt-[0.5625rem] inline-block font-mono text-10/none font-medium tracking-display",
             deltaTone === "up" ? "text-ok" : deltaTone === "acc" ? "text-accent" : "text-txt-dim",
           )}
         >

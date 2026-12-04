@@ -3,7 +3,7 @@
 import React, { useEffect } from "react"
 import { useToolOnline } from "@boffmedia/tool-kit"
 import { MHWILDS_NS, MHWILDS_UI_NS, useToolT } from "../i18n"
-import { Empty, Icon, IconButton, SearchInput, ToolSeal, ToolStrip, type IconName } from "@boffmedia/ui"
+import { Empty, ErrorState, Icon, IconButton, SearchInput, ToolSeal, ToolStrip, type IconName } from "@boffmedia/ui"
 import {
   MH_VARS, rarClamp, rarVar, attributeColor, attributeIcon, normalizeAttributeKey, SK_COLOR, skillCategory,
   SHARP_ORDER, RES_ORDER,
@@ -96,7 +96,7 @@ export function MhModes({ options, value, onChange }: { options: { value: string
             key={o.value}
             type="button"
             onClick={() => onChange(o.value)}
-            className={`appearance-none border-0 cursor-pointer font-mono text-[0.75rem] leading-none tracking-[0.04em] uppercase font-semibold py-2 px-[0.8125rem] inline-flex items-center gap-1.5 transition-colors ${on ? "bg-[var(--mh-soft)] text-[var(--mh-bright)]" : "bg-transparent text-txt-muted hover:text-txt"}`}
+            className={`appearance-none border-0 cursor-pointer font-mono text-12 leading-none tracking-display uppercase font-semibold py-2 px-[0.8125rem] inline-flex items-center gap-1.5 transition-colors ${on ? "bg-[var(--mh-soft)] text-[var(--mh-bright)]" : "bg-transparent text-txt-muted hover:text-txt"}`}
           >
             {o.label}
           </button>
@@ -117,9 +117,9 @@ export function MhPanel({
       {(title || aside) && (
         <div className="flex items-center gap-2.5 px-[0.9375rem] pt-3 pb-[0.6875rem] border-b border-line">
           {icon && <Icon name={icon} size={15} className="text-[var(--mh-bright)]" />}
-          {title && <h3 className="font-mono text-[0.8125rem] leading-none font-bold uppercase tracking-[0.08em] text-txt-muted m-0 not-italic">{title}</h3>}
+          {title && <h3 className="font-mono text-13 leading-none font-bold uppercase tracking-caps text-txt-muted m-0 not-italic">{title}</h3>}
           <span className="flex-1" />
-          {count != null && <span className="font-mono text-[0.6875rem] leading-none text-txt-dim tracking-[0.04em]">{count}</span>}
+          {count != null && <span className="font-mono text-11 leading-none text-txt-dim tracking-display">{count}</span>}
           {aside}
         </div>
       )}
@@ -129,14 +129,14 @@ export function MhPanel({
 }
 
 export function MhLabel({ children, className = "" }: { children: React.ReactNode; className?: string }) {
-  return <div className={`font-mono text-[0.625rem] leading-none uppercase tracking-[0.08em] text-txt-dim mb-[0.4375rem] ${className}`}>{children}</div>
+  return <div className={`font-mono text-10 leading-none uppercase tracking-caps text-txt-dim mb-[0.4375rem] ${className}`}>{children}</div>
 }
 
 // ── rarity label ──────────────────────────────────────────────────────────────
 export function MhRarity({ rarity, long }: { rarity?: number; long?: boolean }) {
   return (
     <span
-      className="font-mono text-[0.625rem] leading-none font-bold tracking-[0.04em] flex-none"
+      className="font-mono text-10 leading-none font-bold tracking-display flex-none"
       style={{ color: rarVar(rarity) }}
     >
       {long ? `R${rarClamp(rarity)}` : `R${rarClamp(rarity)}`}
@@ -195,7 +195,7 @@ export function MhAttribute({ type, value, hidden, label }: { type: string; valu
   const t = useToolT(MHWILDS_NS)
   const resolvedLabel = label ?? t(normalizeAttributeKey(type))
   return (
-    <span className={`inline-flex items-center gap-[0.4375rem] px-2.5 py-1.5 bg-base-2 border border-line font-mono text-[0.75rem] leading-none ${hidden ? "opacity-60" : ""}`} title={resolvedLabel}>
+    <span className={`inline-flex items-center gap-[0.4375rem] px-2.5 py-1.5 bg-base-2 border border-line font-mono text-12 leading-none ${hidden ? "opacity-60" : ""}`} title={resolvedLabel}>
       <MhAttributeIcon type={type} />
       <span>{resolvedLabel} {value}{hidden ? ` ${t("hidden")}` : ""}</span>
     </span>
@@ -214,12 +214,12 @@ export function MhStat3({ items }: { items: { value: React.ReactNode; label: str
       {items.map((it, i) => (
         <div key={i} className="py-[0.6875rem] px-2.5 bg-base-2 border border-line text-center">
           <b
-            className="block font-display text-[1.5rem] leading-none italic font-extrabold"
+            className="block font-display text-24 leading-none italic font-extrabold"
             style={{ color: it.color || (it.mod === "attack" ? "#ff7a5c" : it.mod === "def" ? "var(--info)" : "var(--text)") }}
           >
             {it.value}
           </b>
-          <span className="font-mono text-[0.625rem] leading-none uppercase tracking-[0.05em] text-txt-dim mt-1 block">{it.label}</span>
+          <span className="font-mono text-10 leading-none uppercase tracking-display text-txt-dim mt-1 block">{it.label}</span>
         </div>
       ))}
     </div>
@@ -237,8 +237,8 @@ export function MhResistances({ res, labelFor }: { res: Record<string, number>; 
         return (
           <div key={rk} className="text-center py-[0.4375rem] px-0.5 bg-base-2 border border-line">
             <MhAttributeIcon type={rk} size={12} className="mx-auto mb-[0.3125rem]" />
-            <div className={`font-mono text-[0.875rem] leading-none font-bold ${tone}`}>{v > 0 ? "+" : ""}{v}</div>
-            <div className="font-mono text-[0.5625rem] leading-none uppercase text-txt-dim mt-[3px]">{(labelFor?.(rk) ?? t(rk)).slice(0, 3)}</div>
+            <div className={`font-mono text-14 leading-none font-bold ${tone}`}>{v > 0 ? "+" : ""}{v}</div>
+            <div className="font-mono text-9 leading-none uppercase text-txt-dim mt-[3px]">{(labelFor?.(rk) ?? t(rk)).slice(0, 3)}</div>
           </div>
         )
       })}
@@ -258,7 +258,7 @@ export function MhSharpness({ sharpness, legend }: { sharpness: Record<string, n
           return <div key={s.key} style={{ width: `${(v / total) * 100}%`, background: s.color }} />
         })}
       </div>
-      {legend && <div className="mt-1.5 font-mono text-[0.625rem] leading-none text-txt-dim">{legend}</div>}
+      {legend && <div className="mt-1.5 font-mono text-10 leading-none text-txt-dim">{legend}</div>}
     </div>
   )
 }
@@ -277,8 +277,8 @@ export function MhSkillRow({
       title={desc}
     >
       <div className="min-w-0">
-        <div className="font-body text-[0.8125rem] leading-tight font-semibold truncate">{name}</div>
-        {desc && <div className="font-mono text-[0.6875rem] leading-tight text-txt-dim mt-0.5 truncate">{desc}</div>}
+        <div className="font-body text-13 leading-tight font-semibold truncate">{name}</div>
+        {desc && <div className="font-mono text-11 leading-tight text-txt-dim mt-0.5 truncate">{desc}</div>}
       </div>
       <div className="flex items-center gap-[3px]">
         {Array.from({ length: Math.max(maxLevel, 1) }).map((_, i) => (
@@ -288,7 +288,7 @@ export function MhSkillRow({
             style={{ background: i < capped ? sk : "var(--line-2)" }}
           />
         ))}
-        {over > 0 && <span className="font-mono text-[0.6875rem] leading-none font-bold text-warn ml-1">+{over}</span>}
+        {over > 0 && <span className="font-mono text-11 leading-none font-bold text-warn ml-1">+{over}</span>}
       </div>
     </div>
   )
@@ -299,7 +299,7 @@ export function MhCatLegend({ labels }: { labels: Record<string, string> }) {
   return (
     <div className="flex flex-wrap gap-x-3 gap-y-1">
       {cats.map((c) => (
-        <span key={c} className="inline-flex items-center gap-1.5 font-mono text-[0.625rem] leading-none uppercase tracking-[0.04em] text-txt-muted">
+        <span key={c} className="inline-flex items-center gap-1.5 font-mono text-10 leading-none uppercase tracking-display text-txt-muted">
           <i className="w-2 h-2" style={{ background: SK_COLOR[c] }} />
           {labels[c]}
         </span>
@@ -356,8 +356,8 @@ export function MhSlot({
         )}
       </span>
       <span className="min-w-0 flex flex-col gap-0.5">
-        <span className="font-mono text-[0.625rem] leading-none uppercase tracking-[0.08em] text-txt-dim">{kind}</span>
-        <span className={`font-body text-[0.875rem] leading-tight truncate ${filled ? "text-txt font-semibold" : "text-txt-dim italic font-medium"}`}>{name}</span>
+        <span className="font-mono text-10 leading-none uppercase tracking-caps text-txt-dim">{kind}</span>
+        <span className={`font-body text-14 leading-tight truncate ${filled ? "text-txt font-semibold" : "text-txt-dim italic font-medium"}`}>{name}</span>
       </span>
       <span className="flex items-center gap-2 flex-none">
         {filled && rarity != null && <MhRarity rarity={rarity} />}
@@ -379,7 +379,7 @@ export function MhDecoSocket({
   const showDecorationImage = filled && !!decoImageSrc && !decoImageFailed
   return (
     <div className={`grid grid-cols-[1.375rem_1fr_auto] items-center gap-[0.5625rem] w-full py-[0.4375rem] px-2.5 bg-base-2 border border-line border-l-2 transition-colors hover:bg-panel ${partial ? "border-l-warn" : filled ? "border-l-[var(--mh)]" : "border-l-line-2 hover:border-l-[var(--mh)]"}`}>
-      <button type="button" onClick={onOpen} aria-label={t("slotLevel", { size })} className="w-[1.375rem] h-[1.375rem] grid place-items-center flex-none font-mono text-[0.6875rem] leading-none font-bold text-[var(--mh-bright)]">
+      <button type="button" onClick={onOpen} aria-label={t("slotLevel", { size })} className="w-[1.375rem] h-[1.375rem] grid place-items-center flex-none font-mono text-11 leading-none font-bold text-[var(--mh-bright)]">
         {showDecorationImage ? (
           <img
             src={decoImageSrc}
@@ -405,13 +405,13 @@ export function MhDecoSocket({
         )}
       </button>
       <button type="button" onClick={onOpen} className="min-w-0 flex-1 text-left bg-transparent border-0 p-0 cursor-pointer">
-        <span className={`block font-body text-[0.75rem] leading-tight truncate ${filled ? "text-txt" : "text-txt-dim italic"}`}>
+        <span className={`block font-body text-12 leading-tight truncate ${filled ? "text-txt" : "text-txt-dim italic"}`}>
           {filled ? decoName : t("emptySlot", { size })}
         </span>
       </button>
       {filled && (
         <span className="flex items-center gap-1.5">
-          {partial && <span className="font-mono text-[0.5625rem] leading-none font-bold text-warn">{decoSlot}/{size}</span>}
+          {partial && <span className="font-mono text-9 leading-none font-bold text-warn">{decoSlot}/{size}</span>}
           {onClear && (
             <button type="button" onClick={onClear} aria-label={t("removeJewel")} className="text-txt-dim grid place-items-center hover:text-bad">
               <Icon name="x" size={13} />
@@ -492,11 +492,11 @@ export function MhMaterial({
         )}
       </span>
       <span className="min-w-0">
-        <span className="font-body text-[0.8125rem] leading-tight truncate">{name}</span>{" "}
-        <span className="font-mono text-[0.625rem] leading-none text-txt-dim">R{rarClamp(rarity)}</span>
+        <span className="font-body text-13 leading-tight truncate">{name}</span>{" "}
+        <span className="font-mono text-10 leading-none text-txt-dim">R{rarClamp(rarity)}</span>
       </span>
       <span className="flex items-center gap-1.5">
-        <span className="font-mono text-[0.8125rem] leading-none font-bold text-txt">×{quantity}</span>
+        <span className="font-mono text-13 leading-none font-bold text-txt">×{quantity}</span>
         {onToggle && (
           <button type="button" onClick={onToggle} aria-label={t("markObtained")} className={`w-5 h-5 grid place-items-center border cursor-pointer ${owned ? "bg-[var(--mh-soft)] border-[var(--mh)] text-[var(--mh-bright)]" : "border-line-2 text-txt-dim"}`}>
             <Icon name="check" size={12} />
@@ -539,14 +539,14 @@ export function MhEquipItem({
     >
       <MhRarity rarity={item.rarity} />
       <span className="min-w-0">
-        <span className="block font-body text-[0.875rem] leading-[1.2] font-semibold truncate">{item.name}</span>
+        <span className="block font-body text-14 leading-[1.2] font-semibold truncate">{item.name}</span>
         {skills.length > 0 && (
           <span className="mt-[0.3125rem] flex flex-wrap gap-1">
             {skills.map((s) => <MhTag key={s} sk>{s}</MhTag>)}
           </span>
         )}
       </span>
-      <span className="flex min-w-[5rem] flex-none flex-col items-end gap-1 whitespace-nowrap text-right font-mono text-[0.75rem] leading-[1.4] font-semibold text-txt-muted">
+      <span className="flex min-w-[5rem] flex-none flex-col items-end gap-1 whitespace-nowrap text-right font-mono text-12 leading-[1.4] font-semibold text-txt-muted">
         <span>{stat}</span>
         {item.slots && item.slots.some((x) => x > 0) && <MhSlotPips slots={item.slots} imagePath={slotImagePath} />}
       </span>
@@ -568,14 +568,14 @@ export function MhSetBonus({ bonus }: { bonus: MhSetBonusData }) {
   return (
     <div className={`py-[0.5625rem] px-[0.6875rem] bg-base-2 border border-line ${active ? "" : "opacity-50"}`}>
       <div className="flex items-center gap-2">
-        <span className="font-display text-[0.75rem] leading-none font-bold uppercase tracking-[0.03em]">{bonus.bonusName}</span>
+        <span className="font-display text-12 leading-none font-bold uppercase tracking-text">{bonus.bonusName}</span>
         <span className="ml-auto inline-flex gap-[3px]">
           {[1, 2, 3, 4, 5].map((n) => (
             <i key={n} className="w-[0.4375rem] h-[0.4375rem] rounded-full" style={{ background: n <= bonus.pieces ? "var(--mh)" : "var(--line-2)" }} />
           ))}
         </span>
       </div>
-      <div className={`mt-[0.3125rem] font-mono text-[0.6875rem] leading-[1.3] ${active ? "text-[var(--mh-bright)]" : "text-txt-dim"}`}>
+      <div className={`mt-[0.3125rem] font-mono text-11 leading-[1.3] ${active ? "text-[var(--mh-bright)]" : "text-txt-dim"}`}>
         {active ? (
           <><Icon name="check" size={11} className="align-[-1px]" /> {bonus.skill ? bonus.skill.name : bonus.bonusName} · {bonus.activeAt} {t("pieces")}</>
         ) : (
@@ -617,7 +617,7 @@ export function MhRing({ pct, label }: { pct: number; label: React.ReactNode }) 
       style={{ background: `conic-gradient(var(--mh) ${pct}%, var(--line) 0)` }}
     >
       <span className="w-8 h-8 rounded-full bg-panel absolute" />
-      <span className="relative font-mono text-[0.6875rem] leading-none font-bold text-txt z-[1]">{label}</span>
+      <span className="relative font-mono text-11 leading-none font-bold text-txt z-[1]">{label}</span>
     </div>
   )
 }
@@ -647,11 +647,11 @@ export function MhTypeChip({
       type="button"
       onClick={onClick}
       disabled={disabled}
-      className={`inline-flex items-center gap-[0.4375rem] py-2 px-3 bg-panel border font-mono text-[0.75rem] leading-none tracking-[0.02em] transition-colors ${disabled ? "opacity-45 cursor-not-allowed border-line text-txt-muted" : on ? "text-[var(--mh-bright)] border-[var(--mh-line)] bg-[var(--mh-soft)] cursor-pointer" : "text-txt-muted border-line hover:text-txt hover:border-line-2 cursor-pointer"}`}
+      className={`inline-flex items-center gap-[0.4375rem] py-2 px-3 bg-panel border font-mono text-12 leading-none tracking-text transition-colors ${disabled ? "opacity-45 cursor-not-allowed border-line text-txt-muted" : on ? "text-[var(--mh-bright)] border-[var(--mh-line)] bg-[var(--mh-soft)] cursor-pointer" : "text-txt-muted border-line hover:text-txt hover:border-line-2 cursor-pointer"}`}
     >
       {weaponType ? <MhWeaponIcon weaponType={weaponType} size={14} color={on ? "var(--mh-bright)" : "var(--muted)"} /> : icon && <Icon name={icon} size={14} />}
       {label}
-      {count != null && <span className={`font-mono text-[0.625rem] leading-none ${on ? "text-[var(--mh-bright)]" : "text-txt-dim"}`}>{count}</span>}
+      {count != null && <span className={`font-mono text-10 leading-none ${on ? "text-[var(--mh-bright)]" : "text-txt-dim"}`}>{count}</span>}
     </button>
   )
 }
@@ -723,7 +723,7 @@ export function MhItem({
 
 export function MhTag({ children, sk }: { children: React.ReactNode; sk?: boolean }) {
   return (
-    <span className={`font-mono text-[0.625rem] leading-none px-1.5 py-[3px] tracking-[0.02em] border ${sk ? "text-[var(--mh-bright)] border-[var(--mh-line)] bg-panel" : "text-txt-muted border-line bg-panel"}`}>
+    <span className={`font-mono text-10 leading-none px-1.5 py-[3px] tracking-text border ${sk ? "text-[var(--mh-bright)] border-[var(--mh-line)] bg-panel" : "text-txt-muted border-line bg-panel"}`}>
       {children}
     </span>
   )
@@ -753,7 +753,7 @@ export function MhNodeCard({
         "--node-rarity-soft": `color-mix(in srgb, ${rarityColor} 13%, transparent)`,
         "--node-rarity-line": `color-mix(in srgb, ${rarityColor} 48%, transparent)`,
       } as React.CSSProperties}
-      className={`absolute box-border flex h-full flex-col justify-between overflow-hidden bg-panel border border-[var(--node-rarity)] p-2.5 text-left cursor-pointer transition-[border-color,box-shadow,transform,opacity] hover:-translate-y-0.5 hover:border-line-2 cut-corner cut-corner-edge [--cut-lg:9px] ${selected ? "!border-[var(--mh)] shadow-[0_0_0_1px_var(--mh),0_12px_30px_-14px_#000]" : ""} ${dim ? "opacity-[0.34]" : ""}`}
+      className={`absolute box-border flex h-full flex-col justify-between overflow-hidden bg-panel border border-[var(--node-rarity)] p-2.5 text-left cursor-pointer transition-[border-color,box-shadow,transform,opacity] hover:-translate-y-0.5 hover:border-line-2 cut-corner cut-corner-edge [--cut-lg:9px] ${selected ? "!border-[var(--mh)] shadow-[0_0_0_1px_var(--mh),0_12px_30px_-14px_#000]" : ""} ${dim ? "opacity-[0.34]" : ""} focus-edge`}
     >
       <span className="pointer-events-none absolute inset-y-0 left-0 w-[3px] bg-[var(--node-rarity)] opacity-80" />
 
@@ -766,14 +766,14 @@ export function MhNodeCard({
             <MhRarity rarity={rarity} />
             {owned && <Icon name="check" size={11} className="text-[var(--mh-bright)]" />}
           </span>
-          <span className="block truncate font-body text-[0.8125rem] font-semibold leading-[1.1]">{name}</span>
+          <span className="block truncate font-body text-13 font-semibold leading-[1.1]">{name}</span>
         </span>
       </span>
 
-      <span className="flex min-w-0 items-center gap-2 border-t border-line pt-1.5 font-mono text-[0.625rem] leading-none">
+      <span className="flex min-w-0 items-center gap-2 border-t border-line pt-1.5 font-mono text-10 leading-none">
         <span className="inline-flex items-baseline gap-1 text-txt-muted">
-          <span className="text-[0.5625rem] uppercase tracking-[0.1em]">{t("atk")}</span>
-          <b className="text-[0.75rem] text-txt">{attack}</b>
+          <span className="text-9 uppercase tracking-caps">{t("atk")}</span>
+          <b className="text-12 text-txt">{attack}</b>
         </span>
         {special && (
           <span className="h-3.5 w-px bg-line" />
@@ -818,8 +818,8 @@ export function MhDrawer({
             </span>
           )}
           <div className="min-w-0">
-            <div className="font-display text-[1rem] leading-[1.1] font-bold uppercase tracking-[0.03em] not-italic">{title}</div>
-            {sub && <div className="font-mono text-[0.6875rem] leading-none text-txt-muted mt-0.5">{sub}</div>}
+            <div className="font-display text-16 leading-[1.1] font-bold uppercase tracking-text not-italic">{title}</div>
+            {sub && <div className="font-mono text-11 leading-none text-txt-muted mt-0.5">{sub}</div>}
           </div>
           <IconButton name="x" label={t("close")} className="ml-auto" onClick={onClose} />
         </div>
@@ -857,11 +857,11 @@ export function MhLoadError({
   const t = useToolT(MHWILDS_NS)
   const online = useToolOnline()
   if (!online) {
-    return <Empty icon="alert" title={t("app.offlineTitle")} lead={t("app.offlineLead")} />
+    return <ErrorState title={t("app.offlineTitle")} lead={t("app.offlineLead")} />
   }
   return (
-    <Empty icon="alert" title={title} lead={detail}>
+    <ErrorState title={title} lead={detail}>
       {children}
-    </Empty>
+    </ErrorState>
   )
 }

@@ -75,7 +75,7 @@ export function hpAriaLabel(
  * drawn inside the border box, so the clip never eats it, and it reads as an
  * edge rather than as a shadow.
  */
-const FOCUS_RING = "focus-visible:[box-shadow:inset_0_0_0_2px_var(--accent)]"
+const FOCUS_RING = "focus-inset [--focus-line:var(--accent)]"
 
 /** Press feedback, with the reduced-motion opt-out the system requires. */
 const PRESS = "active:translate-y-px motion-reduce:active:translate-y-0"
@@ -122,8 +122,8 @@ export function BxType({ type, ghost = false, small = false }: { type: string; g
   const L = useBxLabels()
   return (
     <span style={{ ...tyc(tyColor(type)) }}
-      className={cn("cut cut-edge-slant [--cut:3px]", "inline-flex items-center gap-[0.3125rem] font-mono font-semibold uppercase leading-none tracking-[0.06em]",
-        small ? "gap-1 px-[0.3125rem] py-[3px] text-[0.53125rem]" : "px-[0.4375rem] py-1 text-[0.625rem]",
+      className={cn("cut cut-edge-slant [--cut:3px]", "inline-flex items-center gap-[0.3125rem] font-mono font-semibold uppercase leading-none tracking-display",
+        small ? "gap-1 px-[0.3125rem] py-[3px] text-9" : "px-[0.4375rem] py-1 text-10",
         ghost
           ? "border border-solid border-[color-mix(in_srgb,var(--tyc)_40%,transparent)] text-[var(--tyc)] [background:color-mix(in_srgb,var(--tyc)_13%,transparent)]"
           : "text-accent-ink [background:var(--tyc)]")}>
@@ -143,7 +143,7 @@ const CAT_MARK: Record<string, string> = {
 export function BxCat({ cat }: { cat: string }) {
   const L = useBxLabels()
   return (
-    <span className="inline-flex items-center gap-1 font-mono text-[0.53125rem] font-semibold uppercase leading-none tracking-[0.08em] text-txt-muted">
+    <span className="inline-flex items-center gap-1 font-mono text-9 font-semibold uppercase leading-none tracking-caps text-txt-muted">
       <i aria-hidden className={cn("h-[0.4375rem] w-[0.4375rem] flex-none", CAT_MARK[cat] || CAT_MARK.status)} />{L.cat(cat)}
     </span>
   )
@@ -169,7 +169,7 @@ export function BxStatus({ status, long = false }: { status?: string | null; lon
   if (!status) return null
   return (
     <span title={L.statusLong(status)} aria-label={L.statusLong(status)}
-      className={cn("cut [--cut:2px] ", "inline-flex flex-none items-center gap-[3px] px-[0.3125rem] py-[3px] font-mono text-[0.53125rem] font-bold not-italic leading-none tracking-[0.08em]", STATUS_BG[status] || "bg-warn text-accent-ink")}>
+      className={cn("cut [--cut:2px] ", "inline-flex flex-none items-center gap-[3px] px-[0.3125rem] py-[3px] font-mono text-9 font-bold not-italic leading-none tracking-caps", STATUS_BG[status] || "bg-warn text-accent-ink")}>
       {/* Icon-free by design: a burn glyph and a poison glyph are two small
           silhouettes at this size, while two flat colour blocks are told
           apart in peripheral vision. */}
@@ -192,7 +192,7 @@ export function BxStatus({ status, long = false }: { status?: string | null; lon
 export function BxVolatiles({ ids, perish = null }: { ids: string[]; perish?: number | null }) {
   const t = useToolT(BATTLESIM_NS)
   if (!ids.length && perish == null) return null
-  const chip = "flex-none border border-dashed border-[color-mix(in_srgb,var(--tyc)_55%,transparent)] px-1 py-[2px] font-mono text-[0.53125rem] font-bold not-italic uppercase leading-none tracking-[0.06em] text-[var(--tyc)]"
+  const chip = "flex-none border border-dashed border-[color-mix(in_srgb,var(--tyc)_55%,transparent)] px-1 py-[2px] font-mono text-9 font-bold not-italic uppercase leading-none tracking-display text-[var(--tyc)]"
   return (
     <>
       {ids.map((id) => (
@@ -244,9 +244,9 @@ export function BxMeta({ mon, compact = false }: { mon: BxMon; compact?: boolean
   const heldKey = itemStateKey(mon.itemEffect)
   const ability = mon.ability ? L.ability(mon.ability) : null
   if (!held && !gone && !ability && !(mon.tera && mon.teraType)) return null
-  const size = compact ? "text-[0.53125rem]" : "text-[0.5625rem]"
+  const size = compact ? "text-9" : "text-9"
   return (
-    <span className={cn("flex min-w-0 items-center gap-[0.375rem] font-mono font-medium not-italic leading-none tracking-[0.04em] text-txt-dim", size)}>
+    <span className={cn("flex min-w-0 items-center gap-[0.375rem] font-mono font-medium not-italic leading-none tracking-display text-txt-dim", size)}>
       {held && (
         <span className="inline-flex min-w-0 items-center gap-[0.25rem]" title={t("battle.mon.item") + ": " + held}>
           <i aria-hidden className="h-[0.3125rem] w-[0.3125rem] flex-none rotate-45 bg-txt-dim" />
@@ -276,7 +276,7 @@ export function BxMeta({ mon, compact = false }: { mon: BxMon; compact?: boolean
 export function BxBoost({ stat, value }: { stat: string; value: number }) {
   const L = useBxLabels()
   return (
-    <span className={cn("flex-none border border-solid px-[0.3125rem] py-[3px] font-mono text-[0.5625rem] font-bold leading-none tracking-[0.04em]",
+    <span className={cn("flex-none border border-solid px-[0.3125rem] py-[3px] font-mono text-9 font-bold leading-none tracking-display",
       value > 0 ? "border-[color-mix(in_srgb,var(--ok)_45%,transparent)] bg-ok-soft text-ok" : "border-[color-mix(in_srgb,var(--bad)_45%,transparent)] bg-bad-soft text-bad")}>
       {(value > 0 ? "+" : "") + value} {L.boost(stat)}
     </span>
@@ -434,14 +434,14 @@ export function BxHpDeltas({ ledger, compact = false }: { ledger?: LedgerEntry |
     <>
       {seg.hits > 1 && (
         <b title={t("battle.hp.hits", { n: seg.hits })}
-          className="flex-none border border-solid border-[color-mix(in_srgb,var(--bad)_45%,transparent)] bg-bad-soft px-[0.25rem] py-[2px] font-mono text-[0.53125rem] font-bold not-italic leading-none tracking-[0.04em] text-bad">
+          className="flex-none border border-solid border-[color-mix(in_srgb,var(--bad)_45%,transparent)] bg-bad-soft px-[0.25rem] py-[2px] font-mono text-9 font-bold not-italic leading-none tracking-display text-bad">
           ×{seg.hits}
         </b>
       )}
       {seg.deltas.map((d) => (
         <b key={d.i} style={{ animationDelay: `${Math.min(d.i, 6) * 70}ms` }}
-          className={cn("flex-none animate-[bm-hprise_260ms_ease-out_both] font-mono font-bold not-italic leading-none tracking-[0.02em] motion-reduce:animate-none [font-variant-numeric:tabular-nums]",
-            compact ? "text-[0.53125rem]" : "text-[0.59375rem]",
+          className={cn("flex-none animate-[bm-hprise_260ms_ease-out_both] font-mono font-bold not-italic leading-none tracking-text motion-reduce:animate-none [font-variant-numeric:tabular-nums]",
+            compact ? "text-9" : "text-10",
             d.kind === "damage" ? "text-bad" : "text-ok")}>
           {d.kind === "damage" ? "−" : "+"}{d.pct}%
         </b>
@@ -492,7 +492,7 @@ export function BxPlate({ mon, slotTag, foe = false, ghost = null, ledger = null
     <span aria-label={hpAriaLabel(t, mon, pct, showExact)}
       className={cn("inline-flex flex-none items-baseline justify-end gap-[3px] leading-none", showExact ? "min-w-[7ch]" : "min-w-[4.5ch]")}
       style={{ ...BX_PLATE_VOICE, color: mon.fnt ? "var(--muted)" : hpTone(pct) }}>
-      {!mon.fnt && band !== "ok" && <i aria-hidden className="self-center not-italic text-[0.625rem]">▼</i>}
+      {!mon.fnt && band !== "ok" && <i aria-hidden className="self-center not-italic text-10">▼</i>}
       {/* Current big, maximum small — the number that changes is the one
           worth reading at a glance, and it is how Champions sets it. */}
       <b style={{ fontSize: compact ? "15px" : "21px" }}>{mon.fnt ? t("battle.end.ko") : showExact ? mon.hpCur : pct}</b>
@@ -520,7 +520,7 @@ export function BxPlate({ mon, slotTag, foe = false, ghost = null, ledger = null
       )}>
       <span className="relative flex-none">
         <BxSprite mon={mon} size={compact ? 30 : 40} />
-        {mon.fnt && <b className="absolute inset-0 grid place-items-center font-display text-[0.75rem] font-extrabold leading-none tracking-[0.06em] text-bad">{t("battle.end.ko")}</b>}
+        {mon.fnt && <b className="absolute inset-0 grid place-items-center font-display text-12 font-extrabold leading-none tracking-display text-bad">{t("battle.end.ko")}</b>}
       </span>
       {/* The reading order is the reference's: WHO, then the bar, then the
           number, then everything else. The status pill rides the name row
@@ -533,14 +533,14 @@ export function BxPlate({ mon, slotTag, foe = false, ghost = null, ledger = null
           only thing competing with the name. */}
       <span className="grid min-w-0 flex-1 gap-[0.3125rem]">
         <span className="flex min-w-0 items-center gap-[0.375rem]">
-          {slotTag && <b className={cn("flex-none border border-solid px-[0.3125rem] py-[2px] font-mono text-[0.5rem] font-bold not-italic leading-none tracking-[0.1em]", foe ? "border-[color-mix(in_srgb,var(--bad)_45%,transparent)] bg-bad-soft text-bad" : "border-accent-line bg-accent-soft text-accent-bright")}>{slotTag}</b>}
+          {slotTag && <b className={cn("flex-none border border-solid px-[0.3125rem] py-[2px] font-mono text-8 font-bold not-italic leading-none tracking-caps", foe ? "border-[color-mix(in_srgb,var(--bad)_45%,transparent)] bg-bad-soft text-bad" : "border-accent-line bg-accent-soft text-accent-bright")}>{slotTag}</b>}
           {mon.tera && mon.teraType && <BxTera type={mon.teraType} size=".78em" />}
           {/* The name carries the plate voice too — it is the half of the
               Champions nameplate the eye actually reads as "that game". */}
-          <span className={cn("min-w-0 truncate leading-none", compact ? "text-[0.78125rem]" : "text-[0.90625rem]")} style={BX_PLATE_VOICE}>{mon.name}</span>
-          {gender && <i aria-hidden title={mon.gender} className={cn("flex-none not-italic leading-none", compact ? "text-[0.65625rem]" : "text-[0.71875rem]", mon.gender === "F" ? "text-[#f95587]" : "text-[#6390f0]")}>{gender}</i>}
+          <span className={cn("min-w-0 truncate leading-none", compact ? "text-13" : "text-15")} style={BX_PLATE_VOICE}>{mon.name}</span>
+          {gender && <i aria-hidden title={mon.gender} className={cn("flex-none not-italic leading-none", compact ? "text-11" : "text-12", mon.gender === "F" ? "text-[#f95587]" : "text-[#6390f0]")}>{gender}</i>}
           {!compact && mon.level != null && (
-            <span className="flex-none font-mono text-[0.5625rem] font-semibold not-italic leading-none tracking-[0.04em] text-txt-dim [font-variant-numeric:tabular-nums]">{t("battle.mon.level", { level: mon.level })}</span>
+            <span className="flex-none font-mono text-9 font-semibold not-italic leading-none tracking-display text-txt-dim [font-variant-numeric:tabular-nums]">{t("battle.mon.level", { level: mon.level })}</span>
           )}
           <span className="ml-auto flex flex-none items-center gap-[0.375rem]">
             <BxStatus status={mon.status} />
@@ -558,31 +558,31 @@ export function BxPlate({ mon, slotTag, foe = false, ghost = null, ledger = null
         {!compact && (
           <span className="flex min-h-[1.375rem] min-w-0 items-center gap-[0.3125rem]">
             {ghost ? (
-              <span className="flex min-w-0 items-center gap-[0.375rem] font-mono text-[0.6875rem] font-bold leading-none text-warn">
+              <span className="flex min-w-0 items-center gap-[0.375rem] font-mono text-11 font-bold leading-none text-warn">
                 <Icon name="target" size={11} /><b>−{ghost.min}–{ghost.max}%</b>
-                {ghost.ko && <i className={cn("px-[0.3125rem] py-[3px] font-mono text-[0.5625rem] font-bold not-italic uppercase leading-none tracking-[0.06em] text-accent-ink", ghost.ko.cls === "sure" ? "bg-bad" : "bg-warn")}>{ghost.ko.t}</i>}
+                {ghost.ko && <i className={cn("px-[0.3125rem] py-[3px] font-mono text-9 font-bold not-italic uppercase leading-none tracking-display text-accent-ink", ghost.ko.cls === "sure" ? "bg-bad" : "bg-warn")}>{ghost.ko.t}</i>}
               </span>
             ) : (
               <BxHpDeltas ledger={ledger} />
             )}
             {!mon.fnt && band === "critical" && (
-              <b className="flex-none bg-bad px-[0.3125rem] py-[3px] font-mono text-[0.53125rem] font-bold uppercase leading-none tracking-[0.08em] text-accent-ink">{t("battle.hp.critical")}</b>
+              <b className="flex-none bg-bad px-[0.3125rem] py-[3px] font-mono text-9 font-bold uppercase leading-none tracking-caps text-accent-ink">{t("battle.hp.critical")}</b>
             )}
             <span className="ml-auto">{readout}</span>
           </span>
         )}
 
         {compact && ghost && (
-          <span className="flex min-h-[1rem] items-center gap-[0.375rem] font-mono text-[0.6875rem] font-bold leading-none text-warn">
+          <span className="flex min-h-[1rem] items-center gap-[0.375rem] font-mono text-11 font-bold leading-none text-warn">
             <Icon name="target" size={11} /><b>−{ghost.min}–{ghost.max}%</b>
-            {ghost.ko && <i className={cn("px-[0.3125rem] py-[3px] font-mono text-[0.5625rem] font-bold not-italic uppercase leading-none tracking-[0.06em] text-accent-ink", ghost.ko.cls === "sure" ? "bg-bad" : "bg-warn")}>{ghost.ko.t}</i>}
+            {ghost.ko && <i className={cn("px-[0.3125rem] py-[3px] font-mono text-9 font-bold not-italic uppercase leading-none tracking-display text-accent-ink", ghost.ko.cls === "sure" ? "bg-bad" : "bg-warn")}>{ghost.ko.t}</i>}
           </span>
         )}
 
         {!ghost && (
           <span className="flex min-h-[1rem] flex-wrap items-center gap-[0.3125rem]">
             {compact && <BxHpDeltas ledger={ledger} compact />}
-            {compact && !mon.fnt && band === "critical" && <b className="bg-bad px-[0.3125rem] py-[3px] font-mono text-[0.53125rem] font-bold uppercase leading-none tracking-[0.08em] text-accent-ink">{t("battle.hp.critical")}</b>}
+            {compact && !mon.fnt && band === "critical" && <b className="bg-bad px-[0.3125rem] py-[3px] font-mono text-9 font-bold uppercase leading-none tracking-caps text-accent-ink">{t("battle.hp.critical")}</b>}
             <BxTypeRow types={types} small />
             <BxVolatiles ids={volatiles} perish={perish} />
             {boosts.map(([s, v]) => <BxBoost key={s} stat={s} value={v} />)}
@@ -612,28 +612,28 @@ export function BxKey({ move, hotkey, target = null, selected = false, disabled 
     <button type="button" disabled={off} onClick={off ? undefined : onClick} title={why} aria-pressed={selected || undefined}
       onMouseEnter={onHover} onMouseLeave={onLeave} onFocus={onHover} onBlur={onLeave}
       style={{ ...tyc(tyColor(move.type)) }}
-      className={cn("cut-tag cut-tag-edge [--cut-tag:var(--cut,0.625rem)] [--cut-line:var(--line)]", BSIM_FOCUS_CUT, FOCUS_RING, "relative flex min-h-[3.25rem] w-full min-w-0 items-center gap-[0.5625rem] border border-solid border-line border-l-[3px] border-l-[var(--tyc)] bg-panel px-[0.625rem] py-2 text-left text-txt transition-[background,border-color,transform] duration-[140ms]",
+      className={cn("cut-tag cut-tag-edge [--cut-tag:var(--cut,0.625rem)] [--cut-line:var(--line)] focus-edge", BSIM_FOCUS_CUT, FOCUS_RING, "relative flex min-h-[3.25rem] w-full min-w-0 items-center gap-[0.5625rem] border border-solid border-line border-l-[3px] border-l-[var(--tyc)] bg-panel px-[0.625rem] py-2 text-left text-txt transition-[background,border-color,transform] duration-[140ms]",
         "hover:-translate-y-px hover:border-[color-mix(in_srgb,var(--tyc)_55%,var(--line))] hover:bg-panel-2 motion-reduce:hover:translate-y-0 active:translate-y-px motion-reduce:active:translate-y-0",
         selected && "border-accent [--cut-line:var(--accent)] bg-accent-soft",
         off && "cursor-not-allowed opacity-50 hover:translate-y-0 hover:border-line hover:bg-panel",
       )}>
       {hotkey != null && <BxKbd>{hotkey}</BxKbd>}
       <span className="grid min-w-0 flex-1 gap-[0.3125rem]">
-        <span className="flex items-center gap-[0.375rem] font-display text-[0.8125rem] font-bold uppercase leading-[1.05] tracking-[0.03em]">
+        <span className="flex items-center gap-[0.375rem] font-display text-13 font-bold uppercase leading-[1.05] tracking-text">
           <span className="min-w-0 truncate">{L.move(move.name)}</span>
-          {tera && <b className="flex-none border border-solid border-[color-mix(in_srgb,var(--accent)_50%,transparent)] px-[3px] py-px font-mono text-[0.46875rem] not-italic tracking-[0.08em] text-accent-bright">TERA</b>}
+          {tera && <b className="flex-none border border-solid border-[color-mix(in_srgb,var(--accent)_50%,transparent)] px-[3px] py-px font-mono text-[0.46875rem] not-italic tracking-caps text-accent-bright">TERA</b>}
         </span>
         <span className="flex flex-wrap items-center gap-[0.4375rem]">
           <BxType type={move.type} small /><BxCat cat={move.cat} />
-          {move.spread && <i className="border border-dashed border-line-2 px-1 py-[2px] font-mono text-[0.53125rem] font-semibold not-italic leading-none tracking-[0.08em] text-txt-dim">{move.spread === "all" ? t("bx.spreadAllTag") : t("bx.spreadTag")}</i>}
-          {(move.prio ?? 0) > 0 && <i className="border border-dashed border-[color-mix(in_srgb,var(--ok)_45%,transparent)] px-1 py-[2px] font-mono text-[0.53125rem] font-semibold not-italic leading-none tracking-[0.08em] text-ok">+{move.prio}</i>}
-          {why && <i className="border border-solid border-[color-mix(in_srgb,var(--bad)_45%,transparent)] bg-bad-soft px-1 py-[2px] font-mono text-[0.53125rem] font-bold not-italic uppercase leading-none tracking-[0.08em] text-bad">{why}</i>}
+          {move.spread && <i className="border border-dashed border-line-2 px-1 py-[2px] font-mono text-9 font-semibold not-italic leading-none tracking-caps text-txt-dim">{move.spread === "all" ? t("bx.spreadAllTag") : t("bx.spreadTag")}</i>}
+          {(move.prio ?? 0) > 0 && <i className="border border-dashed border-[color-mix(in_srgb,var(--ok)_45%,transparent)] px-1 py-[2px] font-mono text-9 font-semibold not-italic leading-none tracking-caps text-ok">+{move.prio}</i>}
+          {why && <i className="border border-solid border-[color-mix(in_srgb,var(--bad)_45%,transparent)] bg-bad-soft px-1 py-[2px] font-mono text-9 font-bold not-italic uppercase leading-none tracking-caps text-bad">{why}</i>}
         </span>
       </span>
       <span className="grid flex-none justify-items-end gap-1">
-        {eff && <b className={cn("px-[0.3125rem] py-[3px] font-mono text-[0.53125rem] font-bold uppercase leading-none tracking-[0.06em]",
+        {eff && <b className={cn("px-[0.3125rem] py-[3px] font-mono text-9 font-bold uppercase leading-none tracking-display",
           eff.cls === "super" ? "bg-ok text-accent-ink" : eff.cls === "immune" ? "bg-txt-dim text-accent-ink" : "border border-solid border-line-2 bg-panel-2 text-txt-muted")}>{L.eff(eff.key)}</b>}
-        <span className="inline-flex items-center gap-[0.3125rem] font-mono text-[0.59375rem] font-semibold leading-none text-txt-dim">
+        <span className="inline-flex items-center gap-[0.3125rem] font-mono text-10 font-semibold leading-none text-txt-dim">
           <i className="h-1 w-[1.875rem] overflow-hidden border border-solid border-line bg-base"><b className="block h-full bg-accent" style={{ width: (move.pp / Math.max(1, move.maxpp)) * 100 + "%" }} /></i>
           {move.pp}/{move.maxpp}
         </span>
@@ -652,7 +652,7 @@ export function BxBench({ mon, hotkey, disabled = false, reserved = false, reaso
   const why = reason ?? (mon.fnt ? t("battle.dock.fainted") : undefined)
   return (
     <button type="button" disabled={off} onClick={onClick} title={why} aria-pressed={reserved || undefined}
-      className={cn("cut-tag cut-tag-edge [--cut-tag:var(--cut,0.625rem)] [--cut-line:var(--line)]", BSIM_FOCUS_CUT, FOCUS_RING, PRESS, "flex min-h-[3.25rem] w-full min-w-0 items-center gap-[0.5625rem] border border-solid border-line bg-panel px-[0.625rem] py-[0.4375rem] text-left text-txt transition-[background,border-color,transform] duration-[140ms]",
+      className={cn("cut-tag cut-tag-edge [--cut-tag:var(--cut,0.625rem)] [--cut-line:var(--line)] focus-edge", BSIM_FOCUS_CUT, FOCUS_RING, PRESS, "flex min-h-[3.25rem] w-full min-w-0 items-center gap-[0.5625rem] border border-solid border-line bg-panel px-[0.625rem] py-[0.4375rem] text-left text-txt transition-[background,border-color,transform] duration-[140ms]",
         "hover:border-accent-line hover:bg-panel-2 disabled:cursor-not-allowed disabled:hover:border-line disabled:hover:bg-panel",
         // KO and "currently on the field" are the two states a player scans
         // this row for, and neither was legible: a fainted card was merely
@@ -665,7 +665,7 @@ export function BxBench({ mon, hotkey, disabled = false, reserved = false, reaso
       {hotkey != null && <BxKbd>{hotkey}</BxKbd>}
       <span className="relative flex-none">
         <BxSprite mon={mon} size={34} />
-        {mon.fnt && <b className="absolute inset-0 grid place-items-center font-display text-[0.6875rem] font-extrabold leading-none tracking-[0.06em] text-bad">{t("battle.end.ko")}</b>}
+        {mon.fnt && <b className="absolute inset-0 grid place-items-center font-display text-11 font-extrabold leading-none tracking-display text-bad">{t("battle.end.ko")}</b>}
       </span>
       <span className="grid min-w-0 flex-1 gap-1">
         {/* THE HP READOUT SITS ON THE NAME ROW, NOT BESIDE THE BAR.
@@ -675,10 +675,10 @@ export function BxBench({ mon, hotkey, disabled = false, reserved = false, reaso
             to tell 100% from 60%. The number is a fixed width and the bar is
             the elastic part, so the number moves up to the row that already
             truncates and the bar takes the full width underneath. */}
-        <span className="flex min-w-0 items-center gap-[0.375rem] font-display text-[0.78125rem] font-bold uppercase leading-none tracking-[0.03em]">
+        <span className="flex min-w-0 items-center gap-[0.375rem] font-display text-13 font-bold uppercase leading-none tracking-text">
           <span className="min-w-0 truncate">{mon.name}</span><BxStatus status={mon.status} />
-          {reserved && <i className="flex-none font-mono text-[0.5rem] font-bold not-italic leading-none tracking-[0.1em] text-accent-bright">{t("bx.chosen")}</i>}
-          {why && !mon.fnt && <i className="flex-none border border-solid border-line-2 px-1 py-[2px] font-mono text-[0.5rem] font-semibold not-italic uppercase leading-none tracking-[0.08em] text-txt-dim">{why}</i>}
+          {reserved && <i className="flex-none font-mono text-8 font-bold not-italic leading-none tracking-caps text-accent-bright">{t("bx.chosen")}</i>}
+          {why && !mon.fnt && <i className="flex-none border border-solid border-line-2 px-1 py-[2px] font-mono text-8 font-semibold not-italic uppercase leading-none tracking-caps text-txt-dim">{why}</i>}
           <span aria-label={hpAriaLabel(t, mon, pct, true)} className="ml-auto flex-none leading-none" style={{ ...BX_PLATE_VOICE, color: mon.fnt ? "var(--muted)" : hpTone(pct), fontSize: "11px" }}>{mon.fnt ? t("battle.end.ko") : mon.hpCur != null && mon.hpMax != null ? `${mon.hpCur}/${mon.hpMax}` : pct + "%"}</span>
         </span>
         {/* `BxHp`, not a bar of its own. The hand-rolled one here carried the
@@ -695,7 +695,7 @@ export function BxBench({ mon, hotkey, disabled = false, reserved = false, reaso
 }
 
 /* ── Mechanic buttons (tera + the others share one shape) ────────────────── */
-const MECH_BTN = cn("cut cut-edge-slant [--cut-line:var(--line-2)] [--cut:4px]", BSIM_FOCUS_CUT, FOCUS_RING, PRESS, "inline-flex h-8 items-center gap-2 border border-solid border-line-2 bg-panel px-3 font-mono text-[0.65625rem] font-semibold uppercase leading-none tracking-[0.06em] text-txt-muted transition-[border-color,color,background] duration-[140ms]",
+const MECH_BTN = cn("cut cut-edge-slant [--cut-line:var(--line-2)] [--cut:4px]", BSIM_FOCUS_CUT, FOCUS_RING, PRESS, "inline-flex h-8 items-center gap-2 border border-solid border-line-2 bg-panel px-3 font-mono text-11 font-semibold uppercase leading-none tracking-display text-txt-muted transition-[border-color,color,background] duration-[140ms]",
   "hover:border-[color-mix(in_srgb,var(--tyc)_60%,transparent)] hover:text-txt disabled:cursor-not-allowed disabled:opacity-45")
 const MECH_ARMED = "border-[var(--tyc)] [--cut-line:var(--tyc)] text-txt [background:color-mix(in_srgb,var(--tyc)_14%,var(--panel))]"
 
@@ -745,7 +745,7 @@ export function BxRing({ sec, max = 45, size = 50, label }: { sec: number; max?:
           strokeDasharray={c} strokeDashoffset={c * (1 - frac)} transform={`rotate(-90 ${size / 2} ${size / 2})`}
           className="motion-reduce:[transition:none]" style={{ transition: "stroke-dashoffset 1s linear, stroke .3s" }} />
       </svg>
-      <b aria-hidden className={cn("font-mono font-bold leading-none", size < 40 ? "text-[0.6875rem]" : "text-[0.8125rem]", low && "animate-[bm-blink_1s_steps(2)_infinite] text-bad motion-reduce:animate-none")}>{sec}</b>
+      <b aria-hidden className={cn("font-mono font-bold leading-none", size < 40 ? "text-11" : "text-13", low && "animate-[bm-blink_1s_steps(2)_infinite] text-bad motion-reduce:animate-none")}>{sec}</b>
       <span className="sr-only" aria-live="polite">{announce}</span>
     </span>
   )
@@ -757,7 +757,7 @@ export function BxTick({ ev }: { ev: BxTickEv }) {
   if (ev.turn != null) {
     return (
       <div className="flex items-center gap-[0.625rem] pb-1 pt-[0.625rem]">
-        <span className="flex-none font-mono text-[0.6875rem] font-extrabold leading-none tracking-[0.14em] text-accent-bright">T{ev.turn}</span>
+        <span className="flex-none font-mono text-11 font-extrabold leading-none tracking-caps-wide text-accent-bright">T{ev.turn}</span>
         <i className="h-px flex-1 bg-[linear-gradient(90deg,var(--accent-line),transparent)]" />
       </div>
     )
@@ -765,7 +765,7 @@ export function BxTick({ ev }: { ev: BxTickEv }) {
   if (ev.kind === "sys") {
     return (
       <div className="border-l-2 border-solid border-line-2 py-[0.3125rem] pl-[0.625rem] pr-2">
-        <span className="font-body text-[0.78125rem] italic leading-[1.45] text-txt-dim" dangerouslySetInnerHTML={{ __html: sanitizeHtml(ev.txt || "") }} />
+        <span className="font-body text-13 italic leading-[1.45] text-txt-dim" dangerouslySetInnerHTML={{ __html: sanitizeHtml(ev.txt || "") }} />
       </div>
     )
   }
@@ -773,12 +773,12 @@ export function BxTick({ ev }: { ev: BxTickEv }) {
   return (
     <div style={tyc(c)} className={cn("relative flex min-w-0 items-baseline gap-2 border-l-2 border-solid border-l-[var(--tyc)] bg-[color-mix(in_srgb,var(--panel)_70%,transparent)] py-[0.3125rem] pl-[0.625rem] pr-2",
       ev.who === "foe" && "border-l-[color-mix(in_srgb,var(--tyc)_70%,var(--bad))]", ev.crit && "bg-[color-mix(in_srgb,var(--warn)_8%,var(--panel))]")}>
-      <span className="min-w-0 font-body text-[0.78125rem] leading-[1.45] text-txt-muted [&_b]:font-semibold [&_b]:text-txt" dangerouslySetInnerHTML={{ __html: sanitizeHtml(ev.txt || "") }} />
+      <span className="min-w-0 font-body text-13 leading-[1.45] text-txt-muted [&_b]:font-semibold [&_b]:text-txt" dangerouslySetInnerHTML={{ __html: sanitizeHtml(ev.txt || "") }} />
       {(ev.dmg || ev.eff) && (
         <span className="ml-auto inline-flex flex-none gap-1">
-          {ev.dmg && <b className="bg-bad-soft px-1 py-[3px] font-mono text-[0.625rem] font-bold leading-none text-bad">{ev.dmg}</b>}
-          {ev.eff === "super" && <b className="font-mono text-[0.53125rem] font-bold leading-[1.2] tracking-[0.06em] text-ok">{t("bx.effective")}</b>}
-          {ev.eff === "weak" && <b className="font-mono text-[0.53125rem] font-semibold leading-[1.2] text-txt-dim">{t("bx.resisted")}</b>}
+          {ev.dmg && <b className="bg-bad-soft px-1 py-[3px] font-mono text-10 font-bold leading-none text-bad">{ev.dmg}</b>}
+          {ev.eff === "super" && <b className="font-mono text-9 font-bold leading-[1.2] tracking-display text-ok">{t("bx.effective")}</b>}
+          {ev.eff === "weak" && <b className="font-mono text-9 font-semibold leading-[1.2] text-txt-dim">{t("bx.resisted")}</b>}
         </span>
       )}
     </div>
@@ -908,7 +908,7 @@ export function BxLog({ log, className, filters = true, limit = VISIBLE_TICK_LIM
             ]} />
           {groups.length > 1 && (
             <button type="button" onClick={collapsePrevious} title={t("log.collapsePrevious")}
-              className={cn(BSIM_FOCUS, "ml-auto h-8 border border-solid border-line-2 bg-panel px-2 font-mono text-[0.625rem] uppercase leading-none tracking-[0.06em] text-txt-dim transition-colors duration-[140ms] hover:text-txt")}>
+              className={cn(BSIM_FOCUS, "ml-auto h-8 border border-solid border-line-2 bg-panel px-2 font-mono text-10 uppercase leading-none tracking-display text-txt-dim transition-colors duration-[140ms] hover:text-txt")}>
               {t("log.collapsePrevious")}
             </button>
           )}
@@ -916,7 +916,7 @@ export function BxLog({ log, className, filters = true, limit = VISIBLE_TICK_LIM
       )}
       {log.length > limit && !showAll && (
         <button type="button" onClick={() => setShowAll(true)}
-          className={cn(BSIM_FOCUS, "w-full shrink-0 border-b border-solid border-line bg-base py-[0.375rem] font-mono text-[0.65625rem] text-txt-muted transition-colors duration-[140ms] hover:text-txt")}>
+          className={cn(BSIM_FOCUS, "w-full shrink-0 border-b border-solid border-line bg-base py-[0.375rem] font-mono text-11 text-txt-muted transition-colors duration-[140ms] hover:text-txt")}>
           {t("log.showAll", { count: log.length })}
         </button>
       )}
@@ -930,7 +930,7 @@ export function BxLog({ log, className, filters = true, limit = VISIBLE_TICK_LIM
               {group.turn > 0 && (
                 <button type="button" onClick={() => toggleTurn(group.turn)} aria-expanded={!isCollapsed}
                   aria-label={isCollapsed ? t("battle.log.expand", { turn: group.turn }) : t("battle.log.collapse", { turn: group.turn })}
-                  className={cn(BSIM_FOCUS, "sticky top-0 z-[1] flex min-h-8 w-full items-center gap-[0.625rem] bg-panel pb-[3px] pt-[0.4375rem] text-left font-mono text-[0.6875rem] font-extrabold leading-none tracking-[0.14em] focus-visible:outline-offset-[-3px]", isActive ? "text-txt" : "text-accent-bright")}>
+                  className={cn(BSIM_FOCUS, "sticky top-0 z-[1] flex min-h-8 w-full items-center gap-[0.625rem] bg-panel pb-[3px] pt-[0.4375rem] text-left font-mono text-11 font-extrabold leading-none tracking-caps-wide focus-visible:outline-offset-[-3px]", isActive ? "text-txt" : "text-accent-bright")}>
                   <span aria-hidden>{isCollapsed ? "▸" : "▾"}</span>
                   <span>T{group.turn}</span>
                   {isCollapsed && <span className="font-normal text-txt-dim">{t("log.events", { count: group.events.length })}</span>}
@@ -941,7 +941,7 @@ export function BxLog({ log, className, filters = true, limit = VISIBLE_TICK_LIM
             </div>
           )
         })}
-        {groups.length === 0 && <p className="py-4 text-center font-mono text-[0.6875rem] text-txt-dim">{t("log.empty")}</p>}
+        {groups.length === 0 && <p className="py-4 text-center font-mono text-11 text-txt-dim">{t("log.empty")}</p>}
       </div>
 
       {/* Scrolling up to re-read something stops the pane following the battle,
@@ -952,7 +952,7 @@ export function BxLog({ log, className, filters = true, limit = VISIBLE_TICK_LIM
         // as the "show all" control at its head, and a shape that cannot end up
         // over a line the reader is in the middle of.
         <button type="button" onClick={jumpToLatest}
-          className={cn(BSIM_FOCUS, "flex h-7 w-full shrink-0 items-center justify-center gap-[0.375rem] border-t border-solid border-accent-line bg-accent-soft font-mono text-[0.625rem] font-semibold uppercase leading-none tracking-[0.08em] text-accent-bright transition-colors duration-[140ms] hover:bg-accent hover:text-accent-ink")}>
+          className={cn(BSIM_FOCUS, "flex h-7 w-full shrink-0 items-center justify-center gap-[0.375rem] border-t border-solid border-accent-line bg-accent-soft font-mono text-10 font-semibold uppercase leading-none tracking-caps text-accent-bright transition-colors duration-[140ms] hover:bg-accent hover:text-accent-ink")}>
           <Icon name="chevronDown" size={13} />
           {t("log.jumpLatest")}
         </button>
@@ -976,13 +976,13 @@ export function BxScore({ name, handle, rating, av, team = [], right = false, ta
   return (
     <div className={cn("flex min-w-0 items-center gap-[0.625rem]", right && "flex-row-reverse text-right", compact && "gap-2")}>
       <span
-        className={cn("cut-tag cut-tag-edge [--cut-tag:8px] ", "grid flex-none place-items-center border border-solid font-display font-extrabold leading-none tracking-[0.04em]", compact ? "h-8 w-8 text-[0.75rem]" : "h-9 w-9 text-[0.8125rem]",
+        className={cn("cut-tag cut-tag-edge [--cut-tag:8px] ", "grid flex-none place-items-center border border-solid font-display font-extrabold leading-none tracking-display", compact ? "h-8 w-8 text-12" : "h-9 w-9 text-13",
           isFoe ? "border-[color-mix(in_srgb,var(--bad)_45%,transparent)] [--cut-line:color-mix(in_srgb,var(--bad)_45%,transparent)] bg-bad-soft text-bad" : "border-accent-line [--cut-line:var(--accent-line)] bg-accent-soft text-accent-bright")}>{av}</span>
       <span className="grid min-w-0 gap-[2px]">
-        <b className={cn("flex min-w-0 items-center gap-[0.375rem] font-display font-bold uppercase leading-none tracking-[0.04em]", compact ? "text-[0.78125rem]" : "text-[0.90625rem]", right && "flex-row-reverse")}>
-          <span className="min-w-0 truncate">{name}</span>{tag && <i className={cn("flex-none px-[0.3125rem] py-[2px] font-mono text-[0.5rem] font-bold not-italic uppercase leading-none tracking-[0.12em]", isFoe ? "bg-bad text-accent-ink" : "bg-accent text-accent-ink")}>{tag}</i>}
+        <b className={cn("flex min-w-0 items-center gap-[0.375rem] font-display font-bold uppercase leading-none tracking-display", compact ? "text-13" : "text-15", right && "flex-row-reverse")}>
+          <span className="min-w-0 truncate">{name}</span>{tag && <i className={cn("flex-none px-[0.3125rem] py-[2px] font-mono text-8 font-bold not-italic uppercase leading-none tracking-caps-wide", isFoe ? "bg-bad text-accent-ink" : "bg-accent text-accent-ink")}>{tag}</i>}
         </b>
-        {!compact && (handle || rating != null) && <small className="truncate font-mono text-[0.625rem] font-medium leading-[1.2] tracking-[0.04em] text-txt-dim">{handle ? handle + (rating != null ? " · " : "") : ""}{rating}</small>}
+        {!compact && (handle || rating != null) && <small className="truncate font-mono text-10 font-medium leading-[1.2] tracking-display text-txt-dim">{handle ? handle + (rating != null ? " · " : "") : ""}{rating}</small>}
       </span>
       {team.length > 0 && (
         <span className={cn("flex flex-none gap-1", right ? "ml-0 mr-1" : "ml-1")} title={t("battle.score.alive", { alive, total: team.length })}>
@@ -1001,21 +1001,21 @@ export function BxOrder({ slots }: { slots: OrderSlot[] }) {
   if (!order.length) return null
   return (
     <div className="flex min-w-0 flex-wrap items-center gap-[0.625rem] py-[0.4375rem]">
-      <span className="inline-flex flex-none items-center gap-[0.3125rem] font-mono text-[0.59375rem] font-semibold uppercase leading-none tracking-[0.12em] text-txt-dim">
+      <span className="inline-flex flex-none items-center gap-[0.3125rem] font-mono text-10 font-semibold uppercase leading-none tracking-caps-wide text-txt-dim">
         <Icon name="trending" size={12} />{t("bx.orderProjected")}
       </span>
       <span className="flex min-w-0 flex-wrap gap-[0.375rem]">
         {order.map((s, i) => (
           <span key={s.side + s.idx}
             className={cn("cut cut-edge-slant [--cut:4px] ", "inline-flex items-center gap-[0.375rem] border border-solid bg-panel py-[3px] pl-1 pr-2", s.side === "foe" ? "border-[color-mix(in_srgb,var(--bad)_30%,var(--line))]" : "border-line")}>
-            <b className={cn("font-mono text-[0.59375rem] font-extrabold leading-none", s.side === "foe" ? "text-bad" : "text-accent-bright")}>{i + 1}</b>
+            <b className={cn("font-mono text-10 font-extrabold leading-none", s.side === "foe" ? "text-bad" : "text-accent-bright")}>{i + 1}</b>
             <BxSprite mon={s.mon} size={22} />
-            <span className="whitespace-nowrap font-body text-[0.65625rem] font-semibold leading-none text-txt-muted">{s.mon.name}</span>
-            <span className="font-mono text-[0.59375rem] font-semibold leading-none text-txt-dim">{s.spe}</span>
+            <span className="whitespace-nowrap font-body text-11 font-semibold leading-none text-txt-muted">{s.mon.name}</span>
+            <span className="font-mono text-10 font-semibold leading-none text-txt-dim">{s.spe}</span>
           </span>
         ))}
       </span>
-      <span className="ml-auto flex-none font-mono text-[0.59375rem] leading-none text-txt-dim">{t("bx.priorityNote")}</span>
+      <span className="ml-auto flex-none font-mono text-10 leading-none text-txt-dim">{t("bx.priorityNote")}</span>
     </div>
   )
 }
@@ -1025,10 +1025,10 @@ export function BxField({ icon = "sun", name, turns, tone, side }: { icon?: Para
   const t = useToolT(BATTLESIM_NS)
   return (
     <span style={tone ? tyc(tone) : undefined} title={side ? `${side === "foe" ? t("battle.foe") : t("battle.you")} · ${name}` : name}
-      className="inline-flex max-w-full items-center gap-[0.3125rem] whitespace-nowrap border border-solid border-[color-mix(in_srgb,var(--tyc,var(--line-2))_45%,transparent)] bg-[color-mix(in_srgb,var(--tyc,var(--panel))_10%,var(--panel))] px-2 py-1 font-mono text-[0.59375rem] font-semibold uppercase leading-none tracking-[0.06em] text-[var(--tyc,var(--muted))]">
+      className="inline-flex max-w-full items-center gap-[0.3125rem] whitespace-nowrap border border-solid border-[color-mix(in_srgb,var(--tyc,var(--line-2))_45%,transparent)] bg-[color-mix(in_srgb,var(--tyc,var(--panel))_10%,var(--panel))] px-2 py-1 font-mono text-10 font-semibold uppercase leading-none tracking-display text-[var(--tyc,var(--muted))]">
       {side && <i aria-hidden className="not-italic">{side === "foe" ? "▲" : "▼"}</i>}
       {side && <span className="sr-only">{side === "foe" ? t("battle.foe") : t("battle.you")}</span>}
-      <Icon name={icon} size={13} /><span className="truncate">{name}</span>{turns != null && <b className="font-mono text-[0.5625rem] font-bold leading-none opacity-75">{turns}</b>}
+      <Icon name={icon} size={13} /><span className="truncate">{name}</span>{turns != null && <b className="font-mono text-9 font-bold leading-none opacity-75">{turns}</b>}
     </span>
   )
 }
@@ -1046,25 +1046,25 @@ export function BxSpark({ data, w = 220, h = 40 }: { data: number[]; w?: number;
         <path d={`${path} L${w},${h} L0,${h} Z`} fill="var(--accent-soft)" stroke="none" />
         <path d={path} fill="none" stroke="var(--accent)" strokeWidth="2" />
       </svg>
-      <b className="flex-none font-mono text-[0.8125rem] font-bold leading-none" style={{ color: last >= 50 ? "var(--ok)" : "var(--bad)" }}>{last}%</b>
+      <b className="flex-none font-mono text-13 font-bold leading-none" style={{ color: last >= 50 ? "var(--ok)" : "var(--bad)" }}>{last}%</b>
     </span>
   )
 }
 
 /* ── Keyboard hint chip ──────────────────────────────────────────────────── */
 export function BxKbd({ children }: { children: React.ReactNode }) {
-  return <kbd className="grid h-[1.125rem] min-w-[1.125rem] flex-none place-items-center border border-solid border-line-2 bg-base px-1 font-mono text-[0.625rem] font-semibold not-italic leading-none text-txt-muted">{children}</kbd>
+  return <kbd className="grid h-[1.125rem] min-w-[1.125rem] flex-none place-items-center border border-solid border-line-2 bg-base px-1 font-mono text-10 font-semibold not-italic leading-none text-txt-muted">{children}</kbd>
 }
 export function BxKbdHint({ k, label }: { k: React.ReactNode; label: React.ReactNode }) {
   return (
-    <span className="inline-flex items-center gap-[0.3125rem] font-mono text-[0.59375rem] font-medium leading-none tracking-[0.04em] text-txt-dim">
+    <span className="inline-flex items-center gap-[0.3125rem] font-mono text-10 font-medium leading-none tracking-display text-txt-dim">
       <BxKbd>{k}</BxKbd>{label}
     </span>
   )
 }
 
 /* ── Plan chip (queued order) ────────────────────────────────────────────── */
-const SLOTTAG = "flex-none border border-solid border-accent-line bg-accent-soft px-[0.3125rem] py-[3px] font-mono text-[0.5625rem] font-bold not-italic leading-none tracking-[0.08em] text-accent-bright"
+const SLOTTAG = "flex-none border border-solid border-accent-line bg-accent-soft px-[0.3125rem] py-[3px] font-mono text-9 font-bold not-italic leading-none tracking-caps text-accent-bright"
 export type BxPlanAction =
   | { kind: "move"; move: { name: string; type?: string }; target?: { spread?: string } | null; targetName?: string; tera?: boolean; mech?: string }
   | { kind: "switch"; toName: string }
@@ -1086,7 +1086,7 @@ export function BxPlan({ tag, action, onClear, hint, active = false, onSelect, s
     return (
       <div className={cn("cut cut-edge-slant [--cut-line:var(--line-2)] [--cut:4px] inline-flex min-h-8 min-w-0 items-center gap-[0.4375rem] border border-dashed border-line-2 bg-panel px-[0.5625rem]", active && "border-accent-line [--cut-line:var(--accent-line)] bg-accent-soft")}>
         <b className={SLOTTAG}>{tag}</b>
-        <Body {...bodyProps} className={cn("min-w-0 truncate border-0 bg-transparent py-[0.6875rem] pl-0 pr-0 text-left font-mono text-[0.625rem] font-medium leading-none tracking-[0.04em]", active ? "text-accent-bright" : "text-txt-dim", onSelect && cn(BSIM_FOCUS, "focus-visible:outline-offset-[-1px]"))}>{hint || t("bx.noOrder")}</Body>
+        <Body {...bodyProps} className={cn("min-w-0 truncate border-0 bg-transparent py-[0.6875rem] pl-0 pr-0 text-left font-mono text-10 font-medium leading-none tracking-display", active ? "text-accent-bright" : "text-txt-dim", onSelect && cn(BSIM_FOCUS, "focus-visible:outline-offset-[-1px]"))}>{hint || t("bx.noOrder")}</Body>
       </div>
     )
   }
@@ -1096,9 +1096,9 @@ export function BxPlan({ tag, action, onClear, hint, active = false, onSelect, s
     <div style={{ ...tyc(isMove ? tyColor(action.move.type) : "var(--accent)") }}
       className={cn("cut cut-edge-slant [--cut:4px] inline-flex min-h-8 min-w-0 items-center gap-[0.4375rem] border border-solid border-[color-mix(in_srgb,var(--tyc)_45%,var(--line))] [--cut-line:color-mix(in_srgb,var(--tyc)_45%,var(--line))] bg-panel px-[0.5625rem]", active && "bg-accent-soft")}>
       <b className={SLOTTAG}>{tag}</b>
-      <Body {...bodyProps} className={cn("min-w-0 truncate border-0 bg-transparent py-[0.5rem] pl-0 pr-0 text-left font-body text-[0.71875rem] leading-[1.2] text-txt-muted [&_b]:font-semibold [&_b]:text-txt", onSelect && cn(BSIM_FOCUS, "focus-visible:outline-offset-[-1px]"))}>
+      <Body {...bodyProps} className={cn("min-w-0 truncate border-0 bg-transparent py-[0.5rem] pl-0 pr-0 text-left font-body text-12 leading-[1.2] text-txt-muted [&_b]:font-semibold [&_b]:text-txt", onSelect && cn(BSIM_FOCUS, "focus-visible:outline-offset-[-1px]"))}>
         {isMove ? (
-          <>{(action.tera || action.mech) && <i className="mr-1 border border-solid border-[color-mix(in_srgb,var(--accent)_50%,transparent)] px-[3px] py-px font-mono text-[0.46875rem] not-italic uppercase tracking-[0.08em] text-accent-bright">{action.mech ?? "TERA"}</i>}<b>{L.move(action.move.name)}</b>{tgt ? " → " + tgt : ""}</>
+          <>{(action.tera || action.mech) && <i className="mr-1 border border-solid border-[color-mix(in_srgb,var(--accent)_50%,transparent)] px-[3px] py-px font-mono text-[0.46875rem] not-italic uppercase tracking-caps text-accent-bright">{action.mech ?? "TERA"}</i>}<b>{L.move(action.move.name)}</b>{tgt ? " → " + tgt : ""}</>
         ) : action.kind === "switch" ? (
           <>{t("bx.switchTo", { name: action.toName })}</>
         ) : (
@@ -1127,8 +1127,8 @@ export function BxUnknownSlot({ small = false }: { small?: boolean }) {
     <span aria-label={t("battle.mon.unrevealed")}
       className={cn("cut-tag cut-tag-edge [--cut-tag:var(--cut,0.625rem)] [--cut-line:var(--line)]", "flex w-full min-w-0 items-center border border-dashed border-line bg-panel text-left opacity-60",
         small ? "gap-[0.4375rem] px-2 py-[0.375rem]" : "gap-[0.625rem] px-[0.625rem] py-2")}>
-      <span aria-hidden className={cn("grid flex-none place-items-center border border-solid border-line-2 bg-base font-mono font-bold leading-none text-txt-dim", small ? "h-7 w-7 text-[0.75rem]" : "h-10 w-10 text-[0.9375rem]")}>?</span>
-      <span className={cn("min-w-0 flex-1 truncate font-mono font-semibold uppercase leading-none tracking-[0.08em] text-txt-dim", small ? "text-[0.625rem]" : "text-[0.65625rem]")}>{t("battle.mon.unrevealed")}</span>
+      <span aria-hidden className={cn("grid flex-none place-items-center border border-solid border-line-2 bg-base font-mono font-bold leading-none text-txt-dim", small ? "h-7 w-7 text-12" : "h-10 w-10 text-15")}>?</span>
+      <span className={cn("min-w-0 flex-1 truncate font-mono font-semibold uppercase leading-none tracking-caps text-txt-dim", small ? "text-10" : "text-11")}>{t("battle.mon.unrevealed")}</span>
     </span>
   )
 }
@@ -1149,7 +1149,7 @@ export function BxSlot({ mon, order, selected = false, dim = false, onClick, asi
   if (!mon) {
     return (
       <button type="button" onClick={onClick} disabled={disabled}
-        className={cn("cut-tag cut-tag-edge hover:[--cut-line:var(--accent-line)] [--cut-tag:var(--cut,0.625rem)] [--cut-line:var(--line)]", BSIM_FOCUS_CUT, FOCUS_RING, PRESS, "flex min-h-[3.625rem] w-full items-center justify-center gap-2 border border-dashed border-line bg-panel px-[0.625rem] py-2 font-mono text-[0.65625rem] font-semibold uppercase leading-none tracking-[0.08em] text-txt-dim transition-[border-color,color] duration-[140ms] hover:border-accent-line hover:text-txt")}>
+        className={cn("cut-tag cut-tag-edge hover:[--cut-line:var(--accent-line)] [--cut-tag:var(--cut,0.625rem)] [--cut-line:var(--line)] focus-edge", BSIM_FOCUS_CUT, FOCUS_RING, PRESS, "flex min-h-[3.625rem] w-full items-center justify-center gap-2 border border-dashed border-line bg-panel px-[0.625rem] py-2 font-mono text-11 font-semibold uppercase leading-none tracking-caps text-txt-dim transition-[border-color,color] duration-[140ms] hover:border-accent-line hover:text-txt")}>
         <Icon name="plus" size={16} /><span>{t("bx.add")}</span>
       </button>
     )
@@ -1160,12 +1160,12 @@ export function BxSlot({ mon, order, selected = false, dim = false, onClick, asi
         small ? "gap-[0.4375rem] px-2 py-[0.375rem]" : "gap-[0.625rem] px-[0.625rem] py-2",
         onClick && cn(BSIM_FOCUS_CUT, FOCUS_RING, PRESS, "hover:border-accent-line hover:[--cut-line:var(--accent-line)] hover:bg-panel-2 disabled:cursor-not-allowed disabled:hover:border-line disabled:hover:bg-panel"),
         selected && "border-accent [--cut-line:var(--accent)] bg-accent-soft", dim && "opacity-55 saturate-[0.3]")}>
-      {order != null && <b className={cn("grid flex-none place-items-center bg-accent font-mono font-extrabold leading-none text-accent-ink", small ? "h-4 min-w-4 px-1 text-[0.5625rem]" : "h-5 min-w-5 px-1 text-[0.6875rem]")}>{order}</b>}
+      {order != null && <b className={cn("grid flex-none place-items-center bg-accent font-mono font-extrabold leading-none text-accent-ink", small ? "h-4 min-w-4 px-1 text-9" : "h-5 min-w-5 px-1 text-11")}>{order}</b>}
       <BxSprite mon={mon as BxMon} size={small ? 28 : 40} />
       <span className="grid min-w-0 flex-1 gap-[3px]">
-        <b className={cn("truncate font-display font-bold uppercase leading-none tracking-[0.03em]", small ? "text-[0.71875rem]" : "text-[0.8125rem]")}>{mon.name}</b>
+        <b className={cn("truncate font-display font-bold uppercase leading-none tracking-text", small ? "text-12" : "text-13")}>{mon.name}</b>
         {!small && <BxTypeRow types={mon.types} small />}
-        {!small && mon.item && <small className="font-mono text-[0.59375rem] leading-[1.2] text-txt-dim">{L.item(mon.item)}</small>}
+        {!small && mon.item && <small className="font-mono text-10 leading-[1.2] text-txt-dim">{L.item(mon.item)}</small>}
       </span>
       {aside}
     </Tag>

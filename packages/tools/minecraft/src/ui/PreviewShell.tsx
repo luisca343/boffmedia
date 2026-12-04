@@ -72,7 +72,7 @@ export function PreviewShell({
   return (
     <div ref={rootRef} className="flex h-full flex-col bg-base-2">
       <div className="shrink-0 flex items-center gap-1.5 px-3 h-[2.875rem] border-b border-line">
-        <span className="font-mono text-[0.65625rem] tracking-[0.14em] uppercase text-txt-muted">{labels.title}</span>
+        <span className="font-mono text-11 tracking-caps-wide uppercase text-txt-muted">{labels.title}</span>
         {headerLead}
         <div className="flex-1" />
         {headerTrail}

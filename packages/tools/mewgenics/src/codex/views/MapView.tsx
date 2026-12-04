@@ -36,7 +36,7 @@ function MewCharacterCard({ id, onNav }: { id: string; onNav: NavFn }) {
       )}
     >
       <MewTile cat="characters" rec={char as MewRec} size={60} frame="slot" />
-      <span className="text-[0.71875rem]/[1.2] font-semibold max-w-[5.3125rem] text-[color:var(--mwp-ink)]">{char.name}</span>
+      <span className="text-12/[1.2] font-semibold max-w-[5.3125rem] text-[color:var(--mwp-ink)]">{char.name}</span>
     </button>
   )
 }

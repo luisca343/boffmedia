@@ -65,8 +65,8 @@ export function Banner({ tone = "info", title, children, icon, onClose, actions,
       <span className={cn("flex-none grid place-items-center mt-px", toneCfg.ico)}>
         <Icon name={icon || toneCfg.def} size={16} />
       </span>
-      <div className="flex-1 min-w-0 flex flex-col gap-[2px] font-body text-[0.8125rem] leading-[1.45] text-txt-muted">
-        {title && <b className="font-bold text-[0.8125rem] leading-[1.3] text-txt">{title}</b>}
+      <div className="flex-1 min-w-0 flex flex-col gap-[2px] font-body text-13 leading-[1.45] text-txt-muted">
+        {title && <b className="font-bold text-13 leading-[1.3] text-txt">{title}</b>}
         {children && <span>{children}</span>}
       </div>
       {actions}

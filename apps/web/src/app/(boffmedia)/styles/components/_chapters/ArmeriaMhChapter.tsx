@@ -109,15 +109,15 @@ export function ArmeriaMhChapter() {
           <div className="grid w-full max-w-[38rem] grid-cols-1 gap-3 sm:grid-cols-2">
             <div className="border border-solid border-line bg-panel p-3">
               <div className="grid min-h-[11rem] place-items-center">
-                {weaponAsset ? <img src={weaponAsset} alt={ASSET_WEAPON.name} width={180} height={180} draggable={false} className="h-40 w-full object-contain" /> : <span className="font-mono text-[0.6875rem] text-txt-dim">Sin asset</span>}
+                {weaponAsset ? <img src={weaponAsset} alt={ASSET_WEAPON.name} width={180} height={180} draggable={false} className="h-40 w-full object-contain" /> : <span className="font-mono text-11 text-txt-dim">Sin asset</span>}
               </div>
-              <div className="mt-2 font-mono text-[0.625rem] uppercase tracking-[0.08em] text-txt-muted">{ASSET_WEAPON.name}</div>
+              <div className="mt-2 font-mono text-10 uppercase tracking-caps text-txt-muted">{ASSET_WEAPON.name}</div>
             </div>
             <div className="border border-solid border-line bg-panel p-3">
               <div className="grid min-h-[11rem] place-items-center">
-                {armorAsset ? <img src={armorAsset} alt={ASSET_ARMOR.name} width={180} height={180} draggable={false} className="h-40 w-full object-contain" /> : <span className="font-mono text-[0.6875rem] text-txt-dim">Sin asset</span>}
+                {armorAsset ? <img src={armorAsset} alt={ASSET_ARMOR.name} width={180} height={180} draggable={false} className="h-40 w-full object-contain" /> : <span className="font-mono text-11 text-txt-dim">Sin asset</span>}
               </div>
-              <div className="mt-2 font-mono text-[0.625rem] uppercase tracking-[0.08em] text-txt-muted">{ASSET_ARMOR.name}</div>
+              <div className="mt-2 font-mono text-10 uppercase tracking-caps text-txt-muted">{ASSET_ARMOR.name}</div>
             </div>
           </div>
         </Sample>
@@ -125,7 +125,7 @@ export function ArmeriaMhChapter() {
           <div className="flex flex-wrap items-center gap-3">
             <WishlistItemVisual kind="weapon" item={ASSET_WEAPON} />
             <WishlistItemVisual kind="armor" item={ASSET_ARMOR} />
-            <span className="font-mono text-[0.6875rem] uppercase tracking-[0.08em] text-txt-muted">Arma · armadura · fallback semántico</span>
+            <span className="font-mono text-11 uppercase tracking-caps text-txt-muted">Arma · armadura · fallback semántico</span>
           </div>
         </Sample>
       </Section>

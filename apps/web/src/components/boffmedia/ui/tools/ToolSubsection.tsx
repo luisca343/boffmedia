@@ -41,14 +41,14 @@ export function ToolSubsection({
           {marker && (
             <span
               aria-hidden="true"
-              className="grid h-7 min-w-[1.75rem] flex-none place-items-center border border-[color-mix(in_srgb,var(--accent)_42%,var(--line))] bg-[color-mix(in_srgb,var(--accent)_10%,transparent)] px-1.5 font-mono text-[0.625rem] font-bold leading-none tracking-[0.1em] text-accent"
+              className="grid h-7 min-w-[1.75rem] flex-none place-items-center border border-[color-mix(in_srgb,var(--accent)_42%,var(--line))] bg-[color-mix(in_srgb,var(--accent)_10%,transparent)] px-1.5 font-mono text-10 font-bold leading-none tracking-caps text-accent"
             >
               {marker}
             </span>
           )}
           <h3
             id={headingId}
-            className="min-w-0 font-display text-[clamp(1.35rem,2.5vw,1.75rem)] font-extrabold italic uppercase leading-[0.95] tracking-[0.01em]"
+            className="min-w-0 font-display text-[clamp(1.35rem,2.5vw,1.75rem)] font-extrabold italic uppercase leading-[0.95] tracking-text"
           >
             {title}
           </h3>

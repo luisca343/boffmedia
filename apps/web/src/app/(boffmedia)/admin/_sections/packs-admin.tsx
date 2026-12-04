@@ -122,7 +122,7 @@ function VersionsTab({
     <>
       {stepUpDialog}
       {rows.length === 0 ? (
-        <Empty icon="layers" title={t("noVersions")} lead={t("noVersionsLead")}>
+        <Empty size="panel" icon="layers" title={t("noVersions")} lead={t("noVersionsLead")}>
           <Button size="sm" variant="pri" icon="plus" onClick={onNewVersion}>
             {t("newVersion")}
           </Button>
@@ -130,7 +130,7 @@ function VersionsTab({
       ) : (
         <div className="flex flex-col gap-2">
           <div className="flex items-center justify-between gap-3 border-b border-line pb-3">
-            <span className="font-mono text-[0.625rem] font-semibold uppercase tracking-[0.14em] text-txt-dim">
+            <span className="font-mono text-10 font-semibold uppercase tracking-caps-wide text-txt-dim">
               {t("tabVersions")}
             </span>
             <Button size="sm" variant="pri" icon="plus" onClick={onNewVersion}>
@@ -308,7 +308,7 @@ function AccessTab({ pack }: { pack: AdminPack }) {
                 className="flex items-center gap-3 px-2 py-1.5 text-left hover:bg-panel disabled:opacity-50"
               >
                 <span className="font-medium text-txt">{u.username}</span>
-                <span className="font-mono text-[0.6875rem] text-txt-dim">{u.email}</span>
+                <span className="font-mono text-11 text-txt-dim">{u.email}</span>
                 <Icon name="plus" size={13} className="ml-auto text-accent" />
               </button>
             ))}
@@ -318,7 +318,7 @@ function AccessTab({ pack }: { pack: AdminPack }) {
 
       {/* The exception: a player who has not registered yet. */}
       <details className="border border-solid border-line bg-panel-2 p-3 cut-tag cut-tag-edge">
-        <summary className="cursor-pointer font-mono text-[0.6875rem] uppercase tracking-[0.08em] text-txt-dim">
+        <summary className="cursor-pointer font-mono text-11 uppercase tracking-caps text-txt-dim">
           {t("preGrantTitle")}
         </summary>
         <p className="mt-2 text-xs text-txt-dim">{t("preGrantHint")}</p>
@@ -347,8 +347,8 @@ function AccessTab({ pack }: { pack: AdminPack }) {
                 key={row.uuid}
                 className="flex items-center gap-3 border-b border-line py-2 last:border-0"
               >
-                <span className="font-mono text-[0.75rem] text-txt">{row.uuid}</span>
-                <span className="ml-auto font-mono text-[0.6875rem] text-txt-dim">
+                <span className="font-mono text-12 text-txt">{row.uuid}</span>
+                <span className="ml-auto font-mono text-11 text-txt-dim">
                   {formatAdminDate(row.grantedAt)}
                 </span>
                 <Button
@@ -369,16 +369,16 @@ function AccessTab({ pack }: { pack: AdminPack }) {
           check, so the grant list alone under-reports who can install this. */}
       {events.length > 0 && (
         <div className="flex flex-col gap-1 border border-solid border-line bg-panel-2 p-3 cut-tag cut-tag-edge">
-          <span className="font-mono text-[0.625rem] uppercase tracking-[0.08em] text-txt-dim">
+          <span className="font-mono text-10 uppercase tracking-caps text-txt-dim">
             {t("derivedFromEvents")}
           </span>
           {events.map((e) => (
             <div key={e.eventId} className="flex items-center gap-3">
               <span className="text-sm text-txt">{e.title}</span>
-              <span className="font-mono text-[0.6875rem] text-txt-dim">
+              <span className="font-mono text-11 text-txt-dim">
                 {e.status} · {e.visibility}
               </span>
-              <span className="ml-auto font-mono text-[0.6875rem] text-txt">
+              <span className="ml-auto font-mono text-11 text-txt">
                 {t("derivedMembers", { count: e.memberCount })}
               </span>
             </div>
@@ -388,7 +388,7 @@ function AccessTab({ pack }: { pack: AdminPack }) {
 
       {!rows && <Spinner />}
       {rows && rows.length === 0 && legacy.length === 0 && events.length === 0 && (
-        <Empty icon="users" title={t("noAccess")} lead={t("noAccessLead")} />
+        <Empty size="panel" icon="users" title={t("noAccess")} lead={t("noAccessLead")} />
       )}
       {rows && rows.length > 0 && (
         <div className="flex flex-col gap-1">
@@ -398,11 +398,11 @@ function AccessTab({ pack }: { pack: AdminPack }) {
               className="flex items-center gap-3 border-b border-line py-2 last:border-0"
             >
               <span className="font-medium text-txt">{row.username}</span>
-              <span className="font-mono text-[0.6875rem] text-txt-dim">{row.email}</span>
+              <span className="font-mono text-11 text-txt-dim">{row.email}</span>
               <AvPill tone={row.source === "invite" ? "accent" : "default"}>
                 {t(row.source === "invite" ? "sourceInvite" : "sourceAdmin")}
               </AvPill>
-              <span className="ml-auto font-mono text-[0.6875rem] text-txt-dim">
+              <span className="ml-auto font-mono text-11 text-txt-dim">
                 {formatAdminDate(row.grantedAt)}
               </span>
               <Button
@@ -504,7 +504,7 @@ function InvitesTab({ pack }: { pack: AdminPack }) {
       </div>
 
       {!rows && <Spinner />}
-      {rows && rows.length === 0 && <Empty icon="mail" title={t("noInvites")} />}
+      {rows && rows.length === 0 && <Empty size="panel" icon="mail" title={t("noInvites")} />}
       {rows && rows.length > 0 && (
         <div className="flex flex-col gap-1">
           {rows.map((inv) => (
@@ -512,7 +512,7 @@ function InvitesTab({ pack }: { pack: AdminPack }) {
               key={inv.code}
               className="flex flex-wrap items-center gap-3 border-b border-line py-2 last:border-0"
             >
-              <span className="font-mono text-[0.8125rem] font-semibold text-accent-bright">
+              <span className="font-mono text-13 font-semibold text-accent-bright">
                 {inv.code}
               </span>
               {inv.revoked ? (
@@ -522,7 +522,7 @@ function InvitesTab({ pack }: { pack: AdminPack }) {
               ) : (
                 <AvPill tone="ok">{t("active")}</AvPill>
               )}
-              <span className="font-mono text-[0.6875rem] text-txt-dim">
+              <span className="font-mono text-11 text-txt-dim">
                 {inv.uses}/{inv.maxUses}
               </span>
               <span className="ml-auto flex items-center gap-2">
@@ -577,17 +577,17 @@ function AuditTab({ pack }: { pack: AdminPack }) {
   }, [pack.id])
 
   if (!rows) return <Spinner />
-  if (rows.length === 0) return <Empty icon="list" title={t("noAudit")} />
+  if (rows.length === 0) return <Empty size="panel" icon="list" title={t("noAudit")} />
 
   return (
     <div className="flex flex-col gap-1">
       {rows.map((row) => (
         <div key={row.id} className="flex items-center gap-3 border-b border-line py-2 last:border-0">
-          <span className="font-mono text-[0.6875rem] text-txt-dim">
+          <span className="font-mono text-11 text-txt-dim">
             {formatAdminDate(row.at, { time: true })}
           </span>
           <AvPill>{row.action}</AvPill>
-          {row.uuid && <span className="font-mono text-[0.6875rem] text-txt-muted">{row.uuid}</span>}
+          {row.uuid && <span className="font-mono text-11 text-txt-muted">{row.uuid}</span>}
         </div>
       ))}
     </div>
@@ -724,10 +724,10 @@ export function PacksAdmin() {
           </div>
           {!packs && <Spinner />}
           {packs && packs.length === 0 && (
-            <Empty icon="cube" title={t("noPacks")} lead={t("noPacksLead")} />
+            <Empty size="panel" icon="cube" title={t("noPacks")} lead={t("noPacksLead")} />
           )}
           {packs && packs.length > 0 && filtered.length === 0 && (
-            <Empty icon="search" title={t("noPackMatches")} />
+            <Empty size="panel" icon="search" title={t("noPackMatches")} />
           )}
           <div className="bm-scroll flex min-h-0 flex-1 flex-col gap-1 overflow-auto pr-1">
             {filtered.map((p) => (
@@ -789,10 +789,10 @@ export function PacksAdmin() {
           <AvPanel
             title={
               <span className="flex min-w-0 items-center gap-2">
-                <span className="truncate font-display text-[0.9375rem] font-bold tracking-[0.05em] text-txt">
+                <span className="truncate font-display text-15 font-bold tracking-display text-txt">
                   {pack.name}
                 </span>
-                <span className="truncate font-mono text-[0.625rem] font-normal tracking-normal text-txt-dim">
+                <span className="truncate font-mono text-10 font-normal tracking-normal text-txt-dim">
                   {pack.slug}
                 </span>
               </span>
@@ -845,10 +845,10 @@ export function PacksAdmin() {
                <div className="min-w-0 border border-solid border-line bg-panel-2 p-3">
                  <div className="flex flex-wrap items-center gap-2">
                    <AccessPill kind={pack.accessKind} />
-                   <span className="font-mono text-[0.625rem] text-txt-dim">{pack.slug}</span>
+                   <span className="font-mono text-10 text-txt-dim">{pack.slug}</span>
                  </div>
                  {pack.summary && (
-                   <p className="mt-2 line-clamp-2 text-[0.75rem] leading-[1.45] text-txt-muted">{pack.summary}</p>
+                   <p className="mt-2 line-clamp-2 text-12 leading-[1.45] text-txt-muted">{pack.summary}</p>
                  )}
                </div>
                 <AvMetric value={pack.versionCount} label={t("tabVersions")} tone="accent" />
@@ -893,7 +893,7 @@ export function PacksAdmin() {
             className="mb-0 flex min-h-0 flex-col"
             bodyClassName="grid min-h-0 flex-1 place-items-center"
           >
-            <Empty icon="cube" title={t("selectPack")} lead={t("selectPackLead")} />
+            <Empty size="panel" icon="cube" title={t("selectPack")} lead={t("selectPackLead")} />
           </AvPanel>
         )}
       </div>

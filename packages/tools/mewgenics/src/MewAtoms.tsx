@@ -19,7 +19,7 @@ function MewTok({ v }: { v: string }) {
   const src = mewTokenSrc(v)
   const ico = MEW_TOKEN_ICON[String(v || "").toLowerCase()]
   return (
-    <span title={label} className="mx-px inline-flex items-center gap-1 align-baseline font-mono text-[0.625rem]/[1.5] font-bold text-[color:inherit]">
+    <span title={label} className="mx-px inline-flex items-center gap-1 align-baseline font-mono text-10/[1.5] font-bold text-[color:inherit]">
       {src ? (
         <img src={src} alt="" width={12} height={12} className="flex-none object-contain" aria-hidden />
       ) : ico ? (
@@ -34,7 +34,7 @@ export function MewText({ children, muted, className }: { children?: React.React
   const raw = children == null ? "" : String(children)
   if (!raw || mewIsRawKey(raw)) return null
   return (
-    <div className={cn("flex flex-col gap-[3px] text-[0.875rem]/[1.52] font-medium [font-family:var(--mwf-hand)] max-w-[76ch]", muted && "text-[0.8125rem] text-[color:var(--mwp-ink-soft)]", className)}>
+    <div className={cn("flex flex-col gap-[3px] text-14/[1.52] font-medium [font-family:var(--mwf-hand)] max-w-[76ch]", muted && "text-13 text-[color:var(--mwp-ink-soft)]", className)}>
       {raw.split(/\n/).map((ln, li) => (
         <span className="block" key={li}>
           {mewParseText(ln).map((seg, i) => {
@@ -293,14 +293,14 @@ export function MewStats({ stats, max = 10 }: { stats?: Record<string, number>; 
         const glyphSrc = mewTokenSrc(s.code)
         return (
           <div className="grid grid-cols-[2.375rem_1fr_1.625rem] items-center gap-[0.5625rem]" key={s.key} title={statLabel + ": " + s.v}>
-            <span className="flex items-center justify-center gap-1 text-[0.6875rem]/none text-[color:var(--mwp-ink-soft)] [font-family:var(--mwf-disp)]">
+            <span className="flex items-center justify-center gap-1 text-11/none text-[color:var(--mwp-ink-soft)] [font-family:var(--mwf-disp)]">
               {glyphSrc && <img src={glyphSrc} alt="" width={12} height={12} className="flex-none object-contain" aria-hidden />}
               <span>{abbr}</span>
             </span>
             <span className="h-[0.8125rem] overflow-hidden border-2 border-solid border-[color:var(--mwp-ink)] bg-[color:var(--mwp-paper-3)] [border-radius:8px_12px_9px_11px]">
               <i className={cn("block h-full [border-radius:0_6px_8px_0]", s.v > 5 ? "bg-[color:var(--mwp-good)]" : s.v < 5 ? "bg-[color:var(--mwp-warn)]" : "bg-[color:var(--mwp-red)]")} style={{ width: Math.max(4, Math.min(100, (s.v / max) * 100)) + "%" }} />
             </span>
-            <span className="text-right font-mono text-[0.8125rem]/none font-bold text-[color:var(--mwp-ink)]">{s.v}</span>
+            <span className="text-right font-mono text-13/none font-bold text-[color:var(--mwp-ink)]">{s.v}</span>
           </div>
         )
       })}
@@ -315,7 +315,7 @@ export function MewRef({ id, label, icon, count }: { id: string; label?: string;
     <span className="mew-ref" title={t("label.noRef")}>
       {icon && <Icon name={icon} size={12} className="flex-none text-[color:var(--mwp-ink-soft)]" />}
       <span className="min-w-0">{name}</span>
-      {count != null && <span className="pl-[3px] font-mono text-[0.5625rem]/none font-bold text-[color:var(--mwp-ink-soft)]">{count}</span>}
+      {count != null && <span className="pl-[3px] font-mono text-9/none font-bold text-[color:var(--mwp-ink-soft)]">{count}</span>}
     </span>
   )
 }
@@ -461,7 +461,7 @@ export function MewMapBand({ src, alt, onOpenLightbox }: { src: string; alt: str
             <div className="pointer-events-none absolute left-0 top-0 bottom-0 w-12 bg-gradient-to-r from-[color:var(--mwp-paper)] to-transparent opacity-40" />
             <div className="pointer-events-none absolute right-0 top-0 bottom-0 w-12 bg-gradient-to-l from-[color:var(--mwp-paper)] to-transparent opacity-40" />
             {/* Hint text at bottom */}
-            <div className="pointer-events-none absolute bottom-2 left-1/2 -translate-x-1/2 bg-[color:var(--mwp-paper)] border-[1.5px] border-solid border-[color:var(--mwp-ink-line)] px-2 py-1 rounded text-[0.6875rem] text-[color:var(--mwp-ink-soft)] [font-family:var(--mwf-hand)] [box-shadow:0_2px_0_var(--mwp-shadow-xs)]">
+            <div className="pointer-events-none absolute bottom-2 left-1/2 -translate-x-1/2 bg-[color:var(--mwp-paper)] border-[1.5px] border-solid border-[color:var(--mwp-ink-line)] px-2 py-1 rounded text-11 text-[color:var(--mwp-ink-soft)] [font-family:var(--mwf-hand)] [box-shadow:0_2px_0_var(--mwp-shadow-xs)]">
               {t("label.panHint")}
             </div>
           </>

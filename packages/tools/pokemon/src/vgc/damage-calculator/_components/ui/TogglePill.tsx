@@ -28,7 +28,7 @@ export function TogglePill({ on, label, tone, onClick, title }: TogglePillProps)
       onClick={onClick}
       style={tone ? cssVars({ "--tone": tone }) : undefined}
       className={cn(
-        "cut-tag cut-tag-edge [--cut-tag:6px] cursor-pointer border border-solid px-[0.625rem] py-[0.375rem] font-mono text-[0.625rem]/none font-semibold uppercase tracking-[0.06em]",
+        "cut-tag cut-tag-edge [--cut-tag:6px] cursor-pointer border border-solid px-[0.625rem] py-[0.375rem] font-mono text-10/none font-semibold uppercase tracking-display focus-edge",
         "transition-[color,border-color,background] duration-[140ms]",
         on
           ? "border-[color-mix(in_srgb,var(--tone,var(--accent))_55%,transparent)] [--cut-line:color-mix(in_srgb,var(--tone,var(--accent))_55%,transparent)] bg-[color-mix(in_srgb,var(--tone,var(--accent))_11%,transparent)] text-[var(--tone,var(--accent))]"

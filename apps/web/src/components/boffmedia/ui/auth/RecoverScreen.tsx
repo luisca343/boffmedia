@@ -57,7 +57,7 @@ export function RecoverScreen() {
           <span aria-hidden className="grid h-14 w-14 place-items-center rounded-full bg-accent-soft text-accent">
             <Icon name="mail" size={26} />
           </span>
-          <p className="font-body text-[0.875rem]/[1.55] not-italic normal-case text-txt-muted">
+          <p className="font-body text-14/[1.55] not-italic normal-case text-txt-muted">
             {t("recover.sent")}
           </p>
         </div>
@@ -69,7 +69,7 @@ export function RecoverScreen() {
     <AuthShell title={t("recover.title")} subtitle={t("recover.subtitle")}>
       <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-[0.9375rem]" noValidate>
         {throttle.isThrottled && (
-          <div className="rounded bg-warning-soft px-3 py-2 text-[0.875rem] text-warning">
+          <div className="rounded bg-warning-soft px-3 py-2 text-14 text-warning">
             {throttle.message}
           </div>
         )}

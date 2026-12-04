@@ -31,7 +31,7 @@ export function LzWishStar({ on, onToggle, size = 18, label }: { on?: boolean; o
 export function LzPlatformPills({ platforms = [], color = true, compact = false, max }: { platforms?: LzPlatformKey[]; color?: boolean; compact?: boolean; max?: number }) {
   const list = max ? platforms.slice(0, max) : platforms
   const extra = max ? platforms.length - list.length : 0
-  const pad = compact ? "px-[0.3125rem] py-[3px] text-[0.5625rem]" : "px-[0.4375rem] py-1 text-[0.625rem]"
+  const pad = compact ? "px-[0.3125rem] py-[3px] text-9" : "px-[0.4375rem] py-1 text-10"
   return (
     <span className="inline-flex flex-wrap gap-[0.3125rem]">
       {list.map((p) => {
@@ -43,7 +43,7 @@ export function LzPlatformPills({ platforms = [], color = true, compact = false,
             title={meta.label}
             style={color ? ({ "--ph": meta.color } as React.CSSProperties) : undefined}
             className={cn(
-              "border border-solid font-mono font-semibold uppercase leading-none tracking-[0.06em]",
+              "border border-solid font-mono font-semibold uppercase leading-none tracking-display",
               pad,
               color ? "border-[color-mix(in_oklab,var(--ph)_45%,transparent)] bg-[color-mix(in_oklab,var(--ph)_10%,transparent)] text-[color:var(--ph)]" : "border-line-2 text-txt-muted",
             )}
@@ -52,7 +52,7 @@ export function LzPlatformPills({ platforms = [], color = true, compact = false,
           </span>
         )
       })}
-      {extra > 0 && <span className={cn("border border-dashed border-line-2 font-mono font-semibold uppercase leading-none tracking-[0.06em] text-txt-dim", pad)}>+{extra}</span>}
+      {extra > 0 && <span className={cn("border border-dashed border-line-2 font-mono font-semibold uppercase leading-none tracking-display text-txt-dim", pad)}>+{extra}</span>}
     </span>
   )
 }
@@ -68,7 +68,7 @@ export function LzHypeMeter({ value = 0, showLabel = false }: { value?: number; 
           <span key={i} style={{ "--ti": i } as React.CSSProperties} className={cn("w-1 h-[calc(6px_+_var(--ti)_*_1.6px)]", i <= value ? "bg-accent" : "bg-line-2")} />
         ))}
       </span>
-      {showLabel && <span className="font-mono text-[0.625rem]/none font-semibold uppercase tracking-[0.08em] text-txt-muted">{HYPE_LABELS[value] ? t(HYPE_LABELS[value]) : ""}</span>}
+      {showLabel && <span className="font-mono text-10/none font-semibold uppercase tracking-caps text-txt-muted">{HYPE_LABELS[value] ? t(HYPE_LABELS[value]) : ""}</span>}
     </span>
   )
 }
@@ -77,7 +77,7 @@ export function LzVersList({ platforms = [], max = 4, icon = false }: { platform
   const shown = platforms.slice(0, max)
   const extra = platforms.length - shown.length
   return (
-    <span className="inline-flex min-w-0 flex-wrap items-center gap-[0.3125rem] font-mono text-[0.6875rem]/[1.3] font-semibold">
+    <span className="inline-flex min-w-0 flex-wrap items-center gap-[0.3125rem] font-mono text-11/[1.3] font-semibold">
       {icon && <Icon name="gamepad" size={13} className="flex-none text-txt-dim" />}
       {shown.map((p, i) => {
         const meta = LZ_PLATFORMS[p]
@@ -89,7 +89,7 @@ export function LzVersList({ platforms = [], max = 4, icon = false }: { platform
                 /
               </span>
             )}
-            <span style={{ "--ph": meta.color } as React.CSSProperties} className="tracking-[0.01em] text-[color:color-mix(in_oklab,var(--ph)_78%,var(--text))]">
+            <span style={{ "--ph": meta.color } as React.CSSProperties} className="tracking-text text-[color:color-mix(in_oklab,var(--ph)_78%,var(--text))]">
               {meta.label}
             </span>
           </React.Fragment>

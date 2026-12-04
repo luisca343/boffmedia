@@ -36,11 +36,11 @@ export function MyFileRow({
       >
         <Icon name="check" size={11} />
       </span>
-      <span className={"min-w-0 flex-1 truncate font-body text-[0.8125rem] " + (downloaded ? "text-ok" : "text-txt")} title={name}>
+      <span className={"min-w-0 flex-1 truncate font-body text-13 " + (downloaded ? "text-ok" : "text-txt")} title={name}>
         {name}
       </span>
       {downloaded && <Icon name="database" size={13} className="flex-none text-ok" aria-label={downloadedLabel} />}
-      <span className="w-[6rem] flex-none text-right font-mono text-[0.6875rem] text-txt-dim">{size}</span>
+      <span className="w-[6rem] flex-none text-right font-mono text-11 text-txt-dim">{size}</span>
     </div>
   )
 }
@@ -76,14 +76,14 @@ export function MyConsoleGroup({
         className="flex w-full items-center gap-[0.75rem] border-b border-line bg-panel-2 px-[1rem] py-[0.75rem] text-left transition-colors hover:bg-[color-mix(in_srgb,var(--panel-2)_70%,var(--panel))]"
       >
         <span className="h-[0.5625rem] w-[0.5625rem] flex-none rounded-[2px]" style={{ background: color }} />
-        <span className="font-display text-[0.9375rem] font-bold not-italic uppercase tracking-[0.02em]" style={{ color }}>
+        <span className="font-display text-15 font-bold not-italic uppercase tracking-text" style={{ color }}>
           {result.consoleLabel}
         </span>
-        <span className="ml-auto inline-flex flex-none items-center border border-line-2 bg-base-2 px-[0.5rem] py-[0.25rem] font-mono text-[0.625rem] font-semibold uppercase tracking-[0.06em] text-txt-muted">
+        <span className="ml-auto inline-flex flex-none items-center border border-line-2 bg-base-2 px-[0.5rem] py-[0.25rem] font-mono text-10 font-semibold uppercase tracking-display text-txt-muted">
           {gamesLabel(result.count)}
         </span>
         {groupSelected.size > 0 && (
-          <span className="inline-flex flex-none items-center border border-accent-line bg-accent-soft px-[0.5rem] py-[0.25rem] font-mono text-[0.625rem] font-semibold uppercase tracking-[0.06em] text-accent">
+          <span className="inline-flex flex-none items-center border border-accent-line bg-accent-soft px-[0.5rem] py-[0.25rem] font-mono text-10 font-semibold uppercase tracking-display text-accent">
             {selectedLabel(groupSelected.size)}
           </span>
         )}
@@ -95,7 +95,7 @@ export function MyConsoleGroup({
             <button
               type="button"
               onClick={onToggleAll}
-              className="inline-flex items-center gap-[0.375rem] font-mono text-[0.625rem] font-semibold uppercase tracking-[0.06em] text-txt-muted transition-colors hover:text-txt"
+              className="inline-flex items-center gap-[0.375rem] font-mono text-10 font-semibold uppercase tracking-display text-txt-muted transition-colors hover:text-txt"
             >
               <Icon name={allSelected ? "x" : "check"} size={12} />
               {allSelected ? deselectAllLabel : selectAllLabel(result.files.length)}

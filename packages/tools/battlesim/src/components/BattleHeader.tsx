@@ -67,7 +67,7 @@ function MiniScore({ score, foe, right }: { score: BSXScore; foe?: boolean; righ
   const t = useToolT(BATTLESIM_NS);
   return (
     <span className={cn('flex items-center gap-[0.375rem]', right && 'flex-row-reverse')} title={score.name}>
-      <b className={cn('grid h-7 w-7 flex-none place-items-center border border-solid font-display text-[0.6875rem] font-extrabold leading-none', foe ? 'border-[color-mix(in_srgb,var(--bad)_45%,transparent)] bg-bad-soft text-bad' : 'border-accent-line bg-accent-soft text-accent-bright')}>{score.av}</b>
+      <b className={cn('grid h-7 w-7 flex-none place-items-center border border-solid font-display text-11 font-extrabold leading-none', foe ? 'border-[color-mix(in_srgb,var(--bad)_45%,transparent)] bg-bad-soft text-bad' : 'border-accent-line bg-accent-soft text-accent-bright')}>{score.av}</b>
       <span className="flex gap-[3px]">
         {score.team.map((m, i) => <i key={i} aria-hidden className={cn('h-[0.375rem] w-[0.375rem] [clip-path:polygon(50%_0,100%_50%,50%_100%,0_50%)]', m.fnt ? 'bg-line-2' : (m.hp ?? 100) < 35 ? 'bg-warn' : 'bg-ok')} />)}
       </span>
@@ -160,7 +160,7 @@ function NamesToggle() {
       title={`${t('app.lobby.names.label')}: ${t(`app.lobby.names.${locale}`)}`}
       className={cn(
         BSIM_FOCUS,
-        'flex h-8 flex-none items-center gap-[0.3125rem] border border-solid border-line-2 bg-base px-2 font-mono text-[0.625rem] font-bold uppercase leading-none tracking-[0.08em] text-txt-muted transition-colors duration-[140ms] hover:border-accent-line hover:text-txt',
+        'flex h-8 flex-none items-center gap-[0.3125rem] border border-solid border-line-2 bg-base px-2 font-mono text-10 font-bold uppercase leading-none tracking-caps text-txt-muted transition-colors duration-[140ms] hover:border-accent-line hover:text-txt',
       )}
     >
       <Icon name="globe" size={13} />
@@ -188,14 +188,14 @@ export function BattleHeader({
       {onBack && <DkBack onClick={onBack} label={t('battle.header.back')} />}
       <span
         style={{ ['--tyc']: meta.tone } as CSSProperties}
-        className="cut cut-edge-slant [--cut:3px] flex-none border border-solid border-[color-mix(in_srgb,var(--tyc)_45%,transparent)] [--cut-line:color-mix(in_srgb,var(--tyc)_45%,transparent)] bg-[color-mix(in_srgb,var(--tyc)_14%,transparent)] px-2 py-1 font-mono text-[0.625rem] font-bold uppercase leading-none tracking-[0.12em] text-[var(--tyc)]"
+        className="cut cut-edge-slant [--cut:3px] flex-none border border-solid border-[color-mix(in_srgb,var(--tyc)_45%,transparent)] [--cut-line:color-mix(in_srgb,var(--tyc)_45%,transparent)] bg-[color-mix(in_srgb,var(--tyc)_14%,transparent)] px-2 py-1 font-mono text-10 font-bold uppercase leading-none tracking-caps-wide text-[var(--tyc)]"
       >
         {t(`header.modes.${meta.labelKey}`)}
       </span>
       {desktop && (formatLabel || roomLabel) && (
         <span className="flex min-w-0 items-center gap-2">
-          {formatLabel && <span className="truncate font-mono text-[0.625rem] uppercase tracking-[0.06em] text-txt-dim">{formatLabel}</span>}
-          {roomLabel && <span className="max-w-[14ch] truncate border border-solid border-line-2 bg-base px-2 py-1 font-mono text-[0.625rem] leading-none text-txt-muted" title={roomLabel}>{roomLabel}</span>}
+          {formatLabel && <span className="truncate font-mono text-10 uppercase tracking-display text-txt-dim">{formatLabel}</span>}
+          {roomLabel && <span className="max-w-[14ch] truncate border border-solid border-line-2 bg-base px-2 py-1 font-mono text-10 leading-none text-txt-muted" title={roomLabel}>{roomLabel}</span>}
         </span>
       )}
 
@@ -204,7 +204,7 @@ export function BattleHeader({
       <div className="flex min-w-0 items-center gap-2 sm:gap-3">
         {you && (!desktop ? <MiniScore score={you} /> : <BxScore name={you.name} av={you.av} team={you.team} tag={t('battle.you')} />)}
         {timerYou != null && <BxRing sec={timerYou} max={timerMax} size={mobile ? 30 : 36} label={t('battle.header.timerYou', { sec: timerYou })} />}
-        <span className="cut cut-edge-slant [--cut:3px] [--cut-line:var(--line-2)] flex-none border border-solid border-line-2 bg-base px-2 py-[0.375rem] font-mono text-[0.6875rem] font-bold uppercase leading-none tracking-[0.08em] text-txt" aria-label={t('battle.turn', { turn })}>
+        <span className="cut cut-edge-slant [--cut:3px] [--cut-line:var(--line-2)] flex-none border border-solid border-line-2 bg-base px-2 py-[0.375rem] font-mono text-11 font-bold uppercase leading-none tracking-caps text-txt" aria-label={t('battle.turn', { turn })}>
           {mobile ? t('battle.turnShort', { turn }) : t('battle.turn', { turn })}
         </span>
         {timerFoe != null && <BxRing sec={timerFoe} max={timerMax} size={mobile ? 30 : 36} label={t('battle.header.timerFoe', { sec: timerFoe })} />}
@@ -215,17 +215,17 @@ export function BattleHeader({
 
       <div className="flex flex-none items-center gap-1 sm:gap-2">
         {spectatorCount != null && spectatorCount > 0 && !mobile && (
-          <span className="inline-flex items-center gap-1 whitespace-nowrap border border-solid border-line-2 bg-base px-2 py-1 font-mono text-[0.625rem] leading-none text-txt-muted" title={t('battle.header.spectators', { count: spectatorCount })}>
+          <span className="inline-flex items-center gap-1 whitespace-nowrap border border-solid border-line-2 bg-base px-2 py-1 font-mono text-10 leading-none text-txt-muted" title={t('battle.header.spectators', { count: spectatorCount })}>
             <Icon name="eye" size={12} />{spectatorCount}
           </span>
         )}
         {mode === 'ai' && aiSeed != null && !mobile && (
-          <span className="inline-flex items-center gap-1 whitespace-nowrap border border-solid border-line-2 bg-base px-2 py-1 font-mono text-[0.625rem] leading-none text-txt-muted" title={t('battle.header.aiSeed', { seed: aiSeed })}>
+          <span className="inline-flex items-center gap-1 whitespace-nowrap border border-solid border-line-2 bg-base px-2 py-1 font-mono text-10 leading-none text-txt-muted" title={t('battle.header.aiSeed', { seed: aiSeed })}>
             {t('battle.header.aiSeed', { seed: aiSeed })}
           </span>
         )}
         {mode === 'ai' && aiDifficulty && !mobile && (
-          <span className="inline-flex items-center gap-1 whitespace-nowrap border border-solid border-line-2 bg-base px-2 py-1 font-mono text-[0.625rem] leading-none text-txt-muted" title={t('battle.header.aiDifficultyLabel', { difficulty: t(`battle.play.difficulty${aiDifficulty[0].toUpperCase()}${aiDifficulty.slice(1)}`) })}>
+          <span className="inline-flex items-center gap-1 whitespace-nowrap border border-solid border-line-2 bg-base px-2 py-1 font-mono text-10 leading-none text-txt-muted" title={t('battle.header.aiDifficultyLabel', { difficulty: t(`battle.play.difficulty${aiDifficulty[0].toUpperCase()}${aiDifficulty.slice(1)}`) })}>
             {t('battle.header.aiDifficultyLabel', { difficulty: t(`battle.play.difficulty${aiDifficulty[0].toUpperCase()}${aiDifficulty.slice(1)}`) })}
           </span>
         )}
@@ -243,7 +243,7 @@ export function BattleHeader({
           <span className="relative">
             <IconButton name="list" label={t('battle.header.openLog')} variant={railOpen ? 'default' : 'ghost'} size="sm" aria-pressed={railOpen} onClick={onToggleRail} />
             {railUnread > 0 && !railOpen && (
-              <span className="absolute -right-1 -top-1 grid h-4 min-w-4 place-items-center bg-accent px-1 font-mono text-[0.5625rem] font-bold leading-none text-accent-ink" aria-label={t('battle.rail.unread', { count: railUnread })}>{railUnread}</span>
+              <span className="absolute -right-1 -top-1 grid h-4 min-w-4 place-items-center bg-accent px-1 font-mono text-9 font-bold leading-none text-accent-ink" aria-label={t('battle.rail.unread', { count: railUnread })}>{railUnread}</span>
             )}
           </span>
         )}
@@ -258,7 +258,7 @@ export function BattleHeader({
               onClick={onToggleLog}
             />
             {railUnread > 0 && logHidden && (
-              <span className="absolute -right-1 -top-1 grid h-4 min-w-4 place-items-center bg-accent px-1 font-mono text-[0.5625rem] font-bold leading-none text-accent-ink" aria-label={t('battle.rail.unread', { count: railUnread })}>{railUnread}</span>
+              <span className="absolute -right-1 -top-1 grid h-4 min-w-4 place-items-center bg-accent px-1 font-mono text-9 font-bold leading-none text-accent-ink" aria-label={t('battle.rail.unread', { count: railUnread })}>{railUnread}</span>
             )}
           </span>
         )}

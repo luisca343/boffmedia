@@ -24,6 +24,10 @@ export const CHAPTERS: Chapter[] = [
       { id: "color", label: "Color" },
       { id: "tipografia", label: "Tipografía" },
       { id: "geometria", label: "Geometría" },
+      { id: "escalas", label: "Escalas" },
+      { id: "elevacion", label: "Elevación y capas" },
+      { id: "controles", label: "Controles" },
+      { id: "foco", label: "Foco" },
     ],
   },
   {

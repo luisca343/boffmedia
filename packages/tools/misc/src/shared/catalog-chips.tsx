@@ -44,7 +44,7 @@ export function ConsoleChip({ label, dot, on, onClick }: { label: string; dot: s
       style={on ? ({ borderColor: dot, "--cut-line": dot, background: `color-mix(in oklch, ${dot} 12%, transparent)` } as React.CSSProperties) : undefined}
       className={cn(
         CHIP_BASE,
-        "font-body text-[0.6875rem] tracking-[0.02em]",
+        "font-body text-11 tracking-text",
         on ? "text-txt" : "border-line [--cut-line:var(--line)] bg-panel text-txt-muted hover:border-line-2 hover:[--cut-line:var(--line-2)] hover:text-txt",
       )}
     >
@@ -61,7 +61,7 @@ export function RegionChip({ label, on, onClick }: { label: string; on: boolean;
       onClick={onClick}
       className={cn(
         CHIP_BASE,
-        "font-mono text-[0.6875rem] uppercase tracking-[0.06em]",
+        "font-mono text-11 uppercase tracking-display",
         on
           ? "border-accent [--cut-line:var(--accent)] bg-accent-soft text-accent"
           : "border-line [--cut-line:var(--line)] bg-panel text-txt-muted hover:border-line-2 hover:[--cut-line:var(--line-2)] hover:text-txt",

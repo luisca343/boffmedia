@@ -94,7 +94,7 @@ export function ParticipantsPanel({ eventId }: { eventId: number }) {
               <span className="font-medium text-sm truncate">
                 {p.nickname ?? `#${p.participantId}`}
               </span>
-              <span className="font-mono text-[0.6875rem] text-txt-dim truncate hidden sm:inline">
+              <span className="font-mono text-11 text-txt-dim truncate hidden sm:inline">
                 {t("userId", { id: p.userId ?? "—" })}
               </span>
 
@@ -102,7 +102,7 @@ export function ParticipantsPanel({ eventId }: { eventId: number }) {
 
               <Select
                 value={p.status}
-                className="w-[9.375rem] py-[0.3125rem] px-[0.5625rem] pr-8 text-[0.8125rem]"
+                className="w-[9.375rem] py-[0.3125rem] px-[0.5625rem] pr-8 text-13"
                 ariaLabel={t("title")}
                 options={(["registered", "confirmed", "declined", "removed"] as Status[]).map((s) => ({
                   value: s,

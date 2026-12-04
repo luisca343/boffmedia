@@ -27,7 +27,7 @@ const ERROR_KEY: Record<string, string> = {
 function GroupHead({ title }: { title: string }) {
   return (
     <div className="flex items-center gap-2.5">
-      <span className="font-mono text-[0.625rem] uppercase tracking-[0.15em] text-txt-muted">
+      <span className="font-mono text-10 uppercase tracking-caps-wide text-txt-muted">
         {title}
       </span>
       <span className="h-px flex-1 bg-line" />
@@ -75,7 +75,7 @@ export function SetupSidebar({
           onPick={onPickSchematic}
         />
         {isLoadingSchematic && (
-          <div className="flex items-center gap-2 font-mono text-[0.6875rem] text-txt-dim">
+          <div className="flex items-center gap-2 font-mono text-11 text-txt-dim">
             <Spinner size={13} />
             {t("setup.parsing")}
           </div>
@@ -83,7 +83,7 @@ export function SetupSidebar({
       </div>
 
       {errorText && (
-        <Banner tone="error" className="text-[0.78125rem]">
+        <Banner tone="error" className="text-13">
           {errorText}
         </Banner>
       )}

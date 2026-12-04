@@ -150,7 +150,7 @@ export function TwoFactorScreen() {
   if (step === "codes") {
     return (
       <AuthShell title={t("codesTitle")} subtitle={t("codesLead")}>
-        <ul className="grid grid-cols-2 gap-2 font-mono text-[0.95rem]">
+        <ul className="grid grid-cols-2 gap-2 font-mono text-15">
           {backupCodes.map((c) => (
             <li key={c} className="border border-line-2 px-3 py-2 text-center">
               {c}
@@ -175,7 +175,7 @@ export function TwoFactorScreen() {
               className="mx-auto w-[12rem] bg-white p-2"
               dangerouslySetInnerHTML={{ __html: enrolment.qr_svg }}
             />
-            <p className="text-center font-mono text-[0.8rem] text-txt-muted break-all">
+            <p className="text-center font-mono text-13 text-txt-muted break-all">
               {enrolment.secret}
             </p>
           </>

@@ -4,7 +4,7 @@ import * as React from "react"
 import Link from "next/link"
 import { useTranslations } from "next-intl"
 import { cn } from "@/lib/utils"
-import { Button, Empty, Icon, Spinner, ToolHeader } from "@boffmedia/ui"
+import { Button, Empty, ErrorState, Icon, Spinner, ToolHeader } from "@boffmedia/ui"
 import { useGetEvents } from "@/hooks/events/useGetEvents"
 import { useFormat } from "@boffmedia/ui/useFormat"
 import { EventStatusChip, dayMonth, eventStatus, type EventLike } from "@/components/boffmedia/ui/events"
@@ -43,11 +43,11 @@ export function CalendarView() {
           <Spinner />
         </div>
       ) : error ? (
-        <Empty icon="alert" title={t("error.title")}>
+        <ErrorState title={t("error.title")}>
           <Button icon="refresh" onClick={() => refetch()}>
             {t("error.retry")}
           </Button>
-        </Empty>
+        </ErrorState>
       ) : groups.length === 0 ? (
         <Empty icon="calendar" title={t("empty.title")} lead={t("empty.lead")} />
       ) : (
@@ -57,7 +57,7 @@ export function CalendarView() {
               <div className="mb-4 flex items-center gap-3">
                 <h2 className="text-[clamp(1.375rem,3vw,1.875rem)] text-txt">{g.label}</h2>
                 <span aria-hidden className="h-px flex-1 bg-line" />
-                <span className="font-mono text-[0.625rem] font-medium uppercase tracking-[0.14em] text-txt-dim">
+                <span className="font-mono text-10 font-medium uppercase tracking-caps-wide text-txt-dim">
                   {tEv("count", { count: g.items.length })}
                 </span>
               </div>
@@ -70,21 +70,21 @@ export function CalendarView() {
                       key={e.id}
                       href={`/eventos/${e.id}`}
                       className={cn(
-                        "group flex items-center gap-5 border border-solid border-line border-l-4 border-l-accent bg-panel px-5 py-3.5 no-underline cut-tag cut-tag-edge",
+                        "group flex items-center gap-5 border border-solid border-line border-l-4 border-l-accent bg-panel px-5 py-3.5 no-underline cut-tag cut-tag-edge focus-edge",
                         "transition-[border-color,background] duration-[140ms] hover:border-accent-line hover:bg-panel-2",
                         status === "completed" && "opacity-70",
                       )}
                     >
                       <div className="flex w-[3.375rem] flex-none flex-col items-center justify-center border-r border-line pr-4">
-                        <span className="font-display text-[2rem]/none font-extrabold italic text-accent">{dm.d}</span>
-                        <span className="mt-1 font-mono text-[0.5625rem]/none font-semibold uppercase tracking-[0.12em] text-txt-muted">
+                        <span className="font-display text-32/none font-extrabold italic text-accent">{dm.d}</span>
+                        <span className="mt-1 font-mono text-9/none font-semibold uppercase tracking-caps-wide text-txt-muted">
                           {dm.m}
                         </span>
                       </div>
                       <div className="min-w-0 flex-1">
-                        <h3 className="truncate text-[1.1875rem]/[1.05] text-txt">{e.title}</h3>
+                        <h3 className="truncate text-20/[1.05] text-txt">{e.title}</h3>
                         {e.gameName && (
-                          <span className="mt-1.5 inline-flex items-center gap-1.5 font-mono text-[0.65625rem]/none font-medium uppercase tracking-[0.06em] text-txt-muted">
+                          <span className="mt-1.5 inline-flex items-center gap-1.5 font-mono text-11/none font-medium uppercase tracking-display text-txt-muted">
                             <Icon name="gamepad" size={12} className="text-txt-dim" />
                             {e.gameName}
                           </span>

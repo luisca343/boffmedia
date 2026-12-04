@@ -71,7 +71,7 @@ export const SrtReelCard = React.memo(function SrtReelCard({ name, state, winner
       {/* Name */}
       <p
         className={cn(
-          "max-w-full truncate px-2 text-center font-mono text-xs font-medium tracking-[0.02em]",
+          "max-w-full truncate px-2 text-center font-mono text-xs font-medium tracking-text",
           isWinner ? "text-accent" : isCurrent ? "text-txt" : "text-txt-muted"
         )}
       >
@@ -80,7 +80,7 @@ export const SrtReelCard = React.memo(function SrtReelCard({ name, state, winner
 
       {/* Winner tag (only on winner) */}
       {isWinner && (
-        <span className="mt-2 animate-[bm-fade_0.3s_ease-out] bg-accent px-[0.625rem] py-[2px] font-mono text-[0.625rem] font-bold uppercase tracking-[0.18em] text-accent-ink motion-reduce:animate-none">
+        <span className="mt-2 animate-[bm-fade_0.3s_ease-out] bg-accent px-[0.625rem] py-[2px] font-mono text-10 font-bold uppercase tracking-spread text-accent-ink motion-reduce:animate-none">
           {winnerLabel}
         </span>
       )}

@@ -38,7 +38,7 @@ export function SrtDrawHead({
       <Badge tone={isLanded ? "new" : "live"}>{isLanded ? t("landedTag") : t("live")}</Badge>
       <h2
         className={cn(
-          "font-display font-bold italic uppercase tracking-[0.01em] transition-colors",
+          "font-display font-bold italic uppercase tracking-text transition-colors",
           size === "large" ? "text-[clamp(1.5rem,3vw,2.5rem)]" : "text-lg",
         )}
         aria-live="polite"
@@ -79,10 +79,10 @@ export function SrtDrawControls({
               key={`${idx}-${name}`}
               className="flex flex-none items-center gap-2 border border-line-2 bg-panel-2 px-[0.625rem] py-[0.4375rem]"
             >
-              <Avatar className="h-[1.5rem] w-[1.5rem] flex-none text-[0.625rem]">{initials(name)}</Avatar>
+              <Avatar className="h-[1.5rem] w-[1.5rem] flex-none text-10">{initials(name)}</Avatar>
               <div className="flex min-w-0 flex-col">
                 <span className="truncate font-mono text-xs font-medium text-txt">{name}</span>
-                <span className="font-mono text-[0.625rem] uppercase tracking-[0.08em] text-txt-muted">
+                <span className="font-mono text-10 uppercase tracking-caps text-txt-muted">
                   {t("winnerOf", { i: idx + 1, n: totalWinners })}
                 </span>
               </div>

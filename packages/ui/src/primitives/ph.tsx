@@ -19,7 +19,7 @@ export function Ph({ label, style, className }: PhProps) {
         className,
       )}
     >
-      <span className="font-mono text-[0.75rem] font-medium leading-[1.5] text-txt-muted text-center px-[0.875rem]">{label}</span>
+      <span className="font-mono text-12 font-medium leading-[1.5] text-txt-muted text-center px-[0.875rem]">{label}</span>
     </div>
   )
 }

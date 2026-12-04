@@ -6,7 +6,7 @@ import { Icon, Button, Empty, SearchInput } from "@boffmedia/ui"
 import { GameLogo, ToolGrid, TxSection, VideoHero, buildHubGames } from "@/components/boffmedia/ui/tools"
 import { useToolAccessView } from "@/components/boffmedia/ui/tools/ToolAccessProvider"
 
-const META = "inline-flex items-center gap-[0.5625rem] font-mono text-[0.75rem] uppercase leading-none tracking-[0.08em] text-txt-muted [&_b]:font-bold [&_b]:text-txt [&_svg]:text-accent"
+const META = "inline-flex items-center gap-[0.5625rem] font-mono text-12 uppercase leading-none tracking-caps text-txt-muted [&_b]:font-bold [&_b]:text-txt [&_svg]:text-accent"
 
 export function ToolsHub() {
   const t = useTranslations()
@@ -37,7 +37,7 @@ export function ToolsHub() {
         <h1 className="mb-[1.125rem] text-[clamp(2.875rem,6.5vw,6rem)]">
           {tHub.rich("title", { em: (chunks) => <em>{chunks}</em> })}
         </h1>
-        <p className="max-w-[46ch] text-[1.25rem] leading-[1.5] text-txt-muted">{tHub("lead")}</p>
+        <p className="max-w-[46ch] text-20 leading-[1.5] text-txt-muted">{tHub("lead")}</p>
 
         <div className="mb-[1.625rem] mt-[1.875rem] max-w-[38.75rem]">
           <SearchInput
@@ -88,7 +88,7 @@ export function ToolsHub() {
                 <GameLogo label={game.logoLabel} hueColor={game.hueColor} imageSrc={game.iconImg} />
                 <div className="min-w-0 flex-1">
                   <h2 className="text-[clamp(1.75rem,3.4vw,2.75rem)]">{game.name}</h2>
-                  <p className="mt-[0.3125rem] text-[0.9375rem] text-txt-muted">{game.tagline}</p>
+                  <p className="mt-[0.3125rem] text-15 text-txt-muted">{game.tagline}</p>
                 </div>
                 <span className="mono-label flex-none max-sm:hidden">{tHub("toolCount", { count: game.tools.length })}</span>
                 <Button size="sm" iconRight="arrow" href={game.href} className="flex-none">

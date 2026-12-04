@@ -3,7 +3,7 @@
 import * as React from "react"
 import { useTranslations } from "next-intl"
 import { cn } from "@/lib/utils"
-import { Button, Empty, IconButton, Pagination, SearchInput, Seg, Spinner, StatChip, ToolBar, ToolHeader } from "@boffmedia/ui"
+import { Button, Empty, ErrorState, IconButton, Pagination, SearchInput, Seg, Spinner, StatChip, ToolBar, ToolHeader } from "@boffmedia/ui"
 import { useGetLeaderboards } from "@/hooks/events/useGetLeaderboards"
 import { useFormat } from "@boffmedia/ui/useFormat"
 import { LeaderRow, type LeaderRowData, type SortKey } from "./LeaderRow"
@@ -76,11 +76,11 @@ export function LeaderboardView() {
           <Spinner />
         </div>
       ) : error ? (
-        <Empty icon="alert" title={t("error.title")}>
+        <ErrorState title={t("error.title")}>
           <Button icon="refresh" onClick={() => refetch()}>
             {t("error.retry")}
           </Button>
-        </Empty>
+        </ErrorState>
       ) : total === 0 ? (
         <Empty icon="search" title={t("empty.title")} lead={t("empty.lead")} />
       ) : (
@@ -100,7 +100,7 @@ export function LeaderboardView() {
 
           {pageCount > 1 && (
             <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
-              <span className="font-mono text-[0.6875rem] font-medium tracking-[0.06em] text-txt-dim">
+              <span className="font-mono text-11 font-medium tracking-display text-txt-dim">
                 {t("showing", { from: start + 1, to: Math.min(start + PER_PAGE, total), total })}
               </span>
               <Pagination page={clampedPage} total={pageCount} onChange={setPage} />

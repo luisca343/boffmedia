@@ -69,7 +69,7 @@ const TYPES = [
 
 /* ── Small local chrome ──────────────────────────────────────────────────── */
 
-const LABEL = "font-mono text-[0.5625rem] font-semibold uppercase leading-none tracking-[0.1em] text-txt-dim";
+const LABEL = "font-mono text-9 font-semibold uppercase leading-none tracking-caps text-txt-dim";
 
 function Row({ label, children }: { label: string; children: ReactNode }) {
   return (
@@ -88,7 +88,7 @@ function BoostStepper({ label, value, onChange }: { label: string; value: number
       <span className={cn(LABEL, "w-[2.25rem] flex-none")}>{label}</span>
       <button type="button" className={cn(BSIM_FOCUS, "h-6 w-5 flex-none border border-solid border-line-2 bg-base text-txt-muted hover:text-txt")}
         aria-label={`${label} −1`} onClick={() => onChange(clamp(value - 1))}>−</button>
-      <b className={cn("w-7 text-center font-mono text-[0.6875rem] font-bold leading-none",
+      <b className={cn("w-7 text-center font-mono text-11 font-bold leading-none",
         value > 0 ? "text-ok" : value < 0 ? "text-bad" : "text-txt-muted")}>
         {value > 0 ? `+${value}` : value}
       </b>
@@ -198,7 +198,7 @@ export function DamageCalcPanel({ snapshot, onClose }: DamageCalcPanelProps) {
     >
       <header className="flex flex-none items-center gap-2 border-b border-solid border-line px-3 py-2">
         <Icon name="calc" size={14} />
-        <b className="font-display text-[0.8125rem] font-extrabold uppercase leading-none tracking-[0.04em] text-txt">{t("calc.title")}</b>
+        <b className="font-display text-13 font-extrabold uppercase leading-none tracking-display text-txt">{t("calc.title")}</b>
         <span className={cn(LABEL, "ml-1")}>{t("calc.turn", { turn: snapshot.turn })}</span>
         <span className="flex-1" />
         {dirty && <Button variant="ghost" size="sm" onClick={reset}>{t("calc.reset")}</Button>}
@@ -208,12 +208,12 @@ export function DamageCalcPanel({ snapshot, onClose }: DamageCalcPanelProps) {
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 py-3">
         {/* Read-only promise, stated where the player can see it: everything in
             here is a scratchpad over a copy of the board. */}
-        <p className="mb-3 border border-dashed border-line-2 px-2 py-[0.375rem] font-mono text-[0.5625rem] uppercase leading-[1.5] tracking-[0.06em] text-txt-dim">
+        <p className="mb-3 border border-dashed border-line-2 px-2 py-[0.375rem] font-mono text-9 uppercase leading-[1.5] tracking-display text-txt-dim">
           {t("calc.readOnly")}
         </p>
 
         {!attacker || !defender ? (
-          <p className="py-8 text-center text-[0.75rem] text-txt-muted">{t("calc.empty")}</p>
+          <p className="py-8 text-center text-12 text-txt-muted">{t("calc.empty")}</p>
         ) : (
           <>
             <div className="mb-3 grid gap-2">
@@ -236,7 +236,7 @@ export function DamageCalcPanel({ snapshot, onClose }: DamageCalcPanelProps) {
             </div>
 
             {(!attacker.spreadKnown || !defender.spreadKnown) && (
-              <p className="mb-3 border-l-2 border-solid border-warn bg-warn-soft px-2 py-[0.375rem] text-[0.6875rem] leading-[1.45] text-txt-muted">
+              <p className="mb-3 border-l-2 border-solid border-warn bg-warn-soft px-2 py-[0.375rem] text-11 leading-[1.45] text-txt-muted">
                 <b className="text-warn">{t("calc.unknown.title")}</b>{" · "}{t("calc.unknown.body")}
               </p>
             )}
@@ -256,14 +256,14 @@ export function DamageCalcPanel({ snapshot, onClose }: DamageCalcPanelProps) {
             </ul>
 
             {defender.moves.length === 0 && defender.side === "foe" && (
-              <p className="mb-3 text-[0.6875rem] leading-[1.4] text-txt-dim">{t("calc.hint.foeMoves")}</p>
+              <p className="mb-3 text-11 leading-[1.4] text-txt-dim">{t("calc.hint.foeMoves")}</p>
             )}
 
             <nav className="mb-2 flex gap-1" aria-label={t("calc.details")}>
               {(["attacker", "defender", "field"] as const).map((tab) => (
                 <button key={tab} type="button" aria-pressed={detailsFor === tab}
                   onClick={() => setDetailsFor((cur) => (cur === tab ? null : tab))}
-                  className={cn(BSIM_FOCUS, "flex-1 border border-solid px-2 py-[0.375rem] font-mono text-[0.5625rem] font-bold uppercase leading-none tracking-[0.08em] transition-colors duration-[140ms]",
+                  className={cn(BSIM_FOCUS, "flex-1 border border-solid px-2 py-[0.375rem] font-mono text-9 font-bold uppercase leading-none tracking-caps transition-colors duration-[140ms]",
                     detailsFor === tab ? "border-accent-line bg-accent-soft text-accent-bright" : "border-line-2 bg-base text-txt-dim hover:text-txt")}>
                   {t(`calc.${tab}`)}
                 </button>
@@ -295,7 +295,7 @@ function MoveRow({ move, range, label, t, onChange }: {
   return (
     <div className="border border-solid border-line-2 bg-base px-2 py-[0.375rem]">
       <div className="flex min-w-0 items-center gap-2">
-        <b className="min-w-0 flex-1 truncate font-display text-[0.75rem] font-bold leading-none text-txt">{label}</b>
+        <b className="min-w-0 flex-1 truncate font-display text-12 font-bold leading-none text-txt">{label}</b>
         {move.name && <BxType type={move.type} small />}
         <Input
           size="sm" type="number" min={0} max={300} value={move.bp}
@@ -304,26 +304,26 @@ function MoveRow({ move, range, label, t, onChange }: {
           onChange={(e) => onChange({ bp: Number(e.currentTarget.value) || 0 })}
         />
         <button type="button" aria-pressed={move.crit} onClick={() => onChange({ crit: !move.crit })}
-          className={cn(BSIM_FOCUS, "h-8 flex-none border border-solid px-2 font-mono text-[0.5625rem] font-bold uppercase leading-none tracking-[0.06em]",
+          className={cn(BSIM_FOCUS, "h-8 flex-none border border-solid px-2 font-mono text-9 font-bold uppercase leading-none tracking-display",
             move.crit ? "border-accent-line bg-accent-soft text-accent-bright" : "border-line-2 bg-base text-txt-dim")}>
           {t("calc.crit")}
         </button>
       </div>
       <div className="mt-[0.375rem] flex items-baseline gap-2">
         {!move.name ? (
-          <span className="font-mono text-[0.625rem] uppercase tracking-[0.08em] text-txt-dim">{t("calc.noMove")}</span>
+          <span className="font-mono text-10 uppercase tracking-caps text-txt-dim">{t("calc.noMove")}</span>
         ) : !range ? (
-          <span className="font-mono text-[0.625rem] uppercase tracking-[0.08em] text-txt-dim">
+          <span className="font-mono text-10 uppercase tracking-caps text-txt-dim">
             {move.category === "Status" ? t("calc.statusMove") : t("calc.variablePower")}
           </span>
         ) : (
           <>
-            <b className="font-display text-[0.9375rem] font-extrabold leading-none text-txt">
+            <b className="font-display text-15 font-extrabold leading-none text-txt">
               {range.minPct.toFixed(1)}–{range.maxPct.toFixed(1)}%
             </b>
-            <span className="font-mono text-[0.625rem] leading-none text-txt-dim">{range.minDamage}–{range.maxDamage}</span>
+            <span className="font-mono text-10 leading-none text-txt-dim">{range.minDamage}–{range.maxDamage}</span>
             <span className="flex-1" />
-            {ko && <span className={cn("font-mono text-[0.625rem] font-bold uppercase leading-none tracking-[0.08em]",
+            {ko && <span className={cn("font-mono text-10 font-bold uppercase leading-none tracking-caps",
               range.hitsMin === 1 ? "text-bad" : "text-txt-muted")}>{t(ko.key, ko.values)}</span>}
           </>
         )}
@@ -345,8 +345,8 @@ function SetEditor({ mon, poke, onPatch, t, bx, labels }: {
   return (
     <div className="grid gap-2 border border-solid border-line bg-panel-2 px-2 py-2">
       <div className="flex items-center gap-2">
-        <b className="font-display text-[0.75rem] font-bold uppercase leading-none text-txt">{poke.name}</b>
-        <span className={cn("border border-solid px-[0.3125rem] py-[3px] font-mono text-[0.5rem] font-bold uppercase leading-none tracking-[0.08em]",
+        <b className="font-display text-12 font-bold uppercase leading-none text-txt">{poke.name}</b>
+        <span className={cn("border border-solid px-[0.3125rem] py-[3px] font-mono text-8 font-bold uppercase leading-none tracking-caps",
           mon.spreadKnown ? "border-ok-line bg-ok-soft text-ok" : "border-line-2 bg-base text-txt-dim")}>
           {t(mon.spreadKnown ? "calc.spread.known" : "calc.spread.unknown")}
         </span>
@@ -417,7 +417,7 @@ function SetEditor({ mon, poke, onPatch, t, bx, labels }: {
 function FieldEditor({ field, onPatch, t }: { field: CalcField; onPatch: (part: Partial<CalcField>) => void; t: T }) {
   const toggle = (label: string, on: boolean, onChange: (v: boolean) => void) => (
     <button key={label} type="button" aria-pressed={on} onClick={() => onChange(!on)}
-      className={cn(BSIM_FOCUS, "border border-solid px-2 py-[0.375rem] font-mono text-[0.5625rem] font-bold uppercase leading-none tracking-[0.06em]",
+      className={cn(BSIM_FOCUS, "border border-solid px-2 py-[0.375rem] font-mono text-9 font-bold uppercase leading-none tracking-display",
         on ? "border-accent-line bg-accent-soft text-accent-bright" : "border-line-2 bg-base text-txt-dim")}>
       {label}
     </button>

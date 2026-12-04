@@ -159,7 +159,7 @@ export function TrackerHomeView() {
                     type="button"
                     onClick={() => setShowArchived((v) => !v)}
                     aria-expanded={showArchived}
-                    className="inline-flex items-center gap-[0.4375rem] justify-self-start border-0 bg-transparent py-[0.375rem] font-mono text-[0.65625rem] font-semibold uppercase leading-none tracking-[0.1em] text-txt-dim transition-colors hover:text-txt"
+                    className="inline-flex items-center gap-[0.4375rem] justify-self-start border-0 bg-transparent py-[0.375rem] font-mono text-11 font-semibold uppercase leading-none tracking-caps text-txt-dim transition-colors hover:text-txt"
                   >
                     <Icon name="chevron" size={13} style={{ transform: showArchived ? "none" : "rotate(-90deg)" }} />
                     {showArchived ? t("archive.hideArchived") : t("archive.showArchived", { count: archived.length })}

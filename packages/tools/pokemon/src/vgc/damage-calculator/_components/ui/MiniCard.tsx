@@ -9,8 +9,8 @@ export function MiniCard({ name, sub }: { name: string; sub?: React.ReactNode })
         <PokemonSprite name={name} size={38} />
       </span>
       <span className="min-w-0">
-        <span className="block truncate font-display text-[0.9375rem]/[1.1] font-bold uppercase tracking-[0.03em]">{name}</span>
-        <span className="block truncate font-mono text-[0.6875rem]/[1.3] font-medium text-txt-muted">{sub}</span>
+        <span className="block truncate font-display text-15/[1.1] font-bold uppercase tracking-text">{name}</span>
+        <span className="block truncate font-mono text-11/[1.3] font-medium text-txt-muted">{sub}</span>
       </span>
     </div>
   )

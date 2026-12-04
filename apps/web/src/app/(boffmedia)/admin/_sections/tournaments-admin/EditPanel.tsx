@@ -12,7 +12,7 @@ import {
   type TournamentDetailApi,
 } from "@/services/api/boffmedia/tournamentsService"
 
-const TEXTAREA = "w-full resize-y border border-solid border-line bg-base px-2 py-1.5 font-body text-[0.8125rem]"
+const TEXTAREA = "w-full resize-y border border-solid border-line bg-base px-2 py-1.5 font-body text-13"
 
 /**
  * The settings form, in fieldsets. One draft, one save: the four panels are

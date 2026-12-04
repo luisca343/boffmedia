@@ -22,8 +22,8 @@ import { TN_GROUP, TN_LB, TN_LEAGUE, TN_MATCH, TN_RADIAL_STEPS, TN_SINGLE, TN_SO
 
 const SLIDER =
   "h-1.5 flex-1 cursor-pointer appearance-none border border-solid border-line-2 bg-base outline-none [&::-webkit-slider-thumb]:h-[1.125rem] [&::-webkit-slider-thumb]:w-[1.125rem] [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:cursor-pointer [&::-webkit-slider-thumb]:border-2 [&::-webkit-slider-thumb]:border-panel [&::-webkit-slider-thumb]:bg-accent [&::-webkit-slider-thumb]:cut-corner [--cut-lg:4px] [&::-moz-range-thumb]:h-[1.125rem] [&::-moz-range-thumb]:w-[1.125rem] [&::-moz-range-thumb]:cursor-pointer [&::-moz-range-thumb]:rounded-none [&::-moz-range-thumb]:border-2 [&::-moz-range-thumb]:border-panel [&::-moz-range-thumb]:bg-accent"
-const CTL_LBL = "flex-none font-mono text-[0.625rem]/none font-bold uppercase tracking-[0.14em] text-txt-dim"
-const CTL_VAL = "min-w-[3.25rem] flex-none text-right font-display text-[1.375rem]/none font-extrabold tabular-nums text-accent-bright"
+const CTL_LBL = "flex-none font-mono text-10/none font-bold uppercase tracking-caps-wide text-txt-dim"
+const CTL_VAL = "min-w-[3.25rem] flex-none text-right font-display text-22/none font-extrabold tabular-nums text-accent-bright"
 
 export function TorneosChapter() {
   const [seg, setSeg] = React.useState("table")
@@ -103,7 +103,7 @@ export function TorneosChapter() {
             </div>
             <div className="flex flex-wrap gap-1.5">
               {TN_RADIAL_STEPS.map((n, i) => (
-                <button key={n} type="button" onClick={() => setRadialIdx(i)} className={cn("cursor-pointer border border-solid px-2.5 py-1.5 font-mono text-[0.6875rem]/none font-semibold transition-colors", i === radialIdx ? "border-accent-line bg-accent-soft text-accent-bright" : "border-line bg-panel text-txt-muted hover:border-line-2 hover:text-txt")}>
+                <button key={n} type="button" onClick={() => setRadialIdx(i)} className={cn("cursor-pointer border border-solid px-2.5 py-1.5 font-mono text-11/none font-semibold transition-colors", i === radialIdx ? "border-accent-line bg-accent-soft text-accent-bright" : "border-line bg-panel text-txt-muted hover:border-line-2 hover:text-txt")}>
                   {n}
                 </button>
               ))}

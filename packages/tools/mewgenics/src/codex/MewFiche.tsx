@@ -96,7 +96,7 @@ export function MewFiche({ codex }: { codex: MewCodexModel }) {
         {/* visited trail with scroll affordance */}
         {trail.length > 1 && (
           <div className="flex min-w-0 flex-1 items-center gap-1.5 relative">
-            <span className="flex-none text-[0.625rem]/none uppercase tracking-[0.08em] text-[color:var(--mwp-cream-dim)] [font-family:var(--mwf-disp)] flex items-center gap-0.5">
+            <span className="flex-none text-10/none uppercase tracking-caps text-[color:var(--mwp-cream-dim)] [font-family:var(--mwf-disp)] flex items-center gap-0.5">
               <Icon name="clock" size={11} className="opacity-75" />
               {t("fiche.trailLabel")}
             </span>
@@ -111,7 +111,7 @@ export function MewFiche({ codex }: { codex: MewCodexModel }) {
                       type="button"
                       onClick={() => onNav(crumb.cat, crumb.id)}
                       title={tc ? t(mewCatKey(tc.key, "label")) : ""}
-                      className={"inline-flex flex-none items-center gap-1.5 border-[1.5px] border-dashed px-[0.5625rem] py-1.5 text-[0.71875rem]/none font-semibold min-h-[1.75rem] [font-family:var(--mwf-hand)] [border-radius:var(--wob-sm)] transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mwp-red)] focus-visible:ring-offset-0 active:translate-y-0.5 " + (on ? "border-[color:var(--mwp-cream-dim)] text-[color:var(--mwp-cream)] active:[box-shadow:0_1px_0_rgba(0,0,0,0.2)]" : "border-[color:var(--mwp-nline)] text-[color:var(--mwp-cream-dim)] hover:border-[color:var(--mwp-ink)] hover:bg-[color:var(--mwp-paper)] hover:text-[color:var(--mwp-ink)] active:[box-shadow:0_1px_0_rgba(0,0,0,0.15)]")}
+                      className={"inline-flex flex-none items-center gap-1.5 border-[1.5px] border-dashed px-[0.5625rem] py-1.5 text-12/none font-semibold min-h-[1.75rem] [font-family:var(--mwf-hand)] [border-radius:var(--wob-sm)] transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mwp-red)] focus-visible:ring-offset-0 active:translate-y-0.5 " + (on ? "border-[color:var(--mwp-cream-dim)] text-[color:var(--mwp-cream)] active:[box-shadow:0_1px_0_rgba(0,0,0,0.2)]" : "border-[color:var(--mwp-nline)] text-[color:var(--mwp-cream-dim)] hover:border-[color:var(--mwp-ink)] hover:bg-[color:var(--mwp-paper)] hover:text-[color:var(--mwp-ink)] active:[box-shadow:0_1px_0_rgba(0,0,0,0.15)]")}
                     >
                       <Icon name={tc ? tc.icon : "paw"} size={11} />
                       {crumb.name}
@@ -125,7 +125,7 @@ export function MewFiche({ codex }: { codex: MewCodexModel }) {
 
         <div className="ml-auto flex flex-none items-center gap-2.5">
           {idx >= 0 && (
-            <span className="text-[0.6875rem]/none tracking-[0.06em] text-[color:var(--mwp-cream-dim)] [font-family:var(--mwf-disp)] max-[620px]:hidden">
+            <span className="text-11/none tracking-display text-[color:var(--mwp-cream-dim)] [font-family:var(--mwf-disp)] max-[620px]:hidden">
               {t("fiche.position", { n: idx + 1, total: filtered.length })}
             </span>
           )}

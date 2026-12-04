@@ -41,7 +41,7 @@ export function TvMeta({ lvl, density }: { lvl: number; density: number }) {
         <p
           data-reveal
           style={{ ["--i"]: 1 } as React.CSSProperties}
-          className="mx-auto max-w-[52ch] font-body text-[1.0625rem] font-normal leading-[1.6] text-txt-muted"
+          className="mx-auto max-w-[52ch] font-body text-18 font-normal leading-[1.6] text-txt-muted"
         >
           {t("lead")}
         </p>

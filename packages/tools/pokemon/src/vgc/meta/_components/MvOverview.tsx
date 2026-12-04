@@ -53,14 +53,14 @@ export function MvOverview({
       <div className="px-[var(--dk-pad)] pb-12 pt-[1.125rem]">
         <header className="mb-5 flex flex-wrap items-end justify-between gap-3 border-b border-solid border-line pb-4">
           <div>
-            <h2 className="m-0 font-display text-[2rem] font-extrabold uppercase italic leading-none tracking-[0.01em] max-[720px]:text-[1.625rem]">
+            <h2 className="m-0 font-display text-32 font-extrabold uppercase italic leading-none tracking-text max-[720px]:text-28">
               {t("overview.title")}
             </h2>
-            <p className="mb-0 mt-2 max-w-[46rem] font-body text-[0.8125rem] leading-[1.5] text-txt-muted">
+            <p className="mb-0 mt-2 max-w-[46rem] font-body text-13 leading-[1.5] text-txt-muted">
               {t("overview.lead")}
             </p>
           </div>
-          <span className="border border-solid border-line bg-panel px-3 py-2 font-mono text-[0.625rem] font-semibold uppercase tracking-[0.08em] text-txt-dim">
+          <span className="border border-solid border-line bg-panel px-3 py-2 font-mono text-10 font-semibold uppercase tracking-caps text-txt-dim">
             {totalTeams > 0
               ? t("overview.teamCount", { count: fmtCount(totalTeams) })
               : t("overview.noTournamentData")}
@@ -88,9 +88,9 @@ export function MvOverview({
                     key={entry.id}
                     type="button"
                     onClick={() => onSelect(entry.id)}
-                    className="group flex min-w-0 items-center gap-3 border border-solid border-line bg-base px-3 py-[0.625rem] text-left transition-[background,border-color] hover:border-line-2 hover:bg-panel focus-visible:outline-2 focus-visible:outline-accent-line"
+                    className="group flex min-w-0 items-center gap-3 border border-solid border-line bg-base px-3 py-[0.625rem] text-left transition-[background,border-color] hover:border-line-2 hover:bg-panel focus-ring"
                   >
-                    <span className="w-6 flex-none text-right font-mono text-[0.625rem] font-bold text-accent-bright">
+                    <span className="w-6 flex-none text-right font-mono text-10 font-bold text-accent-bright">
                       {String(index + 1).padStart(2, "0")}
                     </span>
                     <DkSprite
@@ -100,10 +100,10 @@ export function MvOverview({
                       onError={handleSpriteError}
                     />
                     <span className="grid min-w-0 flex-1 gap-1">
-                      <b className="truncate font-display text-[0.75rem] font-bold uppercase leading-[1.1] tracking-[0.025em] group-hover:text-accent-bright">
+                      <b className="truncate font-display text-12 font-bold uppercase leading-[1.1] tracking-text group-hover:text-accent-bright">
                         {pokemon?.name ?? entry.id}
                       </b>
-                      <span className="font-mono text-[0.625rem] font-semibold leading-none text-txt-muted">
+                      <span className="font-mono text-10 font-semibold leading-none text-txt-muted">
                         {entry.usage.toFixed(1)}%
                       </span>
                     </span>
@@ -196,10 +196,10 @@ function CoreCard({
               className="border border-solid border-line bg-base px-2 py-2"
             >
               <div className="mb-1.5 flex items-center justify-between gap-2">
-                <span className="font-mono text-[0.625rem] font-bold text-accent-bright">
+                <span className="font-mono text-10 font-bold text-accent-bright">
                   #{index + 1}
                 </span>
-                <span className="font-mono text-[0.59375rem] font-semibold text-txt-muted">
+                <span className="font-mono text-10 font-semibold text-txt-muted">
                   {core.usagePercent.toFixed(1)}% · {fmtCount(core.teamCount)}{" "}
                   {t("overview.teams")}
                 </span>
@@ -221,7 +221,7 @@ function CoreCard({
                     onError: handleSpriteError,
                   }))}
                 />
-                <span className="min-w-0 truncate font-display text-[0.6875rem] font-bold uppercase tracking-[0.025em]">
+                <span className="min-w-0 truncate font-display text-11 font-bold uppercase tracking-text">
                   {core.pokemon
                     .map(
                       (pokemon) =>
@@ -235,7 +235,7 @@ function CoreCard({
         </div>
       )}
       {totalTeams === 0 && !loading && !error && (
-        <p className="mb-0 mt-2 font-mono text-[0.59375rem] leading-[1.4] text-txt-dim">
+        <p className="mb-0 mt-2 font-mono text-10 leading-[1.4] text-txt-dim">
           {t("overview.coresNeedTeams")}
         </p>
       )}
@@ -267,24 +267,24 @@ function OverviewTeamRow({ team }: { team: OverviewTeam }) {
         type="button"
         onClick={() => setOpen((value) => !value)}
         aria-expanded={open}
-        className="flex w-full items-center gap-3 border-0 bg-transparent px-3 py-[0.5625rem] text-left hover:bg-panel-2 focus-visible:outline-2 focus-visible:outline-accent-line"
+        className="flex w-full items-center gap-3 border-0 bg-transparent px-3 py-[0.5625rem] text-left hover:bg-panel-2 focus-ring"
       >
         <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1">
-          <b className="font-display text-[0.75rem] font-bold uppercase leading-none tracking-[0.05em]">
+          <b className="font-display text-12 font-bold uppercase leading-none tracking-display">
             {team.name}
           </b>
           {team.placing > 0 && (
-            <span className="font-mono text-[0.625rem] font-semibold text-accent-bright">
+            <span className="font-mono text-10 font-semibold text-accent-bright">
               #{team.placing}
             </span>
           )}
           {team.record && (
-            <span className="bg-ok-soft px-[0.375rem] py-[3px] font-mono text-[0.625rem] font-semibold leading-none text-ok">
+            <span className="bg-ok-soft px-[0.375rem] py-[3px] font-mono text-10 font-semibold leading-none text-ok">
               {team.record}
             </span>
           )}
           {team.tournamentName && (
-            <span className="basis-full truncate font-mono text-[0.59375rem] leading-none text-txt-dim">
+            <span className="basis-full truncate font-mono text-10 leading-none text-txt-dim">
               {team.tournamentName}
             </span>
           )}

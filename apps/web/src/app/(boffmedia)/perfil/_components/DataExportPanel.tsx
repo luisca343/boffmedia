@@ -85,10 +85,10 @@ export function DataExportPanel() {
 
   return (
     <Panel title={t("title")}>
-      <p className="mb-4 font-body text-[0.9375rem]/[1.6] text-txt-muted text-pretty">
+      <p className="mb-4 font-body text-15/[1.6] text-txt-muted text-pretty">
         {t("lead")}
       </p>
-      <p className="mb-5 font-body text-[0.8125rem]/[1.55] text-txt-dim text-pretty">
+      <p className="mb-5 font-body text-13/[1.55] text-txt-dim text-pretty">
         {t("scope")}
       </p>
 

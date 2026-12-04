@@ -83,7 +83,7 @@ export function FurnitureView({ rec, onNav }: ViewProps) {
                       />
                     )}
                   </div>
-                  <div className="mt-1 text-[0.65625rem] text-[color:var(--mwp-ink)] font-semibold text-center line-clamp-2">
+                  <div className="mt-1 text-11 text-[color:var(--mwp-ink)] font-semibold text-center line-clamp-2">
                     {sib.name}
                   </div>
                 </button>

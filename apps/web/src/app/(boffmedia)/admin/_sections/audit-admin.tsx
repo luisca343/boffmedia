@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react"
 import { useTranslations } from "next-intl"
-import { Icon, Spinner, Empty } from "@boffmedia/ui"
+import { Icon, Spinner, Empty, ErrorState } from "@boffmedia/ui"
 import { AvSectionHead, formatAdminDate } from "../_components/ui/av-kit"
 import { apiAuthedAutoGET } from "@/services/boffAPI"
 
@@ -91,8 +91,8 @@ export function AuditAdmin() {
     return (
       <div>
         <AvSectionHead title={t("title")} desc={t("desc")} />
-        <Empty
-          icon="alert"
+        <ErrorState
+          size="panel"
           title={t("loadFailed")}
           lead={error}
         />
@@ -104,7 +104,7 @@ export function AuditAdmin() {
     return (
       <div>
         <AvSectionHead title={t("title")} desc={t("desc")} />
-        <Empty
+        <Empty size="panel"
           icon="clock"
           title={t("emptyTitle")}
           lead={t("emptyLead")}

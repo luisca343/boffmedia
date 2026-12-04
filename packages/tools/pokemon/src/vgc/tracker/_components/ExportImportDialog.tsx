@@ -45,8 +45,8 @@ function ActionRow({
     >
       <Icon name={icon} size={16} className={cn("flex-none", iconClass)} />
       <span className="grid min-w-0">
-        <span className="font-body text-[0.8125rem] text-txt">{title}</span>
-        {hint && <span className="truncate font-mono text-[0.6875rem] text-txt-dim">{hint}</span>}
+        <span className="font-body text-13 text-txt">{title}</span>
+        {hint && <span className="truncate font-mono text-11 text-txt-dim">{hint}</span>}
       </span>
     </button>
   )
@@ -130,11 +130,11 @@ export function ExportImportDialog({ sessionId, sessionLabel, onImportDone, onCl
         />
 
         {result && (
-          <p className="text-center font-mono text-[0.6875rem] text-ok">
+          <p className="text-center font-mono text-11 text-ok">
             {t("exportImport.importSuccess", { sessions: result.sessions, matches: result.matches })}
           </p>
         )}
-        {importError && <p className="text-center font-mono text-[0.6875rem] text-bad">{importError}</p>}
+        {importError && <p className="text-center font-mono text-11 text-bad">{importError}</p>}
       </div>
     </Modal>
   )

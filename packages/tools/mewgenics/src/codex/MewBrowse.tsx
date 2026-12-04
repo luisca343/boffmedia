@@ -12,7 +12,7 @@ import { MewRecordRow } from "./MewRecordRow"
 import type { MewCodexModel } from "./useMewCodex"
 
 function Kbd({ children }: { children: React.ReactNode }) {
-  return <kbd className="border border-b-[2.5px] border-solid border-[color:var(--mwp-nline)] bg-[color:var(--mwp-night-3)] px-[0.3125rem] py-0.5 font-mono text-[0.625rem]/none text-[color:var(--mwp-cream)] [border-radius:5px]">{children}</kbd>
+  return <kbd className="border border-b-[2.5px] border-solid border-[color:var(--mwp-nline)] bg-[color:var(--mwp-night-3)] px-[0.3125rem] py-0.5 font-mono text-10/none text-[color:var(--mwp-cream)] [border-radius:5px]">{children}</kbd>
 }
 
 /**
@@ -120,7 +120,7 @@ export function MewBrowse({ codex }: { codex: MewCodexModel }) {
 
       {/* category intro */}
       {catDef && (
-        <div className="mb-3 text-[0.78125rem]/[1.4] font-medium text-[color:var(--mwp-cream-dim)] [font-family:var(--mwf-hand)] line-clamp-2">
+        <div className="mb-3 text-13/[1.4] font-medium text-[color:var(--mwp-cream-dim)] [font-family:var(--mwf-hand)] line-clamp-2">
           {t(mewCatKey(cat, "desc"))}
         </div>
       )}
@@ -190,7 +190,7 @@ export function MewBrowse({ codex }: { codex: MewCodexModel }) {
 
       {/* count + shortcut hints */}
       <div className="mb-4 flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-dashed border-[color:var(--mwp-nline)] pb-2.5" aria-live="polite">
-        <div className="text-[0.6875rem]/[1.3] tracking-[0.06em] text-[color:var(--mwp-cream-dim)] [font-family:var(--mwf-disp)]">
+        <div className="text-11/[1.3] tracking-display text-[color:var(--mwp-cream-dim)] [font-family:var(--mwf-disp)]">
           {t("roster.count", { count: filtered.length, singular: t(mewCatKey(cat, "singular")), label: t(mewCatKey(cat, "label")).toLowerCase() })}
           {filtered.length > CX_CAP ? t("roster.showingCap", { n: CX_CAP }) : ""}
         </div>
@@ -253,7 +253,7 @@ export function MewBrowse({ codex }: { codex: MewCodexModel }) {
               >
                 {t("roster.loadMore")}
               </MewButton>
-              <p className="text-[0.6875rem]/[1.4] text-[color:var(--mwp-cream-dim)] [font-family:var(--mwf-hand)]">
+              <p className="text-11/[1.4] text-[color:var(--mwp-cream-dim)] [font-family:var(--mwf-hand)]">
                 {t("roster.loadMoreHint", { remaining: filtered.length - shown.length })}
               </p>
             </div>

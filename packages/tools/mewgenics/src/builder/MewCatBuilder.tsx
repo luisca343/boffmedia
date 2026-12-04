@@ -293,7 +293,7 @@ export function MewCatBuilder() {
             <span className="grid h-[2.375rem] w-[2.375rem] flex-none place-items-center border-2 border-solid border-[color:var(--mwp-ink)] bg-[color:var(--mwp-paper)] text-[color:var(--mwp-ink)] [border-radius:55%_45%_50%_50%/50%_55%_45%_50%] [box-shadow:0_4px_0_var(--mwp-shadow-md)] [transform:rotate(-5deg)]">
               <Icon name="paw" size={20} />
             </span>
-            <span className="truncate text-[1.375rem]/[0.95] tracking-[0.02em] text-[color:var(--mwp-cream)] [font-family:var(--mwf-disp)] [text-shadow:2.5px_2.5px_0_var(--mwp-red-deep)]">
+            <span className="truncate text-22/[0.95] tracking-text text-[color:var(--mwp-cream)] [font-family:var(--mwf-disp)] [text-shadow:2.5px_2.5px_0_var(--mwp-red-deep)]">
               {t("builder.title")}
             </span>
           </div>

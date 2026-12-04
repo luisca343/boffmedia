@@ -26,7 +26,7 @@ function MewSetPiece({ item, onNav }: { item: MewRec; onNav: (cat: string, id: s
       style={{ "--h": select.find(item.id)?.rec ? "44" : "230" } as React.CSSProperties}
     >
       <MewTile cat="items" rec={item} size={72} frame="slot" />
-      <span className="text-[0.75rem]/[1.2] font-semibold max-w-[5.625rem] text-[color:var(--mwp-ink)]">{item.name}</span>
+      <span className="text-12/[1.2] font-semibold max-w-[5.625rem] text-[color:var(--mwp-ink)]">{item.name}</span>
       <div className="flex gap-1 flex-wrap justify-center">
         {item.kind && <MewKind kind={item.kind} consumable={item.consumable} />}
         <MewRarity rarity={item.rarity} cursed={item.cursed} />
@@ -68,7 +68,7 @@ export function SetView({ rec, onNav }: ViewProps) {
         )}
         {passN > 0 && rec.passives && (
           <MewPanel title={t("panel.passivesGranted")} icon="shield" count={passN}>
-            {statModRows.length === 0 && piecesLabel && <div className="text-[0.8125rem] font-semibold mb-2">{piecesLabel}</div>}
+            {statModRows.length === 0 && piecesLabel && <div className="text-13 font-semibold mb-2">{piecesLabel}</div>}
             <MewEffects map={rec.passives as Record<string, unknown>} onNav={onNav} />
           </MewPanel>
         )}

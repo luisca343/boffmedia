@@ -39,9 +39,9 @@ export function BxMonPopover({ mon, foe = false, open, onClose }: { mon: BSXMon 
           <div className="grid min-w-0 flex-1 gap-[0.375rem]">
             <div className="flex min-w-0 items-center gap-2">
               {mon.tera && mon.teraType && <BxTera type={mon.teraType} size="1em" />}
-              <b className="min-w-0 truncate font-display text-[1rem] font-bold uppercase leading-none tracking-[0.03em] text-txt">{mon.name}</b>
+              <b className="min-w-0 truncate font-display text-16 font-bold uppercase leading-none tracking-text text-txt">{mon.name}</b>
               {GENDER_GLYPH[mon.gender ?? ''] && <i aria-hidden title={mon.gender} className={mon.gender === 'F' ? 'flex-none not-italic leading-none text-[#f95587]' : 'flex-none not-italic leading-none text-[#6390f0]'}>{GENDER_GLYPH[mon.gender ?? '']}</i>}
-              {mon.level != null && <span className="font-mono text-[0.625rem] leading-none text-txt-dim">{t('battle.mon.level', { level: mon.level })}</span>}
+              {mon.level != null && <span className="font-mono text-10 leading-none text-txt-dim">{t('battle.mon.level', { level: mon.level })}</span>}
             </div>
             <div className="flex flex-wrap items-center gap-1">
               <BxTypeRow types={mon.tera && mon.teraType ? [mon.teraType] : mon.types} small />
@@ -52,15 +52,15 @@ export function BxMonPopover({ mon, foe = false, open, onClose }: { mon: BSXMon 
 
         <div className="grid gap-[0.375rem]">
           <div className="flex items-center justify-between">
-            <span className="font-mono text-[0.625rem] uppercase leading-none tracking-[0.1em] text-txt-dim">{t('battle.mon.hp')}</span>
-            <b aria-label={hpAriaLabel(t, mon, pct, showExact)} className="text-[0.875rem] leading-none" style={{ ...BX_PLATE_VOICE, color: mon.fnt ? 'var(--muted)' : hpTone(pct) }}>{mon.fnt ? t('battle.end.ko') : showExact ? `${mon.hpCur}/${mon.hpMax} · ${pct}%` : `${pct}%`}</b>
+            <span className="font-mono text-10 uppercase leading-none tracking-caps text-txt-dim">{t('battle.mon.hp')}</span>
+            <b aria-label={hpAriaLabel(t, mon, pct, showExact)} className="text-14 leading-none" style={{ ...BX_PLATE_VOICE, color: mon.fnt ? 'var(--muted)' : hpTone(pct) }}>{mon.fnt ? t('battle.end.ko') : showExact ? `${mon.hpCur}/${mon.hpMax} · ${pct}%` : `${pct}%`}</b>
           </div>
           <BxHp pct={pct} monKey={mon.searchid ?? mon.id} ko={!!mon.fnt} />
         </div>
 
         {(boosts.length > 0 || volatiles.length > 0 || perish != null) && (
           <div className="grid gap-[0.375rem]">
-            <span className="font-mono text-[0.625rem] uppercase leading-none tracking-[0.1em] text-txt-dim">{t('battle.mon.boosts')}</span>
+            <span className="font-mono text-10 uppercase leading-none tracking-caps text-txt-dim">{t('battle.mon.boosts')}</span>
             <div className="flex flex-wrap gap-1">
               <BxVolatiles ids={volatiles} perish={perish} />
               {boosts.map(([s, v]) => <BxBoost key={s} stat={s} value={v} />)}
@@ -70,24 +70,24 @@ export function BxMonPopover({ mon, foe = false, open, onClose }: { mon: BSXMon 
 
         <dl className="grid grid-cols-2 gap-x-4 gap-y-2">
           <div className="grid gap-1">
-            <dt className="font-mono text-[0.625rem] uppercase leading-none tracking-[0.1em] text-txt-dim">{t('battle.mon.ability')}</dt>
-            <dd className="m-0 font-body text-[0.8125rem] leading-none text-txt">{abilityName ?? t('battle.mon.unknown')}</dd>
+            <dt className="font-mono text-10 uppercase leading-none tracking-caps text-txt-dim">{t('battle.mon.ability')}</dt>
+            <dd className="m-0 font-body text-13 leading-none text-txt">{abilityName ?? t('battle.mon.unknown')}</dd>
           </div>
           <div className="grid gap-1">
-            <dt className="font-mono text-[0.625rem] uppercase leading-none tracking-[0.1em] text-txt-dim">{t('battle.mon.item')}</dt>
-            <dd className="m-0 font-body text-[0.8125rem] leading-none text-txt">{itemName ?? t('battle.mon.unknown')}</dd>
+            <dt className="font-mono text-10 uppercase leading-none tracking-caps text-txt-dim">{t('battle.mon.item')}</dt>
+            <dd className="m-0 font-body text-13 leading-none text-txt">{itemName ?? t('battle.mon.unknown')}</dd>
           </div>
         </dl>
 
         <div className="grid gap-[0.375rem]">
-          <span className="font-mono text-[0.625rem] uppercase leading-none tracking-[0.1em] text-txt-dim">{t('battle.mon.moves')} {foe && moves.length > 0 ? `· ${moves.length} ${t('battle.mon.known')}` : ''}</span>
+          <span className="font-mono text-10 uppercase leading-none tracking-caps text-txt-dim">{t('battle.mon.moves')} {foe && moves.length > 0 ? `· ${moves.length} ${t('battle.mon.known')}` : ''}</span>
           {moves.length === 0 ? (
-            <span className="font-body text-[0.78125rem] text-txt-dim">{t('battle.mon.unknown')}</span>
+            <span className="font-body text-13 text-txt-dim">{t('battle.mon.unknown')}</span>
           ) : (
             <ul className="m-0 grid list-none grid-cols-2 gap-1 p-0">
               {moves.map((m) => (
                 <li key={m.id} className="flex min-w-0 items-center justify-between gap-2 border border-solid border-line bg-base px-2 py-[0.375rem]">
-                  <span className="min-w-0 truncate font-display text-[0.75rem] font-bold uppercase leading-none tracking-[0.03em] text-txt">{m.name}</span>
+                  <span className="min-w-0 truncate font-display text-12 font-bold uppercase leading-none tracking-text text-txt">{m.name}</span>
                   <BxType type={m.type} small />
                 </li>
               ))}
@@ -96,13 +96,13 @@ export function BxMonPopover({ mon, foe = false, open, onClose }: { mon: BSXMon 
         </div>
 
         <div className="grid gap-[0.375rem]">
-          <span className="font-mono text-[0.625rem] uppercase leading-none tracking-[0.1em] text-txt-dim">{t('battle.mon.stats')}</span>
+          <span className="font-mono text-10 uppercase leading-none tracking-caps text-txt-dim">{t('battle.mon.stats')}</span>
           <div className="grid gap-1">
             {STAT_KEYS.map((k) => (
               <div key={k} className="grid grid-cols-[4rem_1fr_2.25rem] items-center gap-2">
-                <span className="font-mono text-[0.59375rem] uppercase leading-none tracking-[0.06em] text-txt-muted">{L.stat(k)}</span>
+                <span className="font-mono text-10 uppercase leading-none tracking-display text-txt-muted">{L.stat(k)}</span>
                 <span className="h-[0.3125rem] overflow-hidden border border-solid border-line bg-base"><i className="block h-full bg-accent" style={{ width: (mon.stats[k] / max) * 100 + '%' }} /></span>
-                <span className="text-right font-mono text-[0.6875rem] font-bold leading-none text-txt">{mon.stats[k]}</span>
+                <span className="text-right font-mono text-11 font-bold leading-none text-txt">{mon.stats[k]}</span>
               </div>
             ))}
           </div>

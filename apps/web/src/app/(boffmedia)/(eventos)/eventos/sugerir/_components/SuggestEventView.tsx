@@ -79,7 +79,7 @@ export function SuggestEventView() {
       <div className="mb-6">
         <span className="mono-label">{t("kicker")}</span>
         <h1 className="mt-2 text-[clamp(2.75rem,6vw,4.5rem)]">{t("title")}</h1>
-        <p className="mt-3 max-w-[64ch] font-body text-[1rem]/[1.55] text-txt-muted">{t("lead")}</p>
+        <p className="mt-3 max-w-[64ch] font-body text-16/[1.55] text-txt-muted">{t("lead")}</p>
       </div>
 
       {submitted ? (

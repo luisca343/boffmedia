@@ -101,7 +101,7 @@ export function Changelog() {
           </Banner>
         )}
         {loading && (
-          <Panel flat bodyClassName="flex min-h-[18rem] items-center justify-center gap-3 font-mono text-sm uppercase tracking-[0.1em] text-txt-muted">
+          <Panel flat bodyClassName="flex min-h-[18rem] items-center justify-center gap-3 font-mono text-sm uppercase tracking-caps text-txt-muted">
             <Spinner size={18} className="text-accent" />
             {t("loading")}
           </Panel>

@@ -111,7 +111,7 @@ export function CredentialsForm({ isRegister, redirect, onRegistered }: Credenti
   return (
     <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-[0.9375rem]" noValidate>
       {throttle.isThrottled && !isRegister && (
-        <div className="rounded bg-warning-soft px-3 py-2 text-[0.875rem] text-warning">
+        <div className="rounded bg-warning-soft px-3 py-2 text-14 text-warning">
           {throttle.message}
         </div>
       )}
@@ -158,7 +158,7 @@ export function CredentialsForm({ isRegister, redirect, onRegistered }: Credenti
           <button
             type="button"
             onClick={() => router.push("/recuperar")}
-            className="font-body text-[0.8125rem] font-medium text-accent hover:text-accent-bright hover:underline"
+            className="font-body text-13 font-medium text-accent hover:text-accent-bright hover:underline"
           >
             {t("forgot")}
           </button>

@@ -22,7 +22,7 @@ type SpeedT = Translate
 
 function Divider({ label, sub, color }: { label: React.ReactNode; sub?: React.ReactNode; color?: string }) {
   return (
-    <div className="my-1.5 flex items-center gap-3 font-mono text-[0.6875rem]/none font-bold uppercase tracking-[0.14em] text-txt-muted" style={color ? { color } : undefined}>
+    <div className="my-1.5 flex items-center gap-3 font-mono text-11/none font-bold uppercase tracking-caps-wide text-txt-muted" style={color ? { color } : undefined}>
       <span>
         {label}
         {sub && <span className="font-medium normal-case tracking-normal text-txt-dim"> {sub}</span>}
@@ -35,7 +35,7 @@ function Divider({ label, sub, color }: { label: React.ReactNode; sub?: React.Re
 function ModBox({ mods, toggle, label, color, t }: { mods: SpeedMods; toggle: (k: keyof SpeedMods) => void; label: string; color: string; t: SpeedT }) {
   return (
     <div className="flex flex-wrap items-center gap-2 border border-dashed border-line px-[0.625rem] py-2" role="group" aria-label={label} style={cssVars({ "--cxc": color })}>
-      <span className="flex-none font-mono text-[0.625rem]/none font-semibold uppercase tracking-[0.12em]" style={{ color: "var(--cxc)" }}>{label}</span>
+      <span className="flex-none font-mono text-10/none font-semibold uppercase tracking-caps-wide" style={{ color: "var(--cxc)" }}>{label}</span>
       {SPEED_MOD_KEYS.map((m) => (
         <TogglePill key={m.k} on={!!mods[m.k]} label={t(m.i18n)} tone={color} onClick={() => toggle(m.k)} />
       ))}
@@ -61,16 +61,16 @@ function SpeedCard({
       style={color ? cssVars({ "--cxc": color, borderColor: "color-mix(in srgb, var(--cxc) 50%, var(--line))", background: "color-mix(in srgb, var(--cxc) 6%, var(--panel))" }) : undefined}
     >
       <PokemonSprite name={name} size={32} />
-      <span className="max-w-full truncate font-display text-[0.6875rem]/[1.15] font-bold uppercase tracking-[0.03em]" title={name}>{name}</span>
+      <span className="max-w-full truncate font-display text-11/[1.15] font-bold uppercase tracking-text" title={name}>{name}</span>
       {big ? (
-        <span className="font-display text-[1.375rem]/none font-extrabold italic" style={{ color }}>{val}</span>
+        <span className="font-display text-22/none font-extrabold italic" style={{ color }}>{val}</span>
       ) : (
-        <span className="flex items-baseline gap-[0.4375rem] font-mono text-[0.75rem]/none font-semibold">
+        <span className="flex items-baseline gap-[0.4375rem] font-mono text-12/none font-semibold">
           <b style={{ color: color || "var(--text)" }}>{plus}</b>
-          <i className="text-[0.625rem] not-italic text-txt-dim">{neutral}</i>
+          <i className="text-10 not-italic text-txt-dim">{neutral}</i>
         </span>
       )}
-      <span className="font-mono text-[0.5625rem]/none font-medium uppercase tracking-[0.08em] text-txt-dim">{baseLabel}</span>
+      <span className="font-mono text-9/none font-medium uppercase tracking-caps text-txt-dim">{baseLabel}</span>
     </div>
   )
 }
@@ -142,7 +142,7 @@ export function SpeedView() {
       {/* Controls */}
       <div className="grid gap-3 border border-solid border-line bg-panel px-4 py-[0.875rem]">
         <div className="flex flex-wrap items-center gap-[0.875rem]">
-          <span className="font-mono text-[0.625rem]/none font-semibold uppercase tracking-[0.12em] text-txt-dim">{t("level")}</span>
+          <span className="font-mono text-10/none font-semibold uppercase tracking-caps-wide text-txt-dim">{t("level")}</span>
           <Seg
             value={String(level)}
             onChange={(v) => setLevel(Number(v) as 50 | 100)}
@@ -170,7 +170,7 @@ export function SpeedView() {
               onChange={(e) => setFilter(e.target.value)}
             />
           )}
-          {tw && <span className="font-mono text-[0.625rem]/none font-semibold uppercase tracking-[0.12em] text-warn">{tv("ui.twHint")}</span>}
+          {tw && <span className="font-mono text-10/none font-semibold uppercase tracking-caps-wide text-warn">{tv("ui.twHint")}</span>}
         </div>
         <div className="grid gap-[0.625rem] [grid-template-columns:repeat(auto-fit,minmax(17.5rem,1fr))]">
           <ModBox mods={myMods} toggle={(k) => setMyMods((m) => ({ ...m, [k]: !m[k] }))} label={t("modMyTeam")} color={ATK_COLOR} t={t} />
@@ -185,11 +185,11 @@ export function SpeedView() {
             const col = e.side === "mine" ? ATK_COLOR : DEF_COLOR
             return (
               <div key={`${e.side}-${e.name}-${i}`} className="flex items-center gap-3 border border-l-[3px] border-solid border-line bg-panel px-[0.875rem] py-[0.5625rem]" style={cssVars({ "--cxc": col, borderLeftColor: "var(--cxc)" })}>
-                <span className="w-6 flex-none text-right font-mono text-[0.75rem]/none font-bold text-txt-dim">{i + 1}</span>
+                <span className="w-6 flex-none text-right font-mono text-12/none font-bold text-txt-dim">{i + 1}</span>
                 <PokemonSprite name={e.name} size={36} />
                 <div className="min-w-0 flex-1">
-                  <div className="font-display text-[0.875rem]/[1.15] font-bold uppercase tracking-[0.03em]">{e.name}</div>
-                  <div className="flex flex-wrap gap-[0.625rem] font-mono text-[0.625rem]/[1.4] text-txt-dim">
+                  <div className="font-display text-14/[1.15] font-bold uppercase tracking-text">{e.name}</div>
+                  <div className="flex flex-wrap gap-[0.625rem] font-mono text-10/[1.4] text-txt-dim">
                     <span>{t("baseSpeed", { speed: e.base })}</span>
                     {e.item !== "None" && <span>{e.item}</span>}
                     <b style={{ color: col }}>{e.side === "mine" ? t("myTeam") : t("rival")}</b>
@@ -208,12 +208,12 @@ export function SpeedView() {
                     </div>
                   )}
                 </div>
-                <span className="ml-auto font-display text-[1.625rem]/none font-extrabold italic" style={{ color: col }}>{e.val}</span>
+                <span className="ml-auto font-display text-28/none font-extrabold italic" style={{ color: col }}>{e.val}</span>
               </div>
             )
           })}
           {!merged.length && (
-            <div className="grid place-items-center gap-[0.625rem] border border-dashed border-line-2 px-5 py-14 text-center font-body text-[0.8125rem]/[1.5] text-txt-dim">
+            <div className="grid place-items-center gap-[0.625rem] border border-dashed border-line-2 px-5 py-14 text-center font-body text-13/[1.5] text-txt-dim">
               <Icon name="zap" size={26} />
               <p>{tv("ui.speedEmpty")}</p>
             </div>

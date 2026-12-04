@@ -81,7 +81,7 @@ export function ForumCategoryView({ slug }: { slug: string }) {
     <main data-ds="boffmedia" className="wrap pb-[5.625rem] pt-6">
       <Link
         href="/foro"
-        className="mb-5 inline-flex items-center gap-2 font-mono text-[0.6875rem]/none font-semibold uppercase tracking-[0.1em] text-txt-dim no-underline transition-colors hover:text-txt"
+        className="mb-5 inline-flex items-center gap-2 font-mono text-11/none font-semibold uppercase tracking-caps text-txt-dim no-underline transition-colors hover:text-txt"
       >
         <Icon name="back" size={14} /> {t("cat.breadcrumb")}
       </Link>
@@ -95,7 +95,7 @@ export function ForumCategoryView({ slug }: { slug: string }) {
             {category.name}
             {category.locked && <Icon name="lock" size={18} className="text-txt-dim" />}
           </h1>
-          <p className="mt-2 max-w-[64ch] font-body text-[0.9375rem]/[1.55] text-txt-muted">{category.description}</p>
+          <p className="mt-2 max-w-[64ch] font-body text-15/[1.55] text-txt-muted">{category.description}</p>
         </div>
         <div className="ml-auto flex-none self-start">
           {canCreate ? (
@@ -112,7 +112,7 @@ export function ForumCategoryView({ slug }: { slug: string }) {
           ) : !loggedIn && !category.locked ? (
             <Link
               href="/entrar"
-              className="inline-flex items-center gap-1.5 font-mono text-[0.6875rem] font-semibold uppercase tracking-[0.1em] text-txt-dim no-underline transition-colors hover:text-accent-bright"
+              className="inline-flex items-center gap-1.5 font-mono text-11 font-semibold uppercase tracking-caps text-txt-dim no-underline transition-colors hover:text-accent-bright"
             >
               <Icon name="user" size={13} /> {t("cat.loginToPost")}
             </Link>
@@ -123,7 +123,7 @@ export function ForumCategoryView({ slug }: { slug: string }) {
       {composing && canCreate && (
         <div className="mb-6">
           {createError && (
-            <p className="mb-2.5 border border-solid border-bad bg-bad-soft py-2.5 px-3.5 font-mono text-[0.75rem] font-medium text-bad cut-tag cut-tag-edge [--cut-line:var(--bad)]">
+            <p className="mb-2.5 border border-solid border-bad bg-bad-soft py-2.5 px-3.5 font-mono text-12 font-medium text-bad cut-tag cut-tag-edge [--cut-line:var(--bad)]">
               {createError}
             </p>
           )}
@@ -151,7 +151,7 @@ export function ForumCategoryView({ slug }: { slug: string }) {
                 className="w-max"
               />
             </div>
-            <span className="ml-auto font-mono text-[0.6875rem] font-medium uppercase tracking-[0.1em] text-txt-muted">
+            <span className="ml-auto font-mono text-11 font-medium uppercase tracking-caps text-txt-muted">
               {t("cat.threadCount", { count: total })}
             </span>
           </div>
@@ -170,7 +170,7 @@ export function ForumCategoryView({ slug }: { slug: string }) {
                 ))}
               </div>
               {threadsError && (
-                <p className="mt-4 border border-solid border-bad bg-bad-soft py-2.5 px-3.5 font-mono text-[0.75rem] font-medium text-bad cut-tag cut-tag-edge [--cut-line:var(--bad)]">
+                <p className="mt-4 border border-solid border-bad bg-bad-soft py-2.5 px-3.5 font-mono text-12 font-medium text-bad cut-tag cut-tag-edge [--cut-line:var(--bad)]">
                   {threadsError}
                 </p>
               )}

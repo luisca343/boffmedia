@@ -44,7 +44,7 @@ export const NotesPanel = forwardRef<NotesPanelHandle, Props>(function NotesPane
     <div className="flex min-h-0 flex-1 flex-col border border-solid border-line bg-panel">
       {/* Input row */}
       <div className="flex shrink-0 items-center gap-2 border-b border-solid border-line px-[0.875rem] py-[0.5625rem]">
-        <span className="shrink-0 select-none font-mono text-[0.625rem] uppercase tracking-[0.1em] text-txt-dim">
+        <span className="shrink-0 select-none font-mono text-10 uppercase tracking-caps text-txt-dim">
           {phase === 'live' ? (
             <span className="flex items-center gap-[0.375rem] text-ok">
               <span className="inline-block h-[0.375rem] w-[0.375rem] rounded-full bg-ok animate-pulse motion-reduce:animate-none" />
@@ -58,11 +58,11 @@ export const NotesPanel = forwardRef<NotesPanelHandle, Props>(function NotesPane
           ref={inputRef}
           onKeyDown={handleKeyDown}
           placeholder={t('placeholders.addNote')}
-          className="flex-1 bg-transparent font-body text-[0.8125rem] text-txt outline-none placeholder:text-txt-dim"
+          className="flex-1 bg-transparent font-body text-13 text-txt outline-none placeholder:text-txt-dim"
           autoComplete="off"
           spellCheck={false}
         />
-        <kbd className="hidden select-none border border-solid border-line-2 px-1 py-px font-mono text-[0.625rem] text-txt-dim sm:inline">N</kbd>
+        <kbd className="hidden select-none border border-solid border-line-2 px-1 py-px font-mono text-10 text-txt-dim sm:inline">N</kbd>
       </div>
 
       {/* Notes list */}
@@ -76,7 +76,7 @@ export const NotesPanel = forwardRef<NotesPanelHandle, Props>(function NotesPane
             >
               <span className="inline-flex items-center gap-2">
                 <span
-                  className="justify-self-start px-[0.375rem] py-[3px] font-mono text-[0.53125rem] font-semibold uppercase leading-none tracking-[0.12em]"
+                  className="justify-self-start px-[0.375rem] py-[3px] font-mono text-9 font-semibold uppercase leading-none tracking-caps-wide"
                   style={
                     note.phase === 'live'
                       ? { color: 'var(--ok)', background: 'var(--ok-soft)' }
@@ -87,9 +87,9 @@ export const NotesPanel = forwardRef<NotesPanelHandle, Props>(function NotesPane
                 >
                   {note.phase === 'live' ? t('notePhase.live') : note.phase === 'series' ? t('notePhase.series') : t('notePhase.post')}
                 </span>
-                <span className="font-mono text-[0.625rem] text-txt-dim">{formatTime(note.createdAt)}</span>
+                <span className="font-mono text-10 text-txt-dim">{formatTime(note.createdAt)}</span>
               </span>
-              <p className="m-0 font-body text-[0.78125rem] leading-[1.55] text-txt-muted">{note.text}</p>
+              <p className="m-0 font-body text-13 leading-[1.55] text-txt-muted">{note.text}</p>
             </div>
           ))}
         </div>

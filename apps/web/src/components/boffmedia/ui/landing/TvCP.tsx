@@ -53,7 +53,7 @@ export function TvCP({
             {title}
           </h3>
           {lead && (
-            <p className="max-w-[42ch] font-body text-[0.96875rem] font-normal leading-[1.62] text-txt-muted [text-wrap:pretty]">{lead}</p>
+            <p className="max-w-[42ch] font-body text-16 font-normal leading-[1.62] text-txt-muted [text-wrap:pretty]">{lead}</p>
           )}
         </div>
       </div>

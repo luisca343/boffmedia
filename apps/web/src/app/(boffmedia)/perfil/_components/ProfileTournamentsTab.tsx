@@ -41,24 +41,24 @@ function MtRow({ tn }: { tn: MyTournamentApi }) {
       style={{ borderLeftColor: `hsl(${hue} 55% 48%)` }}
     >
       <span
-        className="grid h-10 w-10 flex-none place-items-center border border-solid font-mono text-[0.75rem]/none font-extrabold tracking-[0.04em]"
+        className="grid h-10 w-10 flex-none place-items-center border border-solid font-mono text-12/none font-extrabold tracking-display"
         style={{ color: `hsl(${hue} 65% 64%)`, background: `hsl(${hue} 55% 46% / 0.14)`, borderColor: `hsl(${hue} 55% 46% / 0.3)` }}
       >
         {seal}
       </span>
       <div className="grid min-w-0 flex-1 gap-1">
         <div className="flex items-center gap-[0.5625rem]">
-          <b className="truncate font-display text-[0.9375rem]/[1.1] font-bold tracking-[0.01em]">{tn.name}</b>
+          <b className="truncate font-display text-15/[1.1] font-bold tracking-text">{tn.name}</b>
           {tn.isChampion && (
             <span
-              className="flex-none border border-solid px-1.5 py-[3px] font-mono text-[0.5625rem]/none font-bold uppercase tracking-[0.08em]"
+              className="flex-none border border-solid px-1.5 py-[3px] font-mono text-9/none font-bold uppercase tracking-caps"
               style={{ color: `hsl(${hue} 65% 64%)`, borderColor: `hsl(${hue} 55% 46% / 0.4)` }}
             >
               {t("tournaments.champion")}
             </span>
           )}
         </div>
-        <span className="inline-flex items-center gap-2 font-mono text-[0.75rem]/none font-medium text-txt-muted">
+        <span className="inline-flex items-center gap-2 font-mono text-12/none font-medium text-txt-muted">
           <DkLive status={bucket} size="sm" />
           {sub}
         </span>
@@ -82,7 +82,7 @@ export function ProfileTournamentsTab() {
     )
   }
   if (list.length === 0) {
-    return <Empty icon="trophy" title={t("tours.emptyTitle")} lead={t("tours.emptyBody")} />
+    return <Empty size="panel" icon="trophy" title={t("tours.emptyTitle")} lead={t("tours.emptyBody")} />
   }
 
   const groups: [Bucket, string][] = [
@@ -111,9 +111,9 @@ export function ProfileTournamentsTab() {
           if (!rows.length) return null
           return (
             <div key={bucket}>
-              <div className="mb-[0.5625rem] flex items-center gap-2.5 font-mono text-[0.625rem]/none font-bold uppercase tracking-[0.14em] text-txt-muted">
+              <div className="mb-[0.5625rem] flex items-center gap-2.5 font-mono text-10/none font-bold uppercase tracking-caps-wide text-txt-muted">
                 {label}
-                <span className="grid h-[1.125rem] min-w-[1.125rem] place-items-center border border-solid border-line bg-panel-2 px-[0.3125rem] text-[0.625rem] text-txt-dim">
+                <span className="grid h-[1.125rem] min-w-[1.125rem] place-items-center border border-solid border-line bg-panel-2 px-[0.3125rem] text-10 text-txt-dim">
                   {rows.length}
                 </span>
                 <span className="h-px flex-1 bg-line" />

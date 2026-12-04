@@ -35,8 +35,8 @@ function Ctrl({
         <Icon name={icon} size={18} />
       </span>
       <div className="min-w-0 flex-1">
-        <b className="block font-display text-[0.875rem]/[1.1] font-bold uppercase tracking-[0.02em]">{title}</b>
-        <span className="mt-1 block text-[0.8125rem]/[1.4] text-txt-muted">{desc}</span>
+        <b className="block font-display text-14/[1.1] font-bold uppercase tracking-text">{title}</b>
+        <span className="mt-1 block text-13/[1.4] text-txt-muted">{desc}</span>
       </div>
       <span className="flex-none">{end}</span>
     </div>
@@ -51,7 +51,7 @@ export function DataControls() {
     <div className="mt-2 border border-solid border-line bg-panel cut-corner cut-corner-edge">
       <div className="flex items-center gap-3 border-b border-solid border-line px-[1.375rem] py-4">
         <Icon name="sliders" size={18} className="text-accent" />
-        <h3 className="font-display text-[1.0625rem]/none font-bold uppercase tracking-[0.02em]">{t("title")}</h3>
+        <h3 className="font-display text-18/none font-bold uppercase tracking-text">{t("title")}</h3>
         <span className="ml-auto">
           <Badge tone="ok">{t("youDecide")}</Badge>
         </span>

@@ -50,23 +50,23 @@ export function MhShellChapter() {
                 <Icon name="sword" size={22} />
               </span>
               <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                <span className="font-mono text-[0.5625rem]/none font-semibold uppercase tracking-[0.1em] text-txt-dim">Arma</span>
-                <span className="truncate font-display text-[1.0625rem]/[1.1] font-extrabold italic uppercase">{weapon.name}</span>
-                <span className="truncate font-mono text-[0.625rem]/[1.3] font-medium text-txt-muted">
+                <span className="font-mono text-9/none font-semibold uppercase tracking-caps text-txt-dim">Arma</span>
+                <span className="truncate font-display text-18/[1.1] font-extrabold italic uppercase">{weapon.name}</span>
+                <span className="truncate font-mono text-10/[1.3] font-medium text-txt-muted">
                   {weapon.typeLabel} · Atk {weapon.attack}
                 </span>
               </span>
               <Icon name="edit" size={16} className="flex-none text-txt-dim" />
             </div>
-            <span className="flex-none self-center font-mono text-[0.6875rem]/none font-bold uppercase tracking-[0.1em] text-txt-dim">contra</span>
+            <span className="flex-none self-center font-mono text-11/none font-bold uppercase tracking-caps text-txt-dim">contra</span>
             <div className="flex flex-1 basis-[18.75rem] cursor-pointer items-center gap-3 border border-solid border-line bg-panel px-[0.875rem] py-3 text-left transition-[border-color,background] duration-[140ms] cut-corner cut-corner-edge hover:[--cut-line:var(--line-2)] [--cut-line:var(--line)] [--cut-lg:10px] hover:border-line-2 hover:bg-panel-2">
               <span className="grid h-11 w-11 flex-none place-items-center border border-solid border-[hsl(8_52%_46%/0.4)] bg-[hsl(8_52%_46%/0.13)] text-[hsl(8_58%_60%)]">
                 <Icon name="skull" size={22} />
               </span>
               <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                <span className="font-mono text-[0.5625rem]/none font-semibold uppercase tracking-[0.1em] text-txt-dim">Monstruo</span>
-                <span className="truncate font-display text-[1.0625rem]/[1.1] font-extrabold italic uppercase">{MONSTER.name}</span>
-                <span className="truncate font-mono text-[0.625rem]/[1.3] font-medium text-txt-muted">{MONSTER.title}</span>
+                <span className="font-mono text-9/none font-semibold uppercase tracking-caps text-txt-dim">Monstruo</span>
+                <span className="truncate font-display text-18/[1.1] font-extrabold italic uppercase">{MONSTER.name}</span>
+                <span className="truncate font-mono text-10/[1.3] font-medium text-txt-muted">{MONSTER.title}</span>
               </span>
               <Icon name="edit" size={16} className="flex-none text-txt-dim" />
             </div>
@@ -76,17 +76,17 @@ export function MhShellChapter() {
           <div className="flex w-full max-w-[28.75rem] flex-col gap-[0.4375rem]">
             <div className="border border-solid border-line border-l-2 border-l-[color:var(--mh)] bg-[var(--mh-soft)] px-3 py-2.5">
               <div className="mb-[0.4375rem] flex items-center justify-between gap-2.5">
-                <span className="inline-flex items-center gap-1.5 font-body text-[0.8125rem]/[1.2] font-semibold">
+                <span className="inline-flex items-center gap-1.5 font-body text-13/[1.2] font-semibold">
                   <Icon name="star" size={12} className="text-[color:var(--mh-bright)]" />
                   Cabeza
                 </span>
-                <span className="font-display text-[1.0625rem]/none font-extrabold italic">20.7</span>
+                <span className="font-display text-18/none font-extrabold italic">20.7</span>
               </div>
               <div className="flex h-[0.5625rem] overflow-hidden border border-solid border-line bg-base-deep">
                 <span className="h-full bg-[#ff7a5c]" style={{ width: "72%" }} />
                 <span className="h-full bg-[color:var(--info)]" style={{ width: "18%" }} />
               </div>
-              <div className="mt-[0.4375rem] flex flex-wrap gap-[0.875rem] font-mono text-[0.6875rem]/none font-semibold text-txt-muted [&_i]:not-italic [&_i]:text-txt-dim">
+              <div className="mt-[0.4375rem] flex flex-wrap gap-[0.875rem] font-mono text-11/none font-semibold text-txt-muted [&_i]:not-italic [&_i]:text-txt-dim">
                 <span>
                   Fís 16.2 <i>(65%)</i>
                 </span>
@@ -95,14 +95,14 @@ export function MhShellChapter() {
             </div>
             <div className="border border-solid border-line border-l-2 border-l-line-2 bg-base-2 px-3 py-2.5">
               <div className="mb-[0.4375rem] flex items-center justify-between gap-2.5">
-                <span className="inline-flex items-center gap-1.5 font-body text-[0.8125rem]/[1.2] font-semibold">Cuello</span>
-                <span className="font-display text-[1.0625rem]/none font-extrabold italic">13.1</span>
+                <span className="inline-flex items-center gap-1.5 font-body text-13/[1.2] font-semibold">Cuello</span>
+                <span className="font-display text-18/none font-extrabold italic">13.1</span>
               </div>
               <div className="flex h-[0.5625rem] overflow-hidden border border-solid border-line bg-base-deep">
                 <span className="h-full bg-[#ff7a5c]" style={{ width: "48%" }} />
                 <span className="h-full bg-[color:var(--info)]" style={{ width: "12%" }} />
               </div>
-              <div className="mt-[0.4375rem] flex flex-wrap gap-[0.875rem] font-mono text-[0.6875rem]/none font-semibold text-txt-muted [&_i]:not-italic [&_i]:text-txt-dim">
+              <div className="mt-[0.4375rem] flex flex-wrap gap-[0.875rem] font-mono text-11/none font-semibold text-txt-muted [&_i]:not-italic [&_i]:text-txt-dim">
                 <span>
                   Fís 10.8 <i>(50%)</i>
                 </span>
@@ -121,10 +121,10 @@ export function MhShellChapter() {
                 <Icon name="skull" size={18} />
               </span>
               <div className="min-w-0 flex-1">
-                <div className="font-display text-[1rem]/none font-extrabold italic uppercase text-txt">Rathalos</div>
-                <div className="mt-[3px] flex items-center gap-1.5 font-mono text-[0.6875rem]/[1.2] font-medium text-txt-muted">3 pendientes de 4</div>
+                <div className="font-display text-16/none font-extrabold italic uppercase text-txt">Rathalos</div>
+                <div className="mt-[3px] flex items-center gap-1.5 font-mono text-11/[1.2] font-medium text-txt-muted">3 pendientes de 4</div>
               </div>
-              <span className="inline-flex items-center gap-1.5 border border-solid border-line bg-panel-2 px-2 py-1 font-mono text-[0.625rem]/none font-semibold uppercase text-txt-dim">
+              <span className="inline-flex items-center gap-1.5 border border-solid border-line bg-panel-2 px-2 py-1 font-mono text-10/none font-semibold uppercase text-txt-dim">
                 <Icon name="crosshair" size={11} />
                 Daño
               </span>
@@ -136,10 +136,10 @@ export function MhShellChapter() {
               ].map(([name, rar, col, qty]) => (
                 <div key={name} className="flex items-center gap-2.5 py-1">
                   <span className="h-3 w-3 flex-none rotate-45 border-2 border-solid" style={{ borderColor: col }} />
-                  <span className="flex-1 font-body text-[0.8125rem] text-txt">
-                    {name} <span className="ml-1 font-mono text-[0.625rem] text-txt-dim">{rar}</span>
+                  <span className="flex-1 font-body text-13 text-txt">
+                    {name} <span className="ml-1 font-mono text-10 text-txt-dim">{rar}</span>
                   </span>
-                  <span className="font-mono text-[0.75rem] font-bold text-txt-muted">{qty}</span>
+                  <span className="font-mono text-12 font-bold text-txt-muted">{qty}</span>
                 </div>
               ))}
             </div>

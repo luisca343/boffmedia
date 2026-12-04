@@ -108,7 +108,7 @@ export function ForgePanel({
       icon="hammer"
       count={requirements.materials.length}
       aside={
-        <span className="font-mono text-[0.6875rem] leading-none text-txt-muted">
+        <span className="font-mono text-11 leading-none text-txt-muted">
           {t("build_planner.forge.owned", { owned: ownedCount, total: requirements.materials.length })}
         </span>
       }
@@ -118,11 +118,11 @@ export function ForgePanel({
           <MhLabel className="mb-1.5">{t("build_planner.wishlist.currentBuild")}</MhLabel>
           {primary && <RouteChoice weapon={primary} paths={primaryRoutes.paths} value={selectedRoutes.primary} onChange={(key) => setSelectedRoutes((current) => ({ ...current, primary: key }))} />}
           {secondary && <RouteChoice weapon={secondary} paths={secondaryRoutes.paths} value={selectedRoutes.secondary} onChange={(key) => setSelectedRoutes((current) => ({ ...current, secondary: key }))} />}
-          {!primary && !secondary && <div className="font-mono text-[0.6875rem] text-txt-dim">{t("build_planner.no_weapon")}</div>}
+          {!primary && !secondary && <div className="font-mono text-11 text-txt-dim">{t("build_planner.no_weapon")}</div>}
         </div>
       )}
 
-      <div className="mt-3 flex flex-wrap gap-x-3 gap-y-1 font-mono text-[0.6875rem] leading-none text-txt-muted">
+      <div className="mt-3 flex flex-wrap gap-x-3 gap-y-1 font-mono text-11 leading-none text-txt-muted">
         {requirements.steps > 0 && <span>{t("build_planner.forge.steps", { count: requirements.steps })}</span>}
         {requirements.zenny > 0 && <span>{t("build_planner.forge.zenny", { amount: requirements.zenny.toLocaleString() })}</span>}
       </div>
@@ -147,14 +147,14 @@ export function ForgePanel({
       )}
 
       {requirements.untracked.length > 0 && (
-        <div className="mt-3 border border-line bg-base-2 px-2.5 py-2 font-mono text-[0.6875rem] leading-[1.35] text-txt-muted">
+        <div className="mt-3 border border-line bg-base-2 px-2.5 py-2 font-mono text-11 leading-[1.35] text-txt-muted">
           <b className="text-txt">{t("build_planner.forge.untracked")}</b>{" "}
           {requirements.untracked.map((source) => source.label).join(", ")}
         </div>
       )}
 
       {loading && (
-        <div className="mt-2 font-mono text-[0.625rem] uppercase leading-none tracking-[0.08em] text-txt-dim">
+        <div className="mt-2 font-mono text-10 uppercase leading-none tracking-caps text-txt-dim">
           {t("build_planner.forge.loading_path")}
         </div>
       )}

@@ -39,7 +39,7 @@ export function SrtSpotlightCard({
           "scale-105 border-accent bg-accent-soft [box-shadow:0_0_30px_color-mix(in_srgb,var(--accent)_34%,transparent)]",
       )}
     >
-      <Avatar className="h-[1.75rem] w-[1.75rem] flex-none text-[0.625rem]">{initials(name)}</Avatar>
+      <Avatar className="h-[1.75rem] w-[1.75rem] flex-none text-10">{initials(name)}</Avatar>
       <span
         className={cn(
           "min-w-0 truncate font-mono text-xs font-medium",

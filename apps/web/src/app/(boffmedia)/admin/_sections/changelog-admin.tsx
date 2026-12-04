@@ -306,10 +306,10 @@ export function ChangelogAdmin() {
                   </span>
                   <span className="min-w-0 flex-1 py-0.5">
                     <span className="flex min-w-0 items-start gap-2">
-                      <span className="min-w-0 flex-1 truncate font-display text-[0.8125rem] font-bold uppercase text-txt">{spanish?.title || `#${row.id}`}</span>
+                      <span className="min-w-0 flex-1 truncate font-display text-13 font-bold uppercase text-txt">{spanish?.title || `#${row.id}`}</span>
                       <AvPill tone={statusTone(row.status)}>{t(row.status === "published" ? "publishedStatus" : row.status === "unpublished" ? "unpublishedStatus" : "draft")}</AvPill>
                     </span>
-                    <span className="mt-1 block truncate font-mono text-[0.5625rem] uppercase tracking-[0.06em] text-txt-dim">{t(row.product)} · {t(row.platform)}</span>
+                    <span className="mt-1 block truncate font-mono text-9 uppercase tracking-display text-txt-dim">{t(row.product)} · {t(row.platform)}</span>
                   </span>
                   <Icon name="arrow" size={14} className="shrink-0 text-txt-dim transition-transform duration-200 group-hover:translate-x-0.5 group-hover:text-accent" />
                 </button>
@@ -321,7 +321,7 @@ export function ChangelogAdmin() {
         <AvPanel className="min-w-0">
           <div className="mb-5 flex flex-wrap items-center justify-between gap-3 border-b border-line pb-4">
             <div>
-              <p className="font-mono text-[0.625rem] font-bold uppercase tracking-[0.16em] text-accent">{selected ? t("editEntry") : t("newEntry")}</p>
+              <p className="font-mono text-10 font-bold uppercase tracking-caps-wide text-accent">{selected ? t("editEntry") : t("newEntry")}</p>
               <h2 className="mt-1 font-display text-xl font-bold uppercase text-txt">{selected ? `#${selected.id}` : t("newEntry")}</h2>
             </div>
             <div className="flex flex-wrap gap-2">
@@ -338,7 +338,7 @@ export function ChangelogAdmin() {
           </div>
 
           <div className="mt-7 flex items-center gap-2 border-b border-line">
-            <span className="mr-2 font-mono text-[0.625rem] font-bold uppercase tracking-[0.14em] text-txt-dim">{t("translations")}</span>
+            <span className="mr-2 font-mono text-10 font-bold uppercase tracking-caps-wide text-txt-dim">{t("translations")}</span>
             {LOCALES.map((value) => <button key={value} type="button" onClick={() => setLocale(value)} className={`border-b-2 px-3 py-2 font-mono text-xs font-bold uppercase ${locale === value ? "border-accent text-accent" : "border-transparent text-txt-muted"}`}>{value === "es" ? t("spanish") : t("english")}</button>)}
           </div>
 
@@ -351,7 +351,7 @@ export function ChangelogAdmin() {
               <label className="block space-y-1 text-sm font-semibold text-txt"><span>{t("translations")} - {t("status")}</span><select value={draft.translations[locale].status} onChange={(event) => updateTranslation("status", event.target.value)} className="w-full border border-line-2 bg-base px-3 py-2 text-sm text-txt">{TRANSLATION_STATUSES.map((value) => <option key={value} value={value}>{value === "reviewed" ? t("reviewed") : value === "translated" ? t("translated") : t("draft")}</option>)}</select></label>
             </div>
             <div className="min-w-0">
-              <p className="mb-3 font-mono text-[0.625rem] font-bold uppercase tracking-[0.14em] text-txt-dim">{t("preview")}</p>
+              <p className="mb-3 font-mono text-10 font-bold uppercase tracking-caps-wide text-txt-dim">{t("preview")}</p>
               <ChangelogFeed
                 compact
                 items={[{
@@ -374,7 +374,7 @@ export function ChangelogAdmin() {
             </div>
           </div>
 
-          <div className="mt-7 flex justify-end border-t border-line pt-5"><button type="button" disabled={saving} onClick={() => void save()} className="border border-accent bg-accent px-5 py-3 font-mono text-xs font-bold uppercase tracking-[0.1em] text-accent-ink disabled:opacity-50">{saving ? t("saving") : selected ? t("save") : t("create")}</button></div>
+          <div className="mt-7 flex justify-end border-t border-line pt-5"><button type="button" disabled={saving} onClick={() => void save()} className="border border-accent bg-accent px-5 py-3 font-mono text-xs font-bold uppercase tracking-caps text-accent-ink disabled:opacity-50">{saving ? t("saving") : selected ? t("save") : t("create")}</button></div>
         </AvPanel>
       </div>
     </div>

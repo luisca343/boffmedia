@@ -147,7 +147,7 @@ export function PokemonPanel({ poke, side, onChange, useChampions = false }: Pro
       </div>
 
       <div className="grid gap-1.5">
-        <div className="font-mono text-[0.625rem]/none font-semibold uppercase tracking-[0.12em]" style={{ color: "var(--cxc, var(--accent))" }}>
+        <div className="font-mono text-10/none font-semibold uppercase tracking-caps-wide" style={{ color: "var(--cxc, var(--accent))" }}>
           {t("moves")}
         </div>
         {poke.moves.map((m, i) => (

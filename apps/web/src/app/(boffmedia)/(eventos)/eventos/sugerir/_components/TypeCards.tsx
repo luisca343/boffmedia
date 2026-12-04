@@ -18,7 +18,7 @@ export function TypeCards({ value, onChange }: TypeCardsProps) {
   const t = useTranslations("sugerir.type")
   return (
     <fieldset>
-      <legend className="mb-3 font-mono text-[0.6875rem] font-semibold uppercase leading-none tracking-[0.12em] text-txt-muted">
+      <legend className="mb-3 font-mono text-11 font-semibold uppercase leading-none tracking-caps-wide text-txt-muted">
         {t("label")}
       </legend>
       <div className="grid gap-3 sm:grid-cols-2">
@@ -31,7 +31,7 @@ export function TypeCards({ value, onChange }: TypeCardsProps) {
               onClick={() => onChange(ty.value)}
               aria-pressed={active}
               className={cn(
-                "cut-corner cut-corner-edge [--cut-lg:14px] flex items-center gap-4 border border-solid p-4 text-left",
+                "cut-corner cut-corner-edge [--cut-lg:14px] flex items-center gap-4 border border-solid p-4 text-left focus-edge",
                 "transition-[border-color,background] duration-[140ms]",
                 active
                   ? "border-accent [--cut-line:var(--accent)] bg-accent-soft"
@@ -47,10 +47,10 @@ export function TypeCards({ value, onChange }: TypeCardsProps) {
                 <Icon name={ty.icon} size={20} />
               </span>
               <span className="grid gap-1">
-                <span className="font-display text-[0.9375rem] font-bold not-italic uppercase tracking-[0.02em] text-txt">
+                <span className="font-display text-15 font-bold not-italic uppercase tracking-text text-txt">
                   {t(`${ty.key}.label`)}
                 </span>
-                <span className="font-body text-[0.8125rem]/[1.35] text-txt-muted">{t(`${ty.key}.desc`)}</span>
+                <span className="font-body text-13/[1.35] text-txt-muted">{t(`${ty.key}.desc`)}</span>
               </span>
             </button>
           )

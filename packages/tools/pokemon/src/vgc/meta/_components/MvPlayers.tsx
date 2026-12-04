@@ -122,7 +122,7 @@ function PlayerRows({
       <tr className="is-click" onClick={onToggle}>
         <td className="mono text-txt-dim">{player.placing != null && player.placing > 0 ? player.placing : "-"}</td>
         <td>
-          <span className="inline-flex items-center gap-[0.5625rem] font-body text-[0.75rem] font-semibold">
+          <span className="inline-flex items-center gap-[0.5625rem] font-body text-12 font-semibold">
             <Icon
               name="chevron"
               size={13}
@@ -141,7 +141,7 @@ function PlayerRows({
         <tr>
           <td colSpan={4} className="!bg-base-2 !px-4 !py-[0.875rem]">
             {loading ? (
-              <div className="flex items-center justify-center gap-2 py-6 font-mono text-[0.75rem] text-txt-dim">
+              <div className="flex items-center justify-center gap-2 py-6 font-mono text-12 text-txt-dim">
                 <Icon name="refresh" size={14} className="animate-spin motion-reduce:animate-none" />
                 {loadingLabel}
               </div>
@@ -153,7 +153,7 @@ function PlayerRows({
                 <MvTeamGrid team={player.team} />
               </>
             ) : (
-              <p className="py-4 text-center font-mono text-[0.75rem] text-txt-dim">{emptyLabel}</p>
+              <p className="py-4 text-center font-mono text-12 text-txt-dim">{emptyLabel}</p>
             )}
           </td>
         </tr>

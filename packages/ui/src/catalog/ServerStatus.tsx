@@ -27,7 +27,7 @@ export function ServerStatus({ status = "unknown", label, address, className }: 
     <div
       className={cn(
         "flex items-center gap-2 border border-solid border-line border-l-[3px] bg-panel-2 px-2.5 py-2",
-        "font-mono text-[0.65625rem] uppercase leading-none tracking-[0.06em]",
+        "font-mono text-11 uppercase leading-none tracking-display",
         STATE[status],
         className,
       )}

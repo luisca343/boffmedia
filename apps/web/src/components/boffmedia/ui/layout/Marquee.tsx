@@ -11,10 +11,10 @@ function Half({ items }: { items: string[] }) {
       {items.map((it, i) => (
         <span
           key={i}
-          className="mr-12 flex items-center gap-12 whitespace-nowrap font-display text-[2.5rem] font-extrabold italic uppercase leading-none tracking-[0.02em] even:text-transparent even:[-webkit-text-stroke:1px_var(--line-2)]"
+          className="mr-12 flex items-center gap-12 whitespace-nowrap font-display text-44 font-extrabold italic uppercase leading-none tracking-text even:text-transparent even:[-webkit-text-stroke:1px_var(--line-2)]"
         >
           {it}
-          <i className="not-italic text-[0.8125rem] text-accent [-webkit-text-stroke:0]">◆</i>
+          <i className="not-italic text-13 text-accent [-webkit-text-stroke:0]">◆</i>
         </span>
       ))}
     </div>

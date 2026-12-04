@@ -186,12 +186,12 @@ export function PlannerView() {
                 <button
                   type="button"
                   onClick={() => setDrawer({ type: "skillsearch" })}
-                  className="flex w-full items-center gap-3 border border-line bg-panel px-3.5 py-3 text-left transition-colors cut-corner cut-corner-edge hover:border-[var(--mh)] hover:[--cut-line:var(--mh)]"
+                  className="flex w-full items-center gap-3 border border-line bg-panel px-3.5 py-3 text-left transition-colors cut-corner cut-corner-edge hover:border-[var(--mh)] hover:[--cut-line:var(--mh)] focus-edge"
                 >
                   <Icon name="search" size={16} className="shrink-0 text-[var(--mh-bright)]" />
                   <span className="grid min-w-0 gap-0.5">
-                    <b className="font-display text-[0.875rem] leading-tight font-bold uppercase">{t("build_planner.skillsearch.ctaTitle")}</b>
-                    <span className="font-mono text-[0.6875rem] leading-none text-txt-muted">{t("build_planner.skillsearch.ctaLead")}</span>
+                    <b className="font-display text-14 leading-tight font-bold uppercase">{t("build_planner.skillsearch.ctaTitle")}</b>
+                    <span className="font-mono text-11 leading-none text-txt-muted">{t("build_planner.skillsearch.ctaLead")}</span>
                   </span>
                   <Icon name="chevronRight" size={15} className="ml-auto shrink-0 text-txt-dim" />
                 </button>

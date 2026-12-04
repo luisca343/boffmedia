@@ -61,14 +61,14 @@ export function ToolCard({ tool, variant = "senal", labels, onSelect, className 
           className="flex-none text-[var(--ghue)]"
         />
         <span className="min-w-0 flex-1">
-          <span className="block font-display text-[1.125rem] font-bold uppercase leading-[1.02] tracking-[0.02em]">
+          <span className="block font-display text-18 font-bold uppercase leading-[1.02] tracking-text">
             {tool.title}
           </span>
           {/* No `block` here: `line-clamp-1` needs `display:-webkit-box`, and a
               display utility beside it silently wins on stylesheet order — the
               row then grows to four lines and every card in the grid stretches
               with it. */}
-          <span className="mt-1 line-clamp-1 text-[0.84375rem] leading-[1.5] text-txt-muted">{tool.desc}</span>
+          <span className="mt-1 line-clamp-1 text-14 leading-[1.5] text-txt-muted">{tool.desc}</span>
         </span>
         <span className="ml-auto flex flex-none items-center gap-2">
           {badges}
@@ -100,7 +100,7 @@ export function ToolCard({ tool, variant = "senal", labels, onSelect, className 
             className={cn("flex-none text-[var(--ghue)]", soon && "text-txt-dim opacity-70")}
           />
           {tool.cat && (
-            <span className="min-w-0 truncate font-mono text-[0.625rem]/[1.3] font-semibold uppercase tracking-[0.12em] text-txt-dim">
+            <span className="min-w-0 truncate font-mono text-10/[1.3] font-semibold uppercase tracking-caps-wide text-txt-dim">
               {tool.cat}
             </span>
           )}
@@ -113,13 +113,13 @@ export function ToolCard({ tool, variant = "senal", labels, onSelect, className 
         </span>
         <span
           className={cn(
-            "block font-display text-[1.375rem] font-bold uppercase leading-[1.02] tracking-[0.02em]",
+            "block font-display text-22 font-bold uppercase leading-[1.02] tracking-text",
             soon && "text-txt-muted",
           )}
         >
           {tool.title}
         </span>
-        <span className="mb-0.5 mt-2 block text-pretty text-[0.84375rem] leading-[1.5] text-txt-muted">{tool.desc}</span>
+        <span className="mb-0.5 mt-2 block text-pretty text-14 leading-[1.5] text-txt-muted">{tool.desc}</span>
       </>
     )
 

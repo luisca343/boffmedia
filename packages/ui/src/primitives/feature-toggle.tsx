@@ -48,7 +48,7 @@ export function FeatureToggle({
           type="button"
           onClick={toggle}
           aria-pressed={!!on}
-          className="flex min-w-0 flex-1 items-start gap-3.5 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent-line focus-visible:outline-offset-[3px]"
+          className="flex min-w-0 flex-1 items-start gap-3.5 text-left focus-ring"
         >
           {icon != null && (
             <span className="grid size-[2.375rem] shrink-0 place-items-center border border-solid border-line-2 bg-panel text-txt">
@@ -56,11 +56,11 @@ export function FeatureToggle({
             </span>
           )}
           <span className="min-w-0 flex-1">
-            <span className="block font-display text-[0.875rem] font-bold not-italic uppercase leading-tight tracking-[0.05em] text-txt">
+            <span className="block font-display text-14 font-bold not-italic uppercase leading-tight tracking-display text-txt">
               {title}
             </span>
             {description != null && (
-              <span className="mt-1 block text-[0.78125rem] leading-[1.45] text-txt-dim">{description}</span>
+              <span className="mt-1 block text-13 leading-[1.45] text-txt-dim">{description}</span>
             )}
           </span>
         </button>

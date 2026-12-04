@@ -51,7 +51,7 @@ export function Navbar() {
     <nav className="sticky top-0 z-50 flex h-[var(--nav-h)] items-center gap-4 border-b border-line bg-base px-5 transition-[background,border-color] duration-[260ms] min-[640px]:px-10 min-[1120px]:gap-7">
       <Link
         href="/"
-        className="mr-0 flex shrink-0 items-center gap-[0.6875rem] font-display text-[1.375rem] font-extrabold italic uppercase leading-none text-txt no-underline min-[1120px]:mr-[0.875rem]"
+        className="mr-0 flex shrink-0 items-center gap-[0.6875rem] font-display text-22 font-extrabold italic uppercase leading-none text-txt no-underline min-[1120px]:mr-[0.875rem]"
       >
         <Image src={staticAsset(ASSET.boffmedia.brand, 'boff-logo.webp')} alt="" width={27} height={27} className="h-[1.6875rem] w-[1.6875rem] object-contain" />
         <span>Boff<b className="text-accent">media</b></span>
@@ -76,7 +76,7 @@ export function Navbar() {
               key={n.route}
               href={n.route}
               className={cn(
-                "flex items-center border-y-[3px] border-transparent font-display text-[1rem] font-bold uppercase leading-none tracking-[0.09em] no-underline transition-colors duration-[140ms]",
+                "flex items-center border-y-[3px] border-transparent font-display text-16 font-bold uppercase leading-none tracking-caps no-underline transition-colors duration-[140ms]",
                 on ? "border-b-accent text-txt" : "text-txt-muted hover:text-txt",
               )}
             >

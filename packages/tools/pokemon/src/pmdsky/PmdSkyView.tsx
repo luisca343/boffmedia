@@ -134,7 +134,7 @@ export function PmdSkyView({ onCopyShareLink, onHydrateFromUrl }: PmdSkyViewProp
         actions={
           <>
             <span className="flex items-center gap-2">
-              <span className="font-mono text-[0.6875rem] font-semibold uppercase leading-none tracking-[0.12em] text-txt-muted">
+              <span className="font-mono text-11 font-semibold uppercase leading-none tracking-caps-wide text-txt-muted">
                 {tApp("region")}
               </span>
               <Seg
@@ -165,7 +165,7 @@ export function PmdSkyView({ onCopyShareLink, onHydrateFromUrl }: PmdSkyViewProp
               n="01"
               icon="list"
               title={tApp("secType")}
-              aside={<span className="max-w-[22ch] text-right font-mono text-[0.6875rem] leading-[1.3] text-txt-muted">{questLabel}</span>}
+              aside={<span className="max-w-[22ch] text-right font-mono text-11 leading-[1.3] text-txt-muted">{questLabel}</span>}
             >
               <OptionGroup
                 options={questOptions}
@@ -193,7 +193,7 @@ export function PmdSkyView({ onCopyShareLink, onHydrateFromUrl }: PmdSkyViewProp
               aside={
                 <span className="inline-flex items-center gap-[0.5625rem]">
                   <WmStars n={difficulty} />
-                  <span className="font-mono text-[0.625rem] font-semibold uppercase leading-none tracking-[0.1em] text-txt-muted">{diffLabel}</span>
+                  <span className="font-mono text-10 font-semibold uppercase leading-none tracking-caps text-txt-muted">{diffLabel}</span>
                 </span>
               }
             >
@@ -286,8 +286,8 @@ export function PmdSkyView({ onCopyShareLink, onHydrateFromUrl }: PmdSkyViewProp
             <Disclosure title={tApp("advanced")} icon="settings" sub={tApp("advancedSub")}>
               <div className="flex items-center gap-4 py-1">
                 <div className="min-w-0 flex-1">
-                  <div className="font-body text-[0.8125rem] font-semibold leading-[1.2] text-txt">{tApp("euTitle")}</div>
-                  <div className="mt-[3px] font-body text-[0.75rem] leading-[1.45] text-txt-dim">{tApp("euSub")}</div>
+                  <div className="font-body text-13 font-semibold leading-[1.2] text-txt">{tApp("euTitle")}</div>
+                  <div className="mt-[3px] font-body text-12 leading-[1.45] text-txt-dim">{tApp("euSub")}</div>
                 </div>
                 <Toggle
                   on={form.europeanVersion}
@@ -316,7 +316,7 @@ export function PmdSkyView({ onCopyShareLink, onHydrateFromUrl }: PmdSkyViewProp
               />
 
               <div className="border border-solid border-line bg-panel">
-                <div className="flex items-center gap-2 border-b border-solid border-line px-[0.875rem] py-[0.6875rem] font-mono text-[0.625rem] font-semibold uppercase leading-none tracking-[0.12em] text-txt-muted">
+                <div className="flex items-center gap-2 border-b border-solid border-line px-[0.875rem] py-[0.6875rem] font-mono text-10 font-semibold uppercase leading-none tracking-caps-wide text-txt-muted">
                   <Icon name="list" size={13} />
                   {tApp("summaryHead")}
                 </div>
@@ -326,8 +326,8 @@ export function PmdSkyView({ onCopyShareLink, onHydrateFromUrl }: PmdSkyViewProp
                       key={i}
                       className="flex items-baseline justify-between gap-3 border-b border-solid border-[color-mix(in_srgb,var(--line)_55%,transparent)] py-[0.4375rem] last:border-b-0"
                     >
-                      <dt className="flex-none font-mono text-[0.6875rem] font-medium uppercase leading-[1.2] tracking-[0.06em] text-txt-dim">{r.k}</dt>
-                      <dd className="m-0 min-w-0 text-right font-body text-[0.8125rem] font-semibold leading-[1.3] text-txt">{r.v}</dd>
+                      <dt className="flex-none font-mono text-11 font-medium uppercase leading-[1.2] tracking-display text-txt-dim">{r.k}</dt>
+                      <dd className="m-0 min-w-0 text-right font-body text-13 font-semibold leading-[1.3] text-txt">{r.v}</dd>
                     </div>
                   ))}
                 </dl>

@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react"
 
 import { useIsToolAccessible } from "@boffmedia/tool-kit"
-import { Icon, Spinner, Empty, SearchInput, ToolStrip, type IconName } from "@boffmedia/ui"
+import { Icon, Spinner, ErrorState, SearchInput, ToolStrip, type IconName } from "@boffmedia/ui"
 import { cn } from "@boffmedia/ui/cn"
 import { TCGP_NS, useToolT } from "../i18n"
 import type { TcgCard } from "./service"
@@ -124,7 +124,7 @@ export function TcgpApp({
             return (
               <button key={tab.key} role="tab" aria-selected={on} type="button" onClick={() => nav(tab.key)}
                 className={cn(
-                  "inline-flex flex-none items-center gap-2 border-b-2 border-solid px-[0.9375rem] pb-[0.8125rem] pt-[0.6875rem] font-display text-[0.875rem] font-bold uppercase leading-none tracking-[0.06em] transition-colors",
+                  "inline-flex flex-none items-center gap-2 border-b-2 border-solid px-[0.9375rem] pb-[0.8125rem] pt-[0.6875rem] font-display text-14 font-bold uppercase leading-none tracking-display transition-colors",
                   on ? "border-accent text-txt" : "border-transparent text-txt-muted hover:text-txt",
                 )}>
                 <Icon name={tab.icon} size={16} className={on ? "text-accent" : "text-txt-dim"} />
@@ -151,15 +151,7 @@ export function TcgpApp({
             <div className="grid min-h-[40vh] place-items-center"><Spinner /></div>
           ) : error || !data ? (
             <div className="grid min-h-[40vh] place-items-center">
-              <Empty icon="alert" title={t("app.errorTitle")} lead={t("app.errorLead")}>
-                <button
-                  type="button"
-                  onClick={refresh}
-                  className="border border-line-2 bg-panel px-4 py-2 font-mono text-xs font-semibold uppercase tracking-[0.08em] text-txt transition-colors hover:bg-panel-2"
-                >
-                  {t("app.retry")}
-                </button>
-              </Empty>
+              <ErrorState title={t("app.errorTitle")} lead={t("app.errorLead")} onRetry={refresh} />
             </div>
           ) : view === "cartas" ? (
             <CartasView data={data} effective={collection.effective} initialQ={query || (view === "cartas" ? search.trim() : "")} onOpenCard={openCard} />

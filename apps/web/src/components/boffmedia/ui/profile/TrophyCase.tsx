@@ -18,7 +18,7 @@ export function TrophyCard({ icon, name, meta, rare, done, locked, className }: 
       )}
     >
       {rare && (
-        <span className="absolute right-[0.5625rem] top-[0.5625rem] border border-solid border-accent-line bg-accent-soft px-1.5 py-1 font-mono text-[0.5rem]/none font-bold uppercase tracking-[0.1em] text-accent">
+        <span className="absolute right-[0.5625rem] top-[0.5625rem] border border-solid border-accent-line bg-accent-soft px-1.5 py-1 font-mono text-8/none font-bold uppercase tracking-caps text-accent">
           {rare}
         </span>
       )}
@@ -37,14 +37,14 @@ export function TrophyCard({ icon, name, meta, rare, done, locked, className }: 
       </span>
       <div
         className={cn(
-          "mt-[0.8125rem] font-display text-[0.8125rem]/[1.2] font-bold uppercase tracking-[0.03em]",
+          "mt-[0.8125rem] font-display text-13/[1.2] font-bold uppercase tracking-text",
           locked ? "text-txt-muted" : "text-txt",
         )}
       >
         {name}
       </div>
       {meta && (
-        <div className="mt-1.5 font-mono text-[0.5625rem]/[1.3] font-medium uppercase tracking-[0.08em] text-txt-muted">
+        <div className="mt-1.5 font-mono text-9/[1.3] font-medium uppercase tracking-caps text-txt-muted">
           {meta}
         </div>
       )}

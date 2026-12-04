@@ -5,7 +5,7 @@ import { cssVars } from "./theme"
 export function RoleTag({ children, color }: { children: React.ReactNode; color?: string }) {
   return (
     <span
-      className="cut cut-edge-slant [--cut:4px] inline-flex items-center gap-[0.4375rem] border border-solid px-[0.5625rem] py-[0.3125rem] font-mono text-[0.625rem]/none font-bold uppercase tracking-[0.14em]"
+      className="cut cut-edge-slant [--cut:4px] inline-flex items-center gap-[0.4375rem] border border-solid px-[0.5625rem] py-[0.3125rem] font-mono text-10/none font-bold uppercase tracking-caps-wide"
       style={cssVars({
         "--cxc": color,
         color: "var(--cxc, var(--accent))",

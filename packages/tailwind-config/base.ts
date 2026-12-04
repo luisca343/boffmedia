@@ -421,3 +421,149 @@ export const uiContent = ["../../packages/ui/src/**/*.{ts,tsx}"]
  *  tool's classes are purged out of that host's build. One glob covers every
  *  domain package, so porting tool #2..N needs no host config change. */
 export const toolsContent = ["../../packages/tools/*/src/**/*.{ts,tsx}"]
+
+// ─────────────────────────────────────────────────────────────────────────────
+// SCALES — the named values the v3 kit is allowed to use.
+//
+// Before these existed the kit carried 43 arbitrary font sizes, 24 letter
+// spacings, 38 one-off shadows and overlay z-indexes from 60 to 9999, most of
+// them px→rem conversions sitting half a pixel apart. Every value below is in
+// rem so it rides `--ui-scale` (see base.css). The showcase at
+// /styles/components → Sistema → Escalas renders each step.
+//
+// tailwind-merge must know every key here — see packages/ui/src/cn.ts. A key it
+// does not know is read as a COLOUR (`text-12`) or kept beside its rival
+// (`z-modal` next to `z-[500]`), and `cn()` silently drops or keeps the wrong one.
+// ─────────────────────────────────────────────────────────────────────────────
+
+/** Type steps, named by their nominal px at --ui-scale 100%. One px apart up
+ *  to 16 because the kit's mono labels live at 9-11px and a half-pixel there is
+ *  a real difference; above 16 the steps widen because display type is set in
+ *  Saira Condensed, where 2px is the smallest change that reads.
+ *  Font-size ONLY — no line-height — so swapping `text-[0.75rem]` for `text-12`
+ *  is byte-identical in layout. Set leading with `/none` etc. as before. */
+export const fontSize = {
+  "8": "0.5rem",
+  "9": "0.5625rem",
+  "10": "0.625rem",
+  "11": "0.6875rem",
+  "12": "0.75rem",
+  "13": "0.8125rem",
+  "14": "0.875rem",
+  "15": "0.9375rem",
+  "16": "1rem",
+  "18": "1.125rem",
+  "20": "1.25rem",
+  "22": "1.375rem",
+  "24": "1.5rem",
+  "28": "1.75rem",
+  "32": "2rem",
+  "36": "2.25rem",
+  "44": "2.75rem",
+  "54": "3.375rem",
+} as const
+
+/** Letter spacing by job, not by value.
+ *  snug      large italic display headlines (Empty, hero numbers)
+ *  text      sentence-case UI text that wants a hair of air
+ *  display   uppercase Saira Condensed: titles, buttons, tabs
+ *  caps      uppercase mono at 11-12px: chips, crumbs, toggles, seg
+ *  caps-wide uppercase mono at 9-10px: field labels, stat captions, kickers
+ *  spread    codes and seeds people read character by character */
+export const letterSpacing = {
+  snug: "-0.005em",
+  text: "0.02em",
+  display: "0.05em",
+  caps: "0.08em",
+  "caps-wide": "0.14em",
+  spread: "0.18em",
+} as const
+
+/** Elevation, three levels. The values are CSS vars (base.css) because a black
+ *  75% drop is right on graphite and a smear on the light theme's #eef0f3.
+ *  raise    a drop and nothing else: toasts, hover cards, drawers, HUD panels
+ *  pop      raise + the accent hairline on the top edge that anchored v3 floats
+ *           wear: Menu, Popover, nav dropdowns
+ *  overlay  the modal: a deeper drop under the same hairline */
+export const boxShadow = {
+  raise: "var(--elev-raise)",
+  pop: "var(--elev-pop)",
+  overlay: "var(--elev-overlay)",
+} as const
+
+/** Overlay layers, lowest first. The numbers are the ones the kit already used,
+ *  kept so nothing outside the kit changes its stacking — except two fixes:
+ *  portalled floats (Menu, HoverCard) were at 500, BELOW the modal at 920, so a
+ *  menu opened inside a dialog rendered behind it; and toasts were at 900, under
+ *  the modal's scrim. */
+export const zIndex = {
+  sticky: "30",
+  nav: "60",
+  dropdown: "70",
+  drawer: "80",
+  tooltip: "90",
+  modal: "920",
+  float: "950",
+  toast: "980",
+} as const
+
+/** The one control scale: 32 / 40 / 48. `h-control-md`, `min-h-control-sm`,
+ *  `size-control-lg`. Button, IconButton, Input and Select all sit on it so a
+ *  toolbar lines up whatever each control carries. */
+export const spacing = {
+  "control-sm": "2rem",
+  "control-md": "2.5rem",
+  "control-lg": "3rem",
+} as const
+
+/** Keyboard focus, one recipe per shape. Pick by how the element is drawn:
+ *
+ *  focus-ring   no clip-path. An offset outline. (Checkbox, Tabs, Seg, Toggle…)
+ *  focus-inset  no clip-path, but flush against neighbours, or a clip with no
+ *               border to recolour. An inset line. (RadioGroup rows, current page)
+ *  focus-edge   a `cut-*` clip with a real border + `cut-*-edge` stroke. Border
+ *               and chamfer both turn accent. (Chip, Input-shaped triggers)
+ *  focus-cut    a `.cut-frame`, whose stroke IS geometry. The stroke thickens
+ *               to 3px. (Button, IconButton, OptionGroup, AuthProviderBtn)
+ *
+ *  A clip-path removes an outline with the corner it cuts, which is why the
+ *  shaped recipes exist at all; `scripts/check-v3-conventions.mjs` fails a
+ *  focusable `cut-*` element that carries none of them.
+ *
+ *  Colour comes from `--focus-line`, so a variant whose fill is already the
+ *  accent re-points it instead of writing a second recipe:
+ *  `[--focus-line:var(--naranja-ink)]`. */
+export const focus = plugin(({ addComponents }) => {
+  const line = (fallback: string) => `var(--focus-line, ${fallback})`
+  addComponents({
+    ".focus-ring": {
+      "&:focus-visible": {
+        outline: `2px solid ${line("var(--accent-line)")}`,
+        outlineOffset: "3px",
+      },
+    },
+    ".focus-inset": {
+      outline: "none",
+      "&:focus-visible": {
+        boxShadow: `inset 0 0 0 2px ${line("var(--accent-line)")}`,
+      },
+    },
+    ".focus-edge": {
+      outline: "none",
+      "&:focus-visible": {
+        borderColor: line("var(--accent)"),
+        "--cut-line": line("var(--accent)"),
+      },
+    },
+    ".focus-cut": {
+      outline: "none",
+      "&:focus-visible": {
+        "--cut-w": "3px",
+        "--cut-line": line("var(--accent-bright)"),
+      },
+    },
+  })
+})
+
+/** Everything above in one object, for a host's `theme.extend`. */
+export const scales = { fontSize, letterSpacing, boxShadow, zIndex, spacing }

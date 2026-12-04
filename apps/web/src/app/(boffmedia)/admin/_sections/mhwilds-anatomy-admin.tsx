@@ -170,10 +170,10 @@ function ManualCanvas({
         <div className="absolute inset-0 grid place-items-center p-8 text-center">
           <div>
             <Icon name="book" size={30} className="mx-auto mb-3 text-txt-dim" />
-            <p className="font-mono text-[0.6875rem] uppercase tracking-[0.08em] text-txt-muted">
+            <p className="font-mono text-11 uppercase tracking-caps text-txt-muted">
               {t("manualMissing")}
             </p>
-            <p className="mt-2 text-[0.75rem] leading-[1.5] text-txt-dim">
+            <p className="mt-2 text-12 leading-[1.5] text-txt-dim">
               {t("manualMissingDetail")}
             </p>
           </div>
@@ -218,7 +218,7 @@ function ManualCanvas({
             aria-pressed={active}
             onClick={() => onSelect(slot.key)}
             onPointerDown={(event) => onStartDrag(event, slot.key)}
-            className={`absolute z-10 grid h-9 w-9 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border-2 font-mono text-[0.625rem] font-bold transition-transform ${active || dragging ? "scale-125 border-accent bg-accent text-base-deep shadow-[0_0_0_3px_rgba(8,12,16,0.75),0_0_18px_var(--accent)]" : "border-accent bg-panel/95 text-accent shadow-[0_0_0_2px_rgba(8,12,16,0.7)] hover:scale-110"}`}
+            className={`absolute z-10 grid h-9 w-9 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border-2 font-mono text-10 font-bold transition-transform ${active || dragging ? "scale-125 border-accent bg-accent text-base-deep shadow-[0_0_0_3px_rgba(8,12,16,0.75),0_0_18px_var(--accent)]" : "border-accent bg-panel/95 text-accent shadow-[0_0_0_2px_rgba(8,12,16,0.7)] hover:scale-110"}`}
             style={{ left: `${point.x}%`, top: `${point.y}%` }}
           >
             {String(index + 1).padStart(2, "0")}
@@ -419,11 +419,11 @@ export function MhwildsAnatomyAdmin() {
                     </span>
                     <span className="min-w-0 flex-1 py-0.5">
                       <span className="flex min-w-0 items-center gap-1.5">
-                        <span className="block min-w-0 truncate text-[0.78125rem] font-semibold text-txt">{monster.name}</span>
+                        <span className="block min-w-0 truncate text-13 font-semibold text-txt">{monster.name}</span>
                         {hasCorrection && <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-ok" title={t("corrected")} />}
                       </span>
-                      <span className="mt-0.5 block font-mono text-[0.5625rem] uppercase tracking-[0.05em] text-txt-dim">{monster.id} · {monster.variant.id}</span>
-                      <span className={`mt-1 block font-mono text-[0.5625rem] uppercase tracking-[0.06em] ${hasManual ? "text-ok" : "text-warn"}`}>
+                      <span className="mt-0.5 block font-mono text-9 uppercase tracking-display text-txt-dim">{monster.id} · {monster.variant.id}</span>
+                      <span className={`mt-1 block font-mono text-9 uppercase tracking-display ${hasManual ? "text-ok" : "text-warn"}`}>
                         {hasManual ? t("manualReady") : t("manualPending")}
                       </span>
                     </span>
@@ -442,7 +442,7 @@ export function MhwildsAnatomyAdmin() {
             {selected ? (
               <>
                 <div className="mb-3 flex justify-end">
-                  <span className="font-mono text-[0.59375rem] uppercase tracking-[0.06em] text-txt-dim">{t("dragHint")}</span>
+                  <span className="font-mono text-10 uppercase tracking-display text-txt-dim">{t("dragHint")}</span>
                 </div>
                 <ManualCanvas
                   monster={selected}
@@ -454,7 +454,7 @@ export function MhwildsAnatomyAdmin() {
                   boardRef={boardRef}
                   t={t}
                 />
-                {!selected.variant.assets?.anatomy?.png && <p className="mt-3 font-mono text-[0.625rem] leading-[1.5] text-warn">{t("noAnatomyForMonster")}</p>}
+                {!selected.variant.assets?.anatomy?.png && <p className="mt-3 font-mono text-10 leading-[1.5] text-warn">{t("noAnatomyForMonster")}</p>}
               </>
             ) : <p className="py-12 text-sm text-txt-muted">{t("chooseMonster")}</p>}
           </AvPanel>
@@ -473,19 +473,19 @@ export function MhwildsAnatomyAdmin() {
                     const active = activeSlot === slot.key
                     return (
                       <button key={slot.key} type="button" onClick={() => setActiveSlot(slot.key)} className={`flex items-center gap-2 border border-solid p-2 text-left ${active ? "border-accent bg-accent-soft" : "border-line bg-base-2 hover:border-accent-line"}`}>
-                        <span className={`grid h-6 w-6 shrink-0 place-items-center rounded-full border font-mono text-[0.5625rem] ${active ? "border-accent bg-accent text-base-deep" : "border-accent text-accent"}`}>{String(index + 1).padStart(2, "0")}</span>
-                        <span className="min-w-0 flex-1"><span className="block truncate text-[0.75rem] font-semibold">{name}</span><span className="font-mono text-[0.5625rem] text-txt-dim">{slot.key}</span></span>
-                        <span className="font-mono text-[0.59375rem] tabular-nums text-txt-muted">{point ? `${point.x.toFixed(1)}, ${point.y.toFixed(1)}` : "—"}</span>
+                        <span className={`grid h-6 w-6 shrink-0 place-items-center rounded-full border font-mono text-9 ${active ? "border-accent bg-accent text-base-deep" : "border-accent text-accent"}`}>{String(index + 1).padStart(2, "0")}</span>
+                        <span className="min-w-0 flex-1"><span className="block truncate text-12 font-semibold">{name}</span><span className="font-mono text-9 text-txt-dim">{slot.key}</span></span>
+                        <span className="font-mono text-10 tabular-nums text-txt-muted">{point ? `${point.x.toFixed(1)}, ${point.y.toFixed(1)}` : "—"}</span>
                       </button>
                     )
                   })}
                 </div>
                 {activeSlot && points[activeSlot] && (
                   <div className="mt-3 border-t border-solid border-line pt-3">
-                    <p className="mb-2 font-mono text-[0.625rem] font-semibold uppercase tracking-[0.08em] text-txt-dim">{t("selectedMarker")}</p>
+                    <p className="mb-2 font-mono text-10 font-semibold uppercase tracking-caps text-txt-dim">{t("selectedMarker")}</p>
                     <div className="grid grid-cols-2 gap-2">
-                      <label className="font-mono text-[0.59375rem] uppercase text-txt-dim">X<Input type="number" min={0} max={100} step={0.1} value={points[activeSlot].x} onChange={(event) => updateSelectedCoordinate("x", event.target.value)} /></label>
-                      <label className="font-mono text-[0.59375rem] uppercase text-txt-dim">Y<Input type="number" min={0} max={100} step={0.1} value={points[activeSlot].y} onChange={(event) => updateSelectedCoordinate("y", event.target.value)} /></label>
+                      <label className="font-mono text-10 uppercase text-txt-dim">X<Input type="number" min={0} max={100} step={0.1} value={points[activeSlot].x} onChange={(event) => updateSelectedCoordinate("x", event.target.value)} /></label>
+                      <label className="font-mono text-10 uppercase text-txt-dim">Y<Input type="number" min={0} max={100} step={0.1} value={points[activeSlot].y} onChange={(event) => updateSelectedCoordinate("y", event.target.value)} /></label>
                     </div>
                   </div>
                 )}

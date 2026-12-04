@@ -50,14 +50,13 @@ export function AuthProviderBtn({
         "cut-frame [--cut:7px] [--cut-w:1px]",
         "relative inline-flex items-center justify-center gap-2.5 select-none",
         "px-[1.1875rem] py-[0.8125rem]",
-        "font-display font-bold not-italic text-[0.84375rem]/none tracking-[0.05em]",
+        "font-display font-bold not-italic text-14/none tracking-display",
         "transition-[color,transform,filter] duration-[140ms] active:translate-y-px motion-reduce:active:translate-y-0",
         "before:transition-[background] before:duration-[140ms] after:transition-[background] after:duration-[140ms]",
-        // `.cut-frame` clips an outline away, so focus thickens the stroke, as Button does.
-        "outline-none focus-visible:[--cut-w:3px]",
+        "focus-cut",
         brand
-          ? "text-[color:var(--pvink)] [--cut-line:var(--pv)] [--cut-fill:var(--pv)] hover:brightness-110 focus-visible:[--cut-line:var(--pvink)]"
-          : "text-txt [--cut-line:var(--line-2)] [--cut-fill:var(--panel)] focus-visible:[--cut-line:var(--accent-bright)] hover:[--cut-line:color-mix(in_srgb,var(--panel-2)_60%,var(--line-2))] hover:[--cut-fill:color-mix(in_srgb,var(--panel-2)_12%,var(--panel))]",
+          ? "text-[color:var(--pvink)] [--cut-line:var(--pv)] [--cut-fill:var(--pv)] hover:brightness-110 [--focus-line:var(--pvink)]"
+          : "text-txt [--cut-line:var(--line-2)] [--cut-fill:var(--panel)] hover:[--cut-line:color-mix(in_srgb,var(--panel-2)_60%,var(--line-2))] hover:[--cut-fill:color-mix(in_srgb,var(--panel-2)_12%,var(--panel))]",
         block && "w-full",
         muted && "opacity-50",
         soon && "cursor-not-allowed active:translate-y-0",

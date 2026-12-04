@@ -46,15 +46,15 @@ export function TnLeaderboard({ lb, onOpen, pinned, onPin, query }: { lb: TnLb; 
               pinned === e.author.id && "!bg-[color-mix(in_srgb,var(--warn)_7%,transparent)]",
             )}
           >
-            <span className={cn("inline-flex items-center gap-1.5 font-mono text-[0.9375rem]/none font-extrabold", top ? "text-warn" : "text-txt-muted")}>
+            <span className={cn("inline-flex items-center gap-1.5 font-mono text-15/none font-extrabold", top ? "text-warn" : "text-txt-muted")}>
               {top && <Icon name="trophy" size={14} />}
               <b>{e.rank}</b>
             </span>
             <span className="flex min-w-0 items-center gap-2.5">
               <TnAvatar c={e.author} size={30} />
               <button type="button" className="group grid min-w-0 gap-0.5 border-0 bg-transparent p-0 text-left enabled:cursor-pointer" onClick={() => onOpen?.(e.author.id)}>
-                <b className="truncate font-body text-[0.84375rem]/[1.15] font-semibold transition-colors group-hover:text-accent-bright">{e.author.name}</b>
-                <i className="inline-flex items-center gap-1 truncate font-mono text-[0.59375rem]/[1.2] not-italic text-txt-dim">
+                <b className="truncate font-body text-14/[1.15] font-semibold transition-colors group-hover:text-accent-bright">{e.author.name}</b>
+                <i className="inline-flex items-center gap-1 truncate font-mono text-10/[1.2] not-italic text-txt-dim">
                   {e.tag ? e.tag + " · " : ""}
                   <DkFlag flag={e.author.flag} code={e.author.country} name={e.author.countryName} size={11} /> {e.author.countryName}
                 </i>
@@ -64,8 +64,8 @@ export function TnLeaderboard({ lb, onOpen, pinned, onPin, query }: { lb: TnLb; 
               <i className="block h-full bg-[linear-gradient(90deg,var(--accent),var(--accent-bright))]" style={{ width: Math.max(6, frac * 100) + "%" }} />
             </span>
             <span className="inline-flex items-baseline gap-[0.3125rem] justify-self-end">
-              <b className="font-mono text-[0.9375rem]/none font-extrabold text-txt">{e.meta}</b>
-              <span className="font-mono text-[0.59375rem]/none text-txt-dim">{e.unit}</span>
+              <b className="font-mono text-15/none font-extrabold text-txt">{e.meta}</b>
+              <span className="font-mono text-10/none text-txt-dim">{e.unit}</span>
               {e.verified ? (
                 <span className="inline-grid place-items-center text-ok" title={t("verified")}><Icon name="check" size={11} /></span>
               ) : (
@@ -76,7 +76,7 @@ export function TnLeaderboard({ lb, onOpen, pinned, onPin, query }: { lb: TnLb; 
           </div>
         )
       })}
-      {rows.length === 0 && <p className="font-mono text-[0.75rem]/[1.5] text-txt-dim">{t("noEntriesFor", { query: query || "" })}</p>}
+      {rows.length === 0 && <p className="font-mono text-12/[1.5] text-txt-dim">{t("noEntriesFor", { query: query || "" })}</p>}
     </div>
   )
 }

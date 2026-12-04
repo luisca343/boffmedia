@@ -59,12 +59,12 @@ export function TargetPanel({
       <button
         type="button"
         onClick={onPick}
-        className="flex w-full items-center gap-3 border border-line bg-panel px-3.5 py-3 text-left transition-colors cut-corner cut-corner-edge hover:border-[var(--mh)] hover:[--cut-line:var(--mh)]"
+        className="flex w-full items-center gap-3 border border-line bg-panel px-3.5 py-3 text-left transition-colors cut-corner cut-corner-edge hover:border-[var(--mh)] hover:[--cut-line:var(--mh)] focus-edge"
       >
         <Icon name="skull" size={16} className="shrink-0 text-[var(--mh-bright)]" />
         <span className="grid min-w-0 gap-0.5">
-          <b className="font-display text-[0.875rem] leading-tight font-bold uppercase">{t("build_planner.target.ctaTitle")}</b>
-          <span className="font-mono text-[0.6875rem] leading-none text-txt-muted">{t("build_planner.target.ctaLead")}</span>
+          <b className="font-display text-14 leading-tight font-bold uppercase">{t("build_planner.target.ctaTitle")}</b>
+          <span className="font-mono text-11 leading-none text-txt-muted">{t("build_planner.target.ctaLead")}</span>
         </span>
         <Icon name="chevronRight" size={15} className="ml-auto shrink-0 text-txt-dim" />
       </button>
@@ -90,8 +90,8 @@ export function TargetPanel({
     >
       <div className="flex items-center gap-3">
         <div className="min-w-0 flex-1">
-          <div className="truncate font-display text-[0.9375rem] leading-tight font-bold uppercase not-italic">{target.name}</div>
-          <div className="truncate font-mono text-[0.6875rem] leading-none text-txt-muted">{target.species}</div>
+          <div className="truncate font-display text-15 leading-tight font-bold uppercase not-italic">{target.name}</div>
+          <div className="truncate font-mono text-11 leading-none text-txt-muted">{target.species}</div>
         </div>
         <Button size="sm" variant="ghost" icon="edit" onClick={onPick}>
           {t("build_planner.target.change")}
@@ -104,7 +104,7 @@ export function TargetPanel({
           {weaks.map((w) => (
             <span
               key={w.id}
-              className="inline-flex items-center gap-1.5 border border-line bg-base-2 px-2 py-1 font-mono text-[0.6875rem] leading-none"
+              className="inline-flex items-center gap-1.5 border border-line bg-base-2 px-2 py-1 font-mono text-11 leading-none"
             >
               <MhAttributeIcon type={w.element!} size={12} />
               {t(normalizeAttributeKey(w.element))}
@@ -113,12 +113,12 @@ export function TargetPanel({
           ))}
         </div>
       ) : (
-        <div className="font-mono text-[0.6875rem] text-txt-dim">{t("build_planner.target.no_elem_weak")}</div>
+        <div className="font-mono text-11 text-txt-dim">{t("build_planner.target.no_elem_weak")}</div>
       )}
 
       <MhLabel className="mt-3.5">{t("build_planner.target.recommended")}</MhLabel>
       {suggestions.length === 0 ? (
-        <div className="font-mono text-[0.75rem] leading-snug text-txt-dim">{t("build_planner.target.no_suggestions")}</div>
+        <div className="font-mono text-12 leading-snug text-txt-dim">{t("build_planner.target.no_suggestions")}</div>
       ) : (
         <div className="flex flex-col gap-1.5">
           {suggestions.map(({ w, el, level }) => (
@@ -142,8 +142,8 @@ export function TargetPanel({
                 />
               </span>
               <span className="grid min-w-0 flex-1 gap-0.5">
-                <span className="truncate font-display text-[0.8125rem] leading-tight font-bold uppercase not-italic">{w.name}</span>
-                <span className="inline-flex items-center gap-1.5 font-mono text-[0.65625rem] leading-none" style={{ color: elementColor(el.type) }}>
+                <span className="truncate font-display text-13 leading-tight font-bold uppercase not-italic">{w.name}</span>
+                <span className="inline-flex items-center gap-1.5 font-mono text-11 leading-none" style={{ color: elementColor(el.type) }}>
                   <MhAttributeIcon type={el.type} size={11} />
                   {t(normalizeAttributeKey(el.type))} {el.damage} · {"★".repeat(level)}
                 </span>

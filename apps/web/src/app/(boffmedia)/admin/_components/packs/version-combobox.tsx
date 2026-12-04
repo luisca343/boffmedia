@@ -120,9 +120,9 @@ export function VersionCombobox({
       {open && !disabled && (
         <ul className="absolute z-50 mt-1 max-h-[16.25rem] w-full overflow-auto border border-solid border-line bg-panel shadow-lg">
           {loading && filtered.length === 0 ? (
-            <li className="px-3 py-2 font-mono text-[0.6875rem] text-txt-dim">{t("loading")}</li>
+            <li className="px-3 py-2 font-mono text-11 text-txt-dim">{t("loading")}</li>
           ) : filtered.length === 0 ? (
-            <li className="px-3 py-2 font-mono text-[0.6875rem] text-txt-dim">
+            <li className="px-3 py-2 font-mono text-11 text-txt-dim">
               {emptyLabel ?? t("noVersions")}
             </li>
           ) : (
@@ -143,7 +143,7 @@ export function VersionCombobox({
                     option.value === value && "text-acc",
                   )}
                 >
-                  <span className="min-w-0 flex-1 truncate font-mono text-[0.75rem]">
+                  <span className="min-w-0 flex-1 truncate font-mono text-12">
                     {option.value}
                   </span>
                   {option.tag && (
@@ -152,7 +152,7 @@ export function VersionCombobox({
                     </Badge>
                   )}
                   {option.meta && (
-                    <span className="shrink-0 font-mono text-[0.6875rem] text-txt-dim">
+                    <span className="shrink-0 font-mono text-11 text-txt-dim">
                       {option.meta}
                     </span>
                   )}

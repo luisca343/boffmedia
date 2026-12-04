@@ -22,7 +22,7 @@ export function MvTeamGrid({ team }: { team: TeamSlot[] }) {
               <DkSprite src={spriteUrl(s.name)} alt={s.name} size={44} onError={handleSpriteError} />
             </span>
             <div className="min-w-0">
-              <h4 className="m-0 truncate font-display text-[0.8125rem] font-bold uppercase leading-[1.15] tracking-[0.03em]">{s.name}</h4>
+              <h4 className="m-0 truncate font-display text-13 font-bold uppercase leading-[1.15] tracking-text">{s.name}</h4>
               {s.tera && s.tera !== "Nada" && s.tera !== "None" && (
                 <div className="mt-1 flex">
                   <MvType type={s.tera} small />
@@ -51,7 +51,7 @@ export function MvTeamGrid({ team }: { team: TeamSlot[] }) {
             {s.moves.length > 0 ? (
               <ul className="mt-2 grid list-none border-t border-dashed border-line p-0">
                 {s.moves.map((move, moveIndex) => (
-                  <li key={`${move}-${moveIndex}`} className="flex min-h-8 items-center gap-2 border-b border-dashed border-line py-1.5 font-body text-[0.75rem] font-medium leading-[1.25] text-txt last:border-b-0">
+                  <li key={`${move}-${moveIndex}`} className="flex min-h-8 items-center gap-2 border-b border-dashed border-line py-1.5 font-body text-12 font-medium leading-[1.25] text-txt last:border-b-0">
                     <span aria-hidden="true" className="h-1 w-1 flex-none bg-accent" />
                     <span className="min-w-0 break-words">{move}</span>
                     {s.moveTypes?.[moveIndex] && <MvType type={s.moveTypes[moveIndex]!} small />}
@@ -59,7 +59,7 @@ export function MvTeamGrid({ team }: { team: TeamSlot[] }) {
                 ))}
               </ul>
             ) : (
-              <span className="mt-2 block font-mono text-[0.75rem] text-txt-dim">{t("detail.noData")}</span>
+              <span className="mt-2 block font-mono text-12 text-txt-dim">{t("detail.noData")}</span>
             )}
           </div>
         </article>
@@ -69,14 +69,14 @@ export function MvTeamGrid({ team }: { team: TeamSlot[] }) {
 }
 
 function TeamLabel({ children }: { children: ReactNode }) {
-  return <span className="block font-mono text-[0.5625rem] font-semibold uppercase leading-none tracking-[0.1em] text-txt-dim">{children}</span>
+  return <span className="block font-mono text-9 font-semibold uppercase leading-none tracking-caps text-txt-dim">{children}</span>
 }
 
 function TeamFact({ label, value }: { label: ReactNode; value: string }) {
   return (
     <div className="min-w-0">
       <TeamLabel>{label}</TeamLabel>
-      <span className="mt-1 block truncate font-body text-[0.6875rem] leading-[1.2] text-txt">{value}</span>
+      <span className="mt-1 block truncate font-body text-11 leading-[1.2] text-txt">{value}</span>
     </div>
   )
 }
@@ -91,21 +91,21 @@ export function MvTeamRow({ team }: { team: TeamEntry }) {
         type="button"
         onClick={() => setOpen((o) => !o)}
         aria-expanded={open}
-        className="flex w-full items-center gap-3 border-0 bg-transparent px-3 py-[0.5625rem] text-left hover:bg-panel-2 focus-visible:outline-2 focus-visible:outline-accent-line"
+        className="flex w-full items-center gap-3 border-0 bg-transparent px-3 py-[0.5625rem] text-left hover:bg-panel-2 focus-ring"
       >
         <div className="min-w-0 flex-1">
           {team.tournamentName && (
-            <span className="mb-1 block truncate font-mono text-[0.625rem] font-semibold uppercase leading-none tracking-[0.06em] text-txt-dim">
+            <span className="mb-1 block truncate font-mono text-10 font-semibold uppercase leading-none tracking-display text-txt-dim">
               {team.tournamentName}
             </span>
           )}
           <div className="flex min-w-0 items-center gap-2">
-            <span className="whitespace-nowrap font-display text-[0.75rem] font-bold uppercase leading-none tracking-[0.05em]">
+            <span className="whitespace-nowrap font-display text-12 font-bold uppercase leading-none tracking-display">
               {team.source === "limitless" && team.rank && `${t("detail.team.top")} `}
               {team.name}
             </span>
             {team.record && team.record !== "—" && (
-              <span className="bg-ok-soft px-[0.375rem] py-[3px] font-mono text-[0.625rem] font-semibold leading-none text-ok">{team.record}</span>
+              <span className="bg-ok-soft px-[0.375rem] py-[3px] font-mono text-10 font-semibold leading-none text-ok">{team.record}</span>
             )}
           </div>
         </div>

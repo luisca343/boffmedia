@@ -57,11 +57,11 @@ export function Splash({ step }: { step: string }) {
           </span>
         </div>
 
-        <h1 className="splash-word mt-7 font-display text-[2.125rem]/none font-bold uppercase tracking-[0.14em] text-txt">
+        <h1 className="splash-word mt-7 font-display text-36/none font-bold uppercase tracking-caps-wide text-txt">
           Boffmedia<span className="text-accent"> App</span>
         </h1>
 
-        <p className="splash-tag mt-1.5 font-display text-[0.6875rem] uppercase tracking-[0.42em] text-txt-dim">
+        <p className="splash-tag mt-1.5 font-display text-11 uppercase tracking-[0.42em] text-txt-dim">
           Ficus Labs
         </p>
 

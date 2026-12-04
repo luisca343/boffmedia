@@ -5,6 +5,8 @@ import {
   colors as baseColors,
   fontFamily as baseFontFamily,
   geometry,
+  focus,
+  scales,
   uiContent,
   toolsContent,
 } from "@boffmedia/tailwind-config/base"
@@ -174,6 +176,8 @@ const config: Config = {
         "ps-mono": ["Spline Sans Mono", "ui-monospace", "monospace"],
       },
       fontSize: {
+        // v3 type steps (text-9 … text-54). See @boffmedia/tailwind-config.
+        ...scales.fontSize,
         "4xl": ["2.25rem", { lineHeight: "normal" }],
         "5xl": ["3rem", { lineHeight: "normal" }],
         "6xl": ["3.75rem", { lineHeight: "normal" }],
@@ -215,7 +219,12 @@ const config: Config = {
         glow: "0 0 10px var(--primary-soft, rgba(249,115,22,0.5))",
         "glow-lg": "0 0 20px var(--primary-soft, rgba(249,115,22,0.4))",
       },
+      // v3 letter spacing / overlay layers. See @boffmedia/tailwind-config.
+      letterSpacing: scales.letterSpacing,
+      zIndex: scales.zIndex,
       boxShadow: {
+        // v3 elevation (shadow-raise, shadow-overlay).
+        ...scales.boxShadow,
         // ── Furret Today (SmartRotom) — the hard offset "print" drop ────────
         // No blur, no spread: a solid ink slab offset down-right, the way a
         // misregistered second pass looks on cheap newsprint. This IS the
@@ -1751,6 +1760,8 @@ const config: Config = {
         "wp-soft": "cubic-bezier(.22, .61, .36, 1)",
       },
       spacing: {
+        // v3 control scale (h-control-md …). See @boffmedia/tailwind-config.
+        ...scales.spacing,
         18: "4.5rem",
         88: "22rem",
         128: "32rem",
@@ -1877,6 +1888,8 @@ const config: Config = {
   plugins: [
     // Shared .cut/.cut-seal/.cut-corner/.cut-tag geometry.
     geometry,
+    // v3 focus recipes: focus-ring / focus-inset / focus-edge / focus-cut.
+    focus,
     animateNamespaced,
     require("tailwindcss-textshadow"),
     // ── Boffmedia v3 design system ─────────────────────────────────────────

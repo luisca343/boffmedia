@@ -20,7 +20,7 @@ interface Props {
 export function TeamSlots({ label, color, pokes, max, addLabel, onEdit, onRemove, onAdd }: Props) {
   return (
     <div className="grid content-start gap-2" style={cssVars({ "--cxc": color })}>
-      <div className="flex items-center gap-2 font-mono text-[0.6875rem]/none font-bold uppercase tracking-[0.12em]" style={{ color: "var(--cxc)" }}>
+      <div className="flex items-center gap-2 font-mono text-11/none font-bold uppercase tracking-caps-wide" style={{ color: "var(--cxc)" }}>
         {label}
         <span className="ml-auto font-semibold text-txt-dim">
           {pokes.length}/{max}
@@ -37,8 +37,8 @@ export function TeamSlots({ label, color, pokes, max, addLabel, onEdit, onRemove
           >
             <PokemonSprite name={p.name} size={30} />
             <span className="min-w-0">
-              <span className="block truncate font-display text-[0.75rem]/[1.1] font-bold uppercase tracking-[0.03em]">{p.name}</span>
-              <span className="block truncate font-mono text-[0.625rem]/[1.3] text-txt-dim">{p.item !== "None" ? p.item : p.nature}</span>
+              <span className="block truncate font-display text-12/[1.1] font-bold uppercase tracking-text">{p.name}</span>
+              <span className="block truncate font-mono text-10/[1.3] text-txt-dim">{p.item !== "None" ? p.item : p.nature}</span>
             </span>
           </button>
           <button
@@ -55,7 +55,7 @@ export function TeamSlots({ label, color, pokes, max, addLabel, onEdit, onRemove
         <button
           type="button"
           onClick={onAdd}
-          className="flex items-center justify-center gap-[0.4375rem] border border-dashed border-line-2 bg-transparent p-[0.5625rem] font-mono text-[0.6875rem]/none font-semibold uppercase tracking-[0.08em] text-txt-dim transition-[color,border-color] duration-[140ms] hover:border-accent-line hover:text-accent-bright"
+          className="flex items-center justify-center gap-[0.4375rem] border border-dashed border-line-2 bg-transparent p-[0.5625rem] font-mono text-11/none font-semibold uppercase tracking-caps text-txt-dim transition-[color,border-color] duration-[140ms] hover:border-accent-line hover:text-accent-bright"
         >
           <Icon name="plus" size={13} />
           {addLabel}

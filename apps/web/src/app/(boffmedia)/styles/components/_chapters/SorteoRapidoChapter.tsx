@@ -110,7 +110,7 @@ export function SorteoRapidoChapter() {
             {/* Simplified demo: Panel is from @boffmedia/ui, SrtEntrantRow is from giveaways */}
             <div className="border border-line bg-panel">
               <div className="border-b border-line px-[1.25rem] py-[0.9375rem]">
-                <h3 className="flex items-center gap-[0.625rem] font-display text-[1rem] font-bold not-italic uppercase tracking-[0.04em] text-txt">
+                <h3 className="flex items-center gap-[0.625rem] font-display text-16 font-bold not-italic uppercase tracking-display text-txt">
                   Participantes
                 </h3>
               </div>

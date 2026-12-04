@@ -73,7 +73,7 @@ export function Modal({ open, onClose, title, aside, footer, size, className, bo
     // items-start + my-auto on the panel centers short modals but top-aligns tall ones;
     // place-items-center pushes a taller-than-viewport panel above the scroll origin, unreachable.
     <div
-      className="fixed inset-0 z-[920] flex justify-center items-start overflow-y-auto bg-[var(--scrim)] p-6 animate-[k-fade_0.2s_ease-out] motion-reduce:animate-none"
+      className="fixed inset-0 z-modal flex justify-center items-start overflow-y-auto bg-[var(--scrim)] p-6 animate-[k-fade_0.2s_ease-out] motion-reduce:animate-none"
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) onClose()
       }}
@@ -85,16 +85,15 @@ export function Modal({ open, onClose, title, aside, footer, size, className, bo
         aria-labelledby={title ? titleId : undefined}
         tabIndex={-1}
         className={cn(
-          "w-full my-auto flex flex-col max-h-[calc(100dvh-3rem)] bg-panel border border-solid border-line-2 outline-none cut-corner cut-corner-edge [--cut-line:var(--line-2)]",
+          "shadow-overlay w-full my-auto flex flex-col max-h-[calc(100dvh-3rem)] bg-panel border border-solid border-line-2 outline-none cut-corner cut-corner-edge [--cut-line:var(--line-2)]",
           "animate-[bm-modal-in_0.26s_cubic-bezier(0.2,0.8,0.2,1)] motion-reduce:animate-none",
           size === "sm" ? "max-w-[27.5rem]" : size === "lg" ? "max-w-[47.5rem] min-[2240px]:max-w-[65rem]" : "max-w-[36.25rem]",
           className,
         )}
-        style={{ boxShadow: "0 1px 0 var(--accent-line), 0 32px 80px -24px rgba(0,0,0,0.75)" }}
       >
         <header className="shrink-0 flex items-center gap-3 py-[0.875rem] pl-5 pr-[0.875rem] border-b border-solid border-line">
           {title && (
-            <h3 id={titleId} className="font-display text-[1rem] font-bold not-italic uppercase leading-none tracking-[0.04em]">
+            <h3 id={titleId} className="font-display text-16 font-bold not-italic uppercase leading-none tracking-display">
               {title}
             </h3>
           )}

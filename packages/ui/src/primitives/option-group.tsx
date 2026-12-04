@@ -55,7 +55,7 @@ export const OptionCard = React.forwardRef<HTMLButtonElement, OptionCardProps & 
           "before:transition-[background] before:duration-[140ms] after:transition-[background] after:duration-[140ms]",
           // A clip-path clips an `outline` away with the rest of the box, so the
           // focus ring is the shape's own stroke — same fix as Button.
-          "outline-none focus-visible:[--cut-w:3px] focus-visible:[--cut-line:var(--accent-bright)]",
+          "focus-cut",
           "disabled:opacity-40 disabled:cursor-not-allowed",
           active
             ? "[--cut-line:var(--accent)] [--cut-fill:color-mix(in_srgb,var(--accent)_13%,var(--panel))] text-txt"
@@ -75,10 +75,10 @@ export const OptionCard = React.forwardRef<HTMLButtonElement, OptionCardProps & 
         <span className="grid gap-[2px] min-w-0">
           {/* The label wraps rather than truncating — a grid row stretches to its
               tallest card anyway, and a clipped label is worse than a tall row. */}
-          <span className="font-display text-[0.8125rem] font-bold leading-[1.15] tracking-[0.02em] uppercase text-txt">
+          <span className="font-display text-13 font-bold leading-[1.15] tracking-text uppercase text-txt">
             {label}
           </span>
-          {secondary && <span className="font-mono text-[0.65625rem] leading-[1.3] text-txt-dim truncate">{secondary}</span>}
+          {secondary && <span className="font-mono text-11 leading-[1.3] text-txt-dim truncate">{secondary}</span>}
         </span>
       </button>
     )

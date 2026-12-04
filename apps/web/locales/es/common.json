@@ -89,6 +89,9 @@
       "nextPage": "Página siguiente",
       "removeItem": "Quitar {label}",
       "removeFilter": "Quitar filtro",
+      "retry": "Reintentar",
+      "errorTitle": "No se ha podido cargar",
+      "errorLead": "Puede ser la conexión o un fallo nuestro. Vuelve a intentarlo en unos segundos.",
       "serverPack": "Pack de servidor",
       "clientPack": "Pack de cliente"
     },
@@ -369,8 +372,8 @@
       "live": "EN VIVO"
     },
     "error": {
-      "title": "¡Algo salió mal!",
-      "body": "Ha ocurrido un error inesperado.",
+      "title": "Esta página ha fallado",
+      "body": "Ha habido un error al mostrarla. Vuelve a intentarlo; si se repite, avísanos con el ID de seguimiento.",
       "messageLabel": "Mensaje de error:",
       "unknown": "Error desconocido",
       "trackingId": "ID de seguimiento:",
@@ -737,9 +740,9 @@
       }
     },
     "notFound": {
-      "heading": "Oops! Página no encontrada.",
-      "body": "Parece que te has aventurado en un territorio inexplorado. No te preocupes, incluso los mejores exploradores se pierden a veces.",
-      "cta": "¿Qué tal si volvemos a un lugar conocido?",
+      "heading": "Esta página no existe",
+      "body": "El enlace puede estar mal escrito o la página se ha movido o borrado.",
+      "cta": "Vuelve al inicio o a la página anterior.",
       "home": "Volver al Inicio",
       "back": "Página Anterior"
     },

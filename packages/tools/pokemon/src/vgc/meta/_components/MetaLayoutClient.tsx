@@ -345,7 +345,7 @@ function MetaScreen() {
       )}
 
       {tab === "stats" && isChampionsFormat && (
-        <div className="flex flex-none items-center gap-2 border-b border-solid border-warn/20 bg-warn/5 px-3 py-2 text-[0.75rem] text-warn">
+        <div className="flex flex-none items-center gap-2 border-b border-solid border-warn/20 bg-warn/5 px-3 py-2 text-12 text-warn">
           <Icon name="info" size={14} className="flex-none" />
           {t("tabs.championsNotice")}
         </div>

@@ -71,14 +71,14 @@ export function ChangelogFeed({ items, onOpenCta, onOpenLink, compact = false, c
                 {item.title}
               </h2>
               {present(item.summary) && (
-                <p className="mt-4 max-w-[42ch] text-[1rem] leading-relaxed text-txt-muted">
+                <p className="mt-4 max-w-[42ch] text-16 leading-relaxed text-txt-muted">
                   {item.summary}
                 </p>
               )}
               {(present(item.date) || present(item.version) || present(item.platform)) && (
                 <div className="mt-5 flex flex-wrap items-center gap-2">
                   {present(item.date) && (
-                    <span className="inline-flex items-center gap-1.5 font-mono text-[0.6875rem] font-semibold uppercase tracking-[0.14em] text-txt-dim">
+                    <span className="inline-flex items-center gap-1.5 font-mono text-11 font-semibold uppercase tracking-caps-wide text-txt-dim">
                       <Icon name="calendar" size={14} />
                       {item.date}
                     </span>

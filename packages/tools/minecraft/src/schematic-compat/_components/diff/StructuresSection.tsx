@@ -84,7 +84,7 @@ export function StructuresSection() {
             : undefined
       }
       className={cn(
-        "shrink-0 py-[1px] px-1.5 font-mono text-[0.5625rem] font-bold tracking-[0.08em] uppercase border border-solid",
+        "shrink-0 py-[1px] px-1.5 font-mono text-9 font-bold tracking-caps uppercase border border-solid",
         BADGE_CLASS[verdict],
       )}
     >
@@ -94,7 +94,7 @@ export function StructuresSection() {
 
   return (
     <section className="flex flex-col gap-[0.4375rem]">
-      <div className="flex items-center gap-2 font-mono text-[0.65625rem] tracking-[0.12em] uppercase text-txt-muted">
+      <div className="flex items-center gap-2 font-mono text-11 tracking-caps-wide uppercase text-txt-muted">
         {t("header")}
         <span className="grid place-items-center min-w-[1.125rem] h-4 px-1 bg-panel-2 text-txt-dim font-semibold">
           {structures.length}
@@ -131,8 +131,8 @@ export function StructuresSection() {
                 >
                   <Icon name={isExpanded ? "chevronDown" : "chevronRight"} size={14} />
                 </button>
-                <span className="font-mono text-[0.75rem] text-txt truncate">{g.type}</span>
-                <span className="font-mono text-[0.6875rem] text-txt-dim">
+                <span className="font-mono text-12 text-txt truncate">{g.type}</span>
+                <span className="font-mono text-11 text-txt-dim">
                   {t("instances", { count: g.instances.length })}
                 </span>
                 <span className="flex-1" />
@@ -158,9 +158,9 @@ export function StructuresSection() {
                             : "text-txt-muted hover:bg-panel-2",
                         )}
                       >
-                        <span className="font-mono text-[0.6875rem] truncate">{label}</span>
+                        <span className="font-mono text-11 truncate">{label}</span>
                         <span className="flex-1" />
-                        <span className="font-mono text-[0.65625rem] text-txt-dim">
+                        <span className="font-mono text-11 text-txt-dim">
                           {t("tiles", { count: s.tileCount })}
                         </span>
                       </div>

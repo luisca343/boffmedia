@@ -56,7 +56,7 @@ export function EventBanner({
           <EventStatusChip status={status} label={t(`status.${status}`)} lg />
           {status === "upcoming" && event.startDate && <Countdown date={event.startDate} />}
           {event.gameName && (
-            <span className="inline-flex items-center gap-2 font-mono text-[0.6875rem]/none font-semibold uppercase tracking-[0.08em] text-txt-muted">
+            <span className="inline-flex items-center gap-2 font-mono text-11/none font-semibold uppercase tracking-caps text-txt-muted">
               <span className="grid h-[1.625rem] w-[1.625rem] flex-none place-items-center border-[1.5px] border-solid border-[color-mix(in_srgb,var(--ghue)_55%,var(--line-2))] bg-[color-mix(in_srgb,var(--ghue)_14%,var(--bg))] text-[var(--ghue)] cut-seal cut-seal-edge [--cut-w:1.5px] [--cut-line:color-mix(in_srgb,var(--ghue)_55%,var(--line-2))] [--cut:5px]">
                 <Icon name="gamepad" size={13} />
               </span>
@@ -68,7 +68,7 @@ export function EventBanner({
         </div>
         <h1 className="text-[clamp(2.75rem,5.4vw,5.125rem)]/[0.9]">{event.title}</h1>
         {event.description && (
-          <p className="mt-3.5 max-w-[66ch] font-body text-[1.0625rem]/[1.55] text-txt-muted text-pretty">{event.description}</p>
+          <p className="mt-3.5 max-w-[66ch] font-body text-18/[1.55] text-txt-muted text-pretty">{event.description}</p>
         )}
         {children && <div className="mt-[1.375rem] flex flex-wrap gap-3">{children}</div>}
       </div>

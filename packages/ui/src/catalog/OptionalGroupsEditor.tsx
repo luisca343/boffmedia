@@ -211,7 +211,7 @@ export function OptionalGroupsEditor({
   if (groups.length === 0) {
     return (
       <div className={cn("flex flex-col gap-3", className)}>
-        <Empty
+        <Empty size="panel"
           icon="layers"
           title={t("optionalEditor.emptyTitle")}
           lead={t("optionalEditor.emptyDesc")}
@@ -361,7 +361,7 @@ function GroupEditor({
       {defaultError && (
         <p
           role="alert"
-          className="font-mono text-[0.6875rem] uppercase tracking-[0.06em] text-bad"
+          className="font-mono text-11 uppercase tracking-display text-bad"
         >
           {defaultError}
         </p>
@@ -612,7 +612,7 @@ function FeatureEditor({
       {activationError && (
         <p
           role="alert"
-          className="font-mono text-[0.6875rem] uppercase tracking-[0.06em] text-bad"
+          className="font-mono text-11 uppercase tracking-display text-bad"
         >
           {activationError}
         </p>
@@ -628,7 +628,7 @@ function FeatureEditor({
         // those two features.
         <p
           role="status"
-          className="font-body text-[0.75rem] leading-[1.4] text-warn"
+          className="font-body text-12 leading-[1.4] text-warn"
         >
           {featureWarnings
             .map((w) =>
@@ -675,13 +675,13 @@ function FeatureEditor({
             placeholder={t("optionalEditor.pathsFilter", {
               count: files.length,
             })}
-            className="py-[0.4375rem] text-[0.8125rem]"
+            className="py-[0.4375rem] text-13"
           />
 
           {hiddenSelected > 0 && (
             <p
               role="status"
-              className="font-body text-[0.75rem] leading-[1.4] text-warn"
+              className="font-body text-12 leading-[1.4] text-warn"
             >
               {t("optionalEditor.pathsHiddenSelected", {
                 count: hiddenSelected,
@@ -691,7 +691,7 @@ function FeatureEditor({
 
           <ul className="bm-scroll flex max-h-[11.875rem] flex-col overflow-auto border border-solid border-line">
             {visible.length === 0 && (
-              <li className="px-2 py-3 text-center font-body text-[0.75rem] text-txt-dim">
+              <li className="px-2 py-3 text-center font-body text-12 text-txt-dim">
                 {t("optionalEditor.pathsNoMatch", { query: filter.trim() })}
               </li>
             )}

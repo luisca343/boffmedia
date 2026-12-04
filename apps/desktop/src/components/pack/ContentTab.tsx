@@ -399,7 +399,7 @@ export function ContentTab({
 
   if (loading) {
     return (
-      <span className="flex items-center gap-2 py-6 font-mono text-[0.6875rem] text-txt-dim">
+      <span className="flex items-center gap-2 py-6 font-mono text-11 text-txt-dim">
         <Spinner size={12} /> {t("loading")}
       </span>
     );
@@ -585,7 +585,7 @@ export function ContentTab({
       </div>
 
       {visible.length === 0 ? (
-        <Empty
+        <Empty size="panel"
           icon="cube"
           title={t("nothingToShow")}
           lead={
@@ -606,7 +606,7 @@ export function ContentTab({
         <ul className="flex flex-col">
           {/* A table element would give even columns; these rows need the name
               to absorb all the slack while the actions stay pinned right. */}
-          <li className="flex items-center gap-3 border-b border-solid border-line px-3 py-2 font-display text-[0.6875rem] font-bold uppercase tracking-[0.08em] text-txt-dim">
+          <li className="flex items-center gap-3 border-b border-solid border-line px-3 py-2 font-display text-11 font-bold uppercase tracking-caps text-txt-dim">
             <span className="w-10 shrink-0" />
             <span className="min-w-0 flex-1">Proyecto</span>
             <span className="hidden w-[12.5rem] shrink-0 md:block">Versión</span>
@@ -650,7 +650,7 @@ export function ContentTab({
 
                 <span className="flex min-w-0 flex-1 flex-col gap-[2px]">
                   <span className="flex items-center gap-2">
-                    <span className="min-w-0 truncate font-display text-[0.875rem] font-bold uppercase tracking-[0.03em]">
+                    <span className="min-w-0 truncate font-display text-14 font-bold uppercase tracking-text">
                       {row.name}
                     </span>
                     {/* `new`, matching the browser's Fabric marker: a mod the
@@ -702,7 +702,7 @@ export function ContentTab({
                       )
                     )}
                   </span>
-                  <span className="truncate font-mono text-[0.75rem] text-txt-dim">
+                  <span className="truncate font-mono text-12 text-txt-dim">
                     {row.author ? `${row.author} · ` : ""}
                     {KIND_LABEL[row.kind]} · {formatBytes(row.size)}
                   </span>
@@ -711,7 +711,7 @@ export function ContentTab({
                       the delete button, which is the only place it gets asked.
                       Read off the jars, because nothing in the manifest knows. */}
                   {neededBy(row.path).length > 0 && (
-                    <span className="truncate text-[0.6875rem] leading-snug text-txt-dim">
+                    <span className="truncate text-11 leading-snug text-txt-dim">
                       {t("neededBy", { names: neededBy(row.path).join(", ") })}
                     </span>
                   )}
@@ -721,7 +721,7 @@ export function ContentTab({
                   {brokenByPath.get(row.path)?.map((b) => (
                     <span
                       key={b.modId}
-                      className="truncate text-[0.6875rem] leading-snug text-bad"
+                      className="truncate text-11 leading-snug text-bad"
                     >
                       {b.reason === "disabled"
                         ? t("brokenDisabled", {
@@ -740,11 +740,11 @@ export function ContentTab({
                     column give way first — it truncates gracefully, this does
                     not. Capped so a pathological name cannot eat the row. */}
                 <span className="hidden max-w-[27.5rem] shrink-0 flex-col gap-[2px] md:flex">
-                  <span className="whitespace-nowrap font-mono text-[0.75rem] text-txt-muted">
+                  <span className="whitespace-nowrap font-mono text-12 text-txt-muted">
                     {row.fileName}
                   </span>
                   {row.update && (
-                    <span className="whitespace-nowrap font-mono text-[0.6875rem] text-accent-bright">
+                    <span className="whitespace-nowrap font-mono text-11 text-accent-bright">
                       → {row.update.label}
                     </span>
                   )}

@@ -77,14 +77,14 @@ export function LogPanel({
 
       <Panel flat bodyClassName="p-0" className="flex min-h-0 flex-col">
         {shown.length === 0 ? (
-          <Empty
+          <Empty size="panel"
             icon="list"
             title={t("noLogs")}
             lead={t("noLogsDetail")}
           />
         ) : (
           <div className="max-h-[32.5rem] min-h-0 flex-1 overflow-auto bg-base-deep p-3">
-            <table className="w-full border-collapse font-mono text-[0.75rem] leading-[1.55]">
+            <table className="w-full border-collapse font-mono text-12 leading-[1.55]">
               <tbody>
                 {shown.map((line, i) => (
                   <tr key={`${line.ts}-${i}`} className="align-top">

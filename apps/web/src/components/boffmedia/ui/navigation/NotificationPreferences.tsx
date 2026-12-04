@@ -2,10 +2,8 @@
 
 import { useTranslations } from 'next-intl'
 import { useEffect, useState } from 'react'
+import { Button, Checkbox, LoadingState } from '@boffmedia/ui'
 import { NotificationsService, NotificationPreference } from '@/services/api/boffmedia/notificationsService'
-import { Button } from '@/components/ui/primitives/button'
-import { Checkbox } from '@/components/ui/primitives/checkbox'
-import { Label } from '@/components/ui/primitives/label'
 
 interface NotificationPreferencesProps {
   onClose?: () => void
@@ -57,52 +55,37 @@ export function NotificationPreferences({ onClose }: NotificationPreferencesProp
   }
 
   if (loading) {
-    return <div className="p-4 text-sm text-muted-foreground">{t('common.primitives.loading')}</div>
+    return <LoadingState size="inline" />
   }
 
   return (
     <div className="space-y-4 p-4">
       <div className="space-y-1">
-        <h3 className="font-semibold text-sm">{t('notifications.preferences')}</h3>
-        <p className="text-xs text-muted-foreground">
+        <h3 className="font-display text-16 font-bold uppercase tracking-display text-txt">{t('notifications.preferences')}</h3>
+        <p className="text-12 leading-[1.45] text-txt-muted">
           {t('notifications.preferences_description')}
         </p>
       </div>
 
-      <div className="space-y-3 border-t pt-3">
+      <ul className="space-y-3 border-t border-line pt-3">
         {preferences.map((pref) => (
-          <div key={pref.type} className="space-y-2">
-            <div className="font-medium text-sm capitalize">
+          <li key={pref.type} className="space-y-2">
+            <div className="text-13 font-medium text-txt">
               {t(`notifications.type_${pref.type}`)}
             </div>
-
-            <div className="ml-2 space-y-2">
-              <div className="flex items-center gap-2">
-                <Checkbox
-                  id={`mute-${pref.type}`}
-                  checked={pref.isMuted}
-                  onCheckedChange={() => handleToggleMute(pref.type, pref.isMuted)}
-                  disabled={saving === pref.type}
-                />
-                <Label
-                  htmlFor={`mute-${pref.type}`}
-                  className="text-xs font-normal cursor-pointer"
-                >
-                  {t('notifications.mute_this_type')}
-                </Label>
-              </div>
-            </div>
-          </div>
+            <Checkbox
+              className="ml-2 text-12"
+              checked={pref.isMuted}
+              onChange={() => handleToggleMute(pref.type, pref.isMuted)}
+              disabled={saving === pref.type}
+              label={t('notifications.mute_this_type')}
+            />
+          </li>
         ))}
-      </div>
+      </ul>
 
       {onClose && (
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={onClose}
-          className="w-full"
-        >
+        <Button size="sm" onClick={onClose} className="w-full">
           {t('common.primitives.close')}
         </Button>
       )}

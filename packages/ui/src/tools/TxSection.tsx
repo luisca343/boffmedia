@@ -20,7 +20,7 @@ export function TxSection({ title, count, hint, actions, className, children }: 
         </h2>
         <span aria-hidden="true" className="min-w-0 flex-1 border-t border-dashed border-line" />
         {hint && (
-          <span className="inline-flex flex-none items-center gap-[0.4375rem] font-mono text-[0.65625rem] uppercase leading-none tracking-[0.08em] text-txt-dim [&_svg]:text-signal">
+          <span className="inline-flex flex-none items-center gap-[0.4375rem] font-mono text-11 uppercase leading-none tracking-caps text-txt-dim [&_svg]:text-signal">
             {hint}
           </span>
         )}

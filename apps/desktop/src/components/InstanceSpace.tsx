@@ -318,7 +318,7 @@ export function RuntimePanel({ slug, password, onChanged }: Props) {
                 {jvmVerdicts
                   .filter((v) => !v.ok)
                   .map((v) => (
-                    <li key={v.arg} className="text-[0.6875rem] text-bad">
+                    <li key={v.arg} className="text-11 text-bad">
                       {t("jvmRejected", { arg: v.arg, reason: v.reason ?? "" })}
                     </li>
                   ))}

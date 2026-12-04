@@ -68,7 +68,7 @@ export function ToastStack() {
       role="region"
       aria-label={tr("notifications")}
       aria-live="polite"
-      className="fixed right-[1.375rem] bottom-[1.375rem] z-[900] flex flex-col gap-[0.625rem] max-w-[min(23.75rem,calc(100vw_-_2.75rem))] pointer-events-none"
+      className="fixed right-[1.375rem] bottom-[1.375rem] z-toast flex flex-col gap-[0.625rem] max-w-[min(23.75rem,calc(100vw_-_2.75rem))] pointer-events-none"
     >
       {items.map((t) => {
         const tone = t.tone || "info"
@@ -76,7 +76,7 @@ export function ToastStack() {
           <div
             key={t.id}
             role="status"
-            style={{ ["--tc" as string]: TONE_VAR[tone], boxShadow: "0 18px 44px -20px rgba(0,0,0,0.7)" }}
+            style={{ ["--tc" as string]: TONE_VAR[tone] }}
             className={cn(
               "pointer-events-auto flex items-start gap-[0.6875rem] py-[0.8125rem] px-[0.875rem] bg-panel border border-solid border-line-2 border-l-[3px] border-l-[var(--tc)]",
               "cut-tag cut-tag-edge [--cut-tag:9px] [--cut-line:var(--line-2)]",
@@ -87,8 +87,8 @@ export function ToastStack() {
               <Icon name={t.icon || TONE_ICON[tone]} size={16} />
             </span>
             <div className="flex-1 flex flex-col gap-[3px] min-w-0">
-              {t.title && <b className="font-display text-[0.8125rem] font-bold leading-[1.2] tracking-[0.02em] text-txt">{t.title}</b>}
-              {t.msg && <span className="font-body text-[0.8125rem] leading-[1.45] text-txt-muted">{t.msg}</span>}
+              {t.title && <b className="font-display text-13 font-bold leading-[1.2] tracking-text text-txt">{t.title}</b>}
+              {t.msg && <span className="font-body text-13 leading-[1.45] text-txt-muted">{t.msg}</span>}
             </div>
             {t.action && (
               <button
@@ -97,7 +97,7 @@ export function ToastStack() {
                   t.action?.onClick?.()
                   remove(t.id)
                 }}
-                className="flex-none self-start mt-px p-0 border-0 bg-transparent font-mono text-[0.6875rem] font-bold leading-none uppercase tracking-[0.08em] text-accent cursor-pointer hover:text-accent-bright"
+                className="flex-none self-start mt-px p-0 border-0 bg-transparent font-mono text-11 font-bold leading-none uppercase tracking-caps text-accent cursor-pointer hover:text-accent-bright"
               >
                 {t.action.label}
               </button>

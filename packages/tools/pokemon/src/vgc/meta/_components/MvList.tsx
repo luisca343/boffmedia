@@ -48,7 +48,7 @@ export function MvList({ entries, pokeMap, selectedId, onSelect, loading, error,
         onKeyDown={onKey}
         role="listbox"
         aria-label={t("aria.usageRanking")}
-        className="min-h-0 flex-1 overflow-y-auto p-[0.375rem] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent-line max-[980px]:overflow-visible"
+        className="min-h-0 flex-1 overflow-y-auto p-[0.375rem] focus-inset max-[980px]:overflow-visible"
       >
         {loading ? (
           <div className="p-[0.625rem]">
@@ -81,15 +81,15 @@ export function MvList({ entries, pokeMap, selectedId, onSelect, loading, error,
                   on ? "border-line border-l-accent bg-panel" : "border-transparent border-l-transparent hover:bg-panel",
                 )}
               >
-                <span className={cn("w-[1.5rem] flex-none text-right font-mono text-[0.625rem] font-bold leading-none", on ? "text-accent-bright" : "text-txt-dim")}>
+                <span className={cn("w-[1.5rem] flex-none text-right font-mono text-10 font-bold leading-none", on ? "text-accent-bright" : "text-txt-dim")}>
                   {String(rank).padStart(2, "0")}
                 </span>
                 <DkSprite src={spriteUrl(p?.name ?? e.id)} alt={p?.name ?? e.id} size={40} onError={handleSpriteError} />
                 <span className="grid min-w-0 flex-1">
-                  <b className="truncate font-display text-[0.8125rem] font-bold uppercase leading-[1.15] tracking-[0.03em]">{p?.name ?? e.id}</b>
+                  <b className="truncate font-display text-13 font-bold uppercase leading-[1.15] tracking-text">{p?.name ?? e.id}</b>
                 </span>
                 <span className="w-[3.875rem] flex-none text-right">
-                  <b className="font-mono text-[0.8125rem] font-bold leading-none">{e.usage.toFixed(1)}%</b>
+                  <b className="font-mono text-13 font-bold leading-none">{e.usage.toFixed(1)}%</b>
                 </span>
               </button>
             )

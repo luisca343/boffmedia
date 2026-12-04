@@ -27,7 +27,7 @@ import { useToolT, BATTLESIM_NS } from "../i18n"
  * nothing in its place looks fine to everyone navigating with a mouse.
  */
 export const BSIM_FOCUS =
-  "focus-visible:outline-2 focus-visible:outline-accent-line focus-visible:outline-offset-[3px]"
+  "focus-ring"
 
 /**
  * The focus ring for CLIPPED shapes — anything carrying `cut`, `cut-tag`,
@@ -36,7 +36,7 @@ export const BSIM_FOCUS =
  * shape's own edge stroke instead: widen it and paint it accent.
  */
 export const BSIM_FOCUS_CUT =
-  "outline-none focus-visible:[--cut-w:3px] focus-visible:[--cut-line:var(--accent)]"
+  "focus-cut [--focus-line:var(--accent)]"
 
 /**
  * The focus ring for a hit area INSIDE a clipped chassis it does not own.
@@ -52,7 +52,7 @@ export const BSIM_FOCUS_CUT =
  * reaches it and it marks the half that actually has focus.
  */
 export const BSIM_FOCUS_INSET =
-  "outline-none focus-visible:[box-shadow:inset_0_0_0_2px_var(--accent)]"
+  "focus-inset [--focus-line:var(--accent)]"
 
 /**
  * The focus ring for a `DkSeg` tab strip, reached through its `className`.
@@ -110,7 +110,7 @@ export const BSIM_STATE = "mx-auto w-full max-w-[35rem]"
  * tracking scale the tool now keeps is: kickers 0.1em · chips 0.08em · data
  * micro-labels 0.06em · display titles 0.03–0.04em.
  */
-export const BSIM_KICKER = "font-mono text-[0.625rem]/none font-semibold uppercase tracking-[0.1em] text-txt-dim"
+export const BSIM_KICKER = "font-mono text-10/none font-semibold uppercase tracking-caps text-txt-dim"
 
 export function BsimKicker({ children, className, id }: { children: React.ReactNode; className?: string; id?: string }) {
   return (
@@ -140,9 +140,9 @@ const CHIP_TONE: Record<BsimChipTone, string> = {
 }
 
 const CHIP_SIZE = {
-  xs: "h-6 gap-[0.3125rem] px-[0.4375rem] text-[0.5625rem]/none",
-  sm: "h-7 gap-[0.375rem] px-[0.5625rem] text-[0.625rem]/none",
-  md: "h-8 gap-[0.375rem] px-[0.5625rem] text-[0.625rem]/none",
+  xs: "h-6 gap-[0.3125rem] px-[0.4375rem] text-9/none",
+  sm: "h-7 gap-[0.375rem] px-[0.5625rem] text-10/none",
+  md: "h-8 gap-[0.375rem] px-[0.5625rem] text-10/none",
 } as const
 
 export interface BsimChipProps {
@@ -174,7 +174,7 @@ export interface BsimChipProps {
  */
 export function BsimChip({ tone, size = "sm", icon, dot = true, pulse, children, onClick, title, className }: BsimChipProps) {
   const cls = cn(
-    "cut cut-edge-slant [--cut:4px] inline-flex flex-none items-center whitespace-nowrap border border-solid font-mono font-bold uppercase tracking-[0.08em] transition-[background,border-color,color] duration-[140ms]",
+    "cut cut-edge-slant [--cut:4px] inline-flex flex-none items-center whitespace-nowrap border border-solid font-mono font-bold uppercase tracking-caps transition-[background,border-color,color] duration-[140ms]",
     CHIP_SIZE[size],
     CHIP_TONE[tone],
     onClick && "cursor-pointer hover:brightness-110",
@@ -236,12 +236,12 @@ export function BsimSection({ kicker, icon, title, aside, children, className, b
     <section className={cn("border border-solid border-line bg-panel", className)}>
       <header className="flex items-center gap-[0.6875rem] border-b border-solid border-line px-4 py-[0.8125rem]">
         {kicker != null && (
-          <span className="cut cut-edge-slant [--cut:3px] [--cut-line:var(--accent-line)] border border-solid border-accent-line bg-accent-soft px-[0.4375rem] py-[0.3125rem] font-mono text-[0.6875rem]/none font-bold tracking-[0.1em] text-accent">
+          <span className="cut cut-edge-slant [--cut:3px] [--cut-line:var(--accent-line)] border border-solid border-accent-line bg-accent-soft px-[0.4375rem] py-[0.3125rem] font-mono text-11/none font-bold tracking-caps text-accent">
             {kicker}
           </span>
         )}
         {icon && <Icon name={icon} size={15} className="shrink-0 text-txt-muted" />}
-        <h3 className="min-w-0 truncate font-display text-[0.9375rem]/none font-bold not-italic uppercase tracking-[0.04em] text-txt">{title}</h3>
+        <h3 className="min-w-0 truncate font-display text-15/none font-bold not-italic uppercase tracking-display text-txt">{title}</h3>
         <span className="flex-1" />
         {aside}
       </header>
@@ -508,13 +508,13 @@ export const BsimTab = React.forwardRef<
         onClick={onSelect}
         className={cn(
           BSIM_FOCUS_INSET,
-          "flex h-full min-w-0 items-center gap-[0.375rem] border-0 bg-transparent pl-[0.625rem] font-display text-[0.71875rem]/none font-bold uppercase tracking-[0.04em] text-inherit",
+          "flex h-full min-w-0 items-center gap-[0.375rem] border-0 bg-transparent pl-[0.625rem] font-display text-12/none font-bold uppercase tracking-display text-inherit",
           onClose ? "pr-[0.375rem]" : "pr-[0.625rem]",
         )}
       >
         <Icon name={icon} size={12} className="flex-none opacity-80" />
         <span className="max-w-[12ch] truncate">{label}</span>
-        {sub && <span className="max-w-[8ch] truncate font-mono text-[0.59375rem]/none font-semibold tracking-[0.06em] text-txt-dim">{sub}</span>}
+        {sub && <span className="max-w-[8ch] truncate font-mono text-10/none font-semibold tracking-display text-txt-dim">{sub}</span>}
         {tone && <i aria-hidden className={cn("h-[0.375rem] w-[0.375rem] flex-none [clip-path:circle(50%)]", TAB_DOT[tone])} />}
         {stateLabel && <span className="sr-only">{stateLabel}</span>}
       </button>

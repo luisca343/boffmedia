@@ -35,7 +35,7 @@ export function GameBanner({ cat }: { cat: CategoryData }) {
             <h1 className="text-[clamp(2.5rem,5.4vw,5.125rem)] leading-[0.9]">
               {cat.banner.prefix} <em>{cat.banner.highlight}</em>
             </h1>
-            <p className="mt-[0.625rem] max-w-[66ch] text-[1.0625rem] leading-[1.5] text-txt-muted">{cat.banner.subtitle}</p>
+            <p className="mt-[0.625rem] max-w-[66ch] text-18 leading-[1.5] text-txt-muted">{cat.banner.subtitle}</p>
           </div>
         </div>
         <div aria-hidden="true" className="absolute inset-x-0 bottom-0 z-[3] h-[3px] [background:linear-gradient(90deg,var(--ghue)_0%,color-mix(in_srgb,var(--ghue)_30%,transparent)_46%,transparent_78%)]" />
@@ -56,7 +56,7 @@ export function FeaturedTool({ cat }: { cat: CategoryData }) {
       className="group relative mb-[2.125rem] grid grid-cols-1 border border-solid bg-panel md:grid-cols-[0.82fr_1.18fr] border-[color-mix(in_srgb,var(--ghue)_32%,var(--line))] [--cut-line:color-mix(in_srgb,var(--ghue)_32%,var(--line))] [background:radial-gradient(130%_150%_at_100%_0%,color-mix(in_srgb,var(--ghue)_13%,transparent),transparent_52%),var(--panel)] cut-notch cut-edge-notch [--cut-e:22px] transition-[border-color,box-shadow] duration-300 hover:border-[color-mix(in_srgb,var(--ghue)_52%,var(--line))] hover:[--cut-line:color-mix(in_srgb,var(--ghue)_52%,var(--line))] hover:shadow-[0_22px_54px_rgba(0,0,0,0.32)]"
     >
       <span aria-hidden="true" className="absolute inset-x-0 top-0 z-[3] h-[3px] [background:linear-gradient(90deg,var(--ghue)_0%,color-mix(in_srgb,var(--ghue)_40%,transparent)_42%,transparent_72%)]" />
-      <span className="absolute left-0 top-0 z-[4] inline-flex items-center gap-[0.4375rem] whitespace-nowrap py-2 pl-[0.875rem] pr-[1.125rem] font-mono text-[0.625rem] font-bold uppercase tracking-[0.14em] text-[var(--bg)] bg-[var(--ghue)] cut-slant-r [--cut:13px]">
+      <span className="absolute left-0 top-0 z-[4] inline-flex items-center gap-[0.4375rem] whitespace-nowrap py-2 pl-[0.875rem] pr-[1.125rem] font-mono text-10 font-bold uppercase tracking-caps-wide text-[var(--bg)] bg-[var(--ghue)] cut-slant-r [--cut:13px]">
         <Icon name="star" size={13} />
         {f.isNew ? tCat("featuredNew") : tCat("featured")}
       </span>
@@ -74,7 +74,7 @@ export function FeaturedTool({ cat }: { cat: CategoryData }) {
           className="mb-3 flex-none text-[var(--ghue)]"
         />
         <h3 className="mb-[0.875rem] text-[clamp(1.875rem,3.2vw,3rem)] leading-[0.98]">{f.title}</h3>
-        <p className="max-w-[50ch] text-[0.96875rem] leading-[1.55] text-txt-muted">{f.desc}</p>
+        <p className="max-w-[50ch] text-16 leading-[1.55] text-txt-muted">{f.desc}</p>
         <div className="my-[1.25rem] mb-[1.625rem] flex flex-wrap gap-2">
           {f.features.map((x) => (
             <Chip key={x}>{x}</Chip>
@@ -113,14 +113,14 @@ export function ExtLinks({ items }: { items: ExtLinkData[] }) {
             target="_blank"
             rel="noopener noreferrer"
             aria-label={tCat("externalAria", { title: item.title, domain })}
-            className="group/ext relative flex flex-col gap-[0.6875rem] border border-dashed border-line-2 bg-panel px-4 pb-[0.8125rem] pt-[0.875rem] no-underline transition-[border-color,background,transform] duration-[140ms] hover:-translate-y-[2px] hover:border-[color-mix(in_srgb,var(--info)_55%,var(--line-2))] hover:bg-panel-2 cut-corner [--cut-lg:16px]"
+            className="group/ext relative flex flex-col gap-[0.6875rem] border border-dashed border-line-2 bg-panel px-4 pb-[0.8125rem] pt-[0.875rem] no-underline transition-[border-color,background,transform] duration-[140ms] hover:-translate-y-[2px] hover:border-[color-mix(in_srgb,var(--info)_55%,var(--line-2))] hover:bg-panel-2 cut-corner [--cut-lg:16px] focus-edge"
           >
             {/* The corner accent IS this card's chamfer stroke — a filled
                 triangle whose hypotenuse lies on the cut, so no `cut-corner-edge`
                 here or the corner reads as a double line. */}
             <span aria-hidden="true" className="absolute right-0 top-0 h-4 w-4 [background:color-mix(in_srgb,var(--info)_30%,var(--panel))] [clip-path:polygon(0_0,100%_100%,0_100%)] transition-colors group-hover/ext:[background:color-mix(in_srgb,var(--info)_60%,var(--panel))]" />
             <span className="flex items-center gap-2">
-              <span className="border border-solid px-[0.4375rem] py-1 font-mono text-[0.59375rem] font-bold uppercase tracking-[0.14em] text-[var(--info)] bg-[color-mix(in_srgb,var(--info)_13%,transparent)] border-[color-mix(in_srgb,var(--info)_38%,transparent)]">
+              <span className="border border-solid px-[0.4375rem] py-1 font-mono text-10 font-bold uppercase tracking-caps-wide text-[var(--info)] bg-[color-mix(in_srgb,var(--info)_13%,transparent)] border-[color-mix(in_srgb,var(--info)_38%,transparent)]">
                 {tCat("externalTag")}
               </span>
               <span className="ml-auto mr-2 text-txt-dim transition-transform duration-200 group-hover/ext:-translate-y-0.5 group-hover/ext:translate-x-0.5 group-hover/ext:text-[var(--info)]">
@@ -128,10 +128,10 @@ export function ExtLinks({ items }: { items: ExtLinkData[] }) {
               </span>
             </span>
             <span className="min-w-0">
-              <b className="block font-display text-[1rem] font-bold uppercase leading-[1.1] tracking-[0.01em] text-txt">{item.title}</b>
-              {item.desc && <span className="mt-1 block text-[0.78125rem] leading-[1.45] text-txt-muted">{item.desc}</span>}
+              <b className="block font-display text-16 font-bold uppercase leading-[1.1] tracking-text text-txt">{item.title}</b>
+              {item.desc && <span className="mt-1 block text-13 leading-[1.45] text-txt-muted">{item.desc}</span>}
             </span>
-            <span className="mt-auto flex items-center gap-[0.375rem] overflow-hidden text-ellipsis whitespace-nowrap border-t border-dashed border-line pt-[0.625rem] font-mono text-[0.65625rem] tracking-[0.06em] text-txt-dim">
+            <span className="mt-auto flex items-center gap-[0.375rem] overflow-hidden text-ellipsis whitespace-nowrap border-t border-dashed border-line pt-[0.625rem] font-mono text-11 tracking-display text-txt-dim">
               <Icon name="globe" size={12} />
               {domain}
             </span>

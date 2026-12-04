@@ -18,9 +18,9 @@ function FxPlayground() {
         data-tilt-fx
         className={cn("relative w-[15.625rem] max-w-full p-5 bg-panel border border-solid border-line cut-corner cut-corner-edge transition-transform duration-[140ms] will-change-transform", GLARE)}
       >
-        <span className="font-mono text-[0.6875rem] text-txt-dim">01</span>
-        <h4 className={cn(HEAD4, "text-[1.125rem] mt-2")}>Tarjeta táctil</h4>
-        <p className="mt-1 text-[0.8125rem] text-txt-muted">Tilt 3D + glare siguiendo el puntero.</p>
+        <span className="font-mono text-11 text-txt-dim">01</span>
+        <h4 className={cn(HEAD4, "text-18 mt-2")}>Tarjeta táctil</h4>
+        <p className="mt-1 text-13 text-txt-muted">Tilt 3D + glare siguiendo el puntero.</p>
       </div>
       <Button variant="pri" iconRight="arrow">
         Botón magnético
@@ -57,7 +57,7 @@ export function MovimientoChapter() {
                 </div>
               </Sample>
               <Sample title="Ticker" code="<Ticker items>" col note={<>La tira de titulares de la barra del shell: desplazamiento continuo con separadores en diamante de acento. Cada <code>◆</code> sale del <code>&lt;em&gt;</code> incrustado.</>}>
-                <div className="flex w-full items-center border border-solid border-line bg-panel px-4 py-[0.625rem] font-mono text-[0.75rem] tracking-[0.04em] text-txt-muted">
+                <div className="flex w-full items-center border border-solid border-line bg-panel px-4 py-[0.625rem] font-mono text-12 tracking-display text-txt-muted">
                   <Ticker items={["Copa Relámpago · inscripción abierta", "Nueva regulación H disponible", "Sorteo: clave de Steam", "Wingull 2 este sábado"]} />
                 </div>
               </Sample>
@@ -84,13 +84,13 @@ export function MovimientoChapter() {
             >
               <Sample title="En vivo" code="<CountUp value> · <Decode text>" col note={<>Pulsa reproducir para volver a lanzarlos.</>}>
                 <div key={fxKey} className="flex flex-wrap items-center gap-[2.125rem]">
-                  <span className={cn(DISPLAY, "text-[3.375rem] leading-none")}>
+                  <span className={cn(DISPLAY, "text-54 leading-none")}>
                     <CountUp value="12 480" />
                   </span>
-                  <span className={cn(DISPLAY, "text-[3.375rem] leading-none text-accent")}>
+                  <span className={cn(DISPLAY, "text-54 leading-none text-accent")}>
                     <CountUp value="412+" />
                   </span>
-                  <span className="font-mono text-[0.75rem]/none font-semibold uppercase tracking-[0.16em] text-accent">
+                  <span className="font-mono text-12/none font-semibold uppercase tracking-caps-wide text-accent">
                     <Decode text="Comunidad Pixelmon · En vivo" />
                   </span>
                 </div>

@@ -90,7 +90,7 @@ export const MARKDOWN_CODE_BLOCK_CLASS = [
   "[&_pre]:bg-transparent",
   "[&_pre]:p-4",
   "[&_pre]:font-mono",
-  "[&_pre]:text-[0.8125rem]",
+  "[&_pre]:text-13",
   "[&_pre]:leading-6",
   "[&_pre]:text-txt",
   "[&_pre]:tab-4",
@@ -126,7 +126,7 @@ export const MARKDOWN_CLASS = [
 
   "max-w-[68ch]",
   "font-body",
-  "text-[0.9375rem]",
+  "text-15",
   "leading-7",
   "text-txt",
 
@@ -135,27 +135,27 @@ export const MARKDOWN_CLASS = [
   /* H1 ------------------------------------------------------------------- */
 
   "[&_h1]:font-display",
-  "[&_h1]:text-[1.75rem]",
+  "[&_h1]:text-28",
   "[&_h1]:leading-[1.15]",
   "[&_h1]:font-bold",
   "[&_h1]:uppercase",
-  "[&_h1]:tracking-[0.015em]",
+  "[&_h1]:tracking-text",
   "[&_h1]:text-txt",
 
   /* H2 ------------------------------------------------------------------- */
 
   "[&_h2]:font-display",
-  "[&_h2]:text-[1.375rem]",
+  "[&_h2]:text-22",
   "[&_h2]:leading-[1.25]",
   "[&_h2]:font-bold",
   "[&_h2]:uppercase",
-  "[&_h2]:tracking-[0.02em]",
+  "[&_h2]:tracking-text",
   "[&_h2]:text-txt",
 
   /* H3 ------------------------------------------------------------------- */
 
   "[&_h3]:font-display",
-  "[&_h3]:text-[1.125rem]",
+  "[&_h3]:text-18",
   "[&_h3]:leading-[1.35]",
   "[&_h3]:font-bold",
   "[&_h3]:text-txt",
@@ -163,7 +163,7 @@ export const MARKDOWN_CLASS = [
   /* H4 ------------------------------------------------------------------- */
 
   "[&_h4]:font-body",
-  "[&_h4]:text-[1rem]",
+  "[&_h4]:text-16",
   "[&_h4]:leading-6",
   "[&_h4]:font-bold",
   "[&_h4]:text-txt",
@@ -175,17 +175,17 @@ export const MARKDOWN_CLASS = [
   "[&_h5]:leading-5",
   "[&_h5]:font-bold",
   "[&_h5]:uppercase",
-  "[&_h5]:tracking-[0.06em]",
+  "[&_h5]:tracking-display",
   "[&_h5]:text-txt",
 
   /* H6 ------------------------------------------------------------------- */
 
   "[&_h6]:font-body",
-  "[&_h6]:text-[0.8125rem]",
+  "[&_h6]:text-13",
   "[&_h6]:leading-5",
   "[&_h6]:font-bold",
   "[&_h6]:uppercase",
-  "[&_h6]:tracking-[0.08em]",
+  "[&_h6]:tracking-caps",
   "[&_h6]:text-txt-muted",
 
   /* Text ----------------------------------------------------------------- */
@@ -293,7 +293,7 @@ export const MARKDOWN_CLASS = [
   "[&_pre]:bg-panel-2",
   "[&_pre]:p-4",
   "[&_pre]:font-mono",
-  "[&_pre]:text-[0.8125rem]",
+  "[&_pre]:text-13",
   "[&_pre]:leading-6",
   "[&_pre]:text-txt",
   "[&_pre]:tab-4",
@@ -334,7 +334,7 @@ export const MARKDOWN_CLASS = [
    */
   "[&_table]:w-full",
   "[&_table]:border-collapse",
-  "[&_table]:text-[0.875rem]",
+  "[&_table]:text-14",
   "[&_table]:leading-6",
 
   "[&_thead]:bg-panel-2",
@@ -377,7 +377,7 @@ export const MARKDOWN_CATALOG_CLASS = [
 
   "max-w-none",
   "font-body",
-  "text-[0.8125rem]",
+  "text-13",
   "leading-[1.65]",
   "text-txt-dim",
 
@@ -386,11 +386,11 @@ export const MARKDOWN_CATALOG_CLASS = [
   "[&_h1]:mt-6",
   "[&_h1:first-child]:mt-0",
   "[&_h1]:font-display",
-  "[&_h1]:text-[1.25rem]",
+  "[&_h1]:text-20",
   "[&_h1]:leading-[1.2]",
   "[&_h1]:font-bold",
   "[&_h1]:uppercase",
-  "[&_h1]:tracking-[0.025em]",
+  "[&_h1]:tracking-text",
   "[&_h1]:text-txt",
 
   /* H2 ------------------------------------------------------------------- */
@@ -398,11 +398,11 @@ export const MARKDOWN_CATALOG_CLASS = [
   "[&_h2]:mt-5",
   "[&_h2:first-child]:mt-0",
   "[&_h2]:font-display",
-  "[&_h2]:text-[1.0625rem]",
+  "[&_h2]:text-18",
   "[&_h2]:leading-[1.3]",
   "[&_h2]:font-bold",
   "[&_h2]:uppercase",
-  "[&_h2]:tracking-[0.03em]",
+  "[&_h2]:tracking-text",
   "[&_h2]:text-txt",
 
   /* H3 ------------------------------------------------------------------- */
@@ -410,7 +410,7 @@ export const MARKDOWN_CATALOG_CLASS = [
   "[&_h3]:mt-4",
   "[&_h3:first-child]:mt-0",
   "[&_h3]:font-display",
-  "[&_h3]:text-[0.9375rem]",
+  "[&_h3]:text-15",
   "[&_h3]:leading-[1.4]",
   "[&_h3]:font-bold",
   "[&_h3]:text-txt",
@@ -420,7 +420,7 @@ export const MARKDOWN_CATALOG_CLASS = [
   "[&_h4]:mt-4",
   "[&_h4:first-child]:mt-0",
   "[&_h4]:font-body",
-  "[&_h4]:text-[0.875rem]",
+  "[&_h4]:text-14",
   "[&_h4]:leading-5",
   "[&_h4]:font-bold",
   "[&_h4]:text-txt",
@@ -434,7 +434,7 @@ export const MARKDOWN_CATALOG_CLASS = [
   "[&_h5]:leading-5",
   "[&_h5]:font-bold",
   "[&_h5]:uppercase",
-  "[&_h5]:tracking-[0.06em]",
+  "[&_h5]:tracking-display",
   "[&_h5]:text-txt",
 
   /* H6 ------------------------------------------------------------------- */
@@ -442,11 +442,11 @@ export const MARKDOWN_CATALOG_CLASS = [
   "[&_h6]:mt-3",
   "[&_h6:first-child]:mt-0",
   "[&_h6]:font-body",
-  "[&_h6]:text-[0.6875rem]",
+  "[&_h6]:text-11",
   "[&_h6]:leading-5",
   "[&_h6]:font-bold",
   "[&_h6]:uppercase",
-  "[&_h6]:tracking-[0.08em]",
+  "[&_h6]:tracking-caps",
   "[&_h6]:text-txt-muted",
 
   /* Paragraphs ----------------------------------------------------------- */

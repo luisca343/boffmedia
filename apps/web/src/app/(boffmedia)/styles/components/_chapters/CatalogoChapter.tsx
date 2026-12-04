@@ -32,9 +32,9 @@ export function CatalogoChapter() {
             <CtStars value={2.5} size={20} />
           </div>
           <div className="flex items-center gap-[0.875rem]">
-            <span className="font-mono text-[0.6875rem]/none font-semibold text-txt-muted">EDITABLE →</span>
+            <span className="font-mono text-11/none font-semibold text-txt-muted">EDITABLE →</span>
             <CtStars value={rate} size={26} onChange={setRate} />
-            <b className="font-mono text-[0.875rem]/none font-bold text-accent">{rate || "—"}</b>
+            <b className="font-mono text-14/none font-bold text-accent">{rate || "—"}</b>
           </div>
         </Sample>
         <Sample title="Estados de seguimiento" code="<CtStatusPill status size solid>" col>
@@ -133,7 +133,7 @@ export function CatalogoChapter() {
             slug="minecraft-java"
             icon={<Icon name="cube" size={24} />}
             stateBadge={<Badge tone="ok">Listo</Badge>}
-            badges={<span className="text-txt-muted text-[0.8125rem]">1.21.1</span>}
+            badges={<span className="text-txt-muted text-13">1.21.1</span>}
             footerMeta="Hace 2 días"
             actions={<Button variant="pri" size="sm" icon="play">Jugar</Button>}
             className="w-full max-w-[20rem]"
@@ -145,7 +145,7 @@ export function CatalogoChapter() {
             slug="minecraft-java"
             icon={<Icon name="cube" size={24} />}
             stateBadge={<Badge tone="new">v2 lista</Badge>}
-            badges={<span className="text-txt-muted text-[0.8125rem]">1.20.1 → 1.21.1</span>}
+            badges={<span className="text-txt-muted text-13">1.20.1 → 1.21.1</span>}
             actions={<Button variant="pri" size="sm" icon="refresh">Actualizar</Button>}
             className="w-full max-w-[20rem]"
           />
@@ -212,7 +212,7 @@ export function CatalogoChapter() {
             slug="fabric-craft"
             icon={<Icon name="cube" size={24} />}
             stateBadge={<Badge tone="ok">Listo</Badge>}
-            badges={<span className="text-txt-muted text-[0.8125rem]">1.21.1 · Fabric 0.16 · 1.4 GB · 487 archivos</span>}
+            badges={<span className="text-txt-muted text-13">1.21.1 · Fabric 0.16 · 1.4 GB · 487 archivos</span>}
             actions={<Button variant="pri" size="sm" icon="play">Jugar</Button>}
             className="w-full max-w-[20rem]"
           />
@@ -225,7 +225,7 @@ export function CatalogoChapter() {
               icon={<Icon name="cube" size={24} />}
               layout="row"
               stateBadge={<Badge tone="ok">Listo</Badge>}
-              badges={<span className="text-txt-muted text-[0.8125rem]">1.21.1</span>}
+              badges={<span className="text-txt-muted text-13">1.21.1</span>}
               footerMeta="Hace 2 días"
               actions={<Button variant="pri" size="sm" icon="play">Jugar</Button>}
             />

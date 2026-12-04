@@ -50,9 +50,9 @@ export function BulkRulesSheet({
           >
             <Icon name="x" size={16} />
           </button>
-          <span className="font-mono text-[0.625rem] tracking-[0.14em] uppercase text-accent-bright">{t("diff.bulkRules")}</span>
-          <h3 className="font-display italic font-extrabold text-[1.5rem] my-[0.3125rem] text-txt not-italic">{t("diff.bulkRulesTitle")}</h3>
-          <p className="text-[0.8125rem] text-txt-muted m-0 max-w-[40ch]">{t("diff.bulkRulesDesc")}</p>
+          <span className="font-mono text-10 tracking-caps-wide uppercase text-accent-bright">{t("diff.bulkRules")}</span>
+          <h3 className="font-display italic font-extrabold text-24 my-[0.3125rem] text-txt not-italic">{t("diff.bulkRulesTitle")}</h3>
+          <p className="text-13 text-txt-muted m-0 max-w-[40ch]">{t("diff.bulkRulesDesc")}</p>
         </header>
 
         <div className="flex-1 min-h-0 overflow-y-auto py-3.5 px-[1.125rem] flex flex-col gap-2.5">
@@ -64,11 +64,11 @@ export function BulkRulesSheet({
                 <div className="flex items-center justify-between gap-2 mb-[0.5625rem]">
                   <span className="flex items-center gap-2">
                     <AssetThumb id={g.namespace + ":block"} size={20} />
-                    <span className="font-mono text-[0.8125rem] font-semibold text-txt">{g.namespace}</span>
-                    <span className="font-mono text-[0.625rem] py-px px-1.5 bg-panel-2 text-txt-muted">{g.entries.length}</span>
+                    <span className="font-mono text-13 font-semibold text-txt">{g.namespace}</span>
+                    <span className="font-mono text-10 py-px px-1.5 bg-panel-2 text-txt-muted">{g.entries.length}</span>
                   </span>
                   {a !== "skip" && would > 0 ? (
-                    <span className="inline-flex items-center gap-1 font-mono text-[0.65625rem] text-ok">
+                    <span className="inline-flex items-center gap-1 font-mono text-11 text-ok">
                       <Icon name="check" size={11} />
                       {t("diff.bulkWouldResolve", { count: would })}
                     </span>
@@ -84,7 +84,7 @@ export function BulkRulesSheet({
                         disabled={disabled}
                         onClick={() => set(g.namespace, k)}
                         className={cn(
-                          "py-[0.4375rem] px-1 font-mono text-[0.6875rem] border border-solid cursor-pointer transition-[color,border-color,background] duration-[140ms]",
+                          "py-[0.4375rem] px-1 font-mono text-11 border border-solid cursor-pointer transition-[color,border-color,background] duration-[140ms]",
                           "disabled:opacity-40 disabled:cursor-not-allowed",
                           a === k ? "border-accent bg-accent-soft text-accent-bright" : "border-line text-txt-muted enabled:hover:border-line-2 enabled:hover:text-txt",
                         )}

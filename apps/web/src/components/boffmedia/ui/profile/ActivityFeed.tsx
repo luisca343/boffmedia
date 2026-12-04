@@ -19,8 +19,8 @@ export function ActivityRow({ icon, text, time, className }: ActivityRowProps) {
         <Icon name={icon} size={17} />
       </span>
       <div className="min-w-0 pt-0.5">
-        <p className="font-body text-[0.9375rem]/[1.45] text-pretty text-txt [&_b]:font-semibold">{text}</p>
-        <span className="mt-[0.3125rem] block font-mono text-[0.625rem]/none font-medium uppercase tracking-[0.1em] text-txt-dim">
+        <p className="font-body text-15/[1.45] text-pretty text-txt [&_b]:font-semibold">{text}</p>
+        <span className="mt-[0.3125rem] block font-mono text-10/none font-medium uppercase tracking-caps text-txt-dim">
           {time}
         </span>
       </div>

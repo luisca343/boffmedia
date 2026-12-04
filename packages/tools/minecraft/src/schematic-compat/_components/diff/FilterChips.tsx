@@ -28,14 +28,14 @@ export function FilterChips({
             aria-pressed={on}
             onClick={() => onToggle(c.key)}
             className={cn(
-              "flex items-center gap-[0.4375rem] py-[0.3125rem] px-2.5 bg-panel border border-solid text-[0.75rem] cursor-pointer",
+              "flex items-center gap-[0.4375rem] py-[0.3125rem] px-2.5 bg-panel border border-solid text-12 cursor-pointer",
               "transition-[opacity,border-color,background] duration-[140ms] disabled:opacity-[0.32] disabled:cursor-default",
               on ? cn(tone.bd, tone.soft) : "border-line enabled:hover:border-line-2",
               dim && "opacity-[0.42]",
             )}
           >
             <span className={cn("w-[0.4375rem] h-[0.4375rem] shrink-0", tone.dot)} />
-            <span className={cn("font-mono text-[0.75rem] font-bold tabular-nums", tone.fg)}>{c.count}</span>
+            <span className={cn("font-mono text-12 font-bold tabular-nums", tone.fg)}>{c.count}</span>
             <span className={on ? "text-txt" : "text-txt-dim"}>{c.label}</span>
           </button>
         );

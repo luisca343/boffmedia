@@ -78,9 +78,9 @@ export function HoverCard({ trigger, children, side = "top", align = "center", a
           onMouseEnter={cancelClose}
           onMouseLeave={hide}
           className={cn(
-            "fixed z-[500] max-w-[calc(100vw-1rem)] border border-solid border-line-2 bg-base-deep p-3 text-txt",
+            "fixed z-float max-w-[calc(100vw-1rem)] border border-solid border-line-2 bg-base-deep p-3 text-txt",
             "cut-tag cut-tag-edge [--cut-tag:8px] [--cut-line:var(--line-2)]",
-            "shadow-[0_18px_45px_-18px_rgba(0,0,0,0.8)] animate-[bm-menu-in_0.14s_ease-out] motion-reduce:animate-none",
+            "shadow-raise animate-[bm-menu-in_0.14s_ease-out] motion-reduce:animate-none",
             !position.ready && "invisible",
             className,
           )}
@@ -101,7 +101,7 @@ export function HoverCard({ trigger, children, side = "top", align = "center", a
         onMouseLeave={hide}
         onFocus={show}
         onBlur={hide}
-        className="inline-flex focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent-line focus-visible:outline-offset-2"
+        className="inline-flex focus-ring"
       >
         {trigger}
       </span>

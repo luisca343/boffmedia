@@ -103,7 +103,7 @@ export function SorteosRoster({
       title={t("listTitle")}
       media={<Icon name="users" />}
       aside={
-        <span className="font-mono text-[0.6875rem] font-semibold tracking-[0.06em] text-txt-muted">
+        <span className="font-mono text-11 font-semibold tracking-display text-txt-muted">
           {entrants.length}
           {weighted && ` · ${totalWeight} ${t("tickets")}`}
         </span>
@@ -153,12 +153,12 @@ export function SorteosRoster({
           <div className="grid gap-[0.625rem]">
             <Textarea
               rows={5}
-              className="min-h-[7.5rem] resize-y font-mono text-[0.8125rem] leading-[1.6]"
+              className="min-h-[7.5rem] resize-y font-mono text-13 leading-[1.6]"
               placeholder={t("bulkPlaceholder")}
               value={bulk}
               onChange={(e) => setBulk(e.target.value)}
             />
-            <div className="flex items-start gap-[0.5rem] font-mono text-[0.6875rem] leading-[1.5] text-txt-dim">
+            <div className="flex items-start gap-[0.5rem] font-mono text-11 leading-[1.5] text-txt-dim">
               <Icon name="info" size={13} className="mt-[1px] flex-none text-signal" />
               <span>{tRich("bulkHint", { code: (c) => <code className="text-txt-muted">{c}</code> })}</span>
             </div>
@@ -216,7 +216,7 @@ export function SorteosRoster({
         )}
 
         {tab === "single" && (
-          <div className="mt-[0.625rem] flex items-start gap-[0.5rem] font-mono text-[0.6875rem] leading-[1.5] text-txt-dim">
+          <div className="mt-[0.625rem] flex items-start gap-[0.5rem] font-mono text-11 leading-[1.5] text-txt-dim">
             <Icon name="info" size={13} className="mt-[1px] flex-none text-signal" />
             <span>{t("singleHint")}</span>
           </div>
@@ -225,11 +225,10 @@ export function SorteosRoster({
 
       {/* List */}
       {entrants.length === 0 ? (
-        <Empty
+        <Empty size="panel"
           icon="users"
           title={t("listEmpty")}
           lead={t("listEmptyLead")}
-          className="py-[2.75rem]"
         />
       ) : (
         <>

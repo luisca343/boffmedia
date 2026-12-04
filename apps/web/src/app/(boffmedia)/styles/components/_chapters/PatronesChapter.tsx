@@ -1,7 +1,7 @@
 "use client"
 
 import { Sample, Section } from "../showcase-shared"
-import { Avatar, Badge, Button, CodeBlock, DataList, Empty, IconButton, Input, Panel, Ph, Progress, Rank, RankRow, SearchInput, Seg, Select, Skeleton, StatChip, Stats, Table, Third, ToolBar, ToolBarSpacer, ToolBarDivider, ToolHeader, ToolSeal, ToolTitle, ToolStrip, BackLink, SectionBar } from "@boffmedia/ui"
+import { Avatar, Badge, Button, CodeBlock, DataList, Empty, ErrorState, IconButton, Input, Panel, Ph, Progress, Rank, RankRow, SearchInput, LoadingState, Seg, Select, Skeleton, SkeletonCards, SkeletonList, SkeletonLines, StatChip, Stats, Table, Third, ToolBar, ToolBarSpacer, ToolBarDivider, ToolHeader, ToolSeal, ToolTitle, ToolStrip, BackLink, SectionBar } from "@boffmedia/ui"
 
 export function PatronesChapter() {
 
@@ -10,7 +10,7 @@ export function PatronesChapter() {
             <Section id="paneles" kicker="Patrones" title="Paneles">
               <Sample title="Panel con cabecera" code="<Panel title aside>" col>
                 <Panel title="Próximos eventos" aside={<Badge tone="live">En vivo</Badge>}>
-                  <p className="text-txt-muted text-[0.875rem]">El contenido vive aquí. La esquina superior derecha lleva el corte de 16px — la firma del sistema.</p>
+                  <p className="text-txt-muted text-14">El contenido vive aquí. La esquina superior derecha lleva el corte de 16px — la firma del sistema.</p>
                 </Panel>
               </Sample>
               <Sample title="Tercio inferior (fila de evento)" code="<Third>" col>
@@ -155,8 +155,8 @@ export function PatronesChapter() {
                     { cls: "cut-seal cut-seal-edge [--cut-line:var(--line-2)]", name: ".cut-seal", use: "Avisos y tiras de notificación (Banner)" },
                   ].map((g) => (
                     <div key={g.name} className={`${g.cls} border border-solid border-line-2 bg-panel p-4`}>
-                      <code className="font-mono text-[0.75rem] font-semibold text-accent">{g.name}</code>
-                      <p className="mt-1 text-[0.8125rem] leading-[1.45] text-txt-muted">{g.use}</p>
+                      <code className="font-mono text-12 font-semibold text-accent">{g.name}</code>
+                      <p className="mt-1 text-13 leading-[1.45] text-txt-muted">{g.use}</p>
                     </div>
                   ))}
                 </div>
@@ -246,8 +246,50 @@ export function PatronesChapter() {
               </Sample>
             </Section>
 
-            <Section id="estados" kicker="Patrones" title="Estados">
-              <Sample title="Estado vacío" code="<Empty>" col>
+            <Section
+              id="estados"
+              kicker="Patrones"
+              title="Estados"
+              lead={<>Vacío, error y carga comparten marco, así que una vista que pasa de uno a otro no salta. El tamaño lo decide el contenedor: <code>page</code> cuando el estado es toda la vista, <code>panel</code> dentro de un panel, pestaña o cajón, <code>inline</code> en una fila.</>}
+            >
+              <Sample title="Los tres estados · panel" code={'<Empty | ErrorState | LoadingState size="panel">'} col note={<>Vacío es un resultado correcto sin datos; error es una carga que ha fallado. Piden cosas distintas a la persona, así que nunca se muestra un fallo como vacío.</>}>
+                <div className="grid w-full gap-3 md:grid-cols-3">
+                  <div className="border border-dashed border-line-2">
+                    <Empty size="panel" icon="trophy" title="Sin torneos" lead="Aún no te has inscrito en ningún torneo." />
+                  </div>
+                  <div className="border border-dashed border-line-2">
+                    <ErrorState size="panel" title="No se han podido cargar los torneos" onRetry={() => {}} />
+                  </div>
+                  <div className="border border-dashed border-line-2">
+                    <LoadingState size="panel" title="Cargando torneos" />
+                  </div>
+                </div>
+              </Sample>
+              <Sample title="Error · página" code="<ErrorState onRetry retrying>" col note={<>Sin <code>title</code> usa el texto genérico del catálogo. El botón de reintentar sale solo con <code>onRetry</code>; <code>retrying</code> lo marca como ocupado.</>}>
+                <div className="w-full border border-dashed border-line-2">
+                  <ErrorState onRetry={() => {}} retrying />
+                </div>
+              </Sample>
+              <Sample title="Tamaño inline" code={'size="inline"'} col>
+                <div className="grid w-full gap-3 md:grid-cols-2">
+                  <div className="border border-dashed border-line-2">
+                    <Empty size="inline" icon="search" title="Sin resultados" lead="Ningún objeto coincide con el filtro." />
+                  </div>
+                  <div className="border border-dashed border-line-2">
+                    <ErrorState size="inline" title="No se ha guardado" lead="Revisa la conexión y vuelve a intentarlo." onRetry={() => {}} />
+                  </div>
+                </div>
+              </Sample>
+              <Sample title="Esqueletos de carga" code="<SkeletonLines | SkeletonList | SkeletonCards>" col note={<>Cuando la forma del resultado se conoce, un esqueleto de esa forma es mejor que <code>LoadingState</code>: no salta al llegar los datos.</>}>
+                <div className="grid w-full gap-6 md:grid-cols-2">
+                  <SkeletonLines lines={3} />
+                  <SkeletonList rows={3} avatar trailing />
+                </div>
+                <div className="mt-6 w-full">
+                  <SkeletonCards count={4} min="12rem" media={90} />
+                </div>
+              </Sample>
+              <Sample title="Estado vacío · página" code="<Empty>" col>
                 <div className="border border-dashed border-line-2">
                   <Empty icon="calendar" title="Sin eventos" lead="Cuando haya eventos programados aparecerán aquí, con inscripción y cuenta atrás.">
                     <Button variant="pri" size="sm">

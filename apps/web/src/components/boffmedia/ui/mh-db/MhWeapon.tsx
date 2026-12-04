@@ -46,8 +46,8 @@ export function MhWeaponCard({ weapon, active, onOpen, view, selectable, selecte
           <Icon name={weapon.typeIcon} size={16} />
         </span>
         <span className="min-w-0">
-          <span className="block font-display text-[0.8125rem]/[1.1] font-bold uppercase not-italic tracking-[0.01em]">{weapon.name}</span>
-          <span className="block truncate font-mono text-[0.625rem]/[1.2] font-medium text-txt-dim">
+          <span className="block font-display text-13/[1.1] font-bold uppercase not-italic tracking-text">{weapon.name}</span>
+          <span className="block truncate font-mono text-10/[1.2] font-medium text-txt-dim">
             {weapon.typeLabel} · ATQ {attack}
             {affinity ? " · " + (affinity > 0 ? "+" : "") + affinity + "%" : ""}
           </span>
@@ -69,31 +69,31 @@ export function MhWeaponCard({ weapon, active, onOpen, view, selectable, selecte
         </span>
         {sel}
       </span>
-      <span className="font-display text-[0.8125rem]/[1.15] font-bold uppercase not-italic tracking-[0.01em]">{weapon.name}</span>
-      <span className="font-mono text-[0.625rem]/none font-medium text-txt-muted">{weapon.typeLabel}</span>
+      <span className="font-display text-13/[1.15] font-bold uppercase not-italic tracking-text">{weapon.name}</span>
+      <span className="font-mono text-10/none font-medium text-txt-muted">{weapon.typeLabel}</span>
       <span className="mt-[0.3125rem] flex gap-3">
         <span>
-          <b className="block font-display text-[1rem]/none font-extrabold italic">{attack}</b>
-          <i className="font-mono text-[0.5rem]/none font-semibold uppercase not-italic tracking-[0.06em] text-txt-dim">ATQ</i>
+          <b className="block font-display text-16/none font-extrabold italic">{attack}</b>
+          <i className="font-mono text-8/none font-semibold uppercase not-italic tracking-display text-txt-dim">ATQ</i>
         </span>
         <span>
-          <b className="block font-display text-[1rem]/none font-extrabold italic" style={{ color: affinity > 0 ? "var(--ok)" : affinity < 0 ? "var(--bad)" : "var(--muted)" }}>
+          <b className="block font-display text-16/none font-extrabold italic" style={{ color: affinity > 0 ? "var(--ok)" : affinity < 0 ? "var(--bad)" : "var(--muted)" }}>
             {affinity > 0 ? "+" : ""}
             {affinity}%
           </b>
-          <i className="font-mono text-[0.5rem]/none font-semibold uppercase not-italic tracking-[0.06em] text-txt-dim">afin</i>
+          <i className="font-mono text-8/none font-semibold uppercase not-italic tracking-display text-txt-dim">afin</i>
         </span>
         {el ? (
           <span>
-            <b className="block font-display text-[1rem]/none font-extrabold italic" style={{ color: el.color }}>
+            <b className="block font-display text-16/none font-extrabold italic" style={{ color: el.color }}>
               {el.value}
             </b>
-            <i className="font-mono text-[0.5rem]/none font-semibold uppercase not-italic tracking-[0.06em] text-txt-dim">{el.short}</i>
+            <i className="font-mono text-8/none font-semibold uppercase not-italic tracking-display text-txt-dim">{el.short}</i>
           </span>
         ) : (
           <span>
-            <b className="block font-display text-[1rem]/none font-extrabold italic text-txt-dim">—</b>
-            <i className="font-mono text-[0.5rem]/none font-semibold uppercase not-italic tracking-[0.06em] text-txt-dim">elem</i>
+            <b className="block font-display text-16/none font-extrabold italic text-txt-dim">—</b>
+            <i className="font-mono text-8/none font-semibold uppercase not-italic tracking-display text-txt-dim">elem</i>
           </span>
         )}
       </span>
@@ -110,7 +110,7 @@ export function MhSharpHandicraft({ weapon, defaultLevel }: { weapon: MhWeapon; 
   const t = useTranslations("tools.mhwilds.db.weapon")
   const levels = weapon.handicraftLevels || 5
   const [lv, setLv] = React.useState(defaultLevel != null ? defaultLevel : 0)
-  if (!weapon.sharpness) return <div className="inline-block border border-solid border-line bg-panel-2 px-2 py-1 font-mono text-[0.6875rem]/none text-txt-muted">{t("noSharpness")}</div>
+  if (!weapon.sharpness) return <div className="inline-block border border-solid border-line bg-panel-2 px-2 py-1 font-mono text-11/none text-txt-muted">{t("noSharpness")}</div>
   const arr = sharpnessAt(weapon, lv)
   const total = arr.reduce((a, n) => a + n, 0)
   const top = topSharpColor(arr)
@@ -120,11 +120,11 @@ export function MhSharpHandicraft({ weapon, defaultLevel }: { weapon: MhWeapon; 
         {arr.map((v, i) => v > 0 && <span key={i} className="transition-[flex-grow] duration-[260ms]" style={{ flexGrow: v, background: MH_SHARPNESS[i].color }} />)}
       </div>
       <div className="flex items-center justify-between gap-2.5">
-        <span className="inline-flex items-center gap-1.5 font-mono text-[0.75rem]/none font-bold" style={{ color: top ? top.color : "var(--muted)" }}>
+        <span className="inline-flex items-center gap-1.5 font-mono text-12/none font-bold" style={{ color: top ? top.color : "var(--muted)" }}>
           <i className="h-[0.5625rem] w-[0.5625rem]" style={{ background: top ? top.color : "var(--muted)" }} />
           {t("sharpnessValue", { value: total })}
         </span>
-        <span className="font-mono text-[0.625rem]/none font-semibold uppercase tracking-[0.06em] text-txt-dim">{t("handicraftStatus", { level: lv })}</span>
+        <span className="font-mono text-10/none font-semibold uppercase tracking-display text-txt-dim">{t("handicraftStatus", { level: lv })}</span>
       </div>
       <div className="flex gap-1" role="tablist" aria-label={t("handicraftLevel")}>
         {Array.from({ length: levels + 1 }).map((_, i) => (
@@ -133,7 +133,7 @@ export function MhSharpHandicraft({ weapon, defaultLevel }: { weapon: MhWeapon; 
             type="button"
             onClick={() => setLv(i)}
             aria-label={t("handicraftAriaLevel", { level: i })}
-            className={cn("h-[1.625rem] flex-1 border border-solid font-mono text-[0.6875rem]/none font-bold transition-[color,background,border-color] duration-[140ms]", i === lv ? "border-[color:var(--mh)] bg-[var(--mh)] text-[#06120c]" : i <= lv ? "border-[color:var(--mh-line)] bg-panel text-[color:var(--mh-bright)]" : "border-line bg-panel text-txt-dim hover:border-line-2 hover:text-txt")}
+            className={cn("h-[1.625rem] flex-1 border border-solid font-mono text-11/none font-bold transition-[color,background,border-color] duration-[140ms]", i === lv ? "border-[color:var(--mh)] bg-[var(--mh)] text-[#06120c]" : i <= lv ? "border-[color:var(--mh-line)] bg-panel text-[color:var(--mh-bright)]" : "border-line bg-panel text-txt-dim hover:border-line-2 hover:text-txt")}
           >
             {i}
           </button>
@@ -144,7 +144,7 @@ export function MhSharpHandicraft({ weapon, defaultLevel }: { weapon: MhWeapon; 
 }
 
 function MhLabel({ children, className }: { children: React.ReactNode; className?: string }) {
-  return <div className={cn("mb-2 font-mono text-[0.6875rem]/none font-semibold uppercase tracking-[0.06em] text-txt-dim", className)}>{children}</div>
+  return <div className={cn("mb-2 font-mono text-11/none font-semibold uppercase tracking-display text-txt-dim", className)}>{children}</div>
 }
 
 export function MhWeaponExtra({ weapon }: { weapon: MhWeapon }) {
@@ -159,7 +159,7 @@ export function MhWeaponExtra({ weapon }: { weapon: MhWeapon }) {
           {ex.coatings.map((c) => {
             const m = MH_COATINGS[c] || { label: c, color: "var(--muted)" }
             return (
-              <span key={c} style={{ "--cc": m.color } as React.CSSProperties} className="inline-flex items-center gap-1.5 border border-solid border-line bg-base-2 px-[0.5625rem] py-[0.3125rem] font-mono text-[0.6875rem]/none font-semibold text-txt">
+              <span key={c} style={{ "--cc": m.color } as React.CSSProperties} className="inline-flex items-center gap-1.5 border border-solid border-line bg-base-2 px-[0.5625rem] py-[0.3125rem] font-mono text-11/none font-semibold text-txt">
                 <i className="h-[0.5625rem] w-[0.5625rem] rounded-full bg-[color:var(--cc)]" />
                 {m.label}
               </span>
@@ -176,7 +176,7 @@ export function MhWeaponExtra({ weapon }: { weapon: MhWeapon }) {
     return (
       <div>
         <MhLabel>Vial</MhLabel>
-        <div className="inline-flex items-center gap-[0.4375rem] border border-solid border-[color:var(--mh-line)] bg-[var(--mh-soft)] px-[0.6875rem] py-[0.4375rem] font-mono text-[0.75rem]/none font-semibold text-[color:var(--mh-bright)]">
+        <div className="inline-flex items-center gap-[0.4375rem] border border-solid border-[color:var(--mh-line)] bg-[var(--mh-soft)] px-[0.6875rem] py-[0.4375rem] font-mono text-12/none font-semibold text-[color:var(--mh-bright)]">
           <Icon name={icon} size={14} />
           {label}
         </div>
@@ -207,7 +207,7 @@ export function MhWeaponExtra({ weapon }: { weapon: MhWeapon }) {
                       <i key={j} className="h-[0.6875rem] w-[0.6875rem] rounded-full [box-shadow:inset_0_0_0_1px_rgba(0,0,0,0.35)]" style={{ background: MH_NOTE_COLORS[n] || "var(--muted)" }} />
                     ))}
                   </span>
-                  <span className="font-body text-[0.75rem]/[1.2] font-semibold text-txt">{song.name}</span>
+                  <span className="font-body text-12/[1.2] font-semibold text-txt">{song.name}</span>
                 </div>
               ))}
             </div>
@@ -225,7 +225,7 @@ export function MhElderseal({ value }: { value?: string }) {
   const key = MH_ELDERSEAL[value]
   const lbl = key ? t(key) : value
   return (
-    <span className={cn("inline-flex items-center gap-[0.3125rem] border border-solid border-[color-mix(in_srgb,#b06bff_36%,transparent)] bg-[color-mix(in_srgb,#b06bff_12%,transparent)] px-2 py-1 font-mono text-[0.625rem]/none font-semibold uppercase tracking-[0.04em]", value === "high" ? "text-[#d08bff]" : "text-[#b06bff]")}>
+    <span className={cn("inline-flex items-center gap-[0.3125rem] border border-solid border-[color-mix(in_srgb,#b06bff_36%,transparent)] bg-[color-mix(in_srgb,#b06bff_12%,transparent)] px-2 py-1 font-mono text-10/none font-semibold uppercase tracking-display", value === "high" ? "text-[#d08bff]" : "text-[#b06bff]")}>
       <Icon name="flame" size={11} />
       Sello ancestral · {lbl}
     </span>

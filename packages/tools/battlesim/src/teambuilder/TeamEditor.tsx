@@ -241,11 +241,11 @@ export function TeamEditor({ team, onSaveLocal, onSync, onMetaChange, onTagsChan
     <div className="grid gap-3">
       <div className="flex items-center gap-2">
         <TbValidityChip state={validityState}>{validityText}</TbValidityChip>
-        <span className="font-mono text-[0.625rem]/none text-txt-dim">{formatOptions.find((o) => o.value === draft.format)?.label}</span>
+        <span className="font-mono text-10/none text-txt-dim">{formatOptions.find((o) => o.value === draft.format)?.label}</span>
       </div>
       <ul aria-live="polite" aria-atomic="false" className="m-0 grid list-none gap-[0.375rem] p-0">
         {problems.length === 0 && draft.packed && validityState === "ok" && (
-          <li className="font-body text-[0.8125rem] leading-[1.45] text-txt-dim">{t("validity.none")}</li>
+          <li className="font-body text-13 leading-[1.45] text-txt-dim">{t("validity.none")}</li>
         )}
         {problems.map((p, i) => (
           <li key={i} className="grid gap-[3px] border-l-2 border-solid border-bad pl-[0.5625rem]">
@@ -254,14 +254,14 @@ export function TeamEditor({ team, onSaveLocal, onSync, onMetaChange, onTagsChan
                 type="button"
                 onClick={() => selectSlot(p.slot as number)}
                 aria-label={t("validity.goTo", { n: p.slot + 1 })}
-                className={cn("m-0 w-fit border-0 bg-transparent p-0 text-left font-mono text-[0.625rem]/none font-bold uppercase tracking-[0.1em] text-bad hover:underline", BSIM_FOCUS)}
+                className={cn("m-0 w-fit border-0 bg-transparent p-0 text-left font-mono text-10/none font-bold uppercase tracking-caps text-bad hover:underline", BSIM_FOCUS)}
               >
                 {t("validity.slot", { n: p.slot + 1 })} · {draft.sets[p.slot].species}
               </button>
             ) : (
               <TbKicker className="text-bad">{t("validity.team")}</TbKicker>
             )}
-            <span className="font-body text-[0.8125rem] leading-[1.4] text-txt-muted">{p.text}</span>
+            <span className="font-body text-13 leading-[1.4] text-txt-muted">{p.text}</span>
           </li>
         ))}
       </ul>
@@ -270,13 +270,13 @@ export function TeamEditor({ team, onSaveLocal, onSync, onMetaChange, onTagsChan
 
   const coveragePanel =
     analysis.members === 0 ? (
-      <p className="m-0 font-body text-[0.8125rem] leading-[1.45] text-txt-dim">{t("coverage.emptyLead")}</p>
+      <p className="m-0 font-body text-13 leading-[1.45] text-txt-dim">{t("coverage.emptyLead")}</p>
     ) : (
       <div className="grid gap-2">
-        <p className="m-0 font-body text-[0.8125rem] leading-[1.4] text-txt-dim">{t("coverage.lead")}</p>
-        <table className="w-full border-collapse font-mono text-[0.6875rem]/none tabular-nums">
+        <p className="m-0 font-body text-13 leading-[1.4] text-txt-dim">{t("coverage.lead")}</p>
+        <table className="w-full border-collapse font-mono text-11/none tabular-nums">
           <thead>
-            <tr className="text-[0.5625rem] uppercase tracking-[0.1em] text-txt-dim">
+            <tr className="text-9 uppercase tracking-caps text-txt-dim">
               <th scope="col" className="pb-[0.375rem] text-left font-semibold">{t("coverage.type")}</th>
               <th scope="col" className="pb-[0.375rem] text-right font-semibold">{t("coverage.weak")}</th>
               <th scope="col" className="pb-[0.375rem] text-right font-semibold">{t("coverage.resist")}</th>
@@ -498,7 +498,7 @@ export function TeamEditor({ team, onSaveLocal, onSync, onMetaChange, onTagsChan
       <section className="grid gap-2 border border-solid border-line bg-panel p-3">
         <div className="flex flex-wrap items-center gap-2">
           <TbKicker>{t("meta.notes")}</TbKicker>
-          <span className="font-mono text-[0.625rem] text-txt-dim">{t("meta.teamProgress", { filled: filledSlots, total: 6 })}</span>
+          <span className="font-mono text-10 text-txt-dim">{t("meta.teamProgress", { filled: filledSlots, total: 6 })}</span>
         </div>
         <Textarea
           value={notesDraft}
@@ -510,7 +510,7 @@ export function TeamEditor({ team, onSaveLocal, onSync, onMetaChange, onTagsChan
         />
         <div className="flex flex-wrap items-center gap-1">
           {(team.tags ?? []).map((tag) => (
-            <span key={tag} className="inline-flex items-center gap-1 rounded-sm bg-accent-bg px-2 py-1 text-[0.75rem] font-medium text-accent">
+            <span key={tag} className="inline-flex items-center gap-1 rounded-sm bg-accent-bg px-2 py-1 text-12 font-medium text-accent">
               {tag}
               <button type="button" className="flex h-4 w-4 items-center justify-center rounded hover:bg-accent hover:text-accent-bg" aria-label={t("tags.remove", { tag })} onClick={() => void onTagsChange((team.tags ?? []).filter((item) => item !== tag))}>×</button>
             </span>

@@ -16,7 +16,7 @@ export function KvStatus({ given, label }: { given: boolean; label: string }) {
     <span
       style={clip}
       className={cn("cut cut-edge-slant [--cut:4px]", 
-        "inline-flex items-center gap-[0.4375rem] border px-[0.5625rem] py-[0.375rem] font-mono text-[0.59375rem] font-bold uppercase leading-none tracking-[0.1em] " +
+        "inline-flex items-center gap-[0.4375rem] border px-[0.5625rem] py-[0.375rem] font-mono text-10 font-bold uppercase leading-none tracking-caps " +
         (given
           ? "border-[color-mix(in_srgb,var(--warn)_28%,transparent)] bg-[color-mix(in_srgb,var(--warn)_8%,transparent)] text-txt-dim"
           : "border-[color-mix(in_srgb,var(--ok)_40%,transparent)] bg-ok-soft text-ok")
@@ -53,7 +53,7 @@ export function KvVia({ source, sm }: { source: string; sm?: boolean }) {
     <span
       className={
         "inline-flex items-center gap-[0.4375rem] border font-mono font-semibold uppercase leading-none " +
-        (sm ? "px-[0.4375rem] py-[0.3125rem] text-[0.59375rem] tracking-[0.06em]" : "px-[0.5625rem] py-[0.375rem] text-[0.625rem] tracking-[0.08em]") +
+        (sm ? "px-[0.4375rem] py-[0.3125rem] text-10 tracking-display" : "px-[0.5625rem] py-[0.375rem] text-10 tracking-caps") +
         " " +
         tone
       }
@@ -92,7 +92,7 @@ export function KvCard({
       type="button"
       onClick={() => onOpen(item)}
       aria-label={item.name}
-      className={cn("cut-tag cut-tag-edge [--cut-tag:14px]", 
+      className={cn("cut-tag cut-tag-edge [--cut-tag:14px] focus-edge", 
         "group relative flex cursor-pointer flex-col border border-line bg-panel p-0 text-left " +
         "transition-[border-color,transform,background] duration-[140ms] hover:-translate-y-[3px] hover:bg-panel-2 " +
         "hover:border-[color-mix(in_srgb,var(--accent)_45%,var(--line))] " +
@@ -107,16 +107,16 @@ export function KvCard({
           <KvVia source={item.source} sm />
         </div>
         {!item.given && item.count > 1 && (
-          <span className="absolute bottom-[0.625rem] right-[0.625rem] z-[2] inline-flex items-center gap-[0.375rem] border border-line-2 bg-[color-mix(in_srgb,var(--bg)_82%,transparent)] px-[0.5rem] py-[0.3125rem] font-mono text-[0.625rem] font-bold uppercase leading-none tracking-[0.06em] text-txt backdrop-blur-[4px]">
+          <span className="absolute bottom-[0.625rem] right-[0.625rem] z-[2] inline-flex items-center gap-[0.375rem] border border-line-2 bg-[color-mix(in_srgb,var(--bg)_82%,transparent)] px-[0.5rem] py-[0.3125rem] font-mono text-10 font-bold uppercase leading-none tracking-display text-txt backdrop-blur-[4px]">
             <Icon name="layers" size={12} className="text-accent" />
             {item.count}
           </span>
         )}
       </div>
       <div className="flex flex-1 flex-col gap-[0.625rem] px-[1rem] pb-[1rem] pt-[0.875rem]">
-        <span className="min-w-0 truncate font-display text-[1.1875rem] font-bold leading-[1.1] text-txt">{item.name}</span>
+        <span className="min-w-0 truncate font-display text-20 font-bold leading-[1.1] text-txt">{item.name}</span>
         <div className="mt-auto flex items-center gap-[0.625rem] border-t border-dashed border-line pt-[0.75rem]">
-          <span className="font-mono text-[0.6875rem] font-bold uppercase leading-none tracking-[0.08em] text-txt-muted">{cta}</span>
+          <span className="font-mono text-11 font-bold uppercase leading-none tracking-caps text-txt-muted">{cta}</span>
           <Icon
             name="arrow"
             size={17}
@@ -133,7 +133,7 @@ export function KvInfo({ game, t }: { game: SteamGame; t: KvModalStrings }) {
   const desc = (game.shortDescription || "").trim()
   return (
     <div className="grid gap-[1rem]">
-      {desc && <p className="text-pretty text-[0.875rem] leading-[1.55] text-txt-muted">{desc}</p>}
+      {desc && <p className="text-pretty text-14 leading-[1.55] text-txt-muted">{desc}</p>}
       <div className="grid grid-cols-2 gap-px border border-line bg-line max-[600px]:grid-cols-1">
         <SteamFact k={t.developer}>{game.developers?.join(", ") || "—"}</SteamFact>
         <SteamFact k={t.publisher}>{game.publishers?.join(", ") || "—"}</SteamFact>
@@ -142,10 +142,10 @@ export function KvInfo({ game, t }: { game: SteamGame; t: KvModalStrings }) {
       </div>
       {game.genres?.length > 0 && (
         <div className="grid gap-[0.5rem]">
-          <span className="font-mono text-[0.59375rem] font-semibold uppercase leading-none tracking-[0.1em] text-txt-dim">{t.genres}</span>
+          <span className="font-mono text-10 font-semibold uppercase leading-none tracking-caps text-txt-dim">{t.genres}</span>
           <div className="flex flex-wrap gap-[0.375rem]">
             {game.genres.map((g) => (
-              <span key={g} className="border border-line-2 bg-panel-2 px-[0.5rem] py-[0.3125rem] font-mono text-[0.59375rem] font-semibold uppercase leading-none tracking-[0.05em] text-txt-muted">
+              <span key={g} className="border border-line-2 bg-panel-2 px-[0.5rem] py-[0.3125rem] font-mono text-10 font-semibold uppercase leading-none tracking-display text-txt-muted">
                 {g}
               </span>
             ))}
@@ -178,16 +178,16 @@ export function KvPrice({ game, t }: { game: SteamGame; t: KvModalStrings }) {
     <div className="flex flex-col items-start gap-[0.625rem] border border-line bg-panel-2 p-[1.375rem]">
       {hasDiscount && (
         <div className="inline-flex items-center gap-[0.75rem]">
-          <span className="border border-[color-mix(in_srgb,var(--ok)_40%,transparent)] bg-ok-soft px-[0.5625rem] py-[0.375rem] font-display text-[1rem] font-extrabold italic leading-none text-ok">
+          <span className="border border-[color-mix(in_srgb,var(--ok)_40%,transparent)] bg-ok-soft px-[0.5625rem] py-[0.375rem] font-display text-16 font-extrabold italic leading-none text-ok">
             -{game.discountPercent}%
           </span>
-          <span className="font-mono text-[0.9375rem] leading-none text-txt-dim line-through">{game.normalPrice}</span>
+          <span className="font-mono text-15 leading-none text-txt-dim line-through">{game.normalPrice}</span>
         </div>
       )}
-      <span className={"font-display text-[2.75rem] font-extrabold italic leading-[0.9] " + (free ? "text-ok" : "text-accent")}>
+      <span className={"font-display text-44 font-extrabold italic leading-[0.9] " + (free ? "text-ok" : "text-accent")}>
         {free ? t.free : missing ? "—" : game.currentPrice}
       </span>
-      <span className="font-mono text-[0.6875rem] font-medium uppercase leading-none tracking-[0.06em] text-txt-muted">
+      <span className="font-mono text-11 font-medium uppercase leading-none tracking-display text-txt-muted">
         {free ? t.freeNote : missing ? t.priceUnknown : hasDiscount ? t.priceNow : t.priceSteam}
       </span>
     </div>
@@ -268,12 +268,12 @@ export function KeyModal({
         <div className="grid gap-[0.875rem] px-[1.375rem] pt-[1rem]">
           <div className="flex items-start justify-between gap-[0.875rem]">
             <div className="min-w-0">
-              <h3 className="font-display text-[1.625rem] font-extrabold not-italic uppercase leading-none tracking-[-0.005em] text-txt">{game?.name || item.name}</h3>
+              <h3 className="font-display text-28 font-extrabold not-italic uppercase leading-none tracking-snug text-txt">{game?.name || item.name}</h3>
               <div className="mt-[0.625rem] flex flex-wrap items-center gap-[0.5rem]">
                 <KvStatus given={item.given} label={item.given ? t.delivered : t.available} />
                 <KvVia source={item.source} sm />
                 {!item.given && item.count > 1 && (
-                  <span className="inline-flex items-center gap-[0.375rem] border border-line-2 px-[0.5rem] py-[0.3125rem] font-mono text-[0.625rem] font-semibold uppercase leading-none tracking-[0.06em] text-txt-muted">
+                  <span className="inline-flex items-center gap-[0.375rem] border border-line-2 px-[0.5rem] py-[0.3125rem] font-mono text-10 font-semibold uppercase leading-none tracking-display text-txt-muted">
                     <Icon name="layers" size={12} className="text-accent" />
                     {item.count} {t.stock}
                   </span>
@@ -298,7 +298,7 @@ export function KeyModal({
           {loading || !game ? (
             <div className="grid place-items-center py-[3.75rem] text-txt-dim">
               <Icon name="refresh" size={28} className="animate-spin" />
-              <span className="mt-3 font-mono text-[0.6875rem] uppercase tracking-[0.1em]">{t.loading}</span>
+              <span className="mt-3 font-mono text-11 uppercase tracking-caps">{t.loading}</span>
             </div>
           ) : (
             <>

@@ -79,11 +79,11 @@ export function CalculadoraChapter() {
         </Sample>
         <Sample title="Stepper numérico" code="<NumberStepper min max step>">
           <div className="inline-flex flex-col gap-1.5">
-            <span className="font-mono text-[0.625rem] uppercase tracking-[0.1em] text-txt-muted">Potencia</span>
+            <span className="font-mono text-10 uppercase tracking-caps text-txt-muted">Potencia</span>
             <NumberStepper value={bp} min={0} max={250} step={5} onChange={setBp} />
           </div>
           <div className="inline-flex flex-col gap-1.5">
-            <span className="font-mono text-[0.625rem] uppercase tracking-[0.1em] text-txt-muted">Nivel</span>
+            <span className="font-mono text-10 uppercase tracking-caps text-txt-muted">Nivel</span>
             <NumberStepper value={lvl} min={1} max={100} onChange={setLvl} />
           </div>
         </Sample>

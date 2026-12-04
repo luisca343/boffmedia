@@ -41,7 +41,7 @@ export function ChromeSections() {
           />
         </Sample>
         <Sample title="Reloj en vivo" code="<Clock>" note={<>El reloj de la barra base del pie: se actualiza cada segundo y usa cifras tabulares para no descuadrar. Suelto, sirve para cualquier marca de tiempo en directo.</>}>
-          <span className="inline-flex items-center gap-[0.625rem] font-mono text-[0.8125rem] tracking-[0.08em] text-txt-muted">
+          <span className="inline-flex items-center gap-[0.625rem] font-mono text-13 tracking-caps text-txt-muted">
             <Badge tone="live">En vivo</Badge>
             <Clock className="text-accent" />
           </span>

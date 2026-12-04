@@ -38,10 +38,10 @@ export function SorteosSettings({
         {/* Winners */}
         <div className="flex items-center justify-between gap-[0.75rem]">
           <span className="min-w-0">
-            <b className="block font-display text-[0.75rem] font-bold uppercase tracking-[0.05em] text-txt">
+            <b className="block font-display text-12 font-bold uppercase tracking-display text-txt">
               {t("cfgWinners")}
             </b>
-            <span className="mt-[0.25rem] block font-mono text-[0.625rem] leading-[1.4] text-txt-dim">
+            <span className="mt-[0.25rem] block font-mono text-10 leading-[1.4] text-txt-dim">
               {t("cfgWinnersSub")}
             </span>
           </span>
@@ -60,10 +60,10 @@ export function SorteosSettings({
         {/* Weighted */}
         <div className="flex items-center justify-between gap-[0.75rem]">
           <span className="min-w-0">
-            <b className="block font-display text-[0.75rem] font-bold uppercase tracking-[0.05em] text-txt">
+            <b className="block font-display text-12 font-bold uppercase tracking-display text-txt">
               {t("cfgWeighted")}
             </b>
-            <span className="mt-[0.25rem] block font-mono text-[0.625rem] leading-[1.4] text-txt-dim">
+            <span className="mt-[0.25rem] block font-mono text-10 leading-[1.4] text-txt-dim">
               {t("cfgWeightedSub")}
             </span>
           </span>
@@ -73,10 +73,10 @@ export function SorteosSettings({
         {/* Exclude */}
         <div className="flex items-center justify-between gap-[0.75rem]">
           <span className="min-w-0">
-            <b className="block font-display text-[0.75rem] font-bold uppercase tracking-[0.05em] text-txt">
+            <b className="block font-display text-12 font-bold uppercase tracking-display text-txt">
               {t("cfgExclude")}
             </b>
-            <span className="mt-[0.25rem] block font-mono text-[0.625rem] leading-[1.4] text-txt-dim">
+            <span className="mt-[0.25rem] block font-mono text-10 leading-[1.4] text-txt-dim">
               {t("cfgExcludeSub")}
             </span>
           </span>
@@ -86,10 +86,10 @@ export function SorteosSettings({
         {/* Sound */}
         <div className="flex items-center justify-between gap-[0.75rem]">
           <span className="min-w-0">
-            <b className="block font-display text-[0.75rem] font-bold uppercase tracking-[0.05em] text-txt">
+            <b className="block font-display text-12 font-bold uppercase tracking-display text-txt">
               {t("cfgSound")}
             </b>
-            <span className="mt-[0.25rem] block font-mono text-[0.625rem] leading-[1.4] text-txt-dim">
+            <span className="mt-[0.25rem] block font-mono text-10 leading-[1.4] text-txt-dim">
               {t("cfgSoundSub")}
             </span>
           </span>
@@ -98,7 +98,7 @@ export function SorteosSettings({
       </div>
 
       {/* Keyboard legend */}
-      <div className="hidden [@media(pointer:fine)]:flex flex-col border-t border-line px-[1.25rem] py-[0.875rem] font-mono text-[0.625rem] leading-[1.5] text-txt-dim">
+      <div className="hidden [@media(pointer:fine)]:flex flex-col border-t border-line px-[1.25rem] py-[0.875rem] font-mono text-10 leading-[1.5] text-txt-dim">
         <div className="flex items-center gap-[0.375rem]">
           <Kbd>{t("kbdSpace")}</Kbd>
           <span>{t("kbdLegendSpace")}</span>

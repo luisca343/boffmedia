@@ -55,7 +55,7 @@ export function TnPodium({ podium }: { podium: TnCompetitor[] }) {
           >
             <span
               className={cn(
-                "absolute left-1/2 top-3 grid h-[2.125rem] w-[2.125rem] -translate-x-1/2 place-items-center font-display text-[1.125rem]/none font-extrabold italic",
+                "absolute left-1/2 top-3 grid h-[2.125rem] w-[2.125rem] -translate-x-1/2 place-items-center font-display text-18/none font-extrabold italic",
                 first ? "bg-accent text-accent-ink [--cut-line:var(--accent)]" : "border border-solid border-line-2 [--cut-line:var(--line-2)] bg-panel-2 text-txt",
                 CUT_PLACE,
                 "max-[720px]:static max-[720px]:translate-x-0",
@@ -66,8 +66,8 @@ export function TnPodium({ podium }: { podium: TnCompetitor[] }) {
             <span className={cn("mb-3 max-[720px]:mb-0", first ? "" : "")}>
               <PodiumAvatar c={c} size={first ? 74 : 60} />
             </span>
-            <span className="font-display text-[1.1875rem]/[1.05] font-bold uppercase">{c.name}</span>
-            {c.flag && <span className="mt-1 text-[0.9375rem]">{c.flag}</span>}
+            <span className="font-display text-20/[1.05] font-bold uppercase">{c.name}</span>
+            {c.flag && <span className="mt-1 text-15">{c.flag}</span>}
           </div>
         )
       })}

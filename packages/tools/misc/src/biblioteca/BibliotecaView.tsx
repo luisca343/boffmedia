@@ -62,19 +62,19 @@ export function BibliotecaView() {
       {/* ── console filter ─────────────────────────────────────────────────── */}
       <div className="mb-[0.875rem] flex flex-col gap-[0.625rem]">
         <div className="flex items-center gap-[0.5rem]">
-          <span className="font-mono text-[0.625rem] font-semibold uppercase tracking-[0.12em] text-txt-dim">{t("consoleLabel")}</span>
+          <span className="font-mono text-10 font-semibold uppercase tracking-caps-wide text-txt-dim">{t("consoleLabel")}</span>
           {selectedConsole ? (
-            <span className="cut cut-edge-slant [--cut-line:var(--accent-line)] [--cut:4px] inline-flex items-center border border-accent-line bg-accent-soft px-[0.5rem] py-[0.25rem] font-mono text-[0.625rem] font-semibold uppercase tracking-[0.06em] text-accent">
+            <span className="cut cut-edge-slant [--cut-line:var(--accent-line)] [--cut:4px] inline-flex items-center border border-accent-line bg-accent-soft px-[0.5rem] py-[0.25rem] font-mono text-10 font-semibold uppercase tracking-display text-accent">
               {CONSOLES[selectedConsole]?.shortLabel ?? selectedConsole}
             </span>
           ) : (
-            <span className="font-mono text-[0.625rem] uppercase tracking-[0.06em] text-txt-dim">{t("allPlatforms")}</span>
+            <span className="font-mono text-10 uppercase tracking-display text-txt-dim">{t("allPlatforms")}</span>
           )}
         </div>
         <div className="flex flex-col gap-[0.5rem]">
           {CONSOLE_GROUPS.map(({ mfr, entries }) => (
             <div key={mfr} className="flex items-start gap-[0.625rem]">
-              <span className="mt-[0.5rem] w-[4rem] flex-none text-right font-mono text-[0.625rem] font-semibold uppercase tracking-[0.1em]" style={{ color: MFR_DOT[mfr as Manufacturer] }}>
+              <span className="mt-[0.5rem] w-[4rem] flex-none text-right font-mono text-10 font-semibold uppercase tracking-caps" style={{ color: MFR_DOT[mfr as Manufacturer] }}>
                 {mfr}
               </span>
               <div className="flex flex-wrap gap-[0.375rem]">
@@ -121,9 +121,9 @@ export function BibliotecaView() {
             </div>
             {regions.length > 0 && (
               <div className="flex flex-wrap items-center gap-[0.375rem]">
-                <span className="font-mono text-[0.625rem] uppercase tracking-[0.08em] text-txt-dim">{t("activeRegions")}</span>
+                <span className="font-mono text-10 uppercase tracking-caps text-txt-dim">{t("activeRegions")}</span>
                 {regions.map((r) => (
-                  <span key={r} className="cut cut-edge-slant [--cut-line:var(--accent-line)] [--cut:4px] inline-flex items-center gap-[0.375rem] border border-accent-line bg-accent-soft py-[0.25rem] pl-[0.5rem] pr-[0.3125rem] font-mono text-[0.625rem] font-semibold uppercase tracking-[0.06em] text-accent">
+                  <span key={r} className="cut cut-edge-slant [--cut-line:var(--accent-line)] [--cut:4px] inline-flex items-center gap-[0.375rem] border border-accent-line bg-accent-soft py-[0.25rem] pl-[0.5rem] pr-[0.3125rem] font-mono text-10 font-semibold uppercase tracking-display text-accent">
                     {r}
                     <button type="button" aria-label={t("removeRegion", { r })} onClick={() => removeRegion(r)} className="grid h-[1rem] w-[1rem] place-items-center text-accent/70 transition-opacity hover:text-accent">
                       <Icon name="x" size={11} />
@@ -153,7 +153,7 @@ export function BibliotecaView() {
       ) : results ? (
         <div className="flex flex-col gap-[0.75rem]">
           <div className="flex flex-wrap items-center justify-between gap-[0.625rem]">
-            <p className="font-body text-[0.875rem] text-txt">
+            <p className="font-body text-14 text-txt">
               {results.query ? (
                 <>
                   {t("resultsFor", { q: results.query })?.split(`${results.query}`).map((part: string, i: number, arr: string[]) =>
@@ -167,7 +167,7 @@ export function BibliotecaView() {
               )}
               {selectedConsole && <span className="text-txt-muted"> · {CONSOLES[selectedConsole]?.label}</span>}
             </p>
-            <div className="flex items-center gap-[0.625rem] font-mono text-[0.6875rem] uppercase tracking-[0.06em] text-txt-muted">
+            <div className="flex items-center gap-[0.625rem] font-mono text-11 uppercase tracking-display text-txt-muted">
               <span className="inline-flex items-center gap-[0.375rem] text-ok">
                 <Icon name="database" size={13} />
                 {t("filesN", { n: results.totalCount })}

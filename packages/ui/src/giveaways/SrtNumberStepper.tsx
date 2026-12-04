@@ -19,7 +19,7 @@ export function SrtNumberStepper({ value, onChange, min = 1, max = 99, size = "m
   const sizeClass = size === "sm" ? "h-[1.625rem]" : "h-[1.875rem]"
   const btnSize = size === "sm" ? "w-[1.375rem]" : "w-[1.625rem]"
   const iconSize = size === "sm" ? 13 : 15
-  const textClass = size === "sm" ? "text-[0.6875rem]" : "text-[0.75rem]"
+  const textClass = size === "sm" ? "text-11" : "text-12"
   const minWidthClass = size === "sm" ? "min-w-[1.375rem]" : "min-w-[1.625rem]"
 
   return (

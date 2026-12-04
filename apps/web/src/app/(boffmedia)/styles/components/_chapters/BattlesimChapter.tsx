@@ -36,7 +36,7 @@ function PlateDemo() {
   return (
     <div className="grid w-[min(18.75rem,100%)] gap-[0.625rem]">
       <BxPlate mon={foe} foe slotTag="R1" ghost={ghost ? { min: 28, max: 41, ko: null } : null} />
-      <label className="flex cursor-pointer items-center gap-2 font-mono text-[0.6875rem]/none font-medium text-txt-dim">
+      <label className="flex cursor-pointer items-center gap-2 font-mono text-11/none font-medium text-txt-dim">
         <input type="checkbox" checked={ghost} onChange={(e) => setGhost(e.target.checked)} /> previsión de daño (ghost)
       </label>
     </div>
@@ -116,7 +116,7 @@ function TabDemo() {
         <button
           type="button"
           onClick={() => setOpen(["replay", "pvp"])}
-          className="h-8 border border-dashed border-line px-3 font-mono text-[0.625rem]/none uppercase tracking-[0.08em] text-txt-dim hover:text-txt"
+          className="h-8 border border-dashed border-line px-3 font-mono text-10/none uppercase tracking-caps text-txt-dim hover:text-txt"
         >
           restaurar
         </button>
@@ -138,7 +138,7 @@ function SpBarDemo() {
     <div className="grid w-[min(27.5rem,100%)] gap-[0.625rem]">
       {rows.map(([key, label, base]) => (
         <div key={key} className="grid grid-cols-[2.125rem_1fr_2.125rem] items-center gap-[0.625rem]">
-          <span className="font-mono text-[0.5625rem]/none font-semibold uppercase tracking-[0.06em] text-accent-bright">{label}</span>
+          <span className="font-mono text-9/none font-semibold uppercase tracking-display text-accent-bright">{label}</span>
           <TbSpBar
             stat={key}
             currentSp={sp[key]}
@@ -151,10 +151,10 @@ function SpBarDemo() {
             valueText={(n) => `${n} de 32 SP en ${label}`}
             bumpHint={(n) => `${n} saltos de +2`}
           />
-          <span className="text-right font-mono text-[0.75rem]/none font-bold text-txt">{sp[key]}</span>
+          <span className="text-right font-mono text-12/none font-bold text-txt">{sp[key]}</span>
         </div>
       ))}
-      <p className="m-0 font-mono text-[0.625rem]/none text-txt-dim">
+      <p className="m-0 font-mono text-10/none text-txt-dim">
         {spent} / {SP_TOTAL} SP · {SP_TOTAL - spent} restantes
       </p>
     </div>
@@ -338,35 +338,35 @@ export function BattlesimChapter() {
       >
         <Sample title="Píldoras de modo" code=".bx-modepill" col note="Selector de modo de la consola del lobby: icono, etiqueta y coletilla en una sola línea alineada.">
           <div className="grid w-[min(27.5rem,100%)] grid-cols-2 gap-2">
-            <button type="button" className="flex min-w-0 items-center gap-[0.5625rem] border border-solid border-accent bg-accent-soft px-3 py-[0.6875rem] text-left text-txt cut-tag cut-tag-edge [--cut-line:var(--accent)] [--cut-tag:8px]">
+            <button type="button" className="flex min-w-0 items-center gap-[0.5625rem] border border-solid border-accent bg-accent-soft px-3 py-[0.6875rem] text-left text-txt cut-tag cut-tag-edge [--cut-line:var(--accent)] [--cut-tag:8px] focus-edge">
               <Icon name="target" size={17} className="flex-none text-accent-bright" />
               <span className="grid min-w-0 gap-[2px]">
-                <b className="font-display text-[0.78125rem]/none font-bold uppercase tracking-[0.03em]">Entrenamiento</b>
-                <small className="truncate font-mono text-[0.5625rem]/[1.2] text-txt-dim">Contra la IA</small>
+                <b className="font-display text-13/none font-bold uppercase tracking-text">Entrenamiento</b>
+                <small className="truncate font-mono text-9/[1.2] text-txt-dim">Contra la IA</small>
               </span>
             </button>
-            <button type="button" className="flex min-w-0 items-center gap-[0.5625rem] border border-solid border-line bg-base px-3 py-[0.6875rem] text-left text-txt-muted transition-[color,border-color] hover:border-line-2 hover:text-txt cut-tag cut-tag-edge hover:[--cut-line:var(--line-2)] [--cut-line:var(--line)] [--cut-tag:8px]">
+            <button type="button" className="flex min-w-0 items-center gap-[0.5625rem] border border-solid border-line bg-base px-3 py-[0.6875rem] text-left text-txt-muted transition-[color,border-color] hover:border-line-2 hover:text-txt cut-tag cut-tag-edge hover:[--cut-line:var(--line-2)] [--cut-line:var(--line)] [--cut-tag:8px] focus-edge">
               <Icon name="sword" size={17} className="flex-none text-txt-dim" />
               <span className="grid min-w-0 gap-[2px]">
-                <b className="font-display text-[0.78125rem]/none font-bold uppercase tracking-[0.03em]">Clasificatoria</b>
-                <small className="truncate font-mono text-[0.5625rem]/[1.2] text-txt-dim">Emparejamiento PvP</small>
+                <b className="font-display text-13/none font-bold uppercase tracking-text">Clasificatoria</b>
+                <small className="truncate font-mono text-9/[1.2] text-txt-dim">Emparejamiento PvP</small>
               </span>
             </button>
           </div>
         </Sample>
         <Sample title="Botón de batalla y accesos" code=".bx-gobtn · .bx-tile" col note="La acción primaria del lobby es un botón a todo lo ancho con el formato como subtítulo; los accesos llevan a Team Builder y Repeticiones.">
           <div className="grid w-[min(27.5rem,100%)] gap-[0.625rem]">
-            <button type="button" className="relative flex w-full items-center justify-center gap-3 overflow-hidden border-0 bg-accent p-4 text-accent-ink transition-[background,transform] hover:-translate-y-px hover:bg-accent-bright cut-tag [--cut-tag:12px]">
+            <button type="button" className="relative flex w-full items-center justify-center gap-3 overflow-hidden border-0 bg-accent p-4 text-accent-ink transition-[background,transform] hover:-translate-y-px hover:bg-accent-bright cut-tag [--cut-tag:12px] focus-inset">
               <Icon name="sword" size={22} />
-              <b className="font-display text-[1.1875rem]/none font-extrabold italic uppercase tracking-[0.05em]">Batallar</b>
-              <small className="font-mono text-[0.625rem]/none font-semibold uppercase tracking-[0.08em] opacity-70">Dobles VGC</small>
+              <b className="font-display text-20/none font-extrabold italic uppercase tracking-display">Batallar</b>
+              <small className="font-mono text-10/none font-semibold uppercase tracking-caps opacity-70">Dobles VGC</small>
             </button>
             <div className="grid grid-cols-2 gap-[0.625rem]">
               {([["layers", "Team Builder", "2 equipos"], ["play", "Repeticiones", "6 guardadas"]] as const).map(([ic, tit, sub]) => (
-                <button key={tit} type="button" className="grid min-w-0 justify-items-start gap-[0.3125rem] border border-solid border-line bg-panel px-4 py-[0.9375rem] text-left text-txt-muted transition-[color,border-color,transform] hover:-translate-y-[2px] hover:border-accent-line hover:text-txt cut-tag cut-tag-edge hover:[--cut-line:var(--accent-line)] [--cut-line:var(--line)] [--cut-tag:10px]">
+                <button key={tit} type="button" className="grid min-w-0 justify-items-start gap-[0.3125rem] border border-solid border-line bg-panel px-4 py-[0.9375rem] text-left text-txt-muted transition-[color,border-color,transform] hover:-translate-y-[2px] hover:border-accent-line hover:text-txt cut-tag cut-tag-edge hover:[--cut-line:var(--accent-line)] [--cut-line:var(--line)] [--cut-tag:10px] focus-edge">
                   <Icon name={ic} size={20} className="text-accent-bright" />
-                  <b className="font-display text-[0.875rem]/none font-bold uppercase tracking-[0.03em]">{tit}</b>
-                  <small className="font-mono text-[0.625rem]/[1.2] text-txt-dim">{sub}</small>
+                  <b className="font-display text-14/none font-bold uppercase tracking-text">{tit}</b>
+                  <small className="font-mono text-10/[1.2] text-txt-dim">{sub}</small>
                 </button>
               ))}
             </div>
@@ -382,7 +382,7 @@ export function BattlesimChapter() {
                   type="button"
                   style={{ ["--tyc" as string]: tyColor(t) }}
                   className={
-                    "flex min-w-0 items-center gap-[0.3125rem] border border-solid px-[0.4375rem] py-[0.375rem] font-mono text-[0.59375rem]/none font-semibold tracking-[0.02em] transition-[color,border-color,background] " +
+                    "flex min-w-0 items-center gap-[0.3125rem] border border-solid px-[0.4375rem] py-[0.375rem] font-mono text-10/none font-semibold tracking-text transition-[color,border-color,background] " +
                     (on
                       ? "border-[var(--tyc)] text-txt [background:color-mix(in_srgb,var(--tyc)_14%,transparent)] shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--tyc)_45%,transparent)]"
                       : "border-line bg-base text-txt-muted hover:border-[color-mix(in_srgb,var(--tyc)_55%,var(--line))] hover:text-txt")
@@ -399,11 +399,11 @@ export function BattlesimChapter() {
           <div className="grid w-[min(23.75rem,100%)] gap-[0.3125rem]">
             {EV_ROWS.map(([k, base, ev]) => (
               <div key={k} className="grid grid-cols-[1.875rem_1.625rem_1fr_2.875rem_1.875rem] items-center gap-2">
-                <span className={"font-mono text-[0.5625rem]/none font-semibold uppercase tracking-[0.06em] " + (ev > 0 ? "text-accent-bright" : "text-txt-dim")}>{STAT_ES[k]}</span>
-                <span className="text-right font-mono text-[0.59375rem]/none text-txt-dim">{base}</span>
+                <span className={"font-mono text-9/none font-semibold uppercase tracking-display " + (ev > 0 ? "text-accent-bright" : "text-txt-dim")}>{STAT_ES[k]}</span>
+                <span className="text-right font-mono text-10/none text-txt-dim">{base}</span>
                 <input className="h-1 w-full accent-accent" type="range" min={0} max={252} step={4} defaultValue={ev} readOnly aria-label={"EVs " + k} />
-                <input className="w-full border border-solid border-line bg-base px-[0.3125rem] py-1 text-center font-mono text-[0.625rem]/none text-txt focus:border-accent-line focus:outline-none" type="number" defaultValue={ev} readOnly aria-label={"EVs " + k + " número"} />
-                <span className="text-right font-mono text-[0.75rem]/none font-bold text-txt">{finalStat(base, k, { [k]: ev })}</span>
+                <input className="w-full border border-solid border-line bg-base px-[0.3125rem] py-1 text-center font-mono text-10/none text-txt focus:border-accent-line focus:outline-none" type="number" defaultValue={ev} readOnly aria-label={"EVs " + k + " número"} />
+                <span className="text-right font-mono text-12/none font-bold text-txt">{finalStat(base, k, { [k]: ev })}</span>
               </div>
             ))}
           </div>
@@ -464,8 +464,8 @@ export function BattlesimChapter() {
                 }
               >
                 <i className="h-[0.375rem] w-[0.375rem] flex-none bg-[var(--tyc)]" />
-                <b className="min-w-0 flex-1 truncate font-body text-[0.59375rem]/none text-txt-muted">{TYPE_ES[t]}</b>
-                <em className={"flex-none font-mono text-[0.625rem]/none font-bold not-italic " + (m >= 2 ? "text-ok" : m < 1 ? "text-warn" : "text-txt-dim")}>{m >= 2 ? "2×" : m < 1 ? "½" : "1×"}</em>
+                <b className="min-w-0 flex-1 truncate font-body text-10/none text-txt-muted">{TYPE_ES[t]}</b>
+                <em className={"flex-none font-mono text-10/none font-bold not-italic " + (m >= 2 ? "text-ok" : m < 1 ? "text-warn" : "text-txt-dim")}>{m >= 2 ? "2×" : m < 1 ? "½" : "1×"}</em>
               </span>
             ))}
           </div>

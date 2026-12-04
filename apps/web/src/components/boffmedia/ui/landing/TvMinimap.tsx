@@ -44,7 +44,7 @@ export function TvMinimap({ active }: { active: number }) {
             />
             <span
               className={cn(
-                "pointer-events-none flex -translate-x-1.5 items-baseline gap-[0.4375rem] whitespace-nowrap font-mono text-[0.6875rem] font-semibold uppercase leading-none tracking-[0.06em] opacity-0 transition-[opacity,transform,color] duration-[140ms] group-hover/map:translate-x-0 group-hover/map:opacity-100",
+                "pointer-events-none flex -translate-x-1.5 items-baseline gap-[0.4375rem] whitespace-nowrap font-mono text-11 font-semibold uppercase leading-none tracking-display opacity-0 transition-[opacity,transform,color] duration-[140ms] group-hover/map:translate-x-0 group-hover/map:opacity-100",
                 on ? "translate-x-0 text-txt opacity-100" : "text-txt-dim",
               )}
             >

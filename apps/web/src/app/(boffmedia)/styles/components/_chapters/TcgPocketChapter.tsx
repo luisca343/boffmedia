@@ -41,7 +41,7 @@ export function TcgPocketChapter() {
             {TYPES.map(([k, label]) => (
               <span key={k} className="inline-flex flex-col items-center gap-[0.3125rem]">
                 <TcgTypePip type={k} size={30} title={label} />
-                <small className="font-mono text-[0.625rem]/none text-txt-dim">{label}</small>
+                <small className="font-mono text-10/none text-txt-dim">{label}</small>
               </span>
             ))}
           </div>
@@ -70,8 +70,8 @@ export function TcgPocketChapter() {
         </Sample>
         <Sample title="Anillo y baldosas" code="<TcgRing pct> · <TcgStatTile>">
           <TcgRing pct={62} size={120}>
-            <b className="font-display text-[1.375rem] not-italic">62%</b>
-            <small className="font-mono text-[0.625rem] text-txt-dim">Colección</small>
+            <b className="font-display text-22 not-italic">62%</b>
+            <small className="font-mono text-10 text-txt-dim">Colección</small>
           </TcgRing>
           <div className="grid min-w-[16.25rem] flex-1 grid-cols-2 gap-3">
             <TcgStatTile icon="cards" label="Poseídas" value={128} sub="de 320" />

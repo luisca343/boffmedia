@@ -205,8 +205,8 @@ export function EntrantsPanel({
                       className="flex w-full items-center gap-2 px-3 py-1.5 text-left transition-colors hover:bg-panel-2"
                     >
                       <Avatar size="sm" src={u.profilePicture} alt="">{u.username.slice(0, 1)}</Avatar>
-                      <span className="flex-1 truncate font-body text-[0.78125rem]">{u.username}</span>
-                      <span className="font-mono text-[0.625rem] uppercase tracking-[0.06em] text-accent">+ {t("add")}</span>
+                      <span className="flex-1 truncate font-body text-13">{u.username}</span>
+                      <span className="font-mono text-10 uppercase tracking-display text-accent">+ {t("add")}</span>
                     </button>
                   ))}
                 </div>
@@ -260,7 +260,7 @@ export function EntrantsPanel({
         </div>
 
         {rows.length === 0 ? (
-          <p className="m-0 py-4 text-center font-mono text-[0.6875rem] uppercase tracking-[0.08em] text-txt-dim">
+          <p className="m-0 py-4 text-center font-mono text-11 uppercase tracking-caps text-txt-dim">
             {t("noEntrants")}
           </p>
         ) : (

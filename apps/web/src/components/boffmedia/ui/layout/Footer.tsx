@@ -23,7 +23,7 @@ function FooterAnchor({ link, label }: { link: FooterAnchorTarget; label: string
     </>
   )
   const cls =
-    "group/fl flex items-center justify-between gap-2 py-[0.3125rem] font-body text-[0.875rem] font-medium leading-[1.2] text-txt-muted no-underline transition-[color,padding] duration-[140ms] hover:pl-1.5 hover:text-accent"
+    "group/fl flex items-center justify-between gap-2 py-[0.3125rem] font-body text-14 font-medium leading-[1.2] text-txt-muted no-underline transition-[color,padding] duration-[140ms] hover:pl-1.5 hover:text-accent"
   if (link.external || link.href) {
     return (
       <a href={link.href} target={link.external ? "_blank" : undefined} rel={link.external ? "noopener noreferrer" : undefined} className={cls}>
@@ -48,7 +48,7 @@ export interface FooterColLink extends FooterAnchorTarget {
 export function FooterCol({ title, links }: { title: string; links: FooterColLink[] }) {
   return (
     <nav aria-label={title}>
-      <h6 className="mb-4 border-b border-line pb-[0.6875rem] font-display text-[0.75rem] font-bold uppercase leading-none tracking-[0.16em] text-txt">
+      <h6 className="mb-4 border-b border-line pb-[0.6875rem] font-display text-12 font-bold uppercase leading-none tracking-caps-wide text-txt">
         {title}
       </h6>
       <ul className="grid list-none gap-[3px] p-0">
@@ -89,7 +89,7 @@ export function FooterSocial({ items }: { items: FooterSocialItem[] }) {
           title={s.label}
           target={s.href.startsWith("http") ? "_blank" : undefined}
           rel={s.href.startsWith("http") ? "noopener noreferrer" : undefined}
-          className="cut cut-edge-slant hover:[--cut-line:var(--accent)] [--cut:7px] grid h-[2.375rem] w-[2.375rem] place-items-center border border-solid border-line bg-panel text-txt-muted transition-[color,background,border-color,transform] duration-[140ms] hover:-translate-y-0.5 hover:border-accent hover:bg-accent hover:text-accent-ink outline-none focus-visible:border-accent focus-visible:[--cut-line:var(--accent)] focus-visible:text-accent"
+          className="cut cut-edge-slant hover:[--cut-line:var(--accent)] [--cut:7px] grid h-[2.375rem] w-[2.375rem] place-items-center border border-solid border-line bg-panel text-txt-muted transition-[color,background,border-color,transform] duration-[140ms] hover:-translate-y-0.5 hover:border-accent hover:bg-accent hover:text-accent-ink focus-edge focus-visible:text-accent"
         >
           <Icon name={s.icon} size={17} />
         </a>
@@ -112,11 +112,11 @@ export function Footer() {
       <div className="wrap relative px-5 min-[640px]:px-10">
         <div className="grid grid-cols-1 gap-[2.125rem] pb-10 pt-[3.25rem] min-[620px]:grid-cols-2 min-[900px]:grid-cols-[1.5fr_1fr_1fr_1fr] min-[900px]:gap-11">
           <div className="max-[899px]:col-span-full">
-            <Link href="/" className="mb-[0.9375rem] inline-flex items-center gap-[0.6875rem] font-display text-[1.3125rem] font-extrabold italic uppercase leading-none text-txt no-underline">
+            <Link href="/" className="mb-[0.9375rem] inline-flex items-center gap-[0.6875rem] font-display text-22 font-extrabold italic uppercase leading-none text-txt no-underline">
               <Image src={staticAsset(ASSET.boffmedia.brand, 'boff-logo.webp')} alt="" width={26} height={26} className="h-[1.625rem] w-[1.625rem] object-contain" />
               <span>Boff<b className="text-accent">media</b></span>
             </Link>
-            <p className="mb-5 max-w-[36ch] font-body text-[0.875rem] leading-[1.65] text-txt-muted">{t("tagline")}</p>
+            <p className="mb-5 max-w-[36ch] font-body text-14 leading-[1.65] text-txt-muted">{t("tagline")}</p>
             <FooterSocial items={FOOTER_SOCIAL.map((s) => ({ icon: s.icon, label: t(s.labelKey), href: s.href }))} />
           </div>
 
@@ -132,7 +132,7 @@ export function Footer() {
         {/* Right-aligned: with the clock block below commented out there is no
             `ml-auto` element left for the copyright to sit opposite, so the row
             justifies to the end instead. */}
-        <div className="flex flex-wrap items-center justify-end gap-x-[1.125rem] gap-y-2.5 border-t border-line pb-[1.375rem] pt-[0.9375rem] font-mono text-[0.6875rem] font-medium leading-none tracking-[0.07em] text-txt-dim">
+        <div className="flex flex-wrap items-center justify-end gap-x-[1.125rem] gap-y-2.5 border-t border-line pb-[1.375rem] pt-[0.9375rem] font-mono text-11 font-medium leading-none tracking-display text-txt-dim">
           <span className="text-txt-muted">{t("copyright", { year: currentYear })}</span>
           <span className="inline-flex items-center gap-[0.4375rem] uppercase">
             <i aria-hidden="true" className="h-[0.3125rem] w-[0.3125rem] shrink-0 rotate-45 bg-accent" />

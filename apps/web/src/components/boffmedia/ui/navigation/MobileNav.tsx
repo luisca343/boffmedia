@@ -30,7 +30,7 @@ function NavAccordion({ label, sections, onNavigate }: { label: string; sections
         type="button"
         onClick={() => setOpen((o) => !o)}
         aria-expanded={open}
-        className="flex w-full items-center justify-between py-3.5 font-display text-[1.0625rem] font-bold uppercase leading-none tracking-[0.06em] text-txt"
+        className="flex w-full items-center justify-between py-3.5 font-display text-18 font-bold uppercase leading-none tracking-display text-txt"
       >
         {label}
         <Icon
@@ -46,7 +46,7 @@ function NavAccordion({ label, sections, onNavigate }: { label: string; sections
               <Link
                 href={g.href}
                 onClick={onNavigate}
-                className="flex items-center gap-2 px-1 py-1.5 font-mono text-[0.625rem] font-semibold uppercase leading-none tracking-[0.16em] text-txt-muted no-underline"
+                className="flex items-center gap-2 px-1 py-1.5 font-mono text-10 font-semibold uppercase leading-none tracking-caps-wide text-txt-muted no-underline"
               >
                 <i aria-hidden="true" className="h-1.5 w-1.5 shrink-0 rotate-45 bg-[hsl(var(--ghue,22)_72%_56%)]" style={{ ["--ghue"]: g.hue ?? 22 } as React.CSSProperties} />
                 {g.title}
@@ -56,7 +56,7 @@ function NavAccordion({ label, sections, onNavigate }: { label: string; sections
                   key={it.href}
                   href={it.href}
                   onClick={onNavigate}
-                  className="flex items-center gap-2.5 px-1 py-2 font-body text-[0.875rem] font-medium leading-none text-txt-muted no-underline transition-colors duration-[140ms] hover:text-txt"
+                  className="flex items-center gap-2.5 px-1 py-2 font-body text-14 font-medium leading-none text-txt-muted no-underline transition-colors duration-[140ms] hover:text-txt"
                 >
                   <ToolIcon name={it.icon || "wrench"} src={it.iconSrc} size={15} className="shrink-0 text-txt-dim" />
                   {it.label}
@@ -110,11 +110,11 @@ export function MobileNav({ pathname }: { pathname: string }) {
       />
 
       {open && (
-        <div className="fixed inset-x-0 bottom-0 top-[var(--nav-h)] z-[80] min-[1120px]:hidden">
+        <div className="fixed inset-x-0 bottom-0 top-[var(--nav-h)] z-drawer min-[1120px]:hidden">
           <button type="button" aria-label={tNav("closeMenu")} tabIndex={-1} onClick={close} className="absolute inset-0 bg-black/60" />
           <nav
             aria-label={tNav("mobileNavAria")}
-            className="absolute inset-x-0 top-0 max-h-full overflow-y-auto border-b-2 border-accent bg-base px-5 pb-6 pt-1 shadow-[0_24px_54px_-22px_rgba(0,0,0,0.75)]"
+            className="absolute inset-x-0 top-0 max-h-full overflow-y-auto border-b-2 border-accent bg-base px-5 pb-6 pt-1 shadow-raise"
           >
             <div className="flex flex-col">
               {PRIMARY_NAV.map((n) =>
@@ -130,7 +130,7 @@ export function MobileNav({ pathname }: { pathname: string }) {
                     key={n.route}
                     href={n.route}
                     onClick={close}
-                    className="border-b border-line py-3.5 font-display text-[1.0625rem] font-bold uppercase leading-none tracking-[0.06em] text-txt no-underline"
+                    className="border-b border-line py-3.5 font-display text-18 font-bold uppercase leading-none tracking-display text-txt no-underline"
                   >
                     {tNav(n.labelKey)}
                   </Link>

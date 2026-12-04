@@ -25,7 +25,7 @@ export function SelectCard({ selected, onChange, title, description, icon, class
       className={cn(
         "flex items-start gap-3 border border-solid bg-panel p-[0.9375rem] text-left",
         "transition-[border-color,background] duration-[140ms]",
-        "focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent-line focus-visible:outline-offset-[3px]",
+        "focus-ring",
         selected ? "border-accent bg-accent-soft" : "border-line-2 hover:border-accent-line",
         className,
       )}
@@ -44,11 +44,11 @@ export function SelectCard({ selected, onChange, title, description, icon, class
         </span>
       )}
       <span className="min-w-0 flex-1">
-        <span className="block font-display text-[0.875rem] font-bold not-italic uppercase leading-tight tracking-[0.05em] text-txt">
+        <span className="block font-display text-14 font-bold not-italic uppercase leading-tight tracking-display text-txt">
           {title}
         </span>
         {description != null && (
-          <span className="mt-1 block text-[0.78125rem] leading-[1.45] text-txt-dim">{description}</span>
+          <span className="mt-1 block text-13 leading-[1.45] text-txt-dim">{description}</span>
         )}
       </span>
     </button>

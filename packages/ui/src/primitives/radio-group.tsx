@@ -60,7 +60,7 @@ export function RadioGroup({ value, onChange, options = [], ariaLabel, className
               // so an offset outline would overlap its neighbours.
               // The inset line is what makes focus visible on the CHECKED row, which
               // already wears the wash — and roving focus lands there first.
-              "outline-none focus-visible:bg-accent-soft focus-visible:border-l-accent-line focus-visible:shadow-[inset_0_0_0_1px_var(--accent-line)]",
+              "focus-inset focus-visible:bg-accent-soft focus-visible:border-l-accent-line",
               on ? "border-l-accent bg-accent-soft" : "hover:enabled:bg-panel-2",
             )}
           >
@@ -87,14 +87,14 @@ export function RadioGroup({ value, onChange, options = [], ariaLabel, className
             <span className="grid gap-[2px] min-w-0">
               <b
                 className={cn(
-                  "font-display text-[0.8125rem] font-bold leading-[1.15] tracking-[0.03em] uppercase",
+                  "font-display text-13 font-bold leading-[1.15] tracking-text uppercase",
                   "transition-[color] duration-[140ms]",
                   on ? "text-txt" : "text-txt-muted group-[&:enabled:hover]:text-txt",
                 )}
               >
                 {o.label}
               </b>
-              {o.desc && <small className="font-body text-[0.71875rem] leading-[1.35] text-txt-dim">{o.desc}</small>}
+              {o.desc && <small className="font-body text-12 leading-[1.35] text-txt-dim">{o.desc}</small>}
             </span>
           </button>
         )

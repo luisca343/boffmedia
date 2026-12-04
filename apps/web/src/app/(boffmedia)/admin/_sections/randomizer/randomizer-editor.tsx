@@ -157,7 +157,7 @@ function Toolbar({
         <div className="flex items-stretch">
           <Input
             id="rz-seed"
-            className="w-[8.125rem] font-mono text-[0.75rem]"
+            className="w-[8.125rem] font-mono text-12"
             placeholder={t("chrome.seedPlaceholder")}
             value={seed}
             onChange={(e) => onSeed(e.currentTarget.value)}
@@ -191,7 +191,7 @@ function Toolbar({
         <Button variant="default" size="sm" icon="sliders" onClick={() => ui.setSummaryOpen(true)}>
           {t("chrome.summary")}
           {count > 0 && (
-            <span className="grid place-items-center min-w-[1.125rem] h-4 px-1 bg-accent text-accent-ink font-mono text-[0.59375rem] font-bold">
+            <span className="grid place-items-center min-w-[1.125rem] h-4 px-1 bg-accent text-accent-ink font-mono text-10 font-bold">
               {count}
             </span>
           )}
@@ -363,12 +363,12 @@ function EditorShell() {
         }
       >
         <div className="grid gap-3.5">
-          <span className="inline-flex items-center gap-1.5 self-start py-1.5 px-2.5 border border-solid border-accent-line bg-accent-soft text-accent font-mono text-[0.6875rem] font-semibold">
+          <span className="inline-flex items-center gap-1.5 self-start py-1.5 px-2.5 border border-solid border-accent-line bg-accent-soft text-accent font-mono text-11 font-semibold">
             <Icon name="check" size={12} />
             {t("chrome.settingsChanged", { count: totalChanged(values) })}
           </span>
           <label className="grid gap-1.5">
-            <span className="font-mono text-[0.625rem] uppercase tracking-[0.1em] text-txt-muted">
+            <span className="font-mono text-10 uppercase tracking-caps text-txt-muted">
               {t("chrome.presetNameLabel")}
             </span>
             <Input
@@ -378,7 +378,7 @@ function EditorShell() {
             />
           </label>
           <label className="grid gap-1.5">
-            <span className="font-mono text-[0.625rem] uppercase tracking-[0.1em] text-txt-muted">
+            <span className="font-mono text-10 uppercase tracking-caps text-txt-muted">
               {t("chrome.presetDescLabel")}
             </span>
             <Input
@@ -388,7 +388,7 @@ function EditorShell() {
             />
           </label>
           <label className="grid gap-1.5">
-            <span className="font-mono text-[0.625rem] uppercase tracking-[0.1em] text-txt-muted">
+            <span className="font-mono text-10 uppercase tracking-caps text-txt-muted">
               {t("chrome.gameScope")}
             </span>
             <Select

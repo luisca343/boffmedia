@@ -237,7 +237,7 @@ export function ModerationAdmin() {
         ) : loading ? (
           <Spinner size={30} className="text-accent" />
         ) : items.length === 0 ? (
-          <Empty icon="check" title={t("emptyTitle")} lead={t("emptyLead")} />
+          <Empty size="panel" icon="check" title={t("emptyTitle")} lead={t("emptyLead")} />
         ) : (
           <div className="grid gap-3">
             {items.map((item) => (
@@ -252,17 +252,17 @@ export function ModerationAdmin() {
                   </AvPill>
                   {item.hidden && <AvPill tone="muted">{t("hiddenFlag")}</AvPill>}
                   {!item.contentExists && <AvPill tone="muted">{t("goneFlag")}</AvPill>}
-                  <span className="ml-auto font-mono text-[0.6875rem] uppercase tracking-[0.08em] text-txt-muted">
+                  <span className="ml-auto font-mono text-11 uppercase tracking-caps text-txt-muted">
                     {t("ageDays", { count: ageInDays(item.firstReportedAt) })} ·{" "}
                     {formatAdminDate(item.lastReportedAt, { time: true })}
                   </span>
                 </div>
 
-                <p className="mb-3 whitespace-pre-wrap break-words text-[0.85rem] text-txt">
+                <p className="mb-3 whitespace-pre-wrap break-words text-14 text-txt">
                   {item.excerpt || t("noExcerpt")}
                 </p>
 
-                <div className="mb-3 flex flex-wrap items-center gap-x-4 gap-y-1 font-mono text-[0.6875rem] uppercase tracking-[0.08em] text-txt-muted">
+                <div className="mb-3 flex flex-wrap items-center gap-x-4 gap-y-1 font-mono text-11 uppercase tracking-caps text-txt-muted">
                   <span className="inline-flex items-center gap-1.5">
                     <Icon name="user" size={12} className="text-accent" />
                     {item.author.username ?? item.author.uuid ?? t("unknownAuthor")}
@@ -321,7 +321,7 @@ export function ModerationAdmin() {
             >
               {t("prev")}
             </Button>
-            <span className="font-mono text-[0.6875rem] uppercase tracking-[0.08em] text-txt-muted">
+            <span className="font-mono text-11 uppercase tracking-caps text-txt-muted">
               {t("pageOf", { from: offset + 1, to: Math.min(offset + PAGE, total), total })}
             </span>
             <Button
@@ -373,7 +373,7 @@ export function ModerationAdmin() {
                 onChange={(e) => setBanDays(e.target.value)}
               />
             </Field>
-            <label className="flex items-center gap-2 text-[0.8rem]">
+            <label className="flex items-center gap-2 text-13">
               <input
                 type="checkbox"
                 checked={permanent}

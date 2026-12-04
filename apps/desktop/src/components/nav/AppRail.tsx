@@ -141,7 +141,7 @@ function ChangelogRailButton({
       onClick={go}
     >
       {unreadCount > 0 && (
-        <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-accent px-1 text-[0.625rem] font-bold text-white">
+        <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-accent px-1 text-10 font-bold text-white">
           {unreadCount > 9 ? "9+" : unreadCount}
         </span>
       )}
@@ -222,7 +222,7 @@ export function AppRail() {
         onClick={() => go("logs")}
       >
         {errorCount > 0 && (
-          <span className="absolute -right-1 -top-1 flex h-4 w-4 items-center justify-center rounded-full bg-bad text-[0.625rem] font-bold text-white">
+          <span className="absolute -right-1 -top-1 flex h-4 w-4 items-center justify-center rounded-full bg-bad text-10 font-bold text-white">
             {errorCount > 9 ? "9+" : errorCount}
           </span>
         )}

@@ -26,7 +26,7 @@ export function MhToolTabs({ go, active, onOpenFavs, favCount = 0 }: { go?: (rou
         <span className="grid h-[1.625rem] w-[1.625rem] flex-none place-items-center border border-solid border-[color:var(--mh-line)] bg-[var(--mh-soft)] text-[color:var(--mh-bright)] cut-notch cut-edge-notch [--cut-e:6px] [--cut-line:var(--mh-line)]">
           <Icon name="skull" size={15} />
         </span>
-        <span className="font-display text-[0.9375rem]/none font-extrabold uppercase tracking-[0.03em] text-txt group-hover:text-[color:var(--mh-bright)] max-[640px]:hidden">
+        <span className="font-display text-15/none font-extrabold uppercase tracking-text text-txt group-hover:text-[color:var(--mh-bright)] max-[640px]:hidden">
           MH<em className="not-italic text-[color:var(--mh-bright)]">Wilds</em>
         </span>
       </button>
@@ -38,17 +38,17 @@ export function MhToolTabs({ go, active, onOpenFavs, favCount = 0 }: { go?: (rou
             role="tab"
             aria-selected={active === tab.key}
             onClick={() => go && go(tab.route)}
-            className={cn("inline-flex flex-none items-center gap-[0.4375rem] whitespace-nowrap border-0 border-b-2 border-solid border-transparent bg-transparent px-[0.9375rem] font-mono text-[0.78125rem]/none font-semibold tracking-[0.02em] transition-[color,border-color,background] duration-[140ms]", active === tab.key ? "border-b-[color:var(--mh-bright)] text-[color:var(--mh-bright)]" : "text-txt-muted hover:bg-panel hover:text-txt")}
+            className={cn("inline-flex flex-none items-center gap-[0.4375rem] whitespace-nowrap border-0 border-b-2 border-solid border-transparent bg-transparent px-[0.9375rem] font-mono text-13/none font-semibold tracking-text transition-[color,border-color,background] duration-[140ms]", active === tab.key ? "border-b-[color:var(--mh-bright)] text-[color:var(--mh-bright)]" : "text-txt-muted hover:bg-panel hover:text-txt")}
           >
             <Icon name={tab.icon} size={15} />
             {t(`tabs.${tab.labelKey}`)}
           </button>
         ))}
       </div>
-      <button type="button" onClick={onOpenFavs} title={t("favorites")} className={cn("relative ml-1.5 inline-flex h-8 flex-none items-center gap-[0.4375rem] self-center border border-solid bg-panel px-3 font-mono text-[0.75rem]/none font-semibold tracking-[0.02em] transition-[color,border-color] duration-[140ms]", favCount ? "border-[hsl(45_90%_60%/0.4)] text-[#ffcf5c]" : "border-line text-txt-muted hover:border-line-2 hover:text-txt")}>
+      <button type="button" onClick={onOpenFavs} title={t("favorites")} className={cn("relative ml-1.5 inline-flex h-8 flex-none items-center gap-[0.4375rem] self-center border border-solid bg-panel px-3 font-mono text-12/none font-semibold tracking-text transition-[color,border-color] duration-[140ms]", favCount ? "border-[hsl(45_90%_60%/0.4)] text-[#ffcf5c]" : "border-line text-txt-muted hover:border-line-2 hover:text-txt")}>
         <Icon name="star" size={15} />
         <span className="max-[640px]:hidden">{t("favorites")}</span>
-        {favCount > 0 && <span className="inline-grid h-[1.0625rem] min-w-[1.0625rem] place-items-center bg-[var(--mh)] px-1 font-mono text-[0.625rem]/none font-bold text-[#05130c] [border-radius:9px]">{favCount}</span>}
+        {favCount > 0 && <span className="inline-grid h-[1.0625rem] min-w-[1.0625rem] place-items-center bg-[var(--mh)] px-1 font-mono text-10/none font-bold text-[#05130c] [border-radius:9px]">{favCount}</span>}
       </button>
     </div>
   )

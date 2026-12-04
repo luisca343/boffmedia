@@ -125,11 +125,11 @@ export function BuilderDrawer({
       </div>
 
       <header className="flex flex-none items-center gap-3 px-3 pb-2">
-        <h2 className="m-0 text-[1.0625rem]/none tracking-[0.02em] text-[color:var(--mwp-cream)] [font-family:var(--mwf-disp)]">
+        <h2 className="m-0 text-18/none tracking-text text-[color:var(--mwp-cream)] [font-family:var(--mwf-disp)]">
           {title}
         </h2>
         {hint && (
-          <span className="truncate text-[0.625rem] text-[color:var(--mwp-cream-dim)]">{hint}</span>
+          <span className="truncate text-10 text-[color:var(--mwp-cream-dim)]">{hint}</span>
         )}
         <button
           type="button"
@@ -206,9 +206,9 @@ function EquipmentGrid({
           value={q}
           onChange={(e) => setQ(e.target.value)}
           placeholder={t("builder.searchItems")}
-          className="min-w-0 flex-1 border-2 border-[color:var(--mwp-nline)] bg-[color:var(--mwp-night-3)] px-2 py-1.5 text-[0.6875rem] text-[color:var(--mwp-cream)] [border-radius:var(--wob-sm)] focus:border-[color:var(--mwp-ink)] focus:outline-none"
+          className="min-w-0 flex-1 border-2 border-[color:var(--mwp-nline)] bg-[color:var(--mwp-night-3)] px-2 py-1.5 text-11 text-[color:var(--mwp-cream)] [border-radius:var(--wob-sm)] focus:border-[color:var(--mwp-ink)] focus:outline-none"
         />
-        <span className="whitespace-nowrap font-mono text-[0.625rem] text-[color:var(--mwp-cream-dim)]">
+        <span className="whitespace-nowrap font-mono text-10 text-[color:var(--mwp-cream-dim)]">
           {shown.length}/{items.length}
         </span>
       </div>
@@ -218,7 +218,7 @@ function EquipmentGrid({
           <button
             type="button"
             onClick={() => onEquip(slot, null)}
-            className={`flex h-[6.75rem] flex-col items-center justify-center gap-1 border-2 border-dashed p-1.5 text-[0.6875rem] font-bold transition-all [border-radius:var(--wob-sm)] ${
+            className={`flex h-[6.75rem] flex-col items-center justify-center gap-1 border-2 border-dashed p-1.5 text-11 font-bold transition-all [border-radius:var(--wob-sm)] ${
               current == null
                 ? "border-[color:var(--mwp-red)] bg-[color:var(--mwp-night-2)] text-[color:var(--mwp-cream)]"
                 : "border-[color:var(--mwp-nline)] text-[color:var(--mwp-cream-dim)] hover:border-[color:var(--mwp-ink)]"
@@ -250,7 +250,7 @@ function EquipmentGrid({
                 ) : (
                   <span className="h-[3.875rem]" />
                 )}
-                <span className="line-clamp-2 text-center text-[0.625rem]/[1.15] text-[color:var(--mwp-cream)]">
+                <span className="line-clamp-2 text-center text-10/[1.15] text-[color:var(--mwp-cream)]">
                   {String(item.name || item.id)}
                 </span>
               </button>
@@ -287,7 +287,7 @@ function PaletteGrid({
       <div className="flex flex-col gap-3">
         {groups.map((group) => (
           <div key={group.label} className="flex flex-col gap-1.5">
-            <div className="text-[0.625rem] font-bold uppercase tracking-[0.06em] text-[color:var(--mwp-cream-dim)]">
+            <div className="text-10 font-bold uppercase tracking-display text-[color:var(--mwp-cream-dim)]">
               {group.label}
             </div>
             <div className="grid grid-cols-[repeat(auto-fill,minmax(3.25rem,1fr))] gap-1.5">
@@ -300,7 +300,7 @@ function PaletteGrid({
                     size={40}
                     onClick={() => onChange(idx)}
                   />
-                  <span className="font-mono text-[0.5625rem] text-[color:var(--mwp-cream-dim)]">{idx}</span>
+                  <span className="font-mono text-9 text-[color:var(--mwp-cream-dim)]">{idx}</span>
                 </div>
               ))}
             </div>

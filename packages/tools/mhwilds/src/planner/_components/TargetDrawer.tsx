@@ -33,7 +33,7 @@ export function TargetDrawer({ onPick, onClose }: { onPick: (m: MhMonster) => vo
           <Spinner />
         </div>
       ) : list.length === 0 ? (
-        <Empty icon="search" title={t("build_planner.no_results")} lead={t("build_planner.target.drawerEmpty")} />
+        <Empty size="panel" icon="search" title={t("build_planner.no_results")} lead={t("build_planner.target.drawerEmpty")} />
       ) : (
         <div className="flex flex-col gap-1.5">
           {list.map((m) => {
@@ -49,14 +49,14 @@ export function TargetDrawer({ onPick, onClose }: { onPick: (m: MhMonster) => vo
                   <Icon name="skull" size={16} className="text-txt-muted" />
                 </span>
                 <span className="grid min-w-0 flex-1 gap-1">
-                  <span className="truncate font-display text-[0.875rem] leading-tight font-bold uppercase not-italic">{m.name}</span>
+                  <span className="truncate font-display text-14 leading-tight font-bold uppercase not-italic">{m.name}</span>
                   <span className="inline-flex items-center gap-1.5">
                     {weaks.length ? (
                       weaks.map((w) => (
                         <MhAttributeIcon key={w.id} type={w.element!} size={12} title={t(normalizeAttributeKey(w.element))} />
                       ))
                     ) : (
-                      <span className="font-mono text-[0.625rem] uppercase text-txt-dim">{t("build_planner.target.no_elem_weak")}</span>
+                      <span className="font-mono text-10 uppercase text-txt-dim">{t("build_planner.target.no_elem_weak")}</span>
                     )}
                   </span>
                 </span>

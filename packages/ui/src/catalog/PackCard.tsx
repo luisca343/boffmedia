@@ -131,7 +131,7 @@ export function PackCard({
       )}
       {ribbon != null && <span className="absolute left-0 top-0 flex gap-1.5 p-2">{ribbon}</span>}
       {artNote != null && !row && (
-        <span className="absolute bottom-2 left-2.5 font-mono text-[0.5625rem] uppercase tracking-[0.1em] text-txt-dim">
+        <span className="absolute bottom-2 left-2.5 font-mono text-9 uppercase tracking-caps text-txt-dim">
           {artNote}
         </span>
       )}
@@ -151,7 +151,7 @@ export function PackCard({
     ) : serverStatus != null ? (
       <div>{serverStatus}</div>
     ) : error != null ? (
-      <div className="truncate border border-solid border-bad/40 bg-bad-soft px-2.5 py-2 text-[0.6875rem] text-txt-muted">
+      <div className="truncate border border-solid border-bad/40 bg-bad-soft px-2.5 py-2 text-11 text-txt-muted">
         {error}
       </div>
     ) : null
@@ -160,14 +160,14 @@ export function PackCard({
     <div className="min-w-0 flex-1">
       <div
         className={cn(
-          "font-display font-extrabold italic uppercase leading-[1.02] tracking-[0.01em] text-txt",
-          row ? "truncate text-[1.0625rem]" : compact ? "line-clamp-2 text-[1.0625rem]" : "line-clamp-2 text-[1.1875rem]",
+          "font-display font-extrabold italic uppercase leading-[1.02] tracking-text text-txt",
+          row ? "truncate text-18" : compact ? "line-clamp-2 text-18" : "line-clamp-2 text-20",
         )}
       >
         {title}
       </div>
       {slug != null && (
-        <div className="mt-[3px] truncate font-mono text-[0.625rem] tracking-[0.06em] text-txt-dim">{slug}</div>
+        <div className="mt-[3px] truncate font-mono text-10 tracking-display text-txt-dim">{slug}</div>
       )}
     </div>
   )
@@ -176,7 +176,7 @@ export function PackCard({
     badges != null || footerMeta != null ? (
       <div
         className={cn(
-          "flex items-center gap-x-2.5 gap-y-1.5 font-mono text-[0.6875rem] text-txt-muted",
+          "flex items-center gap-x-2.5 gap-y-1.5 font-mono text-11 text-txt-muted",
           row ? "overflow-hidden whitespace-nowrap" : "flex-wrap border-t border-solid border-line pt-3",
         )}
       >
@@ -208,7 +208,7 @@ export function PackCard({
     "group flex overflow-hidden border border-solid border-line bg-panel transition-[border-color,transform,box-shadow] duration-[140ms]",
     SHELL[layout],
     onOpen &&
-      "cursor-pointer hover:-translate-y-[2px] hover:border-line-2 hover:shadow-[0_12px_28px_rgba(0,0,0,0.28)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-accent",
+      "cursor-pointer hover:-translate-y-[2px] hover:border-line-2 hover:shadow-[0_12px_28px_rgba(0,0,0,0.28)] focus-inset [--focus-line:var(--accent)]",
     className,
   )
 
@@ -236,7 +236,7 @@ export function PackCard({
           <div className="flex min-w-0 flex-1 flex-col gap-1.5">
             {titleNode}
             {summary != null && (
-              <div className="truncate text-[0.78125rem] leading-[1.4] text-txt-muted">{summary}</div>
+              <div className="truncate text-13 leading-[1.4] text-txt-muted">{summary}</div>
             )}
             {signal}
             {meta}
@@ -277,7 +277,7 @@ export function PackCard({
         </div>
 
         {summary != null && (
-          <div className="line-clamp-2 text-[0.84375rem] leading-[1.5] text-txt-muted">{summary}</div>
+          <div className="line-clamp-2 text-14 leading-[1.5] text-txt-muted">{summary}</div>
         )}
 
         {signal}

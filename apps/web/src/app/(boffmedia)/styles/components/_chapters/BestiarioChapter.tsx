@@ -206,7 +206,7 @@ export function BestiarioChapter() {
             {[rathalos, arkveld, anjanath, goreMagala].map((monster) => (
               <div key={monster.id} className="grid min-w-0 gap-2 border border-solid border-line bg-panel p-2">
                 <MonsterArt monster={monster} className="aspect-square h-auto min-h-0 w-full" fit="contain" alt={monster.name} />
-                <span className="font-mono text-[0.625rem] uppercase tracking-[0.08em] text-txt-muted">{monster.name}</span>
+                <span className="font-mono text-10 uppercase tracking-caps text-txt-muted">{monster.name}</span>
               </div>
             ))}
           </div>

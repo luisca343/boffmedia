@@ -17,10 +17,10 @@ function pagerItems(page: number, total: number): (number | "…")[] {
 
 const BTN = cn(
   "inline-grid place-items-center min-w-[2.125rem] h-[2.125rem] px-[0.375rem] cursor-pointer",
-  "font-mono text-[0.75rem] font-semibold leading-none text-txt-muted bg-panel border border-solid border-line",
+  "font-mono text-12 font-semibold leading-none text-txt-muted bg-panel border border-solid border-line",
   "transition-[color,border-color,background] duration-[140ms]",
   "disabled:opacity-35 disabled:cursor-not-allowed",
-  "focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent-line focus-visible:outline-offset-2",
+  "focus-ring",
 )
 
 export interface PaginationProps {
@@ -42,7 +42,7 @@ export function Pagination({ page, total, onChange, ariaLabel, className }: Pagi
       </button>
       {pagerItems(page, total).map((p, i) =>
         p === "…" ? (
-          <span key={"e" + i} aria-hidden="true" className="font-mono text-[0.75rem] font-semibold leading-none text-txt-dim px-1">
+          <span key={"e" + i} aria-hidden="true" className="font-mono text-12 font-semibold leading-none text-txt-dim px-1">
             …
           </span>
         ) : (
@@ -57,7 +57,7 @@ export function Pagination({ page, total, onChange, ariaLabel, className }: Pagi
                 // The kit's bottom-right chamfer, the same one Button carries.
                 // Not `.cut`, the slanted parallelogram: that leaves the current
                 // page as the one leaning box in the whole pager.
-                ? "bg-accent border-accent text-accent-ink cut-tag cut-tag-edge [--cut-line:var(--accent)] [--cut-tag:8px] focus-visible:shadow-[inset_0_0_0_2px_var(--naranja-ink)]"
+                ? "bg-accent border-accent text-accent-ink cut-tag cut-tag-edge [--cut-line:var(--accent)] [--cut-tag:8px] focus-inset [--focus-line:var(--naranja-ink)]"
                 : "hover:enabled:text-txt hover:enabled:border-line-2",
             )}
           >

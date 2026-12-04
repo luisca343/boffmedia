@@ -109,15 +109,15 @@ export function BattleConnectionState({
 
         <Spinner size={26} />
 
-        <p role="status" className="m-0 font-display text-[0.9375rem]/[1.3] font-bold not-italic uppercase tracking-[0.03em] text-txt">
+        <p role="status" className="m-0 font-display text-15/[1.3] font-bold not-italic uppercase tracking-text text-txt">
           {message}
         </p>
 
-        {detail && <p className="m-0 font-mono text-[0.6875rem] leading-[1.45] text-warn">{detail}</p>}
+        {detail && <p className="m-0 font-mono text-11 leading-[1.45] text-warn">{detail}</p>}
 
         {/* Twenty seconds in, silence stops being reassuring. */}
         {slow && (
-          <p className="m-0 font-body text-[0.78125rem] leading-[1.45] text-txt-muted">{t('hub.conn.slow')}</p>
+          <p className="m-0 font-body text-13 leading-[1.45] text-txt-muted">{t('hub.conn.slow')}</p>
         )}
 
         {children}

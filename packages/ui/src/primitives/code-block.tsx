@@ -42,7 +42,7 @@ export function CodeBlock({ lines, label, copyText, scan = false, tone, actions,
       {(label || copyText != null) && (
         <div className="flex items-center gap-2 py-2 px-3 border-b border-solid border-[color-mix(in_srgb,var(--line-2)_60%,transparent)] bg-[color-mix(in_srgb,var(--panel)_40%,transparent)]">
           {label && (
-            <span className="inline-flex items-center gap-[0.375rem] font-mono text-[0.625rem] font-semibold leading-none uppercase tracking-[0.12em] text-txt-muted">
+            <span className="inline-flex items-center gap-[0.375rem] font-mono text-10 font-semibold leading-none uppercase tracking-caps-wide text-txt-muted">
               <Icon name="code" size={13} />
               {label}
             </span>
@@ -54,15 +54,15 @@ export function CodeBlock({ lines, label, copyText, scan = false, tone, actions,
             onClick={copy}
             aria-label={t("copyCode")}
             className={cn(
-              "inline-flex items-center gap-[0.3125rem] font-mono text-[0.6875rem] font-semibold leading-none tracking-[0.04em] cursor-pointer",
+              "inline-flex items-center gap-[0.3125rem] font-mono text-11 font-semibold leading-none tracking-display cursor-pointer",
               "cut-frame [--cut:4px] [--cut-w:1px] py-[0.4375rem] px-[0.625rem]",
               // The header sits on a translucent panel wash over --bg-deep.
               "[--cut-fill:color-mix(in_srgb,var(--panel)_40%,var(--bg-deep))]",
-              "transition-[color] duration-[140ms] outline-none focus-visible:[--cut-w:2px] focus-visible:text-txt",
+              "transition-[color] duration-[140ms] focus-cut focus-visible:text-txt",
               "after:transition-[background] after:duration-[140ms]",
               ok
                 ? "text-ok [--cut-line:color-mix(in_srgb,var(--ok)_50%,var(--bg-deep))]"
-                : "text-txt-muted [--cut-line:var(--line-2)] hover:text-txt hover:[--cut-line:var(--muted)] focus-visible:[--cut-line:var(--accent-bright)]",
+                : "text-txt-muted [--cut-line:var(--line-2)] hover:text-txt hover:[--cut-line:var(--muted)]",
             )}
           >
             <Icon name={ok ? "check" : "copy"} size={14} />
@@ -72,7 +72,7 @@ export function CodeBlock({ lines, label, copyText, scan = false, tone, actions,
       )}
       <div
         className={cn(
-          "relative py-4 px-[1.125rem] font-mono text-[1.125rem] font-bold leading-[1.7] tracking-[0.18em] break-all",
+          "relative py-4 px-[1.125rem] font-mono text-18 font-bold leading-[1.7] tracking-spread break-all",
           tone === "accent" ? "text-accent-bright" : "text-txt",
         )}
       >

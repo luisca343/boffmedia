@@ -35,7 +35,7 @@ export function SrtWheelPreview({ participants, weighted = false, size = "defaul
       <div className={cn("mx-auto w-full", SRT_WHEEL_SIZES[size])} aria-hidden>
         <SrtWheelSvg segments={segments} showLabels={showLabels} />
         {!showLabels && (
-          <p className="mt-2 text-center font-mono text-[0.6875rem] text-txt-muted">
+          <p className="mt-2 text-center font-mono text-11 text-txt-muted">
             {t("labelsHidden", { n: segments.length })}
           </p>
         )}

@@ -41,7 +41,7 @@ export function FlyHud({
         <div className="absolute -translate-x-1/2 -translate-y-1/2 w-[1.5px] h-3 bg-white/70" />
         <div className="absolute -translate-x-1/2 -translate-y-1/2 w-3 h-[1.5px] bg-white/70" />
       </div>
-      <div className="pointer-events-none absolute left-2.5 top-2.5 grid gap-[3px] max-w-[280px] py-1.5 px-2.5 bg-[color-mix(in_srgb,var(--panel)_70%,transparent)] border border-line font-mono text-[10px] leading-tight">
+      <div className="pointer-events-none absolute left-2.5 top-2.5 grid gap-[3px] max-w-[280px] py-1.5 px-2.5 bg-[color-mix(in_srgb,var(--panel)_70%,transparent)] border border-line font-mono text-10 leading-tight">
         <span ref={hud.pos} className="text-txt">
           0.0 / 0.0 / 0.0
         </span>
@@ -55,8 +55,8 @@ export function FlyHud({
       {!locked && (
         <div className="pointer-events-none absolute inset-0 grid place-items-center">
           <div className="grid gap-1 text-center py-3 px-4 bg-[color-mix(in_srgb,var(--panel)_85%,transparent)] border border-line">
-            <span className="font-mono text-[12px] text-txt">{labels.clickToStart}</span>
-            <span className="font-mono text-[10px] text-txt-dim">{labels.controlsHint}</span>
+            <span className="font-mono text-12 text-txt">{labels.clickToStart}</span>
+            <span className="font-mono text-10 text-txt-dim">{labels.controlsHint}</span>
           </div>
         </div>
       )}

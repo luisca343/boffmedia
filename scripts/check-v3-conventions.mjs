@@ -226,6 +226,63 @@ function checkCutBorder(file, line, i) {
 
 const violations = [];
 
+// Keyboard focus on clipped controls. A `clip-path` removes an element's outline
+// together with the corner it cuts, so a focusable `cut-*` element with no focus
+// recipe shows NOTHING when tabbed to — the 2026-12 audit found nine of them in
+// the kit and the site chrome. The recipes live in @boffmedia/tailwind-config
+// (`focus-ring` / `focus-inset` / `focus-edge` / `focus-cut`).
+//
+// Scans each opening tag of a focusable element (`<button>`, `<a>`, `<Link>`, or
+// anything with role="button" / tabIndex) as a unit, so a className split
+// across lines is still one tag. Only LITERAL class strings are read: a shape
+// that arrives through a constant (`cn(BTN_BASE, …)`) is invisible here, which
+// keeps the guard silent rather than wrong. Any `focus-visible:` utility counts
+// as a deliberate treatment — a tool with its own skin (mewgenics' red ring)
+// is not forced onto the kit's recipes. Escape hatch: a `v3-focus-ok` comment
+// inside the tag.
+const CLIP_CLASS = /^(?:[\w-]+:)*cut(?:-frame|-tag|-corner|-seal|-slant-[lr]|-bl|-notch)?$/;
+const FOCUS_CLASS = /^(?:focus-(?:ring|inset|edge|cut)|(?:[\w&[\]-]+:)*focus-visible:.+|has-\[:focus-visible\]:.+)$/;
+const FOCUSABLE_OPEN = /<(?:button|a|Link)(?=[\s>])|<[A-Za-z][\w.]*(?=[^>]*\b(?:role="button"|tabIndex=))/g;
+
+/** The text of a JSX opening tag starting at `from`, ending at the `>` that is
+ *  not inside a string, a template literal or a `{…}` expression. */
+function openingTag(src, from) {
+  let depth = 0;
+  let quote = null;
+  for (let i = from + 1; i < src.length; i++) {
+    const c = src[i];
+    if (quote) {
+      if (c === "\\") i++;
+      else if (c === quote) quote = null;
+      continue;
+    }
+    if (c === '"' || c === "'" || c === "`") quote = c;
+    else if (c === "{") depth++;
+    else if (c === "}") depth--;
+    else if (c === ">" && depth === 0) return src.slice(from, i + 1);
+  }
+  return "";
+}
+
+function checkClippedFocus(file, src) {
+  for (const m of src.matchAll(FOCUSABLE_OPEN)) {
+    const tag = openingTag(src, m.index);
+    // tabIndex={-1} is a programmatic focus target (a dialog panel), never a Tab stop.
+    if (!tag || tag.includes("v3-focus-ok") || /tabIndex=\{-1\}/.test(tag)) continue;
+    const classes = [...tag.matchAll(/"([^"]*)"|`([^`]*)`/g)].flatMap((q) => (q[1] ?? q[2]).split(/\s+/));
+    if (!classes.some((c) => CLIP_CLASS.test(c))) continue;
+    if (classes.some((c) => FOCUS_CLASS.test(c))) continue;
+    const line = src.slice(0, m.index).split("\n").length;
+    violations.push(
+      `${file}:${line}  clipped focusable element with no focus recipe — the clip-path removes the outline; add \`focus-edge\` (bordered cut-*), \`focus-cut\` (.cut-frame) or \`focus-inset\``,
+    );
+  }
+}
+
+// The kit and the tool packages are Boffmedia too: they are where most clipped
+// controls are born, so the focus rule reads them as well as the app roots.
+const FOCUS_ROOTS = [...BM_ROOTS, "packages/ui/src", "packages/tools"];
+
 function checkCalc(file, line, i) {
   if (line.includes("calc(") && UNSPACED_CALC.test(line)) {
     violations.push(`${file}:${i + 1}  unspaced calc() — add spaces (\`_-_\`/\`_+_\`); unspaced +/- is invalid CSS and silently dropped`);
@@ -244,6 +301,11 @@ for (const file of listFiles(BM_ROOTS)) {
       }
     }
   });
+}
+
+for (const file of listFiles(FOCUS_ROOTS)) {
+  if (!file.endsWith(".tsx")) continue;
+  checkClippedFocus(file, readFileSync(file, "utf8"));
 }
 
 const crossDsSeen = {};
@@ -319,10 +381,24 @@ for (const [file, allowed] of Object.entries(ORPHAN_LEGACY_BASELINE)) {
   }
 }
 
+// Boffmedia reached zero legacy shadcn imports on 2026-12-04 (phase 4 of the design-system
+// consolidation), so this one is absolute, not a ratchet: Boffmedia code and the shared
+// packages render @boffmedia/ui. `components/ui/navigation` etc. are not the legacy layer.
+const LEGACY_PRIMITIVES = ["apps/web/src/components/ui/primitives/"];
+
+for (const file of listFiles([...BM_ROOTS, "packages"])) {
+  readFileSync(file, "utf8").split("\n").forEach((line, i) => {
+    if (IS_COMMENT.test(line)) return;
+    if (importLandsIn(file, line, LEGACY_PRIMITIVES)) {
+      violations.push(`${file}:${i + 1}  legacy shadcn primitive in Boffmedia — use the @boffmedia/ui equivalent`);
+    }
+  });
+}
+
 if (violations.length) {
   console.error(`\n✗ v3 convention check failed (${violations.length}):\n`);
   for (const v of violations) console.error("  " + v);
   console.error("");
   process.exit(1);
 }
-console.log("✓ v3 conventions: Boffmedia (calc / clip-path) + SmartRotom (cross-DS / dynamic classes) + orphan zones (legacy shadcn ratchet)");
+console.log("✓ v3 conventions: Boffmedia (calc / clip-path / clipped focus) + SmartRotom (cross-DS / dynamic classes) + orphan zones (legacy shadcn ratchet) + no legacy primitives in Boffmedia");

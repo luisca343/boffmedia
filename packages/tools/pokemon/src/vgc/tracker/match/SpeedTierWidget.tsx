@@ -92,14 +92,14 @@ export function SpeedTierWidget({ slots, regulationId, teamPreset }: Props) {
   return (
     <div className="overflow-hidden border border-solid border-line bg-panel">
       <div className="flex items-center justify-between border-b border-solid border-line px-3 py-[0.375rem]">
-        <span className="font-mono text-[0.625rem] font-semibold uppercase tracking-[0.1em] text-txt-muted">{t('speedWidget.label')}</span>
+        <span className="font-mono text-10 font-semibold uppercase tracking-caps text-txt-muted">{t('speedWidget.label')}</span>
       </div>
 
       {/* Modifiers */}
       <div className="flex gap-1 border-b border-solid border-line px-3 py-[0.375rem]">
         <SpeedFlagChips
           className="flex gap-1"
-          buttonClassName="text-[0.625rem] px-[0.375rem] py-[2px] font-mono border border-solid transition-colors"
+          buttonClassName="text-10 px-[0.375rem] py-[2px] font-mono border border-solid transition-colors"
           inactiveClassName="bg-base text-txt-muted hover:text-txt border-line-2"
           chips={[
             { key: 'tailwind', label: tMods('tailwindShort'), title: tMods('tailwind'), active: tailwind, activeClass: 'bg-signal-soft text-signal border-[color-mix(in_srgb,var(--info)_50%,transparent)]' },
@@ -116,7 +116,7 @@ export function SpeedTierWidget({ slots, regulationId, teamPreset }: Props) {
 
       {/* Opponent speed input */}
       <div className="border-b border-solid border-line px-3 py-[0.375rem]">
-        <label className="mb-1 block font-mono text-[0.625rem] font-semibold uppercase tracking-[0.1em] text-txt-muted">{t('speedWidget.opponentSpeed')}</label>
+        <label className="mb-1 block font-mono text-10 font-semibold uppercase tracking-caps text-txt-muted">{t('speedWidget.opponentSpeed')}</label>
         <input
           type="number"
           min="0"
@@ -124,11 +124,11 @@ export function SpeedTierWidget({ slots, regulationId, teamPreset }: Props) {
           value={opponentBaseSpeed}
           onChange={(e) => setOpponentBaseSpeed(e.target.value === '' ? '' : parseInt(e.target.value, 10))}
           placeholder={t('speedWidget.opponentSpeedPlaceholder')}
-          className="w-full border border-solid border-line-2 bg-base px-2 py-1 font-mono text-[0.75rem] text-txt outline-none transition-[border-color] placeholder:text-txt-dim focus:border-accent"
+          className="w-full border border-solid border-line-2 bg-base px-2 py-1 font-mono text-12 text-txt outline-none transition-[border-color] placeholder:text-txt-dim focus:border-accent"
         />
       </div>
 
-      <div className="border-b border-solid border-line px-3 py-1 font-mono text-[0.625rem] text-txt-dim">{t('speedWidget.presetHint')}</div>
+      <div className="border-b border-solid border-line px-3 py-1 font-mono text-10 text-txt-dim">{t('speedWidget.presetHint')}</div>
 
       {/* Rows */}
       {rows.map((row, i) => {
@@ -149,30 +149,30 @@ export function SpeedTierWidget({ slots, regulationId, teamPreset }: Props) {
               <img src={spriteUrl(row.name)} alt="" className="relative h-6 w-6 shrink-0 object-contain" onError={handleSpriteError} />
               <div className="relative min-w-0 flex-1">
                 <div className="flex min-w-0 items-center gap-[0.375rem]">
-                  <span className={cn('truncate text-[0.75rem]', nameColor)}>{row.name}</span>
-                  <span className="shrink-0 border border-solid border-line-2 bg-base px-1 py-px font-mono text-[0.5625rem] text-txt-muted">
+                  <span className={cn('truncate text-12', nameColor)}>{row.name}</span>
+                  <span className="shrink-0 border border-solid border-line-2 bg-base px-1 py-px font-mono text-9 text-txt-muted">
                     {row.evs}/{row.nature === 1.1 ? '+' : 'N'}
                   </span>
                 </div>
               </div>
-              <span className="relative shrink-0 text-right font-mono text-[0.5625rem] leading-[1.15] tabular-nums text-txt-dim">
-                <span className="block text-[0.5rem] uppercase tracking-[0.08em]">{t('speedWidget.baseShort')}</span>
+              <span className="relative shrink-0 text-right font-mono text-9 leading-[1.15] tabular-nums text-txt-dim">
+                <span className="block text-8 uppercase tracking-caps">{t('speedWidget.baseShort')}</span>
                 <span className="text-txt-muted">{row.baseSpe}</span>
               </span>
               {row.realSpeed !== null && (
-                <span className="relative shrink-0 text-right font-mono text-[0.5625rem] leading-[1.15] tabular-nums text-signal">
-                  <span className="block text-[0.5rem] uppercase tracking-[0.08em]">{t('speedWidget.realShort')}</span>
+                <span className="relative shrink-0 text-right font-mono text-9 leading-[1.15] tabular-nums text-signal">
+                  <span className="block text-8 uppercase tracking-caps">{t('speedWidget.realShort')}</span>
                   {row.realSpeed}
                 </span>
               )}
-              <span className="relative shrink-0 text-right font-mono text-[0.75rem] leading-[1.15] tabular-nums text-txt">
-                <span className="block text-[0.5rem] uppercase tracking-[0.08em] text-txt-dim">
+              <span className="relative shrink-0 text-right font-mono text-12 leading-[1.15] tabular-nums text-txt">
+                <span className="block text-8 uppercase tracking-caps text-txt-dim">
                   {row.realSpeed !== null ? t('speedWidget.currentShort') : t('speedWidget.calculatedShort')}
                 </span>
                 {row.effective}
               </span>
               {opponentSpeed !== null && (
-                <span className={cn('relative shrink-0 font-mono text-[0.625rem] tabular-nums', comparisonColor)}>
+                <span className={cn('relative shrink-0 font-mono text-10 tabular-nums', comparisonColor)}>
                   {comparisonResult === 'faster' ? '+' : comparisonResult === 'tie' ? '=' : ''}
                   {opponentSpeed}
                 </span>
@@ -198,7 +198,7 @@ export function SpeedTierWidget({ slots, regulationId, teamPreset }: Props) {
                       });
                     }}
                     className={cn(
-                      'border border-solid px-2 py-[2px] font-mono text-[0.625rem] transition-colors',
+                      'border border-solid px-2 py-[2px] font-mono text-10 transition-colors',
                       !row.hasPresetOverride
                         ? 'border-signal bg-signal-soft text-signal'
                         : 'border-line-2 bg-panel text-txt-muted hover:text-txt',
@@ -216,7 +216,7 @@ export function SpeedTierWidget({ slots, regulationId, teamPreset }: Props) {
                       setSlotNatures({ ...slotNatures, [row.slotIndex]: preset.nature });
                     }}
                     className={cn(
-                      'border border-solid px-2 py-[2px] font-mono text-[0.625rem] transition-colors',
+                      'border border-solid px-2 py-[2px] font-mono text-10 transition-colors',
                       row.hasPresetOverride && row.evs === preset.evs && row.nature === preset.nature
                         ? 'border-accent-line bg-accent-soft text-accent-bright'
                         : 'border-line-2 bg-panel text-txt-muted hover:text-txt',

@@ -69,7 +69,7 @@ function MoveList({
             onClick={() => onPick(i)}
             style={cssVars({ "--cxc": color })}
             className={cn(
-              "cut-tag cut-tag-edge [--cut-tag:7px] flex w-full items-center gap-[0.625rem] border border-solid border-line bg-base px-3 py-2 text-left font-body text-[0.8125rem]/none text-txt",
+              "cut-tag cut-tag-edge [--cut-tag:7px] flex w-full items-center gap-[0.625rem] border border-solid border-line bg-base px-3 py-2 text-left font-body text-13/none text-txt focus-edge",
               "transition-[border-color,background] duration-[140ms] hover:border-line-2 hover:bg-panel-2",
               "aria-pressed:border-[var(--cxc)] aria-pressed:bg-[color-mix(in_srgb,var(--cxc)_8%,var(--bg))]",
               reversed && "flex-row-reverse text-right",
@@ -77,7 +77,7 @@ function MoveList({
           >
             <span className="min-w-0 flex-1 truncate">{m.name || emptyLabel}</span>
             <span
-              className={cn("whitespace-nowrap font-mono text-[0.75rem]/none font-semibold", reversed ? "mr-auto" : "ml-auto")}
+              className={cn("whitespace-nowrap font-mono text-12/none font-semibold", reversed ? "mr-auto" : "ml-auto")}
               style={{ color: damageColor(tone) }}
             >
               {r && r.max > 0 ? `${r.minPct.toFixed(1)}–${r.maxPct.toFixed(1)}%` : m.name ? "0%" : ""}
@@ -150,19 +150,19 @@ export function VersusStrip({ poke1, poke2, field, useChampions, sel, setSel }: 
       >
         {res && move && move.name ? (
           <>
-            <span className="font-mono text-[0.625rem]/none font-semibold uppercase tracking-[0.14em] text-txt-dim">
+            <span className="font-mono text-10/none font-semibold uppercase tracking-caps-wide text-txt-dim">
               {atkName} · {move.name}
             </span>
             <KoVerdict text={koText} tone={KO_TONE[koKey]} />
-            <span className="font-mono text-[0.9375rem]/none font-bold" style={{ color: damageColor(damageTone(res.maxPct)) }}>
+            <span className="font-mono text-15/none font-bold" style={{ color: damageColor(damageTone(res.maxPct)) }}>
               {res.min}–{res.max} {t("panel.hpLabel")} · {res.minPct.toFixed(1)}–{res.maxPct.toFixed(1)}%
             </span>
             <DamageBar minPct={res.minPct} maxPct={res.maxPct} tone={damageTone(res.maxPct)} />
-            <span className="max-w-[40ch] break-words font-mono text-[0.75rem]/[1.5] text-txt-muted">{res.desc}</span>
+            <span className="max-w-[40ch] break-words font-mono text-12/[1.5] text-txt-muted">{res.desc}</span>
             <CopyButton text={res.desc} label={t("saved.copy")} copiedLabel={t("saved.copied")} />
           </>
         ) : (
-          <span className="font-body text-[0.8125rem]/[1.5] text-txt-dim">{t("ui.verdictEmpty")}</span>
+          <span className="font-body text-13/[1.5] text-txt-dim">{t("ui.verdictEmpty")}</span>
         )}
       </div>
 

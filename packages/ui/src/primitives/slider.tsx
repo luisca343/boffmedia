@@ -43,7 +43,7 @@ export function Slider({
       )}
     >
       {label && (
-        <span className="col-span-full font-mono text-[0.6875rem] font-semibold leading-none uppercase tracking-[0.12em] text-txt-muted">
+        <span className="col-span-full font-mono text-11 font-semibold leading-none uppercase tracking-caps-wide text-txt-muted">
           {label}
         </span>
       )}
@@ -64,7 +64,7 @@ export function Slider({
         className={cn(
           "appearance-none w-full h-2 m-0 cursor-pointer border border-solid border-line",
           "[background:linear-gradient(90deg,var(--accent)_var(--p,50%),var(--panel-2)_var(--p,50%))]",
-          "focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent-line focus-visible:outline-offset-[3px]",
+          "focus-ring",
           "[&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:w-[1.125rem] [&::-webkit-slider-thumb]:h-[1.125rem]",
           "[&::-webkit-slider-thumb]:bg-accent [&::-webkit-slider-thumb]:border-0 [&::-webkit-slider-thumb]:transition-colors",
           "[&::-webkit-slider-thumb]:cut [--cut:4px]",
@@ -72,7 +72,7 @@ export function Slider({
           "[&::-moz-range-thumb]:w-[1.125rem] [&::-moz-range-thumb]:h-[1.125rem] [&::-moz-range-thumb]:bg-accent [&::-moz-range-thumb]:border-0 [&::-moz-range-thumb]:rounded-none",
         )}
       />
-      <output className="font-mono text-[0.8125rem] font-semibold leading-none text-accent min-w-[2.875rem] text-right">
+      <output className="font-mono text-13 font-semibold leading-none text-accent min-w-[2.875rem] text-right">
         {val}
         {unit}
       </output>

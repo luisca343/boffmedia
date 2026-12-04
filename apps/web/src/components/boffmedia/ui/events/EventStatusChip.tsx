@@ -21,9 +21,9 @@ export function EventStatusChip({ status, label, lg, className }: EventStatusChi
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-[0.4375rem] border border-solid font-mono font-bold uppercase tracking-[0.12em]",
+        "inline-flex items-center gap-[0.4375rem] border border-solid font-mono font-bold uppercase tracking-caps-wide",
         "cut cut-edge-slant [--cut:4px]",
-        lg ? "px-[0.8125rem] py-2 text-[0.6875rem]/none" : "px-2.5 py-1.5 text-[0.625rem]/none",
+        lg ? "px-[0.8125rem] py-2 text-11/none" : "px-2.5 py-1.5 text-10/none",
         TONE[status],
         className,
       )}

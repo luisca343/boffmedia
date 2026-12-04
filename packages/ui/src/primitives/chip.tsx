@@ -9,7 +9,7 @@ import { Icon } from "./icon"
 // the corner with nothing drawing its diagonal.
 const BASE = cn(
   "inline-flex items-center gap-2 whitespace-nowrap border border-solid px-3 py-[0.4375rem]",
-  "font-mono text-[0.6875rem] font-semibold uppercase leading-none tracking-[0.1em]",
+  "font-mono text-11 font-semibold uppercase leading-none tracking-caps",
   "cut-tag cut-tag-edge",
   "transition-[color,border-color,background] duration-[140ms]",
 )
@@ -17,7 +17,7 @@ const BASE = cn(
 // The `.cut-tag` clip takes a CSS outline away with the corner, so keyboard
 // focus is drawn the way Input draws it: the border and the chamfer stroke
 // both switch to the accent.
-const FOCUS = "outline-none focus-visible:border-accent focus-visible:[--cut-line:var(--accent)] focus-visible:text-txt"
+const FOCUS = "focus-edge focus-visible:text-txt"
 
 export interface ChipProps {
   children: React.ReactNode

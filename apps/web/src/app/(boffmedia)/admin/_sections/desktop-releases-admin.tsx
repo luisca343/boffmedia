@@ -294,7 +294,7 @@ export function DesktopReleasesAdmin() {
                 accept=".msi,.exe,.zip,.tar.gz,.AppImage.tar.gz,.app.tar.gz"
                 disabled={uploading}
                 onChange={(event) => setArtifact(event.target.files?.[0] ?? null)}
-                className="block w-full cursor-pointer border border-line-2 bg-base px-3 py-2 text-[0.8125rem] text-txt file:mr-3 file:border-0 file:bg-accent-soft file:px-3 file:py-1.5 file:font-mono file:text-[0.625rem] file:font-bold file:uppercase file:text-accent"
+                className="block w-full cursor-pointer border border-line-2 bg-base px-3 py-2 text-13 text-txt file:mr-3 file:border-0 file:bg-accent-soft file:px-3 file:py-1.5 file:font-mono file:text-10 file:font-bold file:uppercase file:text-accent"
               />
             </Field>
 
@@ -304,7 +304,7 @@ export function DesktopReleasesAdmin() {
                 accept=".sig,.txt"
                 disabled={uploading}
                 onChange={(event) => setSignatureFile(event.target.files?.[0] ?? null)}
-                className="block w-full cursor-pointer border border-line-2 bg-base px-3 py-2 text-[0.8125rem] text-txt file:mr-3 file:border-0 file:bg-accent-soft file:px-3 file:py-1.5 file:font-mono file:text-[0.625rem] file:font-bold file:uppercase file:text-accent"
+                className="block w-full cursor-pointer border border-line-2 bg-base px-3 py-2 text-13 text-txt file:mr-3 file:border-0 file:bg-accent-soft file:px-3 file:py-1.5 file:font-mono file:text-10 file:font-bold file:uppercase file:text-accent"
               />
             </Field>
 
@@ -313,7 +313,7 @@ export function DesktopReleasesAdmin() {
             </Field>
 
             <div className="flex items-center justify-between gap-3 border-t border-line pt-4">
-              <span className="font-mono text-[0.625rem] uppercase tracking-[0.08em] text-txt-dim">
+              <span className="font-mono text-10 uppercase tracking-caps text-txt-dim">
                 {t("draftNotice")}
               </span>
               <Button type="submit" variant="pri" icon="upload" loading={uploading}>
@@ -333,7 +333,7 @@ export function DesktopReleasesAdmin() {
               <Spinner size={30} className="text-accent" />
             </div>
           ) : rows.length === 0 ? (
-            <Empty icon="download" title={t("emptyTitle")} lead={t("emptyLead")} />
+            <Empty size="panel" icon="download" title={t("emptyTitle")} lead={t("emptyLead")} />
           ) : (
             <div className="flex flex-col gap-2">
               {rows.map((release) => {

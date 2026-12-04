@@ -304,8 +304,8 @@ export function TrackerSessionView({ sessionId }: Props) {
                       <TrSprite key={s.slotIndex} name={s.speciesName} size={26} />
                     ))}
                   </span>
-                  <span className="flex-1 truncate font-display text-[0.8125rem] font-bold uppercase tracking-[0.03em]">{p.name}</span>
-                  {active && <span className="font-mono text-[0.625rem] text-accent-bright">{t("preset.currentTag")}</span>}
+                  <span className="flex-1 truncate font-display text-13 font-bold uppercase tracking-text">{p.name}</span>
+                  {active && <span className="font-mono text-10 text-accent-bright">{t("preset.currentTag")}</span>}
                 </button>
               )
             })}
@@ -365,7 +365,7 @@ function RoundBtn({ on, onClick, children }: { on: boolean; onClick: () => void;
     <button
       type="button"
       onClick={onClick}
-      className={cn("cut-tag cut-tag-edge [--cut-tag:6px] ", "border border-solid px-[0.625rem] py-[0.375rem] font-mono text-[0.625rem] font-semibold uppercase leading-none tracking-[0.06em] transition-[color,background,border-color]",
+      className={cn("cut-tag cut-tag-edge [--cut-tag:6px]  focus-edge", "border border-solid px-[0.625rem] py-[0.375rem] font-mono text-10 font-semibold uppercase leading-none tracking-display transition-[color,background,border-color]",
         on ? "border-accent bg-accent text-accent-ink" : "border-line-2 bg-base text-txt-muted hover:text-txt",
       )}
     >

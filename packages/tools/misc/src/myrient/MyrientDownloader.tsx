@@ -84,7 +84,7 @@ function DownloadProgressPanel({
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-col gap-1.5">
-        <div className="flex items-center justify-between gap-3 text-[0.8125rem]">
+        <div className="flex items-center justify-between gap-3 text-13">
           <span className="font-medium text-txt">{headline}</span>
           <div className="flex items-center gap-3">
             <span className="font-mono text-txt-muted">{pct}%</span>
@@ -119,7 +119,7 @@ function DownloadProgressPanel({
       {running && Object.keys(live).length > 0 && (
         <div className="flex flex-col gap-1">
           {Object.entries(live).map(([filename, v]) => (
-            <div key={filename} className="flex items-center gap-2 text-[0.6875rem]">
+            <div key={filename} className="flex items-center gap-2 text-11">
               <Icon
                 name={isQuiet(v) ? "alert" : "download"}
                 size={12}
@@ -140,7 +140,7 @@ function DownloadProgressPanel({
         </div>
       )}
 
-      <div className="flex flex-wrap gap-2 font-mono text-[0.625rem] font-semibold uppercase tracking-[0.06em]">
+      <div className="flex flex-wrap gap-2 font-mono text-10 font-semibold uppercase tracking-display">
         {counts.downloaded > 0 && <span className="border border-transparent bg-ok-soft px-2 py-1 text-ok">{t("countDownloaded", { n: counts.downloaded })}</span>}
         {counts.skipped > 0 && <span className="border border-transparent bg-warn-soft px-2 py-1 text-warn">{t("countSkipped", { n: counts.skipped })}</span>}
         {counts.failed > 0 && <span className="border border-transparent bg-bad-soft px-2 py-1 text-bad">{t("countFailed", { n: counts.failed })}</span>}
@@ -153,11 +153,11 @@ function DownloadProgressPanel({
       {/* What makes a stall recoverable instead of mysterious: nothing
           half-written was kept, so re-selecting the file simply works. */}
       {!running && (counts.stalled > 0 || counts.cancelled > 0) && (
-        <p className="text-[0.6875rem] text-txt-muted">{t("partialsDiscarded")}</p>
+        <p className="text-11 text-txt-muted">{t("partialsDiscarded")}</p>
       )}
-      {progress.errorMsg && <p className="text-[0.6875rem] text-bad">{progress.errorMsg}</p>}
+      {progress.errorMsg && <p className="text-11 text-bad">{progress.errorMsg}</p>}
 
-      <button onClick={() => setShowFiles((v) => !v)} className="flex items-center gap-1.5 self-start font-mono text-[0.6875rem] uppercase tracking-[0.06em] text-txt-muted transition-colors hover:text-txt">
+      <button onClick={() => setShowFiles((v) => !v)} className="flex items-center gap-1.5 self-start font-mono text-11 uppercase tracking-display text-txt-muted transition-colors hover:text-txt">
         <Icon name={showFiles ? "chevronDown" : "chevronRight"} size={14} />
         {showFiles ? t("hideFilesN", { n: files.length }) : t("showFilesN", { n: files.length })}
       </button>
@@ -166,9 +166,9 @@ function DownloadProgressPanel({
           {files.map((f) => (
             <div key={f.filename} className="flex items-center gap-2 border-b border-[color-mix(in_srgb,var(--line)_55%,transparent)] px-3 py-2 last:border-b-0">
               <MyStatusIcon status={f.status} />
-              <span className="min-w-0 flex-1 truncate text-[0.75rem] text-txt" title={f.filename}>{f.filename}</span>
-              {f.size && <span className="shrink-0 font-mono text-[0.6875rem] text-txt-dim">{f.size}</span>}
-              {f.error && <span className="max-w-[8.75rem] shrink-0 truncate text-[0.6875rem] text-bad" title={f.error}>{f.error}</span>}
+              <span className="min-w-0 flex-1 truncate text-12 text-txt" title={f.filename}>{f.filename}</span>
+              {f.size && <span className="shrink-0 font-mono text-11 text-txt-dim">{f.size}</span>}
+              {f.error && <span className="max-w-[8.75rem] shrink-0 truncate text-11 text-bad" title={f.error}>{f.error}</span>}
             </div>
           ))}
         </div>
@@ -550,19 +550,19 @@ export function MyrientDownloader() {
       {/* console filter */}
       <div className="mb-[0.875rem] flex flex-col gap-[0.625rem]">
         <div className="flex items-center gap-[0.5rem]">
-          <span className="font-mono text-[0.625rem] font-semibold uppercase tracking-[0.12em] text-txt-dim">{t("consoleLabel")}</span>
+          <span className="font-mono text-10 font-semibold uppercase tracking-caps-wide text-txt-dim">{t("consoleLabel")}</span>
           {selectedConsole ? (
-            <span className="cut cut-edge-slant [--cut-line:var(--accent-line)] [--cut:4px] inline-flex items-center border border-accent-line bg-accent-soft px-[0.5rem] py-[0.25rem] font-mono text-[0.625rem] font-semibold uppercase tracking-[0.06em] text-accent">
+            <span className="cut cut-edge-slant [--cut-line:var(--accent-line)] [--cut:4px] inline-flex items-center border border-accent-line bg-accent-soft px-[0.5rem] py-[0.25rem] font-mono text-10 font-semibold uppercase tracking-display text-accent">
               {CONSOLES[selectedConsole]?.shortLabel ?? selectedConsole}
             </span>
           ) : (
-            <span className="font-mono text-[0.625rem] uppercase tracking-[0.06em] text-txt-dim">{t("searchAllHint")}</span>
+            <span className="font-mono text-10 uppercase tracking-display text-txt-dim">{t("searchAllHint")}</span>
           )}
         </div>
         <div className="flex flex-col gap-[0.5rem]">
           {CONSOLE_GROUPS.map(({ mfr, entries }) => (
             <div key={mfr} className="flex items-start gap-[0.625rem]">
-              <span className="mt-[0.5rem] w-[4rem] flex-none text-right font-mono text-[0.625rem] font-semibold uppercase tracking-[0.1em]" style={{ color: MFR_DOT[mfr as Manufacturer] }}>
+              <span className="mt-[0.5rem] w-[4rem] flex-none text-right font-mono text-10 font-semibold uppercase tracking-caps" style={{ color: MFR_DOT[mfr as Manufacturer] }}>
                 {mfr}
               </span>
               <div className="flex flex-wrap gap-[0.375rem]">
@@ -596,9 +596,9 @@ export function MyrientDownloader() {
             </div>
             {regions.length > 0 && (
               <div className="flex flex-wrap items-center gap-[0.375rem]">
-                <span className="font-mono text-[0.625rem] uppercase tracking-[0.08em] text-txt-dim">{t("activeRegions")}</span>
+                <span className="font-mono text-10 uppercase tracking-caps text-txt-dim">{t("activeRegions")}</span>
                 {regions.map((r) => (
-                  <span key={r} className="cut cut-edge-slant [--cut-line:var(--accent-line)] [--cut:4px] inline-flex items-center gap-[0.375rem] border border-accent-line bg-accent-soft py-[0.25rem] pl-[0.5rem] pr-[0.3125rem] font-mono text-[0.625rem] font-semibold uppercase tracking-[0.06em] text-accent">
+                  <span key={r} className="cut cut-edge-slant [--cut-line:var(--accent-line)] [--cut:4px] inline-flex items-center gap-[0.375rem] border border-accent-line bg-accent-soft py-[0.25rem] pl-[0.5rem] pr-[0.3125rem] font-mono text-10 font-semibold uppercase tracking-display text-accent">
                     {r}
                     <button type="button" aria-label={t("removeRegion", { r })} onClick={() => removeRegion(r)} className="grid h-[1rem] w-[1rem] place-items-center text-accent/70 transition-opacity hover:text-accent">
                       <Icon name="x" size={11} />
@@ -657,7 +657,7 @@ export function MyrientDownloader() {
       {/* progress */}
       {progress && (
         <div className="mb-[1.125rem] border border-line bg-panel p-4">
-          <p className="mb-3 font-mono text-[0.6875rem] font-semibold uppercase tracking-[0.12em] text-txt-muted">{t("progressTitle")}</p>
+          <p className="mb-3 font-mono text-11 font-semibold uppercase tracking-caps-wide text-txt-muted">{t("progressTitle")}</p>
           <DownloadProgressPanel progress={progress} onCancel={cancelDownload} cancelling={cancelling} />
         </div>
       )}
@@ -669,25 +669,25 @@ export function MyrientDownloader() {
             <div className="min-w-0 flex-1">
               {singleCatalog ? (
                 <>
-                  <p className="text-[0.875rem] font-medium text-txt">{t("selectedN", { n: selected.size })}</p>
-                  <p className="truncate font-mono text-[0.6875rem] text-txt-muted">
+                  <p className="text-14 font-medium text-txt">{t("selectedN", { n: selected.size })}</p>
+                  <p className="truncate font-mono text-11 text-txt-muted">
                     {CONSOLES[selectedConsole!]?.label}{regions.length > 0 && ` · ${regions.join(", ")}`}
                   </p>
                 </>
               ) : (
                 <>
-                  <p className="text-[0.875rem] font-medium text-txt">{t("selectedN", { n: totalMultiSelected })}</p>
-                  <p className="truncate font-mono text-[0.6875rem] text-txt-muted">
+                  <p className="text-14 font-medium text-txt">{t("selectedN", { n: totalMultiSelected })}</p>
+                  <p className="truncate font-mono text-11 text-txt-muted">
                     {t("consolesN", { n: multiConsoleCount })}{regions.length > 0 && ` · ${regions.join(", ")}`}
                   </p>
                 </>
               )}
             </div>
             <div className="flex shrink-0 items-center gap-2">
-              <span className="font-mono text-[0.625rem] uppercase tracking-[0.06em] text-txt-dim">{t("concurrency")}</span>
+              <span className="font-mono text-10 uppercase tracking-display text-txt-dim">{t("concurrency")}</span>
               <Select value={concurrency} options={["1", "2", "3", "4", "5"]} onChange={setConcurrency} />
             </div>
-            {downloadError && <p className="max-w-xs truncate text-[0.6875rem] text-bad">{downloadError}</p>}
+            {downloadError && <p className="max-w-xs truncate text-11 text-bad">{downloadError}</p>}
             <Button variant="pri" icon="download" onClick={singleCatalog ? handleSingleDownload : triggerMultiDownload} disabled={downloading}>
               {t("downloadSelection")}
             </Button>

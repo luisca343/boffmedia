@@ -121,7 +121,7 @@ function WeaponAttributeList({ weapon }: { weapon: Weapon }) {
 
   if (attributes.length === 0) {
     return (
-      <span className="mt-1 inline-flex items-center gap-1 font-mono text-[0.625rem] uppercase tracking-[0.05em] text-txt-dim">
+      <span className="mt-1 inline-flex items-center gap-1 font-mono text-10 uppercase tracking-display text-txt-dim">
         <Icon name="info" size={11} />
         {t("build_planner.wishlist.noElement")}
       </span>
@@ -136,14 +136,14 @@ function WeaponAttributeList({ weapon }: { weapon: Weapon }) {
         return (
           <span
             key={`${attribute.group}-${attribute.type}-${index}`}
-            className={`inline-flex min-w-0 items-center gap-1 font-mono text-[0.625rem] uppercase leading-none tracking-[0.04em] ${attribute.hidden ? "opacity-60" : ""}`}
+            className={`inline-flex min-w-0 items-center gap-1 font-mono text-10 uppercase leading-none tracking-display ${attribute.hidden ? "opacity-60" : ""}`}
             style={{ color }}
             title={`${label}${attribute.hidden ? ` ${t("hidden")}` : ""}`}
           >
             <MhAttributeIcon type={attribute.type} size={11} />
             <span className="truncate">{label}</span>
             {attribute.damage > 0 && <span>{attribute.damage}</span>}
-            {attribute.hidden && <span className="text-[0.5625rem]">{t("hidden")}</span>}
+            {attribute.hidden && <span className="text-9">{t("hidden")}</span>}
           </span>
         )
       })}
@@ -187,9 +187,9 @@ function AddResultRow({
       <div className="min-w-0">
         <div className="flex min-w-0 items-center gap-1.5">
           <MhRarity rarity={item.rarity} />
-          <b className="min-w-0 truncate font-body text-[0.8125rem] leading-tight">{item.name}</b>
+          <b className="min-w-0 truncate font-body text-13 leading-tight">{item.name}</b>
         </div>
-        <span className="mt-0.5 block truncate font-mono text-[0.625rem] uppercase leading-none tracking-[0.06em] text-txt-dim">{detail}</span>
+        <span className="mt-0.5 block truncate font-mono text-10 uppercase leading-none tracking-display text-txt-dim">{detail}</span>
         {kind === "weapon" && <WeaponAttributeList weapon={item as Weapon} />}
       </div>
       <Button
@@ -557,11 +557,11 @@ export function WishlistAddPanel({
 
         {results.length === 0 ? (
           <div className="mt-3">
-            <Empty icon="search" title={t("build_planner.wishlist.noMatches")} lead={t("build_planner.wishlist.noMatchesLead")} />
+            <Empty size="panel" icon="search" title={t("build_planner.wishlist.noMatches")} lead={t("build_planner.wishlist.noMatchesLead")} />
           </div>
         ) : (
           <>
-            <div className="mt-3 flex items-center justify-between gap-2 font-mono text-[0.625rem] uppercase tracking-[0.08em] text-txt-dim">
+            <div className="mt-3 flex items-center justify-between gap-2 font-mono text-10 uppercase tracking-caps text-txt-dim">
               <span>{t("build_planner.wishlist.resultCount", { count: allMatches.length })}</span>
               {allMatches.length > RESULT_LIMIT && <span>{t("build_planner.wishlist.resultLimit", { count: RESULT_LIMIT })}</span>}
             </div>

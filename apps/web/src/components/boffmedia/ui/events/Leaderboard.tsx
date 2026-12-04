@@ -36,7 +36,7 @@ export function ParticipantStack({ players, max = 8, size = 38 }: { players: Pla
       {extra > 0 && (
         <span
           className={cn(
-            "-ml-2.5 grid flex-none place-items-center border border-solid border-accent-line [--cut-line:var(--accent-line)] bg-panel-2 font-mono text-[0.75rem]/none font-bold text-accent shadow-[0_0_0_2px_var(--panel)]",
+            "-ml-2.5 grid flex-none place-items-center border border-solid border-accent-line [--cut-line:var(--accent-line)] bg-panel-2 font-mono text-12/none font-bold text-accent shadow-[0_0_0_2px_var(--panel)]",
             CUT_MORE,
           )}
           style={{ width: size, height: size }}
@@ -61,7 +61,7 @@ export function LeaderTable({
   highlight?: number | null
   offset?: number
 }) {
-  const th = "border-b-2 border-solid border-line-2 bg-panel-2 px-4 py-[0.8125rem] text-left font-mono text-[0.625rem]/none font-semibold uppercase tracking-[0.13em] text-txt-muted whitespace-nowrap"
+  const th = "border-b-2 border-solid border-line-2 bg-panel-2 px-4 py-[0.8125rem] text-left font-mono text-10/none font-semibold uppercase tracking-caps-wide text-txt-muted whitespace-nowrap"
   const td = "border-b border-solid border-line px-4 py-[0.6875rem] last:[&]:border-b-0"
   return (
     <div className="overflow-x-auto border border-solid border-line">
@@ -98,27 +98,27 @@ export function LeaderTable({
                 )}
               >
                 <td className={cn(td, "text-center")}>
-                  <span className={cn("inline-grid h-[1.875rem] w-[1.875rem] place-items-center font-display text-[1.0625rem]/none font-extrabold italic text-txt-muted", rankCls)}>{rank}</span>
+                  <span className={cn("inline-grid h-[1.875rem] w-[1.875rem] place-items-center font-display text-18/none font-extrabold italic text-txt-muted", rankCls)}>{rank}</span>
                 </td>
                 <td className={td}>
                   <span className="inline-flex items-center gap-3">
-                    <Avatar accent={rank <= 3} className="h-8 w-8 text-[0.75rem]">{p.avatar}</Avatar>
-                    <b className="font-display text-[1rem]/none font-bold uppercase tracking-[0.01em]">{p.nickname}</b>
+                    <Avatar accent={rank <= 3} className="h-8 w-8 text-12">{p.avatar}</Avatar>
+                    <b className="font-display text-16/none font-bold uppercase tracking-text">{p.nickname}</b>
                   </span>
                 </td>
                 {showGame && (
                   <td className={td}>
                     <span
                       style={{ ["--ghue" as string]: evHue(p.hue) }}
-                      className="inline-block border border-solid border-[color:color-mix(in_srgb,var(--ghue)_45%,var(--line))] px-2 py-[0.3125rem] font-mono text-[0.625rem]/none font-semibold uppercase tracking-[0.08em] text-[color:var(--ghue)]"
+                      className="inline-block border border-solid border-[color:color-mix(in_srgb,var(--ghue)_45%,var(--line))] px-2 py-[0.3125rem] font-mono text-10/none font-semibold uppercase tracking-caps text-[color:var(--ghue)]"
                     >
                       {p.gameShort || "—"}
                     </span>
                   </td>
                 )}
-                <td className={cn(td, "text-center font-mono text-[0.875rem]/none font-medium")}>{p.achievementCount}</td>
-                <td className={cn(td, "text-center font-mono text-[0.875rem]/none font-medium")}>{p.medalCount}</td>
-                <td className={cn(td, "text-right font-mono text-[0.9375rem]/none font-semibold")}>{evNum(p.totalPoints)}</td>
+                <td className={cn(td, "text-center font-mono text-14/none font-medium")}>{p.achievementCount}</td>
+                <td className={cn(td, "text-center font-mono text-14/none font-medium")}>{p.medalCount}</td>
+                <td className={cn(td, "text-right font-mono text-15/none font-semibold")}>{evNum(p.totalPoints)}</td>
               </tr>
             )
           })}
@@ -138,17 +138,17 @@ export function PlayerLine({ player, rank }: { player: PlayerLike; rank: number 
         top ? "border-accent-line bg-[linear-gradient(90deg,var(--accent-soft),transparent_60%)]" : "border-line",
       )}
     >
-      <span className={cn("w-[1.875rem] flex-none font-display text-[1.375rem]/none font-extrabold italic", top ? "text-accent" : "text-txt-muted")}>{String(rank).padStart(2, "0")}</span>
+      <span className={cn("w-[1.875rem] flex-none font-display text-22/none font-extrabold italic", top ? "text-accent" : "text-txt-muted")}>{String(rank).padStart(2, "0")}</span>
       <Avatar accent={top}>{player.avatar}</Avatar>
       <div className="min-w-0 flex-1">
-        <span className="block font-display text-[1.0625rem]/[1.1] font-bold uppercase">{player.nickname}</span>
-        <span className="mt-[3px] block font-mono text-[0.625rem]/none font-medium uppercase tracking-[0.06em] text-txt-muted">
+        <span className="block font-display text-18/[1.1] font-bold uppercase">{player.nickname}</span>
+        <span className="mt-[3px] block font-mono text-10/none font-medium uppercase tracking-display text-txt-muted">
           {player.medalCount} medallas · {player.achievementCount} logros
         </span>
       </div>
-      <span className="ml-auto flex-none font-mono text-[0.9375rem]/none font-semibold">
+      <span className="ml-auto flex-none font-mono text-15/none font-semibold">
         {evNum(player.totalPoints)}
-        <small className="ml-1 text-[0.625rem] text-txt-muted">pts</small>
+        <small className="ml-1 text-10 text-txt-muted">pts</small>
       </span>
     </div>
   )
@@ -179,7 +179,7 @@ export function Podium({ players }: { players: PlayerLike[] }) {
           >
             <span
               className={cn(
-                "absolute left-1/2 top-3 grid h-[2.125rem] w-[2.125rem] -translate-x-1/2 place-items-center font-display text-[1.125rem]/none font-extrabold italic",
+                "absolute left-1/2 top-3 grid h-[2.125rem] w-[2.125rem] -translate-x-1/2 place-items-center font-display text-18/none font-extrabold italic",
                 first ? "bg-accent text-accent-ink [--cut-line:var(--accent)]" : "border border-solid border-line-2 [--cut-line:var(--line-2)] bg-panel-2 text-txt",
                 CUT_PLACE,
                 "max-[720px]:static max-[720px]:translate-x-0",
@@ -190,21 +190,21 @@ export function Podium({ players }: { players: PlayerLike[] }) {
             <Avatar
               accent
               className={cn(
-                "mb-3 max-[720px]:!m-0 max-[720px]:!h-12 max-[720px]:!w-12 max-[720px]:!text-[1.125rem]",
-                first ? "!h-[4.625rem] !w-[4.625rem] !text-[1.75rem]" : "!h-[3.75rem] !w-[3.75rem] !text-[1.375rem]",
+                "mb-3 max-[720px]:!m-0 max-[720px]:!h-12 max-[720px]:!w-12 max-[720px]:!text-18",
+                first ? "!h-[4.625rem] !w-[4.625rem] !text-28" : "!h-[3.75rem] !w-[3.75rem] !text-22",
               )}
             >
               {p.avatar}
             </Avatar>
-            <span className="font-display text-[1.1875rem]/[1.05] font-bold uppercase">{p.nickname}</span>
+            <span className="font-display text-20/[1.05] font-bold uppercase">{p.nickname}</span>
             {p.gameShort && (
-              <span className="mt-1.5 border border-solid border-[color:color-mix(in_srgb,var(--ghue)_45%,var(--line))] px-[0.4375rem] py-1 font-mono text-[0.59375rem]/none font-semibold uppercase tracking-[0.1em] text-[color:var(--ghue)]">
+              <span className="mt-1.5 border border-solid border-[color:color-mix(in_srgb,var(--ghue)_45%,var(--line))] px-[0.4375rem] py-1 font-mono text-10/none font-semibold uppercase tracking-caps text-[color:var(--ghue)]">
                 {p.gameShort}
               </span>
             )}
-            <span className={cn("mt-3 font-display font-extrabold italic text-accent max-[720px]:ml-auto max-[720px]:mt-0", first ? "text-[2rem]/none" : "text-[1.625rem]/none")}>
+            <span className={cn("mt-3 font-display font-extrabold italic text-accent max-[720px]:ml-auto max-[720px]:mt-0", first ? "text-32/none" : "text-28/none")}>
               {evNum(p.totalPoints)}
-              <small className="mt-[0.3125rem] block font-mono text-[0.5625rem]/none font-medium uppercase not-italic tracking-[0.12em] text-txt-muted [-webkit-text-stroke:0]">pts</small>
+              <small className="mt-[0.3125rem] block font-mono text-9/none font-medium uppercase not-italic tracking-caps-wide text-txt-muted [-webkit-text-stroke:0]">pts</small>
             </span>
             <span
               className={cn(

@@ -67,8 +67,8 @@ function Thumb({
         )}
       </span>
       <span className="flex items-center justify-between gap-2 px-2 py-1.5">
-        <span className="truncate font-mono text-[0.625rem] text-txt-dim">{shot.name}</span>
-        <span className="shrink-0 font-mono text-[0.625rem] text-txt-dim">{formatBytes(shot.size)}</span>
+        <span className="truncate font-mono text-10 text-txt-dim">{shot.name}</span>
+        <span className="shrink-0 font-mono text-10 text-txt-dim">{formatBytes(shot.size)}</span>
       </span>
     </button>
   )
@@ -104,20 +104,20 @@ export function ScreenshotsTab({ slug }: { slug: string }) {
 
   if (loading) {
     return (
-      <span className="flex items-center gap-2 py-6 font-mono text-[0.6875rem] text-txt-dim">
+      <span className="flex items-center gap-2 py-6 font-mono text-11 text-txt-dim">
         <Spinner size={12} /> {t("reading")}
       </span>
     )
   }
 
   if (shots.length === 0) {
-    return <Empty icon="camera" title={t("empty")} lead={t("emptyDetail")} />
+    return <Empty size="panel" icon="camera" title={t("empty")} lead={t("emptyDetail")} />
   }
 
   return (
     <div className="flex flex-col gap-4">
       <div className="flex items-center justify-between gap-2">
-        <span className="font-mono text-[0.6875rem] text-txt-dim">
+        <span className="font-mono text-11 text-txt-dim">
           {t("count", { count: shots.length })} ·{" "}
           {formatBytes(shots.reduce((sum, s) => sum + s.size, 0))}
         </span>
@@ -130,7 +130,7 @@ export function ScreenshotsTab({ slug }: { slug: string }) {
         {shots.map((shot) => (
           <li key={shot.rel}>
             <Thumb slug={slug} shot={shot} onOpen={setLightbox} />
-            <p className="mt-1 truncate font-mono text-[0.625rem] text-txt-dim">
+            <p className="mt-1 truncate font-mono text-10 text-txt-dim">
               {shot.modified ? formatWhen(new Date(shot.modified).toISOString()) : ""}
             </p>
           </li>

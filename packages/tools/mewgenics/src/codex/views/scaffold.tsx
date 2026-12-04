@@ -216,7 +216,7 @@ export function MewHero({ cat, rec, badges, title, sub, tip, backdrop, media }: 
           <div className="inline-block max-w-full border-2 border-solid border-[color:var(--mwp-ink)] bg-[color-mix(in_srgb,var(--mwp-paper)_42%,white)] px-4 pb-[0.5625rem] pt-[0.6875rem] [border-radius:var(--wob-sm)] [box-shadow:0_3px_0_var(--mwp-shadow-md)] [transform:rotate(-0.6deg)]">
             <h1 className="m-0 text-[clamp(1.375rem,1.8vw,2.375rem)]/[1.02] text-[color:var(--mwp-ink)] [font-family:var(--mwf-disp)] [text-wrap:balance]">{title || rec.name}</h1>
           </div>
-          {sub && <div className="font-mono text-[0.75rem]/[1.3] text-[color:var(--mwp-ink-soft)]">{sub}</div>}
+          {sub && <div className="font-mono text-12/[1.3] text-[color:var(--mwp-ink-soft)]">{sub}</div>}
           {tip ? (
             <div className="mt-0.5 border-t-[1.5px] border-dashed border-[color:var(--mwp-ink-line)] pt-[0.6875rem] text-[color:var(--mwp-ink-soft)]">
               <MewText>{tip}</MewText>
@@ -338,8 +338,8 @@ export function MewFactGrid({ rows: r, min = 148 }: { rows: Row[]; min?: number 
     <dl className="m-0 grid gap-x-3 gap-y-px" style={{ gridTemplateColumns: `repeat(auto-fit,minmax(${min}px,1fr))` }}>
       {r.map((row, i) => (
         <div className="flex items-baseline justify-between gap-2 border-b-[1.5px] border-dashed border-[color:var(--mwp-ink-line)] py-[0.4375rem]" key={i}>
-          <dt className="min-w-0 truncate text-[0.65625rem]/[1.2] uppercase tracking-[0.06em] text-[color:var(--mwp-ink-soft)] [font-family:var(--mwf-disp)]">{row.label}</dt>
-          <dd className={cn("m-0 flex-none text-right", row.mono !== false ? "font-mono text-[0.8125rem]/[1.2] font-bold text-[color:var(--mwp-ink)]" : "text-[0.78125rem]/[1.2] font-bold text-[color:var(--mwp-ink)] [font-family:var(--mwf-hand)]")}>{row.value}</dd>
+          <dt className="min-w-0 truncate text-11/[1.2] uppercase tracking-display text-[color:var(--mwp-ink-soft)] [font-family:var(--mwf-disp)]">{row.label}</dt>
+          <dd className={cn("m-0 flex-none text-right", row.mono !== false ? "font-mono text-13/[1.2] font-bold text-[color:var(--mwp-ink)]" : "text-13/[1.2] font-bold text-[color:var(--mwp-ink)] [font-family:var(--mwf-hand)]")}>{row.value}</dd>
         </div>
       ))}
     </dl>
@@ -348,7 +348,7 @@ export function MewFactGrid({ rows: r, min = 148 }: { rows: Row[]; min?: number 
 
 export function MewDesc({ children }: { children?: string }) {
   if (!children || /^[A-Z_]+$/.test(children)) return null
-  return <MewText className="mew-detail__content mt-1 max-w-[76ch] text-[0.96875rem]/[1.55]">{children}</MewText>
+  return <MewText className="mew-detail__content mt-1 max-w-[76ch] text-16/[1.55]">{children}</MewText>
 }
 export function MewFlags({ children }: { children: React.ReactNode }) {
   return <div className="mew-detail__content m-0 flex flex-wrap gap-2">{children}</div>
@@ -358,15 +358,15 @@ export function MewSections({ children, flow = "balanced" }: { children: React.R
 }
 export function MewSubLabel({ children, n }: { children: React.ReactNode; n?: number }) {
   return (
-    <div className="mb-2 flex items-center gap-1.5 text-[0.6875rem]/none uppercase tracking-[0.09em] text-[color:var(--mwp-ink-soft)] [font-family:var(--mwf-disp)]">
+    <div className="mb-2 flex items-center gap-1.5 text-11/none uppercase tracking-caps text-[color:var(--mwp-ink-soft)] [font-family:var(--mwf-disp)]">
       {children}
-      {n != null && <span className="border-[1.5px] border-solid border-[color:var(--mwp-ink-line)] bg-[color:var(--mwp-paper-2)] px-[0.3125rem] py-0.5 font-mono text-[0.59375rem]/none font-bold text-[color:var(--mwp-ink)] [border-radius:8px_10px_9px_11px]">{n}</span>}
+      {n != null && <span className="border-[1.5px] border-solid border-[color:var(--mwp-ink-line)] bg-[color:var(--mwp-paper-2)] px-[0.3125rem] py-0.5 font-mono text-10/none font-bold text-[color:var(--mwp-ink)] [border-radius:8px_10px_9px_11px]">{n}</span>}
     </div>
   )
 }
 export function MewMoreTag({ n }: { n: number }) {
   const t = useToolT(MEWGENICS_NS)
-  return <span className="border-[1.5px] border-solid border-[color:var(--mwp-ink-line)] bg-[color:var(--mwp-paper-2)] px-2 pb-1 pt-[0.3125rem] text-[0.65625rem]/none font-semibold text-[color:var(--mwp-ink-soft)] [font-family:var(--mwf-hand)] [border-radius:var(--wob-sm)]">{t("common.moreCount", { n })}</span>
+  return <span className="border-[1.5px] border-solid border-[color:var(--mwp-ink-line)] bg-[color:var(--mwp-paper-2)] px-2 pb-1 pt-[0.3125rem] text-11/none font-semibold text-[color:var(--mwp-ink-soft)] [font-family:var(--mwf-hand)] [border-radius:var(--wob-sm)]">{t("common.moreCount", { n })}</span>
 }
 
 export function mewTruncate<T>(items: T[], max: number): { list: T[]; more: number } {

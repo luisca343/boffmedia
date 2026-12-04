@@ -59,8 +59,8 @@ export function Titlebar() {
             launcher when Tools became a first-class section. UI STRINGS ONLY —
             the executable, installer and updater feed keep their current
             identity until a dedicated release cycle. */}
-        <span className="pointer-events-none select-none font-display text-[0.875rem]/none font-bold uppercase tracking-[0.06em] text-txt">{t("brandName")}</span>
-        <span className="pointer-events-none select-none font-display text-[0.875rem]/none font-bold uppercase tracking-[0.06em] text-txt-dim">{t("brandSuffix")}</span>
+        <span className="pointer-events-none select-none font-display text-14/none font-bold uppercase tracking-display text-txt">{t("brandName")}</span>
+        <span className="pointer-events-none select-none font-display text-14/none font-bold uppercase tracking-display text-txt-dim">{t("brandSuffix")}</span>
       </div>
 
       {/* Right: window controls */}

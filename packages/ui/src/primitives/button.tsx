@@ -27,15 +27,15 @@ export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElemen
  *  border-color + background). `ghost` gains its box on hover instead of only
  *  recolouring text — it is the most-used variant and had no hover surface.
  *
- *  Focus: a `clip-path` clips an `outline` away with the rest of the box, so the
- *  ring is drawn with the shape's own stroke (--cut-w 1px → 3px, see BASE). Each
- *  variant names the colour that ring reads against — `pri` goes inward in the
- *  ink colour because its stroke is already the accent. */
+ *  Focus: `focus-cut` (see @boffmedia/tailwind-config) — a `clip-path` clips an
+ *  `outline` away with the rest of the box, so the ring is the shape's own stroke
+ *  thickened to 3px. It is accent-bright by default; a variant whose stroke is
+ *  already that colour re-points `--focus-line` instead: `pri` goes to the ink
+ *  colour, `danger` stays red. */
 export const BTN_VARIANTS: Record<ButtonVariant, string> = {
   default: cn(
     "[--cut-line:var(--line-2)] [--cut-fill:var(--bg)] text-txt",
     "hover:[--cut-line:var(--accent-line)] hover:[--cut-fill:var(--panel-2)] hover:text-accent-bright",
-    "focus-visible:[--cut-line:var(--accent-bright)]",
   ),
   pri: cn(
     "[--cut-line:var(--accent)] [--cut-fill:var(--accent)] text-accent-ink",
@@ -43,17 +43,16 @@ export const BTN_VARIANTS: Record<ButtonVariant, string> = {
     // --naranja-ink, not an `--accent-ink`: the token is spelled brand-side and
     // only Tailwind's `accent.ink` alias renames it. It is declared once at
     // :root, so it holds in both themes.
-    "focus-visible:[--cut-line:var(--naranja-ink)]",
+    "[--focus-line:var(--naranja-ink)]",
   ),
   ghost: cn(
     "[--cut-line:transparent] [--cut-fill:transparent] text-txt-muted",
     "hover:[--cut-line:var(--line-2)] hover:[--cut-fill:var(--panel-2)] hover:text-accent-bright",
-    "focus-visible:[--cut-line:var(--accent-bright)]",
   ),
   danger: cn(
     "[--cut-line:var(--bad)] [--cut-fill:var(--bg)] text-bad",
     "hover:[--cut-fill:var(--bad)] hover:text-white",
-    "focus-visible:[--cut-line:var(--bad)]",
+    "[--focus-line:var(--bad)]",
   ),
 }
 
@@ -69,16 +68,16 @@ export const BTN_BASE = cn(
   "relative inline-flex items-center justify-center whitespace-nowrap select-none no-underline",
   "transition-[color,transform] duration-[140ms] active:translate-y-px motion-reduce:active:translate-y-0",
   "before:transition-[background] before:duration-[140ms] after:transition-[background] after:duration-[140ms]",
-  "outline-none focus-visible:[--cut-w:3px]",
+  "focus-cut",
 )
 
 /** One control scale — 32 / 40 / 48 — held by an explicit height rather than
  *  padding, so a Button, an IconButton and an Input line up in a toolbar
  *  whatever type each of them carries. */
 export const BTN_BOX: Record<ButtonSize, string> = {
-  sm: "h-8 px-[0.875rem] [--cut-tag:8px]",
-  md: "h-10 px-5 [--cut-tag:10px]",
-  lg: "h-12 px-7 [--cut-tag:12px]",
+  sm: "h-control-sm px-[0.875rem] [--cut-tag:8px]",
+  md: "h-control-md px-5 [--cut-tag:10px]",
+  lg: "h-control-lg px-7 [--cut-tag:12px]",
 }
 
 // One step below the old 15px: `font-display` is this kit's heading voice (Panel
@@ -86,9 +85,9 @@ export const BTN_BOX: Record<ButtonSize, string> = {
 const TYPE: Record<ButtonSize, string> = {
   // line-height is pinned to 1 via the `/none` token: a bare `leading-none` is
   // stripped by tailwind-merge when it sits next to an arbitrary `text-[..px]`.
-  sm: "text-[0.75rem]/none",
-  md: "text-[0.8125rem]/none",
-  lg: "text-[0.9375rem]/none",
+  sm: "text-12/none",
+  md: "text-13/none",
+  lg: "text-15/none",
 }
 
 const GAP: Record<ButtonSize, string> = { sm: "gap-1.5", md: "gap-2", lg: "gap-2.5" }
@@ -108,7 +107,7 @@ export function Button({
   const iconSize = size === "lg" ? 17 : size === "sm" ? 13 : 15
   const cls = cn(
     BTN_BASE,
-    "font-display font-bold not-italic uppercase tracking-[0.1em]",
+    "font-display font-bold not-italic uppercase tracking-caps",
     BTN_VARIANTS[variant] || BTN_VARIANTS.default,
     BTN_BOX[size] || BTN_BOX.md,
     TYPE[size] || TYPE.md,

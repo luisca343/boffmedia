@@ -31,7 +31,7 @@ export function SrtSeedTag({ seed, copyLabel, copiedLabel, seedLabel }: SrtSeedT
   }
 
   return (
-    <span className="inline-flex items-center gap-[0.5625rem] border border-line-2 bg-panel-2 px-[0.6875rem] py-[0.4375rem] font-mono text-[0.6875rem] font-medium tracking-[0.04em] text-txt-muted">
+    <span className="inline-flex items-center gap-[0.5625rem] border border-line-2 bg-panel-2 px-[0.6875rem] py-[0.4375rem] font-mono text-11 font-medium tracking-display text-txt-muted">
       <Icon name="lock" size={13} className="flex-none text-signal" />
       {seedLabel} <code className="font-semibold text-accent">#{seed}</code>
       <button

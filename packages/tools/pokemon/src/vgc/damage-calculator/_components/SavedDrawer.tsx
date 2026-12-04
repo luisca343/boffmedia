@@ -59,11 +59,11 @@ export function SavedDrawer({ onClose }: { onClose: () => void }) {
               onClick={() => load(s.id)}
               title={s.name}
               className={cn(
-                "cut-tag cut-tag-edge [--cut-line:var(--line)] [--cut-tag:8px] flex min-w-0 flex-1 items-center gap-[0.625rem] border border-solid border-line bg-base px-3 py-[0.625rem] text-left",
+                "cut-tag cut-tag-edge [--cut-line:var(--line)] [--cut-tag:8px] flex min-w-0 flex-1 items-center gap-[0.625rem] border border-solid border-line bg-base px-3 py-[0.625rem] text-left focus-edge",
                 "transition-[border-color,background] duration-[140ms] hover:border-accent-line hover:bg-panel-2",
               )}
             >
-              <span className="min-w-0 flex-1 truncate font-display text-[0.875rem]/[1.1] font-bold uppercase tracking-[0.03em]">{s.name}</span>
+              <span className="min-w-0 flex-1 truncate font-display text-14/[1.1] font-bold uppercase tracking-text">{s.name}</span>
               <span className="ml-auto flex flex-none gap-0.5">
                 {(s.pokeList || []).slice(0, 6).map((p, i) => (
                   <PokemonSprite key={i} name={p.name} size={24} />

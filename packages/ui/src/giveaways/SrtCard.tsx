@@ -26,7 +26,7 @@ export function SrtCard({ sorteo, layout, entered, onOpen }: { sorteo: Sorteo; l
       aria-label={sorteo.title}
       style={{ "--ghue": hue } as React.CSSProperties}
       className={cn(
-        "group relative flex cursor-pointer flex-col border border-solid border-line border-l-4 border-l-[color:var(--ghue)] bg-panel text-left transition-[border-color,background,transform] duration-[140ms] cut-tag cut-tag-edge [--cut-tag:14px]",
+        "group relative flex cursor-pointer flex-col border border-solid border-line border-l-4 border-l-[color:var(--ghue)] bg-panel text-left transition-[border-color,background,transform] duration-[140ms] cut-tag cut-tag-edge [--cut-tag:14px] focus-edge",
         "hover:-translate-y-[3px] hover:border-[color-mix(in_srgb,var(--ghue)_45%,var(--line))] hover:bg-panel-2 hover:border-l-[color:var(--ghue)]",
         row && "sm:flex-row sm:items-stretch",
         status.key === "ended" && "opacity-[0.82]",
@@ -39,15 +39,15 @@ export function SrtCard({ sorteo, layout, entered, onOpen }: { sorteo: Sorteo; l
           <Icon name={pm.icon} size={22} />
         </span>
         <div className="relative z-[1] min-w-0 flex-1">
-          <span className="block truncate font-display text-[1rem]/[1.1] font-bold uppercase not-italic tracking-[0.01em]">{sorteo.prize.name}</span>
-          <span className="mt-1.5 flex items-center gap-2 font-mono text-[0.625rem]/none font-medium uppercase tracking-[0.06em] text-txt-muted">
+          <span className="block truncate font-display text-16/[1.1] font-bold uppercase not-italic tracking-text">{sorteo.prize.name}</span>
+          <span className="mt-1.5 flex items-center gap-2 font-mono text-10/none font-medium uppercase tracking-display text-txt-muted">
             <Icon name="user" size={11} />
             {sorteo.prize.winners} {t("winner", { count: sorteo.prize.winners })}
           </span>
         </div>
         <div className={cn("relative z-[1] ml-auto flex-none text-right", row && "sm:ml-0 sm:text-left")}>
-          <b className="font-display text-[1.375rem]/none font-extrabold italic text-txt">{srtNum(sorteo.prize.value)}€</b>
-          <small className="mt-[3px] block font-mono text-[0.53125rem]/none font-medium uppercase tracking-[0.1em] text-txt-muted">valor</small>
+          <b className="font-display text-22/none font-extrabold italic text-txt">{srtNum(sorteo.prize.value)}€</b>
+          <small className="mt-[3px] block font-mono text-9/none font-medium uppercase tracking-caps text-txt-muted">valor</small>
         </div>
       </div>
 
@@ -58,8 +58,8 @@ export function SrtCard({ sorteo, layout, entered, onOpen }: { sorteo: Sorteo; l
             <SrtSourceTag source={sorteo.source} />
           </span>
         </div>
-        <h3 className="text-[1.3125rem]/[1.05]">{sorteo.title}</h3>
-        <p className={cn("mt-[0.4375rem] text-[0.8125rem]/[1.5] text-txt-muted text-pretty", row ? "line-clamp-1" : "line-clamp-2")}>{sorteo.description}</p>
+        <h3 className="text-22/[1.05]">{sorteo.title}</h3>
+        <p className={cn("mt-[0.4375rem] text-13/[1.5] text-txt-muted text-pretty", row ? "line-clamp-1" : "line-clamp-2")}>{sorteo.description}</p>
 
         {status.key === "active" && sorteo.cap && (
           <div className="mt-3">
@@ -71,34 +71,34 @@ export function SrtCard({ sorteo, layout, entered, onOpen }: { sorteo: Sorteo; l
 
         <div className="mt-[0.875rem] flex flex-wrap items-center gap-[0.875rem] border-t border-dashed border-line pt-3">
           {status.key === "announced" && sorteo.winner ? (
-            <span className="inline-flex items-center gap-2 font-mono text-[0.6875rem]/none font-semibold uppercase tracking-[0.05em] text-accent">
+            <span className="inline-flex items-center gap-2 font-mono text-11/none font-semibold uppercase tracking-display text-accent">
               <Icon name="trophy" size={14} />
-              <Avatar accent className="h-[1.375rem] w-[1.375rem] text-[0.625rem]">{sorteo.winner.avatar}</Avatar>
+              <Avatar accent className="h-[1.375rem] w-[1.375rem] text-10">{sorteo.winner.avatar}</Avatar>
               {sorteo.winner.name}
             </span>
           ) : status.key === "upcoming" ? (
-            <span className="inline-flex items-center gap-1.5 font-mono text-[0.6875rem]/none font-medium uppercase tracking-[0.04em] text-txt-muted">
+            <span className="inline-flex items-center gap-1.5 font-mono text-11/none font-medium uppercase tracking-display text-txt-muted">
               <Icon name="clock" size={13} className="text-txt-dim" />
               {t("opensIn")} <Countdown date={sorteo.startDate} compact ns="common.giveaways.countdown" />
             </span>
           ) : status.key === "active" ? (
-            <span className="inline-flex items-center gap-1.5 font-mono text-[0.6875rem]/none font-medium uppercase tracking-[0.04em] text-txt-muted">
+            <span className="inline-flex items-center gap-1.5 font-mono text-11/none font-medium uppercase tracking-display text-txt-muted">
               <Icon name="clock" size={13} className="text-txt-dim" />
               {t("closesIn")} <Countdown date={sorteo.endDate} compact ns="common.giveaways.countdown" />
             </span>
           ) : (
-            <span className="inline-flex items-center gap-1.5 font-mono text-[0.6875rem]/none font-medium uppercase tracking-[0.04em] text-txt-muted">
+            <span className="inline-flex items-center gap-1.5 font-mono text-11/none font-medium uppercase tracking-display text-txt-muted">
               <Icon name="clock" size={13} className="text-txt-dim" />
               {t("drawingNow")}
             </span>
           )}
           {entered && status.key === "active" ? (
-            <span className="ml-auto inline-flex items-center gap-1.5 border border-solid border-[color-mix(in_srgb,var(--ok)_40%,transparent)] bg-ok-soft px-2 py-[0.3125rem] font-mono text-[0.625rem]/none font-semibold uppercase tracking-[0.08em] text-ok">
+            <span className="ml-auto inline-flex items-center gap-1.5 border border-solid border-[color-mix(in_srgb,var(--ok)_40%,transparent)] bg-ok-soft px-2 py-[0.3125rem] font-mono text-10/none font-semibold uppercase tracking-caps text-ok">
               <Icon name="check" size={12} />
               {t("youAreIn")}
             </span>
           ) : (
-            <span className="ml-auto inline-flex items-center gap-1.5 font-mono text-[0.6875rem]/none font-medium uppercase tracking-[0.04em] text-txt-muted">
+            <span className="ml-auto inline-flex items-center gap-1.5 font-mono text-11/none font-medium uppercase tracking-display text-txt-muted">
               <Icon name="users" size={13} className="text-txt-dim" />
               {srtNum(sorteo.entrants)}
             </span>
@@ -126,20 +126,20 @@ export function SrtFeatured({ sorteo, entered, onOpen }: { sorteo: Sorteo; enter
         <div aria-hidden className="pointer-events-none absolute inset-0 z-[1] opacity-[0.35] mix-blend-multiply [background:repeating-linear-gradient(to_bottom,transparent_0_3px,rgba(0,0,0,0.2)_3px_4px)]" />
         <Icon name={pm.icon} size={230} className="pointer-events-none absolute -bottom-[1.875rem] -left-6 z-[1] text-accent opacity-[0.16]" />
         <div className="absolute left-[1.375rem] top-5 z-[2] flex flex-col gap-0.5">
-          <small className="font-mono text-[0.59375rem]/none font-semibold uppercase tracking-[0.14em] text-accent">{t("prizeValue")}</small>
-          <b className="font-display text-[2.5rem]/[0.9] font-extrabold italic text-txt [text-shadow:0_2px_20px_rgba(0,0,0,0.5)]">{srtNum(sorteo.prize.value)} €</b>
+          <small className="font-mono text-10/none font-semibold uppercase tracking-caps-wide text-accent">{t("prizeValue")}</small>
+          <b className="font-display text-44/[0.9] font-extrabold italic text-txt [text-shadow:0_2px_20px_rgba(0,0,0,0.5)]">{srtNum(sorteo.prize.value)} €</b>
         </div>
       </div>
       <div className="relative z-[2] flex flex-col px-[1.875rem] pb-6 pt-[1.625rem]">
         <div className="mb-[0.875rem] flex flex-wrap items-center gap-3">
-          <span className="font-mono text-[0.625rem]/none font-semibold uppercase tracking-[0.16em] text-accent">{t("featuredGiveaway")}</span>
+          <span className="font-mono text-10/none font-semibold uppercase tracking-caps-wide text-accent">{t("featuredGiveaway")}</span>
           <SrtStatusChip status={status} />
         </div>
         <h2 className="text-[clamp(1.875rem,3.4vw,2.875rem)]/[0.96]">{sorteo.title}</h2>
-        <p className="mt-3 line-clamp-3 max-w-[52ch] text-[0.9375rem]/[1.55] text-txt-muted text-pretty">{sorteo.description}</p>
+        <p className="mt-3 line-clamp-3 max-w-[52ch] text-15/[1.55] text-txt-muted text-pretty">{sorteo.description}</p>
         <div className="mt-auto flex flex-wrap items-center gap-4 pt-[1.125rem]">
           <SrtPrizeTag type={sorteo.prize.type} winners={sorteo.prize.winners} />
-          <span className="inline-flex items-center gap-2 whitespace-nowrap font-mono text-[0.6875rem]/none font-semibold uppercase tracking-[0.09em] text-txt-muted">
+          <span className="inline-flex items-center gap-2 whitespace-nowrap font-mono text-11/none font-semibold uppercase tracking-caps text-txt-muted">
             <Icon name="users" size={14} className="text-accent" />
             <b className="text-txt">{srtNum(sorteo.entrants)}</b> {t("participants")}
           </span>

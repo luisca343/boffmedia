@@ -16,7 +16,7 @@ export function MhSkillChip({ skill, level, dim }: { skill: MhSkill; level?: num
     <span
       title={skill.description}
       style={{ "--sk": MH_SKILL_CAT[skill.category] } as React.CSSProperties}
-      className={cn("inline-flex items-center gap-[0.3125rem] border border-solid border-[color-mix(in_srgb,var(--sk)_34%,transparent)] bg-[color-mix(in_srgb,var(--sk)_12%,transparent)] px-2 py-1 font-mono text-[0.6875rem]/none font-semibold tracking-[0.01em] text-txt", dim && "opacity-50")}
+      className={cn("inline-flex items-center gap-[0.3125rem] border border-solid border-[color-mix(in_srgb,var(--sk)_34%,transparent)] bg-[color-mix(in_srgb,var(--sk)_12%,transparent)] px-2 py-1 font-mono text-11/none font-semibold tracking-text text-txt", dim && "opacity-50")}
     >
       {skill.name}
       {level != null && <b className="font-bold text-[color:var(--sk)]">+{level}</b>}
@@ -28,11 +28,11 @@ export function MhStatBar({ label, value, max, color, suffix, tone }: { label: s
   const pct = max ? Math.max(0, Math.min(100, (value / max) * 100)) : 0
   return (
     <div className="grid grid-cols-[5.75rem_1fr_auto] items-center gap-2.5">
-      <span className="font-mono text-[0.6875rem]/none font-semibold uppercase tracking-[0.05em] text-txt-muted">{label}</span>
+      <span className="font-mono text-11/none font-semibold uppercase tracking-display text-txt-muted">{label}</span>
       <span className="relative h-2 overflow-hidden border border-solid border-line bg-panel-2">
         <i className="absolute inset-y-0 left-0 transition-[width] duration-[260ms]" style={{ width: pct + "%", background: color || "var(--mh-bright)" }} />
       </span>
-      <b className="min-w-[2.5rem] text-right font-display text-[0.875rem]/none font-extrabold italic" style={tone ? { color: tone } : undefined}>
+      <b className="min-w-[2.5rem] text-right font-display text-14/none font-extrabold italic" style={tone ? { color: tone } : undefined}>
         {value}
         {suffix || ""}
       </b>
@@ -59,8 +59,8 @@ export function MhSetCard({ set, active, onOpen, view }: { set: MhArmorSet; acti
           <Icon name="shield" size={17} />
         </span>
         <span className="min-w-0">
-          <span className="block font-display text-[0.8125rem]/[1.1] font-bold uppercase not-italic tracking-[0.01em]">{set.name}</span>
-          <span className="block truncate font-mono text-[0.625rem]/[1.2] font-medium text-txt-dim">
+          <span className="block font-display text-13/[1.1] font-bold uppercase not-italic tracking-text">{set.name}</span>
+          <span className="block truncate font-mono text-10/[1.2] font-medium text-txt-dim">
             {p.pieces} pzs · DEF {p.defense.base}
             {bonus ? " · " + bonus.name : ""}
           </span>
@@ -70,7 +70,7 @@ export function MhSetCard({ set, active, onOpen, view }: { set: MhArmorSet; acti
     )
   }
   return (
-    <button type="button" onClick={onOpen} style={style} className={cn("flex flex-col border border-solid border-line bg-panel text-left transition-[border-color,transform,box-shadow] duration-[140ms] cut-corner cut-corner-edge hover:[--cut-line:var(--line-2)] [--cut-lg:10px] hover:-translate-y-[2px] hover:border-line-2 hover:[box-shadow:0_12px_26px_-16px_#000]", active && "border-[color:var(--mh)] [box-shadow:0_0_0_1px_var(--mh)]")}>
+    <button type="button" onClick={onOpen} style={style} className={cn("flex flex-col border border-solid border-line bg-panel text-left transition-[border-color,transform,box-shadow] duration-[140ms] cut-corner cut-corner-edge hover:[--cut-line:var(--line-2)] [--cut-lg:10px] hover:-translate-y-[2px] hover:border-line-2 hover:[box-shadow:0_12px_26px_-16px_#000] focus-edge", active && "border-[color:var(--mh)] [box-shadow:0_0_0_1px_var(--mh)]")}>
       <span className="relative grid h-[4.75rem] place-items-center [background:radial-gradient(120%_90%_at_70%_15%,hsl(var(--sh)_48%_32%_/_0.5),transparent_60%),repeating-linear-gradient(135deg,var(--bg-2)_0_8px,var(--panel-2)_8px_16px)]">
         <Icon name="shield" size={40} className={cn("[filter:drop-shadow(0_3px_6px_rgba(0,0,0,0.4))]", active ? "text-[hsl(var(--sh)_56%_74%)]" : "text-[hsl(var(--sh)_42%_70%_/_0.6)]")} />
         <span className="absolute left-[0.4375rem] top-[0.4375rem]">
@@ -78,10 +78,10 @@ export function MhSetCard({ set, active, onOpen, view }: { set: MhArmorSet; acti
         </span>
       </span>
       <span className="flex flex-col gap-[3px] px-[0.6875rem] pb-[0.6875rem] pt-[0.5625rem]">
-        <span className="font-display text-[0.9375rem]/[1.05] font-bold uppercase not-italic tracking-[0.01em]">{set.name}</span>
-        <span className="font-mono text-[0.625rem]/none font-medium text-txt-muted">Serie · {set.series}</span>
+        <span className="font-display text-15/[1.05] font-bold uppercase not-italic tracking-text">{set.name}</span>
+        <span className="font-mono text-10/none font-medium text-txt-muted">Serie · {set.series}</span>
         <span className="mt-1 flex items-center justify-between gap-2">
-          <span className="inline-flex items-center gap-1 font-mono text-[0.75rem]/none font-bold text-[color:var(--info)]">
+          <span className="inline-flex items-center gap-1 font-mono text-12/none font-bold text-[color:var(--info)]">
             <Icon name="shield" size={11} />
             {p.defense.base}
           </span>
@@ -89,12 +89,12 @@ export function MhSetCard({ set, active, onOpen, view }: { set: MhArmorSet; acti
             {topRes(p).length ? (
               topRes(p).map((r) => <i key={r.k} title={MH_ELEMENTS[r.k]?.label} className="h-[0.5625rem] w-[0.5625rem] rounded-full [box-shadow:inset_0_0_0_1px_rgba(0,0,0,0.3)]" style={{ background: MH_ELEMENTS[r.k]?.color }} />)
             ) : (
-              <span className="font-mono text-[0.5625rem]/none font-medium text-txt-dim">{t("noRes")}</span>
+              <span className="font-mono text-9/none font-medium text-txt-dim">{t("noRes")}</span>
             )}
           </span>
         </span>
         {bonus && (
-          <span className="mt-1.5 inline-flex items-center gap-[0.3125rem] font-mono text-[0.625rem]/[1.2] font-semibold uppercase tracking-[0.04em] text-[hsl(var(--sh)_45%_74%)]">
+          <span className="mt-1.5 inline-flex items-center gap-[0.3125rem] font-mono text-10/[1.2] font-semibold uppercase tracking-display text-[hsl(var(--sh)_45%_74%)]">
             <Icon name="layers" size={10} />
             {bonus.name}
           </span>
@@ -110,20 +110,20 @@ export function MhSetBonusDetail({ bonus, kind, activePieces }: { bonus: MhSetBo
   return (
     <div className={cn("border border-solid border-line border-l-[3px] bg-base-2", group ? "border-l-[color:var(--info)]" : "border-l-[color:var(--mh)]")}>
       <div className="flex items-baseline justify-between gap-2.5 border-b border-solid border-line px-3 py-[0.5625rem]">
-        <span className="font-mono text-[0.5625rem]/none font-semibold uppercase tracking-[0.1em] text-txt-dim">{group ? t("groupBonus") : t("setBonus")}</span>
-        <span className="font-display text-[0.8125rem]/none font-bold uppercase not-italic tracking-[0.02em] text-txt">{bonus.name}</span>
+        <span className="font-mono text-9/none font-semibold uppercase tracking-caps text-txt-dim">{group ? t("groupBonus") : t("setBonus")}</span>
+        <span className="font-display text-13/none font-bold uppercase not-italic tracking-text text-txt">{bonus.name}</span>
       </div>
       <div className="flex flex-col">
         {bonus.ranks.map((r, i) => {
           const on = activePieces != null && activePieces >= r.pieces
           return (
             <div key={i} className={cn("grid grid-cols-[3.5rem_1fr] items-baseline gap-2.5 px-3 py-2 [&+&]:border-t [&+&]:border-dashed [&+&]:border-line", on ? "opacity-100" : "opacity-50")}>
-              <span className={cn("font-mono text-[0.6875rem]/none font-bold", group ? "text-[color:var(--info)]" : "text-[color:var(--mh-bright)]")}>{r.pieces} pzs</span>
-              <span className="font-body text-[0.75rem]/[1.2] font-semibold text-txt">
+              <span className={cn("font-mono text-11/none font-bold", group ? "text-[color:var(--info)]" : "text-[color:var(--mh-bright)]")}>{r.pieces} pzs</span>
+              <span className="font-body text-12/[1.2] font-semibold text-txt">
                 {r.skillName}
                 {r.level > 1 ? " " + r.level : ""}
               </span>
-              {r.desc && <span className="col-start-2 font-mono text-[0.625rem]/[1.4] font-medium text-txt-muted">{r.desc}</span>}
+              {r.desc && <span className="col-start-2 font-mono text-10/[1.4] font-medium text-txt-muted">{r.desc}</span>}
             </div>
           )
         })}
@@ -135,12 +135,12 @@ export function MhSetBonusDetail({ bonus, kind, activePieces }: { bonus: MhSetBo
 export function MhPieceRow({ piece }: { piece: MhArmorPiece }) {
   return (
     <div className="grid grid-cols-[6rem_1fr_auto] items-center gap-3 border border-solid border-line bg-panel px-3 py-2.5 [&+&]:border-t-0">
-      <span className="inline-flex items-center gap-1.5 font-mono text-[0.625rem]/none font-semibold uppercase tracking-[0.05em] text-txt-dim">
+      <span className="inline-flex items-center gap-1.5 font-mono text-10/none font-semibold uppercase tracking-display text-txt-dim">
         <Icon name="shield" size={13} />
         {piece.kindLabel}
       </span>
       <span className="flex min-w-0 flex-col gap-1.5">
-        <span className="font-body text-[0.8125rem]/[1.2] font-semibold text-txt">{piece.name}</span>
+        <span className="font-body text-13/[1.2] font-semibold text-txt">{piece.name}</span>
         <span className="flex flex-wrap items-center gap-[0.3125rem]">
           {piece.skills.map((s) => (
             <MhSkillChip key={s.skill.id} skill={s.skill} level={s.level} />
@@ -149,8 +149,8 @@ export function MhPieceRow({ piece }: { piece: MhArmorPiece }) {
         </span>
       </span>
       <span className="text-right">
-        <b className="block font-display text-[1.0625rem]/none font-extrabold italic text-[color:var(--info)]">{piece.defense}</b>
-        <span className="font-mono text-[0.5625rem]/none font-semibold uppercase tracking-[0.06em] text-txt-dim">DEF</span>
+        <b className="block font-display text-18/none font-extrabold italic text-[color:var(--info)]">{piece.defense}</b>
+        <span className="font-mono text-9/none font-semibold uppercase tracking-display text-txt-dim">DEF</span>
       </span>
     </div>
   )

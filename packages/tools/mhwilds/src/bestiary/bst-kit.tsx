@@ -226,8 +226,8 @@ export function MhThreatBadge({
       {showLabel && (
         <span
           className={cn(
-            "font-mono font-bold leading-none uppercase tracking-[0.06em]",
-            sm ? "text-[0.5625rem]" : "text-[0.625rem]",
+            "font-mono font-bold leading-none uppercase tracking-display",
+            sm ? "text-9" : "text-10",
           )}
           style={{ color: tier.color }}
         >
@@ -251,7 +251,7 @@ export function MhSpeciesTag({
   const s = speciesMeta(species);
   return (
     <span
-      className="inline-flex items-center gap-[0.3125rem] px-2 py-1 border border-solid font-mono text-[0.625rem] font-semibold leading-none uppercase tracking-[0.04em]"
+      className="inline-flex items-center gap-[0.3125rem] px-2 py-1 border border-solid font-mono text-10 font-semibold leading-none uppercase tracking-display"
       style={{
         color: `hsl(${s.hue} 45% 74%)`,
         background: `hsl(${s.hue} 45% 40% / 0.14)`,
@@ -280,7 +280,7 @@ export function MhElemBadge({
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1.5 px-[0.5625rem] py-[0.3125rem] bg-base-2 border border-solid border-line font-mono text-[0.75rem] font-semibold leading-none",
+        "inline-flex items-center gap-1.5 px-[0.5625rem] py-[0.3125rem] bg-base-2 border border-solid border-line font-mono text-12 font-semibold leading-none",
         muted && "opacity-45",
       )}
     >
@@ -352,7 +352,7 @@ export function MonsterCard({
       type="button"
       onClick={onClick}
       className={cn(
-        "cut-corner cut-corner-edge hover:[--cut-line:var(--line-2)] [--cut-lg:10px] ",
+        "cut-corner cut-corner-edge hover:[--cut-line:var(--line-2)] [--cut-lg:10px]  focus-edge",
         "flex flex-col text-left bg-panel border border-solid border-line text-inherit cursor-pointer transition-[border-color,transform,box-shadow] duration-[140ms] hover:border-line-2 hover:-translate-y-0.5 hover:shadow-[0_12px_26px_-16px_#000]",
         active &&
           "border-[var(--mh)] [--cut-line:var(--mh)] shadow-[0_0_0_1px_var(--mh)]",
@@ -372,7 +372,7 @@ export function MonsterCard({
         )}
         {m.flagship && (
           <span
-            className="absolute top-[0.4375rem] right-[0.4375rem] font-mono text-[0.5rem] font-bold leading-none uppercase tracking-[0.05em] text-warn bg-warn-soft border border-solid px-[0.3125rem] py-[3px]"
+            className="absolute top-[0.4375rem] right-[0.4375rem] font-mono text-8 font-bold leading-none uppercase tracking-display text-warn bg-warn-soft border border-solid px-[0.3125rem] py-[3px]"
             style={{
               borderColor: "color-mix(in srgb, var(--warn) 40%, transparent)",
             }}
@@ -383,11 +383,11 @@ export function MonsterCard({
         )}
       </div>
       <div className="p-[9px_10px_10px] flex flex-col gap-0.5 min-w-0">
-        <div className="font-display text-[0.875rem] font-bold leading-[1.05] uppercase tracking-[0.01em]">
+        <div className="font-display text-14 font-bold leading-[1.05] uppercase tracking-text">
           {m.name}
         </div>
         {m.title && (
-          <div className="font-mono text-[0.625rem] font-medium leading-[1.2] text-txt-muted truncate">
+          <div className="font-mono text-10 font-medium leading-[1.2] text-txt-muted truncate">
             {m.title}
           </div>
         )}
@@ -444,18 +444,18 @@ export function MonsterRow({
         alt=""
       />
       <span className="min-w-0">
-        <span className="flex items-center gap-[0.3125rem] font-display text-[0.8125rem] font-bold leading-[1.1] uppercase tracking-[0.01em]">
+        <span className="flex items-center gap-[0.3125rem] font-display text-13 font-bold leading-[1.1] uppercase tracking-text">
           <span className="truncate">{m.name}</span>
           {m.flagship && (
             <span
-              className="text-warn text-[0.625rem] flex-none"
+              className="text-warn text-10 flex-none"
               title={t("flagship")}
             >
               ◆
             </span>
           )}
         </span>
-        <span className="block font-mono text-[0.625rem] font-medium leading-[1.2] text-txt-dim truncate">
+        <span className="block font-mono text-10 font-medium leading-[1.2] text-txt-dim truncate">
           {speciesLabel ?? s.label}
           {m.locations[0] ? ` · ${m.locations[0].name}` : ""}
         </span>
@@ -506,12 +506,12 @@ export function WeakCell({ w, best }: { w: MhMonsterWeakness; best: boolean }) {
         size={13}
         muted={immune}
       />
-      <span className="font-mono text-[0.75rem] text-txt capitalize">
+      <span className="font-mono text-12 text-txt capitalize">
         {label}
       </span>
       <Pips level={w.level ?? 0} color={color} />
       {w.condition && (
-        <span className="col-span-full font-mono text-[0.625rem] leading-[1.3] text-warn pl-[1.125rem]">
+        <span className="col-span-full font-mono text-10 leading-[1.3] text-warn pl-[1.125rem]">
           {w.condition}
         </span>
       )}
@@ -527,7 +527,7 @@ export function VulnRow({ w }: { w: MhMonsterWeakness }) {
   return (
     <div className="grid grid-cols-[auto_1fr_auto] items-center gap-[0.5625rem] p-[7px_10px] bg-base-2 border border-solid border-line">
       <MhAttributeIcon type={w.element ?? w.status ?? w.effect} size={13} />
-      <span className="font-body text-[0.75rem] font-semibold capitalize">
+      <span className="font-body text-12 font-semibold capitalize">
         {label}
       </span>
       <Pips level={w.level ?? 0} color={color} />
@@ -552,7 +552,7 @@ export function Tag2({
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1.5 p-[4px_8px] font-mono text-[0.6875rem] leading-none border border-solid",
+        "inline-flex items-center gap-1.5 p-[4px_8px] font-mono text-11 leading-none border border-solid",
         good
           ? "text-[var(--mh-bright)] border-[var(--mh-line)] bg-panel"
           : "text-txt-muted bg-base-2 border-line",

@@ -37,7 +37,7 @@ export function SideDrawer({
         aria-label={title}
         className="fixed bottom-0 right-0 top-[var(--tool-sticky-top,0px)] z-[75] flex w-[min(25rem,94vw)] flex-col border-l border-solid border-line-2 bg-panel shadow-[var(--shadow)] animate-[bm-drawer-in_0.22s_cubic-bezier(0.2,0.7,0.3,1)] motion-reduce:animate-none"
       >
-        <div className="flex flex-none items-center gap-[0.625rem] border-b border-solid border-line px-[1.125rem] py-[0.875rem] font-display text-[1rem]/none font-bold uppercase tracking-[0.04em]">
+        <div className="flex flex-none items-center gap-[0.625rem] border-b border-solid border-line px-[1.125rem] py-[0.875rem] font-display text-16/none font-bold uppercase tracking-display">
           {icon && <Icon name={icon} size={17} />}
           <span>{title}</span>
           <button

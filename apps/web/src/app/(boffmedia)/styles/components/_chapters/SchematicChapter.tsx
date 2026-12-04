@@ -29,7 +29,7 @@ const DEMO_FILE: DropZoneFile = { name: "castle_gate.litematic", size: "1.2 MB",
 
 function SchToggle({ on, onClick, children }: { on?: boolean; onClick?: () => void; children: React.ReactNode }) {
   return (
-    <button type="button" onClick={onClick} className={cn("h-8 border border-solid px-[0.6875rem] font-mono text-[0.6875rem] transition-[color,border-color,background] duration-[140ms]", on ? "border-accent-line bg-accent-soft text-accent-bright" : "border-line bg-panel text-txt-muted hover:border-line-2 hover:text-txt")}>
+    <button type="button" onClick={onClick} className={cn("h-8 border border-solid px-[0.6875rem] font-mono text-11 transition-[color,border-color,background] duration-[140ms]", on ? "border-accent-line bg-accent-soft text-accent-bright" : "border-line bg-panel text-txt-muted hover:border-line-2 hover:text-txt")}>
       {children}
     </button>
   )
@@ -46,7 +46,7 @@ function DemoStage() {
           <path d="M100 38 L60 60 L60 104 L100 82 Z" fill="color-mix(in srgb, var(--accent) 9%, transparent)" />
         </g>
       </svg>
-      <span className="font-mono text-[0.625rem] uppercase tracking-[0.1em] text-txt-dim">Vista 3D del esquema · WebGL</span>
+      <span className="font-mono text-10 uppercase tracking-caps text-txt-dim">Vista 3D del esquema · WebGL</span>
     </div>
   )
 }
@@ -144,7 +144,7 @@ export function SchematicChapter() {
             {([["minecraft:stone_bricks", "safe"], ["minecraft:copper_bulb", "warn"], ["create:cogwheel", "bad"], ["botania:livingrock", null], ["mekanism:steel_casing", null]] as const).map(([id, ring]) => (
               <div key={id} className="flex flex-col items-center gap-1.5">
                 <AssetThumb id={id} size={44} ring={ring as SchRing} />
-                <span className="font-mono text-[0.625rem] text-txt-dim">{id.split(":")[1]}</span>
+                <span className="font-mono text-10 text-txt-dim">{id.split(":")[1]}</span>
               </div>
             ))}
           </div>
@@ -187,7 +187,7 @@ export function SchematicChapter() {
               onLayerYChange={setY}
               hasDocument
               stage={<DemoStage />}
-              inspector={<span className="font-mono text-[0.6875rem] text-txt-dim">Clic en un bloque para inspeccionar</span>}
+              inspector={<span className="font-mono text-11 text-txt-dim">Clic en un bloque para inspeccionar</span>}
             />
           </div>
         </Sample>

@@ -89,6 +89,9 @@
       "nextPage": "Next page",
       "removeItem": "Remove {label}",
       "removeFilter": "Remove filter",
+      "retry": "Try again",
+      "errorTitle": "Couldn't load this",
+      "errorLead": "It may be your connection or a fault on our side. Try again in a few seconds.",
       "serverPack": "Server pack",
       "clientPack": "Client pack"
     },
@@ -369,8 +372,8 @@
       "live": "LIVE"
     },
     "error": {
-      "title": "Something went wrong!",
-      "body": "An unexpected error has occurred.",
+      "title": "This page failed",
+      "body": "Something broke while showing it. Try again; if it keeps happening, send us the tracking ID.",
       "messageLabel": "Error message:",
       "unknown": "Unknown error",
       "trackingId": "Tracking ID:",
@@ -737,9 +740,9 @@
       }
     },
     "notFound": {
-      "heading": "Oops! Page not found.",
-      "body": "Looks like you've ventured into uncharted territory. Don't worry, even the best explorers get lost sometimes.",
-      "cta": "How about we head back to familiar ground?",
+      "heading": "This page doesn't exist",
+      "body": "The link may be mistyped, or the page was moved or deleted.",
+      "cta": "Go back home or to the previous page.",
       "home": "Back to Home",
       "back": "Previous Page"
     },

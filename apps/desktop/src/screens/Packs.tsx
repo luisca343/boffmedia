@@ -5,7 +5,8 @@ import {
   Banner,
   Button,
   CatalogIcon,
-  Empty,
+  Empty, ErrorState,
+  LoadingState,
   Field,
   Icon,
   Input,
@@ -312,7 +313,7 @@ function LibraryCard({ entry, layout }: { entry: PackEntry; layout?: "card" | "c
           state.kind === "installing" ? (
             <>
               <Progress value={state.progress.fraction * 100} />
-              <p className="mt-1.5 truncate font-mono text-[0.6875rem] text-txt-dim">
+              <p className="mt-1.5 truncate font-mono text-11 text-txt-dim">
                 {PHASE_LABEL[state.progress.phase]}
                 {state.progress.currentFile ? ` · ${state.progress.currentFile}` : ""}
               </p>
@@ -323,7 +324,7 @@ function LibraryCard({ entry, layout }: { entry: PackEntry; layout?: "card" | "c
         badges={
           <>
             <AccessBadge entry={entry} />
-            <span className="font-mono text-[0.6875rem] text-txt-dim">
+            <span className="font-mono text-11 text-txt-dim">
               {latest
                 ? // A non-Minecraft pack (emulator, Stardew…) has no `minecraft`
                   // version; its own version name is the one that means something.
@@ -704,15 +705,15 @@ export function Packs() {
           and telling a player to ask for an invite when the API is down is how
           support tickets get filed against the wrong thing. */}
       {packsError && (
-        <Empty icon="alert" title={t("libraryLoadError")} lead={packsError}>
+        <ErrorState title={t("libraryLoadError")} lead={packsError}>
           <Button size="sm" icon="refresh" onClick={reloadPacks}>
             {t("libraryErrorAction")}
           </Button>
-        </Empty>
+        </ErrorState>
       )}
 
       {!packsError && packsLoading && packs.length === 0 && (
-        <Empty icon="cube" title={t("loadingPacks")} lead={t("loadingPacaksDetail")} />
+        <LoadingState title={t("loadingPacks")} lead={t("loadingPacaksDetail")} />
       )}
 
       {/* An empty library has three different reasons, and "ask an admin for an

@@ -209,13 +209,13 @@ export function TbTypeChip({
 }) {
   const style = { ["--tyc" as string]: tyColor(type) } as React.CSSProperties;
   const cls = cn(
-    "cut cut-edge-slant [--cut:3px] inline-flex items-center gap-[0.3125rem] whitespace-nowrap border border-solid font-mono font-semibold uppercase leading-none tracking-[0.08em] transition-[background,color,border-color] duration-[140ms]",
+    "cut cut-edge-slant [--cut:3px] inline-flex items-center gap-[0.3125rem] whitespace-nowrap border border-solid font-mono font-semibold uppercase leading-none tracking-caps transition-[background,color,border-color] duration-[140ms]",
     // A chip you can CLICK is a control, and a control is 32px tall whatever
     // its label size: the tera picker and the picker's type filters were 24px
     // targets, which is under every touch guideline there is. A static chip
     // (a coverage table cell) keeps the dense height.
     onClick ? "h-8 px-[0.625rem]" : small ? "h-6 px-[0.4375rem]" : "h-7 px-[0.5625rem]",
-    small ? "text-[0.5625rem]" : "text-[0.625rem]",
+    small ? "text-9" : "text-10",
     on
       ? "border-[var(--tyc)] [--cut-line:var(--tyc)] [background:var(--tyc)] text-accent-ink"
       : "border-[color-mix(in_srgb,var(--tyc)_45%,transparent)] [--cut-line:color-mix(in_srgb,var(--tyc)_45%,transparent)] [background:color-mix(in_srgb,var(--tyc)_12%,transparent)] text-[var(--tyc)]",
@@ -312,7 +312,7 @@ export function TbSegChoice({
             aria-checked={on}
             onClick={() => onChange(o.value)}
             className={cn(
-              "cut-tag cut-tag-edge [--cut-tag:7px] inline-flex h-8 min-w-0 max-w-full items-center gap-[0.4375rem] border border-solid px-[0.625rem] font-display text-[0.75rem]/none font-bold uppercase tracking-[0.04em] transition-[background,border-color,color] duration-[140ms]",
+              "cut-tag cut-tag-edge [--cut-tag:7px] inline-flex h-8 min-w-0 max-w-full items-center gap-[0.4375rem] border border-solid px-[0.625rem] font-display text-12/none font-bold uppercase tracking-display transition-[background,border-color,color] duration-[140ms] focus-edge",
               on
                 ? "border-accent [--cut-line:var(--accent)] bg-accent text-accent-ink"
                 : "border-line-2 [--cut-line:var(--line-2)] bg-base text-txt-muted hover:border-accent-line hover:[--cut-line:var(--accent-line)] hover:text-txt",
@@ -321,7 +321,7 @@ export function TbSegChoice({
           >
             <span className="truncate">{o.label}</span>
             {o.sub && (
-              <small className={cn("font-mono text-[0.5625rem] font-semibold tracking-[0.08em]", on ? "opacity-80" : "text-txt-dim")}>
+              <small className={cn("font-mono text-9 font-semibold tracking-caps", on ? "opacity-80" : "text-txt-dim")}>
                 {o.sub}
               </small>
             )}
@@ -341,7 +341,7 @@ export const TbNumInput = React.forwardRef<HTMLInputElement, InputProps>(functio
       type="number"
       inputMode="numeric"
       size="sm"
-      className={cn("w-[4rem] px-2 text-right font-mono text-[0.8125rem] tabular-nums", className)}
+      className={cn("w-[4rem] px-2 text-right font-mono text-13 tabular-nums", className)}
       {...props}
     />
   );
@@ -403,11 +403,11 @@ export function TbMoveRow({
         onClick={onClick}
         aria-label={label}
         className={cn(
-          "cut-tag cut-tag-edge [--cut-tag:9px] [--cut-line:var(--line)] flex min-h-[3.375rem] w-full items-center gap-[0.5625rem] border border-dashed border-line bg-panel px-[0.625rem] py-2 text-left font-mono text-[0.625rem]/none font-semibold uppercase tracking-[0.1em] text-txt-dim transition-[border-color,color] duration-[140ms] hover:border-accent-line hover:[--cut-line:var(--accent-line)] hover:text-txt",
+          "cut-tag cut-tag-edge [--cut-tag:9px] [--cut-line:var(--line)] flex min-h-[3.375rem] w-full items-center gap-[0.5625rem] border border-dashed border-line bg-panel px-[0.625rem] py-2 text-left font-mono text-10/none font-semibold uppercase tracking-caps text-txt-dim transition-[border-color,color] duration-[140ms] hover:border-accent-line hover:[--cut-line:var(--accent-line)] hover:text-txt focus-edge",
           BSIM_FOCUS_CUT,
         )}
       >
-        <kbd className="grid h-[1.125rem] min-w-[1.125rem] flex-none place-items-center border border-solid border-line-2 bg-base px-1 font-mono text-[0.625rem] font-semibold not-italic leading-none text-txt-muted">
+        <kbd className="grid h-[1.125rem] min-w-[1.125rem] flex-none place-items-center border border-solid border-line-2 bg-base px-1 font-mono text-10 font-semibold not-italic leading-none text-txt-muted">
           {index + 1}
         </kbd>
         <Icon name="plus" size={14} />
@@ -423,29 +423,29 @@ export function TbMoveRow({
         aria-label={`${label}: ${L.move(move.name)}`}
         style={{ ["--tyc" as string]: tyColor(move.type) } as React.CSSProperties}
         className={cn(
-          "cut-tag cut-tag-edge [--cut-tag:9px] [--cut-line:var(--line)] flex min-h-[3.375rem] w-full min-w-0 items-center gap-[0.5625rem] border border-solid border-line border-l-[3px] border-l-[var(--tyc)] bg-panel py-2 pl-[0.625rem] text-left transition-[background,border-color,transform] duration-[140ms] hover:border-[color-mix(in_srgb,var(--tyc)_55%,var(--line))] hover:[--cut-line:color-mix(in_srgb,var(--tyc)_55%,var(--line))] hover:bg-panel-2",
+          "cut-tag cut-tag-edge [--cut-tag:9px] [--cut-line:var(--line)] flex min-h-[3.375rem] w-full min-w-0 items-center gap-[0.5625rem] border border-solid border-line border-l-[3px] border-l-[var(--tyc)] bg-panel py-2 pl-[0.625rem] text-left transition-[background,border-color,transform] duration-[140ms] hover:border-[color-mix(in_srgb,var(--tyc)_55%,var(--line))] hover:[--cut-line:color-mix(in_srgb,var(--tyc)_55%,var(--line))] hover:bg-panel-2 focus-edge",
           onClear ? "pr-10" : "pr-[0.625rem]",
           selected && "border-accent [--cut-line:var(--accent)]",
           BSIM_FOCUS_CUT,
         )}
       >
-        <kbd className="grid h-[1.125rem] min-w-[1.125rem] flex-none place-items-center border border-solid border-line-2 bg-base px-1 font-mono text-[0.625rem] font-semibold not-italic leading-none text-txt-muted">
+        <kbd className="grid h-[1.125rem] min-w-[1.125rem] flex-none place-items-center border border-solid border-line-2 bg-base px-1 font-mono text-10 font-semibold not-italic leading-none text-txt-muted">
           {index + 1}
         </kbd>
         <span className="grid min-w-0 flex-1 gap-[0.3125rem]">
-          <span className="truncate font-display text-[0.8125rem] font-bold uppercase leading-[1.05] tracking-[0.03em] text-txt">{L.move(move.name)}</span>
+          <span className="truncate font-display text-13 font-bold uppercase leading-[1.05] tracking-text text-txt">{L.move(move.name)}</span>
           <span className="flex flex-wrap items-center gap-[0.4375rem]">
             <BxType type={move.type} small />
             <BxCat cat={move.cat} />
             {illegal && illegalLabel && (
-              <b className="cut cut-edge-slant [--cut:3px] flex-none border border-solid border-[color-mix(in_srgb,var(--bad)_45%,transparent)] bg-bad-soft px-[0.3125rem] py-[3px] font-mono text-[0.53125rem]/none font-bold uppercase tracking-[0.08em] text-bad">
+              <b className="cut cut-edge-slant [--cut:3px] flex-none border border-solid border-[color-mix(in_srgb,var(--bad)_45%,transparent)] bg-bad-soft px-[0.3125rem] py-[3px] font-mono text-9/none font-bold uppercase tracking-caps text-bad">
                 {illegalLabel}
               </b>
             )}
           </span>
         </span>
         {figures && (
-          <span className="grid flex-none justify-items-end gap-[3px] font-mono text-[0.5625rem]/none font-semibold text-txt-dim">
+          <span className="grid flex-none justify-items-end gap-[3px] font-mono text-9/none font-semibold text-txt-dim">
             <span>{figures.power}</span>
             <span>{figures.accuracy}</span>
             <span>{figures.pp}</span>
@@ -519,12 +519,12 @@ export function TbSlotRow({
       {mon ? (
         <button type="button" onClick={onSelect} aria-pressed={selected} aria-label={ariaLabel} className={cn(shape, "min-h-[3.625rem]")}>
           {flag && <i aria-hidden className="absolute bottom-[0.375rem] left-0 top-[0.375rem] w-[3px] bg-bad" />}
-          <b className="flex-none font-mono text-[0.6875rem]/none font-extrabold text-accent-bright">{order}</b>
+          <b className="flex-none font-mono text-11/none font-extrabold text-accent-bright">{order}</b>
           <DkSprite src={speciesSprite(mon.name)} alt="" size={40} onError={handleSpriteError} />
           <span className="grid min-w-0 flex-1 gap-[3px]">
-            <b className="truncate font-display text-[0.8125rem]/none font-bold uppercase tracking-[0.03em] text-txt">{mon.name}</b>
+            <b className="truncate font-display text-13/none font-bold uppercase tracking-text text-txt">{mon.name}</b>
             <BxTypeRow types={mon.types} small />
-            {mon.item && <small className="truncate font-mono text-[0.625rem] leading-[1.2] text-txt-dim">{L.item(mon.item)}</small>}
+            {mon.item && <small className="truncate font-mono text-10 leading-[1.2] text-txt-dim">{L.item(mon.item)}</small>}
           </span>
         </button>
       ) : (
@@ -535,11 +535,11 @@ export function TbSlotRow({
           aria-label={ariaLabel}
           className={cn(
             shape,
-            "min-h-[3.625rem] justify-center border-dashed font-mono text-[0.625rem]/none font-semibold uppercase tracking-[0.1em]",
+            "min-h-[3.625rem] justify-center border-dashed font-mono text-10/none font-semibold uppercase tracking-caps",
             selected ? "text-txt" : "text-txt-dim hover:text-txt",
           )}
         >
-          <b className="absolute left-[0.625rem] top-1/2 -translate-y-1/2 font-mono text-[0.6875rem]/none font-extrabold text-txt-dim">{order}</b>
+          <b className="absolute left-[0.625rem] top-1/2 -translate-y-1/2 font-mono text-11/none font-extrabold text-txt-dim">{order}</b>
           <Icon name="plus" size={15} />
           <span>{addLabel}</span>
         </button>
@@ -573,7 +573,7 @@ export function TbSlotChip({
       aria-pressed={selected}
       aria-label={ariaLabel}
       className={cn(
-        "cut-tag cut-tag-edge [--cut-tag:7px] relative grid min-w-0 place-items-center gap-[2px] border border-solid px-1 transition-[border-color,background] duration-[140ms]",
+        "cut-tag cut-tag-edge [--cut-tag:7px] relative grid min-w-0 place-items-center gap-[2px] border border-solid px-1 transition-[border-color,background] duration-[140ms] focus-edge",
         compact ? "h-[3.375rem]" : "h-[4rem]",
         name ? "" : "border-dashed",
         selected
@@ -583,14 +583,14 @@ export function TbSlotChip({
       )}
     >
       {flag && <i aria-hidden className="absolute left-1 top-1 h-[0.375rem] w-[0.375rem] bg-bad" />}
-      <b className="absolute right-[0.3125rem] top-[3px] font-mono text-[0.5625rem]/none font-extrabold text-txt-dim">{order}</b>
+      <b className="absolute right-[0.3125rem] top-[3px] font-mono text-9/none font-extrabold text-txt-dim">{order}</b>
       {name ? (
         <DkSprite src={speciesSprite(name)} alt="" size={compact ? 32 : 36} onError={handleSpriteError} />
       ) : (
         <Icon name="plus" size={16} className="text-txt-dim" />
       )}
       {!compact && (
-        <span className="w-full truncate text-center font-mono text-[0.5625rem]/none font-semibold uppercase tracking-[0.06em] text-txt-muted">
+        <span className="w-full truncate text-center font-mono text-9/none font-semibold uppercase tracking-display text-txt-muted">
           {name ?? "—"}
         </span>
       )}
@@ -631,7 +631,7 @@ export function TbIconAction({
       aria-label={label}
       title={label}
       className={cn(
-        "cut-tag cut-tag-edge [--cut-tag:6px] [--cut-line:var(--line)] grid flex-none place-items-center border border-solid border-line bg-base text-txt-muted transition-[color,border-color,background] duration-[140ms] disabled:cursor-not-allowed disabled:opacity-35",
+        "cut-tag cut-tag-edge [--cut-tag:6px] [--cut-line:var(--line)] grid flex-none place-items-center border border-solid border-line bg-base text-txt-muted transition-[color,border-color,background] duration-[140ms] disabled:cursor-not-allowed disabled:opacity-35 focus-edge",
         size === "md" ? "h-10 w-10" : "h-8 w-8",
         danger
           ? "hover:border-bad hover:[--cut-line:var(--bad)] hover:bg-bad-soft hover:text-bad"

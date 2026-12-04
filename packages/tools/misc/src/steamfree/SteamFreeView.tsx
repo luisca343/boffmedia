@@ -1,7 +1,7 @@
 "use client"
 
 import * as React from "react"
-import { SearchInput, Select, Empty, Button, Icon, Skeleton, StatChip, ToolBar, ToolBarSpacer, ToolHeader, cn, useFormat } from "@boffmedia/ui"
+import { SearchInput, Select, Empty, ErrorState, Button, Icon, Skeleton, StatChip, ToolBar, ToolBarSpacer, ToolHeader, cn, useFormat } from "@boffmedia/ui"
 import { useSteamFreeV3 } from "./useSteamFreeV3"
 import { useToolT, STEAMFREE_NS } from "../i18n"
 import { SfCard, SfModal, type SfStrings } from "./sf-kit"
@@ -97,7 +97,7 @@ export function SteamFreeView() {
       </ToolBar>
 
       {/* Steam is the authority here, so say when this snapshot was taken. */}
-      <div className="mb-[1.375rem] flex flex-wrap items-center gap-[0.625rem] font-mono text-[0.625rem] uppercase tracking-[0.08em] text-txt-dim">
+      <div className="mb-[1.375rem] flex flex-wrap items-center gap-[0.625rem] font-mono text-10 uppercase tracking-caps text-txt-dim">
         {fetchedAt && (
           <span className="inline-flex items-center gap-[0.375rem]">
             <Icon name="clock" size={12} />
@@ -132,11 +132,11 @@ export function SteamFreeView() {
           ))}
         </div>
       ) : error ? (
-        <Empty icon="alert" title={t("errorTitle")} lead={t("errorLead")}>
+        <ErrorState title={t("errorTitle")} lead={t("errorLead")}>
           <Button variant="pri" icon="refresh" onClick={refresh}>
             {t("retry")}
           </Button>
-        </Empty>
+        </ErrorState>
       ) : list.length ? (
         <div className="grid grid-cols-[repeat(auto-fill,minmax(20rem,1fr))] gap-[1rem] max-[600px]:grid-cols-1">
           {list.map((game) => (

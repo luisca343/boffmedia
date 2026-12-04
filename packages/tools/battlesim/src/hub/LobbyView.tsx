@@ -142,7 +142,7 @@ export function LobbyView({ go }: { go: (view: BsimView) => void }) {
           <BsimKicker className="inline-flex items-center gap-[0.4375rem] text-accent-bright">
             <Icon name="sword" size={13} />{t("app.lobby.kick")}
           </BsimKicker>
-          <h2 className="m-0 font-display text-[clamp(1.75rem,4.5vw,2.25rem)] font-extrabold italic uppercase leading-[0.95] tracking-[0.02em] text-txt">
+          <h2 className="m-0 font-display text-[clamp(1.75rem,4.5vw,2.25rem)] font-extrabold italic uppercase leading-[0.95] tracking-text text-txt">
             {t("app.lobby.title")}
           </h2>
         </header>
@@ -193,15 +193,15 @@ export function LobbyView({ go }: { go: (view: BsimView) => void }) {
               </div>
             ) : (
               <div className="grid gap-[0.4375rem] min-[520px]:grid-cols-[minmax(0,1fr)_auto] min-[520px]:items-center">
-                <p className={cn("m-0 font-mono text-[0.6875rem] leading-[1.4]", blocked ? "text-warn" : "text-txt-dim")}>
+                <p className={cn("m-0 font-mono text-11 leading-[1.4]", blocked ? "text-warn" : "text-txt-dim")}>
                   {blocked ? t("hub.team.noneTitle") : t("hub.team.sample")}
                 </p>
                 <button
                   type="button"
                   onClick={openTeamBuilder}
                   className={cn(
-                    "cut-tag cut-tag-edge [--cut-tag:8px] [--cut-line:var(--line-2)] hover:[--cut-line:var(--accent-line)]",
-                    "inline-flex h-8 flex-none items-center gap-[0.375rem] border border-solid border-line-2 bg-panel px-3 font-mono text-[0.625rem] font-semibold uppercase leading-none tracking-[0.08em] text-txt-muted transition-[color,border-color] duration-[140ms] hover:border-accent-line hover:text-accent-bright",
+                    "cut-tag cut-tag-edge [--cut-tag:8px] [--cut-line:var(--line-2)] hover:[--cut-line:var(--accent-line)] focus-edge",
+                    "inline-flex h-8 flex-none items-center gap-[0.375rem] border border-solid border-line-2 bg-panel px-3 font-mono text-10 font-semibold uppercase leading-none tracking-caps text-txt-muted transition-[color,border-color] duration-[140ms] hover:border-accent-line hover:text-accent-bright",
                     BSIM_FOCUS_CUT,
                   )}
                 >
@@ -220,13 +220,13 @@ export function LobbyView({ go }: { go: (view: BsimView) => void }) {
             <>
               <button type="button" onClick={launch} disabled={showsTeam && blocked}
                 className={cn(
-                  "cut [--cut:12px] relative flex w-full items-center justify-center gap-3 overflow-hidden border-0 bg-accent p-4 text-accent-ink transition-[background,transform] duration-[140ms] hover:-translate-y-px hover:bg-accent-bright motion-reduce:hover:translate-y-0 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:translate-y-0",
+                  "cut [--cut:12px] relative flex w-full items-center justify-center gap-3 overflow-hidden border-0 bg-accent p-4 text-accent-ink transition-[background,transform] duration-[140ms] hover:-translate-y-px hover:bg-accent-bright motion-reduce:hover:translate-y-0 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:translate-y-0 focus-inset",
                   BSIM_FOCUS_CUT,
                 )}>
                 <Icon name={mode === "ia" ? "sword" : "search"} size={22} />
-                <b className="font-display text-[1.1875rem] font-extrabold italic uppercase leading-none tracking-[0.05em]">{t(`app.lobby.launch.${mode}`)}</b>
+                <b className="font-display text-20 font-extrabold italic uppercase leading-none tracking-display">{t(`app.lobby.launch.${mode}`)}</b>
               </button>
-              <p className="m-0 text-center font-mono text-[0.6875rem] leading-[1.4] text-txt-dim">
+              <p className="m-0 text-center font-mono text-11 leading-[1.4] text-txt-dim">
                 {showsTeam && blocked ? t("play.needsTeam") : t(`app.lobby.modes.${mode}.note`)}
               </p>
             </>
@@ -292,7 +292,7 @@ function NamesLanguage({ t }: { t: T }) {
           { value: "en", label: t("app.lobby.names.en") },
         ]}
       />
-      <small className="font-mono text-[0.5625rem] leading-[1.4] text-txt-dim">{t("app.lobby.names.hint")}</small>
+      <small className="font-mono text-9 leading-[1.4] text-txt-dim">{t("app.lobby.names.hint")}</small>
     </section>
   )
 }
@@ -326,7 +326,7 @@ function ModeCard({
   return (
     <button type="button" role="radio" aria-checked={on} onClick={onSelect}
       className={cn(
-        "cut cut-edge-slant [--cut:8px] grid min-h-[3.25rem] min-w-0 gap-[0.25rem] border border-solid px-3 py-[0.6875rem] text-left transition-[background,border-color,color] duration-[140ms]",
+        "cut cut-edge-slant [--cut:8px] grid min-h-[3.25rem] min-w-0 gap-[0.25rem] border border-solid px-3 py-[0.6875rem] text-left transition-[background,border-color,color] duration-[140ms] focus-edge",
         BSIM_FOCUS_CUT,
         on
           ? "border-accent [--cut-line:var(--accent)] bg-accent-soft text-txt"
@@ -337,14 +337,14 @@ function ModeCard({
           — "Emparejamiento PvP" read as "Emparejamiento…". */}
       <span className="flex min-w-0 items-center gap-[0.5625rem]">
         <Icon name={icon} size={17} className={cn("flex-none", on ? "text-accent-bright" : "text-txt-dim")} />
-        <b className="min-w-0 flex-1 truncate font-display text-[0.8125rem] font-bold uppercase leading-none tracking-[0.03em]">{label}</b>
+        <b className="min-w-0 flex-1 truncate font-display text-13 font-bold uppercase leading-none tracking-text">{label}</b>
         {chip && (
           <BsimChip tone={chip.tone} size="xs" dot={false} pulse={chip.tone === "checking"}>
             {chip.label}
           </BsimChip>
         )}
       </span>
-      <small className="min-w-0 truncate pl-[1.625rem] font-mono text-[0.5625rem] leading-[1.3] text-txt-dim">{sub}</small>
+      <small className="min-w-0 truncate pl-[1.625rem] font-mono text-9 leading-[1.3] text-txt-dim">{sub}</small>
     </button>
   )
 }
@@ -372,14 +372,14 @@ function GateNotice({
 }) {
   if (availability === "checking") {
     return (
-      <p role="status" className="m-0 py-4 text-center font-mono text-[0.6875rem] leading-[1.4] text-txt-dim">{t("hub.gate.checking")}</p>
+      <p role="status" className="m-0 py-4 text-center font-mono text-11 leading-[1.4] text-txt-dim">{t("hub.gate.checking")}</p>
     )
   }
   const offline = availability === "offline"
   return (
     <div className="cut-tag cut-tag-edge [--cut-tag:10px] grid gap-[0.625rem] border border-solid px-4 py-[0.875rem]"
       style={{ borderColor: offline ? "color-mix(in srgb, var(--bad) 40%, transparent)" : "color-mix(in srgb, var(--warn) 40%, transparent)" }}>
-      <p className="m-0 flex items-start gap-[0.5625rem] font-body text-[0.8125rem] leading-[1.45] text-txt-muted">
+      <p className="m-0 flex items-start gap-[0.5625rem] font-body text-13 leading-[1.45] text-txt-muted">
         <Icon name={offline ? "globe" : "lock"} size={15} className={cn("mt-[2px] flex-none", offline ? "text-bad" : "text-warn")} />
         {offline ? t("hub.gate.offlineReason") : t("hub.gate.signInReason")}
       </p>
@@ -387,7 +387,7 @@ function GateNotice({
         type="button"
         onClick={offline ? onPlayAi : onSignIn}
         className={cn(
-          "cut [--cut:8px] flex h-10 w-full items-center justify-center gap-2 border-0 bg-accent px-4 font-display text-[0.8125rem]/none font-bold uppercase tracking-[0.06em] text-accent-ink transition-[background] duration-[140ms] hover:bg-accent-bright",
+          "cut [--cut:8px] flex h-10 w-full items-center justify-center gap-2 border-0 bg-accent px-4 font-display text-13/none font-bold uppercase tracking-display text-accent-ink transition-[background] duration-[140ms] hover:bg-accent-bright focus-inset",
           BSIM_FOCUS_CUT,
         )}
       >
@@ -413,7 +413,7 @@ function LobbyTile({
       type="button"
       onClick={onClick}
       className={cn(
-        "cut-corner cut-corner-edge hover:[--cut-line:var(--accent-line)] [--cut-line:var(--line)] group grid min-w-0 justify-items-start gap-[0.3125rem] border border-solid border-line bg-panel px-4 py-[0.9375rem] text-left text-txt-muted transition-[color,border-color,background,transform] duration-[140ms] hover:-translate-y-[2px] hover:border-accent-line hover:text-txt motion-reduce:hover:translate-y-0",
+        "cut-corner cut-corner-edge hover:[--cut-line:var(--accent-line)] [--cut-line:var(--line)] group grid min-w-0 justify-items-start gap-[0.3125rem] border border-solid border-line bg-panel px-4 py-[0.9375rem] text-left text-txt-muted transition-[color,border-color,background,transform] duration-[140ms] hover:-translate-y-[2px] hover:border-accent-line hover:text-txt motion-reduce:hover:translate-y-0 focus-edge",
         BSIM_FOCUS_CUT,
       )}
     >
@@ -422,8 +422,8 @@ function LobbyTile({
         <span className="flex-1" />
         {external && <Icon name="external" size={13} className="text-txt-dim" />}
       </span>
-      <b className="min-w-0 truncate font-display text-[0.875rem] font-bold uppercase leading-none tracking-[0.03em]">{title}</b>
-      <small className="min-w-0 truncate font-mono text-[0.625rem] leading-[1.3] text-txt-dim">{note ?? sub}</small>
+      <b className="min-w-0 truncate font-display text-14 font-bold uppercase leading-none tracking-text">{title}</b>
+      <small className="min-w-0 truncate font-mono text-10 leading-[1.3] text-txt-dim">{note ?? sub}</small>
     </button>
   )
 }

@@ -67,7 +67,7 @@ export function WonderMailChapter() {
           <div className="w-full max-w-[32.5rem]">
             <Disclosure title="Ajustes avanzados" icon="settings" sub="Región y codificación">
               <div className="flex items-center justify-between gap-4 py-1">
-                <span className="font-body text-[0.8125rem]/[1.4] font-semibold text-txt">Versión europea (EU)</span>
+                <span className="font-body text-13/[1.4] font-semibold text-txt">Versión europea (EU)</span>
                 <Toggle on={eu} onChange={setEu} ariaLabel="Versión europea (EU)" />
               </div>
             </Disclosure>

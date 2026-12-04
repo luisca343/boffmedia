@@ -37,8 +37,8 @@ export function Tooltip({ label, side = "top", children, className }: TooltipPro
         id={tooltipId}
         role="tooltip"
         className={cn(
-          "absolute z-[90] whitespace-nowrap pointer-events-none",
-          "font-mono text-[0.6875rem] font-semibold leading-none tracking-[0.06em] text-txt",
+          "absolute z-tooltip whitespace-nowrap pointer-events-none",
+          "font-mono text-11 font-semibold leading-none tracking-display text-txt",
           "bg-base-deep border border-solid border-line-2 py-2 px-[0.6875rem]",
           "cut-tag cut-tag-edge [--cut-tag:7px] [--cut-line:var(--line-2)]",
           "opacity-0 invisible transition-[opacity,transform,visibility] duration-[160ms]",

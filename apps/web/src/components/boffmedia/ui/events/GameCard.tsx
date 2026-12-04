@@ -39,7 +39,7 @@ export function GameCard({ game }: { game: GameLike }) {
       href={`/juegos/${game.id}`}
       style={{ "--ghue": hue } as React.CSSProperties}
       className={cn(
-        "group relative flex flex-col border border-solid border-line bg-panel no-underline cut-corner cut-corner-edge [--cut-lg:18px]",
+        "group relative flex flex-col border border-solid border-line bg-panel no-underline cut-corner cut-corner-edge [--cut-lg:18px] focus-edge",
         "transition-[border-color,transform] duration-[140ms] hover:-translate-y-1 hover:border-[color-mix(in_srgb,var(--ghue)_55%,var(--line))] hover:[--cut-line:color-mix(in_srgb,var(--ghue)_55%,var(--line))]",
         !active && "opacity-[0.86]",
       )}
@@ -66,7 +66,7 @@ export function GameCard({ game }: { game: GameLike }) {
           </span>
           {/* [deferred] short code — omitted until the API has it */}
           {game.short && (
-            <span className="font-mono text-[0.625rem] font-semibold uppercase leading-none tracking-[0.14em] text-txt">{game.short}</span>
+            <span className="font-mono text-10 font-semibold uppercase leading-none tracking-caps-wide text-txt">{game.short}</span>
           )}
           <span className="ml-auto">
             <Badge tone={active ? "ok" : "default"}>{active ? t("active") : t("inactive")}</Badge>
@@ -77,24 +77,24 @@ export function GameCard({ game }: { game: GameLike }) {
       <div className="flex flex-1 flex-col p-5">
         <h3 className="text-[clamp(1.5rem,2.2vw,1.875rem)]/[0.98] text-txt">{game.title}</h3>
         {game.description && (
-          <p className="mt-2 line-clamp-3 font-body text-[0.84375rem]/[1.5] text-txt-muted text-pretty">{game.description}</p>
+          <p className="mt-2 line-clamp-3 font-body text-14/[1.5] text-txt-muted text-pretty">{game.description}</p>
         )}
         <div className="mt-auto flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-dashed border-line pt-3.5">
           {/* [deferred] events / players counts — not passed to the list card */}
           {game.events != null && (
-            <span className="inline-flex items-center gap-1.5 font-mono text-[0.6875rem]/none uppercase tracking-[0.05em] text-txt-muted [&_b]:font-bold [&_b]:text-txt">
+            <span className="inline-flex items-center gap-1.5 font-mono text-11/none uppercase tracking-display text-txt-muted [&_b]:font-bold [&_b]:text-txt">
               <Icon name="trophy" size={13} className="text-[var(--ghue)]" />
               <b>{game.events}</b> {t("detail.events")}
             </span>
           )}
           {game.players != null && (
-            <span className="inline-flex items-center gap-1.5 font-mono text-[0.6875rem]/none uppercase tracking-[0.05em] text-txt-muted [&_b]:font-bold [&_b]:text-txt">
+            <span className="inline-flex items-center gap-1.5 font-mono text-11/none uppercase tracking-display text-txt-muted [&_b]:font-bold [&_b]:text-txt">
               <Icon name="users" size={13} className="text-[var(--ghue)]" />
               <b>{formatNumber(game.players)}</b> jugadores
             </span>
           )}
           {game.createdAt && (
-            <span className="inline-flex items-center gap-1.5 font-mono text-[0.6875rem]/none uppercase tracking-[0.05em] text-txt-muted">
+            <span className="inline-flex items-center gap-1.5 font-mono text-11/none uppercase tracking-display text-txt-muted">
               <Icon name="calendar" size={13} className="text-txt-dim" />
               {t("since", { date: formatEventDate(game.createdAt, intlLocale) })}
             </span>

@@ -69,15 +69,15 @@ export function SyncStatusBadge() {
   if (syncStatus === "conflict") {
     return (
       <div className="grid max-w-[17.5rem] gap-2 border border-solid border-[color-mix(in_srgb,var(--bad)_45%,transparent)] bg-bad-soft p-3 text-bad shadow-[var(--shadow)]">
-        <p className="inline-flex items-center gap-[0.375rem] font-mono text-[0.625rem] font-semibold uppercase tracking-[0.12em]">
+        <p className="inline-flex items-center gap-[0.375rem] font-mono text-10 font-semibold uppercase tracking-caps-wide">
           <Icon name="alert" size={12} />
           {t("conflict")}
         </p>
-        <p className="font-body text-[0.75rem] leading-[1.5] text-txt-muted">{conflictMessage ?? t("conflictHint")}</p>
+        <p className="font-body text-12 leading-[1.5] text-txt-muted">{conflictMessage ?? t("conflictHint")}</p>
         <button
           type="button"
           onClick={() => void refreshNow()}
-          className="justify-self-start border border-solid border-bad bg-bad px-[0.625rem] py-[0.375rem] font-mono text-[0.625rem] font-semibold uppercase tracking-[0.08em] text-white transition-opacity hover:opacity-90"
+          className="justify-self-start border border-solid border-bad bg-bad px-[0.625rem] py-[0.375rem] font-mono text-10 font-semibold uppercase tracking-caps text-white transition-opacity hover:opacity-90"
         >
           {t("refreshFromCloud")}
         </button>
@@ -92,7 +92,7 @@ export function SyncStatusBadge() {
 
   return (
     <div
-      className={`cut cut-edge-slant [--cut:3px] inline-flex select-none items-center gap-[0.375rem] border border-solid px-[0.5625rem] py-[0.3125rem] font-mono text-[0.5625rem] font-bold uppercase tracking-[0.14em] ${TONE_CLASS[look.tone]}`}
+      className={`cut cut-edge-slant [--cut:3px] inline-flex select-none items-center gap-[0.375rem] border border-solid px-[0.5625rem] py-[0.3125rem] font-mono text-9 font-bold uppercase tracking-caps-wide ${TONE_CLASS[look.tone]}`}
       title={label}
     >
       <Icon

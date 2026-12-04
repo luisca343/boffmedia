@@ -50,12 +50,12 @@ export function CxCard({ cat, rec, active, onOpen, view, cursorEnabled, playSoun
       )}
       {view === "list" ? (
         <span className="flex min-w-0 flex-col justify-center">
-          <span className="overflow-hidden text-ellipsis whitespace-nowrap text-[0.84375rem]/[1.15] font-bold [font-family:var(--mwf-hand)]">{rec.name}</span>
+          <span className="overflow-hidden text-ellipsis whitespace-nowrap text-14/[1.15] font-bold [font-family:var(--mwf-hand)]">{rec.name}</span>
         </span>
       ) : (
         <>
           <span className="flex min-w-0 flex-col overflow-hidden">
-            <span className="overflow-hidden text-center text-[0.84375rem]/[1.15] font-bold [font-family:var(--mwf-hand)] [-webkit-box-orient:vertical] [-webkit-line-clamp:2] [display:-webkit-box] [min-height:2.3em]">{rec.name}</span>
+            <span className="overflow-hidden text-center text-14/[1.15] font-bold [font-family:var(--mwf-hand)] [-webkit-box-orient:vertical] [-webkit-line-clamp:2] [display:-webkit-box] [min-height:2.3em]">{rec.name}</span>
           </span>
           <span className="flex min-h-[1.625rem] min-w-0 max-w-full items-center justify-center gap-1 overflow-hidden [&>*]:min-w-0 [&>*]:overflow-hidden">
             <MewRecordMeta cat={cat} rec={rec} />
@@ -97,8 +97,8 @@ function PopFacts({ rows }: { rows: unknown[] }) {
     <dl className="m-0 flex flex-col">
       {list.map((r, i) => (
         <div className="flex items-baseline justify-between gap-3 border-b-[1.5px] border-dashed border-[color:var(--mwp-ink-line)] py-[0.3125rem] last:border-b-0" key={i}>
-          <dt className="flex-none text-[0.65625rem]/[1.2] uppercase tracking-[0.06em] text-[color:var(--mwp-ink-soft)] [font-family:var(--mwf-disp)]">{r.label}</dt>
-          <dd className={cn("m-0 text-right", r.mono ? "font-mono text-[0.75rem]/[1.3] font-bold text-[color:var(--mwp-red-deep)]" : "text-[0.78125rem]/[1.3] font-bold text-[color:var(--mwp-ink)] [font-family:var(--mwf-hand)]")}>{r.value}</dd>
+          <dt className="flex-none text-11/[1.2] uppercase tracking-display text-[color:var(--mwp-ink-soft)] [font-family:var(--mwf-disp)]">{r.label}</dt>
+          <dd className={cn("m-0 text-right", r.mono ? "font-mono text-12/[1.3] font-bold text-[color:var(--mwp-red-deep)]" : "text-13/[1.3] font-bold text-[color:var(--mwp-ink)] [font-family:var(--mwf-hand)]")}>{r.value}</dd>
         </div>
       ))}
     </dl>
@@ -151,7 +151,7 @@ function MewPopBody({ cat, rec, t }: { cat: string; rec: MewRec; t: (k: string, 
             {t("label.statusBadge")}
           </PopFlag>
         </div>
-        {tip ? <MewText muted>{tip}</MewText> : <div className="text-[0.75rem]/[1.4] font-medium italic text-[color:var(--mwp-ink-soft)] [font-family:var(--mwf-hand)]">{t("pop.noDesc")}</div>}
+        {tip ? <MewText muted>{tip}</MewText> : <div className="text-12/[1.4] font-medium italic text-[color:var(--mwp-ink-soft)] [font-family:var(--mwf-hand)]">{t("pop.noDesc")}</div>}
       </>
     )
   }
@@ -183,7 +183,7 @@ function MewPopBody({ cat, rec, t }: { cat: string; rec: MewRec; t: (k: string, 
         </div>
         {mewClip(rec.desc, 130) ? <MewText muted>{mewClip(rec.desc, 130)}</MewText> : null}
         <PopFacts rows={statRows} />
-        {!hasBody && <div className="text-[0.75rem]/[1.4] font-medium italic text-[color:var(--mwp-ink-soft)] [font-family:var(--mwf-hand)]">{t("label.noData")}</div>}
+        {!hasBody && <div className="text-12/[1.4] font-medium italic text-[color:var(--mwp-ink-soft)] [font-family:var(--mwf-hand)]">{t("label.noData")}</div>}
       </>
     )
   }
@@ -200,7 +200,7 @@ function MewPopBody({ cat, rec, t }: { cat: string; rec: MewRec; t: (k: string, 
         </div>
         {mewClip(rec.desc, 150) ? <MewText muted>{mewClip(rec.desc, 150)}</MewText> : null}
         <PopFacts rows={[mods && { label: t("panel.statMods"), value: mods }, eff && { label: t("pop.effect"), value: eff }]} />
-        {!hasBody && <div className="text-[0.75rem]/[1.4] font-medium italic text-[color:var(--mwp-ink-soft)] [font-family:var(--mwf-hand)]">{t("label.noData")}</div>}
+        {!hasBody && <div className="text-12/[1.4] font-medium italic text-[color:var(--mwp-ink-soft)] [font-family:var(--mwf-hand)]">{t("label.noData")}</div>}
       </>
     )
   }
@@ -221,7 +221,7 @@ function MewPopBody({ cat, rec, t }: { cat: string; rec: MewRec; t: (k: string, 
         </div>
         {mewClip(rec.desc, 150) ? <MewText muted>{mewClip(rec.desc, 150)}</MewText> : null}
         <PopFacts rows={[eff && { label: t("pop.effect"), value: eff }, mods && { label: t("panel.statMods"), value: mods }]} />
-        {!hasBody && <div className="text-[0.75rem]/[1.4] font-medium italic text-[color:var(--mwp-ink-soft)] [font-family:var(--mwf-hand)]">{t("label.noData")}</div>}
+        {!hasBody && <div className="text-12/[1.4] font-medium italic text-[color:var(--mwp-ink-soft)] [font-family:var(--mwf-hand)]">{t("label.noData")}</div>}
       </>
     )
   }
@@ -264,12 +264,12 @@ function MewPopBody({ cat, rec, t }: { cat: string; rec: MewRec; t: (k: string, 
         {members.length ? (
           <div className="flex flex-wrap gap-[0.3125rem]">
             {members.slice(0, 9).map((m) => (
-              <span key={m.id} className="border-[1.5px] border-dashed border-[color:var(--mwp-ink-line)] bg-[color:var(--mwp-paper-2)] px-2 pb-0.5 pt-[3px] text-[0.6875rem]/[1.2] font-bold text-[color:var(--mwp-ink)] [font-family:var(--mwf-hand)] [border-radius:8px_10px_9px_11px]">
+              <span key={m.id} className="border-[1.5px] border-dashed border-[color:var(--mwp-ink-line)] bg-[color:var(--mwp-paper-2)] px-2 pb-0.5 pt-[3px] text-11/[1.2] font-bold text-[color:var(--mwp-ink)] [font-family:var(--mwf-hand)] [border-radius:8px_10px_9px_11px]">
                 {m.name}
               </span>
             ))}
             {members.length > 9 && (
-              <span className="border-[1.5px] border-dashed border-[color:var(--mwp-ink-line)] bg-[color:var(--mwp-paper-2)] px-2 pb-0.5 pt-[3px] text-[0.625rem]/[1.2] font-bold text-[color:var(--mwp-ink-soft)] [font-family:var(--mwf-hand)] [border-radius:8px_10px_9px_11px]">
+              <span className="border-[1.5px] border-dashed border-[color:var(--mwp-ink-line)] bg-[color:var(--mwp-paper-2)] px-2 pb-0.5 pt-[3px] text-10/[1.2] font-bold text-[color:var(--mwp-ink-soft)] [font-family:var(--mwf-hand)] [border-radius:8px_10px_9px_11px]">
                 +{members.length - 9}
               </span>
             )}
@@ -302,8 +302,8 @@ export function MewPopCard({ cat, rec }: { cat: string; rec: MewRec }) {
       <header className="mew-pop-card__header">
         <MewTile cat={cat} rec={rec} size={40} frame={mewTileFrame(cat)} glyph={isSet ? "layers" : undefined} />
         <div className="flex min-w-0 flex-col gap-[3px]">
-          <span className="mew-pop-card__category text-[0.625rem]/none uppercase tracking-[0.1em] [font-family:var(--mwf-disp)]">{mewCatLabel(cat, t)}</span>
-          <span className="mew-pop-card__title truncate text-[1rem]/none [font-family:var(--mwf-disp)]">{rec.name}</span>
+          <span className="mew-pop-card__category text-10/none uppercase tracking-caps [font-family:var(--mwf-disp)]">{mewCatLabel(cat, t)}</span>
+          <span className="mew-pop-card__title truncate text-16/none [font-family:var(--mwf-disp)]">{rec.name}</span>
         </div>
       </header>
       <div className="mew-pop-card__body">
@@ -439,7 +439,7 @@ export function MewRefLink({ icon, count, onClick, children }: { icon?: IconName
     <button type="button" onClick={onClick} className="mew-ref-link group">
       {icon && <Icon name={icon} size={12} className="flex-none text-[color:var(--mwp-ink-soft)] group-hover:text-[color:var(--mwp-red)]" />}
       <span className="min-w-0">{children}</span>
-      {count != null && <span className="pl-[3px] font-mono text-[0.5625rem]/none font-bold text-[color:var(--mwp-ink-soft)]">{count}</span>}
+      {count != null && <span className="pl-[3px] font-mono text-9/none font-bold text-[color:var(--mwp-ink-soft)]">{count}</span>}
     </button>
   )
 }

@@ -13,7 +13,7 @@ function Chip({ children, tone }: { children: React.ReactNode; tone?: "tour" | "
   return (
     <span
       className={cn(
-        "whitespace-nowrap border border-solid px-[0.375rem] py-[3px] font-mono text-[0.5625rem] font-semibold uppercase leading-none tracking-[0.08em]",
+        "whitespace-nowrap border border-solid px-[0.375rem] py-[3px] font-mono text-9 font-semibold uppercase leading-none tracking-caps",
         tone === "tour"
           ? "border-[color-mix(in_srgb,var(--warn)_40%,transparent)] bg-warn-soft text-warn"
           : tone === "ghost"
@@ -61,7 +61,7 @@ export function TrSessionRow({
         onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), go())}
         className={cn(
           "flex w-full min-w-0 cursor-pointer items-center gap-[0.8125rem] border border-solid border-line border-l-[3px] bg-panel px-[0.875rem] py-[0.6875rem] text-left transition-[border-color,background]",
-          "hover:border-line-2 hover:bg-panel-2 focus-visible:outline-2 focus-visible:outline-accent-line",
+          "hover:border-line-2 hover:bg-panel-2 focus-ring",
           leftBorder,
           archived && "opacity-65",
         )}
@@ -78,12 +78,12 @@ export function TrSessionRow({
 
         <span className="grid min-w-0 flex-1 gap-[3px]">
           <span className="flex min-w-0 flex-wrap items-center gap-2">
-            <b className="font-display text-[0.90625rem] font-bold uppercase leading-[1.1] tracking-[0.03em]">{session.label}</b>
+            <b className="font-display text-15 font-bold uppercase leading-[1.1] tracking-text">{session.label}</b>
             <Chip>{session.format}</Chip>
             {isTour && <Chip tone="tour">{t("sessionType.tournament")}</Chip>}
             {archived && <Chip tone="ghost">{t("archive.badge")}</Chip>}
           </span>
-          <span className="flex flex-wrap items-center gap-2 font-mono text-[0.65625rem] font-medium leading-[1.3] text-txt-dim">
+          <span className="flex flex-wrap items-center gap-2 font-mono text-11 font-medium leading-[1.3] text-txt-dim">
             {trFmtDate(session.startedAt)} · {session.regulationId}
             {preset && (
               <span className="inline-flex items-center gap-1 text-txt-muted">
@@ -146,24 +146,24 @@ function Record({ session, summary }: { session: Session; summary?: SessionSumma
   if (!summary) return <span className="w-10 flex-none" />
   if (summary.type === "tournament") {
     return (
-      <span className="flex flex-none items-baseline gap-[3px] font-mono text-[1rem] font-bold leading-none">
+      <span className="flex flex-none items-baseline gap-[3px] font-mono text-16 font-bold leading-none">
         <b className="text-ok">{summary.seriesWins}</b>–<b className="text-bad">{summary.seriesLosses}</b>
-        <i className="font-mono text-[0.5625rem] font-medium not-italic uppercase leading-none tracking-[0.08em] text-txt-dim">
+        <i className="font-mono text-9 font-medium not-italic uppercase leading-none tracking-caps text-txt-dim">
           {t("tournament.seriesUnit")}
         </i>
       </span>
     )
   }
   return (
-    <span className="flex flex-none items-baseline gap-[3px] font-mono text-[1rem] font-bold leading-none">
+    <span className="flex flex-none items-baseline gap-[3px] font-mono text-16 font-bold leading-none">
       <b className="text-ok">{summary.wins}</b>–<b className="text-bad">{summary.losses}</b>
       {summary.draws > 0 && (
-        <i className="font-mono text-[0.5625rem] font-medium not-italic uppercase leading-none tracking-[0.08em] text-txt-dim">
+        <i className="font-mono text-9 font-medium not-italic uppercase leading-none tracking-caps text-txt-dim">
           ·{summary.draws}{t("result.drawShort")}
         </i>
       )}
       {summary.eloCurrent != null && (
-        <span className="ml-[0.4375rem] inline-flex items-center gap-[3px] font-mono text-[0.65625rem] font-semibold leading-none text-accent-bright">
+        <span className="ml-[0.4375rem] inline-flex items-center gap-[3px] font-mono text-11 font-semibold leading-none text-accent-bright">
           <Icon name="trending" size={11} />
           {summary.eloCurrent}
         </span>

@@ -79,8 +79,8 @@ export function MenusSections() {
         </Popover>
         <Popover align="end" ariaLabel="Detalle de jugador" trigger={<IconButton name="info" label="Detalle" />}>
           <div className="grid gap-[0.375rem] min-w-[13.75rem]">
-            <b className="font-display text-[0.9375rem] not-italic uppercase tracking-[0.02em]">AxelCraft</b>
-            <span className="text-txt-muted text-[0.8125rem]">Equipo Volt · 12 480 pts · 3 logros</span>
+            <b className="font-display text-15 not-italic uppercase tracking-text">AxelCraft</b>
+            <span className="text-txt-muted text-13">Equipo Volt · 12 480 pts · 3 logros</span>
           </div>
         </Popover>
       </Sample>

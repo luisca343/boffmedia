@@ -88,14 +88,14 @@ export function SorteosHistory({ history, onClearHistory }: SorteosHistoryProps)
             key={r.round + "-" + r.seed}
             className="flex items-center gap-[0.875rem] border-b border-line px-[1.125rem] py-[0.8125rem] last:border-b-0"
           >
-            <span className="cut-seal cut-seal-edge [--cut-line:var(--accent-line)] [--cut:8px] grid h-[2.5rem] w-[2.5rem] flex-none place-items-center border border-accent-line bg-accent-soft font-display text-[0.9375rem] font-extrabold italic text-accent">
+            <span className="cut-seal cut-seal-edge [--cut-line:var(--accent-line)] [--cut:8px] grid h-[2.5rem] w-[2.5rem] flex-none place-items-center border border-accent-line bg-accent-soft font-display text-15 font-extrabold italic text-accent">
               #{r.round}
             </span>
             <div className="flex min-w-0 flex-1 flex-wrap gap-[0.4375rem]">
               {r.winners.map((w, i) => (
                 <span
                   key={i}
-                  className="inline-flex items-center gap-[0.4375rem] border border-line-2 bg-panel-2 px-[0.5625rem] py-[0.375rem] font-mono text-[0.75rem] font-semibold text-txt"
+                  className="inline-flex items-center gap-[0.4375rem] border border-line-2 bg-panel-2 px-[0.5625rem] py-[0.375rem] font-mono text-12 font-semibold text-txt"
                 >
                   <Icon name="trophy" size={12} className="flex-none text-accent" />
                   {w.name}
@@ -103,10 +103,10 @@ export function SorteosHistory({ history, onClearHistory }: SorteosHistoryProps)
               ))}
             </div>
             <div className="grid flex-none gap-[0.25rem] text-right">
-              <span className="font-mono text-[0.625rem] text-txt-dim">
+              <span className="font-mono text-10 text-txt-dim">
                 {t("seed")} <b className="text-txt-muted">#{r.seed}</b>
               </span>
-              <time className="font-mono text-[0.625rem] tracking-[0.06em] text-txt-dim">
+              <time className="font-mono text-10 tracking-display text-txt-dim">
                 {new Date(r.at).toLocaleString(locale, {
                   day: "2-digit",
                   month: "2-digit",

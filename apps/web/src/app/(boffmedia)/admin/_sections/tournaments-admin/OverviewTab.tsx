@@ -106,7 +106,7 @@ export function OverviewTab({
             label={t("phase")}
             value={`${lp.order}/${phases.length}`}
             icon="layers"
-            foot={<span className="font-mono text-[0.625rem] text-txt-muted">{lp.name}</span>}
+            foot={<span className="font-mono text-10 text-txt-muted">{lp.name}</span>}
           />
         )}
       </AvKpis>

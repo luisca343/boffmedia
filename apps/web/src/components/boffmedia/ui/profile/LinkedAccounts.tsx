@@ -34,13 +34,13 @@ export function LinkedAccountRow({ icon, name, sub, hue, linked, end, className 
       <div className="min-w-0">
         <b
           className={cn(
-            "block font-display text-[0.9375rem]/none font-bold uppercase tracking-[0.03em]",
+            "block font-display text-15/none font-bold uppercase tracking-text",
             linked ? "text-txt" : "text-txt-muted",
           )}
         >
           {name}
         </b>
-        <span className="mt-1 block font-mono text-[0.6875rem]/none font-medium tracking-[0.04em] text-txt-muted">{sub}</span>
+        <span className="mt-1 block font-mono text-11/none font-medium tracking-display text-txt-muted">{sub}</span>
       </div>
       {end && <span className="ml-auto flex-none">{end}</span>}
     </div>

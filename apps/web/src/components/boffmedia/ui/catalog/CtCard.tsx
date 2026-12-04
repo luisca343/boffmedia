@@ -17,8 +17,8 @@ export function CtCover({ game, className, xs = false, children }: { game: CtGam
       <span className="absolute inset-0 grid place-items-center text-txt-dim opacity-50">
         <Icon name={gi} size={xs ? 20 : 38} />
       </span>
-      <span className={cn("absolute left-2 right-2 z-[1] font-display font-extrabold italic uppercase tracking-[0.01em] text-txt [text-shadow:0_1px_8px_rgba(0,0,0,0.55)]", xs ? "bottom-3 left-[0.3125rem] right-[0.3125rem] line-clamp-2 text-[0.5625rem]/[1.02]" : "bottom-5 line-clamp-3 text-[clamp(0.75rem,1.1vw,0.9375rem)]/[1.02]")}>{game.title}</span>
-      {!xs && <span className="absolute bottom-1.5 left-2 z-[1] font-mono text-[0.5625rem]/none font-semibold tracking-[0.1em] text-txt-muted">{game.year}</span>}
+      <span className={cn("absolute left-2 right-2 z-[1] font-display font-extrabold italic uppercase tracking-text text-txt [text-shadow:0_1px_8px_rgba(0,0,0,0.55)]", xs ? "bottom-3 left-[0.3125rem] right-[0.3125rem] line-clamp-2 text-9/[1.02]" : "bottom-5 line-clamp-3 text-[clamp(0.75rem,1.1vw,0.9375rem)]/[1.02]")}>{game.title}</span>
+      {!xs && <span className="absolute bottom-1.5 left-2 z-[1] font-mono text-9/none font-semibold tracking-caps text-txt-muted">{game.year}</span>}
       {children}
     </span>
   )
@@ -43,10 +43,10 @@ export function CtGameCard({ game, variant = "comoda", onOpen }: { game: CtGame;
         <CtCover game={game} xs />
         <div className="group min-w-0">
           <div className="flex items-baseline gap-2">
-            <h4 className="font-body text-[0.9375rem]/[1.1] font-bold text-txt">{game.title}</h4>
-            <span className="font-mono text-[0.6875rem]/none font-semibold text-txt-dim">{game.year}</span>
+            <h4 className="font-body text-15/[1.1] font-bold text-txt">{game.title}</h4>
+            <span className="font-mono text-11/none font-semibold text-txt-dim">{game.year}</span>
           </div>
-          <p className="mt-[3px] font-body text-[0.75rem]/[1.3] font-medium text-txt-muted">
+          <p className="mt-[3px] font-body text-12/[1.3] font-medium text-txt-muted">
             {game.developer} · {game.genres.slice(0, 2).join(" · ")}
           </p>
           <div className="mt-1.5">
@@ -74,7 +74,7 @@ export function CtGameCard({ game, variant = "comoda", onOpen }: { game: CtGame;
           </span>
         )}
         {mine > 0 && (
-          <span className="absolute right-1.5 top-1.5 z-[3] inline-flex items-center gap-0.5 bg-[rgba(0,0,0,0.72)] px-1.5 py-0.5 font-mono text-[0.625rem]/none font-bold text-accent">
+          <span className="absolute right-1.5 top-1.5 z-[3] inline-flex items-center gap-0.5 bg-[rgba(0,0,0,0.72)] px-1.5 py-0.5 font-mono text-10/none font-bold text-accent">
             <Icon name="star" size={10} className="fill-current" />
             {mine}
           </span>
@@ -85,15 +85,15 @@ export function CtGameCard({ game, variant = "comoda", onOpen }: { game: CtGame;
       </CtCover>
       {!poster && (
         <div className="px-0.5 pb-1 pt-2">
-          <h4 className="line-clamp-2 font-body text-[0.875rem]/[1.15] font-bold text-txt group-hover:text-accent">{game.title}</h4>
-          <div className="mt-1 flex items-center gap-1.5 font-body text-[0.71875rem]/none font-medium text-txt-muted">
+          <h4 className="line-clamp-2 font-body text-14/[1.15] font-bold text-txt group-hover:text-accent">{game.title}</h4>
+          <div className="mt-1 flex items-center gap-1.5 font-body text-12/none font-medium text-txt-muted">
             <span>{game.year}</span>
             <span className="text-txt-dim">·</span>
             <span>{game.genres[0]}</span>
           </div>
           <div className="mt-2 flex items-center gap-[0.4375rem]">
             <CtStars value={game.rating} size={13} />
-            <span className="font-mono text-[0.75rem]/none font-bold text-txt-muted">{game.rating.toFixed(1)}</span>
+            <span className="font-mono text-12/none font-bold text-txt-muted">{game.rating.toFixed(1)}</span>
           </div>
         </div>
       )}

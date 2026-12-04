@@ -51,7 +51,7 @@ export function MvDivergence({ result, pokeMap, loading }: MvDivergenceProps) {
 
   return (
     <div className="grid content-start gap-3">
-      <div className="flex flex-wrap items-center gap-[0.5625rem] border border-solid border-line bg-panel px-3 py-[0.5625rem] font-mono text-[0.71875rem] leading-[1.5] text-txt-muted">
+      <div className="flex flex-wrap items-center gap-[0.5625rem] border border-solid border-line bg-panel px-3 py-[0.5625rem] font-mono text-12 leading-[1.5] text-txt-muted">
         <Icon name="info" size={13} className="flex-none text-signal" />
         <span>
           {tRich("divergence.note", {
@@ -89,7 +89,7 @@ export function MvDivergence({ result, pokeMap, loading }: MvDivergenceProps) {
                 <td>
                   <span className="inline-flex items-center gap-[0.5625rem] font-semibold">
                     <DkSprite src={spriteUrl(displayName)} alt={displayName} size={34} onError={handleSpriteError} />
-                    <span className="text-[0.75rem]">{displayName}</span>
+                    <span className="text-12">{displayName}</span>
                   </span>
                 </td>
                 <td className="mono text-right text-txt-muted">{row.ladder.toFixed(1)}%</td>
@@ -122,7 +122,7 @@ function Badge({ tone, children }: { tone: "signal" | "warn"; children: React.Re
       : { color: "var(--warn)", background: "color-mix(in srgb, var(--warn) 12%, transparent)", borderColor: "color-mix(in srgb, var(--warn) 35%, transparent)" }
   return (
     <span
-      className="inline-flex whitespace-nowrap border border-solid px-[0.4375rem] py-1 font-mono text-[0.5625rem] font-semibold uppercase leading-none tracking-[0.1em] cut cut-edge-slant [--cut:2px]"
+      className="inline-flex whitespace-nowrap border border-solid px-[0.4375rem] py-1 font-mono text-9 font-semibold uppercase leading-none tracking-caps cut cut-edge-slant [--cut:2px]"
       style={style}
     >
       {children}

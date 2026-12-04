@@ -27,8 +27,8 @@ export function MetaChip({
     >
       <Icon name={icon} size={15} className="flex-none text-[color:var(--ghue,var(--accent))]" />
       <div className="flex min-w-0 flex-col gap-1">
-        <span className="font-mono text-[0.59375rem]/none font-medium uppercase tracking-[0.13em] text-txt-muted">{label}</span>
-        <span className="font-display text-[0.875rem]/none font-bold uppercase tracking-[0.02em]">{value}</span>
+        <span className="font-mono text-10/none font-medium uppercase tracking-caps-wide text-txt-muted">{label}</span>
+        <span className="font-display text-14/none font-bold uppercase tracking-text">{value}</span>
       </div>
     </div>
   )

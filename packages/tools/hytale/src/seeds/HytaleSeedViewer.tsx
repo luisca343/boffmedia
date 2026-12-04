@@ -15,7 +15,7 @@ type ViewerError = 'noEngines' | 'catalogError' | 'engineUnavailable' | 'invalid
 type MapError = { kind: 'initialization' | 'tiles' } | { kind: 'inspection'; position: { x: number; z: number } };
 
 function GroupHead({ children }: { children: ReactNode }) {
-  return <div className="flex items-center gap-2.5"><span className="font-mono text-[0.625rem] uppercase tracking-[0.15em] text-txt-muted">{children}</span><span className="h-px flex-1 bg-line" /></div>;
+  return <div className="flex items-center gap-2.5"><span className="font-mono text-10 uppercase tracking-caps-wide text-txt-muted">{children}</span><span className="h-px flex-1 bg-line" /></div>;
 }
 
 export function HytaleSeedViewer() {
@@ -194,7 +194,7 @@ export function HytaleSeedViewer() {
         <div className="flex flex-col gap-2.5"><GroupHead>{t('biomesSeen', { count: palette.length })}</GroupHead><Select size="sm" value={highlight} onChange={setHighlight} ariaLabel={t('highlight')} options={[{ value: '', label: t('allBiomes') }, ...palette.map((biome) => ({ value: biome.id, label: `${biome.zone} / ${biome.name}`.replaceAll('_', ' ') }))]} /></div>
         {inspecting && <p role="status" className="text-xs text-txt-muted">{t('inspecting')}</p>}
         {point && <div className="space-y-1 text-xs"><h2 className="text-txt-muted">{t('selectedPoint')}</h2><p className="font-mono">{point.x}, {point.z} · {t('height', { height: point.surfaceY })}</p><p>{point.zone.replaceAll('_', ' ')}</p><p>{point.biome.replaceAll('_', ' ')}</p></div>}
-        {selectedEngine && <p className="break-all font-mono text-[10px] text-txt-dim">{selectedEngine.id}</p>}
+        {selectedEngine && <p className="break-all font-mono text-10 text-txt-dim">{selectedEngine.id}</p>}
       </aside>
       <div className={`absolute inset-0 min-h-0 min-w-0 min-[821px]:relative min-[821px]:inset-auto min-[821px]:flex-1 ${pane !== 'map' ? 'invisible pointer-events-none min-[821px]:visible min-[821px]:pointer-events-auto' : ''}`}>
         {world ? <HytaleMap key={`${world.engine}:${world.seed}:${mapAttempt}`} world={world} initialView={view} options={options} focus={focus} tileAttempt={tileAttempt} mapLabel={t('mapLabel')} spawnLabel={t('spawn')} templeLabel={t('temple')} onView={onView} onPalette={onPalette} onHover={setHover} onInspect={inspect} onPending={setPending} onError={onMapError} /> : <div role="status" className="flex h-full items-center justify-center p-6 text-sm text-txt-muted">{t(loading ? 'loading' : 'empty')}</div>}

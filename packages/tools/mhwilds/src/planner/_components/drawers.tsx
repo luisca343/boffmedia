@@ -83,7 +83,7 @@ export function EquipDrawer({
       {isLoading ? (
         <div className="h-[18.75rem] grid place-items-center"><Spinner /></div>
       ) : list.length === 0 ? (
-        <Empty icon="search" title={t("build_planner.no_results")} lead={t("build_planner.no_equipment_found")} />
+        <Empty size="panel" icon="search" title={t("build_planner.no_results")} lead={t("build_planner.no_equipment_found")} />
       ) : (
         <div className="flex flex-col gap-[0.4375rem]">
           {list.map((item) => {
@@ -123,11 +123,11 @@ export function EquipDrawer({
                   ) : null}
                 </span>
                 <span className="min-w-0">
-                  <span className="block font-body text-[0.875rem] leading-tight truncate font-semibold">{item.name}</span>
+                  <span className="block font-body text-14 leading-tight truncate font-semibold">{item.name}</span>
                   {skills.length > 0 && <span className="flex flex-wrap gap-1 mt-[0.3125rem]">{skills.map((s) => <MhTag key={s} sk>{s}</MhTag>)}</span>}
-                  {description && <span className="mt-[0.3125rem] block truncate font-body text-[0.6875rem] leading-tight italic text-txt-muted">{description}</span>}
+                  {description && <span className="mt-[0.3125rem] block truncate font-body text-11 leading-tight italic text-txt-muted">{description}</span>}
                 </span>
-                <span className="flex min-w-[5rem] flex-none flex-col items-end gap-1 text-right font-mono text-[0.75rem] leading-[1.4] text-txt-muted whitespace-nowrap">
+                <span className="flex min-w-[5rem] flex-none flex-col items-end gap-1 text-right font-mono text-12 leading-[1.4] text-txt-muted whitespace-nowrap">
                   <span>{stat}</span>
                   {(item as any).slots?.some((x: number) => x > 0) && (
                     <MhSlotPips
@@ -177,7 +177,7 @@ export function DecoDrawer({
       }
     >
       {list.length === 0 ? (
-        <Empty icon="search" title={t("build_planner.no_decorations_found")} lead={t("build_planner.no_decorations_found")} />
+        <Empty size="panel" icon="search" title={t("build_planner.no_decorations_found")} lead={t("build_planner.no_decorations_found")} />
       ) : (
         <div className="flex flex-col gap-[0.4375rem]">
           {list.map((d) => {
@@ -198,7 +198,7 @@ export function DecoDrawer({
                   />
                 </span>
                 <span className="min-w-0">
-                  <span className="block font-body text-[0.875rem] leading-tight truncate font-semibold">{d.name}</span>
+                  <span className="block font-body text-14 leading-tight truncate font-semibold">{d.name}</span>
                   <span className="flex flex-wrap gap-1 mt-[0.3125rem]">{skills.map((s) => <MhTag key={s} sk>{s}</MhTag>)}</span>
                 </span>
                 <span className="text-right flex-none"><MhRarity rarity={d.rarity} /></span>
@@ -233,14 +233,14 @@ export function SavedDrawer({
       tools={<MhSearch value={q} onChange={setQ} placeholder={t("build_planner.search_builds")} />}
     >
       {filtered.length === 0 ? (
-        <Empty icon="bookmark" title={t("build_planner.no_saved_builds")} lead={t("build_planner.saved_builds_description")}>
+        <Empty size="panel" icon="bookmark" title={t("build_planner.no_saved_builds")} lead={t("build_planner.saved_builds_description")}>
           <Button size="sm" variant="pri" icon="download" onClick={onSaveCurrent}>{t("build_planner.save_current")}</Button>
         </Empty>
       ) : (
         <div className="flex flex-col gap-1.5">
           {filtered.map((b) => (
             <div key={b.key} className="grid grid-cols-[1fr_auto] items-center gap-2 py-[0.5625rem] px-[0.6875rem] bg-base-2 border border-line">
-              <button type="button" onClick={() => load(b.key)} className="min-w-0 text-left font-body text-[0.8125rem] leading-tight font-semibold truncate cursor-pointer bg-transparent border-0 p-0" title={b.name}>{b.name}</button>
+              <button type="button" onClick={() => load(b.key)} className="min-w-0 text-left font-body text-13 leading-tight font-semibold truncate cursor-pointer bg-transparent border-0 p-0" title={b.name}>{b.name}</button>
               <span className="flex gap-1 items-center flex-none">
                 {confirm === b.key ? (
                   <>
@@ -289,13 +289,13 @@ export function IoDrawer({
       <div className="h-px bg-line my-4" />
       <MhLabel>{t("build_planner.import_build")}</MhLabel>
       <textarea
-        className="w-full min-h-[6.875rem] bg-base-2 border border-line text-txt font-mono text-[0.75rem] p-3 resize-y outline-none focus:border-[var(--mh)] placeholder:text-txt-dim"
+        className="w-full min-h-[6.875rem] bg-base-2 border border-line text-txt font-mono text-12 p-3 resize-y outline-none focus:border-[var(--mh)] placeholder:text-txt-dim"
         placeholder={t("build_planner.import_placeholder")}
         value={code}
         onChange={(e) => setCode(e.target.value)}
       />
-      {err && <div className="text-bad font-mono text-[0.75rem] leading-tight mt-2">{t("build_planner.error_invalid_file_format")}</div>}
-      {parsed && <div className="text-ok font-mono text-[0.75rem] leading-tight mt-2">✓ «{parsed.name}»</div>}
+      {err && <div className="text-bad font-mono text-12 leading-tight mt-2">{t("build_planner.error_invalid_file_format")}</div>}
+      {parsed && <div className="text-ok font-mono text-12 leading-tight mt-2">✓ «{parsed.name}»</div>}
       <div className="mt-3.5"><Button size="sm" variant="pri" icon="check" onClick={doImport} disabled={!parsed}>{t("build_planner.import_build")}</Button></div>
     </MhDrawer>
   )

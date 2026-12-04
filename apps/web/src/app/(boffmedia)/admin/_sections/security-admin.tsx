@@ -106,7 +106,7 @@ export function SecurityAdmin() {
         {freshCodes && (
           <div className="mt-4">
             <p className="mb-2 text-sm text-txt-muted">{t("codesLead")}</p>
-            <ul className="grid grid-cols-2 gap-2 font-mono text-[0.95rem] sm:grid-cols-5">
+            <ul className="grid grid-cols-2 gap-2 font-mono text-15 sm:grid-cols-5">
               {freshCodes.map((c) => (
                 <li key={c} className="border border-line-2 px-3 py-2 text-center">
                   {c}

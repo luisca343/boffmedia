@@ -3,7 +3,7 @@ import { cn } from "../cn"
 
 // Shared chassis for text inputs, selects and textareas (.sn-input / .sn-select / .sn-textarea).
 export const INPUT_BASE = cn(
-  "w-full font-body text-[0.9375rem] font-normal leading-[1.4] text-txt",
+  "w-full font-body text-15 font-normal leading-[1.4] text-txt",
   "bg-base [[data-theme=light]_&]:bg-panel border border-solid border-line-2 py-[0.6875rem] px-[0.875rem]",
   "cut-tag cut-tag-edge [--cut-line:var(--line-2)]",
   "transition-[border-color,background] duration-[140ms] outline-none",
@@ -15,7 +15,7 @@ export const INPUT_BASE = cn(
  *  use for `sm`, so a toolbar of mixed controls sits on one line. Declared once
  *  here rather than as `h-8 py-0 …` overrides at every call site — those only
  *  worked by out-arguing INPUT_BASE through tailwind-merge. */
-export const INPUT_SM = "h-8 py-0 px-2.5 text-[0.78125rem]"
+export const INPUT_SM = "h-control-sm py-0 px-2.5 text-13"
 
 export type InputSize = "sm" | "md"
 

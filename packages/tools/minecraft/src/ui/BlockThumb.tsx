@@ -189,7 +189,7 @@ export function BlockThumb({
           <div className="h-full w-full animate-pulse bg-panel-2/60" />
         ) : showPlaceholder ? (
           <div
-            className="flex h-full w-full items-center justify-center text-[0.625rem] font-bold text-white/90"
+            className="flex h-full w-full items-center justify-center text-10 font-bold text-white/90"
             style={{ backgroundColor: placeholderColor(blockId) }}
           >
             {placeholderGlyph(blockId)}
@@ -236,13 +236,13 @@ export function BlockThumb({
             )}
           </div>
           <div className="min-w-0">
-            <div className="truncate font-mono text-[0.78125rem] font-semibold text-txt">{name}</div>
-            <div className="truncate font-mono text-[0.625rem] text-txt-dim">{namespace}</div>
+            <div className="truncate font-mono text-13 font-semibold text-txt">{name}</div>
+            <div className="truncate font-mono text-10 text-txt-dim">{namespace}</div>
           </div>
           {previewRows && previewRows.length > 0 ? (
             <div className="flex flex-col gap-1 border-t border-line pt-2">
               {previewRows.map((r) => (
-                <div key={r.label} className="flex items-baseline justify-between gap-2 text-[0.625rem]">
+                <div key={r.label} className="flex items-baseline justify-between gap-2 text-10">
                   <span className="shrink-0 text-txt-dim">{r.label}</span>
                   <span className="min-w-0 truncate font-mono text-txt-muted">{r.value}</span>
                 </div>

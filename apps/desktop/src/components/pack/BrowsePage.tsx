@@ -499,7 +499,7 @@ export function BrowsePage({
       />
 
       {progress && (
-        <span className="flex shrink-0 items-center gap-2 font-mono text-[0.6875rem] text-txt-dim">
+        <span className="flex shrink-0 items-center gap-2 font-mono text-11 text-txt-dim">
           <Spinner size={12} /> {progress}
         </span>
       )}

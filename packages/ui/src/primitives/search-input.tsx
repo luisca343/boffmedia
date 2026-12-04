@@ -38,7 +38,7 @@ export function SearchInput({ value, onChange, placeholder, onSubmit, onCancel, 
         className={cn("absolute top-1/2 -translate-y-1/2 text-txt-dim pointer-events-none", sm ? "left-[0.6875rem]" : lg ? "left-4" : "left-[0.8125rem]")}
       />
       <input
-        className={cn(INPUT_BASE, sm ? "h-[2.375rem] pl-9 text-[0.8125rem]" : lg ? "h-[3.125rem] pl-[2.875rem] text-[1rem]" : "pl-10")}
+        className={cn(INPUT_BASE, sm ? "h-[2.375rem] pl-9 text-13" : lg ? "h-[3.125rem] pl-[2.875rem] text-16" : "pl-10")}
         aria-label={ariaLabel ?? resolvedPlaceholder}
         placeholder={resolvedPlaceholder}
         value={value}

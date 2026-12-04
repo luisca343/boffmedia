@@ -84,7 +84,7 @@ export function AssignmentsPanel({ configId }: AssignmentsPanelProps) {
   }
 
   if ((assignments ?? []).length === 0) {
-    return <Empty title={t("empty")} lead={t("emptyDesc")} icon="users" />
+    return <Empty size="panel" title={t("empty")} lead={t("emptyDesc")} icon="users" />
   }
 
   return (

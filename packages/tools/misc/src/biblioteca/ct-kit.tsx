@@ -14,10 +14,10 @@ export { MFR_DOT, MFR_ORDER, ConsoleChip, RegionChip } from "../shared/catalog-c
 function FileRow({ consoleKey, filename, size, downloadLabel }: { consoleKey: string; filename: string; size: string; downloadLabel: string }) {
   return (
     <div className="flex items-center gap-[0.875rem] border-t border-[color-mix(in_srgb,var(--line)_60%,transparent)] px-[0.875rem] py-[0.5625rem] transition-colors hover:bg-panel-2">
-      <span className="min-w-0 flex-1 truncate font-body text-[0.8125rem] text-txt" title={filename}>
+      <span className="min-w-0 flex-1 truncate font-body text-13 text-txt" title={filename}>
         {filename}
       </span>
-      <span className="w-[6rem] flex-none text-right font-mono text-[0.6875rem] text-txt-dim">{size}</span>
+      <span className="w-[6rem] flex-none text-right font-mono text-11 text-txt-dim">{size}</span>
       {/* A button, not an anchor: the launcher's page sits on `tauri://localhost`,
           where there is no browser download to trigger. `openUrl` hands the url
           to the host instead — the browser's own download on the web, the system
@@ -28,7 +28,7 @@ function FileRow({ consoleKey, filename, size, downloadLabel }: { consoleKey: st
       <button
         type="button"
         onClick={() => openUrl(serveFileUrl(consoleKey, filename))}
-        className="cut cut-edge-slant hover:[--cut-line:var(--accent-line)] [--cut-line:var(--line-2)] [--cut:6px] inline-flex flex-none items-center gap-[0.375rem] border border-line-2 bg-panel-2 px-[0.625rem] py-[0.375rem] font-mono text-[0.625rem] font-semibold uppercase tracking-[0.06em] text-txt transition-colors hover:border-accent-line hover:text-accent"
+        className="cut cut-edge-slant hover:[--cut-line:var(--accent-line)] [--cut-line:var(--line-2)] [--cut:6px] inline-flex flex-none items-center gap-[0.375rem] border border-line-2 bg-panel-2 px-[0.625rem] py-[0.375rem] font-mono text-10 font-semibold uppercase tracking-display text-txt transition-colors hover:border-accent-line hover:text-accent focus-edge"
       >
         <Icon name="download" size={13} />
         {downloadLabel}
@@ -67,10 +67,10 @@ export function ConsoleGroup({ result, filesLabel, downloadLabel, defaultOpen = 
     <div className="overflow-hidden border border-line bg-panel">
       <button type="button" onClick={() => setOpen((o) => !o)} className="flex w-full items-center gap-[0.75rem] border-b border-line bg-panel-2 px-[1rem] py-[0.75rem] text-left transition-colors hover:bg-[color-mix(in_srgb,var(--panel-2)_70%,var(--panel))]">
         <span className="h-[0.5625rem] w-[0.5625rem] flex-none rounded-[2px]" style={{ background: color }} />
-        <span className="font-display text-[0.9375rem] font-bold not-italic uppercase tracking-[0.02em]" style={{ color }}>
+        <span className="font-display text-15 font-bold not-italic uppercase tracking-text" style={{ color }}>
           {result.consoleLabel}
         </span>
-        <span className="ml-auto inline-flex flex-none items-center border border-line-2 bg-base-2 px-[0.5rem] py-[0.25rem] font-mono text-[0.625rem] font-semibold uppercase tracking-[0.06em] text-txt-muted">
+        <span className="ml-auto inline-flex flex-none items-center border border-line-2 bg-base-2 px-[0.5rem] py-[0.25rem] font-mono text-10 font-semibold uppercase tracking-display text-txt-muted">
           {filesLabel(result.count)}
         </span>
         <Icon name={open ? "chevronDown" : "chevronRight"} size={16} className="flex-none text-txt-dim" />
@@ -84,7 +84,7 @@ export function ConsoleGroup({ result, filesLabel, downloadLabel, defaultOpen = 
             <button
               type="button"
               onClick={() => setShown((n) => n + FILES_PAGE)}
-              className="flex w-full items-center justify-center gap-[0.5rem] border-t border-[color-mix(in_srgb,var(--line)_60%,transparent)] bg-panel-2 px-[1rem] py-[0.625rem] font-mono text-[0.6875rem] font-semibold uppercase tracking-[0.06em] text-txt-muted transition-colors hover:text-txt"
+              className="flex w-full items-center justify-center gap-[0.5rem] border-t border-[color-mix(in_srgb,var(--line)_60%,transparent)] bg-panel-2 px-[1rem] py-[0.625rem] font-mono text-11 font-semibold uppercase tracking-display text-txt-muted transition-colors hover:text-txt"
             >
               <Icon name="chevronDown" size={14} />
               {filesLabel(result.files.length - shown)}

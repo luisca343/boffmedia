@@ -48,7 +48,7 @@ export const BEAMS =
   "absolute rounded-full blur-[8px] will-change-transform animate-[lv4-spin_70s_linear_infinite] [.no-motion_&]:animate-none [[data-theme=light]_&]:opacity-50 [background:conic-gradient(from_210deg_at_50%_50%,transparent,rgba(255,122,51,0.15),transparent_30%,transparent_60%,rgba(255,178,36,0.11),transparent_80%)]"
 
 export const CTA_ROW = "mt-[1.375rem] flex flex-wrap items-center gap-3.5"
-export const CTA_MONO = "font-mono text-[0.6875rem] font-semibold uppercase leading-none tracking-[0.1em] text-txt-dim"
+export const CTA_MONO = "font-mono text-11 font-semibold uppercase leading-none tracking-caps text-txt-dim"
 
 /* SVG-noise grain — data-URI kept as inline style (quotes/spaces break arbitrary values) */
 const GRAIN_STYLE: React.CSSProperties = {
@@ -95,12 +95,12 @@ export function TvCountdown({ to, compact }: { to: number; compact?: boolean }) 
           )}
         >
           <span
-            className={cn("block font-display font-bold leading-none text-txt tabular-nums", compact ? "text-[1.375rem]" : "text-[2.125rem]")}
+            className={cn("block font-display font-bold leading-none text-txt tabular-nums", compact ? "text-22" : "text-36")}
             suppressHydrationWarning
           >
             {String(p.n).padStart(2, "0")}
           </span>
-          <span className="mt-[0.3125rem] block font-mono text-[0.625rem] font-medium uppercase leading-none tracking-[0.14em] text-txt-dim">{p.l}</span>
+          <span className="mt-[0.3125rem] block font-mono text-10 font-medium uppercase leading-none tracking-caps-wide text-txt-dim">{p.l}</span>
         </span>
       ))}
     </div>

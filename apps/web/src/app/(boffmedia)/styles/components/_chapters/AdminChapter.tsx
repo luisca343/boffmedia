@@ -224,7 +224,7 @@ export function AdminChapter() {
         <Sample title="Panel denso" code="<AvPanel title icon aside>" col>
           <div className="w-full">
             <AvPanel title="Resumen del torneo" icon="trophy" aside={<AvPill tone="green"><AvLiveDot />En curso</AvPill>}>
-              <p className="text-txt-muted text-[0.875rem]">El contenido de la sección vive aquí, con la esquina superior derecha en corte de 16px.</p>
+              <p className="text-txt-muted text-14">El contenido de la sección vive aquí, con la esquina superior derecha en corte de 16px.</p>
             </AvPanel>
           </div>
         </Sample>
@@ -303,7 +303,7 @@ export function AdminChapter() {
       </Section>
 
       <Modal open={confirm} onClose={() => setConfirm(false)} title="Confirmar borrado" size="sm">
-        <p className="text-[0.875rem]/[1.5] text-txt-muted">
+        <p className="text-14/[1.5] text-txt-muted">
           ¿Seguro que quieres eliminar <strong className="text-txt">Torneo Wingull 2</strong>? Esta acción no se puede deshacer.
         </p>
         <div className="mt-[1.125rem] flex justify-end gap-2.5">
@@ -504,7 +504,7 @@ function FeatureToggleSample() {
       onChange={setOn}
     >
       <Field className="mt-4">
-        <label className="block text-[0.8125rem] font-medium text-txt-muted mb-2">Usuarios autorizados</label>
+        <label className="block text-13 font-medium text-txt-muted mb-2">Usuarios autorizados</label>
         <DropZone label="Subir lista de UUIDs" hint=".txt" loadedLabel="Archivo cargado" onPick={() => {}} className="mb-3" />
         <Input placeholder="O pega aquí una lista de UUIDs..." />
       </Field>

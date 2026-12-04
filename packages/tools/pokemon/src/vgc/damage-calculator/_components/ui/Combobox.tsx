@@ -99,7 +99,7 @@ export function Combobox<T>({
           role="listbox"
         >
           {items.length === 0 && (
-            <div className="px-[0.875rem] py-3 font-mono text-[0.75rem]/[1.4] text-txt-dim">
+            <div className="px-[0.875rem] py-3 font-mono text-12/[1.4] text-txt-dim">
               {emptyLabel ? emptyLabel(q) : `— ${q} —`}
             </div>
           )}
@@ -110,8 +110,8 @@ export function Combobox<T>({
               role="option"
               aria-selected={i === hi}
               className={cn(
-                "flex w-full items-center gap-[0.625rem] px-3 py-2 text-left font-body text-[0.8125rem]/[1.2] text-txt",
-                "[&_.tail]:ml-auto [&_.tail]:inline-flex [&_.tail]:items-center [&_.tail]:gap-1 [&_.tail]:font-mono [&_.tail]:text-[0.6875rem]/none [&_.tail]:text-txt-muted",
+                "flex w-full items-center gap-[0.625rem] px-3 py-2 text-left font-body text-13/[1.2] text-txt",
+                "[&_.tail]:ml-auto [&_.tail]:inline-flex [&_.tail]:items-center [&_.tail]:gap-1 [&_.tail]:font-mono [&_.tail]:text-11/none [&_.tail]:text-txt-muted",
                 i === hi && "bg-accent-soft",
               )}
               onMouseEnter={() => setHi(i)}

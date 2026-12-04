@@ -1,24 +1,180 @@
 import * as React from "react"
 import { cn } from "../cn"
+import { useT } from "../i18n"
+import { Button } from "./button"
 import { Icon, type IconName } from "./icon"
+import { Spinner } from "./spinner"
+
+/** How much room the state is given — pick by the CONTAINER, not the content.
+ *  page    the whole view is this state (a list page with nothing in it)
+ *  panel   one panel, tab, drawer or card is this state; the page around it
+ *          still has other content, so the state must not out-shout it
+ *  inline  a row-sized note inside a list or table */
+export type StateSize = "page" | "panel" | "inline"
+
+const FRAME: Record<StateSize, { wrap: string; icon: number; title: string; lead: string; actions: string }> = {
+  page: {
+    wrap: "py-[5.625rem] px-6",
+    icon: 40,
+    title: "text-44/[0.92] mt-3 mb-[0.625rem]",
+    lead: "max-w-[52ch] mb-[1.625rem]",
+    actions: "gap-[0.875rem]",
+  },
+  panel: {
+    wrap: "py-10 px-5",
+    icon: 28,
+    title: "text-24/[0.95] mt-1 mb-2",
+    lead: "max-w-[44ch] mb-5 text-13 leading-[1.5]",
+    actions: "gap-2.5",
+  },
+  inline: {
+    wrap: "py-5 px-4",
+    icon: 20,
+    title: "text-16/none mb-1.5",
+    lead: "max-w-[52ch] mb-3 text-13 leading-[1.45]",
+    actions: "gap-2",
+  },
+}
+
+/** The shared frame of the three states, so empty, error and loading are the
+ *  same shape and a view swapping between them does not jump. Not exported:
+ *  callers pick the state by its component, not by a tone flag. */
+function StateFrame({
+  size = "page",
+  role,
+  busy,
+  glyph,
+  title,
+  lead,
+  children,
+  className,
+}: {
+  size?: StateSize
+  role?: "alert" | "status"
+  busy?: boolean
+  glyph: React.ReactNode
+  title: React.ReactNode
+  lead?: React.ReactNode
+  children?: React.ReactNode
+  className?: string
+}) {
+  const f = FRAME[size] ?? FRAME.page
+  return (
+    <div role={role} aria-busy={busy || undefined} className={cn("text-center", f.wrap, className)}>
+      <span className="mx-auto mb-[1.125rem] grid place-items-center" style={{ minHeight: f.icon }}>
+        {glyph}
+      </span>
+      <h2 className={cn("font-display font-extrabold italic uppercase tracking-snug", f.title)}>{title}</h2>
+      {lead && <p className={cn("text-txt-muted mx-auto text-pretty", f.lead)}>{lead}</p>}
+      {children && <div className={cn("flex justify-center flex-wrap", f.actions)}>{children}</div>}
+    </div>
+  )
+}
 
 export interface EmptyProps {
   icon?: IconName
   title: React.ReactNode
   lead?: React.ReactNode
   children?: React.ReactNode
+  /** Default `page`. Inside a panel, tab or drawer use `panel`. */
+  size?: StateSize
   className?: string
 }
 
-export function Empty({ icon = "info", title, lead, children, className }: EmptyProps) {
+/** Nothing here yet — a real, successful, empty result. Not for a failed load:
+ *  that is `ErrorState`, because "no events" and "events did not load" ask the
+ *  person to do different things. */
+export function Empty({ icon = "info", title, lead, children, size = "page", className }: EmptyProps) {
+  const f = FRAME[size] ?? FRAME.page
   return (
-    <div className={cn("text-center py-[5.625rem] px-6", className)}>
-      <Icon name={icon} size={40} className="text-txt-dim mx-auto mb-[1.125rem]" />
-      <h2 className="font-display font-extrabold italic uppercase tracking-[-0.005em] text-[2.75rem]/[0.92] mt-3 mb-[0.625rem]">
-        {title}
-      </h2>
-      {lead && <p className="text-txt-muted max-w-[52ch] mx-auto mb-[1.625rem] text-pretty">{lead}</p>}
-      {children && <div className="flex gap-[0.875rem] justify-center flex-wrap">{children}</div>}
-    </div>
+    <StateFrame
+      size={size}
+      glyph={<Icon name={icon} size={f.icon} className="text-txt-dim" />}
+      title={title}
+      lead={lead}
+      className={className}
+    >
+      {children}
+    </StateFrame>
+  )
+}
+
+export interface ErrorStateProps {
+  /** What failed, in the product's nouns: "No se han podido cargar los torneos".
+   *  Defaults to a generic "couldn't load" — pass a real one when you can. */
+  title?: React.ReactNode
+  /** Why, if known, and what to do next. A raw `error.message` is acceptable
+   *  only when it is written for people. */
+  lead?: React.ReactNode
+  /** Renders the standard retry button. Omit when retrying cannot help. */
+  onRetry?: () => void
+  /** Shows the retry button as busy while a retry is in flight. */
+  retrying?: boolean
+  icon?: IconName
+  /** Extra actions after Retry (a link home, a support link). */
+  children?: React.ReactNode
+  size?: StateSize
+  className?: string
+}
+
+/** A load or action that failed. Announced (`role="alert"`), marked with the
+ *  error colour on the glyph only — the headline stays in the text colour so
+ *  the state reads as a message, not an alarm. */
+export function ErrorState({
+  title,
+  lead,
+  onRetry,
+  retrying,
+  icon = "alert",
+  children,
+  size = "page",
+  className,
+}: ErrorStateProps) {
+  const t = useT()
+  const f = FRAME[size] ?? FRAME.page
+  return (
+    <StateFrame
+      size={size}
+      role="alert"
+      glyph={<Icon name={icon} size={f.icon} className="text-bad" />}
+      title={title ?? t("errorTitle")}
+      lead={lead ?? (title == null ? t("errorLead") : undefined)}
+      className={className}
+    >
+      {onRetry && (
+        <Button icon="refresh" size={size === "page" ? "md" : "sm"} loading={retrying} onClick={onRetry}>
+          {t("retry")}
+        </Button>
+      )}
+      {children}
+    </StateFrame>
+  )
+}
+
+export interface LoadingStateProps {
+  /** What is loading: "Cargando packs". Defaults to the generic "Cargando". */
+  title?: React.ReactNode
+  lead?: React.ReactNode
+  size?: StateSize
+  className?: string
+}
+
+/** A whole view or panel that has nothing to show until a load finishes. Prefer
+ *  a skeleton of the real layout (`SkeletonList`, `SkeletonCards`) when the
+ *  shape of the result is known — it does not jump when the data lands. This is
+ *  for when it is not. */
+export function LoadingState({ title, lead, size = "page", className }: LoadingStateProps) {
+  const t = useT()
+  const f = FRAME[size] ?? FRAME.page
+  return (
+    <StateFrame
+      size={size}
+      role="status"
+      busy
+      glyph={<Spinner size={Math.round(f.icon * 0.7)} aria-hidden="true" className="text-accent" />}
+      title={title ?? t("loading")}
+      lead={lead}
+      className={className}
+    />
   )
 }

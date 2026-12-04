@@ -84,7 +84,7 @@ export function ProfileHero({
         <div className="pointer-events-none absolute inset-0 z-[3] bg-[linear-gradient(180deg,rgba(0,0,0,0.28)_0%,rgba(0,0,0,0)_34%,var(--panel)_98%)]" />
 
         {live && (
-          <span className="absolute left-0 top-4 z-[4] inline-flex items-center gap-2 bg-accent py-[0.4375rem] pl-5 pr-3.5 font-mono text-[0.6875rem]/none font-bold uppercase tracking-[0.16em] text-accent-ink cut-slant-r [--cut:9px]">
+          <span className="absolute left-0 top-4 z-[4] inline-flex items-center gap-2 bg-accent py-[0.4375rem] pl-5 pr-3.5 font-mono text-11/none font-bold uppercase tracking-caps-wide text-accent-ink cut-slant-r [--cut:9px]">
             <i className="h-[0.4375rem] w-[0.4375rem] rounded-full bg-accent-ink animate-[bm-pulse_1.6s_ease-in-out_infinite] motion-reduce:animate-none" />
             {liveLabel ?? t("live")}
           </span>
@@ -120,7 +120,7 @@ export function ProfileHero({
               alt={name}
               sizes="136px"
               fallback={
-                <span className="absolute inset-0 grid place-items-center bg-panel-2 font-display text-[3.25rem]/none font-extrabold italic text-accent">
+                <span className="absolute inset-0 grid place-items-center bg-panel-2 font-display text-54/none font-extrabold italic text-accent">
                   {initial}
                 </span>
               }
@@ -151,12 +151,12 @@ export function ProfileHero({
             <h2 className="font-display text-[clamp(2.125rem,4vw,2.875rem)]/[0.94] font-extrabold italic uppercase text-txt">{name}</h2>
             {statusBadge}
           </div>
-          <div className="mt-2.5 font-mono text-[0.75rem]/none font-medium uppercase tracking-[0.1em] text-txt-muted [&_b]:font-semibold [&_b]:text-txt">
+          <div className="mt-2.5 font-mono text-12/none font-medium uppercase tracking-caps text-txt-muted [&_b]:font-semibold [&_b]:text-txt">
             {handle}
           </div>
           {tags && <div className="mt-[0.9375rem] flex flex-wrap gap-2">{tags}</div>}
           {bio && (
-            <p className="mt-3 max-w-[62ch] font-body text-[0.875rem]/[1.55] text-pretty text-txt-muted">
+            <p className="mt-3 max-w-[62ch] font-body text-14/[1.55] text-pretty text-txt-muted">
               {bio}
             </p>
           )}
@@ -166,8 +166,8 @@ export function ProfileHero({
           <div className="flex flex-none self-end border border-solid border-line bg-base max-[720px]:w-full max-[720px]:self-stretch">
             {metrics.map((m, i) => (
               <div key={i} className="border-l border-solid border-line px-6 py-3 text-right first:border-l-0 max-[720px]:flex-1">
-                <div className="font-display text-[1.875rem]/none font-extrabold italic text-accent">{m.v}</div>
-                <span className="mt-[0.4375rem] block font-mono text-[0.5625rem]/none font-medium uppercase tracking-[0.14em] text-txt-muted">
+                <div className="font-display text-32/none font-extrabold italic text-accent">{m.v}</div>
+                <span className="mt-[0.4375rem] block font-mono text-9/none font-medium uppercase tracking-caps-wide text-txt-muted">
                   {m.l}
                 </span>
               </div>

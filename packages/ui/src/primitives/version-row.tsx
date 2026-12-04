@@ -64,16 +64,16 @@ export function VersionRow({
       )}
 
       <div className="flex min-w-0 items-baseline gap-2.5">
-        <span className="font-mono text-[0.9375rem] font-bold tracking-[0.02em] text-txt">{version}</span>
+        <span className="font-mono text-15 font-bold tracking-text text-txt">{version}</span>
         {badges != null && <span className="flex items-center gap-1.5">{badges}</span>}
       </div>
 
       {meta != null && (
-        <span className="hidden whitespace-nowrap font-mono text-[0.6875rem] text-txt-dim sm:inline">{meta}</span>
+        <span className="hidden whitespace-nowrap font-mono text-11 text-txt-dim sm:inline">{meta}</span>
       )}
 
       {date != null && (
-        <span className="ml-auto whitespace-nowrap font-mono text-[0.6875rem] text-txt-dim">{date}</span>
+        <span className="ml-auto whitespace-nowrap font-mono text-11 text-txt-dim">{date}</span>
       )}
 
       {actions != null && (

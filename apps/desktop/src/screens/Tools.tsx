@@ -1,7 +1,9 @@
 import { Suspense, useMemo, useState, type CSSProperties } from "react"
 import {
   Banner,
+  Button,
   Empty,
+  ErrorState,
   hueColorOf,
   isIconName,
   SearchInput,
@@ -215,13 +217,11 @@ export function ToolView() {
           title={tRoot(tool.titleKey)}
         />
         <div className="p-6">
-          <Empty icon="alert" title={t("unavailableTitle")} lead={t("unavailableBody")} />
-          <button
-            onClick={() => go("tools")}
-            className="mt-3 text-sm text-accent hover:underline"
-          >
-            {t("back")}
-          </button>
+          <ErrorState size="panel" title={t("unavailableTitle")} lead={t("unavailableBody")}>
+            <Button size="sm" variant="ghost" icon="arrowLeft" onClick={() => go("tools")}>
+              {t("back")}
+            </Button>
+          </ErrorState>
         </div>
       </div>
     )

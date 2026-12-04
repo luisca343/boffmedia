@@ -196,10 +196,10 @@ export function CalendarioChapter() {
                         className={g.hype >= 5 ? "flex w-full items-center gap-1.5 overflow-hidden border border-solid border-line bg-[color-mix(in_oklab,var(--accent)_8%,var(--panel-2))] py-1 pl-[0.3125rem] pr-[0.4375rem] text-left" : "flex w-full items-center gap-1.5 overflow-hidden border border-solid border-line bg-panel-2 py-1 pl-[0.3125rem] pr-[0.4375rem] text-left"}
                       >
                         <span className="w-[3px] flex-none self-stretch bg-[color:var(--ph)]" />
-                        <span className="truncate text-[0.71875rem] font-semibold">{g.title}</span>
+                        <span className="truncate text-12 font-semibold">{g.title}</span>
                       </span>
                     ))}
-                    {items.length > 3 && <span className="self-start px-0.5 py-[3px] font-mono text-[0.625rem]/none font-semibold tracking-[0.06em] text-txt-muted">+{items.length - 3} más</span>}
+                    {items.length > 3 && <span className="self-start px-0.5 py-[3px] font-mono text-10/none font-semibold tracking-display text-txt-muted">+{items.length - 3} más</span>}
                   </div>
                 )
               }}

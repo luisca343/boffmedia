@@ -30,19 +30,19 @@ export function Disclosure({ title, icon, sub, defaultOpen = false, badge, child
         aria-expanded={open}
         aria-controls={panelId}
         onClick={() => setOpen((v) => !v)}
-        className="flex items-center gap-3 w-full py-[0.875rem] px-4 cursor-pointer bg-transparent text-txt text-left hover:bg-panel-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent-line focus-visible:-outline-offset-2"
+        className="flex items-center gap-3 w-full py-[0.875rem] px-4 cursor-pointer bg-transparent text-txt text-left hover:bg-panel-2 focus-inset"
       >
         {icon && (
           <span className="text-accent grid place-items-center">
             <Icon name={icon} size={16} />
           </span>
         )}
-        <span className="flex flex-col gap-[2px] flex-1 min-w-0 font-display text-[0.875rem] font-bold leading-[1.1] tracking-[0.03em] uppercase">
+        <span className="flex flex-col gap-[2px] flex-1 min-w-0 font-display text-14 font-bold leading-[1.1] tracking-text uppercase">
           {title}
-          {sub && <small className="font-mono text-[0.6875rem] font-normal leading-[1.3] tracking-normal normal-case text-txt-dim">{sub}</small>}
+          {sub && <small className="font-mono text-11 font-normal leading-[1.3] tracking-normal normal-case text-txt-dim">{sub}</small>}
         </span>
         {badge != null && (
-          <span className="font-mono text-[0.625rem] font-semibold leading-none uppercase tracking-[0.1em] text-accent border border-solid border-accent-line bg-accent-soft py-1 px-2">
+          <span className="font-mono text-10 font-semibold leading-none uppercase tracking-caps text-accent border border-solid border-accent-line bg-accent-soft py-1 px-2">
             {badge}
           </span>
         )}

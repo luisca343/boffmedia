@@ -33,10 +33,10 @@ export function MewTopBar({ codex }: { codex: MewCodexModel }) {
           <Icon name="paw" size={22} />
         </span>
         <div className="flex min-w-0 flex-col gap-[3px]">
-          <div className="text-[1.5625rem]/[0.9] tracking-[0.02em] text-[color:var(--mwp-cream)] [font-family:var(--mwf-disp)] [text-shadow:2.5px_2.5px_0_var(--mwp-red-deep)]">
+          <div className="text-24/[0.9] tracking-text text-[color:var(--mwp-cream)] [font-family:var(--mwf-disp)] [text-shadow:2.5px_2.5px_0_var(--mwp-red-deep)]">
             {t("codex")} <span className="not-italic text-[color:var(--mwp-pink)]">Mewgenics</span>
           </div>
-          <div className="overflow-hidden text-ellipsis whitespace-nowrap text-[0.75rem]/[1.2] font-medium text-[color:var(--mwp-cream-dim)]">
+          <div className="overflow-hidden text-ellipsis whitespace-nowrap text-12/[1.2] font-medium text-[color:var(--mwp-cream-dim)]">
             {ready ? t("chrome.entries", { total: total.toLocaleString(locale), lang: locale === "en" ? "EN" : "ES" }) : t("chrome.entriesLoading")}
           </div>
         </div>
@@ -136,7 +136,7 @@ export function MewCatTabs({ codex }: { codex: MewCodexModel }) {
               pickCat(c.key)
             }}
             className={
-              "flex flex-none items-center gap-[0.4375rem] border-2 border-solid px-3 pb-1.5 pt-[0.5625rem] text-[0.8125rem]/none tracking-[0.04em] [font-family:var(--mwf-disp)] [border-radius:var(--wob-sm)] transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mwp-red)] focus-visible:ring-offset-0 " +
+              "flex flex-none items-center gap-[0.4375rem] border-2 border-solid px-3 pb-1.5 pt-[0.5625rem] text-13/none tracking-display [font-family:var(--mwf-disp)] [border-radius:var(--wob-sm)] transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mwp-red)] focus-visible:ring-offset-0 " +
               (i % 2 ? "[transform:rotate(0.8deg)]" : "[transform:rotate(-0.8deg)]") + " " +
               (on
                 ? "border-[color:var(--mwp-ink)] bg-[hsl(var(--h)_55%_80%)] text-[color:var(--mwp-ink)] [box-shadow:var(--mwp-hard)] [transform:rotate(-1deg)_scale(1.05)] active:translate-y-0.5 active:[box-shadow:0_2px_0_var(--mwp-shadow-sm)] [&_svg]:text-[hsl(var(--h)_70%_26%)]"

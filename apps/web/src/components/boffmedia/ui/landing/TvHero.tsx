@@ -85,7 +85,7 @@ export function TvHero({ lvl, density }: { lvl: number; density: number }) {
           <p
             data-reveal
             style={{ ["--i"]: 1 } as React.CSSProperties}
-            className="mb-0 mt-6 max-w-[31.25rem] font-body text-[1.0625rem] font-normal leading-[1.65] text-txt-muted"
+            className="mb-0 mt-6 max-w-[31.25rem] font-body text-18 font-normal leading-[1.65] text-txt-muted"
           >
             {t("lead")}
           </p>
@@ -104,15 +104,15 @@ export function TvHero({ lvl, density }: { lvl: number; density: number }) {
                 key={h.k}
                 className="relative min-w-[9.375rem] border border-solid border-line px-4 pb-[0.8125rem] pt-3.5 backdrop-blur-[6px] [background:rgba(10,12,16,0.6)] cut-tag cut-tag-edge [--cut-tag:9px] before:absolute before:bottom-0 before:left-0 before:top-0 before:w-[3px] before:bg-accent before:content-[''] [[data-theme=light]_&]:[background:rgba(255,255,255,0.6)]"
               >
-                <span className="inline-flex items-center gap-1.5 font-mono text-[0.625rem] font-semibold uppercase leading-none tracking-[0.12em] text-txt-dim">
+                <span className="inline-flex items-center gap-1.5 font-mono text-10 font-semibold uppercase leading-none tracking-caps-wide text-txt-dim">
                   {h.live && <i className="h-1.5 w-1.5 rounded-full bg-ok animate-[lv4-blink_1.6s_infinite] motion-reduce:animate-none" aria-hidden="true" />}
                   {h.k}
                 </span>
-                <span className="mb-[3px] mt-2 block font-display text-[1.875rem] font-extrabold leading-none text-txt tabular-nums">
+                <span className="mb-[3px] mt-2 block font-display text-32 font-extrabold leading-none text-txt tabular-nums">
                   <CountUp value={h.big} />
                   {h.suf && <b>{h.suf}</b>}
                 </span>
-                <span className="block font-body text-[0.75rem] font-normal leading-[1.3] text-txt-muted">{h.sub}</span>
+                <span className="block font-body text-12 font-normal leading-[1.3] text-txt-muted">{h.sub}</span>
               </div>
             ))}
           </div>
@@ -138,7 +138,7 @@ export function TvHero({ lvl, density }: { lvl: number; density: number }) {
           {/* Same claim as the community tile, in words — so it lives or dies by
               the same floor. Absolutely positioned, so hiding it shifts nothing. */}
           {showUsers && (
-            <div className="absolute left-[-6%] top-[12%] z-[3] inline-flex items-center gap-2 border border-solid border-line-2 border-l-[3px] border-l-accent px-3 py-2 font-mono text-[0.625rem] font-semibold uppercase leading-none tracking-[0.1em] text-[#f2f4f8] [background:rgba(0,0,0,0.82)] cut-tag cut-tag-edge [--cut-line:var(--line-2)] [--cut-tag:7px] animate-[tv-bob_5s_ease-in-out_infinite] [.no-motion_&]:animate-none [[data-theme=light]_&]:[background:rgba(16,19,24,0.9)] max-[980px]:left-0">
+            <div className="absolute left-[-6%] top-[12%] z-[3] inline-flex items-center gap-2 border border-solid border-line-2 border-l-[3px] border-l-accent px-3 py-2 font-mono text-10 font-semibold uppercase leading-none tracking-caps text-[#f2f4f8] [background:rgba(0,0,0,0.82)] cut-tag cut-tag-edge [--cut-line:var(--line-2)] [--cut-tag:7px] animate-[tv-bob_5s_ease-in-out_infinite] [.no-motion_&]:animate-none [[data-theme=light]_&]:[background:rgba(16,19,24,0.9)] max-[980px]:left-0">
               <i className="h-1.5 w-1.5 rounded-full bg-ok animate-[lv4-blink_1.6s_infinite] motion-reduce:animate-none" />
               {t("tagActive")}
             </div>
@@ -148,7 +148,7 @@ export function TvHero({ lvl, density }: { lvl: number; density: number }) {
       <button
         onClick={() => tvGoTo("tv-cp1")}
         aria-label={t("scrollAriaLabel")}
-        className="absolute bottom-[-2px] left-1/2 z-[4] inline-flex -translate-x-1/2 cursor-pointer flex-col items-center gap-3.5 font-mono text-[0.625rem] font-semibold uppercase leading-none tracking-[0.2em] text-txt-muted transition-colors duration-[140ms] hover:text-txt max-[820px]:left-[1.125rem] max-[820px]:translate-x-0 max-[820px]:items-start"
+        className="absolute bottom-[-2px] left-1/2 z-[4] inline-flex -translate-x-1/2 cursor-pointer flex-col items-center gap-3.5 font-mono text-10 font-semibold uppercase leading-none tracking-spread text-txt-muted transition-colors duration-[140ms] hover:text-txt max-[820px]:left-[1.125rem] max-[820px]:translate-x-0 max-[820px]:items-start"
       >
         <span>{t("scrollCta")}</span>
         <i

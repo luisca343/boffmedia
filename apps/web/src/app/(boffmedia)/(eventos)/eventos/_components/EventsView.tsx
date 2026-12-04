@@ -2,7 +2,7 @@
 
 import * as React from "react"
 import { useTranslations } from "next-intl"
-import { Button, Empty, SearchInput, Seg, Spinner, ToolBar, ToolHeader } from "@boffmedia/ui"
+import { Button, Empty, ErrorState, SearchInput, Seg, Spinner, ToolBar, ToolHeader } from "@boffmedia/ui"
 import { useEventsPaged } from "@/hooks/events/useGetEvents"
 import { EventCard, eventStatus, type EventLike, type EventStatus } from "@/components/boffmedia/ui/events"
 
@@ -60,11 +60,11 @@ export function EventsView() {
           <Spinner />
         </div>
       ) : error ? (
-        <Empty icon="alert" title={t("error.title")}>
+        <ErrorState title={t("error.title")}>
           <Button icon="refresh" onClick={() => refetch()}>
             {t("error.retry")}
           </Button>
-        </Empty>
+        </ErrorState>
       ) : sorted.length === 0 ? (
         <Empty icon="calendar" title={t("empty.title")} lead={t("empty.lead")} />
       ) : (

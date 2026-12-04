@@ -76,7 +76,7 @@ function SyncStatus({ sync, labels, retryLabel }: {
   const dead = sync.state === "stuck" || sync.state === "rejected"
   return (
     <div className="mb-5 flex flex-wrap items-center gap-2">
-      <span className={"inline-flex items-center gap-1.5 border px-2 py-1 font-mono text-[0.625rem] font-semibold uppercase tracking-[0.06em] " + SYNC_TONE[look.tone]}>
+      <span className={"inline-flex items-center gap-1.5 border px-2 py-1 font-mono text-10 font-semibold uppercase tracking-display " + SYNC_TONE[look.tone]}>
         <Icon
           name={look.icon}
           size={11}
@@ -87,7 +87,7 @@ function SyncStatus({ sync, labels, retryLabel }: {
       {/* The detail is the server's own error text — useful, but never the
           whole message, because it is an HTTP string and not a sentence. */}
       {dead && (sync.rejection?.message || sync.lastError) && (
-        <span className="max-w-[26rem] truncate text-[0.6875rem] text-txt-muted" title={sync.rejection?.message ?? sync.lastError ?? ""}>
+        <span className="max-w-[26rem] truncate text-11 text-txt-muted" title={sync.rejection?.message ?? sync.lastError ?? ""}>
           {sync.rejection?.message ?? sync.lastError}
         </span>
       )}
@@ -123,12 +123,12 @@ function CGroup({ set, cards, effective, editable, hideMissing, onAdd, onRemove,
   return (
     <div className="mb-[1.125rem]">
       <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open}
-        className="cut-corner cut-corner-edge [--cut-line:var(--line)] hover:[--cut-line:var(--accent-line)] flex w-full items-center gap-[0.875rem] border border-solid border-line bg-panel p-[13px_16px] text-left transition-[background,border-color] hover:border-accent-line hover:bg-panel-2">
-        <span className="cut cut-edge-slant [--cut:3px] [--cut-line:var(--accent)] flex-none bg-accent px-[0.4375rem] py-1 font-display text-[0.75rem] font-bold leading-none text-accent-ink">{set.id}</span>
-        <span className="font-display text-[1.0625rem] font-bold uppercase leading-none tracking-[0.02em] text-txt">{set.name}</span>
-        <span className="font-mono text-[0.75rem] leading-none text-txt-muted">{have}/{cards.length}</span>
+        className="cut-corner cut-corner-edge [--cut-line:var(--line)] hover:[--cut-line:var(--accent-line)] flex w-full items-center gap-[0.875rem] border border-solid border-line bg-panel p-[13px_16px] text-left transition-[background,border-color] hover:border-accent-line hover:bg-panel-2 focus-edge">
+        <span className="cut cut-edge-slant [--cut:3px] [--cut-line:var(--accent)] flex-none bg-accent px-[0.4375rem] py-1 font-display text-12 font-bold leading-none text-accent-ink">{set.id}</span>
+        <span className="font-display text-18 font-bold uppercase leading-none tracking-text text-txt">{set.name}</span>
+        <span className="font-mono text-12 leading-none text-txt-muted">{have}/{cards.length}</span>
         <span className="hidden max-w-[13.75rem] flex-1 sm:block"><TcgBar pct={p} /></span>
-        <span className="ml-auto font-mono text-[0.8125rem] font-bold leading-none text-accent">{p}%</span>
+        <span className="ml-auto font-mono text-13 font-bold leading-none text-accent">{p}%</span>
         <Icon name="chevronDown" size={18} className={"text-txt-dim transition-transform " + (open ? "rotate-180" : "")} />
       </button>
       {open && (
@@ -156,13 +156,13 @@ function BestPackPanel({ viewerName }: { viewerName: string | null }) {
 
   return (
     <Panel title={t("app.coleccion.bestPack")} aside={<Icon name="trophy" size={15} className="text-accent" />}>
-      <p className="mb-3 text-[0.8125rem] leading-relaxed text-txt-muted">{t("app.coleccion.bestPackHint")}</p>
+      <p className="mb-3 text-13 leading-relaxed text-txt-muted">{t("app.coleccion.bestPackHint")}</p>
       {!rows ? (
         <Button size="sm" variant="pri" icon="sparkles" onClick={run} disabled={loading || !viewerName}>
           {loading ? t("app.coleccion.analyzing") : t("app.coleccion.analyze")}
         </Button>
       ) : error || tableRows.length === 0 ? (
-        <p className="text-[0.8125rem] text-txt-dim">{t("app.coleccion.bestPackEmpty")}</p>
+        <p className="text-13 text-txt-dim">{t("app.coleccion.bestPackEmpty")}</p>
       ) : (
         <>
           {best && (
@@ -270,7 +270,7 @@ export function ColeccionView({ data, collection, username, onOpenCard }: Props)
       )}
       {/* No header, by the same rule as CartasView. Whose gallery this is — the
           one thing the tab row cannot say — is carried by the Banner below. */}
-      <p className="mb-5 max-w-[58ch] text-pretty text-[0.9375rem] leading-[1.5] text-txt-muted">
+      <p className="mb-5 max-w-[58ch] text-pretty text-15 leading-[1.5] text-txt-muted">
         {t("app.coleccion.summary", { have: totals.have, total: totals.total, pct: totals.pct, dupes: totals.dupes })}
       </p>
 
@@ -292,7 +292,7 @@ export function ColeccionView({ data, collection, username, onOpenCard }: Props)
             <ToolBarSpacer />
             <span className="inline-flex items-center gap-2">
               <Toggle on={hideMissing} onChange={setHideMissing} ariaLabel={t("app.coleccion.hideMissing")} />
-              <span className="font-mono text-[0.75rem] uppercase tracking-[0.06em] text-txt-muted">{t("app.coleccion.hideMissing")}</span>
+              <span className="font-mono text-12 uppercase tracking-display text-txt-muted">{t("app.coleccion.hideMissing")}</span>
             </span>
           </ToolBar>
 
@@ -308,7 +308,7 @@ export function ColeccionView({ data, collection, username, onOpenCard }: Props)
           <BestPackPanel viewerName={viewerName} />
           <Panel title={t("app.panel.recentActivity")} aside={<Icon name="clock" size={15} />}>
             {recent.length === 0 ? (
-              <p className="py-2 text-[0.8125rem] text-txt-dim">{t("app.panel.noActivity")}</p>
+              <p className="py-2 text-13 text-txt-dim">{t("app.panel.noActivity")}</p>
             ) : (
               <div className="grid gap-[2px]">
                 {recent.slice(0, 8).map((u) => {
@@ -319,11 +319,11 @@ export function ColeccionView({ data, collection, username, onOpenCard }: Props)
                     <div key={u.id} className="flex items-center gap-[0.625rem] border-b border-solid border-line py-[0.625rem] last:border-b-0">
                       <TcgTypePip type={card?.types?.[0] || "colorless"} size={18} />
                       <div className="min-w-0">
-                        <div className="truncate text-[0.875rem] leading-tight text-txt">{name}</div>
-                        <div className="font-mono text-[0.6875rem] leading-none text-txt-dim">{card ? `${card.setId} · #${padNum(card.localId || card.id)}` : ""}</div>
+                        <div className="truncate text-14 leading-tight text-txt">{name}</div>
+                        <div className="font-mono text-11 leading-none text-txt-dim">{card ? `${card.setId} · #${padNum(card.localId || card.id)}` : ""}</div>
                       </div>
-                      <span className={"ml-auto font-mono text-[0.8125rem] font-bold " + (u.count > 0 ? "text-ok" : "text-bad")}>{u.count > 0 ? "+" : ""}{u.count}</span>
-                      <span className="min-w-[4.5rem] text-right font-mono text-[0.6875rem] leading-none text-txt-dim">{timeAgo(u.at, locale)}</span>
+                      <span className={"ml-auto font-mono text-13 font-bold " + (u.count > 0 ? "text-ok" : "text-bad")}>{u.count > 0 ? "+" : ""}{u.count}</span>
+                      <span className="min-w-[4.5rem] text-right font-mono text-11 leading-none text-txt-dim">{timeAgo(u.at, locale)}</span>
                     </div>
                   )
                 })}
@@ -336,7 +336,7 @@ export function ColeccionView({ data, collection, username, onOpenCard }: Props)
 
       {editable && dirtyCount > 0 && (
         <div className="cut-corner cut-corner-edge [--cut-line:var(--accent-line)] fixed bottom-[1.375rem] left-1/2 z-[120] flex -translate-x-1/2 items-center gap-[0.875rem] border border-solid border-accent-line bg-panel py-[0.6875rem] pl-[1.125rem] pr-3 shadow-2xl motion-safe:animate-[bm-toast-in_.24s_both]">
-          <span className="text-[0.8125rem] leading-tight text-txt-muted">
+          <span className="text-13 leading-tight text-txt-muted">
             <b className="font-mono text-txt">{dirtyCount}</b> {t("app.coleccion.unsaved", { count: dirtyCount })}
           </span>
           <Button size="sm" variant="ghost" onClick={discard} disabled={saving}>{t("app.coleccion.discard")}</Button>

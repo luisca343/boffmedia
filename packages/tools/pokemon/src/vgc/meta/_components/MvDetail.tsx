@@ -62,7 +62,7 @@ export function MvDetail({ detail, entry, rank, pokeMap, onSelect, onBack, loadi
             <DkSprite src={spriteUrl(detail.name)} alt={detail.name} size={72} onError={handleSpriteError} />
           </span>
           <div className="min-w-0">
-            <h2 className="m-0 mb-[0.4375rem] font-display text-[2.125rem] font-extrabold uppercase italic leading-none tracking-[0.01em] max-[720px]:text-[1.6875rem]">{detail.name}</h2>
+            <h2 className="m-0 mb-[0.4375rem] font-display text-36 font-extrabold uppercase italic leading-none tracking-text max-[720px]:text-28">{detail.name}</h2>
             <div className="flex flex-wrap gap-[0.3125rem]">
               {detail.types.map((ty) => (
                 <MvType key={ty} type={ty} />
@@ -93,7 +93,7 @@ export function MvDetail({ detail, entry, rank, pokeMap, onSelect, onBack, loadi
             {tera.length > 0 && (
               <div className="flex flex-wrap gap-[0.375rem] border-t border-dashed border-line pt-[0.5625rem]">
                 {tera.map((x) => (
-                  <span key={x.name} className="inline-flex items-center gap-[0.375rem] border border-solid border-line bg-base py-1 pl-1 pr-[0.4375rem] font-mono text-[0.625rem] font-semibold leading-none text-txt-muted">
+                  <span key={x.name} className="inline-flex items-center gap-[0.375rem] border border-solid border-line bg-base py-1 pl-1 pr-[0.4375rem] font-mono text-10 font-semibold leading-none text-txt-muted">
                     <MvType type={x.name} small />
                     <b>{x.pct.toFixed(1)}%</b>
                   </span>
@@ -126,13 +126,13 @@ export function MvDetail({ detail, entry, rank, pokeMap, onSelect, onBack, loadi
           <div className="min-[1180px]:col-span-2">
             <MvCard title={t("detail.spreads")}>
               {detail.spreads.length === 0 ? (
-                <p className="py-2 font-mono text-[0.75rem] leading-[1.5] text-txt-dim">{t("detail.noData")}</p>
+                <p className="py-2 font-mono text-12 leading-[1.5] text-txt-dim">{t("detail.noData")}</p>
               ) : (
                 <div className="grid">
                   {detail.spreads.map((s, i) => (
                     <div key={i} className="flex items-center gap-[0.625rem] border-b border-dashed border-[color-mix(in_srgb,var(--line)_65%,transparent)] py-[0.375rem] last:border-b-0">
                       <MvSpread nature={s.nature} ev={s.ev} />
-                      <span className="flex-none font-mono text-[0.6875rem] font-semibold leading-none text-txt-muted">{s.pct.toFixed(2)}%</span>
+                      <span className="flex-none font-mono text-11 font-semibold leading-none text-txt-muted">{s.pct.toFixed(2)}%</span>
                     </div>
                   ))}
                 </div>
@@ -151,7 +151,7 @@ export function MvDetail({ detail, entry, rank, pokeMap, onSelect, onBack, loadi
               ))}
             </div>
           ) : (
-            <p className="py-2 font-mono text-[0.8125rem] leading-[1.5] text-txt-dim">{t("detail.noTeams")}</p>
+            <p className="py-2 font-mono text-13 leading-[1.5] text-txt-dim">{t("detail.noTeams")}</p>
           )}
         </MvCard>
       </div>
@@ -162,8 +162,8 @@ export function MvDetail({ detail, entry, rank, pokeMap, onSelect, onBack, loadi
 function Kpi({ value, label }: { value: React.ReactNode; label: string }) {
   return (
     <span className="grid min-w-[4.875rem] justify-items-center gap-[3px] border border-solid border-line bg-panel px-[0.875rem] py-[0.5625rem] max-[980px]:flex-1">
-      <b className="font-display text-[1.1875rem] font-extrabold italic leading-none">{value}</b>
-      <i className="font-mono text-[0.53125rem] font-semibold not-italic uppercase leading-none tracking-[0.12em] text-txt-dim">{label}</i>
+      <b className="font-display text-20 font-extrabold italic leading-none">{value}</b>
+      <i className="font-mono text-9 font-semibold not-italic uppercase leading-none tracking-caps-wide text-txt-dim">{label}</i>
     </span>
   )
 }
@@ -181,7 +181,7 @@ interface MvMetricItem {
 function MvMetricList({ items, max, empty }: { items: MvMetricItem[]; max?: number; empty?: React.ReactNode }) {
   const shown = max == null ? items : items.slice(0, max)
   if (shown.length === 0) {
-    return <p className="py-2 font-mono text-[0.75rem] leading-[1.5] text-txt-dim">{empty ?? "—"}</p>
+    return <p className="py-2 font-mono text-12 leading-[1.5] text-txt-dim">{empty ?? "—"}</p>
   }
 
   return (
@@ -192,12 +192,12 @@ function MvMetricList({ items, max, empty }: { items: MvMetricItem[]; max?: numb
             {item.lead}
             <span className="min-w-0 flex-1">
               <span className="flex min-w-0 items-center gap-2">
-                <span className="mv-metric-name min-w-0 truncate font-body text-[0.75rem] leading-[1.3] text-txt transition-colors">{item.name}</span>
+                <span className="mv-metric-name min-w-0 truncate font-body text-12 leading-[1.3] text-txt transition-colors">{item.name}</span>
                 {item.badge}
               </span>
               {item.meta}
             </span>
-            <span className="w-[3.75rem] flex-none text-right font-mono text-[0.6875rem] font-semibold leading-none text-txt-muted">
+            <span className="w-[3.75rem] flex-none text-right font-mono text-11 font-semibold leading-none text-txt-muted">
               {item.pct.toFixed(1)}%
             </span>
           </>

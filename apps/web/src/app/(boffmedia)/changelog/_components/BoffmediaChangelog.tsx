@@ -3,7 +3,7 @@
 import { useLocale, useTranslations } from "next-intl"
 import { useCallback, useEffect, useRef, useState } from "react"
 import type { ChangelogListEntity } from "@boffmedia/shared"
-import { Button, ChangelogFeed, Empty, Spinner, ToolHeader } from "@boffmedia/ui"
+import { Button, ChangelogFeed, Empty, ErrorState, Spinner, ToolHeader } from "@boffmedia/ui"
 import { ChangelogService, type ChangelogLocale } from "@/services/api/boffmedia/changelogService"
 import { useBoffSession } from "@/services/useBoffSession"
 
@@ -60,18 +60,18 @@ export function BoffmediaChangelog() {
       <ToolHeader className="mb-6" title={t("title")} sub={t("description")} />
 
       {loading && (
-        <div className="flex min-h-[40vh] items-center justify-center gap-3 font-mono text-sm uppercase tracking-[0.12em] text-txt-muted">
+        <div className="flex min-h-[40vh] items-center justify-center gap-3 font-mono text-sm uppercase tracking-caps-wide text-txt-muted">
           <Spinner size={24} className="text-accent" />
           {t("loading")}
         </div>
       )}
 
       {!loading && error && (
-        <Empty icon="alert" title={t("error")}>
+        <ErrorState title={t("error")}>
           <Button icon="refresh" onClick={() => void load()}>
             {t("retry")}
           </Button>
-        </Empty>
+        </ErrorState>
       )}
 
       {!loading && !error && result && result.items.length === 0 && (

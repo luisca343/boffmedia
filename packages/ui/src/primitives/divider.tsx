@@ -19,7 +19,7 @@ export function Divider({ label, className }: DividerProps) {
         className,
       )}
     >
-      <span className="font-mono text-[0.6875rem] font-semibold leading-none uppercase tracking-[0.1em]">{label}</span>
+      <span className="font-mono text-11 font-semibold leading-none uppercase tracking-caps">{label}</span>
     </div>
   )
 }

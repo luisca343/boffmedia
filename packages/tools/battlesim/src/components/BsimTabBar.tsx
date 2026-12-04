@@ -249,7 +249,7 @@ export function BsimTabBar() {
         aria-label={t("tabs.new")}
         title={t("tabs.new")}
         className={cn(
-          "cut-tag cut-tag-edge [--cut-tag:8px] [--cut-line:var(--accent-line)]",
+          "cut-tag cut-tag-edge [--cut-tag:8px] [--cut-line:var(--accent-line)] focus-edge",
           BSIM_FOCUS_CUT,
           "grid h-8 w-8 flex-none place-items-center border border-solid border-accent-line bg-accent-soft text-accent transition-[background,color] duration-[140ms] hover:bg-accent hover:text-accent-ink",
         )}

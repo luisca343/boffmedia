@@ -75,10 +75,10 @@ function TeamPicker({
       >
         <span className="flex min-w-0 items-start gap-2">
           <span className="grid min-w-0 flex-1 gap-1">
-            <span className={cn("truncate font-body text-[0.75rem] font-semibold", active || isMatchingRegulation ? "text-accent-bright" : "text-txt")}>
+            <span className={cn("truncate font-body text-12 font-semibold", active || isMatchingRegulation ? "text-accent-bright" : "text-txt")}>
               {team.name}
             </span>
-            <span className="font-mono text-[0.5625rem] uppercase tracking-[0.08em] text-txt-dim">
+            <span className="font-mono text-9 uppercase tracking-caps text-txt-dim">
               {team.regulationId} · {t("labels.teamMembers", { count: members.length })}
             </span>
           </span>
@@ -88,7 +88,7 @@ function TeamPicker({
           {members.map((slot) => (
             <span key={slot.slotIndex} className="inline-flex min-w-0 items-center gap-1">
               <TrSprite name={slot.speciesName} size={23} title={slot.speciesName} />
-              <span className="max-w-[5.5rem] truncate font-mono text-[0.5625rem] text-txt-dim">{slot.speciesName}</span>
+              <span className="max-w-[5.5rem] truncate font-mono text-9 text-txt-dim">{slot.speciesName}</span>
             </span>
           ))}
         </span>
@@ -105,15 +105,15 @@ function TeamPicker({
       )}
     >
       <span className="grid min-w-0 flex-1 gap-1">
-        <span className={cn("truncate font-body text-[0.8125rem] font-semibold", !selected && "text-txt-dim")}>
+        <span className={cn("truncate font-body text-13 font-semibold", !selected && "text-txt-dim")}>
           {selected?.name ?? t("labels.noPreset")}
         </span>
         {selected ? (
-          <span className="font-mono text-[0.59375rem] uppercase tracking-[0.08em] text-txt-dim">
+          <span className="font-mono text-10 uppercase tracking-caps text-txt-dim">
             {selected.regulationId} · {t("labels.teamMembers", { count: teamMembers(selected).length })}
           </span>
         ) : (
-          <span className="font-mono text-[0.59375rem] uppercase tracking-[0.08em] text-txt-dim">
+          <span className="font-mono text-10 uppercase tracking-caps text-txt-dim">
             {t("labels.selectTeam")}
           </span>
         )}
@@ -166,21 +166,21 @@ function TeamPicker({
               )}
             >
               <Icon name="minus" size={14} className="flex-none" />
-              <span className="font-body text-[0.75rem] font-medium">{t("labels.noPreset")}</span>
+              <span className="font-body text-12 font-medium">{t("labels.noPreset")}</span>
               {!value && <Icon name="check" size={13} className="ml-auto flex-none" />}
             </button>
 
             {matchingTeams.length > 0 && (
-              <div className="flex items-center gap-2 border-b border-solid border-accent-line bg-accent-soft px-2.5 py-2 font-mono text-[0.59375rem] font-bold uppercase tracking-[0.1em] text-accent-bright">
+              <div className="flex items-center gap-2 border-b border-solid border-accent-line bg-accent-soft px-2.5 py-2 font-mono text-10 font-bold uppercase tracking-caps text-accent-bright">
                 <Icon name="check" size={13} className="flex-none" />
                 <span>{t("labels.matchingRegulation")}</span>
-                <span className="ml-auto text-[0.5625rem] text-txt-dim">{regulationId}</span>
+                <span className="ml-auto text-9 text-txt-dim">{regulationId}</span>
               </div>
             )}
             {matchingTeams.map((team) => renderTeam(team, true, close))}
 
             {otherTeams.length > 0 && (
-              <div className="mt-1 flex items-center gap-2 border-b border-solid border-line px-2.5 py-2 font-mono text-[0.59375rem] font-bold uppercase tracking-[0.1em] text-txt-dim">
+              <div className="mt-1 flex items-center gap-2 border-b border-solid border-line px-2.5 py-2 font-mono text-10 font-bold uppercase tracking-caps text-txt-dim">
                 <Icon name="layers" size={13} className="flex-none" />
                 <span>{regulationId ? t("labels.otherRegulations") : t("labels.allTeams")}</span>
               </div>
@@ -188,7 +188,7 @@ function TeamPicker({
             {otherTeams.map((team) => renderTeam(team, false, close))}
 
             {filtered.length === 0 && (
-              <p className="m-0 px-2.5 py-4 text-center font-mono text-[0.6875rem] text-txt-dim">
+              <p className="m-0 px-2.5 py-4 text-center font-mono text-11 text-txt-dim">
                 {t("labels.noTeamsMatch")}
               </p>
             )}

@@ -22,18 +22,18 @@ export function RankRow({ rank, name, team, pts, unit, top3 }: RankRowProps) {
         top3 && "bg-[linear-gradient(90deg,var(--accent-soft),transparent_55%)]",
       )}
     >
-      <span className="w-[2.125rem] shrink-0 font-display text-[1.5rem] font-extrabold italic leading-none text-accent">{rank}</span>
+      <span className="w-[2.125rem] shrink-0 font-display text-24 font-extrabold italic leading-none text-accent">{rank}</span>
       <div>
-        <span className="font-display text-[1.125rem] font-bold uppercase leading-[1.1]">{name}</span>
+        <span className="font-display text-18 font-bold uppercase leading-[1.1]">{name}</span>
         {team && (
-          <span className="mt-[3px] block font-mono text-[0.625rem] font-medium uppercase leading-none tracking-[0.08em] text-txt-muted">
+          <span className="mt-[3px] block font-mono text-10 font-medium uppercase leading-none tracking-caps text-txt-muted">
             {team}
           </span>
         )}
       </div>
-      <span className="ml-auto font-mono text-[0.9375rem] font-semibold leading-none">
+      <span className="ml-auto font-mono text-15 font-semibold leading-none">
         {pts}
-        {unit && <small className="ml-1 text-[0.625rem] text-txt-muted">{unit}</small>}
+        {unit && <small className="ml-1 text-10 text-txt-muted">{unit}</small>}
       </span>
     </div>
   )

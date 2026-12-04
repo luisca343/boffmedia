@@ -2,7 +2,7 @@
 
 import * as React from "react"
 import { useTranslations } from "next-intl"
-import { Button, Empty, SearchInput, Seg, Spinner, ToolBar, ToolHeader } from "@boffmedia/ui"
+import { Button, Empty, ErrorState, SearchInput, Seg, Spinner, ToolBar, ToolHeader } from "@boffmedia/ui"
 import { GameCard, type GameLike } from "@/components/boffmedia/ui/events"
 import { useGetGames } from "@/hooks/events/useGetGames"
 
@@ -44,11 +44,11 @@ export function GamesView() {
           <Spinner />
         </div>
       ) : error ? (
-        <Empty icon="alert" title={t("error.title")}>
+        <ErrorState title={t("error.title")}>
           <Button icon="refresh" onClick={() => refetch()}>
             {t("error.retry")}
           </Button>
-        </Empty>
+        </ErrorState>
       ) : filtered.length === 0 ? (
         <Empty icon="gamepad" title={t("empty.title")} lead={t("empty.lead")} />
       ) : (

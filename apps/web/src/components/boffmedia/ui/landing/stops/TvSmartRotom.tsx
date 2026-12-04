@@ -34,7 +34,7 @@ export function TvSmartRotom() {
           {featKeys.map((fk) => (
             <span
               key={fk}
-              className="inline-flex items-center gap-[0.5625rem] font-body text-[0.84375rem] font-medium leading-[1.3] text-txt max-[980px]:justify-center"
+              className="inline-flex items-center gap-[0.5625rem] font-body text-14 font-medium leading-[1.3] text-txt max-[980px]:justify-center"
             >
               <i
                 className="h-2 w-2 flex-none rotate-45 bg-[rgba(var(--zr),var(--zg),var(--zb),1)] shadow-[0_0_10px_rgba(var(--zr),var(--zg),var(--zb),0.6)] transition-[background] duration-[260ms] ease-linear"

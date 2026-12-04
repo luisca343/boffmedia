@@ -167,7 +167,7 @@ export function MarkdownCodeBlock({ children, className, node: _node, ...rest }:
     <div className={cn(MARKDOWN_CODE_BLOCK_CLASS, className)}>
       <div className="flex min-h-10 items-center gap-3 border-b border-solid border-line px-3 py-2">
         {languageLabel && (
-          <span className="font-mono text-[0.625rem] font-semibold uppercase tracking-[0.12em] text-txt-muted">
+          <span className="font-mono text-10 font-semibold uppercase tracking-caps-wide text-txt-muted">
             {languageLabel}
           </span>
         )}
@@ -178,7 +178,7 @@ export function MarkdownCodeBlock({ children, className, node: _node, ...rest }:
           aria-label={t("copyCode")}
           title={t("copyCode")}
           className={cn(
-            "inline-flex cursor-pointer items-center gap-1.5 border-0 bg-transparent p-0 font-mono text-[0.6875rem] font-semibold uppercase tracking-[0.04em] transition-colors",
+            "inline-flex cursor-pointer items-center gap-1.5 border-0 bg-transparent p-0 font-mono text-11 font-semibold uppercase tracking-display transition-colors",
             copied ? "text-ok" : "text-txt-muted hover:text-txt",
           )}
         >
@@ -190,7 +190,7 @@ export function MarkdownCodeBlock({ children, className, node: _node, ...rest }:
         </span>
       </div>
 
-      <pre {...rest} className="m-0 overflow-x-auto bg-transparent p-4 font-mono text-[0.8125rem] leading-6 text-txt">
+      <pre {...rest} className="m-0 overflow-x-auto bg-transparent p-4 font-mono text-13 leading-6 text-txt">
         {highlightedHtml ? (
           // xss-ok: Shiki escapes the source text before returning highlighted HTML.
           <code dangerouslySetInnerHTML={{ __html: highlightedHtml }} />

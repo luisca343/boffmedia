@@ -136,7 +136,7 @@ export function MewChips({
 
   return (
     <fieldset className="border-0 p-0 m-0">
-      <legend className="text-[0.71875rem]/none uppercase tracking-[0.06em] font-bold text-[color:var(--mwp-ink-soft)] [font-family:var(--mwf-disp)] mb-1.5">
+      <legend className="text-12/none uppercase tracking-display font-bold text-[color:var(--mwp-ink-soft)] [font-family:var(--mwf-disp)] mb-1.5">
         {label}
       </legend>
       <div ref={containerRef} role="radiogroup" aria-label={label} className="flex flex-wrap gap-1.5">
@@ -178,10 +178,10 @@ export function MewEmpty({
       <div className="grid h-16 w-16 place-items-center border-2 border-solid border-[color:var(--mwp-nline)] bg-[color:var(--mwp-paper-2)] text-[color:var(--mwp-ink-soft)] [border-radius:var(--wob-b)]">
         <Icon name={icon} size={28} />
       </div>
-      <h3 className="text-center text-[1.0625rem]/[1.2] font-bold text-[color:var(--mwp-ink)] [font-family:var(--mwf-disp)]">
+      <h3 className="text-center text-18/[1.2] font-bold text-[color:var(--mwp-ink)] [font-family:var(--mwf-disp)]">
         {title}
       </h3>
-      <p className="text-center text-[0.8125rem]/[1.5] font-medium text-[color:var(--mwp-ink-soft)] [font-family:var(--mwf-hand)] max-w-xs">
+      <p className="text-center text-13/[1.5] font-medium text-[color:var(--mwp-ink-soft)] [font-family:var(--mwf-hand)] max-w-xs">
         {lead}
       </p>
       {action && (

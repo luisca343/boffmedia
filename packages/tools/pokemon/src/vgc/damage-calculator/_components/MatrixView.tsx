@@ -67,7 +67,7 @@ export function MatrixView() {
             { value: "mvt", label: t("tabs.threatsTeam") },
           ]}
         />
-        <span className="font-mono text-[0.625rem]/none font-semibold uppercase tracking-[0.12em] text-txt-dim">{t("ui.matrixHint")}</span>
+        <span className="font-mono text-10/none font-semibold uppercase tracking-caps-wide text-txt-dim">{t("ui.matrixHint")}</span>
       </div>
 
       <FieldBar field={field} setField={setField} setAtkSide={setAttackerSide} setDefSide={setDefenderSide} />

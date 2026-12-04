@@ -121,7 +121,7 @@ export function EventRandomizerPanel({ event, onBack, embedded }: EventRandomize
           </div>
         </AvPanel>
       ) : !config && !adding ? (
-        <Empty icon="dice" title={t("empty.title")} lead={t("empty.lead")}>
+        <Empty size="panel" icon="dice" title={t("empty.title")} lead={t("empty.lead")}>
           <Button variant="pri" icon="plus" onClick={() => setAdding(true)}>
             {t("empty.add")}
           </Button>

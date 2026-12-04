@@ -30,8 +30,8 @@ export function TvTools() {
             <i className="h-[0.5625rem] w-[0.5625rem] rounded-full bg-line-2" />
             <i className="h-[0.5625rem] w-[0.5625rem] rounded-full bg-line-2" />
           </span>
-          <b className="font-mono text-[0.75rem] font-semibold leading-none tracking-[0.05em] text-[#9aa3b2]">toolkit.boff</b>
-          <span className="ml-auto inline-flex items-center gap-[0.4375rem] font-mono text-[0.625rem] font-semibold uppercase leading-none tracking-[0.1em] text-[rgba(var(--zr),var(--zg),var(--zb),1)] transition-colors duration-[260ms] ease-linear">
+          <b className="font-mono text-12 font-semibold leading-none tracking-display text-[#9aa3b2]">toolkit.boff</b>
+          <span className="ml-auto inline-flex items-center gap-[0.4375rem] font-mono text-10 font-semibold uppercase leading-none tracking-caps text-[rgba(var(--zr),var(--zg),var(--zb),1)] transition-colors duration-[260ms] ease-linear">
             <i className="h-1.5 w-1.5 rounded-full bg-current animate-[lv4-blink_1.6s_infinite] motion-reduce:animate-none" />{t("modulesActive", { count: tools.length })}
           </span>
         </div>
@@ -52,12 +52,12 @@ export function TvTools() {
               </span>
               <span className="flex min-w-0 flex-col gap-[0.3125rem]">
                 <span className="flex items-baseline gap-2">
-                  <i className="font-mono text-[0.6875rem] font-bold not-italic leading-none text-[rgba(var(--zr),var(--zg),var(--zb),1)]">
+                  <i className="font-mono text-11 font-bold not-italic leading-none text-[rgba(var(--zr),var(--zg),var(--zb),1)]">
                     {tool.ix}
                   </i>
-                  <b className="font-display text-[1rem] font-bold uppercase leading-none tracking-[0.01em] text-txt">{tool.tk ? t(`${tool.tk}.n`) : tool.n}</b>
+                  <b className="font-display text-16 font-bold uppercase leading-none tracking-text text-txt">{tool.tk ? t(`${tool.tk}.n`) : tool.n}</b>
                 </span>
-                <small className="font-body text-[0.75rem] font-normal leading-[1.4] text-txt-muted">{tool.tk ? t(`${tool.tk}.d`) : tool.d}</small>
+                <small className="font-body text-12 font-normal leading-[1.4] text-txt-muted">{tool.tk ? t(`${tool.tk}.d`) : tool.d}</small>
               </span>
               <span className="absolute right-3.5 top-4 -translate-x-1 text-txt-muted opacity-0 transition-[opacity,transform,color] duration-[140ms] group-hover/mod:translate-x-0 group-hover/mod:opacity-100 group-hover/mod:text-[rgba(var(--zr),var(--zg),var(--zb),1)]">
                 <Icon name="arrow" size={15} />

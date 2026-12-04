@@ -1,6 +1,6 @@
 import type { Config } from "tailwindcss"
 
-import { colors, fontFamily, geometry, toolsContent } from "@boffmedia/tailwind-config/base"
+import { colors, focus, fontFamily, geometry, scales, toolsContent } from "@boffmedia/tailwind-config/base"
 
 // The whole point of packages/tailwind-config: the launcher's design system is
 // four imports, with no copy of the web app's 4,400-line config and no access
@@ -19,9 +19,10 @@ const config: Config = {
     extend: {
       colors,
       fontFamily,
+      ...scales,
     },
   },
-  plugins: [geometry],
+  plugins: [geometry, focus],
 }
 
 export default config

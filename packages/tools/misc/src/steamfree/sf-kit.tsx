@@ -68,7 +68,7 @@ export function SfCountdown({
       <span
         className={cn(
           "cut cut-edge-slant [--cut:4px] inline-flex items-center gap-[0.4375rem] border border-line-2 bg-panel-2 font-mono font-semibold uppercase leading-none text-txt-muted",
-          lg ? "px-[0.75rem] py-[0.5625rem] text-[0.6875rem] tracking-[0.06em]" : "px-[0.5625rem] py-[0.375rem] text-[0.59375rem] tracking-[0.08em]",
+          lg ? "px-[0.75rem] py-[0.5625rem] text-11 tracking-display" : "px-[0.5625rem] py-[0.375rem] text-10 tracking-caps",
         )}
       >
         <Icon name="clock" size={lg ? 14 : 11} />
@@ -88,7 +88,7 @@ export function SfCountdown({
       title={t.deadline}
       className={cn(
         "cut cut-edge-slant [--cut:4px] inline-flex items-center gap-[0.4375rem] border font-mono font-bold uppercase leading-none",
-        lg ? "px-[0.75rem] py-[0.5625rem] text-[0.8125rem] tracking-[0.04em]" : "px-[0.5625rem] py-[0.375rem] text-[0.625rem] tracking-[0.06em]",
+        lg ? "px-[0.75rem] py-[0.5625rem] text-13 tracking-display" : "px-[0.5625rem] py-[0.375rem] text-10 tracking-display",
         tone,
       )}
     >
@@ -106,14 +106,14 @@ export function SfCountdown({
 
 export function SfReview({ game, t }: { game: SteamFreeGame; t: SfStrings }) {
   if (game.reviewPercentPositive == null || !game.reviewCount) {
-    return <span className="font-mono text-[0.625rem] uppercase tracking-[0.06em] text-txt-dim">{t.noReviews}</span>
+    return <span className="font-mono text-10 uppercase tracking-display text-txt-dim">{t.noReviews}</span>
   }
   const pct = game.reviewPercentPositive
   const tone = pct >= 70 ? "text-ok" : pct >= 40 ? "text-warn" : "text-bad"
   return (
-    <span className="inline-flex flex-wrap items-center gap-[0.4375rem] font-mono text-[0.625rem] font-semibold uppercase leading-none tracking-[0.06em] text-txt-muted">
+    <span className="inline-flex flex-wrap items-center gap-[0.4375rem] font-mono text-10 font-semibold uppercase leading-none tracking-display text-txt-muted">
       <Icon name="star" size={12} className={tone} />
-      <b className={"font-display text-[0.8125rem] font-extrabold italic leading-none " + tone}>{pct}%</b>
+      <b className={"font-display text-13 font-extrabold italic leading-none " + tone}>{pct}%</b>
       {game.reviewLabel || t.reviews}
       <span className="text-txt-dim">({game.reviewCount.toLocaleString()})</span>
     </span>
@@ -151,7 +151,7 @@ export function SfCard({
       >
         <SteamArt src={game.headerImage || game.capsuleImage} name={game.name} />
         <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(to_top,color-mix(in_srgb,var(--panel)_82%,transparent),transparent_48%)]" />
-        <span className="absolute left-[0.625rem] top-[0.625rem] z-[2] inline-flex items-center border border-[color-mix(in_srgb,var(--ok)_40%,transparent)] bg-ok-soft px-[0.5625rem] py-[0.375rem] font-display text-[0.9375rem] font-extrabold italic leading-none text-ok">
+        <span className="absolute left-[0.625rem] top-[0.625rem] z-[2] inline-flex items-center border border-[color-mix(in_srgb,var(--ok)_40%,transparent)] bg-ok-soft px-[0.5625rem] py-[0.375rem] font-display text-15 font-extrabold italic leading-none text-ok">
           -100%
         </span>
         <span className="absolute right-[0.625rem] top-[0.625rem] z-[2]">
@@ -161,7 +161,7 @@ export function SfCard({
 
       <div className="flex flex-1 flex-col gap-[0.6875rem] px-[1rem] pb-[1rem] pt-[0.875rem]">
         <div className="flex items-start justify-between gap-[0.625rem]">
-          <h3 className="min-w-0 truncate font-display text-[1.1875rem] font-bold leading-[1.1] text-txt">{game.name}</h3>
+          <h3 className="min-w-0 truncate font-display text-20 font-bold leading-[1.1] text-txt">{game.name}</h3>
           <Badge tone={game.isFreeToKeep ? "ok" : "warn"}>{game.isFreeToKeep ? t.keep : t.weekend}</Badge>
         </div>
 
@@ -169,9 +169,9 @@ export function SfCard({
 
         {hasPrice && (
           <div className="flex flex-wrap items-baseline gap-[0.625rem]">
-            <span className="font-display text-[1.625rem] font-extrabold italic leading-none text-ok">{game.currentPrice}</span>
-            <span className="font-mono text-[0.8125rem] leading-none text-txt-dim line-through">{game.normalPrice}</span>
-            <span className="ml-auto font-mono text-[0.59375rem] uppercase leading-none tracking-[0.08em] text-txt-dim">{t.saves}</span>
+            <span className="font-display text-28 font-extrabold italic leading-none text-ok">{game.currentPrice}</span>
+            <span className="font-mono text-13 leading-none text-txt-dim line-through">{game.normalPrice}</span>
+            <span className="ml-auto font-mono text-10 uppercase leading-none tracking-caps text-txt-dim">{t.saves}</span>
           </div>
         )}
 
@@ -244,26 +244,26 @@ export function SfModal({
 
         <div className="grid gap-[0.875rem] px-[1.375rem] pt-[1rem]">
           <div className="min-w-0">
-            <h3 className="font-display text-[1.625rem] font-extrabold not-italic uppercase leading-none tracking-[-0.005em] text-txt">
+            <h3 className="font-display text-28 font-extrabold not-italic uppercase leading-none tracking-snug text-txt">
               {game.name}
             </h3>
             <div className="mt-[0.625rem] flex flex-wrap items-center gap-[0.5rem]">
               <SfCountdown endsUnix={game.freeToKeepEnds} now={now} t={t} size="lg" />
               <Badge tone={game.isFreeToKeep ? "ok" : "warn"}>{game.isFreeToKeep ? t.keep : t.weekend}</Badge>
             </div>
-            <p className="mt-[0.625rem] font-mono text-[0.65625rem] leading-[1.5] text-txt-dim">
+            <p className="mt-[0.625rem] font-mono text-11 leading-[1.5] text-txt-dim">
               {game.isFreeToKeep ? t.keepNote : t.weekendNote}
             </p>
           </div>
 
           {game.originalPriceCents > 0 && (
             <div className="flex items-center gap-[0.875rem] border border-line bg-panel-2 px-[1.125rem] py-[0.875rem]">
-              <span className="font-display text-[2.25rem] font-extrabold italic leading-none text-ok">{game.currentPrice}</span>
+              <span className="font-display text-36 font-extrabold italic leading-none text-ok">{game.currentPrice}</span>
               <div className="flex flex-col gap-[0.25rem]">
-                <span className="font-mono text-[0.8125rem] leading-none text-txt-dim line-through">{game.normalPrice}</span>
-                <span className="font-mono text-[0.59375rem] uppercase leading-none tracking-[0.08em] text-txt-muted">{t.saves}</span>
+                <span className="font-mono text-13 leading-none text-txt-dim line-through">{game.normalPrice}</span>
+                <span className="font-mono text-10 uppercase leading-none tracking-caps text-txt-muted">{t.saves}</span>
               </div>
-              <span className="ml-auto border border-[color-mix(in_srgb,var(--ok)_40%,transparent)] bg-ok-soft px-[0.625rem] py-[0.4375rem] font-display text-[1.0625rem] font-extrabold italic leading-none text-ok">
+              <span className="ml-auto border border-[color-mix(in_srgb,var(--ok)_40%,transparent)] bg-ok-soft px-[0.625rem] py-[0.4375rem] font-display text-18 font-extrabold italic leading-none text-ok">
                 -100%
               </span>
             </div>
@@ -283,7 +283,7 @@ export function SfModal({
         <div className="grid min-h-[12.5rem] gap-[1rem] px-[1.375rem] pb-[1.375rem] pt-[1rem]">
           {tab === "info" ? (
             <div className="grid gap-[1rem]">
-              {desc && <p className="text-pretty text-[0.875rem] leading-[1.55] text-txt-muted">{desc}</p>}
+              {desc && <p className="text-pretty text-14 leading-[1.55] text-txt-muted">{desc}</p>}
               <div className="grid grid-cols-2 gap-px border border-line bg-line max-[600px]:grid-cols-1">
                 <SteamFact k={t.developer}>{game.developers.join(", ") || "—"}</SteamFact>
                 <SteamFact k={t.publisher}>{game.publishers.join(", ") || "—"}</SteamFact>
@@ -293,14 +293,14 @@ export function SfModal({
               <SfReview game={game} t={t} />
               {genres.length > 0 && (
                 <div className="grid gap-[0.5rem]">
-                  <span className="font-mono text-[0.59375rem] font-semibold uppercase leading-none tracking-[0.1em] text-txt-dim">
+                  <span className="font-mono text-10 font-semibold uppercase leading-none tracking-caps text-txt-dim">
                     {t.genres}
                   </span>
                   <div className="flex flex-wrap gap-[0.375rem]">
                     {genres.map((g) => (
                       <span
                         key={g}
-                        className="border border-line-2 bg-panel-2 px-[0.5rem] py-[0.3125rem] font-mono text-[0.59375rem] font-semibold uppercase leading-none tracking-[0.05em] text-txt-muted"
+                        className="border border-line-2 bg-panel-2 px-[0.5rem] py-[0.3125rem] font-mono text-10 font-semibold uppercase leading-none tracking-display text-txt-muted"
                       >
                         {g}
                       </span>
@@ -317,7 +317,7 @@ export function SfModal({
           ) : loading || !detail ? (
             <div className="grid place-items-center py-[3.75rem] text-txt-dim">
               <Icon name="refresh" size={28} className="animate-spin" />
-              <span className="mt-3 font-mono text-[0.6875rem] uppercase tracking-[0.1em]">{t.detailLoading}</span>
+              <span className="mt-3 font-mono text-11 uppercase tracking-caps">{t.detailLoading}</span>
             </div>
           ) : (
             <SteamGallery media={detail.media} name={detail.name} thumbLabel={t.mediaN} />

@@ -131,8 +131,8 @@ export function SteamGallery({
 export function SteamFact({ k, children }: { k: string; children: React.ReactNode }) {
   return (
     <div className="flex flex-col gap-[0.3125rem] bg-panel px-[0.8125rem] py-[0.6875rem] transition-colors duration-[120ms] hover:bg-panel-2">
-      <span className="font-mono text-[0.59375rem] font-semibold uppercase leading-none tracking-[0.1em] text-txt-dim">{k}</span>
-      <span className="font-display text-[0.8125rem] font-semibold leading-[1.3] text-txt">{children}</span>
+      <span className="font-mono text-10 font-semibold uppercase leading-none tracking-caps text-txt-dim">{k}</span>
+      <span className="font-display text-13 font-semibold leading-[1.3] text-txt">{children}</span>
     </div>
   )
 }

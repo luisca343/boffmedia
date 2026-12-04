@@ -120,32 +120,32 @@ export function MatchWorkspace({ match: initialMatch, sessionId, regulationId, t
         ))}
 
         <DkDivider />
-        <span className="select-none font-mono text-[0.5625rem] uppercase tracking-[0.08em] text-txt-muted">{t('indicators.myElo')}</span>
-        <input aria-label={t('indicators.myElo')} value={eloAfterInput} onChange={(e) => setEloAfterInput(e.target.value)} onBlur={() => update({ eloAfter: isNaN(parseFloat(eloAfterInput)) ? undefined : parseFloat(eloAfterInput) })} placeholder="—" className={cn(HDR_INPUT, 'h-8 w-16 px-2 text-center font-mono text-[0.9375rem]')} />
+        <span className="select-none font-mono text-9 uppercase tracking-caps text-txt-muted">{t('indicators.myElo')}</span>
+        <input aria-label={t('indicators.myElo')} value={eloAfterInput} onChange={(e) => setEloAfterInput(e.target.value)} onBlur={() => update({ eloAfter: isNaN(parseFloat(eloAfterInput)) ? undefined : parseFloat(eloAfterInput) })} placeholder="—" className={cn(HDR_INPUT, 'h-8 w-16 px-2 text-center font-mono text-15')} />
 
         <DkDivider />
-        <span className="select-none font-mono text-[0.5625rem] font-semibold uppercase tracking-[0.08em] text-txt-muted">{t('indicators.rival')}</span>
-        <input aria-label={t('labels.rivalName')} value={opponentNameInput} onChange={(e) => setOpponentNameInput(e.target.value)} onBlur={() => update({ opponentName: opponentNameInput.trim() || undefined })} placeholder={t('placeholders.rivalName')} className={cn(HDR_INPUT, 'h-8 w-32 px-2 text-[0.8125rem]')} />
-        <input aria-label={t('archetype.label')} value={archetypeInput} onChange={(e) => setArchetypeInput(e.target.value)} onBlur={() => update({ opponentArchetype: archetypeInput.trim() || undefined })} placeholder={t('archetype.placeholder')} className={cn(HDR_INPUT, 'h-8 w-24 px-2 text-[0.75rem] text-txt-muted')} />
-        <input aria-label="ELO" value={opponentEloInput} onChange={(e) => setOpponentEloInput(e.target.value)} onBlur={() => update({ opponentElo: isNaN(parseFloat(opponentEloInput)) ? undefined : parseFloat(opponentEloInput) })} placeholder="—" className={cn(HDR_INPUT, 'h-8 w-16 px-2 text-center font-mono text-[0.9375rem]')} />
+        <span className="select-none font-mono text-9 font-semibold uppercase tracking-caps text-txt-muted">{t('indicators.rival')}</span>
+        <input aria-label={t('labels.rivalName')} value={opponentNameInput} onChange={(e) => setOpponentNameInput(e.target.value)} onBlur={() => update({ opponentName: opponentNameInput.trim() || undefined })} placeholder={t('placeholders.rivalName')} className={cn(HDR_INPUT, 'h-8 w-32 px-2 text-13')} />
+        <input aria-label={t('archetype.label')} value={archetypeInput} onChange={(e) => setArchetypeInput(e.target.value)} onBlur={() => update({ opponentArchetype: archetypeInput.trim() || undefined })} placeholder={t('archetype.placeholder')} className={cn(HDR_INPUT, 'h-8 w-24 px-2 text-12 text-txt-muted')} />
+        <input aria-label="ELO" value={opponentEloInput} onChange={(e) => setOpponentEloInput(e.target.value)} onBlur={() => update({ opponentElo: isNaN(parseFloat(opponentEloInput)) ? undefined : parseFloat(opponentEloInput) })} placeholder="—" className={cn(HDR_INPUT, 'h-8 w-16 px-2 text-center font-mono text-15')} />
 
         {/* Finish / saved */}
         {!isCompleted ? (
-          <button type="button" onClick={handleFinish} className="cut cut-edge-slant [--cut-line:var(--accent)] inline-flex items-center gap-[0.375rem] border border-solid border-accent bg-accent px-3 py-[0.4375rem] font-display text-[0.8125rem] font-bold uppercase tracking-[0.06em] text-accent-ink transition-colors hover:bg-accent-bright">
+          <button type="button" onClick={handleFinish} className="cut cut-edge-slant [--cut-line:var(--accent)] inline-flex items-center gap-[0.375rem] border border-solid border-accent bg-accent px-3 py-[0.4375rem] font-display text-13 font-bold uppercase tracking-display text-accent-ink transition-colors hover:bg-accent-bright focus-edge">
             <Icon name="check" size={14} /> {t('buttons.finish')}
           </button>
         ) : (
-          <span className="inline-flex items-center gap-1 font-mono text-[0.6875rem] text-ok">
+          <span className="inline-flex items-center gap-1 font-mono text-11 text-ok">
             <Icon name="check" size={13} /> {t('indicators.saved')}
           </span>
         )}
 
         {confirmDelete ? (
           <>
-            <button type="button" onClick={handleDelete} className="border border-solid border-bad bg-bad px-[0.625rem] py-[0.375rem] font-mono text-[0.6875rem] font-semibold uppercase text-white">
+            <button type="button" onClick={handleDelete} className="border border-solid border-bad bg-bad px-[0.625rem] py-[0.375rem] font-mono text-11 font-semibold uppercase text-white">
               {t('buttons.delete')}
             </button>
-            <button type="button" onClick={() => setConfirmDelete(false)} className="border border-solid border-line-2 bg-base px-[0.625rem] py-[0.375rem] font-mono text-[0.6875rem] text-txt-muted hover:text-txt">
+            <button type="button" onClick={() => setConfirmDelete(false)} className="border border-solid border-line-2 bg-base px-[0.625rem] py-[0.375rem] font-mono text-11 text-txt-muted hover:text-txt">
               {t('buttons.cancel')}
             </button>
           </>
@@ -190,7 +190,7 @@ export function MatchWorkspace({ match: initialMatch, sessionId, regulationId, t
                 onChange={(e) => setTurnCountInput(e.target.value)}
                 onBlur={() => { const n = parseInt(turnCountInput, 10); update({ turnCount: isNaN(n) || n < 1 ? undefined : n }); }}
                 placeholder="—"
-                className={cn(HDR_INPUT, 'w-16 px-2 py-1 text-center font-mono text-[0.8125rem]')}
+                className={cn(HDR_INPUT, 'w-16 px-2 py-1 text-center font-mono text-13')}
               />
             </div>
           </div>
@@ -208,7 +208,7 @@ function ResultButton({ result, active, onClick, label }: { result: MatchResult;
       onClick={onClick}
       style={active ? cssVars({ background: tone, borderColor: tone }) : undefined}
       className={cn(
-        'border border-solid px-[0.875rem] py-[0.375rem] font-mono text-[0.8125rem] font-bold uppercase leading-none transition-all',
+        'border border-solid px-[0.875rem] py-[0.375rem] font-mono text-13 font-bold uppercase leading-none transition-all',
         active ? 'text-white' : 'border-line-2 bg-panel text-txt-muted hover:text-txt',
       )}
     >
@@ -225,7 +225,7 @@ function OutcomeButton({ tag, active, onClick, label }: { tag: OutcomeTag; activ
       onClick={onClick}
       style={active ? cssVars({ color: tone, borderColor: `color-mix(in srgb, ${tone} 55%, transparent)`, background: `color-mix(in srgb, ${tone} 11%, transparent)` }) : undefined}
       className={cn(
-        'border border-solid px-[0.5625rem] py-[0.375rem] font-mono text-[0.59375rem] font-semibold uppercase leading-none tracking-[0.06em] transition-colors',
+        'border border-solid px-[0.5625rem] py-[0.375rem] font-mono text-10 font-semibold uppercase leading-none tracking-display transition-colors',
         !active && 'border-line-2 text-txt-dim hover:text-txt',
       )}
     >

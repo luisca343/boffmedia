@@ -78,7 +78,7 @@ export function CartasView({ data, effective, initialQ, onOpenCard }: Props) {
     <div className="motion-safe:animate-[bm-modal-in_.3s_both] motion-reduce:animate-none">
       {/* No header: TcgpApp's strip names the tool and its tab row names this
           view, so a second title here would name it twice. The lead stays. */}
-      <p className="mb-5 max-w-[58ch] text-pretty text-[0.9375rem] leading-[1.5] text-txt-muted">
+      <p className="mb-5 max-w-[58ch] text-pretty text-15 leading-[1.5] text-txt-muted">
         {t("app.cartas.lead", { cards: data.cards.length, sets: data.sets.length })}
       </p>
 
@@ -89,7 +89,7 @@ export function CartasView({ data, effective, initialQ, onOpenCard }: Props) {
               const on = types.includes(ty)
               return (
                 <button key={ty} type="button" onClick={() => toggleType(ty)}
-                  className="cut cut-edge-slant [--cut:5px] inline-flex items-center gap-[0.375rem] border border-solid px-[0.625rem] py-[0.375rem] font-mono text-[0.6875rem] uppercase tracking-[0.04em] transition-colors"
+                  className="cut cut-edge-slant [--cut:5px] inline-flex items-center gap-[0.375rem] border border-solid px-[0.625rem] py-[0.375rem] font-mono text-11 uppercase tracking-display transition-colors focus-edge"
                   style={cssVars({
                     color: on ? "var(--text)" : "var(--muted)",
                     borderColor: on ? `color-mix(in srgb, ${typeColor(ty)} 65%, transparent)` : "var(--line-2)",
@@ -116,7 +116,7 @@ export function CartasView({ data, effective, initialQ, onOpenCard }: Props) {
         <ToolBarSpacer />
         <span className="inline-flex items-center gap-2">
           <Toggle on={ownedOnly} onChange={setOwnedOnly} ariaLabel={t("app.ownedOnly")} />
-          <span className="font-mono text-[0.75rem] uppercase tracking-[0.06em] text-txt-muted">{t("app.ownedOnly")}</span>
+          <span className="font-mono text-12 uppercase tracking-display text-txt-muted">{t("app.ownedOnly")}</span>
         </span>
         <Seg value={density} onChange={(v) => setDensity(v as Density)}
           options={[{ value: "compacta", label: "S" }, { value: "comoda", label: "M" }, { value: "espaciosa", label: "L" }]} />

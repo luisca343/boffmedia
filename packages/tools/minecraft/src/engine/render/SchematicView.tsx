@@ -66,7 +66,7 @@ export function SchematicView({
         />
       </Canvas>
       {northLabel && scene.showNorth !== false && (
-        <span className="pointer-events-none absolute bottom-2 right-2.5 font-mono text-[10px] tracking-[0.14em] uppercase text-[#4ade80]">
+        <span className="pointer-events-none absolute bottom-2 right-2.5 font-mono text-10 tracking-caps-wide uppercase text-[#4ade80]">
           {northLabel}
         </span>
       )}

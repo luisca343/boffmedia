@@ -43,11 +43,11 @@ function ValidityHover({ label, problems, children }: { label: string; problems:
       className="w-[min(20rem,calc(100vw-1rem))]"
     >
       <div className="grid gap-2 whitespace-normal text-left">
-        <div className="flex items-center gap-2 border-b border-solid border-line-2 pb-2 font-display text-[0.75rem] font-bold uppercase tracking-[0.04em] text-txt">
+        <div className="flex items-center gap-2 border-b border-solid border-line-2 pb-2 font-display text-12 font-bold uppercase tracking-display text-txt">
           <Icon name="alert" size={12} className="text-bad" />
           {label}
         </div>
-        <ul className="m-0 grid max-h-[12rem] list-none gap-1 overflow-y-auto p-0 font-body text-[0.6875rem] leading-[1.35] text-txt-muted">
+        <ul className="m-0 grid max-h-[12rem] list-none gap-1 overflow-y-auto p-0 font-body text-11 leading-[1.35] text-txt-muted">
           {problems.map((problem, index) => (
             <li key={`${problem}-${index}`} className="flex gap-2">
               <span aria-hidden className="mt-[0.35em] h-1 w-1 flex-none bg-bad" />
@@ -153,10 +153,10 @@ export function TeamCard({ team, viewMode = "grid", onPlay, onEdit, onDuplicate,
                 setRenaming(false);
               }
             }}
-            className="min-w-0 flex-1 font-display text-[0.875rem] font-bold uppercase"
+            className="min-w-0 flex-1 font-display text-14 font-bold uppercase"
           />
         ) : (
-          <h3 className="m-0 min-w-0 flex-1 truncate font-display text-[1rem]/none font-bold not-italic uppercase tracking-[0.03em] text-txt">{team.name}</h3>
+          <h3 className="m-0 min-w-0 flex-1 truncate font-display text-16/none font-bold not-italic uppercase tracking-text text-txt">{team.name}</h3>
         )}
         <IconButton size="sm" name="star" variant={team.favorite ? "pri" : "ghost"} label={t(team.favorite ? "meta.unfavorite" : "meta.favorite")} onClick={onToggleFavorite} className={team.favorite ? "text-accent" : undefined} />
         <IconButton size="sm" name="bookmark" variant={team.pinned ? "pri" : "ghost"} label={t(team.pinned ? "meta.unpin" : "meta.pin")} onClick={onTogglePinned} className={team.pinned ? "text-signal" : undefined} />
@@ -184,7 +184,7 @@ export function TeamCard({ team, viewMode = "grid", onPlay, onEdit, onDuplicate,
             {(team.tags ?? []).map((tag) => (
               <div
                 key={tag}
-                className="cut cut-edge-slant [--cut:3px] inline-flex max-w-full items-center gap-1 border border-solid border-accent-line bg-accent-soft px-2 py-1 font-mono text-[0.625rem] font-semibold uppercase tracking-[0.05em] text-accent"
+                className="cut cut-edge-slant [--cut:3px] inline-flex max-w-full items-center gap-1 border border-solid border-accent-line bg-accent-soft px-2 py-1 font-mono text-10 font-semibold uppercase tracking-display text-accent"
               >
                 <span className="min-w-0 truncate">{tag}</span>
                 <button
@@ -231,7 +231,7 @@ export function TeamCard({ team, viewMode = "grid", onPlay, onEdit, onDuplicate,
           </Button>
         )}
         {team.notes && (
-          <div className="basis-full flex min-w-0 items-center gap-2 text-[0.6875rem] text-txt-dim">
+          <div className="basis-full flex min-w-0 items-center gap-2 text-11 text-txt-dim">
             <span className="truncate" title={team.notes}>· {team.notes}</span>
           </div>
         )}

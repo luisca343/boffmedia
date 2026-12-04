@@ -63,21 +63,21 @@ export function VersionCard({
         )}
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2.5">
-            <span className="font-mono text-[1rem] font-bold text-txt">{version}</span>
+            <span className="font-mono text-16 font-bold text-txt">{version}</span>
             {badges}
           </div>
           {meta != null && (
-            <div className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1.5 font-mono text-[0.6875rem] text-txt-dim">{meta}</div>
+            <div className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1.5 font-mono text-11 text-txt-dim">{meta}</div>
           )}
           {notes != null && (
-            <p className="mt-2 text-[0.78125rem] leading-[1.4] text-txt-muted">{notes}</p>
+            <p className="mt-2 text-13 leading-[1.4] text-txt-muted">{notes}</p>
           )}
         </div>
       </div>
 
       {(date != null || actions != null) && (
         <div className="flex items-center gap-2 border-t border-solid border-line bg-panel-2 px-[0.9375rem] py-2.5">
-          {date != null && <span className="font-mono text-[0.65625rem] text-txt-dim">{date}</span>}
+          {date != null && <span className="font-mono text-11 text-txt-dim">{date}</span>}
           {actions != null && <span className="ml-auto flex items-center gap-1">{actions}</span>}
         </div>
       )}

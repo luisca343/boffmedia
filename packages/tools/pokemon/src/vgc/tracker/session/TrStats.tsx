@@ -73,7 +73,7 @@ export function TrStats({ sessionId, session, sessions }: { sessionId: string; s
         <TrPanel
           title={t("chart.title")}
           icon="trending"
-          right={<span className="font-mono text-[0.65625rem] text-txt-muted">{startElo ?? "—"} → {e.current ?? "—"}</span>}
+          right={<span className="font-mono text-11 text-txt-muted">{startElo ?? "—"} → {e.current ?? "—"}</span>}
         >
           <DkTrend
             height={170}
@@ -123,7 +123,7 @@ export function TrStats({ sessionId, session, sessions }: { sessionId: string; s
         </TrPanel>
       </div>
 
-      <TrPanel title={t("matchup.title")} icon="target" right={<span className="font-mono text-[0.65625rem] text-txt-dim">{t("matchup.hint")}</span>}>
+      <TrPanel title={t("matchup.title")} icon="target" right={<span className="font-mono text-11 text-txt-dim">{t("matchup.hint")}</span>}>
         {stats.opponentPreview.length === 0 ? (
           <TrNone>{t("matchup.empty")}</TrNone>
         ) : (
@@ -132,11 +132,11 @@ export function TrStats({ sessionId, session, sessions }: { sessionId: string; s
               const total = m.wins + m.losses
               return (
                 <div key={m.speciesId} className="flex items-center gap-[0.625rem] border-b border-dashed border-[color-mix(in_srgb,var(--line)_65%,transparent)] py-[0.3125rem] last:border-b-0">
-                  <span className="inline-flex w-[10rem] flex-none items-center gap-[0.4375rem] truncate font-body text-[0.75rem]">
+                  <span className="inline-flex w-[10rem] flex-none items-center gap-[0.4375rem] truncate font-body text-12">
                     <TrSprite name={m.speciesName} size={24} />
                     <span className="truncate">{m.speciesName}</span>
                   </span>
-                  <span className="w-[2.625rem] flex-none text-right font-mono text-[0.6875rem] text-txt-muted">×{m.uses + m.discards}</span>
+                  <span className="w-[2.625rem] flex-none text-right font-mono text-11 text-txt-muted">×{m.uses + m.discards}</span>
                   <span className="min-w-0 flex-1">
                     <DkSplit win={m.wins} loss={m.losses} draw={total > 0 ? 0 : 0} />
                   </span>
@@ -148,7 +148,7 @@ export function TrStats({ sessionId, session, sessions }: { sessionId: string; s
       </TrPanel>
 
       <div className="grid grid-cols-[repeat(auto-fit,minmax(min(26.25rem,100%),1fr))] items-start gap-3">
-        <TrPanel title={t("activity.title")} icon="calendar" right={<span className="font-mono text-[0.65625rem] text-txt-dim">{t("activity.hint")}</span>}>
+        <TrPanel title={t("activity.title")} icon="calendar" right={<span className="font-mono text-11 text-txt-dim">{t("activity.hint")}</span>}>
           <ActivityHeat stats={stats} />
         </TrPanel>
         <TrPanel title={t("timeOfDay.title")} icon="clock">
@@ -176,13 +176,13 @@ function UsageTable({ items, played, preview }: { items: PokemonUsage[]; played:
         return (
           <div key={it.speciesId} className="flex items-center gap-[0.5625rem] border-b border-dashed border-[color-mix(in_srgb,var(--line)_65%,transparent)] py-1 last:border-b-0">
             <TrSprite name={it.speciesName} size={26} />
-            <span className="min-w-0 flex-1 truncate font-body text-[0.75rem]">{it.speciesName}</span>
+            <span className="min-w-0 flex-1 truncate font-body text-12">{it.speciesName}</span>
             <span className="h-[0.3125rem] w-[5.625rem] flex-none overflow-hidden border border-solid border-line bg-base" aria-hidden="true">
               <i className="block h-full bg-accent opacity-75" style={{ width: `${(it.n / peak) * 100}%` }} />
             </span>
-            <span className="w-[2.625rem] flex-none text-right font-mono text-[0.6875rem] text-txt-muted">{pct}%</span>
-            <span className="w-[2.125rem] flex-none text-right font-mono text-[0.625rem] text-txt-dim">×{it.n}</span>
-            <span className={cn("w-[2.75rem] flex-none text-right font-mono text-[0.6875rem] font-bold", wr == null ? "text-txt-dim" : wr >= 50 ? "text-ok" : "text-bad")}>
+            <span className="w-[2.625rem] flex-none text-right font-mono text-11 text-txt-muted">{pct}%</span>
+            <span className="w-[2.125rem] flex-none text-right font-mono text-10 text-txt-dim">×{it.n}</span>
+            <span className={cn("w-[2.75rem] flex-none text-right font-mono text-11 font-bold", wr == null ? "text-txt-dim" : wr >= 50 ? "text-ok" : "text-bad")}>
               {wr == null ? "—" : `${wr}%`}
             </span>
           </div>
@@ -207,8 +207,8 @@ function PairList({ title, pairs }: { title: string; pairs: LeadPairStats[] }) {
               <TrSprite name={p.lead1Name} size={24} />
               <TrSprite name={p.lead2Name} size={24} />
             </span>
-            <span className="flex-1 font-mono text-[0.65625rem] text-txt-dim">×{p.games}</span>
-            <span className={cn("font-mono text-[0.6875rem] font-bold", wr == null ? "text-txt-dim" : wr >= 50 ? "text-ok" : "text-bad")}>
+            <span className="flex-1 font-mono text-11 text-txt-dim">×{p.games}</span>
+            <span className={cn("font-mono text-11 font-bold", wr == null ? "text-txt-dim" : wr >= 50 ? "text-ok" : "text-bad")}>
               {wr == null ? "—" : `${wr}%`}
             </span>
           </div>
@@ -225,8 +225,8 @@ function VsRows({ rows, empty }: { rows: { key: string; name: string; w: number;
     <div className="grid">
       {rows.map((row) => (
         <div key={row.key} className="flex items-center gap-[0.625rem] border-b border-dashed border-[color-mix(in_srgb,var(--line)_65%,transparent)] py-[0.3125rem] last:border-b-0">
-          <span className="w-[8.125rem] flex-none truncate font-body text-[0.75rem]">{row.name}</span>
-          <span className="w-[2.625rem] flex-none text-right font-mono text-[0.6875rem] text-txt-muted">
+          <span className="w-[8.125rem] flex-none truncate font-body text-12">{row.name}</span>
+          <span className="w-[2.625rem] flex-none text-right font-mono text-11 text-txt-muted">
             {row.w}-{row.l}
           </span>
           <span className="min-w-0 flex-1">
@@ -305,7 +305,7 @@ function ComparisonPanel({ sessionId, session, sessions }: { sessionId: string; 
           <button
             type="button"
             onClick={() => setSelected([])}
-            className="font-mono text-[0.625rem] font-semibold uppercase tracking-[0.06em] text-txt-muted transition-colors hover:text-accent"
+            className="font-mono text-10 font-semibold uppercase tracking-display text-txt-muted transition-colors hover:text-accent"
           >
             {t("comparison.clearAll")}
           </button>
@@ -343,7 +343,7 @@ function LegendChip({
       disabled={locked}
       aria-pressed={active}
       className={cn(
-        "inline-flex items-center gap-[0.375rem] border border-solid px-[0.5625rem] py-[0.3125rem] font-body text-[0.71875rem] leading-none transition-[color,border-color,background]",
+        "inline-flex items-center gap-[0.375rem] border border-solid px-[0.5625rem] py-[0.3125rem] font-body text-12 leading-none transition-[color,border-color,background]",
         active ? "border-line-2 bg-panel-2 text-txt" : "border-line bg-base text-txt-muted hover:border-line-2 hover:text-txt",
         locked ? "cursor-default" : "cursor-pointer",
       )}
@@ -368,7 +368,7 @@ function RegulationMetaPanel({ session }: { session: Session }) {
       icon="chart"
       right={
         <>
-          {meta && <span className="font-mono text-[0.65625rem] text-txt-dim">{t("regulationMeta.matchCount", { n: meta.totalMatches })}</span>}
+          {meta && <span className="font-mono text-11 text-txt-dim">{t("regulationMeta.matchCount", { n: meta.totalMatches })}</span>}
           <DkSeg
             size="sm"
             value={tab}
@@ -422,16 +422,16 @@ function RegUsageBars({
             className="flex items-center gap-[0.5625rem] border-b border-dashed border-[color-mix(in_srgb,var(--line)_65%,transparent)] py-1 last:border-b-0"
           >
             <TrSprite name={it.speciesName} size={26} />
-            <span className="min-w-0 flex-1 truncate font-body text-[0.75rem]">{it.speciesName}</span>
+            <span className="min-w-0 flex-1 truncate font-body text-12">{it.speciesName}</span>
             <span className="h-[0.3125rem] w-[5.625rem] flex-none overflow-hidden border border-solid border-line bg-base" aria-hidden="true">
               <i className="block h-full bg-accent opacity-75" style={{ width: `${(it.n / peak) * 100}%` }} />
             </span>
-            <span className="w-[2.625rem] flex-none text-right font-mono text-[0.6875rem] text-txt-muted">{pct}%</span>
+            <span className="w-[2.625rem] flex-none text-right font-mono text-11 text-txt-muted">{pct}%</span>
             {tournamentUsage && (
               <span
                 title={t("regulationMeta.tournamentUsage")}
                 className={cn(
-                  "w-[2.875rem] flex-none text-right font-mono text-[0.6875rem] font-semibold",
+                  "w-[2.875rem] flex-none text-right font-mono text-11 font-semibold",
                   tour != null ? "text-accent-bright" : "text-txt-dim",
                 )}
               >

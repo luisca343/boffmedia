@@ -12,7 +12,7 @@ import { Icon, type IconName } from "./icon"
  * single definition every host shares.
  */
 export const DISPLAY_VOICE = cn(
-  "font-display font-extrabold italic uppercase leading-[0.92] tracking-[-0.005em]",
+  "font-display font-extrabold italic uppercase leading-[0.92] tracking-snug",
   "[&_em]:italic [&_em]:text-transparent [&_em]:[-webkit-text-stroke:1.6px_var(--accent)]",
 )
 
@@ -205,7 +205,7 @@ export function ToolSeal({
           (solid
             ? "[--cut-line:var(--accent)] border-accent bg-accent text-accent-ink"
             : "[--cut-line:var(--accent-line)] border-accent-line bg-accent-soft text-accent"),
-        label && "font-display text-[0.9375rem] font-bold tracking-[0.02em]",
+        label && "font-display text-15 font-bold tracking-text",
         className,
       )}
     >
@@ -218,9 +218,9 @@ export function ToolSeal({
 export function ToolTitle({ title, sub, className }: { title: React.ReactNode; sub?: React.ReactNode; className?: string }) {
   return (
     <span className={cn("grid min-w-0", className)}>
-      <b className="truncate font-display text-[1.0625rem] font-bold uppercase leading-[1.05] tracking-[0.04em]">{title}</b>
+      <b className="truncate font-display text-18 font-bold uppercase leading-[1.05] tracking-display">{title}</b>
       {present(sub) && (
-        <i className="truncate font-mono text-[0.625rem] font-medium not-italic uppercase leading-[1.3] tracking-[0.1em] text-txt-dim">
+        <i className="truncate font-mono text-10 font-medium not-italic uppercase leading-[1.3] tracking-caps text-txt-dim">
           {sub}
         </i>
       )}
@@ -277,7 +277,7 @@ export function ToolHeader({
     >
       <div className="min-w-0">
         <h1 className={cn(DISPLAY_VOICE, "mb-3 text-[clamp(2rem,4vw,3.25rem)]")}>{title}</h1>
-        {present(sub) && <p className="max-w-[58ch] text-pretty text-[0.9375rem] leading-[1.5] text-txt-muted">{sub}</p>}
+        {present(sub) && <p className="max-w-[58ch] text-pretty text-15 leading-[1.5] text-txt-muted">{sub}</p>}
       </div>
       {(present(meta) || present(actions)) && (
         <div className="flex flex-wrap items-center gap-[0.625rem]">
@@ -330,7 +330,7 @@ export function BackLink({
   className?: string
 }) {
   const cls = cn(
-    "inline-flex items-center gap-1.5 text-xs uppercase tracking-[0.1em] text-txt-muted transition-colors hover:text-accent-bright",
+    "inline-flex items-center gap-1.5 text-xs uppercase tracking-caps text-txt-muted transition-colors hover:text-accent-bright",
     className,
   )
   const inner = (
@@ -445,7 +445,7 @@ export function ToolBar({ sticky, filters, note, className, children }: ToolBarP
     >
       <div className="flex flex-wrap items-center gap-3">{children}</div>
       {present(filters) && <div className="mt-3 flex flex-wrap gap-[0.4375rem]">{filters}</div>}
-      {present(note) && <div className="mt-[0.625rem] font-mono text-[0.75rem] leading-none text-txt-dim">{note}</div>}
+      {present(note) && <div className="mt-[0.625rem] font-mono text-12 leading-none text-txt-dim">{note}</div>}
     </div>
   )
 }

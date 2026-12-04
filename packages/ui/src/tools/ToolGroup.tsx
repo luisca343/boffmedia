@@ -48,7 +48,7 @@ export function ToolGroupHead({
         <h2 className="font-display text-[clamp(1.75rem,3.4vw,2.75rem)] font-extrabold italic uppercase leading-[0.92]">
           {name}
         </h2>
-        {tagline && <p className="mt-[0.3125rem] text-[0.9375rem] text-txt-muted">{tagline}</p>}
+        {tagline && <p className="mt-[0.3125rem] text-15 text-txt-muted">{tagline}</p>}
       </div>
       {thread && <span aria-hidden="true" className="min-w-0 flex-1 border-t border-dashed border-line" />}
       {count != null && <span className="mono-label flex-none max-sm:hidden">{count}</span>}

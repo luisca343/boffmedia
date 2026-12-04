@@ -98,10 +98,10 @@ export function DiffPanel() {
       <div className="flex-1 grid place-items-center p-6">
         <div className="text-center text-txt-dim flex flex-col items-center gap-2.5 max-w-[36ch]">
           <Icon name="layers" size={34} className="text-txt-dim opacity-70" />
-          <h3 className="font-display font-extrabold uppercase tracking-[0.02em] text-[1.375rem] text-txt-muted">
+          <h3 className="font-display font-extrabold uppercase tracking-text text-22 text-txt-muted">
             {t("diff.emptyTitle")}
           </h3>
-          <p className="text-[0.8125rem]">{isAnalyzing ? t("diff.analyzing") : t("diff.emptyPrompt")}</p>
+          <p className="text-13">{isAnalyzing ? t("diff.analyzing") : t("diff.emptyPrompt")}</p>
         </div>
       </div>
     );
@@ -128,7 +128,7 @@ export function DiffPanel() {
               onChange={(e) => setQuery(e.target.value)}
               placeholder={t("diff.searchPlaceholder")}
               aria-label={t("diff.searchPlaceholder")}
-              className="flex-1 min-w-0 font-mono text-[0.75rem] text-txt bg-transparent border-0 outline-none placeholder:text-txt-dim"
+              className="flex-1 min-w-0 font-mono text-12 text-txt bg-transparent border-0 outline-none placeholder:text-txt-dim"
             />
           </div>
           <button
@@ -136,7 +136,7 @@ export function DiffPanel() {
             onClick={() => setShowSafe(!showSafe)}
             disabled={filter !== null}
             className={
-              "shrink-0 h-8 px-[0.6875rem] border border-solid font-mono text-[0.6875rem] cursor-pointer whitespace-nowrap transition-[color,border-color,background] duration-[140ms] disabled:opacity-40 disabled:cursor-default " +
+              "shrink-0 h-8 px-[0.6875rem] border border-solid font-mono text-11 cursor-pointer whitespace-nowrap transition-[color,border-color,background] duration-[140ms] disabled:opacity-40 disabled:cursor-default " +
               (showSafe
                 ? "text-accent-bright border-accent-line bg-accent-soft"
                 : "border-line bg-panel text-txt-muted enabled:hover:text-txt enabled:hover:border-line-2")
@@ -147,7 +147,7 @@ export function DiffPanel() {
           {unresolved > 0 ? (
             <Button variant="ghost" size="sm" icon="layers" onClick={() => setSheet(true)} className="shrink-0">
               {t("diff.bulkRules")}
-              <span className="grid place-items-center min-w-[1.125rem] h-4 px-1 bg-accent text-accent-ink font-mono text-[0.625rem] font-semibold">
+              <span className="grid place-items-center min-w-[1.125rem] h-4 px-1 bg-accent text-accent-ink font-mono text-10 font-semibold">
                 {unresolved}
               </span>
             </Button>
@@ -166,7 +166,7 @@ export function DiffPanel() {
       <div ref={listRef} className="flex-1 min-h-0 overflow-y-auto [scrollbar-gutter:stable] py-3.5 px-4 flex flex-col gap-4">
         <StructuresSection />
         {groups.length === 0 ? (
-          <div className="text-center text-[0.8125rem] text-txt-dim py-[1.875rem]">{t("diff.noMatching")}</div>
+          <div className="text-center text-13 text-txt-dim py-[1.875rem]">{t("diff.noMatching")}</div>
         ) : (
           groups.map((group) => (
             <GroupGrid
@@ -253,7 +253,7 @@ function GroupGrid({
 
   return (
     <section className="flex flex-col gap-[0.4375rem]">
-      <div className="flex items-center gap-2 font-mono text-[0.65625rem] tracking-[0.12em] uppercase text-txt-muted">
+      <div className="flex items-center gap-2 font-mono text-11 tracking-caps-wide uppercase text-txt-muted">
         {t(STATUS_KEY[group.status])}
         <span className="grid place-items-center min-w-[1.125rem] h-4 px-1 bg-panel-2 text-txt-dim font-semibold">
           {group.entries.length}

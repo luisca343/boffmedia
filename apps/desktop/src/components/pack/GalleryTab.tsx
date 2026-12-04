@@ -167,7 +167,7 @@ export function GalleryTab({
 
   if (loading) {
     return (
-      <span className="flex items-center gap-2 py-6 font-mono text-[0.6875rem] text-txt-dim">
+      <span className="flex items-center gap-2 py-6 font-mono text-11 text-txt-dim">
         <Spinner size={12} /> {t("reading")}
       </span>
     )
@@ -175,7 +175,7 @@ export function GalleryTab({
 
   if (items.length === 0) {
     return (
-      <Empty icon="camera" title={t("galleryEmpty")} lead={t("galleryEmptyDetail")}>
+      <Empty size="panel" icon="camera" title={t("galleryEmpty")} lead={t("galleryEmptyDetail")}>
         {addButton}
       </Empty>
     )
@@ -184,7 +184,7 @@ export function GalleryTab({
   return (
     <div className="flex flex-col gap-4">
       <div className="flex items-center justify-between gap-2">
-        <span className="font-mono text-[0.6875rem] text-txt-dim">
+        <span className="font-mono text-11 text-txt-dim">
           {t("galleryCount", { count: items.length })}
         </span>
         {addButton}

@@ -65,11 +65,11 @@ export function Popover({ trigger, align = "start", side = "bottom", portal = fa
       role="dialog"
       aria-label={ariaLabel}
       style={{
-        boxShadow: "0 1px 0 var(--accent-line), 0 18px 40px -18px rgba(0,0,0,0.7)",
         ...(portal ? { position: "fixed" as const, top: coords.top, bottom: coords.bottom, left: coords.left, right: coords.right } : {}),
       }}
       className={cn(
-        portal ? "fixed z-[950]" : "absolute z-[60]",
+        "shadow-pop",
+        portal ? "fixed z-float" : "absolute z-nav",
         "min-w-[15rem] p-[0.875rem] bg-panel border border-solid border-line-2",
         "cut-tag cut-tag-edge [--cut-tag:9px] [--cut-line:var(--line-2)]",
         "animate-[bm-menu-in_0.12s_ease-out] motion-reduce:animate-none",
@@ -97,7 +97,7 @@ export function Popover({ trigger, align = "start", side = "bottom", portal = fa
             setOpen((v) => !v)
           }
         }}
-        className="focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent-line focus-visible:outline-offset-[3px]"
+        className="focus-ring"
       >
         {trigger}
       </span>

@@ -22,7 +22,7 @@ export function HubChapter() {
               </Sample>
               <Sample title="Con pista" code="<TxSection hint>" col>
                 <TxSection title="Recursos externos" hint={<><Icon name="external" size={12} />Salen del sitio</>}>
-                  <p className="text-txt-muted text-[0.875rem]">Contenido de la sección…</p>
+                  <p className="text-txt-muted text-14">Contenido de la sección…</p>
                 </TxSection>
               </Sample>
             </Section>
@@ -118,8 +118,8 @@ export function HubChapter() {
                 <div className="w-full h-[32.5rem] resize-y overflow-auto border border-solid border-line">
                   <ToolShell slug="pokemon">
                     <div className="p-6">
-                      <h3 className={cn(HEAD4, "text-[1.375rem]")}>Página de herramienta</h3>
-                      <p className="text-txt-muted mt-2 text-[0.875rem]">El contenido de cada herramienta va aquí, con el carril a la izquierda.</p>
+                      <h3 className={cn(HEAD4, "text-22")}>Página de herramienta</h3>
+                      <p className="text-txt-muted mt-2 text-14">El contenido de cada herramienta va aquí, con el carril a la izquierda.</p>
                     </div>
                   </ToolShell>
                 </div>

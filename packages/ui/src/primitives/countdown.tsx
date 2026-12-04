@@ -28,10 +28,10 @@ export function Countdown({ date, compact, className, ns = "events.countdown" }:
 
   const seg = (v: number, l: string) => (
     <span className="inline-flex items-baseline gap-1">
-      <b className={cn("font-display font-extrabold italic leading-none text-txt", compact ? "text-[0.9375rem]" : "text-[1.25rem]")}>
+      <b className={cn("font-display font-extrabold italic leading-none text-txt", compact ? "text-15" : "text-20")}>
         {String(v).padStart(2, "0")}
       </b>
-      <small className="font-mono text-[0.5625rem] uppercase leading-none tracking-[0.1em] text-txt-muted">{l}</small>
+      <small className="font-mono text-9 uppercase leading-none tracking-caps text-txt-muted">{l}</small>
     </span>
   )
 

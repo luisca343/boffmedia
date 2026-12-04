@@ -352,7 +352,7 @@ export function BxDock({ bsx, status, isWaiting, htmlLog, onChoice, onUndo, time
           <BxPlan key={s.idx} tag={slotTag(s)} action={orderToPlan(orders[s.idx] ?? null, t)}
             onClear={sent && onUndo && !bsx.noCancel ? () => clearSlot(s.idx) : undefined} />
         ))}
-        <span role="status" className={cn('inline-flex items-center gap-2 font-mono text-[0.65625rem] uppercase tracking-[0.08em]', resolving ? 'text-txt-muted' : 'text-txt-dim')}>
+        <span role="status" className={cn('inline-flex items-center gap-2 font-mono text-11 uppercase tracking-caps', resolving ? 'text-txt-muted' : 'text-txt-dim')}>
           <i aria-hidden className={cn('h-2 w-2 [clip-path:circle(50%)] animate-[bm-pulse_1.4s_ease-in-out_infinite] motion-reduce:animate-none', resolving ? 'bg-accent' : 'bg-warn')} />
           {spectator ? t('battle.dock.spectating') : waitLabel}
         </span>
@@ -386,7 +386,7 @@ export function BxDock({ bsx, status, isWaiting, htmlLog, onChoice, onUndo, time
             const on = showSeg === s.id;
             return (
               <button key={s.id} type="button" role="tab" aria-selected={on} disabled={!s.enabled} onClick={() => setSeg(s.id)}
-                className={cn(BSIM_FOCUS, 'h-8 px-3 font-mono text-[0.65625rem] font-semibold uppercase leading-none tracking-[0.08em] transition-colors duration-[140ms] focus-visible:outline-offset-[-3px] disabled:cursor-not-allowed disabled:opacity-40',
+                className={cn(BSIM_FOCUS, 'h-8 px-3 font-mono text-11 font-semibold uppercase leading-none tracking-caps transition-colors duration-[140ms] focus-visible:outline-offset-[-3px] disabled:cursor-not-allowed disabled:opacity-40',
                   on ? 'bg-accent text-accent-ink' : 'text-txt-muted hover:text-txt')}>
                 {s.label}
               </button>
@@ -439,8 +439,8 @@ export function BxDock({ bsx, status, isWaiting, htmlLog, onChoice, onUndo, time
           rather than a line of its own for the same reason. */}
       {pending && (
         <div role="status" title={t('battle.dock.chooseTargetHint')} className="flex flex-wrap items-center gap-2 border border-solid border-warn bg-warn-soft px-2 py-[0.375rem]">
-          <b className="font-display text-[0.8125rem] font-bold uppercase leading-none tracking-[0.04em] text-txt">{t('battle.dock.chooseTarget')}</b>
-          <span className="font-mono text-[0.625rem] text-txt-muted">{L.move(pending.name)}</span>
+          <b className="font-display text-13 font-bold uppercase leading-none tracking-display text-txt">{t('battle.dock.chooseTarget')}</b>
+          <span className="font-mono text-10 text-txt-muted">{L.move(pending.name)}</span>
           <span className="flex flex-wrap gap-1">
             {pending.options.map((o) => (
               <Button key={o.code} size="sm" variant={o.side === 'foe' ? 'danger' : 'default'} onClick={() => pending && (onTargetingPick(o.code))}>{o.label}</Button>
@@ -452,7 +452,7 @@ export function BxDock({ bsx, status, isWaiting, htmlLog, onChoice, onUndo, time
       )}
 
       {mech && !pending && (
-        <span className="cut cut-edge-slant [--cut-line:var(--accent-line)] [--cut:4px] inline-flex w-fit items-center gap-2 border border-solid border-accent-line bg-accent-soft px-[0.625rem] py-[0.375rem] font-mono text-[0.65625rem] font-semibold uppercase leading-none tracking-[0.06em] text-accent-bright">
+        <span className="cut cut-edge-slant [--cut-line:var(--accent-line)] [--cut:4px] inline-flex w-fit items-center gap-2 border border-solid border-accent-line bg-accent-soft px-[0.625rem] py-[0.375rem] font-mono text-11 font-semibold uppercase leading-none tracking-display text-accent-bright">
           {t('battle.dock.mech.armed', { name: t(`battle.dock.mech.${mech}`) })}
         </span>
       )}
@@ -460,7 +460,7 @@ export function BxDock({ bsx, status, isWaiting, htmlLog, onChoice, onUndo, time
       {/* Body */}
       {canAct && showSeg === 'moves' && slot && !pending && (
         <div className="flex flex-col gap-2">
-          {slot.trapped && <span className="font-mono text-[0.625rem] uppercase tracking-[0.08em] text-warn">{t('battle.dock.trapped')}</span>}
+          {slot.trapped && <span className="font-mono text-10 uppercase tracking-caps text-warn">{t('battle.dock.trapped')}</span>}
           {/* No `selected` state on the keys: the target picker REPLACES this
               grid, so a move that is mid-targeting is never on screen beside
               it to be marked. */}
@@ -477,10 +477,10 @@ export function BxDock({ bsx, status, isWaiting, htmlLog, onChoice, onUndo, time
 
       {canAct && showSeg === 'switch' && (
         <div className="flex flex-col gap-2">
-          <span className="font-mono text-[0.65625rem] font-semibold uppercase leading-none tracking-[0.12em] text-txt-muted">
+          <span className="font-mono text-11 font-semibold uppercase leading-none tracking-caps-wide text-txt-muted">
             {bsx.requestType === 'switch' ? (slot?.mon ? t('battle.dock.forcedSwitchFor', { name: slot.mon.name }) : t('battle.dock.forcedSwitch')) : t('battle.dock.switch')}
           </span>
-          {!benchAvailable && <p className="m-0 font-body text-[0.75rem] text-txt-dim">{t('battle.dock.noBench')}</p>}
+          {!benchAvailable && <p className="m-0 font-body text-12 text-txt-dim">{t('battle.dock.noBench')}</p>}
           <div className={cn('grid gap-2', benchCols)}>
             {bsx.bsxBench.map((mon, i) => {
               const n = i + 1;
@@ -495,7 +495,7 @@ export function BxDock({ bsx, status, isWaiting, htmlLog, onChoice, onUndo, time
 
       {showSeg === 'team' && (
         <div className="flex flex-col gap-2">
-          <span className="font-mono text-[0.65625rem] font-semibold uppercase leading-none tracking-[0.12em] text-txt-muted">
+          <span className="font-mono text-11 font-semibold uppercase leading-none tracking-caps-wide text-txt-muted">
             {t('battle.dock.teamHint')}
           </span>
           {/* The same cards the switch panel uses, and deliberately so: this is

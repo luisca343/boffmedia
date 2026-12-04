@@ -190,7 +190,7 @@ export function PublicProfileView({ handle }: { handle: string }) {
           {trophyItems.length > 0 ? (
             <TrophyCase trophies={trophyItems} />
           ) : (
-            <Empty icon="trophy" title={t("trophies.emptyTitle")} lead={t("trophies.emptyBody")} />
+            <Empty size="panel" icon="trophy" title={t("trophies.emptyTitle")} lead={t("trophies.emptyBody")} />
           )}
         </Panel>
 
@@ -198,7 +198,7 @@ export function PublicProfileView({ handle }: { handle: string }) {
           {activityItems.length > 0 ? (
             <ActivityFeed items={activityItems} />
           ) : (
-            <Empty icon="clock" title={t("activity.emptyTitle")} lead={t("activity.emptyBody")} />
+            <Empty size="panel" icon="clock" title={t("activity.emptyTitle")} lead={t("activity.emptyBody")} />
           )}
         </Panel>
       </div>

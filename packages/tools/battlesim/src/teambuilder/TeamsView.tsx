@@ -324,11 +324,11 @@ export function TeamsView() {
         <div className="mt-2 grid gap-1 border-t border-solid border-line pt-3">
           <TbKicker className="px-2">{t("tags.title")}</TbKicker>
           {availableTags.length === 0 ? (
-            <p className="m-0 px-2 py-1 font-body text-[0.75rem] text-txt-dim">{t("tags.empty")}</p>
+            <p className="m-0 px-2 py-1 font-body text-12 text-txt-dim">{t("tags.empty")}</p>
           ) : availableTags.map((tag) => (
             <Button key={tag} size="sm" variant={libraryFilter === `tag:${tag}` ? "pri" : "ghost"} icon="filter" onClick={() => setLibraryFilter(`tag:${tag}`)} className="justify-start truncate">
               <span className="min-w-0 truncate">{tag}</span>
-              <span className="font-mono text-[0.625rem] tabular-nums text-txt-dim">{tagCounts.get(tag)}</span>
+              <span className="font-mono text-10 tabular-nums text-txt-dim">{tagCounts.get(tag)}</span>
             </Button>
           ))}
         </div>
@@ -337,7 +337,7 @@ export function TeamsView() {
       <header className="flex flex-wrap items-center gap-x-3 gap-y-2">
         <div className="flex items-baseline gap-2">
           <h2 className={cn(DISPLAY_VOICE, "m-0 text-[clamp(1.375rem,3vw,1.875rem)] text-txt")}>{t("title")}</h2>
-          <span className="font-mono text-[0.6875rem]/none tabular-nums text-txt-dim">{t("count", { count: teams.teams.length })}</span>
+          <span className="font-mono text-11/none tabular-nums text-txt-dim">{t("count", { count: teams.teams.length })}</span>
         </div>
         <span className="flex-1" />
         <DkSearch value={query} onChange={setQuery} placeholder={t("searchPh")} className="w-[13.75rem] max-[600px]:w-full" />
@@ -354,7 +354,7 @@ export function TeamsView() {
           {t("new")}
         </Button>
       </header>
-      <p className="m-0 font-mono text-[0.625rem] uppercase tracking-[0.08em] text-txt-dim">{t("meta.shortcuts")}</p>
+      <p className="m-0 font-mono text-10 uppercase tracking-caps text-txt-dim">{t("meta.shortcuts")}</p>
 
       {groups.length === 0 ? (
         <DkEmpty icon="search" title={t("noMatch")} lead={t("noMatchLead")} className={BSIM_STATE}>
@@ -367,7 +367,7 @@ export function TeamsView() {
           <section key={group.key} aria-label={group.label} className="grid gap-3">
             <div className="flex items-center gap-3">
               <TbKicker className="text-txt-muted">{group.label}</TbKicker>
-              <span className="font-mono text-[0.625rem]/none tabular-nums text-txt-dim">{group.teams.length}</span>
+              <span className="font-mono text-10/none tabular-nums text-txt-dim">{group.teams.length}</span>
               <span className="h-px flex-1 bg-line" />
             </div>
             <div className={viewMode === "grid" ? GRID : "grid gap-2"}>

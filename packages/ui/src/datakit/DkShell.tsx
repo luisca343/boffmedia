@@ -66,7 +66,7 @@ export function DkSub({ children, className }: { children: React.ReactNode; clas
 /** Right-aligned mono note used inside the sub-bar. */
 export function DkSubNote({ children, className }: { children: React.ReactNode; className?: string }) {
   return (
-    <span className={cn("ml-auto inline-flex items-center gap-[0.375rem] font-mono text-[0.6875rem] font-medium leading-[1.4] text-txt-dim", className)}>
+    <span className={cn("ml-auto inline-flex items-center gap-[0.375rem] font-mono text-11 font-medium leading-[1.4] text-txt-dim", className)}>
       {children}
     </span>
   )
@@ -108,16 +108,16 @@ export function DkTitle({ icon, label, sub, className }: { icon?: IconName; labe
 
 export function DkBack({ onClick, href, label }: { onClick?: () => void; href?: string; label: string }) {
   const cls =
-    "grid h-[2.125rem] w-[2.125rem] flex-none place-items-center border border-solid border-line-2 bg-panel text-txt-muted transition-[color,border-color] hover:border-accent-line hover:text-accent-bright focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent-line"
+    "grid h-[2.125rem] w-[2.125rem] flex-none place-items-center border border-solid border-line-2 bg-panel text-txt-muted transition-[color,border-color] hover:border-accent-line hover:text-accent-bright focus-ring"
   if (href) {
     return (
-      <a href={href} aria-label={label} title={label} className={cn("cut-tag cut-tag-edge [--cut-tag:8px] [--cut-line:var(--line-2)] hover:[--cut-line:var(--accent-line)]", cls)}>
+      <a href={href} aria-label={label} title={label} className={cn("cut-tag cut-tag-edge [--cut-tag:8px] [--cut-line:var(--line-2)] hover:[--cut-line:var(--accent-line)] focus-inset", cls)}>
         <Icon name="back" size={17} />
       </a>
     )
   }
   return (
-    <button type="button" onClick={onClick} aria-label={label} title={label} className={cn("cut-tag cut-tag-edge [--cut-tag:8px] [--cut-line:var(--line-2)] hover:[--cut-line:var(--accent-line)]", cls)}>
+    <button type="button" onClick={onClick} aria-label={label} title={label} className={cn("cut-tag cut-tag-edge [--cut-tag:8px] [--cut-line:var(--line-2)] hover:[--cut-line:var(--accent-line)] focus-inset", cls)}>
       <Icon name="back" size={17} />
     </button>
   )

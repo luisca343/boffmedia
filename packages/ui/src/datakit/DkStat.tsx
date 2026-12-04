@@ -31,10 +31,10 @@ export function DkStat({
         className,
       )}
     >
-      <b className={cn("font-display font-extrabold italic leading-none tracking-[0.01em]", small ? "text-[1.1875rem]" : "text-[1.625rem]")}>
+      <b className={cn("font-display font-extrabold italic leading-none tracking-text", small ? "text-20" : "text-28")}>
         {value}
       </b>
-      <span className="font-mono text-[0.5625rem] font-semibold uppercase leading-[1.3] tracking-[0.12em] text-txt-dim">{label}</span>
+      <span className="font-mono text-9 font-semibold uppercase leading-[1.3] tracking-caps-wide text-txt-dim">{label}</span>
     </div>
   )
 }
@@ -66,7 +66,7 @@ export function DkSplit({
         <i style={{ width: pct(loss) }} className="block h-full bg-bad opacity-80" />
       </span>
       {rate !== undefined && (
-        <span className={cn("w-[2.375rem] flex-none text-right font-mono text-[0.6875rem] font-bold leading-none", rateTone)}>
+        <span className={cn("w-[2.375rem] flex-none text-right font-mono text-11 font-bold leading-none", rateTone)}>
           {rate == null ? "—" : `${rate}%`}
         </span>
       )}

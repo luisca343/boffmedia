@@ -157,17 +157,17 @@ export function ToolAccessAdmin() {
                   >
                     <div className={isChild ? "min-w-0 flex-1 pl-6" : "min-w-0 flex-1"}>
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="font-mono text-[0.78125rem] font-semibold uppercase tracking-[0.06em] text-txt">
+                        <span className="font-mono text-13 font-semibold uppercase tracking-display text-txt">
                           {toolName(row.toolId)}
                         </span>
                         {row.overridden && <AvPill tone="accent">{t("overridden")}</AvPill>}
                       </div>
-                      <p className="m-0 mt-1 font-mono text-[0.65625rem] uppercase tracking-[0.08em] text-txt-dim">
+                      <p className="m-0 mt-1 font-mono text-11 uppercase tracking-caps text-txt-dim">
                         {t("colDefault")}: {t(`states.${row.defaultState}`)} · {t("colEffective")}:{" "}
                         <AvPill tone={STATE_TONE[row.effectiveState]}>{t(`states.${row.effectiveState}`)}</AvPill>
                       </p>
                       {inherited && (
-                        <p className="m-0 mt-1 font-body text-[0.71875rem] text-warn">{t("inherited")}</p>
+                        <p className="m-0 mt-1 font-body text-12 text-warn">{t("inherited")}</p>
                       )}
                     </div>
                     <div role="group" aria-label={t("colState")} className="flex flex-wrap items-center gap-1">
