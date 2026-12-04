@@ -10,4 +10,6 @@ export const profileKeys = {
   activity: (userId?: number | null, limit?: number) =>
     queryKey("profile", "activity", [userId ?? null], { limit }),
   byHandle: (handle: string) => queryKey("profile", "byHandle", [handle]),
+  standing: (handle?: string | null) => queryKey("profile", "standing", [handle ?? null]),
+  participation: (handle?: string | null) => queryKey("profile", "participation", [handle ?? null]),
 } as const

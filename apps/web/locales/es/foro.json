@@ -5,7 +5,8 @@
       "title": "Foro",
       "lead": "Debate, dudas y estrategia con el resto de la comunidad. Elige un tablón para empezar.",
       "emptyTitle": "Sin tablones",
-      "emptyLead": "Aún no hay categorías en el foro."
+      "emptyLead": "Aún no hay categorías en el foro.",
+      "loadError": "No se ha podido cargar el foro"
     },
     "cat": {
       "sortRecent": "Recientes",
@@ -23,7 +24,9 @@
       "emptyTitle": "Sin hilos",
       "emptyLead": "Aún no hay hilos en este tablón.",
       "loadMore": "Cargar más",
-      "loadingMore": "Cargando…"
+      "loadingMore": "Cargando…",
+      "loadError": "No se ha podido cargar este tablón",
+      "threadsError": "No se han podido cargar los hilos"
     },
     "thread": {
       "breadcrumb": "Foro",
@@ -58,7 +61,8 @@
       "replyTitle": "Responder",
       "replySubmit": "Responder",
       "joinConversation": "Únete a la conversación.",
-      "loginToReply": "Inicia sesión para responder"
+      "loginToReply": "Inicia sesión para responder",
+      "loadError": "No se ha podido cargar el hilo"
     }
   }
 }

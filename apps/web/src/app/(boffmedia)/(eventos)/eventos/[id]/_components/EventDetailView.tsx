@@ -3,29 +3,60 @@
 import * as React from "react"
 import Link from "next/link"
 import { useTranslations } from "next-intl"
-import { cn } from "@/lib/utils"
-import { Badge, Button, ConfirmDialog, Empty, Icon, Panel, Spinner, toast } from "@boffmedia/ui"
-import { AchievementItem, EventBanner, formatEventDate } from "@/components/boffmedia/ui/events"
+import { Badge, Button, ConfirmDialog, Empty, ErrorState, Icon, Panel, Spinner, toast } from "@boffmedia/ui"
+import { AchievementItem, EventBanner, formatEventDate, type AchievementLike, type EventLike } from "@/components/boffmedia/ui/events"
+import { RankedRow, standings } from "@/components/boffmedia/ui/community"
+import { useFormat } from "@boffmedia/ui/useFormat"
 import { useGetEvent } from "@/hooks/events/useGetEvent"
 import type { EventModules } from "@boffmedia/shared"
 import { useGetEventAchievements } from "@/hooks/events/useGetEventAchievements"
 import { useGetLeaderboard } from "@/hooks/events/useGetLeaderboard"
 import { useCurrentParticipant } from "@/hooks/events/useCurrentParticipant"
+import { useParticipantProgress } from "@/hooks/events/useParticipantProgress"
 import { useBoffSession } from "@/services/useBoffSession"
 import { EventsService } from "@/services/api/boffmedia/eventsService"
 import { RandomlockeSection } from "./RandomlockeSection"
+import { useTournaments } from "@/hooks/tournaments/useTournaments"
+import { TnSummaryCard, sortTournaments } from "@/components/boffmedia/ui/tournaments"
 
 /** Rows the side panel shows. The endpoint has no pagination (see the hook), so
  *  this bounds the render, not the response. */
 const LEADERBOARD_PREVIEW = 10
 
+interface BoardRow {
+  participantId?: number
+  userId?: number
+  nickname: string
+  handle?: string | null
+  avatar?: string | null
+  totalPoints?: number
+}
+
 export function EventDetailView({ id }: { id: number }) {
   const t = useTranslations("events")
-  const { event, isLoading } = useGetEvent(id)
-  const { achievements } = useGetEventAchievements(id)
-  const { leaderboard } = useGetLeaderboard(id, LEADERBOARD_PREVIEW)
-  const { isParticipating, status: memberStatus, activeCount, refetch: refetchParts } = useCurrentParticipant(id)
+  const tLb = useTranslations("leaderboard")
+  const { number: formatNumber } = useFormat()
+  const { event, isLoading, error: eventError, notFound, refetch: refetchEvent } = useGetEvent(id)
+  const { achievements, error: achError, refetch: refetchAch } = useGetEventAchievements(id)
+  // The whole board (the endpoint is unpaginated anyway): the viewer's own row
+  // can sit below the preview, and «your rank» must come from the real list.
+  const { leaderboard, error: lbError, refetch: refetchLb } = useGetLeaderboard(id)
+  const {
+    isParticipating,
+    status: memberStatus,
+    activeCount,
+    participants,
+    refetch: refetchParts,
+  } = useCurrentParticipant(id)
   const { session } = useBoffSession()
+  const viewerId = session?.user?.id ? Number(session.user.id) : null
+  // The progress endpoint wants the `participants.id` (the row's
+  // `participantId`), not the event_participants row id.
+  const viewerRow = isParticipating && viewerId != null
+    ? (participants ?? []).find((p) => Number(p.userId) === viewerId)
+    : undefined
+  const viewerParticipantId = (viewerRow as { participantId?: number } | undefined)?.participantId ?? null
+  const { progress } = useParticipantProgress(id, viewerParticipantId)
   const [joining, setJoining] = React.useState(false)
   // Guards join/leave against a double click landing two requests. Declared
   // with the other hooks: the early returns below must not skip it.
@@ -36,6 +67,18 @@ export function EventDetailView({ id }: { id: number }) {
     return (
       <main className="wrap grid min-h-[60vh] place-items-center">
         <Spinner />
+      </main>
+    )
+  }
+
+  if (eventError && !notFound) {
+    return (
+      <main className="wrap">
+        <ErrorState title={t("detail.loadError")} onRetry={() => refetchEvent()}>
+          <Button variant="ghost" icon="back" href="/eventos">
+            {t("detail.back")}
+          </Button>
+        </ErrorState>
       </main>
     )
   }
@@ -52,9 +95,37 @@ export function EventDetailView({ id }: { id: number }) {
     )
   }
 
-  const ach = Array.isArray(achievements) ? achievements : []
-  const board = Array.isArray(leaderboard) ? leaderboard : []
-  const count = activeCount
+  const rawAch = (Array.isArray(achievements) ? achievements : []) as AchievementLike[]
+  // With the viewer's progress loaded, every achievement is either earned or
+  // not — an absent row means no progress yet. Otherwise the list stays neutral.
+  const ach: AchievementLike[] = progress
+    ? rawAch.map((a) => {
+        const p = progress.get(a.id)
+        const max = p?.max ?? (a as { maxProgress?: number | null }).maxProgress ?? null
+        return {
+          ...a,
+          earned: p?.completed === true,
+          earnedDate: p?.completedAt ?? null,
+          progress: max && max > 1 ? { current: Math.min(p?.current ?? 0, max), max } : null,
+        }
+      })
+    : rawAch
+  const earnedCount = progress ? ach.filter((a) => a.earned).length : 0
+  const earnedPoints = progress ? ach.reduce((n, a) => n + (a.earned ? a.points || 0 : 0), 0) : 0
+  const boardRows = (Array.isArray(leaderboard) ? leaderboard : []) as BoardRow[]
+  const boardRanks = standings(boardRows, (p) => Number(p.totalPoints) || 0)
+  const fullBoard = [...boardRows].sort((a, b) => (boardRanks.get(a) ?? 0) - (boardRanks.get(b) ?? 0))
+  const board = fullBoard.slice(0, LEADERBOARD_PREVIEW)
+  const isViewer = (p: BoardRow) => viewerId != null && Number(p.userId) === viewerId
+  const viewerBoardRow = fullBoard.find(isViewer)
+  const viewerRank = viewerBoardRow ? boardRanks.get(viewerBoardRow) ?? null : null
+  const viewerBelowPreview = viewerBoardRow != null && !board.includes(viewerBoardRow)
+  // The public count from the event itself — the participants list behind
+  // `activeCount` is only fetched for a signed-in viewer, so it read 0 to
+  // everyone else.
+  const count = (event as EventLike).participantCount ?? activeCount
+  const gameId = (event as EventLike).gameId
+  const gameName = (event as EventLike).gameName
   const joined = isParticipating
 
   async function handleJoin() {
@@ -68,6 +139,7 @@ export function EventDetailView({ id }: { id: number }) {
       if (res.success) {
         toast.success(t("detail.participating"))
         refetchParts()
+        refetchEvent()
       } else {
         // `error` is the machine code (HTTP_EXCEPTION) — never renderable.
         // Only `userMessage` is the server's user-facing Spanish copy.
@@ -93,6 +165,7 @@ export function EventDetailView({ id }: { id: number }) {
       if (res.success) {
         toast.success(t("detail.left"))
         refetchParts()
+        refetchEvent()
       } else {
         toast.error(res.userMessage || t("error.title"))
       }
@@ -115,6 +188,8 @@ export function EventDetailView({ id }: { id: number }) {
 
       <EventBanner event={event} className="mb-6" />
 
+      <EventTournaments eventId={id} modules={event.modules} />
+
       <div className="grid items-start gap-5 [grid-template-columns:1fr_21.25rem] max-[980px]:grid-cols-1">
         {/* main */}
         <div className="grid min-w-0 gap-5">
@@ -129,13 +204,35 @@ export function EventDetailView({ id }: { id: number }) {
               </span>
               <span className="inline-flex items-center gap-2 font-mono text-12/none uppercase tracking-display text-txt-muted">
                 <Icon name="users" size={14} className="text-accent" />
-                <b className="font-semibold text-txt">{count}</b>
+                {t("detail.participantsCount", { count })}
               </span>
+              {gameId && gameName && (
+                <Link
+                  href={`/juegos/${gameId}`}
+                  className="inline-flex items-center gap-2 font-mono text-12/none uppercase tracking-display text-txt-muted no-underline transition-colors duration-[140ms] hover:text-accent-bright focus-ring"
+                >
+                  <Icon name="gamepad" size={14} className="text-accent" />
+                  {gameName}
+                  <Icon name="arrow" size={12} />
+                </Link>
+              )}
             </div>
           </Panel>
 
           <Panel title={t("detail.achievements")} aside={<span className="font-mono text-11 text-txt-dim">{ach.length}</span>}>
-            {ach.length === 0 ? (
+            {progress && ach.length > 0 && !achError && (
+              <YourProgress
+                earned={earnedCount}
+                total={ach.length}
+                points={earnedPoints}
+                rank={viewerRank}
+                ranked={fullBoard.length}
+                formatNumber={formatNumber}
+              />
+            )}
+            {achError ? (
+              <ErrorState size="inline" title={t("detail.achError")} onRetry={() => refetchAch()} />
+            ) : ach.length === 0 ? (
               <p className="font-body text-14 text-txt-dim">{t("detail.empty")}</p>
             ) : (
               <div className="grid gap-3">
@@ -184,29 +281,39 @@ export function EventDetailView({ id }: { id: number }) {
             </div>
           </div>
 
-          <Panel title={t("detail.leaderboard")} bodyClassName="p-0">
-            {board.length === 0 ? (
+          <Panel
+            title={t("detail.leaderboard")}
+            bodyClassName="p-0"
+            aside={
+              <Link href="/clasificacion" className="-my-1.5 inline-block py-1.5 font-mono text-11 font-semibold uppercase tracking-caps text-accent no-underline hover:text-accent-bright focus-ring">
+                {t("detail.viewRanking")}
+              </Link>
+            }
+          >
+            {lbError ? (
+              <ErrorState size="inline" title={t("detail.leaderError")} onRetry={() => refetchLb()} className="p-5" />
+            ) : board.length === 0 ? (
               <p className="p-5 font-body text-13 text-txt-dim">{t("detail.leaderEmpty")}</p>
             ) : (
               <div className="grid">
-                {board.map((p, i) => (
-                  <div
-                    key={(p as { participantId?: number }).participantId ?? i}
-                    className={cn(
-                      "flex items-center gap-3 border-b border-line px-4 py-2.5 last:border-b-0",
-                      i < 3 && "bg-[linear-gradient(90deg,var(--accent-soft),transparent_60%)]",
+                {[...board, ...(viewerBelowPreview && viewerBoardRow ? [viewerBoardRow] : [])].map((p, i) => (
+                  <React.Fragment key={p.participantId ?? `row-${i}`}>
+                    {viewerBelowPreview && p === viewerBoardRow && (
+                      <div aria-hidden className="border-b border-dashed border-line-2 py-0.5 text-center font-mono text-10/none text-txt-dim">
+                        ⋯
+                      </div>
                     )}
-                  >
-                    <span className={cn("w-6 flex-none font-display text-18/none font-extrabold italic", i < 3 ? "text-accent" : "text-txt-muted")}>
-                      {i + 1}
-                    </span>
-                    <span className="min-w-0 flex-1 truncate font-display text-14/none font-bold uppercase text-txt">
-                      {(p as { nickname?: string }).nickname}
-                    </span>
-                    <span className="flex-none font-mono text-13/none font-semibold text-txt">
-                      {(p as { totalPoints?: number }).totalPoints ?? 0}
-                    </span>
-                  </div>
+                    <RankedRow
+                      variant="compact"
+                      rank={boardRanks.get(p) ?? i + 1}
+                      name={p.nickname}
+                      handle={p.handle}
+                      avatarUrl={p.avatar}
+                      isYou={isViewer(p)}
+                      youLabel={tLb("you")}
+                      metrics={[{ key: "points", value: formatNumber(Number(p.totalPoints) || 0), label: t("detail.points"), active: true }]}
+                    />
+                  </React.Fragment>
                 ))}
               </div>
             )}
@@ -219,8 +326,6 @@ export function EventDetailView({ id }: { id: number }) {
           just to fetch a config that is usually absent. Drafts read as null
           server-side, so they stay invisible here. */}
       {event.modules?.randomizer && <RandomlockeSection eventId={id} />}
-
-      <EventTournamentCard modules={event.modules} />
 
       <ConfirmDialog
         open={confirmLeave}
@@ -236,32 +341,105 @@ export function EventDetailView({ id }: { id: number }) {
 }
 
 /**
- * The tournament composed into this event, when there is one.
+ * The tournaments composed into this event (`tournaments.event_id`), high on
+ * the page: for most events the tournament IS how you take part, so it sits
+ * right under the hero, not after the board.
  *
- * Derived from `tournaments.event_id` server-side (the same satellite-table
- * rule as the randomizer), so the event page and the tournament page always
- * agree about whether they are related — the FK used to exist and be read by
- * nothing at all.
+ * Asks the list for `eventId`; an API build without that filter answers with
+ * every tournament, so the result is also checked here — by `eventId` when the
+ * summary carries it, else by the one tournament `modules` names.
  */
-function EventTournamentCard({ modules }: { modules?: EventModules }) {
+function EventTournaments({ eventId, modules }: { eventId: number; modules?: EventModules }) {
   const t = useTranslations("events.detail")
-  const tn = modules?.tournament
-  if (!tn) return null
+  const linked = modules?.tournament
+  const { tournaments, isLoading, error, refetch } = useTournaments({ eventId })
+  const list = React.useMemo(() => {
+    const own = tournaments.filter((tn) =>
+      tn.eventId !== undefined ? tn.eventId === eventId : linked ? tn.slug === linked.slug : false,
+    )
+    return sortTournaments(own)
+  }, [tournaments, eventId, linked])
 
+  if (isLoading || (!error && list.length === 0)) return null
   return (
-    <Panel className="mt-6">
-      <div className="flex flex-wrap items-center gap-3 p-4">
-        <Icon name="trophy" size={18} className="flex-none text-accent-bright" />
-        <div className="flex-1">
-          <h2 className="font-body text-15 font-semibold text-txt">{tn.name}</h2>
-          <p className="font-mono text-11 uppercase tracking-caps text-txt-dim">
-            {t(`tournamentStatus.${tn.status}`)}
-          </p>
-        </div>
-        <Button size="sm" variant="pri" href={`/torneos/${tn.slug}`}>
-          {t("tournamentCta")}
-        </Button>
+    <section aria-labelledby="ev-tournaments" className="mb-6">
+      <div className="mb-3 flex items-baseline gap-2.5">
+        <h2 id="ev-tournaments" className="font-display text-22/none font-extrabold uppercase italic tracking-text text-txt">
+          {t("tournamentsTitle")}
+        </h2>
+        {list.length > 0 && <span className="font-mono text-11 text-txt-dim">{list.length}</span>}
       </div>
-    </Panel>
+      {error ? (
+        <ErrorState size="inline" title={t("tournamentsError")} onRetry={() => refetch()} />
+      ) : (
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {list.map((tn) => (
+            <TnSummaryCard key={tn.id} tn={tn} />
+          ))}
+        </div>
+      )}
+    </section>
+  )
+}
+
+/**
+ * The signed-in participant's own line on the achievements panel: what they
+ * have, what it is worth, and where that puts them on this event's board.
+ */
+function YourProgress({
+  earned,
+  total,
+  points,
+  rank,
+  ranked,
+  formatNumber,
+}: {
+  earned: number
+  total: number
+  points: number
+  rank: number | null
+  ranked: number
+  formatNumber: (n: number) => string
+}) {
+  const t = useTranslations("events.detail")
+  const pct = total > 0 ? Math.round((earned / total) * 100) : 0
+  return (
+    <div className="mb-4 grid gap-3 border border-solid border-accent-line border-l-4 border-l-accent bg-[linear-gradient(100deg,var(--accent-soft),var(--panel)_70%)] px-4 py-3.5 cut-tag cut-tag-edge [--cut-line:var(--accent-line)] [--cut-tag:10px]">
+      <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
+        <div className="grid gap-1.5">
+          <span className="font-mono text-10/none font-semibold uppercase tracking-caps-wide text-accent-bright">{t("yourProgress")}</span>
+          <span className="font-display text-28/none font-extrabold italic text-txt">
+            {formatNumber(earned)}
+            <em className="not-italic text-txt-dim">/{formatNumber(total)}</em>
+            <span className="ml-2 font-mono text-11 font-medium not-italic text-txt-muted">{t("yourProgressEarned")}</span>
+          </span>
+        </div>
+        <dl className="m-0 flex flex-wrap gap-x-6 gap-y-2">
+          <div className="grid gap-1 text-right">
+            <dt className="font-mono text-9/none uppercase tracking-caps-wide text-txt-dim">{t("yourPoints")}</dt>
+            <dd className="m-0 font-mono text-15/none font-semibold text-accent">{formatNumber(points)}</dd>
+          </div>
+          {rank != null && (
+            <div className="grid gap-1 text-right">
+              <dt className="font-mono text-9/none uppercase tracking-caps-wide text-txt-dim">{t("yourRank")}</dt>
+              <dd className="m-0 font-mono text-15/none font-semibold text-txt">
+                #{formatNumber(rank)}
+                <span className="ml-1 text-11 font-medium text-txt-dim">{t("ofRanked", { total: formatNumber(ranked) })}</span>
+              </dd>
+            </div>
+          )}
+        </dl>
+      </div>
+      <span
+        role="progressbar"
+        aria-valuemin={0}
+        aria-valuemax={total}
+        aria-valuenow={earned}
+        aria-label={t("yourProgress")}
+        className="block h-1.5 overflow-hidden border border-solid border-line bg-base"
+      >
+        <i className="block h-full bg-accent" style={{ width: `${pct}%` }} />
+      </span>
+    </div>
   )
 }

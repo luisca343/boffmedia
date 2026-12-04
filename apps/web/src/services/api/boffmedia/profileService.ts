@@ -1,5 +1,7 @@
 import { apiGET } from '@/services/boffAPI'
 import type {
+  PublicParticipationEntity,
+  PublicStandingEntity,
   UserActivityItemEntity,
   UserTrophiesEntity,
 } from '@boffmedia/shared'
@@ -30,5 +32,15 @@ export class ProfileService {
   /** Public profile by handle (username) — public-safe identity only. */
   static getByHandle(handle: string) {
     return apiGET<PublicProfile>(`/profile/${encodeURIComponent(handle)}`)
+  }
+
+  /** Public tournaments and events the profile took part in (capped server-side). */
+  static getParticipation(handle: string) {
+    return apiGET<PublicParticipationEntity>(`/profile/${encodeURIComponent(handle)}/participation`)
+  }
+
+  /** The profile's global standing: rank (null when unranked), points, counts. */
+  static getStanding(handle: string) {
+    return apiGET<PublicStandingEntity>(`/profile/${encodeURIComponent(handle)}/standing`)
   }
 }

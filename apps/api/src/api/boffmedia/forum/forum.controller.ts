@@ -30,6 +30,7 @@ import { USER_ROLES } from '@api/_utils/auth/roles.constants';
 import { SuccessResponse } from '@api/_utils/entities/common-response.entity';
 import { ForumFacadeService } from './forum.facade.service';
 import { ListThreadsQueryDto } from './dto/list-threads-query.dto';
+import { GetThreadQueryDto } from './dto/get-thread-query.dto';
 import { ListPostsQueryDto } from './dto/list-posts-query.dto';
 import { CreateThreadDto } from './dto/create-thread.dto';
 import { CreateForumPostDto } from './dto/create-post.dto';
@@ -102,7 +103,9 @@ export class ForumController {
 
   @OptionalAuth()
   @Get('threads/:id')
-  @ApiOperation({ summary: 'Get a thread by id (increments its view count)' })
+  @ApiOperation({
+    summary: 'Get a thread by id (increments its view count unless `noView=1`)',
+  })
   @ApiResponse({
     status: HttpStatus.OK,
     description: 'Thread retrieved successfully.',
@@ -110,9 +113,10 @@ export class ForumController {
   })
   async getThread(
     @Param('id', ParseIntPipe) id: number,
+    @Query() query: GetThreadQueryDto,
     @Req() _req: { user?: { roles?: string[] } },
   ): Promise<ForumThread> {
-    return this.forumFacadeService.getThread(id);
+    return this.forumFacadeService.getThread(id, !query.noView);
   }
 
   @OptionalAuth()

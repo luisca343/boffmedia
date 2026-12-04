@@ -171,6 +171,7 @@ export class ParticipantsService {
       nickname: string;
       avatar: string;
       userId: number;
+      handle: string | null;
     })[]
   > {
     return this.participantsRepository.findEventParticipants(

@@ -43,6 +43,7 @@ describe('EventsService', () => {
       // Added by the module-derivation work; the mock was never updated, so
       // every getEventById test threw "findModules is not a function".
       findModules: jest.fn().mockResolvedValue({ randomizer: null }),
+      countActiveParticipants: jest.fn().mockResolvedValue(0),
       findAll: jest.fn(),
       findById: jest.fn(),
       findChildEvents: jest.fn(),
@@ -110,6 +111,20 @@ describe('EventsService', () => {
       const result = await service.getEventById(1);
 
       expect(result.childEvents).toEqual([]);
+    });
+
+    it('exposes the active participant count to everyone, signed in or not', async () => {
+      eventsRepository.findById.mockResolvedValue(mockEvent as any);
+      eventsRepository.findChildEvents.mockResolvedValue([]);
+      (
+        eventsRepository as unknown as {
+          countActiveParticipants: jest.Mock;
+        }
+      ).countActiveParticipants.mockResolvedValue(12);
+
+      const result = await service.getEventById(1);
+
+      expect(result.participantCount).toBe(12);
     });
 
     it('should return null for unknown event', async () => {

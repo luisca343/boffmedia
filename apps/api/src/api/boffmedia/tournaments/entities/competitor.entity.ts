@@ -54,6 +54,14 @@ export class Competitor {
   @ApiProperty({ nullable: true })
   avatar: string | null;
 
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    description:
+      "Handle accepted by GET /profile/:handle (the entrant's username). Null for entrants without a linked account (admin-added), for teams, and wherever the payload does not resolve it. Link the name to /u/<handle> only when set.",
+  })
+  handle: string | null;
+
   @ApiProperty({ nullable: true, description: 'Leaderboard-format score.' })
   score: number | null;
 

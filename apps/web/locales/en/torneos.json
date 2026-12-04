@@ -12,14 +12,23 @@
       "searchPlaceholder": "Search tournament or game…",
       "searchAriaLabel": "Search tournaments",
       "empty": "No tournaments yet.",
-      "players": "{count} players"
+      "players": "{count} players",
+      "loadError": "Couldn't load the tournaments",
+      "count": "{count, plural, =0 {No tournaments} one {# tournament} other {# tournaments}}",
+      "noMatchTitle": "No tournaments match",
+      "noMatchLead": "Try another filter or search.",
+      "emptyLead": "The next one will show up here when it's announced.",
+      "endedOn": "Ended {date}",
+      "startedOn": "Started {date}",
+      "playersOf": "{count}/{max} players"
     },
     "status": {
       "draft": "Draft",
       "registration": "Registration open",
       "live": "Live",
       "completed": "Completed",
-      "cancelled": "Cancelled"
+      "cancelled": "Cancelled",
+      "upcoming": "Registration closed"
     },
     "detail": {
       "section": "Tournament",
@@ -31,8 +40,25 @@
       "prizesTitle": "Prizes",
       "myMatchBanner": "Your match is ready — join the table to play and report the result.",
       "myMatchCta": "Go to my match →",
-      "rosterEmpty": "No participants yet. Be the first!",
-      "rosterTitle": "Participants · {count}"
+      "rosterTitle": "Participants · {count}",
+      "loadError": "Couldn't load the tournament",
+      "notFoundLead": "This tournament doesn't exist or is no longer available.",
+      "partOf": "Part of <b>{event}</b>",
+      "startsOn": "Starts {date}",
+      "endsOn": "Ends {date}",
+      "champion": "Champion",
+      "bracketTitle": "Bracket",
+      "standingsTitle": "Standings",
+      "spotsLeft": "{count, plural, =0 {Full} one {# spot left} other {# spots left}}",
+      "rosterEmptyTitle": "No participants yet",
+      "rosterEmptyLead": "Whoever signs up will appear here.",
+      "entrantStatus": {
+        "active": "In",
+        "eliminated": "Eliminated",
+        "withdrew": "Withdrew",
+        "disqualified": "Disqualified",
+        "dropped": "Dropped"
+      }
     },
     "checkin": {
       "doCheckin": "Check in",
@@ -68,12 +94,15 @@
       "teamAddMember": "+ Add member",
       "teamNameRequired": "Team name is required",
       "cancel": "Cancel",
-      "teamRemoveMember": "Remove player {n}"
+      "teamRemoveMember": "Remove player {n}",
+      "teamNamePlaceholder": "e.g. Team Rocket",
+      "teamTagPlaceholder": "e.g. TR"
     },
     "match": {
       "notFound": "Match not found",
       "backToTournament": "Back to tournament",
-      "meFallback": "You"
+      "meFallback": "You",
+      "loadError": "Couldn't load the match"
     },
     "chat": {
       "title": "Table chat",
@@ -86,7 +115,8 @@
       "playerFallback": "Player",
       "placeholder": "Type a message… (share your battle ID)",
       "send": "Send",
-      "loadFailed": "Could not load the chat. Retrying in a few seconds."
+      "loadFailed": "Could not load the chat. Retrying in a few seconds.",
+      "inputLabel": "Message to the table"
     },
     "report": {
       "title": "Report matches",
@@ -138,7 +168,8 @@
       "cancel": "Cancel",
       "validationPaste": "Paste your team in Showdown format",
       "toastOk": "Team sheet saved",
-      "viewerHint": "Sheet registered by your rival at sign-up. Copy it to Pokémon Showdown or open it in the calculator to prep your damage rolls."
+      "viewerHint": "Sheet registered by your rival at sign-up. Copy it to Pokémon Showdown or open it in the calculator to prep your damage rolls.",
+      "pasteLabel": "Team in Showdown format"
     },
     "view": {
       "thirdPlace": "Third place",
@@ -185,7 +216,8 @@
       "roundSemis": "Semifinals",
       "roundQuarters": "Quarterfinals",
       "round16": "Round of 16",
-      "roundOf": "Round of {players}"
+      "roundOf": "Round of {players}",
+      "reset": "Reset"
     },
     "pairings": {
       "roundAriaLabel": "Round",
@@ -241,6 +273,16 @@
         "teamsheet": "Team submitted",
         "checkin": "Checked in"
       }
+    },
+    "facts": {
+      "format": "Format",
+      "bestOf": "Series",
+      "bestOfValue": "Bo{n}",
+      "teams": "Teams",
+      "players": "Players",
+      "game": "Game",
+      "dates": "Dates",
+      "deadline": "Registration until"
     }
   }
 }

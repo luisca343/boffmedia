@@ -29,6 +29,10 @@ export type Competitor = {
     hue: Record<string, any> | null;
     avatar: Record<string, any> | null;
     /**
+     * Handle accepted by GET /profile/:handle (the entrant's username). Null for entrants without a linked account (admin-added), for teams, and wherever the payload does not resolve it. Link the name to /u/<handle> only when set.
+     */
+    handle: string | null;
+    /**
      * Leaderboard-format score.
      */
     score: Record<string, any> | null;

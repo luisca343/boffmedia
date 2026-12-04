@@ -15,6 +15,8 @@ export interface TnCompetitor {
   seed?: number
   hue?: number
   avatar?: string
+  /** Profile handle — the name links to /u/<handle> when set (people, never teams). */
+  handle?: string
   roster?: unknown[]
   // records / extra fields tolerated by the standings + live views
   w?: number

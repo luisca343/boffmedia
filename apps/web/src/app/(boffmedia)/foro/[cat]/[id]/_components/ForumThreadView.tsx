@@ -5,7 +5,8 @@ import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { useTranslations } from "next-intl"
 import { cn } from "@/lib/utils"
-import { Badge, Button, ConfirmDialog, Empty, Icon, IconButton, Spinner } from "@boffmedia/ui"
+import { Badge, Button, ConfirmDialog, Empty, ErrorState, Icon, IconButton, Spinner } from "@boffmedia/ui"
+import { PageFrame } from "@/components/boffmedia/ui/layout/PageFrame"
 import { Byline, fmtNum, ForumComposer, ForumMarkdown } from "@/components/boffmedia/ui/community"
 import { useForumThread } from "@/hooks/forum/useForumThread"
 import { useForumThreadPosts } from "@/hooks/forum/useForumThreadPosts"
@@ -53,7 +54,7 @@ export function ForumThreadView({ threadId, cat }: { threadId: number; cat: stri
   const admin = isBoffAdmin()
   const currentUserId = session?.user?.id
 
-  const { thread, isLoading: threadLoading, error: threadError, refetch: refetchThread } = useForumThread(threadId)
+  const { thread, isLoading: threadLoading, error: threadError, notFound: threadNotFound, refetch: refetchThread } = useForumThread(threadId)
   const {
     posts: items,
     total,
@@ -75,21 +76,33 @@ export function ForumThreadView({ threadId, cat }: { threadId: number; cat: stri
 
   if (threadLoading) {
     return (
-      <main data-ds="boffmedia" className="wrap grid min-h-[60vh] place-items-center">
+      <PageFrame className="grid min-h-[60vh] place-items-center">
         <Spinner />
-      </main>
+      </PageFrame>
     )
   }
 
-  if (threadError || !thread) {
+  if (threadError && !threadNotFound) {
     return (
-      <main data-ds="boffmedia" className="wrap">
+      <PageFrame>
+        <ErrorState title={t("loadError")} onRetry={() => refetchThread()}>
+          <Button variant="ghost" icon="back" href={`/foro/${cat}`}>
+            {t("backToCat")}
+          </Button>
+        </ErrorState>
+      </PageFrame>
+    )
+  }
+
+  if (!thread) {
+    return (
+      <PageFrame>
         <Empty icon="alert" title={t("notFoundTitle")} lead={t("notFoundLead")}>
           <Button variant="pri" icon="back" href={`/foro/${cat}`}>
             {t("backToCat")}
           </Button>
         </Empty>
-      </main>
+      </PageFrame>
     )
   }
 
@@ -181,7 +194,7 @@ export function ForumThreadView({ threadId, cat }: { threadId: number; cat: stri
   }
 
   return (
-    <main data-ds="boffmedia" className="wrap pb-[5.625rem] pt-6">
+    <PageFrame className="pt-6">
       <nav className="mb-5 flex flex-wrap items-center gap-2 font-mono text-11/none font-semibold uppercase tracking-caps text-txt-dim">
         <Link href="/foro" className="no-underline transition-colors hover:text-txt">
           {t("breadcrumb")}
@@ -208,7 +221,7 @@ export function ForumThreadView({ threadId, cat }: { threadId: number; cat: stri
         </div>
         <h1 className="text-[clamp(1.75rem,4vw,2.625rem)]">{thread.title}</h1>
         <div className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-3">
-          <Byline author={toAuthor(thread.author)} when={thread.createdAt} now={now} link={false} />
+          <Byline author={toAuthor(thread.author)} when={thread.createdAt} now={now} link={Boolean(thread.author.handle)} />
           <span className="flex items-center gap-4 font-mono text-11/none font-medium uppercase tracking-caps text-txt-muted">
             <span className="inline-flex items-center gap-1.5">
               <Icon name="list" size={13} className="text-accent" /> {t("repliesCount", { count: thread.replies })}
@@ -282,7 +295,7 @@ export function ForumThreadView({ threadId, cat }: { threadId: number; cat: stri
                   )}
                 >
                   <div className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-solid border-line pb-3">
-                    <Byline author={toAuthor(post.author)} when={post.createdAt} now={now} link={false} />
+                    <Byline author={toAuthor(post.author)} when={post.createdAt} now={now} link={Boolean(post.author.handle)} />
                     <span className="flex items-center gap-2">
                       {post.isOp && <Badge tone="new">{t("op")}</Badge>}
                       {post.isSolution && <Badge tone="ok">{t("solution")}</Badge>}
@@ -391,6 +404,6 @@ export function ForumThreadView({ threadId, cat }: { threadId: number; cat: stri
         onConfirm={confirmDelete}
         onClose={() => setPendingDelete(null)}
       />
-    </main>
+    </PageFrame>
   )
 }

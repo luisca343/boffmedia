@@ -4,7 +4,8 @@ import * as React from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { useTranslations } from "next-intl"
-import { Button, Empty, Icon, Seg, Spinner, type IconName } from "@boffmedia/ui"
+import { Button, Empty, ErrorState, Icon, Seg, Spinner, type IconName } from "@boffmedia/ui"
+import { PageFrame } from "@/components/boffmedia/ui/layout/PageFrame"
 import { ForumComposer, ForumStats, OnlineList, ThreadRow } from "@/components/boffmedia/ui/community"
 import { useForumCategory } from "@/hooks/forum/useForumCategory"
 import { useForumOnline } from "@/hooks/forum/useForumOnline"
@@ -32,12 +33,13 @@ export function ForumCategoryView({ slug }: { slug: string }) {
   const loggedIn = status === "authenticated"
   const admin = isBoffAdmin()
 
-  const { category, isLoading: catLoading, error: catError } = useForumCategory(slug)
+  const { category, isLoading: catLoading, error: catError, notFound: catNotFound, refetch: refetchCat } = useForumCategory(slug)
   const {
     threads: items,
     total,
     isLoading: threadsLoading,
     error: threadsError,
+    refetch: refetchThreads,
     hasMore: hasMoreThreads,
     isLoadingMore: loadingMoreThreads,
     loadMore: loadMoreThreads,
@@ -50,21 +52,33 @@ export function ForumCategoryView({ slug }: { slug: string }) {
 
   if (catLoading) {
     return (
-      <main data-ds="boffmedia" className="wrap grid min-h-[60vh] place-items-center">
+      <PageFrame className="grid min-h-[60vh] place-items-center">
         <Spinner />
-      </main>
+      </PageFrame>
     )
   }
 
-  if (catError || !category) {
+  if (catError && !catNotFound) {
     return (
-      <main data-ds="boffmedia" className="wrap">
+      <PageFrame>
+        <ErrorState title={t("cat.loadError")} onRetry={() => refetchCat()}>
+          <Button variant="ghost" icon="back" href="/foro">
+            {t("cat.backToForum")}
+          </Button>
+        </ErrorState>
+      </PageFrame>
+    )
+  }
+
+  if (!category) {
+    return (
+      <PageFrame>
         <Empty icon="alert" title={t("cat.notFoundTitle")} lead={t("cat.notFoundLead")}>
           <Button variant="pri" icon="back" href="/foro">
             {t("cat.backToForum")}
           </Button>
         </Empty>
-      </main>
+      </PageFrame>
     )
   }
 
@@ -78,7 +92,7 @@ export function ForumCategoryView({ slug }: { slug: string }) {
   }
 
   return (
-    <main data-ds="boffmedia" className="wrap pb-[5.625rem] pt-6">
+    <PageFrame className="pt-6">
       <Link
         href="/foro"
         className="mb-5 inline-flex items-center gap-2 font-mono text-11/none font-semibold uppercase tracking-caps text-txt-dim no-underline transition-colors hover:text-txt"
@@ -160,6 +174,8 @@ export function ForumCategoryView({ slug }: { slug: string }) {
             <div className="grid min-h-[30vh] place-items-center">
               <Spinner />
             </div>
+          ) : threadsError && items.length === 0 ? (
+            <ErrorState size="panel" title={t("cat.threadsError")} onRetry={() => refetchThreads()} />
           ) : items.length === 0 ? (
             <Empty icon="list" title={t("cat.emptyTitle")} lead={t("cat.emptyLead")} />
           ) : (
@@ -190,6 +206,6 @@ export function ForumCategoryView({ slug }: { slug: string }) {
           {stats && <ForumStats stats={stats} />}
         </aside>
       </div>
-    </main>
+    </PageFrame>
   )
 }

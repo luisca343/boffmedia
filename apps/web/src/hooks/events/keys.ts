@@ -18,4 +18,6 @@ export const eventKeys = {
   leaderboards: () => queryKey("events", "leaderboards"),
   leaderboard: (eventId: number) => queryKey("events", "leaderboard", [eventId]),
   participants: (eventId: number) => queryKey("events", "participants", [eventId]),
+  progress: (eventId: number, participantId?: number | null) =>
+    queryKey("events", "progress", [eventId, participantId ?? null]),
 } as const

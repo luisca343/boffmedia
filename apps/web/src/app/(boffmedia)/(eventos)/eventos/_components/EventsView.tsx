@@ -44,7 +44,9 @@ export function EventsView() {
     <PageFrame>
       <ToolHeader title={t("title")} sub={t("lead")} />
 
-      <ToolBar note={t("count", { count: sorted.length })}>
+      {/* No total from the paged API: while more pages exist the note says how
+          many are LOADED, not how many there are. */}
+      <ToolBar note={hasMore ? t("countLoaded", { count: sorted.length }) : t("count", { count: sorted.length })}>
         <SearchInput value={q} onChange={setQ} placeholder={t("search")} className="max-w-[22.5rem] flex-1 basis-[15rem]" />
         <div className="max-w-full overflow-x-auto">
           <Seg

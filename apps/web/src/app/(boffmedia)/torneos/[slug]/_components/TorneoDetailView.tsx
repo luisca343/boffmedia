@@ -4,10 +4,12 @@ import Link from "next/link"
 import { use, useState } from "react"
 import { useTranslations } from "next-intl"
 import { cn } from "@/lib/utils"
-import { Badge, Button, Field, Input, Modal, toast, Icon, Spinner } from "@boffmedia/ui"
-import { TnFormatBadge, TnEntrant, TnPodium } from "@/components/boffmedia/ui/tournaments"
+import { Badge, Button, Empty, ErrorState, Field, Input, Modal, Panel, toast, Icon, Spinner } from "@boffmedia/ui"
+import { PlayerChip } from "@/components/boffmedia/ui/community/PlayerChip"
+import { TnEntrant, TnPodium } from "@/components/boffmedia/ui/tournaments"
 import { useTournament } from "@/hooks/tournaments/useTournament"
 import { useFormat } from "@boffmedia/ui/useFormat"
+import { useBoffSession } from "@/services/useBoffSession"
 import {
   TournamentsService,
   type TournamentDetailApi,
@@ -16,21 +18,10 @@ import { TorneoView } from "../../_components/TorneoView"
 import { RegisterButton } from "../../_components/RegisterButton"
 import { TeamsheetButton, TeamsheetViewButton } from "../../_components/TeamsheetEditor"
 import * as A from "../../_lib/adapt"
+import { TorneoFacts, TorneoHero } from "./TorneoHero"
 
-const STATUS_TONE: Record<string, string> = {
-  live: "text-accent-bright border-accent-line [--cut-line:var(--accent-line)]",
-  registration: "text-ok border-ok [--cut-line:var(--ok)]",
-  completed: "text-txt-muted border-line-2 [--cut-line:var(--line-2)]",
-  draft: "text-txt-dim border-line [--cut-line:var(--line)]",
-  cancelled: "text-bad border-bad [--cut-line:var(--bad)]",
-}
-
-function formatDate(iso: string | null, locale: string): string | null {
-  if (!iso) return null
-  const d = new Date(iso)
-  if (Number.isNaN(d.getTime())) return null
-  return d.toLocaleDateString(locale, { day: "numeric", month: "short", year: "numeric" })
-}
+/** Formats whose phase view is a bracket; the rest read as a table. */
+const BRACKET_FORMATS = new Set(["single", "double", "groups"])
 
 export function TorneoDetailView({
   params,
@@ -38,9 +29,8 @@ export function TorneoDetailView({
   params: Promise<{ slug: string }>
 }) {
   const t = useTranslations("torneos")
-  const { intlLocale } = useFormat()
   const { slug } = use(params)
-  const { tournament: tn, isLoading, refetch } = useTournament(slug)
+  const { tournament: tn, isLoading, error, notFound, refetch } = useTournament(slug)
 
   if (isLoading) {
     return (
@@ -50,85 +40,52 @@ export function TorneoDetailView({
     )
   }
   if (!tn) {
+    // A failed fetch is not a missing tournament: only a 404 says «not found».
     return (
-      <main className="wrap py-24 text-center">
-        <p className="font-display text-22 font-bold uppercase">{t("detail.notFound")}</p>
-        <Button href="/torneos" size="sm" className="mt-4">
-          {t("detail.backToList")}
-        </Button>
+      <main className="wrap py-16">
+        {error && !notFound ? (
+          <ErrorState title={t("detail.loadError")} onRetry={() => refetch()}>
+            <Button variant="ghost" icon="back" href="/torneos">
+              {t("detail.backToList")}
+            </Button>
+          </ErrorState>
+        ) : (
+          <Empty icon="trophy" title={t("detail.notFound")} lead={t("detail.notFoundLead")}>
+            <Button variant="pri" icon="back" href="/torneos">
+              {t("detail.backToList")}
+            </Button>
+          </Empty>
+        )}
       </main>
     )
   }
 
-  const start = formatDate(tn.startDate, intlLocale)
-  const end = formatDate(tn.endDate, intlLocale)
   const preStart = tn.status === "registration" || tn.status === "draft"
+  // Multi-phase tournaments may mix formats; the active one names the section.
+  const activeFormat =
+    tn.phases?.find((p) => p.id === tn.activePhaseId)?.format ?? tn.phases?.[0]?.format ?? tn.format
+  const viewTitle = BRACKET_FORMATS.has(activeFormat) ? t("detail.bracketTitle") : t("detail.standingsTitle")
 
   return (
-    <main className="wrap py-10">
-      {tn.banner && (
-        <div className="mb-6 aspect-[3/1] w-full overflow-hidden border border-solid border-line bg-panel">
-          <img src={tn.banner} alt="" className="h-full w-full object-cover" />
-        </div>
-      )}
+    <main className="wrap pb-[5.625rem] pt-6">
+      <Link
+        href="/torneos"
+        className="mb-5 inline-flex items-center gap-2 font-mono text-11/none font-semibold uppercase tracking-caps text-txt-dim no-underline transition-colors hover:text-txt focus-ring"
+      >
+        <Icon name="back" size={14} /> {t("detail.backToList")}
+      </Link>
 
-      <header className="mb-7 grid gap-3">
-        <div className="flex items-center gap-2">
-          <span className="font-mono text-11 font-semibold uppercase tracking-caps-wide text-txt-dim">
-            {t("detail.section")}
-          </span>
-          <span
-            className={cn(
-              "inline-flex items-center border border-solid px-2 py-[3px] font-mono text-10 font-semibold uppercase tracking-caps cut cut-edge-slant [--cut:4px]",
-              STATUS_TONE[tn.status] ?? "text-txt-dim border-line [--cut-line:var(--line)]",
-            )}
-          >
-            {t(`status.${tn.status}`)}
-          </span>
-        </div>
-        <h1 className="text-[clamp(1.875rem,5vw,3rem)]">{tn.name}</h1>
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 font-mono text-12 text-txt-muted">
-          <TnFormatBadge format={tn.format} />
-          {tn.gameTitle && <span>{tn.gameTitle}</span>}
-          <span>
-            {t("detail.participants", {
-              count: tn.participants.length,
-              max: tn.maxParticipants ? `/${tn.maxParticipants}` : "",
-            })}
-          </span>
-          {(start || end) && (
-            <span>
-              {start}
-              {start && end ? " — " : ""}
-              {end}
-            </span>
-          )}
-          {tn.status === "registration" && start && (
-            <span className="text-ok">{t("detail.registrationDeadline", { date: start })}</span>
-          )}
-          {tn.champion && (
-            <span className="font-semibold text-accent-bright">🏆 {tn.champion.name}</span>
-          )}
-        </div>
-        {tn.description && (
-          <p className="max-w-2xl font-body text-14 leading-[1.55] text-txt-muted">
-            {tn.description}
-          </p>
-        )}
-        <div className="flex flex-wrap items-center gap-2">
-          <RegisterButton detail={tn} onChange={refetch} />
-          <CheckInButton detail={tn} onChange={refetch} />
-          <SubmitScoreButton detail={tn} onChange={refetch} />
-        </div>
-      </header>
+      <TorneoHero tn={tn}>
+        <RegisterButton detail={tn} onChange={refetch} />
+        <CheckInButton detail={tn} onChange={refetch} />
+        <SubmitScoreButton detail={tn} onChange={refetch} />
+      </TorneoHero>
+
+      <TorneoFacts tn={tn} />
 
       <EventGate detail={tn} />
       <EntryChecklist detail={tn} onChange={refetch} />
       <MyMatchBanner detail={tn} />
-      <OpenTeamsheets detail={tn} />
-
-      {tn.rules && <FoldBlock title={t("detail.rulesTitle")} body={tn.rules} />}
-      {tn.prizes && <FoldBlock title={t("detail.prizesTitle")} body={tn.prizes} open />}
 
       {tn.status === "completed" && tn.podium.length > 0 && (
         <div className="mb-8">
@@ -136,8 +93,37 @@ export function TorneoDetailView({
         </div>
       )}
 
-      {preStart ? <RegistrationRoster detail={tn} /> : <TorneoView detail={tn} />}
+      {!preStart && (
+        <section aria-labelledby="tn-view-title" className="mb-8 grid gap-3">
+          <SectionTitle id="tn-view-title">{viewTitle}</SectionTitle>
+          <TorneoView detail={tn} />
+        </section>
+      )}
+
+      {(tn.rules || tn.prizes) && (
+        <div className="mb-6 grid items-start gap-5 [grid-template-columns:repeat(auto-fit,minmax(min(100%,22rem),1fr))]">
+          {tn.rules && <TextPanel title={t("detail.rulesTitle")} icon="list" body={tn.rules} />}
+          {tn.prizes && <TextPanel title={t("detail.prizesTitle")} icon="trophy" body={tn.prizes} accent />}
+        </div>
+      )}
+
+      <OpenTeamsheets detail={tn} />
+
+      <ParticipantsPanel detail={tn} />
     </main>
+  )
+}
+
+function SectionTitle({ id, children }: { id?: string; children: React.ReactNode }) {
+  return (
+    <h2
+      id={id}
+      className="flex items-center gap-3 font-mono text-11/none font-semibold uppercase not-italic tracking-caps-wide text-txt-muted"
+    >
+      <span aria-hidden className="h-3.5 w-[3px] bg-accent" />
+      {children}
+      <span aria-hidden className="h-px flex-1 bg-line" />
+    </h2>
   )
 }
 
@@ -179,6 +165,7 @@ function EntryChecklist({
   onChange: () => void
 }) {
   const t = useTranslations("torneos.entry")
+  const { dateTime } = useFormat()
   if (detail.viewerParticipantId == null) return null
   if (detail.status !== "draft" && detail.status !== "registration") return null
 
@@ -253,7 +240,7 @@ function EntryChecklist({
             ? t("droppedLead")
             : detail.entryDeadline
               ? t("pendingLeadDeadline", {
-                  date: new Date(detail.entryDeadline).toLocaleString(),
+                  date: dateTime(detail.entryDeadline, { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" }),
                 })
               : t("pendingLead")}
         </p>
@@ -437,47 +424,97 @@ function SubmitScoreButton({
   )
 }
 
-function FoldBlock({ title, body, open }: { title: string; body: string; open?: boolean }) {
+
+/**
+ * Rules and prizes as the organiser wrote them. Plain text with the line
+ * breaks kept — the same treatment an event description gets, so organisers
+ * see one behaviour everywhere they type long copy.
+ */
+function TextPanel({ title, icon, body, accent }: { title: string; icon: "list" | "trophy"; body: string; accent?: boolean }) {
   return (
-    <details className="group mb-6 border border-solid border-line bg-panel" open={open}>
-      <summary className="flex cursor-pointer list-none items-center justify-between px-4 py-3 font-mono text-11 font-semibold uppercase tracking-caps text-txt-muted">
-        {title}
-        <span className="transition-transform group-open:rotate-90">›</span>
-      </summary>
-      <p className="whitespace-pre-wrap border-t border-line px-4 py-3 font-body text-13 leading-[1.6] text-txt-muted">
-        {body}
-      </p>
-    </details>
+    <Panel
+      title={
+        <span className="inline-flex items-center gap-2">
+          <Icon name={icon} size={15} className="flex-none text-accent" />
+          {title}
+        </span>
+      }
+      className={cn(accent && "border-t-[3px] border-t-accent")}
+    >
+      <p className="whitespace-pre-line font-body text-15/[1.65] text-txt-muted text-pretty [overflow-wrap:anywhere]">{body}</p>
+    </Panel>
   )
 }
 
-/** Registration/draft: no bracket yet, so show who has signed up so far. */
-function RegistrationRoster({ detail }: { detail: TournamentDetailApi }) {
-  const t = useTranslations("torneos.detail")
-  if (detail.participants.length === 0) {
-    return (
-      <div className="border border-dashed border-line-2 bg-panel px-6 py-16 text-center">
-        <p className="font-mono text-12 uppercase tracking-caps text-txt-dim">
-          {t("rosterEmpty")}
-        </p>
-      </div>
-    )
-  }
+/**
+ * Everyone in the field. People appear as PlayerChips (linking to their
+ * profile); teams keep the entrant row, which carries tag and roster size.
+ * Before the start this is the roster, so its empty state invites signing up.
+ */
+function ParticipantsPanel({ detail }: { detail: TournamentDetailApi }) {
+  const t = useTranslations("torneos")
+  const tLb = useTranslations("leaderboard")
+  const { session } = useBoffSession()
+  const viewerHandle = session?.user?.name ?? null
+  const list = detail.participants
+  const championId = detail.champion?.id ?? null
+
   return (
-    <section className="grid gap-3">
-      <h2 className="font-mono text-11 font-semibold uppercase tracking-caps text-txt-dim">
-        {t("rosterTitle", { count: detail.participants.length })}
-      </h2>
-      <div className="grid gap-1.5 sm:grid-cols-2 lg:grid-cols-3">
-        {detail.participants.map((p) => (
-          <div
-            key={p.id}
-            className="flex items-center gap-2 border border-solid border-line bg-panel px-3 py-2"
-          >
-            <TnEntrant c={A.comp(p)!} />
-          </div>
-        ))}
-      </div>
-    </section>
+    <Panel
+      title={t("detail.rosterTitle", { count: list.length })}
+      aside={
+        // Spots only matter while people can still join.
+        detail.maxParticipants && (detail.status === "registration" || detail.status === "draft") ? (
+          <span className="font-mono text-11 text-txt-dim">
+            {t("detail.spotsLeft", { count: Math.max(0, detail.maxParticipants - list.length) })}
+          </span>
+        ) : undefined
+      }
+    >
+      {list.length === 0 ? (
+        <Empty size="panel" icon="users" title={t("detail.rosterEmptyTitle")} lead={t("detail.rosterEmptyLead")} />
+      ) : (
+        <ul className="m-0 grid list-none gap-2 p-0 [grid-template-columns:repeat(auto-fill,minmax(min(100%,13.5rem),1fr))]">
+          {list.map((p) => {
+            const out = p.status !== "active"
+            const isYou = detail.viewerParticipantId === p.id || (!!viewerHandle && p.handle === viewerHandle)
+            return (
+              <li
+                key={p.id}
+                className={cn(
+                  "flex min-w-0 items-center gap-2 border border-solid border-line bg-panel-2 px-3 py-2",
+                  p.id === championId && "border-accent-line bg-accent-soft",
+                  isYou && "shadow-[inset_3px_0_0_var(--accent)]",
+                )}
+              >
+                {p.kind === "team" ? (
+                  <TnEntrant c={A.comp(p)!} />
+                ) : (
+                  <PlayerChip
+                    name={p.name}
+                    handle={p.handle}
+                    avatarUrl={p.avatar}
+                    size="sm"
+                    isYou={isYou}
+                    youLabel={tLb("you")}
+                    podium={p.id === championId}
+                    sub={
+                      p.id === championId
+                        ? t("detail.champion")
+                        : out
+                          ? t(`detail.entrantStatus.${p.status}`)
+                          : p.seed != null
+                            ? t("bracket.seed", { seed: p.seed })
+                            : undefined
+                    }
+                    className="min-w-0"
+                  />
+                )}
+              </li>
+            )
+          })}
+        </ul>
+      )}
+    </Panel>
   )
 }

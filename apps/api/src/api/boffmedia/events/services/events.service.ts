@@ -33,7 +33,13 @@ export class EventsService {
     id: number,
     includePrivate = false,
     userId?: number,
-  ): Promise<Event & { childEvents?: Event[]; modules?: EventModules }> {
+  ): Promise<
+    Event & {
+      childEvents?: Event[];
+      modules?: EventModules;
+      participantCount?: number;
+    }
+  > {
     const effectivePrivate = await this.canSeePrivate(
       id,
       includePrivate,
@@ -46,15 +52,18 @@ export class EventsService {
         modules?: EventModules;
       };
 
-    const [childEvents, modules] = await Promise.all([
+    const [childEvents, modules, participantCount] = await Promise.all([
       this.eventsRepository.findChildEvents(id, effectivePrivate),
       this.eventsRepository.findModules(id),
+      // Public on purpose: a signed-out visitor sees the headcount too.
+      this.eventsRepository.countActiveParticipants(id),
     ]);
 
     return {
       ...event,
       childEvents: childEvents.length > 0 ? childEvents : [],
       modules,
+      participantCount,
     };
   }
 

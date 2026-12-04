@@ -3,7 +3,7 @@
 import * as React from "react"
 import { useRouter } from "next/navigation"
 import { useTranslations } from "next-intl"
-import { Empty, Spinner, ToolHeader } from "@boffmedia/ui"
+import { Empty, ErrorState, Spinner, ToolHeader } from "@boffmedia/ui"
 import { CategoryTile, ForumStats, OnlineList } from "@/components/boffmedia/ui/community"
 import { useForumCategories } from "@/hooks/forum/useForumCategories"
 import { useForumOnline } from "@/hooks/forum/useForumOnline"
@@ -15,7 +15,7 @@ export function ForumView() {
   const t = useTranslations("foro")
   const router = useRouter()
   const [now] = React.useState(() => new Date())
-  const { categories, isLoading } = useForumCategories()
+  const { categories, isLoading, error, refetch } = useForumCategories()
   const { stats } = useForumStats()
   const { online } = useForumOnline()
 
@@ -31,6 +31,8 @@ export function ForumView() {
             <div className="grid min-h-[40vh] place-items-center">
               <Spinner />
             </div>
+          ) : error ? (
+            <ErrorState title={t("view.loadError")} onRetry={() => refetch()} />
           ) : categories.length === 0 ? (
             <Empty icon="list" title={t("view.emptyTitle")} lead={t("view.emptyLead")} />
           ) : (

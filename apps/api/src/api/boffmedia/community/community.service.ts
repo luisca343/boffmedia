@@ -33,6 +33,7 @@ export class CommunityService {
         .map((u) => ({
           type: 'achievement' as const,
           actor: u.actor ?? 'Anónimo',
+          handle: u.handle ?? null,
           name: u.name,
           icon: u.icon,
           at: (u.at as Date).toISOString(),
@@ -42,6 +43,7 @@ export class CommunityService {
         .map((j) => ({
           type: 'event_join' as const,
           actor: j.actor ?? 'Anónimo',
+          handle: j.handle ?? null,
           name: j.name,
           icon: j.icon,
           at: (j.at as Date).toISOString(),

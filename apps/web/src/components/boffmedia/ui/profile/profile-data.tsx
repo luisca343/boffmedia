@@ -19,8 +19,12 @@ export interface TrophyData {
   name: string
   meta?: string
   rare?: string
+  /** Tier key (bronze…diamond): renders the metal plate + metal seal instead of `rare`. */
+  rarity?: string | null
   done?: boolean
   locked?: boolean
+  /** Where the card leads (the catalogue, or the event that awards it). */
+  href?: string
 }
 
 export interface ActivityData {

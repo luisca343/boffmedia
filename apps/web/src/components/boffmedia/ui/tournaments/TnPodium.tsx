@@ -2,33 +2,14 @@
 
 import * as React from "react"
 import { cn } from "@/lib/utils"
+import { PlayerAvatar } from "@/components/boffmedia/ui/community/PlayerChip"
+import { TnAvatar, TnName } from "./TnEntrant"
 import type { TnCompetitor } from "./tournaments-util"
 
 const CUT_POD = "cut-corner cut-corner-edge [--cut-lg:14px]"
 // The place badge is a filled slab when first, a bordered one otherwise — the
 // stroke colour follows in the branch that sets the border.
 const CUT_PLACE = "cut-corner cut-corner-edge [--cut-lg:6px]"
-
-function PodiumAvatar({ c, size }: { c: TnCompetitor; size: number }) {
-  const ini = (c.name || "?").trim()[0]?.toUpperCase() || "?"
-  return (
-    <span
-      className="grid flex-none place-items-center overflow-hidden border border-solid border-line-2 bg-panel-2 font-display font-extrabold uppercase text-white"
-      style={{
-        width: size,
-        height: size,
-        fontSize: Math.round(size * 0.38),
-        background: c.avatar ? undefined : `hsl(${c.hue ?? 210} 42% 34%)`,
-      }}
-    >
-      {c.avatar ? (
-        <img src={c.avatar} alt="" className="h-full w-full object-cover" />
-      ) : (
-        ini
-      )}
-    </span>
-  )
-}
 
 /** Top-3 podium (2 · 1 · 3 visual order) for a completed tournament. */
 export function TnPodium({ podium }: { podium: TnCompetitor[] }) {
@@ -63,10 +44,14 @@ export function TnPodium({ podium }: { podium: TnCompetitor[] }) {
             >
               {place}
             </span>
-            <span className={cn("mb-3 max-[720px]:mb-0", first ? "" : "")}>
-              <PodiumAvatar c={c} size={first ? 74 : 60} />
+            <span className="mb-3 max-[720px]:mb-0">
+              {c.kind === "team" ? (
+                <TnAvatar c={c} size={first ? 74 : 60} />
+              ) : (
+                <PlayerAvatar name={c.name} src={c.avatar} size={first ? 74 : 60} ring={first} />
+              )}
             </span>
-            <span className="font-display text-20/[1.05] font-bold uppercase">{c.name}</span>
+            <TnName c={c} className="min-w-0 max-w-full truncate font-display text-20/[1.05] font-bold uppercase" />
             {c.flag && <span className="mt-1 text-15">{c.flag}</span>}
           </div>
         )

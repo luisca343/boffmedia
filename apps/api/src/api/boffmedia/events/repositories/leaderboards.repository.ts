@@ -10,6 +10,7 @@ import {
   boffMediaEventTeams,
   boffMediaEventTeamMembers,
 } from '@/_db/schema/BoffMediaEvents';
+import { boffMediaUsers } from '@/_db/schema/BoffMedia';
 
 export interface OwnAggregateRow {
   totalPoints: number;
@@ -45,6 +46,14 @@ export class LeaderboardsRepository {
   ) {}
 
   /**
+   * Join condition to the participant's user, live accounts only: a soft-deleted
+   * (PII-scrubbed) user resolves to a null handle rather than a dead link.
+   */
+  private liveUserOn(userId: typeof boffMediaParticipants.userId) {
+    return and(eq(boffMediaUsers.id, userId), isNull(boffMediaUsers.deletedAt));
+  }
+
+  /**
    * Per-participant totals across every event.
    *
    * Driven from completed progress with inner joins so only participants who
@@ -59,6 +68,8 @@ export class LeaderboardsRepository {
         nickname: boffMediaParticipants.nickname,
         avatar: boffMediaParticipants.avatar,
         userId: boffMediaParticipants.userId,
+        // The handle `/profile/:handle` accepts; null when the account is gone.
+        handle: boffMediaUsers.username,
         achievementPoints:
           sql<number>`COALESCE(SUM(CASE WHEN ${boffMediaAchievements.itemType} = 'achievement' THEN ${boffMediaAchievements.points} ELSE 0 END), 0)`.as(
             'achievement_points',
@@ -106,6 +117,7 @@ export class LeaderboardsRepository {
         boffMediaEvents,
         eq(boffMediaEvents.id, boffMediaAchievements.eventId),
       )
+      .leftJoin(boffMediaUsers, this.liveUserOn(boffMediaParticipants.userId))
       .where(
         and(
           eq(boffMediaParticipantProgress.isCompleted, true),
@@ -122,6 +134,7 @@ export class LeaderboardsRepository {
         boffMediaParticipants.nickname,
         boffMediaParticipants.avatar,
         boffMediaParticipants.userId,
+        boffMediaUsers.username,
       )
       .orderBy(
         desc(sql<number>`total_points`),
@@ -138,6 +151,8 @@ export class LeaderboardsRepository {
         nickname: boffMediaParticipants.nickname,
         avatar: boffMediaParticipants.avatar,
         userId: boffMediaParticipants.userId,
+        // The handle `/profile/:handle` accepts; null when the account is gone.
+        handle: boffMediaUsers.username,
         achievementPoints:
           sql<number>`SUM(CASE WHEN ${boffMediaAchievements.itemType} = 'achievement' THEN ${boffMediaAchievements.points} ELSE 0 END)`.as(
             'achievement_points',
@@ -177,6 +192,7 @@ export class LeaderboardsRepository {
           boffMediaParticipantProgress.participantId,
         ),
       )
+      .leftJoin(boffMediaUsers, this.liveUserOn(boffMediaParticipants.userId))
       .where(
         and(
           eq(boffMediaAchievements.eventId, eventId),
@@ -190,6 +206,7 @@ export class LeaderboardsRepository {
         boffMediaParticipants.nickname,
         boffMediaParticipants.avatar,
         boffMediaParticipants.userId,
+        boffMediaUsers.username,
       )
       .orderBy(
         desc(sql<number>`total_points`),
@@ -346,6 +363,8 @@ export class LeaderboardsRepository {
         nickname: boffMediaParticipants.nickname,
         avatar: boffMediaParticipants.avatar,
         userId: boffMediaParticipants.userId,
+        // The handle `/profile/:handle` accepts; null when the account is gone.
+        handle: boffMediaUsers.username,
         achievementPoints: sql<number>`SUM(${boffMediaAchievements.points})`.as(
           'achievement_points',
         ),
@@ -378,12 +397,14 @@ export class LeaderboardsRepository {
           boffMediaParticipantProgress.participantId,
         ),
       )
+      .leftJoin(boffMediaUsers, this.liveUserOn(boffMediaParticipants.userId))
       .where(and(...whereConditions))
       .groupBy(
         boffMediaParticipantProgress.participantId,
         boffMediaParticipants.nickname,
         boffMediaParticipants.avatar,
         boffMediaParticipants.userId,
+        boffMediaUsers.username,
       )
       .orderBy(desc(sql<number>`achievement_count`))
       .limit(limit);

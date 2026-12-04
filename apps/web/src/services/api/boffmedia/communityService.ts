@@ -11,6 +11,8 @@ export interface SiteStats {
 export interface ActivityItem {
   type: 'achievement' | 'event_join'
   actor: string
+  /** Profile handle (/u/<handle>); null when the actor has no live account. */
+  handle?: string | null
   name: string
   icon: string
   at: string

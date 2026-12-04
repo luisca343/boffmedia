@@ -3,8 +3,8 @@
 import * as React from "react"
 import Link from "next/link"
 import { useLocale, useTranslations } from "next-intl"
-import { Button, Empty, Icon, Spinner } from "@boffmedia/ui"
-import { DkLive } from "@/components/boffmedia/ui/tools/datakit"
+import { Button, Empty, ErrorState, Icon, Spinner } from "@boffmedia/ui"
+import { TnStatusChip } from "@/components/boffmedia/ui/tournaments"
 import { TourLive } from "@/components/boffmedia/ui/profile"
 import type { MyTournamentApi } from "@/services/api/boffmedia/tournamentsService"
 import { useProfileTournaments } from "./useProfileTournaments"
@@ -59,7 +59,7 @@ function MtRow({ tn }: { tn: MyTournamentApi }) {
           )}
         </div>
         <span className="inline-flex items-center gap-2 font-mono text-12/none font-medium text-txt-muted">
-          <DkLive status={bucket} size="sm" />
+          <TnStatusChip status={tn.status} registrationOpen={tn.registrationOpen} sm />
           {sub}
         </span>
       </div>
@@ -72,7 +72,7 @@ function MtRow({ tn }: { tn: MyTournamentApi }) {
 
 export function ProfileTournamentsTab() {
   const t = useTranslations("profile")
-  const { list, featured, loading } = useProfileTournaments()
+  const { list, featured, loading, error, refetch } = useProfileTournaments()
 
   if (loading) {
     return (
@@ -80,6 +80,9 @@ export function ProfileTournamentsTab() {
         <Spinner />
       </div>
     )
+  }
+  if (error && list.length === 0) {
+    return <ErrorState size="panel" title={t("tours.loadError")} onRetry={refetch} />
   }
   if (list.length === 0) {
     return <Empty size="panel" icon="trophy" title={t("tours.emptyTitle")} lead={t("tours.emptyBody")} />

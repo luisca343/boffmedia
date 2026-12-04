@@ -69,7 +69,7 @@ export function TnBracketMatch({
         {m.status !== "final" && m.top && m.bot ? (
           <DkLive status={m.status} size="sm" />
         ) : reset ? (
-          <span className="p-0.5 font-mono text-8/none font-bold uppercase tracking-caps text-accent-bright">reset</span>
+          <span className="p-0.5 font-mono text-8/none font-bold uppercase tracking-caps text-accent-bright">{t("reset")}</span>
         ) : null}
       </div>
       {seat(m.bot, m.winner === m.bot, gBot, m.botSeed)}

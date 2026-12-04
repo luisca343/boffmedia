@@ -140,11 +140,16 @@ export class StandingsService {
       viewerIsEntrant,
     );
 
+    const handles = await this.repo.findHandlesByUserIds(
+      participants.flatMap((p) => (p.userId != null ? [p.userId] : [])),
+    );
+
     const cmap = new Map<number, Competitor>();
     for (const p of participants) {
       cmap.set(
         p.id,
         toCompetitor(p, rosterByParticipant.get(p.id), {
+          handle: p.userId != null ? (handles.get(p.userId) ?? null) : null,
           teamsheet: revealTeamsheets ? parseTeamsheet(p) : null,
           // Who is about to be dropped and why — an operational view, so it
           // stays with the admin even on a fully public teamsheet tournament.
@@ -537,8 +542,18 @@ export class StandingsService {
   /** Flat match list (all brackets) — for the admin report console. */
   async listMatchViews(tournamentId: number): Promise<MatchView[]> {
     const participants = await this.repo.listParticipants(tournamentId);
+    const handles = await this.repo.findHandlesByUserIds(
+      participants.flatMap((p) => (p.userId != null ? [p.userId] : [])),
+    );
     const cmap = new Map<number, Competitor>();
-    for (const p of participants) cmap.set(p.id, toCompetitor(p));
+    for (const p of participants) {
+      cmap.set(
+        p.id,
+        toCompetitor(p, undefined, {
+          handle: p.userId != null ? (handles.get(p.userId) ?? null) : null,
+        }),
+      );
+    }
     const matches = await this.repo.listMatches(tournamentId);
     const phases = await this.repo.listPhases(tournamentId);
     const t = await this.repo.findById(tournamentId);

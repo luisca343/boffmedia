@@ -61,6 +61,37 @@ describe('LeaderboardsService', () => {
     service = module.get<LeaderboardsService>(LeaderboardsService);
   });
 
+  describe('getUserStanding()', () => {
+    beforeEach(() => {
+      repo.findGlobalTotals.mockResolvedValue([
+        makeParticipant(3, 300, 4, 1),
+        makeParticipant(1, 200),
+      ]);
+    });
+
+    it('reads the rank and totals from the global board by user id', async () => {
+      const standing = await service.getUserStanding(10);
+
+      expect(standing).toEqual({
+        rank: 2,
+        totalRanked: 2,
+        totalPoints: 200,
+        achievementPoints: 200,
+        medalPoints: 0,
+        achievementCount: 1,
+        medalCount: 0,
+      });
+    });
+
+    it('is unranked with zeroed totals for a user who is not on the board', async () => {
+      const standing = await service.getUserStanding(999);
+
+      expect(standing.rank).toBeNull();
+      expect(standing.totalRanked).toBe(2);
+      expect(standing.totalPoints).toBe(0);
+    });
+  });
+
   describe('getGlobalLeaderboard()', () => {
     beforeEach(() => {
       repo.findGlobalTotals.mockResolvedValue([

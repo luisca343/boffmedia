@@ -120,6 +120,7 @@ export function LiveMatchChat({
         <input
           className="min-w-0 flex-1 border border-solid border-line-2 bg-base px-3 py-2.5 font-body text-14/[1.3] text-txt focus:border-accent-line focus:outline focus:outline-2 focus:outline-accent-line"
           value={input}
+          aria-label={t("inputLabel")}
           placeholder={t("placeholder")}
           onChange={(e) => setInput(e.target.value)}
           onKeyDown={(e) => { if (e.key === "Enter") send() }}

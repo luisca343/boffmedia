@@ -26,6 +26,19 @@
     "error": {
       "title": "Couldn't load the ranking",
       "retry": "Retry"
+    },
+    "you": "You",
+    "yourPosition": "Your position",
+    "jumpToMe": "Go to my spot",
+    "results": "{count, plural, =0 {No results} one {# result} other {# results}}",
+    "none": {
+      "title": "Nobody ranked yet",
+      "lead": "Earn points in community events and you'll be the first one up here.",
+      "cta": "Browse events"
+    },
+    "col": {
+      "rank": "Rank",
+      "player": "Player"
     }
   }
 }

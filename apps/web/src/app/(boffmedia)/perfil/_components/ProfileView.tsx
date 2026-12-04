@@ -1,7 +1,8 @@
 "use client"
 
 import * as React from "react"
-import { useLocale, useTranslations } from "next-intl"
+import Link from "next/link"
+import { useTranslations } from "next-intl"
 import { useRouter } from "next/navigation"
 import {
   Badge,
@@ -9,39 +10,36 @@ import {
   Button,
   Empty,
   Panel,
+  ErrorState,
   Seg,
   Spinner,
-  type IconName,
 } from "@boffmedia/ui"
+import { useFormat } from "@boffmedia/ui/useFormat"
 import {
   AccountForm,
   ActivityFeed,
   ProfileHero,
-  StatTile,
+  StandingStrip,
   TrophyCase,
-  type ActivityData,
+  useActivityItems,
+  useTrophyItems,
   type ProfileMetric,
-  type StatTileData,
-  type TrophyData,
 } from "@/components/boffmedia/ui/profile"
 import { ImageCropDialog } from "@/components/shared/media/ImageCropDialog"
 import { useBoffSession } from "@/services/useBoffSession"
+import { useRoleLabel } from "@/components/boffmedia/ui/community/roleLabel"
 import { useRotomUuid } from "@/components/smartrotom/behavior/useRotomUuid"
-import { useGetLeaderboards } from "@/hooks/events/useGetLeaderboards"
-import { useUserActivity, useUserTrophies } from "@/hooks/profile/useProfileStats"
+import {
+  useProfileParticipation,
+  useProfileStanding,
+  useUserActivity,
+  useUserTrophies,
+} from "@/hooks/profile/useProfileStats"
 import { ResendVerificationButton } from "@/components/boffmedia/ui/auth"
 import { useProfileEditor } from "./useProfileEditor"
 import { LinkedAccountsPanel } from "./LinkedAccountsPanel"
 import { DataExportPanel } from "./DataExportPanel"
 import { ProfileTournamentsTab } from "./ProfileTournamentsTab"
-
-// achievement category → a safe local IconName (mirrors ui/events/AchievementItem)
-const CAT_ICON: Record<string, IconName> = {
-  competition: "trophy",
-  challenge: "target",
-  participation: "users",
-  achievement: "star",
-}
 
 export function ProfileView({
   discordEnabled = false,
@@ -51,15 +49,21 @@ export function ProfileView({
   twitchEnabled?: boolean
 }) {
   const t = useTranslations("profile")
-  const locale = useLocale()
+  const { number } = useFormat()
   const { session, status, update } = useBoffSession()
+  const roleLabel = useRoleLabel()
   const user = session?.user
   const rotomUuid = useRotomUuid()
 
   const userId = user?.id ? Number(user.id) : null
-  const { leaderboards } = useGetLeaderboards()
+  // The username is the public handle (the «Pública» tab links /u/<name>).
+  const handleName = user?.name ?? null
+  const standingQ = useProfileStanding(handleName)
+  const { participation } = useProfileParticipation(handleName)
   const { trophies } = useUserTrophies(userId)
   const { activity } = useUserActivity(userId, 12)
+  const trophyItems = useTrophyItems(trophies)
+  const activityItems = useActivityItems(activity, participation?.events)
 
   const router = useRouter()
   const [view, setView] = React.useState<"privada" | "torneos">("privada")
@@ -99,28 +103,6 @@ export function ProfileView({
     handleUnlink,
   } = useProfileEditor({ userId, user, update })
 
-  // ── Relative-time formatter (localized) ──────────────────────────────────
-  const relTime = React.useCallback(
-    (iso: string) => {
-      const rtf = new Intl.RelativeTimeFormat(locale, { numeric: "auto" })
-      const sec = Math.round((Date.now() - new Date(iso).getTime()) / 1000)
-      const units: [number, Intl.RelativeTimeFormatUnit][] = [
-        [60, "second"],
-        [3600, "minute"],
-        [86400, "hour"],
-        [2592000, "day"],
-        [31536000, "month"],
-      ]
-      if (sec < 60) return rtf.format(-sec, "second")
-      for (let i = 1; i < units.length; i++) {
-        const [limit, unit] = units[i]
-        if (sec < limit) return rtf.format(-Math.round(sec / units[i - 1][0]), unit)
-      }
-      return rtf.format(-Math.round(sec / 31536000), "year")
-    },
-    [locale],
-  )
-
   if (status === "loading") {
     return (
       <main className="wrap grid min-h-[60vh] place-items-center">
@@ -147,47 +129,15 @@ export function ProfileView({
   const steamLinked = Boolean(full?.steamId)
   const twitchLinked = Boolean(full?.twitchId)
 
-  // ── B — career stats + hero metrics from the real global leaderboard ─────
-  const me = (leaderboards ?? []).find((e) => Number(e.userId) === Number(user.id))
-  const stats: StatTileData[] = me
-    ? [
-        { icon: "trophy", value: `#${me.rank}`, label: t("stats.rank") },
-        { icon: "bolt", value: me.totalPoints.toLocaleString(locale), label: t("stats.points") },
-        {
-          icon: "star",
-          value: String(me.achievementCount),
-          label: t("stats.achievements"),
-          delta: trophies ? t("stats.ofTotal", { total: trophies.totalCount }) : undefined,
-        },
-        { icon: "shield", value: String(me.medalCount), label: t("stats.medals") },
-      ]
-    : []
-  const metrics: ProfileMetric[] | undefined = me
-    ? [
-        { v: `#${me.rank}`, l: t("stats.rank") },
-        { v: me.totalPoints.toLocaleString(locale), l: t("stats.points") },
-      ]
-    : undefined
-
-  // ── D — trophies + activity from real per-user data ──────────────────────
-  const trophyItems: TrophyData[] = (trophies?.trophies ?? []).slice(0, 12).map((tr) => ({
-    icon: CAT_ICON[(tr.category || "").toLowerCase()] || (tr.itemType === "medal" ? "star" : "trophy"),
-    name: tr.name,
-    meta: tr.earned && tr.completedAt ? relTime(tr.completedAt) : tr.description ?? undefined,
-    rare: tr.rarity ? t(`rarity.${tr.rarity}`) : undefined,
-    done: tr.earned,
-    locked: !tr.earned,
-  }))
-
-  const activityItems: ActivityData[] = activity.map((ac) => ({
-    icon: ac.type === "achievement" ? "trophy" : "calendar",
-    text: (
-      <>
-        {ac.type === "achievement" ? t("activity.unlocked") : t("activity.joined")} <b>{ac.name}</b>
-      </>
-    ),
-    time: relTime(ac.at),
-  }))
+  // ── Hero metrics from the server's standing row (null rank = not on the board).
+  const standing = standingQ.standing
+  const metrics: ProfileMetric[] | undefined =
+    standing && standing.rank != null
+      ? [
+          { v: `#${number(standing.rank)}`, l: t("stats.rank") },
+          { v: number(standing.totalPoints), l: t("stats.points") },
+        ]
+      : undefined
 
   const handle = (
     <>
@@ -200,7 +150,7 @@ export function ProfileView({
     <>
       {(user.roles ?? []).map((r) => (
         <Badge key={r} tone="new">
-          {r}
+          {roleLabel(r)}
         </Badge>
       ))}
       {mcLinked && <Badge tone="live">Minecraft</Badge>}
@@ -294,13 +244,11 @@ export function ProfileView({
             onConfirm={confirmCrop}
           />
 
-          {stats.length > 0 && (
-            <div className="mb-4 grid gap-3 [grid-template-columns:repeat(auto-fit,minmax(9.25rem,1fr))]">
-              {stats.map((s) => (
-                <StatTile key={s.label} {...s} />
-              ))}
-            </div>
-          )}
+          {standing ? (
+            <StandingStrip standing={standing} achievementTotal={trophies?.totalCount} className="mb-4" />
+          ) : standingQ.error ? (
+            <ErrorState size="inline" title={t("standing.loadError")} onRetry={() => standingQ.refetch()} className="mb-4" />
+          ) : null}
 
           {/* Two independent column stacks (handoff pf-grid → pf-col) so a tall
               panel never opens a gap under a shorter one in the same row. */}
@@ -315,7 +263,14 @@ export function ProfileView({
                 />
               </Panel>
 
-              <Panel title={t("section.trophies")}>
+              <Panel
+                title={t("section.trophies")}
+                aside={
+                  <Link href="/logros" className="-my-1.5 inline-block py-1.5 font-mono text-11 font-semibold uppercase tracking-caps text-accent no-underline hover:text-accent-bright focus-ring">
+                    {t("trophies.viewAll")}
+                  </Link>
+                }
+              >
                 {trophyItems.length > 0 ? (
                   <TrophyCase trophies={trophyItems} />
                 ) : (

@@ -349,7 +349,7 @@ export function TmMonCard({ mon }: { mon: TmMon }) {
         <DkSprite alt={mon.name} size={40} />
         <b className="min-w-0 flex-1 truncate font-display text-14/[1.05] font-bold tracking-text">{mon.name}</b>
         <span className="inline-flex items-center gap-1.5">
-          <i className="font-mono text-9/none font-semibold uppercase not-italic tracking-caps text-txt-dim">Tera</i>
+          <i className="font-mono text-9/none font-semibold uppercase not-italic tracking-caps text-txt-dim">{t("tera")}</i>
           <DkType type={mon.tera} small />
         </span>
       </div>

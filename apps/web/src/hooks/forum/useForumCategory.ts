@@ -3,6 +3,7 @@
 import { orThrow } from "@/services/boffAPI"
 import { ForumService } from "@/services/api/boffmedia/forumService"
 import { queryErrorText } from "@/lib/query/errorText"
+import { ApiError } from "@/services/http/core"
 import { forumKeys } from "./keys"
 import { useSessionQuery } from "@/lib/hooks/useSessionQuery"
 
@@ -20,6 +21,8 @@ export function useForumCategory(slug: string) {
   return {
     category: data,
     error: queryErrorText(error),
+    /** 404 — no such category; any other error is a failed fetch. */
+    notFound: error instanceof ApiError && error.statusCode === 404,
     isLoading,
     refetch,
   }

@@ -223,7 +223,8 @@
       "record": "record",
       "points": "pts",
       "rondaLabel": "Ronda {round}",
-      "mesaLabel": "Mesa {table}"
+      "mesaLabel": "Mesa {table}",
+      "tera": "Tera"
     },
     "forum": {
       "solved": "Solved",
@@ -774,6 +775,19 @@
         "off_topic": "Off topic",
         "other": "Something else"
       }
+    },
+    "roles": {
+      "MEMBER": "Member",
+      "BOFF_ADMIN": "Admin",
+      "BOFF_ADMIN_CONTENT": "Moderator",
+      "BOFF_ADMIN_RELEASE": "Releases",
+      "ROTOM_ADMIN": "SmartRotom admin",
+      "ROTOM_FURRET": "Furret",
+      "GOBIERNO": "Government",
+      "GOB_AGENTE": "Agent",
+      "GOB_INSPECTOR": "Inspector",
+      "GOB_ALCALDE": "Mayor",
+      "other": "Member"
     }
   }
 }

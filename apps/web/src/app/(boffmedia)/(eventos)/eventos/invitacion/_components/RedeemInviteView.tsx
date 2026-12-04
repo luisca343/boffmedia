@@ -6,6 +6,8 @@ import { useTranslations } from "next-intl"
 import { Button, Field, Icon, Input, Panel, toast } from "@boffmedia/ui"
 import { useBoffSession } from "@/services/useBoffSession"
 import { EventsService } from "@/services/api/boffmedia/eventsService"
+import { ApiError } from "@/services/http/core"
+import { useApiError } from "@/hooks/useApiError"
 
 /**
  * Redeeming an invitation is the only way into a private event, and event
@@ -17,6 +19,7 @@ export function RedeemInviteView() {
   const router = useRouter()
   const searchParams = useSearchParams()
   const { session } = useBoffSession()
+  const apiError = useApiError()
 
   const [code, setCode] = React.useState(searchParams.get("code") ?? "")
   const [busy, setBusy] = React.useState(false)
@@ -42,9 +45,11 @@ export function RedeemInviteView() {
         router.push(eventId ? `/eventos/${eventId}` : "/eventos")
         return
       }
-      setError(res.userMessage ?? res.error ?? t("failed"))
-    } catch (e) {
-      setError(e instanceof Error ? e.message : t("failed"))
+      // `res.error` is a machine code (HTTP_EXCEPTION…) — never shown. The
+      // stable `code` resolves through the catalogue, then `userMessage`.
+      setError(apiError(new ApiError(res), t("failed")))
+    } catch {
+      setError(t("failed"))
     } finally {
       setBusy(false)
     }
@@ -65,7 +70,7 @@ export function RedeemInviteView() {
               <Field label={t("codeLabel")} hint={t("codeHint")} error={error ?? undefined}>
                 <Input
                   value={code}
-                  placeholder="A1B2C3D4E5F60718293A"
+                  placeholder={t("codePlaceholder")}
                   // Normalised as typed: the endpoint is throttled to 10/min, so a
                 // pasted code with stray whitespace or lowercase used to burn
                 // attempts and lock the user out for a minute.

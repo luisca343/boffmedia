@@ -47,7 +47,8 @@
         "live": "Ongoing",
         "soon": "Upcoming",
         "done": "History"
-      }
+      },
+      "loadError": "Couldn't load your tournaments"
     },
     "live": {
       "badge": "Live",
@@ -75,7 +76,8 @@
     },
     "trophies": {
       "emptyTitle": "No trophies yet",
-      "emptyBody": "Take part in events to unlock achievements and medals."
+      "emptyBody": "Take part in events to unlock achievements and medals.",
+      "viewAll": "All achievements"
     },
     "activity": {
       "unlocked": "Unlocked",
@@ -137,7 +139,9 @@
       "loading": "Loading profile…",
       "notFoundTitle": "Profile not found",
       "notFoundBody": "No user exists with that name.",
-      "viewMine": "View public profile"
+      "viewMine": "View public profile",
+      "loadError": "Couldn't load the profile",
+      "backToCommunity": "Back to community"
     },
     "linkMc": {
       "title": "Link your Minecraft account",
@@ -175,6 +179,23 @@
       "failedTitle": "Something went wrong",
       "failedBody": "We could not prepare your copy. Request it again; if it keeps failing, get in touch.",
       "failed": "We could not request your data."
+    },
+    "standing": {
+      "unranked": "No points yet",
+      "unrankedLead": "The first achievement or medal earns a place on the leaderboard.",
+      "ofRanked": "of {total} ranked",
+      "cta": "View leaderboard",
+      "loadError": "Couldn't load the standing"
+    },
+    "participation": {
+      "tournaments": "Tournaments",
+      "events": "Events",
+      "tournamentsEmpty": "{name} hasn't played a public tournament yet.",
+      "eventsEmpty": "{name} hasn't joined a public event yet.",
+      "loadError": "Couldn't load the history",
+      "champion": "Champion",
+      "disqualified": "Disqualified",
+      "points": "pts"
     }
   }
 }

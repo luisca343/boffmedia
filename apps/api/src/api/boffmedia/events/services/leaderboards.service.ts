@@ -24,6 +24,17 @@ interface ParticipantRanking {
   medalCount: number;
 }
 
+export interface UserStanding {
+  /** 1-based position on the global board; null when not on it. */
+  rank: number | null;
+  totalRanked: number;
+  totalPoints: number;
+  achievementPoints: number;
+  medalPoints: number;
+  achievementCount: number;
+  medalCount: number;
+}
+
 @Injectable()
 export class LeaderboardsService {
   constructor(
@@ -47,6 +58,25 @@ export class LeaderboardsService {
     return this.cache.through('global', async () =>
       this.addRankingToResults(await this.repo.findGlobalTotals()),
     );
+  }
+
+  /**
+   * One user's global standing, read from the cached global board so the rank is
+   * exactly the position `/events/leaderboards` shows. A user with nothing
+   * earned is not on the board: rank null and zeroed totals.
+   */
+  async getUserStanding(userId: number): Promise<UserStanding> {
+    const board = await this.getGlobalLeaderboard();
+    const entry = board.find((e) => e.userId === userId);
+    return {
+      rank: entry ? (entry.rank ?? null) : null,
+      totalRanked: board.length,
+      totalPoints: Number(entry?.totalPoints ?? 0),
+      achievementPoints: Number(entry?.achievementPoints ?? 0),
+      medalPoints: Number(entry?.medalPoints ?? 0),
+      achievementCount: Number(entry?.achievementCount ?? 0),
+      medalCount: Number(entry?.medalCount ?? 0),
+    };
   }
 
   /**

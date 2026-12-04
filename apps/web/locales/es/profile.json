@@ -47,7 +47,8 @@
         "live": "En curso",
         "soon": "Próximos",
         "done": "Historial"
-      }
+      },
+      "loadError": "No se han podido cargar tus torneos"
     },
     "live": {
       "badge": "En vivo",
@@ -75,7 +76,8 @@
     },
     "trophies": {
       "emptyTitle": "Sin logros todavía",
-      "emptyBody": "Participa en eventos para desbloquear logros y medallas."
+      "emptyBody": "Participa en eventos para desbloquear logros y medallas.",
+      "viewAll": "Ver logros"
     },
     "activity": {
       "unlocked": "Desbloqueó",
@@ -137,7 +139,9 @@
       "loading": "Cargando perfil…",
       "notFoundTitle": "Perfil no encontrado",
       "notFoundBody": "No existe ningún usuario con ese nombre.",
-      "viewMine": "Ver perfil público"
+      "viewMine": "Ver perfil público",
+      "loadError": "No se ha podido cargar el perfil",
+      "backToCommunity": "Volver a comunidad"
     },
     "linkMc": {
       "title": "Vincula tu cuenta de Minecraft",
@@ -175,6 +179,23 @@
       "failedTitle": "Algo ha fallado",
       "failedBody": "No hemos podido preparar tu copia. Vuelve a pedirla; si sigue fallando, escríbenos.",
       "failed": "No hemos podido pedir tus datos."
+    },
+    "standing": {
+      "unranked": "Sin puntos todavía",
+      "unrankedLead": "El primer logro o medalla da un puesto en la clasificación.",
+      "ofRanked": "de {total} en la clasificación",
+      "cta": "Ver clasificación",
+      "loadError": "No se ha podido cargar la clasificación"
+    },
+    "participation": {
+      "tournaments": "Torneos",
+      "events": "Eventos",
+      "tournamentsEmpty": "{name} aún no ha jugado ningún torneo público.",
+      "eventsEmpty": "{name} aún no ha participado en ningún evento público.",
+      "loadError": "No se ha podido cargar el historial",
+      "champion": "Campeón",
+      "disqualified": "Descalificado",
+      "points": "pts"
     }
   }
 }

@@ -82,6 +82,7 @@ export class TournamentsService {
       status: query.status,
       format: query.format,
       gameId: query.gameId,
+      eventId: query.eventId,
       q: query.q,
       limit: query.limit ?? 50,
       offset: query.offset ?? 0,
@@ -244,6 +245,10 @@ export class TournamentsService {
       championName: row.championName,
       startDate: row.startDate ? row.startDate.toISOString() : null,
       endDate: row.endDate ? row.endDate.toISOString() : null,
+      eventId: row.eventId ?? null,
+      entryDeadline: row.entryDeadline
+        ? row.entryDeadline.toISOString()
+        : null,
     };
   }
 

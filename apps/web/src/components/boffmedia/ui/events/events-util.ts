@@ -1,4 +1,5 @@
 import { intlLocale } from "@boffmedia/ui/locale"
+import type { IconName } from "@boffmedia/ui"
 
 export type EventStatus = "active" | "upcoming" | "completed"
 
@@ -44,12 +45,32 @@ export const EV_BOFF = { name: "Boffmedia", avatar: "B", handle: "@boffmedia" } 
 
 // Rarity palette shared by achievements + the RarityTag atom (color · soft bg).
 // The label lives in `logros.rarity.*` — resolve with useTranslations, not here.
-export const RARITY: Record<string, { color: string; soft: string }> = {
-  bronze: { color: "#cd7f47", soft: "rgba(205,127,71,0.14)" },
-  silver: { color: "#c0c7d1", soft: "rgba(192,199,209,0.16)" },
-  gold: { color: "#f4b04e", soft: "rgba(244,176,78,0.16)" },
-  platinum: { color: "#5fd6c4", soft: "rgba(95,214,196,0.16)" },
-  diamond: { color: "#7cc4ff", soft: "rgba(124,196,255,0.18)" },
+// Tier metals. Each tier is a small struck plate: `light → color → dark` is
+// the metal's own sheen, `ink` the engraved text on it (≥4.5:1 on every stop),
+// `soft` a tint for seals and washes. Gold, silver and bronze must read apart
+// at a glance without the label, so their hues are pulled well away from the
+// brand orange (gold toward yellow, bronze toward brown, silver neutral-cool).
+export interface RarityMetal {
+  color: string
+  light: string
+  dark: string
+  ink: string
+  soft: string
+}
+
+export const RARITY: Record<string, RarityMetal> = {
+  bronze: { color: "#b87a4b", light: "#e3b08a", dark: "#7c4a26", ink: "#24140a", soft: "rgba(184,122,75,0.16)" },
+  silver: { color: "#b4bcc8", light: "#eef1f5", dark: "#7d8794", ink: "#161a20", soft: "rgba(180,188,200,0.16)" },
+  gold: { color: "#e2b53c", light: "#fbe58f", dark: "#9a7314", ink: "#231803", soft: "rgba(226,181,60,0.16)" },
+  platinum: { color: "#a9cfd0", light: "#effafa", dark: "#6c9597", ink: "#0f1c1d", soft: "rgba(169,207,208,0.16)" },
+  diamond: { color: "#8cc8ff", light: "#e6f4ff", dark: "#4f8fd0", ink: "#0a1726", soft: "rgba(140,200,255,0.18)" },
+}
+
+/** CSS custom properties for a tier: --rc / --rl / --rd / --rink / --rs. */
+export function rarityVars(rarity?: string | null): Record<string, string> | undefined {
+  const m = RARITY[(rarity || "").toLowerCase()]
+  if (!m) return undefined
+  return { "--rc": m.color, "--rl": m.light, "--rd": m.dark, "--rink": m.ink, "--rs": m.soft }
 }
 
 /** Per-game hue in the events' `hsl(H 62% 58%)` formula. [deferred] until games API carries hue. */
@@ -127,4 +148,17 @@ export function dayMonth(iso?: string | null, locale?: string | null): { d: stri
     d: String(d.getDate()),
     m: d.toLocaleDateString(intlLocale(locale), { month: "short" }).replace(".", "").toUpperCase(),
   }
+}
+
+/** Achievement category → a local IconName. The one map for logros, the event
+ *  page and both profile trophy cases. */
+export const ACHIEVEMENT_CAT_ICON: Record<string, IconName> = {
+  competition: "trophy",
+  challenge: "target",
+  participation: "users",
+  achievement: "star",
+}
+
+export function achievementIcon(category?: string | null, itemType?: string | null): IconName {
+  return ACHIEVEMENT_CAT_ICON[(category || "").toLowerCase()] || (itemType === "medal" ? "star" : "trophy")
 }

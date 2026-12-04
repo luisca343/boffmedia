@@ -16,9 +16,12 @@ export function useTournaments(filters?: TournamentFilters) {
 
   const refetch = useCallback(async () => {
     setLoading(true)
+    setError(null)
     try {
       const res = await TournamentsService.list(filters ?? undefined)
-      if (res.error) setError(res.error)
+      // `success`, not `error`: an HTTP failure whose body lacks `error` would
+      // otherwise read as an empty list.
+      if (!res.success) setError(res.userMessage ?? res.error ?? "error")
       else setTournaments(res.data ?? [])
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e))

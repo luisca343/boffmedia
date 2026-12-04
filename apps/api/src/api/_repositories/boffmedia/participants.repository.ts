@@ -1,6 +1,6 @@
 import { Injectable, Inject } from '@nestjs/common';
 import { MySql2Database } from 'drizzle-orm/mysql2';
-import { eq, and } from 'drizzle-orm';
+import { eq, and, isNull } from 'drizzle-orm';
 import { DRIZZLE } from '@api/_utils/drizzle/drizzle.module';
 import {
   boffMediaParticipants,
@@ -158,6 +158,7 @@ export class ParticipantsRepository {
       nickname: string;
       avatar: string;
       userId: number;
+      handle: string | null;
     })[]
   > {
     const query = this.db
@@ -170,6 +171,8 @@ export class ParticipantsRepository {
         nickname: boffMediaParticipants.nickname,
         avatar: boffMediaParticipants.avatar,
         userId: boffMediaParticipants.userId,
+        // The handle `/profile/:handle` accepts; null for a deleted account.
+        handle: boffMediaUsers.username,
         createdAt: boffMediaEventParticipants.createdAt,
         updatedAt: boffMediaEventParticipants.updatedAt,
       })
@@ -177,6 +180,13 @@ export class ParticipantsRepository {
       .leftJoin(
         boffMediaParticipants,
         eq(boffMediaParticipants.id, boffMediaEventParticipants.participantId),
+      )
+      .leftJoin(
+        boffMediaUsers,
+        and(
+          eq(boffMediaUsers.id, boffMediaParticipants.userId),
+          isNull(boffMediaUsers.deletedAt),
+        ),
       )
       .where(eq(boffMediaEventParticipants.eventId, eventId));
 
@@ -192,6 +202,7 @@ export class ParticipantsRepository {
       nickname: string;
       avatar: string;
       userId: number;
+      handle: string | null;
     })[];
   }
 

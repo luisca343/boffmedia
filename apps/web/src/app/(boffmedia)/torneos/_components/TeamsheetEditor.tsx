@@ -123,6 +123,7 @@ export function TeamsheetButton({
           value={paste}
           onChange={(e) => setPaste(e.target.value)}
           rows={12}
+          aria-label={t("pasteLabel")}
           placeholder={"Incineroar @ Safety Goggles\nAbility: Intimidate\nTera Type: Ghost\n- Fake Out\n- Flare Blitz\n…"}
           className="w-full resize-y border border-solid border-line bg-base px-3 py-2 font-mono text-12 leading-[1.5]"
         />

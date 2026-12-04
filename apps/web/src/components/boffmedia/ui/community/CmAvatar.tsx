@@ -1,6 +1,7 @@
 "use client"
 
 import * as React from "react"
+import Link from "next/link"
 import { cn } from "@/lib/utils"
 import { ArtImage } from "@/components/boffmedia/ui/tools/ArtImage"
 import { authorHue, timeAgo, type CmAuthor, type CmTone } from "./community-util"
@@ -61,7 +62,7 @@ export function Byline({
     if (onOpen && link) {
       e.preventDefault()
       e.stopPropagation()
-      onOpen("/blog/autor/" + author.handle)
+      onOpen("/u/" + encodeURIComponent(author.handle))
     }
   }
   return (
@@ -70,9 +71,9 @@ export function Byline({
       <span className="grid min-w-0">
         <span className="truncate font-display text-13/[1.1] font-bold uppercase tracking-text">
           {link ? (
-            <a href={"#/blog/autor/" + author.handle} onClick={clickName} className="no-underline hover:text-accent-bright">
+            <Link href={"/u/" + encodeURIComponent(author.handle)} onClick={clickName} className="no-underline hover:text-accent-bright focus-edge">
               {author.name}
-            </a>
+            </Link>
           ) : (
             author.name
           )}

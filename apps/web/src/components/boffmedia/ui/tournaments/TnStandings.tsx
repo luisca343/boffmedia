@@ -4,7 +4,7 @@ import * as React from "react"
 import { useTranslations } from "next-intl"
 import { cn } from "@/lib/utils"
 import { DkFlag, DkPin } from "@/components/boffmedia/ui/tools/datakit"
-import { TnAvatar } from "./TnEntrant"
+import { TnAvatar, TnName } from "./TnEntrant"
 import type { TnCompetitor } from "./tournaments-util"
 
 export interface TnStanding {
@@ -78,7 +78,7 @@ export function TnGroupCard({ group, advance = 2, onOpen, pinned, onPin }: { gro
                   <td className={td}>
                     <span className="flex min-w-0 items-center gap-[0.5625rem]">
                       {s.c.kind === "team" ? <TnAvatar c={s.c} size={20} /> : <DkFlag flag={s.c.flag} code={s.c.country} name={s.c.countryName} size={14} />}
-                      <b className="truncate font-body text-13/[1.2] font-semibold">{s.c.name}</b>
+                      <TnName c={s.c} className="truncate font-body text-13/[1.2] font-semibold" />
                       {onPin && <DkPin on={pinned === s.c.id} onClick={() => onPin(s.c.id)} size={12} />}
                     </span>
                   </td>
@@ -169,7 +169,7 @@ export function TnLeagueTable({ league, onOpen, pinned, onPin, promo = 4 }: { le
                 <span className="flex min-w-0 items-center gap-[0.5625rem]">
                   {s.c.kind === "team" ? <TnAvatar c={s.c} size={22} /> : <DkFlag flag={s.c.flag} code={s.c.country} name={s.c.countryName} size={15} />}
                   <span className="grid min-w-0">
-                    <b className="truncate font-body text-13/[1.2] font-semibold">{s.c.name}</b>
+                    <TnName c={s.c} className="truncate font-body text-13/[1.2] font-semibold" />
                     {s.c.tag && <i className="truncate font-mono text-10/[1.2] not-italic text-txt-dim">{s.c.kind === "team" ? s.c.tag : "@" + s.c.tag}</i>}
                   </span>
                   {onPin && <DkPin on={pinned === s.c.id} onClick={() => onPin(s.c.id)} size={13} />}

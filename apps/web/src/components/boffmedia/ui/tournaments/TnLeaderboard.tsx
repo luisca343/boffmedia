@@ -5,7 +5,7 @@ import { useTranslations } from "next-intl"
 import { cn } from "@/lib/utils"
 import { Icon } from "@boffmedia/ui"
 import { DkFlag, DkPin } from "@/components/boffmedia/ui/tools/datakit"
-import { TnAvatar } from "./TnEntrant"
+import { TnAvatar, TnName } from "./TnEntrant"
 import type { TnCompetitor } from "./tournaments-util"
 
 export interface TnLbEntry {
@@ -52,13 +52,23 @@ export function TnLeaderboard({ lb, onOpen, pinned, onPin, query }: { lb: TnLb; 
             </span>
             <span className="flex min-w-0 items-center gap-2.5">
               <TnAvatar c={e.author} size={30} />
-              <button type="button" className="group grid min-w-0 gap-0.5 border-0 bg-transparent p-0 text-left enabled:cursor-pointer" onClick={() => onOpen?.(e.author.id)}>
-                <b className="truncate font-body text-14/[1.15] font-semibold transition-colors group-hover:text-accent-bright">{e.author.name}</b>
+              <span
+                role={onOpen ? "button" : undefined}
+                tabIndex={onOpen ? 0 : undefined}
+                className={cn("group grid min-w-0 gap-0.5 text-left", onOpen && "cursor-pointer focus-ring")}
+                onClick={onOpen ? () => onOpen(e.author.id) : undefined}
+                onKeyDown={onOpen ? (ev) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); onOpen(e.author.id) } } : undefined}
+              >
+                {onOpen ? (
+                  <b className="truncate font-body text-14/[1.15] font-semibold transition-colors group-hover:text-accent-bright">{e.author.name}</b>
+                ) : (
+                  <TnName c={e.author} className="truncate font-body text-14/[1.15] font-semibold" />
+                )}
                 <i className="inline-flex items-center gap-1 truncate font-mono text-10/[1.2] not-italic text-txt-dim">
                   {e.tag ? e.tag + " · " : ""}
                   <DkFlag flag={e.author.flag} code={e.author.country} name={e.author.countryName} size={11} /> {e.author.countryName}
                 </i>
-              </button>
+              </span>
             </span>
             <span className="h-2 overflow-hidden border border-solid border-line-2 bg-base max-[720px]:hidden" aria-hidden="true">
               <i className="block h-full bg-[linear-gradient(90deg,var(--accent),var(--accent-bright))]" style={{ width: Math.max(6, frac * 100) + "%" }} />

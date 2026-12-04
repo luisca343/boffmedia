@@ -5,7 +5,9 @@ import { useTranslations } from "next-intl"
 import { cn } from "@/lib/utils"
 import { Badge, Icon, Panel } from "@boffmedia/ui"
 import { ArtImage } from "@/components/boffmedia/ui/tools/ArtImage"
+import Link from "next/link"
 import { Byline, CmAvatar } from "./CmAvatar"
+import { useRoleLabel } from "./roleLabel"
 import { fmtNum, timeAgo, type ForumCategoryLike, type ForumMember, type ForumStatsData, type ForumThreadLike } from "./community-util"
 
 // The forum pieces: thread row, category tile, member row and the two sidebar
@@ -167,16 +169,18 @@ export function CmMemberRow({
   // this row renders no relative timestamp so it is currently unused.
   now?: Date
 }) {
-  const open = () => onOpen && onOpen("/blog/autor/" + member.handle)
+  const roleLabel = useRoleLabel()
+  const href = "/u/" + encodeURIComponent(member.handle)
   return (
-    <div
-      onClick={open}
-      onKeyDown={(e) => {
-        if (e.key === "Enter") open()
+    <Link
+      href={href}
+      onClick={(e) => {
+        if (onOpen) {
+          e.preventDefault()
+          onOpen(href)
+        }
       }}
-      role="button"
-      tabIndex={0}
-      className="group flex cursor-pointer items-center gap-3 border-b border-solid border-line px-1 py-[0.5625rem] last:border-b-0"
+      className="group flex items-center gap-3 border-b border-solid border-line px-1 py-[0.5625rem] no-underline last:border-b-0 focus-edge"
     >
       {rank != null && <span className="w-[1.375rem] flex-none font-display text-16/none font-extrabold italic text-accent">{rank}</span>}
       <span className="relative flex-none">
@@ -187,10 +191,10 @@ export function CmMemberRow({
       </span>
       <span className="min-w-0 flex-1">
         <span className="block truncate font-display text-13/[1.1] font-bold uppercase not-italic tracking-text group-hover:text-accent-bright">{member.name}</span>
-        <span className="mt-[3px] block font-mono text-9/none font-medium uppercase tracking-display text-txt-muted">{member.role}</span>
+        <span className="mt-[3px] block font-mono text-9/none font-medium uppercase tracking-display text-txt-muted">{roleLabel(member.role)}</span>
       </span>
       {count != null && <span className="flex-none font-mono text-13/none font-semibold text-accent">{count}</span>}
-    </div>
+    </Link>
   )
 }
 

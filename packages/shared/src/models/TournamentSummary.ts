@@ -20,6 +20,8 @@ export type TournamentSummary = {
     championName: Record<string, any> | null;
     startDate: string | null;
     endDate: string | null;
+    eventId: number | null;
+    entryDeadline: string | null;
 };
 export namespace TournamentSummary {
     export enum format {

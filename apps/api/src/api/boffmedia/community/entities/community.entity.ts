@@ -25,6 +25,15 @@ export class ActivityItemEntity {
   actor: string;
 
   @ApiProperty({
+    type: String,
+    nullable: true,
+    example: 'Ash',
+    description:
+      'Handle accepted by GET /profile/:handle, or null when the actor has no live account. `actor` is the event nickname and can differ from it.',
+  })
+  handle: string | null;
+
+  @ApiProperty({
     example: 'Campeón regional',
     description: 'Achievement or event name',
   })

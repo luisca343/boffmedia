@@ -5,7 +5,8 @@
       "title": "Forum",
       "lead": "Discussion, questions and strategy with the rest of the community. Pick a board to get started.",
       "emptyTitle": "No boards",
-      "emptyLead": "There are no forum categories yet."
+      "emptyLead": "There are no forum categories yet.",
+      "loadError": "Couldn't load the forum"
     },
     "cat": {
       "sortRecent": "Recent",
@@ -23,7 +24,9 @@
       "emptyTitle": "No threads",
       "emptyLead": "There are no threads in this board yet.",
       "loadMore": "Load more",
-      "loadingMore": "Loading…"
+      "loadingMore": "Loading…",
+      "loadError": "Couldn't load this board",
+      "threadsError": "Couldn't load the threads"
     },
     "thread": {
       "breadcrumb": "Forum",
@@ -58,7 +61,8 @@
       "replyTitle": "Reply",
       "replySubmit": "Reply",
       "joinConversation": "Join the conversation.",
-      "loginToReply": "Log in to reply"
+      "loginToReply": "Log in to reply",
+      "loadError": "Couldn't load the thread"
     }
   }
 }

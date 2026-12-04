@@ -20,6 +20,10 @@ export type LeaderboardEntry = {
      */
     userId: number;
     /**
+     * Handle accepted by GET /profile/:handle (the username), or null when the account no longer exists. Link the player name to /u/<handle> only when set.
+     */
+    handle: string | null;
+    /**
      * Total achievement points
      */
     achievementPoints: number;

@@ -88,14 +88,18 @@
       "leave": "Salir del evento",
       "left": "Has salido del evento.",
       "leaveConfirm": "Al salir perderás el acceso al pack que te daba este evento. ¿Continuar?",
-      "tournamentCta": "Ver el torneo",
-      "tournamentStatus": {
-        "draft": "Borrador",
-        "registration": "Inscripciones abiertas",
-        "live": "En juego",
-        "completed": "Finalizado",
-        "cancelled": "Cancelado"
-      }
+      "loadError": "No se ha podido cargar el evento",
+      "participantsCount": "{count, plural, =0 {Sin participantes} one {# participante} other {# participantes}}",
+      "achError": "No se han podido cargar los logros",
+      "leaderError": "No se ha podido cargar la clasificación",
+      "viewRanking": "Clasificación global",
+      "yourProgress": "Tu progreso",
+      "yourProgressEarned": "conseguidos",
+      "yourPoints": "Tus puntos",
+      "yourRank": "Tu puesto",
+      "ofRanked": "de {total}",
+      "tournamentsTitle": "Torneos del evento",
+      "tournamentsError": "No se pudieron cargar los torneos del evento."
     },
     "organizer": {
       "tagOfficial": "Oficial",
@@ -120,8 +124,10 @@
       "alreadyMember": "Ya estás en este evento.",
       "failed": "Ese código no es válido.",
       "loginFirst": "Inicia sesión para canjear",
-      "note": "Unirte al evento es lo que te da su pack en la app."
-    }
+      "note": "Unirte al evento es lo que te da su pack en la app.",
+      "codePlaceholder": "Código de 20 caracteres"
+    },
+    "countLoaded": "{count, plural, =0 {Ninguno de los cargados} one {# evento cargado} other {# eventos cargados}}"
   },
   "logros": {
     "kicker": "Comunidad",
@@ -130,11 +136,13 @@
     "search": "Buscar logro…",
     "count": "{count, plural, =0 {Sin logros} one {# logro} other {# logros}}",
     "totalPoints": "{points} puntos en juego",
-    "statPoints": "Puntos",
+    "statPoints": "Puntos en juego",
     "filter": {
       "all": "Todos",
       "achievement": "Logros",
-      "medal": "Medallas"
+      "medal": "Medallas",
+      "earned": "Conseguidos",
+      "pending": "Pendientes"
     },
     "rarity": {
       "bronze": "Bronce",
@@ -145,12 +153,26 @@
     },
     "empty": {
       "title": "Sin logros",
-      "lead": "No hay logros que coincidan con tu búsqueda."
+      "lead": "No hay logros que coincidan con tu búsqueda.",
+      "leadEarned": "Todavía no has conseguido ninguno que coincida."
     },
     "error": {
       "title": "Error al cargar los logros",
       "retry": "Reintentar"
-    }
+    },
+    "item": {
+      "medal": "Medalla",
+      "pts": "pts",
+      "earned": "Conseguido · {date}",
+      "ownedBy": "{pct} % lo tienen",
+      "earnedNoDate": "Conseguido",
+      "progress": "Progreso {current}/{max}",
+      "pending": "Pendiente",
+      "howTo": "Cómo conseguirlo: participa en <b>{event}</b>"
+    },
+    "statEarned": "conseguidos",
+    "signedOut": "<link>Entra</link> para ver cuáles tienes y seguir tu progreso.",
+    "filterLabel": "Filtrar logros"
   },
   "juegos": {
     "kicker": "Comunidad",
@@ -179,7 +201,9 @@
       "noEvents": "Este juego aún no tiene eventos.",
       "viewEvents": "Ver eventos",
       "notFound": "Juego no encontrado",
-      "notFoundLead": "Este juego no existe o ha sido retirado."
+      "notFoundLead": "Este juego no existe o ha sido retirado.",
+      "tournaments": "Torneos",
+      "eventsError": "No se han podido cargar los eventos de este juego"
     }
   },
   "community": {
@@ -193,28 +217,41 @@
     },
     "events": {
       "title": "Próximos eventos",
-      "viewAll": "Ver todos"
+      "viewAll": "Ver todos",
+      "none": "No hay eventos próximos ahora mismo."
     },
     "players": {
       "title": "Mejores jugadores",
-      "viewAll": "Ver clasificación"
+      "viewAll": "Ver clasificación",
+      "none": "Aún no hay nadie en la clasificación."
     },
     "links": {
       "events": "Eventos",
       "ranking": "Clasificación",
       "achievements": "Logros",
-      "calendar": "Calendario"
+      "calendar": "Calendario",
+      "tournaments": "Torneos",
+      "forum": "Foro"
     },
     "empty": "Nada por ahora.",
     "vote": {
       "up": "Votar a favor",
       "down": "Votar en contra"
+    },
+    "errors": {
+      "events": "No se han podido cargar los eventos",
+      "players": "No se ha podido cargar la clasificación"
+    },
+    "activity": {
+      "title": "Actividad reciente",
+      "achievement": "consiguió <b>{name}</b>",
+      "join": "se unió a <b>{name}</b>"
     }
   },
   "calendario": {
     "kicker": "Comunidad",
     "title": "Calendario",
-    "lead": "Todos los eventos de la comunidad ordenados por fecha.",
+    "lead": "Eventos y torneos de la comunidad ordenados por fecha.",
     "today": "Hoy",
     "empty": {
       "title": "Sin eventos programados",
@@ -223,7 +260,9 @@
     "error": {
       "title": "Error al cargar el calendario",
       "retry": "Reintentar"
-    }
+    },
+    "tournament": "Torneo",
+    "count": "{count, plural, one {# fecha} other {# fechas}}"
   },
   "sugerir": {
     "title": "Sugerir evento",

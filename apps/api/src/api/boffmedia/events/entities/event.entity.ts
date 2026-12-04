@@ -192,7 +192,7 @@ export class Event {
   @ApiProperty({
     example: 42,
     description:
-      'Number of participants in the event. Only populated by list endpoints.',
+      'Number of active participants (registered or confirmed). Public: populated by both the list and the single-event endpoint, so signed-out visitors see it too.',
     required: false,
     type: Number,
   })

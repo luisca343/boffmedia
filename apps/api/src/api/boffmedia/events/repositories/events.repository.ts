@@ -97,13 +97,19 @@ export class EventsRepository {
       }
     }
 
-    // Subquery: count participants per event (those with active membership)
+    // Subquery: count participants per event (those with active membership —
+    // `removed` / `declined` rows are history, not people in the event).
     const participantCountSubquery = this.db
       .select({
         eventId: boffMediaEventParticipants.eventId,
         count: sql<number>`COUNT(*)`.as('count'),
       })
       .from(boffMediaEventParticipants)
+      .where(
+        inArray(boffMediaEventParticipants.status, [
+          ...ACTIVE_MEMBERSHIP_STATUSES,
+        ]),
+      )
       .groupBy(boffMediaEventParticipants.eventId)
       .as('participant_count');
 
@@ -112,7 +118,8 @@ export class EventsRepository {
         ...this.eventSelect,
         gameName: boffMediaGames.title,
         parentEventName: parentEvent.title,
-        participantCount: participantCountSubquery.count,
+        // LEFT JOIN: an event nobody joined has no subquery row — that is 0.
+        participantCount: sql<number>`COALESCE(${participantCountSubquery.count}, 0)`,
       })
       .from(boffMediaEvents)
       .leftJoin(boffMediaGames, eq(boffMediaGames.id, boffMediaEvents.gameId))
@@ -239,6 +246,22 @@ export class EventsRepository {
       )
       .limit(1);
     return !!row;
+  }
+
+  /** Active (`registered`/`confirmed`) members of one event. */
+  async countActiveParticipants(eventId: number): Promise<number> {
+    const [row] = await this.db
+      .select({ count: sql<number>`COUNT(*)` })
+      .from(boffMediaEventParticipants)
+      .where(
+        and(
+          eq(boffMediaEventParticipants.eventId, eventId),
+          inArray(boffMediaEventParticipants.status, [
+            ...ACTIVE_MEMBERSHIP_STATUSES,
+          ]),
+        ),
+      );
+    return Number(row?.count ?? 0);
   }
 
   /** Correlated EXISTS: the user holds an active membership in the outer event. */

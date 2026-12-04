@@ -26,6 +26,19 @@
     "error": {
       "title": "Error al cargar la clasificación",
       "retry": "Reintentar"
+    },
+    "you": "Tú",
+    "yourPosition": "Tu posición",
+    "jumpToMe": "Ir a mi puesto",
+    "results": "{count, plural, =0 {Sin resultados} one {# resultado} other {# resultados}}",
+    "none": {
+      "title": "Nadie en la clasificación todavía",
+      "lead": "Gana puntos en los eventos de la comunidad y serás el primero en aparecer aquí.",
+      "cta": "Ver eventos"
+    },
+    "col": {
+      "rank": "Puesto",
+      "player": "Jugador"
     }
   }
 }

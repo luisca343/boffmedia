@@ -36,6 +36,8 @@ export interface TnCompetitorApi {
   checkedIn: boolean
   hue: number | null
   avatar: string | null
+  /** Profile handle (/u/<handle>). Null for teams and entrants without a linked account. */
+  handle?: string | null
   score: number | null
   verified: boolean
   roster?: TnRosterMember[]
@@ -181,6 +183,9 @@ export interface TournamentSummaryApi {
   championName: string | null
   startDate: string | null
   endDate: string | null
+  /** Newer API builds only — absent on older ones. */
+  eventId?: number | null
+  entryDeadline?: string | null
 }
 
 export type TnPhaseFormat = 'single' | 'double' | 'roundrobin' | 'swiss' | 'leaderboard' | 'groups'
@@ -314,6 +319,7 @@ export interface TournamentFilters {
   status?: TnStatus
   format?: TnFormat
   gameId?: number
+  eventId?: number
   q?: string
   limit?: number
   offset?: number

@@ -10,7 +10,7 @@ import { TournamentsService } from "@/services/api/boffmedia/tournamentsService"
  * manual refresh.
  */
 export function useTournament(slug: string) {
-  const { data, error, isLoading, refetch, setData } = useRotomRequest(
+  const { data, error, statusCode, isLoading, refetch, setData } = useRotomRequest(
     TournamentsService.get,
     slug,
   )
@@ -21,6 +21,8 @@ export function useTournament(slug: string) {
   return {
     tournament: data,
     error,
+    /** 404 from the API: the slug does not exist (or is hidden) — not a failed fetch. */
+    notFound: statusCode === 404,
     isLoading,
     refetch,
     setTournament: setData,

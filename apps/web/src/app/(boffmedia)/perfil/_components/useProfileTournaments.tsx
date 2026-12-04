@@ -59,9 +59,11 @@ export function useProfileTournaments(): {
   list: MyTournamentApi[]
   featured: FeaturedTour | null
   loading: boolean
+  error: boolean
+  refetch: () => void
 } {
   const t = useTranslations("profile.live")
-  const { tournaments, isLoading } = useMyTournaments()
+  const { tournaments, isLoading, error, refetch } = useMyTournaments()
   const live: MyTournamentApi | null =
     tournaments.find((tn) => tn.status === "live" && tn.myStatus === "active") ?? null
 
@@ -123,5 +125,11 @@ export function useProfileTournaments(): {
     }
   }, [live, detail, t])
 
-  return { list: tournaments, featured, loading: isLoading || (!!live && detailLoading && !detail) }
+  return {
+    list: tournaments,
+    featured,
+    loading: isLoading || (!!live && detailLoading && !detail),
+    error,
+    refetch: () => void refetch(),
+  }
 }

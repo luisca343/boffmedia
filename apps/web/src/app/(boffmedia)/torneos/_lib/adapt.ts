@@ -31,6 +31,7 @@ export function comp(a: TnCompetitorApi | null | undefined): TnCompetitor | null
     seed: a.seed ?? undefined,
     hue: a.hue ?? undefined,
     avatar: a.avatar ?? undefined,
+    handle: a.handle ?? undefined,
     roster: a.roster,
   }
 }

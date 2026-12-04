@@ -29,6 +29,8 @@ export function toRosterMember(r: TournamentRosterMember): RosterMember {
 export interface CompetitorExtras {
   teamsheet?: TeamsheetMonDto[] | null;
   entryGaps?: string[] | null;
+  /** Public profile handle of the entrant's account, when resolved. */
+  handle?: string | null;
 }
 
 export function toCompetitor(
@@ -48,6 +50,7 @@ export function toCompetitor(
     checkedIn: p.checkedInAt != null,
     hue: p.hue,
     avatar: p.avatar,
+    handle: extras?.handle ?? null,
     score: p.score,
     verified: p.verified,
     roster: roster && roster.length ? roster.map(toRosterMember) : undefined,

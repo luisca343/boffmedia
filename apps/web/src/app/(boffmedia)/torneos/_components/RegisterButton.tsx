@@ -139,10 +139,10 @@ function TeamRegisterModal({
       <div className="grid gap-3">
         <div className="grid gap-3 sm:grid-cols-[1fr_auto]">
           <Field label={t("teamNameLabel")}>
-            <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="Team Rocket" />
+            <Input value={name} onChange={(e) => setName(e.target.value)} placeholder={t("teamNamePlaceholder")} />
           </Field>
           <Field label={t("teamTagLabel")}>
-            <Input value={tag} onChange={(e) => setTag(e.target.value)} placeholder="TR" className="w-24" />
+            <Input value={tag} onChange={(e) => setTag(e.target.value)} placeholder={t("teamTagPlaceholder")} className="w-24" />
           </Field>
         </div>
         <div className="grid gap-1.5">

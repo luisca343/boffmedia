@@ -61,4 +61,10 @@ export class TournamentSummary {
 
   @ApiProperty({ nullable: true, type: String, format: 'date-time' })
   endDate: string | null;
+
+  @ApiProperty({ nullable: true, type: Number })
+  eventId: number | null;
+
+  @ApiProperty({ nullable: true, type: String, format: 'date-time' })
+  entryDeadline: string | null;
 }

@@ -161,6 +161,7 @@ export class TournamentsRepository {
     status?: TournamentStatus;
     format?: TournamentFormat;
     gameId?: number;
+    eventId?: number;
     q?: string;
     limit: number;
     offset: number;
@@ -173,6 +174,8 @@ export class TournamentsRepository {
       where.push(eq(boffMediaTournaments.format, filters.format));
     if (filters.gameId != null)
       where.push(eq(boffMediaTournaments.gameId, filters.gameId));
+    if (filters.eventId != null)
+      where.push(eq(boffMediaTournaments.eventId, filters.eventId));
     if (filters.q)
       where.push(like(boffMediaTournaments.name, `%${filters.q}%`));
 
@@ -915,6 +918,22 @@ export class TournamentsRepository {
       )
       .where(eq(boffMediaTournamentPhases.tournamentId, tournamentId))
       .orderBy(boffMediaTournamentPhaseEntrants.seed);
+  }
+
+  /**
+   * userId → public handle (username) for live accounts, in one query. Entrants
+   * whose account was soft-deleted are simply absent, so they read as handle-less.
+   */
+  async findHandlesByUserIds(userIds: number[]): Promise<Map<number, string>> {
+    const ids = [...new Set(userIds)];
+    if (ids.length === 0) return new Map();
+    const rows = await this.db
+      .select({ id: boffMediaUsers.id, username: boffMediaUsers.username })
+      .from(boffMediaUsers)
+      .where(
+        and(inArray(boffMediaUsers.id, ids), isNull(boffMediaUsers.deletedAt)),
+      );
+    return new Map(rows.map((r) => [r.id, r.username]));
   }
 
   // ── users (display defaults for self-registration) ───────────────────────────

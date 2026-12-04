@@ -23,6 +23,8 @@ export interface SiteCounts {
 export interface ActivityRow {
   /** Nullable: a participant may have no nickname set. */
   actor: string | null;
+  /** Public profile handle of the actor's live account, else null. */
+  handle: string | null;
   name: string;
   /** Both source columns are NOT NULL, so this never widens to null. */
   icon: string;
@@ -86,6 +88,7 @@ export class CommunityRepository {
     return this.db
       .select({
         actor: boffMediaParticipants.nickname,
+        handle: boffMediaUsers.username,
         name: boffMediaAchievements.name,
         icon: boffMediaAchievements.icon,
         at: boffMediaParticipantProgress.completedAt,
@@ -112,6 +115,13 @@ export class CommunityRepository {
         boffMediaEvents,
         eq(boffMediaEvents.id, boffMediaAchievements.eventId),
       )
+      .leftJoin(
+        boffMediaUsers,
+        and(
+          eq(boffMediaUsers.id, boffMediaParticipants.userId),
+          isNull(boffMediaUsers.deletedAt),
+        ),
+      )
       .where(
         and(
           eq(boffMediaParticipantProgress.isCompleted, true),
@@ -130,6 +140,7 @@ export class CommunityRepository {
     return this.db
       .select({
         actor: boffMediaParticipants.nickname,
+        handle: boffMediaUsers.username,
         name: boffMediaEvents.title,
         icon: boffMediaEvents.icon,
         at: boffMediaEventParticipants.createdAt,
@@ -146,6 +157,13 @@ export class CommunityRepository {
       .innerJoin(
         boffMediaParticipants,
         eq(boffMediaParticipants.id, boffMediaEventParticipants.participantId),
+      )
+      .leftJoin(
+        boffMediaUsers,
+        and(
+          eq(boffMediaUsers.id, boffMediaParticipants.userId),
+          isNull(boffMediaUsers.deletedAt),
+        ),
       )
       .orderBy(desc(boffMediaEventParticipants.createdAt))
       .limit(limit);

@@ -35,7 +35,7 @@ export function EventCard({ event, layout }: { event: EventLike; layout?: "grid"
         // No: the cut clip already clips descendants, and
         // overflow trims the chamfer stroke off its own corner.
         "group relative flex border border-solid border-line [--cut-line:var(--line)] border-l-4 border-l-[var(--ghue)] bg-panel no-underline",
-        "transition-[border-color,background,transform] duration-[140ms] hover:-translate-y-[3px] hover:bg-panel-2 hover:border-[color-mix(in_srgb,var(--ghue)_45%,var(--line))] hover:[--cut-line:color-mix(in_srgb,var(--ghue)_45%,var(--line))]",
+        "transition-[border-color,background] duration-[140ms] hover:bg-panel-2 hover:border-l-[color-mix(in_srgb,var(--ghue)_80%,white)] hover:border-[color-mix(in_srgb,var(--ghue)_45%,var(--line))] hover:[--cut-line:color-mix(in_srgb,var(--ghue)_45%,var(--line))]",
         row
           ? "flex-row items-center gap-5 px-[1.375rem] py-4 cut-bl cut-edge-bl [--cut-e:14px] max-[560px]:flex-wrap focus-edge"
           : "flex-col px-5 pb-4 pt-[1.125rem] cut-tag cut-tag-edge [--cut-tag:14px]",

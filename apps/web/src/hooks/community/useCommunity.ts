@@ -34,14 +34,19 @@ export function useSiteStats() {
 export function useSiteActivity(limit = 8) {
   const [activity, setActivity] = useState<ActivityItem[]>([])
   const [isLoading, setIsLoading] = useState(true)
+  const [error, setError] = useState(false)
 
   useEffect(() => {
     let alive = true
     CommunityService.getActivity(limit)
       .then((res) => {
-        if (alive && res.data) setActivity(res.data)
+        if (!alive) return
+        if (res.data) setActivity(res.data)
+        else if (!res.success) setError(true)
       })
-      .catch(() => {})
+      .catch(() => {
+        if (alive) setError(true)
+      })
       .finally(() => {
         if (alive) setIsLoading(false)
       })
@@ -50,5 +55,5 @@ export function useSiteActivity(limit = 8) {
     }
   }, [limit])
 
-  return { activity, isLoading }
+  return { activity, isLoading, error }
 }

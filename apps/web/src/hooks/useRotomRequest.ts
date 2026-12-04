@@ -43,6 +43,9 @@ export function useRotomRequestGated<T>(
 ) {
   const [data, setData] = useState<T>()
   const [error, setError] = useState<string | null>(null)
+  // HTTP status of the last failed response (null on success or a network
+  // throw) — lets a detail view tell a real 404 from a failed fetch.
+  const [statusCode, setStatusCode] = useState<number | null>(null)
   const [isLoading, setIsLoading] = useState<boolean>(true)
 
   // Monotonic id of the most recent request; any older one is stale.
@@ -75,14 +78,17 @@ export function useRotomRequestGated<T>(
 
       if (response.success !== true) {
         setError(response.userMessage ?? 'La petición ha fallado')
+        setStatusCode(response.statusCode ?? null)
         setData(undefined)
       } else {
         setData(response.data)
         setError(null)
+        setStatusCode(null)
       }
     } catch (err) {
       if (!isCurrent()) return
       setError(err instanceof Error ? err.message : String(err))
+      setStatusCode(null)
     } finally {
       if (isCurrent()) setIsLoading(false)
     }
@@ -93,5 +99,5 @@ export function useRotomRequestGated<T>(
     fetchData()
   }, [fetchData])
 
-  return { data, error, isLoading, refetch: fetchData, setData }
+  return { data, error, statusCode, isLoading, refetch: fetchData, setData }
 }

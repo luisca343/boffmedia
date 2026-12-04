@@ -48,9 +48,14 @@ export class ThreadsService {
     };
   }
 
-  async getThreadById(id: number): Promise<ForumThread | null> {
+  async getThreadById(
+    id: number,
+    countView = true,
+  ): Promise<ForumThread | null> {
     const row = await this.repo.findById(id);
     if (!row) return null;
+
+    if (!countView) return this.mapThread(row);
 
     await this.repo.incrementViewCount(id);
     // Reflect the increment in the response without a re-read.

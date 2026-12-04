@@ -825,6 +825,7 @@ export class EventsFacadeService {
       eventId: participant.eventId,
       participantId: participant.participantId,
       userId: participant.userId,
+      handle: participant.handle ?? null,
       avatar: participant.avatar,
       nickname: participant.nickname,
       status: participant.status,

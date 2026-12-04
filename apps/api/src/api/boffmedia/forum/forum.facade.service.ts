@@ -55,9 +55,10 @@ export class ForumFacadeService {
     return this.threadsService.getThreadsByCategory(category.id, query);
   }
 
-  async getThread(id: number): Promise<ForumThread> {
-    // getThreadById also increments the view count when the thread exists.
-    const thread = await this.threadsService.getThreadById(id);
+  async getThread(id: number, countView = true): Promise<ForumThread> {
+    // getThreadById increments the view count when the thread exists, unless
+    // the caller asked for a plain read (refetch after a vote or reply).
+    const thread = await this.threadsService.getThreadById(id, countView);
     if (!thread) {
       throw new NotFoundException('Thread not found');
     }

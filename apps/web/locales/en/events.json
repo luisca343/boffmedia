@@ -88,14 +88,18 @@
       "leave": "Leave event",
       "left": "You have left the event.",
       "leaveConfirm": "Leaving withdraws any pack access this event granted you. Continue?",
-      "tournamentCta": "View the tournament",
-      "tournamentStatus": {
-        "draft": "Draft",
-        "registration": "Registration open",
-        "live": "Live",
-        "completed": "Finished",
-        "cancelled": "Cancelled"
-      }
+      "loadError": "Couldn't load the event",
+      "participantsCount": "{count, plural, =0 {No participants} one {# participant} other {# participants}}",
+      "achError": "Couldn't load the achievements",
+      "leaderError": "Couldn't load the leaderboard",
+      "viewRanking": "Global ranking",
+      "yourProgress": "Your progress",
+      "yourProgressEarned": "earned",
+      "yourPoints": "Your points",
+      "yourRank": "Your rank",
+      "ofRanked": "of {total}",
+      "tournamentsTitle": "Event tournaments",
+      "tournamentsError": "Couldn't load this event's tournaments."
     },
     "organizer": {
       "tagOfficial": "Official",
@@ -120,8 +124,10 @@
       "alreadyMember": "You are already in this event.",
       "failed": "That code is not valid.",
       "loginFirst": "Sign in to redeem",
-      "note": "Joining the event is what grants you its pack in the app."
-    }
+      "note": "Joining the event is what grants you its pack in the app.",
+      "codePlaceholder": "20-character code"
+    },
+    "countLoaded": "{count, plural, =0 {None of those loaded} one {# event loaded} other {# events loaded}}"
   },
   "logros": {
     "kicker": "Community",
@@ -130,11 +136,13 @@
     "search": "Search achievement…",
     "count": "{count, plural, =0 {No achievements} one {# achievement} other {# achievements}}",
     "totalPoints": "{points} points up for grabs",
-    "statPoints": "Points",
+    "statPoints": "Points up for grabs",
     "filter": {
       "all": "All",
       "achievement": "Achievements",
-      "medal": "Medals"
+      "medal": "Medals",
+      "earned": "Earned",
+      "pending": "Not earned"
     },
     "rarity": {
       "bronze": "Bronze",
@@ -145,12 +153,26 @@
     },
     "empty": {
       "title": "No achievements",
-      "lead": "No achievements match your search."
+      "lead": "No achievements match your search.",
+      "leadEarned": "You haven't earned any that match yet."
     },
     "error": {
       "title": "Couldn't load achievements",
       "retry": "Retry"
-    }
+    },
+    "item": {
+      "medal": "Medal",
+      "pts": "pts",
+      "earned": "Earned · {date}",
+      "ownedBy": "{pct}% have it",
+      "earnedNoDate": "Earned",
+      "progress": "Progress {current}/{max}",
+      "pending": "Not earned yet",
+      "howTo": "How to get it: take part in <b>{event}</b>"
+    },
+    "statEarned": "earned",
+    "signedOut": "<link>Sign in</link> to see which ones you have and track your progress.",
+    "filterLabel": "Filter achievements"
   },
   "juegos": {
     "kicker": "Community",
@@ -179,7 +201,9 @@
       "noEvents": "This game has no events yet.",
       "viewEvents": "View events",
       "notFound": "Game not found",
-      "notFoundLead": "This game doesn't exist or has been removed."
+      "notFoundLead": "This game doesn't exist or has been removed.",
+      "tournaments": "Tournaments",
+      "eventsError": "Couldn't load this game's events"
     }
   },
   "community": {
@@ -193,28 +217,41 @@
     },
     "events": {
       "title": "Upcoming events",
-      "viewAll": "View all"
+      "viewAll": "View all",
+      "none": "No upcoming events right now."
     },
     "players": {
       "title": "Top players",
-      "viewAll": "View ranking"
+      "viewAll": "View ranking",
+      "none": "Nobody is ranked yet."
     },
     "links": {
       "events": "Events",
       "ranking": "Ranking",
       "achievements": "Achievements",
-      "calendar": "Calendar"
+      "calendar": "Calendar",
+      "tournaments": "Tournaments",
+      "forum": "Forum"
     },
     "empty": "Nothing yet.",
     "vote": {
       "up": "Upvote",
       "down": "Downvote"
+    },
+    "errors": {
+      "events": "Couldn't load the events",
+      "players": "Couldn't load the ranking"
+    },
+    "activity": {
+      "title": "Recent activity",
+      "achievement": "earned <b>{name}</b>",
+      "join": "joined <b>{name}</b>"
     }
   },
   "calendario": {
     "kicker": "Community",
     "title": "Calendar",
-    "lead": "Every community event, ordered by date.",
+    "lead": "Community events and tournaments, in date order.",
     "today": "Today",
     "empty": {
       "title": "No scheduled events",
@@ -223,7 +260,9 @@
     "error": {
       "title": "Couldn't load the calendar",
       "retry": "Retry"
-    }
+    },
+    "tournament": "Tournament",
+    "count": "{count, plural, one {# date} other {# dates}}"
   },
   "sugerir": {
     "title": "Suggest an event",

@@ -26,6 +26,15 @@ export class Participant {
   userId: number;
 
   @ApiProperty({
+    type: String,
+    nullable: true,
+    example: 'JohnTheGamer',
+    description:
+      'Handle accepted by GET /profile/:handle (the username), or null when the account no longer exists.',
+  })
+  handle: string | null;
+
+  @ApiProperty({
     example: '/avatars/john.png',
     description: 'User avatar URL',
     required: false,

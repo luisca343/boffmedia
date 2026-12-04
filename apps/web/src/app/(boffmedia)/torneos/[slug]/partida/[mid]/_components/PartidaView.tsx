@@ -5,7 +5,7 @@ import { useVisiblePoll } from "@/hooks/useVisiblePoll"
 import Link from "next/link"
 import { use } from "react"
 import { useTranslations } from "next-intl"
-import { Button, Spinner } from "@boffmedia/ui"
+import { Button, Empty, ErrorState, Spinner } from "@boffmedia/ui"
 import {
   TmRoundHeader,
   TmOpponentCard,
@@ -64,11 +64,25 @@ export function PartidaView({
   const matchId = Number(mid)
   const [detail, setDetail] = React.useState<TnMatchDetailApi | null>(null)
   const [loading, setLoading] = React.useState(true)
+  // null = last fetch fine; "missing" = the API said 404; "failed" = anything else.
+  const [failure, setFailure] = React.useState<null | "missing" | "failed">(null)
 
   const refetch = React.useCallback(async () => {
-    const r = await TournamentsService.getMatchDetail(slug, matchId)
-    if (r.data) setDetail(r.data)
-    setLoading(false)
+    try {
+      const r = await TournamentsService.getMatchDetail(slug, matchId)
+      if (r.success && r.data) {
+        setDetail(r.data)
+        setFailure(null)
+      } else {
+        // A failed poll keeps the last good detail on screen; the failure only
+        // takes over the page when there is nothing to show.
+        setFailure(r.statusCode === 404 ? "missing" : "failed")
+      }
+    } catch {
+      setFailure("failed")
+    } finally {
+      setLoading(false)
+    }
   }, [slug, matchId])
 
   React.useEffect(() => {
@@ -88,11 +102,20 @@ export function PartidaView({
   }
   if (!detail) {
     return (
-      <main className="wrap py-24 text-center">
-        <p className="font-display text-22 font-bold uppercase">{t("match.notFound")}</p>
-        <Button href={`/torneos/${slug}`} size="sm" className="mt-4">
-          {t("match.backToTournament")}
-        </Button>
+      <main className="wrap py-16">
+        {failure === "failed" ? (
+          <ErrorState title={t("match.loadError")} onRetry={() => refetch()}>
+            <Button variant="ghost" icon="back" href={`/torneos/${slug}`}>
+              {t("match.backToTournament")}
+            </Button>
+          </ErrorState>
+        ) : (
+          <Empty icon="sword" title={t("match.notFound")}>
+            <Button variant="pri" icon="back" href={`/torneos/${slug}`}>
+              {t("match.backToTournament")}
+            </Button>
+          </Empty>
+        )}
       </main>
     )
   }

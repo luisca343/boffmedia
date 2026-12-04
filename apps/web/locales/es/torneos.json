@@ -12,14 +12,23 @@
       "searchPlaceholder": "Buscar torneo o juego…",
       "searchAriaLabel": "Buscar torneos",
       "empty": "Aún no hay torneos.",
-      "players": "{count} jugadores"
+      "players": "{count} jugadores",
+      "loadError": "No se han podido cargar los torneos",
+      "count": "{count, plural, =0 {Sin torneos} one {# torneo} other {# torneos}}",
+      "noMatchTitle": "Ningún torneo coincide",
+      "noMatchLead": "Prueba con otro filtro o con otra búsqueda.",
+      "emptyLead": "Cuando se anuncie el próximo, aparecerá aquí.",
+      "endedOn": "Terminó el {date}",
+      "startedOn": "Empezó el {date}",
+      "playersOf": "{count}/{max} jugadores"
     },
     "status": {
       "draft": "Borrador",
       "registration": "Inscripciones abiertas",
       "live": "En vivo",
       "completed": "Finalizado",
-      "cancelled": "Cancelado"
+      "cancelled": "Cancelado",
+      "upcoming": "Inscripción cerrada"
     },
     "detail": {
       "section": "Torneo",
@@ -27,12 +36,29 @@
       "registrationDeadline": "Inscripciones hasta el {date}",
       "notFound": "Torneo no encontrado",
       "backToList": "Volver a torneos",
-      "rulesTitle": "Reglas",
+      "rulesTitle": "Reglamento",
       "prizesTitle": "Premios",
       "myMatchBanner": "Tu partida está lista — únete a la mesa para jugar y reportar el resultado.",
       "myMatchCta": "Ir a mi partida →",
-      "rosterEmpty": "Sin participantes aún. ¡Sé el primero!",
-      "rosterTitle": "Participantes · {count}"
+      "rosterTitle": "Participantes · {count}",
+      "loadError": "No se ha podido cargar el torneo",
+      "notFoundLead": "Este torneo no existe o ya no está disponible.",
+      "partOf": "Parte de <b>{event}</b>",
+      "startsOn": "Empieza el {date}",
+      "endsOn": "Termina el {date}",
+      "champion": "Campeón",
+      "bracketTitle": "Cuadro",
+      "standingsTitle": "Clasificación",
+      "spotsLeft": "{count, plural, =0 {Cupo completo} one {Queda # plaza} other {Quedan # plazas}}",
+      "rosterEmptyTitle": "Sin participantes todavía",
+      "rosterEmptyLead": "Quien se inscriba aparecerá aquí.",
+      "entrantStatus": {
+        "active": "En juego",
+        "eliminated": "Eliminado",
+        "withdrew": "Retirado",
+        "disqualified": "Descalificado",
+        "dropped": "Fuera del cuadro"
+      }
     },
     "checkin": {
       "doCheckin": "Registrarse",
@@ -68,12 +94,15 @@
       "teamAddMember": "+ Añadir miembro",
       "teamNameRequired": "El nombre del equipo es obligatorio",
       "cancel": "Cancelar",
-      "teamRemoveMember": "Quitar al jugador {n}"
+      "teamRemoveMember": "Quitar al jugador {n}",
+      "teamNamePlaceholder": "p. ej. Team Rocket",
+      "teamTagPlaceholder": "p. ej. TR"
     },
     "match": {
       "notFound": "Partida no encontrada",
       "backToTournament": "Volver al torneo",
-      "meFallback": "Tú"
+      "meFallback": "Tú",
+      "loadError": "No se ha podido cargar la partida"
     },
     "chat": {
       "title": "Chat de mesa",
@@ -86,7 +115,8 @@
       "playerFallback": "Jugador",
       "placeholder": "Escribe un mensaje… (comparte tu ID de batalla)",
       "send": "Enviar",
-      "loadFailed": "No se ha podido cargar el chat. Se reintentará en unos segundos."
+      "loadFailed": "No se ha podido cargar el chat. Se reintentará en unos segundos.",
+      "inputLabel": "Mensaje para la mesa"
     },
     "report": {
       "title": "Reportar partidas",
@@ -138,7 +168,8 @@
       "cancel": "Cancelar",
       "validationPaste": "Pega tu equipo en formato Showdown",
       "toastOk": "Hoja de equipo guardada",
-      "viewerHint": "Hoja registrada por el rival al inscribirse. Cópiala a Pokémon Showdown o ábrela en la calculadora para preparar tus daños."
+      "viewerHint": "Hoja registrada por el rival al inscribirse. Cópiala a Pokémon Showdown o ábrela en la calculadora para preparar tus daños.",
+      "pasteLabel": "Equipo en formato Showdown"
     },
     "view": {
       "thirdPlace": "Tercer puesto",
@@ -185,7 +216,8 @@
       "roundSemis": "Semifinales",
       "roundQuarters": "Cuartos",
       "round16": "Octavos",
-      "roundOf": "Ronda de {players}"
+      "roundOf": "Ronda de {players}",
+      "reset": "Reset"
     },
     "pairings": {
       "roundAriaLabel": "Ronda",
@@ -241,6 +273,16 @@
         "teamsheet": "Equipo enviado",
         "checkin": "Check-in"
       }
+    },
+    "facts": {
+      "format": "Formato",
+      "bestOf": "Serie",
+      "bestOfValue": "Bo{n}",
+      "teams": "Equipos",
+      "players": "Jugadores",
+      "game": "Juego",
+      "dates": "Fechas",
+      "deadline": "Inscripción hasta"
     }
   }
 }

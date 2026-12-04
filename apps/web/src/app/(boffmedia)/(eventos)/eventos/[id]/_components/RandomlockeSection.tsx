@@ -137,7 +137,7 @@ function RandomlockeConfig({
               }`}
             >
               <span
-                className={`w-1.5 h-1.5 rounded-full ${isPublished ? "bg-ok" : "bg-accent animate-pulse"}`}
+                className={`w-1.5 h-1.5 rounded-full ${isPublished ? "bg-ok" : "bg-accent motion-safe:animate-pulse"}`}
               />
               {statusTitle}
             </span>

@@ -72,8 +72,12 @@ export class ForumService {
     return apiAuthedAutoGET<ForumThreadList>(`/forum/categories/${slug}/threads${qs(params)}`);
   }
 
-  static getThread(id: number) {
-    return apiAuthedAutoGET<ForumThread>(`/forum/threads/${id}`);
+  /**
+   * `noView` reads the thread without counting a view — every refetch after the
+   * first load (vote, pin, reply…) must pass it, or the counter inflates.
+   */
+  static getThread(id: number, opts: { noView?: boolean } = {}) {
+    return apiAuthedAutoGET<ForumThread>(`/forum/threads/${id}${opts.noView ? '?noView=1' : ''}`);
   }
 
   static getThreadPosts(id: number, params: ListPostsParams = {}) {
