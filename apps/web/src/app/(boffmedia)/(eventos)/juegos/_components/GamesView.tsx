@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl"
 import { Button, Empty, ErrorState, SearchInput, Seg, Spinner, ToolBar, ToolHeader } from "@boffmedia/ui"
 import { GameCard, type GameLike } from "@/components/boffmedia/ui/events"
 import { useGetGames } from "@/hooks/events/useGetGames"
+import { PageFrame } from "@/components/boffmedia/ui/layout/PageFrame"
 
 const FILTERS = ["all", "active"] as const
 type Filter = (typeof FILTERS)[number]
@@ -27,7 +28,7 @@ export function GamesView() {
   }, [games, q, filter])
 
   return (
-    <main className="wrap-wide pb-[5.625rem] pt-[2.125rem]">
+    <PageFrame>
       <ToolHeader title={t("title")} sub={t("lead")} />
 
       <ToolBar note={t("count", { count: filtered.length })}>
@@ -58,6 +59,6 @@ export function GamesView() {
           ))}
         </div>
       )}
-    </main>
+    </PageFrame>
   )
 }

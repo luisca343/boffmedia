@@ -10,6 +10,7 @@ import { useGetEvents } from "@/hooks/events/useGetEvents"
 import { useGetLeaderboards } from "@/hooks/events/useGetLeaderboards"
 import { useFormat } from "@boffmedia/ui/useFormat"
 import { DISCORD } from "@/components/boffmedia/ui/landing/landing-data"
+import { PageFrame } from "@/components/boffmedia/ui/layout/PageFrame"
 
 const LINKS: { href: string; icon: IconName; key: "events" | "ranking" | "achievements" | "calendar" }[] = [
   { href: "/eventos", icon: "trophy", key: "events" },
@@ -44,7 +45,7 @@ export function CommunityView() {
   }, [leaderboards])
 
   return (
-    <main className="wrap-wide pb-[5.625rem] pt-[2.125rem]">
+    <PageFrame>
       <ToolHeader className="mb-6" title={t("title")} sub={t("lead")} />
 
       {/* Discord CTA */}
@@ -82,7 +83,7 @@ export function CommunityView() {
         <Panel
           title={t("events.title")}
           aside={
-            <Link href="/eventos" className="font-mono text-11 font-semibold uppercase tracking-caps text-accent no-underline hover:text-accent-bright">
+            <Link href="/eventos" className="-my-1.5 inline-block py-1.5 font-mono text-11 font-semibold uppercase tracking-caps text-accent no-underline hover:text-accent-bright focus-ring">
               {t("events.viewAll")}
             </Link>
           }
@@ -99,7 +100,7 @@ export function CommunityView() {
         <Panel
           title={t("players.title")}
           aside={
-            <Link href="/clasificacion" className="font-mono text-11 font-semibold uppercase tracking-caps text-accent no-underline hover:text-accent-bright">
+            <Link href="/clasificacion" className="-my-1.5 inline-block py-1.5 font-mono text-11 font-semibold uppercase tracking-caps text-accent no-underline hover:text-accent-bright focus-ring">
               {t("players.viewAll")}
             </Link>
           }
@@ -132,6 +133,6 @@ export function CommunityView() {
           )}
         </Panel>
       </div>
-    </main>
+    </PageFrame>
   )
 }

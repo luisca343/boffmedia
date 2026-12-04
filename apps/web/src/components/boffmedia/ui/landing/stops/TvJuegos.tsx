@@ -33,7 +33,7 @@ export function TvJuegos() {
             )}
           >
             <div className={cn("relative overflow-hidden bg-base-2", i === 0 ? "aspect-[16/7] max-[520px]:aspect-[16/9]" : "aspect-[4/3]")}>
-              {g.img ? (
+              {g.fit === "cover" ? (
                 <img
                   src={g.img}
                   alt={t(`${gameKeys[i]}.n`)}
@@ -41,8 +41,15 @@ export function TvJuegos() {
                   className="h-full w-full object-cover transition-transform duration-[600ms] ease-[cubic-bezier(0.16,1,0.3,1)] group-hover/game:scale-[1.06]"
                 />
               ) : (
-                <div className="relative grid h-full w-full min-h-[7.5rem] place-items-center outline-1 outline-dashed outline-line-2 [outline-offset:-6px] [background:repeating-linear-gradient(-45deg,var(--stripe)_0_10px,transparent_10px_20px)]">
-                  <span className="px-3.5 text-center font-mono text-12/[1.5] font-medium text-txt-muted">{t(`${gameKeys[i]}.n`)}</span>
+                // Logo art (transparent PNG): staged on a zone-lit backdrop so it
+                // reads as a cover, not a sticker on a flat panel.
+                <div className="absolute inset-0 [background:radial-gradient(70%_75%_at_50%_32%,rgba(var(--zr),var(--zg),var(--zb),0.24),transparent_72%),repeating-linear-gradient(-45deg,var(--stripe)_0_10px,transparent_10px_20px)]">
+                  <img
+                    src={g.img}
+                    alt={t(`${gameKeys[i]}.n`)}
+                    loading="lazy"
+                    className="absolute left-[8%] top-[5%] h-[64%] w-[84%] object-contain drop-shadow-[0_12px_22px_rgba(0,0,0,0.6)] transition-transform duration-[600ms] ease-[cubic-bezier(0.16,1,0.3,1)] group-hover/game:scale-[1.05]"
+                  />
                 </div>
               )}
               <span

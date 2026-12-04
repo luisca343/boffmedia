@@ -140,7 +140,10 @@
     "v3": {
       "home": "Home",
       "tools": "Tools",
+      "allTools": "All tools",
       "community": "Community",
+      "app": "App",
+      "allCommunity": "All of community",
       "search": "Search",
       "theme": "Toggle theme",
       "login": "Log in",
@@ -172,9 +175,9 @@
         }
       },
       "sections": {
-        "competition": "Competition",
+        "compete": "Compete",
         "participate": "Take part",
-        "play": "Play"
+        "talk": "Talk"
       },
       "items": {
         "games": "Games",
@@ -182,25 +185,42 @@
         "events": "Events",
         "raffles": "Raffles",
         "tournaments": "Tournaments",
-        "app": "Boffmedia App"
+        "achievements": "Achievements",
+        "calendar": "Calendar",
+        "forum": "Forum",
+        "discord": "Discord"
       },
       "footer": {
         "copyright": "© {year} Boffmedia",
-        "build": "Boffmedia Web",
-        "tagline": "Gaming community: tournaments, servers, competitive tools and a season that never stops.",
-        "explore": "Explore",
+        "tagline": "A Spanish-speaking Minecraft and Pokémon community: our own servers, ranked tournaments and competitive tools.",
         "community": "Community",
-        "system": "System",
         "events": "Events",
         "games": "Games",
         "tools": "Tools",
         "ranking": "Ranking",
         "raffles": "Raffles",
         "profile": "My profile",
-        "privacy": "Privacy",
-        "web": "Web",
         "discord": "Discord",
-        "app": "Download the app"
+        "boffmedia": "Boffmedia",
+        "hubPokemon": "Pokémon",
+        "hubMhwilds": "Monster Hunter Wilds",
+        "hubOther": "Other utilities",
+        "allTools": "All tools",
+        "tournaments": "Tournaments",
+        "forum": "Forum",
+        "changelog": "What's new",
+        "contact": "Contact",
+        "appTitle": "Boffmedia App",
+        "appDesc": "Install and update the server packs.",
+        "legal": "Legal",
+        "legalLinks": {
+          "privacy": "Privacy",
+          "cookies": "Cookies",
+          "terms": "Terms",
+          "cancellations": "Cancellations",
+          "returns": "Returns",
+          "refunds": "Refunds"
+        }
       }
     }
   }

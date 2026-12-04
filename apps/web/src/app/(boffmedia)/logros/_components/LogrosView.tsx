@@ -6,6 +6,7 @@ import { Button, Empty, ErrorState, SearchInput, Seg, Spinner, StatChip, ToolBar
 import { AchievementItem, type AchievementLike } from "@/components/boffmedia/ui/events"
 import { useGetAchievements } from "@/hooks/events/useGetAchievements"
 import { useFormat } from "@boffmedia/ui/useFormat"
+import { PageFrame } from "@/components/boffmedia/ui/layout/PageFrame"
 
 const FILTERS = ["all", "achievement", "medal"] as const
 type Filter = (typeof FILTERS)[number]
@@ -34,7 +35,7 @@ export function LogrosView() {
   const totalPoints = React.useMemo(() => list.reduce((n, a) => n + (a.points || 0), 0), [list])
 
   return (
-    <main className="wrap-wide pb-[5.625rem] pt-[2.125rem]">
+    <PageFrame>
       <ToolHeader
         title={t("title")}
         sub={t("lead")}
@@ -76,6 +77,6 @@ export function LogrosView() {
           ))}
         </div>
       )}
-    </main>
+    </PageFrame>
   )
 }

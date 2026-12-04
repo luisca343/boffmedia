@@ -165,6 +165,14 @@
   --rail-min: 4.5rem;
 }
 
+/* Phones get the navbar's own 20px gutter (`px-5`), not 40px: at 375 a 2.5rem
+   pad spent a fifth of the screen on margins and put page content 20px inside
+   the logo above it. Footer and landing used to patch this per call site with
+   `px-5 min-[640px]:px-10`, which also undid the larger pads below. */
+@media (max-width: 639.98px) {
+  :root { --wrap-pad: 1.25rem; }
+}
+
 @media (min-width: 1600px) {
   :root {
     --ui-scale: 109.375%;

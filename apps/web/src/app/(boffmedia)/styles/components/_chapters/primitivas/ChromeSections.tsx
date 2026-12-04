@@ -12,7 +12,7 @@ export function ChromeSections() {
         id="pie"
         kicker="Primitivas"
         title="Pie de página"
-        lead={<>El <code>Footer</code> del shell: cierre de emisión con rejilla de columnas y barra base con reloj en vivo. Se adapta al tema claro/oscuro con tokens — nada de grises fijos. Se descompone en dos piezas reutilizables: <code>FooterCol</code> (columna de enlaces con chevron revelado) y <code>FooterSocial</code> (cuadros sociales de corte diagonal).</>}
+        lead={<>El <code>Footer</code> del shell: cierre de emisión: marca con el bloque de la app, tres columnas (Herramientas, Comunidad, Boffmedia) y barra base con el copyright y los enlaces legales. Se adapta al tema claro/oscuro con tokens — nada de grises fijos. Se descompone en dos piezas reutilizables: <code>FooterCol</code> (columna de enlaces con chevron revelado) y <code>FooterSocial</code> (cuadros sociales de corte diagonal).</>}
       >
         <Sample title="Pie completo" code="<Footer>" col note={<>Ancho completo del shell; marca con sociales, columnas theme-aware y barra base con reloj vivo y ubicación.</>}>
           <div className="w-full border border-solid border-line overflow-hidden [&_footer]:!mt-0">

@@ -7,6 +7,7 @@ export function TvCP({
   side,
   title,
   lead,
+  aside,
   children,
 }: {
   id: string
@@ -14,6 +15,8 @@ export function TvCP({
   side: "l" | "r"
   title: React.ReactNode
   lead?: string
+  /** Extra content under the lead, in the title column (features, secondary links). */
+  aside?: React.ReactNode
   children: React.ReactNode
 }) {
   return (
@@ -55,6 +58,7 @@ export function TvCP({
           {lead && (
             <p className="max-w-[42ch] font-body text-16 font-normal leading-[1.62] text-txt-muted [text-wrap:pretty]">{lead}</p>
           )}
+          {aside}
         </div>
       </div>
       <div

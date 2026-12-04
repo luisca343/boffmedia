@@ -3,18 +3,42 @@
 import * as React from "react"
 import { useTranslations } from "next-intl"
 import { cn } from "@/lib/utils"
-import { Button, Chip } from "@boffmedia/ui"
+import Link from "next/link"
+import { Button, Icon, type IconName } from "@boffmedia/ui"
 import { TvCP } from "../TvCP"
 import { CTA_ROW, GLARE, HUD_FRAME, HudSweep, PRI_GLOW } from "../landing-shared"
 import { DISCORD, TV3_STATS_FLOOR } from "../landing-data"
 import { useSiteActivity, useSiteStats } from "@/hooks/community/useCommunity"
 import { useFormat } from "@boffmedia/ui/useFormat"
+import { findToolEntryById, getToolHref, isToolEntryVisible } from "@/data/games"
+import { useToolAccessView } from "@/components/boffmedia/ui/tools/ToolAccessProvider"
+
+interface Place {
+  key: "forum" | "raffles" | "achievements" | "calendar"
+  href: string
+  icon: IconName
+}
+
+/** Where the community actually lives. Sorteos follows its tool gate, like the nav. */
+function usePlaces(): Place[] {
+  const view = useToolAccessView()
+  return React.useMemo(() => {
+    const raffles = findToolEntryById("misc.sorteos")
+    return [
+      { key: "forum", href: "/foro", icon: "message" },
+      ...(raffles && isToolEntryVisible(raffles, view) ? [{ key: "raffles", href: getToolHref("otros", "sorteos"), icon: "gift" } as Place] : []),
+      { key: "achievements", href: "/logros", icon: "medal" },
+      { key: "calendar", href: "/calendario", icon: "calendar" },
+    ] as Place[]
+  }, [view])
+}
 
 export function TvComunidad() {
   const t = useTranslations("boffmedia.landing.comunidad")
   const { number: formatNumber } = useFormat()
   const { activity } = useSiteActivity(6)
   const { stats } = useSiteStats()
+  const places = usePlaces()
   // Real activity only. The four editorial lines that used to stand in here
   // named people who never did those things ("AxelCraft ganó un combate
   // ranked"), which is worse than an empty ticker — so an empty feed now says
@@ -50,32 +74,38 @@ export function TvComunidad() {
         )}
       >
         <HudSweep />
-        <div className="mb-[1.125rem] grid gap-2" aria-hidden="true">
-          {feed.length === 0 && (
-            <span className="flex items-center gap-2.5 border-l-2 border-solid border-l-line-2 bg-panel px-3 py-[0.5625rem] font-body text-13 font-medium leading-[1.3] text-txt-muted">
-              <i className="h-[0.4375rem] w-[0.4375rem] flex-none rounded-full bg-line-2" />
-              {t("feedEmpty")}
-            </span>
-          )}
-          {feed.map((f, i) => (
-            <span
-              key={i}
-              className={cn(
-                "flex items-center gap-2.5 border-l-2 border-solid bg-panel px-3 py-[0.5625rem] font-body text-13 font-medium leading-[1.3] text-txt",
-                f.ln,
-              )}
-              style={{ ["--i"]: i } as React.CSSProperties}
-            >
-              <i className={cn("h-[0.4375rem] w-[0.4375rem] flex-none rounded-full animate-[lv4-blink_2s_infinite] motion-reduce:animate-none", f.tp)} />
-              {f.t}
-            </span>
+        {feed.length > 0 && (
+          <ul className="m-0 mb-[1.125rem] grid list-none gap-2 p-0">
+            {feed.map((f, i) => (
+              <li
+                key={i}
+                className={cn(
+                  "flex items-center gap-2.5 border-l-2 border-solid bg-panel px-3 py-[0.5625rem] font-body text-13 font-medium leading-[1.3] text-txt",
+                  f.ln,
+                )}
+              >
+                <i className={cn("h-[0.4375rem] w-[0.4375rem] flex-none rounded-full", f.tp)} aria-hidden="true" />
+                {f.t}
+              </li>
+            ))}
+          </ul>
+        )}
+        <ul className="m-0 mb-[1.25rem] grid list-none grid-cols-2 gap-2 p-0 max-[420px]:grid-cols-1">
+          {places.map((p) => (
+            <li key={p.key} className="[&:last-child:nth-child(odd)]:col-span-full">
+              <Link
+                href={p.href}
+                className="group/place flex h-full items-start gap-3 border border-solid border-line bg-panel px-3.5 py-3 no-underline transition-[background,border-color] duration-[140ms] cut-tag cut-tag-edge [--cut-line:var(--line)] [--cut-tag:8px] hover:border-[rgba(var(--zr),var(--zg),var(--zb),0.55)] hover:bg-panel-2 focus-edge"
+              >
+                <Icon name={p.icon} size={18} className="mt-px flex-none text-[rgba(var(--zr),var(--zg),var(--zb),1)] transition-colors duration-[260ms]" />
+                <span className="flex min-w-0 flex-col gap-1">
+                  <b className="font-display text-15 font-bold uppercase leading-none tracking-text text-txt">{t(`places.${p.key}.n`)}</b>
+                  <small className="font-body text-12 leading-[1.4] text-txt-muted">{t(`places.${p.key}.d`)}</small>
+                </span>
+              </Link>
+            </li>
           ))}
-        </div>
-        <div className="mb-[1.125rem] flex flex-wrap gap-2">
-          <Chip>{t("chipForum")}</Chip>
-          <Chip>{t("chipSorteos")}</Chip>
-          <Chip>{t("chipTeams")}</Chip>
-        </div>
+        </ul>
         <div className={CTA_ROW}>
           <Button variant="pri" iconRight="arrow" href="/community" className={PRI_GLOW}>
             {t("ctaJoin")}

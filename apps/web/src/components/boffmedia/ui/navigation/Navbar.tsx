@@ -7,13 +7,13 @@ import Image from "next/image"
 import { usePathname } from "next/navigation"
 import { useTranslations } from "next-intl"
 import { cn } from "@/lib/utils"
-import { IconButton } from "@boffmedia/ui"
+import { Icon, IconButton } from "@boffmedia/ui"
 import { NavDropdown } from "./NavDropdown"
 import { LangSwitcher } from "./LangSwitcher"
 import { NotifBell } from "./NotifBell"
 import { MobileNav } from "./MobileNav"
 import { AccountNav } from "./AccountNav"
-import { PRIMARY_NAV, buildToolsSections, buildComunidadSections } from "./nav-data"
+import { PRIMARY_NAV, buildToolsSections, buildComunidadSections, isNavEntryActive } from "./nav-data"
 import { useToolAccessView } from "@/components/boffmedia/ui/tools/ToolAccessProvider"
 import { ChangelogLink } from "./ChangelogLink"
 
@@ -39,7 +39,6 @@ function useTheme() {
 
 export function Navbar() {
   const pathname = usePathname() || "/"
-  const seg = "/" + (pathname.split("/").filter(Boolean)[0] || "")
   const { theme, toggle } = useTheme()
   const t = useTranslations()
   const tNav = useTranslations("nav.v3")
@@ -51,15 +50,15 @@ export function Navbar() {
     <nav className="sticky top-0 z-50 flex h-[var(--nav-h)] items-center gap-4 border-b border-line bg-base px-5 transition-[background,border-color] duration-[260ms] min-[640px]:px-10 min-[1120px]:gap-7">
       <Link
         href="/"
-        className="mr-0 flex shrink-0 items-center gap-[0.6875rem] font-display text-22 font-extrabold italic uppercase leading-none text-txt no-underline min-[1120px]:mr-[0.875rem]"
+        className="mr-0 flex shrink-0 min-[900px]:mr-2 items-center gap-[0.6875rem] font-display text-22 font-extrabold italic uppercase leading-none text-txt no-underline min-[1120px]:mr-[0.875rem]"
       >
         <Image src={staticAsset(ASSET.boffmedia.brand, 'boff-logo.webp')} alt="" width={27} height={27} className="h-[1.6875rem] w-[1.6875rem] object-contain" />
         <span>Boff<b className="text-accent">media</b></span>
       </Link>
 
-      <div className="hidden h-full items-stretch gap-[1.625rem] min-[1120px]:flex">
+      <div className="hidden h-full items-stretch gap-6 min-[900px]:flex min-[1280px]:gap-[1.625rem]">
         {PRIMARY_NAV.map((n) => {
-          const on = n.route === "/" ? pathname === "/" : seg === n.route
+          const on = isNavEntryActive(n, pathname)
           if (n.menu) {
             return (
               <NavDropdown
@@ -67,6 +66,7 @@ export function Navbar() {
                 label={tNav(n.labelKey)}
                 href={n.route}
                 active={on}
+                layout={n.menu === "tools" ? "rail" : "columns"}
                 sections={n.menu === "tools" ? toolsSections : comunidadSections}
               />
             )
@@ -75,11 +75,13 @@ export function Navbar() {
             <Link
               key={n.route}
               href={n.route}
+              aria-current={on ? (pathname === n.route ? "page" : "true") : undefined}
               className={cn(
-                "flex items-center border-y-[3px] border-transparent font-display text-16 font-bold uppercase leading-none tracking-caps no-underline transition-colors duration-[140ms]",
+                "flex items-center gap-1.5 border-y-[3px] border-transparent font-display text-16 font-bold uppercase leading-none tracking-caps no-underline transition-colors duration-[140ms]",
                 on ? "border-b-accent text-txt" : "text-txt-muted hover:text-txt",
               )}
             >
+              {n.icon && <Icon name={n.icon} size={15} className={on ? "text-accent" : "text-txt-dim"} />}
               {tNav(n.labelKey)}
             </Link>
           )

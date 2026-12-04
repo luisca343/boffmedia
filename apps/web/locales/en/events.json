@@ -226,7 +226,6 @@
     }
   },
   "sugerir": {
-    "kicker": "Community",
     "title": "Suggest an event",
     "lead": "Got an idea for an event? Tell us about it and, if it fits, we might make it happen.",
     "type": {

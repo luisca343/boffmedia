@@ -4,7 +4,6 @@ import { useTranslations } from "next-intl"
 import { Button } from "@boffmedia/ui"
 import { TvCP } from "../TvCP"
 import { CTA_ROW, PRI_GLOW } from "../landing-shared"
-import { TV3_FEATS } from "../landing-data"
 
 export function TvSmartRotom() {
   const t = useTranslations("boffmedia.landing.smartrotom")
@@ -16,8 +15,31 @@ export function TvSmartRotom() {
       side="r"
       title={t.rich("title", { em: (chunks) => <em>{chunks}</em> })}
       lead={t("lead")}
+      aside={
+        <>
+          {/* The features sit with the copy they explain; the demo gets its column to itself. */}
+          <ul className="m-0 mt-5 grid max-w-[34rem] list-none grid-cols-2 gap-x-6 gap-y-4 p-0 max-[520px]:grid-cols-1">
+            {featKeys.map((fk) => (
+              <li key={fk} className="border-l-2 border-solid border-[rgba(var(--zr),var(--zg),var(--zb),0.7)] pl-3 transition-[border-color] duration-[260ms]">
+                <b className="block font-display text-15 font-bold uppercase leading-none tracking-text text-txt">{t(fk)}</b>
+                <span className="mt-1.5 block font-body text-13 leading-[1.45] text-txt-muted">{t(`${fk}Desc`)}</span>
+              </li>
+            ))}
+          </ul>
+          <div className={CTA_ROW}>
+            {/* "Ver SmartRotom" goes to SmartRotom. It used to land on /herramientas,
+                which is a different product entirely. */}
+            <Button variant="pri" iconRight="arrow" href="/smartrotom" className={PRI_GLOW}>
+              {t("ctaView")}
+            </Button>
+            <Button href="/smartrotom/guias" variant="ghost" className="border border-line">
+              {t("ctaGuides")}
+            </Button>
+          </div>
+        </>
+      }
     >
-      <div className="relative grid justify-items-start gap-[1.375rem] max-[980px]:justify-items-center max-[980px]:text-center">
+      <div className="relative grid place-items-center">
         <video
           data-tilt-fx
           autoPlay
@@ -30,28 +52,6 @@ export function TvSmartRotom() {
         >
           <source src={staticAsset(ASSET.boffmedia.img, 'rotom_demo3.webm')} type="video/webm" />
         </video>
-        <div className="relative z-[2] flex flex-wrap gap-x-[1.125rem] gap-y-2.5 max-[980px]:justify-center">
-          {featKeys.map((fk) => (
-            <span
-              key={fk}
-              className="inline-flex items-center gap-[0.5625rem] font-body text-14 font-medium leading-[1.3] text-txt max-[980px]:justify-center"
-            >
-              <i
-                className="h-2 w-2 flex-none rotate-45 bg-[rgba(var(--zr),var(--zg),var(--zb),1)] shadow-[0_0_10px_rgba(var(--zr),var(--zg),var(--zb),0.6)] transition-[background] duration-[260ms] ease-linear"
-                aria-hidden="true"
-              />
-              {t(fk)}
-            </span>
-          ))}
-        </div>
-      </div>
-      <div className={CTA_ROW}>
-        {/* "Ver SmartRotom" goes to SmartRotom. It used to land on /herramientas,
-            which is a different product entirely. */}
-        <Button variant="pri" iconRight="arrow" href="/smartrotom" className={PRI_GLOW}>
-          {t("ctaView")}
-        </Button>
-        <Button icon="bell">{t("ctaNotify")}</Button>
       </div>
     </TvCP>
   )

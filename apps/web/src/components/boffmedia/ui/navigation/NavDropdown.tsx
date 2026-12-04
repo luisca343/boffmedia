@@ -7,31 +7,79 @@ import { cn } from "@/lib/utils"
 import { Icon, ToolIcon } from "@boffmedia/ui"
 import type { NavSection, NavItem } from "./nav-data"
 
-function DropItems({ items }: { items: NavItem[] }) {
+const ITEM_CLS =
+  "group/item flex items-center gap-[0.6875rem] px-4 py-2 font-body text-14 font-medium leading-[1.2] text-txt-muted no-underline transition-colors duration-[140ms] animate-[bm-nd-item_0.16s_both] motion-reduce:animate-none hover:bg-accent-soft hover:text-txt focus-visible:bg-accent-soft focus-visible:text-txt focus-visible:outline-none"
+
+function DropItems({ items, onNavigate }: { items: NavItem[]; onNavigate?: () => void }) {
   return (
     <div className="flex flex-col">
-      {items.map((it, i) => (
-        <Link
-          key={it.href}
-          href={it.href}
-          role="menuitem"
-          style={{ animationDelay: `${i * 22}ms` }}
-          className="group/item flex items-center gap-[0.6875rem] px-4 py-2 font-body text-14 font-medium leading-[1.2] text-txt-muted no-underline transition-colors duration-[140ms] animate-[bm-nd-item_0.16s_both] motion-reduce:animate-none hover:bg-accent-soft hover:text-txt focus-visible:bg-accent-soft focus-visible:text-txt focus-visible:outline-none"
-        >
-          <ToolIcon
-            name={it.icon || "wrench"}
-            src={it.iconSrc}
-            size={15}
-            className="shrink-0 text-txt-dim transition-colors duration-[140ms] group-hover/item:text-accent"
-          />
-          <span className="flex-1">{it.label}</span>
-          <Icon
-            name="chevronRight"
-            size={12}
-            className="shrink-0 opacity-0 transition-all duration-[140ms] group-hover/item:translate-x-0.5 group-hover/item:text-accent group-hover/item:opacity-100"
-          />
-        </Link>
-      ))}
+      {items.map((it, i) => {
+        const inner = (
+          <>
+            <ToolIcon
+              name={it.icon || "wrench"}
+              src={it.iconSrc}
+              size={15}
+              className="shrink-0 text-txt-dim transition-colors duration-[140ms] group-hover/item:text-accent"
+            />
+            <span className="flex-1">{it.label}</span>
+            <Icon
+              name={it.external ? "external" : "chevronRight"}
+              size={12}
+              className={cn(
+                "shrink-0 transition-[opacity,transform,color] duration-[140ms] group-hover/item:text-accent group-hover/item:opacity-100",
+                it.external ? "opacity-60" : "opacity-0 group-hover/item:translate-x-0.5",
+              )}
+            />
+          </>
+        )
+        const style = { animationDelay: `${i * 22}ms` }
+        return it.external ? (
+          <a key={it.href} href={it.href} target="_blank" rel="noopener noreferrer" role="menuitem" style={style} className={ITEM_CLS} onClick={onNavigate}>
+            {inner}
+          </a>
+        ) : (
+          <Link key={it.href} href={it.href} role="menuitem" style={style} className={ITEM_CLS} onClick={onNavigate}>
+            {inner}
+          </Link>
+        )
+      })}
+    </div>
+  )
+}
+
+/**
+ * Comunidad's shape: a few short groups side by side in one panel. The rail +
+ * sheet split exists for the tools menu, where one game can hold a dozen tools;
+ * for three groups of two to four links it only added a second hover.
+ */
+function DropColumns({ sections, href, onNavigate }: { sections: NavSection[]; href: string; onNavigate: () => void }) {
+  const tNav = useTranslations("nav.v3")
+  return (
+    <div className="flex flex-col">
+      <div className="flex px-1.5 pb-2 pt-2.5">
+        {sections.map((s) => (
+          <div key={s.title} className="w-[12.5rem]">
+            <Link
+              href={s.href}
+              onClick={onNavigate}
+              className="group/cat flex items-center gap-1.5 px-4 pb-1 pt-2 font-mono text-10 font-semibold uppercase leading-none tracking-caps-wide text-txt-muted no-underline transition-colors duration-[140ms] hover:text-accent"
+            >
+              <span className="flex-1">{s.title}</span>
+            </Link>
+            <DropItems items={s.items} onNavigate={onNavigate} />
+          </div>
+        ))}
+      </div>
+      <Link
+        href={href}
+        role="menuitem"
+        onClick={onNavigate}
+        className="group/all flex items-center gap-2 border-t border-line px-5 py-3 font-display text-13 font-bold uppercase leading-none tracking-caps text-txt-muted no-underline transition-colors duration-[140ms] hover:text-txt focus-visible:text-txt"
+      >
+        {tNav("allCommunity")}
+        <Icon name="arrow" size={13} className="text-accent transition-transform duration-[140ms] group-hover/all:translate-x-0.5" />
+      </Link>
     </div>
   )
 }
@@ -57,7 +105,7 @@ function DropSheet({ sec }: { sec: NavSection }) {
                     <Icon
                       name="chevronRight"
                       size={11}
-                      className="opacity-0 transition-all duration-[140ms] group-hover/cat:translate-x-0.5 group-hover/cat:opacity-100"
+                      className="opacity-0 transition-[opacity,transform] duration-[140ms] group-hover/cat:translate-x-0.5 group-hover/cat:opacity-100"
                     />
                   </Link>
                 ) : (
@@ -81,12 +129,16 @@ export interface NavDropdownProps {
   href: string
   active?: boolean
   sections: NavSection[]
-  onNavigate?: () => void
+  /**
+   * `rail`: games on the left, the hovered game's tools on the right (tools).
+   * `columns`: every section side by side in one panel (Comunidad).
+   */
+  layout?: "rail" | "columns"
   /** Force the panel open and keep it open — for the design-system showcase. */
   demoOpen?: boolean
 }
 
-export function NavDropdown({ label, href, active, sections, demoOpen }: NavDropdownProps) {
+export function NavDropdown({ label, href, active, sections, layout = "rail", demoOpen }: NavDropdownProps) {
   const tNav = useTranslations("nav.v3")
   const [open, setOpen] = React.useState(!!demoOpen)
   const [hovSec, setHovSec] = React.useState(0)
@@ -112,6 +164,7 @@ export function NavDropdown({ label, href, active, sections, demoOpen }: NavDrop
           href={href}
           aria-haspopup="menu"
           aria-expanded={open}
+          aria-current={active ? "true" : undefined}
           onClick={() => setOpen(false)}
           onKeyDown={(e) => { if (e.key === "ArrowDown") { e.preventDefault(); setOpen(true) } }}
           className={cn(
@@ -124,7 +177,7 @@ export function NavDropdown({ label, href, active, sections, demoOpen }: NavDrop
           <Icon
             name="chevronDown"
             size={13}
-            className={cn("transition-all duration-[140ms]", open ? "rotate-180 text-accent opacity-100" : "opacity-50")}
+            className={cn("transition-[opacity,transform,color] duration-[140ms]", open ? "rotate-180 text-accent opacity-100" : "opacity-50")}
           />
         </Link>
       )}
@@ -138,7 +191,11 @@ export function NavDropdown({ label, href, active, sections, demoOpen }: NavDrop
             demoOpen ? "relative" : "absolute left-[-1.125rem] top-full",
           )}
         >
-          <div className="flex w-[11rem] flex-col gap-0.5 border-r border-line bg-panel-2 py-2.5 px-2" role="none">
+          {layout === "columns" ? (
+            <DropColumns sections={sections} href={href} onNavigate={() => { if (!demoOpen) setOpen(false) }} />
+          ) : (
+          <>
+          <div className="flex w-[14.5rem] flex-col gap-0.5 border-r border-line bg-panel-2 py-2.5 px-2" role="none">
             {sections.map((s, i) => {
               const hueStyle = s.hue != null ? ({ ["--ghue" as string]: String(s.hue) } as React.CSSProperties) : undefined
               return (
@@ -167,6 +224,8 @@ export function NavDropdown({ label, href, active, sections, demoOpen }: NavDrop
             })}
           </div>
           <DropSheet sec={sec} />
+          </>
+          )}
         </div>
       )}
     </span>

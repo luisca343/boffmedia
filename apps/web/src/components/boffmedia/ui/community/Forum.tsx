@@ -118,9 +118,9 @@ export function CategoryTile({ cat, onOpen, now }: { cat: ForumCategoryLike; onO
       }}
       role="button"
       tabIndex={0}
-      className="grid cursor-pointer grid-cols-[3.5rem_1fr_auto] items-center gap-[1.125rem] border border-solid border-line border-l-4 border-l-[hsl(var(--chue)_72%_55%)] bg-panel px-[1.375rem] py-[1.125rem] text-left transition-[border-color,background] duration-[140ms] cut-corner cut-corner-edge hover:[--cut-line:var(--accent-line)] hover:border-accent-line hover:border-l-accent hover:bg-panel-2"
+      className="grid cursor-pointer grid-cols-[3.5rem_1fr_auto] items-center gap-[1.125rem] border border-solid border-line border-l-4 border-l-[hsl(var(--chue)_72%_55%)] bg-panel px-[1.375rem] py-[1.125rem] max-[519px]:grid-cols-[2.75rem_1fr] max-[519px]:gap-x-3.5 max-[519px]:gap-y-3 max-[519px]:px-4 text-left transition-[border-color,background] duration-[140ms] cut-corner cut-corner-edge hover:[--cut-line:var(--accent-line)] hover:border-accent-line hover:border-l-accent hover:bg-panel-2"
     >
-      <span className="grid h-14 w-14 flex-none place-items-center border border-solid border-[color-mix(in_srgb,hsl(var(--chue)_70%_50%)_42%,var(--line-2))] bg-[color-mix(in_srgb,hsl(var(--chue)_70%_50%)_14%,var(--panel-2))] text-[hsl(var(--chue)_78%_64%)] cut-seal cut-seal-edge [--cut-line:color-mix(in_srgb,hsl(var(--chue)_70%_50%)_42%,var(--line-2))] [--cut:10px]">
+      <span className="grid h-14 w-14 flex-none place-items-center self-start max-[519px]:h-11 max-[519px]:w-11 min-[520px]:self-center border border-solid border-[color-mix(in_srgb,hsl(var(--chue)_70%_50%)_42%,var(--line-2))] bg-[color-mix(in_srgb,hsl(var(--chue)_70%_50%)_14%,var(--panel-2))] text-[hsl(var(--chue)_78%_64%)] cut-seal cut-seal-edge [--cut-line:color-mix(in_srgb,hsl(var(--chue)_70%_50%)_42%,var(--line-2))] [--cut:10px]">
         <Icon name={cat.icon} size={24} />
       </span>
       <div>
@@ -130,7 +130,8 @@ export function CategoryTile({ cat, onOpen, now }: { cat: ForumCategoryLike; onO
         </h3>
         <p className="mt-[0.4375rem] text-14/[1.5] text-txt-muted">{cat.description}</p>
       </div>
-      <div className="flex flex-none items-center gap-[1.375rem]">
+      {/* On phones the counts sit under the description: beside it they pushed the row off-screen at 320. */}
+      <div className="flex flex-none items-center gap-[1.375rem] max-[519px]:col-start-2 max-[519px]:flex-wrap max-[519px]:gap-y-3">
         <span className="text-center">
           <b className="block font-display text-24/none font-extrabold italic text-txt">{cat.threads}</b>
           <span className="mt-[0.3125rem] block font-mono text-9/none font-medium uppercase tracking-caps text-txt-muted">{t("threads")}</span>

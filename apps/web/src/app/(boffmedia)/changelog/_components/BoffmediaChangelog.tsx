@@ -6,6 +6,7 @@ import type { ChangelogListEntity } from "@boffmedia/shared"
 import { Button, ChangelogFeed, Empty, ErrorState, Spinner, ToolHeader } from "@boffmedia/ui"
 import { ChangelogService, type ChangelogLocale } from "@/services/api/boffmedia/changelogService"
 import { useBoffSession } from "@/services/useBoffSession"
+import { PageFrame } from "@/components/boffmedia/ui/layout/PageFrame"
 
 export function BoffmediaChangelog() {
   const t = useTranslations("changelog")
@@ -56,7 +57,7 @@ export function BoffmediaChangelog() {
   }, [result, status])
 
   return (
-    <main className="wrap-wide pb-[5.625rem] pt-[2.125rem]">
+    <PageFrame>
       <ToolHeader className="mb-6" title={t("title")} sub={t("description")} />
 
       {loading && (
@@ -97,6 +98,6 @@ export function BoffmediaChangelog() {
           }))}
         />
       )}
-    </main>
+    </PageFrame>
   )
 }

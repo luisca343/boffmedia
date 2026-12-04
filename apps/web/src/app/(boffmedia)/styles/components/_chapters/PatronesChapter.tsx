@@ -3,6 +3,29 @@
 import { Sample, Section } from "../showcase-shared"
 import { Avatar, Badge, Button, CodeBlock, DataList, Empty, ErrorState, IconButton, Input, Panel, Ph, Progress, Rank, RankRow, SearchInput, LoadingState, Seg, Select, Skeleton, SkeletonCards, SkeletonList, SkeletonLines, StatChip, Stats, Table, Third, ToolBar, ToolBarSpacer, ToolBarDivider, ToolHeader, ToolSeal, ToolTitle, ToolStrip, BackLink, SectionBar } from "@boffmedia/ui"
 
+/** Page patterns for the "Patrones de página" section. The routes are real
+ *  examples of each pattern, so the list doubles as a migration checklist. */
+const PAGE_PATTERNS = [
+  {
+    name: "Índice",
+    top: "header" as const,
+    code: "<PageFrame> + <ToolHeader>",
+    note: <>Listas y tableros: /eventos, /torneos, /foro, /app, /contacto, legal. Título en <code>ToolHeader</code> (una sola talla), después <code>ToolBar</code> y el contenido.</>,
+  },
+  {
+    name: "Hub",
+    top: "hero" as const,
+    code: "VideoHero | CategoryLanding",
+    note: <>La puerta de una sección, con arte: /herramientas, /pokemon. El hero ocupa todo el ancho; su texto y el contenido van en <code>wrap-wide</code>.</>,
+  },
+  {
+    name: "Detalle",
+    top: "banner" as const,
+    code: "EventBanner | GameHero | ProfileHero",
+    note: <>Una sola cosa: /eventos/[id], /juegos/[id], /u/[handle]. Banner propio y contenido en <code>wrap-wide</code>.</>,
+  },
+]
+
 export function PatronesChapter() {
 
   return (
@@ -133,6 +156,35 @@ export function PatronesChapter() {
                 <ToolSeal icon="sword" hue="hsl(152 58% 56%)" />
                 <ToolTitle title="Armería" sub="Monster Hunter Wilds" />
               </Sample>
+            </Section>
+
+            <Section
+              id="paginas"
+              kicker="Patrones"
+              title="Patrones de página"
+              lead={<>Tres formas de página que comparten <strong>un solo borde</strong> (<code>wrap-wide</code>) y se distinguen por su parte de arriba. El margen lateral es un token: 20px en móvil (el mismo del navbar), 40px en escritorio y más en pantallas grandes. Una página con prosa limita la medida de su columna de texto, nunca el marco.</>}
+            >
+              <div className="grid gap-4 min-[900px]:grid-cols-3">
+                {PAGE_PATTERNS.map((p) => (
+                  <Sample key={p.name} title={p.name} code={p.code} col note={p.note}>
+                    <div aria-hidden="true" className="grid w-full gap-1.5 border border-solid border-line bg-base p-2.5">
+                      {p.top === "hero" ? (
+                        <div className="-mx-2.5 -mt-2.5 mb-1 h-16 bg-[linear-gradient(120deg,var(--accent-soft),var(--panel-2))]" />
+                      ) : p.top === "banner" ? (
+                        <div className="h-12 border-l-4 border-solid border-accent bg-panel-2" />
+                      ) : (
+                        <div className="grid gap-1 border-b border-solid border-line pb-2">
+                          <span className="h-3.5 w-2/5 bg-txt/80" />
+                          <span className="h-1.5 w-3/5 bg-txt-dim/60" />
+                        </div>
+                      )}
+                      {Array.from({ length: 3 }, (_, i) => (
+                        <span key={i} className="h-4 bg-panel-2" />
+                      ))}
+                    </div>
+                  </Sample>
+                ))}
+              </div>
             </Section>
 
             <Section

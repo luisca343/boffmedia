@@ -7,6 +7,7 @@ import { Button, Empty, ErrorState, IconButton, Pagination, SearchInput, Seg, Sp
 import { useGetLeaderboards } from "@/hooks/events/useGetLeaderboards"
 import { useFormat } from "@boffmedia/ui/useFormat"
 import { LeaderRow, type LeaderRowData, type SortKey } from "./LeaderRow"
+import { PageFrame } from "@/components/boffmedia/ui/layout/PageFrame"
 
 const PER_PAGE = 12
 
@@ -45,7 +46,7 @@ export function LeaderboardView() {
   const labels = { points: t("sort.points"), medals: t("sort.medals"), achievements: t("sort.achievements") }
 
   return (
-    <main className="wrap-wide pb-[5.625rem] pt-[2.125rem]">
+    <PageFrame>
       <ToolHeader
         title={t("title")}
         sub={t("lead")}
@@ -108,6 +109,6 @@ export function LeaderboardView() {
           )}
         </>
       )}
-    </main>
+    </PageFrame>
   )
 }

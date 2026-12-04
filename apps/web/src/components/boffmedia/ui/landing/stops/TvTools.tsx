@@ -36,14 +36,15 @@ export function TvTools() {
           </span>
         </div>
         <div className="grid grid-cols-[repeat(auto-fit,minmax(15rem,1fr))] gap-px bg-line max-[520px]:grid-cols-1">
-          {tools.map((tool) => (
+          {tools.map((tool, i) => (
             <Link
               href={tool.href}
               key={tool.ix}
               data-glare
               data-tilt-fx
               className={cn(
-                "group/mod relative flex items-start gap-3.5 overflow-hidden bg-panel px-4 pb-[1.125rem] pt-4 no-underline transition-[background] duration-[260ms] ease-[cubic-bezier(0.2,0.7,0.3,1)] hover:bg-panel-2",
+                // An odd last tile spans the row instead of leaving an empty cell.
+                "group/mod relative flex items-start gap-3.5 [&:last-child:nth-child(odd)]:col-span-full overflow-hidden bg-panel px-4 pb-[1.125rem] pt-4 no-underline transition-[background] duration-[260ms] ease-[cubic-bezier(0.2,0.7,0.3,1)] hover:bg-panel-2",
                 GLARE,
               )}
             >
@@ -53,7 +54,8 @@ export function TvTools() {
               <span className="flex min-w-0 flex-col gap-[0.3125rem]">
                 <span className="flex items-baseline gap-2">
                   <i className="font-mono text-11 font-bold not-italic leading-none text-[rgba(var(--zr),var(--zg),var(--zb),1)]">
-                    {tool.ix}
+                    {/* By position: the catalogue ids skip tools this viewer cannot see. */}
+                    {String(i + 1).padStart(2, "0")}
                   </i>
                   <b className="font-display text-16 font-bold uppercase leading-none tracking-text text-txt">{tool.tk ? t(`${tool.tk}.n`) : tool.n}</b>
                 </span>

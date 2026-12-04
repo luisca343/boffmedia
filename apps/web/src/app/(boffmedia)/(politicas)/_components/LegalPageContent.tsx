@@ -401,7 +401,6 @@ export function LegalPageContent({ page }: { page: LegalPage }) {
 
   return (
     <LegalDoc
-      kicker={t("kicker")}
       title={t("title")}
       lead={t("lead")}
       updated={updated}

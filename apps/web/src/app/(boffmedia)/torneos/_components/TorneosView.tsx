@@ -9,6 +9,7 @@ import { DkSeg } from "@/components/boffmedia/ui/tools/datakit"
 import { TnFormatBadge } from "@/components/boffmedia/ui/tournaments"
 import { useTournaments } from "@/hooks/tournaments/useTournaments"
 import type { TournamentSummaryApi } from "@/services/api/boffmedia/tournamentsService"
+import { PageFrame } from "@/components/boffmedia/ui/layout/PageFrame"
 
 type Filter = "all" | "live" | "registration" | "completed"
 
@@ -40,7 +41,7 @@ export function TorneosView() {
   }, [tournaments, filter, query])
 
   return (
-    <main className="wrap-wide py-10">
+    <PageFrame>
       <ToolHeader title={t("listing.title")} sub={t("listing.subtitle")} />
 
       <ToolBar>
@@ -82,7 +83,7 @@ export function TorneosView() {
           ))}
         </div>
       )}
-    </main>
+    </PageFrame>
   )
 }
 

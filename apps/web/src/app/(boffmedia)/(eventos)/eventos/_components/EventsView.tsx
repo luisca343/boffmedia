@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl"
 import { Button, Empty, ErrorState, SearchInput, Seg, Spinner, ToolBar, ToolHeader } from "@boffmedia/ui"
 import { useEventsPaged } from "@/hooks/events/useGetEvents"
 import { EventCard, eventStatus, type EventLike, type EventStatus } from "@/components/boffmedia/ui/events"
+import { PageFrame } from "@/components/boffmedia/ui/layout/PageFrame"
 
 const FILTERS = ["all", "active", "upcoming", "completed"] as const
 type Filter = (typeof FILTERS)[number]
@@ -40,7 +41,7 @@ export function EventsView() {
   }, [events, q, filter])
 
   return (
-    <main className="wrap-wide pb-[5.625rem] pt-[2.125rem]">
+    <PageFrame>
       <ToolHeader title={t("title")} sub={t("lead")} />
 
       <ToolBar note={t("count", { count: sorted.length })}>
@@ -83,6 +84,6 @@ export function EventsView() {
           )}
         </>
       )}
-    </main>
+    </PageFrame>
   )
 }

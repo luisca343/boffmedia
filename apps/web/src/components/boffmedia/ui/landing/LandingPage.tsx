@@ -84,7 +84,7 @@ export function LandingPage() {
           >
             <i className="block h-3 w-3 rounded-full bg-[rgba(var(--zr),var(--zg),var(--zb),1)] shadow-[0_0_0_5px_rgba(var(--zr),var(--zg),var(--zb),0.16),0_0_22px_4px_rgba(var(--zr),var(--zg),var(--zb),0.8)]" />
           </span>
-          <div className="wrap relative z-[3] px-5 min-[640px]:px-10">
+          <div className="wrap relative z-[3]">
             <TvTools />
             <TvSmartRotom />
             <TvTorneos />

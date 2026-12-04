@@ -7,22 +7,41 @@ import { cn } from "@/lib/utils"
 import { Icon, IconButton, ToolIcon } from "@boffmedia/ui"
 import { LangSwitcher } from "./LangSwitcher"
 import { MobileAccount } from "./AccountNav"
-import { PRIMARY_NAV, buildToolsSections, buildComunidadSections, type NavSection } from "./nav-data"
+import { PRIMARY_NAV, buildToolsSections, buildComunidadSections, isNavEntryActive, type NavItem, type NavSection } from "./nav-data"
 import { useToolAccessView } from "@/components/boffmedia/ui/tools/ToolAccessProvider"
 import { ChangelogLink } from "./ChangelogLink"
 
-function sectionItems(sections: NavSection[]) {
-  return sections.map((s) => ({
-    title: s.title,
-    href: s.href,
-    hue: s.hue,
-    items: s.groups ? s.groups.flatMap((g) => g.items) : s.items,
-  }))
+function MobileItem({ it, onNavigate }: { it: NavItem; onNavigate: () => void }) {
+  const cls =
+    "flex items-center gap-2.5 px-1 py-2.5 font-body text-15 font-medium leading-none text-txt-muted no-underline transition-colors duration-[140ms] hover:text-txt"
+  const inner = (
+    <>
+      <ToolIcon name={it.icon || "wrench"} src={it.iconSrc} size={15} className="shrink-0 text-txt-dim" />
+      <span className="flex-1">{it.label}</span>
+      {it.external && <Icon name="external" size={12} className="shrink-0 text-txt-dim" />}
+    </>
+  )
+  return it.external ? (
+    <a href={it.href} target="_blank" rel="noopener noreferrer" onClick={onNavigate} className={cls}>
+      {inner}
+    </a>
+  ) : (
+    <Link href={it.href} onClick={onNavigate} className={cls}>
+      {inner}
+    </Link>
+  )
 }
 
-function NavAccordion({ label, sections, onNavigate }: { label: string; sections: NavSection[]; onNavigate: () => void }) {
+const SUBHEAD =
+  "flex items-center gap-2 px-1 pb-1 pt-3 font-mono text-10 font-semibold uppercase leading-none tracking-caps-wide no-underline"
+
+/**
+ * Groups keep their labels here too. Flattening them left "Panel", "Cartas",
+ * "Combates" and "Tracker" under "Pokémon" with nothing saying which belong to
+ * TCG Pocket and which to the competitive tools.
+ */
+function NavAccordion({ label, active, hub, sections, onNavigate }: { label: string; active: boolean; hub: { href: string; label: string }; sections: NavSection[]; onNavigate: () => void }) {
   const [open, setOpen] = React.useState(false)
-  const groups = sectionItems(sections)
 
   return (
     <div className="border-b border-line">
@@ -30,7 +49,10 @@ function NavAccordion({ label, sections, onNavigate }: { label: string; sections
         type="button"
         onClick={() => setOpen((o) => !o)}
         aria-expanded={open}
-        className="flex w-full items-center justify-between py-3.5 font-display text-18 font-bold uppercase leading-none tracking-display text-txt"
+        className={cn(
+          "flex w-full items-center justify-between py-3.5 font-display text-18 font-bold uppercase leading-none tracking-display",
+          active ? "text-accent" : "text-txt",
+        )}
       >
         {label}
         <Icon
@@ -41,27 +63,42 @@ function NavAccordion({ label, sections, onNavigate }: { label: string; sections
       </button>
       {open && (
         <div className="pb-3">
-          {groups.map((g) => (
-            <div key={g.title} className="mb-1.5">
+          <Link
+            href={hub.href}
+            onClick={onNavigate}
+            className="mb-1 flex items-center gap-2 px-1 py-2 font-display text-14 font-bold uppercase leading-none tracking-caps text-txt no-underline"
+          >
+            {hub.label}
+            <Icon name="arrow" size={13} className="text-accent" />
+          </Link>
+          {sections.map((s) => (
+            <div key={s.title} className="mb-2">
               <Link
-                href={g.href}
+                href={s.href}
                 onClick={onNavigate}
-                className="flex items-center gap-2 px-1 py-1.5 font-mono text-10 font-semibold uppercase leading-none tracking-caps-wide text-txt-muted no-underline"
+                className={cn(SUBHEAD, "text-txt")}
               >
-                <i aria-hidden="true" className="h-1.5 w-1.5 shrink-0 rotate-45 bg-[hsl(var(--ghue,22)_72%_56%)]" style={{ ["--ghue"]: g.hue ?? 22 } as React.CSSProperties} />
-                {g.title}
+                {s.hue != null && (
+                  <i aria-hidden="true" className="h-1.5 w-1.5 shrink-0 rotate-45 bg-[hsl(var(--ghue,22)_72%_56%)]" style={{ ["--ghue"]: s.hue } as React.CSSProperties} />
+                )}
+                {s.title}
               </Link>
-              {g.items.map((it) => (
-                <Link
-                  key={it.href}
-                  href={it.href}
-                  onClick={onNavigate}
-                  className="flex items-center gap-2.5 px-1 py-2 font-body text-14 font-medium leading-none text-txt-muted no-underline transition-colors duration-[140ms] hover:text-txt"
-                >
-                  <ToolIcon name={it.icon || "wrench"} src={it.iconSrc} size={15} className="shrink-0 text-txt-dim" />
-                  {it.label}
-                </Link>
-              ))}
+              {s.groups ? (
+                s.groups.map((g, _i, all) => (
+                  <div key={g.name} className="pl-3">
+                    {/* A lone group groups nothing: its label either repeats the
+                        game (MH Wilds) or says "Herramientas" under a tools menu. */}
+                    {all.length === 1 ? null : g.href ? (
+                      <Link href={g.href} onClick={onNavigate} className={cn(SUBHEAD, "pt-2 text-txt-dim")}>{g.name}</Link>
+                    ) : (
+                      <span className={cn(SUBHEAD, "pt-2 text-txt-dim")}>{g.name}</span>
+                    )}
+                    {g.items.map((it) => <MobileItem key={it.href} it={it} onNavigate={onNavigate} />)}
+                  </div>
+                ))
+              ) : (
+                s.items.map((it) => <MobileItem key={it.href} it={it} onNavigate={onNavigate} />)
+              )}
             </div>
           ))}
         </div>
@@ -116,12 +153,16 @@ export function MobileNav({ pathname }: { pathname: string }) {
             aria-label={tNav("mobileNavAria")}
             className="absolute inset-x-0 top-0 max-h-full overflow-y-auto border-b-2 border-accent bg-base px-5 pb-6 pt-1 shadow-raise"
           >
-            <div className="flex flex-col">
+            {/* From 900px the bar shows these itself; the drawer then only holds
+                account, language and Novedades. */}
+            <div className="flex flex-col min-[900px]:hidden">
               {PRIMARY_NAV.map((n) =>
                 n.menu ? (
                   <NavAccordion
                     key={n.route}
                     label={tNav(n.labelKey)}
+                    active={isNavEntryActive(n, pathname)}
+                    hub={{ href: n.route, label: tNav(n.menu === "tools" ? "allTools" : "allCommunity") }}
                     sections={n.menu === "tools" ? toolsSections : comunidadSections}
                     onNavigate={close}
                   />
@@ -130,8 +171,13 @@ export function MobileNav({ pathname }: { pathname: string }) {
                     key={n.route}
                     href={n.route}
                     onClick={close}
-                    className="border-b border-line py-3.5 font-display text-18 font-bold uppercase leading-none tracking-display text-txt no-underline"
+                    aria-current={isNavEntryActive(n, pathname) ? "page" : undefined}
+                    className={cn(
+                      "flex items-center gap-2 border-b border-line py-3.5 font-display text-18 font-bold uppercase leading-none tracking-display no-underline",
+                      isNavEntryActive(n, pathname) ? "text-accent" : "text-txt",
+                    )}
                   >
+                    {n.icon && <Icon name={n.icon} size={17} className="text-accent" />}
                     {tNav(n.labelKey)}
                   </Link>
                 ),

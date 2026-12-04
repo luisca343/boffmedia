@@ -61,9 +61,9 @@ export function NavegacionSections() {
             <NavDropdown demoOpen label="Herramientas" href="/herramientas" sections={toolsSections} />
           </div>
         </Sample>
-        <Sample title="Comunidad — todo agrupado" code="buildComunidadSections" col note={<>Mismo formato para el menú de Comunidad.</>}>
+        <Sample title="Comunidad — columnas" code='<NavDropdown layout="columns">' col note={<>Tres grupos cortos en un solo panel: sin carril, sin segundo hover. El pie lleva al hub de Comunidad.</>}>
           <div className="w-full overflow-x-auto">
-            <NavDropdown demoOpen label="Comunidad" href="/comunidad" sections={comunidadSections} />
+            <NavDropdown demoOpen layout="columns" label="Comunidad" href="/community" sections={comunidadSections} />
           </div>
         </Sample>
       </Section>

@@ -9,6 +9,7 @@ import { useForumCategories } from "@/hooks/forum/useForumCategories"
 import { useForumOnline } from "@/hooks/forum/useForumOnline"
 import { useForumStats } from "@/hooks/forum/useForumStats"
 import { toCategoryLike, toMemberLike } from "../_lib/adapters"
+import { PageFrame } from "@/components/boffmedia/ui/layout/PageFrame"
 
 export function ForumView() {
   const t = useTranslations("foro")
@@ -21,7 +22,7 @@ export function ForumView() {
   const go = (href: string) => router.push(href)
 
   return (
-    <main data-ds="boffmedia" className="wrap-wide pb-[5.625rem] pt-[2.125rem]">
+    <PageFrame>
       <ToolHeader className="mb-6" title={t("view.title")} sub={t("view.lead")} />
 
       <div className="grid items-start gap-5 [grid-template-columns:1fr_20rem] max-[900px]:grid-cols-1">
@@ -46,6 +47,6 @@ export function ForumView() {
           {stats && <ForumStats stats={stats} />}
         </aside>
       </div>
-    </main>
+    </PageFrame>
   )
 }

@@ -1,7 +1,8 @@
 import * as React from "react"
 import { useTranslations } from "next-intl"
 import { cn } from "@/lib/utils"
-import { Button } from "@boffmedia/ui"
+import Link from "next/link"
+import { Button, Icon } from "@boffmedia/ui"
 import { FxParticles } from "./travesia-fx"
 import { BEAMS, Grain, PRI_GLOW } from "./landing-shared"
 import { DISCORD } from "./landing-data"
@@ -25,7 +26,7 @@ export function TvMeta({ lvl, density }: { lvl: number; density: number }) {
         <i className={cn(BEAMS, "left-[calc(50%_-_550px)] top-[calc(50%_-_640px)] h-[68.75rem] w-[68.75rem] opacity-70")} />
         <Grain />
       </div>
-      <div className="wrap relative z-[2] px-5 min-[640px]:px-10">
+      <div className="wrap relative z-[2]">
         {/* display treatment from data-ds base styles; zone-tinted em stroke kept local.
             The kicker that sat above this headline is gone with the rest of them;
             mt-0 closes the gap it left under the finish star. */}
@@ -53,6 +54,17 @@ export function TvMeta({ lvl, density }: { lvl: number; density: number }) {
             {t("ctaDiscord")}
           </Button>
         </div>
+        {/* The app is how players reach the servers; the finish line points at it once. */}
+        <p data-reveal style={{ ["--i"]: 3 } as React.CSSProperties} className="m-0 mt-7 font-body text-15 text-txt-muted">
+          {t("appPrompt")}{" "}
+          <Link
+            href="/app"
+            className="-my-1 inline-flex items-center gap-1.5 py-1 font-semibold text-txt underline decoration-[rgba(var(--zr),var(--zg),var(--zb),0.7)] decoration-2 underline-offset-4 transition-colors duration-[140ms] hover:text-accent focus-ring"
+          >
+            <Icon name="download" size={15} />
+            {t("appLink")}
+          </Link>
+        </p>
       </div>
     </section>
   )

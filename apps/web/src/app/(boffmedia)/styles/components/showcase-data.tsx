@@ -55,6 +55,7 @@ export const CHAPTERS: Chapter[] = [
     sections: [
       { id: "paneles", label: "Paneles" },
       { id: "chasis", label: "Chasis de herramientas" },
+      { id: "paginas", label: "Patrones de página" },
       { id: "geometria", label: "Geometría de corte" },
       { id: "datos", label: "Datos" },
       { id: "estados", label: "Estados" },

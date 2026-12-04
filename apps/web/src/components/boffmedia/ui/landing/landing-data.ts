@@ -67,10 +67,10 @@ export const TV3_FEATS = ["Multiplataforma", "Pokédex viva", "Economía en vivo
 // TV3_GAMES stays editorial: there is no games-showcase API, and these three
 // servers are real. Unlike the stats and the activity ticker, nothing here is a
 // stand-in for data we could have fetched.
-export const TV3_GAMES = [
-  { n: "Pixelmon Wingull 2", d: "La aventura Pokémon definitiva dentro de Minecraft.", tag: "Insignia — Temporada 04", img: staticAsset(ASSET.boffmedia.img, 'personajes.webp'), tk: "wingull" },
-  { n: "Minecraft Bingo", d: "Carreras de objetivos por equipos, ediciones rápidas.", tag: "Competitivo — Semanal", ph: "Minecraft Bingo", tk: "bingo" },
-  { n: "Project ZomBOFF", d: "Supervivencia cooperativa en un mundo infectado.", tag: "Survival — Noches especiales", ph: "Project ZomBOFF", tk: "zomboff" },
+export const TV3_GAMES: { n: string; d: string; tag: string; img: string; fit: "cover" | "logo"; tk: string }[] = [
+  { n: "Pixelmon Wingull 2", d: "La aventura Pokémon definitiva dentro de Minecraft.", tag: "Insignia — Temporada 04", img: staticAsset(ASSET.boffmedia.img, 'personajes.webp'), fit: "cover", tk: "wingull" },
+  { n: "Minecraft Bingo", d: "Carreras de objetivos por equipos, ediciones rápidas.", tag: "Competitivo — Semanal", img: staticAsset(ASSET.boffmedia.img, 'bingo.png'), fit: "logo", tk: "bingo" },
+  { n: "Project ZomBOFF", d: "Supervivencia cooperativa en un mundo infectado.", tag: "Survival — Noches especiales", img: staticAsset(ASSET.boffmedia.img, 'events/zomboff.png'), fit: "logo", tk: "zomboff" },
 ]
 
 /**

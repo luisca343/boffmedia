@@ -3,7 +3,8 @@
 import * as React from "react"
 import { useTranslations } from "next-intl"
 import type { DesktopDownloadEntity } from "@boffmedia/shared"
-import { Banner, Button, CodeBlock, Empty, Icon, Panel, Spinner, type IconName } from "@boffmedia/ui"
+import { Banner, Button, CodeBlock, Empty, Icon, Panel, Spinner, ToolHeader, type IconName } from "@boffmedia/ui"
+import { PageFrame } from "@/components/boffmedia/ui/layout/PageFrame"
 
 import { DesktopDownloadsService } from "@/services/api/boffmedia/desktopDownloadsService"
 
@@ -108,12 +109,8 @@ export function AppDownloadView() {
   }
 
   return (
-    <main className="wrap-wide pb-[5.625rem] pt-[2.125rem]" data-ds="boffmedia">
-      <div className="mb-7">
-        <span className="mono-label">{t("kicker")}</span>
-        <h1 className="mt-2 text-[clamp(2.875rem,6vw,5rem)]">{t("title")}</h1>
-        <p className="mt-3 max-w-[64ch] font-body text-18/[1.6] text-txt-muted">{t("lead")}</p>
-      </div>
+    <PageFrame>
+      <ToolHeader title={t("title")} sub={t("lead")} className="mb-7" />
 
       {loading ? (
         <div className="flex min-h-[17.5rem] items-center justify-center">
@@ -258,6 +255,6 @@ export function AppDownloadView() {
           </div>
         </>
       )}
-    </main>
+    </PageFrame>
   )
 }

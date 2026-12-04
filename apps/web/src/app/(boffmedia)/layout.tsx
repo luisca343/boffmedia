@@ -16,6 +16,15 @@ export const metadata: Metadata = {
   description: env.NODE_ENV === 'production' ? "BoffMedia" : "FicusLab"
 };
 
+/**
+ * The navbar's toggle saves the choice under `theme`; this puts it back before
+ * the first paint. It runs inline at the top of the Boffmedia body, so it only
+ * ever touches Boffmedia pages (SmartRotom, Wingull and the clones have their
+ * own theming) and nothing below it has painted yet. Dark stays the default:
+ * no stored choice means no attribute, and `:root` already is the dark palette.
+ */
+const THEME_RESTORE = `try{var t=localStorage.getItem("theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}`
+
 export default async function RootLayout({
   children,
 }: Readonly<{
@@ -31,6 +40,7 @@ export default async function RootLayout({
             whole group now that every route is v3. `display:contents` keeps the
             body flex layout intact while the descendant selectors still match. */}
         <div data-ds="boffmedia" className="contents">
+          <script dangerouslySetInnerHTML={{ __html: THEME_RESTORE }} />
           <ToastStack />
           <Navbar />
           <section className="no-scrollbar flex-1 min-h-0 bg-base">

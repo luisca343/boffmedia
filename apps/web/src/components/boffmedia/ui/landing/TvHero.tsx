@@ -61,7 +61,7 @@ export function TvHero({ lvl, density }: { lvl: number; density: number }) {
         <i className="tv-grid absolute inset-0 opacity-50 [background-image:linear-gradient(var(--stripe)_1px,transparent_1px),linear-gradient(90deg,var(--stripe)_1px,transparent_1px)] [background-size:64px_64px] [mask-image:radial-gradient(110%_85%_at_50%_40%,#000_35%,transparent_75%)] [-webkit-mask-image:radial-gradient(110%_85%_at_50%_40%,#000_35%,transparent_75%)]" />
         <Grain />
       </div>
-      <div className="wrap relative z-[2] grid grid-cols-[1.08fr_0.92fr] items-center gap-[3.125rem] px-5 max-[980px]:grid-cols-1 max-[980px]:gap-[1.875rem] min-[640px]:px-10">
+      <div className="wrap relative z-[2] grid grid-cols-[1.08fr_0.92fr] items-center gap-[3.125rem] max-[980px]:grid-cols-1 max-[980px]:gap-[1.875rem]">
         <div>
           {/* display treatment comes from the data-ds base styles (root of LandingPage) */}
           <h1

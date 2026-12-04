@@ -8,6 +8,7 @@ import { Button, Empty, ErrorState, Icon, Spinner, ToolHeader } from "@boffmedia
 import { useGetEvents } from "@/hooks/events/useGetEvents"
 import { useFormat } from "@boffmedia/ui/useFormat"
 import { EventStatusChip, dayMonth, eventStatus, type EventLike } from "@/components/boffmedia/ui/events"
+import { PageFrame } from "@/components/boffmedia/ui/layout/PageFrame"
 
 export function CalendarView() {
   const t = useTranslations("calendario")
@@ -35,7 +36,7 @@ export function CalendarView() {
   }, [events, locale])
 
   return (
-    <main className="wrap-wide pb-[5.625rem] pt-[2.125rem]">
+    <PageFrame>
       <ToolHeader className="mb-8" title={t("title")} sub={t("lead")} />
 
       {isLoading ? (
@@ -104,6 +105,6 @@ export function CalendarView() {
           ))}
         </div>
       )}
-    </main>
+    </PageFrame>
   )
 }

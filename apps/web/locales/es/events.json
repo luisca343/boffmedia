@@ -226,7 +226,6 @@
     }
   },
   "sugerir": {
-    "kicker": "Comunidad",
     "title": "Sugerir evento",
     "lead": "¿Tienes una idea para un evento? Cuéntanosla y, si encaja, podríamos hacerla realidad.",
     "type": {

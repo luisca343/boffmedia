@@ -140,7 +140,10 @@
     "v3": {
       "home": "Inicio",
       "tools": "Herramientas",
+      "allTools": "Todas las herramientas",
       "community": "Comunidad",
+      "app": "App",
+      "allCommunity": "Toda la comunidad",
       "search": "Buscar",
       "theme": "Cambiar tema",
       "login": "Entrar",
@@ -172,9 +175,9 @@
         }
       },
       "sections": {
-        "competition": "Competición",
+        "compete": "Compite",
         "participate": "Participa",
-        "play": "Jugar"
+        "talk": "Habla"
       },
       "items": {
         "games": "Juegos",
@@ -182,25 +185,42 @@
         "events": "Eventos",
         "raffles": "Sorteos",
         "tournaments": "Torneos",
-        "app": "Boffmedia App"
+        "achievements": "Logros",
+        "calendar": "Calendario",
+        "forum": "Foro",
+        "discord": "Discord"
       },
       "footer": {
         "copyright": "© {year} Boffmedia",
-        "build": "Boffmedia Web",
-        "tagline": "Comunidad gaming: torneos, servidores, herramientas competitivas y una temporada siempre en marcha.",
-        "explore": "Explorar",
+        "tagline": "Comunidad de Minecraft y Pokémon en español: servidores propios, torneos con clasificación y herramientas competitivas.",
         "community": "Comunidad",
-        "system": "Sistema",
         "events": "Eventos",
         "games": "Juegos",
         "tools": "Herramientas",
         "ranking": "Clasificación",
         "raffles": "Sorteos",
         "profile": "Mi perfil",
-        "privacy": "Privacidad",
-        "web": "Web",
         "discord": "Discord",
-        "app": "Descargar la app"
+        "boffmedia": "Boffmedia",
+        "hubPokemon": "Pokémon",
+        "hubMhwilds": "Monster Hunter Wilds",
+        "hubOther": "Otras utilidades",
+        "allTools": "Todas las herramientas",
+        "tournaments": "Torneos",
+        "forum": "Foro",
+        "changelog": "Novedades",
+        "contact": "Contacto",
+        "appTitle": "Boffmedia App",
+        "appDesc": "Instala y actualiza los packs del servidor.",
+        "legal": "Legal",
+        "legalLinks": {
+          "privacy": "Privacidad",
+          "cookies": "Cookies",
+          "terms": "Términos",
+          "cancellations": "Cancelaciones",
+          "returns": "Devoluciones",
+          "refunds": "Reembolsos"
+        }
       }
     }
   }

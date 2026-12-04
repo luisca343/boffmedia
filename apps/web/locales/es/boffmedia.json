@@ -42,6 +42,8 @@
       "home": "Ir al inicio"
     },
     "contact": {
+      "title": "Contacto",
+      "lead": "Para cualquier consulta, escríbenos a <mail>boffmedia@gmail.com</mail> o usa el formulario.",
       "nameLabel": "Nombre",
       "emailLabel": "Correo Electrónico",
       "messageLabel": "Mensaje",
@@ -201,7 +203,7 @@
         "torneos": "Torneos",
         "juegos": "Juegos",
         "comunidad": "Comunidad",
-        "meta": "Meta"
+        "meta": "Únete"
       },
       "minimap": {
         "ariaLabel": "Mapa de secciones"
@@ -233,7 +235,7 @@
       "tools": {
         "title": "Caja de <em>herramientas</em>",
         "lead": "Calculadoras, simuladores y trackers hechos por y para la comunidad. Afina antes de cada combate.",
-        "modulesActive": "{count} módulos activos",
+        "modulesActive": "{count} destacadas",
         "ctaOpen": "Abrir la caja",
         "utilitiesActive": "{count} utilidades activas",
         "battlesim": {
@@ -270,17 +272,27 @@
         "featEconomy": "Economía en vivo",
         "featMessaging": "Mensajería",
         "ctaView": "Ver SmartRotom",
-        "ctaNotify": "Avisadme"
+        "featMultiplatformDesc": "En la partida y en el navegador, con la misma cuenta.",
+        "featPokedexDesc": "Lo que has visto y capturado, al día.",
+        "featEconomyDesc": "Tu saldo y tus compras, sincronizados con el servidor.",
+        "featMessagingDesc": "Mensajes con otros jugadores, dentro y fuera del juego.",
+        "ctaGuides": "Ver guías"
       },
       "torneos": {
         "title": "Sube en el <em>ranking</em>",
-        "lead": "Brackets en directo, ranking por temporada y una gran final regional. La gloria se gana en el servidor.",
+        "lead": "Torneos con bracket y una clasificación global. La gloria se gana en el servidor.",
         "nextEvent": "Próximo evento",
         "loading": "Consultando el calendario…",
         "unavailable": "El calendario no está disponible en este momento.",
         "noneScheduled": "Todavía no hay eventos programados.",
         "ctaTournaments": "Ver torneos",
-        "ctaRanking": "Ver ranking"
+        "ctaRanking": "Ver ranking",
+        "nextTournament": "Próximo torneo",
+        "tba": "Por anunciar",
+        "loadingShort": "Consultando…",
+        "unavailableShort": "Sin conexión",
+        "topRanking": "Top de la clasificación",
+        "points": "{count} pts"
       },
       "juegos": {
         "title": "Elige tu <em>partida</em>",
@@ -304,23 +316,39 @@
       },
       "comunidad": {
         "title": "Una comunidad <em>viva</em>",
-        "leadWithParticipants": "Equipos, clanes, sorteos y eventos especiales. {count} jugadores ya compiten; solo falta tu nombre en el ranking.",
-        "leadNoParticipants": "Equipos, clanes, sorteos y eventos especiales; solo falta tu nombre en el ranking.",
-        "chipForum": "Foro 24/7",
-        "chipSorteos": "Sorteos semanales",
-        "chipTeams": "Equipos y clanes",
+        "leadWithParticipants": "Foro, sorteos, logros y eventos especiales. {count} jugadores ya compiten; solo falta tu nombre en el ranking.",
+        "leadNoParticipants": "Foro, sorteos, logros y eventos especiales; solo falta tu nombre en el ranking.",
         "ctaJoin": "Unirme",
         "ctaDiscord": "Discord",
-        "feedEmpty": "Aún no hay actividad reciente",
         "feedAchievement": "{actor} desbloqueó {name}",
-        "feedJoin": "{actor} se unió a {name}"
+        "feedJoin": "{actor} se unió a {name}",
+        "places": {
+          "forum": {
+            "n": "Foro",
+            "d": "Dudas, guías y debate."
+          },
+          "raffles": {
+            "n": "Sorteos",
+            "d": "Participa y consulta ganadores."
+          },
+          "achievements": {
+            "n": "Logros",
+            "d": "Medallas por jugar y competir."
+          },
+          "calendar": {
+            "n": "Calendario",
+            "d": "Todo lo que viene, por fecha."
+          }
+        }
       },
       "meta": {
         "titleStart": "Únete a la",
         "titleEmphasis": "comunidad",
-        "lead": "Crea tu cuenta, entra al Discord y juega con la comunidad Pixelmon.",
+        "lead": "Crea tu cuenta para apuntarte a eventos y torneos, sumar logros y aparecer en la clasificación.",
         "ctaRegister": "Crear cuenta gratis",
-        "ctaDiscord": "Entrar al Discord"
+        "ctaDiscord": "Entrar al Discord",
+        "appPrompt": "¿Juegas en nuestros servidores?",
+        "appLink": "Descarga la app"
       }
     },
     "topbar": {

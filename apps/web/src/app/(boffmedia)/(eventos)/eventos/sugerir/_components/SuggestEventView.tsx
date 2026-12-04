@@ -2,7 +2,8 @@
 
 import * as React from "react"
 import { useTranslations } from "next-intl"
-import { toast } from "@boffmedia/ui"
+import { ToolHeader, toast } from "@boffmedia/ui"
+import { PageFrame } from "@/components/boffmedia/ui/layout/PageFrame"
 import { SuggestionsService, type CreateSuggestionPayload } from "@/services/api/boffmedia/suggestionsService"
 import { SuggestForm } from "./SuggestForm"
 import { SuggestSuccess } from "./SuggestSuccess"
@@ -75,21 +76,17 @@ export function SuggestEventView() {
   }, [])
 
   return (
-    <main className="wrap pb-[5.625rem] pt-[2.125rem]">
-      <div className="mb-6">
-        <span className="mono-label">{t("kicker")}</span>
-        <h1 className="mt-2 text-[clamp(2.75rem,6vw,4.5rem)]">{t("title")}</h1>
-        <p className="mt-3 max-w-[64ch] font-body text-16/[1.55] text-txt-muted">{t("lead")}</p>
-      </div>
+    <PageFrame>
+      <ToolHeader title={t("title")} sub={t("lead")} className="mb-6" />
 
       {submitted ? (
         <SuggestSuccess onReset={reset} />
       ) : (
-        <div className="grid gap-6 lg:grid-cols-[1fr_20rem] lg:items-start">
+        <div className="grid max-w-[72rem] gap-6 lg:grid-cols-[1fr_20rem] lg:items-start">
           <SuggestForm data={data} onChange={set} onSubmit={submit} submitting={submitting} />
           <Guidelines />
         </div>
       )}
-    </main>
+    </PageFrame>
   )
 }

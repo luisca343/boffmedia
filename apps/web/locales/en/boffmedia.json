@@ -42,6 +42,8 @@
       "home": "Go to home"
     },
     "contact": {
+      "title": "Contact",
+      "lead": "For any question, write to <mail>boffmedia@gmail.com</mail> or use the form.",
       "nameLabel": "Name",
       "emailLabel": "Email Address",
       "messageLabel": "Message",
@@ -201,7 +203,7 @@
         "torneos": "Tournaments",
         "juegos": "Games",
         "comunidad": "Community",
-        "meta": "Finish"
+        "meta": "Join"
       },
       "minimap": {
         "ariaLabel": "Section map"
@@ -233,7 +235,7 @@
       "tools": {
         "title": "The <em>toolbox</em>",
         "lead": "Calculators, simulators and trackers built by and for the community. Fine-tune before every match.",
-        "modulesActive": "{count} active modules",
+        "modulesActive": "{count} featured",
         "ctaOpen": "Open the toolbox",
         "utilitiesActive": "{count} active utilities",
         "battlesim": {
@@ -270,17 +272,27 @@
         "featEconomy": "Live economy",
         "featMessaging": "Messaging",
         "ctaView": "View SmartRotom",
-        "ctaNotify": "Notify me"
+        "featMultiplatformDesc": "In the game and in the browser, with the same account.",
+        "featPokedexDesc": "What you have seen and caught, always current.",
+        "featEconomyDesc": "Your balance and purchases, synced with the server.",
+        "featMessagingDesc": "Messages with other players, in and out of the game.",
+        "ctaGuides": "Read the guides"
       },
       "torneos": {
         "title": "Climb the <em>ranking</em>",
-        "lead": "Live brackets, season ranking and a regional grand final. Glory is earned on the server.",
+        "lead": "Tournaments with brackets and a global ranking. Glory is earned on the server.",
         "nextEvent": "Next event",
         "loading": "Checking the schedule…",
         "unavailable": "The schedule is currently unavailable.",
         "noneScheduled": "There are no upcoming events yet.",
         "ctaTournaments": "View tournaments",
-        "ctaRanking": "View ranking"
+        "ctaRanking": "View ranking",
+        "nextTournament": "Next tournament",
+        "tba": "To be announced",
+        "loadingShort": "Checking…",
+        "unavailableShort": "Offline",
+        "topRanking": "Top of the ranking",
+        "points": "{count} pts"
       },
       "juegos": {
         "title": "Choose your <em>game</em>",
@@ -304,23 +316,39 @@
       },
       "comunidad": {
         "title": "A <em>living</em> community",
-        "leadWithParticipants": "Teams, clans, giveaways and special events. {count} players already compete; only your name is missing from the ranking.",
-        "leadNoParticipants": "Teams, clans, giveaways and special events — only your name is missing from the ranking.",
-        "chipForum": "Forum 24/7",
-        "chipSorteos": "Weekly giveaways",
-        "chipTeams": "Teams and clans",
+        "leadWithParticipants": "Forum, giveaways, achievements and special events. {count} players already compete; only your name is missing from the ranking.",
+        "leadNoParticipants": "Forum, giveaways, achievements and special events — only your name is missing from the ranking.",
         "ctaJoin": "Join",
         "ctaDiscord": "Discord",
-        "feedEmpty": "No recent activity yet",
         "feedAchievement": "{actor} unlocked {name}",
-        "feedJoin": "{actor} joined {name}"
+        "feedJoin": "{actor} joined {name}",
+        "places": {
+          "forum": {
+            "n": "Forum",
+            "d": "Questions, guides and debate."
+          },
+          "raffles": {
+            "n": "Giveaways",
+            "d": "Enter and check the winners."
+          },
+          "achievements": {
+            "n": "Achievements",
+            "d": "Medals for playing and competing."
+          },
+          "calendar": {
+            "n": "Calendar",
+            "d": "Everything coming up, by date."
+          }
+        }
       },
       "meta": {
         "titleStart": "Join the",
         "titleEmphasis": "community",
-        "lead": "Create your account, join the Discord and play with the Pixelmon community.",
+        "lead": "Create your account to enter events and tournaments, earn achievements and show up in the ranking.",
         "ctaRegister": "Create free account",
-        "ctaDiscord": "Join Discord"
+        "ctaDiscord": "Join Discord",
+        "appPrompt": "Playing on our servers?",
+        "appLink": "Get the app"
       }
     },
     "topbar": {

@@ -3,7 +3,8 @@
 import * as React from "react"
 import { useTranslations } from "next-intl"
 import { cn } from "@/lib/utils"
-import { Icon } from "@boffmedia/ui"
+import { Icon, ToolHeader } from "@boffmedia/ui"
+import { PageFrame } from "@/components/boffmedia/ui/layout/PageFrame"
 
 export interface LegalSection {
   id: string
@@ -13,7 +14,6 @@ export interface LegalSection {
 }
 
 export interface LegalDocProps {
-  kicker: string
   title: string
   lead: string
   updated?: string
@@ -21,7 +21,7 @@ export interface LegalDocProps {
   sections: LegalSection[]
 }
 
-export function LegalDoc({ kicker, title, lead, updated, tocLabel, sections }: LegalDocProps) {
+export function LegalDoc({ title, lead, updated, tocLabel, sections }: LegalDocProps) {
   const t = useTranslations("common.legal")
   const [active, setActive] = React.useState(sections[0]?.id)
 
@@ -40,18 +40,22 @@ export function LegalDoc({ kicker, title, lead, updated, tocLabel, sections }: L
   }, [sections])
 
   return (
-    <main data-ds="boffmedia" className="wrap pb-[5.625rem] pt-[2.125rem]">
-      <div className="mb-[2.125rem] max-w-[66ch]">
-        <span className="mono-label">{kicker}</span>
-        <h1 className="mb-4 mt-3 text-[clamp(2.875rem,5.4vw,4.125rem)]">{title}</h1>
-        <p className="font-body text-18/[1.65] text-txt-muted text-pretty">{lead}</p>
-        {updated && (
-          <div className="mt-5 inline-flex items-center gap-2 font-mono text-11/none font-medium uppercase tracking-caps text-txt-muted">
-            <Icon name="clock" size={14} className="text-accent" />
-            {updated}
-          </div>
-        )}
-      </div>
+    <PageFrame>
+      {/* Index header like every other list-of-sections page; the reading
+          measure lives on the body column (74ch), not on the frame. */}
+      <ToolHeader
+        title={title}
+        sub={lead}
+        meta={
+          updated ? (
+            <span className="inline-flex items-center gap-2 font-mono text-11/none font-medium uppercase tracking-caps text-txt-muted">
+              <Icon name="clock" size={14} className="text-accent" />
+              {updated}
+            </span>
+          ) : undefined
+        }
+        className="mb-[2.125rem]"
+      />
 
       <div className="grid items-start gap-10 [grid-template-columns:14.75rem_1fr] max-[900px]:grid-cols-1 max-[900px]:gap-6">
         {/* sticky TOC */}
@@ -120,6 +124,6 @@ export function LegalDoc({ kicker, title, lead, updated, tocLabel, sections }: L
           ))}
         </div>
       </div>
-    </main>
+    </PageFrame>
   )
 }
