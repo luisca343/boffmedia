@@ -58,7 +58,9 @@ export function RadioGroup({ value, onChange, options = [], ariaLabel, className
               "disabled:opacity-40 disabled:cursor-not-allowed",
               // A ring, not an outline: these rows sit flush against each other,
               // so an offset outline would overlap its neighbours.
-              "outline-none focus-visible:bg-accent-soft focus-visible:border-l-accent-line",
+              // The inset line is what makes focus visible on the CHECKED row, which
+              // already wears the wash — and roving focus lands there first.
+              "outline-none focus-visible:bg-accent-soft focus-visible:border-l-accent-line focus-visible:shadow-[inset_0_0_0_1px_var(--accent-line)]",
               on ? "border-l-accent bg-accent-soft" : "hover:enabled:bg-panel-2",
             )}
           >

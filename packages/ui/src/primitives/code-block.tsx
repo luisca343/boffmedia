@@ -58,11 +58,11 @@ export function CodeBlock({ lines, label, copyText, scan = false, tone, actions,
               "cut-frame [--cut:4px] [--cut-w:1px] py-[0.4375rem] px-[0.625rem]",
               // The header sits on a translucent panel wash over --bg-deep.
               "[--cut-fill:color-mix(in_srgb,var(--panel)_40%,var(--bg-deep))]",
-              "transition-[color] duration-[140ms]",
+              "transition-[color] duration-[140ms] outline-none focus-visible:[--cut-w:2px] focus-visible:text-txt",
               "after:transition-[background] after:duration-[140ms]",
               ok
                 ? "text-ok [--cut-line:color-mix(in_srgb,var(--ok)_50%,var(--bg-deep))]"
-                : "text-txt-muted [--cut-line:var(--line-2)] hover:text-txt hover:[--cut-line:var(--muted)]",
+                : "text-txt-muted [--cut-line:var(--line-2)] hover:text-txt hover:[--cut-line:var(--muted)] focus-visible:[--cut-line:var(--accent-bright)]",
             )}
           >
             <Icon name={ok ? "check" : "copy"} size={14} />

@@ -97,7 +97,7 @@ export function Popover({ trigger, align = "start", side = "bottom", portal = fa
             setOpen((v) => !v)
           }
         }}
-        className="focus-visible:outline-2 focus-visible:outline-accent-line focus-visible:outline-offset-[3px]"
+        className="focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent-line focus-visible:outline-offset-[3px]"
       >
         {trigger}
       </span>

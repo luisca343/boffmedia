@@ -87,6 +87,8 @@
       "pagination": "Paginación",
       "previousPage": "Página anterior",
       "nextPage": "Página siguiente",
+      "removeItem": "Quitar {label}",
+      "removeFilter": "Quitar filtro",
       "serverPack": "Pack de servidor",
       "clientPack": "Pack de cliente"
     },

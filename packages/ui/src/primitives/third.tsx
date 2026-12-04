@@ -12,9 +12,26 @@ export interface ThirdProps {
 }
 
 export function Third({ date, month, title, meta, side, muted, onClick }: ThirdProps) {
+  // Not a <button>: the row holds an <h5>, which a button may not contain. So it
+  // takes the button role and its keys, and draws focus the way it draws hover,
+  // because the `.cut-slant-r` clip takes an outline away with the corner.
+  const action = onClick
+    ? {
+        role: "button" as const,
+        tabIndex: 0,
+        onClick,
+        onKeyDown: (e: React.KeyboardEvent<HTMLDivElement>) => {
+          if (e.target !== e.currentTarget) return
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault()
+            onClick()
+          }
+        },
+      }
+    : {}
   return (
     <div
-      onClick={onClick}
+      {...action}
       className={cn(
         "flex min-w-0 items-center gap-[1.125rem] border border-solid border-line bg-panel px-5 py-3.5 transition-[background,border-color] duration-[140ms] [border-left-width:var(--bar)]",
         // `.cut-slant-r`, not the inline polygon it replaces — same shape, but
@@ -22,6 +39,7 @@ export function Third({ date, month, title, meta, side, muted, onClick }: ThirdP
         "cut-slant-r cut-edge-slant-r [--cut:14px] [--cut-line:var(--line)]",
         muted ? "border-l-line-2" : "border-l-accent",
         onClick && "cursor-pointer hover:border-accent-line hover:[--cut-line:var(--accent-line)] hover:border-l-accent hover:bg-panel-2",
+        onClick && "outline-none focus-visible:border-accent focus-visible:[--cut-line:var(--accent)] focus-visible:border-l-accent focus-visible:bg-panel-2",
       )}
     >
       {date && (

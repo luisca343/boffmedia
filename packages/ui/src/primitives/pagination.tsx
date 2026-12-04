@@ -20,7 +20,7 @@ const BTN = cn(
   "font-mono text-[0.75rem] font-semibold leading-none text-txt-muted bg-panel border border-solid border-line",
   "transition-[color,border-color,background] duration-[140ms]",
   "disabled:opacity-35 disabled:cursor-not-allowed",
-  "focus-visible:outline-2 focus-visible:outline-accent-line focus-visible:outline-offset-2",
+  "focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent-line focus-visible:outline-offset-2",
 )
 
 export interface PaginationProps {
@@ -57,7 +57,7 @@ export function Pagination({ page, total, onChange, ariaLabel, className }: Pagi
                 // The kit's bottom-right chamfer, the same one Button carries.
                 // Not `.cut`, the slanted parallelogram: that leaves the current
                 // page as the one leaning box in the whole pager.
-                ? "bg-accent border-accent text-accent-ink cut-tag cut-tag-edge [--cut-line:var(--accent)] [--cut-tag:8px]"
+                ? "bg-accent border-accent text-accent-ink cut-tag cut-tag-edge [--cut-line:var(--accent)] [--cut-tag:8px] focus-visible:shadow-[inset_0_0_0_2px_var(--naranja-ink)]"
                 : "hover:enabled:text-txt hover:enabled:border-line-2",
             )}
           >

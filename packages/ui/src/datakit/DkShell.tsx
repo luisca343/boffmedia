@@ -108,7 +108,7 @@ export function DkTitle({ icon, label, sub, className }: { icon?: IconName; labe
 
 export function DkBack({ onClick, href, label }: { onClick?: () => void; href?: string; label: string }) {
   const cls =
-    "grid h-[2.125rem] w-[2.125rem] flex-none place-items-center border border-solid border-line-2 bg-panel text-txt-muted transition-[color,border-color] hover:border-accent-line hover:text-accent-bright focus-visible:outline-2 focus-visible:outline-accent-line"
+    "grid h-[2.125rem] w-[2.125rem] flex-none place-items-center border border-solid border-line-2 bg-panel text-txt-muted transition-[color,border-color] hover:border-accent-line hover:text-accent-bright focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent-line"
   if (href) {
     return (
       <a href={href} aria-label={label} title={label} className={cn("cut-tag cut-tag-edge [--cut-tag:8px] [--cut-line:var(--line-2)] hover:[--cut-line:var(--accent-line)]", cls)}>

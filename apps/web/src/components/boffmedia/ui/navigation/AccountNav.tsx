@@ -110,6 +110,8 @@ export function AccountMenu({ user, isAdmin }: { user: AccountUser; isAdmin?: bo
         onClick={() => setOpen((v) => !v)}
         className={cn(
           "inline-flex h-10 items-center gap-[0.5625rem] border border-solid px-1 pr-2 cut-tag cut-tag-edge transition-[color,border-color,background] duration-[140ms]",
+          // The clip takes an outline with it; focus recolours the stroke instead.
+          "outline-none focus-visible:border-accent focus-visible:[--cut-line:var(--accent)] focus-visible:bg-panel-2 focus-visible:text-txt",
           open
             ? "border-line-2 [--cut-line:var(--line-2)] bg-panel-2 text-txt"
             : "border-transparent [--cut-line:transparent] bg-transparent text-txt-muted hover:border-line-2 hover:[--cut-line:var(--line-2)] hover:bg-panel-2 hover:text-txt",

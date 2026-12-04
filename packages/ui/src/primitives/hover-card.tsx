@@ -101,7 +101,7 @@ export function HoverCard({ trigger, children, side = "top", align = "center", a
         onMouseLeave={hide}
         onFocus={show}
         onBlur={hide}
-        className="inline-flex focus-visible:outline-2 focus-visible:outline-accent-line focus-visible:outline-offset-2"
+        className="inline-flex focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent-line focus-visible:outline-offset-2"
       >
         {trigger}
       </span>

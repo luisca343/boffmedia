@@ -89,7 +89,7 @@ export function FooterSocial({ items }: { items: FooterSocialItem[] }) {
           title={s.label}
           target={s.href.startsWith("http") ? "_blank" : undefined}
           rel={s.href.startsWith("http") ? "noopener noreferrer" : undefined}
-          className="cut cut-edge-slant hover:[--cut-line:var(--accent)] [--cut:7px] grid h-[2.375rem] w-[2.375rem] place-items-center border border-solid border-line bg-panel text-txt-muted transition-[color,background,border-color,transform] duration-[140ms] hover:-translate-y-0.5 hover:border-accent hover:bg-accent hover:text-accent-ink"
+          className="cut cut-edge-slant hover:[--cut-line:var(--accent)] [--cut:7px] grid h-[2.375rem] w-[2.375rem] place-items-center border border-solid border-line bg-panel text-txt-muted transition-[color,background,border-color,transform] duration-[140ms] hover:-translate-y-0.5 hover:border-accent hover:bg-accent hover:text-accent-ink outline-none focus-visible:border-accent focus-visible:[--cut-line:var(--accent)] focus-visible:text-accent"
         >
           <Icon name={s.icon} size={17} />
         </a>

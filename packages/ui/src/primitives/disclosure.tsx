@@ -30,7 +30,7 @@ export function Disclosure({ title, icon, sub, defaultOpen = false, badge, child
         aria-expanded={open}
         aria-controls={panelId}
         onClick={() => setOpen((v) => !v)}
-        className="flex items-center gap-3 w-full py-[0.875rem] px-4 cursor-pointer bg-transparent text-txt text-left hover:bg-panel-2 focus-visible:outline-2 focus-visible:outline-accent-line focus-visible:-outline-offset-2"
+        className="flex items-center gap-3 w-full py-[0.875rem] px-4 cursor-pointer bg-transparent text-txt text-left hover:bg-panel-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent-line focus-visible:-outline-offset-2"
       >
         {icon && (
           <span className="text-accent grid place-items-center">

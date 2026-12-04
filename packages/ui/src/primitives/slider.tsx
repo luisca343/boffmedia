@@ -64,7 +64,7 @@ export function Slider({
         className={cn(
           "appearance-none w-full h-2 m-0 cursor-pointer border border-solid border-line",
           "[background:linear-gradient(90deg,var(--accent)_var(--p,50%),var(--panel-2)_var(--p,50%))]",
-          "focus-visible:outline-2 focus-visible:outline-accent-line focus-visible:outline-offset-[3px]",
+          "focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent-line focus-visible:outline-offset-[3px]",
           "[&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:w-[1.125rem] [&::-webkit-slider-thumb]:h-[1.125rem]",
           "[&::-webkit-slider-thumb]:bg-accent [&::-webkit-slider-thumb]:border-0 [&::-webkit-slider-thumb]:transition-colors",
           "[&::-webkit-slider-thumb]:cut [--cut:4px]",

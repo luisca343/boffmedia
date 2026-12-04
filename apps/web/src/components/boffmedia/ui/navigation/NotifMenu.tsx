@@ -62,6 +62,8 @@ export function NotifMenu({ initialItems, onMarkAllRead, onDismiss, onClear }: N
         className={cn(
           "relative inline-grid h-10 w-10 place-items-center border border-solid bg-panel transition-[color,border-color,background] duration-[140ms]",
           "cut-tag cut-tag-edge",
+          // The clip takes an outline with it; focus recolours the stroke instead.
+          "outline-none focus-visible:border-accent focus-visible:[--cut-line:var(--accent)] focus-visible:text-accent-bright",
           open
             ? "border-accent-line [--cut-line:var(--accent-line)] text-accent-bright"
             : "border-line [--cut-line:var(--line)] text-txt-muted hover:border-accent-line hover:[--cut-line:var(--accent-line)] hover:text-accent-bright",
