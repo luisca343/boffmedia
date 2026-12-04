@@ -73,7 +73,8 @@ seed y la importación del paso 3.
 
 | Destino | Valores |
 |---|---|
-| Secretos de despliegue en ambos sistemas | `DOCKERHUB_USERNAME`, `DOCKERHUB_TOKEN`, `DEPLOY_HOST`, `SSH_PRIVATE_KEY` en base64, `DEPLOY_KNOWN_HOSTS` con la clave pública SSH del host verificada por otro canal. |
+| Registro de imágenes en ambos sistemas | `DOCKERHUB_USERNAME`, `DOCKERHUB_TOKEN`. Los jobs de build los usan para publicar las imágenes. |
+| Acceso SSH a producción | `DEPLOY_HOST`, `SSH_PRIVATE_KEY` en base64 y `DEPLOY_KNOWN_HOSTS`. Se usan al desplegar. |
 | Compilación web | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `NEXTAUTH_SECRET`, `NEXTAUTH_URL`, `NEXT_PUBLIC_API`, `NEXT_PUBLIC_SOCKET_URL`, `NEXT_PUBLIC_URL`, `NEXT_PUBLIC_MC_WORLD`. Para Twitch, `NEXT_PUBLIC_TWITCH_CLIENT_ID` y `TWITCH_CLIENT_SECRET`. El nombre antiguo `NEXT_PUBLIC_TWITCH_CLIENT_SECRET` sigue admitido como origen del secreto de servidor. |
 | Configuración pública | `NEXT_PUBLIC_ENV` y `NEXT_PUBLIC_STATIC_URL` son opcionales. En GitHub pueden ser variables del repositorio. Usa las URL del entorno correspondiente. |
 | GitHub Actions para escritorio | `TAURI_SIGNING_PRIVATE_KEY` con el contenido de la clave y `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` si la clave tiene contraseña. El operador necesita acceso al panel de releases y 2FA configurado. |
@@ -85,15 +86,61 @@ BuildKit. El servidor obtiene sus secretos de ejecución del archivo
 `web.env` montado. Los valores `NEXT_PUBLIC_*` quedan compilados en el
 cliente.
 
+## Activar el despliegue automático
+
+1. Prepara el host como se indica arriba. Para la primera publicación, aplica
+   también la inicialización de la base. Los jobs despliegan contenedores y las
+   migraciones de MySQL se ejecutan en su propio paso de operación.
+2. Usa una clave OpenSSH dedicada al despliegue. Autoriza su parte pública en
+   `~root/.ssh/authorized_keys` del servidor. El pipeline conecta como `root`
+   por el puerto SSH 22 y usa `BatchMode=yes`, por lo que la clave debe poder
+   usarse sin pedir contraseña ni passphrase. `DEPLOY_HOST` lleva solo el
+   nombre o la IP del servidor.
+3. Usa en `DEPLOY_KNOWN_HOSTS` la entrada verificada de `known_hosts` para ese
+   mismo host. Consúltala con `ssh-keygen -F <host>`. Para preparar la entrada
+   desde la consola del servidor, toma el tipo y la clave de su archivo
+   público SSH, por ejemplo `/etc/ssh/ssh_host_ed25519_key.pub`, y antepone el
+   valor de `DEPLOY_HOST`. Comprueba la huella por un canal de confianza.
+4. Guarda los tres valores SSH junto con los del registro y del build web.
+   En GitHub van en **Settings → Secrets and variables → Actions → Secrets**.
+   Este comando de PowerShell guarda la clave privada en el formato que
+   espera el workflow.
+
+   ```powershell
+   $deployKey = 'C:\ruta\boffmedia-deploy'
+   [Convert]::ToBase64String([IO.File]::ReadAllBytes($deployKey)) |
+     gh secret set SSH_PRIVATE_KEY --repo luisca343/boffmedia
+   ```
+
+   En GitLab, usa **Settings → CI/CD → Variables**. Guarda la clave en base64
+   como variable de texto. Si proteges las credenciales, protege también las
+   etiquetas de release que deben poder usarlas. Las variables del build
+   deben estar disponibles para los jobs de build. Estos jobs necesitan un
+   runner etiquetado `docker` con acceso al socket de Docker.
+5. Prueba primero un despliegue manual para comprobar que la clave puede
+   autenticar, el host puede descargar las imágenes y la API y web sirven el
+   SHA esperado. Sigue el orden de publicación descrito abajo.
+6. Configura `BOFFMEDIA_AUTO_DEPLOY=true` en el sistema que vaya a desplegar en
+   producción. Usa un solo sistema para automatizar el despliegue en ese host.
+
+| Sistema | Dónde activar | Qué dispara el despliegue |
+|---|---|---|
+| GitHub Actions | **Settings → Secrets and variables → Actions → Variables** del repositorio. | Un push a `master` que coincida con los filtros de **Deploy API** o **Deploy Web**. Cada workflow se ejecuta por separado. API despliega primero el servidor y luego Discord. |
+| GitLab | **Settings → CI/CD → Variables**, con ámbito `*` para que las reglas puedan leerla. | Una etiqueta estable como `v0.10.0` o `0.10.0`. `deploy-production` espera ambos builds y aplica API, Discord y web en ese orden. |
+
+Con la variable ausente o en `false`, GitHub valida, construye y publica las
+imágenes de los pushes que correspondan y omite el paso SSH. **Run workflow**
+sigue disponible para desplegar de forma explícita. En GitLab el job de
+producción queda como acción manual opcional en las etiquetas. Comprueba el
+resultado de ese job si lo inicias manualmente.
+
 ## Orden de publicación
 
 1. Confirma `Validate` y `Tests` de GitHub sobre el SHA de publicación,
    incluida la integración MySQL, y revisa Playwright. Los jobs de GitLab
    también ejecutan lint, tipos y pruebas unitarias antes de construir.
-2. Si se va a publicar en un orden controlado, configura
-   `BOFFMEDIA_AUTO_DEPLOY=false` en GitHub antes de integrar en `master`.
-   Es una variable del repositorio, y conserva disponibles los despachos
-   manuales. Los dos sistemas pueden construir desde el mismo SHA.
+2. Para publicar de forma manual, deja `BOFFMEDIA_AUTO_DEPLOY` desactivada en
+   ambos sistemas. Pueden construir desde el mismo SHA.
 3. En **GitHub**, lanza **Deploy API**, confirma el SHA, la salud de MySQL,
    descargas y Discord, y después lanza **Deploy Web** sobre el mismo SHA.
    En **GitLab**, la etiqueta construye ambas imágenes. El job manual

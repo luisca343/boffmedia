@@ -18,7 +18,6 @@ jobs:
     uses: ./.github/workflows/validate.yml
 
   build-and-push:
-    if: github.event_name == 'workflow_dispatch' || vars.BOFFMEDIA_AUTO_DEPLOY != 'false'
     needs: validate
     runs-on: ubuntu-latest
     concurrency:
@@ -50,6 +49,9 @@ jobs:
           cache-to: type=gha,mode=max
 
       - name: Deploy API and Discord in order
+        if: >-
+          github.event_name == 'workflow_dispatch' ||
+          (github.event_name == 'push' && vars.BOFFMEDIA_AUTO_DEPLOY == 'true')
         env:
           DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
           SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
