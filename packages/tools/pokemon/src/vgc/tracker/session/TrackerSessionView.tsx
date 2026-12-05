@@ -8,7 +8,6 @@ import {
   DkApp,
   DkBar,
   DkBody,
-  DkChip,
   DkSpacer,
   DkStat,
   DkSub,
@@ -18,7 +17,8 @@ import {
   DkEmpty,
 } from "@boffmedia/ui/datakit"
 import { DkSeg } from "@boffmedia/ui/datakit"
-import { Button, Modal, Field, Input, Spinner } from "@boffmedia/ui"
+import { Button, Modal, Field, Input, Spinner, ToolActions, ToolHeaderButton } from "@boffmedia/ui"
+import { useToolActionLabels } from "../../../tool-action-labels"
 import { useMatches, useBuilderPresets, useSeries, useSessions, usePreset } from "../../tracker-core/hooks/useVgcDb"
 import { emptySlots, slotsForGame, slotsFromPreset } from "../../tracker-core/types"
 import { parseMatchCsv } from "../../tracker-core/utils/importCsv"
@@ -53,6 +53,7 @@ export function TrackerSessionView({ sessionId }: Props) {
 
   const [tab, setTab] = useState<"matches" | "stats">("matches")
   const [showPresetPicker, setShowPresetPicker] = useState(false)
+  const actionLabels = useToolActionLabels()
   const [showExportImport, setShowExportImport] = useState(false)
   const [roundFilter, setRoundFilter] = useState<number | null>(null)
 
@@ -165,7 +166,6 @@ export function TrackerSessionView({ sessionId }: Props) {
       <DkBar>
         <DkBack onClick={() => router.push("/pokemon/vgc/tracker")} label={t("nav.backToSessions")} />
         <DkTitle
-          icon={isTournament ? "trophy" : "sword"}
           label={session?.label ?? "…"}
           sub={
             isTournament && session?.tournamentName
@@ -176,26 +176,26 @@ export function TrackerSessionView({ sessionId }: Props) {
           }
         />
         <DkSpacer />
-        {preset && <DkChip icon="layers">{preset.name}</DkChip>}
-        <Button size="sm" icon="database" onClick={() => setShowExportImport(true)}>
-          {t("buttons.export")}
-        </Button>
+        {preset && (isTournament || sessionPresets.length <= 1) && (
+          <span className="min-w-0 max-w-[14rem] truncate text-13 text-txt-muted max-md:hidden">{preset.name}</span>
+        )}
         {!isTournament && sessionPresets.length > 1 && (
-          <Button size="sm" icon="layers" onClick={() => setShowPresetPicker(true)}>
-            {preset?.name ?? t("buttons.changePreset")}
-          </Button>
+          <ToolHeaderButton icon="layers" label={preset?.name ?? t("buttons.changePreset")} onClick={() => setShowPresetPicker(true)} className="max-w-[14rem] truncate" />
         )}
-        {!isTournament && (
-          <>
-            <input ref={fileInputRef} type="file" accept=".csv" className="hidden" onChange={handleImportFile} />
-            <Button size="sm" icon="inbox" onClick={() => fileInputRef.current?.click()} disabled={importing}>
-              {importing ? t("buttons.importing") : t("buttons.importCsv")}
-            </Button>
-          </>
-        )}
-        <Button variant="pri" size="sm" icon="plus" onClick={isTournament ? handleNewSeries : handleNewMatch}>
-          {isTournament ? t("buttons.newSeries") : t("buttons.newMatch")}
-        </Button>
+        <ToolActions
+          labels={actionLabels}
+          rare={["import", "export"]}
+          onExport={() => setShowExportImport(true)}
+          onImport={isTournament ? undefined : () => { if (!importing) fileInputRef.current?.click() }}
+        />
+        <input ref={fileInputRef} type="file" accept=".csv" className="hidden" onChange={handleImportFile} />
+        <ToolHeaderButton
+          tone="primary"
+          icon="plus"
+          label={isTournament ? t("buttons.newSeries") : t("buttons.newMatch")}
+          iconOnlyBelow="sm"
+          onClick={isTournament ? handleNewSeries : handleNewMatch}
+        />
       </DkBar>
 
       {!isTournament && (

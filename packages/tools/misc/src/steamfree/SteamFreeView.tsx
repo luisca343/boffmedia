@@ -1,9 +1,10 @@
 "use client"
 
 import * as React from "react"
-import { SearchInput, Select, Empty, ErrorState, Button, Icon, Skeleton, StatChip, ToolBar, ToolBarSpacer, ToolHeader, cn, useFormat } from "@boffmedia/ui"
+import { ToolSearch, Select, Empty, ErrorState, Button, Icon, Skeleton, ToolBar, ToolBarSpacer, cn, useFormat } from "@boffmedia/ui"
 import { useSteamFreeV3 } from "./useSteamFreeV3"
 import { useToolT, STEAMFREE_NS } from "../i18n"
+import { MiscHeader, MetaCounts } from "../shared/MiscHeader"
 import { SfCard, SfModal, type SfStrings } from "./sf-kit"
 
 export function SteamFreeView() {
@@ -64,20 +65,22 @@ export function SteamFreeView() {
 
   return (
     <main className="pb-[0.625rem]">
-      <ToolHeader
-        title={<>{t("titlePre")} <em>{t("titleEm")}</em></>}
+      <MiscHeader
+        title={`${t("titlePre")} ${t("titleEm")}`}
         sub={t("sub")}
         meta={
-          <>
-            <StatChip icon="gift" value={stats.count} label={t("statFree")} tone="ok" />
-            <StatChip icon="bookmark" value={stats.keepCount} label={t("statKeep")} />
-            {stats.valueCents > 0 && <StatChip icon="flame" value={savedValue} label={t("statValue")} tone="accent" />}
-          </>
+          <MetaCounts
+            items={[
+              { value: stats.count, label: t("statFree") },
+              { value: stats.keepCount, label: t("statKeep") },
+              stats.valueCents > 0 && { value: savedValue, label: t("statValue") },
+            ]}
+          />
         }
       />
 
       <ToolBar className="mb-[0.625rem]">
-        <SearchInput value={q} onChange={setQ} placeholder={t("searchPlaceholder")} className="min-w-[14.375rem] flex-1" />
+        <ToolSearch shortcut value={q} onChange={setQ} placeholder={t("searchPlaceholder")} className="min-w-[14.375rem] flex-1" />
         <Select
           value={sort}
           onChange={(v) => setSort(v as typeof sort)}

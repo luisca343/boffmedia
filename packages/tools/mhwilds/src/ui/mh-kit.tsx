@@ -3,7 +3,10 @@
 import React, { useEffect } from "react"
 import { useToolOnline } from "@boffmedia/tool-kit"
 import { MHWILDS_NS, MHWILDS_UI_NS, useToolT } from "../i18n"
-import { Empty, ErrorState, Icon, IconButton, SearchInput, ToolSeal, ToolStrip, type IconName } from "@boffmedia/ui"
+import {
+  Empty, ErrorState, Icon, IconButton, ToolActions, ToolHeader, ToolSearch,
+  type IconName, type ToolActionsProps,
+} from "@boffmedia/ui"
 import {
   MH_VARS, rarClamp, rarVar, attributeColor, attributeIcon, normalizeAttributeKey, SK_COLOR, skillCategory,
   SHARP_ORDER, RES_ORDER,
@@ -56,8 +59,8 @@ export function MhWrap({ children, className = "" }: { children: React.ReactNode
 
 // ── top toolbar ──────────────────────────────────────────────────────────────
 /**
- * The shared `ToolStrip`, kept at mhwilds' 58px so the sticky roster column —
- * which offsets its own top AND height by exactly that number — keeps lining up.
+ * The shared `ToolHeader` (bar density) with the MH hue. The sticky roster column
+ * offsets its own top AND height by `--tool-bar-h`, so it lines up with the bar.
  *
  * The strip reads `--tool-sticky-top`, the ONE thing a document-layout tool
  * needs from its host: how far below the scroll container's top edge its chrome
@@ -66,37 +69,69 @@ export function MhWrap({ children, className = "" }: { children: React.ReactNode
  * overlays its top, so the bar must clear it; in the launcher the scroller
  * starts below all the chrome, so 0 is correct — and 0 is the fallback.
  */
-export function MhBar({ children, sticky = true }: { children: React.ReactNode; sticky?: boolean }) {
+export const MH_HUE = "var(--mh-bright)"
+
+export function MhBar({
+  title, sub, titleSlot, tabs, meta, actions, sticky = true,
+}: {
+  title?: React.ReactNode
+  /** One sentence-case line under the title (hidden below `sm`). */
+  sub?: React.ReactNode
+  /** Replaces the plain title text (the planner's build name is an editable input).
+   *  It still renders inside the bar's `<h1>`. */
+  titleSlot?: React.ReactNode
+  /** The view switch. Sits inline in the title row, wrapping only when it must. */
+  tabs?: React.ReactNode
+  /** Muted count text, before the actions. */
+  meta?: React.ReactNode
+  /** The action cluster: `ToolHeaderButton`s and/or `<MhActions … />`. */
+  actions?: React.ReactNode
+  /** Off for a bar that is not the top of a scrolling region (the weapon tree). */
+  sticky?: boolean
+}) {
   return (
-    <ToolStrip sticky={sticky}>
-      {children}
-    </ToolStrip>
+    <ToolHeader
+      density="bar"
+      hue={MH_HUE}
+      title={titleSlot ?? title}
+      sub={sub}
+      tabs={tabs}
+      meta={meta}
+      actions={actions}
+      sticky={sticky}
+    />
   )
 }
 
-/** The shared `ToolSeal`, tinted emerald. It used to be a `.cut` parallelogram —
- *  the pill shape — where every other tool bar opens with the `cut-tag` chamfer;
- *  the tint is what makes this tool feel like MH, not the fork. */
-export function MhSeal({ name }: { name: IconName }) {
-  return <ToolSeal icon={name} hue="var(--mh-bright)" />
+/** The shared `ToolActions` cluster with this package's labels and the MH hue. */
+export function MhActions(props: Omit<ToolActionsProps, "labels" | "hue">) {
+  const t = useToolT(MHWILDS_UI_NS)
+  const labels = React.useMemo(() => ({
+    share: t("actions.share"), save: t("actions.save"), saves: t("actions.saves"), import: t("actions.import"),
+    export: t("actions.export"), reset: t("actions.reset"), resetConfirm: t("actions.resetConfirm"),
+    resetYes: t("actions.resetYes"), cancel: t("actions.cancel"), more: t("actions.more"), noSaves: t("actions.noSaves"),
+  }), [t])
+  return <ToolActions labels={labels} hue={MH_HUE} {...props} />
 }
 
 export function MhBarSide({ children }: { children: React.ReactNode }) {
   return <div className="flex items-center gap-2 flex-wrap ml-auto">{children}</div>
 }
 
-// mode switch (emerald-scoped, distinct from the orange Seg)
+// view switch (emerald-scoped, inline in the title row): a quiet segmented control,
+// sentence case, the active segment carries the tool's tint.
 export function MhModes({ options, value, onChange }: { options: { value: string; label: React.ReactNode }[]; value: string; onChange: (v: string) => void }) {
   return (
-    <div className="flex gap-0.5 bg-panel border border-line p-[3px]" role="tablist">
+    <div className="flex gap-0.5 bg-panel p-[2px]" role="group">
       {options.map((o) => {
         const on = o.value === value
         return (
           <button
             key={o.value}
             type="button"
+            aria-pressed={on}
             onClick={() => onChange(o.value)}
-            className={`appearance-none border-0 cursor-pointer font-mono text-12 leading-none tracking-display uppercase font-semibold py-2 px-[0.8125rem] inline-flex items-center gap-1.5 transition-colors ${on ? "bg-[var(--mh-soft)] text-[var(--mh-bright)]" : "bg-transparent text-txt-muted hover:text-txt"}`}
+            className={`appearance-none border-0 cursor-pointer font-body text-13 leading-none font-medium h-[1.875rem] px-3 inline-flex items-center gap-1.5 whitespace-nowrap transition-colors focus-ring ${on ? "bg-[var(--mh-soft)] text-[var(--mh-bright)]" : "bg-transparent text-txt-muted hover:text-txt"}`}
           >
             {o.label}
           </button>
@@ -626,14 +661,15 @@ export function MhRing({ pct, label }: { pct: number; label: React.ReactNode }) 
 /** The shared `SearchInput`. It used to be a square 42px box while every other
  *  field in the product carried the `cut-tag` chamfer at 38 or 45px — the tool's
  *  emerald tint is what makes it feel like MH, not a third input geometry. */
-export function MhSearch({ value, onChange, placeholder }: { value: string; onChange: (v: string) => void; placeholder?: string }) {
+export function MhSearch({ value, onChange, placeholder, shortcut }: { value: string; onChange: (v: string) => void; placeholder?: string; shortcut?: boolean }) {
   const t = useToolT(MHWILDS_UI_NS)
   return (
-    <SearchInput
+    <ToolSearch
       value={value}
       onChange={onChange}
       placeholder={placeholder || t("search")}
-      className="flex-1 min-w-0"
+      shortcut={shortcut}
+      className="flex-1 min-w-0 [--accent:var(--mh)] [--accent-line:var(--mh-line)] [--accent-bright:var(--mh-bright)]"
     />
   )
 }
@@ -805,7 +841,7 @@ export function MhDrawer({
       {/* This is a document-layout tool, so an absolute overlay would move
           with the graph. Keep the drawer in the host's visible tool viewport;
           `--tool-sticky-top` is the shared web/desktop chrome offset. */}
-      <div className="fixed inset-x-0 bottom-0 top-[var(--tool-sticky-top,0px)] z-[74] bg-scrim animate-[bm-fade_140ms_ease-out] motion-reduce:animate-none" onClick={onClose} />
+      <div className="fixed inset-x-0 bottom-0 top-[var(--tool-sticky-top,0px)] z-[74] bg-scrim animate-[bm-fade_140ms_ease-out] motion-reduce:animate-none" aria-hidden="true" onClick={onClose} />
       <aside
         role="dialog"
         aria-modal="true"

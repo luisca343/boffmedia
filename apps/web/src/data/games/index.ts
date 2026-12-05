@@ -5,11 +5,54 @@ import { minecraft } from "./minecraft";
 import { hytale } from "./hytale";
 import { canViewerAccessTool } from "@boffmedia/tool-access";
 import type { ToolAccessMap } from "@boffmedia/tool-access";
-import type { GameEntry, LandingCardConfig, ToolEntry } from "./types";
+import type { ToolManifest } from "@boffmedia/tool-kit";
+import { getWebManifest, isWebSupported } from "../tool-catalog";
+import type { UserRole } from "@boffmedia/shared/roles";
+import type { GameEntry, GameEntrySource, LandingCardConfig, ToolEntry } from "./types";
 
-export type { GameEntry, ToolEntry, CategoryEntry, LandingCardConfig, ExternalLinkEntry } from "./types";
+export type { GameEntry, GameEntrySource, ToolEntry, CategoryEntry, LandingCardConfig, ExternalLinkEntry } from "./types";
 
-const registry: Record<string, GameEntry> = { pokemon, mhwilds, otros, minecraft, hytale };
+const sources: Record<string, GameEntrySource> = { pokemon, mhwilds, otros, minecraft, hytale };
+
+/**
+ * Fold manifest identity into the web entries: label and `requiredRoles` come
+ * from the kit manifest (the one the desktop lists from), so the web cannot
+ * disagree with it. An entry without a manifest (link-only, tcgpocket
+ * sub-screens) must name its own label.
+ */
+function resolveGame(game: GameEntrySource): GameEntry {
+  return {
+    ...game,
+    categories: game.categories.map((category) => ({
+      ...category,
+      tools: category.tools.map((tool): ToolEntry => {
+        const manifest = getWebManifest(tool.toolId);
+        const nameKey = manifest?.titleKey ?? tool.nameKey;
+        if (!nameKey) throw new Error(`Tool entry "${game.slug}/${tool.key}" has neither a manifest nor a nameKey`);
+        // `listRoles` (kit manifest, listing-only) is folded in here so the
+        // entry-level role list — which the route check (`canViewToolServer`)
+        // and every listing read — keeps exactly the rule it always had.
+        const roles = [
+          ...new Set([...(manifest?.requiredRoles ?? []), ...(manifest?.listRoles ?? [])]),
+        ] as UserRole[];
+        return {
+          ...tool,
+          nameKey,
+          requiredRoles: roles.length ? roles : undefined,
+        };
+      }),
+    })),
+  };
+}
+
+const registry: Record<string, GameEntry> = Object.fromEntries(
+  Object.entries(sources).map(([slug, game]) => [slug, resolveGame(game)]),
+);
+
+/** The kit manifest behind a registry entry, when it has one. */
+export function getEntryManifest(entry: ToolEntry): ToolManifest | undefined {
+  return getWebManifest(entry.toolId);
+}
 
 export function getGameEntry(slug: string): GameEntry | undefined {
   return registry[slug];
@@ -34,6 +77,10 @@ export const LINK_ONLY_TOOL_KEYS: readonly string[] = ["pokedex"];
  * — so an admin card never flashes at everyone) AND tool access.
  */
 export function isToolEntryVisible(entry: ToolEntry, view: ToolAccessView): boolean {
+  // A tool whose manifest needs a capability the web host lacks is not offered
+  // here: it would list, then fail at click time.
+  const manifest = getEntryManifest(entry);
+  if (manifest && !isWebSupported(manifest)) return false;
   if (entry.requiredRoles?.length && !entry.requiredRoles.some((role) => view.roles?.includes(role))) {
     return false;
   }
@@ -85,16 +132,18 @@ export function getToolHref(slug: string, key: string): string {
   return "";
 }
 
+export type LandingItem = LandingCardConfig & { key: string; href: string; toolId?: string };
+
 /** The landing cards for a hub. `view` filters role-gated and access-gated
  *  tools out — see {@link toolsVisibleTo}; an empty view is the safe default. */
 export function getLandingItems(
   slug: string,
   view: ToolAccessView = {},
-): Array<LandingCardConfig & { key: string; href: string }> {
+): LandingItem[] {
   const game = registry[slug];
   if (!game) return [];
 
-  const items: Array<LandingCardConfig & { key: string; href: string }> = [];
+  const items: LandingItem[] = [];
 
   for (const category of game.categories) {
     const visibleTools = toolsVisibleTo(category.tools, view);
@@ -104,11 +153,11 @@ export function getLandingItems(
       (!category.toolId || canViewerAccessTool(category.toolId, view)) &&
       (category.tools.length === 0 || visibleTools.length > 0);
     if (category.landing && categoryVisible) {
-      items.push({ key: category.key, href: category.href ?? "", ...category.landing });
+      items.push({ key: category.key, href: category.href ?? "", toolId: category.toolId, ...category.landing });
     }
     for (const tool of visibleTools) {
       if (tool.landing) {
-        items.push({ key: tool.key, href: tool.href, ...tool.landing });
+        items.push({ key: tool.key, href: tool.href, toolId: tool.toolId, ...tool.landing });
       }
     }
   }

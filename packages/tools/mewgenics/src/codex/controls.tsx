@@ -7,51 +7,6 @@ import { MewButton } from "../mew-kit"
 // Mewgenics-specific controls: search, select, chip filter group, and empty state.
 // Paper-textured, wobbly borders, hard shadows, hand fonts. Prefix mew-.
 
-interface MewSearchProps {
-  value?: string
-  onChange?: (value: string) => void
-  placeholder?: string
-  label?: string
-  clearLabel: string
-  className?: string
-}
-
-export const MewSearch = React.forwardRef<HTMLInputElement, MewSearchProps>(
-  ({ className, placeholder, label, clearLabel, value = "", onChange }, ref) => {
-    const inputId = React.useId()
-
-    return (
-      <div className="mew-search relative w-full">
-        {label && <label htmlFor={inputId} className="sr-only">{label}</label>}
-        <input
-          ref={ref}
-          id={inputId}
-          type="search"
-          placeholder={placeholder}
-          aria-label={label}
-          value={value}
-          className={cn(
-            "mew-input pr-10 [&::-webkit-search-cancel-button]:hidden [&::-webkit-search-decoration]:hidden",
-            className,
-          )}
-          onChange={(e) => onChange?.(e.target.value)}
-        />
-        {value.length > 0 && (
-          <button
-            type="button"
-            onClick={() => onChange?.("")}
-            aria-label={clearLabel}
-            className="mew-search__clear absolute right-2.5 top-1/2 -translate-y-1/2 grid place-items-center text-[color:var(--mwp-ink-soft)] transition-colors hover:text-[color:var(--mwp-ink)] active:translate-y-1/2"
-          >
-            <Icon name="x" size={16} />
-          </button>
-        )}
-      </div>
-    )
-  },
-)
-MewSearch.displayName = "MewSearch"
-
 export function MewSelect({
   value,
   onChange,
@@ -68,16 +23,13 @@ export function MewSelect({
   className?: string
 }) {
   return (
-    <div className="mew-select-wrap relative inline-block w-full">
+    <div className={cn("mew-select-wrap relative inline-block w-full", className)}>
       <select
         value={value}
         onChange={(e) => onChange(e.target.value)}
         disabled={disabled}
           aria-label={ariaLabel}
-          className={cn(
-            "mew-select disabled:cursor-not-allowed disabled:opacity-50",
-            className,
-          )}
+          className="mew-select disabled:cursor-not-allowed disabled:opacity-50"
       >
         {options.map((opt) => (
           <option key={opt.value} value={opt.value}>

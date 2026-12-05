@@ -8,7 +8,8 @@
       "pokemon": "Calculadoras, generadores y bases de datos",
       "mhwilds": "Planificadores y generadores de builds",
       "otros": "Herramientas generales y recursos",
-      "minecraft": "Compatibilidad de esquemas y utilidades"
+      "minecraft": "Compatibilidad de esquemas y utilidades",
+      "hytale": "Mapas, semillas y utilidades para Hytale"
     },
     "hub": {
       "title": "Caja de <em>herramientas</em>",
@@ -23,7 +24,6 @@
       "matches": "{count, plural, one {# coincidencia} other {# coincidencias}}",
       "games": "juegos",
       "tools": "herramientas",
-      "alwaysUpdated": "Siempre actualizado",
       "viewGame": "Ver juego",
       "toolCount": "{count, plural, one {# herramienta} other {# herramientas}}"
     },
@@ -52,7 +52,6 @@
     },
     "card": {
       "new": "Nuevo",
-      "popular": "Popular",
       "soon": "Pronto"
     }
   }

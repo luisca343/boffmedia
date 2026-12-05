@@ -31,6 +31,7 @@ const manifestKeys = (tool: string) => ({
 
 export const sorteosTool: ToolManifest = {
   id: "misc.sorteos",
+  addedAt: "2026-03-25", keywords: ["giveaway", "giveaways", "raffle", "sorteo", "sorteos", "random", "aleatorio", "draw"],
   domain: "misc",
   ...manifestKeys("sorteos"),
   icon: "gift",
@@ -50,6 +51,7 @@ export const sorteosTool: ToolManifest = {
 
 export const keysTool: ToolManifest = {
   id: "misc.keys",
+  addedAt: "2026-03-25", keywords: ["steam keys", "claves", "keys", "inventario", "inventory", "admin"],
   domain: "misc",
   ...manifestKeys("keys"),
   icon: "key",
@@ -70,12 +72,12 @@ export const keysTool: ToolManifest = {
 
 export const steamFreeTool: ToolManifest = {
   id: "misc.steamfree",
+  addedAt: "2026-07-11", keywords: ["steam", "free games", "juegos gratis", "gratis", "free", "ofertas", "giveaway"],
   domain: "misc",
   ...manifestKeys("steamfree"),
   icon: "gift",
   route: "/otros/steamfree",
   requiredCapabilities: ["api"],
-  isNew: true,
   layout: "document",
   // No gutter of its own: on the site `ToolShell` supplies one. See `gutter`.
   gutter: true,
@@ -86,6 +88,7 @@ export const steamFreeTool: ToolManifest = {
 
 export const bibliotecaTool: ToolManifest = {
   id: "misc.biblioteca",
+  addedAt: "2026-03-29", keywords: ["roms", "library", "biblioteca", "myrient", "download", "descargas", "juegos", "retro"],
   domain: "misc",
   ...manifestKeys("biblioteca"),
   icon: "book",
@@ -95,6 +98,9 @@ export const bibliotecaTool: ToolManifest = {
   // an absolute url rather than the tool fetching bytes it would have to hold.
   requiredCapabilities: ["api", "apiUrl", "openUrl"],
   layout: "document",
+  // ROM library: listed to admins only (owner decision 2026-12-05).
+  // Listing only; the route itself is unchanged.
+  listRoles: ["BOFF_ADMIN"],
   // No gutter of its own: on the site `ToolShell` supplies one. See `gutter`.
   gutter: true,
   component: lazy(() =>
@@ -104,6 +110,7 @@ export const bibliotecaTool: ToolManifest = {
 
 export const myrientTool: ToolManifest = {
   id: "misc.myrient",
+  addedAt: "2026-03-28", keywords: ["myrient", "roms", "downloader", "descargador", "download", "descargas", "bulk", "retro", "archive"],
   domain: "misc",
   ...manifestKeys("myrient"),
   icon: "download",
@@ -113,6 +120,9 @@ export const myrientTool: ToolManifest = {
   // job runs.
   requiredCapabilities: ["api"],
   layout: "document",
+  // Server-side ROM downloader: listed to admins only (owner decision 2026-12-05).
+  // Listing only; the route itself is unchanged.
+  listRoles: ["BOFF_ADMIN"],
   // No gutter of its own: on the site `ToolShell` supplies one. See `gutter`.
   gutter: true,
   component: lazy(() =>

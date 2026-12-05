@@ -17,8 +17,11 @@ import {
   type ToolCardData,
 } from "@boffmedia/ui"
 import {
+  buildSearchText,
+  filterTools,
   getTool,
   getToolHost,
+  isToolNew,
   listTools,
   useIsToolAccessible,
   useToolAccessView,
@@ -96,7 +99,7 @@ export function Tools() {
         cat: tool.categoryKey ? tRoot(tool.categoryKey) : undefined,
         icon: iconOf(tool),
         iconSrc: tool.iconSrc,
-        isNew: tool.isNew,
+        isNew: isToolNew(tool),
         hueColor: hueColorOf(meta.hue),
       }
       const bucket = byDomain.get(tool.domain)
@@ -105,6 +108,29 @@ export function Tools() {
     }
     return byDomain
   }, [tools, tRoot])
+
+  // The same matcher the web hub runs (kit `filterTools`), over the same kind
+  // of haystack: title, description, domain name, route words and keywords.
+  // Built from what the player can read, so a Spanish page searches Spanish.
+  const searchable = useMemo(
+    () =>
+      tools.map((tool) => {
+        const meta = TOOL_DOMAIN_META[tool.domain]
+        return {
+          key: tool.id,
+          search: buildSearchText({
+            title: tRoot(tool.titleKey),
+            desc: tRoot(tool.descriptionKey),
+            gameName: tRoot(meta.nameKey),
+            gameShort: meta.logoLabel,
+            gameSlug: tool.domain,
+            href: tool.route ?? "",
+            keywords: tool.keywords,
+          }),
+        }
+      }),
+    [tools, tRoot],
+  )
 
   const labels = useMemo(() => ({ isNew: t("badgeNew"), soon: t("badgeSoon") }), [t])
 
@@ -118,12 +144,13 @@ export function Tools() {
     [cards],
   )
 
-  const term = query.trim().toLowerCase()
-  const results = term
-    ? [...cards.values()]
-        .flat()
-        .filter((c) => c.title.toLowerCase().includes(term) || c.desc.toLowerCase().includes(term))
-    : null
+  const results = useMemo(() => {
+    if (!query.trim()) return null
+    const byId = new Map([...cards.values()].flat().map((c) => [c.key, c] as const))
+    return filterTools(searchable, query)
+      .map((hit) => byId.get(hit.key))
+      .filter((c): c is ToolCardData => c !== undefined)
+  }, [query, cards, searchable])
 
   const open = (card: ToolCardData) => go("tool", undefined, { toolId: card.key })
 

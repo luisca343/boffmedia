@@ -17,6 +17,10 @@ export const DISPLAY_VOICE = cn(
 )
 
 export interface ToolHeaderProps {
+  /** Bar density only. `false` for a bar that sits at the top of a fixed-height
+   *  (viewport-layout) tool: nothing scrolls under it, and a sticky offset would
+   *  push it below `--tool-sticky-top` instead. Default `true`. */
+  sticky?: boolean
   /**
    * Which one you want follows from the SURFACE, not from the header:
    *
@@ -35,37 +39,59 @@ export interface ToolHeaderProps {
    * Index has a `ToolBar` under its title and is still a page. Owning the
    * viewport is the test.
    */
+  /**
+   * Tools use `bar`. A `page` header is a poster (150px) and is for genuine
+   * landing or index pages only.
+   */
   density?: "page" | "bar"
-  /** Leading seal glyph. Rendered in `bar`; ignored in `page`, where the
-   *  title already does the labelling work an icon would repeat. */
+  /**
+   * @deprecated Headers never render a seal any more. Ignored in both densities;
+   * the title is the label. Kept so existing call sites keep compiling.
+   */
   icon?: IconName
-  /** The title. Wrap a word in `<em>` to get the accent outline treatment. */
+  /** Domain accent (any CSS colour expression, e.g. `var(--mh-bright)`). In `bar`
+   *  it re-points the bar's accent tokens, so the tab underline, the primary
+   *  button and the focus ring all take the game's colour. */
+  hue?: string
+  /** Bar only: colour custom properties (`--tool-bar-bg`, `--tool-bar-sub-bg`,
+   *  `--tool-bar-line`) passed straight to the `ToolStrip`. Colour only; geometry
+   *  is not skinnable. */
+  skin?: React.CSSProperties
+  /** Bar only: the tool's view switch (tabs, segmented control). It sits INLINE
+   *  in the title row and wraps onto a second row only when it does not fit. */
+  tabs?: React.ReactNode
+  /** Bar only: selectors that scope the view (e.g. a Reglamento select). Sits
+   *  after the flexible gap, before the actions, with a hairline between. */
+  context?: React.ReactNode
+  /** The title. Wrap a word in `<em>` to get the accent outline treatment (page). */
   title: React.ReactNode
-  /** One-line lead (page) or the mono subtitle under the bar title (bar). */
+  /** Page: one-line lead. Bar: a sentence-case muted line, truncated, hidden below sm. */
   sub?: React.ReactNode
-  /** Metric slot — a row of `<StatChip>`s (page) or any trailing node (bar). */
+  /** Metric slot — a row of `<StatChip>`s (page) or muted count text (bar). */
   meta?: React.ReactNode
-  /** Trailing controls, right-aligned next to `meta`. */
+  /** Trailing controls. Use `ToolActions` / `ToolHeaderButton`. */
   actions?: React.ReactNode
+  /** Heading level of the title. `h1` by default; downgrade where the page already
+   *  has an `h1` (e.g. a hero). */
+  titleAs?: "h1" | "h2" | "h3" | "p" | "div"
   className?: string
 }
 
 /**
  * ONE bar height for the whole system, published as a token rather than spelled
- * as a number at each call site.
+ * as a number at each call site. Mirrors `--tool-bar-h` in
+ * packages/tailwind-config/base.css (`3.25rem`).
  *
- * It is a token because layouts have to offset against it: mhwilds' roster
- * column sticks below the bar and subtracts its height, and it used to do that
- * by repeating `58px` twice. A literal there is a silent breakage waiting for
- * the next height change — the column drifts and nothing errors. Anything that
- * needs the bar's height reads `var(--tool-bar-h)`.
+ * It is a token because layouts have to offset against it: a roster column that
+ * sticks below the bar subtracts its height, and a literal there drifts silently
+ * the next time the height changes. Anything that needs the bar's height reads
+ * `var(--tool-bar-h)`.
  *
- * 58px rather than the old nominal 45px because 45 was never real: a bar whose
- * `ToolTitle` carries a `sub` needs ~52px, so those bars quietly grew and the
- * system ended up with heights nobody chose. 58 fits seal + title + sub, and a
- * control-only bar simply has more air.
+ * 52px: one row of 34px controls with 8px of air above and below. A title over
+ * its sub-line fits in the same 52px, so the bar never needs a second row to
+ * carry its own name.
  */
-export const TOOL_BAR_H = "58px"
+export const TOOL_BAR_H = "52px"
 
 const STRIP_GUTTER = "px-[var(--tool-pad,clamp(14px,2vw,32px))]"
 
@@ -94,7 +120,7 @@ function StripRow({ tone = "base", children }: { tone?: "base" | "sub"; children
         STRIP_GUTTER,
         tone === "sub"
           ? cn("border-t border-solid py-2", STRIP_LINE, STRIP_SUB_BG)
-          : "min-h-[var(--tool-bar-h,3.625rem)] py-[0.625rem]",
+          : "min-h-[var(--tool-bar-h,3.25rem)] py-2",
       )}
     >
       {children}
@@ -162,10 +188,11 @@ export function ToolStrip({ sub, sticky = true, tone = "base", className, style,
 }
 
 /**
- * The 34px chamfered glyph that opens a tool bar. `cut-tag` (bottom-right
- * chamfer) rather than the `.cut` parallelogram mhwilds used: the parallelogram
- * is the pill/button shape, and a seal sitting beside a title needs its
- * baseline edges square or the title appears to lean away from it.
+ * The 34px chamfered glyph that used to open a tool bar.
+ *
+ * @deprecated Not used by headers any more: decorative seals were removed from
+ * every tool header. Still exported so nothing breaks. Do not add it to a new
+ * header or bar.
  *
  * `hue` tints the seal for a game-scoped tool (mhwilds' emerald) without
  * forking the component — pass any colour expression.
@@ -214,17 +241,35 @@ export function ToolSeal({
   )
 }
 
-/** The title cluster of a bar: a 17px display line over an optional mono sub. */
-export function ToolTitle({ title, sub, className }: { title: React.ReactNode; sub?: React.ReactNode; className?: string }) {
+/**
+ * The title cluster of a bar: the tool's name as a real heading, with an
+ * optional one-line sub underneath.
+ *
+ * The title is an `<h1>` by default, because a tool's bar is the page's only
+ * name and screen readers need it. Pass `as` to downgrade where the page
+ * already has an `h1` (a hero, a landing).
+ *
+ * The title is one line, 18px display face. The sub is sentence case, muted,
+ * 13px, truncated, and hidden below `sm` (it would wrap or fight the controls).
+ * Never put mono tracked caps in the sub.
+ */
+export function ToolTitle({
+  title,
+  sub,
+  as = "h1",
+  className,
+}: {
+  title: React.ReactNode
+  sub?: React.ReactNode
+  as?: "h1" | "h2" | "h3" | "p" | "div"
+  className?: string
+}) {
+  const Tag = as
   return (
-    <span className={cn("grid min-w-0", className)}>
-      <b className="truncate font-display text-18 font-bold uppercase leading-[1.05] tracking-display">{title}</b>
-      {present(sub) && (
-        <i className="truncate font-mono text-10 font-medium not-italic uppercase leading-[1.3] tracking-caps text-txt-dim">
-          {sub}
-        </i>
-      )}
-    </span>
+    <div className={cn("grid min-w-0", className)}>
+      <Tag className="truncate font-display text-18 font-bold uppercase not-italic leading-[1.05] tracking-display">{title}</Tag>
+      {present(sub) && <p className="truncate text-13 leading-[1.2] text-txt-muted max-sm:hidden">{sub}</p>}
+    </div>
   )
 }
 
@@ -244,30 +289,65 @@ export function ToolTitle({ title, sub, className }: { title: React.ReactNode; s
  * would be invalid and silently dropped, and the correct offset there is 0 —
  * which is exactly this token's fallback.
  */
+/**
+ * The style a bar hands its subtree: the domain's colour skin, plus — when a
+ * `hue` is given — the accent tokens re-pointed at it. Tabs read `--accent`,
+ * primary buttons read `--accent`, focus rings read `--focus-line`, so one `hue`
+ * recolours all three without each control knowing the game.
+ */
+function barStyle(skin?: React.CSSProperties, hue?: string): React.CSSProperties | undefined {
+  if (!skin && !hue) return undefined
+  const accent = hue
+    ? ({
+        "--accent": hue,
+        "--accent-bright": hue,
+        "--accent-line": `color-mix(in srgb, ${hue} 45%, transparent)`,
+        "--accent-soft": `color-mix(in srgb, ${hue} 14%, transparent)`,
+        "--focus-line": hue,
+        "--tool-action-hue": hue,
+      } as React.CSSProperties)
+    : {}
+  return { ...skin, ...accent }
+}
+
 export function ToolHeader({
   density = "page",
-  icon,
+  hue,
+  skin,
+  tabs,
+  context,
   title,
   sub,
   meta,
   actions,
+  titleAs,
+  sticky = true,
   className,
 }: ToolHeaderProps) {
   if (density === "bar") {
+    // One row, one sticky context. Order: [title][tabs] …flex… [meta][context] | [actions].
+    // The tabs and the title share the row and the tabs wrap to a second row only
+    // when the row is full — no forced second row. Groups are separated by spacing,
+    // and by one hairline before the actions when there is something to separate from.
+    const hasEnd = present(meta) || present(context)
     return (
-      <ToolStrip className={className}>
-        {icon && <ToolSeal icon={icon} />}
-        <ToolTitle title={title} sub={sub} />
-        {(present(meta) || present(actions)) && (
-          <span className="ml-auto flex flex-wrap items-center gap-2">
-            {meta}
-            {actions}
-          </span>
+      <ToolStrip sticky={sticky} className={className} style={barStyle(skin, hue)}>
+        <ToolTitle as={titleAs} title={title} sub={sub} className="max-w-[min(100%,28rem)]" />
+        {present(tabs) && <div className="flex min-w-0 max-w-full items-center">{tabs}</div>}
+        <ToolBarSpacer />
+        {present(meta) && <div className="flex min-w-0 flex-wrap items-center gap-2 text-13 text-txt-muted">{meta}</div>}
+        {present(context) && <div className="flex min-w-0 items-center">{context}</div>}
+        {present(actions) && (
+          <>
+            {hasEnd && <ToolBarDivider />}
+            <div className="ml-auto flex min-w-0 items-center">{actions}</div>
+          </>
         )}
       </ToolStrip>
     )
   }
 
+  const Heading = titleAs ?? "h1"
   return (
     <header
       className={cn(
@@ -276,7 +356,7 @@ export function ToolHeader({
       )}
     >
       <div className="min-w-0">
-        <h1 className={cn(DISPLAY_VOICE, "mb-3 text-[clamp(2rem,4vw,3.25rem)]")}>{title}</h1>
+        <Heading className={cn(DISPLAY_VOICE, "mb-3 text-[clamp(2rem,4vw,3.25rem)]")}>{title}</Heading>
         {present(sub) && <p className="max-w-[58ch] text-pretty text-15 leading-[1.5] text-txt-muted">{sub}</p>}
       </div>
       {(present(meta) || present(actions)) && (

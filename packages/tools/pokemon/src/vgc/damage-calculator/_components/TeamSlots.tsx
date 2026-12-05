@@ -1,6 +1,7 @@
 "use client"
 
 import { Icon } from "@boffmedia/ui"
+import { useVgcT } from "../../i18n"
 import { PokemonSprite } from "./ui/PokemonSprite"
 import { cssVars } from "./ui/theme"
 import type { CalcPokemon } from "../_types/calculator"
@@ -18,6 +19,7 @@ interface Props {
 
 // team / threats slot column for the matrix.
 export function TeamSlots({ label, color, pokes, max, addLabel, onEdit, onRemove, onAdd }: Props) {
+  const tp = useVgcT("calc.panel")
   return (
     <div className="grid content-start gap-2" style={cssVars({ "--cxc": color })}>
       <div className="flex items-center gap-2 font-mono text-11/none font-bold uppercase tracking-caps-wide" style={{ color: "var(--cxc)" }}>
@@ -38,7 +40,7 @@ export function TeamSlots({ label, color, pokes, max, addLabel, onEdit, onRemove
             <PokemonSprite name={p.name} size={30} />
             <span className="min-w-0">
               <span className="block truncate font-display text-12/[1.1] font-bold uppercase tracking-text">{p.name}</span>
-              <span className="block truncate font-mono text-10/[1.3] text-txt-dim">{p.item !== "None" ? p.item : p.nature}</span>
+              <span className="block truncate font-mono text-10/[1.3] text-txt-dim">{p.item !== "None" ? p.item : tp(`natures.${p.nature}`)}</span>
             </span>
           </button>
           <button

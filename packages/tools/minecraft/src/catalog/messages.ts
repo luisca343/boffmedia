@@ -89,6 +89,14 @@ export const messages = {
           "map": "Mapa",
           "search": "Búsqueda"
         },
+        "strip": {
+          "share": "Compartir",
+          "shareCopied": "Enlace copiado",
+          "shareLabel": "Copiar enlace para compartir la búsqueda",
+          "settingsOpen": "Ajustes",
+          "settingsClose": "Cerrar ajustes",
+          "settingsPanel": "Ajustes del buscador"
+        },
         "search": {
           "searchingCapped": "{n} buscando, solo {effective} a la vez",
           "workerCount": "Hilos de búsqueda",
@@ -428,6 +436,7 @@ export const messages = {
           "emptyPrompt": "Escanea ambos entornos, carga un esquema y pulsa Analizar.",
           "noMatching": "No hay bloques que coincidan",
           "searchPlaceholder": "Buscar bloques…",
+          "filters": "Filtros", "statusActions": "Búsqueda y opciones",
           "refineSearch": "{count, plural, one {# resultado más} other {# resultados más}} — afina tu búsqueda",
           "showSafe": "Mostrar compatibles",
           "hideSafe": "Ocultar compatibles",
@@ -538,6 +547,7 @@ export const messages = {
           "exportButton": "Exportar",
           "importRules": "Importar Reglas",
           "exportRules": "Exportar Reglas",
+          "actionsMore": "Más acciones",
           "exporting": "Exportando…",
           "exportSchematic": "Exportar esquema",
           "blockedWarning": "{count, plural, one {# tipo de bloque no tiene destino y se escribirá sin cambios, o se descartará en una conversión entre juegos.} other {# tipos de bloque no tienen destino y se escribirán sin cambios, o se descartarán en una conversión entre juegos.}} ¿Exportar de todos modos?",
@@ -745,6 +755,14 @@ export const messages = {
         "tabs": {
           "map": "Map",
           "search": "Search"
+        },
+        "strip": {
+          "share": "Share",
+          "shareCopied": "Link copied",
+          "shareLabel": "Copy a link that shares this search",
+          "settingsOpen": "Settings",
+          "settingsClose": "Close settings",
+          "settingsPanel": "Seed finder settings"
         },
         "search": {
           "searchingCapped": "{n} searching, only {effective} at a time",
@@ -1085,6 +1103,7 @@ export const messages = {
           "emptyPrompt": "Scan both environments, load a schematic, then press Analyze.",
           "noMatching": "No matching blocks",
           "searchPlaceholder": "Search blocks…",
+          "filters": "Filters", "statusActions": "Search and options",
           "refineSearch": "{count, plural, one {# more result} other {# more results}} — refine your search",
           "showSafe": "Show safe",
           "hideSafe": "Hide safe",
@@ -1195,6 +1214,7 @@ export const messages = {
           "exportButton": "Export",
           "importRules": "Import Rules",
           "exportRules": "Export Rules",
+          "actionsMore": "More actions",
           "exporting": "Exporting…",
           "exportSchematic": "Export schematic",
           "blockedWarning": "{count, plural, one {# block type has no target and will be written unchanged, or dropped in a cross-game export.} other {# block types have no target and will be written unchanged, or dropped in a cross-game export.}} Export anyway?",

@@ -15,6 +15,7 @@ import { setShowdownProxyEnabled } from "./config";
 
 export const battlesimTool: ToolManifest = {
   id: "pokemon.battlesim",
+  addedAt: "2026-07-08", keywords: ["battle simulator", "simulador", "combate", "pvp", "showdown", "vgc", "battle sim"],
   domain: "pokemon",
   titleKey: `${BATTLESIM_NS}.manifest.title`,
   descriptionKey: `${BATTLESIM_NS}.manifest.description`,
@@ -39,6 +40,7 @@ export const battlesimTool: ToolManifest = {
 /** The same editor is also exposed as a first-class tool outside Battlesim. */
 export const teamBuilderTool: ToolManifest = {
   id: "pokemon.teambuilder",
+  addedAt: "2026-09-07", keywords: ["teambuilder", "team builder", "equipo", "equipos", "team", "importar", "exportar", "showdown paste"],
   domain: "pokemon",
   titleKey: `${BATTLESIM_NS}.app.lobby.tiles.builder`,
   descriptionKey: `${BATTLESIM_NS}.app.lobby.tiles.builderSub`,

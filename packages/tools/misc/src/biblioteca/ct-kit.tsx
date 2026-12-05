@@ -1,7 +1,7 @@
 "use client"
 
 import * as React from "react"
-import { Icon } from "@boffmedia/ui"
+import { Icon, useShowMore } from "@boffmedia/ui"
 import { openUrl } from "@boffmedia/tool-kit"
 import type { SearchConsoleResult } from "../api"
 import { serveFileUrl } from "../api"
@@ -57,10 +57,11 @@ const FILES_PAGE = 100
 
 export function ConsoleGroup({ result, filesLabel, downloadLabel, defaultOpen = true }: { result: SearchConsoleResult; filesLabel: (n: number) => string; downloadLabel: string; defaultOpen?: boolean }) {
   const [open, setOpen] = React.useState(defaultOpen)
-  const [shown, setShown] = React.useState(FILES_PAGE)
+  const { visible, hasMore, remaining, showMore, reset } = useShowMore(result.files, FILES_PAGE)
   // A new search reuses this component for a different console; without this the
   // previous group's expanded window would carry over to the new results.
-  React.useEffect(() => { setShown(FILES_PAGE) }, [result.consoleKey, result.count])
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  React.useEffect(() => { reset() }, [result.consoleKey, result.count])
   const mfr = CONSOLES[result.consoleKey]?.manufacturer
   const color = mfr ? MFR_DOT[mfr] : "var(--muted)"
   return (
@@ -77,17 +78,17 @@ export function ConsoleGroup({ result, filesLabel, downloadLabel, defaultOpen = 
       </button>
       {open && (
         <div>
-          {result.files.slice(0, shown).map((f) => (
+          {visible.map((f) => (
             <FileRow key={f.filename} consoleKey={result.consoleKey} filename={f.filename} size={f.size} downloadLabel={downloadLabel} />
           ))}
-          {result.files.length > shown && (
+          {hasMore && (
             <button
               type="button"
-              onClick={() => setShown((n) => n + FILES_PAGE)}
+              onClick={showMore}
               className="flex w-full items-center justify-center gap-[0.5rem] border-t border-[color-mix(in_srgb,var(--line)_60%,transparent)] bg-panel-2 px-[1rem] py-[0.625rem] font-mono text-11 font-semibold uppercase tracking-display text-txt-muted transition-colors hover:text-txt"
             >
               <Icon name="chevronDown" size={14} />
-              {filesLabel(result.files.length - shown)}
+              {filesLabel(remaining)}
             </button>
           )}
         </div>

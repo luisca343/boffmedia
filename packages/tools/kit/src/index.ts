@@ -14,6 +14,7 @@ export {
   toolOutbox,
   toolSession,
   toolStorage,
+  publicSiteUrl,
 } from "./host";
 export type {
   SaveFileData,
@@ -82,7 +83,9 @@ export type {
   ToolSyncStatus,
 } from "./sync-policy";
 
-export { getTool, isToolVisibleTo, listTools, registerTools } from "./registry";
+export { getTool, isToolListedTo, isToolNew, isToolVisibleTo, listTools, registerTools, TOOL_NEW_WINDOW_DAYS } from "./registry";
+export { buildSearchText, filterTools, matchTool, normalizeSearch } from "./search";
+export type { SearchFields } from "./search";
 export type { ToolDomain, ToolLayout, ToolManifest } from "./registry";
 
 export {
@@ -106,3 +109,23 @@ export {
   webSaveFile,
 } from "./web";
 export type { ToolTokenSource } from "./web";
+
+export {
+  buildShareSuffix,
+  composeShareUrl,
+  decodeSharePayload,
+  encodeSharePayload,
+  readSharePayload,
+} from "./share-url";
+export type { ShareMode } from "./share-url";
+export { makeSaveId, normalizeSaveName, renameSave, sortSaves, SAVE_NAME_MAX } from "./saves";
+export type { SavedConfig } from "./saves";
+export { isShallowDirty } from "./reset";
+export { useToolShareLink } from "./use-tool-share";
+export type { ToolLocation, ToolShareLink, ToolShareOptions } from "./use-tool-share";
+export { useToolSaves } from "./use-tool-saves";
+export type { ToolSaves } from "./use-tool-saves";
+export { useToolReset } from "./use-tool-reset";
+export type { ToolReset } from "./use-tool-reset";
+export { downloadFile, downloadText, readFileInput, readFileText } from "./files";
+export type { DownloadOptions } from "./files";

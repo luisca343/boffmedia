@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { DkApp, DkBody } from "@boffmedia/ui/datakit";
+import { DkApp } from "@boffmedia/ui/datakit";
 
 import { BsimNavProvider, type BsimNav } from "../nav";
 import { TeamsView } from "./TeamsView";
@@ -18,9 +18,7 @@ export function TeamBuilderApp({ nav }: { nav?: BsimNav }) {
   return (
     <BsimNavProvider nav={nav} initialScreen="teams">
       <DkApp>
-        <DkBody>
-          <TeamsView />
-        </DkBody>
+        <TeamsView />
       </DkApp>
     </BsimNavProvider>
   );

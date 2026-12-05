@@ -1,8 +1,7 @@
 import { ASSET, staticAsset } from '@/lib/assets';
-import { USER_ROLES } from "@boffmedia/shared/roles";
-import type { GameEntry } from "./types";
+import type { GameEntrySource } from "./types";
 
-export const otros: GameEntry = {
+export const otros: GameEntrySource = {
   slug: "otros",
   nameKey: "games.otros.name",
 
@@ -29,7 +28,6 @@ export const otros: GameEntry = {
         {
           key: "sorteos",
           toolId: "misc.sorteos",
-          nameKey: "games.otros.tools.sorteos",
           href: "/otros/sorteos",
           sidebarIcon: "star",
           landing: {
@@ -39,19 +37,15 @@ export const otros: GameEntry = {
             color: "from-secondary-hover to-indigo-600",
             features: ["raffles", "tickets", "results"],
             featured: true,
-            popularity: "high",
           },
         },
         {
           key: "keys",
           toolId: "misc.keys",
-          nameKey: "games.otros.tools.keys",
           href: "/otros/keys",
           sidebarIcon: "gamepad",
-          // Boffmedia's own key inventory, not the viewer's. `/steamkeys` is
-          // gated to BOFF_ADMIN in apps/api; this keeps the card and the
-          // sidebar entry out of everyone else's way.
-          requiredRoles: [USER_ROLES.BOFF_ADMIN],
+          // Boffmedia's own key inventory: the BOFF_ADMIN gate comes from the
+          // manifest's `requiredRoles`.
           landing: {
             icon: "",
             fallbackIcon: "key",
@@ -59,13 +53,11 @@ export const otros: GameEntry = {
             color: "from-secondary-hover to-cyan-600",
             features: ["library", "validator", "history"],
             featured: false,
-            popularity: "medium",
           },
         },
         {
           key: "steamfree",
           toolId: "misc.steamfree",
-          nameKey: "games.otros.tools.steamfree",
           href: "/otros/steamfree",
           sidebarIcon: "gift",
           landing: {
@@ -75,14 +67,11 @@ export const otros: GameEntry = {
             color: "from-secondary-hover to-emerald-600",
             features: ["live", "countdown", "claim"],
             featured: false,
-            isNew: true,
-            popularity: "high",
           },
         },
         {
           key: "mewgenics",
           toolId: "misc.mewgenics-codex",
-          nameKey: "games.otros.tools.mewgenics",
           href: "/otros/mewgenics",
           sidebarIcon: "paw",
           // Full-bleed full-height master-detail codex.
@@ -94,8 +83,47 @@ export const otros: GameEntry = {
             color: "from-secondary-hover to-rose-600",
             features: ["database", "search", "crosslinks"],
             featured: false,
-            isNew: true,
-            popularity: "medium",
+          },
+        },
+        {
+          key: "biblioteca",
+          toolId: "misc.biblioteca",
+          href: "/otros/biblioteca",
+          sidebarIcon: "book",
+          landing: {
+            icon: "",
+            fallbackIcon: "book",
+            fallbackIconColor: "text-secondary-hover",
+            color: "from-secondary-hover to-sky-600",
+            features: [],
+          },
+        },
+        {
+          key: "myrient",
+          toolId: "misc.myrient",
+          href: "/otros/myrient",
+          sidebarIcon: "download",
+          landing: {
+            icon: "",
+            fallbackIcon: "download",
+            fallbackIconColor: "text-secondary-hover",
+            color: "from-secondary-hover to-teal-600",
+            features: [],
+          },
+        },
+        {
+          key: "mewgenicsBuilder",
+          toolId: "misc.mewgenics-builder",
+          href: "/otros/mewgenics/builder",
+          sidebarIcon: "paw",
+          // Three columns inside a fixed frame (manifest `layout: "viewport"`).
+          bleed: true,
+          landing: {
+            icon: "",
+            fallbackIcon: "paw",
+            fallbackIconColor: "text-secondary-hover",
+            color: "from-secondary-hover to-pink-600",
+            features: [],
           },
         },
       ],

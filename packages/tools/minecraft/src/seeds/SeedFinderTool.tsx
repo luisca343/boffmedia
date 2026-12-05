@@ -31,7 +31,7 @@
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Banner, Button, Checkbox, Field, Input, Panel, Seg, Select } from "@boffmedia/ui";
+import { Banner, Button, Checkbox, Field, Input, Panel, Seg, Select, ToolHeader, ToolHeaderButton } from "@boffmedia/ui";
 import { ASSET } from "@boffmedia/asset-paths";
 import { saveFile } from "@boffmedia/tool-kit";
 
@@ -52,7 +52,7 @@ import {
   runBundleCsv,
 } from "./_lib/runBundle";
 import { useSeedsEngine } from "./_hooks/useSeedsEngine";
-import { useSpecShareLink } from "./_hooks/useSpecShareLink";
+import { buildShareUrl, useSpecShareLink } from "./_hooks/useSpecShareLink";
 import { SeedMap, type HoverInfo } from "./_components/SeedMap";
 import { MapHud } from "./_components/MapHud";
 import { BiomeFilter } from "./_components/BiomeFilter";
@@ -560,12 +560,77 @@ export function SeedFinderTool() {
 
   const bpp = blocksPerPixel(view.zoom);
 
+  // Below the breakpoint the settings are a bottom sheet over the map rather
+  // than a column beside it; at and above it this flag is inert.
+  const [sheetOpen, setSheetOpen] = useState(false);
+  const [shareState, setShareState] = useState<"idle" | "pending" | "copied">("idle");
+
+  const share = useCallback(() => {
+    setShareState("pending");
+    shareLink.generateShareLink(spec);
+  }, [shareLink, spec]);
+
+  // `generateShareLink` only produces the encoded spec asynchronously (state),
+  // so the copy happens once it lands.
+  useEffect(() => {
+    if (shareState !== "pending" || !shareLink.encodedSpec) return;
+    void navigator.clipboard
+      .writeText(buildShareUrl(shareLink.encodedSpec))
+      .then(() => setShareState("copied"))
+      .catch(() => setShareState("idle"));
+  }, [shareState, shareLink.encodedSpec]);
+  useEffect(() => {
+    if (shareState !== "copied") return;
+    const id = window.setTimeout(() => setShareState("idle"), 2000);
+    return () => window.clearTimeout(id);
+  }, [shareState]);
+
   return (
-    /* One screen, no page scroll, no header. `min-h-0` is what lets the sidebar
-       scroll on its own instead of stretching the whole thing. */
-    <div className="flex h-full min-h-0">
-        {/* The only scrolling region besides the map itself. */}
-        <aside className="flex w-[23.75rem] shrink-0 flex-col gap-3 overflow-y-auto border-r border-line-2 p-3">
+    /* One screen, no page scroll. The height is the host's `--tool-vh`, never
+       viewport math of our own. `min-h-0` lets the sidebar scroll on its own. */
+    <section
+      data-ds="boffmedia"
+      className="flex min-h-0 flex-col overflow-hidden bg-base text-txt"
+      style={{ height: "var(--tool-vh, 100dvh)" }}
+    >
+      <ToolHeader sticky={false}
+        density="bar"
+        title={t("appName")}
+        actions={
+          <div className="flex items-center gap-1">
+            <ToolHeaderButton
+              label={shareState === "copied" ? t("strip.shareCopied") : t("strip.share")}
+              aria-label={t("strip.shareLabel")}
+              icon="link"
+              iconOnlyBelow="sm"
+              onClick={share}
+              disabled={shareState === "pending"}
+            />
+            <Button
+              size="sm"
+              className="min-[821px]:hidden"
+              aria-expanded={sheetOpen}
+              aria-controls="seed-settings"
+              onClick={() => setSheetOpen((v) => !v)}
+            >
+              {sheetOpen ? t("strip.settingsClose") : t("strip.settingsOpen")}
+            </Button>
+          </div>
+        }
+      />
+      <div className="relative flex min-h-0 flex-1 overflow-hidden">
+        {/* Beside the map from 821px; a bottom sheet over it below that. The
+            only scrolling region besides the map itself. */}
+        <aside
+          id="seed-settings"
+          aria-label={t("strip.settingsPanel")}
+          onKeyDown={(e) => {
+            if (e.key === "Escape") setSheetOpen(false);
+          }}
+          className={`absolute inset-x-0 bottom-0 z-[1100] flex max-h-[75%] flex-col gap-3 overflow-y-auto overflow-x-hidden border-t border-line-2 bg-base-2 p-3 shadow-lg transition-transform min-[821px]:static min-[821px]:z-auto min-[821px]:max-h-none min-[821px]:w-[18.75rem] min-[821px]:shrink-0 min-[821px]:translate-y-0 min-[821px]:border-r min-[821px]:border-t-0 min-[821px]:shadow-none min-[821px]:visible min-[1181px]:w-[23.75rem] ${
+            sheetOpen ? "translate-y-0" : "invisible translate-y-full"
+          }`}
+        >
           {/* One scroll region, two tabs. The map is never unmounted by a tab
               change — switching away from it must not throw away the sampled
               grids, which cost seconds, so the tabs gate the SIDEBAR only. */}
@@ -821,7 +886,8 @@ export function SeedFinderTool() {
               {t("stack.building")}
             </div>
           ) : null}
+        </div>
       </div>
-    </div>
+    </section>
   );
 }

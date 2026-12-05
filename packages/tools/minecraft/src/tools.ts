@@ -14,6 +14,7 @@ import { SCHEMATIC_COMPAT_NS, SCHEMATIC_VIEWER_NS, SEED_FINDER_NS } from "./i18n
 
 export const schematicCompatTool: ToolManifest = {
   id: "minecraft.schematic-compat",
+  addedAt: "2026-06-29", keywords: ["schematic", "esquema", "esquemas", "converter", "convertidor", "litematica", "worldedit", "nbt", "schem", "structure"],
   domain: "minecraft",
   titleKey: `${SCHEMATIC_COMPAT_NS}.appName`,
   // `appDescription`, not `appTagline`: the tagline is the GAME ("Minecraft ·
@@ -37,6 +38,7 @@ export const schematicCompatTool: ToolManifest = {
 
 export const schematicViewerTool: ToolManifest = {
   id: "minecraft.schematic-viewer",
+  addedAt: "2026-07-20", keywords: ["schematic", "esquema", "esquemas", "viewer", "visor", "3d", "litematica", "nbt", "schem", "structure"],
   domain: "minecraft",
   titleKey: `${SCHEMATIC_VIEWER_NS}.appName`,
   descriptionKey: `${SCHEMATIC_VIEWER_NS}.appDescription`,
@@ -55,11 +57,11 @@ export const schematicViewerTool: ToolManifest = {
 
 export const seedFinderTool: ToolManifest = {
   id: "minecraft.seeds",
+  addedAt: "2026-06-29", keywords: ["seeds", "seed", "semillas", "semilla", "seed finder", "buscador de semillas", "biomes", "biomas", "map", "mapa", "world", "mundo"],
   domain: "minecraft",
   titleKey: `${SEED_FINDER_NS}.appName`,
   descriptionKey: `${SEED_FINDER_NS}.appDescription`,
   categoryKey: `${SEED_FINDER_NS}.appCategory`,
-  isNew: true,
   icon: "cube",
   route: "/minecraft/seeds",
   // The map owns the screen: controls sit beside it and only the sidebar

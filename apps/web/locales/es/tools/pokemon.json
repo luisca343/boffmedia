@@ -38,28 +38,6 @@
     "accessButton": "Acceder a {tool}",
     "explore": "Explorar",
     "tools": {
-      "competitive": {
-        "title": "Pokémon competitivo",
-        "description": "Construye equipos, prueba combates y analiza tu rendimiento en VGC",
-        "features": {
-          "teamBuilder": "Teambuilder",
-          "battlesim": "Battlesim",
-          "damageCalc": "Calculadora de daño",
-          "meta": "Análisis de Meta",
-          "speed": "Velocidad",
-          "tracker": "Tracker"
-        }
-      },
-      "tcgpocket": {
-        "title": "TCG Pocket",
-        "description": "Colección, galerías y guía para TCG Pocket",
-        "features": {
-          "cardList": "Cartas",
-          "collection": "Colección",
-          "packs": "Sobres",
-          "battles": "Combates"
-        }
-      },
       "teambuilder": {
         "title": "Constructor de equipos",
         "description": "Crea, valida y prepara tus equipos competitivos.",
@@ -82,10 +60,10 @@
         }
       },
       "collection": {
-        "title": "Colecci\u00f3n de TCG Pocket",
+        "title": "Colección de TCG Pocket",
         "description": "Controla las cartas que ya tienes y las que te faltan.",
         "features": {
-          "collection": "Colecci\u00f3n"
+          "collection": "Colección"
         }
       },
       "packs": {
@@ -120,14 +98,19 @@
         "title": "Simulador de Combate",
         "description": "Combates Pokémon en tiempo real contra la IA, PvP o Showdown, con repeticiones",
         "features": {
-          "battlesim": "Combate"
+          "teamBuilder": "Teambuilder",
+          "battlesim": "Battlesim",
+          "damageCalc": "Calculadora de daño",
+          "meta": "Análisis de Meta",
+          "speed": "Velocidad",
+          "tracker": "Tracker"
         }
       },
       "damageCalc": {
-        "title": "Calculadora de da\u00f1o",
-        "description": "Calcula rangos de da\u00f1o para tus combates competitivos.",
+        "title": "Calculadora de daño",
+        "description": "Calcula rangos de daño para tus combates competitivos.",
         "features": {
-          "damageCalc": "Da\u00f1o VGC"
+          "damageCalc": "Daño VGC"
         }
       },
       "speed": {

@@ -2,8 +2,8 @@
 
 import { useCallback, useMemo, useState } from "react"
 import { useVgcT } from "../../i18n";
-import { Icon, Button } from "@boffmedia/ui"
-import { DkTable, DkSearch, DkChip, DkTeam, DkCopy, DkEmpty, DkSkelList } from "@boffmedia/ui/datakit"
+import { Icon, Button, ToolSearch } from "@boffmedia/ui"
+import { DkTable, DkChip, DkTeam, DkCopy, DkEmpty, DkSkelList } from "@boffmedia/ui/datakit"
 import { spriteUrl, handleSpriteError } from "../../tracker-core/types"
 import type { PlayerEntry, TeamSlot } from "../_lib/meta-types"
 import { MvTeamGrid } from "./MvTeams"
@@ -50,7 +50,7 @@ export function MvPlayers({ players, loading, teamCache, onFetchTeam }: MvPlayer
   return (
     <div className="grid content-start gap-3">
       <div className="flex flex-wrap items-center gap-3">
-        <DkSearch value={q} onChange={setQ} placeholder={t("standings.search")} className="min-w-[min(17.5rem,100%)]" />
+        <ToolSearch size="sm" value={q} onChange={setQ} placeholder={t("standings.search")} className="min-w-[min(17.5rem,100%)]" />
         <span className="flex-1" />
         <DkChip icon="users">{t("standings.count", { count: rows.length })}</DkChip>
       </div>
@@ -122,7 +122,7 @@ function PlayerRows({
       <tr className="is-click" onClick={onToggle}>
         <td className="mono text-txt-dim">{player.placing != null && player.placing > 0 ? player.placing : "-"}</td>
         <td>
-          <span className="inline-flex items-center gap-[0.5625rem] font-body text-12 font-semibold">
+          <button type="button" aria-expanded={expanded} onClick={(e) => { e.stopPropagation(); onToggle() }} className="focus-ring inline-flex cursor-pointer items-center gap-[0.5625rem] border-0 bg-transparent p-0 text-left font-body text-12 font-semibold text-inherit">
             <Icon
               name="chevron"
               size={13}
@@ -130,7 +130,7 @@ function PlayerRows({
               style={{ transform: expanded ? "rotate(180deg)" : "rotate(-90deg)" }}
             />
             {player.name}
-          </span>
+          </button>
         </td>
         <td className="mono">{player.record}</td>
         <td>

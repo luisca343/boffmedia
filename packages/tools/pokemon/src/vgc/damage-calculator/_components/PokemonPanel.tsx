@@ -1,6 +1,7 @@
 "use client"
 
 import { useVgcT } from "../../i18n";
+import { useLocalizeName } from "../../../names";
 import { calcStat, Generations } from "@smogon/calc"
 import { RoleTag } from "./ui/RoleTag"
 import { PokemonSprite } from "./ui/PokemonSprite"
@@ -40,6 +41,7 @@ export function PokemonPanel({ poke, side, onChange, useChampions = false }: Pro
   const { regulation } = useCalculatorStore()
   const legal = useLegalPokemon(regulation)
   const { items, abilities, moveMap, moveNames } = useGameData(regulation)
+  const localize = useLocalizeName()
   const color = side === "atk" ? ATK_COLOR : DEF_COLOR
 
   const entry = legal.find((p) => p.name === poke.name)
@@ -103,13 +105,13 @@ export function PokemonPanel({ poke, side, onChange, useChampions = false }: Pro
         <Field label={t("ability")}>
           <Select
             value={poke.ability}
-            options={speciesAbilities.length ? speciesAbilities : abilities.slice(0, 50)}
+            options={(speciesAbilities.length ? speciesAbilities : abilities.slice(0, 50)).map((a) => ({ value: a, label: a === "None" ? t("noneAbility") : localize("ability", a) }))}
             onChange={(v) => onChange({ ability: v })}
             ariaLabel={t("ability")}
           />
         </Field>
         <Field label={t("item")}>
-          <Select value={poke.item} options={items} onChange={(v) => onChange({ item: v })} ariaLabel={t("item")} />
+          <Select value={poke.item} options={items.map((it) => ({ value: it, label: it === "None" ? t("noneItem") : localize("item", it) }))} onChange={(v) => onChange({ item: v })} ariaLabel={t("item")} />
         </Field>
         <Field label={t("status")}>
           <Select
@@ -135,7 +137,7 @@ export function PokemonPanel({ poke, side, onChange, useChampions = false }: Pro
             value={poke.nature}
             options={NATURES.map((n) => ({
               value: n.name,
-              label: n.plus ? `${n.name} (+${n.plus.toUpperCase()}, -${n.minus?.toUpperCase()})` : n.name,
+              label: n.plus ? `${t(`natures.${n.name}`)} (+${n.plus.toUpperCase()}, -${n.minus?.toUpperCase()})` : t(`natures.${n.name}`),
             }))}
             onChange={(v) => onChange({ nature: v })}
             ariaLabel={t("nature")}

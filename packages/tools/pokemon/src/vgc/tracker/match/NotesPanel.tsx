@@ -58,7 +58,7 @@ export const NotesPanel = forwardRef<NotesPanelHandle, Props>(function NotesPane
           ref={inputRef}
           onKeyDown={handleKeyDown}
           placeholder={t('placeholders.addNote')}
-          className="flex-1 bg-transparent font-body text-13 text-txt outline-none placeholder:text-txt-dim"
+          className="flex-1 bg-transparent font-body text-13 text-txt focus-inset placeholder:text-txt-dim"
           autoComplete="off"
           spellCheck={false}
         />

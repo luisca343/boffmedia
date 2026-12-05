@@ -3,7 +3,9 @@
 import { Suspense, useState, useEffect } from "react";
 import { useVgcNav, VgcRoot } from "../../routing";
 import { useVgcT } from "../../i18n";
-import { DkApp, DkBar, DkBody, DkTitle, DkDivider, DkSeg, DkSelect, DkSpacer, DkChip } from "@boffmedia/ui/datakit";
+import { DkApp, DkBody, DkSelect } from "@boffmedia/ui/datakit";
+import { ToolHeader } from "@boffmedia/ui";
+import { HeaderTabs } from "../../../header-tabs";
 import { VgcService, ChampionsRegulation, SpeedTierEntry } from "../../service";
 import { SpeedTiersTab } from "../_components/SpeedTiersTab";
 import { SpeedMatchupTab } from "../_components/SpeedMatchupTab";
@@ -16,7 +18,6 @@ function cleanRegName(name: string): string {
 
 function SpeedPageContent() {
   const t = useVgcT("speed");
-  const tTiers = useVgcT("speedTiers");
   const { query: searchParams } = useVgcNav();
   const router = useVgcNav();
   const { path: pathname } = useVgcNav();
@@ -75,30 +76,30 @@ function SpeedPageContent() {
 
   return (
     <DkApp className="min-w-0">
-      <DkBar>
-        <DkTitle icon="bolt" label={t("title")} sub={t("subtitle")} />
-        <DkDivider />
-        <DkSeg
-          value={tab}
-          ariaLabel={t("subtitle")}
-          onChange={setTab}
-          options={[
-            { value: "tiers", label: t("tabs.tiers") },
-            { value: "matchup", label: t("tabs.matchup") },
-          ]}
-        />
-        <DkSelect
-          value={selectedReg}
-          ariaLabel={t("title")}
-          minWidth="160px"
-          onChange={setSelectedReg}
-          options={regList.map((r) => ({ value: r.id, label: cleanRegName(r.name) }))}
-        />
-        <DkSpacer />
-        {!loading && !error && (
-          <DkChip icon="bolt">{tTiers("pokemonCount", { count: speedTiers.length })}</DkChip>
-        )}
-      </DkBar>
+      <ToolHeader
+        density="bar"
+        title={t("barTitle")}
+        tabs={
+          <HeaderTabs
+            ariaLabel={t("barTitle")}
+            value={tab}
+            onChange={setTab}
+            tabs={[
+              { value: "tiers", label: t("tabs.tiers") },
+              { value: "matchup", label: t("tabs.matchup") },
+            ]}
+          />
+        }
+        context={
+          <DkSelect
+            value={selectedReg}
+            ariaLabel={t("regulation")}
+            minWidth="10rem"
+            onChange={setSelectedReg}
+            options={regList.map((r) => ({ value: r.id, label: cleanRegName(r.name) }))}
+          />
+        }
+      />
 
       <DkBody>
         {tab === "tiers" ? (

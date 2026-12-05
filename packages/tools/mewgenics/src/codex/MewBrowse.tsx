@@ -6,7 +6,8 @@ import { CxCard } from "../MewPop"
 import { MewData } from "../mew-store"
 import { mewCatKey } from "../mew-util"
 import { CX_CAP, CX_SORT } from "./codex-config"
-import { MewSearch, MewSelect, MewChips, MewEmpty } from "./controls"
+import { ToolFilterRow, ToolSearch } from "@boffmedia/ui"
+import { MewSelect, MewChips, MewEmpty } from "./controls"
 import { MewButton, MewIconButton, MewLoading } from "../mew-kit"
 import { MewRecordRow } from "./MewRecordRow"
 import type { MewCodexModel } from "./useMewCodex"
@@ -73,49 +74,55 @@ export function MewBrowse({ codex }: { codex: MewCodexModel }) {
     <div className="px-[var(--mew-gutter)] pb-16 pt-5">
       {/* toolbar: search + sort + view toggle */}
       <div className="mew-browse__toolbar mb-4 flex flex-wrap items-center gap-2.5">
-        <div className="min-w-[13.75rem] flex-1 basis-[17.5rem]">
-          <MewSearch
-            ref={searchRef}
+        <div
+          // ToolSearch keeps its input private; the codex's "/" binding focuses it through this ref.
+          ref={(el) => {
+            ;(searchRef as React.MutableRefObject<HTMLInputElement | null>).current = el?.querySelector("input") ?? null
+          }}
+          className="min-w-[13.75rem] flex-1 basis-[17.5rem]"
+        >
+          <ToolSearch
             value={q}
             onChange={setQ}
             placeholder={t("roster.searchPlaceholder", { category: t(mewCatKey(cat, "label")).toLowerCase() })}
-            label={t("roster.searchLabel", { category: t(mewCatKey(cat, "label")).toLowerCase() })}
-            clearLabel={t("roster.clearSearch")}
+            ariaLabel={t("roster.searchLabel", { category: t(mewCatKey(cat, "label")).toLowerCase() })}
           />
         </div>
-        {CX_SORT[cat] && CX_SORT[cat].length > 0 && (
-          <MewSelect
-            value={sort}
-            onChange={setSort}
-            options={CX_SORT[cat].map((s) => ({ value: s.v, label: t(s.label) }))}
-            ariaLabel={t("roster.sortLabel")}
-            className="w-[11.875rem] flex-none max-[520px]:flex-1"
-          />
-        )}
-        <MewSelect
-          value={density}
-          onChange={(value) => setDensity(value as "compact" | "comfortable")}
-          options={[
-            { value: "comfortable", label: t("roster.densityComfortable") },
-            { value: "compact", label: t("roster.densityCompact") },
-          ]}
-          ariaLabel={t("roster.densityLabel")}
-          className="w-[8.5rem] flex-none max-[520px]:flex-1"
-        />
-        <div className="mew-browse__view-toggle flex flex-none gap-[0.3125rem]">
-          {(["grid", "list"] as const).map((vw) => (
-            <MewIconButton
-              key={vw}
-              icon={vw === "grid" ? "grid" : "list"}
-              label={vw === "grid" ? t("roster.viewGrid") : t("roster.viewList")}
-              active={view === vw}
-              aria-label={vw === "grid" ? t("roster.viewGrid") : t("roster.viewList")}
-              aria-pressed={view === vw}
-              onClick={() => setView(vw)}
-              className="mew-browse__view-button"
+        <ToolFilterRow label={t("roster.sortLabel")}>
+          {CX_SORT[cat] && CX_SORT[cat].length > 0 && (
+            <MewSelect
+              value={sort}
+              onChange={setSort}
+              options={CX_SORT[cat].map((s) => ({ value: s.v, label: t(s.label) }))}
+              ariaLabel={t("roster.sortLabel")}
+              className="w-[11.875rem] flex-none max-[520px]:min-w-0 max-[520px]:flex-1"
             />
-          ))}
-        </div>
+          )}
+          <MewSelect
+            value={density}
+            onChange={(value) => setDensity(value as "compact" | "comfortable")}
+            options={[
+              { value: "comfortable", label: t("roster.densityComfortable") },
+              { value: "compact", label: t("roster.densityCompact") },
+            ]}
+            ariaLabel={t("roster.densityLabel")}
+            className="w-[8.5rem] flex-none max-[520px]:min-w-0 max-[520px]:flex-1"
+          />
+          <div className="mew-browse__view-toggle flex flex-none gap-[0.3125rem]">
+            {(["grid", "list"] as const).map((vw) => (
+              <MewIconButton
+                key={vw}
+                icon={vw === "grid" ? "grid" : "list"}
+                label={vw === "grid" ? t("roster.viewGrid") : t("roster.viewList")}
+                active={view === vw}
+                aria-label={vw === "grid" ? t("roster.viewGrid") : t("roster.viewList")}
+                aria-pressed={view === vw}
+                onClick={() => setView(vw)}
+                className="mew-browse__view-button"
+              />
+            ))}
+          </div>
+        </ToolFilterRow>
       </div>
 
       {/* category intro */}

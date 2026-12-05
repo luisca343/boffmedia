@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useToolT } from "../../../i18n";
 import { cn } from "@boffmedia/ui/cn";
-import { Icon } from "@boffmedia/ui";
+import { Icon, ToolSearch } from "@boffmedia/ui";
 import { AssetThumb, type ThumbRenderer } from "../../../ui";
 import { POP_SHADOW } from "../ui/sch-tokens";
 
@@ -121,15 +121,8 @@ export function ReplaceSelect({
           style={{ left: pos.left, width: pos.width, top: pos.top, bottom: pos.bottom }}
           onClick={(e) => e.stopPropagation()}
         >
-          <div className="flex items-center gap-2 py-2 px-2.5 border-b border-line text-txt-dim shrink-0">
-            <Icon name="search" size={13} />
-            <input
-              autoFocus
-              value={q}
-              onChange={(e) => setQ(e.target.value)}
-              placeholder={t("diff.searchPlaceholder")}
-              className="flex-1 min-w-0 bg-transparent border-0 outline-none text-txt font-mono text-12 placeholder:text-txt-dim"
-            />
+          <div className="p-1.5 border-b border-line shrink-0">
+            <ToolSearch size="sm" autoFocus value={q} onChange={setQ} placeholder={t("diff.searchPlaceholder")} />
           </div>
           <div className="flex-1 min-h-0 overflow-y-auto p-1.5">
             {visible.length === 0 ? (

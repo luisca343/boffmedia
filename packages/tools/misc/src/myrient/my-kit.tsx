@@ -1,7 +1,7 @@
 "use client"
 
 import * as React from "react"
-import { Icon } from "@boffmedia/ui"
+import { Icon, useShowMore } from "@boffmedia/ui"
 import type { CatalogSearchConsoleResult, FileDownloadStatus, GameFileEntry } from "../api"
 import { CONSOLES } from "../shared/consoles"
 // Shared with the sibling catalogue tool — see `src/shared/catalog-chips`.
@@ -21,9 +21,18 @@ export function MyFileRow({
 }) {
   return (
     <div
+      role="checkbox"
+      aria-checked={selected}
+      tabIndex={0}
       onClick={onToggle}
+      onKeyDown={(e) => {
+        if (e.key === " " || e.key === "Enter") {
+          e.preventDefault()
+          onToggle()
+        }
+      }}
       className={
-        "flex cursor-pointer items-center gap-[0.75rem] border-t border-[color-mix(in_srgb,var(--line)_60%,transparent)] px-[0.875rem] py-[0.5625rem] transition-colors " +
+        "focus-inset flex cursor-pointer items-center gap-[0.75rem] border-t border-[color-mix(in_srgb,var(--line)_60%,transparent)] px-[0.875rem] py-[0.5625rem] transition-colors " +
         (selected ? "bg-accent-soft" : downloaded ? "bg-ok-soft" : "hover:bg-panel-2")
       }
     >
@@ -63,6 +72,10 @@ export function MyConsoleGroup({
   defaultOpen?: boolean
 }) {
   const [open, setOpen] = React.useState(defaultOpen)
+  // A scraped console directory can hold thousands of ROMs — window the rows.
+  const { visible, hasMore, remaining, showMore, reset } = useShowMore(result.files, 100)
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  React.useEffect(() => { reset() }, [result.consoleKey, result.count])
   const mfr = CONSOLES[result.consoleKey]?.manufacturer
   const color = mfr ? MFR_DOT[mfr] : "var(--muted)"
   const localFilename = (file: GameFileEntry) => decodeURIComponent(file.link.split("/").pop() ?? file.name)
@@ -101,7 +114,7 @@ export function MyConsoleGroup({
               {allSelected ? deselectAllLabel : selectAllLabel(result.files.length)}
             </button>
           </div>
-          {result.files.map((f) => (
+          {visible.map((f) => (
             <MyFileRow
               key={f.name}
               name={f.name}
@@ -112,6 +125,16 @@ export function MyConsoleGroup({
               onToggle={() => onToggle(f.name)}
             />
           ))}
+          {hasMore && (
+            <button
+              type="button"
+              onClick={showMore}
+              className="flex w-full items-center justify-center gap-[0.5rem] border-t border-[color-mix(in_srgb,var(--line)_60%,transparent)] bg-panel-2 px-[1rem] py-[0.625rem] font-mono text-11 font-semibold uppercase tracking-display text-txt-muted transition-colors hover:text-txt"
+            >
+              <Icon name="chevronDown" size={14} />
+              {gamesLabel(remaining)}
+            </button>
+          )}
         </div>
       )}
     </div>

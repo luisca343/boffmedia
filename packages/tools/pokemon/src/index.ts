@@ -56,6 +56,11 @@ export {
   TEAM_COLLECTION,
 } from "./teambuilder/storage";
 
+// Optional host-injected name localisation (abilities / items / moves). Unset
+// on a host without data: names then stay in English.
+export { configureNameResolver } from "./names";
+export type { NameResolver, LocalizedNameKind } from "./names";
+
 // Two VGC utilities that outlived the port's boundary: Battlesim's sprite
 // helpers and Torneos' Showdown-paste parser are web-only tools that were
 // reaching into the tracker's internals through `@/features/vgc-tracker`. That

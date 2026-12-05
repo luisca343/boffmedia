@@ -1,4 +1,7 @@
+import { isToolNew } from "@boffmedia/tool-kit"
 import { getGameEntry, getLandingItems, toolsVisibleTo, type ToolAccessView } from "@/data/games"
+import { getWebManifest } from "@/data/tool-catalog"
+import { buildSearchText } from "./tool-search"
 import { hubConfig } from "@/data/hub"
 import { hueColorOf, hueStyle, type ToolCardData as UiToolCardData } from "@boffmedia/ui"
 
@@ -8,7 +11,7 @@ import { hueColorOf, hueStyle, type ToolCardData as UiToolCardData } from "@boff
 export { hueColorOf, hueStyle }
 
 /** Games shown in the v3 tools hub, in order. */
-export const HUB_SLUGS = ["pokemon", "mhwilds", "otros", "minecraft", "hytale"] as const
+export const HUB_SLUGS = ["pokemon", "mhwilds", "minecraft", "hytale", "otros"] as const
 
 export type HubSlug = (typeof HUB_SLUGS)[number]
 
@@ -22,6 +25,8 @@ export interface ToolCardData extends UiToolCardData {
   /** Landing artwork stays available to the featured panel without becoming a card icon. */
   landingArtSrc?: string
   iconSrc?: string
+  /** Normalised search haystack — see `tool-search.ts`. Matching goes through `matchTool`. */
+  search?: string
 }
 
 export interface HubGame {
@@ -52,15 +57,30 @@ export function buildHubGame(slug: string, t: T, view: ToolAccessView = {}): Hub
   const hueColor = hueColorOf(hub.hue)
   const tools: ToolCardData[] = getLandingItems(slug, view).map((item) => {
     const base = `${hub.toolNs}.${item.key}`
+    // Identity comes from the kit manifest — the same one the desktop lists
+    // from. Only an entry without one (the Pokédex link) is worded here.
+    const manifest = getWebManifest(item.toolId)
+    const title = manifest ? t(manifest.titleKey) : t(`${base}.title`)
+    const desc = manifest ? t(manifest.descriptionKey) : t(`${base}.description`)
+    const href = normHref(item.href)
     return {
       key: item.key,
-      title: t(`${base}.title`),
-      desc: t(`${base}.description`),
+      title,
+      desc,
+      cat: manifest?.categoryKey ? t(manifest.categoryKey) : undefined,
       features: (item.features ?? []).map((f) => t(`${base}.features.${f}`)),
       icon: item.fallbackIcon,
-      href: normHref(item.href),
-      isNew: item.isNew ?? false,
-      popularity: item.popularity,
+      href,
+      isNew: manifest ? isToolNew(manifest) : false,
+      search: buildSearchText({
+        title,
+        desc,
+        gameName: t(game.nameKey),
+        gameShort: hub.short,
+        gameSlug: slug,
+        href,
+        keywords: manifest?.keywords,
+      }),
       hueColor,
       featured: item.featured ?? false,
       heroImage: item.heroImage,

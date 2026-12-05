@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useMemo } from "react";
-import { Button, Icon, SearchInput } from "@boffmedia/ui";
+import { Button, Icon, ToolFilterRow, ToolSearch, useShowMore } from "@boffmedia/ui";
 import { useToolT, MYRIENT_NS } from "../i18n";
 import type { GameFileEntry } from "../api";
 import { MyFileRow } from "./my-kit";
@@ -28,7 +28,6 @@ export default function GameCatalogTable({
 }: GameCatalogTableProps) {
   const t = useToolT(MYRIENT_NS);
   const [search, setSearch] = useState(initialSearch);
-  const [page, setPage] = useState(0);
   const [hideDownloaded, setHideDownloaded] = useState(false);
 
   const downloadedCount = useMemo(
@@ -45,13 +44,12 @@ export default function GameCatalogTable({
     });
   }, [files, search, hideDownloaded, downloadedSet]);
 
-  const totalPages = Math.ceil(filtered.length / PAGE_SIZE);
-  const paginated = filtered.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE);
+  const { visible: paginated, hasMore, remaining, showMore, reset } = useShowMore(filtered, PAGE_SIZE);
   const pageNames = paginated.map((f) => f.name);
   const allPageSelected = pageNames.length > 0 && pageNames.every((n) => selected.has(n));
 
-  const handleSearchChange = (value: string) => { setSearch(value); setPage(0); };
-  const toggleHideDownloaded = () => { setHideDownloaded((v) => !v); setPage(0); };
+  const handleSearchChange = (value: string) => { setSearch(value); reset(); };
+  const toggleHideDownloaded = () => { setHideDownloaded((v) => !v); reset(); };
 
   const togglePage = () => {
     if (allPageSelected) {
@@ -79,9 +77,9 @@ export default function GameCatalogTable({
       {/* Search + bulk controls */}
       <div className="flex flex-col items-start gap-3 sm:flex-row sm:items-center">
         <div className="flex-1 self-stretch">
-          <SearchInput value={search} onChange={handleSearchChange} placeholder={t("filterGames")} />
+          <ToolSearch value={search} onChange={handleSearchChange} placeholder={t("filterGames")} />
         </div>
-        <div className="flex flex-wrap gap-2">
+        <ToolFilterRow label={t("filterGames")}>
           {downloadedCount > 0 && (
             <Button size="sm" variant={hideDownloaded ? "pri" : "default"} icon="eye" onClick={toggleHideDownloaded}>
               {hideDownloaded ? t("showingNotDownloaded") : t("hideDownloaded", { n: downloadedCount })}
@@ -95,7 +93,7 @@ export default function GameCatalogTable({
           {selected.size > 0 && (
             <Button size="sm" variant="ghost" icon="x" onClick={onClearAll}>{t("clearN", { n: selected.size })}</Button>
           )}
-        </div>
+        </ToolFilterRow>
       </div>
 
       {/* Stats row */}
@@ -150,14 +148,13 @@ export default function GameCatalogTable({
         )}
       </div>
 
-      {/* Pagination */}
-      {totalPages > 1 && (
-        <div className="flex items-center justify-between font-mono text-11 uppercase tracking-display text-txt-muted">
-          <span>{t("pageOf", { page: page + 1, total: totalPages })}</span>
-          <div className="flex gap-1">
-            <Button size="sm" variant="ghost" icon="chevron" disabled={page === 0} onClick={() => setPage((p) => p - 1)} aria-label={t("prevPage")} />
-            <Button size="sm" variant="ghost" icon="chevronRight" disabled={page >= totalPages - 1} onClick={() => setPage((p) => p + 1)} aria-label={t("nextPage")} />
-          </div>
+      {/* Show more — rows are revealed PAGE_SIZE at a time, so the table never
+          mounts the whole directory. */}
+      {hasMore && (
+        <div className="flex justify-center">
+          <Button size="sm" variant="ghost" icon="chevronDown" onClick={showMore}>
+            {t("gamesN", { n: remaining })}
+          </Button>
         </div>
       )}
     </div>

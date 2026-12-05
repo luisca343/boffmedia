@@ -8,20 +8,20 @@ import { ASSET, staticAsset } from "@/lib/assets"
    between stops so there are no hard edges between sections. */
 export const TV3_ZONES: [number, number, number][] = [
   [255, 92, 10], // 0 · Hero — brand orange
-  [255, 138, 34], // 1 · Herramientas — amber
+  [52, 211, 119], // 1 · Servidores — green
   [77, 163, 255], // 2 · SmartRotom — blue
-  [255, 84, 52], // 3 · Torneos — red-orange
-  [52, 211, 119], // 4 · Juegos — green
+  [255, 138, 34], // 3 · Herramientas — amber
+  [255, 84, 52], // 4 · Torneos — red-orange
   [255, 178, 36], // 5 · Comunidad — gold
   [255, 92, 10], // 6 · Meta — orange
 ]
 
 export const TV3_STOPS = [
   { id: "tv-hero", n: "00", t: "Inicio", tk: "hero" },
-  { id: "tv-cp1", n: "01", t: "Herramientas", tk: "tools" },
+  { id: "tv-cp1", n: "01", t: "Servidores", tk: "servidores" },
   { id: "tv-cp2", n: "02", t: "SmartRotom", tk: "smartrotom" },
-  { id: "tv-cp3", n: "03", t: "Torneos", tk: "torneos" },
-  { id: "tv-cp4", n: "04", t: "Juegos", tk: "juegos" },
+  { id: "tv-cp3", n: "03", t: "Herramientas", tk: "tools" },
+  { id: "tv-cp4", n: "04", t: "Torneos", tk: "torneos" },
   { id: "tv-cp5", n: "05", t: "Comunidad", tk: "comunidad" },
   { id: "tv-meta", n: "06", t: "Meta", tk: "meta" },
 ]
@@ -65,12 +65,13 @@ export function tv3ToolsFor(view: ToolAccessView = {}): Tv3Tool[] {
 export const TV3_FEATS = ["Multiplataforma", "Pokédex viva", "Economía en vivo", "Mensajería"]
 
 // TV3_GAMES stays editorial: there is no games-showcase API, and these three
-// servers are real. Unlike the stats and the activity ticker, nothing here is a
-// stand-in for data we could have fetched.
-export const TV3_GAMES: { n: string; d: string; tag: string; img: string; fit: "cover" | "logo"; tk: string }[] = [
-  { n: "Pixelmon Wingull 2", d: "La aventura Pokémon definitiva dentro de Minecraft.", tag: "Insignia — Temporada 04", img: staticAsset(ASSET.boffmedia.img, 'personajes.webp'), fit: "cover", tk: "wingull" },
-  { n: "Minecraft Bingo", d: "Carreras de objetivos por equipos, ediciones rápidas.", tag: "Competitivo — Semanal", img: staticAsset(ASSET.boffmedia.img, 'bingo.png'), fit: "logo", tk: "bingo" },
-  { n: "Project ZomBOFF", d: "Supervivencia cooperativa en un mundo infectado.", tag: "Survival — Noches especiales", img: staticAsset(ASSET.boffmedia.img, 'events/zomboff.png'), fit: "logo", tk: "zomboff" },
+// servers are real. Copy lives in the locale files (`landing.juegos`). `href` is
+// a real route where one exists; the other games have no page of their own yet,
+// so they link to /juegos.
+export const TV3_GAMES: { n: string; img: string; fit: "cover" | "logo"; tk: string; href: string }[] = [
+  { n: "Pixelmon Wingull 2", img: staticAsset(ASSET.boffmedia.img, 'personajes.webp'), fit: "cover", tk: "wingull", href: "/wingull" },
+  { n: "Minecraft Bingo", img: staticAsset(ASSET.boffmedia.img, 'bingo.png'), fit: "logo", tk: "bingo", href: "/juegos" },
+  { n: "Project ZomBOFF", img: staticAsset(ASSET.boffmedia.img, 'events/zomboff.png'), fit: "logo", tk: "zomboff", href: "/juegos" },
 ]
 
 /**

@@ -40,8 +40,24 @@ export interface ToolManifest {
    * has agreed to.
    */
   categoryKey?: string;
-  /** Flags the tool as new in a host's listing. */
+  /**
+   * @deprecated Hand-set flags rot. Declare `addedAt` and let hosts derive the
+   * badge with {@link isToolNew}; this is kept only so a manifest that still
+   * sets it type-checks (it is ignored by `isToolNew`).
+   */
   isNew?: boolean;
+  /**
+   * ISO date (`YYYY-MM-DD`) the tool first shipped. "New" is DERIVED from it —
+   * see {@link isToolNew} — so the badge expires by itself instead of lying.
+   */
+  addedAt?: string;
+  /**
+   * Extra search terms: aliases and translations a title would not contain
+   * ("seeds"/"semillas", "damage calc"/"calculadora"). Lower-case plain text,
+   * not message keys — a search that has to resolve keys per locale would miss
+   * the English alias on a Spanish page, which is exactly the case it is for.
+   */
+  keywords?: string[];
   component: LazyExoticComponent<ComponentType<Record<string, never>>>;
   /** Hosts hide (or disable) a tool whose capabilities they cannot provide. */
   requiredCapabilities?: ToolCapability[];
@@ -61,6 +77,18 @@ export interface ToolManifest {
    * wrong answers.
    */
   requiredRoles?: string[];
+  /**
+   * Roles an account must hold for a host to LIST this tool, and nothing more.
+   * Any one of them is enough; absent means everybody sees the tile.
+   *
+   * NOT an access gate. The route and the API keep their own rules
+   * (`ToolGate`, tool-access, the endpoint guards) and are untouched by this
+   * field. A host with no roles at all hides the tile (fail closed for
+   * listing only). A host whose route check already reads role lists (the web
+   * folds this into its entry-level `requiredRoles`) keeps that check exactly
+   * as it was; this field only changes what a listing shows.
+   */
+  listRoles?: string[];
   /**
    * How the tool expects to be sized and scrolled — the one structural thing a
    * host cannot guess from the manifest alone.
@@ -145,8 +173,20 @@ export function isToolVisibleTo(
     if (!roles?.length) return false;
     if (!manifest.requiredRoles.some((role) => roles.includes(role))) return false;
   }
+  if (!isToolListedTo(manifest, roles)) return false;
   // Absent `access` means catalog defaults, so existing callers are unchanged.
   return canViewerAccessTool(manifest.id, { access, roles });
+}
+
+/**
+ * Whether a listing shows this tool to `roles` — the `listRoles` rule alone,
+ * with no tool-access or `requiredRoles` check. Fails closed: a restricted
+ * tool with no roles known is not listed. See {@link ToolManifest.listRoles}.
+ */
+export function isToolListedTo(manifest: Pick<ToolManifest, "listRoles">, roles?: string[]): boolean {
+  if (!manifest.listRoles?.length) return true;
+  if (!roles?.length) return false;
+  return manifest.listRoles.some((role) => roles.includes(role));
 }
 
 export function listTools(filter?: {
@@ -158,6 +198,18 @@ export function listTools(filter?: {
   const scoped = filter?.domain ? all.filter((t) => t.domain === filter.domain) : all;
   const visible = scoped.filter((t) => isToolVisibleTo(t, filter?.roles, filter?.access));
   return visible.sort((a, b) => a.id.localeCompare(b.id));
+}
+
+/** How long a tool keeps its "new" badge after `addedAt`. */
+export const TOOL_NEW_WINDOW_DAYS = 60;
+
+/** Whether a tool shipped within {@link TOOL_NEW_WINDOW_DAYS} of `now`. */
+export function isToolNew(manifest: Pick<ToolManifest, "addedAt">, now: Date = new Date()): boolean {
+  if (!manifest.addedAt) return false;
+  const added = Date.parse(manifest.addedAt);
+  if (Number.isNaN(added)) return false;
+  const ageDays = (now.getTime() - added) / 86_400_000;
+  return ageDays >= 0 && ageDays <= TOOL_NEW_WINDOW_DAYS;
 }
 
 export function getTool(id: string): ToolManifest | undefined {

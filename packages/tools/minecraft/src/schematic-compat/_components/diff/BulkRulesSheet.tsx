@@ -29,6 +29,14 @@ export function BulkRulesSheet({
   useEffect(() => {
     if (!open) setActions({});
   }, [open]);
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open, onClose]);
   if (!open) return null;
   const set = (ns: string, a: BulkAction) => setActions((p) => ({ ...p, [ns]: a }));
   const canApply = Object.values(actions).some((a) => a && a !== "skip");

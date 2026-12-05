@@ -36,9 +36,9 @@ import { useBattleTeams } from './useBattleTeams';
 function Bar({ onBack, title, sub }: { onBack: () => void; title: string; sub?: string }) {
   const t = useToolT(BATTLESIM_NS);
   return (
-    <div className="flex min-h-[var(--tool-bar-h,3.625rem)] shrink-0 items-center gap-3 border-b border-solid border-line bg-panel px-3">
+    <div className="flex min-h-[var(--tool-bar-h,3.25rem)] shrink-0 items-center gap-3 border-b border-solid border-line bg-panel px-3">
       <DkBack onClick={onBack} label={t('battle.header.back')} />
-      <DkTitle icon="sword" label={title} sub={sub} />
+      <DkTitle label={title} sub={sub} />
     </div>
   );
 }

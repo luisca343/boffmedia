@@ -31,7 +31,7 @@ export function SideDrawer({
 
   return (
     <>
-      <div className="fixed inset-x-0 bottom-0 top-[var(--tool-sticky-top,0px)] z-[74] bg-transparent" onClick={onClose} />
+      <div className="fixed inset-x-0 bottom-0 top-[var(--tool-sticky-top,0px)] z-[74] bg-transparent" aria-hidden="true" onClick={onClose} />
       <aside
         role="dialog"
         aria-label={title}

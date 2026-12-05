@@ -139,12 +139,10 @@ export function LobbyView({ go }: { go: (view: BsimView) => void }) {
         <div aria-hidden="true" className="pointer-events-none absolute inset-[-45%_35%_auto_-12%] h-[20rem] [background:radial-gradient(50%_60%_at_30%_0,var(--accent-soft),transparent_70%)]" />
 
         <header className="relative grid gap-[0.375rem]">
-          <BsimKicker className="inline-flex items-center gap-[0.4375rem] text-accent-bright">
-            <Icon name="sword" size={13} />{t("app.lobby.kick")}
-          </BsimKicker>
-          <h2 className="m-0 font-display text-[clamp(1.75rem,4.5vw,2.25rem)] font-extrabold italic uppercase leading-[0.95] tracking-text text-txt">
+          <BsimKicker className="text-accent-bright">{t("app.lobby.kick")}</BsimKicker>
+          <h1 className="m-0 font-display text-[clamp(1.75rem,4.5vw,2.25rem)] font-extrabold italic uppercase leading-[0.95] tracking-text text-txt">
             {t("app.lobby.title")}
-          </h2>
+          </h1>
         </header>
 
         {/* modes */}

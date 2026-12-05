@@ -2,7 +2,7 @@
 
 import React from "react"
 import { useToolT, MEWGENICS_NS } from "../i18n"
-import { Icon } from "@boffmedia/ui"
+import { Icon, ToolSearch } from "@boffmedia/ui"
 import { PartThumbnailGrid } from "../cat/part-picker"
 import { mewArtSrc } from "../mew-art"
 import type { MewRec } from "../ui"
@@ -201,13 +201,7 @@ function EquipmentGrid({
   return (
     <div className="flex h-full min-h-0 flex-col gap-2">
       <div className="flex flex-none items-center gap-2">
-        <input
-          type="text"
-          value={q}
-          onChange={(e) => setQ(e.target.value)}
-          placeholder={t("builder.searchItems")}
-          className="min-w-0 flex-1 border-2 border-[color:var(--mwp-nline)] bg-[color:var(--mwp-night-3)] px-2 py-1.5 text-11 text-[color:var(--mwp-cream)] [border-radius:var(--wob-sm)] focus:border-[color:var(--mwp-ink)] focus:outline-none"
-        />
+        <ToolSearch size="sm" className="min-w-0 flex-1" value={q} onChange={setQ} placeholder={t("builder.searchItems")} />
         <span className="whitespace-nowrap font-mono text-10 text-[color:var(--mwp-cream-dim)]">
           {shown.length}/{items.length}
         </span>

@@ -1,21 +1,19 @@
 "use client"
 
 import * as React from "react"
-import { Button, Empty, Select, Spinner, ToolTitle, toast } from "@boffmedia/ui"
+import { Button, Empty, Select, Spinner, ToolFilterRow, toast, useShowMore } from "@boffmedia/ui"
 import { useLocale, useToolT } from "../i18n"
 import { MhWildsService } from "../service"
 import type { ArmorPiece } from "../types"
 import {
   MhApp,
   MhBar,
-  MhBarSide,
   MhBody,
   MhLoadError,
   MhMaterial,
   MhPanel,
   MhRarity,
   MhSearch,
-  MhSeal,
   MhSlotPips,
   MhTag,
   MhTypeChip,
@@ -139,6 +137,11 @@ export function ArmorCatalogView() {
     }
   }, [filteredGroups, selectedKey])
 
+  // The catalog holds hundreds of sets: reveal the roster in steps, keeping the
+  // selected set pinned so the detail pane never points at a hidden row.
+  const roster = useShowMore(filteredGroups, 80)
+  const { reset: resetRoster } = roster
+  React.useEffect(() => { resetRoster() }, [filteredGroups, resetRoster])
   const selectedSet = filteredGroups.find((group) => group.key === selectedKey) || null
   React.useEffect(() => {
     if (!selectedSet) {
@@ -226,36 +229,34 @@ export function ArmorCatalogView() {
 
   return (
     <MhApp>
-      <MhBar>
-        <div className="flex items-center gap-[0.6875rem] min-w-0">
-          <MhSeal name="shield" />
-          <ToolTitle title={<>{t("titlePrefix")} <em className="not-italic text-[var(--mh-bright)]">{t("titleAccent")}</em></>} sub={t("subtitle", { sets: filteredGroups.length, pieces: armor.length })} />
-        </div>
-        <MhBarSide><WishlistLink /></MhBarSide>
-      </MhBar>
+      <MhBar
+        title={t("titlePrefix")}
+        sub={t("subtitle", { sets: filteredGroups.length, pieces: armor.length })}
+        actions={<WishlistLink />}
+      />
 
       <MhBody>
         <div className="grid grid-cols-1 items-start lg:grid-cols-[minmax(18.75rem,22.5rem)_minmax(0,1fr)]">
-          <div className="flex min-h-0 flex-col bg-base-2 lg:sticky lg:top-[calc(var(--tool-sticky-top,0px)_+_var(--tool-bar-h,3.625rem))] lg:h-[calc(var(--tool-vh,100dvh)_-_var(--tool-bar-h,3.625rem))] lg:border-r lg:border-line">
+          <div className="flex min-h-0 flex-col bg-base-2 lg:sticky lg:top-[calc(var(--tool-sticky-top,0px)_+_var(--tool-bar-h,3.25rem))] lg:h-[calc(var(--tool-vh,100dvh)_-_var(--tool-bar-h,3.25rem))] lg:border-r lg:border-line">
             <div className="flex flex-col gap-2.5 border-b border-line p-[12px_13px]">
               <div className="flex items-center gap-2">
-                <MhSearch value={query} onChange={setQuery} placeholder={t("search")} />
+                <MhSearch value={query} onChange={setQuery} placeholder={t("search")} shortcut />
                 <span className="flex-none font-mono text-10 uppercase tracking-caps text-txt-dim">{filteredGroups.length}</span>
               </div>
-              <div className="grid grid-cols-2 gap-2">
+              <ToolFilterRow label={t("rank")} className="grid grid-cols-2 gap-2">
                 <Select ariaLabel={t("rank")} value={rank} onChange={setRank} options={[{ value: "all", label: t("allRanks") }, ...ranks.map((value) => ({ value, label: t(value === "high" ? "highRank" : "lowRank") }))]} />
                 <Select ariaLabel={t("rarity")} value={rarity} onChange={setRarity} options={[{ value: "all", label: t("allRarities") }, ...rarities.map((value) => ({ value: String(value), label: `${t("rarity")} ${value}` }))]} />
-              </div>
-              <div className="flex flex-wrap gap-1">
+              </ToolFilterRow>
+              <ToolFilterRow label={t("allPieces")} className="gap-1">
                 <MhTypeChip label={t("allPieces")} on={kind === "all"} onClick={() => setKind("all")} />
                 {ARMOR_ORDER.map((pieceKind) => <MhTypeChip key={pieceKind} label={t(pieceKind)} on={kind === pieceKind} onClick={() => setKind(pieceKind)} />)}
-              </div>
+              </ToolFilterRow>
             </div>
 
             <div className="flex-1 min-h-0 overflow-y-auto p-[12px_13px_40px] bm-scroll">
               {filteredGroups.length === 0 ? (
                 <Empty icon="search" title={t("noResults")} lead={t("noResultsLead")} />
-              ) : filteredGroups.map((group) => {
+              ) : roster.visible.map((group) => {
                 const groupPieces = piecesForKind(group.pieces, kind)
                 const first = groupPieces[0] || group.pieces[0]
                 return (
@@ -266,6 +267,9 @@ export function ArmorCatalogView() {
                   </button>
                 )
               })}
+              {roster.hasMore && (
+                <Button size="sm" className="mt-1 w-full" onClick={roster.showMore}>{t("showMore", { count: roster.remaining })}</Button>
+              )}
             </div>
           </div>
 

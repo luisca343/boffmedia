@@ -3,8 +3,8 @@
 import { useMemo, useRef, useState } from "react"
 import { useVgcT } from "../../i18n";
 import { cn } from "@boffmedia/ui/cn"
-import { Button } from "@boffmedia/ui"
-import { DkSearch, DkSprite, DkEmpty, DkSkelList } from "@boffmedia/ui/datakit"
+import { Button, ToolSearch } from "@boffmedia/ui"
+import { DkSprite, DkEmpty, DkSkelList } from "@boffmedia/ui/datakit"
 import { spriteUrl, handleSpriteError } from "../../tracker-core/types"
 import { type PokeData, type UsageEntry } from "../_lib/meta-types"
 
@@ -40,7 +40,7 @@ export function MvList({ entries, pokeMap, selectedId, onSelect, loading, error,
   return (
     <aside className={cn("flex min-h-0 flex-col bg-base", className)} aria-label={t("aria.usageRanking")}>
       <div className="flex-none border-b border-solid border-line px-3 py-[0.625rem]">
-        <DkSearch value={q} onChange={setQ} placeholder={t("sidebar.search")} className="w-full" />
+        <ToolSearch size="sm" value={q} onChange={setQ} placeholder={t("sidebar.search")} className="w-full" />
       </div>
       <div
         ref={scrollRef}

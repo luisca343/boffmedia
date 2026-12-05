@@ -157,9 +157,9 @@
   --wrap-pad: 2.5rem;
   /* Gutter inside a tool's chrome. Owned by the host, read by @boffmedia/ui. */
   --tool-pad: clamp(14px, 2vw, 32px);
-  /* Height of a tool's sticky bar (`ToolStrip`). In rem so it rides the scale
-     with the type it has to stay centred around. */
-  --tool-bar-h: 3.625rem;
+  /* Height of a tool's sticky bar (`ToolStrip`): one row, 52px. In rem so it
+     rides the scale with the type it has to stay centred around. */
+  --tool-bar-h: 3.25rem;
   /* ToolShell's side rail: open and minimised widths. */
   --rail-open: 16.5rem;
   --rail-min: 4.5rem;

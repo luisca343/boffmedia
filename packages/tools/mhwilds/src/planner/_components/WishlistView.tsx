@@ -1,20 +1,19 @@
 "use client"
 
 import * as React from "react"
-import { Button, Empty, Icon, Select, Spinner, ToolTitle } from "@boffmedia/ui"
+import { Button, Empty, Icon, Select, Spinner } from "@boffmedia/ui"
 import { useToolT } from "../../i18n"
 import type { ArmorPiece, Charm, Decoration, Weapon, WishlistEntry } from "../../types"
 import {
   MhApp,
   MhBar,
-  MhBarSide,
+  MhActions,
   MhBody,
   MhLabel,
   MhLoadError,
   MhMaterial,
   MhPanel,
   MhRarity,
-  MhSeal,
   MhWrap,
 } from "../../ui/mh-kit"
 import { useGameData } from "../_hooks/useGameData"
@@ -268,33 +267,24 @@ export function WishlistView() {
 
   return (
     <MhApp>
-      <MhBar>
-        <div className="flex min-w-0 items-center gap-[0.6875rem]">
-          <MhSeal name="list" />
-          <ToolTitle
-            title={t("build_planner.wishlist.title")}
-            sub={t("build_planner.wishlist.itemCount", { count: wishlist.entries.length })}
-          />
-        </div>
-        <MhBarSide>
-          <Button size="sm" icon="back" href="/mhwilds/builds/planner">
-            {t("build_planner.wishlist.toPlanner")}
-          </Button>
-          <WishlistAddPanel weapons={weapons} armor={armor} charms={charms} decorations={decorations} />
-          {wishlist.entries.length > 0 && (
-            <Button size="sm" variant="danger" icon="trash" onClick={wishlist.clear}>
-              {t("build_planner.wishlist.clear")}
+      <MhBar
+        title={t("build_planner.wishlist.title")}
+        sub={t("build_planner.wishlist.itemCount", { count: wishlist.entries.length })}
+        actions={
+          <div className="flex items-center gap-1">
+            <Button size="sm" variant="ghost" icon="back" href="/mhwilds/builds/planner" title={t("build_planner.wishlist.toPlanner")}>
+              <span className="max-md:sr-only">{t("build_planner.wishlist.toPlanner")}</span>
             </Button>
-          )}
-        </MhBarSide>
-      </MhBar>
+            <WishlistAddPanel weapons={weapons} armor={armor} charms={charms} decorations={decorations} />
+            {wishlist.entries.length > 0 && <MhActions onReset={wishlist.clear} />}
+          </div>
+        }
+      />
 
       <MhBody>
         <MhWrap>
           {wishlist.entries.length === 0 ? (
-            <MhPanel title={t("build_planner.wishlist.title")} icon="list">
-              <Empty icon="list" title={t("build_planner.wishlist.empty")} lead={t("build_planner.wishlist.emptyLead")} />
-            </MhPanel>
+            <Empty size="panel" icon="list" title={t("build_planner.wishlist.empty")} lead={t("build_planner.wishlist.emptyLead")} />
           ) : (
             <div className="grid items-start gap-4 xl:grid-cols-[minmax(19rem,0.82fr)_minmax(0,1.18fr)]">
               <MhPanel
@@ -338,7 +328,7 @@ export function WishlistView() {
                 title={t("build_planner.forge_materials")}
                 icon="hammer"
                 count={requirements.materials.length}
-                className="xl:sticky xl:top-[calc(var(--tool-sticky-top,0px)_+_var(--tool-bar-h,3.625rem)_+_1rem)]"
+                className="xl:sticky xl:top-[calc(var(--tool-sticky-top,0px)_+_var(--tool-bar-h,3.25rem)_+_1rem)]"
                 aside={<span className="font-mono text-11 leading-none text-txt-muted">{t("build_planner.forge.owned", { owned: ownedCount, total: requirements.materials.length })}</span>}
               >
                 <p className="mb-3 font-mono text-11 leading-[1.4] text-txt-muted">{t("build_planner.wishlist.materialsLead")}</p>

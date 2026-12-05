@@ -1,9 +1,10 @@
 "use client"
 
 import * as React from "react"
-import { SearchInput, Seg, Select, Empty, Button, Skeleton, StatChip, ToolBar, ToolHeader, cn } from "@boffmedia/ui"
+import { Seg, Select, Empty, Button, Skeleton, ToolBar, ToolFilterRow, ToolSearch, cn } from "@boffmedia/ui"
 import { useKeysV3 } from "./useKeysV3"
 import { useToolT, KEYS_NS } from "../i18n"
+import { MiscHeader, MetaCounts } from "../shared/MiscHeader"
 import { KvCard, KeyModal, type KvModalStrings } from "./kv-kit"
 
 export function KeysView() {
@@ -37,20 +38,23 @@ export function KeysView() {
 
   return (
     <main className="pb-[0.625rem]">
-      <ToolHeader
-        title={<>{t("titlePre")} <em>{t("titleEm")}</em></>}
+      <MiscHeader
+        title={`${t("titlePre")} ${t("titleEm")}`}
         sub={t("sub")}
         meta={
-          <>
-            <StatChip icon="layers" value={counts.total} label={t("statTotal")} />
-            <StatChip icon="bookmark" value={counts.available} label={t("statAvailable")} tone="ok" />
-            <StatChip icon="check" value={counts.given} label={t("statDelivered")} tone="used" />
-          </>
+          <MetaCounts
+            items={[
+              { value: counts.total, label: t("statTotal") },
+              { value: counts.available, label: t("statAvailable") },
+              { value: counts.given, label: t("statDelivered") },
+            ]}
+          />
         }
       />
 
       <ToolBar className="mb-[1.375rem]" note={t("resultCount", { n: list.length })}>
-        <SearchInput value={q} onChange={setQ} placeholder={t("searchPlaceholder")} className="min-w-[14.375rem] flex-1" />
+        <ToolSearch shortcut value={q} onChange={setQ} placeholder={t("searchPlaceholder")} className="min-w-[14.375rem] flex-1" />
+        <ToolFilterRow label={t("sortLabel")}>
         <Seg
           value={filter}
           onChange={(v) => setFilter(v as "available" | "all")}
@@ -70,6 +74,7 @@ export function KeysView() {
             { value: "nombre", label: t("sortNombre") },
           ]}
         />
+        </ToolFilterRow>
       </ToolBar>
 
       {/* ── grid ───────────────────────────────────────────────────────────── */}

@@ -4,8 +4,8 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useVgcNav } from "../../routing";
 import { useVgcT } from "../../i18n";
 import { cn } from '@boffmedia/ui/cn';
-import { Icon } from "@boffmedia/ui"
-import { DkApp, DkBar, DkBody, DkSub, DkBack, DkSpacer, cssVars } from '@boffmedia/ui/datakit';
+import { Icon, ToolHeaderButton } from "@boffmedia/ui"
+import { DkApp, DkBar, DkBody, DkSub, DkBack, DkTitle, DkSpacer, cssVars } from '@boffmedia/ui/datakit';
 import { usePokemonSearch } from '../../tracker-core/hooks/usePokemonSearch';
 import {
   computeSeriesResult,
@@ -176,9 +176,10 @@ export function SeriesWorkspace({ series: initialSeries, sessionId, regulationId
     <DkApp>
       <DkBar>
         <DkBack onClick={handleBack} label={t('nav.backToSession')} />
+        <DkTitle label={t('workspace.seriesTitle')} />
         <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
           <span className="inline-flex items-center gap-1">
-            <span className="font-mono text-11 text-txt-muted">{t('workspace.roundPrefix')}</span>
+            <span className="text-12 text-txt-muted">{t('workspace.roundPrefix')}</span>
             <input value={roundInput} onChange={(e) => setRoundInput(e.target.value)} onBlur={() => { const n = parseInt(roundInput, 10); update({ roundNumber: isNaN(n) ? undefined : n }); }} placeholder="—" className={cn(HDR_INPUT_UNDERLINE, 'w-8 text-center font-mono text-13')} />
           </span>
           <span className="text-txt-dim">·</span>
@@ -193,11 +194,9 @@ export function SeriesWorkspace({ series: initialSeries, sessionId, regulationId
           <span className={cn('font-mono text-24 font-bold tabular-nums leading-none', losses > wins ? 'text-bad' : losses < wins ? 'text-ok' : 'text-txt')}>{losses}</span>
         </span>
         {!isCompleted ? (
-          <button type="button" onClick={handleFinishSeries} className="cut cut-edge-slant [--cut-line:var(--accent)] inline-flex items-center gap-[0.375rem] border border-solid border-accent bg-accent px-3 py-[0.4375rem] font-display text-13 font-bold uppercase tracking-display text-accent-ink transition-colors hover:bg-accent-bright focus-edge">
-            <Icon name="check" size={14} /> {t('buttons.finish')}
-          </button>
+          <ToolHeaderButton tone="primary" icon="check" label={t('buttons.finish')} onClick={handleFinishSeries} />
         ) : (
-          <span className="inline-flex items-center gap-1 font-mono text-11 text-ok">
+          <span className="inline-flex items-center gap-1 text-12 text-ok">
             <Icon name="check" size={13} /> {t('indicators.saved')}
           </span>
         )}

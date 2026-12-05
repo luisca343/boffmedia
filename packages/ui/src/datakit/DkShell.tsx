@@ -1,6 +1,6 @@
 import * as React from "react"
 import { cn } from "../cn"
-import { Icon, ToolSeal, ToolStrip, ToolTitle, type IconName } from "../primitives"
+import { Icon, ToolStrip, ToolTitle, type IconName } from "../primitives"
 import { cssVars } from "./utils"
 
 /**
@@ -96,14 +96,22 @@ export function DkSpacer() {
   return <span className="flex-1" />
 }
 
-/** The bar title cluster — `ToolSeal` + `ToolTitle` from the shared kit. */
-export function DkTitle({ icon, label, sub, className }: { icon?: IconName; label: React.ReactNode; sub?: React.ReactNode; className?: string }) {
-  return (
-    <div className={cn("flex min-w-0 items-center gap-[0.625rem]", className)}>
-      {icon && <ToolSeal icon={icon} />}
-      <ToolTitle title={label} sub={sub} />
-    </div>
-  )
+/** The bar title cluster — `ToolTitle` from the shared kit: an `h1` with an optional sub.
+ *  `icon` is deprecated and ignored: decorative seals were removed from tool headers. */
+export function DkTitle({
+  label,
+  sub,
+  as,
+  className,
+}: {
+  /** @deprecated Ignored. Headers no longer render a seal. */
+  icon?: IconName
+  label: React.ReactNode
+  sub?: React.ReactNode
+  as?: "h1" | "h2" | "h3" | "p" | "div"
+  className?: string
+}) {
+  return <ToolTitle title={label} sub={sub} as={as} className={className} />
 }
 
 export function DkBack({ onClick, href, label }: { onClick?: () => void; href?: string; label: string }) {

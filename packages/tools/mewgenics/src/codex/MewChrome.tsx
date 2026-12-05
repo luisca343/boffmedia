@@ -3,8 +3,8 @@
 import * as React from "react"
 import { MewScreenLink } from "../nav"
 import { useToolT, useLocale, MEWGENICS_NS } from "../i18n"
-import { Icon } from "@boffmedia/ui"
-import { MewButton, MewIconButton } from "../mew-kit"
+import { Icon, ToolBarDivider, ToolBarSpacer, ToolHeaderButton } from "@boffmedia/ui"
+import { MewIconButton } from "../mew-kit"
 import { MewData } from "../mew-store"
 import { MEW_CATS, mewCatKey } from "../mew-util"
 import { MEW_SOUND_ENABLED } from "./useMewSounds"
@@ -17,31 +17,27 @@ export function MewTopBar({ codex }: { codex: MewCodexModel }) {
   const t = useToolT(MEWGENICS_NS)
   const locale = useLocale()
   const { ready, total, randomPick, cursorEnabled, soundEnabled, setCursorEnabled, setSoundEnabled, playSound } = codex
-  const [wobble, setWobble] = React.useState(false)
-
   const handleRandomClick = () => {
-    setWobble(true)
     playSound("select")
     randomPick()
-    setTimeout(() => setWobble(false), 300)
   }
 
   return (
     <>
-      <div className="flex min-w-0 items-center gap-[0.8125rem]">
-        <span className="grid h-[2.625rem] w-[2.625rem] flex-none place-items-center border-2 border-solid border-[color:var(--mwp-ink)] bg-[color:var(--mwp-paper)] text-[color:var(--mwp-ink)] [border-radius:55%_45%_50%_50%/50%_55%_45%_50%] [box-shadow:0_4px_0_var(--mwp-shadow-md)] [transform:rotate(-5deg)]">
-          <Icon name="paw" size={22} />
-        </span>
-        <div className="flex min-w-0 flex-col gap-[3px]">
-          <div className="text-24/[0.9] tracking-text text-[color:var(--mwp-cream)] [font-family:var(--mwf-disp)] [text-shadow:2.5px_2.5px_0_var(--mwp-red-deep)]">
-            {t("codex")} <span className="not-italic text-[color:var(--mwp-pink)]">Mewgenics</span>
-          </div>
-          <div className="overflow-hidden text-ellipsis whitespace-nowrap text-12/[1.2] font-medium text-[color:var(--mwp-cream-dim)]">
-            {ready ? t("chrome.entries", { total: total.toLocaleString(locale), lang: locale === "en" ? "EN" : "ES" }) : t("chrome.entriesLoading")}
-          </div>
-        </div>
+      {/* Real h1 in the Mewgenics display face; meta is plain sentence case. */}
+      <div className="grid min-w-0">
+        <h1 className="truncate text-22/[1] tracking-text text-[color:var(--mwp-cream)] [font-family:var(--mwf-disp)] [text-shadow:2px_2px_0_var(--mwp-red-deep)]">
+          {t("codex")} <span className="not-italic text-[color:var(--mwp-pink)]">Mewgenics</span>
+        </h1>
+        <p className="truncate text-13 leading-[1.2] text-[color:var(--mwp-cream-dim)] max-sm:hidden">
+          {ready ? t("chrome.entries", { total: total.toLocaleString(locale) }) : t("chrome.entriesLoading")}
+        </p>
       </div>
-      <div className="ml-auto flex items-center gap-2">
+      <ToolBarSpacer />
+      <div
+        className="flex min-w-0 flex-wrap items-center gap-1"
+        style={{ "--tool-action-hue": "var(--mwp-pink)", "--focus-line": "var(--mwp-pink)" } as React.CSSProperties}
+      >
         <MewIconButton
           icon="search"
           label={t("chrome.cursorToggleTitle")}
@@ -58,26 +54,26 @@ export function MewTopBar({ codex }: { codex: MewCodexModel }) {
             active={soundEnabled}
           />
         )}
+        <ToolBarDivider className="mx-1" />
         {/* Through the nav seam: a route change on the web, a screen swap
             inside the same mounted tool in the launcher. */}
         <MewScreenLink
           screen="builder"
           title={t("chrome.catBuilderTitle")}
-          className="mew-topbar__button mew-topbar__button--builder [&_svg]:text-[color:var(--mwp-pink)]"
+          className="inline-flex h-[2.125rem] flex-none items-center gap-1.5 whitespace-nowrap border border-solid border-[color:var(--mwp-nline)] px-2.5 text-13 font-medium leading-none text-[color:var(--mwp-cream)] transition-colors hover:border-[color:var(--mwp-pink)] hover:text-[color:var(--mwp-pink)] focus-ring max-sm:w-[2.125rem] max-sm:px-0 [border-radius:var(--wob-sm)]"
         >
-          <Icon name="paw" size={16} aria-hidden />
-          <span className="max-[760px]:hidden">{t("chrome.catBuilder")}</span>
+          <Icon name="paw" size={14} aria-hidden />
+          <span className="max-sm:sr-only">{t("chrome.catBuilder")}</span>
         </MewScreenLink>
-        <MewButton
+        <ToolHeaderButton
+          tone="ghost"
           icon="sparkles"
+          label={t("chrome.random")}
+          title={t("chrome.randomTitle")}
+          iconOnlyBelow="sm"
           onClick={handleRandomClick}
           disabled={!ready}
-          title={t("chrome.randomTitle")}
-          aria-label={t("chrome.randomTitle")}
-          className={`mew-topbar__button mew-topbar__button--random [&_svg]:text-[color:var(--mwp-red)] ${wobble ? "[animation:mew-wobble-pop_300ms_ease-out]" : ""}`}
-        >
-          <span className="max-[760px]:hidden">{t("chrome.random")}</span>
-        </MewButton>
+        />
       </div>
     </>
   )
@@ -112,7 +108,7 @@ export function MewCatTabs({ codex }: { codex: MewCodexModel }) {
   return (
     <div
       ref={tablistRef}
-      className="-my-2 flex flex-1 items-end gap-2 overflow-x-auto py-2 [scrollbar-width:thin]"
+      className="-my-1 flex min-w-0 flex-1 basis-0 items-end gap-1.5 overflow-x-auto py-1 [scrollbar-width:thin]"
       role="tablist"
       aria-label={t("chrome.tabsAriaLabel")}
       onKeyDown={handleKeyDown}
@@ -136,7 +132,7 @@ export function MewCatTabs({ codex }: { codex: MewCodexModel }) {
               pickCat(c.key)
             }}
             className={
-              "flex flex-none items-center gap-[0.4375rem] border-2 border-solid px-3 pb-1.5 pt-[0.5625rem] text-13/none tracking-display [font-family:var(--mwf-disp)] [border-radius:var(--wob-sm)] transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mwp-red)] focus-visible:ring-offset-0 " +
+              "flex flex-none items-center gap-[0.4375rem] border-2 border-solid px-2.5 pb-1 pt-1.5 text-12/none tracking-display [font-family:var(--mwf-disp)] [border-radius:var(--wob-sm)] transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mwp-red)] focus-visible:ring-offset-0 " +
               (i % 2 ? "[transform:rotate(0.8deg)]" : "[transform:rotate(-0.8deg)]") + " " +
               (on
                 ? "border-[color:var(--mwp-ink)] bg-[hsl(var(--h)_55%_80%)] text-[color:var(--mwp-ink)] [box-shadow:var(--mwp-hard)] [transform:rotate(-1deg)_scale(1.05)] active:translate-y-0.5 active:[box-shadow:0_2px_0_var(--mwp-shadow-sm)] [&_svg]:text-[hsl(var(--h)_70%_26%)]"

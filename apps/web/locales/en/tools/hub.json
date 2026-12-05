@@ -8,7 +8,8 @@
       "pokemon": "Calculators, generators and databases",
       "mhwilds": "Build planners and generators",
       "otros": "General tools and resources",
-      "minecraft": "Schematic compatibility and utilities"
+      "minecraft": "Schematic compatibility and utilities",
+      "hytale": "Maps, seeds and utilities for Hytale"
     },
     "hub": {
       "title": "The <em>toolbox</em>",
@@ -23,7 +24,6 @@
       "matches": "{count, plural, one {# match} other {# matches}}",
       "games": "games",
       "tools": "tools",
-      "alwaysUpdated": "Always up to date",
       "viewGame": "View game",
       "toolCount": "{count, plural, one {# tool} other {# tools}}"
     },
@@ -52,7 +52,6 @@
     },
     "card": {
       "new": "New",
-      "popular": "Popular",
       "soon": "Soon"
     }
   }

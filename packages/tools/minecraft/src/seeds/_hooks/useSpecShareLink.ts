@@ -10,6 +10,7 @@
  */
 
 import { useCallback, useEffect, useState } from "react";
+import { publicSiteUrl } from "@boffmedia/tool-kit";
 import { decodeSpec, encodeSpec, type SpecShareError } from "../_lib/seedSpecShare";
 import type { UiSpec } from "../_spec/model";
 
@@ -47,17 +48,15 @@ function readSpecFromUrl(): string | null {
   }
 }
 
+/** The tool's route; the share link always points at the public site. */
+export const SEEDS_ROUTE = "/minecraft/seeds";
+
 /**
- * Generate a full share URL for the current page with the spec encoded.
- * Host-agnostic: on web, this is the full URL; on desktop, just the encoded spec.
+ * Absolute share URL: the host's public origin (never the desktop webview
+ * address) + the tool route + `?spec=<encoded>`.
  */
-function buildShareUrl(encoded: string): string {
-  if (typeof window === "undefined") {
-    // In SSR or desktop context, return just the encoded spec
-    return encoded;
-  }
-  // On web, build the full URL
-  const url = new URL(window.location.href);
+export function buildShareUrl(encoded: string): string {
+  const url = new URL(publicSiteUrl(SEEDS_ROUTE), "https://invalid.local");
   url.searchParams.set(SHARE_PARAM, encoded);
   return url.toString();
 }

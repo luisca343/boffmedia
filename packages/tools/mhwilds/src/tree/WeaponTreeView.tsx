@@ -2,10 +2,10 @@
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { useToolT } from "../i18n"
-import { Button, Chip, Empty, Icon, Select, Spinner, ToolTitle } from "@boffmedia/ui"
+import { Button, Chip, Empty, Icon, Select, Spinner, ToolFilterRow } from "@boffmedia/ui"
 import { useWeaponTreeData } from "./useWeaponTreeData"
 import {
-  MhApp, MhBar, MhBarSide, MhBody, MhWrap, MhSeal, MhModes, MhSearch,
+  MhApp, MhBar, MhBody, MhWrap, MhModes, MhSearch,
   MhTypeChip, MhNodeCard, MhDrawer, MhRarity, MhStat3, MhElement, MhAttributeIcon, MhMaterial, MhLabel, MhLoadError,
   MhMeter,
 } from "../ui/mh-kit"
@@ -249,7 +249,7 @@ export function WeaponTreeView() {
 
   if (loading) {
     return (
-      <MhApp className="h-[var(--tool-vh,100dvh)] overflow-hidden">
+      <MhApp className="h-[var(--tool-vh,100dvh)] min-h-[44rem]">
         <div className="flex-1 grid place-items-center">
           <div className="flex flex-col items-center gap-3">
             <Spinner />
@@ -261,7 +261,7 @@ export function WeaponTreeView() {
   }
   if (error) {
     return (
-      <MhApp className="h-[var(--tool-vh,100dvh)] overflow-hidden">
+      <MhApp className="h-[var(--tool-vh,100dvh)] min-h-[44rem]">
         <div className="flex-1 grid place-items-center">
           <MhLoadError title={t("tree.loadError")} detail={error}>
             <Button size="sm" variant="pri" icon="refresh" onClick={() => refreshData()}>{t("build_planner.retry")}</Button>
@@ -272,47 +272,39 @@ export function WeaponTreeView() {
   }
 
   return (
-    <MhApp className="h-[var(--tool-vh,100dvh)] overflow-hidden">
-      <MhBar sticky={false}>
-        <div className="flex items-center gap-[0.6875rem] min-w-0">
-          <MhSeal name="tree" />
-          <ToolTitle
-            title={
-              <>
-                {t("tree.titlePrefix")} <em className="not-italic text-[var(--mh-bright)]">{t("tree.titleAccent")}</em>
-              </>
-            }
-            sub={`${t(`weapons.${type}`)} · ${t("tree.weaponsCount", { count: total })} · ${t("tree.forgedCount", { count: ownedCount })}`}
-          />
-        </div>
-        <MhBarSide>
+    <MhApp className="h-[var(--tool-vh,100dvh)] min-h-[44rem]">
+      <MhBar
+        sticky={false}
+        title={`${t("tree.titlePrefix")} ${t("tree.titleAccent")}`}
+        sub={`${t(`weapons.${type}`)} · ${t("tree.weaponsCount", { count: total })} · ${t("tree.forgedCount", { count: ownedCount })}`}
+        actions={<WishlistLink />}
+        tabs={
           <MhModes
             value={view}
             onChange={(v) => setView(v as "tree" | "outline")}
             options={[
-              { value: "tree", label: <><Icon name="tree" size={13} />{t("tree.tree")}</> },
-              { value: "outline", label: <><Icon name="list" size={13} />{t("tree.list")}</> },
+              { value: "tree", label: t("tree.tree") },
+              { value: "outline", label: t("tree.list") },
             ]}
           />
-          <WishlistLink />
-        </MhBarSide>
-      </MhBar>
+        }
+      />
 
       {/* type rail */}
-      <div className="flex gap-3 items-center flex-wrap px-[clamp(1rem,2.4vw,2.25rem)] py-[0.6875rem] border-b border-line bg-base-2">
-        <div className="flex gap-1.5 flex-wrap flex-1">
+      <div className="px-[clamp(1rem,2.4vw,2.25rem)] py-2 border-b border-line bg-base-2">
+        <ToolFilterRow label={t("tree.filters")} className="flex-nowrap gap-1.5 overflow-x-auto overscroll-x-contain snap-x pb-1 -mb-1 bm-scroll [&>*]:flex-none [&>*]:snap-start">
           {availableTypes.map((k) => (
             <MhTypeChip key={k} weaponType={k} label={t(`weapons.${k}`)} count={treeByKind[k].length} on={type === k} onClick={() => setType(k)} />
           ))}
           {soonTypes.slice(0, 3).map((k) => (
             <MhTypeChip key={k} weaponType={k} label={t(`weapons.${k}`)} count={t("tree.soon")} disabled />
           ))}
-        </div>
+        </ToolFilterRow>
       </div>
 
       {/* filter strip */}
       <div className="flex gap-2.5 items-center flex-wrap px-[clamp(1rem,2.4vw,2.25rem)] py-2.5 border-b border-line">
-        <div className="flex-1 min-w-[13.75rem] max-w-[21.25rem]"><MhSearch value={q} onChange={setQ} placeholder={t("tree.searchWeapon")} /></div>
+        <div className="flex min-w-[min(13.75rem,100%)] max-w-[21.25rem] flex-1"><MhSearch value={q} onChange={setQ} placeholder={t("tree.searchWeapon")} shortcut /></div>
         <Select ariaLabel={t("rarity")} value={fRar} onChange={setFRar} options={rarOptions} className="min-w-[8.125rem]" />
         <Select ariaLabel={t("element")} value={fEl} onChange={setFEl} options={elOptions} className="min-w-[8.75rem]" />
         <Chip on={pathMode} onClick={() => setPathMode((v) => !v)}>
@@ -345,7 +337,7 @@ export function WeaponTreeView() {
               onDragStart={(e) => e.preventDefault()}
               tabIndex={0}
               aria-label={t("tree.canvasLabel")}
-              className={`relative min-h-0 flex-1 overflow-auto overscroll-contain select-none cursor-grab touch-pan-y outline-none [background:radial-gradient(circle_at_1px_1px,var(--stripe)_1px,transparent_0)_0_0/26px_26px,var(--bg)] ${isPanning ? "cursor-grabbing" : ""}`}
+              className={`relative min-h-0 flex-1 overflow-auto overscroll-contain select-none cursor-grab touch-pan-y focus-inset [background:radial-gradient(circle_at_1px_1px,var(--stripe)_1px,transparent_0)_0_0/26px_26px,var(--bg)] ${isPanning ? "cursor-grabbing" : ""}`}
             >
               <div
                 className="relative"

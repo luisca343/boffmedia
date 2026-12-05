@@ -17,8 +17,8 @@ export function TvTools() {
   const toolCount = React.useMemo(() => tv3ToolCount(view), [view])
   return (
     <TvCP
-      id="tv-cp1"
-      n="01"
+      id="tv-cp3"
+      n="03"
       side="l"
       title={t.rich("title", { em: (chunks) => <em>{chunks}</em> })}
       lead={t("lead")}

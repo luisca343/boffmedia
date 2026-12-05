@@ -3,12 +3,11 @@
 import * as React from "react";
 import { useLocale, useToolT } from "../i18n";
 import { cn } from "@boffmedia/ui/cn";
-import { Icon, Empty, Spinner, ToolTitle, type IconName } from "@boffmedia/ui";
+import { Icon, Empty, Spinner, ToolFilterRow, type IconName } from "@boffmedia/ui";
 import {
   MhApp,
   MhBar,
   MhBody,
-  MhSeal,
   MhSearch,
   MhPanel,
   MhLabel,
@@ -225,15 +224,10 @@ export function BestiaryView() {
 
   return (
     <MhApp>
-      <MhBar>
-        <MhSeal name="paw" />
-        <ToolTitle title={t("title")} sub={t("kicker")} />
-        {!loading && !error && (
-          <span className="ml-auto font-mono text-11 leading-none uppercase tracking-caps text-txt-dim">
-            {t("count", { count: monsters.length })}
-          </span>
-        )}
-      </MhBar>
+      <MhBar
+        title={t("title")}
+        meta={!loading && !error ? <span>{t("count", { count: monsters.length })}</span> : undefined}
+      />
 
       <MhBody>
         {loading ? (
@@ -262,13 +256,14 @@ export function BestiaryView() {
                 cannot express without it: its height must match the SCROLLPORT,
                 and only the host knows how tall that is. Falls back to the full
                 viewport, which is right for a host that is the whole window. */}
-            <div className="flex flex-col min-h-0 lg:sticky lg:top-[calc(var(--tool-sticky-top,0px)_+_var(--tool-bar-h,3.625rem))] lg:h-[calc(var(--tool-vh,100dvh)_-_var(--tool-bar-h,3.625rem))] lg:border-r border-solid border-line bg-base-2">
+            <div className="flex flex-col min-h-0 lg:sticky lg:top-[calc(var(--tool-sticky-top,0px)_+_var(--tool-bar-h,3.25rem))] lg:h-[calc(var(--tool-vh,100dvh)_-_var(--tool-bar-h,3.25rem))] lg:border-r border-solid border-line bg-base-2">
               <div className="flex flex-col gap-2.5 p-[12px_13px] border-b border-solid border-line">
                 <div className="flex gap-2 items-center">
                   <MhSearch
                     value={q}
                     onChange={setQ}
                     placeholder={t("searchPlaceholder")}
+                    shortcut
                   />
                   <div className="flex border border-solid border-line bg-panel">
                     {(["grid", "list"] as View[]).map((v) => (
@@ -300,7 +295,7 @@ export function BestiaryView() {
                 {/* kind + species + element filters */}
                 <div className="flex flex-col gap-1.5">
                   <MhLabel className="mb-0">{t("filterKind")}</MhLabel>
-                  <div className="flex flex-wrap gap-1">
+                  <ToolFilterRow label={t("filterKind")} className="gap-1">
                     {[
                       { v: null, label: t("all") },
                       { v: "large", label: t("kindLarge") },
@@ -313,13 +308,13 @@ export function BestiaryView() {
                         onClick={() => setKind(o.v)}
                       />
                     ))}
-                  </div>
+                  </ToolFilterRow>
                 </div>
 
                 {elementList.length > 0 && (
                   <div className="flex flex-col gap-1.5">
                     <MhLabel className="mb-0">{t("filterWeakness")}</MhLabel>
-                    <div className="flex flex-wrap gap-1">
+                    <ToolFilterRow label={t("filterWeakness")} className="gap-1">
                       <MhTypeChip
                         label={t("all")}
                         on={element === null}
@@ -348,7 +343,7 @@ export function BestiaryView() {
                           {localizedAttributeLabel(el, tAttr)}
                         </button>
                       ))}
-                    </div>
+                    </ToolFilterRow>
                   </div>
                 )}
               </div>

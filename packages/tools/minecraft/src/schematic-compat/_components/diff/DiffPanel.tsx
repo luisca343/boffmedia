@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
 import { useToolT } from "../../../i18n";
-import { Button, Icon } from "@boffmedia/ui";
+import { Button, Icon, ToolFilterRow, ToolSearch } from "@boffmedia/ui";
 import type { SchRing } from "../../../ui";
 import { FilterChips } from "./FilterChips";
 import { MappingCard, MAPPING_CARD_HEIGHT } from "./MappingCard";
@@ -119,18 +119,16 @@ export function DiffPanel() {
     <div className="flex h-full flex-col">
       {/* diff bar */}
       <div className="shrink-0 sticky top-0 z-[5] flex flex-col gap-[0.6875rem] py-[0.8125rem] px-4 border-b border-line bg-[color-mix(in_srgb,var(--bg)_88%,transparent)] backdrop-blur-[8px]">
-        <FilterChips chips={chips} active={filter} onToggle={(k) => setFilter(filter === k ? null : k)} />
-        <div className="flex items-center gap-2">
-          <div className="flex-1 flex items-center gap-2 px-2.5 h-8 bg-panel border border-solid border-line text-txt-dim focus-within:border-accent-line focus-within:text-txt-muted">
-            <Icon name="search" size={14} className="shrink-0" />
-            <input
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder={t("diff.searchPlaceholder")}
-              aria-label={t("diff.searchPlaceholder")}
-              className="flex-1 min-w-0 font-mono text-12 text-txt bg-transparent border-0 outline-none placeholder:text-txt-dim"
-            />
-          </div>
+        <FilterChips label={t("diff.filters")} chips={chips} active={filter} onToggle={(k) => setFilter(filter === k ? null : k)} />
+        <ToolFilterRow label={t("diff.statusActions")} className="gap-2">
+          <ToolSearch
+            size="sm"
+            shortcut
+            value={query}
+            onChange={setQuery}
+            placeholder={t("diff.searchPlaceholder")}
+            className="min-w-[10rem] flex-1"
+          />
           <button
             type="button"
             onClick={() => setShowSafe(!showSafe)}
@@ -152,7 +150,7 @@ export function DiffPanel() {
               </span>
             </Button>
           ) : null}
-        </div>
+        </ToolFilterRow>
       </div>
 
       {/* list */}

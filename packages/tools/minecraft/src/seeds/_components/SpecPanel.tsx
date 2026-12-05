@@ -20,6 +20,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Banner, Button, Field, Panel, Select, Spinner } from "@boffmedia/ui";
+import { buildShareUrl } from "../_hooks/useSpecShareLink";
 
 import type { Translate } from "@boffmedia/ui/i18n";
 import { PRESETS } from "../_spec/presets";
@@ -118,17 +119,11 @@ export function SpecPanel({
   // Copy the encoded spec to clipboard when it's ready
   useEffect(() => {
     if (encodedSpec && !shareLinkCopied) {
-      const url = typeof window !== "undefined"
-        ? new URL(window.location.href)
-        : null;
-      if (url) {
-        url.searchParams.set("spec", encodedSpec);
-        void navigator.clipboard.writeText(url.toString());
-        setShareLinkCopied(true);
-        // Reset after 2 seconds
-        const timer = setTimeout(() => setShareLinkCopied(false), 2000);
-        return () => clearTimeout(timer);
-      }
+      void navigator.clipboard.writeText(buildShareUrl(encodedSpec));
+      setShareLinkCopied(true);
+      // Reset after 2 seconds
+      const timer = setTimeout(() => setShareLinkCopied(false), 2000);
+      return () => clearTimeout(timer);
     }
   }, [encodedSpec, shareLinkCopied]);
 

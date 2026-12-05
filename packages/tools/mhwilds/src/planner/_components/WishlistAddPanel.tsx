@@ -1,7 +1,7 @@
 "use client"
 
 import * as React from "react"
-import { Button, Empty, Icon, Modal, Select } from "@boffmedia/ui"
+import { Button, Empty, Icon, Modal, Select, ToolHeaderButton } from "@boffmedia/ui"
 import { useToolT } from "../../i18n"
 import type { ArmorPiece, Charm, Decoration, Weapon, WishlistEntry } from "../../types"
 import { MH_ATTRIBUTE_DEFINITIONS, attributeColor, normalizeAttributeKey } from "../../ui/mh-helpers"
@@ -394,9 +394,7 @@ export function WishlistAddPanel({
 
   return (
     <>
-      <Button type="button" size="sm" icon="plus" onClick={() => setOpen(true)}>
-        {t("build_planner.wishlist.addButton")}
-      </Button>
+      <ToolHeaderButton tone="primary" icon="plus" label={t("build_planner.wishlist.addButton")} iconOnlyBelow="sm" onClick={() => setOpen(true)} />
       <Modal
         open={open}
         onClose={() => setOpen(false)}

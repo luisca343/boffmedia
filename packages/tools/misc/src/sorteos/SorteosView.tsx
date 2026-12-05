@@ -1,18 +1,20 @@
 "use client"
 
 import * as React from "react"
-import { Button, ConfirmDialog, StatChip, ToolHeader, toast, useFullscreen } from "@boffmedia/ui"
+import { ConfirmDialog, ToolActions, ToolHeaderButton, toast, useFullscreen } from "@boffmedia/ui"
+import { MiscHeader, MetaCounts } from "../shared/MiscHeader"
 import { useSorteos } from "./useSorteos"
 import { useSorteosShortcuts } from "./useSorteosShortcuts"
 import { SorteosStage } from "./SorteosStage"
 import { SorteosRoster } from "./SorteosRoster"
 import { SorteosSettings } from "./SorteosSettings"
-import { SorteosHistory } from "./SorteosHistory"
+import { SorteosHistory, exportHistoryCsv } from "./SorteosHistory"
 import { type SrtDrawHandle } from "@boffmedia/ui/giveaways"
-import { useToolT, SORTEOS_NS } from "../i18n"
+import { useToolT, useActionLabels, SORTEOS_NS } from "../i18n"
 
 export function SorteosView() {
   const t = useToolT(SORTEOS_NS)
+  const actionLabels = useActionLabels()
   const s = useSorteos()
   const {
     entrants,
@@ -52,12 +54,10 @@ export function SorteosView() {
   const drawRef = React.useRef<SrtDrawHandle | null>(null)
   const inputRef = React.useRef<HTMLInputElement | null>(null)
 
-  const [clearConfirm, setClearConfirm] = React.useState(false)
   const [historyConfirm, setHistoryConfirm] = React.useState(false)
 
   const handleClearAll = () => {
     clearAll()
-    setClearConfirm(false)
   }
 
   const handleResetHistory = () => {
@@ -86,32 +86,33 @@ export function SorteosView() {
 
   return (
     <main className="pb-[0.625rem]">
-      <ToolHeader
-        title={
-          <>
-            {t("titlePre")} <em>{t("titleEm")}</em>
-          </>
-        }
-        sub={t("sub")}
+      <MiscHeader
+        title={`${t("titlePre")} ${t("titleEm")}`}
         meta={
-          <>
-            <StatChip icon="users" value={entrants.length} label={t("participants")} />
-            <StatChip icon="trophy" value={history.length} label={t("rounds")} />
-          </>
+          <MetaCounts
+            items={[
+              { value: entrants.length, label: t("participants") },
+              { value: history.length, label: t("rounds") },
+            ]}
+          />
         }
         actions={
-          <>
+          <div className="flex items-center gap-1">
             {entrants.length > 0 && (
-              <Button variant="ghost" size="sm" icon="fullscreen" onClick={toggleFullscreen}>
-                {isFullscreen ? t("presentationExit") : t("presentation")}
-              </Button>
+              <ToolHeaderButton
+                tone="ghost"
+                icon="fullscreen"
+                label={isFullscreen ? t("presentationExit") : t("presentation")}
+                iconOnlyBelow="lg"
+                onClick={toggleFullscreen}
+              />
             )}
-            {(entrants.length > 0 || history.length > 0) && (
-              <Button variant="ghost" size="sm" icon="trash" onClick={() => setClearConfirm(true)}>
-                {t("clear")}
-              </Button>
-            )}
-          </>
+            <ToolActions
+              labels={{ ...actionLabels, export: t("exportCsv"), resetConfirm: t("confirmClearBody", { n: entrants.length, r: history.length }), resetYes: t("confirmClearOk") }}
+              onExport={history.length > 0 ? () => void exportHistoryCsv(history) : undefined}
+              onReset={entrants.length > 0 || history.length > 0 ? handleClearAll : undefined}
+            />
+          </div>
         }
       />
 
@@ -173,16 +174,6 @@ export function SorteosView() {
       <SorteosHistory history={history} onClearHistory={() => setHistoryConfirm(true)} />
 
       {/* Confirm dialogs */}
-      <ConfirmDialog
-        open={clearConfirm}
-        onClose={() => setClearConfirm(false)}
-        title={t("confirmClearTitle")}
-        body={t("confirmClearBody", { n: entrants.length, r: history.length })}
-        confirmLabel={t("confirmClearOk")}
-        cancelLabel={t("cancel")}
-        tone="error"
-        onConfirm={handleClearAll}
-      />
       <ConfirmDialog
         open={historyConfirm}
         onClose={() => setHistoryConfirm(false)}

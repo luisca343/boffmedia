@@ -295,6 +295,22 @@ export function siteUrl(path: string): string {
   return getToolHost().siteUrl(path);
 }
 
+/**
+ * {@link siteUrl}, made ABSOLUTE for a link someone else will open.
+ *
+ * `siteUrl` is the identity on the web, so it returns a root-relative path
+ * there, which is a dead link once pasted anywhere else. The launcher already
+ * answers with the website's absolute origin (its own `VITE_BOFF_WEB_URL`,
+ * defaulting to the production site). A root-relative result is therefore
+ * resolved against the page's origin, which on the web IS the public site.
+ * No origin is invented here, and no new host capability is needed.
+ */
+export function publicSiteUrl(path: string): string {
+  const resolved = hasToolHost() ? siteUrl(path) : path;
+  if (/^[a-z][a-z0-9+.-]*:/i.test(resolved) || typeof window === "undefined") return resolved;
+  return new URL(resolved, window.location.origin).toString();
+}
+
 /** See {@link ToolApiUrl}. */
 export function apiUrl(path: string): string {
   return getToolHost().apiUrl(path);

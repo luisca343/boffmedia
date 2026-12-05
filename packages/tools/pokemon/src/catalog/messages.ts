@@ -21,6 +21,19 @@
 export const messages = {
   "es": {
     "tools": {
+      "actions": {
+        "share": "Compartir",
+        "save": "Guardar",
+        "saves": "Guardados",
+        "import": "Importar",
+        "export": "Exportar",
+        "reset": "Restablecer",
+        "resetConfirm": "¿Restablecer todo?",
+        "resetYes": "Sí, restablecer",
+        "cancel": "Cancelar",
+        "more": "Más acciones",
+        "noSaves": "Sin guardados"
+      },
       "pmdsky": {
         "questTypes": {
           "RESCUE_CLIENT": "Rescatar cliente",
@@ -663,7 +676,8 @@ export const messages = {
             "retreat": "Coste de retirada",
             "availableIn": "Disponible en",
             "illustrator": "Ilustrador"
-          }
+          },
+          "title": "TCG Pocket"
         },
         "manifest": {
           "name": "TCG Pocket",
@@ -690,7 +704,7 @@ export const messages = {
             "defender": "Defensor",
             "saved": "Equipos",
             "verdictEmpty": "Elige un movimiento con daño en cualquiera de los dos lados para ver el veredicto.",
-            "emptyMove": "— vacío —",
+            "emptyMove": "Elige un movimiento",
             "add": "Añadir",
             "myTeam": "Mi equipo",
             "threats": "Amenazas",
@@ -718,6 +732,35 @@ export const messages = {
             "moves": "Movimientos",
             "lv": "Nv.",
             "teraNone": "Ninguno",
+            "noneAbility": "Ninguna",
+            "noneItem": "Ninguno",
+            "natures": {
+              "Hardy": "Fuerte",
+              "Lonely": "Huraña",
+              "Brave": "Audaz",
+              "Adamant": "Firme",
+              "Naughty": "Pícara",
+              "Bold": "Osada",
+              "Docile": "Dócil",
+              "Relaxed": "Plácida",
+              "Impish": "Agitada",
+              "Lax": "Floja",
+              "Timid": "Miedosa",
+              "Hasty": "Activa",
+              "Serious": "Seria",
+              "Jolly": "Alegre",
+              "Naive": "Ingenua",
+              "Modest": "Modesta",
+              "Mild": "Afable",
+              "Quiet": "Mansa",
+              "Bashful": "Tímida",
+              "Rash": "Alocada",
+              "Calm": "Serena",
+              "Gentle": "Amable",
+              "Sassy": "Grosera",
+              "Careful": "Cauta",
+              "Quirky": "Rara"
+            },
             "teraTypes": {
               "Normal": "Normal",
               "Fire": "Fuego",
@@ -958,7 +1001,8 @@ export const messages = {
           "moveStripCard": {
             "level": "Nv. {level}"
           },
-          "shareCopyFailed": "No se pudo copiar. Enlace: {url}"
+          "shareCopyFailed": "No se pudo copiar. Enlace: {url}",
+          "regulation": "Reglamento"
         },
         "speed": {
           "title": "Velocidad",
@@ -978,10 +1022,13 @@ export const messages = {
             "tiers": "Niveles",
             "matchup": "Comparador"
           },
-          "clearInput": "Limpiar"
+          "clearInput": "Limpiar",
+          "regulation": "Reglamento",
+          "barTitle": "Niveles de velocidad"
         },
         "speedTiers": {
           "title": "Niveles de velocidad",
+          "showMore": "Mostrar más ({count} restantes)",
           "subtitle": "Velocidad a nivel 50 de los Pokémon legales, ordenados por velocidad base",
           "search": "Filtrar Pokémon…",
           "highlightPlaceholder": "Resaltar velocidad…",
@@ -1279,7 +1326,8 @@ export const messages = {
             "previousGames": "Partidas anteriores",
             "matchTitle": "Combate",
             "matchNotFound": "Combate no encontrado.",
-            "seriesNotFound": "Serie no encontrada."
+            "seriesNotFound": "Serie no encontrada.",
+            "seriesTitle": "Serie"
           },
           "notes": {
             "gameTab": "Notas de partida",
@@ -1662,6 +1710,19 @@ export const messages = {
   },
   "en": {
     "tools": {
+      "actions": {
+        "share": "Share",
+        "save": "Save",
+        "saves": "Saved",
+        "import": "Import",
+        "export": "Export",
+        "reset": "Reset",
+        "resetConfirm": "Reset everything?",
+        "resetYes": "Yes, reset",
+        "cancel": "Cancel",
+        "more": "More actions",
+        "noSaves": "Nothing saved"
+      },
       "pmdsky": {
         "questTypes": {
           "RESCUE_CLIENT": "Rescue client",
@@ -2304,7 +2365,8 @@ export const messages = {
             "retreat": "Retreat cost",
             "availableIn": "Available in",
             "illustrator": "Illustrator"
-          }
+          },
+          "title": "TCG Pocket"
         },
         "manifest": {
           "name": "TCG Pocket",
@@ -2331,7 +2393,7 @@ export const messages = {
             "defender": "Defender",
             "saved": "Teams",
             "verdictEmpty": "Pick a damaging move on either side to see the verdict.",
-            "emptyMove": "— empty —",
+            "emptyMove": "Pick a move",
             "add": "Add",
             "myTeam": "My team",
             "threats": "Threats",
@@ -2359,6 +2421,35 @@ export const messages = {
             "moves": "Moves",
             "lv": "Lv.",
             "teraNone": "None",
+            "noneAbility": "None",
+            "noneItem": "None",
+            "natures": {
+              "Hardy": "Hardy",
+              "Lonely": "Lonely",
+              "Brave": "Brave",
+              "Adamant": "Adamant",
+              "Naughty": "Naughty",
+              "Bold": "Bold",
+              "Docile": "Docile",
+              "Relaxed": "Relaxed",
+              "Impish": "Impish",
+              "Lax": "Lax",
+              "Timid": "Timid",
+              "Hasty": "Hasty",
+              "Serious": "Serious",
+              "Jolly": "Jolly",
+              "Naive": "Naive",
+              "Modest": "Modest",
+              "Mild": "Mild",
+              "Quiet": "Quiet",
+              "Bashful": "Bashful",
+              "Rash": "Rash",
+              "Calm": "Calm",
+              "Gentle": "Gentle",
+              "Sassy": "Sassy",
+              "Careful": "Careful",
+              "Quirky": "Quirky"
+            },
             "teraTypes": {
               "Normal": "Normal",
               "Fire": "Fire",
@@ -2599,7 +2690,8 @@ export const messages = {
           "moveStripCard": {
             "level": "Lv. {level}"
           },
-          "shareCopyFailed": "Could not copy. Link: {url}"
+          "shareCopyFailed": "Could not copy. Link: {url}",
+          "regulation": "Regulation"
         },
         "speed": {
           "title": "Speed",
@@ -2619,10 +2711,13 @@ export const messages = {
             "tiers": "Tiers",
             "matchup": "Matchup"
           },
-          "clearInput": "Clear"
+          "clearInput": "Clear",
+          "regulation": "Regulation",
+          "barTitle": "Speed tiers"
         },
         "speedTiers": {
           "title": "Speed Tiers",
+          "showMore": "Show more ({count} left)",
           "subtitle": "Level 50 speed stats for legal Pokémon — sorted by base Speed",
           "search": "Filter Pokémon...",
           "highlightPlaceholder": "Highlight speed...",
@@ -2920,7 +3015,8 @@ export const messages = {
             "previousGames": "Previous games",
             "matchTitle": "Match",
             "matchNotFound": "Match not found.",
-            "seriesNotFound": "Series not found."
+            "seriesNotFound": "Series not found.",
+            "seriesTitle": "Series"
           },
           "notes": {
             "gameTab": "Game notes",

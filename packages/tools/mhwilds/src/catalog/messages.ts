@@ -36,6 +36,7 @@ export const messages = {
           "offlineLead": "Estos datos vienen de Boffmedia. Vuelve a abrir la herramienta cuando tengas conexión."
         },
         "tree": {
+          "filters": "Filtros",
           "titlePrefix": "Árbol de",
           "titleAccent": "armas",
           "tree": "Árbol",
@@ -237,10 +238,10 @@ export const messages = {
           "piecesN": "piezas",
           "search": "Buscar…",
           "clear": "Limpiar",
-          "close": "Cerrar"
+          "close": "Cerrar",
+          "actions": { "share": "Compartir", "save": "Guardar", "saves": "Guardados", "import": "Importar", "export": "Exportar", "reset": "Restablecer", "resetConfirm": "¿Restablecer todo?", "resetYes": "Restablecer", "cancel": "Cancelar", "more": "Más acciones", "noSaves": "Sin guardados" }
         },
         "bestiary": {
-          "kicker": "Monster Hunter Wilds",
           "title": "Bestiario",
           "count": "{count} monstruos",
           "errorTitle": "No se pudo cargar el bestiario",
@@ -576,8 +577,8 @@ export const messages = {
           }
         },
         "armor_page": {
+          "showMore": "Ver más ({count} restantes)",
           "titlePrefix": "Armaduras",
-          "titleAccent": "y conjuntos",
           "subtitle": "{sets, plural, one {# conjunto} other {# conjuntos}} · {pieces, plural, one {# pieza} other {# piezas}}",
           "search": "Buscar armadura…",
           "rank": "Rango",
@@ -675,6 +676,7 @@ export const messages = {
           "offlineLead": "This data comes from Boffmedia. Open the tool again once you are back online."
         },
         "tree": {
+          "filters": "Filters",
           "titlePrefix": "Weapon",
           "titleAccent": "tree",
           "tree": "Tree",
@@ -876,10 +878,10 @@ export const messages = {
           "piecesN": "pieces",
           "search": "Search…",
           "clear": "Clear",
-          "close": "Close"
+          "close": "Close",
+          "actions": { "share": "Share", "save": "Save", "saves": "Saves", "import": "Import", "export": "Export", "reset": "Reset", "resetConfirm": "Reset everything?", "resetYes": "Reset", "cancel": "Cancel", "more": "More actions", "noSaves": "No saves" }
         },
         "bestiary": {
-          "kicker": "Monster Hunter Wilds",
           "title": "Bestiary",
           "count": "{count} monsters",
           "errorTitle": "Failed to load the bestiary",
@@ -1215,8 +1217,8 @@ export const messages = {
           }
         },
         "armor_page": {
+          "showMore": "Show more ({count} left)",
           "titlePrefix": "Armor",
-          "titleAccent": "sets",
           "subtitle": "{sets, plural, one {# set} other {# sets}} · {pieces, plural, one {# piece} other {# pieces}}",
           "search": "Search armor…",
           "rank": "Rank",

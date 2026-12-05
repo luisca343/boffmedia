@@ -132,7 +132,7 @@ export function PlannerCompare({
           </div>
 
           <div className="overflow-x-auto">
-            <div className="grid min-w-[27.5rem] gap-px border border-line bg-line" style={gridStyle}>
+            <div className="grid min-w-0 gap-px border border-line bg-line" style={gridStyle}>
               <div className="bg-panel" />
               {cols.map((c) => (
                 <div

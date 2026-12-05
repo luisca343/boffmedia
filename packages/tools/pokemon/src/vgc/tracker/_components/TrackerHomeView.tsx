@@ -4,18 +4,14 @@ import { useMemo, useState } from "react"
 import { useVgcT } from "../../i18n";
 import {
   DkApp,
-  DkBar,
   DkBody,
-  DkDivider,
   DkEmpty,
   DkSeg,
-  DkSearch,
   DkSkelList,
-  DkSpacer,
   DkStat,
-  DkTitle,
 } from "@boffmedia/ui/datakit"
-import { Button, Icon } from "@boffmedia/ui"
+import { Button, Icon, ToolSearch, ToolActions, ToolHeader, ToolHeaderButton } from "@boffmedia/ui"
+import { useToolActionLabels } from "../../../tool-action-labels"
 import { useSessions, useBuilderPresets } from "../../tracker-core/hooks/useVgcDb"
 import type { Session } from "../../tracker-core/types"
 import { TrSessionRow } from "../_components/TrSessionRow"
@@ -50,6 +46,7 @@ export function TrackerHomeView() {
   const [showArchived, setShowArchived] = useState(false)
   const [showNewSession, setShowNewSession] = useState(false)
   const [duplicating, setDuplicating] = useState<Session | null>(null)
+  const actionLabels = useToolActionLabels()
   const [showExportImport, setShowExportImport] = useState(false)
 
   const counts = useMemo(
@@ -82,29 +79,32 @@ export function TrackerHomeView() {
 
   return (
     <DkApp>
-      <DkBar>
-        <DkTitle icon="chart" label={t("title")} sub={t("subtitle")} />
-        <DkDivider />
-        <DkSeg
-          value={filter}
-          onChange={(v) => setFilter(v as Filter)}
-          ariaLabel={t("filters.sessionType")}
-          options={[
-            { value: "all", label: t("filters.all"), count: counts.all },
-            { value: "ladder", label: t("filters.ladder"), count: counts.ladder },
-            { value: "tournament", label: t("filters.tournaments"), count: counts.tournament },
-          ]}
-        />
-        <DkSearch value={q} onChange={setQ} placeholder={t("search.session")} className="min-w-[min(15rem,100%)]" />
-        <DkSpacer />
-        <Button size="sm" icon="database" onClick={() => setShowExportImport(true)} aria-label={t("exportImport.title")} />
-        <Button size="sm" icon="layers" onClick={() => window.location.assign("/pokemon/teambuilder")}>
-          {t("buttons.teams", { count: builderPresets.length })}
-        </Button>
-        <Button variant="pri" size="sm" icon="plus" onClick={() => setShowNewSession(true)}>
-          {t("buttons.newSession")}
-        </Button>
-      </DkBar>
+      <ToolHeader
+        density="bar"
+        title={t("title")}
+        actions={
+          <div className="flex min-w-0 items-center gap-1">
+            <ToolHeaderButton
+              label={t("buttons.teams", { count: builderPresets.length })}
+              onClick={() => window.location.assign("/pokemon/teambuilder")}
+            />
+            <ToolActions
+              labels={actionLabels}
+              rare={["import", "export"]}
+              onImport={() => setShowExportImport(true)}
+              onExport={() => setShowExportImport(true)}
+            />
+            <ToolHeaderButton
+              tone="primary"
+              icon="plus"
+              label={t("buttons.newSession")}
+              iconOnlyBelow="sm"
+              onClick={() => setShowNewSession(true)}
+              className="ml-1"
+            />
+          </div>
+        }
+      />
 
       <DkBody>
         <div className="grid gap-4">
@@ -113,6 +113,20 @@ export function TrackerHomeView() {
             <DkStat value={`${career.wins}–${career.losses}`} label={t("career.record")} />
             <DkStat value={`${career.winRate}%`} label={t("career.winRate")} tone={career.winRate >= 50 ? "pos" : "neg"} />
             <DkStat value={career.bestElo} label={t("career.bestElo")} tone="accent" />
+          </div>
+
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+            <DkSeg
+              value={filter}
+              onChange={(v) => setFilter(v as Filter)}
+              ariaLabel={t("filters.sessionType")}
+              options={[
+                { value: "all", label: t("filters.all"), count: counts.all },
+                { value: "ladder", label: t("filters.ladder"), count: counts.ladder },
+                { value: "tournament", label: t("filters.tournaments"), count: counts.tournament },
+              ]}
+            />
+            <ToolSearch size="sm" value={q} onChange={setQ} placeholder={t("search.session")} className="min-w-[min(15rem,100%)] flex-1 sm:max-w-[20rem] sm:flex-none" />
           </div>
 
           {loading ? (

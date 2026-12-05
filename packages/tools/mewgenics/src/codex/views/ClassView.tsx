@@ -65,7 +65,7 @@ function MewAbilityTable({ ids, onNav }: { ids?: string[]; onNav: NavFn }) {
               className="border-b border-[color:var(--mwp-ink-line)] hover:bg-[color:var(--mwp-paper-2)] transition-colors cursor-pointer"
               onClick={() => onNav("abilities", row.id)}
             >
-              <td className="px-2 py-2 text-[color:var(--mwp-ink)]">{row.name}</td>
+              <td className="px-2 py-2 text-[color:var(--mwp-ink)]"><button type="button" onClick={(e) => { e.stopPropagation(); onNav("abilities", row.id) }} className="focus-ring border-0 bg-transparent p-0 text-left font-[inherit] text-inherit">{row.name}</button></td>
               <td className="px-2 py-2 text-center text-[color:var(--mwp-ink-soft)]">{row.cost}</td>
               <td className="px-2 py-2 text-center text-[color:var(--mwp-ink-soft)]">{row.range}</td>
               <td className="px-2 py-2 text-center text-[color:var(--mwp-ink-soft)]">{row.damage}</td>

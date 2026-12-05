@@ -2,6 +2,7 @@
 
 import { useMemo } from "react"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
+import "@/lib/pokemon-names"
 import { VgcNavProvider, matchParams, type VgcNav } from "@boffmedia/tools-pokemon"
 
 /**

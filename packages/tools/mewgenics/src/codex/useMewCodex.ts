@@ -1,6 +1,7 @@
 "use client"
 
 import * as React from "react"
+import { useShowMore } from "@boffmedia/ui"
 import { useToolT, useLocale, asMewLang, MEWGENICS_NS } from "../i18n"
 import { MewData, select, useMewData } from "../mew-store"
 import { MEW, MEW_CATS, type MewRec } from "../mew-util"
@@ -46,7 +47,6 @@ export function useMewCodex() {
   const [view, setView] = React.useState<"grid" | "list">("list")
   const [density, setDensity] = React.useState<"compact" | "comfortable">("comfortable")
   const [trail, setTrail] = React.useState<TrailItem[]>([])
-  const [shownCount, setShownCount] = React.useState(CX_CAP)
   const [favIds, setFavIds] = React.useState<Set<string>>(new Set())
   const [cursorEnabled, setCursorEnabled] = React.useState(false)
   const [soundEnabled, setSoundEnabled] = React.useState(false)
@@ -128,18 +128,22 @@ export function useMewCodex() {
     return out.slice().sort(cmp[sort] || byName)
   }, [list, debouncedQ, filters, sort, cat, favIds])
 
-  const shown = filtered.slice(0, shownCount)
+  // Lives in this hook, not in MewBrowse: the grid unmounts while a fiche is open,
+  // and "back" has to land on the same expanded window.
+  const more = useShowMore(filtered, CX_CAP)
+  const shown = more.visible
   /** How many records the numbered-mutation fold is currently hiding. */
   const numberedHidden = React.useMemo(
     () => (filters.__numbered === "1" ? 0 : list.reduce((n, r) => n + (r.numbered ? 1 : 0), 0)),
     [list, filters.__numbered],
   )
   const selRec = selId ? select.get(cat, selId) : null
-  const canLoadMore = shownCount < filtered.length
+  const canLoadMore = more.hasMore
 
   // Reset pagination when filters/sort/category/search change
   React.useEffect(() => {
-    setShownCount(CX_CAP)
+    more.reset()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [cat, q, filters, sort])
 
   // Browse ⇄ detail: `selId === null` is the grid, a selection is the fiche.
@@ -365,11 +369,11 @@ export function useMewCodex() {
 
   const total = ready ? MewData.total() : 0
   const abilitiesLoading = MewData.remoteState.abilities === "loading"
-  const loadMore = React.useCallback(() => setShownCount((c) => c + CX_CAP), [])
+  const loadMore = more.showMore
 
   return {
     ready, error, catDef,
-    cat, selId, q, filters, sort, view, density, trail, shownCount, favIds, cursorEnabled, soundEnabled,
+    cat, selId, q, filters, sort, view, density, trail, favIds, cursorEnabled, soundEnabled,
     setQ, setFilters, setSort, setView, setDensity, setCursorEnabled, setSoundEnabled,
     searchRef, codexRef,
     filterOpts, filtered, shown, selRec, total, abilitiesLoading, numberedHidden,

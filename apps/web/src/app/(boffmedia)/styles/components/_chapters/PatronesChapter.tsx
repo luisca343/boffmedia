@@ -1,7 +1,7 @@
 "use client"
 
 import { Sample, Section } from "../showcase-shared"
-import { Avatar, Badge, Button, CodeBlock, DataList, Empty, ErrorState, IconButton, Input, Panel, Ph, Progress, Rank, RankRow, SearchInput, LoadingState, Seg, Select, Skeleton, SkeletonCards, SkeletonList, SkeletonLines, StatChip, Stats, Table, Third, ToolBar, ToolBarSpacer, ToolBarDivider, ToolHeader, ToolSeal, ToolTitle, ToolStrip, BackLink, SectionBar } from "@boffmedia/ui"
+import { Avatar, Badge, Button, CodeBlock, DataList, Empty, ErrorState, IconButton, Input, Panel, Ph, Progress, Rank, RankRow, SearchInput, LoadingState, Seg, Select, Skeleton, SkeletonCards, SkeletonList, SkeletonLines, StatChip, Stats, Table, Third, ToolBar, ToolBarSpacer, ToolBarDivider, ToolHeader, ToolHeaderButton, ToolTitle, ToolStrip, BackLink, SectionBar, ToolActions } from "@boffmedia/ui"
 
 /** Page patterns for the "Patrones de página" section. The routes are real
  *  examples of each pattern, so the list doubles as a migration checklist. */
@@ -59,7 +59,7 @@ export function PatronesChapter() {
               id="chasis"
               kicker="Patrones"
               title="Chasis de herramientas"
-              lead={<>Toda herramienta se monta sobre las mismas cuatro piezas. <code>ToolHeader</code> tiene dos densidades: <code>page</code> (cabecera editorial: kicker, titular en cursiva, entradilla y métricas) y <code>bar</code> (la franja fija de 45px). <code>ToolBar</code> es la fila de controles que va debajo, <code>StatChip</code> la métrica de cabecera y <code>ToolSeal</code> el sello del icono.</>}
+              lead={<>Toda herramienta se monta sobre las mismas cuatro piezas. <code>ToolHeader</code> tiene dos densidades: <code>page</code> (cabecera editorial: kicker, titular en cursiva, entradilla y métricas) y <code>bar</code> (una fila fija de 52px: título, vistas, contexto y acciones). Las herramientas usan <code>bar</code>; <code>page</code> queda para portadas. <code>ToolBar</code> es la fila de controles que va debajo, <code>StatChip</code> la métrica de cabecera. Ya no hay sellos decorativos: <code>ToolSeal</code> está obsoleto para cabeceras.</>}
             >
               <Sample
                 title="Cabecera de página"
@@ -80,14 +80,13 @@ export function PatronesChapter() {
                 />
               </Sample>
 
-              <Sample title="Cabecera de franja" code={'<ToolHeader density="bar" icon title sub>'} col>
+              <Sample title="Cabecera de franja" code={'<ToolHeader density="bar" title sub meta>'} col note={<>Una fila, 52px. El título es un <code>h1</code> en la cara display; el subtítulo es una línea de texto normal, truncada y oculta bajo <code>sm</code>. Sin sello ni icono decorativo.</>}>
                 <div className="w-full border border-solid border-line">
                   <ToolHeader
                     density="bar"
-                    icon="chart"
                     title="Meta VGC"
                     sub="Regulación H · 30 días"
-                    meta={<StatChip icon="users" value="4 812" label="equipos" />}
+                    meta={<span>4 812 equipos</span>}
                     className="static"
                   />
                 </div>
@@ -130,6 +129,45 @@ export function PatronesChapter() {
                 </div>
               </Sample>
 
+              <Sample title="Barra de herramienta completa" code={'<ToolHeader density="bar" tabs context actions hue>'} col note={<>Título · vista inline · …flex… · contexto (Reglamento) | acciones. Una sola acción principal (<code>primary</code>, sólida, con el acento del juego); el resto son fantasmas sin borde; importar y exportar se pliegan en «Más acciones» bajo <code>xl</code>; restablecer es un icono tranquilo y pide confirmación en un globo anclado. La vista baja a una segunda fila solo si no cabe. El acento (<code>hue</code>) recolorea pestañas, botón principal y anillo de foco.</>}>
+                <div className="w-full border border-solid border-line">
+                  <ToolHeader
+                    density="bar"
+                    hue="hsl(152 58% 56%)"
+                    title="Calculadora"
+                    sub="Demo · sin datos"
+                    tabs={
+                      <Seg value="a" onChange={() => {}} options={[{ value: "a", label: "Combate" }, { value: "m", label: "Matriz" }, { value: "v", label: "Velocidad" }]} />
+                    }
+                    context={
+                      <Select value="reg" onChange={() => {}} ariaLabel="Reglamento" className="w-auto min-w-[9rem]" options={[{ value: "reg", label: "Reglamento H" }]} />
+                    }
+                    actions={
+                      <ToolActions
+                        labels={{ share: "Compartir", save: "Guardar", saves: "Guardados", import: "Importar", export: "Exportar", reset: "Restablecer", resetConfirm: "¿Restablecer todo?", resetYes: "Sí, restablecer", cancel: "Cancelar", more: "Más acciones", noSaves: "Sin guardados" }}
+                        primary="save"
+                        onShare={() => {}}
+                        onSave={() => {}}
+                        saves={[{ id: "a", name: "Equipo lluvia" }]}
+                        onLoadSave={() => {}}
+                        onImport={() => {}}
+                        onExport={() => {}}
+                        rare={["import", "export"]}
+                        onReset={() => {}}
+                      />
+                    }
+                  />
+                </div>
+              </Sample>
+
+              <Sample title="Botones de cabecera" code={'<ToolHeaderButton tone label icon iconOnlyBelow>'} col note={<>Para controles propios de una herramienta (p. ej. «Nueva sesión»): misma gramática que <code>ToolActions</code>. <code>primary</code> es sólido, <code>ghost</code> no tiene borde, <code>icon</code> es un cuadrado con el nombre solo para lectores de pantalla. Cada uno debe llevar <code>label</code>.</>}>
+                <div className="flex flex-wrap items-center gap-2">
+                  <ToolHeaderButton tone="primary" icon="plus" label="Nueva sesión" />
+                  <ToolHeaderButton tone="ghost" icon="layers" label="Equipos" iconOnlyBelow="lg" />
+                  <ToolHeaderButton tone="icon" icon="refresh" label="Restablecer" />
+                </div>
+              </Sample>
+
               <Sample title="Enlace atrás" code={'<BackLink label href|onBack>'} note={<>«Atrás» + icono de flecha. El átomo que aparece aislado en formularios o compartiendo fila con otro control. Su forma completa es <code>SectionBar</code>.</>}>
                 <BackLink label="Anterior" href="#" />
               </Sample>
@@ -148,12 +186,10 @@ export function PatronesChapter() {
                 </div>
               </Sample>
 
-              <Sample title="Métrica y sello" code={'<StatChip variant> · <ToolSeal hue>'}>
+              <Sample title="Métrica y título" code={'<StatChip variant> · <ToolTitle as>'} note={<>El título de una barra es un <code>h1</code> (cambiar con <code>as</code> donde la página ya tenga uno). El sello decorativo ya no existe en cabeceras.</>}>
                 <StatChip icon="gift" value={12} label="gratis" tone="ok" />
                 <StatChip icon="flame" value="48 €" label="ahorrado" tone="accent" />
                 <StatChip variant="tile" value="1 284" label="archivos" />
-                <ToolSeal icon="sword" />
-                <ToolSeal icon="sword" hue="hsl(152 58% 56%)" />
                 <ToolTitle title="Armería" sub="Monster Hunter Wilds" />
               </Sample>
             </Section>

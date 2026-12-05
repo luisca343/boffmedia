@@ -1,6 +1,7 @@
 "use client"
 
 import React, { useMemo, useRef, useEffect, useState, useCallback } from "react"
+import { ToolSearch } from "@boffmedia/ui"
 import { useToolT, MEWGENICS_NS } from "../i18n"
 import { loadCatPartsFrames, mewCatSvgUrl } from "./data-loader"
 import type { CatParts } from "./types"
@@ -166,14 +167,7 @@ export function PartThumbnailGrid({
 
       {/* Search and count */}
       <div className="flex flex-none gap-2 items-center">
-        <input
-          type="text"
-          inputMode="numeric"
-          placeholder={t("builder.search")}
-          value={searchInput}
-          onChange={(e) => handleSearch(e.target.value)}
-          className="flex-1 px-2 py-1.5 text-11 bg-[color:var(--mwp-night-3)] text-[color:var(--mwp-cream)] border-2 border-[color:var(--mwp-nline)] [border-radius:var(--wob-sm)] focus:outline-none focus:border-[color:var(--mwp-ink)]"
-        />
+        <ToolSearch size="sm" className="min-w-0 flex-1" value={searchInput} onChange={handleSearch} placeholder={t("builder.search")} />
         {frames.length > 0 && (
           <span className="text-10 text-[color:var(--mwp-cream-dim)] whitespace-nowrap">
             {t("builder.partOf", { n: selectedIndex + 1, total: frames.length })}

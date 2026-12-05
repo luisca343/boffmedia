@@ -26,7 +26,7 @@ export function SessionNotesEditor({ notes, onSave }: { notes?: string; onSave: 
         onChange={(e) => handleChange(e.target.value)}
         placeholder={t("sessionNotes.placeholder")}
         rows={2}
-        className="w-full resize-none border-0 bg-transparent p-0 font-body text-13 leading-[1.55] text-txt-muted outline-none placeholder:text-txt-dim"
+        className="w-full resize-none border-0 bg-transparent p-0 font-body text-13 leading-[1.55] text-txt-muted focus-inset placeholder:text-txt-dim"
       />
     </div>
   )

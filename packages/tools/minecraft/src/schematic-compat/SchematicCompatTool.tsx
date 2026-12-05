@@ -1,8 +1,8 @@
 "use client";
 
-import { useCallback } from "react";
+import { useCallback, useMemo, useRef } from "react";
 import { useToolT } from "../i18n";
-import { Stepper, ToolSeal, ToolStrip, ToolTitle } from "@boffmedia/ui";
+import { Stepper, ToolActions, ToolHeader } from "@boffmedia/ui";
 import { WorkbenchLayout } from "../ui/WorkbenchLayout";
 import { useCompatEngine } from "./_hooks/useCompatEngine";
 import { useToolActions } from "./_hooks/useToolActions";
@@ -27,6 +27,17 @@ export function SchematicCompatTool() {
   const targetReg = useToolStore(selectEnv("target")).registry;
   const schematic = useToolStore((s) => s.schematic);
   const diff = useToolStore((s) => s.diff);
+  const ruleCount = useToolStore((s) => Object.keys(s.resolutions).length);
+  const ruleFileRef = useRef<HTMLInputElement>(null);
+  const actionLabels = useMemo(
+    () => ({
+      share: "", save: "", saves: "", reset: "", resetConfirm: "", resetYes: "", cancel: "", noSaves: "",
+      import: t("export.importRules"),
+      export: t("export.exportRules") + (ruleCount > 0 ? ` (${ruleCount})` : ""),
+      more: t("export.actionsMore"),
+    }),
+    [t, ruleCount],
+  );
 
   const step = !(sourceReg && targetReg) ? 0 : !schematic ? 1 : !diff ? 2 : 3;
 
@@ -70,13 +81,29 @@ export function SchematicCompatTool() {
         {/* app bar — the shared ToolStrip. `static` because this shell is a
             fixed-height flex column that never scrolls, so there is nothing for
             a sticky bar to stick to. */}
-        <ToolStrip sticky={false}>
-          <ToolSeal icon="cube" solid />
-          <ToolTitle title={t("appName")} sub={t("appTagline")} />
-          <div className="flex-1 min-w-2" />
-          <Stepper steps={STEPS} current={step} />
-          <div className="flex-1 min-w-2" />
-        </ToolStrip>
+        <ToolHeader sticky={false}
+          density="bar"
+          title={t("appName")}
+          tabs={<Stepper steps={STEPS} current={step} />}
+          actions={
+            <ToolActions
+              labels={actionLabels}
+              onImport={() => ruleFileRef.current?.click()}
+              onExport={ruleCount > 0 ? actions.exportRuleSet : undefined}
+            />
+          }
+        />
+        <input
+            ref={ruleFileRef}
+            type="file"
+            accept=".json,.ruleset.json,application/json"
+            className="hidden"
+            onChange={(e) => {
+              const file = e.target.files?.[0];
+              if (file) actions.importRuleSet(file);
+              e.target.value = "";
+            }}
+          />
 
         {/* body: three columns above 1180px, tabs at/below it (E-front) */}
         <WorkbenchLayout
@@ -126,11 +153,7 @@ export function SchematicCompatTool() {
         />
 
         {/* export footer */}
-        <ExportBar
-          onExport={actions.exportSchematic}
-          onExportRuleSet={actions.exportRuleSet}
-          onImportRuleSet={actions.importRuleSet}
-        />
+        <ExportBar onExport={actions.exportSchematic} />
       </div>
     </SchematicAssetProvider>
   );

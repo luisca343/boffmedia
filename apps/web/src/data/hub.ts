@@ -17,7 +17,7 @@ export interface HubEntry {
 }
 
 export const hubConfig: Record<string, HubEntry> = {
-  hytale: { short: "HY", taglineKey: "tools.hytale.description", hue: 190, logoLabel: "H", toolNs: "tools.hytale", extNs: "tools.hytale" },
+  hytale: { short: "HY", taglineKey: "toolsUi.taglines.hytale", hue: 190, logoLabel: "H", toolNs: "tools.hytale", extNs: "tools.hytale" },
   pokemon: {
     short: "PKMN",
     taglineKey: "toolsUi.taglines.pokemon",

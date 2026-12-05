@@ -1,3 +1,4 @@
+import { downloadText, publicSiteUrl } from "@boffmedia/tool-kit";
 import { BuildData, BuildDataWithIds, DecorationAssignment, EquipmentType } from "../../types";
 
 export interface BuildResolvers {
@@ -146,6 +147,9 @@ export const importBuildFromUrl = (defaultName: string = "Mi Build"): BuildDataW
     return null;
   };
 
+/** The planner's route on the website. Share links point here. */
+export const MHWILDS_PLANNER_PATH = "/mhwilds/builds/planner";
+
 /**
  * Generate a shareable URL for a build
  */
@@ -172,8 +176,11 @@ export const generateShareableLink = (buildData: BuildDataWithIds): string => {
       // Compress the minimal data - use URL-safe Base64 encoding
       const compressedData = toUrlSafeBase64(JSON.stringify(minimalBuild));
       
-      // Build the URL with the encoded data as a query parameter
-      const shareableUrl = `${window.location.origin}${window.location.pathname}?b=${compressedData}`;
+      // The PUBLIC planner page, never the page the tool happens to render in:
+      // in the desktop app that is the shell's webview address (tauri://…), which
+      // nobody else can open. `publicSiteUrl` is the website on desktop and the
+      // site origin on the web.
+      const shareableUrl = `${publicSiteUrl(MHWILDS_PLANNER_PATH)}?b=${compressedData}`;
       
       return shareableUrl;
     } catch (error) {
@@ -186,16 +193,8 @@ export const generateShareableLink = (buildData: BuildDataWithIds): string => {
  */
 export const exportBuildAsJson = (buildData: BuildDataWithIds): void => {
   try {
-    // Prepare the build data as a JSON string
-    const dataStr = JSON.stringify(buildData, null, 2);
-    const dataUri = `data:application/json;charset=utf-8,${encodeURIComponent(dataStr)}`;
-    
-    // Create a download link and trigger it
     const fileName = `${buildData.name.replace(/\s+/g, "-")}-${Date.now()}.json`;
-    const linkElement = document.createElement("a");
-    linkElement.setAttribute("href", dataUri);
-    linkElement.setAttribute("download", fileName);
-    linkElement.click();
+    void downloadText(fileName, JSON.stringify(buildData, null, 2));
   } catch (error) {
     console.error("Error exporting build:", error);
     throw new Error("Failed to export build as JSON");

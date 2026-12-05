@@ -1,10 +1,10 @@
 "use client";
 
-import { Fragment, useMemo, useState } from "react";
+import { Fragment, useEffect, useMemo, useState } from "react";
 import { useVgcT } from "../../i18n";
 import { cn } from "@boffmedia/ui/cn";
-import { Icon, Button } from "@boffmedia/ui"
-import { DkTable, DkSprite, DkType, DkEmpty, DkSkelList } from "@boffmedia/ui/datakit";
+import { Icon, Button, ToolSearch } from "@boffmedia/ui"
+import { DkTable, DkSprite, DkType, DkEmpty, DkSkelList, useShowMore } from "@boffmedia/ui/datakit";
 import { spriteUrl, handleSpriteError } from "../../tracker-core/types";
 import { SpeedTierEntry } from "../../service";
 import {
@@ -262,6 +262,11 @@ export function SpeedTiersTab({ speedTiers, loading, error, onSelectForMatchup }
     });
   }, [speedTiers, tableSearch, sortKey, sortDir, computedMap]);
 
+  // ~286 rows rendered in full was the cost; rows have variable height (the
+  // expandable breakdown), so reveal in steps rather than fixed-height windowing.
+  const { visible: visibleRows, hasMore, remaining, showMore, reset: resetShown } = useShowMore(filteredSorted, 60);
+  useEffect(() => { resetShown(); }, [tableSearch, sortKey, sortDir]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const separatorBeforeIdx = useMemo(() => {
     if (refEffective === null || sortKey !== "s252p" || sortDir !== "desc") return -1;
     for (let i = 0; i < filteredSorted.length; i++) {
@@ -332,7 +337,7 @@ export function SpeedTiersTab({ speedTiers, loading, error, onSelectForMatchup }
       <div className="grid min-w-0 gap-4">
         {/* Search + legend/count */}
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-          <SpdInput icon="search" value={tableSearch} onChange={setTableSearch} placeholder={t("search")} className="w-full sm:max-w-xs" />
+          <ToolSearch size="sm" value={tableSearch} onChange={setTableSearch} placeholder={t("search")} className="w-full sm:max-w-xs" />
           {refEffective !== null ? (
             <div className="flex flex-wrap items-center gap-3 font-mono text-11 sm:ml-auto">
               <span className="flex items-center gap-1.5 text-bad">
@@ -377,7 +382,7 @@ export function SpeedTiersTab({ speedTiers, loading, error, onSelectForMatchup }
         ) : (
           <DkTable minWidth="820px" columns={columns} sortKey={sortKey} sortDir={sortDir} onSort={handleSort} ariaLabel={t("title")}>
             <tbody>
-              {filteredSorted.map((pokemon, idx) => {
+              {visibleRows.map((pokemon, idx) => {
                 const speeds = computedMap.get(pokemon.name);
                 const zone = zoneMap.get(pokemon.name) ?? null;
                 const isExpanded = expandedRow === pokemon.name;
@@ -403,7 +408,14 @@ export function SpeedTiersTab({ speedTiers, loading, error, onSelectForMatchup }
                         <div className="flex min-w-[10rem] items-center gap-2">
                           <DkSprite src={spriteUrl(pokemon.name)} alt={pokemon.name} size={34} onError={handleSpriteError} />
                           <span className="flex items-center gap-1 truncate font-semibold">
-                            <span className="truncate">{pokemon.name}</span>
+                            <button
+                              type="button"
+                              aria-expanded={expandedRow === pokemon.name}
+                              onClick={(e) => { e.stopPropagation(); setExpandedRow((prev) => (prev === pokemon.name ? null : pokemon.name)) }}
+                              className="focus-ring cursor-pointer truncate border-0 bg-transparent p-0 text-left font-[inherit] text-inherit"
+                            >
+                              {pokemon.name}
+                            </button>
                             {isRef && (
                               <span className="flex-none bg-accent-soft px-1 py-0.5 font-mono text-8 font-bold uppercase tracking-caps text-accent-bright">YOU</span>
                             )}
@@ -444,9 +456,15 @@ export function SpeedTiersTab({ speedTiers, loading, error, onSelectForMatchup }
                   </Fragment>
                 );
               })}
-              {separatorBeforeIdx === filteredSorted.length && refEffective !== null && separatorRow("sep-end", true)}
+              {!hasMore && separatorBeforeIdx === filteredSorted.length && refEffective !== null && separatorRow("sep-end", true)}
             </tbody>
           </DkTable>
+        )}
+
+        {!loading && !error && hasMore && (
+          <div className="text-center">
+            <Button variant="pri" icon="chevronDown" onClick={showMore}>{t("showMore", { count: remaining })}</Button>
+          </div>
         )}
 
         {!loading && !error && filteredSorted.length > 0 && <p className="text-center font-mono text-10 text-txt-dim">{t("footer")}</p>}

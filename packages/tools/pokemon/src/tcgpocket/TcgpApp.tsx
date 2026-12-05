@@ -3,8 +3,8 @@
 import { useEffect, useState } from "react"
 
 import { useIsToolAccessible } from "@boffmedia/tool-kit"
-import { Icon, Spinner, ErrorState, SearchInput, ToolStrip, type IconName } from "@boffmedia/ui"
-import { cn } from "@boffmedia/ui/cn"
+import { Spinner, ErrorState, ToolSearch, ToolHeader } from "@boffmedia/ui"
+import { HeaderTabs } from "../header-tabs"
 import { TCGP_NS, useToolT } from "../i18n"
 import type { TcgCard } from "./service"
 import { useTcgpCards } from "./useTcgpCards"
@@ -17,12 +17,7 @@ import { SobresView } from "./SobresView"
 
 export type TcgpView = "panel" | "cartas" | "coleccion" | "sobres"
 
-const TABS: { key: TcgpView; icon: IconName }[] = [
-  { key: "panel", icon: "home" },
-  { key: "cartas", icon: "cards" },
-  { key: "coleccion", icon: "grid" },
-  { key: "sobres", icon: "inbox" },
-]
+const TABS: { key: TcgpView }[] = [{ key: "panel" }, { key: "cartas" }, { key: "coleccion" }, { key: "sobres" }]
 
 export interface TcgpAppProps {
   /**
@@ -114,35 +109,35 @@ export function TcgpApp({
     // still scrolls by exactly one Footer's height — scrolling down slides the
     // tool up and leaves the grid peeking through a sliver above the footer.
     <div className="flex min-w-0 flex-col">
-      {/* One compact app bar: tabs own the left side and search stays at the
-          trailing edge. Keeping everything in the primary row preserves the
-          shared ToolStrip height instead of creating a second navigation row. */}
-      <ToolStrip>
-        <nav role="tablist" aria-label="TCG Pocket" className="-my-2 flex min-w-0 flex-1 gap-[2px] overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-          {TABS.filter((tab) => can(tab.key)).map((tab) => {
-            const on = tab.key === view
-            return (
-              <button key={tab.key} role="tab" aria-selected={on} type="button" onClick={() => nav(tab.key)}
-                className={cn(
-                  "inline-flex flex-none items-center gap-2 border-b-2 border-solid px-[0.9375rem] pb-[0.8125rem] pt-[0.6875rem] font-display text-14 font-bold uppercase leading-none tracking-display transition-colors",
-                  on ? "border-accent text-txt" : "border-transparent text-txt-muted hover:text-txt",
-                )}>
-                <Icon name={tab.icon} size={16} className={on ? "text-accent" : "text-txt-dim"} />
-                {t(`app.tabs.${tab.key}`)}
-              </button>
-            )
-          })}
-        </nav>
-        <div className="ml-auto w-[min(20rem,40vw)] max-[720px]:hidden">
-          <SearchInput
-            value={search}
-            onChange={setSearch}
-            onSubmit={submitSearch}
-            placeholder={t("app.searchCards")}
-            size="sm"
+      {/* One bar: the tool's name as h1, the three views inline, and the card
+          search at the trailing edge. On Cartas the filter row below owns the
+          search, so the header one is dropped there (one search, the one that
+          filters what is on screen); on the other tabs it jumps to Cartas. */}
+      <ToolHeader
+        density="bar"
+        title={t("app.title")}
+        tabs={
+          <HeaderTabs
+            ariaLabel={t("app.title")}
+            value={view}
+            onChange={(v) => nav(v as typeof view)}
+            tabs={TABS.filter((tab) => can(tab.key)).map((tab) => ({ value: tab.key, label: t(`app.tabs.${tab.key}`) }))}
           />
-        </div>
-      </ToolStrip>
+        }
+        actions={
+          view === "cartas" ? undefined : (
+            <div className="w-[min(18rem,40vw)] max-[720px]:hidden">
+              <ToolSearch
+                value={search}
+                onChange={setSearch}
+                onSubmit={submitSearch}
+                placeholder={t("app.searchCards")}
+                size="sm"
+              />
+            </div>
+          )
+        }
+      />
 
       {/* body */}
       <div>

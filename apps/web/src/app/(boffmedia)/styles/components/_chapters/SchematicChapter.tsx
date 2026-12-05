@@ -129,6 +129,7 @@ export function SchematicChapter() {
       >
         <Sample title="Chips de estado" code="<FilterChips chips active onToggle>" note="Al activar uno, el resto se atenúa; los de recuento 0 se deshabilitan. Severidad codificada en el LED: verde → ámbar → rojo.">
           <FilterChips
+            label="Filtros"
             active={filter}
             onToggle={(k) => setFilter((c) => (c === k ? null : k))}
             chips={[
@@ -210,9 +211,9 @@ export function SchematicChapter() {
             Abrir reglas en lote
           </SchToggle>
         </Sample>
-        <Sample title="Barra de exportación" code="<ExportBarUI targetGame canExport ruleCount meter>" col note="Formatos por destino: <code>.schem / .litematic / .nbt</code> para Minecraft, <code>.prefab.json</code> para Hytale. El botón de exportar esquema se habilita tras el análisis.">
+        <Sample title="Barra de exportación" code="<ExportBarUI targetGame canExport meter>" col note="Formatos por destino: <code>.schem / .litematic / .nbt</code> para Minecraft, <code>.prefab.json</code> para Hytale. El botón de exportar esquema se habilita tras el análisis.">
           <div className="w-full border border-solid border-line bg-panel">
-            <ExportBarUI targetGame="minecraft" canExport ruleCount={3} exporting={false} onExport={() => {}} meter={<CompatMeter resolved={11} total={14} blocked={3} />} />
+            <ExportBarUI targetGame="minecraft" canExport exporting={false} onExport={() => {}} meter={<CompatMeter resolved={11} total={14} blocked={3} />} />
           </div>
         </Sample>
       </Section>

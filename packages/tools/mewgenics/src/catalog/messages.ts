@@ -14,6 +14,7 @@ export const messages = {
   "es": {
     "tools": {
       "mewgenics": {
+        "actions": { "share": "Compartir", "save": "Guardar", "saves": "Guardados", "import": "Importar", "export": "Exportar PNG", "reset": "Reiniciar", "resetConfirm": "¿Reiniciar el gato?", "resetYes": "Reiniciar", "cancel": "Cancelar", "more": "Más acciones", "noSaves": "Sin guardados" },
         "loading": "Desenterrando el códice de Mewgenics…",
         "error": {
           "title": "No se pudieron cargar los datos",
@@ -21,7 +22,7 @@ export const messages = {
         },
         "codex": "Códice",
         "chrome": {
-          "entries": "{total} entradas · datos wiki · {lang}",
+          "entries": "{total} entradas · datos wiki",
           "entriesLoading": "Desenterrando el códice…",
           "randomTitle": "Abrir una entrada al azar",
           "random": "Al azar",
@@ -669,6 +670,7 @@ export const messages = {
   "en": {
     "tools": {
       "mewgenics": {
+        "actions": { "share": "Share", "save": "Save", "saves": "Saves", "import": "Import", "export": "Export PNG", "reset": "Reset", "resetConfirm": "Reset the cat?", "resetYes": "Reset", "cancel": "Cancel", "more": "More actions", "noSaves": "No saves" },
         "loading": "Unearthing the Mewgenics codex…",
         "error": {
           "title": "Failed to load data",
@@ -676,7 +678,7 @@ export const messages = {
         },
         "codex": "Codex",
         "chrome": {
-          "entries": "{total} entries · wiki data · {lang}",
+          "entries": "{total} entries · wiki data",
           "entriesLoading": "Unearthing the codex…",
           "randomTitle": "Open a random entry",
           "random": "Random",

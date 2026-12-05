@@ -142,8 +142,17 @@ export function SpeedTierWidget({ slots, regulationId, teamPreset }: Props) {
         return (
           <div key={row.slotIndex}>
             <div
+              role="button"
+              tabIndex={0}
+              aria-expanded={selectedSlot === row.slotIndex}
               onClick={() => setSelectedSlot(selectedSlot === row.slotIndex ? null : row.slotIndex)}
-              className="group relative flex cursor-pointer items-center gap-2 px-3 py-1 transition-colors hover:bg-panel-2"
+              onKeyDown={(e) => {
+                if (e.key === "Enter" || e.key === " ") {
+                  e.preventDefault()
+                  setSelectedSlot(selectedSlot === row.slotIndex ? null : row.slotIndex)
+                }
+              }}
+              className="focus-inset group relative flex cursor-pointer items-center gap-2 px-3 py-1 transition-colors hover:bg-panel-2"
             >
               <div className="absolute inset-y-0 left-0 bg-panel-2" style={{ width: `${barPct}%` }} />
               <img src={spriteUrl(row.name)} alt="" className="relative h-6 w-6 shrink-0 object-contain" onError={handleSpriteError} />

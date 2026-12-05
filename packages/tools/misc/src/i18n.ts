@@ -13,6 +13,7 @@
  */
 
 import { useMemo } from "react";
+import type { ToolActionLabels } from "@boffmedia/ui";
 import {
   useRootRichT,
   useRootT,
@@ -69,5 +70,26 @@ export function useToolRichT(namespace: string): RichTranslate {
       (key: string, values?: RichValues) =>
         t(`${namespace}.${key}`, values),
     [t, namespace],
+  );
+}
+
+/** The labels `ToolActions` needs, from this package's own `actions` block. */
+export function useActionLabels(): ToolActionLabels {
+  const t = useToolT(MISC_NS);
+  return useMemo(
+    () => ({
+      share: t("actions.share"),
+      save: t("actions.save"),
+      saves: t("actions.saves"),
+      import: t("actions.import"),
+      export: t("actions.export"),
+      reset: t("actions.reset"),
+      resetConfirm: t("actions.resetConfirm"),
+      resetYes: t("actions.resetYes"),
+      cancel: t("actions.cancel"),
+      more: t("actions.more"),
+      noSaves: t("actions.noSaves"),
+    }),
+    [t],
   );
 }

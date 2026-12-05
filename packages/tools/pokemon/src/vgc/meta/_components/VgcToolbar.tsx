@@ -1,7 +1,9 @@
 "use client"
 
 import { useVgcT } from "../../i18n";
-import { DkBar, DkTitle, DkDivider, DkSeg, DkSelect, DkSpacer, DkChip } from "@boffmedia/ui/datakit"
+import { DkSelect } from "@boffmedia/ui/datakit"
+import { ToolHeader } from "@boffmedia/ui"
+import { HeaderTabs } from "../../../header-tabs"
 import type { SmogonSnapshot, ChampionsRegulation, LimitlessTournament } from "../../service"
 import { fmtCount } from "../_lib/meta-types"
 
@@ -118,52 +120,57 @@ export function VgcToolbar({
       })),
   ]
 
+  const count = tab === "stats" ? t("chip.battles", { count: fmtCount(totalBattles) }) : t("chip.teams", { count: fmtCount(totalTeams) })
+
   return (
-    <DkBar>
-      <DkTitle label={t("barTitle")} sub={tab === "stats" ? t("barSub.ladder") : t("barSub.tournament")} />
-      <DkDivider />
-      <DkSeg
-        value={tab}
-        ariaLabel={t("aria.source")}
-        onChange={onTabChange}
-        options={[
-          { value: "stats", label: t("tabs.stats") },
-          { value: "tournament", label: t("tabs.tournament") },
-        ]}
-      />
-      {tab === "stats" ? (
-        <>
-          <DkSelect value={selectValue} ariaLabel={t("pickers.format")} minWidth="180px" onChange={handleFormatSelect} options={formatOptions} />
-          {!isChampionsFormat && availableCutoffs.length > 0 && (
-            <>
-              <DkSelect
-                value={month || "__all__"}
-                ariaLabel={t("pickers.month")}
-                onChange={(v) => onOptionsApply(v === "__all__" ? "" : v, cutoff)}
-                options={[{ value: "__all__", label: t("pickers.monthPlaceholder") }, ...availableMonths.map((m) => ({ value: m, label: m }))]}
-              />
-              <DkSelect
-                value={cutoffValue}
-                ariaLabel={t("pickers.cutoff")}
-                onChange={(v) => onOptionsApply(month, Number(v))}
-                options={availableCutoffs.map((c) => ({ value: String(c), label: c === 0 ? t("cutoff.all") : `${c}+ ELO` }))}
-              />
-            </>
-          )}
-        </>
-      ) : (
-        <>
-          <DkSelect
-            value={regulation}
-            ariaLabel={t("pickers.regulation")}
-            onChange={onRegulationChange}
-            options={sortedRegulations.map((r) => ({ value: r.id, label: r.name }))}
-          />
-          <DkSelect value={tournamentId || "combined"} ariaLabel={t("pickers.tournament")} minWidth="200px" onChange={onTournamentChange} options={tournamentOptions} />
-        </>
-      )}
-      <DkSpacer />
-      <DkChip icon="database">{tab === "stats" ? t("chip.battles", { count: fmtCount(totalBattles) }) : t("chip.teams", { count: fmtCount(totalTeams) })}</DkChip>
-    </DkBar>
+    <ToolHeader
+      density="bar"
+      title={t("title")}
+      tabs={
+        <HeaderTabs
+          ariaLabel={t("title")}
+          value={tab}
+          onChange={onTabChange}
+          tabs={[
+            { value: "stats", label: t("tabs.stats") },
+            { value: "tournament", label: t("tabs.tournament") },
+          ]}
+        />
+      }
+      meta={<span className="whitespace-nowrap tabular-nums max-md:hidden">{count}</span>}
+      context={
+        tab === "stats" ? (
+          <div className="flex min-w-0 flex-wrap items-center gap-2">
+            <DkSelect value={selectValue} ariaLabel={t("pickers.format")} minWidth="10rem" onChange={handleFormatSelect} options={formatOptions} />
+            {!isChampionsFormat && availableCutoffs.length > 0 && (
+              <>
+                <DkSelect
+                  value={month || "__all__"}
+                  ariaLabel={t("pickers.month")}
+                  onChange={(v) => onOptionsApply(v === "__all__" ? "" : v, cutoff)}
+                  options={[{ value: "__all__", label: t("pickers.monthPlaceholder") }, ...availableMonths.map((m) => ({ value: m, label: m }))]}
+                />
+                <DkSelect
+                  value={cutoffValue}
+                  ariaLabel={t("pickers.cutoff")}
+                  onChange={(v) => onOptionsApply(month, Number(v))}
+                  options={availableCutoffs.map((c) => ({ value: String(c), label: c === 0 ? t("cutoff.all") : `${c}+ ELO` }))}
+                />
+              </>
+            )}
+          </div>
+        ) : (
+          <div className="flex min-w-0 flex-wrap items-center gap-2">
+            <DkSelect
+              value={regulation}
+              ariaLabel={t("pickers.regulation")}
+              onChange={onRegulationChange}
+              options={sortedRegulations.map((r) => ({ value: r.id, label: r.name }))}
+            />
+            <DkSelect value={tournamentId || "combined"} ariaLabel={t("pickers.tournament")} minWidth="10rem" onChange={onTournamentChange} options={tournamentOptions} />
+          </div>
+        )
+      }
+    />
   )
 }

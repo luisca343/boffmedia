@@ -19,10 +19,11 @@ export const messages = {
   "es": {
     "tools": {
       "misc": {
+        "actions": { "share": "Compartir", "save": "Guardar", "saves": "Guardados", "import": "Importar", "export": "Exportar", "reset": "Limpiar", "resetConfirm": "¿Limpiar todo?", "resetYes": "Limpiar", "cancel": "Cancelar", "more": "Más acciones", "noSaves": "Sin guardados" },
         "biblioteca": {
           "titlePre": "Biblioteca",
           "titleEm": "Local",
-          "sub": "Explora los juegos descargados en el servidor y descárgalos a tu dispositivo. Filtra por consola y región.",
+          "sub": "Juegos descargados en el servidor, por consola y región.",
           "searchPlaceholder": "Ej: «Pokémon», «Mario»… o vacío para ver todo",
           "searchBtn": "Buscar",
           "consoleLabel": "Consola",
@@ -52,7 +53,7 @@ export const messages = {
         "keys": {
           "titlePre": "Claves de",
           "titleEm": "Steam",
-          "sub": "Catálogo de juegos que repartimos en la comunidad. Consulta ficha, precio y medios de cada uno — tomados de Steam. La clave se entrega por sorteo o de forma manual, nunca se muestra.",
+          "sub": "Catálogo de juegos que repartimos. La clave nunca se muestra.",
           "statTotal": "total",
           "statAvailable": "disponibles",
           "statDelivered": "entregadas",
@@ -93,7 +94,7 @@ export const messages = {
         "myrient": {
           "titlePre": "Descargador",
           "titleEm": "Myrient",
-          "sub": "Explora el catálogo, selecciona los juegos que quieras y descárgalos directamente al servidor.",
+          "sub": "Elige juegos del catálogo y descárgalos al servidor.",
           "kpiGames": "Juegos",
           "kpiSize": "Tamaño",
           "kpiConsoles": "Consolas",
@@ -162,7 +163,6 @@ export const messages = {
         "sorteos": {
           "titlePre": "Sorteo",
           "titleEm": "rápido",
-          "sub": "Pega tus participantes, dale a sortear y obtén ganadores al instante — con peso opcional por persona, varios ganadores a la vez y semilla verificable.",
           "participants": "participantes",
           "rounds": "rondas",
           "clear": "Limpiar",
@@ -191,7 +191,7 @@ export const messages = {
           "stageIdle": "Escenario del sorteo",
           "stageResult": "Resultado",
           "blankTitle": "Sin participantes todavía",
-          "blankText": "Añade nombres a la izquierda —individual o lista/CSV— y aquí se sorteará el ganador.",
+          "blankText": "Añade nombres a la izquierda —individual o lista/CSV— y aquí se sorteará el ganador. Admite peso por persona, varios ganadores a la vez y semilla verificable.",
           "inDraw": "en el bombo",
           "extractN": "Extraer <b>{n}</b> ganador{n, plural, one {} other {es}}",
           "weightedMode": "Ponderado",
@@ -260,7 +260,7 @@ export const messages = {
         "steamfree": {
           "titlePre": "Gratis en",
           "titleEm": "Steam",
-          "sub": "Todos los juegos que Steam está regalando ahora mismo al 100 % de descuento, directo de la tienda. Reclámalo antes de que se acabe el tiempo y es tuyo para siempre — sin clave, sin sorteo, solo tu cuenta de Steam.",
+          "sub": "Juegos al 100 % en Steam ahora mismo. Tuyos para siempre.",
           "statFree": "gratis ahora",
           "statKeep": "para siempre",
           "statValue": "de valor",
@@ -340,10 +340,11 @@ export const messages = {
   "en": {
     "tools": {
       "misc": {
+        "actions": { "share": "Share", "save": "Save", "saves": "Saves", "import": "Import", "export": "Export", "reset": "Clear", "resetConfirm": "Clear everything?", "resetYes": "Clear", "cancel": "Cancel", "more": "More actions", "noSaves": "No saves" },
         "biblioteca": {
           "titlePre": "Local",
           "titleEm": "Library",
-          "sub": "Browse the games downloaded on the server and download them to your device. Filter by console and region.",
+          "sub": "Games downloaded on the server, by console and region.",
           "searchPlaceholder": "e.g. “Pokémon”, “Mario”… or empty to see everything",
           "searchBtn": "Search",
           "consoleLabel": "Console",
@@ -373,7 +374,7 @@ export const messages = {
         "keys": {
           "titlePre": "Steam",
           "titleEm": "Keys",
-          "sub": "Catalogue of games we hand out in the community. Check each one's details, price and media — pulled from Steam. The key is given by raffle or manually, and is never shown.",
+          "sub": "Games we hand out. The key is never shown.",
           "statTotal": "total",
           "statAvailable": "available",
           "statDelivered": "delivered",
@@ -414,7 +415,7 @@ export const messages = {
         "myrient": {
           "titlePre": "Downloader",
           "titleEm": "Myrient",
-          "sub": "Browse the catalogue, pick the games you want and download them straight to the server.",
+          "sub": "Pick games from the catalogue and download them to the server.",
           "kpiGames": "Games",
           "kpiSize": "Size",
           "kpiConsoles": "Consoles",
@@ -483,7 +484,6 @@ export const messages = {
         "sorteos": {
           "titlePre": "Quick",
           "titleEm": "raffle",
-          "sub": "Paste your entrants, hit draw and get winners instantly — with optional per-person weight, several winners at once and a verifiable seed.",
           "participants": "entrants",
           "rounds": "rounds",
           "clear": "Clear",
@@ -512,7 +512,7 @@ export const messages = {
           "stageIdle": "Draw stage",
           "stageResult": "Result",
           "blankTitle": "No entrants yet",
-          "blankText": "Add names on the left —single or list/CSV— and the winner will be drawn here.",
+          "blankText": "Add names on the left —single or list/CSV— and the winner will be drawn here. Supports per-person weight, several winners at once and a verifiable seed.",
           "inDraw": "in the pool",
           "extractN": "Draw <b>{n}</b> winner{n, plural, one {} other {s}}",
           "weightedMode": "Weighted",
@@ -581,7 +581,7 @@ export const messages = {
         "steamfree": {
           "titlePre": "Free on",
           "titleEm": "Steam",
-          "sub": "Every game Steam is giving away at 100 % off right now, straight from the store. Claim one before its timer runs out and it is yours forever — no key, no raffle, just your Steam account.",
+          "sub": "Games at 100 % off on Steam right now. Yours to keep.",
           "statFree": "free now",
           "statKeep": "keep forever",
           "statValue": "value",

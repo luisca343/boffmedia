@@ -1,5 +1,6 @@
 "use client";
 
+import { ToolFilterRow } from "@boffmedia/ui";
 import { cn } from "@boffmedia/ui/cn";
 import { STATUS_META, TONE, type FilterChip, type SchStatus } from "../ui/sch-tokens";
 
@@ -8,13 +9,15 @@ export function FilterChips({
   chips,
   active,
   onToggle,
+  label,
 }: {
   chips: FilterChip[];
   active: SchStatus | null;
   onToggle: (key: SchStatus) => void;
+  label: string;
 }) {
   return (
-    <div className="flex flex-wrap gap-[0.4375rem]" role="group">
+    <ToolFilterRow label={label} className="gap-[0.4375rem]">
       {chips.map((c) => {
         const on = active === c.key;
         const dim = active !== null && !on;
@@ -40,6 +43,6 @@ export function FilterChips({
           </button>
         );
       })}
-    </div>
+    </ToolFilterRow>
   );
 }

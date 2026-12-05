@@ -46,10 +46,8 @@ describe("registry consistency", () => {
     }
   })
 
-  it("every catalog id with a web route is in the registry, except the unregistered routes", () => {
-    const unregistered = ["misc.biblioteca", "misc.myrient", "misc.mewgenics-builder"]
+  it("every catalog id with a web route is in the registry", () => {
     for (const { id } of TOOL_ACCESS_CATALOG) {
-      if (unregistered.includes(id)) continue
       expect(findToolEntryById(id), id).toBeDefined()
     }
   })

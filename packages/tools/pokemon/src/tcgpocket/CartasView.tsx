@@ -2,7 +2,8 @@
 
 import { useEffect, useMemo, useState } from "react"
 
-import { Button, Select, SearchInput, Seg, Toggle, Empty, ToolBar, ToolBarSpacer } from "@boffmedia/ui"
+import { Button, Select, ToolSearch, Seg, Toggle, Empty, ToolBar, ToolBarSpacer } from "@boffmedia/ui"
+import { useShowMore } from "@boffmedia/ui/datakit"
 import type { TcgCard } from "./service"
 import type { TcgpData } from "./useTcgpCards"
 import { normType, rarityMeta, typeColor, cssVars, TYPE_ORDER } from "./tcgp-maps"
@@ -28,10 +29,6 @@ export function CartasView({ data, effective, initialQ, onOpenCard }: Props) {
   const [sort, setSort] = useState("num")
   const [ownedOnly, setOwnedOnly] = useState(false)
   const [density, setDensity] = useState<Density>("comoda")
-  const [limit, setLimit] = useState(PAGE)
-
-  useEffect(() => { setLimit(PAGE) }, [q, setF, catF, types, sort, ownedOnly])
-
   const setIndex = useMemo(() => new Map(data.sets.map((s, i) => [s.id, i])), [data.sets])
   const categories = useMemo(() => {
     const seen = new Set<string>()
@@ -63,7 +60,8 @@ export function CartasView({ data, effective, initialQ, onOpenCard }: Props) {
     })
   }, [data.cards, q, setF, catF, types, sort, ownedOnly, effective, setIndex])
 
-  const shown = filtered.slice(0, limit)
+  const { visible: shown, hasMore, remaining, showMore, reset: resetShown } = useShowMore(filtered, PAGE)
+  useEffect(() => { resetShown() }, [q, setF, catF, types, sort, ownedOnly]) // eslint-disable-line react-hooks/exhaustive-deps
   const grouped = sort === "num" && !setF
   const bySet = useMemo(() => {
     if (!grouped) return null
@@ -102,9 +100,9 @@ export function CartasView({ data, effective, initialQ, onOpenCard }: Props) {
               )
             })
         }
-        note={t("app.showing", { shown: Math.min(limit, filtered.length), total: filtered.length })}
+        note={t("app.showing", { shown: shown.length, total: filtered.length })}
       >
-        <SearchInput value={q} onChange={setQ} placeholder={t("app.searchCards")} className="min-w-[12.5rem] flex-1" />
+        <ToolSearch value={q} onChange={setQ} placeholder={t("app.searchCards")} className="min-w-[12.5rem] flex-1" />
         <Select value={setF} onChange={setSetF} ariaLabel={t("app.filters.expansion")} className="w-auto min-w-[12.5rem]"
           options={[{ value: "", label: t("app.filters.allSets") }].concat(data.sets.map((s) => ({ value: s.id, label: `${s.id} · ${s.name}` })))} />
         {categories.length > 1 && (
@@ -146,9 +144,9 @@ export function CartasView({ data, effective, initialQ, onOpenCard }: Props) {
         <TcgCardGrid cards={shown} effective={effective} allColored density={density} onOpen={(c) => onOpenCard(c, filtered)} />
       )}
 
-      {limit < filtered.length && (
+      {hasMore && (
         <div className="mt-6 text-center">
-          <Button variant="pri" icon="chevronDown" onClick={() => setLimit((l) => l + PAGE)}>{t("app.loadMore", { n: filtered.length - limit })}</Button>
+          <Button variant="pri" icon="chevronDown" onClick={showMore}>{t("app.loadMore", { n: remaining })}</Button>
         </div>
       )}
     </div>

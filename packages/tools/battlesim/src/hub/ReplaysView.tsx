@@ -193,6 +193,7 @@ export function ReplaysView() {
 
   return (
     <div className={cn(BSIM_PAGE_NARROW, "flex flex-col gap-3")}>
+      <h1 className="sr-only">{t("tabs.replays")}</h1>
       <div className="flex flex-wrap items-center gap-2">
         <DkSearch
           value={q}

@@ -1,8 +1,8 @@
 import { ASSET, staticAsset } from '@/lib/assets';
 import { MHWILDS_ICON_ASSETS } from "@boffmedia/tools-mhwilds/ui/mh-icons";
-import type { GameEntry } from "./types";
+import type { GameEntrySource } from "./types";
 
-export const mhwilds: GameEntry = {
+export const mhwilds: GameEntrySource = {
   slug: "mhwilds",
   nameKey: "games.mhwilds.name",
 
@@ -32,7 +32,6 @@ export const mhwilds: GameEntry = {
         {
           key: "buildPlanner",
           toolId: "mhwilds.planner",
-          nameKey: "games.mhwilds.tools.planner",
           href: "/mhwilds/builds/planner",
           sidebarIcon: "sword",
           bleed: true,
@@ -44,15 +43,12 @@ export const mhwilds: GameEntry = {
             color: "from-warning-hover to-emerald-600",
             features: ["optimizer", "calculator", "comparison"],
             featured: true,
-            isNew: true,
-            popularity: "high",
             heroImage: staticAsset(ASSET.boffmedia.img, "games/mhwilds/gemma.webp"),
           },
         },
         {
           key: "weaponTrees",
           toolId: "mhwilds.tree",
-          nameKey: "games.mhwilds.tools.weaponTree",
           href: "/mhwilds/tree",
           sidebarIcon: "tree",
           bleed: true,
@@ -64,14 +60,11 @@ export const mhwilds: GameEntry = {
             color: "from-secondary-hover to-indigo-600",
             features: ["trees", "comparison", "stats"],
             featured: false,
-            isNew: false,
-            popularity: "high",
           },
         },
         {
           key: "armor",
           toolId: "mhwilds.armor",
-          nameKey: "games.mhwilds.tools.armor",
           href: "/mhwilds/armor",
           sidebarIcon: "shield",
           bleed: true,
@@ -83,14 +76,11 @@ export const mhwilds: GameEntry = {
             color: "from-warning-hover to-amber-700",
             features: ["sets", "skills", "defense"],
             featured: false,
-            isNew: true,
-            popularity: "high",
           },
         },
         {
           key: "materials",
           toolId: "mhwilds.wishlist",
-          nameKey: "games.mhwilds.tools.materials",
           href: "/mhwilds/wishlist",
           sidebarIcon: "list",
           bleed: true,
@@ -102,14 +92,11 @@ export const mhwilds: GameEntry = {
             color: "from-warning-hover to-emerald-700",
             features: ["tracker", "calculator", "locations"],
             featured: false,
-            isNew: true,
-            popularity: "medium",
           },
         },
         {
           key: "bestiary",
           toolId: "mhwilds.bestiary",
-          nameKey: "games.mhwilds.tools.bestiary",
           href: "/mhwilds/monsters",
           sidebarIcon: "paw",
           bleed: true,
@@ -121,8 +108,6 @@ export const mhwilds: GameEntry = {
             color: "from-warning-hover to-rose-600",
             features: ["weaknesses", "materials", "locations"],
             featured: false,
-            isNew: true,
-            popularity: "medium",
           },
         },
       ],

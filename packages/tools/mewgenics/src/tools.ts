@@ -20,6 +20,7 @@ import { MEWGENICS_NS } from "./i18n";
  */
 export const mewgenicsCodexTool: ToolManifest = {
   id: "misc.mewgenics-codex",
+  addedAt: "2026-07-11", keywords: ["mewgenics", "codex", "codice", "cats", "gatos", "wiki", "database", "base de datos"],
   domain: "misc",
   titleKey: `${MEWGENICS_NS}.manifest.codex.name`,
   descriptionKey: `${MEWGENICS_NS}.manifest.codex.description`,
@@ -44,6 +45,7 @@ export const mewgenicsCodexTool: ToolManifest = {
 
 export const mewgenicsBuilderTool: ToolManifest = {
   id: "misc.mewgenics-builder",
+  addedAt: "2026-08-31", keywords: ["mewgenics", "builder", "cat builder", "constructor", "gatos", "cats", "png"],
   domain: "misc",
   titleKey: `${MEWGENICS_NS}.manifest.builder.name`,
   descriptionKey: `${MEWGENICS_NS}.manifest.builder.description`,

@@ -332,7 +332,7 @@ export function TeamEditor({ team, onSaveLocal, onSync, onMetaChange, onTagsChan
       aria-label={t("editor.railAria")}
       className={cn(
         "z-10 -mx-[var(--dk-pad)] border-b border-solid border-line bg-base px-[var(--dk-pad)] py-2",
-        pinStrip && "sticky top-[calc(var(--tool-sticky-top,0px)+var(--tool-bar-h,3.625rem))]",
+        pinStrip && "sticky top-[calc(var(--tool-sticky-top,0px)+var(--tool-bar-h,3.25rem))]",
         "grid gap-[0.375rem]",
         tiny ? "grid-cols-3" : "grid-cols-6",
       )}

@@ -51,16 +51,16 @@ export function MvOverview({
   return (
     <section className="min-w-0" aria-label={t("overview.title")}>
       <div className="px-[var(--dk-pad)] pb-12 pt-[1.125rem]">
-        <header className="mb-5 flex flex-wrap items-end justify-between gap-3 border-b border-solid border-line pb-4">
+        <header className="mb-5 flex flex-wrap items-end justify-between gap-x-4 gap-y-1">
           <div>
-            <h2 className="m-0 font-display text-32 font-extrabold uppercase italic leading-none tracking-text max-[720px]:text-28">
+            <h2 className="m-0 font-display text-20 font-bold uppercase leading-[1.1] tracking-display text-txt">
               {t("overview.title")}
             </h2>
-            <p className="mb-0 mt-2 max-w-[46rem] font-body text-13 leading-[1.5] text-txt-muted">
+            <p className="mb-0 mt-1.5 max-w-[46rem] font-body text-13 leading-[1.5] text-txt-muted">
               {t("overview.lead")}
             </p>
           </div>
-          <span className="border border-solid border-line bg-panel px-3 py-2 font-mono text-10 font-semibold uppercase tracking-caps text-txt-dim">
+          <span className="whitespace-nowrap text-13 tabular-nums text-txt-muted">
             {totalTeams > 0
               ? t("overview.teamCount", { count: fmtCount(totalTeams) })
               : t("overview.noTournamentData")}

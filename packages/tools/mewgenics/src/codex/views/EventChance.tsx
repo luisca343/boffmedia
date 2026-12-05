@@ -67,7 +67,7 @@ function StatStepper({ id, label, value, min, max, onChange, tone }: { id: strin
   const clamp = (v: number) => (Number.isFinite(v) ? Math.max(min, Math.min(max, Math.round(v))) : min)
   const step = (d: number) => onChange(clamp(value + d))
 
-  const btn = "grid w-[1.625rem] flex-none place-items-center text-15/none font-bold text-[color:var(--mwp-ink)] [font-family:var(--mwf-disp)] transition-colors hover:bg-[color:var(--mwp-paper-3)] disabled:opacity-30 disabled:hover:bg-transparent focus-visible:outline-none focus-visible:bg-[color:var(--mwp-paper-3)]"
+  const btn = "grid w-[1.625rem] flex-none place-items-center text-15/none font-bold text-[color:var(--mwp-ink)] [font-family:var(--mwf-disp)] transition-colors hover:bg-[color:var(--mwp-paper-3)] disabled:opacity-30 disabled:hover:bg-transparent focus-inset focus-visible:bg-[color:var(--mwp-paper-3)]"
 
   return (
     <div className="flex w-[6.5rem] flex-none flex-col gap-[0.3125rem]">
@@ -98,7 +98,7 @@ function StatStepper({ id, label, value, min, max, onChange, tone }: { id: strin
           onChange={(e) => onChange(clamp(Number(e.target.value)))}
           onBlur={(e) => onChange(clamp(Number(e.target.value)))}
           aria-label={label}
-          className="mew-num w-full min-w-0 flex-1 border-x-2 border-solid border-[color:var(--mwp-ink-line)] bg-transparent text-center font-mono text-14/none font-bold text-[color:var(--mwp-ink)] focus-visible:outline-none"
+          className="mew-num w-full min-w-0 flex-1 border-x-2 border-solid border-[color:var(--mwp-ink-line)] bg-transparent text-center font-mono text-14/none font-bold text-[color:var(--mwp-ink)] focus-inset"
         />
         <button type="button" className={btn} onClick={() => step(1)} disabled={value >= max} aria-label={t("event.calc.increase", { stat: label })} tabIndex={-1}>+</button>
       </div>

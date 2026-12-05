@@ -544,6 +544,7 @@ const ICONS = {
   radio: HiOutlineRadio,
   receipt: HiOutlineReceiptPercent,
   redo: HiOutlineArrowUturnRight,
+  undo: HiOutlineArrowUturnLeft,
   repeat: TbRepeat,
   repeat2: TbRepeatOnce,
   rotate: TbRotate,

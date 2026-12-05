@@ -1,7 +1,7 @@
 import { ASSET, staticAsset } from '@/lib/assets';
-import type { GameEntry } from "./types";
+import type { GameEntrySource } from "./types";
 
-export const minecraft: GameEntry = {
+export const minecraft: GameEntrySource = {
   slug: "minecraft",
   nameKey: "games.minecraft.name",
 
@@ -22,7 +22,6 @@ export const minecraft: GameEntry = {
         {
           key: "schematicCompat",
           toolId: "minecraft.schematic-compat",
-          nameKey: "games.minecraft.tools.schematicCompat",
           href: "/minecraft/schematic-compat",
           sidebarIcon: "grid",
           bleed: true,
@@ -34,14 +33,11 @@ export const minecraft: GameEntry = {
             color: "from-green-700 to-emerald-500",
             features: ["converter", "preview3d", "modSupport"],
             featured: true,
-            isNew: true,
-            popularity: "high",
           },
         },
         {
           key: "seedFinder",
           toolId: "minecraft.seeds",
-          nameKey: "games.minecraft.tools.seedFinder",
           href: "/minecraft/seeds",
           sidebarIcon: "grid",
           // `bleed` removes the shell's content padding. This tool declares
@@ -56,14 +52,11 @@ export const minecraft: GameEntry = {
             fallbackIconColor: "text-sky-400",
             color: "from-sky-700 to-cyan-500",
             features: ["biomeMap", "datapacks", "spawn"],
-            isNew: true,
-            popularity: "medium",
           },
         },
         {
           key: "schematicViewer",
           toolId: "minecraft.schematic-viewer",
-          nameKey: "games.minecraft.tools.schematicViewer",
           href: "/minecraft/schematic-viewer",
           sidebarIcon: "cube",
           bleed: true,
@@ -74,8 +67,6 @@ export const minecraft: GameEntry = {
             fallbackIconColor: "text-emerald-400",
             color: "from-emerald-700 to-teal-500",
             features: ["viewer3d", "layers", "versions"],
-            isNew: true,
-            popularity: "medium",
           },
         },
       ],

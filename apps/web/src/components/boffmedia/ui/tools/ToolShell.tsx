@@ -1,5 +1,6 @@
 "use client"
 
+import { getWebManifest } from "@/data/tool-catalog"
 import * as React from "react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
@@ -7,7 +8,7 @@ import { useTranslations } from "next-intl"
 import { cn } from "@/lib/utils"
 import { Icon, ToolIcon, type IconName } from "@boffmedia/ui"
 import { useDismiss } from "@boffmedia/ui/hooks/use-dismiss"
-import { useToolChromeLocked } from "@boffmedia/tool-kit"
+import { isToolNew, useToolChromeLocked } from "@boffmedia/tool-kit"
 import { getGameEntry, toolsVisibleTo, type GameEntry } from "@/data/games"
 import { useToolAccessView } from "./ToolAccessProvider"
 import { hubConfig } from "@/data/hub"
@@ -48,7 +49,7 @@ function GameSwitch({ slug, compact, hoverOpen }: { slug: string; compact: boole
     // line across the shell. So its height is `--tool-bar-h`, not whatever the
     // switcher button plus a `p-3` gutter happened to add up to (74px against
     // the bar's 58 — the step was visible on every tool page).
-    <div ref={ref} className={cn("relative flex h-[var(--tool-bar-h,3.625rem)] items-center", compact ? "px-1" : "px-3")}>
+    <div ref={ref} className={cn("relative flex h-[var(--tool-bar-h,3.25rem)] items-center", compact ? "px-1" : "px-3")}>
       <button
         type="button"
         aria-expanded={open}
@@ -272,6 +273,12 @@ function SideRail({
  * The padding tokens (`--pad-x`/`--pad-y`) are owned by ToolShell below;
  * outside the shell the fallbacks make this a no-op.
  */
+/** "New" is derived from the manifest's `addedAt`, so the sidebar badge expires with the hub's. */
+const toolEntryIsNew = (toolId: string | undefined) => {
+  const manifest = getWebManifest(toolId)
+  return manifest ? isToolNew(manifest) : false
+}
+
 export function Bleed({ top = false, className, children }: { top?: boolean; className?: string; children: React.ReactNode }) {
   return (
     <div className={cn("mx-[calc(-1*var(--pad-x,0px))]", top && "mt-[calc(-1*var(--pad-y,0px))]", className)}>
@@ -364,7 +371,7 @@ export function ToolShell({ slug, children }: ToolShellProps) {
             label: t(tool.nameKey),
             icon: tool.sidebarIcon,
             iconSrc: tool.landing?.iconSrc,
-            isNew: tool.landing?.isNew ?? false,
+            isNew: toolEntryIsNew(tool.toolId),
           })),
       }))
       .filter((g) => g.items.length > 0)
@@ -414,17 +421,17 @@ export function ToolShell({ slug, children }: ToolShellProps) {
         />
       </aside>
 
-      {mobileOpen && <div className="fixed inset-0 z-[79] bg-[var(--scrim)] lg:hidden" onClick={() => setMobileOpen(false)} />}
+      {mobileOpen && <div className="fixed inset-0 z-[79] bg-[var(--scrim)] lg:hidden" aria-hidden="true" onClick={() => setMobileOpen(false)} />}
 
       {/* Below lg the phone bar right under this line sits INSIDE the box the
           page gives a tool, so the tool's viewport and its sticky offset both
           have to shrink by that bar — or a viewport tool (battlesim) overflows
           the window by exactly one bar and the page scrolls. */}
-      <div className="min-w-0 flex-1 max-lg:[--tool-sticky-top:calc(var(--nav-h)_+_var(--tool-bar-h,3.625rem))] max-lg:[--tool-vh:calc(100dvh_-_var(--nav-h)_-_var(--tool-bar-h,3.625rem))]">
+      <div className="min-w-0 flex-1 max-lg:[--tool-sticky-top:calc(var(--nav-h)_+_var(--tool-bar-h,3.25rem))] max-lg:[--tool-vh:calc(100dvh_-_var(--nav-h)_-_var(--tool-bar-h,3.25rem))]">
         {/* Same rung as the rail header above and as a tool's own bar: one height
             token, so the phone bar does not read as a third, taller band. `min-h`
             rather than `h` because a long breadcrumb is allowed to grow it. */}
-        <div className="sticky top-[var(--nav-h)] z-40 flex min-h-[var(--tool-bar-h,3.625rem)] items-center gap-3 border-b border-solid border-line bg-base-2 px-[1.375rem] py-[0.375rem] lg:hidden">
+        <div className="sticky top-[var(--nav-h)] z-40 flex min-h-[var(--tool-bar-h,3.25rem)] items-center gap-3 border-b border-solid border-line bg-base-2 px-[1.375rem] py-[0.375rem] lg:hidden">
           <button
             type="button"
             onClick={() => setMobileOpen(true)}
@@ -440,11 +447,17 @@ export function ToolShell({ slug, children }: ToolShellProps) {
               the game. That left nothing naming the tool — fine while every view
               carried its own title, wrong now that App surfaces do not. */}
           {activeCrumb && (
-            <nav aria-label={tShell("breadcrumb")} className="flex min-w-0 items-center gap-2">
-              <span className="flex-none font-mono text-11 font-semibold uppercase leading-none tracking-caps text-txt-dim">
-                {activeCrumb.group}
-              </span>
-              <span aria-hidden="true" className="flex-none text-11 leading-none text-line-2">/</span>
+            <nav aria-label={tShell("breadcrumb")} className="flex min-w-0 items-center gap-2 overflow-hidden">
+              {/* The group shrinks before the tool name does, and is dropped when it
+                  only repeats the game already named on the button (MH Wilds). */}
+              {activeCrumb.group.toLowerCase() !== t(game.nameKey).toLowerCase() && (
+                <>
+                  <span className="min-w-0 max-w-[45%] shrink truncate font-mono text-11 font-semibold uppercase leading-none tracking-caps text-txt-dim">
+                    {activeCrumb.group}
+                  </span>
+                  <span aria-hidden="true" className="flex-none text-11 leading-none text-line-2">/</span>
+                </>
+              )}
               <span className="truncate font-display text-14 font-bold uppercase leading-none tracking-display text-accent">
                 {activeCrumb.label}
               </span>

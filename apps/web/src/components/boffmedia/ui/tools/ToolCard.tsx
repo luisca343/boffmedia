@@ -16,7 +16,7 @@ import { ToolCard as UiToolCard, type ToolCardData } from "@boffmedia/ui"
 export function ToolCard({ tool, variant = "senal" }: { tool: ToolCardData; variant?: "senal" | "fila" }) {
   const tCard = useTranslations("toolsUi.card")
   const labels = React.useMemo(
-    () => ({ isNew: tCard("new"), soon: tCard("soon"), popular: tCard("popular") }),
+    () => ({ isNew: tCard("new"), soon: tCard("soon") }),
     [tCard],
   )
   return <UiToolCard tool={tool} variant={variant} labels={labels} />

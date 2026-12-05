@@ -538,7 +538,8 @@ export const messages = {
             "sassy": "Grosera",
             "careful": "Cauta",
             "quirky": "Rara"
-          }
+          },
+          "header": "Team Builder"
         },
         "pvp": {
           "title": "Combate PvP",
@@ -1792,7 +1793,8 @@ export const messages = {
             "sassy": "Sassy",
             "careful": "Careful",
             "quirky": "Quirky"
-          }
+          },
+          "header": "Team Builder"
         },
         "pvp": {
           "title": "PvP Battle",

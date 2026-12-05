@@ -2,6 +2,7 @@
 
 import { useState, type ReactNode } from "react"
 import { useVgcT } from "../../i18n";
+import { useLocalizeName } from "../../../names";
 import { cn } from "@boffmedia/ui/cn"
 import { Icon } from "@boffmedia/ui"
 import { DkSprite, DkTeam, DkCopy } from "@boffmedia/ui/datakit"
@@ -12,6 +13,7 @@ import { MvSpread, MvType } from "./MvBits"
 /** Six compact Pokémon cards with the details available in the source paste. */
 export function MvTeamGrid({ team }: { team: TeamSlot[] }) {
   const t = useVgcT("meta")
+  const localize = useLocalizeName()
 
   return (
     <div className="grid grid-cols-1 gap-[0.625rem] min-[720px]:grid-cols-2 min-[1080px]:grid-cols-3">
@@ -33,8 +35,8 @@ export function MvTeamGrid({ team }: { team: TeamSlot[] }) {
 
           <div className="min-w-0 border-r border-solid border-line bg-base p-3">
             <div className="grid gap-3">
-              {s.ability && <TeamFact label={t("detail.team.ability")} value={s.ability} />}
-              {s.item && <TeamFact label={t("detail.team.item")} value={s.item} />}
+              {s.ability && <TeamFact label={t("detail.team.ability")} value={localize("ability", s.ability)} />}
+              {s.item && <TeamFact label={t("detail.team.item")} value={localize("item", s.item)} />}
             </div>
             {(s.nature || s.ev?.some((value) => value > 0)) && (
               <div className="mt-3 min-w-0 border-t border-dashed border-line pt-2">

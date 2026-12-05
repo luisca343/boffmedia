@@ -3,6 +3,7 @@
 import * as React from "react"
 import { useTranslations } from "next-intl"
 import { Icon, Button, Empty, SearchInput } from "@boffmedia/ui"
+import { filterTools } from "@/components/boffmedia/ui/tools/tool-search"
 import { GameLogo, ToolGrid, TxSection, VideoHero, buildHubGames } from "@/components/boffmedia/ui/tools"
 import { useToolAccessView } from "@/components/boffmedia/ui/tools/ToolAccessProvider"
 
@@ -15,19 +16,9 @@ export function ToolsHub() {
   const games = React.useMemo(() => buildHubGames(t, view), [t, view])
   const [q, setQ] = React.useState("")
 
-  const allTools = React.useMemo(
-    () => games.flatMap((g) => g.tools.map((x) => ({ ...x, gameShort: g.short }))),
-    [games],
-  )
-  const term = q.trim().toLowerCase()
-  const results = term
-    ? allTools.filter(
-        (x) =>
-          x.title.toLowerCase().includes(term) ||
-          x.desc.toLowerCase().includes(term) ||
-          x.gameShort.toLowerCase().includes(term),
-      )
-    : null
+  const allTools = React.useMemo(() => games.flatMap((g) => g.tools), [games])
+  // One matcher for the hub and every domain landing — see `tool-search.ts`.
+  const results = q.trim() ? filterTools(allTools, q) : null
 
   return (
     <main>
@@ -55,9 +46,6 @@ export function ToolsHub() {
           </span>
           <span className={META}>
             <Icon name="wrench" size={15} /> <b>{allTools.length}</b> {tHub("tools")}
-          </span>
-          <span className={META}>
-            <Icon name="bolt" size={15} /> {tHub("alwaysUpdated")}
           </span>
         </div>
       </VideoHero>

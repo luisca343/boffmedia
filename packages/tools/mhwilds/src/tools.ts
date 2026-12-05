@@ -27,6 +27,7 @@ const LAYOUT: ToolManifest["layout"] = "document";
 
 export const mhwildsPlannerTool: ToolManifest = {
   id: "mhwilds.planner",
+  addedAt: "2026-03-25", keywords: ["build", "builds", "planner", "planificador", "armor set", "skills", "habilidades", "wilds", "monster hunter", "mh wilds", "mhw"],
   domain: "mhwilds",
   titleKey: `${MHWILDS_NS}.manifest.planner.name`,
   // `description`, not `tagline`: the tagline is the GAME name, which a host
@@ -46,6 +47,7 @@ export const mhwildsPlannerTool: ToolManifest = {
 
 export const mhwildsTreeTool: ToolManifest = {
   id: "mhwilds.tree",
+  addedAt: "2026-03-25", keywords: ["weapon tree", "arbol de armas", "armas", "weapons", "upgrade", "wilds", "monster hunter", "mhw"],
   domain: "mhwilds",
   titleKey: `${MHWILDS_NS}.manifest.tree.name`,
   descriptionKey: `${MHWILDS_NS}.manifest.tree.description`,
@@ -63,6 +65,7 @@ export const mhwildsTreeTool: ToolManifest = {
 
 export const mhwildsBestiaryTool: ToolManifest = {
   id: "mhwilds.bestiary",
+  addedAt: "2026-07-08", keywords: ["bestiary", "bestiario", "monsters", "monstruos", "weakness", "debilidades", "wilds", "monster hunter", "mhw"],
   domain: "mhwilds",
   titleKey: `${MHWILDS_NS}.manifest.bestiary.name`,
   descriptionKey: `${MHWILDS_NS}.manifest.bestiary.description`,
@@ -80,6 +83,7 @@ export const mhwildsBestiaryTool: ToolManifest = {
 
 export const mhwildsArmorTool: ToolManifest = {
   id: "mhwilds.armor",
+  addedAt: "2026-09-13", keywords: ["armor", "armadura", "armaduras", "sets", "skills", "wilds", "monster hunter", "mhw"],
   domain: "mhwilds",
   titleKey: `${MHWILDS_NS}.manifest.armor.name`,
   descriptionKey: `${MHWILDS_NS}.manifest.armor.description`,
@@ -97,6 +101,7 @@ export const mhwildsArmorTool: ToolManifest = {
 
 export const mhwildsWishlistTool: ToolManifest = {
   id: "mhwilds.wishlist",
+  addedAt: "2026-09-13", keywords: ["wishlist", "materials", "materiales", "lista de deseos", "farm", "farmeo", "wilds", "monster hunter", "mhw"],
   domain: "mhwilds",
   titleKey: `${MHWILDS_NS}.manifest.wishlist.name`,
   descriptionKey: `${MHWILDS_NS}.manifest.wishlist.description`,

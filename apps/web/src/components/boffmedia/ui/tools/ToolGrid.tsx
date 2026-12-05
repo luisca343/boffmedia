@@ -15,7 +15,7 @@ import { ToolGrid as UiToolGrid, type ToolCardData } from "@boffmedia/ui"
 export function ToolGrid({ tools, variant = "fila" }: { tools: ToolCardData[]; variant?: "senal" | "fila" }) {
   const tCard = useTranslations("toolsUi.card")
   const labels = React.useMemo(
-    () => ({ isNew: tCard("new"), soon: tCard("soon"), popular: tCard("popular") }),
+    () => ({ isNew: tCard("new"), soon: tCard("soon") }),
     [tCard],
   )
   return <UiToolGrid tools={tools} variant={variant} labels={labels} />

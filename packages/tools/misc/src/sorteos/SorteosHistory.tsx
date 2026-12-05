@@ -13,23 +13,26 @@ export interface SorteosHistoryProps {
 /**
  * History component — history with export/copy/clear
  */
+/** Save the draw history as CSV — shared by the history panel and the tool bar. */
+export async function exportHistoryCsv(history: HistoryRound[]) {
+  const csv = historyToCsv(history)
+  const date = new Date().toISOString().split("T")[0]
+  // This is the seam that turns one anchor-click on the web into a real native
+  // save dialog in the launcher.
+  await saveFile({
+    suggestedName: `sorteo-boffmedia-${date}.csv`,
+    data: new Blob([csv], { type: "text/csv" }),
+    mimeType: "text/csv",
+  })
+}
+
 export function SorteosHistory({ history, onClearHistory }: SorteosHistoryProps) {
   const t = useToolT(SORTEOS_NS)
   const locale = useLocale()
 
   if (history.length === 0) return null
 
-  const handleExport = async () => {
-    const csv = historyToCsv(history)
-    const date = new Date().toISOString().split("T")[0]
-    // This is the seam that turns one anchor-click on the web into a real native
-    // save dialog in the launcher.
-    await saveFile({
-      suggestedName: `sorteo-boffmedia-${date}.csv`,
-      data: new Blob([csv], { type: "text/csv" }),
-      mimeType: "text/csv",
-    })
-  }
+  const handleExport = () => exportHistoryCsv(history)
 
   const handleCopy = () => {
     const csv = historyToCsv(history)

@@ -2,7 +2,7 @@
 
 import * as React from "react"
 import { useTranslations } from "next-intl"
-import { Icon, Button, Chip, ToolIcon } from "@boffmedia/ui"
+import { Icon, Button, Chip, Empty, SearchInput, ToolIcon } from "@boffmedia/ui"
 import { GameLogo } from "./GameLogo"
 import { ToolGrid } from "./ToolGrid"
 import { ToolSubsection } from "./ToolSubsection"
@@ -11,6 +11,7 @@ import { ArtImage } from "./ArtImage"
 import { Bleed } from "./ToolShell"
 import { buildCategory, hueStyle, type CategoryData, type ExtLinkData } from "./tools-data"
 import { useToolAccessView } from "./ToolAccessProvider"
+import { filterTools } from "./tool-search"
 
 // ── full-bleed game banner (real key-art image) ──────────────────────────────
 export function GameBanner({ cat }: { cat: CategoryData }) {
@@ -149,12 +150,34 @@ export function CategoryLanding({ slug }: { slug: string }) {
   const tHub = useTranslations("toolsUi.hub")
   const view = useToolAccessView()
   const cat = React.useMemo(() => buildCategory(slug, t, view), [slug, t, view])
+  const [q, setQ] = React.useState("")
   if (!cat) return null
+
+  // The featured tool is part of the domain's catalogue, so it is searchable too.
+  const searchable = cat.featuredTool ? [cat.featuredTool, ...cat.otherTools] : cat.otherTools
+  const results = q.trim() ? filterTools(searchable, q) : null
 
   return (
     <div data-ds="boffmedia">
       <GameBanner cat={cat} />
       <div className="mt-1">
+        <div className="mb-[1.625rem] max-w-[38.75rem]">
+          <SearchInput value={q} onChange={setQ} placeholder={tHub("searchPlaceholder")} ariaLabel={tHub("searchAria")} />
+        </div>
+        {results ? (
+          results.length === 0 ? (
+            <Empty icon="search" title={tHub("noResults")} lead={tHub("noResultsFor", { query: q.trim() })}>
+              <Button variant="pri" size="sm" onClick={() => setQ("")}>
+                {tHub("clearSearch")}
+              </Button>
+            </Empty>
+          ) : (
+            <TxSection title={tHub("results")} count={tHub("matches", { count: results.length })}>
+              <ToolGrid tools={results} />
+            </TxSection>
+          )
+        ) : (
+          <>
         <FeaturedTool cat={cat} />
         <TxSection title={tCat("allTools")} count={tHub("toolCount", { count: cat.otherTools.length })}>
           {cat.toolSections.length > 1 ? (
@@ -186,6 +209,8 @@ export function CategoryLanding({ slug }: { slug: string }) {
           >
             <ExtLinks items={cat.ext} />
           </TxSection>
+        )}
+          </>
         )}
       </div>
     </div>

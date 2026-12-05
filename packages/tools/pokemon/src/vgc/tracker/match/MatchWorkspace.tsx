@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useVgcNav } from "../../routing";
 import { useVgcT } from "../../i18n";
 import { cn } from '@boffmedia/ui/cn';
-import { Icon } from "@boffmedia/ui"
+import { Icon, ToolHeaderButton } from "@boffmedia/ui"
 import { DkApp, DkBar, DkBody, DkBack, DkTitle, DkSpacer, DkDivider, cssVars } from '@boffmedia/ui/datakit';
 import { usePokemonSearch } from '../../tracker-core/hooks/usePokemonSearch';
 import { NotesPanel, NotesPanelHandle } from './NotesPanel';
@@ -112,7 +112,7 @@ export function MatchWorkspace({ match: initialMatch, sessionId, regulationId, t
     <DkApp>
       <DkBar>
         <DkBack onClick={handleBack} label={t('nav.backToSession')} />
-        <DkTitle icon="sword" label={t('workspace.matchTitle')} sub={`${time} · ${match.format}`} />
+        <DkTitle label={t('workspace.matchTitle')} sub={`${time} · ${match.format}`} />
         <DkSpacer />
 
         {(['win', 'draw', 'loss'] as MatchResult[]).map((r) => (
@@ -120,22 +120,20 @@ export function MatchWorkspace({ match: initialMatch, sessionId, regulationId, t
         ))}
 
         <DkDivider />
-        <span className="select-none font-mono text-9 uppercase tracking-caps text-txt-muted">{t('indicators.myElo')}</span>
+        <span className="select-none text-12 text-txt-muted">{t('indicators.myElo')}</span>
         <input aria-label={t('indicators.myElo')} value={eloAfterInput} onChange={(e) => setEloAfterInput(e.target.value)} onBlur={() => update({ eloAfter: isNaN(parseFloat(eloAfterInput)) ? undefined : parseFloat(eloAfterInput) })} placeholder="—" className={cn(HDR_INPUT, 'h-8 w-16 px-2 text-center font-mono text-15')} />
 
         <DkDivider />
-        <span className="select-none font-mono text-9 font-semibold uppercase tracking-caps text-txt-muted">{t('indicators.rival')}</span>
+        <span className="select-none text-12 text-txt-muted">{t('indicators.rival')}</span>
         <input aria-label={t('labels.rivalName')} value={opponentNameInput} onChange={(e) => setOpponentNameInput(e.target.value)} onBlur={() => update({ opponentName: opponentNameInput.trim() || undefined })} placeholder={t('placeholders.rivalName')} className={cn(HDR_INPUT, 'h-8 w-32 px-2 text-13')} />
         <input aria-label={t('archetype.label')} value={archetypeInput} onChange={(e) => setArchetypeInput(e.target.value)} onBlur={() => update({ opponentArchetype: archetypeInput.trim() || undefined })} placeholder={t('archetype.placeholder')} className={cn(HDR_INPUT, 'h-8 w-24 px-2 text-12 text-txt-muted')} />
         <input aria-label="ELO" value={opponentEloInput} onChange={(e) => setOpponentEloInput(e.target.value)} onBlur={() => update({ opponentElo: isNaN(parseFloat(opponentEloInput)) ? undefined : parseFloat(opponentEloInput) })} placeholder="—" className={cn(HDR_INPUT, 'h-8 w-16 px-2 text-center font-mono text-15')} />
 
         {/* Finish / saved */}
         {!isCompleted ? (
-          <button type="button" onClick={handleFinish} className="cut cut-edge-slant [--cut-line:var(--accent)] inline-flex items-center gap-[0.375rem] border border-solid border-accent bg-accent px-3 py-[0.4375rem] font-display text-13 font-bold uppercase tracking-display text-accent-ink transition-colors hover:bg-accent-bright focus-edge">
-            <Icon name="check" size={14} /> {t('buttons.finish')}
-          </button>
+          <ToolHeaderButton tone="primary" icon="check" label={t('buttons.finish')} onClick={handleFinish} />
         ) : (
-          <span className="inline-flex items-center gap-1 font-mono text-11 text-ok">
+          <span className="inline-flex items-center gap-1 text-12 text-ok">
             <Icon name="check" size={13} /> {t('indicators.saved')}
           </span>
         )}

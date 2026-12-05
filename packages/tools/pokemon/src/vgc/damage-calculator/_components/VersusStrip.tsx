@@ -75,7 +75,7 @@ function MoveList({
               reversed && "flex-row-reverse text-right",
             )}
           >
-            <span className="min-w-0 flex-1 truncate">{m.name || emptyLabel}</span>
+            <span className={cn("min-w-0 flex-1 truncate", !m.name && "italic text-txt-dim")}>{m.name || emptyLabel}</span>
             <span
               className={cn("whitespace-nowrap font-mono text-12/none font-semibold", reversed ? "mr-auto" : "ml-auto")}
               style={{ color: damageColor(tone) }}

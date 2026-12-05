@@ -15,6 +15,7 @@ import { VGC_NS } from "./vgc/i18n";
 
 export const pmdSkyTool: ToolManifest = {
   id: "pokemon.pmdsky",
+  addedAt: "2026-03-25", keywords: ["pmd", "mystery dungeon", "explorers of sky", "wonder mail", "generador", "generator", "sky", "exploradores"],
   domain: "pokemon",
   titleKey: `${PMDSKY_NS}.manifest.name`,
   descriptionKey: `${PMDSKY_NS}.manifest.description`,
@@ -37,6 +38,7 @@ export const pmdSkyTool: ToolManifest = {
 
 export const tcgPocketTool: ToolManifest = {
   id: "pokemon.tcgpocket",
+  addedAt: "2026-03-25", keywords: ["tcg pocket", "tcg", "cartas", "cards", "coleccion", "collection", "sobres", "packs", "pocket"],
   domain: "pokemon",
   titleKey: `${TCGP_NS}.manifest.name`,
   descriptionKey: `${TCGP_NS}.manifest.description`,
@@ -63,6 +65,7 @@ export const tcgPocketTool: ToolManifest = {
  */
 export const vgcCalcTool: ToolManifest = {
   id: "pokemon.vgc-calc",
+  addedAt: "2026-05-04", keywords: ["damage calc", "damage calculator", "damage", "calculadora", "calculadora de daño", "daño", "dano", "ko", "vgc"],
   domain: "pokemon",
   titleKey: `${VGC_NS}.manifest.calc.name`,
   descriptionKey: `${VGC_NS}.manifest.calc.description`,
@@ -82,6 +85,7 @@ export const vgcCalcTool: ToolManifest = {
 
 export const vgcSpeedTool: ToolManifest = {
   id: "pokemon.vgc-speed",
+  addedAt: "2026-04-28", keywords: ["speed tiers", "tier", "velocidad", "speed", "benchmarks", "vgc"],
   domain: "pokemon",
   titleKey: `${VGC_NS}.manifest.speed.name`,
   descriptionKey: `${VGC_NS}.manifest.speed.description`,
@@ -97,6 +101,7 @@ export const vgcSpeedTool: ToolManifest = {
 
 export const vgcMetaTool: ToolManifest = {
   id: "pokemon.vgc-meta",
+  addedAt: "2026-04-27", keywords: ["meta", "usage", "uso", "estadisticas", "stats", "tier", "regulation", "reglamento", "vgc"],
   domain: "pokemon",
   titleKey: `${VGC_NS}.manifest.meta.name`,
   descriptionKey: `${VGC_NS}.manifest.meta.description`,
@@ -113,6 +118,7 @@ export const vgcMetaTool: ToolManifest = {
 
 export const vgcTrackerTool: ToolManifest = {
   id: "pokemon.vgc-tracker",
+  addedAt: "2026-04-24", keywords: ["tracker", "registro", "partidas", "matches", "elo", "torneo", "vgc"],
   domain: "pokemon",
   titleKey: `${VGC_NS}.manifest.tracker.name`,
   descriptionKey: `${VGC_NS}.manifest.tracker.description`,

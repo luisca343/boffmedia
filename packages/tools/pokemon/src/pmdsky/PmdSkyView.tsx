@@ -13,7 +13,10 @@ import {
   OptionGroup,
   Icon,
   ToolHeader,
+  ToolHeaderButton,
+  ToolActions,
 } from "@boffmedia/ui"
+import { useToolActionLabels } from "../tool-action-labels"
 import { saveFile } from "@boffmedia/tool-kit"
 
 import { PMDSKY_NS, useToolT } from "../i18n"
@@ -69,6 +72,7 @@ export function PmdSkyView({ onCopyShareLink, onHydrateFromUrl }: PmdSkyViewProp
   }, [onHydrateFromUrl, setQuestType, setSubQuest, setDungeon, setFloor, setClient, setTarget, setRewardType, setTargetItem, setRewardItem, setEuropean])
 
   const [shared, setShared] = React.useState(false)
+  const actionLabels = useToolActionLabels()
   const [linkCopied, setLinkCopied] = React.useState(false)
 
   const share = () => {
@@ -129,30 +133,29 @@ export function PmdSkyView({ onCopyShareLink, onHydrateFromUrl }: PmdSkyViewProp
            (via ToolStrip) rather than to a host-defined nav height. ─────────────────── */}
       <ToolHeader
         density="bar"
-        icon="compass"
         title={tApp("title")}
+        context={
+          <div role="group" aria-label={tApp("region")}>
+            <Seg
+              value={form.europeanVersion ? "eu" : "us"}
+              onChange={(v) => setEuropean(v === "eu")}
+              options={[
+                { value: "us", label: tApp("regionIntl") },
+                { value: "eu", label: tApp("regionEU") },
+              ]}
+            />
+          </div>
+        }
         actions={
-          <>
-            <span className="flex items-center gap-2">
-              <span className="font-mono text-11 font-semibold uppercase leading-none tracking-caps-wide text-txt-muted">
-                {tApp("region")}
-              </span>
-              <Seg
-                value={form.europeanVersion ? "eu" : "us"}
-                onChange={(v) => setEuropean(v === "eu")}
-                options={[
-                  { value: "us", label: tApp("regionIntl") },
-                  { value: "eu", label: tApp("regionEU") },
-                ]}
-              />
-            </span>
-            <Button size="sm" icon="refresh" onClick={randomize}>
-              {tApp("randomize")}
-            </Button>
-            <Button size="sm" variant="ghost" icon="trash" onClick={reset}>
-              {tApp("reset")}
-            </Button>
-          </>
+          <ToolActions
+            labels={actionLabels}
+            onShare={status === "ready" ? (onCopyShareLink ? copyShareLink : share) : undefined}
+            onExport={status === "ready" ? exportTxt : undefined}
+            onReset={reset}
+            extra={{
+              before: <ToolHeaderButton icon="refresh" label={tApp("randomize")} iconOnlyBelow="lg" onClick={randomize} />,
+            }}
+          />
         }
       />
 

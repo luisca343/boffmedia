@@ -1,11 +1,9 @@
 "use client"
 
 import React from "react"
-import { useToolT, useLocale, MEWGENICS_NS } from "../i18n"
-import { Icon, ToolStrip } from "@boffmedia/ui"
-import { MewButton } from "../mew-kit"
+import { useToolT, useLocale, useActionLabels, MEWGENICS_NS } from "../i18n"
+import { Icon, ToolActions, ToolBarDivider, ToolHeaderButton, ToolStrip } from "@boffmedia/ui"
 import { saveFile } from "@boffmedia/tool-kit"
-import type { IconName } from "@boffmedia/ui"
 import { loadCatPartsFrames, mewStoryCatAppearance } from "../cat"
 import { mewTextureSrc } from "../mew-art"
 import { MewScreenLink, useMewNav } from "../nav"
@@ -93,6 +91,7 @@ function reduce(store: Store, action: Action): Store {
  */
 export function MewCatBuilder() {
   const t = useToolT(MEWGENICS_NS)
+  const actionLabels = useActionLabels()
   const locale = useLocale()
   const nav = useMewNav()
   const { ready } = useMewData(locale as "es" | "en")
@@ -279,7 +278,9 @@ export function MewCatBuilder() {
         }
       >
         <ToolStrip sticky={false} style={{ boxShadow: "0 2px 0 var(--mwp-nline)" }}>
-          <div className="flex min-w-0 items-center gap-3">
+          {/* Grows from a 14rem basis so the bar only wraps when the actions truly
+              don't fit; between that and the full title width the name truncates. */}
+          <div className="flex min-w-0 flex-[1_1_14rem] items-center gap-3">
             {/* Through the nav seam: on the web this is a route change, in the
                 launcher a screen swap inside the same mounted tool. */}
             <MewScreenLink
@@ -290,44 +291,45 @@ export function MewCatBuilder() {
             >
               <Icon name="back" size={16} />
             </MewScreenLink>
-            <span className="grid h-[2.375rem] w-[2.375rem] flex-none place-items-center border-2 border-solid border-[color:var(--mwp-ink)] bg-[color:var(--mwp-paper)] text-[color:var(--mwp-ink)] [border-radius:55%_45%_50%_50%/50%_55%_45%_50%] [box-shadow:0_4px_0_var(--mwp-shadow-md)] [transform:rotate(-5deg)]">
-              <Icon name="paw" size={20} />
-            </span>
-            <span className="truncate text-22/[0.95] tracking-text text-[color:var(--mwp-cream)] [font-family:var(--mwf-disp)] [text-shadow:2.5px_2.5px_0_var(--mwp-red-deep)]">
+            <h1 title={t("builder.title")} className="truncate text-22/[1] tracking-text text-[color:var(--mwp-cream)] [font-family:var(--mwf-disp)] [text-shadow:2px_2px_0_var(--mwp-red-deep)]">
               {t("builder.title")}
-            </span>
+            </h1>
           </div>
 
-          <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
-            <BarButton
-              icon="back"
-              label={t("builder.undo")}
-              onClick={() => dispatch({ type: "undo" })}
-              disabled={store.past.length === 0}
-              compact
-            />
-            <BarButton
-              icon="refresh"
-              label={t("builder.reset")}
-              onClick={() => dispatch({ type: "reset" })}
-              compact
-            />
-            <BarButton
-              icon="sparkles"
-              label={t("builder.randomize")}
-              onClick={handleRandomize}
-              disabled={!Object.keys(framesByClip).length}
-            />
-            <BarButton
-              icon={copied ? "check" : "link"}
-              label={copied ? t("builder.copied") : t("builder.copyLink")}
-              onClick={handleCopyLink}
-            />
-            <BarButton
-              icon="download"
-              label={isExporting ? t("builder.exporting") : t("builder.export")}
-              onClick={handleExport}
-              disabled={isExporting}
+          <div className="ml-auto flex flex-none flex-wrap items-center justify-end gap-1">
+            <ToolActions
+              hue="var(--mwp-pink)"
+              labels={{
+                ...actionLabels,
+                share: copied ? t("builder.copied") : t("builder.copyLink"),
+                export: isExporting ? t("builder.exporting") : t("builder.export"),
+              }}
+              extra={{
+                before: (
+                  <>
+                    <ToolHeaderButton
+                      tone="icon"
+                      icon="undo"
+                      label={t("builder.undo")}
+                      onClick={() => dispatch({ type: "undo" })}
+                      disabled={store.past.length === 0}
+                    />
+                    <ToolBarDivider className="mx-1" />
+                    <ToolHeaderButton
+                      tone="primary"
+                      icon="sparkles"
+                      label={t("builder.randomize")}
+                      iconOnlyBelow="sm"
+                      onClick={handleRandomize}
+                      disabled={!Object.keys(framesByClip).length}
+                    />
+                    <ToolBarDivider className="mx-1" />
+                  </>
+                ),
+              }}
+              onShare={handleCopyLink}
+              onExport={isExporting ? undefined : handleExport}
+              onReset={() => dispatch({ type: "reset" })}
             />
           </div>
         </ToolStrip>
@@ -391,32 +393,4 @@ function sameTarget(a: DrawerTarget | null, b: DrawerTarget): boolean {
     return (a as { slot: string }).slot === (b as { slot: string }).slot
   }
   return true
-}
-
-function BarButton({
-  icon,
-  label,
-  onClick,
-  disabled,
-  compact,
-}: {
-  icon: IconName
-  label: string
-  onClick: () => void
-  disabled?: boolean
-  /** Icon-only below the widest breakpoints — undo/reset survive by their glyph. */
-  compact?: boolean
-}) {
-  return (
-    <MewButton
-      icon={icon}
-      onClick={onClick}
-      disabled={disabled}
-      title={label}
-      aria-label={label}
-      className="mew-builder__bar-button"
-    >
-      <span className={compact ? "max-[1100px]:hidden" : "max-[760px]:hidden"}>{label}</span>
-    </MewButton>
-  )
 }

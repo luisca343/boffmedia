@@ -2,7 +2,7 @@
 
 import { useCallback } from "react";
 import { useToolT } from "../i18n";
-import { Stepper, ToolSeal, ToolStrip, ToolTitle } from "@boffmedia/ui";
+import { Stepper, ToolHeader } from "@boffmedia/ui";
 import { WorkbenchLayout } from "../ui/WorkbenchLayout";
 import { SchematicAssetProvider } from "../engine/render";
 import { useViewerEngine } from "./_hooks/useViewerEngine";
@@ -65,13 +65,7 @@ export function SchematicViewerTool() {
       >
         {/* app bar — the shared ToolStrip, `static` for the same reason as in
             the compat tool: this shell is a fixed-height column, not a scroller. */}
-        <ToolStrip sticky={false}>
-          <ToolSeal icon="cube" solid />
-          <ToolTitle title={t("appName")} sub={t("appTagline")} />
-          <div className="min-w-2 flex-1" />
-          <Stepper steps={steps} current={step} />
-          <div className="min-w-2 flex-1" />
-        </ToolStrip>
+        <ToolHeader sticky={false} density="bar" title={t("appName")} tabs={<Stepper steps={steps} current={step} />} />
 
         {/* body: two columns above 820px, tabs at/below it (E-front) — this
             tool's columns stop fitting earlier than compat's, hence the

@@ -183,7 +183,7 @@ export function BattleHeader({
   return (
     <header
       aria-label={t('header.aria')}
-      className="flex min-h-[var(--tool-bar-h,3.625rem)] shrink-0 items-center gap-2 border-b border-solid border-line bg-panel px-2 sm:gap-3 sm:px-3"
+      className="flex min-h-[var(--tool-bar-h,3.25rem)] shrink-0 items-center gap-2 border-b border-solid border-line bg-panel px-2 sm:gap-3 sm:px-3"
     >
       {onBack && <DkBack onClick={onBack} label={t('battle.header.back')} />}
       <span

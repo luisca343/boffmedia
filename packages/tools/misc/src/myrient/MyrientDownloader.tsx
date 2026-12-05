@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useCallback, useRef } from "react";
-import { Button, Icon, Input, Select, Disclosure, Banner, Empty, StatChip, ToolHeader } from "@boffmedia/ui";
+import { Button, Icon, Input, Select, Disclosure, Banner, Empty, ToolFilterRow, ToolSearch } from "@boffmedia/ui";
 import { useToolT, MYRIENT_NS } from "../i18n";
 import {
   getCatalog, getLocalGames, searchCatalog, streamDownloadSelected,
@@ -9,6 +9,7 @@ import {
   type FileDownloadEntry, type FileDownloadStatus, type GameFileEntry, type SseDoneEvent, type SseEvent,
 } from "../api";
 import GameCatalogTable from "./GameCatalogTable";
+import { MiscHeader, MetaCounts } from "../shared/MiscHeader";
 import { CONSOLES, type Manufacturer } from "../shared/consoles";
 import { ConsoleChip, RegionChip, MyConsoleGroup, MyStatusIcon, MFR_DOT, MFR_ORDER } from "./my-kit";
 
@@ -512,36 +513,37 @@ export function MyrientDownloader() {
   return (
     <main className="pb-40">
       {/* header */}
-      <ToolHeader
-        className="mb-5"
-        title={<>{t("titlePre")} <em>{t("titleEm")}</em></>}
+      <MiscHeader
+        title={`${t("titlePre")} ${t("titleEm")}`}
         sub={t("sub")}
         meta={
           singleCatalog ? (
-            <>
-              <StatChip variant="tile" value={singleCatalog.count} label={t("kpiGames")} />
-              <StatChip variant="tile" value={singleCatalog.totalSize} label={t("kpiSize")} />
-            </>
+            <MetaCounts
+              items={[
+                { value: singleCatalog.count, label: t("kpiGames").toLowerCase() },
+                { value: singleCatalog.totalSize },
+              ]}
+            />
           ) : multiCatalog ? (
-            <>
-              <StatChip variant="tile" value={multiCatalog.totalCount} label={t("kpiGames")} />
-              <StatChip variant="tile" value={multiCatalog.consoles.length} label={t("kpiConsoles")} />
-            </>
+            <MetaCounts
+              items={[
+                { value: multiCatalog.totalCount, label: t("kpiGames").toLowerCase() },
+                { value: multiCatalog.consoles.length, label: t("kpiConsoles").toLowerCase() },
+              ]}
+            />
           ) : null
         }
       />
 
       {/* search bar */}
       <form className="mb-[0.875rem] flex flex-wrap items-center gap-[0.75rem]" onSubmit={(e) => { e.preventDefault(); if (!isSearchDisabled) handleSearch(); }}>
-        <div className="relative min-w-[13.75rem] max-w-[28.75rem] flex-1">
-          <Icon name="search" size={16} className="pointer-events-none absolute left-[0.8125rem] top-1/2 -translate-y-1/2 text-txt-dim" />
-          <Input
-            className="pl-10"
-            placeholder={selectedConsole ? t("filterPlaceholder") : t("searchPlaceholder")}
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-          />
-        </div>
+        <ToolSearch
+          shortcut
+          className="min-w-[13.75rem] max-w-[28.75rem] flex-1"
+          placeholder={selectedConsole ? t("filterPlaceholder") : t("searchPlaceholder")}
+          value={query}
+          onChange={setQuery}
+        />
         <Button variant="pri" type="submit" icon={loading ? "refresh" : "search"} loading={loading} disabled={isSearchDisabled}>
           {selectedConsole ? t("loadBtn") : t("searchAllBtn")}
         </Button>
@@ -565,11 +567,11 @@ export function MyrientDownloader() {
               <span className="mt-[0.5rem] w-[4rem] flex-none text-right font-mono text-10 font-semibold uppercase tracking-caps" style={{ color: MFR_DOT[mfr as Manufacturer] }}>
                 {mfr}
               </span>
-              <div className="flex flex-wrap gap-[0.375rem]">
+              <ToolFilterRow label={mfr} className="gap-[0.375rem]">
                 {entries.map(([key, info]) => (
                   <ConsoleChip key={key} label={info.shortLabel} dot={MFR_DOT[mfr as Manufacturer]} on={selectedConsole === key} onClick={() => handleConsoleSelect(key)} />
                 ))}
-              </div>
+              </ToolFilterRow>
             </div>
           ))}
         </div>
@@ -579,11 +581,11 @@ export function MyrientDownloader() {
       <div className="mb-[1.25rem]">
         <Disclosure title={t("regionLabel")} icon="filter" sub={regions.length ? regions.join(" · ") : t("regionOptional")}>
           <div className="flex flex-col gap-[0.75rem]">
-            <div className="flex flex-wrap gap-[0.375rem]">
+            <ToolFilterRow label={t("regionLabel")} className="gap-[0.375rem]">
               {COMMON_REGIONS.map((r) => (
                 <RegionChip key={r} label={r} on={regions.includes(r)} onClick={() => toggleRegion(r)} />
               ))}
-            </div>
+            </ToolFilterRow>
             <div className="flex gap-[0.5rem]">
               <Input
                 className="max-w-[16.25rem]"

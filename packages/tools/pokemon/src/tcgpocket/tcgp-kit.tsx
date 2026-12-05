@@ -310,7 +310,7 @@ export function TcgPackTile({ setId, packId, name, onOpen }: { setId: string; pa
   return (
     <button
       type="button" onClick={onOpen} aria-label={t("app.sobres.tileAria", { name, setId })}
-      className="group relative flex w-full items-center justify-center border-0 bg-transparent p-0 transition-transform hover:-translate-y-1 focus-visible:outline-none"
+      className="group relative flex w-full items-center justify-center border-0 bg-transparent p-0 transition-transform hover:-translate-y-1 focus-ring"
     >
       {failed ? (
           <span className="relative grid aspect-[3/4.2] w-full place-items-center">
@@ -435,7 +435,7 @@ export function TcgCardDrawer({ card, list, count, editable, labels, onAdd, onRe
 
   return (
     <>
-      <div className="fixed inset-0 z-[200] bg-scrim backdrop-blur-[3px]" onClick={onClose} />
+      <div className="fixed inset-0 z-[200] bg-scrim backdrop-blur-[3px]" aria-hidden="true" onClick={onClose} />
       <aside
         role="dialog" aria-label={card.name}
         className="fixed inset-y-0 right-0 z-[201] flex w-[min(35rem,94vw)] flex-col border-l border-solid border-line-2 bg-base shadow-2xl animate-[bm-drawer-in_.24s_cubic-bezier(0.2,0.7,0.3,1)] motion-reduce:animate-none"

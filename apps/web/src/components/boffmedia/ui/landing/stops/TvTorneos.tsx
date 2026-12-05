@@ -68,9 +68,9 @@ export function TvTorneos() {
 
   return (
     <TvCP
-      id="tv-cp3"
-      n="03"
-      side="l"
+      id="tv-cp4"
+      n="04"
+      side="r"
       title={t.rich("title", { em: (chunks) => <em>{chunks}</em> })}
       lead={t("lead")}
     >

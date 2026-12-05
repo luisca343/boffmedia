@@ -131,7 +131,7 @@ export const SorteosStage = React.forwardRef<HTMLDivElement, SorteosStageProps>(
         ref={stageRef}
         className={cn(
           isFullscreen
-            ? "flex h-screen w-screen flex-col overflow-y-auto bg-base-deep"
+            ? "flex h-dvh w-full flex-col overflow-y-auto bg-base-deep"
             : "cut-corner cut-corner-edge [--cut-lg:14px] border border-line bg-panel",
         )}
       >

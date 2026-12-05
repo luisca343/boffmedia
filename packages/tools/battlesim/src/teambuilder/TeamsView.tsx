@@ -11,8 +11,8 @@
 
 import * as React from "react";
 import { exportPaste, getFormat, unpackTeam, type TeamRecord } from "@boffmedia/battle-core";
-import { Button, ConfirmDialog, DISPLAY_VOICE, IconButton, cn, toast } from "@boffmedia/ui";
-import { DkEmpty, DkSearch, DkSelect, DkSkel } from "@boffmedia/ui/datakit";
+import { Button, ConfirmDialog, IconButton, ToolHeader, ToolHeaderButton, cn, toast, ToolSearch } from "@boffmedia/ui";
+import { DkBody, DkEmpty, DkSelect, DkSkel } from "@boffmedia/ui/datakit";
 
 import { BsimErrorState, BSIM_PAGE, BSIM_STATE } from "../components/bsim-kit";
 import { useToolT } from "../i18n";
@@ -217,33 +217,54 @@ export function TeamsView() {
     return () => window.removeEventListener("keydown", onKeyDown);
   });
 
+  /* ── Header ────────────────────────────────────────────────────────────── */
+  // One bar for the list states (empty and populated): the tool's name as the
+  // page h1, Import quiet, Nuevo equipo the one solid action. The editor route
+  // has its own header, so it does not get this one.
+  const header = (
+    <ToolHeader
+      density="bar"
+      title={t("header")}
+      actions={
+        <div className="flex items-center gap-1">
+          <ToolHeaderButton icon="upload" label={t("import")} iconOnlyBelow="sm" onClick={() => setImportOpen(true)} />
+          <ToolHeaderButton tone="primary" icon="plus" label={t("new")} iconOnlyBelow="sm" onClick={() => void create()} className="ml-1" />
+        </div>
+      }
+    />
+  );
+
   /* ── Editor route ──────────────────────────────────────────────────────── */
   const openId = nav.params.team;
   if (openId) {
-    if (teams.loading) return <DkSkel h={420} />;
+    if (teams.loading) return <DkBody><DkSkel h={420} /></DkBody>;
     const team = teams.teams.find((tm) => tm.clientId === openId);
     if (!team) {
       return (
-        <BsimErrorState
-          code="not_found"
-          actions={
-            <Button size="sm" icon="back" onClick={toList}>
-              {t("backToList")}
-            </Button>
-          }
-        />
+        <DkBody>
+          <BsimErrorState
+            code="not_found"
+            actions={
+              <Button size="sm" icon="back" onClick={toList}>
+                {t("backToList")}
+              </Button>
+            }
+          />
+        </DkBody>
       );
     }
     return (
-      <TeamEditor
-        key={team.clientId}
-        team={team}
-        onSaveLocal={(patch) => teams.updateLocal(team.clientId, patch)}
-        onSync={() => teams.syncTeam(team.clientId)}
-        onMetaChange={(patch) => teams.update(team.clientId, patch)}
-        onTagsChange={(tags) => teams.update(team.clientId, { tags })}
-        onBackToList={toList}
-      />
+      <DkBody>
+        <TeamEditor
+          key={team.clientId}
+          team={team}
+          onSaveLocal={(patch) => teams.updateLocal(team.clientId, patch)}
+          onSync={() => teams.syncTeam(team.clientId)}
+          onMetaChange={(patch) => teams.update(team.clientId, patch)}
+          onTagsChange={(tags) => teams.update(team.clientId, { tags })}
+          onBackToList={toList}
+        />
+      </DkBody>
     );
   }
 
@@ -270,17 +291,21 @@ export function TeamsView() {
 
   if (teams.loading) {
     return (
-      <div className={cn(BSIM_PAGE, GRID)} aria-busy="true">
-        {Array.from({ length: 6 }, (_, i) => (
-          <DkSkel key={i} h={176} />
-        ))}
-      </div>
+      <DkBody>
+        <div className={cn(BSIM_PAGE, GRID)} aria-busy="true">
+          {Array.from({ length: 6 }, (_, i) => (
+            <DkSkel key={i} h={176} />
+          ))}
+        </div>
+      </DkBody>
     );
   }
 
   if (teams.teams.length === 0) {
     return (
       <>
+        {header}
+        <DkBody>
         <DkEmpty icon="layers" title={t("empty.title")} lead={t("empty.lead")} className={BSIM_STATE}>
           <div className="grid w-full max-w-[20rem] gap-3 text-left">
             <div className="grid gap-[0.4375rem]">
@@ -300,15 +325,19 @@ export function TeamsView() {
             </div>
           </div>
         </DkEmpty>
+        </DkBody>
         {importModal}
       </>
     );
   }
 
   return (
+    <>
+    {header}
+    <DkBody>
     <div className={cn(BSIM_PAGE, "grid content-start gap-5")}>
       <div className="grid gap-3 min-[900px]:grid-cols-[13rem_minmax(0,1fr)] min-[900px]:items-start min-[900px]:gap-5">
-      <aside className="grid content-start gap-2 border border-solid border-line bg-panel p-3 min-[900px]:sticky min-[900px]:top-[calc(var(--tool-sticky-top,0px)+var(--tool-bar-h,3.625rem))]">
+      <aside className="grid content-start gap-2 border border-solid border-line bg-panel p-3 min-[900px]:sticky min-[900px]:top-[calc(var(--tool-sticky-top,0px)+var(--tool-bar-h,3.25rem))]">
         <TbKicker>{t("library.title")}</TbKicker>
         <div className="grid gap-1">
           {[
@@ -334,26 +363,17 @@ export function TeamsView() {
         </div>
       </aside>
       <div className="grid min-w-0 content-start gap-5">
-      <header className="flex flex-wrap items-center gap-x-3 gap-y-2">
-        <div className="flex items-baseline gap-2">
-          <h2 className={cn(DISPLAY_VOICE, "m-0 text-[clamp(1.375rem,3vw,1.875rem)] text-txt")}>{t("title")}</h2>
-          <span className="font-mono text-11/none tabular-nums text-txt-dim">{t("count", { count: teams.teams.length })}</span>
-        </div>
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+        <span className="text-13 tabular-nums text-txt-muted">{t("count", { count: teams.teams.length })}</span>
         <span className="flex-1" />
-        <DkSearch value={query} onChange={setQuery} placeholder={t("searchPh")} className="w-[13.75rem] max-[600px]:w-full" />
+        <ToolSearch size="sm" value={query} onChange={setQuery} placeholder={t("searchPh")} className="w-[13.75rem] max-[600px]:w-full" />
         <DkSelect value={filter} onChange={setFilter} options={filterOptions} ariaLabel={t("filterAria")} className="w-[12rem] max-w-full" />
         <DkSelect value={sort} onChange={setSort} ariaLabel={t("sort.label")} options={[{ value: "updated", label: t("sort.updated") }, { value: "name", label: t("sort.name") }, { value: "format", label: t("sort.format") }]} />
         <div className="flex items-center gap-1">
           <IconButton size="sm" name="grid" variant={viewMode === "grid" ? "pri" : "ghost"} label={t("view.grid")} onClick={() => setViewMode("grid")} />
           <IconButton size="sm" name="list" variant={viewMode === "list" ? "pri" : "ghost"} label={t("view.list")} onClick={() => setViewMode("list")} />
         </div>
-        <Button size="sm" icon="upload" onClick={() => setImportOpen(true)}>
-          {t("import")}
-        </Button>
-        <Button size="sm" variant="pri" icon="plus" onClick={() => void create()}>
-          {t("new")}
-        </Button>
-      </header>
+      </div>
       <p className="m-0 font-mono text-10 uppercase tracking-caps text-txt-dim">{t("meta.shortcuts")}</p>
 
       {groups.length === 0 ? (
@@ -409,5 +429,7 @@ export function TeamsView() {
     </div>
     </div>
     </div>
+    </DkBody>
+    </>
   );
 }

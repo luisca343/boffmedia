@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { getToolHost } from '@boffmedia/tool-kit';
-import { Button, Field, Input, Select, Tabs, ToolSeal, ToolStrip, ToolTitle } from '@boffmedia/ui';
+import { Button, Field, Input, Select, Tabs, ToolActions, ToolHeader } from '@boffmedia/ui';
 import type { ReactNode } from 'react';
 import type { HytaleBiomeDto, HytaleEngineDto, HytalePointDto, HytaleWorldDto } from '@boffmedia/shared';
 import { useHytaleT } from '../i18n';
@@ -111,6 +111,11 @@ export function HytaleSeedViewer() {
       .finally(() => { if (!controller.signal.aborted) setInspecting(false); });
   }, [active]);
   const options = useMemo(() => ({ mode: view.mode, shade, highlight, trees }), [view.mode, shade, highlight, trees]);
+  const actionLabels = useMemo(() => ({
+    share: t('actions.share'), save: t('actions.save'), saves: t('actions.saves'), import: t('actions.import'), export: t('actions.export'),
+    reset: t('actions.reset'), resetConfirm: t('actions.resetConfirm'), resetYes: t('actions.resetYes'), cancel: t('actions.cancel'),
+    more: t('actions.more'), noSaves: t('actions.noSaves'),
+  }), [t]);
   const selectedEngine = engines.find((item) => item.id === active.engine);
   const focusAt = (x: number, z: number) => {
     setFocus({ x, z, n: Date.now() });
@@ -147,12 +152,14 @@ export function HytaleSeedViewer() {
   };
 
   return <section data-ds="boffmedia" className="flex min-h-0 flex-col overflow-hidden bg-base text-txt" style={{ height: 'var(--tool-vh, 100dvh)' }}>
-    <ToolStrip sticky={false}>
-      <ToolSeal icon="map" solid />
-      <ToolTitle title={t('viewer.title')} sub={t('gameName')} />
-      <div className="min-w-2 flex-1" />
-      <Button type="button" size="sm" variant="ghost" onClick={() => setShowShare((value) => !value)} disabled={!world}>{t('share')}</Button>
-    </ToolStrip>
+    <ToolHeader sticky={false}
+      density="bar"
+      title={t('viewer.title')}
+      actions={<ToolActions
+        labels={actionLabels}
+        onShare={world ? () => { setShowShare((value) => !value); void navigator.clipboard?.writeText(shareUrl).catch(() => {}); } : undefined}
+      />}
+    />
     {showShare && <label className="grid shrink-0 gap-2 border-b border-line bg-base-2 p-4 text-xs text-txt-muted">{t('shareHint')}<Input size="sm" readOnly value={shareUrl} onFocus={(event) => event.target.select()} aria-label={t('share')} /></label>}
     {error && <div role="alert" className="flex shrink-0 items-center justify-between gap-3 border-b border-line bg-panel px-4 py-3 text-sm">
       <span>{t(error)}</span>

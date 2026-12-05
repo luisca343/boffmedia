@@ -15,24 +15,18 @@ const FMT_KEYS: Record<SchGame, [string, string][]> = {
   hytale: [["export.formatPrefab", "prefab"]],
 };
 
-/** Footer: meter · rule import/export · target-game format list · export. */
+/** Footer: meter · target-game (rule import/export live in the tool bar) format list · export. */
 export function ExportBarUI({
   targetGame,
   canExport,
-  ruleCount,
   exporting,
   onExport,
-  onImportRules,
-  onExportRules,
   meter,
 }: {
   targetGame: SchGame;
   canExport: boolean;
-  ruleCount: number;
   exporting: boolean;
   onExport: (format: string) => void;
-  onImportRules?: () => void;
-  onExportRules?: () => void;
   meter?: ReactNode;
 }) {
   const t = useToolT("tools.schematicCompat");
@@ -46,15 +40,6 @@ export function ExportBarUI({
   return (
     <footer className="shrink-0 flex items-center flex-wrap gap-3.5 py-2.5 px-4 bg-base-deep border-t-2 border-line">
       {meter}
-      <div className="flex items-center gap-2">
-        <Button variant="ghost" size="sm" icon="upload" onClick={onImportRules}>
-          {t("export.importRules")}
-        </Button>
-        <Button variant="ghost" size="sm" icon="download" disabled={ruleCount === 0} onClick={onExportRules}>
-          {t("export.exportRules")}
-          {ruleCount > 0 ? ` (${ruleCount})` : ""}
-        </Button>
-      </div>
 
       <div className="flex-1" />
 

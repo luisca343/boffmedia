@@ -14,6 +14,7 @@
  */
 
 import { useMemo } from "react";
+import type { ToolActionLabels } from "@boffmedia/ui";
 import { useRootT, useUiLocale, type Translate } from "@boffmedia/ui/i18n";
 
 export function useToolT(namespace: string): Translate {
@@ -50,3 +51,24 @@ export function asMewLang(locale: string): MewLang {
 
 /** Message-key namespace owned by this package. */
 export const MEWGENICS_NS = "tools.mewgenics";
+
+/** The labels `ToolActions` needs, from this package's own `actions` block. */
+export function useActionLabels(): ToolActionLabels {
+  const t = useToolT(MEWGENICS_NS);
+  return useMemo(
+    () => ({
+      share: t("actions.share"),
+      save: t("actions.save"),
+      saves: t("actions.saves"),
+      import: t("actions.import"),
+      export: t("actions.export"),
+      reset: t("actions.reset"),
+      resetConfirm: t("actions.resetConfirm"),
+      resetYes: t("actions.resetYes"),
+      cancel: t("actions.cancel"),
+      more: t("actions.more"),
+      noSaves: t("actions.noSaves"),
+    }),
+    [t],
+  );
+}

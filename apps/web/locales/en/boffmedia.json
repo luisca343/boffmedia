@@ -198,10 +198,10 @@
       },
       "stops": {
         "hero": "Home",
-        "tools": "Tools",
+        "servidores": "Servers",
         "smartrotom": "SmartRotom",
+        "tools": "Tools",
         "torneos": "Tournaments",
-        "juegos": "Games",
         "comunidad": "Community",
         "meta": "Join"
       },
@@ -219,18 +219,18 @@
         "titleLine1": "Everything you",
         "titleEmphasis": "play",
         "titleLine2suffix": "in one place",
-        "lead": "Tools, tournaments, giveaways and community. Everything we do at Boffmedia, gathered right below.",
-        "ctaStart": "Explore",
-        "ctaMap": "View sections",
+        "kicker": "Minecraft · Pokémon · in Spanish",
+        "lead": "Our own Minecraft and Pokémon servers, with tournaments, rankings and competitive tools. Now playing: <strong>Pixelmon Wingull 2</strong>.",
         "hudCommunityLabel": "Community",
         "hudCommunityRegistered": "registered users",
         "hudEventsLabel": "Events",
         "hudEventsLive": "live now",
         "hudEventsTotal": "total",
         "tagActive": "Community active",
-        "tagStops": "5 sections · 1 community",
         "scrollCta": "Scroll to see it",
-        "scrollAriaLabel": "Go to the first section"
+        "scrollAriaLabel": "Go to the first section",
+        "ctaPlay": "Play Wingull 2",
+        "ctaApp": "Download the app"
       },
       "tools": {
         "title": "The <em>toolbox</em>",
@@ -295,12 +295,12 @@
         "points": "{count} pts"
       },
       "juegos": {
-        "title": "Choose your <em>game</em>",
-        "lead": "Three worlds, one community. Your next adventure starts in one of them.",
+        "title": "Choose your <em>server</em>",
+        "lead": "Three worlds and one account. Start with Wingull 2: Pokémon inside Minecraft, with its own season, economy and tournaments.",
         "enterWorld": "Enter the world",
         "wingull": {
           "n": "Pixelmon Wingull 2",
-          "d": "The definitive Pokémon adventure inside Minecraft.",
+          "d": "Pokémon inside Minecraft, with its own season.",
           "tag": "Badge — Pixelmon"
         },
         "bingo": {
@@ -312,6 +312,20 @@
           "n": "Project ZomBOFF",
           "d": "Cooperative survival in an infected world.",
           "tag": "Survival — Co-op"
+        },
+        "steps": {
+          "download": {
+            "title": "Download Boffmedia App",
+            "lead": "Windows 10 or 11, 64-bit, and a Minecraft Java Edition account. The app sets up Minecraft, Java and the mods for you."
+          },
+          "pack": {
+            "title": "Pick the Wingull 2 pack",
+            "lead": "Press Install. Updates only download what changed."
+          },
+          "play": {
+            "title": "Press Play",
+            "lead": "You join the server with your Minecraft account."
+          }
         }
       },
       "comunidad": {
