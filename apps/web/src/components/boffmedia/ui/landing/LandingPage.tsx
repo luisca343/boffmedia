@@ -29,6 +29,9 @@ export function LandingPage() {
   const density = 90
   const rootRef = React.useRef<HTMLElement>(null)
   const [stop, setStop] = React.useState(0)
+  // The native cursor is hidden only once the reticle that replaces it is live.
+  const [cursorLive, setCursorLive] = React.useState(false)
+  const markCursorLive = React.useCallback(() => setCursorLive(true), [])
 
   useReveal([])
   useSignalFX(rootRef, lvl)
@@ -40,7 +43,10 @@ export function LandingPage() {
       ref={rootRef}
       data-ds="boffmedia"
       data-footer-flush=""
-      className="tv-landing [@media(pointer:fine)_and_(prefers-reduced-motion:no-preference)]:cursor-none [@media(pointer:fine)_and_(prefers-reduced-motion:no-preference)]:[&_:is(a,button,input)]:cursor-none [.no-motion_&]:cursor-auto [.no-motion_&_:is(a,button,input)]:cursor-auto"
+      className={cn(
+        "tv-landing [@media(pointer:fine)_and_(prefers-reduced-motion:no-preference)]:[&.tv-cursor-live]:cursor-none [@media(pointer:fine)_and_(prefers-reduced-motion:no-preference)]:[&.tv-cursor-live_:is(a,button,input)]:cursor-none [.no-motion_&]:cursor-auto [.no-motion_&_:is(a,button,input)]:cursor-auto",
+        cursorLive && "tv-cursor-live",
+      )}
       style={{ ["--zr"]: 255, ["--zg"]: 92, ["--zb"]: 10, ["--jp"]: "0%", ["--pulse"]: "0px" } as React.CSSProperties}
     >
       <FxProgress />
@@ -58,7 +64,7 @@ export function LandingPage() {
         <TvHero lvl={lvl} density={density} />
 
         <div className="relative z-[1]">
-          <Marquee items={["BoffMedia", "Pixelmon Wingull 2", "SmartRotom", "BattleSim", t("tournaments"), t("giveaways"), t("community")]} speed={30} />
+          <Marquee items={[t("brand"), t("wingull"), t("smartrotom"), t("battlesim"), t("tournaments"), t("giveaways"), t("community")]} speed={30} />
         </div>
 
         <section
@@ -72,7 +78,7 @@ export function LandingPage() {
         >
           <span
             aria-hidden="true"
-            className="pointer-events-none absolute bottom-0 left-1/2 top-0 z-[2] w-[2px] -translate-x-1/2 opacity-50 [background-size:2px_36px] [background:repeating-linear-gradient(180deg,rgba(var(--zr),var(--zg),var(--zb),0)_0_14px,rgba(var(--zr),var(--zg),var(--zb),0.55)_14px_22px)] [mask-image:linear-gradient(180deg,transparent,#000_5%,#000_95%,transparent)] [-webkit-mask-image:linear-gradient(180deg,transparent,#000_5%,#000_95%,transparent)] animate-[tv-flow_1.5s_linear_infinite] [.no-motion_&]:animate-none max-[820px]:left-[1.125rem]"
+            className="pointer-events-none absolute bottom-0 left-1/2 top-0 z-[2] w-[2px] -translate-x-1/2 opacity-50 [background-size:2px_36px] [background:repeating-linear-gradient(180deg,rgba(var(--zr),var(--zg),var(--zb),0)_0_14px,rgba(var(--zr),var(--zg),var(--zb),0.55)_14px_22px)] [mask-image:linear-gradient(180deg,transparent,#000_5%,#000_95%,transparent)] [-webkit-mask-image:linear-gradient(180deg,transparent,#000_5%,#000_95%,transparent)] animate-[tv-flow_1.5s_linear_infinite] [.no-motion_&]:animate-none motion-reduce:animate-none max-[820px]:left-[1.125rem]"
           />
           <span
             aria-hidden="true"
@@ -80,11 +86,11 @@ export function LandingPage() {
           />
           <span
             aria-hidden="true"
-            className="absolute left-1/2 z-[4] -translate-x-1/2 -translate-y-1/2 [top:var(--pulse)] before:absolute before:left-1/2 before:top-1/2 before:h-10 before:w-10 before:-translate-x-1/2 before:-translate-y-1/2 before:rounded-full before:border before:border-solid before:border-[rgba(var(--zr),var(--zg),var(--zb),0.5)] before:content-[''] before:animate-[tv-ping_2.4s_ease-out_infinite] [.no-motion_&]:before:animate-none max-[820px]:left-[1.125rem]"
+            className="absolute left-1/2 z-[4] -translate-x-1/2 -translate-y-1/2 [top:var(--pulse)] before:absolute before:left-1/2 before:top-1/2 before:h-10 before:w-10 before:-translate-x-1/2 before:-translate-y-1/2 before:rounded-full before:border before:border-solid before:border-[rgba(var(--zr),var(--zg),var(--zb),0.5)] before:content-[''] before:animate-[tv-ping_2.4s_ease-out_infinite] [.no-motion_&]:before:animate-none motion-reduce:before:animate-none max-[820px]:left-[1.125rem]"
           >
             <i className="block h-3 w-3 rounded-full bg-[rgba(var(--zr),var(--zg),var(--zb),1)] shadow-[0_0_0_5px_rgba(var(--zr),var(--zg),var(--zb),0.16),0_0_22px_4px_rgba(var(--zr),var(--zg),var(--zb),0.8)]" />
           </span>
-          <div className="wrap relative z-[3]">
+          <div className="wrap relative z-[5]">
             <TvJuegos />
             <TvSmartRotom />
             <TvTools />
@@ -96,7 +102,7 @@ export function LandingPage() {
         <TvMeta lvl={lvl} density={density} />
       </div>
 
-      {lvl >= 3 && <FxCursor scope="main" />}
+      {lvl >= 3 && <FxCursor scope="main" onReady={markCursorLive} />}
     </main>
   )
 }

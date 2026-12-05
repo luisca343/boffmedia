@@ -1,5 +1,6 @@
 import * as React from "react"
 import { cn } from "@/lib/utils"
+import { TV3_ZONES } from "./landing-data"
 
 export function TvCP({
   id,
@@ -57,10 +58,10 @@ export function TvCP({
             {n}
           </span>
           <div>
-            {/* display treatment from data-ds base styles; zone-tinted em stroke kept local.
+            {/* display treatment from data-ds base styles; the em takes its own stop colour (fixed, not the travelling zone tint).
                 No kicker line above it — the stroked numeral to the left already
                 marks the section, so mt-0 keeps the title optically on the numeral. */}
-            <h2 className="mb-2.5 mt-0 leading-[0.98] text-txt [font-size:clamp(30px,3.4vw,46px)] [&_em]:text-transparent [&_em]:[-webkit-text-stroke:1.5px_rgba(var(--zr),var(--zg),var(--zb),1)]">
+            <h2 style={{ "--stop-c": `rgb(${(TV3_ZONES[Number(n)] ?? TV3_ZONES[0]).join(",")})` } as React.CSSProperties} className="mb-2.5 mt-0 leading-[0.98] text-txt [font-size:clamp(30px,3.4vw,46px)] [&_em]:text-[var(--stop-c)] [&_em]:[-webkit-text-stroke-width:0px] [&_em]:[text-shadow:none] [&_em]:opacity-100">
               {title}
             </h2>
             {lead && (

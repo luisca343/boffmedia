@@ -192,6 +192,10 @@
     },
     "landing": {
       "marquee": {
+        "brand": "BoffMedia",
+        "wingull": "Pixelmon Wingull 2",
+        "smartrotom": "SmartRotom",
+        "battlesim": "BattleSim",
         "tournaments": "Torneos",
         "giveaways": "Sorteos",
         "community": "Comunidad"
@@ -235,37 +239,17 @@
       "tools": {
         "title": "Caja de <em>herramientas</em>",
         "lead": "Calculadoras, simuladores y trackers hechos por y para la comunidad. Afina antes de cada combate.",
-        "modulesActive": "{count} destacadas",
         "ctaOpen": "Abrir la caja",
         "utilitiesActive": "{count} utilidades activas",
-        "battlesim": {
-          "n": "BattleSim",
-          "d": "Simulador de combates dobles VGC con daño previsto."
-        },
-        "damageCalc": {
-          "n": "Calculadora de daño",
-          "d": "Rangos VGC y singles al instante, con enlaces."
-        },
-        "tracker": {
-          "n": "VGC Tracker",
-          "d": "Registra partidas y analiza tu rendimiento."
-        },
-        "metaAnalysis": {
-          "n": "Análisis de Meta",
-          "d": "Uso, tendencias y detalle por especie del meta VGC."
-        },
-        "steamKeys": {
-          "n": "Claves de Steam",
-          "d": "Catálogo de claves para sorteos y entregas."
-        },
-        "tcgPocket": {
-          "n": "TCG Pocket",
-          "d": "Colección, sobres y combates del TCG Pocket."
-        }
+        "groupCount": "{count, plural, one {# herramienta} other {# herramientas}}",
+        "groupOther": "Otras utilidades",
+        "headline": "Destacada",
+        "open": "Abrir",
+        "seeAll": "Ver las {count}"
       },
       "smartrotom": {
         "title": "Smart<em>Rotom</em>",
-        "lead": "Tu smartphone del juego, también en el navegador. Pokédex, mapas, economía y mensajes sincronizados en vivo con tu partida.",
+        "lead": "El smartphone de Wingull 2. Lo abres en la partida o en el navegador y ves lo mismo.",
         "demoAriaLabel": "Demo de SmartRotom",
         "featMultiplatform": "Multiplataforma",
         "featPokedex": "Pokédex viva",
@@ -291,8 +275,12 @@
         "tba": "Por anunciar",
         "loadingShort": "Consultando…",
         "unavailableShort": "Sin conexión",
-        "topRanking": "Top de la clasificación",
-        "points": "{count} pts"
+        "points": "{count} pts",
+        "rankingTitle": "Clasificación global",
+        "rankingViewAll": "Ver completa",
+        "rankingEmpty": "Aún no hay puntos. Los primeros llegan con el próximo torneo.",
+        "rankingError": "No pudimos cargar la clasificación.",
+        "rankingEmptyCta": "Ver torneos"
       },
       "juegos": {
         "title": "Elige tu <em>partida</em>",
@@ -338,22 +326,27 @@
         "feedJoin": "{actor} se unió a {name}",
         "places": {
           "forum": {
-            "n": "Foro",
-            "d": "Dudas, guías y debate."
+            "n": "Foro"
           },
           "raffles": {
-            "n": "Sorteos",
-            "d": "Participa y consulta ganadores."
+            "n": "Sorteos"
           },
           "achievements": {
-            "n": "Logros",
-            "d": "Medallas por jugar y competir."
+            "n": "Logros"
           },
           "calendar": {
-            "n": "Calendario",
-            "d": "Todo lo que viene, por fecha."
+            "n": "Calendario"
           }
-        }
+        },
+        "eventsTitle": "Próximos eventos",
+        "eventsEmpty": "No hay eventos programados todavía. Mira el calendario o entra al Discord para enterarte antes.",
+        "eventsError": "No pudimos cargar los eventos.",
+        "placesLabel": "Lugares de la comunidad",
+        "eventsCalendar": "Ver calendario",
+        "activityTitle": "Actividad reciente",
+        "activityEmpty": "Todavía no hay actividad reciente. Crea tu cuenta y sé el primero en aparecer aquí.",
+        "activityError": "No pudimos cargar la actividad reciente.",
+        "activityCta": "Ir a la comunidad"
       },
       "meta": {
         "titleStart": "Únete a la",
@@ -363,6 +356,10 @@
         "ctaDiscord": "Entrar al Discord",
         "appPrompt": "¿Juegas en nuestros servidores?",
         "appLink": "Descarga la app"
+      },
+      "stage": {
+        "loading": "Cargando…",
+        "retry": "Reintentar"
       }
     },
     "topbar": {

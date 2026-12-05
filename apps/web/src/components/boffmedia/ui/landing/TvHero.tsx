@@ -147,7 +147,7 @@ export function TvHero({ lvl, density }: { lvl: number; density: number }) {
           />
           <i className={cn(BEAMS, "left-[calc(50%_-_360px)] top-[calc(50%_-_360px)] h-[45rem] w-[45rem]")} aria-hidden="true" />
           <i
-            className="absolute left-[calc(50%_-_270px)] top-[calc(50%_-_270px)] h-[33.75rem] w-[33.75rem] rounded-full border border-dashed border-line-2 opacity-70 animate-[lv4-spin_90s_linear_infinite] [.no-motion_&]:animate-none"
+            className="absolute left-[calc(50%_-_270px)] top-[calc(50%_-_270px)] h-[33.75rem] w-[33.75rem] rounded-full border border-dashed border-line-2 opacity-70 animate-[lv4-spin_90s_linear_infinite] [.no-motion_&]:animate-none motion-reduce:animate-none"
             aria-hidden="true"
           />
           <img width={400} height={400} className="tv-hero-logo relative z-[2] h-auto w-[min(100%,31.25rem)] max-[980px]:w-[min(80%,22.5rem)] max-[640px]:w-[min(42%,9.5rem)] [filter:drop-shadow(0_26px_44px_rgba(0,0,0,0.55))_drop-shadow(0_0_56px_rgba(255,92,10,0.30))] [[data-theme=light]_&]:[filter:drop-shadow(0_22px_38px_rgba(20,23,28,0.28))_drop-shadow(0_0_46px_rgba(240,78,0,0.22))] [@media(pointer:fine)_and_(prefers-reduced-motion:no-preference)]:will-change-transform [@media(pointer:fine)_and_(prefers-reduced-motion:no-preference)]:[transform:perspective(950px)_rotateY(calc(var(--mx,0)*9deg))_rotateX(calc(var(--my,0)*-7deg))] opacity-[0.67]" src={staticAsset(ASSET.boffmedia.brand, 'boff-logo.webp')} alt="" aria-hidden="true" />
@@ -155,7 +155,7 @@ export function TvHero({ lvl, density }: { lvl: number; density: number }) {
           {/* Same claim as the community tile, in words — so it lives or dies by
               the same floor. Absolutely positioned, so hiding it shifts nothing. */}
           {showUsers && (
-            <div className="absolute left-[-6%] top-[12%] z-[3] inline-flex items-center gap-2 border border-solid border-line-2 border-l-[3px] border-l-accent px-3 py-2 font-mono text-10 font-semibold uppercase leading-none tracking-caps text-[#f2f4f8] [background:rgba(0,0,0,0.82)] cut-tag cut-tag-edge [--cut-line:var(--line-2)] [--cut-tag:7px] animate-[tv-bob_5s_ease-in-out_infinite] [.no-motion_&]:animate-none [[data-theme=light]_&]:[background:rgba(16,19,24,0.9)] max-[980px]:left-0">
+            <div className="absolute left-[-6%] top-[12%] z-[3] inline-flex items-center gap-2 border border-solid border-line-2 border-l-[3px] border-l-accent px-3 py-2 font-mono text-10 font-semibold uppercase leading-none tracking-caps text-[#f2f4f8] [background:rgba(0,0,0,0.82)] cut-tag cut-tag-edge [--cut-line:var(--line-2)] [--cut-tag:7px] animate-[tv-bob_5s_ease-in-out_infinite] [.no-motion_&]:animate-none motion-reduce:animate-none [[data-theme=light]_&]:[background:rgba(16,19,24,0.9)] max-[980px]:left-0">
               <i className="h-1.5 w-1.5 rounded-full bg-ok animate-[lv4-blink_1.6s_infinite] motion-reduce:animate-none" />
               {t("tagActive")}
             </div>
@@ -170,7 +170,7 @@ export function TvHero({ lvl, density }: { lvl: number; density: number }) {
         <span>{t("scrollCta")}</span>
         <i
           aria-hidden="true"
-          className="relative block h-[7.5rem] w-[3px] shadow-[0_0_18px_rgba(255,92,10,0.65)] [background:linear-gradient(rgba(255,92,10,0),var(--accent)_55%,var(--accent))] before:absolute before:bottom-[-3px] before:left-1/2 before:h-[1.875rem] before:w-[1.875rem] before:-translate-x-1/2 before:rounded-full before:blur-[2px] before:content-[''] before:[background:radial-gradient(circle,rgba(255,92,10,0.6),transparent_70%)] after:absolute after:left-[-1.5px] after:top-0 after:h-4 after:w-1.5 after:rounded-[3px] after:bg-white after:shadow-[0_0_14px_var(--accent)] after:content-[''] after:animate-[tv-drop_1.9s_ease-in-out_infinite] [.no-motion_&]:after:animate-none"
+          className="relative block h-[7.5rem] w-[3px] shadow-[0_0_18px_rgba(255,92,10,0.65)] [background:linear-gradient(rgba(255,92,10,0),var(--accent)_55%,var(--accent))] before:absolute before:bottom-[-3px] before:left-1/2 before:h-[1.875rem] before:w-[1.875rem] before:-translate-x-1/2 before:rounded-full before:blur-[2px] before:content-[''] before:[background:radial-gradient(circle,rgba(255,92,10,0.6),transparent_70%)] after:absolute after:left-[-1.5px] after:top-0 after:h-4 after:w-1.5 after:rounded-[3px] after:bg-white after:shadow-[0_0_14px_var(--accent)] after:content-[''] after:animate-[tv-drop_1.9s_ease-in-out_infinite] [.no-motion_&]:after:animate-none motion-reduce:after:animate-none"
         />
       </button>
     </section>

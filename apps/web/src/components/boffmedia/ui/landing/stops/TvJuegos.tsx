@@ -108,7 +108,7 @@ export function TvJuegos() {
               {i + 1}
             </span>
             <span className="flex min-w-0 flex-col gap-1">
-              <b className="font-display text-16 font-bold uppercase leading-tight tracking-text text-txt">
+              <h3 className="m-0 font-display text-16 font-bold uppercase leading-tight tracking-text text-txt">
                 {step === "download" ? (
                   <Link href="/app" className="text-txt underline decoration-[rgba(var(--zr),var(--zg),var(--zb),0.7)] underline-offset-4 hover:decoration-current">
                     {t(`steps.${step}.title`)}
@@ -116,7 +116,7 @@ export function TvJuegos() {
                 ) : (
                   t(`steps.${step}.title`)
                 )}
-              </b>
+              </h3>
               <span className="font-body text-13 leading-[1.45] text-txt-muted">{t(`steps.${step}.lead`)}</span>
             </span>
           </li>

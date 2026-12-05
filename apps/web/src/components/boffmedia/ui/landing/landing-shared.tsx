@@ -45,7 +45,7 @@ export const LINE_INNER =
 
 /* rotating light beams (lv4-beams) */
 export const BEAMS =
-  "absolute rounded-full blur-[8px] will-change-transform animate-[lv4-spin_70s_linear_infinite] [.no-motion_&]:animate-none [[data-theme=light]_&]:opacity-50 [background:conic-gradient(from_210deg_at_50%_50%,transparent,rgba(255,122,51,0.15),transparent_30%,transparent_60%,rgba(255,178,36,0.11),transparent_80%)]"
+  "absolute rounded-full blur-[8px] will-change-transform animate-[lv4-spin_70s_linear_infinite] [.no-motion_&]:animate-none motion-reduce:animate-none [[data-theme=light]_&]:opacity-50 [background:conic-gradient(from_210deg_at_50%_50%,transparent,rgba(255,122,51,0.15),transparent_30%,transparent_60%,rgba(255,178,36,0.11),transparent_80%)]"
 
 export const CTA_ROW = "mt-[1.375rem] flex flex-wrap items-center gap-3.5"
 export const CTA_MONO = "font-mono text-11 font-semibold uppercase leading-none tracking-caps text-txt-dim"
@@ -67,7 +67,9 @@ export function Grain() {
 
 export const tvGoTo = (id: string) => {
   const el = document.getElementById(id)
-  if (el) window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - 70, behavior: "smooth" })
+  if (!el) return
+  const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches
+  window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - 70, behavior: reduce ? "auto" : "smooth" })
 }
 
 export function TvCountdown({ to, compact }: { to: number; compact?: boolean }) {
@@ -91,7 +93,7 @@ export function TvCountdown({ to, compact }: { to: number; compact?: boolean }) 
           key={p.l}
           className={cn(
             "relative border border-solid border-line text-center before:absolute before:left-0 before:right-0 before:top-0 before:h-[var(--bar,0px)] before:bg-accent before:content-['']",
-            compact ? "min-w-[3rem] bg-[#0d1015] px-1.5 pb-1.5 pt-2" : "min-w-[4.125rem] bg-panel px-2.5 pb-2.5 pt-3",
+            compact ? "min-w-[3rem] bg-base-2 px-1.5 pb-1.5 pt-2" : "min-w-[4.125rem] bg-panel px-2.5 pb-2.5 pt-3",
           )}
         >
           <span

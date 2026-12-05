@@ -1,7 +1,38 @@
 "use client"
 
 import * as React from "react"
+import { useGetEvents } from "@/hooks/events/useGetEvents"
 import { TV3_STOPS, TV3_ZONES } from "./landing-data"
+
+export interface LandingEvent {
+  id: number
+  title: string
+  gameName: string | null
+  startsAt: number
+}
+
+/**
+ * Public events that have not started yet, soonest first. Shared by the
+ * tournament panel (next event) and the community panel (upcoming list), so
+ * both read one query.
+ */
+export function useLandingEvents() {
+  const { events, error, isLoading, refetch } = useGetEvents({ status: "upcoming", type: "event" })
+  const upcoming = React.useMemo<LandingEvent[]>(() => {
+    const now = Date.now()
+    return events
+      .filter((event) => event.visibility === "public" && event.startDate)
+      .map((event) => ({
+        id: event.id,
+        title: event.title,
+        gameName: event.gameName ?? null,
+        startsAt: Date.parse(event.startDate ?? ""),
+      }))
+      .filter((event) => event.startsAt > now)
+      .sort((a, b) => a.startsAt - b.startsAt)
+  }, [events])
+  return { upcoming, error, isLoading, refetch }
+}
 
 /* Mouse parallax — exposes smoothed --mx/--my on the element. */
 export function useTvMouseVar(ref: React.RefObject<HTMLElement | null>) {
@@ -103,12 +134,30 @@ export function useJourney(rootRef: React.RefObject<HTMLElement | null>, setStop
         const doc = document.documentElement
         const max = doc.scrollHeight - window.innerHeight
         const p = max > 0 ? clamp((window.scrollY || 0) / max, 0, 1) : 0
-        const segs = TV3_ZONES.length - 1
-        const f = p * segs
-        const i = Math.min(segs - 1, Math.floor(f))
-        const tt = f - i
+        /* Zone colour follows the stops themselves, not page progress: stops
+           differ a lot in height, so an even split put the wrong colour on
+           most of them. Interpolate between the two stop centres around the
+           viewport middle. */
+        const vm = window.innerHeight * 0.5
+        const centres = TV3_STOPS.map((sp) => {
+          const el = document.getElementById(sp.id)
+          if (!el) return null
+          const r = el.getBoundingClientRect()
+          return r.top + r.height / 2
+        })
+        let i = 0
+        let tt = 0
+        for (let k = 0; k < centres.length - 1; k++) {
+          const a = centres[k]
+          const b = centres[k + 1]
+          if (a == null || b == null) continue
+          if (vm >= a) {
+            i = k
+            tt = b > a ? clamp((vm - a) / (b - a), 0, 1) : 0
+          }
+        }
         const c0 = TV3_ZONES[i]
-        const c1 = TV3_ZONES[i + 1]
+        const c1 = TV3_ZONES[Math.min(i + 1, TV3_ZONES.length - 1)]
         root.style.setProperty("--zr", String(Math.round(lerp(c0[0], c1[0], tt))))
         root.style.setProperty("--zg", String(Math.round(lerp(c0[1], c1[1], tt))))
         root.style.setProperty("--zb", String(Math.round(lerp(c0[2], c1[2], tt))))

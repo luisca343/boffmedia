@@ -291,17 +291,23 @@ export function FxParticles({ density = 90, className }: { density?: number; cla
 export function FxCursor({
   scope = "main",
   hot = "a,button,[data-btn],[data-glare]",
+  onReady,
 }: {
   scope?: string
   hot?: string
+  /** Fires once the reticle is live. The host hides the native cursor only after this. */
+  onReady?: () => void
 }) {
   const ref = React.useRef<HTMLDivElement>(null)
+  const onReadyRef = React.useRef(onReady)
+  onReadyRef.current = onReady
   React.useEffect(() => {
     const cur = ref.current
     if (!cur) return
     const fine = window.matchMedia("(pointer: fine)").matches
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches
     if (!fine || reduce) return
+    onReadyRef.current?.()
     const dot = cur.querySelector<HTMLElement>(".d")
     const ring = cur.querySelector<HTMLElement>(".r")
     let cx = -100

@@ -192,6 +192,10 @@
     },
     "landing": {
       "marquee": {
+        "brand": "BoffMedia",
+        "wingull": "Pixelmon Wingull 2",
+        "smartrotom": "SmartRotom",
+        "battlesim": "BattleSim",
         "tournaments": "Tournaments",
         "giveaways": "Giveaways",
         "community": "Community"
@@ -235,37 +239,17 @@
       "tools": {
         "title": "The <em>toolbox</em>",
         "lead": "Calculators, simulators and trackers built by and for the community. Fine-tune before every match.",
-        "modulesActive": "{count} featured",
         "ctaOpen": "Open the toolbox",
         "utilitiesActive": "{count} active utilities",
-        "battlesim": {
-          "n": "BattleSim",
-          "d": "VGC doubles battle simulator with expected damage."
-        },
-        "damageCalc": {
-          "n": "Damage Calculator",
-          "d": "VGC and singles ranges instantly, with links."
-        },
-        "tracker": {
-          "n": "VGC Tracker",
-          "d": "Log matches and analyze your performance."
-        },
-        "metaAnalysis": {
-          "n": "Meta Analysis",
-          "d": "Usage, trends and species detail for the VGC meta."
-        },
-        "steamKeys": {
-          "n": "Steam Keys",
-          "d": "Key catalog for giveaways and deliveries."
-        },
-        "tcgPocket": {
-          "n": "TCG Pocket",
-          "d": "Collection, packs and TCG Pocket battles."
-        }
+        "groupCount": "{count, plural, one {# tool} other {# tools}}",
+        "groupOther": "Other utilities",
+        "headline": "Featured",
+        "open": "Open",
+        "seeAll": "See all {count}"
       },
       "smartrotom": {
         "title": "Smart<em>Rotom</em>",
-        "lead": "Your in-game smartphone, now in the browser too. Pokédex, maps, economy and messages synced live with your game.",
+        "lead": "The smartphone of Wingull 2. Open it in the game or in the browser and see the same thing.",
         "demoAriaLabel": "SmartRotom demo",
         "featMultiplatform": "Multiplatform",
         "featPokedex": "Live Pokédex",
@@ -291,8 +275,12 @@
         "tba": "To be announced",
         "loadingShort": "Checking…",
         "unavailableShort": "Offline",
-        "topRanking": "Top of the ranking",
-        "points": "{count} pts"
+        "points": "{count} pts",
+        "rankingTitle": "Global ranking",
+        "rankingViewAll": "View full",
+        "rankingEmpty": "No points yet. The first ones come with the next tournament.",
+        "rankingError": "We could not load the ranking.",
+        "rankingEmptyCta": "View tournaments"
       },
       "juegos": {
         "title": "Choose your <em>server</em>",
@@ -338,22 +326,27 @@
         "feedJoin": "{actor} joined {name}",
         "places": {
           "forum": {
-            "n": "Forum",
-            "d": "Questions, guides and debate."
+            "n": "Forum"
           },
           "raffles": {
-            "n": "Giveaways",
-            "d": "Enter and check the winners."
+            "n": "Giveaways"
           },
           "achievements": {
-            "n": "Achievements",
-            "d": "Medals for playing and competing."
+            "n": "Achievements"
           },
           "calendar": {
-            "n": "Calendar",
-            "d": "Everything coming up, by date."
+            "n": "Calendar"
           }
-        }
+        },
+        "eventsTitle": "Upcoming events",
+        "eventsEmpty": "No upcoming events yet. Check the calendar or join Discord to hear first.",
+        "eventsError": "We could not load the events.",
+        "placesLabel": "Community places",
+        "eventsCalendar": "View calendar",
+        "activityTitle": "Recent activity",
+        "activityEmpty": "No recent activity yet. Create an account and be the first to appear here.",
+        "activityError": "We could not load recent activity.",
+        "activityCta": "Go to the community"
       },
       "meta": {
         "titleStart": "Join the",
@@ -363,6 +356,10 @@
         "ctaDiscord": "Join Discord",
         "appPrompt": "Playing on our servers?",
         "appLink": "Get the app"
+      },
+      "stage": {
+        "loading": "Loading…",
+        "retry": "Try again"
       }
     },
     "topbar": {
