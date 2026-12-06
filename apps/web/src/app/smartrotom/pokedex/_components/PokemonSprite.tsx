@@ -186,7 +186,7 @@ export function PokemonNameElement({
     })
   }, [getPokemonByDex, id, setPokemon]) // Added setPokemon to dependencies
 
-  return <span className="text-xs text-white text-center">{hide ? '???' : getPokemonNameFromIdAndForm(id, form, pokemon)}</span>
+  return <span className="text-xs text-pk-surface-50 text-center">{hide ? '???' : getPokemonNameFromIdAndForm(id, form, pokemon)}</span>
 }
 
 export function ItemSprite({ name, width = 100, height = 100 }: { name: string; width?: number; height?: number }) {

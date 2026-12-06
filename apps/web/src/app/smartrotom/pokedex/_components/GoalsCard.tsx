@@ -3,6 +3,7 @@
 import { useMemo, useRef, useState, type CSSProperties } from "react"
 import { useTranslations } from "next-intl"
 import { Check, X } from "@boffmedia/ui"
+import { Button, IconButton } from "./ui"
 import type { DexBreakdown } from "../_hooks/useDexBreakdown"
 import { useGoals } from "../_hooks/useGoals"
 import { DEFAULT_GOALS, MAX_GOALS, goalPresets, type GoalContext, type GoalPreset, type GoalProgress } from "../_utils/goalPresets"
@@ -89,15 +90,9 @@ export function GoalsCard({
         <h2 id="dex-goals-title" className="m-0 font-pk-display text-[0.9375rem] font-bold tracking-tight text-pk-surface-50">
           {t("goals_title")}
         </h2>
-        <button
-          type="button"
-          onClick={open}
-          disabled={!breakdown}
-          aria-haspopup="dialog"
-          className="dex-link dex-focus rounded px-1 text-xs disabled:cursor-not-allowed disabled:opacity-50"
-        >
+        <Button variant="ghost" size="sm" onClick={open} disabled={!breakdown} aria-haspopup="dialog">
           {t("goals_edit")}
-        </button>
+        </Button>
       </div>
 
       {!breakdown ? (
@@ -136,9 +131,9 @@ export function GoalsCard({
                 {t("home.goals.dialogDesc", { max: MAX_GOALS })}
               </p>
             </div>
-            <button type="button" onClick={close} aria-label={t("home.goals.close")} className="dex-icon-btn dex-focus shrink-0">
+            <IconButton onClick={close} aria-label={t("home.goals.close")} className="shrink-0">
               <X className="h-4 w-4" />
-            </button>
+            </IconButton>
           </div>
 
           <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-5">
@@ -194,15 +189,15 @@ export function GoalsCard({
               {t("home.goals.selectedCount", { count: draft.length, max: MAX_GOALS })}
             </span>
             <div className="flex gap-2">
-              <button type="button" onClick={() => setDraft([...DEFAULT_GOALS])} className="dex-btn-ghost dex-focus">
+              <Button variant="neutral" onClick={() => setDraft([...DEFAULT_GOALS])}>
                 {t("home.goals.reset")}
-              </button>
-              <button type="button" onClick={close} className="dex-btn-ghost dex-focus">
+              </Button>
+              <Button variant="neutral" onClick={close}>
                 {t("home.goals.cancel")}
-              </button>
-              <button type="button" onClick={save} className="dex-btn-primary dex-focus">
+              </Button>
+              <Button variant="accent" onClick={save}>
                 {t("home.goals.save")}
-              </button>
+              </Button>
             </div>
           </div>
         </div>

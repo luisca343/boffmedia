@@ -345,6 +345,11 @@ const config: Config = {
           // surfaces
           bg: "rgb(var(--sb-bg) / <alpha-value>)",
           "bg-grid": "rgb(var(--sb-bg-grid) / <alpha-value>)",
+          // keyboard focus outline colour (>= 3:1 on bg + surfaces, per theme)
+          focus: "rgb(var(--sb-focus-line) / <alpha-value>)",
+          // toast: dark card in light, light card in dark (>= 4.5:1 both)
+          "toast-bg": "rgb(var(--sb-toast-bg) / <alpha-value>)",
+          "toast-fg": "rgb(var(--sb-toast-fg) / <alpha-value>)",
           surface: "rgb(var(--sb-surface) / <alpha-value>)",
           "surface-2": "rgb(var(--sb-surface-2) / <alpha-value>)",
           "surface-3": "rgb(var(--sb-surface-3) / <alpha-value>)",
@@ -378,6 +383,15 @@ const config: Config = {
           fee: "rgb(var(--sb-fee) / <alpha-value>)",
           subscription: "rgb(var(--sb-subscription) / <alpha-value>)",
           other: "rgb(var(--sb-other) / <alpha-value>)",
+          // category LABEL inks, per theme: >= 4.6 on the 10% chip tint over every surface
+          "league-ink": "rgb(var(--sb-league-ink) / <alpha-value>)",
+          "shop-ink": "rgb(var(--sb-shop-ink) / <alpha-value>)",
+          "heal-ink": "rgb(var(--sb-heal-ink) / <alpha-value>)",
+          "transfer-ink": "rgb(var(--sb-transfer-ink) / <alpha-value>)",
+          "reward-ink": "rgb(var(--sb-reward-ink) / <alpha-value>)",
+          "fee-ink": "rgb(var(--sb-fee-ink) / <alpha-value>)",
+          "subscription-ink": "rgb(var(--sb-subscription-ink) / <alpha-value>)",
+          "other-ink": "rgb(var(--sb-other-ink) / <alpha-value>)",
         },
 
         // ════════════════════════════════════════════════════════════════════
@@ -416,12 +430,19 @@ const config: Config = {
           accent: "rgb(var(--ca-accent) / <alpha-value>)",
           "on-accent": "rgb(var(--ca-on-accent) / <alpha-value>)",
           "accent-soft": "var(--ca-accent-soft)",
+          // deeper fill for primary buttons: white label >= 4.7:1 on all 8 accents
+          "accent-deep": "var(--ca-accent-deep)",
+          // keyboard focus outline colour, derived from the accent (>= 3:1 on panel/header/wallpaper)
+          focus: "var(--ca-focus)",
           // status
           online: "rgb(var(--ca-online) / <alpha-value>)",
           "tick-read": "rgb(var(--ca-tick-read) / <alpha-value>)",
           highlight: "rgb(var(--ca-highlight) / <alpha-value>)",
           info: "rgb(var(--ca-info) / <alpha-value>)",
           error: "rgb(var(--ca-error) / <alpha-value>)",
+          "bad-ink": "rgb(var(--ca-bad-ink) / <alpha-value>)",
+          // Secondary text (timestamps, placeholders, hints): >= 4.6 on every surface per theme.
+          meta: "rgb(var(--ca-meta) / <alpha-value>)",
           warning: "rgb(var(--ca-warning) / <alpha-value>)",
         },
 
@@ -473,9 +494,10 @@ const config: Config = {
           accent: "rgb(var(--nt-accent) / <alpha-value>)",
           "accent-fg": "rgb(var(--nt-accent-fg) / <alpha-value>)",
           "on-accent": "rgb(var(--nt-on-accent) / <alpha-value>)",
-          success: "rgb(var(--nt-c-success) / <alpha-value>)",
-          warning: "rgb(var(--nt-c-warning) / <alpha-value>)",
-          error: "rgb(var(--nt-c-error) / <alpha-value>)",
+          ok: "rgb(var(--nt-c-success) / <alpha-value>)",
+          warn: "rgb(var(--nt-c-warning) / <alpha-value>)",
+          bad: "rgb(var(--nt-c-error) / <alpha-value>)",
+          info: "rgb(var(--nt-c-info) / <alpha-value>)",
         },
 
         // ── Taxi (SmartRotom) · "Teras Transit" ─────────────────────────────
@@ -514,11 +536,28 @@ const config: Config = {
           "accent-glow": "var(--tx-accent-glow)",
           "on-accent": "rgb(var(--tx-on-accent) / <alpha-value>)",
           money: "rgb(var(--tx-money) / <alpha-value>)",
-          // status
+          // status — ok/no are the original pair; warn/info are new, and bad aliases no
           ok: "rgb(var(--tx-ok) / <alpha-value>)",
           "ok-soft": "var(--tx-ok-soft)",
+          "ok-ink": "rgb(var(--tx-ok-ink) / <alpha-value>)",
           no: "rgb(var(--tx-no) / <alpha-value>)",
           "no-soft": "var(--tx-no-soft)",
+          bad: "rgb(var(--tx-no) / <alpha-value>)",
+          "bad-soft": "var(--tx-no-soft)",
+          warn: "rgb(var(--tx-warn) / <alpha-value>)",
+          "warn-soft": "var(--tx-warn-soft)",
+          info: "rgb(var(--tx-info) / <alpha-value>)",
+          "info-soft": "var(--tx-info-soft)",
+          // Ink ON a toast fill (the toast kinds), replacing the hard-coded #042a1c.
+          "toast-ink": "rgb(var(--tx-toast-ink) / <alpha-value>)",
+          // Blue as TEXT (RegionTag, StatBox icons). blue-ink above stays the fill ink.
+          "blue-text": "rgb(var(--tx-blue-text) / <alpha-value>)",
+          // Event-type inks (per theme; text on a 16% tint of the same colour).
+          "ev-gym": "rgb(var(--tx-ev-gym) / <alpha-value>)",
+          "ev-market": "rgb(var(--tx-ev-market) / <alpha-value>)",
+          "ev-raid": "rgb(var(--tx-ev-raid) / <alpha-value>)",
+          "ev-social": "rgb(var(--tx-ev-social) / <alpha-value>)",
+          "ev-boss": "rgb(var(--tx-ev-boss) / <alpha-value>)",
           // map pin chrome (a pin sits on the field, not on a surface)
           "pin-bg": "var(--tx-pin-bg)",
           "pin-ink": "rgb(var(--tx-pin-ink) / <alpha-value>)",
@@ -734,6 +773,20 @@ const config: Config = {
           ok:   "var(--sr-ok)",
           warn: "var(--sr-warn)",
           bad:  "var(--sr-bad)",
+          info: "var(--sr-info)",
+          neutral: "var(--sr-neutral)",
+          focus: "var(--sr-focus)",
+          // Tone tints: soft bg + readable ink (>=4.5:1). `bg-sr-ok-soft text-sr-ok-ink`.
+          "ok-soft":      "var(--sr-ok-soft)",
+          "ok-ink":       "var(--sr-ok-ink)",
+          "warn-soft":    "var(--sr-warn-soft)",
+          "warn-ink":     "var(--sr-warn-ink)",
+          "bad-soft":     "var(--sr-bad-soft)",
+          "bad-ink":      "var(--sr-bad-ink)",
+          "info-soft":    "var(--sr-info-soft)",
+          "info-ink":     "var(--sr-info-ink)",
+          "neutral-soft": "var(--sr-neutral-soft)",
+          "neutral-ink":  "var(--sr-neutral-ink)",
         },
         // ════════════════════════════════════════════════════════════════════
         // POKÉDEX (SmartRotom) — dark/gaming palette. Values ported 1:1 from the
@@ -766,6 +819,8 @@ const config: Config = {
             800: "#18212f", 900: "#0c1321", 950: "#030609",
           },
           success: "#10b981", warning: "#f59e0b", error: "#ef4444",
+          // Shiny sparkle / text colour (was a raw #f0abfc in screens).
+          shiny: "#f0abfc",
         },
 
         // ════════════════════════════════════════════════════════════════════
@@ -826,7 +881,11 @@ const config: Config = {
           magenta: {
             DEFAULT: "rgb(var(--ar-magenta) / <alpha-value>)",
             2:       "rgb(var(--ar-magenta-2) / <alpha-value>)",
+            // Bottom gradient stop of the accent button fill (dark ink >= 4.5 here).
+            3:       "rgb(var(--ar-magenta-3) / <alpha-value>)",
           },
+          // Dark ink used on every accent/bad fill (dark ink >= 4.5 at every stop).
+          "on-accent": "rgb(var(--ar-on-accent) / <alpha-value>)",
           cyan: {
             DEFAULT: "rgb(var(--ar-cyan) / <alpha-value>)",
             2:       "rgb(var(--ar-cyan-2) / <alpha-value>)",
@@ -837,7 +896,10 @@ const config: Config = {
           },
           amber:  "rgb(var(--ar-amber) / <alpha-value>)",
           lime:   "rgb(var(--ar-lime) / <alpha-value>)",
-          danger: "rgb(var(--ar-danger) / <alpha-value>)",
+          danger: {
+            DEFAULT: "rgb(var(--ar-danger) / <alpha-value>)",
+            3:       "rgb(var(--ar-danger-3) / <alpha-value>)",
+          },
           line:          "var(--ar-line)",
           "line-strong": "var(--ar-line-strong)",
           panel:         "var(--ar-panel)",
@@ -867,6 +929,9 @@ const config: Config = {
           accent: {
             DEFAULT: "rgb(var(--pc-accent) / <alpha-value>)",
             strong:  "rgb(var(--pc-accent-strong) / <alpha-value>)",
+            // Primary button fill: white label >= 4.6:1 (bg-gradient-to-b from-pc-accent-deep to-pc-accent-deep-2)
+            deep:    "rgb(var(--pc-accent-deep) / <alpha-value>)",
+            "deep-2": "rgb(var(--pc-accent-deep-2) / <alpha-value>)",
           },
           cyan:   "rgb(var(--pc-cyan) / <alpha-value>)",
           violet: "rgb(var(--pc-violet) / <alpha-value>)",
@@ -874,6 +939,12 @@ const config: Config = {
           amber:  "rgb(var(--pc-amber) / <alpha-value>)",
           rose:   "rgb(var(--pc-rose) / <alpha-value>)",
           gold:   "rgb(var(--pc-gold) / <alpha-value>)",
+          // Grammar tone names (accent|ok|warn|bad|info|neutral) over the role hues, so screens name
+          // the meaning, not the colour: ok = green, warn = amber, bad = rose, info = violet.
+          ok:     "rgb(var(--pc-green) / <alpha-value>)",
+          warn:   "rgb(var(--pc-amber) / <alpha-value>)",
+          bad:    "rgb(var(--pc-rose) / <alpha-value>)",
+          info:   "rgb(var(--pc-violet) / <alpha-value>)",
           line:          "var(--pc-line)",
           "line-strong": "var(--pc-line-strong)",
           panel:         "var(--pc-panel)",
@@ -918,10 +989,20 @@ const config: Config = {
             2: "rgb(var(--ms-gold-2) / <alpha-value>)",
             3: "rgb(var(--ms-gold-3) / <alpha-value>)",
             4: "rgb(var(--ms-gold-4) / <alpha-value>)",
+            // Gold as text (>= 4.5 on paper-2/3); use instead of gold-3 for text.
+            ink:  "rgb(var(--ms-gold-ink) / <alpha-value>)",
+            // Bottom stop of gold gradients: from-ms-gold-2 to-ms-gold-fill, with text-[#1e120a].
+            fill: "rgb(var(--ms-gold-fill) / <alpha-value>)",
           },
+          // Current-tab text colour on the red-wax estandarte is `seal-tab-ink` above.
           seal: {
             active:    "rgb(var(--ms-seal-active) / <alpha-value>)",
             available: "rgb(var(--ms-seal-available) / <alpha-value>)",
+            // Text inks for seal-status labels (>= 4.5 on paper).
+            "active-ink":    "rgb(var(--ms-seal-active-ink) / <alpha-value>)",
+            "available-ink": "rgb(var(--ms-seal-available-ink) / <alpha-value>)",
+            // Text on the red-wax estandarte tab.
+            "tab-ink":       "rgb(var(--ms-seal-tab-ink) / <alpha-value>)",
             completed: "rgb(var(--ms-seal-completed) / <alpha-value>)",
             failed:    "rgb(var(--ms-seal-failed) / <alpha-value>)",
             locked:    "rgb(var(--ms-seal-locked) / <alpha-value>)",
@@ -958,6 +1039,8 @@ const config: Config = {
           pink: {
             DEFAULT: "rgb(var(--ft-pink) / <alpha-value>)",
             soft:    "rgb(var(--ft-pink-soft) / <alpha-value>)",
+            // Pink as TEXT (eyebrows, field labels, links).
+            ink:     "rgb(var(--ft-pink-ink) / <alpha-value>)",
           },
           yellow: {
             DEFAULT: "rgb(var(--ft-yellow) / <alpha-value>)",
@@ -974,9 +1057,15 @@ const config: Config = {
           purple: {
             DEFAULT: "rgb(var(--ft-purple) / <alpha-value>)",
             soft:    "rgb(var(--ft-purple-soft) / <alpha-value>)",
+            ink:     "rgb(var(--ft-purple-ink) / <alpha-value>)",
           },
           lime:  "rgb(var(--ft-lime) / <alpha-value>)",
-          red:   "rgb(var(--ft-red) / <alpha-value>)",
+          red: {
+            DEFAULT: "rgb(var(--ft-red) / <alpha-value>)",
+            ink:     "rgb(var(--ft-red-ink) / <alpha-value>)",
+          },
+          bad:         "rgb(var(--ft-bad) / <alpha-value>)",
+          placeholder: "rgb(var(--ft-placeholder) / <alpha-value>)",
         },
         // ════════════════════════════════════════════════════════════════════
         // GOBIERNO DE TERAS (SmartRotom) — `gt-*`. A civic institution printed
@@ -1022,8 +1111,13 @@ const config: Config = {
           gold: {
             DEFAULT: "rgb(var(--gt-gold) / <alpha-value>)",
             600:     "rgb(var(--gt-gold-600) / <alpha-value>)",
+            // Fill for white labels (gold itself is 3.48:1 with white). 700 at rest, 800 on hover.
+            700:     "rgb(var(--gt-gold-700) / <alpha-value>)",
+            800:     "rgb(var(--gt-gold-800) / <alpha-value>)",
             300:     "rgb(var(--gt-gold-300) / <alpha-value>)",
             tint:    "rgb(var(--gt-gold-tint) / <alpha-value>)",
+            // Gold as TEXT on paper and its tint.
+            ink:     "rgb(var(--gt-gold-ink) / <alpha-value>)",
           },
           // The accent follows `data-accent`; everything else here does not.
           accent: {
@@ -1039,10 +1133,22 @@ const config: Config = {
             poblacion: "rgb(var(--gt-dep-poblacion) / <alpha-value>)",
             gobierno:  "rgb(var(--gt-dep-gobierno) / <alpha-value>)",
           },
-          ok:     { DEFAULT: "rgb(var(--gt-ok) / <alpha-value>)",     tint: "rgb(var(--gt-ok-tint) / <alpha-value>)" },
-          warn:   { DEFAULT: "rgb(var(--gt-warn) / <alpha-value>)",   tint: "rgb(var(--gt-warn-tint) / <alpha-value>)" },
+          // Status: the text inks clear 4.5 on paper and on their own 12% tint.
+          ok:     { DEFAULT: "rgb(var(--gt-ok) / <alpha-value>)",     tint: "rgb(var(--gt-ok-tint) / <alpha-value>)",     ink: "rgb(var(--gt-ok-ink) / <alpha-value>)" },
+          // `strong` is a solid fill that takes white ink (the solid warn badge).
+          warn:   { DEFAULT: "rgb(var(--gt-warn) / <alpha-value>)",   tint: "rgb(var(--gt-warn-tint) / <alpha-value>)",   ink: "rgb(var(--gt-warn-ink) / <alpha-value>)", strong: "rgb(var(--gt-warn-strong) / <alpha-value>)" },
           danger: { DEFAULT: "rgb(var(--gt-danger) / <alpha-value>)", tint: "rgb(var(--gt-danger-tint) / <alpha-value>)" },
-          info:   { DEFAULT: "rgb(var(--gt-info) / <alpha-value>)",   tint: "rgb(var(--gt-info-tint) / <alpha-value>)" },
+          // Meaning alias: bad = danger.
+          bad:    { DEFAULT: "rgb(var(--gt-danger) / <alpha-value>)", tint: "rgb(var(--gt-danger-tint) / <alpha-value>)" },
+          info:   { DEFAULT: "rgb(var(--gt-info) / <alpha-value>)",   tint: "rgb(var(--gt-info-tint) / <alpha-value>)",   ink: "rgb(var(--gt-info-ink) / <alpha-value>)" },
+          // Department hues as text: every hue is below 4.5 on paper-3 or on its own tint, so
+          // each department reads in its own ink (same hue, deeper); the fill stays the hue.
+          "urbanismo-ink": "rgb(var(--gt-urbanismo-ink) / <alpha-value>)",
+          "gobierno-ink":  "rgb(var(--gt-gobierno-ink) / <alpha-value>)",
+          "seguridad-ink": "rgb(var(--gt-seguridad-ink) / <alpha-value>)",
+          "hacienda-ink":  "rgb(var(--gt-hacienda-ink) / <alpha-value>)",
+          "justicia-ink":  "rgb(var(--gt-justicia-ink) / <alpha-value>)",
+          "poblacion-ink": "rgb(var(--gt-poblacion-ink) / <alpha-value>)",
         },
         // ════════════════════════════════════════════════════════════════════
         // Rooker (SmartRotom) — "el nido social". Backed by `.rk-app[data-theme]`
@@ -1112,9 +1218,34 @@ const config: Config = {
           },
           green: "rgb(var(--wp-green) / <alpha-value>)",
           violet: "rgb(var(--wp-violet) / <alpha-value>)",
+          // A violet FILL that takes white ink (violet itself fails with both inks).
+          "violet-strong": "rgb(var(--wp-violet-strong) / <alpha-value>)",
           amber: "rgb(var(--wp-amber) / <alpha-value>)",
           gold: "rgb(var(--wp-gold) / <alpha-value>)",
           rose: "rgb(var(--wp-rose) / <alpha-value>)",
+          // The ink that sits ON an accent fill (labels on primary, active Seg/Tabs,
+          // badges). Pick B: one dark ink, every fill clears 4.5.
+          "on-accent": "rgb(var(--wp-on-accent) / <alpha-value>)",
+          // Text inks: the same hues darkened until they read as text on the page,
+          // the white cards and the tints. Colour stays for fills and marks; `-ink`
+          // is for words.
+          "teal-ink":   "rgb(var(--wp-teal-ink) / <alpha-value>)",
+          "violet-ink": "rgb(var(--wp-violet-ink) / <alpha-value>)",
+          "gold-ink":   "rgb(var(--wp-gold-ink) / <alpha-value>)",
+          "comun-ink":  "rgb(var(--wp-comun-ink) / <alpha-value>)",
+          "accent-ink": "rgb(var(--wp-accent-ink) / <alpha-value>)",
+          "rose-ink":   "rgb(var(--wp-rose-ink) / <alpha-value>)",
+          "green-ink":  "rgb(var(--wp-green-ink) / <alpha-value>)",
+          "amber-ink":  "rgb(var(--wp-amber-ink) / <alpha-value>)",
+          // Meaning aliases (status UI): ok=green, warn=amber, bad=rose, info=teal.
+          ok:   "rgb(var(--wp-green) / <alpha-value>)",
+          warn: "rgb(var(--wp-amber) / <alpha-value>)",
+          bad:  "rgb(var(--wp-rose) / <alpha-value>)",
+          info: "rgb(var(--wp-teal) / <alpha-value>)",
+          "ok-ink":   "rgb(var(--wp-green-ink) / <alpha-value>)",
+          "warn-ink": "rgb(var(--wp-amber-ink) / <alpha-value>)",
+          "bad-ink":  "rgb(var(--wp-rose-ink) / <alpha-value>)",
+          "info-ink": "rgb(var(--wp-teal-ink) / <alpha-value>)",
           // Rarity. Note `raro` IS teal and `legendario` IS gold — deliberately
           // the same triplets, so the rarity ramp and the money/reward ramp stay
           // one palette rather than two competing ones.
@@ -1144,10 +1275,13 @@ const config: Config = {
           },
           accent: {
             DEFAULT: "rgb(var(--rk-accent) / <alpha-value>)",
-            // The ink that sits ON the accent — flips to near-black for the
-            // light accents (yellow, green) so the CTA label stays legible.
+            // The ink that sits ON the accent. Pick B: one dark ink (15 20 25)
+            // for every accent; morado is lightened just enough to clear 4.5.
             fg:      "rgb(var(--rk-accent-fg) / <alpha-value>)",
           },
+          // The accent AS TEXT (links, active icons). A derived colour, per canvas,
+          // re-declared wherever --rk-accent is set at runtime (see the base layer).
+          "accent-ink": "var(--rk-accent-ink)",
           // Fixed action + status colours. Constant across all three canvases.
           heart:    "rgb(var(--rk-heart) / <alpha-value>)",
           ball:     "rgb(var(--rk-ball) / <alpha-value>)",
@@ -1157,6 +1291,18 @@ const config: Config = {
           rt:       "rgb(var(--rk-rt) / <alpha-value>)",
           live:     "rgb(var(--rk-live) / <alpha-value>)",
           verified: "rgb(var(--rk-verified) / <alpha-value>)",
+          // Meaning aliases over the fixed hues. Fills and icons use these colours;
+          // text on a canvas uses the matching `-ink` token, which is per canvas.
+          ok:       "rgb(var(--rk-rt) / <alpha-value>)",
+          warn:     "rgb(var(--rk-choque) / <alpha-value>)",
+          bad:      "rgb(var(--rk-ball) / <alpha-value>)",
+          info:     "rgb(var(--rk-shiny) / <alpha-value>)",
+          "ok-ink":    "rgb(var(--rk-ok-ink) / <alpha-value>)",
+          "warn-ink":  "rgb(var(--rk-warn-ink) / <alpha-value>)",
+          "bad-ink":   "rgb(var(--rk-bad-ink) / <alpha-value>)",
+          "info-ink":  "rgb(var(--rk-info-ink) / <alpha-value>)",
+          "heart-ink": "rgb(var(--rk-heart-ink) / <alpha-value>)",
+          "fuego-ink": "rgb(var(--rk-fuego-ink) / <alpha-value>)",
         },
         // ════════════════════════════════════════════════════════════════════
         // PASAPORTE (SmartRotom) — `ps-*`. The one app with TWO surfaces, and
@@ -1207,6 +1353,8 @@ const config: Config = {
             DEFAULT: "rgb(var(--ps-gild) / <alpha-value>)",
             hi: "rgb(var(--ps-gild-hi) / <alpha-value>)",
             lo: "rgb(var(--ps-gild-lo) / <alpha-value>)",
+            // Gild as text on paper (gild-lo is 3.4:1 there).
+            ink: "rgb(var(--ps-gild-ink) / <alpha-value>)",
           },
           // The satin bookmark.
           ribbon: {
@@ -1244,6 +1392,7 @@ const config: Config = {
           teal: {
             DEFAULT: "rgb(var(--ps-teal) / <alpha-value>)",
             deep: "rgb(var(--ps-teal-deep) / <alpha-value>)",
+            ink: "rgb(var(--ps-teal-ink) / <alpha-value>)",
           },
           plum: {
             DEFAULT: "rgb(var(--ps-plum) / <alpha-value>)",
@@ -1279,6 +1428,7 @@ const config: Config = {
             bronce: "rgb(var(--ps-tier-bronce) / <alpha-value>)",
             plata: "rgb(var(--ps-tier-plata) / <alpha-value>)",
             oro: "rgb(var(--ps-tier-oro) / <alpha-value>)",
+            "oro-ink": "rgb(var(--ps-tier-oro-ink) / <alpha-value>)",
             platino: "rgb(var(--ps-tier-platino) / <alpha-value>)",
             diamante: "rgb(var(--ps-tier-diamante) / <alpha-value>)",
             maestro: "rgb(var(--ps-tier-maestro) / <alpha-value>)",
@@ -1985,10 +2135,15 @@ const config: Config = {
         "--sb-900": "23 37 84", "--sb-950": "11 22 56",
         "--sb-ring": "36 99 235",
         "--sb-onbrand": "255 255 255",
+        "--sb-focus-line": "36 99 235",
+        "--sb-toast-bg": "12 24 48", "--sb-toast-fg": "255 255 255",
         "--sb-pos": "4 120 87", "--sb-pos-2": "5 150 105",
         "--sb-neg": "185 28 28", "--sb-neg-2": "220 38 38",
         "--sb-warn": "180 83 9",
         "--sb-info": "29 78 216",
+        "--sb-league-ink": "33 91 216", "--sb-shop-ink": "4 113 131", "--sb-heal-ink": "177 54 115",
+        "--sb-transfer-ink": "115 76 204", "--sb-reward-ink": "10 118 83", "--sb-fee-ink": "95 104 118",
+        "--sb-subscription-ink": "145 93 6", "--sb-other-ink": "88 102 122",
         "--sb-league": "36 99 235", "--sb-shop": "6 182 212", "--sb-heal": "236 72 153",
         "--sb-transfer": "139 92 246", "--sb-reward": "16 185 129", "--sb-fee": "148 163 184",
         "--sb-subscription": "245 158 11", "--sb-other": "100 116 139",
@@ -2001,7 +2156,8 @@ const config: Config = {
         "--sb-surface-3": "238 243 251",
         "--sb-border": "227 235 245", "--sb-border-strong": "201 214 236",
         "--sb-fg": "12 24 48", "--sb-fg-2": "44 58 85",
-        "--sb-fg-muted": "91 107 133", "--sb-fg-subtle": "141 153 179",
+        // Faint text reads at 11px: subtle >= 4.6 on every light surface, muted a step above it.
+        "--sb-fg-muted": "74 87 108", "--sb-fg-subtle": "100 109 127",
         "--sb-pos-soft": "#e7f7ef", "--sb-neg-soft": "#fdecec",
         "--sb-warn-soft": "#fff5e0", "--sb-info-soft": "#e8f0ff",
         "--sb-sh-1": "0 1px 0 rgba(15, 30, 60, .04), 0 1px 2px rgba(15, 30, 60, .04)",
@@ -2014,9 +2170,18 @@ const config: Config = {
         "--sb-surface-3": "21 41 90",
         "--sb-border": "29 50 104", "--sb-border-strong": "39 64 126",
         "--sb-fg": "232 238 252", "--sb-fg-2": "194 204 228",
-        "--sb-fg-muted": "148 163 196", "--sb-fg-subtle": "107 123 160",
-        "--sb-pos-soft": "rgba(5, 150, 105, .15)", "--sb-neg-soft": "rgba(220, 38, 38, .18)",
-        "--sb-warn-soft": "rgba(180, 83, 9, .2)", "--sb-info-soft": "rgba(29, 78, 216, .2)",
+        // subtle >= 4.6 on surface-3, muted a step above it.
+        "--sb-fg-muted": "169 181 208", "--sb-fg-subtle": "135 148 178",
+        // meaning colours re-picked for dark: readable as TEXT on surface/surface-2 (>= 4.5)
+        "--sb-pos": "52 211 153", "--sb-neg": "248 113 113",
+        "--sb-warn": "251 191 36", "--sb-info": "122 167 255",
+        "--sb-league-ink": "113 154 242", "--sb-shop-ink": "6 182 212", "--sb-heal-ink": "240 110 174",
+        "--sb-transfer-ink": "171 138 249", "--sb-reward-ink": "16 185 129", "--sb-fee-ink": "148 163 184",
+        "--sb-subscription-ink": "245 158 11", "--sb-other-ink": "147 158 174",
+        "--sb-pos-soft": "rgba(52, 211, 153, .14)", "--sb-neg-soft": "rgba(248, 113, 113, .10)",
+        "--sb-warn-soft": "rgba(251, 191, 36, .14)", "--sb-info-soft": "rgba(122, 167, 255, .12)",
+        "--sb-focus-line": "96 165 250",
+        "--sb-toast-bg": "232 238 252", "--sb-toast-fg": "7 17 42",
         "--sb-sh-1": "0 1px 0 rgba(0,0,0,.4), 0 1px 2px rgba(0,0,0,.4)",
         "--sb-sh-2": "0 1px 0 rgba(0,0,0,.4), 0 8px 24px -8px rgba(0,0,0,.55)",
         "--sb-sh-3": "0 14px 40px -14px rgba(0,0,0,.6)",
@@ -2024,6 +2189,10 @@ const config: Config = {
       addBase({
         ".sb-app": { ...constant, ...light, colorScheme: "light" },
         '.sb-app[data-theme="dark"]': { ...dark, colorScheme: "dark" },
+        ".sb-app :focus-visible": {
+          outline: "2px solid rgb(var(--sb-focus-line))",
+          outlineOffset: "2px",
+        },
       })
     }),
 
@@ -2044,8 +2213,15 @@ const config: Config = {
         "--ca-bubble-in": "255 255 255", "--ca-bubble-in-text": "17 27 33",
         "--ca-bubble-out-text": "17 27 33",
         "--ca-bubble-out": "color-mix(in srgb, rgb(var(--ca-accent)) 20%, #ffffff)",
-        "--ca-accent-soft": "color-mix(in srgb, rgb(var(--ca-accent)) 90%, black)",
+        // Accent as TEXT (soft/ghost labels, selected chips): >= 4.6 on panel, header and the
+        // accent tint for all 8 accents.
+        "--ca-accent-soft": "color-mix(in srgb, rgb(var(--ca-accent)) 64%, black)",
+        "--ca-accent-deep": "color-mix(in srgb, rgb(var(--ca-accent)) 78%, black)",
+        "--ca-focus": "color-mix(in srgb, rgb(var(--ca-accent)) 78%, black)",
         "--ca-wallpaper-bg": "#efeae2",
+        // Destructive label: 5.6:1 on panel, 5.0 on header.
+        "--ca-bad-ink": "198 40 40",
+        "--ca-meta": "84 101 111",
         "--ca-doodle-color": "rgba(86, 72, 53, .07)",
         "--ca-bubble-shadow": "0 1px .5px rgba(11,20,26,.13)",
       }
@@ -2059,8 +2235,14 @@ const config: Config = {
         "--ca-bubble-in": "31 44 51", "--ca-bubble-in-text": "233 237 239",
         "--ca-bubble-out-text": "233 237 239",
         "--ca-bubble-out": "color-mix(in srgb, rgb(var(--ca-accent)) 42%, #0b141a)",
-        "--ca-accent-soft": "color-mix(in srgb, rgb(var(--ca-accent)) 68%, white)",
+        // Accent as TEXT: >= 4.6 on panel, header, search and the accent tint for all 8 accents.
+        "--ca-accent-soft": "color-mix(in srgb, rgb(var(--ca-accent)) 52%, white)",
+        "--ca-accent-deep": "color-mix(in srgb, rgb(var(--ca-accent)) 78%, black)",
+        "--ca-focus": "color-mix(in srgb, rgb(var(--ca-accent)) 70%, white)",
         "--ca-wallpaper-bg": "#0b141a",
+        // Destructive label: 6.3:1 on panel, 5.2 on header.
+        "--ca-bad-ink": "248 113 113",
+        "--ca-meta": "150 164 172",
         "--ca-doodle-color": "rgba(233, 237, 239, .045)",
         "--ca-bubble-shadow": "0 1px .5px rgba(0,0,0,.28)",
       }
@@ -2076,6 +2258,26 @@ const config: Config = {
       addBase({
         ".ca-app": { ...constant, ...light, colorScheme: "light" },
         '.ca-app[data-theme="dark"]': { ...dark, colorScheme: "dark" },
+        // Derived vars are resolved where they are DECLARED, so a descendant that sets its own
+        // --ca-accent (Modal, showcase swatches) must re-declare them to follow it.
+        '.ca-app [style*="--ca-accent"]': {
+          "--ca-accent-soft": light["--ca-accent-soft"],
+          "--ca-accent-deep": light["--ca-accent-deep"],
+          "--ca-focus": light["--ca-focus"],
+          "--ca-bubble-out": light["--ca-bubble-out"],
+        },
+        // The compound selector covers a dark root that sets its own accent inside a light one:
+        // without it the light rule above wins on source order.
+        '.ca-app[data-theme="dark"] [style*="--ca-accent"], .ca-app[data-theme="dark"][style*="--ca-accent"]': {
+          "--ca-accent-soft": dark["--ca-accent-soft"],
+          "--ca-accent-deep": dark["--ca-accent-deep"],
+          "--ca-focus": dark["--ca-focus"],
+          "--ca-bubble-out": dark["--ca-bubble-out"],
+        },
+        ".ca-app :focus-visible": {
+          outline: "2px solid var(--ca-focus)",
+          outlineOffset: "2px",
+        },
       })
       const doodle =
         "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300' viewBox='0 0 300 300'%3E%3Cg fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='40' cy='52' r='14'/%3E%3Ccircle cx='110' cy='30' r='3.4' fill='%23000' stroke='none'/%3E%3Cpath d='M174 56h16M182 48v16'/%3E%3Crect x='206' y='104' width='44' height='32' rx='11'/%3E%3Cpath d='M214 136l-4 9 11-5'/%3E%3Ccircle cx='70' cy='150' r='9'/%3E%3Cpath d='M126 128l22 22'/%3E%3Cpath d='M244 196l18 0-9 16z'/%3E%3Ccircle cx='40' cy='232' r='3.4' fill='%23000' stroke='none'/%3E%3Ccircle cx='150' cy='236' r='16'/%3E%3Cpath d='M250 36h16M258 28v16'/%3E%3Crect x='18' y='118' width='22' height='22' rx='7'/%3E%3Ccircle cx='212' cy='262' r='3.4' fill='%23000' stroke='none'/%3E%3Cpath d='M88 92l22-18'/%3E%3Ccircle cx='272' cy='150' r='8'/%3E%3Cpath d='M104 244h22M115 233v22'/%3E%3Ccircle cx='178' cy='160' r='3.4' fill='%23000' stroke='none'/%3E%3C/g%3E%3C/svg%3E\")"
@@ -2126,8 +2328,11 @@ const config: Config = {
         "--nt-doc": "11 16 28",
         "--nt-hover": "rgb(255 255 255 / .04)", "--nt-hover-strong": "rgb(255 255 255 / .07)",
         "--nt-border": "rgb(255 255 255 / .08)", "--nt-border-2": "rgb(255 255 255 / .13)",
-        "--nt-fg": "236 241 248", "--nt-fg-muted": "154 168 191", "--nt-fg-subtle": "108 122 146",
-        "--nt-accent": "249 115 22", "--nt-accent-fg": "251 146 60", "--nt-on-accent": "10 12 18",
+        // subtle >= 4.6 on elevated (the lightest dark surface).
+        "--nt-fg": "236 241 248", "--nt-fg-muted": "154 168 191", "--nt-fg-subtle": "129 141 161",
+        "--nt-accent": "249 115 22", "--nt-accent-fg": "251 146 60", "--nt-on-accent": "31 13 2",
+        // Tag labels: the tag colour pulled toward white until >= 4.6 on its own 14% tint (all 7 keys).
+        "--nt-tag-ink-keep": "74%", "--nt-tag-ink-toward": "white",
       }
       const light = {
         "--nt-bg": "244 247 251", "--nt-bg-1": "248 250 253", "--nt-bg-2": "255 255 255",
@@ -2135,13 +2340,22 @@ const config: Config = {
         "--nt-doc": "255 255 255",
         "--nt-hover": "rgb(15 23 42 / .04)", "--nt-hover-strong": "rgb(15 23 42 / .07)",
         "--nt-border": "rgb(15 23 42 / .09)", "--nt-border-2": "rgb(15 23 42 / .14)",
-        "--nt-fg": "17 25 41", "--nt-fg-muted": "82 95 117", "--nt-fg-subtle": "133 146 168",
-        "--nt-accent": "234 88 12", "--nt-accent-fg": "194 65 12", "--nt-on-accent": "255 255 255",
+        // subtle >= 4.6 on bg, muted a step above it.
+        "--nt-fg": "17 25 41", "--nt-fg-muted": "69 80 98", "--nt-fg-subtle": "98 108 124",
+        // accent-fg >= 4.7 on the soft-button tint (accent /25 over bg) and >= 6 on the inline-code tint.
+        "--nt-accent": "234 88 12", "--nt-accent-fg": "160 54 9", "--nt-on-accent": "31 13 2",
+        // Tag labels: the tag colour pulled toward black until >= 4.6 on its own 14% tint (all 7 keys).
+        "--nt-tag-ink-keep": "58%", "--nt-tag-ink-toward": "black",
       }
       addBase({
         ".nt-app": { ...constant, ...dark, colorScheme: "dark" },
         '.nt-app[data-theme="light"]': { ...light, colorScheme: "light" },
         ".nt-app ::selection": { background: "rgb(var(--nt-accent) / .30)" },
+        // accent-fg is the readable-as-text accent (>= 4.5 on white in light, >= 3:1 focus in both)
+        ".nt-app :focus-visible": {
+          outline: "2px solid rgb(var(--nt-accent-fg))",
+          outlineOffset: "2px",
+        },
       })
       const fg = "rgb(var(--nt-fg))"
       const border = "var(--nt-border)"
@@ -2393,12 +2607,22 @@ const config: Config = {
         "--tx-line-2": "rgb(140 175 255 / .26)",
         "--tx-txt": "238 243 255",
         "--tx-txt-2": "rgb(206 222 255 / .74)",
-        "--tx-txt-3": "rgb(170 194 245 / .5)",
+        // Raised from .5: clears 4.5 on every dark surface, still fainter than txt-2.
+        "--tx-txt-3": "rgb(170 194 245 / .76)",
         "--tx-accent-soft": "rgb(var(--tx-accent) / .2)",
         "--tx-accent-glow": "rgb(var(--tx-accent) / .42)",
         "--tx-money": "251 191 36",
         "--tx-ok": "52 211 153", "--tx-ok-soft": "rgb(52 211 153 / .16)",
+        "--tx-ok-ink": "52 211 153",
         "--tx-no": "251 113 133", "--tx-no-soft": "rgb(251 113 133 / .16)",
+        "--tx-warn": "251 146 60", "--tx-warn-soft": "rgb(251 146 60 / .16)",
+        "--tx-info": "147 197 253", "--tx-info-soft": "rgb(147 197 253 / .16)",
+        "--tx-blue-text": "147 197 253",
+        // Event-type inks (taxi deferred EventsPanel): text on the 16% tint of itself.
+        "--tx-ev-gym": "196 181 253", "--tx-ev-market": "251 191 36",
+        "--tx-ev-raid": "253 164 175", "--tx-ev-social": "103 232 249", "--tx-ev-boss": "249 168 212",
+        "--tx-toast-ink": "7 13 32",
+        "--tx-focus": "251 191 36",
         "--tx-pin-bg": "rgb(10 22 52 / .86)", "--tx-pin-ink": "255 255 255",
         "--tx-shadow-1": "0 10px 30px rgb(2 8 24 / .5)",
         "--tx-shadow-2": "0 24px 60px rgb(2 8 24 / .6)",
@@ -2419,15 +2643,28 @@ const config: Config = {
         "--tx-line": "rgb(20 52 120 / .13)",
         "--tx-line-2": "rgb(20 52 120 / .24)",
         "--tx-txt": "12 26 62",
-        "--tx-txt-2": "rgb(20 42 92 / .72)",
-        "--tx-txt-3": "rgb(40 64 118 / .52)",
+        // Raised so txt-2 and txt-3 clear 4.5 on the tinted surfaces; txt-3 stays fainter.
+        "--tx-txt-2": "rgb(20 42 92 / .86)",
+        "--tx-txt-3": "rgb(40 64 118 / .8)",
         "--tx-accent-soft": "rgb(245 158 11 / .18)",
         "--tx-accent-glow": "rgb(245 158 11 / .3)",
         // Amber on white fails contrast, so money darkens to a burnt amber. The
         // accent itself stays bright — it only ever appears as a FILL in light.
-        "--tx-money": "180 83 9",
-        "--tx-ok": "5 150 105", "--tx-ok-soft": "rgb(5 150 105 / .12)",
+        // Deepened again so money as TEXT clears 4.5 on bg-0.
+        "--tx-money": "170 78 9",
+        // Deepened so white ink on the ok fill clears 4.5 (the toast) and ok as text
+        // clears 4.5 on white. Dark theme ok is unchanged.
+        "--tx-ok": "4 120 84", "--tx-ok-soft": "rgb(4 120 84 / .12)",
+        "--tx-ok-ink": "4 120 84",
         "--tx-no": "225 29 72", "--tx-no-soft": "rgb(225 29 72 / .12)",
+        "--tx-warn": "187 63 12", "--tx-warn-soft": "rgb(187 63 12 / .12)",
+        "--tx-info": "29 78 216", "--tx-info-soft": "rgb(29 78 216 / .12)",
+        "--tx-blue-text": "29 78 216",
+        // Event-type inks: deepened so each clears 4.5 on the surface and on its 16% tint.
+        "--tx-ev-gym": "76 29 149", "--tx-ev-market": "124 45 6",
+        "--tx-ev-raid": "148 16 52", "--tx-ev-social": "8 85 110", "--tx-ev-boss": "145 20 70",
+        "--tx-toast-ink": "255 255 255",
+        "--tx-focus": "170 78 9",
         "--tx-pin-bg": "rgb(255 255 255 / 1)", "--tx-pin-ink": "12 26 62",
         "--tx-shadow-1": "0 8px 24px rgb(20 40 90 / .1)",
         "--tx-shadow-2": "0 20px 50px rgb(20 40 90 / .16)",
@@ -2444,6 +2681,11 @@ const config: Config = {
         ".tx-app": { ...constant, ...dark, colorScheme: "dark", fontVariantNumeric: "tabular-nums" },
         '.tx-app[data-theme="light"]': { ...light, colorScheme: "light" },
         ".tx-app ::selection": { background: "rgb(var(--tx-accent) / .3)" },
+        // Scope-root focus rule (amber on the dark canvas, deep amber on light).
+        ".tx-app :focus-visible": {
+          outline: "2px solid rgb(var(--tx-focus))",
+          outlineOffset: "2px",
+        },
         ".tx-scroll::-webkit-scrollbar": { width: "8px" },
         ".tx-scroll::-webkit-scrollbar-thumb": { background: "var(--tx-line-2)", borderRadius: "4px" },
         // Horizontal chip rails scroll but must not show a bar.
@@ -2540,9 +2782,12 @@ const config: Config = {
           "--pc-bg-2": "15 23 42",
           "--pc-fg": "238 242 251",
           "--pc-fg-muted": "174 187 212",
-          "--pc-fg-subtle": "107 122 153",
+          // >= 4.6 on every PC surface, panels included.
+          "--pc-fg-subtle": "125 138 165",
           "--pc-accent": "79 155 255",
           "--pc-accent-strong": "47 123 240",
+          "--pc-accent-deep": "28 111 239",
+          "--pc-accent-deep-2": "21 95 214",
           "--pc-cyan": "56 211 224",
           "--pc-violet": "167 139 250",
           "--pc-green": "56 211 159",
@@ -2690,6 +2935,17 @@ const config: Config = {
         },
       })
     }),
+    // POKÉDEX (SmartRotom) — scope-root focus ring. The palette is a static hex
+    // map (dark only), so the ring colour is the runtime accent when a type sets
+    // it, else the orange primary (>= 3:1 on every Pokédex panel).
+    plugin(({ addBase }) => {
+      addBase({
+        ".pk-app :focus-visible": {
+          outline: "2px solid var(--pk-accent-ui, #fb923c)",
+          outlineOffset: "2px",
+        },
+      })
+    }),
     // Dark-only synthwave, scoped to `.ar-app`. Two things live here that cannot
     // be utilities: the palette (the effect classes below read it back out of the
     // vars) and the CRT layer — scanlines, vignette and the horizon grid are all
@@ -2718,6 +2974,11 @@ const config: Config = {
           "--ar-amber": "255 184 69",
           "--ar-lime": "122 248 202",
           "--ar-danger": "255 85 99",
+          // Bottom stops of the filled-button gradients, lifted until the dark
+          // ink (--ar-on-accent) reaches 4.5:1. Used by Button accent / bad.
+          "--ar-magenta-3": "206 57 144",
+          "--ar-danger-3": "195 80 90",
+          "--ar-on-accent": "5 2 17",
           "--ar-line": "rgb(255 255 255 / .07)",
           "--ar-line-strong": "rgb(255 255 255 / .16)",
           "--ar-panel": "rgb(16 9 42 / .72)",
@@ -2733,10 +2994,10 @@ const config: Config = {
         '.ar-app[data-motion="off"] *, .ar-app[data-motion="off"] *::before, .ar-app[data-motion="off"] *::after':
           { animation: "none !important" },
         ".ar-app ::selection": { background: "rgb(var(--ar-magenta) / .35)" },
+        // Square focus ring: no border-radius, so rounded kit controls keep their shape.
         ".ar-app :focus-visible": {
           outline: "2px solid rgb(var(--ar-cyan))",
           outlineOffset: "2px",
-          borderRadius: "4px",
         },
       })
       addComponents({
@@ -2901,12 +3162,21 @@ const config: Config = {
           "--ms-paper-edge": "138 94 46",
           "--ms-ink-1": "42 26 10",
           "--ms-ink-2": "74 52 28",
-          "--ms-ink-3": "107 76 46",
-          "--ms-ink-4": "138 106 72",
+          // ink-3/ink-4 are text on paper-2/paper-3 (>= 4.5). ink-3 stays darker than
+          // ink-4 so the ramp keeps its order.
+          "--ms-ink-3": "86 59 34",
+          "--ms-ink-4": "94 69 43",
           "--ms-gold-1": "245 215 133",
           "--ms-gold-2": "214 161 63",
           "--ms-gold-3": "162 108 26",
           "--ms-gold-4": "107 68 15",
+          // Gold as TEXT (>= 4.5 on paper-2/3); gold FILL = bottom stop of the gold
+          // gradient, lifted so the dark button ink (#1e120a) reaches 4.5 at every stop.
+          "--ms-gold-ink": "101 67 16",
+          "--ms-gold-fill": "167 116 39",
+          "--ms-seal-active-ink": "96 69 18",
+          "--ms-seal-available-ink": "131 47 19",
+          "--ms-seal-tab-ink": "244 228 187",
           "--ms-seal-active": "200 144 38", // gold wax
           "--ms-seal-available": "179 65 26", // red wax
           "--ms-seal-completed": "107 20 16", // dark red wax
@@ -2937,6 +3207,13 @@ const config: Config = {
           "--ms-gold-2": "168 132 28",
           "--ms-gold-3": "110 84 24",
           "--ms-gold-4": "58 44 12",
+          // Grimdark papers are mid-dark: no gold or seal text reaches 4.5 on them,
+          // so text takes the ink-1 colour (known deviation, see report).
+          "--ms-gold-ink": "24 16 10",
+          "--ms-gold-fill": "144 124 78",
+          "--ms-seal-active-ink": "24 16 10",
+          "--ms-seal-available-ink": "24 16 10",
+          "--ms-seal-tab-ink": "240 217 160",
           "--ms-seal-active": "138 104 24",
           "--ms-seal-available": "142 28 14",
           "--ms-seal-completed": "74 10 8",
@@ -2959,12 +3236,17 @@ const config: Config = {
           "--ms-paper-edge": "110 96 56",
           "--ms-ink-1": "27 26 46",
           "--ms-ink-2": "42 38 64",
-          "--ms-ink-3": "74 70 104",
-          "--ms-ink-4": "106 102 136",
+          "--ms-ink-3": "64 60 91",
+          "--ms-ink-4": "72 70 98",
           "--ms-gold-1": "232 216 160",
           "--ms-gold-2": "194 160 76",
           "--ms-gold-3": "142 108 32",
           "--ms-gold-4": "90 68 12",
+          "--ms-gold-ink": "91 69 20",
+          "--ms-gold-fill": "153 122 53",
+          "--ms-seal-active-ink": "86 71 34",
+          "--ms-seal-available-ink": "64 65 136",
+          "--ms-seal-tab-ink": "240 217 160",
           "--ms-seal-active": "194 160 76",
           "--ms-seal-available": "74 76 158",
           "--ms-seal-completed": "44 42 94",
@@ -2987,12 +3269,17 @@ const config: Config = {
           "--ms-paper-edge": "106 84 48",
           "--ms-ink-1": "30 36 16",
           "--ms-ink-2": "46 58 24",
-          "--ms-ink-3": "74 90 40",
-          "--ms-ink-4": "106 122 68",
+          "--ms-ink-3": "49 59 26",
+          "--ms-ink-4": "58 68 35",
           "--ms-gold-1": "232 200 144",
           "--ms-gold-2": "192 138 60",
           "--ms-gold-3": "138 90 32",
           "--ms-gold-4": "74 46 12",
+          "--ms-gold-ink": "90 58 21",
+          "--ms-gold-fill": "158 119 71",
+          "--ms-seal-active-ink": "37 73 35",
+          "--ms-seal-available-ink": "109 46 17",
+          "--ms-seal-tab-ink": "246 233 199",
           "--ms-seal-active": "62 122 58",
           "--ms-seal-available": "176 74 28",
           "--ms-seal-completed": "74 36 16",
@@ -3015,12 +3302,17 @@ const config: Config = {
           "--ms-paper-edge": "106 90 56",
           "--ms-ink-1": "34 26 16",
           "--ms-ink-2": "54 41 26",
-          "--ms-ink-3": "90 72 48",
-          "--ms-ink-4": "122 104 72",
+          "--ms-ink-3": "68 54 36",
+          "--ms-ink-4": "77 64 43",
           "--ms-gold-1": "255 217 138",
           "--ms-gold-2": "232 176 76",
           "--ms-gold-3": "176 124 36",
           "--ms-gold-4": "110 74 16",
+          "--ms-gold-ink": "87 61 18",
+          "--ms-gold-fill": "176 124 36",
+          "--ms-seal-active-ink": "87 61 16",
+          "--ms-seal-available-ink": "116 42 18",
+          "--ms-seal-tab-ink": "246 233 199",
           "--ms-seal-active": "217 152 40",
           "--ms-seal-available": "184 67 28",
           "--ms-seal-completed": "106 36 16",
@@ -3097,6 +3389,20 @@ const config: Config = {
       })
 
       addComponents({
+        // ── Focus (2px outline, offset 2px, no radius; colour by surface) ──
+        // Base: ink-1 reads on parchment. Later, more specific rules pick gold on
+        // the dark surfaces (tavern, wood, desk, cork); parchment is last so a
+        // paper sitting on the tavern gets ink again.
+        ".ms-app :focus-visible": {
+          outline: "2px solid rgb(var(--ms-ink-1))",
+          outlineOffset: "2px",
+        },
+        ".ms-app .ms-tavern :focus-visible, .ms-app .ms-wood :focus-visible, .ms-app .ms-desk :focus-visible, .ms-app .ms-cork :focus-visible": {
+          outlineColor: "rgb(var(--ms-gold-1))",
+        },
+        ".ms-app .ms-paper :focus-visible, .ms-app .ms-filters :focus-visible": {
+          outlineColor: "rgb(var(--ms-ink-1))",
+        },
         // ── Parchment ──────────────────────────────────────────────────────
         ".ms-paper": {
           position: "relative",
@@ -3149,10 +3455,9 @@ const config: Config = {
             "inset 0 0 40px rgba(80,50,20,.18), 0 4px 8px rgba(0,0,0,.4)," +
             "0 16px 32px var(--ms-paper-shadow), 0 24px 50px -10px rgba(0,0,0,.5)",
         },
+        // Outline comes from the surface-scoped focus rules above (parchment = ink).
         ".ms-pinned:focus-visible": {
           transform: "translateY(-4px) rotate(0deg)",
-          outline: "2px solid rgb(var(--ms-gold-2))",
-          outlineOffset: "3px",
         },
         "@media (prefers-reduced-motion: reduce)": {
           ".ms-pinned, .ms-pinned:hover": { transform: "none", transition: "none" },
@@ -3277,7 +3582,7 @@ const config: Config = {
           backgroundBlendMode: "overlay, normal",
           borderLeft: "3px solid transparent",
           cursor: "pointer",
-          transition: "all .15s",
+          transition: "background-color .15s, border-color .15s, box-shadow .15s, color .15s, filter .15s, transform .15s",
         },
         ".ms-tab:hover": {
           background: "linear-gradient(90deg, rgb(var(--ms-board-frame-hi)), rgb(var(--ms-board-frame)) 80%, transparent)",
@@ -3308,8 +3613,8 @@ const config: Config = {
           transform: "translateX(3px)",
         },
         "[data-tabstyle='placa'] .ms-tab[aria-current='page']": {
-          background: "linear-gradient(180deg, rgb(var(--ms-gold-3)), rgb(var(--ms-gold-4)))",
-          color: "#20140a",
+          background: "linear-gradient(180deg, rgb(var(--ms-gold-2)), rgb(var(--ms-gold-fill)))",
+          color: "#1e120a",
           borderColor: "rgb(var(--ms-gold-4))",
           boxShadow: "inset 0 2px 5px rgba(0,0,0,.45), 0 0 14px -4px rgb(var(--ms-gold-2))",
         },
@@ -3371,7 +3676,7 @@ const config: Config = {
         "[data-tabstyle='estandarte'] .ms-tab": {
           padding: "12px 14px 17px",
           border: "none",
-          color: "#f0d9a0",
+          color: "rgb(var(--ms-seal-tab-ink))",
           background: "linear-gradient(180deg, rgb(var(--ms-seal-available)), rgb(var(--ms-seal-completed)))",
           clipPath: "polygon(0 0,100% 0,100% 100%,50% 84%,0 100%)",
           boxShadow: "inset 0 1px 0 rgba(255,220,150,.25), 0 3px 6px -1px rgba(0,0,0,.5)",
@@ -3381,8 +3686,8 @@ const config: Config = {
           transform: "translateY(-2px)",
         },
         "[data-tabstyle='estandarte'] .ms-tab[aria-current='page']": {
-          background: "linear-gradient(180deg, rgb(var(--ms-gold-2)), rgb(var(--ms-gold-4)))",
-          color: "#20140a",
+          background: "linear-gradient(180deg, rgb(var(--ms-gold-2)), rgb(var(--ms-gold-fill)))",
+          color: "#1e120a",
           boxShadow: "inset 0 1px 0 rgba(255,255,255,.35), 0 0 16px -3px rgb(var(--ms-gold-2))",
         },
         "[data-tabstyle='estandarte'] .ms-tab[aria-current='page'] > span:nth-child(3)": { display: "none" },
@@ -3544,6 +3849,14 @@ const config: Config = {
           "--ft-purple-soft": "230 220 255",
           "--ft-lime": "179 230 59",
           "--ft-red": "237 28 36",
+          // Text inks (>= 4.5 on paper-2 and white): the brand colours fail as text.
+          "--ft-pink-ink": "194 0 90",
+          "--ft-purple-ink": "121 80 214",
+          "--ft-red-ink": "211 25 32",
+          // Bad fill: white label 5.9:1 (the brand red #ed1c24 fails both inks).
+          "--ft-bad": "200 16 46",
+          // Placeholder text on white and paper (>= 4.5; was ink/45 at 3.1).
+          "--ft-placeholder": "96 92 104",
           // The paper gradient: the press laid ink heavier at the foot.
           background:
             "linear-gradient(180deg, rgb(var(--ft-paper)) 0%, rgb(var(--ft-paper-2)) 100%)",
@@ -3551,11 +3864,13 @@ const config: Config = {
           "-webkit-font-smoothing": "antialiased",
           textRendering: "optimizeLegibility",
         },
-        // Focus is a hot-pink ring everywhere in the app, never a browser blue.
+        // Focus: ink ring on paper and white (18:1), yellow where ink fills the surface.
         ".ft-app :focus-visible": {
-          outline: "3px solid rgb(var(--ft-pink))",
-          outlineOffset: "3px",
-          borderRadius: "4px",
+          outline: "2px solid rgb(var(--ft-ink))",
+          outlineOffset: "2px",
+        },
+        ".ft-app .ft-cover-ink :focus-visible, .ft-app .bg-ft-ink :focus-visible": {
+          outlineColor: "rgb(var(--ft-yellow))",
         },
       })
 
@@ -3752,8 +4067,10 @@ const config: Config = {
           "--gt-ink-800": "58 51 34",
           "--gt-ink-700": "76 68 48",
           "--gt-ink-600": "99 90 65",
-          "--gt-ink-500": "131 121 84",
-          "--gt-ink-400": "156 146 114",
+          // 500 and 400 darkened to clear 4.5 on every paper (p3 included). The
+          // ladder stays ordered: 600 darker than 500, 500 darker than 400.
+          "--gt-ink-500": "100 92 64",
+          "--gt-ink-400": "105 98 77",
           "--gt-ink-300": "184 174 142",
           // civic core
           "--gt-civic": "31 111 74",
@@ -3763,8 +4080,23 @@ const config: Config = {
           "--gt-civic-tint": "228 238 231",
           "--gt-gold": "169 132 47",
           "--gt-gold-600": "146 112 38",
+          // White-label fills: 700 is 4.71:1 with white at rest, 800 is 6.1:1 on hover.
+          "--gt-gold-700": "142 111 40",
+          "--gt-gold-800": "121 94 34",
           "--gt-gold-300": "216 185 110",
           "--gt-gold-tint": "241 233 211",
+          // Gold as text (and the Gobierno department hue as text), >=4.5 on paper and tint.
+          "--gt-gold-ink": "114 88 30",
+          "--gt-gobierno-ink": "114 88 30",
+          "--gt-urbanismo-ink": "136 74 44",
+          // >=4.6 on paper-0..3 and on the hue's own 12-18% tint over them.
+          "--gt-seguridad-ink": "42 80 141",
+          "--gt-hacienda-ink": "26 92 61",
+          "--gt-justicia-ink": "128 54 79",
+          "--gt-poblacion-ink": "61 85 103",
+          "--gt-ok-ink": "36 100 64",
+          "--gt-warn-ink": "120 87 18",
+          "--gt-info-ink": "50 92 138",
           // department hues — fixed identities, never themed
           "--gt-dep-urbanismo": "176 97 58",
           "--gt-dep-seguridad": "47 90 158",
@@ -3777,6 +4109,8 @@ const config: Config = {
           "--gt-ok-tint": "227 239 230",
           "--gt-warn": "183 134 29",
           "--gt-warn-tint": "244 236 212",
+          // Solid warn fill for white ink (the warn fill itself is 2.6:1 with white).
+          "--gt-warn-strong": "151 110 24",
           "--gt-danger": "178 58 58",
           "--gt-danger-tint": "244 226 223",
           "--gt-info": "63 111 163",
@@ -3800,9 +4134,11 @@ const config: Config = {
           "--gt-accent-strong": "115 47 71",
           "--gt-accent-tint": "241 227 232",
         },
+        // Gold accent: the fill for accent buttons takes white, so it uses the deep gold.
+        // --gt-gold itself (seal ring, department colour) is unchanged.
         '.gt-app[data-accent="gold"]': {
-          "--gt-accent": "169 132 47",
-          "--gt-accent-strong": "141 109 36",
+          "--gt-accent": "142 111 40",
+          "--gt-accent-strong": "121 94 34",
           "--gt-accent-tint": "243 236 214",
         },
         '.gt-app[data-density="compact"]': {
@@ -3929,7 +4265,7 @@ const config: Config = {
         "--rk-verified": "29 155 240",
         // Defaults; the Pantalla panel overwrites both on the scope root.
         "--rk-accent":    "29 155 240",
-        "--rk-accent-fg": "255 255 255",
+        "--rk-accent-fg": "15 20 25",
         // The body face. Swapped to Hanken Grotesk when the reader picks Chirp.
         "--rk-font":
           "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, 'Apple Color Emoji', 'Segoe UI Emoji', sans-serif",
@@ -3941,10 +4277,21 @@ const config: Config = {
         "--rk-nav":         "rgb(21 32 43 / .85)",
         "--rk-hover":       "rgb(239 243 244 / .03)",
         "--rk-fg":          "247 249 249",
-        "--rk-fg-muted":    "139 152 165",
-        "--rk-fg-subtle":   "139 152 165",
+        // muted and subtle are one value on purpose: subtle is an alias of muted
+        // (it was a duplicate before). Lifted so muted clears 4.5 on elevated.
+        "--rk-fg-muted":    "143 156 168",
+        "--rk-fg-subtle":   "143 156 168",
         "--rk-line":        "56 68 77",
         "--rk-line-strong": "84 99 110",
+        // Accent AS TEXT, lightened toward white (accent weight 66%) to clear 4.5
+        // on bg, card and elevated for all six accents.
+        "--rk-accent-ink":  "color-mix(in srgb, rgb(var(--rk-accent)) 66%, white)",
+        "--rk-ok-ink":      "0 186 124",
+        "--rk-warn-ink":    "255 212 0",
+        "--rk-bad-ink":     "248 108 117",
+        "--rk-info-ink":    "39 160 241",
+        "--rk-heart-ink":   "251 97 168",
+        "--rk-fuego-ink":   "255 122 0",
       }
       const light = {
         "--rk-bg":          "255 255 255",
@@ -3957,6 +4304,14 @@ const config: Config = {
         "--rk-fg-subtle":   "83 100 113",
         "--rk-line":        "239 243 244",
         "--rk-line-strong": "207 217 222",
+        // Accent AS TEXT, darkened toward black (accent weight 50%).
+        "--rk-accent-ink":  "color-mix(in srgb, rgb(var(--rk-accent)) 50%, black)",
+        "--rk-ok-ink":      "0 127 85",
+        "--rk-warn-ink":    "131 109 0",
+        "--rk-bad-ink":     "217 29 41",
+        "--rk-info-ink":    "22 115 179",
+        "--rk-heart-ink":   "213 21 109",
+        "--rk-fuego-ink":   "176 70 0",
       }
       const lightsout = {
         "--rk-bg":          "0 0 0",
@@ -3965,16 +4320,43 @@ const config: Config = {
         "--rk-nav":         "rgb(0 0 0 / .8)",
         "--rk-hover":       "rgb(231 233 234 / .03)",
         "--rk-fg":          "231 233 234",
-        "--rk-fg-muted":    "113 118 123",
-        "--rk-fg-subtle":   "113 118 123",
+        "--rk-fg-muted":    "132 136 141",
+        "--rk-fg-subtle":   "132 136 141",
         "--rk-line":        "47 51 54",
         "--rk-line-strong": "62 65 68",
+        // Accent AS TEXT, lightened toward white (accent weight 92%).
+        "--rk-accent-ink":  "color-mix(in srgb, rgb(var(--rk-accent)) 92%, white)",
+        "--rk-ok-ink":      "0 186 124",
+        "--rk-warn-ink":    "255 212 0",
+        "--rk-bad-ink":     "246 64 75",
+        "--rk-info-ink":    "29 155 240",
+        "--rk-heart-ink":   "249 43 138",
+        "--rk-fuego-ink":   "255 122 0",
       }
       addBase({
         ".rk-app": { ...constant, ...dim, colorScheme: "dark" },
         '.rk-app[data-theme="light"]':     { ...light, colorScheme: "light" },
         '.rk-app[data-theme="lightsout"]': { ...lightsout, colorScheme: "dark" },
         ".rk-app ::selection": { background: "rgb(var(--rk-accent) / .3)" },
+        // The accent is a runtime value set on the scope root, but a descendant can
+        // also set its own --rk-accent. Derived vars resolve where they are DECLARED,
+        // so each such descendant re-declares --rk-accent-ink for its canvas (the same
+        // trick as the ChatApp scope above).
+        '.rk-app [style*="--rk-accent"]': {
+          "--rk-accent-ink": dim["--rk-accent-ink"],
+        },
+        '.rk-app[data-theme="light"] [style*="--rk-accent"]': {
+          "--rk-accent-ink": light["--rk-accent-ink"],
+        },
+        '.rk-app[data-theme="lightsout"] [style*="--rk-accent"]': {
+          "--rk-accent-ink": lightsout["--rk-accent-ink"],
+        },
+        // Focus: one scope-root rule. The outline uses the accent AS TEXT ink, which
+        // clears 4.5 on every canvas, so it clears 3:1 on bg and card for all six accents.
+        ".rk-app :focus-visible": {
+          outline: "2px solid var(--rk-accent-ink)",
+          outlineOffset: "2px",
+        },
       })
       addComponents({
         ".rk-scroll": {
@@ -4019,8 +4401,11 @@ const config: Config = {
           "--wp-cream-deep": "255 226 204",
           "--wp-line": "214 142 178",
           "--wp-fg": "60 34 54",
-          "--wp-fg-muted": "140 108 128",
-          "--wp-fg-subtle": "187 159 174",
+          // Muted and subtle clear 4.5 on bg, bg-soft, panel-2, cream and white
+          // (subtle stays lighter than muted).
+          "--wp-fg-muted": "104 76 94",
+          "--wp-fg-subtle": "124 94 112",
+          "--wp-on-accent": "60 34 54",
           "--wp-accent": "242 99 160",
           "--wp-accent-strong": "223 63 137",
           "--wp-accent-light": "248 124 176",
@@ -4028,9 +4413,20 @@ const config: Config = {
           "--wp-teal-deep": "10 156 142",
           "--wp-green": "17 179 154",
           "--wp-violet": "157 92 224",
+          "--wp-violet-strong": "148 87 211",
           "--wp-amber": "245 166 35",
           "--wp-gold": "243 165 31",
-          "--wp-rose": "241 91 122",
+          // Lightened a touch so the dark ink on the rose fill clears 4.5.
+          "--wp-rose": "242 97 127",
+          // Text inks (>=4.5 on white, bg, panel-2 and their tints).
+          "--wp-teal-ink": "11 118 108",
+          "--wp-violet-ink": "133 78 190",
+          "--wp-gold-ink": "142 96 18",
+          "--wp-comun-ink": "126 96 114",
+          "--wp-accent-ink": "171 70 113",
+          "--wp-rose-ink": "178 67 90",
+          "--wp-green-ink": "11 119 103",
+          "--wp-amber-ink": "142 96 20",
           "--wp-rarity-comun": "181 138 163",
           "--wp-rarity-raro": "18 192 176",
           "--wp-rarity-epico": "157 92 224",
@@ -4047,8 +4443,10 @@ const config: Config = {
           fontWeight: "600",
           "-webkit-font-smoothing": "antialiased",
         },
+        // Accent-strong, not the accent: pink #f263a0 is 2.97:1 on white, strong is
+        // 4.03 on white and 3.4+ on every page tint.
         ".wp-app :focus-visible": {
-          outline: "3px solid rgb(var(--wp-accent))",
+          outline: "3px solid rgb(var(--wp-accent-strong))",
           outlineOffset: "2px",
           borderRadius: "6px",
         },
@@ -4076,9 +4474,10 @@ const config: Config = {
         // the brand mark — they must always be the same pink or the chrome
         // stops reading as one object. Top-lit (light stop above), which is
         // what gives the pill its inflated look.
+        // Both stops take the dark on-accent ink (accent-strong would not: 3.5).
         ".wp-grad-primary": {
           backgroundImage:
-            "linear-gradient(180deg, rgb(var(--wp-accent-light)), rgb(var(--wp-accent-strong)))",
+            "linear-gradient(180deg, rgb(var(--wp-accent-light)), rgb(var(--wp-accent)))",
         },
         ".wp-grad-mark": {
           backgroundImage:
@@ -4205,7 +4604,9 @@ const config: Config = {
           "--ps-leather-deep": "27 10 9",
           "--ps-chrome-fg": "246 244 240",
           "--ps-chrome-muted": "183 175 160",
-          "--ps-chrome-subtle": "140 133 118",
+          // Lifted to >= 4.5 on the lamp-lit desk top and on navy-deep/90 (stays
+          // fainter than chrome-muted).
+          "--ps-chrome-subtle": "172 167 156",
           "--ps-navy": "42 60 99",
           "--ps-navy-deep": "20 34 59",
           "--ps-navy-hi": "47 95 153",
@@ -4226,8 +4627,16 @@ const config: Config = {
           "--ps-leaf-shade": "170 158 148",
           "--ps-board": "8 41 84",
           "--ps-ink": "44 36 25",
-          "--ps-ink-soft": "92 81 66",
-          "--ps-ink-faint": "138 125 104",
+          // ink-soft darkened and ink-faint lifted so faint stays lighter than soft
+          // and reaches >= 4.5 on the paper, the Card and the foxed edge.
+          "--ps-ink-soft": "72 63 51",
+          "--ps-ink-faint": "91 82 69",
+          // Gild as text (>= 4.5 on paper, Card, and the chip tint), and rarity inks.
+          "--ps-gild-ink": "108 83 27",
+          "--ps-tier-oro-ink": "118 88 22",
+          "--ps-teal-ink": "43 100 114",
+          // Modal scrim (was rgb(3 5 15 / .78) hard-coded).
+          "--ps-scrim": "3 5 15",
 
           // ── Security inks (the chapter accents) ─────────────────────────
           "--ps-oxblood": "156 59 54",
@@ -4300,6 +4709,14 @@ const config: Config = {
         // edge, then the cream stock itself. The line-work is three repeating
         // gradients at different angles and centres — one alone reads as a
         // pattern, three reads as engraving.
+        // Focus: gild ring on the desk (>= 4.5), ink ring on paper (>= 10:1).
+        ".ps-app :focus-visible": {
+          outline: "2px solid rgb(var(--ps-gild))",
+          outlineOffset: "2px",
+        },
+        ".ps-app .ps-paper-surface :focus-visible": {
+          outlineColor: "rgb(var(--ps-ink))",
+        },
         ".ps-paper-surface": {
           background:
             "repeating-radial-gradient(circle at 20% 14%, transparent 0 7px, rgb(70 52 30 / calc(.05 * var(--ps-guilloche))) 7px 8px), repeating-radial-gradient(circle at 84% 90%, transparent 0 6px, rgb(40 58 80 / calc(.045 * var(--ps-guilloche))) 6px 7px), repeating-linear-gradient(68deg, transparent 0 13px, rgb(60 46 28 / calc(.03 * var(--ps-guilloche))) 13px 14px), radial-gradient(120% 90% at 50% 0%, rgba(255,255,255,.5), transparent 55%), linear-gradient(180deg, rgb(var(--ps-paper)), rgb(var(--ps-paper-2)))",

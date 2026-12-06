@@ -18,7 +18,7 @@ export interface EmptyStateProps {
 export function EmptyState({ icon = "feather", title, body, action }: EmptyStateProps) {
   return (
     <div className="flex flex-col items-center gap-3 px-8 py-14 text-center">
-      <span className="grid h-14 w-14 place-items-center rounded-full bg-rk-accent/12 text-rk-accent">
+      <span className="grid h-14 w-14 place-items-center rounded-full bg-rk-accent/12 text-rk-accent-ink">
         <Icon name={icon} size={26} />
       </span>
       <h3 className="text-[1.1875rem] font-extrabold text-rk-fg">{title}</h3>

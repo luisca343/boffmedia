@@ -23,7 +23,7 @@ export function SecondaryPageHeader({
       <main className="flex-1 min-w-0 flex flex-col overflow-auto">
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-end p-6 pb-4 border-b border-white/[0.05]">
           <div>
-            <div className="font-pk-mono text-[0.65625rem] tracking-[0.12em] uppercase text-pk-surface-500 flex items-center gap-2 mb-1.5">
+            <div className="font-pk-mono text-[0.6875rem] tracking-[0.12em] uppercase text-pk-surface-500 flex items-center gap-2 mb-1.5">
               <span className="w-[1.375rem] h-[1.375rem] grid place-items-center rounded-md bg-pk-primary-400/[0.12] text-pk-primary-300">
                 <span className="w-3 h-3" />
               </span>

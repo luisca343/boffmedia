@@ -16,6 +16,7 @@
 const CSS = `
 @property --pk-accent { syntax: "<color>"; inherits: true; initial-value: #fb923c; }
 @property --pk-accent-2 { syntax: "<color>"; inherits: true; initial-value: #fb923c; }
+@property --pk-accent-fill { syntax: "<color>"; inherits: true; initial-value: #fb923c; }
 
 .dex-scope {
   --dx-a: var(--pk-accent, #fb923c);
@@ -27,7 +28,7 @@ const CSS = `
   --dx-ease: cubic-bezier(.16, 1, .3, 1);
   --dx-spring: cubic-bezier(.34, 1.56, .64, 1);
 }
-.dex-accent-root { transition: --pk-accent .42s ease, --pk-accent-2 .42s ease; }
+.dex-accent-root { transition: --pk-accent .42s ease, --pk-accent-2 .42s ease, --pk-accent-fill .42s ease; }
 
 @keyframes dex-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
 @keyframes dex-pop { 0% { transform: scale(1); } 35% { transform: scale(1.38) rotate(-8deg); } 100% { transform: scale(1); } }
@@ -125,14 +126,6 @@ const CSS = `
 .dex-meta { font-size: .75rem; transition: font-size .35s var(--dx-ease); }
 .dex-chips { max-height: 4.75rem; margin-top: .75rem; overflow: hidden; transition: max-height .3s var(--dx-ease), margin-top .3s var(--dx-ease), opacity .25s; }
 .dex-compact-only { max-width: 0; opacity: 0; overflow: hidden; transition: max-width .3s var(--dx-ease), opacity .25s; }
-.dex-icon-btn {
-  position: relative; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 10px;
-  color: #cdd7e3; background: rgba(255,255,255,.04); box-shadow: inset 0 0 0 1px rgba(255,255,255,.08);
-  transition: background .2s, color .2s, box-shadow .2s, transform .15s;
-}
-.dex-icon-btn:hover { color: #fff; background: color-mix(in oklab, var(--dx-a) 14%, rgba(255,255,255,.04)); box-shadow: inset 0 0 0 1px var(--dx-line); }
-.dex-icon-btn:active { transform: scale(.93); }
-.dex-icon-btn[aria-pressed="true"] { color: var(--dx-ink); background: color-mix(in oklab, var(--dx-a) 20%, transparent); box-shadow: inset 0 0 0 1px var(--dx-line); }
 .dex-toast {
   position: absolute; top: calc(100% + 6px); right: 0; z-index: 30; white-space: nowrap; pointer-events: none;
   font-size: .75rem; padding: 4px 8px; border-radius: 8px; color: var(--dx-ink);

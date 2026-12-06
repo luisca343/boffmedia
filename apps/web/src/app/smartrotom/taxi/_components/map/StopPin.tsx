@@ -34,7 +34,6 @@ export function StopPin({
         "absolute z-[12] inline-flex -translate-x-1/2 -translate-y-1/2 items-center gap-[0.4375rem]",
         "rounded-tx-pill border border-solid py-1 pl-[0.3125rem] pr-[0.6875rem] shadow-tx-1",
         "transition-[transform,border-color,box-shadow] duration-200 ease-tx",
-        "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tx-accent",
         selected
           ? "z-[15] scale-[1.08] bg-tx-accent text-tx-on-accent border-white shadow-[0_0_0_4px_var(--tx-accent-soft),var(--tx-shadow-1)]"
           : "bg-tx-pin-bg text-tx-pin-ink border-tx-line-2 hover:z-[14] hover:scale-105 hover:border-tx-accent",
@@ -90,10 +89,9 @@ export function OffscreenPin({
       className={cn(
         "absolute z-[18] grid h-[1.875rem] w-[1.875rem] -translate-x-1/2 -translate-y-1/2 place-items-center",
         "rounded-full border border-solid shadow-tx-1",
-        "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tx-accent",
         selected
           ? "bg-tx-accent text-tx-on-accent border-white"
-          : "bg-tx-pin-bg text-tx-blue-400 border-tx-line-2",
+          : "bg-tx-pin-bg text-tx-blue-text border-tx-line-2",
       )}
     >
       {/* The nav glyph points up by default, hence the +90°. */}

@@ -231,6 +231,7 @@
         "title": "Este trino ya no está",
         "fallbackBody": "Puede que su autor lo haya borrado."
       },
+      "openAriaLabel": "Abrir el trino de {name}",
       "pinnedBy": "Fijado por el nido",
       "retrinoedBy": "@{handle} retrinó",
       "actions": {

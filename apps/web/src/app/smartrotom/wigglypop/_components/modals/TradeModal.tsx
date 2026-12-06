@@ -47,7 +47,7 @@ export function TradeModal({ listing: L, onClose }: { listing: WpListing; onClos
   }
 
   return (
-    <Modal onClose={onClose} className="w-[min(37.5rem,94vw)]">
+    <Modal label={t("common.proposeTrade")} onClose={onClose} className="w-[min(37.5rem,94vw)]">
       <ModalHead
         title={t("common.proposeTrade")}
         sub={
@@ -65,7 +65,7 @@ export function TradeModal({ listing: L, onClose }: { listing: WpListing; onClos
         {error ? (
           <EmptyState icon="alert" title={t("common.pcReadErrorTitle")} body={userMessageFrom(error, t("common.retryFallback"))} />
         ) : isLoading ? (
-          <div className="grid grid-cols-6 gap-2">
+          <div className="grid grid-cols-[repeat(auto-fill,minmax(3.5rem,1fr))] gap-2">
             {Array.from({ length: 12 }).map((_, i) => (
               <Skeleton key={i} className="aspect-square rounded-wp-sm" />
             ))}
@@ -77,7 +77,7 @@ export function TradeModal({ listing: L, onClose }: { listing: WpListing; onClos
             body={t("modal.trade.emptyPcBody")}
           />
         ) : (
-          <div className="wp-scroll grid max-h-[15rem] grid-cols-6 gap-2 overflow-y-auto pr-1">
+          <div className="wp-scroll grid max-h-[15rem] grid-cols-[repeat(auto-fill,minmax(3.5rem,1fr))] gap-2 overflow-y-auto pr-1">
             {mons.map((m) => (
               <Slot
                 key={`${m.box}:${m.index}`}
@@ -90,8 +90,9 @@ export function TradeModal({ listing: L, onClose }: { listing: WpListing; onClos
         )}
 
         <Button
-          variant="primary"
-          className="mt-4 w-full py-[0.8125rem]"
+          variant="accent"
+          size="lg"
+          className="mt-4 w-full"
           disabled={!chosen || sending}
           onClick={send}
         >

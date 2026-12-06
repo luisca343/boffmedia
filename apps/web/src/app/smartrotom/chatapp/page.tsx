@@ -253,7 +253,7 @@ export default function ChatAppPage() {
   if (error && !chats) {
     return (
       <>
-        <EmptySidebar onNew={() => setModal("create")} />
+        <EmptySidebar onNew={() => setModal("create")} className="max-[860px]:hidden" />
         <ErrorState onRetry={refresh} />
         {modal === "create" && <CreateGroupModal session={session} onClose={() => setModal(null)} onCreated={(id) => { refresh(); selectChat(id); }} />}
       </>
@@ -339,7 +339,7 @@ function EmptyConversation() {
           <Icon name="message" size={42} />
         </div>
         <h3 className="text-[1.375rem] font-semibold text-ca-50">{t("empty.noConversation")}</h3>
-        <p className="max-w-[22.5rem] text-[0.90625rem] leading-[1.6] text-ca-400">
+        <p className="max-w-[22.5rem] text-[0.90625rem] leading-[1.6] text-ca-meta">
           {t("empty.noConversationBody")}
         </p>
       </div>

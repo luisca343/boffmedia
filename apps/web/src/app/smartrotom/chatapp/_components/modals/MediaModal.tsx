@@ -17,7 +17,7 @@ export function MediaModal({ chat, onClose, onOpenImage }: { chat: ChatVM; onClo
   const documents = sharedDocuments(chat);
 
   const Empty = ({ icon, text }: { icon: "image" | "play" | "mappin" | "file"; text: string }) => (
-    <div className="px-2.5 py-10 text-center text-ca-500">
+    <div className="px-2.5 py-10 text-center text-ca-meta">
       <Icon name={icon} size={32} className="mx-auto opacity-50" />
       <p className="mt-2.5 text-[0.84375rem]">{text}</p>
     </div>
@@ -35,7 +35,7 @@ export function MediaModal({ chat, onClose, onOpenImage }: { chat: ChatVM; onClo
         (images.length ? (
           <div className="grid grid-cols-4 gap-1.5">
             {images.map((img) => (
-              <button key={img.messageId} onClick={() => onOpenImage(img)} className="aspect-square overflow-hidden rounded-ca-md bg-ca-800">
+              <button key={img.messageId} type="button" aria-label={t("message.openImage")} onClick={() => onOpenImage(img)} className="aspect-square overflow-hidden rounded-ca-md bg-ca-800">
                 <img src={img.imageUrl} alt="" className="h-full w-full object-cover" />
               </button>
             ))}
@@ -68,7 +68,7 @@ export function MediaModal({ chat, onClose, onOpenImage }: { chat: ChatVM; onClo
                 </span>
                 <div>
                   <div className="text-[0.90625rem] font-semibold text-ca-50">{w.name}</div>
-                  <div className="font-ca-mono text-[0.75rem] text-ca-400">X {w.x} · Y {w.y} · Z {w.z}</div>
+                  <div className="font-ca-mono text-[0.75rem] text-ca-meta">X {w.x} · Y {w.y} · Z {w.z}</div>
                 </div>
               </div>
             ))}
@@ -85,7 +85,7 @@ export function MediaModal({ chat, onClose, onOpenImage }: { chat: ChatVM; onClo
                 <span className="grid h-10 w-10 flex-none place-items-center rounded-ca-md bg-ca-info/20 text-ca-info"><Icon name="file" size={20} /></span>
                 <div className="min-w-0">
                   <div className="truncate text-[0.90625rem] font-semibold text-ca-50">{d.title}</div>
-                  {d.content && <div className="truncate text-[0.78125rem] text-ca-400">{d.content}</div>}
+                  {d.content && <div className="truncate text-[0.78125rem] text-ca-meta">{d.content}</div>}
                 </div>
               </div>
             ))}

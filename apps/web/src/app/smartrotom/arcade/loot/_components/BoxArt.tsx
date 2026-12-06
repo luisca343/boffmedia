@@ -21,7 +21,7 @@ const FALLBACK_TONE: Record<ArTone, string> = {
   violet: "border-ar-violet/50 bg-ar-violet/[.08] text-ar-violet-2",
   amber: "border-ar-amber/50 bg-ar-amber/[.08] text-ar-amber",
   lime: "border-ar-lime/50 bg-ar-lime/[.08] text-ar-lime",
-  ghost: "border-white/15 bg-white/[.04] text-ar-ink-muted",
+  neutral: "border-white/15 bg-white/[.04] text-ar-ink-muted",
 }
 
 /**

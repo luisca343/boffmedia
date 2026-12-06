@@ -61,7 +61,7 @@ export function Avatar({ user, size = 44, ring = true, onClick, className }: Ava
       }
       className={cn(
         "relative grid flex-none place-items-center rounded-full",
-        interactive && "cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-rk-accent",
+        interactive && "cursor-pointer",
         className,
       )}
       style={{ width: size, height: size } as CSSProperties}
@@ -77,8 +77,8 @@ export function Avatar({ user, size = 44, ring = true, onClick, className }: Ava
           // The head service is a third party; when it is down the timeline still has
           // to render, so the initial stands in rather than a broken-image glyph.
           <span
-            className="grid h-full w-full place-items-center bg-rk-accent/15 font-bold uppercase text-rk-accent"
-            style={{ fontSize: Math.max(10, Math.round(inner * 0.42)) }}
+            className="grid h-full w-full place-items-center bg-rk-accent/15 font-bold uppercase text-rk-accent-ink"
+            style={{ fontSize: Math.max(11, Math.round(inner * 0.42)) }}
           >
             {(user.username || "?").charAt(0)}
           </span>

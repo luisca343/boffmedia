@@ -3,7 +3,7 @@
 import { useTranslations } from "next-intl"
 import { cn } from "@/lib/utils"
 import { boxAccent, type ResolvedBox } from "../../_utils/inventory"
-import { Icon, type ArTone } from "../../_components/ui"
+import { Button, Icon, type ArTone } from "../../_components/ui"
 import { BoxArt } from "./BoxArt"
 
 export interface BoxCarouselProps {
@@ -19,7 +19,7 @@ const GLOW: Record<ArTone, string> = {
   violet: "drop-shadow-[0_14px_24px_rgb(var(--ar-violet)/.55)]",
   amber: "drop-shadow-[0_14px_24px_rgb(var(--ar-amber)/.55)]",
   lime: "drop-shadow-[0_14px_24px_rgb(var(--ar-lime)/.5)]",
-  ghost: "drop-shadow-[0_14px_24px_rgb(0_0_0/.5)]",
+  neutral: "drop-shadow-[0_14px_24px_rgb(0_0_0/.5)]",
 }
 
 const BADGE: Record<ArTone, string> = {
@@ -28,7 +28,7 @@ const BADGE: Record<ArTone, string> = {
   violet: "border-ar-violet/50 bg-ar-violet/[.18] text-ar-violet-2",
   amber: "border-ar-amber/55 bg-ar-amber/[.16] text-ar-amber",
   lime: "border-ar-lime/50 bg-ar-lime/[.14] text-ar-lime",
-  ghost: "border-white/15 bg-white/5 text-ar-ink-muted",
+  neutral: "border-white/15 bg-white/5 text-ar-ink-muted",
 }
 
 /** The three-up box stage: the picked box centred, its neighbours dimmed either side. */
@@ -43,22 +43,26 @@ export function BoxCarousel({ boxes, index, onIndex, owned }: BoxCarouselProps) 
     <div className="relative flex min-h-[21.25rem] items-center justify-center rounded-[14px] border border-dashed border-white/[.08] bg-[radial-gradient(60%_60%_at_50%_50%,rgb(var(--ar-violet)/.15),transparent_70%)] px-[3.75rem] pb-6 pt-[1.875rem]">
       {boxes.length > 1 && (
         <>
-          <button
-            type="button"
+          <Button
+            variant="neutral"
+            size="md"
+            iconOnly
             onClick={() => step(-1)}
-            aria-label={t("loot.selectBox")}
-            className="ar-lift absolute left-3.5 top-1/2 z-[2] grid h-[2.375rem] w-[2.375rem] -translate-y-1/2 place-items-center rounded-full border border-ar-cyan/40 bg-black/50 text-ar-cyan"
+            aria-label={t("loot.prevBox")}
+            className="absolute left-3.5 top-1/2 z-[2] -translate-y-1/2 rounded-full border-ar-cyan/40 bg-black/50 text-ar-cyan"
           >
             <Icon.Chevron s={18} dir="left" />
-          </button>
-          <button
-            type="button"
+          </Button>
+          <Button
+            variant="neutral"
+            size="md"
+            iconOnly
             onClick={() => step(1)}
-            aria-label={t("loot.selectBox")}
-            className="ar-lift absolute right-3.5 top-1/2 z-[2] grid h-[2.375rem] w-[2.375rem] -translate-y-1/2 place-items-center rounded-full border border-ar-cyan/40 bg-black/50 text-ar-cyan"
+            aria-label={t("loot.nextBox")}
+            className="absolute right-3.5 top-1/2 z-[2] -translate-y-1/2 rounded-full border-ar-cyan/40 bg-black/50 text-ar-cyan"
           >
             <Icon.Chevron s={18} />
-          </button>
+          </Button>
         </>
       )}
 
@@ -78,7 +82,7 @@ export function BoxCarousel({ boxes, index, onIndex, owned }: BoxCarouselProps) 
               aria-label={box.name}
               aria-current={center ? "true" : undefined}
               className={cn(
-                "shrink-0 transition-all duration-[250ms] ease-out",
+                "shrink-0 transition-[transform,opacity] duration-[250ms] ease-out",
                 center ? "opacity-100" : "hidden scale-[.7] opacity-40 sm:block",
               )}
             >
@@ -111,7 +115,7 @@ export function BoxCarousel({ boxes, index, onIndex, owned }: BoxCarouselProps) 
                   <span
                     className={cn(
                       "mt-2.5 inline-flex items-center gap-1.5 rounded-[5px] border px-[0.5625rem] py-1 font-ar-mono text-[0.6875rem] font-bold uppercase tracking-[0.08em]",
-                      count > 0 ? BADGE[tone] : BADGE.ghost,
+                      count > 0 ? BADGE[tone] : BADGE.neutral,
                     )}
                   >
                     <Icon.Box s={12} /> {count} {t("loot.inInventory")}
@@ -124,20 +128,26 @@ export function BoxCarousel({ boxes, index, onIndex, owned }: BoxCarouselProps) 
       </div>
 
       {boxes.length > 1 && (
-        <div className="absolute inset-x-0 bottom-3.5 flex justify-center gap-1.5">
+        <div className="absolute inset-x-0 bottom-2 flex justify-center">
           {boxes.map((box, i) => (
             <button
               key={box.id}
               type="button"
               onClick={() => onIndex(i)}
               aria-label={box.name}
-              className={cn(
-                "h-2 rounded-sm transition-all duration-200",
-                i === index
-                  ? "w-[1.375rem] bg-ar-cyan shadow-[0_0_10px_rgb(var(--ar-cyan))]"
-                  : "w-2 bg-white/20",
-              )}
-            />
+              aria-current={i === index ? "true" : undefined}
+              className="group grid h-6 min-w-6 place-items-center px-1"
+            >
+              <span
+                aria-hidden
+                className={cn(
+                  "block h-2 rounded-sm transition-[width,background-color,box-shadow] duration-200",
+                  i === index
+                    ? "w-[1.375rem] bg-ar-cyan shadow-[0_0_10px_rgb(var(--ar-cyan))]"
+                    : "w-2 bg-white/20 group-hover:bg-white/40",
+                )}
+              />
+            </button>
           ))}
         </div>
       )}

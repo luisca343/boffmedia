@@ -28,7 +28,7 @@ export function Price({ amount, size = 16, symbolClassName, className }: PricePr
       className={cn("wp-num inline-flex items-baseline font-wp text-wp-fg", className)}
       style={{ fontSize: size }}
     >
-      <span className={cn("mr-px font-black text-wp-teal", symbolClassName)}>₽</span>
+      <span className={cn("mr-px font-black text-wp-teal-ink", symbolClassName)}>₽</span>
       {fmt(amount)}
     </span>
   )

@@ -7,7 +7,7 @@ import { useTranslations } from "next-intl"
 import type { NotificationsInboxDto } from "@boffmedia/shared"
 import { rotomGETOrThrow, rotomPATCHOrThrow, userMessageFrom } from "@/services/boffAPI"
 import { useGuardedSubmit } from "@/components/smartrotom/behavior/useGuardedSubmit"
-import { Icon, Empty, toast } from "../ui"
+import { Button, Empty, toast } from "../ui"
 import { useOfficer } from "../../_hooks/useOfficer"
 import { useFormat } from "@boffmedia/ui/useFormat"
 import { TONES, type Tone } from "../../_utils/tones"
@@ -21,7 +21,7 @@ const TYPE_TONE: Record<string, Tone> = {
   arcade: "justicia",
   misiones: "gold",
   bidkea: "urbanismo",
-  admin: "default",
+  admin: "neutral",
   gobierno: "civic",
 }
 
@@ -83,33 +83,29 @@ export function NotifBell() {
 
   return (
     <div className="relative" ref={ref}>
-      <button
-        type="button"
+      <Button
+        variant="neutral"
+        size="md"
+        iconOnly
+        icon="bell"
         onClick={() => setOpen((o) => !o)}
         aria-label={unread ? t("campana.unread", { count: unread }) : t("campana.titulo")}
-        className="relative rounded-gt-sm border border-gt-line-strong bg-gt-paper-0 p-2 text-gt-ink-600 shadow-gt-sm transition-colors hover:bg-gt-paper-1 hover:text-gt-ink-900"
       >
-        <Icon name="bell" size={17} />
         {unread > 0 && (
-          <span className="absolute -right-1 -top-1 grid h-4 min-w-4 place-items-center rounded-full bg-gt-danger px-1 font-gt-mono text-[0.5625rem] font-bold tabular-nums text-white">
+          <span className="absolute -right-1 -top-1 grid h-4 min-w-4 place-items-center rounded-full bg-gt-danger px-1 font-gt-mono text-[0.6875rem] font-bold tabular-nums text-white">
             {unread}
           </span>
         )}
-      </button>
+      </Button>
 
       {open && (
-        <div className="absolute right-0 top-[calc(100%_+_8px)] z-50 w-[21.25rem] animate-gt-pop overflow-hidden rounded-gt border border-gt-line-strong bg-gt-paper-0 shadow-gt-lg motion-reduce:animate-none">
+        <div className="absolute right-0 top-[calc(100%_+_8px)] z-50 w-[min(21.25rem,calc(100vw-2rem))] animate-gt-pop overflow-hidden rounded-gt border border-gt-line-strong bg-gt-paper-0 shadow-gt-lg motion-reduce:animate-none">
           <div className="flex items-center justify-between border-b border-gt-line px-4 py-2.5">
             <span className="font-gt-display text-sm font-bold text-gt-ink-900">{t("campana.titulo")}</span>
             {unread > 0 && (
-              <button
-                type="button"
-                onClick={() => void markAllRead()}
-                disabled={marking}
-                className="disabled:opacity-50 font-gt-mono text-[0.59375rem] font-bold uppercase tracking-[.12em] text-gt-accent hover:underline"
-              >
+              <Button variant="ghost" size="sm" onClick={() => void markAllRead()} disabled={marking}>
                 {t("campana.marcarLeidas")}
-              </button>
+              </Button>
             )}
           </div>
 
@@ -118,7 +114,7 @@ export function NotifBell() {
               <Empty icon="bell" title={t("campana.sinAvisos")} sub={t("campana.sinAvisosSub")} />
             ) : (
               items.map((n) => {
-                const tone = TONES[TYPE_TONE[n.type ?? ""] ?? "default"]
+                const tone = TONES[TYPE_TONE[n.type ?? ""] ?? "neutral"]
                 const row = (
                   <div
                     className={`gt-spine flex gap-2.5 border-b border-gt-line-soft px-4 py-3 last:border-b-0 ${n.isRead ? "" : "bg-gt-paper-1"}`}
@@ -127,7 +123,7 @@ export function NotifBell() {
                     <div className="min-w-0 flex-1">
                       <div className="truncate text-[0.8125rem] font-semibold text-gt-ink-900">{n.title}</div>
                       {n.body && <div className="mt-0.5 line-clamp-2 text-[0.75rem] text-gt-ink-500">{n.body}</div>}
-                      <div className="mt-1 font-gt-mono text-[0.59375rem] uppercase tracking-[.1em] text-gt-ink-400">
+                      <div className="mt-1 font-gt-mono text-[0.6875rem] uppercase tracking-[.1em] text-gt-ink-400">
                         {timeAgo(n.createdAt)}
                       </div>
                     </div>

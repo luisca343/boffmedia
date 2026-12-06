@@ -37,7 +37,7 @@ export function NewsletterModal({
   }
 
   return (
-    <Modal open={open} onClose={handleClose} label="Newsletter">
+    <Modal open={open} onClose={handleClose} label={t("modalLabel")}>
       <div
         className="rounded-ft-lg relative overflow-hidden"
         style={{ background: "rgb(var(--ft-yellow))" }}
@@ -79,10 +79,10 @@ export function NewsletterModal({
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder={t("emailPlaceholder")}
-                  aria-label="Email"
+                  aria-label={t("emailAriaLabel")}
                   className="flex-1"
                 />
-                <Button type="submit" variant="primary" size="lg" disabled={isPending}>
+                <Button type="submit" variant="accent" size="lg" disabled={isPending}>
                   {isPending ? t("subscribing") : t("subscribe")}
                 </Button>
               </form>

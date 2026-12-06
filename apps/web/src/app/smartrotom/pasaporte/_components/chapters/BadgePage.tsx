@@ -54,10 +54,7 @@ export function BadgePage({
             {t("badgePage.obtained", { date: docDate(achievement.completedAt, locale) })}
           </p>
           {achievement.replay && (
-            <Button
-              onClick={() => onReplay(achievement)}
-              className="mt-2 h-auto border-ps-ink bg-ps-ink px-3.5 py-2 text-ps-paper shadow-[0_2px_0_rgba(0,0,0,.3)] hover:border-ps-chapter-deep hover:bg-ps-chapter-deep hover:text-ps-paper focus-visible:ring-ps-chapter focus-visible:ring-offset-ps-paper"
-            >
+            <Button variant="paper" onClick={() => onReplay(achievement)} className="mt-2">
               <Icon name="play" className="h-3.5 w-3.5" />
               {t("badgePage.watchReplay")}
             </Button>
@@ -89,17 +86,17 @@ export function BadgePage({
                   <div className="min-w-0 flex-1">
                     <div className="truncate font-ps-ceremony text-[0.8125rem]">
                       {mon.name || mon.species}{" "}
-                      <span className="ps-num font-ps-mono text-[0.5625rem] text-ps-ink-faint">
+                      <span className="ps-num font-ps-mono text-[0.6875rem] text-ps-ink-faint">
                         {t("common.level", { level: mon.level })}
                       </span>
                     </div>
                     <div className="mt-0.5 flex flex-wrap gap-1">
                       {types.map((typeName, ti) => (
-                        <TypePill key={`${ti}-${typeName}`} type={typeName} className="px-[0.3125rem] py-px text-[0.5rem]" />
+                        <TypePill key={`${ti}-${typeName}`} type={typeName} className="px-[0.3125rem] py-px" />
                       ))}
                     </div>
                   </div>
-                  <div className="flex flex-none gap-1.5 font-ps-mono text-[0.625rem] text-ps-ink-soft">
+                  <div className="flex flex-none gap-1.5 font-ps-mono text-[0.6875rem] text-ps-ink-soft">
                     {moves.map((move, mi) => (
                       <span key={`${mi}-${move}`}>{move}</span>
                     ))}

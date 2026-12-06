@@ -39,7 +39,7 @@ export function ItemTile({ item, name, onClick }: ItemTileProps) {
       </div>
 
       <div
-        className="mb-1 font-ar-display text-[0.5rem] uppercase tracking-[0.12em]"
+        className="mb-1 font-ar-display text-[0.6875rem] uppercase tracking-[0.12em]"
         style={{ color: skin.fg }}
       >
         {t(skin.nameKey)}
@@ -49,7 +49,7 @@ export function ItemTile({ item, name, onClick }: ItemTileProps) {
       </div>
 
       {count > 1 && (
-        <span className="absolute right-1.5 top-1.5 rounded border border-white/10 bg-black/70 px-1.5 py-0.5 font-ar-display text-[0.5625rem] text-ar-amber">
+        <span className="absolute right-1.5 top-1.5 rounded border border-white/10 bg-black/70 px-1.5 py-0.5 font-ar-display text-[0.6875rem] text-ar-amber">
           ×{count}
         </span>
       )}

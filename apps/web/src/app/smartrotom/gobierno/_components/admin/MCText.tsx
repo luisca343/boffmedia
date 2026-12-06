@@ -90,7 +90,7 @@ function parse(format: string): Segment[] {
 }
 
 export function MCText({ format, fallback = "Vista previa" }: { format: string | undefined; fallback?: string }) {
-  if (!format) return <span className="text-gt-ink-300">{fallback}</span>
+  if (!format) return <span className="text-gt-ink-400">{fallback}</span>
   return (
     <span className="font-gt-mono">
       {parse(format).map((seg, i) => (

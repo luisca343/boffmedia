@@ -122,14 +122,14 @@ export function PcAlmacenChapter() {
         id="pc-tipos"
         kicker="PC"
         title="Tipos"
-        lead="Dieciocho colores que no son tokens. Son datos: viven en un mapa de JS y se aplican con `style` en línea, porque una clase de fondo interpolada con el tipo no llegaría nunca a compilarse."
+        lead={<>Dieciocho colores que no son tokens. Son datos: viven en un mapa de JS y se aplican con <code>style</code> en línea, porque una clase de fondo interpolada con el tipo no llegaría nunca a compilarse.</>}
       >
         <Sample
           title="TypeBadge"
           code="<TypeBadge type={t} size='sm' | 'md' />"
           app="pc"
           canvas={false}
-          note="Los tipos de un Pokémon del PC casi nunca vienen en el payload: el equipo activo los trae, el almacén no. Se derivan de la forma de la especie en el store de la Pokédex (`typesOf`) —dato real, solo que traído de otro sitio—."
+          note={<>Los tipos de un Pokémon del PC casi nunca vienen en el payload: el equipo activo los trae, el almacén no. Se derivan de la forma de la especie en el store de la Pokédex (<code>typesOf</code>) —dato real, solo que traído de otro sitio—.</>}
         >
           <div className="flex flex-wrap gap-1.5">
             {ALL_TYPES.map((t) => (

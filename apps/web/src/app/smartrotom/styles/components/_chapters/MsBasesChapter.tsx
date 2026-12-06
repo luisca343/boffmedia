@@ -2,6 +2,7 @@
 
 import * as React from "react"
 import { cn } from "@/lib/utils"
+import { Paper } from "@/app/smartrotom/misiones/_components/ui"
 import { MONO_LABEL, Sample, Section, Swatches } from "../showcase-shared"
 
 // El tablón es un sistema de MATERIALES antes que de colores: madera y corcho
@@ -36,8 +37,8 @@ const GOLD = [
   ["bg-ms-gold-4", "Oro 4"],
 ] as const
 
-// Los cinco sellos de cera. NUNCA se aplican como `bg-ms-seal-${status}`: se leen
-// de un mapa de clases literales (SEAL_TEXT) o como `fill` de un SVG (SEAL_FILL).
+// Los cinco sellos de cera. Nunca se arma la clase a partir del estado: se leen
+// de un mapa de clases literales o como fill de un SVG.
 const SEALS = [
   ["bg-ms-seal-active", "Vigente"],
   ["bg-ms-seal-available", "Disponible"],
@@ -66,7 +67,7 @@ export function MsBasesChapter() {
           app="ms"
           title="Cera — el estado de un encargo"
           code="SEAL_FILL / SEAL_TEXT"
-          note="El color del sello es dato, no clase: se aplica como fill de SVG o desde un mapa de clases literales. Una clase interpolada (`bg-ms-seal-` + el estado) no compilaría nunca (§4)."
+          note="El color del sello es dato, no clase: se aplica como fill de SVG o desde un mapa de clases literales. Una clase armada a partir del estado nunca llegaría a compilarse."
           canvas={false}
         >
           <Swatches tokens={SEALS} />
@@ -75,29 +76,39 @@ export function MsBasesChapter() {
 
       <Section id="ms-tipografia" kicker="Misiones · ms-*" title="Tipografía" lead="Cinco caras, todas con serifa o manuscritas: el tablón no tiene una sola letra de palo seco.">
         <Sample app="ms" title="Display · Cinzel Decorative" code="font-ms-display" col>
+          <Paper className="flex w-full flex-col gap-2 p-4">
           <div className="font-ms-display text-[2.125rem] leading-tight text-ms-ink-1">El Tablón</div>
           <div className={cn(MONO_LABEL, "text-ms-ink-3")}>Títulos, nombres de misión, cifras heráldicas</div>
+          </Paper>
         </Sample>
         <Sample app="ms" title="Cuerpo · EB Garamond" code="font-ms" col>
+          <Paper className="flex w-full flex-col gap-2 p-4">
           <p className="max-w-[52ch] font-ms text-base leading-[1.7] text-ms-ink-1">
             Usa las Poké Ball que te dio el Prof. Oak para capturar a un Pokémon salvaje. Cruza al norte hacia la Ruta 1
             y debilita al objetivo antes de lanzar.
           </p>
           <div className={cn(MONO_LABEL, "text-ms-ink-3")}>Texto largo — el manuscrito</div>
+          </Paper>
         </Sample>
         <Sample app="ms" title="Versalitas · IM Fell English SC" code="font-ms-uppercase" col>
+          <Paper className="flex w-full flex-col gap-2 p-4">
           <div className="font-ms-uppercase text-[0.8125rem] uppercase tracking-[.16em] text-ms-ink-2">
             Recompensa · Objetivos · Vigente
           </div>
           <div className={cn(MONO_LABEL, "text-ms-ink-3")}>Todas las etiquetas del sistema</div>
+          </Paper>
         </Sample>
         <Sample app="ms" title="Cifras · IM Fell DW Pica" code="font-ms-mono" col>
+          <Paper className="flex w-full flex-col gap-2 p-4">
           <div className="font-ms-mono text-lg text-ms-ink-1">2/5 · ×3 · Nv. 12</div>
           <div className={cn(MONO_LABEL, "text-ms-ink-3")}>Progreso y cantidades</div>
+          </Paper>
         </Sample>
         <Sample app="ms" title="Mano · Patrick Hand" code="font-ms-hand" col>
+          <Paper className="flex w-full flex-col gap-2 p-4">
           <div className="font-ms-hand text-lg text-ms-ink-1">¡No olvides la Súper Poción!</div>
           <div className={cn(MONO_LABEL, "text-ms-ink-3")}>Sólo las notas clavadas en el corcho</div>
+          </Paper>
         </Sample>
       </Section>
 
@@ -105,7 +116,7 @@ export function MsBasesChapter() {
         id="ms-materiales"
         kicker="Misiones · ms-*"
         title="Materiales"
-        lead="Las texturas viven en tailwind.config como clases de componente, porque son degradados apilados y ruido SVG que Tailwind no sabe expresar. Todo lo demás son utilidades sobre JSX."
+        lead="Las texturas son clases de componente, porque son degradados apilados y ruido SVG que las utilidades no saben expresar. Todo lo demás son utilidades sobre el JSX."
       >
         <Sample app="ms" title="Pergamino" code=".ms-paper" note="Grano por turbulencia + esquinas quemadas. Es la superficie de toda tarjeta.">
           <div className="ms-paper h-[7.5rem] w-[13.75rem]" />

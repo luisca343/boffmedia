@@ -22,7 +22,7 @@ export function MasBuscadosCard() {
     <Card edgeGold>
       <Bar
         icon="alert"
-        dep="danger"
+        dep="bad"
         right={
           <Link href={hrefOf("buscados")} className="text-xs font-bold text-gt-ink-600 hover:text-gt-ink-900">
             {t("buscados.tablon")}

@@ -92,7 +92,7 @@ export function CaptureTimeline({
                         <span className="flex min-w-0 flex-1 flex-col gap-1">
                           <span className="flex items-center gap-2">
                             <span className="truncate text-[0.8125rem] font-bold text-pk-surface-50">{name}</span>
-                            {row.shiny && <SparklesIcon className="h-3 w-3 shrink-0 text-[#f0abfc]" aria-label={t("progress_shiny")} />}
+                            {row.shiny && <><SparklesIcon className="h-3 w-3 shrink-0 text-pk-shiny" aria-hidden="true" /><span className="sr-only">{t("progress_shiny")}</span></>}
                           </span>
                           {(row.variants.length > 1 || first.form !== "base" || first.palette !== "none") && (
                             <span className="flex flex-wrap gap-1">

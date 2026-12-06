@@ -20,6 +20,7 @@ import {
 } from "../_utils/derive"
 import { hasAnyFilter, filterMons, sortMons } from "../_utils/filters"
 import { markOf } from "../_utils/marks"
+import { TONE_ACTIVE, TONE_CHIP, TONE_TEXT } from "../_utils/tones"
 import { MovesGrid } from "./MovesGrid"
 import { StatBars } from "./StatBars"
 import { TagEditor } from "./TagEditor"
@@ -134,7 +135,8 @@ export function PokemonDetail() {
     <Drawer onClose={() => setDetail(null)} width={460} label={displayName(p)}>
       <header className="flex flex-none items-center gap-2 border-b border-pc-line px-4 py-3.5">
         <Button
-          icon
+          variant="neutral"
+          iconOnly
           onClick={() => nav(-1)}
           disabled={neighbours.length < 2 || index < 0}
           aria-label={t("common.back")}
@@ -151,7 +153,8 @@ export function PokemonDetail() {
           </div>
         </div>
         <Button
-          icon
+          variant="neutral"
+          iconOnly
           onClick={() => nav(1)}
           disabled={neighbours.length < 2 || index < 0}
           aria-label={t("common.back")}
@@ -159,7 +162,7 @@ export function PokemonDetail() {
         >
           <Icon name="chevR" size={16} />
         </Button>
-        <Button variant="ghost" icon onClick={() => setDetail(null)} aria-label={t("common.close")} title={t("common.close")}>
+        <Button variant="ghost" iconOnly onClick={() => setDetail(null)} aria-label={t("common.close")} title={t("common.close")}>
           <Icon name="x" size={18} />
         </Button>
       </header>
@@ -186,7 +189,7 @@ export function PokemonDetail() {
               <h2 className="font-pc-display text-2xl font-bold text-pc-fg">{displayName(p)}</h2>
               <GenderIconFor pokemon={p} size={18} />
               {isShiny(p) && (
-                <Icon name="sparkles" size={18} fill="currentColor" className="text-pc-gold" />
+                <Icon name="sparkles" size={18} fill="currentColor" className={TONE_TEXT.warn} />
               )}
             </div>
 
@@ -196,9 +199,9 @@ export function PokemonDetail() {
               <span className="font-pc-mono text-[0.71875rem] text-pc-fg-subtle">
                 #{String(p.dex).padStart(3, "0")}
               </span>
-              <Chip className="text-[0.6875rem]">{t("detail.level")} {p.level}</Chip>
+              <Chip>{t("detail.level")} {p.level}</Chip>
               {isLegendary(p) && (
-                <Chip className="border-pc-violet text-[0.6875rem] text-pc-violet">
+                <Chip className={TONE_CHIP.info}>
                   <Icon name="zap" size={11} />
                   {t("filters.statusToggles.legendary")}
                 </Chip>
@@ -217,18 +220,24 @@ export function PokemonDetail() {
 
         <div className="flex gap-[0.4375rem] px-4 pb-3.5">
           <Button
+            variant="neutral"
             onClick={() => setMark.mutate({ key: mon.key, patch: { favorite: !mark.favorite } })}
             disabled={setMark.isPending}
             aria-pressed={mark.favorite}
-            className={`flex-1 justify-center ${mark.favorite ? "border-pc-rose text-pc-rose" : ""}`}
+            active={mark.favorite}
+            activeClass={TONE_ACTIVE.bad}
+            className="flex-1"
           >
             <Icon name="heart" size={14} fill={mark.favorite ? "currentColor" : "none"} />
             {t("filters.statusToggles.favorite")}
           </Button>
           <Button
+            variant="neutral"
             onClick={onCompare}
             aria-pressed={inCompare}
-            className={`flex-1 justify-center ${inCompare ? "border-pc-violet text-pc-violet" : ""}`}
+            active={inCompare}
+            activeClass={TONE_ACTIVE.info}
+            className="flex-1"
           >
             <Icon name="layers" size={14} />
             {inCompare ? t("compare.title") : t("compare.title")}
@@ -252,7 +261,7 @@ export function PokemonDetail() {
               {t("filters.ability")}: <b className="text-pc-fg">{p.ability}</b>
               {hasItem(p) && (
                 <>
-                  {" · "}{t("detail.item")}: <b className="text-pc-amber">{prettyItem(p.item)}</b>
+                  {" · "}{t("detail.item")}: <b className={TONE_TEXT.warn}>{prettyItem(p.item)}</b>
                 </>
               )}
             </div>

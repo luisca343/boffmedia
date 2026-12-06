@@ -37,18 +37,20 @@ export function TagEditor({ monKey }: TagEditorProps) {
   return (
     <div>
       <div className="mb-2 flex flex-wrap gap-1.5">
-        {tags.map((t) => (
-          <Chip key={t} className="border-pc-accent text-pc-fg">
-            {t}
-            <button
-              type="button"
-              aria-label={`Quitar etiqueta ${t}`}
+        {tags.map((tag) => (
+          <Chip key={tag} className="!border-pc-accent !text-pc-fg">
+            {tag}
+            <Button
+              variant="ghost"
+              size="sm"
+              iconOnly
+              aria-label={t("tags.remove", { tag })}
               disabled={busy}
-              onClick={() => write(tags.filter((x) => x !== t))}
-              className="flex text-pc-fg-subtle transition-colors hover:text-pc-rose focus-visible:outline-none"
+              onClick={() => write(tags.filter((x) => x !== tag))}
+              className="-mr-1.5 !h-6 !w-6 !rounded-pc-pill !text-pc-fg-subtle hover:!text-pc-bad"
             >
               <Icon name="x" size={12} />
-            </button>
+            </Button>
           </Chip>
         ))}
         {tags.length === 0 && <span className="text-xs text-pc-fg-subtle">{t("detail.none")}</span>}
@@ -70,7 +72,7 @@ export function TagEditor({ monKey }: TagEditorProps) {
           aria-label={t("filters.tag")}
           className="flex-1"
         />
-        <Button icon onClick={() => add(draft)} aria-label={t("filters.tag")} disabled={!draft.trim() || busy}>
+        <Button variant="neutral" iconOnly onClick={() => add(draft)} aria-label={t("filters.tag")} disabled={!draft.trim() || busy}>
           <Icon name="plus" size={14} />
         </Button>
       </div>

@@ -7,6 +7,7 @@ import { useMons } from "../_hooks/queries"
 import { usePcUi } from "../_stores/pcUiStore"
 import type { Mon } from "../_types/pc.types"
 import { genOf, isShiny } from "../_utils/derive"
+import { TONE_CHIP, TONE_TEXT } from "../_utils/tones"
 import { Bar, ChipButton, Icon, Modal, Sprite } from "./ui"
 
 interface Caught {
@@ -86,15 +87,15 @@ export function LivingDex({ onClose }: LivingDexProps) {
       title={t("livingDex.title")}
       subtitle={t("livingDex.subtitle")}
       icon="book"
-      tone="text-pc-gold"
+      tone={TONE_TEXT.warn}
       width={920}
       headerExtra={
         <div className="mr-1.5 text-right">
-          <div className="font-pc-mono text-[1.125rem] font-extrabold text-pc-gold">
+          <div className={`font-pc-mono text-[1.125rem] font-extrabold ${TONE_TEXT.warn}`}>
             {have}
             <span className="text-[0.8125rem] text-pc-fg-subtle">/{total}</span>
           </div>
-          <div className="text-[0.65625rem] text-pc-fg-subtle">{t("livingDex.complete", { pct })}</div>
+          <div className="text-[0.6875rem] text-pc-fg-subtle">{t("livingDex.complete", { pct })}</div>
         </div>
       }
       footer={
@@ -106,7 +107,7 @@ export function LivingDex({ onClose }: LivingDexProps) {
       {/* `Modal` has no sub-header slot and its body is the scroll container, so the
           filters pin themselves to the top of it. */}
       <div className="sticky top-0 z-10 flex flex-wrap items-center gap-2.5 border-b border-pc-line bg-[var(--pc-panel)] px-[1.125rem] py-3 backdrop-blur-md">
-        <Bar pct={pct} tone="linear-gradient(90deg, rgb(var(--pc-gold)), #ff8a3d)" className="min-w-[10rem] flex-1" />
+        <Bar pct={pct} tone="linear-gradient(90deg, rgb(var(--pc-amber)), rgb(var(--pc-gold)))" className="min-w-[10rem] flex-1" />
         <div className="flex flex-wrap gap-[0.3125rem]">
           <ChipButton active={gen === 0} onClick={() => setGen(0)}>
             {t("livingDex.all")}
@@ -119,7 +120,9 @@ export function LivingDex({ onClose }: LivingDexProps) {
         </div>
         <ChipButton
           onClick={() => setOnlyMissing((v) => !v)}
-          className={onlyMissing ? "border-pc-rose text-pc-rose" : ""}
+          active={onlyMissing}
+          aria-pressed={onlyMissing}
+          className={onlyMissing ? TONE_CHIP.bad : ""}
         >
           <Icon name="target" size={12} />
           {t("livingDex.onlyMissing")}
@@ -135,27 +138,27 @@ export function LivingDex({ onClose }: LivingDexProps) {
               type="button"
               disabled={!c}
               onClick={() => goTo(d.dex)}
-              title={c ? `${d.name} — ir al ejemplar` : `${d.name} — no capturado`}
+              title={c ? t("livingDex.goTo", { name: d.name }) : t("livingDex.notCaught", { name: d.name })}
               className={[
-                "relative flex aspect-square flex-col items-center justify-center rounded-[10px] p-1 focus-visible:outline-none",
+                "relative flex aspect-square flex-col items-center justify-center rounded-[10px] p-1",
                 c
                   ? "cursor-pointer border border-pc-line-strong bg-gradient-to-b from-[rgb(13_20_36_/_.5)] to-[rgb(9_14_26_/_.65)]"
-                  : "cursor-default border border-dashed border-pc-line bg-white/[.015]",
+                  : "cursor-not-allowed border border-dashed border-pc-line bg-white/[.015] opacity-50",
               ].join(" ")}
             >
               {c ? (
                 <Sprite dex={d.dex} palette={c.shiny ? "shiny" : undefined} className="h-[78%] w-[78%]" alt={d.name} />
               ) : (
-                <span className="p-0.5 text-center text-[0.5625rem] leading-tight text-pc-fg-subtle/70">{d.name}</span>
+                <span className="p-0.5 text-center text-[0.6875rem] leading-tight text-pc-fg-subtle [overflow-wrap:anywhere]">{d.name}</span>
               )}
-              <span className="absolute inset-x-0 bottom-0.5 text-center font-pc-mono text-[0.53125rem] text-pc-fg-subtle">
+              <span className="absolute inset-x-0 bottom-0.5 text-center font-pc-mono text-[0.6875rem] leading-none text-pc-fg-subtle">
                 #{String(d.dex).padStart(3, "0")}
               </span>
               {c?.shiny && (
-                <Icon name="sparkles" size={11} fill="currentColor" className="absolute right-[3px] top-[3px] text-pc-gold" />
+                <Icon name="sparkles" size={11} fill="currentColor" className={`absolute right-[3px] top-[3px] ${TONE_TEXT.warn}`} />
               )}
               {c && c.count > 1 && (
-                <span className="absolute left-[3px] top-[3px] font-pc-mono text-[0.53125rem] font-extrabold text-pc-cyan">
+                <span className={`absolute left-[3px] top-[3px] font-pc-mono text-[0.6875rem] font-extrabold leading-none ${TONE_TEXT.info}`}>
                   ×{c.count}
                 </span>
               )}

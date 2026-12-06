@@ -1,6 +1,5 @@
 "use client";
 import * as React from "react";
-import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { AccountAvatar, Button, Ico, Sparkline } from "../ui";
 import { fmtInt, formatMoney } from "../../_utils/format";
@@ -17,7 +16,6 @@ const GRID_OVERLAY =
   "linear-gradient(90deg, transparent 95%, rgba(255,255,255,.12) 95%)";
 
 export function HeroBalance({ account, series, weekDelta }: { account: SBAccount; series: number[]; weekDelta?: { amount: number; pct: number } }) {
-  const router = useRouter();
   const t = useTranslations("starbank");
   const locale = useLocale();
   const [hide, setHide] = React.useState(false);
@@ -47,34 +45,37 @@ export function HeroBalance({ account, series, weekDelta }: { account: SBAccount
           <span>{t("accounts.main")} · {displayName(account.name)}</span>
         </div>
 
-        <div className="text-[0.75rem] uppercase tracking-[0.15em] text-[#c8d4ec]">{t("heroBalance.availableBalance")}</div>
+        <div className="text-[0.75rem] uppercase tracking-[0.15em] text-white/85">{t("heroBalance.availableBalance")}</div>
 
         <div className="inline-flex items-baseline gap-1.5 font-sb-display text-[clamp(2.5rem,6vw,4rem)] font-bold leading-none tracking-[-0.03em] tabular-nums">
           {hide ? "•••••• " : fmtInt(account.balance, locale)}
           <span className="text-[0.42em] font-semibold text-sb-300">¥</span>
-          <button
-            type="button"
+          <Button
+            variant="glass"
+            size="sm"
+            iconOnly
             onClick={() => setHide((v) => !v)}
+            aria-pressed={hide}
             aria-label={hide ? t("heroBalance.showBalance") : t("heroBalance.hideBalance")}
-            className="ml-3 p-1 text-white/60 transition-opacity hover:text-white"
+            className="ml-3 self-center"
           >
-            <Ico name={hide ? "eye" : "eyeOff"} size={20} />
-          </button>
+            <Ico name={hide ? "eye" : "eyeOff"} size={18} />
+          </Button>
         </div>
 
         {weekDelta && (
-          <div className="inline-flex items-center gap-1.5 text-[0.8125rem] text-[#b6d3ff]">
-            <span className={weekDelta.pct >= 0 ? "font-semibold text-[#6ee7b7]" : "font-semibold text-[#fca5a5]"}>
+          <div className="inline-flex items-center gap-1.5 text-[0.8125rem] text-white/85">
+            <span className={weekDelta.pct >= 0 ? "rounded-sb-pill bg-[#0b1638]/70 px-2 py-0.5 font-semibold text-[#6ee7b7]" : "rounded-sb-pill bg-[#0b1638]/70 px-2 py-0.5 font-semibold text-[#fca5a5]"}>
               {weekDelta.pct >= 0 ? "▲" : "▼"} {formatMoney(Math.abs(weekDelta.amount))} ({weekDelta.pct.toFixed(1)}%)
             </span>
-            <span className="text-[#9bb3da]">{t("heroBalance.last7days")}</span>
+            <span className="text-white/85">{t("heroBalance.last7days")}</span>
           </div>
         )}
 
         <div className="mt-1.5 flex flex-wrap gap-2.5">
           <Button variant="solid" size="md" href={`${BASE}/enviar`} className="backdrop-blur-[8px]"><Ico name="send" size={14} /> {t("common.send")}</Button>
           <Button variant="glass" size="md"><Ico name="qrcode" size={14} /> {t("heroBalance.request")}</Button>
-          <Button variant="glass" size="md" onClick={() => router.push(`${BASE}/cuentas`)}><Ico name="plus" size={14} /> {t("heroBalance.moveBetween")}</Button>
+          <Button variant="glass" size="md" href={`${BASE}/cuentas`}><Ico name="plus" size={14} /> {t("heroBalance.moveBetween")}</Button>
           <Button variant="glass" size="md" href={`${BASE}/graficas`}><Ico name="chart" size={14} /> {t("heroBalance.insights")}</Button>
         </div>
       </div>
@@ -82,7 +83,7 @@ export function HeroBalance({ account, series, weekDelta }: { account: SBAccount
       {/* Right — sparkline */}
       <div className="relative min-h-[10.625rem]">
         <div className="absolute inset-0 px-2 pb-2 pt-5">
-          <div className="mb-1.5 flex justify-between text-[0.6875rem] text-[#9bb3da]">
+          <div className="mb-1.5 flex justify-between text-[0.6875rem] text-white/85">
             <span>{t("heroBalance.movementsAgo", { count: series.length })}</span>
             <span>{t("heroBalance.today")}</span>
           </div>

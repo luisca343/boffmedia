@@ -82,7 +82,7 @@ export function Medallas({
             label={t("medallas.circuitBar", { name: shortCircuit(circuit.name), pct: circuit.pct })}
           />
 
-          <div className="grid grid-cols-5 justify-items-center gap-x-1.5 gap-y-3">
+          <div className="grid grid-cols-[repeat(auto-fill,minmax(3.5rem,1fr))] justify-items-center gap-x-1.5 gap-y-3">
             {circuit.badges.map((badge) => {
               const earned = isEarned(badge)
               return (
@@ -93,7 +93,6 @@ export function Medallas({
                   className={cn(
                     "flex flex-col items-center gap-1.5 rounded-lg p-0.5",
                     "transition-transform duration-200 hover:-translate-y-[3px] hover:scale-105 motion-reduce:transition-none motion-reduce:hover:transform-none",
-                    "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ps-chapter",
                   )}
                 >
                   <WaxSeal
@@ -105,8 +104,8 @@ export function Medallas({
                   />
                   <span
                     className={cn(
-                      "max-w-[4.75rem] text-center text-[0.59375rem] leading-[1.05]",
-                      earned ? "text-ps-ink-soft" : "text-ps-ink-faint",
+                      "max-w-[4.75rem] text-center text-[0.6875rem] leading-[1.1]",
+                      "text-ps-ink-soft",
                     )}
                   >
                     {shortBadge(badge.name)}

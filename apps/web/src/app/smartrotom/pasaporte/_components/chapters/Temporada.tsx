@@ -11,9 +11,9 @@ import { Card, EmptyState, Icon, PageHead, Skeleton } from "../ui"
 function Box({ label, value, sub }: { label: string; value: string; sub?: string }) {
   return (
     <Card className="px-2 py-[0.5625rem] text-center">
-      <div className="font-ps-mono text-[0.46875rem] uppercase tracking-[.07em] text-ps-ink-faint">{label}</div>
+      <div className="font-ps-mono text-[0.6875rem] uppercase tracking-[.07em] text-ps-ink-faint">{label}</div>
       <div className="ps-num my-1 font-ps-ceremony text-[1.3125rem] leading-none">{value}</div>
-      {sub && <div className="text-[0.5625rem] text-ps-ink-soft">{sub}</div>}
+      {sub && <div className="text-[0.6875rem] text-ps-ink-soft">{sub}</div>}
     </Card>
   )
 }
@@ -104,7 +104,7 @@ export function Temporada({
             {roman(info.number)}
           </span>
           <Icon name="crown" className="h-10 w-10 text-ps-gild-lo drop-shadow-[0_1px_1px_rgba(255,255,255,.5)]" />
-          <span className="font-ps-ceremony text-[0.9375rem] leading-none text-[#5a3f12]">
+          <span className="font-ps-ceremony text-[0.9375rem] leading-none text-[#45300c]">
             {s.tier} {s.division}
           </span>
         </div>
@@ -113,11 +113,11 @@ export function Temporada({
         </span>
       </div>
 
-      <p className="ps-num mb-3 text-center font-ps-mono text-[0.65625rem] tracking-[.06em] text-ps-ink-faint">
+      <p className="ps-num mb-3 text-center font-ps-mono text-[0.6875rem] tracking-[.06em] text-ps-ink-faint">
         {t("temporada.seasonLine", { number: info.number, date: docDate(info.endsAt, locale) })}
       </p>
 
-      <ol className="mb-3 grid grid-cols-6 gap-1">
+      <ol className="mb-3 grid grid-cols-[repeat(auto-fill,minmax(3.5rem,1fr))] gap-1">
         {ladder.map((rung, i) => {
           const done = current >= 0 && i < current
           const isCurrent = i === current
@@ -133,7 +133,7 @@ export function Temporada({
               <span
                 aria-hidden="true"
                 className={cn(
-                  "rounded-full border-2 transition-all duration-200 motion-reduce:transition-none",
+                  "rounded-full border-2 transition-[width,height,background-color,border-color,box-shadow] duration-200 motion-reduce:transition-none",
                   isCurrent
                     ? "h-[1.625rem] w-[1.625rem] border-white shadow-[0_2px_6px_rgba(0,0,0,.25)]"
                     : "h-[1.125rem] w-[1.125rem] border-ps-ink/20",
@@ -145,7 +145,7 @@ export function Temporada({
               />
               <span
                 className={cn(
-                  "font-ps-mono text-[0.5rem] uppercase tracking-[.03em]",
+                  "font-ps-mono text-[0.6875rem] uppercase tracking-[.03em]",
                   isCurrent ? "font-bold text-ps-ink" : done ? "text-ps-ink-soft" : "text-ps-ink-faint",
                 )}
               >
@@ -178,7 +178,7 @@ export function Temporada({
             className="block h-full rounded-md"
           />
         </div>
-        <p className="mt-1.5 text-[0.65625rem] text-ps-ink-faint">
+        <p className="mt-1.5 text-[0.6875rem] text-ps-ink-faint">
           {s.nextAt
             ? t.rich("temporada.remaining", {
                 n: Math.max(0, s.nextAt - s.lp),
@@ -189,7 +189,7 @@ export function Temporada({
         </p>
       </Card>
 
-      <div className="grid grid-cols-4 gap-[0.5625rem]">
+      <div className="grid grid-cols-[repeat(auto-fill,minmax(4.75rem,1fr))] gap-[0.5625rem]">
         <Box label={t("temporada.box.lp")} value={String(s.lp)} sub={t("temporada.box.peak", { n: s.peakLp })} />
         <Box
           label={t("temporada.box.wins")}

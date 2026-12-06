@@ -24,8 +24,8 @@ export function PsBasesChapter() {
             Una sola raíz de ámbito (<code>.ps-app</code>), dos materiales: el{" "}
             <strong>escritorio</strong> de nogal, cuero y oro — la barra superior, los controles, el
             cromo de inspección y la hoja del modal — y el <strong>papel</strong> crema del interior
-            del libro. Cada primitiva pertenece a uno y sólo a uno, y lo declara en la primera línea
-            de su fichero. Es la regla más cara del sistema: <code>text-ps-ink</code> sobre el
+            del libro. Cada primitiva pertenece a uno y sólo a uno, y lo declara en el comentario con
+            el que empieza su código. Es la regla más cara del sistema: <code>text-ps-ink</code> sobre el
             escritorio es tinta casi negra sobre nogal casi negro, y{" "}
             <code>text-ps-chrome-fg</code> sobre el papel es blanco sobre crema. Ninguno de los dos
             falla, ninguno de los dos avisa: simplemente no se leen.
@@ -37,7 +37,7 @@ export function PsBasesChapter() {
           code="bg-ps-desk · bg-ps-navy · bg-ps-gild"
           app="ps"
           canvas={false}
-          note="El fondo de nogal no lo pinta ninguna clase de utilidad: lo pinta la capa base de `.ps-app` (el charco de luz de la lámpara, las juntas de los tablones y la veta). Por eso todo espécimen de esta sección aparece ya sobre el mostrador sin pedirlo."
+          note={<>El fondo de nogal no lo pinta ninguna clase de utilidad: lo pinta la capa base de <code>.ps-app</code> (el charco de luz de la lámpara, las juntas de los tablones y la veta). Por eso todo espécimen de esta sección aparece ya sobre el mostrador sin pedirlo.</>}
         >
           <Swatches
             tokens={[
@@ -60,7 +60,7 @@ export function PsBasesChapter() {
           code="bg-ps-paper · text-ps-ink"
           app="ps"
           canvas={false}
-          note="`--rule` no existe: la línea de hoja del sistema es literalmente `border-ps-ink/22`, y ese `/22` sólo compila porque `theme.extend.opacity` lo declara — la escala de Tailwind va de cinco en cinco y `/22` no está en ella. Ver §4 en la ficha de la app."
+          note={<>No hay una variable de línea de hoja: la línea es literalmente <code>border-ps-ink/22</code>, y ese <code>/22</code> sólo compila porque la escala de opacidad del tema lo declara — la de Tailwind va de cinco en cinco y el 22 no está en ella.</>}
         >
           <Swatches
             tokens={[
@@ -83,7 +83,7 @@ export function PsBasesChapter() {
         >
           <div className="grid w-full grid-cols-1 gap-4 sm:grid-cols-2">
             <div className="flex flex-col gap-2.5 rounded-[6px] border border-ps-gild/18 p-4">
-              <span className="font-ps-mono text-[0.625rem] uppercase tracking-[.2em] text-ps-chrome-subtle">
+              <span className="font-ps-mono text-[0.6875rem] uppercase tracking-[.2em] text-ps-chrome-subtle">
                 Escritorio
               </span>
               <span className="font-ps-ceremony text-[1.1875rem] text-ps-chrome-fg">Gobierno de Teras</span>
@@ -91,7 +91,7 @@ export function PsBasesChapter() {
                 Control de Fronteras · mostrador 04
               </span>
               <div className="mt-1 flex items-center gap-2">
-                <Button active>
+                <Button variant="accent">
                   <Icon name="scan" className="h-4 w-4" />
                   Inspección
                 </Button>
@@ -102,7 +102,7 @@ export function PsBasesChapter() {
             </div>
 
             <Leaf accent="info">
-              <span className="font-ps-mono text-[0.625rem] uppercase tracking-[.2em] text-ps-chapter-deep">
+              <span className="font-ps-mono text-[0.6875rem] uppercase tracking-[.2em] text-ps-chapter-deep">
                 Papel
               </span>
               <p className="mt-1 font-ps-ceremony text-[1.1875rem] text-ps-ink">Carné Oficial</p>
@@ -150,7 +150,7 @@ export function PsBasesChapter() {
           code="ps-tier-*"
           app="ps"
           canvas={false}
-          note="Una sola rampa, usada dos veces: la medalla de un logro y el peldaño de la escalera de temporada que se llama igual son el mismo oro. Los logros llegan hasta `platino`; la escalera sigue hasta `maestro`. Se aplican por mapas de clases literales en `_utils/tiers.ts` — un `text-ps-tier-<tier>` interpolado no compilaría en absoluto (§4)."
+          note={<>Una sola rampa, usada dos veces: la medalla de un logro y el peldaño de la escalera de temporada que se llama igual son el mismo oro. Los logros llegan hasta platino; la escalera sigue hasta maestro. Se aplican con mapas de clases escritas enteras — una clase con el metal interpolado no compilaría en absoluto.</>}
         >
           <Swatches
             tokens={[
@@ -211,7 +211,7 @@ export function PsBasesChapter() {
           code="font-ps-ceremony"
           app="ps"
           col
-          note="La cara de los títulos de capítulo Y de todo VALOR: el nombre del entrenador, la cifra de una placa, el rango. Sobre el papel, siempre `text-ps-ink`."
+          note={<>La cara de los títulos de capítulo Y de todo VALOR: el nombre del entrenador, la cifra de una placa, el rango. Sobre el papel, siempre <code>text-ps-ink</code>.</>}
         >
           <Leaf accent="oxblood">
             <p className="font-ps-ceremony text-[1.875rem] leading-none text-ps-ink">Identidad</p>
@@ -242,7 +242,7 @@ export function PsBasesChapter() {
           code="font-ps-mono · .ps-num"
           app="ps"
           col
-          note="`.ps-num` fija cifras tabulares y NO es negociable: un pasaporte cuyos dígitos cambian de ancho entre dos filas no es un pasaporte. Va en toda cifra, en todo código y en toda fecha."
+          note={<><code>.ps-num</code> fija cifras tabulares y NO es negociable: un pasaporte cuyos dígitos cambian de ancho entre dos filas no es un pasaporte. Va en toda cifra, en todo código y en toda fecha.</>}
         >
           <Leaf accent="info">
             <p className="ps-num font-ps-mono text-[0.8125rem] tracking-[.12em] text-ps-ink-soft">
@@ -274,7 +274,7 @@ export function PsBasesChapter() {
           code='.ps-app[data-ornament="minimal | tasteful | maximal"]'
           app="ps"
           col
-          note="No es un tema: es cuánto grita la impresión de seguridad. Un solo atributo mueve los dos multiplicadores a la vez (`--ps-guilloche`, `--ps-grain`), y por eso se lee como una propiedad física del documento y no como tres casillas. En «Mínimo» la guilloché desaparece del todo — y con ella la nota de Rotom, que se oculta por selector CSS, no por una rama en JS: un documento ceremonial no tiene mascota."
+          note={<>No es un tema: es cuánto grita la impresión de seguridad. Un solo atributo mueve los dos multiplicadores a la vez (guilloché y grano), y por eso se lee como una propiedad física del documento y no como tres casillas. En «Mínimo» la guilloché desaparece del todo — y con ella la nota de Rotom, que se oculta por selector CSS, no por una rama en JS: un documento ceremonial no tiene mascota.</>}
         >
           <div className="grid w-full grid-cols-1 gap-3 sm:grid-cols-3">
             {(["minimal", "tasteful", "maximal"] as const).map((o) => (
@@ -287,7 +287,7 @@ export function PsBasesChapter() {
                 data-ornament={o}
                 className="ps-app grid gap-2 rounded-[6px] border border-ps-gild/18 p-3 [background:none]"
               >
-                <span className="font-ps-mono text-[0.625rem] uppercase tracking-[.18em] text-ps-chrome-subtle">
+                <span className="font-ps-mono text-[0.6875rem] uppercase tracking-[.18em] text-ps-chrome-subtle">
                   {o}
                 </span>
                 <div className="ps-paper-surface relative h-[6.5rem] overflow-hidden rounded-[4px] border border-ps-ink/22" />
@@ -300,7 +300,7 @@ export function PsBasesChapter() {
           title="La portada y el grosor"
           code=".ps-buckram · .ps-emboss · .ps-foil · .ps-leaves-r"
           app="ps"
-          note="La tela de la tapa, y el bloque de hojas visto de canto. El grosor NO es una sombra: son doce escalones duros de 1px que alternan hoja iluminada (`--ps-leaf`) y sombra entre hojas (`--ps-leaf-shade`), y debajo una losa de 16px con el cartón de la tapa (`--ps-board`). Difumina esos escalones y el libro vuelve a ser una hoja suelta. Los pasos huyen del lomo, así que `-r` y `-l` son espejo."
+          note="La tela de la tapa, y el bloque de hojas visto de canto. El grosor NO es una sombra: son doce escalones duros de 1px que alternan hoja iluminada y sombra entre hojas, y debajo una losa de 16px con el cartón de la tapa. Difumina esos escalones y el libro vuelve a ser una hoja suelta. Los pasos huyen del lomo, así que la versión derecha y la izquierda son espejo."
         >
           <div className="relative grid h-[9.375rem] w-full place-items-center">
             <div className="ps-buckram ps-emboss ps-leaves-r relative grid h-[7rem] w-[10.75rem] place-items-center overflow-hidden rounded-[4px] bg-gradient-to-br from-ps-navy to-ps-navy-deep">
@@ -315,12 +315,12 @@ export function PsBasesChapter() {
           title="Holografía"
           code=".ps-holo · .ps-holo-gold · .ps-holo-ring"
           app="ps"
-          note="El único sitio del documento donde se admite un arcoíris saturado. Un holograma DEBE desentonar sobre el papel — eso es justo lo que lo hace leerse como medida de seguridad y no como adorno. Los tres bucles llevan `ps-loop`, así que `data-motion=off` los aparca."
+          note="El único sitio del documento donde se admite un arcoíris saturado. Un holograma DEBE desentonar sobre el papel — eso es justo lo que lo hace leerse como medida de seguridad y no como adorno. Los tres bucles se aparcan cuando el movimiento está apagado."
         >
           <div className="flex flex-wrap items-center gap-5">
             <span className="ps-holo h-[2.875rem] w-[2.875rem] rounded-lg" />
             <span className="ps-holo-gold h-[2.875rem] w-[2.875rem] rounded-full" />
-            <span className="ps-holo-ring grid h-[4.625rem] w-[4.625rem] place-items-center rounded-full bg-ps-paper text-center font-ps-mono text-[0.5625rem] tracking-[.1em] text-ps-teal-deep">
+            <span className="ps-holo-ring grid h-[4.625rem] w-[4.625rem] place-items-center rounded-full bg-ps-paper text-center font-ps-mono text-[0.6875rem] tracking-[.1em] text-ps-teal-deep">
               SELLO
               <br />
               VÁLIDO
@@ -332,7 +332,7 @@ export function PsBasesChapter() {
           title="La lámpara del inspector"
           code=".ps-grid-glow · .ps-beam · animate-ps-scan"
           app="ps"
-          note="La rejilla teal y la barra de barrido del modo Inspección. En la app son `fixed` y cubren todo el mostrador; aquí van recortadas dentro del espécimen para poder verlas."
+          note="La rejilla teal y la barra de barrido del modo Inspección. En la app son fijas y cubren todo el mostrador; aquí van recortadas dentro del espécimen para poder verlas."
         >
           <div className="relative h-[6.875rem] w-full overflow-hidden rounded-[6px] border border-ps-gild/18 bg-ps-desk-lo">
             <span className="ps-grid-glow absolute inset-0" />

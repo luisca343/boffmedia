@@ -44,18 +44,20 @@ export function ResultsHeader({
         </p>
       </div>
 
-      <Button icon onClick={onPrev} disabled={pages <= 1} aria-label={t("pagination.prev")}>
+      <Button variant="neutral" iconOnly onClick={onPrev} disabled={pages <= 1} aria-label={t("pagination.prev")}>
         <Icon name="chevL" size={16} />
       </Button>
-      <Button icon onClick={onNext} disabled={pages <= 1} aria-label={t("pagination.next")}>
+      <Button variant="neutral" iconOnly onClick={onNext} disabled={pages <= 1} aria-label={t("pagination.next")}>
         <Icon name="chevR" size={16} />
       </Button>
 
       {count > 0 && (
         <Button
+          variant="neutral"
           onClick={onSelectAll}
           title={t("pagination.selectAll")}
-          className={allSelected ? "border-pc-cyan bg-pc-cyan/[.12] text-pc-cyan" : ""}
+          active={allSelected}
+          activeClass="border-pc-cyan bg-pc-cyan/[.12] text-pc-cyan"
         >
           <Icon name="check" size={14} />
           {allSelected ? t("common.clear") : `${count}`}
@@ -63,13 +65,13 @@ export function ResultsHeader({
       )}
 
       {onFilters && (
-        <Button onClick={onFilters}>
+        <Button variant="neutral" onClick={onFilters}>
           <Icon name="sliders" size={14} />
           {t("topbar.filters")}
         </Button>
       )}
 
-      <Button variant="danger" onClick={onClear}>
+      <Button variant="bad" onClick={onClear}>
         <Icon name="x" size={14} />
         {t("common.clear")}
       </Button>

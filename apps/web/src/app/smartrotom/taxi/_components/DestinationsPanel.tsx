@@ -105,7 +105,7 @@ export function DestinationsPanel({
           <div className="tx-rail flex gap-2 overflow-x-auto pb-1">
             {recentStops.map((s) => (
               <Chip key={s.id} active={selected?.id === s.id} onClick={() => onSelect(s)}>
-                <Icon name="pin" size={12} stroke={2.4} className="text-tx-blue-400" />
+                <Icon name="pin" size={12} stroke={2.4} className="text-tx-blue-text" />
                 {s.id}
               </Chip>
             ))}

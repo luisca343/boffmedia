@@ -99,7 +99,7 @@ export function TrackedQuestPaper({
           )}
 
           <div className="flex flex-wrap items-center gap-3.5">
-            <Bar gold value={progress.pct} className="min-w-[7.5rem] flex-1" />
+            <Bar variant="accent" value={progress.pct} className="min-w-[7.5rem] flex-1" />
             <span className="font-ms-uppercase text-xs uppercase tracking-[.08em] text-ms-gold-3">
               {progress.pct}%
             </span>
@@ -111,7 +111,7 @@ export function TrackedQuestPaper({
               </span>
             )}
             <Button
-              variant="primary"
+              variant="accent"
               onClick={(event) => {
                 event.stopPropagation()
                 onOpen()

@@ -18,7 +18,17 @@ export function Panel({
       onClick={onClick}
       role={onClick ? "button" : undefined}
       tabIndex={onClick ? 0 : undefined}
-      onKeyDown={onClick ? (e) => e.key === "Enter" && onClick() : undefined}
+      onKeyDown={
+        onClick
+          ? (e) => {
+              if (e.target !== e.currentTarget) return
+              if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault()
+                onClick()
+              }
+            }
+          : undefined
+      }
     >
       {children}
     </div>
@@ -35,7 +45,7 @@ export function ValueBox({ children, className }: { children: ReactNode; classNa
     <div
       className={cn(
         "rounded-wp border-wp border-wp-teal/[.32] p-4",
-        "bg-[linear-gradient(150deg,#e4f7f4,#f0fbf9)]",
+        "bg-[linear-gradient(150deg,rgb(var(--wp-teal)/.14),rgb(var(--wp-teal)/.06))]",
         className,
       )}
     >

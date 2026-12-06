@@ -1,6 +1,7 @@
 "use client"
 
 import * as React from "react"
+import { useTranslations } from "next-intl"
 import { CabinetCard } from "@/app/smartrotom/arcade/_components/CabinetCard"
 import {
   Button,
@@ -14,6 +15,11 @@ import {
 import { GAMES } from "@/app/smartrotom/arcade/_data/games"
 import { RARITY, RARITY_ORDER } from "@/app/smartrotom/arcade/_utils/rarity"
 import { Sample, Section } from "../showcase-shared"
+
+function RarityLabel({ nameKey }: { nameKey: string }) {
+  const t = useTranslations("arcade")
+  return <>{t(nameKey)}</>
+}
 
 function CelebrationDemo() {
   const [open, setOpen] = React.useState(false)
@@ -39,13 +45,21 @@ export function ArCabinaChapter() {
         id="ar-rarezas"
         kicker="Arcade"
         title="Rarezas"
-        lead="La escalera de rareza es un conjunto de color guiado por datos, así que vive como un mapa JS (`_utils/rarity.ts`) y se aplica en línea — nunca como una clase interpolada (`bg-` + la rareza), que la JIT de Tailwind no vería nunca."
+        lead={
+          <>
+            La escalera de rareza es un conjunto de color guiado por datos, así que vive como un mapa de datos y se aplica en línea — nunca como una clase interpolada (<code>bg-</code> + la rareza), que Tailwind no vería nunca.
+          </>
+        }
       >
         <Sample
           title="Escalera"
           code="RARITY · raritySkin(r)"
           app="ar"
-          note="La API sólo llega hasta `legendary`: las cinco primeras son reales, `mythic` es de diseño y ninguna tabla de botín puede producirla. La rareza de un objeto de caja no viene dada — se deriva de su `weight`, porque la probabilidad ES la rareza."
+          note={
+            <>
+              La API sólo llega hasta <code>legendary</code>: las cinco primeras son reales, <code>mythic</code> es de diseño y ninguna tabla de botín puede producirla. La rareza de un objeto de caja no viene dada — se deriva de su peso, porque la probabilidad ES la rareza.
+            </>
+          }
         >
           {RARITY_ORDER.map((r) => {
             const skin = RARITY[r]
@@ -63,10 +77,10 @@ export function ArCabinaChapter() {
                   ◈
                 </span>
                 <span
-                  className="font-ar-mono text-[0.5625rem] uppercase tracking-[0.12em]"
+                  className="font-ar-mono text-[0.6875rem] uppercase tracking-[0.08em]"
                   style={{ color: skin.fg }}
                 >
-                  {skin.name}
+                  <RarityLabel nameKey={skin.nameKey} />
                 </span>
               </div>
             )
@@ -96,7 +110,11 @@ export function ArCabinaChapter() {
           title="Sprites"
           code="<PixelArt sprite scale />"
           app="ar"
-          note="Arte original de 16×16, un carácter por píxel y una leyenda de color. Todas las filas deben medir lo mismo: `PixelArt` dimensiona la rejilla a partir de la fila 0, así que una fila corta descuadra el sprite en silencio."
+          note={
+            <>
+              Arte original de 16×16, un carácter por píxel y una leyenda de color. Todas las filas deben medir lo mismo: el componente dimensiona la rejilla a partir de la fila 0, así que una fila corta descuadra el sprite en silencio.
+            </>
+          }
         >
           {GAMES.map((game) => (
             <PixelArt key={game.id} sprite={game.art} scale={4} />
@@ -114,25 +132,29 @@ export function ArCabinaChapter() {
           title="Celebración"
           code="<ClaimCelebration reward onClose />"
           app="ar"
-          note="Se renderiza en línea, no en un portal: un portal saldría de `.ar-app` y las variables CSS dejarían de resolver (SMARTROTOM_V3.md §2). La capa fija cubre igual toda la ventana."
+          note={
+            <>
+              Se monta sobre la base compartida de diálogos: portal, Escape, pulsar fuera para cerrar, foco atrapado y devuelto, y bloqueo del scroll. La capa de portal reaplica el ámbito <code>.ar-app</code> para que las variables CSS sigan resolviendo.
+            </>
+          }
         >
           <CelebrationDemo />
         </Sample>
 
-        <Sample title="Día de racha" code="Panel + Tag + ItemImage" app="ar">
+        <Sample title="Día de racha" code="Panel + Tag" app="ar">
           <Panel tone="cyan" tight className="w-[12.5rem] text-center">
-            <div className="font-ar-display text-[0.5rem] uppercase tracking-[0.18em] text-ar-cyan">Día 04</div>
+            <div className="font-ar-display text-[0.6875rem] uppercase tracking-[0.18em] text-ar-cyan">Día 04</div>
             <div className="mx-auto my-2 grid h-[3.75rem] w-[3.75rem] place-items-center rounded-xl border border-ar-cyan/40 bg-ar-cyan/10 font-ar-display text-[1.25rem] text-ar-cyan motion-reduce:animate-none animate-ar-float">
               ★
             </div>
-            <div className="font-ar-mono text-[0.625rem] text-ar-ink">500 monedas</div>
+            <div className="font-ar-mono text-[0.6875rem] text-ar-ink">500 monedas</div>
           </Panel>
-          <Panel tone="deep" tight className="w-[12.5rem] text-center opacity-70">
-            <div className="font-ar-display text-[0.5rem] uppercase tracking-[0.18em] text-ar-ink-muted">Día 02</div>
+          <Panel tone="deep" tight className="w-[12.5rem] text-center">
+            <div className="font-ar-display text-[0.6875rem] uppercase tracking-[0.18em] text-ar-ink-dim">Día 02</div>
             <div className="mx-auto my-2 grid h-[3.75rem] w-[3.75rem] place-items-center rounded-xl border border-white/10 font-ar-display text-[1.25rem] text-ar-lime">
               ✓
             </div>
-            <div className="font-ar-mono text-[0.625rem] text-ar-ink-dim">Reclamado</div>
+            <div className="font-ar-mono text-[0.6875rem] text-ar-ink-dim">Reclamado</div>
           </Panel>
         </Sample>
       </Section>
@@ -141,16 +163,20 @@ export function ArCabinaChapter() {
         id="ar-diferido"
         kicker="Arcade"
         title="Diferido"
-        lead="Lo que el handoff dibuja y la API no puede sostener. Está construido y vive aquí, pero ninguna pantalla lo monta: pintar estos números sería inventárselos (SMARTROTOM_V3.md §9). El catálogo completo está en docs/smartrotom/deferred/arcade.md."
+        lead="Lo que el diseño dibuja y la API no puede sostener. Está construido y vive aquí, pero ninguna pantalla lo monta: pintar estos números sería inventárselos."
       >
         <Sample
           title="Contador de monedas"
           code="<CoinCounter value />"
           app="ar"
-          note="El arcade no tiene saldo. `rotom_inventory` guarda objetos, y las recompensas diarias de tipo `coins`/`money` no se persisten nunca — ningún endpoint sabe responder «cuántas estrellas tengo». Espera un endpoint de saldo."
+          note={
+            <>
+              El arcade no tiene saldo. El inventario guarda objetos, y las recompensas diarias de tipo monedas o dinero no se persisten nunca — ningún endpoint sabe responder «cuántas estrellas tengo». Espera un endpoint de saldo.
+            </>
+          }
         >
           <CoinCounter value={1284} />
-          <Tag tone="ghost">Sin endpoint de saldo</Tag>
+          <Tag variant="neutral">Sin endpoint de saldo</Tag>
         </Sample>
 
         <Sample
@@ -159,12 +185,12 @@ export function ArCabinaChapter() {
           app="ar"
           note="El HUD del handoff lleva nivel, XP y multiplicador diario; el menú lleva Misiones y Temporada. No existe ninguna tabla, columna ni endpoint para nada de eso, así que el HUD muestra la racha real y esas dos rutas no se han creado."
         >
-          <Tag tone="ghost">Nivel / XP</Tag>
-          <Tag tone="ghost">Multiplicador diario</Tag>
-          <Tag tone="ghost">Congelaciones de racha</Tag>
-          <Tag tone="ghost">Partidas jugadas</Tag>
-          <Tag tone="ghost">Misiones</Tag>
-          <Tag tone="ghost">Temporada / pase</Tag>
+          <Tag variant="neutral">Nivel / XP</Tag>
+          <Tag variant="neutral">Multiplicador diario</Tag>
+          <Tag variant="neutral">Congelaciones de racha</Tag>
+          <Tag variant="neutral">Partidas jugadas</Tag>
+          <Tag variant="neutral">Misiones</Tag>
+          <Tag variant="neutral">Temporada / pase</Tag>
         </Sample>
       </Section>
     </>

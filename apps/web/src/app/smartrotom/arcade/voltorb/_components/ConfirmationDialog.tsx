@@ -18,7 +18,7 @@ interface ConfirmationDialogProps {
 
 // Leaving the cabinet is the destructive one; starting a round is not.
 const VARIANT = {
-  quit: { tone: "danger", button: "danger" },
+  quit: { tone: "bad", button: "bad" },
   new: { tone: "cyan", button: "amber" },
 } as const
 
@@ -40,12 +40,12 @@ export default function ConfirmationDialog({
       open={isOpen}
       onClose={onClose}
       size="sm"
-      tone={skin.tone}
+      variant={skin.tone}
       kicker={t("common.confirm")}
       title={t(titleKey)}
       footer={
         <>
-          <Button variant="ghost" size="sm" onClick={onClose}>
+          <Button variant="neutral" size="sm" onClick={onClose}>
             {t(cancelKey)}
           </Button>
           <Button

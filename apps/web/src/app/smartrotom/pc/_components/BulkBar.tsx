@@ -86,9 +86,9 @@ export function BulkBar() {
   }
 
   return (
-    <div className="pc-glass fixed bottom-[1.125rem] left-1/2 z-[75] flex max-w-[94vw] -translate-x-1/2 animate-pc-slide-up items-center gap-2 rounded-2xl border-pc-line-strong p-[0.5625rem] font-pc text-pc-fg shadow-[0_18px_40px_-18px_rgb(0_0_0_/_.7)] motion-reduce:animate-none">
+    <div className="pc-glass fixed bottom-[1.125rem] left-1/2 z-[75] flex max-w-[94vw] -translate-x-1/2 animate-pc-slide-up flex-wrap items-center justify-center gap-2 rounded-2xl border-pc-line-strong p-[0.5625rem] font-pc text-pc-fg shadow-[0_18px_40px_-18px_rgb(0_0_0_/_.7)] motion-reduce:animate-none">
       <span className="flex items-center gap-2 pl-1.5 pr-2">
-        <span className="flex h-[1.625rem] min-w-[1.625rem] items-center justify-center rounded-lg bg-pc-cyan px-1.5 font-pc-mono text-[0.8125rem] font-extrabold text-[#06222a]">
+        <span className="flex h-[1.625rem] min-w-[1.625rem] items-center justify-center rounded-lg bg-pc-cyan px-1.5 font-pc-mono text-[0.8125rem] font-extrabold text-pc-bg">
           {n}
         </span>
         <span className="whitespace-nowrap text-[0.78125rem] text-pc-fg-muted">{t("bulk.selected", { count: n })}</span>
@@ -102,14 +102,14 @@ export function BulkBar() {
         </span>
       ) : (
         <>
-          <Button variant="ghost" icon disabled={none} onClick={favorite} aria-label={t("filters.statusToggles.favorite")} title={t("filters.statusToggles.favorite")}>
+          <Button variant="ghost" iconOnly disabled={none} onClick={favorite} aria-label={t("filters.statusToggles.favorite")} title={t("filters.statusToggles.favorite")}>
             <Icon name="heart" size={16} />
           </Button>
 
           <div className="relative">
             <Button
               variant="ghost"
-              icon
+              iconOnly
               disabled={none}
               onClick={() => setMenu(menu === "tag" ? null : "tag")}
               aria-label={t("filters.tag")}
@@ -142,7 +142,7 @@ export function BulkBar() {
           </div>
 
           <div className="relative">
-            <Button disabled={none} onClick={() => setMenu(menu === "move" ? null : "move")}>
+            <Button variant="neutral" disabled={none} onClick={() => setMenu(menu === "move" ? null : "move")}>
               <Icon name="boxes" size={15} />
               {t("bulk.moveTo")}…
             </Button>
@@ -163,7 +163,7 @@ export function BulkBar() {
                         <span className="font-pc-mono text-[0.6875rem] text-pc-fg-subtle">{i + 1}</span>
                         {boxName(boxMeta, i)}
                       </span>
-                      <span className="text-[0.65625rem] text-pc-fg-subtle">{free} {t("filters.all")}</span>
+                      <span className="text-[0.6875rem] text-pc-fg-subtle">{free} {t("filters.all")}</span>
                     </Button>
                   )
                 })}

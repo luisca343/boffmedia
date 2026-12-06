@@ -45,7 +45,7 @@ export function EditorialBoard() {
             <Stat
               label={t("articles")}
               value={member.articles}
-              tone={TONES[i % TONES.length]}
+              variant={TONES[i % TONES.length]}
             />
           </div>
         ))}

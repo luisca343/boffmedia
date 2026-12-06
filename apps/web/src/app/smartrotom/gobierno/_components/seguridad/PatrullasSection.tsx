@@ -16,7 +16,7 @@ import type { PlayerRef } from "../../_types"
 const STATUS_LABEL: Record<string, { labelKey: string; tone: Tone }> = {
   active: { labelKey: "seguridad.enCurso", tone: "ok" },
   next: { labelKey: "seguridad.siguiente", tone: "warn" },
-  rest: { labelKey: "seguridad.descanso", tone: "default" },
+  rest: { labelKey: "seguridad.descanso", tone: "neutral" },
 }
 // The real endpoint's response field is `by`, not `officer` — `_types.BitacoraEntry` was
 // written against the intended shape before the API landed. Read both so this keeps working
@@ -29,8 +29,8 @@ const BITACORA_TONE: Record<string, Tone> = {
   ok: "ok",
   warn: "warn",
   warning: "warn",
-  danger: "danger",
-  alert: "danger",
+  danger: "bad",
+  alert: "bad",
   info: "info",
 }
 
@@ -73,7 +73,7 @@ export function PatrullasSection() {
         title={t("seguridad.patrullasTitle")}
         sub={t("seguridad.patrullasSub")}
         right={
-          <Button tone="primary" icon="plus" onClick={() => setNuevoOpen(true)}>
+          <Button variant="accent" icon="plus" onClick={() => setNuevoOpen(true)}>
             {t("seguridad.nuevoTurno")}
           </Button>
         }
@@ -107,7 +107,7 @@ export function PatrullasSection() {
               >
                 <div className="mb-2.5 flex items-center justify-between gap-2">
                   <span className="font-gt-display text-[1.0625rem] font-bold text-gt-ink-900">{p.label}</span>
-                  <Badge tone={st.tone} dot={p.status === "active"}>
+                  <Badge variant={st.tone} dot={p.status === "active"}>
                     {t(st.labelKey)}
                   </Badge>
                 </div>
@@ -115,7 +115,7 @@ export function PatrullasSection() {
                   {p.fromTime} – {p.toTime}
                   {p.zone && ` · ${p.zone}`}
                 </div>
-                <div className="mb-1.5 font-gt-mono text-[0.5625rem] font-bold uppercase tracking-[.12em] text-gt-ink-400">
+                <div className="mb-1.5 font-gt-mono text-[0.6875rem] font-bold uppercase tracking-[.12em] text-gt-ink-400">
                   {t("seguridad.agentesAsignados")}
                 </div>
                 <div className="grid gap-1.5">
@@ -137,7 +137,7 @@ export function PatrullasSection() {
                     {p.incidents != null ? t("seguridad.incidencias", { count: p.incidents }) : ""}
                   </span>
                   {p.status !== "next" && (
-                    <Button size="sm" tone="plain" onClick={() => toggleShift(p.id, p.status)} disabled={updatePatrulla.isPending}>
+                    <Button size="sm" variant="ghost" onClick={() => toggleShift(p.id, p.status)} disabled={updatePatrulla.isPending}>
                       {p.status === "active" ? t("seguridad.finalizarTurno") : t("seguridad.iniciarTurno")}
                     </Button>
                   )}
@@ -175,7 +175,7 @@ export function PatrullasSection() {
                     />
                     <div className="min-w-0 flex-1">
                       <div className="text-[0.8125rem] text-gt-ink-800">{e.text}</div>
-                      <div className="mt-0.5 font-gt-mono text-[0.625rem] text-gt-ink-400">
+                      <div className="mt-0.5 font-gt-mono text-[0.6875rem] text-gt-ink-400">
                         {author?.username ?? "—"} · {fmtDateTime(e.createdAt, intlLocale)}
                       </div>
                     </div>
@@ -196,7 +196,7 @@ export function PatrullasSection() {
             </p>
             <TextArea value={note} onChange={setNote} rows={4} placeholder={t("seguridad.traspasoPlaceholder")} />
             <Button
-              tone="gold"
+              variant="gold"
               icon="check"
               className="mt-2.5 w-full"
               onClick={submitTraspaso}

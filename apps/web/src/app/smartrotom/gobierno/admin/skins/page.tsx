@@ -80,7 +80,7 @@ export default function SkinsPage() {
 
       <Card className="overflow-hidden">
         <div className="flex flex-wrap items-center gap-2.5 border-b border-gt-line p-3.5">
-          <Button size="sm" icon="plus" onClick={() => setCreating(true)}>
+          <Button variant="accent" size="sm" icon="plus" onClick={() => setCreating(true)}>
             {t("skins.nuevaSkin")}
           </Button>
           <span className="ml-auto font-gt-mono text-[0.6875rem] text-gt-ink-400">
@@ -136,13 +136,13 @@ export default function SkinsPage() {
                       ).map(([k, v]) => (
                         <span key={k} className="flex items-center gap-1">
                           <Icon name={v ? "check" : "x"} size={12} className={v ? "text-gt-ok" : "text-gt-danger"} />
-                          <span className="font-gt-mono text-[0.625rem] text-gt-ink-400">{t(k)}</span>
+                          <span className="font-gt-mono text-[0.6875rem] text-gt-ink-400">{t(k)}</span>
                         </span>
                       ))}
                     </div>
                   </TD>
                   <TD className="w-px whitespace-nowrap">
-                    <Button size="sm" tone="ghost" icon="refresh" onClick={() => setEditing(x)}>
+                    <Button size="sm" variant="neutral" icon="refresh" onClick={() => setEditing(x)}>
                       {t("common.edit")}
                     </Button>
                   </TD>

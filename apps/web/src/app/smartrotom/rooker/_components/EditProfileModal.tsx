@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react"
 import { useTranslations } from "next-intl"
 import { usePokemonStore } from "@/stores/pokemonStore"
 import { cn } from "@/lib/utils"
-import { Button, Icon, Modal, Sprite, toast } from "./ui"
+import { Button, Icon, Input, Modal, Sprite, Textarea, toast } from "./ui"
 import { useRookerUuid, useUpdateProfile } from "../_hooks/queries"
 import { useVitrina } from "../_hooks/useVitrina"
 import type { RookerProfile } from "../_types"
@@ -95,16 +95,11 @@ export function EditProfileModal({
   return (
     <Modal open={open} onClose={onClose} label={t("editProfile.title")}>
       <div className="flex items-center justify-between border-b border-rk-line px-4 py-3">
-        <button
-          type="button"
-          onClick={onClose}
-          aria-label={t("common.close")}
-          className="grid h-8 w-8 place-items-center rounded-full text-rk-fg transition-colors hover:bg-rk-hover"
-        >
+        <Button variant="ghost" size="sm" iconOnly onClick={onClose} aria-label={t("common.close")}>
           <Icon name="close" size={20} />
-        </button>
+        </Button>
         <h2 className="text-[1.0625rem] font-extrabold text-rk-fg">{t("editProfile.title")}</h2>
-        <Button intent="accent" onClick={submit} disabled={blocked} className="px-4 py-1.5 text-[0.8125rem]">
+        <Button variant="accent" size="sm" onClick={submit} disabled={blocked}>
           {update.isPending ? t("editProfile.saving") : t("editProfile.saveButton")}
         </Button>
       </div>
@@ -112,22 +107,23 @@ export function EditProfileModal({
       <div className="rk-scroll max-h-[70vh] space-y-4 overflow-y-auto p-4">
         <label className="block">
           <span className="text-[0.8125rem] font-bold uppercase tracking-[.04em] text-rk-fg-subtle">{t("editProfile.fields.handle.label")}</span>
-          <div
-            className={cn(
-              "mt-1.5 flex items-center rounded-rk-md border bg-rk-card px-3",
-              handleValid ? "border-rk-line-strong focus-within:border-rk-accent" : "border-rk-ball",
-            )}
-          >
-            <span className="text-[0.9375rem] text-rk-fg-subtle">@</span>
-            <input
+          <div className="relative mt-1.5">
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[0.9375rem] text-rk-fg-subtle"
+            >
+              @
+            </span>
+            <Input
               value={handle}
               onChange={(e) => setHandle(e.target.value.toLowerCase())}
               maxLength={32}
-              className="w-full bg-transparent px-1 py-2 text-[0.9375rem] text-rk-fg outline-none"
+              invalid={!handleValid}
+              className="pl-7"
             />
           </div>
           {!handleValid && (
-            <p className="mt-1 text-[0.78125rem] text-rk-ball">
+            <p className="mt-1 text-[0.78125rem] text-rk-bad-ink">
               {t("editProfile.fields.handle.error")}
             </p>
           )}
@@ -135,22 +131,22 @@ export function EditProfileModal({
 
         <label className="block">
           <span className="text-[0.8125rem] font-bold uppercase tracking-[.04em] text-rk-fg-subtle">{t("editProfile.fields.displayName.label")}</span>
-          <input
+          <Input
             value={displayName}
             onChange={(e) => setDisplayName(e.target.value)}
             maxLength={48}
-            className="mt-1.5 w-full rounded-rk-md border border-rk-line-strong bg-rk-card px-3 py-2 text-[0.9375rem] text-rk-fg outline-none focus:border-rk-accent"
+            className="mt-1.5"
           />
         </label>
 
         <label className="block">
           <span className="text-[0.8125rem] font-bold uppercase tracking-[.04em] text-rk-fg-subtle">{t("editProfile.fields.bio.label")}</span>
-          <textarea
+          <Textarea
             value={bio}
             onChange={(e) => setBio(e.target.value)}
             maxLength={280}
             rows={3}
-            className="mt-1.5 w-full resize-none rounded-rk-md border border-rk-line-strong bg-rk-card px-3 py-2 text-[0.9375rem] text-rk-fg outline-none focus:border-rk-accent"
+            className="mt-1.5"
           />
           <span className="mt-0.5 block text-right text-[0.75rem] tabular-nums text-rk-fg-subtle">
             {bio.length}/280
@@ -159,12 +155,12 @@ export function EditProfileModal({
 
         <label className="block">
           <span className="text-[0.8125rem] font-bold uppercase tracking-[.04em] text-rk-fg-subtle">{t("editProfile.fields.link.label")}</span>
-          <input
+          <Input
             value={link}
             onChange={(e) => setLink(e.target.value)}
             maxLength={120}
             placeholder={t("editProfile.fields.link.placeholder")}
-            className="mt-1.5 w-full rounded-rk-md border border-rk-line-strong bg-rk-card px-3 py-2 text-[0.9375rem] text-rk-fg outline-none focus:border-rk-accent"
+            className="mt-1.5"
           />
         </label>
 

@@ -7,6 +7,7 @@ import type { WpListing } from "../_types/market.types"
 import { FORMAT_ICON, FORMAT_LABEL_KEY, fmt } from "../_utils/format"
 import { RARITY_HOVER, RARITY_STRIP } from "../_utils/rarity"
 import {
+  Button,
   Chip,
   CornerBadge,
   Countdown,
@@ -31,13 +32,16 @@ import {
  * and badging all four would badge every card into noise).
  */
 
+/** Stretched primary: the title is the one real button and its ::after covers the card. */
+const STRETCH = "after:absolute after:inset-0 after:z-[6] after:content-['']"
+
 function FormatLine({ L }: { L: WpListing }) {
   const t = useTranslations("wigglypop")
   if (L.format === "auction") {
     return (
       <div className="flex items-center justify-between gap-1.5">
         <div>
-          <div className="font-wp text-[0.625rem] font-bold uppercase tracking-[.06em] text-wp-fg-subtle">
+          <div className="font-wp text-[0.6875rem] font-bold uppercase tracking-[.06em] text-wp-fg-subtle">
             {t("common.bidsCount", { count: L.bids ?? 0 })}
           </div>
           <Price amount={L.currentBid ?? L.price} size={16} />
@@ -51,12 +55,12 @@ function FormatLine({ L }: { L: WpListing }) {
     return (
       <div className="flex items-center justify-between gap-1.5">
         <div>
-          <div className="font-wp text-[0.625rem] font-bold uppercase tracking-[.06em] text-wp-fg-subtle">
+          <div className="font-wp text-[0.6875rem] font-bold uppercase tracking-[.06em] text-wp-fg-subtle">
             {t("card.offerPriceLabel")}
           </div>
           <Price amount={L.price} size={16} />
         </div>
-        <Chip className="border-wp-violet/35 text-wp-violet">
+        <Chip className="border-wp-violet/35 text-wp-violet-ink">
           <Icon name="handshake" size={12} />
           {t("card.offersCountLabel", { count: L.offers ?? 0 })}
         </Chip>
@@ -67,11 +71,11 @@ function FormatLine({ L }: { L: WpListing }) {
   if (L.format === "trade") {
     return (
       <div>
-        <div className="mb-0.5 font-wp text-[0.625rem] font-bold uppercase tracking-[.06em] text-wp-fg-subtle">
+        <div className="mb-0.5 font-wp text-[0.6875rem] font-bold uppercase tracking-[.06em] text-wp-fg-subtle">
           {t("card.seeksLabel")}
         </div>
         <div className="flex flex-wrap items-center gap-1.5 font-wp text-[0.78125rem] font-semibold text-wp-fg">
-          <Icon name="swap" size={13} className="text-wp-teal" />
+          <Icon name="swap" size={13} className="text-wp-teal-ink" />
           {(L.wants ?? []).join(" · ")}
           {L.tradePlus && <span className="text-wp-fg-subtle">{t("card.tradePlusExtra")}</span>}
         </div>
@@ -85,7 +89,7 @@ function FormatLine({ L }: { L: WpListing }) {
     <div className="flex items-baseline gap-2">
       <Price amount={L.price} size={18} />
       {under && (
-        <span className="font-wp text-[0.6875rem] font-bold text-wp-green">
+        <span className="font-wp text-[0.6875rem] font-bold text-wp-green-ink">
           −{Math.round((1 - L.price / L.value) * 100)}%
         </span>
       )}
@@ -120,36 +124,23 @@ export function ListingCard({
   if (!mon) return null
 
   const WatchButton = (
-    <button
-      type="button"
-      onClick={(e) => {
-        e.stopPropagation()
-        onWatch()
-      }}
+    <Button
+      variant={watched ? "accent" : "neutral"}
+      size="sm"
+      iconOnly
+      onClick={() => onWatch()}
       disabled={watchBusy}
       aria-label={watched ? t("common.unwatch") : t("common.watch")}
       aria-pressed={watched}
-      className={cn(
-        "disabled:pointer-events-none disabled:opacity-60",
-        "absolute right-2.5 top-2.5 z-[5] flex h-[2.125rem] w-[2.125rem] items-center justify-center rounded-wp-pill border-wp",
-        "shadow-[0_4px_10px_-5px_rgba(120,70,100,.4)] transition-all duration-150 ease-wp",
-        "hover:scale-110 motion-reduce:transform-none",
-        watched
-          ? "border-wp-accent bg-wp-accent text-white"
-          : "border-wp-line/24 bg-white/90 text-wp-fg-subtle hover:border-wp-accent hover:text-wp-accent",
-      )}
+      className="absolute right-2.5 top-2.5 z-[7] rounded-wp-pill"
     >
       <Icon name="bookmark" size={15} filled={watched} />
-    </button>
+    </Button>
   )
 
   if (variant === "list") {
     return (
       <div
-        onClick={onOpen}
-        role="button"
-        tabIndex={0}
-        onKeyDown={(e) => e.key === "Enter" && onOpen()}
         className={cn(
           "wp-glass relative cursor-pointer overflow-hidden rounded-wp border-wp border-wp-line/24",
           "transition-[transform,border-color,box-shadow] duration-200 ease-wp motion-reduce:transform-none",
@@ -158,17 +149,21 @@ export function ListingCard({
         )}
       >
         <div className={cn("absolute inset-x-0 top-0 z-[3] h-1", RARITY_STRIP[L.rarity])} />
-        <div className="grid grid-cols-[5.625rem_1fr_auto] items-center gap-4 px-[0.9375rem] py-3">
+        <div className="grid grid-cols-[5.625rem_minmax(0,1fr)_auto] items-center gap-4 px-[0.9375rem] py-3">
           <SpriteStage mon={mon} dots={false} className="h-[5.625rem] w-[5.625rem] rounded-[14px]">
             <Sprite mon={mon} className="relative z-[2] h-[76%] w-[76%]" />
           </SpriteStage>
 
           <div className="min-w-0">
             <div className="mb-1 flex items-center gap-2">
-              <span className="font-wp text-[0.9375rem] font-bold text-wp-fg">
-                {mon.shiny && <span className="text-wp-teal">✦ </span>}
+              <button
+                type="button"
+                onClick={onOpen}
+                className={cn("text-left font-wp text-[0.9375rem] font-bold text-wp-fg", STRETCH)}
+              >
+                {mon.shiny && <span className="text-wp-teal-ink">✦ </span>}
                 {mon.name}
-              </span>
+              </button>
               <span className="wp-num font-wp text-[0.75rem] text-wp-fg-subtle">{t("common.levelDot", { level: mon.level })}</span>
               <RarityBadge rarity={L.rarity} />
             </div>
@@ -176,7 +171,7 @@ export function ListingCard({
               {mon.types.map((ty) => (
                 <TypeBadge key={ty} type={ty} size="sm" />
               ))}
-              <Chip className="text-[0.65625rem]">{mon.nature}</Chip>
+              <Chip className="text-[0.6875rem]">{mon.nature}</Chip>
               <span className="wp-num font-wp text-[0.71875rem] text-wp-fg-muted">{t("card.ivPercent", { pct: mon.ivPct })}</span>
               <IVMeter ivs={mon.ivs} />
             </div>
@@ -186,8 +181,8 @@ export function ListingCard({
             </div>
           </div>
 
-          <div className="min-w-[8.75rem] text-right">
-            <Chip className="mb-1.5 text-[0.65625rem]">
+          <div className="min-w-[7rem] text-right">
+            <Chip className="mb-1.5 text-[0.6875rem]">
               <Icon name={FORMAT_ICON[L.format]} size={12} />
               {t(FORMAT_LABEL_KEY[L.format])}
             </Chip>
@@ -203,10 +198,6 @@ export function ListingCard({
 
   return (
     <div
-      onClick={onOpen}
-      role="button"
-      tabIndex={0}
-      onKeyDown={(e) => e.key === "Enter" && onOpen()}
       className={cn(
         "group relative flex cursor-pointer flex-col overflow-hidden rounded-wp border-wp border-wp-line/24 bg-white shadow-wp-soft",
         "transition-[transform,border-color,box-shadow] duration-200 ease-wp motion-reduce:transform-none",
@@ -219,13 +210,13 @@ export function ListingCard({
 
       <div className="absolute left-2.5 top-2.5 z-[4] flex flex-col items-start gap-1.5">
         {mon.shiny && (
-          <CornerBadge tone="shiny">
+          <CornerBadge variant="shiny">
             <Icon name="sparkles" size={11} />
             {t("common.shinyBadge")}
           </CornerBadge>
         )}
         {mon.legendary && (
-          <CornerBadge tone="legend">
+          <CornerBadge variant="legend">
             <Icon name="crown" size={11} filled />
             {t("common.legendaryBadge")}
           </CornerBadge>
@@ -233,7 +224,7 @@ export function ListingCard({
         {/* "Cómpralo ya" is the default and gets no badge — badging all four
             formats would badge every card, which is the same as badging none. */}
         {L.format !== "fixed" && (
-          <CornerBadge tone="neutral">
+          <CornerBadge variant="neutral">
             <Icon name={FORMAT_ICON[L.format]} size={11} />
             {t(FORMAT_LABEL_KEY[L.format])}
           </CornerBadge>
@@ -255,9 +246,13 @@ export function ListingCard({
 
       <div className="flex flex-1 flex-col gap-2 px-3.5 pb-3.5 pt-3">
         <div className="flex items-start justify-between gap-1.5">
-          <div className="font-wp-display text-base font-semibold leading-tight text-wp-fg">
+          <button
+            type="button"
+            onClick={onOpen}
+            className={cn("text-left font-wp-display text-base font-semibold leading-tight text-wp-fg", STRETCH)}
+          >
             {mon.name}
-          </div>
+          </button>
           <span className="wp-num mt-0.5 whitespace-nowrap font-wp text-[0.71875rem] text-wp-fg-subtle">
             {t("common.levelDot", { level: mon.level })}
           </span>

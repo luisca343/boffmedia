@@ -10,8 +10,9 @@ import { ASSET, staticAsset } from "@/lib/assets"
 import { breadcrumbRewrite, breadcrumbSpan } from "@/utils/breadcrumb-rewrite"
 import { useRotomUuid } from "@/components/smartrotom/behavior/useRotomUuid"
 import { useGetAppsForPlayer } from "@/hooks/apps/useGetAppsForPlayer"
+import { SR_FOCUS_RING } from "@/components/smartrotom/ui/focus"
 
-const FOCUS = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sr-accent"
+const FOCUS = SR_FOCUS_RING
 // Crumbs keep the chrome's display voice: condensed, uppercase, tracked.
 const CRUMB = "block truncate font-display font-bold uppercase tracking-[0.08em] text-[0.6875rem] leading-none"
 
@@ -61,10 +62,13 @@ export default function BreadcrumbNav({ className }: { className?: string }) {
           const end = index + breadcrumbSpan(parts, index)
           const url = parts.slice(1, end).join("/")
           const href = onSubdomain ? `/${url}` : `/smartrotom/${url}`
-          const text = isApp ? apps.find((a) => a.url === slug)?.name ?? label : label
+          // Only listed apps have an icon in img/apps; any other first segment (tiempo, styles…)
+          // would request a .webp that does not exist and 404 through the image optimiser.
+          const app = isApp ? apps.find((a) => a.url === slug) : undefined
+          const text = app?.name ?? label
           const content = isHome ? (
             <HomeIcon size={16} strokeWidth={2} aria-hidden="true" />
-          ) : isApp && iconFailed !== slug ? (
+          ) : app && iconFailed !== slug ? (
             <span className="flex min-w-0 items-center gap-1.5">
               <Image
                 src={staticAsset(ASSET.smartrotom.img, "apps", `${slug}.webp`)}

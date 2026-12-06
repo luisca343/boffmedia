@@ -57,16 +57,19 @@ export function TagPicker({
               }
             }}
             placeholder={t("tagPicker.placeholder")}
-            className="w-full border-b border-nt-border bg-transparent px-3 py-2.5 text-[0.8125rem] text-nt-fg outline-none placeholder:text-nt-fg-subtle"
+            aria-label={t("tagPicker.placeholder")}
+            className="w-full border-b border-nt-border bg-transparent px-3 py-2.5 text-[0.8125rem] text-nt-fg placeholder:text-nt-fg-subtle"
           />
           <div className="nt-scroll max-h-[13.75rem] overflow-auto p-1.5">
             {filtered.map((t) => {
               const on = current.includes(t.id);
               return (
-                <div
+                <button
+                  type="button"
                   key={t.id}
+                  aria-pressed={on}
                   onClick={() => onToggle(t.id)}
-                  className="flex cursor-pointer items-center gap-2 rounded-nt-sm px-2 py-2 text-[0.8125rem] text-nt-fg-muted hover:bg-nt-hover hover:text-nt-fg"
+                  className="flex w-full cursor-pointer items-center gap-2 rounded-nt-sm px-2 py-2 text-left text-[0.8125rem] text-nt-fg-muted hover:bg-nt-hover hover:text-nt-fg"
                 >
                   <span
                     className="h-2 w-2 flex-none rounded-full"
@@ -74,20 +77,21 @@ export function TagPicker({
                   />
                   <span className="flex-1 truncate">{t.label}</span>
                   {on && <Icon name="check" size={14} className="text-nt-accent-fg" />}
-                </div>
+                </button>
               );
             })}
             {canCreate && (
-              <div
+              <button
+                type="button"
                 onClick={() => {
                   onCreate(q.trim());
                   setQ("");
                 }}
-                className="flex cursor-pointer items-center gap-2 rounded-nt-sm px-2 py-2 text-[0.8125rem] text-nt-accent-fg hover:bg-nt-hover"
+                className="flex w-full cursor-pointer items-center gap-2 rounded-nt-sm px-2 py-2 text-left text-[0.8125rem] text-nt-accent-fg hover:bg-nt-hover"
               >
                 <Icon name="plus" size={14} />
                 {t("tagPicker.create", { name: q.trim() })}
-              </div>
+              </button>
             )}
           </div>
         </div>

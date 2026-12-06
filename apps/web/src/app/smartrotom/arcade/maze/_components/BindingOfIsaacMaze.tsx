@@ -126,18 +126,20 @@ export default function BindingOfIsaacMaze() {
       />
 
       <GameStage accent="violet">
-        <div className="grid items-start gap-4 lg:grid-cols-[1fr_16.25rem] lg:gap-5">
+        <div className="grid items-start gap-4 md:grid-cols-[1fr_16.25rem] md:gap-5">
           <Panel tone="deep" innerClassName="p-4 md:p-[1.125rem]">
             <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-dashed border-white/10 px-1.5 pb-3.5">
               <span className="font-ar-display text-[0.6875rem] text-ar-violet-2">▸ {t("maze.dungeon")}</span>
               <span className="font-ar-mono text-[0.6875rem] uppercase text-ar-ink-dim">
                 {t("maze.sizeDepth", { size, depth })}
               </span>
-              <Tag tone="magenta">{t("maze.bossTag")}</Tag>
+              <Tag variant="magenta">{t("maze.bossTag")}</Tag>
             </div>
 
             <div
               ref={gridRef}
+              role="img"
+              aria-label={t("maze.gridLabel", { size, depth, rooms: roomCount, deadEnds: deadEndsCount })}
               className="mx-auto grid gap-0"
               style={{
                 gridTemplateColumns: `repeat(${size}, ${cellSize}px)`,
@@ -163,7 +165,7 @@ export default function BindingOfIsaacMaze() {
 
             {showDebug && (
               <div className="mt-4">
-                <div className="mb-2 font-ar-display text-[0.5625rem] uppercase text-ar-cyan">
+                <div className="mb-2 font-ar-display text-[0.6875rem] uppercase text-ar-cyan">
                   {t("maze.debugView")}
                 </div>
                 <pre className="ar-scroll m-0 overflow-x-auto rounded-lg border border-white/[.08] bg-black/50 p-3.5 font-ar-mono text-[0.6875rem] leading-relaxed text-ar-ink-dim">
@@ -205,7 +207,7 @@ export default function BindingOfIsaacMaze() {
             </div>
 
             <Panel tone="void" tight>
-              <div className="mb-2.5 font-ar-display text-[0.5625rem] uppercase text-ar-magenta-2">
+              <div className="mb-2.5 font-ar-display text-[0.6875rem] uppercase text-ar-magenta-2">
                 {t("maze.bossDistance")}
               </div>
               <div className="font-ar-mono text-[1.375rem] font-bold tabular-nums text-ar-ink">

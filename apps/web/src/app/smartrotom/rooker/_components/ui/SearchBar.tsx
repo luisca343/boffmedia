@@ -25,7 +25,6 @@ export function SearchBar({ defaultValue = "", onChange, autoFocus, className }:
   const router = useRouter()
   const t = useTranslations("rooker")
   const [value, setValue] = useState(defaultValue)
-  const [focused, setFocused] = useState(false)
 
   const set = (v: string) => {
     setValue(v)
@@ -41,34 +40,32 @@ export function SearchBar({ defaultValue = "", onChange, autoFocus, className }:
         if (!onChange && q) router.push(`/smartrotom/rooker/buscar?q=${encodeURIComponent(q)}`)
       }}
       className={cn(
-        "flex h-[2.625rem] items-center gap-2.5 rounded-rk-pill border px-3.5 transition-colors",
-        focused ? "border-rk-accent bg-rk-bg" : "border-transparent bg-rk-card",
+        "group flex h-11 items-center gap-2.5 rounded-rk-pill border border-transparent bg-rk-card px-3.5 transition-colors",
+        "focus-within:border-rk-accent focus-within:bg-rk-bg",
         className,
       )}
     >
       <Icon
         name="search"
         size={18}
-        className={focused ? "flex-none text-rk-accent" : "flex-none text-rk-fg-subtle"}
+        className="flex-none text-rk-fg-subtle group-focus-within:text-rk-accent-ink"
       />
       <input
         value={value}
         onChange={(e) => set(e.target.value)}
-        onFocus={() => setFocused(true)}
-        onBlur={() => setFocused(false)}
         autoFocus={autoFocus}
         aria-label={t("searchBar.ariaLabel")}
         placeholder={t("searchBar.placeholder")}
-        className="min-w-0 flex-1 bg-transparent text-[0.90625rem] text-rk-fg outline-none placeholder:text-rk-fg-subtle"
+        className="min-w-0 flex-1 bg-transparent text-[0.90625rem] text-rk-fg placeholder:text-rk-fg-subtle"
       />
       {value && (
         <button
           type="button"
           onClick={() => set("")}
           aria-label={t("searchBar.clearAriaLabel")}
-          className="grid h-[1.125rem] w-[1.125rem] flex-none place-items-center rounded-full bg-rk-line-strong text-rk-fg"
+          className="grid h-6 w-6 flex-none place-items-center rounded-full bg-rk-line-strong text-rk-fg transition-colors hover:bg-rk-hover"
         >
-          <Icon name="close" size={11} />
+          <Icon name="close" size={12} />
         </button>
       )}
     </form>

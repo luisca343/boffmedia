@@ -26,7 +26,7 @@ export function RegionStrip({
         <span className="font-ms-display text-lg tracking-[.04em]">{t("filterByKingdom")}</span>
         <div className="h-px flex-1 bg-gradient-to-r from-ms-gold-3 to-transparent opacity-50" />
         {active && (
-          <Button variant="dark" sm onClick={() => onSelect(null)}>
+          <Button variant="wood" size="sm" onClick={() => onSelect(null)}>
             <Icon.X size={11} /> {t("remove")}
           </Button>
         )}

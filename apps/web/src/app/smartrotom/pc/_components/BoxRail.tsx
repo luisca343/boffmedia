@@ -44,10 +44,10 @@ export function BoxRail({ onOverview }: BoxRailProps) {
         <div className="flex items-center gap-2">
           <Icon name="boxes" size={16} className="text-pc-accent" />
           <span className="font-pc-display text-[0.8125rem] font-bold tracking-[.04em] text-pc-fg">{t("filters.sortFields.box")}</span>
-          <span className="font-pc-mono text-[0.65625rem] text-pc-fg-subtle">{TOTAL_BOXES}</span>
+          <span className="font-pc-mono text-[0.6875rem] text-pc-fg-subtle">{TOTAL_BOXES}</span>
         </div>
         {onOverview && (
-          <Button variant="ghost" icon onClick={onOverview} aria-label={t("boxOverview.title")}>
+          <Button variant="ghost" iconOnly onClick={onOverview} aria-label={t("boxOverview.title")}>
             <Icon name="grid" size={15} />
           </Button>
         )}
@@ -101,7 +101,7 @@ export function BoxRail({ onOverview }: BoxRailProps) {
                 />
               </span>
 
-              <span className="flex-none font-pc-mono text-[0.65625rem] text-pc-fg-subtle">{count}</span>
+              <span className="flex-none font-pc-mono text-[0.6875rem] text-pc-fg-subtle">{count}</span>
             </button>
           )
         })}

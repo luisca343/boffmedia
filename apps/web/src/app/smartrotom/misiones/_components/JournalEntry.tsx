@@ -51,7 +51,7 @@ export function JournalEntry({
       {quest && (
         <div className="mt-3 flex flex-wrap items-center justify-between gap-2.5 border-t border-dashed border-ms-ink-3/30 pt-2.5">
           <Label>{t("relatedQuest")}</Label>
-          <Button sm onClick={() => onOpenQuest(quest)}>
+          <Button variant="neutral" size="sm" onClick={() => onOpenQuest(quest)}>
             <Icon.Scroll size={11} />
             {quest.name}
             <Icon.Arrow size={11} />

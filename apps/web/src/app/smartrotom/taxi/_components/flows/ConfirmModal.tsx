@@ -93,12 +93,12 @@ export function ConfirmModal({
       </div>
 
       <div className="mt-[1.125rem] flex gap-2.5">
-        <Button variant="quiet" onClick={onCancel} disabled={pending} className="flex-[0_0_38%]">
+        <Button variant="soft" onClick={onCancel} disabled={pending} className="flex-[0_0_38%]">
           {t("cancel")}
         </Button>
-        <Button variant="primary" onClick={onConfirm} disabled={pending}>
+        <Button variant="accent" onClick={onConfirm} loading={pending} aria-label={pending ? t("charging") : undefined} className="flex-1">
           <Icon name="nav" size={17} stroke={2.4} />
-          {pending ? t("charging") : t("confirm")}
+          {t("confirm")}
         </Button>
       </div>
     </Modal>
@@ -156,10 +156,10 @@ export function InsufficientModal({
       </div>
 
       <div className="mt-[1.125rem] flex gap-2.5">
-        <Button variant="quiet" onClick={onClose} className="flex-[0_0_38%]">
+        <Button variant="soft" onClick={onClose} className="flex-[0_0_38%]">
           {t("close")}
         </Button>
-        <Button variant="primary" onClick={onTopUp}>
+        <Button variant="accent" onClick={onTopUp} className="flex-1">
           <Icon name="wallet" size={16} stroke={2.2} />
           {t("viewWallet")}
         </Button>

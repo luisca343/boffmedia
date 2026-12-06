@@ -43,10 +43,10 @@ export function AnuncioFormModal({ anuncio, onClose }: { anuncio?: Anuncio | nul
       width={520}
       footer={
         <>
-          <Button tone="ghost" onClick={onClose}>
+          <Button variant="neutral" onClick={onClose}>
             {t("common.cancel")}
           </Button>
-          <Button tone="gold" onClick={handleSubmit} disabled={!title.trim() || !body.trim() || pending}>
+          <Button variant="gold" onClick={handleSubmit} disabled={!title.trim() || !body.trim() || pending}>
             {isEdit ? t("common.save") : t("common.publish")}
           </Button>
         </>
@@ -68,7 +68,7 @@ export function AnuncioFormModal({ anuncio, onClose }: { anuncio?: Anuncio | nul
           onClick={() => setPinned((p) => !p)}
           aria-pressed={pinned}
           className={`flex w-full items-center gap-2.5 rounded-gt-sm border px-3 py-2.5 text-left text-[0.8125rem] font-semibold transition-colors ${
-            pinned ? "border-gt-gold/40 bg-gt-gold-tint text-gt-gold-600" : "border-gt-line-strong bg-gt-paper-0 text-gt-ink-600"
+            pinned ? "border-gt-gold/40 bg-gt-gold-tint text-gt-gold-ink" : "border-gt-line-strong bg-gt-paper-0 text-gt-ink-600"
           }`}
         >
           <Icon name={pinned ? "checkCircle" : "pin"} size={16} />

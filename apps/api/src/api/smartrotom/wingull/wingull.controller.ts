@@ -406,9 +406,10 @@ export class WingullController {
     description: 'Failed to retrieve weather information.',
   })
   async getWeather(): Promise<Weather> {
-    this.logger.log('Fetching current weather information');
-    this.logger.log(await this.wingullFacadeService.getWeather());
-    return await this.wingullFacadeService.getWeather();
+    // One upstream call: logging the result used to fetch it a second time.
+    const weather = await this.wingullFacadeService.getWeather();
+    this.logger.debug(`Weather: ${weather?.weather ?? 'none reported'}`);
+    return weather;
   }
 
   @UseGuards(GameOrUserAuthGuard)

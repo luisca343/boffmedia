@@ -1,6 +1,6 @@
 import { useTranslations } from "next-intl"
 import { cn } from "@/lib/utils"
-import { Eyebrow, Icon } from "../ui"
+import { Button, Eyebrow, Icon } from "../ui"
 import { countdown } from "../../_utils/format"
 import { EVENT_META, type TaxiEvent } from "./types"
 
@@ -25,7 +25,7 @@ export function EventCard({ event, onGo }: { event: TaxiEvent; onGo?: (stopId: s
       )}
     >
       <span
-        className="grid h-[2.625rem] w-[2.625rem] shrink-0 place-items-center rounded-xl text-white"
+        className={cn("grid h-[2.625rem] w-[2.625rem] shrink-0 place-items-center rounded-xl", meta.tileInk)}
         style={{ background: `linear-gradient(140deg, ${meta.color}, ${meta.color}99)` }}
       >
         <Icon name={meta.icon} size={20} stroke={2.2} />
@@ -33,13 +33,15 @@ export function EventCard({ event, onGo }: { event: TaxiEvent; onGo?: (stopId: s
       <div className="min-w-0 flex-1">
         <div className="mb-[3px] flex items-center gap-2">
           <span
-            className="rounded-md px-[0.4375rem] py-0.5 text-[0.625rem] font-extrabold uppercase tracking-[0.5px]"
-            style={{ background: `${meta.color}29`, color: meta.color }}
+            className={cn(
+              "rounded-md px-[0.4375rem] py-0.5 text-[0.6875rem] font-extrabold uppercase tracking-[0.5px]",
+              meta.tag,
+            )}
           >
             {t(`eventTypes.${meta.labelKey}`)}
           </span>
           {event.hot && (
-            <span className="inline-flex items-center gap-1 text-[0.625rem] font-extrabold uppercase tracking-[0.5px] text-tx-no">
+            <span className="inline-flex items-center gap-1 text-[0.6875rem] font-extrabold uppercase tracking-[0.5px] text-tx-no">
               <Icon name="flame" size={11} stroke={2.6} /> {t("eventsPanel.hot")}
             </span>
           )}
@@ -48,7 +50,7 @@ export function EventCard({ event, onGo }: { event: TaxiEvent; onGo?: (stopId: s
         <div className="mt-[3px] text-[0.78125rem] leading-[1.45] text-tx-txt-2">{event.sub}</div>
         <div className="mt-[0.5625rem] flex items-center justify-between gap-2">
           <span className="inline-flex items-center gap-[0.3125rem] text-xs font-bold text-tx-txt-2">
-            <Icon name="pin" size={13} stroke={2.4} className="text-tx-blue-400" />
+            <Icon name="pin" size={13} stroke={2.4} className="text-tx-blue-text" />
             {event.stopId}
           </span>
           <div className="flex items-center gap-2.5">
@@ -59,13 +61,9 @@ export function EventCard({ event, onGo }: { event: TaxiEvent; onGo?: (stopId: s
                 return t(`countdown.${c.key}`, c.values)
               })()}
             </span>
-            <button
-              type="button"
-              onClick={() => onGo?.(event.stopId)}
-              className="inline-flex items-center gap-[0.3125rem] rounded-tx-pill border border-solid border-tx-line-2 bg-tx-surface-2 px-3 py-[0.4375rem] text-xs font-extrabold text-tx-txt transition-all duration-150 hover:border-tx-accent hover:bg-tx-accent hover:text-tx-on-accent"
-            >
+            <Button variant="neutral" size="sm" onClick={() => onGo?.(event.stopId)} className="gap-[0.3125rem] px-3 text-xs">
               <Icon name="nav" size={13} stroke={2.4} /> {t("eventsPanel.go")}
-            </button>
+            </Button>
           </div>
         </div>
       </div>
@@ -80,7 +78,7 @@ export function EventHero({ event, onGo }: { event: TaxiEvent; onGo?: (stopId: s
   return (
     <div className="relative overflow-hidden rounded-tx-lg bg-[linear-gradient(135deg,#08163a,rgb(var(--tx-blue-600)))] p-4 text-white after:pointer-events-none after:absolute after:inset-0 after:bg-[radial-gradient(120%_100%_at_110%_-20%,rgb(255_255_255/0.18),transparent_55%)]">
       <div className="relative mb-2.5 flex items-center gap-2">
-        <span className="rounded-md bg-white/[0.16] px-[0.4375rem] py-0.5 text-[0.625rem] font-extrabold uppercase tracking-[0.5px] text-white">
+        <span className="rounded-md bg-white/[0.16] px-[0.4375rem] py-0.5 text-[0.6875rem] font-extrabold uppercase tracking-[0.5px] text-white">
           {t(`eventTypes.${meta.labelKey}`)}
         </span>
         <span className="inline-flex items-center gap-1 text-[0.6875rem] font-extrabold uppercase tracking-[0.5px] text-white/85">
@@ -106,13 +104,9 @@ export function EventHero({ event, onGo }: { event: TaxiEvent; onGo?: (stopId: s
             })(),
           })}
         </span>
-        <button
-          type="button"
-          onClick={() => onGo?.(event.stopId)}
-          className="inline-flex items-center gap-[0.3125rem] rounded-tx-pill bg-tx-accent px-4 py-[0.5625rem] text-[0.8125rem] font-extrabold text-tx-on-accent"
-        >
+        <Button variant="accent" size="sm" onClick={() => onGo?.(event.stopId)} className="gap-[0.3125rem] rounded-tx-pill">
           <Icon name="nav" size={14} stroke={2.4} /> {t("eventsPanel.travelTo", { name: event.stopId })}
-        </button>
+        </Button>
       </div>
     </div>
   )

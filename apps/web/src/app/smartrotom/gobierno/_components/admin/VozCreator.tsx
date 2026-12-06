@@ -3,7 +3,7 @@
 import { useRef, useState } from "react"
 import { useTranslations } from "next-intl"
 import { SmartrotomService } from "@/services/api/smartrotom/smartrotomService"
-import { Bar, Button, Card, Field, Icon, Sunken, toast } from "../ui"
+import { Bar, Button, Card, Field, Sunken, toast } from "../ui"
 import { MCText, MC_STYLE_CODES, MC_SWATCHES } from "./MCText"
 
 // The same 16 game colours MCText renders with, in their true (bright) Minecraft hue —
@@ -75,14 +75,7 @@ export function VozCreator({ onCreated, onClose }: { onCreated: (value: string) 
         icon="badge"
         dep="seguridad"
         right={
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label={t("megafonia.cerrarCreador")}
-            className="text-gt-ink-400 transition-colors hover:text-gt-ink-900"
-          >
-            <Icon name="x" size={16} />
-          </button>
+          <Button variant="ghost" size="sm" iconOnly icon="x" onClick={onClose} aria-label={t("megafonia.cerrarCreador")} />
         }
       >
         {t("megafonia.nuevaVoz")}
@@ -98,52 +91,48 @@ export function VozCreator({ onCreated, onClose }: { onCreated: (value: string) 
             onChange={(e) => setFmt(e.target.value)}
             placeholder="Formato §l§f[§6Nombre§f]"
             aria-label={t("megafonia.formato")}
-            className="w-full rounded-gt-sm border border-gt-line-strong bg-gt-paper-0 px-3 py-[0.5625rem] font-gt-mono text-[0.8125rem] text-gt-ink-900 placeholder:text-gt-ink-400 focus:border-gt-accent focus:outline-none focus:ring-[3px] focus:ring-gt-accent-tint"
+            className="w-full rounded-gt-sm border border-gt-line-strong bg-gt-paper-0 px-3 py-[0.5625rem] font-gt-mono text-[0.8125rem] text-gt-ink-900 placeholder:text-gt-ink-400 focus:border-gt-accent"
           />
         </div>
 
-        <div className="mb-1.5 font-gt-mono text-[0.53125rem] font-bold uppercase tracking-[.12em] text-gt-ink-400">
+        <div className="mb-1.5 font-gt-mono text-[0.6875rem] font-bold uppercase tracking-[.12em] text-gt-ink-400">
           {t("megafonia.colores")}
         </div>
-        <div className="mb-2.5 grid grid-cols-8 gap-1">
+        <div className="mb-2.5 grid grid-cols-[repeat(auto-fill,minmax(2.25rem,1fr))] gap-1">
           {MC_SWATCHES.map(([c, n]) => (
             <button
               key={c}
               type="button"
               title={n}
+              aria-label={`${n} §${c}`}
               onClick={() => insert(c)}
               style={{ background: MC_HEX[c], color: LIGHT_SWATCH.has(c) ? "#000" : "#fff" }}
-              className="h-6 rounded border border-black/20 font-gt-mono text-[0.5625rem]"
+              className="h-8 rounded border border-black/20 font-gt-mono text-[0.6875rem]"
             >
-              {c}
+              <span aria-hidden="true">{c}</span>
             </button>
           ))}
         </div>
 
-        <div className="mb-1.5 font-gt-mono text-[0.53125rem] font-bold uppercase tracking-[.12em] text-gt-ink-400">
+        <div className="mb-1.5 font-gt-mono text-[0.6875rem] font-bold uppercase tracking-[.12em] text-gt-ink-400">
           {t("megafonia.estilos")}
         </div>
         <div className="mb-3 flex flex-wrap gap-1">
           {MC_STYLE_CODES.map(([c, n]) => (
-            <button
-              key={c}
-              type="button"
-              onClick={() => insert(c)}
-              className="rounded border border-gt-line-strong bg-gt-paper-1 px-[0.5625rem] py-1 font-gt-mono text-[0.65625rem] text-gt-ink-600"
-            >
+            <Button key={c} variant="neutral" size="sm" onClick={() => insert(c)} className="font-gt-mono text-[0.6875rem] font-normal">
               {n} §{c}
-            </button>
+            </Button>
           ))}
         </div>
 
         <Sunken className="mb-3 px-3 py-2.5">
-          <div className="mb-1 font-gt-mono text-[0.53125rem] uppercase tracking-[.14em] text-gt-ink-400">{t("megafonia.resultado")}</div>
+          <div className="mb-1 font-gt-mono text-[0.6875rem] uppercase tracking-[.14em] text-gt-ink-400">{t("megafonia.resultado")}</div>
           <div className="text-sm">
             <MCText format={fmt} fallback="…" />
           </div>
         </Sunken>
 
-        <Button icon="check" className="w-full" disabled={!name.trim() || !fmt.trim() || saving} onClick={create}>
+        <Button variant="accent" icon="check" className="w-full" disabled={!name.trim() || !fmt.trim() || saving} onClick={create}>
           {saving ? t("common.creating") : t("megafonia.crearVozBtn")}
         </Button>
       </div>

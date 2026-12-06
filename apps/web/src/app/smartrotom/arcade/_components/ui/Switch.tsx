@@ -19,7 +19,7 @@ export function Switch({ on, onToggle, label, disabled }: ArSwitchProps) {
       disabled={disabled}
       onClick={onToggle}
       className={cn(
-        "ar-lift relative h-6 w-11 rounded-full border border-white/[.12] disabled:opacity-45",
+        "ar-lift relative h-6 w-11 rounded-full border border-white/[.12] disabled:pointer-events-none disabled:opacity-50",
         on
           ? "bg-[linear-gradient(180deg,rgb(var(--ar-cyan)),#008faa)] shadow-[0_0_14px_rgb(var(--ar-cyan)/.45)]"
           : "bg-white/[.08]",

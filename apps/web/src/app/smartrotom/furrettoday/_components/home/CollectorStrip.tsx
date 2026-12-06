@@ -57,7 +57,7 @@ export function CollectorStrip() {
                 }}
               >
                 <FurretMascot size={160} style={{ transform: "rotate(-6deg)" }} />
-                <Pill tone="paper" className="absolute left-2.5 top-2.5">
+                <Pill variant="paper" className="absolute left-2.5 top-2.5">
                   {t("issueNumber", { issue: iss.issue })}
                 </Pill>
               </div>

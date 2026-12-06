@@ -87,7 +87,9 @@
     },
     "compare": {
       "title": "Comparing",
-      "empty": "Select Pokémon to compare"
+      "empty": "Select Pokémon to compare",
+      "remove": "Remove {name} from comparison",
+      "clear": "Clear comparison"
     },
     "detail": {
       "stats": "Stats",
@@ -138,7 +140,9 @@
       "noGaps": "No gaps in this filter!",
       "loading": "Loading Pokédex…",
       "all": "All",
-      "onlyMissing": "Only gaps"
+      "onlyMissing": "Only gaps",
+      "goTo": "{name} — go to Pokémon",
+      "notCaught": "{name} — not caught"
     },
     "team": {
       "title": "Team",
@@ -149,7 +153,8 @@
       "readOnly": "Read-only — battle teams are edited in-game.",
       "noTeams": "No saved battle teams.",
       "loadError": "Could not read your team",
-      "loadErrorBody": "The game server didn't respond. Your boxes are still available."
+      "loadErrorBody": "The game server didn't respond. Your boxes are still available.",
+      "active": "active"
     },
     "box": {
       "nameAriaLabel": "Box name",
@@ -159,7 +164,9 @@
       "sortGen": "Generation",
       "sortLevel": "Level",
       "sortShiny": "Shiny first",
-      "sortDex": "Pokédex"
+      "sortDex": "Pokédex",
+      "prev": "Previous box",
+      "next": "Next box"
     },
     "share": {
       "title": "Share box",
@@ -168,7 +175,9 @@
       "hint": "Paste this code in another SmartRotom PC instance to import the box.",
       "copied": "Code copied",
       "summaryCopied": "Summary copied",
-      "copyError": "Could not copy — select it manually"
+      "copyError": "Could not copy — select it manually",
+      "copyCode": "Copy code",
+      "copySummary": "Copy summary"
     },
     "organize": {
       "by": "Auto-organize by",
@@ -192,7 +201,8 @@
     "boxOverview": {
       "title": "All boxes",
       "search": "Search box…",
-      "empty": "Empty"
+      "empty": "Empty",
+      "boxLabel": "{name}, {count} of {total}"
     },
     "pagination": {
       "page": "page {current}/{total}",
@@ -214,6 +224,9 @@
       "weak": "Weak to",
       "resist": "Resists",
       "immune": "Immune"
+    },
+    "tags": {
+      "remove": "Remove tag {tag}"
     }
   }
 }

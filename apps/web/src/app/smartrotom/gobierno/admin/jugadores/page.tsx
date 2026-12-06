@@ -14,6 +14,7 @@ import {
   Field,
   Icon,
   PageHead,
+  Segmented,
   Select,
   Sunken,
   Table,
@@ -86,19 +87,16 @@ export default function JugadoresPage() {
       <div className={`grid gap-4 ${selUser ? "md:grid-cols-[1fr_20.625rem]" : ""}`}>
         <Card className="overflow-hidden">
           <div className="flex flex-wrap items-center gap-3 border-b border-gt-line p-3.5">
-            <div className="flex gap-1">
-              {(
-                [
-                  ["all", t("jugadores.todos")],
-                  ["online", t("jugadores.enLineaFilter")],
-                  ["offline", t("jugadores.desconectados")],
-                ] as const
-              ).map(([v, label]) => (
-                <Button key={v} size="sm" tone={filter === v ? "soft" : "plain"} onClick={() => setFilter(v)}>
-                  {label}
-                </Button>
-              ))}
-            </div>
+            <Segmented
+              aria-label={t("jugadores.estadoFiltro")}
+              value={filter}
+              onChange={setFilter}
+              options={[
+                { value: "all", label: t("jugadores.todos") },
+                { value: "online", label: t("jugadores.enLineaFilter") },
+                { value: "offline", label: t("jugadores.desconectados") },
+              ]}
+            />
             <div className="min-w-[11.25rem] flex-1">
               <Field icon="search" value={query} onChange={setQuery} placeholder={t("jugadores.buscarPlaceholder")} />
             </div>
@@ -121,7 +119,7 @@ export default function JugadoresPage() {
               </THead>
               <TBody>
                 {rows.map((u) => (
-                  <TR key={u.uuid} onClick={() => setSelUuid(u.uuid)} className={selUuid === u.uuid ? "bg-gt-accent-tint" : ""}>
+                  <TR key={u.uuid} onClick={() => setSelUuid(u.uuid)} selected={selUuid === u.uuid} className={selUuid === u.uuid ? "bg-gt-accent-tint" : ""}>
                     <TD className="w-px">
                       <span className={`block h-2 w-2 rounded-full ${u.world ? "bg-gt-ok" : "bg-gt-ink-300"}`} />
                     </TD>
@@ -137,9 +135,9 @@ export default function JugadoresPage() {
                     <TD>
                       {(() => {
                         const o = oficiales?.find((x) => x.uuid === u.uuid)
-                        if (!o) return <span className="text-gt-ink-300">—</span>
+                        if (!o) return <span className="text-gt-ink-400">—</span>
                         const meta = rankMeta(o.rank?.role)
-                        return <Badge tone="gold">{meta.labelKey ? t(meta.labelKey) : meta.label}</Badge>
+                        return <Badge variant="gold">{meta.labelKey ? t(meta.labelKey) : meta.label}</Badge>
                       })()}
                     </TD>
                     <TD className="w-px">
@@ -158,14 +156,14 @@ export default function JugadoresPage() {
           <Card edgeGold className="h-fit overflow-hidden">
             <div className="flex items-center justify-between gap-2.5 border-b border-gt-line px-4 py-[0.6875rem]">
               <span className="font-gt-display text-base font-bold text-gt-ink-900">{t("jugadores.ficha")}</span>
-              <button
-                type="button"
+              <Button
+                variant="ghost"
+                size="sm"
+                iconOnly
+                icon="x"
                 onClick={() => setSelUuid(null)}
                 aria-label={t("jugadores.cerrarFicha")}
-                className="text-gt-ink-400 transition-colors hover:text-gt-ink-900"
-              >
-                <Icon name="x" size={16} />
-              </button>
+              />
             </div>
 
             <div className="p-4">
@@ -188,19 +186,19 @@ export default function JugadoresPage() {
                   [t("jugadores.ultActividad"), fmtDateTime(selUser.lastCharge, intlLocale)],
                 ].map(([k, v]) => (
                   <Sunken key={k} className="px-[0.6875rem] py-2">
-                    <div className="font-gt-mono text-[0.53125rem] uppercase tracking-[.12em] text-gt-ink-400">{k}</div>
+                    <div className="font-gt-mono text-[0.6875rem] uppercase tracking-[.12em] text-gt-ink-400">{k}</div>
                     <div className="mt-[3px] font-gt-display text-[0.9375rem] font-bold tabular-nums text-gt-ink-900">{v}</div>
                   </Sunken>
                 ))}
               </div>
 
               <Sunken className="mb-3.5 px-[0.6875rem] py-2">
-                <div className="font-gt-mono text-[0.53125rem] uppercase tracking-[.12em] text-gt-ink-400">{t("jugadores.uuid")}</div>
+                <div className="font-gt-mono text-[0.6875rem] uppercase tracking-[.12em] text-gt-ink-400">{t("jugadores.uuid")}</div>
                 <div className="mt-[3px] break-all font-gt-mono text-[0.71875rem] text-gt-ink-700">{selUser.uuid}</div>
               </Sunken>
 
               <div className="mb-3.5">
-                <div className="mb-1.5 font-gt-mono text-[0.5625rem] font-bold uppercase tracking-[.14em] text-gt-ink-400">
+                <div className="mb-1.5 font-gt-mono text-[0.6875rem] font-bold uppercase tracking-[.14em] text-gt-ink-400">
                   {t("jugadores.nombramientos")}
                 </div>
                 {selOficial && selOficial.roles.length ? (
@@ -214,9 +212,10 @@ export default function JugadoresPage() {
                           onClick={() => revokeRole.mutate({ uuid: selUser.uuid, role })}
                           disabled={revokeRole.isPending}
                           title={t("jugadores.cesarNombramiento")}
-                          className="rounded-[4px] disabled:opacity-50"
+                          aria-label={`${t("jugadores.cesarNombramiento")}: ${meta.labelKey ? t(meta.labelKey) : meta.label}`}
+                          className="rounded-[4px] disabled:pointer-events-none disabled:opacity-50"
                         >
-                          <Badge tone="gold" icon="x">
+                          <Badge variant="gold" icon="x">
                             {meta.labelKey ? t(meta.labelKey) : meta.label}
                           </Badge>
                         </button>
@@ -238,7 +237,7 @@ export default function JugadoresPage() {
                     </div>
                     <Button
                       size="sm"
-                      tone="gold"
+                      variant="gold"
                       icon="badge"
                       disabled={!roleToGrant || grantRole.isPending}
                       onClick={() => grantRole.mutate({ uuid: selUser.uuid, role: roleToGrant })}
@@ -250,11 +249,11 @@ export default function JugadoresPage() {
               </div>
 
               <div className="grid gap-1.5">
-                <Button tone="ghost" icon="fileText" className="w-full justify-start" onClick={() => openDossier(selUser.uuid)}>
+                <Button variant="neutral" icon="fileText" className="w-full justify-start" onClick={() => openDossier(selUser.uuid)}>
                   {t("jugadores.verExpediente")}
                 </Button>
                 <Button
-                  tone="ghost"
+                  variant="neutral"
                   icon="command"
                   className="w-full justify-start"
                   onClick={() => router.push(`/smartrotom/gobierno/admin/apps?uuid=${selUser.uuid}`)}
@@ -262,7 +261,7 @@ export default function JugadoresPage() {
                   {t("jugadores.gestionarApps")}
                 </Button>
                 <Button
-                  tone="soft"
+                  variant="soft"
                   icon="bell"
                   className="w-full justify-start"
                   onClick={() => router.push(`/smartrotom/gobierno/admin/notificaciones?uuid=${selUser.uuid}`)}

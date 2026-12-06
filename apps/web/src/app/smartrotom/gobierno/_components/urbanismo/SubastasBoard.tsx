@@ -1,9 +1,9 @@
 "use client"
 
+import { PlayerLink } from "../seguridad/PlayerLink"
 import { useEffect, useState } from "react"
 import { useTranslations } from "next-intl"
 import {
-  Avatar,
   Badge,
   Button,
   Card,
@@ -23,7 +23,6 @@ import {
 } from "../ui"
 import { useCloseSubasta, useCreateSubasta, useParcelas, usePuja, useSubastas } from "../../_hooks/queries"
 import { useOfficer } from "../../_hooks/useOfficer"
-import { useGobiernoUi } from "../../_stores/useGobiernoUi"
 import { useFormat } from "@boffmedia/ui/useFormat"
 import { money, timeLeft, townName } from "../../_utils/format"
 import { SUBASTA_STATUS } from "../../_utils/tones"
@@ -42,7 +41,6 @@ export function SubastasBoard() {
   const { data: parcelas } = useParcelas({ limit: 100 })
   const officer = useOfficer()
   const createSubasta = useCreateSubasta()
-  const openDossier = useGobiernoUi((s) => s.openDossier)
 
   const [, tick] = useState(0)
   useEffect(() => {
@@ -68,7 +66,7 @@ export function SubastasBoard() {
         title={t("subastas.title")}
         sub={t("subastas.sub")}
         right={
-          <Button icon="plus" tone="gold" onClick={() => setCreating(true)}>
+          <Button icon="plus" variant="gold" onClick={() => setCreating(true)}>
             {t("subastas.nuevaSubasta")}
           </Button>
         }
@@ -89,7 +87,7 @@ export function SubastasBoard() {
           {live.length > 0 ? (
             <div className="mb-6 grid gap-3.5" style={{ gridTemplateColumns: "repeat(auto-fit,minmax(300px,1fr))" }}>
               {live.map((a) => (
-                <SubastaCard key={a.id} subasta={a} onOpenOwner={openDossier} />
+                <SubastaCard key={a.id} subasta={a} />
               ))}
             </div>
           ) : (
@@ -120,7 +118,7 @@ export function SubastasBoard() {
                 <TBody>
                   {closed.map((a) => {
                     const known = SUBASTA_STATUS[a.status]
-                    const st = known ? { label: t(known.labelKey), tone: known.tone } : { label: a.status, tone: "default" as const }
+                    const st = known ? { label: t(known.labelKey), tone: known.tone } : { label: a.status, tone: "neutral" as const }
                     return (
                       <TR key={a.id}>
                         <TD>
@@ -131,14 +129,12 @@ export function SubastasBoard() {
                         </TD>
                         <TD>
                           {a.bidder ? (
-                            <button
-                              type="button"
-                              onClick={() => openDossier(a.bidder!.uuid)}
-                              className="flex items-center gap-2 rounded-gt-sm py-0.5 pr-1 transition-colors hover:bg-gt-paper-1"
-                            >
-                              <Avatar user={a.bidder.username} size={24} />
-                              {a.bidder.username}
-                            </button>
+                            <PlayerLink
+                              player={a.bidder}
+                              size={24}
+                              className="gap-2 py-0.5 pr-1"
+                              nameClassName="font-normal text-gt-ink-700"
+                            />
                           ) : (
                             <span className="italic text-gt-ink-400">{t("subastas.sinAdjudicar")}</span>
                           )}
@@ -152,7 +148,7 @@ export function SubastasBoard() {
                           <span className="text-[0.75rem] text-gt-ink-500">{a.reason || "—"}</span>
                         </TD>
                         <TD>
-                          <Badge tone={st.tone}>{st.label}</Badge>
+                          <Badge variant={st.tone}>{st.label}</Badge>
                         </TD>
                       </TR>
                     )
@@ -177,7 +173,7 @@ export function SubastasBoard() {
   )
 }
 
-function SubastaCard({ subasta: a, onOpenOwner }: { subasta: Subasta; onOpenOwner: (uuid: string) => void }) {
+function SubastaCard({ subasta: a }: { subasta: Subasta }) {
   const t = useTranslations("gobierno")
   const { intlLocale } = useFormat()
   const puja = usePuja()
@@ -198,7 +194,7 @@ function SubastaCard({ subasta: a, onOpenOwner }: { subasta: Subasta; onOpenOwne
   return (
     <Card edgeGold className="overflow-hidden">
       <div className="relative flex h-24 items-center justify-center border-b border-gt-line bg-gt-dep-urbanismo/10 px-4">
-        <span className="text-center font-gt-display text-xl font-bold text-gt-dep-urbanismo">
+        <span className="text-center font-gt-display text-xl font-bold text-gt-urbanismo-ink">
           {townName(a.town)} #{a.number}
         </span>
         <span
@@ -219,22 +215,20 @@ function SubastaCard({ subasta: a, onOpenOwner }: { subasta: Subasta; onOpenOwne
         </div>
         <div className="mb-3 flex items-end justify-between gap-2">
           <div>
-            <div className="font-gt-mono text-[0.5625rem] uppercase tracking-[.12em] text-gt-ink-400">{t("subastas.pujaActual")}</div>
+            <div className="font-gt-mono text-[0.6875rem] uppercase tracking-[.12em] text-gt-ink-400">{t("subastas.pujaActual")}</div>
             <div className="font-gt-display text-[1.625rem] font-bold tabular-nums text-gt-ink-900">
               {money(a.currentBid, intlLocale)} ₽
             </div>
           </div>
           {a.bidder ? (
-            <button
-              type="button"
-              onClick={() => onOpenOwner(a.bidder!.uuid)}
-              className="flex items-center gap-1.5 rounded-gt-sm py-0.5 pr-1 transition-colors hover:bg-gt-paper-1"
-            >
-              <Avatar user={a.bidder.username} size={26} />
-              <span className="text-[0.75rem] font-semibold text-gt-ink-700">{a.bidder.username}</span>
-            </button>
+            <PlayerLink
+              player={a.bidder}
+              size={26}
+              className="gap-1.5 py-0.5 pr-1"
+              nameClassName="text-[0.75rem] font-semibold text-gt-ink-700"
+            />
           ) : (
-            <Badge tone="warn">{t("subastas.sinPujas")}</Badge>
+            <Badge variant="warn">{t("subastas.sinPujas")}</Badge>
           )}
         </div>
 
@@ -243,7 +237,7 @@ function SubastaCard({ subasta: a, onOpenOwner }: { subasta: Subasta; onOpenOwne
             <Field mono value={bidUuid} onChange={setBidUuid} placeholder={t("subastas.pujaUuidPlaceholder")} />
             <div className="flex gap-2">
               <Field type="number" mono value={bidAmount} onChange={setBidAmount} placeholder={`> ${a.currentBid}`} />
-              <Button
+              <Button variant="accent"
                 icon="check"
                 disabled={!canBid || puja.isPending}
                 onClick={() =>
@@ -258,7 +252,7 @@ function SubastaCard({ subasta: a, onOpenOwner }: { subasta: Subasta; onOpenOwne
             </div>
           </div>
         ) : (
-          <Button tone="gold" icon="gavel" className="w-full" onClick={() => setBidding(true)}>
+          <Button variant="gold" icon="gavel" className="w-full" onClick={() => setBidding(true)}>
             {t("subastas.pujarParcela")}
           </Button>
         )}
@@ -268,12 +262,12 @@ function SubastaCard({ subasta: a, onOpenOwner }: { subasta: Subasta; onOpenOwne
             <div className="flex items-center justify-between gap-2">
               <span className="text-[0.71875rem] text-gt-ink-500">{t("subastas.confirmarCierre")}</span>
               <div className="flex gap-1.5">
-                <Button size="sm" tone="ghost" onClick={() => setConfirmClose(false)}>
+                <Button size="sm" variant="neutral" onClick={() => setConfirmClose(false)}>
                   {t("subastas.no")}
                 </Button>
                 <Button
                   size="sm"
-                  tone="danger"
+                  variant="bad"
                   disabled={closeSubasta.isPending}
                   onClick={() => closeSubasta.mutate(a.id, { onSuccess: () => setConfirmClose(false) })}
                 >
@@ -282,13 +276,9 @@ function SubastaCard({ subasta: a, onOpenOwner }: { subasta: Subasta; onOpenOwne
               </div>
             </div>
           ) : (
-            <button
-              type="button"
-              onClick={() => setConfirmClose(true)}
-              className="text-[0.71875rem] font-semibold text-gt-ink-400 underline-offset-2 hover:text-gt-ink-700 hover:underline"
-            >
+            <Button variant="ghost" size="sm" onClick={() => setConfirmClose(true)}>
               {t("subastas.cerrarSubastaAhora")}
-            </button>
+            </Button>
           )}
         </div>
       </div>
@@ -334,11 +324,11 @@ function NuevaSubastaModal({
       title={t("subastas.nuevaSubasta")}
       footer={
         <>
-          <Button tone="ghost" onClick={onClose}>
+          <Button variant="neutral" onClick={onClose}>
             {t("common.cancel")}
           </Button>
           <Button
-            tone="primary"
+            variant="accent"
             disabled={!canSave || saving}
             onClick={() =>
               selected &&

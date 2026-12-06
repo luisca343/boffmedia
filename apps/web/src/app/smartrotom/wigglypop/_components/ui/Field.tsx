@@ -10,55 +10,81 @@ import { cn } from "@/lib/utils"
 import { Icon } from "./Icon"
 
 /**
- * The shared control chrome: white fill, 1.5px plum border, and — the part that
- * matters — a **4px accent-soft halo** on focus rather than a hard ring. The soft
- * halo is what keeps the form from feeling like an admin panel dropped into a candy
- * shop. Every control below shares it, so they must never diverge.
+ * The shared control chrome: white fill, 1.5px plum border. The border turns accent
+ * on focus, and the app-wide focus outline (the scope rule) draws on top of it, so
+ * no control suppresses its own. Heights are 32 / 40 / 48 — the same as Button — and
+ * every control below shares the chrome, so they must never diverge.
  */
-const CONTROL =
-  "w-full rounded-wp-sm border-wp border-wp-line/24 bg-white px-[0.8125rem] py-2.5 font-wp text-[0.84375rem] font-bold text-wp-fg " +
-  "shadow-[inset_0_1px_2px_rgba(223,63,137,.05)] outline-none transition-[border-color,box-shadow,background-color] duration-150 " +
-  "placeholder:font-bold placeholder:text-wp-fg-subtle " +
-  "hover:border-wp-line/46 focus:border-wp-accent focus:shadow-[0_0_0_4px_rgb(var(--wp-accent)/.13)] " +
-  "disabled:opacity-45"
+export type ControlSize = "sm" | "md" | "lg"
 
-export function Input({ className, ...props }: InputHTMLAttributes<HTMLInputElement>) {
-  return <input className={cn(CONTROL, className)} {...props} />
+const CONTROL =
+  "w-full rounded-wp-sm border-wp border-wp-line/24 bg-white font-wp font-bold text-wp-fg " +
+  "shadow-[inset_0_1px_2px_rgba(223,63,137,.05)] transition-[border-color,box-shadow,background-color] duration-150 " +
+  "placeholder:font-bold placeholder:text-wp-fg-subtle " +
+  "enabled:hover:border-wp-line/46 focus:border-wp-accent " +
+  "disabled:pointer-events-none disabled:opacity-50"
+
+const CONTROL_SIZE: Record<ControlSize, string> = {
+  sm: "h-8 px-2.5 text-[0.78125rem]",
+  md: "h-10 px-[0.8125rem] text-[0.84375rem]",
+  lg: "h-12 px-4 text-[0.9375rem]",
+}
+
+const TEXTAREA_SIZE: Record<ControlSize, string> = {
+  sm: "min-h-14 px-2.5 py-1.5 text-[0.78125rem]",
+  md: "min-h-16 px-[0.8125rem] py-2.5 text-[0.84375rem]",
+  lg: "min-h-20 px-4 py-3 text-[0.9375rem]",
+}
+
+type SizeProp = { size?: ControlSize }
+
+export function Input({
+  className,
+  size = "md",
+  ...props
+}: Omit<InputHTMLAttributes<HTMLInputElement>, "size"> & SizeProp) {
+  return <input className={cn(CONTROL, CONTROL_SIZE[size], className)} {...props} />
 }
 
 /** A ₽ amount input. The teal-free pink ₽ prefix marks it as *you setting a price*,
  *  as opposed to `<Price>`, which is a price being quoted *to* you. */
 export function PriceInput({
   className,
+  size = "md",
   ...props
-}: Omit<InputHTMLAttributes<HTMLInputElement>, "type">) {
+}: Omit<InputHTMLAttributes<HTMLInputElement>, "type" | "size"> & SizeProp) {
   return (
     <div className="relative flex-1">
-      <span className="pointer-events-none absolute left-[0.8125rem] top-1/2 -translate-y-1/2 font-wp font-extrabold text-wp-accent">
+      <span className="pointer-events-none absolute left-[0.8125rem] top-1/2 -translate-y-1/2 font-wp font-extrabold text-wp-accent-ink">
         ₽
       </span>
       <input
         type="number"
-        className={cn(CONTROL, "wp-num pl-7", className)}
+        className={cn(CONTROL, CONTROL_SIZE[size], "wp-num pl-7", className)}
         {...props}
       />
     </div>
   )
 }
 
-export function Textarea({ className, ...props }: TextareaHTMLAttributes<HTMLTextAreaElement>) {
-  return <textarea className={cn(CONTROL, "min-h-16 resize-y leading-relaxed", className)} {...props} />
+export function Textarea({
+  className,
+  size = "md",
+  ...props
+}: TextareaHTMLAttributes<HTMLTextAreaElement> & SizeProp) {
+  return <textarea className={cn(CONTROL, TEXTAREA_SIZE[size], "resize-y leading-relaxed", className)} {...props} />
 }
 
 export function Select({
   className,
   children,
+  size = "md",
   ...props
-}: SelectHTMLAttributes<HTMLSelectElement>) {
+}: Omit<SelectHTMLAttributes<HTMLSelectElement>, "size"> & SizeProp) {
   return (
     <div className="relative">
       <select
-        className={cn(CONTROL, "cursor-pointer appearance-none pr-9", className)}
+        className={cn(CONTROL, CONTROL_SIZE[size], "cursor-pointer appearance-none pr-9", className)}
         {...props}
       >
         {children}
@@ -81,12 +107,14 @@ export function Toggle({
   on,
   onChange,
   label,
+  disabled,
   className,
 }: {
   on: boolean
   onChange: (next: boolean) => void
   /** Required: an unlabelled switch is unusable to a screen reader. */
   label: string
+  disabled?: boolean
   className?: string
 }) {
   return (
@@ -95,10 +123,12 @@ export function Toggle({
       role="switch"
       aria-checked={on}
       aria-label={label}
+      disabled={disabled}
       onClick={() => onChange(!on)}
       className={cn(
         "relative h-[1.4375rem] w-10 flex-none rounded-wp-pill transition-colors duration-200",
-        on ? "bg-wp-accent" : "bg-[#f0cede]",
+        "disabled:pointer-events-none disabled:opacity-50",
+        on ? "bg-wp-accent" : "bg-wp-line/[.4]",
         className,
       )}
     >
@@ -118,11 +148,13 @@ export function Checkbox({
   on,
   onChange,
   children,
+  disabled,
   className,
 }: {
   on: boolean
   onChange: (next: boolean) => void
   children: ReactNode
+  disabled?: boolean
   className?: string
 }) {
   return (
@@ -130,17 +162,18 @@ export function Checkbox({
       type="button"
       role="checkbox"
       aria-checked={on}
+      disabled={disabled}
       onClick={() => onChange(!on)}
       className={cn(
         "flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-left font-wp text-[0.84375rem] font-bold",
-        "transition-colors duration-100 hover:bg-wp-panel-2",
+        "transition-colors duration-100 enabled:hover:bg-wp-panel-2 disabled:pointer-events-none disabled:opacity-50",
         on ? "text-wp-fg" : "text-wp-fg-muted",
         className,
       )}
     >
       <span
         className={cn(
-          "flex h-[1.1875rem] w-[1.1875rem] flex-none items-center justify-center rounded-[7px] border-2 text-white transition-colors duration-100",
+          "flex h-[1.1875rem] w-[1.1875rem] flex-none items-center justify-center rounded-[7px] border-2 text-wp-on-accent transition-colors duration-100",
           on ? "border-wp-accent bg-wp-accent" : "border-wp-line/46",
         )}
       >
@@ -169,8 +202,11 @@ export function Range({
           -webkit-appearance: none;
           appearance: none;
           border-radius: 999px;
-          background: #fadbe9;
-          outline: none;
+          background: rgb(var(--wp-line) / 0.25);
+        }
+        .wp-range:disabled {
+          opacity: 0.5;
+          pointer-events: none;
         }
         .wp-range::-webkit-slider-thumb {
           -webkit-appearance: none;
@@ -183,8 +219,9 @@ export function Range({
           cursor: pointer;
         }
         .wp-range::-moz-range-thumb {
-          width: 12px;
-          height: 12px;
+          width: 18px;
+          height: 18px;
+          box-sizing: border-box;
           border-radius: 999px;
           background: rgb(var(--wp-accent));
           border: 3px solid #fff;

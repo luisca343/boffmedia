@@ -19,19 +19,19 @@ export function MultasStats({ multas }: { multas: Multa[] }) {
       <Stat
         label={t("hacienda.pendienteCobro")}
         value={`${money(pending.reduce((a, b) => a + b.amount, 0), intlLocale)} ₽`}
-        tone="warn"
+        variant="warn"
         icon="clock"
         sub={t("hacienda.multasCount", { count: pending.length })}
       />
       <Stat
         label={t("hacienda.recaudado")}
         value={`${money(paid.reduce((a, b) => a + b.amount, 0), intlLocale)} ₽`}
-        tone="ok"
+        variant="ok"
         icon="coins"
         sub={t("hacienda.pagadas", { count: paid.length })}
       />
-      <Stat label={t("hacienda.enApelacion")} value={appealed.length} tone="info" icon="scale" />
-      <Stat label={t("hacienda.anuladas")} value={cancelled.length} tone="default" icon="x" />
+      <Stat label={t("hacienda.enApelacion")} value={appealed.length} variant="info" icon="scale" />
+      <Stat label={t("hacienda.anuladas")} value={cancelled.length} variant="neutral" icon="x" />
     </div>
   )
 }

@@ -1,6 +1,5 @@
 "use client"
 
-import Link from "next/link"
 import { useTranslations } from "next-intl"
 import type { ArcadeInventoryItem } from "@boffmedia/shared"
 import { Button, Icon, Panel } from "../../_components/ui"
@@ -45,12 +44,15 @@ export function CollectionGrid({
         <p className="mx-auto mt-2 max-w-[23.75rem] font-ar text-[0.8125rem] leading-relaxed text-ar-ink-dim">
           {t("coleccion.grid.emptyBody")}
         </p>
-        <Link
+        <Button
+          variant="accent"
+          size="md"
           href="/smartrotom/arcade/loot"
-          className="ar-lift mt-4 inline-flex items-center gap-2 rounded-lg border border-white/[.18] px-4 py-2.5 font-ar text-xs font-semibold uppercase tracking-[0.08em] text-white bg-[linear-gradient(180deg,#ff5fbf_0%,rgb(var(--ar-magenta))_55%,#c4127a_100%)] shadow-[inset_0_1px_0_rgb(255_255_255/.35),inset_0_-2px_0_rgb(0_0_0/.35),0_8px_26px_-8px_rgb(var(--ar-magenta)/.6)]"
+          icon={<Icon.Box s={14} />}
+          className="mt-4"
         >
-          <Icon.Box s={14} /> {t("coleccion.grid.goToBoxes")}
-        </Link>
+          {t("coleccion.grid.goToBoxes")}
+        </Button>
       </Panel>
     )
   }
@@ -85,7 +87,7 @@ export function CollectionGrid({
       {pageCount > 1 && (
         <div className="mt-4 flex items-center justify-between gap-3">
           <Button
-            variant="ghost"
+            variant="neutral"
             size="sm"
             icon={<Icon.Chevron s={12} dir="left" />}
             onClick={onPrevious}
@@ -97,7 +99,7 @@ export function CollectionGrid({
             {t("coleccion.grid.page", { current: page + 1, total: pageCount })}
           </span>
           <Button
-            variant="ghost"
+            variant="neutral"
             size="sm"
             iconRight={<Icon.Chevron s={12} />}
             onClick={onNext}

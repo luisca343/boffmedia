@@ -41,11 +41,11 @@ export function ResolveApelacionModal({
       title={overturning ? t("justicia.anularTitle") : t("justicia.mantenerTitle")}
       footer={
         <>
-          <Button tone="ghost" onClick={close} disabled={resolve.isPending}>
+          <Button variant="neutral" onClick={close} disabled={resolve.isPending}>
             {t("common.cancel")}
           </Button>
           <Button
-            tone={overturning ? "primary" : "danger"}
+            variant={overturning ? "accent" : "bad"}
             disabled={!decision.trim() || resolve.isPending}
             onClick={() => resolve.mutate({ id: target.id, outcome, decision: decision.trim() }, { onSuccess: close })}
           >

@@ -3,7 +3,7 @@
 import { useState } from "react"
 import { useTranslations } from "next-intl"
 import { cn } from "@/lib/utils"
-import { Icon, ProgressBar, Switch } from "../ui"
+import { Icon, ProgressBar, SwitchTrack } from "../ui"
 import { formatMoney, formatNum } from "../../_utils/format"
 import type { Achievement, CoinPackage, PartyMember, RiderTier } from "./types"
 
@@ -36,23 +36,17 @@ export function GroupTeleport({
 
   return (
     <>
-      <div
-        role="button"
-        tabIndex={0}
+      <button
+        type="button"
+        aria-expanded={open}
         onClick={() => setOpen((o) => !o)}
-        onKeyDown={(e) => {
-          if (e.key === "Enter" || e.key === " ") {
-            e.preventDefault()
-            setOpen((o) => !o)
-          }
-        }}
         className={cn(
-          "mt-3 flex cursor-pointer items-center gap-2.5 rounded-tx-md border border-solid bg-tx-surface px-3 py-[0.6875rem]",
-          "transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tx-accent",
+          "mt-3 flex w-full cursor-pointer items-center gap-2.5 rounded-tx-md border border-solid bg-tx-surface px-3 py-[0.6875rem] text-left",
+          "transition-colors duration-150",
           open ? "border-tx-blue-500" : "border-tx-line",
         )}
       >
-        <span className="grid h-8 w-8 shrink-0 place-items-center rounded-[9px] bg-tx-surface-2 text-tx-blue-400">
+        <span className="grid h-8 w-8 shrink-0 place-items-center rounded-[9px] bg-tx-surface-2 text-tx-blue-text">
           <Icon name="users" size={17} stroke={2.2} />
         </span>
         <div className="min-w-0 flex-1">
@@ -66,37 +60,31 @@ export function GroupTeleport({
               : t("bringParty", { count: online })}
           </span>
         </div>
-        <Switch on={open} />
-      </div>
+        <SwitchTrack on={open} />
+      </button>
 
       {open && (
         <div className="mt-[0.5625rem] flex flex-col gap-[0.4375rem] animate-tx-card-in motion-reduce:animate-none">
           {party.map((member) => {
             const on = members.includes(member.id)
             return (
-              <div
+              <button
                 key={member.id}
-                role="button"
-                tabIndex={member.online ? 0 : -1}
+                type="button"
+                disabled={!member.online}
                 aria-pressed={on}
-                onClick={() => member.online && toggle(member.id)}
-                onKeyDown={(e) => {
-                  if ((e.key === "Enter" || e.key === " ") && member.online) {
-                    e.preventDefault()
-                    toggle(member.id)
-                  }
-                }}
+                onClick={() => toggle(member.id)}
                 className={cn(
-                  "flex items-center gap-2.5 rounded-tx-sm border border-solid px-2.5 py-2 transition-all duration-150",
+                  "flex w-full items-center gap-2.5 rounded-tx-sm border border-solid px-2.5 py-2 text-left transition-[border-color,background-color] duration-150",
                   on ? "border-tx-blue-500 bg-tx-blue-600/[0.12]" : "border-tx-line bg-tx-surface",
-                  !member.online && "opacity-45",
+                  !member.online && "pointer-events-none opacity-50",
                 )}
               >
                 <span className="grid h-[1.875rem] w-[1.875rem] shrink-0 place-items-center rounded-full bg-[linear-gradient(140deg,rgb(var(--tx-blue-400)),rgb(var(--tx-blue-700)))] text-[0.6875rem] font-extrabold text-white">
                   {member.initials}
                 </span>
                 <span className="flex-1 text-[0.8125rem] font-bold text-tx-txt">{member.name}</span>
-                <span className={cn("text-[0.6875rem]", member.online ? "text-tx-ok" : "text-tx-txt-3")}>
+                <span className={cn("text-[0.6875rem]", member.online ? "text-tx-ok-ink" : "text-tx-txt-3")}>
                   {member.online ? t("online") : t("offline")}
                 </span>
                 <span
@@ -107,7 +95,7 @@ export function GroupTeleport({
                 >
                   <Icon name="check" size={13} stroke={3} />
                 </span>
-              </div>
+              </button>
             )
           })}
         </div>
@@ -167,7 +155,7 @@ export function RiderCard({
           <div className="font-tx-mono text-[1.625rem] font-extrabold leading-none text-tx-accent">
             {tier.discount > 0 ? `−${Math.round(tier.discount * 100)}%` : "—"}
           </div>
-          <div className="mt-[3px] text-[0.65625rem] uppercase tracking-[0.5px] text-white/60">{t("perTrip")}</div>
+          <div className="mt-[3px] text-[0.6875rem] uppercase tracking-[0.5px] text-white/60">{t("perTrip")}</div>
         </div>
       </div>
 
@@ -194,7 +182,7 @@ export function RiderCard({
           </span>
           <div>
             <div className="text-[0.9375rem] font-extrabold">{t("streakDays", { count: streakDays })}</div>
-            <div className="text-[0.65625rem] text-white/60">{t("activeStreak")}</div>
+            <div className="text-[0.6875rem] text-white/60">{t("activeStreak")}</div>
           </div>
         </div>
         <div className="flex items-center gap-[0.4375rem]">
@@ -205,7 +193,7 @@ export function RiderCard({
             <div className="text-[0.9375rem] font-extrabold">
               {trips % freeRideEvery}/{freeRideEvery}
             </div>
-            <div className="text-[0.65625rem] text-white/60">{t("freeTrip")}</div>
+            <div className="text-[0.6875rem] text-white/60">{t("freeTrip")}</div>
           </div>
         </div>
       </div>
@@ -241,7 +229,7 @@ export function AchievementRow({ achievement }: { achievement: Achievement }) {
         <div className="flex items-center gap-[0.4375rem] text-[0.84375rem] font-extrabold text-tx-txt">
           {achievement.name}
           {done && (
-            <span className="rounded-[5px] bg-tx-ok-soft px-1.5 py-0.5 text-[0.59375rem] font-extrabold uppercase tracking-[0.4px] text-tx-ok">
+            <span className="rounded-[5px] bg-tx-ok-soft px-1.5 py-0.5 text-[0.6875rem] font-extrabold uppercase tracking-[0.4px] text-tx-ok-ink">
               {t("achieved")}
             </span>
           )}
@@ -276,10 +264,10 @@ export function TopUpGrid({ packages }: { packages: CoinPackage[] }) {
         <button
           key={pkg.id}
           type="button"
-          className="group relative rounded-tx-md border border-solid border-tx-line bg-tx-surface p-3.5 text-left transition-all duration-150 ease-tx hover:-translate-y-0.5 hover:border-tx-accent hover:bg-tx-surface-2"
+          className="group relative rounded-tx-md border border-solid border-tx-line bg-tx-surface p-3.5 text-left transition-[transform,border-color,background-color] duration-150 ease-tx hover:-translate-y-0.5 hover:border-tx-accent hover:bg-tx-surface-2"
         >
           {pkg.tag && (
-            <span className="absolute -top-2 right-2.5 whitespace-nowrap rounded-md bg-tx-accent px-2 py-[3px] text-[0.59375rem] font-extrabold uppercase tracking-[0.4px] text-tx-on-accent">
+            <span className="absolute -top-2 right-2.5 whitespace-nowrap rounded-md bg-tx-accent px-2 py-[3px] text-[0.6875rem] font-extrabold uppercase tracking-[0.4px] text-tx-on-accent">
               {pkg.tag}
             </span>
           )}
@@ -290,7 +278,7 @@ export function TopUpGrid({ packages }: { packages: CoinPackage[] }) {
           <div
             className={cn(
               "mt-1 text-[0.71875rem] font-extrabold",
-              pkg.bonus ? "text-tx-ok" : "font-bold text-tx-txt-3",
+              pkg.bonus ? "text-tx-ok-ink" : "font-bold text-tx-txt-3",
             )}
           >
             {pkg.bonus ? t("bonus", { count: formatNum(pkg.bonus) }) : t("noBonus")}

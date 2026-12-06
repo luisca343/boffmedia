@@ -17,6 +17,7 @@ export default function HintCell({ info, label }: HintCellProps) {
   const voltorbs = info?.voltorbs ?? 0
   return (
     <div
+      role="img"
       aria-label={t("voltorb.hintCellAria", { label, coins, voltorbs })}
       className="flex min-h-[2.75rem] flex-col items-center justify-center gap-0.5 rounded-lg border border-white/10 bg-[linear-gradient(180deg,rgb(255_255_255/.04),transparent)] py-1 font-ar-mono"
     >

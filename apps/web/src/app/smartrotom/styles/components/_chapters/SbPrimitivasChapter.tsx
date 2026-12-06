@@ -2,6 +2,7 @@
 
 import * as React from "react"
 import { Sample, Section } from "../showcase-shared"
+import { chapterHref } from "../showcase-data"
 import {
   AccountAvatar,
   Avatar,
@@ -17,7 +18,14 @@ import {
   Label,
   PageHeader,
   SectionHead,
+  Seg,
   Select,
+  Sheet,
+  Skeleton,
+  Stepper,
+  toast,
+  ToastHost,
+  type SegOption,
 } from "@/app/smartrotom/starbank/_components/ui"
 import { CATEGORIES } from "@/app/smartrotom/starbank/_utils/categories"
 import { SB_ACCOUNTS } from "./sb-demo"
@@ -33,35 +41,48 @@ const CATEGORY_LIST = [
   CATEGORIES.other,
 ]
 
+const RANGE_OPTIONS: SegOption[] = [
+  { id: "7d", label: "7 días" },
+  { id: "30d", label: "30 días" },
+  { id: "12m", label: "12 meses" },
+]
+
+const STEPS = ["Destinatario", "Importe", "Confirmar"]
+
 export function SbPrimitivasChapter() {
+  const [range, setRange] = React.useState("30d")
+  const [step, setStep] = React.useState(1)
+  const [sheet, setSheet] = React.useState(false)
+
   return (
     <>
       <Section
         id="sb-botones"
-        kicker="Starbank"
-        title="Botones y chips"
+        kicker="Primitivas"
+        title="Botones"
         lead={
           <>
-            Seis variantes, cuatro tamaños. <code>primary</code> es la única que proyecta la sombra de marca —
-            una acción principal por pantalla. <code>glass</code> y <code>solid</code> sólo existen sobre el
-            azul del héroe.
+            Cinco variantes (<code>accent</code>, <code>neutral</code>, <code>soft</code>, <code>ghost</code>,{" "}
+            <code>bad</code>) y tres tamaños de alto fijo: 32, 40 y 48 píxeles, con <code>iconOnly</code> para
+            el cuadrado. <code>accent</code> es la única que proyecta la sombra de marca — una acción
+            principal por pantalla; <code>bad</code> se lee como destructiva sin pasar el ratón.{" "}
+            <code>glass</code> y <code>solid</code> son extras de Starbank que sólo existen sobre el azul del
+            héroe.
           </>
         }
       >
-        <Sample app="sb" title="Variantes" code="<Button variant>">
-          <Button variant="primary">Enviar dinero</Button>
-          <Button variant="secondary">Descargar extracto</Button>
+        <Sample app="sb" job="variantes" title="Variantes" code="<Button variant>">
+          <Button variant="accent">Enviar dinero</Button>
+          <Button variant="neutral">Descargar extracto</Button>
           <Button variant="ghost">Ver todo</Button>
-          <Button variant="danger">Cancelar envío</Button>
-          <Button variant="secondary" disabled>
-            Deshabilitado
-          </Button>
+          <Button variant="bad">Cancelar envío</Button>
+          <Button variant="soft">Programar pago</Button>
         </Sample>
 
         <Sample
           app="sb"
           title="Sobre el héroe"
-          code="glass · solid"
+          code="variant glass · solid"
           padded={false}
           note={
             <>
@@ -83,83 +104,79 @@ export function SbPrimitivasChapter() {
           </div>
         </Sample>
 
-        <Sample app="sb" title="Tamaños e icono" code="sm · md · lg · icon">
-          <Button variant="primary" size="sm">
+        <Sample app="sb" job="tamanos" title="Tamaños e icono" code="size sm · md · lg · iconOnly">
+          <Button variant="accent" size="sm">
             Pequeño
           </Button>
-          <Button variant="primary" size="md">
+          <Button variant="accent" size="md">
             Medio
           </Button>
-          <Button variant="primary" size="lg">
+          <Button variant="accent" size="lg">
             Grande
           </Button>
-          <Button variant="secondary" size="icon" aria-label="Más opciones">
+          <Button variant="neutral" iconOnly size="md" aria-label="Más opciones">
             <Ico name="more" size={16} />
           </Button>
-          <Button variant="primary" size="md">
+          <Button variant="accent" size="md">
             <Ico name="plus" size={16} /> Con icono
           </Button>
         </Sample>
 
         <Sample
           app="sb"
-          title="Chips de estado"
-          code="<Chip tone dot lg>"
-          note={
-            <>
-              El tono <code>default</code> es informativo; los cuatro semánticos cuantifican el estado del
-              dinero. <code>dot</code> añade el punto y <code>lg</code> el tamaño de cabecera.
-            </>
-          }
+          job="estados"
+          title="Estados"
+          code="rest · disabled"
+          note="Tab o cursor para ver foco y hover. El botón de Starbank no tiene estado pulsado: la selección va en Seg."
         >
-          <Chip>Neutro</Chip>
-          <Chip tone="brand">Marca</Chip>
-          <Chip tone="pos" dot>
-            Completada
-          </Chip>
-          <Chip tone="neg" dot>
-            Rechazada
-          </Chip>
-          <Chip tone="warn" dot>
-            Pendiente
-          </Chip>
-          <Chip tone="info" dot>
-            Programada
-          </Chip>
-          <Chip tone="brand" lg>
-            Grande
-          </Chip>
+          <Button variant="accent">Enviar dinero</Button>
+          <Button variant="neutral">Descargar extracto</Button>
+          <Button variant="accent" disabled>
+            Enviar dinero
+          </Button>
+          <Button variant="neutral" disabled>
+            Deshabilitado
+          </Button>
         </Sample>
 
         <Sample
           app="sb"
-          title="Chips de categoría"
-          code="<CategoryChip category>"
+          job="cargando"
+          title="Cargando"
+          code="<Button loading>"
           note={
             <>
-              Se alimenta de <code>CATEGORIES</code>, así que el punto, el texto y el tinte al 10% salen
-              siempre de la misma fuente: leyenda, tabla y detalle no pueden desincronizarse.
+              <code>loading</code> conserva el ancho, esconde la etiqueta, marca <code>aria-busy</code> y
+              bloquea el clic.
             </>
           }
         >
-          {CATEGORY_LIST.map((c) => (
-            <CategoryChip key={c.id} category={c} />
-          ))}
+          <Button variant="accent" loading>
+            Enviando
+          </Button>
+          <Button variant="neutral" loading>
+            Descargando
+          </Button>
+          <Button variant="accent" size="sm" loading>
+            Pequeño
+          </Button>
         </Sample>
       </Section>
 
       <Section
-        id="sb-formularios"
-        kicker="Starbank"
-        title="Formularios"
+        id="sb-campos"
+        kicker="Primitivas"
+        title="Campos y selección"
         lead={
           <>
-            Un único control de 40px de alto: <code>Input</code> y <code>Select</code> comparten caja, borde y
-            foco. La etiqueta va siempre encima, en versalitas, nunca dentro del campo.
+            <code>Input</code> y <code>Select</code> comparten caja, borde y foco, y miden lo mismo que un
+            botón del mismo tamaño (<code>sm</code> 32, <code>md</code> 40, <code>lg</code> 48 píxeles). La
+            etiqueta va siempre encima, en versalitas, nunca dentro del campo. <code>Seg</code> elige entre
+            pocas opciones sin recargar.
           </>
         }
       >
-        <Sample app="sb" title="Campos" code="<Label> · <Input> · <Select>" col>
+        <Sample app="sb" job="campos" title="Campos" code="<Label> · <Input> · <Select>" col>
           <div className="grid w-full gap-4 sm:grid-cols-2">
             <div>
               <Label htmlFor="sb-demo-dest">Destinatario</Label>
@@ -188,19 +205,319 @@ export function SbPrimitivasChapter() {
 
         <Sample
           app="sb"
-          title="Foco"
-          code="shadow-sb-focus"
+          job="seleccion"
+          title="Segmentos"
+          code="<Seg options value onChange>"
           note={
             <>
-              Al enfocar, el borde sube a <code>sb-400</code> y aparece el halo de 3px{" "}
-              <code>shadow-sb-focus</code>. Es el único anillo del sistema: no se sustituye por{" "}
-              <code>outline</code>.
+              <code>Seg</code> es un grupo de botones con <code>aria-pressed</code>, no una lista de pestañas.
+              El mismo componente filtra en Datos, en contexto.
+            </>
+          }
+        >
+          <Seg options={RANGE_OPTIONS} value={range} onChange={setRange} aria-label="Rango de fechas" />
+          <Seg options={RANGE_OPTIONS} value="7d" onChange={() => {}} size="sm" disabled aria-label="Rango bloqueado" />
+        </Sample>
+
+        <Sample
+          app="sb"
+          title="Foco"
+          code="sb-focus · shadow-sb-focus"
+          note={
+            <>
+              Con el teclado, todo control muestra el contorno azul de 2px que dibuja la regla de la raíz de
+              Starbank (<code>sb-focus</code>). Los campos le suman el borde <code>sb-400</code> y el halo de
+              3px <code>shadow-sb-focus</code>; ningún componente oculta el contorno.
             </>
           }
         >
           <div className="w-full max-w-[20rem]">
             <Label htmlFor="sb-demo-focus">Pulsa aquí</Label>
             <Input id="sb-demo-focus" placeholder="Concepto del envío" />
+            <div className="mt-3 flex items-center gap-2">
+              <Button variant="neutral" size="sm">
+                Un botón enfocable
+              </Button>
+              <Button variant="ghost" size="sm" href={chapterHref("Starbank/Primitivas", "sb-j-variantes")}>
+                Un enlace
+              </Button>
+            </div>
+          </div>
+        </Sample>
+      </Section>
+
+      <Section
+        id="sb-etiquetas"
+        kicker="Primitivas"
+        title="Etiquetas y paneles"
+        lead={
+          <>
+            <code>Chip</code> y <code>CategoryChip</code> nombran el estado y la categoría del dinero. Todo el
+            contenido vive en tarjetas de <code>18px</code> de radio: <code>SectionHead</code> pone la
+            cabecera con su acción y <code>CardBody</code> el cuerpo; <code>noPad</code> lo desactiva cuando
+            dentro va una lista a sangre.
+          </>
+        }
+      >
+        <Sample
+          app="sb"
+          job="etiquetas"
+          title="Chips de estado"
+          code="<Chip variant dot lg>"
+          note={
+            <>
+              La variante <code>neutral</code> es informativa y <code>accent</code> es la marca; <code>ok</code>,{" "}
+              <code>bad</code>, <code>warn</code> e <code>info</code> cuantifican el estado del dinero. <code>dot</code> añade el punto y <code>lg</code> el tamaño de cabecera.
+            </>
+          }
+        >
+          <Chip variant="neutral">Neutro</Chip>
+          <Chip variant="accent">Marca</Chip>
+          <Chip variant="ok" dot>
+            Completada
+          </Chip>
+          <Chip variant="bad" dot>
+            Rechazada
+          </Chip>
+          <Chip variant="warn" dot>
+            Pendiente
+          </Chip>
+          <Chip variant="info" dot>
+            Programada
+          </Chip>
+          <Chip variant="accent" lg>
+            Grande
+          </Chip>
+        </Sample>
+
+        <Sample
+          app="sb"
+          title="Chips de categoría"
+          code="<CategoryChip category>"
+          note={
+            <>
+              Se alimenta de <code>CATEGORIES</code>, así que el punto, el texto y el tinte al 10% salen
+              siempre de la misma fuente: leyenda, tabla y detalle no pueden desincronizarse.
+            </>
+          }
+        >
+          {CATEGORY_LIST.map((c) => (
+            <CategoryChip key={c.id} category={c} />
+          ))}
+        </Sample>
+
+        <Sample app="sb" job="paneles" title="Composición" code="<Card><SectionHead/><CardBody/></Card>" col>
+          <div className="grid w-full gap-4 sm:grid-cols-2">
+            <Card>
+              <SectionHead
+                title="Movimientos"
+                eyebrow="Últimos 30 días"
+                action={
+                  <Button variant="ghost" size="sm">
+                    Ver todo <Ico name="arrR" size={14} />
+                  </Button>
+                }
+              />
+              <CardBody>
+                <p className="m-0 text-[0.84375rem] text-sb-fg-2">
+                  Cuerpo con el ritmo por defecto: <code className="font-mono text-[0.75rem]">gap-3.5</code> y
+                  padding lateral de 20px.
+                </p>
+                <div className="flex items-center gap-2">
+                  <Chip variant="ok" dot>
+                    12 ingresos
+                  </Chip>
+                  <Chip variant="bad" dot>
+                    31 gastos
+                  </Chip>
+                </div>
+              </CardBody>
+            </Card>
+
+            <Card flat>
+              <SectionHead title="Tarjeta plana" eyebrow="flat" />
+              <CardBody>
+                <p className="m-0 text-[0.84375rem] text-sb-fg-2">
+                  <code className="font-mono text-[0.75rem]">flat</code> quita la sombra: para tarjetas anidadas
+                  dentro de otra superficie, donde una segunda sombra ensuciaría.
+                </p>
+                <div className="rounded-sb-md border border-sb-border bg-sb-surface-2 p-3 text-[0.78125rem] text-sb-fg-muted">
+                  Bloque interior sobre <code className="font-mono text-[0.71875rem]">sb-surface-2</code>.
+                </div>
+              </CardBody>
+            </Card>
+          </div>
+        </Sample>
+
+        <Sample
+          app="sb"
+          theme="dark"
+          title="La misma tarjeta, en oscuro"
+          code='data-theme="dark"'
+          col
+          note={
+            <>
+              Ni una clase cambia. La tarjeta, la sombra y los chips leen variables, así que el tema los
+              repinta solos — incluida la elevación, que en oscuro es una sombra negra y no la veladura azul
+              del modo claro.
+            </>
+          }
+        >
+          <div className="grid w-full gap-4 sm:grid-cols-2">
+            <Card>
+              <SectionHead
+                title="Movimientos"
+                eyebrow="Últimos 30 días"
+                action={
+                  <Button variant="ghost" size="sm">
+                    Ver todo <Ico name="arrR" size={14} />
+                  </Button>
+                }
+              />
+              <CardBody>
+                <p className="m-0 text-[0.84375rem] text-sb-fg-2">Superficie sobre lienzo, con la misma jerarquía.</p>
+                <div className="flex items-center gap-2">
+                  <Chip variant="ok" dot>
+                    12 ingresos
+                  </Chip>
+                  <Chip variant="bad" dot>
+                    31 gastos
+                  </Chip>
+                </div>
+              </CardBody>
+            </Card>
+
+            <Card flat>
+              <SectionHead title="Tarjeta plana" eyebrow="flat" />
+              <CardBody>
+                <div className="rounded-sb-md border border-sb-border bg-sb-surface-2 p-3 text-[0.78125rem] text-sb-fg-muted">
+                  Bloque interior sobre <code className="font-mono text-[0.71875rem]">sb-surface-2</code>.
+                </div>
+              </CardBody>
+            </Card>
+          </div>
+        </Sample>
+      </Section>
+
+      <Section
+        id="sb-dialogo"
+        kicker="Primitivas"
+        title="Diálogo y avisos"
+        lead={
+          <>
+            <code>Sheet</code> saca un detalle sin abandonar la lista y el toast confirma una acción y
+            desaparece a los 2,6 s. Datos los enseña con un movimiento real.
+          </>
+        }
+      >
+        <Sample
+          app="sb"
+          job="dialogo"
+          title="Sheet"
+          code="<Sheet title onClose>"
+          note={
+            <>
+              Diálogo modal que entra por la derecha: el foco queda dentro, vuelve al botón al cerrar con{" "}
+              <code>Esc</code> o la equis, y se nombra con su título. En Datos se abre con un movimiento real.
+            </>
+          }
+        >
+          <Button variant="neutral" onClick={() => setSheet(true)}>
+            <Ico name="receipt" size={16} /> Abrir hoja
+          </Button>
+          {sheet && (
+            <Sheet title="Detalle del envío" eyebrow="Transferencia" width={420} onClose={() => setSheet(false)}>
+              <p className="m-0 text-[0.84375rem] text-sb-fg-2">
+                Contenido de la hoja: se desplaza por dentro y la cabecera queda fija.
+              </p>
+              <Button variant="accent" onClick={() => setSheet(false)}>
+                Cerrar
+              </Button>
+            </Sheet>
+          )}
+        </Sample>
+
+        <Sample
+          app="sb"
+          job="avisos"
+          title="Toast"
+          code="toast() · toast.error()"
+          note={
+            <>
+              El icono cambia con el tipo y se lee en claro y en oscuro. <code>ToastHost</code> vive una sola
+              vez en el layout; los componentes sólo llaman a <code>toast()</code>.
+            </>
+          }
+        >
+          <Button variant="neutral" onClick={() => toast("Transferencia enviada")}>
+            <Ico name="check" size={16} /> Aviso de éxito
+          </Button>
+          <Button variant="neutral" onClick={() => toast.error("No se pudo enviar")}>
+            <Ico name="alert" size={16} /> Aviso de error
+          </Button>
+          <ToastHost />
+        </Sample>
+      </Section>
+
+      <Section
+        id="sb-estados"
+        kicker="Primitivas"
+        title="Progreso, carga y vacío"
+        lead={
+          <>
+            <code>Stepper</code> gobierna los flujos de varios pasos; el esqueleto imita la forma real de la
+            tarjeta, nunca un rectángulo genérico. Starbank no tiene estado vacío propio.
+          </>
+        }
+      >
+        <Sample
+          app="sb"
+          job="progreso"
+          title="Pasos"
+          code="<Stepper steps current>"
+          col
+          note={
+            <>
+              Los pasos completados van en verde <code>sb-pos</code>, el activo en azul de marca y los
+              futuros en gris.
+            </>
+          }
+        >
+          <div className="w-full">
+            <Stepper steps={STEPS} current={step} />
+            <div className="flex items-center gap-2">
+              <Button variant="neutral" size="sm" onClick={() => setStep((n) => Math.max(0, n - 1))}>
+                <Ico name="arrL" size={14} /> Atrás
+              </Button>
+              <Button variant="accent" size="sm" onClick={() => setStep((n) => Math.min(STEPS.length - 1, n + 1))}>
+                Siguiente <Ico name="arrR" size={14} />
+              </Button>
+            </div>
+          </div>
+        </Sample>
+
+        <Sample app="sb" job="vacio" title="Esqueleto" code="<Skeleton className>" col>
+          <div className="grid w-full gap-4 sm:grid-cols-2">
+            <Card>
+              <CardBody>
+                <div className="flex items-center gap-3">
+                  <Skeleton className="size-9 rounded-full" />
+                  <div className="flex-1">
+                    <Skeleton className="mb-2 h-3.5 w-1/2" />
+                    <Skeleton className="h-3 w-1/3" />
+                  </div>
+                  <Skeleton className="h-4 w-16" />
+                </div>
+                <Skeleton className="h-[3.75rem] w-full" />
+              </CardBody>
+            </Card>
+            <Card>
+              <CardBody>
+                <Skeleton className="h-3 w-24" />
+                <Skeleton className="h-7 w-40" />
+                <Skeleton className="h-3 w-32" />
+              </CardBody>
+            </Card>
           </div>
         </Sample>
       </Section>
@@ -260,109 +577,16 @@ export function SbPrimitivasChapter() {
       </Section>
 
       <Section
-        id="sb-tarjetas"
+        id="sb-cabeceras"
         kicker="Starbank"
-        title="Tarjetas y cabeceras"
+        title="Cabeceras"
         lead={
           <>
-            Todo el contenido vive en tarjetas de <code>18px</code> de radio. <code>SectionHead</code> pone la
-            cabecera con su acción a la derecha y <code>CardBody</code> el cuerpo con el ritmo vertical;{" "}
-            <code>noPad</code> lo desactiva cuando dentro va una lista a sangre.
+            Un solo <code>PageHeader</code> por ruta, siempre lo primero del contenido. Las acciones se
+            alinean con la línea base del título.
           </>
         }
       >
-        <Sample app="sb" title="Composición" code="<Card><SectionHead/><CardBody/></Card>" col>
-          <div className="grid w-full gap-4 sm:grid-cols-2">
-            <Card>
-              <SectionHead
-                title="Movimientos"
-                eyebrow="Últimos 30 días"
-                action={
-                  <Button variant="ghost" size="sm">
-                    Ver todo <Ico name="arrR" size={14} />
-                  </Button>
-                }
-              />
-              <CardBody>
-                <p className="m-0 text-[0.84375rem] text-sb-fg-2">
-                  Cuerpo con el ritmo por defecto: <code className="font-mono text-[0.75rem]">gap-3.5</code> y
-                  padding lateral de 20px.
-                </p>
-                <div className="flex items-center gap-2">
-                  <Chip tone="pos" dot>
-                    12 ingresos
-                  </Chip>
-                  <Chip tone="neg" dot>
-                    31 gastos
-                  </Chip>
-                </div>
-              </CardBody>
-            </Card>
-
-            <Card flat>
-              <SectionHead title="Tarjeta plana" eyebrow="flat" />
-              <CardBody>
-                <p className="m-0 text-[0.84375rem] text-sb-fg-2">
-                  <code className="font-mono text-[0.75rem]">flat</code> quita la sombra: para tarjetas anidadas
-                  dentro de otra superficie, donde una segunda sombra ensuciaría.
-                </p>
-                <div className="rounded-sb-md border border-sb-border bg-sb-surface-2 p-3 text-[0.78125rem] text-sb-fg-muted">
-                  Bloque interior sobre <code className="font-mono text-[0.71875rem]">sb-surface-2</code>.
-                </div>
-              </CardBody>
-            </Card>
-          </div>
-        </Sample>
-
-        <Sample
-          app="sb"
-          theme="dark"
-          title="La misma tarjeta, en oscuro"
-          code='data-theme="dark"'
-          col
-          note={
-            <>
-              Ni una clase cambia. La tarjeta, la sombra y los chips leen variables, así que el tema los
-              repinta solos — incluida la elevación, que en oscuro es una sombra negra y no la veladura azul
-              del modo claro.
-            </>
-          }
-        >
-          <div className="grid w-full gap-4 sm:grid-cols-2">
-            <Card>
-              <SectionHead
-                title="Movimientos"
-                eyebrow="Últimos 30 días"
-                action={
-                  <Button variant="ghost" size="sm">
-                    Ver todo <Ico name="arrR" size={14} />
-                  </Button>
-                }
-              />
-              <CardBody>
-                <p className="m-0 text-[0.84375rem] text-sb-fg-2">Superficie sobre lienzo, con la misma jerarquía.</p>
-                <div className="flex items-center gap-2">
-                  <Chip tone="pos" dot>
-                    12 ingresos
-                  </Chip>
-                  <Chip tone="neg" dot>
-                    31 gastos
-                  </Chip>
-                </div>
-              </CardBody>
-            </Card>
-
-            <Card flat>
-              <SectionHead title="Tarjeta plana" eyebrow="flat" />
-              <CardBody>
-                <div className="rounded-sb-md border border-sb-border bg-sb-surface-2 p-3 text-[0.78125rem] text-sb-fg-muted">
-                  Bloque interior sobre <code className="font-mono text-[0.71875rem]">sb-surface-2</code>.
-                </div>
-              </CardBody>
-            </Card>
-          </div>
-        </Sample>
-
         <Sample
           app="sb"
           title="Cabecera de página"
@@ -380,10 +604,10 @@ export function SbPrimitivasChapter() {
             sub="Envía dinero a cualquier cuenta de la región"
             actions={
               <>
-                <Button variant="secondary" size="sm">
+                <Button variant="neutral" size="sm">
                   <Ico name="download" size={15} /> Exportar
                 </Button>
-                <Button variant="primary" size="sm">
+                <Button variant="accent" size="sm">
                   <Ico name="send" size={15} /> Nueva
                 </Button>
               </>

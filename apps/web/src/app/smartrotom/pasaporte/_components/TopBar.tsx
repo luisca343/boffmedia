@@ -1,3 +1,7 @@
+"use client"
+
+import { useTranslations } from "next-intl"
+
 // DESK. Everything here is chrome: it sits on the walnut, never on the paper.
 
 /**
@@ -10,6 +14,7 @@
  * it needs to be said).
  */
 export function TopBar() {
+  const t = useTranslations("pasaporte")
   return (
     <header className="z-40 flex items-center gap-3 px-[1.375rem] py-3.5">
       <span
@@ -19,10 +24,10 @@ export function TopBar() {
         T
       </span>
       <span className="truncate font-ps-ceremony text-[1rem] font-semibold tracking-[.03em] text-ps-chrome-fg">
-        <b className="font-bold text-ps-gild">Gobierno</b> de Teras
+        {t.rich("topBar.government", { b: (c) => <b className="font-bold text-ps-gild">{c}</b> })}
       </span>
-      <span className="hidden font-ps-mono text-[0.6875rem] uppercase tracking-[.2em] text-ps-chrome-subtle sm:inline">
-        Pasaporte
+      <span className="hidden font-ps-mono text-[0.6875rem] uppercase tracking-[.2em] text-ps-chrome-muted sm:inline">
+        {t("topBar.document")}
       </span>
     </header>
   )

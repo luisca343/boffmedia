@@ -38,7 +38,7 @@ export function MsTableroChapter() {
           app="ms"
           title="Papel de misión"
           code="<QuestPaper />"
-          note="Donde el handoff imprimía XP y un «tipo» de misión, van los datos que sí existen: el sello, el nivel requerido y los sprites reales de la recompensa."
+          note="Sólo lleva datos que el juego sí tiene: el sello, el nivel requerido y los sprites reales de la recompensa. No hay XP ni tipo de misión."
           grid
         >
           <QuestPaper quest={ACTIVE_QUEST} npc={npcOf(ACTIVE_QUEST)} region={regionOf(ACTIVE_QUEST)} onOpen={() => {}} />
@@ -96,7 +96,7 @@ export function MsTableroChapter() {
         id="ms-cadena"
         kicker="Misiones · ms-*"
         title="Cadena"
-        lead="La cuerda que ata un encargo con el siguiente. La cadena es real: el juego la guarda como quest.nextQuest hacia delante y requirements.requiredQuests hacia atrás."
+        lead="La cuerda que ata un encargo con el siguiente. La cadena es real: el juego guarda cuál es la misión siguiente y cuáles son las requeridas."
       >
         <Sample app="ms" title="Cadena de misiones" code="<QuestChain />" col padded={false}>
           <div className="p-[1.625rem]">
@@ -115,19 +115,19 @@ export function MsTableroChapter() {
           app="ms"
           title="Panel de filtros"
           code=".ms-filters"
-          note="La misma caja que usa <BoardFilters />. Sus chips, su campo de búsqueda y su selector ya nacieron en tinta sobre pergamino (Controls.tsx); lo único que cambió fue la caja que los envuelve — antes madera oscura, ahora pergamino."
+          note="La misma caja que usa <BoardFilters />. Sus fichas, su campo de búsqueda y su selector están escritos en tinta sobre pergamino; la caja que los envuelve es pergamino, no madera oscura."
         >
           <div className="ms-filters flex w-full flex-wrap items-center gap-3">
             <SearchField className="max-w-[15rem] flex-[1_1_200px]" placeholder="Buscar encargo…" aria-label="Buscar encargo" />
             <div className="flex flex-wrap gap-1.5">
               <Chip active>
-                {t(STATUS_LABEL_KEY.ACTIVE)} <span className="opacity-65">(2)</span>
+                {t(STATUS_LABEL_KEY.ACTIVE)} <span>(2)</span>
               </Chip>
               <Chip>
-                {t(STATUS_LABEL_KEY.AVAILABLE)} <span className="opacity-65">(1)</span>
+                {t(STATUS_LABEL_KEY.AVAILABLE)} <span>(1)</span>
               </Chip>
               <Chip>
-                {t(STATUS_LABEL_KEY.COMPLETED)} <span className="opacity-65">(1)</span>
+                {t(STATUS_LABEL_KEY.COMPLETED)} <span>(1)</span>
               </Chip>
             </div>
             <div className="flex-1" />
@@ -142,7 +142,7 @@ export function MsTableroChapter() {
           app="ms"
           title="Corcho enmarcado"
           code=".ms-board-frame > .ms-cork"
-          note="El marco de madera envuelve el corcho — igual que en /smartrotom/misiones, donde antes el corcho colgaba sin borde."
+          note="El marco de madera envuelve el corcho, igual que en el tablón real."
           padded={false}
         >
           <div className="p-[1.625rem]">
@@ -166,7 +166,7 @@ export function MsTableroChapter() {
         </Sample>
 
         <Sample app="ms" title="Rail lateral — panel realzado" code=".ms-wood.ms-side-rail" note="La franja de navegación del tablón: el realce la separa del corcho, igual que un panel clavado sobre la madera.">
-          <div className="ms-wood ms-side-rail flex h-[8.75rem] w-[10rem] flex-col items-center justify-center gap-1 border-r-[3px] border-[#050201] p-3 text-center font-ms-uppercase text-[0.625rem] uppercase tracking-[.16em] text-ms-gold-1">
+          <div className="ms-wood ms-side-rail flex h-[8.75rem] w-[10rem] flex-col items-center justify-center gap-1 border-r-[3px] border-[#050201] p-3 text-center font-ms-uppercase text-[0.6875rem] uppercase tracking-[.16em] text-ms-gold-1">
             El Tablón
           </div>
         </Sample>
@@ -176,7 +176,7 @@ export function MsTableroChapter() {
           canvas={false}
           title="Texturas del tablón"
           code="[data-surface] .ms-tavern::after"
-          note="Un data-surface en un ancestro cambia la textura de .ms-tavern::after — madera (por defecto, sin atributo) es la que usa el rail real; las otras cuatro quedan a mano para variantes futuras."
+          note="Un atributo data-surface en un ancestro cambia la textura de la taberna. Madera (sin atributo) es la que usa el riel real; las otras cuatro quedan disponibles para variantes."
         >
           <div className="grid w-full grid-cols-5 gap-3">
             {[
@@ -188,7 +188,7 @@ export function MsTableroChapter() {
             ].map(({ attr, label }) => (
               <div key={label} data-surface={attr} className="text-center">
                 <div className="ms-app ms-tavern h-20 w-full rounded-sm border border-black/40" />
-                <span className="mt-1.5 block font-mono text-[0.625rem] uppercase tracking-wider text-sr-txt-muted">
+                <span className="mt-1.5 block font-mono text-[0.6875rem] uppercase tracking-wider text-sr-txt-muted">
                   {label}
                 </span>
               </div>

@@ -12,6 +12,7 @@ import { useRotomUuid } from "@/components/smartrotom/behavior/useRotomUuid";
 import { PICKABLE_THEMES } from "@/components/smartrotom/theme/rotomTheme";
 import { useRotomMode, useRotomThemeStore } from "@/components/smartrotom/theme/useRotomTheme";
 import { useTranslations } from "next-intl";
+import { SR_FOCUS_RING } from "@/components/smartrotom/ui/focus";
 
 const isDev = env.NODE_ENV === "development";
 
@@ -120,7 +121,7 @@ export function SettingsPage() {
               </div>
               <p className="text-sm text-sr-txt-muted">{t("settings.signedOut")}</p>
             </div>
-            <SmartRotomButton onClick={() => signIn("boffmedia")} variant="default" size="sm" className="gap-2 self-start">
+            <SmartRotomButton onClick={() => signIn("boffmedia")} variant="accent" size="sm" className="gap-2 self-start">
               <LogIn size={14} aria-hidden="true" />
               {t("settings.signIn")}
             </SmartRotomButton>
@@ -161,7 +162,7 @@ export function SettingsPage() {
         {/* Debug (dev only) */}
         {isDev && session && (
           <details className="group border-b border-sr-line py-4">
-            <summary className="flex cursor-pointer list-none items-center justify-between gap-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sr-accent [&::-webkit-details-marker]:hidden">
+            <summary className={`flex cursor-pointer list-none items-center justify-between gap-3 ${SR_FOCUS_RING} [&::-webkit-details-marker]:hidden`}>
               <span className="flex items-center gap-2 font-mono text-xs text-sr-txt-muted">
                 <ChevronRight size={14} aria-hidden="true" className="transition-transform group-open:rotate-90" />
                 Debug · session.json
@@ -173,9 +174,9 @@ export function SettingsPage() {
                     e.stopPropagation();
                     copyToken();
                   }}
-                  variant={copied ? "default" : "ghost"}
+                  variant={copied ? "accent" : "ghost"}
                   size="sm"
-                  className="gap-1.5 !py-1 !px-2 text-[0.6875rem]"
+                  className="gap-1.5"
                 >
                   {copied ? <Check size={12} aria-hidden="true" /> : <Copy size={12} aria-hidden="true" />}
                   {copied ? t("settings.copied") : t("settings.token")}

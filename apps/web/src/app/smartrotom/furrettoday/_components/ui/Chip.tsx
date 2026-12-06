@@ -1,4 +1,4 @@
-/** The section filter. Yellow on hover, hot pink once it is the active one. */
+/** The section filter. Yellow on hover, hot pink (ink label) once it is the active one. */
 export function Chip({
   active = false,
   className,
@@ -13,10 +13,10 @@ export function Chip({
         "font-ft-ui inline-flex items-center gap-1.5 whitespace-nowrap",
         "rounded-ft-pill border-2 border-ft-ink px-3.5 py-1.5",
         "text-xs font-bold uppercase tracking-[0.06em]",
-        "transition-colors duration-100",
+        "transition-colors duration-100 disabled:pointer-events-none disabled:opacity-50",
         active
-          ? "bg-ft-pink text-white"
-          : "bg-white text-ft-ink hover:bg-ft-yellow",
+          ? "bg-ft-pink text-ft-ink"
+          : "bg-white text-ft-ink enabled:hover:bg-ft-yellow",
         className ?? "",
       ].join(" ")}
       {...props}

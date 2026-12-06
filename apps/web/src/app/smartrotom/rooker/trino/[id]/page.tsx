@@ -124,13 +124,13 @@ export default function TrinoPage() {
           <ActionBtn
             icon="reply"
             label={t("post.actions.reply")}
-            tone="accent"
+            variant="accent"
             onClick={() => uuid && openReply({ id: post.id, handle: post.author.handle })}
           />
           <ActionBtn
             icon="retrino"
             label={post.me.retrino ? t("post.actions.undoRetrino") : t("post.actions.retrino")}
-            tone="rt"
+            variant="rt"
             active={post.me.retrino}
             fillActive={false}
             disabled={retrino.isPending}
@@ -145,7 +145,7 @@ export default function TrinoPage() {
           <ActionBtn
             icon="bookmark"
             label={post.me.bookmark ? t("post.actions.unsave") : t("post.actions.save")}
-            tone="accent"
+            variant="accent"
             active={post.me.bookmark}
             disabled={bookmark.isPending}
                 onClick={() => uuid && bookmark.mutate(post.id)}
@@ -162,11 +162,11 @@ export default function TrinoPage() {
           <button
             type="button"
             onClick={() => openReply({ id: post.id, handle: post.author.handle })}
-            className="flex-1 cursor-text text-left text-[1rem] text-rk-fg-subtle"
+            className="flex-1 cursor-text rounded-rk-md text-left text-[1rem] text-rk-fg-subtle"
           >
             {t("post.replyPrompt", { handle: post.author.handle ?? name })}
           </button>
-          <Button intent="accent" onClick={() => openReply({ id: post.id, handle: post.author.handle })}>
+          <Button variant="accent" onClick={() => openReply({ id: post.id, handle: post.author.handle })}>
             {t("post.actions.reply")}
           </Button>
         </div>

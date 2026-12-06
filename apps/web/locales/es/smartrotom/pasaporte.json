@@ -6,10 +6,12 @@
       "hint": "ABRIR · ARRASTRA LA ESQUINA",
       "id": "ID",
       "region": "Región",
-      "rank": "Rango"
+      "rank": "Rango",
+      "government": "Gobierno de Teras"
     },
     "backCover": {
-      "property": "— PROPIEDAD DEL ENTRENADOR —"
+      "property": "— PROPIEDAD DEL ENTRENADOR —",
+      "government": "Gobierno de Teras · {year}"
     },
     "chapters": {
       "indice": "Índice",
@@ -208,7 +210,8 @@
       }
     },
     "replayModal": {
-      "title": "Repetición · {name}"
+      "title": "Repetición · {name}",
+      "loading": "Cargando la repetición"
     },
     "passportPhoto": {
       "missing": "Sin<br></br>fotografía",
@@ -261,6 +264,10 @@
     },
     "common": {
       "level": "Nv.{level}"
+    },
+    "topBar": {
+      "government": "<b>Gobierno</b> de Teras",
+      "document": "Pasaporte"
     }
   }
 }

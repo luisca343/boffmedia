@@ -1,7 +1,9 @@
+import { FT_INK, FT_WHITE } from "../../_utils/accents";
+
 /** A comic speech balloon with an ink-outlined tail. */
 export function SpeechBubble({
   children,
-  fill = "#fff",
+  fill = FT_WHITE,
   className,
   style,
 }: {
@@ -31,7 +33,7 @@ export function SpeechBubble({
         <path
           d="M2 0 L26 0 L4 20 Z"
           fill={fill}
-          stroke="#0b0b0f"
+          stroke={FT_INK}
           strokeWidth="2.5"
           strokeLinejoin="round"
         />

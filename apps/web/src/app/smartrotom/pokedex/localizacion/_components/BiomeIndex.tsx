@@ -83,7 +83,7 @@ export function BiomeIndex({ biomes }: { biomes: BiomeRow[] }) {
               <li key={b.id}>
                 <Link
                   href={href(b.id)}
-                  className="group flex h-full items-center gap-3 rounded-lg bg-white/[0.025] py-2.5 pl-3 pr-3 transition-colors hover:bg-white/[0.055] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pk-primary-300"
+                  className="group flex h-full items-center gap-3 rounded-lg bg-white/[0.025] py-2.5 pl-3 pr-3 transition-colors hover:bg-white/[0.055] dex-focus"
                 >
                   {/* The terrain family's colour, as a short mark: it groups oceans, forests and
                       snow at a glance without colouring the tile. */}

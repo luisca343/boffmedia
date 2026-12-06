@@ -14,7 +14,7 @@ import type { SpawnFeed } from "../_hooks/useLiveSpawns"
 import type { PossibleSpawn } from "./PossibleSpawns"
 import { HubTopbar } from "./HubTopbar"
 import { HeroModel } from "./HeroModel"
-import { StatusPill, TypeChips } from "./ui"
+import { Button, IconButton, StatusPill, TypeChips } from "./ui"
 
 const ROTATE_MS = 8000
 const INDEX = "/smartrotom/pokedex/entrada"
@@ -172,19 +172,19 @@ function Showcase({
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-3">
-          <Link href={`${INDEX}/${spawn.dex}/${form}`} className="dex-btn-primary dex-focus">
+          <Button href={`${INDEX}/${spawn.dex}/${form}`} variant="accent">
             {t("home.spawns.spotlightOpen")}
             <ArrowRightIcon className="h-3.5 w-3.5" />
-          </Link>
+          </Button>
           {n > 1 && (
             <div className="flex items-center gap-1">
               {!reduced && (
-                <button
-                  type="button"
+                <IconButton
+                  variant="ghost"
+                  size="sm"
                   onClick={() => setPaused((p) => !p)}
                   aria-label={paused ? t("home.hero.play") : t("home.hero.pause")}
                   title={paused ? t("home.hero.play") : t("home.hero.pause")}
-                  className="dex-focus grid h-8 w-8 place-items-center rounded-full text-pk-surface-300 hover:text-pk-surface-50"
                 >
                   {paused ? (
                     <Play className="h-3.5 w-3.5" />
@@ -194,7 +194,7 @@ function Showcase({
                       <rect x="9.5" y="2.5" width="3" height="11" rx="1" fill="currentColor" />
                     </svg>
                   )}
-                </button>
+                </IconButton>
               )}
               {showcase.map((s, i) => (
                 <button

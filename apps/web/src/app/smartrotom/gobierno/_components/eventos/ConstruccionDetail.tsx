@@ -46,13 +46,13 @@ export function ConstruccionDetail({ ev }: { ev: Evento }) {
           </div>
           <div className="p-5">
             <div className="mb-2.5 flex flex-wrap items-center gap-2">
-              <Badge tone="urbanismo" icon="building">
+              <Badge variant="urbanismo" icon="building">
                 {t("eventos.retoConstruccionBadge")}
               </Badge>
-              <Badge tone={status.tone} dot={status.dot}>
+              <Badge variant={status.tone} dot={status.dot}>
                 {status.label}
               </Badge>
-              <span className="font-gt-mono text-[0.65625rem] text-gt-ink-400">{ev.code}</span>
+              <span className="font-gt-mono text-[0.6875rem] text-gt-ink-400">{ev.code}</span>
               {ev.status === "rating" && (
                 <div className="ml-auto">
                   <Countdown iso={ev.ratingClosesAt} label={t("eventos.valoracionCierraEn")} />
@@ -63,14 +63,14 @@ export function ConstruccionDetail({ ev }: { ev: Evento }) {
             <div className="flex flex-wrap gap-5">
               {ev.prize && (
                 <div>
-                  <div className="mb-0.5 font-gt-mono text-[0.53125rem] uppercase tracking-[.12em] text-gt-ink-400">
+                  <div className="mb-0.5 font-gt-mono text-[0.6875rem] uppercase tracking-[.12em] text-gt-ink-400">
                     {t("eventos.premioLabel")}
                   </div>
-                  <div className="font-gt-display text-[0.84375rem] font-bold text-gt-gold-600">{ev.prize}</div>
+                  <div className="font-gt-display text-[0.84375rem] font-bold text-gt-gold-ink">{ev.prize}</div>
                 </div>
               )}
               <div>
-                <div className="mb-0.5 font-gt-mono text-[0.53125rem] uppercase tracking-[.12em] text-gt-ink-400">
+                <div className="mb-0.5 font-gt-mono text-[0.6875rem] uppercase tracking-[.12em] text-gt-ink-400">
                   {t("eventos.participanLabel")}
                 </div>
                 <div className="font-gt-display text-[0.84375rem] font-bold text-gt-ink-800">
@@ -79,7 +79,7 @@ export function ConstruccionDetail({ ev }: { ev: Evento }) {
               </div>
               {ev.crew && (
                 <div>
-                  <div className="mb-0.5 font-gt-mono text-[0.53125rem] uppercase tracking-[.12em] text-gt-ink-400">
+                  <div className="mb-0.5 font-gt-mono text-[0.6875rem] uppercase tracking-[.12em] text-gt-ink-400">
                     {t("eventos.cuadrillaLabel")}
                   </div>
                   <div className="font-gt-display text-[0.84375rem] font-bold text-gt-ink-800">{ev.crew}</div>
@@ -87,7 +87,7 @@ export function ConstruccionDetail({ ev }: { ev: Evento }) {
               )}
               {ev.buildClosedAt && (
                 <div>
-                  <div className="mb-0.5 font-gt-mono text-[0.53125rem] uppercase tracking-[.12em] text-gt-ink-400">
+                  <div className="mb-0.5 font-gt-mono text-[0.6875rem] uppercase tracking-[.12em] text-gt-ink-400">
                     {t("eventos.finConstruccionLabel")}
                   </div>
                   <div className="font-gt-mono text-[0.8125rem] text-gt-ink-700">{fmtDateTime(ev.buildClosedAt)}</div>
@@ -100,12 +100,12 @@ export function ConstruccionDetail({ ev }: { ev: Evento }) {
 
       <div className="mb-5 flex flex-wrap items-center gap-2.5">
         {canRegister && (
-          <Button icon="plus" tone="primary" onClick={() => setRegistering(true)}>
+          <Button icon="plus" variant="accent" onClick={() => setRegistering(true)}>
             {t("eventos.registrarObra")}
           </Button>
         )}
         {canClose && (
-          <Button icon="checkCircle" tone="gold" onClick={() => setConfirmClose(true)}>
+          <Button icon="checkCircle" variant="gold" onClick={() => setConfirmClose(true)}>
             {t("eventos.cerrarValoracion")}
           </Button>
         )}
@@ -149,7 +149,7 @@ export function ConstruccionDetail({ ev }: { ev: Evento }) {
                           <div className="font-gt-display text-[0.90625rem] font-bold text-gt-ink-900">
                             {r.buildName}
                           </div>
-                          <div className="font-gt-mono text-[0.65625rem] text-gt-ink-400">
+                          <div className="font-gt-mono text-[0.6875rem] text-gt-ink-400">
                             {townLabel(r.town)}
                             {isWinner && t("eventos.ganadora")}
                           </div>
@@ -192,7 +192,7 @@ export function ConstruccionDetail({ ev }: { ev: Evento }) {
                 <BuildSlot icon="building" label={t("eventos.obraDe", { town: townLabel(r.town) })} className="h-[7.5rem]" />
                 <div className="p-3.5">
                   <div className="mb-2 flex items-center justify-between">
-                    <span className="font-gt-mono text-[0.65625rem] text-gt-ink-500">{townLabel(r.town)}</span>
+                    <span className="font-gt-mono text-[0.6875rem] text-gt-ink-500">{townLabel(r.town)}</span>
                     <RankMark rank={i} />
                   </div>
                   <h4 className="mb-1.5 font-gt-display text-base leading-tight text-gt-ink-900">{r.buildName}</h4>
@@ -203,8 +203,8 @@ export function ConstruccionDetail({ ev }: { ev: Evento }) {
                     {(Object.keys(catLabels) as (keyof typeof catLabels)[]).map((k) => (
                       <div key={k}>
                         <div className="mb-0.5 flex items-center justify-between">
-                          <span className="text-[0.65625rem] text-gt-ink-500">{catLabels[k]}</span>
-                          <span className="font-gt-mono text-[0.625rem] tabular-nums text-gt-ink-600">
+                          <span className="text-[0.6875rem] text-gt-ink-500">{catLabels[k]}</span>
+                          <span className="font-gt-mono text-[0.6875rem] tabular-nums text-gt-ink-600">
                             {r.votes > 0 ? r[k].toFixed(1) : "—"}
                           </span>
                         </div>
@@ -233,10 +233,10 @@ export function ConstruccionDetail({ ev }: { ev: Evento }) {
         kicker={t("eventos.confirmar")}
         footer={
           <>
-            <Button tone="ghost" onClick={() => setConfirmClose(false)}>
+            <Button variant="neutral" onClick={() => setConfirmClose(false)}>
               {t("common.cancel")}
             </Button>
-            <Button tone="gold" icon="checkCircle" onClick={closeEvento} disabled={updateEvento.isPending}>
+            <Button variant="gold" icon="checkCircle" onClick={closeEvento} disabled={updateEvento.isPending}>
               {t("eventos.cerrarPublicarGanador")}
             </Button>
           </>
@@ -299,10 +299,10 @@ function RegistrarObraModal({
       kicker={t("eventos.registrarObraKicker")}
       footer={
         <>
-          <Button tone="ghost" onClick={onClose}>
+          <Button variant="neutral" onClick={onClose}>
             {t("common.cancel")}
           </Button>
-          <Button tone="primary" icon="plus" disabled={!valid || createObra.isPending} onClick={submit}>
+          <Button variant="accent" icon="plus" disabled={!valid || createObra.isPending} onClick={submit}>
             {t("eventos.registrar")}
           </Button>
         </>

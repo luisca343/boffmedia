@@ -81,7 +81,7 @@ export default function RachaPage() {
 
         <div className="relative z-[2] grid items-center gap-6 lg:grid-cols-[1fr_22.5rem]">
           <div>
-            <div className="mb-2.5 font-ar-display text-[0.625rem] uppercase tracking-[0.18em] text-ar-cyan">
+            <div className="mb-2.5 font-ar-display text-[0.6875rem] uppercase tracking-[0.18em] text-ar-cyan">
               {t("streak.kicker", {
                 banner: streak.data?.currentBanner ?? banner.data?.name ?? "",
               })}
@@ -99,7 +99,7 @@ export default function RachaPage() {
 
             <div className="mt-[1.125rem] flex flex-wrap items-center gap-2.5">
               {claimedToday ? (
-                <Tag tone="lime" size="lg">
+                <Tag variant="lime" size="lg">
                   <Icon.Shield s={14} /> {t("streak.dayClaimed", { day: currentDay })}
                 </Tag>
               ) : (
@@ -108,11 +108,9 @@ export default function RachaPage() {
                   size="md"
                   icon={<Icon.Sparkle s={14} />}
                   onClick={onClaim}
-                  disabled={claim.isPending}
+                  loading={claim.isPending}
                 >
-                  {claim.isPending
-                    ? t("streak.claiming")
-                    : t("streak.claimDay", { day: currentDay })}
+                  {t("streak.claimDay", { day: currentDay })}
                 </Button>
               )}
               {resetIn && (
@@ -140,7 +138,7 @@ export default function RachaPage() {
 
           {todayView && (
             <div className="relative rounded-[14px] border border-ar-cyan/30 bg-black/40 p-[1.125rem]">
-              <div className="mb-2.5 text-center font-ar-display text-[0.5625rem] uppercase tracking-[0.18em] text-ar-cyan">
+              <div className="mb-2.5 text-center font-ar-display text-[0.6875rem] uppercase tracking-[0.18em] text-ar-cyan">
                 {t("streak.rewardReady")}
               </div>
               <div className="mx-auto grid h-24 w-24 place-items-center overflow-hidden rounded-[18px] border border-ar-cyan/40 bg-[radial-gradient(60%_60%_at_50%_40%,rgb(var(--ar-cyan)/.2),transparent_70%)] shadow-[inset_0_0_30px_rgb(var(--ar-cyan)/.3)] motion-reduce:animate-none animate-ar-float">

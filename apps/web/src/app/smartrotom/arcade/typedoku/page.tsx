@@ -31,8 +31,8 @@ export default function TypedokuPage() {
               <span className="font-ar-mono text-[0.6875rem] uppercase text-ar-ink-dim">
                 {t("typedoku.eachRowColumn")}
               </span>
-              <Tag tone={game.isNotesMode ? "magenta" : "ghost"}>
-                {t("typedoku.notes", { state: game.isNotesMode ? "ON" : "OFF" })}
+              <Tag variant={game.isNotesMode ? "magenta" : "neutral"}>
+                {game.isNotesMode ? t("typedoku.notesOn") : t("typedoku.notesOff")}
               </Tag>
             </div>
 
@@ -42,18 +42,21 @@ export default function TypedokuPage() {
               onCellClick={game.handleCellClick}
             />
 
-            {game.isComplete && (
-              <div className="mt-4 animate-ar-pop rounded-xl border border-ar-lime/50 bg-ar-lime/[.12] p-4 text-center">
-                <p className="m-0 inline-flex items-center gap-2 font-ar text-[0.9375rem] font-semibold text-ar-lime">
-                  <Icon.Trophy s={18} />
-                  {t("typedoku.congratulations")}
-                </p>
-              </div>
-            )}
+            {/* Always mounted so the win is announced. */}
+            <div role="status" aria-live="polite" aria-atomic="true">
+              {game.isComplete && (
+                <div className="mt-4 animate-ar-pop rounded-xl border border-ar-lime/50 bg-ar-lime/[.12] p-4 text-center">
+                  <p className="m-0 inline-flex items-center gap-2 font-ar text-[0.9375rem] font-semibold text-ar-lime">
+                    <Icon.Trophy s={18} />
+                    {t("typedoku.congratulations")}
+                  </p>
+                </div>
+              )}
+            </div>
           </Panel>
 
           <Panel tone="void" tight>
-            <div className="mb-3 font-ar-display text-[0.5625rem] uppercase text-ar-magenta-2">{t("typedoku.types")}</div>
+            <div className="mb-3 font-ar-display text-[0.6875rem] uppercase text-ar-magenta-2">{t("typedoku.types")}</div>
             <TypePad onSelect={game.handleTypeSelect} isNotesMode={game.isNotesMode} />
           </Panel>
 
@@ -62,7 +65,7 @@ export default function TypedokuPage() {
               {t("typedoku.newGame")}
             </Button>
             <Button
-              variant="ghost"
+              variant="neutral"
               size="sm"
               icon={<Icon.Chevron s={12} dir="left" />}
               onClick={game.handleUndo}
@@ -71,7 +74,7 @@ export default function TypedokuPage() {
               {t("typedoku.undo")}
             </Button>
             <Button
-              variant="ghost"
+              variant="neutral"
               size="sm"
               iconRight={<Icon.Chevron s={12} dir="right" />}
               onClick={game.handleRedo}
@@ -88,7 +91,7 @@ export default function TypedokuPage() {
               {t("typedoku.hint")}
             </Button>
             <Button
-              variant="outline"
+              variant="ghost"
               size="sm"
               icon={<Icon.Info s={12} />}
               onClick={game.handleNoteHint}
@@ -96,12 +99,12 @@ export default function TypedokuPage() {
               {t("typedoku.noteHint")}
             </Button>
             <Button
-              variant={game.isNotesMode ? "primary" : "ghost"}
+              variant={game.isNotesMode ? "accent" : "neutral"}
               size="sm"
               icon={<Icon.Grid s={12} />}
               onClick={game.toggleNotesMode}
             >
-              {t("typedoku.notesMode", { state: game.isNotesMode ? "ON" : "OFF" })}
+              {game.isNotesMode ? t("typedoku.notesModeOn") : t("typedoku.notesModeOff")}
             </Button>
           </div>
         </div>

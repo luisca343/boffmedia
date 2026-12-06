@@ -34,7 +34,7 @@ export function Identidad({
           <div className="flex-none w-[7.5rem]">
             <PassportPhoto uuid={uuid} />
           </div>
-          <div className="grid flex-1 grid-cols-2 gap-[0.5625rem]">
+          <div className="grid flex-1 grid-cols-[repeat(auto-fill,minmax(5rem,1fr))] gap-[0.5625rem]">
             {Array.from({ length: 4 }, (_, i) => (
               <Skeleton key={i} className="h-[4.625rem]" />
             ))}
@@ -57,11 +57,11 @@ export function Identidad({
             <PassportPhoto uuid={uuid} />
           </div>
           <p className="mt-[0.4375rem] font-ps-ceremony text-[0.9375rem]">{profile?.username ?? "—"}</p>
-          <p className="font-ps-mono text-[0.625rem] tracking-[.08em] text-ps-ink-faint">{profile?.title ?? ""}</p>
+          <p className="font-ps-mono text-[0.6875rem] tracking-[.08em] text-ps-ink-faint">{profile?.title ?? ""}</p>
         </div>
 
         <div className="min-w-0 flex-1">
-          <div className="grid grid-cols-2 gap-[0.5625rem]">
+          <div className="grid grid-cols-[repeat(auto-fill,minmax(5rem,1fr))] gap-[0.5625rem]">
             <Stat
               icon="clock"
               label={t("identidad.stat.playtime")}
@@ -91,7 +91,7 @@ export function Identidad({
           <hr className="my-2.5 border-0 border-t border-dashed border-ps-ink/22" />
 
           <SectionLabel className="text-[0.8125rem]">{t("identidad.sectionMovement")}</SectionLabel>
-          <dl className="grid grid-cols-3 gap-x-2 text-[0.6875rem]">
+          <dl className="grid grid-cols-[repeat(auto-fill,minmax(4.5rem,1fr))] gap-x-2 text-[0.6875rem]">
             {movement.map((row) => (
               <div
                 key={row.key}

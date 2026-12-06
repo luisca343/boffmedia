@@ -51,7 +51,7 @@ export function SideRail() {
               key={section.href}
               href={section.href}
               aria-current={current ? "page" : undefined}
-              className={cn("ms-tab relative focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ms-gold-2")}
+              className={"ms-tab relative"}
             >
               <span className="text-base opacity-70">{section.glyph}</span>
               <span className="flex-1">{t(`tabs.${section.key}.label`)}</span>
@@ -84,9 +84,9 @@ export function MobileRail() {
             href={section.href}
             aria-current={current ? "page" : undefined}
             className={cn(
-              "shrink-0 rounded-[3px] border px-2.5 py-1.5 font-ms-uppercase text-[0.6875rem] uppercase tracking-[.1em] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ms-gold-2",
+              "shrink-0 rounded-[3px] border px-2.5 py-1.5 font-ms-uppercase text-[0.6875rem] uppercase tracking-[.1em]",
               current
-                ? "border-ms-gold-4 bg-gradient-to-b from-ms-gold-2 to-ms-gold-3 text-[#1e120a]"
+                ? "border-ms-gold-4 bg-gradient-to-b from-ms-gold-2 to-ms-gold-fill text-[#1e120a]"
                 : "border-ms-gold-1/30 text-ms-gold-1",
             )}
           >

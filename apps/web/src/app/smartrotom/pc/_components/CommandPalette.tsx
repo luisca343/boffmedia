@@ -6,7 +6,7 @@ import { usePcUi } from "../_stores/pcUiStore"
 import { boxName } from "../_utils/boxMeta"
 import { TOTAL_BOXES } from "../_utils/constants"
 import { SMART_VIEWS } from "../_utils/smartViews"
-import { Chip, Icon, Overlay, type IconName } from "./ui"
+import { Button, Icon, Kbd, Overlay, type IconName } from "./ui"
 
 interface Command {
   id: string
@@ -155,7 +155,8 @@ export function CommandPalette({
         onClick={(e) => e.stopPropagation()}
         className="pc-glass w-[35rem] max-w-[94vw] animate-pc-slide-up overflow-hidden rounded-pc-lg font-pc text-pc-fg motion-reduce:animate-none"
       >
-        <div className="flex items-center gap-2.5 border-b border-pc-line px-4 py-3.5">
+        {/* The bare input has no field chrome, so the ring lives on the row. */}
+        <div className="flex items-center gap-2.5 border-b border-pc-line px-4 py-3.5 focus-within:shadow-[inset_0_0_0_2px_rgb(var(--pc-accent))]">
           <Icon name="command" size={17} className="text-pc-accent" />
           <input
             ref={inputRef}
@@ -177,7 +178,7 @@ export function CommandPalette({
             placeholder={t("topbar.commands")}
             className="flex-1 border-none bg-transparent p-0 text-[0.9375rem] text-pc-fg outline-none placeholder:text-pc-fg-subtle"
           />
-          <Chip className="text-[0.625rem]">ESC</Chip>
+          <Kbd>ESC</Kbd>
         </div>
 
         <div className="max-h-[22.5rem] overflow-auto p-[0.4375rem]">
@@ -185,19 +186,19 @@ export function CommandPalette({
             <p className="p-6 text-center text-[0.8125rem] text-pc-fg-subtle">{t("empty.noResults")}</p>
           )}
           {filtered.map((c, i) => (
-            <button
+            <Button
               key={c.id}
-              type="button"
+              variant="ghost"
+              active={i === sel}
+              activeClass="border-transparent bg-pc-accent/[.16] text-pc-fg"
               onClick={() => exec(c)}
               onMouseEnter={() => setSel(i)}
-              className={`flex w-full items-center gap-[0.6875rem] rounded-[10px] px-3 py-2.5 text-left focus-visible:outline-none ${
-                i === sel ? "bg-pc-accent/[.16]" : "bg-transparent"
-              }`}
+              className="w-full justify-start gap-[0.6875rem] !font-medium"
             >
               <Icon name={c.icon} size={15} className={i === sel ? "text-pc-accent" : "text-pc-fg-subtle"} />
-              <span className="flex-1 text-[0.84375rem]">{c.label}</span>
+              <span className="min-w-0 flex-1 truncate text-left">{c.label}</span>
               {i === sel && <Icon name="arrowR" size={14} className="text-pc-accent" />}
-            </button>
+            </Button>
           ))}
         </div>
       </div>

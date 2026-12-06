@@ -1,43 +1,38 @@
 "use client";
 
-import { useEffect, type ReactNode } from "react";
-import { Portal } from "./Portal";
-import { ThemedLayer } from "./ThemedLayer";
+import type { ReactNode } from "react";
+import { ModalShell } from "@/components/smartrotom/behavior/ModalShell";
+import { useNotesTheme } from "../../_hooks/useNotesTheme";
+import { NT_SCOPE } from "./ThemedLayer";
 
-// Scrim + optional Escape/backdrop close. Children supply their own panel
-// (rounded-nt-xl bg-nt-panel border shadow-pop).
+// Scrim over the shared ModalShell (portal, role=dialog, aria-modal, focus trap and
+// restore, Esc, scroll lock). Children supply their own panel (MODAL_PANEL + sizing).
+// `label` is the dialog's accessible name and is required.
 export function Overlay({
   onClose,
+  label,
   align = "start",
   children,
 }: {
   onClose: () => void;
+  label: string;
   align?: "start" | "center";
   children: ReactNode;
 }) {
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
-
+  // The runtime accent is an inline style, not part of the static scope string, so it
+  // rides an inner display:contents wrapper (same trick as ThemedLayer here).
+  const { accentStyle } = useNotesTheme();
   return (
-    <Portal>
-      <ThemedLayer>
-        <div
-          className={`fixed inset-0 z-[100] flex justify-center bg-[rgb(2_4_8/.72)] animate-in fade-in ${
-            align === "center" ? "items-center" : "items-start"
-          }`}
-          onMouseDown={(e) => {
-            if (e.target === e.currentTarget) onClose();
-          }}
-        >
-          {children}
-        </div>
-      </ThemedLayer>
-    </Portal>
+    <ModalShell
+      onClose={onClose}
+      label={label}
+      scope={NT_SCOPE}
+      scrimClassName={`z-[100] flex justify-center bg-[rgb(2_4_8/.72)] animate-in fade-in ${
+        align === "center" ? "items-center" : "items-start"
+      }`}
+    >
+      <div style={{ display: "contents", ...accentStyle }}>{children}</div>
+    </ModalShell>
   );
 }
 

@@ -34,7 +34,7 @@ export function RichText({ text, className }: RichTextProps) {
               key={i}
               href={`/smartrotom/rooker/buscar?q=${encodeURIComponent(word.slice(1))}`}
               onClick={(e) => e.stopPropagation()}
-              className="text-rk-accent hover:underline"
+              className="text-rk-accent-ink hover:underline"
             >
               {word}
             </Link>
@@ -46,7 +46,7 @@ export function RichText({ text, className }: RichTextProps) {
               key={i}
               href={`/smartrotom/rooker/${word.slice(1)}`}
               onClick={(e) => e.stopPropagation()}
-              className="text-rk-accent hover:underline"
+              className="text-rk-accent-ink hover:underline"
             >
               {word}
             </Link>

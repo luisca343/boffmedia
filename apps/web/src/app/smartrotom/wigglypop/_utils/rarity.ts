@@ -17,10 +17,10 @@ export const RARITY_LABEL_KEY: Record<WpRarity, string> = {
 }
 
 export const RARITY_TEXT: Record<WpRarity, string> = {
-  comun: "text-wp-rarity-comun",
-  raro: "text-wp-rarity-raro",
-  epico: "text-wp-rarity-epico",
-  legendario: "text-wp-rarity-legendario",
+  comun: "text-wp-comun-ink",
+  raro: "text-wp-teal-ink",
+  epico: "text-wp-violet-ink",
+  legendario: "text-wp-gold-ink",
 }
 
 /** The 4px strip across the top edge of a card. Común is solid; the three tiers

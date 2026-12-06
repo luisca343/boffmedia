@@ -34,7 +34,7 @@ export function HoloStamp({
       aria-hidden="true"
       className={cn(
         "pointer-events-none absolute right-[2.125rem] top-[40%] z-[7] h-[7.5rem] w-[7.5rem] rotate-[-12deg]",
-        "transition-all duration-300 motion-reduce:transition-none",
+        "transition-[opacity,transform] duration-300 motion-reduce:transition-none",
         show ? "scale-100 opacity-75" : "scale-[.7] opacity-0",
         className,
       )}

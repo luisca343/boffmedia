@@ -7,13 +7,13 @@
 // a chart series.
 
 export type Tone =
-  | "default"
+  | "neutral"
   | "accent"
   | "civic"
   | "gold"
   | "ok"
   | "warn"
-  | "danger"
+  | "bad"
   | "info"
   | "urbanismo"
   | "seguridad"
@@ -33,8 +33,8 @@ type ToneStyle = {
 }
 
 export const TONES: Record<Tone, ToneStyle> = {
-  default: {
-    text: "text-gt-ink-500",
+  neutral: {
+    text: "text-gt-ink-600",
     softBg: "bg-gt-ink-500/10",
     softBorder: "border-gt-ink-500/30",
     solidBg: "bg-gt-ink-500",
@@ -64,17 +64,17 @@ export const TONES: Record<Tone, ToneStyle> = {
     css: "rgb(var(--gt-civic))",
   },
   gold: {
-    text: "text-gt-gold-600",
+    text: "text-gt-gold-ink",
     softBg: "bg-gt-gold/12",
     softBorder: "border-gt-gold/35",
-    solidBg: "bg-gt-gold",
-    solidBorder: "border-gt-gold",
+    solidBg: "bg-gt-gold-700",
+    solidBorder: "border-gt-gold-700",
     dot: "bg-gt-gold",
     border: "border-gt-gold",
     css: "rgb(var(--gt-gold-600))",
   },
   ok: {
-    text: "text-gt-ok",
+    text: "text-gt-ok-ink",
     softBg: "bg-gt-ok/12",
     softBorder: "border-gt-ok/35",
     solidBg: "bg-gt-ok",
@@ -84,16 +84,16 @@ export const TONES: Record<Tone, ToneStyle> = {
     css: "rgb(var(--gt-ok))",
   },
   warn: {
-    text: "text-gt-warn",
+    text: "text-gt-warn-ink",
     softBg: "bg-gt-warn/12",
     softBorder: "border-gt-warn/35",
-    solidBg: "bg-gt-warn",
-    solidBorder: "border-gt-warn",
+    solidBg: "bg-gt-warn-strong",
+    solidBorder: "border-gt-warn-strong",
     dot: "bg-gt-warn",
     border: "border-gt-warn",
     css: "rgb(var(--gt-warn))",
   },
-  danger: {
+  bad: {
     text: "text-gt-danger",
     softBg: "bg-gt-danger/12",
     softBorder: "border-gt-danger/35",
@@ -104,7 +104,7 @@ export const TONES: Record<Tone, ToneStyle> = {
     css: "rgb(var(--gt-danger))",
   },
   info: {
-    text: "text-gt-info",
+    text: "text-gt-info-ink",
     softBg: "bg-gt-info/12",
     softBorder: "border-gt-info/35",
     solidBg: "bg-gt-info",
@@ -114,7 +114,7 @@ export const TONES: Record<Tone, ToneStyle> = {
     css: "rgb(var(--gt-info))",
   },
   urbanismo: {
-    text: "text-gt-dep-urbanismo",
+    text: "text-gt-urbanismo-ink",
     softBg: "bg-gt-dep-urbanismo/12",
     softBorder: "border-gt-dep-urbanismo/35",
     solidBg: "bg-gt-dep-urbanismo",
@@ -124,7 +124,7 @@ export const TONES: Record<Tone, ToneStyle> = {
     css: "rgb(var(--gt-dep-urbanismo))",
   },
   seguridad: {
-    text: "text-gt-dep-seguridad",
+    text: "text-gt-seguridad-ink",
     softBg: "bg-gt-dep-seguridad/12",
     softBorder: "border-gt-dep-seguridad/35",
     solidBg: "bg-gt-dep-seguridad",
@@ -134,7 +134,7 @@ export const TONES: Record<Tone, ToneStyle> = {
     css: "rgb(var(--gt-dep-seguridad))",
   },
   hacienda: {
-    text: "text-gt-dep-hacienda",
+    text: "text-gt-hacienda-ink",
     softBg: "bg-gt-dep-hacienda/12",
     softBorder: "border-gt-dep-hacienda/35",
     solidBg: "bg-gt-dep-hacienda",
@@ -144,7 +144,7 @@ export const TONES: Record<Tone, ToneStyle> = {
     css: "rgb(var(--gt-dep-hacienda))",
   },
   justicia: {
-    text: "text-gt-dep-justicia",
+    text: "text-gt-justicia-ink",
     softBg: "bg-gt-dep-justicia/12",
     softBorder: "border-gt-dep-justicia/35",
     solidBg: "bg-gt-dep-justicia",
@@ -154,7 +154,7 @@ export const TONES: Record<Tone, ToneStyle> = {
     css: "rgb(var(--gt-dep-justicia))",
   },
   poblacion: {
-    text: "text-gt-dep-poblacion",
+    text: "text-gt-poblacion-ink",
     softBg: "bg-gt-dep-poblacion/12",
     softBorder: "border-gt-dep-poblacion/35",
     solidBg: "bg-gt-dep-poblacion",
@@ -201,58 +201,58 @@ export const DENUNCIA_STATUS: Labelled = {
   pending: { labelKey: "status.pending", tone: "warn" },
   reviewing: { labelKey: "status.reviewing", tone: "info" },
   resolved: { labelKey: "status.resolved", tone: "ok" },
-  dismissed: { labelKey: "status.dismissed", tone: "default" },
+  dismissed: { labelKey: "status.dismissed", tone: "neutral" },
 }
 
 export const MULTA_STATUS: Labelled = {
   pending: { labelKey: "status.pending", tone: "warn" },
   paid: { labelKey: "multaStatus.paid", tone: "ok" },
-  cancelled: { labelKey: "multaStatus.cancelled", tone: "default" },
+  cancelled: { labelKey: "multaStatus.cancelled", tone: "neutral" },
   appealed: { labelKey: "multaStatus.appealed", tone: "info" },
 }
 
 export const BUSCADO_STATUS: Labelled = {
-  active: { labelKey: "buscadoStatus.active", tone: "danger" },
+  active: { labelKey: "buscadoStatus.active", tone: "bad" },
   resolved: { labelKey: "buscadoStatus.resolved", tone: "ok" },
-  cancelled: { labelKey: "buscadoStatus.cancelled", tone: "default" },
+  cancelled: { labelKey: "buscadoStatus.cancelled", tone: "neutral" },
 }
 
 export const SEVERITY: Labelled = {
-  low: { labelKey: "expedientes.severity.low", tone: "default" },
+  low: { labelKey: "expedientes.severity.low", tone: "neutral" },
   medium: { labelKey: "expedientes.severity.medium", tone: "info" },
   high: { labelKey: "expedientes.severity.high", tone: "warn" },
-  critical: { labelKey: "expedientes.severity.critical", tone: "danger" },
+  critical: { labelKey: "expedientes.severity.critical", tone: "bad" },
 }
 
 export const APELACION_STATUS: Labelled = {
   pending: { labelKey: "status.pending", tone: "warn" },
   reviewing: { labelKey: "status.reviewing", tone: "info" },
-  upheld: { labelKey: "apelacionStatus.upheld", tone: "default" },
+  upheld: { labelKey: "apelacionStatus.upheld", tone: "neutral" },
   overturned: { labelKey: "apelacionStatus.overturned", tone: "ok" },
 }
 
 export const EXPEDIENTE_STATUS: Labelled = {
   open: { labelKey: "expedientes.status.open", tone: "warn" },
-  closed: { labelKey: "expedientes.status.archived", tone: "default" },
+  closed: { labelKey: "expedientes.status.archived", tone: "neutral" },
 }
 
 export const SUBASTA_STATUS: Labelled = {
   live: { labelKey: "subastaStatus.live", tone: "ok" },
-  closed: { labelKey: "subastaStatus.closed", tone: "default" },
-  cancelled: { labelKey: "subastaStatus.cancelled", tone: "danger" },
+  closed: { labelKey: "subastaStatus.closed", tone: "neutral" },
+  cancelled: { labelKey: "subastaStatus.cancelled", tone: "bad" },
 }
 
 export const PARCELA_STATUS: Labelled = {
   ocupada: { labelKey: "parcelaStatus.ocupada", tone: "civic" },
-  vacante: { labelKey: "parcelaStatus.vacante", tone: "default" },
-  embargada: { labelKey: "parcelaStatus.embargada", tone: "danger" },
+  vacante: { labelKey: "parcelaStatus.vacante", tone: "neutral" },
+  embargada: { labelKey: "parcelaStatus.embargada", tone: "bad" },
   subasta: { labelKey: "parcelaStatus.subasta", tone: "gold" },
 }
 
 export const STANDING: Labelled = {
   bueno: { labelKey: "standing.bueno", tone: "ok" },
   observado: { labelKey: "standing.observado", tone: "warn" },
-  sancionado: { labelKey: "standing.sancionado", tone: "danger" },
+  sancionado: { labelKey: "standing.sancionado", tone: "bad" },
 }
 
 export const DENUNCIA_CATEGORY: Record<string, string> = {

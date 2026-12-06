@@ -78,7 +78,7 @@ export function NuevaPatrullaModal({ open, onClose }: { open: boolean; onClose: 
         <Select label={t("seguridad.estadoInicial")} value={status} onChange={setStatus} options={STATUS_OPTIONS} />
 
         <div>
-          <div className="mb-1.5 font-gt-mono text-[0.59375rem] font-bold uppercase tracking-[.14em] text-gt-ink-400">
+          <div className="mb-1.5 font-gt-mono text-[0.6875rem] font-bold uppercase tracking-[.14em] text-gt-ink-400">
             {t("seguridad.agentesAsignados")}
           </div>
           <div className="max-h-[11.25rem] space-y-1.5 overflow-y-auto">
@@ -89,13 +89,14 @@ export function NuevaPatrullaModal({ open, onClose }: { open: boolean; onClose: 
                   key={o.uuid}
                   type="button"
                   onClick={() => toggle(o.uuid)}
+                  aria-pressed={on}
                   className={`flex w-full items-center gap-2.5 rounded-gt-sm border px-2.5 py-[0.4375rem] text-left transition-colors ${
                     on ? "border-gt-dep-seguridad/35 bg-gt-dep-seguridad/12" : "border-gt-line bg-gt-paper-0 hover:bg-gt-paper-1"
                   }`}
                 >
                   <Avatar user={o.username} size={26} />
                   <span className="min-w-0 flex-1 truncate text-[0.78125rem] font-semibold text-gt-ink-800">{o.username}</span>
-                  <Badge tone="default">{o.rankLabel}</Badge>
+                  <Badge variant="neutral">{o.rankLabel}</Badge>
                 </button>
               )
             })}
@@ -104,10 +105,10 @@ export function NuevaPatrullaModal({ open, onClose }: { open: boolean; onClose: 
       </div>
 
       <div className="mt-4 flex items-center justify-end gap-2">
-        <Button tone="ghost" onClick={onClose} disabled={createPatrulla.isPending}>
+        <Button variant="neutral" onClick={onClose} disabled={createPatrulla.isPending}>
           {t("common.cancel")}
         </Button>
-        <Button tone="primary" icon="plus" onClick={submit} disabled={createPatrulla.isPending || !label.trim()}>
+        <Button variant="accent" icon="plus" onClick={submit} disabled={createPatrulla.isPending || !label.trim()}>
           {t("seguridad.crearTurno")}
         </Button>
       </div>

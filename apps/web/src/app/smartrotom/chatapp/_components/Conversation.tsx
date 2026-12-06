@@ -123,7 +123,7 @@ export function Conversation({
               {chat.name}
               {chat.muted && <Icon name="belloff" size={14} className="text-ca-500" />}
             </div>
-            <div className={cn("flex items-center gap-1.5 text-[0.78125rem]", st.live ? "text-ca-accent-soft" : "text-ca-400")}>
+            <div className={cn("flex items-center gap-1.5 text-[0.78125rem]", st.live ? "text-ca-accent-soft" : "text-ca-meta")}>
               {st.game && <Icon name="cube" size={12} />}
               {typing && <Dots sm className="text-ca-accent-soft" />}
               {st.txt}
@@ -148,7 +148,7 @@ export function Conversation({
             <h5 className="mb-[3px] text-[0.75rem] font-bold text-ca-accent-soft">{t("conversation.summaryTitle")}</h5>
             <p className="text-[0.84375rem] leading-[1.5] text-ca-200">{chat.summary}</p>
           </div>
-          <IconButton icon="x" iconSize={16} className="h-[1.875rem] w-[1.875rem]" onClick={() => setSummaryOpen(false)} title={t("common.close")} />
+          <IconButton icon="x" size="sm" iconSize={16} onClick={() => setSummaryOpen(false)} title={t("common.close")} />
         </div>
       )}
 

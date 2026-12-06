@@ -14,7 +14,8 @@
       "duplicate": "Duplicar",
       "restore": "Restaurar",
       "pin": "Anclar",
-      "unpin": "Desanclar"
+      "unpin": "Desanclar",
+      "removeTag": "Quitar etiqueta {label}"
     },
     "sidebar": {
       "newNote": "Nueva nota",
@@ -32,6 +33,8 @@
       "folders": "Carpetas",
       "tags": "Etiquetas",
       "newFolder": "Nueva carpeta",
+      "expandFolder": "Expandir carpeta {name}",
+      "collapseFolder": "Contraer carpeta {name}",
       "folderNamePrompt": "Nombre de la carpeta:"
     },
     "list": {
@@ -67,6 +70,7 @@
       "more": "Más",
       "versionHistory": "Historial de versiones",
       "newTab": "Nueva pestaña",
+      "closeTab": "Cerrar pestaña {title}",
       "welcomeTitle": "Notas SmartRotom",
       "welcomeDesc": "Tu espacio para estrategias, guías y diario de entrenador. Selecciona una nota, crea una nueva o pulsa",
       "welcomeSearch": "para buscar.",
@@ -83,6 +87,7 @@
       "togglePin": "Anclar / desanclar nota actual"
     },
     "palette": {
+      "title": "Paleta de comandos",
       "placeholder": "Buscar notas o ejecutar un comando…",
       "actions": "Acciones",
       "notes": "Notas",
@@ -124,7 +129,8 @@
       "modified": "Modificada",
       "visibility": "Visibilidad",
       "outlineHint": "Añade títulos para ver el esquema del documento.",
-      "uncreated": "sin crear"
+      "uncreated": "sin crear",
+      "infoTab": "Información"
     },
     "templates": {
       "title": "Plantillas",

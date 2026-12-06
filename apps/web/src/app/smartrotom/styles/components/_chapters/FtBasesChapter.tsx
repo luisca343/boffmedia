@@ -2,6 +2,7 @@
 
 import * as React from "react"
 import { Sample, Section, Swatches } from "../showcase-shared"
+import { Eyebrow, Meta } from "../../../furrettoday/_components/ui"
 
 const PAPER = [
   ["bg-ft-paper", "paper · el papel"],
@@ -11,7 +12,7 @@ const PAPER = [
 ] as const
 
 const ACCENTS = [
-  ["bg-ft-pink", "pink · primario"],
+  ["bg-ft-pink", "pink · acento"],
   ["bg-ft-yellow", "yellow · Furret"],
   ["bg-ft-cyan", "cyan"],
   ["bg-ft-purple", "purple"],
@@ -42,7 +43,7 @@ export function FtBasesChapter() {
           code="ft-paper · ft-paper-2 · ft-paper-dark · ft-ink"
           app="ft"
           canvas={false}
-          note="El fondo de `.ft-app` no es un color plano sino un degradado de `paper` a `paper-2`: la prensa cargaba más tinta al pie de la página. `paper-dark` es la portada de medianoche."
+          note={<>El fondo de <code>.ft-app</code> no es un color plano sino un degradado de <code>paper</code> a <code>paper-2</code>: la prensa cargaba más tinta al pie de la página. <code>paper-dark</code> es la portada de medianoche.</>}
         >
           <Swatches tokens={PAPER} />
         </Sample>
@@ -52,14 +53,14 @@ export function FtBasesChapter() {
           code="ft-pink · ft-yellow · ft-cyan · ft-purple · ft-orange · ft-lime"
           app="ft"
           canvas={false}
-          note="El acento de un artículo se DERIVA de su sección (la API no guarda color), así que es un dato — y por eso nunca se interpola en una clase. Se aplica siempre con los mapas literales de `_utils/accents.ts` (§4). Rosa y morado llevan texto blanco; los otros cuatro, tinta."
+          note={<>El acento de un artículo se DERIVA de su sección (la API no guarda color), así que es un dato — y por eso nunca se interpola en una clase. Se aplica siempre con mapas literales de clases. Los seis llevan texto de tinta sobre el relleno (rosa 5,6:1, morado 4,6:1). Como texto sobre papel, rosa y morado usan sus tintas más oscuras (<code>ft-pink-ink</code>, <code>ft-purple-ink</code>), no el color plano.</>}
         >
           <Swatches tokens={ACCENTS} />
         </Sample>
 
         <Sample
           title="Tintas suaves"
-          code="ft-*-soft · ft-red"
+          code="ft-*-soft · ft-red · ft-bad"
           app="ft"
           canvas={false}
           note="Las versiones lavadas, para fondos de bloque (el pie del artículo) donde la tinta plena taparía el texto."
@@ -82,37 +83,27 @@ export function FtBasesChapter() {
         >
           <div className="grid gap-5">
             <div>
-              <div className="font-ft-ui mb-1 text-[0.625rem] font-extrabold uppercase tracking-[0.18em] text-ft-pink">
-                display · Bangers
-              </div>
+              <Eyebrow className="mb-1">display · Bangers</Eyebrow>
               <div className="font-ft-display text-[2.75rem] leading-[0.95]">
                 La Dinastía Furret
               </div>
             </div>
             <div>
-              <div className="font-ft-ui mb-1 text-[0.625rem] font-extrabold uppercase tracking-[0.18em] text-ft-pink">
-                deck · Fraunces
-              </div>
+              <Eyebrow className="mb-1">deck · Fraunces</Eyebrow>
               <div className="font-ft-deck text-xl italic text-ft-deck">
                 Cómo un Pokémon de tipo normal se convirtió en la mascota de toda una
                 comunidad.
               </div>
             </div>
             <div>
-              <div className="font-ft-ui mb-1 text-[0.625rem] font-extrabold uppercase tracking-[0.18em] text-ft-pink">
-                cuerpo · Space Grotesk
-              </div>
+              <Eyebrow className="mb-1">cuerpo · Space Grotesk</Eyebrow>
               <div className="font-ft text-base text-ft-body">
                 Hay Pokémon que ganan torneos y Pokémon que ganan corazones.
               </div>
             </div>
             <div>
-              <div className="font-ft-ui mb-1 text-[0.625rem] font-extrabold uppercase tracking-[0.18em] text-ft-pink">
-                ui · Inter
-              </div>
-              <div className="font-ft-ui text-[0.8125rem] font-medium uppercase tracking-[0.04em] text-ft-ink/70">
-                Portada · Comunidad · 12 min
-              </div>
+              <Eyebrow className="mb-1">ui · Inter</Eyebrow>
+              <Meta>Portada · Comunidad · 12 min</Meta>
             </div>
           </div>
         </Sample>
@@ -121,7 +112,7 @@ export function FtBasesChapter() {
           title="Tinta y número"
           code="ft-ink-stroke · ft-stamp"
           app="ft"
-          note="El contorno de tinta se dibuja con `-webkit-text-stroke` y `paint-order: stroke fill`, para que el trazo quede DETRÁS del relleno y no se coma la letra. `ft-stamp` es el numeral rosa que abre cada sección."
+          note={<>El contorno de tinta se dibuja con <code>-webkit-text-stroke</code> y <code>paint-order: stroke fill</code>, para que el trazo quede DETRÁS del relleno y no se coma la letra. <code>ft-stamp</code> es el numeral rosa que abre cada sección.</>}
         >
           <div className="flex flex-wrap items-end gap-8">
             <span className="ft-stamp">01</span>
@@ -137,13 +128,13 @@ export function FtBasesChapter() {
         id="ft-texturas"
         kicker="Furret Today"
         title="Texturas y tramas"
-        lead="La trama de puntos Ben-Day es la textura que sostiene todo el sistema. Es un `radial-gradient` repetido, no una imagen: escala sin pesar nada."
+        lead={<>La trama de puntos Ben-Day es la textura que sostiene todo el sistema. Es un <code>radial-gradient</code> repetido, no una imagen: escala sin pesar nada.</>}
       >
         <Sample
           title="Trama de puntos"
           code="ft-halftone · ft-halftone-dense · ft-halftone-light"
           app="ft"
-          note="`-light` invierte el punto a blanco, para las bandas de color saturado y la portada oscura. `-mask` (no visible aquí) desvanece la trama por abajo para que una sección se disuelva en el papel en vez de cortarse en seco."
+          note={<><code>-light</code> invierte el punto a blanco, para las bandas de color saturado y la portada oscura. <code>-mask</code> (no visible aquí) desvanece la trama por abajo para que una sección se disuelva en el papel en vez de cortarse en seco.</>}
         >
           <div className="grid grid-cols-3 gap-3">
             <div className="ft-halftone border-ft h-24 rounded-ft border-ft-ink bg-ft-paper" />
@@ -156,7 +147,7 @@ export function FtBasesChapter() {
           title="Papel y rayas"
           code="ft-newsprint · ft-stripes · shadow-ft-pop"
           app="ft"
-          note="La sombra dura (`shadow-ft-pop`, sin blur ni spread) ES el sistema de elevación: una losa de tinta desplazada, como un segundo pase mal registrado en papel barato. No hay ni una sombra suave en toda la app."
+          note={<>La sombra dura (<code>shadow-ft-pop</code>, sin blur ni spread) ES el sistema de elevación: una losa de tinta desplazada, como un segundo pase mal registrado en papel barato. No hay ni una sombra suave en toda la app.</>}
         >
           <div className="grid grid-cols-3 gap-3">
             <div className="ft-newsprint border-ft h-24 rounded-ft border-ft-ink bg-white" />

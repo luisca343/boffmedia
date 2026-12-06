@@ -46,7 +46,7 @@ export function FurretFooter() {
     <footer className="mt-16 bg-ft-ink text-ft-paper">
       <Marquee
         items={Array.from({ length: 7 }, () => t("furretFooter.marqueeItem"))}
-        tone="pink"
+        variant="pink"
         label={t("furretFooter.marqueeLabel")}
       />
 
@@ -112,7 +112,7 @@ export function FurretFooter() {
             />
             <Button
               type="submit"
-              variant="primary"
+              variant="accent"
               size="sm"
               disabled={subscribe.isPending}
             >

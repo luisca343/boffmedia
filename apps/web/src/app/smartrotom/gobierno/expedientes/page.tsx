@@ -32,14 +32,14 @@ export default function ExpedientesPage() {
         title={t("expedientes.casosAbiertos")}
         sub={t("expedientes.casosAbiertosSub")}
         right={
-          <Button icon="plus" onClick={() => setShowNew(true)}>
+          <Button variant="accent" icon="plus" onClick={() => setShowNew(true)}>
             {t("expedientes.openExpediente")}
           </Button>
         }
       />
 
       {data && data.total > items.length && (
-        <p className="mb-3 font-gt-mono text-[0.65625rem] text-gt-ink-400">
+        <p className="mb-3 font-gt-mono text-[0.6875rem] text-gt-ink-400">
           {t("expedientes.mostrando", { shown: items.length, total: data.total })}
         </p>
       )}

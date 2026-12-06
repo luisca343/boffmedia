@@ -49,7 +49,7 @@ export default function FurretTodayHome() {
     <div>
       <CoverHero cover={cover} contents={published.slice(0, 4)} />
 
-      <Marquee items={ticker} tone="yellow" label={t("tickerLabel")} />
+      <Marquee items={ticker} variant="yellow" label={t("tickerLabel")} />
 
       {published.length > 0 ? (
         <section className="ft-wrap-wide px-6 pb-6 pt-14">

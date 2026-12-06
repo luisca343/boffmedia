@@ -12,7 +12,7 @@ import { TypeChip } from "./TypeChip"
 // and returns focus to the trigger. Picking the selected type again clears it.
 
 const COLS = 3
-const ring = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--pk-accent-ui,#fb923c)]"
+const TRIGGER_SIZE = { sm: "h-8", md: "h-9", lg: "h-11" } as const
 
 export function TypeFilter({
   value,
@@ -21,6 +21,8 @@ export function TypeFilter({
   anyLabel,
   types = ALL_TYPES,
   align = "start",
+  size = "md",
+  disabled = false,
   className,
 }: {
   /** Lower-case type key, or null for "any type". */
@@ -34,6 +36,9 @@ export function TypeFilter({
   types?: readonly string[]
   /** Which trigger edge the list lines up with; "end" for triggers at the right of a toolbar. */
   align?: "start" | "end"
+  /** Trigger height: sm 32, md 36, lg 44. */
+  size?: "sm" | "md" | "lg"
+  disabled?: boolean
   className?: string
 }) {
   const [open, setOpen] = useState(false)
@@ -123,9 +128,10 @@ export function TypeFilter({
         aria-expanded={open}
         aria-controls={open ? listId : undefined}
         aria-label={value ? undefined : label}
+        disabled={disabled}
         onClick={() => (open ? close(false) : openList())}
         onKeyDown={onTriggerKey}
-        className={`flex h-9 items-center gap-2 rounded-lg pl-2 pr-2 text-[0.8125rem] font-medium transition-colors ${ring} ${
+        className={`flex ${TRIGGER_SIZE[size]} items-center gap-2 rounded-lg pl-2 pr-2 text-[0.8125rem] font-medium transition-colors disabled:pointer-events-none disabled:opacity-50 ${
           value || open
             ? "bg-white/[0.05] text-pk-surface-50 shadow-[inset_0_0_0_1px_var(--pk-accent-ui,#fb923c)]"
             : "bg-white/[0.03] text-pk-surface-300 shadow-[inset_0_0_0_1px_rgba(255,255,255,.08)] hover:text-pk-surface-50"
@@ -148,7 +154,7 @@ export function TypeFilter({
           role="listbox"
           aria-label={label}
           onKeyDown={onListKey}
-          className={`absolute top-[calc(100%+6px)] z-30 grid w-[17.5rem] grid-cols-3 gap-1 rounded-xl bg-[#0c1321] p-1.5 shadow-[inset_0_0_0_1px_rgba(255,255,255,.09),0_14px_32px_rgba(0,0,0,.5)] ${
+          className={`absolute top-[calc(100%+6px)] z-30 grid w-[17.5rem] grid-cols-3 gap-1 rounded-xl bg-pk-surface-900 p-1.5 shadow-[inset_0_0_0_1px_rgba(255,255,255,.09),0_14px_32px_rgba(0,0,0,.5)] ${
             align === "end" ? "right-0" : "left-0"
           }`}
         >
@@ -165,7 +171,7 @@ export function TypeFilter({
                 tabIndex={i === active ? 0 : -1}
                 onClick={() => pick(type)}
                 onMouseMove={() => i !== active && setActive(i)}
-                className={`flex h-8 cursor-pointer items-center rounded-md px-1.5 outline-none transition-colors focus-visible:bg-white/[0.08] focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-white/70 ${
+                className={`flex h-8 cursor-pointer items-center rounded-md px-1.5 transition-colors focus-visible:bg-white/[0.08] focus-visible:-outline-offset-2 ${
                   type === null ? "col-span-3 text-[0.8125rem] text-pk-surface-200" : ""
                 } ${selected ? "bg-white/[0.06] shadow-[inset_0_0_0_1px_var(--pk-accent-ui,#fb923c)]" : "hover:bg-white/[0.05]"}`}
               >

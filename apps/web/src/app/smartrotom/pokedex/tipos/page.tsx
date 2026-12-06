@@ -5,10 +5,10 @@ import { useTranslations } from "next-intl"
 import { ScaleIcon, TableIcon } from "@boffmedia/ui"
 import { ScreenShell } from "../_components/ScreenShell"
 import { PageHead } from "../_components/PageHead"
-import { TypeChip } from "../_components/ui"
+import { Segmented, TypeChip } from "../_components/ui"
 import { TYPE_LABEL_KEYS } from "../_utils/typeColors"
 import { parseTypes } from "./_utils/effectiveness"
-import { FOCUS, TypePicker } from "./_components/TypePicker"
+import { TypePicker } from "./_components/TypePicker"
 import TypeAnalysis from "./_components/TypeAnalysis"
 import { TypingPokemon } from "./_components/TypingPokemon"
 import FullTypeChart from "./_components/FullTypeChart"
@@ -62,12 +62,6 @@ function Tipos() {
   }, [view])
 
   const typing = types.map((tp) => t(TYPE_LABEL_KEYS[tp])).join(" / ")
-  const tab = (v: View) =>
-    `inline-flex items-center gap-2 rounded-[7px] px-3.5 py-2 text-[0.8125rem] font-medium transition-colors ${FOCUS} ${
-      view === v
-        ? "bg-pk-primary-400/[0.14] text-pk-primary-200 shadow-[inset_0_0_0_1px_rgba(249,115,22,0.3)]"
-        : "text-pk-surface-400 hover:bg-white/[0.04] hover:text-pk-surface-100"
-    }`
 
   return (
     <>
@@ -76,16 +70,31 @@ function Tipos() {
         title={t("tipos_title")}
         desc={view === "analysis" ? t("tipos.desc") : t("tipos.chartDesc")}
         meta={
-          <div role="group" aria-label={t("tipos.viewAria")} className="flex gap-1 rounded-[10px] bg-white/[0.02] p-1 ring-1 ring-inset ring-white/[0.05]">
-            <button type="button" aria-pressed={view === "analysis"} onClick={() => setView("analysis")} className={tab("analysis")}>
-              <ScaleIcon className="h-3.5 w-3.5" />
-              {t("tipos.viewAnalysis")}
-            </button>
-            <button type="button" aria-pressed={view === "chart"} onClick={() => setView("chart")} className={tab("chart")}>
-              <TableIcon className="h-3.5 w-3.5" />
-              {t("tipos_full_chart")}
-            </button>
-          </div>
+          <Segmented
+            label={t("tipos.viewAria")}
+            value={view}
+            onChange={(v) => setView(v as View)}
+            options={[
+              {
+                value: "analysis",
+                label: (
+                  <>
+                    <ScaleIcon aria-hidden="true" className="h-3.5 w-3.5" />
+                    {t("tipos.viewAnalysis")}
+                  </>
+                ),
+              },
+              {
+                value: "chart",
+                label: (
+                  <>
+                    <TableIcon aria-hidden="true" className="h-3.5 w-3.5" />
+                    {t("tipos_full_chart")}
+                  </>
+                ),
+              },
+            ]}
+          />
         }
       />
 

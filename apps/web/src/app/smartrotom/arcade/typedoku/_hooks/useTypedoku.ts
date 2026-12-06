@@ -126,8 +126,18 @@ export function useTypedoku() {
 
   const handleKeyDown = useCallback(
     (e: KeyboardEvent) => {
+      // Only the board listens: not under a dialog, not while a control or
+      // field has focus (a grid cell is the exception), not with Alt, and Ctrl/
+      // Meta only for undo/redo.
+      const target = e.target instanceof HTMLElement ? e.target : null
+      const inGrid = target?.hasAttribute("data-sudoku-cell") ?? false
+      if (document.querySelector('[role="dialog"]')) return
+      if (!inGrid && target?.closest("input, textarea, select, button, a, [contenteditable]")) return
+      if (e.altKey) return
+      if ((e.ctrlKey || e.metaKey) && e.key !== "z" && e.key !== "y") return
       if (!selectedCell) return
       const [row, col] = selectedCell
+      if (inGrid && e.key.startsWith("Arrow")) e.preventDefault()
       switch (e.key) {
         case "ArrowUp":
           setSelectedCell([Math.max(0, row - 1), col])

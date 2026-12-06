@@ -45,11 +45,11 @@ export function MineJournal({
       <ul className="dex-mine-figures m-0 list-none p-0">
         <Figure label={t("index.unitSpecies")} value={breakdown?.species.caught} total={breakdown?.species.total} />
         <Figure label={t("index.unitForms")} value={breakdown?.forms.caught} total={breakdown?.forms.total} />
-        <Figure label={t("home.collection.statShiny")} value={breakdown?.shiny} icon={<SparklesIcon className="h-5 w-5 text-[#f0abfc]" aria-hidden="true" />} />
+        <Figure label={t("home.collection.statShiny")} value={breakdown?.shiny} icon={<SparklesIcon className="h-5 w-5 text-pk-shiny" aria-hidden="true" />} />
         <Figure
           label={t("home.streak.streakLabel", { count: streak.days })}
           value={registries ? streak.days : undefined}
-          icon={<Flame className="h-6 w-6" style={{ color: streak.days > 0 ? "var(--dx-a)" : "#677790" }} aria-hidden="true" />}
+          icon={<Flame className="h-6 w-6" style={{ color: streak.days > 0 ? "var(--dx-a)" : "#75859d" }} aria-hidden="true" />}
         />
       </ul>
 
@@ -202,7 +202,7 @@ function Milestones({ breakdown }: { breakdown: DexBreakdown | null }) {
             <span className="flex items-baseline justify-between gap-3 text-[0.8125rem]">
               <span className={m.done ? "text-pk-surface-50" : "text-pk-surface-300"}>{m.label}</span>
               {m.done ? (
-                <span className="text-xs font-semibold text-[#facc15]">{t("mine.milestoneDone")}</span>
+                <span className="text-xs font-semibold text-pk-warning">{t("mine.milestoneDone")}</span>
               ) : (
                 <span className="font-pk-mono text-xs tabular-nums text-pk-surface-300">
                   {m.value}/{m.total}

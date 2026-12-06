@@ -41,7 +41,7 @@ export function TasasTable({ tasas }: { tasas: Tasa[] }) {
                 <TD className="font-gt-display text-[0.875rem] font-bold tabular-nums text-gt-civic">
                   {money(row.collected, intlLocale)} ₽
                 </TD>
-                <TD>{row.active ? <Badge tone="ok">{t("common.activo")}</Badge> : <Badge tone="default">{t("common.inactivo")}</Badge>}</TD>
+                <TD>{row.active ? <Badge variant="ok">{t("common.activo")}</Badge> : <Badge variant="neutral">{t("common.inactivo")}</Badge>}</TD>
               </TR>
             ))
           )}

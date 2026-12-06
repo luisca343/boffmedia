@@ -4,6 +4,7 @@ import type { ReactNode } from "react"
 import { useTranslations } from "next-intl"
 import { cn } from "@/lib/utils"
 import { ModalShell } from "@/components/smartrotom/behavior/ModalShell"
+import { IconButton } from "./Button"
 import { Icon, type IconName } from "./Icon"
 import { TX_SCOPE } from "./ThemedLayer"
 
@@ -53,24 +54,20 @@ export function ModalTitle({ icon, title, onClose }: { icon: IconName; title: st
         <Icon name={icon} size={20} stroke={2.2} />
       </span>
       <h3 className="m-0 flex-1 text-lg font-extrabold text-tx-txt">{title}</h3>
-      <button
-        type="button"
-        onClick={onClose}
-        aria-label={t("close")}
-        className="grid h-[2.125rem] w-[2.125rem] shrink-0 place-items-center rounded-[10px] bg-tx-surface text-tx-txt-2 transition-all duration-150 hover:bg-tx-surface-2 hover:text-tx-txt"
-      >
+      <IconButton label={t("close")} onClick={onClose}>
         <Icon name="x" size={18} />
-      </button>
+      </IconButton>
     </div>
   )
 }
 
 /** A full-screen blocking overlay — the teleport. No dismiss: the trip is already paid. */
 export function Overlay({ children }: { children: ReactNode }) {
+  const t = useTranslations("taxi.modal")
   return (
     <ModalShell
       onClose={() => {}}
-      label="Cargando"
+      label={t("loading")}
       scope={TX_SCOPE}
       closeOnEscape={false}
       closeOnScrim={false}

@@ -2,7 +2,7 @@
 
 import { useState } from "react"
 import { useTranslations } from "next-intl"
-import { Avatar, Field, Icon, Modal, Select, Sunken, Button } from "../ui"
+import { Avatar, Button, Field, Modal, Select, Sunken } from "../ui"
 import { RANK_OPTIONS } from "./officerRoles"
 import { useCenso, useGrantRole } from "../../_hooks/queries"
 import type { Ciudadano } from "../../_types"
@@ -39,10 +39,10 @@ export function AppointModal({ onClose }: { onClose: () => void }) {
       title={t("poblacion.appointTitle")}
       footer={
         <>
-          <Button tone="ghost" onClick={onClose}>
+          <Button variant="neutral" onClick={onClose}>
             {t("common.cancel")}
           </Button>
-          <Button tone="gold" onClick={handleSubmit} disabled={!selected || !role || grant.isPending}>
+          <Button variant="gold" onClick={handleSubmit} disabled={!selected || !role || grant.isPending}>
             {t("poblacion.nombrar")}
           </Button>
         </>
@@ -50,21 +50,14 @@ export function AppointModal({ onClose }: { onClose: () => void }) {
     >
       <div className="space-y-4">
         <div>
-          <span className="mb-1.5 block font-gt-mono text-[0.59375rem] font-bold uppercase tracking-[.14em] text-gt-ink-400">
+          <span className="mb-1.5 block font-gt-mono text-[0.6875rem] font-bold uppercase tracking-[.14em] text-gt-ink-400">
             {t("poblacion.ciudadano")}
           </span>
           {selected ? (
             <Sunken className="flex items-center gap-2.5 px-3 py-2">
               <Avatar user={selected.username} size={28} />
               <span className="flex-1 text-[0.8125rem] font-semibold text-gt-ink-900">{selected.username}</span>
-              <button
-                type="button"
-                onClick={() => setSelected(null)}
-                aria-label={t("poblacion.cambiarCiudadano")}
-                className="rounded-gt-sm p-1 text-gt-ink-400 hover:bg-gt-paper-3 hover:text-gt-ink-900"
-              >
-                <Icon name="x" size={14} />
-              </button>
+              <Button variant="ghost" size="sm" iconOnly icon="x" onClick={() => setSelected(null)} aria-label={t("poblacion.cambiarCiudadano")} />
             </Sunken>
           ) : (
             <>

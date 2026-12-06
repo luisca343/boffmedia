@@ -23,8 +23,17 @@ export const FT_ACCENTS: readonly FtAccent[] = [
   "lime",
 ] as const;
 
-/** Tones a pill can take, including the two non-accent ones. */
-export type FtTone = FtAccent | "ink" | "paper";
+/** Pill variants: meaning values, the six identity accents, and ink / paper. */
+export type FtTone =
+  | FtAccent
+  | "ink"
+  | "paper"
+  | "accent"
+  | "ok"
+  | "warn"
+  | "bad"
+  | "info"
+  | "neutral";
 
 export const ACCENT_BG: Record<FtAccent, string> = {
   pink: "bg-ft-pink",
@@ -46,10 +55,10 @@ export const ACCENT_BG_SOFT: Record<FtAccent, string> = {
 };
 
 export const ACCENT_TEXT: Record<FtAccent, string> = {
-  pink: "text-ft-pink",
+  pink: "text-ft-pink-ink",
   cyan: "text-ft-cyan",
   yellow: "text-ft-yellow",
-  purple: "text-ft-purple",
+  purple: "text-ft-purple-ink",
   orange: "text-ft-orange",
   lime: "text-ft-lime",
 };
@@ -64,12 +73,12 @@ export const ACCENT_BORDER: Record<FtAccent, string> = {
 };
 
 /**
- * Ink or white on top of each accent. Pink and purple are dark enough to carry
- * white; the other four would fail contrast with it, so they take ink.
+ * Label colour on top of each accent fill. All six take ink: white on pink is
+ * 3.5:1 and on purple 4.2:1, ink is 5.6:1 and 4.6:1.
  */
 export const ACCENT_ON: Record<FtAccent, string> = {
-  pink: "text-white",
-  purple: "text-white",
+  pink: "text-ft-ink",
+  purple: "text-ft-ink",
   cyan: "text-ft-ink",
   yellow: "text-ft-ink",
   orange: "text-ft-ink",
@@ -87,6 +96,9 @@ export const ACCENT_HEX: Record<FtAccent, string> = {
 };
 
 export const FT_INK = "#0b0b0f";
+
+/** The card / bubble white (same as Tailwind bg-white). */
+export const FT_WHITE = "#ffffff";
 
 /**
  * The comic-burst / hero-art palette: a base, the wash that pools in the

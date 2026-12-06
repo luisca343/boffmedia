@@ -2,7 +2,6 @@
 
 import { useMemo } from "react"
 import { useTranslations } from "next-intl"
-import Link from "next/link"
 import { Bar, Button, Empty, PageHead, Skeleton, Stat } from "../_components/ui"
 import { useEventos } from "../_hooks/queries"
 import { GOBIERNO_ROOT } from "../_utils/nav"
@@ -34,11 +33,9 @@ export default function EventosPage() {
         title={t("nav.eventos")}
         sub={t("eventos.listSub")}
         right={
-          <Link href={`${GOBIERNO_ROOT}/eventos/crear`}>
-            <Button icon="plus" tone="gold">
-              {t("eventos.convocarEvento")}
-            </Button>
-          </Link>
+          <Button href={`${GOBIERNO_ROOT}/eventos/crear`} icon="plus" variant="gold">
+            {t("eventos.convocarEvento")}
+          </Button>
         }
       />
 
@@ -57,16 +54,16 @@ export default function EventosPage() {
               label={t("eventos.statActivos")}
               value={activos.length}
               icon="star"
-              tone="gold"
+              variant="gold"
               sub={t("eventos.statActivosSub")}
             />
-            <Stat label={t("eventos.statRetos")} value={retos} icon="building" tone="urbanismo" />
-            <Stat label={t("eventos.statCacerias")} value={cacerias} icon="crosshair" tone="civic" />
+            <Stat label={t("eventos.statRetos")} value={retos} icon="building" variant="urbanismo" />
+            <Stat label={t("eventos.statCacerias")} value={cacerias} icon="crosshair" variant="civic" />
             <Stat
               label={t("eventos.capturasRegistradas")}
               value={capturas}
               icon="crosshair"
-              tone="seguridad"
+              variant="seguridad"
               sub={t("eventos.statCapturasSub")}
             />
           </div>

@@ -15,22 +15,18 @@ export function TopNav({ activeTitle, onMenu, onSearch, onGraph, onTemplates }: 
   const t = useTranslations("notas");
   return (
     <header className="z-40 flex h-12 flex-none items-center gap-1 border-b border-nt-border bg-nt-bg-2 px-2.5">
-      <button
-        onClick={onMenu}
-        aria-label={t("nav.menu")}
-        className="inline-flex h-8 min-w-8 items-center justify-center rounded-nt-sm text-nt-fg-muted hover:bg-nt-hover-strong hover:text-nt-fg md:hidden"
-      >
+      <IconButton onClick={onMenu} aria-label={t("nav.menu")} className="md:hidden">
         <Icon name="menu" size={18} />
-      </button>
+      </IconButton>
 
       <div className="flex select-none items-center gap-2.5 pl-1 pr-2">
-        <span className="grid h-[1.625rem] w-[1.625rem] place-items-center rounded-nt-md bg-gradient-to-br from-nt-400 to-nt-600 text-white shadow-[0_0_14px_rgb(var(--nt-accent)/.45)]">
+        <span className="grid h-[1.625rem] w-[1.625rem] place-items-center rounded-nt-md bg-gradient-to-br from-nt-400 to-nt-600 text-nt-on-accent shadow-[0_0_14px_rgb(var(--nt-accent)/.45)]">
           <Icon name="zap" size={15} />
         </span>
         <span className="font-nt-display text-[0.875rem] font-bold tracking-[.02em] text-nt-fg">
           Smart<b className="text-nt-accent-fg">Rotom</b>
         </span>
-        <span className="rounded bg-nt-accent/15 px-[0.3125rem] py-0.5 font-nt-display text-[0.53125rem] font-bold tracking-[.1em] text-nt-accent-fg">
+        <span aria-hidden="true" className="rounded bg-nt-accent/15 px-[0.3125rem] py-0.5 font-nt-display text-[0.6875rem] font-bold tracking-[.1em] text-nt-accent-fg">
           NOTAS
         </span>
       </div>
@@ -51,7 +47,8 @@ export function TopNav({ activeTitle, onMenu, onSearch, onGraph, onTemplates }: 
 
       <button
         onClick={onSearch}
-        className="flex h-8 min-w-0 items-center gap-2 rounded-nt-md border border-nt-border bg-nt-hover px-2.5 text-[0.8125rem] text-nt-fg-subtle transition-colors hover:border-nt-border-2 hover:text-nt-fg-muted sm:min-w-[12.5rem]"
+        aria-label={t("common.search")}
+        className="flex h-9 min-w-0 items-center gap-2 rounded-nt-md border border-nt-border bg-nt-hover px-2.5 text-[0.8125rem] text-nt-fg-subtle transition-colors hover:border-nt-border-2 hover:text-nt-fg-muted sm:min-w-[12.5rem]"
       >
         <Icon name="search" size={14} />
         <span className="max-sm:hidden">{t("common.search")}…</span>

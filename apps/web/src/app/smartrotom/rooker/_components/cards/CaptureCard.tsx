@@ -66,11 +66,11 @@ export function CaptureCard({ data }: { data: RookerCapture }) {
 
         <div className="min-w-0 flex-1">
           <div className="mb-1 flex flex-wrap items-center gap-1.5">
-            <Pill className="border border-rk-accent/30 bg-rk-accent/15 text-rk-accent">
+            <Pill variant="accent">
               <Icon name="plus" size={10} /> {t("card.capture.badge")}
             </Pill>
             {data.shiny && (
-              <Pill className="border border-rk-shiny/45 bg-rk-shiny/20 text-rk-shiny">{t("card.capture.shinyBadge")}</Pill>
+              <Pill variant="info">{t("card.capture.shinyBadge")}</Pill>
             )}
           </div>
 

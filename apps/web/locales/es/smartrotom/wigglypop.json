@@ -196,6 +196,7 @@
         "catalogLabel": "Catálogo de objetos",
         "searchPlaceholder": "Buscar objeto…",
         "searchAria": "Buscar objeto",
+        "noCatalog": "Sin catálogo",
         "disclaimer": "Los objetos no se verifican contra tu mochila — el servidor de juego aún no permite leerla. Declara sólo lo que tengas: al confirmarse la venta, el objeto se entrega de verdad al comprador.",
         "noMatchTitle": "Ningún objeto coincide",
         "noMatchBody": "Prueba con otro nombre.",

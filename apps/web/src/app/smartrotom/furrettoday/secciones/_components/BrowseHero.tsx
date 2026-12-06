@@ -28,13 +28,13 @@ export function BrowseHero({
 }) {
   const t = useTranslations("furrettoday.browseHero");
   return (
-    <section className="border-ft relative overflow-hidden border-x-0 border-t-0 border-b-ft-ink bg-ft-pink text-white">
+    <section className="border-ft relative overflow-hidden border-x-0 border-t-0 border-b-ft-ink bg-ft-pink text-ft-ink">
       <div
         className="ft-halftone-light absolute inset-0 opacity-20"
         aria-hidden="true"
       />
       <div className="relative mx-auto max-w-[87.5rem] px-6 py-14">
-        <Eyebrow className="text-ft-yellow">{t("eyebrow")}</Eyebrow>
+        <Eyebrow className="text-ft-ink">{t("eyebrow")}</Eyebrow>
         <h1
           className="font-ft-display mt-2 mb-3 text-[clamp(3.5rem,9vw,8rem)] leading-[0.9]"
           style={{ textShadow: `6px 6px 0 ${FT_INK}` }}
@@ -43,7 +43,7 @@ export function BrowseHero({
           <span className="inline-block -rotate-3">{t("titleTilt")}</span>{" "}
           {t("titleEnd")}
         </h1>
-        <p className="font-ft-deck max-w-[45rem] text-[1.375rem] italic text-[#fffbe8]">
+        <p className="font-ft-deck max-w-[45rem] text-[1.375rem] italic text-ft-ink">
           {t("description")}
         </p>
 
@@ -56,7 +56,7 @@ export function BrowseHero({
             onChange={(e) => onQueryChange(e.target.value)}
             placeholder={t("searchPh")}
             aria-label={t("searchAria")}
-            className="flex-1 py-4 text-lg"
+            size="lg" className="flex-1 text-lg"
           />
           <Button type="submit" variant="ink" size="lg">
             {t("submit")}

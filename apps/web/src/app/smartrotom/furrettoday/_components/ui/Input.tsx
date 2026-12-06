@@ -1,25 +1,50 @@
 import { forwardRef } from "react";
 
+/**
+ * Furret field grammar: size sm|md|lg at 40/48/56. Focus is drawn by the
+ * `.ft-app :focus-visible` rule; the border turns pink on top of it.
+ */
+type Size = "sm" | "md" | "lg";
+
+const SIZE: Record<Size, string> = {
+  sm: "h-10 px-3.5 text-sm",
+  md: "h-12 px-4 text-[0.9375rem]",
+  lg: "h-14 px-5 text-base",
+};
+
+const AREA_SIZE: Record<Size, string> = {
+  sm: "min-h-10 px-3.5 py-2 text-sm",
+  md: "min-h-12 px-4 py-3 text-[0.9375rem]",
+  lg: "min-h-14 px-5 py-3.5 text-base",
+};
+
 const BASE =
-  "font-ft-ui border-ft w-full min-w-0 rounded-ft-pill border-ft-ink bg-white px-4 py-3 text-[0.9375rem] " +
-  "shadow-ft-pop-sm placeholder:text-ft-ink/45 focus:border-ft-pink focus:outline-none";
+  "font-ft-ui border-ft w-full min-w-0 rounded-ft-pill border-ft-ink bg-white " +
+  "shadow-ft-pop-sm placeholder:text-ft-placeholder focus:border-ft-pink " +
+  "disabled:cursor-not-allowed disabled:opacity-50";
 
 export const Input = forwardRef<
   HTMLInputElement,
-  React.InputHTMLAttributes<HTMLInputElement>
->(function Input({ className, ...props }, ref) {
-  return <input ref={ref} className={`${BASE} ${className ?? ""}`} {...props} />;
+  Omit<React.InputHTMLAttributes<HTMLInputElement>, "size"> & { size?: Size }
+>(function Input({ size = "md", className, ...props }, ref) {
+  return (
+    <input
+      ref={ref}
+      className={`${BASE} ${SIZE[size]} ${className ?? ""}`}
+      {...props}
+    />
+  );
 });
 
 export const Textarea = forwardRef<
   HTMLTextAreaElement,
-  React.TextareaHTMLAttributes<HTMLTextAreaElement>
->(function Textarea({ className, ...props }, ref) {
+  React.TextareaHTMLAttributes<HTMLTextAreaElement> & { size?: Size }
+>(function Textarea({ size = "md", className, ...props }, ref) {
   return (
     <textarea
       ref={ref}
       // A pill radius on a multi-line box clips the first and last lines.
-      className={`${BASE} resize-y rounded-ft ${className ?? ""}`}
+      className={`${BASE} ${AREA_SIZE[size]} resize-y rounded-ft ${className ?? ""}`}
       {...props}
     />
   );
@@ -27,12 +52,12 @@ export const Textarea = forwardRef<
 
 export const Select = forwardRef<
   HTMLSelectElement,
-  React.SelectHTMLAttributes<HTMLSelectElement>
->(function Select({ className, children, ...props }, ref) {
+  Omit<React.SelectHTMLAttributes<HTMLSelectElement>, "size"> & { size?: Size }
+>(function Select({ size = "md", className, children, ...props }, ref) {
   return (
     <select
       ref={ref}
-      className={`${BASE} cursor-pointer font-bold ${className ?? ""}`}
+      className={`${BASE} ${SIZE[size]} cursor-pointer font-bold ${className ?? ""}`}
       {...props}
     >
       {children}
@@ -42,7 +67,7 @@ export const Select = forwardRef<
 
 /**
  * The boxier field used inside the editor's meta grid, where a row of eight
- * pill-shaped inputs would read as a pile of lozenges.
+ * pill-shaped inputs would read as a pile of lozenges. Always the sm height.
  */
 export const MetaInput = forwardRef<
   HTMLInputElement,
@@ -52,8 +77,9 @@ export const MetaInput = forwardRef<
     <input
       ref={ref}
       className={[
-        "font-ft-ui w-full rounded-ft-md border-ft-hair border-ft-ink bg-white",
-        "px-3 py-2 text-sm placeholder:text-ft-ink/40 focus:border-ft-pink focus:outline-none",
+        "font-ft-ui h-10 w-full rounded-ft-md border-ft-hair border-ft-ink bg-white",
+        "px-3 text-sm placeholder:text-ft-placeholder focus:border-ft-pink",
+        "disabled:cursor-not-allowed disabled:opacity-50",
         className ?? "",
       ].join(" ")}
       {...props}

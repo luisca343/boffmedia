@@ -50,7 +50,7 @@ export function IssueArchive() {
                 {longDateOf(new Date(issue.publishedAt), locale)}
               </Meta>
             </div>
-            <Meta className="shrink-0 text-ft-pink">
+            <Meta className="shrink-0 text-ft-pink-ink">
               {t("articles", { count: issue.articles })}
             </Meta>
           </CardFlat>

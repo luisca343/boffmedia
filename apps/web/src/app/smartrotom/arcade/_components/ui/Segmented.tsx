@@ -5,6 +5,8 @@ import { cn } from "@/lib/utils"
 export interface SegmentedOption<T extends string> {
   value: T
   label: string
+  /** Data-hue active skin (rarity colours). Replaces the default cyan active classes. */
+  activeClassName?: string
 }
 
 export interface SegmentedProps<T extends string> {
@@ -12,14 +14,21 @@ export interface SegmentedProps<T extends string> {
   value: T
   onChange: (value: T) => void
   label: string
+  disabled?: boolean
+  /** Track heights 32 / 40. */
+  size?: "sm" | "md"
 }
 
-export function Segmented<T extends string>({ options, value, onChange, label }: SegmentedProps<T>) {
+export function Segmented<T extends string>({ options, value, onChange, label, disabled, size = "md" }: SegmentedProps<T>) {
   return (
     <div
       role="radiogroup"
       aria-label={label}
-      className="inline-flex gap-0.5 rounded-lg border border-white/[.08] bg-black/40 p-0.5"
+      aria-disabled={disabled || undefined}
+      className={cn(
+        "inline-flex max-w-full flex-wrap gap-0.5 rounded-lg border border-white/[.08] bg-black/40 p-0.5",
+        disabled && "pointer-events-none opacity-50",
+      )}
     >
       {options.map((o) => {
         const active = o.value === value
@@ -29,11 +38,13 @@ export function Segmented<T extends string>({ options, value, onChange, label }:
             type="button"
             role="radio"
             aria-checked={active}
+            disabled={disabled}
             onClick={() => onChange(o.value)}
             className={cn(
-              "ar-lift rounded-md border px-3 py-1.5 font-ar text-[0.6875rem] font-semibold uppercase tracking-[0.08em]",
+              size === "sm" ? "h-[1.625rem]" : "h-[2.125rem]",
+              "ar-lift rounded-md border px-3 font-ar text-[0.6875rem] font-semibold uppercase tracking-[0.08em]",
               active
-                ? "border-ar-cyan/40 bg-ar-cyan/[.18] text-ar-cyan"
+                ? (o.activeClassName ?? "border-ar-cyan/40 bg-ar-cyan/[.18] text-ar-cyan")
                 : "border-transparent text-ar-ink-dim hover:text-ar-ink",
             )}
           >

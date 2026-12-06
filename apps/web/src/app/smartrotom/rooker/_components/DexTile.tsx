@@ -33,7 +33,7 @@ export function DexTile({
   const t = useTranslations("rooker")
   return (
     <div
-      title={caught ? name : "???"}
+      title={caught ? name : t("dexTile.notCaught")}
       className={cn(
         "relative grid aspect-square place-items-center overflow-hidden rounded-rk-md border p-1",
         shiny ? "border-rk-shiny/45" : "border-rk-line",

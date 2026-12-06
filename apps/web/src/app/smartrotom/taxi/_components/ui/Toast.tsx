@@ -19,10 +19,10 @@ const KIND_ICON: Record<ToastKind, IconName> = {
 // `info` wears its icon bare in the accent; the two outcome tones put it in a filled
 // disc, so a completed trip or a refused payment reads at a glance.
 const TONES: Record<ToastKind, { wrap: string; badge?: string }> = {
-  info: { wrap: "border-tx-line-2 text-tx-accent" },
-  success: { wrap: "border-tx-ok", badge: "bg-tx-ok text-[#042a1c]" },
-  warn: { wrap: "border-tx-no", badge: "bg-tx-no text-white" },
-  error: { wrap: "border-tx-no", badge: "bg-tx-no text-white" },
+  info: { wrap: "border-tx-line-2 text-tx-money" },
+  success: { wrap: "border-tx-ok", badge: "bg-tx-ok text-tx-toast-ink" },
+  warn: { wrap: "border-tx-warn", badge: "bg-tx-warn text-tx-toast-ink" },
+  error: { wrap: "border-tx-bad", badge: "bg-tx-bad text-tx-toast-ink" },
 }
 
 /** Mount once, at the app root. Portaled, so it carries its own themed layer. */

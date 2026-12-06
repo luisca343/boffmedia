@@ -48,6 +48,7 @@ export function ArticleFooter({ article }: { article: FtArticle }) {
         </div>
         <div className="flex shrink-0 gap-2">
           <Button
+            variant="neutral"
             onClick={() => clap.mutate()}
             disabled={clap.isPending}
             aria-label={t("articleFooter.clapAria")}
@@ -55,7 +56,7 @@ export function ArticleFooter({ article }: { article: FtArticle }) {
             👏 {article.claps}
           </Button>
           <Button
-            variant="primary"
+            variant="accent"
             onClick={() => setShowSubscribe((v) => !v)}
           >
             {t("articleFooter.subscribe")}

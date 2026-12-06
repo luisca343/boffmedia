@@ -32,6 +32,38 @@ const TYPE_INK: Record<string, string> = {
   volador: "#a890f0",
 }
 
+/**
+ * Label ink per type, picked by WCAG contrast against the fill above: white where it
+ * clears 4.5, the desk's near-black (#190f08) everywhere else. Ratios, white / dark:
+ * normal 2.5/7.7 roca 2.6/7.3 planta 2.1/9.1 agua 3.1/6.1 fuego 2.7/7.0 electrico 1.5/12.6
+ * veneno 5.6/3.4 psiquico 3.1/6.1 bicho 2.2/8.6 hielo 1.6/11.8 dragon 5.8/3.2
+ * siniestro 6.6/2.9 hada 2.2/8.8 lucha 5.7/3.3 acero 1.9/9.7 fantasma 5.9/3.2
+ * tierra 1.8/10.7 volador 2.7/7.1 unknown 4.0/4.7. Every pick is 4.5 or better.
+ */
+const WHITE = "#ffffff"
+const DARK = "#190f08"
+const TYPE_TEXT: Record<string, string> = {
+  normal: DARK,
+  roca: DARK,
+  planta: DARK,
+  agua: DARK,
+  fuego: DARK,
+  electrico: DARK,
+  veneno: WHITE,
+  psiquico: DARK,
+  bicho: DARK,
+  hielo: DARK,
+  dragon: WHITE,
+  siniestro: WHITE,
+  hada: DARK,
+  lucha: WHITE,
+  acero: DARK,
+  fantasma: WHITE,
+  tierra: DARK,
+  volador: DARK,
+}
+const UNKNOWN_TEXT = DARK
+
 /** Unknown type: the faint ink, so an unmapped name still reads as a pill and not as void. */
 const UNKNOWN = "#8a7d68"
 
@@ -46,9 +78,9 @@ function key(type: string): string {
 export function TypePill({ type, className }: { type: string; className?: string }) {
   return (
     <span
-      style={{ background: TYPE_INK[key(type)] ?? UNKNOWN }}
+      style={{ background: TYPE_INK[key(type)] ?? UNKNOWN, color: TYPE_TEXT[key(type)] ?? UNKNOWN_TEXT }}
       className={cn(
-        "inline-block rounded-[10px] px-[0.4375rem] py-[2px] text-[0.5625rem] font-bold uppercase tracking-[.08em] text-white",
+        "inline-block rounded-[10px] px-[0.4375rem] py-[2px] text-[0.6875rem] font-bold uppercase tracking-[.08em]",
         className,
       )}
     >

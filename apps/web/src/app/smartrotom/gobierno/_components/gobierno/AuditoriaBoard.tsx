@@ -1,12 +1,12 @@
 "use client"
 
+import { PlayerLink } from "../seguridad/PlayerLink"
 import { useState } from "react"
 import { useTranslations } from "next-intl"
-import { Avatar, Badge, Button, Empty, Field, PageHead, Select, Table, TBody, TD, TH, THead, TR, TableSkeleton } from "../ui"
-import { FilterTabs } from "../poblacion/FilterTabs"
+import { Avatar, Badge, Button, Empty, Field, PageHead, Segmented, Select, Table, TBody, TD, TH, THead, TR, TableSkeleton } from "../ui"
+
 import { Pager } from "../poblacion/Pager"
 import { useAuditoria, useOficiales } from "../../_hooks/queries"
-import { useGobiernoUi } from "../../_stores/useGobiernoUi"
 import { DEPARTMENTS, type Department, type Tone } from "../../_utils/tones"
 import { fmtDateTime } from "../../_utils/format"
 import { useFormat } from "@boffmedia/ui/useFormat"
@@ -26,7 +26,6 @@ export function AuditoriaBoard() {
   const [dateTo, setDateTo] = useState("")
   const [page, setPage] = useState(1)
 
-  const openDossier = useGobiernoUi((s) => s.openDossier)
   const { data: oficiales } = useOficiales()
 
   const { data, isLoading } = useAuditoria({
@@ -71,15 +70,15 @@ export function AuditoriaBoard() {
         title={t("auditoria.title")}
         sub={t("auditoria.sub")}
         right={
-          <Button tone="ghost" icon="download" onClick={handleExport} disabled={items.length === 0}>
+          <Button variant="neutral" icon="download" onClick={handleExport} disabled={items.length === 0}>
             {t("common.export")}
           </Button>
         }
       />
 
       <div className="mb-4 flex flex-wrap items-end gap-3">
-        <FilterTabs
-          tone="gold"
+        <Segmented
+          variant="gold"
           value={dep}
           onChange={setFilter(setDep)}
           options={[
@@ -131,24 +130,27 @@ export function AuditoriaBoard() {
                       {fmtDateTime(a.createdAt, intlLocale)}
                     </TD>
                     <TD>
-                      <button
-                        type="button"
-                        onClick={() => a.actor && openDossier(a.actor.uuid)}
-                        disabled={!a.actor}
-                        className="flex items-center gap-2 font-semibold text-gt-ink-900 disabled:cursor-default"
-                      >
-                        <Avatar user={a.actor?.username} size={24} />
-                        {a.actor?.username ?? t("auditoria.sistema")}
-                      </button>
+                      <PlayerLink
+                        player={a.actor}
+                        size={24}
+                        className="gap-2"
+                        nameClassName="font-semibold text-gt-ink-900"
+                        fallback={
+                          <span className="flex items-center gap-2 font-semibold text-gt-ink-900">
+                            <Avatar user={undefined} size={24} />
+                            {t("auditoria.sistema")}
+                          </span>
+                        }
+                      />
                     </TD>
                     <TD>
-                      <span className="font-gt-mono text-[0.625rem] font-bold uppercase tracking-[.08em] text-gt-ink-600">
+                      <span className="font-gt-mono text-[0.6875rem] font-bold uppercase tracking-[.08em] text-gt-ink-600">
                         {a.action}
                       </span>
                     </TD>
                     <TD className="text-[0.78125rem]">{a.target}</TD>
                     <TD>
-                      <Badge tone={meta?.tone ?? "default"}>{meta ? t(meta.labelKey) : a.dep}</Badge>
+                      <Badge variant={meta?.tone ?? "neutral"}>{meta ? t(meta.labelKey) : a.dep}</Badge>
                     </TD>
                   </TR>
                 )

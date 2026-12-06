@@ -1,4 +1,4 @@
-export { Button, type ButtonProps } from "./Button"
+export { Button, buttonClasses, type ButtonProps } from "./Button"
 export { Chip, CornerBadge, RarityBadge } from "./Chip"
 export { Checkbox, Input, PriceInput, Range, Select, Textarea, Toggle } from "./Field"
 export { Icon, type IconName, type IconProps } from "./Icon"

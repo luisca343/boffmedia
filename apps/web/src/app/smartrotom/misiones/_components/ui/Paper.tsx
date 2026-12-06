@@ -33,7 +33,7 @@ export function Label({ children, className }: { children: ReactNode; className?
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1.5 font-ms-uppercase text-[0.625rem] uppercase tracking-[.16em] text-ms-ink-3",
+        "inline-flex items-center gap-1.5 font-ms-uppercase text-[0.6875rem] uppercase tracking-[.16em] text-ms-ink-3",
         className,
       )}
     >
@@ -42,8 +42,18 @@ export function Label({ children, className }: { children: ReactNode; className?
   )
 }
 
-/** Ink-on-paper progress. `gold` is used where the figure is an achievement. */
-export function Bar({ value, max = 100, gold = false, className }: { value: number; max?: number; gold?: boolean; className?: string }) {
+/** Ink-on-paper progress. `accent` (gold) is used where the figure is an achievement. */
+export function Bar({
+  value,
+  max = 100,
+  variant = "neutral",
+  className,
+}: {
+  value: number
+  max?: number
+  variant?: "neutral" | "accent"
+  className?: string
+}) {
   const pct = max > 0 ? Math.min(100, Math.max(0, (value / max) * 100)) : 0
   return (
     <div
@@ -56,7 +66,7 @@ export function Bar({ value, max = 100, gold = false, className }: { value: numb
       <span
         className={cn(
           "block h-full transition-[width] duration-500",
-          gold ? "bg-gradient-to-r from-ms-gold-3 to-ms-gold-2" : "bg-gradient-to-r from-ms-ink-2 to-ms-ink-1",
+          variant === "accent" ? "bg-gradient-to-r from-ms-gold-3 to-ms-gold-2" : "bg-gradient-to-r from-ms-ink-2 to-ms-ink-1",
         )}
         style={{ width: `${pct}%` }}
       />

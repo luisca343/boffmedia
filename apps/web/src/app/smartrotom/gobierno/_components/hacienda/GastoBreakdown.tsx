@@ -50,7 +50,7 @@ export function GastoBreakdown({ gastos }: { gastos: Tesoreria["gastos"] }) {
               <div className="mb-1 flex items-start justify-between gap-2">
                 <div className="min-w-0">
                   <div className="truncate text-[0.78125rem] text-gt-ink-700">{g.concept}</div>
-                  <div className="font-gt-mono text-[0.5625rem] uppercase tracking-[.08em] text-gt-ink-400">
+                  <div className="font-gt-mono text-[0.6875rem] uppercase tracking-[.08em] text-gt-ink-400">
                     {labelKey ? t(labelKey) : label}
                   </div>
                 </div>

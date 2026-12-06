@@ -26,19 +26,28 @@ import { Modal } from "./ui"
  * `ssr: false` because the player is a client-only surface (it owns a worker
  * and canvas state); there is nothing meaningful to render on the server.
  */
+function ReplayLoading() {
+  const t = useTranslations("pasaporte")
+  return (
+    <div
+      className="grid h-[min(80dvh,44rem)] place-items-center"
+      role="status"
+      aria-live="polite"
+      aria-label={t("replayModal.loading")}
+    >
+      <span
+        aria-hidden="true"
+        className="h-8 w-8 animate-spin rounded-full border-2 border-current border-t-transparent opacity-60"
+      />
+    </div>
+  )
+}
+
 const Game = dynamic(
   () => import("@boffmedia/tools-battlesim").then((m) => m.Game),
   {
     ssr: false,
-    loading: () => (
-      <div
-        className="grid h-[min(80dvh,44rem)] place-items-center"
-        role="status"
-        aria-live="polite"
-      >
-        <span className="h-8 w-8 animate-spin rounded-full border-2 border-current border-t-transparent opacity-60" />
-      </div>
-    ),
+    loading: () => <ReplayLoading />,
   },
 )
 

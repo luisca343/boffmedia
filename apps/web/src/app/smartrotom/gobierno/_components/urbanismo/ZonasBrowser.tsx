@@ -43,7 +43,7 @@ export function ZonasBrowser() {
         title={t("zonas.title")}
         sub={t("zonas.sub")}
         right={
-          <Button icon="plus" tone="gold" onClick={() => setCreating(true)}>
+          <Button icon="plus" variant="gold" onClick={() => setCreating(true)}>
             {t("zonas.nuevaZona")}
           </Button>
         }
@@ -82,6 +82,7 @@ export function ZonasBrowser() {
                     key={tn}
                     type="button"
                     onClick={() => setSelectedTown(tn)}
+                    aria-pressed={on}
                     className={`mb-0.5 block w-full rounded-gt-sm border px-[0.6875rem] py-[0.5625rem] text-left transition-colors ${
                       on ? "border-gt-dep-urbanismo/40 bg-gt-dep-urbanismo/10" : "border-transparent hover:bg-gt-paper-1"
                     }`}
@@ -93,12 +94,12 @@ export function ZonasBrowser() {
                         {townName(tn)}
                       </span>
                       <span
-                        className={`flex-none font-gt-mono text-[0.65625rem] font-bold tabular-nums ${on ? "text-gt-dep-urbanismo" : "text-gt-ink-400"}`}
+                        className={`flex-none font-gt-mono text-[0.6875rem] font-bold tabular-nums ${on ? "text-gt-urbanismo-ink" : "text-gt-ink-400"}`}
                       >
                         {occ}/{tot}
                       </span>
                     </div>
-                    <div className="mt-0.5 font-gt-mono text-[0.625rem] text-gt-ink-400">
+                    <div className="mt-0.5 font-gt-mono text-[0.6875rem] text-gt-ink-400">
                       {t("zonas.sectores", { count: subs.length })}
                     </div>
                   </button>
@@ -110,7 +111,7 @@ export function ZonasBrowser() {
           <div>
             <div className="mb-3 flex items-center gap-2">
               <span className="font-gt-display text-base font-bold text-gt-ink-900">{townName(activeTown ?? "")}</span>
-              <Badge tone="urbanismo">{t("zonas.sectores", { count: townZonas.length })}</Badge>
+              <Badge variant="urbanismo">{t("zonas.sectores", { count: townZonas.length })}</Badge>
             </div>
             <div className="grid gap-3.5" style={{ gridTemplateColumns: "repeat(auto-fill,minmax(258px,1fr))" }}>
               {townZonas.map((z) => {
@@ -134,11 +135,11 @@ export function ZonasBrowser() {
                       <div className="min-w-0 flex-1">
                         <div className="font-gt-display text-[0.96875rem] font-bold leading-tight text-gt-ink-900">{z.name}</div>
                         <div className="mt-0.5 flex items-center gap-1.5">
-                          <Badge tone={k.tone}>{k.label}</Badge>
-                          <span className="font-gt-mono text-[0.59375rem] text-gt-ink-300">#{z.id}</span>
+                          <Badge variant={k.tone}>{k.label}</Badge>
+                          <span className="font-gt-mono text-[0.6875rem] text-gt-ink-400">#{z.id}</span>
                         </div>
                       </div>
-                      <Button size="sm" tone="plain" onClick={() => setEditing(z)}>
+                      <Button size="sm" variant="ghost" onClick={() => setEditing(z)}>
                         {t("zonas.editarZona")}
                       </Button>
                     </div>
@@ -147,10 +148,10 @@ export function ZonasBrowser() {
                     </p>
                     <div className="mb-3">
                       <div className="mb-1 flex items-center justify-between">
-                        <span className="font-gt-mono text-[0.53125rem] font-bold uppercase tracking-[.12em] text-gt-ink-400">
+                        <span className="font-gt-mono text-[0.6875rem] font-bold uppercase tracking-[.12em] text-gt-ink-400">
                           {t("zonas.ocupacion")}
                         </span>
-                        <span className="font-gt-mono text-[0.65625rem] font-bold tabular-nums text-gt-ink-600">
+                        <span className="font-gt-mono text-[0.6875rem] font-bold tabular-nums text-gt-ink-600">
                           {occ}/{total}
                         </span>
                       </div>
@@ -171,7 +172,7 @@ export function ZonasBrowser() {
                           >
                             <span
                               className="h-1.5 w-1.5 rounded-full"
-                              style={{ background: p.owner ? TONES[k.tone].css : TONES.default.css }}
+                              style={{ background: p.owner ? TONES[k.tone].css : TONES.neutral.css }}
                             />
                             #{p.number}
                           </button>
@@ -179,7 +180,7 @@ export function ZonasBrowser() {
                       </div>
                     )}
                     <div className="flex items-center justify-between border-t border-gt-line-soft pt-[0.6875rem]">
-                      <span className="font-gt-mono text-[0.625rem] text-gt-ink-400">{townName(z.town)}</span>
+                      <span className="font-gt-mono text-[0.6875rem] text-gt-ink-400">{townName(z.town)}</span>
                     </div>
                   </Card>
                 )
@@ -248,11 +249,11 @@ function ZonaFormModal({
       title={title}
       footer={
         <>
-          <Button tone="ghost" onClick={onClose}>
+          <Button variant="neutral" onClick={onClose}>
             {t("common.cancel")}
           </Button>
           <Button
-            tone="primary"
+            variant="accent"
             disabled={!canSave || saving}
             onClick={() => onSave({ town: town.trim(), name: name.trim(), kind, description: description.trim() })}
           >

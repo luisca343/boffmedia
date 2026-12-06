@@ -33,9 +33,11 @@
       "cta": "SUSCRIBIRME"
     },
     "newsletterModal": {
+      "modalLabel": "Boletín",
       "title": "Furret a tu buzón, todos los viernes",
       "description": "Un email. Titulares, meta, torneos y un meme. Cancelas cuando quieras.",
       "emailPlaceholder": "tu@email.com",
+      "emailAriaLabel": "Email para la newsletter",
       "subscribe": "SUSCRIBIR",
       "subscribing": "…",
       "successTitle": "¡LISTO!",

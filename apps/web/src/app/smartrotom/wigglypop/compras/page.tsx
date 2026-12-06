@@ -59,7 +59,7 @@ export default function OrdersPage() {
       <div className="flex flex-none flex-wrap items-center gap-4 border-b border-wp-line/24 px-[1.875rem] py-[1.125rem]">
         <div className="min-w-[15rem] flex-1">
           <h1 className="flex items-center gap-2.5 whitespace-nowrap font-wp-display text-[1.3125rem] font-semibold text-wp-fg">
-            <Icon name="history" size={20} className="text-wp-accent" />
+            <Icon name="history" size={20} className="text-wp-accent-ink" />
             {t("compras.title")}
           </h1>
           <p className="mt-0.5 font-wp text-[0.78125rem] font-semibold text-wp-fg-subtle">
@@ -133,11 +133,7 @@ function OrderCard({ order: o }: { order: WpOrder }) {
         {o.lines.map((l) => {
           const mon = l.mons[0]
           return (
-            <div
-              key={l.id}
-              className="flex cursor-pointer items-center gap-2.5"
-              onClick={() => router.push(`/smartrotom/wigglypop/anuncio/${l.listingId}`)}
-            >
+            <div key={l.id} className="relative flex cursor-pointer items-center gap-2.5">
               {mon ? (
                 <SpriteStage
                   mon={mon}
@@ -152,8 +148,12 @@ function OrderCard({ order: o }: { order: WpOrder }) {
                 </span>
               )}
               <div className="min-w-0 flex-1">
-                <div className="truncate font-wp text-[0.84375rem] font-bold text-wp-fg">
-                  {mon?.shiny && <span className="text-wp-teal">✦ </span>}
+                <button
+                  type="button"
+                  onClick={() => router.push(`/smartrotom/wigglypop/anuncio/${l.listingId}`)}
+                  className="block max-w-full truncate text-left font-wp text-[0.84375rem] font-bold text-wp-fg after:absolute after:inset-0 after:content-['']"
+                >
+                  {mon?.shiny && <span className="text-wp-teal-ink">✦ </span>}
                   {l.title}
                   {l.kind === "item" && l.qty > 1 && (
                     <span className="font-semibold text-wp-fg-subtle"> ×{l.qty}</span>
@@ -161,7 +161,7 @@ function OrderCard({ order: o }: { order: WpOrder }) {
                   {mon && (
                     <span className="wp-num font-semibold text-wp-fg-subtle"> · {t("common.levelDot", { level: mon.level })}</span>
                   )}
-                </div>
+                </button>
                 <div className="font-wp text-[0.71875rem] font-semibold text-wp-fg-subtle">
                   {l.seller.username}
                 </div>
@@ -174,7 +174,7 @@ function OrderCard({ order: o }: { order: WpOrder }) {
 
       {refunded ? (
         <div className="flex items-center gap-2 rounded-xl border border-wp-rose/25 bg-wp-rose/[.08] px-3.5 py-3 font-wp text-[0.78125rem] font-semibold text-wp-fg-muted">
-          <Icon name="arrowL" size={15} className="text-wp-rose" />
+          <Icon name="arrowL" size={15} className="text-wp-rose-ink" />
           {t("compras.refundedNote")}
         </div>
       ) : (
@@ -189,17 +189,17 @@ function OrderCard({ order: o }: { order: WpOrder }) {
             )}
             {o.status === "transferido" && (
               <Button
-                variant="primary"
-                className="px-3.5 py-2.5 text-[0.78125rem]"
-                disabled={confirm.isPending}
+                variant="accent"
+                size="sm"
+                loading={confirm.isPending}
                 onClick={() => confirm.mutate(o.id)}
               >
                 <Icon name="check" size={15} />
-                {confirm.isPending ? t("compras.releasing") : t("compras.confirmButton")}
+                {t("compras.confirmButton")}
               </Button>
             )}
             {o.status === "completado" && (
-              <span className="flex items-center gap-1.5 font-wp text-[0.75rem] font-bold text-wp-green">
+              <span className="flex items-center gap-1.5 font-wp text-[0.75rem] font-bold text-wp-green-ink">
                 <Icon name="shieldCheck" size={15} />
                 {t("compras.paymentReleased")}
               </span>

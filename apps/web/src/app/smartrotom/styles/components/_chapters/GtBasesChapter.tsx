@@ -2,6 +2,7 @@
 
 import * as React from "react"
 import { Sample, Section, Swatches } from "../showcase-shared"
+import { Card, Panel, Seal } from "@/app/smartrotom/gobierno/_components/ui"
 
 const PAPER = [
   ["bg-gt-paper-bg", "paper-bg · la página"],
@@ -38,7 +39,7 @@ const DEPS = [
 const STATUS = [
   ["bg-gt-ok", "ok"],
   ["bg-gt-warn", "warn"],
-  ["bg-gt-danger", "danger"],
+  ["bg-gt-danger", "danger · bad"],
   ["bg-gt-info", "info"],
   ["bg-gt-accent", "accent · themeable"],
 ] as const
@@ -50,14 +51,14 @@ export function GtBasesChapter() {
         id="gt-color"
         kicker="Gobierno de Teras"
         title="Color"
-        lead="Papel crema cálido, tinta casi negra pero templada, verde municipal y ocre heráldico. Es un sistema sólo en claro: el papel ES el diseño, así que la app ignora el modo del selector de temas (como Furret Today, Pokédex, Arcade y Misiones)."
+        lead="Papel crema cálido, tinta casi negra pero templada, verde municipal y ocre heráldico. Es un sistema sólo en claro: el papel ES el diseño, así que la app ignora el modo del selector de temas."
       >
         <Sample
           title="Papel"
           code="gt-paper-bg · gt-paper-0 … gt-paper-3"
           app="gt"
           canvas={false}
-          note="Cinco superficies, de la página al cajón más hondo. El fondo lleva además `gt-paper`: un grano cálido y un guilloché grabado en aspa — el patrón de seguridad que hace que la superficie se lea como un documento oficial y no como un div beige."
+          note={<>Cinco superficies, de la página al cajón más hondo. El fondo lleva además <code>gt-paper</code>: un grano cálido y un guilloché grabado en aspa — el patrón de seguridad que hace que la superficie se lea como un documento oficial y no como un div beige.</>}
         >
           <Swatches tokens={PAPER} />
         </Sample>
@@ -77,7 +78,7 @@ export function GtBasesChapter() {
           code="gt-civic · gt-gold"
           app="gt"
           canvas={false}
-          note="El verde manda y el oro consagra: el oro sólo aparece en el sello, en el filo superior de una ficha oficial (`gt-edge-gold`) y en el departamento de Gobierno."
+          note={<>El verde manda y el oro consagra: el oro marca el sello, el filo superior de una ficha oficial (<code>gt-edge-gold</code>), el departamento de Gobierno y el botón dorado de las acciones oficiales, que lleva un relleno más hondo para que la letra blanca se lea.</>}
         >
           <Swatches tokens={CORE} />
         </Sample>
@@ -87,7 +88,7 @@ export function GtBasesChapter() {
           code="gt-dep-*"
           app="gt"
           canvas={false}
-          note="El color de un departamento es su identidad y NO sigue al acento: pase lo que pase con `data-accent`, Seguridad sigue siendo marino. Se aplica como `--gt-dep` en la franja lateral (`gt-spine`) de fichas, filas y avisos."
+          note={<>El color de un departamento es su identidad y NO sigue al acento: pase lo que pase con <code>data-accent</code>, Seguridad sigue siendo marino. Se aplica como <code>--gt-dep</code> en la franja lateral (<code>gt-spine</code>) de fichas, filas y avisos.</>}
         >
           <Swatches tokens={DEPS} />
         </Sample>
@@ -117,7 +118,7 @@ export function GtBasesChapter() {
       >
         <Sample title="Las tres voces" code="font-gt-display · font-gt · font-gt-mono" app="gt" col>
           <div>
-            <div className="font-gt-mono text-[0.59375rem] font-bold uppercase tracking-[.14em] text-gt-ink-400">
+            <div className="font-gt-mono text-[0.6875rem] font-bold uppercase tracking-[.1em] text-gt-ink-500">
               font-gt-display · Libre Baskerville
             </div>
             <div className="mt-1 font-gt-display text-[1.875rem] leading-[1.05] text-gt-ink-900">
@@ -131,7 +132,7 @@ export function GtBasesChapter() {
           <hr className="gt-rule my-2 w-full" />
 
           <div>
-            <div className="font-gt-mono text-[0.59375rem] font-bold uppercase tracking-[.14em] text-gt-ink-400">
+            <div className="font-gt-mono text-[0.6875rem] font-bold uppercase tracking-[.1em] text-gt-ink-500">
               font-gt · Public Sans
             </div>
             <p className="mt-1 max-w-[52ch] text-[0.84375rem] leading-relaxed text-gt-ink-700">
@@ -143,7 +144,7 @@ export function GtBasesChapter() {
           <hr className="gt-rule my-2 w-full" />
 
           <div>
-            <div className="font-gt-mono text-[0.59375rem] font-bold uppercase tracking-[.14em] text-gt-ink-400">
+            <div className="font-gt-mono text-[0.6875rem] font-bold uppercase tracking-[.1em] text-gt-ink-500">
               font-gt-mono · Space Mono
             </div>
             <div className="mt-1.5 flex flex-wrap items-center gap-3 font-gt-mono text-[0.6875rem] uppercase tracking-[.12em] text-gt-ink-600">
@@ -160,7 +161,7 @@ export function GtBasesChapter() {
           title="La regla de la cifra"
           code="font-gt-display + tabular-nums"
           app="gt"
-          note="Toda cifra grande es Baskerville con `tabular-nums`, nunca la sans. Es un gobierno: las columnas de dinero tienen que cuadrar unas sobre otras, y una cifra grabada pesa más que una cifra impresa."
+          note={<>Toda cifra grande es Baskerville con <code>tabular-nums</code>, nunca la sans. Es un gobierno: las columnas de dinero tienen que cuadrar unas sobre otras, y una cifra grabada pesa más que una cifra impresa.</>}
         >
           <div className="flex gap-8">
             {[
@@ -170,7 +171,7 @@ export function GtBasesChapter() {
             ].map(([v, l]) => (
               <div key={l}>
                 <div className="font-gt-display text-[1.875rem] leading-[1.05] tabular-nums text-gt-ink-900">{v}</div>
-                <div className="mt-1 font-gt-mono text-[0.59375rem] font-bold uppercase tracking-[.14em] text-gt-ink-400">
+                <div className="mt-1 font-gt-mono text-[0.6875rem] font-bold uppercase tracking-[.06em] text-gt-ink-500 break-words">
                   {l}
                 </div>
               </div>
@@ -186,14 +187,14 @@ export function GtBasesChapter() {
         lead="Radios cortos y cuatro utilidades que Tailwind no sabe decir. Ninguna es decorativa: cada una es una convención de un documento impreso."
       >
         <Sample title="Superficies" code="rounded-gt-sm 5px · rounded-gt 8px" app="gt" grid>
-          <div className="rounded-gt border border-gt-line bg-gt-paper-0 p-4 shadow-gt">
+          <Card className="p-4">
             <div className="font-gt-display text-[0.9375rem] text-gt-ink-900">Card</div>
-            <p className="mt-1 text-[0.78125rem] text-gt-ink-500">Papel levantado. Toda ficha del registro.</p>
-          </div>
-          <div className="rounded-gt border border-gt-line bg-gt-paper-1 p-4">
+            <p className="mt-1 text-[0.78125rem] text-gt-ink-600">Papel levantado. Toda ficha del registro.</p>
+          </Card>
+          <Panel className="p-4">
             <div className="font-gt-display text-[0.9375rem] text-gt-ink-900">Panel</div>
-            <p className="mt-1 text-[0.78125rem] text-gt-ink-500">Papel de fondo. Agrupa, no destaca.</p>
-          </div>
+            <p className="mt-1 text-[0.78125rem] text-gt-ink-600">Papel de fondo. Agrupa, no destaca.</p>
+          </Panel>
         </Sample>
 
         <Sample
@@ -201,22 +202,19 @@ export function GtBasesChapter() {
           code="gt-edge-gold · gt-spine · gt-rule"
           app="gt"
           col
-          note="`gt-edge-gold` es el filo grabado de una ficha oficial. `gt-spine` es la franja del departamento — su color llega como `--gt-dep` en un `style` en línea, porque es un dato, no una clase. `gt-rule` es el doble filete que separa las secciones de un documento."
+          note={<><code>gt-edge-gold</code> es el filo grabado de una ficha oficial. <code>gt-spine</code> es la franja del departamento — su color llega como <code>--gt-dep</code> en un <code>style</code> en línea, porque es un dato, no una clase. <code>gt-rule</code> es el doble filete que separa las secciones de un documento.</>}
         >
-          <div className="gt-edge-gold w-full rounded-gt border border-gt-line bg-gt-paper-0 p-4 shadow-gt">
-            <div className="font-gt-mono text-[0.59375rem] font-bold uppercase tracking-[.18em] text-gt-ink-400">
+          <Card edgeGold className="w-full p-4">
+            <div className="font-gt-mono text-[0.6875rem] font-bold uppercase tracking-[.14em] text-gt-ink-500">
               Documento oficial
             </div>
             <div className="mt-1 font-gt-display text-[1.0625rem] text-gt-ink-900">Filo de oro grabado</div>
-          </div>
+          </Card>
 
-          <div
-            className="gt-spine w-full rounded-gt border border-gt-line bg-gt-paper-0 p-4 shadow-gt-sm"
-            style={{ ["--gt-dep" as string]: "rgb(var(--gt-dep-justicia))" }}
-          >
+          <Card dep="justicia" className="w-full p-4">
             <div className="font-gt-display text-[0.9375rem] text-gt-ink-900">Franja de departamento</div>
-            <p className="mt-1 text-[0.78125rem] text-gt-ink-500">Justicia · burdeos</p>
-          </div>
+            <p className="mt-1 text-[0.78125rem] text-gt-ink-600">Justicia · burdeos</p>
+          </Card>
 
           <hr className="gt-rule w-full" />
         </Sample>
@@ -225,55 +223,15 @@ export function GtBasesChapter() {
           title="El sello"
           code="animate-gt-seal"
           app="gt"
-          note="La leyenda circular gira una vez cada 90 s: lo bastante lento para leerse como un grabado que se mueve y no como un spinner. `motion-reduce` la detiene en seco."
+          note={<>La leyenda circular gira una vez cada 90 s: lo bastante lento para leerse como un grabado que se mueve y no como un spinner. <code>motion-reduce</code> la detiene en seco.</>}
         >
           <div className="flex items-center gap-6">
-            <GtSealSpecimen size={88} />
-            <GtSealSpecimen size={48} />
-            <GtSealSpecimen size={26} ring={false} />
+            <Seal size={88} />
+            <Seal size={48} />
+            <Seal size={26} ring={false} />
           </div>
         </Sample>
       </Section>
     </>
-  )
-}
-
-// The showcase re-declares the seal rather than importing the app's, so a chapter never
-// depends on a route's private tree.
-function GtSealSpecimen({ size, ring = true }: { size: number; ring?: boolean }) {
-  const id = React.useId().replace(/:/g, "")
-  const textR = 41
-  const ringCol = "rgb(var(--gt-gold-600))"
-  return (
-    <svg width={size} height={size} viewBox="0 0 100 100" role="img" aria-label="Sello del Gobierno de Teras">
-      <defs>
-        <path
-          id={`sc-seal-${id}`}
-          d={`M50,50 m-${textR},0 a${textR},${textR} 0 1,1 ${textR * 2},0 a${textR},${textR} 0 1,1 -${textR * 2},0`}
-        />
-      </defs>
-      <circle cx="50" cy="50" r="50" fill="rgb(var(--gt-paper-0))" stroke={ringCol} strokeWidth="1.4" />
-      <circle cx="50" cy="50" r="46.5" fill="none" stroke={ringCol} strokeWidth="0.7" opacity="0.55" />
-      <circle cx="50" cy="50" r="29" fill="none" stroke={ringCol} strokeWidth="0.7" opacity="0.5" />
-      {ring && (
-        <g className="origin-center animate-gt-seal motion-reduce:animate-none" style={{ transformBox: "fill-box" }}>
-          <text fontFamily="'Libre Baskerville', serif" fontSize="6.4" fontWeight="700" letterSpacing="1.6" fill={ringCol}>
-            <textPath href={`#sc-seal-${id}`} startOffset="0%">
-              ★ GOBIERNO DE TERAS ★ REGIÓN AUTÓNOMA DE TERAS
-            </textPath>
-          </text>
-        </g>
-      )}
-      <g fill="none" stroke="rgb(var(--gt-civic))" strokeWidth="2.1" strokeLinejoin="round" strokeLinecap="round">
-        <path d="M37 44 L50 36 L63 44 Z" fill="rgb(var(--gt-civic-tint))" />
-        <line x1="34" y1="44" x2="66" y2="44" />
-        <line x1="40" y1="46" x2="40" y2="58" />
-        <line x1="46.6" y1="46" x2="46.6" y2="58" />
-        <line x1="53.4" y1="46" x2="53.4" y2="58" />
-        <line x1="60" y1="46" x2="60" y2="58" />
-        <line x1="34" y1="60" x2="66" y2="60" strokeWidth="2.6" />
-      </g>
-      <circle cx="50" cy="40.5" r="1.5" fill="rgb(var(--gt-gold-600))" />
-    </svg>
   )
 }

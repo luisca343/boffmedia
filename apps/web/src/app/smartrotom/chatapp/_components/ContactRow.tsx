@@ -28,6 +28,7 @@ export function ContactRow({
     <div
       role="button"
       tabIndex={0}
+      aria-current={active || undefined}
       onClick={onClick}
       onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), onClick())}
       className={cn(
@@ -42,13 +43,13 @@ export function ContactRow({
         <div className="flex items-center gap-1.5">
           {isSaved(chat.type) && <Icon name="archive" size={14} className="flex-none text-ca-accent-soft" />}
           <span className="truncate text-[1rem] font-medium text-ca-50">{chat.name}</span>
-          <span className={cn("ml-auto flex-none text-[0.75rem]", unread ? "text-ca-accent-soft" : "text-ca-400")}>
+          <span className={cn("ml-auto flex-none text-[0.75rem]", unread ? "text-ca-accent-soft" : "text-ca-meta")}>
             {timeOf(last?.createdAt)}
           </span>
         </div>
 
         <div className="mt-[3px] flex items-center gap-1.5">
-          <span className={cn("flex min-w-0 flex-1 items-center gap-[0.3125rem] text-[0.875rem]", unread ? "text-ca-300" : "text-ca-400")}>
+          <span className={cn("flex min-w-0 flex-1 items-center gap-[0.3125rem] text-[0.875rem]", unread ? "text-ca-300" : "text-ca-meta")}>
             {typing ? (
               <span className="flex items-center gap-1.5 text-ca-accent-soft">
                 <Dots sm /> {t("status.typing")}

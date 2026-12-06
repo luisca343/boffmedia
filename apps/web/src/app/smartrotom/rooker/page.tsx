@@ -51,7 +51,7 @@ export default function RookerFeedPage() {
           title={t("feed.error.title")}
           body={error ? userMessageFrom(error, t("feed.error.fallbackBody")) : undefined}
           action={
-            <Button intent="ghost" onClick={() => refetch()}>
+            <Button variant="ghost" onClick={() => refetch()}>
               {t("common.retry")}
             </Button>
           }
@@ -80,7 +80,7 @@ export default function RookerFeedPage() {
           body={uuid ? t("feed.emptyForYou.bodyLoggedIn") : t("feed.emptyForYou.bodyLoggedOut")}
           action={
             uuid ? (
-              <Button intent="accent" onClick={() => openCompose("text")}>
+              <Button variant="accent" onClick={() => openCompose("text")}>
                 {t("feed.emptyForYou.cta")}
               </Button>
             ) : undefined

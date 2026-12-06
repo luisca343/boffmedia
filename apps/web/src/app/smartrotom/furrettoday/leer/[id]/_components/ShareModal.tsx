@@ -54,12 +54,12 @@ export function ShareModal({
       label={t("title")}
       className="px-6 pb-6 pt-9"
     >
-      <Eyebrow className="text-ft-pink">{t("eyebrow")}</Eyebrow>
+      <Eyebrow className="text-ft-pink-ink">{t("eyebrow")}</Eyebrow>
       <h3 className="font-ft-display mb-4 mt-1 text-3xl leading-none">
         {t("heading")}
       </h3>
       <div className="grid grid-cols-2 gap-2.5">
-        <Button variant="default" onClick={copyForDiscord}>
+        <Button variant="neutral" onClick={copyForDiscord}>
           Discord
         </Button>
         <Button
@@ -82,7 +82,7 @@ export function ShareModal({
         >
           Reddit
         </Button>
-        <Button variant="primary" onClick={copyLink}>
+        <Button variant="accent" onClick={copyLink}>
           {copied ? t("copied") : t("copyLink")}
         </Button>
       </div>

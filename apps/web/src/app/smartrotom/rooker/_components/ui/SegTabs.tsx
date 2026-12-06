@@ -41,7 +41,7 @@ export function SegTabs<T extends string>({ tabs, active, onChange, className }:
             onClick={() => onChange(tab.key)}
             className={cn(
               "relative flex-1 px-2 py-3.5 text-[0.90625rem] transition-colors",
-              "focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-rk-accent",
+              "focus-visible:-outline-offset-2",
               on ? "font-bold text-rk-fg" : "font-semibold text-rk-fg-subtle hover:bg-rk-hover",
             )}
           >

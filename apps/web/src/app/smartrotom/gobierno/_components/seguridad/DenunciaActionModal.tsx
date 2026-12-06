@@ -155,21 +155,21 @@ export function DenunciaActionModal({
       )}
 
       <div className="mt-4 flex items-center justify-end gap-2">
-        <Button tone="ghost" onClick={onClose} disabled={busy}>
+        <Button variant="neutral" onClick={onClose} disabled={busy}>
           {t("common.cancel")}
         </Button>
         {accused && kind === "multa" && (
-          <Button tone="gold" icon="gavel" onClick={submitMulta} disabled={busy || !reason.trim()}>
+          <Button variant="gold" icon="gavel" onClick={submitMulta} disabled={busy || !reason.trim()}>
             {t("denuncias.emitirMulta")}
           </Button>
         )}
         {accused && kind === "buscado" && (
-          <Button tone="danger" icon="alert" onClick={submitBuscado} disabled={busy || !offense.trim()}>
+          <Button variant="bad" icon="alert" onClick={submitBuscado} disabled={busy || !offense.trim()}>
             {t("denuncias.action.escalar")}
           </Button>
         )}
         {kind === "resolver" && (
-          <Button tone="primary" icon="check" onClick={submitResolver} disabled={busy || !resolution.trim()}>
+          <Button variant="accent" icon="check" onClick={submitResolver} disabled={busy || !resolution.trim()}>
             {t("denuncias.action.confirmar")}
           </Button>
         )}

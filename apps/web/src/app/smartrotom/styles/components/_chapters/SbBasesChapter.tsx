@@ -3,7 +3,7 @@
 import * as React from "react"
 import { cn } from "@/lib/utils"
 import { MONO_LABEL, Sample, Section, Swatches } from "../showcase-shared"
-import { Chip } from "@/app/smartrotom/starbank/_components/ui"
+import { Chip, Ico } from "@/app/smartrotom/starbank/_components/ui"
 
 const RAMP = [
   ["bg-sb-50", "sb-50"],
@@ -108,7 +108,7 @@ export function SbBasesChapter() {
           <>
             Un banco es confianza, y la confianza aquí es azul. Rampa de once pasos anclada en{" "}
             <code>sb-600</code>, superficies casi blancas y un uso disciplinado del semántico: verde y rojo
-            sólo cuantifican dinero, nunca decoran. Sistema claro únicamente — el oscuro está diferido.
+            sólo cuantifican dinero, nunca decoran. Funciona en claro y en oscuro: los semánticos tienen valores propios en cada tema para mantener el contraste.
           </>
         }
       >
@@ -147,8 +147,8 @@ export function SbBasesChapter() {
           note={
             <>
               Las mismas clases, otras variables. Superficies y texto se intercambian bajo{" "}
-              <code>.sb-app[data-theme=&quot;dark&quot;]</code>; la rampa de marca, los categóricos y el anillo de
-              foco son constantes. El modo no lo elige Starbank: viene del selector de <em>Temas</em> de SmartRotom.
+              <code>.sb-app[data-theme=&quot;dark&quot;]</code>; la rampa de marca y los categóricos son constantes, el anillo de
+              foco cambia de azul y los semánticos, en cambio, se aclaran para leerse sobre fondo oscuro. El modo no lo elige Starbank: viene del selector de <em>Temas</em> de SmartRotom.
             </>
           }
         >
@@ -170,18 +170,54 @@ export function SbBasesChapter() {
         >
           <Swatches tokens={SEMANTIC} />
           <div className="flex flex-wrap gap-2 pt-1">
-            <Chip tone="pos" dot>
+            <Chip variant="ok" dot>
               Ingreso
             </Chip>
-            <Chip tone="neg" dot>
+            <Chip variant="bad" dot>
               Gasto
             </Chip>
-            <Chip tone="warn" dot>
+            <Chip variant="warn" dot>
               Pendiente
             </Chip>
-            <Chip tone="info" dot>
+            <Chip variant="info" dot>
               Programado
             </Chip>
+          </div>
+        </Sample>
+
+        <Sample
+          app="sb"
+          theme="dark"
+          title="Semánticos en oscuro"
+          code="pos · neg · warn · info"
+          col
+          canvas={false}
+          note={
+            <>
+              Mismo nombre de clase, valor propio: en oscuro el verde, el rojo, el ámbar y el azul se aclaran y
+              sus fondos <code>-soft</code> se vuelven translúcidos, así el texto sigue por encima de 4,5:1. El
+              aviso (<code>sb-toast-bg</code> / <code>sb-toast-fg</code>) se invierte: oscuro sobre claro y claro
+              sobre oscuro.
+            </>
+          }
+        >
+          <Swatches tokens={SEMANTIC} />
+          <div className="flex flex-wrap gap-2 pt-1">
+            <Chip variant="ok" dot>
+              Ingreso
+            </Chip>
+            <Chip variant="bad" dot>
+              Gasto
+            </Chip>
+            <Chip variant="warn" dot>
+              Pendiente
+            </Chip>
+            <Chip variant="info" dot>
+              Programado
+            </Chip>
+          </div>
+          <div className="mt-1 inline-flex items-center gap-2.5 rounded-sb-md bg-sb-toast-bg px-4 py-2.5 text-[0.8125rem] text-sb-toast-fg shadow-sb-3">
+            <Ico name="check" size={14} /> Transferencia enviada
           </div>
         </Sample>
 
@@ -250,7 +286,7 @@ export function SbBasesChapter() {
               ] as const
             ).map(([title, numeric, tone]) => (
               <div key={numeric} className="rounded-sb-lg border border-sb-border bg-sb-surface p-4 shadow-sb-1">
-                <div className={cn("mb-3 font-mono text-[0.625rem] font-semibold uppercase tracking-[0.14em]", tone)}>
+                <div className={cn("mb-3 font-mono text-[0.6875rem] font-semibold uppercase tracking-[0.14em]", tone)}>
                   {title}
                 </div>
                 <div className="grid gap-2">

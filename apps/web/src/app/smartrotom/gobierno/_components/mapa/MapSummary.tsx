@@ -29,7 +29,7 @@ export function MapSummary({
 
   return (
     <div className="animate-gt-pop-scale motion-reduce:animate-none">
-      <div className="mb-1 font-gt-mono text-[0.65625rem] font-bold uppercase tracking-[.22em] text-gt-dep-urbanismo">
+      <div className="mb-1 font-gt-mono text-[0.6875rem] font-bold uppercase tracking-[.22em] text-gt-urbanismo-ink">
         {t("mapa.resumenCatastral")}
       </div>
       <h2 className="mb-1 font-gt-display text-[1.1875rem] text-gt-ink-900">
@@ -52,7 +52,7 @@ export function MapSummary({
                 <div>
                   <div className="font-gt-display text-[0.875rem] font-bold text-gt-ink-900">{townName(r.t)}</div>
                   {r.zonasDeTown > 0 && (
-                    <div className="mt-0.5 font-gt-mono text-[0.625rem] text-gt-ink-400">
+                    <div className="mt-0.5 font-gt-mono text-[0.6875rem] text-gt-ink-400">
                       {t("mapa.zonasCount", { count: r.zonasDeTown })}
                     </div>
                   )}
@@ -61,7 +61,7 @@ export function MapSummary({
                   <div className="font-gt-display text-base font-bold tabular-nums" style={{ color }}>
                     {r.occ}/{r.total}
                   </div>
-                  <div className="font-gt-mono text-[0.5625rem] text-gt-ink-400">{t("urbanismo.ocupadas")}</div>
+                  <div className="font-gt-mono text-[0.6875rem] text-gt-ink-400">{t("urbanismo.ocupadas")}</div>
                 </div>
               </div>
             )
@@ -70,7 +70,7 @@ export function MapSummary({
       )}
 
       <Card className="mt-4 p-3.5">
-        <div className="mb-2.5 font-gt-mono text-[0.59375rem] font-bold uppercase tracking-[.14em] text-gt-ink-400">
+        <div className="mb-2.5 font-gt-mono text-[0.6875rem] font-bold uppercase tracking-[.14em] text-gt-ink-400">
           {t("mapa.usoSueloZonas")}
         </div>
         <div className="grid grid-cols-2 gap-x-3 gap-y-1.5">

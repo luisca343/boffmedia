@@ -59,7 +59,7 @@ export function BuscadosSection() {
         sub={t("buscados.sectionSub")}
         right={
           active.length > 0 ? (
-            <Badge tone="danger" icon="coins" solid className="px-[0.6875rem] py-[0.4375rem] text-[0.75rem]">
+            <Badge variant="bad" icon="coins" solid className="px-[0.6875rem] py-[0.4375rem] text-[0.75rem]">
               {t("buscados.bolsaTotal", { amount: money(totalBounty, intlLocale) })}
             </Badge>
           ) : undefined
@@ -99,7 +99,7 @@ export function BuscadosSection() {
                       <div className="relative inline-block">
                         <Avatar user={b.player.username} size={92} />
                         <div className="absolute -bottom-2 -right-6 -rotate-[9deg]">
-                          <Stamp tone={sev.tone}>{t(sev.labelKey)}</Stamp>
+                          <Stamp variant={sev.tone}>{t(sev.labelKey)}</Stamp>
                         </div>
                       </div>
                       <div className="mt-3 font-gt-display text-[1.3125rem] font-bold text-gt-ink-900">{b.player.username}</div>
@@ -107,21 +107,21 @@ export function BuscadosSection() {
                         {b.offense}
                       </div>
                       <div className="my-2.5 h-px bg-gt-line-strong" />
-                      <div className="font-gt-mono text-[0.5625rem] uppercase tracking-[.14em] text-gt-ink-400">{t("buscados.recompensa")}</div>
+                      <div className="font-gt-mono text-[0.6875rem] uppercase tracking-[.14em] text-gt-ink-400">{t("buscados.recompensa")}</div>
                       <div className="font-gt-display text-[1.875rem] font-bold leading-none tabular-nums text-gt-danger">
                         {money(b.bounty, intlLocale)} ₽
                       </div>
                       {b.lastSeen && (
-                        <div className="my-2 font-gt-mono text-[0.65625rem] text-gt-ink-400">
+                        <div className="my-2 font-gt-mono text-[0.6875rem] text-gt-ink-400">
                           <Icon name="mapPin" size={11} className="mr-1 inline-block align-[-1px]" />
                           {b.lastSeen}
                         </div>
                       )}
                       <div className="mt-3 flex gap-1.5">
-                        <Button size="sm" tone="ghost" icon="eye" className="flex-1" onClick={() => openDossier(b.player.uuid)}>
+                        <Button size="sm" variant="neutral" icon="eye" className="flex-1" onClick={() => openDossier(b.player.uuid)}>
                           {t("buscados.ficha")}
                         </Button>
-                        <Button size="sm" tone="primary" icon="check" className="flex-1" onClick={() => setConfirming(b)}>
+                        <Button size="sm" variant="accent" icon="check" className="flex-1" onClick={() => setConfirming(b)}>
                           {t("buscados.capturado")}
                         </Button>
                       </div>
@@ -157,7 +157,7 @@ export function BuscadosSection() {
                       <TD className="max-w-[17.5rem] truncate text-[0.75rem] text-gt-ink-600">{b.offense}</TD>
                       <TD className="font-gt-display tabular-nums">{money(b.bounty, intlLocale)} ₽</TD>
                       <TD>
-                        <Badge tone={BUSCADO_STATUS[b.status].tone}>{t(BUSCADO_STATUS[b.status].labelKey)}</Badge>
+                        <Badge variant={BUSCADO_STATUS[b.status].tone}>{t(BUSCADO_STATUS[b.status].labelKey)}</Badge>
                       </TD>
                     </TR>
                   ))}
@@ -175,10 +175,10 @@ export function BuscadosSection() {
         kicker={t("buscados.captureKicker")}
         footer={
           <>
-            <Button tone="ghost" onClick={() => setConfirming(null)} disabled={captureBuscado.isPending}>
+            <Button variant="neutral" onClick={() => setConfirming(null)} disabled={captureBuscado.isPending}>
               {t("common.cancel")}
             </Button>
-            <Button tone="primary" icon="coins" onClick={confirmCapture} disabled={captureBuscado.isPending}>
+            <Button variant="accent" icon="coins" onClick={confirmCapture} disabled={captureBuscado.isPending}>
               {t("buscados.confirmAndPay")}
             </Button>
           </>

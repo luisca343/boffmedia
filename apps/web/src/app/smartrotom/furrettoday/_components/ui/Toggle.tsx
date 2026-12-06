@@ -6,30 +6,31 @@
 export function Toggle({
   checked,
   label,
-  tone,
+  variant,
   onChange,
   disabled = false,
 }: {
   checked: boolean;
   label: string;
-  tone: "cyan" | "pink";
+  variant: "cyan" | "pink";
   onChange: () => void;
   disabled?: boolean;
 }) {
   const ON = {
     cyan: "bg-ft-cyan text-ft-ink",
-    pink: "bg-ft-pink text-white",
+    pink: "bg-ft-pink text-ft-ink",
   } as const;
 
   return (
     <label
       className={[
         "font-ft-ui inline-flex items-center gap-1.5",
-        disabled ? "cursor-not-allowed opacity-55" : "cursor-pointer",
+        disabled ? "cursor-not-allowed opacity-50" : "cursor-pointer",
         "rounded-ft-pill border-ft-hair border-ft-ink px-2.5 py-1",
+        // The input is sr-only, so the scope rule cannot reach it: ring the whole control.
+        "has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-ft-ink",
         "text-[0.6875rem] font-bold uppercase tracking-[0.05em]",
-        "focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-ft-pink",
-        checked ? ON[tone] : "bg-white text-ft-ink",
+        checked ? ON[variant] : "bg-white text-ft-ink",
       ].join(" ")}
     >
       <span

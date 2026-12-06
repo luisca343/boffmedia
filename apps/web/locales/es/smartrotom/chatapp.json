@@ -131,7 +131,8 @@
       "focusMode": "Modo concentración",
       "focusModeDesc": "Silencia chats no fijados mientras juegas",
       "chat": "Chat",
-      "enterToSend": "Enter para enviar"
+      "enterToSend": "Enter para enviar",
+      "accentColor": "Color de acento {color}"
     },
     "createGroup": {
       "title": "Nuevo chat",
@@ -156,7 +157,8 @@
       "chooseOther": "Elegir otra",
       "send": "Enviar",
       "noCaptures": "Aún no tienes capturas en tu galería.",
-      "addComment": "Añade un comentario…"
+      "addComment": "Añade un comentario…",
+      "selectCapture": "Seleccionar captura"
     },
     "notePicker": {
       "title": "Compartir nota",
@@ -208,7 +210,8 @@
         "duration": "Duración {time}"
       },
       "youtubeTitle": "Vídeo de YouTube",
-      "stickerAlt": "Sticker"
+      "stickerAlt": "Sticker",
+      "openImage": "Abrir imagen"
     },
     "preview": {
       "noMessages": "No hay mensajes",

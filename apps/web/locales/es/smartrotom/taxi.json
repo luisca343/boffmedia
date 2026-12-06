@@ -6,9 +6,15 @@
       "appName": "SmartRotom",
       "taxiName": "Taxi de Teras",
       "openWallet": "Abrir cartera",
+      "walletWithBalance": "Abrir cartera, saldo {balance}",
       "passport": "Tu pasaporte"
     },
+    "sheet": {
+      "collapse": "Contraer panel",
+      "expand": "Expandir panel"
+    },
     "navTabs": {
+      "label": "Secciones del taxi",
       "go": "Viajar",
       "pass": "Pasaporte"
     },
@@ -165,7 +171,8 @@
       "farthestFirst": "Más lejano primero"
     },
     "modal": {
-      "close": "Cerrar"
+      "close": "Cerrar",
+      "loading": "Cargando"
     },
     "eventTypes": {
       "gym": "Gimnasio",

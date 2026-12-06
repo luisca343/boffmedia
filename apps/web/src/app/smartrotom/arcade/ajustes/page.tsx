@@ -29,7 +29,7 @@ export default function AjustesPage() {
           </div>
           {/* El handoff ponía un tag de jugador «#4823»: no existe. La identidad real
               es el usuario de SmartRotom de la sesión. */}
-          <Tag tone="cyan" size="md">
+          <Tag variant="cyan" size="md">
             SmartRotom{username ? ` · ${username}` : ""}
           </Tag>
         </div>

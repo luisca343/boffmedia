@@ -30,7 +30,7 @@ export function RulesModal({ isOpen, onClose }: RulesModalProps) {
       open={isOpen}
       onClose={onClose}
       size="lg"
-      tone="cyan"
+      variant="cyan"
       kicker={t("voltorb.howToPlay")}
       title={t("voltorb.rulesTitle")}
       footer={

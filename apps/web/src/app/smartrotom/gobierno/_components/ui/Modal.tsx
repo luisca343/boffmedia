@@ -3,7 +3,7 @@
 import type { ReactNode } from "react"
 import { useTranslations } from "next-intl"
 import { ModalShell } from "@/components/smartrotom/behavior/ModalShell"
-import { Icon } from "./Icon"
+import { Button } from "./Button"
 import { GT_SCOPE } from "./ThemedLayer"
 
 /**
@@ -45,20 +45,13 @@ export function Modal({
         <div className="flex items-start justify-between gap-4 border-b border-gt-line px-5 pb-3.5 pt-4">
           <div className="min-w-0">
             {kicker && (
-              <div className="mb-1 font-gt-mono text-[0.59375rem] font-bold uppercase tracking-[.18em] text-gt-ink-400">
+              <div className="mb-1 font-gt-mono text-[0.6875rem] font-bold uppercase tracking-[.14em] text-gt-ink-500">
                 {kicker}
               </div>
             )}
             <h2 className="font-gt-display text-[1.1875rem] leading-tight text-gt-ink-900">{title}</h2>
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label={t("common.close")}
-            className="-mr-1 -mt-1 rounded-gt-sm p-1.5 text-gt-ink-400 transition-colors hover:bg-gt-paper-2 hover:text-gt-ink-900"
-          >
-            <Icon name="x" size={17} />
-          </button>
+          <Button variant="ghost" size="sm" iconOnly icon="x" onClick={onClose} aria-label={t("common.close")} className="-mr-1 -mt-1" />
         </div>
 
         <div className="gt-scroll flex-1 overflow-y-auto px-5 py-4">{children}</div>

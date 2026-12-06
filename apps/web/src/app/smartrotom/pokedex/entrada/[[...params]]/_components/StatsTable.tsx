@@ -4,6 +4,7 @@ import { useState } from "react"
 import { useTranslations } from "next-intl"
 import { statColor, totalStatColor } from "../../../_utils/dexMeta"
 import { ChevronDownIcon, SettingsIcon } from "@boffmedia/ui"
+import { Button, Input, inputClass } from "../../../_components/ui"
 
 const STAT_LABELS: Record<string, string> = {
   hp: "stat_hp",
@@ -22,9 +23,7 @@ const TICK_BG = TICKS.map((v) => `linear-gradient(90deg, transparent calc(${(v /
 
 const NATURE_MULT = { neutral: 1, positive: 1.1, negative: 0.9 } as const
 
-const inputCls =
-  "w-full rounded-[6px] border border-white/[0.08] bg-white/[0.03] px-2.5 py-1.5 font-pk-mono text-[0.8125rem] text-pk-surface-100 outline-none focus-visible:border-[var(--pk-accent-ui,#fb923c)]"
-const headCls = "font-pk-mono text-[0.625rem] uppercase tracking-[0.08em] text-pk-surface-500"
+const headCls = "font-pk-mono text-[0.6875rem] uppercase tracking-[0.08em] text-pk-surface-500"
 
 function calcStat(base: number, level: number, iv: number, ev: number, isHP: boolean, nature = 1): number {
   if (isHP) return Math.floor(((2 * base + iv + Math.floor(ev / 4)) * level) / 100 + level + 10)
@@ -101,9 +100,11 @@ export function StatsTable({ pokemon, formIndex }: { pokemon: Pokemon; formIndex
       </div>
 
       <div className="mt-4 border-t border-white/[0.06]">
-        <button
-          type="button"
-          className="flex w-full cursor-pointer items-center justify-between py-3 text-[0.8125rem] font-medium text-pk-surface-300 transition-colors hover:text-pk-surface-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--pk-accent-ui,#fb923c)]"
+        <Button
+          variant="ghost"
+          size="md"
+          block
+          className="mt-1 !justify-between"
           onClick={() => setCalcOpen((o) => !o)}
           aria-expanded={calcOpen}
         >
@@ -112,25 +113,25 @@ export function StatsTable({ pokemon, formIndex }: { pokemon: Pokemon; formIndex
             {t("stats_calculator")}
             <span className="font-normal text-pk-surface-500">{t("stats_calc_hint")}</span>
           </span>
-          <ChevronDownIcon className="h-3.5 w-3.5 transition-transform" style={{ transform: calcOpen ? "rotate(180deg)" : "none" }} />
-        </button>
+          <ChevronDownIcon aria-hidden="true" className="h-3.5 w-3.5 transition-transform" style={{ transform: calcOpen ? "rotate(180deg)" : "none" }} />
+        </Button>
         {calcOpen && (
           <div className="grid grid-cols-2 gap-3 pb-2 md:grid-cols-4">
             <label className="flex flex-col gap-1">
               <span className={headCls}>{t("stats_level")}</span>
-              <input type="number" min={1} max={100} value={level} onChange={(e) => setLevel(Math.min(100, Math.max(1, +e.target.value || 1)))} className={inputCls} />
+              <Input size="sm" type="number" min={1} max={100} value={level} onChange={(e) => setLevel(Math.min(100, Math.max(1, +e.target.value || 1)))} className="font-pk-mono" />
             </label>
             <label className="flex flex-col gap-1">
               <span className={headCls}>IVs</span>
-              <input type="number" min={0} max={31} value={iv} onChange={(e) => setIv(Math.min(31, Math.max(0, +e.target.value || 0)))} className={inputCls} />
+              <Input size="sm" type="number" min={0} max={31} value={iv} onChange={(e) => setIv(Math.min(31, Math.max(0, +e.target.value || 0)))} className="font-pk-mono" />
             </label>
             <label className="flex flex-col gap-1">
               <span className={headCls}>EVs</span>
-              <input type="number" min={0} max={252} step={4} value={ev} onChange={(e) => setEv(Math.min(252, Math.max(0, +e.target.value || 0)))} className={inputCls} />
+              <Input size="sm" type="number" min={0} max={252} step={4} value={ev} onChange={(e) => setEv(Math.min(252, Math.max(0, +e.target.value || 0)))} className="font-pk-mono" />
             </label>
             <label className="flex flex-col gap-1">
               <span className={headCls}>{t("stats_nature")}</span>
-              <select value={nature} onChange={(e) => setNature(e.target.value as keyof typeof NATURE_MULT)} className={`${inputCls} font-pk`}>
+              <select value={nature} onChange={(e) => setNature(e.target.value as keyof typeof NATURE_MULT)} className={inputClass("sm")}>
                 <option value="neutral">{t("stats_neutral")}</option>
                 <option value="positive">{t("stats_positive")}</option>
                 <option value="negative">{t("stats_negative")}</option>

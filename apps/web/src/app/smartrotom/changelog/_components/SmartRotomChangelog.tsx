@@ -46,7 +46,7 @@ function SmartRotomEntry({ item }: { item: ChangelogItemEntity }) {
         {item.translation.body}
       </SafeMarkdown>
       {ctaUrl && ctaLabel && (
-        <SmartRotomButton asChild size="sm" variant="default" className="mt-5">
+        <SmartRotomButton asChild size="sm" variant="accent" className="mt-5">
           {isInternalUrl(ctaUrl) ? (
             <Link href={ctaUrl}>
               {ctaLabel}

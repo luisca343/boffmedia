@@ -19,7 +19,7 @@ export function MonSpecs({ mon }: { mon: WpMon }) {
         <Spec
           k={t("specs.totalIvs")}
           v={t("specs.totalIvsValue", { pct: mon.ivPct, sum: mon.ivs.reduce((a, b) => a + b, 0) })}
-          tone={perfect ? "text-wp-green" : undefined}
+          tone={perfect ? "ok" : undefined}
         />
         <Spec k={t("specs.item")} v={mon.heldItem ? prettyItem(mon.heldItem) : t("specs.none")} muted={!mon.heldItem} />
       </div>
@@ -34,7 +34,7 @@ export function MonSpecs({ mon }: { mon: WpMon }) {
         <div className="grid gap-2.5">
           {STAT_KEYS.map((k, i) => (
             <div key={k} className="grid grid-cols-[1fr_auto] items-center gap-3">
-              <div className="grid grid-cols-[4rem_2.25rem_1fr] items-center gap-2.5">
+              <div className="grid grid-cols-[3.5rem_2rem_minmax(2rem,1fr)] items-center gap-2.5">
                 <span className="font-wp text-[0.75rem] font-bold text-wp-fg-muted">
                   {t(STAT_LABEL_KEY[k])}
                 </span>
@@ -44,7 +44,7 @@ export function MonSpecs({ mon }: { mon: WpMon }) {
                 <StatBar statKey={k} value={mon.stats[i] ?? 0} max={maxStat} />
               </div>
               <div className="flex gap-1.5 whitespace-nowrap font-wp text-[0.6875rem]">
-                <span className={mon.ivs[i] === 31 ? "wp-num text-wp-green" : "wp-num text-wp-fg-muted"}>
+                <span className={mon.ivs[i] === 31 ? "wp-num text-wp-green-ink" : "wp-num text-wp-fg-muted"}>
                   {t("specs.ivValue", { value: mon.ivs[i] ?? "—" })}
                 </span>
                 <span className="wp-num text-wp-fg-subtle">{t("specs.evValue", { value: mon.evs[i] ?? 0 })}</span>
@@ -85,6 +85,13 @@ export function MonSpecs({ mon }: { mon: WpMon }) {
   )
 }
 
+const SPEC_TONE = {
+  ok: "text-wp-ok-ink",
+  warn: "text-wp-warn-ink",
+  info: "text-wp-info-ink",
+  accent: "text-wp-accent-ink",
+} as const
+
 function Spec({
   k,
   v,
@@ -93,16 +100,16 @@ function Spec({
 }: {
   k: string
   v: string
-  tone?: string
+  tone?: "ok" | "warn" | "info" | "accent"
   muted?: boolean
 }) {
   return (
     <div className="rounded-[14px] border-wp border-wp-line/24 bg-white px-3.5 py-3">
-      <div className="font-wp text-[0.65625rem] font-black uppercase tracking-[.06em] text-wp-fg-subtle">
+      <div className="font-wp text-[0.6875rem] font-black uppercase tracking-[.06em] text-wp-fg-subtle">
         {k}
       </div>
       <div
-        className={`mt-0.5 font-wp text-[0.90625rem] font-extrabold ${tone ?? (muted ? "text-wp-fg-subtle" : "text-wp-fg")}`}
+        className={`mt-0.5 font-wp text-[0.90625rem] font-extrabold ${tone ? SPEC_TONE[tone] : muted ? "text-wp-fg-subtle" : "text-wp-fg"}`}
       >
         {v}
       </div>

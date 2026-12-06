@@ -1,8 +1,11 @@
 "use client"
 import Link from "next/link"
-import { useState, type ReactNode } from "react"
+import { useMemo, useState, type ReactNode } from "react"
 import { useTranslations } from "next-intl"
 import { PokemonSprite } from "./PokemonSprite"
+import { Button } from "./ui"
+import { useCatalogue } from "../_hooks/useCatalogue"
+import { speciesLabel } from "../_utils/entryNames"
 
 // Building blocks shared by the Move and Ability detail panes, so both read the same way:
 // heading, divided data strip, lead description, then the Pokémon that have it.
@@ -29,7 +32,7 @@ export function DataStrip({ items }: { items: { label: string; value: ReactNode 
             i > 0 ? "sm:border-l sm:border-white/[0.06] sm:pl-4" : ""
           } ${i > 1 ? "border-t border-white/[0.06] sm:border-t-0" : ""}`}
         >
-          <dt className="font-pk-mono text-[0.625rem] uppercase tracking-[0.1em] text-pk-surface-500">{it.label}</dt>
+          <dt className="font-pk-mono text-[0.6875rem] uppercase tracking-[0.1em] text-pk-surface-500">{it.label}</dt>
           <dd className="m-0 text-[1.125rem] font-bold tabular-nums text-pk-surface-50">{it.value}</dd>
         </div>
       ))}
@@ -47,11 +50,13 @@ type Learner = { speciesID: number; form?: string; spriteUrl?: string }
 export function LearnerGrid({ title, pokemon, initial = 24 }: { title: string; pokemon: Learner[]; initial?: number }) {
   const t = useTranslations("pokedex")
   const [all, setAll] = useState(false)
+  const catalogue = useCatalogue()
+  const names = useMemo(() => new Map(catalogue.map((p) => [p.dex, p.name])), [catalogue])
   if (pokemon.length === 0) return null
   const shown = all ? pokemon : pokemon.slice(0, initial)
   return (
     <section>
-      <h3 className="m-0 mb-2 flex items-baseline gap-2 font-pk-mono text-[0.625rem] font-medium uppercase tracking-[0.12em] text-pk-surface-500">
+      <h3 className="m-0 mb-2 flex items-baseline gap-2 font-pk-mono text-[0.6875rem] font-medium uppercase tracking-[0.12em] text-pk-surface-500">
         {title}
         <span className="tabular-nums text-pk-surface-300">{pokemon.length}</span>
       </h3>
@@ -60,22 +65,19 @@ export function LearnerGrid({ title, pokemon, initial = 24 }: { title: string; p
           <li key={`${p.speciesID}-${p.form}-${i}`}>
             <Link
               href={`/smartrotom/pokedex/entrada/${p.speciesID}/${p.form || "base"}`}
-              className="flex flex-col items-center gap-0.5 rounded-md py-1.5 transition-colors hover:bg-white/[0.05] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pk-primary-300"
+              aria-label={`${names.has(p.speciesID) ? speciesLabel(t, names.get(p.speciesID) as string) + " " : ""}#${String(p.speciesID).padStart(4, "0")}`}
+              className="flex flex-col items-center gap-0.5 rounded-md py-1.5 transition-colors hover:bg-white/[0.05]"
             >
               <PokemonSprite id={p.speciesID} form={p.form || "base"} palette="none" width={44} height={44} hide={true} showStatus={false} url={p.spriteUrl} />
-              <span className="font-pk-mono text-[0.5625rem] tabular-nums text-pk-surface-500">#{String(p.speciesID).padStart(4, "0")}</span>
+              <span className="font-pk-mono text-[0.6875rem] tabular-nums text-pk-surface-500">#{String(p.speciesID).padStart(4, "0")}</span>
             </Link>
           </li>
         ))}
       </ul>
       {pokemon.length > initial && (
-        <button
-          type="button"
-          onClick={() => setAll((v) => !v)}
-          className="mt-2 rounded px-1 py-0.5 text-[0.8125rem] text-pk-surface-300 underline-offset-4 hover:text-pk-surface-50 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pk-primary-300"
-        >
+        <Button variant="ghost" size="sm" className="mt-2" onClick={() => setAll((v) => !v)} aria-expanded={all}>
           {all ? t("ref_show_less") : t("ref_show_all", { count: pokemon.length })}
-        </button>
+        </Button>
       )}
     </section>
   )
@@ -95,7 +97,7 @@ export function BackLink({ href, label }: { href: string; label: string }) {
   return (
     <Link
       href={href}
-      className="inline-flex items-center gap-1.5 self-start rounded text-[0.8125rem] text-pk-surface-400 transition-colors hover:text-pk-surface-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pk-primary-300"
+      className="inline-flex items-center gap-1.5 self-start rounded text-[0.8125rem] text-pk-surface-400 transition-colors hover:text-pk-surface-50"
     >
       <span aria-hidden="true">←</span>
       {label}

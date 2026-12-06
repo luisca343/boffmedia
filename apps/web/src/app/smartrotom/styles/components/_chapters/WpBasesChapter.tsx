@@ -35,7 +35,7 @@ export function WpBasesChapter() {
           code="wp-accent"
           app="wp"
           canvas={false}
-          note="`accent-light` y `accent-strong` son las dos paradas del degradado primario (`.wp-grad-primary`), que comparten el botón primario, la pestaña activa y la marca — si divergen, el cromo deja de leerse como un solo objeto."
+          note={<><code>accent-light</code> y <code>accent</code> son las dos paradas del degradado primario (<code>.wp-grad-primary</code>), que comparten el botón principal, la pestaña activa y la marca: si divergen, el cromo deja de leerse como un solo objeto. Todo lo que se escribe sobre esos rellenos usa la tinta oscura <code>on-accent</code>, nunca blanco. <code>accent-strong</code> queda para bordes y texto.</>}
         >
           <Swatches
             tokens={[
@@ -51,12 +51,12 @@ export function WpBasesChapter() {
           code="wp-teal · wp-green"
           app="wp"
           canvas={false}
-          note="`teal-deep` existe porque el teal plano sobre el chip de confianza (fondo teal claro) no pasa AA — es el color del TEXTO sobre teal, no otro acento."
+          note={<>El teal plano es para rellenos y marcas. Cuando es TEXTO (el glifo ₽, el sello de confianza sobre su fondo teal claro) se usa <code>teal-ink</code>, que sí pasa AA. <code>teal-deep</code> sigue existiendo para quien lo necesite, pero ya no hace falta en el chip.</>}
         >
           <Swatches
             tokens={[
               ["bg-wp-teal", "Precio"],
-              ["bg-wp-teal-deep", "Texto sobre teal"],
+              ["bg-wp-teal-ink", "Texto sobre claro"],
               ["bg-wp-green", "Liberado / correcto"],
             ]}
           />
@@ -67,7 +67,7 @@ export function WpBasesChapter() {
           code="wp-rarity-*"
           app="wp"
           canvas={false}
-          note="Data-driven: los IVs del Pokémon eligen el tramo, así que se aplican por mapas de clases LITERALES en `_utils/rarity.ts` — nunca `text-wp-rarity-${r}`, que el JIT jamás compilaría (§4). Fíjate en que «raro» ES el teal y «legendario» ES el oro: los mismos tripletes que el dinero y la recompensa, a propósito, para que la paleta siga siendo una y no dos."
+          note={<>Data-driven: los IVs del Pokémon eligen el tramo, así que se aplican por mapas de clases LITERALES en <code>_utils/rarity.ts</code>; construir el nombre de la clase con una plantilla nunca compilaría. Fíjate en que «raro» ES el teal y «legendario» ES el oro: los mismos tripletes que el dinero y la recompensa, a propósito. Las palabras de rareza usan la versión de texto de cada tono (<code>comun-ink</code>, <code>teal-ink</code>, <code>violet-ink</code>, <code>gold-ink</code>).</>}
         >
           <Swatches
             tokens={[
@@ -84,7 +84,7 @@ export function WpBasesChapter() {
             tokens={[
               ["bg-wp-fg", "Tinta (ciruela)"],
               ["bg-wp-fg-muted", "Tinta apagada"],
-              ["bg-wp-fg-subtle", "Tinta sutil"],
+              ["bg-wp-fg-subtle", "Tinta sutil (también ≥ 4,5)"],
               ["bg-wp-violet", "Ofertas"],
               ["bg-wp-amber", "Atención"],
               ["bg-wp-gold", "Seguimiento"],
@@ -98,7 +98,7 @@ export function WpBasesChapter() {
         id="wp-tipografia"
         kicker="Wigglypop"
         title="Tipografía"
-        lead="Sólo dos familias, y el reparto es peculiar. Fredoka es la cara REDONDA (marca, títulos de tarjeta y panel, todo encabezado) y se agota en 600 — pedirle 700 la deja igual, así que el «negrita» del sistema ES el 600. Nunito lleva el cuerpo Y todas las cifras: `font-wp-mono` no es una monoespaciada, es Nunito 800 con cifras tabulares."
+        lead="Sólo dos familias, y el reparto es peculiar. Fredoka es la cara REDONDA (marca, títulos de tarjeta y panel, todo encabezado) y se agota en 600 — pedirle 700 la deja igual, así que el «negrita» del sistema ES el 600. Nunito lleva el cuerpo Y todas las cifras: <code>font-wp-mono</code> no es una monoespaciada, es Nunito 800 con cifras tabulares."
       >
         <Sample title="Fredoka · display" code="font-wp-display" app="wp">
           <div className="flex flex-col gap-2">
@@ -118,7 +118,7 @@ export function WpBasesChapter() {
           title="Nunito · cuerpo"
           code="font-wp"
           app="wp"
-          note="El peso de REPOSO de la app es 600, no 400: Nunito en regular se ve anémica sobre esta página, así que `.wp-app` la fija en semibold y sube desde ahí."
+          note={<>El peso de REPOSO de la app es 600, no 400: Nunito en regular se ve anémica sobre esta página, así que <code>.wp-app</code> la fija en semibold y sube desde ahí.</>}
         >
           <div className="flex flex-col gap-2">
             <span className="font-wp text-sm font-semibold text-wp-fg">Cuerpo · 600 (reposo)</span>
@@ -187,7 +187,7 @@ export function WpBasesChapter() {
           title="Fondos de sprite"
           code=".wp-wall-*"
           app="wp"
-          note="El lavado pastel bajo cada sprite. Lo elige el tipo primario del Pokémon — otro mapa de clases literales (`_utils/spriteTheme.ts`). Shiny se lleva `ocean` y legendario `dusk` a propósito: son los dos lavados más fríos, y es sobre ellos donde el destello teal y el aura dorada rinden a plena fuerza."
+          note={<>El lavado pastel bajo cada sprite. Lo elige el tipo primario del Pokémon — otro mapa de clases literales (<code>_utils/spriteTheme.ts</code>). Shiny se lleva <code>ocean</code> y legendario <code>dusk</code> a propósito: son los dos lavados más fríos, y es sobre ellos donde el destello teal y el aura dorada rinden a plena fuerza.</>}
         >
           <div className="flex flex-wrap gap-2">
             {[
@@ -198,7 +198,7 @@ export function WpBasesChapter() {
                 <div
                   className={`wp-wall wp-wall-${w} wp-dots h-14 w-14 rounded-wp-sm border-wp border-wp-line/24`}
                 />
-                <span className="font-wp text-[0.625rem] font-bold text-wp-fg-subtle">{w}</span>
+                <span className="font-wp text-[0.6875rem] font-bold text-wp-fg-subtle">{w}</span>
               </div>
             ))}
           </div>
@@ -208,7 +208,7 @@ export function WpBasesChapter() {
           title="Movimiento · el rebote"
           code="animate-wp-pop · ease-wp"
           app="wp"
-          note="La firma del sistema es el SOBREPASO. `wp-pop` escala más allá de 1 antes de asentarse: ese 8% de más sobre la curva `ease-wp` es lo que hace que una tarjeta se sienta hinchada y no meramente animada. `ease-wp-soft` NO sobrepasa y es la que va en lo que se desvanece o desliza, donde un rebote parecería un fallo."
+          note={<>La firma del sistema es el SOBREPASO. <code>wp-pop</code> escala más allá de 1 antes de asentarse: ese 8% de más sobre la curva <code>ease-wp</code> es lo que hace que una tarjeta se sienta hinchada y no meramente animada. <code>ease-wp-soft</code> NO sobrepasa y es la que va en lo que se desvanece o desliza, donde un rebote parecería un fallo.</>}
         >
           <div className="flex gap-3">
             <div className="animate-wp-pop rounded-wp border-wp border-wp-line/46 bg-white px-4 py-3 font-wp text-[0.8125rem] font-extrabold text-wp-fg shadow-wp-soft motion-reduce:animate-none">

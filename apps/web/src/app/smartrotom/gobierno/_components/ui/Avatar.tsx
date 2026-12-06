@@ -8,10 +8,13 @@ export function Avatar({
   user,
   size = 40,
   round = false,
+  alt,
 }: {
   user: string | null | undefined
   size?: number
   round?: boolean
+  /** Defaults to the username; pass "" when the name is already printed next to the head. */
+  alt?: string
 }) {
   const [failed, setFailed] = useState(false)
   const name = user || "steve"
@@ -33,7 +36,7 @@ export function Avatar({
         // next/image to optimise.
         <img
           src={`https://mc-heads.net/avatar/${encodeURIComponent(name)}/${Math.round(size * 2)}`}
-          alt={name}
+          alt={alt ?? name}
           width={size}
           height={size}
           onError={() => setFailed(true)}

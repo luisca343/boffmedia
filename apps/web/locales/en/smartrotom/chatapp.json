@@ -131,7 +131,8 @@
       "focusMode": "Focus mode",
       "focusModeDesc": "Mutes non-pinned chats while gaming",
       "chat": "Chat",
-      "enterToSend": "Enter to send"
+      "enterToSend": "Enter to send",
+      "accentColor": "Accent color {color}"
     },
     "createGroup": {
       "title": "New chat",
@@ -156,7 +157,8 @@
       "chooseOther": "Choose another",
       "send": "Send",
       "noCaptures": "You don't have any captures in your gallery yet.",
-      "addComment": "Add a comment…"
+      "addComment": "Add a comment…",
+      "selectCapture": "Select capture"
     },
     "notePicker": {
       "title": "Share note",
@@ -208,7 +210,8 @@
         "duration": "Duration {time}"
       },
       "youtubeTitle": "YouTube video",
-      "stickerAlt": "Sticker"
+      "stickerAlt": "Sticker",
+      "openImage": "Open image"
     },
     "preview": {
       "noMessages": "No messages",

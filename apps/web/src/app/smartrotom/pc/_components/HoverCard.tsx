@@ -4,6 +4,7 @@ import { useTranslations } from "next-intl"
 import { usePokemonStore } from "@/stores/pokemonStore"
 import type { Mon } from "../_types/pc.types"
 import { displayName, isShiny, ivPct, typesOf } from "../_utils/derive"
+import { TONE_TEXT } from "../_utils/tones"
 import { Icon, Sprite, TypeBadge } from "./ui"
 
 const WIDTH = 220
@@ -45,8 +46,8 @@ export function HoverCard({ mon, rect }: HoverCardProps) {
           <div className="flex items-center gap-1.5">
             <span className="truncate text-[0.84375rem] font-bold">{displayName(p)}</span>
             {isShiny(p) && (
-              <span className="flex-none text-pc-gold">
-                <Icon name="sparkles" size={12} fill="rgb(var(--pc-gold))" />
+              <span className={`flex-none ${TONE_TEXT.warn}`}>
+                <Icon name="sparkles" size={12} fill="currentColor" />
               </span>
             )}
           </div>
@@ -76,7 +77,7 @@ export function HoverCard({ mon, rect }: HoverCardProps) {
         </span>
       </div>
 
-      <div className="mt-2 font-pc-mono text-[0.65625rem] text-pc-fg-subtle">
+      <div className="mt-2 font-pc-mono text-[0.6875rem] text-pc-fg-subtle">
         {t("team.dragHint")}
       </div>
     </div>

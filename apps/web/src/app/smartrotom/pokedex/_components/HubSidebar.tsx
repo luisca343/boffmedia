@@ -4,6 +4,7 @@ import { usePathname } from "next/navigation"
 import Link from "next/link"
 import { useTranslations } from "next-intl"
 import { DexBrand } from "./DexBrand"
+import { IconButton } from "./ui"
 import {
   BookOpenIcon,
   ChevronLeftIcon,
@@ -65,16 +66,17 @@ export function HubSidebar() {
       <div className="flex h-full min-h-0 flex-col gap-4 overflow-y-auto overflow-x-hidden px-3.5 py-4 scrollbar-none">
         <div className={`flex items-center gap-3 border-b border-white/[0.05] pb-4 ${collapsed ? "flex-col px-0" : "px-1"}`}>
           <DexBrand compact={collapsed} />
-          <button
-            type="button"
+          <IconButton
+            variant="ghost"
+            size="sm"
             onClick={toggleCollapsed}
             aria-label={toggleLabel}
             aria-expanded={!collapsed}
             title={toggleLabel}
-            className={`dex-focus grid h-7 w-7 place-items-center rounded-lg text-pk-surface-400 transition-colors hover:bg-white/[0.05] hover:text-pk-surface-100 ${collapsed ? "" : "ml-auto"}`}
+            className={collapsed ? "" : "ml-auto"}
           >
             <ToggleIcon className="h-4 w-4" />
-          </button>
+          </IconButton>
         </div>
 
         <DexProgress collapsed={collapsed} />

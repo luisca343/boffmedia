@@ -68,13 +68,40 @@ export function accentForUi(hex: string, minRatio = 3): string {
   return "#ffffff"
 }
 
+function contrast(a: string, b: string): number {
+  const x = relativeLuminance(a) + 0.05
+  const y = relativeLuminance(b) + 0.05
+  return Math.max(x, y) / Math.min(x, y)
+}
+
+/**
+ * The accent as a FILL under a text label (the accent button). If neither ink reaches 4.5:1 on
+ * the raw accent, it is deepened toward black until white does. Today only Fire (#e62829, 4.47
+ * with white) moves; every other type comes back unchanged.
+ */
+export function accentFill(hex: string): string {
+  const ink = inkOn(hex)
+  if (contrast(hex, ink) >= 4.5) return hex
+  const raw = hex.replace("#", "")
+  const n = Number.parseInt(raw.length === 3 ? raw.split("").map((c) => c + c).join("") : raw.slice(0, 6), 16)
+  if (Number.isNaN(n)) return hex
+  const rgb = [(n >> 16) & 255, (n >> 8) & 255, n & 255]
+  for (let k = 0.05; k <= 1; k += 0.05) {
+    const mixed = `#${rgb.map((v) => Math.round(v * (1 - k)).toString(16).padStart(2, "0")).join("")}`
+    if (contrast(mixed, INK_LIGHT) >= 4.5) return mixed
+  }
+  return "#000000"
+}
+
 export function accentStyle({ primary, secondary }: Accent): CSSProperties {
+  const fill = accentFill(primary)
   return {
     "--pk-accent": primary,
+    "--pk-accent-fill": fill,
     "--pk-accent-ui": accentForUi(primary),
     // Same lift to 4.5:1, for small TEXT set in the accent (section numbers).
     "--pk-accent-text": accentForUi(primary, 4.5),
     "--pk-accent-2": secondary,
-    "--pk-on-accent": inkOn(primary),
+    "--pk-on-accent": inkOn(fill),
   } as CSSProperties
 }

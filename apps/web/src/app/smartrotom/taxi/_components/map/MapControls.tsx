@@ -1,5 +1,5 @@
 import { useTranslations } from "next-intl"
-import { Icon } from "../ui"
+import { Button, Icon } from "../ui"
 import { GRID_CELL_BLOCKS } from "../../_utils/constants"
 
 const CHIP = "absolute z-[22] bg-tx-bg-1/70 backdrop-blur-[8px] border border-solid border-tx-line text-tx-txt-2"
@@ -8,7 +8,7 @@ const CHIP = "absolute z-[22] bg-tx-bg-1/70 backdrop-blur-[8px] border border-so
 export function Compass() {
   const t = useTranslations("taxi.map")
   return (
-    <div className={`${CHIP} left-4 top-4 grid h-11 w-11 place-items-center rounded-full text-tx-blue-400`} aria-hidden="true">
+    <div className={`${CHIP} left-4 top-4 grid h-11 w-11 place-items-center rounded-full text-tx-blue-text`} aria-hidden="true">
       <span className="absolute top-[3px] text-[0.5625rem] font-extrabold text-tx-accent">{t("north")}</span>
       <Icon name="nav" size={18} />
     </div>
@@ -19,23 +19,27 @@ export function ZoomControls({ onZoom }: { onZoom: (factor: number) => void }) {
   const t = useTranslations("taxi.map")
   return (
     <div className={`${CHIP} right-4 top-4 flex flex-col overflow-hidden rounded-tx-md`}>
-      <button
-        type="button"
+      <Button
+        variant="ghost"
+        size="sm"
+        iconOnly
         onClick={() => onZoom(1.25)}
         aria-label={t("zoomIn")}
-        className="grid h-10 w-[2.625rem] place-items-center text-tx-txt transition-colors duration-150 hover:bg-tx-surface-2"
+        className="w-[2.625rem] rounded-none border-0 bg-transparent"
       >
         <Icon name="plus" size={18} />
-      </button>
+      </Button>
       <div className="h-px bg-tx-line" />
-      <button
-        type="button"
+      <Button
+        variant="ghost"
+        size="sm"
+        iconOnly
         onClick={() => onZoom(1 / 1.25)}
         aria-label={t("zoomOut")}
-        className="grid h-10 w-[2.625rem] place-items-center text-tx-txt transition-colors duration-150 hover:bg-tx-surface-2"
+        className="w-[2.625rem] rounded-none border-0 bg-transparent"
       >
         <Icon name="minus" size={18} />
-      </button>
+      </Button>
     </div>
   )
 }
@@ -65,7 +69,7 @@ export function RecenterButton({ onClick, bottom }: { onClick: () => void; botto
       onClick={onClick}
       aria-label={t("recenter")}
       style={{ bottom }}
-      className="absolute right-[1.125rem] z-[24] grid h-[3.125rem] w-[3.125rem] place-items-center rounded-2xl border border-solid border-white/20 bg-[linear-gradient(140deg,rgb(var(--tx-blue-500)),rgb(var(--tx-blue-700)))] text-white shadow-[var(--tx-shadow-1),0_0_16px_rgb(59_130_246/0.4)] transition-transform duration-200 ease-tx hover:scale-105 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tx-accent"
+      className="absolute right-[1.125rem] z-[24] grid h-[3.125rem] w-[3.125rem] place-items-center rounded-2xl border border-solid border-white/20 bg-[linear-gradient(140deg,rgb(var(--tx-blue-500)),rgb(var(--tx-blue-700)))] text-white shadow-[var(--tx-shadow-1),0_0_16px_rgb(59_130_246/0.4)] transition-transform duration-200 ease-tx hover:scale-105 active:scale-95"
     >
       <Icon name="crosshair" size={20} stroke={2} />
     </button>

@@ -5,7 +5,7 @@ import { TypeGlyph } from "../../_components/ui"
 import { ALL_TYPES, TYPE_COLORS, TYPE_LABEL_KEYS } from "../../_utils/typeColors"
 import { pickType } from "../_utils/effectiveness"
 
-export const FOCUS = "outline-none focus-visible:ring-2 focus-visible:ring-pk-primary-300 focus-visible:ring-offset-2 focus-visible:ring-offset-[#0a0d13]"
+export const FOCUS = "dex-focus"
 
 /**
  * All 18 types as one grid of toggles, so picking a typing is one or two taps instead of two

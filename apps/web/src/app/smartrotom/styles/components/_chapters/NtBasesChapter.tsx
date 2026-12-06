@@ -118,13 +118,13 @@ export function NtBasesChapter() {
         id="nt-color"
         kicker="Notas"
         title="Color y temas"
-        lead="Notas es el único sistema de SmartRotom con tema doble real: oscuro por defecto, claro completo, y un acento que el usuario cambia en caliente. Las superficies y el texto viven en variables CSS que se intercambian bajo `.nt-app[data-theme]`; la rampa naranja y las siete tintas de categoría son constantes."
+        lead={<>Notas es el único sistema de SmartRotom con tema doble real: oscuro por defecto, claro completo, y un acento que el usuario cambia en caliente. Las superficies y el texto viven en variables CSS que se intercambian bajo <code>.nt-app[data-theme]</code>; la rampa naranja y las siete tintas de categoría son constantes.</>}
       >
         <Sample
           title="Superficies y texto · oscuro"
           code='.nt-app'
           app="nt"
-          note="El tema por defecto. Los tokens `nt-hover*` y `nt-border*` son colores con alfa (no tripletes), por eso apenas se ven sobre el fondo: existen para teñir, no para rellenar." canvas={false}>
+          note={<>El tema por defecto. Los tokens <code>nt-hover</code> y <code>nt-border</code> son colores con alfa (no tripletes), por eso apenas se ven sobre el fondo: existen para teñir, no para rellenar.</>} canvas={false}>
           <Swatches tokens={[...SURFACES, ...TEXT]} />
         </Sample>
 
@@ -133,7 +133,7 @@ export function NtBasesChapter() {
           code='.nt-app[data-theme="light"]'
           app="nt"
           theme="light"
-          note="Mismos nombres de token, valores intercambiados. Ningún componente conoce el tema: pide `bg-nt-panel` y recibe lo que toque." canvas={false}>
+          note={<>Mismos nombres de token, valores intercambiados. Ningún componente conoce el tema: pide <code>bg-nt-panel</code> y recibe lo que toque.</>} canvas={false}>
           <Swatches tokens={[...SURFACES, ...TEXT]} />
         </Sample>
 
@@ -141,7 +141,7 @@ export function NtBasesChapter() {
           title="Rampa naranja"
           code="nt-50 … nt-950"
           app="nt"
-          note="Constante en ambos temas. La usan los degradados de marca (el botón primario baja de `nt-500` a `nt-600`), no el chrome." canvas={false}>
+          note={<>Constante en ambos temas. La usan los degradados de marca (el logotipo de la barra superior), no el chrome: el botón de acento sigue al acento elegido, no a esta rampa.</>} canvas={false}>
           <Swatches tokens={RAMP} />
         </Sample>
 
@@ -149,7 +149,7 @@ export function NtBasesChapter() {
           title="Tintas de categoría"
           code="nt-c-*"
           app="nt"
-          note="Siete tintas independientes del tema: dan color a carpetas y etiquetas. Se consumen por clave (`_utils/colors.ts` mapea a clases literales y a tripletes RGB para estilos en línea) — nunca concatenando el nombre de la clase con la clave, porque el JIT de Tailwind no puede ver una clase que se construye en tiempo de ejecución." canvas={false}>
+          note={<>Siete tintas independientes del tema: dan color a carpetas y etiquetas. Se consumen por clave (<code>_utils/colors.ts</code> mapea a clases literales y a tripletes RGB para estilos en línea), nunca concatenando el nombre de la clase con la clave, porque el JIT de Tailwind no puede ver una clase que se construye en tiempo de ejecución.</>} canvas={false}>
           <Swatches tokens={CATEGORY} />
         </Sample>
 
@@ -157,7 +157,7 @@ export function NtBasesChapter() {
           title="Acento en tiempo de ejecución"
           code="--nt-accent"
           app="nt"
-          note="El selector de ajustes escribe `--nt-accent` / `--nt-accent-fg` en línea sobre la raíz `.nt-app`, así que todo lo que pide `nt-accent` se recolorea sin recompilar. Aquí cada bloque simula ese override con su propio triplete."
+          note={<>El selector de ajustes escribe <code>--nt-accent</code> y <code>--nt-accent-fg</code> en línea sobre la raíz <code>.nt-app</code>, así que todo lo que pide <code>nt-accent</code> se recolorea sin recompilar. Aquí cada bloque simula ese override con su propio triplete. La tinta de los rellenos (<code>nt-on-accent</code>, #1f0d02) da entre 5,1 y 7,4 de contraste sobre los cuatro acentos; el texto de acento en el tema real se deriva por tema, y estas tarjetas usan el triplete crudo.</>}
         >
           <div className="grid w-full grid-cols-2 gap-3 sm:grid-cols-4">
             {ACCENT_OPTIONS.map((hex) => (
@@ -168,7 +168,7 @@ export function NtBasesChapter() {
               >
                 <div className="h-9 rounded-nt-sm bg-nt-accent" />
                 <div className="mt-2.5 text-[0.75rem] font-[550] text-nt-accent-fg">Enlace wiki</div>
-                <div className="mt-1 font-nt-mono text-[0.625rem] text-nt-fg-subtle">{hex}</div>
+                <div className="mt-1 font-nt-mono text-[0.6875rem] text-nt-fg-subtle">{hex}</div>
                 <div className="mt-0.5 text-[0.6875rem] text-nt-fg-muted">{ACCENT_NAMES[hex] ?? "Personalizado"}</div>
               </div>
             ))}
@@ -180,7 +180,7 @@ export function NtBasesChapter() {
         id="nt-tipografia"
         kicker="Notas"
         title="Tipografía y prosa"
-        lead="Cuatro voces: Inter para la interfaz, Orbitron para las marcas de la app, IBM Plex Mono para código y atajos, y un serif del sistema para el modo lectura. La prosa del editor no se compone con utilidades: es la clase de componente `.nt-doc`, porque el HTML editable se estiliza por descendencia."
+        lead={<>Cuatro voces: Inter para la interfaz, Orbitron para las marcas de la app, IBM Plex Mono para código y atajos, y un serif del sistema para el modo lectura. La prosa del editor no se compone con utilidades: es la clase <code>.nt-doc</code>, porque el HTML editable se estiliza por descendencia.</>}
       >
         <Sample title="Escala" code="font-nt · font-nt-display · font-nt-mono · font-nt-read" app="nt" col>
           <div className="grid w-full gap-[1.125rem]">
@@ -188,7 +188,7 @@ export function NtBasesChapter() {
               ["Marca / Orbitron 700 / 20–28px", <span key="a" className="font-nt-display text-[1.625rem] font-bold tracking-tight text-nt-fg">Notas</span>],
               ["Título / Inter 650 / 21–32px", <span key="b" className="text-[1.75rem] font-[650] leading-tight tracking-[-.02em] text-nt-fg">Arquitectura de Notas</span>],
               ["Interfaz / Inter 400–550 / 13–16px", <span key="c" className="max-w-[52ch] text-[0.875rem] text-nt-fg-muted">Las notas se enlazan entre sí; el grafo se reconstruye al guardar.</span>],
-              ["Dato / Plex Mono 400–500 / 10–13px", <span key="d" className="font-nt-mono text-[0.75rem] text-nt-fg-subtle">actualizado hace 4 min · 3 retroenlaces</span>],
+              ["Dato / Plex Mono 400–500 / 11–13px", <span key="d" className="font-nt-mono text-[0.75rem] text-nt-fg-subtle">actualizado hace 4 min · 3 retroenlaces</span>],
               ["Lectura / serif 400 / 18px", <span key="e" className="max-w-[46ch] font-nt-read text-[1.125rem] leading-[1.65] text-nt-fg">El modo serif cambia sólo la prosa, nunca el chrome.</span>],
             ].map(([meta, node], i) => (
               <div
@@ -207,7 +207,7 @@ export function NtBasesChapter() {
           code=".nt-doc"
           app="nt"
           padded={false}
-          note="La única clase de componente del sistema: títulos, listas de tareas (`ul.todo` + `data-done`), citas, código, tablas y enlaces wiki. Aquí se le sobrescribe el `padding` con utilidades para que quepa en la ficha; en la app conserva su respiración de 52px."
+          note={<>La clase de prosa del sistema (junto con <code>.nt-scroll</code> y el skin del editor): títulos, listas de tareas (<code>ul.todo</code> y <code>data-done</code>), citas, código, tablas y enlaces wiki. Esto es un documento de muestra, no el editor real. Aquí se le sobrescribe el padding con utilidades para que quepa en la ficha; en la app el editor lo fija en 40px.</>}
         >
           <div className="w-full bg-nt-bg-1 p-5">
             <DocDemo />
@@ -220,7 +220,7 @@ export function NtBasesChapter() {
           app="nt"
           theme="light"
           padded={false}
-          note="`.nt-doc.serif` sube el cuerpo a 18px y cambia la familia a la pila serif (`font-nt-read`). Es un ajuste del usuario, no un tema aparte: convive con claro y con oscuro."
+          note={<>La variante <code>.nt-doc.serif</code> sube el cuerpo a 18px y cambia la familia a la pila serif (<code>font-nt-read</code>). Es un ajuste del usuario, no un tema aparte: convive con claro y con oscuro.</>}
         >
           <div className="w-full bg-nt-bg-1 p-5">
             <DocDemo serif />

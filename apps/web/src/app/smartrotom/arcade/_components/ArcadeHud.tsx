@@ -63,7 +63,7 @@ export function ArcadeHud({ streak, boxesOwned, loading, syncing }: ArcadeHudPro
                 label={t("hud.weeklyStreakProgress")}
               />
             </div>
-            <span className="font-ar-mono text-[0.625rem] tabular-nums text-ar-ink-muted">
+            <span className="font-ar-mono text-[0.6875rem] tabular-nums text-ar-ink-muted">
               {t("hud.dayOf", { current: currentDay, total: totalDays })}
             </span>
           </div>
@@ -72,12 +72,12 @@ export function ArcadeHud({ streak, boxesOwned, loading, syncing }: ArcadeHudPro
 
       <div className="flex flex-wrap items-center gap-2.5">
         {streak && !streak.claimedToday && (
-          <Tag tone="amber" size="md">
+          <Tag variant="amber" size="md">
             <Icon.Sparkle s={13} /> {t("hud.rewardReady")}
           </Tag>
         )}
         {boxesOwned > 0 && (
-          <Tag tone="violet" size="md">
+          <Tag variant="violet" size="md">
             <Icon.Box s={13} /> {boxesOwned} {t("hud.box", { count: boxesOwned })}
           </Tag>
         )}

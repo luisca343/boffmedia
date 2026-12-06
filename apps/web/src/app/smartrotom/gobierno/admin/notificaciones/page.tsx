@@ -27,7 +27,7 @@ const NOTIF_TYPES: { value: string; labelKey: string; icon: IconName; tone: Tone
   { value: "arcade", labelKey: "notificaciones.typeArcade", icon: "zap", tone: "justicia" },
   { value: "misiones", labelKey: "notificaciones.typeMisiones", icon: "star", tone: "gold" },
   { value: "bidkea", labelKey: "notificaciones.typeSubastas", icon: "gavel", tone: "urbanismo" },
-  { value: "admin", labelKey: "notificaciones.typeAdmin", icon: "lock", tone: "default" },
+  { value: "admin", labelKey: "notificaciones.typeAdmin", icon: "lock", tone: "neutral" },
 ]
 
 // `useSearchParams` opts its subtree into Suspense at build time — without this
@@ -126,7 +126,7 @@ function NotificacionesScreen() {
                       >
                         <Avatar user={u.username} size={24} />
                         <span className="text-[0.8125rem] font-bold text-gt-ink-900">{u.username}</span>
-                        <span className="ml-auto font-gt-mono text-[0.65625rem] text-gt-ink-400">
+                        <span className="ml-auto font-gt-mono text-[0.6875rem] text-gt-ink-400">
                           {u.uuid.slice(0, 10)}…
                         </span>
                       </button>
@@ -141,16 +141,17 @@ function NotificacionesScreen() {
                   <Avatar user={tgt.username} size={32} />
                   <div className="min-w-0">
                     <div className="text-[0.84375rem] font-bold text-gt-ink-900">{tgt.username}</div>
-                    <div className="font-gt-mono text-[0.625rem] text-gt-ink-500">{tgt.uuid}</div>
+                    <div className="font-gt-mono text-[0.6875rem] text-gt-ink-500">{tgt.uuid}</div>
                   </div>
-                  <button
-                    type="button"
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    iconOnly
+                    icon="x"
+                    className="ml-auto"
                     onClick={() => setTarget("")}
                     aria-label={t("notificaciones.quitarDestinatario")}
-                    className="ml-auto text-gt-ink-400 hover:text-gt-ink-900"
-                  >
-                    <Icon name="x" size={15} />
-                  </button>
+                  />
                 </div>
               )}
             </div>
@@ -169,6 +170,7 @@ function NotificacionesScreen() {
                     key={nt.value}
                     type="button"
                     onClick={() => setType(nt.value)}
+                    aria-pressed={on}
                     className={`flex items-center gap-2.5 rounded-gt border px-[0.6875rem] py-2.5 text-left transition-colors ${
                       on ? `${tone.softBg} ${tone.border} shadow-gt-sm` : "border-gt-line bg-gt-paper-0"
                     }`}
@@ -189,27 +191,18 @@ function NotificacionesScreen() {
             {t("notificaciones.contenido")}
           </Bar>
           <div className="p-4">
-            <div className="mb-1.5 font-gt-mono text-[0.5625rem] font-bold uppercase tracking-[.12em] text-gt-ink-400">
-              {t("notificaciones.titulo")} *
+            <div className="mb-3.5">
+              <Field id="notif-title" label={`${t("notificaciones.titulo")} *`} value={title} onChange={setTitle} placeholder={t("notificaciones.tituloPlaceholder")} />
             </div>
             <div className="mb-3.5">
-              <Field id="notif-title" value={title} onChange={setTitle} placeholder={t("notificaciones.tituloPlaceholder")} />
-            </div>
-            <div className="mb-1.5 font-gt-mono text-[0.5625rem] font-bold uppercase tracking-[.12em] text-gt-ink-400">
-              {t("notificaciones.mensaje")} *
-            </div>
-            <div className="mb-3.5">
-              <TextArea id="notif-body" rows={3} value={body} onChange={setBody} placeholder={t("notificaciones.mensajePlaceholder")} />
-            </div>
-            <div className="mb-1.5 font-gt-mono text-[0.5625rem] font-bold uppercase tracking-[.12em] text-gt-ink-400">
-              {t("notificaciones.enlace")} <span className="normal-case tracking-normal text-gt-ink-300">{t("notificaciones.enlaceOpcional")}</span>
+              <TextArea id="notif-body" label={`${t("notificaciones.mensaje")} *`} rows={3} value={body} onChange={setBody} placeholder={t("notificaciones.mensajePlaceholder")} />
             </div>
             <div className="mb-4">
-              <Field id="notif-link" mono value={link} onChange={setLink} placeholder={t("notificaciones.enlacePlaceholder")} />
+              <Field id="notif-link" label={`${t("notificaciones.enlace")} ${t("notificaciones.enlaceOpcional")}`} mono value={link} onChange={setLink} placeholder={t("notificaciones.enlacePlaceholder")} />
             </div>
 
             <Sunken className="mb-3.5 px-[0.8125rem] py-[0.6875rem]">
-              <div className="mb-2 font-gt-mono text-[0.53125rem] uppercase tracking-[.12em] text-gt-ink-400">
+              <div className="mb-2 font-gt-mono text-[0.6875rem] uppercase tracking-[.12em] text-gt-ink-400">
                 {t("notificaciones.vistaPrevia")}
               </div>
               <div className="flex items-start gap-2.5">
@@ -218,19 +211,19 @@ function NotificacionesScreen() {
                 </div>
                 <div className="min-w-0">
                   <div className="text-[0.8125rem] font-bold text-gt-ink-900">
-                    {title || <span className="text-gt-ink-300">{t("notificaciones.tituloPreview")}</span>}
+                    {title || <span className="text-gt-ink-400 italic">{t("notificaciones.tituloPreview")}</span>}
                   </div>
                   <div className="mt-0.5 text-[0.75rem] leading-normal text-gt-ink-500">
-                    {body || <span className="text-gt-ink-300">{t("notificaciones.mensajePreview")}</span>}
+                    {body || <span className="text-gt-ink-400 italic">{t("notificaciones.mensajePreview")}</span>}
                   </div>
                 </div>
               </div>
             </Sunken>
 
-            <Button icon="send" tone="gold" className="w-full" disabled={!canSend} onClick={send}>
+            <Button icon="send" variant="gold" className="w-full" disabled={!canSend} onClick={send}>
               {sendNotification.isPending ? t("common.sending") : t("notificaciones.enviarNotificacion")}
             </Button>
-            <div className="mt-2.5 text-center font-gt-mono text-[0.625rem] text-gt-ink-400">
+            <div className="mt-2.5 text-center font-gt-mono text-[0.6875rem] text-gt-ink-400">
               {target
                 ? t("notificaciones.llegaUnico")
                 : t("notificaciones.seleccionaDestinatario")}

@@ -94,10 +94,10 @@ export function TrustBadges({
           className={cn(
             "inline-flex items-center gap-1.5 rounded-wp-pill border-wp px-[0.6875rem] py-[0.4375rem] font-wp text-[0.75rem] font-extrabold",
             b.amber
-              ? "border-wp-amber/30 bg-wp-amber/[.10] text-wp-amber"
+              ? "border-wp-amber/30 bg-wp-amber/[.10] text-wp-amber-ink"
               : b.pink
-                ? "border-wp-accent/30 bg-wp-accent/[.13] text-wp-accent-strong"
-                : "border-wp-teal/30 bg-[#e4f7f4] text-wp-teal-deep",
+                ? "border-wp-accent/30 bg-wp-accent/[.13] text-wp-accent-ink"
+                : "border-wp-teal/30 bg-wp-teal/[.12] text-wp-teal-ink",
           )}
         >
           <Icon name={b.icon} size={14} />

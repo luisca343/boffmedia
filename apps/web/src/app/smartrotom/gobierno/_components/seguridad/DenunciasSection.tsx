@@ -3,8 +3,7 @@
 import { useMemo, useState } from "react"
 import { useTranslations } from "next-intl"
 import { userMessageFrom } from "@/services/boffAPI"
-import { Badge, Button, Card, Empty, Icon, PageHead, Skeleton } from "../ui"
-import { Segmented } from "./Segmented"
+import { Badge, Button, Card, Empty, Icon, PageHead, Segmented, Skeleton } from "../ui"
 import { PlayerLink } from "./PlayerLink"
 import { NuevaDenunciaModal } from "./NuevaDenunciaModal"
 import { DenunciaActionModal, type DenunciaActionKind } from "./DenunciaActionModal"
@@ -46,14 +45,14 @@ export function DenunciasSection() {
         title={t("denuncias.title")}
         sub={t("denuncias.description")}
         right={
-          <Button tone="primary" icon="plus" onClick={() => setNuevaOpen(true)}>
+          <Button variant="accent" icon="plus" onClick={() => setNuevaOpen(true)}>
             {t("denuncias.newButton")}
           </Button>
         }
       />
 
       <div className="mb-3.5">
-        <Segmented value={filter} onChange={(v) => setFilter(v as Filter)} options={options} tone="seguridad" />
+        <Segmented value={filter} onChange={(v) => setFilter(v as Filter)} options={options} variant="seguridad" />
       </div>
 
       {isLoading ? (
@@ -94,49 +93,44 @@ export function DenunciasSection() {
             const actionable = d.status === "pending"
             return (
               <Card key={d.id} dep="seguridad" className="overflow-hidden p-0">
-                {/* A `<div role="button">`, not a real `<button>` — it has to contain
-                    PlayerLink's own button, and buttons cannot nest in valid HTML. */}
-                <div
-                  role="button"
-                  tabIndex={0}
-                  onClick={() => setOpenId(isOpen ? null : d.id)}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter" || e.key === " ") {
-                      e.preventDefault()
-                      setOpenId(isOpen ? null : d.id)
-                    }
-                  }}
-                  aria-expanded={isOpen}
-                  className="flex w-full cursor-pointer items-start gap-3.5 p-4 text-left"
-                >
-                  <PlayerLink player={d.accused} size={42} />
-                  <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="font-gt-mono text-[0.6875rem] text-gt-ink-400">{d.code}</span>
-                      <Badge tone="seguridad">{catLabel}</Badge>
-                    </div>
-                    <p className="mt-1 max-w-[38.75rem] text-[0.8125rem] leading-relaxed text-gt-ink-600">{d.description}</p>
-                    <div className="mt-1.5 font-gt-mono text-[0.65625rem] text-gt-ink-400">
-                      {where && `${where} · `}
-                      {t("denuncias.denouncedBy", { username: d.reporter.username, date: fmtDateTime(d.createdAt, intlLocale) })}
-                    </div>
-                  </div>
-                  <div className="flex flex-none flex-col items-end gap-2">
-                    <Badge tone={DENUNCIA_STATUS[d.status].tone}>{t(DENUNCIA_STATUS[d.status].labelKey)}</Badge>
-                    <Icon name={isOpen ? "chevronDown" : "chevronRight"} size={16} className="text-gt-ink-300" />
-                  </div>
+                {/* Stretched primary: the header toggle is a real <button> whose ::after covers the
+                    card; the PlayerLink is a sibling above it (z-10), so buttons never nest. */}
+                <div className="relative flex w-full items-start gap-3.5 p-4">
+                  <PlayerLink player={d.accused} size={42} className="relative z-10 flex-none" />
+                  <button
+                    type="button"
+                    onClick={() => setOpenId(isOpen ? null : d.id)}
+                    aria-expanded={isOpen}
+                    className="flex min-w-0 flex-1 items-start gap-3.5 text-left after:absolute after:inset-0 after:content-['']"
+                  >
+                    <span className="block min-w-0 flex-1">
+                      <span className="flex flex-wrap items-center gap-2">
+                        <span className="font-gt-mono text-[0.6875rem] text-gt-ink-400">{d.code}</span>
+                        <Badge variant="seguridad">{catLabel}</Badge>
+                      </span>
+                      <span className="mt-1 block max-w-[38.75rem] text-[0.8125rem] leading-relaxed text-gt-ink-600">{d.description}</span>
+                      <span className="mt-1.5 block font-gt-mono text-[0.6875rem] text-gt-ink-400">
+                        {where && `${where} · `}
+                        {t("denuncias.denouncedBy", { username: d.reporter.username, date: fmtDateTime(d.createdAt, intlLocale) })}
+                      </span>
+                    </span>
+                    <span className="flex flex-none flex-col items-end gap-2">
+                      <Badge variant={DENUNCIA_STATUS[d.status].tone}>{t(DENUNCIA_STATUS[d.status].labelKey)}</Badge>
+                      <Icon name={isOpen ? "chevronDown" : "chevronRight"} size={16} className="text-gt-ink-400" />
+                    </span>
+                  </button>
                 </div>
 
                 {isOpen && (
                   <div className="border-t border-gt-line-soft px-4 pb-4 pt-3.5">
                     {!actionable && d.resolution ? (
                       <div className="rounded-gt-sm border border-gt-line bg-gt-paper-1 px-3.5 py-3">
-                        <div className="font-gt-mono text-[0.59375rem] font-bold uppercase tracking-[.14em] text-gt-ink-400">
+                        <div className="font-gt-mono text-[0.6875rem] font-bold uppercase tracking-[.14em] text-gt-ink-400">
                           {t("denuncias.resolucion")}
                         </div>
                         <p className="mt-1 text-[0.8125rem] text-gt-ink-700">{d.resolution ?? "—"}</p>
                         {d.resolvedBy && (
-                          <p className="mt-1.5 font-gt-mono text-[0.65625rem] text-gt-ink-400">
+                          <p className="mt-1.5 font-gt-mono text-[0.6875rem] text-gt-ink-400">
                             {d.resolvedBy.username} · {fmtDateTime(d.resolvedAt, intlLocale)}
                           </p>
                         )}
@@ -147,21 +141,21 @@ export function DenunciasSection() {
                       <div className="flex flex-wrap items-center gap-2">
                         <Button
                           size="sm"
-                          tone="ghost"
+                          variant="neutral"
                           icon="check"
                           onClick={() => setAction({ kind: "resolver", denuncia: d })}
                         >
                           {d.accused ? t("denuncias.resolver") : t("denuncias.resolverArchivar")}
                         </Button>
                         {d.accused && (
-                          <Button size="sm" tone="gold" icon="gavel" onClick={() => setAction({ kind: "multa", denuncia: d })}>
+                          <Button size="sm" variant="gold" icon="gavel" onClick={() => setAction({ kind: "multa", denuncia: d })}>
                             {t("denuncias.emitirMulta")}
                           </Button>
                         )}
                         {d.accused && (
                           <Button
                             size="sm"
-                            tone="danger"
+                            variant="bad"
                             icon="alert"
                             className="ml-auto"
                             onClick={() => setAction({ kind: "buscado", denuncia: d })}

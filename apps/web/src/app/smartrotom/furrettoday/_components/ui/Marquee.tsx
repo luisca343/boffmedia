@@ -4,20 +4,20 @@
  */
 export function Marquee({
   items,
-  tone = "yellow",
+  variant = "yellow",
   label,
 }: {
   items: string[];
-  tone?: "yellow" | "pink";
+  variant?: "yellow" | "pink";
   label: string;
 }) {
   if (items.length === 0) return null;
 
   const shell =
-    tone === "pink"
-      ? "bg-ft-pink text-white border-y-ft border-ft-ink"
+    variant === "pink"
+      ? "bg-ft-pink text-ft-ink border-y-ft border-ft-ink"
       : "bg-ft-yellow text-ft-ink border-y-ft border-ft-ink";
-  const sep = tone === "pink" ? "bg-ft-yellow" : "bg-ft-pink";
+  const sep = variant === "pink" ? "bg-ft-yellow" : "bg-ft-pink";
 
   return (
     <div className={`overflow-hidden ${shell}`} aria-label={label} role="region">

@@ -38,7 +38,7 @@ export function RarityBadge({ rarity, className }: { rarity: WpRarity; className
   return (
     <span
       className={cn(
-        "font-wp text-[0.65625rem] font-black uppercase tracking-[.04em]",
+        "font-wp text-[0.6875rem] font-black uppercase tracking-[.04em]",
         RARITY_TEXT[rarity],
         className,
       )}
@@ -53,29 +53,30 @@ export function RarityBadge({ rarity, className }: { rarity: WpRarity; className
  * are the three things a buyer scans a grid for.
  */
 export function CornerBadge({
-  tone,
+  variant,
   children,
   className,
 }: {
-  tone: "shiny" | "legend" | "neutral" | "accent"
+  /** `shiny` and `legend` are identity badges (a card's two special marks); the rest are meaning. */
+  variant: "shiny" | "legend" | "neutral" | "accent"
   children: ReactNode
   className?: string
 }) {
-  const TONE = {
-    shiny: "bg-wp-teal text-white",
-    // Dark-brown text, not white: white on gold fails contrast badly.
-    legend: "bg-wp-gold text-[#5a3c00]",
+  const VARIANT = {
+    // Dark ink on every fill: white fails contrast on teal, gold and the pink.
+    shiny: "bg-wp-teal text-wp-on-accent",
+    legend: "bg-wp-gold text-wp-on-accent",
     neutral: "border border-wp-line/24 bg-white text-wp-fg-muted",
-    accent: "bg-wp-accent text-white",
+    accent: "bg-wp-accent text-wp-on-accent",
   } as const
 
   return (
     <span
       className={cn(
         "inline-flex items-center gap-1 rounded-wp-pill px-2.5 py-1",
-        "font-wp text-[0.65625rem] font-black tracking-[.02em]",
+        "font-wp text-[0.6875rem] font-black tracking-[.02em]",
         "shadow-[0_4px_10px_-4px_rgba(120,70,100,.4)]",
-        TONE[tone],
+        VARIANT[variant],
         className,
       )}
     >

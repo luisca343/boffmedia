@@ -18,7 +18,6 @@ export function ResultPanel({ message, won, gameOver, onReset }: ResultPanelProp
     <Panel tone={won ? "cyan" : "magenta"} tight className={cn(won && "animate-ar-pop")}>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p
-          aria-live="polite"
           className={cn(
             "m-0 inline-flex items-center gap-2.5 font-ar text-[0.875rem] font-semibold",
             won ? "text-ar-lime" : "text-ar-ink",

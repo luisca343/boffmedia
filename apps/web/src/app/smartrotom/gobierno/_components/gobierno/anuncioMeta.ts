@@ -7,7 +7,7 @@ type KindMeta = { tone: Tone; icon: IconName; label: string }
 const KIND_BASE: Record<Anuncio["kind"], Omit<KindMeta, "label">> = {
   evento: { tone: "gold", icon: "star" },
   anuncio: { tone: "civic", icon: "megaphone" },
-  alerta: { tone: "danger", icon: "alert" },
+  alerta: { tone: "bad", icon: "alert" },
 }
 
 export function getAnuncioKindMeta(

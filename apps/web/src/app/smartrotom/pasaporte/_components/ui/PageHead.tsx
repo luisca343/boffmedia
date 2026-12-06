@@ -21,7 +21,7 @@ export function PageHead({
 }) {
   return (
     <div className={cn("mb-3.5", className)}>
-      <div className="flex items-center gap-2 font-ps-mono text-[0.65625rem] uppercase tracking-[.32em] text-ps-chapter-deep">
+      <div className="flex items-center gap-2 font-ps-mono text-[0.6875rem] uppercase tracking-[.32em] text-ps-chapter-deep">
         <span>{eyebrow}</span>
         <span aria-hidden="true" className="h-px flex-1 bg-gradient-to-r from-ps-chapter to-transparent" />
       </div>

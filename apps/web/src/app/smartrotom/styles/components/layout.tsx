@@ -3,7 +3,7 @@ import type { ReactNode } from "react"
 
 export const metadata: Metadata = {
   title: "Componentes · SmartRotom",
-  description: "Sistema de diseño de SmartRotom — el chrome sr-* y los seis mundos de tokens por app.",
+  description: "Sistema de diseño de SmartRotom — el chrome sr-* y los mundos de tokens de cada app.",
 }
 
 // The whole SmartRotom type system is self-hosted (`src/styles/fonts.css`), so unlike

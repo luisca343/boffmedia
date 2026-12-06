@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useId, useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Overlay, MODAL_PANEL, Icon, Kbd, type IconName } from "../ui";
 import type { NoteVM } from "../../_types";
@@ -27,6 +27,9 @@ export function CommandPalette({
   const t = useTranslations("notas");
   const [q, setQ] = useState("");
   const [sel, setSel] = useState(0);
+  const uid = useId();
+  const listId = `${uid}-list`;
+  const optId = (i: number) => `${uid}-opt-${i}`;
 
   const filteredCommands = useMemo(
     () => commands.filter((c) => c.label.toLowerCase().includes(q.toLowerCase())),
@@ -55,7 +58,7 @@ export function CommandPalette({
   };
 
   return (
-    <Overlay onClose={onClose} align="start">
+    <Overlay onClose={onClose} label={t("palette.title")} align="start">
       <div className={`${MODAL_PANEL} mt-[12vh] w-[37.5rem] max-w-[92vw]`}>
         <div className="flex items-center gap-3 border-b border-nt-border px-[1.125rem] py-4">
           <Icon name="search" size={18} className="text-nt-fg-subtle" />
@@ -79,12 +82,18 @@ export function CommandPalette({
               }
             }}
             placeholder={t("palette.placeholder")}
-            className="flex-1 bg-transparent text-[1.0625rem] text-nt-fg outline-none placeholder:text-nt-fg-subtle"
+            role="combobox"
+            aria-expanded="true"
+            aria-controls={listId}
+            aria-autocomplete="list"
+            aria-activedescendant={flat.length ? optId(sel) : undefined}
+            aria-label={t("palette.title")}
+            className="flex-1 bg-transparent text-[1.0625rem] text-nt-fg placeholder:text-nt-fg-subtle"
           />
         </div>
-        <div className="nt-scroll max-h-[23.75rem] overflow-auto p-2">
+        <div id={listId} role="listbox" aria-label={t("palette.title")} className="nt-scroll max-h-[23.75rem] overflow-auto p-2">
           {filteredCommands.length > 0 && (
-            <div className="px-2.5 pb-1 pt-2 text-[0.6875rem] font-semibold uppercase tracking-[.08em] text-nt-fg-subtle">
+            <div role="presentation" className="px-2.5 pb-1 pt-2 text-[0.6875rem] font-semibold uppercase tracking-[.08em] text-nt-fg-subtle">
               {t("palette.actions")}
             </div>
           )}
@@ -93,13 +102,16 @@ export function CommandPalette({
             const icon: IconName = item.kind === "cmd" ? item.cmd.icon : "file-text";
             const label = item.kind === "cmd" ? item.cmd.label : item.note.title || t("list.untitled");
             return (
-              <div key={i}>
+              <div key={i} role="presentation">
                 {item.kind === "note" && i === filteredCommands.length && (
-                  <div className="px-2.5 pb-1 pt-2 text-[0.6875rem] font-semibold uppercase tracking-[.08em] text-nt-fg-subtle">
+                  <div role="presentation" className="px-2.5 pb-1 pt-2 text-[0.6875rem] font-semibold uppercase tracking-[.08em] text-nt-fg-subtle">
                     {t("palette.notes")}
                   </div>
                 )}
                 <div
+                  id={optId(i)}
+                  role="option"
+                  aria-selected={active}
                   onMouseEnter={() => setSel(i)}
                   onClick={() => run(i)}
                   className={`flex cursor-pointer items-center gap-3 rounded-nt-md px-[0.6875rem] py-2.5 ${

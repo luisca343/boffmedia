@@ -83,7 +83,7 @@ export function PlayerHeader({ quests, regions }: { quests: QuestData[]; regions
                 {completed} / {total}
               </span>
             </div>
-            <Bar gold value={pct} />
+            <Bar variant="accent" value={pct} />
           </div>
         </div>
 

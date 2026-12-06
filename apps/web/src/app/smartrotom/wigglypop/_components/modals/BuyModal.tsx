@@ -35,14 +35,14 @@ export function BuyModal({ listing: L, onClose }: { listing: WpListing; onClose:
 
   if (done) {
     return (
-      <Modal onClose={onClose}>
+      <Modal label={t("modal.buy.doneTitle")} onClose={onClose}>
         <ModalDone
           title={t("modal.buy.doneTitle")}
           actions={
             <>
-              <Button onClick={onClose}>{t("common.keepShopping")}</Button>
+              <Button variant="neutral" onClick={onClose}>{t("common.keepShopping")}</Button>
               <Button
-                variant="primary"
+                variant="accent"
                 onClick={() => {
                   onClose()
                   router.push("/smartrotom/wigglypop/compras")
@@ -65,7 +65,7 @@ export function BuyModal({ listing: L, onClose }: { listing: WpListing; onClose:
   }
 
   return (
-    <Modal onClose={onClose}>
+    <Modal label={t("modal.buy.title")} onClose={onClose}>
       <ModalHead
         title={t("modal.buy.title")}
         sub={t("modal.buy.sub")}
@@ -82,8 +82,9 @@ export function BuyModal({ listing: L, onClose }: { listing: WpListing; onClose:
         </div>
 
         <Button
-          variant="primary"
-          className="mt-4 w-full py-[0.8125rem]"
+          variant="accent"
+          size="lg"
+          className="mt-4 w-full"
           disabled={insufficient || createOrder.isPending}
           onClick={() =>
             createOrder.mutate([{ listingId: L.id, qty: 1 }], {

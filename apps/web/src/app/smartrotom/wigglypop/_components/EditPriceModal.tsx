@@ -24,13 +24,13 @@ export function EditPriceModal({
   const ref = L.value || current
   const verdict =
     price < ref * 0.95
-      ? { label: t("common.priceVerdictGood"), tone: "text-wp-green" }
+      ? { label: t("common.priceVerdictGood"), tone: "text-wp-green-ink" }
       : price > ref * 1.15
-        ? { label: t("common.priceVerdictAbove"), tone: "text-wp-rose" }
+        ? { label: t("common.priceVerdictAbove"), tone: "text-wp-rose-ink" }
         : { label: t("common.priceVerdictInline"), tone: "text-wp-fg-muted" }
 
   return (
-    <Modal onClose={onClose}>
+    <Modal label={t("modal.editPrice.title")} onClose={onClose}>
       <ModalHead
         title={t("modal.editPrice.title")}
         sub={`${L.title}${L.kind === "item" ? t("modal.editPrice.perUnitSuffix") : ""}`}
@@ -39,10 +39,10 @@ export function EditPriceModal({
       <div className="p-5">
         <ValueBox className="mb-4">
           <div className="flex items-center gap-2">
-            <Icon name="wand" size={15} className="text-wp-teal" />
+            <Icon name="wand" size={15} className="text-wp-teal-ink" />
             <span className="font-wp text-[0.78125rem] font-bold text-wp-fg">{t("common.smartRotomSuggests")}</span>
-            <Price amount={ref} size={15} symbolClassName="text-wp-teal-deep" />
-            <Button className="ml-auto px-2.5 py-1 text-xs" onClick={() => setPrice(ref)}>
+            <Price amount={ref} size={15} symbolClassName="text-wp-teal-ink" />
+            <Button variant="neutral" size="sm" className="ml-auto" onClick={() => setPrice(ref)}>
               {t("common.useSuggested")}
             </Button>
           </div>
@@ -71,9 +71,11 @@ export function EditPriceModal({
         />
 
         <Button
-          variant="primary"
-          className="mt-5 w-full py-[0.8125rem]"
-          disabled={!price || update.isPending}
+          variant="accent"
+          size="lg"
+          className="mt-5 w-full"
+          disabled={!price}
+          loading={update.isPending}
           onClick={() =>
             update.mutate(
               { id: L.id, patch: { price } },
@@ -87,7 +89,7 @@ export function EditPriceModal({
           }
         >
           <Icon name="check" size={16} />
-          {update.isPending ? t("modal.editPrice.saving") : t("modal.editPrice.saveButton", { price: fmt(price) })}
+          {t("modal.editPrice.saveButton", { price: fmt(price) })}
         </Button>
       </div>
     </Modal>

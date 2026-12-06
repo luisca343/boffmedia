@@ -1,6 +1,5 @@
 "use client"
 
-import Link from "next/link"
 import type { ReactNode } from "react"
 import { useTranslations } from "next-intl"
 import { cn } from "@/lib/utils"
@@ -63,17 +62,15 @@ export function GameTopBar({ title, accent = "cyan", onHelp, onReset, actions }:
       )}
     >
       <div className="flex min-w-0 items-center gap-3.5">
-        <Link
+        <Button
+          variant="neutral"
+          size="sm"
           href="/smartrotom/arcade"
-          className={cn(
-            "ar-lift inline-flex items-center gap-1.5 rounded-lg border bg-black/40 px-2.5 py-1.5",
-            "font-ar text-[0.6875rem] font-semibold uppercase tracking-[0.08em]",
-            skin.back,
-          )}
+          icon={<Icon.Chevron s={12} dir="left" />}
+          className={cn("bg-black/40", skin.back)}
         >
-          <Icon.Chevron s={12} dir="left" />
           {t("sidebar.arcade")}
-        </Link>
+        </Button>
         <span aria-hidden className="h-[1.125rem] w-px bg-white/10" />
         <span className="flex min-w-0 items-center gap-2">
           <Icon.Joystick s={16} className="shrink-0 text-ar-ink-dim" />
@@ -87,12 +84,12 @@ export function GameTopBar({ title, accent = "cyan", onHelp, onReset, actions }:
         <div className="flex items-center gap-2">
           {actions}
           {onHelp && (
-            <Button variant="outline" size="sm" icon={<Icon.Info s={12} />} onClick={onHelp}>
+            <Button variant="ghost" size="sm" icon={<Icon.Info s={12} />} onClick={onHelp}>
               {t("gameTopBar.help")}
             </Button>
           )}
           {onReset && (
-            <Button variant="ghost" size="sm" icon={<Icon.Reset s={12} />} onClick={onReset}>
+            <Button variant="neutral" size="sm" icon={<Icon.Reset s={12} />} onClick={onReset}>
               {t("gameTopBar.reset")}
             </Button>
           )}

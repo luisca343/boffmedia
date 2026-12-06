@@ -28,10 +28,10 @@ export const LISTING_STATUS_STYLE: Record<
   WpListingStatus,
   { key: string; text: string; bg: string }
 > = {
-  activo: { key: "status.listing.activo", text: "text-wp-green", bg: "bg-wp-green/15" },
-  pausado: { key: "status.listing.pausado", text: "text-wp-amber", bg: "bg-wp-amber/15" },
-  vendido: { key: "status.listing.vendido", text: "text-wp-accent", bg: "bg-wp-accent/[.13]" },
-  cancelado: { key: "status.listing.cancelado", text: "text-wp-rose", bg: "bg-wp-rose/12" },
+  activo: { key: "status.listing.activo", text: "text-wp-green-ink", bg: "bg-wp-green/15" },
+  pausado: { key: "status.listing.pausado", text: "text-wp-amber-ink", bg: "bg-wp-amber/15" },
+  vendido: { key: "status.listing.vendido", text: "text-wp-accent-ink", bg: "bg-wp-accent/[.13]" },
+  cancelado: { key: "status.listing.cancelado", text: "text-wp-rose-ink", bg: "bg-wp-rose/12" },
 }
 
 /**
@@ -46,11 +46,11 @@ export const ORDER_STATUS_STYLE: Record<
   WpOrderStatus,
   { key: string; text: string; bg: string }
 > = {
-  escrow: { key: "status.order.escrow", text: "text-wp-teal", bg: "bg-wp-teal/14" },
-  transferido: { key: "status.order.transferido", text: "text-wp-gold", bg: "bg-wp-gold/[.16]" },
-  completado: { key: "status.order.completado", text: "text-wp-green", bg: "bg-wp-green/14" },
-  cancelado: { key: "status.order.cancelado", text: "text-wp-rose", bg: "bg-wp-rose/12" },
-  reembolsado: { key: "status.order.reembolsado", text: "text-wp-rose", bg: "bg-wp-rose/12" },
+  escrow: { key: "status.order.escrow", text: "text-wp-teal-ink", bg: "bg-wp-teal/14" },
+  transferido: { key: "status.order.transferido", text: "text-wp-gold-ink", bg: "bg-wp-gold/[.16]" },
+  completado: { key: "status.order.completado", text: "text-wp-green-ink", bg: "bg-wp-green/14" },
+  cancelado: { key: "status.order.cancelado", text: "text-wp-rose-ink", bg: "bg-wp-rose/12" },
+  reembolsado: { key: "status.order.reembolsado", text: "text-wp-rose-ink", bg: "bg-wp-rose/12" },
 }
 
 export const ESCROW_STEP_KEYS = [

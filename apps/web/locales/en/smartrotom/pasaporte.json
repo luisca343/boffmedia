@@ -6,10 +6,12 @@
       "hint": "OPEN · DRAG THE CORNER",
       "id": "ID",
       "region": "Region",
-      "rank": "Rank"
+      "rank": "Rank",
+      "government": "Government of Teras"
     },
     "backCover": {
-      "property": "— PROPERTY OF THE TRAINER —"
+      "property": "— PROPERTY OF THE TRAINER —",
+      "government": "Government of Teras · {year}"
     },
     "chapters": {
       "indice": "Index",
@@ -208,7 +210,8 @@
       }
     },
     "replayModal": {
-      "title": "Replay · {name}"
+      "title": "Replay · {name}",
+      "loading": "Loading the replay"
     },
     "passportPhoto": {
       "missing": "No<br></br>photo",
@@ -261,6 +264,10 @@
     },
     "common": {
       "level": "Lv.{level}"
+    },
+    "topBar": {
+      "government": "<b>Government</b> of Teras",
+      "document": "Passport"
     }
   }
 }

@@ -84,7 +84,7 @@ export default function ActividadPage() {
         icon="list"
         dep="hacienda"
         status={live ? t("actividad.enVivo") : t("actividad.enPausa")}
-        statusTone={live ? "ok" : "default"}
+        statusTone={live ? "ok" : "neutral"}
       />
 
       <Card className="overflow-hidden">
@@ -99,10 +99,10 @@ export default function ActividadPage() {
           <div className="min-w-[10rem] flex-1">
             <Field icon="search" value={query} onChange={setQuery} placeholder={t("actividad.buscarPlaceholder")} />
           </div>
-          <Button size="sm" tone={live ? "danger" : "ghost"} icon={live ? "minus" : "chevronRight"} onClick={() => setLive((v) => !v)}>
+          <Button size="sm" variant={live ? "bad" : "neutral"} icon={live ? "minus" : "chevronRight"} onClick={() => setLive((v) => !v)}>
             {live ? t("actividad.detener") : t("actividad.enVivoBtn")}
           </Button>
-          <Button size="sm" tone="ghost" icon="download" onClick={exportTxt} aria-label={t("actividad.exportar")} />
+          <Button size="sm" variant="neutral" iconOnly icon="download" onClick={exportTxt} aria-label={t("actividad.exportar")} />
         </div>
 
         {isLoading ? (
@@ -136,7 +136,7 @@ export default function ActividadPage() {
                     <TD className="text-[0.78125rem]">{e.action}</TD>
                     <TD className="max-w-[13.75rem] truncate text-[0.78125rem] text-gt-ink-500">{e.target}</TD>
                     <TD>
-                      <Badge tone={depInfo?.tone ?? "default"}>{depInfo ? t(depInfo.labelKey) : e.dep}</Badge>
+                      <Badge variant={depInfo?.tone ?? "neutral"}>{depInfo ? t(depInfo.labelKey) : e.dep}</Badge>
                     </TD>
                     <TD className="font-gt-mono text-[0.6875rem] text-gt-ink-500">{e.source}</TD>
                   </TR>

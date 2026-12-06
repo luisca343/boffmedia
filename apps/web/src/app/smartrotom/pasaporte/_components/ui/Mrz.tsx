@@ -18,6 +18,7 @@ export function Mrz({
 }) {
   return (
     <div
+      aria-hidden="true"
       className={cn(
         "ps-num mt-auto overflow-hidden whitespace-nowrap border-t-2 border-ps-ink/22 px-1 pb-0.5 pt-2",
         "font-ps-mono text-[clamp(0.625rem,1.5vh,0.8125rem)] leading-[1.5] tracking-[.18em] transition-colors duration-300",

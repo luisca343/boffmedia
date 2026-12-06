@@ -56,7 +56,7 @@ export function PassportPanel({
         <StatBox icon="map" value={stats.visited.length} suffix={` / ${stops.length}`} label={t("visitedDestinations")} />
         <StatBox icon="route" value={stats.trips} label={t("totalTrips")} />
         <StatBox {...blocksTravelled(stats.blocks)} icon="walking" label={t("blocksTravelled")} />
-        <StatBox icon="coins" value={formatNum(stats.spent)} label={t("taxiSpent")} money />
+        <StatBox icon="coins" value={formatNum(stats.spent)} label={t("taxiSpent")} variant="accent" />
       </div>
 
       <Eyebrow icon="map" count={`${stats.visited.length}/${stops.length}`}>
@@ -91,7 +91,7 @@ export function PassportPanel({
               </span>
               <span
                 className={cn(
-                  "text-[0.625rem] font-bold leading-[1.15]",
+                  "text-[0.6875rem] font-bold leading-[1.15]",
                   stamped ? "text-tx-txt" : "text-tx-txt-2",
                 )}
               >
@@ -114,7 +114,7 @@ export function PassportPanel({
               key={trip.id}
               className="flex gap-3 rounded-tx-md border border-solid border-tx-line bg-tx-surface p-3"
             >
-              <span className="grid h-9 w-9 shrink-0 place-items-center rounded-[10px] bg-tx-blue-500/[0.16] text-tx-blue-400">
+              <span className="grid h-9 w-9 shrink-0 place-items-center rounded-[10px] bg-tx-blue-500/[0.16] text-tx-blue-text">
                 <Icon name="route" size={15} stroke={2} />
               </span>
               <span className="flex min-w-0 flex-1 flex-col gap-1">

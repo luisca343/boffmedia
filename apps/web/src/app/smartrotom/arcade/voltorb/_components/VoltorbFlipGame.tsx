@@ -40,6 +40,7 @@ export default function VoltorbFlipGame() {
   const [lostCoins, setLostCoins] = useState(0)
   const [showRulesModal, setShowRulesModal] = useState(false)
   const [showConfirmStop, setShowConfirmStop] = useState(false)
+  const [announcement, setAnnouncement] = useState("")
 
   useEffect(() => {
     initializeGame()
@@ -150,6 +151,13 @@ export default function VoltorbFlipGame() {
     } else {
       const newRoundScore = roundScore === 0 ? cell.value : roundScore * cell.value
       const scoreIncrease = newRoundScore - roundScore
+      setAnnouncement(
+        t("voltorb.announce.flip", {
+          value: cell.value,
+          score: newRoundScore,
+          count: flippedMultipliers + 1,
+        }),
+      )
       setLastScoreIncrease(scoreIncrease)
       setRoundScore(newRoundScore)
       setTotalCoins((prev) => prev + scoreIncrease)
@@ -160,6 +168,9 @@ export default function VoltorbFlipGame() {
 
   function handleGameOver(grid: Cell[][]) {
     revealAllCells(grid)
+    setAnnouncement(
+      `${t("voltorb.gameOver")}. ${t("voltorb.gameOverText", { count: roundScore + totalCoins })}`,
+    )
     setGameOver(true)
     setConsecutiveLevelWins(0)
     setLostCoins(roundScore + totalCoins)
@@ -180,6 +191,7 @@ export default function VoltorbFlipGame() {
 
     if (allMultipliersRevealed) {
       revealAllCells(grid)
+      setAnnouncement(`${t("voltorb.levelComplete")} ${t("voltorb.levelCompleteText")}`)
       setGameWon(true)
       setShowLevelComplete(true)
       setConsecutiveLevelWins((prev) => prev + 1)
@@ -286,6 +298,10 @@ export default function VoltorbFlipGame() {
 
   return (
     <>
+      {/* Always mounted so the first announcement is not lost. */}
+      <p role="status" aria-live="polite" aria-atomic="true" className="sr-only">
+        {announcement}
+      </p>
       <GameTopBar
         title={t("gameTopBar.titles.voltorb")}
         accent="magenta"
@@ -295,6 +311,7 @@ export default function VoltorbFlipGame() {
           // The coins banked THIS session — game state, not an account balance.
           // The arcade has no currency endpoint (deferred/arcade.md).
           <span
+            role="img"
             aria-label={t("voltorb.coinsAria", { count: totalCoins })}
             className="inline-flex items-center gap-1.5 rounded-lg border border-ar-amber/35 bg-black/45 px-2.5 py-1.5 font-ar-mono text-[0.75rem] font-bold tabular-nums text-ar-amber"
           >
@@ -307,16 +324,16 @@ export default function VoltorbFlipGame() {
       <div className="ar-scanlines relative bg-[radial-gradient(80%_60%_at_50%_0%,rgb(var(--ar-magenta)/.18),rgb(var(--ar-void))_60%)] p-3.5 md:p-6">
         <div aria-hidden className="ar-horizon opacity-40" />
 
-        <div className="relative z-[2] grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_16.25rem] lg:gap-5">
+        <div className="relative z-[2] grid items-start gap-4 md:grid-cols-[minmax(0,1fr)_16.25rem] md:gap-5">
           <Panel tone="deep" innerClassName="p-3 md:p-[1.125rem]">
             <div className="mb-4 flex items-center justify-between gap-2 border-b border-dashed border-white/10 px-1.5 pb-3.5 pt-1">
-              <span className="font-ar-display text-[0.625rem] text-ar-magenta-2">
+              <span className="font-ar-display text-[0.6875rem] text-ar-magenta-2">
                 ▸ {t("voltorb.cardsKicker", { count: flippedMultipliers })}
               </span>
               <span className="hidden font-ar-mono text-[0.6875rem] text-ar-ink-dim md:inline">
                 5×5 · {t("voltorb.difficulty", { level: difficulty })}
               </span>
-              <span className="font-ar-display text-[0.625rem] text-ar-cyan">{t("voltorb.bombs", { count: bombs })}</span>
+              <span className="font-ar-display text-[0.6875rem] text-ar-cyan">{t("voltorb.bombs", { count: bombs })}</span>
             </div>
 
             <GameGrid
@@ -329,9 +346,9 @@ export default function VoltorbFlipGame() {
             />
 
             <div className="mt-[1.125rem] flex flex-wrap justify-center gap-2">
-              <Tag tone="cyan">{t("voltorb.cardsFlipped", { count: flippedMultipliers })}</Tag>
-              <Tag tone="amber">{t("voltorb.combo", { score: roundScore })}</Tag>
-              <Tag tone="magenta">⚡ {t("voltorb.bombCount", { count: bombs })}</Tag>
+              <Tag variant="cyan">{t("voltorb.cardsFlipped", { count: flippedMultipliers })}</Tag>
+              <Tag variant="amber">{t("voltorb.combo", { score: roundScore })}</Tag>
+              <Tag variant="magenta">⚡ {t("voltorb.bombCount", { count: bombs })}</Tag>
             </div>
           </Panel>
 
@@ -355,7 +372,7 @@ export default function VoltorbFlipGame() {
               {action.label}
             </Button>
             <Button
-              variant="outline"
+              variant="ghost"
               size="sm"
               full
               icon={<Icon.Info s={12} />}
@@ -364,7 +381,7 @@ export default function VoltorbFlipGame() {
               {t("voltorb.viewRules")}
             </Button>
             <Button
-              variant="ghost"
+              variant="neutral"
               size="sm"
               full
               icon={<Icon.X s={12} />}

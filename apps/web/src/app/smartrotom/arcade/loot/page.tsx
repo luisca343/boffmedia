@@ -1,6 +1,5 @@
 "use client"
 
-import Link from "next/link"
 import { useState } from "react"
 import { useTranslations } from "next-intl"
 import type { OpenLootBoxResponseDto } from "@boffmedia/shared"
@@ -93,7 +92,7 @@ export default function LootPage() {
           {t("loot.noBoxesLoaded")}
         </p>
         <Button
-          variant="outline"
+          variant="ghost"
           size="sm"
           className="mt-3"
           icon={<Icon.Reset s={12} />}
@@ -124,35 +123,29 @@ export default function LootPage() {
       <Panel tone="deep" tight className="mb-4">
         <div className="flex flex-wrap items-center justify-between gap-3.5">
           <div className="flex items-center gap-3.5">
-            <Link
-              href="/smartrotom/arcade"
-              className="ar-lift inline-flex items-center gap-1.5 rounded-lg border border-white/10 px-2.5 py-1.5 font-ar text-[0.6875rem] font-semibold uppercase tracking-[0.08em] text-ar-ink-dim hover:text-ar-ink"
-            >
-              <Icon.Chevron s={12} dir="left" /> {t("sidebar.arcade")}
-            </Link>
+            <Button variant="neutral" size="sm" href="/smartrotom/arcade" icon={<Icon.Chevron s={12} dir="left" />}>
+              {t("sidebar.arcade")}
+            </Button>
             <span className="ar-chrom font-ar-display text-[0.9375rem] text-ar-ink">{t("loot.title")}</span>
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5">
             {total === 0 ? (
-              <Tag tone="ghost" size="md">
+              <Tag variant="neutral" size="md">
                 {t("loot.noBoxes")}
               </Tag>
             ) : (
               boxes
                 .filter((b) => (owned[b.id] ?? 0) > 0)
                 .map((b) => (
-                  <Tag key={b.id} tone={boxAccent(b.theme)} size="md">
+                  <Tag key={b.id} variant={boxAccent(b.theme)} size="md">
                     {owned[b.id]}× {b.name}
                   </Tag>
                 ))
             )}
-            <Link
-              href="/smartrotom/arcade/coleccion"
-              className="ar-lift inline-flex items-center gap-2 rounded-lg border border-ar-cyan/45 px-3 py-1.5 font-ar text-[0.6875rem] font-semibold uppercase tracking-[0.08em] text-ar-cyan shadow-[inset_0_0_20px_rgb(var(--ar-cyan)/.08)]"
-            >
-              <Icon.Grid s={12} /> {t("loot.miCollection")}
-            </Link>
+            <Button variant="ghost" size="sm" href="/smartrotom/arcade/coleccion" icon={<Icon.Grid s={12} />}>
+              {t("loot.miCollection")}
+            </Button>
           </div>
         </div>
       </Panel>
@@ -181,7 +174,7 @@ export default function LootPage() {
             accent={TITLE_ACCENT[boxAccent(box.theme)] ?? "violet"}
             right={
               <Button
-                variant="ghost"
+                variant="neutral"
                 size="sm"
                 icon={<Icon.Info s={12} />}
                 onClick={() => setInfo(true)}

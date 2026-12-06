@@ -72,7 +72,7 @@ export function AreaChart({ data, height = 240, color = "#2463eb", showAxis = tr
         {showAxis && (
           <g>
             {ticks.map((t, i) => (
-              <text key={i} x={padX - 8} y={t.y + 3} textAnchor="end" fontSize="10" className="fill-sb-fg-subtle tabular-nums">
+              <text key={i} x={padX - 8} y={t.y + 3} textAnchor="end" fontSize="11" className="fill-sb-fg-muted tabular-nums">
                 {Math.round(t.v / 1000)}k
               </text>
             ))}

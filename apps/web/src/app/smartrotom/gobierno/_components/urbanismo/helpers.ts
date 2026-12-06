@@ -10,7 +10,7 @@ import type { IconName } from "../ui"
 export const statusOf = (status: string, t: (k: string) => string): { label: string; tone: Tone } => {
   const known = PARCELA_STATUS[status]
   if (known) return { label: t(known.labelKey), tone: known.tone }
-  return { label: status === "sin_registrar" ? t("urbanismo.sinRegistrar") : status, tone: "default" }
+  return { label: status === "sin_registrar" ? t("urbanismo.sinRegistrar") : status, tone: "neutral" }
 }
 
 export const kindOf = (
@@ -19,7 +19,7 @@ export const kindOf = (
 ): { label: string; tone: Tone; icon: IconName; desc: string } => {
   const known = ZONA_KINDS[kind]
   if (known) return { label: t(known.labelKey), tone: known.tone, icon: known.icon, desc: t(known.descKey) }
-  return { label: kind, tone: "default", icon: "landmark", desc: "" }
+  return { label: kind, tone: "neutral", icon: "landmark", desc: "" }
 }
 
 export function groupBy<T, K extends string | number>(items: T[], key: (item: T) => K): Map<K, T[]> {

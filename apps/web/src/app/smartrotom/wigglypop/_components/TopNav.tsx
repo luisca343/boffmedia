@@ -7,7 +7,7 @@ import { WigglypopMark } from "@boffmedia/ui"
 import { cn } from "@/lib/utils"
 import { fmt } from "../_utils/format"
 import { cartCount, useCartStore } from "../_stores/cartStore"
-import { Button, Icon, NavBadge, type IconName } from "./ui"
+import { buttonClasses, Icon, NavBadge, type IconName } from "./ui"
 
 const NAV: Array<{ href: string; labelKey: string; icon: IconName }> = [
   { href: "/smartrotom/wigglypop", labelKey: "nav.market", icon: "grid" },
@@ -48,16 +48,16 @@ export function TopNav({
 
   const badgeFor = (href: string) => {
     if (href.endsWith("/seguimiento") && watchCount > 0)
-      return <NavBadge tone="teal">{watchCount}</NavBadge>
+      return <NavBadge variant="info">{watchCount}</NavBadge>
     if (href.endsWith("/compras") && activeOrders > 0)
-      return <NavBadge tone="gold">{activeOrders}</NavBadge>
+      return <NavBadge variant="warn">{activeOrders}</NavBadge>
     if (href.endsWith("/anuncios") && activeListings > 0)
-      return <NavBadge tone="teal">{activeListings}</NavBadge>
+      return <NavBadge variant="info">{activeListings}</NavBadge>
     return null
   }
 
   return (
-    <nav className="wp-chrome relative z-40 flex h-[4.125rem] flex-none items-center gap-3 border-b border-wp-line/24 px-[1.125rem] shadow-[0_6px_20px_-16px_rgba(223,63,137,.5)]">
+    <nav className="wp-chrome relative z-40 flex min-h-[4.125rem] flex-none flex-wrap items-center gap-x-3 gap-y-2 border-b border-wp-line/24 px-[1.125rem] py-2 shadow-[0_6px_20px_-16px_rgba(223,63,137,.5)]">
       <Link href="/smartrotom/wigglypop" className="flex flex-none items-center gap-3">
         <span className="wp-grad-mark flex h-10 w-10 items-center justify-center rounded-[14px] shadow-[0_8px_18px_-6px_rgba(223,63,137,.7),inset_0_1px_0_rgba(255,255,255,.5)]">
           {/* The mascot: a speech bubble with Wigglytuff's face — buy, sell, chat. */}
@@ -65,9 +65,9 @@ export function TopNav({
         </span>
         <span>
           <span className="block font-wp-display text-[1.375rem] font-semibold leading-none text-wp-fg">
-            Wiggly<b className="font-semibold text-wp-accent">pop</b>
+            Wiggly<b className="font-semibold text-wp-accent-ink">pop</b>
           </span>
-          <span className="mt-[3px] block font-wp text-[0.625rem] font-extrabold uppercase tracking-[.1em] text-wp-fg-subtle">
+          <span className="mt-[3px] block font-wp text-[0.6875rem] font-extrabold uppercase tracking-[.1em] text-wp-fg-subtle">
             {t("nav.tagline")}
           </span>
         </span>
@@ -88,10 +88,10 @@ export function TopNav({
               aria-current={active ? "page" : undefined}
               className={cn(
                 "relative inline-flex items-center gap-[0.4375rem] rounded-wp-pill border-wp border-transparent px-3.5 py-[0.5625rem]",
-                "font-wp text-[0.84375rem] font-extrabold transition-all duration-150 ease-wp-soft",
+                "font-wp text-[0.84375rem] font-extrabold transition-[color,background-color,box-shadow] duration-150 ease-wp-soft",
                 active
-                  ? "wp-grad-primary text-white shadow-wp-tab"
-                  : "text-wp-fg-muted hover:bg-wp-panel-2 hover:text-wp-accent-strong",
+                  ? "wp-grad-primary text-wp-on-accent shadow-wp-tab"
+                  : "text-wp-fg-muted hover:bg-wp-panel-2 hover:text-wp-accent-ink",
               )}
             >
               <Icon name={item.icon} size={16} />
@@ -119,24 +119,26 @@ export function TopNav({
           className={cn(
             "h-11 w-full rounded-wp-pill border-wp border-wp-line/24 bg-white pl-[2.625rem] pr-4",
             "font-wp text-sm font-bold text-wp-fg shadow-[inset_0_1px_2px_rgba(223,63,137,.05)]",
-            "outline-none transition-[border-color,box-shadow] duration-150",
+            "transition-[border-color,box-shadow] duration-150",
             "placeholder:text-wp-fg-subtle hover:border-wp-line/46",
             "focus:border-wp-accent focus:shadow-[0_0_0_4px_rgb(var(--wp-accent)/.13)]",
           )}
         />
       </div>
 
-      <Link href="/smartrotom/wigglypop/carrito" className="relative flex-none">
-        <Button iconOnly aria-label={t("nav.cartAriaLabel", { count })}>
-          <Icon name="cart" size={18} />
-        </Button>
-        {count > 0 && <NavBadge tone="accent">{count}</NavBadge>}
+      <Link
+        href="/smartrotom/wigglypop/carrito"
+        aria-label={t("nav.cartAriaLabel", { count })}
+        className={cn(buttonClasses({ variant: "neutral", iconOnly: true, hover: true }), "flex-none")}
+      >
+        <Icon name="cart" size={18} />
+        {count > 0 && <NavBadge variant="accent">{count}</NavBadge>}
       </Link>
 
       <div className="flex flex-none items-center gap-2.5 rounded-wp-pill border-wp border-wp-cream-deep bg-wp-cream py-1.5 pl-[0.8125rem] pr-2.5">
-        <Icon name="dollar" size={16} className="text-wp-accent" />
+        <Icon name="dollar" size={16} className="text-wp-accent-ink" />
         <div>
-          <div className="font-wp text-[0.59375rem] font-bold uppercase leading-none tracking-[.06em] text-wp-fg-subtle">
+          <div className="font-wp text-[0.6875rem] font-bold uppercase leading-none tracking-[.06em] text-wp-fg-subtle">
             {t("nav.walletLabel")}
           </div>
           {/* Real StarBank balance. `null` while it loads — never a fake 0, which
@@ -147,11 +149,9 @@ export function TopNav({
         </div>
       </div>
 
-      <Link href="/smartrotom/wigglypop/vender" className="flex-none">
-        <Button variant="primary">
-          <Icon name="plus" size={16} />
-          {t("nav.sellButton")}
-        </Button>
+      <Link href="/smartrotom/wigglypop/vender" className={cn(buttonClasses({ variant: "accent", hover: true }), "flex-none")}>
+        <Icon name="plus" size={16} />
+        {t("nav.sellButton")}
       </Link>
     </nav>
   )

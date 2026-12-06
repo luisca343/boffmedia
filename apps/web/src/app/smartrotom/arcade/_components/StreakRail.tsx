@@ -1,6 +1,5 @@
 "use client"
 
-import Link from "next/link"
 import { useState } from "react"
 import { useTranslations } from "next-intl"
 import type { DailyRewardItem } from "@boffmedia/shared"
@@ -30,7 +29,7 @@ const TILE_TONE: Record<ArTone, string> = {
   amber:
     "border-ar-amber bg-[linear-gradient(180deg,rgb(var(--ar-amber)/.16),rgb(0_0_0/.4))] shadow-[0_0_20px_rgb(var(--ar-amber)/.35)]",
   lime: "border-ar-lime bg-[linear-gradient(180deg,rgb(var(--ar-lime)/.14),rgb(0_0_0/.4))] shadow-[0_0_20px_rgb(var(--ar-lime)/.35)]",
-  ghost: "border-white/20 bg-white/[.03]",
+  neutral: "border-white/20 bg-white/[.03]",
 }
 
 const RING_TONE: Record<ArTone, string> = {
@@ -39,7 +38,7 @@ const RING_TONE: Record<ArTone, string> = {
   violet: "border-ar-violet-2",
   amber: "border-ar-amber",
   lime: "border-ar-lime",
-  ghost: "border-white/20",
+  neutral: "border-white/20",
 }
 
 const TEXT_TONE: Record<ArTone, string> = {
@@ -48,7 +47,7 @@ const TEXT_TONE: Record<ArTone, string> = {
   violet: "text-ar-violet-2",
   amber: "text-ar-amber",
   lime: "text-ar-lime",
-  ghost: "text-ar-ink-muted",
+  neutral: "text-ar-ink-muted",
 }
 
 export function DayTile({
@@ -89,7 +88,7 @@ export function DayTile({
 
       <div
         className={cn(
-          "mb-2 font-ar-display text-[0.5rem]",
+          "mb-2 font-ar-display text-[0.6875rem]",
           isToday ? TEXT_TONE[tone] : "text-ar-ink-muted",
         )}
       >
@@ -109,7 +108,7 @@ export function DayTile({
 
       <div
         className={cn(
-          "truncate font-ar-mono text-[0.625rem]",
+          "truncate font-ar-mono text-[0.6875rem]",
           isToday ? "text-ar-ink" : "text-ar-ink-dim",
         )}
         title={view.label}
@@ -118,8 +117,9 @@ export function DayTile({
       </div>
 
       {state === "claimed" && (
-        <div aria-label={t("common.claimed")} className="absolute right-1.5 top-1.5 text-[0.625rem] text-ar-lime">
-          ✓
+        <div className="absolute right-1.5 top-1.5 text-[0.6875rem] text-ar-lime">
+          <span aria-hidden>✓</span>
+          <span className="sr-only">{t("common.claimed")}</span>
         </div>
       )}
     </div>
@@ -180,7 +180,7 @@ export function StreakRail() {
     <Panel tone="deep" className="mb-[1.375rem]">
       <div className="mb-3.5 flex flex-wrap items-center justify-between gap-2.5">
         <div>
-          <div className="mb-1.5 font-ar-display text-[0.5625rem] uppercase tracking-[0.18em] text-ar-cyan">
+          <div className="mb-1.5 font-ar-display text-[0.6875rem] uppercase tracking-[0.18em] text-ar-cyan">
             {t("streak.weeklyStreak", { current: currentDay, total: streak.data?.totalDays ?? 7 })}
           </div>
           <h3 className="font-ar-display text-sm leading-relaxed text-ar-ink">
@@ -195,21 +195,24 @@ export function StreakRail() {
             </span>
           )}
           {claimedToday ? (
-            <Link
+            <Button
+              variant="soft"
+              size="sm"
               href="/smartrotom/arcade/racha"
-              className="ar-lift inline-flex items-center gap-1.5 rounded-lg border border-ar-lime/40 bg-ar-lime/[.12] px-3 py-1.5 font-ar text-[0.6875rem] font-semibold uppercase tracking-[0.08em] text-ar-lime"
+              icon={<Icon.Shield s={12} />}
+              className="border-ar-lime/40 bg-ar-lime/[.12] text-ar-lime"
             >
-              <Icon.Shield s={12} /> {t("streak.dayClaimed", { day: currentDay })}
-            </Link>
+              {t("streak.dayClaimed", { day: currentDay })}
+            </Button>
           ) : (
             <Button
               variant="cyan"
               size="sm"
               icon={<Icon.Sparkle s={12} />}
               onClick={onClaim}
-              disabled={claim.isPending}
+              loading={claim.isPending}
             >
-              {claim.isPending ? t("streak.claiming") : t("streak.claimDay", { day: currentDay })}
+              {t("streak.claimDay", { day: currentDay })}
             </Button>
           )}
         </div>

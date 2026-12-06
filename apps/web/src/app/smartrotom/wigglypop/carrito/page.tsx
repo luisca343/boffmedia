@@ -66,13 +66,13 @@ export default function CartPage() {
 
   if (done) {
     return (
-      <Modal onClose={() => router.push("/smartrotom/wigglypop")}>
+      <Modal label={t("carrito.orderDoneTitle")} onClose={() => router.push("/smartrotom/wigglypop")}>
         <ModalDone
           title={t("carrito.orderDoneTitle")}
           actions={
             <>
-              <Button onClick={() => router.push("/smartrotom/wigglypop")}>{t("common.keepShopping")}</Button>
-              <Button variant="primary" onClick={() => router.push("/smartrotom/wigglypop/compras")}>
+              <Button variant="neutral" onClick={() => router.push("/smartrotom/wigglypop")}>{t("common.keepShopping")}</Button>
+              <Button variant="accent" onClick={() => router.push("/smartrotom/wigglypop/compras")}>
                 {t("common.viewOrders")}
               </Button>
             </>
@@ -95,7 +95,7 @@ export default function CartPage() {
           title={t("carrito.emptyTitle")}
           body={t("carrito.emptyBody")}
         >
-          <Button variant="primary" onClick={() => router.push("/smartrotom/wigglypop")}>
+          <Button variant="accent" onClick={() => router.push("/smartrotom/wigglypop")}>
             {t("common.exploreMarket")}
           </Button>
         </EmptyState>
@@ -131,7 +131,7 @@ export default function CartPage() {
 
                   <div className="min-w-0 flex-1">
                     <div className="font-wp text-[0.90625rem] font-bold text-wp-fg">
-                      {mon?.shiny && <span className="text-wp-teal">✦ </span>}
+                      {mon?.shiny && <span className="text-wp-teal-ink">✦ </span>}
                       {l.listing.title}
                     </div>
                     <div className="mt-1 font-wp text-[0.71875rem] font-semibold text-wp-fg-subtle">
@@ -142,7 +142,7 @@ export default function CartPage() {
 
                   {l.listing.kind === "item" && (
                     <div className="flex items-center gap-1.5">
-                      <Button
+                      <Button variant="neutral"
                         iconOnly
                         aria-label={t("common.decrease")}
                         disabled={l.qty <= 1}
@@ -153,7 +153,7 @@ export default function CartPage() {
                       <span className="wp-num min-w-[1.625rem] text-center font-wp text-sm text-wp-fg">
                         {l.qty}
                       </span>
-                      <Button iconOnly aria-label={t("common.increase")} onClick={() => setQty(l.key, l.qty + 1)}>
+                      <Button variant="neutral" iconOnly aria-label={t("common.increase")} onClick={() => setQty(l.key, l.qty + 1)}>
                         <Icon name="plus" size={15} />
                       </Button>
                     </div>
@@ -195,8 +195,9 @@ export default function CartPage() {
             </div>
 
             <Button
-              variant="primary"
-              className="mt-3.5 w-full py-[0.8125rem]"
+              variant="accent"
+              size="lg"
+              className="mt-3.5 w-full"
               disabled={insufficient}
               onClick={() => setCheckingOut(true)}
             >
@@ -213,7 +214,7 @@ export default function CartPage() {
       </div>
 
       {checkingOut && (
-        <Modal onClose={() => setCheckingOut(false)}>
+        <Modal label={t("carrito.checkoutTitle")} onClose={() => setCheckingOut(false)}>
           <ModalHead
             title={t("carrito.checkoutTitle")}
             sub={t("carrito.checkoutSub", { count, sellers })}
@@ -257,13 +258,15 @@ export default function CartPage() {
             <WalletRow balance={balance} insufficient={insufficient} />
 
             <Button
-              variant="primary"
-              className="mt-4 w-full py-[0.8125rem]"
-              disabled={insufficient || createOrder.isPending}
+              variant="accent"
+              size="lg"
+              className="mt-4 w-full"
+              disabled={insufficient}
+              loading={createOrder.isPending}
               onClick={pay}
             >
               <Icon name="lock" size={16} />
-              {createOrder.isPending ? t("common.processing") : t("carrito.payButton", { total: fmt(total) })}
+              {t("carrito.payButton", { total: fmt(total) })}
             </Button>
           </div>
         </Modal>

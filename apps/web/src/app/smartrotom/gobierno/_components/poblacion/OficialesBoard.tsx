@@ -26,11 +26,11 @@ export function OficialesBoard() {
         sub={t("poblacion.oficialesSub")}
         right={
           <div className="flex items-center gap-2">
-            <Badge tone="poblacion" icon="badge">
+            <Badge variant="poblacion" icon="badge">
               {t("poblacion.enPlantilla", { count: oficiales?.length ?? "—" })}
             </Badge>
             {officer.isAdmin && (
-              <Button tone="gold" icon="plus" onClick={() => setAppointOpen(true)}>
+              <Button variant="gold" icon="plus" onClick={() => setAppointOpen(true)}>
                 {t("poblacion.nombrar")}
               </Button>
             )}

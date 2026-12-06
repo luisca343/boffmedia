@@ -83,7 +83,7 @@ export default function Calendario() {
       <PageHeader
         title={t("calendario.title")}
         sub={t("calendario.sub")}
-        actions={<Button variant="primary"><Ico name="plus" size={14} /> {t("calendario.newPayment")}</Button>}
+        actions={<Button variant="accent"><Ico name="plus" size={14} /> {t("calendario.newPayment")}</Button>}
       />
 
       <div className="grid gap-4 md:grid-cols-12">
@@ -94,9 +94,9 @@ export default function Calendario() {
               <h3 className="m-0 font-sb-display text-[1.125rem] font-semibold capitalize">{monthName}</h3>
             </div>
             <div className="flex gap-1.5">
-              <Button variant="secondary" size="icon" onClick={() => nav(-1)} aria-label={t("calendario.prevMonth")}><Ico name="arrL" size={14} /></Button>
-              <Button variant="secondary" size="sm" onClick={() => { setViewMonth(today.getMonth()); setViewYear(today.getFullYear()); }}>{t("calendario.today")}</Button>
-              <Button variant="secondary" size="icon" onClick={() => nav(1)} aria-label={t("calendario.nextMonth")}><Ico name="arrR" size={14} /></Button>
+              <Button variant="neutral" iconOnly size="sm" onClick={() => nav(-1)} aria-label={t("calendario.prevMonth")}><Ico name="arrL" size={14} /></Button>
+              <Button variant="neutral" size="sm" onClick={() => { setViewMonth(today.getMonth()); setViewYear(today.getFullYear()); }}>{t("calendario.today")}</Button>
+              <Button variant="neutral" iconOnly size="sm" onClick={() => nav(1)} aria-label={t("calendario.nextMonth")}><Ico name="arrR" size={14} /></Button>
             </div>
           </div>
 
@@ -115,17 +115,19 @@ export default function Calendario() {
                     key={i}
                     type="button"
                     onClick={() => setSelected(sel ? null : k)}
+                    aria-pressed={sel}
+                    aria-label={t("calendario.dayLabel", { date: new Date(viewYear, viewMonth, c.day).toLocaleDateString(locale, { weekday: "long", day: "numeric", month: "long" }), count: ev.length })}
                     className={cn(
                       "flex aspect-square cursor-pointer flex-col rounded-sb-sm border border-transparent p-1.5 text-[0.75rem] transition-colors",
                       sel ? "bg-sb-600 text-white hover:bg-sb-700" : "bg-sb-surface-2 text-sb-fg-2 hover:bg-sb-surface-3",
-                      !sel && isToday(c.day) && "border-sb-500 font-bold text-sb-700",
+                      !sel && isToday(c.day) && "border-sb-500 font-bold text-sb-fg",
                     )}
                   >
                     <span className="font-semibold">{c.day}</span>
                     {ev.length > 0 && (
                       <span className="mt-auto flex gap-[3px]">
                         {ev.slice(0, 3).map((e, j) => (
-                          <span key={j} className="size-[0.3125rem] rounded-full" style={{ background: sel ? "#fff" : e.type === "in" ? "#059669" : "#dc2626" }} />
+                          <span key={j} aria-hidden="true" className={cn("size-[0.3125rem] rounded-full", sel ? "bg-white" : e.type === "in" ? "bg-sb-pos" : "bg-sb-neg")} />
                         ))}
                       </span>
                     )}
@@ -139,7 +141,7 @@ export default function Calendario() {
                 <div>
                   <div className="mb-2.5 flex items-center justify-between">
                     <strong className="capitalize">{new Date(selected).toLocaleDateString(locale, { weekday: "long", day: "numeric", month: "long" })}</strong>
-                    <Button variant="ghost" size="sm" onClick={() => setSelected(null)}><Ico name="x" size={14} /></Button>
+                    <Button variant="ghost" size="sm" iconOnly aria-label={t("common.close")} onClick={() => setSelected(null)}><Ico name="x" size={14} /></Button>
                   </div>
                   {selectedEvents.length === 0 && <div className="text-sb-fg-muted">{t("calendario.noMovements")}</div>}
                   {selectedEvents.map((e, i) => (

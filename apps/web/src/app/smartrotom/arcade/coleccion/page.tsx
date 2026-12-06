@@ -1,6 +1,5 @@
 "use client"
 
-import Link from "next/link"
 import { useCallback, useState } from "react"
 import { useTranslations } from "next-intl"
 import type { ArcadeInventoryItem } from "@boffmedia/shared"
@@ -64,7 +63,7 @@ export default function ColeccionPage() {
           {t("common.errorLoading")}
         </p>
         <Button
-          variant="outline"
+          variant="ghost"
           size="sm"
           className="mt-3"
           icon={<Icon.Reset s={12} />}
@@ -81,14 +80,11 @@ export default function ColeccionPage() {
       <Panel tone="deep" tight className="mb-4">
         <div className="flex flex-wrap items-center justify-between gap-3.5">
           <div className="flex flex-wrap items-center gap-3.5">
-            <Link
-              href="/smartrotom/arcade/loot"
-              className="ar-lift inline-flex items-center gap-1.5 rounded-lg border border-white/10 px-2.5 py-1.5 font-ar text-[0.6875rem] font-semibold uppercase tracking-[0.08em] text-ar-ink-dim hover:text-ar-ink"
-            >
-              <Icon.Chevron s={12} dir="left" /> {t("coleccion.backToBoxes")}
-            </Link>
+            <Button variant="neutral" size="sm" href="/smartrotom/arcade/loot" icon={<Icon.Chevron s={12} dir="left" />}>
+              {t("coleccion.backToBoxes")}
+            </Button>
             <span className="ar-chrom font-ar-display text-[0.9375rem] text-ar-ink">{t("coleccion.title")}</span>
-            <Tag tone="cyan" size="md">
+            <Tag variant="cyan" size="md">
               {t("coleccion.itemsCount", { total, unique: items.length })}
             </Tag>
           </div>

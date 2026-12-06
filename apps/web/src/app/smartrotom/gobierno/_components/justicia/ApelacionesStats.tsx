@@ -12,9 +12,9 @@ export function ApelacionesStats({ apelaciones }: { apelaciones: Apelacion[] }) 
 
   return (
     <div className="mb-4 grid grid-cols-3 gap-3">
-      <Stat label={t("justicia.enTramite")} value={open.length} tone="warn" icon="clock" />
-      <Stat label={t("justicia.desestimadas")} value={upheld.length} tone="default" icon="scale" />
-      <Stat label={t("justicia.estimadas")} value={overturned.length} tone="ok" icon="checkCircle" />
+      <Stat label={t("justicia.enTramite")} value={open.length} variant="warn" icon="clock" />
+      <Stat label={t("justicia.desestimadas")} value={upheld.length} variant="neutral" icon="scale" />
+      <Stat label={t("justicia.estimadas")} value={overturned.length} variant="ok" icon="checkCircle" />
     </div>
   )
 }

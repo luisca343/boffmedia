@@ -32,17 +32,17 @@ export function CazaDetail({ ev }: { ev: Evento }) {
         <div className="flex flex-wrap items-start justify-between gap-3.5">
           <div className="min-w-0">
             <div className="mb-2.5 flex flex-wrap items-center gap-2">
-              <Badge tone="civic" icon="crosshair">
+              <Badge variant="civic" icon="crosshair">
                 {t("eventos.cazaBichosBadge")}
               </Badge>
-              <Badge tone={status.tone} dot={status.dot}>
+              <Badge variant={status.tone} dot={status.dot}>
                 {status.label}
               </Badge>
-              <span className="font-gt-mono text-[0.65625rem] text-gt-ink-400">{ev.code}</span>
+              <span className="font-gt-mono text-[0.6875rem] text-gt-ink-400">{ev.code}</span>
             </div>
             <div className="flex flex-wrap gap-5">
               <div>
-                <div className="mb-0.5 font-gt-mono text-[0.53125rem] uppercase tracking-[.12em] text-gt-ink-400">
+                <div className="mb-0.5 font-gt-mono text-[0.6875rem] uppercase tracking-[.12em] text-gt-ink-400">
                   {t("eventos.zona")}
                 </div>
                 <div className="flex items-center gap-1.5 font-gt-display text-[0.9375rem] font-bold text-gt-ink-900">
@@ -51,7 +51,7 @@ export function CazaDetail({ ev }: { ev: Evento }) {
               </div>
               {ev.coordsX != null && ev.coordsZ != null && (
                 <div>
-                  <div className="mb-0.5 font-gt-mono text-[0.53125rem] uppercase tracking-[.12em] text-gt-ink-400">
+                  <div className="mb-0.5 font-gt-mono text-[0.6875rem] uppercase tracking-[.12em] text-gt-ink-400">
                     {t("eventos.coordenadas")}
                   </div>
                   <div className="font-gt-mono text-[0.8125rem] text-gt-ink-700">
@@ -62,7 +62,7 @@ export function CazaDetail({ ev }: { ev: Evento }) {
               )}
               {ev.participants != null && (
                 <div>
-                  <div className="mb-0.5 font-gt-mono text-[0.53125rem] uppercase tracking-[.12em] text-gt-ink-400">
+                  <div className="mb-0.5 font-gt-mono text-[0.6875rem] uppercase tracking-[.12em] text-gt-ink-400">
                     {t("eventos.participantes")}
                   </div>
                   <div className="font-gt-display text-[0.9375rem] font-bold tabular-nums text-gt-ink-900">
@@ -89,25 +89,25 @@ export function CazaDetail({ ev }: { ev: Evento }) {
       )}
 
       <div className="mb-1.5 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        {ev.participants != null && <Stat label={t("eventos.participantes")} value={ev.participants} icon="users" tone="seguridad" />}
+        {ev.participants != null && <Stat label={t("eventos.participantes")} value={ev.participants} icon="users" variant="seguridad" />}
         {ev.capturas != null && (
           <Stat
             label={t("eventos.capturasRegistradas")}
             value={ev.capturas}
             icon="crosshair"
-            tone="civic"
+            variant="civic"
             sub={live ? t("eventos.totalAgregado") : undefined}
           />
         )}
-        {max > 0 && <Stat label={t("eventos.puntuacionMaxima")} value={max} icon="star" tone="gold" sub={t("eventos.techoTeorico")} />}
+        {max > 0 && <Stat label={t("eventos.puntuacionMaxima")} value={max} icon="star" variant="gold" sub={t("eventos.techoTeorico")} />}
         {closed && ev.winnerSpecies != null && ev.winningScore != null && (
-          <Stat label={t("eventos.capturaGanadora")} value={`${ev.winningScore} pts`} icon="award" tone="gold" sub={ev.winnerSpecies} />
+          <Stat label={t("eventos.capturaGanadora")} value={`${ev.winningScore} pts`} icon="award" variant="gold" sub={ev.winnerSpecies} />
         )}
       </div>
 
       {canClose && (
         <div className="mb-5 mt-4">
-          <Button icon="checkCircle" tone="gold" onClick={() => setConfirmClose(true)}>
+          <Button icon="checkCircle" variant="gold" onClick={() => setConfirmClose(true)}>
             {t("eventos.cerrarCaceria")}
           </Button>
         </div>
@@ -128,7 +128,7 @@ export function CazaDetail({ ev }: { ev: Evento }) {
                     </span>
                     <span className="font-gt-display text-[0.9375rem] font-bold text-gt-ink-900">{f.label}</span>
                   </div>
-                  <span className="font-gt-mono text-[0.6875rem] font-bold tabular-nums text-gt-gold-600">
+                  <span className="font-gt-mono text-[0.6875rem] font-bold tabular-nums text-gt-gold-ink">
                     {t("eventos.maxTotal", { pts: ev.weights![f.key] })}
                   </span>
                 </div>
@@ -145,7 +145,7 @@ export function CazaDetail({ ev }: { ev: Evento }) {
             icon="crosshair"
             dep="civic"
             right={
-              <span className="font-gt-mono text-[0.65625rem] text-gt-ink-400">
+              <span className="font-gt-mono text-[0.6875rem] text-gt-ink-400">
                 {t("eventos.especiesZonaCount", { count: ev.especies.length })}
               </span>
             }
@@ -171,7 +171,7 @@ export function CazaDetail({ ev }: { ev: Evento }) {
                       <TD>
                         <div className="flex items-center gap-2">
                           <span className="font-gt-display text-sm font-bold text-gt-ink-900">{spc.name}</span>
-                          <Badge tone={RARITY_TONE[spc.rarity] ?? "default"}>{spc.rarity}</Badge>
+                          <Badge variant={RARITY_TONE[spc.rarity] ?? "neutral"}>{spc.rarity}</Badge>
                         </div>
                       </TD>
                       <TD className="text-center">
@@ -190,7 +190,7 @@ export function CazaDetail({ ev }: { ev: Evento }) {
                       <TD className="text-center">
                         <span
                           className={`font-gt-mono text-xs tabular-nums ${
-                            spc.shinyPct >= 0.08 ? "text-gt-gold-600" : "text-gt-ink-500"
+                            spc.shinyPct >= 0.08 ? "text-gt-gold-ink" : "text-gt-ink-500"
                           }`}
                         >
                           {spc.shinyPct.toFixed(2)}%
@@ -202,7 +202,7 @@ export function CazaDetail({ ev }: { ev: Evento }) {
                         </span>
                       </TD>
                       <TD className="text-right">
-                        <span className="font-gt-mono text-xs font-bold tabular-nums text-gt-gold-600">
+                        <span className="font-gt-mono text-xs font-bold tabular-nums text-gt-gold-ink">
                           {spc.rarityPts}
                         </span>
                       </TD>
@@ -221,10 +221,10 @@ export function CazaDetail({ ev }: { ev: Evento }) {
         kicker={t("eventos.confirmar")}
         footer={
           <>
-            <Button tone="ghost" onClick={() => setConfirmClose(false)}>
+            <Button variant="neutral" onClick={() => setConfirmClose(false)}>
               {t("common.cancel")}
             </Button>
-            <Button tone="gold" icon="checkCircle" onClick={closeEvento} disabled={updateEvento.isPending}>
+            <Button variant="gold" icon="checkCircle" onClick={closeEvento} disabled={updateEvento.isPending}>
               {t("eventos.cerrarPublicar")}
             </Button>
           </>

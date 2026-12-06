@@ -31,9 +31,9 @@ export function GobiernoNav() {
         const tone = TONES[DEPARTMENTS[group.dep].tone]
         return (
           <div key={group.dep} className="flex flex-none items-center gap-1.5 md:mb-3 md:block">
-            <div className="hidden items-center gap-[0.4375rem] px-2.5 pb-[0.3125rem] pt-1.5 font-gt-mono text-[0.59375rem] font-bold uppercase tracking-[.2em] text-gt-ink-400 after:h-px after:flex-1 after:bg-gt-line after:content-[''] md:flex">
+            <div className="hidden items-center gap-[0.4375rem] px-2.5 pb-[0.3125rem] pt-1.5 font-gt-mono text-[0.6875rem] font-bold uppercase tracking-[.2em] text-gt-ink-400 after:h-px after:flex-1 after:bg-gt-line after:content-[''] md:flex">
               {t(group.labelKey)}
-              {group.restricted && <Icon name="lock" size={10} className="text-gt-ink-300" />}
+              {group.restricted && <Icon name="lock" size={10} className="text-gt-ink-400" />}
             </div>
 
             {group.items.map((item) => {
@@ -62,8 +62,8 @@ export function GobiernoNav() {
                   <span className="flex-1 text-left">{t(item.labelKey)}</span>
                   {count > 0 && (
                     <span
-                      className={`min-w-[1.125rem] rounded-[9px] px-1.5 py-px text-center font-gt-mono text-[0.625rem] font-bold tabular-nums ${
-                        on ? `${tone.solidBg} text-white` : "bg-gt-paper-3 text-gt-ink-500"
+                      className={`min-w-[1.125rem] rounded-[9px] px-1.5 py-px text-center font-gt-mono text-[0.6875rem] font-bold tabular-nums ${
+                        on ? `${tone.softBg} ${tone.text}` : "bg-gt-paper-3 text-gt-ink-500"
                       }`}
                     >
                       {count}
@@ -79,7 +79,7 @@ export function GobiernoNav() {
       <div className="mt-auto hidden border-t border-gt-line px-2.5 pb-1 pt-3 md:block">
         <div className="flex items-center gap-[0.4375rem]">
           <Seal size={26} ring={false} />
-          <div className="font-gt-mono text-[0.5625rem] leading-normal text-gt-ink-400">
+          <div className="font-gt-mono text-[0.6875rem] leading-normal text-gt-ink-400">
             {t("nav.plataformaCivica")}
             <br />
             <span className="text-gt-ok">● {t("nav.sistemaOperativo")}</span>

@@ -17,7 +17,7 @@ export function ArticleHeader({ article }: { article: FtArticle }) {
       <div className="ft-halftone absolute inset-0 opacity-10" aria-hidden="true" />
       <div className="relative mx-auto max-w-[55rem] px-6 py-12">
         <div className="mb-4 flex flex-wrap items-center gap-2.5">
-          <Pill tone={article.accent}>{article.eyebrow}</Pill>
+          <Pill variant={article.accent}>{article.eyebrow}</Pill>
           <Meta>{longDateOf(article.createdAt, locale)}</Meta>
           <Meta>·</Meta>
           <Meta>{article.readTime}</Meta>

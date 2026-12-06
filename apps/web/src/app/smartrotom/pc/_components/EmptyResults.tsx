@@ -16,7 +16,7 @@ export function EmptyResults({ onClear }: { onClear: () => void }) {
         {t("empty.noResultsBody")}
       </p>
       <div className="flex justify-center">
-        <Button variant="primary" onClick={onClear}>
+        <Button variant="accent" onClick={onClear}>
           <Icon name="x" size={14} />
           {t("common.clear")}
         </Button>

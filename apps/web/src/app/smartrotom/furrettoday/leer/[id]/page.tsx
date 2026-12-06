@@ -99,7 +99,7 @@ export default function ArticlePage({
           <Meta>/</Meta>
           <Meta>{article.eyebrow}</Meta>
           <div className="ml-auto">
-            <Button size="sm" onClick={() => setShareOpen(true)}>
+            <Button variant="neutral" size="sm" onClick={() => setShareOpen(true)}>
               {t("share")}
             </Button>
           </div>

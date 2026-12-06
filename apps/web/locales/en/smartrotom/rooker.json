@@ -231,6 +231,7 @@
         "title": "This Trino is no longer here",
         "fallbackBody": "Its author may have deleted it."
       },
+      "openAriaLabel": "Open {name}'s Trino",
       "pinnedBy": "Pinned by the nest",
       "retrinoedBy": "@{handle} shared a Retrino",
       "actions": {

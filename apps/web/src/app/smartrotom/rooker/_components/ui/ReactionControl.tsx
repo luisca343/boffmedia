@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from "react"
 import { useTranslations } from "next-intl"
 import { cn } from "@/lib/utils"
 import { ActionBtn } from "./ActionBtn"
@@ -23,6 +23,10 @@ import { useDisplayStore } from "../../_stores/displayStore"
  * four Pixelmon reactions live. Readers who set *Reacciones → Solo me gusta* in
  * Pantalla never see the tray at all, and the control degrades into a like button.
  *
+ * Keyboard and touch: hover is not the only way in. ArrowUp on the focused button opens
+ * the tray (Enter and Space stay a plain like), a long press opens it on touch, the
+ * arrow keys move between reactions, Escape closes it and gives focus back to the button.
+ *
  * The tray must survive the gap between the button and itself, so closing is deferred
  * on a timer that re-entering cancels — without it the tray snaps shut as the pointer
  * travels the 6px to reach it.
@@ -41,14 +45,31 @@ export function ReactionControl({ reactions, mine, onReact, disabled = false }: 
   const [burst, setBurst] = useState<ReactionType | null>(null)
   const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const burstTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const pressTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const longPressed = useRef(false)
+  const rootRef = useRef<HTMLDivElement>(null)
+  const triggerRef = useRef<HTMLButtonElement>(null)
+  const trayRef = useRef<HTMLDivElement>(null)
+  const focusOnOpen = useRef(false)
 
   useEffect(
     () => () => {
       if (closeTimer.current) clearTimeout(closeTimer.current)
       if (burstTimer.current) clearTimeout(burstTimer.current)
+      if (pressTimer.current) clearTimeout(pressTimer.current)
     },
     [],
   )
+
+  // When the tray was opened from the keyboard, land on the current reaction (or the first).
+  useEffect(() => {
+    if (!tray || !focusOnOpen.current) return
+    focusOnOpen.current = false
+    const items = trayRef.current?.querySelectorAll<HTMLButtonElement>("[role=menuitemradio]")
+    if (!items?.length) return
+    const i = Math.max(0, REACTIONS.findIndex((r) => r.type === mine))
+    items[i]?.focus()
+  }, [tray, mine])
 
   const fire = (type: ReactionType) => {
     if (disabled) return
@@ -68,14 +89,85 @@ export function ReactionControl({ reactions, mine, onReact, disabled = false }: 
     closeTimer.current = setTimeout(() => setTray(false), 180)
   }
 
+  const onTriggerKey = (e: KeyboardEvent<HTMLButtonElement>) => {
+    if (e.key === "ArrowUp" && expressive && !disabled) {
+      e.preventDefault()
+      if (closeTimer.current) clearTimeout(closeTimer.current)
+      focusOnOpen.current = true
+      setTray(true)
+    } else if (e.key === "Escape" && tray) {
+      setTray(false)
+    }
+  }
+
+  const onTrayKey = (e: KeyboardEvent<HTMLDivElement>) => {
+    const items = Array.from(trayRef.current?.querySelectorAll<HTMLButtonElement>("[role=menuitemradio]") ?? [])
+    const i = items.indexOf(document.activeElement as HTMLButtonElement)
+    if (e.key === "Escape") {
+      e.preventDefault()
+      e.stopPropagation()
+      setTray(false)
+      triggerRef.current?.focus()
+    } else if (e.key === "ArrowRight" || e.key === "ArrowUp") {
+      e.preventDefault()
+      items[(i + 1) % items.length]?.focus()
+    } else if (e.key === "ArrowLeft" || e.key === "ArrowDown") {
+      e.preventDefault()
+      items[(i - 1 + items.length) % items.length]?.focus()
+    } else if (e.key === "Home") {
+      e.preventDefault()
+      items[0]?.focus()
+    } else if (e.key === "End") {
+      e.preventDefault()
+      items[items.length - 1]?.focus()
+    }
+  }
+
+  // Touch: a long press opens the tray, and the click that follows it must not also like.
+  const onPointerDown = (e: PointerEvent) => {
+    if (e.pointerType !== "touch" || !expressive || disabled) return
+    longPressed.current = false
+    pressTimer.current = setTimeout(() => {
+      longPressed.current = true
+      setTray(true)
+    }, 450)
+  }
+  const cancelPress = () => {
+    if (pressTimer.current) clearTimeout(pressTimer.current)
+  }
+
   const total = totalReactions(reactions)
   const active = REACTIONS.find((r) => r.type === mine) ?? null
 
   return (
-    <div className="relative inline-flex" onMouseEnter={open} onMouseLeave={close}>
+    <div
+      ref={rootRef}
+      className="relative inline-flex"
+      onMouseEnter={open}
+      onMouseLeave={close}
+      onPointerDown={onPointerDown}
+      onPointerUp={cancelPress}
+      onPointerCancel={cancelPress}
+      onClickCapture={(e) => {
+        if (longPressed.current) {
+          longPressed.current = false
+          e.stopPropagation()
+          e.preventDefault()
+        }
+      }}
+      onBlur={(e) => {
+        if (tray && !rootRef.current?.contains(e.relatedTarget as Node | null)) setTray(false)
+      }}
+    >
       <ActionBtn
         label={active ? t("reactions.remove", { reaction: t(`reactions.${active.type}`) }) : t("reactions.heart")}
-        tone="heart"
+        variant="heart"
+        buttonRef={triggerRef}
+        buttonProps={{
+          "aria-haspopup": expressive ? "menu" : undefined,
+          "aria-expanded": expressive ? tray : undefined,
+          onKeyDown: onTriggerKey,
+        }}
         active={Boolean(mine)}
         fillActive={false}
         count={total}
@@ -95,7 +187,9 @@ export function ReactionControl({ reactions, mine, onReact, disabled = false }: 
 
       {expressive && tray && (
         <div
+          ref={trayRef}
           role="menu"
+          onKeyDown={onTrayKey}
           aria-label={t("reactions.trayLabel")}
           onMouseEnter={open}
           onMouseLeave={close}
@@ -121,7 +215,6 @@ export function ReactionControl({ reactions, mine, onReact, disabled = false }: 
               className={cn(
                 "grid place-items-center rounded-full p-1.5 transition-transform duration-100",
                 "hover:-translate-y-0.5 hover:scale-[1.35] motion-reduce:hover:transform-none",
-                "focus-visible:outline focus-visible:outline-2 focus-visible:outline-rk-accent",
                 mine === r.type && REACTION_BY_TYPE[r.type].wash,
               )}
             >

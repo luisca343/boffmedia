@@ -38,7 +38,7 @@ export function CuentaSection() {
 
   return (
     <Panel tone="deep" className="lg:col-span-2">
-      <div className="mb-3.5 font-ar-display text-[0.5625rem] uppercase leading-relaxed tracking-[0.12em] text-ar-amber">
+      <div className="mb-3.5 font-ar-display text-[0.6875rem] uppercase leading-relaxed tracking-[0.12em] text-ar-amber">
         {t("ajustes.cuenta.title")}
       </div>
 
@@ -46,7 +46,7 @@ export function CuentaSection() {
         <AccountCard kicker={t("ajustes.cuenta.uuid")}>
           <div className="break-all font-ar-mono text-[0.8125rem] text-ar-ink">{uuid ?? "—"}</div>
           <Button
-            variant="ghost"
+            variant="neutral"
             size="sm"
             className="mt-2.5"
             onClick={copyUuid}
@@ -66,7 +66,7 @@ export function CuentaSection() {
           {/* El único plazo que expone la API es el reinicio diario de la racha; el
               banner no lleva fecha de fin, así que no se anuncia ninguna. */}
           {resetIn && (
-            <Tag tone="violet" size="md" className="mt-2">
+            <Tag variant="violet" size="md" className="mt-2">
               {t("ajustes.cuenta.resetsIn", { time: resetIn })}
             </Tag>
           )}
@@ -75,12 +75,12 @@ export function CuentaSection() {
         <AccountCard kicker={t("ajustes.cuenta.session")}>
           <div className="font-ar text-[0.875rem] font-semibold text-ar-ink">{t("ajustes.cuenta.connected")}</div>
           <Button
-            variant="danger"
+            variant="bad"
             size="sm"
             className="mt-2.5"
             icon={<Icon.X s={12} />}
             onClick={() => void doSignOut()}
-            disabled={signingOut}
+            loading={signingOut}
           >
             {t("ajustes.cuenta.signOut")}
           </Button>

@@ -549,7 +549,9 @@
       "dirIzquierda": "← Left",
       "dirDerecha": "→ Right",
       "dirSalida": "↓ Exit",
-      "destNombre": "Name"
+      "destNombre": "Name",
+      "destDist": "blk",
+      "destDir": "Direction"
     },
     "jugadores": {
       "kicker": "Administration · Directory",
@@ -580,7 +582,8 @@
       "mundo": "World",
       "energiaCol": "Energy",
       "ultActividadCol": "Last activity",
-      "rol": "Role"
+      "rol": "Role",
+      "estadoFiltro": "Status"
     },
     "megafonia": {
       "kicker": "Administration · Remote communication",

@@ -1,11 +1,10 @@
 "use client"
 
 import { useState, useEffect, useRef, useMemo } from "react"
-import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { useTranslations } from "next-intl"
 import { SearchIcon, ZapIcon, FilterIcon, RefreshCwIcon } from "@boffmedia/ui"
-import { TypeChips, StatusPill } from "./ui"
+import { TypeChips, StatusPill, IconButton, Input } from "./ui"
 import { PokedexArtImage as ArtImage, PokedexImageFallback as ImageFallback } from "./PokedexArtImage"
 import { usePokedexData } from "@/hooks/usePokedexData"
 import { PokedexStatus } from "../dexUtils"
@@ -77,12 +76,18 @@ export function HubTopbar({ onRefresh }: { onRefresh?: () => void }) {
       .slice(0, 7)
   }, [query, allPokemon])
 
+  const listOpen = open && results.length > 0
+  const optionId = (dex: number) => `pk-search-option-${dex}`
+  const activeResult = listOpen ? results[active] : undefined
+
   const onKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === "ArrowDown") {
       e.preventDefault()
+      setOpen(true)
       setActive((a) => Math.min(a + 1, results.length - 1))
     } else if (e.key === "ArrowUp") {
       e.preventDefault()
+      setOpen(true)
       setActive((a) => Math.max(a - 1, 0))
     } else if (e.key === "Enter") {
       e.preventDefault()
@@ -93,7 +98,7 @@ export function HubTopbar({ onRefresh }: { onRefresh?: () => void }) {
         setQuery("")
       }
     } else if (e.key === "Escape") {
-      inputRef.current?.blur()
+      // Closes the list and keeps both the text and the focus.
       setOpen(false)
     }
   }
@@ -101,25 +106,29 @@ export function HubTopbar({ onRefresh }: { onRefresh?: () => void }) {
   return (
     <div className="flex items-center gap-3 justify-between">
       <div className="relative min-w-0 flex-1">
-        <SearchIcon className="absolute left-3.5 top-1/2 -translate-y-1/2 w-[1.0625rem] h-[1.0625rem] text-pk-surface-400 pointer-events-none" />
-        <input
+        <Input
           ref={inputRef}
           type="search"
-          className="w-full bg-white/[0.04] border border-white/[0.08] rounded-xl py-[0.8125rem] pr-3 pl-[2.625rem] text-sm text-pk-surface-50 font-pk outline-none placeholder:text-pk-surface-400 focus:border-[color:var(--dx-line)] focus:bg-white/[0.06] focus:shadow-[0_0_0_3px_color-mix(in_oklab,var(--dx-a)_18%,transparent)] transition-[border-color,background-color,box-shadow]"
+          size="lg"
+          icon={<SearchIcon className="h-[1.0625rem] w-[1.0625rem]" />}
           placeholder={compact ? t("topbar_search_placeholder_short") : t("topbar_search_placeholder")}
           value={query}
           onChange={(e) => {
             setQuery(e.target.value)
             setActive(0)
+            setOpen(true)
           }}
           onFocus={() => setOpen(true)}
-          onBlur={() => setTimeout(() => setOpen(false), 150)}
+          // Rows are never focus targets and the pointer path uses onMouseDown + preventDefault
+          // (the input keeps focus), so the list can close right away: no timer race.
+          onBlur={() => setOpen(false)}
           onKeyDown={onKeyDown}
           aria-label={t("topbar_search_aria")}
           role="combobox"
           aria-autocomplete="list"
-          aria-expanded={open && results.length > 0}
+          aria-expanded={listOpen}
           aria-controls="pk-search-results"
+          aria-activedescendant={activeResult ? optionId(activeResult.dex) : undefined}
         />
         {/* Hidden below sm: at 375 wide it would sit on the placeholder. */}
         {query.length === 0 && (
@@ -129,7 +138,8 @@ export function HubTopbar({ onRefresh }: { onRefresh?: () => void }) {
           </div>
         )}
         {open && results.length > 0 && (
-          <div id="pk-search-results" className="absolute top-[calc(100%_+_6px)] left-0 right-0 bg-pk-surface-900 border border-white/[0.08] rounded-xl p-1.5 max-h-[23.75rem] overflow-y-auto shadow-pk-elevated z-20 animate-pk-drop-in motion-reduce:animate-none">
+          <div className="absolute top-[calc(100%_+_6px)] left-0 right-0 bg-pk-surface-900 border border-white/[0.08] rounded-xl p-1.5 max-h-[min(23.75rem,50vh)] overflow-y-auto shadow-pk-elevated z-20 animate-pk-drop-in motion-reduce:animate-none">
+            <div id="pk-search-results" role="listbox" aria-label={t("topbar_search_aria")}>
             {results.map((p, i) => {
               const spriteUrl = getSpriteUrl({ id: p.dex, form: "base", palette: "none" })
               const status = getPokemonStatus(p.dex, "base")
@@ -142,9 +152,15 @@ export function HubTopbar({ onRefresh }: { onRefresh?: () => void }) {
                       ? "shiny"
                       : "unknown"
               return (
-                <button
+                <div
                   key={p.dex}
-                  className={`flex items-center gap-3 w-full px-2.5 py-2 rounded-lg text-left transition-colors ${
+                  id={optionId(p.dex)}
+                  role="option"
+                  aria-selected={i === active}
+                  ref={(el) => {
+                    if (el && i === active && listOpen) el.scrollIntoView({ block: "nearest" })
+                  }}
+                  className={`flex cursor-pointer items-center gap-3 w-full px-2.5 py-2 rounded-lg text-left transition-colors ${
                     i === active ? "bg-pk-primary-400/10" : "hover:bg-white/[0.03]"
                   }`}
                   onMouseEnter={() => setActive(i)}
@@ -160,7 +176,7 @@ export function HubTopbar({ onRefresh }: { onRefresh?: () => void }) {
                   </span>
                   <ArtImage
                     src={spriteUrl}
-                    alt={p.name}
+                    alt=""
                     width={36}
                     height={36}
                     fit="contain"
@@ -168,7 +184,7 @@ export function HubTopbar({ onRefresh }: { onRefresh?: () => void }) {
                     fallback={
                       <ImageFallback
                         kind="pokemon"
-                        alt={p.name}
+                        alt=""
                         style={{ width: 36, height: 36 }}
                         className="border-0 bg-transparent text-pk-surface-500"
                         iconSize={16}
@@ -178,9 +194,10 @@ export function HubTopbar({ onRefresh }: { onRefresh?: () => void }) {
                   <span className="text-sm text-pk-surface-100 flex-1">{p.name}</span>
                   <TypeChips types={p.forms?.[0]?.types ?? []} size="sm" showLabel={false} className="flex" />
                   <StatusPill status={statusKey} size="sm" showLabel={false} />
-                </button>
+                </div>
               )
             })}
+            </div>
             <div className="flex justify-between px-3 py-2 border-t border-white/[0.05] text-xs text-pk-surface-400">
               <span>↑↓ {t("topbar_navigate")} · ↵ {t("topbar_open")}</span>
               <span>
@@ -194,8 +211,7 @@ export function HubTopbar({ onRefresh }: { onRefresh?: () => void }) {
         {/* The dex cache lives minutes, not seconds (see POKEDEX_TTL_MS) — this is the
             manual escape hatch for someone who wants fresher data right now, since there
             is no server push to invalidate it for them. */}
-        <button
-          type="button"
+        <IconButton
           onClick={() => {
             void refetch()
             onRefresh?.()
@@ -203,30 +219,26 @@ export function HubTopbar({ onRefresh }: { onRefresh?: () => void }) {
           disabled={isLoading}
           aria-label={t("topbar_refresh_aria")}
           title={t("topbar_refresh_aria")}
-          className="dex-icon-btn dex-focus disabled:cursor-not-allowed disabled:opacity-50"
         >
           <RefreshCwIcon className={`w-4 h-4 ${isLoading ? "animate-spin motion-reduce:animate-none" : ""}`} />
-        </button>
-        <button
-          type="button"
+        </IconButton>
+        <IconButton
           onClick={surprise}
           aria-disabled={surpriseDisabled}
           aria-label={surpriseHint}
           title={surpriseHint}
-          className="dex-icon-btn dex-focus"
         >
           <span key={zap} className={zap ? "dex-pop inline-grid" : "inline-grid"}>
             <ZapIcon className="w-4 h-4" />
           </span>
-        </button>
-        <Link
+        </IconButton>
+        <IconButton
           href="/smartrotom/pokedex/entrada?filters=open"
           aria-label={t("home.topbar.filter")}
           title={t("home.topbar.filter")}
-          className="dex-icon-btn dex-focus"
         >
           <FilterIcon className="w-4 h-4" />
-        </Link>
+        </IconButton>
       </div>
     </div>
   )

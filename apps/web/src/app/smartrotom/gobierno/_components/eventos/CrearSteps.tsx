@@ -12,11 +12,11 @@ import { RARITY_PTS, RARITY_TIERS, RARITY_TONE, getScoreFields } from "./shared"
 function FLabel({ children, hint, req }: { children: React.ReactNode; hint?: string; req?: boolean }) {
   return (
     <div className="mb-1.5 flex items-center justify-between gap-2">
-      <span className="font-gt-mono text-[0.5625rem] font-bold uppercase tracking-[.12em] text-gt-ink-500">
+      <span className="font-gt-mono text-[0.6875rem] font-bold uppercase tracking-[.12em] text-gt-ink-500">
         {children}
         {req && <span className="text-gt-danger"> *</span>}
       </span>
-      {hint && <span className="font-gt-mono text-[0.59375rem] text-gt-ink-400">{hint}</span>}
+      {hint && <span className="font-gt-mono text-[0.6875rem] text-gt-ink-400">{hint}</span>}
     </div>
   )
 }
@@ -57,6 +57,7 @@ export function StepTipo({
               key={o.key}
               type="button"
               onClick={() => setType(o.key)}
+              aria-pressed={on}
               className={`rounded-gt border p-4 text-left transition-colors ${
                 on ? "border-[1.5px] border-gt-accent bg-gt-accent-tint" : "border-gt-line bg-gt-paper-0 hover:bg-gt-paper-1"
               }`}
@@ -196,7 +197,7 @@ export function ConsReglas({
         )}
       </div>
       <div className="flex items-start gap-2 rounded-gt-sm bg-gt-paper-2 p-2.5 text-[0.71875rem] leading-relaxed text-gt-ink-500">
-        <Icon name="star" size={13} className="mt-0.5 flex-none text-gt-gold-600" />
+        <Icon name="star" size={13} className="mt-0.5 flex-none text-gt-gold-ink" />
         {t("eventos.valoracionHint")}
       </div>
     </div>
@@ -227,6 +228,7 @@ function WeightRow({
         step={5}
         value={value}
         onChange={(e) => onChange(Number(e.target.value))}
+        aria-label={field.label}
         className="flex-1 cursor-pointer"
         style={{ accentColor: "rgb(var(--gt-civic))" }}
       />
@@ -289,7 +291,7 @@ function EspecieForm({ onAdd }: { onAdd: (sp: Omit<Especie, "id" | "eventoId">) 
           </div>
         </div>
       </div>
-      <Button icon="plus" tone="soft" size="sm" disabled={!valid} onClick={add} className="justify-self-start">
+      <Button icon="plus" variant="soft" size="sm" disabled={!valid} onClick={add} className="justify-self-start">
         {t("eventos.anadirEspecie")}
       </Button>
     </div>
@@ -343,7 +345,7 @@ export function CazaReglas({
       <div>
         <div className="mb-2.5 flex items-center justify-between">
           <FLabel>{t("eventos.baremoPuntuacion")}</FLabel>
-          <span className="font-gt-mono text-[0.6875rem] font-bold tabular-nums text-gt-gold-600">
+          <span className="font-gt-mono text-[0.6875rem] font-bold tabular-nums text-gt-gold-ink">
             {t("eventos.maxTotal", { pts: weightSum })}
           </span>
         </div>
@@ -369,7 +371,7 @@ export function CazaReglas({
           {especies.length > 0 && (
             <span
               className={`font-gt-mono text-[0.6875rem] font-bold tabular-nums ${
-                spawnSum === 100 ? "text-gt-ok" : "text-gt-warn"
+                spawnSum === 100 ? "text-gt-ok" : "text-gt-warn-ink"
               }`}
             >
               {t("eventos.aparicion", { pct: spawnSum })} {spawnSum === 100 ? "✓" : t("eventos.ajustaPct")}
@@ -386,19 +388,20 @@ export function CazaReglas({
               >
                 <div className="flex min-w-0 items-center gap-2">
                   <span className="font-gt-display text-sm font-bold text-gt-ink-900">{sp.name}</span>
-                  <Badge tone={RARITY_TONE[sp.rarity] ?? "default"}>{sp.rarity}</Badge>
-                  <span className="font-gt-mono text-[0.65625rem] text-gt-ink-400">
+                  <Badge variant={RARITY_TONE[sp.rarity] ?? "neutral"}>{sp.rarity}</Badge>
+                  <span className="font-gt-mono text-[0.6875rem] text-gt-ink-400">
                     {sp.spawnPct}% · Nv {sp.lvlMin}–{sp.lvlMax}
                   </span>
                 </div>
-                <button
-                  type="button"
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  iconOnly
+                  icon="trash"
                   onClick={() => removeEspecie(sp.name)}
                   aria-label={t("eventos.quitarEspecie", { name: sp.name })}
-                  className="flex-none text-gt-ink-400 transition-colors hover:text-gt-danger"
-                >
-                  <Icon name="trash" size={14} />
-                </button>
+                  className="flex-none hover:text-gt-danger"
+                />
               </div>
             ))}
           </div>
@@ -415,7 +418,7 @@ export function CazaReglas({
 function RevRow({ k, v }: { k: string; v: React.ReactNode }) {
   return (
     <div className="flex items-start justify-between gap-4 border-b border-gt-line-soft py-2 last:border-b-0">
-      <span className="flex-none font-gt-mono text-[0.5625rem] uppercase tracking-[.1em] text-gt-ink-400">{k}</span>
+      <span className="flex-none font-gt-mono text-[0.6875rem] uppercase tracking-[.1em] text-gt-ink-400">{k}</span>
       <span className="text-right text-[0.78125rem] font-semibold text-gt-ink-800">{v}</span>
     </div>
   )
@@ -483,7 +486,7 @@ export function StepRevisar({
       </div>
       {type === "construccion" && !brief.trim() && (
         <div className="flex items-start gap-2 rounded-gt-sm bg-gt-warn/[.1] p-2.5 text-[0.71875rem] leading-relaxed text-gt-ink-600">
-          <Icon name="alert" size={13} className="mt-0.5 flex-none text-gt-warn" />
+          <Icon name="alert" size={13} className="mt-0.5 flex-none text-gt-warn-ink" />
           {t("eventos.faltaBriefing")}
         </div>
       )}

@@ -3,8 +3,35 @@
 import { useTranslations } from "next-intl"
 import { Icon, type IconName } from "./Icon"
 
+type FieldSize = "sm" | "md" | "lg"
+
+// Focus is drawn by the `.gt-app :focus-visible` scope rule; the border turning accent is an extra.
 const BASE =
-  "w-full rounded-gt-sm border border-gt-line-strong bg-gt-paper-0 px-3 py-[0.5625rem] text-[0.8125rem] font-medium text-gt-ink-900 placeholder:text-gt-ink-400 focus:border-gt-accent focus:outline-none focus:ring-[3px] focus:ring-gt-accent-tint"
+  "w-full rounded-gt-sm border border-gt-line-strong bg-gt-paper-0 px-3 font-medium text-gt-ink-900 placeholder:text-gt-ink-400 focus:border-gt-accent disabled:cursor-not-allowed disabled:opacity-50 aria-[invalid=true]:border-gt-danger"
+
+// Fixed heights on the 4px grid: 32 / 40 / 48.
+const HEIGHT: Record<FieldSize, string> = {
+  sm: "h-8 text-xs",
+  md: "h-10 text-[0.8125rem]",
+  lg: "h-12 text-[0.90625rem]",
+}
+
+// A textarea grows, so its size is a minimum height with padding.
+const MIN_HEIGHT: Record<FieldSize, string> = {
+  sm: "min-h-8 py-1.5 text-xs",
+  md: "min-h-10 py-[0.5625rem] text-[0.8125rem]",
+  lg: "min-h-12 py-3 text-[0.90625rem]",
+}
+
+const LABEL =
+  "mb-1.5 block font-gt-mono text-[0.6875rem] font-bold uppercase tracking-[.1em] text-gt-ink-500"
+
+type Control = {
+  size?: FieldSize
+  disabled?: boolean
+  /** Marks the control invalid: aria-invalid plus a danger border. */
+  invalid?: boolean
+}
 
 export function Field({
   value,
@@ -16,6 +43,9 @@ export function Field({
   className = "",
   label,
   id,
+  size = "md",
+  disabled,
+  invalid,
 }: {
   value: string
   onChange: (v: string) => void
@@ -26,14 +56,14 @@ export function Field({
   className?: string
   label?: string
   id?: string
-}) {
+} & Control) {
   const input = (
     <div className="relative w-full">
       {icon && (
         <Icon
           name={icon}
           size={15}
-          className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-gt-ink-400"
+          className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-gt-ink-500"
         />
       )}
       <input
@@ -43,15 +73,15 @@ export function Field({
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
         aria-label={label ?? placeholder}
-        className={`${BASE} ${icon ? "pl-[2.0625rem]" : ""} ${mono ? "font-gt-mono" : "font-gt"} ${className}`}
+        aria-invalid={invalid || undefined}
+        disabled={disabled}
+        className={`${BASE} ${HEIGHT[size]} ${icon ? "pl-[2.0625rem]" : ""} ${mono ? "font-gt-mono" : "font-gt"} ${className}`}
       />
     </div>
   )
   return label ? (
     <label className="block">
-      <span className="mb-1.5 block font-gt-mono text-[0.59375rem] font-bold uppercase tracking-[.14em] text-gt-ink-400">
-        {label}
-      </span>
+      <span className={LABEL}>{label}</span>
       {input}
     </label>
   ) : (
@@ -67,6 +97,9 @@ export function TextArea({
   label,
   className = "",
   id,
+  size = "md",
+  disabled,
+  invalid,
 }: {
   value: string
   onChange: (v: string) => void
@@ -75,7 +108,7 @@ export function TextArea({
   label?: string
   className?: string
   id?: string
-}) {
+} & Control) {
   const el = (
     <textarea
       id={id}
@@ -84,14 +117,14 @@ export function TextArea({
       placeholder={placeholder}
       rows={rows}
       aria-label={label ?? placeholder}
-      className={`${BASE} resize-none font-gt leading-normal ${className}`}
+      aria-invalid={invalid || undefined}
+      disabled={disabled}
+      className={`${BASE} ${MIN_HEIGHT[size]} resize-none font-gt leading-normal ${className}`}
     />
   )
   return label ? (
     <label className="block">
-      <span className="mb-1.5 block font-gt-mono text-[0.59375rem] font-bold uppercase tracking-[.14em] text-gt-ink-400">
-        {label}
-      </span>
+      <span className={LABEL}>{label}</span>
       {el}
     </label>
   ) : (
@@ -105,20 +138,28 @@ export function Select({
   options,
   label,
   className = "",
+  size = "md",
+  disabled,
+  invalid,
+  "aria-label": ariaLabel,
 }: {
   value: string
   onChange: (v: string) => void
   options: { value: string; label: string }[]
   label?: string
+  /** Name for a select with no visible label (ignored when `label` is set). */
+  "aria-label"?: string
   className?: string
-}) {
+} & Control) {
   const el = (
     <div className="relative w-full">
       <select
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        aria-label={label}
-        className={`${BASE} cursor-pointer appearance-none pr-8 font-gt ${className}`}
+        aria-label={label ?? ariaLabel}
+        aria-invalid={invalid || undefined}
+        disabled={disabled}
+        className={`${BASE} ${HEIGHT[size]} cursor-pointer appearance-none pr-8 font-gt ${className}`}
       >
         {options.map((o) => (
           <option key={o.value} value={o.value}>
@@ -129,15 +170,13 @@ export function Select({
       <Icon
         name="chevronDown"
         size={15}
-        className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-gt-ink-400"
+        className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-gt-ink-500"
       />
     </div>
   )
   return label ? (
     <label className="block">
-      <span className="mb-1.5 block font-gt-mono text-[0.59375rem] font-bold uppercase tracking-[.14em] text-gt-ink-400">
-        {label}
-      </span>
+      <span className={LABEL}>{label}</span>
       {el}
     </label>
   ) : (
@@ -150,13 +189,24 @@ export function SearchBar({
   value,
   onChange,
   placeholder,
+  size = "md",
+  disabled,
+  invalid,
 }: {
   value: string
   onChange: (v: string) => void
   placeholder?: string
-}) {
+} & Control) {
   const t = useTranslations("gobierno")
   return (
-    <Field value={value} onChange={onChange} placeholder={placeholder ?? t("common.search")} icon="search" />
+    <Field
+      value={value}
+      onChange={onChange}
+      placeholder={placeholder ?? t("common.search")}
+      icon="search"
+      size={size}
+      disabled={disabled}
+      invalid={invalid}
+    />
   )
 }

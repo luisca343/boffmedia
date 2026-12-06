@@ -56,10 +56,10 @@ export function NpcSkinModal({ open, onClose, skin }: { open: boolean; onClose: 
       title={skin ? t("skins.editarSkin", { name: skin.skin }) : t("skins.nuevaSkin")}
       footer={
         <>
-          <Button tone="ghost" onClick={onClose}>
+          <Button variant="neutral" onClick={onClose}>
             {t("common.cancel")}
           </Button>
-          <Button icon="check" disabled={!canSave || upsert.isPending} onClick={save}>
+          <Button variant="accent" icon="check" disabled={!canSave || upsert.isPending} onClick={save}>
             {upsert.isPending ? t("common.saving") : t("common.save")}
           </Button>
         </>
@@ -69,7 +69,7 @@ export function NpcSkinModal({ open, onClose, skin }: { open: boolean; onClose: 
         <Field label={t("skins.nombreSkin")} value={name} onChange={setName} placeholder={t("skins.nombreSkinPlaceholder")} mono />
         <Field label={t("skins.npcsUsan")} value={npcs} onChange={setNpcs} placeholder={t("skins.npcsPlaceholder")} />
         <div>
-          <div className="mb-1.5 font-gt-mono text-[0.59375rem] font-bold uppercase tracking-[.14em] text-gt-ink-400">
+          <div className="mb-1.5 font-gt-mono text-[0.6875rem] font-bold uppercase tracking-[.14em] text-gt-ink-400">
             {t("skins.rendersCompletados")}
           </div>
           <div className="flex flex-wrap gap-1.5">
@@ -80,6 +80,7 @@ export function NpcSkinModal({ open, onClose, skin }: { open: boolean; onClose: 
                   key={key}
                   type="button"
                   onClick={() => setFlags((s) => ({ ...s, [key]: !s[key] }))}
+                  aria-pressed={on}
                   className={`rounded-gt-sm border px-3 py-1.5 font-gt text-[0.78125rem] font-bold transition-colors ${
                     on ? "border-gt-ok bg-gt-ok/12 text-gt-ok" : "border-gt-line-strong bg-gt-paper-0 text-gt-ink-500"
                   }`}

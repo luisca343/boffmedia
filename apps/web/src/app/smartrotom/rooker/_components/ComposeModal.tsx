@@ -2,9 +2,8 @@
 
 import { useEffect, useRef, useState } from "react"
 import { useTranslations } from "next-intl"
-import { cn } from "@/lib/utils"
 import { userMessageFrom } from "@/services/boffAPI"
-import { Avatar, Button, CharRing, Icon, MAX_CHARS, Modal, toast } from "./ui"
+import { Avatar, Button, CharRing, Icon, Input, MAX_CHARS, Modal, Textarea, toast } from "./ui"
 import { useComposeStore } from "../_stores/composeStore"
 import { useCreatePost, useMe } from "../_hooks/queries"
 
@@ -30,7 +29,7 @@ export function ComposeModal() {
   const [text, setText] = useState("")
   const [mediaUrl, setMediaUrl] = useState("")
   const [showMedia, setShowMedia] = useState(false)
-  const ref = useRef<HTMLTextAreaElement>(null)
+  const fieldRef = useRef<HTMLDivElement>(null)
 
   // A fresh dialog every time: reopening with the last draft still in it is how you
   // accidentally post a reply to the wrong trino.
@@ -39,7 +38,7 @@ export function ComposeModal() {
       setText("")
       setMediaUrl("")
       setShowMedia(false)
-      ref.current?.focus()
+      fieldRef.current?.querySelector("textarea")?.focus()
     }
   }, [open])
 
@@ -69,17 +68,12 @@ export function ComposeModal() {
   return (
     <Modal open={open} onClose={close} label={replyTo ? t("compose.dialogTitle.reply") : t("compose.dialogTitle.new")}>
       <div className="flex items-center justify-between border-b border-rk-line px-3.5 py-3">
-        <button
-          type="button"
-          onClick={close}
-          aria-label={t("common.close")}
-          className="grid h-8 w-8 place-items-center rounded-full text-rk-fg transition-colors hover:bg-rk-hover"
-        >
+        <Button variant="ghost" size="sm" iconOnly onClick={close} aria-label={t("common.close")}>
           <Icon name="close" size={20} />
-        </button>
+        </Button>
         {replyTo?.handle && (
           <span className="text-[0.84375rem] text-rk-fg-subtle">
-            {t("compose.replyingToPrefix")} <span className="text-rk-accent">@{replyTo.handle}</span>
+            {t("compose.replyingToPrefix")} <span className="text-rk-accent-ink">@{replyTo.handle}</span>
           </span>
         )}
         <span className="w-8" />
@@ -93,9 +87,8 @@ export function ComposeModal() {
               size={46}
             />
           )}
-          <div className="min-w-0 flex-1">
-            <textarea
-              ref={ref}
+          <div ref={fieldRef} className="min-w-0 flex-1">
+            <Textarea
               value={text}
               onChange={(e) => setText(e.target.value)}
               onKeyDown={(e) => {
@@ -105,16 +98,17 @@ export function ComposeModal() {
               }}
               rows={3}
               placeholder={replyTo ? t("compose.placeholder.reply") : t("compose.placeholder.new")}
-              className="w-full resize-none bg-transparent text-[1.1875rem] leading-snug text-rk-fg outline-none placeholder:text-rk-fg-subtle"
+              aria-label={replyTo ? t("compose.placeholder.reply") : t("compose.placeholder.new")}
+              className="border-transparent bg-transparent px-2 text-[1.1875rem] leading-snug"
             />
 
             {showMedia && (
-              <input
+              <Input
                 value={mediaUrl}
                 onChange={(e) => setMediaUrl(e.target.value)}
                 placeholder={t("compose.mediaPlaceholder")}
                 aria-label={t("compose.mediaAriaLabel")}
-                className="mt-2 w-full rounded-rk-md border border-rk-line-strong bg-rk-card px-3 py-2 text-[0.875rem] text-rk-fg outline-none focus:border-rk-accent"
+                className="mt-2"
               />
             )}
           </div>
@@ -122,22 +116,19 @@ export function ComposeModal() {
       </div>
 
       <div className="flex items-center justify-between border-t border-rk-line px-4 py-3">
-        <button
-          type="button"
+        <Button
+          variant={showMedia ? "soft" : "ghost"}
+          iconOnly
           onClick={() => setShowMedia((v) => !v)}
           aria-label={t("compose.attachImageAriaLabel")}
           aria-pressed={showMedia}
-          className={cn(
-            "grid h-[2.125rem] w-[2.125rem] place-items-center rounded-full transition-colors hover:bg-rk-accent/12",
-            showMedia ? "bg-rk-accent/12 text-rk-accent" : "text-rk-accent",
-          )}
         >
           <Icon name="image" size={18} />
-        </button>
+        </Button>
 
         <div className="flex items-center gap-3">
           {text.length > 0 && <CharRing count={text.length} />}
-          <Button intent="accent" onClick={submit} disabled={blocked}>
+          <Button variant="accent" onClick={submit} disabled={blocked}>
             {create.isPending ? t("compose.pending") : replyTo ? t("post.actions.reply") : t("compose.submit")}
           </Button>
         </div>

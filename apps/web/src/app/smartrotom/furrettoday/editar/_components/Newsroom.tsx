@@ -234,7 +234,7 @@ export function Newsroom({ initialId = null }: { initialId?: number | null }) {
         label={t("newsroom.deleteLabel")}
       >
         <div className="p-6">
-          <Eyebrow className="text-ft-pink">{t("newsroom.deleteEyebrow")}</Eyebrow>
+          <Eyebrow className="text-ft-pink-ink">{t("newsroom.deleteEyebrow")}</Eyebrow>
           <h3 className="font-ft-display mt-1 text-3xl">{t("newsroom.deleteTitle")}</h3>
           <p className="mt-2 text-ft-body">
             {t("newsroom.deleteMessage", {
@@ -245,7 +245,7 @@ export function Newsroom({ initialId = null }: { initialId?: number | null }) {
             <Button variant="ghost" onClick={() => setPendingDeleteId(null)}>
               {t("newsroom.cancel")}
             </Button>
-            <Button variant="primary" onClick={confirmDelete} disabled={deleteArticle.isPending}>
+            <Button variant="bad" onClick={confirmDelete} disabled={deleteArticle.isPending}>
               {deleteArticle.isPending ? t("newsroom.deleting") : t("newsroom.confirmDeleteAction")}
             </Button>
           </div>

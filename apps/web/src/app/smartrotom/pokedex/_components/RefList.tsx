@@ -50,7 +50,7 @@ export function RefList({
               href={item.href}
               onClick={click(item.key)}
               aria-current={active ? "true" : undefined}
-              className={`group relative grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-x-4 py-3 pl-3 pr-2 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-pk-primary-300 ${
+              className={`group relative grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-x-4 py-3 pl-3 pr-2 transition-colors focus-visible:outline-offset-[-2px] ${
                 active ? "xl:bg-pk-primary-400/[0.07]" : "hover:bg-white/[0.03]"
               }`}
             >

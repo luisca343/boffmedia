@@ -3,10 +3,11 @@ import { RefreshCcw, BellRing, ChevronLeft, ChevronRight, Settings, Rotom, type 
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { SrTooltip } from "@/components/smartrotom/chrome/SrTooltip";
+import { SR_FOCUS_RING } from "@/components/smartrotom/ui/focus";
 
 /** Shared by every icon-only control in the bar; applied to the FOCUSABLE element. */
 export const NAV_ICON_BUTTON =
-    "group relative h-8 w-8 grid place-items-center rounded-none transition-colors hover:bg-sr-panel-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sr-accent";
+    `group relative h-8 w-8 grid place-items-center rounded-none transition-colors hover:bg-sr-panel-2 ${SR_FOCUS_RING}`;
 export const NAV_ICON = "text-sr-txt-muted transition-colors group-hover:text-sr-accent-bright";
 
 function NavGlyph({ Icono }: { Icono: IconGlyph }) {
@@ -43,7 +44,7 @@ export function ReloadAction(){
         <button
             type="button"
             onClick={() => router.refresh()}
-            className="inline-flex items-center gap-2 border border-sr-line bg-sr-panel-2 px-3 py-1.5 text-sm font-semibold text-sr-txt transition-colors hover:border-sr-accent hover:text-sr-accent-bright focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sr-accent"
+            className={`inline-flex items-center gap-2 border border-sr-line bg-sr-panel-2 px-3 py-1.5 text-sm font-semibold text-sr-txt transition-colors hover:border-sr-accent hover:text-sr-accent-bright ${SR_FOCUS_RING}`}
         >
             <RefreshCcw size={16} strokeWidth={2} aria-hidden="true" />
             {t("reload")}

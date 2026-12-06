@@ -9,6 +9,7 @@ import { boxName, boxTheme } from "../_utils/boxMeta"
 import { WALLPAPER_CLASS } from "../_utils/boxThemes"
 import { POKEMON_PER_BOX } from "../_utils/constants"
 import { displayName, isShiny } from "../_utils/derive"
+import { TONE_TEXT } from "../_utils/tones"
 import { Button, Icon, Modal, Sprite, Textarea, toast } from "./ui"
 
 /** `btoa` only speaks latin-1, and a nickname can be anything. UTF-8 first, then base64. */
@@ -93,7 +94,7 @@ export function ShareBox({ box, onClose }: ShareBoxProps) {
       title={t("share.title")}
       subtitle={`${name} · ${filled.length} Pokémon${shinies ? ` · ${shinies} ${t("filters.statusToggles.shiny")}` : ""}`}
       icon="share"
-      tone="text-pc-cyan"
+      tone={TONE_TEXT.info}
       width={560}
     >
       <div className="flex flex-col gap-4 p-[1.125rem]">
@@ -135,7 +136,7 @@ export function ShareBox({ box, onClose }: ShareBoxProps) {
               // utility we could add here, so the code block sets them inline to win.
               style={{ fontSize: 11, lineHeight: 1.5, resize: "none" }}
             />
-            <Button variant="primary" aria-label={t("share.code")} onClick={() => copyText(code, t("share.copied"), t("share.copyError"))}>
+            <Button variant="accent" aria-label={t("share.copyCode")} onClick={() => copyText(code, t("share.copied"), t("share.copyError"))}>
               <Icon name="copy" size={15} />
             </Button>
           </div>
@@ -158,7 +159,7 @@ export function ShareBox({ box, onClose }: ShareBoxProps) {
               className="h-[7.5rem] flex-1 font-pc-mono"
               style={{ fontSize: 11.5, lineHeight: 1.5, resize: "none" }}
             />
-            <Button aria-label={t("share.summary")} onClick={() => copyText(summary, t("share.summaryCopied"), t("share.copyError"))}>
+            <Button variant="neutral" aria-label={t("share.copySummary")} onClick={() => copyText(summary, t("share.summaryCopied"), t("share.copyError"))}>
               <Icon name="copy" size={15} />
             </Button>
           </div>

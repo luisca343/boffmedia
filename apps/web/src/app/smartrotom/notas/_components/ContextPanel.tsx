@@ -50,7 +50,7 @@ export function ContextPanel(props: ContextPanelProps) {
   const linkCount = outgoing.length + backlinks.length;
 
   const tabCls = (t: Tab) =>
-    `inline-flex cursor-pointer items-center gap-1.5 rounded-t-nt-sm border-b-2 px-2.5 py-[0.4375rem] text-[0.75rem] ${
+    `inline-flex min-h-7 cursor-pointer items-center gap-1.5 rounded-t-nt-sm border-b-2 px-2.5 py-[0.4375rem] text-[0.75rem] transition-colors ${
       tab === t ? "border-nt-accent text-nt-fg" : "border-transparent text-nt-fg-muted"
     }`;
 
@@ -59,16 +59,24 @@ export function ContextPanel(props: ContextPanelProps) {
       className="flex w-[17.5rem] flex-none flex-col border-l border-nt-border bg-nt-bg-2 max-lg:hidden"
       aria-label={t("context.outline")}
     >
-      <div className="flex gap-0.5 border-b border-nt-border px-2.5 pt-2">
-        <div className={tabCls("outline")} onClick={() => setTab("outline")}>
+      <div className="flex gap-0.5 border-b border-nt-border px-2.5 pt-2" role="tablist" aria-label={t("context.outline")}>
+        <button type="button" role="tab" aria-selected={tab === "outline"} className={tabCls("outline")} onClick={() => setTab("outline")}>
           <Icon name="list" size={14} /> {t("context.outline")}
-        </div>
-        <div className={tabCls("backlinks")} onClick={() => setTab("backlinks")}>
+        </button>
+        <button type="button" role="tab" aria-selected={tab === "backlinks"} className={tabCls("backlinks")} onClick={() => setTab("backlinks")}>
           <Icon name="link" size={14} /> {t("context.links")}{linkCount ? ` ${linkCount}` : ""}
-        </div>
-        <div className={tabCls("info")} onClick={() => setTab("info")}>
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={tab === "info"}
+          aria-label={t("context.infoTab")}
+          title={t("context.infoTab")}
+          className={tabCls("info")}
+          onClick={() => setTab("info")}
+        >
           <Icon name="settings" size={14} />
-        </div>
+        </button>
       </div>
 
       <div className="nt-scroll flex-1 overflow-auto p-3">
@@ -102,12 +110,12 @@ export function ContextPanel(props: ContextPanelProps) {
                       key={i}
                       disabled={!o.target}
                       onClick={() => o.target && props.onOpenNote(o.target.id)}
-                      className="mb-1.5 flex w-full items-center gap-1.5 rounded-nt-md border border-nt-border bg-nt-bg-1 px-[0.6875rem] py-2 text-left text-[0.8125rem] transition-colors enabled:cursor-pointer enabled:hover:border-nt-border-2 enabled:hover:bg-nt-hover disabled:opacity-55"
+                      className="mb-1.5 flex w-full items-center gap-1.5 rounded-nt-md border border-nt-border bg-nt-bg-1 px-[0.6875rem] py-2 text-left text-[0.8125rem] transition-colors enabled:cursor-pointer enabled:hover:border-nt-border-2 enabled:hover:bg-nt-hover disabled:opacity-50"
                     >
                       <Icon name="link" size={13} className="flex-none text-nt-accent-fg" />
                       <span className="min-w-0 flex-1 truncate font-medium text-nt-fg">{o.title}</span>
                       {!o.target && (
-                        <span className="flex-none text-[0.65625rem] text-nt-fg-subtle">{t("context.uncreated")}</span>
+                        <span className="flex-none text-[0.6875rem] text-nt-fg-subtle">{t("context.uncreated")}</span>
                       )}
                     </button>
                   ))}
@@ -117,17 +125,18 @@ export function ContextPanel(props: ContextPanelProps) {
                 <>
                   <SectionLabel>{t("context.incoming")}</SectionLabel>
                   {backlinks.map((b) => (
-                    <div
+                    <button
+                      type="button"
                       key={b.id}
                       onClick={() => props.onOpenNote(b.id)}
-                      className="mb-2 cursor-pointer rounded-nt-md border border-nt-border bg-nt-bg-1 px-[0.6875rem] py-2.5 transition-colors hover:border-nt-border-2 hover:bg-nt-hover"
+                      className="mb-2 block w-full cursor-pointer rounded-nt-md border border-nt-border bg-nt-bg-1 px-[0.6875rem] py-2.5 text-left transition-colors hover:border-nt-border-2 hover:bg-nt-hover"
                     >
-                      <div className="mb-[3px] flex items-center gap-1.5 text-[0.8125rem] font-semibold text-nt-fg">
+                      <span className="mb-[3px] flex items-center gap-1.5 text-[0.8125rem] font-semibold text-nt-fg">
                         <Icon name="pencil" size={13} className="text-nt-accent-fg" />
                         {b.title}
-                      </div>
-                      {b.ctx && <div className="text-[0.75rem] leading-[1.5] text-nt-fg-muted">…{b.ctx}…</div>}
-                    </div>
+                      </span>
+                      {b.ctx && <span className="block text-[0.75rem] leading-[1.5] text-nt-fg-muted">…{b.ctx}…</span>}
+                    </button>
                   ))}
                 </>
               )}
@@ -159,7 +168,7 @@ export function ContextPanel(props: ContextPanelProps) {
               {note.sharedWith.length ? (
                 note.sharedWith.map((u) => (
                   <div key={u} className="mb-1.5 flex items-center gap-2">
-                    <Avatar name={u} color={`rgb(${COLOR_RGB[hashColor(u)]})`} size={22} />
+                    <Avatar name={u} color={`rgb(${COLOR_RGB[hashColor(u)]})`} size={22} decorative />
                     <span className="truncate text-[0.78125rem]">{u}</span>
                   </div>
                 ))
@@ -184,7 +193,7 @@ export function ContextPanel(props: ContextPanelProps) {
 
 function SectionLabel({ children }: { children: React.ReactNode }) {
   return (
-    <div className="mb-2 mt-1 px-0.5 font-nt-display text-[0.625rem] font-semibold uppercase tracking-[.12em] text-nt-fg-subtle first:mt-0">
+    <div className="mb-2 mt-1 px-0.5 font-nt-display text-[0.6875rem] font-semibold uppercase tracking-[.12em] text-nt-fg-subtle first:mt-0">
       {children}
     </div>
   );
@@ -193,7 +202,7 @@ function SectionLabel({ children }: { children: React.ReactNode }) {
 function InfoRow({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div>
-      <div className="mb-2.5 font-nt-display text-[0.625rem] font-semibold uppercase tracking-[.12em] text-nt-fg-subtle">
+      <div className="mb-2.5 font-nt-display text-[0.6875rem] font-semibold uppercase tracking-[.12em] text-nt-fg-subtle">
         {label}
       </div>
       {children}

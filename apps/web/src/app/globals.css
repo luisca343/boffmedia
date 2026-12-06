@@ -150,7 +150,9 @@
   --sr-line-2:        var(--border-strong);
   --sr-txt:           var(--text);
   --sr-txt-muted:     var(--text-muted);
-  --sr-txt-dim:       var(--text-dim);
+  /* Dim ink lifted on the sr variable only (shared --text-dim stays #71737f):
+     5.2:1 on sr-panel-2. */
+  --sr-txt-dim:       #8f91a0;
   --sr-accent:        var(--primary);
   --sr-accent-bright: var(--primary-hover);
   --sr-accent-soft:   var(--primary-soft);
@@ -159,6 +161,21 @@
   --sr-ok:            var(--success);
   --sr-warn:          #f59e0b;
   --sr-bad:           #ef4444;
+  --sr-info:          #60a5fa;
+  --sr-neutral:       var(--text-muted);
+  /* Keyboard focus in the chrome: near-white so it reads on orange fills. */
+  --sr-focus:         #f4f4f7;
+  /* Tone tints: soft background + readable foreground, >=4.5:1 each. */
+  --sr-ok-soft:       #11281f;
+  --sr-ok-ink:        #6ee7b7;
+  --sr-warn-soft:     #2b230f;
+  --sr-warn-ink:      #fcd34d;
+  --sr-bad-soft:      #2d1416;
+  --sr-bad-ink:       #fca5a5;
+  --sr-info-soft:     #12202f;
+  --sr-info-ink:      #93c5fd;
+  --sr-neutral-soft:  var(--layer-3);
+  --sr-neutral-ink:   var(--text-muted);
 
   /* Semantic — success */
   --success:        #10b981;
@@ -274,6 +291,17 @@
   --text:          #18161f;
   --text-muted:    #57545f;
   --text-dim:      #8b8893;
+  /* sr chrome overrides for the light theme (dark values would not read here) */
+  --sr-txt-dim:      #6b6874;
+  --sr-focus:        #18161f;
+  --sr-ok-soft:      #dcf5e8;
+  --sr-ok-ink:       #0b6b46;
+  --sr-warn-soft:    #fbefcf;
+  --sr-warn-ink:     #7a4a00;
+  --sr-bad-soft:     #fbe0e0;
+  --sr-bad-ink:      #a11d1d;
+  --sr-info-soft:    #dbeafe;
+  --sr-info-ink:     #1d4ed8;
   --shadow-color:  rgba(40, 30, 20, 0.16);
   --hud-shadow:    #18161f;
   --grid-dot:      rgba(20, 18, 14, 0.05);

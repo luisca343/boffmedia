@@ -6,15 +6,14 @@ import {
   AreaChart,
   BarChart,
   Button,
+  CategoryChip,
   Card,
   CardBody,
-  CategoryChip,
   Donut,
   Ico,
   Kpi,
   SectionHead,
   Seg,
-  Sheet,
   Skeleton,
   Sparkline,
   Stepper,
@@ -23,6 +22,8 @@ import {
   type SegOption,
 } from "@/app/smartrotom/starbank/_components/ui"
 import { TxRow } from "@/app/smartrotom/starbank/_components/TxRow"
+import { TxDetail } from "@/app/smartrotom/starbank/_components/TxDetail"
+import type { SBTransaction } from "@/app/smartrotom/starbank/_types"
 import { SB_ACCOUNT_ID, SB_BALANCE_SERIES, SB_BARS, SB_DONUT, SB_SPARK, SB_SPEND_BY_CATEGORY, SB_TXS } from "./sb-demo"
 
 const RANGE_OPTIONS: SegOption[] = [
@@ -43,7 +44,7 @@ export function SbDatosChapter() {
   const [range, setRange] = React.useState("30d")
   const [flow, setFlow] = React.useState("all")
   const [step, setStep] = React.useState(1)
-  const [sheetOpen, setSheetOpen] = React.useState(false)
+  const [detail, setDetail] = React.useState<SBTransaction | null>(null)
 
   return (
     <>
@@ -58,12 +59,12 @@ export function SbDatosChapter() {
           </>
         }
       >
-        <Sample app="sb" title="Rejilla de KPIs" code="<Kpi label value sub delta icon tone>" col>
+        <Sample app="sb" title="Rejilla de KPIs" code="<Kpi label value sub delta icon variant>" col>
           <div className="grid w-full gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <Kpi label="Saldo total" value="128.400 ¥" sub="2 cuentas" delta={4.2} icon="card" tone="brand" />
-            <Kpi label="Ingresos" value="24.600 ¥" sub="este mes" delta={12.8} icon="arrDR" tone="pos" />
-            <Kpi label="Gastos" value="12.900 ¥" sub="este mes" delta={-6.1} icon="arrUR" tone="neg" />
-            <Kpi label="Pendiente" value="1.500 ¥" sub="1 recibo" icon="alert" tone="warn" />
+            <Kpi label="Saldo total" value="128.400 ¥" sub="2 cuentas" delta={4.2} icon="card" variant="accent" />
+            <Kpi label="Ingresos" value="24.600 ¥" sub="este mes" delta={12.8} icon="arrDR" variant="ok" />
+            <Kpi label="Gastos" value="12.900 ¥" sub="este mes" delta={-6.1} icon="arrUR" variant="bad" />
+            <Kpi label="Pendiente" value="1.500 ¥" sub="1 recibo" icon="alert" variant="warn" />
           </div>
         </Sample>
       </Section>
@@ -107,7 +108,7 @@ export function SbDatosChapter() {
           col
           note={
             <>
-              Pasa el ratón por encima: la línea guía, el punto y el tooltip son parte de la primitiva. El eje
+              Pasa el ratón (o toca) por encima: la línea guía, el punto y el tooltip son parte de la primitiva. El eje
               se puede quitar con <code>showAxis = false</code> cuando la gráfica es un fondo.
             </>
           }
@@ -180,7 +181,7 @@ export function SbDatosChapter() {
             />
             <CardBody noPad className="pt-2">
               {SB_TXS.map((tx) => (
-                <TxRow key={tx.date} tx={tx} activeAccountId={SB_ACCOUNT_ID} onClick={() => setSheetOpen(true)} />
+                <TxRow key={tx.date} tx={tx} activeAccountId={SB_ACCOUNT_ID} onClick={setDetail} />
               ))}
             </CardBody>
           </Card>
@@ -220,11 +221,11 @@ export function SbDatosChapter() {
           <div className="w-full">
             <Stepper steps={STEPS} current={step} />
             <div className="flex items-center gap-2">
-              <Button variant="secondary" size="sm" onClick={() => setStep((s) => Math.max(0, s - 1))}>
+              <Button variant="neutral" size="sm" onClick={() => setStep((s) => Math.max(0, s - 1))}>
                 <Ico name="arrL" size={14} /> Atrás
               </Button>
               <Button
-                variant="primary"
+                variant="accent"
                 size="sm"
                 onClick={() => setStep((s) => Math.min(STEPS.length - 1, s + 1))}
               >
@@ -236,14 +237,14 @@ export function SbDatosChapter() {
       </Section>
 
       <Section
-        id="sb-estados"
+        id="sb-carga"
         kicker="Starbank"
         title="Carga y avisos"
         lead={
           <>
             El esqueleto imita la forma real de la tarjeta, nunca un rectángulo genérico. El{" "}
             <code>Sheet</code> saca el detalle sin abandonar la lista y el toast confirma la acción y
-            desaparece a los 2,2 s.
+            desaparece a los 2,6 s.
           </>
         }
       >
@@ -278,47 +279,23 @@ export function SbDatosChapter() {
           code="<Sheet> · toast()"
           note={
             <>
-              El <code>Sheet</code> se monta como capa fija sobre toda la ventana (ciérralo con{" "}
-              <code>Esc</code> o pulsando el velo). <code>ToastHost</code> vive una sola vez en el layout; los
+              El <code>Sheet</code> es un diálogo modal: el foco queda dentro, vuelve al botón al cerrarlo con{" "}
+              <code>Esc</code> o la equis, y se nombra con su título. Aquí se abre el detalle real de un movimiento (<code>TxDetail</code>). El toast cambia de icono según el tipo y se lee en claro y en oscuro. <code>ToastHost</code> vive una sola vez en el layout; los
               componentes sólo llaman a <code>toast()</code>.
             </>
           }
         >
-          <Button variant="primary" onClick={() => setSheetOpen(true)}>
+          <Button variant="accent" onClick={() => setDetail(SB_TXS[0])}>
             <Ico name="receipt" size={16} /> Abrir detalle
           </Button>
-          <Button variant="secondary" onClick={() => toast("Transferencia enviada")}>
-            <Ico name="check" size={16} /> Lanzar aviso
+          <Button variant="neutral" onClick={() => toast("Transferencia enviada")}>
+            <Ico name="check" size={16} /> Aviso de éxito
+          </Button>
+          <Button variant="neutral" onClick={() => toast.error("No se pudo enviar")}>
+            <Ico name="alert" size={16} /> Aviso de error
           </Button>
 
-          {sheetOpen && (
-            <Sheet title="Premio torneo Wingull" eyebrow="Ingreso · Hoy" onClose={() => setSheetOpen(false)}>
-              <div className="font-sb-display text-[2rem] font-semibold tabular-nums text-sb-pos">+ 12.500 ¥</div>
-              <div className="grid gap-3">
-                {(
-                  [
-                    ["Contraparte", "Liga Pokémon"],
-                    ["Concepto", "Premio torneo Wingull"],
-                    ["Saldo tras el movimiento", "128.400 ¥"],
-                  ] as const
-                ).map(([k, v]) => (
-                  <div
-                    key={k}
-                    className="flex items-center justify-between gap-4 border-b border-sb-border pb-3 text-[0.84375rem] last:border-b-0"
-                  >
-                    <span className="text-sb-fg-muted">{k}</span>
-                    <span className="font-semibold tabular-nums text-sb-fg">{v}</span>
-                  </div>
-                ))}
-              </div>
-              <div className="flex items-center gap-2">
-                <CategoryChip category={SB_SPEND_BY_CATEGORY[1].category} />
-                <Button variant="secondary" size="sm" onClick={() => toast("Recibo descargado")}>
-                  <Ico name="download" size={14} /> Descargar recibo
-                </Button>
-              </div>
-            </Sheet>
-          )}
+          {detail && <TxDetail tx={detail} activeAccountId={SB_ACCOUNT_ID} onClose={() => setDetail(null)} />}
           <ToastHost />
         </Sample>
       </Section>

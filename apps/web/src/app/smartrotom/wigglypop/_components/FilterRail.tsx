@@ -23,7 +23,7 @@ export function FilterRail() {
     f.perfectOnly
 
   return (
-    <aside className="wp-noscroll w-[16.875rem] flex-none overflow-y-auto border-r border-wp-line/24 bg-white/50 px-4 py-[1.125rem]">
+    <aside className="wp-noscroll w-[min(16.875rem,32vw)] min-w-[12.5rem] flex-none overflow-y-auto border-r border-wp-line/24 bg-white/50 px-4 py-[1.125rem]">
       <Section title={t("filters.sectionRarity")}>
         {RARITIES.map((r) => (
           <Checkbox
@@ -62,7 +62,7 @@ export function FilterRail() {
       <Section title={t("filters.sectionMaxPrice")}>
         <div className="mb-2 flex items-center justify-between">
           <span className="font-wp text-[0.8125rem] font-semibold text-wp-fg-muted">{t("filters.upTo")}</span>
-          <span className="wp-num font-wp text-[0.84375rem] text-wp-accent">₽{fmt(f.priceMax)}</span>
+          <span className="wp-num font-wp text-[0.84375rem] text-wp-accent-ink">₽{fmt(f.priceMax)}</span>
         </div>
         <Range
           min={500}
@@ -75,7 +75,7 @@ export function FilterRail() {
       </Section>
 
       <Section title={t("filters.sectionType")}>
-        <div className="grid grid-cols-3 gap-[0.3125rem]">
+        <div className="grid grid-cols-[repeat(auto-fill,minmax(4.25rem,1fr))] gap-[0.3125rem]">
           {ALL_TYPES.map((t) => {
             const on = f.types.includes(t)
             const { c } = typeColor(t)
@@ -87,7 +87,7 @@ export function FilterRail() {
                 aria-pressed={on}
                 className={cn(
                   "rounded-wp-pill border-wp border-transparent py-1.5 text-center",
-                  "font-wp text-[0.65625rem] font-extrabold capitalize transition-all duration-100",
+                  "font-wp text-[0.6875rem] font-extrabold capitalize transition-[opacity,box-shadow,background-color] duration-100",
                   on ? "opacity-100 shadow-[inset_0_0_0_1.5px_currentColor]" : "opacity-60 hover:opacity-90",
                 )}
                 // Data-driven, so inline style — `bg-${type}` never compiles.
@@ -103,7 +103,7 @@ export function FilterRail() {
       {dirty && (
         <Button
           variant="ghost"
-          className="mt-[1.125rem] w-full text-wp-rose hover:bg-wp-rose/10 hover:text-wp-rose"
+          className="mt-[1.125rem] w-full text-wp-rose-ink hover:bg-wp-rose/10 hover:text-wp-rose-ink"
           onClick={f.clear}
         >
           <Icon name="filterX" size={14} />

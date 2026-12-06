@@ -3,6 +3,7 @@
 import * as React from "react"
 import {
   Bar,
+  Button,
   Card,
   HoloStamp,
   Icon,
@@ -86,7 +87,7 @@ export function PsDocumentoChapter() {
           code="<WaxSeal src alt earned tint slam />"
           app="ps"
           col
-          note="La cera es un hash determinista del id de la medalla. Los logros NO tienen columna de tipo ni de elemento — el handoff pintaba cada sello con el tipo del líder de gimnasio, y ese campo no existe. Antes que inventarlo, la tinta se deriva del id: la misma medalla es siempre del mismo color, en todos los dispositivos. Es presentación, no dato: no se afirma nada sobre el gimnasio."
+          note="La cera es un hash determinista del id de la medalla. Los logros NO tienen tipo ni elemento propio, así que no se puede pintar cada sello con el tipo del líder de gimnasio. Antes que inventarlo, la tinta se deriva del id: la misma medalla es siempre del mismo color, en todos los dispositivos. Es presentación, no dato: no se afirma nada sobre el gimnasio."
         >
           <Leaf accent="olive">
             <div className="flex flex-wrap items-end gap-6" key={strike}>
@@ -101,7 +102,7 @@ export function PsDocumentoChapter() {
                   />
                   <span className="text-center font-ps text-[0.6875rem] text-ps-ink-soft">
                     {seal.name}
-                    <span className="block text-[0.625rem] text-ps-ink-faint">
+                    <span className="block text-[0.6875rem] text-ps-ink-faint">
                       {seal.earned ? "sellada" : "sin sellar"}
                     </span>
                   </span>
@@ -118,13 +119,9 @@ export function PsDocumentoChapter() {
                   tint={sealInk("gym_volcan")}
                   size={68}
                 />
-                <button
-                  type="button"
-                  onClick={() => setStrike((n) => n + 1)}
-                  className="rounded-full border border-ps-ink/22 bg-white/50 px-2.5 py-1 font-ps text-[0.6875rem] text-ps-ink-soft transition-colors hover:border-ps-chapter hover:text-ps-chapter-deep focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ps-chapter"
-                >
+                <Button variant="paper" size="sm" onClick={() => setStrike((n) => n + 1)}>
                   Estampar de nuevo
-                </button>
+                </Button>
               </div>
             </div>
           </Leaf>
@@ -135,10 +132,10 @@ export function PsDocumentoChapter() {
           code='<Medal tier locked size />'
           app="ps"
           col
-          note="Una moneda acuñada. `.ps-coin` lee `--ps-metal`, y `Medal` la apunta al token del propio escalón en vez de a una segunda copia del hex — una sola rampa de metales, declarada una vez, para que un logro de oro y un peldaño de oro no puedan divergir jamás. Los cuatro primeros son los metales de un logro; los seis, los de la escalera de temporada."
+          note="Una moneda acuñada. La moneda lee un color de metal, y Medal lo apunta al token del propio escalón en vez de a una segunda copia del color — una sola rampa de metales, declarada una vez, para que un logro de oro y un peldaño de oro no puedan divergir jamás. Los cuatro primeros son los metales de un logro; los seis, los de la escalera de temporada."
         >
           <Leaf accent="plum">
-            <p className="mb-2 font-ps-mono text-[0.625rem] uppercase tracking-[.2em] text-ps-ink-faint">
+            <p className="mb-2 font-ps-mono text-[0.6875rem] uppercase tracking-[.2em] text-ps-ink-faint">
               Logros · cuatro metales
             </p>
             <div className="flex flex-wrap items-center gap-5">
@@ -154,14 +151,14 @@ export function PsDocumentoChapter() {
               </div>
             </div>
 
-            <p className="mb-2 mt-4 font-ps-mono text-[0.625rem] uppercase tracking-[.2em] text-ps-ink-faint">
+            <p className="mb-2 mt-4 font-ps-mono text-[0.6875rem] uppercase tracking-[.2em] text-ps-ink-faint">
               Escalera de temporada · seis peldaños
             </p>
             <div className="flex flex-wrap items-center gap-4">
               {LADDER_TIERS.map((tier) => (
                 <div key={tier} className="flex flex-col items-center gap-1.5">
                   <Medal tier={tier} size={38} />
-                  <span className="font-ps text-[0.625rem] text-ps-ink-soft">{TIER_LABEL[tier]}</span>
+                  <span className="font-ps text-[0.6875rem] text-ps-ink-soft">{TIER_LABEL[tier]}</span>
                 </div>
               ))}
             </div>
@@ -173,7 +170,7 @@ export function PsDocumentoChapter() {
           code=".ps-holo-gold · .ps-foil · animate-ps-spin-slow"
           app="ps"
           col
-          note="No es una primitiva del barril: se compone en `chapters/Temporada.tsx`, y aquí se reproduce para poder verla. Todo lo que dice es DERIVADO — no existe columna de LP en ninguna parte. `lp = max(0, victorias*20 − derrotas*12)` recorriendo las repeticiones reales de la ventana de la temporada, y de ahí caen el escalón, la división y el puesto regional. Un entrenador que no ha combatido no es «Bronce IV con 0 LP»: está SIN CLASIFICAR, y la página lo dice."
+          note="No es una primitiva de la librería: se compone en la página de Temporada, y aquí se reproduce para poder verla. Todo lo que dice es DERIVADO — los puntos de liga no se guardan en ninguna parte. Salen de las victorias por 20 menos las derrotas por 12 (nunca bajan de cero) sobre las repeticiones reales de la ventana de la temporada, y de ahí caen el escalón, la división y el puesto regional. Un entrenador que no ha combatido no es «Bronce IV con 0 LP»: está SIN CLASIFICAR, y la página lo dice."
         >
           <Leaf accent="gild">
             <div className="relative mx-auto mb-4 grid h-[9.875rem] w-[9.875rem] place-items-center">
@@ -210,7 +207,7 @@ export function PsDocumentoChapter() {
                     className="flex flex-col items-center gap-1.5"
                   >
                     <Medal tier={rung} size={here ? 28 : 18} />
-                    <span className="font-ps-mono text-[0.5rem] uppercase tracking-[.03em] text-ps-ink-faint">
+                    <span className="font-ps-mono text-[0.6875rem] uppercase tracking-[.03em] text-ps-ink-faint">
                       {TIER_LABEL[rung]}
                     </span>
                   </li>
@@ -241,11 +238,11 @@ export function PsDocumentoChapter() {
         title="Visados y marginalia"
         lead={
           <>
-            La Bitácora no sale de ninguna tabla de «lugares visitados» — no existe. Un sello es un
+            La Bitácora no sale de ningún registro de «lugares visitados» — no existe. Un sello es un
             hecho <strong>real y fechado</strong> que puso al entrenador en un sitio: una medalla de
             gimnasio conseguida, o un trayecto de Taxi pagado. El libro de trayectos{" "}
-            <em>es</em> el registro de viajes, así que <code>_utils/bitacora.ts</code> importa{" "}
-            <code>tripsFromTransactions</code> del propio Taxi y estampa la <em>primera</em> llegada
+            <em>es</em> el registro de viajes, así que la Bitácora lee los trayectos del propio Taxi y estampa la{" "}
+            <em>primera</em> llegada
             a cada parada: un pasaporte sella una <em>entrada</em>, no cada trayecto.
           </>
         }
@@ -255,7 +252,7 @@ export function PsDocumentoChapter() {
           code="<Stamp stamp index />"
           app="ps"
           col
-          note="La forma y la inclinación se hashean del id — nunca se sortean. Un giro aleatorio se volvería a tirar en cada render, y un sello que se mueve al repintar la página no es tinta sobre papel: es una animación. El par `feTurbulence` + `feDisplacementMap` es lo que lo hace leerse como goma y no como vector, y `mix-blend-multiply` lo hunde en el papel en vez de posarlo encima."
+          note="La forma y la inclinación se hashean del id — nunca se sortean. Un giro aleatorio se volvería a tirar en cada render, y un sello que se mueve al repintar la página no es tinta sobre papel: es una animación. Un filtro de ruido y desplazamiento es lo que lo hace leerse como goma y no como vector, y la mezcla por multiplicación lo hunde en el papel en vez de posarlo encima."
         >
           <Leaf accent="teal">
             <div className="flex flex-wrap items-center justify-center gap-3">
@@ -271,7 +268,7 @@ export function PsDocumentoChapter() {
           code='<Paper side="left | right" /> · <HoloStamp show />'
           app="ps"
           col
-          note="`Paper` es la hoja de verdad — la misma superficie que usa `Leaf` aquí, más la sombra del LOMO del lado por el que está encuadernada. Sin esa sombra el pliego se lee como dos rectángulos planos en vez de como un libro abierto. El `HoloStamp` sólo asoma bajo la lámpara: una medida de seguridad que se viera siempre no sería más que decoración."
+          note="Paper es la hoja de verdad — la misma superficie que usa la hoja de estos especímenes, más la sombra del LOMO del lado por el que está encuadernada. Sin esa sombra el pliego se lee como dos rectángulos planos en vez de como un libro abierto. El HoloStamp sólo asoma bajo la lámpara: una medida de seguridad que se viera siempre no sería más que decoración."
         >
           <div className="grid w-full grid-cols-1 gap-0 sm:grid-cols-2">
             <div style={chapterVars("oxblood")} className="relative h-[15rem] overflow-hidden rounded-l-[6px]">
@@ -305,7 +302,7 @@ export function PsDocumentoChapter() {
             <code>--ps-chapter</code> / <code>--ps-chapter-deep</code>, y todo lo de dentro lo hereda
             por <code>text-ps-chapter-deep</code>. Es lo que permite once capítulos con seis tintas y
             cero ramas de color en las primitivas — y los tripletes salen de un mapa literal, porque
-            un <code>bg-ps-&lt;accent&gt;</code> interpolado no compilaría en absoluto (§4).
+            una clase con el acento interpolado no compilaría en absoluto.
           </>
         }
       >

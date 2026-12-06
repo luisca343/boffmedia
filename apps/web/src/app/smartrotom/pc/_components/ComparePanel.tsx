@@ -7,6 +7,7 @@ import { locId } from "../_stores/pcUiStore"
 import type { Mon } from "../_types/pc.types"
 import { STAT_KEYS, STAT_LABELS } from "../_utils/constants"
 import { displayName, ivPct, statAt, statTotal, typesOf } from "../_utils/derive"
+import { TONE_TEXT } from "../_utils/tones"
 import { StatRadar } from "./StatRadar"
 import { Bar, Modal, Sprite, TypeBadge } from "./ui"
 
@@ -29,7 +30,7 @@ export function ComparePanel({ mons, onClose }: ComparePanelProps) {
       onClose={onClose}
       title={t("compare.title")}
       icon="layers"
-      tone="text-pc-violet"
+      tone={TONE_TEXT.info}
       width={200 + mons.length * 200}
     >
       <div className="flex justify-center border-b border-pc-line px-[1.125rem] pb-1 pt-4">

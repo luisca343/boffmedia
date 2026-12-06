@@ -1,7 +1,7 @@
 "use client";
 
 import { useLocale, useTranslations } from "next-intl";
-import { Overlay, MODAL_PANEL, Icon } from "../ui";
+import { Button, IconButton, Overlay, MODAL_PANEL, Icon } from "../ui";
 import { useRotomRequest } from "@/hooks/useRotomRequest";
 import { DocumentsService } from "@/services/api/smartrotom/documentsService";
 import type { NoteVersion } from "@boffmedia/shared";
@@ -23,14 +23,14 @@ export function VersionHistory({
   const versions = data ?? [];
 
   return (
-    <Overlay onClose={onClose} align="center">
+    <Overlay onClose={onClose} label={t("history.title")} align="center">
       <div className={`${MODAL_PANEL} w-[28.75rem] max-w-[92vw]`}>
         <div className="flex items-center gap-2.5 border-b border-nt-border px-[1.125rem] py-4">
           <Icon name="history" size={17} className="text-nt-accent-fg" />
           <h3 className="m-0 flex-1 truncate text-[1rem] font-[650] text-nt-fg">{t("history.title")}</h3>
-          <button onClick={onClose} aria-label={t("common.close")} className="text-nt-fg-subtle hover:text-nt-fg">
+          <IconButton onClick={onClose} aria-label={t("common.close")}>
             <Icon name="x" size={18} />
-          </button>
+          </IconButton>
         </div>
         <div className="nt-scroll max-h-[26.25rem] overflow-auto p-2.5">
           {isLoading ? (
@@ -62,15 +62,17 @@ export function VersionHistory({
                   <div className="mt-0.5 text-[0.71875rem] text-nt-fg-subtle">{fullDate(toMs(v.createdAt), locale)}</div>
                 </div>
                 {i !== 0 && (
-                  <button
+                  <Button
+                    variant="neutral"
+                    size="sm"
                     onClick={() => {
                       onRestore(v.id);
                       onClose();
                     }}
-                    className="self-center rounded-nt-sm border border-nt-border bg-nt-hover px-2.5 py-1 text-[0.75rem] text-nt-fg-muted opacity-0 transition-opacity hover:text-nt-fg group-hover:opacity-100"
+                    className="self-center opacity-0 focus-visible:opacity-100 group-focus-within:opacity-100 group-hover:opacity-100 max-md:opacity-100"
                   >
                     {t("history.restoreBtn")}
-                  </button>
+                  </Button>
                 )}
               </div>
             ))

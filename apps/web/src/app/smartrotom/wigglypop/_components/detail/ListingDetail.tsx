@@ -61,7 +61,7 @@ export function ListingDetail({ id }: { id: number }) {
   if (error || !L) {
     return (
       <EmptyState icon="alert" title={t("detail.notFoundTitle")}>
-        <Button onClick={() => router.push("/smartrotom/wigglypop")}>{t("detail.backToMarket")}</Button>
+        <Button variant="neutral" onClick={() => router.push("/smartrotom/wigglypop")}>{t("detail.backToMarket")}</Button>
       </EmptyState>
     )
   }
@@ -94,39 +94,33 @@ export function ListingDetail({ id }: { id: number }) {
 
             <div className="absolute left-[1.125rem] top-4 z-[3] flex flex-col gap-2">
               {mon.shiny && (
-                <CornerBadge tone="shiny" className="text-[0.75rem]">
+                <CornerBadge variant="shiny" className="text-[0.75rem]">
                   <Icon name="sparkles" size={13} />
                   {t("common.shinyBadge")}
                 </CornerBadge>
               )}
               {mon.legendary && (
-                <CornerBadge tone="legend" className="text-[0.75rem]">
+                <CornerBadge variant="legend" className="text-[0.75rem]">
                   <Icon name="crown" size={13} filled />
                   {t("common.legendaryBadge")}
                 </CornerBadge>
               )}
-              <CornerBadge tone="neutral" className="bg-white/85">
+              <CornerBadge variant="neutral" className="bg-white/85">
                 <RarityBadge rarity={L.rarity} />
               </CornerBadge>
             </div>
 
-            <button
-              type="button"
+            <Button
+              variant={isWatched ? "accent" : "neutral"}
+              iconOnly
               onClick={() => toggleWatch.mutate(L.id)}
               disabled={toggleWatch.isPending}
               aria-label={isWatched ? t("common.unwatch") : t("common.watch")}
               aria-pressed={isWatched}
-              className={cn(
-                "disabled:pointer-events-none disabled:opacity-60",
-                "absolute right-[1.125rem] top-4 z-[3] flex h-10 w-10 items-center justify-center rounded-wp-pill border-wp",
-                "transition-all duration-150 ease-wp hover:scale-110 motion-reduce:transform-none",
-                isWatched
-                  ? "border-wp-accent bg-wp-accent text-white"
-                  : "border-wp-line/24 bg-white/90 text-wp-fg-subtle hover:border-wp-accent hover:text-wp-accent",
-              )}
+              className="absolute right-[1.125rem] top-4 z-[3] rounded-wp-pill"
             >
               <Icon name="bookmark" size={18} filled={isWatched} />
-            </button>
+            </Button>
 
             <Sprite
               mon={mon}
@@ -145,7 +139,7 @@ export function ListingDetail({ id }: { id: number }) {
           {/* ── specs ────────────────────────────────────────────────────── */}
           <div className="wp-noscroll overflow-y-auto bg-white/40 px-[1.875rem] pb-10 pt-[1.625rem]">
             <h1 className="flex items-center gap-2.5 font-wp-display text-[1.75rem] font-semibold text-wp-fg">
-              {mon.shiny && <span className="text-wp-teal">✦</span>}
+              {mon.shiny && <span className="text-wp-teal-ink">✦</span>}
               {mon.name}
               <GenderIcon gender={mon.gender} />
             </h1>
@@ -169,7 +163,7 @@ export function ListingDetail({ id }: { id: number }) {
           <div className="flex flex-col gap-4">
             <ValueBox>
               <div className="mb-2 flex items-center gap-2">
-                <Icon name="wand" size={16} className="text-wp-teal" />
+                <Icon name="wand" size={16} className="text-wp-teal-ink" />
                 <span className="font-wp text-[0.8125rem] font-bold text-wp-fg">
                   {t("detail.valuationTitle")}
                 </span>
@@ -179,7 +173,7 @@ export function ListingDetail({ id }: { id: number }) {
                 <span
                   className={cn(
                     "font-wp text-[0.78125rem] font-bold",
-                    valDelta > 0 ? "text-wp-rose" : valDelta < 0 ? "text-wp-green" : "text-wp-fg-muted",
+                    valDelta > 0 ? "text-wp-rose-ink" : valDelta < 0 ? "text-wp-green-ink" : "text-wp-fg-muted",
                   )}
                 >
                   {valDelta > 0

@@ -47,7 +47,7 @@ export function useFeed(tab: FeedTab) {
   const uuid = useRookerUuid()
   return useQuery({
     queryKey: rookerKeys.feed(tab, uuid),
-    queryFn: async () => (await RookerService.getFeed({ uuid: uuid ?? undefined, tab })).items,
+    queryFn: async () => (await RookerService.getFeed({ uuid: uuid ?? undefined, tab }))?.items ?? [],
     // "Siguiendo" is empty and meaningless for a signed-out reader — there is no
     // graph to follow — so it is only fetched once we know who is asking.
     enabled: tab === "parati" || Boolean(uuid),
@@ -77,7 +77,7 @@ export function useProfilePosts(handle: string, tab: ProfileTab) {
   return useQuery({
     queryKey: rookerKeys.profilePosts(handle, tab, uuid),
     queryFn: async () =>
-      (await RookerService.getProfilePosts(handle, { tab, uuid: uuid ?? undefined })).items,
+      (await RookerService.getProfilePosts(handle, { tab, uuid: uuid ?? undefined }))?.items ?? [],
     enabled: Boolean(handle),
   })
 }
@@ -85,7 +85,8 @@ export function useProfilePosts(handle: string, tab: ProfileTab) {
 export function useTrends(limit = 6) {
   return useQuery({
     queryKey: rookerKeys.trends(),
-    queryFn: async () => (await RookerService.getTrends(limit)).items,
+    // `?? []`: React Query rejects undefined, and an empty or older API reply has no `items`.
+    queryFn: async () => (await RookerService.getTrends(limit))?.items ?? [],
   })
 }
 
@@ -93,7 +94,7 @@ export function useSuggestions(limit = 3) {
   const uuid = useRookerUuid()
   return useQuery({
     queryKey: rookerKeys.suggestions(uuid),
-    queryFn: async () => (await RookerService.getSuggestions(uuid ?? undefined, limit)).items,
+    queryFn: async () => (await RookerService.getSuggestions(uuid ?? undefined, limit))?.items ?? [],
   })
 }
 
@@ -111,7 +112,7 @@ export function useNotifications() {
   const uuid = useRookerUuid()
   return useQuery({
     queryKey: rookerKeys.notifications(uuid ?? ""),
-    queryFn: async () => (await RookerService.getNotifications(uuid!)).items,
+    queryFn: async () => (await RookerService.getNotifications(uuid!))?.items ?? [],
     enabled: Boolean(uuid),
   })
 }
@@ -120,7 +121,7 @@ export function useBookmarks() {
   const uuid = useRookerUuid()
   return useQuery({
     queryKey: rookerKeys.bookmarks(uuid ?? ""),
-    queryFn: async () => (await RookerService.getBookmarks(uuid!)).items,
+    queryFn: async () => (await RookerService.getBookmarks(uuid!))?.items ?? [],
     enabled: Boolean(uuid),
   })
 }

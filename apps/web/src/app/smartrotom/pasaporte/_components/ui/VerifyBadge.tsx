@@ -18,7 +18,7 @@ export function VerifyBadge({ show, className }: { show: boolean; className?: st
         "pointer-events-none fixed right-[1.625rem] top-[4.75rem] z-[61] flex items-center gap-2.5 rounded-lg px-4 py-2.5",
         "border border-ps-gild/50 bg-ps-navy-deep/90 backdrop-blur-[8px]",
         "shadow-[0_0_28px_rgba(0,0,0,.5),inset_0_1px_0_rgba(255,255,255,.08)]",
-        "transition-all duration-300 motion-reduce:transition-none",
+        "transition-[opacity,transform] duration-300 motion-reduce:transition-none",
         show ? "translate-y-0 scale-100 opacity-100" : "-translate-y-3.5 scale-95 opacity-0",
         className,
       )}
@@ -28,7 +28,7 @@ export function VerifyBadge({ show, className }: { show: boolean; className?: st
       </span>
       <span className="font-ps-mono">
         <b className="block text-[0.8125rem] font-bold tracking-[.18em] text-ps-gild-hi">{t("verifyBadge.verified")}</b>
-        <span className="text-[0.625rem] tracking-[.08em] text-ps-chrome-subtle">{t("verifyBadge.subtitle")}</span>
+        <span className="text-[0.6875rem] tracking-[.08em] text-ps-chrome-subtle">{t("verifyBadge.subtitle")}</span>
       </span>
     </div>
   )

@@ -87,7 +87,9 @@
     },
     "compare": {
       "title": "Comparando",
-      "empty": "Selecciona Pokémon para comparar"
+      "empty": "Selecciona Pokémon para comparar",
+      "remove": "Quitar {name} de la comparación",
+      "clear": "Vaciar comparación"
     },
     "detail": {
       "stats": "Estadísticas",
@@ -138,7 +140,9 @@
       "noGaps": "¡Sin huecos en este filtro!",
       "loading": "Cargando la Pokédex…",
       "all": "Todas",
-      "onlyMissing": "Solo huecos"
+      "onlyMissing": "Solo huecos",
+      "goTo": "{name} — ir al ejemplar",
+      "notCaught": "{name} — no capturado"
     },
     "team": {
       "title": "Equipo",
@@ -149,7 +153,8 @@
       "readOnly": "Solo lectura — los equipos de batalla se editan dentro del juego.",
       "noTeams": "No tienes equipos de batalla guardados.",
       "loadError": "No se pudo leer tu equipo",
-      "loadErrorBody": "El servidor de juego no respondió. Tus cajas siguen disponibles."
+      "loadErrorBody": "El servidor de juego no respondió. Tus cajas siguen disponibles.",
+      "active": "activo"
     },
     "box": {
       "nameAriaLabel": "Nombre de la caja",
@@ -159,7 +164,9 @@
       "sortGen": "Generación",
       "sortLevel": "Nivel",
       "sortShiny": "Shiny primero",
-      "sortDex": "Pokédex"
+      "sortDex": "Pokédex",
+      "prev": "Caja anterior",
+      "next": "Caja siguiente"
     },
     "share": {
       "title": "Compartir caja",
@@ -168,7 +175,9 @@
       "hint": "Pega este código en otra instancia de SmartRotom PC para importar la caja.",
       "copied": "Código copiado",
       "summaryCopied": "Resumen copiado",
-      "copyError": "No se pudo copiar — selecciónalo manualmente"
+      "copyError": "No se pudo copiar — selecciónalo manualmente",
+      "copyCode": "Copiar código",
+      "copySummary": "Copiar resumen"
     },
     "organize": {
       "by": "Auto-organizar por",
@@ -192,7 +201,8 @@
     "boxOverview": {
       "title": "Todas las cajas",
       "search": "Buscar caja…",
-      "empty": "Vacía"
+      "empty": "Vacía",
+      "boxLabel": "{name}, {count} de {total}"
     },
     "pagination": {
       "page": "página {current}/{total}",
@@ -214,6 +224,9 @@
       "weak": "Débil contra",
       "resist": "Resiste",
       "immune": "Inmune"
+    },
+    "tags": {
+      "remove": "Quitar etiqueta {tag}"
     }
   }
 }

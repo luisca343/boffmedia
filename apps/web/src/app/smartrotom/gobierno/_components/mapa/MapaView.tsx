@@ -72,7 +72,7 @@ export function MapaView() {
         dep="urbanismo"
         right={
           <Button
-            tone={showZonas ? "ghost" : "plain"}
+            variant={showZonas ? "neutral" : "ghost"}
             size="sm"
             icon="layers"
             onClick={() => setShowZonas((v) => !v)}

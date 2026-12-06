@@ -176,6 +176,7 @@
       ],
       "noMovements": "Sin movimientos ese día",
       "selectDay": "Selecciona un día para ver el detalle",
+      "dayLabel": "{date}: {count, plural, =0 {sin movimientos} one {# movimiento} other {# movimientos}}",
       "income": "Ingreso",
       "expense": "Gasto",
       "scheduled": "Programados",

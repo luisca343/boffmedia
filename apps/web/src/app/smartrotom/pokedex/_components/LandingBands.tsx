@@ -286,7 +286,7 @@ function LiveCell({ spawn, status, index, sample, large, markNew }: { spawn: Pos
       style={{ "--i": Math.min(index, 24) } as CSSProperties}
     >
       <span aria-hidden="true" className="flex w-full items-center justify-between gap-1">
-        <span className="dex-lcd font-pk-mono text-[0.625rem]">#{pad(spawn.dex, 4)}</span>
+        <span className="dex-lcd font-pk-mono text-[0.6875rem]">#{pad(spawn.dex, 4)}</span>
         {unseen ? (
           markNew && <span className="dex-live-new">{t("spawntile_new")}</span>
         ) : (
@@ -303,7 +303,7 @@ function LiveCell({ spawn, status, index, sample, large, markNew }: { spawn: Pos
       </span>
       {!sample && (
         <span aria-hidden="true" className="flex items-center justify-center gap-1.5">
-          <span className="font-pk-mono text-[0.5625rem] font-semibold uppercase" style={{ color: meta.fg }}>
+          <span className="font-pk-mono text-[0.6875rem] font-semibold uppercase" style={{ color: meta.fg }}>
             {t(meta.labelKey)}
           </span>
           <span className="dex-lcd font-pk-mono text-[0.6875rem]">{pct}%</span>

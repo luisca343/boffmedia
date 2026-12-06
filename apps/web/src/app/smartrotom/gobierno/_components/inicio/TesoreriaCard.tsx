@@ -71,7 +71,7 @@ export function TesoreriaCard() {
           <>
             <div className="mb-3.5 flex flex-wrap gap-[1.375rem]">
               <div>
-                <div className="font-gt-mono text-[0.5625rem] uppercase tracking-[.14em] text-gt-ink-400">
+                <div className="font-gt-mono text-[0.6875rem] uppercase tracking-[.14em] text-gt-ink-400">
                   {t("tesoreria.balance")}
                 </div>
                 <div className="font-gt-display text-[1.625rem] tabular-nums text-gt-ink-900">
@@ -79,7 +79,7 @@ export function TesoreriaCard() {
                 </div>
               </div>
               <div>
-                <div className="font-gt-mono text-[0.5625rem] uppercase tracking-[.14em] text-gt-ink-400">
+                <div className="font-gt-mono text-[0.6875rem] uppercase tracking-[.14em] text-gt-ink-400">
                   {t("tesoreria.ingresosMes")}
                 </div>
                 <div className={`font-gt-display text-[1.625rem] tabular-nums ${TONES.civic.text}`}>
@@ -87,7 +87,7 @@ export function TesoreriaCard() {
                 </div>
               </div>
               <div>
-                <div className="font-gt-mono text-[0.5625rem] uppercase tracking-[.14em] text-gt-ink-400">
+                <div className="font-gt-mono text-[0.6875rem] uppercase tracking-[.14em] text-gt-ink-400">
                   {t("tesoreria.gastosMes")}
                 </div>
                 <div className={`font-gt-display text-[1.625rem] tabular-nums ${TONES.urbanismo.text}`}>

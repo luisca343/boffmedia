@@ -55,7 +55,7 @@ function MonCard({ mon }: { mon: PokemonW }) {
         <div className="min-w-0 flex-1">
           <div className="flex items-baseline justify-between gap-2">
             <span className="truncate font-ps-ceremony text-[0.875rem]">{mon.name || mon.species}</span>
-            <span className="ps-num flex-none font-ps-mono text-[0.625rem] text-ps-ink-faint">
+            <span className="ps-num flex-none font-ps-mono text-[0.6875rem] text-ps-ink-faint">
               {t("common.level", { level: mon.level })}
             </span>
           </div>
@@ -74,7 +74,7 @@ function MonCard({ mon }: { mon: PokemonW }) {
         )}
       </div>
 
-      <ul className="mt-[0.3125rem] grid grid-cols-2 gap-x-2.5 gap-y-[3px]">
+      <ul className="mt-[0.3125rem] grid grid-cols-[repeat(auto-fill,minmax(6rem,1fr))] gap-x-2.5 gap-y-[3px]">
         {moves.map((move, i) => (
           <li key={`${i}-${move}`} className="relative truncate pl-[0.6875rem] text-[0.6875rem]">
             <span
@@ -86,12 +86,12 @@ function MonCard({ mon }: { mon: PokemonW }) {
         ))}
       </ul>
 
-      <div className="mt-[0.4375rem] grid grid-cols-6 gap-[3px] text-center">
+      <div className="mt-[0.4375rem] grid grid-cols-[repeat(auto-fill,minmax(2.5rem,1fr))] gap-[3px] text-center">
         {stats.map((value, i) => {
           const statLabel = STAT_KEYS[i] ? t(`equipo.stats.${STAT_KEYS[i]}`) : undefined
           return (
             <div key={STAT_KEYS[i] ?? i}>
-              <div className="text-[0.5625rem] uppercase text-ps-ink-faint">{statLabel}</div>
+              <div className="text-[0.6875rem] uppercase text-ps-ink-faint">{statLabel}</div>
               <div className="ps-num font-ps-mono text-[0.75rem] font-bold">{value}</div>
               <Bar value={value} max={peak} thin className="mt-0.5 h-[3px]" label={`${statLabel} ${value}`} />
             </div>
@@ -109,7 +109,7 @@ export function Equipo({ team, loading }: { team?: PokemonW[] | null; loading: b
     return (
       <>
         <PageHead eyebrow={t("equipo.eyebrow")} title={t("equipo.title")} />
-        <div className="grid grid-cols-2 gap-2.5">
+        <div className="grid grid-cols-[repeat(auto-fill,minmax(8rem,1fr))] gap-2.5">
           {Array.from({ length: 6 }, (_, i) => (
             <Skeleton key={i} className="h-[7.5rem]" />
           ))}
@@ -132,7 +132,7 @@ export function Equipo({ team, loading }: { team?: PokemonW[] | null; loading: b
   return (
     <>
       <PageHead eyebrow={t("equipo.eyebrowCount", { count: mons.length })} title={t("equipo.title")} />
-      <div className="grid flex-1 grid-cols-2 content-start gap-x-3 gap-y-[0.5625rem]">
+      <div className="grid flex-1 grid-cols-[repeat(auto-fill,minmax(10rem,1fr))] content-start gap-x-3 gap-y-[0.5625rem]">
         {mons.map((mon, i) => (
           <MonCard key={`${mon.dex}-${mon.name}-${i}`} mon={mon} />
         ))}

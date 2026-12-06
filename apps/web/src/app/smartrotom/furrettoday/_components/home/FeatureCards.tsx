@@ -19,8 +19,8 @@ export function BigFeatureCard({ article }: { article: FtArticle }) {
           className="h-full w-full"
         />
         <div className="absolute left-3.5 top-3.5 flex gap-2">
-          <Pill tone={article.accent}>{article.eyebrow}</Pill>
-          <Pill tone="paper">{article.datelineShort}</Pill>
+          <Pill variant={article.accent}>{article.eyebrow}</Pill>
+          <Pill variant="paper">{article.datelineShort}</Pill>
         </div>
         <ComicBurst
           size={94}
@@ -50,7 +50,7 @@ export function BigFeatureCard({ article }: { article: FtArticle }) {
             {article.author ? `${article.author} · ` : ""}
             {article.readTime}
           </Meta>
-          <Button tabIndex={-1} aria-hidden="true">
+          <Button variant="neutral" tabIndex={-1} aria-hidden="true">
             {t("read")}
           </Button>
         </div>
@@ -90,10 +90,10 @@ export function SmallFeatureCard({
           className="absolute inset-0"
           style={{ backgroundImage: `linear-gradient(180deg, transparent 0%, ${hex} 100%)` }}
         />
-        <Pill tone="yellow" className="absolute left-3 top-3">
+        <Pill variant="yellow" className="absolute left-3 top-3">
           {article.eyebrow}
         </Pill>
-        <Pill tone="paper" className="absolute right-3 top-3">
+        <Pill variant="paper" className="absolute right-3 top-3">
           {article.datelineShort}
         </Pill>
       </div>

@@ -57,7 +57,7 @@ export function SellItem() {
     queryKey: ["wigglypop", "item-catalog"],
     queryFn: async () => {
       const res = await WigglypopService.getItemCatalog<CatalogItem[]>()
-      if (!res.success || !res.data) throw new Error(res.userMessage ?? "Sin catálogo")
+      if (!res.success || !res.data) throw new Error(res.userMessage ?? t("sell.item.noCatalog"))
       return res.data
     },
     staleTime: 30 * 60_000,
@@ -99,7 +99,7 @@ export function SellItem() {
     return (
       <div className="mx-auto mt-10 max-w-[28.75rem] text-center">
         <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-wp-pill border border-wp-accent bg-wp-accent/[.13]">
-          <Icon name="tag" size={28} className="text-wp-accent" />
+          <Icon name="tag" size={28} className="text-wp-accent-ink" />
         </div>
         <h2 className="font-wp-display text-[1.375rem] font-semibold text-wp-fg">{t("sell.item.publishedTitle")}</h2>
         <p className="mt-2 font-wp text-[0.84375rem] font-semibold leading-relaxed text-wp-fg-muted">
@@ -109,7 +109,7 @@ export function SellItem() {
           {t("sell.item.publishedBody", { price: fmt(price) })}
         </p>
         <div className="mt-6 flex justify-center gap-2.5">
-          <Button
+          <Button variant="neutral"
             onClick={() => {
               setPicked(null)
               setPublished(false)
@@ -117,7 +117,7 @@ export function SellItem() {
           >
             {t("common.publishAnother")}
           </Button>
-          <Button variant="primary" onClick={() => router.push("/smartrotom/wigglypop/anuncios")}>
+          <Button variant="accent" onClick={() => router.push("/smartrotom/wigglypop/anuncios")}>
             {t("common.viewMyListings")}
           </Button>
         </div>
@@ -130,7 +130,7 @@ export function SellItem() {
       <div className="mx-auto max-w-[57.5rem]">
         <div className="mb-4 flex items-center gap-2.5">
           <span className="flex items-center gap-1.5 font-wp text-[0.8125rem] font-semibold text-wp-fg-muted">
-            <Icon name="package" size={15} className="text-wp-accent" />
+            <Icon name="package" size={15} className="text-wp-accent-ink" />
             {t("sell.item.catalogLabel")}
           </span>
           <Input
@@ -144,14 +144,14 @@ export function SellItem() {
 
         {/* Said once, at the top, rather than apologised for later. */}
         <div className="mb-4 flex items-start gap-2 rounded-[11px] border border-wp-amber/25 bg-wp-amber/[.08] px-3 py-2.5">
-          <Icon name="info" size={15} className="mt-px flex-none text-wp-amber" />
+          <Icon name="info" size={15} className="mt-px flex-none text-wp-amber-ink" />
           <span className="font-wp text-[0.78125rem] font-semibold leading-relaxed text-wp-fg-muted">
             {t("sell.item.disclaimer")}
           </span>
         </div>
 
         {isLoading ? (
-          <div className="grid grid-cols-3 gap-3 xl:grid-cols-4">
+          <div className="grid grid-cols-[repeat(auto-fill,minmax(10.5rem,1fr))] gap-3">
             {Array.from({ length: 8 }).map((_, i) => (
               <Skeleton key={i} className="h-[7.5rem] rounded-wp" />
             ))}
@@ -159,7 +159,7 @@ export function SellItem() {
         ) : results.length === 0 ? (
           <EmptyState icon="package" title={t("sell.item.noMatchTitle")} body={t("sell.item.noMatchBody")} />
         ) : (
-          <div className="grid grid-cols-3 gap-3 xl:grid-cols-4">
+          <div className="grid grid-cols-[repeat(auto-fill,minmax(10.5rem,1fr))] gap-3">
             {results.map((it) => (
               <button
                 key={it.id}
@@ -175,8 +175,8 @@ export function SellItem() {
                   {it.name}
                 </div>
                 <div className="mt-auto flex items-center justify-between pt-3">
-                  <Chip className="text-[0.625rem]">{it.category}</Chip>
-                  <span className="wp-num font-wp text-[0.71875rem] font-bold text-wp-teal">
+                  <Chip className="text-[0.6875rem]">{it.category}</Chip>
+                  <span className="wp-num font-wp text-[0.71875rem] font-bold text-wp-teal-ink">
                     ~₽{fmt(it.refPrice)}
                   </span>
                 </div>
@@ -207,7 +207,7 @@ export function SellItem() {
         <div className="mt-5">
           <label className="font-wp text-[0.78125rem] font-semibold text-wp-fg-muted">{t("sell.item.qtyLabel")}</label>
           <div className="mt-1.5 flex items-center gap-2.5">
-            <Button
+            <Button variant="neutral"
               iconOnly
               aria-label={t("common.decrease")}
               disabled={qty <= 1}
@@ -223,7 +223,7 @@ export function SellItem() {
               aria-label={t("sell.item.qtyLabel")}
               className="wp-num w-20 text-center"
             />
-            <Button iconOnly aria-label={t("common.increase")} onClick={() => setQty((q) => q + 1)}>
+            <Button variant="neutral" iconOnly aria-label={t("common.increase")} onClick={() => setQty((q) => q + 1)}>
               <Icon name="plus" size={16} />
             </Button>
           </div>
@@ -231,11 +231,11 @@ export function SellItem() {
 
         <ValueBox className="mt-4">
           <div className="flex items-center gap-2">
-            <Icon name="wand" size={15} className="text-wp-teal" />
+            <Icon name="wand" size={15} className="text-wp-teal-ink" />
             <span className="font-wp text-[0.78125rem] font-bold text-wp-fg">{t("sell.item.refPriceLabel")}</span>
-            <Price amount={picked.refPrice} size={16} symbolClassName="text-wp-teal-deep" />
+            <Price amount={picked.refPrice} size={16} symbolClassName="text-wp-teal-ink" />
             <span className="font-wp text-[0.6875rem] font-semibold text-wp-fg-subtle">{t("sell.item.perUnitSuffix")}</span>
-            <Button className="ml-auto px-2.5 py-1 text-xs" onClick={() => setPrice(picked.refPrice)}>
+            <Button variant="neutral" size="sm" className="ml-auto" onClick={() => setPrice(picked.refPrice)}>
               {t("common.useSuggested")}
             </Button>
           </div>
@@ -262,8 +262,9 @@ export function SellItem() {
         </div>
 
         <Button
-          variant="primary"
-          className="mt-5 w-full py-3"
+          variant="accent"
+          size="lg"
+          className="mt-5 w-full"
           disabled={!price || !qty || createListing.isPending}
           onClick={publish}
         >

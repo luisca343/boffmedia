@@ -16,7 +16,7 @@ export function ConfirmModal({
   title,
   body,
   confirmLabel,
-  tone = "primary",
+  variant = "accent",
   pending = false,
 }: {
   open: boolean
@@ -26,7 +26,7 @@ export function ConfirmModal({
   title: string
   body: ReactNode
   confirmLabel: string
-  tone?: "primary" | "danger" | "gold"
+  variant?: "accent" | "bad" | "gold"
   pending?: boolean
 }) {
   const t = useTranslations("gobierno")
@@ -39,10 +39,10 @@ export function ConfirmModal({
       width={440}
       footer={
         <>
-          <Button tone="ghost" onClick={onClose} disabled={pending}>
+          <Button variant="neutral" onClick={onClose} disabled={pending}>
             {t("common.cancel")}
           </Button>
-          <Button tone={tone} onClick={onConfirm} disabled={pending}>
+          <Button variant={variant} onClick={onConfirm} disabled={pending}>
             {pending ? t("common.processing") : confirmLabel}
           </Button>
         </>

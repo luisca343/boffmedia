@@ -57,7 +57,8 @@
       "collectionHint": "Tus objetos",
       "account": "Cuenta",
       "settings": "Ajustes",
-      "settingsHint": "Cabina · accesibilidad"
+      "settingsHint": "Cabina · accesibilidad",
+      "badgeCount": "{count, plural, one {# pendiente} other {# pendientes}}"
     },
     "home": {
       "library": "Librería · {count} juegos",
@@ -66,7 +67,8 @@
       "footer": "ARCADE · SMARTROTOM EXPERIENCE",
       "marqueeStatus": "Enlazado · Roto-motor activo",
       "marqueeTitle": "TU ESTACIÓN RETRO ARCADE",
-      "marqueeSubtitle": "Juega los minijuegos de SmartRotom, sube tu racha y desbloquea cajas del banner activo."
+      "marqueeSubtitle": "Juega los minijuegos de SmartRotom, sube tu racha y desbloquea cajas del banner activo.",
+      "categoryFilter": "Filtrar por categoría"
     },
     "gameTopBar": {
       "help": "Ayuda",
@@ -193,7 +195,9 @@
       "reelAriaSettled": "Premio obtenido",
       "reelAriaSpinning": "Girando la caja",
       "oddsBarAria": "{rarity}: {pct} por ciento",
-      "boxArtAria": "Caja sin ilustración"
+      "boxArtAria": "Caja sin ilustración",
+      "prevBox": "Caja anterior",
+      "nextBox": "Caja siguiente"
     },
     "coleccion": {
       "title": "Tu colección",
@@ -231,7 +235,8 @@
         "searchAriaLabel": "Buscar en mi colección",
         "typeLabel": "Tipo de objeto",
         "allRarities": "Todas",
-        "typePokemon": "Pokémon"
+        "typePokemon": "Pokémon",
+        "rarityLabel": "Filtrar por rareza"
       },
       "claim": {
         "kicker": "▸ Reclamar recompensas",
@@ -370,6 +375,10 @@
         "arrowDown": "▼ indica que el valor objetivo es menor.",
         "amberType": "Una casilla ámbar en un tipo indica que ese tipo está en la otra posición."
       },
+      "gen": "GEN {gen}",
+      "announce": {
+        "guess": "Intento {count}: {name}."
+      },
       "invalidPokemon": "¡Ese no es un Pokémon válido!",
       "won": "¡Felicidades! Has adivinado el Pokémon: {name}",
       "lost": "¡Has perdido! El Pokémon era: {name}"
@@ -449,6 +458,11 @@
       "hintCellAria": "{label}: {coins} puntos, {voltorbs} voltorbs",
       "cardsKicker": "CARTAS {count}",
       "coinsAria": "{count} monedas acumuladas en esta partida",
+      "boardLabel": "Tablero de 5 por 5. Usa las flechas para moverte entre casillas.",
+      "scorePopup": "+{count} monedas",
+      "announce": {
+        "flip": "Multiplicador x{value}. Ronda ×{score}. {count} cartas volteadas."
+      },
       "memo": {
         "title": "MEMO",
         "notesOn": "Notas ON",
@@ -471,6 +485,8 @@
       "inPlace": "En su sitio",
       "shuffle": "Barajar",
       "pieceAria": "Pieza {number}",
+      "pieceAriaAt": "Pieza {number}, fila {row}, columna {col}",
+      "pieceAriaMovable": "Pieza {number}, fila {row}, columna {col}, se puede mover",
       "howToPlay": "¿Cómo jugar?",
       "rules": [
         "Haz clic en una pieza contigua al hueco para deslizarla.",
@@ -481,7 +497,16 @@
     "typedoku": {
       "sudokuOfTypes": "Sudoku de tipos",
       "eachRowColumn": "Cada fila, columna y caja, sin repetir",
-      "notes": "Notas {state}",
+      "notesOn": "Notas ON",
+      "notesOff": "Notas OFF",
+      "boardLabel": "Tablero de Typedoku, 9 por 9. Usa las flechas para moverte.",
+      "cell": {
+        "position": "Fila {row}, columna {col}",
+        "empty": "vacía",
+        "given": "dada",
+        "notes": "notas: {list}",
+        "selected": "seleccionada"
+      },
       "congratulations": "¡Felicidades! Has completado el TypeDoku",
       "types": "Tipos",
       "newGame": "Nuevo juego (N)",
@@ -489,7 +514,8 @@
       "redo": "Rehacer (Ctrl+Y)",
       "hint": "Pista (H)",
       "noteHint": "Pista de notas (P)",
-      "notesMode": "Modo notas: {state} (M)",
+      "notesModeOn": "Modo notas: ON (M)",
+      "notesModeOff": "Modo notas: OFF (M)",
       "howToPlay": "¿Cómo jugar?",
       "rules": {
         "fillGrid": "Rellena la cuadrícula sin repetir un tipo en la misma fila, columna o caja de 3×3.",
@@ -514,6 +540,7 @@
       "bossDistance": "Distancia al jefe",
       "bossTag": "1 jefe",
       "sizeDepth": "{size} × {size} · Profundidad {depth}",
+      "gridLabel": "Mapa del calabozo de {size} por {size}, profundidad {depth}: {rooms} salas, {deadEnds} sin salida.",
       "expectedRooms": "Previstas {min}–{max}",
       "howItWorks": "¿Cómo funciona?",
       "roomLabels": {

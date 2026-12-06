@@ -38,7 +38,7 @@ export function AnunciosBoard() {
         title={t("anuncios.boardTitle")}
         sub={t("anuncios.boardSub")}
         right={
-          <Button tone="gold" icon="plus" onClick={() => setComposing(true)}>
+          <Button variant="gold" icon="plus" onClick={() => setComposing(true)}>
             {t("common.publish")}
           </Button>
         }

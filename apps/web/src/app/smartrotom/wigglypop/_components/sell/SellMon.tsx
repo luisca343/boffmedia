@@ -119,7 +119,7 @@ export function SellMon() {
     return (
       <div className="mx-auto mt-10 max-w-[28.75rem] text-center">
         <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-wp-pill border border-wp-accent bg-wp-accent/[.13]">
-          <Icon name="tag" size={28} className="text-wp-accent" />
+          <Icon name="tag" size={28} className="text-wp-accent-ink" />
         </div>
         <h2 className="font-wp-display text-[1.375rem] font-semibold text-wp-fg">{t("sell.mon.publishedTitle")}</h2>
         <p className="mt-2 font-wp text-[0.84375rem] font-semibold leading-relaxed text-wp-fg-muted">
@@ -132,7 +132,7 @@ export function SellMon() {
           })}
         </p>
         <div className="mt-6 flex justify-center gap-2.5">
-          <Button
+          <Button variant="neutral"
             onClick={() => {
               setPicked(null)
               setPublished(false)
@@ -141,7 +141,7 @@ export function SellMon() {
           >
             {t("common.publishAnother")}
           </Button>
-          <Button variant="primary" onClick={() => router.push("/smartrotom/wigglypop/anuncios")}>
+          <Button variant="accent" onClick={() => router.push("/smartrotom/wigglypop/anuncios")}>
             {t("common.viewMyListings")}
           </Button>
         </div>
@@ -162,7 +162,7 @@ export function SellMon() {
     if (isLoading) {
       return (
         <div className="mx-auto max-w-[57.5rem]">
-          <div className="grid grid-cols-6 gap-2.5">
+          <div className="grid grid-cols-[repeat(auto-fill,minmax(4.5rem,1fr))] gap-2.5">
             {Array.from({ length: 30 }).map((_, i) => (
               <Skeleton key={i} className="aspect-square rounded-wp-sm" />
             ))}
@@ -184,29 +184,26 @@ export function SellMon() {
       <div className="mx-auto max-w-[57.5rem]">
         <div className="mb-4 flex flex-wrap items-center gap-2.5">
           <span className="mr-1 flex items-center gap-1.5 font-wp text-[0.8125rem] font-semibold text-wp-fg-muted">
-            <Icon name="shieldCheck" size={15} className="text-wp-green" />
+            <Icon name="shieldCheck" size={15} className="text-wp-green-ink" />
             {t("sell.mon.pcLabel")}
           </span>
           <div className="flex flex-wrap gap-1.5">
             {boxes.map((b, i) => (
-              <button
+              <Button
                 key={b.box}
-                type="button"
+                variant={i === boxIdx ? "accent" : "neutral"}
+                size="sm"
+                aria-pressed={i === boxIdx}
                 onClick={() => setBoxIdx(i)}
-                className={cn(
-                  "rounded-wp-pill border-wp px-3.5 py-2 font-wp text-[0.8125rem] font-extrabold transition-colors",
-                  i === boxIdx
-                    ? "wp-grad-primary border-transparent text-white"
-                    : "border-wp-line/24 bg-white text-wp-fg-muted hover:text-wp-accent-strong",
-                )}
+                className="rounded-wp-pill px-3.5"
               >
                 {t("sell.mon.boxLabel", { n: b.box + 1 })} <span className="opacity-60">{b.mons.length}</span>
-              </button>
+              </Button>
             ))}
           </div>
         </div>
 
-        <div className="grid grid-cols-5 gap-2.5 xl:grid-cols-6">
+        <div className="grid grid-cols-[repeat(auto-fill,minmax(4.5rem,1fr))] gap-2.5">
           {grid.map((m, i) => (
             <Slot key={i} mon={m} onClick={m ? () => choose(m) : undefined} />
           ))}
@@ -230,7 +227,7 @@ export function SellMon() {
           <Sprite mon={picked} className="relative z-[2] h-32 w-[78%]" />
           <div className="relative z-[2]">
             <div className="font-wp text-lg font-bold text-wp-fg">
-              {picked.shiny && <span className="text-wp-teal">✦ </span>}
+              {picked.shiny && <span className="text-wp-teal-ink">✦ </span>}
               {picked.name}
             </div>
             <div className="mt-2 flex justify-center gap-1.5">
@@ -270,6 +267,7 @@ export function SellMon() {
               key={k}
               type="button"
               onClick={() => setFormat(k)}
+              aria-pressed={format === k}
               className={cn(
                 "rounded-xl border-wp p-3 text-left transition-colors",
                 format === k ? "border-wp-accent bg-wp-accent/[.13]" : "border-wp-line/24 bg-white",
@@ -279,7 +277,7 @@ export function SellMon() {
                 <Icon
                   name={FORMAT_ICON[k]}
                   size={16}
-                  className={format === k ? "text-wp-accent" : "text-wp-fg-muted"}
+                  className={format === k ? "text-wp-accent-ink" : "text-wp-fg-muted"}
                 />
                 {t(FORMAT_LABEL_KEY[k])}
               </div>
@@ -292,11 +290,12 @@ export function SellMon() {
 
         <ValueBox className="mt-4">
           <div className="flex items-center gap-2">
-            <Icon name="wand" size={15} className="text-wp-teal" />
+            <Icon name="wand" size={15} className="text-wp-teal-ink" />
             <span className="font-wp text-[0.78125rem] font-bold text-wp-fg">{t("common.smartRotomSuggests")}</span>
-            <Price amount={picked.value} size={16} symbolClassName="text-wp-teal-deep" />
-            <Button
-              className="ml-auto px-2.5 py-1 text-xs"
+            <Price amount={picked.value} size={16} symbolClassName="text-wp-teal-ink" />
+            <Button variant="neutral"
+              size="sm"
+              className="ml-auto"
               onClick={() => setPrice(picked.value)}
             >
               {t("common.useSuggested")}
@@ -318,7 +317,7 @@ export function SellMon() {
               {price > 0 && (
                 <Chip
                   className={cn(
-                    overpriced ? "text-wp-rose" : cheap ? "text-wp-green" : "text-wp-fg-muted",
+                    overpriced ? "text-wp-rose-ink" : cheap ? "text-wp-green-ink" : "text-wp-fg-muted",
                   )}
                 >
                   {overpriced
@@ -385,9 +384,9 @@ export function SellMon() {
         </div>
 
         <div className="mt-5 flex gap-2.5">
-          <Button onClick={() => setStep(0)}>{t("sell.mon.backStepButton")}</Button>
+          <Button variant="neutral" onClick={() => setStep(0)}>{t("sell.mon.backStepButton")}</Button>
           <Button
-            variant="primary"
+            variant="accent"
             className="flex-1"
             disabled={(format !== "trade" && !price) || createListing.isPending}
             onClick={publish}
@@ -404,7 +403,7 @@ export function SellMon() {
 function MiniSpec({ k, v }: { k: string; v: React.ReactNode }) {
   return (
     <div className="rounded-[14px] border-wp border-wp-line/24 bg-white px-3.5 py-3">
-      <div className="font-wp text-[0.65625rem] font-black uppercase tracking-[.06em] text-wp-fg-subtle">
+      <div className="font-wp text-[0.6875rem] font-black uppercase tracking-[.06em] text-wp-fg-subtle">
         {k}
       </div>
       <div className="mt-0.5 font-wp text-[0.8125rem] font-extrabold text-wp-fg">{v}</div>

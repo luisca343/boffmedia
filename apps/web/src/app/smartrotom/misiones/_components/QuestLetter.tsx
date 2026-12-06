@@ -44,7 +44,7 @@ export function QuestLetter({ quest, onOpenNpc }: { quest: QuestData; onOpenNpc:
 
   return (
     <div className="ms-desk relative flex h-full flex-col overflow-hidden">
-      <Button variant="dark" sm onClick={() => open(null)} className="absolute right-3.5 top-3.5 z-[12]">
+      <Button variant="wood" size="sm" onClick={() => open(null)} className="absolute right-3.5 top-3.5 z-[12]">
         <Icon.X size={13} /> {tLetter("close")}
       </Button>
 
@@ -245,11 +245,11 @@ export function QuestLetter({ quest, onOpenNpc }: { quest: QuestData; onOpenNpc:
 
       {status === "ACTIVE" && (
         <div className="absolute bottom-0 left-0 right-0 z-10 flex justify-center gap-2.5 bg-gradient-to-b from-transparent to-black/45 p-3">
-          <Button variant={isTracked(quest) ? "default" : "primary"} onClick={() => track(quest)}>
+          <Button variant={isTracked(quest) ? "neutral" : "accent"} onClick={() => track(quest)}>
             <Icon.Pin size={13} /> {isTracked(quest) ? tLetter("tracking") : tLetter("track")}
           </Button>
           <Link href="/smartrotom/misiones/mapa">
-            <Button variant="dark">
+            <Button variant="wood">
               <Icon.Map size={13} /> {tLetter("goToMap")}
             </Button>
           </Link>

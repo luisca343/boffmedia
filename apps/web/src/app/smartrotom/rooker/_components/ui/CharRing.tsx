@@ -20,7 +20,7 @@ export function CharRing({ count }: { count: number }) {
   const over = count > MAX_CHARS
   const near = count > MAX_CHARS - 20
 
-  const tone = over ? "text-rk-ball" : near ? "text-rk-choque" : "text-rk-accent"
+  const tone = over ? "text-rk-ball" : near ? "text-rk-choque" : "text-rk-accent-ink"
 
   return (
     <div className="inline-flex items-center gap-2">

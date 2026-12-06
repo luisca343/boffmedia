@@ -1,5 +1,5 @@
 import { PossibleSpawn } from '@/app/smartrotom/pokedex/_components/PossibleSpawns';
-import { QueryResult, mcefQuery } from './mcefHelper';
+import { QueryResult, isMinecraft, mcefQuery } from './mcefHelper';
 import { getSpawnsPlaceholder } from './mcefPlaceholders';
 import { CallData } from '@/components/smartrotom/types/call';
 import { UserQuestData } from '@/types/misiones';
@@ -24,7 +24,8 @@ export type McUserData = {
 export async function getMcUserData(): Promise<QueryResult<McUserData>> {
     const result = await mcefQuery<McUserData>('GET_USER_DATA');
     if (result.error) {
-        console.error('Error fetching user data:', result.error);
+        // Outside the in-game webview there is no bridge: that is the normal browser case, not an error.
+        if (isMinecraft()) console.error('Error fetching user data:', result.error);
         return { data: { username: '', uuid: '', world: '', x: 0, y: 0, z: 0 }, status: 500 };
     } else {
         console.log('getDatosUsuarioMC', result.data);
@@ -59,7 +60,8 @@ export async function joinMinecraftServer(serverId: string): Promise<QueryResult
 /** Lowercase unlike every other query here: the mod registered it as `getMisiones`. */
 export async function getMisiones(): Promise<QueryResult<UserQuestData>> {
     const result = await mcefQuery<UserQuestData>('getMisiones');
-    if (result.error) {
+    // Outside the in-game webview there is no bridge: the normal browser case, not an error.
+    if (result.error && isMinecraft()) {
         console.error('Error fetching misiones:', result.error);
     }
     return result;

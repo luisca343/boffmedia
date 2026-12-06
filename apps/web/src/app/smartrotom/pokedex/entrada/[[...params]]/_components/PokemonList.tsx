@@ -8,6 +8,7 @@ import { usePokedexData } from "@/hooks/usePokedexData"
 import { useRotomUuid } from "@/components/smartrotom/behavior/useRotomUuid"
 import { useBoffSession } from "@/services/useBoffSession"
 import type { Pokemon } from "@/types/Pokemon"
+import { Button, FilterChip, Input, Segmented } from "../../../_components/ui"
 import { PokemonSprite } from "../../../_components/PokemonSprite"
 import { ScreenShell } from "../../../_components/ScreenShell"
 import { MetaStat, PageHead } from "../../../_components/PageHead"
@@ -53,10 +54,6 @@ function readFilters(params: URLSearchParams | null) {
   }
 }
 
-const focusRing = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pk-primary-300"
-const toolBtn = `flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-2 text-[0.8125rem] font-medium transition-colors ${focusRing}`
-const toolIdle = "bg-white/[0.03] text-pk-surface-300 shadow-[inset_0_0_0_1px_rgba(255,255,255,.08)] hover:text-pk-surface-50"
-const toolOn = "bg-pk-primary-400/[0.14] text-pk-primary-200 shadow-[inset_0_0_0_1px_rgba(251,146,60,.55)]"
 
 /**
  * The Pokémon index, which is also the living dex. Region tabs on top, the player's progress for
@@ -215,42 +212,45 @@ export default function PokemonList() {
 
         <div className="flex flex-col gap-3">
           <div className="flex flex-wrap items-center gap-2">
-            <label className="relative min-w-0 basis-full lg:basis-0 lg:flex-1">
+            <label className="min-w-0 basis-full lg:basis-0 lg:flex-1">
               <span className="sr-only">{t("dexlist_search_placeholder")}</span>
-              <SearchIcon className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-pk-surface-500" />
-              <input
+              <Input
                 type="search"
+                size="md"
+                icon={<SearchIcon className="h-4 w-4" />}
                 placeholder={t("dexlist_search_placeholder")}
-                className="w-full rounded-lg bg-white/[0.03] py-2.5 pl-9 pr-3 text-[0.875rem] text-pk-surface-50 shadow-[inset_0_0_0_1px_rgba(255,255,255,.08)] outline-none transition-shadow placeholder:text-pk-surface-500 focus-visible:shadow-[inset_0_0_0_1px_rgba(251,146,60,.7),0_0_0_3px_rgba(251,146,60,.15)]"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
               />
             </label>
-            <div className="dex-seg" role="group" aria-label={t("index.unitAria")}>
-              {(["species", "forms"] as const).map((u) => (
-                <button key={u} type="button" aria-pressed={unit === u} onClick={() => setUnit(u)} className="dex-focus">
-                  {u === "species" ? t("index.unitSpecies") : t("index.unitForms")}
-                </button>
-              ))}
-            </div>
-            <div className="dex-seg max-w-full overflow-x-auto scrollbar-none" role="group" aria-label={t("home.dex.showAria")}>
-              {SHOWS.map((s) => (
-                <button key={s} type="button" aria-pressed={show === s} onClick={() => setShow(s)} className="dex-focus shrink-0">
-                  {showLabel[s]}
-                  {!signedOut && breakdown && <span className="dex-seg-n font-pk-mono">{showCount[s]}</span>}
-                </button>
-              ))}
-            </div>
-            <button
-              type="button"
+            <Segmented
+              label={t("index.unitAria")}
+              value={unit}
+              onChange={(u) => setUnit(u as Unit)}
+              options={[
+                { value: "species", label: t("index.unitSpecies") },
+                { value: "forms", label: t("index.unitForms") },
+              ]}
+            />
+            <Segmented
+              label={t("home.dex.showAria")}
+              value={show}
+              onChange={(s) => setShow(s as Show)}
+              options={SHOWS.map((s) => ({
+                value: s,
+                label: showLabel[s],
+                count: !signedOut && breakdown ? showCount[s] : undefined,
+              }))}
+            />
+            <Button
+              variant={onlyFavorites ? "soft" : "neutral"}
               aria-pressed={onlyFavorites}
               title={t("dexlist_favorites_filter")}
               onClick={() => setOnlyFavorites((v) => !v)}
-              className={`${toolBtn} ${onlyFavorites ? toolOn : toolIdle}`}
             >
               <BookmarkIcon className="h-4 w-4" />
               <span className="max-sm:sr-only">{t("dexlist_favorites")}</span>
-            </button>
+            </Button>
             <TypeFilter
               value={type}
               onChange={setType}
@@ -263,21 +263,15 @@ export default function PokemonList() {
           {chips.length > 0 && (
             <div className="flex flex-wrap items-center gap-1.5" aria-label={t("dexlist_active_filters")} role="group">
               {chips.map((chip) => (
-                <button
-                  key={chip.key}
-                  type="button"
-                  onClick={chip.clear}
-                  aria-label={t("dexlist_remove_filter", { label: chip.name })}
-                  className={`inline-flex h-7 items-center gap-1.5 rounded-md bg-white/[0.05] pl-2 pr-1.5 text-[0.78125rem] text-pk-surface-100 transition-colors hover:bg-white/[0.09] ${focusRing}`}
-                >
+                <FilterChip key={chip.key} onClick={chip.clear} aria-label={t("dexlist_remove_filter", { label: chip.name })}>
                   {chip.label}
                   <XIcon aria-hidden="true" className="h-3.5 w-3.5 text-pk-surface-400" />
-                </button>
+                </FilterChip>
               ))}
               {chips.length > 1 && (
-                <button type="button" onClick={clearAll} className={`ml-1 rounded px-1.5 py-1 text-[0.78125rem] text-pk-surface-400 underline-offset-4 hover:text-pk-surface-50 hover:underline ${focusRing}`}>
+                <Button variant="ghost" size="sm" onClick={clearAll} className="ml-1 underline-offset-4 hover:underline">
                   {t("dexlist_filters_clear")}
-                </button>
+                </Button>
               )}
             </div>
           )}
@@ -305,10 +299,10 @@ export default function PokemonList() {
             hint={onlyFavorites && favorites.length === 0 ? t("dexlist_favorites_empty_hint") : t("dexlist_no_results_hint")}
             action={
               chips.length > 0 || show !== "all" ? (
-                <button type="button" onClick={clearAll} className={`${toolBtn} ${toolIdle}`}>
+                <Button variant="neutral" onClick={clearAll}>
                   <XIcon className="h-4 w-4" />
                   {t("dexlist_filters_clear")}
-                </button>
+                </Button>
               ) : null
             }
           />
@@ -515,12 +509,12 @@ function SpeciesTile({ e }: { e: Entry }) {
     <li>
       <Link
         href={`/smartrotom/pokedex/entrada/${e.p.dex}${formPath}`}
-        className={`group relative flex h-full flex-col items-center rounded-lg px-2 pb-2.5 pt-2 transition-colors hover:bg-white/[0.05] ${focusRing} ${
+        className={`group relative flex h-full flex-col items-center rounded-lg px-2 pb-2.5 pt-2 transition-colors hover:bg-white/[0.05] ${
           seen ? "bg-white/[0.025]" : "bg-white/[0.012]"
         }`}
       >
         <span className="flex w-full items-center justify-between">
-          <span className="font-pk-mono text-[0.625rem] tabular-nums text-pk-surface-500">#{dexNo(e.p.dex)}</span>
+          <span className="font-pk-mono text-[0.6875rem] tabular-nums text-pk-surface-500">#{dexNo(e.p.dex)}</span>
           <StatusMark status={e.status} shiny={e.shiny} label={t(STATUS_META[e.status === "unseen" ? "unknown" : e.status].labelKey)} />
         </span>
         <PokemonSprite
@@ -554,8 +548,8 @@ function FormTile({ e }: { e: Entry }) {
         title={unseen ? `#${dexNo(e.p.dex)}` : `#${dexNo(e.p.dex)} ${e.label}`}
       >
         <span className="flex w-full items-center justify-between">
-          <span className="font-pk-mono text-[0.625rem] tabular-nums text-pk-surface-500">#{dexNo(e.p.dex)}</span>
-          {e.shiny && e.status === "caught" && <SparklesIcon className="h-3 w-3 text-[#f0abfc]" aria-hidden="true" />}
+          <span className="font-pk-mono text-[0.6875rem] tabular-nums text-pk-surface-500">#{dexNo(e.p.dex)}</span>
+          {e.shiny && e.status === "caught" && <SparklesIcon className="h-3 w-3 text-pk-shiny" aria-hidden="true" />}
         </span>
         <PokemonSprite id={e.p.dex} form={e.form} palette="none" width={56} height={56} forceBlack={unseen} className="dex-cell-sprite" />
         <span className={`w-full truncate text-center text-[0.6875rem] leading-tight ${unseen ? "text-pk-surface-500" : "text-pk-surface-100"}`}>{e.label}</span>
@@ -570,7 +564,7 @@ function StatusMark({ status, shiny, label }: { status: CellStatus; shiny: boole
   const color = status === "caught" ? STATUS_META.caught.fg : STATUS_META.seen.fg
   return (
     <span className="flex items-center gap-1">
-      {shiny && status === "caught" && <SparklesIcon className="h-3 w-3 text-[#f0abfc]" aria-hidden="true" />}
+      {shiny && status === "caught" && <SparklesIcon className="h-3 w-3 text-pk-shiny" aria-hidden="true" />}
       <span role="img" aria-label={label} title={label} className="grid h-4 w-4 place-items-center" style={{ color } as CSSProperties}>
         <PokeballIcon size={14} />
       </span>

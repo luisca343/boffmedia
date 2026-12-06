@@ -104,7 +104,7 @@ export default function Registro({ params }: { params: Promise<{ params?: string
             <span className="dex-lcd font-pk-mono">#{String(dex || 0).padStart(4, "0")}</span>
             <span className="flex items-center gap-1.5">
               <span className="dex-reg-led" />
-              <span className="dex-lcd font-pk-mono">{identified ? "OK" : phase === "reveal" ? "ID" : "SCAN"}</span>
+              <span className="dex-lcd font-pk-mono">{identified ? t("registro_lcd_ok") : phase === "reveal" ? t("registro_lcd_id") : t("registro_lcd_scan")}</span>
             </span>
           </div>
         </div>
@@ -113,7 +113,7 @@ export default function Registro({ params }: { params: Promise<{ params?: string
           <p role="status" aria-live="polite" className="m-0 text-[0.8125rem] font-medium text-[color:var(--dx-ink)]">
             {identified ? t("registro_new") : status}
           </p>
-          <h1 className="dex-reg-name m-0 font-pk-display font-bold tracking-tight">{identified ? name : "???"}</h1>
+          <h1 className="dex-reg-name m-0 font-pk-display font-bold tracking-tight">{identified ? name : t("registro_unknown_name")}</h1>
           <div className="dex-reg-types">{identified && <TypeChips types={types} size="sm" />}</div>
           <p className="dex-reg-done m-0 text-[0.8125rem] text-pk-surface-300">{identified ? t("registro_done") : " "}</p>
           <button type="button" onClick={open} className="dex-reg-go dex-focus" disabled={!identified}>
@@ -177,7 +177,7 @@ const REG_CSS = `
 
 /* Fixed heights so nothing below moves when the name and types arrive. */
 .dex-reg-info { display: flex; flex-direction: column; align-items: center; gap: .5rem; width: 100%; text-align: center; }
-.dex-reg-name { min-height: 2.75rem; font-size: clamp(1.75rem, 4.5vh, 2.25rem); line-height: 1.2; color: #677790; transition: color .4s; }
+.dex-reg-name { min-height: 2.75rem; font-size: clamp(1.75rem, 4.5vh, 2.25rem); line-height: 1.2; color: #75859d; transition: color .4s; }
 .dex-reg[data-phase="done"] .dex-reg-name { color: #f2f6fa; animation: dex-reg-up .5s var(--dx-ease); }
 .dex-reg-types { display: flex; justify-content: center; min-height: 1.5rem; }
 .dex-reg[data-phase="done"] .dex-reg-types, .dex-reg[data-phase="done"] .dex-reg-done { animation: dex-reg-up .5s var(--dx-ease) .08s both; }
@@ -190,8 +190,8 @@ const REG_CSS = `
   font-size: .875rem; font-weight: 600; color: #f2f6fa; background: rgba(255,255,255,.05);
   box-shadow: inset 0 0 0 1px var(--dx-line); transition: background .2s, opacity .3s;
 }
-.dex-reg-go:hover { background: color-mix(in oklab, var(--dx-a) 18%, rgba(255,255,255,.04)); }
-.dex-reg-go:disabled { opacity: .35; cursor: default; }
+.dex-reg-go:not(:disabled):hover { background: color-mix(in oklab, var(--dx-a) 18%, rgba(255,255,255,.04)); }
+.dex-reg-go:disabled { opacity: .5; cursor: default; }
 .dex-reg-go::after { content: ""; position: absolute; left: 0; bottom: 0; height: 2px; width: 0; background: var(--dx-ink); }
 .dex-reg[data-phase="done"] .dex-reg-go::after { animation: dex-reg-count var(--hold) linear forwards; }
 @keyframes dex-reg-count { to { width: 100%; } }

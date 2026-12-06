@@ -2,28 +2,30 @@ import * as React from "react";
 import { cn } from "@/lib/utils";
 import { Ico, type IconName } from "./icons";
 
-type Tone = "brand" | "pos" | "neg" | "warn";
+type Variant = "accent" | "ok" | "warn" | "bad" | "info" | "neutral";
 
-const ICON_TONE: Record<Tone, string> = {
-  brand: "bg-sb-50 text-sb-700",
-  pos: "bg-sb-pos-soft text-sb-pos",
-  neg: "bg-sb-neg-soft text-sb-neg",
+const ICON_TONE: Record<Variant, string> = {
+  accent: "bg-sb-50 text-sb-700",
+  ok: "bg-sb-pos-soft text-sb-pos",
+  bad: "bg-sb-neg-soft text-sb-neg",
   warn: "bg-sb-warn-soft text-sb-warn",
+  info: "bg-sb-info-soft text-sb-info",
+  neutral: "bg-sb-surface-3 text-sb-fg-2",
 };
 
-export function Kpi({ label, value, sub, delta, icon = "card", tone = "brand" }: {
+export function Kpi({ label, value, sub, delta, icon = "card", variant = "accent" }: {
   label: React.ReactNode;
   value: React.ReactNode;
   sub?: React.ReactNode;
   delta?: number | null;
   icon?: IconName;
-  tone?: Tone;
+  variant?: Variant;
 }) {
   return (
     <div className="flex flex-col gap-1.5 rounded-sb-lg border border-sb-border bg-sb-surface p-5 shadow-sb-1">
       <div className="flex items-center justify-between text-[0.75rem] text-sb-fg-muted">
         <span>{label}</span>
-        <span className={cn("grid size-8 place-items-center rounded-[10px]", ICON_TONE[tone])}>
+        <span className={cn("grid size-8 place-items-center rounded-[10px]", ICON_TONE[variant])}>
           <Ico name={icon} size={16} />
         </span>
       </div>

@@ -49,15 +49,15 @@ export function chapterInk(accent: ChapterAccent): { accent: string; deep: strin
  * `text-ps-chapter-deep` and needs the literal.
  */
 export const CHAPTERS: Chapter[] = [
-  { key: "indice", accent: "gild", deep: "text-ps-gild-lo", tab: "bg-ps-gild-lo" },
+  { key: "indice", accent: "gild", deep: "text-ps-gild-ink", tab: "bg-ps-gild-lo" },
   { key: "identidad", accent: "oxblood", deep: "text-ps-oxblood-deep", tab: "bg-ps-oxblood-deep" },
   { key: "carne", accent: "info", deep: "text-ps-info-deep", tab: "bg-ps-info-deep" },
   { key: "equipo", accent: "teal", deep: "text-ps-teal-deep", tab: "bg-ps-teal-deep" },
   { key: "medallas", accent: "olive", deep: "text-ps-olive-deep", tab: "bg-ps-olive-deep" },
   { key: "competiciones", accent: "oxblood", deep: "text-ps-oxblood-deep", tab: "bg-ps-oxblood-deep" },
-  { key: "temporada", accent: "gild", deep: "text-ps-gild-lo", tab: "bg-ps-gild-lo" },
+  { key: "temporada", accent: "gild", deep: "text-ps-gild-ink", tab: "bg-ps-gild-lo" },
   { key: "logros", accent: "plum", deep: "text-ps-plum-deep", tab: "bg-ps-plum-deep" },
-  { key: "insignias", accent: "gild", deep: "text-ps-gild-lo", tab: "bg-ps-gild-lo" },
+  { key: "insignias", accent: "gild", deep: "text-ps-gild-ink", tab: "bg-ps-gild-lo" },
   { key: "bitacora", accent: "teal", deep: "text-ps-teal-deep", tab: "bg-ps-teal-deep" },
   { key: "cronica", accent: "plum", deep: "text-ps-plum-deep", tab: "bg-ps-plum-deep" },
 ]

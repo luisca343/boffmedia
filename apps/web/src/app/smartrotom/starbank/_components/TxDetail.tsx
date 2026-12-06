@@ -38,12 +38,12 @@ export function TxDetail({ tx, activeAccountId, onClose }: { tx: SBTransaction; 
         <div className="mt-3.5 text-[0.8125rem] text-sb-fg-muted">
           {out ? t("enviar.to") : t("enviar.from")} <strong className="text-sb-fg">{displayName(tx.displayName)}</strong>
         </div>
-        <div className={cn("mt-2 font-sb-display text-[3.25rem] font-bold tracking-[-0.02em] tabular-nums", out ? "text-sb-neg" : "text-sb-pos")}>
+        <div className={cn("mt-2 font-sb-display text-[clamp(2rem,9vw,3.25rem)] font-bold tracking-[-0.02em] tabular-nums", out ? "text-sb-neg" : "text-sb-pos")}>
           {out ? "− " : "+ "}
           {formatMoney(tx.amount)}
         </div>
         <div className="mt-1.5">
-          <CategoryChip category={cat} />
+          <CategoryChip category={cat} label={t(`categories.${cat.id}`)} />
         </div>
       </div>
 
@@ -58,13 +58,13 @@ export function TxDetail({ tx, activeAccountId, onClose }: { tx: SBTransaction; 
         <div className="h-px bg-sb-border" />
         <div className="flex items-center justify-between">
           <span className="text-sb-fg-muted">{t("txDetail.status")}</span>
-          <Chip tone="pos"><Ico name="check" size={12} /> {t("txDetail.completed")}</Chip>
+          <Chip variant="ok"><Ico name="check" size={12} /> {t("txDetail.completed")}</Chip>
         </div>
       </div>
 
       <div className="flex items-center gap-2">
-        <Button variant="secondary" size="sm"><Ico name="copy" size={14} /> {t("txDetail.copyReference")}</Button>
-        <Button variant="secondary" size="sm"><Ico name="download" size={14} /> {t("txDetail.receipt")}</Button>
+        <Button variant="neutral" size="sm"><Ico name="copy" size={14} /> {t("txDetail.copyReference")}</Button>
+        <Button variant="neutral" size="sm"><Ico name="download" size={14} /> {t("txDetail.receipt")}</Button>
         <Button variant="ghost" size="sm" className="ml-auto"><Ico name="alert" size={14} /> {t("txDetail.report")}</Button>
       </div>
     </Sheet>

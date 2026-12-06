@@ -42,7 +42,7 @@ function TintRamp() {
       {TINTS.map(([cls, label]) => (
         <div key={cls} className="rounded-mw-lg border border-mw-line bg-mw-900 p-2">
           <i className={cn("block h-12 rounded-mw-md", cls)} />
-          <span className="mt-2 block font-mono text-[0.625rem] font-medium text-mw-fg-subtle">{label}</span>
+          <span className="mt-2 block font-mono text-[0.6875rem] font-medium text-mw-fg-subtle">{label}</span>
         </div>
       ))}
     </div>

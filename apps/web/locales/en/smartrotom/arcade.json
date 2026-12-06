@@ -57,7 +57,8 @@
       "collectionHint": "Your items",
       "account": "Account",
       "settings": "Settings",
-      "settingsHint": "Cabinet · accessibility"
+      "settingsHint": "Cabinet · accessibility",
+      "badgeCount": "{count, plural, one {# pending} other {# pending}}"
     },
     "home": {
       "library": "Library · {count} games",
@@ -66,7 +67,8 @@
       "footer": "ARCADE · SMARTROTOM EXPERIENCE",
       "marqueeStatus": "Linked · Roto-motor active",
       "marqueeTitle": "YOUR RETRO ARCADE STATION",
-      "marqueeSubtitle": "Play the SmartRotom minigames, build your streak and unlock boxes from the active banner."
+      "marqueeSubtitle": "Play the SmartRotom minigames, build your streak and unlock boxes from the active banner.",
+      "categoryFilter": "Filter by category"
     },
     "gameTopBar": {
       "help": "Help",
@@ -193,7 +195,9 @@
       "reelAriaSettled": "Prize obtained",
       "reelAriaSpinning": "Spinning the box",
       "oddsBarAria": "{rarity}: {pct} percent",
-      "boxArtAria": "Box with no artwork"
+      "boxArtAria": "Box with no artwork",
+      "prevBox": "Previous box",
+      "nextBox": "Next box"
     },
     "coleccion": {
       "title": "Your collection",
@@ -231,7 +235,8 @@
         "searchAriaLabel": "Search my collection",
         "typeLabel": "Item type",
         "allRarities": "All",
-        "typePokemon": "Pokémon"
+        "typePokemon": "Pokémon",
+        "rarityLabel": "Filter by rarity"
       },
       "claim": {
         "kicker": "▸ Claim rewards",
@@ -370,6 +375,10 @@
         "arrowDown": "▼ indicates the target value is lower.",
         "amberType": "An amber tile on a type indicates that type is in the other position."
       },
+      "gen": "GEN {gen}",
+      "announce": {
+        "guess": "Guess {count}: {name}."
+      },
       "invalidPokemon": "That's not a valid Pokémon!",
       "won": "Congratulations! You guessed the Pokémon: {name}",
       "lost": "You lost! The Pokémon was: {name}"
@@ -449,6 +458,11 @@
       "hintCellAria": "{label}: {coins} points, {voltorbs} voltorbs",
       "cardsKicker": "CARDS {count}",
       "coinsAria": "{count} coins banked this game",
+      "boardLabel": "5 by 5 board. Use the arrow keys to move between tiles.",
+      "scorePopup": "+{count} coins",
+      "announce": {
+        "flip": "Multiplier x{value}. Round ×{score}. {count} cards flipped."
+      },
       "memo": {
         "title": "MEMO",
         "notesOn": "Notes ON",
@@ -471,6 +485,8 @@
       "inPlace": "In place",
       "shuffle": "Shuffle",
       "pieceAria": "Piece {number}",
+      "pieceAriaAt": "Piece {number}, row {row}, column {col}",
+      "pieceAriaMovable": "Piece {number}, row {row}, column {col}, can move",
       "howToPlay": "How to play?",
       "rules": [
         "Click on a piece next to the gap to slide it.",
@@ -481,7 +497,16 @@
     "typedoku": {
       "sudokuOfTypes": "Sudoku of types",
       "eachRowColumn": "Each row, column and box, no repeats",
-      "notes": "Notes {state}",
+      "notesOn": "Notes ON",
+      "notesOff": "Notes OFF",
+      "boardLabel": "Typedoku board, 9 by 9. Use the arrow keys to move.",
+      "cell": {
+        "position": "Row {row}, column {col}",
+        "empty": "empty",
+        "given": "given",
+        "notes": "notes: {list}",
+        "selected": "selected"
+      },
       "congratulations": "Congratulations! You completed the TypeDoku",
       "types": "Types",
       "newGame": "New game (N)",
@@ -489,7 +514,8 @@
       "redo": "Redo (Ctrl+Y)",
       "hint": "Hint (H)",
       "noteHint": "Note hint (P)",
-      "notesMode": "Notes mode: {state} (M)",
+      "notesModeOn": "Notes mode: ON (M)",
+      "notesModeOff": "Notes mode: OFF (M)",
       "howToPlay": "How to play?",
       "rules": {
         "fillGrid": "Fill the grid without repeating a type in the same row, column or 3×3 box.",
@@ -514,6 +540,7 @@
       "bossDistance": "Distance to boss",
       "bossTag": "1 boss",
       "sizeDepth": "{size} × {size} · Depth {depth}",
+      "gridLabel": "Dungeon map, {size} by {size}, depth {depth}: {rooms} rooms, {deadEnds} dead ends.",
       "expectedRooms": "Expected {min}–{max}",
       "howItWorks": "How does it work?",
       "roomLabels": {

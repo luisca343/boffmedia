@@ -64,7 +64,7 @@ function EffColumn({ title, sub, data, order, t }: { title: string; sub: string;
                 <span className="font-pk-display text-[1.0625rem] font-bold leading-none tabular-nums" style={{ color: cfg.fg }}>
                   {cfg.label}
                 </span>
-                <span className="mt-1 font-pk-mono text-[0.5625rem] uppercase tracking-[0.08em] text-pk-surface-500">{t(cfg.key)}</span>
+                <span className="mt-1 font-pk-mono text-[0.6875rem] uppercase tracking-[0.08em] text-pk-surface-500">{t(cfg.key)}</span>
               </dt>
               <dd className="m-0 flex flex-wrap items-center gap-1">
                 {types.map((type) => (

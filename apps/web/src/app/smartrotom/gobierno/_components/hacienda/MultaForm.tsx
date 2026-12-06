@@ -37,7 +37,7 @@ export function MultaForm({
         <Field label={t("hacienda.motivo")} value={reason} onChange={setReason} placeholder={t("hacienda.motivoPlaceholder")} />
         <Field label={t("hacienda.importe")} type="number" mono value={amount} onChange={setAmount} placeholder="0" />
         <Button
-          tone="primary"
+          variant="accent"
           icon="check"
           disabled={!valid || pending}
           onClick={() => onSubmit({ player: player.trim(), reason: reason.trim(), amount: Number(amount) })}

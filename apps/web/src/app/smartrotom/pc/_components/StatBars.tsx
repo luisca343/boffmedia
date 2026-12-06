@@ -26,7 +26,7 @@ export function StatBars({ pokemon, compact = false }: StatBarsProps) {
             <span className="w-[2.125rem] flex-none text-right text-[0.78125rem] font-bold text-pc-fg">{v}</span>
             <Bar pct={Math.min(100, (v / 200) * 100)} tone={statTone(v)} className="flex-1" />
             {!compact && (
-              <span className="w-[4.875rem] flex-none text-right font-pc-mono text-[0.625rem] text-pc-fg-subtle">
+              <span className="w-[4.875rem] flex-none text-right font-pc-mono text-[0.6875rem] text-pc-fg-subtle">
                 IV {statAt(pokemon.ivs, k)} · EV {statAt(pokemon.evs, k)}
               </span>
             )}

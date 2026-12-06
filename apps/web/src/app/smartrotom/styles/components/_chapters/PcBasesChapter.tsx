@@ -40,7 +40,7 @@ export function PcBasesChapter() {
           code="pc-bg · pc-bg-1 · pc-bg-2 · pc-fg*"
           app="pc"
           canvas={false}
-          note="Los paneles no usan estos tokens directamente: son cristales semitransparentes (`pc-glass`) con desenfoque de fondo, para que el fondo de la caja se transparente a través del cromo que tiene encima."
+          note={<>Los paneles no usan estos tokens directamente: son cristales semitransparentes (<code>pc-glass</code>) con desenfoque de fondo, para que el fondo de la caja se transparente a través del cromo que tiene encima.</>}
         >
           <Swatches tokens={STRUCTURE} />
         </Sample>
@@ -106,7 +106,7 @@ export function PcBasesChapter() {
           code="pc-wp + WALLPAPER_CLASS[theme] + pc-wp-dots"
           app="pc"
           canvas={false}
-          note="El tema de una caja es un DATO (sale de lo que el usuario guardó), así que la clase NUNCA se puede interpolar: `pc-wp-${theme}` compila a nada y la caja se queda desnuda, en silencio. Por eso existe el mapa de clases literales `WALLPAPER_CLASS` en `_utils/boxThemes.ts`. Es la trampa más cara del sistema (gap G2 de la auditoría) porque falla sin avisar."
+          note={<>El tema de una caja es un dato (sale de lo que el usuario guardó), así que la clase nunca se puede interpolar: <code>{"pc-wp-${theme}"}</code> compila a nada y la caja se queda desnuda, sin avisar. Por eso existe el mapa de clases literales <code>WALLPAPER_CLASS</code> en <code>_utils/boxThemes.ts</code>. Es la trampa más cara del sistema porque falla en silencio.</>}
         >
           <div className="grid grid-cols-5 gap-2.5">
             {BOX_THEMES.map((t) => (
@@ -119,7 +119,7 @@ export function PcBasesChapter() {
                   className="absolute left-1.5 top-1.5 h-2 w-2 rounded-pc-pill"
                   style={{ background: THEME_ACCENT[t] }}
                 />
-                <span className="absolute inset-x-0 bottom-1 text-center text-[0.625rem] font-semibold text-pc-fg [text-shadow:0_1px_3px_#000]">
+                <span className="absolute inset-x-0 bottom-1 text-center text-[0.6875rem] font-semibold text-pc-fg [text-shadow:0_1px_3px_#000]">
                   {tr(THEME_LABEL_KEY[t])}
                 </span>
               </div>

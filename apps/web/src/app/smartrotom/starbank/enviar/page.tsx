@@ -89,15 +89,15 @@ export default function Enviar() {
           <div className="mb-4 text-sb-fg-muted">
             {t("enviar.transferSentBody", { amount: formatMoney(amount), name: displayName(recipient.name) })}
           </div>
-          <div className="mb-4 font-sb-display text-[3rem] font-semibold tabular-nums text-sb-fg">{formatMoney(amount)}</div>
+          <div className="mb-4 font-sb-display text-[clamp(2rem,9vw,3rem)] font-semibold tabular-nums text-sb-fg">{formatMoney(amount)}</div>
           <div className="rounded-sb-md bg-sb-surface-2 p-3.5 text-left text-[0.8125rem]">
             <div className="flex justify-between"><span className="text-sb-fg-muted">{t("enviar.from")}</span><span>{displayName(fromAcc.name)}</span></div>
             <div className="mt-1.5 flex justify-between"><span className="text-sb-fg-muted">{t("enviar.concept")}</span><span>{concept || "—"}</span></div>
             <div className="mt-1.5 flex justify-between"><span className="text-sb-fg-muted">{t("enviar.reference")}</span><span className="font-mono">SR-{Date.now().toString().slice(-8)}</span></div>
           </div>
           <div className="mt-5 flex justify-center gap-2">
-            <Button variant="secondary" onClick={() => { transferMutation.reset(); setDone(false); setStep(0); setRecipient(null); setAmountStr(""); setConcept(""); }}>{t("enviar.newTransfer")}</Button>
-            <Button variant="primary" href={`${BASE}/transacciones`}>{t("enviar.viewMovements")}</Button>
+            <Button variant="neutral" onClick={() => { transferMutation.reset(); setDone(false); setStep(0); setRecipient(null); setAmountStr(""); setConcept(""); }}>{t("enviar.newTransfer")}</Button>
+            <Button variant="accent" href={`${BASE}/transacciones`}>{t("enviar.viewMovements")}</Button>
           </div>
         </Card>
       </div>
@@ -138,7 +138,7 @@ export default function Enviar() {
             </div>
             <div className="mt-2 flex items-center justify-between">
               <Button variant="ghost" href={BASE}>{t("enviar.cancel")}</Button>
-              <Button variant="primary" disabled={!canNext1} onClick={() => setStep(1)}>{t("enviar.continue")} <Ico name="arrR" size={14} /></Button>
+              <Button variant="accent" disabled={!canNext1} onClick={() => setStep(1)}>{t("enviar.continue")} <Ico name="arrR" size={14} /></Button>
             </div>
           </div>
         )}
@@ -153,14 +153,15 @@ export default function Enviar() {
             </div>
 
             <div className="py-5 text-center">
-              <Label className="text-center">{t("enviar.amountLabel")}</Label>
+              <Label htmlFor="send-amount" className="text-center">{t("enviar.amountLabel")}</Label>
               <input
+                id="send-amount"
                 autoFocus
                 inputMode="decimal"
                 value={amountStr}
                 onChange={(e) => setAmountStr(e.target.value.replace(/[^\d.,]/g, ""))}
                 placeholder="0"
-                className="w-full border-0 bg-transparent text-center font-sb-display text-[3.5rem] font-semibold tabular-nums tracking-[-0.03em] text-sb-fg caret-sb-600 outline-none"
+                className="w-full border-0 bg-transparent text-center font-sb-display text-[clamp(2rem,9vw,3.5rem)] font-semibold tabular-nums tracking-[-0.03em] text-sb-fg caret-sb-600"
               />
               <div className={cn("text-[0.8125rem]", fromAcc && amount > fromAcc.balance ? "text-sb-neg" : "text-sb-fg-muted")}>
                 {fromAcc && amount > fromAcc.balance
@@ -171,9 +172,9 @@ export default function Enviar() {
 
             <div className="flex flex-wrap justify-center gap-2">
               {PRESETS.map((v) => (
-                <button key={v} type="button" onClick={() => setAmountStr(v.toLocaleString(locale))} className="rounded-sb-pill border border-sb-border bg-sb-surface px-3.5 py-2 text-[0.8125rem] font-medium transition-colors hover:border-sb-300 hover:bg-sb-50 hover:text-sb-700">
+                <Button key={v} variant={amount === v ? "soft" : "neutral"} size="md" aria-pressed={amount === v} onClick={() => setAmountStr(v.toLocaleString(locale))} className="rounded-sb-pill">
                   {formatMoney(v)}
-                </button>
+                </Button>
               ))}
             </div>
 
@@ -192,7 +193,7 @@ export default function Enviar() {
 
             <div className="flex items-center justify-between">
               <Button variant="ghost" onClick={() => setStep(0)}><Ico name="arrL" size={14} /> {t("common.back")}</Button>
-              <Button variant="primary" disabled={!canNext2} onClick={() => setStep(2)}>{t("enviar.steps.review")} <Ico name="arrR" size={14} /></Button>
+              <Button variant="accent" disabled={!canNext2} onClick={() => setStep(2)}>{t("enviar.steps.review")} <Ico name="arrR" size={14} /></Button>
             </div>
           </div>
         )}
@@ -201,7 +202,7 @@ export default function Enviar() {
           <div className="mx-auto flex w-full max-w-[32.5rem] flex-col gap-[1.125rem]">
             <div className="text-center">
               <Label className="text-center">{t("enviar.reviewTitle")}</Label>
-              <div className="font-sb-display text-[3.5rem] font-bold tabular-nums tracking-[-0.02em]">{formatMoney(amount)}</div>
+              <div className="font-sb-display text-[clamp(2rem,9vw,3.5rem)] font-bold tabular-nums tracking-[-0.02em]">{formatMoney(amount)}</div>
             </div>
 
             <div className="flex flex-col gap-3 rounded-sb-md bg-sb-surface-2 p-[1.125rem]">
@@ -229,7 +230,7 @@ export default function Enviar() {
 
             <div className="flex items-center justify-between">
               <Button variant="ghost" onClick={() => setStep(1)} disabled={transferMutation.isPending}><Ico name="arrL" size={14} /> {t("common.back")}</Button>
-              <Button variant="primary" size="lg" onClick={finish} disabled={transferMutation.isPending}><Ico name="send" size={16} /> {transferMutation.isPending ? t("enviar.sending") : t("enviar.confirmSend")}</Button>
+              <Button variant="accent" size="lg" onClick={finish} disabled={transferMutation.isPending}><Ico name="send" size={16} /> {transferMutation.isPending ? t("enviar.sending") : t("enviar.confirmSend")}</Button>
             </div>
           </div>
         )}
@@ -244,8 +245,9 @@ function RecipientCard({ account: c, selected, onSelect }: { account: SBAccount;
     <button
       type="button"
       onClick={() => onSelect(c)}
+      aria-pressed={selected}
       className={cn(
-        "flex flex-col items-center gap-2 rounded-sb-md border bg-sb-surface p-3.5 transition-all",
+        "flex flex-col items-center gap-2 rounded-sb-md border bg-sb-surface p-3.5 transition-[background-color,border-color,box-shadow]",
         selected ? "border-sb-600 bg-sb-50 shadow-sb-1" : "border-sb-border hover:border-sb-300 hover:bg-sb-50",
       )}
     >

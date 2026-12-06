@@ -2,8 +2,7 @@
 
 import { useMemo, useState } from "react"
 import { useTranslations } from "next-intl"
-import { Badge, Empty, PageHead, SearchBar, Skeleton } from "../ui"
-import { FilterTabs } from "./FilterTabs"
+import { Badge, Empty, PageHead, SearchBar, Segmented, Skeleton } from "../ui"
 import { Pager } from "./Pager"
 import { CiudadanoCard } from "./CiudadanoCard"
 import { useCenso } from "../../_hooks/queries"
@@ -55,7 +54,7 @@ export function CensoBoard() {
         title={t("poblacion.censoTitle")}
         sub={t("poblacion.censoSub")}
         right={
-          <Badge tone="poblacion" icon="users">
+          <Badge variant="poblacion" icon="users">
             {t("poblacion.habitantes", { count: data?.total ?? "—" })}
           </Badge>
         }
@@ -65,10 +64,10 @@ export function CensoBoard() {
         <div className="w-full max-w-[16.25rem]">
           <SearchBar value={search} onChange={setSearch} placeholder={t("poblacion.searchPagePlaceholder")} />
         </div>
-        <FilterTabs
+        <Segmented
           value={standing}
           onChange={setStandingFilter}
-          tone="poblacion"
+          variant="poblacion"
           options={[
             { value: "all", label: t("poblacion.todos") },
             { value: "bueno", label: t("poblacion.buenaRep"), count: buenoCount?.total },

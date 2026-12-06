@@ -16,8 +16,8 @@ export function Chip({
       type="button"
       className={cn(
         "inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-tx-pill px-3 py-2",
-        "text-[0.8125rem] font-bold transition-all duration-150",
-        "border border-solid focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tx-accent",
+        "text-[0.8125rem] font-bold transition-[background-color,border-color,color] duration-150",
+        "border border-solid disabled:pointer-events-none disabled:opacity-50",
         active
           ? "bg-tx-accent text-tx-on-accent border-white [&_svg]:text-tx-on-accent"
           : "bg-tx-surface text-tx-txt border-tx-line hover:bg-tx-surface-2 hover:border-tx-line-2",
@@ -47,8 +47,8 @@ export function FilterChip({
       aria-pressed={active}
       className={cn(
         "inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-tx-pill px-[0.8125rem] py-[0.4375rem]",
-        "text-[0.78125rem] font-bold transition-all duration-150",
-        "border border-solid focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tx-accent",
+        "text-[0.78125rem] font-bold transition-[background-color,border-color,color] duration-150",
+        "border border-solid disabled:pointer-events-none disabled:opacity-50",
         active
           ? "bg-tx-blue-600 border-tx-blue-500 text-white"
           : "bg-tx-surface border-tx-line text-tx-txt-2 hover:border-tx-line-2 hover:text-tx-txt",
@@ -57,7 +57,7 @@ export function FilterChip({
       {...props}
     >
       {children}
-      {count !== undefined && <span className="font-tx-mono text-[0.6875rem] opacity-75">{count}</span>}
+      {count !== undefined && <span className="font-tx-mono text-[0.6875rem]">{count}</span>}
     </button>
   )
 }
@@ -65,13 +65,13 @@ export function FilterChip({
 /** The top bar's status pills: online count, balance, happy hour. */
 export function Pill({
   as = "span",
-  tone = "neutral",
+  variant = "neutral",
   className,
   children,
   ...props
 }: {
   as?: "span" | "button"
-  tone?: "neutral" | "money"
+  variant?: "neutral" | "accent"
   children: ReactNode
 } & ButtonHTMLAttributes<HTMLButtonElement>) {
   const Tag = as
@@ -80,12 +80,12 @@ export function Pill({
       {...(as === "button" ? { type: "button" as const } : {})}
       className={cn(
         "flex items-center gap-[0.4375rem] whitespace-nowrap rounded-tx-pill px-3 py-2 text-[0.8125rem] font-bold",
-        "border border-solid transition-[background,border-color,transform] duration-150 ease-tx",
-        tone === "money"
+        "border border-solid transition-[background-color,border-color,transform] duration-150 ease-tx disabled:pointer-events-none disabled:opacity-50",
+        variant === "accent"
           ? "bg-tx-accent-soft border-tx-accent-soft text-tx-money [&_svg]:text-tx-accent"
           : "bg-tx-surface border-tx-line text-tx-txt-2",
         as === "button" &&
-          "hover:bg-tx-surface-2 hover:border-tx-line-2 active:scale-[.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tx-accent",
+          "hover:bg-tx-surface-2 hover:border-tx-line-2 active:scale-[.97]",
         className,
       )}
       {...props}
@@ -98,7 +98,7 @@ export function Pill({
 /** The blue zone badge on a stop row — a real WorldGuard region name. */
 export function RegionTag({ children }: { children: ReactNode }) {
   return (
-    <span className="shrink-0 rounded-md bg-tx-blue-500/[0.16] px-[0.4375rem] py-0.5 text-[0.625rem] font-extrabold uppercase tracking-[0.4px] text-tx-blue-400">
+    <span className="shrink-0 rounded-md bg-tx-blue-500/[0.16] px-[0.4375rem] py-0.5 text-[0.6875rem] font-extrabold uppercase tracking-[0.4px] text-tx-blue-text">
       {children}
     </span>
   )

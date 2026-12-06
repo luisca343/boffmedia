@@ -1,9 +1,9 @@
-import { FT_INK } from "../../_utils/accents";
+import { ACCENT_HEX, FT_INK } from "../../_utils/accents";
 
 /** The spiked "POW!" star. Sized in px because it is always an overlay. */
 export function ComicBurst({
   size = 200,
-  color = "#ffd60a",
+  color = ACCENT_HEX.yellow,
   stroke = FT_INK,
   text,
   textColor = FT_INK,

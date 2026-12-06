@@ -59,7 +59,7 @@ export function NpcDossier({ npc, onClose }: { npc: NPC; onClose: () => void }) 
         </span>
         <FlourishCorners size={30} offset={8} className="text-ms-gold-3/55" />
 
-        <Button variant="ghost" sm onClick={onClose} className="absolute right-10 top-3.5">
+        <Button variant="ghost" size="sm" onClick={onClose} className="absolute right-10 top-3.5">
           <Icon.X size={12} /> {t("close")}
         </Button>
 

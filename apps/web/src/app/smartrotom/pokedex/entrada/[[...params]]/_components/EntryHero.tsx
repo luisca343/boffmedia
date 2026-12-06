@@ -8,7 +8,7 @@ import { useTranslations } from "next-intl"
 import { PokemonSprite } from "../../../_components/PokemonSprite"
 import { getForm, spriteVisibility } from "../../../dexUtils"
 import { TYPE_COLORS } from "../../../_utils/typeColors"
-import { heroPill, heroPillActive } from "../../../_utils/heroPill"
+import { SegmentButton } from "../../../_components/ui"
 import { findVariant, modelVariantKey, preloadModelAssets } from "@boffmedia/tools-pokemon/model-catalog"
 import type { ModelViewerStatus } from "@boffmedia/tools-pokemon/model-viewer"
 import { modelAssetUrl } from "../../../_utils/modelCatalog"
@@ -121,8 +121,8 @@ export function EntryHero({ pokemon, formIndex, formName }: { pokemon: Pokemon; 
       {canToggle && (
         <div className="flex items-start justify-between gap-2 border-t border-white/[0.06] pt-3">
           <div ref={setControlsTarget} className="min-w-0 flex-1" />
-          <button
-            type="button"
+          <SegmentButton
+            active={displayModel}
             aria-pressed={displayModel}
             aria-busy={modelPending}
             disabled={variant === null || unsupported || failed}
@@ -139,13 +139,13 @@ export function EntryHero({ pokemon, formIndex, formName }: { pokemon: Pokemon; 
               if (!displayModel) setModelStatus("loading")
               setShowModel(!displayModel)
             }}
-            className={`shrink-0 ${displayModel ? heroPillActive : heroPill}`}
+            className="shrink-0"
           >
             {modelPending && (
               <span aria-hidden="true" className="h-2.5 w-2.5 animate-spin rounded-full border border-current border-t-transparent" />
             )}
             {modelPending ? t("hero.modelLoading") : t(displayModel ? "hero.modelClose" : "hero.modelOpen")}
-          </button>
+          </SegmentButton>
         </div>
       )}
 
@@ -154,8 +154,8 @@ export function EntryHero({ pokemon, formIndex, formName }: { pokemon: Pokemon; 
       {rank && (
         <div className="flex items-center gap-3 border-t border-white/[0.06] pt-3">
           <span
-            className="grid h-8 w-8 place-items-center rounded-md font-pk-display text-[1rem] font-extrabold"
-            style={{ background: "rgba(251,191,36,.14)", color: "#fbbf24", boxShadow: "inset 0 0 0 1px rgba(251,191,36,.55)" }}
+            className="grid h-8 w-8 place-items-center rounded-md font-pk-display text-[1rem] font-extrabold text-pk-warning"
+            style={{ background: "rgba(245,158,11,.14)", boxShadow: "inset 0 0 0 1px rgba(245,158,11,.55)" }}
           >
             {rank.tier?.[0] || "?"}
           </span>

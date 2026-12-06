@@ -43,7 +43,7 @@ export function RkNidoChapter() {
             La regla de diseño: <strong>un toque simple siempre funciona</strong>. Pulsar el botón
             reacciona con ❤ (o retira la que ya dejaste), exactamente como un me gusta de siempre —
             el caso común es un toque y nada nuevo que aprender. Al pasar el ratón se abre la
-            bandeja, y ahí viven las cuatro reacciones Pixelmon. Quien ponga{" "}
+            bandeja (con el teclado, ↑ sobre el botón; en pantallas táctiles, una pulsación larga), y ahí viven las cuatro reacciones Pixelmon. Quien ponga{" "}
             <em>Reacciones → Solo me gusta</em> en Pantalla no ve la bandeja jamás.
           </>
         }
@@ -52,7 +52,7 @@ export function RkNidoChapter() {
           title="El control"
           code="<ReactionControl reactions mine onReact />"
           app="rk"
-          note="La bandeja tiene que sobrevivir al hueco entre el botón y ella misma, así que el cierre va en un temporizador que reentrar cancela: sin eso se cierra de golpe mientras el puntero recorre los 6px que la separan."
+          note="Teclado: con el foco en el botón, la flecha arriba abre la bandeja; las flechas se mueven entre reacciones y Escape la cierra devolviendo el foco. Intro y Espacio siguen siendo un me gusta. La bandeja tiene que sobrevivir al hueco entre el botón y ella misma, así que el cierre va en un temporizador que reentrar cancela: sin eso se cierra de golpe mientras el puntero recorre los 6px que la separan."
         >
           <ReactionControl
             reactions={state.counts}
@@ -90,7 +90,7 @@ export function RkNidoChapter() {
           title="Poké Ball"
           code='<PokeBall variant="ball-ultra" />'
           app="rk"
-          note="Los cinco estilos de ball son un conjunto de color guiado por datos, así que viven en un mapa JS aplicado por atributos fill — un fragmento fill-${variant} jamás compilaría (§4)."
+          note="Los cinco estilos de ball son un conjunto de color guiado por datos, así que viven en un mapa JS aplicado por atributos fill — un fragmento fill-${variant} jamás compilaría."
         >
           <div className="flex flex-wrap items-center gap-4">
             <PokeBall size={32} variant="ball-poke" />
@@ -114,11 +114,11 @@ export function RkNidoChapter() {
           </>
         }
       >
-        <Sample title="ActionBtn" code='<ActionBtn icon="reply" tone="accent" count />' app="rk">
+        <Sample title="ActionBtn" code='<ActionBtn icon="reply" variant="accent" | "rt" | "heart" count />' app="rk">
           <div className="flex max-w-[27.5rem] items-center justify-between">
-            <ActionBtn icon="reply" label="Responder" count={318} tone="accent" />
-            <ActionBtn icon="retrino" label="Retrinar" count={1240} tone="rt" active fillActive={false} />
-            <ActionBtn icon="bookmark" label="Guardar" tone="accent" />
+            <ActionBtn icon="reply" label="Responder" count={318} variant="accent" />
+            <ActionBtn icon="retrino" label="Retrinar" count={1240} variant="rt" active fillActive={false} />
+            <ActionBtn icon="bookmark" label="Guardar" variant="accent" />
           </div>
         </Sample>
 
@@ -126,7 +126,7 @@ export function RkNidoChapter() {
           title="RichText"
           code="<RichText text />"
           app="rk"
-          note="El patrón de etiqueta acepta acentos y ñ: #PokédexViva es una etiqueta que la gente usa de verdad, y \\w a secas la cortaría en la é."
+          note="El patrón de etiqueta acepta acentos y ñ: #PokédexViva es una etiqueta que la gente usa de verdad, y un patrón que sólo acepte letras sin tilde la cortaría en la é."
         >
           <RichText text={"¡Por fin! Gengar shiny tras 4.200 encuentros ✨\n\nGracias @notch por el aguante. #ShinyCheck #PokédexViva"} />
         </Sample>
@@ -147,15 +147,15 @@ export function RkNidoChapter() {
       >
         <Sample
           title="StatPill"
-          code="<StatPill value label icon tone />"
+          code="<StatPill value label icon variant />"
           app="rk"
           note="Tabular-nums, sin excepción: cuatro fichas juntas tienen que cuadrar en sus dígitos o la fila se lee mellada."
         >
           <div className="flex w-full gap-2">
-            <StatPill value="1.284" label="CAPTURAS" icon="plus" tone="accent" />
-            <StatPill value="412" label="COMBATES" icon="sword" tone="fuego" />
-            <StatPill value="9" label="SHINIES" icon="sparkle" tone="shiny" filled />
-            <StatPill value="87%" label="POKÉDEX" icon="trophy" tone="choque" filled />
+            <StatPill value="1.284" label="CAPTURAS" icon="plus" variant="accent" />
+            <StatPill value="412" label="COMBATES" icon="sword" variant="fuego" />
+            <StatPill value="9" label="SHINIES" icon="sparkle" variant="shiny" filled />
+            <StatPill value="87%" label="POKÉDEX" icon="trophy" variant="choque" filled />
           </div>
         </Sample>
       </Section>

@@ -79,19 +79,16 @@ function AppsScreen() {
       <ConsolaHero title={t("apps.heroTitle")} code="apps" icon="smartphone" dep="poblacion" />
 
       <Card className="mb-4">
-        <div className="flex flex-wrap items-center gap-3 p-3.5">
-          <span className="font-gt-mono text-[0.59375rem] font-bold uppercase tracking-[.12em] text-gt-ink-400">
-            {t("apps.jugador")}
-          </span>
+        <div className="flex flex-wrap items-end gap-3 p-3.5">
           <div className="w-[16.25rem]">
             {usersLoading ? (
               <Skeleton className="h-9" />
             ) : (
-              <Select value={uuid} onChange={setUuid} options={(users ?? []).map((u) => ({ value: u.uuid, label: u.username }))} />
+              <Select label={t("apps.jugador")} value={uuid} onChange={setUuid} options={(users ?? []).map((u) => ({ value: u.uuid, label: u.username }))} />
             )}
           </div>
           {selectedUser && (
-            <Button tone="ghost" size="sm" icon="fileText" className="ml-auto" onClick={() => openDossier(selectedUser.uuid)}>
+            <Button variant="neutral" size="sm" icon="fileText" className="ml-auto" onClick={() => openDossier(selectedUser.uuid)}>
               {t("apps.verExpediente")}
             </Button>
           )}
@@ -116,7 +113,7 @@ function AppsScreen() {
                   key={a.id}
                   app={a}
                   action={
-                    <Button size="sm" tone="ghost" icon="minus" disabled={removeApp.isPending} onClick={() => removeApp.mutate({ uuid, id: a.id })}>
+                    <Button size="sm" variant="neutral" icon="minus" disabled={removeApp.isPending} onClick={() => removeApp.mutate({ uuid, id: a.id })}>
                       {t("apps.quitar")}
                     </Button>
                   }
@@ -145,7 +142,7 @@ function AppsScreen() {
                   key={a.id}
                   app={a}
                   action={
-                    <Button size="sm" tone="soft" icon="plus" disabled={addApp.isPending} onClick={() => addApp.mutate({ uuid, id: a.id })}>
+                    <Button size="sm" variant="soft" icon="plus" disabled={addApp.isPending} onClick={() => addApp.mutate({ uuid, id: a.id })}>
                       {t("apps.anadir")}
                     </Button>
                   }

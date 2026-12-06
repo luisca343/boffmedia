@@ -26,15 +26,15 @@ export function OfferModal({ listing: L, onClose }: { listing: WpListing; onClos
   const pct = L.value > 0 ? Math.round((amount / L.value) * 100) : 100
   const verdict =
     pct < 70
-      ? { label: t("modal.offer.verdictRejected"), tone: "text-wp-rose" }
+      ? { label: t("modal.offer.verdictRejected"), tone: "text-wp-rose-ink" }
       : pct < 90
-        ? { label: t("modal.offer.verdictNegotiable"), tone: "text-wp-amber" }
-        : { label: t("modal.offer.verdictLikely"), tone: "text-wp-green" }
+        ? { label: t("modal.offer.verdictNegotiable"), tone: "text-wp-amber-ink" }
+        : { label: t("modal.offer.verdictLikely"), tone: "text-wp-green-ink" }
 
   const mon = listingHero(L)
 
   return (
-    <Modal onClose={onClose}>
+    <Modal label={t("modal.offer.title")} onClose={onClose}>
       <ModalHead
         title={t("modal.offer.title")}
         sub={t("modal.offer.sub", { price: fmt(L.price), value: fmt(L.value) })}
@@ -69,7 +69,7 @@ export function OfferModal({ listing: L, onClose }: { listing: WpListing; onClos
 
         <div className="mt-4 flex gap-2">
           {[0.7, 0.8, 0.9].map((f) => (
-            <Button
+            <Button variant="neutral"
               key={f}
               className="flex-1"
               onClick={() => setAmount(Math.round((L.price * f) / 50) * 50)}
@@ -80,8 +80,9 @@ export function OfferModal({ listing: L, onClose }: { listing: WpListing; onClos
         </div>
 
         <Button
-          variant="primary"
-          className="mt-4 w-full py-[0.8125rem]"
+          variant="accent"
+          size="lg"
+          className="mt-4 w-full"
           disabled={createOffer.isPending}
           onClick={() =>
             createOffer.mutate({ listingId: L.id, amount }, { onSuccess: onClose })

@@ -2,7 +2,7 @@
 import * as React from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
-import { ContactAvatar } from "./ui";
+import { CategoryChip, ContactAvatar } from "./ui";
 import { resolveCategory } from "../_utils/categories";
 import { formatMoney, fmtDate } from "../_utils/format";
 import { isOutgoing, displayName } from "../_utils/account";
@@ -14,29 +14,24 @@ export function TxRow({ tx, activeAccountId, onClick }: { tx: SBTransaction; act
   const cat = resolveCategory(tx);
   const out = isOutgoing(tx, activeAccountId);
   return (
-    <div
-      role="button"
-      tabIndex={0}
+    <button
+      type="button"
       onClick={() => onClick?.(tx)}
-      onKeyDown={(e) => e.key === "Enter" && onClick?.(tx)}
-      className="grid cursor-pointer grid-cols-[2.25rem_1fr_auto_auto] items-center gap-3 border-b border-sb-border px-5 py-3.5 transition-colors last:border-b-0 hover:bg-sb-surface-2"
+      className="grid w-full grid-cols-[2.25rem_1fr_auto] items-center gap-3 border-b border-sb-border px-5 py-3.5 text-left transition-colors last:border-b-0 hover:bg-sb-surface-2 sm:grid-cols-[2.25rem_1fr_auto_auto]"
     >
       <ContactAvatar name={tx.displayName} type={tx.displayAccountType} image={tx.displayImage} size={36} />
       <div className="min-w-0">
         <div className="truncate text-[0.84375rem] font-semibold text-sb-fg">{tx.reason}</div>
         <div className="flex items-center gap-2 text-[0.75rem] text-sb-fg-muted">
           <span className="truncate">{displayName(tx.displayName)}</span>
-          <span className={cn("inline-flex h-[1.125rem] items-center gap-1.5 rounded-sb-pill px-2 text-[0.65625rem] font-semibold", cat.soft, cat.text)}>
-            <span className={cn("size-1.5 rounded-full", cat.dotBg)} />
-            {t(`categories.${cat.id}`)}
-          </span>
+          <CategoryChip category={cat} label={t(`categories.${cat.id}`)} className="shrink-0" />
         </div>
       </div>
       <div className={cn("text-right text-[0.875rem] font-semibold tabular-nums", out ? "text-sb-neg" : "text-sb-pos")}>
         {out ? "− " : "+ "}
         {formatMoney(tx.amount)}
       </div>
-      <div className="text-right text-[0.75rem] tabular-nums text-sb-fg-muted">{fmtDate(tx.date, "rel", locale)}</div>
-    </div>
+      <div className="hidden text-right text-[0.75rem] tabular-nums text-sb-fg-muted sm:block">{fmtDate(tx.date, "rel", locale)}</div>
+    </button>
   );
 }

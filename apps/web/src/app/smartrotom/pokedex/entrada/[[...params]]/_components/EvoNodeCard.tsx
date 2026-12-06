@@ -38,7 +38,7 @@ export function EvoNodeCard({ dex, form, current }: { dex: number; form: string;
       <div className="leading-tight [&>span]:text-[0.8125rem] [&>span]:font-semibold [&>span]:text-pk-surface-50">
         <PokemonNameElement id={dex} form={form} palette="none" hide={status === PokedexStatus.UNSEEN} />
       </div>
-      <span className="font-pk-mono text-[0.625rem] text-pk-surface-500">
+      <span className="font-pk-mono text-[0.6875rem] text-pk-surface-500">
         #{String(dex).padStart(4, "0")}
         {formLabel && ` · ${formLabel}`}
       </span>

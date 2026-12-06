@@ -16,7 +16,7 @@ export function MonRow({ mon }: { mon: WpMon }) {
       </SpriteStage>
       <div className="flex-1">
         <div className="flex items-center gap-1.5 font-wp text-[0.90625rem] font-bold text-wp-fg">
-          {mon.shiny && <span className="text-wp-teal">✦</span>}
+          {mon.shiny && <span className="text-wp-teal-ink">✦</span>}
           {mon.name}
           <span className="wp-num font-wp text-[0.75rem] text-wp-fg-subtle">{t("common.levelDot", { level: mon.level })}</span>
         </div>
@@ -99,7 +99,7 @@ export function WalletRow({
       <span
         className={cn(
           "wp-num font-wp",
-          insufficient ? "text-wp-rose" : "text-wp-fg",
+          insufficient ? "text-wp-rose-ink" : "text-wp-fg",
         )}
       >
         {balance === null ? "—" : `₽${fmt(balance)}`}
@@ -129,7 +129,7 @@ export function EscrowSteps({ atomic }: { atomic: boolean }) {
           >
             <span
               className={cn(
-                "flex h-[1.375rem] w-[1.375rem] flex-none items-center justify-center rounded-wp-pill border-2 text-[0.6875rem] font-extrabold text-white",
+                "flex h-[1.375rem] w-[1.375rem] flex-none items-center justify-center rounded-wp-pill border-2 text-[0.6875rem] font-extrabold text-wp-on-accent",
                 done ? "border-wp-green bg-wp-green" : "border-wp-accent bg-wp-accent",
               )}
             >

@@ -106,7 +106,7 @@ export function Countdown({ endsAt, className }: { endsAt: string; className?: s
     <span
       className={cn(
         "wp-num inline-flex items-center gap-1 font-wp text-[0.78125rem] font-black",
-        now.over ? "text-wp-fg-subtle" : now.urgent ? "text-wp-rose" : "text-wp-amber",
+        now.over ? "text-wp-fg-subtle" : now.urgent ? "text-wp-rose-ink" : "text-wp-amber-ink",
         className,
       )}
     >

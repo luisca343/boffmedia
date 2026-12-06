@@ -58,7 +58,7 @@ export default function MensajesPage() {
           <Link
             href="/smartrotom/chatapp"
             aria-label={t("messages.openChatApp")}
-            className="grid h-[2.125rem] w-[2.125rem] place-items-center rounded-full text-rk-accent transition-colors hover:bg-rk-accent/12"
+            className="grid h-9 w-9 place-items-center rounded-full text-rk-accent-ink transition-colors hover:bg-rk-accent/12"
           >
             <Icon name="compose" size={19} />
           </Link>
@@ -121,7 +121,7 @@ export default function MensajesPage() {
           body={t("messages.empty.body")}
           action={
             <Link href="/smartrotom/chatapp">
-              <Button intent="accent">{t("messages.openChatApp")}</Button>
+              <Button variant="accent">{t("messages.openChatApp")}</Button>
             </Link>
           }
         />

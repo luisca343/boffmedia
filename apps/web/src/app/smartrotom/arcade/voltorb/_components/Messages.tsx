@@ -62,7 +62,7 @@ export default function Messages({
           >
             {t("voltorb.nextLevel")}
           </Button>
-          <Button variant="ghost" size="md" icon={<Icon.Coin s={16} />} onClick={onQuit}>
+          <Button variant="neutral" size="md" icon={<Icon.Coin s={16} />} onClick={onQuit}>
             {t("voltorb.saveAndQuit")}
           </Button>
         </div>

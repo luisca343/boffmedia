@@ -96,7 +96,9 @@ const CSS = `
 .dex-region .dex-meter { height: 4px; }
 .dex-region[data-done="true"] .dex-meter-caught { background: #facc15; }
 .dex-show-in { animation: dex-show-in .5s var(--dx-ease) both; }
-.dex-show-dot { width: 8px; height: 8px; margin: 0 2px; border-radius: 999px; background: rgba(255,255,255,.22); transition: width .3s var(--dx-ease), background .3s; }
+.dex-show-dot { position: relative; width: 8px; height: 8px; margin: 0 2px; border-radius: 999px; background: rgba(255,255,255,.22); transition: width .3s var(--dx-ease), background .3s; }
+/* The visible dot stays 8px; the pseudo-element is the 24px hit area. */
+.dex-show-dot::before { content: ""; position: absolute; inset: -8px; }
 .dex-show-dot:hover { background: rgba(255,255,255,.45); }
 .dex-show-dot[aria-current="true"] { width: 22px; background: var(--pk-accent-ui, #fb923c); }
 
@@ -143,7 +145,7 @@ const CSS = `
 .dex-week { display: flex; gap: 3px; }
 .dex-week-day {
   display: grid; place-items: center; width: 1.375rem; height: 1.375rem; border-radius: 4px;
-  font-size: .625rem; font-weight: 600; color: #677790; background: rgba(255,255,255,.05);
+  font-size: .6875rem; font-weight: 600; color: #75859d; background: rgba(255,255,255,.05);
 }
 .dex-week-day[data-on="true"] { color: #04070c; background: var(--dx-ink); }
 .dex-week-day[data-today="true"] { box-shadow: inset 0 0 0 1px rgba(255,255,255,.5); }
@@ -174,7 +176,7 @@ const CSS = `
 .dex-live-cell-art { display: grid; flex: 1; place-items: center; transition: transform .2s var(--dx-spring); }
 .dex-live-cell:hover .dex-live-cell-art { transform: translateY(-2px); }
 .dex-live-cell[data-large="true"] { padding: .75rem .75rem 1rem; }
-.dex-live-new { border-radius: 3px; padding: 0 .25rem; font-size: .5625rem; font-weight: 600; color: var(--dx-ink); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--dx-ink) 45%, transparent); }
+.dex-live-new { border-radius: 3px; padding: 0 .25rem; font-size: .6875rem; font-weight: 600; color: var(--dx-ink); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--dx-ink) 45%, transparent); }
 @media (min-width: 1280px) { .dex-live-log { border-left: 1px solid rgba(255,255,255,.07); padding-left: 2rem; } }
 .dex-strip { display: flex; gap: .5rem; overflow-x: auto; padding-bottom: .5rem; scroll-snap-type: x proximity; scrollbar-width: thin; }
 .dex-strip > * { scroll-snap-align: start; }
@@ -210,20 +212,6 @@ const CSS = `
 }
 
 /* Countdown ring */
-
-/* Segmented rarity filter */
-.dex-seg { display: inline-flex; gap: 2px; padding: 3px; border-radius: 11px; background: rgba(255,255,255,.035); box-shadow: inset 0 0 0 1px rgba(255,255,255,.06); }
-.dex-seg > button {
-  display: inline-flex; align-items: center; gap: .5rem; padding: .25rem .75rem; border-radius: 8px;
-  font-size: .75rem; font-weight: 400; color: #97a6bb; white-space: nowrap; transition: color .2s, background .2s;
-}
-.dex-seg > button:hover { color: #f2f6fa; background: rgba(255,255,255,.04); }
-/* Pressed = tinted fill + outline in the LIFTED accent (≥3:1 on the panel) + light text, so a
-   dark spotlight type (Dark, Ghost) still reads as selected. */
-.dex-seg > button[aria-pressed="true"] { color: #f2f6fa; background: color-mix(in oklab, var(--pk-accent-ui, #fb923c) 24%, transparent); box-shadow: inset 0 0 0 1px var(--pk-accent-ui, #fb923c); }
-.dex-seg-n { font-size: .75rem; font-variant-numeric: tabular-nums; opacity: .75; }
-/* "Favourites only": a standalone toggle with the segment's vocabulary (same height, same
-   pressed fill), so it reads as one more filter beside the rarity segment. */
 
 /* Spotlight stage */
 .dex-stage {
@@ -310,7 +298,7 @@ const CSS = `
 .dex-cell:hover, .dex-cell:focus-visible { background: color-mix(in oklab, var(--dx-a) 14%, rgba(255,255,255,.03)); box-shadow: inset 0 0 0 1px var(--dx-line); }
 .dex-cell-sprite { transition: transform .2s var(--dx-spring); }
 .dex-cell:hover .dex-cell-sprite { transform: translateY(-2px) scale(1.08); }
-.dex-cell-n { font-size: .625rem; line-height: 1; font-variant-numeric: tabular-nums; color: #75859d; }
+.dex-cell-n { font-size: .6875rem; line-height: 1; font-variant-numeric: tabular-nums; color: #75859d; }
 .dex-cell[data-status="caught"] .dex-cell-n { color: #cdd7e3; }
 /* Seen, not caught: the sprite is there but faded, so the caught ones read first. */
 .dex-cell[data-status="seen"] .dex-cell-sprite { opacity: .42; }
@@ -372,21 +360,6 @@ const CSS = `
 .dex-goal-option[aria-disabled="true"] { opacity: .45; cursor: not-allowed; }
 .dex-goal-check { display: grid; place-items: center; width: 20px; height: 20px; flex-shrink: 0; border-radius: 6px; box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.2); color: transparent; transition: background .2s, box-shadow .2s, color .2s; }
 .dex-goal-option[aria-checked="true"] .dex-goal-check { background: var(--g); box-shadow: none; color: #0b111c; }
-.dex-btn-primary {
-  display: inline-flex; align-items: center; justify-content: center; gap: .5rem; padding: .5rem 1rem; border-radius: 10px;
-  font-size: .8125rem; font-weight: 700; color: var(--dx-on); background: var(--dx-a); transition: filter .2s, transform .15s;
-}
-.dex-btn-primary:hover { filter: brightness(1.08); }
-.dex-btn-primary:active { transform: scale(.97); }
-.dex-btn-ghost {
-  display: inline-flex; align-items: center; justify-content: center; gap: .5rem; padding: .5rem 1rem; border-radius: 10px;
-  font-size: .8125rem; font-weight: 400; color: #cdd7e3; background: rgba(255,255,255,.04); box-shadow: inset 0 0 0 1px rgba(255,255,255,.08);
-  transition: background .2s, color .2s;
-}
-.dex-btn-ghost:hover { color: #fff; background: color-mix(in oklab, var(--dx-a) 12%, rgba(255,255,255,.04)); }
-.dex-icon-btn[aria-disabled="true"] { opacity: .45; cursor: not-allowed; }
-.dex-icon-btn[aria-disabled="true"]:hover { color: #cdd7e3; background: rgba(255,255,255,.04); box-shadow: inset 0 0 0 1px rgba(255,255,255,.08); }
-
 @media (prefers-reduced-motion: reduce) {
   .dex-sweep, .dex-blip, .dex-rise, .dex-skel, .dex-dialog[open], .dex-readout, .dex-bob,
   .dex-show-in { animation: none !important; }

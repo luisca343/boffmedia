@@ -1,5 +1,7 @@
 import * as React from "react"
 import { cn } from "@/lib/utils"
+import { SR_FOCUS_RING } from "@/components/smartrotom/ui/focus"
+import { COVERAGE, JOBS, jobAnchor, type JobId } from "./showcase-data"
 
 // Shared class fragments + specimen wrappers for the SmartRotom showcase.
 // Mirrors the Boffmedia showcase's `showcase-shared.tsx`.
@@ -19,8 +21,10 @@ export const HEAD4 = "font-display font-bold uppercase tracking-[0.02em] leading
 
 export const GRP_KEY = "sr-sc-chapter"
 export const norm = (s: string) => s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "")
-export const sideLink =
-  "block font-mono text-[0.75rem] font-semibold leading-none uppercase tracking-[0.1em] no-underline py-[0.625rem] px-[0.875rem] border-l-[3px] border-solid transition-[color,border-color,background] duration-[140ms] cursor-pointer"
+export const sideLink = cn(
+  "block font-mono text-[0.75rem] font-semibold leading-none uppercase tracking-[0.1em] no-underline py-[0.625rem] px-[0.875rem] border-l-[3px] border-solid transition-[color,border-color,background] duration-[140ms] cursor-pointer",
+  SR_FOCUS_RING,
+)
 
 // ── scope roots ─────────────────────────────────────────────────────────────
 // Each app's tokens only resolve inside its scope root, so a specimen rendered
@@ -138,6 +142,7 @@ export function Sample({
   title,
   code,
   note,
+  job,
   app = "sr",
   theme,
   media,
@@ -152,6 +157,11 @@ export function Sample({
   title: React.ReactNode
   code?: React.ReactNode
   note?: React.ReactNode
+  /**
+   * The canonical job this specimen answers (see JOBS). Sets the anchor id
+   * `${app}-j-${job}` the matrix and the URL (`?s=`) link to, and the scroll margin.
+   */
+  job?: JobId
   /** Which design system the specimen belongs to — sets its scope root. */
   app?: AppKey
   /** Rooker takes three canvases here, not two — see `Scope`. */
@@ -195,10 +205,10 @@ export function Sample({
   )
 
   return (
-    <div className="border border-solid border-sr-line bg-sr-panel mb-[1.375rem]">
-      <div className="flex items-center gap-3 py-[0.625rem] px-4 border-b border-solid border-sr-line bg-sr-panel-2">
-        <h4 className={cn(HEAD4, "text-[0.875rem]/[1.05] tracking-[0.08em] text-sr-txt")}>{title}</h4>
-        {code && <code className="ml-auto font-mono text-[0.6875rem] font-medium leading-none text-sr-txt-dim">{code}</code>}
+    <div id={job ? jobAnchor(app, job) : undefined} className="border border-solid border-sr-line bg-sr-panel mb-[1.375rem] scroll-mt-6">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 py-[0.625rem] px-4 border-b border-solid border-sr-line bg-sr-panel-2">
+        <h4 tabIndex={-1} className={cn(HEAD4, SR_FOCUS_RING, "text-[0.875rem]/[1.05] tracking-[0.08em] text-sr-txt")}>{title}</h4>
+        {code && <code className="ml-auto min-w-0 font-mono text-[0.6875rem] font-medium leading-[1.4] text-sr-txt-dim [overflow-wrap:anywhere]">{code}</code>}
       </div>
       {/*
         An app's canvas is INSET as a framed stage rather than painted across the whole
@@ -231,9 +241,9 @@ export function Section({
   children: React.ReactNode
 }) {
   return (
-    <section id={id} className="mb-[4.625rem] scroll-mt-[120px]">
+    <section id={id} className="mb-[4.625rem] scroll-mt-6">
       <Kicker>{kicker}</Kicker>
-      <h2 className={cn(DISPLAY, "text-sr-txt text-[clamp(1.875rem,8vw,2.625rem)]/[0.92] mt-[0.625rem] mb-2")}>{title}</h2>
+      <h2 tabIndex={-1} className={cn(DISPLAY, SR_FOCUS_RING, "text-sr-txt text-[clamp(1.875rem,8vw,2.625rem)]/[0.92] mt-[0.625rem] mb-2")}>{title}</h2>
       {lead && (
         <p className="text-sr-txt-muted max-w-[66ch] mb-7 text-[0.9375rem] [&_code]:font-mono [&_code]:text-[0.8125rem] [&_code]:text-sr-accent">
           {lead}
@@ -244,12 +254,32 @@ export function Section({
   )
 }
 
+/**
+ * A job the app's kit has no component for: the same frame as a Sample, one line saying
+ * why. The reason is read from COVERAGE, so the matrix and this frame can never disagree.
+ */
+export function JobGap({ app, job }: { app: AppKey; job: JobId }) {
+  const cov = COVERAGE[app][job]
+  const reason = typeof cov === "string" ? cov : "sin motivo registrado"
+  const label = JOBS.find((j) => j.id === job)?.label ?? job
+  return (
+    <div id={jobAnchor(app, job)} className="border border-solid border-sr-line bg-sr-panel mb-[1.375rem] scroll-mt-6">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 py-[0.625rem] px-4 bg-sr-panel-2">
+        <h4 tabIndex={-1} className={cn(HEAD4, SR_FOCUS_RING, "text-[0.875rem]/[1.05] tracking-[0.08em] text-sr-txt")}>{label}</h4>
+      </div>
+      <p className="font-body text-[0.8125rem] leading-[1.6] text-sr-txt-muted py-3 px-4 border-t border-dashed border-sr-line">
+        Sin componente propio: {reason}
+      </p>
+    </div>
+  )
+}
+
 // The chrome has no `Kicker` primitive of its own (only Button/Badge/Panel), so the
 // showcase owns this one rather than reaching across to Boffmedia's.
 export function Kicker({ children }: { children: React.ReactNode }) {
   return (
     <span className="inline-flex items-center gap-2 font-mono text-[0.6875rem] font-semibold uppercase leading-none tracking-[0.16em] text-sr-accent">
-      <i className="h-[0.4375rem] w-[0.4375rem] rotate-45 bg-sr-accent" />
+      <i aria-hidden className="h-[0.4375rem] w-[0.4375rem] rotate-45 bg-sr-accent" />
       {children}
     </span>
   )
@@ -262,7 +292,7 @@ export function Swatches({ tokens }: { tokens: readonly (readonly [string, strin
       {tokens.map(([cls, name]) => (
         <div key={cls + name} className="border border-solid border-sr-line">
           <i className={cn("block h-16", cls)} />
-          <div className="bg-sr-panel-2 px-[0.6875rem] py-[0.5625rem] font-mono text-[0.625rem] font-medium leading-[1.5] text-sr-txt-muted">
+          <div className="bg-sr-panel-2 px-[0.6875rem] py-[0.5625rem] font-mono text-[0.6875rem] font-medium leading-[1.5] text-sr-txt-muted">
             <b className="block font-semibold text-sr-txt">{name}</b>
             {cls}
           </div>

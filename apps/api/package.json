@@ -32,6 +32,7 @@
     "test:e2e": "cross-env NODE_OPTIONS=--max-old-space-size=2048 jest --config ./test/jest-e2e.json --maxWorkers=1",
     "seed:system": "ts-node -r tsconfig-paths/register src/seed/system.ts",
     "seed:dev": "ts-node -r tsconfig-paths/register src/seed/dev.ts",
+    "seed:furret-preview": "ts-node -r tsconfig-paths/register src/seed/furret-preview.ts",
     "seed:house-accounts": "ts-node -r tsconfig-paths/register src/seed/house-accounts.ts",
     "seed:sql": "ts-node -r tsconfig-paths/register src/seed/generate-sql.ts",
     "check:seed-sql": "ts-node -r tsconfig-paths/register src/seed/generate-sql.ts --check",

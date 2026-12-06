@@ -63,7 +63,7 @@ export function LootInfoModal({ open, onClose, box }: LootInfoModalProps) {
       <ol className="mb-5 flex flex-col gap-2.5">
         {(["steps.getBoxes", "steps.chooseBox", "steps.openBox", "steps.itemCollection"] as const).map((key, i) => (
           <li key={key} className="flex items-start gap-2.5">
-            <span className="mt-0.5 grid h-[1.375rem] w-[1.375rem] shrink-0 place-items-center rounded-md border border-ar-cyan/40 bg-ar-cyan/[.12] font-ar-display text-[0.5625rem] text-ar-cyan">
+            <span className="mt-0.5 grid h-[1.375rem] w-[1.375rem] shrink-0 place-items-center rounded-md border border-ar-cyan/40 bg-ar-cyan/[.12] font-ar-display text-[0.6875rem] text-ar-cyan">
               {i + 1}
             </span>
             <span className="text-ar-ink-dim">{t(`loot.${key}`)}</span>
@@ -86,12 +86,12 @@ export function LootInfoModal({ open, onClose, box }: LootInfoModalProps) {
             >
               <div className="mb-2.5 flex items-center justify-between border-b border-white/[.08] pb-2">
                 <span
-                  className="font-ar-display text-[0.625rem] uppercase tracking-[0.12em]"
+                  className="font-ar-display text-[0.6875rem] uppercase tracking-[0.12em]"
                   style={{ color: skin.fg }}
                 >
                   {t(skin.nameKey)}
                 </span>
-                <Tag tone="ghost" size="sm">
+                <Tag variant="neutral" size="sm">
                   {group.pct.toFixed(2)}%
                 </Tag>
               </div>

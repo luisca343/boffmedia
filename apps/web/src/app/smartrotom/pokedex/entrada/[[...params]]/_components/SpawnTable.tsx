@@ -78,7 +78,7 @@ export function SpawnTable({ spawns }: { spawns: SpawnInfo[] }) {
 
             <div className="flex flex-col items-end gap-0.5 text-right">
               <span
-                className="rounded px-1.5 py-0.5 font-pk-mono text-[0.625rem] font-semibold uppercase tracking-[0.08em]"
+                className="rounded px-1.5 py-0.5 font-pk-mono text-[0.6875rem] font-semibold uppercase tracking-[0.08em]"
                 style={{ color: meta.fg, boxShadow: `inset 0 0 0 1px color-mix(in oklab, ${meta.fg} 45%, transparent)` }}
               >
                 {t(meta.labelKey)}

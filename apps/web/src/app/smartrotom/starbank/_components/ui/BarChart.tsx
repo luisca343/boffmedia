@@ -26,7 +26,7 @@ export function BarChart({ data, height = 220 }: { data: Bar[]; height?: number 
     <div ref={ref} className="relative w-full" style={{ height }}>
       <svg viewBox={`0 0 ${w} ${height}`} preserveAspectRatio="none" className="h-full w-full overflow-visible">
         <g>{ticks.map((t, i) => <line key={i} x1={padX} x2={w - 12} y1={t.y} y2={t.y} className="stroke-sb-border" strokeDasharray="2 4" />)}</g>
-        <g>{ticks.map((t, i) => <text key={i} x={padX - 8} y={t.y + 3} textAnchor="end" fontSize="10" className="fill-sb-fg-muted tabular-nums">{Math.round(t.v / 1000)}k</text>)}</g>
+        <g>{ticks.map((t, i) => <text key={i} x={padX - 8} y={t.y + 3} textAnchor="end" fontSize="11" className="fill-sb-fg-muted tabular-nums">{Math.round(t.v / 1000)}k</text>)}</g>
         {data.map((d, i) => {
           const x0 = padX + groupW * i + groupW / 2;
           const iH = (d.income / max) * innerH;

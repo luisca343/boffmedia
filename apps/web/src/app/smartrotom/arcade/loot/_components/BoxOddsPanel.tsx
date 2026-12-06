@@ -28,7 +28,7 @@ export function BoxOddsPanel({ box, owned, opening, onOpen, onShowInfo }: BoxOdd
 
   return (
     <Panel tone="void">
-      <div className="mb-3.5 font-ar-display text-[0.5625rem] uppercase tracking-[0.18em] text-ar-cyan">
+      <div className="mb-3.5 font-ar-display text-[0.6875rem] uppercase tracking-[0.18em] text-ar-cyan">
         {t("loot.probabilities")}
       </div>
 
@@ -39,7 +39,7 @@ export function BoxOddsPanel({ box, owned, opening, onOpen, onShowInfo }: BoxOdd
             <div key={o.rarity}>
               <div className="mb-1 flex items-center justify-between">
                 <span
-                  className="font-ar-display text-[0.5625rem] uppercase tracking-[0.12em]"
+                  className="font-ar-display text-[0.6875rem] uppercase tracking-[0.12em]"
                   style={{ color: skin.fg }}
                 >
                   {t(skin.nameKey)}
@@ -90,7 +90,7 @@ export function BoxOddsPanel({ box, owned, opening, onOpen, onShowInfo }: BoxOdd
 
       <div className="mt-3.5">
         <Button
-          variant="primary"
+          variant="accent"
           size="lg"
           full
           icon={<Icon.Box s={14} />}
@@ -102,7 +102,7 @@ export function BoxOddsPanel({ box, owned, opening, onOpen, onShowInfo }: BoxOdd
       </div>
 
       <Button
-        variant="ghost"
+        variant="neutral"
         size="sm"
         full
         className="mt-2.5"

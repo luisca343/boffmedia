@@ -3,7 +3,7 @@
 import { useCallback, type MouseEvent } from "react";
 import { useTranslations } from "next-intl";
 import type { NoteFolder, NoteTag } from "@boffmedia/shared";
-import { Icon, Kbd } from "./ui";
+import { Button, Icon, IconButton, Kbd } from "./ui";
 import { NotePane, type PaneHandlers } from "./NotePane";
 import { ContextPanel } from "./ContextPanel";
 import type { NoteVM } from "../_types";
@@ -68,25 +68,15 @@ export function EditorColumn(props: EditorColumnProps) {
             {t("editor.welcomeDesc")} <Kbd>⌘K</Kbd> {t("editor.welcomeSearch")}
           </p>
           <div className="flex flex-wrap justify-center gap-2.5">
-            <button
-              onClick={props.onNew}
-              disabled={props.newBusy}
-              className="inline-flex h-9 items-center gap-2 rounded-nt-md bg-gradient-to-b from-nt-500 to-nt-600 px-3.5 text-[0.84375rem] font-[550] text-white hover:brightness-[1.06]"
-            >
+            <Button variant="accent" size="md" onClick={props.onNew} loading={props.newBusy}>
               <Icon name="plus" size={15} /> {t("sidebar.newNote")}
-            </button>
-            <button
-              onClick={props.onOpenTemplates}
-              className="inline-flex h-9 items-center gap-2 rounded-nt-md border border-nt-border bg-nt-hover px-3.5 text-[0.84375rem] font-[550] text-nt-fg-muted hover:bg-nt-hover-strong hover:text-nt-fg"
-            >
+            </Button>
+            <Button variant="neutral" size="md" onClick={props.onOpenTemplates}>
               <Icon name="layers" size={15} /> {t("editor.fromTemplate")}
-            </button>
-            <button
-              onClick={props.onOpenGraph}
-              className="inline-flex h-9 items-center gap-2 rounded-nt-md border border-nt-border bg-nt-hover px-3.5 text-[0.84375rem] font-[550] text-nt-fg-muted hover:bg-nt-hover-strong hover:text-nt-fg"
-            >
+            </Button>
+            <Button variant="neutral" size="md" onClick={props.onOpenGraph}>
               <Icon name="network" size={15} /> {t("editor.graph")}
-            </button>
+            </Button>
           </div>
         </div>
       </div>
@@ -111,36 +101,41 @@ export function EditorColumn(props: EditorColumnProps) {
         {tabs.map((n) => (
           <div
             key={n.id}
-            role="tab"
-            aria-selected={activeTab === n.id}
-            onClick={() => props.onSelectTab(n.id)}
-            onAuxClick={(e) => e.button === 1 && props.onCloseTab(n.id)}
-            className={`relative flex min-w-[8.125rem] max-w-[13.75rem] cursor-pointer items-center gap-2 border-r border-nt-border pl-3.5 pr-2.5 text-[0.8125rem] transition-colors ${
+            role="presentation"
+            className={`relative flex min-w-[8.125rem] max-w-[13.75rem] items-center border-r border-nt-border text-[0.8125rem] transition-colors ${
               activeTab === n.id
                 ? "bg-nt-bg-1 text-nt-fg before:absolute before:inset-x-0 before:top-0 before:h-0.5 before:bg-nt-accent"
                 : "text-nt-fg-muted hover:bg-nt-hover"
             }`}
           >
-            <span className="flex-1 truncate">{n.title || t("list.untitled")}</span>
-            <span
-              className="grid h-[1.125rem] w-[1.125rem] flex-none place-items-center rounded text-nt-fg-subtle hover:bg-nt-hover-strong hover:text-nt-fg"
-              onClick={(e) => {
-                e.stopPropagation();
-                props.onCloseTab(n.id);
-              }}
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === n.id}
+              onClick={() => props.onSelectTab(n.id)}
+              onAuxClick={(e) => e.button === 1 && props.onCloseTab(n.id)}
+              className="h-full min-w-0 flex-1 truncate pl-3.5 pr-1 text-left"
+            >
+              {n.title || t("list.untitled")}
+            </button>
+            <button
+              type="button"
+              aria-label={t("editor.closeTab", { title: n.title || t("list.untitled") })}
+              className="mr-1.5 grid size-6 flex-none place-items-center rounded text-nt-fg-subtle hover:bg-nt-hover-strong hover:text-nt-fg"
+              onClick={() => props.onCloseTab(n.id)}
             >
               <Icon name="x" size={13} />
-            </span>
+            </button>
           </div>
         ))}
-        <button
-          className="grid w-9 flex-none place-items-center text-nt-fg-subtle hover:bg-nt-hover hover:text-nt-fg"
+        <IconButton
+          className="mx-1 self-center"
           onClick={props.onNewTab}
           disabled={props.newBusy}
           aria-label={t("editor.newTab")}
         >
           <Icon name="plus" size={16} />
-        </button>
+        </IconButton>
       </div>
 
       <div className="flex min-h-0 flex-1">

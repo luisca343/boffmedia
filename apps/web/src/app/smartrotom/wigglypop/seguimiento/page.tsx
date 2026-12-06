@@ -62,12 +62,13 @@ export default function WatchlistPage() {
             title={t("seguimiento.emptyTitle")}
             body={t("seguimiento.emptyBody")}
           >
-            <Button variant="primary" onClick={() => router.push("/smartrotom/wigglypop")}>
+            <Button variant="accent" onClick={() => router.push("/smartrotom/wigglypop")}>
               {t("common.exploreMarket")}
             </Button>
           </EmptyState>
         ) : (
-          <Table>
+          <div className="wp-noscroll overflow-x-auto">
+<Table>
             <thead>
               <tr>
                 <TH>{t("seguimiento.colPokemon")}</TH>
@@ -101,7 +102,7 @@ export default function WatchlistPage() {
                         )}
                         <div>
                           <div className="font-bold text-wp-fg">
-                            {mon?.shiny && <span className="text-wp-teal">✦ </span>}
+                            {mon?.shiny && <span className="text-wp-teal-ink">✦ </span>}
                             {L.title}
                           </div>
                           {mon && (
@@ -123,12 +124,12 @@ export default function WatchlistPage() {
                     </TD>
                     <TD className="text-wp-fg-muted">{L.seller.username}</TD>
                     <TD>
-                      <span className="wp-num text-wp-teal">₽{fmt(L.value)}</span>
+                      <span className="wp-num text-wp-teal-ink">₽{fmt(L.value)}</span>
                     </TD>
                     <TD className="text-right">
                       <Price amount={price} size={14} />
                       {under && (
-                        <div className="font-wp text-[0.65625rem] font-bold text-wp-green">
+                        <div className="font-wp text-[0.6875rem] font-bold text-wp-green-ink">
                           {t("seguimiento.belowValuationPct", { pct: Math.round((1 - price / L.value) * 100) })}
                         </div>
                       )}
@@ -152,6 +153,7 @@ export default function WatchlistPage() {
               })}
             </tbody>
           </Table>
+</div>
         )}
       </div>
     </div>

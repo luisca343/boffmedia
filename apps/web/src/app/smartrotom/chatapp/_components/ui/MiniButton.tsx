@@ -1,5 +1,6 @@
 import type { ButtonHTMLAttributes, ReactNode } from "react";
 import { cn } from "@/lib/utils";
+import { Button } from "./Button";
 
 type Props = {
   accent?: boolean;
@@ -8,22 +9,13 @@ type Props = {
   children: ReactNode;
 } & Omit<ButtonHTMLAttributes<HTMLButtonElement>, "children">;
 
-/** Compact card action button (waypoint/document/media/info panels). */
-export function MiniButton({ accent, grow = true, className, type = "button", children, ...rest }: Props) {
+/**
+ * Thin wrapper kept for compatibility: a `Button size="sm"`. New code uses Button directly.
+ */
+export function MiniButton({ accent, grow = true, className, children, ...rest }: Props) {
   return (
-    <button
-      type={type}
-      className={cn(
-        "flex items-center justify-center gap-1.5 rounded-ca-md p-2 text-[0.78125rem] font-semibold transition-colors duration-[120ms]",
-        grow && "flex-1",
-        accent
-          ? "bg-ca-accent text-ca-on-accent hover:brightness-[1.06]"
-          : "bg-ca-500/[.14] text-ca-100 hover:bg-ca-500/[.24]",
-        className,
-      )}
-      {...rest}
-    >
+    <Button size="sm" variant={accent ? "accent" : "neutral"} className={cn("gap-1.5", grow && "flex-1", className)} {...rest}>
       {children}
-    </button>
+    </Button>
   );
 }

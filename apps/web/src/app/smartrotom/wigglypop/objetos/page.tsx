@@ -64,8 +64,8 @@ export default function ItemsPage() {
             <b className="wp-num text-wp-fg-muted">{shown.length}</b> {t("objetos.itemsCountSuffix")}
           </span>
           <Button
-            variant="primary"
-            className="px-3.5 py-2 text-[0.8125rem]"
+            variant="accent"
+            size="sm"
             onClick={() => router.push("/smartrotom/wigglypop/vender")}
           >
             <Icon name="plus" size={15} />
@@ -96,7 +96,7 @@ export default function ItemsPage() {
             title={t("objetos.emptyTitle")}
             body={t("objetos.emptyBody")}
           >
-            <Button variant="primary" onClick={() => router.push("/smartrotom/wigglypop/vender")}>
+            <Button variant="accent" onClick={() => router.push("/smartrotom/wigglypop/vender")}>
               <Icon name="plus" size={15} />
               {t("objetos.sellItemButton")}
             </Button>
@@ -126,7 +126,7 @@ export default function ItemsPage() {
                     <div className="font-wp-display text-base font-semibold leading-tight text-wp-fg">
                       {it.name}
                     </div>
-                    <Chip className="self-start text-[0.65625rem]">{it.category}</Chip>
+                    <Chip className="self-start text-[0.6875rem]">{it.category}</Chip>
 
                     <div className="mt-1 flex items-center justify-between">
                       <Price amount={it.unitPrice} size={17} />
@@ -142,16 +142,16 @@ export default function ItemsPage() {
                       {/* The server rejects buying your own listing, so don't offer
                           the button and then 400 — mark it as yours instead. */}
                       {uuid && L.seller.uuid === uuid ? (
-                        <Chip className="text-[0.65625rem]">
+                        <Chip className="text-[0.6875rem]">
                           <Icon name="tag" size={11} />
                           {t("common.yourListing")}
                         </Chip>
                       ) : (
                         <div className="flex gap-1.5">
-                          <Button
+                          <Button variant="neutral"
                             iconOnly
                             aria-label={t("common.addToCartAria")}
-                            className="h-[1.875rem] w-[1.875rem] p-0"
+                            size="sm"
                             onClick={() => {
                               addToCart(L)
                               toast(t("toast.addedToCart"), "success")
@@ -160,8 +160,8 @@ export default function ItemsPage() {
                             <Icon name="cart" size={14} />
                           </Button>
                           <Button
-                            variant="primary"
-                            className="px-3 py-1.5 text-xs"
+                            variant="accent"
+                            size="sm"
                             onClick={() => setBuying(L)}
                           >
                             {t("objetos.buyButton")}

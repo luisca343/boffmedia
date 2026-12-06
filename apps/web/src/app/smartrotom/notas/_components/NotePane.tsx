@@ -88,16 +88,12 @@ export function NotePane(props: NotePaneProps) {
       className="flex min-w-0 flex-1 flex-col border-r border-nt-border last:border-r-0"
       onMouseDown={props.onFocusPane}
     >
-      <div className="border-b border-nt-border bg-nt-bg-1 px-6 pb-3 pt-3.5">
+      <div className="border-b border-nt-border bg-nt-bg-1 px-6 pb-3 pt-3.5 max-sm:px-3">
         <div className="flex items-center gap-2.5">
           {props.mobileBack && (
-            <button
-              className="inline-flex md:hidden"
-              onClick={props.mobileBack}
-              aria-label={t("common.back")}
-            >
-              <Icon name="chevron-left" size={18} className="text-nt-fg-muted" />
-            </button>
+            <IconButton className="md:hidden" onClick={props.mobileBack} aria-label={t("common.back")}>
+              <Icon name="chevron-left" size={18} />
+            </IconButton>
           )}
           <div className="flex min-w-0 flex-1 items-center gap-1.5 overflow-hidden whitespace-nowrap text-[0.75rem] text-nt-fg-subtle">
             <Icon
@@ -115,14 +111,14 @@ export function NotePane(props: NotePaneProps) {
           >
             <span
               className={`h-[0.4375rem] w-[0.4375rem] rounded-full ${
-                saveState === "saving" ? "animate-pulse bg-nt-c-warning" : "bg-nt-c-success"
+                saveState === "saving" ? "animate-pulse bg-nt-warn" : "bg-nt-ok"
               }`}
             />
             {saveState === "saving" ? t("editor.saving") : t("editor.saved")}
           </div>
           <div className="flex flex-none items-center gap-0.5">
             <Tooltip label={note.pinned ? t("common.unpin") : t("common.pin")}>
-              <IconButton active={!!note.pinned} onClick={() => props.onTogglePin(note)} aria-label={t("common.pin")}>
+              <IconButton active={!!note.pinned} aria-pressed={!!note.pinned} onClick={() => props.onTogglePin(note)} aria-label={t("common.pin")}>
                 <Icon name="pin" size={16} />
               </IconButton>
             </Tooltip>
@@ -185,7 +181,7 @@ export function NotePane(props: NotePaneProps) {
             />
           ))}
           <button
-            className="inline-flex items-center gap-1 rounded-full border border-dashed border-nt-border-2 px-2 py-0.5 text-[0.6875rem] text-nt-fg-subtle hover:border-nt-fg-subtle hover:text-nt-fg-muted"
+            className="inline-flex min-h-6 items-center gap-1 rounded-full border border-dashed border-nt-border-2 px-2 py-0.5 text-[0.6875rem] text-nt-fg-subtle hover:border-nt-fg-subtle hover:text-nt-fg-muted"
             onClick={(e) => props.onAddTag(note, e)}
           >
             <Icon name="plus" size={11} /> {t("editor.addTag")}

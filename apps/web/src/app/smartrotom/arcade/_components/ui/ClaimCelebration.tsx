@@ -1,11 +1,13 @@
 "use client"
 
-import { useEffect, type ReactNode } from "react"
+import type { CSSProperties, ReactNode } from "react"
 import { useTranslations } from "next-intl"
 import { useCountUp, prefersReducedMotion } from "../../_hooks/useCountUp"
 import { useFormat } from "@boffmedia/ui/useFormat"
 import { raritySkin, type ArRarity } from "../../_utils/rarity"
+import { ModalShell } from "@/components/smartrotom/behavior/ModalShell"
 import { Corners } from "./Corners"
+import { AR_SCOPE } from "./Modal"
 
 export interface ArCelebrationReward {
   name: string
@@ -24,9 +26,10 @@ export interface ClaimCelebrationProps {
 const PARTICLE_COUNT = 16
 
 /**
- * The reward "moment" — the payoff every claim funnels into. Renders in place
- * (not a portal) so it keeps the `.ar-app` scope and its tokens resolve; the
- * fixed overlay covers the viewport regardless.
+ * The reward "moment" — the payoff every claim funnels into. A skin over the shared
+ * `ModalShell`: portal, Escape, scrim dismiss, scroll lock, focus trap/restore and
+ * dialog semantics come from there, and the `.ar-app` scope is re-applied on the
+ * portal so the tokens resolve.
  */
 export function ClaimCelebration({ reward, onClose }: ClaimCelebrationProps) {
   const t = useTranslations("arcade")
@@ -34,31 +37,21 @@ export function ClaimCelebration({ reward, onClose }: ClaimCelebrationProps) {
   const display = useCountUp(reward?.amount ?? 0, 900)
   const { number } = useFormat()
 
-  useEffect(() => {
-    if (!reward) return
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose()
-    }
-    window.addEventListener("keydown", onKey)
-    return () => window.removeEventListener("keydown", onKey)
-  }, [reward, onClose])
-
   if (!reward) return null
 
   const skin = raritySkin(reward.rarity)
   const particles = reduce ? [] : Array.from({ length: PARTICLE_COUNT }, (_, i) => i)
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-label={t("celebration.ariaLabel", { name: reward.name })}
-      onClick={onClose}
-      className="fixed inset-0 z-[9999] grid cursor-pointer place-items-center bg-[rgb(4_2_14/.78)] backdrop-blur-lg"
+    <ModalShell
+      onClose={onClose}
+      label={t("celebration.ariaLabel", { name: reward.name })}
+      scope={AR_SCOPE}
+      scrimClassName="z-[9999] grid place-items-center bg-[rgb(4_2_14/.78)] backdrop-blur-lg"
+      className="w-[21.25rem] max-w-[88vw] rounded-[18px] outline-none motion-reduce:animate-none animate-ar-pop"
     >
       <div
-        onClick={(e) => e.stopPropagation()}
-        className="ar-scanlines relative w-[21.25rem] max-w-[88vw] cursor-default overflow-hidden rounded-[18px] px-7 pb-[1.625rem] pt-[2.125rem] text-center motion-reduce:animate-none animate-ar-pop"
+        className="ar-scanlines relative overflow-hidden rounded-[18px] px-7 pb-[1.625rem] pt-[2.125rem] text-center"
         style={{
           background: `linear-gradient(180deg, ${skin.bg}, rgba(8,4,28,0.96))`,
           border: `1.5px solid ${skin.fg}`,
@@ -84,11 +77,11 @@ export function ClaimCelebration({ reward, onClose }: ClaimCelebrationProps) {
               className="pointer-events-none absolute left-1/2 top-[42%] h-[0.4375rem] w-[0.4375rem] rounded-sm animate-ar-particle"
               style={
                 {
-                  background: i % 3 === 0 ? "#ffb845" : i % 3 === 1 ? skin.fg : "#00e5ff",
+                  background: i % 3 === 0 ? "rgb(var(--ar-amber))" : i % 3 === 1 ? skin.fg : "rgb(var(--ar-cyan))",
                   "--ar-dx": `${Math.cos(angle) * distance}px`,
                   "--ar-dy": `${Math.sin(angle) * distance}px`,
                   animationDelay: `${(i % 5) * 0.04}s`,
-                } as React.CSSProperties
+                } as CSSProperties
               }
             />
           )
@@ -126,13 +119,12 @@ export function ClaimCelebration({ reward, onClose }: ClaimCelebrationProps) {
         <button
           type="button"
           onClick={onClose}
-          autoFocus
-          className="ar-lift mt-[1.375rem] w-full rounded-[10px] border border-white/[.18] p-3 font-ar text-xs font-extrabold uppercase tracking-[0.08em] text-[#0a0420]"
+          className="ar-lift mt-[1.375rem] w-full rounded-[10px] border border-white/[.18] p-3 font-ar text-xs font-extrabold uppercase tracking-[0.08em] text-ar-on-accent"
           style={{ background: `linear-gradient(180deg, ${skin.fg}, ${skin.bd})` }}
         >
           {t("celebration.great")}
         </button>
       </div>
-    </div>
+    </ModalShell>
   )
 }

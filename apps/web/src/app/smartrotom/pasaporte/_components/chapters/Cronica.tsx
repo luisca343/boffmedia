@@ -48,13 +48,13 @@ export function Cronica({ milestones, loading }: { milestones: Milestone[]; load
           return (
             <li
               key={milestone.id}
-              className="relative grid grid-cols-[3.125rem_2rem_1fr] items-stretch gap-[0.5625rem] py-1"
+              className="relative grid grid-cols-[3.25rem_2rem_minmax(0,1fr)] items-stretch gap-[0.5625rem] py-1"
             >
               <div className="pt-[0.3125rem] text-right">
                 <b className="ps-num block font-ps-ceremony text-[0.875rem] leading-none text-ps-ink">
                   {date.day} {date.month}
                 </b>
-                <span className="ps-num font-ps-mono text-[0.5625rem] text-ps-ink-faint">{date.year}</span>
+                <span className="ps-num font-ps-mono text-[0.6875rem] text-ps-ink-faint">{date.year}</span>
               </div>
 
               <div className="relative flex justify-center">
@@ -102,7 +102,7 @@ export function Cronica({ milestones, loading }: { milestones: Milestone[]; load
                   {milestone.title}
                 </div>
                 {milestone.desc && (
-                  <p className="mt-0.5 line-clamp-2 text-[0.65625rem] leading-[1.35] text-ps-ink-soft">
+                  <p className="mt-0.5 line-clamp-2 text-[0.6875rem] leading-[1.35] text-ps-ink-soft">
                     {milestone.desc}
                   </p>
                 )}

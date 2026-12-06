@@ -9,8 +9,9 @@ import type { PokemonFilter, Sort, SortField } from "../_types/pc.types"
 import { ALL_TYPES } from "../_utils/constants"
 import { filterMons } from "../_utils/filters"
 import { allTags } from "../_utils/marks"
+import { TONE_ACTIVE, TONE_TEXT, type Tone } from "../_utils/tones"
 import { typeColor } from "../_utils/typeColors"
-import { Button, Icon, Input, Modal, Select, TypeBadge, type IconName } from "./ui"
+import { Button, GenderIcon, Icon, Input, Modal, Select, TypeBadge, type IconName } from "./ui"
 
 function Section({
   icon,
@@ -29,7 +30,9 @@ function Section({
         <Icon name={icon} size={15} className="text-pc-accent" />
         <h3 className="text-[0.8125rem] font-bold">{title}</h3>
         {!!badge && (
-          <span className="rounded-pc-pill bg-pc-accent px-2 py-px text-[0.71875rem] font-semibold text-white">{badge}</span>
+          <span className="rounded-pc-pill bg-gradient-to-b from-pc-accent-deep to-pc-accent-deep-2 px-2 py-px text-[0.71875rem] font-semibold text-white">
+            {badge}
+          </span>
         )}
       </div>
       {children}
@@ -40,25 +43,36 @@ function Section({
 /** Solid glyphs read as "on"; an outline one (a tag, a gender) would just blob. */
 const FILLABLE: ReadonlySet<string> = new Set(["heart", "sparkles", "star", "zap"])
 
-/** A state toggle. The tone is a literal `text-pc-*` class, never interpolated. */
+/** A state toggle. `tone` is a grammar tone name; `glyph` swaps the icon for a data-coloured one. */
 function Toggle({
   label,
   icon,
   tone,
+  glyph,
   on,
   onClick,
 }: {
   label: string
   icon: IconName
-  tone: string
+  tone: Tone
+  glyph?: ReactNode
   on: boolean
   onClick: () => void
 }) {
   return (
-    <Button onClick={onClick} active={on} className="justify-start">
-      <Icon name={icon} size={14} className={tone} fill={on && FILLABLE.has(icon) ? "currentColor" : "none"} />
+    <Button
+      variant="neutral"
+      onClick={onClick}
+      active={on}
+      activeClass={TONE_ACTIVE[tone]}
+      aria-pressed={on}
+      className="justify-start"
+    >
+      {glyph ?? (
+        <Icon name={icon} size={14} className={TONE_TEXT[tone]} fill={on && FILLABLE.has(icon) ? "currentColor" : "none"} />
+      )}
       <span className="flex-1 text-left">{label}</span>
-      {on && <Icon name="check" size={14} className="text-pc-accent" />}
+      {on && <Icon name="check" size={14} />}
     </Button>
   )
 }
@@ -145,7 +159,7 @@ export function FilterPanel({ onClose }: FilterPanelProps) {
       title={t("filters.title")}
       subtitle={t("filters.subtitle")}
       icon="sliders"
-      tone="text-pc-violet"
+      tone={TONE_TEXT.info}
       width={560}
       footer={
         <>
@@ -161,7 +175,7 @@ export function FilterPanel({ onClose }: FilterPanelProps) {
           <div className="flex-1 text-right text-[0.78125rem] text-pc-fg-muted">
             <b className="text-pc-accent">{count}</b> {t("filters.matchCount", { count })}
           </div>
-          <Button variant="primary" onClick={apply}>
+          <Button variant="accent" onClick={apply}>
             <Icon name="check" size={15} />
             {t("common.apply")}
           </Button>
@@ -171,7 +185,7 @@ export function FilterPanel({ onClose }: FilterPanelProps) {
       <div className="p-[1.125rem]">
         <Section icon="search" title={t("filters.searchAndSort")}>
           <div className="relative mb-2.5">
-            <Icon name="search" size={15} className="absolute left-[0.6875rem] top-[0.6875rem] text-pc-fg-subtle" />
+            <Icon name="search" size={15} className="absolute left-[0.6875rem] top-3 text-pc-fg-subtle" />
             <Input
               value={s}
               onChange={(e) => setS(e.target.value)}
@@ -193,7 +207,7 @@ export function FilterPanel({ onClose }: FilterPanelProps) {
                 </option>
               ))}
             </Select>
-            <Button onClick={() => setLocalSort({ ...sort, dir: sort.dir === "asc" ? "desc" : "asc" })}>
+            <Button variant="neutral" onClick={() => setLocalSort({ ...sort, dir: sort.dir === "asc" ? "desc" : "asc" })}>
               <Icon name="sort" size={14} />
               {sort.dir === "asc" ? t("filters.asc") : t("filters.desc")}
             </Button>
@@ -211,7 +225,7 @@ export function FilterPanel({ onClose }: FilterPanelProps) {
                   type="button"
                   onClick={() => toggleType(t)}
                   aria-pressed={on}
-                  className="flex justify-center rounded-[9px] px-1 py-1.5 focus-visible:outline-none"
+                  className="flex justify-center rounded-[9px] px-1 py-1.5"
                   // The type colour is data, so the lit border/wash is inline.
                   style={{
                     border: on ? `1.5px solid ${c}` : "1px solid var(--pc-line)",
@@ -256,28 +270,28 @@ export function FilterPanel({ onClose }: FilterPanelProps) {
             <Toggle
               label={t("filters.statusToggles.shiny")}
               icon="sparkles"
-              tone="text-pc-gold"
+              tone="warn"
               on={!!f.isShiny}
               onClick={() => upd({ isShiny: !f.isShiny })}
             />
             <Toggle
               label={t("filters.statusToggles.legendary")}
               icon="zap"
-              tone="text-pc-violet"
+              tone="info"
               on={!!f.isLegendary}
               onClick={() => upd({ isLegendary: !f.isLegendary })}
             />
             <Toggle
               label={t("filters.statusToggles.withItem")}
               icon="tag"
-              tone="text-pc-amber"
+              tone="warn"
               on={!!f.hasItem}
               onClick={() => upd({ hasItem: !f.hasItem })}
             />
             <Toggle
               label={t("filters.statusToggles.favorite")}
               icon="heart"
-              tone="text-pc-rose"
+              tone="bad"
               on={!!f.isFavorited}
               onClick={() => upd({ isFavorited: !f.isFavorited })}
             />
@@ -289,21 +303,23 @@ export function FilterPanel({ onClose }: FilterPanelProps) {
             <Toggle
               label={t("filters.genderOptions.male")}
               icon="mars"
-              tone="text-[#5aa9ff]"
+              tone="accent"
+              glyph={<GenderIcon gender="male" size={14} />}
               on={f.gender === "male"}
               onClick={() => upd({ gender: f.gender === "male" ? undefined : "male" })}
             />
             <Toggle
               label={t("filters.genderOptions.female")}
               icon="venus"
-              tone="text-[#ff7eb6]"
+              tone="accent"
+              glyph={<GenderIcon gender="female" size={14} />}
               on={f.gender === "female"}
               onClick={() => upd({ gender: f.gender === "female" ? undefined : "female" })}
             />
             <Toggle
               label={t("filters.genderOptions.genderless")}
               icon="neuter"
-              tone="text-pc-fg-muted"
+              tone="neutral"
               on={f.gender === "genderless"}
               onClick={() => upd({ gender: f.gender === "genderless" ? undefined : "genderless" })}
             />

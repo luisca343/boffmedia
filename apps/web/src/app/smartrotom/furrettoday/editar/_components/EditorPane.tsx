@@ -58,9 +58,9 @@ function formFrom(article: FtArticle): MetaForm {
 }
 
 function statusOf(article: FtArticle) {
-  if (article.featured) return { labelKey: "statusFeatured", tone: "pink" as const };
-  if (article.published) return { labelKey: "statusPublished", tone: "lime" as const };
-  return { labelKey: "statusDraft", tone: "yellow" as const };
+  if (article.featured) return { labelKey: "statusFeatured", variant: "accent" as const };
+  if (article.published) return { labelKey: "statusPublished", variant: "ok" as const };
+  return { labelKey: "statusDraft", variant: "warn" as const };
 }
 
 export function EditorPane({
@@ -168,9 +168,9 @@ function EditorPaneContent({
     <CardFlat className="overflow-hidden">
       <div className="border-t-ft-hair border-b border-dashed border-ft-ink bg-ft-paper-2 p-5">
         <div className="mb-2.5 flex flex-wrap items-center justify-between gap-3">
-          <Eyebrow className="text-ft-pink">{t("editor.editing", { id: article.id })}</Eyebrow>
+          <Eyebrow className="text-ft-pink-ink">{t("editor.editing", { id: article.id })}</Eyebrow>
           <div className="flex flex-wrap items-center gap-2.5">
-            <Pill tone={status.tone}>{t(`editor.${status.labelKey}`)}</Pill>
+            <Pill variant={status.variant}>{t(`editor.${status.labelKey}`)}</Pill>
             <Meta>{t("editor.updated", { date: date(article.updatedAt) })}</Meta>
             <Meta>{t("editor.readTimeLabel", { time: article.readTime })}</Meta>
             <Meta>👏 {article.claps}</Meta>
@@ -181,17 +181,17 @@ function EditorPaneContent({
           aria-label={t("editor.titleAria")}
           value={form.title}
           onChange={(e) => set("title", e.target.value)}
-          className="font-ft-display w-full border-0 bg-transparent p-0 text-[clamp(2rem,4vw,3rem)] leading-none tracking-[0.02em] text-ft-ink outline-none"
+          className="font-ft-display w-full border-0 bg-transparent p-0 text-[clamp(2rem,4vw,3rem)] leading-none tracking-[0.02em] text-ft-ink"
         />
         <input
           aria-label={t("editor.leadAria")}
           value={form.subtitle}
           onChange={(e) => set("subtitle", e.target.value)}
           placeholder={t("editor.leadPlaceholder")}
-          className="font-ft-deck mt-2.5 w-full border-0 bg-transparent p-0 text-lg italic text-ft-deck outline-none placeholder:text-ft-deck/50"
+          className="font-ft-deck mt-2.5 w-full border-0 bg-transparent p-0 text-lg italic text-ft-deck placeholder:text-ft-deck/70"
         />
 
-        <div className="mt-3.5 grid grid-cols-2 gap-2.5 md:grid-cols-4">
+        <div className="mt-3.5 grid grid-cols-2 gap-2.5 lg:grid-cols-4">
           <Field label={t("editor.authorField")}>
             <MetaInput
               value={form.author}
@@ -253,7 +253,7 @@ function EditorPaneContent({
       </div>
 
       <div className="px-5 pt-4">
-        <Eyebrow className="text-ft-pink">
+        <Eyebrow className="text-ft-pink-ink">
           {t("editor.bodyHint")}
         </Eyebrow>
       </div>
@@ -264,7 +264,7 @@ function EditorPaneContent({
           [&_.ck-editor\_\_editable]:px-9 [&_.ck-editor\_\_editable]:py-8
           [&_.ck-editor\_\_editable]:text-[1.0625rem] [&_.ck-editor\_\_editable]:leading-[1.7]
           [&_.ck-editor\_\_editable]:border-0 [&_.ck-editor\_\_editable]:shadow-none
-          [&_.ck-editor\_\_editable]:outline-none [&_.ck-editor\_\_top]:border-0
+          [&_.ck-editor\_\_editable]:outline-none focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-ft-ink [&_.ck-editor\_\_top]:border-0
           [&_.ck-editor\_\_top]:border-b [&_.ck-editor\_\_top]:border-dashed
           [&_.ck-editor\_\_top]:border-ft-ink [&_.ck-toolbar]:border-0
           [&_.ck-toolbar]:px-3 [&_.ck-toolbar]:py-2 [&_.ck.ck-toolbar]:bg-ft-paper-2"
@@ -291,7 +291,7 @@ function EditorPaneContent({
             {t("editor.preview")}
           </Link>
           <Button
-            variant={dirty ? "primary" : "ghost"}
+            variant={dirty ? "accent" : "ghost"}
             size="sm"
             onClick={handleSaveMeta}
             disabled={!dirty || saveArticle.isPending}

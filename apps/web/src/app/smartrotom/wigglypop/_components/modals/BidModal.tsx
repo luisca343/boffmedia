@@ -31,7 +31,7 @@ export function BidModal({ listing: L, onClose }: { listing: WpListing; onClose:
   const mon = listingHero(L)
 
   return (
-    <Modal onClose={onClose}>
+    <Modal label={t("modal.bid.title")} onClose={onClose}>
       <ModalHead
         title={t("modal.bid.title")}
         sub={
@@ -53,7 +53,7 @@ export function BidModal({ listing: L, onClose }: { listing: WpListing; onClose:
         </div>
 
         <div className="flex items-center gap-2">
-          <Button
+          <Button variant="neutral"
             iconOnly
             aria-label={t("modal.bid.decreaseAria")}
             disabled={amount <= min}
@@ -64,7 +64,7 @@ export function BidModal({ listing: L, onClose }: { listing: WpListing; onClose:
           <div className="wp-num flex-1 rounded-[10px] border border-wp-line/24 bg-wp-panel-2 py-2.5 text-center font-wp text-[0.9375rem] text-wp-fg">
             ₽{fmt(amount)}
           </div>
-          <Button
+          <Button variant="neutral"
             iconOnly
             aria-label={t("modal.bid.increaseAria")}
             onClick={() => setAmount((a) => a + step)}
@@ -78,8 +78,9 @@ export function BidModal({ listing: L, onClose }: { listing: WpListing; onClose:
         </div>
 
         <Button
-          variant="primary"
-          className="mt-4 w-full py-[0.8125rem]"
+          variant="accent"
+          size="lg"
+          className="mt-4 w-full"
           disabled={insufficient || placeBid.isPending}
           onClick={() =>
             placeBid.mutate({ listingId: L.id, amount }, { onSuccess: onClose })

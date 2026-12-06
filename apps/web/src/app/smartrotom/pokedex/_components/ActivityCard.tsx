@@ -86,7 +86,7 @@ export function ActivityCard({
                           {d.seen > 0 && <span className="dex-bar-seen block w-full" style={{ height: `${(d.seen / max) * 100}%` }} />}
                           {d.caught > 0 && <span className="dex-bar-caught block w-full" style={{ height: `${(d.caught / max) * 100}%` }} />}
                         </div>
-                        <span className={`text-[0.625rem] ${isToday ? "dex-day-today" : "text-pk-surface-400"}`}>{f.date(d.start, { weekday: "narrow" })}</span>
+                        <span className={`text-[0.6875rem] ${isToday ? "dex-day-today" : "text-pk-surface-400"}`}>{f.date(d.start, { weekday: "narrow" })}</span>
                       </li>
                     )
                   })}

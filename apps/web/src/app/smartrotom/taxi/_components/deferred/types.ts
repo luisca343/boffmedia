@@ -24,15 +24,21 @@ export interface TaxiEvent {
 }
 
 /**
- * Event hues are data, not theme: they live as a JS map and are applied inline.
+ * Event hues: `color` is the identity hex and is only ever a FILL (the icon tile gradient).
+ * Anything read as text uses `tag`, which resolves the per-theme `--tx-ev-*` ink on its 16%
+ * tint, so it clears 4.5:1 in both themes. `tileInk` is the glyph ink on the tile: the
+ * dark on-accent ink on every hue (white fell under 3:1 on violet, rose and pink in the light theme).
  * `labelKey` is a key id under `taxi.eventTypes` — never copy.
  */
-export const EVENT_META: Record<EventType, { labelKey: EventType; icon: IconName; color: string }> = {
-  gym: { labelKey: "gym", icon: "swords", color: "#a78bfa" },
-  market: { labelKey: "market", icon: "tag", color: "#fbbf24" },
-  raid: { labelKey: "raid", icon: "flame", color: "#fb7185" },
-  social: { labelKey: "social", icon: "partyPop", color: "#22d3ee" },
-  boss: { labelKey: "boss", icon: "skull", color: "#f472b6" },
+export const EVENT_META: Record<
+  EventType,
+  { labelKey: EventType; icon: IconName; color: string; tag: string; tileInk: string }
+> = {
+  gym: { labelKey: "gym", icon: "swords", color: "#a78bfa", tag: "bg-tx-ev-gym/[0.16] text-tx-ev-gym", tileInk: "text-tx-on-accent" },
+  market: { labelKey: "market", icon: "tag", color: "#fbbf24", tag: "bg-tx-ev-market/[0.16] text-tx-ev-market", tileInk: "text-tx-on-accent" },
+  raid: { labelKey: "raid", icon: "flame", color: "#fb7185", tag: "bg-tx-ev-raid/[0.16] text-tx-ev-raid", tileInk: "text-tx-on-accent" },
+  social: { labelKey: "social", icon: "partyPop", color: "#22d3ee", tag: "bg-tx-ev-social/[0.16] text-tx-ev-social", tileInk: "text-tx-on-accent" },
+  boss: { labelKey: "boss", icon: "skull", color: "#f472b6", tag: "bg-tx-ev-boss/[0.16] text-tx-ev-boss", tileInk: "text-tx-on-accent" },
 }
 
 export interface PartyMember {

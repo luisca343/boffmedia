@@ -1,5 +1,6 @@
 "use client";
 import * as React from "react";
+import { cn } from "@/lib/utils";
 import { useTranslations } from "next-intl";
 import useStarBank from "../_hooks/useStarBank";
 import { useTransactions } from "../_hooks/queries";
@@ -64,15 +65,15 @@ export default function Graficas() {
         actions={
           <>
             <Seg options={RANGES} value={range} onChange={setRange} />
-            <Button variant="secondary"><Ico name="download" size={14} /> {t("common.export")}</Button>
+            <Button variant="neutral"><Ico name="download" size={14} /> {t("common.export")}</Button>
           </>
         }
       />
 
       <div className="grid gap-4 md:grid-cols-3">
-        <Kpi label={t("graficas.kpi.income")} value={formatMoney(inc)} icon="arrUR" tone="pos" />
-        <Kpi label={t("graficas.kpi.expenses")} value={formatMoney(exp)} icon="arrDR" tone="neg" />
-        <Kpi label={t("graficas.kpi.avgTransaction")} value={formatMoney(Math.round(avg))} icon="chart" tone="brand" sub={t("graficas.kpi.operations", { count: filtered.length })} />
+        <Kpi label={t("graficas.kpi.income")} value={formatMoney(inc)} icon="arrUR" variant="ok" />
+        <Kpi label={t("graficas.kpi.expenses")} value={formatMoney(exp)} icon="arrDR" variant="bad" />
+        <Kpi label={t("graficas.kpi.avgTransaction")} value={formatMoney(Math.round(avg))} icon="chart" variant="accent" sub={t("graficas.kpi.operations", { count: filtered.length })} />
       </div>
 
       <div className="grid gap-4 md:grid-cols-12">
@@ -85,13 +86,13 @@ export default function Graficas() {
         <Card className="md:col-span-4">
           <SectionHead eyebrow={t("graficas.charts.largestExpense")} title={t("graficas.charts.largestExpense")} />
           <CardBody>
-            <div className="font-sb-display text-[2rem] font-semibold tabular-nums tracking-[-0.01em]">{formatMoney(largest)}</div>
+            <div className="font-sb-display text-[clamp(1.5rem,7vw,2rem)] font-semibold tabular-nums tracking-[-0.01em]">{formatMoney(largest)}</div>
             <div className="text-[0.8125rem] text-sb-fg-muted">{t("graficas.charts.largestExpenseDesc")}</div>
             <div className="h-px bg-sb-border" />
             <div className="mb-1.5 block text-[0.75rem] font-semibold uppercase tracking-[0.02em] text-sb-fg-muted">{t("graficas.charts.activity14d")}</div>
             <div className="flex h-20 w-full items-end gap-1">
               {activity.map((a, i) => (
-                <div key={i} className="flex-1 rounded" style={{ height: `${20 + (a / maxAct) * 60}%`, background: a === maxAct && a > 0 ? "#2463eb" : "#bfdbfe" }} />
+                <div key={i} className={cn("flex-1 rounded", a === maxAct && a > 0 ? "bg-sb-600" : "bg-sb-200")} style={{ height: `${20 + (a / maxAct) * 60}%` }} />
               ))}
             </div>
           </CardBody>
@@ -112,13 +113,13 @@ export default function Graficas() {
 
         <Card className="md:col-span-6">
           <SectionHead eyebrow={t("graficas.charts.byCategory")} title={t("graficas.charts.byCategory")} />
-          <CardBody className="flex-row items-center justify-between gap-7">
+          <CardBody className="flex-col items-center justify-between gap-7 md:flex-row">
             {byCat.length === 0 ? (
               <div className="w-full py-8 text-center text-[0.8125rem] text-sb-fg-muted">{t("graficas.charts.noExpenses")}</div>
             ) : (
               <>
                 <Donut data={byCat} size={200} thickness={26} />
-                <div className="flex flex-1 flex-col gap-2">
+                <div className="flex w-full flex-1 flex-col gap-2">
                   {byCat.map((c) => {
                     const pct = (c.value / catTotal) * 100;
                     return (

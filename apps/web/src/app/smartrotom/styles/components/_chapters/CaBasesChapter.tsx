@@ -12,10 +12,10 @@ function ThemePair({ children }: { children: React.ReactNode }) {
   return (
     <div className="grid w-full grid-cols-1 lg:grid-cols-2">
       {(["light", "dark"] as const).map((t) => (
-        <div key={t} className="ca-app bg-ca-panel p-[1.375rem] font-ca text-ca-50 antialiased" data-theme={t}>
-          <div className="mb-4 font-ca-mono text-[0.625rem] uppercase tracking-[0.16em] text-ca-400">
+        <div key={t} className="ca-app min-w-0 bg-ca-panel p-[1.375rem] font-ca text-ca-50 antialiased" data-theme={t}>
+          <div className="mb-4 font-ca-mono text-[0.6875rem] uppercase tracking-[0.16em] text-ca-meta">
             {t === "light" ? "Claro" : "Oscuro"}{" "}
-            <span className="text-ca-500">data-theme=&quot;{t}&quot;</span>
+            <span className="text-ca-meta">data-theme=&quot;{t}&quot;</span>
           </div>
           <div className="flex flex-wrap items-center gap-4">{children}</div>
         </div>
@@ -83,6 +83,7 @@ const STATUS = [
 const ACCENT_TOKENS = [
   ["bg-ca-accent", "Acento"],
   ["bg-ca-accent-soft", "Acento suave"],
+  ["bg-ca-accent-deep", "Acento profundo"],
   ["bg-ca-on-accent", "Sobre acento"],
   ["bg-ca-bubble-out", "Burbuja saliente"],
 ] as const
@@ -165,7 +166,7 @@ export function CaBasesChapter() {
         id="ca-acento"
         kicker="ChatApp"
         title="Acento"
-        lead="Un único acento, elegido por la persona usuaria en tiempo de ejecución. --ca-accent es un triplete RGB en el style del root .ca-app; de él salen el acento suave (para texto sobre panel) y el color de la burbuja saliente. Cambiar ocho caracteres repinta la app entera."
+        lead="Un único acento, elegido por la persona usuaria en tiempo de ejecución. --ca-accent es un triplete RGB en el style del root .ca-app; de él salen el acento suave (para texto sobre panel), el acento profundo (relleno de los botones, con etiqueta blanca ≥4,5:1 en los ocho acentos), el color del foco y la burbuja saliente. Cambiar ocho caracteres repinta la app entera."
       >
         <Sample
           app="ca"
@@ -208,11 +209,12 @@ export function CaBasesChapter() {
                 onClick={() => setAccent(hex)}
                 aria-label={`Acento ${hex}`}
                 aria-pressed={accent === hex}
-                className="h-8 w-8 rounded-full border-2 border-solid transition-transform duration-[120ms] hover:scale-110"
-                style={{ background: hex, borderColor: accent === hex ? hex : "transparent", outline: accent === hex ? "2px solid currentColor" : "none", outlineOffset: 2 }}
+                // Selection is an inset ring, so the scope-root focus outline stays a separate signal.
+                className="h-8 w-8 rounded-full transition-transform duration-[120ms] hover:scale-110 aria-pressed:shadow-[inset_0_0_0_3px_rgb(var(--ca-panel))]"
+                style={{ background: hex }}
               />
             ))}
-            <span className="ml-auto font-ca-mono text-[0.6875rem] text-ca-400">
+            <span className="ml-auto font-ca-mono text-[0.6875rem] text-ca-meta">
               --ca-accent: {triplet}
             </span>
           </div>
@@ -220,7 +222,7 @@ export function CaBasesChapter() {
           <div className="flex w-full flex-wrap gap-4">
             {(["light", "dark"] as const).map((t) => (
               <AccentRoot key={t} theme={t} triplet={triplet}>
-                <div className="mb-3 font-ca-mono text-[0.625rem] uppercase tracking-[0.16em] text-ca-400">
+                <div className="mb-3 font-ca-mono text-[0.6875rem] uppercase tracking-[0.16em] text-ca-meta">
                   {t === "light" ? "Claro" : "Oscuro"}
                 </div>
                 <div className="mb-3 flex flex-col gap-1.5">
@@ -232,7 +234,7 @@ export function CaBasesChapter() {
                   </span>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
-                  <Button>Enviar</Button>
+                  <Button variant="accent">Enviar</Button>
                   <Button variant="ghost">
                     <Icon name="phone" size={16} /> Llamar
                   </Button>

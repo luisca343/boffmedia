@@ -14,7 +14,8 @@
       "duplicate": "Duplicate",
       "restore": "Restore",
       "pin": "Pin",
-      "unpin": "Unpin"
+      "unpin": "Unpin",
+      "removeTag": "Remove tag {label}"
     },
     "sidebar": {
       "newNote": "New note",
@@ -32,6 +33,8 @@
       "folders": "Folders",
       "tags": "Tags",
       "newFolder": "New folder",
+      "expandFolder": "Expand folder {name}",
+      "collapseFolder": "Collapse folder {name}",
       "folderNamePrompt": "Folder name:"
     },
     "list": {
@@ -67,6 +70,7 @@
       "more": "More",
       "versionHistory": "Version history",
       "newTab": "New tab",
+      "closeTab": "Close tab {title}",
       "welcomeTitle": "SmartRotom Notes",
       "welcomeDesc": "Your space for strategies, guides and trainer diary. Select a note, create a new one or press",
       "welcomeSearch": "to search.",
@@ -83,6 +87,7 @@
       "togglePin": "Pin / unpin current note"
     },
     "palette": {
+      "title": "Command palette",
       "placeholder": "Search notes or run a command…",
       "actions": "Actions",
       "notes": "Notes",
@@ -124,7 +129,8 @@
       "modified": "Modified",
       "visibility": "Visibility",
       "outlineHint": "Add headings to see the document outline.",
-      "uncreated": "not created"
+      "uncreated": "not created",
+      "infoTab": "Info"
     },
     "templates": {
       "title": "Templates",

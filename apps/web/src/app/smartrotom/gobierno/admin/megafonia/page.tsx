@@ -65,7 +65,7 @@ export default function MegafoniaPage() {
             icon="megaphone"
             dep="seguridad"
             right={
-              <Button size="sm" tone="ghost" icon="plus" onClick={() => setShowCreator((v) => !v)}>
+              <Button size="sm" variant="neutral" icon="plus" onClick={() => setShowCreator((v) => !v)}>
                 {t("megafonia.crearVoz")}
               </Button>
             }
@@ -73,14 +73,12 @@ export default function MegafoniaPage() {
             {t("megafonia.emision")}
           </Bar>
           <div className="p-4">
-            <div className="mb-1.5 font-gt-mono text-[0.5625rem] font-bold uppercase tracking-[.12em] text-gt-ink-400">
-              {t("megafonia.emisor")}
-            </div>
             <div className="mb-3.5">
               {speakersLoading ? (
                 <Skeleton className="h-9" />
               ) : (
                 <Select
+                  label={t("megafonia.emisor")}
                   value={speakerValue}
                   onChange={setSpeakerValue}
                   options={(speakers ?? []).map((s) => ({ value: s.value, label: s.name }))}
@@ -88,24 +86,21 @@ export default function MegafoniaPage() {
               )}
             </div>
 
-            <div className="mb-1.5 font-gt-mono text-[0.5625rem] font-bold uppercase tracking-[.12em] text-gt-ink-400">
-              {t("megafonia.mensaje")}
-            </div>
             <div className="mb-2">
-              <TextArea rows={4} value={msg} onChange={setMsg} placeholder={t("megafonia.mensajePlaceholder")} />
+              <TextArea label={t("megafonia.mensaje")} rows={4} value={msg} onChange={setMsg} placeholder={t("megafonia.mensajePlaceholder")} />
             </div>
 
             <Sunken className="mb-3.5 px-[0.8125rem] py-[0.6875rem]">
-              <div className="mb-1.5 font-gt-mono text-[0.53125rem] uppercase tracking-[.14em] text-gt-ink-400">
+              <div className="mb-1.5 font-gt-mono text-[0.6875rem] uppercase tracking-[.14em] text-gt-ink-400">
                 {t("megafonia.vistaPrevia")}
               </div>
               <div className="text-[0.84375rem] leading-normal">
                 <MCText format={sp?.format} fallback={t("megafonia.vistaPreviaDefault")} />
-                <span className="text-gt-ink-800">: {msg || <span className="text-gt-ink-300">…</span>}</span>
+                <span className="text-gt-ink-800">: {msg || <span className="text-gt-ink-400">…</span>}</span>
               </div>
             </Sunken>
 
-            <Button
+            <Button variant="accent"
               icon="send"
               className="w-full"
               disabled={!msg.trim() || !speakerValue || !officer.uuid || sendMegafonia.isPending}
@@ -141,7 +136,7 @@ export default function MegafoniaPage() {
                           <span className="text-gt-ink-800">: {h.text}</span>
                         </span>
                       </Sunken>
-                      <div className="mt-[0.3125rem] font-gt-mono text-[0.59375rem] tabular-nums text-gt-ink-400">
+                      <div className="mt-[0.3125rem] font-gt-mono text-[0.6875rem] tabular-nums text-gt-ink-400">
                         {h.by.username} · {fmtDateTime(h.createdAt, intlLocale)}
                       </div>
                     </div>

@@ -41,10 +41,11 @@ export function FollowRow({
 
       {uuid && !isMe && (
         <Button
-          intent={isFollowing ? "following" : "follow"}
+          variant={isFollowing ? "following" : "follow"}
           onClick={() => follow.mutate(user.uuid)}
           disabled={follow.isPending}
-          className="flex-none px-4 py-1.5 text-[0.8125rem]"
+          size="sm"
+          className="flex-none"
         >
           {isFollowing ? t("common.follow.following") : t("common.follow.follow")}
         </Button>

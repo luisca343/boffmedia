@@ -39,7 +39,6 @@ export function Folio({
           className={cn(
             "absolute bottom-3.5 inline-flex items-center gap-[0.3125rem] rounded-sm font-ps text-[0.6875rem] tracking-[.04em] text-ps-ink-faint",
             "transition-colors hover:text-ps-chapter-deep",
-            "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ps-chapter",
             side === "left" ? "right-[1.875rem]" : "left-[1.875rem]",
           )}
         >

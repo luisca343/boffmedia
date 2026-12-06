@@ -35,7 +35,7 @@ export function AttemptRow({ guess, target, name, revealed }: AttemptRowProps) {
         )}
       >
         <PixelArt sprite={creatureSprite(tone)} scale={2} className="shrink-0" />
-        <span className="truncate font-ar-mono text-[0.625rem] leading-tight text-ar-ink-dim md:text-center md:text-[0.53125rem]">
+        <span className="truncate font-ar-mono text-[0.6875rem] leading-tight text-ar-ink-dim md:whitespace-normal md:text-center md:[overflow-wrap:anywhere]">
           {name}
         </span>
       </div>

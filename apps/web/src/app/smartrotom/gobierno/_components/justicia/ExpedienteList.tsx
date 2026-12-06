@@ -43,7 +43,7 @@ export function ExpedienteList({
     <div className="space-y-2.5">
       {expedientes.map((c) => {
         const stMeta = EXPEDIENTE_STATUS[c.status]
-        const st = { label: stMeta ? t(stMeta.labelKey) : c.status, tone: stMeta?.tone ?? ("default" as const) }
+        const st = { label: stMeta ? t(stMeta.labelKey) : c.status, tone: stMeta?.tone ?? ("neutral" as const) }
         const spineTone: Tone = c.status === "open" ? "justicia" : "ok"
         const on = c.id === selectedId
         return (
@@ -51,14 +51,15 @@ export function ExpedienteList({
             key={c.id}
             type="button"
             onClick={() => onSelect(c.id)}
+            aria-pressed={on}
             className={`gt-spine w-full rounded-gt border p-[0.8125rem] text-left transition-shadow ${
               on ? "border-gt-dep-justicia shadow-gt" : "border-gt-line shadow-gt-sm hover:bg-gt-paper-1"
             }`}
             style={{ ["--gt-dep" as string]: TONES[spineTone].css }}
           >
             <div className="mb-[0.4375rem] flex items-center justify-between">
-              <span className="font-gt-mono text-[0.65625rem] text-gt-ink-400">{c.code}</span>
-              <Badge tone={st.tone}>{st.label}</Badge>
+              <span className="font-gt-mono text-[0.6875rem] text-gt-ink-400">{c.code}</span>
+              <Badge variant={st.tone}>{st.label}</Badge>
             </div>
             <div className="flex items-center gap-[0.5625rem]">
               <Avatar user={c.subject.username} size={32} />

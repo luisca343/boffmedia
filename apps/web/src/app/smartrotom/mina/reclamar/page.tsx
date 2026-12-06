@@ -135,7 +135,6 @@ function ReclamarContent() {
             onClick={claimReward}
             disabled={claiming}
             size="lg"
-            className="text-base"
           >
             {claiming ? t("reclamar.claiming") : t("reclamar.claimAll", { count: boxes })}
           </SmartRotomButton>

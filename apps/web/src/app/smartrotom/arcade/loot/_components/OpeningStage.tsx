@@ -1,6 +1,5 @@
 "use client"
 
-import Link from "next/link"
 import { useMemo, useState } from "react"
 import { useTranslations } from "next-intl"
 import type { OpenLootBoxResponseDto } from "@boffmedia/shared"
@@ -33,7 +32,7 @@ export interface OpeningStageProps {
 }
 
 const RARITY_TONE: Record<ArRarity, ArTone> = {
-  common: "ghost",
+  common: "neutral",
   uncommon: "lime",
   rare: "cyan",
   epic: "violet",
@@ -95,7 +94,7 @@ export function OpeningStage({
       <Panel tone="deep" className="relative mb-4">
         <div aria-hidden className="ar-horizon opacity-40" />
         <div className="relative z-[2]">
-          <div className="mb-3 text-center font-ar-display text-[0.5625rem] uppercase tracking-[0.18em] text-ar-cyan">
+          <div className="mb-3 text-center font-ar-display text-[0.6875rem] uppercase tracking-[0.18em] text-ar-cyan">
             {settled ? t("loot.prizeObtained") : t("common.spinning")}
           </div>
           {reel.tiles.length > 0 && reel.winningPosition >= 0 ? (
@@ -134,7 +133,7 @@ export function OpeningStage({
               {art}
             </div>
             <div className="min-w-0">
-              <Tag tone={RARITY_TONE[rarity]} size="md">
+              <Tag variant={RARITY_TONE[rarity]} size="md">
                 {t(skin.nameKey)}
               </Tag>
               <div className="ar-chrom mt-2.5 font-ar-display text-[0.9375rem] leading-relaxed text-ar-ink">
@@ -153,34 +152,31 @@ export function OpeningStage({
         </Panel>
 
         <Panel tone="void">
-          <div className="mb-3 font-ar-display text-[0.5625rem] uppercase tracking-[0.18em] text-ar-cyan">
+          <div className="mb-3 font-ar-display text-[0.6875rem] uppercase tracking-[0.18em] text-ar-cyan">
             {t("loot.next")}
           </div>
           <div className="flex flex-wrap gap-2.5">
             <Button
-              variant="primary"
+              variant="accent"
               size="md"
               icon={<Icon.Box s={14} />}
               onClick={onOpenAnother}
-              disabled={!settled || opening || owned <= 0}
+              loading={opening}
+              disabled={!settled || owned <= 0}
             >
-              {opening ? t("loot.opening") : t("loot.openAnotherBtn")}
+              {t("loot.openAnotherBtn")}
             </Button>
-            <Link
-              href="/smartrotom/arcade/coleccion"
-              aria-disabled={!settled}
-              tabIndex={settled ? undefined : -1}
-              className={cn(
-                "ar-lift inline-flex select-none items-center justify-center gap-2 rounded-lg border border-white/25 px-4 py-2.5 font-ar text-[0.75rem] font-semibold uppercase tracking-[0.08em] text-[#001016]",
-                "bg-[linear-gradient(180deg,rgb(var(--ar-cyan-2))_0%,rgb(var(--ar-cyan))_55%,#008faa_100%)]",
-                "shadow-[inset_0_1px_0_rgb(255_255_255/.55),inset_0_-2px_0_rgb(0_0_0/.25),0_8px_26px_-8px_rgb(var(--ar-cyan)/.65)]",
-                !settled && "pointer-events-none opacity-45",
-              )}
-            >
-              <Icon.Trophy s={14} /> {t("loot.viewMyCollection")}
-            </Link>
             <Button
-              variant="ghost"
+              variant="cyan"
+              size="md"
+              href="/smartrotom/arcade/coleccion"
+              disabled={!settled}
+              icon={<Icon.Trophy s={14} />}
+            >
+              {t("loot.viewMyCollection")}
+            </Button>
+            <Button
+              variant="neutral"
               size="md"
               icon={<Icon.Chevron s={14} dir="left" />}
               onClick={onBack}

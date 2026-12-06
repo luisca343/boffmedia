@@ -1,6 +1,6 @@
 "use client";
 import * as React from "react";
-import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { useTranslations, useLocale } from "next-intl";
 import useStarBank from "./_hooks/useStarBank";
 import { useTransactions } from "./_hooks/queries";
@@ -17,7 +17,6 @@ const BASE = "/smartrotom/starbank";
 const DAY = 86_400_000;
 
 export default function Dashboard() {
-  const router = useRouter();
   const t = useTranslations("starbank");
   const locale = useLocale();
   const { accounts, activeAccount } = useStarBank();
@@ -50,7 +49,7 @@ export default function Dashboard() {
         title={t("dashboard.greeting", { name: displayName((accounts?.find((a) => a.type === "MAIN") ?? activeAccount).name) })}
         sub={t("dashboard.sub", { date: today })}
         actions={
-          <Button variant="primary" href={`${BASE}/enviar`}>
+          <Button variant="accent" href={`${BASE}/enviar`}>
             <Ico name="send" size={16} /> {t("common.send")}
           </Button>
         }
@@ -59,9 +58,9 @@ export default function Dashboard() {
       <HeroBalance account={activeAccount} series={series} weekDelta={weekDelta} />
 
       <div className="grid gap-4 md:grid-cols-3">
-        <Kpi label={t("dashboard.incomePeriod")} value={formatMoney(inc)} icon="arrUR" tone="pos" delta={periodDelta(txs, accId, 30, income)} sub={t("dashboard.vsPeriod")} />
-        <Kpi label={t("dashboard.expensePeriod")} value={formatMoney(exp)} icon="arrDR" tone="neg" delta={periodDelta(txs, accId, 30, expense)} sub={t("dashboard.vsPeriod")} />
-        <Kpi label={t("dashboard.savingsRate")} value={`${sav.toFixed(0)} %`} icon="shield" tone="brand" sub={t("dashboard.savedAmount", { amount: formatMoney(Math.max(0, inc - exp)) })} />
+        <Kpi label={t("dashboard.incomePeriod")} value={formatMoney(inc)} icon="arrUR" variant="ok" delta={periodDelta(txs, accId, 30, income)} sub={t("dashboard.vsPeriod")} />
+        <Kpi label={t("dashboard.expensePeriod")} value={formatMoney(exp)} icon="arrDR" variant="bad" delta={periodDelta(txs, accId, 30, expense)} sub={t("dashboard.vsPeriod")} />
+        <Kpi label={t("dashboard.savingsRate")} value={`${sav.toFixed(0)} %`} icon="shield" variant="accent" sub={t("dashboard.savedAmount", { amount: formatMoney(Math.max(0, inc - exp)) })} />
       </div>
 
       <div className="grid gap-4 md:grid-cols-12">
@@ -69,10 +68,10 @@ export default function Dashboard() {
           <SectionHead eyebrow={t("dashboard.kicker")} title={t("dashboard.quickActions")} />
           <CardBody>
             <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-4">
-              <QuickAction icon="send" t1={t("quickActions.sendMoney")} t2={t("quickActions.sendMoneySub")} onClick={() => router.push(`${BASE}/enviar`)} />
-              <QuickAction icon="card" t1={t("quickActions.moveAccounts")} t2={t("quickActions.moveAccountsSub")} onClick={() => router.push(`${BASE}/cuentas`)} />
+              <QuickAction icon="send" t1={t("quickActions.sendMoney")} t2={t("quickActions.sendMoneySub")} href={`${BASE}/enviar`} />
+              <QuickAction icon="card" t1={t("quickActions.moveAccounts")} t2={t("quickActions.moveAccountsSub")} href={`${BASE}/cuentas`} />
               <QuickAction icon="qrcode" t1={t("quickActions.requestPayment")} t2={t("quickActions.requestPaymentSub")} />
-              <QuickAction icon="cal" t1={t("quickActions.schedulePayment")} t2={t("quickActions.schedulePaymentSub")} onClick={() => router.push(`${BASE}/calendario`)} />
+              <QuickAction icon="cal" t1={t("quickActions.schedulePayment")} t2={t("quickActions.schedulePaymentSub")} href={`${BASE}/calendario`} />
             </div>
           </CardBody>
         </Card>
@@ -108,10 +107,9 @@ export default function Dashboard() {
           <SectionHead eyebrow={`${accounts?.length ?? 0} ${t("sidebar.nav.accounts").toLowerCase()}`} title={t("dashboard.yourAccounts")} action={<Button variant="ghost" size="sm" href={`${BASE}/cuentas`}>{t("common.manage")}</Button>} />
           <CardBody noPad className="pb-3.5">
             {(accounts ?? []).map((acc) => (
-              <button
+              <Link
                 key={acc.id}
-                type="button"
-                onClick={() => router.push(`${BASE}/cuentas`)}
+                href={`${BASE}/cuentas`}
                 className="flex items-center gap-3 border-t border-sb-border px-5 py-2.5 text-left transition-colors first:border-t-0 hover:bg-sb-surface-2"
               >
                 <AccountAvatar account={acc} size={36} square />
@@ -120,7 +118,7 @@ export default function Dashboard() {
                   <div className="text-[0.71875rem] text-sb-fg-muted">{acc.type === "MAIN" ? t("accounts.main") : t("accounts.secondary")}</div>
                 </div>
                 <div className="text-[0.84375rem] font-semibold tabular-nums">{formatMoney(acc.balance)}</div>
-              </button>
+              </Link>
             ))}
           </CardBody>
         </Card>
@@ -131,22 +129,21 @@ export default function Dashboard() {
   );
 }
 
-function QuickAction({ icon, t1, t2, onClick }: { icon: IconName; t1: string; t2: string; onClick?: () => void }) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className="group flex items-center gap-3 rounded-sb-md border border-sb-border bg-sb-surface p-3.5 text-left transition-all hover:border-sb-300 hover:bg-sb-50 hover:shadow-sb-2"
-    >
-      <span className="grid size-[2.375rem] shrink-0 place-items-center rounded-[10px] bg-sb-surface-3 text-sb-700 transition-colors group-hover:bg-sb-100">
+function QuickAction({ icon, t1, t2, onClick, href }: { icon: IconName; t1: string; t2: string; onClick?: () => void; href?: string }) {
+  const cls = "group flex items-center gap-3 rounded-sb-md border border-sb-border bg-sb-surface p-3.5 text-left transition-[background-color,border-color,box-shadow] hover:border-sb-300 hover:bg-sb-50 hover:shadow-sb-2";
+  const body = (
+    <>
+      <span className="grid size-[2.375rem] shrink-0 place-items-center rounded-[10px] bg-sb-surface-3 text-sb-600 transition-colors group-hover:bg-sb-100">
         <Ico name={icon} size={18} />
       </span>
       <div>
         <div className="text-[0.84375rem] font-semibold text-sb-fg">{t1}</div>
         <div className="text-[0.71875rem] text-sb-fg-muted">{t2}</div>
       </div>
-    </button>
+    </>
   );
+  if (href) return <Link href={href} className={cls}>{body}</Link>;
+  return <button type="button" onClick={onClick} className={cls}>{body}</button>;
 }
 
 function DashboardSkeleton() {

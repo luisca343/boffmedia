@@ -34,7 +34,7 @@ const RANK_ORDER: Record<string, number> = {
 export function rankMeta(role: string | null | undefined): { label?: string; labelKey?: string; tone: Tone } {
   const key = role ?? USER_ROLES.GOBIERNO
   const rank = RANK_LABEL[key]
-  return { label: rank?.labelKey ? undefined : (rank?.label ?? key), labelKey: rank?.labelKey, tone: RANK_TONE[key] ?? "default" }
+  return { label: rank?.labelKey ? undefined : (rank?.label ?? key), labelKey: rank?.labelKey, tone: RANK_TONE[key] ?? "neutral" }
 }
 
 export function rankOrder(role: string | null | undefined): number {

@@ -43,7 +43,11 @@ export function ArBasesChapter() {
           code="ar-cyan · ar-magenta · ar-violet · ar-amber · ar-lime"
           app="ar"
           canvas={false}
-          note="Cian es el sistema (UI, foco, primario). Magenta es lo que está vivo o caliente. Violeta es lo raro y las cajas. Ámbar es la recompensa y la moneda. Lima es lo confirmado. Los sufijos `-2` son la versión clara, para texto sobre fondo oscuro."
+          note={
+            <>
+              Cian es el sistema (interfaz y foco). Magenta es lo que está vivo o caliente, y el color del botón principal. Violeta es lo raro y las cajas. Ámbar es la recompensa y la moneda. Lima es lo confirmado. Los sufijos <code>-2</code> son la versión clara, para texto sobre fondo oscuro.
+            </>
+          }
         >
           <Swatches tokens={NEONS} />
         </Sample>
@@ -53,7 +57,11 @@ export function ArBasesChapter() {
           code="ar-bg · ar-void … ar-void-3 · ar-ink*"
           app="ar"
           canvas={false}
-          note="El vacío hace de lienzo (`ar-bg`), de pantalla CRT (`ar-void`) y de mueble de la máquina (`ar-void-3`). Los paneles no usan estos tokens directamente: son cristales semitransparentes con degradado propio, ver «Paneles»."
+          note={
+            <>
+              El vacío hace de lienzo (<code>ar-bg</code>), de pantalla CRT (<code>ar-void</code>) y de mueble de la máquina (<code>ar-void-3</code>). Los paneles no usan estos tokens directamente: son cristales semitransparentes con degradado propio, ver «Paneles».
+            </>
+          }
         >
           <Swatches tokens={[...VOID, ...INK]} />
         </Sample>
@@ -91,8 +99,8 @@ export function ArBasesChapter() {
                 </span>,
               ],
               [
-                "Rótulo / Press Start 2P / 8–10px",
-                <span key="c" className="font-ar-display text-[0.5625rem] uppercase tracking-[0.18em] text-ar-cyan">
+                "Rótulo / Press Start 2P / 11px",
+                <span key="c" className="font-ar-display text-[0.6875rem] uppercase tracking-[0.18em] text-ar-cyan">
                   ▸ Racha semanal
                 </span>,
               ],
@@ -103,7 +111,7 @@ export function ArBasesChapter() {
                 </span>,
               ],
               [
-                "Dato / JetBrains Mono 500–700 / 10–13px",
+                "Dato / JetBrains Mono 500–700 / 11–13px",
                 <span key="e" className="font-ar-mono text-[0.75rem] font-bold tabular-nums text-ar-amber">
                   REINICIA EN 12h 24m
                 </span>,
@@ -132,7 +140,11 @@ export function ArBasesChapter() {
           title="Nunca engordes el píxel"
           code="font-ar-display"
           app="ar"
-          note="Press Start 2P sólo tiene un peso (400). Pedirle `font-bold` hace que el navegador lo sintetice y el píxel se emborrona. Para dar énfasis, usa color o un glow —nunca grosor—."
+          note={
+            <>
+              Press Start 2P sólo tiene un peso (400). Pedirle <code>font-bold</code> hace que el navegador lo sintetice y el píxel se emborrona. Para dar énfasis, usa color o un glow —nunca grosor—.
+            </>
+          }
         >
           <span className="font-ar-display text-[0.875rem] text-ar-ink">Correcto</span>
           <span className="ar-glow-magenta font-ar-display text-[0.875rem] text-ar-magenta-2">Énfasis</span>
@@ -149,7 +161,11 @@ export function ArBasesChapter() {
           title="Scanlines y viñeta"
           code="ar-scanlines · ar-vignette"
           app="ar"
-          note="La intensidad de las scanlines es un ajuste del jugador: `data-scanlines` en la raíz `.ar-app` («off» · «subtle» · «strong») reescribe `--ar-scan`. Ajustes → Cabina la controla."
+          note={
+            <>
+              La intensidad de las scanlines es un ajuste del jugador: <code>data-scanlines</code> en la raíz <code>.ar-app</code> («off» · «subtle» · «strong») reescribe <code>--ar-scan</code>. Ajustes → Cabina la controla.
+            </>
+          }
           grid
         >
           <div className="ar-scanlines grid h-28 place-items-center rounded-xl border border-ar-cyan/30 bg-ar-void font-ar-display text-[0.6875rem] text-ar-cyan">
@@ -164,7 +180,11 @@ export function ArBasesChapter() {
           title="Horizonte"
           code="ar-horizon"
           app="ar"
-          note="La carretera synthwave: una lámina magenta→cian inclinada en perspectiva y enmascarada en rejilla, más la línea del horizonte. Va en un padre `relative` y el contenido se sube por encima con `relative z-[2]`."
+          note={
+            <>
+              La carretera synthwave: una lámina magenta→cian inclinada en perspectiva y enmascarada en rejilla, más la línea del horizonte. Va en un padre <code>relative</code> y el contenido se sube por encima con <code>relative z-[2]</code>.
+            </>
+          }
           padded={false}
         >
           <div className="relative h-[11.25rem] w-full overflow-hidden rounded-xl border border-ar-violet/25 bg-ar-void">
@@ -179,7 +199,11 @@ export function ArBasesChapter() {
           title="Aberración y brillos"
           code="ar-chrom · ar-glow-*"
           app="ar"
-          note="`ar-chrom` desalinea los cañones rojo y azul del tubo: un píxel de magenta a un lado, uno de cian al otro. Es el efecto de «título encendido» y se reserva para titulares y estados hover."
+          note={
+            <>
+              <code>ar-chrom</code> desalinea los cañones rojo y azul del tubo: un píxel de magenta a un lado, uno de cian al otro. Es el efecto de «título encendido» y se reserva para titulares y estados hover.
+            </>
+          }
         >
           <span className="ar-chrom font-ar-display text-[0.9375rem] text-ar-ink">ABERRACIÓN</span>
           <span className="ar-glow-cyan font-ar-display text-[0.9375rem] text-ar-cyan">CIAN</span>
@@ -199,7 +223,7 @@ export function ArBasesChapter() {
             </>
           }
         >
-          <span className="font-ar-display text-[0.625rem] text-ar-amber motion-reduce:animate-none animate-ar-blink">
+          <span className="font-ar-display text-[0.6875rem] text-ar-amber motion-reduce:animate-none animate-ar-blink">
             INSERT COIN ●
           </span>
           <span className="grid h-12 w-12 place-items-center rounded-lg border border-ar-violet/50 bg-ar-violet/10 font-ar-display text-[1rem] text-ar-violet-2 motion-reduce:animate-none animate-ar-float">

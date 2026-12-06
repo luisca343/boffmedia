@@ -53,15 +53,15 @@ export function SpawnTile({
       href={`/smartrotom/pokedex/entrada/${spawn.dex}/${form}`}
       aria-label={label}
       title={label}
-      className={`dex-rise group flex h-full flex-col items-center gap-1 rounded-lg px-2 pb-2.5 pt-2 transition-colors hover:bg-white/[0.06] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pk-primary-300 ${
+      className={`dex-rise group flex h-full flex-col items-center gap-1 rounded-lg px-2 pb-2.5 pt-2 transition-colors hover:bg-white/[0.06] ${
         unseen ? "bg-white/[0.015]" : "bg-white/[0.03]"
       }`}
       style={{ "--i": Math.min(index, 24) } as CSSProperties}
     >
       <span aria-hidden="true" className="flex w-full items-center justify-between gap-1">
-        <span className="font-pk-mono text-[0.625rem] tabular-nums text-pk-surface-500">#{String(spawn.dex).padStart(4, "0")}</span>
+        <span className="font-pk-mono text-[0.6875rem] tabular-nums text-pk-surface-500">#{String(spawn.dex).padStart(4, "0")}</span>
         {unseen ? (
-          markNew && <span className="rounded bg-pk-primary-400/[0.16] px-1 py-px text-[0.5625rem] font-semibold uppercase tracking-[0.04em] text-pk-primary-200">
+          markNew && <span className="rounded bg-pk-primary-400/[0.16] px-1 py-px text-[0.6875rem] font-semibold uppercase tracking-[0.04em] text-pk-primary-200">
             {t("spawntile_new")}
           </span>
         ) : (
@@ -87,7 +87,7 @@ export function SpawnTile({
         <span aria-hidden="true" className="mt-auto flex flex-wrap items-center justify-center gap-x-1.5 gap-y-0.5 pt-0.5">
           {showTier && (
             <span
-              className="rounded px-1 py-px font-pk-mono text-[0.5625rem] font-semibold uppercase tracking-[0.06em]"
+              className="rounded px-1 py-px font-pk-mono text-[0.6875rem] font-semibold uppercase tracking-[0.06em]"
               style={{ color: meta.fg, boxShadow: `inset 0 0 0 1px color-mix(in oklab, ${meta.fg} 45%, transparent)` }}
             >
               {t(meta.labelKey)}

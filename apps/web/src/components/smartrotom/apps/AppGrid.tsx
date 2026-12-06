@@ -13,6 +13,7 @@ import { useActiveDragItem, DEFAULT_SENSOR_CONFIGS, COLLISION_STRATEGIES, DROP_A
 import AppSlot from './AppSlot'
 import { App, AppPlate } from "./App"
 import { useTranslations } from "next-intl"
+import { SR_FOCUS_RING } from "@/components/smartrotom/ui/focus"
 // Grid configuration. `app.order` IS the 0-based index into these cells, so this
 // size is a contract with the API, not a local layout choice: keep it in step with
 // `APP_GRID_COLS/ROWS` in apps/api/src/api/smartrotom/apps/app-grid.constants.ts,
@@ -273,7 +274,7 @@ function GridError({ message, retryLabel, onRetry }: { message: string; retryLab
         <button
           type="button"
           onClick={onRetry}
-          className="border-2 border-black bg-sr-panel px-4 py-2 text-sm font-semibold text-sr-txt shadow-[0_3px_0_rgba(0,0,0,0.35)] transition-colors hover:border-sr-accent hover:text-sr-accent-bright focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sr-accent"
+          className={`border-2 border-black bg-sr-panel px-4 py-2 text-sm font-semibold text-sr-txt shadow-[0_3px_0_rgba(0,0,0,0.35)] transition-colors hover:border-sr-accent hover:text-sr-accent-bright ${SR_FOCUS_RING}`}
         >
           {retryLabel}
         </button>

@@ -37,7 +37,7 @@ export function Seal({ size = 64, ring = true, tone = "gold" }: { size?: number;
           className="origin-center animate-gt-seal motion-reduce:animate-none"
           style={{ transformBox: "fill-box" }}
         >
-          <text fontFamily="var(--font-gt-display, 'Libre Baskerville', serif)" fontSize="6.4" fontWeight="700" letterSpacing="1.6" fill={ringCol}>
+          <text aria-hidden="true" fontFamily="var(--font-gt-display, 'Libre Baskerville', serif)" fontSize="6.4" fontWeight="700" letterSpacing="1.6" fill={ringCol}>
             <textPath href={`#${pathId}`} startOffset="0%">
               ★ GOBIERNO DE TERAS ★ REGIÓN AUTÓNOMA DE TERAS
             </textPath>

@@ -62,16 +62,16 @@ export function NuevaDenunciaModal({ open, onClose }: { open: boolean; onClose: 
           rows={4}
           placeholder={t("denuncias.new.descriptionPlaceholder")}
         />
-        <p className="font-gt-mono text-[0.65625rem] uppercase tracking-[.1em] text-gt-ink-400">
+        <p className="font-gt-mono text-[0.6875rem] uppercase tracking-[.1em] text-gt-ink-400">
           {t("denuncias.new.registeredBy", { username: officer.username || t("common.you"), rank: officer.rankLabel })}
         </p>
       </div>
 
       <div className="mt-4 flex items-center justify-end gap-2">
-        <Button tone="ghost" onClick={onClose} disabled={createDenuncia.isPending}>
+        <Button variant="neutral" onClick={onClose} disabled={createDenuncia.isPending}>
           {t("common.cancel")}
         </Button>
-        <Button tone="primary" icon="plus" onClick={submit} disabled={createDenuncia.isPending || !description.trim()}>
+        <Button variant="accent" icon="plus" onClick={submit} disabled={createDenuncia.isPending || !description.trim()}>
           {t("denuncias.new.submit")}
         </Button>
       </div>

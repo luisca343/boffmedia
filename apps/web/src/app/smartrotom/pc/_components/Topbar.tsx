@@ -17,7 +17,7 @@ function Logo() {
         <div className="font-pc-display text-[1rem] font-bold tracking-[.02em]">
           SmartRotom <span className="text-pc-accent">PC</span>
         </div>
-        <div className="text-[0.625rem] tracking-[.04em] text-pc-fg-subtle">{t("topbar.subtitle")}</div>
+        <div className="text-[0.6875rem] tracking-[.04em] text-pc-fg-subtle">{t("topbar.subtitle")}</div>
       </div>
     </div>
   )
@@ -62,15 +62,16 @@ export function Topbar({ onOpenFilters, onOpenLivingDex, onOpenPalette, onOpenHe
           onChange={(e) => setSearch(e.target.value)}
           aria-label={t("topbar.searchAriaLabel")}
           placeholder={t("topbar.searchPlaceholder")}
-          className="h-[2.625rem] rounded-xl pl-10 pr-10 text-sm"
+          className="rounded-xl pl-10 pr-10"
         />
         {search ? (
           <Button
             variant="ghost"
-            icon
+            iconOnly
             aria-label={t("topbar.clearSearch")}
             onClick={() => setSearch("")}
-            className="absolute right-1.5 top-1/2 -translate-y-1/2 p-[0.3125rem]"
+            size="sm"
+            className="absolute right-1 top-1/2 -translate-y-1/2"
           >
             <Icon name="x" size={14} />
           </Button>
@@ -82,14 +83,15 @@ export function Topbar({ onOpenFilters, onOpenLivingDex, onOpenPalette, onOpenHe
       </div>
 
       <div className="flex flex-none items-center gap-[0.3125rem]">
-        <Button icon aria-label={t("topbar.filters")} title={t("topbar.filters")} onClick={onOpenFilters}>
+        <Button variant="neutral" iconOnly aria-label={t("topbar.filters")} title={t("topbar.filters")} onClick={onOpenFilters}>
           <Icon name="sliders" size={17} />
         </Button>
-        <Button icon active={dualMode} aria-label={t("topbar.dualBox")} title={t("topbar.dualBox")} onClick={toggleDual}>
+        <Button variant="neutral" iconOnly active={dualMode} aria-label={t("topbar.dualBox")} title={t("topbar.dualBox")} onClick={toggleDual}>
           <Icon name="columns" size={17} />
         </Button>
         <Button
-          icon
+          variant="neutral"
+          iconOnly
           active={multiMode}
           // The multi-selection tone is cyan everywhere it appears — slots, bulk bar, here.
           activeClass="border-pc-cyan bg-pc-cyan/[.16] text-pc-cyan"
@@ -99,7 +101,7 @@ export function Topbar({ onOpenFilters, onOpenLivingDex, onOpenPalette, onOpenHe
         >
           <Icon name="check" size={17} />
         </Button>
-        <Button icon aria-label={t("topbar.livingDex")} title={t("topbar.livingDex")} onClick={onOpenLivingDex} className="text-pc-gold">
+        <Button variant="neutral" iconOnly aria-label={t("topbar.livingDex")} title={t("topbar.livingDex")} onClick={onOpenLivingDex}>
           <Icon name="book" size={17} />
         </Button>
       </div>
@@ -107,11 +109,12 @@ export function Topbar({ onOpenFilters, onOpenLivingDex, onOpenPalette, onOpenHe
       <Divider />
 
       <div className="flex flex-none items-center gap-[0.3125rem]">
-        <Button icon aria-label={t("topbar.commands")} title={t("topbar.commands")} onClick={onOpenPalette}>
+        <Button variant="neutral" iconOnly aria-label={t("topbar.commands")} title={t("topbar.commands")} onClick={onOpenPalette}>
           <Icon name="command" size={17} />
         </Button>
         <Button
-          icon
+          variant="neutral"
+          iconOnly
           active={sound}
           aria-label={sound ? t("topbar.muteSound") : t("topbar.unmuteSound")}
           title={t("topbar.sound")}
@@ -119,7 +122,7 @@ export function Topbar({ onOpenFilters, onOpenLivingDex, onOpenPalette, onOpenHe
         >
           <Icon name={sound ? "volume" : "volumeOff"} size={17} />
         </Button>
-        <Button icon aria-label={t("topbar.help")} title={t("topbar.help")} onClick={onOpenHelp}>
+        <Button variant="neutral" iconOnly aria-label={t("topbar.help")} title={t("topbar.help")} onClick={onOpenHelp}>
           <Icon name="keyboard" size={17} />
         </Button>
       </div>

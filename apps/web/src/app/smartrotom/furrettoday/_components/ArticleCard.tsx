@@ -22,7 +22,7 @@ export function ArticleCard({ article }: { article: FtArticle }) {
           mascot={false}
           className="h-full w-full"
         />
-        <Pill tone={article.accent} className="absolute left-3 top-3">
+        <Pill variant={article.accent} className="absolute left-3 top-3">
           {article.eyebrow}
         </Pill>
       </div>
@@ -50,7 +50,7 @@ export function ArticleCard({ article }: { article: FtArticle }) {
             {article.author ? `${article.author} · ` : ""}
             {article.readTime}
           </Meta>
-          <Button size="sm" tabIndex={-1} aria-hidden="true">
+          <Button variant="neutral" size="sm" tabIndex={-1} aria-hidden="true">
             {t("read")}
           </Button>
         </div>

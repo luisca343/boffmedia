@@ -44,7 +44,7 @@ export function TeamPanel() {
     <div className="flex h-full flex-col gap-[0.4375rem] overflow-auto p-[0.6875rem]">
       <div className="flex items-center justify-between px-1 pb-1 pt-0.5">
         <span className="text-[0.71875rem] text-pc-fg-subtle">{t("team.inCombat", { count: filled })}</span>
-        <Chip className="text-[0.625rem]">
+        <Chip>
           <Icon name="info" size={11} />
           {t("team.dragHint")}
         </Chip>

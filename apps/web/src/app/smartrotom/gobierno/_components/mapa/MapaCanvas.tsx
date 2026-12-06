@@ -1,6 +1,6 @@
 "use client"
 
-import { useId, useMemo } from "react"
+import { useId, useMemo, type KeyboardEvent } from "react"
 import { useTranslations } from "next-intl"
 import type { Region } from "@boffmedia/shared"
 import { Empty } from "../ui"
@@ -114,6 +114,20 @@ export function MapaCanvas({
 
   const PAD = 20
 
+  // Map shapes are SVG groups: give each the button role, a name, tab stop and Enter/Space.
+  const pinProps = (label: string, activate: () => void) => ({
+    role: "button" as const,
+    tabIndex: 0,
+    "aria-label": label,
+    onClick: activate,
+    onKeyDown: (e: KeyboardEvent<SVGGElement>) => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault()
+        activate()
+      }
+    },
+  })
+
   return (
     <div className="gt-scroll relative h-full overflow-auto bg-gt-paper-1">
       <svg
@@ -166,7 +180,8 @@ export function MapaCanvas({
             <g
               key={zona.id}
               className={`cursor-pointer ${on ? "animate-gt-pulse motion-reduce:animate-none" : ""}`}
-              onClick={() => onSelectZona(zona)}
+              {...pinProps(zona.name, () => onSelectZona(zona))}
+              aria-pressed={on}
             >
               <rect
                 x={x0}
@@ -184,7 +199,7 @@ export function MapaCanvas({
               <text
                 x={x0 + 2}
                 y={y0 - 6}
-                className="font-gt-mono text-[0.625rem] font-bold uppercase"
+                className="font-gt-mono text-[0.6875rem] font-bold uppercase"
                 fill={color}
                 opacity={faded ? 0.4 : 1}
                 stroke="rgb(var(--gt-paper-1))"
@@ -211,7 +226,8 @@ export function MapaCanvas({
               key={p.regionId}
               className="cursor-pointer"
               style={{ opacity: dimmed ? 0.4 : 1 }}
-              onClick={() => onSelectPlot(p)}
+              {...pinProps(`${t("urbanismo.parcela")} #${p.number}`, () => onSelectPlot(p))}
+              aria-pressed={isSel}
             >
               <path
                 d={polygonPath(pts, proj)}
@@ -250,7 +266,7 @@ export function MapaCanvas({
 
         {/* active busca y captura, pinned only where a real town match was found */}
         {pins.map(({ b, at }) => (
-          <g key={b.id} className="cursor-pointer" onClick={() => onOpenDossier(b.player.uuid)}>
+          <g key={b.id} className="cursor-pointer" {...pinProps(b.player.username, () => onOpenDossier(b.player.uuid))}>
             <circle
               cx={proj.x(at.x)}
               cy={proj.y(at.z)}
@@ -264,7 +280,7 @@ export function MapaCanvas({
               x={proj.x(at.x)}
               y={proj.y(at.z) + 3.5}
               textAnchor="middle"
-              className="font-gt-mono text-[0.625rem] font-extrabold"
+              className="font-gt-mono text-[0.6875rem] font-extrabold"
               fill="#fff"
             >
               !

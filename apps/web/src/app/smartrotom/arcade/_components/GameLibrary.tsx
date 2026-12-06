@@ -2,10 +2,9 @@
 
 import { useState } from "react"
 import { useTranslations } from "next-intl"
-import { cn } from "@/lib/utils"
 import { GAME_CATEGORY_KEYS, GAMES } from "../_data/games"
 import { CabinetCard } from "./CabinetCard"
-import { SectionTitle } from "./ui"
+import { SectionTitle, Segmented } from "./ui"
 
 /** The cabinet grid, filterable by category. */
 export function GameLibrary() {
@@ -20,27 +19,12 @@ export function GameLibrary() {
         title={t("home.arcadeGames")}
         accent="cyan"
         right={
-          <div className="flex flex-wrap gap-1.5">
-            {GAME_CATEGORY_KEYS.map((c) => {
-              const active = c === category
-              return (
-                <button
-                  key={c}
-                  type="button"
-                  onClick={() => setCategory(c)}
-                  aria-pressed={active}
-                  className={cn(
-                    "ar-lift rounded-md border px-2.5 py-1.5 font-ar text-[0.6875rem] font-semibold uppercase tracking-[0.08em]",
-                    active
-                      ? "border-ar-cyan/50 bg-ar-cyan/[.18] text-ar-cyan"
-                      : "border-white/[.08] bg-white/[.04] text-ar-ink-dim hover:text-ar-ink",
-                  )}
-                >
-                  {t(c)}
-                </button>
-              )
-            })}
-          </div>
+          <Segmented
+            label={t("home.categoryFilter")}
+            value={category}
+            onChange={setCategory}
+            options={GAME_CATEGORY_KEYS.map((c) => ({ value: c, label: t(c) }))}
+          />
         }
       />
       <div className="grid gap-3.5 sm:grid-cols-2 xl:grid-cols-3">

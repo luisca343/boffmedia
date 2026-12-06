@@ -23,7 +23,7 @@ export function CitizenRow({
       <Avatar user={username} size={30} />
       <div className="min-w-0 flex-1">
         <div className="truncate text-[0.78125rem] font-bold text-gt-ink-900">{username}</div>
-        {sub && <div className="truncate font-gt-mono text-[0.625rem] text-gt-ink-400">{sub}</div>}
+        {sub && <div className="truncate font-gt-mono text-[0.6875rem] text-gt-ink-400">{sub}</div>}
       </div>
       {right}
     </button>

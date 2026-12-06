@@ -47,7 +47,7 @@ export function WaypointPicker({
       </span>
       <span className="min-w-0">
         <span className="block truncate text-[0.90625rem] font-semibold text-ca-50">{title}</span>
-        <span className="block font-ca-mono text-[0.75rem] text-ca-400">{coords}</span>
+        <span className="block font-ca-mono text-[0.75rem] text-ca-meta">{coords}</span>
       </span>
     </button>
   );
@@ -60,7 +60,7 @@ export function WaypointPicker({
         description={t("locationPicker.outdatedDesc")}
       />
       {loading ? (
-        <div className="py-10 text-center text-[0.84375rem] text-ca-500">{t("locationPicker.loading")}</div>
+        <div className="py-10 text-center text-[0.84375rem] text-ca-meta">{t("locationPicker.loading")}</div>
       ) : (
         <div className="flex flex-col gap-1">
           {current && (
@@ -76,7 +76,7 @@ export function WaypointPicker({
             />
           ))}
           {waypoints.length === 0 && !current && (
-            <div className="py-10 text-center text-[0.84375rem] text-ca-500">{t("locationPicker.noWaypoints")}</div>
+            <div className="py-10 text-center text-[0.84375rem] text-ca-meta">{t("locationPicker.noWaypoints")}</div>
           )}
         </div>
       )}

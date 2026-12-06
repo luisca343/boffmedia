@@ -1,9 +1,25 @@
 "use client"
 
 import * as React from "react"
+import { BookmarkIcon, SearchIcon, Share2 } from "@boffmedia/ui"
 
-import { Sample, Section } from "../showcase-shared"
-import { PokeballIcon, StatusPill, TypeChip, TypeChips, TypeGlyph, useTypeLabel } from "../../../pokedex/_components/ui"
+import { JobGap, Sample, Section } from "../showcase-shared"
+import { chapterHref } from "../showcase-data"
+import {
+  Button,
+  FilterChip,
+  IconButton,
+  Input,
+  PokeballIcon,
+  Segmented,
+  StatusPill,
+  TypeChip,
+  TypeChips,
+  TypeFilter,
+  TypeGlyph,
+  useTypeLabel,
+} from "../../../pokedex/_components/ui"
+import { DexBrand } from "../../../pokedex/_components/DexBrand"
 import { MetaStat, PageHead } from "../../../pokedex/_components/PageHead"
 import { SecondaryPageHeader } from "../../../pokedex/_components/SecondaryPageHeader"
 import { ALL_TYPES } from "../../../pokedex/_utils/typeColors"
@@ -47,9 +63,9 @@ function ContrastRow({ type }: { type: string }) {
       <span className="w-[7.5rem] flex-none">
         <TypeChip type={type} />
       </span>
-      <code className="hidden font-pk-mono text-[0.625rem] uppercase text-pk-surface-500 2xl:inline">{tk.solid}</code>
+      <code className="hidden font-pk-mono text-[0.6875rem] uppercase text-pk-surface-500 2xl:inline">{tk.solid}</code>
       <span
-        className="ml-auto whitespace-nowrap font-pk-mono text-[0.625rem] tabular-nums text-pk-surface-400"
+        className="ml-auto whitespace-nowrap font-pk-mono text-[0.6875rem] tabular-nums text-pk-surface-400"
         title={`${label}: etiqueta ${fmt(c.label)}:1 · glifo ${fmt(c.glyph)}:1 · borde ${fmt(c.rim)}:1`}
       >
         {fmt(c.label)} · {fmt(c.glyph)} · {fmt(c.rim)}
@@ -58,9 +74,282 @@ function ContrastRow({ type }: { type: string }) {
   )
 }
 
+function ControlsButtons() {
+  return (
+    <div className="flex flex-wrap items-center gap-3">
+      <Button variant="accent">Abrir ficha</Button>
+      <Button variant="neutral">Cancelar</Button>
+      <Button variant="soft">Solo favoritos</Button>
+      <Button variant="ghost">Más tarde</Button>
+      <Button variant="bad">Borrar</Button>
+    </div>
+  )
+}
+
+function ControlsChips() {
+  const [a, setA] = React.useState(true)
+  const [b, setB] = React.useState(false)
+  return (
+    <>
+      <FilterChip pressed={a} onClick={() => setA((v) => !v)}>
+        <BookmarkIcon className="h-3.5 w-3.5" aria-hidden="true" />
+        Solo favoritos
+      </FilterChip>
+      <FilterChip pressed={b} onClick={() => setB((v) => !v)}>Ocultar capturados</FilterChip>
+      <FilterChip>Quitar filtros</FilterChip>
+      <FilterChip disabled>Desactivado</FilterChip>
+    </>
+  )
+}
+
+function ControlsSegmented() {
+  const [unit, setUnit] = React.useState("species")
+  const [show, setShow] = React.useState("all")
+  const [pal, setPal] = React.useState("none")
+  const [clip, setClip] = React.useState("idle")
+  return (
+    <div className="flex flex-col items-start gap-4">
+      <Segmented
+        label="Unidad"
+        value={unit}
+        onChange={setUnit}
+        options={[
+          { value: "species", label: "Especies" },
+          { value: "forms", label: "Formas" },
+        ]}
+      />
+      <Segmented
+        label="Mostrar"
+        value={show}
+        onChange={setShow}
+        options={[
+          { value: "all", label: "Todos", count: 1025 },
+          { value: "caught", label: "Capturados", count: 312 },
+          { value: "missing", label: "Faltan", count: 713 },
+        ]}
+      />
+      <Segmented
+        label="Paleta"
+        variant="plain"
+        mode="radio"
+        value={pal}
+        onChange={setPal}
+        options={[
+          { value: "none", label: "Normal" },
+          { value: "shiny", label: "Variocolor" },
+          { value: "hisui", label: "Hisui" },
+        ]}
+      />
+      <div
+        className="flex w-full items-center rounded-lg bg-gradient-to-br from-pk-surface-800 to-pk-surface-950 p-3"
+      >
+        <Segmented
+          label="Animación"
+          variant="overlay"
+          mode="radio"
+          value={clip}
+          onChange={setClip}
+          options={[
+            { value: "idle", label: "Reposo" },
+            { value: "attack", label: "Ataque" },
+            { value: "faint", label: "Caída" },
+          ]}
+        />
+      </div>
+    </div>
+  )
+}
+
+function ControlsTypeFilter() {
+  const [type, setType] = React.useState<string | null>(null)
+  return (
+    <div className="flex min-h-[19rem] flex-wrap items-start gap-3">
+      <TypeFilter size="sm" value={type} onChange={setType} label="Tipo" anyLabel="Cualquier tipo" />
+      <TypeFilter size="md" value={type} onChange={setType} label="Tipo" anyLabel="Cualquier tipo" />
+      <TypeFilter size="md" value={null} onChange={() => {}} label="Tipo" anyLabel="Desactivado" disabled />
+    </div>
+  )
+}
+
 export function PkPrimitivasChapter() {
   return (
     <>
+      <Section
+        id="pk-botones"
+        kicker="Primitivas"
+        title="Botones"
+        lead="Acento para la acción principal, neutro para lo secundario, suave para lo que está activado. Siguen el acento del tipo, miden 32, 36 o 44 de alto y enseñan el foco con un contorno del color del acento."
+      >
+        <Sample
+          job="variantes"
+          title="Variantes"
+          code='<Button variant="accent | neutral | soft | ghost | bad">'
+          app="pk"
+          col
+        >
+          <ControlsButtons />
+        </Sample>
+
+        <Sample
+          job="tamanos"
+          title="Tamaños"
+          code='<Button size="sm | md | lg"> · <IconButton aria-label size>'
+          app="pk"
+          col
+          note="Tres alturas: 32, 36 y 44. El botón de icono es cuadrado y lleva siempre nombre accesible, porque no tiene etiqueta visible."
+        >
+          <div className="flex flex-wrap items-center gap-3">
+            <Button variant="accent" size="sm">Pequeño</Button>
+            <Button variant="accent" size="md">Mediano</Button>
+            <Button variant="accent" size="lg">Grande</Button>
+          </div>
+          <div className="flex flex-wrap items-center gap-3">
+            <IconButton size="sm" aria-label="Compartir"><Share2 className="h-4 w-4" /></IconButton>
+            <IconButton size="md" aria-label="Compartir"><Share2 className="h-4 w-4" /></IconButton>
+            <IconButton size="lg" aria-label="Compartir"><Share2 className="h-5 w-5" /></IconButton>
+          </div>
+        </Sample>
+
+        <Sample
+          job="estados"
+          title="Estados"
+          code="rest · pressed · disabled"
+          app="pk"
+          col
+          note="Tab o cursor para ver foco y hover. Con «pressed» el botón de icono es un interruptor. Desactivado: media opacidad y sin reacción al pasar el ratón."
+        >
+          <div className="flex flex-wrap items-center gap-3">
+            <Button variant="accent">En reposo</Button>
+            <Button variant="neutral">En reposo</Button>
+            <Button variant="accent" disabled>Desactivado</Button>
+            <Button variant="neutral" disabled>Desactivado</Button>
+            <Button variant="soft" disabled>Desactivado</Button>
+          </div>
+          <div className="flex flex-wrap items-center gap-3">
+            <IconButton aria-label="Favorito" pressed><BookmarkIcon className="h-4 w-4" /></IconButton>
+            <IconButton aria-label="Favorito" pressed={false}><BookmarkIcon className="h-4 w-4" /></IconButton>
+            <IconButton aria-label="Compartir" disabled><Share2 className="h-4 w-4" /></IconButton>
+          </div>
+        </Sample>
+
+        <Sample
+          job="cargando"
+          title="Cargando"
+          code="<Button loading>"
+          app="pk"
+          note="La etiqueta conserva su sitio, así que el botón no cambia de ancho al empezar la acción."
+        >
+          <Button variant="accent" loading>Guardando</Button>
+          <Button variant="neutral" loading>Guardando</Button>
+        </Sample>
+
+        <Sample
+          title="Como enlace"
+          code="<Button href>"
+          app="pk"
+          note="Con enlace, el mismo botón navega."
+        >
+          <Button variant="accent" href={chapterHref("Pokédex/Primitivas", "pk-j-variantes")}>Ir a la colección</Button>
+        </Sample>
+      </Section>
+
+      <Section
+        id="pk-campos"
+        kicker="Primitivas"
+        title="Campos y selección"
+        lead="Un campo de texto, tres maneras de elegir entre pocas opciones y una lista de tipos que sustituye al desplegable nativo."
+      >
+        <Sample
+          job="campos"
+          title="Campo de texto"
+          code='<Input size="sm | md | lg" icon>'
+          app="pk"
+          col
+          note="Al enfocar, el borde toma el acento y aparece el contorno de foco. El tamaño grande es el de la búsqueda de la cabecera."
+        >
+          <div className="grid w-full max-w-[26rem] gap-3">
+            <Input size="sm" aria-label="Campo pequeño" placeholder="Pequeño, 32" />
+            <Input size="md" aria-label="Campo mediano" icon={<SearchIcon className="h-4 w-4" />} placeholder="Mediano, 36, con icono" />
+            <Input size="lg" aria-label="Campo grande" icon={<SearchIcon className="h-[1.0625rem] w-[1.0625rem]" />} placeholder="Grande, 44" />
+            <Input size="md" aria-label="Campo desactivado" placeholder="Desactivado" disabled />
+          </div>
+        </Sample>
+
+        <Sample
+          job="seleccion"
+          title="Segmentado"
+          code='<Segmented variant="panel | plain | overlay" mode="pressed | radio">'
+          app="pk"
+          col
+          note="Elegir una opción entre pocas. El panel lleva pista y número opcional; el plano se parte en varias líneas; el de superposición es translúcido para leerse sobre el modelo 3D."
+        >
+          <ControlsSegmented />
+        </Sample>
+
+        <Sample
+          title="Chip de filtro"
+          code="<FilterChip pressed>"
+          app="pk"
+          note="Un filtro que se activa y se desactiva. Sin «pressed» es una acción suelta, como quitar los filtros."
+        >
+          <ControlsChips />
+        </Sample>
+
+        <Sample
+          title="Filtro de tipo"
+          code='<TypeFilter size disabled>'
+          app="pk"
+          col
+          note="Una lista de tipos que sustituye al desplegable nativo, que se pinta con los colores del sistema. Se maneja con flechas, Inicio, Fin, Intro y Escape."
+        >
+          <ControlsTypeFilter />
+        </Sample>
+      </Section>
+
+      <Section
+        id="pk-etiquetas"
+        kicker="Primitivas"
+        title="Etiquetas y paneles"
+        lead={<><code className="font-pk-mono text-[0.75rem] text-pk-primary-300">StatusPill</code> dice en qué punto de la captura está una entrada. Los tipos, que son la otra etiqueta de la Pokédex, tienen su propia sección más abajo.</>}
+      >
+        <Sample
+          job="etiquetas"
+          title="Estado de la entrada"
+          code="<StatusPill status>"
+          app="pk"
+          note="Cuatro estados: tinta, fondo al 15 % y etiqueta traducida. El punto lleva un halo del mismo color y se puede quitar cuando la etiqueta ya basta. Un estado desconocido cae a «Desconocido» en vez de romperse. La píldora no es una región viva: si no muestra la etiqueta, la lleva como nombre accesible."
+        >
+          {STATUSES.map((s) => (
+            <StatusPill key={s} status={s} />
+          ))}
+          <span className="mx-1 h-6 w-px bg-white/10" />
+          <StatusPill status="caught" size="sm" />
+          <StatusPill status="caught" size="md" />
+          <StatusPill status="caught" size="lg" />
+          <StatusPill status="shiny" showLabel={false} />
+        </Sample>
+
+        <JobGap app="pk" job="paneles" />
+      </Section>
+
+      <Section
+        id="pk-dialogo"
+        kicker="Primitivas"
+        title="Diálogo y avisos"
+      >
+        <JobGap app="pk" job="dialogo" />
+        <JobGap app="pk" job="avisos" />
+      </Section>
+
+      <Section
+        id="pk-estados"
+        kicker="Primitivas"
+        title="Progreso, carga y vacío"
+      >
+        <JobGap app="pk" job="progreso" />
+        <JobGap app="pk" job="vacio" />
+      </Section>
+
       <Section
         id="pk-tipos"
         kicker="Pokédex"
@@ -71,7 +360,7 @@ export function PkPrimitivasChapter() {
           title="Los 18 tipos"
           code="<TypeChip type>"
           app="pk"
-          note="Colores DERIVADOS de `TYPE_COLORS` en `_utils/typeBadge.ts`: el contraste se calcula, no se elige a ojo. Etiqueta sobre cuerpo ≥ 11:1, glifo sobre bloque ≥ 4,4:1 y el borde ≥ 3:1 contra el panel más claro — por eso Siniestro y Fantasma ya no se funden con el fondo."
+          note="Los colores se derivan del color base de cada tipo: el contraste se calcula, no se elige a ojo. Etiqueta sobre cuerpo ≥ 11:1, glifo sobre bloque ≥ 4,4:1 y el borde ≥ 3:1 contra el panel más claro — por eso Siniestro y Fantasma ya no se funden con el fondo."
         >
           <div className="grid w-full grid-cols-1 gap-x-8 gap-y-1 md:grid-cols-2">
             {ALL_TYPES.map((t) => (
@@ -102,7 +391,7 @@ export function PkPrimitivasChapter() {
           code='size="sm" · showLabel={false}'
           app="pk"
           col
-          note="En tablas densas el badge va en `sm` con etiqueta; en resultados de búsqueda y en la cabecera compactada basta con el bloque (glifo + color), que lleva `role=img` y la etiqueta como nombre accesible."
+          note="En tablas densas el badge va pequeño y con etiqueta; en resultados de búsqueda y en la cabecera compactada basta con el bloque (glifo y color), que lleva la etiqueta como nombre accesible."
         >
           <div className="w-full divide-y divide-white/[0.06] rounded-lg border border-white/[0.06]">
             {MOVE_ROWS.map((m) => (
@@ -133,7 +422,7 @@ export function PkPrimitivasChapter() {
           </div>
         </Sample>
 
-        <Sample title="En la cabecera de la ficha" code="EntryHeader" app="pk" col>
+        <Sample title="En la cabecera de la ficha" code="Cabecera de ficha, maqueta" app="pk" col>
           <div className="flex w-full items-center gap-4 rounded-lg border border-white/[0.06] bg-white/[0.02] p-4">
             <div className="min-w-0 flex-1">
               <div className="font-pk-mono text-[0.75rem] text-pk-surface-400">N.º 0006</div>
@@ -148,7 +437,7 @@ export function PkPrimitivasChapter() {
             <span className="font-pk-mono text-[0.6875rem] text-pk-surface-400">N.º 0006</span>
             <span className="font-pk-display text-[1rem] font-bold text-pk-surface-50">Charizard</span>
             <TypeChips types={["fire", "flying"]} size="sm" showLabel={false} />
-            <span className="ml-auto font-pk-mono text-[0.625rem] uppercase text-pk-surface-500">compactada</span>
+            <span className="ml-auto font-pk-mono text-[0.6875rem] uppercase text-pk-surface-500">compactada</span>
           </div>
         </Sample>
 
@@ -200,28 +489,12 @@ export function PkPrimitivasChapter() {
       </Section>
 
       <Section
-        id="pk-estado"
+        id="pk-marca"
         kicker="Pokédex"
-        title="Estado y pokéball"
-        lead="`StatusPill` dice en qué punto de la captura está una entrada; `PokeballIcon` es la marca de la app, un SVG de un solo trazo que hereda el color del contexto."
+        title="Pokéball y marca"
+        lead={<><code className="font-pk-mono text-[0.75rem] text-pk-primary-300">PokeballIcon</code> es el glifo suelto de la pokéball: un SVG que hereda el color del contexto. La marca de la Pokédex es otra pieza, la de la derecha.</>}
       >
-        <Sample
-          title="Estado de la entrada"
-          code="<StatusPill status>"
-          app="pk"
-          note="Los cuatro estados salen de `STATUS_META` (`_utils/dexMeta.ts`): tinta, fondo al 15 % y etiqueta en es-ES. El punto lleva un halo del mismo color. `status` desconocido cae a «Desconocido» en vez de romperse."
-        >
-          {STATUSES.map((s) => (
-            <StatusPill key={s} status={s} />
-          ))}
-          <span className="mx-1 h-6 w-px bg-white/10" />
-          <StatusPill status="caught" size="sm" />
-          <StatusPill status="caught" size="md" />
-          <StatusPill status="caught" size="lg" />
-          <StatusPill status="shiny" showLabel={false} />
-        </Sample>
-
-        <Sample title="Pokéball" code="<PokeballIcon size color>" app="pk">
+        <Sample title="Pokéball y marca" code="<PokeballIcon size color> · <DexBrand>" app="pk">
           <span className="text-pk-surface-400">
             <PokeballIcon size={16} />
           </span>
@@ -229,9 +502,9 @@ export function PkPrimitivasChapter() {
             <PokeballIcon size={24} />
           </span>
           <PokeballIcon size={32} color="#f97316" />
-          <div className="grid h-9 w-9 place-items-center rounded-[10px] bg-gradient-to-br from-pk-primary-400 to-pk-primary-700 shadow-[0_4px_12px_rgba(249,115,22,0.3)]">
-            <PokeballIcon size={20} color="white" />
-          </div>
+          <span className="mx-1 h-6 w-px bg-white/10" />
+          <DexBrand />
+          <DexBrand compact />
         </Sample>
       </Section>
 
@@ -245,7 +518,7 @@ export function PkPrimitivasChapter() {
           title="Cabecera de pantalla"
           code="<PageHead> · <MetaStat>"
           app="pk"
-          note="`icon` es un componente (los de Heroicons entran tal cual: reciben `className`). `meta` es libre — se suele llenar con uno o dos `MetaStat`, que ponen la cifra en Orbitron tabular."
+          note="El icono es opcional y las cifras de la derecha son libres: se suelen llenar con una o dos cifras resumen, en Orbitron tabular."
         >
           <div className="w-full">
             <PageHead
@@ -263,7 +536,7 @@ export function PkPrimitivasChapter() {
 
         <Sample
           title="Cabecera con contador"
-          code='meta={<MetaStat label="Entradas" …>}'
+          code="<PageHead> con una sola cifra"
           app="pk"
         >
           <div className="w-full">
@@ -280,7 +553,7 @@ export function PkPrimitivasChapter() {
           code="<SecondaryPageHeader>"
           app="pk"
           padded={false}
-          note="No es una primitiva sino el marco completo: monta `HubSidebar` (la navegación real, con enlaces que salen de la guía de estilos) y una zona principal que hace scroll por dentro. Espera altura completa, así que aquí se le da un contenedor de 460px; la barra sólo aparece a partir de `lg`. `ScreenShell` es su hermano sin cabecera."
+          note="No es una primitiva sino el marco completo: monta la navegación real de la Pokédex (sus enlaces salen de esta guía de estilos) y una zona principal que hace scroll por dentro. Espera altura completa, así que aquí se le da un contenedor de 460px; la barra lateral sólo aparece en pantallas anchas."
         >
           <div className="h-[28.75rem] w-full overflow-hidden">
             <SecondaryPageHeader

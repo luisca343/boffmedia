@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react"
 import { useTranslations } from "next-intl"
 import { env } from "@/config/env.public"
-import { Bar, Button, Card, Empty, Field, Icon, PageHead, Select, Skeleton, toast } from "../../_components/ui"
+import { Bar, Button, Card, Empty, Field, PageHead, Segmented, Select, Skeleton, toast } from "../../_components/ui"
 import { ConsolaHero } from "../../_components/admin/ConsolaHero"
 import { DIR_OPTIONS, HighwaySign, ROAD_TYPES, type CartelDestinationDisplay, type CartelDestinationInput, type CartelRoadType } from "../../_components/admin/HighwaySign"
 import { useCarteles, useCreateCartel, useDeleteCartel } from "../../_hooks/queries"
@@ -83,7 +83,7 @@ export default function SenalizacionPage() {
             dep="urbanismo"
             right={
               dests.length < 4 ? (
-                <Button size="sm" tone="ghost" icon="plus" onClick={() => setDests((d) => [...d, { dest: "", dist: "", dir: "recto" }])}>
+                <Button size="sm" variant="neutral" icon="plus" onClick={() => setDests((d) => [...d, { dest: "", dist: "", dir: "recto" }])}>
                   {t("senalizacion.destino")}
                 </Button>
               ) : null
@@ -92,61 +92,56 @@ export default function SenalizacionPage() {
             {t("senalizacion.configuracion")}
           </Bar>
           <div className="p-4">
-            <div className="mb-1.5 font-gt-mono text-[0.5625rem] font-bold uppercase tracking-[.12em] text-gt-ink-400">
+            <div className="mb-1.5 font-gt-mono text-[0.6875rem] font-bold uppercase tracking-[.12em] text-gt-ink-400">
               {t("senalizacion.tipoVia")}
             </div>
-            <div className="mb-4 flex w-fit gap-1 rounded-gt border border-gt-line-strong bg-gt-paper-2 p-[3px]">
-              {ROAD_TYPES.map((x) => (
-                <Button key={x.value} size="sm" tone={roadType === x.value ? "primary" : "plain"} onClick={() => setRoadType(x.value)}>
-                  {t(x.labelKey)}
-                </Button>
-              ))}
-            </div>
+            <Segmented
+              className="mb-4 w-fit"
+              aria-label={t("senalizacion.tipoVia")}
+              value={roadType}
+              onChange={setRoadType}
+              options={ROAD_TYPES.map((x) => ({ value: x.value, label: t(x.labelKey) }))}
+            />
 
-            <div className="mb-1.5 font-gt-mono text-[0.5625rem] font-bold uppercase tracking-[.12em] text-gt-ink-400">
-              {t("senalizacion.nombreCartel")}
-            </div>
             <div className="mb-3.5">
-              <Field value={name} onChange={setName} placeholder={t("senalizacion.nombreCartelPlaceholder")} />
+              <Field label={t("senalizacion.nombreCartel")} value={name} onChange={setName} placeholder={t("senalizacion.nombreCartelPlaceholder")} />
             </div>
 
-            <div className="mb-1.5 font-gt-mono text-[0.5625rem] font-bold uppercase tracking-[.12em] text-gt-ink-400">
-              {t("senalizacion.nombreVia")}
-            </div>
             <div className="mb-4">
-              <Field value={highway} onChange={setHighway} placeholder={rt.example} />
+              <Field label={t("senalizacion.nombreVia")} value={highway} onChange={setHighway} placeholder={rt.example} />
             </div>
 
             <div className="grid gap-2.5">
               {dests.map((d, i) => (
                 <div key={i} className="rounded-gt-sm border border-gt-line bg-gt-paper-2 p-[0.6875rem]">
                   <div className="mb-2 flex items-center justify-between">
-                    <span className="font-gt-mono text-[0.65625rem] font-bold text-gt-ink-500">{i + 1} &gt; Destino</span>
-                    <button
-                      type="button"
+                    <span className="font-gt-mono text-[0.6875rem] font-bold text-gt-ink-500">{i + 1} &gt; {t("senalizacion.destino")}</span>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      iconOnly
+                      icon="minus"
+                      className="text-gt-danger"
                       onClick={() => setDests((ds) => ds.filter((_, j) => j !== i))}
                       aria-label={t("senalizacion.quitarDestino")}
-                      className="text-gt-danger"
-                    >
-                      <Icon name="minus" size={15} />
-                    </button>
+                    />
                   </div>
-                  <div className="grid grid-cols-[2fr_1fr_1.1fr] gap-[0.4375rem]">
+                  <div className="grid grid-cols-1 gap-[0.4375rem] sm:grid-cols-[2fr_1fr_1.1fr]">
                     <Field value={d.dest} onChange={(v) => setDest(i, { dest: v })} placeholder={t("senalizacion.destNombre")} />
-                    <Field type="number" mono value={d.dist} onChange={(v) => setDest(i, { dist: v })} placeholder="bq" />
-                    <Select value={d.dir} onChange={(v) => setDest(i, { dir: v })} options={DIR_OPTIONS.map((o) => ({ value: o.value, label: t(o.labelKey) }))} />
+                    <Field type="number" mono value={d.dist} onChange={(v) => setDest(i, { dist: v })} placeholder={t("senalizacion.destDist")} />
+                    <Select aria-label={t("senalizacion.destDir")} value={d.dir} onChange={(v) => setDest(i, { dir: v })} options={DIR_OPTIONS.map((o) => ({ value: o.value, label: t(o.labelKey) }))} />
                   </div>
                 </div>
               ))}
             </div>
 
             <div className="mt-4 border-t border-gt-line pt-3.5">
-              <Button icon="check" className="w-full" disabled={!canSave} onClick={save}>
+              <Button variant="accent" icon="check" className="w-full" disabled={!canSave} onClick={save}>
                 {createCartel.isPending ? t("common.saving") : t("senalizacion.guardarCartel")}
               </Button>
               <div className="mt-2.5 flex gap-1.5">
                 <Field value={url} onChange={() => {}} mono className="text-[0.6875rem]" />
-                <Button tone="ghost" icon={copiedKey === "draft" ? "check" : "fileText"} onClick={() => copy("draft", url)}>
+                <Button variant="neutral" icon={copiedKey === "draft" ? "check" : "fileText"} onClick={() => copy("draft", url)}>
                   {copiedKey === "draft" ? t("common.copied") : t("common.copy")}
                 </Button>
               </div>
@@ -155,7 +150,7 @@ export default function SenalizacionPage() {
         </Card>
 
         <Card>
-          <Bar icon="eye" dep="urbanismo" right={<span className="font-gt-mono text-[0.5625rem] uppercase tracking-[.12em] text-gt-ink-400">{t(rt.labelKey)}</span>}>
+          <Bar icon="eye" dep="urbanismo" right={<span className="font-gt-mono text-[0.6875rem] uppercase tracking-[.12em] text-gt-ink-400">{t(rt.labelKey)}</span>}>
             {t("senalizacion.vistaPrevia")}
           </Bar>
           <div
@@ -171,7 +166,7 @@ export default function SenalizacionPage() {
       </div>
 
       <div className="mt-6">
-        <div className="mb-3 font-gt-mono text-[0.65625rem] font-bold uppercase tracking-[.14em] text-gt-ink-400">
+        <div className="mb-3 font-gt-mono text-[0.6875rem] font-bold uppercase tracking-[.14em] text-gt-ink-400">
           {t("senalizacion.cartelesGuardados")}
         </div>
         {isLoading ? (
@@ -189,21 +184,22 @@ export default function SenalizacionPage() {
                 <Card key={c.id} className="flex flex-col overflow-hidden">
                   <div className="flex items-center justify-between gap-2 border-b border-gt-line px-3.5 py-2.5">
                     <span className="truncate font-gt-display text-sm font-bold text-gt-ink-900">{c.name}</span>
-                    <button
-                      type="button"
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      iconOnly
+                      icon="trash"
+                      className="flex-none text-gt-danger"
                       onClick={() => deleteCartel.mutate(c.id)}
                       aria-label={t("senalizacion.eliminarCartel", { name: c.name })}
                       disabled={deleteCartel.isPending}
-                      className="flex-none text-gt-danger disabled:opacity-50"
-                    >
-                      <Icon name="trash" size={15} />
-                    </button>
+                    />
                   </div>
                   <div className="flex flex-1 items-center justify-center bg-gt-paper-2 p-3">
                     <HighwaySign type="autopista" highway={c.highway} destinations={c.destinations} width={260} />
                   </div>
                   <div className="border-t border-gt-line p-2.5">
-                    <Button tone="ghost" size="sm" className="w-full" icon={copiedKey === key ? "check" : "fileText"} onClick={() => copy(key, link)}>
+                    <Button variant="neutral" size="sm" className="w-full" icon={copiedKey === key ? "check" : "fileText"} onClick={() => copy(key, link)}>
                       {copiedKey === key ? t("common.copied") : t("common.copyLink")}
                     </Button>
                   </div>

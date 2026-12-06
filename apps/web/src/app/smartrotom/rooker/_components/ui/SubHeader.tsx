@@ -29,7 +29,7 @@ export function SubHeader({ title, subtitle, back = false, right }: SubHeaderPro
           type="button"
           onClick={() => router.back()}
           aria-label={t("common.back")}
-          className="grid h-[2.125rem] w-[2.125rem] flex-none place-items-center rounded-full text-rk-fg transition-colors hover:bg-rk-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-rk-accent"
+          className="grid h-[2.125rem] w-[2.125rem] flex-none place-items-center rounded-full text-rk-fg transition-colors hover:bg-rk-hover"
         >
           <Icon name="back" size={20} />
         </button>

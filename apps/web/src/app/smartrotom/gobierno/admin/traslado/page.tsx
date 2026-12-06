@@ -62,43 +62,34 @@ export default function TrasladoPage() {
           {t("traslado.orden")}
         </Bar>
         <div className="p-4">
-          <div className="mb-1.5 font-gt-mono text-[0.5625rem] font-bold uppercase tracking-[.12em] text-gt-ink-400">
-            {t("traslado.jugador")}
-          </div>
           <div className="mb-3.5">
             {usersLoading ? (
               <Skeleton className="h-9" />
             ) : (
-              <Select value={uuid} onChange={setUuid} options={userOptions} />
+              <Select label={t("traslado.jugador")} value={uuid} onChange={setUuid} options={userOptions} />
             )}
           </div>
 
-          <div className="mb-1.5 font-gt-mono text-[0.5625rem] font-bold uppercase tracking-[.12em] text-gt-ink-400">
-            {t("traslado.destino")}
-          </div>
           <div className="mb-3.5">
             {stopsLoading ? (
               <Skeleton className="h-9" />
             ) : (
-              <Select value={stopId} onChange={setStopId} options={stopOptions} />
+              <Select label={t("traslado.destino")} value={stopId} onChange={setStopId} options={stopOptions} />
             )}
           </div>
 
-          <div className="mb-1.5 font-gt-mono text-[0.5625rem] font-bold uppercase tracking-[.12em] text-gt-ink-400">
-            {t("traslado.motivo")}
-          </div>
           <div className="mb-3.5">
-            <Field value={reason} onChange={setReason} placeholder={t("traslado.motivoPlaceholder")} />
+            <Field label={t("traslado.motivo")} value={reason} onChange={setReason} placeholder={t("traslado.motivoPlaceholder")} />
           </div>
 
           <Sunken className="mb-3.5 px-[0.8125rem] py-[0.6875rem]">
-            <div className="font-gt-mono text-[0.53125rem] uppercase tracking-[.14em] text-gt-ink-400">
+            <div className="font-gt-mono text-[0.6875rem] uppercase tracking-[.14em] text-gt-ink-400">
               {t("traslado.aviso")}
             </div>
             <div className="mt-1 text-[0.78125rem] leading-normal text-gt-ink-800">{t("traslado.avisoTexto")}</div>
           </Sunken>
 
-          <Button
+          <Button variant="accent"
             icon="send"
             className="w-full"
             disabled={!uuid || !stopId || teleport.isPending}

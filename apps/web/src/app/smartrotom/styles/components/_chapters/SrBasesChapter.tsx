@@ -3,51 +3,23 @@
 import * as React from "react"
 import { cn } from "@/lib/utils"
 import { DISPLAY, DISPLAY_EM, HEAD4, MONO_LABEL, Sample, Section, Swatches } from "../showcase-shared"
+import { DOMAINS, DOMAIN_META } from "../showcase-data"
+import { JobMatrix } from "../showcase-matrix"
 
-const SYSTEMS = [
-  {
-    name: "Chrome",
-    what: "nav, ajustes, errores, carga",
-    ns: "sr-*",
-    scope: "—  (global)",
-    backing: "Alias de variables CSS en globals.css — el selector de tema los recolorea",
-  },
-  {
-    name: "Starbank",
-    what: "fintech",
-    ns: "sb-*",
-    scope: ".sb-app",
-    backing: "Hex fijo · solo claro",
-  },
-  {
-    name: "ChatApp",
-    what: "mensajería",
-    ns: "ca-*",
-    scope: ".ca-app[data-theme]",
-    backing: "Variables CSS · claro/oscuro real + acento en runtime",
-  },
-  {
-    name: "Notas",
-    what: "notas enlazadas",
-    ns: "nt-*",
-    scope: ".nt-app[data-theme]",
-    backing: "Variables CSS · oscuro por defecto + claro + acento",
-  },
-  {
-    name: "Pokédex",
-    what: "gaming",
-    ns: "pk-*",
-    scope: ".pk-app",
-    backing: "Hex fijo · solo oscuro",
-  },
-  {
-    name: "Mewtube + Mewtwitch",
-    what: "media",
-    ns: "mw-*",
-    scope: ".mw-app[data-app]",
-    backing: "Variables CSS · oscuro · dos acentos, un sistema",
-  },
-] as const
+// Built from the registry so the count cannot drift: one row per domain. The scope root
+// follows the `<code>-app` convention (SCOPE_VARS in showcase-shared); three systems
+// also key their root on a data attribute.
+const SCOPE_ATTR: Record<string, string> = { ca: "[data-theme]", nt: "[data-theme]", mw: "[data-app]" }
+const SYSTEMS = DOMAINS.map((d) => {
+  const ns = DOMAIN_META[d.name]?.ns ?? d.name
+  const code = ns.replace(/-\*$/, "")
+  return {
+    name: d.name,
+    note: DOMAIN_META[d.name]?.note ?? "",
+    ns,
+    scope: code === "sr" ? "— (global)" : `.${code}-app${SCOPE_ATTR[code] ?? ""}`,
+  }
+})
 
 // The palette is var-backed (globals.css maps every --sr-* onto a themeable var), so the
 // theme picker recolours these swatches for free — no per-theme swatch list.
@@ -66,6 +38,8 @@ const SR_TOKENS = [
   ["bg-sr-ok", "OK"],
   ["bg-sr-warn", "Aviso"],
   ["bg-sr-bad", "Error"],
+  ["bg-sr-info", "Info"],
+  ["bg-sr-focus", "Foco"],
 ] as const
 
 const CUTS = [
@@ -81,42 +55,41 @@ export function SrBasesChapter() {
       <Section
         id="sr-arquitectura"
         kicker="Bases"
-        title="Seis sistemas"
+        title="Quince sistemas"
         lead={
           <>
-            SmartRotom no es un sistema de diseño, son seis. El chrome <code>sr-*</code> es el marco —
-            nav, migas, ajustes, carga— y ninguna de las seis apps lo usa: cada una tiene su propio
+            SmartRotom no es un sistema de diseño, son quince. El chrome <code>sr-*</code> es el marco —
+            nav, migas, ajustes, carga— y ninguna de las apps lo usa: cada una tiene su propio
             vocabulario de tokens, sus fuentes y su modelo de temas. El aislamiento es por{" "}
             <strong className="text-sr-txt">prefijo de token</strong>, no por ámbito CSS.
           </>
         }
       >
-        <Sample title="Los seis" code="SMARTROTOM_V3.md §0" col>
+        <Sample title="Todos los sistemas" code="SMARTROTOM_V3.md §0" col>
           <div className="w-full overflow-x-auto">
             <div className="min-w-[40rem]">
               <div
                 className={cn(
                   MONO_LABEL,
-                  "grid grid-cols-[1.5fr_0.7fr_1.1fr_2fr] gap-4 border-b border-solid border-sr-line pb-[0.625rem] text-sr-txt-dim",
+                  "grid grid-cols-[1.2fr_0.6fr_1.2fr_2.4fr] gap-4 border-b border-solid border-sr-line pb-[0.625rem] text-sr-txt-dim",
                 )}
               >
                 <span>Sistema</span>
                 <span>Namespace</span>
                 <span>Raíz de ámbito</span>
-                <span>Respaldo</span>
+                <span>Carácter</span>
               </div>
               {SYSTEMS.map((s) => (
                 <div
                   key={s.ns}
-                  className="grid grid-cols-[1.5fr_0.7fr_1.1fr_2fr] items-baseline gap-4 border-b border-dashed border-sr-line py-3 last:border-b-0"
+                  className="grid grid-cols-[1.2fr_0.6fr_1.2fr_2.4fr] items-baseline gap-4 border-b border-dashed border-sr-line py-3 last:border-b-0"
                 >
                   <span className="text-[0.875rem] leading-[1.3]">
                     <b className={cn(HEAD4, "block text-[0.875rem] text-sr-txt")}>{s.name}</b>
-                    <small className="font-mono text-[0.625rem] leading-none text-sr-txt-dim">{s.what}</small>
                   </span>
                   <code className="font-mono text-[0.75rem] font-semibold leading-none text-sr-accent">{s.ns}</code>
                   <code className="font-mono text-[0.6875rem] leading-[1.4] text-sr-txt-muted">{s.scope}</code>
-                  <span className="font-body text-[0.75rem] leading-[1.5] text-sr-txt-muted">{s.backing}</span>
+                  <span className="font-body text-[0.75rem] leading-[1.5] text-sr-txt-muted">{s.note}</span>
                 </div>
               ))}
             </div>
@@ -130,7 +103,7 @@ export function SrBasesChapter() {
           note={
             <>
               Cuenta los espacios de nombres, no las apps: Mewtube y Mewtwitch comparten <code>mw-*</code>
-              (un sistema, dos acentos), así que seis sistemas cubren seis apps más el chrome.
+              (un sistema, dos acentos), así que son quince sistemas entre el chrome y las apps. La tabla recoge todos, uno por dominio.
             </>
           }
         >
@@ -138,7 +111,7 @@ export function SrBasesChapter() {
             {[
               [
                 "sr-* es solo chrome",
-                "Viste RotomNav, BreadcrumbNav, Settings, Loading y las tres primitivas de components/smartrotom/ui. Ninguna app lo usa.",
+                "Lo forman RotomNav, BreadcrumbNav, Settings, Loading, las primitivas de components/smartrotom/ui (botón, badge, panel, segmentado, aviso, foco) y las de chrome/ (SrSheet, SrPopover, SrTooltip). Ninguna app lo usa.",
               ],
               [
                 "Una primitiva solo es correcta dentro de su raíz",
@@ -156,6 +129,15 @@ export function SrBasesChapter() {
             ))}
           </div>
         </Sample>
+      </Section>
+
+      <Section
+        id="sr-matriz"
+        kicker="Bases"
+        title="Matriz"
+        lead="Qué sistema resuelve cada trabajo con un componente propio. Cada marca enlaza al espécimen; un guion explica por qué falta."
+      >
+        <JobMatrix />
       </Section>
 
       <Section
@@ -198,9 +180,9 @@ export function SrBasesChapter() {
 
         <Sample title="Estado" code="ok · warn · bad">
           {[
-            ["OK", "border-l-sr-ok text-sr-ok"],
-            ["Aviso", "border-l-sr-warn text-sr-warn"],
-            ["Error", "border-l-sr-bad text-sr-bad"],
+            ["OK", "border-l-sr-ok text-sr-ok-ink"],
+            ["Aviso", "border-l-sr-warn text-sr-warn-ink"],
+            ["Error", "border-l-sr-bad text-sr-bad-ink"],
           ].map(([label, tone]) => (
             <span
               key={label}
@@ -223,7 +205,7 @@ export function SrBasesChapter() {
           <>
             No existe una familia <code>font-sr</code>: el chrome reutiliza el sistema tipográfico
             compartido —Saira Condensed para titulares, Saira para lectura, IBM Plex Mono para datos—.
-            Las seis apps sí traen la suya (<code>font-sb</code>, <code>font-pk</code>…); el marco, no.
+            Las apps sí traen la suya (<code>font-sb</code>, <code>font-pk</code>…); el marco, no.
           </>
         }
       >
@@ -239,7 +221,7 @@ export function SrBasesChapter() {
               [
                 "Título / 800 italic / 30–42px",
                 <span key="b" className={cn(DISPLAY, "text-sr-txt")} style={{ fontSize: 36 }}>
-                  Seis sistemas
+                  Quince sistemas
                 </span>,
               ],
               [
@@ -306,8 +288,8 @@ export function SrBasesChapter() {
           note={
             <>
               Sobrescribe el tamaño por instancia con una variante arbitraria: <code>[--cut:4px]</code>. Así lo
-              hace <code>SmartRotomButton</code>, que baja a 7px en <code>size=&quot;sm&quot;</code> y sube a 11px
-              en <code>lg</code>.
+              hace <code>SmartRotomButton</code>, cuyo corte es siempre la altura ÷ 4: 8px en <code>sm</code> (32),
+              10px en <code>md</code> (40) y 12px en <code>lg</code> (48).
             </>
           }
         >
@@ -315,13 +297,13 @@ export function SrBasesChapter() {
             <div key={label} className="grid gap-[0.375rem]">
               <div
                 className={cn(
-                  "grid h-[4.5rem] w-[8.125rem] place-items-center border border-solid border-sr-line-2 bg-sr-panel-2 font-mono text-[0.625rem] font-medium uppercase leading-none tracking-[0.08em] text-sr-txt-muted",
+                  "grid h-[4.5rem] w-[8.125rem] place-items-center border border-solid border-sr-line-2 bg-sr-panel-2 font-mono text-[0.6875rem] font-medium uppercase leading-none tracking-[0.08em] text-sr-txt-muted",
                   clip,
                 )}
               >
                 {label}
               </div>
-              <code className="font-mono text-[0.625rem] leading-none text-sr-txt-dim">{token}</code>
+              <code className="font-mono text-[0.6875rem] leading-none text-sr-txt-dim">{token}</code>
             </div>
           ))}
         </Sample>

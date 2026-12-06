@@ -1,8 +1,8 @@
 "use client"
 import { useEffect, useState } from "react"
-import Link from "next/link"
 import { useTranslations } from "next-intl"
 import { BookmarkIcon } from "@boffmedia/ui"
+import { FilterChip } from "../_components/ui"
 import { favoriteKey, useFavoriteKeys } from "../_hooks/useFavorites"
 import { usePokedexData } from "@/hooks/usePokedexData"
 import { PokedexStatus } from "../dexUtils"
@@ -16,11 +16,6 @@ import { DexChromeStyles } from "../_components/DexChromeStyles"
 import { DexHomeStyles } from "../_components/DexHomeStyles"
 import { RARITY_ORDER, byRarity, classifyRarity, spawnKey, type RarityTier } from "../_utils/spawnRarity"
 import { useCountdown, useLiveSpawns } from "../_hooks/useLiveSpawns"
-
-const chipBase =
-  "min-h-8 rounded-md px-3 py-1 text-[0.8125rem] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pk-primary-300"
-const chipIdle = `${chipBase} bg-white/[0.03] text-pk-surface-300 shadow-[inset_0_0_0_1px_rgba(255,255,255,.08)] hover:text-pk-surface-50`
-const chipOn = `${chipBase} bg-pk-primary-400/[0.14] text-pk-primary-200 shadow-[inset_0_0_0_1px_rgba(251,146,60,.55)]`
 
 /**
  * Nearby spawns: what can appear around the player right now, rarest first. Reads the same
@@ -104,18 +99,18 @@ export default function SpawnsPage() {
       )}
 
       <div className="dex-scope flex flex-wrap items-center gap-2">
-        <button type="button" onClick={() => setFavoritesOnly((v) => !v)} aria-pressed={favoritesOnly} className={`${favoritesOnly ? chipOn : chipIdle} inline-flex items-center gap-1.5`}>
+        <FilterChip pressed={favoritesOnly} onClick={() => setFavoritesOnly((v) => !v)}>
           <BookmarkIcon className="h-3.5 w-3.5" aria-hidden="true" />
           {t("fav_only")}
-        </button>
+        </FilterChip>
         <span aria-hidden="true" className="mx-1 h-5 w-px bg-white/[0.1]" />
-        <span className="font-pk-mono text-[0.625rem] uppercase tracking-[0.12em] text-pk-surface-500">{t("spawns_hide")}</span>
-        <button type="button" onClick={() => setHideCaught((c) => !c)} aria-pressed={hideCaught} className={hideCaught ? chipOn : chipIdle}>
+        <span className="font-pk-mono text-[0.6875rem] uppercase tracking-[0.12em] text-pk-surface-500">{t("spawns_hide")}</span>
+        <FilterChip pressed={hideCaught} onClick={() => setHideCaught((c) => !c)}>
           {t("spawns_captured")}
-        </button>
-        <button type="button" onClick={() => setHideSeen((c) => !c)} aria-pressed={hideSeen} className={hideSeen ? chipOn : chipIdle}>
+        </FilterChip>
+        <FilterChip pressed={hideSeen} onClick={() => setHideSeen((c) => !c)}>
           {t("spawns_seen")}
-        </button>
+        </FilterChip>
         {ready && (
           <span className="basis-full font-pk-mono text-[0.75rem] text-pk-surface-500 sm:ml-auto sm:basis-auto">
             {t("spawns_visible_of")} <b className="text-pk-surface-100">{visible.length}</b> {t("spawns_of")} {spawns.length}
@@ -134,9 +129,9 @@ export default function SpawnsPage() {
           title={t("dexlist_favorites_empty")}
           hint={t("fav_none_hint")}
           action={
-            <Link href="/smartrotom/pokedex/entrada" className={chipIdle + " inline-flex items-center"}>
+            <FilterChip href="/smartrotom/pokedex/entrada">
               {t("fav_browse")}
-            </Link>
+            </FilterChip>
           }
         />
       ) : favoritesOnly && spawns.length > 0 && favoriteMatches.length === 0 ? (
@@ -144,9 +139,9 @@ export default function SpawnsPage() {
           title={t(sample ? "fav_no_match_sample" : "fav_no_match_nearby", { count: favoriteKeys.size })}
           hint={t("fav_no_match_hint", { count: spawns.length })}
           action={
-            <button type="button" onClick={() => setFavoritesOnly(false)} className={chipIdle}>
+            <FilterChip onClick={() => setFavoritesOnly(false)}>
               {t("fav_show_all_spawns")}
-            </button>
+            </FilterChip>
           }
         />
       ) : visible.length === 0 ? (
@@ -154,16 +149,14 @@ export default function SpawnsPage() {
           title={spawns.length === 0 ? t("spawns_no_pokemon") : t("spawns_all_hidden")}
           action={
             spawns.length > 0 ? (
-              <button
-                type="button"
+              <FilterChip
                 onClick={() => {
                   setHideCaught(false)
                   setHideSeen(false)
                 }}
-                className={chipIdle}
               >
                 {t("dexlist_filters_clear")}
-              </button>
+              </FilterChip>
             ) : null
           }
         />

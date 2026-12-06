@@ -49,8 +49,8 @@ export const SEAL_FILL: Record<SealStatus, string> = {
 
 /** Literal classes, so the JIT can see every one of them. */
 export const SEAL_TEXT: Record<SealStatus, string> = {
-  ACTIVE: "text-ms-seal-active",
-  AVAILABLE: "text-ms-seal-available",
+  ACTIVE: "text-ms-seal-active-ink",
+  AVAILABLE: "text-ms-seal-available-ink",
   COMPLETED: "text-ms-seal-completed",
   FAILED: "text-ms-seal-failed",
   LOCKED: "text-ms-seal-locked",

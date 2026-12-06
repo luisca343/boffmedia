@@ -196,6 +196,7 @@
         "catalogLabel": "Item catalog",
         "searchPlaceholder": "Search item…",
         "searchAria": "Search item",
+        "noCatalog": "No catalog available",
         "disclaimer": "Items are not verified against your bag — the game server can't read it yet. Only declare what you actually have: once the sale is confirmed, the item is genuinely handed over to the buyer.",
         "noMatchTitle": "No item matches",
         "noMatchBody": "Try another name.",

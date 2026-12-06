@@ -1,4 +1,4 @@
-/** Pink eyebrow label above a control. */
+/** Pink-ink eyebrow label above a control. */
 export function Field({
   label,
   full = false,
@@ -10,7 +10,7 @@ export function Field({
 }) {
   return (
     <label className={`block ${full ? "col-span-full" : ""}`}>
-      <span className="font-ft-ui mb-1.5 block text-[0.625rem] font-extrabold uppercase tracking-[0.18em] text-ft-pink">
+      <span className="font-ft-ui mb-1.5 block text-[0.6875rem] font-extrabold uppercase tracking-[0.18em] text-ft-pink-ink">
         {label}
       </span>
       {children}
@@ -30,7 +30,7 @@ export function Eyebrow({
     <div
       className={[
         "font-ft-ui text-[0.6875rem] font-extrabold uppercase tracking-[0.18em]",
-        className ?? "text-ft-pink",
+        className ?? "text-ft-pink-ink",
       ].join(" ")}
     >
       {children}

@@ -31,7 +31,7 @@ export function Slot({
       <div
         aria-hidden="true"
         className={cn(
-          "aspect-square w-full rounded-wp-sm border-wp border-dashed border-wp-line/24 bg-[#fbeef5]",
+          "aspect-square w-full rounded-wp-sm border-wp border-dashed border-wp-line/24 bg-wp-panel-2",
           className,
         )}
       />
@@ -61,11 +61,11 @@ export function Slot({
         </span>
       )}
       {selected && (
-        <span className="absolute right-1 top-1 z-[4] flex h-[1.125rem] w-[1.125rem] items-center justify-center rounded-wp-pill bg-wp-accent text-white">
+        <span className="absolute right-1 top-1 z-[4] flex h-[1.125rem] w-[1.125rem] items-center justify-center rounded-wp-pill bg-wp-accent text-wp-on-accent">
           <Icon name="check" size={11} stroke={3} />
         </span>
       )}
-      <span className="wp-num absolute bottom-1 right-1 z-[3] rounded-[5px] bg-wp-fg/70 px-1 py-px font-wp text-[0.5625rem] text-white">
+      <span className="wp-num absolute bottom-1 right-1 z-[3] rounded-[5px] bg-wp-fg/70 px-1 py-px font-wp text-[0.6875rem] text-white">
         {t("slot.level", { level: mon.level })}
       </span>
     </button>

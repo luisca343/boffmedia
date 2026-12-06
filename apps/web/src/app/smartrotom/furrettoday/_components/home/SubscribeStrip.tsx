@@ -1,6 +1,7 @@
 import { useTranslations } from "next-intl";
 
 import { Button, Card, ComicBurst, Eyebrow } from "../ui";
+import { FT_INK } from "../../_utils/accents";
 
 export function SubscribeStrip({ onOpen }: { onOpen: () => void }) {
   const t = useTranslations("furrettoday.subscribeStrip");
@@ -11,7 +12,7 @@ export function SubscribeStrip({ onOpen }: { onOpen: () => void }) {
         style={{ background: "rgb(var(--ft-yellow))" }}
       >
         <div className="flex items-center gap-[1.125rem]">
-          <ComicBurst size={86} color="rgb(var(--ft-pink))" textColor="white" text="NEW!" />
+          <ComicBurst size={86} color="rgb(var(--ft-pink))" textColor={FT_INK} text="NEW!" />
           <div>
             <Eyebrow>{t("eyebrow")}</Eyebrow>
             <h3 className="font-ft-display mb-1.5 mt-0.5 text-4xl leading-none">
@@ -22,7 +23,7 @@ export function SubscribeStrip({ onOpen }: { onOpen: () => void }) {
             </p>
           </div>
         </div>
-        <Button variant="primary" size="lg" onClick={onOpen}>
+        <Button variant="accent" size="lg" onClick={onOpen}>
           {t("cta")}
         </Button>
       </Card>

@@ -15,7 +15,7 @@ export function Legend() {
 
   return (
     <Panel tone="void" tight>
-      <div className="mb-2.5 font-ar-display text-[0.5625rem] uppercase text-ar-cyan">{t("squirdle.legend.title")}</div>
+      <div className="mb-2.5 font-ar-display text-[0.6875rem] uppercase text-ar-cyan">{t("squirdle.legend.title")}</div>
       <ul className="m-0 flex list-none flex-col gap-2 p-0">
         {ROWS.map((row) => (
           <li key={row.state} className="flex items-center gap-2.5">

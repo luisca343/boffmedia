@@ -11,10 +11,10 @@ export function BackCover() {
   const t = useTranslations("pasaporte")
   return (
     <div style={LEATHER} className="ps-buckram relative grid h-full w-full place-items-center overflow-hidden">
-      <p className="relative z-[2] text-center font-ps-mono text-[0.6875rem] leading-relaxed tracking-[.3em] text-ps-gild/50">
+      <p className="relative z-[2] text-center font-ps-mono text-[0.6875rem] leading-relaxed tracking-[.3em] text-ps-gild">
         {t("backCover.property")}
         <br />
-        Gobierno de Teras · {new Date().getFullYear()}
+        {t("backCover.government", { year: new Date().getFullYear() })}
       </p>
     </div>
   )

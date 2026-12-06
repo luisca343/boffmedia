@@ -35,7 +35,7 @@ export function eventoStatusMeta(
     case "live":
       return { label: t("eventos.enCurso"), tone: "ok", dot: true }
     case "closed":
-      return { label: t("eventos.finalizado"), tone: "default", dot: false }
+      return { label: t("eventos.finalizado"), tone: "neutral", dot: false }
   }
 }
 
@@ -83,11 +83,11 @@ export const weightMax = (w: EventoWeights | null | undefined): number =>
 export const RARITY_TIERS = ["común", "poco común", "rara", "muy rara", "legendaria zonal"] as const
 
 export const RARITY_TONE: Record<string, Tone> = {
-  "común": "default",
+  "común": "neutral",
   "poco común": "info",
   "rara": "civic",
   "muy rara": "gold",
-  "legendaria zonal": "danger",
+  "legendaria zonal": "bad",
 }
 
 export const RARITY_PTS: Record<string, number> = {
@@ -120,8 +120,8 @@ export function BuildSlot({
         }}
         aria-hidden="true"
       />
-      <Icon name={icon} size={30} className="relative text-gt-ink-300" />
-      <span className="absolute inset-x-0 bottom-2 text-center font-gt-mono text-[0.5625rem] uppercase tracking-[.08em] text-gt-ink-400">
+      <Icon name={icon} size={30} className="relative text-gt-ink-400" />
+      <span className="absolute inset-x-0 bottom-2 text-center font-gt-mono text-[0.6875rem] uppercase tracking-[.08em] text-gt-ink-400">
         [ {label} ]
       </span>
     </div>
@@ -144,7 +144,7 @@ export function Countdown({ iso, label }: { iso: string | null; label?: string }
 
   return (
     <div className="text-right">
-      <div className="font-gt-mono text-[0.53125rem] uppercase tracking-[.14em] text-gt-ink-400">
+      <div className="font-gt-mono text-[0.6875rem] uppercase tracking-[.14em] text-gt-ink-400">
         {closed ? t("actividad.estado") : (label ?? t("eventos.cierraEn"))}
       </div>
       <div
@@ -168,7 +168,7 @@ export function StarsStatic({ value, size = 14 }: { value: number; size?: number
           name="star"
           size={size}
           fill={filled >= n ? "rgb(var(--gt-gold-600))" : "none"}
-          className={filled >= n ? "text-gt-gold-600" : "text-gt-ink-300"}
+          className={filled >= n ? "text-gt-gold-ink" : "text-gt-ink-400"}
         />
       ))}
     </div>
@@ -179,9 +179,9 @@ export function StarsStatic({ value, size = 14 }: { value: number; size?: number
 export function RankMark({ rank }: { rank: number }) {
   if (rank === 0) {
     return (
-      <span className="inline-flex items-center gap-1 text-gt-gold-600">
+      <span className="inline-flex items-center gap-1 text-gt-gold-ink">
         <Icon name="award" size={15} fill="rgb(var(--gt-gold-600))" />
-        <span className="font-gt-mono text-[0.5625rem] font-bold uppercase tracking-[.08em]">1º</span>
+        <span className="font-gt-mono text-[0.6875rem] font-bold uppercase tracking-[.08em]">1º</span>
       </span>
     )
   }
@@ -233,10 +233,10 @@ export function EventoCard({ ev, linkable = true }: { ev: Evento; linkable?: boo
       <BuildSlot icon={type.icon} label={isCons ? t("eventos.maquetaReto") : t("eventos.mapaZona")} />
       <div className="flex flex-1 flex-col p-4">
         <div className="mb-2.5 flex flex-wrap items-center gap-1.5">
-          <Badge tone={type.tone} icon={type.icon}>
+          <Badge variant={type.tone} icon={type.icon}>
             {type.label}
           </Badge>
-          <Badge tone={status.tone} dot={status.dot}>
+          <Badge variant={status.tone} dot={status.dot}>
             {status.label}
           </Badge>
         </div>
@@ -247,14 +247,14 @@ export function EventoCard({ ev, linkable = true }: { ev: Evento; linkable?: boo
         <div className="mt-3 flex items-center justify-between gap-3 border-t border-gt-line-soft pt-2.5">
           {isCons ? (
             moment.iso ? (
-              <span className="font-gt-mono text-[0.65625rem] text-gt-ink-400">
+              <span className="font-gt-mono text-[0.6875rem] text-gt-ink-400">
                 {moment.label} {fmtDateTime(moment.iso)}
               </span>
             ) : (
-              <span className="font-gt-mono text-[0.65625rem] text-gt-ink-400">{moment.label}</span>
+              <span className="font-gt-mono text-[0.6875rem] text-gt-ink-400">{moment.label}</span>
             )
           ) : (
-            <span className="flex items-center gap-1 font-gt-mono text-[0.65625rem] text-gt-ink-400">
+            <span className="flex items-center gap-1 font-gt-mono text-[0.6875rem] text-gt-ink-400">
               <Icon name="mapPin" size={11} /> {ev.zone ?? "—"}
             </span>
           )}

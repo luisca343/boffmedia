@@ -3,13 +3,13 @@
 import { useMemo } from "react";
 import { useTranslations } from "next-intl";
 import type { NoteFolder, NoteTag } from "@boffmedia/shared";
-import { Icon, IconButton, Tooltip, type IconName } from "./ui";
+import { Button, Icon, IconButton, Tooltip, type IconName } from "./ui";
 import { rgbOf, colorKey } from "../_utils/colors";
 import type { NoteVM, View } from "../_types";
 import type { Theme } from "../_hooks/useNotesTheme";
 
 const NAV_BASE =
-  "group/nav relative flex h-8 cursor-pointer select-none items-center gap-[0.5625rem] rounded-nt-sm px-2 text-[0.84375rem] transition-colors";
+  "group/nav relative flex h-8 w-full cursor-pointer select-none items-center text-left gap-[0.5625rem] rounded-nt-sm px-2 text-[0.84375rem] transition-colors";
 const NAV_IDLE = "text-nt-fg-muted hover:bg-nt-hover hover:text-nt-fg";
 const NAV_ACTIVE = "bg-nt-accent/15 font-[550] text-nt-accent-fg";
 
@@ -75,47 +75,50 @@ export function Sidebar(props: SidebarProps) {
     const drop = props.dropTarget === f.id;
     return (
       <div>
-        <div
-          className={`${NAV_BASE} ${active ? NAV_ACTIVE : NAV_IDLE} ${
-            drop ? "bg-nt-accent/15 shadow-[inset_0_0_0_1px_rgb(var(--nt-accent))]" : ""
-          }`}
-          style={{ paddingLeft: 8 + depth * 16 }}
-          onClick={() => setView({ type: "folder", id: f.id })}
-          onDragOver={(e) => {
-            e.preventDefault();
-            props.setDropTarget(f.id);
-          }}
-          onDragLeave={() => props.dropTarget === f.id && props.setDropTarget(null)}
-          onDrop={(e) => {
-            e.preventDefault();
-            const id = e.dataTransfer.getData("text/note");
-            if (id) props.onMoveNote(Number(id), f.id);
-            props.setDropTarget(null);
-          }}
-        >
-          {kids.length > 0 ? (
-            <span
-              onClick={(e) => {
-                e.stopPropagation();
-                props.toggleExpand(f.id);
-              }}
+        <div className="relative">
+          <button
+            type="button"
+            className={`${NAV_BASE} ${active ? NAV_ACTIVE : NAV_IDLE} ${
+              drop ? "bg-nt-accent/15 shadow-[inset_0_0_0_1px_rgb(var(--nt-accent))]" : ""
+            }`}
+            style={{ paddingLeft: 8 + depth * 16 }}
+            aria-current={active ? "page" : undefined}
+            aria-expanded={kids.length > 0 ? !!open : undefined}
+            onClick={() => setView({ type: "folder", id: f.id })}
+            onDragOver={(e) => {
+              e.preventDefault();
+              props.setDropTarget(f.id);
+            }}
+            onDragLeave={() => props.dropTarget === f.id && props.setDropTarget(null)}
+            onDrop={(e) => {
+              e.preventDefault();
+              const id = e.dataTransfer.getData("text/note");
+              if (id) props.onMoveNote(Number(id), f.id);
+              props.setDropTarget(null);
+            }}
+          >
+            <span className="w-6 flex-none" aria-hidden="true" />
+            <Icon
+              name={open && kids.length ? "folder-open" : "folder"}
+              size={15}
+              style={{ color: active ? "rgb(var(--nt-accent-fg))" : `rgb(${rgbOf(f.color)})` }}
+            />
+            <span className="min-w-0 flex-1 truncate">{f.name}</span>
+            <span className="text-[0.6875rem] tabular-nums text-nt-fg-subtle">{folderCount(f.id) || ""}</span>
+          </button>
+          {/* Sibling of the row (no nested interactive); sits over the reserved gutter. */}
+          {kids.length > 0 && (
+            <button
+              type="button"
+              aria-label={open ? t("sidebar.collapseFolder", { name: f.name }) : t("sidebar.expandFolder", { name: f.name })}
+              aria-expanded={!!open}
+              onClick={() => props.toggleExpand(f.id)}
+              className="absolute top-1/2 inline-flex size-6 -translate-y-1/2 items-center justify-center rounded-nt-sm text-nt-fg-muted hover:bg-nt-hover-strong hover:text-nt-fg"
+              style={{ left: 4 + depth * 16 }}
             >
-              <Icon
-                name="chevron-right"
-                size={14}
-                className={`transition-transform ${open ? "rotate-90" : ""}`}
-              />
-            </span>
-          ) : (
-            <span className="w-[0.875rem]" />
+              <Icon name="chevron-right" size={14} className={`transition-transform ${open ? "rotate-90" : ""}`} />
+            </button>
           )}
-          <Icon
-            name={open && kids.length ? "folder-open" : "folder"}
-            size={15}
-            style={{ color: active ? "rgb(var(--nt-accent-fg))" : `rgb(${rgbOf(f.color)})` }}
-          />
-          <span className="min-w-0 flex-1 truncate">{f.name}</span>
-          <span className="text-[0.6875rem] tabular-nums text-nt-fg-subtle">{folderCount(f.id) || ""}</span>
         </div>
         {open && kids.map((ch) => <FolderNode key={ch.id} f={ch} depth={depth + 1} />)}
       </div>
@@ -131,28 +134,17 @@ export function Sidebar(props: SidebarProps) {
       aria-label={t("sidebar.newNote")}
     >
       <div className="flex flex-col gap-2 p-3 pb-2">
-        <button
-          onClick={props.onNew}
-          disabled={props.newBusy}
-          className="inline-flex h-9 items-center justify-center gap-2 rounded-nt-md bg-gradient-to-b from-nt-500 to-nt-600 px-3.5 text-[0.84375rem] font-[550] text-white shadow-[inset_0_1px_0_rgb(255_255_255/.12),0_6px_16px_-8px_rgb(234_88_12/.8)] transition-all hover:brightness-[1.06] active:brightness-95"
-        >
+        <Button variant="accent" size="md" onClick={props.onNew} loading={props.newBusy}>
           <Icon name="plus" size={16} /> {t("sidebar.newNote")}
-        </button>
+        </Button>
         <div className="flex gap-2">
-          <button
-            onClick={props.onCapture}
-            className="inline-flex h-9 flex-1 items-center justify-center gap-2 rounded-nt-md border border-nt-border bg-nt-hover px-3.5 text-[0.84375rem] font-[550] text-nt-fg-muted transition-all hover:bg-nt-hover-strong hover:text-nt-fg"
-          >
+          <Button variant="neutral" size="md" onClick={props.onCapture} className="flex-1">
             <Icon name="zap" size={15} /> {t("sidebar.capture")}
-          </button>
+          </Button>
           <Tooltip label={theme === "dark" ? t("sidebar.lightMode") : t("sidebar.darkMode")}>
-            <button
-              onClick={props.toggleTheme}
-              aria-label={t("sidebar.changeTheme")}
-              className="inline-flex h-9 w-9 flex-none items-center justify-center rounded-nt-md border border-nt-border bg-nt-hover text-nt-fg-muted transition-all hover:bg-nt-hover-strong hover:text-nt-fg"
-            >
+            <IconButton onClick={props.toggleTheme} aria-label={t("sidebar.changeTheme")}>
               <Icon name={theme === "dark" ? "sun" : "moon"} size={16} />
-            </button>
+            </IconButton>
           </Tooltip>
         </div>
       </div>
@@ -160,11 +152,13 @@ export function Sidebar(props: SidebarProps) {
       <div className="nt-scroll flex-1 overflow-auto px-2 pb-4 pt-1.5">
         <div className="mt-3">
           {smart.map((s) => (
-            <div
+            <button
+              type="button"
               key={s.id}
               className={`${NAV_BASE} ${
                 isActive("smart", s.id) ? NAV_ACTIVE : NAV_IDLE
               }`}
+              aria-current={isActive("smart", s.id) ? "page" : undefined}
               onClick={() => setView({ type: s.id === "trash" ? "trash" : "smart", id: s.id })}
             >
               <Icon name={s.icon} size={15} className="opacity-85" />
@@ -172,22 +166,24 @@ export function Sidebar(props: SidebarProps) {
               {s.count != null && (
                 <span className="text-[0.6875rem] tabular-nums text-nt-fg-subtle">{s.count || ""}</span>
               )}
-            </div>
+            </button>
           ))}
         </div>
 
         <div className="group mt-3">
           <div className="mb-0.5 flex items-center justify-between px-2 py-1">
-            <span className="font-nt-display text-[0.625rem] font-semibold uppercase tracking-[.12em] text-nt-fg-subtle">
+            <span className="font-nt-display text-[0.6875rem] font-semibold uppercase tracking-[.12em] text-nt-fg-subtle">
               {t("sidebar.folders")}
             </span>
-            <span
-              className="cursor-pointer text-nt-fg-subtle opacity-0 transition-opacity group-hover:opacity-100"
+            <IconButton
+              size="sm"
               onClick={props.onNewFolder}
-              aria-disabled={props.newFolderBusy}
+              disabled={props.newFolderBusy}
+              aria-label={t("sidebar.newFolder")}
+              className="text-nt-fg-subtle opacity-0 focus-visible:opacity-100 group-focus-within:opacity-100 group-hover:opacity-100 max-md:opacity-100"
             >
               <Icon name="plus" size={13} />
-            </span>
+            </IconButton>
           </div>
           {childrenOf(null).map((f) => (
             <FolderNode key={f.id} f={f} depth={0} />
@@ -196,14 +192,16 @@ export function Sidebar(props: SidebarProps) {
 
         <div className="mt-3">
           <div className="mb-0.5 flex items-center justify-between px-2 py-1">
-            <span className="font-nt-display text-[0.625rem] font-semibold uppercase tracking-[.12em] text-nt-fg-subtle">
+            <span className="font-nt-display text-[0.6875rem] font-semibold uppercase tracking-[.12em] text-nt-fg-subtle">
               {t("sidebar.tags")}
             </span>
           </div>
           {tags.map((t) => (
-            <div
+            <button
+              type="button"
               key={t.id}
               className={`${NAV_BASE} ${isActive("tag", t.id) ? NAV_ACTIVE : NAV_IDLE}`}
+              aria-current={isActive("tag", t.id) ? "page" : undefined}
               onClick={() => setView({ type: "tag", id: t.id })}
             >
               <span
@@ -212,7 +210,7 @@ export function Sidebar(props: SidebarProps) {
               />
               <span className="min-w-0 flex-1 truncate">{t.label}</span>
               <span className="text-[0.6875rem] tabular-nums text-nt-fg-subtle">{counts.byTag[t.id] || ""}</span>
-            </div>
+            </button>
           ))}
         </div>
       </div>

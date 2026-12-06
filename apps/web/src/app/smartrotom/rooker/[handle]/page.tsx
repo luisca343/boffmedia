@@ -125,7 +125,7 @@ export default function ProfilePage() {
           </div>
 
           {isMe ? (
-            <Button intent="ghost" onClick={() => setEditing(true)} className="mb-1">
+            <Button variant="ghost" onClick={() => setEditing(true)} className="mb-1">
               {t("editProfile.title")}
             </Button>
           ) : uuid ? (
@@ -133,12 +133,12 @@ export default function ProfilePage() {
               <Link
                 href="/smartrotom/chatapp"
                 aria-label={t("profile.sendMessageAriaLabel")}
-                className="grid h-[2.375rem] w-[2.375rem] place-items-center rounded-full border border-rk-line-strong text-rk-fg transition-colors hover:bg-rk-hover"
+                className="grid h-9 w-9 place-items-center rounded-full border border-rk-line-strong text-rk-fg transition-colors hover:bg-rk-hover"
               >
                 <Icon name="mail" size={17} />
               </Link>
               <Button
-                intent={profile.isFollowedByMe ? "following" : "follow"}
+                variant={profile.isFollowedByMe ? "following" : "follow"}
                 onClick={() => follow.mutate(profile.uuid)}
                 disabled={follow.isPending}
                 className="px-6"
@@ -169,7 +169,7 @@ export default function ProfilePage() {
                 href={profile.link}
                 target="_blank"
                 rel="noreferrer noopener"
-                className="inline-flex items-center gap-1.5 text-rk-accent hover:underline"
+                className="inline-flex items-center gap-1.5 text-rk-accent-ink hover:underline"
               >
                 <Icon name="link" size={14} />
                 {profile.link.replace(/^https?:\/\//, "")}
@@ -193,10 +193,10 @@ export default function ProfilePage() {
 
         {/* Derived from the registry and the replay log — never posed. */}
         <div className="mt-3.5 flex gap-2">
-          <StatPill value={exact(profile.stats.captures)} label={t("profile.stats.captures")} icon="plus" tone="accent" />
-          <StatPill value={exact(profile.stats.battles)} label={t("profile.stats.battles")} icon="sword" tone="fuego" />
-          <StatPill value={exact(profile.stats.shinies)} label={t("profile.stats.shinies")} icon="sparkle" tone="shiny" filled />
-          <StatPill value={`${Math.round(profile.stats.dexPct)}%`} label={t("profile.stats.dex")} icon="trophy" tone="choque" filled />
+          <StatPill value={exact(profile.stats.captures)} label={t("profile.stats.captures")} icon="plus" variant="accent" />
+          <StatPill value={exact(profile.stats.battles)} label={t("profile.stats.battles")} icon="sword" variant="fuego" />
+          <StatPill value={exact(profile.stats.shinies)} label={t("profile.stats.shinies")} icon="sparkle" variant="shiny" filled />
+          <StatPill value={`${Math.round(profile.stats.dexPct)}%`} label={t("profile.stats.dex")} icon="trophy" variant="choque" filled />
         </div>
 
         {showcase.length > 0 && (
@@ -208,14 +208,14 @@ export default function ProfilePage() {
                 isMe ? (
                   <Link
                     href="/smartrotom/rooker/vitrina"
-                    className="text-[0.8125rem] font-bold text-rk-accent hover:underline"
+                    className="text-[0.8125rem] font-bold text-rk-accent-ink hover:underline"
                   >
                     {t("profile.viewCollection")}
                   </Link>
                 ) : undefined
               }
             />
-            <div className="mt-2 grid grid-cols-8 gap-1.5">
+            <div className="mt-2 grid grid-cols-6 gap-1.5 sm:grid-cols-8">
               {showcase.map((e, i) => (
                 <DexTile
                   key={`${e.dex}-${i}`}

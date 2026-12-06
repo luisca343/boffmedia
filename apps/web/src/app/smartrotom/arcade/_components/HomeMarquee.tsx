@@ -25,7 +25,7 @@ export function HomeMarquee({ bannerName, compact }: HomeMarqueeProps) {
 
       <div className="relative z-[3] flex flex-wrap items-center justify-between gap-3.5">
         <div>
-          <div className="mb-2.5 inline-flex items-center gap-2 font-ar-display text-[0.5625rem] uppercase tracking-[0.18em] text-ar-cyan">
+          <div className="mb-2.5 inline-flex items-center gap-2 font-ar-display text-[0.6875rem] uppercase tracking-[0.18em] text-ar-cyan">
             <span aria-hidden className="text-ar-magenta motion-reduce:animate-none animate-ar-blink">
               ●
             </span>
@@ -46,7 +46,7 @@ export function HomeMarquee({ bannerName, compact }: HomeMarqueeProps) {
         </div>
 
         {bannerName && (
-          <Tag tone="lime" size="lg">
+          <Tag variant="lime" size="lg">
             <Icon.Trophy s={14} /> {bannerName}
           </Tag>
         )}

@@ -26,14 +26,14 @@ export function StatsRow() {
         label={t("stats.poblacion")}
         value={censo.isLoading ? "—" : (censo.data?.total ?? 0)}
         sub={t("stats.poblacionSub")}
-        tone="poblacion"
+        variant="poblacion"
         icon="users"
       />
       <Stat
         label={t("stats.parcelas")}
         value={parcelas.isLoading ? "—" : `${ocupadas}/${totalParcelas}`}
         sub={t("stats.parcelasSub")}
-        tone="urbanismo"
+        variant="urbanismo"
         icon="mapPin"
       />
       <Stat
@@ -41,21 +41,21 @@ export function StatsRow() {
         value={tesoreria.isLoading ? "—" : moneyR(tesoreria.data?.ingresosMes)}
         trend={semanaActual ? 1 : undefined}
         sub={semanaActual != null ? t("stats.recaudacionSub", { amount: moneyR(semanaActual) }) : undefined}
-        tone="hacienda"
+        variant="hacienda"
         icon="coins"
       />
       <Stat
         label={t("stats.alertas")}
         value={buscados.isLoading ? "—" : (buscados.data?.total ?? 0)}
         sub={t("stats.alertasSub")}
-        tone="danger"
+        variant="bad"
         icon="alert"
       />
       <Stat
         label={t("stats.oficiales")}
         value={oficiales.isLoading ? "—" : (oficiales.data?.length ?? 0)}
         sub={t("stats.oficialesSub")}
-        tone="seguridad"
+        variant="seguridad"
         icon="shield"
       />
     </div>

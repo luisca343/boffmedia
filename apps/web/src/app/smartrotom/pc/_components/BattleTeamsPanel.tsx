@@ -59,11 +59,11 @@ export function BattleTeamsPanel() {
               <Icon name="sword" size={14} className="text-pc-accent" />
               <span className="min-w-0 flex-1 truncate text-[0.78125rem] font-bold text-pc-fg">{team.name}</span>
               {team.isActive && (
-                <span className="flex-none rounded-pc-pill bg-pc-green/[.16] px-1.5 py-px font-pc-mono text-[0.59375rem] font-bold uppercase text-pc-green">
-                  activo
+                <span className="flex-none rounded-pc-pill bg-pc-green/[.16] px-1.5 py-px font-pc-mono text-[0.6875rem] font-bold uppercase text-pc-green">
+                  {t("team.active")}
                 </span>
               )}
-              <span className="flex-none font-pc-mono text-[0.65625rem] text-pc-fg-subtle">{n}/6</span>
+              <span className="flex-none font-pc-mono text-[0.6875rem] text-pc-fg-subtle">{n}/6</span>
             </div>
             <div className="grid grid-cols-6 gap-1.5">
               {slots.map((p, i) => (

@@ -13,7 +13,7 @@ import { docDate, expiryDate } from "../../_utils/dates"
 import { qrMatrix, qrSeed } from "../../_utils/qr"
 import { playtime } from "../../_utils/stats"
 import { PassportPhoto } from "../PassportPhoto"
-import { Icon, PageHead, Skeleton, toast } from "../ui"
+import { Button, Icon, PageHead, Skeleton, toast } from "../ui"
 
 /** The laminate itself: guilloché over a pale blue wash. Multi-layer, so it is an inline style. */
 const LAMINATE = {
@@ -38,7 +38,7 @@ const QR_DIM = (QR_MODULES + QR_QUIET * 2) * QR_CELL
 function Field({ label, value, wide = false }: { label: string; value: ReactNode; wide?: boolean }) {
   return (
     <div className={cn("min-w-0", wide && "col-span-2")}>
-      <div className="font-ps-mono text-[0.5rem] uppercase tracking-[.14em] text-ps-info-deep/70">{label}</div>
+      <div className="font-ps-mono text-[0.6875rem] uppercase tracking-[.14em] text-ps-info-deep">{label}</div>
       <div className="truncate font-ps-ceremony text-[1rem] leading-[1.08] text-ps-ink">{value}</div>
     </div>
   )
@@ -47,7 +47,7 @@ function Field({ label, value, wide = false }: { label: string; value: ReactNode
 function Code({ label, value }: { label: string; value: ReactNode }) {
   return (
     <div className="min-w-0">
-      <div className="font-ps-mono text-[0.5rem] uppercase tracking-[.14em] text-ps-info-deep/70">{label}</div>
+      <div className="font-ps-mono text-[0.6875rem] uppercase tracking-[.14em] text-ps-info-deep">{label}</div>
       <div className="ps-num truncate font-ps-mono text-[0.75rem] font-bold text-ps-ink">{value}</div>
     </div>
   )
@@ -79,13 +79,9 @@ export function Carne({
         ) : (
           <div className="space-y-2 rounded-2xl border border-ps-ink/22 p-4">
             <p role="alert">{t("carne.loadError")}</p>
-            <button
-              type="button"
-              className="rounded border border-ps-ink/22 px-3 py-1 font-ps-mono text-ps-info-deep"
-              onClick={() => onRetry()}
-            >
+            <Button variant="paper" size="sm" onClick={() => onRetry()}>
               {t("carne.retry")}
-            </button>
+            </Button>
           </div>
         )}
       </>
@@ -135,20 +131,20 @@ export function Carne({
         <div style={BAND} className="relative z-[2] flex items-center gap-2.5 px-3.5 py-2.5">
           <Icon name="globe" className="h-[1.625rem] w-[1.625rem] flex-none text-ps-chrome-fg/80" />
           <div className="min-w-0 flex-1">
-            <div className="truncate font-ps-mono text-[0.59375rem] tracking-[.2em] text-ps-chrome-fg/70">
+            <div className="truncate font-ps-mono text-[0.6875rem] tracking-[.2em] text-ps-chrome-fg/70">
               {t("carne.bandAuthority")}
             </div>
             <div className="truncate font-ps-ceremony text-[1rem] tracking-[.02em] text-ps-chrome-fg">
               {t("carne.bandCardTitle")}
             </div>
           </div>
-          <span className="flex-none rounded-md border border-white/45 px-2.5 py-[3px] font-ps-mono text-[0.65625rem] font-bold tracking-[.08em] text-ps-chrome-fg">
+          <span className="flex-none rounded-md border border-white/45 px-2.5 py-[3px] font-ps-mono text-[0.6875rem] font-bold tracking-[.08em] text-ps-chrome-fg">
             {t("carne.classA")}
           </span>
         </div>
 
-        <div className="relative z-[2] grid grid-cols-[5.75rem_1fr_5.75rem] items-start gap-3 p-3.5">
-          <div className="text-center">
+        <div className="relative z-[2] flex flex-wrap items-start gap-3 p-3.5">
+          <div className="w-[5.75rem] flex-none text-center">
             <div className="rounded-lg border border-ps-info/30 bg-white p-[0.3125rem] shadow-[inset_0_0_8px_rgba(40,60,90,.15)]">
               <PassportPhoto uuid={profile.uuid} />
             </div>
@@ -157,7 +153,7 @@ export function Carne({
             </p>
           </div>
 
-          <div className="grid grid-cols-2 content-start gap-x-3 gap-y-[0.5625rem]">
+          <div className="grid min-w-[10rem] flex-1 grid-cols-2 content-start gap-x-3 gap-y-[0.5625rem]">
             <Field label={t("carne.field.name")} value={profile.username} wide />
             <Field label={t("carne.field.docNumber")} value={profile.trainerId} />
             <Field label={t("carne.field.region")} value={profile.region} />
@@ -170,7 +166,7 @@ export function Carne({
             <Code label={t("carne.field.rank")} value={String(profile.rank).padStart(2, "0")} />
           </div>
 
-          <div className="text-center">
+          <div className="w-[5.75rem] flex-none text-center">
             <button
               type="button"
               onClick={onScan}
@@ -178,7 +174,6 @@ export function Carne({
               className={cn(
                 "relative block w-full overflow-hidden rounded-lg border border-ps-info/30 bg-ps-paper p-[0.3125rem]",
                 "shadow-[0_1px_3px_rgba(0,0,0,.15)] transition-shadow duration-300 motion-reduce:transition-none",
-                "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ps-teal",
                 verified
                   ? "shadow-[0_0_0_2px_rgb(var(--ps-ok)),0_0_14px_rgb(var(--ps-ok)/.55)]"
                   : inspect
@@ -219,8 +214,8 @@ export function Carne({
             </button>
             <span
               className={cn(
-                "mt-1.5 flex items-center justify-center gap-1 font-ps-mono text-[0.5rem] tracking-[.1em]",
-                verified ? "text-ps-ok" : "text-ps-info-deep/70",
+                "mt-1.5 flex items-center justify-center gap-1 font-ps-mono text-[0.6875rem] tracking-[.1em]",
+                verified ? "text-ps-ok" : "text-ps-info-deep",
               )}
             >
               <Icon name={verified ? "shield" : "scan"} className="h-[0.6875rem] w-[0.6875rem]" />

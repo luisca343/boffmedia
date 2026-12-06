@@ -17,6 +17,76 @@ export interface Chapter {
   sections: SecMeta[]
 }
 
+// ── jobs ────────────────────────────────────────────────────────────────────
+// Twelve jobs every design system is asked to do, in one order. Each Primitivas chapter
+// (except Misiones and Media, which wait for their own redesigns) renders them in five
+// canonical sections, so the same job sits in the same place in every app.
+export const JOBS = [
+  { id: "variantes", label: "Variantes" },
+  { id: "tamanos", label: "Tamaños" },
+  { id: "estados", label: "Estados" },
+  { id: "cargando", label: "Cargando" },
+  { id: "campos", label: "Campos" },
+  { id: "seleccion", label: "Selección" },
+  { id: "etiquetas", label: "Etiquetas y tonos" },
+  { id: "paneles", label: "Paneles y tarjetas" },
+  { id: "dialogo", label: "Diálogo" },
+  { id: "avisos", label: "Avisos" },
+  { id: "progreso", label: "Progreso" },
+  { id: "vacio", label: "Vacío y carga" },
+] as const
+export type JobId = (typeof JOBS)[number]["id"]
+
+export const JOB_GROUPS: readonly { id: string; label: string; jobs: readonly JobId[] }[] = [
+  { id: "botones", label: "Botones", jobs: ["variantes", "tamanos", "estados", "cargando"] },
+  { id: "campos", label: "Campos y selección", jobs: ["campos", "seleccion"] },
+  { id: "etiquetas", label: "Etiquetas y paneles", jobs: ["etiquetas", "paneles"] },
+  { id: "dialogo", label: "Diálogo y avisos", jobs: ["dialogo", "avisos"] },
+  { id: "estados", label: "Progreso, carga y vacío", jobs: ["progreso", "vacio"] },
+]
+
+/** Anchor id of a job specimen (or JobGap) inside an app's Primitivas chapter. */
+export const jobAnchor = (app: AppKey, job: JobId) => `${app}-j-${job}`
+/** Section id of a canonical group inside an app's Primitivas chapter. */
+export const groupSectionId = (app: AppKey, group: string) => `${app}-${group}`
+
+// Sections after the five canonical ones, per app. A chapter writer edits only its own apps.
+const PRIM_EXTRAS: Partial<Record<AppKey, SecMeta[]>> = {
+  sb: [
+    { id: "sb-avatares", label: "Avatares" },
+    { id: "sb-cabeceras", label: "Cabeceras" },
+  ],
+  ca: [{ id: "ca-avatares", label: "Avatar y presencia" }],
+  nt: [{ id: "nt-ayudas", label: "Tooltip y menú" }],
+  pk: [
+    { id: "pk-tipos", label: "Tipos" },
+    { id: "pk-marca", label: "Pokéball y marca" },
+    { id: "pk-cabeceras", label: "Cabeceras" },
+  ],
+  tx: [{ id: "tx-cifras", label: "Cifras" }],
+  ft: [{ id: "ft-avatares", label: "Avatares y cifras" }],
+  gt: [
+    { id: "gt-datos", label: "Datos" },
+    { id: "gt-identidad", label: "Sello, avatares e iconos" },
+  ],
+  rk: [
+    { id: "rk-identidad", label: "Identidad" },
+    { id: "rk-cabeceras", label: "Cabeceras" },
+  ],
+  wp: [
+    { id: "wp-dinero", label: "Dinero" },
+    { id: "wp-rareza", label: "Rareza y Pokémon" },
+    { id: "wp-confianza", label: "Confianza y depósito" },
+    { id: "wp-tabla", label: "Tabla" },
+  ],
+  ps: [{ id: "ps-retratos", label: "Retratos y documento" }],
+}
+
+const primSections = (app: AppKey): SecMeta[] => [
+  ...JOB_GROUPS.map((g) => ({ id: groupSectionId(app, g.id), label: g.label })),
+  ...(PRIM_EXTRAS[app] ?? []),
+]
+
 export const CHAPTERS: Chapter[] = [
   // ── Sistema · the sr-* chrome (the frame around the apps) ──────────────────
   {
@@ -24,7 +94,8 @@ export const CHAPTERS: Chapter[] = [
     dom: "Sistema",
     app: "sr",
     sections: [
-      { id: "sr-arquitectura", label: "Seis sistemas" },
+      { id: "sr-arquitectura", label: "Quince sistemas" },
+      { id: "sr-matriz", label: "Matriz" },
       { id: "sr-color", label: "Color" },
       { id: "sr-tipografia", label: "Tipografía" },
       { id: "sr-geometria", label: "Geometría" },
@@ -34,12 +105,7 @@ export const CHAPTERS: Chapter[] = [
     name: "Primitivas",
     dom: "Sistema",
     app: "sr",
-    sections: [
-      { id: "sr-botones", label: "Botones" },
-      { id: "sr-badges", label: "Badges" },
-      { id: "sr-paneles", label: "Paneles" },
-      { id: "sr-carga", label: "Carga" },
-    ],
+    sections: primSections("sr"),
   },
   // The hand-drawn glyphs (lib/smartrotom/customIcons/) — cross-app, so the
   // chapter hangs off Sistema even though each specimen stages in its app's scope.
@@ -70,12 +136,7 @@ export const CHAPTERS: Chapter[] = [
     name: "Primitivas",
     dom: "Starbank",
     app: "sb",
-    sections: [
-      { id: "sb-botones", label: "Botones y chips" },
-      { id: "sb-formularios", label: "Formularios" },
-      { id: "sb-avatares", label: "Avatares" },
-      { id: "sb-tarjetas", label: "Tarjetas y cabeceras" },
-    ],
+    sections: primSections("sb"),
   },
   {
     name: "Datos",
@@ -86,7 +147,7 @@ export const CHAPTERS: Chapter[] = [
       { id: "sb-graficas", label: "Gráficas" },
       { id: "sb-transacciones", label: "Transacciones" },
       { id: "sb-navegacion", label: "Segmentos y pasos" },
-      { id: "sb-estados", label: "Carga y avisos" },
+      { id: "sb-carga", label: "Carga y avisos" },
     ],
   },
 
@@ -104,13 +165,7 @@ export const CHAPTERS: Chapter[] = [
     name: "Primitivas",
     dom: "ChatApp",
     app: "ca",
-    sections: [
-      { id: "ca-botones", label: "Botones" },
-      { id: "ca-formularios", label: "Campos y búsqueda" },
-      { id: "ca-avatares", label: "Avatar y presencia" },
-      { id: "ca-overlays", label: "Modal y popover" },
-      { id: "ca-estados", label: "Carga y contadores" },
-    ],
+    sections: primSections("ca"),
   },
   {
     name: "Mensajería",
@@ -137,12 +192,7 @@ export const CHAPTERS: Chapter[] = [
     name: "Primitivas",
     dom: "Notas",
     app: "nt",
-    sections: [
-      { id: "nt-botones", label: "Botones" },
-      { id: "nt-etiquetas", label: "Etiquetas y teclas" },
-      { id: "nt-ayudas", label: "Tooltip y menú" },
-      { id: "nt-overlays", label: "Overlay y avisos" },
-    ],
+    sections: primSections("nt"),
   },
 
   // ── Pokédex · pk-* ─────────────────────────────────────────────────────────
@@ -159,11 +209,7 @@ export const CHAPTERS: Chapter[] = [
     name: "Primitivas",
     dom: "Pokédex",
     app: "pk",
-    sections: [
-      { id: "pk-tipos", label: "Tipos" },
-      { id: "pk-estado", label: "Estado y pokéball" },
-      { id: "pk-cabeceras", label: "Cabeceras" },
-    ],
+    sections: primSections("pk"),
   },
 
   // ── Media · mw-* (one system, two accents) ─────────────────────────────────
@@ -214,13 +260,7 @@ export const CHAPTERS: Chapter[] = [
     name: "Primitivas",
     dom: "Taxi",
     app: "tx",
-    sections: [
-      { id: "tx-botones", label: "Botones" },
-      { id: "tx-chips", label: "Chips y píldoras" },
-      { id: "tx-formularios", label: "Búsqueda y controles" },
-      { id: "tx-datos", label: "Cifras" },
-      { id: "tx-estados", label: "Vacíos y carga" },
-    ],
+    sections: primSections("tx"),
   },
   {
     name: "Viaje",
@@ -249,14 +289,7 @@ export const CHAPTERS: Chapter[] = [
     name: "Primitivas",
     dom: "Arcade",
     app: "ar",
-    sections: [
-      { id: "ar-botones", label: "Botones" },
-      { id: "ar-etiquetas", label: "Etiquetas" },
-      { id: "ar-paneles", label: "Paneles" },
-      { id: "ar-controles", label: "Controles" },
-      { id: "ar-progreso", label: "Progreso y cifras" },
-      { id: "ar-estados", label: "Carga" },
-    ],
+    sections: primSections("ar"),
   },
   {
     name: "Cabina",
@@ -321,20 +354,14 @@ export const CHAPTERS: Chapter[] = [
     name: "Primitivas",
     dom: "Furret Today",
     app: "ft",
-    sections: [
-      { id: "ft-botones", label: "Botones" },
-      { id: "ft-etiquetas", label: "Etiquetas" },
-      { id: "ft-tarjetas", label: "Tarjetas" },
-      { id: "ft-controles", label: "Controles" },
-      { id: "ft-estados", label: "Carga y vacíos" },
-    ],
+    sections: primSections("ft"),
   },
   {
     name: "Quiosco",
     dom: "Furret Today",
     app: "ft",
     sections: [
-      { id: "ft-viñeta", label: "Viñeta" },
+      { id: "ft-vineta", label: "Viñeta" },
       { id: "ft-portada", label: "Portada" },
       { id: "ft-articulo", label: "Artículo" },
     ],
@@ -354,13 +381,7 @@ export const CHAPTERS: Chapter[] = [
     name: "Primitivas",
     dom: "PC",
     app: "pc",
-    sections: [
-      { id: "pc-botones", label: "Botones" },
-      { id: "pc-etiquetas", label: "Etiquetas" },
-      { id: "pc-campos", label: "Campos" },
-      { id: "pc-medidores", label: "Medidores" },
-      { id: "pc-estados", label: "Carga" },
-    ],
+    sections: primSections("pc"),
   },
   {
     name: "Almacén",
@@ -387,13 +408,7 @@ export const CHAPTERS: Chapter[] = [
     name: "Primitivas",
     dom: "Gobierno",
     app: "gt",
-    sections: [
-      { id: "gt-botones", label: "Botones y distintivos" },
-      { id: "gt-superficies", label: "Superficies" },
-      { id: "gt-datos", label: "Datos" },
-      { id: "gt-formularios", label: "Formularios" },
-      { id: "gt-estados", label: "Vacíos y carga" },
-    ],
+    sections: primSections("gt"),
   },
   // ── Rooker · rk-* ──────────────────────────────────────────────────────────
   {
@@ -411,13 +426,7 @@ export const CHAPTERS: Chapter[] = [
     name: "Primitivas",
     dom: "Rooker",
     app: "rk",
-    sections: [
-      { id: "rk-botones", label: "Botones" },
-      { id: "rk-identidad", label: "Identidad" },
-      { id: "rk-navegacion", label: "Cabeceras y pestañas" },
-      { id: "rk-formularios", label: "Búsqueda y contador" },
-      { id: "rk-estados", label: "Vacíos y carga" },
-    ],
+    sections: primSections("rk"),
   },
   {
     name: "Nido",
@@ -445,15 +454,7 @@ export const CHAPTERS: Chapter[] = [
     name: "Primitivas",
     dom: "Wigglypop",
     app: "wp",
-    sections: [
-      { id: "wp-botones", label: "Botones" },
-      { id: "wp-dinero", label: "Dinero" },
-      { id: "wp-rareza", label: "Rareza" },
-      { id: "wp-confianza", label: "Confianza" },
-      { id: "wp-navegacion", label: "Navegación" },
-      { id: "wp-formularios", label: "Formularios" },
-      { id: "wp-estados", label: "Estados" },
-    ],
+    sections: primSections("wp"),
   },
 
   // ── Pasaporte · ps-* ───────────────────────────────────────────────────────
@@ -472,11 +473,7 @@ export const CHAPTERS: Chapter[] = [
     name: "Primitivas",
     dom: "Pasaporte",
     app: "ps",
-    sections: [
-      { id: "ps-escritorio", label: "El escritorio" },
-      { id: "ps-pagina", label: "La página" },
-      { id: "ps-etiquetas", label: "Etiquetas y retratos" },
-    ],
+    sections: primSections("ps"),
   },
   {
     name: "Documento",
@@ -512,6 +509,107 @@ export const DOMAIN_ORDER = [
 // identity is domain + name — not name alone.
 export const chapterKey = (c: Pick<Chapter, "dom" | "name">) => `${c.dom}/${c.name}`
 
+// ── slugs and links ─────────────────────────────────────────────────────────
+// `?c=<chapter slug>&s=<anchor id>` is the whole URL state. Slugs derive from the chapter
+// names, so renaming a chapter breaks links to it (ask-first).
+const slugNorm = (s: string) => s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+export const chapterSlug = (c: Pick<Chapter, "dom" | "name">) =>
+  slugNorm(`${c.dom} ${c.name}`).trim().replace(/\s+/g, "-")
+export const chapterBySlug = (slug: string | null | undefined): Chapter | undefined =>
+  slug ? CHAPTERS.find((c) => chapterSlug(c) === slug) : undefined
+/** Accepts a chapter, its slug, or its legacy `dom/name` key. */
+export const chapterOf = (c: Pick<Chapter, "dom" | "name"> | string | null | undefined): Chapter | undefined =>
+  typeof c === "string" ? (chapterBySlug(c) ?? CHAPTERS.find((x) => chapterKey(x) === c)) : c ? CHAPTERS.find((x) => x.dom === c.dom && x.name === c.name) : undefined
+export const chapterHref = (chapter: Pick<Chapter, "dom" | "name"> | string, anchor?: string | null) => {
+  const ch = chapterOf(chapter)
+  return `?c=${ch ? chapterSlug(ch) : String(chapter)}${anchor ? `&s=${encodeURIComponent(anchor)}` : ""}`
+}
+/** The Primitivas chapter of an app, or undefined when it has none. */
+export const primitivasOf = (app: AppKey) => CHAPTERS.find((c) => c.app === app && c.name === "Primitivas")
+
+// ── coverage ────────────────────────────────────────────────────────────────
+// Absent = the app's Primitivas chapter has a specimen at jobAnchor(app, job).
+// string = gap: the kit has no component for the job (one short Spanish clause).
+// {c, s} = explicit target, for chapters that keep their own order (Misiones, Media).
+export type Coverage = string | { c: string; s: string }
+export const COVERAGE: Record<AppKey, Partial<Record<JobId, Coverage>>> = {
+  sr: {
+    campos: "ninguna pantalla del chrome tiene campos: ajustes usa SrSegmented",
+    progreso: "ninguna pantalla del chrome muestra progreso: la carga usa el spinner Loading",
+  },
+  sb: {},
+  ca: {
+    paneles: "InfoPanel monta sus bloques con clases bg-ca-panel sueltas",
+    avisos: "los avisos son toasts de react-toastify",
+    progreso: "ninguna pantalla lo necesita: la carga usa Skeleton",
+  },
+  nt: {
+    campos: "búsqueda y diálogos usan <input> sueltos con clases nt-*",
+    seleccion: "el orden se elige con un ContextMenu desde un botón de la lista",
+    paneles: "ContextPanel es un aside propio con bg-nt-bg-2",
+    progreso: "ninguna pantalla lo usa: el guardado es un punto que pulsa",
+    vacio: "usa texto con icono en línea; la carga es un texto, sin spinner",
+  },
+  pk: {
+    paneles: "las fichas usan las superficies .dex-panel de DexHomeStyles",
+    dialogo: "usa un <dialog> nativo propio, en GoalsCard",
+    avisos: "usa el aviso local .dex-toast de DexChromeStyles",
+    progreso: "usa DexProgress, un anillo propio en la barra lateral",
+    vacio: "usa ScreenMessage y los esqueletos .dex-skel",
+  },
+  tx: { paneles: "DestinationsPanel y SelectedCard son componentes propios de Taxi" },
+  ar: { avisos: "las pantallas usan párrafos role=alert, sin componente propio" },
+  ft: { progreso: "ReadingProgress dibuja su barra con un div propio" },
+  pc: {},
+  gt: { progreso: "las barras son divs con width en % dentro de cada pantalla" },
+  rk: { paneles: "RightRail usa un Box local con rounded-rk y bg-rk-card" },
+  wp: {},
+  ps: {
+    campos: "ninguna pantalla lo necesita: Field de Carne solo muestra datos",
+    seleccion: "ninguna pantalla lo necesita: se navega por capítulos del libro",
+  },
+  ms: {
+    variantes: { c: "Misiones/Primitivas", s: "ms-controles" },
+    tamanos: { c: "Misiones/Primitivas", s: "ms-controles" },
+    estados: { c: "Misiones/Primitivas", s: "ms-controles" },
+    cargando: { c: "Misiones/Primitivas", s: "ms-controles" },
+    campos: { c: "Misiones/Primitivas", s: "ms-controles" },
+    seleccion: { c: "Misiones/Primitivas", s: "ms-controles" },
+    etiquetas: { c: "Misiones/Primitivas", s: "ms-sellos" },
+    paneles: { c: "Misiones/Tablón", s: "ms-papeles" },
+    dialogo: "NpcDossier es un overlay role=dialog propio",
+    avisos: "ninguna pantalla lo usa: el fallo de carga es BoardError",
+    progreso: { c: "Misiones/Primitivas", s: "ms-controles" },
+    vacio: "el estado vacío del tablón aún no está en esta guía",
+  },
+  mw: {
+    variantes: { c: "Media/Primitivas", s: "mw-botones" },
+    tamanos: { c: "Media/Primitivas", s: "mw-botones" },
+    estados: "el botón de Media aún no tiene estados: pendiente del rediseño de Media",
+    cargando: "el botón de Media aún no tiene carga: pendiente del rediseño de Media",
+    campos: "pendiente del rediseño de Media",
+    seleccion: { c: "Media/Primitivas", s: "mw-controles" },
+    etiquetas: { c: "Media/Primitivas", s: "mw-chips" },
+    paneles: "las tarjetas de Media son de dominio: están en Media · Tarjetas",
+    dialogo: "pendiente del rediseño de Media",
+    avisos: "pendiente del rediseño de Media",
+    progreso: "pendiente del rediseño de Media",
+    vacio: { c: "Media/Primitivas", s: "mw-estados" },
+  },
+}
+
+/** Where a job's specimen lives for an app: a link target, or the gap reason. */
+export function jobTarget(app: AppKey, job: JobId): { chapter: Chapter; anchor: string } | { gap: string } {
+  const cov = COVERAGE[app][job]
+  if (typeof cov === "string") return { gap: cov }
+  if (cov) {
+    const chapter = CHAPTERS.find((c) => chapterKey(c) === cov.c)
+    if (chapter) return { chapter, anchor: cov.s }
+  }
+  const chapter = primitivasOf(app)
+  return chapter ? { chapter, anchor: jobAnchor(app, job) } : { gap: "sin capítulo de primitivas" }
+}
+
 export const DOMAINS = DOMAIN_ORDER.map((name) => ({
   name,
   chapters: CHAPTERS.filter((c) => c.dom === name),
@@ -520,7 +618,7 @@ export const DOMAINS = DOMAIN_ORDER.map((name) => ({
 // One-line framing per system, shown under the domain in the sidebar rail.
 export const DOMAIN_META: Record<string, { ns: string; note: string }> = {
   Sistema: { ns: "sr-*", note: "Chrome — el marco alrededor de las apps" },
-  Starbank: { ns: "sb-*", note: "Fintech azul · claro" },
+  Starbank: { ns: "sb-*", note: "Fintech azul · claro y oscuro" },
   ChatApp: { ns: "ca-*", note: "Mensajería · claro/oscuro real" },
   Notas: { ns: "nt-*", note: "Notas enlazadas · oscuro por defecto" },
   Pokédex: { ns: "pk-*", note: "Gaming · oscuro" },

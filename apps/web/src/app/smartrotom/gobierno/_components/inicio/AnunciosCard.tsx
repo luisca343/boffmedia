@@ -9,7 +9,7 @@ import { hrefOf } from "../../_utils/nav"
 import { useFormat } from "@boffmedia/ui/useFormat"
 import type { Tone } from "../../_utils/tones"
 
-const KIND_TONE: Record<string, Tone> = { evento: "gold", anuncio: "civic", alerta: "danger" }
+const KIND_TONE: Record<string, Tone> = { evento: "gold", anuncio: "civic", alerta: "bad" }
 const KIND_KEY: Record<string, string> = {
   evento: "anuncios.kindEvento",
   anuncio: "anuncios.kindAnuncio",
@@ -45,8 +45,8 @@ export function AnunciosCard() {
             <Link key={e.id} href={hrefOf("anuncios")} className="block">
               <Sunken className="p-3 transition-colors hover:bg-gt-paper-1">
                 <div className="mb-[0.3125rem] flex items-center gap-[0.4375rem]">
-                  <Badge tone={KIND_TONE[e.kind] ?? "default"}>{KIND_KEY[e.kind] ? t(KIND_KEY[e.kind]) : e.kind}</Badge>
-                  <span className="font-gt-mono text-[0.625rem] text-gt-ink-400">{fmtDate(e.publishedAt, intlLocale)}</span>
+                  <Badge variant={KIND_TONE[e.kind] ?? "neutral"}>{KIND_KEY[e.kind] ? t(KIND_KEY[e.kind]) : e.kind}</Badge>
+                  <span className="font-gt-mono text-[0.6875rem] text-gt-ink-400">{fmtDate(e.publishedAt, intlLocale)}</span>
                 </div>
                 <div className="mb-[3px] font-gt-display text-[0.90625rem] text-gt-ink-900">{e.title}</div>
                 <div className="line-clamp-2 text-[0.71875rem] leading-relaxed text-gt-ink-500">{e.body}</div>

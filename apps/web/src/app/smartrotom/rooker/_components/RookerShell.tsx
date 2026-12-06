@@ -5,7 +5,7 @@ import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { useTranslations } from "next-intl"
 import { cn } from "@/lib/utils"
-import { Avatar, Icon, RookerMark, type IconName } from "./ui"
+import { Avatar, Button, Icon, RookerMark, type IconName } from "./ui"
 import { RightRail } from "./RightRail"
 import { ComposeModal } from "./ComposeModal"
 import { DisplayPanel } from "./DisplayPanel"
@@ -35,7 +35,7 @@ function isActive(pathname: string, href: string) {
 function NavBadge({ count }: { count: number }) {
   if (!count) return null
   return (
-    <span className="absolute -right-2 -top-1.5 grid h-[1.0625rem] min-w-[1.0625rem] place-items-center rounded-rk-pill border-2 border-rk-bg bg-rk-accent px-1 text-[0.625rem] font-extrabold text-rk-accent-fg">
+    <span className="absolute -right-2 -top-1.5 grid h-[1.0625rem] min-w-[1.0625rem] place-items-center rounded-rk-pill border-2 border-rk-bg bg-rk-accent px-1 text-[0.6875rem] font-extrabold text-rk-accent-fg">
       {count > 99 ? "99+" : count}
     </span>
   )
@@ -70,7 +70,7 @@ export function RookerShell({ children }: { children: ReactNode }) {
           <Link
             href="/smartrotom/rooker"
             aria-label={t("shell.homeAriaLabel")}
-            className="mb-0.5 grid h-[3.25rem] w-[3.25rem] place-items-center rounded-full text-rk-accent transition-colors hover:bg-rk-hover"
+            className="mb-0.5 grid h-[3.25rem] w-[3.25rem] place-items-center rounded-full text-rk-accent-ink transition-colors hover:bg-rk-hover"
           >
             <RookerMark size={48} />
           </Link>
@@ -115,14 +115,16 @@ export function RookerShell({ children }: { children: ReactNode }) {
           </div>
 
           {uuid && (
-            <button
-              type="button"
+            <Button
+              variant="accent"
+              size="lg"
               onClick={() => openCompose("text")}
-              className="mt-4 grid h-[3.25rem] w-[3.25rem] place-items-center rounded-rk-pill bg-rk-accent text-[1.0625rem] font-bold text-rk-accent-fg transition-[filter] hover:brightness-[.92] xl:h-auto xl:w-full xl:py-[0.9375rem]"
+              aria-label={t("compose.submit")}
+              className="mt-4 h-[3.25rem] w-[3.25rem] px-0 text-[1.0625rem] xl:h-auto xl:w-full xl:py-[0.9375rem]"
             >
               <span className="hidden xl:inline">{t("compose.submit")}</span>
               <Icon name="feather" size={24} className="xl:hidden" />
-            </button>
+            </Button>
           )}
 
           <div className="flex-1" />
@@ -154,7 +156,7 @@ export function RookerShell({ children }: { children: ReactNode }) {
             ) : (
               <span className="h-8 w-8" />
             )}
-            <div className="flex items-center gap-1.5 text-rk-accent">
+            <div className="flex items-center gap-1.5 text-rk-accent-ink">
               <RookerMark size={32} />
               <span className="text-[1.1875rem] font-extrabold tracking-[-.02em] text-rk-fg">Rooker</span>
             </div>
@@ -177,14 +179,16 @@ export function RookerShell({ children }: { children: ReactNode }) {
 
       {/* ── Mobile compose FAB + tab bar ───────────────────────────────────── */}
       {uuid && (
-        <button
-          type="button"
+        <Button
+          variant="accent"
+          size="lg"
+          iconOnly
           onClick={() => openCompose("text")}
           aria-label={t("shell.composeFabAriaLabel")}
-          className="fixed bottom-[4.6rem] right-4 z-[45] grid h-14 w-14 place-items-center rounded-full bg-rk-accent text-rk-accent-fg shadow-lg transition-[filter] hover:brightness-[.92] md:hidden"
+          className="fixed bottom-[4.6rem] right-4 z-[45] h-14 w-14 shadow-lg md:hidden"
         >
           <Icon name="feather" size={24} />
-        </button>
+        </Button>
       )}
 
       <nav className="fixed bottom-0 left-0 right-0 z-40 flex border-t border-rk-line bg-rk-nav backdrop-blur-md md:hidden">
@@ -204,7 +208,7 @@ export function RookerShell({ children }: { children: ReactNode }) {
                   size={24}
                   fill={on}
                   stroke={on ? 0 : 1.9}
-                  className={on ? "text-rk-accent" : "text-rk-fg-subtle"}
+                  className={on ? "text-rk-accent-ink" : "text-rk-fg-subtle"}
                 />
                 {item.key === "notificaciones" && <NavBadge count={unread} />}
               </span>

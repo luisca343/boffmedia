@@ -76,12 +76,12 @@ export function PurchasePanel({
           )}
         </div>
         <div className="flex gap-2.5">
-          <Button variant="primary" className="flex-1 py-[0.8125rem]" onClick={onBid}>
+          <Button variant="accent" size="lg" className="flex-1" onClick={onBid}>
             <Icon name="gavel" size={17} />
             {t("purchase.bidButton", { amount: fmt(next) })}
           </Button>
           {L.buyNow && (
-            <Button className="px-4 py-[0.8125rem]" onClick={onBuy}>
+            <Button variant="neutral" size="lg" onClick={onBuy}>
               {t("purchase.buyNowButton", { amount: fmt(L.buyNow) })}
             </Button>
           )}
@@ -101,14 +101,14 @@ export function PurchasePanel({
         </div>
         <div className="mb-3.5 flex flex-wrap gap-2">
           {(L.wants ?? []).map((w) => (
-            <Chip key={w} className="border-wp-teal/30 px-3 py-[0.4375rem] text-[0.8125rem] text-wp-teal-deep">
+            <Chip key={w} className="border-wp-teal/30 px-3 py-[0.4375rem] text-[0.8125rem] text-wp-teal-ink">
               <Icon name="swap" size={13} />
               {w}
             </Chip>
           ))}
           {L.tradePlus && <Chip className="px-3 py-[0.4375rem] text-[0.8125rem]">{t("purchase.tradePlusCompensation")}</Chip>}
         </div>
-        <Button variant="primary" className="w-full py-[0.8125rem]" onClick={onTrade}>
+        <Button variant="accent" size="lg" className="w-full" onClick={onTrade}>
           <Icon name="swap" size={17} />
           {t("common.proposeTrade")}
         </Button>
@@ -127,19 +127,19 @@ export function PurchasePanel({
           <Price amount={L.price} size={32} />
         </div>
         {valDelta < 0 && (
-          <span className="mb-1.5 font-wp text-[0.8125rem] font-bold text-wp-green">
+          <span className="mb-1.5 font-wp text-[0.8125rem] font-bold text-wp-green-ink">
             {t("purchase.belowValuationPct", { pct: Math.abs(valDelta) })}
           </span>
         )}
       </div>
 
       <div className="mt-3.5 flex gap-2.5">
-        <Button variant="primary" className="flex-1 py-[0.8125rem]" onClick={onBuy}>
+        <Button variant="accent" size="lg" className="flex-1" onClick={onBuy}>
           <Icon name="cart" size={17} />
           {t("purchase.buyNowCta")}
         </Button>
-        <Button
-          className="px-[0.9375rem] py-[0.8125rem]"
+        <Button variant="neutral"
+          size="lg"
           aria-label={t("common.addToCartAria")}
           onClick={() => {
             addToCart(L)
@@ -150,7 +150,7 @@ export function PurchasePanel({
           <Icon name="plus" size={13} className="-ml-1" />
         </Button>
         {L.format === "offer" && (
-          <Button className="px-4 py-[0.8125rem]" onClick={onOffer}>
+          <Button variant="neutral" size="lg" onClick={onOffer}>
             <Icon name="handshake" size={16} />
             {t("purchase.offerButton")}
           </Button>

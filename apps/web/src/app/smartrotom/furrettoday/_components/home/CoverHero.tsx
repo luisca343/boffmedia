@@ -52,7 +52,7 @@ export function CoverHero({
 
       <div className="ft-wrap-wide relative grid items-center gap-14 px-6 pb-14 pt-4 lg:grid-cols-[1.15fr_1fr]">
         <div className="relative min-w-0">
-          <Pill tone="pink" className="mb-[1.125rem]">
+          <Pill variant="pink" className="mb-[1.125rem]">
             {cover.eyebrow}
           </Pill>
 
@@ -83,7 +83,7 @@ export function CoverHero({
 
           <div className="flex flex-wrap items-center gap-5">
             <Button
-              variant="primary"
+              variant="accent"
               size="lg"
               onClick={() => router.push(articleHref(cover.id))}
             >

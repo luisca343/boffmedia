@@ -33,9 +33,11 @@
       "cta": "SUBSCRIBE ME"
     },
     "newsletterModal": {
+      "modalLabel": "Newsletter",
       "title": "Furret to your inbox, every Friday",
       "description": "One email. Headlines, meta, tournaments and a meme. Cancel whenever you want.",
       "emailPlaceholder": "you@email.com",
+      "emailAriaLabel": "Email for the newsletter",
       "subscribe": "SUBSCRIBE",
       "subscribing": "…",
       "successTitle": "DONE!",

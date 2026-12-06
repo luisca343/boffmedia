@@ -54,7 +54,7 @@ export function UpNext({
                     mascot={false}
                     className="h-full w-full"
                   />
-                  <Pill tone={a.accent} className="absolute left-2.5 top-2.5">
+                  <Pill variant={a.accent} className="absolute left-2.5 top-2.5">
                     {a.eyebrow}
                   </Pill>
                 </div>

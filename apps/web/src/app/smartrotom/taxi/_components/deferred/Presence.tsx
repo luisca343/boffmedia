@@ -17,7 +17,7 @@ export function LivePill({ count }: { count: number }) {
     <span
       className={cn(
         "inline-flex items-center gap-1 font-tx-mono text-xs font-bold",
-        hot ? "text-tx-ok" : "text-tx-txt-2",
+        hot ? "text-tx-ok-ink" : "text-tx-txt-2",
       )}
     >
       <span

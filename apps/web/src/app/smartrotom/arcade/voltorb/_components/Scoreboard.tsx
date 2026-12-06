@@ -17,7 +17,7 @@ export default function Scoreboard({ roundScore, totalCoins, level }: Scoreboard
   const t = useTranslations("arcade")
   return (
     <Panel tone="cyan" tight>
-      <div className="mb-2 font-ar-display text-[0.5625rem] uppercase tracking-[0.18em] text-ar-cyan">
+      <div className="mb-2 font-ar-display text-[0.6875rem] uppercase tracking-[0.18em] text-ar-cyan">
         {t("voltorb.score")}
       </div>
       <div

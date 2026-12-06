@@ -96,11 +96,11 @@ export function CabinetCard({ game, compact }: CabinetCardProps) {
         )}
       >
         <span
-          className={cn("font-ar-display text-[0.5625rem] uppercase tracking-[0.18em]", accent.text)}
+          className={cn("font-ar-display text-[0.6875rem] uppercase tracking-[0.18em]", accent.text)}
         >
           ▸ {t(game.categoryKey)}
         </span>
-        {game.badge && <Tag tone={game.badge.tone}>{t(game.badge.labelKey)}</Tag>}
+        {game.badge && <Tag variant={game.badge.tone}>{t(game.badge.labelKey)}</Tag>}
       </div>
 
       <div
@@ -142,7 +142,7 @@ export function CabinetCard({ game, compact }: CabinetCardProps) {
         <div className="flex items-center justify-between">
           <span
             className={cn(
-              "font-ar-display text-[0.5625rem] tracking-[0.16em]",
+              "font-ar-display text-[0.6875rem] tracking-[0.16em]",
               hot
                 ? "text-ar-amber motion-reduce:animate-none animate-ar-blink"
                 : "text-ar-ink-muted",

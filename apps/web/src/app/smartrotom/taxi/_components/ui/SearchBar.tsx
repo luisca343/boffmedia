@@ -28,10 +28,9 @@ export function SearchBar({
         placeholder={placeholder ?? t("placeholderPh")}
         aria-label={t("search")}
         className={cn(
-          "flex-1 rounded-tx-md py-3 pl-10 pr-3 text-sm outline-none",
+          "h-12 min-w-0 flex-1 rounded-tx-md pl-10 pr-10 text-sm",
           "bg-tx-surface border border-solid border-tx-line text-tx-txt placeholder:text-tx-txt-3",
-          "transition-[border-color,box-shadow] duration-150",
-          "focus:border-tx-accent focus:shadow-[0_0_0_3px_var(--tx-accent-soft)]",
+          "transition-[border-color] duration-150 focus:border-tx-accent",
         )}
       />
       {value && (
@@ -39,7 +38,7 @@ export function SearchBar({
           type="button"
           onClick={() => onChange("")}
           aria-label={t("clear")}
-          className="absolute right-[3.625rem] flex p-1 text-tx-txt-3 hover:text-tx-txt"
+          className="absolute right-[3.75rem] grid h-8 w-8 place-items-center rounded-tx-pill text-tx-txt-3 hover:text-tx-txt"
         >
           <Icon name="x" size={15} />
         </button>
@@ -50,11 +49,10 @@ export function SearchBar({
         aria-label={sort === "near" ? t("sortFarthest") : t("sortNearest")}
         title={sort === "near" ? t("nearestFirst") : t("farthestFirst")}
         className={cn(
-          "grid h-11 w-11 shrink-0 place-items-center rounded-tx-md",
+          "grid h-12 w-12 shrink-0 place-items-center rounded-tx-md",
           "bg-tx-surface border border-solid transition-[background,color] duration-150",
-          "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tx-accent",
           sort === "far"
-            ? "border-tx-accent-soft text-tx-accent"
+            ? "border-tx-accent-soft text-tx-money"
             : "border-tx-line text-tx-txt-2 hover:bg-tx-surface-2 hover:text-tx-txt",
         )}
       >

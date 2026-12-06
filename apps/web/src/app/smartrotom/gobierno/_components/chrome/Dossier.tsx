@@ -1,9 +1,9 @@
 "use client"
 
-import { createPortal } from "react-dom"
-import { useEffect } from "react"
+import { ModalShell } from "@/components/smartrotom/behavior/ModalShell"
 import { useTranslations } from "next-intl"
-import { Avatar, Badge, Icon, Sunken, ThemedLayer, Skeleton } from "../ui"
+import { Avatar, Badge, Button, Icon, Sunken, ThemedLayer, Skeleton } from "../ui"
+import { GT_SCOPE } from "../ui/ThemedLayer"
 import { useGobiernoUi } from "../../_stores/useGobiernoUi"
 import { useCiudadano, useBuscados, useDenuncias, useMultas } from "../../_hooks/queries"
 import { STANDING, MULTA_STATUS, BUSCADO_STATUS, DENUNCIA_STATUS } from "../../_utils/tones"
@@ -26,42 +26,34 @@ export function Dossier() {
   const { data: denuncias } = useDenuncias(uuid ? { accused: uuid, pageSize: 5 } : undefined)
   const { data: buscados } = useBuscados(uuid ? { player: uuid, pageSize: 3 } : undefined)
 
-  useEffect(() => {
-    if (!uuid) return
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && close()
-    window.addEventListener("keydown", onKey)
-    return () => window.removeEventListener("keydown", onKey)
-  }, [uuid, close])
-
-  if (!uuid || typeof document === "undefined") return null
+  if (!uuid) return null
 
   const standingMeta = citizen ? STANDING[citizen.standing] : null
   const standing = standingMeta ? { label: t(standingMeta.labelKey), tone: standingMeta.tone } : null
   const activeBounty = buscados?.items.find((b) => b.status === "active")
 
-  return createPortal(
-    <ThemedLayer>
-      <div className="fixed inset-0 z-[120] flex justify-end">
-        <div className="absolute inset-0 bg-gt-ink-900/40 backdrop-blur-[2px]" onClick={close} aria-hidden="true" />
-
-        <aside
-          role="dialog"
-          aria-modal="true"
-          aria-label={t("dossier.ariaDialog")}
-          className="gt-scroll relative flex w-full max-w-[26.25rem] animate-gt-pop flex-col overflow-y-auto border-l border-gt-line-strong bg-gt-paper-0 shadow-gt-lg motion-reduce:animate-none"
-        >
+  return (
+    <ModalShell
+      onClose={close}
+      label={t("dossier.ariaDialog")}
+      scope={GT_SCOPE}
+      scrimClassName="z-[120] flex justify-end bg-gt-ink-900/40 backdrop-blur-[2px]"
+      className="gt-scroll relative flex w-full max-w-[26.25rem] animate-gt-pop flex-col overflow-y-auto border-l border-gt-line-strong bg-gt-paper-0 shadow-gt-lg motion-reduce:animate-none"
+    >
+      <ThemedLayer>
           {/* the identity card at the top of every file */}
           <div className="gt-edge-gold sticky top-0 z-10 border-b border-gt-line bg-gradient-to-b from-[#fbf7ec] to-[#f4eedf] px-5 pb-4 pt-5">
-            <button
-              type="button"
+            <Button
+              variant="ghost"
+              size="sm"
+              iconOnly
+              icon="x"
               onClick={close}
               aria-label={t("dossier.cerrar")}
-              className="absolute right-3 top-3 rounded-gt-sm p-1.5 text-gt-ink-400 transition-colors hover:bg-gt-paper-2 hover:text-gt-ink-900"
-            >
-              <Icon name="x" size={17} />
-            </button>
+              className="absolute right-3 top-3"
+            />
 
-            <div className="font-gt-mono text-[0.59375rem] font-bold uppercase tracking-[.22em] text-gt-ink-400">
+            <div className="font-gt-mono text-[0.6875rem] font-bold uppercase tracking-[.22em] text-gt-ink-400">
               {t("dossier.kicker")}
             </div>
 
@@ -81,19 +73,19 @@ export function Dossier() {
                     <div className="truncate font-gt-display text-xl text-gt-ink-900">{citizen.username}</div>
                     <div className="mt-1 flex flex-wrap items-center gap-1.5">
                       {standing && (
-                        <Badge tone={standing.tone} dot>
+                        <Badge variant={standing.tone} dot>
                           {standing.label}
                         </Badge>
                       )}
                       {activeBounty && (
-                        <Badge tone="danger" icon="alert" solid>
+                        <Badge variant="bad" icon="alert" solid>
                           {money(activeBounty.bounty, intlLocale)} ₽
                         </Badge>
                       )}
                     </div>
                   </div>
                 </div>
-                <div className="mt-3 font-gt-mono text-[0.59375rem] uppercase tracking-[.1em] text-gt-ink-400">
+                <div className="mt-3 font-gt-mono text-[0.6875rem] uppercase tracking-[.1em] text-gt-ink-400">
                   {t("jugadores.uuid")} {citizen.uuid.slice(0, 8)}…
                 </div>
               </>
@@ -105,7 +97,7 @@ export function Dossier() {
               <div className="grid grid-cols-3 gap-2">
                 <Sunken className="px-3 py-2.5 text-center">
                   <div className="font-gt-display text-xl tabular-nums text-gt-ink-900">{citizen.parcelas}</div>
-                  <div className="mt-0.5 font-gt-mono text-[0.53125rem] uppercase tracking-[.12em] text-gt-ink-400">
+                  <div className="mt-0.5 font-gt-mono text-[0.6875rem] uppercase tracking-[.12em] text-gt-ink-400">
                     {t("dossier.parcelas")}
                   </div>
                 </Sunken>
@@ -113,13 +105,13 @@ export function Dossier() {
                   <div className="font-gt-display text-xl tabular-nums text-gt-ink-900">
                     {citizen.multasPendientes}
                   </div>
-                  <div className="mt-0.5 font-gt-mono text-[0.53125rem] uppercase tracking-[.12em] text-gt-ink-400">
+                  <div className="mt-0.5 font-gt-mono text-[0.6875rem] uppercase tracking-[.12em] text-gt-ink-400">
                     {t("dossier.multas")}
                   </div>
                 </Sunken>
                 <Sunken className="px-3 py-2.5 text-center">
                   <div className="font-gt-display text-xl tabular-nums text-gt-ink-900">{citizen.towns.length}</div>
-                  <div className="mt-0.5 font-gt-mono text-[0.53125rem] uppercase tracking-[.12em] text-gt-ink-400">
+                  <div className="mt-0.5 font-gt-mono text-[0.6875rem] uppercase tracking-[.12em] text-gt-ink-400">
                     {t("dossier.ciudades")}
                   </div>
                 </Sunken>
@@ -129,7 +121,7 @@ export function Dossier() {
                 <DossierSection title={t("dossier.residencia")} icon="mapPin">
                   <div className="flex flex-wrap gap-1.5">
                     {citizen.towns.map((t) => (
-                      <Badge key={t} tone="urbanismo">
+                      <Badge key={t} variant="urbanismo">
                         {townName(t)}
                       </Badge>
                     ))}
@@ -142,7 +134,7 @@ export function Dossier() {
                   <div className="rounded-gt-sm border border-gt-danger/35 bg-gt-danger-tint px-3 py-2.5">
                     <div className="text-[0.8125rem] font-semibold text-gt-ink-900">{activeBounty.offense}</div>
                     <div className="mt-1 flex items-center gap-2">
-                      <Badge tone={BUSCADO_STATUS[activeBounty.status].tone}>
+                      <Badge variant={BUSCADO_STATUS[activeBounty.status].tone}>
                         {t(BUSCADO_STATUS[activeBounty.status].labelKey)}
                       </Badge>
                       <span className="font-gt-mono text-[0.6875rem] tabular-nums text-gt-danger">
@@ -165,7 +157,7 @@ export function Dossier() {
                       <li key={m.id} className="flex items-center justify-between gap-2 border-b border-gt-line-soft pb-1.5 last:border-b-0">
                         <div className="min-w-0">
                           <div className="truncate text-[0.78125rem] text-gt-ink-700">{m.reason}</div>
-                          <div className="font-gt-mono text-[0.59375rem] uppercase tracking-[.1em] text-gt-ink-400">
+                          <div className="font-gt-mono text-[0.6875rem] uppercase tracking-[.1em] text-gt-ink-400">
                             {m.code} · {fmtDate(m.createdAt, intlLocale)}
                           </div>
                         </div>
@@ -173,7 +165,7 @@ export function Dossier() {
                           <span className="font-gt-mono text-[0.75rem] tabular-nums text-gt-ink-900">
                             {money(m.amount, intlLocale)} ₽
                           </span>
-                          <Badge tone={MULTA_STATUS[m.status].tone}>{t(MULTA_STATUS[m.status].labelKey)}</Badge>
+                          <Badge variant={MULTA_STATUS[m.status].tone}>{t(MULTA_STATUS[m.status].labelKey)}</Badge>
                         </div>
                       </li>
                     ))}
@@ -190,11 +182,11 @@ export function Dossier() {
                       <li key={d.id} className="flex items-center justify-between gap-2 border-b border-gt-line-soft pb-1.5 last:border-b-0">
                         <div className="min-w-0">
                           <div className="truncate text-[0.78125rem] text-gt-ink-700">{d.description}</div>
-                          <div className="font-gt-mono text-[0.59375rem] uppercase tracking-[.1em] text-gt-ink-400">
+                          <div className="font-gt-mono text-[0.6875rem] uppercase tracking-[.1em] text-gt-ink-400">
                             {d.code} · {fmtDate(d.createdAt, intlLocale)}
                           </div>
                         </div>
-                        <Badge tone={DENUNCIA_STATUS[d.status].tone}>{t(DENUNCIA_STATUS[d.status].labelKey)}</Badge>
+                        <Badge variant={DENUNCIA_STATUS[d.status].tone}>{t(DENUNCIA_STATUS[d.status].labelKey)}</Badge>
                       </li>
                     ))}
                   </ul>
@@ -204,10 +196,8 @@ export function Dossier() {
               </DossierSection>
             </div>
           )}
-        </aside>
-      </div>
-    </ThemedLayer>,
-    document.body,
+      </ThemedLayer>
+    </ModalShell>
   )
 }
 
@@ -224,7 +214,7 @@ function DossierSection({
     <section>
       <div className="mb-2 flex items-center gap-2 border-b border-gt-line-strong pb-1.5">
         <Icon name={icon} size={14} className="text-gt-accent" />
-        <h3 className="font-gt-mono text-[0.59375rem] font-bold uppercase tracking-[.16em] text-gt-ink-500">{title}</h3>
+        <h3 className="font-gt-mono text-[0.6875rem] font-bold uppercase tracking-[.16em] text-gt-ink-500">{title}</h3>
       </div>
       {children}
     </section>

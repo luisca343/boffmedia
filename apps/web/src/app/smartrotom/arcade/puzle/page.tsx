@@ -24,9 +24,9 @@ export default function PuzlePage() {
               <span className="font-ar-display text-[0.6875rem] text-ar-lime">▸ {t("puzle.slidingPuzzle")}</span>
               <span className="font-ar-mono text-[0.6875rem] uppercase text-ar-ink-dim">3 × 3</span>
               {game.isComplete ? (
-                <Tag tone="lime">{t("puzle.solved")}</Tag>
+                <Tag variant="lime">{t("puzle.solved")}</Tag>
               ) : (
-                <Tag tone="ghost">{t("puzle.inProgress")}</Tag>
+                <Tag variant="neutral">{t("puzle.inProgress")}</Tag>
               )}
             </div>
 
@@ -41,14 +41,17 @@ export default function PuzlePage() {
               <Skeleton className="mx-auto h-[19.25rem] w-[19.25rem] rounded-[14px]" />
             )}
 
-            {game.isComplete && (
-              <div className="mt-4 animate-ar-pop rounded-xl border border-ar-lime/50 bg-ar-lime/[.12] p-4 text-center">
-                <p className="m-0 inline-flex items-center gap-2 font-ar text-[0.9375rem] font-semibold text-ar-lime">
-                  <Icon.Trophy s={18} />
-                  {t("puzle.completed", { moves: game.moves })}
-                </p>
-              </div>
-            )}
+            {/* Always mounted so the win is announced. */}
+            <div role="status" aria-live="polite" aria-atomic="true">
+              {game.isComplete && (
+                <div className="mt-4 animate-ar-pop rounded-xl border border-ar-lime/50 bg-ar-lime/[.12] p-4 text-center">
+                  <p className="m-0 inline-flex items-center gap-2 font-ar text-[0.9375rem] font-semibold text-ar-lime">
+                    <Icon.Trophy s={18} />
+                    {t("puzle.completed", { moves: game.moves })}
+                  </p>
+                </div>
+              )}
+            </div>
           </Panel>
 
           <div className="grid grid-cols-2 gap-3">
@@ -68,7 +71,7 @@ export default function PuzlePage() {
           </div>
 
           <Button
-            variant="primary"
+            variant="accent"
             size="md"
             full
             icon={<Icon.Reset s={14} />}

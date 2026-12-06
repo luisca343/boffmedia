@@ -10,7 +10,7 @@ import { MapCanvas } from "./_components/map/MapCanvas"
 import { DestinationsPanel } from "./_components/DestinationsPanel"
 import { PassportPanel } from "./_components/PassportPanel"
 import { SelectedCard } from "./_components/SelectedCard"
-import { NavTabs, TopBar, type TaxiTab } from "./_components/TopBar"
+import { NavTabs, TopBar, taxiTabIds, type TaxiTab } from "./_components/TopBar"
 import { ConfirmModal, InsufficientModal } from "./_components/flows/ConfirmModal"
 import { TravelingOverlay } from "./_components/flows/TravelingOverlay"
 import { WalletModal } from "./_components/flows/WalletModal"
@@ -142,6 +142,12 @@ export default function TaxiPage() {
   const panel = (
     <div className="flex h-full min-h-0 flex-col">
       <NavTabs tab={tab} onChange={setTab} />
+      <div
+        role="tabpanel"
+        id={taxiTabIds(tab).panel}
+        aria-labelledby={taxiTabIds(tab).tab}
+        className="flex min-h-0 flex-1 flex-col"
+      >
       {tab === "go" ? (
         <DestinationsPanel
           stops={stops}
@@ -160,6 +166,7 @@ export default function TaxiPage() {
           loading={ledgerQuery.isLoading || stopsQuery.isLoading}
         />
       )}
+      </div>
     </div>
   )
 
@@ -228,7 +235,8 @@ export default function TaxiPage() {
             <button
               type="button"
               onClick={() => setSheetFull((f) => !f)}
-              aria-label={sheetFull ? "Contraer panel" : "Expandir panel"}
+              aria-label={sheetFull ? t("sheet.collapse") : t("sheet.expand")}
+              aria-expanded={sheetFull}
               className="grid shrink-0 place-items-center px-0 pb-1.5 pt-2.5"
             >
               <span className="h-[0.3125rem] w-[2.625rem] rounded-[3px] bg-tx-line-2" />

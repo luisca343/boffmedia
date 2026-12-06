@@ -29,7 +29,7 @@ export function RecompensasSection() {
   return (
     <div className="mx-auto max-w-[62.5rem]">
       <div className="mb-2 text-center">
-        <Badge tone="seguridad" className="mb-3.5">
+        <Badge variant="seguridad" className="mb-3.5">
           {t("recompensas.publicBadge")}
         </Badge>
         <div className="mb-2.5 flex justify-center">
@@ -41,10 +41,10 @@ export function RecompensasSection() {
         </p>
         {active.length > 0 && (
           <div className="mt-4 flex flex-wrap items-center justify-center gap-2.5">
-            <Badge tone="danger" icon="coins" className="px-3.5 py-[0.4375rem] text-[0.8125rem]">
+            <Badge variant="bad" icon="coins" className="px-3.5 py-[0.4375rem] text-[0.8125rem]">
               {t("recompensas.bolsaTotal", { amount: money(total, intlLocale) })}
             </Badge>
-            <Badge tone="default" icon="users" className="px-3.5 py-[0.4375rem] text-[0.8125rem]">
+            <Badge variant="neutral" icon="users" className="px-3.5 py-[0.4375rem] text-[0.8125rem]">
               {t("recompensas.reclamados", { count: active.length })}
             </Badge>
           </div>
@@ -81,11 +81,11 @@ export function RecompensasSection() {
                 type="button"
                 onClick={() => openDossier(b.player.uuid)}
                 className={`overflow-hidden rounded-gt border bg-gt-paper-0 text-center shadow-gt transition-transform hover:-translate-y-0.5 motion-reduce:hover:translate-y-0 ${
-                  i === 0 ? "border-gt-gold" : "border-gt-line-strong"
+                  i === 0 ? "border-gt-gold-700" : "border-gt-line-strong"
                 }`}
               >
                 {i === 0 && (
-                  <div className="flex items-center justify-center gap-1.5 bg-gt-gold py-1 font-gt-mono text-[0.59375rem] font-bold uppercase tracking-[.14em] text-white">
+                  <div className="flex items-center justify-center gap-1.5 bg-gt-gold-700 py-1 font-gt-mono text-[0.6875rem] font-bold uppercase tracking-[.14em] text-white">
                     <Icon name="star" size={11} fill="#fff" />
                     {t("recompensas.masBuscado")}
                   </div>
@@ -94,7 +94,7 @@ export function RecompensasSection() {
                   <Avatar user={b.player.username} size={80} />
                   <div className="mt-2.5 font-gt-display text-[1.0625rem] font-bold text-gt-ink-900">{b.player.username}</div>
                   <div className="mt-1">
-                    <Badge tone={sev.tone}>{t(sev.labelKey)}</Badge>
+                    <Badge variant={sev.tone}>{t(sev.labelKey)}</Badge>
                   </div>
                   <div className="mt-2.5 font-gt-display text-[1.5625rem] font-bold tabular-nums text-gt-danger">
                     {money(b.bounty, intlLocale)} ₽

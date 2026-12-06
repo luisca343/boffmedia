@@ -3,6 +3,10 @@
 import * as React from "react"
 import { cn } from "@/lib/utils"
 import { MONO_LABEL, Sample, Section, Swatches } from "../showcase-shared"
+import { Button, FilterChip } from "../../../pokedex/_components/ui"
+import { accentStyle, resolveAccent } from "../../../pokedex/_utils/typeAccent"
+
+const ACCENT_TYPES = ["fire", "water", "grass", "electric", "ghost", "dark"] as const
 
 const PRIMARY = [
   ["bg-pk-primary-50", "50"],
@@ -51,6 +55,7 @@ const STATE = [
   ["bg-pk-success", "Éxito"],
   ["bg-pk-warning", "Aviso"],
   ["bg-pk-error", "Error"],
+  ["bg-pk-shiny", "Variocolor"],
 ] as const
 
 export function PkBasesChapter() {
@@ -66,7 +71,7 @@ export function PkBasesChapter() {
           title="Superficie"
           code="pk-surface-950 … 50"
           app="pk"
-          note="La misma rampa hace de fondo (950–800) y de tinta (500–50). El chrome de la Pokédex no tiene tokens de borde propios: usa `border-white/[0.05]` sobre la superficie." canvas={false}>
+          note="La misma rampa hace de fondo (950–800) y de tinta (500–50). Las líneas y bordes de la Pokédex no tienen tokens propios: son blanco al 5–8 % sobre la superficie." canvas={false}>
           <Swatches tokens={SURFACE} />
         </Sample>
 
@@ -74,7 +79,7 @@ export function PkBasesChapter() {
           title="Primario · naranja"
           code="pk-primary-50 … 900"
           app="pk"
-          note="El naranja de marca (`pk-primary-500` es el del logo). Los degradados de la Pokédex bajan de `400` a `700`." canvas={false}>
+          note="El naranja de marca. Es el acento por defecto de la Pokédex, y el que se ve cuando no hay ningún Pokémon delante. Los degradados bajan del 400 al 700." canvas={false}>
           <Swatches tokens={PRIMARY} />
         </Sample>
 
@@ -82,12 +87,39 @@ export function PkBasesChapter() {
           title="Secundario, acento y realce"
           code="pk-secondary · pk-accent · pk-highlight"
           app="pk"
-          note="Cian para lo informativo, púrpura para lo raro o legendario, lima para el realce numérico. Son las mismas tintas que usan las rampas de estadísticas (`_utils/dexMeta.ts`)." canvas={false}>
+          note="Cian para lo informativo, púrpura para lo raro o legendario, lima para el realce numérico. Son las mismas tintas que usan las rampas de estadísticas." canvas={false}>
           <Swatches tokens={SECONDARY} />
         </Sample>
 
         <Sample title="Estado" code="pk-success · pk-warning · pk-error" app="pk" canvas={false}>
           <Swatches tokens={STATE} />
+        </Sample>
+
+        <Sample
+          title="Variocolor"
+          code="text-pk-shiny · bg-pk-shiny"
+          app="pk"
+          note="El rosa de los destellos variocolor (#f0abfc). Va como token, no como valor suelto: sobre el panel 900 pasa 10,5:1 como texto."
+        >
+          <span className="font-pk-mono text-[0.75rem] uppercase tracking-[0.12em] text-pk-shiny">Variocolor · ★</span>
+        </Sample>
+
+        <Sample
+          title="Acento según el tipo"
+          code="--pk-accent · --pk-accent-fill · --pk-on-accent"
+          app="pk"
+          col
+          note="En una ficha de Pokémon el naranja cede el sitio al color de su tipo: botones, selecciones y subrayados lo siguen. La tinta del botón se elige sola para que la etiqueta pase 4,5:1 sobre cualquier tipo, y el acento de contornos y selecciones se aclara hasta 3:1 sobre el panel, así que Siniestro y Fantasma no se pierden."
+        >
+          <div className="flex flex-wrap gap-4">
+            {ACCENT_TYPES.map((type) => (
+              <div key={type} className="flex flex-col gap-2" style={accentStyle(resolveAccent([type]))}>
+                <Button variant="accent">Acción</Button>
+                <Button variant="soft">Selección</Button>
+                <FilterChip pressed>Filtro</FilterChip>
+              </div>
+            ))}
+          </div>
         </Sample>
       </Section>
 
@@ -103,7 +135,7 @@ export function PkBasesChapter() {
               ["Display / Orbitron 700 / 28–40px", <span key="a" className="font-pk-display text-[2rem] font-bold tracking-tight text-pk-surface-50">Pokédex Nacional</span>],
               ["Titular / Orbitron 700 / 20–28px", <span key="b" className="font-pk-display text-[1.375rem] font-bold tracking-tight text-pk-surface-50">Charizard</span>],
               ["Cuerpo / Inter 400 / 13–15px", <span key="c" className="max-w-[52ch] text-[0.84375rem] leading-[1.55] text-pk-surface-400">Escupe un fuego tan caliente que funde las rocas. Puede causar incendios forestales sin querer.</span>],
-              ["Dato / Plex Mono 400–500 / 10–13px", <span key="d" className="font-pk-mono text-[0.75rem] uppercase tracking-[0.12em] text-pk-surface-500">Nº 006 · Región Kanto</span>],
+              ["Dato / Plex Mono 400–500 / 11–13px", <span key="d" className="font-pk-mono text-[0.75rem] uppercase tracking-[0.12em] text-pk-surface-500">Nº 006 · Región Kanto</span>],
               ["Cifra / Orbitron 700 tabular", <span key="e" className="font-pk-display text-2xl font-bold tabular-nums text-pk-surface-50">534</span>],
             ].map(([meta, node], i) => (
               <div
@@ -121,11 +153,11 @@ export function PkBasesChapter() {
           title="Etiqueta de sección"
           code="font-pk-mono · uppercase · tracking-[0.12em]"
           app="pk"
-          note="El «eyebrow» de la Pokédex: mono, versalita, muy espaciado y en `pk-surface-500`. Aparece en `PageHead`, en las cabeceras de sección y en las fichas."
+          note="El «eyebrow» de la Pokédex: mono, versalita, muy espaciado y en gris atenuado. Aparece en las cabeceras de pantalla, en las de sección y en las fichas."
         >
-          <span className="font-pk-mono text-[0.65625rem] uppercase tracking-[0.12em] text-pk-surface-500">Base de datos</span>
-          <span className="font-pk-mono text-[0.65625rem] uppercase tracking-[0.12em] text-pk-surface-500">Movimiento</span>
-          <span className="font-pk-mono text-[0.65625rem] uppercase tracking-[0.12em] text-pk-primary-300">Apariciones</span>
+          <span className="font-pk-mono text-[0.6875rem] uppercase tracking-[0.12em] text-pk-surface-500">Base de datos</span>
+          <span className="font-pk-mono text-[0.6875rem] uppercase tracking-[0.12em] text-pk-surface-500">Movimiento</span>
+          <span className="font-pk-mono text-[0.6875rem] uppercase tracking-[0.12em] text-pk-primary-300">Apariciones</span>
         </Sample>
       </Section>
     </>

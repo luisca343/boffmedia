@@ -87,8 +87,15 @@ export function NotesThemeProvider({ children }: { children: ReactNode }) {
     if (tweaks.accent === DEFAULT_ACCENT) return {};
     const trip = hexToTriplet(tweaks.accent);
     if (!trip) return {};
-    return { ["--nt-accent" as string]: trip, ["--nt-accent-fg" as string]: trip };
-  }, [tweaks.accent]);
+    // accent-fg is the accent as TEXT/focus: darkened in light, lifted toward white in dark,
+    // so it stays >= 4.5 on its own soft tint (accent /25 over bg) for every option. The fill
+    // itself keeps the pure accent.
+    const rgb = trip.split(" ").map(Number);
+    const fg = rgb
+      .map((c) => Math.round(theme === "light" ? c * 0.58 : c * 0.7 + 255 * 0.3))
+      .join(" ");
+    return { ["--nt-accent" as string]: trip, ["--nt-accent-fg" as string]: fg };
+  }, [tweaks.accent, theme]);
 
   const value: ThemeCtx = {
     ...tweaks,

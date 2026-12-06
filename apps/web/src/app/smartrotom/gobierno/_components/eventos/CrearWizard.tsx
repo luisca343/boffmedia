@@ -158,13 +158,13 @@ export function CrearWizard() {
         <div className="border-b border-gt-line bg-gradient-to-b from-gt-paper-1 to-gt-paper-0 px-5 pb-3.5 pt-4">
           <div className="mb-3.5 flex items-center gap-2.5">
             <span className="grid h-[1.875rem] w-[1.875rem] flex-none place-items-center rounded-[8px] bg-gt-gold/[.14]">
-              <Icon name="star" size={16} className="text-gt-gold-600" />
+              <Icon name="star" size={16} className="text-gt-gold-ink" />
             </span>
             <div>
               <div className="font-gt-display text-lg font-bold leading-none text-gt-ink-900">
                 {t("eventos.convocarEvento")}
               </div>
-              <div className="mt-0.5 font-gt-mono text-[0.53125rem] uppercase tracking-[.14em] text-gt-ink-400">
+              <div className="mt-0.5 font-gt-mono text-[0.6875rem] uppercase tracking-[.14em] text-gt-ink-400">
                 {t("eventos.gobiernoOrganizacion")}
               </div>
             </div>
@@ -240,14 +240,14 @@ export function CrearWizard() {
 
           <div className="gt-scroll bg-gt-paper-2 p-3.5">
             <div className="mb-2.5 flex items-center gap-1.5">
-              <Icon name="eye" size={13} className="text-gt-gold-600" />
-              <span className="font-gt-mono text-[0.53125rem] font-bold uppercase tracking-[.12em] text-gt-ink-500">
+              <Icon name="eye" size={13} className="text-gt-gold-ink" />
+              <span className="font-gt-mono text-[0.6875rem] font-bold uppercase tracking-[.12em] text-gt-ink-500">
                 {t("eventos.previaEnVivo")}
               </span>
             </div>
             {!type ? (
               <div className="grid place-items-center px-4 py-10 text-center">
-                <Icon name="eye" size={26} className="mb-2 text-gt-ink-300" />
+                <Icon name="eye" size={26} className="mb-2 text-gt-ink-400" />
                 <div className="max-w-[11.25rem] font-gt-mono text-[0.6875rem] leading-relaxed text-gt-ink-400">
                   {t("eventos.previaHint")}
                 </div>
@@ -257,12 +257,12 @@ export function CrearWizard() {
                 <EventoCard ev={draftEv} linkable={false} />
                 {type === "caza" && especies.length > 0 && (
                   <div className="rounded-gt border border-gt-line bg-gt-paper-0 p-3 shadow-gt-sm">
-                    <div className="mb-2 font-gt-mono text-[0.5rem] uppercase tracking-[.12em] text-gt-ink-400">
+                    <div className="mb-2 font-gt-mono text-[0.6875rem] uppercase tracking-[.12em] text-gt-ink-400">
                       {t("eventos.especiesPublicadas", { count: especies.length })}
                     </div>
                     <div className="flex flex-wrap gap-1.5">
                       {especies.map((sp) => (
-                        <Badge key={sp.name} tone={RARITY_TONE[sp.rarity] ?? "default"}>
+                        <Badge key={sp.name} variant={RARITY_TONE[sp.rarity] ?? "neutral"}>
                           {sp.name} {sp.spawnPct}%
                         </Badge>
                       ))}
@@ -275,16 +275,16 @@ export function CrearWizard() {
         </div>
 
         <div className="flex items-center justify-between border-t border-gt-line bg-gt-paper-1 px-5 py-3.5">
-          <Button tone="ghost" icon="arrowLeft" disabled={step === 0} onClick={() => setStep((s) => Math.max(0, s - 1))}>
+          <Button variant="neutral" icon="arrowLeft" disabled={step === 0} onClick={() => setStep((s) => Math.max(0, s - 1))}>
             {t("eventos.atras")}
           </Button>
           <div className="flex items-center gap-2.5">
-            <span className="hidden font-gt-mono text-[0.65625rem] text-gt-ink-400 sm:inline">
+            <span className="hidden font-gt-mono text-[0.6875rem] text-gt-ink-400 sm:inline">
               {t("common.stepOf", { step: step + 1, total: STEP_COUNT })}
             </span>
             {step < 3 ? (
               <Button
-                tone={type === "caza" ? "primary" : "gold"}
+                variant={type === "caza" ? "accent" : "gold"}
                 iconRight="arrowRight"
                 disabled={!valid}
                 onClick={() => setStep((s) => Math.min(3, s + 1))}
@@ -292,7 +292,7 @@ export function CrearWizard() {
                 {t("eventos.siguiente")}
               </Button>
             ) : (
-              <Button tone="gold" icon="send" disabled={publishing} onClick={publish}>
+              <Button variant="gold" icon="send" disabled={publishing} onClick={publish}>
                 {publishing ? t("common.publishing") : t("eventos.publicarEvento")}
               </Button>
             )}

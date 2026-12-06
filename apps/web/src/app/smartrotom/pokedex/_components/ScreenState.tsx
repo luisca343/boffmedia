@@ -1,6 +1,7 @@
 "use client"
 import type { ReactNode } from "react"
 import { RefreshCwIcon } from "@boffmedia/ui"
+import { Button } from "./ui"
 
 // One grammar for a screen that has nothing to show yet: loading (skeleton rows, never a
 // spinner over an empty page), empty (what happened + what to do), error (what failed + retry).
@@ -40,14 +41,11 @@ export function ScreenMessage({
   )
 }
 
-export const stateButton =
-  "inline-flex items-center gap-1.5 rounded-lg bg-white/[0.03] px-3 py-2 text-[0.8125rem] font-medium text-pk-surface-200 shadow-[inset_0_0_0_1px_rgba(255,255,255,.08)] transition-colors hover:text-pk-surface-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pk-primary-300"
-
 export function RetryButton({ onClick, label }: { onClick: () => void; label: string }) {
   return (
-    <button type="button" onClick={onClick} className={stateButton}>
+    <Button variant="neutral" onClick={onClick}>
       <RefreshCwIcon className="h-4 w-4" />
       {label}
-    </button>
+    </Button>
   )
 }

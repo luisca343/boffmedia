@@ -21,7 +21,7 @@ export function Competiciones({
     return (
       <>
         <PageHead eyebrow={t("competiciones.eyebrow")} title={t("competiciones.title")} />
-        <div className="grid grid-cols-4 gap-[1.125rem]">
+        <div className="grid grid-cols-[repeat(auto-fill,minmax(4rem,1fr))] gap-[1.125rem]">
           {Array.from({ length: 8 }, (_, i) => (
             <Skeleton key={i} className="h-[6rem] rounded-full" />
           ))}
@@ -47,7 +47,7 @@ export function Competiciones({
 
       <p className="mb-3 text-[0.75rem] text-ps-ink-soft">{t("competiciones.intro")}</p>
 
-      <div className="grid grid-cols-4 justify-items-center gap-[1.125rem]">
+      <div className="grid grid-cols-[repeat(auto-fill,minmax(4.5rem,1fr))] justify-items-center gap-x-3 gap-y-[1.125rem]">
         {events.map((event) => {
           const earned = isEarned(event)
           return (
@@ -61,13 +61,13 @@ export function Competiciones({
               />
               <span
                 className={cn(
-                  "max-w-[5.75rem] text-[0.625rem] leading-[1.1]",
+                  "max-w-[5.75rem] text-[0.6875rem] leading-[1.1]",
                   earned ? "text-ps-ink-soft" : "text-ps-ink-faint",
                 )}
               >
                 {event.name}
               </span>
-              <span className="ps-num font-ps-mono text-[0.5625rem] text-ps-ink-faint">
+              <span className="ps-num font-ps-mono text-[0.6875rem] text-ps-ink-faint">
                 {earned ? docDate(event.completedAt, locale) : t("competiciones.locked")}
               </span>
             </div>

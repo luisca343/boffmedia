@@ -41,6 +41,20 @@ export const SCOPED_NAMESPACES = [
   // 50 KB, the largest single app namespace — 28 routes, self-contained.
   { prefix: "/smartrotom/gobierno", namespaces: ["smartrotom/gobierno.json"] },
   { prefix: "/smartrotom/furrettoday", namespaces: ["smartrotom/furrettoday.json"] },
+  // The styles showcase renders the Rooker, Wigglypop, Gobierno, Pasaporte and
+  // Furret Today kit components, which call useTranslations for these namespaces.
+  // Without this entry the showcase shows raw keys. Each namespace stays scoped
+  // to its own app prefix too.
+  {
+    prefix: "/smartrotom/styles",
+    namespaces: [
+      "smartrotom/rooker.json",
+      "smartrotom/wigglypop.json",
+      "smartrotom/gobierno.json",
+      "smartrotom/pasaporte.json",
+      "smartrotom/furrettoday.json",
+    ],
+  },
   // misiones stays CORE: the styles showcase chapters (MsPrimitivasChapter,
   // MsTableroChapter) render its STATUS_LABEL_KEY copy from /smartrotom/styles,
   // so scoping it to /smartrotom/misiones blanks them. check:i18n catches this.

@@ -8,6 +8,7 @@ import { locId, usePcUi } from "../_stores/pcUiStore"
 import type { Mon, SlotLoc } from "../_types/pc.types"
 import { displayName, hasItem, isFainted, isShiny } from "../_utils/derive"
 import { markOf } from "../_utils/marks"
+import { TONE_TEXT } from "../_utils/tones"
 import { GenderIconFor, Icon, ItemDot, Sprite } from "./ui"
 
 export interface PokemonSlotProps {
@@ -106,8 +107,8 @@ export const PokemonSlot = memo(function PokemonSlot({
           />
 
           {isShiny(p) && (
-            <span className="absolute left-[3px] top-[3px] flex text-pc-gold">
-              <Icon name="sparkles" size={13} fill="rgb(var(--pc-gold))" />
+            <span className={`absolute left-[3px] top-[3px] flex ${TONE_TEXT.warn}`}>
+              <Icon name="sparkles" size={13} fill="currentColor" />
             </span>
           )}
           <span className="absolute right-[3px] top-[3px] flex">
@@ -119,8 +120,8 @@ export const PokemonSlot = memo(function PokemonSlot({
             </span>
           )}
           {favorite && (
-            <span className="absolute bottom-[3px] right-[3px] flex text-pc-rose">
-              <Icon name="heart" size={12} fill="rgb(var(--pc-rose))" />
+            <span className={`absolute bottom-[3px] right-[3px] flex ${TONE_TEXT.bad}`}>
+              <Icon name="heart" size={12} fill="currentColor" />
             </span>
           )}
 
@@ -130,7 +131,7 @@ export const PokemonSlot = memo(function PokemonSlot({
 
           {isMulti && (
             <span className="pointer-events-none absolute inset-0 flex items-start justify-end rounded-[inherit] bg-pc-cyan/[.18] p-1">
-              <span className="flex h-[1.125rem] w-[1.125rem] items-center justify-center rounded-pc-pill bg-pc-cyan text-[#06222a]">
+              <span className="flex h-[1.125rem] w-[1.125rem] items-center justify-center rounded-pc-pill bg-pc-cyan text-pc-bg">
                 <Icon name="check" size={12} stroke={3} />
               </span>
             </span>

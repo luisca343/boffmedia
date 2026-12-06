@@ -9,7 +9,7 @@ import { fmt } from "../_utils/format"
 import { PRICE_CAP, useFeedFilters, type WpSort } from "../_stores/filterStore"
 import { useListings, useToggleWatch, useWatchlist } from "../_hooks/queries"
 import { ListingCard } from "./ListingCard"
-import { Button, EmptyState, Icon, Seg, Skeleton, Tabs } from "./ui"
+import { Button, EmptyState, Icon, Seg, Select, Skeleton, Tabs } from "./ui"
 
 const FORMAT_TABS = [
   { key: "all", labelKey: "feed.tabAll", icon: "grid" },
@@ -95,22 +95,18 @@ export function Feed() {
 
             <div className="flex items-center gap-[0.4375rem]">
               <Icon name="sort" size={15} className="text-wp-fg-subtle" />
-              <select
+              <Select
                 value={f.sort}
                 onChange={(e) => f.setSort(e.target.value as WpSort)}
                 aria-label={t("feed.sortAriaLabel")}
-                className={cn(
-                  "cursor-pointer appearance-none rounded-wp-sm border-wp border-wp-line/24 bg-white py-2 pl-[0.6875rem] pr-8",
-                  "font-wp text-[0.8125rem] font-bold text-wp-fg outline-none",
-                  "focus:border-wp-accent focus:shadow-[0_0_0_4px_rgb(var(--wp-accent)/.13)]",
-                )}
+                className="pl-[0.6875rem]"
               >
                 {SORTS.map(([k, labelKey]) => (
                   <option key={k} value={k}>
                     {t(labelKey)}
                   </option>
                 ))}
-              </select>
+              </Select>
             </div>
 
             <Seg
@@ -144,7 +140,7 @@ export function Feed() {
             title={t("feed.noResultsTitle")}
             body={t("feed.noResultsBody")}
           >
-            <Button onClick={f.clear}>
+            <Button variant="neutral" onClick={f.clear}>
               <Icon name="refresh" size={14} />
               {t("feed.resetButton")}
             </Button>

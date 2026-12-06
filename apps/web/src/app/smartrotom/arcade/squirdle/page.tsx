@@ -19,14 +19,26 @@ export default function SquirdlePage() {
   const game = useSquirdleGame()
   const [help, setHelp] = useState(false)
 
+  // One always-mounted live region: the verdict when there is one, otherwise
+  // the guess just made and the attempts left.
+  const last = game.guesses[game.guesses.length - 1]
+  const announcement =
+    game.message ||
+    (last && !game.gameOver
+      ? `${t("squirdle.announce.guess", { name: game.nameOf(last.name), count: game.guesses.length })} ${t("squirdle.attemptsPanel.remaining", { remaining: game.remaining, total: MAX_GUESSES })}`
+      : "")
+
   return (
     <div className="mt-4">
+      <p role="status" aria-live="polite" aria-atomic="true" className="sr-only">
+        {announcement}
+      </p>
       <GameTopBar title={t("gameTopBar.titles.squirdle")} accent="cyan" onHelp={() => setHelp(true)} onReset={game.reset} />
 
       {/* Unclipped: the guess autocomplete drops out of the panel, and the panel
           sits at the bottom of the stage — so both would otherwise cut it off. */}
       <GameStage accent="cyan" clip={false}>
-        <div className="grid items-start gap-4 lg:grid-cols-[1fr_16.25rem] lg:gap-5">
+        <div className="grid items-start gap-4 md:grid-cols-[1fr_16.25rem] md:gap-5">
           <Panel tone="deep" clip={false} innerClassName="p-4 md:p-[1.125rem]">
             <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-dashed border-white/10 px-1.5 pb-3.5">
               <span className="font-ar-display text-[0.6875rem] text-ar-cyan">▸ {t("squirdle.enigma")}</span>

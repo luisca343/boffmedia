@@ -49,7 +49,7 @@ export function ChangelogLink() {
       <Link href="/smartrotom/changelog" aria-label={label} className={NAV_ICON_BUTTON}>
         <BookOpen size={20} strokeWidth={2} aria-hidden="true" className={NAV_ICON} />
         {unreadCount > 0 && (
-          <SmartRotomBadge variant="default" aria-hidden="true" className="absolute -right-1 -top-1 z-50 px-1.5">
+          <SmartRotomBadge variant="accent" aria-hidden="true" className="absolute -right-1 -top-1 z-50 h-5 px-1.5">
             {unreadCount > 99 ? "99+" : unreadCount}
           </SmartRotomBadge>
         )}

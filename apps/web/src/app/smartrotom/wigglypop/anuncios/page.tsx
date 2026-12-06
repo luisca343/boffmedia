@@ -99,14 +99,14 @@ export default function SellerDashboardPage() {
       <div className="flex flex-none flex-wrap items-center gap-3.5 border-b border-wp-line/24 px-[1.875rem] py-[1.125rem]">
         <div className="min-w-[13.75rem] flex-1">
           <h1 className="flex items-center gap-2.5 whitespace-nowrap font-wp-display text-[1.3125rem] font-semibold text-wp-fg">
-            <Icon name="list" size={20} className="text-wp-accent" />
+            <Icon name="list" size={20} className="text-wp-accent-ink" />
             {t("anuncios.title")}
           </h1>
           <p className="mt-0.5 font-wp text-[0.78125rem] font-semibold text-wp-fg-subtle">
             {t("anuncios.subtitle")}
           </p>
         </div>
-        <Button variant="primary" onClick={() => router.push("/smartrotom/wigglypop/vender")}>
+        <Button variant="accent" onClick={() => router.push("/smartrotom/wigglypop/vender")}>
           <Icon name="plus" size={16} />
           {t("common.publishListingButton")}
         </Button>
@@ -115,17 +115,17 @@ export default function SellerDashboardPage() {
       <div className="wp-scroll min-h-0 flex-1 overflow-y-auto px-[1.875rem] pb-10 pt-5">
         {/* KPIs */}
         <div className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
-          <Stat k={t("anuncios.statIncome")} v={`₽${fmt(income)}`} icon="dollar" tone="text-wp-green" />
+          <Stat k={t("anuncios.statIncome")} v={`₽${fmt(income)}`} icon="dollar" tone="ok" />
           <Stat k={t("anuncios.statSales")} v={fmt(sold.length)} icon="cart" />
-          <Stat k={t("anuncios.statOnSale")} v={`₽${fmt(onSale)}`} icon="tag" tone="text-wp-accent" />
-          <Stat k={t("anuncios.statWatchers")} v={fmt(watchers)} icon="bookmark" tone="text-wp-gold" />
+          <Stat k={t("anuncios.statOnSale")} v={`₽${fmt(onSale)}`} icon="tag" tone="accent" />
+          <Stat k={t("anuncios.statWatchers")} v={fmt(watchers)} icon="bookmark" tone="warn" />
         </div>
 
         {/* Things other players are waiting on */}
         {toDeliver.length > 0 && (
           <ActionPanel
             icon="package"
-            tone="gold"
+            tone="warn"
             title={t("anuncios.pendingDeliveries", { count: toDeliver.length })}
             body={t("anuncios.pendingDeliveriesBody")}
           >
@@ -138,7 +138,7 @@ export default function SellerDashboardPage() {
         {pendingOffers.length > 0 && (
           <ActionPanel
             icon="handshake"
-            tone="violet"
+            tone="info"
             title={t("anuncios.pendingOffers", { count: pendingOffers.length })}
             body={t("anuncios.pendingOffersBody")}
           >
@@ -169,13 +169,14 @@ export default function SellerDashboardPage() {
           </div>
         ) : shown.length === 0 ? (
           <EmptyState icon="list" title={t("anuncios.emptyTitle")} body={t("anuncios.emptyBody")}>
-            <Button variant="primary" onClick={() => router.push("/smartrotom/wigglypop/vender")}>
+            <Button variant="accent" onClick={() => router.push("/smartrotom/wigglypop/vender")}>
               <Icon name="plus" size={15} />
               {t("common.publishListingButton")}
             </Button>
           </EmptyState>
         ) : (
-          <Table>
+          <div className="wp-noscroll overflow-x-auto">
+<Table>
             <thead>
               <tr>
                 <TH>{t("anuncios.colListing")}</TH>
@@ -211,7 +212,7 @@ export default function SellerDashboardPage() {
                         )}
                         <div className="min-w-0">
                           <div className="truncate font-bold text-wp-fg">
-                            {mon?.shiny && <span className="text-wp-teal">✦ </span>}
+                            {mon?.shiny && <span className="text-wp-teal-ink">✦ </span>}
                             {L.title}
                           </div>
                           <div className="font-wp text-[0.71875rem] font-semibold text-wp-fg-subtle">
@@ -296,7 +297,7 @@ export default function SellerDashboardPage() {
                           </Button>
                         )}
                         {L.status === "vendido" && (
-                          <span className="inline-flex items-center gap-1 font-wp text-[0.71875rem] font-bold text-wp-green">
+                          <span className="inline-flex items-center gap-1 font-wp text-[0.71875rem] font-bold text-wp-green-ink">
                             <Icon name="shieldCheck" size={14} />
                             {t("anuncios.settledLabel")}
                           </span>
@@ -308,6 +309,7 @@ export default function SellerDashboardPage() {
               })}
             </tbody>
           </Table>
+</div>
         )}
       </div>
 
@@ -315,6 +317,13 @@ export default function SellerDashboardPage() {
     </div>
   )
 }
+
+const STAT_INK = {
+  ok: "text-wp-ok-ink",
+  warn: "text-wp-gold-ink",
+  info: "text-wp-info-ink",
+  accent: "text-wp-accent-ink",
+} as const
 
 function Stat({
   k,
@@ -325,15 +334,16 @@ function Stat({
   k: string
   v: string
   icon: "dollar" | "cart" | "tag" | "bookmark"
-  tone?: string
+  tone?: "ok" | "warn" | "info" | "accent"
 }) {
+  const inkClass = tone ? STAT_INK[tone] : undefined
   return (
     <Panel className="px-4 py-3.5">
       <div className="flex items-center gap-[0.4375rem] font-wp text-[0.6875rem] font-extrabold uppercase tracking-[.05em] text-wp-fg-subtle">
-        <Icon name={icon} size={14} className={tone} />
+        <Icon name={icon} size={14} className={inkClass} />
         {k}
       </div>
-      <div className={cn("wp-num mt-1 font-wp-display text-[1.4375rem] font-semibold", tone ?? "text-wp-fg")}>
+      <div className={cn("wp-num mt-1 font-wp-display text-[1.4375rem] font-semibold", inkClass ?? "text-wp-fg")}>
         {v}
       </div>
     </Panel>
@@ -348,16 +358,16 @@ function ActionPanel({
   children,
 }: {
   icon: "package" | "handshake"
-  tone: "gold" | "violet"
+  tone: "warn" | "info"
   title: string
   body: string
   children: React.ReactNode
 }) {
   const TONE = {
-    gold: "border-wp-gold/30 bg-wp-gold/[.08]",
-    violet: "border-wp-violet/30 bg-wp-violet/[.07]",
+    warn: "border-wp-gold/30 bg-wp-gold/[.08]",
+    info: "border-wp-violet/30 bg-wp-violet/[.07]",
   } as const
-  const ICON = { gold: "text-wp-gold", violet: "text-wp-violet" } as const
+  const ICON = { warn: "text-wp-gold-ink", info: "text-wp-violet-ink" } as const
 
   return (
     <div className={cn("mb-5 rounded-wp border-wp p-4", TONE[tone])}>
@@ -391,8 +401,8 @@ function DeliverRow({
         </div>
       </div>
       <Button
-        variant="primary"
-        className="px-3.5 py-2 text-[0.78125rem]"
+        variant="accent"
+        size="sm"
         disabled={mark.isPending}
         onClick={() => mark.mutate(orderId)}
       >
@@ -442,12 +452,12 @@ function OfferRow({
           {t("anuncios.buyerOffers", { buyer: who, amount: fmt(amount) })}
         </div>
       </div>
-      <Button variant="danger" className="px-3 py-2 text-[0.78125rem]" disabled={busy} onClick={() => respond(false)}>
+      <Button variant="bad" size="sm" disabled={busy} onClick={() => respond(false)}>
         {t("common.reject")}
       </Button>
       <Button
-        variant="primary"
-        className="px-3.5 py-2 text-[0.78125rem]"
+        variant="accent"
+        size="sm"
         disabled={busy}
         onClick={() => respond(true)}
       >

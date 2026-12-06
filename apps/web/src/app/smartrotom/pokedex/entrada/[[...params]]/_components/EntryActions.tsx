@@ -4,6 +4,7 @@ import { useEffect, useState } from "react"
 import { useTranslations } from "next-intl"
 import { BookmarkIcon, Share2 } from "@boffmedia/ui"
 import { useFavorite } from "../../../_hooks/useFavorites"
+import { IconButton } from "../../../_components/ui"
 
 /**
  * Share (Web Share API, else copy the entry URL) and a local favourite toggle.
@@ -52,25 +53,23 @@ export function EntryActions({ dex, form, shareName }: { dex: number; form: stri
   return (
     <div className="dex-actions-secondary flex items-center gap-1.5">
       <div className="relative">
-        <button type="button" onClick={share} aria-label={shareLabel} title={shareLabel} className="dex-icon-btn dex-focus">
+        <IconButton onClick={share} aria-label={shareLabel} title={shareLabel}>
           <Share2 className="h-4 w-4" />
-        </button>
+        </IconButton>
         <span role="status" aria-live="polite" className={feedback ? "dex-toast" : "sr-only"}>
           {feedback === "copied" ? t("hero.copied") : feedback === "failed" ? t("hero.copyFailed") : ""}
         </span>
       </div>
-      <button
-        type="button"
+      <IconButton
         onClick={onFavorite}
-        aria-pressed={isFavorite}
+        pressed={isFavorite}
         aria-label={favoriteLabel}
         title={favoriteLabel}
-        className="dex-icon-btn dex-focus"
       >
         <span key={popKey} className={popKey > 0 && isFavorite ? "dex-pop inline-grid" : "inline-grid"}>
           <BookmarkIcon className="h-4 w-4" fill={isFavorite ? "currentColor" : undefined} />
         </span>
-      </button>
+      </IconButton>
     </div>
   )
 }

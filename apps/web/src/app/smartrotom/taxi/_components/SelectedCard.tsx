@@ -70,33 +70,35 @@ export function SelectedCard({
             {stop.region && <> · {stop.region}</>}
           </div>
         </div>
-        <button
-          type="button"
+        <Button
+          variant="ghost"
+          size="sm"
+          iconOnly
           onClick={() => onToggleFavorite(stop.id)}
           aria-label={favorite ? t("removeFavorite") : t("addFavorite")}
+          title={favorite ? t("removeFavorite") : t("addFavorite")}
           aria-pressed={favorite}
-          className={cn(
-            "grid h-9 w-9 place-items-center rounded-[10px] bg-tx-surface transition-all duration-150",
-            "hover:bg-tx-surface-2 hover:text-tx-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tx-accent",
-            favorite ? "text-tx-accent" : "text-tx-txt-3",
-          )}
+          className={cn("rounded-[10px]", favorite ? "text-tx-accent" : "text-tx-txt-3 hover:text-tx-accent")}
         >
           <Icon name="star" size={18} stroke={2.2} style={{ fill: favorite ? "currentColor" : "none" }} />
-        </button>
-        <button
-          type="button"
+        </Button>
+        <Button
+          variant="ghost"
+          size="sm"
+          iconOnly
           onClick={onClose}
           aria-label={t("close")}
-          className="grid h-[2.125rem] w-[2.125rem] place-items-center rounded-[10px] bg-tx-surface text-tx-txt-2 transition-[background,color] duration-150 hover:bg-tx-surface-2 hover:text-tx-txt"
+          title={t("close")}
+          className="rounded-[10px]"
         >
           <Icon name="x" size={18} />
-        </button>
+        </Button>
       </div>
 
       <div className="mt-3 grid grid-cols-3 gap-2">
         <Stat icon="crosshair" label={t("coords")} value={`${stop.x}, ${stop.z}`} />
         <Stat icon="walking" label={t("distance")} value={`${formatNum(stop.dist)} b`} />
-        <Stat icon="coins" label={t("fare")} value={formatMoney(stop.price)} tone={affordable ? "money" : "bad"} />
+        <Stat icon="coins" label={t("fare")} value={formatMoney(stop.price)} variant={affordable ? "accent" : "bad"} />
       </div>
 
       <div className="mt-3.5 flex flex-col gap-3">
@@ -107,16 +109,16 @@ export function SelectedCard({
           </strong>
         </div>
         <div className="flex gap-[0.5625rem]">
-          <Button variant="ghost" onClick={onRecenter} aria-label={t("centerMap")} title={t("centerMap")}>
+          <Button variant="ghost" iconOnly onClick={onRecenter} aria-label={t("centerMap")} title={t("centerMap")}>
             <Icon name="crosshair" size={17} stroke={2} />
           </Button>
           {affordable ? (
-            <Button variant="primary" onClick={() => onTravel(stop)}>
+            <Button variant="accent" onClick={() => onTravel(stop)} className="flex-1">
               <Icon name="nav" size={17} stroke={2.4} />
               {t("travel", { price: formatMoney(stop.price) })}
             </Button>
           ) : (
-            <Button variant="secondary" onClick={onTopUp}>
+            <Button variant="neutral" onClick={onTopUp} className="flex-1">
               <Icon name="wallet" size={17} stroke={2.2} />
               {t("topUp")}
             </Button>

@@ -44,7 +44,7 @@ export function HistorialTimeline() {
         sub={t("urbanismo.historialSub")}
         right={
           towns.length > 1 ? (
-            <div className="w-[11.875rem]">
+            <div className="w-[11.875rem] max-w-full">
               <Select
                 value={town}
                 onChange={setTown}
@@ -106,9 +106,9 @@ export function HistorialTimeline() {
                           )}{" "}
                           <strong className="text-gt-civic">{h.newOwner?.username ?? "—"}</strong>
                         </span>
-                        {i === 0 && <Badge tone="ok">{t("urbanismo.actual")}</Badge>}
+                        {i === 0 && <Badge variant="ok">{t("urbanismo.actual")}</Badge>}
                       </div>
-                      <div className="mt-0.5 font-gt-mono text-[0.65625rem] text-gt-ink-400">{fmtDateTime(h.changedAt, intlLocale)}</div>
+                      <div className="mt-0.5 font-gt-mono text-[0.6875rem] text-gt-ink-400">{fmtDateTime(h.changedAt, intlLocale)}</div>
                       {h.reason && <div className="mt-0.5 text-[0.75rem] italic text-gt-ink-500">{h.reason}</div>}
                     </div>
                   </div>

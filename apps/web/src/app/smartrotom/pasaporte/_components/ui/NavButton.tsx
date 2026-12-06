@@ -20,8 +20,7 @@ export function NavButton({ className, type = "button", children, ...rest }: Nav
         "grid h-10 w-10 place-items-center rounded-full border transition-[filter,background-color] duration-200",
         "border-ps-gild/40 bg-gradient-to-br from-ps-navy to-ps-navy-deep text-ps-gild-hi",
         "shadow-[0_2px_6px_rgba(0,0,0,.4)] hover:brightness-125",
-        "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ps-gild focus-visible:ring-offset-2 focus-visible:ring-offset-ps-desk",
-        "disabled:cursor-default disabled:border-ps-desk disabled:bg-none disabled:bg-ps-desk-hi",
+        "disabled:pointer-events-none disabled:border-ps-desk disabled:bg-none disabled:bg-ps-desk-hi",
         "disabled:text-ps-chrome-subtle disabled:opacity-50 disabled:shadow-none disabled:hover:brightness-100",
         className,
       )}

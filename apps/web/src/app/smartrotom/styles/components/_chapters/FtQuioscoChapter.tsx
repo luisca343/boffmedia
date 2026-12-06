@@ -12,6 +12,7 @@ import {
   SpeechBubble,
   Sticker,
 } from "../../../furrettoday/_components/ui"
+import { ACCENT_HEX, FT_INK } from "../../../furrettoday/_utils/accents"
 
 // Specimen copy only — the real screens read the newsroom. Nothing here is
 // wired to data, and nothing here ships to a user.
@@ -31,7 +32,7 @@ export function FtQuioscoChapter() {
   return (
     <>
       <Section
-        id="ft-viñeta"
+        id="ft-vineta"
         kicker="Furret Today"
         title="Viñeta"
         lead="El vocabulario de cómic: la mascota, el estallido, el bocadillo y la pegatina. Todo es SVG en línea — la mascota es a la vez el logo, el estado vacío y la portada, así que tiene que escalar de 40 a 420 px sin un solo píxel."
@@ -53,11 +54,11 @@ export function FtQuioscoChapter() {
           title="Estallidos, bocadillos y pegatinas"
           code="ComicBurst · SpeechBubble · Sticker bob"
           app="ft"
-          note="El texto del estallido se dimensiona en proporción al tamaño (0.18×) para que la palabra siempre quepa entre las púas."
+          note="El texto del estallido se dimensiona en proporción al tamaño (0,18×) para que la palabra siempre quepa entre las púas. Sobre rosa lleva tinta, no blanco."
         >
           <div className="flex flex-wrap items-center gap-8">
-            <ComicBurst size={110} color="#00c4d4" text="POW!" />
-            <ComicBurst size={110} color="#ff2d87" textColor="#fff" text="NEW!" />
+            <ComicBurst size={110} color={ACCENT_HEX.cyan} text="POW!" />
+            <ComicBurst size={110} color={ACCENT_HEX.pink} textColor={FT_INK} text="NEW!" />
             <SpeechBubble>
               <span className="font-ft-display text-2xl leading-none">CA·MI·NAR</span>
               <div className="font-ft-deck text-[0.8125rem] italic text-ft-deck">
@@ -70,12 +71,13 @@ export function FtQuioscoChapter() {
 
         <Sample
           title="Ticker"
-          code="Marquee items tone label"
+          code="Marquee items variant label"
           app="ft"
-          note="La pista lleva los titulares DOS veces y se desplaza exactamente -50%: la segunda copia cae donde empezaba la primera y el bucle no tiene costura. La mitad duplicada va con `aria-hidden` para que el lector de pantalla no lea los titulares dos veces."
+          note={<>La pista lleva los titulares DOS veces y se desplaza exactamente -50%: la segunda copia cae donde empezaba la primera y el bucle no tiene costura. La mitad duplicada va con <code>aria-hidden</code> para que el lector de pantalla no lea los titulares dos veces.</>}
           padded={false}
         >
-          <Marquee items={TICKER} tone="yellow" label="Titulares" />
+          <Marquee items={TICKER} variant="yellow" label="Titulares" />
+          <Marquee items={TICKER} variant="pink" label="Titulares en rosa" />
         </Sample>
       </Section>
 
@@ -83,7 +85,7 @@ export function FtQuioscoChapter() {
         id="ft-portada"
         kicker="Furret Today"
         title="Portada"
-        lead="La cabecera de sección y la ilustración de artículo. `HeroArt` enseña la imagen real cuando la redacción puso una; cuando no —que es lo normal— dibuja la ilustración de la casa, con lo que un artículo sin foto sigue pareciendo publicado."
+        lead={<>La cabecera de sección y la ilustración de artículo. <code>HeroArt</code> enseña la imagen real cuando la redacción puso una; cuando no —que es lo normal— dibuja la ilustración de la casa, con lo que un artículo sin foto sigue pareciendo publicado.</>}
       >
         <Sample title="Cabecera de sección" code="SectionHeader eyebrow title number hint" app="ft">
           <SectionHeader
@@ -98,7 +100,7 @@ export function FtQuioscoChapter() {
           title="Ilustración"
           code="HeroArt accent src mascot burst"
           app="ft"
-          note="Sin `src` dibuja la trama del acento + la mascota. Una `imageUrl` rota cae en el mismo dibujo en vez de dejar un marco en blanco que rompería la rejilla."
+          note={<>Sin <code>src</code> dibuja la trama del acento y la mascota. Una <code>imageUrl</code> rota cae en el mismo dibujo en vez de dejar un marco en blanco que rompería la rejilla.</>}
         >
           <div className="grid grid-cols-3 gap-3">
             <HeroArt accent="pink" burst="POW!" className="h-40 rounded-ft border-ft border-ft-ink" />
@@ -124,7 +126,7 @@ export function FtQuioscoChapter() {
               aria-hidden="true"
             />
             <div className="relative">
-              <Pill tone="pink">Portada · Edición especial</Pill>
+              <Pill variant="pink">Portada · Edición especial</Pill>
               <h3 className="font-ft-display mt-3 text-[clamp(2.5rem,6vw,4.5rem)] leading-[0.86] text-ft-yellow">
                 La Dinastía Furret
               </h3>
@@ -141,13 +143,13 @@ export function FtQuioscoChapter() {
         id="ft-articulo"
         kicker="Furret Today"
         title="Artículo"
-        lead="El cuerpo del artículo es HTML escrito en CKEditor, así que no controlamos ni una clase dentro: `ft-article` estiliza cada etiqueta (p, h2, strong, a, blockquote, img, figcaption) y `ft-dropcap` pone la capitular de cómic."
+        lead={<>El cuerpo del artículo es HTML escrito en CKEditor, así que no controlamos ni una clase dentro: <code>ft-article</code> estiliza cada etiqueta (p, h2, strong, a, blockquote, img, figcaption) y <code>ft-dropcap</code> pone la capitular de cómic.</>}
       >
         <Sample
           title="Cuerpo"
           code="ft-article · ft-dropcap"
           app="ft"
-          note="La negrita se pinta como un subrayado fluorescente sobre la palabra; la cita lleva filete rosa. Al inyectar, se quita el `<h1>` inicial: el cuerpo repite el titular y se imprimiría dos veces."
+          note={<>La negrita se pinta como un subrayado fluorescente sobre la palabra; la cita lleva filete rosa. Al inyectar, se quita el <code>&lt;h1&gt;</code> inicial: el cuerpo repite el titular y se imprimiría dos veces.</>}
         >
           <div
             className="ft-article ft-dropcap max-w-[62ch]"

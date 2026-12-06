@@ -143,7 +143,7 @@ function BrowseScreen() {
       <section className="mx-auto max-w-[87.5rem] px-6 pb-4 pt-10">
         <div className="border-ft flex flex-wrap items-end justify-between gap-4 border-x-0 border-t-0 border-b-ft-ink pb-3">
           <div>
-            <Eyebrow className="text-ft-pink">{t("resultsEyebrow")}</Eyebrow>
+            <Eyebrow className="text-ft-pink-ink">{t("resultsEyebrow")}</Eyebrow>
             <h2 className="font-ft-display mt-1 text-[clamp(2.25rem,5vw,3.5rem)] leading-none">
               {t("resultsCount", { count: filtered.length, category: catLabel })}
             </h2>
@@ -185,7 +185,7 @@ function BrowseScreen() {
 
       {tagCloud.length > 0 ? (
         <section className="mx-auto max-w-[87.5rem] px-6 pb-12">
-          <Eyebrow className="mb-3.5 text-ft-pink">
+          <Eyebrow className="mb-3.5 text-ft-pink-ink">
             {t("tagsEyebrow")}
           </Eyebrow>
           <div className="flex flex-wrap gap-2.5">

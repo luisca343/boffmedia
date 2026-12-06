@@ -48,12 +48,12 @@ export function NewsSidebar({
   const t = useTranslations("furrettoday.newsSidebar");
   return (
     <CardFlat className="sticky top-[6.875rem] flex max-h-[calc(100vh-8.75rem)] flex-col overflow-hidden">
-      <div className="border-ft border-x-0 border-t-0 border-b-ft-ink bg-ft-pink p-4 text-white">
+      <div className="border-ft border-x-0 border-t-0 border-b-ft-ink bg-ft-pink p-4 text-ft-ink">
         <div className="mb-3 flex items-center justify-between">
-          <span className="font-ft-ui text-[0.6875rem] font-extrabold uppercase tracking-[0.18em] text-ft-yellow">
+          <span className="font-ft-ui text-[0.6875rem] font-extrabold uppercase tracking-[0.18em] text-ft-ink">
             {t("title")}
           </span>
-          <Meta className="text-white/85">
+          <Meta className="text-ft-ink">
             {articles.length}/{total}
           </Meta>
         </div>

@@ -2,7 +2,6 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react"
 import { useParams } from "next/navigation"
 import { useTranslations } from "next-intl"
-import Link from "next/link"
 import { useGetPokemonByBiome } from "@/hooks/pokemon/useGetPokemonByBiome"
 import { usePokedexData } from "@/hooks/usePokedexData"
 import { PokedexStatus } from "../../dexUtils"
@@ -15,6 +14,7 @@ import { getTranslatedBiomeName } from "@/utils/pokemonTranslations"
 import { resolveBiome } from "../../_data/biomes"
 import { favoriteKey, useFavoriteKeys } from "../../_hooks/useFavorites"
 import { BookmarkIcon } from "@boffmedia/ui"
+import { FilterChip } from "../../_components/ui"
 import { classifyRarity, RARITY_ORDER, type RarityTier } from "../../_utils/spawnRarity"
 import { RARITY_META } from "../../_utils/dexMeta"
 
@@ -46,11 +46,6 @@ function byTier(list: readonly BiomeSpawn[]) {
   }
   return TIERS_COMMON_FIRST.filter((tier) => bands.has(tier)).map((tier) => [tier, bands.get(tier)!] as const)
 }
-
-const chipBase =
-  "min-h-8 rounded-md px-3 py-1 text-[0.8125rem] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pk-primary-300"
-const chipIdle = `${chipBase} bg-white/[0.03] text-pk-surface-300 shadow-[inset_0_0_0_1px_rgba(255,255,255,.08)] hover:text-pk-surface-50`
-const chipOn = `${chipBase} bg-pk-primary-400/[0.14] text-pk-primary-200 shadow-[inset_0_0_0_1px_rgba(251,146,60,.55)]`
 
 export default function BiomeDetailPage() {
   // Catch-all, not [id]: two Terralith biomes carry a slash in their id
@@ -139,9 +134,9 @@ export default function BiomeDetailPage() {
         title={t("dexlist_favorites_empty")}
         hint={t("fav_none_hint")}
         action={
-          <Link href="/smartrotom/pokedex/entrada" className={`${chipIdle} inline-flex items-center`}>
+          <FilterChip href="/smartrotom/pokedex/entrada">
             {t("fav_browse")}
-          </Link>
+          </FilterChip>
         }
       />
     )
@@ -151,9 +146,9 @@ export default function BiomeDetailPage() {
         title={t("fav_no_match_biome", { count: favoriteKeys.size })}
         hint={t("fav_no_match_biome_hint", { count: total })}
         action={
-          <button type="button" onClick={() => setFavoritesOnly(false)} className={chipIdle}>
+          <FilterChip onClick={() => setFavoritesOnly(false)}>
             {t("fav_show_all_encounters")}
-          </button>
+          </FilterChip>
         }
       />
     )
@@ -166,16 +161,14 @@ export default function BiomeDetailPage() {
         <ScreenMessage
           title={t("biome_all_hidden")}
           action={
-            <button
-              type="button"
+            <FilterChip
               onClick={() => {
                 setHideSeen(false)
                 setHideCaught(false)
               }}
-              className={chipIdle}
             >
               {t("dexlist_filters_clear")}
-            </button>
+            </FilterChip>
           }
         />
       ) : (
@@ -225,22 +218,17 @@ export default function BiomeDetailPage() {
           )}
         </div>
         <div role="group" aria-label={t("dexlist_filters")} className="flex flex-wrap items-center gap-1.5">
-          <button
-            type="button"
-            aria-pressed={favoritesOnly}
-            onClick={() => setFavoritesOnly((v) => !v)}
-            className={`${favoritesOnly ? chipOn : chipIdle} inline-flex items-center gap-1.5`}
-          >
+          <FilterChip pressed={favoritesOnly} onClick={() => setFavoritesOnly((v) => !v)}>
             <BookmarkIcon className="h-3.5 w-3.5" aria-hidden="true" />
             {t("fav_only")}
-          </button>
+          </FilterChip>
           <span aria-hidden="true" className="mx-1 h-5 w-px bg-white/[0.1]" />
-          <button type="button" aria-pressed={hideSeen} onClick={() => setHideSeen((v) => !v)} className={hideSeen ? chipOn : chipIdle}>
+          <FilterChip pressed={hideSeen} onClick={() => setHideSeen((v) => !v)}>
             {t("biome_hide_seen")}
-          </button>
-          <button type="button" aria-pressed={hideCaught} onClick={() => setHideCaught((v) => !v)} className={hideCaught ? chipOn : chipIdle}>
+          </FilterChip>
+          <FilterChip pressed={hideCaught} onClick={() => setHideCaught((v) => !v)}>
             {t("biome_hide_caught")}
-          </button>
+          </FilterChip>
         </div>
       </div>
       {body}

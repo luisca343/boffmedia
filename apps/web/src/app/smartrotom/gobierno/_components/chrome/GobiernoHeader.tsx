@@ -24,7 +24,7 @@ export function GobiernoHeader() {
             <h1 className="whitespace-nowrap font-gt-display text-lg leading-none tracking-[.01em] text-gt-ink-900 md:text-[1.4375rem]">
               {t("header.title")}
             </h1>
-            <div className="mt-[3px] hidden font-gt-mono text-[0.59375rem] uppercase tracking-[.18em] text-gt-ink-400 sm:block">
+            <div className="mt-[3px] hidden font-gt-mono text-[0.6875rem] uppercase tracking-[.18em] text-gt-ink-400 sm:block">
               {t("header.subtitle")}
             </div>
           </div>
@@ -37,7 +37,7 @@ export function GobiernoHeader() {
         >
           <Icon name="search" size={15} />
           <span className="flex-1 text-left text-[0.8125rem]">{t("header.searchPlaceholder")}</span>
-          <span className="rounded border border-gt-line-strong px-1.5 py-px font-gt-mono text-[0.625rem]">⌘K</span>
+          <span className="rounded border border-gt-line-strong px-1.5 py-px font-gt-mono text-[0.6875rem]">⌘K</span>
         </button>
 
         <div className="flex items-center gap-3">
@@ -50,7 +50,7 @@ export function GobiernoHeader() {
           >
             <div className="text-right">
               <div className="text-[0.78125rem] font-bold leading-none text-gt-ink-900">{username}</div>
-              <div className="mt-0.5 font-gt-mono text-[0.59375rem] text-gt-accent">
+              <div className="mt-0.5 font-gt-mono text-[0.6875rem] text-gt-accent">
                 {rankLabel} · {t("poblacion.placa", { badge })}
               </div>
             </div>

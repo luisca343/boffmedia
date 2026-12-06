@@ -51,11 +51,10 @@ export function ChapterRail({
               "flex w-[2.875rem] items-center gap-[0.5625rem] overflow-hidden whitespace-nowrap rounded-l-md rounded-r-[13px] py-[0.5625rem] pl-[0.6875rem] pr-3.5",
               "text-left font-ps text-[0.75rem] font-bold tracking-[.03em] text-white",
               "shadow-[2px_3px_0_rgba(0,0,0,.4)] transition-[width,opacity,transform] duration-200 motion-reduce:transition-none",
-              "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ps-gild focus-visible:ring-offset-2 focus-visible:ring-offset-ps-desk",
               c.tab,
               isActive
                 ? "w-[11.75rem] translate-x-0 opacity-100"
-                : "-translate-x-1.5 opacity-[.62] group-hover/rail:w-[11.75rem] group-hover/rail:translate-x-0 group-hover/rail:opacity-100",
+                : "-translate-x-1.5 opacity-[.62] group-focus-within/rail:w-[11.75rem] group-focus-within/rail:translate-x-0 group-focus-within/rail:opacity-100 group-hover/rail:w-[11.75rem] group-hover/rail:translate-x-0 group-hover/rail:opacity-100",
             )}
           >
             <span
@@ -69,7 +68,7 @@ export function ChapterRail({
             <span
               className={cn(
                 "transition-opacity duration-200 motion-reduce:transition-none",
-                isActive ? "opacity-100" : "opacity-0 group-hover/rail:opacity-100",
+                isActive ? "opacity-100" : "opacity-0 group-focus-within/rail:opacity-100 group-hover/rail:opacity-100",
               )}
             >
               {c.label}

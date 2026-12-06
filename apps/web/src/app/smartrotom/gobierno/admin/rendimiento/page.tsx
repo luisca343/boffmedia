@@ -12,7 +12,7 @@ const POLL_MS = 4000
 const HISTORY_MAX = 24
 
 function tpsBand(tps: number): { tone: Tone; labelKey: string } {
-  if (tps < 10) return { tone: "danger", labelKey: "rendimiento.estadoCritico" }
+  if (tps < 10) return { tone: "bad", labelKey: "rendimiento.estadoCritico" }
   if (tps < 18) return { tone: "warn", labelKey: "rendimiento.estadoRegular" }
   return { tone: "ok", labelKey: "rendimiento.estadoOptimo" }
 }
@@ -38,7 +38,7 @@ function StatCard({
       <div className="mb-2 flex items-start justify-between">
         <div>
           <div className="font-gt-display text-base font-bold text-gt-ink-900">{label}</div>
-          <div className="font-gt-mono text-[0.59375rem] text-gt-ink-400">{sub}</div>
+          <div className="font-gt-mono text-[0.6875rem] text-gt-ink-400">{sub}</div>
         </div>
         <Icon name={icon} size={17} className={t.text} />
       </div>
@@ -129,7 +129,7 @@ export default function RendimientoPage() {
           sub={t("rendimiento.memoriaSub")}
           icon="signal"
           value={`${performance.memory.toFixed(1)}%`}
-          tone={performance.memory > 85 ? "danger" : "seguridad"}
+          tone={performance.memory > 85 ? "bad" : "seguridad"}
           pct={performance.memory}
         />
         <StatCard
@@ -155,7 +155,7 @@ export default function RendimientoPage() {
                     key={i}
                     title={v.toFixed(1)}
                     className={`min-h-[2px] flex-1 rounded-t-[2px] transition-[height] duration-500 ${
-                      v < 10 ? TONES.danger.solidBg : v < 18 ? TONES.warn.solidBg : TONES.ok.solidBg
+                      v < 10 ? TONES.bad.solidBg : v < 18 ? TONES.warn.solidBg : TONES.ok.solidBg
                     }`}
                     style={{ height: `${(v / maxH) * 100}%` }}
                   />
@@ -166,7 +166,7 @@ export default function RendimientoPage() {
                 {t("rendimiento.esperandoLectura")}
               </div>
             )}
-            <div className="mt-2 flex justify-between font-gt-mono text-[0.59375rem] tabular-nums text-gt-ink-400">
+            <div className="mt-2 flex justify-between font-gt-mono text-[0.6875rem] tabular-nums text-gt-ink-400">
               <span>{t("rendimiento.maxTps")}</span>
               <span>{t("rendimiento.ahora", { tps: tpsSafe.toFixed(1) })}</span>
             </div>

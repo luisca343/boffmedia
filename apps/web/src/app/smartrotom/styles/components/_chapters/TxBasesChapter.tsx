@@ -66,8 +66,9 @@ export function TxBasesChapter() {
         lead={
           <>
             La regla que gobierna todo el sistema: el <b>azul</b> es estructura (la chincheta, el jugador, la
-            ruta, un filtro) y el <b>ámbar</b> es dinero. Por eso sólo hay <b>un</b> botón ámbar por pantalla —
-            el que cobra. Un segundo ámbar se lee como un segundo cargo.
+            ruta, un filtro) y el <b>ámbar</b> es dinero. Por eso sólo hay <b>un</b> botón de ámbar macizo por
+            pantalla — el que cobra. El resto del ámbar (cifras, saldo, el atajo elegido) muestra dinero o una
+            selección, pero no cobra.
           </>
         }
       >
@@ -117,7 +118,7 @@ export function TxBasesChapter() {
           code="bg-tx-ok · bg-tx-no"
           app="tx"
           canvas={false}
-          note="El color nunca va solo: una tarifa que no puedes pagar es roja Y mantiene su cifra; un movimiento lleva su signo (§11)."
+          note="El color nunca va solo: una tarifa que no puedes pagar es roja Y mantiene su cifra; un movimiento lleva su signo."
         >
           <Swatches tokens={STATUS} />
         </Sample>
@@ -130,7 +131,7 @@ export function TxBasesChapter() {
         lead={
           <>
             Plus Jakarta Sans para la interfaz, Orbitron sólo para la marca, y JetBrains Mono para{" "}
-            <b>toda cifra</b> — tarifas, coordenadas, distancias. Las tres se sirven en local (§5).
+            <b>toda cifra</b> — tarifas, coordenadas, distancias. Las tres se sirven desde la propia web.
           </>
         }
       >
@@ -175,8 +176,8 @@ export function TxBasesChapter() {
         title="Radios"
         lead={
           <>
-            El taxi es un sistema de radios, no de cortes: nada usa <code>cut</code> ni <code>cut-corner</code>{" "}
-            (§7). Una chincheta y una píldora son redondas porque el mapa es un objeto blando.
+            El taxi es un sistema de radios, no de cortes: nada usa <code>cut</code> ni <code>cut-corner</code>.{" "}
+            Una chincheta y una píldora son redondas porque el mapa es un objeto blando.
           </>
         }
       >

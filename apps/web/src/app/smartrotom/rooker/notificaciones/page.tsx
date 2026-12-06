@@ -21,8 +21,8 @@ import { useFormat } from "../_hooks/useFormat"
  * follow.
  */
 function glyphFor(link: string | null) {
-  if (link?.includes("/trino/")) return { icon: "reply" as const, tone: "text-rk-accent", wash: "bg-rk-accent/15" }
-  return { icon: "users" as const, tone: "text-rk-rt", wash: "bg-rk-rt/15" }
+  if (link?.includes("/trino/")) return { icon: "reply" as const, tone: "text-rk-accent-ink", wash: "bg-rk-accent/15" }
+  return { icon: "users" as const, tone: "text-rk-ok-ink", wash: "bg-rk-rt/15" }
 }
 
 export default function NotificacionesPage() {

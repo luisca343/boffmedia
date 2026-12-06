@@ -38,10 +38,10 @@ export function NewsroomHeader({
           </p>
         </div>
         <div className="flex flex-wrap gap-3">
-          <Stat label={t("total")} value={total} tone="cyan" />
-          <Stat label={t("published")} value={published} tone="lime" />
-          <Stat label={t("featured")} value={featured} tone="pink" />
-          <Stat label={t("drafts")} value={drafts} tone="yellow" />
+          <Stat label={t("total")} value={total} variant="cyan" />
+          <Stat label={t("published")} value={published} variant="lime" />
+          <Stat label={t("featured")} value={featured} variant="pink" />
+          <Stat label={t("drafts")} value={drafts} variant="yellow" />
         </div>
       </div>
     </section>

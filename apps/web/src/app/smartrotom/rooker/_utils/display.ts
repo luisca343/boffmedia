@@ -52,11 +52,13 @@ export const DISPLAY_DEFAULTS: RookerDisplay = {
 export type RookerAccent = "azul" | "amarillo" | "rosa" | "morado" | "naranja" | "verde"
 
 export const ACCENTS: Record<RookerAccent, { rgb: string; fg: string }> = {
-  azul:     { rgb: "29 155 240",  fg: "255 255 255" },
+  // Pick B: one dark ink on every accent fill. Morado is lightened from 120 86 255
+  // just enough (dark ink was 4.03:1) to clear 4.5:1.
+  azul:     { rgb: "29 155 240",  fg: "15 20 25" },
   amarillo: { rgb: "255 212 0",   fg: "15 20 25" },
-  rosa:     { rgb: "249 24 128",  fg: "255 255 255" },
-  morado:   { rgb: "120 86 255",  fg: "255 255 255" },
-  naranja:  { rgb: "255 122 0",   fg: "255 255 255" },
+  rosa:     { rgb: "249 24 128",  fg: "15 20 25" },
+  morado:   { rgb: "129 98 255",  fg: "15 20 25" },
+  naranja:  { rgb: "255 122 0",   fg: "15 20 25" },
   verde:    { rgb: "0 186 124",   fg: "15 20 25" },
 }
 

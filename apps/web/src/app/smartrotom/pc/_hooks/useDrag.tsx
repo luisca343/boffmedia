@@ -245,7 +245,7 @@ export function DragProvider({ children, monAt, onDropSingle, onDropMany, valida
           {drag.multi && drag.items.length > 1 && (
             <span
               data-pc-drag-count={drag.items.length}
-              className="absolute -right-2 -top-2 flex h-[1.375rem] min-w-[1.375rem] items-center justify-center rounded-pc-pill bg-pc-cyan px-1 font-pc-mono text-xs font-extrabold text-[#06222a] shadow-[0_4px_10px_rgb(0_0_0_/_.4)]">
+              className="absolute -right-2 -top-2 flex h-[1.375rem] min-w-[1.375rem] items-center justify-center rounded-pc-pill bg-pc-cyan px-1 font-pc-mono text-xs font-extrabold text-pc-bg shadow-[0_4px_10px_rgb(0_0_0_/_.4)]">
               {drag.items.length}
             </span>
           )}

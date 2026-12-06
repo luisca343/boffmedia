@@ -1,5 +1,5 @@
 import type { useTranslations } from "next-intl"
-import { Avatar, Badge, Icon } from "../ui"
+import { Avatar, Badge, Button, Icon } from "../ui"
 import { PARCELA_STATUS, TONES, ZONA_KINDS } from "../../_utils/tones"
 import { townName } from "../../_utils/format"
 import type { Parcela, Zona } from "../../_types"
@@ -32,15 +32,8 @@ export function ZonaPanel({
   return (
     <div className="animate-gt-pop-scale motion-reduce:animate-none">
       <div className="mb-3 flex items-center justify-between">
-        <Badge tone="urbanismo">{townName(zona.town)}</Badge>
-        <button
-          type="button"
-          onClick={onClose}
-          aria-label={t("mapa.cerrarFichaZona")}
-          className="rounded-gt-sm p-1 text-gt-ink-400 transition-colors hover:bg-gt-paper-2 hover:text-gt-ink-900"
-        >
-          <Icon name="x" size={18} />
-        </button>
+        <Badge variant="urbanismo">{townName(zona.town)}</Badge>
+        <Button variant="ghost" size="sm" iconOnly icon="x" onClick={onClose} aria-label={t("mapa.cerrarFichaZona")} />
       </div>
 
       <div className="mb-3 flex items-center gap-[0.6875rem]">
@@ -55,7 +48,7 @@ export function ZonaPanel({
           <h2 className="font-gt-display text-[1.3125rem] leading-tight text-gt-ink-900">{zona.name}</h2>
           <div className="mt-1 flex items-center gap-1.5">
             {kind && <Badge>{t(kind.labelKey)}</Badge>}
-            <span className="font-gt-mono text-[0.625rem] text-gt-ink-300">#{zona.id}</span>
+            <span className="font-gt-mono text-[0.6875rem] text-gt-ink-400">#{zona.id}</span>
           </div>
         </div>
       </div>
@@ -66,7 +59,7 @@ export function ZonaPanel({
 
       <div className="mb-3.5 rounded-gt-sm border border-gt-line bg-gt-paper-2 p-3">
         <div className="mb-1.5 flex items-center justify-between">
-          <span className="font-gt-mono text-[0.5625rem] uppercase tracking-[.12em] text-gt-ink-400">{t("zonas.ocupacion")}</span>
+          <span className="font-gt-mono text-[0.6875rem] uppercase tracking-[.12em] text-gt-ink-400">{t("zonas.ocupacion")}</span>
           <span className="font-gt-mono text-[0.75rem] font-bold tabular-nums text-gt-ink-800">
             {occupied}/{total} · {pct}%
           </span>
@@ -79,7 +72,7 @@ export function ZonaPanel({
         </div>
       </div>
 
-      <div className="mb-2 font-gt-mono text-[0.59375rem] font-bold uppercase tracking-[.14em] text-gt-ink-400">
+      <div className="mb-2 font-gt-mono text-[0.6875rem] font-bold uppercase tracking-[.14em] text-gt-ink-400">
         {t("mapa.parcelasDeZona")}
       </div>
       {members.length === 0 ? (
@@ -104,7 +97,7 @@ export function ZonaPanel({
               ) : (
                 <span className="flex-1 text-[0.78125rem] italic text-gt-ink-400">{t("urbanismo.vacante")}</span>
               )}
-              <Badge tone={PARCELA_STATUS[p.status]?.tone ?? "default"}>
+              <Badge variant={PARCELA_STATUS[p.status]?.tone ?? "neutral"}>
                 {PARCELA_STATUS[p.status] ? t(PARCELA_STATUS[p.status].labelKey) : p.status}
               </Badge>
             </button>

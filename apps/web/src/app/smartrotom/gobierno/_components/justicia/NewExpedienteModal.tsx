@@ -30,10 +30,10 @@ export function NewExpedienteModal({ open, onClose }: { open: boolean; onClose: 
       title={t("expedientes.openExpediente")}
       footer={
         <>
-          <Button tone="ghost" onClick={close}>
+          <Button variant="neutral" onClick={close}>
             {t("common.cancel")}
           </Button>
-          <Button
+          <Button variant="accent"
             disabled={!valid || createExpediente.isPending}
             onClick={() =>
               createExpediente.mutate(

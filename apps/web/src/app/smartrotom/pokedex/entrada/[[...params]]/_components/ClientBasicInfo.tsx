@@ -10,7 +10,7 @@ import { usePokedexData } from "@/hooks/usePokedexData"
 // Small labels, not headings-as-decoration: the section already has its title in the tabs.
 function Label({ id, children }: { id: string; children: React.ReactNode }) {
   return (
-    <h3 id={id} className="m-0 mb-2 font-pk-mono text-[0.625rem] font-medium uppercase tracking-[0.12em] text-pk-surface-500">
+    <h3 id={id} className="m-0 mb-2 font-pk-mono text-[0.6875rem] font-medium uppercase tracking-[0.12em] text-pk-surface-500">
       {children}
     </h3>
   )
@@ -46,7 +46,7 @@ export function BasicInfo({ pokemon, formIndex, formName }: { pokemon: Pokemon; 
           <span className="flex items-center gap-2 text-[0.9375rem] font-semibold text-pk-surface-50 group-hover:underline group-hover:decoration-white/30 group-hover:underline-offset-4">
             {t(`ability_${key}`)}
             {hidden && (
-              <span className="inline-flex items-center gap-1 rounded px-1.5 py-px font-pk-mono text-[0.5625rem] font-medium uppercase tracking-[0.08em] text-pk-accent-300 shadow-[inset_0_0_0_1px_rgba(192,132,252,.45)]">
+              <span className="inline-flex items-center gap-1 rounded px-1.5 py-px font-pk-mono text-[0.6875rem] font-medium uppercase tracking-[0.08em] text-pk-secondary-300 shadow-[inset_0_0_0_1px_rgba(103,232,249,.45)]">
                 <SparklesIcon className="h-2.5 w-2.5" />
                 {t("info_hidden_ability")}
               </span>
@@ -78,7 +78,7 @@ export function BasicInfo({ pokemon, formIndex, formName }: { pokemon: Pokemon; 
                 i > 0 ? "sm:border-l sm:border-white/[0.06]" : ""
               } ${i % 2 === 1 ? "border-l border-white/[0.06]" : ""} ${i > 1 ? "border-t border-white/[0.06] sm:border-t-0" : ""}`}
             >
-              <dt className="font-pk-mono text-[0.625rem] uppercase tracking-[0.1em] text-pk-surface-500">{fact.label}</dt>
+              <dt className="font-pk-mono text-[0.6875rem] uppercase tracking-[0.1em] text-pk-surface-500">{fact.label}</dt>
               <dd className="m-0 flex items-baseline gap-1 tabular-nums">
                 <span className="text-[1.25rem] font-bold text-pk-surface-50">{fact.value}</span>
                 {fact.unit && <span className="text-xs font-medium text-pk-surface-400">{fact.unit}</span>}

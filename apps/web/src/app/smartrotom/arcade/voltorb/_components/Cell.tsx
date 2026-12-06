@@ -68,6 +68,8 @@ function CellComponent({ cell, onClick, rowIndex, colIndex }: CellProps) {
       type="button"
       onClick={onClick}
       aria-label={label}
+      data-row={rowIndex}
+      data-col={colIndex}
       className={cn(
         "relative aspect-square w-full select-none [perspective:600px]",
         "transition-transform duration-150 motion-reduce:transition-none",

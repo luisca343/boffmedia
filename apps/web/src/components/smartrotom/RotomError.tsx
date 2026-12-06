@@ -4,6 +4,7 @@ import { motion, useReducedMotion } from "framer-motion"
 import { useState } from "react"
 import { useTranslations } from "next-intl"
 import { SmartRotomButton } from "@/components/smartrotom/ui"
+import { SR_FOCUS_RING } from "@/components/smartrotom/ui/focus"
 
 export interface RotomErrorHelp {
   possibleCauses: string[];
@@ -61,7 +62,7 @@ export function RotomError({
             aria-expanded={showHelp}
             aria-label={t("showHelp")}
             title={t("showHelp")}
-            className="text-sr-txt-muted hover:text-sr-txt focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sr-accent"
+            className={`text-sr-txt-muted hover:text-sr-txt ${SR_FOCUS_RING}`}
           >
             <HelpCircle size={20} />
           </button>

@@ -1,7 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { Overlay, MODAL_PANEL, Icon } from "../ui";
+import { IconButton, Overlay, MODAL_PANEL, Icon } from "../ui";
 import { TEMPLATES } from "../../_data/templates";
 
 export function TemplatePicker({
@@ -13,14 +13,14 @@ export function TemplatePicker({
 }) {
   const t = useTranslations("notas");
   return (
-    <Overlay onClose={onClose} align="center">
-      <div className={`${MODAL_PANEL} w-[35rem] max-w-[92vw]`}>
+    <Overlay onClose={onClose} label={t("templates.title")} align="center">
+      <div className={`${MODAL_PANEL} w-[35rem] max-w-[92vw] max-h-[85dvh] overflow-auto`}>
         <div className="flex items-center gap-2.5 border-b border-nt-border px-[1.125rem] py-4">
           <Icon name="layers" size={18} className="text-nt-accent-fg" />
           <h3 className="m-0 flex-1 text-[1rem] font-[650] text-nt-fg">{t("commands.fromTemplate")}</h3>
-          <button onClick={onClose} aria-label={t("common.close")} className="text-nt-fg-subtle hover:text-nt-fg">
+          <IconButton onClick={onClose} aria-label={t("common.close")}>
             <Icon name="x" size={18} />
-          </button>
+          </IconButton>
         </div>
         <div className="grid gap-2 p-[1.125rem] sm:grid-cols-2">
           {TEMPLATES.map((tpl) => (

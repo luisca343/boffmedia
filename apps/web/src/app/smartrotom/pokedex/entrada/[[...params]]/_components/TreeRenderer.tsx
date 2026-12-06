@@ -85,7 +85,7 @@ function EvoMethod({ methods, t, highlighted }: { methods: Evolution[]; t: any; 
         {methods.length ? (
           methods.map((m, i) => (
             <React.Fragment key={i}>
-              {i > 0 && <div className="my-1 font-pk-mono text-[0.5625rem] uppercase tracking-[0.12em] text-pk-surface-500">{t("evoTree.or")}</div>}
+              {i > 0 && <div className="my-1 font-pk-mono text-[0.6875rem] uppercase tracking-[0.12em] text-pk-surface-500">{t("evoTree.or")}</div>}
               {getEvolutionMethod(m, t)}
             </React.Fragment>
           ))

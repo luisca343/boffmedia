@@ -28,20 +28,20 @@ export function ComposeInline() {
           <button
             type="button"
             onClick={() => openCompose("text")}
-            className="w-full cursor-text py-2 text-left text-[1.125rem] text-rk-fg-subtle"
+            className="w-full cursor-text rounded-rk-md py-2 text-left text-[1.125rem] text-rk-fg-subtle"
           >
             {t("compose.inlinePlaceholder", { name: me.displayName || me.username })}
           </button>
           <div className="mt-1.5 flex items-center justify-between">
-            <button
-              type="button"
+            <Button
+              variant="ghost"
+              iconOnly
               onClick={() => openCompose("media")}
               aria-label={t("compose.attachImageAriaLabel")}
-              className="grid h-[2.125rem] w-[2.125rem] place-items-center rounded-full text-rk-accent transition-colors hover:bg-rk-accent/12"
             >
               <Icon name="image" size={18} />
-            </button>
-            <Button intent="accent" onClick={() => openCompose("text")} className="px-5">
+            </Button>
+            <Button variant="accent" onClick={() => openCompose("text")} className="px-5">
               {t("compose.submit")}
             </Button>
           </div>

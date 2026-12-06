@@ -19,7 +19,7 @@ export function THead({ children }: { children: ReactNode }) {
 export function TH({ children, className = "" }: { children?: ReactNode; className?: string }) {
   return (
     <th
-      className={`whitespace-nowrap border-b border-gt-line-strong px-3.5 py-[0.5625rem] text-left font-gt-mono text-[0.59375rem] font-bold uppercase tracking-[.14em] text-gt-ink-400 ${className}`}
+      className={`whitespace-nowrap border-b border-gt-line-strong px-3.5 py-[0.5625rem] text-left font-gt-mono text-[0.6875rem] font-bold uppercase tracking-[.1em] text-gt-ink-500 ${className}`}
     >
       {children}
     </th>
@@ -33,15 +33,31 @@ export function TBody({ children }: { children: ReactNode }) {
 export function TR({
   children,
   onClick,
+  selected,
   className = "",
 }: {
   children: ReactNode
   onClick?: () => void
+  /** The row is the current selection (e.g. the one shown in a side panel). */
+  selected?: boolean
   className?: string
 }) {
   return (
     <tr
       onClick={onClick}
+      aria-selected={selected}
+      tabIndex={onClick ? 0 : undefined}
+      onKeyDown={
+        onClick
+          ? (e) => {
+              if (e.target !== e.currentTarget) return
+              if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault()
+                onClick()
+              }
+            }
+          : undefined
+      }
       className={`border-b border-gt-line-soft transition-colors last:border-b-0 hover:bg-gt-paper-1 ${onClick ? "cursor-pointer" : ""} ${className}`}
     >
       {children}

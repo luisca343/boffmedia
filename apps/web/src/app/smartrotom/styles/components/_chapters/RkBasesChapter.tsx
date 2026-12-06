@@ -1,6 +1,7 @@
 "use client"
 
 import * as React from "react"
+import { Button, Pill } from "@/app/smartrotom/rooker/_components/ui"
 import { cn } from "@/lib/utils"
 import { ACCENTS, type RookerAccent } from "@/app/smartrotom/rooker/_utils/display"
 import { Sample, Section, Swatches } from "../showcase-shared"
@@ -31,7 +32,7 @@ export function RkBasesChapter() {
           <>
             Tres lienzos donde el resto de las apps tiene dos: <code>light</code>,{" "}
             <code>dim</code> y <code>lightsout</code>. No es un tema de más. El selector de la
-            plataforma sigue decidiendo claro contra oscuro (§2b); lo que elige el lector es{" "}
+            plataforma sigue decidiendo claro contra oscuro; lo que elige el lector es{" "}
             <em>qué</em> oscuro — Tenue (un azul marino desaturado) u Oscuro (negro puro, para
             OLED). <code>data-theme</code> lleva el lienzo ya resuelto, nunca una preferencia que
             la app se haya inventado.
@@ -109,8 +110,10 @@ export function RkBasesChapter() {
             Seis acentos, elegidos por el lector en Pantalla. <code>--rk-accent</code> es un
             triplete RGB en tiempo de ejecución, así que toda superficie de marca se deriva de él
             por el canal alfa de Tailwind (<code>bg-rk-accent/12</code>): cambias una variable y se
-            repinta la línea de tiempo entera. <code>--rk-accent-fg</code> viaja con él porque el
-            amarillo y el verde necesitan tinta casi negra encima — eso es contraste, no estética.
+            repinta la línea de tiempo entera. <code>--rk-accent-fg</code> viaja con él y es la misma tinta oscura
+            en los seis acentos, de modo que cualquier etiqueta sobre el acento supera 4,5:1. El morado
+            está aclarado lo justo para lograrlo. Cuando el acento va como texto se usa
+            <code> text-rk-accent-ink</code>, una variante derivada por lienzo.
           </>
         }
       >
@@ -118,7 +121,7 @@ export function RkBasesChapter() {
           title="Los seis"
           code='style={{ "--rk-accent": "29 155 240" }}'
           app="rk"
-          note="El botón, el enlace, la pestaña activa y el anillo de foco son el mismo token. Pulsa un color para verlo repintar la muestra."
+          note="El botón, el enlace, la pestaña activa y el anillo de foco salen del mismo color. Pulsa un círculo para verlo repintar la muestra."
         >
           <div
             className="rk-app w-full rounded-xl border border-rk-line bg-rk-bg p-4"
@@ -146,13 +149,9 @@ export function RkBasesChapter() {
             </div>
 
             <div className="mt-4 flex flex-wrap items-center gap-3">
-              <button className="rounded-rk-pill bg-rk-accent px-[1.125rem] py-2 text-[0.875rem] font-bold text-rk-accent-fg">
-                Trinar
-              </button>
-              <span className="text-[0.875rem] text-rk-accent">#NidoCup</span>
-              <span className="rounded-rk-pill bg-rk-accent/12 px-3 py-1 text-[0.8125rem] font-bold text-rk-accent">
-                Acento suave
-              </span>
+              <Button variant="accent">Trinar</Button>
+              <span className="text-[0.875rem] text-rk-accent-ink">#NidoCup</span>
+              <Pill variant="accent">Acento suave</Pill>
             </div>
           </div>
         </Sample>
@@ -164,7 +163,7 @@ export function RkBasesChapter() {
         title="Tipografía"
         lead={
           <>
-            Rooker es la única de las trece cuya cara de texto es la del <em>sistema del lector</em>.
+            Rooker es la única de las quince cuya cara de texto es la del <em>sistema del lector</em>.
             Una línea de tiempo debe leerse como el aparato donde se lee. Chirp (Hanken Grotesk,
             variable 400–900, auto-alojada) es la alternativa opcional de Pantalla. No hay cara de
             display: la jerarquía se hace con peso, nunca con una segunda familia.
@@ -174,7 +173,7 @@ export function RkBasesChapter() {
         <Sample title="Las dos caras" code="font-rk · font-rk-chirp" app="rk">
           <div className="space-y-4">
             <div>
-              <div className="mb-1 font-mono text-[0.625rem] uppercase tracking-widest text-rk-fg-subtle">
+              <div className="mb-1 font-mono text-[0.6875rem] uppercase tracking-widest text-rk-fg-subtle">
                 Sistema (por defecto)
               </div>
               <p className="font-rk text-[1.1875rem] text-rk-fg">
@@ -182,7 +181,7 @@ export function RkBasesChapter() {
               </p>
             </div>
             <div>
-              <div className="mb-1 font-mono text-[0.625rem] uppercase tracking-widest text-rk-fg-subtle">
+              <div className="mb-1 font-mono text-[0.6875rem] uppercase tracking-widest text-rk-fg-subtle">
                 Chirp · Hanken Grotesk
               </div>
               <p className="font-rk-chirp text-[1.1875rem] text-rk-fg">
@@ -216,7 +215,7 @@ export function RkBasesChapter() {
           <>
             Dos valores y ya: <strong>todo contenedor es una tarjeta de 16px</strong> y{" "}
             <strong>todo control es una píldora completa</strong>. <code>rk-sm</code> existe sólo
-            para lo diminuto y casi cuadrado (el aspa que limpia la búsqueda).
+            para lo diminuto y casi cuadrado; el aspa que limpia la búsqueda es redonda, como todo control.
           </>
         }
       >

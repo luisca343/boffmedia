@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { Icon } from "@boffmedia/ui";
 import { cn } from "@/lib/utils";
-import { AccountAvatar, Ico, type IconName } from "./ui";
+import { AccountAvatar, Button, Ico, type IconName } from "./ui";
 import { formatMoney } from "../_utils/format";
 import { displayName } from "../_utils/account";
 import type { SBAccount } from "../_types";
@@ -14,6 +14,7 @@ const BASE = "/smartrotom/starbank";
 interface NavItem { seg: string; href: string; key: string; icon: IconName }
 
 const SIDE_BG = "linear-gradient(180deg, #0b1638 0%, #172554 60%, #1e3a8a 100%)";
+// Inks on this navy are white/70-85: >=5.7:1 even against the lightest stop (#1e3a8a).
 const LOGO_BG = "conic-gradient(from 220deg, #93c5fd, #2463eb 35%, #1e3a8a 70%, #93c5fd)";
 
 export function Sidebar({ currentPage, account, onOpenAccounts }: { currentPage: string; account?: SBAccount | null; onOpenAccounts: () => void }) {
@@ -40,7 +41,7 @@ export function Sidebar({ currentPage, account, onOpenAccounts }: { currentPage:
 
   return (
     <aside
-      className="relative z-[1] hidden h-full flex-col gap-2 overflow-hidden border-r border-white/[0.06] px-3.5 py-[1.125rem] text-[#c8d4ec] md:flex"
+      className="relative z-[1] hidden h-full flex-col gap-2 overflow-hidden border-r border-white/[0.06] px-3.5 py-[1.125rem] text-white/85 md:flex"
       style={{ background: SIDE_BG }}
     >
       {/* Brand */}
@@ -54,39 +55,41 @@ export function Sidebar({ currentPage, account, onOpenAccounts }: { currentPage:
         </div>
         <div className="font-sb-display text-[1.125rem] font-bold tracking-[-0.02em] text-white">
           {t("sidebar.title")}
-          <small className="block text-[0.625rem] font-medium uppercase tracking-[0.14em] text-[#9bb3da]">{t("sidebar.subtitle")}</small>
+          <small className="block text-[0.6875rem] font-medium uppercase tracking-[0.14em] text-white/75">{t("sidebar.subtitle")}</small>
         </div>
       </div>
 
       {/* Account switcher */}
-      <div
-        role="button"
-        tabIndex={0}
-        onClick={onOpenAccounts}
-        onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && onOpenAccounts()}
-        className="flex cursor-pointer items-center gap-2.5 rounded-sb-md border border-white/[0.07] bg-white/[0.04] p-3"
-      >
+      <div className="flex items-center gap-1 rounded-sb-md border border-white/[0.07] bg-white/[0.04] p-1.5">
+        <button
+          type="button"
+          onClick={onOpenAccounts}
+          className="flex min-w-0 flex-1 items-center gap-2.5 rounded-sb-md p-1.5 text-left transition-colors hover:bg-white/[0.06]"
+        >
         <span className="inline-flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-[10px] bg-white shadow-[0_0_0_2px_rgba(255,255,255,.1)]">
           <AccountAvatar account={account ?? undefined} size={36} square />
         </span>
         <div className="flex min-w-0 flex-1 flex-col">
           <span className="truncate text-[0.8125rem] font-semibold text-white">{account ? displayName(account.name) : "—"}</span>
-          <span className="text-[0.75rem] tabular-nums text-[#9bb3da]">{formatMoney(account?.balance ?? 0)}</span>
+          <span className="text-[0.75rem] tabular-nums text-white/75">{formatMoney(account?.balance ?? 0)}</span>
         </div>
-        <button
-          type="button"
+        </button>
+        <Button
+          variant="ghost"
+          size="sm"
+          iconOnly
           aria-label={t("sidebar.switchAccount")}
-          onClick={(e) => { e.stopPropagation(); onOpenAccounts(); }}
-          className="rounded-lg p-1.5 text-[#9bb3da] transition-colors hover:bg-white/[0.08] hover:text-white"
+          onClick={onOpenAccounts}
+          className="shrink-0 text-white/75 hover:bg-white/[0.08] hover:text-white"
         >
           <Ico name="arrows" size={14} />
-        </button>
+        </Button>
       </div>
 
       {/* Nav */}
       {NAV.map((g) => (
         <div key={g.groupKey}>
-          <div className="px-3 pb-1.5 pt-3.5 text-[0.625rem] font-semibold uppercase tracking-[0.14em] text-[#6e84ab]">{t(g.groupKey)}</div>
+          <div className="px-3 pb-1.5 pt-3.5 text-[0.6875rem] font-semibold uppercase tracking-[0.14em] text-white/70">{t(g.groupKey)}</div>
           <div className="flex flex-col gap-0.5">
             {g.items.map((item) => {
               const active = currentPage === item.seg;
@@ -97,7 +100,7 @@ export function Sidebar({ currentPage, account, onOpenAccounts }: { currentPage:
                   aria-current={active ? "page" : undefined}
                   className={cn(
                     "relative flex items-center gap-3 rounded-[10px] px-3 py-[0.5625rem] text-[0.84375rem] font-medium transition-colors",
-                    active ? "text-white" : "text-[#b2c0dc] hover:bg-white/[0.06] hover:text-white",
+                    active ? "text-white" : "text-white/80 hover:bg-white/[0.06] hover:text-white",
                   )}
                   style={active ? { background: "linear-gradient(90deg, rgba(59,130,246,.22), rgba(59,130,246,.06))" } : undefined}
                 >
@@ -112,7 +115,7 @@ export function Sidebar({ currentPage, account, onOpenAccounts }: { currentPage:
       ))}
 
       {/* Foot */}
-      <div className="mt-auto flex items-center gap-2 border-t border-white/[0.07] pt-3 text-[0.75rem] text-[#8597b6]">
+      <div className="mt-auto flex items-center gap-2 border-t border-white/[0.07] pt-3 text-[0.75rem] text-white/70">
         <span className="size-1.5 rounded-full bg-sb-pos-2 shadow-[0_0_0_3px_rgba(5,150,105,.25)]" aria-hidden />
         {t("sidebar.systemStatus")}
       </div>

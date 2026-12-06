@@ -1,7 +1,7 @@
 import type { ButtonHTMLAttributes, HTMLAttributes } from "react"
 
 const SHAPE =
-  "inline-flex items-center gap-1.5 rounded-pc-pill border px-[0.5625rem] py-1 font-pc text-[0.71875rem] font-semibold"
+  "inline-flex items-center gap-1.5 rounded-pc-pill border px-[0.5625rem] h-7 font-pc text-[0.71875rem] font-semibold"
 
 /**
  * The resting skin. It is kept apart from the shape because the lit skin has to
@@ -25,10 +25,10 @@ export function ChipButton({ active = false, className = "", type = "button", ..
       type={type}
       className={[
         SHAPE,
-        "cursor-pointer transition-colors focus-visible:outline-none",
+        "cursor-pointer transition-colors disabled:pointer-events-none disabled:opacity-50",
         active
           ? "border-pc-accent bg-pc-accent/[.16] text-pc-fg"
-          : `${SKIN} hover:border-pc-line-strong hover:text-pc-fg`,
+          : `${SKIN} hover:border-pc-fg-subtle hover:text-pc-fg`,
         className,
       ].join(" ")}
       {...rest}

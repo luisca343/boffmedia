@@ -83,7 +83,7 @@ export function WalletModal({
                 <span
                   className={cn(
                     "grid h-[2.125rem] w-[2.125rem] shrink-0 place-items-center rounded-[10px]",
-                    debit ? "bg-tx-surface-2 text-tx-txt-2" : "bg-tx-ok-soft text-tx-ok",
+                    debit ? "bg-tx-surface-2 text-tx-txt-2" : "bg-tx-ok-soft text-tx-ok-ink",
                   )}
                 >
                   <Icon name={debit ? "route" : "arrowDown"} size={16} stroke={2.2} />
@@ -95,7 +95,7 @@ export function WalletModal({
                 <span
                   className={cn(
                     "shrink-0 font-tx-mono text-sm font-extrabold",
-                    debit ? "text-tx-txt-2" : "text-tx-ok",
+                    debit ? "text-tx-txt-2" : "text-tx-ok-ink",
                   )}
                 >
                   {debit ? "−" : "+"}

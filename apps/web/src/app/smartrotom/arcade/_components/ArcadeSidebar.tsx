@@ -94,13 +94,14 @@ function NavButton({ item, active }: { item: NavItem; active: boolean }) {
         <span className={cn("block font-ar text-[0.84375rem] leading-tight", active ? "font-bold" : "font-semibold")}>
           {t(item.labelKey)}
         </span>
-        <span className="mt-0.5 block truncate font-ar-mono text-[0.625rem] text-ar-ink-muted">
+        <span className="mt-0.5 block truncate font-ar-mono text-[0.6875rem] text-ar-ink-muted">
           {t(item.hintKey)}
         </span>
       </span>
       {item.badge ? (
-        <span className="grid h-[1.125rem] min-w-[1.125rem] place-items-center rounded-full bg-ar-magenta px-1.5 font-ar-mono text-[0.625rem] font-bold text-white shadow-[0_0_10px_rgb(var(--ar-magenta)/.5)]">
-          {item.badge}
+        <span className="grid h-[1.125rem] min-w-[1.125rem] place-items-center rounded-full bg-ar-magenta px-1.5 font-ar-mono text-[0.6875rem] font-bold text-ar-on-accent shadow-[0_0_10px_rgb(var(--ar-magenta)/.5)]">
+          <span aria-hidden>{item.badge}</span>
+          <span className="sr-only">{t("sidebar.badgeCount", { count: item.badge })}</span>
         </span>
       ) : active ? (
         <span aria-hidden className="text-[0.5625rem] text-ar-cyan motion-reduce:animate-none animate-ar-blink">
@@ -124,13 +125,13 @@ export function ArcadeSidebar(props: ArcadeSidebarProps) {
         </div>
         <div>
           <div className="font-ar-display text-[0.6875rem] text-ar-ink">ARCADE</div>
-          <div className="mt-0.5 font-ar-mono text-[0.625rem] text-ar-ink-muted">SmartRotom</div>
+          <div className="mt-0.5 font-ar-mono text-[0.6875rem] text-ar-ink-muted">SmartRotom</div>
         </div>
       </div>
 
       {groups.map((g) => (
-        <div key={g.groupKey} className="mb-3">
-          <div className="px-1.5 py-1 font-ar-mono text-[0.625rem] uppercase tracking-[0.18em] text-ar-ink-muted">
+        <nav key={g.groupKey} aria-label={t(g.groupKey)} className="mb-3">
+          <div className="px-1.5 py-1 font-ar-mono text-[0.6875rem] uppercase tracking-[0.18em] text-ar-ink-muted">
             {t(g.groupKey)}
           </div>
           {g.items.map((item) => (
@@ -140,11 +141,11 @@ export function ArcadeSidebar(props: ArcadeSidebarProps) {
               active={pathname === item.href}
             />
           ))}
-        </div>
+        </nav>
       ))}
 
       <div className="mt-1.5 rounded-[10px] border border-dashed border-ar-magenta/30 bg-[linear-gradient(180deg,rgb(var(--ar-magenta)/.08),rgb(var(--ar-violet)/.04))] p-3">
-        <div className="mb-1.5 font-ar-mono text-[0.625rem] font-bold uppercase tracking-wider text-ar-magenta-2">
+        <div className="mb-1.5 font-ar-mono text-[0.6875rem] font-bold uppercase tracking-wider text-ar-magenta-2">
           {t("common.freeToPlay")}
         </div>
         <div className="font-ar-mono text-[0.6875rem] leading-relaxed text-ar-ink-dim">

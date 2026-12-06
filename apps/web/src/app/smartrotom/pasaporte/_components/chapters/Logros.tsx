@@ -111,7 +111,7 @@ export function LogrosResumen({ logros, loading }: { logros?: Logro[] | null; lo
 
       <Card className="mb-3 flex items-center justify-between gap-3.5 px-4 py-3.5">
         <div className="min-w-0">
-          <div className="font-ps-mono text-[0.625rem] uppercase tracking-[.22em] text-ps-ink-faint">
+          <div className="font-ps-mono text-[0.6875rem] uppercase tracking-[.22em] text-ps-ink-faint">
             {t("logros.points")}
           </div>
           <div className="ps-foil ps-num mt-0.5 font-ps-ceremony text-[clamp(2.125rem,5.4vh,2.875rem)] leading-[.95]">
@@ -136,13 +136,13 @@ export function LogrosResumen({ logros, loading }: { logros?: Logro[] | null; lo
               strokeDashoffset={offset.toFixed(1)}
             />
           </svg>
-          <span className="ps-num absolute font-ps-display text-[0.875rem] font-extrabold text-ps-gild-lo">
+          <span className="ps-num absolute font-ps-display text-[0.875rem] font-extrabold text-ps-gild-ink">
             {pct}%
           </span>
         </div>
       </Card>
 
-      <div className="grid grid-cols-4 gap-2">
+      <div className="grid grid-cols-[repeat(auto-fill,minmax(5.5rem,1fr))] gap-2">
         {TIERS.map((tier) => {
           const owned = own.filter((l) => l.tier === tier).length
           const count = all.filter((l) => l.tier === tier).length
@@ -153,12 +153,12 @@ export function LogrosResumen({ logros, loading }: { logros?: Logro[] | null; lo
             >
               <Medal tier={tier} size={22} />
               <div className="min-w-0">
-                <div className="truncate text-[0.59375rem] uppercase tracking-[.06em] text-ps-ink-soft">
+                <div className="truncate text-[0.6875rem] uppercase tracking-[.06em] text-ps-ink-soft">
                   {t(`tiers.${tier}`)}
                 </div>
                 <div className="ps-num font-ps-mono text-[0.875rem] font-bold leading-none text-ps-ink">
                   {owned}
-                  <span className="text-[0.625rem] font-normal text-ps-ink-faint">/{count}</span>
+                  <span className="text-[0.6875rem] font-normal text-ps-ink-faint">/{count}</span>
                 </div>
               </div>
             </div>
@@ -176,7 +176,7 @@ export function LogrosResumen({ logros, loading }: { logros?: Logro[] | null; lo
               <div className="mb-[3px] flex items-center gap-[0.4375rem] text-[0.71875rem]">
                 <span aria-hidden="true" className={cn("h-2 w-2 flex-none rounded-full", catInk(category))} />
                 <span className="flex-1 text-ps-ink-soft">{category}</span>
-                <span className="ps-num font-ps-mono text-[0.65625rem] text-ps-ink-faint">
+                <span className="ps-num font-ps-mono text-[0.6875rem] text-ps-ink-faint">
                   {done}/{list.length}
                 </span>
               </div>
@@ -253,7 +253,7 @@ export function LogrosColeccion({ logros, loading }: { logros?: Logro[] | null; 
     <>
       <PageHead eyebrow={t("logros.eyebrowCollection")} title={t("logros.title")} />
 
-      <div className="ps-scroll grid min-h-0 flex-1 grid-cols-2 content-start gap-[0.5625rem] overflow-y-auto pb-7 pr-1">
+      <div className="ps-scroll grid min-h-0 flex-1 grid-cols-[repeat(auto-fill,minmax(9.5rem,1fr))] content-start gap-[0.5625rem] overflow-y-auto pb-7 pr-1">
         {cards.map((logro) => {
           const done = !!logro.completed
           const pct = logro.target > 0 ? Math.min(100, Math.round((logro.progress / logro.target) * 100)) : 0
@@ -277,7 +277,6 @@ export function LogrosColeccion({ logros, loading }: { logros?: Logro[] | null; 
                 "relative flex items-center gap-[0.5625rem] overflow-hidden rounded-[10px] border border-ps-ink/22 py-2 pl-3 pr-2.5 text-left",
                 "bg-gradient-to-b from-white/50 to-white/[.18] transition-transform duration-200",
                 "hover:-translate-y-0.5 hover:shadow-[0_4px_10px_rgba(80,60,30,.14)] motion-reduce:transition-none motion-reduce:hover:transform-none",
-                "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ps-chapter",
                 !done && "opacity-[.82]",
               )}
             >
@@ -300,7 +299,7 @@ export function LogrosColeccion({ logros, loading }: { logros?: Logro[] | null; 
                   >
                     {logro.name}
                   </span>
-                  <PtsChip points={logro.points} sm />
+                  <PtsChip points={logro.points} size="sm" />
                 </span>
 
                 {done ? (
@@ -326,7 +325,7 @@ export function LogrosColeccion({ logros, loading }: { logros?: Logro[] | null; 
                         target: logro.target,
                       })}
                     />
-                    <span className="ps-num mt-[3px] block font-ps-mono text-[0.5625rem] text-ps-ink-faint">
+                    <span className="ps-num mt-[3px] block font-ps-mono text-[0.6875rem] text-ps-ink-faint">
                       {fmt(logro.progress, locale)} / {fmt(logro.target, locale)}
                     </span>
                   </>

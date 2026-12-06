@@ -7,7 +7,7 @@ import { getSmartRotomUser } from "@/lib/utils";
 import { useGetAllUsers } from "@/hooks/users/useGetAllUsers";
 import { useCreateChat } from "@/hooks/chatapp/useCreateChat";
 import { useGuardedSubmit } from "@/components/smartrotom/behavior/useGuardedSubmit";
-import { Avatar, Button, Field, Icon, Modal, ModalFoot, SearchBox } from "../ui";
+import { Avatar, Button, Field, Icon, IconButton, Modal, ModalFoot, SearchBox } from "../ui";
 
 type Player = { uuid: string; username: string };
 
@@ -59,7 +59,7 @@ export function CreateGroupModal({ session, onClose, onCreated }: { session: unk
       foot={
         <ModalFoot>
           <Button variant="ghost" onClick={onClose}>{t("common.cancel")}</Button>
-          <Button onClick={() => void create()} disabled={!canCreate || isLoading || creating}>{t("createGroup.createChat")}</Button>
+          <Button variant="accent" onClick={() => void create()} disabled={!canCreate || isLoading || creating}>{t("createGroup.createChat")}</Button>
         </ModalFoot>
       }
     >
@@ -69,7 +69,7 @@ export function CreateGroupModal({ session, onClose, onCreated }: { session: unk
             <span key={u.uuid} className="inline-flex items-center gap-1.5 rounded-full bg-ca-800 py-0.5 pl-0.5 pr-1.5 text-[0.78125rem] text-ca-100">
               <Avatar src={`https://mc-heads.net/avatar/${u.uuid}`} size={22} />
               {u.username}
-              <button onClick={() => toggle(u)} aria-label={t("createGroup.remove")}><Icon name="x" size={13} /></button>
+              <IconButton icon="x" size="sm" iconSize={14} onClick={() => toggle(u)} title={t("createGroup.remove")} />
             </span>
           ))}
         </div>
@@ -81,16 +81,16 @@ export function CreateGroupModal({ session, onClose, onCreated }: { session: unk
         {list.map((u) => {
           const on = !!sel.find((x) => x.uuid === u.uuid);
           return (
-            <button key={u.uuid} onClick={() => toggle(u)} className={cn("flex items-center gap-3 rounded-ca-lg p-2 text-left transition-colors hover:bg-ca-500/10", on && "bg-ca-500/[.08]")}>
+            <button key={u.uuid} type="button" aria-pressed={on} onClick={() => toggle(u)} className={cn("flex items-center gap-3 rounded-ca-lg p-2 text-left transition-colors hover:bg-ca-500/10", on && "bg-ca-500/[.08]")}>
               <Avatar src={`https://mc-heads.net/avatar/${u.uuid}`} size={38} />
               <span className="flex-1 text-[0.875rem] font-semibold text-ca-50">{u.username}</span>
-              <span className={cn("grid h-[1.375rem] w-[1.375rem] place-items-center rounded-full border-2", on ? "border-ca-accent bg-ca-accent text-ca-on-accent" : "border-ca-500")}>
+              <span className={cn("grid h-[1.375rem] w-[1.375rem] place-items-center rounded-full border-2", on ? "border-ca-accent-deep bg-ca-accent-deep text-ca-on-accent" : "border-ca-500")}>
                 {on && <Icon name="check" size={15} />}
               </span>
             </button>
           );
         })}
-        {list.length === 0 && <div className="py-8 text-center text-[0.84375rem] text-ca-500">{t("createGroup.noPlayers")}</div>}
+        {list.length === 0 && <div className="py-8 text-center text-[0.84375rem] text-ca-meta">{t("createGroup.noPlayers")}</div>}
       </div>
 
       {sel.length > 1 && <Field className="mt-3" placeholder={placeholder} value={name} onChange={(e) => setName(e.target.value)} />}

@@ -11,6 +11,7 @@ import { boxName, boxTheme } from "../_utils/boxMeta"
 import { fillTone, THEME_ACCENT } from "../_utils/boxThemes"
 import { POKEMON_PER_BOX } from "../_utils/constants"
 import { genOf, isShiny, typesOf } from "../_utils/derive"
+import { TONE_CHIP } from "../_utils/tones"
 import { Bar, Button, Chip, Icon, Input, toast, type IconName } from "./ui"
 
 type OrganizeMode = "dex" | "type" | "gen" | "level" | "shiny"
@@ -101,6 +102,7 @@ export function BoxHeader({
   const [draft, setDraft] = useState(name)
   const [menu, setMenu] = useState(false)
   const menuRef = useRef<HTMLDivElement>(null)
+  const organizeRef = useRef<HTMLButtonElement>(null)
 
   useEffect(() => setDraft(name), [name])
 
@@ -132,7 +134,7 @@ export function BoxHeader({
 
   return (
     <div className="flex items-center gap-2.5 border-b border-pc-line px-3.5 py-2.5">
-      <Button icon onClick={onPrev} aria-label={t("common.back")}>
+      <Button variant="neutral" iconOnly onClick={onPrev} aria-label={t("box.prev")}>
         <Icon name="chevL" size={16} />
       </Button>
 
@@ -175,12 +177,7 @@ export function BoxHeader({
               {name}
             </h3>
             {secondary && (
-              <Chip
-                className="flex-none text-[0.625rem] text-pc-green"
-                style={{ borderColor: "rgb(var(--pc-green))" }}
-              >
-                2ª
-              </Chip>
+              <Chip className={`flex-none ${TONE_CHIP.ok}`}>2ª</Chip>
             )}
           </button>
         )}
@@ -203,14 +200,17 @@ export function BoxHeader({
       )}
 
       <div ref={menuRef} className="relative flex flex-none gap-1.5">
-        <Button icon onClick={onTheme} aria-label={t("box.themeAriaLabel")}>
+        <Button variant="neutral" iconOnly onClick={onTheme} aria-label={t("box.themeAriaLabel")}>
           <Icon name="palette" size={16} />
         </Button>
 
         <Button
-          icon
+          ref={organizeRef}
+          variant="neutral"
+          iconOnly
           active={menu}
           aria-label={t("box.organizeAriaLabel")}
+          aria-haspopup="menu"
           aria-expanded={menu}
           onClick={() => setMenu((m) => !m)}
         >
@@ -220,9 +220,15 @@ export function BoxHeader({
         {menu && (
           <div
             role="menu"
+            onKeyDown={(e) => {
+              if (e.key !== "Escape") return
+              e.stopPropagation()
+              setMenu(false)
+              organizeRef.current?.focus()
+            }}
             className="pc-glass absolute right-0 top-[2.625rem] z-30 w-[13.125rem] animate-pc-slide-up rounded-xl border-pc-line-strong p-[0.4375rem] shadow-[0_24px_60px_-20px_rgb(0_0_0_/_.8)] motion-reduce:animate-none"
           >
-            <div className="px-2 pb-1.5 pt-1 text-[0.625rem] font-bold uppercase tracking-[.05em] text-pc-fg-subtle">
+            <div className="px-2 pb-1.5 pt-1 text-[0.6875rem] font-bold uppercase tracking-[.05em] text-pc-fg-subtle">
               {t("organize.by")}
             </div>
             {ORGANIZE.map(({ mode, icon }) => (
@@ -250,18 +256,18 @@ export function BoxHeader({
               }}
               className="w-full justify-start"
             >
-              <Icon name="share" size={14} className="text-pc-cyan" />
+              <Icon name="share" size={14} className="text-pc-fg-subtle" />
               {t("share.title")}
             </Button>
           </div>
         )}
 
-        <Button icon onClick={onNext} aria-label={t("common.back")}>
+        <Button variant="neutral" iconOnly onClick={onNext} aria-label={t("box.next")}>
           <Icon name="chevR" size={16} />
         </Button>
 
         {onClose && (
-          <Button variant="ghost" icon onClick={onClose} aria-label={t("common.close")}>
+          <Button variant="ghost" iconOnly onClick={onClose} aria-label={t("common.close")}>
             <Icon name="x" size={16} />
           </Button>
         )}

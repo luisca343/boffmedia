@@ -49,7 +49,7 @@ export function BoxOverview({ onClose }: { onClose: () => void }) {
         onChange={(e) => setQuery(e.target.value)}
         placeholder={t("topbar.searchPlaceholder")}
         aria-label={t("topbar.searchAriaLabel")}
-        className="h-[2.375rem] py-0 pl-[2.125rem] pr-3 text-[0.8125rem]"
+        className="pl-[2.125rem] pr-3"
       />
     </div>
   )
@@ -73,7 +73,7 @@ export function BoxOverview({ onClose }: { onClose: () => void }) {
                 setActiveBox(i)
                 onClose()
               }}
-              aria-label={`${boxName(boxMeta, i)}, ${count} de 30`}
+              aria-label={t("boxOverview.boxLabel", { name: boxName(boxMeta, i), count, total: POKEMON_PER_BOX })}
               className={`relative h-[8.25rem] overflow-hidden rounded-[14px] text-left ${
                 over
                   ? "border-2 border-pc-green"
@@ -94,7 +94,7 @@ export function BoxOverview({ onClose }: { onClose: () => void }) {
               <span className="relative z-[1] flex h-full flex-col p-[0.6875rem]">
                 <span className="flex items-center gap-[0.4375rem]">
                   <span
-                    className="flex h-[1.375rem] w-[1.375rem] flex-none items-center justify-center rounded-md font-pc-mono text-[0.625rem] font-extrabold"
+                    className="flex h-[1.375rem] w-[1.375rem] flex-none items-center justify-center rounded-md font-pc-mono text-[0.6875rem] font-extrabold"
                     style={{
                       background: `${accent}33`,
                       border: `1px solid ${accent}66`,
@@ -126,7 +126,7 @@ export function BoxOverview({ onClose }: { onClose: () => void }) {
 
                 <span className="block">
                   <Bar pct={(count / POKEMON_PER_BOX) * 100} tone={fillTone(count)} height={4} />
-                  <span className="mt-1 block font-pc-mono text-[0.625rem] text-pc-fg-muted">
+                  <span className="mt-1 block font-pc-mono text-[0.6875rem] text-pc-fg-muted">
                     {count}/30
                   </span>
                 </span>

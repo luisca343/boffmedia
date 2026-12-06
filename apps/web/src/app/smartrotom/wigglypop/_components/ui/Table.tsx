@@ -25,14 +25,31 @@ export function TR({
   className,
   children,
   onClick,
+  selected,
 }: {
   className?: string
   children: ReactNode
+  /** Makes the row a keyboard stop: Tab reaches it, Enter/Space act like a click. Inner buttons and links keep their own keys. */
   onClick?: () => void
+  /** Marks the selected row (aria-selected). */
+  selected?: boolean
 }) {
   return (
     <tr
       onClick={onClick}
+      tabIndex={onClick ? 0 : undefined}
+      aria-selected={selected}
+      onKeyDown={
+        onClick
+          ? (e) => {
+              if (e.target !== e.currentTarget) return
+              if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault()
+                onClick()
+              }
+            }
+          : undefined
+      }
       className={cn(
         "[&>td]:border-b [&>td]:border-wp-line/24 hover:[&>td]:bg-wp-panel-2",
         onClick && "cursor-pointer",

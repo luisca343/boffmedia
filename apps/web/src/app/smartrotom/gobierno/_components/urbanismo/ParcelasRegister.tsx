@@ -1,10 +1,10 @@
 "use client"
 
+import { PlayerLink } from "../seguridad/PlayerLink"
 import { useMemo, useState } from "react"
 import Link from "next/link"
 import { useTranslations } from "next-intl"
 import {
-  Avatar,
   Badge,
   Button,
   Card,
@@ -13,6 +13,7 @@ import {
   Icon,
   Modal,
   PageHead,
+  Segmented,
   Select,
   Table,
   TableSkeleton,
@@ -24,12 +25,10 @@ import {
   TR,
 } from "../ui"
 import { useParcelas, useUpdateParcela, useZonas } from "../../_hooks/queries"
-import { useGobiernoUi } from "../../_stores/useGobiernoUi"
 import { townName } from "../../_utils/format"
 import { hrefOf } from "../../_utils/nav"
 import { PARCELA_STATUS, TONES } from "../../_utils/tones"
 import type { Parcela, Zona } from "../../_types"
-import { Segmented } from "./Segmented"
 import { kindOf, statusOf } from "./helpers"
 
 type StatusFilter = "all" | "ocupada" | "vacante" | "embargada" | "subasta"
@@ -43,7 +42,6 @@ export function ParcelasRegister() {
   const { data, isLoading, isError } = useParcelas({ limit: 100 })
   const { data: zonas } = useZonas()
   const updateParcela = useUpdateParcela()
-  const openDossier = useGobiernoUi((s) => s.openDossier)
 
   const [town, setTown] = useState("all")
   const [zonaFilter, setZonaFilter] = useState("all")
@@ -92,13 +90,14 @@ export function ParcelasRegister() {
       />
 
       {data && data.total > data.items.length && (
-        <div className="mb-3 font-gt-mono text-[0.65625rem] text-gt-ink-400">
+        <div className="mb-3 font-gt-mono text-[0.6875rem] text-gt-ink-400">
           {t("urbanismo.mostrando", { shown: data.items.length, total: data.total })}
         </div>
       )}
 
       <div className="mb-3.5 flex flex-wrap items-center gap-2.5">
         <Segmented
+          variant="urbanismo"
           value={status}
           onChange={setStatus}
           options={[
@@ -109,7 +108,7 @@ export function ParcelasRegister() {
             { value: "subasta", label: t("urbanismo.enSubasta"), count: counts.subasta },
           ]}
         />
-        <div className="w-[11.875rem]">
+        <div className="w-[11.875rem] max-w-full">
           <Select
             value={town}
             onChange={(v) => {
@@ -123,7 +122,7 @@ export function ParcelasRegister() {
           />
         </div>
         {town !== "all" && townZonas.length > 0 && (
-          <div className="w-[11.875rem]">
+          <div className="w-[11.875rem] max-w-full">
             <Select
               value={zonaFilter}
               onChange={setZonaFilter}
@@ -178,32 +177,30 @@ export function ParcelasRegister() {
                           <span className="text-[0.78125rem] text-gt-ink-700">{zona.name}</span>
                         </span>
                       ) : (
-                        <span className="text-gt-ink-300">—</span>
+                        <span className="text-gt-ink-400">—</span>
                       )}
                     </TD>
                     <TD>
                       {p.owner ? (
-                        <button
-                          type="button"
-                          onClick={() => openDossier(p.owner!.uuid)}
-                          className="flex items-center gap-2 rounded-gt-sm py-0.5 pr-1 transition-colors hover:bg-gt-paper-1"
-                        >
-                          <Avatar user={p.owner.username} size={26} />
-                          <span className="font-semibold text-gt-ink-900">{p.owner.username}</span>
-                        </button>
+                        <PlayerLink
+                          player={p.owner}
+                          size={26}
+                          className="gap-2 py-0.5 pr-1"
+                          nameClassName="font-semibold text-gt-ink-900"
+                        />
                       ) : (
                         <span className="italic text-gt-ink-400">{t("urbanismo.vacante")}</span>
                       )}
                     </TD>
                     <TD>
-                      <span className="font-gt-mono text-[0.65625rem] text-gt-ink-400">{p.regionId}</span>
+                      <span className="font-gt-mono text-[0.6875rem] text-gt-ink-400">{p.regionId}</span>
                     </TD>
                     <TD>
-                      <Badge tone={st.tone}>{st.label}</Badge>
+                      <Badge variant={st.tone}>{st.label}</Badge>
                     </TD>
                     <TD className="text-right">
                       {p.id != null ? (
-                        <Button size="sm" tone="plain" onClick={() => setEditing(p)}>
+                        <Button size="sm" variant="ghost" onClick={() => setEditing(p)}>
                           {t("urbanismo.editar")}
                         </Button>
                       ) : !p.owner ? (
@@ -272,11 +269,11 @@ function ParcelaEditModal({
       title={t("urbanismo.editarParcela")}
       footer={
         <>
-          <Button tone="ghost" onClick={onClose}>
+          <Button variant="neutral" onClick={onClose}>
             {t("common.cancel")}
           </Button>
           <Button
-            tone="primary"
+            variant="accent"
             disabled={saving}
             onClick={() =>
               onSave({
@@ -294,7 +291,7 @@ function ParcelaEditModal({
       }
     >
       <div className="space-y-3.5">
-        <div className="font-gt-mono text-[0.65625rem] text-gt-ink-400">{parcela.regionId}</div>
+        <div className="font-gt-mono text-[0.6875rem] text-gt-ink-400">{parcela.regionId}</div>
         <Select label={t("urbanismo.estado")} value={status} onChange={setStatus} options={statusOptions} />
         <Select
           label={t("urbanismo.zona")}

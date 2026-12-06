@@ -78,32 +78,32 @@ export function Stat({
   label,
   value,
   sub,
-  tone = "civic",
+  variant = "civic",
   icon,
   trend,
 }: {
   label: string
   value: ReactNode
   sub?: ReactNode
-  tone?: Tone
+  variant?: Tone
   icon?: IconName
   trend?: number
 }) {
-  const t = TONES[tone]
+  const t = TONES[variant]
   return (
-    <Card dep={tone} className="min-w-0 px-4 py-3.5">
+    <Card dep={variant} className="min-w-0 px-4 py-3.5">
       <div className="flex items-start justify-between">
-        <div className="font-gt-mono text-[0.59375rem] font-bold uppercase tracking-[.14em] text-gt-ink-400">{label}</div>
+        <div className="font-gt-mono text-[0.6875rem] font-bold uppercase tracking-[.1em] text-gt-ink-500">{label}</div>
         {icon && <Icon name={icon} size={15} className={t.text} />}
       </div>
       <div className="mt-1.5 font-gt-display text-[1.875rem] leading-[1.05] tabular-nums text-gt-ink-900">{value}</div>
       {(sub || trend !== undefined) && (
-        <div className="mt-[0.3125rem] flex items-center gap-1.5 text-[0.71875rem] text-gt-ink-500">
+        <div className="mt-[0.3125rem] flex items-center gap-1.5 text-[0.71875rem] text-gt-ink-600">
           {trend !== undefined && trend !== 0 && (
             <Icon
               name={trend > 0 ? "trendUp" : "trendDown"}
               size={13}
-              className={trend > 0 ? "text-gt-ok" : "text-gt-danger"}
+              className={trend > 0 ? "text-gt-ok-ink" : "text-gt-danger"}
             />
           )}
           {sub}
@@ -128,7 +128,7 @@ export function Empty({
         <Icon name={icon} size={24} className="text-gt-ink-300" />
       </Sunken>
       <div className="font-gt-display text-[1.1875rem] text-gt-ink-700">{title}</div>
-      {sub && <div className="max-w-[21.25rem] text-[0.78125rem] leading-relaxed text-gt-ink-400">{sub}</div>}
+      {sub && <div className="max-w-[21.25rem] text-[0.78125rem] leading-relaxed text-gt-ink-500">{sub}</div>}
     </div>
   )
 }
@@ -150,7 +150,7 @@ export function PageHead({
   return (
     <div className="mb-[1.125rem] flex flex-wrap items-end justify-between gap-4">
       <div>
-        <div className={`mb-[0.3125rem] font-gt-mono text-[0.65625rem] font-bold uppercase tracking-[.22em] ${TONES[dep].text}`}>
+        <div className={`mb-[0.3125rem] font-gt-mono text-[0.6875rem] font-bold uppercase tracking-[.18em] ${TONES[dep].text}`}>
           {kicker}
         </div>
         <h1 className="font-gt-display text-[1.875rem] leading-[1.05] text-gt-ink-900">{title}</h1>
@@ -162,11 +162,11 @@ export function PageHead({
 }
 
 // The stamped verdict on a closed record — ANULADA, ARCHIVADO, PAGADA.
-export function Stamp({ children, tone = "danger" }: { children: ReactNode; tone?: Tone }) {
-  const t = TONES[tone]
+export function Stamp({ children, variant = "bad" }: { children: ReactNode; variant?: Tone }) {
+  const t = TONES[variant]
   return (
     <span
-      className={`inline-block animate-gt-stamp rounded-md border-[2.5px] px-3 py-1 font-gt-display text-sm font-bold uppercase tracking-[.14em] opacity-80 motion-reduce:animate-none ${t.border} ${t.text}`}
+      className={`inline-block animate-gt-stamp rounded-md border-[2.5px] px-3 py-1 font-gt-display text-sm font-bold uppercase tracking-[.14em] motion-reduce:animate-none ${t.border} ${t.text}`}
     >
       {children}
     </span>

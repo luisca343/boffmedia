@@ -33,7 +33,7 @@ export function BoardError({ message }: { message: string }) {
           {t("closedDescription")}
         </p>
         <p className="mb-5 font-ms-mono text-[0.6875rem] text-ms-ink-3">{message}</p>
-        <Button variant="primary" onClick={() => refetch()}>
+        <Button variant="accent" onClick={() => refetch()}>
           <Icon.Scroll size={13} /> {t("retry")}
         </Button>
       </Paper>

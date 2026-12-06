@@ -40,7 +40,7 @@ export function FeedbackCell({ fb, children, label }: FeedbackCellProps) {
         FEED_SKIN[fb.state],
       )}
     >
-      <span className="font-ar-display text-[0.4375rem] uppercase tracking-[0.1em] text-ar-ink-muted md:hidden">
+      <span className="font-ar-display text-[0.6875rem] uppercase tracking-[0.1em] text-ar-ink-muted md:hidden">
         {label}
       </span>
       <span className="inline-flex items-center gap-1">

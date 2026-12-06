@@ -4,7 +4,7 @@ import { useState, type ReactNode } from "react"
 import { useTranslations } from "next-intl"
 import { cn } from "@/lib/utils"
 import { useRotomMode } from "@/components/smartrotom/theme/useRotomTheme"
-import { Icon, Modal } from "./ui"
+import { Button, Icon, Modal } from "./ui"
 import { useDisplayStore } from "../_stores/displayStore"
 import { ACCENTS, type RookerAccent } from "../_utils/display"
 
@@ -39,7 +39,7 @@ function Choice<T extends string>({
   disabled?: boolean
 }) {
   return (
-    <div className={cn("flex gap-2", disabled && "pointer-events-none opacity-50")}>
+    <div className={cn("flex gap-2", disabled && "opacity-50")}>
       {options.map((o) => {
         const on = value === o.value
         return (
@@ -48,11 +48,13 @@ function Choice<T extends string>({
             type="button"
             onClick={() => onChange(o.value)}
             aria-pressed={on}
+            disabled={disabled}
             className={cn(
               "flex-1 rounded-rk-md border px-3 py-2.5 text-[0.875rem] font-bold transition-colors",
               on
                 ? "border-rk-accent bg-rk-accent/12 text-rk-fg"
-                : "border-rk-line-strong bg-rk-card text-rk-fg-muted hover:bg-rk-hover",
+                : "border-rk-line-strong bg-rk-card text-rk-fg-muted",
+              disabled ? "pointer-events-none" : !on && "hover:bg-rk-hover",
             )}
           >
             {o.label}
@@ -71,32 +73,28 @@ export function DisplayPanel({ compact = false }: { compact?: boolean }) {
 
   return (
     <>
-      <button
-        type="button"
-        onClick={() => setOpen(true)}
-        aria-label={t("display.title")}
-        className={cn(
-          "text-rk-fg transition-colors hover:bg-rk-hover",
-          compact
-            ? "grid h-8 w-8 place-items-center rounded-full text-rk-fg-muted"
-            : "flex w-fit max-w-full items-center gap-[1.125rem] rounded-rk-pill px-4 py-[0.6875rem] text-[1.25rem]",
-        )}
-      >
-        <Icon name="settings" size={compact ? 20 : 26} stroke={2} />
-        {!compact && <span className="hidden xl:inline">{t("display.title")}</span>}
-      </button>
+      {compact ? (
+        <Button variant="ghost" size="sm" iconOnly onClick={() => setOpen(true)} aria-label={t("display.title")}>
+          <Icon name="settings" size={20} stroke={2} />
+        </Button>
+      ) : (
+        <button
+          type="button"
+          onClick={() => setOpen(true)}
+          aria-label={t("display.title")}
+          className="flex w-fit max-w-full items-center gap-[1.125rem] rounded-rk-pill px-4 py-[0.6875rem] text-[1.25rem] text-rk-fg transition-colors hover:bg-rk-hover"
+        >
+          <Icon name="settings" size={26} stroke={2} />
+          <span className="hidden xl:inline">{t("display.title")}</span>
+        </button>
+      )}
 
       <Modal open={open} onClose={() => setOpen(false)} label={t("display.modalLabel")}>
         <div className="flex items-center justify-between border-b border-rk-line px-4 py-3">
           <h2 className="text-[1.0625rem] font-extrabold text-rk-fg">{t("display.title")}</h2>
-          <button
-            type="button"
-            onClick={() => setOpen(false)}
-            aria-label={t("common.close")}
-            className="grid h-8 w-8 place-items-center rounded-full text-rk-fg transition-colors hover:bg-rk-hover"
-          >
+          <Button variant="ghost" size="sm" iconOnly onClick={() => setOpen(false)} aria-label={t("common.close")}>
             <Icon name="close" size={20} />
-          </button>
+          </Button>
         </div>
 
         <div className="rk-scroll max-h-[70vh] space-y-6 overflow-y-auto p-4">

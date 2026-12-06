@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils";
 import { addWaypoint } from "@/services/mcef/mcefApi";
 import { useIsMinecraft } from "@/components/smartrotom/behavior/useIsMinecraft";
 import { useGuardedSubmit } from "@/components/smartrotom/behavior/useGuardedSubmit";
-import { Icon, MiniButton, Popover } from "../ui";
+import { Button, Icon, IconButton, Popover } from "../ui";
 import { ImageBubble } from "./ImageBubble";
 import type { ChatMessageVM, ChatVM, MessageStatus } from "../../_types/view";
 import { memberName } from "../../_utils/chat";
@@ -23,7 +23,8 @@ function Checks({ status }: { status: MessageStatus }) {
 
 function MetaLine({ time, out, status }: { time: string; out: boolean; status: MessageStatus }) {
   return (
-    <span className={cn("float-right ml-3 mt-[0.4375rem] inline-flex select-none items-center gap-1 text-[0.6875rem]", out ? "text-ca-bubble-out-text/60" : "text-ca-400")}>
+    // /75 keeps the time >=4.5:1 on bubble-out in both themes (/60 measured 4.26 light, 3.85 dark)
+    <span className={cn("float-right ml-3 mt-[0.4375rem] inline-flex select-none items-center gap-1 text-[0.6875rem]", out ? "text-ca-bubble-out-text/75" : "text-ca-meta")}>
       {time}
       {out && <Checks status={status} />}
     </span>
@@ -44,8 +45,8 @@ function ReplyQuote({ chat, replyTo, out }: { chat: ChatVM; replyTo: number; out
   else if (src.type === "video") preview = t("preview.video");
   return (
     <div className={cn("mb-1 overflow-hidden rounded-[5px] border-l-4 border-ca-accent px-[0.5625rem] py-1 text-[0.8125rem]", out ? "bg-black/10" : "bg-ca-500/[.14]")}>
-      <span className="block text-[0.78125rem] font-semibold text-ca-accent-soft">{who}</span>
-      <span className="block truncate text-ca-400">{preview}</span>
+      <span className={cn("block text-[0.78125rem] font-semibold", out ? "text-ca-bubble-out-text" : "text-ca-bubble-in-text")}>{who}</span>
+      <span className={cn("block truncate", out ? "text-ca-bubble-out-text/75" : "text-ca-meta")}>{preview}</span>
     </div>
   );
 }
@@ -59,6 +60,7 @@ function Reactions({ message, myUuid, onReact }: { message: ChatMessageVM; myUui
         return (
           <button
             key={r.emoji}
+            type="button"
             onClick={() => onReact?.(message, r.emoji)}
             className={cn(
               "inline-flex items-center gap-[3px] rounded-full px-[0.4375rem] py-0.5 text-[0.75rem] leading-[1.4] shadow-ca-bubble transition-transform hover:-translate-y-px",
@@ -66,7 +68,7 @@ function Reactions({ message, myUuid, onReact }: { message: ChatMessageVM; myUui
             )}
           >
             <span>{r.emoji}</span>
-            <span className="text-[0.6875rem] font-semibold text-ca-400">{r.by.length}</span>
+            <span className="text-[0.6875rem] font-semibold text-ca-meta">{r.by.length}</span>
           </button>
         );
       })}
@@ -78,19 +80,17 @@ function HoverTools({ message, out, onReact, onReply }: { message: ChatMessageVM
   const t = useTranslations("chatapp");
   const [pick, setPick] = useState(false);
   const Tool = ({ icon, title, onClick }: { icon: "smile" | "reply" | "more"; title: string; onClick?: () => void }) => (
-    <button title={title} onClick={onClick} className="grid h-[1.875rem] w-[1.875rem] place-items-center rounded-full bg-ca-panel/85 text-ca-300 shadow-[0_1px_3px_rgba(0,0,0,.18)] hover:bg-ca-700 hover:text-ca-50">
-      <Icon name={icon} size={16} />
-    </button>
+    <IconButton icon={icon} size="sm" iconSize={16} title={title} onClick={onClick} className="bg-ca-panel/85 shadow-[0_1px_3px_rgba(0,0,0,.18)] hover:bg-ca-700" />
   );
   return (
-    <div className={cn("relative flex items-center gap-0.5 self-center px-1 opacity-0 transition-opacity group-hover/m:opacity-100", out && "order-first")}>
+    <div className={cn("relative flex items-center gap-0.5 self-center px-1 opacity-0 transition-opacity focus-within:opacity-100 group-hover/m:opacity-100 [@media(hover:none)]:opacity-100", out && "order-first")}>
       <Tool icon="smile" title={t("message.react")} onClick={() => setPick((s) => !s)} />
       <Tool icon="reply" title={t("message.reply")} onClick={() => onReply?.(message)} />
       <Tool icon="more" title={t("message.more")} />
       {pick && (
         <Popover className={cn("flex gap-0.5 bottom-auto", out ? "right-0" : "left-0")} style={{ top: "calc(100% + 6px)" }} onMouseLeave={() => setPick(false)}>
           {REACTION_SET.map((e) => (
-            <button key={e} onClick={() => { onReact?.(message, e); setPick(false); }} className="rounded-ca-md p-1 text-[1.25rem] hover:bg-ca-700">
+            <button key={e} type="button" aria-label={e} onClick={() => { onReact?.(message, e); setPick(false); }} className="rounded-ca-md p-1 text-[1.25rem] hover:bg-ca-700">
               {e}
             </button>
           ))}
@@ -130,14 +130,14 @@ function WaypointInner({ content, out, time }: { content: string; out: boolean; 
         <div className="min-w-0">
           <div className="text-[0.90625rem] font-semibold text-ca-bubble-in-text">{w.name}</div>
           <div className="mt-1 font-ca-mono text-[0.75rem] text-ca-200">X {w.x} · Y {w.y} · Z {w.z}</div>
-          {w.dimension && <div className="mt-0.5 text-[0.78125rem] text-ca-400">{w.dimension}</div>}
+          {w.dimension && <div className={cn("mt-0.5 text-[0.78125rem]", out ? "text-ca-bubble-out-text/75" : "text-ca-meta")}>{w.dimension}</div>}
         </div>
       </div>
       <div className="flex gap-2 px-3 pb-3">
-        <MiniButton onClick={copy}><Icon name="copy" size={14} /> {t("message.copy")}</MiniButton>
-        <MiniButton accent onClick={() => void add()} disabled={adding || !inMinecraft} className="disabled:opacity-60" title={!inMinecraft ? t("message.waypointNotAvailable") : undefined}><Icon name="plus" size={14} /> {t("message.addWaypoint")}</MiniButton>
+        <Button size="sm" variant="neutral" className="flex-1 gap-1.5" onClick={copy}><Icon name="copy" size={14} /> {t("message.copy")}</Button>
+        <Button size="sm" variant="accent" className="flex-1 gap-1.5" onClick={() => void add()} disabled={adding || !inMinecraft} title={!inMinecraft ? t("message.waypointNotAvailable") : undefined}><Icon name="plus" size={14} /> {t("message.addWaypoint")}</Button>
       </div>
-      <div className="px-[0.8125rem] pb-2 text-[0.65625rem] text-ca-500" style={{ textAlign: out ? "right" : "left" }}>{time}</div>
+      <div className={cn("px-[0.8125rem] pb-2 text-[0.6875rem]", out ? "text-ca-bubble-out-text/75" : "text-ca-meta")} style={{ textAlign: out ? "right" : "left" }}>{time}</div>
     </CardShell>
   );
 }
@@ -154,14 +154,14 @@ function DocumentInner({ content, out, time }: { content: string; out: boolean; 
         </div>
         <div className="min-w-0">
           <div className="text-[0.90625rem] font-semibold text-ca-bubble-in-text">{d.title}</div>
-          {d.content && <div className="mt-0.5 line-clamp-2 text-[0.78125rem] text-ca-400">{d.content}</div>}
-          <div className="mt-1 font-ca-mono text-[0.78125rem] text-ca-400">{t("message.notes")}</div>
+          {d.content && <div className={cn("mt-0.5 line-clamp-2 text-[0.78125rem]", out ? "text-ca-bubble-out-text/75" : "text-ca-meta")}>{d.content}</div>}
+          <div className={cn("mt-1 font-ca-mono text-[0.78125rem]", out ? "text-ca-bubble-out-text/75" : "text-ca-meta")}>{t("message.notes")}</div>
         </div>
       </div>
       <div className="flex gap-2 px-3 pb-3">
-        <MiniButton onClick={() => toast.info(t("message.openingNote"))}><Icon name="eye" size={14} /> {t("message.openNote")}</MiniButton>
+        <Button size="sm" variant="neutral" className="flex-1 gap-1.5" onClick={() => toast.info(t("message.openingNote"))}><Icon name="eye" size={14} /> {t("message.openNote")}</Button>
       </div>
-      <div className="px-[0.8125rem] pb-2 text-[0.65625rem] text-ca-500" style={{ textAlign: out ? "right" : "left" }}>{time}</div>
+      <div className={cn("px-[0.8125rem] pb-2 text-[0.6875rem]", out ? "text-ca-bubble-out-text/75" : "text-ca-meta")} style={{ textAlign: out ? "right" : "left" }}>{time}</div>
     </CardShell>
   );
 }
@@ -173,7 +173,7 @@ function VideoInner({ content, out, time }: { content: string; out: boolean; tim
   const thumb = `https://img.youtube.com/vi/${v.videoId}/hqdefault.jpg`;
   return (
     <div className="w-[21.25rem] max-w-full overflow-hidden rounded-[10px] bg-ca-bubble-in shadow-ca-bubble">
-      <a href={v.url} target="_blank" rel="noreferrer" className="group relative block aspect-video bg-cover bg-center" style={{ backgroundImage: `url(${thumb})` }}>
+      <a href={v.url} target="_blank" rel="noreferrer" aria-label={v.title || t("media.youtubeVideo")} className="group relative block aspect-video bg-cover bg-center" style={{ backgroundImage: `url(${thumb})` }}>
         <span className="absolute inset-0 grid place-items-center">
           <span className="grid h-[3.375rem] w-[3.375rem] place-items-center rounded-full bg-black/55 text-white shadow-[0_6px_20px_rgb(0_0_0/.5)] transition-transform group-hover:scale-105">
             <Icon name="play" size={22} fill="currentColor" />
@@ -182,9 +182,9 @@ function VideoInner({ content, out, time }: { content: string; out: boolean; tim
       </a>
       <div className="px-3 py-[0.5625rem]">
         <div className="text-[0.84375rem] font-semibold text-ca-bubble-in-text">{v.title || t("media.youtubeVideo")}</div>
-        <div className="mt-0.5 flex items-center gap-[0.3125rem] text-[0.71875rem] text-ca-400"><Icon name="play" size={11} /> YouTube</div>
+        <div className="mt-0.5 flex items-center gap-[0.3125rem] text-[0.71875rem] text-ca-meta"><Icon name="play" size={11} /> YouTube</div>
       </div>
-      <div className="bg-ca-800 px-3 pb-2 text-[0.65625rem] text-ca-500" style={{ textAlign: out ? "right" : "left" }}>{time}</div>
+      <div className="bg-ca-800 px-3 pb-2 text-[0.6875rem] text-ca-meta" style={{ textAlign: out ? "right" : "left" }}>{time}</div>
     </div>
   );
 }
@@ -205,11 +205,9 @@ function CallInner({ message, out, onCallback, callBusy }: { message: ChatMessag
           <div className="flex items-center gap-1.5 whitespace-nowrap text-[0.875rem] font-semibold text-ca-50">
             <Icon name={missed ? "calldown" : out ? "callup" : "calldown"} size={13} className={missed ? "text-ca-error" : "text-ca-online"} /> {title}
           </div>
-          <div className="mt-px text-[0.75rem] text-ca-400">{sub} · {timeOf(message.createdAt)}</div>
+          <div className="mt-px text-[0.75rem] text-ca-meta">{sub} · {timeOf(message.createdAt)}</div>
         </div>
-        <button onClick={onCallback} disabled={callBusy} title={t("actions.call")} className="grid h-[2.375rem] w-[2.375rem] flex-none place-items-center rounded-full text-ca-accent-soft transition-colors hover:bg-ca-accent/[.14] active:scale-[.92] disabled:opacity-60">
-          <Icon name="phone" size={17} />
-        </button>
+        <IconButton icon="phone" iconSize={17} onClick={onCallback} disabled={callBusy} title={t("actions.call")} className="text-ca-accent-soft hover:bg-ca-accent/[.14] hover:text-ca-accent-soft" />
       </div>
     </div>
   );
@@ -267,14 +265,14 @@ export function MessageRow({
     inner = (
       <div>
         <div className="text-[3.375rem] leading-[1.1]">{message.content}</div>
-        <div className={cn("mt-0.5 text-[0.65625rem] text-ca-500", out ? "text-right" : "text-left")}>{time}{out && (status === "read" ? " ✓✓" : " ✓")}</div>
+        <div className={cn("mt-0.5 text-[0.6875rem] text-ca-meta", out ? "text-right" : "text-left")}>{time}{out && (status === "read" ? " ✓✓" : " ✓")}</div>
       </div>
     );
   } else if (message.type === "sticker") {
     inner = (
       <div>
         <img src={message.content} alt={t("message.stickerAlt")} className="h-32 w-32 object-contain drop-shadow-[0_4px_8px_rgb(0_0_0/.25)]" />
-        <div className={cn("mt-0.5 text-[0.65625rem] text-ca-500", out ? "text-right" : "text-left")}>{time}</div>
+        <div className={cn("mt-0.5 text-[0.6875rem] text-ca-meta", out ? "text-right" : "text-left")}>{time}</div>
       </div>
     );
   } else {

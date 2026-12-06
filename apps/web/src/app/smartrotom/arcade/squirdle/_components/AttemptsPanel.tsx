@@ -19,7 +19,7 @@ export function AttemptsPanel({ used, remaining }: AttemptsPanelProps) {
   const t = useTranslations("arcade")
   return (
     <Panel tone="cyan" tight>
-      <div className="mb-2.5 font-ar-display text-[0.5625rem] uppercase text-ar-cyan">{t("squirdle.attemptsPanel.title")}</div>
+      <div className="mb-2.5 font-ar-display text-[0.6875rem] uppercase text-ar-cyan">{t("squirdle.attemptsPanel.title")}</div>
       <div className="flex gap-1.5">
         {Array.from({ length: MAX_GUESSES }, (_, i) => (
           <span

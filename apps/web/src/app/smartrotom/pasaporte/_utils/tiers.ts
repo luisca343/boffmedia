@@ -43,8 +43,8 @@ export const TIER_RANK: Record<Metal, number> = {
  * logro — so the bands read the way a player expects: the fewer who have it, the rarer.
  */
 export function rarityInfo(rarity: number, t: ReturnType<typeof useTranslations>): Rarity {
-  if (rarity <= 5) return { label: t("rarity.legendary"), className: "text-ps-tier-oro" }
+  if (rarity <= 5) return { label: t("rarity.legendary"), className: "text-ps-tier-oro-ink" }
   if (rarity <= 15) return { label: t("rarity.epic"), className: "text-ps-plum" }
-  if (rarity <= 35) return { label: t("rarity.rare"), className: "text-ps-teal" }
+  if (rarity <= 35) return { label: t("rarity.rare"), className: "text-ps-teal-ink" }
   return { label: t("rarity.common"), className: "text-ps-ink-faint" }
 }

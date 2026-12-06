@@ -42,7 +42,7 @@ export default function MultasPage() {
         title={t("hacienda.multas")}
         sub={t("hacienda.multasSub")}
         right={
-          <Button icon="plus" onClick={() => setShowForm((v) => !v)}>
+          <Button variant="accent" icon="plus" onClick={() => setShowForm((v) => !v)}>
             {showForm ? t("common.cancel") : t("quickActions.emitirMulta")}
           </Button>
         }
@@ -63,7 +63,7 @@ export default function MultasPage() {
       )}
 
       {data && data.total > all.length && (
-        <p className="mb-3 font-gt-mono text-[0.65625rem] text-gt-ink-400">
+        <p className="mb-3 font-gt-mono text-[0.6875rem] text-gt-ink-400">
           {t("hacienda.mostrandoMultas", { shown: all.length, total: data.total })}
         </p>
       )}
@@ -110,7 +110,7 @@ export default function MultasPage() {
         kicker={t("hacienda.anulacionKicker")}
         title={t("hacienda.anulacionTitle", { code: cancelTarget?.code ?? "" })}
         confirmLabel={t("hacienda.anular")}
-        tone="danger"
+        variant="bad"
         body={
           cancelTarget && (
             <>

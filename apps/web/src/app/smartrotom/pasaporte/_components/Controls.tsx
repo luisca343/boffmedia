@@ -45,7 +45,7 @@ export function Controls({
         </NavButton>
       </div>
 
-      <div className="flex items-center gap-1">
+      <div className="flex items-center">
         {Array.from({ length: total }, (_, i) => (
           <button
             key={i}
@@ -53,16 +53,20 @@ export function Controls({
             aria-label={t("controls.goToPage", { n: i })}
             aria-current={i === page ? "page" : undefined}
             onClick={() => onFlip(i)}
-            className={cn(
-              "h-1 w-[1.375rem] rounded-sm transition-colors duration-200 motion-reduce:transition-none",
-              "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ps-gild focus-visible:ring-offset-2 focus-visible:ring-offset-ps-desk",
-              i === page
-                ? "bg-ps-gild shadow-[0_0_8px_rgb(var(--ps-gild)/.55)]"
-                : visited.has(i)
-                  ? "bg-ps-gild-lo"
-                  : "bg-ps-desk-hi",
-            )}
-          />
+            className="group/dot flex h-6 items-center px-0.5"
+          >
+            <span
+              aria-hidden="true"
+              className={cn(
+                "block h-1 w-[1.375rem] rounded-sm transition-colors duration-200 motion-reduce:transition-none",
+                i === page
+                  ? "bg-ps-gild shadow-[0_0_8px_rgb(var(--ps-gild)/.55)]"
+                  : visited.has(i)
+                    ? "bg-ps-gild-lo"
+                    : "bg-ps-desk-hi",
+              )}
+            />
+          </button>
         ))}
       </div>
     </footer>

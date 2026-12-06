@@ -141,8 +141,8 @@ function ThemePair({ children }: { children: React.ReactNode }) {
   return (
     <div className="grid w-full grid-cols-1 xl:grid-cols-2">
       {(["light", "dark"] as const).map((t) => (
-        <div key={t} className="ca-app bg-ca-panel p-[1.375rem] font-ca text-ca-50 antialiased" data-theme={t}>
-          <div className="mb-4 font-ca-mono text-[0.625rem] uppercase tracking-[0.16em] text-ca-400">
+        <div key={t} className="ca-app min-w-0 bg-ca-panel p-[1.375rem] font-ca text-ca-50 antialiased" data-theme={t}>
+          <div className="mb-4 font-ca-mono text-[0.6875rem] uppercase tracking-[0.16em] text-ca-meta">
             {t === "light" ? "Claro" : "Oscuro"}
           </div>
           {children}
@@ -266,7 +266,7 @@ export function CaMensajeriaChapter() {
             <>
               La cola (ese pico en la esquina) solo aparece en el primer mensaje de cada racha; los siguientes se pegan
               con 1&nbsp;px de separación. En grupos, el avatar se dibuja en el <em>último</em> de la racha y el nombre en
-              el primero. Pasa el ratón por encima para ver las herramientas de reacción y respuesta.
+              el primero. Pasa el ratón por encima, o enfoca la fila con el teclado, para ver las herramientas de reacción y respuesta.
             </>
           }
         >
@@ -423,13 +423,13 @@ export function CaMensajeriaChapter() {
           title="Respondiendo"
           code="reply · clearReply"
           padded={false}
-          note="Con una respuesta activa, el redactor crece una barra de cita por encima y enfoca el textarea. La X la descarta. Pulsa el botón para activarla: el especímen arranca sin respuesta porque montarlo con una ya puesta robaría el foco al entrar en el capítulo."
+          note="Con una respuesta activa, el redactor crece una barra de cita por encima y enfoca el textarea. La X la descarta. Pulsa el botón para activarla: el espécimen arranca sin respuesta porque montarlo con una ya puesta robaría el foco al entrar en el capítulo."
         >
           <ThemePair>
             <div className="w-full">
               <div className="relative flex h-[8.125rem] items-center justify-center overflow-hidden rounded-t-[12px] bg-ca-wallpaper">
                 <div className="ca-doodle pointer-events-none absolute inset-0" />
-                <Button className="relative" onClick={() => setReply(reply ? null : REPLY_TARGET)}>
+                <Button variant="accent" className="relative" onClick={() => setReply(reply ? null : REPLY_TARGET)}>
                   {reply ? "Descartar la respuesta" : "Responder a Marta"}
                 </Button>
               </div>

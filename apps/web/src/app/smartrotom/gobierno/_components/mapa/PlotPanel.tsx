@@ -1,7 +1,7 @@
 "use client"
 
 import { useTranslations } from "next-intl"
-import { Avatar, Badge, Icon, Skeleton, Sunken } from "../ui"
+import { Avatar, Badge, Button, Icon, Skeleton, Sunken } from "../ui"
 import { useHistorial } from "../../_hooks/queries"
 import { fmtDate, townName } from "../../_utils/format"
 import { townColor, type Pt } from "../../_utils/geo"
@@ -27,15 +27,8 @@ export function PlotPanel({
   return (
     <div className="animate-gt-pop-scale motion-reduce:animate-none">
       <div className="mb-3 flex items-center justify-between">
-        <Badge tone="urbanismo">{townName(plot.town)}</Badge>
-        <button
-          type="button"
-          onClick={onClose}
-          aria-label={t("mapa.cerrarFichaParcela")}
-          className="rounded-gt-sm p-1 text-gt-ink-400 transition-colors hover:bg-gt-paper-2 hover:text-gt-ink-900"
-        >
-          <Icon name="x" size={18} />
-        </button>
+        <Badge variant="urbanismo">{townName(plot.town)}</Badge>
+        <Button variant="ghost" size="sm" iconOnly icon="x" onClick={onClose} aria-label={t("mapa.cerrarFichaParcela")} />
       </div>
 
       <h2 className="font-gt-display text-[1.625rem] leading-none text-gt-ink-900">
@@ -71,12 +64,12 @@ export function PlotPanel({
         >
           <Avatar user={plot.owner.username} size={42} />
           <div className="min-w-0 flex-1">
-            <div className="font-gt-mono text-[0.5625rem] uppercase tracking-[.12em] text-gt-ink-400">
+            <div className="font-gt-mono text-[0.6875rem] uppercase tracking-[.12em] text-gt-ink-400">
               {t("urbanismo.propietario")}
             </div>
             <div className="font-gt-display text-[0.9375rem] font-bold text-gt-ink-900">{plot.owner.username}</div>
           </div>
-          <Icon name="arrowRight" size={16} className="flex-none text-gt-ink-300" />
+          <Icon name="arrowRight" size={16} className="flex-none text-gt-ink-400" />
         </button>
       ) : (
         <Sunken className="p-3.5 text-center">
@@ -86,7 +79,7 @@ export function PlotPanel({
       )}
 
       <div className="mt-4">
-        <div className="mb-2 font-gt-mono text-[0.59375rem] font-bold uppercase tracking-[.14em] text-gt-ink-400">
+        <div className="mb-2 font-gt-mono text-[0.6875rem] font-bold uppercase tracking-[.14em] text-gt-ink-400">
           {t("mapa.titularidad")}
         </div>
         {isLoading ? (
@@ -103,11 +96,11 @@ export function PlotPanel({
               key={h.id}
               className="flex items-center gap-2 border-b border-gt-line-soft py-[0.4375rem] text-[0.75rem] last:border-b-0"
             >
-              <Icon name="arrowRight" size={13} className="flex-none text-gt-ink-300" />
+              <Icon name="arrowRight" size={13} className="flex-none text-gt-ink-400" />
               <span className="min-w-0 flex-1 truncate text-gt-ink-700">
                 {h.previousOwner?.username ?? t("zonas.municipioLabel")} → <strong>{h.newOwner?.username ?? "—"}</strong>
               </span>
-              <span className="font-gt-mono text-[0.625rem] text-gt-ink-400">{fmtDate(h.changedAt, intlLocale)}</span>
+              <span className="font-gt-mono text-[0.6875rem] text-gt-ink-400">{fmtDate(h.changedAt, intlLocale)}</span>
             </div>
           ))
         )}

@@ -69,16 +69,16 @@ function FlowsDemo() {
 
   return (
     <>
-      <Button variant="quiet" onClick={() => setOpen("confirm")}>
+      <Button variant="soft" onClick={() => setOpen("confirm")}>
         Confirmar viaje
       </Button>
-      <Button variant="quiet" onClick={() => setOpen("insufficient")}>
+      <Button variant="soft" onClick={() => setOpen("insufficient")}>
         Saldo insuficiente
       </Button>
-      <Button variant="quiet" onClick={() => setOpen("traveling")}>
+      <Button variant="soft" onClick={() => setOpen("traveling")}>
         Teletransportando
       </Button>
-      <Button variant="quiet" onClick={() => setOpen("wallet")}>
+      <Button variant="soft" onClick={() => setOpen("wallet")}>
         Cartera
       </Button>
 
@@ -258,11 +258,10 @@ export function TxViajeChapter() {
         title="Construido, sin datos que lo alimenten"
         lead={
           <>
-            Todo lo de aquí abajo está construido tal cual lo pedía el handoff, pero <b>no se renderiza en la
+            Todo lo de aquí abajo está construido tal cual lo pedía el diseño, pero <b>no se renderiza en la
             app</b>: no hay API que lo alimente. Enseñarlo con incursiones, descuentos y jugadores inventados
-            sería exactamente la fabricación que prohíbe <code>SMARTROTOM_V3</code> §9. Catalogado en{" "}
-            <code>docs/smartrotom/deferred/</code>; el día que exista el endpoint, estos componentes entran tal
-            cual.
+            sería inventar datos. Hasta que exista el endpoint, estos componentes quedan fuera de la app y entran
+            tal cual el día que haya datos reales.
           </>
         }
       >

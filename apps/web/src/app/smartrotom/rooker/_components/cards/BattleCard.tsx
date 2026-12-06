@@ -31,9 +31,9 @@ export function BattleCard({ data, author }: { data: RookerBattle; author: Rooke
   const decided = Boolean(data.winner)
   const won = decided && data.winner === mine
 
-  const tone = !decided ? "text-rk-fg-muted" : won ? "text-rk-accent" : "text-rk-ball"
-  const edge = !decided ? "border-rk-line-strong" : won ? "border-rk-accent/35" : "border-rk-ball/35"
-  const wash = !decided ? "from-rk-elevated" : won ? "from-rk-accent/12" : "from-rk-ball/12"
+  const tone = !decided ? "text-rk-fg-muted" : won ? "text-rk-accent-ink" : "text-rk-bad-ink"
+  const edge = !decided ? "border-rk-line-strong" : won ? "border-rk-accent/35" : "border-rk-bad/35"
+  const wash = !decided ? "from-rk-elevated" : won ? "from-rk-accent/12" : "from-rk-bad/12"
 
   return (
     <div className={cn("overflow-hidden rounded-rk border bg-gradient-to-b to-rk-card", edge, wash)}>
@@ -67,7 +67,7 @@ export function BattleCard({ data, author }: { data: RookerBattle; author: Rooke
           onClick={(e) => e.stopPropagation()}
           className={cn(
             "inline-flex items-center gap-1.5 rounded-rk-pill border bg-rk-fg/5 px-3.5 py-1.5 text-[0.78125rem] font-bold transition-colors hover:bg-rk-hover",
-            decided && won ? "border-rk-accent/40 text-rk-accent" : "border-rk-line-strong text-rk-fg",
+            decided && won ? "border-rk-accent/40 text-rk-accent-ink" : "border-rk-line-strong text-rk-fg",
           )}
         >
           <Icon name="play" size={12} fill />

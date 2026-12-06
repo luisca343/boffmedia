@@ -106,7 +106,7 @@ export function Modal({
             {subtitle && <p className="truncate text-[0.71875rem] text-pc-fg-subtle">{subtitle}</p>}
           </div>
           {headerExtra}
-          <Button variant="ghost" icon onClick={onClose} aria-label={t("common.close")}>
+          <Button variant="ghost" iconOnly onClick={onClose} aria-label={t("common.close")}>
             <Icon name="x" size={18} />
           </Button>
         </header>

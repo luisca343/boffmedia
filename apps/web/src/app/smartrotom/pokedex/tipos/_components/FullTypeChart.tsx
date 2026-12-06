@@ -54,7 +54,7 @@ export default function FullTypeChart({ selected, onPick }: { selected: string[]
               <span aria-hidden="true">→</span>
               <span className="sr-only">{t("tipos.against")}</span>
               <TypeChip type={hover.def} size="sm" />
-              <b className="tabular-nums" style={{ color: tone(m).fg === tone(1).fg ? "#e2e8f0" : tone(m).fg }}>
+              <b className={`tabular-nums ${tone(m).fg === tone(1).fg ? "text-pk-surface-200" : ""}`} style={tone(m).fg === tone(1).fg ? undefined : { color: tone(m).fg }}>
                 ×{tone(m).glyph || "1"}
               </b>
               <span>{t(VERDICT[String(m)])}</span>
@@ -65,12 +65,12 @@ export default function FullTypeChart({ selected, onPick }: { selected: string[]
         </p>
       </div>
 
-      <div className="w-fit max-w-full overflow-auto rounded-xl bg-[#0a0d13] ring-1 ring-inset ring-white/[0.06]" onMouseLeave={() => setHover(null)}>
+      <div className="w-fit max-w-full overflow-auto rounded-xl bg-pk-surface-950 ring-1 ring-inset ring-white/[0.06]" onMouseLeave={() => setHover(null)}>
         <table className="border-separate border-spacing-[3px] p-1.5">
           <caption className="sr-only">{t("tipos.chartCaption")}</caption>
           <thead>
             <tr>
-              <th scope="col" className="sticky left-0 top-0 z-30 bg-[#0a0d13] p-1 text-left align-bottom text-[0.6875rem] font-medium leading-tight text-pk-surface-500">
+              <th scope="col" className="sticky left-0 top-0 z-30 bg-pk-surface-950 p-1 text-left align-bottom text-[0.6875rem] font-medium leading-tight text-pk-surface-500">
                 <span aria-hidden="true">
                   {t("tipos.axisAtk")} ↓<br />
                   {t("tipos.axisDef")} →
@@ -79,7 +79,7 @@ export default function FullTypeChart({ selected, onPick }: { selected: string[]
               {ALL_TYPES.map((def) => {
                 const on = selected.includes(def)
                 return (
-                  <th key={def} scope="col" className="sticky top-0 z-20 bg-[#0a0d13] p-0 pb-1">
+                  <th key={def} scope="col" className="sticky top-0 z-20 bg-pk-surface-950 p-0 pb-1">
                     <button
                       type="button"
                       onClick={() => onPick(def)}
@@ -101,7 +101,7 @@ export default function FullTypeChart({ selected, onPick }: { selected: string[]
               const on = selected.includes(atk)
               return (
                 <tr key={atk}>
-                  <th scope="row" className="sticky left-0 z-10 bg-[#0a0d13] p-0 pr-1.5 text-left">
+                  <th scope="row" className="sticky left-0 z-10 bg-pk-surface-950 p-0 pr-1.5 text-left">
                     <button
                       type="button"
                       onClick={() => onPick(atk)}

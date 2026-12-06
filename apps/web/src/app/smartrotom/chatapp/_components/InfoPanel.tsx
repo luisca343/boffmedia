@@ -3,7 +3,7 @@ import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
 import { getSmartRotomUser } from "@/lib/utils";
-import { Icon, IconButton, MiniButton, Toggle, type IconName } from "./ui";
+import { Button, Icon, IconButton, Toggle, type IconName } from "./ui";
 import type { ImageMessageData } from "../_types/Chat";
 import type { ChatVM } from "../_types/view";
 import { isGroupLike, isSaved, memberName } from "../_utils/chat";
@@ -60,7 +60,7 @@ export function InfoPanel({
   const myUuid = getSmartRotomUser(session)?.uuid;
 
   const Quick = ({ icon, label, onClick, disabled }: { icon: IconName; label: string; onClick?: () => void; disabled?: boolean }) => (
-    <button onClick={onClick} disabled={disabled} className="flex flex-1 flex-col items-center gap-1.5 rounded-ca-lg py-[0.6875rem] text-[0.75rem] text-ca-accent-soft transition-colors hover:bg-ca-accent/10 disabled:opacity-60">
+    <button type="button" onClick={onClick} disabled={disabled} className="flex flex-1 flex-col items-center gap-1.5 rounded-ca-lg py-[0.6875rem] text-[0.75rem] text-ca-accent-soft transition-colors hover:bg-ca-accent/10 disabled:opacity-50">
       <Icon name={icon} size={19} />
       {label}
     </button>
@@ -78,7 +78,7 @@ export function InfoPanel({
           <img src={chat.image} alt="" className={cn("h-[12.5rem] w-[12.5rem] max-w-[60%] object-cover [image-rendering:pixelated]", isGroup ? "rounded-[24px]" : "rounded-full")} />
           <div>
             <div className="text-[1.1875rem] font-semibold text-ca-50">{chat.name}</div>
-            <div className="text-[0.875rem] text-ca-400">{statusLine(chat, t)}</div>
+            <div className="text-[0.875rem] text-ca-meta">{statusLine(chat, t)}</div>
           </div>
         </div>
 
@@ -93,12 +93,12 @@ export function InfoPanel({
           <Section title={t("info.sharedMedia")}>
             <div className="grid grid-cols-3 gap-[0.3125rem]">
               {media.map((img) => (
-                <button key={img.messageId} onClick={() => onOpenImage(img)} className="aspect-square overflow-hidden rounded-ca-md bg-ca-800">
+                <button key={img.messageId} type="button" aria-label={t("message.openImage")} onClick={() => onOpenImage(img)} className="aspect-square overflow-hidden rounded-ca-md bg-ca-800">
                   <img src={img.imageUrl} alt="" className="h-full w-full object-cover" />
                 </button>
               ))}
             </div>
-            <MiniButton grow={false} onClick={onOpenMedia} className="mt-2 w-full bg-ca-800">{t("media.viewAll")}</MiniButton>
+            <Button size="sm" variant="neutral" onClick={onOpenMedia} className="mt-2 w-full gap-1.5">{t("media.viewAll")}</Button>
           </Section>
         )}
 
@@ -122,7 +122,7 @@ export function InfoPanel({
                 </div>
                 <div className="min-w-0">
                   <div className="text-[0.9375rem] font-medium text-ca-50">{w.name}</div>
-                  <div className="font-ca-mono text-[0.6875rem] text-ca-400">X {w.x} · Z {w.z}</div>
+                  <div className="font-ca-mono text-[0.6875rem] text-ca-meta">X {w.x} · Z {w.z}</div>
                 </div>
               </div>
             ))}
@@ -132,18 +132,18 @@ export function InfoPanel({
         <Section title={t("info.privacy")}>
           <div className="flex items-center gap-3 py-2.5 text-[0.90625rem] text-ca-100">
             <Icon name="lock" size={17} className="text-ca-highlight" /> {t("info.e2eEncryption")}
-            <Toggle on={enc} onClick={() => setEnc((v) => !v)} className="ml-auto" />
+            <Toggle aria-label={t("info.e2eEncryption")} on={enc} onClick={() => setEnc((v) => !v)} className="ml-auto" />
           </div>
           <div className="flex items-center gap-3 py-2.5 text-[0.90625rem] text-ca-100">
             <Icon name="belloff" size={17} /> {t("info.muteNotifications")}
-            <Toggle on={muted} onClick={() => onToggleMute(!muted)} className="ml-auto" />
+            <Toggle aria-label={t("info.muteNotifications")} on={muted} onClick={() => onToggleMute(!muted)} className="ml-auto" />
           </div>
           <div className="flex items-center gap-3 py-2.5 text-[0.90625rem] text-ca-100">
             <Icon name="pin" size={17} /> {t("info.pinChat")}
-            <Toggle on={!!chat.pinned} onClick={() => onTogglePin(!chat.pinned)} className="ml-auto" />
+            <Toggle aria-label={t("info.pinChat")} on={!!chat.pinned} onClick={() => onTogglePin(!chat.pinned)} className="ml-auto" />
           </div>
           <div className="pt-1">
-            <MiniButton grow={false} className="w-full bg-transparent text-ca-error hover:bg-ca-error/10"><Icon name="trash" size={17} /> {t("info.clearChat")}</MiniButton>
+            <Button size="sm" variant="bad" className="w-full gap-1.5"><Icon name="trash" size={17} /> {t("info.clearChat")}</Button>
           </div>
         </Section>
       </div>

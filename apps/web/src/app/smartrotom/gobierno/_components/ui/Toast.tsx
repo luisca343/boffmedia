@@ -18,7 +18,7 @@ const KIND: Record<ToastKind, { tone: Tone; icon: IconName }> = {
   success: { tone: "ok", icon: "check" },
   info: { tone: "info", icon: "bell" },
   warn: { tone: "warn", icon: "alert" },
-  error: { tone: "danger", icon: "alert" },
+  error: { tone: "bad", icon: "alert" },
 }
 
 export function ToastHost() {

@@ -5,7 +5,8 @@ import { usePcUi } from "../_stores/pcUiStore"
 import type { SmartView } from "../_types/pc.types"
 import { hasAnyFilter } from "../_utils/filters"
 import { SMART_VIEWS } from "../_utils/smartViews"
-import { ChipButton, Icon, toast, type IconName } from "./ui"
+import { TONE_TEXT, toneOf } from "../_utils/tones"
+import { Button, ChipButton, Icon, toast, type IconName } from "./ui"
 
 export function SmartViewsBar() {
   const t = useTranslations("pc")
@@ -26,7 +27,7 @@ export function SmartViewsBar() {
       id: `sv-${Date.now()}`,
       name,
       icon: "bookmark",
-      tone: "text-pc-cyan",
+      tone: "info",
       filters,
       search,
       custom: true,
@@ -39,52 +40,32 @@ export function SmartViewsBar() {
 
   return (
     <div className="flex items-center gap-[0.4375rem] overflow-x-auto py-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-      <span className="flex-none pr-0.5 text-[0.65625rem] font-bold uppercase tracking-[.05em] text-pc-fg-subtle">
+      <span className="flex-none pr-0.5 text-[0.6875rem] font-bold uppercase tracking-[.05em] text-pc-fg-subtle">
         {t("views.title")}
       </span>
 
       {views.map((v) => {
         const on = activeView?.id === v.id
+        const label = v.nameKey ? t(v.nameKey) : v.name ?? ""
         return (
-          // Hand-rolled rather than a `ChipButton`: the lit skin is the view's own
-          // `tone`, so the element must carry exactly one text/border colour class.
-          // Two would be decided by Tailwind's emit order, not by this list.
-          <button
-            key={v.id}
-            type="button"
-            onClick={() => applyView(v)}
-            aria-pressed={on}
-            className={[
-              "inline-flex flex-none cursor-pointer items-center gap-1.5 rounded-pc-pill border px-[0.5625rem] py-1",
-              "font-pc text-[0.71875rem] font-semibold transition-colors focus-visible:outline-none",
-              on
-                ? `${v.tone} border-current bg-white/[.06]`
-                : "border-pc-line-strong bg-pc-panel-2 text-pc-fg-muted hover:text-pc-fg",
-            ].join(" ")}
-          >
-            <Icon name={v.icon as IconName} size={12} className={on ? undefined : v.tone} />
-            {v.nameKey ? t(v.nameKey) : v.name}
+          <div key={v.id} className="flex flex-none items-center">
+            <ChipButton onClick={() => applyView(v)} aria-pressed={on} active={on} className="flex-none">
+              <Icon name={v.icon as IconName} size={12} className={TONE_TEXT[toneOf(v.tone)]} />
+              {label}
+            </ChipButton>
             {v.custom && on && (
-              <span
-                role="button"
-                tabIndex={0}
-                aria-label={t("views.delete", { name: v.nameKey ? t(v.nameKey) : v.name ?? "" })}
-                onClick={(e) => {
-                  e.stopPropagation()
-                  deleteView(v.id)
-                }}
-                onKeyDown={(e) => {
-                  if (e.key !== "Enter" && e.key !== " ") return
-                  e.stopPropagation()
-                  e.preventDefault()
-                  deleteView(v.id)
-                }}
-                className="ml-0.5 flex cursor-pointer"
+              <Button
+                variant="ghost"
+                size="sm"
+                iconOnly
+                aria-label={t("views.delete", { name: label })}
+                onClick={() => deleteView(v.id)}
+                className="ml-0.5 flex-none"
               >
-                <Icon name="x" size={11} />
-              </span>
+                <Icon name="x" size={12} />
+              </Button>
             )}
-          </button>
+          </div>
         )
       })}
 

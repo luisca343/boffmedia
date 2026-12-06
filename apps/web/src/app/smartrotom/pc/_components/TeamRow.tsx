@@ -8,6 +8,7 @@ import { locId, usePcUi } from "../_stores/pcUiStore"
 import type { Mon, SlotLoc } from "../_types/pc.types"
 import { displayName, hpPct, isFainted, isShiny } from "../_utils/derive"
 import { markOf } from "../_utils/marks"
+import { TONE_TEXT } from "../_utils/tones"
 import { Bar, Icon, ItemDot, Sprite, hpTone } from "./ui"
 
 export interface TeamRowProps {
@@ -65,26 +66,20 @@ export function TeamRow({ mon, index }: TeamRowProps) {
   }
 
   return (
-    <div
+    <button
+      type="button"
       {...dropAttrs(loc)}
-      role="button"
-      tabIndex={0}
       aria-label={displayName(p)}
+      aria-pressed={multiMode ? isMulti : undefined}
       onPointerDown={onPointerDown}
       onClick={onClick}
-      onKeyDown={(e) => {
-        if (e.key === "Enter" || e.key === " ") {
-          e.preventDefault()
-          onClick()
-        }
-      }}
       onContextMenu={(e) => {
         e.preventDefault()
         if (!setMark.isPending) setMark.mutate({ key: mon.key, patch: { favorite: !fav } })
       }}
       className={[
-        "flex h-14 flex-none cursor-pointer touch-none items-center gap-[0.5625rem] rounded-pc-sm border py-0 pl-1.5 pr-2.5",
-        "bg-gradient-to-b from-[rgb(13_20_36_/_.5)] to-[rgb(9_14_26_/_.65)] transition-colors focus-visible:outline-none",
+        "flex h-14 w-full flex-none cursor-pointer touch-none items-center gap-[0.5625rem] rounded-pc-sm border py-0 pl-1.5 pr-2.5 text-left",
+        "bg-gradient-to-b from-[rgb(13_20_36_/_.5)] to-[rgb(9_14_26_/_.65)] transition-colors",
         over
           ? "border-pc-green shadow-[0_0_0_2px_rgb(var(--pc-green))]"
           : isDetail
@@ -96,14 +91,14 @@ export function TeamRow({ mon, index }: TeamRowProps) {
     >
       <Icon name="grip" size={14} className="flex-none text-pc-fg-subtle" />
 
-      <div className="relative h-10 w-10 flex-none">
+      <span className="relative block h-10 w-10 flex-none">
         <Sprite dex={p.dex} form={p.form} palette={p.palette} className="h-full w-full" />
         {isShiny(p) && (
           <Icon
             name="sparkles"
             size={10}
             fill="currentColor"
-            className="absolute -left-0.5 -top-0.5 text-pc-gold"
+            className={`absolute -left-0.5 -top-0.5 ${TONE_TEXT.warn}`}
           />
         )}
         {fav && (
@@ -111,21 +106,21 @@ export function TeamRow({ mon, index }: TeamRowProps) {
             name="heart"
             size={10}
             fill="currentColor"
-            className="absolute -right-0.5 -top-0.5 text-pc-rose"
+            className={`absolute -right-0.5 -top-0.5 ${TONE_TEXT.bad}`}
           />
         )}
-      </div>
+      </span>
 
-      <div className="min-w-0 flex-1">
-        <div className="flex items-center gap-1.5">
+      <span className="block min-w-0 flex-1">
+        <span className="flex items-center gap-1.5">
           <span className="truncate text-[0.78125rem] font-bold text-pc-fg">{displayName(p)}</span>
-          <span className="flex-none font-pc-mono text-[0.65625rem] text-pc-fg-subtle">Nv{p.level}</span>
-        </div>
-        <div className="mt-[3px] flex items-center gap-[0.3125rem]">
+          <span className="flex-none font-pc-mono text-[0.6875rem] text-pc-fg-subtle">Nv{p.level}</span>
+        </span>
+        <span className="mt-[3px] flex items-center gap-[0.3125rem]">
           <Bar pct={pct} tone={hpTone(hpPct(p))} height={5} className="flex-1" />
           <ItemDot pokemon={p} />
-        </div>
-      </div>
-    </div>
+        </span>
+      </span>
+    </button>
   )
 }

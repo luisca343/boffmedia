@@ -135,7 +135,7 @@ export function Bitacora({ stamps, loading }: { stamps: TravelStamp[]; loading: 
     return (
       <>
         <PageHead eyebrow={t("bitacora.eyebrow")} title={t("bitacora.title")} />
-        <div className="grid grid-cols-3 justify-items-center gap-2">
+        <div className="grid grid-cols-[repeat(auto-fill,minmax(7.375rem,1fr))] justify-items-center gap-2">
           {Array.from({ length: 9 }, (_, i) => (
             <Skeleton key={i} className="h-[6rem] w-[7.375rem] rounded-full" />
           ))}
@@ -162,7 +162,7 @@ export function Bitacora({ stamps, loading }: { stamps: TravelStamp[]; loading: 
     <>
       <PageHead eyebrow={t("bitacora.eyebrow")} title={t("bitacora.title")} />
 
-      <div className="mb-1 flex flex-wrap items-center gap-3.5 text-[0.625rem] text-ps-ink-soft">
+      <div className="mb-1 flex flex-wrap items-center gap-3.5 text-[0.6875rem] text-ps-ink-soft">
         {LEGEND_KINDS.map((kind) => (
           <span key={kind} className="flex items-center gap-1.5">
             <i
@@ -180,7 +180,7 @@ export function Bitacora({ stamps, loading }: { stamps: TravelStamp[]; loading: 
         </span>
       </div>
 
-      <div className="grid flex-1 grid-cols-3 content-center justify-items-center gap-x-0.5 py-0.5">
+      <div className="grid flex-1 grid-cols-[repeat(auto-fill,minmax(7.25rem,1fr))] content-center justify-items-center gap-x-0.5 py-0.5">
         {shown.map((stamp, i) => (
           <Stamp key={stamp.id} stamp={stamp} index={i} />
         ))}

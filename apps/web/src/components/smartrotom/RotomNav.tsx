@@ -20,6 +20,7 @@ import type { NotificationResponseDto } from "@boffmedia/shared";
 import { useTranslations } from "next-intl";
 import { ChangelogLink } from "./ChangelogLink";
 import { NavClock } from "@/components/smartrotom/chrome/NavClock";
+import { SR_FOCUS_RING } from "@/components/smartrotom/ui/focus";
 
 export function RotomNav() {
   const { socket, connect } = useSocketStore();
@@ -110,7 +111,7 @@ export function RotomNav() {
         >
           <SrSheetClose
             aria-label={t("close")}
-            className="absolute right-4 top-4 grid h-8 w-8 place-items-center rounded-none text-sr-txt-muted transition-colors hover:bg-sr-panel-2 hover:text-sr-txt focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sr-accent"
+            className={`absolute right-4 top-4 grid h-8 w-8 place-items-center rounded-none text-sr-txt-muted transition-colors hover:bg-sr-panel-2 hover:text-sr-txt ${SR_FOCUS_RING}`}
           >
             <X size={16} aria-hidden="true" />
           </SrSheetClose>
@@ -137,7 +138,7 @@ export function RotomNav() {
         >
           <SrSheetClose
             aria-label={t("close")}
-            className="absolute right-4 top-4 z-10 grid h-8 w-8 place-items-center rounded-none text-sr-txt-muted transition-colors hover:bg-sr-panel-2 hover:text-sr-txt focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sr-accent"
+            className={`absolute right-4 top-4 z-10 grid h-8 w-8 place-items-center rounded-none text-sr-txt-muted transition-colors hover:bg-sr-panel-2 hover:text-sr-txt ${SR_FOCUS_RING}`}
           >
             <X size={16} aria-hidden="true" />
           </SrSheetClose>
@@ -154,7 +155,7 @@ export function RotomNav() {
         >
           <NotificationIcon />
           {unreadCount > 0 && (
-            <SmartRotomBadge variant="default" aria-hidden="true" className="absolute -right-1 -top-1 z-50 px-1.5">
+            <SmartRotomBadge variant="accent" aria-hidden="true" className="absolute -right-1 -top-1 z-50 h-5 px-1.5">
               {unreadCount > 99 ? "99+" : unreadCount}
             </SmartRotomBadge>
           )}
@@ -204,7 +205,7 @@ function Notifications({ notifications, unreadCount, isLoading, loadError, onRet
       }
       aside={
         unreadCount > 0 ? (
-          <SmartRotomBadge variant="default">{unreadCount}</SmartRotomBadge>
+          <SmartRotomBadge variant="accent">{unreadCount}</SmartRotomBadge>
         ) : undefined
       }
     >
@@ -243,7 +244,6 @@ function Notifications({ notifications, unreadCount, isLoading, loadError, onRet
                     <SmartRotomButton
                       variant="ghost"
                       size="sm"
-                      className="!py-1 !px-2 text-[0.6875rem]"
                       onClick={() => onMarkRead(notif.id)}
                     >
                       <Check size={12} className="mr-1" aria-hidden="true" />
@@ -261,7 +261,6 @@ function Notifications({ notifications, unreadCount, isLoading, loadError, onRet
           <SmartRotomButton
             variant="ghost"
             size="sm"
-            className="!py-1 !px-2 text-[0.6875rem]"
             onClick={onMarkAllRead}
           >
             <Check size={12} className="mr-1" aria-hidden="true" />

@@ -1,5 +1,6 @@
 "use client"
 
+import { useRef, type KeyboardEvent } from "react"
 import { useTranslations } from "next-intl"
 import { Icon, Pill, Skeleton } from "./ui"
 import { formatMoney } from "../_utils/format"
@@ -46,7 +47,13 @@ export function TopBar({
         {loadingBalance ? (
           <Skeleton className="h-[2.375rem] w-[7.5rem] rounded-tx-pill" />
         ) : (
-          <Pill as="button" tone="money" onClick={onWallet} title={t("openWallet")}>
+          <Pill
+            as="button"
+            variant="accent"
+            onClick={onWallet}
+            title={t("openWallet")}
+            aria-label={t("walletWithBalance", { balance: balance === undefined ? "—" : formatMoney(balance) })}
+          >
             <Icon name="coins" size={14} stroke={2.2} />
             {balance === undefined ? "— ¥" : formatMoney(balance)}
             <span className="ml-px grid h-[1.0625rem] w-[1.0625rem] place-items-center rounded-full bg-tx-accent text-tx-on-accent">
@@ -60,7 +67,7 @@ export function TopBar({
           onClick={onProfile}
           aria-label={t("passport")}
           title={t("passport")}
-          className="grid h-[2.375rem] w-[2.375rem] shrink-0 place-items-center rounded-full border-2 border-solid border-tx-accent/70 bg-[linear-gradient(140deg,rgb(var(--tx-blue-400)),rgb(var(--tx-blue-700)))] text-sm font-extrabold text-white transition-transform duration-150 ease-tx hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tx-accent"
+          className="grid h-[2.375rem] w-[2.375rem] shrink-0 place-items-center rounded-full border-2 border-solid border-tx-accent/70 bg-[linear-gradient(140deg,rgb(var(--tx-blue-400)),rgb(var(--tx-blue-700)))] text-sm font-extrabold text-white transition-transform duration-150 ease-tx hover:scale-105"
         >
           {playerName.slice(0, 1).toUpperCase() || "?"}
         </button>
@@ -71,28 +78,54 @@ export function TopBar({
 
 export type TaxiTab = "go" | "pass"
 
+/** Ids that tie each tab to its panel; the caller renders the `role="tabpanel"` with these. */
+export function taxiTabIds(tab: TaxiTab) {
+  return { tab: `taxi-tab-${tab}`, panel: `taxi-panel-${tab}` }
+}
+
 /**
  * The panel's tabs. An Eventos tab is gated out rather than shown empty: the events
  * board has no API behind it (the board itself is built and lives in `_deferred/`).
  */
 export function NavTabs({ tab, onChange }: { tab: TaxiTab; onChange: (t: TaxiTab) => void }) {
   const t = useTranslations("taxi.navTabs")
+  const refs = useRef<Record<string, HTMLButtonElement | null>>({})
   const tabs: { id: TaxiTab; label: string; icon: "pin" | "trophy" }[] = [
     { id: "go", label: t("go"), icon: "pin" },
     { id: "pass", label: t("pass"), icon: "trophy" },
   ]
+  const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
+    const index = tabs.findIndex((x) => x.id === tab)
+    let next = -1
+    if (e.key === "ArrowRight") next = (index + 1) % tabs.length
+    else if (e.key === "ArrowLeft") next = (index - 1 + tabs.length) % tabs.length
+    else if (e.key === "Home") next = 0
+    else if (e.key === "End") next = tabs.length - 1
+    if (next < 0) return
+    e.preventDefault()
+    const target = tabs[next].id
+    onChange(target)
+    refs.current[target]?.focus()
+  }
   return (
-    <div className="flex gap-1 px-3 pt-3" role="tablist">
+    <div className="flex gap-1 px-3 pt-3" role="tablist" aria-label={t("label")} onKeyDown={onKeyDown}>
       {tabs.map((tabItem) => {
         const on = tab === tabItem.id
+        const ids = taxiTabIds(tabItem.id)
         return (
           <button
             key={tabItem.id}
+            ref={(el) => {
+              refs.current[tabItem.id] = el
+            }}
+            id={ids.tab}
             type="button"
             role="tab"
             aria-selected={on}
+            aria-controls={ids.panel}
+            tabIndex={on ? 0 : -1}
             onClick={() => onChange(tabItem.id)}
-            className={`relative flex flex-1 items-center justify-center gap-[0.4375rem] rounded-t-tx-md border-b-2 border-solid px-1.5 py-[0.6875rem] text-[0.8125rem] font-bold transition-[color,border-color,background] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tx-accent ${
+            className={`relative flex flex-1 items-center justify-center gap-[0.4375rem] rounded-t-tx-md border-b-2 border-solid px-1.5 py-[0.6875rem] text-[0.8125rem] font-bold transition-[color,border-color,background-color] duration-150 ${
               on
                 ? "border-tx-accent bg-tx-surface text-tx-txt"
                 : "border-transparent text-tx-txt-3 hover:text-tx-txt-2"

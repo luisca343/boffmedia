@@ -43,7 +43,7 @@ function ReadingProgress() {
   return (
     <CardFlat className="p-4">
       <div className="flex justify-between">
-        <Eyebrow className="text-ft-pink">{t("sidebar.progress")}</Eyebrow>
+        <Eyebrow className="text-ft-pink-ink">{t("sidebar.progress")}</Eyebrow>
         <Meta>{Math.round(pct)}%</Meta>
       </div>
       <div className="border-ft mt-2 h-3 overflow-hidden rounded-ft-pill border-ft-ink bg-ft-paper-2">
@@ -60,8 +60,8 @@ function SidebarShare({ onShare }: { onShare: () => void }) {
   const t = useTranslations("furrettoday");
   return (
     <CardFlat className="p-4">
-      <Eyebrow className="mb-2 text-ft-pink">{t("sidebar.share")}</Eyebrow>
-      <Button variant="primary" size="sm" onClick={onShare} className="w-full">
+      <Eyebrow className="mb-2 text-ft-pink-ink">{t("sidebar.share")}</Eyebrow>
+      <Button variant="accent" size="sm" onClick={onShare} className="w-full">
         {t("sidebar.shareArticle")}
       </Button>
     </CardFlat>
@@ -81,7 +81,7 @@ function SidebarRelated({
 
   return (
     <CardFlat className="p-4">
-      <Eyebrow className="mb-3 text-ft-pink">{t("sidebar.related")}</Eyebrow>
+      <Eyebrow className="mb-3 text-ft-pink-ink">{t("sidebar.related")}</Eyebrow>
       <div className="grid gap-3">
         {items.map((a, i) => (
           <Link
@@ -135,7 +135,7 @@ function SidebarComments({ newsId }: { newsId: number }) {
   return (
     <CardFlat className="p-4">
       <div className="mb-3 flex items-center justify-between">
-        <Eyebrow className="text-ft-pink">{t("sidebar.comments")}</Eyebrow>
+        <Eyebrow className="text-ft-pink-ink">{t("sidebar.comments")}</Eyebrow>
         <Meta>{list.length}</Meta>
       </div>
 
@@ -154,15 +154,17 @@ function SidebarComments({ newsId }: { newsId: number }) {
                       {formatCommentDate(c.createdAt)}
                     </Meta>
                     {canDelete ? (
-                      <button
-                        type="button"
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        iconOnly
                         onClick={() => del.mutate(c.id)}
                         disabled={del.isPending}
                         aria-label={t("article.deleteCommentAriaLabel")}
-                        className="text-ft-ink/40 hover:text-ft-pink"
+                        className="text-ft-ink/70"
                       >
-                        ✕
-                      </button>
+                        <span aria-hidden="true">✕</span>
+                      </Button>
                     ) : null}
                   </div>
                 </div>
@@ -186,7 +188,7 @@ function SidebarComments({ newsId }: { newsId: number }) {
           />
           <Button
             type="submit"
-            variant="primary"
+            variant="accent"
             size="sm"
             disabled={post.isPending || !body.trim()}
           >

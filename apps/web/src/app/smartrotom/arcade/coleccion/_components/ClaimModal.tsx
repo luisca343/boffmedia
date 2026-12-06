@@ -76,7 +76,7 @@ function ClaimRow({
       <span className="min-w-0 flex-1">
         <span className="block truncate font-ar text-[0.8125rem] font-semibold text-ar-ink">{name}</span>
         <span
-          className="mt-1 block font-ar-display text-[0.5rem] uppercase tracking-[0.12em]"
+          className="mt-1 block font-ar-display text-[0.6875rem] uppercase tracking-[0.12em]"
           style={{ color: skin.fg }}
         >
           {t(skin.nameKey)}
@@ -144,7 +144,7 @@ export function ClaimModal({ open, onClose, items }: ClaimModalProps) {
       open={open}
       onClose={close}
       size="lg"
-      tone="magenta"
+      variant="magenta"
       kicker={t("coleccion.claim.kicker")}
       title={result ? t("coleccion.claim.claimedTitle") : t("coleccion.claim.moveToGame")}
       footer={
@@ -154,7 +154,7 @@ export function ClaimModal({ open, onClose, items }: ClaimModalProps) {
           </Button>
         ) : (
           <>
-            <Button variant="ghost" size="md" onClick={close}>
+            <Button variant="neutral" size="md" onClick={close}>
               {t("common.cancel")}
             </Button>
             <Button
@@ -162,12 +162,11 @@ export function ClaimModal({ open, onClose, items }: ClaimModalProps) {
               size="md"
               icon={<Icon.Sparkle s={14} />}
               onClick={() => void submit()}
-              disabled={picked.length === 0 || claim.isPending || !inGame}
+              loading={claim.isPending}
+              disabled={picked.length === 0 || !inGame}
               title={!inGame ? t("coleccion.claim.outsideMinecraft") : undefined}
             >
-              {claim.isPending
-                ? t("coleccion.claim.claiming")
-                : t("coleccion.claim.claimItems", { count: picked.length })}
+              {t("coleccion.claim.claimItems", { count: picked.length })}
             </Button>
           </>
         )
@@ -175,7 +174,7 @@ export function ClaimModal({ open, onClose, items }: ClaimModalProps) {
     >
       {result ? (
         <div className="flex flex-col gap-3">
-          <Tag tone="lime" size="lg">
+          <Tag variant="lime" size="lg">
             <Icon.Shield s={14} /> {t("coleccion.claim.deliveredInGame")}
           </Tag>
           <p className="rounded-[10px] border border-white/[.07] bg-black/40 p-3 font-ar-mono text-[0.6875rem] leading-relaxed text-ar-ink-dim">
@@ -212,7 +211,7 @@ export function ClaimModal({ open, onClose, items }: ClaimModalProps) {
 
           {pokemon.length > 0 && (
             <section>
-              <h3 className="mb-2 border-b border-white/[.07] pb-1.5 font-ar-display text-[0.5625rem] uppercase tracking-[0.18em] text-ar-violet-2">
+              <h3 className="mb-2 border-b border-white/[.07] pb-1.5 font-ar-display text-[0.6875rem] uppercase tracking-[0.18em] text-ar-violet-2">
                 {t("coleccion.claim.pokemonSection")}
               </h3>
               <div className="grid gap-2 sm:grid-cols-2">
@@ -231,7 +230,7 @@ export function ClaimModal({ open, onClose, items }: ClaimModalProps) {
 
           {regular.length > 0 && (
             <section>
-              <h3 className="mb-2 border-b border-white/[.07] pb-1.5 font-ar-display text-[0.5625rem] uppercase tracking-[0.18em] text-ar-amber">
+              <h3 className="mb-2 border-b border-white/[.07] pb-1.5 font-ar-display text-[0.6875rem] uppercase tracking-[0.18em] text-ar-amber">
                 {t("coleccion.claim.minecraftSection")}
               </h3>
               <div className="grid gap-2 sm:grid-cols-2">

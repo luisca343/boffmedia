@@ -47,7 +47,7 @@ export function FurretNav() {
         >
           <FurretMascot size={48} />
           <span className="text-3xl leading-[0.9] tracking-[0.04em]">
-            FURRET<span className="text-ft-pink">·</span>TODAY
+            FURRET<span aria-hidden="true" className="text-ft-pink">·</span>TODAY
           </span>
         </Link>
 
@@ -90,7 +90,7 @@ export function FurretNav() {
               aria-label={t("search")}
               className="w-[13.75rem]"
             />
-            <Button variant="primary" size="sm" onClick={search}>
+            <Button variant="accent" size="sm" onClick={search}>
               {t("search")}
             </Button>
           </div>

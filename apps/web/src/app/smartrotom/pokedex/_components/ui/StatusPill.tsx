@@ -2,7 +2,7 @@ import { useTranslations } from "next-intl"
 import { STATUS_META, type DexStatus } from "../../_utils/dexMeta"
 
 const SIZES = {
-  sm: { h: 18, padX: 6, gap: 5, fs: 10, dot: 6 },
+  sm: { h: 20, padX: 7, gap: 5, fs: 11, dot: 6 },
   md: { h: 22, padX: 8, gap: 6, fs: 11, dot: 7 },
   lg: { h: 28, padX: 11, gap: 8, fs: 13, dot: 9 },
 }
@@ -26,8 +26,7 @@ export function StatusPill({
 
   return (
     <span
-      role="status"
-      aria-label={label}
+      aria-label={showLabel ? undefined : label}
       className="inline-flex items-center font-semibold whitespace-nowrap"
       style={{
         gap: s.gap,

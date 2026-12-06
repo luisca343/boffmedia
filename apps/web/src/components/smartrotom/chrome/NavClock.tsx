@@ -6,6 +6,7 @@ import { ClockIcon, Moon, Sun } from "@boffmedia/ui"
 import useGetWeather from "@/app/smartrotom/tiempo/_hooks/useGetWeather"
 import { mcTimeToRealTime } from "@/lib/utils"
 import { SrTooltip } from "@/components/smartrotom/chrome/SrTooltip"
+import { SR_FOCUS_RING } from "@/components/smartrotom/ui/focus"
 
 type Mode = "game" | "real"
 const STORAGE_KEY = "sr-nav-clock"
@@ -78,7 +79,7 @@ export function NavClock() {
         type="button"
         onClick={toggle}
         aria-label={`${current}. ${t("toggle")}`}
-        className="group flex h-8 items-center gap-1.5 rounded-none px-2 transition-colors hover:bg-sr-panel-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sr-accent"
+        className={`group flex h-8 items-center gap-1.5 rounded-none px-2 transition-colors hover:bg-sr-panel-2 ${SR_FOCUS_RING}`}
       >
         <Marker size={16} strokeWidth={2} aria-hidden="true" className="text-sr-txt-muted" />
         <span className="font-display text-xl leading-none tabular-nums tracking-tight text-sr-txt">{shown}</span>

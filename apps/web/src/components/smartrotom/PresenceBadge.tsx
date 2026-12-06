@@ -20,8 +20,8 @@ export function PresenceBadge({ status, className }: PresenceBadgeProps) {
     status === "offline"
       ? "neutral"
       : status === "ingame"
-        ? "default"
-        : "button";
+        ? "accent"
+        : "ok";
 
   const label = t(status);
 

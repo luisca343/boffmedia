@@ -1,7 +1,7 @@
 "use client"
 import { LevelUpMove, Moves, Pokemon } from "@/types/Pokemon"
 import Link from "next/link"
-import { TypeChip, TypeFilter } from "../../../_components/ui"
+import { Input, TypeChip, TypeFilter } from "../../../_components/ui"
 import { ALL_TYPES } from "../../../_utils/typeColors"
 import { useTranslations } from "next-intl"
 import { getMoveTranslationKey, getTranslatedMoveName } from "@/utils/pokemonTranslations"
@@ -29,9 +29,7 @@ const GRID_LEVEL =
   "grid-cols-[2rem_minmax(0,1fr)_auto_auto_2.5rem_1rem] sm:grid-cols-[2.5rem_minmax(0,1fr)_6.5rem_6.5rem_3rem_3rem_4.5rem_1rem] xl:grid-cols-[2.5rem_minmax(9rem,14rem)_6.5rem_6.5rem_3rem_3rem_4.5rem_minmax(0,1fr)_1rem]"
 const GRID_PLAIN =
   "grid-cols-[minmax(0,1fr)_auto_auto_2.5rem_1rem] sm:grid-cols-[minmax(0,1fr)_6.5rem_6.5rem_3rem_3rem_4.5rem_1rem] xl:grid-cols-[minmax(9rem,14rem)_6.5rem_6.5rem_3rem_3rem_4.5rem_minmax(0,1fr)_1rem]"
-const headCls = "font-pk-mono text-[0.625rem] uppercase tracking-[0.08em] text-pk-surface-500"
-const fieldCls =
-  "rounded-[6px] border border-white/[0.08] bg-white/[0.03] px-2.5 py-1.5 text-[0.8125rem] text-pk-surface-100 outline-none focus-visible:border-[var(--pk-accent-ui,#fb923c)]"
+const headCls = "font-pk-mono text-[0.6875rem] uppercase tracking-[0.08em] text-pk-surface-500"
 
 export function UnifiedMovesTable({ pokemon, formIndex, moveData }: { pokemon: Pokemon; formIndex: number; moveData: any }) {
   const t = useTranslations("pokedex")
@@ -132,12 +130,12 @@ export function UnifiedMovesTable({ pokemon, formIndex, moveData }: { pokemon: P
               type="button"
               onClick={() => setTab(tb.id)}
               aria-pressed={isActive}
-              className={`relative inline-flex cursor-pointer items-center gap-1.5 whitespace-nowrap px-3 py-2.5 text-[0.8125rem] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--pk-accent-ui,#fb923c)] ${
+              className={`dex-focus relative inline-flex cursor-pointer items-center gap-1.5 whitespace-nowrap px-3 py-2.5 text-[0.8125rem] font-medium transition-colors ${
                 isActive ? "text-pk-surface-50" : "text-pk-surface-400 hover:text-pk-surface-100"
               }`}
             >
               {tb.label}
-              <span className="font-pk-mono text-[0.625rem] tabular-nums text-pk-surface-500">{tb.count}</span>
+              <span className="font-pk-mono text-[0.6875rem] tabular-nums text-pk-surface-500">{tb.count}</span>
               {isActive && <span className="absolute inset-x-0 -bottom-px h-0.5 bg-[var(--pk-accent-ui,#fb923c)]" />}
             </button>
           )
@@ -145,15 +143,15 @@ export function UnifiedMovesTable({ pokemon, formIndex, moveData }: { pokemon: P
       </div>
 
       <div className="mb-2 flex flex-wrap items-center gap-2">
-        <label className="relative min-w-[12rem] flex-1 sm:max-w-[18rem]">
+        <label className="min-w-[12rem] flex-1 sm:max-w-[18rem]">
           <span className="sr-only">{t("moves_filter_placeholder")}</span>
-          <SearchIcon className="absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-pk-surface-500" />
-          <input
+          <Input
+            size="sm"
             type="search"
+            icon={<SearchIcon className="h-3.5 w-3.5" />}
             placeholder={t("moves_filter_placeholder")}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            className={`${fieldCls} w-full pl-8`}
           />
         </label>
         <TypeFilter
@@ -184,7 +182,7 @@ export function UnifiedMovesTable({ pokemon, formIndex, moveData }: { pokemon: P
               key={`${move.key}-${index}`}
               role="row"
               href={`/smartrotom/pokedex/movimientos/${move.key}`}
-              className={`group grid ${grid} items-center gap-x-2.5 border-b border-white/[0.04] px-2 py-2 text-[0.8125rem] transition-colors last:border-0 hover:bg-white/[0.03] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--pk-accent-ui,#fb923c)] sm:gap-x-3`}
+              className={`group grid ${grid} items-center gap-x-2.5 border-b border-white/[0.04] px-2 py-2 text-[0.8125rem] transition-colors last:border-0 hover:bg-white/[0.03] sm:gap-x-3`}
             >
               {showLevel && (
                 <span role="cell" className="font-pk-mono text-xs tabular-nums text-pk-surface-400">
