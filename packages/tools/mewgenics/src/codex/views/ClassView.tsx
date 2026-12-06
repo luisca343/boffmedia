@@ -2,6 +2,7 @@
 
 import * as React from "react"
 import { useToolT, MEWGENICS_NS } from "../../i18n"
+import { DkTable } from "@boffmedia/ui"
 import { MewPanel, MewClass } from "../../MewAtoms"
 import { select } from "../../mew-store"
 import { MewEffects, MewRef, MewRefList, type NavFn } from "../MewRefs"
@@ -47,34 +48,37 @@ function MewAbilityTable({ ids, onNav }: { ids?: string[]; onNav: NavFn }) {
     .filter((r): r is AbilityTableRow => r !== null)
 
   return (
-    <div className="overflow-x-auto">
-      <table className="w-full text-12 border-collapse">
-        <thead>
-          <tr className="border-b-2 border-[color:var(--mwp-ink-line)]">
-            <th className="text-left px-2 py-2 font-semibold text-[color:var(--mwp-ink-soft)]">{t("label.ability")}</th>
-            <th className="text-center px-2 py-2 font-semibold text-[color:var(--mwp-ink-soft)] w-12">{t("label.cost")}</th>
-            <th className="text-center px-2 py-2 font-semibold text-[color:var(--mwp-ink-soft)] w-12">{t("label.range")}</th>
-            <th className="text-center px-2 py-2 font-semibold text-[color:var(--mwp-ink-soft)] w-12">{t("label.damage")}</th>
-            <th className="text-center px-2 py-2 font-semibold text-[color:var(--mwp-ink-soft)] w-16">{t("label.group")}</th>
+    <DkTable
+      className="mew-table"
+      aria-label={t("panel.abilityPool")}
+      columns={[
+        { key: "ability", label: t("label.ability") },
+        { key: "cost", label: t("label.cost"), align: "center", w: 48 },
+        { key: "range", label: t("label.range"), align: "center", w: 48 },
+        { key: "damage", label: t("label.damage"), align: "center", w: 48 },
+        { key: "group", label: t("label.group"), align: "center", w: 64 },
+      ]}
+    >
+      <tbody>
+        {rows.map((row) => (
+          <tr key={row.id} className="hover:bg-[color:var(--mwp-paper-2)] transition-colors">
+            <td>
+              <button
+                type="button"
+                onClick={() => onNav("abilities", row.id)}
+                className="focus-inset cursor-pointer border-0 bg-transparent p-0 text-left font-[inherit] text-inherit"
+              >
+                {row.name}
+              </button>
+            </td>
+            <td className="text-center text-[color:var(--mwp-ink-soft)]">{row.cost}</td>
+            <td className="text-center text-[color:var(--mwp-ink-soft)]">{row.range}</td>
+            <td className="text-center text-[color:var(--mwp-ink-soft)]">{row.damage}</td>
+            <td className="text-center text-[color:var(--mwp-ink-soft)]"><span className="text-11">{row.group}</span></td>
           </tr>
-        </thead>
-        <tbody>
-          {rows.map((row) => (
-            <tr
-              key={row.id}
-              className="border-b border-[color:var(--mwp-ink-line)] hover:bg-[color:var(--mwp-paper-2)] transition-colors cursor-pointer"
-              onClick={() => onNav("abilities", row.id)}
-            >
-              <td className="px-2 py-2 text-[color:var(--mwp-ink)]"><button type="button" onClick={(e) => { e.stopPropagation(); onNav("abilities", row.id) }} className="focus-ring border-0 bg-transparent p-0 text-left font-[inherit] text-inherit">{row.name}</button></td>
-              <td className="px-2 py-2 text-center text-[color:var(--mwp-ink-soft)]">{row.cost}</td>
-              <td className="px-2 py-2 text-center text-[color:var(--mwp-ink-soft)]">{row.range}</td>
-              <td className="px-2 py-2 text-center text-[color:var(--mwp-ink-soft)]">{row.damage}</td>
-              <td className="px-2 py-2 text-center text-[color:var(--mwp-ink-soft)] text-11">{row.group}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+        ))}
+      </tbody>
+    </DkTable>
   )
 }
 

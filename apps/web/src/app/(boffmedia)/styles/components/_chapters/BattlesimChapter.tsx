@@ -2,7 +2,8 @@
 
 import * as React from "react"
 import { Sample, Section } from "../showcase-shared"
-import { Icon } from "@boffmedia/ui"
+import { Button, CAPTION, Chip, Icon, Seg } from "@boffmedia/ui"
+import { cn } from "@/lib/utils"
 import {
   BxBench,
   BxBoost,
@@ -91,7 +92,7 @@ function TabDemo() {
           icon="play"
           label="Repetición"
           sub="98CB4F…"
-          tone="dim"
+          tone="neutral"
           stateLabel="terminada"
           selected={sel === "replay"}
           onSelect={() => setSel("replay")}
@@ -116,7 +117,7 @@ function TabDemo() {
         <button
           type="button"
           onClick={() => setOpen(["replay", "pvp"])}
-          className="h-8 border border-dashed border-line px-3 font-mono text-10/none uppercase tracking-caps text-txt-dim hover:text-txt"
+          className={cn(CAPTION, "h-control-sm border border-dashed border-line px-3 text-txt-dim hover:text-txt focus-inset")}
         >
           restaurar
         </button>
@@ -125,6 +126,35 @@ function TabDemo() {
   )
 }
 
+const NOOP = () => {}
+
+function ModeDemo() {
+  const [mode, setMode] = React.useState("train")
+  return (
+    <Seg
+      size="md"
+      value={mode}
+      onChange={setMode}
+      aria-label="Modo de juego"
+      options={[{ value: "train", label: "Entrenamiento" }, { value: "ranked", label: "Clasificatoria" }]}
+    />
+  )
+}
+
+function TeraGrid() {
+  const [tera, setTera] = React.useState("Steel")
+  return (
+    <div className="flex w-[min(21.25rem,100%)] flex-wrap gap-1.5">
+      {TERA_TYPES.map((t) => (
+        <Chip key={t} size="sm" selected={tera === t} onClick={() => setTera(t)}>
+          <BxTera type={t} size=".82em" />
+          {TYPE_ES[t]}
+        </Chip>
+      ))}
+    </div>
+  )
+}
+const keyMove = DEX.garchomp.moves[0]
 const SP_FORMAT = "gen9championsvgc2026regma"
 const SP_TOTAL = 66
 
@@ -138,7 +168,7 @@ function SpBarDemo() {
     <div className="grid w-[min(27.5rem,100%)] gap-[0.625rem]">
       {rows.map(([key, label, base]) => (
         <div key={key} className="grid grid-cols-[2.125rem_1fr_2.125rem] items-center gap-[0.625rem]">
-          <span className="font-mono text-9/none font-semibold uppercase tracking-display text-accent-bright">{label}</span>
+          <span className={cn(CAPTION, "text-accent-bright")}>{label}</span>
           <TbSpBar
             stat={key}
             currentSp={sp[key]}
@@ -147,7 +177,7 @@ function SpBarDemo() {
             base={base}
             format={SP_FORMAT}
             onChange={(v) => setSp((prev) => ({ ...prev, [key]: v }))}
-            ariaLabel={`SP ${label}`}
+            aria-label={`SP ${label}`}
             valueText={(n) => `${n} de 32 SP en ${label}`}
             bumpHint={(n) => `${n} saltos de +2`}
           />
@@ -178,8 +208,9 @@ export function BattlesimChapter() {
         kicker="Battlesim"
         title="Identidad de combate"
         lead={<>Las piezas mínimas del simulador: sprite animado con reserva, tipo en color canónico, categoría del movimiento, condición de estado, escalón de stat y cristal de teracristalización.</>}
+        states={{ none: "solo-lectura" }}
       >
-        <Sample title="Sprite animado" code="<BxSprite mon>" note="Sprites del CDN de Showdown con <code>image-rendering: pixelated</code> y reserva tipográfica si el recurso falla.">
+        <Sample title="Sprite animado" code="<BxSprite mon>" note={<>Sprites del CDN de Showdown con <code>image-rendering: pixelated</code> y reserva tipográfica si el recurso falla.</>}>
           <BxSprite mon={bxMon("garchomp")} size={52} />
           <BxSprite mon={bxMon("fluttermane")} size={52} />
           <BxSprite mon={bxMon("rillaboom")} size={52} />
@@ -210,6 +241,11 @@ export function BattlesimChapter() {
         kicker="Battlesim"
         title="Placas y salud"
         lead={<>La placa de combatiente concentra identidad, PS, estado y la previsión de daño «fantasma» que aparece al apuntar un movimiento: franjas rayadas para el rango posible y sólidas para el daño seguro.</>}
+        statesSize="md"
+        states={[
+          { state: "default", children: <BxPlate mon={chomp} slotTag="A1" /> },
+          { state: "selected", label: "Activa", children: <BxPlate mon={chomp} slotTag="A1" active /> },
+        ]}
       >
         <Sample title="Barra de PS con previsión" code="<BxHp pct ghost>" col>
           <div className="grid w-[min(17.5rem,100%)] gap-3">
@@ -240,6 +276,12 @@ export function BattlesimChapter() {
         kicker="Battlesim"
         title="Consola de mando"
         lead={<>El puesto de pilotaje del turno: teclas de movimiento con PP, eficacia y atajo; banquillo con salud; botón de teracristalización armable y chips de plan que resumen las órdenes encoladas.</>}
+        statesSize="md"
+        states={[
+          { state: "interactive", children: <BxKey move={keyMove} hotkey="1" /> },
+          { state: "selected", children: <BxKey move={keyMove} hotkey="1" selected /> },
+          { state: "disabled", children: <BxKey move={keyMove} hotkey="1" disabled /> },
+        ]}
       >
         <Sample title="Teclas de movimiento" code="<BxKey move target hotkey>" col note="La etiqueta de eficacia se calcula contra el objetivo actual (aquí, Miraidon). ÁREA marca movimientos de daño múltiple; +N la prioridad.">
           <KeyDemo />
@@ -278,6 +320,7 @@ export function BattlesimChapter() {
         kicker="Battlesim"
         title="Marcador y ritmo"
         lead={<>El marco del combate: placas de jugador con los seis rombos del equipo, cuenta atrás del turno, probabilidad de victoria turno a turno y condiciones de campo.</>}
+        states={{ none: "animacion" }}
       >
         <Sample title="Placa de jugador" code="<BxScore team right>" col>
           <div className="grid w-[min(21.25rem,100%)] gap-3">
@@ -285,7 +328,7 @@ export function BattlesimChapter() {
             <BxScore right name="Kaito" handle="@kaito_vgc" rating={1689} av="KT" team={[bxMon("dragonite", { hp: 62 }), bxMon("miraidon"), koMon, bxMon("kingambit", { hp: 30 })]} />
           </div>
         </Sample>
-        <Sample title="Temporizador de turno" code="<BxRing sec max>" note="Bajo 10 segundos el aro pasa a rojo y el número parpadea. Al agotarse, el simulador envía órdenes automáticas.">
+        <Sample title="Temporizador de turno" code="<BxRing sec max>" note="A diez segundos o menos el aro pasa a rojo y el número parpadea. Al agotarse, el simulador envía órdenes automáticas.">
           <RingDemo />
           <BxRing sec={7} max={45} />
         </Sample>
@@ -306,6 +349,11 @@ export function BattlesimChapter() {
         kicker="Battlesim"
         title="Registro y equipo"
         lead={<>La telemetría del combate: líneas de registro con barra de tipo, sello de daño y eficacia; cabeceras de turno; y el hueco de equipo que comparten el Team Builder y la previa.</>}
+        states={[
+          { state: "interactive", children: <BxSlot mon={DEX.garchomp} order={1} onClick={NOOP} /> },
+          { state: "empty", label: "Hueco libre", children: <BxSlot mon={null} onClick={NOOP} /> },
+        ]}
+        statesSize="md"
       >
         <Sample title="Registro del combate" code="<BxTick ev>" col note="Cada acción hereda el color de su tipo en la barra izquierda; las líneas de sistema van en cursiva y las críticas se lavan en ámbar.">
           <div className="grid w-[min(26.25rem,100%)] gap-[2px]">
@@ -322,7 +370,7 @@ export function BattlesimChapter() {
             <BxSlot mon={null} onClick={() => {}} />
           </div>
         </Sample>
-        <Sample title="Leyenda de atajos" code="<BxKbdHint k label>" note="Los atajos están siempre a un <code>?</code> de distancia; el tweak «Atajos visibles» oculta todas las pistas para pantallas limpias.">
+        <Sample title="Leyenda de atajos" code="<BxKbdHint k label>" note={<>Los atajos están siempre a un <code>?</code> de distancia; el tweak «Atajos visibles» oculta todas las pistas para pantallas limpias.</>}>
           <BxKbdHint k="1–4" label="movimiento" />
           <BxKbdHint k="Tab" label="slot" />
           <BxKbdHint k="T" label="tera" />
@@ -335,74 +383,42 @@ export function BattlesimChapter() {
         kicker="Battlesim"
         title="Menú de juego y constructor"
         lead={<>El rediseño «cliente en vivo»: la consola de juego del lobby y las piezas del Team Builder — píldoras de modo, botón de batalla, accesos rápidos, selector de equipo, cristal de teratipo, control de EVs y celdas de cobertura del análisis.</>}
+        states={[
+          { state: "interactive", children: <BsimTab icon="home" label="Lobby" onSelect={NOOP} /> },
+          { state: "selected", children: <BsimTab icon="home" label="Lobby" selected onSelect={NOOP} /> },
+        ]}
       >
-        <Sample title="Píldoras de modo" code=".bx-modepill" col note="Selector de modo de la consola del lobby: icono, etiqueta y coletilla en una sola línea alineada.">
-          <div className="grid w-[min(27.5rem,100%)] grid-cols-2 gap-2">
-            <button type="button" className="flex min-w-0 items-center gap-[0.5625rem] border border-solid border-accent bg-accent-soft px-3 py-[0.6875rem] text-left text-txt cut-tag cut-tag-edge [--cut-line:var(--accent)] [--cut-tag:8px] focus-edge">
-              <Icon name="target" size={17} className="flex-none text-accent-bright" />
-              <span className="grid min-w-0 gap-[2px]">
-                <b className="font-display text-13/none font-bold uppercase tracking-text">Entrenamiento</b>
-                <small className="truncate font-mono text-9/[1.2] text-txt-dim">Contra la IA</small>
-              </span>
-            </button>
-            <button type="button" className="flex min-w-0 items-center gap-[0.5625rem] border border-solid border-line bg-base px-3 py-[0.6875rem] text-left text-txt-muted transition-[color,border-color] hover:border-line-2 hover:text-txt cut-tag cut-tag-edge hover:[--cut-line:var(--line-2)] [--cut-line:var(--line)] [--cut-tag:8px] focus-edge">
-              <Icon name="sword" size={17} className="flex-none text-txt-dim" />
-              <span className="grid min-w-0 gap-[2px]">
-                <b className="font-display text-13/none font-bold uppercase tracking-text">Clasificatoria</b>
-                <small className="truncate font-mono text-9/[1.2] text-txt-dim">Emparejamiento PvP</small>
-              </span>
-            </button>
-          </div>
+        <Sample title="Modo de juego" code="<Seg>" col note="Selector de modo de la consola del lobby, sobre la tira de selección real.">
+          <ModeDemo />
         </Sample>
-        <Sample title="Botón de batalla y accesos" code=".bx-gobtn · .bx-tile" col note="La acción primaria del lobby es un botón a todo lo ancho con el formato como subtítulo; los accesos llevan a Team Builder y Repeticiones.">
+        <Sample title="Botón de batalla y accesos" code="<Button> + maqueta" col note="La acción primaria es el Button real, de voz alta; los accesos son una composición sin acción.">
           <div className="grid w-[min(27.5rem,100%)] gap-[0.625rem]">
-            <button type="button" className="relative flex w-full items-center justify-center gap-3 overflow-hidden border-0 bg-accent p-4 text-accent-ink transition-[background,transform] hover:-translate-y-px hover:bg-accent-bright cut-tag [--cut-tag:12px] focus-inset">
-              <Icon name="sword" size={22} />
-              <b className="font-display text-20/none font-extrabold italic uppercase tracking-display">Batallar</b>
-              <small className="font-mono text-10/none font-semibold uppercase tracking-caps opacity-70">Dobles VGC</small>
-            </button>
+            <Button size="lg" icon="sword" className="w-full">
+              Batallar
+            </Button>
+            <span className={cn(CAPTION, "text-center text-txt-dim")}>Dobles VGC</span>
             <div className="grid grid-cols-2 gap-[0.625rem]">
               {([["layers", "Team Builder", "2 equipos"], ["play", "Repeticiones", "6 guardadas"]] as const).map(([ic, tit, sub]) => (
-                <button key={tit} type="button" className="grid min-w-0 justify-items-start gap-[0.3125rem] border border-solid border-line bg-panel px-4 py-[0.9375rem] text-left text-txt-muted transition-[color,border-color,transform] hover:-translate-y-[2px] hover:border-accent-line hover:text-txt cut-tag cut-tag-edge hover:[--cut-line:var(--accent-line)] [--cut-line:var(--line)] [--cut-tag:10px] focus-edge">
+                <div key={tit} className="grid min-w-0 justify-items-start gap-[0.3125rem] border border-solid border-line bg-panel px-4 py-[0.9375rem] text-left text-txt-muted cut-tag cut-tag-edge chamfer-8 [--cut-line:var(--line)]">
                   <Icon name={ic} size={20} className="text-accent-bright" />
                   <b className="font-display text-14/none font-bold uppercase tracking-text">{tit}</b>
                   <small className="font-mono text-10/[1.2] text-txt-dim">{sub}</small>
-                </button>
+                </div>
               ))}
             </div>
           </div>
         </Sample>
-        <Sample title="Cristal de teratipo" code=".bx-terachip" col note="Rejilla de los 18 tipos del editor de set; el seleccionado adopta el color canónico del tipo.">
-          <div className="grid w-[min(21.25rem,100%)] grid-cols-3 gap-[0.3125rem]">
-            {TERA_TYPES.map((t) => {
-              const on = t === "Steel"
-              return (
-                <button
-                  key={t}
-                  type="button"
-                  style={{ ["--tyc" as string]: tyColor(t) }}
-                  className={
-                    "flex min-w-0 items-center gap-[0.3125rem] border border-solid px-[0.4375rem] py-[0.375rem] font-mono text-10/none font-semibold tracking-text transition-[color,border-color,background] " +
-                    (on
-                      ? "border-[var(--tyc)] text-txt [background:color-mix(in_srgb,var(--tyc)_14%,transparent)] shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--tyc)_45%,transparent)]"
-                      : "border-line bg-base text-txt-muted hover:border-[color-mix(in_srgb,var(--tyc)_55%,var(--line))] hover:text-txt")
-                  }
-                >
-                  <BxTera type={t} size=".82em" />
-                  <span className="truncate">{TYPE_ES[t]}</span>
-                </button>
-              )
-            })}
-          </div>
+        <Sample title="Cristal de teratipo" code="<Chip selected>" col note="Rejilla de tipos del editor de set; el seleccionado se expone con aria-pressed.">
+          <TeraGrid />
         </Sample>
-        <Sample title="Control de EVs" code=".bx-ev" col note="Reparto nivel 50 con tope de 508 puntos; el valor final se recalcula en vivo junto a cada barra.">
+        <Sample title="Control de EVs" code="maqueta" col note="Reparto nivel 50 con tope de 508 puntos; el valor final se recalcula en vivo junto a cada barra.">
           <div className="grid w-[min(23.75rem,100%)] gap-[0.3125rem]">
             {EV_ROWS.map(([k, base, ev]) => (
               <div key={k} className="grid grid-cols-[1.875rem_1.625rem_1fr_2.875rem_1.875rem] items-center gap-2">
-                <span className={"font-mono text-9/none font-semibold uppercase tracking-display " + (ev > 0 ? "text-accent-bright" : "text-txt-dim")}>{STAT_ES[k]}</span>
+                <span className={cn(CAPTION, ev > 0 ? "text-accent-bright" : "text-txt-dim")}>{STAT_ES[k]}</span>
                 <span className="text-right font-mono text-10/none text-txt-dim">{base}</span>
-                <input className="h-1 w-full accent-accent" type="range" min={0} max={252} step={4} defaultValue={ev} readOnly aria-label={"EVs " + k} />
-                <input className="w-full border border-solid border-line bg-base px-[0.3125rem] py-1 text-center font-mono text-10/none text-txt focus:border-accent-line focus:outline-none" type="number" defaultValue={ev} readOnly aria-label={"EVs " + k + " número"} />
+                <input className="h-1 w-full accent-accent" type="range" min={0} max={252} step={4} defaultValue={ev} disabled aria-label={"EVs " + k} />
+                <input className="w-full border border-solid border-line bg-base px-[0.3125rem] py-1 text-center font-mono text-10/none text-txt focus:border-accent-line focus:outline-none" type="number" defaultValue={ev} disabled aria-label={"EVs " + k + " número"} />
                 <span className="text-right font-mono text-12/none font-bold text-txt">{finalStat(base, k, { [k]: ev })}</span>
               </div>
             ))}
@@ -452,7 +468,7 @@ export function BattlesimChapter() {
         >
           <SpBarDemo />
         </Sample>
-        <Sample title="Celdas de cobertura" code=".bx-covcell" col note="Del panel de análisis: mejor eficacia ofensiva del equipo contra cada tipo defensor.">
+        <Sample title="Celdas de cobertura" code="maqueta" col note="Del panel de análisis: mejor eficacia ofensiva del equipo contra cada tipo defensor.">
           <div className="grid w-[min(27.5rem,100%)] grid-cols-[repeat(auto-fill,minmax(5.5rem,1fr))] gap-1">
             {COVERAGE.map(([t, m]) => (
               <span

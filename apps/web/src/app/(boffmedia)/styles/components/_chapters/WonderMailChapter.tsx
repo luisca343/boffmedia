@@ -36,6 +36,7 @@ export function WonderMailChapter() {
         kicker="Wonder Mail"
         title="Selección y grupos de opciones"
         lead={<><code>Select</code> es la primitiva de selección nativa del sistema — hasta ahora cada herramienta llevaba la suya. <code>OptionGroup</code> es el «toggle group» de tarjetas: cuando conviene ver todas las opciones de un vistazo en lugar de un desplegable.</>}
+        states={{ none: "compuesto", see: "seleccion" }}
       >
         <Sample title="Select" code="<Select label options value onChange />" col>
           <div className="w-full max-w-[20rem]">
@@ -47,12 +48,12 @@ export function WonderMailChapter() {
         </Sample>
         <Sample title="OptionGroup — selección única" code="multi={false}" col>
           <div className="w-full">
-            <OptionGroup options={QUEST_OPTS} value={opt} columns={4} onChange={setOpt} ariaLabel="Tipo de misión" />
+            <OptionGroup options={QUEST_OPTS} value={opt} columns={4} onChange={setOpt} aria-label="Tipo de misión" />
           </div>
         </Sample>
-        <Sample title="OptionGroup — selección múltiple" code="multi columns={3}" col note="Con <code>multi</code> el valor es un array; cada tarjeta se comporta como casilla.">
+        <Sample title="OptionGroup — selección múltiple" code="multi columns={3}" col note={<>Con <code>multi</code> el valor es un array; cada tarjeta se comporta como casilla.</>}>
           <div className="w-full">
-            <OptionGroup options={FEAT_OPTS} value={multi} columns={3} multi onChange={setMulti} ariaLabel="Acciones" />
+            <OptionGroup options={FEAT_OPTS} value={multi} columns={3} multi onChange={setMulti} aria-label="Acciones" />
           </div>
         </Sample>
       </Section>
@@ -62,22 +63,23 @@ export function WonderMailChapter() {
         kicker="Wonder Mail"
         title="Revelación progresiva y avisos"
         lead={<><code>Disclosure</code> pliega los ajustes avanzados para reducir la carga cognitiva. <code>Banner</code> es el aviso de estado a todo el ancho — cuatro tonos semánticos para validación, éxito y error.</>}
+        states={{ none: "compuesto", see: "formularios" }}
       >
-        <Sample title="Disclosure" code="<Disclosure title icon sub />" col>
+        <Sample title="Disclosure" code="<Disclosure title icon description />" col>
           <div className="w-full max-w-[32.5rem]">
-            <Disclosure title="Ajustes avanzados" icon="settings" sub="Región y codificación">
+            <Disclosure title="Ajustes avanzados" icon="settings" description="Región y codificación">
               <div className="flex items-center justify-between gap-4 py-1">
                 <span className="font-body text-13/[1.4] font-semibold text-txt">Versión europea (EU)</span>
-                <Toggle on={eu} onChange={setEu} ariaLabel="Versión europea (EU)" />
+                <Toggle checked={eu} onChange={setEu} aria-label="Versión europea (EU)" />
               </div>
             </Disclosure>
           </div>
         </Sample>
         <Sample title="Banner — tonos" code="<Banner tone />" col>
           <div className="grid w-full max-w-[35rem] gap-[0.625rem]">
-            <Banner tone="success" title="Wonder Mail generada">El código está listo para copiar.</Banner>
+            <Banner tone="ok" title="Wonder Mail generada">El código está listo para copiar.</Banner>
             <Banner tone="warn">El cliente y el objetivo son el mismo Pokémon.</Banner>
-            <Banner tone="error" title="Revisa la configuración">La planta supera el tamaño de la mazmorra.</Banner>
+            <Banner tone="bad" title="Revisa la configuración">La planta supera el tamaño de la mazmorra.</Banner>
             {showBanner && <Banner tone="info" onClose={() => setShowBanner(false)}>Compatible con las versiones US / JP y europea. Descartable con la ✕.</Banner>}
           </div>
         </Sample>
@@ -88,6 +90,7 @@ export function WonderMailChapter() {
         kicker="Wonder Mail"
         title="Bloque de código"
         lead={<><code>CodeBlock</code> muestra tokens o códigos en mono con copia integrada y una franja de escaneo opcional. Es el corazón del billete de resultado del generador.</>}
+        states={{ none: "compuesto", see: "botones" }}
       >
         <Sample title="CodeBlock con copia y escaneo" code="<CodeBlock lines tone='accent' scan />" col note="El código del ejemplo es una muestra estática del generador de Wonder Mail.">
           <div className="w-full max-w-[28.75rem]">

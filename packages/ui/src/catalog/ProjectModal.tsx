@@ -98,7 +98,7 @@ export function ProjectModal({
                   href={link}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="flex items-center gap-1 font-mono text-11 text-accent-bright underline underline-offset-2 hover:text-txt"
+                  className="focus-ring flex items-center gap-1 font-mono text-11 text-accent-bright underline underline-offset-2 hover:text-txt"
                 >
                   <Icon name="external" size={12} />
                   {t("openOnPlatform")}

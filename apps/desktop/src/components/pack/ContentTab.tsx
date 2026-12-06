@@ -515,7 +515,7 @@ export function ContentTab({
           scrolls to that row, and a pack that will not start is worth saying
           once at the top. */}
       {brokenByPath.size > 0 && (
-        <Banner tone="error">
+        <Banner tone="bad">
           {t("brokenBanner", { count: brokenByPath.size })}
         </Banner>
       )}
@@ -588,7 +588,7 @@ export function ContentTab({
         <Empty size="panel"
           icon="cube"
           title={t("nothingToShow")}
-          lead={
+          description={
             rows.length === 0
               ? isLocal
                 ? t("emptyLocal")
@@ -662,7 +662,7 @@ export function ContentTab({
                       </Badge>
                     )}
                     {row.loader === "fabric" && (
-                      <Badge tone="new" className="shrink-0">
+                      <Badge tone="accent" className="shrink-0">
                         {t("loaderFabric")}
                       </Badge>
                     )}
@@ -782,9 +782,9 @@ export function ContentTab({
                           the pack's. */}
                       {(isLocal || row.optional || row.manual) && (
                         <Toggle
-                          on={row.enabled}
+                          checked={row.enabled}
                           onChange={() => requestToggle(row)}
-                          ariaLabel={t("toggleFileLabel", { name: row.name })}
+                          aria-label={t("toggleFileLabel", { name: row.name })}
                         />
                       )}
                       {(isLocal || row.manual) && (

@@ -2,7 +2,8 @@
 
 import { useCallback, useEffect, useState, type FormEvent } from "react"
 import { useTranslations } from "next-intl"
-import { Button, ConfirmDialog, Empty, Field, Icon, Input, ReleaseRow, Select, Spinner, Textarea, toast } from "@boffmedia/ui"
+import { Button, ConfirmDialog, Empty, Field, Input, CAPTION, ReleaseRow, Select, LoadingState, Textarea, toast } from "@boffmedia/ui"
+import { cn } from "@/lib/utils"
 import type { DesktopReleaseEntity } from "@/services/api/boffmedia/desktopReleasesService"
 
 import {
@@ -11,6 +12,12 @@ import {
 } from "@/services/api/boffmedia/desktopReleasesService"
 import { AvAlert, AvKpi, AvKpis, AvPanel, AvPill, AvSectionHead, formatAdminDate } from "../_components/ui/av-kit"
 import { useStepUp } from "../_components/hooks/useStepUp"
+
+const FILE_INPUT = cn(
+  "block w-full cursor-pointer border border-line-2 bg-base px-3 py-2 text-13 text-txt focus-ring",
+  "file:mr-3 file:border-0 file:bg-accent-soft file:px-3 file:py-1.5 file:text-accent",
+  "file:font-mono file:text-10 file:font-bold file:uppercase",
+)
 
 const VERSION_RE = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/
 
@@ -249,7 +256,7 @@ export function DesktopReleasesAdmin() {
       {stepUpDialog}
       <AvSectionHead
         title={t("title")}
-        desc={t("desc")}
+        description={t("desc")}
         actions={
           <Button size="sm" variant="ghost" icon="refresh" onClick={() => void reload()} loading={loading}>
             {t("refresh")}
@@ -294,7 +301,7 @@ export function DesktopReleasesAdmin() {
                 accept=".msi,.exe,.zip,.tar.gz,.AppImage.tar.gz,.app.tar.gz"
                 disabled={uploading}
                 onChange={(event) => setArtifact(event.target.files?.[0] ?? null)}
-                className="block w-full cursor-pointer border border-line-2 bg-base px-3 py-2 text-13 text-txt file:mr-3 file:border-0 file:bg-accent-soft file:px-3 file:py-1.5 file:font-mono file:text-10 file:font-bold file:uppercase file:text-accent"
+                className={FILE_INPUT}
               />
             </Field>
 
@@ -304,7 +311,7 @@ export function DesktopReleasesAdmin() {
                 accept=".sig,.txt"
                 disabled={uploading}
                 onChange={(event) => setSignatureFile(event.target.files?.[0] ?? null)}
-                className="block w-full cursor-pointer border border-line-2 bg-base px-3 py-2 text-13 text-txt file:mr-3 file:border-0 file:bg-accent-soft file:px-3 file:py-1.5 file:font-mono file:text-10 file:font-bold file:uppercase file:text-accent"
+                className={FILE_INPUT}
               />
             </Field>
 
@@ -313,7 +320,7 @@ export function DesktopReleasesAdmin() {
             </Field>
 
             <div className="flex items-center justify-between gap-3 border-t border-line pt-4">
-              <span className="font-mono text-10 uppercase tracking-caps text-txt-dim">
+              <span className={cn(CAPTION, "text-txt-dim")}>
                 {t("draftNotice")}
               </span>
               <Button type="submit" variant="pri" icon="upload" loading={uploading}>
@@ -323,17 +330,15 @@ export function DesktopReleasesAdmin() {
           </form>
         </AvPanel>
 
-        <AvPanel title={t("listTitle")} icon="layers" aside={<AvPill tone="muted">{rows.length}</AvPill>}>
+        <AvPanel title={t("listTitle")} icon="layers" aside={<AvPill tone="neutral">{rows.length}</AvPill>}>
           {error ? (
-            <AvAlert tone="error" title={t("loadFailed")}>
+            <AvAlert tone="bad" title={t("loadFailed")}>
               {error}
             </AvAlert>
           ) : loading ? (
-            <div className="flex min-h-[15rem] items-center justify-center">
-              <Spinner size={30} className="text-accent" />
-            </div>
+            <LoadingState size="panel" />
           ) : rows.length === 0 ? (
-            <Empty size="panel" icon="download" title={t("emptyTitle")} lead={t("emptyLead")} />
+            <Empty size="panel" icon="download" title={t("emptyTitle")} description={t("emptyLead")} />
           ) : (
             <div className="flex flex-col gap-2">
               {rows.map((release) => {
@@ -365,11 +370,12 @@ export function DesktopReleasesAdmin() {
                     {isExpanded && (
                       <div className="border-t border-line px-4 py-4 space-y-4">
                         <div>
-                          <label className="block text-sm font-medium text-txt-dim mb-2">
+                          <label htmlFor={`rollout-${release.id}`} className="mb-2 block text-14 font-medium text-txt-dim">
                             {t("rolloutPercent")}
                           </label>
                           <div className="flex gap-2">
                             <Input
+                              id={`rollout-${release.id}`}
                               type="number"
                               min="0"
                               max="100"
@@ -387,7 +393,7 @@ export function DesktopReleasesAdmin() {
                               {t("apply")}
                             </Button>
                           </div>
-                          <p className="text-xs text-txt-dim mt-1">{t("rolloutHint")}</p>
+                          <p className="mt-1 text-12 text-txt-dim">{t("rolloutHint")}</p>
                         </div>
 
                         <div className="flex items-center gap-2">
@@ -401,7 +407,7 @@ export function DesktopReleasesAdmin() {
                             {release.paused ? t("resume") : t("pause")}
                           </Button>
                           {release.paused && (
-                            <span className="text-xs text-warn font-medium">{t("pausedWarning")}</span>
+                            <span className="text-12 font-medium text-warn">{t("pausedWarning")}</span>
                           )}
                         </div>
                       </div>
@@ -418,7 +424,7 @@ export function DesktopReleasesAdmin() {
         open={confirmPublish !== null}
         title={confirmPublish?.published ? t("confirmUnpublish") : t("confirmPublish")}
         body={confirmPublish ? t(confirmPublish.published ? "confirmUnpublishLead" : "confirmPublishLead", { version: confirmPublish.version }) : ""}
-        tone={confirmPublish?.published ? "error" : "warning"}
+        tone={confirmPublish?.published ? "bad" : "warn"}
         onClose={() => setConfirmPublish(null)}
         onConfirm={() => void handleConfirmPublish()}
       />

@@ -1355,8 +1355,11 @@
       "colTime": "Date and time",
       "colMetadata": "Details",
       "filterSubjectType": "Type",
+      "filterSubjectAll": "All",
       "noActor": "System",
       "pagination": "{from}–{to} of {total}",
+      "prev": "Previous",
+      "next": "Next",
       "loadMore": "Load more"
     }
   },
@@ -1610,7 +1613,10 @@
     "colEntrants": "Entrants",
     "colDate": "Start date",
     "manage": "Manage",
-    "createTournamentDesc": "Fill in the form to add a new tournament."
+    "createTournamentDesc": "Fill in the form to add a new tournament.",
+    "phaseFinal": "final",
+    "moveUp": "Move up",
+    "moveDown": "Move down"
   },
   "data": {
     "editLabel": "Edit",

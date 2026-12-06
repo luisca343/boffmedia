@@ -1,11 +1,11 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { useVgcNav } from "../../routing";
 import { useVgcT } from "../../i18n";
 import { cn } from '@boffmedia/ui/cn';
-import { Icon, ToolHeaderButton } from "@boffmedia/ui"
-import { DkApp, DkBar, DkBody, DkSub, DkBack, DkTitle, DkSpacer, cssVars } from '@boffmedia/ui/datakit';
+import { Button, CAPTION, Chip, Icon, ToolHeaderButton } from "@boffmedia/ui"
+import { DkApp, DkBar, DkBody, DkSub, DkBack, DkTitle, DkSpacer } from '@boffmedia/ui/datakit';
 import { usePokemonSearch } from '../../tracker-core/hooks/usePokemonSearch';
 import {
   computeSeriesResult,
@@ -19,7 +19,7 @@ import type { Series, SeriesGame, MatchNote, MatchResult, MatchSlot, OutcomeTag,
 import { TeamPanel } from '../match/TeamPanel';
 import { SpeedTierWidget } from '../match/SpeedTierWidget';
 import { SeriesNotesPanel } from './SeriesNotesPanel';
-import { TrSub, TR_OUTCOME_ORDER, TR_OUTCOME_TONE, HDR_INPUT_UNDERLINE } from '../_components/ui/tr-ui';
+import { TrPickChip, TrSub, TR_OUTCOME_ORDER, TR_OUTCOME_TONE, TR_RESULT_TONE, HDR_INPUT_UNDERLINE } from '../_components/ui/tr-ui';
 
 interface Props {
   series: Series;
@@ -194,7 +194,7 @@ export function SeriesWorkspace({ series: initialSeries, sessionId, regulationId
           <span className={cn('font-mono text-24 font-bold tabular-nums leading-none', losses > wins ? 'text-bad' : losses < wins ? 'text-ok' : 'text-txt')}>{losses}</span>
         </span>
         {!isCompleted ? (
-          <ToolHeaderButton tone="primary" icon="check" label={t('buttons.finish')} onClick={handleFinishSeries} />
+          <ToolHeaderButton variant="primary" icon="check" label={t('buttons.finish')} onClick={handleFinishSeries} />
         ) : (
           <span className="inline-flex items-center gap-1 text-12 text-ok">
             <Icon name="check" size={13} /> {t('indicators.saved')}
@@ -211,29 +211,26 @@ export function SeriesWorkspace({ series: initialSeries, sessionId, regulationId
             const active = activeGame === n;
             const done = !!game?.completedAt;
             return (
-              <button
+              <GameTab
                 key={n}
-                type="button"
-                onClick={() => unlocked && setActiveGame(n)}
-                disabled={!unlocked}
-                className={cn('cut-tag cut-tag-edge [--cut-tag:6px] ', 'inline-flex flex-none items-center gap-[0.375rem] border border-solid px-[0.625rem] py-[0.4375rem] font-mono text-10 font-semibold uppercase leading-none tracking-caps transition-[color,background,border-color]',
-                  active ? 'border-accent bg-accent text-accent-ink' : !unlocked ? 'cursor-not-allowed border-line bg-base text-txt-dim' : 'border-line bg-base text-txt-muted hover:text-txt',
-                )}
+                active={active}
+                unlocked={unlocked}
+                onClick={() => setActiveGame(n)}
               >
-                {!unlocked ? <Icon name="lock" size={11} /> : done ? <Icon name="check" size={11} className={active ? '' : 'text-ok'} /> : null}
+                {!unlocked ? <Icon name="lock" size={11} /> : done ? <Icon name="check" size={11} className="text-ok" /> : null}
                 {t('workspace.game', { n })}
                 {game?.result && (
-                  <span className={cn('font-mono text-10', active ? '' : game.result === 'win' ? 'text-ok' : game.result === 'loss' ? 'text-bad' : 'text-warn')}>
+                  <span className={game.result === 'win' ? 'text-ok' : game.result === 'loss' ? 'text-bad' : 'text-warn'}>
                     {t(`result.${game.result}Short`)}
                   </span>
                 )}
-              </button>
+              </GameTab>
             );
           })}
           {currentGame && !currentGame.completedAt && series.seriesResult === undefined && (
-            <button type="button" onClick={() => handleFinishGame(activeGame)} className="ml-auto inline-flex flex-none items-center gap-1 border border-solid border-line-2 bg-base px-[0.625rem] py-[0.375rem] font-mono text-10 uppercase tracking-display text-txt-muted transition-colors hover:text-txt">
-              <Icon name="check" size={11} /> {t('workspace.endGame', { n: activeGame })}
-            </button>
+            <Button size="sm" voice="quiet" icon="check" onClick={() => handleFinishGame(activeGame)} className="ml-auto flex-none">
+              {t('workspace.endGame', { n: activeGame })}
+            </Button>
           )}
         </div>
       </DkSub>
@@ -247,7 +244,7 @@ export function SeriesWorkspace({ series: initialSeries, sessionId, regulationId
               {activeGame > 1 && <PreviousGameRecap games={series.games} upToGame={activeGame} side="my" />}
             </div>
 
-            <div className="min-w-0 max-[1100px]:order-3 max-[1100px]:col-span-full min-[1100px]:h-[70vh]">
+            <div className="min-w-0 max-[1100px]:order-3 max-[1100px]:col-span-full min-[1100px]:h-[calc(var(--tool-vh,100dvh)*0.7)]">
               <SeriesNotesPanel
                 games={series.games}
                 seriesNotes={series.notes}
@@ -266,16 +263,20 @@ export function SeriesWorkspace({ series: initialSeries, sessionId, regulationId
                 <TrSub>{t('workspace.game', { n: activeGame })}</TrSub>
                 <div className="flex gap-2">
                   {(['win', 'loss', 'draw'] as MatchResult[]).map((r) => (
-                    <GameResultButton key={r} result={r} active={currentGame.result === r} onClick={() => handleGameResult(activeGame, r)} label={t(`result.${r}Short`)} />
+                    <TrPickChip key={r} selected={currentGame.result === r} tone={TR_RESULT_TONE[r]} onClick={() => handleGameResult(activeGame, r)} className="flex-1 justify-center">
+                      {t(`result.${r}Short`)}
+                    </TrPickChip>
                   ))}
                 </div>
               </div>
 
               <div className="border border-solid border-line bg-panel px-[0.875rem] py-[0.75rem]">
                 <TrSub>{t('outcomeTag.label')}</TrSub>
-                <div className="mb-3 flex flex-wrap gap-[0.3125rem]">
+                <div className="mb-3 flex flex-wrap gap-1.5">
                   {TR_OUTCOME_ORDER.map((tag) => (
-                    <OutcomeButton key={tag} tag={tag} active={currentGame.outcomeTag === tag} onClick={() => handleGameOutcomeTag(activeGame, tag)} label={t(`outcomeTag.${tag}`)} />
+                    <TrPickChip key={tag} selected={currentGame.outcomeTag === tag} tone={TR_OUTCOME_TONE[tag]} onClick={() => handleGameOutcomeTag(activeGame, tag)}>
+                      {t(`outcomeTag.${tag}`)}
+                    </TrPickChip>
                   ))}
                 </div>
                 <div className="flex items-center justify-between">
@@ -302,31 +303,19 @@ export function SeriesWorkspace({ series: initialSeries, sessionId, regulationId
   );
 }
 
-function GameResultButton({ result, active, onClick, label }: { result: MatchResult; active: boolean; onClick: () => void; label: string }) {
-  const tone = result === 'win' ? 'var(--ok)' : result === 'loss' ? 'var(--bad)' : 'var(--warn)';
+/** One game of the series. A locked game is not a control yet: a still chip, dimmed. */
+function GameTab({ active, unlocked, onClick, children }: { active: boolean; unlocked: boolean; onClick: () => void; children: ReactNode }) {
+  if (!unlocked) {
+    return (
+      <span className="inline-flex flex-none opacity-disabled">
+        <Chip>{children}</Chip>
+      </span>
+    );
+  }
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      style={active ? cssVars({ background: tone, borderColor: tone }) : undefined}
-      className={cn('flex-1 border border-solid py-[0.375rem] font-mono text-12 font-bold uppercase leading-none transition-all', active ? 'text-white' : 'border-line-2 bg-base text-txt-muted hover:text-txt')}
-    >
-      {label}
-    </button>
-  );
-}
-
-function OutcomeButton({ tag, active, onClick, label }: { tag: OutcomeTag; active: boolean; onClick: () => void; label: string }) {
-  const tone = TR_OUTCOME_TONE[tag];
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      style={active ? cssVars({ color: tone, borderColor: `color-mix(in srgb, ${tone} 55%, transparent)`, background: `color-mix(in srgb, ${tone} 11%, transparent)` }) : undefined}
-      className={cn('border border-solid px-[0.5625rem] py-[0.375rem] font-mono text-10 font-semibold uppercase leading-none tracking-display transition-colors', !active && 'border-line-2 text-txt-dim hover:text-txt')}
-    >
-      {label}
-    </button>
+    <Chip selected={active} onClick={onClick} className="flex-none">
+      {children}
+    </Chip>
   );
 }
 
@@ -345,7 +334,7 @@ function PreviousGameRecap({ games, upToGame, side }: { games: SeriesGame[]; upT
         const resTone = g.result === 'win' ? 'text-ok' : g.result === 'loss' ? 'text-bad' : 'text-warn';
         return (
           <div key={g.gameNumber} className="flex items-center gap-2">
-            <span className={cn('w-9 shrink-0 font-mono text-10 font-bold uppercase', resTone)}>
+            <span className={cn(CAPTION, 'w-9 shrink-0 font-bold', resTone)}>
               {g.result ? t(`result.${g.result}Short`) : '—'} {t('workspace.gameAbbr', { n: g.gameNumber })}
             </span>
             <div className="flex items-center gap-[2px]">

@@ -3,14 +3,14 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useVgcT } from "../../i18n";
 import { cn } from "@boffmedia/ui/cn";
-import { Icon, Input, type IconName } from "@boffmedia/ui"
+import { CAPTION, Chip, Icon, IconButton, Input, Panel, SearchInput, type IconName, type Tone } from "@boffmedia/ui"
 import { DkSprite } from "@boffmedia/ui/datakit";
 import { spriteUrl, handleSpriteError } from "../../tracker-core/types";
 import type { SpeedTierEntry } from "../../service";
 import { Modifiers, hasModifiers } from "../../speedCalc";
 import type { Comparison } from "../../speedCalc";
 
-/** Card panel matching the datakit surface (border-line · bg-panel · ◆ header). */
+/** Card panel for the speed tools: the kit Panel with this tool's header slots. */
 export function SpdPanel({
   title,
   icon,
@@ -25,14 +25,15 @@ export function SpdPanel({
   children: React.ReactNode;
 }) {
   return (
-    <section className="min-w-0 border border-solid border-line bg-panel">
-      <header className="flex items-center gap-[0.5rem] border-b border-solid border-line px-[0.875rem] py-[0.625rem]">
-        {icon && <Icon name={icon} size={14} className="flex-none text-accent" />}
-        <h3 className="m-0 font-display text-13 font-bold uppercase leading-none tracking-display">{title}</h3>
-        {aside && <span className="ml-auto flex items-center">{aside}</span>}
-      </header>
-      <div className={cn("p-[0.875rem]", bodyClassName)}>{children}</div>
-    </section>
+    <Panel
+      title={title}
+      media={icon ? <Icon name={icon} size={14} className="flex-none text-accent" /> : undefined}
+      aside={aside}
+      className="min-w-0"
+      bodyClassName={cn("p-4", bodyClassName)}
+    >
+      {children}
+    </Panel>
   );
 }
 
@@ -82,7 +83,7 @@ export function SpdInput({
           type="button"
           aria-label={t("clearInput")}
           onClick={onClear}
-          className="absolute right-1 top-1/2 grid -translate-y-1/2 place-items-center p-1 text-txt-dim transition-colors hover:text-txt"
+          className="focus-ring absolute right-1 top-1/2 grid size-6 -translate-y-1/2 place-items-center text-txt-dim transition-colors duration-fast ease-std hover:text-txt"
         >
           <Icon name="x" size={14} />
         </button>
@@ -130,23 +131,19 @@ export function SpdMonSearch({
 
   return (
     <div className="relative" ref={boxRef}>
-      <SpdInput
-        icon="search"
+      <SearchInput
+        size="sm"
         value={query}
         onChange={(v) => {
           setQuery(v);
           setOpen(true);
           if (!v) onClear();
         }}
-        onClear={() => {
-          setQuery("");
-          onClear();
-        }}
         placeholder={placeholder}
         className="w-full"
       />
       {open && results.length > 0 && (
-        <div className="absolute z-30 mt-1 w-full border border-solid border-line-2 bg-base shadow-xl">
+        <div className="absolute z-dropdown mt-1 w-full border border-solid border-line-2 bg-base shadow-xl">
           {loading ? (
             <div className="px-3 py-2 font-mono text-12 text-txt-dim">{t("loading")}</div>
           ) : (
@@ -154,12 +151,12 @@ export function SpdMonSearch({
               <button
                 key={p.name}
                 type="button"
-                onMouseDown={() => {
+                onClick={() => {
                   onSelect(p);
                   setQuery(p.name);
                   setOpen(false);
                 }}
-                className="flex w-full items-center gap-2 border-0 bg-transparent px-3 py-2 text-left transition-colors hover:bg-panel-2"
+                className="focus-inset flex w-full items-center gap-2 border-0 bg-transparent px-3 py-2 text-left transition-colors duration-fast ease-std hover:bg-panel-2"
               >
                 <DkSprite src={spriteUrl(p.name)} alt={p.name} size={24} onError={handleSpriteError} />
                 <span className="text-13 text-txt">{p.name}</span>
@@ -175,6 +172,30 @@ export function SpdMonSearch({
 
 const BOOST_STEPS = [-2, -1, 1, 2, 3] as const;
 
+/** One pressed-or-not modifier: a 32px Chip, its long name as tooltip and screen-reader text. */
+function ModChip({
+  selected,
+  tone,
+  title,
+  onClick,
+  children,
+}: {
+  selected: boolean;
+  tone?: Tone;
+  title: string;
+  onClick: () => void;
+  children: React.ReactNode;
+}) {
+  return (
+    <span title={title} className="inline-flex">
+      <Chip selected={selected} tone={tone} onClick={onClick}>
+        {children}
+        <span className="sr-only">{title}</span>
+      </Chip>
+    </span>
+  );
+}
+
 /** Speed modifier row: stat-stage steps + Tailwind/Scarf/Paralysis flags + clear. */
 export function SpdModifiers({ modifiers, onChange }: { modifiers: Modifiers; onChange: (m: Modifiers) => void }) {
   const t = useVgcT("speed.modifiers");
@@ -182,62 +203,38 @@ export function SpdModifiers({ modifiers, onChange }: { modifiers: Modifiers; on
   const toggleFlag = (key: "tailwind" | "scarf" | "paralysis") => onChange({ ...modifiers, [key]: !modifiers[key] });
   const active = hasModifiers(modifiers);
 
-  const flag = (key: "tailwind" | "scarf" | "paralysis", label: string, title: string, onCls: string) => (
-    <button
-      type="button"
-      onClick={() => toggleFlag(key)}
-      title={title}
-      className={cn(
-        "border border-solid px-[0.5625rem] py-[0.25rem] font-mono text-10 font-semibold uppercase leading-none tracking-display transition-[color,background,border-color]",
-        modifiers[key] ? onCls : "border-line-2 text-txt-muted hover:text-txt",
-      )}
-    >
+  const flag = (key: "tailwind" | "scarf" | "paralysis", label: string, title: string, tone?: Tone) => (
+    <ModChip selected={modifiers[key]} tone={tone} title={title} onClick={() => toggleFlag(key)}>
       {label}
-    </button>
+    </ModChip>
   );
 
   return (
-    <div className="flex flex-wrap items-center gap-2 border border-solid border-line bg-base-2 px-[0.625rem] py-[0.5rem]">
-      <span className="font-mono text-9 font-semibold uppercase leading-none tracking-caps-wide text-txt-dim">{t("title")}</span>
-      <div className="flex items-center gap-1">
-        {BOOST_STEPS.map((n) => {
-          const on = modifiers.boost === n;
-          const pos = n > 0;
-          return (
-            <button
-              key={n}
-              type="button"
-              onClick={() => toggleBoost(n)}
-              title={t("boostTitle", { n })}
-              className={cn(
-                "border border-solid px-[0.4375rem] py-[3px] font-mono text-10 font-bold leading-none transition-[color,background,border-color]",
-                on
-                  ? pos
-                    ? "border-ok/50 bg-ok/15 text-ok"
-                    : "border-bad/50 bg-bad/15 text-bad"
-                  : "border-transparent text-txt-muted hover:text-txt",
-              )}
-            >
-              {n > 0 ? `+${n}` : n}
-            </button>
-          );
-        })}
+    <div className="flex flex-wrap items-center gap-2 border border-solid border-line bg-base-2 px-2.5 py-2">
+      <span className={cn(CAPTION, "text-txt-dim")}>{t("title")}</span>
+      <div className="flex flex-wrap items-center gap-1">
+        {BOOST_STEPS.map((n) => (
+          <ModChip key={n} selected={modifiers.boost === n} tone={n > 0 ? "ok" : "bad"} title={t("boostTitle", { n })} onClick={() => toggleBoost(n)}>
+            {n > 0 ? `+${n}` : n}
+          </ModChip>
+        ))}
       </div>
-      <span className="hidden h-4 w-px bg-line-2 sm:block" />
-      <div className="flex items-center gap-1">
-        {flag("tailwind", t("tailwindShort"), t("tailwind"), "border-signal/50 bg-signal/15 text-signal")}
-        {flag("scarf", t("scarfShort"), t("scarf"), "border-accent-line bg-accent-soft text-accent-bright")}
-        {flag("paralysis", t("paralysisShort"), t("paralysis"), "border-warn/50 bg-warn/15 text-warn")}
+      <span aria-hidden="true" className="hidden h-4 w-px bg-line-2 sm:block" />
+      <div className="flex flex-wrap items-center gap-1">
+        {flag("tailwind", t("tailwindShort"), t("tailwind"), "info")}
+        {flag("scarf", t("scarfShort"), t("scarf"))}
+        {flag("paralysis", t("paralysisShort"), t("paralysis"), "warn")}
       </div>
       {active && (
-        <button
-          type="button"
+        <IconButton
+          name="x"
+          size="sm"
+          voice="quiet"
+          variant="ghost"
+          aria-label={t("clear")}
           onClick={() => onChange({ boost: 0, tailwind: false, scarf: false, paralysis: false })}
-          title={t("clear")}
-          className="ml-auto grid place-items-center p-1 text-txt-dim transition-colors hover:text-bad"
-        >
-          <Icon name="x" size={14} />
-        </button>
+          className="ml-auto hover:text-bad"
+        />
       )}
     </div>
   );

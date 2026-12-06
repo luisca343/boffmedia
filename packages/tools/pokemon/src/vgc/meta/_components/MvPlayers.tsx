@@ -2,8 +2,8 @@
 
 import { useCallback, useMemo, useState } from "react"
 import { useVgcT } from "../../i18n";
-import { Icon, Button, ToolSearch } from "@boffmedia/ui"
-import { DkTable, DkChip, DkTeam, DkCopy, DkEmpty, DkSkelList } from "@boffmedia/ui/datakit"
+import { Icon, Badge, Button, ToolSearch, CopyButton, Empty, SkeletonStack } from "@boffmedia/ui"
+import { DkTable, DkTeam } from "@boffmedia/ui/datakit"
 import { spriteUrl, handleSpriteError } from "../../tracker-core/types"
 import type { PlayerEntry, TeamSlot } from "../_lib/meta-types"
 import { MvTeamGrid } from "./MvTeams"
@@ -52,19 +52,22 @@ export function MvPlayers({ players, loading, teamCache, onFetchTeam }: MvPlayer
       <div className="flex flex-wrap items-center gap-3">
         <ToolSearch size="sm" value={q} onChange={setQ} placeholder={t("standings.search")} className="min-w-[min(17.5rem,100%)]" />
         <span className="flex-1" />
-        <DkChip icon="users">{t("standings.count", { count: rows.length })}</DkChip>
+        <Badge tone="neutral">
+          <Icon name="users" size={12} />
+          {t("standings.count", { count: rows.length })}
+        </Badge>
       </div>
 
       {loading ? (
-        <DkSkelList rows={10} h={48} />
+        <SkeletonStack rows={10} h={48} />
       ) : rows.length === 0 ? (
-        <DkEmpty icon="search" title={t("sidebar.noResults")} lead={t("empty.noPlayer", { q })}>
+        <Empty size="panel" icon="search" title={t("sidebar.noResults")} description={t("empty.noPlayer", { q })}>
           <Button size="sm" onClick={() => setQ("")}>{t("empty.clear")}</Button>
-        </DkEmpty>
+        </Empty>
       ) : (
         <DkTable
           minWidth="640px"
-          ariaLabel={t("aria.standings")}
+          aria-label={t("aria.standings")}
           columns={[
             { key: "n", label: t("standings.col.rank"), w: 52 },
             { key: "player", label: t("standings.col.player") },
@@ -117,16 +120,17 @@ function PlayerRows({
   loadingLabel: string
   emptyLabel: string
 }) {
+  const t = useVgcT("meta")
   return (
     <>
-      <tr className="is-click" onClick={onToggle}>
+      <tr>
         <td className="mono text-txt-dim">{player.placing != null && player.placing > 0 ? player.placing : "-"}</td>
         <td>
-          <button type="button" aria-expanded={expanded} onClick={(e) => { e.stopPropagation(); onToggle() }} className="focus-ring inline-flex cursor-pointer items-center gap-[0.5625rem] border-0 bg-transparent p-0 text-left font-body text-12 font-semibold text-inherit">
+          <button type="button" aria-expanded={expanded} aria-label={t("a11y.expandPlayer", { name: player.name })} onClick={onToggle} className="focus-ring inline-flex min-h-6 cursor-pointer items-center gap-[0.5625rem] border-0 bg-transparent p-0 text-left font-body text-12 font-semibold text-inherit">
             <Icon
               name="chevron"
               size={13}
-              className="text-txt-dim transition-transform"
+              className="text-txt-dim transition-transform duration-fast ease-std"
               style={{ transform: expanded ? "rotate(180deg)" : "rotate(-90deg)" }}
             />
             {player.name}
@@ -148,7 +152,7 @@ function PlayerRows({
             ) : player.team.length > 0 ? (
               <>
                 <div className="mb-[0.625rem] flex justify-end">
-                  <DkCopy text={player.rawText} label={copyLabel} copiedLabel={copiedLabel} />
+                  <CopyButton text={player.rawText} label={copyLabel} copiedLabel={copiedLabel} />
                 </div>
                 <MvTeamGrid team={player.team} />
               </>

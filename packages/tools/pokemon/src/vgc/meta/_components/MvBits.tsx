@@ -1,4 +1,5 @@
 import { cn } from "@boffmedia/ui/cn"
+import { CAPTION } from "@boffmedia/ui"
 import { useVgcT } from "../../i18n"
 import { STAT_META, STAT_ORDER, NATURE_CHANGES } from "../_lib/meta-types"
 
@@ -78,11 +79,11 @@ export function MvCard({
     <section className={cn("h-full min-w-0 border border-solid border-line bg-panel", wide && "mt-3")}>
       <header className="flex items-baseline gap-[0.625rem] border-b border-solid border-line px-[0.875rem] py-[0.625rem]">
         <h3 className="m-0 font-display text-13 font-bold uppercase leading-none tracking-display">
-          <span className="align-[2px] text-9 text-accent">◆ </span>
+          <span className="align-[2px] text-10 text-accent">◆ </span>
           {title}
         </h3>
         {aside && (
-          <span className="ml-auto font-mono text-10 font-medium uppercase leading-none tracking-caps text-txt-dim">
+          <span className={cn(CAPTION, "ml-auto font-medium tracking-caps text-txt-dim")}>
             {aside}
           </span>
         )}

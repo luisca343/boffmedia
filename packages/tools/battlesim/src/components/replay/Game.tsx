@@ -70,7 +70,7 @@ function ReplayLoader({ onReplayLoad }: { onReplayLoad: (data: ReplayData) => vo
             spellCheck={false}
             className="min-h-[13.75rem] font-mono text-13 leading-[1.5]"
           />
-          {error && <Banner tone="error">{error}</Banner>}
+          {error && <Banner tone="bad">{error}</Banner>}
           <Button variant="pri" icon="upload" className="w-full" disabled={!replayText.trim()} onClick={handleLoadReplay}>
             {t('replays.loader.load')}
           </Button>

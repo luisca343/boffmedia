@@ -5,12 +5,9 @@ import { useVgcT } from "../../i18n";
 import {
   DkApp,
   DkBody,
-  DkEmpty,
-  DkSeg,
-  DkSkelList,
-  DkStat,
 } from "@boffmedia/ui/datakit"
-import { Button, Icon, ToolSearch, ToolActions, ToolHeader, ToolHeaderButton } from "@boffmedia/ui"
+import { Button, CAPTION_11, Icon, ToolSearch, ToolActions, ToolHeader, ToolHeaderButton, Empty, Seg, SkeletonStack, StatChip } from "@boffmedia/ui"
+import { cn } from "@boffmedia/ui/cn"
 import { useToolActionLabels } from "../../../tool-action-labels"
 import { useSessions, useBuilderPresets } from "../../tracker-core/hooks/useVgcDb"
 import type { Session } from "../../tracker-core/types"
@@ -95,7 +92,7 @@ export function TrackerHomeView() {
               onExport={() => setShowExportImport(true)}
             />
             <ToolHeaderButton
-              tone="primary"
+              variant="primary"
               icon="plus"
               label={t("buttons.newSession")}
               iconOnlyBelow="sm"
@@ -109,17 +106,17 @@ export function TrackerHomeView() {
       <DkBody>
         <div className="grid gap-4">
           <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
-            <DkStat value={career.sessions} label={t("career.sessions")} />
-            <DkStat value={`${career.wins}–${career.losses}`} label={t("career.record")} />
-            <DkStat value={`${career.winRate}%`} label={t("career.winRate")} tone={career.winRate >= 50 ? "pos" : "neg"} />
-            <DkStat value={career.bestElo} label={t("career.bestElo")} tone="accent" />
+            <StatChip size="md" value={career.sessions} label={t("career.sessions")} />
+            <StatChip size="md" value={`${career.wins}–${career.losses}`} label={t("career.record")} />
+            <StatChip size="md" value={`${career.winRate}%`} label={t("career.winRate")} tone={career.winRate >= 50 ? "ok" : "bad"} />
+            <StatChip size="md" value={career.bestElo} label={t("career.bestElo")} tone="accent" />
           </div>
 
           <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-            <DkSeg
+            <Seg
               value={filter}
               onChange={(v) => setFilter(v as Filter)}
-              ariaLabel={t("filters.sessionType")}
+              aria-label={t("filters.sessionType")}
               options={[
                 { value: "all", label: t("filters.all"), count: counts.all },
                 { value: "ladder", label: t("filters.ladder"), count: counts.ladder },
@@ -130,15 +127,16 @@ export function TrackerHomeView() {
           </div>
 
           {loading ? (
-            <DkSkelList rows={6} h={62} gap={7} />
+            <SkeletonStack rows={6} h={62} gap={7} />
           ) : (
             <>
               <div className="grid gap-[0.4375rem]">
                 {active.length === 0 ? (
-                  <DkEmpty
+                  <Empty
+                    size="panel"
                     icon="sword"
                     title={t("empty.noSessions")}
-                    lead={q ? t("empty.noMatch", { q }) : t("empty.noSessionsHint")}
+                    description={q ? t("empty.noMatch", { q }) : t("empty.noSessionsHint")}
                   >
                     {(q || filter !== "all") && (
                       <Button
@@ -151,7 +149,7 @@ export function TrackerHomeView() {
                         {t("filters.clear")}
                       </Button>
                     )}
-                  </DkEmpty>
+                  </Empty>
                 ) : (
                   active.map((s) => (
                     <TrSessionRow
@@ -173,7 +171,7 @@ export function TrackerHomeView() {
                     type="button"
                     onClick={() => setShowArchived((v) => !v)}
                     aria-expanded={showArchived}
-                    className="inline-flex items-center gap-[0.4375rem] justify-self-start border-0 bg-transparent py-[0.375rem] font-mono text-11 font-semibold uppercase leading-none tracking-caps text-txt-dim transition-colors hover:text-txt"
+                    className={cn(CAPTION_11, "inline-flex h-control-sm items-center gap-2 justify-self-start border-0 bg-transparent text-txt-dim transition-colors duration-fast ease-std hover:text-txt focus-ring")}
                   >
                     <Icon name="chevron" size={13} style={{ transform: showArchived ? "none" : "rotate(-90deg)" }} />
                     {showArchived ? t("archive.hideArchived") : t("archive.showArchived", { count: archived.length })}

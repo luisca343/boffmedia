@@ -3,7 +3,8 @@
 import { useState } from "react"
 import { useSession } from "next-auth/react"
 import { useTranslations } from "next-intl"
-import { Button, Field, Input, Modal, toast } from "@boffmedia/ui"
+import { Button, CAPTION_11, Field, Input, Modal, toast } from "@boffmedia/ui"
+import { cn } from "@/lib/utils"
 import {
   TournamentsService,
   type TournamentDetailApi,
@@ -146,7 +147,7 @@ function TeamRegisterModal({
           </Field>
         </div>
         <div className="grid gap-1.5">
-          <span className="font-mono text-11 uppercase tracking-caps text-txt-dim">
+          <span className={cn(CAPTION_11, "text-txt-dim")}>
             {t("teamMembersLabel")}
           </span>
           {members.map((m, i) => (
@@ -165,7 +166,7 @@ function TeamRegisterModal({
                   // The glyph is the only content, so a screen reader announces
                   // "button" with nothing to distinguish one row from another.
                   aria-label={t("teamRemoveMember", { n: i + 1 })}
-                  className="px-1 text-txt-dim transition-colors hover:text-bad"
+                  className="focus-ring inline-flex min-h-6 min-w-6 items-center justify-center px-1 text-txt-dim transition-colors hover:text-bad"
                 >
                   ✕
                 </button>
@@ -175,7 +176,7 @@ function TeamRegisterModal({
           <button
             type="button"
             onClick={() => setMembers((cur) => [...cur, ""])}
-            className="justify-self-start font-mono text-11 text-accent transition-opacity hover:opacity-70"
+            className="focus-ring inline-flex min-h-6 items-center justify-self-start font-mono text-11 text-accent transition-opacity hover:opacity-70"
           >
             {t("teamAddMember")}
           </button>

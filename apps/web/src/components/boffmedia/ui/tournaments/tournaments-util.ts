@@ -57,3 +57,8 @@ export interface TnMatch {
   bracket?: string
   reset?: boolean
 }
+
+/** Match status string -> a DkLive status. Anything unknown is closed (neutral), never live. */
+export function tnMatchLive(status: string | null | undefined): "playing" | "pending" | "soon" | "final" {
+  return status === "playing" || status === "pending" || status === "soon" ? status : "final"
+}

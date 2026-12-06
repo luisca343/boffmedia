@@ -58,6 +58,11 @@ export function MewgenicsChapter() {
         id="mewpapel"
         kicker="Mewgenics"
         title="Papel y fichas"
+        statesSize="md"
+        states={[
+          { state: "interactive", children: <CxCard cat="items" rec={ITEM} view="grid" onOpen={() => {}} /> },
+          { state: "selected", children: <CxCard cat="items" rec={ITEM} view="grid" active onOpen={() => {}} /> },
+        ]}
         lead={
           <>
             El Codex viste un lenguaje propio de <strong>papel y tinta</strong>: fichas de papel hueso con contorno entintado y radios irregulares (<code>--wob-*</code>), cinta adhesiva en los paneles, rotaciones alternas de pegatina y enlaces con subrayado ondulado. El rojo rotulador marca conteos, números y estados activos; el hue del dato sigue tiñendo teselas y pegatinas.
@@ -97,6 +102,7 @@ export function MewgenicsChapter() {
         id="mewprimitivas"
         kicker="Mewgenics"
         title="Búsqueda · datos · filtros"
+        states={{ none: "compuesto", see: "chips" }}
         lead={
           <>
             Las tres primitivas genéricas del kit adoptan la piel de papel dentro del ámbito del Codex: <code>&lt;SearchInput&gt;</code>, <code>&lt;ChipGroup&gt;</code> y <code>&lt;DataList&gt;</code>. <em>(La reskin de papel de las primitivas queda aplazada — aquí se muestran en su piel Señal.)</em>
@@ -123,7 +129,7 @@ export function MewgenicsChapter() {
             </MewPanel>
           </div>
         </Sample>
-        <Sample title="ChipGroup" code="<ChipGroup label value onChange options multi />" col note="Radio (una opción) o <code>multi</code> (varias); cada opción admite <code>count</code> y <code>color</code>.">
+        <Sample title="ChipGroup" code="<ChipGroup label value onChange options multi />" col note={<>Radio (una opción) o <code>multi</code> (varias); cada opción admite <code>count</code> y <code>color</code>.</>}>
           <div className="grid w-full max-w-[28.75rem] gap-3.5">
             <ChipGroup label="Tipo" value={kind} onChange={(v) => setKind(v as string)} options={[{ value: "weapon", label: "Arma", count: 258 }, { value: "head", label: "Cabeza", count: 210 }, { value: "face", label: "Cara", count: 199 }, { value: "neck", label: "Cuello", count: 191 }]} />
             <ChipGroup
@@ -146,6 +152,7 @@ export function MewgenicsChapter() {
         id="mewatoms"
         kicker="Mewgenics"
         title="Tesela y rareza"
+        states={{ none: "solo-lectura" }}
         lead={<>Sin arte del juego, cada entidad se identifica con una <strong>tesela-globo</strong> de papel teñido por su hue, monograma en tipografía de rotulador y el glifo de su categoría. Rareza, facción y tipo son pegatinas con contorno entintado del mismo hue.</>}
       >
         <Sample title="MewTile" code="<MewTile cat rec size />" note="Radio orgánico y degradado de papel. El monograma toma las iniciales del nombre.">
@@ -168,7 +175,7 @@ export function MewgenicsChapter() {
           <MewKind kind="weapon" />
           <MewKind kind="trinket" />
         </Sample>
-        <Sample title="Texto con tokens" code="<MewText> · [img:x] · {ph}" col note="Tokens <code>[img:...]</code> como píldoras rojas de rotulador, saltos de línea y marcadores de acumulación.">
+        <Sample title="Texto con tokens" code="<MewText> · [img:x] · {ph}" col note={<>Tokens <code>[img:...]</code> como píldoras rojas de rotulador, saltos de línea y marcadores de acumulación.</>}>
           <div className="w-full max-w-[30rem] pt-3">
             <MewPanel title="Descripción" icon="book">
               <MewText>{TEXT}</MewText>
@@ -181,6 +188,7 @@ export function MewgenicsChapter() {
         id="meweffects"
         kicker="Mewgenics"
         title="Efectos y estadísticas"
+        states={{ none: "solo-lectura" }}
         lead={<>El renderizador genérico <code>&lt;MewEffects&gt;</code> convierte cualquier mapa de pasivas en filas legibles. <code>&lt;MewStats&gt;</code> dibuja las estadísticas felinas como barras de cera con contorno entintado y línea base en 5.</>}
       >
         <Sample title="MewEffects" code="<MewEffects map onNav />" col note="Valores: número (+N en rojo), id de entidad, lista o subobjeto.">
@@ -207,6 +215,9 @@ export function MewgenicsChapter() {
         id="mewpopover"
         kicker="Mewgenics"
         title="Ficha al vuelo"
+        states={[
+          { state: "interactive", children: <MewHoverCard cat="keywords" rec={KEYWORD}><MewRefLink icon="flame">{KEYWORD.name}</MewRefLink></MewHoverCard> },
+        ]}
         lead={<>Toda referencia a una <strong>habilidad, pasiva o estado</strong> — y también a <strong>objetos y conjuntos</strong> — despliega una ficha-resumen de papel al pasar el cursor. <code>&lt;MewHoverCard&gt;</code> se posiciona bajo la referencia y compone coste, alcance, daño y efectos según la categoría.</>}
       >
         <Sample title="MewHoverCard · sobre una referencia" code="<MewHoverCard cat rec><MewRef/></MewHoverCard>" note="Pasa el cursor por encima de cada píldora para ver su ficha. La aparición se retrasa ~90&nbsp;ms.">
@@ -235,7 +246,7 @@ export function MewgenicsChapter() {
             </div>
           </div>
         </Sample>
-        <Sample title="Objeto y conjunto · al vuelo" code={`<MewHoverCard cat="items"|"sets" />`} note="Los objetos resumen tipo, rareza, escudo y pasivas; los <strong>conjuntos</strong> derivan sus piezas de los objetos con el mismo <code>set</code>.">
+        <Sample title="Objeto y conjunto · al vuelo" code={`<MewHoverCard cat="items"|"sets" />`} note={<>Los objetos resumen tipo, rareza, escudo y pasivas; los <strong>conjuntos</strong> derivan sus piezas de los objetos con el mismo <code>set</code>.</>}>
           <div className="flex flex-wrap gap-1.5">
             <MewHoverCard cat="items" rec={ITEM_D}>
               <MewRefLink icon="sword">{ITEM_D.name}</MewRefLink>

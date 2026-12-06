@@ -278,7 +278,7 @@ export function SpecSettingsModal({
                 importing a spec that already had one, leaving the boxes below
                 editable and inert. */}
             <Toggle
-              on={spec.scan.prefilter.enabled}
+              checked={spec.scan.prefilter.enabled}
               onChange={(on) => patchScan({ prefilter: { ...spec.scan.prefilter, enabled: on } })}
               label={t(spec.scan.prefilter.enabled ? "spec.prefilter.on" : "spec.prefilter.off")}
               className="shrink-0"
@@ -364,7 +364,7 @@ export function SpecSettingsModal({
             placeholder={t("spec.io.placeholder")}
             className="font-mono !text-11"
           />
-          {importError ? <Banner tone="error">{importError}</Banner> : null}
+          {importError ? <Banner tone="bad">{importError}</Banner> : null}
           {importDropped.length ? (
             <Banner tone="warn">
               {t("spec.io.dropped", { n: importDropped.length })}

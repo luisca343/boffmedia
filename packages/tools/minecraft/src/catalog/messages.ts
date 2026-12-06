@@ -11,6 +11,9 @@ export const messages = {
   "es": {
     "tools": {
       "seedFinder": {
+        "a11y": {
+          "removeConstraint": "Quitar condición"
+        },
         "appName": "Buscador de Semillas",
         "appTagline": "Minecraft · mundos generados",
         "appCategory": "Generación",
@@ -233,6 +236,10 @@ export const messages = {
             "toleranceHint": "Cuánto puede alejarse del punto.",
             "offLattice": "Este sitio no puede caer justo sobre una muestra: se mide en la celda más cercana, hasta {n} bloques del punto que se indica. Las bandas en diagonal, las búsquedas sin dirección y el margen alrededor de un punto fijo siempre lo hacen.",
             "fineHint": "más lento, más preciso",
+            "bandMin": "Mínimo",
+            "bandIdeal": "Ideal",
+            "bandIdealMax": "Ideal máximo",
+            "bandMax": "Máximo",
             "noBiomes": "Ninguno elegido todavía.",
             "preset": "Plantilla",
             "locationName": "Nombre del lugar",
@@ -362,6 +369,9 @@ export const messages = {
         }
       },
       "schematicCompat": {
+        "a11y": {
+          "blockPreview": "Vista previa de {block}"
+        },
         "appName": "Schematic Compat",
         "appTagline": "Minecraft · Hytale",
         "appCategory": "Conversión",
@@ -678,6 +688,9 @@ export const messages = {
   "en": {
     "tools": {
       "seedFinder": {
+        "a11y": {
+          "removeConstraint": "Remove condition"
+        },
         "appName": "Seed Finder",
         "appTagline": "Minecraft · world generation",
         "appCategory": "Generation",
@@ -900,6 +913,10 @@ export const messages = {
             "toleranceHint": "How far from the point it may sit.",
             "offLattice": "This site cannot land exactly on a sample: it is measured at the nearest cell, up to {n} blocks from the point shown. Diagonal bands, searches with no direction, and the margin around a pinned point always are.",
             "fineHint": "slower, more precise",
+            "bandMin": "Minimum",
+            "bandIdeal": "Ideal",
+            "bandIdealMax": "Ideal maximum",
+            "bandMax": "Maximum",
             "noBiomes": "None chosen yet.",
             "preset": "Preset",
             "locationName": "Location name",
@@ -1029,6 +1046,9 @@ export const messages = {
         }
       },
       "schematicCompat": {
+        "a11y": {
+          "blockPreview": "Preview of {block}"
+        },
         "appName": "Schematic Compat",
         "appTagline": "Minecraft · Hytale",
         "appCategory": "Conversion",

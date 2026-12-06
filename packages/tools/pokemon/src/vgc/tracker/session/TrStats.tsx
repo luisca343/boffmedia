@@ -3,13 +3,13 @@
 import { useMemo, useState } from "react"
 import { useVgcT } from "../../i18n";
 import { cn } from "@boffmedia/ui/cn"
-import { DkStat, DkSeg, DkSplit, DkTrend, DkHeat } from "@boffmedia/ui/datakit"
+import { DkSplit, DkTrend, DkHeat } from "@boffmedia/ui/datakit"
 import { useSessionStats } from "../../tracker-core/hooks/useSessionStats"
 import { useComparisonElo } from "../../tracker-core/hooks/useComparisonElo"
 import { useRegulationMeta } from "../../tracker-core/hooks/useRegulationMeta"
 import type { PokemonUsage, LeadPairStats } from "../../tracker-core/utils/sessionStats"
 import type { Session } from "../../tracker-core/types"
-import { Spinner } from "@boffmedia/ui"
+import { Button, Chip, LoadingState, StatChip, Seg } from "@boffmedia/ui"
 import { TrPanel, TrSprite, TrSub, TrNone } from "../_components/ui/tr-ui"
 
 type TableTab = "myTeam" | "preview" | "leads" | "backs"
@@ -20,6 +20,7 @@ const SERIES_COLORS = ["var(--info)", "var(--ok)", "var(--warn)", "var(--bad)"]
 
 export function TrStats({ sessionId, session, sessions }: { sessionId: string; session?: Session; sessions: Session[] }) {
   const t = useVgcT("tracker.sessionStats")
+  const tTr = useVgcT("tracker")
   const startElo = session?.startElo
   const { stats, loading } = useSessionStats(sessionId, startElo)
   const [tab, setTab] = useState<TableTab>("myTeam")
@@ -40,32 +41,29 @@ export function TrStats({ sessionId, session, sessions }: { sessionId: string; s
   }
 
   if (loading) {
-    return (
-      <div className="grid place-items-center py-16">
-        <Spinner />
-      </div>
-    )
+    return <LoadingState size="panel" title={tTr("states.loading")} titleAs="p" />
   }
 
   return (
     <div className="grid gap-3">
       <div className="grid grid-cols-[repeat(auto-fit,minmax(7.5rem,1fr))] gap-2">
-        <DkStat value={played} label={t("kpi.played")} />
-        <DkStat value={wr} label={t("kpi.winRate")} tone={r.winRate === null ? "neutral" : r.winRate >= 0.5 ? "pos" : "neg"} />
-        <DkStat
+        <StatChip size="md" value={played} label={t("kpi.played")} />
+        <StatChip size="md" value={wr} label={t("kpi.winRate")} tone={r.winRate === null ? "neutral" : r.winRate >= 0.5 ? "ok" : "bad"} />
+        <StatChip
+          size="md"
           value={e.current ?? "—"}
           label={t("kpi.eloNow")}
-          tone={e.current == null || startElo == null ? "neutral" : e.current >= startElo ? "pos" : "neg"}
+          tone={e.current == null || startElo == null ? "neutral" : e.current >= startElo ? "ok" : "bad"}
         />
-        <DkStat value={streakLabel(r.streak)} label={t("kpi.streak")} tone={r.streak?.type === "win" ? "pos" : r.streak ? "neg" : "neutral"} small />
-        <DkStat value={streakLabel(r.bestStreak)} label={t("kpi.bestStreak")} tone="accent" small />
-        <DkStat value={e.best ?? "—"} label={t("kpi.eloBest")} tone="pos" small />
-        <DkStat value={e.worst ?? "—"} label={t("kpi.eloWorst")} tone="neg" small />
-        <DkStat
+        <StatChip value={streakLabel(r.streak)} label={t("kpi.streak")} tone={r.streak?.type === "win" ? "ok" : r.streak ? "bad" : "neutral"} size="md" />
+        <StatChip value={streakLabel(r.bestStreak)} label={t("kpi.bestStreak")} tone="accent" size="md" />
+        <StatChip value={e.best ?? "—"} label={t("kpi.eloBest")} tone="ok" size="md" />
+        <StatChip value={e.worst ?? "—"} label={t("kpi.eloWorst")} tone="bad" size="md" />
+        <StatChip
           value={fmtDelta(e.avgDeltaPerMatch)}
           label={t("kpi.avgDelta")}
-          tone={e.avgDeltaPerMatch == null ? "neutral" : e.avgDeltaPerMatch >= 0 ? "pos" : "neg"}
-          small
+          tone={e.avgDeltaPerMatch == null ? "neutral" : e.avgDeltaPerMatch >= 0 ? "ok" : "bad"}
+          size="md"
         />
       </div>
 
@@ -89,11 +87,11 @@ export function TrStats({ sessionId, session, sessions }: { sessionId: string; s
         title={t("table.title")}
         icon="chart"
         right={
-          <DkSeg
+          <Seg
             size="sm"
             value={tab}
             onChange={(v) => setTab(v as TableTab)}
-            ariaLabel={t("table.title")}
+            aria-label={t("table.title")}
             options={[
               { value: "myTeam", label: t("table.tabs.myTeam") },
               { value: "preview", label: t("table.tabs.preview") },
@@ -302,13 +300,9 @@ function ComparisonPanel({ sessionId, session, sessions }: { sessionId: string; 
       icon="trending"
       right={
         selected.length > 0 ? (
-          <button
-            type="button"
-            onClick={() => setSelected([])}
-            className="font-mono text-10 font-semibold uppercase tracking-display text-txt-muted transition-colors hover:text-accent"
-          >
+          <Button size="sm" voice="quiet" variant="ghost" onClick={() => setSelected([])}>
             {t("comparison.clearAll")}
-          </button>
+          </Button>
         ) : undefined
       }
     >
@@ -337,26 +331,17 @@ function LegendChip({
   onClick?: () => void
 }) {
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      disabled={locked}
-      aria-pressed={active}
-      className={cn(
-        "inline-flex items-center gap-[0.375rem] border border-solid px-[0.5625rem] py-[0.3125rem] font-body text-12 leading-none transition-[color,border-color,background]",
-        active ? "border-line-2 bg-panel-2 text-txt" : "border-line bg-base text-txt-muted hover:border-line-2 hover:text-txt",
-        locked ? "cursor-default" : "cursor-pointer",
-      )}
-    >
-      <span className="h-[0.5625rem] w-[0.5625rem] flex-none" style={{ background: active ? color : "transparent", border: `1.5px solid ${color}` }} />
-      <span className="max-w-[7.5rem] truncate">{label}</span>
-    </button>
+    <Chip selected={active} onClick={locked ? undefined : onClick}>
+      <span className="size-2 flex-none" style={{ background: active ? color : "transparent", border: `1.5px solid ${color}` }} />
+      <span className="max-w-[7.5rem] truncate normal-case">{label}</span>
+    </Chip>
   )
 }
 
 // ─── regulation meta (opponent usage across the whole regulation) ─────────────
 function RegulationMetaPanel({ session }: { session: Session }) {
   const t = useVgcT("tracker.sessionStats")
+  const tTr = useVgcT("tracker")
   const { meta, loading } = useRegulationMeta(session.regulationId, session.limitlessTournamentId)
   const [tab, setTab] = useState<UsageTab>("preview")
 
@@ -369,11 +354,11 @@ function RegulationMetaPanel({ session }: { session: Session }) {
       right={
         <>
           {meta && <span className="font-mono text-11 text-txt-dim">{t("regulationMeta.matchCount", { n: meta.totalMatches })}</span>}
-          <DkSeg
+          <Seg
             size="sm"
             value={tab}
             onChange={(v) => setTab(v as UsageTab)}
-            ariaLabel={t("regulationMeta.title")}
+            aria-label={t("regulationMeta.title")}
             options={[
               { value: "preview", label: t("table.tabs.preview") },
               { value: "leads", label: t("table.tabs.leads") },
@@ -384,9 +369,7 @@ function RegulationMetaPanel({ session }: { session: Session }) {
       }
     >
       {loading ? (
-        <div className="grid place-items-center py-6">
-          <Spinner />
-        </div>
+        <LoadingState size="inline" title={tTr("states.loading")} titleAs="p" />
       ) : !meta ? (
         <TrNone>{t("regulationMeta.noData")}</TrNone>
       ) : (

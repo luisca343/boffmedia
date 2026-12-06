@@ -100,7 +100,7 @@ export function SorteosView() {
           <div className="flex items-center gap-1">
             {entrants.length > 0 && (
               <ToolHeaderButton
-                tone="ghost"
+                variant="ghost"
                 icon="fullscreen"
                 label={isFullscreen ? t("presentationExit") : t("presentation")}
                 iconOnlyBelow="lg"
@@ -181,7 +181,7 @@ export function SorteosView() {
         body={t("confirmHistoryBody", { r: history.length })}
         confirmLabel={t("confirmHistoryOk")}
         cancelLabel={t("cancel")}
-        tone="warning"
+        tone="warn"
         onConfirm={handleResetHistory}
       />
     </main>

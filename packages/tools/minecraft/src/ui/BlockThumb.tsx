@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { HoverCard } from "@boffmedia/ui";
+import { useToolT } from "../i18n";
 import {
   blockTextureUrls,
   placeholderColor,
@@ -42,12 +44,6 @@ export interface BlockThumbProps {
   previewRows?: PreviewRow[];
 }
 
-interface PreviewPos {
-  left: number;
-  top?: number;
-  bottom?: number;
-}
-
 function isVanillaId(blockId: string): boolean {
   return blockId.startsWith("minecraft:") || !blockId.includes(":");
 }
@@ -59,7 +55,6 @@ function isVanillaId(blockId: string): boolean {
  * any miss — or while a mod texture is loading-then-absent — it renders a
  * deterministic colored placeholder with the block's initial.
  */
-const PREVIEW_W = 232;
 const PREVIEW_IMG = 132;
 
 export function BlockThumb({
@@ -140,117 +135,103 @@ export function BlockThumb({
 
   const imgStyle: CSSProperties = { width: size, height: size, imageRendering: "pixelated" };
 
-  // Hover preview. Anchored to the tile, position:fixed so it escapes any list /
-  // panel overflow; opened after a short delay so quick fly-overs don't flash it.
+  // Hover/focus preview: HoverCard draws it in a body portal (escapes list and
+  // panel overflow) and opens it on mouse hover or keyboard focus.
   const colon = blockId.indexOf(":");
   const namespace = colon === -1 ? "minecraft" : blockId.slice(0, colon);
   const name = colon === -1 ? blockId : blockId.slice(colon + 1);
-  const [previewPos, setPreviewPos] = useState<PreviewPos | null>(null);
-  const hoverTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const t = useToolT("tools.schematicCompat");
 
-  function openPreview() {
-    const el = rootRef.current;
-    if (!el) return;
-    const r = el.getBoundingClientRect();
-    const openUp = window.innerHeight - r.bottom < 300;
-    setPreviewPos({
-      left: Math.min(Math.max(8, r.left + r.width / 2 - PREVIEW_W / 2), window.innerWidth - PREVIEW_W - 8),
-      top: openUp ? undefined : r.bottom + 8,
-      bottom: openUp ? window.innerHeight - r.top + 8 : undefined,
-    });
-  }
-  function onEnter() {
-    if (!preview) return;
-    hoverTimer.current = setTimeout(openPreview, 110);
-  }
-  function onLeave() {
-    if (hoverTimer.current) clearTimeout(hoverTimer.current);
-    setPreviewPos(null);
-  }
+  // HoverCard has no Escape handling of its own. Its trigger wrapper is the tab
+  // stop, so Escape on it drops focus, which closes the card.
   useEffect(() => {
-    return () => {
-      if (hoverTimer.current) clearTimeout(hoverTimer.current);
+    if (!preview) return;
+    const holder = rootRef.current?.parentElement;
+    if (!holder) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && document.activeElement === holder) holder.blur();
     };
-  }, []);
+    holder.addEventListener("keydown", onKey);
+    return () => holder.removeEventListener("keydown", onKey);
+  }, [preview]);
+
+  const thumb = (
+    <div
+      ref={rootRef}
+      className={`relative shrink-0 overflow-hidden border border-line/50 ${
+        ringClassName ?? ""
+      } ${className ?? ""}`}
+      style={{ width: size, height: size }}
+      title={preview ? undefined : blockId}
+    >
+      {!visible || pending ? (
+        <div className="h-full w-full animate-pulse bg-panel-2/60" />
+      ) : showPlaceholder ? (
+        <div
+          className="flex h-full w-full items-center justify-center text-10 font-bold text-white/90"
+          style={{ backgroundColor: placeholderColor(blockId) }}
+        >
+          {placeholderGlyph(blockId)}
+        </div>
+      ) : (
+        // External media asset (vanilla mirror) or in-worker data URL (mod JAR);
+        // plain <img>, no pixel reads.
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          key={vanilla ? `cdn:${attempt}` : "mod"}
+          src={src}
+          alt={blockId}
+          style={imgStyle}
+          loading="lazy"
+          decoding="async"
+          onError={() => {
+            if (vanilla) setAttempt((a) => a + 1);
+            else setModUrl(null);
+          }}
+        />
+      )}
+    </div>
+  );
+
+  if (!preview) return thumb;
 
   return (
-    <>
-      <div
-        ref={rootRef}
-        className={`relative shrink-0 overflow-hidden border border-line/50 ${
-          ringClassName ?? ""
-        } ${className ?? ""}`}
-        style={{ width: size, height: size }}
-        title={preview ? undefined : blockId}
-        onMouseEnter={onEnter}
-        onMouseLeave={onLeave}
-      >
-        {!visible || pending ? (
-          <div className="h-full w-full animate-pulse bg-panel-2/60" />
-        ) : showPlaceholder ? (
-          <div
-            className="flex h-full w-full items-center justify-center text-10 font-bold text-white/90"
-            style={{ backgroundColor: placeholderColor(blockId) }}
-          >
-            {placeholderGlyph(blockId)}
-          </div>
-        ) : (
-          // External media asset (vanilla mirror) or in-worker data URL (mod JAR);
-          // plain <img>, no pixel reads.
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
-            key={vanilla ? `cdn:${attempt}` : "mod"}
-            src={src}
-            alt={blockId}
-            style={imgStyle}
-            loading="lazy"
-            decoding="async"
-            onError={() => {
-              if (vanilla) setAttempt((a) => a + 1);
-              else setModUrl(null);
-            }}
-          />
-        )}
-      </div>
-
-      {preview && previewPos ? (
-        <div
-          className="pointer-events-none fixed z-[90] flex w-[14.5rem] flex-col gap-2.5 border border-line-2 bg-[color-mix(in_srgb,var(--panel)_96%,transparent)] p-3 shadow-[0_20px_46px_-18px_var(--shadow-color)] backdrop-blur-[18px] animate-[bm-menu-in_0.12s_ease] motion-reduce:animate-none"
-          style={{ left: previewPos.left, top: previewPos.top, bottom: previewPos.bottom }}
-        >
-          <div className="mx-auto overflow-hidden border border-line/60">
-            {src ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
-                src={src}
-                alt={blockId}
-                style={{ width: PREVIEW_IMG, height: PREVIEW_IMG, imageRendering: "pixelated" }}
-              />
-            ) : (
-              <div
-                className="flex items-center justify-center text-3xl font-bold text-white/90"
-                style={{ width: PREVIEW_IMG, height: PREVIEW_IMG, backgroundColor: placeholderColor(blockId) }}
-              >
-                {placeholderGlyph(blockId)}
-              </div>
-            )}
-          </div>
-          <div className="min-w-0">
-            <div className="truncate font-mono text-13 font-semibold text-txt">{name}</div>
-            <div className="truncate font-mono text-10 text-txt-dim">{namespace}</div>
-          </div>
-          {previewRows && previewRows.length > 0 ? (
-            <div className="flex flex-col gap-1 border-t border-line pt-2">
-              {previewRows.map((r) => (
-                <div key={r.label} className="flex items-baseline justify-between gap-2 text-10">
-                  <span className="shrink-0 text-txt-dim">{r.label}</span>
-                  <span className="min-w-0 truncate font-mono text-txt-muted">{r.value}</span>
-                </div>
-              ))}
+    <HoverCard trigger={thumb} aria-label={t("a11y.blockPreview", { block: blockId })}>
+      <div className="pointer-events-none flex w-[14.5rem] flex-col gap-2.5">
+        <div className="mx-auto overflow-hidden border border-line/60">
+          {src ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={src}
+              alt=""
+              aria-hidden="true"
+              style={{ width: PREVIEW_IMG, height: PREVIEW_IMG, imageRendering: "pixelated" }}
+            />
+          ) : (
+            <div
+              aria-hidden="true"
+              className="flex items-center justify-center text-32 font-bold text-white/90"
+              style={{ width: PREVIEW_IMG, height: PREVIEW_IMG, backgroundColor: placeholderColor(blockId) }}
+            >
+              {placeholderGlyph(blockId)}
             </div>
-          ) : null}
+          )}
         </div>
-      ) : null}
-    </>
+        <div className="min-w-0">
+          <div className="truncate font-mono text-13 font-semibold text-txt">{name}</div>
+          <div className="truncate font-mono text-10 text-txt-dim">{namespace}</div>
+        </div>
+        {previewRows && previewRows.length > 0 ? (
+          <div className="flex flex-col gap-1 border-t border-line pt-2">
+            {previewRows.map((r) => (
+              <div key={r.label} className="flex items-baseline justify-between gap-2 text-10">
+                <span className="shrink-0 text-txt-dim">{r.label}</span>
+                <span className="min-w-0 truncate font-mono text-txt-muted">{r.value}</span>
+              </div>
+            ))}
+          </div>
+        ) : null}
+      </div>
+    </HoverCard>
   );
 }

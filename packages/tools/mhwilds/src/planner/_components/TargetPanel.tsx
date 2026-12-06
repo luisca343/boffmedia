@@ -82,7 +82,7 @@ export function TargetPanel({
           type="button"
           onClick={onClear}
           aria-label={t("build_planner.target.clear")}
-          className="grid h-6 w-6 place-items-center text-txt-dim hover:text-bad"
+          className="grid size-6 place-items-center text-txt-dim hover:text-bad focus-ring"
         >
           <Icon name="x" size={13} />
         </button>
@@ -93,7 +93,7 @@ export function TargetPanel({
           <div className="truncate font-display text-15 leading-tight font-bold uppercase not-italic">{target.name}</div>
           <div className="truncate font-mono text-11 leading-none text-txt-muted">{target.species}</div>
         </div>
-        <Button size="sm" variant="ghost" icon="edit" onClick={onPick}>
+        <Button voice="quiet" size="sm" variant="ghost" icon="edit" onClick={onPick}>
           {t("build_planner.target.change")}
         </Button>
       </div>
@@ -152,7 +152,7 @@ export function TargetPanel({
                 type="button"
                 onClick={() => onEquipWeapon(String(w.id))}
                 title={t("build_planner.target.equip")}
-                className="grid h-8 w-8 flex-none place-items-center border border-line-2 text-txt-muted transition-colors hover:border-[var(--mh)] hover:text-[var(--mh-bright)]"
+                aria-label={t("build_planner.target.equip")} className="grid size-control-sm flex-none place-items-center border border-line-2 text-txt-muted transition-colors duration-fast hover:border-[var(--mh)] hover:text-[var(--mh-bright)] [[data-theme=light]_&]:hover:text-[var(--mh-ink)] focus-edge"
               >
                 <Icon name={String(w.id) === currentWeaponId ? "check" : "plus"} size={13} />
               </button>
@@ -162,7 +162,7 @@ export function TargetPanel({
       )}
 
       <div className="mt-3.5">
-        <Button size="sm" variant="ghost" icon="skull" href="/mhwilds/monsters">
+        <Button voice="quiet" size="sm" variant="ghost" icon="skull" href="/mhwilds/monsters">
           {t("build_planner.target.bestiary")}
         </Button>
       </div>

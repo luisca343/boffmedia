@@ -3,8 +3,8 @@
 import { useMemo, useRef, useState } from "react"
 import { useVgcT } from "../../i18n";
 import { cn } from "@boffmedia/ui/cn"
-import { Button, ToolSearch } from "@boffmedia/ui"
-import { DkSprite, DkEmpty, DkSkelList } from "@boffmedia/ui/datakit"
+import { Button, ToolSearch, Empty, SkeletonStack } from "@boffmedia/ui"
+import { DkSprite } from "@boffmedia/ui/datakit"
 import { spriteUrl, handleSpriteError } from "../../tracker-core/types"
 import { type PokeData, type UsageEntry } from "../_lib/meta-types"
 
@@ -52,17 +52,17 @@ export function MvList({ entries, pokeMap, selectedId, onSelect, loading, error,
       >
         {loading ? (
           <div className="p-[0.625rem]">
-            <DkSkelList rows={12} h={46} />
+            <SkeletonStack rows={12} h={46} />
           </div>
         ) : error ? (
           <div className="p-3">
-            <DkEmpty icon="alert" title={t("table.error")} />
+            <Empty size="inline" icon="alert" title={t("table.error")} />
           </div>
         ) : filtered.length === 0 ? (
           <div className="p-3">
-            <DkEmpty icon="search" title={t("sidebar.noResults")} lead={t("empty.noMatch", { q })}>
+            <Empty size="inline" icon="search" title={t("sidebar.noResults")} description={t("empty.noMatch", { q })}>
               <Button size="sm" onClick={() => setQ("")}>{t("empty.clear")}</Button>
-            </DkEmpty>
+            </Empty>
           </div>
         ) : (
           filtered.map((e) => {

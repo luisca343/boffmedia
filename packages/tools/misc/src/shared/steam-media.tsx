@@ -1,7 +1,7 @@
 "use client"
 
 import * as React from "react"
-import { Icon } from "@boffmedia/ui"
+import { Icon, cn, CAPTION } from "@boffmedia/ui"
 import type { MediaItem, SteamGame } from "./useFetchSteamData"
 
 /**
@@ -108,7 +108,7 @@ export function SteamGallery({
               onClick={() => setI(k)}
               aria-label={thumbLabel(k + 1)}
               className={
-                "relative aspect-video overflow-hidden border bg-base-2 p-0 transition-colors duration-[120ms] " +
+                "relative aspect-video overflow-hidden border bg-base-2 p-0 transition-colors duration-fast " +
                 (k === i ? "border-accent shadow-[inset_0_0_0_1px_var(--accent)]" : "border-line hover:border-line-2")
               }
             >
@@ -130,8 +130,8 @@ export function SteamGallery({
 
 export function SteamFact({ k, children }: { k: string; children: React.ReactNode }) {
   return (
-    <div className="flex flex-col gap-[0.3125rem] bg-panel px-[0.8125rem] py-[0.6875rem] transition-colors duration-[120ms] hover:bg-panel-2">
-      <span className="font-mono text-10 font-semibold uppercase leading-none tracking-caps text-txt-dim">{k}</span>
+    <div className="flex flex-col gap-[0.3125rem] bg-panel px-[0.8125rem] py-[0.6875rem] transition-colors duration-fast hover:bg-panel-2">
+      <span className={cn(CAPTION, "font-semibold text-txt-dim")}>{k}</span>
       <span className="font-display text-13 font-semibold leading-[1.3] text-txt">{children}</span>
     </div>
   )

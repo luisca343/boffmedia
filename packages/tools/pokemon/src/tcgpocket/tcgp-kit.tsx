@@ -3,7 +3,10 @@
 import { useEffect, useMemo, useState } from "react"
 
 import { cn } from "@boffmedia/ui/cn"
-import { Icon, type IconName } from "@boffmedia/ui"
+import {
+  Badge, CAPTION, CAPTION_11, CARD_HIT, Chip, IconButton, Icon, Modal, Progress, StatChip, Table,
+  type IconName, type TableColumn, type Tone,
+} from "@boffmedia/ui"
 import type { TcgCard } from "./service"
 import { optionalT, TCGP_NS, useLocale, useToolT } from "../i18n"
 import {
@@ -84,7 +87,8 @@ function TcgCardArt({ card, glyphLabel }: { card: TcgCard; glyphLabel: string })
     return (
       <img
         src={sources[idx]}
-        alt={card.name}
+        alt=""
+        aria-hidden="true"
         loading="lazy"
         className="absolute left-1/2 top-1/2 h-auto max-h-full max-w-full -translate-x-1/2 -translate-y-1/2"
         onError={() => setIdx((i) => i + 1)}
@@ -98,7 +102,7 @@ function TcgCardArt({ card, glyphLabel }: { card: TcgCard; glyphLabel: string })
         {typeGlyph(card.types?.[0])}
       </span>
       <span
-        className="absolute inset-x-0 bottom-[0.3125rem] text-center font-mono text-[0.4375rem] font-semibold uppercase leading-none tracking-caps-wide"
+        className={cn(CAPTION, "absolute inset-x-0 bottom-[0.3125rem] text-center")}
         style={{ color: "color-mix(in srgb, var(--tc) 78%, var(--text))" }}
       >
         {glyphLabel}
@@ -108,14 +112,23 @@ function TcgCardArt({ card, glyphLabel }: { card: TcgCard; glyphLabel: string })
 }
 
 // ── Editor step button ───────────────────────────────────────────────────────
-function StepBtn({ dir, disabled, onClick, label }: { dir: "minus" | "plus"; disabled?: boolean; onClick?: () => void; label: string }) {
+function StepBtn({ dir, disabled, onClick }: { dir: "minus" | "plus"; disabled?: boolean; onClick?: () => void }) {
+  const t = useToolT(TCGP_NS)
   return (
-    <button
-      type="button" aria-label={label} disabled={disabled} onClick={onClick}
-      className="cut cut-edge-slant [--cut-line:var(--line-2)] [--cut:4px] grid h-7 w-7 flex-none place-items-center border border-solid border-line-2 bg-panel-2 text-txt transition-colors enabled:hover:border-accent enabled:hover:text-accent disabled:opacity-30 focus-edge"
-    >
-      <Icon name={dir} size={15} />
-    </button>
+    <IconButton
+      name={dir} size="sm" voice="quiet" aria-label={t(dir === "minus" ? "a11y.decrease" : "a11y.increase")}
+      disabled={disabled} onClick={onClick}
+    />
+  )
+}
+
+// ── Set tag ──────────────────────────────────────────────────────────────────
+/** The expansion code on a solid accent label (A1, A2a, …). */
+export function TcgSetTag({ children }: { children: React.ReactNode }) {
+  return (
+    <span className="cut cut-edge-slant slant-4 [--cut-line:var(--accent)] flex-none bg-accent px-[0.4375rem] py-1 font-display text-12 font-bold leading-none text-accent-ink">
+      {children}
+    </span>
   )
 }
 
@@ -149,17 +162,12 @@ export function TcgCardFace({ card, count = 0, editable, showAmounts = true, dim
 
   return (
     <div
-      role={onOpen ? "button" : undefined}
-      tabIndex={onOpen ? 0 : undefined}
-      onClick={onOpen ? () => onOpen(card) : undefined}
-      onKeyDown={onOpen ? (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onOpen(card) } } : undefined}
-      aria-label={`${card.name} — ${catLabel}`}
       className={cn(
-        "group relative flex flex-col overflow-hidden rounded-[9px] border border-solid shadow-[inset_0_1px_0_rgba(255,255,255,0.03),0_6px_16px_rgba(0,0,0,0.28)] transition-[transform,border-color,box-shadow]",
+        "group relative isolate flex flex-col overflow-hidden rounded-[9px] border border-solid shadow-[inset_0_1px_0_rgba(255,255,255,0.03),0_6px_16px_rgba(0,0,0,0.28)] transition-[transform,border-color,box-shadow] duration-fast",
         rarityBorder,
         r.kind === "crown" && "bg-[linear-gradient(180deg,var(--accent-soft),var(--panel)_44%)]",
-        onOpen && "cursor-pointer hover:-translate-y-1 hover:shadow-[0_10px_26px_rgba(0,0,0,0.42)] focus-visible:-translate-y-1 focus-visible:outline-none",
-        missing && "opacity-[0.42] grayscale hover:opacity-[0.72]",
+        onOpen && "hover:-translate-y-1 hover:shadow-[0_10px_26px_rgba(0,0,0,0.42)] has-[:focus-visible]:-translate-y-1",
+        missing && "opacity-disabled grayscale hover:opacity-70",
       )}
       style={cssVars({
         "--tc": c,
@@ -168,12 +176,19 @@ export function TcgCardFace({ card, count = 0, editable, showAmounts = true, dim
         ...(isEx ? { boxShadow: `0 0 0 1px color-mix(in srgb, ${c} 40%, transparent) inset, 0 6px 16px rgba(0,0,0,0.28)` } : {}),
       })}
     >
+      {/* The one tab stop of a card that opens a detail. */}
+      {onOpen && (
+        <button
+          type="button" className={CARD_HIT} aria-label={t("a11y.openCard", { name: `${card.name} — ${catLabel}` })}
+          onClick={() => onOpen(card)}
+        />
+      )}
       {/* top row — name · PS · type */}
       <div className="flex items-center gap-[0.375rem] px-2 pb-1 pt-[0.4375rem]">
         <span className="flex-1 truncate font-display text-12 font-bold leading-none tracking-text text-txt">{card.name}</span>
         {pk && card.hp != null && (
           <span className="inline-flex flex-none items-baseline gap-[2px] font-mono text-12 font-bold leading-none text-txt">
-            <small className="text-[0.4375rem] text-txt-muted">PS</small>{card.hp}
+            <small className="text-10 text-txt-muted">PS</small>{card.hp}
           </span>
         )}
         {primary && <TcgTypePip type={primary} size={16} title={typeLabel} />}
@@ -197,17 +212,17 @@ export function TcgCardFace({ card, count = 0, editable, showAmounts = true, dim
       {/* foot — rarity · set·id */}
       <div className="flex items-center gap-[0.3125rem] px-2 pb-[0.4375rem] pt-[0.3125rem]">
         <TcgRarityMarks rarity={card.rarity} size={9} />
-        <span className="ml-auto font-mono text-8 font-semibold leading-none tracking-display text-txt-dim">{card.setId}·{padNum(card.localId || card.id)}</span>
+        <span className="ml-auto font-mono text-10 font-semibold leading-none tracking-display text-txt-dim">{card.setId}·{padNum(card.localId || card.id)}</span>
       </div>
 
       {/* count badge / add-lock */}
       {!editable && count > 0 && showAmounts && (
-        <span className="absolute right-[0.6875rem] top-[2rem] z-[3] rounded-full border border-solid border-line-2 bg-base-deep/80 px-[0.375rem] py-[3px] font-mono text-11 font-bold leading-none text-txt backdrop-blur-sm">
+        <span className="pointer-events-none absolute right-[0.6875rem] top-[2rem] z-local-3 rounded-full border border-solid border-line-2 bg-base-deep/80 px-[0.375rem] py-[3px] font-mono text-11 font-bold leading-none text-txt backdrop-blur-sm">
           ×{count}
         </span>
       )}
       {missing && !editable && (
-        <span className="absolute right-[0.6875rem] top-[1.875rem] z-[3] grid h-6 w-6 place-items-center rounded-full border border-dashed border-line-2 bg-base-deep/70 text-txt-dim">
+        <span className="pointer-events-none absolute right-[0.6875rem] top-[1.875rem] z-local-3 grid h-6 w-6 place-items-center rounded-full border border-dashed border-line-2 bg-base-deep/70 text-txt-dim">
           <Icon name="plus" size={16} />
         </span>
       )}
@@ -215,12 +230,11 @@ export function TcgCardFace({ card, count = 0, editable, showAmounts = true, dim
       {/* editor */}
       {editable && (
         <div
-          className="absolute inset-x-0 bottom-0 z-[4] flex items-center justify-between gap-[0.375rem] bg-[linear-gradient(0deg,var(--bg-deep),color-mix(in_srgb,var(--bg-deep)_10%,transparent))] px-[0.5625rem] py-[0.4375rem]"
-          onClick={(e) => e.stopPropagation()}
+          className="absolute inset-x-0 bottom-0 z-local-4 flex items-center justify-between gap-1 bg-[linear-gradient(0deg,var(--bg-deep),color-mix(in_srgb,var(--bg-deep)_10%,transparent))] px-2 py-[0.4375rem]"
         >
-          <StepBtn dir="minus" label="−1" disabled={count === 0} onClick={() => onRemove?.(card)} />
+          <StepBtn dir="minus" disabled={count === 0} onClick={() => onRemove?.(card)} />
           <span className="font-mono text-15 font-bold text-txt">{count}</span>
-          <StepBtn dir="plus" label="+1" onClick={() => onAdd?.(card)} />
+          <StepBtn dir="plus" onClick={() => onAdd?.(card)} />
         </div>
       )}
     </div>
@@ -271,15 +285,10 @@ export function TcgCardGrid({
 }
 
 // ── Progress bar / set progress ──────────────────────────────────────────────
-export function TcgBar({ pct: p, hue }: { pct: number; hue?: string }) {
-  return (
-    <div className="h-[0.4375rem] overflow-hidden rounded-full bg-line">
-      <div
-        className="h-full rounded-full transition-[width] duration-500"
-        style={{ width: `${p}%`, background: hue ? `linear-gradient(90deg, color-mix(in srgb, ${hue} 70%, var(--accent)), ${hue})` : "linear-gradient(90deg, var(--accent-bright), var(--accent))" }}
-      />
-    </div>
-  )
+export function TcgBar({ pct: p, hue, label }: { pct: number; hue?: string; label?: string }) {
+  const bar = <Progress value={p} aria-label={label} />
+  // A set's own colour re-points the accent the fill is drawn from.
+  return hue ? <span className="contents" style={cssVars({ "--accent": hue, "--accent-bright": hue })}>{bar}</span> : bar
 }
 
 export function TcgSetProgress({ label, sub, have, total }: { label: string; sub?: string; have: number; total: number }) {
@@ -293,7 +302,7 @@ export function TcgSetProgress({ label, sub, have, total }: { label: string; sub
         <span className="font-mono text-13 leading-none text-txt-muted">{have}<span className="text-txt-dim">/{total}</span></span>
         <span className="min-w-[2.375rem] text-right font-mono text-13 font-bold leading-none text-accent">{p}%</span>
       </div>
-      <TcgBar pct={p} />
+      <TcgBar pct={p} label={label} />
     </div>
   )
 }
@@ -325,18 +334,16 @@ export function TcgPackTile({ setId, packId, name, onOpen }: { setId: string; pa
 }
 
 // ── Stat tile ────────────────────────────────────────────────────────────────
-export function TcgStatTile({ icon, label, value, sub, hue }: { icon?: IconName; label: string; value: React.ReactNode; sub?: string; hue?: string }) {
-  return (
-    <div
-      className="cut-corner cut-corner-edge [--cut-lg:10px] relative flex flex-col gap-[3px] border border-solid border-line bg-panel px-4 py-[0.9375rem]"
-      style={{ borderLeft: `3px solid ${hue || "var(--accent)"}` }}
-    >
-      {icon && <span className="absolute right-[0.8125rem] top-[0.8125rem]" style={{ color: hue || "var(--accent)" }}><Icon name={icon} size={17} /></span>}
-      <span className="font-display text-32 font-bold leading-none text-txt">{value}</span>
-      <span className="font-mono text-11 font-semibold uppercase leading-none tracking-caps text-txt-muted">{label}</span>
-      {sub && <span className="mt-[3px] text-12 leading-snug text-txt-dim">{sub}</span>}
-    </div>
+export function TcgStatTile({ icon, label, value, sub, tone }: {
+  icon?: IconName; label: string; value: React.ReactNode; sub?: string; tone?: Tone
+}) {
+  const tile = (
+    <StatChip
+      size="md" tone={tone ?? "accent"} value={value} hint={sub} className="gap-1.5 bg-panel py-2"
+      label={icon ? <span className="inline-flex items-center gap-1.5"><Icon name={icon} size={13} />{label}</span> : label}
+    />
   )
+  return tile
 }
 
 // ── Progress ring ────────────────────────────────────────────────────────────
@@ -365,43 +372,25 @@ export interface OddsTableRow { pack: string; setCode?: string; perSlot: number[
 export function TcgOddsTable({ rows, slotLabels, aggLabel, packLabel, bestLabel }: {
   rows: OddsTableRow[]; slotLabels: string[]; aggLabel: string; packLabel: string; bestLabel: string
 }) {
-  return (
-    // The shape, border and stroke live on the wrapper; the scrolling lives
-    // inside it. On one element `overflow-x-auto` clips the stroke pseudo to the
-    // padding box, so the chamfer would lose its diagonal the moment the table
-    // became scrollable.
-    <div className="cut-corner cut-corner-edge [--cut-lg:10px] [--cut-line:var(--line)] border border-solid border-line">
-      <div className="overflow-x-auto">
-      <table className="w-full border-collapse [font-variant-numeric:tabular-nums]">
-        <thead>
-          <tr>
-            <th className="border-b border-solid border-line bg-panel-2 px-[0.875rem] py-[0.6875rem] text-left font-mono text-10 font-semibold uppercase leading-none tracking-caps text-txt-muted">{packLabel}</th>
-            {slotLabels.map((s) => (
-              <th key={s} className="border-b border-solid border-line bg-panel-2 px-[0.875rem] py-[0.6875rem] text-right font-mono text-10 font-semibold uppercase leading-none tracking-caps text-txt-muted">{s}</th>
-            ))}
-            <th className="border-b border-solid border-line bg-panel-2 px-[0.875rem] py-[0.6875rem] text-right font-mono text-10 font-bold uppercase leading-none tracking-caps text-txt">{aggLabel}</th>
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((r, i) => (
-            <tr key={r.pack} className={r.best ? "bg-accent-soft" : ""}>
-              <td className="border-b border-solid border-line px-[0.875rem] py-[0.6875rem] text-13 text-txt">
-                <span className="flex items-center gap-2">
-                  {r.pack}
-                  {r.best && <span className="inline-flex items-center gap-1 font-mono text-9 font-semibold uppercase tracking-display text-accent"><Icon name="trophy" size={11} />{bestLabel}</span>}
-                </span>
-              </td>
-              {r.perSlot.map((p, j) => (
-                <td key={j} className="border-b border-solid border-line px-[0.875rem] py-[0.6875rem] text-right font-mono text-13 text-txt-muted">{pct(p)}</td>
-              ))}
-              <td className={cn("border-b border-solid border-line px-[0.875rem] py-[0.6875rem] text-right font-mono text-13 font-bold", r.best ? "text-accent" : "text-txt")}>{pct(r.aggregate)}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-      </div>
-    </div>
-  )
+  const columns: TableColumn[] = [
+    { key: "pack", label: packLabel },
+    ...slotLabels.map((s, j) => ({ key: `s${j}`, label: s, numeric: true })),
+    { key: "agg", label: aggLabel, numeric: true },
+  ]
+  const data = rows.map((r) => {
+    const row: Record<string, React.ReactNode> = {
+      pack: (
+        <span className="flex items-center gap-2">
+          {r.pack}
+          {r.best && <Badge tone="accent"><Icon name="trophy" size={11} />{bestLabel}</Badge>}
+        </span>
+      ),
+      agg: <span className={r.best ? "text-accent" : "text-txt"}>{pct(r.aggregate)}</span>,
+    }
+    r.perSlot.forEach((p, j) => { row[`s${j}`] = <span className="text-txt-muted">{pct(p)}</span> })
+    return row
+  })
+  return <Table dense columns={columns} rows={data} rowKey={(_, i) => rows[i]?.pack ?? i} />
 }
 
 // ── Card detail drawer ───────────────────────────────────────────────────────
@@ -421,9 +410,9 @@ export function TcgCardDrawer({ card, list, count, editable, labels, onAdd, onRe
   const step = (d: number) => { if (idx >= 0 && list && list[idx + d]) onNav?.(list[idx + d]) }
 
   useEffect(() => {
+    // Escape belongs to the Modal; the arrows page through the list.
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose()
-      else if (e.key === "ArrowRight") step(1)
+      if (e.key === "ArrowRight") step(1)
       else if (e.key === "ArrowLeft") step(-1)
     }
     window.addEventListener("keydown", onKey)
@@ -434,32 +423,29 @@ export function TcgCardDrawer({ card, list, count, editable, labels, onAdd, onRe
   const r = rarityMeta(card.rarity)
 
   return (
-    <>
-      <div className="fixed inset-0 z-[200] bg-scrim backdrop-blur-[3px]" aria-hidden="true" onClick={onClose} />
-      <aside
-        role="dialog" aria-label={card.name}
-        className="fixed inset-y-0 right-0 z-[201] flex w-[min(35rem,94vw)] flex-col border-l border-solid border-line-2 bg-base shadow-2xl animate-[bm-drawer-in_.24s_cubic-bezier(0.2,0.7,0.3,1)] motion-reduce:animate-none"
-      >
-        <div className="flex items-center gap-3 border-b border-solid border-line px-[1.125rem] py-[0.9375rem]">
-          <span className="cut cut-edge-slant [--cut-line:var(--accent)] [--cut:3px] bg-accent px-[0.4375rem] py-1 font-display text-12 font-bold leading-none text-accent-ink">{card.setId}</span>
-          <b className="font-display text-18 font-bold uppercase leading-none tracking-text text-txt">{card.name}</b>
-          <div className="ml-auto flex gap-1">
-            <button type="button" aria-label={labels.prev} onClick={() => step(-1)} className="grid h-8 w-8 place-items-center rounded border border-solid border-line-2 text-txt-muted hover:text-txt"><Icon name="back" size={15} /></button>
-            <button type="button" aria-label={labels.next} onClick={() => step(1)} className="grid h-8 w-8 place-items-center rounded border border-solid border-line-2 text-txt-muted hover:text-txt"><Icon name="arrow" size={15} /></button>
-            <button type="button" aria-label={labels.close} onClick={onClose} className="grid h-8 w-8 place-items-center rounded border border-solid border-line-2 text-txt-muted hover:text-txt"><Icon name="x" size={15} /></button>
-          </div>
-        </div>
-
-        <div className="grid flex-1 grid-cols-1 content-start gap-[1.375rem] overflow-y-auto p-[1.125rem] sm:grid-cols-[minmax(0,12.5rem)_1fr]">
+    <Modal
+      open
+      placement="end"
+      onClose={onClose}
+      title={<span className="inline-flex items-center gap-3"><TcgSetTag>{card.setId}</TcgSetTag>{card.name}</span>}
+      aside={
+        <>
+          <IconButton name="back" size="sm" voice="quiet" aria-label={labels.prev} onClick={() => step(-1)} />
+          <IconButton name="arrow" size="sm" voice="quiet" aria-label={labels.next} onClick={() => step(1)} />
+        </>
+      }
+      bodyClassName="p-0"
+    >
+        <div className="grid grid-cols-1 content-start gap-[1.375rem] p-[1.125rem] sm:grid-cols-[minmax(0,12.5rem)_1fr]">
           <div className="sm:sticky sm:top-0">
             <TcgCardFace card={card} count={count} showAmounts={count > 0} dim={false} />
             <div className="mt-[0.875rem] flex items-center gap-3 border border-solid border-line bg-panel px-[0.875rem] py-3">
               {editable ? (
                 <>
-                  <StepBtn dir="minus" label="−1" disabled={count === 0} onClick={() => onRemove?.(card)} />
+                  <StepBtn dir="minus" disabled={count === 0} onClick={() => onRemove?.(card)} />
                   <b className="min-w-[2.125rem] text-center font-mono text-22 font-bold text-txt">{count}</b>
-                  <StepBtn dir="plus" label="+1" onClick={() => onAdd?.(card)} />
-                  <span className="font-mono text-11 font-semibold uppercase leading-snug tracking-display text-txt-muted">{labels.inCollection}</span>
+                  <StepBtn dir="plus" onClick={() => onAdd?.(card)} />
+                  <span className={cn(CAPTION_11, "leading-snug text-txt-muted")}>{labels.inCollection}</span>
                 </>
               ) : (
                 <span className={cn("font-mono text-12 font-semibold", count ? "text-ok" : "text-txt-dim")}>
@@ -487,21 +473,20 @@ export function TcgCardDrawer({ card, list, count, editable, labels, onAdd, onRe
               </Spec2>
             )}
             {card.boosters && card.boosters.length > 0 && (
-              <Spec k={labels.availableIn} v={<span className="flex flex-wrap gap-1">{card.boosters.map((b) => <span key={b.id} className="cut cut-edge-slant [--cut-line:var(--line-2)] [--cut:3px] border border-solid border-line-2 px-2 py-1 font-mono text-11 text-txt-muted">{b.name}</span>)}</span>} />
+              <Spec k={labels.availableIn} v={<span className="flex flex-wrap gap-1">{card.boosters.map((b) => <Chip key={b.id} className="normal-case">{b.name}</Chip>)}</span>} />
             )}
             {card.illustrator && <Spec k={labels.illustrator} v={card.illustrator} />}
             {card.description && <p className="border-l-2 border-solid border-accent-line pl-3 text-14 italic leading-relaxed text-txt-muted">{card.description}</p>}
           </div>
         </div>
-      </aside>
-    </>
+    </Modal>
   )
 }
 
 function Spec({ k, v }: { k: string; v: React.ReactNode }) {
   return (
     <div className="grid gap-[0.3125rem]">
-      <span className="font-mono text-10 font-semibold uppercase leading-none tracking-caps text-txt-muted">{k}</span>
+      <span className={cn(CAPTION, "text-txt-muted")}>{k}</span>
       <span className="flex flex-wrap items-center gap-2 text-15 leading-snug text-txt">{v}</span>
     </div>
   )

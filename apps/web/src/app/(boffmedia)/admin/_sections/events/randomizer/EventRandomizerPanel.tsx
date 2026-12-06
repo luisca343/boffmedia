@@ -2,21 +2,15 @@
 
 import { useCallback, useEffect, useState } from "react"
 import { useTranslations } from "next-intl"
-import { Button, Empty, Spinner } from "@boffmedia/ui"
-import { AvPanel, AvPill, AvSectionHead } from "../../../_components/ui/av-kit"
+import { Badge, Button, Empty, LoadingState } from "@boffmedia/ui"
+import { AvPanel, AvSectionHead } from "../../../_components/ui/av-kit"
+import { RANDOMIZER_STATUS, statusBadge } from "@/components/boffmedia/ui/events/status-map"
 import { RandomizerService } from "@/services/api/boffmedia/randomizerService"
 import { EventConfigForm } from "./EventConfigForm"
 import { ConfigSummaryCard } from "./ConfigSummaryCard"
 import { AssignmentsPanel } from "./AssignmentsPanel"
 import type { RandomizerConfig } from "@/services/api/boffmedia/randomizer.types"
 import type { Event as EventType } from "@boffmedia/shared"
-
-const STATUS_TONE: Record<RandomizerConfig["status"], "amber" | "green" | "default" | "accent"> = {
-  draft: "amber",
-  open: "green",
-  closed: "default",
-  published: "accent",
-}
 
 const STATUS_KEY: Record<RandomizerConfig["status"], string> = {
   draft: "statusDraft",
@@ -75,9 +69,9 @@ export function EventRandomizerPanel({ event, onBack, embedded }: EventRandomize
           title={event.title}
           actions={
             <div className="flex items-center gap-2 flex-wrap">
-              <AvPill tone={config ? STATUS_TONE[config.status] : "muted"}>
+              <Badge {...statusBadge(config ? RANDOMIZER_STATUS[config.status] : undefined)}>
                 {config ? t(STATUS_KEY[config.status]) : t("statusNone")}
-              </AvPill>
+              </Badge>
               <Button variant="ghost" size="sm" icon="back" onClick={onBack}>
                 {t("back")}
               </Button>
@@ -91,9 +85,9 @@ export function EventRandomizerPanel({ event, onBack, embedded }: EventRandomize
       {(config || adding) && (
         <div className="flex gap-2 mb-5 items-center">
           {embedded && (
-            <AvPill tone={config ? STATUS_TONE[config.status] : "muted"} className="mr-1">
+            <Badge {...statusBadge(config ? RANDOMIZER_STATUS[config.status] : undefined)} className="mr-1">
               {config ? t(STATUS_KEY[config.status]) : t("statusNone")}
-            </AvPill>
+            </Badge>
           )}
           <Button
             variant={tab === "setup" ? "pri" : "ghost"}
@@ -115,13 +109,10 @@ export function EventRandomizerPanel({ event, onBack, embedded }: EventRandomize
 
       {loading ? (
         <AvPanel>
-          <div className="flex items-center justify-center py-8 gap-2">
-            <Spinner />
-            <span className="text-txt-muted">{t("loading")}</span>
-          </div>
+          <LoadingState size="panel" title={t("loading")} />
         </AvPanel>
       ) : !config && !adding ? (
-        <Empty size="panel" icon="dice" title={t("empty.title")} lead={t("empty.lead")}>
+        <Empty size="panel" icon="dice" title={t("empty.title")} description={t("empty.lead")}>
           <Button variant="pri" icon="plus" onClick={() => setAdding(true)}>
             {t("empty.add")}
           </Button>

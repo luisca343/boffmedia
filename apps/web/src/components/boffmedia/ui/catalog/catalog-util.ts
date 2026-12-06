@@ -1,7 +1,7 @@
 "use client"
 
 import * as React from "react"
-import type { IconName } from "@boffmedia/ui"
+import type { IconName, Tone } from "@boffmedia/ui"
 import type { LzPlatformKey } from "@/components/boffmedia/ui/calendar"
 
 // v3 «Señal» — Catálogo (game backlog · Backloggd-style) shared types + helpers +
@@ -13,14 +13,38 @@ export type CtStatusKey = "playing" | "played" | "backlog" | "wishlist" | "shelv
 
 // label/verb live in locales/{es,en}/common.json under common.catalog.status,
 // keyed by these same CtStatusKey values — resolve with t(`status.${key}.label`).
-export const CT_STATUS: Record<CtStatusKey, { icon: IconName; color: string }> = {
-  playing: { icon: "play", color: "oklch(0.72 0.15 150)" },
-  played: { icon: "check", color: "oklch(0.70 0.13 235)" },
-  backlog: { icon: "layers", color: "oklch(0.75 0.14 75)" },
-  wishlist: { icon: "star", color: "oklch(0.72 0.17 55)" },
-  shelved: { icon: "clock", color: "oklch(0.68 0.12 300)" },
-  retired: { icon: "x", color: "oklch(0.62 0.02 260)" },
+export const CT_STATUS: Record<CtStatusKey, { icon: IconName; tone: Tone }> = {
+  playing: { icon: "play", tone: "warn" },
+  played: { icon: "check", tone: "neutral" },
+  backlog: { icon: "layers", tone: "info" },
+  wishlist: { icon: "star", tone: "accent" },
+  shelved: { icon: "clock", tone: "neutral" },
+  retired: { icon: "x", tone: "bad" },
 }
+export const clampStars = (v: number) => Math.max(0, Math.min(5, v))
+
+/** The rating a key press on the star control selects, clamped to 0..5; null for keys it ignores. */
+export function starKeyValue(key: string, value: number): number | null {
+  switch (key) {
+    case "ArrowRight":
+    case "ArrowUp":
+      return clampStars(value + 0.5)
+    case "ArrowLeft":
+    case "ArrowDown":
+      return clampStars(value - 0.5)
+    case "PageUp":
+      return clampStars(value + 1)
+    case "PageDown":
+      return clampStars(value - 1)
+    case "Home":
+      return 0
+    case "End":
+      return 5
+    default:
+      return null
+  }
+}
+
 export const CT_STATUS_ORDER: CtStatusKey[] = ["playing", "played", "backlog", "wishlist", "shelved", "retired"]
 
 export const CT_GENRE_ICON: Record<string, IconName> = {

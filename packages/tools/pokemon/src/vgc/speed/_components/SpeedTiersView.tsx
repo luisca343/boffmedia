@@ -81,7 +81,7 @@ function SpeedPageContent() {
         title={t("barTitle")}
         tabs={
           <HeaderTabs
-            ariaLabel={t("barTitle")}
+            aria-label={t("barTitle")}
             value={tab}
             onChange={setTab}
             tabs={[
@@ -93,7 +93,8 @@ function SpeedPageContent() {
         context={
           <DkSelect
             value={selectedReg}
-            ariaLabel={t("regulation")}
+            label={t("regulation")}
+            className="w-full sm:w-auto"
             minWidth="10rem"
             onChange={setSelectedReg}
             options={regList.map((r) => ({ value: r.id, label: cleanRegName(r.name) }))}

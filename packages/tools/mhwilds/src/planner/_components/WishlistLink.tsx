@@ -14,7 +14,7 @@ export function WishlistLink({ href = PLANNER_WISHLIST_HREF }: { href?: string }
   const label = t("build_planner.wishlist.nav", { count: entries.length })
 
   return (
-    <Button size="sm" variant="ghost" icon="list" href={href} title={label} aria-label={label}>
+    <Button voice="quiet" size="sm" variant="ghost" icon="list" href={href} title={label} aria-label={label}>
       <span className="max-md:sr-only">{label}</span>
     </Button>
   )

@@ -4,7 +4,7 @@ import Link from "next/link"
 import { use, useState } from "react"
 import { useTranslations } from "next-intl"
 import { cn } from "@/lib/utils"
-import { Badge, Button, Empty, ErrorState, Field, Input, Modal, Panel, toast, Icon, Spinner } from "@boffmedia/ui"
+import { Badge, Banner, Button, CAPTION_11, Empty, ErrorState, Field, Input, LoadingState, Modal, Panel, SectionHeader, toast, Icon } from "@boffmedia/ui"
 import { PlayerChip } from "@/components/boffmedia/ui/community/PlayerChip"
 import { TnEntrant, TnPodium } from "@/components/boffmedia/ui/tournaments"
 import { useTournament } from "@/hooks/tournaments/useTournament"
@@ -34,8 +34,8 @@ export function TorneoDetailView({
 
   if (isLoading) {
     return (
-      <div className="wrap grid place-items-center py-24">
-        <Spinner />
+      <div className="wrap py-24">
+        <LoadingState size="page" />
       </div>
     )
   }
@@ -50,7 +50,7 @@ export function TorneoDetailView({
             </Button>
           </ErrorState>
         ) : (
-          <Empty icon="trophy" title={t("detail.notFound")} lead={t("detail.notFoundLead")}>
+          <Empty icon="trophy" title={t("detail.notFound")} description={t("detail.notFoundLead")}>
             <Button variant="pri" icon="back" href="/torneos">
               {t("detail.backToList")}
             </Button>
@@ -70,7 +70,7 @@ export function TorneoDetailView({
     <main className="wrap pb-[5.625rem] pt-6">
       <Link
         href="/torneos"
-        className="mb-5 inline-flex items-center gap-2 font-mono text-11/none font-semibold uppercase tracking-caps text-txt-dim no-underline transition-colors hover:text-txt focus-ring"
+        className={cn(CAPTION_11, "mb-5 inline-flex min-h-6 items-center gap-2 text-txt-dim no-underline transition-colors hover:text-txt focus-ring")}
       >
         <Icon name="back" size={14} /> {t("detail.backToList")}
       </Link>
@@ -95,7 +95,7 @@ export function TorneoDetailView({
 
       {!preStart && (
         <section aria-labelledby="tn-view-title" className="mb-8 grid gap-3">
-          <SectionTitle id="tn-view-title">{viewTitle}</SectionTitle>
+          <SectionHeader level="panel" as="h2" id="tn-view-title" title={viewTitle} />
           <TorneoView detail={tn} />
         </section>
       )}
@@ -114,19 +114,6 @@ export function TorneoDetailView({
   )
 }
 
-function SectionTitle({ id, children }: { id?: string; children: React.ReactNode }) {
-  return (
-    <h2
-      id={id}
-      className="flex items-center gap-3 font-mono text-11/none font-semibold uppercase not-italic tracking-caps-wide text-txt-muted"
-    >
-      <span aria-hidden className="h-3.5 w-[3px] bg-accent" />
-      {children}
-      <span aria-hidden className="h-px flex-1 bg-line" />
-    </h2>
-  )
-}
-
 /**
  * A tournament composed into an event draws its field from that event, so a
  * non-member's register button will be refused. Say so where they can act on
@@ -140,15 +127,17 @@ function EventGate({ detail }: { detail: TournamentDetailApi }) {
   if (!open || ev.viewerIsMember || detail.viewerParticipantId != null) return null
 
   return (
-    <div className="cut-seal cut-seal-edge [--cut-line:var(--warn)] [--cut:8px] mb-6 flex flex-wrap items-center gap-3 border border-solid border-warn bg-warn-soft px-4 py-3">
-      <Icon name="alert" size={16} className="flex-none text-warn" />
-      <span className="flex-1 font-body text-14 text-txt">
-        {t("eventGate", { event: ev.title })}
-      </span>
-      <Button size="sm" variant="pri" href={`/eventos/${ev.id}`}>
-        {t("eventGateCta")}
-      </Button>
-    </div>
+    <Banner
+      tone="warn"
+      className="mb-6"
+      actions={
+        <Button size="sm" variant="pri" href={`/eventos/${ev.id}`}>
+          {t("eventGateCta")}
+        </Button>
+      }
+    >
+      {t("eventGate", { event: ev.title })}
+    </Banner>
   )
 }
 
@@ -188,40 +177,34 @@ function EntryChecklist({
   const entered = gaps.length === 0 && !droppedOut
 
   return (
-    <div
-      className={cn(
-        "cut-seal cut-seal-edge [--cut:8px] mb-6 border border-solid px-4 py-3",
-        droppedOut
-          ? "[--cut-line:var(--bad)] border-bad bg-bad-soft"
-          : entered
-          ? "[--cut-line:var(--ok)] border-ok bg-ok-soft"
-          : "[--cut-line:var(--accent-line)] border-accent-line bg-accent-soft",
-      )}
-    >
-      <div className="mb-2 flex items-center gap-2">
-        <Icon
-          name={droppedOut ? "alert" : entered ? "check" : "clock"}
-          size={16}
-          className={cn(
-            "flex-none",
-            droppedOut ? "text-bad" : entered ? "text-ok" : "text-accent-bright",
-          )}
-        />
-        <span className="font-body text-14 font-semibold text-txt">
-          {droppedOut
+    <div className="mb-6 grid gap-3">
+      <Banner
+        tone={droppedOut ? "bad" : entered ? "ok" : "accent"}
+        icon={droppedOut ? "alert" : entered ? "check" : "clock"}
+        title={
+          droppedOut
             ? t("droppedTitle")
             : entered
               ? t("enteredTitle")
-              : t("pendingTitle")}
-        </span>
-      </div>
+              : t("pendingTitle")
+        }
+      >
+        {!entered &&
+          (droppedOut
+            ? t("droppedLead")
+            : detail.entryDeadline
+              ? t("pendingLeadDeadline", {
+                  date: dateTime(detail.entryDeadline, { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" }),
+                })
+              : t("pendingLead"))}
+      </Banner>
       {/* Done in green, everything else neutral: green is the only colour in
           the row, so what is left to do reads without parsing the labels. */}
       <ul className="flex flex-wrap gap-2">
         {steps.map((s) => (
           <li key={s.key}>
             <Badge
-              tone={s.done ? "ok" : "default"}
+              tone={s.done ? "ok" : "neutral"}
               className="inline-flex items-center gap-1.5"
             >
               <Icon
@@ -234,19 +217,8 @@ function EntryChecklist({
           </li>
         ))}
       </ul>
-      {!entered && (
-        <p className="mt-2 font-body text-13 leading-[1.45] text-txt-muted">
-          {droppedOut
-            ? t("droppedLead")
-            : detail.entryDeadline
-              ? t("pendingLeadDeadline", {
-                  date: dateTime(detail.entryDeadline, { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" }),
-                })
-              : t("pendingLead")}
-        </p>
-      )}
       {detail.teamsheetRequired && (
-        <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-solid border-line pt-3">
+        <div className="flex flex-wrap items-center gap-2 border-t border-solid border-line pt-3">
           <TeamsheetButton
             tournamentId={detail.id}
             sheet={detail.viewerTeamsheet}
@@ -273,7 +245,7 @@ function OpenTeamsheets({ detail }: { detail: TournamentDetailApi }) {
 
   return (
     <details className="group mb-6 border border-solid border-line bg-panel" open>
-      <summary className="flex cursor-pointer list-none items-center justify-between px-4 py-3 font-mono text-11 font-semibold uppercase tracking-caps text-txt-muted">
+      <summary className={cn(CAPTION_11, "flex cursor-pointer list-none items-center justify-between px-4 py-3 text-txt-muted focus-inset")}>
         {t("rosterTitle", { count: withSheets.length })}
         <span className="transition-transform group-open:rotate-90">›</span>
       </summary>
@@ -297,21 +269,17 @@ function MyMatchBanner({ detail }: { detail: TournamentDetailApi }) {
   const t = useTranslations("torneos.detail")
   if (detail.myMatchId == null) return null
   return (
-    <Link
-      href={`/torneos/${detail.slug}/partida/${detail.myMatchId}`}
-      // A notice strip, so it takes Banner's `cut-seal` shape rather than the
-      // pill parallelogram. It stays a hand-built <Link> because Banner has no
-      // clickable form — the shape is what had to stop diverging.
-      className="cut-seal cut-seal-edge [--cut-line:var(--accent-line)] [--cut:8px] mb-6 flex items-center gap-3 border border-solid border-accent-line bg-accent-soft px-4 py-3 transition-opacity hover:opacity-85"
-    >
-      <Icon name="zap" size={16} className="flex-none text-accent-bright" />
-      <span className="flex-1 font-body text-14 font-semibold text-txt">
-        {t("myMatchBanner")}
-      </span>
-      <span className="font-mono text-11 font-semibold uppercase tracking-caps text-accent-bright">
-        {t("myMatchCta")}
-      </span>
-    </Link>
+    <Banner
+      tone="accent"
+      icon="zap"
+      className="mb-6"
+      title={t("myMatchBanner")}
+      actions={
+        <Button size="sm" variant="pri" href={`/torneos/${detail.slug}/partida/${detail.myMatchId}`}>
+          {t("myMatchCta")}
+        </Button>
+      }
+    />
   )
 }
 
@@ -472,7 +440,7 @@ function ParticipantsPanel({ detail }: { detail: TournamentDetailApi }) {
       }
     >
       {list.length === 0 ? (
-        <Empty size="panel" icon="users" title={t("detail.rosterEmptyTitle")} lead={t("detail.rosterEmptyLead")} />
+        <Empty size="panel" icon="users" title={t("detail.rosterEmptyTitle")} description={t("detail.rosterEmptyLead")} />
       ) : (
         <ul className="m-0 grid list-none gap-2 p-0 [grid-template-columns:repeat(auto-fill,minmax(min(100%,13.5rem),1fr))]">
           {list.map((p) => {

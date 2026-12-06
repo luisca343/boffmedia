@@ -3,6 +3,7 @@
 import * as React from "react"
 import { useTranslations } from "next-intl"
 import { cn } from "@/lib/utils"
+import { CAPTION } from "@boffmedia/ui"
 import type { TnCompetitor, TnMatch } from "./tournaments-util"
 
 // Circular «world-poster» elimination bracket: competitors on the outer ring,
@@ -206,7 +207,7 @@ export function TnRadialBracket({ rounds, championId, onOpen, pinned }: { rounds
           {L.paths.map((p, i) => {
             const isWin = !!championId && p.tid === championId
             const isPath = !!hl && p.tid === hl
-            const stroke = isWin ? "var(--warn)" : isPath ? "var(--accent-bright)" : "var(--dim)"
+            const stroke = isWin ? "var(--warn)" : isPath ? "var(--accent-bright)" : "var(--line-dim)"
             const w = isWin ? 2.8 : isPath ? 3 : 1.6
             return <path key={i} d={p.d} stroke={stroke} strokeWidth={w} style={{ opacity: hl && !isPath && !isWin ? 0.3 : 1 }} />
           })}
@@ -283,14 +284,14 @@ export function TnRadialBracket({ rounds, championId, onOpen, pinned }: { rounds
         <div className="mt-4 inline-flex items-center gap-2.5 border border-solid border-warn bg-panel px-[0.875rem] py-2 shadow-[var(--shadow)]">
           <span className="inline-flex text-22 leading-none">{champ.c.kind === "team" ? "🏆" : champ.c.flag}</span>
           <span className="grid gap-px">
-            <i className="font-mono text-9/none font-bold uppercase not-italic tracking-caps-wide text-warn">{t("champion")}</i>
+            <i className={cn(CAPTION, "not-italic text-warn")}>{t("champion")}</i>
             <b className="font-display text-15/none font-bold uppercase tracking-text">{champ.c.name}</b>
           </span>
         </div>
       ) : (
         <div className="mt-4 inline-flex items-baseline gap-3 border border-solid border-line-2 bg-panel px-[0.875rem] py-2 shadow-[var(--shadow)]">
           <span className="grid gap-px">
-            <i className="font-mono text-9/none font-bold uppercase not-italic tracking-caps-wide text-accent-bright">{t("live")}</i>
+            <i className={cn(CAPTION, "not-italic text-accent-bright")}>{t("live")}</i>
             <b className="font-display text-15/none font-bold uppercase tracking-text">{radialRoundName(t, liveRound.matches.length * 2)}</b>
           </span>
           <em className="font-mono text-11/none not-italic text-txt-dim">{t("roundsPlayed", { played, total: rounds.length })}</em>

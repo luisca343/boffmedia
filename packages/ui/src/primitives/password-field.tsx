@@ -30,7 +30,7 @@ export const PasswordField = React.forwardRef<HTMLInputElement, PasswordFieldPro
         onClick={() => setShow((v) => !v)}
         className={cn(
           "absolute right-2 top-1/2 -translate-y-1/2 grid place-items-center w-[1.625rem] h-[1.625rem]",
-          "text-txt-dim hover:text-accent aria-pressed:text-accent transition-colors",
+          "text-txt-dim hover:text-accent aria-pressed:text-accent transition-colors duration-fast ease-std focus-ring",
         )}
       >
         <Icon name="eye" size={16} />

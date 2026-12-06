@@ -4,11 +4,11 @@ import * as React from "react"
 import Link from "next/link"
 import { useTranslations } from "next-intl"
 import { cn } from "@/lib/utils"
-import { Icon, ToolIcon } from "@boffmedia/ui"
+import { Icon, ToolIcon, CAPTION } from "@boffmedia/ui"
 import type { NavSection, NavItem } from "./nav-data"
 
 const ITEM_CLS =
-  "group/item flex items-center gap-[0.6875rem] px-4 py-2 font-body text-14 font-medium leading-[1.2] text-txt-muted no-underline transition-colors duration-[140ms] animate-[bm-nd-item_0.16s_both] motion-reduce:animate-none hover:bg-accent-soft hover:text-txt focus-visible:bg-accent-soft focus-visible:text-txt focus-visible:outline-none"
+  "group/item flex items-center gap-[0.6875rem] px-4 py-2 font-body text-14 font-medium leading-[1.2] text-txt-muted no-underline transition-colors duration-fast animate-[bm-nd-item_0.16s_both] motion-reduce:animate-none hover:bg-accent-soft hover:text-txt focus-inset focus-visible:bg-accent-soft focus-visible:text-txt"
 
 function DropItems({ items, onNavigate }: { items: NavItem[]; onNavigate?: () => void }) {
   return (
@@ -20,14 +20,14 @@ function DropItems({ items, onNavigate }: { items: NavItem[]; onNavigate?: () =>
               name={it.icon || "wrench"}
               src={it.iconSrc}
               size={15}
-              className="shrink-0 text-txt-dim transition-colors duration-[140ms] group-hover/item:text-accent"
+              className="shrink-0 text-txt-dim transition-colors duration-fast group-hover/item:text-accent"
             />
             <span className="flex-1">{it.label}</span>
             <Icon
               name={it.external ? "external" : "chevronRight"}
               size={12}
               className={cn(
-                "shrink-0 transition-[opacity,transform,color] duration-[140ms] group-hover/item:text-accent group-hover/item:opacity-100",
+                "shrink-0 transition-[opacity,transform,color] duration-fast group-hover/item:text-accent group-hover/item:opacity-100",
                 it.external ? "opacity-60" : "opacity-0 group-hover/item:translate-x-0.5",
               )}
             />
@@ -63,7 +63,7 @@ function DropColumns({ sections, href, onNavigate }: { sections: NavSection[]; h
             <Link
               href={s.href}
               onClick={onNavigate}
-              className="group/cat flex items-center gap-1.5 px-4 pb-1 pt-2 font-mono text-10 font-semibold uppercase leading-none tracking-caps-wide text-txt-muted no-underline transition-colors duration-[140ms] hover:text-accent"
+              className={cn(CAPTION, "group/cat flex items-center gap-1.5 px-4 pb-1 pt-2 text-txt-muted no-underline transition-colors duration-fast hover:text-accent focus-inset")}
             >
               <span className="flex-1">{s.title}</span>
             </Link>
@@ -75,10 +75,10 @@ function DropColumns({ sections, href, onNavigate }: { sections: NavSection[]; h
         href={href}
         role="menuitem"
         onClick={onNavigate}
-        className="group/all flex items-center gap-2 border-t border-line px-5 py-3 font-display text-13 font-bold uppercase leading-none tracking-caps text-txt-muted no-underline transition-colors duration-[140ms] hover:text-txt focus-visible:text-txt"
+        className="group/all flex items-center gap-2 border-t border-line px-5 py-3 font-display text-13 font-bold uppercase leading-none tracking-caps text-txt-muted no-underline transition-colors duration-fast hover:text-txt focus-inset focus-visible:text-txt"
       >
         {tNav("allCommunity")}
-        <Icon name="arrow" size={13} className="text-accent transition-transform duration-[140ms] group-hover/all:translate-x-0.5" />
+        <Icon name="arrow" size={13} className="text-accent transition-transform duration-fast group-hover/all:translate-x-0.5" />
       </Link>
     </div>
   )
@@ -99,17 +99,17 @@ function DropSheet({ sec }: { sec: NavSection }) {
                 (gr.href ? (
                   <Link
                     href={gr.href}
-                    className="group/cat flex items-center gap-1.5 px-4 pb-1 pt-2 font-mono text-10 font-semibold uppercase leading-none tracking-caps-wide text-txt-muted no-underline transition-colors duration-[140ms] hover:text-accent"
+                    className={cn(CAPTION, "group/cat flex items-center gap-1.5 px-4 pb-1 pt-2 text-txt-muted no-underline transition-colors duration-fast hover:text-accent focus-inset")}
                   >
                     <span className="flex-1">{gr.name}</span>
                     <Icon
                       name="chevronRight"
                       size={11}
-                      className="opacity-0 transition-[opacity,transform] duration-[140ms] group-hover/cat:translate-x-0.5 group-hover/cat:opacity-100"
+                      className="opacity-0 transition-[opacity,transform] duration-fast group-hover/cat:translate-x-0.5 group-hover/cat:opacity-100"
                     />
                   </Link>
                 ) : (
-                  <h5 className="flex items-center gap-1.5 px-4 pb-1 pt-2 font-mono text-10 font-semibold uppercase leading-none tracking-caps-wide text-txt-muted">
+                  <h5 className={cn(CAPTION, "flex items-center gap-1.5 px-4 pb-1 pt-2 text-txt-muted")}>
                     <span className="flex-1">{gr.name}</span>
                   </h5>
                 ))}
@@ -127,7 +127,10 @@ function DropSheet({ sec }: { sec: NavSection }) {
 export interface NavDropdownProps {
   label: string
   href: string
-  active?: boolean
+  /** The route (or a child of it) is the current page: marks the trigger with aria-current. */
+  current?: boolean
+  /** With `current`: false when the page is a child of this item (aria-current="true"), default true (aria-current="page"). */
+  exact?: boolean
   sections: NavSection[]
   /**
    * `rail`: games on the left, the hovered game's tools on the right (tools).
@@ -138,16 +141,17 @@ export interface NavDropdownProps {
   demoOpen?: boolean
 }
 
-export function NavDropdown({ label, href, active, sections, layout = "rail", demoOpen }: NavDropdownProps) {
+export function NavDropdown({ label, href, current, exact = true, sections, layout = "rail", demoOpen }: NavDropdownProps) {
   const tNav = useTranslations("nav.v3")
   const [open, setOpen] = React.useState(!!demoOpen)
   const [hovSec, setHovSec] = React.useState(0)
   const closeTm = React.useRef<ReturnType<typeof setTimeout> | null>(null)
+  const triggerRef = React.useRef<HTMLAnchorElement>(null)
 
   React.useEffect(() => () => { if (closeTm.current) clearTimeout(closeTm.current) }, [])
   React.useEffect(() => {
     if (!open) return
-    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape" && !demoOpen) setOpen(false) }
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape" && !demoOpen) { setOpen(false); triggerRef.current?.focus() } }
     document.addEventListener("keydown", onKey)
     return () => document.removeEventListener("keydown", onKey)
   }, [open, demoOpen])
@@ -161,23 +165,24 @@ export function NavDropdown({ label, href, active, sections, layout = "rail", de
     <span className={cn("flex items-stretch", demoOpen ? "w-fit" : "relative")} onMouseEnter={enter} onMouseLeave={leave}>
       {!demoOpen && (
         <Link
+          ref={triggerRef}
           href={href}
           aria-haspopup="menu"
           aria-expanded={open}
-          aria-current={active ? "true" : undefined}
+          aria-current={current ? (exact ? "page" : "true") : undefined}
           onClick={() => setOpen(false)}
           onKeyDown={(e) => { if (e.key === "ArrowDown") { e.preventDefault(); setOpen(true) } }}
           className={cn(
-            "flex items-center gap-[0.4375rem] border-y-[3px] border-transparent font-display text-16 font-bold uppercase leading-none tracking-caps no-underline transition-colors duration-[140ms]",
-            active || open ? "text-txt" : "text-txt-muted hover:text-txt",
-            active && "border-b-accent",
+            "flex items-center gap-[0.4375rem] border-y-[3px] border-transparent font-display text-16 font-bold uppercase leading-none tracking-caps no-underline transition-colors duration-fast focus-ring",
+            current || open ? "text-txt" : "text-txt-muted hover:text-txt",
+            current && "border-b-accent",
           )}
         >
           {label}
           <Icon
             name="chevronDown"
             size={13}
-            className={cn("transition-[opacity,transform,color] duration-[140ms]", open ? "rotate-180 text-accent opacity-100" : "opacity-50")}
+            className={cn("transition-[opacity,transform,color] duration-fast", open ? "rotate-180 text-accent opacity-100" : "opacity-50")}
           />
         </Link>
       )}
@@ -187,7 +192,7 @@ export function NavDropdown({ label, href, active, sections, layout = "rail", de
           role="menu"
           aria-label={tNav("menuOf", { label })}
           className={cn(
-            "cut-tag cut-tag-edge [--cut-line:var(--line-2)] [--cut-tag:10px] z-dropdown flex w-fit border border-solid border-line-2 border-t-accent bg-panel shadow-raise animate-[bm-nd-pop_0.14s_ease-out] motion-reduce:animate-none",
+            "cut-tag cut-tag-edge [--cut-line:var(--line-2)] chamfer-8 z-dropdown flex w-fit border border-solid border-line-2 border-t-accent bg-panel shadow-raise animate-[bm-nd-pop_0.14s_ease-out] motion-reduce:animate-none",
             demoOpen ? "relative" : "absolute left-[-1.125rem] top-full",
           )}
         >
@@ -208,7 +213,7 @@ export function NavDropdown({ label, href, active, sections, layout = "rail", de
                   onFocus={() => setHovSec(i)}
                   onClick={() => setOpen(false)}
                   className={cn(
-                    "group/game flex items-center gap-[0.5625rem] px-2.5 py-[0.5625rem] font-display text-13 font-bold uppercase leading-none tracking-caps no-underline transition-colors duration-[140ms]",
+                    "group/game flex items-center gap-[0.5625rem] px-2.5 py-[0.5625rem] font-display text-13 font-bold uppercase leading-none tracking-caps no-underline transition-colors duration-fast focus-inset",
                     i === hovSec ? "bg-panel text-txt" : "text-txt-muted",
                   )}
                 >
@@ -217,7 +222,7 @@ export function NavDropdown({ label, href, active, sections, layout = "rail", de
                   <Icon
                     name="chevronRight"
                     size={13}
-                    className={cn("transition-opacity duration-[140ms]", i === hovSec ? "text-accent opacity-100" : "opacity-0")}
+                    className={cn("transition-opacity duration-fast", i === hovSec ? "text-accent opacity-100" : "opacity-0")}
                   />
                 </Link>
               )

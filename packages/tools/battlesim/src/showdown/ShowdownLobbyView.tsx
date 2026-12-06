@@ -5,15 +5,14 @@ import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { useBsimNav } from '../nav';
 import { useShowdownBattle } from '../useShowdownBattle';
 import { ChatPanel } from '../components/ChatPanel';
-import { Button, Input, Select, Banner, toast } from '@boffmedia/ui';
-import { DkSeg } from '@boffmedia/ui/datakit';
+import { Button, Input, Select, Banner, toast, Seg } from '@boffmedia/ui';
 import { cn } from '../lib/cn';
 import { getPref, setPref } from '../storage';
 import { BSIM_SHOWDOWN_USER_KEY } from '../lib/bsim-data';
-import { bsimErrorText, BsimChip, BsimScreenShell, BsimSection, BSIM_PAGE_NARROW, BSIM_SEG_FOCUS, type BsimChipTone } from '../components/bsim-kit';
+import { bsimErrorText, BsimChip, BsimScreenShell, BsimSection, BSIM_PAGE_NARROW, type BsimChipTone } from '../components/bsim-kit';
 
 const STATUS_TONE: Record<string, BsimChipTone> = {
-  active: 'ok', authenticated: 'signal', error: 'bad',
+  active: 'ok', authenticated: 'info', error: 'bad',
 };
 
 export function BsimShowdownView() {
@@ -129,14 +128,14 @@ export function BsimShowdownView() {
       {/* `{error}` used to be printed raw: the relay's codes reached the
           user as `signin_required`. */}
       {error && (
-        <Banner tone="error">
+        <Banner tone="bad">
           <span className="flex flex-wrap items-center gap-2">
             {bsimErrorText(error, t)}
             {/* A relay that could not be reached is retryable, and until now
                 the only way to retry was to reload the tool. A refused login
                 is not: the answer to that is the form below. */}
             {status === 'error' && (
-              <Button size="sm" variant="pri" icon="refresh" onClick={reconnect}>{t('connection.tryAgain')}</Button>
+              <Button size="sm" voice="quiet" icon="refresh" onClick={reconnect}>{t('connection.tryAgain')}</Button>
             )}
           </span>
         </Banner>
@@ -166,18 +165,18 @@ export function BsimShowdownView() {
       {!isLoggedIn && (
         <BsimSection icon="user" title={t('showdown.login.title')}>
           <div className="flex flex-col gap-3">
-            <DkSeg
+            <Seg
               value={loginMode}
               onChange={(v) => setLoginMode(v as 'account' | 'guest')}
-              ariaLabel={t('showdown.login.modeLabel')}
+              aria-label={t('showdown.login.modeLabel')}
               options={[
                 { value: 'account', label: t('showdown.login.modeAccount') },
                 { value: 'guest', label: t('showdown.login.modeGuest') },
               ]}
-              // self-start: DkSeg is inline-flex, which a flex COLUMN stretches
+              // self-start: Seg is inline-flex, which a flex COLUMN stretches
               // to full width - a two-option toggle spanning the panel reads as a
               // pair of buttons, not as one control with a choice in it.
-              className={cn(BSIM_SEG_FOCUS, "self-start")}
+              className="self-start"
             />
 
             <div className="flex flex-col gap-3 sm:flex-row">
@@ -239,7 +238,7 @@ export function BsimShowdownView() {
                   className="mb-3"
                   value={selectedFormat}
                   onChange={setSelectedFormat}
-                  ariaLabel={t('showdown.battle.title')}
+                  aria-label={t('showdown.battle.title')}
                   options={formatOptions.map((f) => ({ value: f.name, label: `${f.section ? `${f.section} — ` : ''}${f.name}` }))}
                 />
               ) : (
@@ -252,7 +251,7 @@ export function BsimShowdownView() {
               <p className="mb-3 text-13 text-txt-muted">{t('showdown.challenge.desc')}</p>
               <div className="flex gap-2">
                 <Input className="flex-1" placeholder={t('showdown.challenge.placeholder')} value={challengeTarget} onChange={(e) => setChallengeTarget(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && handleChallenge()} />
-                <Button disabled={!challengeTarget.trim()} onClick={handleChallenge}>{t('pvp.challenge.button')}</Button>
+                <Button voice="quiet" disabled={!challengeTarget.trim()} onClick={handleChallenge}>{t('pvp.challenge.button')}</Button>
               </div>
             </BsimSection>
 

@@ -68,7 +68,7 @@ export function ImportPasteModal({
       title={t("importModal.title")}
       footer={
         <>
-          <Button size="sm" onClick={onClose}>
+          <Button size="sm" voice="quiet" onClick={onClose}>
             {t("cancel")}
           </Button>
           <Button size="sm" variant="pri" icon="upload" onClick={() => void submit()} disabled={!text.trim()} loading={busy}>
@@ -92,7 +92,7 @@ export function ImportPasteModal({
           spellCheck={false}
           className="min-h-[13.75rem] font-mono text-13 leading-[1.5]"
         />
-        {error && <Banner tone="error">{error}</Banner>}
+        {error && <Banner tone="bad">{error}</Banner>}
       </div>
     </Modal>
   );

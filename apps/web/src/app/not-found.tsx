@@ -12,7 +12,7 @@ export default async function NotFound() {
         <Empty
           icon="compass"
           title={t("notFound.heading")}
-          lead={<>{t("notFound.body")} {t("notFound.cta")}</>}
+          description={<>{t("notFound.body")} {t("notFound.cta")}</>}
           className="pt-6"
         >
           <Button variant="pri" icon="home" href="/">

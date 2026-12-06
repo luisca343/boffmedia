@@ -44,24 +44,34 @@ export function MewButton({
 export interface MewIconButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
   icon: IconName
   label: string
-  active?: boolean
+  selected?: boolean
+  /** 40px by default; `sm` is the 32px rung for dense rows */
+  size?: "sm" | "md"
 }
 
 export function MewIconButton({
   icon,
   label,
-  active = false,
+  selected,
+  size = "md",
   className,
   ...props
 }: MewIconButtonProps) {
+  const pressed = selected ?? false
   return (
     <button
       type="button"
       {...props}
       aria-label={props["aria-label"] ?? label}
       title={props.title ?? label}
-      aria-pressed={props["aria-pressed"] ?? (active || undefined)}
-      className={cn("mew-icon-button", active && "mew-icon-button--active", MEW_FOCUS, className)}
+      aria-pressed={props["aria-pressed"] ?? (pressed || undefined)}
+      className={cn(
+        "mew-icon-button",
+        size === "sm" && "mew-icon-button--sm",
+        pressed && "mew-icon-button--active",
+        MEW_FOCUS,
+        className,
+      )}
     >
       <Icon name={icon} size={16} aria-hidden />
     </button>

@@ -1,5 +1,6 @@
 import * as React from "react"
 import { cn } from "@/lib/utils"
+import { CAPTION } from "@boffmedia/ui"
 import { PlayerChip } from "./PlayerChip"
 
 // One ranked player line, everywhere a standing is shown: the global
@@ -12,7 +13,7 @@ export interface RankedMetric {
   value: React.ReactNode
   label: string
   /** The metric the list is sorted by — accent value. */
-  active?: boolean
+  selected?: boolean
   /** Dropped below 560px so the name keeps its room on a phone. */
   wide?: boolean
 }
@@ -34,6 +35,10 @@ export interface RankedRowProps {
   className?: string
 }
 
+function isSel(m: Pick<RankedMetric, "selected">): boolean {
+  return !!m.selected
+}
+
 function Metric({ m, compact }: { m: RankedMetric; compact: boolean }) {
   return (
     <div className={cn("grid gap-1 text-right", compact ? "min-w-[2.75rem]" : "min-w-[3.875rem]", m.wide && "hidden min-[560px]:grid")}>
@@ -41,12 +46,12 @@ function Metric({ m, compact }: { m: RankedMetric; compact: boolean }) {
         className={cn(
           "font-mono font-semibold leading-none tabular-nums",
           compact ? "text-13" : "text-15",
-          m.active ? "text-accent" : "text-txt",
+          isSel(m) ? "text-accent" : "text-txt",
         )}
       >
         {m.value}
       </span>
-      <span className="font-mono text-9 font-medium uppercase leading-none tracking-caps-wide text-txt-dim">{m.label}</span>
+      <span className={cn("text-txt-dim", CAPTION)}>{m.label}</span>
     </div>
   )
 }
@@ -74,10 +79,10 @@ export function RankedHeader({
 }: {
   rankLabel: string
   playerLabel: string
-  metrics: Pick<RankedMetric, "key" | "label" | "active" | "wide">[]
+  metrics: Pick<RankedMetric, "key" | "label" | "selected" | "wide">[]
   className?: string
 }) {
-  const cell = "font-mono text-9 font-semibold uppercase leading-none tracking-caps-wide"
+  const cell = CAPTION
   return (
     <div
       role="row"
@@ -90,11 +95,11 @@ export function RankedHeader({
         <span
           key={m.key}
           role="columnheader"
-          aria-sort={m.active ? "descending" : undefined}
+          aria-sort={isSel(m) ? "descending" : undefined}
           className={cn(
             cell,
             "text-right",
-            m.active ? "text-accent" : "text-txt-dim",
+            isSel(m) ? "text-accent" : "text-txt-dim",
             m.wide && "hidden min-[560px]:block",
           )}
         >
@@ -121,7 +126,7 @@ export function RankedRow({
   const compact = variant === "compact"
   const podium = rank <= 3
   const rowTone = cn(
-    "scroll-mt-[calc(var(--nav-h,64px)_+_1rem)] items-center border-b border-line transition-colors duration-[140ms] last:border-b-0 hover:bg-panel-2",
+    "scroll-mt-[calc(var(--nav-h,64px)_+_1rem)] items-center border-b border-line transition-colors duration-fast last:border-b-0 hover:bg-panel-2",
     podium && "bg-[linear-gradient(90deg,var(--accent-soft),transparent_55%)]",
     isYou && "bg-[color-mix(in_srgb,var(--accent)_12%,var(--panel))] shadow-[inset_3px_0_0_var(--accent)]",
   )
@@ -180,7 +185,7 @@ export function RankedRow({
           role="cell"
           className={cn(
             "text-right font-mono text-15 font-semibold leading-none tabular-nums",
-            m.active ? "text-accent" : "text-txt",
+            isSel(m) ? "text-accent" : "text-txt",
             m.wide && "hidden min-[560px]:block",
           )}
         >

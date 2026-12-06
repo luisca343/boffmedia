@@ -6,10 +6,14 @@ import { Spinner } from "./spinner"
 
 export type ButtonVariant = "default" | "pri" | "ghost" | "danger"
 export type ButtonSize = "sm" | "md" | "lg"
+/** `loud`: Saira caps with the chamfer, for pages, forms and dialogs.
+ *  `quiet`: body-font sentence case, square, for tool chrome (Controls board). */
+export type ButtonVoice = "loud" | "quiet"
 
 export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: ButtonVariant
   size?: ButtonSize
+  voice?: ButtonVoice
   icon?: IconName
   iconRight?: IconName
   loading?: boolean
@@ -35,11 +39,13 @@ export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElemen
 export const BTN_VARIANTS: Record<ButtonVariant, string> = {
   default: cn(
     "[--cut-line:var(--line-2)] [--cut-fill:var(--bg)] text-txt",
-    "hover:[--cut-line:var(--accent-line)] hover:[--cut-fill:var(--panel-2)] hover:text-accent-bright",
+    "hover:[--cut-line:var(--text)] hover:[--cut-fill:var(--panel-2)]",
+    "active:[--cut-fill:var(--line)]",
   ),
   pri: cn(
     "[--cut-line:var(--accent)] [--cut-fill:var(--accent)] text-accent-ink",
     "hover:[--cut-line:var(--accent-bright)] hover:[--cut-fill:var(--accent-bright)]",
+    "active:[--cut-line:color-mix(in_srgb,var(--accent)_82%,black)] active:[--cut-fill:color-mix(in_srgb,var(--accent)_82%,black)]",
     // --naranja-ink, not an `--accent-ink`: the token is spelled brand-side and
     // only Tailwind's `accent.ink` alias renames it. It is declared once at
     // :root, so it holds in both themes.
@@ -48,10 +54,12 @@ export const BTN_VARIANTS: Record<ButtonVariant, string> = {
   ghost: cn(
     "[--cut-line:transparent] [--cut-fill:transparent] text-txt-muted",
     "hover:[--cut-line:var(--line-2)] hover:[--cut-fill:var(--panel-2)] hover:text-accent-bright",
+    "active:[--cut-fill:var(--line)]",
   ),
   danger: cn(
     "[--cut-line:var(--bad)] [--cut-fill:var(--bg)] text-bad",
     "hover:[--cut-fill:var(--bad)] hover:text-white",
+    "active:[--cut-fill:color-mix(in_srgb,var(--bad)_82%,black)]",
     "[--focus-line:var(--bad)]",
   ),
 }
@@ -66,8 +74,8 @@ export const BTN_VARIANTS: Record<ButtonVariant, string> = {
 export const BTN_BASE = cn(
   "cut-frame cut-frame-tag [--cut-w:1px]",
   "relative inline-flex items-center justify-center whitespace-nowrap select-none no-underline",
-  "transition-[color,transform] duration-[140ms] active:translate-y-px motion-reduce:active:translate-y-0",
-  "before:transition-[background] before:duration-[140ms] after:transition-[background] after:duration-[140ms]",
+  "transition-[color,transform] duration-fast ease-std active:translate-y-px motion-reduce:active:translate-y-0",
+  "before:transition-[background] before:duration-fast before:ease-std after:transition-[background] after:duration-fast after:ease-std",
   "focus-cut",
 )
 
@@ -75,19 +83,25 @@ export const BTN_BASE = cn(
  *  padding, so a Button, an IconButton and an Input line up in a toolbar
  *  whatever type each of them carries. */
 export const BTN_BOX: Record<ButtonSize, string> = {
-  sm: "h-control-sm px-[0.875rem] [--cut-tag:8px]",
-  md: "h-control-md px-5 [--cut-tag:10px]",
-  lg: "h-control-lg px-7 [--cut-tag:12px]",
+  sm: "h-control-sm px-[0.875rem] chamfer-8",
+  md: "h-control-md px-5 chamfer-8",
+  lg: "h-control-lg px-7 chamfer-12",
 }
 
-// One step below the old 15px: `font-display` is this kit's heading voice (Panel
-// titles are 16px), so at 15px a button competed with the title above it.
+/** The two voices. Loud takes its size from TYPE below; quiet is one size (14)
+ *  and square, so its `chamfer-0` must come after BTN_BOX in cn(). */
+export const BTN_VOICE: Record<ButtonVoice, string> = {
+  loud: "font-display font-bold not-italic uppercase tracking-display",
+  quiet: "font-body font-medium normal-case tracking-normal text-14/none chamfer-0",
+}
+
+// Board type steps for the loud voice (Controls board: 12 / 14 / 16).
 const TYPE: Record<ButtonSize, string> = {
   // line-height is pinned to 1 via the `/none` token: a bare `leading-none` is
   // stripped by tailwind-merge when it sits next to an arbitrary `text-[..px]`.
   sm: "text-12/none",
-  md: "text-13/none",
-  lg: "text-15/none",
+  md: "text-14/none",
+  lg: "text-16/none",
 }
 
 const GAP: Record<ButtonSize, string> = { sm: "gap-1.5", md: "gap-2", lg: "gap-2.5" }
@@ -96,22 +110,28 @@ export function Button({
   className,
   variant = "default",
   size = "md",
+  voice = "loud",
   icon,
   iconRight,
   loading,
   href,
   children,
   disabled,
+  type = "button",
+  onClick,
   ...props
 }: ButtonProps) {
   const iconSize = size === "lg" ? 17 : size === "sm" ? 13 : 15
   const cls = cn(
     BTN_BASE,
-    "font-display font-bold not-italic uppercase tracking-caps",
     BTN_VARIANTS[variant] || BTN_VARIANTS.default,
     BTN_BOX[size] || BTN_BOX.md,
-    TYPE[size] || TYPE.md,
-    (disabled || loading) && "opacity-45 pointer-events-none",
+    BTN_VOICE[voice] || BTN_VOICE.loud,
+    voice === "loud" && (TYPE[size] || TYPE.md),
+    // Busy is not disabled: a loading button keeps its full colour and shows the
+    // spinner; only a disabled one is dimmed.
+    (disabled || loading) && "pointer-events-none",
+    disabled && !loading && "opacity-disabled",
     loading && "cursor-default",
     className,
   )
@@ -132,20 +152,31 @@ export function Button({
     if (href.startsWith("/")) {
       const HostLink = getLink()
       return (
-        <HostLink data-btn className={cls} href={href} {...aProps}>
+        <HostLink data-btn className={cls} href={href} onClick={onClick as unknown as React.MouseEventHandler<HTMLAnchorElement>} {...aProps}>
           {inner}
         </HostLink>
       )
     }
     return (
-      <a data-btn className={cls} href={href} {...aProps}>
+      <a data-btn className={cls} href={href} onClick={onClick as unknown as React.MouseEventHandler<HTMLAnchorElement>} {...aProps}>
         {inner}
       </a>
     )
   }
 
   return (
-    <button data-btn className={cls} disabled={disabled || loading} aria-busy={loading || undefined} {...props}>
+    <button
+      data-btn
+      className={cls}
+      type={type}
+      disabled={disabled || loading}
+      aria-busy={loading || undefined}
+      onClick={(e) => {
+        if (loading) return
+        onClick?.(e)
+      }}
+      {...props}
+    >
       {inner}
     </button>
   )

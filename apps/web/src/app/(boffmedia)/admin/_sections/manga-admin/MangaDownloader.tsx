@@ -3,8 +3,9 @@
 import { useState, useCallback, useEffect, useMemo } from "react";
 import { useTranslations } from "next-intl";
 import {
-  Button, Field, Input, Icon, Spinner, Toggle, Disclosure, Checkbox, SearchInput,
+  Button, CAPTION, CAPTION_11, Field, IconButton, Input, Icon, Spinner, Toggle, Disclosure, Checkbox, SearchInput,
 } from "@boffmedia/ui";
+import { cn } from "@/lib/utils";
 import {
   ScrapeService,
   type BrowserConfig,
@@ -53,10 +54,10 @@ function ScraperSourcesPanel() {
         <div className="flex flex-wrap gap-2">
           {SCRAPER_SOURCES.map((source) => (
             <div key={source.name} className="flex items-center gap-2 border border-solid border-line bg-base-2 px-3 py-1.5 text-12">
-              <AvLiveDot className={source.active ? "" : "bg-txt-dim"} />
+              <AvLiveDot className={source.active ? "" : "bg-line-dim"} />
               <span className="font-medium text-txt">{source.name}</span>
               <span className="text-txt-dim">{t(source.descKey)}</span>
-              <AvPill tone={source.active ? "green" : "default"}>
+              <AvPill tone={source.active ? "ok" : "neutral"}>
                 {source.active ? t("sourceActive") : t("sourceInactive")}
               </AvPill>
             </div>
@@ -69,9 +70,9 @@ function ScraperSourcesPanel() {
               <span className="text-11 text-txt-dim">{t("tunnelDesc")}</span>
             </div>
             <Toggle
-              on={browserConfig.tunnelEnabled}
+              checked={browserConfig.tunnelEnabled}
               onChange={handleTunnelToggle}
-              ariaLabel={t("tunnel")}
+              aria-label={t("tunnel")}
             />
           </div>
         )}
@@ -110,25 +111,27 @@ function ChapterSelector({ chapters, selected, downloadedSlugs, onToggle, onTogg
         <div className="flex-1">
           <SearchInput value={search} onChange={setSearch} placeholder={t("filterChapters")} size="sm" />
         </div>
-        <button onClick={onToggleAll} className="whitespace-nowrap font-mono text-11 uppercase tracking-display text-txt-muted transition-colors hover:text-txt">
+        <button type="button" onClick={onToggleAll} className={cn(CAPTION_11, "inline-flex min-h-6 items-center whitespace-nowrap text-txt-muted transition-colors hover:text-txt focus-ring")}>
           {allSelected ? t("deselect") : t("selectAllN", { n: chapters.length })}
         </button>
       </div>
 
       <div className="flex items-center gap-2">
-        <span className="shrink-0 font-mono text-10 uppercase tracking-caps text-txt-dim">{t("range")}</span>
-        <input
+        <span className={cn(CAPTION, "shrink-0 text-txt-dim")}>{t("range")}</span>
+        <Input
+          size="sm" aria-label={t("range")}
           type="number" min={1} max={chapters.length} placeholder="1"
           value={rangeFrom} onChange={(e) => setRangeFrom(e.target.value)}
           onKeyDown={(e) => e.key === "Enter" && applyRange()}
-          className="h-7 w-20 border border-solid border-line-2 bg-base-2 px-2 text-center text-12 text-txt [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none"
+          className="w-20 text-center [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none"
         />
         <span className="text-txt-dim">—</span>
-        <input
+        <Input
+          size="sm" aria-label={t("range")}
           type="number" min={1} max={chapters.length} placeholder={String(chapters.length)}
           value={rangeTo} onChange={(e) => setRangeTo(e.target.value)}
           onKeyDown={(e) => e.key === "Enter" && applyRange()}
-          className="h-7 w-20 border border-solid border-line-2 bg-base-2 px-2 text-center text-12 text-txt [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none"
+          className="w-20 text-center [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none"
         />
         <Button size="sm" icon="check" onClick={applyRange}>{t("select")}</Button>
       </div>
@@ -185,13 +188,13 @@ function DownloadProgressPanel({ progress }: { progress: ProgressState }) {
           </span>
           <span className="font-mono text-txt-muted">{pct}%</span>
         </div>
-        <AvProgressBar value={pct} tone={progress.done ? "green" : "accent"} />
+        <AvProgressBar value={pct} tone={progress.done ? "ok" : "accent"} />
       </div>
       <div className="flex flex-wrap gap-2">
-        {progress.totalDownloaded > 0 && <AvPill tone="green" icon="check">{t("imagesDlN", { n: progress.totalDownloaded })}</AvPill>}
-        {progress.totalFailed > 0 && <AvPill tone="rose" icon="x">{t("failedN", { n: progress.totalFailed })}</AvPill>}
+        {progress.totalDownloaded > 0 && <AvPill tone="ok" icon="check">{t("imagesDlN", { n: progress.totalDownloaded })}</AvPill>}
+        {progress.totalFailed > 0 && <AvPill tone="bad" icon="x">{t("failedN", { n: progress.totalFailed })}</AvPill>}
       </div>
-      <button onClick={() => setShowChapters((v) => !v)} className="flex items-center gap-1.5 self-start font-mono text-11 uppercase tracking-display text-txt-muted transition-colors hover:text-txt">
+      <button type="button" onClick={() => setShowChapters((v) => !v)} aria-expanded={showChapters} className={cn(CAPTION_11, "inline-flex min-h-6 items-center gap-1.5 self-start text-txt-muted transition-colors hover:text-txt focus-ring")}>
         <Icon name={showChapters ? "chevronDown" : "chevronRight"} size={14} />
         {showChapters ? t("hideChaptersN", { n: progress.chapters.length }) : t("showChaptersN", { n: progress.chapters.length })}
       </button>
@@ -401,7 +404,7 @@ export default function MangaDownloader() {
   return (
     <>
       <div className="max-w-4xl pb-40">
-        <AvSectionHead title={t("title")} desc={t("sub")} />
+        <AvSectionHead title={t("title")} description={t("sub")} />
 
         <ScraperSourcesPanel />
 
@@ -414,7 +417,7 @@ export default function MangaDownloader() {
               {t("searchBtn")}
             </Button>
           </div>
-          {searchError && <AvAlert tone="error" className="mt-3">{searchError}</AvAlert>}
+          {searchError && <AvAlert tone="bad" className="mt-3">{searchError}</AvAlert>}
         </AvPanel>
 
         <AvPanel title={t("orUrl")} icon="link">
@@ -429,7 +432,7 @@ export default function MangaDownloader() {
               {t("load")}
             </Button>
           </div>
-          {directUrlError && <AvAlert tone="error" className="mt-3">{directUrlError}</AvAlert>}
+          {directUrlError && <AvAlert tone="bad" className="mt-3">{directUrlError}</AvAlert>}
         </AvPanel>
 
         {searchResults && (
@@ -445,9 +448,7 @@ export default function MangaDownloader() {
           <AvPanel
             title={selectedNovel.title}
             aside={
-              <button onClick={clearNovel} aria-label={t("clear")} className="text-txt-dim transition-colors hover:text-txt">
-                <Icon name="x" size={15} />
-              </button>
+              <IconButton name="x" size="sm" variant="ghost" onClick={clearNovel} aria-label={t("clear")} />
             }
           >
             <div className="flex flex-col gap-4">
@@ -456,7 +457,7 @@ export default function MangaDownloader() {
                   <Spinner size={16} className="text-accent" /> {t("loadingChapters")}
                 </div>
               )}
-              {chaptersError && <AvAlert tone="error">{chaptersError}</AvAlert>}
+              {chaptersError && <AvAlert tone="bad">{chaptersError}</AvAlert>}
 
               <Disclosure title={t("metadata")} icon="edit">
                 <MangaMetadataForm seriesSlug={selectedNovel.title} />
@@ -467,9 +468,9 @@ export default function MangaDownloader() {
                   <div className="flex flex-wrap items-center gap-2 text-12 text-txt-muted">
                     <Icon name="book" size={14} />
                     <span>{t("chaptersN", { n: chapters.length })}</span>
-                    {downloadedSlugs.size > 0 && <AvPill tone="green">{t("downloadedN", { n: downloadedSlugs.size })}</AvPill>}
+                    {downloadedSlugs.size > 0 && <AvPill tone="ok">{t("downloadedN", { n: downloadedSlugs.size })}</AvPill>}
                     <div className="ml-auto">
-                      <Toggle on={skipDownloaded} onChange={setSkipDownloaded} label={t("skipDownloaded")} />
+                      <Toggle checked={skipDownloaded} onChange={setSkipDownloaded} label={t("skipDownloaded")} />
                     </div>
                   </div>
                   <ChapterSelector
@@ -484,11 +485,11 @@ export default function MangaDownloader() {
               )}
 
               {downloading && (
-                <div className="flex items-center gap-2 py-2 text-13 text-signal">
+                <div className="flex items-center gap-2 py-2 text-13 text-info">
                   <Spinner size={16} /> {t("downloadingNote")}
                 </div>
               )}
-              {downloadError && <AvAlert tone="error">{downloadError}</AvAlert>}
+              {downloadError && <AvAlert tone="bad">{downloadError}</AvAlert>}
               {progress && (
                 <AvPanel title={progress.done ? t("downloadComplete") : t("progress")} icon={progress.done ? "check" : "download"} className="mb-0">
                   <DownloadProgressPanel progress={progress} />

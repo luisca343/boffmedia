@@ -159,7 +159,7 @@ export function Tools() {
       <ToolHeader
         className="mb-6"
         title={t("title")}
-        sub={t("subtitle")}
+        description={t("subtitle")}
         actions={
           tools.length > 0 ? (
             <div className="w-[17.5rem]">
@@ -173,7 +173,7 @@ export function Tools() {
         <p className="text-sm text-txt-muted">{t("empty")}</p>
       ) : results ? (
         results.length === 0 ? (
-          <Empty icon="search" title={t("noResults")} lead={t("noResultsFor", { query: query.trim() })} />
+          <Empty icon="search" title={t("noResults")} description={t("noResultsFor", { query: query.trim() })} />
         ) : (
           <ToolGrid tools={results} variant="senal" labels={labels} onSelect={open} />
         )
@@ -244,7 +244,7 @@ export function ToolView() {
           title={tRoot(tool.titleKey)}
         />
         <div className="p-6">
-          <ErrorState size="panel" title={t("unavailableTitle")} lead={t("unavailableBody")}>
+          <ErrorState size="panel" title={t("unavailableTitle")} description={t("unavailableBody")}>
             <Button size="sm" variant="ghost" icon="arrowLeft" onClick={() => go("tools")}>
               {t("back")}
             </Button>

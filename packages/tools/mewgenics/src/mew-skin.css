@@ -36,6 +36,10 @@
   --mwp-paper-bad: #f3cfc9;
   --mwp-paper-good-light: #e4eed6;
   --mwp-paper-bad-light: #f6d9d3;
+  /* Text-only ink variants (>= 4.5:1 on paper, paper-2/3 and the tints); fills, borders and icons keep the palette colours */
+  --mwp-good-ink: #35602f;
+  --mwp-warn-ink: #764e0e;
+  --mwp-bad-ink: #a12b2b;
   /* Shadow alphas */
   --mwp-shadow-lg: rgba(0,0,0,0.4);
   --mwp-shadow-md: rgba(0,0,0,0.35);
@@ -99,7 +103,7 @@
 .mew-topbar__button--random { transform: rotate(1deg); }
 .mew-topbar__button--random:hover { transform: rotate(-2deg) translateY(-1px); }
 
-.mew-fiche__action { width: 2.75rem; height: 2.75rem; }
+.mew-fiche__action { width: 2.5rem; height: 2.5rem; }
 .mew-fiche__back { box-shadow: var(--mwp-hard); }
 
 @media (prefers-reduced-motion: reduce) {
@@ -251,7 +255,7 @@
 }
 
 .mew-button--compact {
-  min-height: 0;
+  min-height: 2rem;
   padding: 0.5rem 1rem;
   font-family: var(--mwf-hand);
   font-size: 0.75rem;
@@ -311,7 +315,7 @@
 .mew-button--danger {
   border-color: color-mix(in srgb, var(--mwp-bad) 65%, var(--mwp-ink));
   background: var(--mwp-paper-bad);
-  color: var(--mwp-bad);
+  color: var(--mwp-bad-ink);
   box-shadow: 0 3px 0 var(--mwp-shadow-sm);
 }
 
@@ -337,6 +341,12 @@
   place-items: center;
 }
 
+/* 32px control rung (dense rows, stage tools); 40px stays the default */
+.mew-icon-button--sm {
+  width: 2rem;
+  height: 2rem;
+}
+
 .mew-tag {
   display: inline-flex;
   align-items: center;
@@ -356,19 +366,19 @@
 .mew-tag--good {
   border-color: color-mix(in srgb, var(--mwp-good) 50%, var(--mwp-ink-line));
   background: var(--mwp-paper-good);
-  color: var(--mwp-good);
+  color: var(--mwp-good-ink);
 }
 
 .mew-tag--warn {
   border-color: color-mix(in srgb, var(--mwp-warn) 50%, var(--mwp-ink-line));
   background: var(--mwp-paper-warn);
-  color: var(--mwp-warn);
+  color: var(--mwp-warn-ink);
 }
 
 .mew-tag--bad {
   border-color: color-mix(in srgb, var(--mwp-bad) 50%, var(--mwp-ink-line));
   background: var(--mwp-paper-bad);
-  color: var(--mwp-bad);
+  color: var(--mwp-bad-ink);
 }
 
 .mew-tag--hue {
@@ -483,7 +493,7 @@
 }
 
 .mew-filter-tray__toggle,
-.mew-filter-tray__clear { min-height: 2.25rem; }
+.mew-filter-tray__clear { min-height: 2.5rem; }
 
 .mew-filter-tray__count {
   display: inline-grid;
@@ -524,7 +534,7 @@
   color: var(--mwp-ink);
   text-align: left;
   box-shadow: 0 3px 0 var(--mwp-shadow-lg);
-  transition: transform 150ms ease, box-shadow 150ms ease, border-color 150ms ease;
+  transition: transform 140ms ease, box-shadow 140ms ease, border-color 140ms ease;
 }
 
 .mew-reference-row:hover {
@@ -660,7 +670,7 @@
   background: var(--mwp-paper);
   color: var(--mwp-ink);
   text-align: left;
-  transition: transform 160ms ease, box-shadow 160ms ease, border-color 160ms ease;
+  transition: transform 140ms ease, box-shadow 140ms ease, border-color 140ms ease;
 }
 .mew-card:focus-visible,
 .mew-reference-row:focus-visible,
@@ -764,7 +774,7 @@
   font-weight: 600;
   line-height: 1.15;
   box-shadow: 0 2px 0 var(--mwp-shadow-pop);
-  transition: color 130ms ease, border-color 130ms ease, transform 130ms ease, box-shadow 130ms ease;
+  transition: color 140ms ease, border-color 140ms ease, transform 140ms ease, box-shadow 140ms ease;
 }
 .mew-ref-link:hover { border-color: var(--mwp-red-deep); color: var(--mwp-red-deep); transform: rotate(-1.2deg) translateY(-1px); }
 .mew-ref-link:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--mwp-shadow-pop); }
@@ -987,7 +997,7 @@
   text-overflow: ellipsis;
   white-space: nowrap;
   cursor: pointer;
-  transition: border-color 120ms ease, background-color 120ms ease, color 120ms ease;
+  transition: border-color 140ms ease, background-color 140ms ease, color 140ms ease;
 }
 
 .mew-quick-facts__id > svg { flex: none; color: var(--mwp-red); }
@@ -1073,7 +1083,7 @@
   text-decoration: none;
 }
 
-.mew-icon-button.mew-fiche__action { width: 2.75rem; height: 2.75rem; }
+.mew-icon-button.mew-fiche__action { width: 2.5rem; height: 2.5rem; }
 
 .mew-button.mew-topbar__button--builder { transform: rotate(-1.5deg); }
 .mew-button.mew-topbar__button--builder:hover { transform: rotate(1deg) translateY(-1px); }
@@ -1189,4 +1199,49 @@
     from { opacity: 0; transform: scale(0.92); }
     to { opacity: 1; transform: scale(1); }
   }
+}
+
+/* ===========================================================================
+   Lightbox (Modal panel) and DkTable on parchment
+   The Modal primitive owns focus trap, Escape and scroll lock; this only dresses
+   its panel in paper. Modal portals to <body>, outside `.mew-skin`, so the rule
+   is not scoped to it and every token carries its palette literal as fallback.
+   `div.` lifts it above the bg-panel / border-line-2 utilities.
+   =========================================================================== */
+div.mew-lightbox {
+  border: 2px solid var(--mwp-ink, #191d24);
+  border-radius: var(--wob-sm, 12px 18px 10px 16px / 16px 10px 18px 12px);
+  background: var(--mwp-paper, #f2e9d3);
+  color: var(--mwp-ink, #191d24);
+  box-shadow: var(--mwp-hard, 0 4px 0 rgba(0,0,0,0.35));
+  clip-path: none;
+}
+
+/* Modal's `cut-corner-edge` paints its diagonal stroke on ::after; the lightbox is
+   the rounded paper shape only, so neither pseudo-element may draw. */
+div.mew-lightbox::before,
+div.mew-lightbox::after {
+  content: none;
+  display: none;
+}
+
+div.mew-lightbox > header,
+div.mew-lightbox > footer {
+  border-color: var(--mwp-ink-line, rgba(25,29,36,0.32));
+}
+
+div.mew-lightbox > header button { color: var(--mwp-ink, #191d24); }
+
+div.mew-lightbox > header h3 { font-family: var(--mwf-disp, "Luckiest Guy", "Arial Rounded MT Bold", cursive); }
+
+.mew-skin .mew-table th,
+.mew-skin .mew-table td {
+  border-color: var(--mwp-ink-line);
+  color: var(--mwp-ink);
+  font-family: var(--mwf-hand);
+}
+
+.mew-skin .mew-table th {
+  background: var(--mwp-paper-2);
+  color: var(--mwp-ink-soft);
 }

@@ -12,7 +12,7 @@ export interface TabsProps {
   value: string
   onChange: (value: string) => void
   /** Names the tab strip for assistive tech, e.g. the tool's views. */
-  ariaLabel?: string
+  "aria-label"?: string
   className?: string
 }
 
@@ -20,7 +20,7 @@ export interface TabsProps {
  * WAI-ARIA tabs with a roving tabindex: only the selected tab is in the Tab
  * order; ArrowLeft/ArrowRight (wrapping), Home and End move and select.
  */
-export function Tabs({ tabs, value, onChange, ariaLabel, className }: TabsProps) {
+export function Tabs({ tabs, value, onChange, "aria-label": accName, className }: TabsProps) {
   const listRef = React.useRef<HTMLDivElement>(null)
 
   const onKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
@@ -40,7 +40,7 @@ export function Tabs({ tabs, value, onChange, ariaLabel, className }: TabsProps)
     <div
       ref={listRef}
       role="tablist"
-      aria-label={ariaLabel}
+      aria-label={accName}
       onKeyDown={onKeyDown}
       className={cn("flex gap-1 border-b border-solid border-line", className)}
     >
@@ -57,7 +57,7 @@ export function Tabs({ tabs, value, onChange, ariaLabel, className }: TabsProps)
             onClick={() => onChange(t.value)}
             className={cn(
               "font-display text-14 font-bold leading-none uppercase tracking-caps",
-              "pt-3 px-[1.125rem] pb-[0.6875rem] border-b-[3px] border-solid -mb-px transition-[color,border-color] duration-[140ms]",
+              "pt-3 px-[1.125rem] pb-[0.6875rem] border-b-[3px] border-solid -mb-px transition-[color,border-color] duration-fast ease-std",
               "focus-ring",
               on ? "text-txt border-accent" : "text-txt-muted border-transparent hover:text-txt",
             )}

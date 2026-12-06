@@ -1,4 +1,4 @@
-import type { StatusTone } from "@/components/boffmedia/ui/events/EventStatusChip"
+import type { StatusKey } from "@/components/boffmedia/ui/events/status-map"
 
 /**
  * What a tournament's status means to a visitor. The API has one
@@ -24,13 +24,14 @@ export function tnPhaseOfLife(status: string, registrationOpen?: boolean | null)
   }
 }
 
-export const TN_STATUS_TONE: Record<TnPhaseOfLife, StatusTone> = {
+/** Tournament phase -> platform status key (see events/status-map.ts). */
+export const TN_STATUS_TONE: Record<TnPhaseOfLife, StatusKey> = {
   live: "live",
   registration: "open",
   upcoming: "soon",
-  completed: "done",
-  cancelled: "off",
-  draft: "done",
+  completed: "finished",
+  cancelled: "cancelled",
+  draft: "finished",
 }
 
 /** Listing order: what is happening now, then what you can still join, then the archive. */

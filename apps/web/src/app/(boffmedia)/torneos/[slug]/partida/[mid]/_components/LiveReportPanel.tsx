@@ -3,11 +3,19 @@
 import * as React from "react"
 import { useTranslations } from "next-intl"
 import { cn } from "@/lib/utils"
-import { Button, Icon, toast } from "@boffmedia/ui"
+import { Banner, Button, CAPTION, Icon, toast } from "@boffmedia/ui"
 import { TM_CARD, TM_CARD_HEAD, TM_CARD_H3 } from "@/components/boffmedia/ui/tournaments"
+import { TmReportPhase, reportPickClasses } from "@/components/boffmedia/ui/tournaments/TmReport"
 import { TournamentsService, type TnMatchDetailApi } from "@/services/api/boffmedia/tournamentsService"
 
 type PanelPhase = "edit" | "awaiting" | "incoming" | "verified" | "dispute"
+
+const PHASE_LABEL = {
+  verified: "phaseVerified",
+  awaiting: "phaseAwaiting",
+  dispute: "phaseDispute",
+  incoming: "phaseIncoming",
+} as const
 
 export function LiveReportPanel({
   detail,
@@ -96,35 +104,28 @@ export function LiveReportPanel({
     else onChanged()
   }
 
-  const pill = "inline-flex items-center gap-1.5 border border-solid px-[0.5625rem] py-[0.3125rem] font-mono text-10/none font-bold uppercase tracking-display"
-  const gbtn = "flex-1 cursor-pointer border border-solid border-line-2 bg-base px-2 py-[0.6875rem] font-body text-13/none font-semibold text-txt-muted transition-colors enabled:hover:border-txt-muted enabled:hover:text-txt disabled:cursor-default"
-  const banner = "m-4 flex items-center gap-[0.6875rem] p-[0.875rem] font-body text-13/[1.45] [&>b]:font-bold"
   const locked = phase !== "edit"
 
   return (
     <section className={TM_CARD}>
       <div className={TM_CARD_HEAD}>
         <h3 className={TM_CARD_H3}>{t("title")}</h3>
-        {phase === "verified" && <span className={cn(pill, "border-[color:color-mix(in_srgb,var(--ok)_45%,transparent)] bg-ok-soft text-ok")}><Icon name="check" size={12} />{t("phaseVerified")}</span>}
-        {phase === "awaiting" && <span className={cn(pill, "border-[color:color-mix(in_srgb,var(--warn)_45%,transparent)] bg-warn-soft text-warn")}><Icon name="clock" size={12} />{t("phaseAwaiting")}</span>}
-        {phase === "dispute" && <span className={cn(pill, "border-[color:color-mix(in_srgb,var(--bad)_45%,transparent)] bg-bad-soft text-bad")}><Icon name="alert" size={12} />{t("phaseDispute")}</span>}
-        {phase === "incoming" && <span className={cn(pill, "border-[color:color-mix(in_srgb,var(--warn)_45%,transparent)] bg-warn-soft text-warn")}><Icon name="clock" size={12} />{t("phaseIncoming")}</span>}
+        {phase !== "edit" && <TmReportPhase phase={phase} label={t(PHASE_LABEL[phase])} />}
       </div>
 
       {phase === "incoming" && (
-        <div className={cn(banner, "text-info bg-info-soft border border-solid border-[color:color-mix(in_srgb,var(--info)_40%,transparent)]")}>
-          <Icon name="info" size={15} className="flex-none" />
-          <span><b>{oppName}</b> {t("incomingInfo")}</span>
-        </div>
+        <Banner tone="info" className="m-4">
+          <b>{oppName}</b> {t("incomingInfo")}
+        </Banner>
       )}
 
-      <div className={cn("grid gap-2.5 p-4", locked && "[&_button:not(.on)]:opacity-40")}>
+      <div className={cn("grid gap-2.5 p-4", locked && "[&_button[aria-pressed=false]]:opacity-disabled")}>
         {Array.from({ length: bestOf }, (_, i) => (
           <div key={i} className="grid grid-cols-[5.625rem_1fr] items-center gap-4 max-[760px]:grid-cols-[4.375rem_1fr]">
-            <span className="text-right font-mono text-12/none font-bold uppercase tracking-display text-txt-muted">{t("gameLabel", { n: i + 1 })}</span>
+            <span className={cn(CAPTION, "text-right text-txt-muted")}>{t("gameLabel", { n: i + 1 })}</span>
             <div className="flex max-w-[18.75rem] gap-2.5">
-              <button type="button" disabled={locked} onClick={() => setGame(i, "W")} className={cn(gbtn, shown[i] === "W" && "on border-ok bg-ok-soft text-ok")}>{t("win")}</button>
-              <button type="button" disabled={locked} onClick={() => setGame(i, "L")} className={cn(gbtn, shown[i] === "L" && "on border-bad bg-bad-soft text-bad")}>{t("loss")}</button>
+              <button type="button" disabled={locked} aria-pressed={shown[i] === "W"} onClick={() => setGame(i, "W")} className={reportPickClasses(shown[i] === "W", "win")}>{t("win")}</button>
+              <button type="button" disabled={locked} aria-pressed={shown[i] === "L"} onClick={() => setGame(i, "L")} className={reportPickClasses(shown[i] === "L", "loss")}>{t("loss")}</button>
             </div>
           </div>
         ))}
@@ -154,16 +155,14 @@ export function LiveReportPanel({
       )}
 
       {phase === "verified" && (
-        <div className={cn(banner, "text-ok bg-ok-soft border border-solid border-[color:color-mix(in_srgb,var(--ok)_40%,transparent)]")}>
-          <Icon name="check" size={16} className="flex-none" />
-          <span><b>{t("verifiedScore", { score: `${Math.max(myFinal, oppFinal)}-${Math.min(myFinal, oppFinal)}` })}</b> {iWon ? t("verifiedWin") : t("verifiedLoss")}</span>
-        </div>
+        <Banner tone="ok" icon="check" className="m-4" title={t("verifiedScore", { score: `${Math.max(myFinal, oppFinal)}-${Math.min(myFinal, oppFinal)}` })}>
+          {iWon ? t("verifiedWin") : t("verifiedLoss")}
+        </Banner>
       )}
       {phase === "dispute" && (
-        <div className={cn(banner, "text-bad bg-bad-soft border border-solid border-[color:color-mix(in_srgb,var(--bad)_40%,transparent)]")}>
-          <Icon name="alert" size={16} className="flex-none" />
-          <span><b>{t("disputeTitle")}</b> {t("disputeBody")}</span>
-        </div>
+        <Banner tone="bad" icon="alert" className="m-4" title={t("disputeTitle")}>
+          {t("disputeBody")}
+        </Banner>
       )}
     </section>
   )

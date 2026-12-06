@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
-import { Button, Field, Input, Select } from "@boffmedia/ui";
+import { Button, CAPTION, Field, Input, Select } from "@boffmedia/ui";
+import { cn } from "@/lib/utils";
 import { useMangaStore, type EpubMetadata } from "@/stores/useMangaStore";
 
 const LANGUAGES = [
@@ -84,7 +85,7 @@ export default function MangaMetadataForm({ seriesSlug }: Props) {
 
   return (
     <div className="flex flex-col gap-3">
-      <p className="font-mono text-10 font-semibold uppercase tracking-caps-wide text-txt-dim">{t("heading")}</p>
+      <p className={cn(CAPTION, "text-txt-dim")}>{t("heading")}</p>
 
       <Field label={t("title")}>
         <Input {...field("title")} />

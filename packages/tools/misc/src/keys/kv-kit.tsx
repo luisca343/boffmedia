@@ -1,7 +1,7 @@
 "use client"
 
 import * as React from "react"
-import { Icon, Seg, Button, IconButton, cn, useT } from "@boffmedia/ui"
+import { Icon, Seg, Button, Badge, Modal, cn, CAPTION_11, CAPTION } from "@boffmedia/ui"
 import type { SteamGame, MediaItem } from "../shared/useFetchSteamData"
 import { SteamArt, SteamGallery, SteamFact, platformList } from "../shared/steam-media"
 import { useToolT, KEYS_NS } from "../i18n"
@@ -11,20 +11,11 @@ export const KvArt = SteamArt
 
 /* ── status chip (disponible | entregada) ─────────────────────────────────── */
 export function KvStatus({ given, label }: { given: boolean; label: string }) {
-  const clip = {  }
   return (
-    <span
-      style={clip}
-      className={cn("cut cut-edge-slant [--cut:4px]", 
-        "inline-flex items-center gap-[0.4375rem] border px-[0.5625rem] py-[0.375rem] font-mono text-10 font-bold uppercase leading-none tracking-caps " +
-        (given
-          ? "border-[color-mix(in_srgb,var(--warn)_28%,transparent)] bg-[color-mix(in_srgb,var(--warn)_8%,transparent)] text-txt-dim"
-          : "border-[color-mix(in_srgb,var(--ok)_40%,transparent)] bg-ok-soft text-ok")
-      )}
-    >
+    <Badge tone={given ? "neutral" : "ok"}>
       <Icon name={given ? "check" : "bookmark"} size={11} />
       {label}
-    </span>
+    </Badge>
   )
 }
 
@@ -40,27 +31,15 @@ function viaMeta(source: string): ViaMeta {
   return { icon: "gift", tone: "neutral" }
 }
 
-export function KvVia({ source, sm }: { source: string; sm?: boolean }) {
+export function KvVia({ source }: { source: string; sm?: boolean }) {
   if (!source.trim()) return null
   const m = viaMeta(source)
-  const tone =
-    m.tone === "sorteo"
-      ? "border-accent-line bg-accent-soft text-accent"
-      : m.tone === "manual"
-        ? "border-[color-mix(in_srgb,var(--info)_30%,transparent)] bg-signal-soft text-signal"
-        : "border-line-2 bg-panel-2 text-txt-muted"
+  const tone = m.tone === "sorteo" ? "accent" : m.tone === "manual" ? "info" : "neutral"
   return (
-    <span
-      className={
-        "inline-flex items-center gap-[0.4375rem] border font-mono font-semibold uppercase leading-none " +
-        (sm ? "px-[0.4375rem] py-[0.3125rem] text-10 tracking-display" : "px-[0.5625rem] py-[0.375rem] text-10 tracking-caps") +
-        " " +
-        tone
-      }
-    >
+    <Badge tone={tone}>
       <Icon name={m.icon} size={12} className="flex-none" />
       {source}
-    </span>
+    </Badge>
   )
 }
 
@@ -92,22 +71,22 @@ export function KvCard({
       type="button"
       onClick={() => onOpen(item)}
       aria-label={item.name}
-      className={cn("cut-tag cut-tag-edge [--cut-tag:14px] focus-edge", 
+      className={cn("cut-tag cut-tag-edge chamfer-16 focus-edge", 
         "group relative flex cursor-pointer flex-col border border-line bg-panel p-0 text-left " +
-        "transition-[border-color,transform,background] duration-[140ms] hover:-translate-y-[3px] hover:bg-panel-2 " +
+        "transition-[border-color,transform,background] duration-fast hover:-translate-y-[3px] hover:bg-panel-2 " +
         "hover:border-[color-mix(in_srgb,var(--accent)_45%,var(--line))] " +
         (item.given ? "opacity-[0.72]" : "")
       )}
     >
-      <div className="relative aspect-[460/200] border-b border-line">
+      <div className="relative isolate aspect-[460/200] border-b border-line">
         <KvArt src={item.imageUrl} name={item.name} />
         <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(to_top,color-mix(in_srgb,var(--panel)_80%,transparent),transparent_45%)]" />
-        <div className="absolute inset-x-[0.625rem] top-[0.625rem] z-[2] flex items-start justify-between gap-2">
+        <div className="absolute inset-x-[0.625rem] top-[0.625rem] z-local-2 flex items-start justify-between gap-2">
           <KvStatus given={item.given} label={item.given ? deliveredLabel : availableLabel} />
           <KvVia source={item.source} sm />
         </div>
         {!item.given && item.count > 1 && (
-          <span className="absolute bottom-[0.625rem] right-[0.625rem] z-[2] inline-flex items-center gap-[0.375rem] border border-line-2 bg-[color-mix(in_srgb,var(--bg)_82%,transparent)] px-[0.5rem] py-[0.3125rem] font-mono text-10 font-bold uppercase leading-none tracking-display text-txt backdrop-blur-[4px]">
+          <span className={cn(CAPTION, "absolute bottom-[0.625rem] right-[0.625rem] z-local-2 inline-flex items-center gap-[0.375rem] border border-line-2 bg-[color-mix(in_srgb,var(--bg)_82%,transparent)] px-[0.5rem] py-[0.3125rem] font-bold text-txt backdrop-blur-[4px]")}>
             <Icon name="layers" size={12} className="text-accent" />
             {item.count}
           </span>
@@ -116,11 +95,11 @@ export function KvCard({
       <div className="flex flex-1 flex-col gap-[0.625rem] px-[1rem] pb-[1rem] pt-[0.875rem]">
         <span className="min-w-0 truncate font-display text-20 font-bold leading-[1.1] text-txt">{item.name}</span>
         <div className="mt-auto flex items-center gap-[0.625rem] border-t border-dashed border-line pt-[0.75rem]">
-          <span className="font-mono text-11 font-bold uppercase leading-none tracking-caps text-txt-muted">{cta}</span>
+          <span className={cn(CAPTION_11, "font-bold text-txt-muted")}>{cta}</span>
           <Icon
             name="arrow"
             size={17}
-            className="ml-auto text-txt-muted transition-[color,transform] duration-[140ms] group-hover:translate-x-[4px] group-hover:text-accent-bright"
+            className="ml-auto text-txt-muted transition-[color,transform] duration-fast group-hover:translate-x-[4px] group-hover:text-accent-bright"
           />
         </div>
       </div>
@@ -142,10 +121,10 @@ export function KvInfo({ game, t }: { game: SteamGame; t: KvModalStrings }) {
       </div>
       {game.genres?.length > 0 && (
         <div className="grid gap-[0.5rem]">
-          <span className="font-mono text-10 font-semibold uppercase leading-none tracking-caps text-txt-dim">{t.genres}</span>
+          <span className={cn(CAPTION, "font-semibold text-txt-dim")}>{t.genres}</span>
           <div className="flex flex-wrap gap-[0.375rem]">
             {game.genres.map((g) => (
-              <span key={g} className="border border-line-2 bg-panel-2 px-[0.5rem] py-[0.3125rem] font-mono text-10 font-semibold uppercase leading-none tracking-display text-txt-muted">
+              <span key={g} className={cn(CAPTION, "border border-line-2 bg-panel-2 px-[0.5rem] py-[0.3125rem] font-semibold text-txt-muted")}>
                 {g}
               </span>
             ))}
@@ -187,7 +166,7 @@ export function KvPrice({ game, t }: { game: SteamGame; t: KvModalStrings }) {
       <span className={"font-display text-44 font-extrabold italic leading-[0.9] " + (free ? "text-ok" : "text-accent")}>
         {free ? t.free : missing ? "—" : game.currentPrice}
       </span>
-      <span className="font-mono text-11 font-medium uppercase leading-none tracking-display text-txt-muted">
+      <span className={cn(CAPTION_11, "font-medium text-txt-muted")}>
         {free ? t.freeNote : missing ? t.priceUnknown : hasDiscount ? t.priceNow : t.priceSteam}
       </span>
     </div>
@@ -236,84 +215,61 @@ export function KeyModal({
   onClose: () => void
   t: KvModalStrings
 }) {
-  const tc = useT()
   const [tab, setTab] = React.useState("info")
   React.useEffect(() => {
     setTab("info")
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose()
-    }
-    document.addEventListener("keydown", onKey)
-    const prev = document.body.style.overflow
-    document.body.style.overflow = "hidden"
-    return () => {
-      document.removeEventListener("keydown", onKey)
-      document.body.style.overflow = prev
-    }
-  }, [item.steamID, onClose])
+  }, [item.steamID])
 
   const hero = game?.headerImage || item.imageUrl
 
+  // Modal owns the dialog: portal, focus trap, Escape, scroll lock, the named close button.
   return (
-    <div className="fixed inset-0 z-[200] grid place-items-center p-[1.25rem]" role="dialog" aria-modal="true" aria-label={item.name}>
-      <button type="button" aria-label={tc("close")} onClick={onClose} className="absolute inset-0 cursor-default border-0 bg-[rgba(0,0,0,0.62)] p-0 backdrop-blur-[3px]" />
-      <div
-        className="cut-corner cut-corner-edge [--cut-line:var(--line-2)] [--cut-lg:18px] relative max-h-[92vh] w-[min(37.5rem,100%)] overflow-y-auto border border-line-2 border-t-[3px] border-t-accent bg-panel animate-[bm-modal-in_var(--t-med,180ms)] motion-reduce:animate-none bm-scroll"
-      >
-        <IconButton name="x" label={tc("close")} onClick={onClose} className="absolute right-[0.875rem] top-[0.875rem] z-[3]" />
-        <div className="relative aspect-[460/172] border-b border-line">
-          <KvArt src={hero} name={item.name} />
-          <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(to_top,var(--panel),transparent_55%)]" />
-        </div>
-        <div className="grid gap-[0.875rem] px-[1.375rem] pt-[1rem]">
-          <div className="flex items-start justify-between gap-[0.875rem]">
-            <div className="min-w-0">
-              <h3 className="font-display text-28 font-extrabold not-italic uppercase leading-none tracking-snug text-txt">{game?.name || item.name}</h3>
-              <div className="mt-[0.625rem] flex flex-wrap items-center gap-[0.5rem]">
-                <KvStatus given={item.given} label={item.given ? t.delivered : t.available} />
-                <KvVia source={item.source} sm />
-                {!item.given && item.count > 1 && (
-                  <span className="inline-flex items-center gap-[0.375rem] border border-line-2 px-[0.5rem] py-[0.3125rem] font-mono text-10 font-semibold uppercase leading-none tracking-display text-txt-muted">
-                    <Icon name="layers" size={12} className="text-accent" />
-                    {item.count} {t.stock}
-                  </span>
-                )}
-              </div>
-            </div>
-          </div>
-          <div>
-            <Seg
-              className="w-full [&>button]:flex-1 [&>button]:justify-center"
-              value={tab}
-              onChange={setTab}
-              options={[
-                { value: "info", label: t.tabInfo },
-                { value: "price", label: t.tabPrice },
-                { value: "media", label: t.tabMedia },
-              ]}
-            />
-          </div>
-        </div>
-        <div className="grid min-h-[12.5rem] gap-[1rem] px-[1.375rem] pb-[1.375rem] pt-[1rem]">
-          {loading || !game ? (
-            <div className="grid place-items-center py-[3.75rem] text-txt-dim">
-              <Icon name="refresh" size={28} className="animate-spin" />
-              <span className="mt-3 font-mono text-11 uppercase tracking-caps">{t.loading}</span>
-            </div>
-          ) : (
-            <>
-              {tab === "info" && <KvInfo game={game} t={t} />}
-              {tab === "price" && <KvPrice game={game} t={t} />}
-              {tab === "media" && <KvGallery media={game.media} name={game.name} />}
-            </>
+    <Modal open onClose={onClose} title={game?.name || item.name} size="lg" bodyClassName="p-0">
+      <div className="relative aspect-[460/172] border-b border-line">
+        <KvArt src={hero} name={item.name} />
+        <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(to_top,var(--panel),transparent_55%)]" />
+      </div>
+      <div className="grid gap-[0.875rem] px-[1.375rem] pt-[1rem]">
+        <div className="flex flex-wrap items-center gap-[0.5rem]">
+          <KvStatus given={item.given} label={item.given ? t.delivered : t.available} />
+          <KvVia source={item.source} sm />
+          {!item.given && item.count > 1 && (
+            <span className={cn(CAPTION, "inline-flex items-center gap-[0.375rem] border border-line-2 px-[0.5rem] py-[0.3125rem] text-txt-muted")}>
+              <Icon name="layers" size={12} className="text-accent" />
+              {item.count} {t.stock}
+            </span>
           )}
-          <div className="mt-[0.25rem] flex flex-wrap gap-[0.625rem] border-t border-line pt-[1rem]">
-            <Button variant="ghost" icon="external" href={`https://store.steampowered.com/app/${item.steamID}`}>
-              {t.viewSteam}
-            </Button>
+        </div>
+        <Seg
+          className="w-full [&>button]:flex-1 [&>button]:justify-center"
+          value={tab}
+          onChange={setTab}
+          options={[
+            { value: "info", label: t.tabInfo },
+            { value: "price", label: t.tabPrice },
+            { value: "media", label: t.tabMedia },
+          ]}
+        />
+      </div>
+      <div className="grid min-h-[12.5rem] gap-[1rem] px-[1.375rem] pb-[1.375rem] pt-[1rem]">
+        {loading || !game ? (
+          <div className="grid place-items-center py-[3.75rem] text-txt-dim">
+            <Icon name="refresh" size={28} className="animate-spin" />
+            <span className={cn(CAPTION_11, "mt-3 text-txt-dim")}>{t.loading}</span>
           </div>
+        ) : (
+          <>
+            {tab === "info" && <KvInfo game={game} t={t} />}
+            {tab === "price" && <KvPrice game={game} t={t} />}
+            {tab === "media" && <KvGallery media={game.media} name={game.name} />}
+          </>
+        )}
+        <div className="mt-[0.25rem] flex flex-wrap gap-[0.625rem] border-t border-line pt-[1rem]">
+          <Button variant="ghost" icon="external" href={`https://store.steampowered.com/app/${item.steamID}`}>
+            {t.viewSteam}
+          </Button>
         </div>
       </div>
-    </div>
+    </Modal>
   )
 }

@@ -2,17 +2,10 @@
 
 import * as React from "react"
 import { useT } from "../i18n"
-import { Banner, type BannerTone } from "./banner"
+import { Banner } from "./banner"
 import { Button } from "./button"
 import { Modal } from "./modal"
-
-export type ConfirmTone = "info" | "warning" | "error"
-
-const BANNER_TONE: Record<ConfirmTone, BannerTone> = {
-  info: "info",
-  warning: "warn",
-  error: "error",
-}
+import type { Tone } from "./tone"
 
 export interface ConfirmDialogProps {
   open: boolean
@@ -21,10 +14,10 @@ export interface ConfirmDialogProps {
   body: React.ReactNode
   confirmLabel?: React.ReactNode
   cancelLabel?: React.ReactNode
-  /** `error` paints the confirm button in the danger variant — for deletes and
-   *  other things with no undo. `warning` (default) is for the merely
+  /** `bad` paints the confirm button in the danger variant — for deletes and
+   *  other things with no undo. `warn` (default) is for the merely
    *  consequential; `info` for a plain "are you sure". */
-  tone?: ConfirmTone
+  tone?: Tone
   /** Disables the confirm button while the action runs. */
   busy?: boolean
   onConfirm: () => void
@@ -43,7 +36,7 @@ export function ConfirmDialog({
   body,
   confirmLabel,
   cancelLabel,
-  tone = "warning",
+  tone = "warn",
   busy,
   onConfirm,
   onClose,
@@ -60,7 +53,7 @@ export function ConfirmDialog({
           <Button size="sm" onClick={onClose}>{cancelLabel ?? t("cancel")}</Button>
           <Button
             size="sm"
-            variant={tone === "error" ? "danger" : "pri"}
+            variant={tone === "bad" ? "danger" : "pri"}
             disabled={busy}
             onClick={onConfirm}
           >
@@ -69,7 +62,7 @@ export function ConfirmDialog({
         </div>
       }
     >
-      <Banner tone={BANNER_TONE[tone]}>{body}</Banner>
+      <Banner tone={tone}>{body}</Banner>
     </Modal>
   )
 }

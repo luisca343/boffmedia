@@ -77,7 +77,7 @@ export function SuggestEventView() {
 
   return (
     <PageFrame>
-      <ToolHeader title={t("title")} sub={t("lead")} className="mb-6" />
+      <ToolHeader title={t("title")} description={t("lead")} className="mb-6" />
 
       {submitted ? (
         <SuggestSuccess onReset={reset} />

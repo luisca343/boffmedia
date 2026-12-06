@@ -5,7 +5,7 @@ import { useVgcT } from "../../i18n";
 import type { Translate } from "@boffmedia/ui/i18n";
 import { calcStat, Generations } from "@smogon/calc"
 import { cn } from "@boffmedia/ui/cn"
-import { Icon, Seg, Input } from "@boffmedia/ui"
+import { CAPTION, CAPTION_11, Icon, Seg, Input } from "@boffmedia/ui"
 import { PokemonSprite } from "./ui/PokemonSprite"
 import { TogglePill } from "./ui/TogglePill"
 import { ATK_COLOR, DEF_COLOR, cssVars } from "./ui/theme"
@@ -22,7 +22,7 @@ type SpeedT = Translate
 
 function Divider({ label, sub, color }: { label: React.ReactNode; sub?: React.ReactNode; color?: string }) {
   return (
-    <div className="my-1.5 flex items-center gap-3 font-mono text-11/none font-bold uppercase tracking-caps-wide text-txt-muted" style={color ? { color } : undefined}>
+    <div className={cn(CAPTION_11, "my-1.5 flex items-center gap-3 font-bold text-txt-muted")} style={color ? { color } : undefined}>
       <span>
         {label}
         {sub && <span className="font-medium normal-case tracking-normal text-txt-dim"> {sub}</span>}
@@ -35,9 +35,9 @@ function Divider({ label, sub, color }: { label: React.ReactNode; sub?: React.Re
 function ModBox({ mods, toggle, label, color, t }: { mods: SpeedMods; toggle: (k: keyof SpeedMods) => void; label: string; color: string; t: SpeedT }) {
   return (
     <div className="flex flex-wrap items-center gap-2 border border-dashed border-line px-[0.625rem] py-2" role="group" aria-label={label} style={cssVars({ "--cxc": color })}>
-      <span className="flex-none font-mono text-10/none font-semibold uppercase tracking-caps-wide" style={{ color: "var(--cxc)" }}>{label}</span>
+      <span className={cn("flex-none", CAPTION)} style={{ color: "var(--cxc)" }}>{label}</span>
       {SPEED_MOD_KEYS.map((m) => (
-        <TogglePill key={m.k} on={!!mods[m.k]} label={t(m.i18n)} tone={color} onClick={() => toggle(m.k)} />
+        <TogglePill key={m.k} selected={!!mods[m.k]} label={t(m.i18n)} tone={color} onClick={() => toggle(m.k)} />
       ))}
     </div>
   )
@@ -70,7 +70,7 @@ function SpeedCard({
           <i className="text-10 not-italic text-txt-dim">{neutral}</i>
         </span>
       )}
-      <span className="font-mono text-9/none font-medium uppercase tracking-caps text-txt-dim">{baseLabel}</span>
+      <span className={cn(CAPTION, "font-medium text-txt-dim")}>{baseLabel}</span>
     </div>
   )
 }
@@ -142,7 +142,7 @@ export function SpeedView() {
       {/* Controls */}
       <div className="grid gap-3 border border-solid border-line bg-panel px-4 py-[0.875rem]">
         <div className="flex flex-wrap items-center gap-[0.875rem]">
-          <span className="font-mono text-10/none font-semibold uppercase tracking-caps-wide text-txt-dim">{t("level")}</span>
+          <span className={cn(CAPTION, "text-txt-dim")}>{t("level")}</span>
           <Seg
             value={String(level)}
             onChange={(v) => setLevel(Number(v) as 50 | 100)}
@@ -163,6 +163,7 @@ export function SpeedView() {
           )}
           {!showRivals && (
             <Input
+              size="sm"
               className="max-w-[15rem]"
               value={filter}
               placeholder={t("filterPlaceholder")}
@@ -170,7 +171,7 @@ export function SpeedView() {
               onChange={(e) => setFilter(e.target.value)}
             />
           )}
-          {tw && <span className="font-mono text-10/none font-semibold uppercase tracking-caps-wide text-warn">{tv("ui.twHint")}</span>}
+          {tw && <span className={cn(CAPTION, "text-warn")}>{tv("ui.twHint")}</span>}
         </div>
         <div className="grid gap-[0.625rem] [grid-template-columns:repeat(auto-fit,minmax(17.5rem,1fr))]">
           <ModBox mods={myMods} toggle={(k) => setMyMods((m) => ({ ...m, [k]: !m[k] }))} label={t("modMyTeam")} color={ATK_COLOR} t={t} />

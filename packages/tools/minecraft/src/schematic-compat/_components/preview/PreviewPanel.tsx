@@ -70,7 +70,7 @@ export function PreviewPanel() {
       headerTrail={
         resultView && (
           <PreviewButton
-            on={hideUnchanged}
+            selected={hideUnchanged}
             onClick={() => setHideUnchanged(!hideUnchanged)}
             title={t("preview.onlyChangesHint")}
           >

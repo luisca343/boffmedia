@@ -1,10 +1,9 @@
 "use client"
 
-import * as React from "react"
-import { cn } from "@boffmedia/ui/cn"
-import { Icon } from "@boffmedia/ui"
+import { CopyButton as KitCopyButton } from "@boffmedia/ui"
 
-// copy `text` to the clipboard with confirmation.
+// copy `text` to the clipboard with confirmation (primitive CopyButton; its
+// default failure feedback is the translated error toast).
 export function CopyButton({
   text,
   label,
@@ -14,30 +13,5 @@ export function CopyButton({
   label: string
   copiedLabel: string
 }) {
-  const [ok, setOk] = React.useState(false)
-  const click = () => {
-    try {
-      navigator.clipboard.writeText(typeof text === "function" ? text() : text)
-    } catch {
-      /* noop */
-    }
-    setOk(true)
-    setTimeout(() => setOk(false), 1600)
-  }
-  return (
-    <button
-      type="button"
-      onClick={click}
-      className={cn(
-        "cut-tag cut-tag-edge [--cut-tag:6px] inline-flex items-center gap-[0.4375rem] border border-solid bg-panel px-[0.625rem] py-[0.375rem] font-mono text-10/none font-semibold uppercase tracking-caps focus-edge",
-        "transition-[color,border-color] duration-[140ms]",
-        ok
-          ? "border-ok [--cut-line:var(--ok)] text-ok"
-          : "border-line-2 [--cut-line:var(--line-2)] text-txt-muted hover:border-accent-line hover:[--cut-line:var(--accent-line)] hover:text-accent-bright",
-      )}
-    >
-      <Icon name={ok ? "check" : "copy"} size={12} />
-      {ok ? copiedLabel : label}
-    </button>
-  )
+  return <KitCopyButton text={text} label={label} copiedLabel={copiedLabel} size="md" />
 }

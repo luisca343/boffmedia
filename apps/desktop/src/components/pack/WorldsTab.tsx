@@ -279,7 +279,7 @@ export function WorldsTab({
       {/* ── This instance's own singleplayer worlds ────────────────────── */}
       <section className="flex flex-col gap-3">
         {worlds.length === 0 ? (
-          <Empty size="panel" icon="globe" title={t("noWorlds")} lead={t("noWorldsDetail")} />
+          <Empty size="panel" icon="globe" title={t("noWorlds")} description={t("noWorldsDetail")} />
         ) : (
           <>
             <div className="flex items-center justify-between gap-2">

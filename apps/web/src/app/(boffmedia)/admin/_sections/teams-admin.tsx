@@ -2,6 +2,7 @@
 
 import { useState, useMemo } from "react"
 import { useTranslations } from "next-intl"
+import type { Tone } from "@boffmedia/ui"
 import { AdminCrud } from "../_components/ui/av-crud"
 import { AvSectionHead, AvPill } from "../_components/ui/av-kit"
 import { useGetTeams } from "@/hooks/events/useGetTeams"
@@ -15,10 +16,10 @@ function useTeamsList() {
   return { data: teams as Team[] | undefined, error, isLoading, refetch }
 }
 
-const STATUS: Record<string, "green" | "rose" | "amber"> = {
-  active: "green",
-  disqualified: "rose",
-  withdrew: "amber",
+const STATUS: Record<string, Tone> = {
+  active: "ok",
+  disqualified: "bad",
+  withdrew: "warn",
 }
 
 export function TeamsAdmin() {
@@ -34,7 +35,7 @@ export function TeamsAdmin() {
 
   return (
     <div>
-      <AvSectionHead title={tr("title")} desc={tr("desc")} />
+      <AvSectionHead title={tr("title")} description={tr("desc")} />
       <AdminCrud<Team>
         useList={useTeamsList}
         FormComponent={TeamForm}
@@ -53,17 +54,17 @@ export function TeamsAdmin() {
           { key: "name", label: tr("colTeam"), render: (t) => (
             <div className="flex items-center gap-2">
               <span className="font-medium">{t.name}</span>
-              {t.tag && <AvPill tone="default">{t.tag}</AvPill>}
+              {t.tag && <AvPill tone="neutral">{t.tag}</AvPill>}
             </div>
           )},
           { key: "eventId", label: tr("colEventId"), render: (t) => (
-            <span className="text-sm text-txt-muted font-mono">{eventMap[t.eventId] || `#${t.eventId}`}</span>
+            <span className="text-14/5 text-txt-muted font-mono">{eventMap[t.eventId] || `#${t.eventId}`}</span>
           )},
           { key: "status", label: tr("colStatus"), render: (t) => (
-            <AvPill tone={STATUS[t.status ?? ""] ?? "muted"}>{t.status ?? "—"}</AvPill>
+            <AvPill tone={STATUS[t.status ?? ""] ?? "neutral"}>{t.status ?? "—"}</AvPill>
           )},
           { key: "totalScore", label: tr("colPoints"), render: (t) => (
-            <span className="text-sm font-mono text-txt-muted">{t.totalScore ?? 0}</span>
+            <span className="text-14/5 font-mono text-txt-muted">{t.totalScore ?? 0}</span>
           )},
         ]}
       />

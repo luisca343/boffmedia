@@ -2,7 +2,8 @@
 
 import { useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
 import { useToolT } from "../../../i18n";
-import { Button, Icon, ToolFilterRow, ToolSearch } from "@boffmedia/ui";
+import { Button, CAPTION_11, Icon, ToolFilterRow, ToolSearch } from "@boffmedia/ui";
+import { cn } from "@boffmedia/ui/cn";
 import type { SchRing } from "../../../ui";
 import { FilterChips } from "./FilterChips";
 import { MappingCard, MAPPING_CARD_HEIGHT } from "./MappingCard";
@@ -24,7 +25,7 @@ import type { BulkAction, SchStatus } from "../ui/sch-tokens";
 import { selectEnv, useToolStore } from "../../_store/tool.store";
 import type { ResolutionChoice } from "../../_store/conversion.slice";
 import type { DiffEntry } from "../../../engine/types";
-import { BlockThumb } from "../../../ui";
+import { BlockThumb, PreviewButton } from "../../../ui";
 
 /** Row stride for the windowed grids: card height + the grid's own row gap (`gap-[0.5rem]`). */
 const GRID_GAP = 8;
@@ -118,7 +119,7 @@ export function DiffPanel() {
   return (
     <div className="flex h-full flex-col">
       {/* diff bar */}
-      <div className="shrink-0 sticky top-0 z-[5] flex flex-col gap-[0.6875rem] py-[0.8125rem] px-4 border-b border-line bg-[color-mix(in_srgb,var(--bg)_88%,transparent)] backdrop-blur-[8px]">
+      <div className="shrink-0 sticky top-0 z-section flex flex-col gap-[0.6875rem] py-[0.8125rem] px-4 border-b border-line bg-[color-mix(in_srgb,var(--bg)_88%,transparent)] backdrop-blur-[8px]">
         <FilterChips label={t("diff.filters")} chips={chips} active={filter} onToggle={(k) => setFilter(filter === k ? null : k)} />
         <ToolFilterRow label={t("diff.statusActions")} className="gap-2">
           <ToolSearch
@@ -129,21 +130,11 @@ export function DiffPanel() {
             placeholder={t("diff.searchPlaceholder")}
             className="min-w-[10rem] flex-1"
           />
-          <button
-            type="button"
-            onClick={() => setShowSafe(!showSafe)}
-            disabled={filter !== null}
-            className={
-              "shrink-0 h-8 px-[0.6875rem] border border-solid font-mono text-11 cursor-pointer whitespace-nowrap transition-[color,border-color,background] duration-[140ms] disabled:opacity-40 disabled:cursor-default " +
-              (showSafe
-                ? "text-accent-bright border-accent-line bg-accent-soft"
-                : "border-line bg-panel text-txt-muted enabled:hover:text-txt enabled:hover:border-line-2")
-            }
-          >
+          <PreviewButton selected={showSafe} onClick={() => setShowSafe(!showSafe)} disabled={filter !== null}>
             {showSafe ? t("diff.hideSafe") : t("diff.showSafe")}
-          </button>
+          </PreviewButton>
           {unresolved > 0 ? (
-            <Button variant="ghost" size="sm" icon="layers" onClick={() => setSheet(true)} className="shrink-0">
+            <Button variant="ghost" size="sm" voice="quiet" icon="layers" onClick={() => setSheet(true)} className="shrink-0">
               {t("diff.bulkRules")}
               <span className="grid place-items-center min-w-[1.125rem] h-4 px-1 bg-accent text-accent-ink font-mono text-10 font-semibold">
                 {unresolved}
@@ -251,7 +242,7 @@ function GroupGrid({
 
   return (
     <section className="flex flex-col gap-[0.4375rem]">
-      <div className="flex items-center gap-2 font-mono text-11 tracking-caps-wide uppercase text-txt-muted">
+      <div className={cn(CAPTION_11, "flex items-center gap-2 text-txt-muted")}>
         {t(STATUS_KEY[group.status])}
         <span className="grid place-items-center min-w-[1.125rem] h-4 px-1 bg-panel-2 text-txt-dim font-semibold">
           {group.entries.length}

@@ -4,10 +4,11 @@ import * as React from "react"
 import Link from "next/link"
 import { useTranslations } from "next-intl"
 import { cn } from "@/lib/utils"
-import { Icon } from "@boffmedia/ui"
+import { CAPTION, Badge, Icon } from "@boffmedia/ui"
 import { useFormat } from "@boffmedia/ui/useFormat"
 import type { PublicEventParticipation, PublicTournamentParticipation } from "@boffmedia/shared"
 import { EventStatusChip } from "@/components/boffmedia/ui/events/EventStatusChip"
+import { STATUS_BADGE } from "@/components/boffmedia/ui/events/status-map"
 import { eventStatus } from "@/components/boffmedia/ui/events/events-util"
 import { TnStatusChip } from "@/components/boffmedia/ui/tournaments/TnStatusChip"
 import { ArtImage } from "@/components/boffmedia/ui/tools/ArtImage"
@@ -27,7 +28,7 @@ function useDateRange() {
 }
 
 const ROW =
-  "group flex min-w-0 items-center gap-3.5 px-4 py-3 no-underline transition-colors duration-[140ms] hover:bg-panel-2 focus-ring"
+  "group flex min-w-0 items-center gap-3.5 px-4 py-3 no-underline transition-colors duration-fast hover:bg-panel-2 focus-inset"
 
 function Meta({ children }: { children: React.ReactNode }) {
   return (
@@ -53,7 +54,7 @@ export function TournamentHistory({ items }: { items: PublicTournamentParticipat
             >
               <span
                 className={cn(
-                  "grid h-10 w-10 flex-none place-items-center border border-solid cut-seal cut-seal-edge [--cut:8px]",
+                  "grid h-10 w-10 flex-none place-items-center border border-solid cut-seal cut-seal-edge seal-8",
                   tn.isChampion
                     ? "border-accent bg-accent-soft text-accent [--cut-line:var(--accent)]"
                     : "border-line-2 bg-panel-2 text-txt-dim [--cut-line:var(--line-2)]",
@@ -67,19 +68,19 @@ export function TournamentHistory({ items }: { items: PublicTournamentParticipat
                     {tn.name}
                   </b>
                   {tn.isChampion && (
-                    <span className="inline-flex flex-none items-center gap-1 border border-solid border-accent-line bg-accent-soft px-1.5 py-[3px] font-mono text-9/none font-bold uppercase tracking-caps text-accent-bright">
-                      <Icon name="trophy" size={10} />
+                    <Badge {...STATUS_BADGE.tag} className="flex-none">
+                      <Icon name="trophy" size={12} aria-hidden />
                       {t("participation.champion")}
-                    </span>
+                    </Badge>
                   )}
                 </span>
                 <Meta>
                   {tn.gameTitle && <span>{tn.gameTitle}</span>}
                   {when && <span>{when}</span>}
-                  {tn.entrantStatus === "disqualified" && <span className="text-bad">{t("participation.disqualified")}</span>}
+                  {tn.entrantStatus === "disqualified" && <Badge {...STATUS_BADGE.cancelled}>{t("participation.disqualified")}</Badge>}
                 </Meta>
               </span>
-              <TnStatusChip status={tn.status} className="max-[520px]:hidden" />
+              <TnStatusChip status={tn.status} size="md" className="max-[520px]:hidden" />
             </Link>
           </li>
         )
@@ -102,7 +103,7 @@ export function EventHistory({ items }: { items: PublicEventParticipation[] }) {
         return (
           <li key={ev.id} className="border-b border-solid border-line last:border-b-0">
             <Link href={`/eventos/${ev.id}`} className={ROW}>
-              <span className="relative grid h-10 w-10 flex-none place-items-center overflow-hidden border border-solid border-line-2 bg-panel-2 text-txt-dim cut-seal cut-seal-edge [--cut-line:var(--line-2)] [--cut:8px]">
+              <span className="relative grid size-10 flex-none place-items-center overflow-hidden border border-solid border-line-2 bg-panel-2 text-txt-dim cut-seal cut-seal-edge [--cut-line:var(--line-2)] seal-8">
                 <ArtImage src={ev.icon} alt="" sizes="40px" className="h-full w-full" fallback={<Icon name="calendar" size={17} />} />
               </span>
               <span className="grid min-w-0 flex-1 gap-1">
@@ -110,7 +111,7 @@ export function EventHistory({ items }: { items: PublicEventParticipation[] }) {
                   {ev.name}
                 </b>
                 <Meta>
-                  <EventStatusChip status={st} label={tEv(`status.${st}`)} sm />
+                  <EventStatusChip status={st} label={tEv(`status.${st}`)} size="md" />
                   {ev.gameName && <span>{ev.gameName}</span>}
                   {when && <span>{when}</span>}
                 </Meta>
@@ -119,7 +120,7 @@ export function EventHistory({ items }: { items: PublicEventParticipation[] }) {
                 <span className={cn("font-display text-20/none font-extrabold italic", ev.points > 0 ? "text-accent" : "text-txt-dim")}>
                   {number(ev.points)}
                 </span>
-                <span className="font-mono text-9/none uppercase tracking-caps-wide text-txt-dim">{t("participation.points")}</span>
+                <span className={cn(CAPTION, "text-txt-dim")}>{t("participation.points")}</span>
               </span>
             </Link>
           </li>

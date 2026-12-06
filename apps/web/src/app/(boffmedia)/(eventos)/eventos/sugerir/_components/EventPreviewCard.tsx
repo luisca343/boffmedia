@@ -1,7 +1,7 @@
 "use client"
 
 import { useTranslations } from "next-intl"
-import { Icon } from "@boffmedia/ui"
+import { CAPTION_11, Icon } from "@boffmedia/ui"
 import type { SuggestFormData } from "./SuggestEventView"
 
 function fmtDate(value: string): string | null {
@@ -17,8 +17,8 @@ export function EventPreviewCard({ data }: { data: SuggestFormData }) {
   const start = fmtDate(data.suggestedDate)
 
   return (
-    <div className="cut-corner cut-corner-edge [--cut-line:var(--line-2)] [--cut-lg:14px] border border-solid border-line-2 bg-base p-5 [[data-theme=light]_&]:bg-panel">
-      <span className="mono-label">{t("title")}</span>
+    <div className="cut-corner cut-corner-edge corner-16 [--cut-line:var(--line-2)] border border-solid border-line-2 bg-base p-5 [[data-theme=light]_&]:bg-panel">
+      <span className={CAPTION_11}>{t("title")}</span>
       <h3 className="mt-2 font-display text-22 font-extrabold italic uppercase leading-[0.95] tracking-snug text-txt">
         {data.title.trim() || t("untitled")}
       </h3>

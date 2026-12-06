@@ -1,5 +1,5 @@
-import type { IconName } from "@boffmedia/ui"
-import { intlLocale } from "@boffmedia/ui/locale"
+import type { IconName } from "../primitives/icon"
+import { intlLocale } from "../locale"
 
 // v3 «Señal» — Sorteos (giveaways) shared types + helpers. Mirrors the window
 // helpers from v3-sorteos-data.jsx (srtStatus/srtHue/srtNum/srtOdds…). The
@@ -68,7 +68,6 @@ export interface Sorteo {
 
 export interface SrtStatus {
   key: SrtStatusKey
-  tone: string
 }
 
 // Labels/descriptions live in locales/{es,en}/common.json under
@@ -99,10 +98,10 @@ export function srtStatus(g: Sorteo, now: Date = SRT_NOW): SrtStatus {
   const s = new Date(g.startDate).getTime()
   const e = new Date(g.endDate).getTime()
   const t = now.getTime()
-  if (g.winner) return { key: "announced", tone: "accent" }
-  if (t < s) return { key: "upcoming", tone: "info" }
-  if (t > e) return { key: "ended", tone: "muted" }
-  return { key: "active", tone: "live" }
+  if (g.winner) return { key: "announced" }
+  if (t < s) return { key: "upcoming" }
+  if (t > e) return { key: "ended" }
+  return { key: "active" }
 }
 
 export function srtHue(g: Sorteo): string {

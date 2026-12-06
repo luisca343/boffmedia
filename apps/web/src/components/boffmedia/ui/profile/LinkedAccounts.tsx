@@ -24,7 +24,7 @@ export function LinkedAccountRow({ icon, name, sub, hue, linked, end, className 
     >
       <span
         className={cn(
-          "grid h-10 w-10 flex-none place-items-center border border-solid border-line-2 cut-seal cut-seal-edge [--cut:7px] [--cut-line:var(--line-2)]",
+          "grid h-10 w-10 flex-none place-items-center border border-solid border-line-2 cut-seal cut-seal-edge seal-8 [--cut-line:var(--line-2)]",
           linked ? "text-[color:var(--lhue,var(--muted))]" : "text-txt-dim",
         )}
         style={linked && hue ? ({ ["--lhue" as string]: hue } as React.CSSProperties) : undefined}

@@ -3,7 +3,8 @@
 import * as React from "react"
 import Link from "next/link"
 import { useTranslations } from "next-intl"
-import { Badge, Button, Empty, ErrorState, Panel, Spinner } from "@boffmedia/ui"
+import { Badge, Button, CAPTION_11, Empty, ErrorState, LoadingState, Panel, cn } from "@boffmedia/ui"
+import { STATUS_BADGE } from "@/components/boffmedia/ui/events/status-map"
 import { useFormat } from "@boffmedia/ui/useFormat"
 import {
   ActivityFeed,
@@ -46,9 +47,7 @@ export function PublicProfileView({ handle }: { handle: string }) {
   if (isLoading) {
     return (
       <main className="wrap grid min-h-[60vh] place-items-center pb-[5.625rem] pt-[2.125rem]">
-        <span className="inline-flex items-center gap-3 text-txt-muted">
-          <Spinner /> {t("public.loading")}
-        </span>
+        <LoadingState size="page" title={t("public.loading")} />
       </main>
     )
   }
@@ -65,7 +64,7 @@ export function PublicProfileView({ handle }: { handle: string }) {
             </Button>
           </ErrorState>
         ) : (
-          <Empty icon="users" title={t("public.notFoundTitle")} lead={t("public.notFoundBody")}>
+          <Empty icon="users" title={t("public.notFoundTitle")} description={t("public.notFoundBody")}>
             <Button variant="pri" icon="back" href="/community">
               {t("public.backToCommunity")}
             </Button>
@@ -87,7 +86,7 @@ export function PublicProfileView({ handle }: { handle: string }) {
   const tags = (
     <>
       {profile.roles.map((r) => (
-        <Badge key={r} tone="new">
+        <Badge key={r} {...STATUS_BADGE.tag}>
           {roleLabel(r)}
         </Badge>
       ))}
@@ -154,7 +153,7 @@ export function PublicProfileView({ handle }: { handle: string }) {
         <Panel
           title={t("section.trophies")}
           aside={
-            <Link href="/logros" className="-my-1.5 inline-block py-1.5 font-mono text-11 font-semibold uppercase tracking-caps text-accent no-underline hover:text-accent-bright focus-ring">
+            <Link href="/logros" className={cn(CAPTION_11, "inline-flex min-h-6 items-center text-accent no-underline hover:text-accent-bright focus-ring")}>
               {t("trophies.viewAll")}
             </Link>
           }
@@ -162,7 +161,7 @@ export function PublicProfileView({ handle }: { handle: string }) {
           {trophyItems.length > 0 ? (
             <TrophyCase trophies={trophyItems} />
           ) : (
-            <Empty size="panel" icon="trophy" title={t("trophies.emptyTitle")} lead={t("trophies.emptyBody")} />
+            <Empty size="panel" icon="trophy" title={t("trophies.emptyTitle")} description={t("trophies.emptyBody")} />
           )}
         </Panel>
 
@@ -170,7 +169,7 @@ export function PublicProfileView({ handle }: { handle: string }) {
           {activityItems.length > 0 ? (
             <ActivityFeed items={activityItems} />
           ) : (
-            <Empty size="panel" icon="clock" title={t("activity.emptyTitle")} lead={t("activity.emptyBody")} />
+            <Empty size="panel" icon="clock" title={t("activity.emptyTitle")} description={t("activity.emptyBody")} />
           )}
         </Panel>
       </div>
@@ -201,15 +200,13 @@ function ParticipationPanel({
       title={
         <span className="inline-flex items-baseline gap-2">
           {title}
-          {count != null && count > 0 && <span className="font-mono text-11 font-medium text-txt-dim">{count}</span>}
+          {count != null && count > 0 && <span className={cn(CAPTION_11, "text-txt-dim")}>{count}</span>}
         </span>
       }
       bodyClassName="p-0"
     >
       {loading ? (
-        <div className="grid place-items-center p-6">
-          <Spinner />
-        </div>
+        <LoadingState size="panel" />
       ) : error ? (
         <ErrorState size="inline" title={t("participation.loadError")} onRetry={onRetry} className="p-5" />
       ) : children ? (

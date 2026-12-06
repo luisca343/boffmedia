@@ -25,6 +25,9 @@ export interface ArtImageProps {
 /** Key-art/icon image with a graceful fallback — the one place that owns the broken-image behavior. */
 export function ArtImage({ src, alt = "", className, style, fallback, width, height, sizes, priority, fit = "cover" }: ArtImageProps) {
   const [failedSrc, setFailedSrc] = React.useState<string | null>(null)
+  // An empty alt marks the picture as decoration: hide it from assistive tech too
+  // (a next/image without alt text would otherwise still be announced by file name).
+  const hidden = alt.trim().length === 0 ? true : undefined
   const fallbackNode = fallback === undefined ? (
     <ImageFallback
       alt={alt}
@@ -55,6 +58,7 @@ export function ArtImage({ src, alt = "", className, style, fallback, width, hei
       <img
         src={src}
         alt={alt}
+        aria-hidden={hidden}
         width={width}
         height={height}
         onError={shared.onError}
@@ -65,8 +69,8 @@ export function ArtImage({ src, alt = "", className, style, fallback, width, hei
   }
 
   return width != null && height != null ? (
-    <Image {...shared} alt={alt} width={width} height={height} sizes={sizes} />
+    <Image {...shared} alt={alt} aria-hidden={hidden} width={width} height={height} sizes={sizes} />
   ) : (
-    <Image {...shared} alt={alt} fill sizes={sizes} />
+    <Image {...shared} alt={alt} aria-hidden={hidden} fill sizes={sizes} />
   )
 }

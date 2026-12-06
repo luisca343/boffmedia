@@ -3,7 +3,7 @@
 import * as React from "react"
 import { cn } from "@/lib/utils"
 import { ToolGrid } from "./ToolGrid"
-import type { ToolCardData } from "@boffmedia/ui"
+import { CAPTION_11, type ToolCardData } from "@boffmedia/ui"
 
 export interface ToolSubsectionProps {
   id?: string
@@ -53,7 +53,7 @@ export function ToolSubsection({
             {title}
           </h3>
         </div>
-        {count != null && <span className="mono-label flex-none">{count}</span>}
+        {count != null && <span className={cn(CAPTION_11, "flex-none tracking-caps-wide text-txt-muted")}>{count}</span>}
       </header>
       <ToolGrid tools={tools} variant={variant} />
     </section>

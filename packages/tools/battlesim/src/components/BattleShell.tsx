@@ -112,8 +112,8 @@ export const BattleShell = forwardRef<HTMLDivElement, BattleShellProps>(function
         ref={ref}
         data-layout={layout}
         className={cn(
-          "relative flex h-[var(--tool-vh,100dvh)] min-h-0 w-full flex-col overflow-hidden bg-base text-txt",
-          fullscreen && "fixed inset-0 z-50 h-[100dvh]",
+          "relative isolate flex h-[var(--tool-vh,100dvh)] min-h-0 w-full flex-col overflow-hidden bg-base text-txt",
+          fullscreen && "fixed inset-0 z-modal h-[100dvh]",
           className,
         )}
       >
@@ -160,7 +160,7 @@ export const BattleShell = forwardRef<HTMLDivElement, BattleShellProps>(function
                 {dock && (
                   <div
                     ref={setBandNode}
-                    className="absolute inset-x-0 bottom-0 z-20 max-h-[max(25%,9.5rem)] min-w-0 overflow-y-auto overscroll-contain border-t border-solid border-line-2 bg-panel/85 backdrop-blur-[8px] empty:hidden has-[[data-bx-tall]]:max-h-[max(48%,16rem)]"
+                    className="absolute inset-x-0 bottom-0 z-local-2 max-h-[max(25%,9.5rem)] min-w-0 overflow-y-auto overscroll-contain border-t border-solid border-line-2 bg-panel/85 backdrop-blur-[8px] empty:hidden has-[[data-bx-tall]]:max-h-[max(48%,16rem)]"
                   >
                     {dock}
                   </div>
@@ -183,7 +183,7 @@ export const BattleShell = forwardRef<HTMLDivElement, BattleShellProps>(function
                     </div>
                   )}
                   {rail && railOpen && (
-                    <div className="absolute inset-0 z-20 flex min-h-0 flex-col border-t border-solid border-line bg-panel animate-[bm-drawer-in_200ms_ease_both] motion-reduce:animate-none">
+                    <div className="absolute inset-0 z-local-2 flex min-h-0 flex-col border-t border-solid border-line bg-panel animate-[bm-drawer-in_200ms_ease_both] motion-reduce:animate-none">
                       {rail}
                     </div>
                   )}
@@ -200,14 +200,14 @@ export const BattleShell = forwardRef<HTMLDivElement, BattleShellProps>(function
             </aside>
           )}
           {tablet && rail && railOpen && (
-            <aside className="absolute inset-y-0 right-0 z-20 flex w-[min(23.75rem,100%)] flex-col border-l border-solid border-line bg-panel animate-[bm-drawer-in_200ms_ease_both] motion-reduce:animate-none">
+            <aside className="absolute inset-y-0 right-0 z-local-2 flex w-[min(23.75rem,100%)] flex-col border-l border-solid border-line bg-panel animate-[bm-drawer-in_200ms_ease_both] motion-reduce:animate-none">
               {rail}
             </aside>
           )}
 
           {panel}
 
-          {overlay && <div className="absolute inset-0 z-30 flex min-h-0 flex-col overflow-hidden">{overlay}</div>}
+          {overlay && <div className="absolute inset-0 z-local-4 flex min-h-0 flex-col overflow-hidden">{overlay}</div>}
         </div>
 
         {children}

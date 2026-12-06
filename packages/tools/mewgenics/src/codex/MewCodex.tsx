@@ -45,7 +45,7 @@ export function MewCodex() {
   if (error) {
     return (
       <div className="mew-skin mew-codex p-10">
-        <Banner tone="error" title={t("error.title")}>
+        <Banner tone="bad" title={t("error.title")}>
           {t("error.checkPath", { path: "/boffmedia/tools/mewgenics/", error: String(error.message || error) })}
         </Banner>
       </div>
@@ -85,7 +85,7 @@ export function MewCodex() {
           style={{
             boxShadow: "0 2px 0 var(--mwp-nline)",
           }}
-          sub={<MewCatTabs codex={codex} />}
+          secondRow={<MewCatTabs codex={codex} />}
         >
           <MewTopBar codex={codex} />
         </ToolStrip>

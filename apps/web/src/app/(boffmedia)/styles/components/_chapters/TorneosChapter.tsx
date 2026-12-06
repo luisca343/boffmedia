@@ -1,9 +1,8 @@
 "use client"
 
 import * as React from "react"
-import { cn } from "@/lib/utils"
 import { Sample, Section } from "../showcase-shared"
-import { DkBracket, DkSeg } from "@/components/boffmedia/ui/tools/datakit"
+import { DkBracket } from "@/components/boffmedia/ui/tools/datakit"
 import {
   TnAvatar,
   TnBracketMatch,
@@ -19,9 +18,11 @@ import {
   TmTeamsheet,
 } from "@/components/boffmedia/ui/tournaments"
 import { TN_GROUP, TN_LB, TN_LEAGUE, TN_MATCH, TN_RADIAL_STEPS, TN_SINGLE, TN_SOLO, TN_TEAM, tnRadialRounds } from "./torneos-demo"
+import { Seg } from "@boffmedia/ui"
 
 const SLIDER =
-  "h-1.5 flex-1 cursor-pointer appearance-none border border-solid border-line-2 bg-base outline-none [&::-webkit-slider-thumb]:h-[1.125rem] [&::-webkit-slider-thumb]:w-[1.125rem] [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:cursor-pointer [&::-webkit-slider-thumb]:border-2 [&::-webkit-slider-thumb]:border-panel [&::-webkit-slider-thumb]:bg-accent [&::-webkit-slider-thumb]:cut-corner [--cut-lg:4px] [&::-moz-range-thumb]:h-[1.125rem] [&::-moz-range-thumb]:w-[1.125rem] [&::-moz-range-thumb]:cursor-pointer [&::-moz-range-thumb]:rounded-none [&::-moz-range-thumb]:border-2 [&::-moz-range-thumb]:border-panel [&::-moz-range-thumb]:bg-accent"
+  "h-1.5 flex-1 cursor-pointer appearance-none border border-solid border-line-2 bg-base focus-ring [&::-webkit-slider-thumb]:h-[1.125rem] [&::-webkit-slider-thumb]:w-[1.125rem] [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:cursor-pointer [&::-webkit-slider-thumb]:border-2 [&::-webkit-slider-thumb]:border-panel [&::-webkit-slider-thumb]:bg-accent [&::-moz-range-thumb]:h-[1.125rem] [&::-moz-range-thumb]:w-[1.125rem] [&::-moz-range-thumb]:cursor-pointer [&::-moz-range-thumb]:rounded-none [&::-moz-range-thumb]:border-2 [&::-moz-range-thumb]:border-panel [&::-moz-range-thumb]:bg-accent"
+const HI_SPAIN = new Set(["ES"])
 const CTL_LBL = "flex-none font-mono text-10/none font-bold uppercase tracking-caps-wide text-txt-dim"
 const CTL_VAL = "min-w-[3.25rem] flex-none text-right font-display text-22/none font-extrabold tabular-nums text-accent-bright"
 
@@ -36,7 +37,12 @@ export function TorneosChapter() {
 
   return (
     <>
-      <Section id="tncompetidor" kicker="Torneos" title="Competidor genérico" lead={<>Una sola pieza sirve para las tres clases de competidor del circuito: jugador en solitario, equipo/escuadra y entrada puntuable. El avatar cae a inicial-en-hue cuando no hay bandera, y la etiqueta de formato rotula cualquier competición. Alimentado con datos de ejemplo. [aplazado]</>}>
+      <Section id="tncompetidor" kicker="Torneos" title="Competidor genérico" lead={<>Una sola pieza sirve para las tres clases de competidor del circuito: jugador en solitario, equipo/escuadra y entrada puntuable. El avatar cae a inicial-en-hue cuando no hay bandera, y la etiqueta de formato rotula cualquier competición. Alimentado con datos de ejemplo. [aplazado]</>}
+        states={[
+          { state: "interactive", children: <TnEntrant c={TN_SOLO} onOpen={() => {}} onPin={() => {}} /> },
+          { state: "selected", label: "Fijado", children: <TnEntrant c={TN_SOLO} onOpen={() => {}} onPin={() => {}} pinned /> },
+        ]}
+        statesSize="md">
         <Sample title="Entidad y avatar" code="<TnEntrant c> · <TnAvatar c>" col>
           <div className="grid w-full max-w-[22.5rem] gap-2.5">
             <TnEntrant c={TN_SOLO} onOpen={() => {}} />
@@ -55,7 +61,12 @@ export function TorneosChapter() {
         </Sample>
       </Section>
 
-      <Section id="tncuadros" kicker="Torneos" title="Cuadros de eliminación" lead={<>El asiento de cruce (<code>TnBracketMatch</code>) se monta sobre el layout <code>DkBracket</code> compartido, con estados jugando / final / campeón. La doble eliminación añade cuadro de perdedores y gran final con posible <em>bracket reset</em>.</>}>
+      <Section id="tncuadros" kicker="Torneos" title="Cuadros de eliminación" lead={<>El asiento de cruce (<code>TnBracketMatch</code>) se monta sobre el layout <code>DkBracket</code> compartido, con estados jugando / final / campeón. La doble eliminación añade cuadro de perdedores y gran final con posible <em>bracket reset</em>.</>}
+        states={[
+          { state: "interactive", children: <TnBracketMatch m={TN_SINGLE[0].matches[1]} onOpen={() => {}} champion={null} /> },
+          { state: "current", label: "Resaltado", children: <TnBracketMatch m={TN_SINGLE[0].matches[1]} onOpen={() => {}} champion={null} hi={HI_SPAIN} /> },
+        ]}
+        statesSize="md">
         <Sample title="Eliminación simple" code="<DkBracket renderMatch={TnBracketMatch}>" col>
           <div className="w-full overflow-x-auto">
             <DkBracket rounds={TN_SINGLE} renderMatch={(m) => <TnBracketMatch m={m} onOpen={() => {}} champion={null} />} />
@@ -63,7 +74,12 @@ export function TorneosChapter() {
         </Sample>
       </Section>
 
-      <Section id="tngrupos" kicker="Torneos" title="Grupos, liga y crosstable" lead={<>La tarjeta de grupo y la tabla de liga comparten estructura (V-E-D, diferencia, puntos) con resaltado de plazas de clasificación y forma reciente. El crosstable cruza a todos contra todos en una matriz de resultados.</>}>
+      <Section id="tngrupos" kicker="Torneos" title="Grupos, liga y crosstable" lead={<>La tarjeta de grupo y la tabla de liga comparten estructura (V-E-D, diferencia, puntos) con resaltado de plazas de clasificación y forma reciente. El crosstable cruza a todos contra todos en una matriz de resultados.</>}
+        statesSize="lg"
+        states={[
+          { state: "interactive", children: <TnGroupCard group={TN_GROUP} advance={2} onOpen={() => {}} onPin={() => {}} /> },
+          { state: "selected", label: "Fijado", children: <TnGroupCard group={TN_GROUP} advance={2} onOpen={() => {}} onPin={() => {}} pinned={TN_SOLO.id} /> },
+        ]}>
         <Sample title="Tarjeta de grupo" code="<TnGroupCard group advance>" col>
           <div className="w-full max-w-[28.75rem]">
             <TnGroupCard group={TN_GROUP} advance={2} onOpen={() => {}} />
@@ -71,10 +87,10 @@ export function TorneosChapter() {
         </Sample>
         <Sample title="Liga y crosstable" code="<TnLeagueTable> · <TnCrosstable>" col>
           <div className="grid w-full gap-3">
-            <DkSeg
+            <Seg
               value={seg}
               onChange={setSeg}
-              ariaLabel="Vista de liga"
+              aria-label="Vista de liga"
               options={[
                 { value: "table", label: "Clasificación" },
                 { value: "cross", label: "Crosstable" },
@@ -85,7 +101,8 @@ export function TorneosChapter() {
         </Sample>
       </Section>
 
-      <Section id="tnlibre" kicker="Torneos" title="Clasificación libre" lead={<>Para eventos sin cruces — concursos de builds, maratones cronometrados, speedruns: entradas ordenadas por puntuación o tiempo, con podio, barra proporcional y sello de verificación.</>}>
+      <Section id="tnlibre" kicker="Torneos" title="Clasificación libre" lead={<>Para eventos sin cruces — concursos de builds, maratones cronometrados, speedruns: entradas ordenadas por puntuación o tiempo, con podio, barra proporcional y sello de verificación.</>}
+        states={{ none: "compuesto", see: "tncompetidor" }}>
         <Sample title="Leaderboard" code="<TnLeaderboard lb>" col>
           <div className="w-full max-w-[35rem]">
             <TnLeaderboard lb={TN_LB} onOpen={() => {}} />
@@ -93,7 +110,8 @@ export function TorneosChapter() {
         </Sample>
       </Section>
 
-      <Section id="tnradial" kicker="Torneos" title="Cuadro radial" lead={<>Visualización circular para grandes eventos de eliminación: los competidores se reparten en el anillo exterior y los cruces convergen hacia el trofeo central, en dos mitades con huecos arriba y abajo. Cada anillo interior muestra al ganador de cada cruce; pasa el cursor por un competidor para trazar su ruta. Escala de 8 a 256 plazas y resalta al campeón.</>}>
+      <Section id="tnradial" kicker="Torneos" title="Cuadro radial" lead={<>Visualización circular para grandes eventos de eliminación: los competidores se reparten en el anillo exterior y los cruces convergen hacia el trofeo central, en dos mitades con huecos arriba y abajo. Cada anillo interior muestra al ganador de cada cruce; pasa el cursor por un competidor para trazar su ruta. Escala de 8 a 256 plazas y resalta al campeón.</>}
+        states={{ none: "compuesto", see: "seleccion" }}>
         <Sample title="Radial escalable" code="<TnRadialBracket rounds championId>" col>
           <div className="grid w-full max-w-[42.5rem] gap-3.5">
             <div className="flex items-center gap-3.5">
@@ -101,13 +119,12 @@ export function TorneosChapter() {
               <input type="range" min={0} max={TN_RADIAL_STEPS.length - 1} step={1} value={radialIdx} aria-label="Número de competidores" onChange={(e) => setRadialIdx(parseInt(e.target.value, 10))} className={SLIDER} />
               <span className={CTL_VAL}>{radialN}</span>
             </div>
-            <div className="flex flex-wrap gap-1.5">
-              {TN_RADIAL_STEPS.map((n, i) => (
-                <button key={n} type="button" onClick={() => setRadialIdx(i)} className={cn("cursor-pointer border border-solid px-2.5 py-1.5 font-mono text-11/none font-semibold transition-colors", i === radialIdx ? "border-accent-line bg-accent-soft text-accent-bright" : "border-line bg-panel text-txt-muted hover:border-line-2 hover:text-txt")}>
-                  {n}
-                </button>
-              ))}
-            </div>
+            <Seg
+              value={String(radialN)}
+              onChange={(v) => setRadialIdx(TN_RADIAL_STEPS.indexOf(parseInt(v, 10)))}
+              aria-label="Plazas del cuadro"
+              options={TN_RADIAL_STEPS.map((n) => ({ value: String(n), label: String(n) }))}
+            />
             <div className="flex items-center gap-3.5">
               <span className={CTL_LBL}>Progreso</span>
               <input type="range" min={0} max={radialTot} step={1} value={radialK} aria-label="Rondas completadas" onChange={(e) => setRadialPlayed(parseInt(e.target.value, 10))} className={SLIDER} />
@@ -118,9 +135,10 @@ export function TorneosChapter() {
         </Sample>
       </Section>
 
-      <Section id="tnpartida" kicker="Torneos" title="Partida en directo · reporte manual" lead={<>Vista de mesa para torneos donde los jugadores reportan sus propios resultados (modelo LimitlessVGC), pensada para Pokémon VGC pero válida en cualquier competición al mejor de N. Reúne cabecera de ronda, tarjeta del rival, reporte BO3 con verificación del rival y <em>auto-verificación</em> por tiempo, chat de mesa con solicitud de juez, y la hoja de equipo del rival exportable a Showdown. Datos de ejemplo. [aplazado]</>}>
+      <Section id="tnpartida" kicker="Torneos" title="Vista de partida · reporte manual" lead={<>Vista de mesa para torneos donde los jugadores reportan sus propios resultados (modelo LimitlessVGC), pensada para Pokémon VGC pero válida en cualquier competición al mejor de N. Reúne cabecera de ronda, tarjeta del rival, reporte BO3 con verificación del rival y <em>auto-verificación</em> por tiempo, chat de mesa con solicitud de juez, y la hoja de equipo del rival exportable a Showdown. Datos de ejemplo. [aplazado]</>}
+        states={{ none: "compuesto", see: "botones" }}>
         <Sample title="Vista de mesa completa" code={`<TmMatchView me opp roundNo tableNo>`} col note={<>Reporta las tres partidas y envía: el resultado queda a la espera de la confirmación del rival con cuenta atrás de auto-verificación. Los sprites del equipo se resuelven cuando exista el resolvedor local. [aplazado]</>}>
-          <div className="w-full">
+          <div className="w-full max-w-full overflow-x-auto">
             <TmMatchView comp={TN_MATCH.comp} me={TN_MATCH.me} opp={TN_MATCH.opp} roundNo={1} tableNo={2097} status="playing" standalone onCalc={() => {}} />
           </div>
         </Sample>

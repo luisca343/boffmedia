@@ -3,9 +3,9 @@
 import * as React from "react"
 import { useTranslations } from "next-intl"
 import { cn } from "@/lib/utils"
-import { Icon, Avatar, Badge, IconButton, Spinner, Table, type IconName, type SortState } from "@boffmedia/ui"
+import { Icon, Avatar, Badge, CAPTION, IconButton, Spinner, Table, type IconName, type SortState, type TableColumn } from "@boffmedia/ui"
 import { useFormat } from "@boffmedia/ui/useFormat"
-import { AvPill, AvLiveDot } from "./av-kit"
+import { MEMBER_STATUS, statusBadge } from "@/components/boffmedia/ui/events/status-map"
 
 /**
  * Admin data/telemetry layer — the `av-*` control-room table, rows, pipeline,
@@ -17,7 +17,7 @@ import { AvPill, AvLiveDot } from "./av-kit"
 /* ---- resource row + actions ------------------------------------------------ */
 
 const AV_ROW =
-  "flex items-center gap-[0.875rem] border border-solid border-line border-l-[3px] border-l-line-2 bg-panel px-[0.9375rem] py-3 transition-[border-color,background] duration-[140ms] hover:border-line-2 hover:border-l-accent hover:bg-panel-2"
+  "flex items-center gap-[0.875rem] border border-solid border-line border-l-[3px] border-l-line-2 bg-panel px-[0.9375rem] py-3 transition-[border-color,background] duration-fast hover:border-line-2 hover:border-l-accent hover:bg-panel-2"
 
 export function AvRow({ off, className, children }: { off?: boolean; className?: string; children: React.ReactNode }) {
   return <div className={cn(AV_ROW, off && "opacity-55 hover:opacity-80", className)}>{children}</div>
@@ -27,8 +27,8 @@ export function RowActions({ onEdit, onDelete }: { onEdit?: () => void; onDelete
   const t = useTranslations("data")
   return (
     <div className="flex flex-none items-center gap-1.5">
-      <IconButton name="edit" label={t("editLabel")} size="sm" onClick={onEdit} />
-      <IconButton name="trash" label={t("deleteLabel")} size="sm" onClick={onDelete} />
+      <IconButton name="edit" aria-label={t("editLabel")} size="sm" onClick={onEdit} />
+      <IconButton name="trash" aria-label={t("deleteLabel")} size="sm" onClick={onDelete} />
     </div>
   )
 }
@@ -75,10 +75,10 @@ export interface AvMember {
   points: number
 }
 
-const AV_MEMBER_STATUS: Record<AvMemberStatus, { key: string; tone: "green" | "amber" | "rose" }> = {
-  active: { key: "statusActive", tone: "green" },
-  muted: { key: "statusMuted", tone: "amber" },
-  banned: { key: "statusBanned", tone: "rose" },
+const AV_MEMBER_LABEL: Record<AvMemberStatus, string> = {
+  active: "statusActive",
+  muted: "statusMuted",
+  banned: "statusBanned",
 }
 
 export function MemberRow({
@@ -93,7 +93,7 @@ export function MemberRow({
   onBan?: () => void
 }) {
   const t = useTranslations("data")
-  const st = AV_MEMBER_STATUS[member.status]
+  const st = MEMBER_STATUS[member.status] ?? statusBadge(undefined)
   const initials = member.name.split(" ").map((w) => w[0]).slice(0, 2).join("")
   return (
     <AvRow off={member.status === "banned"}>
@@ -101,20 +101,19 @@ export function MemberRow({
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-[0.5625rem] font-display text-15/[1.1] font-bold uppercase">
           {member.name}
-          <Badge tone={member.role === "Moderador" ? "new" : member.roleTone === "info" ? "info" : "default"}>{member.role}</Badge>
-          <AvPill tone={st.tone}>
-            {member.status === "active" && <AvLiveDot />}
-            {t(st.key)}
-          </AvPill>
+          <Badge tone={member.role === "Moderador" ? "accent" : member.roleTone === "info" ? "info" : "neutral"}>{member.role}</Badge>
+          <Badge {...st}>
+            {t(AV_MEMBER_LABEL[member.status])}
+          </Badge>
         </div>
         <div className="mt-1 font-mono text-11/[1.3] font-medium tracking-text text-txt-muted">
           @{member.handle} · {member.games} · {t("from")} {member.joined} · {member.points.toLocaleString()} pts
         </div>
       </div>
       <div className="flex flex-none items-center gap-1.5">
-        <IconButton name="eye" label={t("viewProfile")} size="sm" onClick={onView} />
-        {member.status !== "banned" && <IconButton name="minus" label={t("muteLabel")} size="sm" onClick={onMute} />}
-        <IconButton name="shield" label={t("banLabel")} size="sm" onClick={onBan} />
+        <IconButton name="eye" aria-label={t("viewProfile")} size="sm" onClick={onView} />
+        {member.status !== "banned" && <IconButton name="minus" aria-label={t("muteLabel")} size="sm" onClick={onMute} />}
+        <IconButton name="shield" aria-label={t("banLabel")} size="sm" onClick={onBan} />
       </div>
     </AvRow>
   )
@@ -127,6 +126,9 @@ export interface AvColumn<T> {
   label: React.ReactNode
   align?: "right"
   name?: boolean
+  /** Role below `sm`. Default: the `name` column (or the first) is the title,
+   *  the first right-aligned one the value, the rest meta. */
+  fold?: TableColumn["fold"]
   sortable?: boolean
   sortValue?: (row: T) => number | string
 }
@@ -161,11 +163,15 @@ export function AvDataGrid<T extends Record<string, React.ReactNode> & { id?: nu
     })
   }, [rows, columns, sort])
 
+  const titleKey = (columns.find((c) => c.name) ?? columns[0])?.key
+  const valueKey = columns.find((c) => c.align === "right" && c.key !== titleKey)?.key
+
   return (
     <Table
       columns={columns.map((c) => ({
         key: c.key,
         label: c.label,
+        fold: c.fold ?? (c.key === titleKey ? ("title" as const) : c.key === valueKey ? ("value" as const) : ("meta" as const)),
         align: c.align,
         sortable: c.sortable,
         numeric: c.align === "right",
@@ -189,7 +195,7 @@ export interface AvPipeStage {
   state: AvPipeState
 }
 
-export function AvPipeline({ stages, active, onNav }: { stages: AvPipeStage[]; active?: string; onNav?: (key: string) => void }) {
+export function AvPipeline({ stages, current, onNav }: { stages: AvPipeStage[]; current?: string; onNav?: (key: string) => void }) {
   const t = useTranslations("data")
   return (
     <div className="mb-[1.125rem] flex items-stretch gap-0 overflow-x-auto border border-solid border-line bg-panel p-[0.3125rem]">
@@ -198,10 +204,11 @@ export function AvPipeline({ stages, active, onNav }: { stages: AvPipeStage[]; a
           key={s.key}
           type="button"
           onClick={() => onNav?.(s.key)}
+          aria-current={current === s.key ? "step" : undefined}
           className={cn(
-            "relative flex min-w-[7.375rem] flex-1 flex-col gap-[0.4375rem] px-3 pb-[0.6875rem] pt-3 text-left transition-[background] duration-[140ms] hover:bg-panel-2",
-            active === s.key && "bg-accent-soft",
-            "[&:not(:last-child)]:after:absolute [&:not(:last-child)]:after:right-0 [&:not(:last-child)]:after:top-1/2 [&:not(:last-child)]:after:h-[2.125rem] [&:not(:last-child)]:after:w-px [&:not(:last-child)]:after:-translate-y-1/2 [&:not(:last-child)]:after:bg-line [&:not(:last-child)]:after:content-['']",
+            "relative flex min-w-[7.375rem] flex-1 flex-col gap-[0.4375rem] px-3 pb-[0.6875rem] pt-3 text-left transition-[background] duration-fast hover:bg-panel-2 focus-ring",
+            current === s.key && "bg-accent-soft",
+            "[&:not(:last-child)]:after:absolute [&:not(:last-child)]:after:right-0 [&:not(:last-child)]:after:top-1/2 [&:not(:last-child)]:after:h-8 [&:not(:last-child)]:after:w-px [&:not(:last-child)]:after:-translate-y-1/2 [&:not(:last-child)]:after:bg-line [&:not(:last-child)]:after:content-['']",
           )}
         >
           <div className="flex items-center gap-2">
@@ -220,7 +227,7 @@ export function AvPipeline({ stages, active, onNav }: { stages: AvPipeStage[]; a
             <span className="font-display text-13/none font-bold uppercase tracking-text">{s.name}</span>
           </div>
           <span className="font-mono text-10/none font-medium text-txt-dim">{s.meta}</span>
-          <span className={cn("font-mono text-9/none font-bold uppercase tracking-caps", s.state === "done" ? "text-ok" : s.state === "active" ? "text-accent" : "text-txt-dim")}>
+          <span className={cn(CAPTION, s.state === "done" ? "text-ok" : s.state === "active" ? "text-accent" : "text-txt-dim")}>
             {s.state === "done" ? t("pipelineReady") : s.state === "active" ? t("pipelineActive") : t("pipelineQueued")}
           </span>
         </button>
@@ -378,7 +385,7 @@ export function AvSplitBar({ win = 0, loss = 0, draw = 0, showRate = true, heigh
     <div className="flex w-full items-center gap-2.5">
       <div className="flex flex-1 overflow-hidden border border-solid border-line bg-panel-2" style={{ height }}>
         {win > 0 && <span className="bg-ok" style={{ width: (win / total) * 100 + "%" }} />}
-        {draw > 0 && <span className="bg-[color:var(--dim)]" style={{ width: (draw / total) * 100 + "%" }} />}
+        {draw > 0 && <span className="bg-[color:var(--line-dim)]" style={{ width: (draw / total) * 100 + "%" }} />}
         {loss > 0 && <span className="bg-bad" style={{ width: (loss / total) * 100 + "%" }} />}
       </div>
       {showRate && <span className={cn("flex-none font-mono text-11/none font-bold", wr != null && wr >= 50 ? "text-ok" : wr != null ? "text-bad" : "")}>{wr != null ? wr + "%" : "—"}</span>}
@@ -391,7 +398,7 @@ export function AvGpuBar({ name, pct, temp }: { name: React.ReactNode; pct: numb
     <div className="flex items-center gap-[0.6875rem] py-[0.4375rem] [&:not(:last-child)]:border-b [&:not(:last-child)]:border-solid [&:not(:last-child)]:border-line">
       <span className="w-[4.875rem] flex-none font-mono text-11/none font-semibold">{name}</span>
       <span className="h-[0.4375rem] flex-1 overflow-hidden border border-solid border-line bg-panel-2">
-        <span className="block h-full bg-[linear-gradient(90deg,var(--accent),var(--accent-bright))] transition-[width] duration-[400ms]" style={{ width: pct + "%" }} />
+        <span className="block h-full bg-[linear-gradient(90deg,var(--accent),var(--accent-bright))] transition-[width] duration-med" style={{ width: pct + "%" }} />
       </span>
       <span className="w-10 flex-none text-right font-mono text-11/none font-medium text-txt-muted">{pct}%</span>
       {temp != null && <span className="w-[2.625rem] flex-none text-right font-mono text-10/none font-medium text-txt-dim">{temp}°C</span>}

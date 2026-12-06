@@ -3,7 +3,7 @@
 /**
  * The tool's one tab bar — the Showdown move.
  *
- * Battlesim had three tab controls and none of them were global: a `DkSeg` in
+ * Battlesim had three tab controls and none of them were global: a `Seg` in
  * the hub's bar (Lobby · Equipos · Repeticiones), a strip of battle tabs inside
  * `BattleHeader` that only existed while you were already in a battle, and the
  * mobile Acciones/Registro/Chat row inside the battle itself. So "open my teams
@@ -38,7 +38,7 @@ import { useToolT, BATTLESIM_NS } from "../i18n"
 import { useBsimNav, type BsimScreen } from "../nav"
 import { useBsimRooms, type BsimRoom, type BsimRoomTone } from "../rooms/RoomsProvider"
 import type { BsimView } from "../lib/bsim-data"
-import { BSIM_FOCUS_CUT, BsimTab } from "./bsim-kit"
+import { BSIM_FOCUS_CUT, BsimTab, type BsimTabTone } from "./bsim-kit"
 
 /* ── Geometry ────────────────────────────────────────────────────────────── */
 
@@ -54,7 +54,7 @@ export const BSIM_TAB_BAR_H = "40px"
 /* ── The pinned three ────────────────────────────────────────────────────── */
 
 /**
- * The hub's sections, promoted out of its `DkSeg` and onto the global bar.
+ * The hub's sections, promoted out of its `Seg` and onto the global bar.
  *
  * `tab` is the value that already lived in the address as `?tab=…`, so nothing
  * about the hub's own routing changes — only where the control is drawn.
@@ -81,7 +81,11 @@ export function bsimPinKeyFor(screen: BsimScreen, params: Record<string, string>
 
 type Entry =
   | { key: string; kind: "pin"; tab: BsimView; icon: IconName; label: string }
-  | { key: string; kind: "room"; room: BsimRoom; icon: IconName; label: string; sub?: string; tone: BsimRoomTone; state: string }
+  | { key: string; kind: "room"; room: BsimRoom; icon: IconName; label: string; sub?: string; tone: BsimTabTone; state: string }
+
+/** The rooms registry keeps its four words (`dim` included); the tab dot speaks the
+ *  shared status vocabulary, where "nothing is happening" is `neutral`. */
+const ROOM_TAB_TONE: Record<BsimRoomTone, BsimTabTone> = { ok: "ok", warn: "warn", bad: "bad", dim: "neutral" }
 
 const ROOM_ICON: Record<BsimRoom["kind"], IconName> = { ai: "target", pvp: "sword", showdown: "globe", replay: "play" }
 
@@ -119,7 +123,7 @@ export function BsimTabBar() {
     const pins: Entry[] = PINS.map((p) => ({ key: `pin:${p.tab}`, kind: "pin", tab: p.tab, icon: p.icon, label: t(`tabs.${p.key}`) }))
     const open: Entry[] = rooms.map((room) => {
       const d = describe(room)
-      return { key: room.id, kind: "room", room, icon: ROOM_ICON[room.kind], label: d.label, sub: room.sub, tone: d.tone, state: d.state }
+      return { key: room.id, kind: "room", room, icon: ROOM_ICON[room.kind], label: d.label, sub: room.sub, tone: ROOM_TAB_TONE[d.tone], state: d.state }
     })
     return [...pins, ...open]
   }, [rooms, describe, t])
@@ -249,9 +253,9 @@ export function BsimTabBar() {
         aria-label={t("tabs.new")}
         title={t("tabs.new")}
         className={cn(
-          "cut-tag cut-tag-edge [--cut-tag:8px] [--cut-line:var(--accent-line)] focus-edge",
+          "cut-tag cut-tag-edge chamfer-8 [--cut-line:var(--accent-line)] focus-edge",
           BSIM_FOCUS_CUT,
-          "grid h-8 w-8 flex-none place-items-center border border-solid border-accent-line bg-accent-soft text-accent transition-[background,color] duration-[140ms] hover:bg-accent hover:text-accent-ink",
+          "grid size-control-sm flex-none place-items-center border border-solid border-accent-line bg-accent-soft text-accent transition-[background,color] duration-fast hover:bg-accent hover:text-accent-ink",
         )}
       >
         <Icon name="plus" size={14} />
@@ -259,7 +263,7 @@ export function BsimTabBar() {
 
       <ConfirmDialog
         open={!!closing}
-        tone="warning"
+        tone="warn"
         title={t("battle.header.closeLiveTitle")}
         body={t("battle.header.closeLiveBody")}
         confirmLabel={t("battle.header.closeLiveCta")}

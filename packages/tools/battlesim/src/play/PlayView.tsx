@@ -17,7 +17,7 @@
  */
 
 import { Suspense, useState, useEffect, useCallback, useMemo, useRef } from 'react';
-import { Button, Select, cn } from '@boffmedia/ui';
+import { Button, CAPTION_11, Select, cn } from '@boffmedia/ui';
 import { openUrl, siteUrl } from '@boffmedia/tool-kit';
 import { DkBack, DkTitle, DkSprite } from '@boffmedia/ui/datakit';
 import { unpackTeam } from '@boffmedia/battle-core';
@@ -38,7 +38,7 @@ function Bar({ onBack, title, sub }: { onBack: () => void; title: string; sub?: 
   return (
     <div className="flex min-h-[var(--tool-bar-h,3.25rem)] shrink-0 items-center gap-3 border-b border-solid border-line bg-panel px-3">
       <DkBack onClick={onBack} label={t('battle.header.back')} />
-      <DkTitle label={title} sub={sub} />
+      <DkTitle label={title} description={sub} />
     </div>
   );
 }
@@ -47,7 +47,7 @@ function TeamCard({ name, packed, selected, onSelect }: { name: string; packed: 
   const sets = useMemo(() => unpackTeam(packed) ?? [], [packed]);
   return (
     <button type="button" onClick={onSelect} aria-pressed={selected}
-      className={cn('cut-tag cut-tag-edge [--cut-tag:10px] [--cut-line:var(--line)]', BSIM_FOCUS_CUT, 'flex min-h-[4rem] w-full min-w-0 flex-col gap-2 border border-solid border-line bg-panel p-3 text-left transition-[border-color,background] duration-[140ms] hover:border-accent-line hover:[--cut-line:var(--accent-line)] hover:bg-panel-2',
+      className={cn('cut-corner cut-corner-edge corner-12 [--cut-line:var(--line)]', BSIM_FOCUS_CUT, 'flex min-h-[4rem] w-full min-w-0 flex-col gap-2 border border-solid border-line bg-panel p-3 text-left transition-[border-color,background] duration-fast hover:border-accent-line hover:[--cut-line:var(--accent-line)] hover:bg-panel-2',
         selected && 'border-accent [--cut-line:var(--accent)] bg-accent-soft')}>
       <b className="truncate font-display text-13 font-bold uppercase leading-none tracking-text text-txt">{name}</b>
       <span className="flex flex-wrap gap-1">
@@ -161,12 +161,12 @@ function PlayInner() {
                   label={t('battle.play.format')}
                   value={selectedFormat}
                   onChange={(v) => { setSelectedFormat(v); setSelectedTeamId(null); }}
-                  ariaLabel={t('app.lobby.formatLabel')}
+                  aria-label={t('app.lobby.formatLabel')}
                   options={BSIM_FORMATS.map((f) => ({ value: f.value, label: f.label }))}
                 />
                 {needsTeam && (
                   <div className="grid gap-2">
-                    <span className="font-mono text-11 font-semibold uppercase leading-none tracking-caps-wide text-txt-dim">{t('battle.play.team')}</span>
+                    <span className={cn(CAPTION_11, 'text-txt-dim')}>{t('battle.play.team')}</span>
                     {teamOptions.length > 0 ? (
                       <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 min-[1600px]:grid-cols-3">
                         {teamOptions.map((tm) => (
@@ -176,12 +176,12 @@ function PlayInner() {
                     ) : blocked ? (
                       <div className="flex flex-wrap items-center gap-3 border border-solid border-warn bg-warn-soft p-3">
                         <span className="font-body text-13 text-txt">{t('battle.play.noTeams')}</span>
-                        <Button size="sm" variant="ghost" icon="layers" onClick={() => void openUrl(siteUrl('/pokemon/teambuilder'))}>{t('battle.play.createTeam')}</Button>
+                        <Button size="sm" variant="ghost" voice="quiet" icon="layers" onClick={() => void openUrl(siteUrl('/pokemon/teambuilder'))}>{t('battle.play.createTeam')}</Button>
                       </div>
                     ) : (
                       <div className="flex flex-wrap items-center gap-3 border border-solid border-line bg-base p-3">
                         <span className="font-body text-13 text-txt-muted">{t('battle.play.sampleHint')}</span>
-                        <Button size="sm" variant="ghost" icon="layers" onClick={() => void openUrl(siteUrl('/pokemon/teambuilder'))}>{t('battle.play.createTeam')}</Button>
+                        <Button size="sm" variant="ghost" voice="quiet" icon="layers" onClick={() => void openUrl(siteUrl('/pokemon/teambuilder'))}>{t('battle.play.createTeam')}</Button>
                       </div>
                     )}
                   </div>
@@ -190,7 +190,7 @@ function PlayInner() {
                   label={t('battle.play.difficulty')}
                   value={selectedDifficulty}
                   onChange={(v) => setSelectedDifficulty(v as 'easy' | 'medium' | 'hard')}
-                  ariaLabel={t('battle.play.difficulty')}
+                  aria-label={t('battle.play.difficulty')}
                   options={[
                     { value: 'easy', label: t('battle.play.difficultyEasy') },
                     { value: 'medium', label: t('battle.play.difficultyMedium') },

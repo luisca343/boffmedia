@@ -3,7 +3,7 @@
 import { useState, useEffect } from "react"
 import { useSearchParams, useRouter } from "next/navigation"
 import { useTranslations } from "next-intl"
-import { Button, ConfirmDialog, Empty, Icon, Input, Spinner, Tabs, toast } from "@boffmedia/ui"
+import { Button, ConfirmDialog, Empty, Icon, IconButton, Input, LoadingState, Tabs, toast } from "@boffmedia/ui"
 import { AvPanel, AvSectionHead, formatAdminDate } from "../_components/ui/av-kit"
 import { RandomizerService } from "@/services/api/boffmedia/randomizerService"
 import type { RandomizerPreset } from "@/services/api/boffmedia/randomizer.types"
@@ -97,15 +97,12 @@ function PresetsView({ onLoad }: { onLoad: (preset: RandomizerPreset) => void })
 
       {loading && !presets ? (
         <AvPanel>
-          <div className="flex items-center justify-center py-8 gap-2">
-            <Spinner />
-            <span className="text-txt-muted">{t("chrome.loadingPresets")}</span>
-          </div>
+          <LoadingState size="panel" title={t("chrome.loadingPresets")} />
         </AvPanel>
       ) : filtered.length === 0 ? (
         <Empty size="panel"
           title={t("chrome.noPresets")}
-          lead={t("chrome.noPresetsDesc")}
+          description={t("chrome.noPresetsDesc")}
           icon="puzzle"
         />
       ) : (
@@ -138,18 +135,18 @@ function PresetsView({ onLoad }: { onLoad: (preset: RandomizerPreset) => void })
                   <Button size="sm" variant="default" className="mr-auto" onClick={() => onLoad(preset)}>
                     {t("chrome.load")}
                   </Button>
-                  <Button
+                  <IconButton
+                    name="download"
                     size="sm"
                     variant="ghost"
-                    icon="download"
-                    title={t("chrome.exportRnqs")}
+                    aria-label={t("chrome.exportRnqs")}
                     onClick={() => handleExport(preset)}
                   />
-                  <Button
+                  <IconButton
+                    name="trash"
                     size="sm"
                     variant="ghost"
-                    icon="trash"
-                    title={t("chrome.delete")}
+                    aria-label={t("chrome.delete")}
                     onClick={() => setPresetToDelete(preset)}
                     disabled={deleting === preset.id}
                   />
@@ -171,7 +168,7 @@ function PresetsView({ onLoad }: { onLoad: (preset: RandomizerPreset) => void })
         open={presetToDelete !== null}
         title={t("chrome.deleteConfirmTitle")}
         body={t("chrome.deleteConfirmMsg", { name: presetToDelete?.name ?? "" })}
-        tone="error"
+        tone="bad"
         onClose={() => setPresetToDelete(null)}
         onConfirm={() => presetToDelete && handleDelete(presetToDelete.id)}
       />
@@ -206,7 +203,7 @@ export function RandomizerAdmin() {
     <div>
       <AvSectionHead
         title={t("title")}
-        desc={t("desc")}
+        description={t("desc")}
       />
 
       <div className="mb-5 shrink-0">

@@ -2,7 +2,8 @@
 
 import * as React from "react"
 import { useToolT } from "../../i18n"
-import { Empty, Icon, Spinner } from "@boffmedia/ui"
+import { Empty, Icon, LoadingState, CAPTION } from "@boffmedia/ui"
+import { cn } from "@boffmedia/ui/cn"
 import { MhMonster } from "../../types"
 import { MhAttributeIcon, MhDrawer, MhSearch } from "../../ui/mh-kit"
 import { useMonsters } from "../../bestiary/useMonsters"
@@ -29,11 +30,9 @@ export function TargetDrawer({ onPick, onClose }: { onPick: (m: MhMonster) => vo
       tools={<MhSearch value={q} onChange={setQ} placeholder={t("build_planner.search")} />}
     >
       {loading ? (
-        <div className="grid h-[18.75rem] place-items-center">
-          <Spinner />
-        </div>
+        <LoadingState size="panel" title={t("states.loading")} />
       ) : list.length === 0 ? (
-        <Empty size="panel" icon="search" title={t("build_planner.no_results")} lead={t("build_planner.target.drawerEmpty")} />
+        <Empty size="panel" icon="search" title={t("build_planner.no_results")} description={t("build_planner.target.drawerEmpty")} />
       ) : (
         <div className="flex flex-col gap-1.5">
           {list.map((m) => {
@@ -43,7 +42,7 @@ export function TargetDrawer({ onPick, onClose }: { onPick: (m: MhMonster) => vo
                 key={m.id}
                 type="button"
                 onClick={() => onPick(m)}
-                className="flex items-center gap-3 border border-line bg-base-2 px-3 py-2.5 text-left transition-colors hover:border-[var(--mh)]"
+                className="flex items-center gap-3 border border-line bg-base-2 px-3 py-2.5 text-left transition-colors duration-fast hover:border-[var(--mh)] focus-edge"
               >
                 <span className="grid h-9 w-9 flex-none place-items-center border border-line bg-panel">
                   <Icon name="skull" size={16} className="text-txt-muted" />
@@ -56,7 +55,7 @@ export function TargetDrawer({ onPick, onClose }: { onPick: (m: MhMonster) => vo
                         <MhAttributeIcon key={w.id} type={w.element!} size={12} title={t(normalizeAttributeKey(w.element))} />
                       ))
                     ) : (
-                      <span className="font-mono text-10 uppercase text-txt-dim">{t("build_planner.target.no_elem_weak")}</span>
+                      <span className={cn(CAPTION, "text-txt-dim")}>{t("build_planner.target.no_elem_weak")}</span>
                     )}
                   </span>
                 </span>

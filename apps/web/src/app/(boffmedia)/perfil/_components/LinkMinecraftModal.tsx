@@ -2,7 +2,7 @@
 
 import * as React from "react"
 import { useTranslations } from "next-intl"
-import { Button, Icon, Modal, Spinner, toast } from "@boffmedia/ui"
+import { Button, CAPTION, Icon, LoadingState, Modal, Spinner, cn, toast } from "@boffmedia/ui"
 import { AuthService } from "@/services/api/boffmedia/authService"
 
 type Phase = "starting" | "waiting" | "done" | "error"
@@ -105,15 +105,13 @@ export function LinkMinecraftModal({
         <p className="font-body text-14/[1.6] text-txt-muted text-pretty">{t("lead")}</p>
 
         {phase === "starting" && (
-          <div className="flex items-center justify-center gap-2 py-6">
-            <Spinner />
-          </div>
+          <LoadingState size="panel" />
         )}
 
         {phase === "waiting" && code && (
           <>
             <div className="border border-solid border-line bg-panel-2 p-5 text-center cut-tag cut-tag-edge">
-              <div className="font-mono text-10 uppercase tracking-caps-wide text-txt-dim">
+              <div className={cn(CAPTION, "text-txt-dim")}>
                 {t("codeLabel")}
               </div>
               <div className="mt-2 font-display text-36/[1] font-extrabold tracking-caps-wide text-txt">

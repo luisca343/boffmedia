@@ -2,6 +2,7 @@
 
 import * as React from "react"
 import { cn } from "../cn"
+import { CAPTION_11 } from "./caption"
 import { Badge } from "./badge"
 import { Icon, type IconName } from "./icon"
 
@@ -19,69 +20,67 @@ export interface DropZoneProps {
   /** Headline in the empty state. */
   label: string
   /** Mono sub-line in the empty state, typically the accepted extensions. */
-  hint?: string
+  description?: string
   /** Badge text once a file is loaded. */
   loadedLabel: string
   /** Icon for the loaded row. */
   loadedIcon?: IconName
-  /** Opens the caller's file dialog — also fired on drop. */
+  /** Opens the caller's file dialog. Also fired on drop when `onDrop` is absent. */
   onPick: () => void
+  /** Receives the dropped files. Without it a drop falls back to `onPick`. */
+  onDrop?: (files: File[]) => void
   className?: string
 }
 
+/** The files of a drop event, in the order the browser lists them. */
+export function filesFromDataTransfer(dt: Pick<DataTransfer, "files"> | null | undefined): File[] {
+  return dt?.files ? Array.from(dt.files) : []
+}
+
 /**
- * File drop target: empty / dragging / loaded. Dropping calls `onPick` rather
- * than reading the dropped file, so the caller keeps a single intake path.
+ * File drop target: empty / dragging / loaded. A native button, so Enter and
+ * Space work. A drop hands the files to `onDrop`, or opens the picker through
+ * `onPick` when the caller has no drop intake.
  */
 export function DropZone({
   file,
   label,
-  hint,
+  description,
   loadedLabel,
   loadedIcon = "cube",
   onPick,
+  onDrop,
   className,
 }: DropZoneProps) {
   const [over, setOver] = React.useState(false)
-  const onKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key === "Enter" || e.key === " ") {
-      e.preventDefault()
-      onPick()
-    }
-  }
-
   if (file) {
     return (
-      <div
-        role="button"
-        tabIndex={0}
+      <button
+        type="button"
         onClick={onPick}
-        onKeyDown={onKeyDown}
         className={cn(
-          "flex flex-row items-center gap-2.5 text-left cursor-pointer p-3 bg-panel border border-solid",
+          "flex w-full flex-row items-center gap-2.5 text-left cursor-pointer p-3 bg-panel border border-solid focus-ring",
           "border-[color-mix(in_srgb,var(--ok)_40%,var(--line))]",
           className,
         )}
       >
         <Icon name={loadedIcon} size={20} className="text-ok shrink-0" />
-        <div className="min-w-0 flex-1">
-          <div className="font-mono text-13 text-txt font-semibold truncate">{file.name}</div>
-          <div className="font-mono text-11 text-txt-dim">
+        <span className="block min-w-0 flex-1">
+          <span className="block font-mono text-13 text-txt font-semibold truncate">{file.name}</span>
+          <span className="block font-mono text-11 text-txt-dim">
             {file.size}
             {file.meta ? ` · ${file.meta}` : ""}
-          </div>
-        </div>
+          </span>
+        </span>
         <Badge tone="ok">{loadedLabel}</Badge>
-      </div>
+      </button>
     )
   }
 
   return (
-    <div
-      role="button"
-      tabIndex={0}
+    <button
+      type="button"
       onClick={onPick}
-      onKeyDown={onKeyDown}
       onDragOver={(e) => {
         e.preventDefault()
         setOver(true)
@@ -90,20 +89,20 @@ export function DropZone({
       onDrop={(e) => {
         e.preventDefault()
         setOver(false)
-        onPick()
+        const files = filesFromDataTransfer(e.dataTransfer)
+        if (onDrop) onDrop(files)
+        else onPick()
       }}
       className={cn(
-        "flex flex-col items-center gap-1.5 text-center cursor-pointer py-5 px-3.5 bg-panel border border-dashed",
-        "transition-[border-color,background] duration-[140ms]",
+        "flex w-full flex-col items-center gap-1.5 text-center cursor-pointer py-5 px-3.5 bg-panel border border-dashed focus-ring",
+        "transition-[border-color,background] duration-fast ease-std",
         over ? "border-accent bg-accent-soft" : "border-line-2 hover:border-accent hover:bg-accent-soft",
         className,
       )}
     >
       <Icon name="upload" size={22} className={over ? "text-accent-bright" : "text-txt-dim"} />
-      <div className="text-14 font-semibold text-txt">{label}</div>
-      {hint ? (
-        <div className="font-mono text-11 tracking-display text-txt-dim">{hint}</div>
-      ) : null}
-    </div>
+      <span className="block text-14 font-semibold text-txt">{label}</span>
+      {description ? <span className={cn(CAPTION_11, "block text-txt-dim")}>{description}</span> : null}
+    </button>
   )
 }

@@ -4,6 +4,7 @@ import * as React from "react"
 import { createPortal } from "react-dom"
 import { cn } from "../cn"
 import { useDismiss } from "../hooks/use-dismiss"
+import { bareTriggerProps } from "./trigger-a11y"
 
 export interface PopoverProps {
   trigger: React.ReactNode
@@ -11,14 +12,14 @@ export interface PopoverProps {
   side?: "bottom" | "top"
   /** Render the floating layer under body so overflow/clip ancestors cannot cut it. */
   portal?: boolean
-  ariaLabel?: string
+  "aria-label"?: string
   className?: string
   children?: React.ReactNode | ((ctx: { close: () => void }) => React.ReactNode)
 }
 
 const useIsoLayoutEffect = typeof window !== "undefined" ? React.useLayoutEffect : React.useEffect
 
-export function Popover({ trigger, align = "start", side = "bottom", portal = false, ariaLabel, className, children }: PopoverProps) {
+export function Popover({ trigger, align = "start", side = "bottom", portal = false, "aria-label": accName, className, children }: PopoverProps) {
   const [open, setOpen] = React.useState(false)
   const rootRef = React.useRef<HTMLSpanElement>(null)
   const popupRef = React.useRef<HTMLDivElement>(null)
@@ -59,11 +60,36 @@ export function Popover({ trigger, align = "start", side = "bottom", portal = fa
     }
   }, [align, open, portal, side])
 
+  // A custom trigger keeps its own handlers; ours run after them unless the
+  // child already handled the event. Enter/Space on a native button or link are
+  // left to its click, so the popover does not toggle twice.
+  const triggerProps = (child?: React.ReactElement<Record<string, any>>) => ({
+    ...bareTriggerProps(child),
+    "data-pop-trigger": true,
+    "aria-haspopup": "dialog" as const,
+    "aria-expanded": open,
+    onClick: (e: React.MouseEvent) => {
+      child?.props.onClick?.(e)
+      if (!e.defaultPrevented) setOpen((v) => !v)
+    },
+    onKeyDown: (e: React.KeyboardEvent<HTMLElement>) => {
+      child?.props.onKeyDown?.(e)
+      if (e.defaultPrevented) return
+      if (e.key === "Escape" && open) {
+        e.preventDefault()
+        setOpen(false)
+      } else if ((e.key === "Enter" || e.key === " ") && !/^(BUTTON|A)$/.test(e.currentTarget.tagName)) {
+        e.preventDefault()
+        setOpen((v) => !v)
+      }
+    },
+  })
+
   const popup = open ? (
     <div
       ref={popupRef}
       role="dialog"
-      aria-label={ariaLabel}
+      aria-label={accName}
       style={{
         ...(portal ? { position: "fixed" as const, top: coords.top, bottom: coords.bottom, left: coords.left, right: coords.right } : {}),
       }}
@@ -71,7 +97,7 @@ export function Popover({ trigger, align = "start", side = "bottom", portal = fa
         "shadow-pop",
         portal ? "fixed z-float" : "absolute z-nav",
         "min-w-[15rem] p-[0.875rem] bg-panel border border-solid border-line-2",
-        "cut-tag cut-tag-edge [--cut-tag:9px] [--cut-line:var(--line-2)]",
+        "cut-tag cut-tag-edge chamfer-8 [--cut-line:var(--line-2)]",
         "animate-[bm-menu-in_0.12s_ease-out] motion-reduce:animate-none",
         !portal && (side === "top" ? "bottom-[calc(100%_+_6px)]" : "top-[calc(100%_+_6px)]"),
         !portal && (align === "end" ? "right-0" : "left-0"),
@@ -84,23 +110,13 @@ export function Popover({ trigger, align = "start", side = "bottom", portal = fa
 
   return (
     <span ref={rootRef} className="relative inline-flex">
-      <span
-        data-pop-trigger
-        tabIndex={0}
-        role="button"
-        aria-haspopup="dialog"
-        aria-expanded={open}
-        onClick={() => setOpen((v) => !v)}
-        onKeyDown={(e) => {
-          if (e.key === "Enter" || e.key === " ") {
-            e.preventDefault()
-            setOpen((v) => !v)
-          }
-        }}
-        className="focus-ring"
-      >
-        {trigger}
-      </span>
+      {React.isValidElement(trigger) ? (
+        React.cloneElement(trigger as React.ReactElement<Record<string, any>>, triggerProps(trigger as React.ReactElement<Record<string, any>>))
+      ) : (
+        <button type="button" className="focus-ring inline-flex" {...triggerProps()}>
+          {trigger}
+        </button>
+      )}
       {!portal && popup}
       {portal && typeof document !== "undefined" && popup ? createPortal(popup, document.body) : null}
     </span>

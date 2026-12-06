@@ -3,10 +3,11 @@
 import * as React from "react"
 import { useTranslations } from "next-intl"
 import { cn } from "@/lib/utils"
-import { Icon, Button, toast, Input } from "@boffmedia/ui"
+import { Banner, Button, CAPTION, Icon, IconButton, Input, toast } from "@boffmedia/ui"
 import { DkFlag, DkLive, DkSprite, DkType } from "@/components/boffmedia/ui/tools/datakit"
 import { useFormat } from "@boffmedia/ui/useFormat"
 import type { TnCompetitor } from "./tournaments-util"
+import { TmReportPhase, reportPickClasses } from "./TmReport"
 
 // Live self-report match table (LimitlessVGC model): round header, opponent card,
 // BO3 report with rival verification + auto-verify, table chat with judge request,
@@ -53,9 +54,9 @@ function copyText(text: string, msg: string) {
   toast({ msg, icon: "check", tone: "ok" })
 }
 
-export const TM_CARD = "border border-solid border-line bg-panel cut-corner cut-corner-edge [--cut-lg:14px]"
-export const TM_CARD_HEAD = "flex items-center justify-between gap-3 border-b border-solid border-line bg-panel-2 px-4 py-[0.8125rem]"
-export const TM_CARD_H3 = "m-0 font-mono text-13/none font-bold uppercase tracking-caps-wide text-txt"
+export const TM_CARD = "border border-solid border-line bg-panel cut-corner cut-corner-edge corner-16 [--cut-line:var(--line)]"
+export const TM_CARD_HEAD = "flex items-center justify-between gap-3 border-b border-solid border-line px-5 py-[0.875rem]"
+export const TM_CARD_H3 = "m-0 min-w-0 font-display text-16 font-bold not-italic leading-none uppercase tracking-display text-txt"
 const CARD = TM_CARD
 const CARD_HEAD = TM_CARD_HEAD
 const CARD_H3 = TM_CARD_H3
@@ -66,7 +67,7 @@ export function TmRoundHeader({ comp, roundNo, tableNo, status, bestOf = 3, sche
   const { intlLocale } = useFormat()
   const chip = "inline-flex items-center gap-1.5 border border-solid border-line-2 px-[0.5625rem] py-[0.3125rem] font-mono text-11/none font-semibold text-txt-muted [&_svg]:text-txt-dim"
   return (
-    <div className={cn("flex flex-wrap items-center justify-between gap-3.5 border border-solid border-line bg-panel px-[1.125rem] py-[0.9375rem] cut-corner cut-corner-edge [--cut-lg:14px]", GHUE_BORDER)}>
+    <div className={cn("flex flex-wrap items-center justify-between gap-3.5 border border-solid border-line bg-panel px-[1.125rem] py-[0.9375rem] cut-corner cut-corner-edge corner-16 [--cut-line:var(--line)]", GHUE_BORDER)}>
       <div>
         <span className="mb-[0.5625rem] block font-display text-20/[1.05] font-extrabold uppercase tracking-text">{comp.title}</span>
         <div className="flex flex-wrap gap-2">
@@ -81,7 +82,7 @@ export function TmRoundHeader({ comp, roundNo, tableNo, status, bestOf = 3, sche
           )}
         </div>
       </div>
-      <DkLive status={status === "final" ? "final" : "live"} label={status === "final" ? t("finished") : t("inProgress")} />
+      <DkLive status={status === "final" ? "final" : "playing"} label={status === "final" ? t("finished") : t("inProgress")} />
     </div>
   )
 }
@@ -90,7 +91,6 @@ export function TmOpponentCard({ opp, onChat, onTeam }: { opp: TmPlayer; onChat?
   const t = useTranslations("common.tournaments")
   const rec = (opp.w || 0) + "-" + (opp.l || 0) + "-" + (opp.d || 0)
   const pts = opp.pts != null ? opp.pts : (opp.w || 0) * 3 + (opp.d || 0)
-  const iconBtn = "grid h-7 w-7 place-items-center border border-solid border-line-2 bg-base text-txt-muted cursor-pointer transition-colors hover:border-accent-line hover:text-accent-bright"
   return (
     <section className={CARD}>
       <div className={CARD_HEAD}><h3 className={CARD_H3}>{t("youFace")}</h3></div>
@@ -100,15 +100,15 @@ export function TmOpponentCard({ opp, onChat, onTeam }: { opp: TmPlayer; onChat?
           <div className="grid min-w-0 gap-1">
             <div className="flex items-center gap-2">
               <b className="font-display text-22/none font-extrabold tracking-text">{opp.name}</b>
-              <button type="button" className={iconBtn} title={t("chatTableLink")} onClick={onChat}><Icon name="message" size={15} /></button>
-              <button type="button" className={iconBtn} title={t("viewTeamSheet")} onClick={onTeam}><Icon name="list" size={15} /></button>
+              <IconButton name="message" size="sm" variant="ghost" aria-label={t("chatTableLink")} onClick={onChat} />
+              <IconButton name="list" size="sm" variant="ghost" aria-label={t("viewTeamSheet")} onClick={onTeam} />
             </div>
-            <span className="font-mono text-12/[1.3] font-medium text-txt-muted">{pts} pts · récord {rec} · {opp.countryName}</span>
+            <span className="font-mono text-12/[1.3] font-medium text-txt-muted">{pts} {t("points")} · {t("record")} {rec} · {opp.countryName}</span>
           </div>
         </div>
         <div className="grid grid-cols-[auto_auto] items-center gap-x-3 gap-y-1.5">
-          <span className="col-start-1 font-mono text-10/none font-bold uppercase tracking-caps-wide text-txt-dim">{t("inGameName")}</span>
-          <button type="button" className="col-start-2 inline-flex cursor-pointer items-center gap-1.5 justify-self-start border-0 bg-transparent p-0 font-mono text-10/none font-semibold text-info hover:text-accent-bright" onClick={() => copyText(opp.tag || "", t("nameCopied", { name: opp.tag || "" }))}>
+          <span className={cn(CAPTION, "col-start-1 text-txt-dim")}>{t("inGameName")}</span>
+          <button type="button" className="col-start-2 inline-flex min-h-6 cursor-pointer items-center gap-1.5 justify-self-start border-0 bg-transparent p-0 font-mono text-10/none font-semibold text-info hover:text-accent-bright focus-ring" onClick={() => copyText(opp.tag || "", t("nameCopied", { name: opp.tag || "" }))}>
             <Icon name="copy" size={12} />{t("copyName")}
           </button>
           <b className="col-span-2 font-display text-24/none font-extrabold tracking-text text-txt">{opp.tag}</b>
@@ -178,34 +178,27 @@ export function TmReportPanel({ opp, initialScenario, onSystem }: { me?: TmPlaye
 
   const locked = phase !== "edit"
   const shown = phase === "incoming" ? incomingGames : games
-  const pill = "inline-flex items-center gap-1.5 border border-solid px-[0.5625rem] py-[0.3125rem] font-mono text-10/none font-bold uppercase tracking-display"
-  const gbtn = "flex-1 cursor-pointer border border-solid border-line-2 bg-base px-2 py-[0.6875rem] font-body text-13/none font-semibold text-txt-muted transition-colors enabled:hover:border-txt-muted enabled:hover:text-txt disabled:cursor-default"
-  const banner = "m-4 flex items-center gap-[0.6875rem] p-[0.875rem] font-body text-13/[1.45] [&>b]:font-bold"
-
   return (
     <section className={CARD}>
       <div className={CARD_HEAD}>
         <h3 className={CARD_H3}>{t("reportGames")}</h3>
-        {phase === "verified" && <span className={cn(pill, "border-[color:color-mix(in_srgb,var(--ok)_45%,transparent)] bg-ok-soft text-ok")}><Icon name="check" size={12} />{t("verifiedStatus")}</span>}
-        {phase === "awaiting" && <span className={cn(pill, "border-[color:color-mix(in_srgb,var(--warn)_45%,transparent)] bg-warn-soft text-warn")}><Icon name="clock" size={12} />{t("awaitingConfirmation")}</span>}
-        {phase === "dispute" && <span className={cn(pill, "border-[color:color-mix(in_srgb,var(--bad)_45%,transparent)] bg-bad-soft text-bad")}><Icon name="alert" size={12} />{t("inDispute")}</span>}
-        {phase === "incoming" && <span className={cn(pill, "border-[color:color-mix(in_srgb,var(--warn)_45%,transparent)] bg-warn-soft text-warn")}><Icon name="clock" size={12} />{t("yourTurnToVerify")}</span>}
+        {phase === "verified" && <TmReportPhase phase="verified" label={t("verifiedStatus")} />}
+        {phase === "awaiting" && <TmReportPhase phase="awaiting" label={t("awaitingConfirmation")} />}
+        {phase === "dispute" && <TmReportPhase phase="dispute" label={t("inDispute")} />}
+        {phase === "incoming" && <TmReportPhase phase="incoming" label={t("yourTurnToVerify")} />}
       </div>
 
       {phase === "incoming" && (
-        <div className={cn(banner, "text-info bg-info-soft border border-solid border-[color:color-mix(in_srgb,var(--info)_40%,transparent)]")}>
-          <Icon name="info" size={15} className="flex-none" />
-          <span>{t("incomingBanner", { name: opp.name })}</span>
-        </div>
+        <Banner tone="info" className="m-4">{t("incomingBanner", { name: opp.name })}</Banner>
       )}
 
-      <div className={cn("grid gap-2.5 p-4", locked && "[&_button:not(.on)]:opacity-40")}>
+      <div className={cn("grid gap-2.5 p-4", locked && "[&_button[aria-pressed=false]]:opacity-disabled")}>
         {[0, 1, 2].map((i) => (
           <div key={i} className="grid grid-cols-[5.625rem_1fr] items-center gap-4 max-[760px]:grid-cols-[4.375rem_1fr]">
-            <span className="text-right font-mono text-12/none font-bold uppercase tracking-display text-txt-muted">{t("game")} {i + 1}</span>
+            <span className={cn(CAPTION, "text-right text-txt-muted")}>{t("game")} {i + 1}</span>
             <div className="flex max-w-[18.75rem] gap-2.5">
-              <button type="button" disabled={locked} onClick={() => setGame(i, "W")} className={cn(gbtn, shown[i] === "W" && "on border-ok bg-ok-soft text-ok")}>{t("victory")}</button>
-              <button type="button" disabled={locked} onClick={() => setGame(i, "L")} className={cn(gbtn, shown[i] === "L" && "on border-bad bg-bad-soft text-bad")}>{t("defeat")}</button>
+              <button type="button" disabled={locked} aria-pressed={shown[i] === "W"} onClick={() => setGame(i, "W")} className={reportPickClasses(shown[i] === "W", "win")}>{t("victory")}</button>
+              <button type="button" disabled={locked} aria-pressed={shown[i] === "L"} onClick={() => setGame(i, "L")} className={reportPickClasses(shown[i] === "L", "loss")}>{t("defeat")}</button>
             </div>
           </div>
         ))}
@@ -240,16 +233,14 @@ export function TmReportPanel({ opp, initialScenario, onSystem }: { me?: TmPlaye
       )}
 
       {phase === "verified" && (
-        <div className={cn(banner, "text-ok bg-ok-soft border border-solid border-[color:color-mix(in_srgb,var(--ok)_40%,transparent)]")}>
-          <Icon name="check" size={16} className="flex-none" />
-          <span><b>{t("resultVerified", { wins: Math.max(wins, losses), losses: Math.min(wins, losses) })}.</b> {autoVerified ? t("autoVerifiedByTimeout") : t("confirmedByBoth")}</span>
-        </div>
+        <Banner tone="ok" className="m-4" title={`${t("resultVerified", { wins: Math.max(wins, losses), losses: Math.min(wins, losses) })}.`}>
+          {autoVerified ? t("autoVerifiedByTimeout") : t("confirmedByBoth")}
+        </Banner>
       )}
       {phase === "dispute" && (
-        <div className={cn(banner, "text-bad bg-bad-soft border border-solid border-[color:color-mix(in_srgb,var(--bad)_40%,transparent)]")}>
-          <Icon name="alert" size={16} className="flex-none" />
-          <span><b>{t("resultInDispute")}</b> {t("judgeWillReview")}</span>
-        </div>
+        <Banner tone="bad" className="m-4" title={t("resultInDispute")}>
+          {t("judgeWillReview")}
+        </Banner>
       )}
     </section>
   )
@@ -349,13 +340,13 @@ export function TmMonCard({ mon }: { mon: TmMon }) {
         <DkSprite alt={mon.name} size={40} />
         <b className="min-w-0 flex-1 truncate font-display text-14/[1.05] font-bold tracking-text">{mon.name}</b>
         <span className="inline-flex items-center gap-1.5">
-          <i className="font-mono text-9/none font-semibold uppercase not-italic tracking-caps text-txt-dim">{t("tera")}</i>
+          <i className={cn(CAPTION, "not-italic text-txt-dim")}>{t("tera")}</i>
           <DkType type={mon.tera} small />
         </span>
       </div>
       <div className="grid gap-1.5 border-b border-solid border-line px-3 py-2.5">
-        <span className="grid grid-cols-[4.25rem_1fr] gap-2 font-body text-12/[1.3] text-txt"><i className="self-center font-mono text-9/[1.4] font-semibold uppercase not-italic tracking-caps text-txt-dim">{t("item")}</i>{mon.item}</span>
-        <span className="grid grid-cols-[4.25rem_1fr] gap-2 font-body text-12/[1.3] text-txt"><i className="self-center font-mono text-9/[1.4] font-semibold uppercase not-italic tracking-caps text-txt-dim">{t("ability")}</i>{abilityOf(mon)}</span>
+        <span className="grid grid-cols-[4.25rem_1fr] gap-2 font-body text-12/[1.3] text-txt"><i className={cn(CAPTION, "self-center not-italic text-txt-dim")}>{t("item")}</i>{mon.item}</span>
+        <span className="grid grid-cols-[4.25rem_1fr] gap-2 font-body text-12/[1.3] text-txt"><i className={cn(CAPTION, "self-center not-italic text-txt-dim")}>{t("ability")}</i>{abilityOf(mon)}</span>
       </div>
       <ul className="m-0 grid list-none gap-1.5 p-3">
         {mon.moves.map((mv) => (

@@ -57,7 +57,7 @@ export function DkBar({ children, className }: { children: React.ReactNode; clas
 
 export function DkSub({ children, className }: { children: React.ReactNode; className?: string }) {
   return (
-    <ToolStrip tone="sub" className={className}>
+    <ToolStrip surface="recessed" className={className}>
       {children}
     </ToolStrip>
   )
@@ -100,32 +100,32 @@ export function DkSpacer() {
  *  `icon` is deprecated and ignored: decorative seals were removed from tool headers. */
 export function DkTitle({
   label,
-  sub,
+  description,
   as,
   className,
 }: {
   /** @deprecated Ignored. Headers no longer render a seal. */
   icon?: IconName
   label: React.ReactNode
-  sub?: React.ReactNode
+  description?: React.ReactNode
   as?: "h1" | "h2" | "h3" | "p" | "div"
   className?: string
 }) {
-  return <ToolTitle title={label} sub={sub} as={as} className={className} />
+  return <ToolTitle title={label} description={description} as={as} className={className} />
 }
 
 export function DkBack({ onClick, href, label }: { onClick?: () => void; href?: string; label: string }) {
   const cls =
-    "grid h-[2.125rem] w-[2.125rem] flex-none place-items-center border border-solid border-line-2 bg-panel text-txt-muted transition-[color,border-color] hover:border-accent-line hover:text-accent-bright focus-ring"
+    "grid h-control-sm w-control-sm flex-none place-items-center border border-solid border-line-2 bg-panel text-txt-muted transition-[color,border-color] hover:border-accent-line hover:text-accent-bright focus-ring"
   if (href) {
     return (
-      <a href={href} aria-label={label} title={label} className={cn("cut-tag cut-tag-edge [--cut-tag:8px] [--cut-line:var(--line-2)] hover:[--cut-line:var(--accent-line)] focus-inset", cls)}>
+      <a href={href} aria-label={label} title={label} className={cn("cut-tag cut-tag-edge chamfer-8 [--cut-line:var(--line-2)] hover:[--cut-line:var(--accent-line)] focus-inset", cls)}>
         <Icon name="back" size={17} />
       </a>
     )
   }
   return (
-    <button type="button" onClick={onClick} aria-label={label} title={label} className={cn("cut-tag cut-tag-edge [--cut-tag:8px] [--cut-line:var(--line-2)] hover:[--cut-line:var(--accent-line)] focus-inset", cls)}>
+    <button type="button" onClick={onClick} aria-label={label} title={label} className={cn("cut-tag cut-tag-edge chamfer-8 [--cut-line:var(--line-2)] hover:[--cut-line:var(--accent-line)] focus-inset", cls)}>
       <Icon name="back" size={17} />
     </button>
   )

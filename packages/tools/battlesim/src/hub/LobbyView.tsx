@@ -1,7 +1,7 @@
 "use client"
 
 import { useEffect, useMemo, useRef, useState } from "react"
-import { Icon, cn, type IconName } from "@boffmedia/ui"
+import { Button, Icon, cn, type IconName } from "@boffmedia/ui"
 import { DkSelect } from "@boffmedia/ui/datakit"
 import { openUrl, siteUrl, useToolOnline, useToolSession } from "@boffmedia/tool-kit"
 import { usePkmnNameMode, type PkmnNameMode } from "@boffmedia/pkmn-names"
@@ -164,7 +164,7 @@ export function LobbyView({ go }: { go: (view: BsimView) => void }) {
         {showsFormat && (
           <div className="relative grid gap-[0.4375rem]">
             <BsimKicker>{t("app.lobby.formatLabel")}</BsimKicker>
-            <DkSelect value={format} onChange={setFmt} ariaLabel={t("app.lobby.formatLabel")}
+            <DkSelect value={format} onChange={setFmt} aria-label={t("app.lobby.formatLabel")}
               options={BSIM_FORMATS.map((f) => ({ value: f.value, label: f.label }))} />
           </div>
         )}
@@ -179,7 +179,7 @@ export function LobbyView({ go }: { go: (view: BsimView) => void }) {
                 <DkSelect
                   value={chosen?.clientId ?? ""}
                   onChange={setTeamId}
-                  ariaLabel={t("hub.team.pickAria")}
+                  aria-label={t("hub.team.pickAria")}
                   options={available.map((tm) => ({ value: tm.clientId, label: tm.name }))}
                 />
                 <ValidityChip
@@ -194,17 +194,9 @@ export function LobbyView({ go }: { go: (view: BsimView) => void }) {
                 <p className={cn("m-0 font-mono text-11 leading-[1.4]", blocked ? "text-warn" : "text-txt-dim")}>
                   {blocked ? t("hub.team.noneTitle") : t("hub.team.sample")}
                 </p>
-                <button
-                  type="button"
-                  onClick={openTeamBuilder}
-                  className={cn(
-                    "cut-tag cut-tag-edge [--cut-tag:8px] [--cut-line:var(--line-2)] hover:[--cut-line:var(--accent-line)] focus-edge",
-                    "inline-flex h-8 flex-none items-center gap-[0.375rem] border border-solid border-line-2 bg-panel px-3 font-mono text-10 font-semibold uppercase leading-none tracking-caps text-txt-muted transition-[color,border-color] duration-[140ms] hover:border-accent-line hover:text-accent-bright",
-                    BSIM_FOCUS_CUT,
-                  )}
-                >
-                  <Icon name="plus" size={12} />{t("hub.team.create")}
-                </button>
+                <Button size="sm" voice="quiet" icon="plus" onClick={openTeamBuilder} className="flex-none">
+                  {t("hub.team.create")}
+                </Button>
               </div>
             )}
           </div>
@@ -218,7 +210,7 @@ export function LobbyView({ go }: { go: (view: BsimView) => void }) {
             <>
               <button type="button" onClick={launch} disabled={showsTeam && blocked}
                 className={cn(
-                  "cut [--cut:12px] relative flex w-full items-center justify-center gap-3 overflow-hidden border-0 bg-accent p-4 text-accent-ink transition-[background,transform] duration-[140ms] hover:-translate-y-px hover:bg-accent-bright motion-reduce:hover:translate-y-0 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:translate-y-0 focus-inset",
+                  "cut slant-12 relative flex w-full items-center justify-center gap-3 overflow-hidden border-0 bg-accent p-4 text-accent-ink transition-[background,transform] duration-fast hover:-translate-y-px hover:bg-accent-bright motion-reduce:hover:translate-y-0 disabled:cursor-not-allowed disabled:opacity-disabled disabled:hover:translate-y-0 focus-inset",
                   BSIM_FOCUS_CUT,
                 )}>
                 <Icon name={mode === "ia" ? "sword" : "search"} size={22} />
@@ -278,19 +270,19 @@ export function LobbyView({ go }: { go: (view: BsimView) => void }) {
 function NamesLanguage({ t }: { t: T }) {
   const [mode, setMode] = usePkmnNameMode()
   return (
-    <section className="cut-tag cut-tag-edge [--cut-tag:10px] grid gap-[0.4375rem] border border-solid border-line bg-panel px-4 py-[0.875rem]">
+    <section className="cut-corner cut-corner-edge corner-12 grid gap-[0.4375rem] border border-solid border-line bg-panel px-4 py-[0.875rem]">
       <BsimKicker>{t("app.lobby.names.label")}</BsimKicker>
       <DkSelect
         value={mode}
         onChange={(value) => setMode(value as PkmnNameMode)}
-        ariaLabel={t("app.lobby.names.label")}
+        aria-label={t("app.lobby.names.label")}
         options={[
           { value: "auto", label: t("app.lobby.names.auto") },
           { value: "es", label: t("app.lobby.names.es") },
           { value: "en", label: t("app.lobby.names.en") },
         ]}
       />
-      <small className="font-mono text-9 leading-[1.4] text-txt-dim">{t("app.lobby.names.hint")}</small>
+      <small className="font-mono text-10 leading-[1.4] text-txt-dim">{t("app.lobby.names.hint")}</small>
     </section>
   )
 }
@@ -305,7 +297,7 @@ function gateChip(mode: BsimMode, online: boolean, loading: boolean, signedIn: b
   if (!needs.online && !needs.account) return null
   if (!online) return { tone: "bad" as const, label: t("hub.gate.offline") }
   if (needs.account) {
-    if (loading) return { tone: "checking" as const, label: t("hub.gate.checking") }
+    if (loading) return { tone: "neutral" as const, pulse: true, label: t("hub.gate.checking") }
     if (!signedIn) return { tone: "warn" as const, label: t("hub.gate.needsAccount") }
   }
   return { tone: "ok" as const, label: t("hub.gate.online") }
@@ -319,12 +311,12 @@ function ModeCard({
   onSelect: () => void
   label: string
   sub: string
-  chip: { tone: BsimChipTone; label: string } | null
+  chip: { tone: BsimChipTone; label: string; pulse?: boolean } | null
 }) {
   return (
     <button type="button" role="radio" aria-checked={on} onClick={onSelect}
       className={cn(
-        "cut cut-edge-slant [--cut:8px] grid min-h-[3.25rem] min-w-0 gap-[0.25rem] border border-solid px-3 py-[0.6875rem] text-left transition-[background,border-color,color] duration-[140ms] focus-edge",
+        "cut cut-edge-slant slant-8 grid min-h-[3.25rem] min-w-0 gap-[0.25rem] border border-solid px-3 py-[0.6875rem] text-left transition-[background,border-color,color] duration-fast focus-edge",
         BSIM_FOCUS_CUT,
         on
           ? "border-accent [--cut-line:var(--accent)] bg-accent-soft text-txt"
@@ -337,12 +329,12 @@ function ModeCard({
         <Icon name={icon} size={17} className={cn("flex-none", on ? "text-accent-bright" : "text-txt-dim")} />
         <b className="min-w-0 flex-1 truncate font-display text-13 font-bold uppercase leading-none tracking-text">{label}</b>
         {chip && (
-          <BsimChip tone={chip.tone} size="xs" dot={false} pulse={chip.tone === "checking"}>
+          <BsimChip tone={chip.tone} size="xs" dot={!!chip.pulse} pulse={chip.pulse}>
             {chip.label}
           </BsimChip>
         )}
       </span>
-      <small className="min-w-0 truncate pl-[1.625rem] font-mono text-9 leading-[1.3] text-txt-dim">{sub}</small>
+      <small className="min-w-0 truncate pl-[1.625rem] font-mono text-10 leading-[1.3] text-txt-dim">{sub}</small>
     </button>
   )
 }
@@ -350,7 +342,7 @@ function ModeCard({
 /** The chosen team's legality, beside the team select. The SAME pill the
  *  teambuilder's cards and the PvP queue draw — see `BsimChip`. */
 function ValidityChip({ checking, ok, problems, t }: { checking: boolean; ok: boolean; problems: number; t: T }) {
-  const tone: BsimChipTone = checking ? "checking" : ok ? "ok" : "warn"
+  const tone: BsimChipTone = checking ? "neutral" : ok ? "ok" : "warn"
   const label = checking ? t("hub.team.checking") : ok ? t("hub.team.legal") : t("hub.team.problems", { count: problems })
   return (
     <BsimChip tone={tone} size="md" pulse={checking}>
@@ -375,23 +367,14 @@ function GateNotice({
   }
   const offline = availability === "offline"
   return (
-    <div className="cut-tag cut-tag-edge [--cut-tag:10px] grid gap-[0.625rem] border border-solid px-4 py-[0.875rem]"
-      style={{ borderColor: offline ? "color-mix(in srgb, var(--bad) 40%, transparent)" : "color-mix(in srgb, var(--warn) 40%, transparent)" }}>
+    <div className="cut-corner cut-corner-edge corner-12 grid gap-[0.625rem] border border-solid border-line px-4 py-[0.875rem]">
       <p className="m-0 flex items-start gap-[0.5625rem] font-body text-13 leading-[1.45] text-txt-muted">
-        <Icon name={offline ? "globe" : "lock"} size={15} className={cn("mt-[2px] flex-none", offline ? "text-bad" : "text-warn")} />
+        <Icon name={offline ? "globe" : "lock"} size={15} className="mt-[2px] flex-none text-txt-muted" />
         {offline ? t("hub.gate.offlineReason") : t("hub.gate.signInReason")}
       </p>
-      <button
-        type="button"
-        onClick={offline ? onPlayAi : onSignIn}
-        className={cn(
-          "cut [--cut:8px] flex h-10 w-full items-center justify-center gap-2 border-0 bg-accent px-4 font-display text-13/none font-bold uppercase tracking-display text-accent-ink transition-[background] duration-[140ms] hover:bg-accent-bright focus-inset",
-          BSIM_FOCUS_CUT,
-        )}
-      >
-        <Icon name={offline ? "target" : "user"} size={15} />
+      <Button variant="pri" icon={offline ? "target" : "user"} onClick={offline ? onPlayAi : onSignIn} className="w-full">
         {offline ? t("hub.gate.playAiInstead") : t("hub.gate.signIn")}
-      </button>
+      </Button>
     </div>
   )
 }
@@ -411,7 +394,7 @@ function LobbyTile({
       type="button"
       onClick={onClick}
       className={cn(
-        "cut-corner cut-corner-edge hover:[--cut-line:var(--accent-line)] [--cut-line:var(--line)] group grid min-w-0 justify-items-start gap-[0.3125rem] border border-solid border-line bg-panel px-4 py-[0.9375rem] text-left text-txt-muted transition-[color,border-color,background,transform] duration-[140ms] hover:-translate-y-[2px] hover:border-accent-line hover:text-txt motion-reduce:hover:translate-y-0 focus-edge",
+        "cut-corner cut-corner-edge hover:[--cut-line:var(--accent-line)] [--cut-line:var(--line)] group grid min-w-0 justify-items-start gap-[0.3125rem] border border-solid border-line bg-panel px-4 py-[0.9375rem] text-left text-txt-muted transition-[color,border-color,background,transform] duration-fast hover:-translate-y-[2px] hover:border-accent-line hover:text-txt motion-reduce:hover:translate-y-0 focus-edge",
         BSIM_FOCUS_CUT,
       )}
     >

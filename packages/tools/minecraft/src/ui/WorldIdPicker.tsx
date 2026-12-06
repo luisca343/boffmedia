@@ -83,7 +83,7 @@ export function WorldIdPicker({
           )}
           <button
             type="button"
-            className="self-start font-mono text-11 text-txt-dim underline underline-offset-2 hover:text-txt"
+            className="self-start font-mono text-11 text-txt-dim underline underline-offset-2 hover:text-txt focus-ring"
             onClick={onDetach}
             disabled={disabled}
           >
@@ -100,7 +100,7 @@ export function WorldIdPicker({
           <DropZone
             file={null}
             label={labels.dropHere}
-            hint={labels.hint}
+            description={labels.hint}
             loadedLabel={labels.loaded}
             onPick={() => !disabled && inputRef.current?.click()}
           />

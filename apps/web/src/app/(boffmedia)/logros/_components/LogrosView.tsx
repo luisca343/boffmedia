@@ -3,7 +3,7 @@
 import * as React from "react"
 import Link from "next/link"
 import { useTranslations } from "next-intl"
-import { Button, Empty, ErrorState, Icon, SearchInput, Seg, Spinner, StatChip, ToolBar, ToolHeader } from "@boffmedia/ui"
+import { Button, Empty, ErrorState, Icon, LoadingState, SearchInput, Seg, StatChip, ToolBar, ToolHeader } from "@boffmedia/ui"
 import { AchievementItem, type AchievementLike } from "@/components/boffmedia/ui/events"
 import { useGetAchievements } from "@/hooks/events/useGetAchievements"
 import { useUserTrophies } from "@/hooks/profile/useProfileStats"
@@ -70,7 +70,7 @@ export function LogrosView() {
     <PageFrame>
       <ToolHeader
         title={t("title")}
-        sub={t("lead")}
+        description={t("lead")}
         meta={
           totalPoints > 0 || trophies ? (
             <>
@@ -118,9 +118,7 @@ export function LogrosView() {
       </ToolBar>
 
       {isLoading ? (
-        <div className="grid min-h-[40vh] place-items-center">
-          <Spinner />
-        </div>
+        <LoadingState size="page" />
       ) : error ? (
         <ErrorState title={t("error.title")}>
           <Button icon="refresh" onClick={() => refetch()}>
@@ -128,7 +126,7 @@ export function LogrosView() {
           </Button>
         </ErrorState>
       ) : filtered.length === 0 ? (
-        <Empty icon="star" title={t("empty.title")} lead={t(activeFilter === "earned" ? "empty.leadEarned" : "empty.lead")} />
+        <Empty icon="star" title={t("empty.title")} description={t(activeFilter === "earned" ? "empty.leadEarned" : "empty.lead")} />
       ) : (
         <div className="grid gap-3 [grid-template-columns:repeat(auto-fill,minmax(min(100%,26.25rem),1fr))]">
           {filtered.map((a) => (

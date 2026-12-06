@@ -20,8 +20,44 @@ export function NavegacionSections() {
   const [pg, setPg] = React.useState(4)
   return (
     <>
-      <Section id="navegacion" kicker="Primitivas" title="Navegación">
+      <Section
+        id="navegacion"
+        kicker="Primitivas"
+        title="Navegación"
+        statesSize="md"
+        states={[
+          {
+            state: "interactive",
+            children: (
+              <Seg
+                value="dia"
+                onChange={() => {}}
+                aria-label="Periodo"
+                options={[
+                  { value: "dia", label: "Día" },
+                  { value: "mes", label: "Mes" },
+                ]}
+              />
+            ),
+          },
+          {
+            state: "disabled",
+            children: (
+              <Seg
+                value="dia"
+                onChange={() => {}}
+                aria-label="Periodo"
+                options={[
+                  { value: "dia", label: "Día" },
+                  { value: "mes", label: "Mes", disabled: true },
+                ]}
+              />
+            ),
+          },
+        ]}
+      >
         <Sample title="Pestañas" code="<Tabs>" col>
+          <div className="min-w-0 max-w-full overflow-x-auto">
           <Tabs
             value={tab}
             onChange={setTab}
@@ -31,22 +67,33 @@ export function NavegacionSections() {
               { value: "cores", label: "Parejas", count: 32 },
             ]}
           />
+          </div>
         </Sample>
         <Sample title="Pasos" code="<Stepper steps current rail muted>" col note={<>En línea para una nota de progreso; con <code>rail</code> se estira a lo ancho y colorea el tramo recorrido: la espina de una página con ciclo de vida. <code>muted</code> apaga todo cuando el proceso se cancela y la etiqueta de al lado dice por qué.</>}>
-          <div className="grid w-full gap-4">
-            <Stepper steps={["Datos", "Equipo", "Confirmar"]} current={1} />
-            <Stepper rail steps={["Borrador", "Inscripción", "En juego", "Finalizado"]} current={1} />
-            <Stepper rail muted steps={["Borrador", "Inscripción", "En juego", "Finalizado"]} current={1} />
+          <div className="grid w-full min-w-0 max-w-full grid-cols-1 gap-4">
+            <div className="min-w-0 max-w-full overflow-x-auto">
+              <Stepper steps={["Datos", "Equipo", "Confirmar"]} current={1} />
+            </div>
+            <div className="min-w-0 max-w-full overflow-x-auto">
+              <Stepper rail steps={["Borrador", "Inscripción", "En juego", "Finalizado"]} current={1} />
+            </div>
+            <div className="min-w-0 max-w-full overflow-x-auto">
+              <Stepper rail muted steps={["Borrador", "Inscripción", "En juego", "Finalizado"]} current={1} />
+            </div>
           </div>
         </Sample>
         <Sample title="Segmentado" code="<Seg>">
           <Seg value={seg} onChange={setSeg} options={[{ value: "dia", label: "Día" }, { value: "semana", label: "Semana" }, { value: "mes", label: "Mes" }]} />
         </Sample>
         <Sample title="Miga de pan" code="<Crumbs>">
-          <Crumbs items={[{ label: "Herramientas", href: "#" }, { label: "Pokémon", href: "#" }, { label: "Calculadora de daño" }]} />
+          <div className="min-w-0 max-w-full overflow-x-auto">
+            <Crumbs items={[{ label: "Herramientas", href: "#" }, { label: "Pokémon", href: "#" }, { label: "Calculadora de daño" }]} />
+          </div>
         </Sample>
-        <Sample title="Paginación" code="<Pagination page total onChange>" note={<>Trunca con elipsis alrededor de la actual; números en mono con cero a la izquierda.</>}>
-          <Pagination page={pg} total={12} onChange={setPg} />
+        <Sample title="Paginación" code="<Pagination current total onChange>" note={<>Trunca con elipsis alrededor de la actual; números en mono con cero a la izquierda.</>}>
+          <div className="max-w-full overflow-x-auto">
+            <Pagination current={pg} total={12} onChange={setPg} />
+          </div>
         </Sample>
       </Section>
 
@@ -54,6 +101,10 @@ export function NavegacionSections() {
         id="navdrop"
         kicker="Primitivas"
         title="Dropdown de nav"
+        states={[
+          { state: "interactive", children: <NavDropdown label="Herramientas" href="/herramientas" sections={toolsSections} /> },
+          { state: "current", children: <NavDropdown current label="Herramientas" href="/herramientas" sections={toolsSections} /> },
+        ]}
         lead={<>El menú del navbar (<code>NavDropdown</code>): abre al pasar el cursor y el clic en el disparador navega al hub. Formato partido — carril de juegos a la izquierda; al pasar el cursor la hoja muestra sus herramientas agrupadas por categoría, con cabecera que navega a su hub. Se alimenta del registro de navegación (<code>buildToolsSections</code> deriva del registro <code>data/games</code>): añadir un juego o herramienta ahí lo hace aparecer aquí, en el hub y en la barra lateral sin tocar el navbar.</>}
       >
         <Sample title="Herramientas — juego → categorías" code="<NavDropdown demoOpen sections>" col note={<>Cada cabecera de categoría navega a su hub; la fila de juego navega a su página. Fijado abierto para la demo — arriba en la barra abre al pasar el cursor.</>}>
@@ -72,6 +123,7 @@ export function NavegacionSections() {
         id="navbar"
         kicker="Primitivas"
         title="Sesión e idioma"
+        states={{ none: "compuesto", see: "menus" }}
         lead={<>Las piezas de la derecha del navbar, todas reutilizables: el conmutador de idioma (<code>LangSwitcher</code>), las notificaciones (<code>NotifMenu</code>) y los accesos de cuenta. Comparten el sistema de avisos <code>toast()</code>.</>}
       >
         <Sample title="Conmutador de idioma" code="<LangSwitcher>" note={<>Globo + segmentado ES/EN; el idioma activo se enciende en acento y persiste.</>}>

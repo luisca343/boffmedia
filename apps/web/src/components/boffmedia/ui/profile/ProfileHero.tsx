@@ -1,7 +1,7 @@
 import * as React from "react"
 import { useTranslations } from "next-intl"
 import { cn } from "@/lib/utils"
-import { Icon, Spinner } from "@boffmedia/ui"
+import { CAPTION, CAPTION_11, IconButton, Spinner } from "@boffmedia/ui"
 import { ArtImage } from "@/components/boffmedia/ui/tools/ArtImage"
 
 export interface ProfileMetric {
@@ -31,10 +31,8 @@ export interface ProfileHeroProps {
   className?: string
 }
 
-const CAM_BTN = cn(
-  "grid place-items-center border border-solid border-line-2 bg-[rgba(11,13,17,0.7)] text-txt cut-tag cut-tag-edge [--cut-line:var(--line-2)]",
-  "transition-[background,color,border-color] duration-[140ms] hover:border-accent hover:bg-accent hover:text-accent-ink",
-)
+/** Camera buttons sit on art: a translucent fill over the shared IconButton. */
+const CAM_BTN = "text-txt [--cut-fill:rgba(11,13,17,0.7)]"
 
 export function ProfileHero({
   name,
@@ -59,58 +57,56 @@ export function ProfileHero({
 }: ProfileHeroProps) {
   const t = useTranslations("common.profile")
   return (
-    <div className={cn("relative mb-[1.375rem] border border-solid border-line bg-panel cut-corner cut-corner-edge", className)}>
+    <div className={cn("relative isolate mb-[1.375rem] border border-solid border-line bg-panel cut-corner cut-corner-edge", className)}>
       {/* cover band */}
-      <div className="relative h-[14.75rem] overflow-hidden bg-panel-2">
+      <div className="relative isolate h-[14.75rem] overflow-hidden bg-panel-2">
         {coverUrl && (
           <ArtImage
             src={coverUrl}
             alt=""
             sizes="100vw"
-            className="absolute inset-0 z-[1] h-full w-full object-cover"
+            className="absolute inset-0 z-local-1 h-full w-full object-cover"
             fallback={<span className="absolute inset-0 bg-panel-2" />}
           />
         )}
         {coverUploading && (
-          <span className="absolute inset-0 z-[5] grid place-items-center bg-black/60">
+          <span className="absolute inset-0 z-local-5 grid place-items-center bg-black/60 text-white">
             <Spinner />
           </span>
         )}
-        <div className="pointer-events-none absolute inset-0 z-[2] bg-[repeating-linear-gradient(0deg,rgba(0,0,0,0.16)_0_1px,transparent_1px_3px)] opacity-50 mix-blend-multiply" />
+        <div className="scanlines-soft absolute inset-0 z-local-2" />
         <div
-          className="pointer-events-none absolute inset-0 z-[2] bg-[radial-gradient(var(--line-2)_1px,transparent_1px)] opacity-[0.22] [background-size:22px_22px]"
+          className="pointer-events-none absolute inset-0 z-local-2 bg-[radial-gradient(var(--line-2)_1px,transparent_1px)] opacity-[0.22] [background-size:22px_22px]"
           style={{ maskImage: "linear-gradient(180deg, transparent, #000 70%)", WebkitMaskImage: "linear-gradient(180deg, transparent, #000 70%)" }}
         />
-        <div className="pointer-events-none absolute inset-0 z-[3] bg-[linear-gradient(180deg,rgba(0,0,0,0.28)_0%,rgba(0,0,0,0)_34%,var(--panel)_98%)]" />
+        <div className="pointer-events-none absolute inset-0 z-local-3 bg-[linear-gradient(180deg,rgba(0,0,0,0.28)_0%,rgba(0,0,0,0)_34%,var(--panel)_98%)]" />
 
         {live && (
-          <span className="absolute left-0 top-4 z-[4] inline-flex items-center gap-2 bg-accent py-[0.4375rem] pl-5 pr-3.5 font-mono text-11/none font-bold uppercase tracking-caps-wide text-accent-ink cut-slant-r [--cut:9px]">
+          <span className={cn(CAPTION_11, "absolute left-0 top-4 z-local-4 inline-flex items-center gap-2 bg-accent py-[0.4375rem] pl-5 pr-3.5 text-accent-ink cut-slant-r slant-8")}>
             <i className="h-[0.4375rem] w-[0.4375rem] rounded-full bg-accent-ink animate-[bm-pulse_1.6s_ease-in-out_infinite] motion-reduce:animate-none" />
             {liveLabel ?? t("live")}
           </span>
         )}
 
         {editable && (
-          <button
-            type="button"
+          <IconButton
+            name="camera"
+            size="md"
             aria-label={coverLabel ?? t("changeCover")}
-            title={coverLabel ?? t("changeCover")}
             onClick={onCoverClick}
-            className={cn(CAM_BTN, "absolute right-4 top-4 z-[6] h-[2.375rem] w-[2.375rem]")}
-          >
-            <Icon name="camera" size={18} />
-          </button>
+            className={cn(CAM_BTN, "absolute right-4 top-4 z-local-6")}
+          />
         )}
       </div>
 
       {/* lower-third identity */}
-      <div className="relative z-[4] -mt-[4.25rem] flex items-end gap-[1.625rem] px-[1.875rem] pb-[1.625rem] max-[720px]:flex-wrap max-[720px]:gap-[1.125rem] max-[720px]:px-5 max-[720px]:pb-[1.375rem]">
+      <div className="relative z-local-4 -mt-[4.25rem] flex items-end gap-[1.625rem] px-[1.875rem] pb-[1.625rem] max-[720px]:flex-wrap max-[720px]:gap-[1.125rem] max-[720px]:px-5 max-[720px]:pb-[1.375rem]">
         {/* positioning wrapper is NOT clipped, so the camera badge escapes the
             avatar's diagonal cut instead of being sheared off by it */}
         <div className="relative h-[8.5rem] w-[8.5rem] flex-none">
           <div
             className={cn(
-              "absolute inset-0 border-4 border-solid border-accent bg-panel-2 cut-seal cut-seal-edge [--cut-w:4px] [--cut-line:var(--accent)] [--cut:16px] shadow-[0_16px_38px_-12px_rgba(255,92,10,0.55)]",
+              "absolute inset-0 border-4 border-solid border-accent bg-panel-2 cut-seal cut-seal-edge [--cut-w:4px] [--cut-line:var(--accent)] seal-12 shadow-[0_16px_38px_-12px_rgba(255,92,10,0.55)]",
               editable && "cursor-pointer",
             )}
             onClick={editable ? onAvatarClick : undefined}
@@ -126,23 +122,22 @@ export function ProfileHero({
               }
             />
             {uploading && (
-              <span className="absolute inset-0 z-[6] grid place-items-center bg-black/70">
+              <span className="absolute inset-0 z-local-6 grid place-items-center bg-black/70 text-white">
                 <Spinner />
               </span>
             )}
           </div>
           {editable && (
-            <button
-              type="button"
+            <IconButton
+              name="camera"
+              size="sm"
               aria-label={avatarLabel ?? t("changePhoto")}
               onClick={(e) => {
                 e.stopPropagation()
                 onAvatarClick?.()
               }}
-              className={cn(CAM_BTN, "absolute -bottom-1 -right-1 z-[5] h-[2.125rem] w-[2.125rem]")}
-            >
-              <Icon name="camera" size={16} />
-            </button>
+              className={cn(CAM_BTN, "absolute -bottom-1 -right-1 z-local-5")}
+            />
           )}
         </div>
 
@@ -167,7 +162,7 @@ export function ProfileHero({
             {metrics.map((m, i) => (
               <div key={i} className="border-l border-solid border-line px-6 py-3 text-right first:border-l-0 max-[720px]:flex-1">
                 <div className="font-display text-32/none font-extrabold italic text-accent">{m.v}</div>
-                <span className="mt-[0.4375rem] block font-mono text-9/none font-medium uppercase tracking-caps-wide text-txt-muted">
+                <span className={cn(CAPTION, "mt-[0.4375rem] block text-txt-muted")}>
                   {m.l}
                 </span>
               </div>

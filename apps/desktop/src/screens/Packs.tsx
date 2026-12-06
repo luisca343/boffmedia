@@ -9,6 +9,7 @@ import {
   LoadingState,
   Field,
   Icon,
+  IconButton,
   Input,
   Menu,
   Modal,
@@ -105,7 +106,7 @@ function AccessBadge({ entry }: { entry: PackEntry }) {
   const kind = entry.pack.accessKind
   if (kind === "public") return <Badge>{t("publicAccess")}</Badge>
   if (kind === "password") return <Badge tone="info">{t("passwordAccess")}</Badge>
-  return <Badge tone="live">{t("grantedAccess")}</Badge>
+  return <Badge live>{t("grantedAccess")}</Badge>
 }
 
 /** A library card. The visual chassis (header, server/client banner, footer,
@@ -355,12 +356,10 @@ function LibraryCard({ entry, layout }: { entry: PackEntry; layout?: "card" | "c
           showMenu ? (
             <Menu
               align="end"
-              ariaLabel={tp("moreActions")}
+              aria-label={tp("moreActions")}
               items={menuItems}
               trigger={
-                <span className="inline-flex h-8 w-8 items-center justify-center border border-solid border-line text-txt-muted transition-colors hover:border-accent-line hover:text-accent-bright">
-                  <Icon name="more" size={16} />
-                </span>
+                <IconButton name="more" size="sm" aria-label={tp("moreActions")} />
               }
             />
           ) : undefined
@@ -705,7 +704,7 @@ export function Packs() {
           and telling a player to ask for an invite when the API is down is how
           support tickets get filed against the wrong thing. */}
       {packsError && (
-        <ErrorState title={t("libraryLoadError")} lead={packsError}>
+        <ErrorState title={t("libraryLoadError")} description={packsError}>
           <Button size="sm" icon="refresh" onClick={reloadPacks}>
             {t("libraryErrorAction")}
           </Button>
@@ -713,7 +712,7 @@ export function Packs() {
       )}
 
       {!packsError && packsLoading && packs.length === 0 && (
-        <LoadingState title={t("loadingPacks")} lead={t("loadingPacaksDetail")} />
+        <LoadingState title={t("loadingPacks")} description={t("loadingPacaksDetail")} />
       )}
 
       {/* An empty library has three different reasons, and "ask an admin for an
@@ -730,7 +729,7 @@ export function Packs() {
                 ? t("noPacksAvailable")
                 : t("noPacksSignedOut")
           }
-          lead={
+          description={
             backendStatus === "down" || backendStatus === "unreachable"
               ? t("noPacksServerDownDetail")
               : hasSession
@@ -741,7 +740,7 @@ export function Packs() {
       )}
 
       {packs.length > 0 && shown.length === 0 && (
-        <Empty icon="search" title={t("searchNoResultsTitle")} lead={t("searchNoResults", { query })} />
+        <Empty icon="search" title={t("searchNoResultsTitle")} description={t("searchNoResults", { query })} />
       )}
 
       <div

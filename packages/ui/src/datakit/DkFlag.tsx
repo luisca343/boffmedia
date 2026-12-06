@@ -15,21 +15,21 @@ export function DkFlag({ flag, code, name, size = 15 }: { flag?: string; code?: 
 
 // «Follow» star toggle (the host persists it; this is just the control).
 // Mirrors `.dk-pin`.
-export function DkPin({ on, onClick, size = 14 }: { on?: boolean; onClick?: () => void; size?: number }) {
+export function DkPin({ checked, onClick, size = 14 }: { checked?: boolean; onClick?: () => void; size?: number }) {
   const t = useNsT("common.dkExtras")
   return (
     <button
       type="button"
-      aria-pressed={!!on}
-      aria-label={on ? t("unfollow") : t("follow")}
-      title={on ? t("following") : t("follow")}
+      aria-pressed={!!checked}
+      aria-label={checked ? t("unfollow") : t("follow")}
+      title={checked ? t("following") : t("follow")}
       onClick={(e) => {
         e.stopPropagation()
         onClick?.()
       }}
       className={cn(
-        "inline-grid h-[1.625rem] w-[1.625rem] cursor-pointer place-items-center border-0 bg-transparent transition-[color,transform] duration-[140ms] hover:scale-[1.12] hover:text-warn focus-ring",
-        on ? "text-warn [&_svg]:fill-warn" : "text-txt-dim",
+        "inline-grid size-control-sm cursor-pointer place-items-center border-0 bg-transparent transition-[color,transform] duration-fast ease-std hover:scale-[1.12] hover:text-warn focus-ring",
+        checked ? "text-warn [&_svg]:fill-warn" : "text-txt-dim",
       )}
     >
       <Icon name="star" size={size} />

@@ -3,7 +3,8 @@
 import { useMemo } from "react"
 import { useFormContext } from "react-hook-form"
 import { useTranslations } from "next-intl"
-import { Icon } from "@boffmedia/ui"
+import { CAPTION, Empty, Icon } from "@boffmedia/ui"
+import { cn } from "@/lib/utils"
 import type { RandomizerSettings } from "@boffmedia/pack-schema"
 import { AvPanel } from "../../../_components/ui/av-kit"
 import defaultSettings from "../default-settings"
@@ -21,7 +22,7 @@ function ResetLink({ onClick }: { onClick: () => void }) {
       type="button"
       onClick={onClick}
       title={t("chrome.resetPanel")}
-      className="inline-flex items-center gap-1.5 border-0 bg-transparent text-txt-dim hover:text-accent-bright font-mono text-10 font-semibold uppercase tracking-caps cursor-pointer"
+      className={cn(CAPTION, "focus-ring inline-flex min-h-6 items-center gap-1.5 border-0 bg-transparent text-txt-dim hover:text-accent-bright cursor-pointer")}
     >
       <Icon name="refresh" size={12} />
       <span>{t("chrome.reset")}</span>
@@ -97,10 +98,7 @@ function SearchResults() {
         </span>
       </div>
       {hits.length === 0 ? (
-        <div className="flex flex-col items-center gap-2.5 py-10 text-txt-dim text-center">
-          <Icon name="search" size={28} />
-          <p>{t("chrome.searchNoResults")}</p>
-        </div>
+        <Empty size="inline" icon="search" title={t("chrome.searchNoResults")} />
       ) : (
         grouped.map(([catId, catHits]) => {
           const cat = catHits[0].category

@@ -2,14 +2,14 @@
 
 import { useEffect, useState } from 'react';
 import { toolApi } from '@boffmedia/tool-kit';
-import { DkSkelList } from '@boffmedia/ui/datakit';
 
 import { useToolT, BATTLESIM_NS } from '../i18n';
 import { Game } from '../components/replay/Game';
-import { BsimErrorState, BsimScreenShell } from '../components/bsim-kit';
+import { BSIM_STATE, BsimErrorState, BsimScreenShell } from '../components/bsim-kit';
 import { getReplay } from '../storage';
 import type { ReplayData } from '../engine/types';
 import { useBsimNav } from '../nav';
+import { LoadingState } from '@boffmedia/ui';
 
 /**
  * One replay, from wherever it actually lives.
@@ -125,11 +125,7 @@ export function BsimReplayDetailView() {
   if (loading) {
     return (
       <BsimScreenShell>
-        <div className="flex flex-col gap-3">
-          <p role="status" className="sr-only">{t('hub.replays.loading')}</p>
-          <DkSkelList rows={1} h={340} />
-          <DkSkelList rows={1} h={54} />
-        </div>
+        <LoadingState size="panel" title={t('states.loading')} className={BSIM_STATE} />
       </BsimScreenShell>
     );
   }

@@ -92,6 +92,7 @@ export function SorteoRapidoChapter() {
         id="srqspin"
         kicker="Sorteo rápido"
         title="Ruleta del sorteo"
+        states={{ none: "animacion" }}
         lead={<>La animación del sorteo (<code>SrtReelStage</code>): una tira horizontal que decelera hasta el ganador, con su sonido de tic/victoria. Restilizada a v3 «Señal» — grafito + naranja de marca, cortes diagonales, indicador REC en directo — conservando la física del carrete (<code>useSrtReel</code>). Pulsa <em>Girar</em> para reproducirla.</>}
       >
         <Sample title="Carrete en directo" code="<SrtReelStage participants winners muted onMutedChange onComplete>" col>
@@ -103,6 +104,10 @@ export function SorteoRapidoChapter() {
         id="srqrow"
         kicker="Sorteo rápido"
         title="Fila de participante"
+        states={[
+          { state: "interactive", children: <SrtNumberStepper value={3} onChange={() => {}} /> },
+          { state: "disabled", label: "En el mínimo", children: <SrtNumberStepper value={1} onChange={() => {}} /> },
+        ]}
         lead={<>El sorteo rápido (spinner ponderado) se arma con el kit <code>srt-*</code> movido a <code>@/components/boffmedia/ui/giveaways</code>. La fila de participante (<code>SrtEntrantRow</code>) admite renombrar (doble clic), peso y quitar; el paso de peso (<code>SrtNumberStepper</code>) es reutilizable suelto. <em>Nota:</em> el sistema de sorteos con tarjetas/premios/requisitos del handoff no está en el producto — el sorteo local es el spinner. [aplazado]</>}
       >
         <Sample title="Chasis y filas" code="<Panel> · <SrtEntrantRow>" col>
@@ -143,7 +148,8 @@ export function SorteoRapidoChapter() {
         id="srqreveal"
         kicker="Sorteo rápido"
         title="Ganadores y semilla"
-        lead={<>El resultado del sorteo: la lista de ganadores con su probabilidad (<code>SrtWinnerList</code>) y la etiqueta de semilla verificable (<code>SrtSeedTag</code>) que permite reproducir el sorteo. La tira girando es la <code>Ruleta del sorteo</code> de arriba.</>}
+        states={{ none: "compuesto", see: "botones" }}
+        lead={<><code>SrtWinnerList</code> lista los ganadores con su probabilidad; <code>SrtSeedTag</code> permite reproducir el sorteo. La tira girando es la <code>Ruleta del sorteo</code> de arriba.</>}
       >
         <Sample title="Ganadores" code="<SrtWinnerList winners pool weighted>" col>
           <div className="w-full max-w-[32.5rem]">

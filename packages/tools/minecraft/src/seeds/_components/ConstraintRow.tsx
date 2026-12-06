@@ -22,7 +22,8 @@
  *   sentence in a list elsewhere is a thing you can only read.
  */
 
-import { Button, Icon, Input, Select } from "@boffmedia/ui";
+import { CAPTION, Checkbox, Field, Icon, IconButton, Input, Select } from "@boffmedia/ui";
+import { cn } from "@boffmedia/ui/cn";
 
 import type { Translate } from "@boffmedia/ui/i18n";
 import { CONSTRAINT_BY_TYPE, DIRECTIONS, type FieldSpec, type BandSpec } from "../_spec/vocabulary";
@@ -95,19 +96,13 @@ export function ConstraintRow({
 
     if (f.kind === "flag") {
       return (
-        <label
+        <div
           key={f.key}
           className="col-span-2 flex items-center gap-2 border border-line-2 bg-panel px-2.5 py-2 text-12 text-txt-muted"
         >
-          <input
-            type="checkbox"
-            checked={raw === true}
-            onChange={(e) => setValue(f.key, e.target.checked)}
-            className="accent-accent"
-          />
-          <span>{label}</span>
+          <Checkbox checked={raw === true} onChange={(checked) => setValue(f.key, checked)} label={label} />
           <span className="ml-auto text-10 text-txt-dim">{t("spec.field.fineHint")}</span>
-        </label>
+        </div>
       );
     }
 
@@ -115,7 +110,7 @@ export function ConstraintRow({
       const list = Array.isArray(raw) ? raw : [];
       return (
         <div key={f.key} className="col-span-2 grid gap-1.5">
-          <span className="font-mono text-10 uppercase tracking-wide text-txt-dim">{label}</span>
+          <span className={cn(CAPTION, "text-txt-dim")}>{label}</span>
           {list.length ? (
             <div className="flex flex-wrap gap-1">
               {list.map((id, i) => (
@@ -127,7 +122,7 @@ export function ConstraintRow({
                   <button
                     type="button"
                     onClick={() => setValue(f.key, list.filter((_, j) => j !== i))}
-                    className="grid h-4 w-4 place-items-center text-txt-dim transition-colors hover:text-danger"
+                    className="grid size-6 place-items-center text-txt-dim transition-colors duration-fast ease-std hover:text-bad focus-ring"
                     aria-label={t("spec.action.removeBiome")}
                   >
                     <Icon name="x" size={11} />
@@ -199,22 +194,22 @@ export function ConstraintRow({
 
       return (
         <div key={f.key} className="col-span-2 grid gap-2">
-          <span className="font-mono text-10 uppercase tracking-wide text-txt-dim">{label}</span>
+          <span className={cn(CAPTION, "text-txt-dim")}>{label}</span>
 
           {/* Band visualization */}
           <div className="flex h-6 gap-1 rounded border border-line-2 bg-panel p-1">
             <div className="flex-1 flex gap-0.5">
               {/* Hard fail zone (below min) */}
               {bandValue.min !== undefined && (
-                <div className="h-full bg-danger/20 rounded-sm" style={{ flex: `0 0 ${minWidth}%` }} />
+                <div className="h-full bg-bad-tint rounded-sm" style={{ flex: `0 0 ${minWidth}%` }} />
               )}
               {/* Soft band zone */}
               {bandValue.ideal !== undefined && (
-                <div className="h-full bg-warning/20 rounded-sm" style={{ flex: `0 0 ${idealWidth}%` }} />
+                <div className="h-full bg-warn-tint rounded-sm" style={{ flex: `0 0 ${idealWidth}%` }} />
               )}
               {/* Hard fail zone (above max) */}
               {bandValue.max !== undefined && bandValue.ideal_max !== undefined && (
-                <div className="h-full bg-danger/20 rounded-sm" style={{ flex: `0 0 ${maxWidth}%` }} />
+                <div className="h-full bg-bad-tint rounded-sm" style={{ flex: `0 0 ${maxWidth}%` }} />
               )}
               <div className="flex-1" />
             </div>
@@ -223,8 +218,7 @@ export function ConstraintRow({
           {/* Sliders for band fields - order: min, ideal, ideal_max, max */}
           <div className="grid grid-cols-2 gap-x-3 gap-y-1.5">
             {/* min slider */}
-            <div className="grid gap-1">
-              <span className="text-10 text-txt-dim">min</span>
+            <Field label={t("spec.field.bandMin")}>
               <Input
                 type="number"
                 value={bandValue.min ?? ""}
@@ -235,13 +229,12 @@ export function ConstraintRow({
                   const n = e.target.value === "" ? undefined : Number(e.target.value);
                   setValue(f.key, { ...bandValue, min: n });
                 }}
-                className="!py-1 !text-11"
+                size="sm"
               />
-            </div>
+            </Field>
 
             {/* ideal slider */}
-            <div className="grid gap-1">
-              <span className="text-10 text-txt-dim">ideal</span>
+            <Field label={t("spec.field.bandIdeal")}>
               <Input
                 type="number"
                 value={bandValue.ideal ?? ""}
@@ -252,13 +245,12 @@ export function ConstraintRow({
                   const n = e.target.value === "" ? undefined : Number(e.target.value);
                   setValue(f.key, { ...bandValue, ideal: n });
                 }}
-                className="!py-1 !text-11"
+                size="sm"
               />
-            </div>
+            </Field>
 
             {/* ideal_max slider */}
-            <div className="grid gap-1">
-              <span className="text-10 text-txt-dim">ideal_max</span>
+            <Field label={t("spec.field.bandIdealMax")}>
               <Input
                 type="number"
                 value={bandValue.ideal_max ?? ""}
@@ -269,13 +261,12 @@ export function ConstraintRow({
                   const n = e.target.value === "" ? undefined : Number(e.target.value);
                   setValue(f.key, { ...bandValue, ideal_max: n });
                 }}
-                className="!py-1 !text-11"
+                size="sm"
               />
-            </div>
+            </Field>
 
             {/* max slider */}
-            <div className="grid gap-1">
-              <span className="text-10 text-txt-dim">max</span>
+            <Field label={t("spec.field.bandMax")}>
               <Input
                 type="number"
                 value={bandValue.max ?? ""}
@@ -286,9 +277,9 @@ export function ConstraintRow({
                   const n = e.target.value === "" ? undefined : Number(e.target.value);
                   setValue(f.key, { ...bandValue, max: n });
                 }}
-                className="!py-1 !text-11"
+                size="sm"
               />
-            </div>
+            </Field>
           </div>
         </div>
       );
@@ -296,7 +287,7 @@ export function ConstraintRow({
 
     return (
       <div key={f.key} className="grid gap-1.5">
-        <span className="font-mono text-10 uppercase tracking-wide text-txt-dim">{label}</span>
+        <span className={cn(CAPTION, "text-txt-dim")}>{label}</span>
         <div className="flex items-center gap-2">
           <Input
             type="number"
@@ -311,7 +302,8 @@ export function ConstraintRow({
               // change the spec while the user is mid-keystroke.
               setValue(f.key, e.target.value === "" ? "" : Number.isFinite(n) ? n : 0);
             }}
-            className="flex-1 !py-2 !text-13"
+            aria-label={label}
+            className="flex-1"
           />
           {unitKey ? (
             <span className="w-14 shrink-0 font-mono text-10 text-txt-dim">{t(unitKey)}</span>
@@ -338,24 +330,25 @@ export function ConstraintRow({
             {spec ? t(`spec.blurb.${spec.label}`) : t("spec.constraint.unknown")}
           </p>
         </div>
-        <button
-          type="button"
+        <IconButton
+          name="x"
+          size="sm"
+          voice="quiet"
+          variant="ghost"
           onClick={onRemove}
-          title={t("spec.action.removeConstraint")}
-          aria-label={t("spec.action.removeConstraint")}
-          className="grid h-6 w-6 shrink-0 place-items-center text-txt-dim transition-colors hover:text-danger"
-        >
-          <Icon name="x" size={13} />
-        </button>
+          aria-label={t("a11y.removeConstraint")}
+          className="shrink-0 hover:text-bad"
+        />
       </div>
 
       <div className="grid grid-cols-2 gap-x-3 gap-y-2.5">{spec?.fields.map(renderField)}</div>
 
       {result ? (
         <p
-          className={`flex items-baseline gap-2 border-t border-line-2 pt-2 font-mono text-11 leading-snug ${
-            result.pass ? "text-ok" : "text-danger"
-          }`}
+          className={cn(
+            "flex items-baseline gap-2 border-t border-line-2 pt-2 font-mono text-11 leading-snug",
+            result.pass ? "text-ok" : "text-bad",
+          )}
         >
           <span className="shrink-0 font-bold">{result.pass ? "✓" : "✗"}</span>
           <span className="shrink-0">{formatValue(result.value, spec?.valueKind)}</span>

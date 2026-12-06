@@ -1,5 +1,8 @@
 import * as React from "react"
 import { cn } from "../cn"
+import { CAPTION_11 } from "../primitives/caption"
+import { LeadBar } from "../primitives/marks"
+import { TONE_STYLE, type Tone } from "../primitives/tone"
 
 export type ServerStatusState = "online" | "offline" | "unknown"
 
@@ -13,26 +16,28 @@ export interface ServerStatusProps {
 }
 
 // The online/offline strip that fills `PackCard.serverStatus`. Sharp box with a
-// 3px status left-bar (ok / bad), a status dot, the count label and the address
-// pushed to the right. Nothing here pings a server; the host resolves the state
-// and hands it in already rendered.
-const STATE: Record<ServerStatusState, string> = {
-  online: "border-l-ok text-ok",
-  offline: "border-l-bad text-bad",
-  unknown: "border-l-line-2 text-txt-muted",
+// LeadBar in the status tone (ok / bad), a status dot, the count label and the
+// address pushed to the right. Nothing here pings a server; the host resolves
+// the state and hands it in already rendered.
+export const SERVER_STATUS_TONE: Record<ServerStatusState, Tone> = {
+  online: "ok",
+  offline: "bad",
+  unknown: "neutral",
 }
 
 export function ServerStatus({ status = "unknown", label, address, className }: ServerStatusProps) {
+  const tone = SERVER_STATUS_TONE[status]
   return (
     <div
       className={cn(
-        "flex items-center gap-2 border border-solid border-line border-l-[3px] bg-panel-2 px-2.5 py-2",
-        "font-mono text-11 uppercase leading-none tracking-display",
-        STATE[status],
+        "relative flex items-center gap-2 border border-solid border-line bg-panel-2 py-2 pl-[0.875rem] pr-2.5",
+        CAPTION_11,
+        tone === "neutral" ? "text-txt-muted" : TONE_STYLE[tone].fg,
         className,
       )}
     >
-      <span className="size-[0.4375rem] shrink-0 rounded-full bg-current" />
+      <LeadBar tone={tone} />
+      <span aria-hidden="true" className="size-[0.4375rem] shrink-0 rounded-full bg-current" />
       <span className="min-w-0 truncate">{label}</span>
       {address != null && (
         <span className="ml-auto min-w-0 truncate normal-case tracking-normal text-txt-dim">{address}</span>

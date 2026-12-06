@@ -1,7 +1,7 @@
 "use client"
 
 import * as React from "react"
-import { Button, Icon, Input, Disclosure, Banner, Empty, ToolFilterRow, ToolSearch } from "@boffmedia/ui"
+import { Button, Icon, Input, Disclosure, Banner, Empty, ToolFilterRow, ToolSearch, cn, CAPTION_11, CAPTION } from "@boffmedia/ui"
 import { useToolT, BIBLIOTECA_NS } from "../i18n"
 import { MiscHeader, MetaCounts } from "../shared/MiscHeader"
 import { CONSOLES, type Manufacturer } from "../shared/consoles"
@@ -67,19 +67,19 @@ export function BibliotecaView() {
       {/* ── console filter ─────────────────────────────────────────────────── */}
       <div className="mb-[0.875rem] flex flex-col gap-[0.625rem]">
         <div className="flex items-center gap-[0.5rem]">
-          <span className="font-mono text-10 font-semibold uppercase tracking-caps-wide text-txt-dim">{t("consoleLabel")}</span>
+          <span className={cn(CAPTION, "font-semibold text-txt-dim")}>{t("consoleLabel")}</span>
           {selectedConsole ? (
-            <span className="cut cut-edge-slant [--cut-line:var(--accent-line)] [--cut:4px] inline-flex items-center border border-accent-line bg-accent-soft px-[0.5rem] py-[0.25rem] font-mono text-10 font-semibold uppercase tracking-display text-accent">
+            <span className={cn(CAPTION, "cut cut-edge-slant [--cut-line:var(--accent-line)] slant-4 inline-flex items-center border border-accent-line bg-accent-soft px-[0.5rem] py-[0.25rem] font-semibold text-accent")}>
               {CONSOLES[selectedConsole]?.shortLabel ?? selectedConsole}
             </span>
           ) : (
-            <span className="font-mono text-10 uppercase tracking-display text-txt-dim">{t("allPlatforms")}</span>
+            <span className={cn(CAPTION, "text-txt-dim")}>{t("allPlatforms")}</span>
           )}
         </div>
         <div className="flex flex-col gap-[0.5rem]">
           {CONSOLE_GROUPS.map(({ mfr, entries }) => (
             <div key={mfr} className="flex items-start gap-[0.625rem]">
-              <span className="mt-[0.5rem] w-[4rem] flex-none text-right font-mono text-10 font-semibold uppercase tracking-caps" style={{ color: MFR_DOT[mfr as Manufacturer] }}>
+              <span className={cn(CAPTION, "mt-[0.5rem] w-[4rem] flex-none text-right font-semibold")} style={{ color: MFR_DOT[mfr as Manufacturer] }}>
                 {mfr}
               </span>
               <ToolFilterRow label={mfr} className="gap-[0.375rem]">
@@ -88,7 +88,7 @@ export function BibliotecaView() {
                     key={key}
                     label={info.shortLabel}
                     dot={MFR_DOT[mfr as Manufacturer]}
-                    on={selectedConsole === key}
+                    selected={selectedConsole === key}
                     onClick={() => selectConsole(key)}
                   />
                 ))}
@@ -100,11 +100,11 @@ export function BibliotecaView() {
 
       {/* ── region filter ──────────────────────────────────────────────────── */}
       <div className="mb-[1.25rem]">
-        <Disclosure title={t("regionLabel")} icon="filter" sub={regions.length ? regions.join(" · ") : t("regionOptional")}>
+        <Disclosure title={t("regionLabel")} icon="filter" description={regions.length ? regions.join(" · ") : t("regionOptional")}>
           <div className="flex flex-col gap-[0.75rem]">
             <ToolFilterRow label={t("regionLabel")} className="gap-[0.375rem]">
               {COMMON_REGIONS.map((r) => (
-                <RegionChip key={r} label={r} on={regions.includes(r)} onClick={() => toggleRegion(r)} />
+                <RegionChip key={r} label={r} selected={regions.includes(r)} onClick={() => toggleRegion(r)} />
               ))}
             </ToolFilterRow>
             <div className="flex gap-[0.5rem]">
@@ -126,9 +126,9 @@ export function BibliotecaView() {
             </div>
             {regions.length > 0 && (
               <div className="flex flex-wrap items-center gap-[0.375rem]">
-                <span className="font-mono text-10 uppercase tracking-caps text-txt-dim">{t("activeRegions")}</span>
+                <span className={cn(CAPTION, "text-txt-dim")}>{t("activeRegions")}</span>
                 {regions.map((r) => (
-                  <span key={r} className="cut cut-edge-slant [--cut-line:var(--accent-line)] [--cut:4px] inline-flex items-center gap-[0.375rem] border border-accent-line bg-accent-soft py-[0.25rem] pl-[0.5rem] pr-[0.3125rem] font-mono text-10 font-semibold uppercase tracking-display text-accent">
+                  <span key={r} className={cn(CAPTION, "cut cut-edge-slant [--cut-line:var(--accent-line)] slant-4 inline-flex items-center gap-[0.375rem] border border-accent-line bg-accent-soft py-[0.25rem] pl-[0.5rem] pr-[0.3125rem] font-semibold text-accent")}>
                     {r}
                     <button type="button" aria-label={t("removeRegion", { r })} onClick={() => removeRegion(r)} className="grid h-[1rem] w-[1rem] place-items-center text-accent/70 transition-opacity hover:text-accent">
                       <Icon name="x" size={11} />
@@ -144,7 +144,7 @@ export function BibliotecaView() {
       {/* ── results ────────────────────────────────────────────────────────── */}
       {error && (
         <div className="mb-[1rem]">
-          <Banner tone="error" title={t("errorTitle")}>
+          <Banner tone="bad" title={t("errorTitle")}>
             {errorMsg}
           </Banner>
         </div>
@@ -172,7 +172,7 @@ export function BibliotecaView() {
               )}
               {selectedConsole && <span className="text-txt-muted"> · {CONSOLES[selectedConsole]?.label}</span>}
             </p>
-            <div className="flex items-center gap-[0.625rem] font-mono text-11 uppercase tracking-display text-txt-muted">
+            <div className={cn(CAPTION_11, "flex items-center gap-[0.625rem] text-txt-muted")}>
               <span className="inline-flex items-center gap-[0.375rem] text-ok">
                 <Icon name="database" size={13} />
                 {t("filesN", { n: results.totalCount })}
@@ -187,7 +187,7 @@ export function BibliotecaView() {
           </div>
 
           {results.totalCount === 0 ? (
-            <Empty icon="database" title={t("emptyTitle")} lead={results.query ? t("emptySearch", { q: results.query }) : t("emptyLead")} />
+            <Empty icon="database" title={t("emptyTitle")} description={results.query ? t("emptySearch", { q: results.query }) : t("emptyLead")} />
           ) : (
             <div className="flex flex-col gap-[0.75rem]">
               {results.consoles.map((c) => (
@@ -197,7 +197,7 @@ export function BibliotecaView() {
           )}
         </div>
       ) : (
-        <Empty icon="database" title={t("idleTitle")} lead={t("idleLead")} />
+        <Empty icon="database" title={t("idleTitle")} description={t("idleLead")} />
       )}
     </main>
   )

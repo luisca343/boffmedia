@@ -16,7 +16,7 @@ function LegendDot({ color, label, faded }: { color?: string; label: string; fad
     <span className={cn("inline-flex items-center gap-1.5", faded && "opacity-60")}>
       <span
         className="inline-block w-2 h-2 rounded-full"
-        style={color ? { background: color } : { background: "var(--dim)", opacity: 0.4 }}
+        style={color ? { background: color } : { background: "var(--line-dim)", opacity: 0.4 }}
       />
       {label}
     </span>

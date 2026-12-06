@@ -1,11 +1,9 @@
 'use client';
 
 import { useEffect } from 'react';
-import { Icon, Input } from '@boffmedia/ui';
-import { DkSeg } from '@boffmedia/ui/datakit';
+import { Icon, Input, Seg } from '@boffmedia/ui';
 import ReplayControlsButton from './ReplayControlsButton';
 import { REPLAY_SPEEDS } from '../../engine/replaySpeed';
-import { BSIM_SEG_FOCUS } from '../bsim-kit';
 import { useToolT, BATTLESIM_NS } from '../../i18n'
 
 export interface TimelineMarker {
@@ -98,7 +96,7 @@ export function ReplayControls({
                     {markers.map((m, i) => (
                         <span
                             key={`${m.kind}-${m.turn}-${i}`}
-                            className="cut-seal [--cut:2px] absolute h-[0.3125rem] w-[0.3125rem]"
+                            className="cut-seal seal-4 absolute h-[0.3125rem] w-[0.3125rem]"
                             title={`${m.kind === 'ko' ? t('hub.replays.markerKo') : t('log.filterSwitches')} — T${m.turn}`}
                             style={{
                                 left: `${(m.turn / Math.max(1, lastTurn)) * 100}%`,
@@ -112,7 +110,7 @@ export function ReplayControls({
 
             <div
                 aria-label={t('replays.ctl.controls')}
-                className="cut-tag cut-tag-edge [--cut-tag:10px] [--cut-line:var(--line)] flex flex-wrap items-center gap-2 border border-solid border-line bg-[color-mix(in_srgb,var(--panel)_88%,transparent)] px-3 py-2 backdrop-blur-[4px]"
+                className="cut-corner cut-corner-edge corner-12 [--cut-line:var(--line)] flex flex-wrap items-center gap-2 border border-solid border-line bg-[color-mix(in_srgb,var(--panel)_88%,transparent)] px-3 py-2 backdrop-blur-[4px]"
             >
                 <div className="flex items-center gap-1.5">
                     <ReplayControlsButton onClick={() => setIsPlaying(!isPlaying)} label={isPlaying ? t('replays.ctl.pause') : t('replays.ctl.play')} hint="Space" active={isPlaying}>
@@ -131,13 +129,12 @@ export function ReplayControls({
 
                 <div className="mx-auto flex items-center gap-2">
                     <span className="whitespace-nowrap font-mono text-11/none tabular-nums text-txt-muted">T{battle.turn} / {lastTurn}</span>
-                    <DkSeg
+                    <Seg
                         size="sm"
                         value={String(speed)}
                         options={REPLAY_SPEEDS.map((s) => ({ value: String(s), label: `${s}×` }))}
                         onChange={(v) => setSpeed(parseFloat(v))}
-                        ariaLabel={t('replays.ctl.speed')}
-                        className={BSIM_SEG_FOCUS}
+                        aria-label={t('replays.ctl.speed')}
                     />
                 </div>
 

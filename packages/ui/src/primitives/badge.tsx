@@ -1,38 +1,53 @@
 import * as React from "react"
 import { cn } from "../cn"
+import { CAPTION } from "./caption"
+import { TONE_STYLE, type Tone } from "./tone"
 
-export type BadgeTone = "default" | "live" | "new" | "ok" | "warn" | "bad" | "info"
+export type BadgeSize = "md" | "lg"
 
-// `.cut-frame` colours: --cut-line is the stroke, --cut-fill the interior. `new`
-// spells its fill as a color-mix rather than --accent-soft because a translucent
-// fill would composite over the stroke slab instead of over the page behind it;
-// the tones whose stroke is transparent keep their soft token safely.
-const TONES: Record<BadgeTone, string> = {
-  default: "[--cut-line:var(--line-2)] [--cut-fill:var(--panel-2)] text-txt-muted",
-  live: "[--cut-line:var(--accent)] [--cut-fill:var(--accent)] text-accent-ink animate-[bm-pulse_2s_ease-in-out_infinite] motion-reduce:animate-none",
-  new: "[--cut-line:var(--accent-line)] [--cut-fill:color-mix(in_srgb,var(--accent)_13%,var(--panel))] text-accent",
-  ok: "[--cut-line:transparent] [--cut-fill:var(--ok-soft)] text-ok",
-  warn: "[--cut-line:transparent] [--cut-fill:var(--warn-soft)] text-warn",
-  bad: "[--cut-line:transparent] [--cut-fill:var(--bad-soft)] text-bad",
-  info: "[--cut-line:transparent] [--cut-fill:var(--info-soft)] text-signal",
+const SIZE: Record<BadgeSize, string> = {
+  md: "h-[1.375rem] px-3 gap-[0.4375rem]",
+  lg: "h-7 px-[0.875rem] gap-2 text-11 tracking-caps",
 }
 
 export interface BadgeProps {
-  tone?: BadgeTone
+  size?: BadgeSize
+  tone?: Tone
+  /** Solid accent with a pulsing dot: something is happening right now. */
+  live?: boolean
+  /** Draws the 6px dot on any tone. */
+  dot?: boolean
+  /** A dot that pulses on any tone (implies `dot`), without the solid `live` fill:
+   *  a check or a connection in progress. Stays still under reduced motion. */
+  pulse?: boolean
   children: React.ReactNode
   className?: string
 }
 
-export function Badge({ tone = "default", children, className }: BadgeProps) {
+/** The status pill (Status board, option A "Tinte"). No stroke: the tint is the
+ *  whole drawing. Never wraps. */
+export function Badge({ tone = "neutral", size = "md", live, dot, pulse, children, className }: BadgeProps) {
+  const style = TONE_STYLE[tone]
+  const showDot = live || dot || pulse
   return (
     <span
       className={cn(
-        "inline-block font-mono font-bold text-10 leading-none uppercase tracking-caps-wide py-[0.375rem] px-[0.625rem]",
-        "cut-frame [--cut:4px] [--cut-w:1px]",
-        TONES[tone],
+        "inline-flex items-center whitespace-nowrap cut slant-4",
+        CAPTION,
+        SIZE[size] ?? SIZE.md,
+        live ? "bg-accent text-accent-ink" : [style.tint, style.ink],
         className,
       )}
     >
+      {showDot && (
+        <i
+          aria-hidden="true"
+          className={cn(
+            "size-1.5 rounded-full bg-current",
+            (live || pulse) && "animate-[bm-pulse_2s_ease-in-out_infinite] motion-reduce:animate-none",
+          )}
+        />
+      )}
       {children}
     </span>
   )

@@ -69,7 +69,7 @@ export function MapHud({ hover, styler, blocksPerPixel, seaLevel, labels }: MapH
 
   return (
     <>
-      <div className="pointer-events-none absolute bottom-3 left-3 z-[500]">
+      <div className="pointer-events-none absolute bottom-3 left-3 z-local-1">
         {hover ? (
           <div className={`${PANEL} min-w-[15.5rem] px-3 py-2`}>
             {style ? (
@@ -115,7 +115,7 @@ export function MapHud({ hover, styler, blocksPerPixel, seaLevel, labels }: MapH
         )}
       </div>
 
-      <div className="pointer-events-none absolute bottom-3 right-3 z-[500] flex flex-col items-end gap-1.5">
+      <div className="pointer-events-none absolute bottom-3 right-3 z-local-1 flex flex-col items-end gap-1.5">
         <div className={`${PANEL} px-3 py-1.5 font-mono text-12 leading-tight text-txt-dim`}>{labels.scale}</div>
         <div className={`${PANEL} flex items-center gap-2 px-3 py-1.5`}>
           <span className="font-mono text-12 leading-tight tabular-nums text-txt">{bar.blocks}</span>

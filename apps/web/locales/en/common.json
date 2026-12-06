@@ -77,6 +77,7 @@
       "copy": "Copy",
       "copied": "Copied",
       "copyCode": "Copy code",
+      "copyFailed": "Couldn't copy",
       "actions": "Actions",
       "loading": "Loading",
       "notifications": "Notifications",
@@ -87,6 +88,9 @@
       "pagination": "Pagination",
       "previousPage": "Previous page",
       "nextPage": "Next page",
+      "sortBy": "Sort by",
+      "sortAscending": "ascending",
+      "sortDescending": "descending",
       "removeItem": "Remove {label}",
       "removeFilter": "Remove filter",
       "retry": "Try again",
@@ -248,7 +252,9 @@
       "nothingToPreview": "Nothing to preview yet.",
       "cancel": "Cancel",
       "titleMinChars": "Minimum 3 characters in the title",
-      "supportsMarkdown": "Supports Markdown"
+      "supportsMarkdown": "Supports Markdown",
+      "statsError": "Couldn't load the stats",
+      "onlineError": "Couldn't load who's online"
     },
     "dataControls": {
       "title": "Control your data",
@@ -279,12 +285,16 @@
       "mustPlay": "Must-play",
       "releaseCard": "Card for {title}",
       "viewCount": "{count} following",
+      "keyArt": "Key art · {title}",
+      "tba": "TBA",
       "today": "today",
       "premieres": "{count, plural, one {premiere} other {premieres}}"
     },
     "catalog": {
       "noRating": "No rating",
       "rating": "Rating",
+      "ratingOutOf": "{value, number} out of 5",
+      "ratingLabel": "Rating: {value, number} out of 5",
       "stars": "{count} stars",
       "halfStars": "{count} half stars",
       "removeFromLibrary": "Remove from library",
@@ -323,7 +333,10 @@
       }
     },
     "bestiary": {
-      "rareMaterial": "Rare material"
+      "rareMaterial": "Rare material",
+      "part": "Part",
+      "warning": "Warning",
+      "response": "Response"
     },
     "keys": {
       "metacritic": "Metacritic",
@@ -788,6 +801,10 @@
       "GOB_INSPECTOR": "Inspector",
       "GOB_ALCALDE": "Mayor",
       "other": "Member"
+    },
+    "blog": {
+      "featured": "Featured",
+      "readMinutes": "{mins} min"
     }
   }
 }

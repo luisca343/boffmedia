@@ -2,8 +2,7 @@
 
 import * as React from "react"
 import { useVgcT } from "../../i18n";
-import { cn } from "@boffmedia/ui/cn"
-import { Button, Icon, Input } from "@boffmedia/ui"
+import { Button, IconButton, Input } from "@boffmedia/ui"
 import { SideDrawer } from "./ui/SideDrawer"
 import { Callout } from "./ui/Callout"
 import { PokemonSprite } from "./ui/PokemonSprite"
@@ -36,6 +35,7 @@ export function SavedDrawer({ onClose }: { onClose: () => void }) {
     <SideDrawer title={ts("title")} icon="bookmark" onClose={onClose}>
       <div className="mb-4 flex gap-2">
         <Input
+          size="sm"
           value={name}
           placeholder={ts("namePlaceholder")}
           aria-label={ts("namePlaceholder")}
@@ -58,10 +58,7 @@ export function SavedDrawer({ onClose }: { onClose: () => void }) {
               type="button"
               onClick={() => load(s.id)}
               title={s.name}
-              className={cn(
-                "cut-tag cut-tag-edge [--cut-line:var(--line)] [--cut-tag:8px] flex min-w-0 flex-1 items-center gap-[0.625rem] border border-solid border-line bg-base px-3 py-[0.625rem] text-left focus-edge",
-                "transition-[border-color,background] duration-[140ms] hover:border-accent-line hover:bg-panel-2",
-              )}
+              className="cut-tag cut-tag-edge chamfer-8 [--cut-line:var(--line)] flex min-w-0 flex-1 items-center gap-[0.625rem] border border-solid border-line bg-base px-3 py-[0.625rem] text-left transition-[border-color,background] duration-fast hover:border-accent-line hover:bg-panel-2 focus-edge"
             >
               <span className="min-w-0 flex-1 truncate font-display text-14/[1.1] font-bold uppercase tracking-text">{s.name}</span>
               <span className="ml-auto flex flex-none gap-0.5">
@@ -70,14 +67,14 @@ export function SavedDrawer({ onClose }: { onClose: () => void }) {
                 ))}
               </span>
             </button>
-            <button
-              type="button"
+            <IconButton
+              name="trash"
+              size="sm"
+              voice="quiet"
               aria-label={`${ts("delete")} ${s.name}`}
               onClick={() => deleteSaved(s.id)}
-              className="grid w-[1.625rem] place-items-center border border-solid border-transparent text-txt-dim hover:border-[color-mix(in_srgb,var(--bad)_40%,transparent)] hover:text-bad"
-            >
-              <Icon name="trash" size={14} />
-            </button>
+              className="self-center hover:text-bad"
+            />
           </div>
         ))}
       </div>

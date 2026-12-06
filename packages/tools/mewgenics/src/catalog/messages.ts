@@ -14,6 +14,10 @@ export const messages = {
   "es": {
     "tools": {
       "mewgenics": {
+        "a11y": {
+          "closeLightbox": "Cerrar imagen",
+          "resizeDrawer": "Cambiar altura del panel"
+        },
         "actions": { "share": "Compartir", "save": "Guardar", "saves": "Guardados", "import": "Importar", "export": "Exportar PNG", "reset": "Reiniciar", "resetConfirm": "¿Reiniciar el gato?", "resetYes": "Reiniciar", "cancel": "Cancelar", "more": "Más acciones", "noSaves": "Sin guardados" },
         "loading": "Desenterrando el códice de Mewgenics…",
         "error": {
@@ -670,6 +674,10 @@ export const messages = {
   "en": {
     "tools": {
       "mewgenics": {
+        "a11y": {
+          "closeLightbox": "Close image",
+          "resizeDrawer": "Resize panel"
+        },
         "actions": { "share": "Share", "save": "Save", "saves": "Saves", "import": "Import", "export": "Export PNG", "reset": "Reset", "resetConfirm": "Reset the cat?", "resetYes": "Reset", "cancel": "Cancel", "more": "More actions", "noSaves": "No saves" },
         "loading": "Unearthing the Mewgenics codex…",
         "error": {

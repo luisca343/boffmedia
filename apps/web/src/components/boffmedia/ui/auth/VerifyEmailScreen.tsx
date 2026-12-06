@@ -3,7 +3,7 @@
 import * as React from "react"
 import { useRouter, useSearchParams } from "next/navigation"
 import { useTranslations } from "next-intl"
-import { Button, Field, Input, toast } from "@boffmedia/ui"
+import { Banner, Button, Field, Input, type Tone, toast } from "@boffmedia/ui"
 import { AuthService } from "@/services/api/boffmedia/authService"
 import { AuthShell } from "./AuthShell"
 import { ResendVerificationButton } from "./ResendVerificationButton"
@@ -39,16 +39,16 @@ export function VerifyEmailScreen() {
       .catch(() => setStatus("err"))
   }, [token])
 
-  const message =
+  const message: { text: string; tone: Tone | null } =
     status === "verifying"
-      ? { text: t("verify.verifying"), tone: "text-txt-muted" }
+      ? { text: t("verify.verifying"), tone: null }
       : status === "ok"
-        ? { text: t("verify.success"), tone: "text-success" }
+        ? { text: t("verify.success"), tone: "ok" }
         : status === "missing"
-          ? { text: t("verify.missingToken"), tone: "text-danger" }
+          ? { text: t("verify.missingToken"), tone: "bad" }
           : status === "throttled"
-            ? { text: throttle.message, tone: "text-warning" }
-            : { text: t("verify.error"), tone: "text-danger" }
+            ? { text: throttle.message, tone: "warn" }
+            : { text: t("verify.error"), tone: "bad" }
 
   // The link expires in 24h, so "invalid or expired" is the state most people
   // actually land in — offering a fresh one here is the difference between a
@@ -60,9 +60,11 @@ export function VerifyEmailScreen() {
   return (
     <AuthShell title={t("verify.title")}>
       <div className="flex flex-col gap-[0.9375rem]">
-        <p className={`font-body text-14/[1.55] not-italic normal-case ${message.tone}`}>
-          {message.text}
-        </p>
+        {message.tone ? (
+          <Banner tone={message.tone}>{message.text}</Banner>
+        ) : (
+          <p className="font-body text-14/[1.55] not-italic normal-case text-txt-muted">{message.text}</p>
+        )}
 
         {canResend && (
           <div className="flex flex-col gap-[0.6875rem]">

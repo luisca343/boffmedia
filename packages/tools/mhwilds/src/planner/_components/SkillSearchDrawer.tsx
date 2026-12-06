@@ -2,7 +2,8 @@
 
 import * as React from "react"
 import { useToolT } from "../../i18n"
-import { Empty, Icon } from "@boffmedia/ui"
+import { Empty, Icon, CAPTION_11 } from "@boffmedia/ui"
+import { cn } from "@boffmedia/ui/cn"
 import { ArmorPiece, Charm, Decoration, EquipmentType } from "../../types"
 import { MhDrawer, MhSearch, MhTag } from "../../ui/mh-kit"
 import { getArmorImagePath, getCharmImagePath, getDecorationImagePath } from "./equipment-utils"
@@ -80,7 +81,7 @@ export function SkillSearchDrawer({
           <button
             type="button"
             onClick={() => setSelected(null)}
-            className="inline-flex items-center gap-1.5 self-start font-mono text-11 uppercase tracking-caps text-txt-muted hover:text-txt"
+            className={cn(CAPTION_11, "inline-flex items-center gap-1.5 self-start text-txt-muted hover:text-txt focus-ring")}
           >
             <Icon name="back" size={13} />
             {t("build_planner.skillsearch.all")}
@@ -135,7 +136,7 @@ export function SkillSearchDrawer({
                     type="button"
                     onClick={() => onEquip(src)}
                     title={t("build_planner.target.equip")}
-                    className="grid h-8 w-8 flex-none place-items-center border border-line-2 text-txt-muted transition-colors hover:border-[var(--mh)] hover:text-[var(--mh-bright)]"
+                    aria-label={t("build_planner.target.equip")} className="grid size-control-sm flex-none place-items-center border border-line-2 text-txt-muted transition-colors duration-fast hover:border-[var(--mh)] hover:text-[var(--mh-bright)] [[data-theme=light]_&]:hover:text-[var(--mh-ink)] focus-edge"
                   >
                     <Icon name="plus" size={13} />
                   </button>
@@ -144,7 +145,7 @@ export function SkillSearchDrawer({
           </div>
         </div>
       ) : skills.length === 0 ? (
-        <Empty size="panel" icon="search" title={t("build_planner.no_results")} lead={t("build_planner.skillsearch.empty")} />
+        <Empty size="panel" icon="search" title={t("build_planner.no_results")} description={t("build_planner.skillsearch.empty")} />
       ) : (
         <div className="flex flex-col gap-1">
           {skills.map((s) => (
@@ -152,7 +153,7 @@ export function SkillSearchDrawer({
               key={s.name}
               type="button"
               onClick={() => setSelected(s.name)}
-              className="flex items-center gap-3 border border-line bg-base-2 px-3 py-2.5 text-left transition-colors hover:border-[var(--mh)]"
+              className="flex items-center gap-3 border border-line bg-base-2 px-3 py-2.5 text-left transition-colors duration-fast hover:border-[var(--mh)] focus-edge"
             >
               <span className="min-w-0 flex-1 truncate font-display text-14 leading-tight font-bold uppercase not-italic">{s.name}</span>
               <MhTag>{t("build_planner.skillsearch.sourceCount", { count: s.sources.length })}</MhTag>

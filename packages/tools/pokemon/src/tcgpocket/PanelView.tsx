@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react"
 
-import { Button, Panel, Icon, SearchInput, DISPLAY_VOICE } from "@boffmedia/ui"
+import { Button, CAPTION, CAPTION_11, Panel, Icon, SearchInput, DISPLAY_VOICE } from "@boffmedia/ui"
 import { cn } from "@boffmedia/ui/cn"
 import type { TcgpData } from "./useTcgpCards"
 import type { RecentUpdate } from "./useCollection"
@@ -45,11 +45,11 @@ export function PanelView({ data, owned, effective, recent, loggedIn, go, can = 
   return (
     <div className="motion-safe:animate-[bm-modal-in_.3s_both] motion-reduce:animate-none">
       {/* hero */}
-      <div className="cut-corner cut-corner-edge relative mb-6 grid grid-cols-1 items-center gap-[1.625rem] border border-solid border-line bg-gradient-to-br from-panel to-base-2 p-[clamp(1.25rem,3vw,2.125rem)] sm:grid-cols-[auto_1fr]">
+      <div className="cut-corner cut-corner-edge corner-16 relative mb-6 grid grid-cols-1 items-center gap-[1.625rem] border border-solid border-line bg-gradient-to-br from-panel to-base-2 p-[clamp(1.25rem,3vw,2.125rem)] sm:grid-cols-[auto_1fr]">
         <div className="justify-self-center">
           <TcgRing pct={stats.pct} size={132}>
             <b className="font-display text-32 font-bold leading-none text-txt">{stats.pct}%</b>
-            <small className="mt-1 block font-mono text-10 uppercase tracking-caps text-txt-muted">{t("app.panel.collection")}</small>
+            <small className={cn(CAPTION, "mt-1 block text-txt-muted")}>{t("app.panel.collection")}</small>
           </TcgRing>
         </div>
         <div className="relative">
@@ -69,10 +69,10 @@ export function PanelView({ data, owned, effective, recent, loggedIn, go, can = 
       {/* stat tiles */}
       <div className="mb-6 grid gap-3" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))" }}>
         <TcgStatTile icon="cards" label={t("app.panel.owned")} value={stats.have} sub={t("app.panel.ofTotal", { total: stats.total })} />
-        <TcgStatTile icon="layers" label={t("app.panel.expansions")} value={data.sets.length} sub={t("app.panel.activeSets")} hue="var(--info)" />
-        <TcgStatTile icon="star" label={t("app.panel.exCards")} value={stats.ex} sub={t("app.panel.specialArt")} hue="var(--warn)" />
-        <TcgStatTile icon="trophy" label={t("app.panel.crowns")} value={stats.crown} sub={t("app.panel.maxRarity")} hue="var(--accent)" />
-        <TcgStatTile icon="copy" label={t("app.panel.dupes")} value={stats.dupes} sub={t("app.panel.forTrade")} hue="var(--ok)" />
+        <TcgStatTile icon="layers" label={t("app.panel.expansions")} value={data.sets.length} sub={t("app.panel.activeSets")} tone="info" />
+        <TcgStatTile icon="star" label={t("app.panel.exCards")} value={stats.ex} sub={t("app.panel.specialArt")} tone="warn" />
+        <TcgStatTile icon="trophy" label={t("app.panel.crowns")} value={stats.crown} sub={t("app.panel.maxRarity")} tone="accent" />
+        <TcgStatTile icon="copy" label={t("app.panel.dupes")} value={stats.dupes} sub={t("app.panel.forTrade")} tone="ok" />
       </div>
 
       <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[1.5fr_1fr]">
@@ -96,7 +96,7 @@ export function PanelView({ data, owned, effective, recent, loggedIn, go, can = 
             </div>
           </Panel>
 
-          <Panel title={t("app.panel.recentActivity")} aside={<span className="mono-label">{recent.length}</span>}>
+          <Panel title={t("app.panel.recentActivity")} aside={<span className={cn(CAPTION_11, "text-txt-muted")}>{recent.length}</span>}>
             {!loggedIn ? (
               <p className="py-2 text-13 text-txt-dim">{t("app.panel.loginForActivity")}</p>
             ) : recent.length === 0 ? (

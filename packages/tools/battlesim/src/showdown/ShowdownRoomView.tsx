@@ -103,14 +103,12 @@ export function BsimShowdownRoomView() {
         <BsimErrorState
           code="connect_failed"
           lead={error || state.error || undefined}
+          // Only the RELAY is retryable from here. A session that errored is a
+          // battle that has gone wrong, and reopening the socket would not
+          // bring it back.
+          onRetry={status === 'error' ? reconnect : undefined}
           actions={
-            <>
-              {/* Only the RELAY is retryable from here. A session that errored
-                  is a battle that has gone wrong, and reopening the socket
-                  would not bring it back. */}
-              {status === 'error' && <Button variant="pri" icon="refresh" onClick={reconnect}>{t('connection.tryAgain')}</Button>}
-              <Button variant={status === 'error' ? 'ghost' : 'pri'} onClick={backOrHub}>{t('connection.backToLobby')}</Button>
-            </>
+            <Button variant={status === 'error' ? 'ghost' : 'pri'} onClick={backOrHub}>{t('connection.backToLobby')}</Button>
           }
         />
       </div>

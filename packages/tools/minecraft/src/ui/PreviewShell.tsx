@@ -1,10 +1,11 @@
 "use client"
 
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react"
-import { Icon } from "@boffmedia/ui"
+import { CAPTION_11, Icon, Seg } from "@boffmedia/ui"
 import type { NavMode } from "../engine/state"
 import { AxisSlider } from "./AxisSlider"
-import { PreviewButton, SwitchGroup, SwitchSegment } from "./PreviewChrome"
+import { cn } from "@boffmedia/ui/cn"
+import { PreviewButton } from "./PreviewChrome"
 
 /** Every string the shell renders — supplied by the consuming tool. */
 export interface PreviewShellLabels {
@@ -72,28 +73,19 @@ export function PreviewShell({
   return (
     <div ref={rootRef} className="flex h-full flex-col bg-base-2">
       <div className="shrink-0 flex items-center gap-1.5 px-3 h-[2.875rem] border-b border-line">
-        <span className="font-mono text-11 tracking-caps-wide uppercase text-txt-muted">{labels.title}</span>
+        <span className={cn(CAPTION_11, "text-txt-muted")}>{labels.title}</span>
         {headerLead}
         <div className="flex-1" />
         {headerTrail}
-        <SwitchGroup>
-          <SwitchSegment
-            active={navMode === "orbit"}
-            disabled={!hasDocument}
-            title={labels.navOrbitHint}
-            onClick={() => onNavModeChange("orbit")}
-          >
-            {labels.navOrbit}
-          </SwitchSegment>
-          <SwitchSegment
-            active={navMode === "fly"}
-            disabled={!hasDocument}
-            title={labels.navFlyHint}
-            onClick={() => onNavModeChange("fly")}
-          >
-            {labels.navFly}
-          </SwitchSegment>
-        </SwitchGroup>
+        <Seg
+          size="sm"
+          value={navMode}
+          onChange={(v) => onNavModeChange(v as typeof navMode)}
+          options={[
+            { value: "orbit", label: labels.navOrbit, disabled: !hasDocument, title: labels.navOrbitHint },
+            { value: "fly", label: labels.navFly, disabled: !hasDocument, title: labels.navFlyHint },
+          ]}
+        />
         <PreviewButton
           onClick={toggleFullscreen}
           disabled={!hasDocument}

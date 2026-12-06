@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react"
 import { useTranslations } from "next-intl"
-import { Button, Input, Icon, Spinner, toast, Table } from "@boffmedia/ui"
+import { Button, Checkbox, Input, toast, Table, type Tone } from "@boffmedia/ui"
 import { AvPanel, AvAlert, AvPill } from "../../_components/ui/av-kit"
 import {
   BatchFetchResult,
@@ -15,12 +15,10 @@ import { usePolling } from "../../_components/hooks/usePolling"
 
 const POLLING_INTERVAL_MS = 2000
 
-type PillTone = "amber" | "accent" | "green" | "rose" | "muted"
-
-const statusPill = (r: ChampionsRegulation | undefined, t: (key: string, opts?: any) => string): { text: string; tone: PillTone } => {
+const statusPill = (r: ChampionsRegulation | undefined, t: (key: string, opts?: any) => string): { text: string; tone: Tone } => {
   switch (r?.importStatus) {
     case "running_csv":
-      return { text: t("champions.statusRunningCsv"), tone: "amber" }
+      return { text: t("champions.statusRunningCsv"), tone: "warn" }
     case "running_pastes": {
       const total = r.importTeamCount ?? 0
       const fetched = r.importFetchedCount ?? 0
@@ -32,18 +30,17 @@ const statusPill = (r: ChampionsRegulation | undefined, t: (key: string, opts?: 
       }
     }
     case "done":
-      return { text: t("champions.statusDone"), tone: "green" }
+      return { text: t("champions.statusDone"), tone: "ok" }
     case "error":
-      return { text: t("champions.statusError"), tone: "rose" }
+      return { text: t("champions.statusError"), tone: "bad" }
     default:
-      return { text: t("champions.statusNoData"), tone: "muted" }
+      return { text: t("champions.statusNoData"), tone: "neutral" }
   }
 }
 
-const TH = "text-left font-mono text-10 uppercase tracking-caps text-txt-muted font-semibold py-2.5 px-4 border-b border-solid border-line"
-
 export function VgcChampionsFetcher() {
   const t = useTranslations("admin.vgc")
+  const tCrud = useTranslations("admin.crud")
   const { session } = useBoffSession()
   const token = session?.user?.accessToken ?? ""
 
@@ -194,7 +191,7 @@ export function VgcChampionsFetcher() {
 
   return (
     <div className="space-y-4 max-w-3xl">
-      <p className="text-sm text-txt-muted">{t("champions.intro")}</p>
+      <p className="text-14 text-txt-muted">{t("champions.intro")}</p>
 
       <AvPanel title={t("champions.registerTitle")} icon="plus">
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -215,10 +212,9 @@ export function VgcChampionsFetcher() {
             <p className="text-11 text-txt-dim">{t("champions.gidHint")}</p>
           </div>
         </div>
-        <label className="mt-3 flex items-center gap-2 text-xs text-txt-muted cursor-pointer">
-          <input type="checkbox" checked={newActive} onChange={(e) => setNewActive(e.target.checked)} className="accent-accent" />
-          {t("champions.activeLabel")}
-        </label>
+        <div className="mt-3">
+          <Checkbox checked={newActive} onChange={setNewActive} label={t("champions.activeLabel")} />
+        </div>
         <p className="mt-1 text-11 text-txt-dim">{t("champions.activeHint")}</p>
         <div className="mt-4">
           <Button size="sm" loading={addingRegulation} disabled={addingRegulation} onClick={handleUpsertRegulation}>
@@ -230,9 +226,9 @@ export function VgcChampionsFetcher() {
       <AvPanel title={t("champions.configuredTitle")} icon="database" flush>
         <Table
           columns={[
-            { label: t("champions.colRegulation"), key: "regulation" },
-            { label: t("champions.colStatus"), key: "status" },
-            { label: "", key: "actions", srOnly: true },
+            { label: t("champions.colRegulation"), key: "regulation", fold: "title" },
+            { label: t("champions.colStatus"), key: "status", fold: "status" },
+            { label: tCrud("actions"), key: "actions", srOnly: true, fold: "meta" },
           ]}
           rows={available.map((regulation) => {
             const hasData = (regulation?.importTeamCount ?? 0) > 0
@@ -241,7 +237,7 @@ export function VgcChampionsFetcher() {
             return {
               regulation: (
                 <div>
-                  <p className="text-xs font-medium">
+                  <p className="text-12 font-medium">
                     {regulation.name}
                     {regulation.active ? null : (
                       <span className="ml-2 text-10 uppercase tracking-wide text-txt-dim">{t("champions.inactiveTag")}</span>
@@ -295,9 +291,9 @@ export function VgcChampionsFetcher() {
         />
       </AvPanel>
 
-      {error && <AvAlert tone="error">{error}</AvAlert>}
+      {error && <AvAlert tone="bad">{error}</AvAlert>}
 
-      <p className="text-xs text-txt-dim">{t("champions.source")}</p>
+      <p className="text-12 text-txt-dim">{t("champions.source")}</p>
     </div>
   )
 }

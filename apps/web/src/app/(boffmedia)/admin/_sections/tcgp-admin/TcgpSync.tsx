@@ -2,7 +2,8 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { useTranslations } from "next-intl"
-import { Button, Icon, toast } from "@boffmedia/ui"
+import { Badge, Button, CAPTION, CAPTION_11, Icon, toast } from "@boffmedia/ui"
+import { JOB_STATUS, statusBadge } from "@/components/boffmedia/ui/events/status-map"
 import { cn } from "@/lib/utils"
 import {
   AvAlert,
@@ -228,7 +229,7 @@ export function TcgpSync() {
     <div className="max-w-5xl">
       <AvSectionHead
         title={t("title")}
-        desc={t("desc")}
+        description={t("desc")}
         actions={
           <Button variant="ghost" size="sm" icon="refresh" loading={loading} disabled={running} onClick={() => loadStatus(true)}>
             {t("refreshStatus")}
@@ -237,13 +238,13 @@ export function TcgpSync() {
       />
 
       {statusError && (
-        <AvAlert tone="error" title={t("statusFailed")} className="mb-[1.125rem]">
+        <AvAlert tone="bad" title={t("statusFailed")} className="mb-[1.125rem]">
           {statusError}
         </AvAlert>
       )}
 
       {status && !status.remoteAvailable && (
-        <AvAlert tone="warning" title={t("remoteDown")} className="mb-[1.125rem]">
+        <AvAlert tone="warn" title={t("remoteDown")} className="mb-[1.125rem]">
           {t("remoteDownHint")}
           {status.remoteError ? ` — ${status.remoteError}` : ""}
         </AvAlert>
@@ -255,20 +256,20 @@ export function TcgpSync() {
           label={t("kpiSets")}
           value={`${status?.setsInDb ?? 0}/${status?.setsRemote || status?.setsInDb || 0}`}
           icon="layers"
-          foot={outdated > 0 ? <AvPill tone="amber">{t("kpiOutdated", { count: outdated })}</AvPill> : <AvPill tone="green">{t("kpiUpToDate")}</AvPill>}
+          foot={outdated > 0 ? <AvPill tone="warn">{t("kpiOutdated", { count: outdated })}</AvPill> : <AvPill tone="ok">{t("kpiUpToDate")}</AvPill>}
         />
         <AvKpi
           label={t("kpiCards")}
           value={(status?.cardsInDb ?? 0).toLocaleString()}
           icon="cards"
-          foot={<span className="font-mono text-10 uppercase tracking-caps text-txt-dim">{t("kpiOfRemote", { count: (status?.cardsRemote ?? 0).toLocaleString() })}</span>}
+          foot={<span className={cn(CAPTION, "text-txt-dim")}>{t("kpiOfRemote", { count: (status?.cardsRemote ?? 0).toLocaleString() })}</span>}
         />
         <AvKpi
           label={t("kpiImages")}
           value={`${imagesPct}%`}
           icon="camera"
           foot={
-            <span className="font-mono text-10 uppercase tracking-caps text-txt-dim">
+            <span className={cn(CAPTION, "text-txt-dim")}>
               {t("readingImages", {
                 have: (status?.imagesPresent ?? 0).toLocaleString(),
                 total: (status?.imagesExpected ?? 0).toLocaleString(),
@@ -281,7 +282,7 @@ export function TcgpSync() {
           value={outdated}
           icon="alert"
           live={outdated > 0}
-          foot={<span className="font-mono text-10 uppercase tracking-caps text-txt-dim">{t("kpiPendingFoot")}</span>}
+          foot={<span className={cn(CAPTION, "text-txt-dim")}>{t("kpiPendingFoot")}</span>}
         />
       </AvKpis>
 
@@ -347,7 +348,7 @@ export function TcgpSync() {
         icon="grid"
         aside={
           <span className="flex items-center gap-2">
-            <span className="font-mono text-10 uppercase tracking-caps text-txt-dim">
+            <span className={cn(CAPTION, "text-txt-dim")}>
               {t("selectedCount", { count: selectedIds.size, total: sets.length })}
             </span>
             <Button variant="ghost" size="sm" disabled={running} onClick={selectAll}>
@@ -379,7 +380,7 @@ export function TcgpSync() {
         <AvPanel
           title={t("runTitle")}
           icon="bolt"
-          aside={<AvPill tone={job.status === "running" ? "accent" : job.status === "error" ? "rose" : job.status === "cancelled" ? "muted" : "green"}>{t(`run.${job.status}`)}</AvPill>}
+          aside={<Badge {...statusBadge(JOB_STATUS[job.status])}>{t(`run.${job.status}`)}</Badge>}
           bodyClassName="flex flex-col gap-4"
         >
           <div className="flex flex-wrap items-center gap-2">
@@ -388,12 +389,12 @@ export function TcgpSync() {
                 key={stage}
                 tone={
                   job.stageStates[stage] === "done"
-                    ? "green"
+                    ? "ok"
                     : job.stageStates[stage] === "running"
                       ? "accent"
                       : job.stageStates[stage] === "error"
-                        ? "rose"
-                        : "default"
+                        ? "bad"
+                        : "neutral"
                 }
                 icon={job.stageStates[stage] === "done" ? "check" : undefined}
               >
@@ -406,7 +407,7 @@ export function TcgpSync() {
             <AvProgressBar
               value={doneSetSteps}
               max={totalSetSteps}
-              tone={job.status === "error" ? "rose" : job.status === "done" ? "green" : "accent"}
+              tone={job.status === "error" ? "bad" : job.status === "done" ? "ok" : "accent"}
               label={`${overallPct}%`}
             />
           )}
@@ -418,10 +419,10 @@ export function TcgpSync() {
           {/* ── 8. summary ─────────────────────────────────────────────── */}
           {(job.status === "done" || job.status === "cancelled" || job.status === "error") && (
             <AvMetrics>
-              <AvMetric value={job.counts.downloaded} label={t("metricDownloaded")} tone="pos" />
+              <AvMetric value={job.counts.downloaded} label={t("metricDownloaded")} tone="ok" />
               <AvMetric value={job.counts.updated} label={t("metricUpdated")} />
               <AvMetric value={job.counts.skipped} label={t("metricSkipped")} />
-              <AvMetric value={job.counts.failed} label={t("metricFailed")} tone={job.counts.failed > 0 ? "neg" : undefined} />
+              <AvMetric value={job.counts.failed} label={t("metricFailed")} tone={job.counts.failed > 0 ? "bad" : undefined} />
               <AvMetric value={`${Math.round(job.durationMs / 1000)}s`} label={t("metricDuration")} />
             </AvMetrics>
           )}
@@ -435,8 +436,8 @@ export function TcgpSync() {
               <ul className="m-0 max-h-40 list-none overflow-y-auto p-0">
                 {job.failures.map((f, i) => (
                   <li key={`${f.scope}-${i}`} className="flex gap-2 border-b border-dashed border-line py-1.5 last:border-b-0">
-                    <AvPill tone="rose">{t(`stage.${f.stage}`)}</AvPill>
-                    <span className="font-mono text-11 font-bold uppercase tracking-caps text-txt-dim">{f.scope}</span>
+                    <AvPill tone="bad">{t(`stage.${f.stage}`)}</AvPill>
+                    <span className={cn(CAPTION_11, "text-txt-dim")}>{f.scope}</span>
                     <span className="min-w-0 flex-1 truncate text-12 text-txt-muted" title={f.message}>
                       {f.message}
                     </span>
@@ -469,7 +470,7 @@ export function TcgpSync() {
       {/* ── 3 + 6. what will happen, then start it ───────────────────────── */}
       <AvStickyBar open={!running && !plan.empty}>
         <div className="min-w-0 flex-1">
-          <p className="m-0 font-mono text-10 uppercase tracking-caps text-txt-dim">{t("planTitle")}</p>
+          <p className={cn(CAPTION, "m-0 text-txt-dim")}>{t("planTitle")}</p>
           <p className="m-0 text-13 text-txt">
             {t("planLine", {
               sets: plan.setsToProcess.length,
@@ -515,7 +516,7 @@ function DataTypeRow({
     <label
       className={cn(
         "flex cursor-pointer items-start gap-3 border-b border-dashed border-line py-2.5 last:border-b-0",
-        disabled && "cursor-not-allowed opacity-60",
+        disabled && "cursor-not-allowed opacity-disabled",
       )}
     >
       <input
@@ -527,12 +528,12 @@ function DataTypeRow({
       />
       <span className="min-w-0 flex-1">
         <span className="flex flex-wrap items-center gap-2">
-          <span className="font-mono text-11 font-semibold uppercase tracking-caps text-txt">{label}</span>
+          <span className={cn(CAPTION_11, "text-txt")}>{label}</span>
           {reading && (
-            <span className="font-mono text-10 uppercase tracking-caps text-txt-dim">{reading}</span>
+            <span className={cn(CAPTION, "text-txt-dim")}>{reading}</span>
           )}
           {warn && checked && (
-            <AvPill tone="amber" icon="alert">
+            <AvPill tone="warn" icon="alert">
               {warn}
             </AvPill>
           )}

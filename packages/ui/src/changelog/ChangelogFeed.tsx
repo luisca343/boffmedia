@@ -4,7 +4,9 @@ import { cn } from "../cn"
 import { Markdown } from "../markdown/Markdown"
 import { Badge } from "../primitives/badge"
 import { Button } from "../primitives/button"
+import { CAPTION_11 } from "../primitives/caption"
 import { Icon } from "../primitives/icon"
+import { LeadBar } from "../primitives/marks"
 
 export interface ChangelogDisplayCta {
   label: React.ReactNode
@@ -60,12 +62,13 @@ export function ChangelogFeed({ items, onOpenCta, onOpenLink, compact = false, c
           <article
             key={item.id}
             className={cn(
-              "grid border border-solid border-line border-l-4 border-l-accent bg-panel cut-corner cut-corner-edge [--cut-line:var(--line)]",
+              "relative grid border border-solid border-line bg-panel cut-corner cut-corner-edge corner-12 [--cut-line:var(--line)]",
               compact
                 ? "grid-cols-1 gap-4 px-4 py-5"
                 : "gap-6 px-5 py-6 sm:px-6 lg:grid-cols-[minmax(13rem,0.8fr)_minmax(0,1.7fr)] lg:gap-10 lg:px-8 lg:py-7",
             )}
           >
+            <LeadBar />
             <header className="min-w-0">
               <h2 className="font-display text-[clamp(1.5rem,2.5vw,2.25rem)] font-extrabold uppercase leading-[0.98] text-txt">
                 {item.title}
@@ -78,13 +81,13 @@ export function ChangelogFeed({ items, onOpenCta, onOpenLink, compact = false, c
               {(present(item.date) || present(item.version) || present(item.platform)) && (
                 <div className="mt-5 flex flex-wrap items-center gap-2">
                   {present(item.date) && (
-                    <span className="inline-flex items-center gap-1.5 font-mono text-11 font-semibold uppercase tracking-caps-wide text-txt-dim">
+                    <span className={cn(CAPTION_11, "inline-flex items-center gap-1.5 tracking-caps-wide text-txt-dim")}>
                       <Icon name="calendar" size={14} />
                       {item.date}
                     </span>
                   )}
-                  {present(item.version) && <Badge tone="new">{item.version}</Badge>}
-                  {present(item.platform) && <Badge tone="default">{item.platform}</Badge>}
+                  {present(item.version) && <Badge tone="accent">{item.version}</Badge>}
+                  {present(item.platform) && <Badge tone="neutral">{item.platform}</Badge>}
                 </div>
               )}
             </header>

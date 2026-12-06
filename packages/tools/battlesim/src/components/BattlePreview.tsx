@@ -1,7 +1,7 @@
 "use client"
 
 import { useEffect, useMemo, useState } from "react"
-import { Button, cn } from "@boffmedia/ui"
+import { Button, CAPTION, CAPTION_11, cn } from "@boffmedia/ui"
 import { useToolT, BATTLESIM_NS } from "../i18n"
 import { BxSlot, BxUnknownSlot, BxRing } from "./bx-kit"
 import { BsimSection } from "./bsim-kit"
@@ -79,7 +79,7 @@ export function BattlePreview({ team, foeTeam, foeUnknown = 0, picks, leads, tim
           icon="layers"
           title={t("battle.preview.title")}
           aside={timer != null ? (
-            <span className="flex items-center gap-2 font-mono text-10 uppercase tracking-caps text-txt-dim">
+            <span className={cn(CAPTION, "flex items-center gap-2 tracking-caps text-txt-dim")}>
               <span className="hidden sm:inline">{t("battle.preview.timeLeft")}</span>
               <BxRing sec={timer} max={timerMax} size={36} label={t("battle.preview.timeLeft")} />
             </span>
@@ -91,7 +91,7 @@ export function BattlePreview({ team, foeTeam, foeUnknown = 0, picks, leads, tim
 
           <div className="grid gap-4 lg:grid-cols-2">
             <div className="grid content-start gap-2">
-              <h4 className="m-0 flex items-center gap-2 font-mono text-11 font-semibold uppercase leading-none tracking-caps-wide text-txt-dim">
+              <h4 className={cn(CAPTION_11, "m-0 flex items-center gap-2 tracking-caps-wide text-txt-dim")}>
                 <i aria-hidden className="h-2 w-2 bg-accent" />{t("battle.preview.yourTeam")}{youName ? ` · ${youName}` : ""}
               </h4>
               <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 min-[1600px]:grid-cols-4">
@@ -109,14 +109,14 @@ export function BattlePreview({ team, foeTeam, foeUnknown = 0, picks, leads, tim
                       dim={!picked && order.length >= wanted}
                       onClick={() => toggle(slot)}
                       label={`${mon.name}${picked ? `, ${pos + 1}` : ""}${isLead ? `, ${t("battle.preview.lead")}` : ""}`}
-                      aside={isLead ? <b className="flex-none bg-accent-soft px-[0.3125rem] py-[3px] font-mono text-8 font-bold uppercase leading-none tracking-caps text-accent-bright">{t("battle.preview.lead")}</b> : <kbd className="flex-none font-mono text-10 text-txt-dim">{slot}</kbd>}
+                      aside={isLead ? <b className={cn("flex-none bg-accent-soft px-[0.3125rem] py-[3px]", CAPTION, "font-bold tracking-caps text-accent-bright")}>{t("battle.preview.lead")}</b> : <kbd className="flex-none font-mono text-10 text-txt-dim">{slot}</kbd>}
                     />
                   )
                 })}
               </div>
             </div>
             <div className="grid content-start gap-2">
-              <h4 className="m-0 flex items-center gap-2 font-mono text-11 font-semibold uppercase leading-none tracking-caps-wide text-txt-dim">
+              <h4 className={cn(CAPTION_11, "m-0 flex items-center gap-2 tracking-caps-wide text-txt-dim")}>
                 <i aria-hidden className="h-2 w-2 bg-bad" />{t("battle.preview.foeTeam")}{foeName ? ` · ${foeName}` : ""}
               </h4>
               <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 min-[1600px]:grid-cols-4">
@@ -137,7 +137,7 @@ export function BattlePreview({ team, foeTeam, foeUnknown = 0, picks, leads, tim
             {order.length > 0 && <Button variant="ghost" onClick={useDefault}>{t("battle.preview.defaultOrder")}</Button>}
             {order.length > 0 && <Button variant="ghost" size="sm" onClick={() => setOrder([])}>{t("battle.preview.clear")}</Button>}
             <span className="flex-1" />
-            <span className="font-mono text-10 uppercase leading-none tracking-caps text-txt-dim">
+            <span className={cn(CAPTION, "tracking-caps text-txt-dim")}>
               {order.length === 0 ? t("battle.preview.hintDefault") : t("battle.preview.hintPicked", { n: order.length })}
             </span>
           </div>

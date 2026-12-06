@@ -3,7 +3,7 @@
 import { useState } from "react"
 import { useTranslations } from "next-intl"
 import { cn } from "@/lib/utils"
-import { Button, toast } from "@boffmedia/ui"
+import { Button, CAPTION, Empty, Input, toast } from "@boffmedia/ui"
 import { AvPanel, AvPill } from "../../_components/ui/av-kit"
 import { TournamentsService, type TnMatchApi } from "@/services/api/boffmedia/tournamentsService"
 import { RoundScheduler } from "./PhasesEditor"
@@ -112,25 +112,21 @@ export function ReportPanel({
       {/* A disputed result or a judge request is someone waiting on staff, so
           it comes first and links straight through to the table. */}
       {(disputed.length > 0 || judge.length > 0) && (
-        <AvPanel title={t("attention.title")} icon="alert" aside={<AvPill tone={disputed.length ? "rose" : "amber"}>{disputed.length + judge.length}</AvPill>}>
+        <AvPanel title={t("attention.title")} icon="alert" aside={<AvPill tone={disputed.length ? "bad" : "warn"}>{disputed.length + judge.length}</AvPill>}>
           <AttentionList slug={slug} title={t("reportDisputed", { count: disputed.length })} items={disputed} tone="bad" />
           <AttentionList slug={slug} title={t("judgeRequested", { count: judge.length })} items={judge} tone="warn" />
         </AvPanel>
       )}
 
-      <AvPanel title={t("pendingTitle")} icon="play" aside={<AvPill tone={reportable.length ? "accent" : "muted"}>{reportable.length}</AvPill>}>
+      <AvPanel title={t("pendingTitle")} icon="play" aside={<AvPill tone={reportable.length ? "accent" : "neutral"}>{reportable.length}</AvPill>}>
       {reportable.length === 0 ? (
-        <p className="py-2 font-mono text-12 text-txt-dim">
-          {waiting.length > 0
-            ? t("reportWaiting")
-            : t("reportNone")}
-        </p>
+        <Empty size="inline" title={waiting.length > 0 ? t("reportWaiting") : t("reportNone")} />
       ) : (
         <div className="grid gap-3">
           {orderedGroups.map(([key, g]) => (
             <div key={key} className="grid gap-1.5">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="font-mono text-10 font-semibold uppercase tracking-caps text-txt-dim">
+                <span className={cn(CAPTION, "text-txt-dim")}>
                   {g.label} · {g.items.length}
                 </span>
                 <RoundScheduler tid={tid} items={g.items} onScheduled={onReported} />
@@ -141,13 +137,13 @@ export function ReportPanel({
                 return (
                   <div key={m.id} className="flex flex-wrap items-center gap-2 border border-solid border-line bg-base px-2 py-1.5">
                     <span className="min-w-[5rem] flex-1 truncate text-right font-body text-12">{m.top?.name}</span>
-                    <input type="number" min={0} value={s.a} onChange={(e) => setScore(m.id, { a: e.target.value })} className="w-12 border border-line bg-panel px-1 py-0.5 text-center font-mono text-12" placeholder="–" />
+                    <Input size="sm" type="number" min={0} value={s.a} onChange={(e) => setScore(m.id, { a: e.target.value })} className="w-14 text-center font-mono" aria-label={m.top?.name} placeholder="–" />
                     <span className="font-mono text-11 text-txt-dim">–</span>
-                    <input type="number" min={0} value={s.b} onChange={(e) => setScore(m.id, { b: e.target.value })} className="w-12 border border-line bg-panel px-1 py-0.5 text-center font-mono text-12" placeholder="–" />
+                    <Input size="sm" type="number" min={0} value={s.b} onChange={(e) => setScore(m.id, { b: e.target.value })} className="w-14 text-center font-mono" aria-label={m.bot?.name} placeholder="–" />
                     <span className="min-w-[5rem] flex-1 truncate font-body text-12">{m.bot?.name}</span>
                     <Button size="sm" disabled={!filled} onClick={() => report(m)}>OK</Button>
-                    <button type="button" onClick={() => forfeit(m, "top")} className="border border-solid border-line px-1.5 py-0.5 font-mono text-9 uppercase text-txt-dim transition-colors hover:border-line-2 hover:text-txt" title={`W.O. ${m.top?.name}`}>W.O. ↑</button>
-                    <button type="button" onClick={() => forfeit(m, "bot")} className="border border-solid border-line px-1.5 py-0.5 font-mono text-9 uppercase text-txt-dim transition-colors hover:border-line-2 hover:text-txt" title={`W.O. ${m.bot?.name}`}>W.O. ↓</button>
+                    <Button size="sm" variant="ghost" onClick={() => forfeit(m, "top")} title={`W.O. ${m.top?.name}`}>W.O. ↑</Button>
+                    <Button size="sm" variant="ghost" onClick={() => forfeit(m, "bot")} title={`W.O. ${m.bot?.name}`}>W.O. ↓</Button>
                   </div>
                 )
               })}
@@ -174,9 +170,9 @@ export function ReportPanel({
                   <span className="min-w-[5rem] flex-1 truncate text-right font-body text-12">{m.top?.name}</span>
                   {editing ? (
                     <>
-                      <input type="number" min={0} value={s.a} onChange={(e) => setScore(m.id, { a: e.target.value })} className="w-12 border border-line bg-panel px-1 py-0.5 text-center font-mono text-12" />
+                      <Input size="sm" type="number" min={0} value={s.a} onChange={(e) => setScore(m.id, { a: e.target.value })} className="w-14 text-center font-mono" aria-label={m.top?.name} />
                       <span className="font-mono text-11 text-txt-dim">–</span>
-                      <input type="number" min={0} value={s.b} onChange={(e) => setScore(m.id, { b: e.target.value })} className="w-12 border border-line bg-panel px-1 py-0.5 text-center font-mono text-12" />
+                      <Input size="sm" type="number" min={0} value={s.b} onChange={(e) => setScore(m.id, { b: e.target.value })} className="w-14 text-center font-mono" aria-label={m.bot?.name} />
                     </>
                   ) : (
                     <span className="font-mono text-12 text-txt-muted">{m.g1 ?? 0}–{m.g2 ?? 0}</span>
@@ -185,10 +181,10 @@ export function ReportPanel({
                   {editing ? (
                     <>
                       <Button size="sm" disabled={!filled} onClick={() => report(m, true)}>{t("save")}</Button>
-                      <button type="button" onClick={() => setAmendId(null)} className="font-mono text-10 text-txt-dim hover:text-txt">{t("cancel")}</button>
+                      <button type="button" onClick={() => setAmendId(null)} className="focus-ring inline-flex min-h-6 items-center font-mono text-10 text-txt-dim hover:text-txt">{t("cancel")}</button>
                     </>
                   ) : (
-                    <button type="button" onClick={() => { setAmendId(m.id); setScore(m.id, { a: String(m.g1 ?? 0), b: String(m.g2 ?? 0) }) }} className="font-mono text-10 text-accent transition-opacity hover:opacity-70">{t("correct")}</button>
+                    <button type="button" onClick={() => { setAmendId(m.id); setScore(m.id, { a: String(m.g1 ?? 0), b: String(m.g2 ?? 0) }) }} className="focus-ring inline-flex min-h-6 items-center font-mono text-10 text-accent transition-opacity hover:opacity-70">{t("correct")}</button>
                   )}
                 </div>
               )
@@ -228,7 +224,7 @@ function AttentionList({
             href={`/torneos/${slug}/partida/${m.id}`}
             target="_blank"
             rel="noreferrer"
-            className="flex items-center gap-2 border border-solid border-line bg-base px-2 py-1 font-body text-12 transition-colors hover:border-accent-line"
+            className="focus-ring flex items-center gap-2 border border-solid border-line bg-base px-2 py-1 font-body text-12 transition-colors hover:border-accent-line"
           >
             <span className="min-w-0 flex-1 truncate text-right">{m.top?.name ?? "—"}</span>
             <span className="font-mono text-10 text-txt-dim">vs</span>

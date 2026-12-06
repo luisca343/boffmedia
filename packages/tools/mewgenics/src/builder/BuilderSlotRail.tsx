@@ -2,7 +2,7 @@
 
 import React from "react"
 import { useToolT, MEWGENICS_NS } from "../i18n"
-import { Icon } from "@boffmedia/ui"
+import { cn, Icon, CAPTION } from "@boffmedia/ui"
 import { mewCatSvgUrl } from "../cat"
 import { mewArtSrc } from "../mew-art"
 import type { MewRec } from "../ui"
@@ -165,7 +165,7 @@ function SlotCard({
       <span className="w-full truncate text-center text-10 font-bold uppercase tracking-display text-[color:var(--mwp-cream)]">
         {label}
       </span>
-      <span className="w-full truncate text-center font-mono text-9 text-[color:var(--mwp-cream-dim)]">
+      <span className={cn(CAPTION, "w-full truncate text-center text-[color:var(--mwp-cream-dim)]")}>
         {caption}
       </span>
     </button>

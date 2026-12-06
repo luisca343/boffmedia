@@ -94,10 +94,10 @@ export function QuickRandomizeModal({
           type="button"
           onClick={pickFile}
           disabled={running}
-          className="w-full flex flex-col items-center gap-2 py-6 px-4 border-2 border-dashed border-line hover:border-accent hover:bg-panel-2 transition-colors disabled:opacity-50 cursor-pointer bg-transparent"
+          className="w-full flex flex-col items-center gap-2 py-6 px-4 border-2 border-dashed border-line hover:border-accent hover:bg-panel-2 transition-colors disabled:opacity-disabled cursor-pointer bg-transparent focus-ring"
         >
           <Icon name="upload" size={22} className="text-txt-muted" />
-          <p className="text-sm text-txt-muted">
+          <p className="text-14/5 text-txt-muted">
             {file ? file.name : t("dropZone")}
           </p>
         </button>

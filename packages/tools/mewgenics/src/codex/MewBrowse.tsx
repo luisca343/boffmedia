@@ -85,17 +85,17 @@ export function MewBrowse({ codex }: { codex: MewCodexModel }) {
             value={q}
             onChange={setQ}
             placeholder={t("roster.searchPlaceholder", { category: t(mewCatKey(cat, "label")).toLowerCase() })}
-            ariaLabel={t("roster.searchLabel", { category: t(mewCatKey(cat, "label")).toLowerCase() })}
+            aria-label={t("roster.searchLabel", { category: t(mewCatKey(cat, "label")).toLowerCase() })}
           />
         </div>
-        <ToolFilterRow label={t("roster.sortLabel")}>
+        <ToolFilterRow label={t("roster.filters")}>
           {CX_SORT[cat] && CX_SORT[cat].length > 0 && (
             <MewSelect
               value={sort}
               onChange={setSort}
               options={CX_SORT[cat].map((s) => ({ value: s.v, label: t(s.label) }))}
-              ariaLabel={t("roster.sortLabel")}
-              className="w-[11.875rem] flex-none max-[520px]:min-w-0 max-[520px]:flex-1"
+              label={t("roster.sortLabel")}
+              className="w-[16.5rem] flex-none max-[520px]:w-full max-[520px]:basis-full"
             />
           )}
           <MewSelect
@@ -105,8 +105,8 @@ export function MewBrowse({ codex }: { codex: MewCodexModel }) {
               { value: "comfortable", label: t("roster.densityComfortable") },
               { value: "compact", label: t("roster.densityCompact") },
             ]}
-            ariaLabel={t("roster.densityLabel")}
-            className="w-[8.5rem] flex-none max-[520px]:min-w-0 max-[520px]:flex-1"
+            label={t("roster.densityLabel")}
+            className="w-[15rem] flex-none max-[520px]:w-full max-[520px]:basis-full"
           />
           <div className="mew-browse__view-toggle flex flex-none gap-[0.3125rem]">
             {(["grid", "list"] as const).map((vw) => (
@@ -114,7 +114,7 @@ export function MewBrowse({ codex }: { codex: MewCodexModel }) {
                 key={vw}
                 icon={vw === "grid" ? "grid" : "list"}
                 label={vw === "grid" ? t("roster.viewGrid") : t("roster.viewList")}
-                active={view === vw}
+                selected={view === vw}
                 aria-label={vw === "grid" ? t("roster.viewGrid") : t("roster.viewList")}
                 aria-pressed={view === vw}
                 onClick={() => setView(vw)}

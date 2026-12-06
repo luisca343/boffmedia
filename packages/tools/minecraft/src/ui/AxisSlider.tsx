@@ -23,7 +23,7 @@ export function AxisSlider({ axis = "Y", value, max, onChange, className }: Axis
         value={value}
         onChange={(e) => onChange(Number(e.target.value))}
         aria-label={axis}
-        className="flex-1 h-1 cursor-pointer [accent-color:var(--accent)]"
+        className="flex-1 h-1 cursor-pointer [accent-color:var(--accent)] focus-ring"
       />
       <span className="font-mono text-11 text-txt-muted w-11 text-right tabular-nums shrink-0">
         {value}/{max}

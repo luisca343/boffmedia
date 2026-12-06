@@ -10,7 +10,7 @@ import { DISCORD } from "./landing-data"
 export function TvMeta({ lvl, density }: { lvl: number; density: number }) {
   const t = useTranslations("boffmedia.landing.meta")
   return (
-    <section className="relative z-[1] overflow-hidden pb-[9.375rem] pt-32 text-center" id="tv-meta">
+    <section className="relative z-local-1 overflow-hidden pb-[9.375rem] pt-32 text-center" id="tv-meta">
       {lvl >= 2 && (
         <FxParticles
           density={Math.round(density * 0.6)}
@@ -18,7 +18,7 @@ export function TvMeta({ lvl, density }: { lvl: number; density: number }) {
         />
       )}
       <div
-        className="pointer-events-none absolute inset-0 z-0 overflow-hidden [mask-image:linear-gradient(180deg,transparent,#000_300px)] [-webkit-mask-image:linear-gradient(180deg,transparent,#000_300px)]"
+        className="pointer-events-none absolute inset-0 z-local-0 overflow-hidden [mask-image:linear-gradient(180deg,transparent,#000_300px)] [-webkit-mask-image:linear-gradient(180deg,transparent,#000_300px)]"
         aria-hidden="true"
       >
         {/* finish star: the single terminal where the spine ends */}
@@ -26,7 +26,7 @@ export function TvMeta({ lvl, density }: { lvl: number; density: number }) {
         <i className={cn(BEAMS, "left-[calc(50%_-_550px)] top-[calc(50%_-_640px)] h-[68.75rem] w-[68.75rem] opacity-70")} />
         <Grain />
       </div>
-      <div className="wrap relative z-[2]">
+      <div className="wrap relative z-local-2">
         {/* display treatment from data-ds base styles; zone-tinted em stroke kept local.
             The kicker that sat above this headline is gone with the rest of them;
             mt-0 closes the gap it left under the finish star. */}
@@ -59,7 +59,7 @@ export function TvMeta({ lvl, density }: { lvl: number; density: number }) {
           {t("appPrompt")}{" "}
           <Link
             href="/app"
-            className="-my-1 inline-flex items-center gap-1.5 py-1 font-semibold text-txt underline decoration-[rgba(var(--zr),var(--zg),var(--zb),0.7)] decoration-2 underline-offset-4 transition-colors duration-[140ms] hover:text-accent focus-ring"
+            className="-my-1 inline-flex items-center gap-1.5 py-1 font-semibold text-txt underline decoration-[rgba(var(--zr),var(--zg),var(--zb),0.7)] decoration-2 underline-offset-4 transition-colors duration-fast hover:text-accent focus-ring"
           >
             <Icon name="download" size={15} />
             {t("appLink")}

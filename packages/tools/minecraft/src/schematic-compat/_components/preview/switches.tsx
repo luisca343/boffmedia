@@ -1,7 +1,7 @@
 "use client";
 
+import { Seg } from "@boffmedia/ui";
 import { useToolT } from "../../../i18n";
-import { SwitchGroup, SwitchSegment } from "../../../ui";
 import type { PreviewMode } from "../../_store/tool.store";
 
 /** Source / Result / Diff. Conversion-only — the last two need a diff. */
@@ -15,21 +15,17 @@ export function ModeSwitch({
   onChange: (m: PreviewMode) => void;
 }) {
   const t = useToolT("tools.schematicCompat");
-  const segment = (value: PreviewMode, label: string, disabled?: boolean) => (
-    <SwitchSegment
-      active={mode === value}
-      disabled={disabled}
-      title={disabled ? t("preview.modeDisabled") : undefined}
-      onClick={() => onChange(value)}
-    >
-      {label}
-    </SwitchSegment>
-  );
+  const disabledTitle = t("preview.modeDisabled");
   return (
-    <SwitchGroup>
-      {segment("source", t("preview.modeSource"))}
-      {segment("result", t("preview.modeResult"), !convertedEnabled)}
-      {segment("converted", t("preview.modeDiff"), !convertedEnabled)}
-    </SwitchGroup>
+    <Seg
+      size="sm"
+      value={mode}
+      onChange={(v) => onChange(v as PreviewMode)}
+      options={[
+        { value: "source", label: t("preview.modeSource") },
+        { value: "result", label: t("preview.modeResult"), disabled: !convertedEnabled, title: convertedEnabled ? undefined : disabledTitle },
+        { value: "converted", label: t("preview.modeDiff"), disabled: !convertedEnabled, title: convertedEnabled ? undefined : disabledTitle },
+      ]}
+    />
   );
 }

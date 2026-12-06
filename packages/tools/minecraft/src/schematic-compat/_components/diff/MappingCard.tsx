@@ -1,8 +1,9 @@
 "use client";
 
+import { useId } from "react";
 import { useToolT } from "../../../i18n";
 import { cn } from "@boffmedia/ui/cn";
-import { Icon } from "@boffmedia/ui";
+import { Badge, CAPTION, CARD_HIT, Icon } from "@boffmedia/ui";
 import { AssetThumb, type SchRing, type ThumbRenderer } from "../../../ui";
 import { STATUS_META, TONE, type SchDiffEntry } from "../ui/sch-tokens";
 import { ReplaceSelect } from "./ReplaceSelect";
@@ -37,6 +38,7 @@ export function MappingCard({
   renderThumb?: ThumbRenderer;
 }) {
   const t = useToolT("tools.schematicCompat");
+  const titleId = useId();
   const meta = STATUS_META[entry.status];
   const tone = TONE[meta.tone];
   const auto = entry.autoCandidate;
@@ -50,16 +52,15 @@ export function MappingCard({
 
   return (
     <div
-      role="button"
-      tabIndex={0}
-      onClick={onSelect}
-      onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), onSelect?.())}
       style={{ borderLeftColor: tone.cssVar, height: MAPPING_CARD_HEIGHT }}
       className={cn(
-        "p-2.5 border border-solid border-l-[3px] cursor-pointer overflow-hidden transition-[background,border-color] duration-[140ms]",
+        "relative isolate p-2.5 border border-solid border-l-[3px] overflow-hidden transition-[background,border-color] duration-fast ease-std",
         selected ? "border-accent bg-accent-soft shadow-[inset_0_0_0_1px_var(--accent-line)]" : "border-line bg-panel hover:bg-panel-2",
       )}
     >
+      {onSelect ? (
+        <button type="button" className={CARD_HIT} aria-labelledby={titleId} aria-pressed={!!selected} onClick={onSelect} />
+      ) : null}
       <div className="flex flex-col gap-2">
         <div className="flex items-start gap-2.5">
           {thumb(entry.block.id, 42, meta.ring)}
@@ -72,11 +73,11 @@ export function MappingCard({
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-1.5">
               <span className={cn("w-1.5 h-1.5 rounded-full shrink-0", tone.dot)} />
-              <span className="font-mono text-12 text-txt truncate">{entry.block.id}</span>
+              <span id={titleId} className="font-mono text-12 text-txt truncate">{entry.block.id}</span>
               {isModOnly ? (
-                <span className="shrink-0 py-[1px] px-1.5 font-mono text-9 font-bold tracking-caps uppercase bg-bad-soft text-bad border border-solid border-[color-mix(in_srgb,var(--bad)_35%,transparent)]">
+                <Badge tone="bad" className="shrink-0">
                   mod
-                </span>
+                </Badge>
               ) : null}
             </div>
             {/* Reserved even when no effective target, so every card in a windowed row is the same height. */}
@@ -117,16 +118,16 @@ export function MappingCard({
         </div>
 
         {/* Footer slot always reserved (fixed height) even for non-replaceable "safe" entries. */}
-        <div className="h-8 flex items-center gap-2 pl-[0.8125rem]" onClick={(e) => e.stopPropagation()}>
+        <div className="relative z-local-2 h-8 flex items-center gap-2 pl-[0.8125rem]">
           {replaceable ? (
             <>
-              <span className="font-mono text-10 tracking-caps uppercase text-txt-dim shrink-0">{t("diff.replace")}</span>
+              <span className={cn(CAPTION, "text-txt-dim shrink-0")}>{t("diff.replace")}</span>
               <ReplaceSelect fluid value={resolution} placeholder={auto || t("diff.choose")} options={options} onChange={(v) => onResolve(entry.block.id, v)} renderThumb={renderThumb} />
               {resolution ? (
                 <button
                   type="button"
                   onClick={() => onResolve(entry.block.id, "")}
-                  className="bg-transparent border-0 text-txt-dim font-mono text-10 cursor-pointer underline underline-offset-2 shrink-0 hover:text-txt-muted"
+                  className="bg-transparent border-0 text-txt-dim font-mono text-10 cursor-pointer underline underline-offset-2 shrink-0 hover:text-txt-muted focus-ring"
                 >
                   {auto ? t("diff.auto") : t("diff.clear")}
                 </button>

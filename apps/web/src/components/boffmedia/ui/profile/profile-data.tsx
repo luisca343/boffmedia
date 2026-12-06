@@ -11,7 +11,7 @@ export interface StatTileData {
   em?: string
   label: string
   delta?: string
-  deltaTone?: "up" | "acc"
+  deltaTone?: "ok" | "accent"
 }
 
 export interface TrophyData {
@@ -52,8 +52,8 @@ export interface TourData {
 }
 
 export const DEMO_STATS: StatTileData[] = [
-  { icon: "trophy", value: "#42", label: "Ranking global", delta: "Top 1%", deltaTone: "acc" },
-  { icon: "bolt", value: "4 180", label: "Puntos", delta: "+210 esta semana", deltaTone: "up" },
+  { icon: "trophy", value: "#42", label: "Ranking global", delta: "Top 1%", deltaTone: "accent" },
+  { icon: "bolt", value: "4 180", label: "Puntos", delta: "+210 esta semana", deltaTone: "ok" },
   { icon: "chart", value: "73", em: "%", label: "Victorias", delta: "128 partidas" },
   { icon: "star", value: "37", label: "Logros", delta: "de 60" },
 ]

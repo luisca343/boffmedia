@@ -26,7 +26,7 @@ function Ctrl({
     <div className="flex flex-wrap items-center gap-4 border-b border-solid border-line px-[1.375rem] py-4 last:border-b-0">
       <span
         className={cn(
-          "grid h-10 w-10 flex-none place-items-center border border-solid cut cut-edge-slant [--cut:8px]",
+          "grid h-10 w-10 flex-none place-items-center border border-solid cut-seal cut-seal-edge seal-8",
           danger
             ? "border-[color:color-mix(in_srgb,var(--bad)_40%,var(--line-2))] [--cut-line:color-mix(in_srgb,var(--bad)_40%,var(--line-2))] bg-bad-soft text-bad"
             : "border-line-2 [--cut-line:var(--line-2)] bg-panel-2 text-txt-muted",
@@ -73,13 +73,13 @@ export function DataControls() {
         icon="chart"
         title={t("analytics")}
         desc={t("analyticsDesc")}
-        end={<Toggle on={analytics} onChange={setAnalytics} ariaLabel={t("analytics")} />}
+        end={<Toggle checked={analytics} onChange={setAnalytics} aria-label={t("analytics")} />}
       />
       <Ctrl
         icon="mail"
         title={t("communications")}
         desc={t("communicationsDesc")}
-        end={<Toggle on={marketing} onChange={setMarketing} ariaLabel={t("communications")} />}
+        end={<Toggle checked={marketing} onChange={setMarketing} aria-label={t("communications")} />}
       />
       <Ctrl
         icon="trash"

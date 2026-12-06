@@ -3,7 +3,7 @@
 import { useRef } from 'react';
 import { useVgcT } from "../../i18n";
 import { cn } from '@boffmedia/ui/cn';
-import { Icon } from "@boffmedia/ui"
+import { CAPTION, Icon } from "@boffmedia/ui"
 import { spriteUrl, handleSpriteError, SpeciesEntry, isLead, isBack } from '../../tracker-core/types';
 import type { MatchSlot, SlotRole } from '../../tracker-core/types';
 import { cssVars } from '@boffmedia/ui/datakit';
@@ -71,7 +71,7 @@ export function TeamPanel({ label, slots, editable = false, tone = 'var(--accent
       style={cssVars({ '--trc': tone, borderTopColor: tone })}
       className="grid min-w-0 gap-[0.6875rem] border border-solid border-line border-t-[3px] bg-panel px-4 py-[0.875rem]"
     >
-      <span className="font-mono text-10 font-bold uppercase leading-none tracking-caps-wide" style={{ color: tone }}>
+      <span className={cn(CAPTION, 'font-bold')} style={{ color: tone }}>
         {label}
       </span>
 
@@ -156,7 +156,7 @@ function PoolCard({
     }
     return (
       <div className="flex h-[4.75rem] items-center justify-center border border-dashed border-line-2">
-        <span className="select-none text-xl text-txt-dim">?</span>
+        <span className="select-none text-20 leading-7 text-txt-dim">?</span>
       </div>
     );
   }
@@ -170,7 +170,7 @@ function PoolCard({
         onClick={isAssigned ? undefined : canAssign ? onAssign : undefined}
         disabled={isAssigned || !canAssign}
         className={cn(
-          'flex h-full w-full flex-col items-center justify-center gap-[2px] border border-solid border-line bg-base transition-all',
+          'focus-edge flex h-full w-full flex-col items-center justify-center gap-[2px] border border-solid border-line bg-base transition-all duration-fast ease-std',
           isAssigned
             ? 'cursor-default opacity-35'
             : canAssign
@@ -185,12 +185,10 @@ function PoolCard({
 
       {isAssigned && (
         <span
-          className="pointer-events-none absolute right-1 top-1 border border-solid px-1 py-px font-mono text-9 font-bold leading-none"
-          style={
-            isLead(slot.role)
-              ? { color: 'var(--accent-bright)', background: 'var(--accent-soft)', borderColor: 'var(--accent-line)' }
-              : { color: 'var(--info)', background: 'var(--info-soft)', borderColor: 'color-mix(in srgb, var(--info) 40%, transparent)' }
-          }
+          className={cn(
+            'pointer-events-none absolute right-1 top-1 border border-solid px-1 py-px font-mono text-10 font-bold leading-none',
+            isLead(slot.role) ? 'border-accent-line bg-accent-soft text-accent-bright' : 'border-info/40 bg-info-soft text-info',
+          )}
         >
           {isLead(slot.role) ? 'L' : 'B'}
         </span>
@@ -199,15 +197,15 @@ function PoolCard({
       {editable && !isAssigned && (
         <button
           type="button"
-          tabIndex={-1}
           onClick={(e) => {
             e.stopPropagation();
             onClear();
           }}
-          className="absolute -right-1.5 -top-1.5 grid h-4 w-4 place-items-center border border-solid border-line-2 bg-panel-2 text-10 font-bold leading-none text-txt transition-colors hover:border-bad hover:bg-bad hover:text-white"
+          className="focus-edge absolute -right-2 -top-2 grid size-6 place-items-center border border-solid border-line-2 bg-panel-2 text-txt transition-colors duration-fast ease-std hover:border-bad hover:bg-bad hover:text-white"
           title={t('tooltips.removeFromTeam')}
+          aria-label={t('tooltips.removeFromTeam')}
         >
-          ×
+          <Icon name="x" size={12} />
         </button>
       )}
     </div>
@@ -232,7 +230,7 @@ function AssignmentZone({
   return (
     <div className="flex flex-col gap-1">
       <div className="flex items-center justify-between px-[2px]">
-        <span className="font-mono text-10 font-semibold uppercase tracking-caps" style={{ color: tone }}>
+        <span className={CAPTION} style={{ color: tone }}>
           {label}
         </span>
         <span className="font-mono text-10" style={{ color: count >= 2 ? tone : 'var(--dim)' }}>
@@ -249,13 +247,13 @@ function AssignmentZone({
               style={{ borderColor: tone }}
             >
               <img src={spriteUrl(slot.speciesName!)} alt={slot.speciesName ?? ''} className="h-8 w-8 object-contain" onError={handleSpriteError} />
-              <span className="max-w-full truncate px-1 font-body text-9 leading-none text-txt-muted">{slot.speciesName}</span>
+              <span className="max-w-full truncate px-1 font-body text-10 leading-none text-txt-muted">{slot.speciesName}</span>
               <button
                 type="button"
-                tabIndex={-1}
                 onClick={() => onRemove(slot.slotIndex)}
-                className="absolute -right-2 -top-2 grid h-5 w-5 place-items-center border border-solid border-line-2 bg-panel-2 text-txt transition-colors hover:border-bad hover:bg-bad hover:text-white"
+                className="focus-edge absolute -right-2 -top-2 grid size-6 place-items-center border border-solid border-line-2 bg-panel-2 text-txt transition-colors duration-fast ease-std hover:border-bad hover:bg-bad hover:text-white"
                 title={t('tooltips.removeFromSlot')}
+                aria-label={t('tooltips.removeFromSlot')}
               >
                 <Icon name="x" size={11} />
               </button>

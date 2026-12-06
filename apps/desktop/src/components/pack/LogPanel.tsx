@@ -63,7 +63,7 @@ export function LogPanel({
             { value: "problems", label: t("problems") },
           ]}
         />
-        <Toggle on={follow} onChange={setFollow} label={t("follow")} />
+        <Toggle checked={follow} onChange={setFollow} label={t("follow")} />
         <span className="flex-1" />
         <Button size="sm" icon="copy" onClick={copyAll} disabled={shown.length === 0}>
           {t("copyButton")}
@@ -80,7 +80,7 @@ export function LogPanel({
           <Empty size="panel"
             icon="list"
             title={t("noLogs")}
-            lead={t("noLogsDetail")}
+            description={t("noLogsDetail")}
           />
         ) : (
           <div className="max-h-[32.5rem] min-h-0 flex-1 overflow-auto bg-base-deep p-3">

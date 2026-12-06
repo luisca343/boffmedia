@@ -3,11 +3,11 @@
 import * as React from "react"
 import { useTranslations } from "next-intl"
 import { cn } from "@/lib/utils"
-import { Icon } from "@boffmedia/ui"
+import { CAPTION, CAPTION_11, Icon } from "@boffmedia/ui"
 import { KvPlatforms, KvReview, KvTags } from "./KvAtoms"
 import { kvMetaBand, kvMetaColor, kvReviewBand, type KvInfoData, type KvKey, type KvPriceData } from "./keys-util"
 
-const FACT_K = "font-mono text-10/none font-semibold uppercase tracking-caps text-txt-dim"
+const FACT_K = cn(CAPTION, "text-txt-dim")
 
 export function KvScores({ info }: { info: KvInfoData }) {
   const t = useTranslations("common.keys")
@@ -49,7 +49,7 @@ export function KvInfo({ item }: { item: KvKey }) {
       <p className="text-14/[1.55] text-txt-muted text-pretty">{item.desc}</p>
       <div className="grid grid-cols-2 gap-px border border-solid border-line bg-line max-[600px]:grid-cols-1">
         {facts.map((r) => (
-          <div key={r.label} className="flex flex-col gap-[0.3125rem] bg-panel px-[0.8125rem] py-[0.6875rem] transition-[background] duration-[140ms] hover:bg-panel-2">
+          <div key={r.label} className="flex flex-col gap-[0.3125rem] bg-panel px-[0.8125rem] py-[0.6875rem] transition-[background] duration-fast hover:bg-panel-2">
             <span className={FACT_K}>{r.label}</span>
             <span className="font-display text-13/[1.3] font-semibold not-italic text-txt">{r.value}</span>
           </div>
@@ -72,7 +72,7 @@ export function KvPrice({ price }: { price: KvPriceData }) {
     return (
       <div className="flex flex-col items-start gap-2.5 border border-solid border-line bg-panel-2 p-[1.375rem]">
         <span className="font-display text-44/[0.9] font-extrabold italic text-ok">{t("free")}</span>
-        <span className="font-mono text-11/none uppercase tracking-display text-txt-muted">{t("freeToPlay")}</span>
+        <span className={cn(CAPTION_11, "text-txt-muted")}>{t("freeToPlay")}</span>
       </div>
     )
   }
@@ -85,7 +85,7 @@ export function KvPrice({ price }: { price: KvPriceData }) {
         </div>
       )}
       <span className="font-display text-44/[0.9] font-extrabold italic text-accent">{price.final}</span>
-      <span className="font-mono text-11/none uppercase tracking-display text-txt-muted">{price.discount > 0 ? t("currentPrice") : t("regularPrice")} · {t("keyValueSuffix")}</span>
+      <span className={cn(CAPTION_11, "text-txt-muted")}>{price.discount > 0 ? t("currentPrice") : t("regularPrice")} · {t("keyValueSuffix")}</span>
     </div>
   )
 }
@@ -111,7 +111,7 @@ export function KvGallery({ images, name }: { images: string[]; name: string }) 
       </div>
       <div className="grid grid-cols-4 gap-2">
         {shots.map((s, k) => (
-          <button key={k} type="button" aria-label={t("mediaAria", { n: k + 1 })} onClick={() => setI(k)} className={cn("relative aspect-[16/9] cursor-pointer overflow-hidden border border-solid bg-base-2 p-0 transition-[border-color] duration-[140ms]", k === i ? "border-accent [box-shadow:inset_0_0_0_1px_var(--accent)]" : "border-line hover:border-line-2")}>
+          <button key={k} type="button" aria-label={t("mediaAria", { n: k + 1 })} onClick={() => setI(k)} className={cn("focus-ring relative aspect-[16/9] cursor-pointer overflow-hidden border border-solid bg-base-2 p-0 transition-[border-color] duration-fast", k === i ? "border-accent [box-shadow:inset_0_0_0_1px_var(--accent)]" : "border-line hover:border-line-2")}>
             {!err[k] && s ? (
               <img src={s} alt="" onError={() => setErr((e) => ({ ...e, [k]: true }))} className="block h-full w-full object-cover" />
             ) : (

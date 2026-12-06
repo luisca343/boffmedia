@@ -2,7 +2,8 @@
 
 import * as React from "react"
 import { useToolT, MEWGENICS_NS } from "../../i18n"
-import { cn, Icon } from '@boffmedia/ui'
+import { cn, Modal } from '@boffmedia/ui'
+import { MEW_FOCUS } from "../../mew-kit"
 import { MewPanel, MewTile, MewMapBand } from "../../MewAtoms"
 import { mewHuman, type MewRec } from "../../mew-util"
 import { MewFlag, MewRef, MewRefList, type NavFn } from "../MewRefs"
@@ -32,7 +33,7 @@ function MewCharacterCard({ id, onNav }: { id: string; onNav: NavFn }) {
         "relative flex flex-col items-center gap-1.5 border-2 border-solid p-2 text-center cursor-pointer",
         "border-[color:var(--mwp-ink-line)] bg-[color:var(--mwp-paper)] hover:bg-[color:var(--mwp-paper-3)]",
         "transition-all [border-radius:var(--wob-b)] [box-shadow:0_3px_0_var(--mwp-shadow-md)]",
-        "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mwp-red)] focus-visible:ring-offset-0"
+        MEW_FOCUS
       )}
     >
       <MewTile cat="characters" rec={char as MewRec} size={60} frame="slot" />
@@ -135,43 +136,16 @@ export function MapView({ rec, onNav }: ViewProps) {
       </MewSections>
     </MewDetail>
 
-    {/* Map Lightbox */}
-    {showMapLightbox && mapArt?.graphic && (
-      <div
-        className="fixed inset-0 z-[999] flex items-center justify-center bg-[var(--mwp-scrim)] p-4 backdrop-blur-sm [animation:mew-fade-rise_200ms_ease-out] [animation-play-state:var(--motion-safe,running)]"
-        onClick={() => setShowMapLightbox(false)}
-        role="dialog"
-        aria-modal="true"
-        aria-label={rec.name}
-        onKeyDown={(e) => {
-          if (e.key === "Escape") setShowMapLightbox(false)
-        }}
-      >
-        <div
-          className="flex flex-col items-center gap-3 relative"
-          onClick={(e) => e.stopPropagation()}
-        >
-          <img
-            src={mapArt.graphic}
-            alt={rec.name}
-            className="max-h-[70vh] max-w-[90vw] [image-rendering:pixelated] block object-contain"
-          />
-          <div className="text-center">
-            <div className="text-[clamp(1rem,2vw,1.75rem)] font-bold text-white [font-family:var(--mwf-disp)] [text-wrap:balance]">
-              {rec.name}
-            </div>
-          </div>
-          <button
-            type="button"
-            onClick={() => setShowMapLightbox(false)}
-            className="absolute top-2 right-2 grid h-8 w-8 place-items-center border-[1.5px] border-solid border-white/50 bg-white/10 text-white rounded-full hover:bg-white/20 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-0"
-            aria-label={t("common.closeLightbox")}
-          >
-            <Icon name="x" size={16} />
-          </button>
-        </div>
+    {/* Map Lightbox: the Modal primitive owns Escape, trap and the named close */}
+    <Modal open={showMapLightbox && !!mapArt?.graphic} onClose={() => setShowMapLightbox(false)} title={rec.name} size="lg" className="mew-skin mew-lightbox">
+      <div className="flex flex-col items-center gap-3">
+        <img
+          src={mapArt?.graphic}
+          alt={rec.name}
+          className="max-h-[70vh] max-w-full [image-rendering:pixelated] block object-contain"
+        />
       </div>
-    )}
+    </Modal>
     </>
   )
 }

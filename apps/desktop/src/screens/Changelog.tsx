@@ -94,7 +94,7 @@ export function Changelog() {
   return (
     <div className="h-full overflow-y-auto bg-base px-8 py-7">
       <div className="mx-auto w-full max-w-5xl">
-        <ToolHeader className="mb-6" title={t("title")} sub={t("description")} />
+        <ToolHeader className="mb-6" title={t("title")} description={t("description")} />
         {fromCache && (
           <Banner tone="warn" icon="database" className="mb-5">
             {t("offline")}
@@ -116,7 +116,7 @@ export function Changelog() {
         )}
         {!loading && !error && result && result.items.length === 0 && (
           <Panel flat>
-            <Empty icon="book" title={t("empty")} lead={t("emptyDescription")} />
+            <Empty icon="book" title={t("empty")} description={t("emptyDescription")} />
           </Panel>
         )}
         {!loading && !error && result && result.items.length > 0 && (

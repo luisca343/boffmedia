@@ -2,6 +2,18 @@
 // (real Steam covers/metadata), not yet wired to the v3 design system. Platforms
 // and genre are assigned here so the month/week/timeline views populate. [deferred]
 import type { LzPlatformKey, LzRelease } from "@/components/boffmedia/ui/calendar"
+import { DEMO_NOW, shiftDemoDate } from "../showcase-data"
+
+// The sample dates were written around the prototype «today» (15 Jun 2026). They are moved
+// by the whole days between that date and the real today, so the calendar always has
+// releases on both sides of «hoy» and never shows a past year.
+const RAW_TODAY = "2026-06-15"
+
+/** The calendar's «today»: the real day, at midnight. */
+export const LZ_DEMO_TODAY: Date = new Date(DEMO_NOW)
+
+/** A raw sample date moved to the real calendar (same shift as every release). */
+export const lzShift = (iso: string): string => shiftDemoDate(iso, RAW_TODAY)
 
 type Row = [string, string | null, number, LzPlatformKey[], string, string?]
 
@@ -57,7 +69,7 @@ const RAW: Row[] = [
 export const LZ_RELEASES: LzRelease[] = RAW.map(([title, date, hype, platforms, genre, window], i) => ({
   id: i + 1,
   title,
-  date,
+  date: date ? lzShift(date) : null,
   hype,
   platforms,
   genre,

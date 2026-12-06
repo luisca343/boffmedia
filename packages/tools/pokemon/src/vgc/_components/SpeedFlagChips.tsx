@@ -1,44 +1,35 @@
 "use client";
 
+import { Chip, type Tone } from "@boffmedia/ui";
+
 export interface SpeedFlagChip {
   key: string;
   label: string;
   title?: string;
   active: boolean;
-  activeClass: string;
+  /** Status tone of the pressed chip (default accent). */
+  tone?: Tone;
 }
 
 interface Props {
   chips: SpeedFlagChip[];
   onToggle: (key: string) => void;
   className?: string;
-  inactiveClassName?: string;
-  buttonClassName?: string;
 }
 
-const DEFAULT_INACTIVE =
-  "bg-panel-2/80 text-txt-muted border-transparent hover:text-txt hover:bg-panel-2/60";
-
-export function SpeedFlagChips({
-  chips,
-  onToggle,
-  className,
-  inactiveClassName = DEFAULT_INACTIVE,
-  buttonClassName = "px-2.5 py-0.5 rounded text-xs font-semibold transition-all border",
-}: Props) {
+/** A row of pressed-or-not flags (Tailwind, Trick Room, scarf): one Chip each, 32px tall. */
+export function SpeedFlagChips({ chips, onToggle, className }: Props) {
   if (chips.length === 0) return null;
 
   return (
-    <div className={className ?? "flex items-center gap-1"}>
-      {chips.map(({ key, label, title, active, activeClass }) => (
-        <button
-          key={key}
-          onClick={() => onToggle(key)}
-          title={title}
-          className={`${buttonClassName} ${active ? activeClass : inactiveClassName}`}
-        >
-          {label}
-        </button>
+    <div className={className ?? "flex flex-wrap items-center gap-1.5"}>
+      {chips.map(({ key, label, title, active, tone }) => (
+        <span key={key} title={title} className="inline-flex">
+          <Chip selected={active} tone={tone} onClick={() => onToggle(key)}>
+            {label}
+            {title && title !== label && <span className="sr-only">{title}</span>}
+          </Chip>
+        </span>
       ))}
     </div>
   );

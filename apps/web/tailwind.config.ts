@@ -600,13 +600,7 @@ const config: Config = {
           border:  "var(--danger-border)",
           on:      "var(--on-danger)",
         },
-        info: {
-          DEFAULT: "var(--info)",
-          hover:   "var(--info-hover)",
-          soft:    "var(--info-soft)",
-          border:  "var(--info-border)",
-          on:      "var(--on-info)",
-        },
+        // info: merged after `...baseColors` below (base now owns info.tint / info.fg).
 
         // ── Typography ────────────────────────────────────────────────────────
         // text-ink, text-ink-muted, text-ink-dim
@@ -705,6 +699,12 @@ const config: Config = {
         // surfaces base/base-2/base-deep/panel · hairlines line · text txt
         // brand accent · status ok/warn/bad/signal. Shared with the launcher.
         ...baseColors,
+        info: {
+          ...baseColors.info,
+          hover:   "var(--info-hover)",
+          border:  "var(--info-border)",
+          on:      "var(--on-info)",
+        },
 
         // ════════════════════════════════════════════════════════════════════
         // SMARTROTOM v3 CHROME — SmartRotom-owned vocabulary, structurally a
@@ -1636,6 +1636,8 @@ const config: Config = {
         },
       },
       animation: {
+        // v3 named animation (animate-fade). See @boffmedia/tailwind-config.
+        ...scales.animation,
         // Existing animations
         "float-wingull": "float-wingull 8s ease-in-out infinite",
         "bounce-spin": "bounce-spin 6s ease-in-out infinite",
@@ -1744,7 +1746,13 @@ const config: Config = {
         "ps-sheet-in": "ps-sheet-in .32s cubic-bezier(.22,.9,.31,1) both",
         "ps-toast-in": "ps-toast-in .32s cubic-bezier(.22,.9,.31,1) both",
       },
+      // v3 motion (duration-fast / duration-med / duration-slow).
+      transitionDuration: {
+        ...scales.transitionDuration,
+      },
       transitionTimingFunction: {
+        // v3 easings (ease-std / ease-emph).
+        ...scales.transitionTimingFunction,
         "pk-out": "cubic-bezier(.16, 1, .3, 1)",
         "pk-spring": "cubic-bezier(.34, 1.56, .64, 1)",
         // The Taxi handoff's single easing curve (`--ease`).
@@ -1783,6 +1791,8 @@ const config: Config = {
       // the design, so the scale grows to fit them. Anything added here must be a
       // value some app actually uses — this is not a dumping ground.
       opacity: {
+        // v3 named disabled value (opacity-disabled).
+        ...scales.opacity,
         12: "0.12",
         14: "0.14",
         18: "0.18",

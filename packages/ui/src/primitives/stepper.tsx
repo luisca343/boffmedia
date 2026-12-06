@@ -1,5 +1,6 @@
 import * as React from "react"
 import { cn } from "../cn"
+import { CAPTION } from "./caption"
 import { Icon } from "./icon"
 
 export interface StepperProps {
@@ -22,13 +23,15 @@ export function Stepper({ steps, current, rail, muted, className }: StepperProps
       className={cn(
         "items-center",
         rail ? "flex w-full" : "inline-flex shrink-0",
-        muted && "opacity-40",
         className,
       )}
       role="list"
     >
       {steps.map((s, i) => {
         const state = !muted && i === current ? "active" : i < current ? "done" : "idle"
+        // Muted keeps the shape (check on done steps) but drops every colour
+        // cue to the dim rung; no opacity, so contrast is a token, not a blend.
+        const paint = muted ? "idle" : state
         return (
           <React.Fragment key={s}>
             {i > 0 && (
@@ -45,23 +48,26 @@ export function Stepper({ steps, current, rail, muted, className }: StepperProps
               role="listitem"
               className={cn(
                 "inline-flex items-center gap-2 py-[0.375rem] px-[0.5625rem] whitespace-nowrap",
-                state === "active" ? "text-txt" : state === "done" ? "text-txt-muted" : "text-txt-dim",
+                paint === "active" ? "text-txt" : paint === "done" ? "text-txt-muted" : "text-txt-dim",
               )}
             >
               <span
                 className={cn(
-                  "cut-tag cut-tag-edge [--cut-tag:5px] grid place-items-center w-5 h-5 shrink-0 border border-solid",
-                  "font-mono text-10 font-semibold transition-[background,border-color,color] duration-[140ms]",
-                  state === "idle" && "border-line-2 [--cut-line:var(--line-2)] bg-panel text-txt-muted",
-                  state === "done" && "text-ok bg-ok-soft border-ok [--cut-line:var(--ok)]",
-                  state === "active" && "text-accent-ink bg-accent border-accent [--cut-line:var(--accent)]",
+                  "cut-tag cut-tag-edge chamfer-4 grid place-items-center w-5 h-5 shrink-0 border border-solid",
+                  "font-mono text-10 font-semibold transition-[background,border-color,color] duration-fast ease-std",
+                  paint === "idle" &&
+                    (muted
+                      ? "border-line [--cut-line:var(--line)] bg-panel text-txt-dim"
+                      : "border-line-2 [--cut-line:var(--line-2)] bg-panel text-txt-muted"),
+                  paint === "done" && "text-ok bg-ok-soft border-ok [--cut-line:var(--ok)]",
+                  paint === "active" && "text-accent-ink bg-accent border-accent [--cut-line:var(--accent)]",
                 )}
               >
                 {state === "done" ? <Icon name="check" size={11} /> : i + 1}
               </span>
               <span
                 className={cn(
-                  "font-mono text-10 tracking-caps uppercase font-semibold",
+                  CAPTION,
                   !rail && "max-[1100px]:hidden",
                 )}
               >

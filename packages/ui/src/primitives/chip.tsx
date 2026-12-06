@@ -1,75 +1,117 @@
 import * as React from "react"
 import { cn } from "../cn"
 import { useT } from "../i18n"
+import { CAPTION_11 } from "./caption"
 import { Icon } from "./icon"
+import { LeadBar } from "./marks"
+import { TONE_STYLE, type Tone } from "./tone"
 
-// `.cut-tag` + its `-edge` stroke, not the inline polygon this replaced: that
-// polygon WAS `.cut-tag` at the default 8px, but written as a style prop it was
-// invisible to the sweep that added the chamfer strokes, so every chip carried
-// the corner with nothing drawing its diagonal.
+export type ChipSize = "sm" | "md"
+
+// `.cut-tag` + its `-edge` stroke at the 8px rung. `relative` hosts the LeadBar.
 const BASE = cn(
-  "inline-flex items-center gap-2 whitespace-nowrap border border-solid px-3 py-[0.4375rem]",
-  "font-mono text-11 font-semibold uppercase leading-none tracking-caps",
-  "cut-tag cut-tag-edge",
-  "transition-[color,border-color,background] duration-[140ms]",
+  "relative inline-flex items-center gap-2 whitespace-nowrap border border-solid px-3",
+  CAPTION_11,
+  "cut-tag cut-tag-edge chamfer-8",
+  "transition-[color,border-color,background] duration-fast ease-std",
 )
+
+const SIZE: Record<ChipSize, string> = {
+  sm: "h-control-sm",
+  md: "h-control-md",
+}
+
+// Selection grammar (dd18): the selected chip trades its frame for the dim line,
+// lifts its fill to panel-2 and grows a leading bar plus 4px of padding.
+const SELECTED = "border-line-dim [--cut-line:var(--line-dim)] bg-panel-2 text-txt pl-[0.875rem]"
+const UNSELECTED = "border-line-2 [--cut-line:var(--line-2)] bg-panel text-txt-muted"
+
+/** Chip chassis classes, shared with `ChipGroup` so both draw the same chip. */
+export function chipClasses(selected: boolean | undefined, size: ChipSize = "sm"): string {
+  return cn(BASE, SIZE[size], selected ? SELECTED : UNSELECTED)
+}
 
 // The `.cut-tag` clip takes a CSS outline away with the corner, so keyboard
 // focus is drawn the way Input draws it: the border and the chamfer stroke
 // both switch to the accent.
-const FOCUS = "focus-edge focus-visible:text-txt"
+export const CHIP_FOCUS = "focus-edge focus-visible:text-txt"
+
+export const CHIP_INTERACTIVE = "hover:text-txt hover:border-line-2 hover:bg-panel-2 cursor-pointer"
+
+// Selected chip in a status tone: the border and the chamfer stroke take the tone
+// line, written out per tone so Tailwind's JIT sees every class. `accent` keeps
+// the plain selected look (the dim line and the orange bar), so it has no entry.
+const TONE_LINE: Partial<Record<Tone, string>> = {
+  ok: "border-[color-mix(in_srgb,var(--ok)_50%,transparent)] [--cut-line:color-mix(in_srgb,var(--ok)_50%,transparent)]",
+  warn: "border-[color-mix(in_srgb,var(--warn)_50%,transparent)] [--cut-line:color-mix(in_srgb,var(--warn)_50%,transparent)]",
+  bad: "border-[color-mix(in_srgb,var(--bad)_50%,transparent)] [--cut-line:color-mix(in_srgb,var(--bad)_50%,transparent)]",
+  info: "border-[color-mix(in_srgb,var(--info)_50%,transparent)] [--cut-line:color-mix(in_srgb,var(--info)_50%,transparent)]",
+}
+
+/** Classes a selected chip adds for a status tone (none for accent or unselected). */
+export function chipToneClasses(selected: boolean | undefined, tone: Tone = "accent"): string | undefined {
+  const line = selected ? TONE_LINE[tone] : undefined
+  return line ? cn(TONE_STYLE[tone].fg, line) : undefined
+}
 
 export interface ChipProps {
   children: React.ReactNode
-  on?: boolean
+  selected?: boolean
+  /** Status tone of the selected state: the leading bar, the label and the frame.
+   *  Defaults to accent, which is the plain selected chip. */
+  tone?: Tone
+  size?: ChipSize
   onRemove?: () => void
   onClick?: () => void
   href?: string
   className?: string
 }
 
-export function Chip({ children, on, onRemove, onClick, href, className }: ChipProps) {
+export function Chip({ children, selected, tone = "accent", size = "sm", onRemove, onClick, href, className }: ChipProps) {
   const t = useT()
-  // --cut-line mirrors the border colour: `.cut-tag-edge` paints the diagonal
-  // itself and cannot read a `border-*` utility.
-  const tone = on
-    ? "border-accent-line [--cut-line:var(--accent-line)] bg-accent-soft text-accent"
-    : "border-line-2 [--cut-line:var(--line-2)] text-txt-muted"
+  const chassis = cn(chipClasses(selected, size), chipToneClasses(selected, tone))
 
   if (onRemove) {
     return (
-      <span className={cn(BASE, "pr-[0.4375rem] has-[:focus-visible]:border-accent has-[:focus-visible]:[--cut-line:var(--accent)]", tone, className)}>
+      <span className={cn(chassis, "pr-1 has-[:focus-visible]:border-accent has-[:focus-visible]:[--cut-line:var(--accent)]", className)}>
+        {selected && <LeadBar tone={tone} />}
         {children}
         <button
           type="button"
           aria-label={typeof children === "string" ? t("removeItem", { label: children }) : t("removeFilter")}
           onClick={onRemove}
-          className="grid place-items-center w-[1.125rem] h-[1.125rem] ml-[2px] p-0 border-0 bg-transparent text-inherit opacity-55 cursor-pointer transition-[opacity,color] duration-[140ms] hover:opacity-100 outline-none focus-visible:opacity-100 focus-visible:text-accent-bright"
+          className="grid place-items-center size-6 p-0 border-0 bg-transparent text-txt-dim cursor-pointer transition-[color] duration-fast ease-std hover:text-txt outline-none focus-ring focus-visible:text-accent-bright"
         >
-          <Icon name="x" size={11} />
+          <Icon name="x" size={14} />
         </button>
       </span>
     )
   }
 
-  const interactive = "hover:text-txt hover:border-line-2 hover:bg-panel-2 cursor-pointer"
-
   if (href) {
     return (
-      <a href={href} onClick={onClick} className={cn(BASE, tone, !on && interactive, FOCUS, className)}>
+      <a href={href} onClick={onClick} className={cn(chassis, !selected && CHIP_INTERACTIVE, CHIP_FOCUS, className)}>
+        {selected && <LeadBar tone={tone} />}
         {children}
       </a>
     )
   }
   if (onClick) {
     return (
-      <button type="button" onClick={onClick} className={cn(BASE, tone, !on && interactive, FOCUS, className)}>
+      <button
+        type="button"
+        onClick={onClick}
+        aria-pressed={!!selected}
+        className={cn(chassis, !selected && CHIP_INTERACTIVE, CHIP_FOCUS, className)}
+      >
+        {selected && <LeadBar tone={tone} />}
         {children}
       </button>
     )
   }
   return (
-    <span className={cn(BASE, tone, className)}>
+    <span className={cn(chassis, className)}>
+      {selected && <LeadBar tone={tone} />}
       {children}
     </span>
   )

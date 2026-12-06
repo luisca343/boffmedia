@@ -2,7 +2,7 @@
 
 import { useVgcT } from "../../i18n";
 import { useMatch, useSessions, useMatches, usePreset } from '../../tracker-core/hooks/useVgcDb';
-import { Spinner } from "@boffmedia/ui"
+import { LoadingState } from "@boffmedia/ui"
 import { MatchWorkspace } from './MatchWorkspace';
 
 interface Props {
@@ -19,11 +19,7 @@ export function TrackerMatchView({ sessionId, matchId }: Props) {
   const session = sessions.find((s) => s.id === sessionId);
 
   if (loading) {
-    return (
-      <div className="grid min-h-[var(--tool-vh,100dvh)] place-items-center">
-        <Spinner />
-      </div>
-    );
+    return <LoadingState size="panel" title={t("states.loading")} titleAs="p" />;
   }
 
   if (!match) {

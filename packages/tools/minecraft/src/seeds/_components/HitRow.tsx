@@ -17,7 +17,8 @@
  */
 
 import { useState } from "react";
-import { Button, Icon } from "@boffmedia/ui";
+import { Button, CAPTION, Icon } from "@boffmedia/ui";
+import { cn } from "@boffmedia/ui/cn";
 
 import type { Translate } from "@boffmedia/ui/i18n";
 import { teleportCommand } from "../_lib/urlState";
@@ -79,7 +80,7 @@ export function HitRow({ hit, current, onPick, onFocusSite, t }: HitRowProps) {
           type="button"
           onClick={() => setOpen((v) => !v)}
           aria-expanded={open}
-          className="grid h-5 w-5 shrink-0 place-items-center text-txt-dim transition-colors hover:text-txt"
+          className="grid size-6 shrink-0 place-items-center text-txt-dim transition-colors duration-fast ease-std hover:text-txt focus-ring"
         >
           <Icon name={open ? "chevronDown" : "chevronRight"} size={13} />
         </button>
@@ -87,7 +88,7 @@ export function HitRow({ hit, current, onPick, onFocusSite, t }: HitRowProps) {
         <button
           type="button"
           onClick={onPick}
-          className="min-w-0 flex-1 truncate text-left font-mono text-12 text-txt transition-colors hover:text-accent"
+          className="min-w-0 flex-1 truncate text-left font-mono text-12 text-txt transition-colors duration-fast ease-std hover:text-accent focus-ring"
           title={t("search.showSeed")}
         >
           {hit.seed}
@@ -133,7 +134,7 @@ export function HitRow({ hit, current, onPick, onFocusSite, t }: HitRowProps) {
                   {name}
                 </span>
                 {!loc.pass ? (
-                  <span className="shrink-0 font-mono text-9 uppercase tracking-wide text-txt-muted">
+                  <span className={cn(CAPTION, "shrink-0 text-txt-muted")}>
                     {t("search.notPlaced")}
                   </span>
                 ) : null}
@@ -143,7 +144,7 @@ export function HitRow({ hit, current, onPick, onFocusSite, t }: HitRowProps) {
                     onPick();
                     onFocusSite(loc.x, loc.z);
                   }}
-                  className="shrink-0 font-mono text-10 text-txt-dim transition-colors hover:text-accent"
+                  className="shrink-0 font-mono text-10 text-txt-dim transition-colors duration-fast ease-std hover:text-accent focus-ring"
                 >
                   {t("spec.action.showOnMap")}
                 </button>

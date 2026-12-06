@@ -5,13 +5,15 @@ import { useTranslations } from "next-intl"
 import {
   Badge,
   Button,
+  CAPTION_11,
+  Checkbox,
   Empty,
   Field,
   Icon,
   Input,
+  LoadingState,
   Modal,
   Select,
-  Spinner,
   Textarea,
   toast,
 } from "@boffmedia/ui"
@@ -23,6 +25,7 @@ import {
   type ReportableContentType,
 } from "@/services/api/boffmedia/moderationService"
 import { AvAlert, AvKpi, AvKpis, AvPanel, AvPill, AvSectionHead, formatAdminDate } from "../_components/ui/av-kit"
+import { cn } from "@/lib/utils"
 import { useStepUp } from "../_components/hooks/useStepUp"
 
 const PAGE = 20
@@ -178,7 +181,7 @@ export function ModerationAdmin() {
     <div>
       {stepUpDialog}
 
-      <AvSectionHead title={t("title")} desc={t("desc")} />
+      <AvSectionHead title={t("title")} description={t("desc")} />
 
       <AvKpis>
         <AvKpi label={t("kpiItems")} value={String(total)} icon="alert" />
@@ -189,55 +192,64 @@ export function ModerationAdmin() {
       <AvPanel
         title={t("queueTitle")}
         icon="shield"
-        aside={<AvPill tone="muted">{total}</AvPill>}
+        aside={<AvPill tone="neutral">{total}</AvPill>}
       >
-        <div className="mb-4 flex flex-wrap items-end gap-3">
-          <Select
-            label={t("filterStatus")}
-            value={status}
-            onChange={(value) => {
-              setOffset(0)
-              setStatus(value as typeof status)
-            }}
-            options={[
-              { value: "open", label: t("status.open") },
-              { value: "actioned", label: t("status.actioned") },
-              { value: "dismissed", label: t("status.dismissed") },
-            ]}
-          />
-          <Select
-            label={t("filterSort")}
-            value={sort}
-            onChange={(value) => {
-              setOffset(0)
-              setSort(value as ModerationQueueSort)
-            }}
-            options={[
-              { value: "reports", label: t("sort.reports") },
-              { value: "oldest", label: t("sort.oldest") },
-              { value: "newest", label: t("sort.newest") },
-            ]}
-          />
-          <Select
-            label={t("filterType")}
-            value={contentType}
-            onChange={(value) => {
-              setOffset(0)
-              setContentType(value as ReportableContentType | "")
-            }}
-            options={[
-              { value: "", label: t("type.all") },
-              ...CONTENT_TYPES.map((value) => ({ value, label: t(`type.${value}`) })),
-            ]}
-          />
+        <div className="mb-4 flex flex-wrap items-center gap-3">
+          <div className="w-full sm:w-auto sm:min-w-[13rem]">
+            <Select
+              label={t("filterStatus")}
+              labelPosition="inside"
+              value={status}
+              onChange={(value) => {
+                setOffset(0)
+                setStatus(value as typeof status)
+              }}
+              options={[
+                { value: "open", label: t("status.open") },
+                { value: "actioned", label: t("status.actioned") },
+                { value: "dismissed", label: t("status.dismissed") },
+              ]}
+            />
+          </div>
+          <div className="w-full sm:w-auto sm:min-w-[13rem]">
+            <Select
+              label={t("filterSort")}
+              labelPosition="inside"
+              value={sort}
+              onChange={(value) => {
+                setOffset(0)
+                setSort(value as ModerationQueueSort)
+              }}
+              options={[
+                { value: "reports", label: t("sort.reports") },
+                { value: "oldest", label: t("sort.oldest") },
+                { value: "newest", label: t("sort.newest") },
+              ]}
+            />
+          </div>
+          <div className="w-full sm:w-auto sm:min-w-[13rem]">
+            <Select
+              label={t("filterType")}
+              labelPosition="inside"
+              value={contentType}
+              onChange={(value) => {
+                setOffset(0)
+                setContentType(value as ReportableContentType | "")
+              }}
+              options={[
+                { value: "", label: t("type.all") },
+                ...CONTENT_TYPES.map((value) => ({ value, label: t(`type.${value}`) })),
+              ]}
+            />
+          </div>
         </div>
 
         {error ? (
-          <AvAlert tone="error">{error}</AvAlert>
+          <AvAlert tone="bad">{error}</AvAlert>
         ) : loading ? (
-          <Spinner size={30} className="text-accent" />
+          <LoadingState size="panel" />
         ) : items.length === 0 ? (
-          <Empty size="panel" icon="check" title={t("emptyTitle")} lead={t("emptyLead")} />
+          <Empty size="panel" icon="check" title={t("emptyTitle")} description={t("emptyLead")} />
         ) : (
           <div className="grid gap-3">
             {items.map((item) => (
@@ -247,12 +259,12 @@ export function ModerationAdmin() {
               >
                 <div className="mb-2 flex flex-wrap items-center gap-2">
                   <Badge tone="info">{t(`type.${item.contentType}`)}</Badge>
-                  <AvPill tone={item.reportCount > 2 ? "rose" : "amber"}>
+                  <AvPill tone={item.reportCount > 2 ? "bad" : "warn"}>
                     {t("reportsCount", { count: item.reportCount })}
                   </AvPill>
-                  {item.hidden && <AvPill tone="muted">{t("hiddenFlag")}</AvPill>}
-                  {!item.contentExists && <AvPill tone="muted">{t("goneFlag")}</AvPill>}
-                  <span className="ml-auto font-mono text-11 uppercase tracking-caps text-txt-muted">
+                  {item.hidden && <AvPill tone="neutral">{t("hiddenFlag")}</AvPill>}
+                  {!item.contentExists && <AvPill tone="neutral">{t("goneFlag")}</AvPill>}
+                  <span className={cn(CAPTION_11, "ml-auto text-txt-muted")}>
                     {t("ageDays", { count: ageInDays(item.firstReportedAt) })} ·{" "}
                     {formatAdminDate(item.lastReportedAt, { time: true })}
                   </span>
@@ -262,7 +274,7 @@ export function ModerationAdmin() {
                   {item.excerpt || t("noExcerpt")}
                 </p>
 
-                <div className="mb-3 flex flex-wrap items-center gap-x-4 gap-y-1 font-mono text-11 uppercase tracking-caps text-txt-muted">
+                <div className={cn(CAPTION_11, "mb-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-txt-muted")}>
                   <span className="inline-flex items-center gap-1.5">
                     <Icon name="user" size={12} className="text-accent" />
                     {item.author.username ?? item.author.uuid ?? t("unknownAuthor")}
@@ -275,7 +287,7 @@ export function ModerationAdmin() {
                   {item.author.sanctions > 0 && (
                     <span>{t("authorSanctions", { count: item.author.sanctions })}</span>
                   )}
-                  {item.author.contentBanned && <AvPill tone="rose">{t("bannedFlag")}</AvPill>}
+                  {item.author.contentBanned && <AvPill tone="bad">{t("bannedFlag")}</AvPill>}
                   <span>{t("reasons")}: {item.reasons.map((r) => t(`reason.${r}`)).join(", ")}</span>
                 </div>
 
@@ -321,7 +333,7 @@ export function ModerationAdmin() {
             >
               {t("prev")}
             </Button>
-            <span className="font-mono text-11 uppercase tracking-caps text-txt-muted">
+            <span className={cn(CAPTION_11, "text-txt-muted")}>
               {t("pageOf", { from: offset + 1, to: Math.min(offset + PAGE, total), total })}
             </span>
             <Button
@@ -373,14 +385,7 @@ export function ModerationAdmin() {
                 onChange={(e) => setBanDays(e.target.value)}
               />
             </Field>
-            <label className="flex items-center gap-2 text-13">
-              <input
-                type="checkbox"
-                checked={permanent}
-                onChange={(e) => setPermanent(e.target.checked)}
-              />
-              {t("banPermanent")}
-            </label>
+            <Checkbox checked={permanent} onChange={setPermanent} label={t("banPermanent")} />
           </div>
         )}
       </Modal>

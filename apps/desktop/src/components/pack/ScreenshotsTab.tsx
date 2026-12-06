@@ -111,7 +111,7 @@ export function ScreenshotsTab({ slug }: { slug: string }) {
   }
 
   if (shots.length === 0) {
-    return <Empty size="panel" icon="camera" title={t("empty")} lead={t("emptyDetail")} />
+    return <Empty size="panel" icon="camera" title={t("empty")} description={t("emptyDetail")} />
   }
 
   return (

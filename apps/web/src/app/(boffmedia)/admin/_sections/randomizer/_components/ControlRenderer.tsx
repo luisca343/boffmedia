@@ -3,7 +3,7 @@
 import { type ReactNode } from "react"
 import { Controller, useFormContext, useWatch } from "react-hook-form"
 import { useTranslations } from "next-intl"
-import { Toggle, RadioGroup, Select, Slider, Input, Icon, Tooltip, type RadioOption } from "@boffmedia/ui"
+import { CAPTION, Toggle, RadioGroup, Select, Slider, Input, Icon, Tooltip, type RadioOption } from "@boffmedia/ui"
 import type { RandomizerSettings } from "@boffmedia/pack-schema"
 import { cn } from "@/lib/utils"
 import {
@@ -33,7 +33,7 @@ function InfoTip({ tipKey }: { tipKey?: string }) {
 }
 
 const WARN_STYLES: Record<string, string> = {
-  info: "border-l-signal bg-signal-soft text-signal",
+  info: "border-l-info bg-info-soft text-info",
   warn: "border-l-warn bg-warn-soft text-warn",
   bad: "border-l-bad bg-bad-soft text-bad",
 }
@@ -178,9 +178,9 @@ export function ControlRenderer({ control }: { control: RzControl }) {
               tipKey={control.tipKey}
               control={
                 <Toggle
-                  on={Boolean(value)}
+                  checked={Boolean(value)}
                   onChange={(v) => !disabled && onChange(v)}
-                  ariaLabel={label}
+                  aria-label={label}
                   className={disabled ? "pointer-events-none" : ""}
                 />
               }
@@ -336,9 +336,9 @@ export function ControlRenderer({ control }: { control: RzControl }) {
                       />
                     )}
                     <Toggle
-                      on={on}
+                      checked={on}
                       onChange={(v) => !disabled && onChange(v ? (control.onValue ?? control.min ?? 1) : 0)}
-                      ariaLabel={label}
+                      aria-label={label}
                       className={disabled ? "pointer-events-none" : ""}
                     />
                   </div>
@@ -385,7 +385,7 @@ function CustomStarters({ control, disabled, reason }: { control: RzControl; dis
               name={`customStarters.${i}` as "customStarters.0"}
               render={({ field: { value, onChange } }) => (
                 <label className="grid gap-1.5">
-                  <span className="font-mono text-10 font-semibold uppercase tracking-caps text-txt-dim">
+                  <span className={cn(CAPTION, "text-txt-dim")}>
                     {t(`opt.customStarter.label${i + 1}`)}
                   </span>
                   <Input
@@ -437,7 +437,7 @@ function BattleStyle({ control }: { control: RzControl }) {
             name="settingBattleStyle.style"
             render={({ field: { value, onChange } }) => (
               <label className="grid gap-1.5">
-                <span className="font-mono text-10 font-semibold uppercase tracking-caps text-txt-dim">
+                <span className={cn(CAPTION, "text-txt-dim")}>
                   {t("opt.battleStyleStyle.label")}
                 </span>
                 <Select
@@ -484,7 +484,7 @@ function MiscBitmask() {
               <span className="font-body text-14 font-semibold text-txt">{t(`opt.${key}.label`)}</span>
               <InfoTip tipKey={`opt.${key}.tip`} />
             </div>
-            <Toggle on={on} onChange={(v) => setBit(mask, v)} ariaLabel={t(`opt.${key}.label`)} />
+            <Toggle checked={on} onChange={(v) => setBit(mask, v)} aria-label={t(`opt.${key}.label`)} />
           </div>
         )
       })}

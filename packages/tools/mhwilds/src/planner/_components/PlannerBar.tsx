@@ -49,8 +49,8 @@ export function PlannerBar({
         <div className="flex items-center gap-1">
           <WishlistLink />
           <ToolBarDivider className="mx-1" />
-          <ToolHeaderButton tone="primary" icon="save" label={tUi("actions.save")} iconOnlyBelow="sm" onClick={onSave} />
-          <ToolHeaderButton tone="icon" icon="bookmark" label={t("build_planner.saved_builds")} onClick={onOpenSaved} />
+          <ToolHeaderButton variant="primary" icon="save" label={tUi("actions.save")} iconOnlyBelow="sm" onClick={onSave} />
+          <ToolHeaderButton variant="icon" icon="bookmark" label={t("build_planner.saved_builds")} onClick={onOpenSaved} />
           <MhActions onShare={onShare} onImport={onImport} onExport={onExport} rare={["import", "export"]} onReset={onReset} />
         </div>
       }

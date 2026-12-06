@@ -8,12 +8,15 @@ import {
   Modal,
   SearchInput,
   Badge,
+  CAPTION_11,
   Empty,
+  IconButton,
   Spinner,
   Icon,
   toast,
   Table,
   type SortState,
+  type TableColumn,
 } from "@boffmedia/ui"
 import { AvPanel, AvViewLink } from "./av-kit"
 
@@ -25,6 +28,8 @@ export interface AvCrudColumn<T> {
   className?: string
   sortable?: boolean
   sortValue?: (item: T) => number | string
+  /** Role below `sm`. Default: the first column is the title, the rest meta. */
+  fold?: TableColumn["fold"]
 }
 
 export interface AvCrudFormProps<T> {
@@ -152,7 +157,7 @@ export function AdminCrud<T extends { id: number | string }>({
       <AvPanel>
         <div className="flex flex-col items-center justify-center gap-3 py-16">
           <Spinner size={28} className="text-accent" />
-          <p className="text-sm text-txt-muted">{t("loading", { plural })}</p>
+          <p className="text-14 text-txt-muted">{t("loading", { plural })}</p>
         </div>
       </AvPanel>
     )
@@ -165,8 +170,8 @@ export function AdminCrud<T extends { id: number | string }>({
           <span className="grid place-items-center w-12 h-12 mx-auto mb-4 text-accent bg-accent-soft border border-solid border-accent-line">
             <Icon name="alert" size={24} />
           </span>
-          <h3 className="text-lg font-bold mb-2">{t("errorTitle", { plural })}</h3>
-          <p className="text-sm text-txt-muted mb-6">{error}</p>
+          <h3 className="text-18 font-bold mb-2">{t("errorTitle", { plural })}</h3>
+          <p className="text-14 text-txt-muted mb-6">{error}</p>
           <Button icon="refresh" onClick={refetch}>
             {t("retry")}
           </Button>
@@ -179,7 +184,7 @@ export function AdminCrud<T extends { id: number | string }>({
     <div>
       {/* Resource header */}
       <div className="flex items-center gap-3 mb-4 flex-wrap">
-        <span className="font-mono text-11 font-bold leading-none uppercase tracking-caps text-txt-muted shrink-0">
+        <span className={cn(CAPTION_11, "shrink-0 text-txt-muted")}>
           {t("count", { count: filtered.length, plural })}
         </span>
         <SearchInput
@@ -198,7 +203,7 @@ export function AdminCrud<T extends { id: number | string }>({
         <Empty size="panel"
           icon="search"
           title={searchTerm ? t("noResultsTitle") : t("emptyTitle", { plural })}
-          lead={searchTerm ? t("noResultsLead") : t("emptyLead", { singular })}
+          description={searchTerm ? t("noResultsLead") : t("emptyLead", { singular })}
         >
           {searchTerm ? (
             <Button variant="ghost" onClick={() => setSearchTerm("")}>
@@ -213,8 +218,9 @@ export function AdminCrud<T extends { id: number | string }>({
       ) : (
         <Table
           columns={[
-            ...columns.map((col) => ({
+            ...columns.map((col, i) => ({
               key: col.key,
+              fold: col.fold ?? (i === 0 ? ("title" as const) : ("meta" as const)),
               label: col.label,
               width: col.width,
               sortable: col.sortable,
@@ -224,6 +230,7 @@ export function AdminCrud<T extends { id: number | string }>({
               key: "actions",
               label: t("actions"),
               srOnly: !rowActions,
+              fold: "meta" as const,
               width: rowActions ? undefined : "92px",
             },
           ]}
@@ -237,27 +244,27 @@ export function AdminCrud<T extends { id: number | string }>({
                 {viewHref && viewHref(item) && (
                   <AvViewLink href={viewHref(item)!} compact aria-label={t("viewAction")} />
                 )}
-                <button
+                <IconButton
+                  name="edit"
+                  size="sm"
+                  variant="ghost"
                   aria-label={t("editAction")}
                   onClick={() => {
                     setSelected(item)
                     setEditOpen(true)
                   }}
-                  className="grid place-items-center w-8 h-8 border border-solid border-line-2 text-txt-muted hover:text-accent hover:border-accent-line transition-colors"
-                >
-                  <Icon name="edit" size={15} />
-                </button>
+                />
                 {onDelete && (
-                  <button
+                  <IconButton
+                    name="trash"
+                    size="sm"
+                    variant="danger"
                     aria-label={t("deleteAction")}
                     onClick={() => {
                       setSelected(item)
                       setDeleteOpen(true)
                     }}
-                    className="grid place-items-center w-8 h-8 border border-solid border-line-2 text-txt-muted hover:text-bad hover:border-bad transition-colors"
-                  >
-                    <Icon name="trash" size={15} />
-                  </button>
+                  />
                 )}
               </div>
             ),

@@ -618,7 +618,7 @@ export function SeedFinderTool() {
           </div>
         }
       />
-      <div className="relative flex min-h-0 flex-1 overflow-hidden">
+      <div className="relative isolate flex min-h-0 flex-1 overflow-hidden">
         {/* Beside the map from 821px; a bottom sheet over it below that. The
             only scrolling region besides the map itself. */}
         <aside
@@ -627,7 +627,7 @@ export function SeedFinderTool() {
           onKeyDown={(e) => {
             if (e.key === "Escape") setSheetOpen(false);
           }}
-          className={`absolute inset-x-0 bottom-0 z-[1100] flex max-h-[75%] flex-col gap-3 overflow-y-auto overflow-x-hidden border-t border-line-2 bg-base-2 p-3 shadow-lg transition-transform min-[821px]:static min-[821px]:z-auto min-[821px]:max-h-none min-[821px]:w-[18.75rem] min-[821px]:shrink-0 min-[821px]:translate-y-0 min-[821px]:border-r min-[821px]:border-t-0 min-[821px]:shadow-none min-[821px]:visible min-[1181px]:w-[23.75rem] ${
+          className={`absolute inset-x-0 bottom-0 z-local-6 flex max-h-[75%] flex-col gap-3 overflow-y-auto overflow-x-hidden border-t border-line-2 bg-base-2 p-3 shadow-lg transition-transform min-[821px]:static min-[821px]:z-auto min-[821px]:max-h-none min-[821px]:w-[18.75rem] min-[821px]:shrink-0 min-[821px]:translate-y-0 min-[821px]:border-r min-[821px]:border-t-0 min-[821px]:shadow-none min-[821px]:visible min-[1181px]:w-[23.75rem] ${
             sheetOpen ? "translate-y-0" : "invisible translate-y-full"
           }`}
         >
@@ -644,7 +644,7 @@ export function SeedFinderTool() {
             ]}
           />
 
-          {error ? <Banner tone="error">{error}</Banner> : null}
+          {error ? <Banner tone="bad">{error}</Banner> : null}
           {shareLink.importError ? (
             <Banner tone="warn">
               {t("spec.importError", { defaultValue: "Failed to import spec from share link: " + shareLink.importError })}
@@ -818,7 +818,7 @@ export function SeedFinderTool() {
 
           {audit && !trustworthy ? (
             <div className="grid gap-2">
-              {unknown > 0 ? <Banner tone="error">{t("trust.unknownTypes", { count: unknown })}</Banner> : null}
+              {unknown > 0 ? <Banner tone="bad">{t("trust.unknownTypes", { count: unknown })}</Banner> : null}
               {runtime > 0 ? <Banner tone="warn">{t("trust.runtimeModifiers", { count: runtime })}</Banner> : null}
             </div>
           ) : null}
@@ -854,7 +854,7 @@ export function SeedFinderTool() {
               onHover={setHover}
               onPick={pick}
               onViewChange={onViewChange}
-              className="absolute inset-0 !bg-base"
+              className="absolute inset-0 isolate !bg-base"
             />
           ) : null}
           <MapHud
@@ -873,7 +873,7 @@ export function SeedFinderTool() {
           />
 
           {picked ? (
-            <div className="absolute left-2 top-2 z-[500] flex items-center gap-3 border border-line-2 bg-panel px-3 py-1.5 font-mono text-12 shadow-lg">
+            <div className="absolute left-2 top-2 z-local-1 flex items-center gap-3 border border-line-2 bg-panel px-3 py-1.5 font-mono text-12 shadow-lg">
               <code className="text-txt">{teleportCommand(picked.x, picked.z)}</code>
               <Button size="sm" variant="ghost" onClick={copyTp}>
                 {copied ? t("map.copied") : t("map.copyTp")}
@@ -882,7 +882,7 @@ export function SeedFinderTool() {
           ) : null}
 
           {busy ? (
-            <div className="absolute right-2 top-2 z-[500] border border-line-2 bg-panel px-3 py-1.5 font-mono text-12 text-txt-dim shadow-lg">
+            <div className="absolute right-2 top-2 z-local-1 border border-line-2 bg-panel px-3 py-1.5 font-mono text-12 text-txt-dim shadow-lg">
               {t("stack.building")}
             </div>
           ) : null}

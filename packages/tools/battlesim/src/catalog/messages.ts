@@ -17,6 +17,9 @@ export const messages = {
   "es": {
     "tools": {
       "battlesim": {
+        "states": {
+          "loading": "Cargando…"
+        },
         "audio": {
           "mute": "Silenciar audio",
           "unmute": "Activar audio"
@@ -254,6 +257,9 @@ export const messages = {
           "turn": "Turno {turn}"
         },
         "tb": {
+          "a11y": {
+            "removeTag": "Quitar etiqueta {tag}"
+          },
           "title": "Equipos",
           "count": "{count, plural, one {# equipo} other {# equipos}}",
           "searchPh": "Buscar equipos…",
@@ -1272,6 +1278,9 @@ export const messages = {
   "en": {
     "tools": {
       "battlesim": {
+        "states": {
+          "loading": "Loading…"
+        },
         "audio": {
           "mute": "Mute audio",
           "unmute": "Unmute audio"
@@ -1509,6 +1518,9 @@ export const messages = {
           "turn": "Turn {turn}"
         },
         "tb": {
+          "a11y": {
+            "removeTag": "Remove tag {tag}"
+          },
           "title": "Teams",
           "count": "{count, plural, one {# team} other {# teams}}",
           "searchPh": "Search teams…",

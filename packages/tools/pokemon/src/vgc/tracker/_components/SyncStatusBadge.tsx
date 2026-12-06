@@ -1,7 +1,7 @@
 "use client"
 
 import { useVgcT } from "../../i18n";
-import { Icon } from "@boffmedia/ui"
+import { Badge, Banner, Button, Icon, type IconName, type Tone } from "@boffmedia/ui"
 import type { ToolSyncState } from "@boffmedia/tool-kit"
 import { useTrackerSync } from "../../tracker-core/context/TrackerSyncContext"
 
@@ -22,22 +22,16 @@ import { useTrackerSync } from "../../tracker-core/context/TrackerSyncContext"
  * one did not drift.
  */
 
-type Tone = "ok" | "warn" | "bad"
-
-const TONE_CLASS: Record<Tone, string> = {
-  // --cut-line repeats each tone's border colour: the two slants are painted
-  // geometry, and they cannot read a `border-*` utility.
-  ok: "border-[color-mix(in_srgb,var(--ok)_45%,transparent)] [--cut-line:color-mix(in_srgb,var(--ok)_45%,transparent)] bg-ok-soft text-ok",
-  warn: "border-[color-mix(in_srgb,var(--warn)_45%,transparent)] [--cut-line:color-mix(in_srgb,var(--warn)_45%,transparent)] bg-warn-soft text-warn",
-  bad: "border-[color-mix(in_srgb,var(--bad)_45%,transparent)] [--cut-line:color-mix(in_srgb,var(--bad)_45%,transparent)] bg-bad-soft text-bad",
-}
-
-interface Look {
+/** What one sync state looks like: a Badge tone, a glyph and a `tracker.sync.*` label. */
+export interface SyncLook {
   tone: Tone
-  icon: "check" | "refresh" | "alert" | "clock"
+  icon: IconName
   /** The `tracker.sync.*` key for this state's label. */
   label: string
+  /** The glyph turns (work in flight). Stays still under reduced motion. */
   spin?: boolean
+  /** The state renders a Banner with an action instead of a chip. */
+  banner?: boolean
 }
 
 /**
@@ -48,77 +42,93 @@ interface Look {
  * early return -- kept, but now stated per state rather than hidden in a
  * comparison at the top of the component.
  *
- * `conflict` is also null here because it renders its own panel below: a chip
- * cannot carry the explanation and the refresh button that state needs.
+ * `conflict` renders a Banner rather than a chip: a chip cannot carry the
+ * explanation and the refresh button that state needs.
  */
-const LOOK: Record<ToolSyncState, Look | null> = {
+const LOOK: Record<ToolSyncState, SyncLook | null> = {
   "local-only": null,
   queued: null,
-  conflict: null,
+  conflict: { tone: "bad", icon: "alert", label: "conflict", banner: true },
   synced: { tone: "ok", icon: "check", label: "synced" },
   syncing: { tone: "warn", icon: "refresh", label: "syncing", spin: true },
-  retrying: { tone: "bad", icon: "alert", label: "error" },
+  retrying: { tone: "warn", icon: "refresh", label: "retrying", spin: true },
   stuck: { tone: "bad", icon: "alert", label: "stuck" },
   rejected: { tone: "bad", icon: "alert", label: "error" },
+}
+
+/** The pure half of the badge: which look a sync state draws (or `null` for none). */
+export function syncBadge(status: ToolSyncState): SyncLook | null {
+  return LOOK[status]
+}
+
+export interface SyncStatusViewProps {
+  status: ToolSyncState
+  conflictMessage?: string | null
+  pendingCount: number
+  onRefresh: () => void
+  /** A translator bound to `tools.vgc.tracker.sync`. */
+  t: (key: string, values?: Record<string, string | number>) => string
+}
+
+/** Presentational half of {@link SyncStatusBadge}: state in, markup out, no context. */
+export function SyncStatusView({ status, conflictMessage, pendingCount, onRefresh, t }: SyncStatusViewProps) {
+  const look = syncBadge(status)
+  if (!look) return null
+
+  if (look.banner) {
+    return (
+      <Banner
+        tone={look.tone}
+        icon={look.icon}
+        title={t(look.label)}
+        className="max-w-[22rem] shadow-[var(--shadow)]"
+        actions={
+          <Button size="sm" voice="quiet" onClick={onRefresh} className="self-center">
+            {t("refreshFromCloud")}
+          </Button>
+        }
+      >
+        {conflictMessage ?? t("conflictHint")}
+      </Banner>
+    )
+  }
+
+  const label = t(look.label)
+
+  return (
+    <div className="inline-flex select-none items-center gap-2" title={label}>
+      <Badge tone={look.tone} size="lg">
+        <Icon name={look.icon} size={12} className={look.spin ? "animate-spin motion-reduce:animate-none" : undefined} />
+        <span>{label}</span>
+        {/* What the device still owes the server. "Saved" with a silent queue
+            behind it is the kind of half-truth that gets found out later. */}
+        {pendingCount > 0 && (
+          <span className="border-l border-solid border-line-2 pl-1.5 opacity-80">
+            {t("pending", { count: pendingCount })}
+          </span>
+        )}
+      </Badge>
+      {/* A dead queue must offer the way out of itself, or `stuck` is just a
+          nicer word for "stuck forever". */}
+      {status === "stuck" && (
+        <Button size="sm" voice="quiet" onClick={onRefresh}>
+          {t("retry")}
+        </Button>
+      )}
+    </div>
+  )
 }
 
 export function SyncStatusBadge() {
   const t = useVgcT("tracker.sync")
   const { syncStatus, conflictMessage, refreshNow, pendingCount } = useTrackerSync()
-
-  if (syncStatus === "conflict") {
-    return (
-      <div className="grid max-w-[17.5rem] gap-2 border border-solid border-[color-mix(in_srgb,var(--bad)_45%,transparent)] bg-bad-soft p-3 text-bad shadow-[var(--shadow)]">
-        <p className="inline-flex items-center gap-[0.375rem] font-mono text-10 font-semibold uppercase tracking-caps-wide">
-          <Icon name="alert" size={12} />
-          {t("conflict")}
-        </p>
-        <p className="font-body text-12 leading-[1.5] text-txt-muted">{conflictMessage ?? t("conflictHint")}</p>
-        <button
-          type="button"
-          onClick={() => void refreshNow()}
-          className="justify-self-start border border-solid border-bad bg-bad px-[0.625rem] py-[0.375rem] font-mono text-10 font-semibold uppercase tracking-caps text-white transition-opacity hover:opacity-90"
-        >
-          {t("refreshFromCloud")}
-        </button>
-      </div>
-    )
-  }
-
-  const look = LOOK[syncStatus]
-  if (!look) return null
-
-  const label = t(look.label)
-
   return (
-    <div
-      className={`cut cut-edge-slant [--cut:3px] inline-flex select-none items-center gap-[0.375rem] border border-solid px-[0.5625rem] py-[0.3125rem] font-mono text-9 font-bold uppercase tracking-caps-wide ${TONE_CLASS[look.tone]}`}
-      title={label}
-    >
-      <Icon
-        name={look.icon}
-        size={12}
-        className={look.spin ? "animate-spin motion-reduce:animate-none" : ""}
-      />
-      <span>{label}</span>
-      {/* What the device still owes the server. "Saved" with a silent queue
-          behind it is the kind of half-truth that gets found out later. */}
-      {pendingCount > 0 && (
-        <span className="border-l border-solid border-current/30 pl-[0.375rem] opacity-80">
-          {t("pending", { count: pendingCount })}
-        </span>
-      )}
-      {/* A dead queue must offer the way out of itself, or `stuck` is just a
-          nicer word for "stuck forever". */}
-      {syncStatus === "stuck" && (
-        <button
-          type="button"
-          onClick={() => void refreshNow()}
-          className="border-l border-solid border-current/30 pl-[0.375rem] underline underline-offset-2 hover:opacity-80"
-        >
-          {t("retry")}
-        </button>
-      )}
-    </div>
+    <SyncStatusView
+      status={syncStatus}
+      conflictMessage={conflictMessage}
+      pendingCount={pendingCount}
+      onRefresh={() => void refreshNow()}
+      t={t}
+    />
   )
 }

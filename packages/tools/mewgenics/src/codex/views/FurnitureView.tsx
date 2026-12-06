@@ -50,7 +50,7 @@ export function FurnitureView({ rec, onNav }: ViewProps) {
           <MewPanel title={t("label.properties")} icon="bookmark" className="mew-panel--compact">
             <div className="space-y-1">
               {flagNotes.map((n) => (
-                <div key={n} className="text-[color:var(--mwp-ink)] text-sm">
+                <div key={n} className="text-[color:var(--mwp-ink)] text-14">
                   {n}
                 </div>
               ))}

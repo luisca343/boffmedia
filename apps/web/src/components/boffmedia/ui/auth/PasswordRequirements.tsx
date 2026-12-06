@@ -17,11 +17,11 @@ export function PasswordRequirements({ value }: { value: string }) {
       {PASSWORD_RULES.map((rule) => {
         const ok = rule.test(value)
         return (
-          <li key={rule.id} className={`flex items-center gap-2 ${ok ? "text-success" : "text-txt-dim"}`}>
+          <li key={rule.id} className={`flex items-center gap-2 ${ok ? "text-ok" : "text-txt-dim"}`}>
             <span
               aria-hidden
-              className={`grid h-[0.9375rem] w-[0.9375rem] flex-none place-items-center rounded-full text-9 font-bold ${
-                ok ? "bg-success/15 text-success" : "border border-line-2 text-transparent"
+              className={`grid h-[0.9375rem] w-[0.9375rem] flex-none place-items-center rounded-full text-10 font-bold ${
+                ok ? "bg-ok-tint text-ok" : "border border-line-2 text-transparent"
               }`}
             >
               ✓
@@ -35,10 +35,10 @@ export function PasswordRequirements({ value }: { value: string }) {
         const violated = value.length > 0 && !rule.test(value)
         if (!violated) return null
         return (
-          <li key={rule.id} className="flex items-center gap-2 text-danger">
+          <li key={rule.id} className="flex items-center gap-2 text-bad">
             <span
               aria-hidden
-              className="grid h-[0.9375rem] w-[0.9375rem] flex-none place-items-center rounded-full bg-danger/15 text-9 font-bold"
+              className="grid h-[0.9375rem] w-[0.9375rem] flex-none place-items-center rounded-full bg-bad-tint text-bad text-10 font-bold"
             >
               ✕
             </span>

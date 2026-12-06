@@ -1,9 +1,10 @@
 "use client"
 
 import { useVgcT } from "../../i18n";
+import { Chip } from "@boffmedia/ui"
 import { Combobox } from "./ui/Combobox"
 import { NumberStepper } from "./ui/NumberStepper"
-import { Select, CritToggle } from "./ui/controls"
+import { Select } from "./ui/controls"
 import { TypeBadge } from "./ui/TypeBadge"
 import { TYPE_NAMES_EN } from "./ui/theme"
 import type { CalcMove } from "../_types/calculator"
@@ -42,11 +43,11 @@ export function MoveRow({
   ]
 
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)_6.25rem_5.375rem_3.875rem_1.875rem] items-center gap-[0.375rem] max-[560px]:grid-cols-[minmax(0,1fr)_6.25rem_1.875rem]">
+    <div className="grid grid-cols-[minmax(0,1fr)_6.75rem_5.375rem_3.875rem_2.5rem] items-center gap-1.5 max-[560px]:grid-cols-[minmax(0,1fr)_6.75rem_2.5rem]">
       <Combobox<MoveData>
         value={move.name}
         placeholder={t("movePlaceholder", { n: idx + 1 })}
-        ariaLabel={t("movePlaceholder", { n: idx + 1 })}
+        aria-label={t("movePlaceholder", { n: idx + 1 })}
         alignRight={side === "def"}
         getItems={getMoves}
         itemKey={(it) => it.name}
@@ -59,19 +60,25 @@ export function MoveRow({
           </>
         )}
       />
-      <NumberStepper value={move.bp} min={0} max={250} step={5} ariaLabel={t("basePower")} onChange={(v) => onChange({ ...move, bp: v })} />
+      <NumberStepper value={move.bp} min={0} max={250} step={5} aria-label={t("basePower")} onChange={(v) => onChange({ ...move, bp: v })} />
       <div className="max-[560px]:hidden">
-        <Select value={move.type} options={MOVE_TYPES} ariaLabel="Type" onChange={(v) => onChange({ ...move, type: v })} />
+        <Select value={move.type} options={MOVE_TYPES} size="sm" aria-label={t("moveType")} onChange={(v) => onChange({ ...move, type: v })} />
       </div>
       <div className="max-[560px]:hidden">
         <Select
           value={move.category}
           options={catOptions}
-          ariaLabel="Category"
+          size="sm"
+          aria-label={t("moveCategory")}
           onChange={(v) => onChange({ ...move, category: v as CalcMove["category"] })}
         />
       </div>
-      <CritToggle on={move.crit} title="Crit" onClick={() => onChange({ ...move, crit: !move.crit })} />
+      <span className="contents" title={t("moveCrit")}>
+        <Chip selected={move.crit} tone="warn" size="sm" className="w-full justify-center px-0" onClick={() => onChange({ ...move, crit: !move.crit })}>
+          <span aria-hidden="true">C</span>
+          <span className="sr-only">{t("moveCrit")}</span>
+        </Chip>
+      </span>
     </div>
   )
 }

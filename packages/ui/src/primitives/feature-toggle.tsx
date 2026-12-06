@@ -1,5 +1,6 @@
 import * as React from "react"
 import { cn } from "../cn"
+import { LeadBar } from "./marks"
 import { Toggle } from "./toggle"
 
 export interface FeatureToggleProps {
@@ -10,44 +11,44 @@ export interface FeatureToggleProps {
    *  `title` is a ReactNode — it may be markup — and `aria-label` takes a
    *  string. Falls back to nothing, which is why the row button below carries
    *  the name too. */
-  ariaLabel?: string
+  "aria-label"?: string
   description?: React.ReactNode
-  on?: boolean
-  onChange?: (on: boolean) => void
-  /** Revealed inline only while `on` — the feature's fields (DropZones, Selects…). */
+  checked?: boolean
+  onChange?: (checked: boolean) => void
+  /** Revealed inline only while `checked` — the feature's fields (DropZones, Selects…). */
   children?: React.ReactNode
   className?: string
 }
 
 // A labelled optional-feature switch that expands its body inline when enabled.
 // The head is the click target (button); the reused Toggle mirrors + drives the
-// same state. Sharp box with an accent left-bar when on. Replaces the dead `.cut`
+// same state. Sharp box with an accent lead bar when checked. Replaces the dead `.cut`
 // "toggle sections" in emulator-editor (romhack, starting-save).
 export function FeatureToggle({
   icon,
   title,
-  ariaLabel,
+  "aria-label": ariaName,
   description,
-  on,
+  checked,
   onChange,
   children,
   className,
 }: FeatureToggleProps) {
-  const toggle = () => onChange?.(!on)
+  const toggle = () => onChange?.(!checked)
 
   return (
     <div
       className={cn(
-        "border border-solid border-line border-l-[3px] border-l-transparent bg-panel transition-[border-color] duration-[140ms]",
-        on && "border-l-accent",
+        "relative border border-solid border-line bg-panel transition-[border-color] duration-fast ease-std",
         className,
       )}
     >
+      {checked && <LeadBar />}
       <div className="flex items-start gap-3.5 p-[0.9375rem]">
         <button
           type="button"
           onClick={toggle}
-          aria-pressed={!!on}
+          aria-pressed={!!checked}
           className="flex min-w-0 flex-1 items-start gap-3.5 text-left focus-ring"
         >
           {icon != null && (
@@ -74,14 +75,14 @@ export function FeatureToggle({
             an unnamed switch tells someone the state of something without ever
             saying what. */}
         <Toggle
-          on={on}
+          checked={checked}
           onChange={onChange}
-          ariaLabel={ariaLabel}
+          aria-label={ariaName}
           className="mt-0.5 shrink-0"
         />
       </div>
 
-      {on && children != null && (
+      {checked && children != null && (
         <div className="grid gap-3.5 border-t border-solid border-line bg-panel-2 p-[0.9375rem]">{children}</div>
       )}
     </div>

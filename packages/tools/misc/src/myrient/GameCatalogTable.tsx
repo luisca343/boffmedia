@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useMemo } from "react";
-import { Button, Icon, ToolFilterRow, ToolSearch, useShowMore } from "@boffmedia/ui";
+import { Button, Icon, ToolFilterRow, ToolSearch, useShowMore, cn, CAPTION_11, CAPTION } from "@boffmedia/ui";
 import { useToolT, MYRIENT_NS } from "../i18n";
 import type { GameFileEntry } from "../api";
 import { MyFileRow } from "./my-kit";
@@ -97,7 +97,7 @@ export default function GameCatalogTable({
       </div>
 
       {/* Stats row */}
-      <div className="flex flex-wrap items-center gap-3 font-mono text-11 uppercase tracking-display text-txt-muted">
+      <div className={cn(CAPTION_11, "flex flex-wrap items-center gap-3 text-txt-muted")}>
         <span>{t("gamesFoundN", { n: filtered.length })}</span>
         {downloadedCount > 0 && (
           <span className="flex items-center gap-1 text-ok">
@@ -125,8 +125,8 @@ export default function GameCatalogTable({
           >
             <Icon name="check" size={11} />
           </button>
-          <span className="flex-1 font-mono text-10 font-semibold uppercase tracking-caps text-txt-muted">{t("colName")}</span>
-          <span className="w-24 text-right font-mono text-10 font-semibold uppercase tracking-caps text-txt-muted">{t("colSize")}</span>
+          <span className={cn(CAPTION, "flex-1 font-semibold text-txt-muted")}>{t("colName")}</span>
+          <span className={cn(CAPTION, "w-24 text-right font-semibold text-txt-muted")}>{t("colSize")}</span>
         </div>
 
         {paginated.length === 0 ? (

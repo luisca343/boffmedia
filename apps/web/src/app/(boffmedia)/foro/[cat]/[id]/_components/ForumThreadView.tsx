@@ -5,7 +5,7 @@ import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { useTranslations } from "next-intl"
 import { cn } from "@/lib/utils"
-import { Badge, Button, ConfirmDialog, Empty, ErrorState, Icon, IconButton, Spinner } from "@boffmedia/ui"
+import { Badge, Banner, Button, CAPTION_11, ConfirmDialog, Empty, ErrorState, Icon, IconButton, LoadingState, SectionHeader } from "@boffmedia/ui"
 import { PageFrame } from "@/components/boffmedia/ui/layout/PageFrame"
 import { Byline, fmtNum, ForumComposer, ForumMarkdown } from "@/components/boffmedia/ui/community"
 import { useForumThread } from "@/hooks/forum/useForumThread"
@@ -23,9 +23,9 @@ import { toAuthor } from "../../../_lib/adapters"
 
 function ErrorNote({ children }: { children: React.ReactNode }) {
   return (
-    <p className="mb-2.5 border border-solid border-bad bg-bad-soft py-2.5 px-3.5 font-mono text-12 font-medium text-bad cut-tag cut-tag-edge [--cut-line:var(--bad)]">
+    <Banner tone="bad" className="mb-2.5">
       {children}
-    </p>
+    </Banner>
   )
 }
 
@@ -76,8 +76,8 @@ export function ForumThreadView({ threadId, cat }: { threadId: number; cat: stri
 
   if (threadLoading) {
     return (
-      <PageFrame className="grid min-h-[60vh] place-items-center">
-        <Spinner />
+      <PageFrame>
+        <LoadingState size="page" />
       </PageFrame>
     )
   }
@@ -97,7 +97,7 @@ export function ForumThreadView({ threadId, cat }: { threadId: number; cat: stri
   if (!thread) {
     return (
       <PageFrame>
-        <Empty icon="alert" title={t("notFoundTitle")} lead={t("notFoundLead")}>
+        <Empty icon="alert" title={t("notFoundTitle")} description={t("notFoundLead")}>
           <Button variant="pri" icon="back" href={`/foro/${cat}`}>
             {t("backToCat")}
           </Button>
@@ -195,12 +195,12 @@ export function ForumThreadView({ threadId, cat }: { threadId: number; cat: stri
 
   return (
     <PageFrame className="pt-6">
-      <nav className="mb-5 flex flex-wrap items-center gap-2 font-mono text-11/none font-semibold uppercase tracking-caps text-txt-dim">
-        <Link href="/foro" className="no-underline transition-colors hover:text-txt">
+      <nav className={cn(CAPTION_11, "mb-5 flex flex-wrap items-center gap-2 text-txt-dim")}>
+        <Link href="/foro" className="inline-flex min-h-6 items-center no-underline transition-colors hover:text-txt focus-ring">
           {t("breadcrumb")}
         </Link>
         <span className="text-line-2">›</span>
-        <Link href={`/foro/${thread.catSlug}`} className="no-underline transition-colors hover:text-txt">
+        <Link href={`/foro/${thread.catSlug}`} className="inline-flex min-h-6 items-center no-underline transition-colors hover:text-txt focus-ring">
           {thread.catName}
         </Link>
         <span className="text-line-2">›</span>
@@ -209,7 +209,7 @@ export function ForumThreadView({ threadId, cat }: { threadId: number; cat: stri
 
       <header className="mb-6 border-b border-solid border-line pb-6">
         <div className="mb-3 flex flex-wrap items-center gap-2.5">
-          {thread.pinned && <Badge tone="new">{t("pinned")}</Badge>}
+          {thread.pinned && <Badge tone="accent">{t("pinned")}</Badge>}
           {thread.locked && (
             <Badge>
               <span className="inline-flex items-center gap-1">
@@ -222,7 +222,7 @@ export function ForumThreadView({ threadId, cat }: { threadId: number; cat: stri
         <h1 className="text-[clamp(1.75rem,4vw,2.625rem)]">{thread.title}</h1>
         <div className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-3">
           <Byline author={toAuthor(thread.author)} when={thread.createdAt} now={now} link={Boolean(thread.author.handle)} />
-          <span className="flex items-center gap-4 font-mono text-11/none font-medium uppercase tracking-caps text-txt-muted">
+          <span className={cn(CAPTION_11, "flex items-center gap-4 text-txt-muted")}>
             <span className="inline-flex items-center gap-1.5">
               <Icon name="list" size={13} className="text-accent" /> {t("repliesCount", { count: thread.replies })}
             </span>
@@ -238,12 +238,12 @@ export function ForumThreadView({ threadId, cat }: { threadId: number; cat: stri
               disabled={voting}
               aria-pressed={hasVoted}
               className={cn(
-                "inline-flex items-center gap-2 border border-solid py-[0.5625rem] px-3.5 cut-tag cut-tag-edge font-mono text-12 font-semibold uppercase tracking-caps focus-edge",
-                "transition-[color,border-color,background] duration-[140ms]",
+                "inline-flex h-control-sm items-center gap-2 border border-solid px-3.5 cut-tag cut-tag-edge chamfer-4 font-mono text-12 font-semibold uppercase tracking-caps focus-edge",
+                "transition-[color,border-color,background] duration-fast",
                 hasVoted
                   ? "border-accent [--cut-line:var(--accent)] bg-accent-soft text-accent"
                   : "border-line-2 [--cut-line:var(--line-2)] text-txt-muted hover:border-accent-line hover:[--cut-line:var(--accent-line)] hover:text-accent-bright",
-                voting && "opacity-60 pointer-events-none",
+                voting && "opacity-disabled pointer-events-none",
               )}
             >
               <Icon name="trending" size={14} />
@@ -270,11 +270,9 @@ export function ForumThreadView({ threadId, cat }: { threadId: number; cat: stri
       </header>
 
       {postsLoading && items.length === 0 ? (
-        <div className="grid min-h-[30vh] place-items-center">
-          <Spinner />
-        </div>
+        <LoadingState size="panel" />
       ) : items.length === 0 ? (
-        <Empty size="panel" icon="mail" title={t("emptyTitle")} lead={t("emptyLead")} />
+        <Empty size="panel" icon="mail" title={t("emptyTitle")} description={t("emptyLead")} />
       ) : (
         <>
           <div className="grid gap-4">
@@ -297,7 +295,7 @@ export function ForumThreadView({ threadId, cat }: { threadId: number; cat: stri
                   <div className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-solid border-line pb-3">
                     <Byline author={toAuthor(post.author)} when={post.createdAt} now={now} link={Boolean(post.author.handle)} />
                     <span className="flex items-center gap-2">
-                      {post.isOp && <Badge tone="new">{t("op")}</Badge>}
+                      {post.isOp && <Badge tone="accent">{t("op")}</Badge>}
                       {post.isSolution && <Badge tone="ok">{t("solution")}</Badge>}
                     </span>
                   </div>
@@ -339,7 +337,7 @@ export function ForumThreadView({ threadId, cat }: { threadId: number; cat: stri
                         <span className="ml-auto flex items-center gap-2">
                           <IconButton
                             name="edit"
-                            label={t("edit")}
+                            aria-label={t("edit")}
                             size="sm"
                             onClick={() => {
                               setEditError(null)
@@ -349,7 +347,7 @@ export function ForumThreadView({ threadId, cat }: { threadId: number; cat: stri
                           {!post.isOp && (
                             <IconButton
                               name="trash"
-                              label={t("delete")}
+                              aria-label={t("delete")}
                               size="sm"
                               className="hover:border-bad hover:text-bad"
                               onClick={() => handleDelete(post.id)}
@@ -377,12 +375,12 @@ export function ForumThreadView({ threadId, cat }: { threadId: number; cat: stri
       )}
 
       {thread.locked ? (
-        <div className="mt-8 flex items-center justify-center gap-2 border border-solid border-line bg-panel-2 py-4 px-5 cut-corner cut-corner-edge font-mono text-12 font-semibold uppercase tracking-caps text-txt-muted">
+        <div className="mt-8 flex items-center justify-center gap-2 border border-solid border-line bg-panel-2 py-4 px-5 cut-corner cut-corner-edge corner-12 font-mono text-12 font-semibold uppercase tracking-caps text-txt-muted">
           <Icon name="lock" size={14} /> {t("closedNotice")}
         </div>
       ) : loggedIn ? (
         <div className="mt-8">
-          <h2 className="mb-3 font-display text-18 font-bold uppercase not-italic tracking-text text-txt">{t("replyTitle")}</h2>
+          <SectionHeader level="panel" as="h3" title={t("replyTitle")} className="mb-3" />
           {replyError && <ErrorNote>{replyError}</ErrorNote>}
           <ForumComposer key={replyKey} submitLabel={t("replySubmit")} busy={replying} onSubmit={handleReply} />
         </div>
@@ -397,7 +395,7 @@ export function ForumThreadView({ threadId, cat }: { threadId: number; cat: stri
 
       <ConfirmDialog
         open={pendingDelete != null}
-        tone="error"
+        tone="bad"
         title={t("confirmDeleteTitle")}
         body={t("confirmDelete")}
         confirmLabel={t("delete")}

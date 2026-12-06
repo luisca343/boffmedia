@@ -99,7 +99,7 @@ export function DataExportPanel() {
       )}
 
       {failed && (
-        <Banner tone="error" title={t("failedTitle")} className="mb-4">
+        <Banner tone="bad" title={t("failedTitle")} className="mb-4">
           {t("failedBody")}
         </Banner>
       )}
@@ -111,7 +111,7 @@ export function DataExportPanel() {
       )}
 
       {ready && state.expiresAt && (
-        <Banner tone="success" icon="check" title={t("readyTitle")} className="mb-4">
+        <Banner tone="ok" icon="check" title={t("readyTitle")} className="mb-4">
           {t("readyBody", {
             date: format.dateTime(new Date(state.expiresAt), {
               dateStyle: "long",

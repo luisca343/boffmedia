@@ -12,14 +12,14 @@
 
 import * as React from "react";
 import { calcStat } from "@boffmedia/battle-core";
-import { cn, Icon, Input, type InputProps } from "@boffmedia/ui";
+import { CAPTION, Chip, cn, Icon, Input, type InputProps } from "@boffmedia/ui";
 import { DkSprite } from "@boffmedia/ui/datakit";
 import { itemIconStyle, spriteUrl, handleSpriteError } from "@boffmedia/tools-pokemon";
 
 export { itemIconStyle } from "@boffmedia/tools-pokemon";
 
 import { BSIM_FOCUS, BSIM_FOCUS_CUT, BsimChip, BsimKicker, type BsimChipTone } from "../components/bsim-kit";
-import { BxTypeRow, BxType, BxCat, useBxLabels } from "../components/bx-kit";
+import { BxCat, useBxLabels } from "../components/bx-kit";
 import { tyColor } from "../lib/bx-helpers";
 import type { TbSyncState } from "./useTeamDraft";
 
@@ -49,7 +49,7 @@ export function usePop(dep: unknown): string {
     const raf = requestAnimationFrame(() => requestAnimationFrame(() => setPopping(false)));
     return () => cancelAnimationFrame(raf);
   }, [dep]);
-  return cn("transition-transform duration-[140ms] motion-reduce:transition-none", popping ? "scale-[0.96]" : "scale-100");
+  return cn("transition-transform duration-fast motion-reduce:transition-none", popping ? "scale-[0.96]" : "scale-100");
 }
 
 /* ── Labels ──────────────────────────────────────────────────────────────── */
@@ -72,7 +72,8 @@ const VALIDITY_TONE: Record<TbValidity, BsimChipTone> = {
   ok: "ok",
   bad: "bad",
   neutral: "neutral",
-  checking: "checking",
+  // "Still checking" is a neutral chip whose dot pulses (TbValidityChip passes `pulse`).
+  checking: "neutral",
 };
 
 /**
@@ -106,7 +107,7 @@ export function TbValidityChip({
 
 const SYNC_TONE: Record<TbSyncState, BsimChipTone> = {
   synced: "ok",
-  syncing: "checking",
+  syncing: "neutral",
   queued: "warn",
   // The teambuilder cannot currently REACH these three: it flushes one team at
   // a time and reads the result, so it never sees the queue's own retry ladder
@@ -188,57 +189,110 @@ export function TbSpriteThumb({ name, size = 40, className }: { name?: string; s
   return <DkSprite src={speciesSprite(name)} alt={name} size={size} onError={handleSpriteError} className={className} />;
 }
 
+/* ── Type tag (slot rows, set panel, coverage table) ─────────────────────── */
+
+/** `#rrggbb` -> relative luminance, or null for a CSS-variable fallback. */
+function hexLuminance(hex: string): number | null {
+  const m = /^#([0-9a-f]{6})$/i.exec(hex);
+  if (!m) return null;
+  const [r, g, b] = [0, 2, 4].map((i) => {
+    const c = parseInt(m[1].slice(i, i + 2), 16) / 255;
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+/**
+ * The label colour that reads best on a type's solid fill: white or near-black,
+ * whichever contrasts more. Every type reaches 4.5:1 with one of the two (the
+ * dull hues, Dark / Ghost / Steel / Normal / Rock, included), which a fixed
+ * accent ink does not: it left Dark at 2.9:1.
+ */
+export function tbTypeInk(colour: string): string {
+  const l = hexLuminance(colour);
+  if (l === null) return "#ffffff";
+  const inkL = hexLuminance("#0b0d12") ?? 0;
+  const withWhite = 1.05 / (l + 0.05);
+  const withInk = (l + 0.05) / (inkL + 0.05);
+  return withWhite >= withInk ? "#ffffff" : "#0b0d12";
+}
+
+/**
+ * A type label: the type colour as a solid fill with a legible label. No dot (a
+ * dot means "live" in this design system) and no tint, so it reads the same on
+ * the resting and the selected (orange-tinted) slot row.
+ */
+export function TbTypeTag({ type, small = false, className }: { type: string; small?: boolean; className?: string }) {
+  const L = useBxLabels();
+  const colour = tyColor(type);
+  return (
+    <span
+      style={{ background: colour, color: tbTypeInk(colour) }}
+      className={cn(CAPTION, "cut-tag chamfer-4 inline-flex flex-none items-center whitespace-nowrap", small ? "px-1.5 py-[3px]" : "px-2 py-1", className)}
+    >
+      {L.type(type)}
+    </span>
+  );
+}
+
+export function TbTypeTagRow({ types, small = false }: { types: string[]; small?: boolean }) {
+  return (
+    <span className="inline-flex flex-wrap gap-1">
+      {types.map((ty) => (
+        <TbTypeTag key={ty} type={ty} small={small} />
+      ))}
+    </span>
+  );
+}
+
 /* ── Type chip (tera picker, filter chips) ───────────────────────────────── */
 
 export function TbTypeChip({
   type,
   label,
-  on = false,
+  selected,
   small = false,
   onClick,
-  ariaLabel,
+  "aria-label": ariaLabel,
   className,
 }: {
   type: string;
   label: string;
-  on?: boolean;
+  selected?: boolean;
   small?: boolean;
   onClick?: () => void;
-  ariaLabel?: string;
+  "aria-label"?: string;
   className?: string;
 }) {
-  const style = { ["--tyc" as string]: tyColor(type) } as React.CSSProperties;
-  const cls = cn(
-    "cut cut-edge-slant [--cut:3px] inline-flex items-center gap-[0.3125rem] whitespace-nowrap border border-solid font-mono font-semibold uppercase leading-none tracking-caps transition-[background,color,border-color] duration-[140ms]",
-    // A chip you can CLICK is a control, and a control is 32px tall whatever
-    // its label size: the tera picker and the picker's type filters were 24px
-    // targets, which is under every touch guideline there is. A static chip
-    // (a coverage table cell) keeps the dense height.
-    onClick ? "h-8 px-[0.625rem]" : small ? "h-6 px-[0.4375rem]" : "h-7 px-[0.5625rem]",
-    small ? "text-9" : "text-10",
-    on
-      ? "border-[var(--tyc)] [--cut-line:var(--tyc)] [background:var(--tyc)] text-accent-ink"
-      : "border-[color-mix(in_srgb,var(--tyc)_45%,transparent)] [--cut-line:color-mix(in_srgb,var(--tyc)_45%,transparent)] [background:color-mix(in_srgb,var(--tyc)_12%,transparent)] text-[var(--tyc)]",
-    onClick && "cursor-pointer hover:[background:color-mix(in_srgb,var(--tyc)_28%,transparent)]",
-    onClick && on && "hover:[background:var(--tyc)]",
-    onClick && BSIM_FOCUS_CUT,
-    className,
+  const isSel = selected ?? false;
+  const colour = tyColor(type);
+  // The type colour is game identity, not a tone: it re-points the accent
+  // family on a wrapper, so the chip's bar, label and fill follow it.
+  const scope = {
+    ["--accent" as string]: colour,
+    ["--accent-fg" as string]: colour,
+    ["--accent-tint" as string]: `color-mix(in srgb, ${colour} 14%, transparent)`,
+    ["--tyc" as string]: colour,
+  } as React.CSSProperties;
+  const text = ariaLabel ? (
+    <>
+      <span aria-hidden>{label}</span>
+      <span className="sr-only">{ariaLabel}</span>
+    </>
+  ) : (
+    label
   );
-  const dot = <i aria-hidden className={cn("h-1 w-1 flex-none", on ? "bg-current opacity-60" : "bg-[var(--tyc)]")} />;
   if (onClick) {
     return (
-      <button type="button" role="radio" aria-checked={on} aria-label={ariaLabel} onClick={onClick} style={style} className={cls}>
-        {dot}
-        {label}
-      </button>
+      <span style={scope} className="contents">
+        <Chip selected={isSel} size="sm" onClick={onClick} className={cn(!isSel && "text-[var(--tyc)]", className)}>
+          {text}
+        </Chip>
+      </span>
     );
   }
-  return (
-    <span style={style} className={cls}>
-      {dot}
-      {label}
-    </span>
-  );
+  // A static label (a coverage-table cell) is the solid type tag, not a control.
+  return <TbTypeTag type={type} small={small} className={className} />;
 }
 
 /* ── Meters and bars ─────────────────────────────────────────────────────── */
@@ -256,7 +310,7 @@ export function TbMeter({ value, max, className }: { value: number; max: number;
       className={cn("block h-[0.375rem] w-full overflow-hidden border border-solid border-line bg-base", className)}
     >
       <i
-        className={cn("block h-full transition-[width,background] duration-[140ms]", over ? "bg-bad" : pct === 100 ? "bg-ok" : "bg-accent")}
+        className={cn("block h-full transition-[width,background] duration-fast", over ? "bg-bad" : pct === 100 ? "bg-ok" : "bg-accent")}
         style={{ width: `${pct}%` }}
       />
     </span>
@@ -266,7 +320,7 @@ export function TbMeter({ value, max, className }: { value: number; max: number;
 /** A base-stat bar, coloured by band the way every dex does it. */
 export function TbStatBar({ value, max = 255, className }: { value: number; max?: number; className?: string }) {
   const pct = Math.max(2, Math.min(100, (value / max) * 100));
-  const tone = value >= 120 ? "bg-ok" : value >= 90 ? "bg-signal" : value >= 60 ? "bg-warn" : "bg-bad";
+  const tone = value >= 120 ? "bg-ok" : value >= 90 ? "bg-info" : value >= 60 ? "bg-warn" : "bg-bad";
   return (
     <span aria-hidden className={cn("block h-[0.375rem] w-full overflow-hidden border border-solid border-line bg-base", className)}>
       <i className={cn("block h-full", tone)} style={{ width: `${pct}%` }} />
@@ -283,51 +337,38 @@ export interface TbSegOption {
 }
 
 /**
- * A wrapping segmented control. `DkSeg` is a tab strip that never wraps; three
- * ability names of fourteen characters do not fit a 280px column, and a row
- * that scrolls sideways hides the option you did not pick.
+ * A one-of-N choice as a WRAPPING group of `Chip`s. Not a `Seg`: a `Seg` never
+ * wraps, so three long ability names overflowed the 280px column and scrolled
+ * sideways. The selected option is the filled chip (`aria-pressed` comes from
+ * `Chip`).
  */
 export function TbSegChoice({
   options,
   value,
   onChange,
-  ariaLabel,
+  "aria-label": ariaLabel,
   className,
 }: {
   options: TbSegOption[];
   value: string;
   onChange: (value: string) => void;
-  ariaLabel: string;
+  "aria-label": string;
   className?: string;
 }) {
   return (
-    <div role="radiogroup" aria-label={ariaLabel} className={cn("flex flex-wrap gap-[0.375rem]", className)}>
-      {options.map((o) => {
-        const on = o.value === value;
-        return (
-          <button
-            key={o.value}
-            type="button"
-            role="radio"
-            aria-checked={on}
-            onClick={() => onChange(o.value)}
-            className={cn(
-              "cut-tag cut-tag-edge [--cut-tag:7px] inline-flex h-8 min-w-0 max-w-full items-center gap-[0.4375rem] border border-solid px-[0.625rem] font-display text-12/none font-bold uppercase tracking-display transition-[background,border-color,color] duration-[140ms] focus-edge",
-              on
-                ? "border-accent [--cut-line:var(--accent)] bg-accent text-accent-ink"
-                : "border-line-2 [--cut-line:var(--line-2)] bg-base text-txt-muted hover:border-accent-line hover:[--cut-line:var(--accent-line)] hover:text-txt",
-              BSIM_FOCUS_CUT,
-            )}
-          >
-            <span className="truncate">{o.label}</span>
-            {o.sub && (
-              <small className={cn("font-mono text-9 font-semibold tracking-caps", on ? "opacity-80" : "text-txt-dim")}>
-                {o.sub}
-              </small>
-            )}
-          </button>
-        );
-      })}
+    <div role="group" aria-label={ariaLabel} className={cn("flex flex-wrap gap-1.5", className)}>
+      {options.map((o) => (
+        <Chip key={o.value} selected={o.value === value} size="sm" onClick={() => onChange(o.value)}>
+          {o.sub ? (
+            <>
+              <span className="truncate">{o.label}</span>
+              <small className="font-mono text-10 font-semibold tracking-caps opacity-70">{o.sub}</small>
+            </>
+          ) : (
+            o.label
+          )}
+        </Chip>
+      ))}
     </div>
   );
 }
@@ -403,7 +444,8 @@ export function TbMoveRow({
         onClick={onClick}
         aria-label={label}
         className={cn(
-          "cut-tag cut-tag-edge [--cut-tag:9px] [--cut-line:var(--line)] flex min-h-[3.375rem] w-full items-center gap-[0.5625rem] border border-dashed border-line bg-panel px-[0.625rem] py-2 text-left font-mono text-10/none font-semibold uppercase tracking-caps text-txt-dim transition-[border-color,color] duration-[140ms] hover:border-accent-line hover:[--cut-line:var(--accent-line)] hover:text-txt focus-edge",
+          CAPTION,
+          "cut-tag cut-tag-edge chamfer-8 [--cut-line:var(--line)] flex min-h-[3.375rem] w-full items-center gap-[0.5625rem] border border-dashed border-line bg-panel px-[0.625rem] py-2 text-left text-txt-dim transition-[border-color,color] duration-fast hover:border-accent-line hover:[--cut-line:var(--accent-line)] hover:text-txt focus-edge",
           BSIM_FOCUS_CUT,
         )}
       >
@@ -423,7 +465,7 @@ export function TbMoveRow({
         aria-label={`${label}: ${L.move(move.name)}`}
         style={{ ["--tyc" as string]: tyColor(move.type) } as React.CSSProperties}
         className={cn(
-          "cut-tag cut-tag-edge [--cut-tag:9px] [--cut-line:var(--line)] flex min-h-[3.375rem] w-full min-w-0 items-center gap-[0.5625rem] border border-solid border-line border-l-[3px] border-l-[var(--tyc)] bg-panel py-2 pl-[0.625rem] text-left transition-[background,border-color,transform] duration-[140ms] hover:border-[color-mix(in_srgb,var(--tyc)_55%,var(--line))] hover:[--cut-line:color-mix(in_srgb,var(--tyc)_55%,var(--line))] hover:bg-panel-2 focus-edge",
+          "cut-tag cut-tag-edge chamfer-8 [--cut-line:var(--line)] flex min-h-[3.375rem] w-full min-w-0 items-center gap-[0.5625rem] border border-solid border-line border-l-[3px] border-l-[var(--tyc)] bg-panel py-2 pl-[0.625rem] text-left transition-[background,border-color,transform] duration-fast hover:border-[color-mix(in_srgb,var(--tyc)_55%,var(--line))] hover:[--cut-line:color-mix(in_srgb,var(--tyc)_55%,var(--line))] hover:bg-panel-2 focus-edge",
           onClear ? "pr-10" : "pr-[0.625rem]",
           selected && "border-accent [--cut-line:var(--accent)]",
           BSIM_FOCUS_CUT,
@@ -435,17 +477,17 @@ export function TbMoveRow({
         <span className="grid min-w-0 flex-1 gap-[0.3125rem]">
           <span className="truncate font-display text-13 font-bold uppercase leading-[1.05] tracking-text text-txt">{L.move(move.name)}</span>
           <span className="flex flex-wrap items-center gap-[0.4375rem]">
-            <BxType type={move.type} small />
+            <TbTypeTag type={move.type} small />
             <BxCat cat={move.cat} />
             {illegal && illegalLabel && (
-              <b className="cut cut-edge-slant [--cut:3px] flex-none border border-solid border-[color-mix(in_srgb,var(--bad)_45%,transparent)] bg-bad-soft px-[0.3125rem] py-[3px] font-mono text-9/none font-bold uppercase tracking-caps text-bad">
+              <b className={cn(CAPTION, "cut cut-edge-slant slant-4 flex-none border border-solid border-[color-mix(in_srgb,var(--bad)_45%,transparent)] bg-bad-soft px-1 py-[3px] font-bold text-bad")}>
                 {illegalLabel}
               </b>
             )}
           </span>
         </span>
         {figures && (
-          <span className="grid flex-none justify-items-end gap-[3px] font-mono text-9/none font-semibold text-txt-dim">
+          <span className="grid flex-none justify-items-end gap-[3px] font-mono text-10/none font-semibold text-txt-dim">
             <span>{figures.power}</span>
             <span>{figures.accuracy}</span>
             <span>{figures.pp}</span>
@@ -458,7 +500,7 @@ export function TbMoveRow({
           onClick={onClear}
           aria-label={clearLabel}
           className={cn(
-            "absolute right-1 top-1/2 grid h-8 w-8 -translate-y-1/2 place-items-center border-0 bg-transparent text-txt-dim transition-colors duration-[140ms] hover:text-bad",
+            "absolute right-1 top-1/2 grid size-control-sm -translate-y-1/2 place-items-center border-0 bg-transparent text-txt-dim transition-colors duration-fast hover:text-bad",
             BSIM_FOCUS,
           )}
         >
@@ -492,7 +534,7 @@ export function TbSlotRow({
   selected = false,
   onSelect,
   addLabel,
-  ariaLabel,
+  "aria-label": ariaLabel,
   flag,
   className,
 }: {
@@ -501,14 +543,14 @@ export function TbSlotRow({
   selected?: boolean;
   onSelect: () => void;
   addLabel: string;
-  ariaLabel: string;
+  "aria-label": string;
   /** A problem marker (validity) drawn on the row's left edge. */
   flag?: boolean;
   className?: string;
 }) {
   const L = useBxLabels();
   const shape = cn(
-    "cut-tag cut-tag-edge [--cut-tag:9px] relative flex w-full min-w-0 items-center gap-[0.625rem] border border-solid px-[0.625rem] py-2 text-left transition-[border-color,background] duration-[140ms]",
+    "cut-tag cut-tag-edge chamfer-8 relative flex w-full min-w-0 items-center gap-[0.625rem] border border-solid px-[0.625rem] py-2 text-left transition-[border-color,background] duration-fast",
     selected
       ? "border-accent [--cut-line:var(--accent)] bg-accent-soft"
       : "border-line [--cut-line:var(--line)] bg-panel hover:border-accent-line hover:[--cut-line:var(--accent-line)] hover:bg-panel-2",
@@ -523,7 +565,7 @@ export function TbSlotRow({
           <DkSprite src={speciesSprite(mon.name)} alt="" size={40} onError={handleSpriteError} />
           <span className="grid min-w-0 flex-1 gap-[3px]">
             <b className="truncate font-display text-13/none font-bold uppercase tracking-text text-txt">{mon.name}</b>
-            <BxTypeRow types={mon.types} small />
+            <TbTypeTagRow types={mon.types} small />
             {mon.item && <small className="truncate font-mono text-10 leading-[1.2] text-txt-dim">{L.item(mon.item)}</small>}
           </span>
         </button>
@@ -535,7 +577,8 @@ export function TbSlotRow({
           aria-label={ariaLabel}
           className={cn(
             shape,
-            "min-h-[3.625rem] justify-center border-dashed font-mono text-10/none font-semibold uppercase tracking-caps",
+            CAPTION,
+            "min-h-[3.625rem] justify-center border-dashed",
             selected ? "text-txt" : "text-txt-dim hover:text-txt",
           )}
         >
@@ -554,7 +597,7 @@ export function TbSlotChip({
   name,
   selected = false,
   onSelect,
-  ariaLabel,
+  "aria-label": ariaLabel,
   flag,
   compact = false,
 }: {
@@ -562,7 +605,7 @@ export function TbSlotChip({
   name?: string;
   selected?: boolean;
   onSelect: () => void;
-  ariaLabel: string;
+  "aria-label": string;
   flag?: boolean;
   compact?: boolean;
 }) {
@@ -573,7 +616,7 @@ export function TbSlotChip({
       aria-pressed={selected}
       aria-label={ariaLabel}
       className={cn(
-        "cut-tag cut-tag-edge [--cut-tag:7px] relative grid min-w-0 place-items-center gap-[2px] border border-solid px-1 transition-[border-color,background] duration-[140ms] focus-edge",
+        "cut-tag cut-tag-edge chamfer-8 relative grid min-w-0 place-items-center gap-[2px] border border-solid px-1 transition-[border-color,background] duration-fast focus-edge",
         compact ? "h-[3.375rem]" : "h-[4rem]",
         name ? "" : "border-dashed",
         selected
@@ -583,14 +626,14 @@ export function TbSlotChip({
       )}
     >
       {flag && <i aria-hidden className="absolute left-1 top-1 h-[0.375rem] w-[0.375rem] bg-bad" />}
-      <b className="absolute right-[0.3125rem] top-[3px] font-mono text-9/none font-extrabold text-txt-dim">{order}</b>
+      <b className="absolute right-[0.3125rem] top-[3px] font-mono text-10/none font-extrabold text-txt-dim">{order}</b>
       {name ? (
         <DkSprite src={speciesSprite(name)} alt="" size={compact ? 32 : 36} onError={handleSpriteError} />
       ) : (
         <Icon name="plus" size={16} className="text-txt-dim" />
       )}
       {!compact && (
-        <span className="w-full truncate text-center font-mono text-9/none font-semibold uppercase tracking-display text-txt-muted">
+        <span className={cn(CAPTION, "w-full truncate text-center text-txt-muted")}>
           {name ?? "—"}
         </span>
       )}
@@ -631,8 +674,8 @@ export function TbIconAction({
       aria-label={label}
       title={label}
       className={cn(
-        "cut-tag cut-tag-edge [--cut-tag:6px] [--cut-line:var(--line)] grid flex-none place-items-center border border-solid border-line bg-base text-txt-muted transition-[color,border-color,background] duration-[140ms] disabled:cursor-not-allowed disabled:opacity-35 focus-edge",
-        size === "md" ? "h-10 w-10" : "h-8 w-8",
+        "cut-tag cut-tag-edge chamfer-8 [--cut-line:var(--line)] grid flex-none place-items-center border border-solid border-line bg-base text-txt-muted transition-[color,border-color,background] duration-fast disabled:cursor-not-allowed disabled:opacity-disabled focus-edge",
+        size === "md" ? "size-control-md" : "size-control-sm",
         danger
           ? "hover:border-bad hover:[--cut-line:var(--bad)] hover:bg-bad-soft hover:text-bad"
           : "hover:border-accent-line hover:[--cut-line:var(--accent-line)] hover:bg-panel-2 hover:text-txt",
@@ -701,7 +744,7 @@ export function TbSpBar({
   base,
   format,
   onChange,
-  ariaLabel,
+  "aria-label": ariaLabel,
   valueText,
   bumpHint,
 }: {
@@ -715,7 +758,7 @@ export function TbSpBar({
   base: number;
   format: string;
   onChange: (nextSp: number) => void;
-  ariaLabel: string;
+  "aria-label": string;
   /** Spoken value for the current allocation. */
   valueText: (sp: number) => string;
   /** Spoken gloss for how many bumps this stat has. Omitted when it has none. */
@@ -816,13 +859,13 @@ export function TbSpBar({
         // border cannot survive a clip-path — it slices the vertical edges off
         // and leaves the diagonals unstroked — so the stroke is geometry: this
         // element is the line colour, the child insets over it as the track.
-        "cut relative flex h-[1.625rem] w-full cursor-pointer touch-none select-none bg-line [--cut:8px]",
+        "cut relative flex h-[1.625rem] w-full cursor-pointer touch-none select-none bg-line slant-8",
         BSIM_FOCUS_CUT,
-        "transition-[background] duration-[140ms] hover:bg-line-2",
+        "transition-[background] duration-fast hover:bg-line-2",
         dragging && "bg-accent-line",
       )}
     >
-      <div className="cut absolute inset-[1px_2px] flex gap-[2px] overflow-hidden bg-base px-[2px] [--cut:7px]">
+      <div className="cut absolute inset-[1px_2px] flex gap-[2px] overflow-hidden bg-base px-[2px] slant-8">
         {segments.map((seg, i) => (
           <span
             key={i}
@@ -830,7 +873,7 @@ export function TbSpBar({
             className={cn(
               // Each point is a slanted sliver, parallel to the bar's own
               // edges: the house shape and the Champions read in one move.
-              "relative min-w-0 flex-1 -skew-x-[17deg] transition-[background,box-shadow,opacity] duration-[120ms]",
+              "relative min-w-0 flex-1 -skew-x-[17deg] transition-[background,box-shadow,opacity] duration-fast",
 
               /* TAKEN vs NOT TAKEN is the whole vocabulary, so it gets the
                * whole contrast: a lit gradient against an outlined socket.

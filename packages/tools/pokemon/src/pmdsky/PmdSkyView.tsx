@@ -4,6 +4,8 @@ import * as React from "react"
 import { encodePmdSkyUrl } from "./_lib/pmdSkyUrlSerializer"
 import {
   Button,
+  CAPTION,
+  CAPTION_11,
   Select,
   Field,
   Seg,
@@ -16,6 +18,7 @@ import {
   ToolHeaderButton,
   ToolActions,
 } from "@boffmedia/ui"
+import { cn } from "@boffmedia/ui/cn"
 import { useToolActionLabels } from "../tool-action-labels"
 import { saveFile } from "@boffmedia/tool-kit"
 
@@ -174,7 +177,7 @@ export function PmdSkyView({ onCopyShareLink, onHydrateFromUrl }: PmdSkyViewProp
                 options={questOptions}
                 value={String(form.questType)}
                 columns={4}
-                ariaLabel={tApp("secType")}
+                aria-label={tApp("secType")}
                 onChange={(v) => setQuestType(v as string)}
               />
               {subActive && (
@@ -196,7 +199,7 @@ export function PmdSkyView({ onCopyShareLink, onHydrateFromUrl }: PmdSkyViewProp
               aside={
                 <span className="inline-flex items-center gap-[0.5625rem]">
                   <WmStars n={difficulty} />
-                  <span className="font-mono text-10 font-semibold uppercase leading-none tracking-caps text-txt-muted">{diffLabel}</span>
+                  <span className={cn(CAPTION, "text-txt-muted")}>{diffLabel}</span>
                 </span>
               }
             >
@@ -205,7 +208,7 @@ export function PmdSkyView({ onCopyShareLink, onHydrateFromUrl }: PmdSkyViewProp
                   <WmCombo
                     value={dungeonLabel(form.dungeon)}
                     placeholder={tApp("searchDungeon")}
-                    ariaLabel={t("DUNGEON")}
+                    aria-label={t("DUNGEON")}
                     getItems={(q) => dungeons.filter((d) => !q || d.label.toLowerCase().includes(q))}
                     itemKey={(it) => it.value}
                     onPick={(it) => setDungeon(it.value)}
@@ -286,16 +289,16 @@ export function PmdSkyView({ onCopyShareLink, onHydrateFromUrl }: PmdSkyViewProp
               </div>
             </WmSection>
 
-            <Disclosure title={tApp("advanced")} icon="settings" sub={tApp("advancedSub")}>
+            <Disclosure title={tApp("advanced")} icon="settings" description={tApp("advancedSub")}>
               <div className="flex items-center gap-4 py-1">
                 <div className="min-w-0 flex-1">
                   <div className="font-body text-13 font-semibold leading-[1.2] text-txt">{tApp("euTitle")}</div>
                   <div className="mt-[3px] font-body text-12 leading-[1.45] text-txt-dim">{tApp("euSub")}</div>
                 </div>
                 <Toggle
-                  on={form.europeanVersion}
+                  checked={form.europeanVersion}
                   onChange={(v) => setEuropean(v)}
-                  ariaLabel={tApp("euTitle")}
+                  aria-label={tApp("euTitle")}
                 />
               </div>
             </Disclosure>
@@ -319,7 +322,7 @@ export function PmdSkyView({ onCopyShareLink, onHydrateFromUrl }: PmdSkyViewProp
               />
 
               <div className="border border-solid border-line bg-panel">
-                <div className="flex items-center gap-2 border-b border-solid border-line px-[0.875rem] py-[0.6875rem] font-mono text-10 font-semibold uppercase leading-none tracking-caps-wide text-txt-muted">
+                <div className={cn(CAPTION, "flex items-center gap-2 border-b border-solid border-line px-[0.875rem] py-[0.6875rem] text-txt-muted")}>
                   <Icon name="list" size={13} />
                   {tApp("summaryHead")}
                 </div>
@@ -329,7 +332,7 @@ export function PmdSkyView({ onCopyShareLink, onHydrateFromUrl }: PmdSkyViewProp
                       key={i}
                       className="flex items-baseline justify-between gap-3 border-b border-solid border-[color-mix(in_srgb,var(--line)_55%,transparent)] py-[0.4375rem] last:border-b-0"
                     >
-                      <dt className="flex-none font-mono text-11 font-medium uppercase leading-[1.2] tracking-display text-txt-dim">{r.k}</dt>
+                      <dt className={cn(CAPTION_11, "flex-none font-medium leading-[1.2] text-txt-dim")}>{r.k}</dt>
                       <dd className="m-0 min-w-0 text-right font-body text-13 font-semibold leading-[1.3] text-txt">{r.v}</dd>
                     </div>
                   ))}
@@ -337,8 +340,8 @@ export function PmdSkyView({ onCopyShareLink, onHydrateFromUrl }: PmdSkyViewProp
               </div>
 
               {hasError && (
-                <Banner tone="error" title={tApp("errorTitle")}>
-                  {issues.find((i) => i.tone === "error")?.msg}
+                <Banner tone="bad" title={tApp("errorTitle")}>
+                  {issues.find((i) => i.tone === "bad")?.msg}
                 </Banner>
               )}
 

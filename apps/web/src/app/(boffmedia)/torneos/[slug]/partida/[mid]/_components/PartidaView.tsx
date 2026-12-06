@@ -5,7 +5,8 @@ import { useVisiblePoll } from "@/hooks/useVisiblePoll"
 import Link from "next/link"
 import { use } from "react"
 import { useTranslations } from "next-intl"
-import { Button, Empty, ErrorState, Spinner } from "@boffmedia/ui"
+import { Button, CAPTION_11, Empty, ErrorState, LoadingState } from "@boffmedia/ui"
+import { cn } from "@/lib/utils"
 import {
   TmRoundHeader,
   TmOpponentCard,
@@ -95,8 +96,8 @@ export function PartidaView({
 
   if (loading) {
     return (
-      <div className="wrap grid place-items-center py-24">
-        <Spinner />
+      <div className="wrap py-24">
+        <LoadingState size="page" />
       </div>
     )
   }
@@ -134,7 +135,7 @@ export function PartidaView({
       <div className="mb-4">
         <Link
           href={`/torneos/${slug}`}
-          className="font-mono text-11 uppercase tracking-caps text-txt-dim transition-colors hover:text-accent-bright"
+          className={cn(CAPTION_11, "inline-flex min-h-6 items-center text-txt-dim transition-colors hover:text-accent-bright focus-ring")}
         >
           ← {detail.tournamentName}
         </Link>

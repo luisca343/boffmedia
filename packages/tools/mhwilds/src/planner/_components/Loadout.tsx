@@ -1,7 +1,8 @@
 "use client"
 
 import { useToolT } from "../../i18n"
-import { Button } from "@boffmedia/ui"
+import { Button, CAPTION } from "@boffmedia/ui"
+import { cn } from "@boffmedia/ui/cn"
 import { BuildData, EquipmentType, Weapon } from "../../types"
 import { MhSlot, MhDecoSocket, MhRing } from "../../ui/mh-kit"
 import { getArmorImagePath, getCharmImagePath, getDecorationImagePath, getDecorationSlotImagePath, getWeaponTypeIcon } from "./equipment-utils"
@@ -37,11 +38,11 @@ export function Loadout({
         <div className="flex gap-4 ml-auto">
           <div className="text-right">
             <b className="block font-display text-20 leading-none italic font-extrabold text-[#ff7a5c]">{attack}</b>
-            <span className="font-mono text-10 leading-none uppercase tracking-display text-txt-dim">{t("attack")}</span>
+            <span className={cn(CAPTION, "text-txt-dim")}>{t("attack")}</span>
           </div>
           <div className="text-right">
             <b className="block font-display text-20 leading-none italic font-extrabold text-[var(--info)]">{defense}</b>
-            <span className="font-mono text-10 leading-none uppercase tracking-display text-txt-dim">{t("defense")}</span>
+            <span className={cn(CAPTION, "text-txt-dim")}>{t("defense")}</span>
           </div>
         </div>
       </div>
@@ -71,11 +72,11 @@ export function Loadout({
                 name={item ? item.name : t("build_planner.no_equipment", { name: t(s.labelKey) })}
                 rarity={item?.rarity}
                 filled={!!item}
-                active={false}
+                current={false}
                 onOpen={() => onOpenEquip(s.key)}
               />
               {s.key === "secondaryWeapon" && (build.weapon || build.secondaryWeapon) && (
-                <Button size="sm" variant="ghost" icon="swap" onClick={onSwap} className="shrink-0">
+                <Button voice="quiet" size="sm" variant="ghost" icon="swap" onClick={onSwap} className="shrink-0">
                   {t("build_planner.swap")}
                 </Button>
               )}

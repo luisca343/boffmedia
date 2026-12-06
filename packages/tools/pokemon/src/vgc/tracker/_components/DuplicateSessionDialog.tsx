@@ -2,7 +2,7 @@
 
 import { useState } from "react"
 import { useVgcT } from "../../i18n";
-import { Modal, Field, Input, Button } from "@boffmedia/ui"
+import { Badge, Modal, Field, Input, Button } from "@boffmedia/ui"
 import { TrSub } from "./ui/tr-ui"
 import type { Session } from "../../tracker-core/types"
 
@@ -48,7 +48,7 @@ export function DuplicateSessionDialog({ source, onConfirm, onClose }: Props) {
         <div className="grid gap-2 border border-solid border-line bg-base px-3 py-[0.625rem]">
           <TrSub className="mb-0">{t("duplicate.inherits")}</TrSub>
           <div className="flex flex-wrap items-center gap-2 font-mono text-11 text-txt-muted">
-            <span className="border border-solid border-line-2 px-[0.375rem] py-px">{source.format}</span>
+            <Badge>{source.format}</Badge>
             <span>{source.regulationId}</span>
             {source.tournamentName && <span className="text-warn">{source.tournamentName}</span>}
           </div>

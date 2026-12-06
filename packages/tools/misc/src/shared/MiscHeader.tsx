@@ -28,7 +28,7 @@ export function MiscHeader({
     <div
       className={cn("mx-[calc(-1*var(--pad-x,0px))] mb-5 mt-[calc(-1*var(--pad-y,0px))]", className)}
     >
-      <ToolHeader density="bar" sticky={false} title={title} sub={sub} meta={meta} actions={actions} />
+      <ToolHeader density="bar" sticky={false} title={title} description={sub} meta={meta} actions={actions} />
     </div>
   )
 }

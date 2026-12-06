@@ -1,5 +1,6 @@
 import * as React from "react"
-import { Avatar, Badge, cn } from "../index"
+import { Avatar, Badge } from "../primitives"
+import { cn } from "../cn"
 import { type Translate } from "../i18n"
 import { useGiveawaysT } from "./i18n"
 import { SrtDrawHead, SrtDrawControls } from "./SrtDrawChrome"
@@ -42,14 +43,14 @@ export function SrtSpotlightCard({
       <Avatar className="h-[1.75rem] w-[1.75rem] flex-none text-10">{initials(name)}</Avatar>
       <span
         className={cn(
-          "min-w-0 truncate font-mono text-xs font-medium",
+          "min-w-0 truncate font-mono text-12 leading-4 font-medium",
           state === "idle" ? "text-txt-muted" : "text-txt",
         )}
       >
         {name}
       </span>
       {state === "winner" && landedLabel && (
-        <Badge tone="new" className="ml-auto flex-none">
+        <Badge tone="accent" className="ml-auto flex-none">
           {landedLabel}
         </Badge>
       )}
@@ -186,7 +187,7 @@ function SpotlightRun({
           })}
 
           {hidden > 0 && (
-            <div className="flex items-center justify-center border border-line-2 bg-panel-2 p-3 font-mono text-xs font-medium text-txt-dim">
+            <div className="flex items-center justify-center border border-line-2 bg-panel-2 p-3 font-mono text-12 leading-4 font-medium text-txt-dim">
               {t("othersN", { n: hidden })}
             </div>
           )}

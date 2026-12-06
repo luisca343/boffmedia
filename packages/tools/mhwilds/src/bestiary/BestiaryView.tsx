@@ -3,7 +3,7 @@
 import * as React from "react";
 import { useLocale, useToolT } from "../i18n";
 import { cn } from "@boffmedia/ui/cn";
-import { Icon, Empty, Spinner, ToolFilterRow, type IconName } from "@boffmedia/ui";
+import { Icon, Empty, Chip, DkTable, LoadingState, Select, StatChip, ToolFilterRow, type DkColumn, type IconName, CAPTION, CAPTION_11 } from "@boffmedia/ui";
 import {
   MhApp,
   MhBar,
@@ -17,6 +17,8 @@ import {
 } from "../ui/mh-kit";
 import {
   MH_ELEMENT_KEYS,
+  MH_HUE_SCOPE,
+  MH_INK_TEXT,
   attributeDefinition,
   elementColor,
   elementIcon,
@@ -231,21 +233,9 @@ export function BestiaryView() {
 
       <MhBody>
         {loading ? (
-          <div className="grid place-items-center py-24">
-            <Spinner size={30} className="text-[var(--mh)]" />
-          </div>
+          <LoadingState size="panel" title={tAttr("states.loading")} />
         ) : error ? (
-          <div className="py-16">
-            <MhLoadError title={t("errorTitle")} detail={error}>
-              <button
-                type="button"
-                onClick={refresh}
-                className="border border-[var(--mh-bright)] bg-transparent px-4 py-2 font-mono text-xs font-semibold uppercase tracking-caps text-[var(--mh-bright)] transition-colors hover:bg-[var(--mh-soft)]"
-              >
-                {t("retry")}
-              </button>
-            </MhLoadError>
-          </div>
+          <MhLoadError title={t("errorTitle")} detail={error} onRetry={refresh} />
         ) : (
           // Master/detail: the roster is a sticky, self-scrolling column and the
           // detail rides the page scroll — MhApp does not bound their height.
@@ -269,12 +259,14 @@ export function BestiaryView() {
                     {(["grid", "list"] as View[]).map((v) => (
                       <button
                         key={v}
+                        type="button"
                         onClick={() => setView(v)}
                         aria-label={v}
+                        aria-pressed={view === v}
                         className={cn(
-                          "w-[2.125rem] h-[1.875rem] grid place-items-center transition-colors",
+                          "size-control-sm grid place-items-center transition-colors duration-fast focus-inset",
                           view === v
-                            ? "bg-[var(--mh-soft)] text-[var(--mh-bright)]"
+                            ? cn("bg-[var(--mh-soft)]", MH_INK_TEXT)
                             : "text-txt-dim hover:text-txt",
                         )}
                       >
@@ -283,14 +275,19 @@ export function BestiaryView() {
                     ))}
                   </div>
                 </div>
-                <select
-                  value={sort}
-                  onChange={(e) => setSort(e.target.value as Sort)}
-                  className="appearance-none bg-panel border border-solid border-line text-txt cursor-pointer font-mono text-12 p-[8px_10px] focus:outline-none focus:border-[var(--mh)]"
-                >
-                  <option value="name">{t("sortName")}</option>
-                  <option value="health">{t("sortHealth")}</option>
-                </select>
+                <span className={MH_HUE_SCOPE}>
+                  <Select
+                    size="sm"
+                    label={tAttr("build_planner.sort")}
+                    labelPosition="inside"
+                    value={sort}
+                    onChange={(v) => setSort(v as Sort)}
+                    options={[
+                      { value: "name", label: t("sortName") },
+                      { value: "health", label: t("sortHealth") },
+                    ]}
+                  />
+                </span>
 
                 {/* kind + species + element filters */}
                 <div className="flex flex-col gap-1.5">
@@ -304,7 +301,7 @@ export function BestiaryView() {
                       <MhTypeChip
                         key={String(o.v)}
                         label={o.label}
-                        on={kind === o.v}
+                        selected={kind === o.v}
                         onClick={() => setKind(o.v)}
                       />
                     ))}
@@ -317,31 +314,29 @@ export function BestiaryView() {
                     <ToolFilterRow label={t("filterWeakness")} className="gap-1">
                       <MhTypeChip
                         label={t("all")}
-                        on={element === null}
+                        selected={element === null}
                         onClick={() => setElement(null)}
                       />
                       {elementList.map((el) => (
-                        <button
+                        <span
                           key={el}
-                          onClick={() => setElement(element === el ? null : el)}
-                          className={cn(
-                            "inline-flex items-center gap-1.5 p-[5px_8px] bg-panel border border-solid font-mono text-11 leading-none capitalize transition-colors",
-                            element === el
-                              ? "text-txt border-line-2"
-                              : "text-txt-muted border-line hover:text-txt",
-                          )}
+                          className="contents"
                           style={
-                            element === el
-                              ? {
-                                  borderColor: elementColor(el),
-                                  background: `color-mix(in srgb, ${elementColor(el)} 14%, transparent)`,
-                                }
-                              : undefined
+                            {
+                              "--accent": elementColor(el),
+                              "--accent-fg": `color-mix(in srgb, ${elementColor(el)} 55%, var(--text))`,
+                            } as React.CSSProperties
                           }
                         >
-                          <MhAttributeIcon type={el} size={13} />
-                          {localizedAttributeLabel(el, tAttr)}
-                        </button>
+                          <Chip
+                            selected={element === el}
+                            onClick={() => setElement(element === el ? null : el)}
+                            className="normal-case"
+                          >
+                            <MhAttributeIcon type={el} size={13} />
+                            {localizedAttributeLabel(el, tAttr)}
+                          </Chip>
+                        </span>
                       ))}
                     </ToolFilterRow>
                   </div>
@@ -349,7 +344,7 @@ export function BestiaryView() {
               </div>
 
               <div className="flex-1 min-h-0 overflow-y-auto p-[12px_13px_40px] bm-scroll">
-                <div className="font-mono text-10 uppercase tracking-caps text-txt-dim mb-2.5">
+                <div className={cn(CAPTION, "text-txt-dim mb-2.5")}>
                   {t("results", { count: filtered.length })}
                 </div>
                 {filtered.length === 0 ? (
@@ -509,7 +504,7 @@ function MonsterDetail({ m }: { m: MhMonster }) {
       <div className="grid gap-4 2xl:grid-cols-[minmax(0,1fr)_minmax(20rem,24rem)] 2xl:items-start">
       {/* overview stats */}
       <MhPanel title={t("overview")} icon="target">
-        <div className="flex flex-col">
+        <div className="flex flex-col gap-1.5">
           {m.baseHealth != null && (
             <StatRow k={t("baseHealth")} v={m.baseHealth.toLocaleString()} />
           )}
@@ -524,7 +519,7 @@ function MonsterDetail({ m }: { m: MhMonster }) {
           )}
           {m.elements && m.elements.length > 0 && (
             <div className="grid grid-cols-[auto_1fr] items-baseline gap-3 py-2">
-              <span className="font-mono text-11 uppercase tracking-display text-txt-dim">
+              <span className={cn(CAPTION_11, "text-txt-dim")}>
                 {t("elements")}
               </span>
               <span className="flex flex-wrap gap-1.5 justify-end">
@@ -619,7 +614,7 @@ function MonsterDetail({ m }: { m: MhMonster }) {
       >
         {drops.length > 0 ? (
           <div className="grid gap-2">
-            <div className="grid grid-cols-[minmax(0,1fr)_minmax(8rem,0.75fr)] gap-3 px-2.5 font-mono text-10 uppercase tracking-caps text-txt-dim">
+            <div className={cn(CAPTION, "grid grid-cols-[minmax(0,1fr)_minmax(8rem,0.75fr)] gap-3 px-2.5 text-txt-dim")}>
               <span>{t("dropSource")}</span>
               <span className="text-right">{t("dropChance")}</span>
             </div>
@@ -646,7 +641,7 @@ function MonsterDetail({ m }: { m: MhMonster }) {
                         {drop.name}
                       </span>
                       <span
-                        className="mt-0.5 block font-mono text-9 uppercase tracking-display"
+                        className={cn(CAPTION, "mt-0.5 block")}
                         style={{ color: rarVar(drop.rarity) }}
                       >
                         {t("rarity")} {drop.rarity}
@@ -667,7 +662,7 @@ function MonsterDetail({ m }: { m: MhMonster }) {
                         className="grid grid-cols-[minmax(7rem,1fr)_auto_minmax(7rem,0.7fr)] items-center gap-3 px-2.5 py-2.5"
                       >
                         <span className="min-w-0">
-                          <span className="block truncate font-mono text-11 uppercase tracking-display text-txt-muted">
+                          <span className={cn(CAPTION_11, "block truncate text-txt-muted")}>
                             {condition.rank ? `${condition.rank} · ` : ""}
                             {dropKindLabel(condition.kind, t)}
                           </span>
@@ -782,7 +777,7 @@ function BreakActionTags({
       {actions.map((action) => (
         <span
           key={action}
-          className="border border-[var(--mh-line)] bg-[var(--mh-soft)] px-1.5 py-0.5 text-[var(--mh-bright)]"
+          className="border border-[var(--mh-line)] bg-[var(--mh-soft)] px-1.5 py-0.5 text-[var(--mh-bright)] [[data-theme=light]_&]:text-[var(--mh-ink)]"
         >
           {t(BREAK_ACTION_KEYS[action])}
         </span>
@@ -818,7 +813,7 @@ function AnatomyPanel({
       title={t("anatomy")}
       icon="crosshair"
       aside={
-        <span className="font-mono text-10 uppercase text-txt-dim">
+        <span className={cn(CAPTION, "text-txt-dim")}>
           {t("gameSource")}
         </span>
       }
@@ -829,7 +824,7 @@ function AnatomyPanel({
           <div className="relative h-full w-full overflow-hidden">
             <svg
               aria-hidden="true"
-              className="pointer-events-none absolute inset-0 z-[1] h-full w-full overflow-visible"
+              className="pointer-events-none absolute inset-0 z-local-1 h-full w-full overflow-visible"
               viewBox="0 0 100 100"
               preserveAspectRatio="none"
             >
@@ -881,10 +876,10 @@ function AnatomyPanel({
                   aria-pressed={active}
                   onClick={() => onSelectPart(slot.partType)}
                   className={cn(
-                    "absolute grid h-7 w-7 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border-2 font-mono text-9 font-bold shadow-[0_0_0_2px_rgba(8,12,16,0.7)] transition-all",
+                    "absolute grid h-7 w-7 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border-2 font-mono text-10 font-bold shadow-[0_0_0_2px_rgba(8,12,16,0.7)] transition-all duration-fast focus-ring",
                     active
-                      ? "z-10 scale-110 border-[var(--mh-bright)] bg-[var(--mh-bright)] text-base-deep shadow-[0_0_0_3px_rgba(8,12,16,0.75),0_0_18px_var(--mh-bright)]"
-                      : "border-[var(--mh)] bg-panel/95 text-[var(--mh-bright)] hover:scale-110 hover:border-[var(--mh-bright)]",
+                      ? "z-local-2 scale-110 border-[var(--mh-bright)] bg-[var(--mh-bright)] text-base-deep shadow-[0_0_0_3px_rgba(8,12,16,0.75),0_0_18px_var(--mh-bright)]"
+                      : "border-[var(--mh)] bg-panel/95 text-[var(--mh-bright)] [[data-theme=light]_&]:text-[var(--mh-ink)] hover:scale-110 hover:border-[var(--mh-bright)]",
                   )}
                   style={{
                     left: `${callout.target.x}%`,
@@ -900,7 +895,7 @@ function AnatomyPanel({
         <div className="min-w-0">
           <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
             <MhLabel className="mb-0">{t("reportParts")}</MhLabel>
-            <span className="font-mono text-10 uppercase tracking-display text-txt-dim">
+            <span className={cn(CAPTION, "text-txt-dim")}>
               {t("anatomyHint")}
             </span>
           </div>
@@ -920,7 +915,7 @@ function AnatomyPanel({
                     aria-pressed={active}
                     onClick={() => onSelectPart(slot.partType)}
                     className={cn(
-                      "flex items-center gap-2 border border-solid px-2.5 py-2 text-left transition-colors",
+                      "flex items-center gap-2 border border-solid px-2.5 py-2 text-left transition-colors duration-fast focus-edge",
                       active
                         ? "border-[var(--mh-bright)] bg-[var(--mh-soft)]"
                         : "border-line bg-base-2 hover:border-[var(--mh)]",
@@ -928,10 +923,10 @@ function AnatomyPanel({
                   >
                     <span
                       className={cn(
-                        "grid h-5 w-5 flex-none place-items-center rounded-full border border-solid font-mono text-9",
+                        "grid h-5 w-5 flex-none place-items-center rounded-full border border-solid font-mono text-10",
                         active
                           ? "border-[var(--mh-bright)] bg-[var(--mh-bright)] text-base-deep"
-                          : "border-[var(--mh-bright)] text-[var(--mh-bright)]",
+                          : "border-[var(--mh-bright)] text-[var(--mh-bright)] [[data-theme=light]_&]:text-[var(--mh-ink)]",
                       )}
                     >
                       {String(slotIndex + 1).padStart(2, "0")}
@@ -950,7 +945,7 @@ function AnatomyPanel({
                           breakName && <span>{breakName}</span>
                         )}
                         {breakSummary.count != null && (
-                          <span className="text-[var(--mh-bright)]">
+                          <span className="text-[var(--mh-bright)] [[data-theme=light]_&]:text-[var(--mh-ink)]">
                             {t(
                               breakSummary.countKind === "parts"
                                 ? "partCount"
@@ -966,7 +961,7 @@ function AnatomyPanel({
                       size={13}
                       className={cn(
                         "flex-none text-txt-dim transition-colors",
-                        active && "text-[var(--mh-bright)]",
+                        active && "text-[var(--mh-bright)] [[data-theme=light]_&]:text-[var(--mh-ink)]",
                       )}
                     />
                   </button>
@@ -1064,7 +1059,7 @@ function DamageCell({
   return (
     <td
       className={cn(
-        "min-w-[3.35rem] border-l border-solid border-line px-1.5 py-2.5 text-center align-middle font-mono text-11 font-bold",
+        "min-w-[3.35rem] border-l border-solid border-line text-center align-middle",
         active &&
           "shadow-[inset_0_2px_0_var(--mh-bright),inset_0_-2px_0_var(--mh-bright)]",
       )}
@@ -1079,10 +1074,13 @@ function DamageCell({
       }
     >
       {safe == null ? (
-        "—"
+        <span className="font-mono text-11 font-bold">—</span>
       ) : (
         <>
-          <span className="block" style={{ color }}>
+          <span
+            className={cn("block font-mono text-11 font-bold", color === "var(--mh-bright)" && MH_INK_TEXT)}
+            style={color === "var(--mh-bright)" ? undefined : { color }}
+          >
             {safe}
           </span>
           <span className="mx-auto mt-1.5 block h-[0.1875rem] max-w-[2.5rem] overflow-hidden bg-base-deep">
@@ -1123,86 +1121,62 @@ function PartDamagePanel({
     (part) => displayableBreakRecords(part).length > 0 || part.breakHitzone,
   );
 
+  const hitzoneColumns: DkColumn[] = [
+    { key: "part", label: t("part"), w: "13rem", className: "left-0 z-local-3" },
+    { key: "health", label: t("partHealth"), w: "4.5rem", align: "right" },
+    ...HITZONE_COLUMNS.map((column, index): DkColumn => ({
+      key: String(column.key),
+      align: "center",
+      className: cn(
+        (index === 0 || index === 3) && "border-l border-solid border-line",
+        column.group === "physical" && MH_INK_TEXT,
+      ),
+      label: (
+        <span
+          className="inline-flex items-center gap-1"
+          style={column.group === "element" ? { color: column.color } : undefined}
+        >
+          {column.group === "element" ? (
+            <MhAttributeIcon type={String(column.key)} size={12} className="!h-3 !w-3" />
+          ) : (
+            <Icon name={column.icon} size={12} />
+          )}
+          {t(column.translation)}
+        </span>
+      ),
+    })),
+  ];
+
   return (
     <MhPanel title={t("partDamage")} icon="target" count={visibleParts.length}>
       <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
         <MhLabel className="mb-0">{t("damageProfile")}</MhLabel>
-        <span className="font-mono text-10 uppercase tracking-display text-txt-dim">
+        <span className={cn(CAPTION, "text-txt-dim")}>
           {t("anatomyHint")}
         </span>
       </div>
       <div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-1.5">
-        <span className="inline-flex items-center gap-1.5 border border-[var(--mh-line)] bg-[var(--mh-soft)] px-2 py-1 font-mono text-10 uppercase tracking-display text-[var(--mh-bright)]">
+        <span className={cn(CAPTION, "inline-flex items-center gap-1.5 border border-[var(--mh-line)] bg-[var(--mh-soft)] px-2 py-1 text-[var(--mh-bright)] [[data-theme=light]_&]:text-[var(--mh-ink)]")}>
           <span className="h-1.5 w-1.5 -skew-x-12 bg-[var(--mh-bright)]" />
           {t("physical")}
         </span>
-        <span className="inline-flex items-center gap-1.5 border border-line bg-base-2 px-2 py-1 font-mono text-10 uppercase tracking-display text-txt-muted">
+        <span className={cn(CAPTION, "inline-flex items-center gap-1.5 border border-line bg-base-2 px-2 py-1 text-txt-muted")}>
           <span
             className="h-1.5 w-1.5 -skew-x-12"
             style={{ background: elementColor("fire") }}
           />
           {t("elements")}
         </span>
-        <span className="font-mono text-10 uppercase tracking-display text-txt-dim">
+        <span className={cn(CAPTION, "text-txt-dim")}>
           {t("damageLegend")}
         </span>
       </div>
-      <div className="overflow-x-auto border border-solid border-line bg-base-2 bm-scroll">
-        <table className="w-full min-w-[57rem] border-collapse">
-          <thead>
-            <tr className="border-b border-solid border-line bg-panel text-left">
-              <th
-                rowSpan={2}
-                className="sticky left-0 z-10 w-[13rem] bg-panel px-2.5 py-2.5 font-mono text-10 uppercase tracking-display text-txt-dim"
-              >
-                {t("part")}
-              </th>
-              <th
-                rowSpan={2}
-                className="w-[4.5rem] px-2 py-2.5 text-right font-mono text-10 uppercase tracking-display text-txt-dim"
-              >
-                {t("partHealth")}
-              </th>
-              <th
-                colSpan={3}
-                className="border-l border-solid border-line bg-[var(--mh-soft)] px-1.5 py-1.5 text-center font-mono text-10 uppercase tracking-caps text-[var(--mh-bright)]"
-              >
-                {t("physical")}
-              </th>
-              <th
-                colSpan={5}
-                className="border-l border-solid border-line bg-base-2 px-1.5 py-1.5 text-center font-mono text-10 uppercase tracking-caps text-txt-muted"
-              >
-                {t("elements")}
-              </th>
-            </tr>
-            <tr className="border-b border-solid border-line bg-panel text-left">
-              {HITZONE_COLUMNS.map((column, index) => (
-                <th
-                  key={column.key}
-                  className={cn(
-                    "px-1.5 py-2 text-center font-mono text-10 uppercase tracking-display text-txt-dim",
-                    (index === 0 || index === 3) &&
-                      "border-l border-solid border-line",
-                  )}
-                  style={{ color: column.color }}
-                >
-                  <span className="inline-flex items-center gap-1">
-                    {column.group === "element" ? (
-                      <MhAttributeIcon
-                        type={String(column.key)}
-                        size={12}
-                        className="!h-3 !w-3"
-                      />
-                    ) : (
-                      <Icon name={column.icon} size={12} />
-                    )}
-                    {t(column.translation)}
-                  </span>
-                </th>
-              ))}
-            </tr>
-          </thead>
+      <DkTable
+        columns={hitzoneColumns}
+        minWidth="57rem"
+        aria-label={t("partDamage")}
+        className="isolate bm-scroll"
+      >
           <tbody>
             {visibleParts.map((part) => {
               const name =
@@ -1216,13 +1190,13 @@ function PartDamagePanel({
                 <React.Fragment key={part.id}>
                   <tr
                     className={cn(
-                      "border-b border-dashed border-line transition-colors",
+                      "transition-colors duration-fast",
                       active && "bg-[var(--mh-soft)]",
                     )}
                   >
                     <td
                       className={cn(
-                        "sticky left-0 z-[1] px-2 py-2 font-body text-12 font-semibold",
+                        "sticky left-0 z-local-1 px-2",
                         active ? "bg-[var(--mh-soft)]" : "bg-panel",
                       )}
                     >
@@ -1230,7 +1204,7 @@ function PartDamagePanel({
                         type="button"
                         aria-pressed={active}
                         onClick={() => onSelectPart(part.type)}
-                        className="group flex w-full min-w-[8.5rem] items-center gap-2 text-left"
+                        className="group flex w-full min-w-[8.5rem] items-center gap-2 text-left focus-inset"
                       >
                         <span
                           className={cn(
@@ -1241,17 +1215,17 @@ function PartDamagePanel({
                           )}
                         />
                         <span className="min-w-0">
-                          <span className="block truncate">{name}</span>
+                          <span className="block truncate font-body text-12 font-semibold">{name}</span>
                           {breakCount > 0 && (
-                            <span className="block font-mono text-10 font-normal text-[var(--mh-bright)]">
+                            <span className="block font-mono text-10 font-normal text-[var(--mh-bright)] [[data-theme=light]_&]:text-[var(--mh-ink)]">
                               {t("breakCount", { count: breakCount })}
                             </span>
                           )}
                         </span>
                       </button>
                     </td>
-                    <td className="px-2 py-2 text-right font-mono text-11 text-txt-muted">
-                      <span className="whitespace-nowrap">{health ?? "—"}</span>
+                    <td className="text-right">
+                      <span className="whitespace-nowrap font-mono text-11 text-txt-muted">{health ?? "—"}</span>
                     </td>
                     {HITZONE_COLUMNS.map((column) => (
                       <DamageCell
@@ -1265,22 +1239,22 @@ function PartDamagePanel({
                   {part.breakHitzone && (
                     <tr
                       className={cn(
-                        "border-b border-dashed border-line bg-base-2/60",
+                        "bg-base-2/60",
                         active && "bg-[var(--mh-soft)]/60",
                       )}
                     >
                       <td
                         className={cn(
-                          "sticky left-0 z-[1] px-2 py-1.5 font-mono text-10 uppercase tracking-display text-txt-dim",
+                          "sticky left-0 z-local-1 px-2",
                           active ? "bg-[var(--mh-soft)]/60" : "bg-base-2",
                         )}
                       >
-                        <span className="pl-4 text-[var(--mh-bright)]">
+                        <span className={cn(CAPTION, "pl-4", MH_INK_TEXT)}>
                           {t("afterBreak")}
                         </span>
                       </td>
-                      <td className="px-2 py-1.5 text-right font-mono text-10 text-txt-dim">
-                        <span className="whitespace-nowrap">—</span>
+                      <td className="text-right">
+                        <span className="whitespace-nowrap font-mono text-10 text-txt-dim">—</span>
                       </td>
                       {HITZONE_COLUMNS.map((column) => (
                         <DamageCell
@@ -1296,13 +1270,12 @@ function PartDamagePanel({
               );
             })}
           </tbody>
-        </table>
-      </div>
+      </DkTable>
       {breakableParts.length > 0 && (
         <div className="mt-3 border-t border-solid border-line pt-3">
           <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
             <MhLabel className="mb-0">{t("breakSchema")}</MhLabel>
-            <span className="font-mono text-10 uppercase tracking-display text-txt-dim">
+            <span className={cn(CAPTION, "text-txt-dim")}>
               {t("breakSchemaHint")}
             </span>
           </div>
@@ -1319,7 +1292,7 @@ function PartDamagePanel({
                   aria-pressed={active}
                   onClick={() => onSelectPart(part.type)}
                   className={cn(
-                    "relative overflow-hidden border border-solid px-2.5 py-2.5 text-left transition-colors",
+                    "relative overflow-hidden border border-solid px-2.5 py-2.5 text-left transition-colors duration-fast focus-edge",
                     active
                       ? "border-[var(--mh-bright)] bg-[var(--mh-soft)]"
                       : "border-line bg-base-2 hover:border-[var(--mh)]",
@@ -1334,7 +1307,7 @@ function PartDamagePanel({
                       {name}
                     </span>
                     {breaks.length > 0 && (
-                      <span className="shrink-0 font-mono text-10 uppercase text-[var(--mh-bright)]">
+                      <span className={cn(CAPTION, "shrink-0 text-[var(--mh-bright)] [[data-theme=light]_&]:text-[var(--mh-ink)]")}>
                         {t("breakCount", { count: breaks.length })}
                       </span>
                     )}
@@ -1354,7 +1327,7 @@ function PartDamagePanel({
                       </span>
                     ))}
                     {part.breakHitzone && (
-                      <span className="border border-solid border-[var(--mh-line)] bg-panel px-1.5 py-0.5 font-mono text-10 text-[var(--mh-bright)]">
+                      <span className="border border-solid border-[var(--mh-line)] bg-panel px-1.5 py-0.5 font-mono text-10 text-[var(--mh-bright)] [[data-theme=light]_&]:text-[var(--mh-ink)]">
                         {t("afterBreak")}
                       </span>
                     )}
@@ -1488,7 +1461,7 @@ function BreakRewardsPanel({
     <div className="mt-3 border-t border-solid border-line pt-3">
       <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
         <MhLabel className="mb-0">{t("breakRewards")}</MhLabel>
-        <span className="font-mono text-10 uppercase tracking-display text-txt-dim">
+        <span className={cn(CAPTION, "text-txt-dim")}>
           {t("breakRewardsHint")}
         </span>
       </div>
@@ -1535,7 +1508,7 @@ function BreakRewardsPanel({
                       >
                         {reward.item.name}
                       </span>
-                      <span className="mt-0.5 block truncate font-mono text-9 uppercase tracking-display text-txt-dim">
+                      <span className={cn(CAPTION, "mt-0.5 block truncate text-txt-dim")}>
                         {condition.rank ? `${cap(condition.rank)} · ` : ""}
                         {t("dropQuantity")} ×{condition.quantity ?? 1}
                       </span>
@@ -1566,14 +1539,5 @@ function BstNone({ children }: { children: React.ReactNode }) {
 }
 
 function StatRow({ k, v }: { k: React.ReactNode; v: React.ReactNode }) {
-  return (
-    <div className="grid grid-cols-[auto_1fr] items-baseline gap-3 py-2 border-b border-dashed border-line last:border-b-0">
-      <span className="font-mono text-11 uppercase tracking-display text-txt-dim">
-        {k}
-      </span>
-      <span className="font-body text-13 font-semibold text-txt text-right">
-        {v}
-      </span>
-    </div>
-  );
+  return <StatChip size="sm" className="w-full" value={v} label={k} />;
 }

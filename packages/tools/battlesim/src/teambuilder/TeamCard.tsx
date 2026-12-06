@@ -10,7 +10,7 @@
 
 import * as React from "react";
 import { unpackTeam } from "@boffmedia/battle-core";
-import { Button, HoverCard, Icon, IconButton, Input, Menu, cn } from "@boffmedia/ui";
+import { Button, CAPTION, HoverCard, Icon, IconButton, Input, Menu, cn } from "@boffmedia/ui";
 
 import { useToolT } from "../i18n";
 import { TB_NS } from "./labels";
@@ -39,7 +39,7 @@ function ValidityHover({ label, problems, children }: { label: string; problems:
     <HoverCard
       side="top"
       trigger={children}
-      ariaLabel={label}
+      aria-label={label}
       className="w-[min(20rem,calc(100vw-1rem))]"
     >
       <div className="grid gap-2 whitespace-normal text-left">
@@ -130,11 +130,11 @@ export function TeamCard({ team, viewMode = "grid", onPlay, onEdit, onDuplicate,
       ref={ref}
       aria-label={team.name}
       className={cn(
-        "cut-corner cut-corner-edge [--cut-lg:14px] [--cut-line:var(--line)] flex min-w-0 flex-col border border-solid border-line bg-panel transition-[border-color,background] duration-[140ms] hover:border-accent-line hover:[--cut-line:var(--accent-line)]",
+        "cut-corner cut-corner-edge corner-16 [--cut-line:var(--line)] flex min-w-0 flex-col border border-solid border-line bg-panel transition-[border-color,background] duration-fast hover:border-accent-line hover:[--cut-line:var(--accent-line)]",
         viewMode === "list" && "min-[900px]:grid min-[900px]:grid-cols-[minmax(11rem,1.1fr)_minmax(18rem,1.5fr)_minmax(11rem,1fr)_minmax(16rem,auto)] min-[900px]:items-stretch",
       )}
     >
-      <header className={cn("flex min-h-[3.125rem] items-center gap-2 border-b border-solid border-line px-4 py-2", viewMode === "list" && "min-[900px]:col-start-1 min-[900px]:row-start-1 min-[900px]:border-b-0 min-[900px]:border-r min-[900px]:border-r-[color-mix(in_srgb,var(--line)_45%,transparent)]")}>
+      <header className={cn("flex h-control-lg items-center gap-2 border-b border-solid border-line px-4 py-2", viewMode === "list" && "min-[900px]:col-start-1 min-[900px]:row-start-1 min-[900px]:border-b-0 min-[900px]:border-r min-[900px]:border-r-[color-mix(in_srgb,var(--line)_45%,transparent)]")}>
         {renaming ? (
           <Input
             size="sm"
@@ -158,8 +158,8 @@ export function TeamCard({ team, viewMode = "grid", onPlay, onEdit, onDuplicate,
         ) : (
           <h3 className="m-0 min-w-0 flex-1 truncate font-display text-16/none font-bold not-italic uppercase tracking-text text-txt">{team.name}</h3>
         )}
-        <IconButton size="sm" name="star" variant={team.favorite ? "pri" : "ghost"} label={t(team.favorite ? "meta.unfavorite" : "meta.favorite")} onClick={onToggleFavorite} className={team.favorite ? "text-accent" : undefined} />
-        <IconButton size="sm" name="bookmark" variant={team.pinned ? "pri" : "ghost"} label={t(team.pinned ? "meta.unpin" : "meta.pin")} onClick={onTogglePinned} className={team.pinned ? "text-signal" : undefined} />
+        <IconButton size="sm" voice="quiet" name="star" variant={team.favorite ? "pri" : "ghost"} aria-label={t(team.favorite ? "meta.unfavorite" : "meta.favorite")} onClick={onToggleFavorite} className={team.favorite ? "text-accent" : undefined} />
+        <IconButton size="sm" voice="quiet" name="bookmark" variant={team.pinned ? "pri" : "ghost"} aria-label={t(team.pinned ? "meta.unpin" : "meta.pin")} onClick={onTogglePinned} className={team.pinned ? "text-info" : undefined} />
         <SyncIndicator clientUpdatedAt={team.clientUpdatedAt ?? null} serverUpdatedAt={team.updatedAt} />
       </header>
 
@@ -184,13 +184,13 @@ export function TeamCard({ team, viewMode = "grid", onPlay, onEdit, onDuplicate,
             {(team.tags ?? []).map((tag) => (
               <div
                 key={tag}
-                className="cut cut-edge-slant [--cut:3px] inline-flex max-w-full items-center gap-1 border border-solid border-accent-line bg-accent-soft px-2 py-1 font-mono text-10 font-semibold uppercase tracking-display text-accent"
+                className={cn(CAPTION, "cut cut-edge-slant slant-4 inline-flex max-w-full items-center gap-1 border border-solid border-accent-line bg-accent-soft py-0.5 pl-2 pr-0.5 text-accent")}
               >
                 <span className="min-w-0 truncate">{tag}</span>
                 <button
                   onClick={() => onRemoveTag(tag)}
-                  className="ml-0.5 flex h-4 w-4 flex-none items-center justify-center border-0 bg-transparent p-0 text-inherit opacity-60 transition-opacity hover:opacity-100"
-                  aria-label={t("tags.remove", { tag })}
+                  className="flex size-6 flex-none items-center justify-center border-0 bg-transparent p-0 text-inherit opacity-70 transition-opacity duration-fast hover:opacity-100 focus-ring"
+                  aria-label={t("a11y.removeTag", { tag })}
                   type="button"
                 >
                   <Icon name="x" size={10} />
@@ -223,6 +223,7 @@ export function TeamCard({ team, viewMode = "grid", onPlay, onEdit, onDuplicate,
           <Button
             size="sm"
             variant="ghost"
+            voice="quiet"
             icon="plus"
             onClick={() => setAddingTag(true)}
             className="w-auto shrink-0"
@@ -254,10 +255,10 @@ export function TeamCard({ team, viewMode = "grid", onPlay, onEdit, onDuplicate,
         <div className="flex shrink-0 items-center gap-1">
           {/* Keep the action cluster atomic so a longer problem count never
               pushes the overflow menu onto a second flex line. */}
-          <Button size="sm" variant="pri" icon="sword" onClick={onPlay} disabled={!team.packed} title={team.packed ? undefined : t("playDisabled")}>
+          <Button size="sm" voice="quiet" variant="pri" icon="sword" onClick={onPlay} disabled={!team.packed} title={team.packed ? undefined : t("playDisabled")}>
             {t("play")}
           </Button>
-          <Button size="sm" icon="edit" onClick={onEdit}>
+          <Button size="sm" voice="quiet" icon="edit" onClick={onEdit}>
             {t("edit")}
           </Button>
           {/* Menu's own icon trigger, the same one the replays list uses. A
@@ -269,7 +270,7 @@ export function TeamCard({ team, viewMode = "grid", onPlay, onEdit, onDuplicate,
             variant="ghost"
             icon="more"
             label=""
-            ariaLabel={t("more")}
+            aria-label={t("more")}
             items={[
               { label: t("duplicate"), icon: "copy", onSelect: onDuplicate },
               {

@@ -4,27 +4,10 @@ import * as React from "react"
 import { useVgcNav } from "../../routing";
 import { useVgcT } from "../../i18n";
 import { cn } from "@boffmedia/ui/cn"
-import { Icon } from "@boffmedia/ui"
+import { Badge, CAPTION, CARD_HIT, Icon, IconButton, type IconName } from "@boffmedia/ui"
 import { TrSprite, trFmtDate } from "./ui/tr-ui"
 import type { Session, TeamPreset } from "../../tracker-core/types"
 import type { SessionSummary } from "./useSessionSummaries"
-
-function Chip({ children, tone }: { children: React.ReactNode; tone?: "tour" | "ghost" }) {
-  return (
-    <span
-      className={cn(
-        "whitespace-nowrap border border-solid px-[0.375rem] py-[3px] font-mono text-9 font-semibold uppercase leading-none tracking-caps",
-        tone === "tour"
-          ? "border-[color-mix(in_srgb,var(--warn)_40%,transparent)] bg-warn-soft text-warn"
-          : tone === "ghost"
-            ? "border-dashed border-line-2 text-txt-dim"
-            : "border-line-2 text-txt-muted",
-      )}
-    >
-      {children}
-    </span>
-  )
-}
 
 export function TrSessionRow({
   session,
@@ -49,25 +32,24 @@ export function TrSessionRow({
   const archived = !!session.archivedAt
   const href = `/pokemon/vgc/tracker/${session.id}`
   const go = () => router.push(href)
+  const titleId = React.useId()
 
   const leftBorder = archived ? "border-l-line-2" : isTour ? "border-l-warn" : "border-l-accent"
 
   return (
     <div className="group relative">
       <div
-        role="link"
-        tabIndex={0}
-        onClick={go}
-        onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), go())}
         className={cn(
-          "flex w-full min-w-0 cursor-pointer items-center gap-[0.8125rem] border border-solid border-line border-l-[3px] bg-panel px-[0.875rem] py-[0.6875rem] text-left transition-[border-color,background]",
-          "hover:border-line-2 hover:bg-panel-2 focus-ring",
+          "relative isolate flex w-full min-w-0 items-center gap-[0.8125rem] border border-solid border-line border-l-[3px] bg-panel px-[0.875rem] py-[0.6875rem] text-left transition-[border-color,background] duration-fast ease-std",
+          "hover:border-line-2 hover:bg-panel-2",
           leftBorder,
           archived && "opacity-65",
         )}
       >
+        {/* The one real control over the row: Enter and Space come from the native button. */}
+        <button type="button" className={CARD_HIT} aria-labelledby={titleId} onClick={go} />
         <span
-          className={cn("cut-tag cut-tag-edge [--cut-tag:7px] ", "grid h-8 w-8 flex-none place-items-center border border-solid",
+          className={cn("cut-tag cut-tag-edge chamfer-8", "grid h-8 w-8 flex-none place-items-center border border-solid",
             isTour
               ? "border-[color-mix(in_srgb,var(--warn)_45%,transparent)] bg-warn-soft text-warn"
               : "border-accent-line bg-accent-soft text-accent-bright",
@@ -78,10 +60,10 @@ export function TrSessionRow({
 
         <span className="grid min-w-0 flex-1 gap-[3px]">
           <span className="flex min-w-0 flex-wrap items-center gap-2">
-            <b className="font-display text-15 font-bold uppercase leading-[1.1] tracking-text">{session.label}</b>
-            <Chip>{session.format}</Chip>
-            {isTour && <Chip tone="tour">{t("sessionType.tournament")}</Chip>}
-            {archived && <Chip tone="ghost">{t("archive.badge")}</Chip>}
+            <b id={titleId} className="font-display text-15 font-bold uppercase leading-[1.1] tracking-text">{session.label}</b>
+            <Badge>{session.format}</Badge>
+            {isTour && <Badge tone="warn">{t("sessionType.tournament")}</Badge>}
+            {archived && <Badge>{t("archive.badge")}</Badge>}
           </span>
           <span className="flex flex-wrap items-center gap-2 font-mono text-11 font-medium leading-[1.3] text-txt-dim">
             {trFmtDate(session.startedAt)} · {session.regulationId}
@@ -107,7 +89,7 @@ export function TrSessionRow({
       </div>
 
       {/* Hover actions — kept out of the click target */}
-      <div className="absolute right-[2.625rem] top-1/2 flex -translate-y-1/2 items-center gap-1 opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100">
+      <div className="absolute right-[2.625rem] top-1/2 flex -translate-y-1/2 items-center gap-1 opacity-0 transition-opacity duration-fast group-focus-within:opacity-100 group-hover:opacity-100">
         <ActionBtn icon="copy" label={t("buttons.duplicate")} onClick={onDuplicate} />
         {archived ? (
           <ActionBtn icon="refresh" label={t("buttons.unarchive")} onClick={onUnarchive} />
@@ -120,24 +102,21 @@ export function TrSessionRow({
   )
 }
 
-function ActionBtn({ icon, label, onClick, danger }: { icon: "copy" | "inbox" | "refresh" | "trash"; label: string; onClick?: () => void; danger?: boolean }) {
+function ActionBtn({ icon, label, onClick, danger }: { icon: IconName; label: string; onClick?: () => void; danger?: boolean }) {
   return (
-    <button
-      type="button"
-      title={label}
+    <IconButton
+      name={icon}
       aria-label={label}
+      size="sm"
+      voice="quiet"
+      variant="ghost"
       onClick={(e) => {
         e.preventDefault()
         e.stopPropagation()
         onClick?.()
       }}
-      className={cn(
-        "grid h-7 w-7 place-items-center border border-solid border-line-2 bg-base text-txt-muted transition-colors hover:text-txt",
-        danger && "hover:border-bad hover:text-bad",
-      )}
-    >
-      <Icon name={icon} size={13} />
-    </button>
+      className={cn(danger && "hover:text-bad hover:[--cut-line:var(--bad)]")}
+    />
   )
 }
 
@@ -148,7 +127,7 @@ function Record({ session, summary }: { session: Session; summary?: SessionSumma
     return (
       <span className="flex flex-none items-baseline gap-[3px] font-mono text-16 font-bold leading-none">
         <b className="text-ok">{summary.seriesWins}</b>–<b className="text-bad">{summary.seriesLosses}</b>
-        <i className="font-mono text-9 font-medium not-italic uppercase leading-none tracking-caps text-txt-dim">
+        <i className={cn(CAPTION, "font-medium not-italic text-txt-dim")}>
           {t("tournament.seriesUnit")}
         </i>
       </span>
@@ -158,7 +137,7 @@ function Record({ session, summary }: { session: Session; summary?: SessionSumma
     <span className="flex flex-none items-baseline gap-[3px] font-mono text-16 font-bold leading-none">
       <b className="text-ok">{summary.wins}</b>–<b className="text-bad">{summary.losses}</b>
       {summary.draws > 0 && (
-        <i className="font-mono text-9 font-medium not-italic uppercase leading-none tracking-caps text-txt-dim">
+        <i className={cn(CAPTION, "font-medium not-italic text-txt-dim")}>
           ·{summary.draws}{t("result.drawShort")}
         </i>
       )}

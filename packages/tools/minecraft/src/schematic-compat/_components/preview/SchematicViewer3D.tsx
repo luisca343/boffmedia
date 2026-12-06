@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useMemo } from "react";
+import { Empty } from "@boffmedia/ui";
 import { useToolT } from "../../../i18n";
 import {
   SchematicView,
@@ -12,12 +13,6 @@ import {
 } from "../../../engine/render";
 import { selectEnv, useToolStore } from "../../_store/tool.store";
 import { useCompatRender } from "./useCompatRender";
-
-function Empty({ children }: { children: React.ReactNode }) {
-  return (
-    <div className="flex h-full items-center justify-center text-xs text-txt-dim">{children}</div>
-  );
-}
 
 /**
  * Binds the tool's store to the shared, store-free renderer and injects the
@@ -130,10 +125,10 @@ export function SchematicViewer3D() {
     return { boxes, corners, cornerBounds };
   }, [selectedStructureIdx, littleTileStructures]);
 
-  if (!schematic) return <Empty>{t("preview.emptyNoSchematic")}</Empty>;
-  if (isFetchingPositions) return <Empty>{t("preview.preparing")}</Empty>;
+  if (!schematic) return <div className="flex h-full items-center justify-center"><Empty size="inline" title={t("preview.emptyNoSchematic")} /></div>;
+  if (isFetchingPositions) return <div className="flex h-full items-center justify-center"><Empty size="inline" title={t("preview.preparing")} /></div>;
   if (!hasPositions && littleTileGroups.length === 0)
-    return <Empty>{t("preview.noBlocks")}</Empty>;
+    return <div className="flex h-full items-center justify-center"><Empty size="inline" title={t("preview.noBlocks")} /></div>;
 
   return (
     <SchematicView

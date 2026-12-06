@@ -57,6 +57,8 @@ const NODE_A = { name: "Filo del Rey Cielo", rarity: 7, attack: 210, special: { 
 const NODE_B = { name: "Espada de Rathian", rarity: 5, attack: 168, special: { type: "poison", value: 180 } }
 const NODE_C = { name: "Sable de Hierro III", rarity: 3, attack: 132, special: null }
 
+const NODE_CELL = { position: "relative", left: 0, top: 0, width: "100%", height: 88 } as React.CSSProperties
+
 const MATERIALS = [
   { id: "escama", name: "Escama+ de Rathalos", rarity: 6, quantity: 4 },
   { id: "garra", name: "Garra de Rathalos", rarity: 5, quantity: 2 },
@@ -83,18 +85,23 @@ export function PlanificadorMhChapter() {
         id="mhequip"
         kicker="Monster Hunter"
         title="Equipo y selector"
+        statesSize="lg"
+        states={[
+          { state: "interactive", children: <MhSlot icon="shield" imageSrc={armorAsset ?? undefined} fallbackImageSrc={getArmorImagePath("head")} imageAlt={ASSET_ARMOR.name} kind="Casco" name={ASSET_ARMOR.name} rarity={ASSET_ARMOR.rarity} filled current={false} onOpen={() => {}} /> },
+          { state: "current", children: <MhSlot icon="shield" imageSrc={armorAsset ?? undefined} fallbackImageSrc={getArmorImagePath("head")} imageAlt={ASSET_ARMOR.name} kind="Casco" name={ASSET_ARMOR.name} rarity={ASSET_ARMOR.rarity} filled current onOpen={() => {}} /> },
+        ]}
         lead={<>Las piezas base del planificador: la ranura de equipo (<code>MhSlot</code>) con barra de acento y estado lleno / vacío, la fila del selector en el cajón (<code>MhEquipItem</code>) con rareza, habilidades y ranuras, y el sello de rareza (<code>MhRarity</code>) del ramp 1–8.</>}
       >
         <Sample title="Ranura de equipo" code="<MhSlot imageSrc fallbackImageSrc>" col>
           <div className="grid max-w-[27.5rem] gap-2">
-            <MhSlot icon="sword" imageSrc={weaponAsset ?? undefined} fallbackImageSrc={getWeaponTypeIcon(WP.kind)} imageAlt={WP.name} kind="Arma" name={WP.name} rarity={WP.rarity} filled active onOpen={() => {}} />
-            <MhSlot icon="shield" imageSrc={armorAsset ?? undefined} fallbackImageSrc={getArmorImagePath("head")} imageAlt={ASSET_ARMOR.name} kind="Casco" name={ASSET_ARMOR.name} rarity={ASSET_ARMOR.rarity} filled active={false} onOpen={() => {}} />
-            <MhSlot icon="sparkles" kind="Talismán" name="Ranura vacía" filled={false} active={false} onOpen={() => {}} />
+            <MhSlot icon="sword" imageSrc={weaponAsset ?? undefined} fallbackImageSrc={getWeaponTypeIcon(WP.kind)} imageAlt={WP.name} kind="Arma" name={WP.name} rarity={WP.rarity} filled current onOpen={() => {}} />
+            <MhSlot icon="shield" imageSrc={armorAsset ?? undefined} fallbackImageSrc={getArmorImagePath("head")} imageAlt={ASSET_ARMOR.name} kind="Casco" name={ASSET_ARMOR.name} rarity={ASSET_ARMOR.rarity} filled current={false} onOpen={() => {}} />
+            <MhSlot icon="sparkles" kind="Talismán" name="Ranura vacía" filled={false} current={false} onOpen={() => {}} />
           </div>
         </Sample>
         <Sample title="Fila del selector" code="<MhEquipItem item kind>" col>
           <div className="flex max-w-[28.75rem] flex-col gap-[0.4375rem]">
-            <MhEquipItem item={WP} kind="weapon" active onPick={() => {}} />
+            <MhEquipItem item={WP} kind="weapon" selected onPick={() => {}} />
             <MhEquipItem item={ARMOR} kind="armor" onPick={() => {}} />
           </div>
         </Sample>
@@ -110,6 +117,7 @@ export function PlanificadorMhChapter() {
         id="mhstats"
         kicker="Monster Hunter"
         title="Stats, afilado y resistencias"
+        states={{ none: "solo-lectura" }}
         lead={<>La lectura en vivo del arma y la defensa: tríada de estadísticas (<code>MhStat3</code>), chip de elemento / estado (<code>MhElement</code>), barra de afilado de 7 tramos con extensión de Artesanía (<code>MhSharpness</code>) y la fila de resistencias elementales (<code>MhResistances</code>).</>}
       >
         <Sample title="Tríada y elemento" code="<MhStat3> · <MhElement>" col>
@@ -142,6 +150,10 @@ export function PlanificadorMhChapter() {
         id="mhskills"
         kicker="Monster Hunter"
         title="Habilidades y bonus"
+        statesSize="md"
+        states={[
+          { state: "interactive", children: <MhDecoSocket size={2} decoName={null} slotImageSrc={getDecorationSlotImagePath(2, "armor")} onOpen={() => {}} /> },
+        ]}
         lead={<>La fila de habilidad (<code>MhSkillRow</code>) muestra pips por nivel teñidos por categoría, con marca de exceso cuando se supera el tope; el bonus de conjunto (<code>MhSetBonus</code>) indica piezas activas frente a requeridas; la ranura de joya (<code>MhDecoSocket</code>) engarza decoraciones.</>}
       >
         <Sample title="Habilidades activas" code="<MhSkillRow name level maxLevel>" col>
@@ -173,6 +185,11 @@ export function PlanificadorMhChapter() {
         id="mhtreepieces"
         kicker="Monster Hunter"
         title="Nodo de árbol y materiales"
+        statesSize="md"
+        states={[
+          { state: "interactive", children: <MhNodeCard {...NODE_A} style={NODE_CELL} selected={false} owned={false} dim={false} onSelect={() => {}} /> },
+          { state: "selected", children: <MhNodeCard {...NODE_A} style={NODE_CELL} selected owned={false} dim={false} onSelect={() => {}} /> },
+        ]}
         lead={<>La tarjeta del árbol de armas (<code>MhNodeCard</code>) — con glifo genérico de arma teñido por rareza, jerarquía de nombre y estadísticas, además de la marca de «forjada» — y la fila de material (<code>MhMaterial</code>) con gema de rareza y contador, opcionalmente con seguimiento de obtenidos. El esqueleto (<code>MhSkeletonSlots</code>) cubre la carga.</>}
       >
         <Sample title="Nodo del árbol" code="<MhNodeCard selected owned>" col>
@@ -182,7 +199,7 @@ export function PlanificadorMhChapter() {
             <MhNodeCard {...NODE_C} style={{ position: "relative", left: 0, top: 0, width: 252, height: 88 } as React.CSSProperties} selected={false} owned={false} dim onSelect={() => {}} />
           </div>
         </Sample>
-        <Sample title="Materiales de forja" code="<MhMaterial item material onToggle>" col note="Con <code>item</code>, la fila resuelve el icono por el manifiesto estable; con <code>onToggle</code> aparece la casilla de seguimiento.">
+        <Sample title="Materiales de forja" code="<MhMaterial item material onToggle>" col note={<>Con <code>item</code>, la fila resuelve el icono por el manifiesto estable; con <code>onToggle</code> aparece la casilla de seguimiento.</>}>
           <div className="grid w-full max-w-[27.5rem] gap-2">
             {MATERIALS.map((m, i) => (
               <MhMaterial

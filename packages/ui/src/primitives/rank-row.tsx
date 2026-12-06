@@ -18,7 +18,7 @@ export function RankRow({ rank, name, team, pts, unit, top3 }: RankRowProps) {
   return (
     <div
       className={cn(
-        "flex items-center gap-3.5 border-b border-line px-[1.125rem] py-[0.6875rem] transition-colors duration-[140ms] last:border-b-0 hover:bg-panel-2",
+        "flex items-center gap-3.5 border-b border-line px-[1.125rem] py-[0.6875rem] transition-colors duration-fast ease-std last:border-b-0 hover:bg-panel-2",
         top3 && "bg-[linear-gradient(90deg,var(--accent-soft),transparent_55%)]",
       )}
     >

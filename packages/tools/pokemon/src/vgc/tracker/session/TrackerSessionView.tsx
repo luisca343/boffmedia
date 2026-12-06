@@ -9,15 +9,12 @@ import {
   DkBar,
   DkBody,
   DkSpacer,
-  DkStat,
   DkSub,
   DkSubNote,
   DkTitle,
   DkBack,
-  DkEmpty,
 } from "@boffmedia/ui/datakit"
-import { DkSeg } from "@boffmedia/ui/datakit"
-import { Button, Modal, Field, Input, Spinner, ToolActions, ToolHeaderButton } from "@boffmedia/ui"
+import { Button, CAPTION, Chip, Modal, Field, Input, LoadingState, ToolActions, ToolHeaderButton, StatChip, Empty, Seg } from "@boffmedia/ui"
 import { useToolActionLabels } from "../../../tool-action-labels"
 import { useMatches, useBuilderPresets, useSeries, useSessions, usePreset } from "../../tracker-core/hooks/useVgcDb"
 import { emptySlots, slotsForGame, slotsFromPreset } from "../../tracker-core/types"
@@ -167,7 +164,7 @@ export function TrackerSessionView({ sessionId }: Props) {
         <DkBack onClick={() => router.push("/pokemon/vgc/tracker")} label={t("nav.backToSessions")} />
         <DkTitle
           label={session?.label ?? "…"}
-          sub={
+          description={
             isTournament && session?.tournamentName
               ? `${session.tournamentName} · ${session.regulationId}`
               : session
@@ -190,7 +187,7 @@ export function TrackerSessionView({ sessionId }: Props) {
         />
         <input ref={fileInputRef} type="file" accept=".csv" className="hidden" onChange={handleImportFile} />
         <ToolHeaderButton
-          tone="primary"
+          variant="primary"
           icon="plus"
           label={isTournament ? t("buttons.newSeries") : t("buttons.newMatch")}
           iconOnlyBelow="sm"
@@ -200,11 +197,11 @@ export function TrackerSessionView({ sessionId }: Props) {
 
       {!isTournament && (
         <DkSub>
-          <DkSeg
+          <Seg
             size="sm"
             value={tab}
             onChange={(v) => setTab(v as "matches" | "stats")}
-            ariaLabel={tStats("tabs.aria")}
+            aria-label={tStats("tabs.aria")}
             options={[
               { value: "matches", label: tStats("tabs.matches") },
               { value: "stats", label: tStats("tabs.stats") },
@@ -218,20 +215,20 @@ export function TrackerSessionView({ sessionId }: Props) {
         <div className="grid gap-[0.875rem]">
           {isTournament ? (
             <div className="grid grid-cols-3 gap-2">
-              <DkStat value={tourStats.seriesWins} label={t("tournament.seriesWins")} tone="pos" />
-              <DkStat value={tourStats.seriesLosses} label={t("tournament.seriesLosses")} tone="neg" />
-              <DkStat value={`${tourStats.gameWins}–${tourStats.gameLosses}`} label={t("tournament.gameRecord")} />
+              <StatChip size="md" value={tourStats.seriesWins} label={t("tournament.seriesWins")} tone="ok" />
+              <StatChip size="md" value={tourStats.seriesLosses} label={t("tournament.seriesLosses")} tone="bad" />
+              <StatChip size="md" value={`${tourStats.gameWins}–${tourStats.gameLosses}`} label={t("tournament.gameRecord")} />
             </div>
           ) : (
             tab === "matches" && (
               <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
-                <DkStat value={wins} label={t("stats.wins")} tone="pos" />
-                <DkStat value={draws} label={t("stats.draws")} />
-                <DkStat value={losses} label={t("stats.losses")} tone="neg" />
-                <DkStat
+                <StatChip size="md" value={wins} label={t("stats.wins")} tone="ok" />
+                <StatChip size="md" value={draws} label={t("stats.draws")} />
+                <StatChip size="md" value={losses} label={t("stats.losses")} tone="bad" />
+                <StatChip size="md"
                   value={latestElo ?? session?.startElo ?? "—"}
                   label={t("stats.elo")}
-                  tone={latestElo != null && session?.startElo != null ? (latestElo >= session.startElo ? "pos" : "neg") : "neutral"}
+                  tone={latestElo != null && session?.startElo != null ? (latestElo >= session.startElo ? "ok" : "bad") : "neutral"}
                 />
               </div>
             )
@@ -243,20 +240,20 @@ export function TrackerSessionView({ sessionId }: Props) {
 
           {isTournament ? (
             seriesLoading ? (
-              <Loading />
+              <Loading title={t("states.loading")} />
             ) : seriesList.length === 0 ? (
-              <DkEmpty icon="trophy" title={t("empty.noSeriesTitle")} lead={t("tournament.noSeries")} />
+              <Empty size="panel" icon="trophy" title={t("empty.noSeriesTitle")} description={t("tournament.noSeries")} />
             ) : (
               <div className="grid gap-[0.4375rem]">
                 {rounds.length > 1 && (
-                  <div className="mb-[3px] flex flex-wrap gap-[0.3125rem]" role="tablist" aria-label={t("tournament.filterByRound")}>
-                    <RoundBtn on={roundFilter == null} onClick={() => setRoundFilter(null)}>
+                  <div className="mb-[3px] flex flex-wrap gap-1.5" role="group" aria-label={t("tournament.filterByRound")}>
+                    <Chip selected={roundFilter == null} onClick={() => setRoundFilter(null)}>
                       {t("tournament.allRounds")}
-                    </RoundBtn>
+                    </Chip>
                     {rounds.map((rn) => (
-                      <RoundBtn key={rn} on={roundFilter === rn} onClick={() => setRoundFilter(rn)}>
+                      <Chip key={rn} selected={roundFilter === rn} onClick={() => setRoundFilter(rn)}>
                         R{rn}
-                      </RoundBtn>
+                      </Chip>
                     ))}
                   </div>
                 )}
@@ -268,9 +265,9 @@ export function TrackerSessionView({ sessionId }: Props) {
           ) : tab === "stats" ? (
             <TrStats sessionId={sessionId} session={session} sessions={sessions} />
           ) : loading ? (
-            <Loading />
+            <Loading title={t("states.loading")} />
           ) : matches.length === 0 ? (
-            <DkEmpty icon="sword" title={t("empty.noMatchesTitle")} lead={t("empty.noMatches")} />
+            <Empty size="panel" icon="sword" title={t("empty.noMatchesTitle")} description={t("empty.noMatches")} />
           ) : (
             <div className="grid gap-[0.4375rem]">
               {matches.map((m, i) => (
@@ -295,7 +292,7 @@ export function TrackerSessionView({ sessionId }: Props) {
                     setShowPresetPicker(false)
                   }}
                   className={cn(
-                    "flex items-center gap-3 border border-solid px-3 py-[0.625rem] text-left transition-colors",
+                    "flex items-center gap-3 border border-solid px-3 py-[0.625rem] text-left transition-colors duration-fast ease-std focus-edge",
                     active ? "border-accent-line bg-accent-soft" : "border-line bg-base hover:border-line-2",
                   )}
                 >
@@ -305,7 +302,7 @@ export function TrackerSessionView({ sessionId }: Props) {
                     ))}
                   </span>
                   <span className="flex-1 truncate font-display text-13 font-bold uppercase tracking-text">{p.name}</span>
-                  {active && <span className="font-mono text-10 text-accent-bright">{t("preset.currentTag")}</span>}
+                  {active && <span className={cn(CAPTION, "text-accent-bright")}>{t("preset.currentTag")}</span>}
                 </button>
               )
             })}
@@ -352,24 +349,6 @@ export function TrackerSessionView({ sessionId }: Props) {
   )
 }
 
-function Loading() {
-  return (
-    <div className="grid place-items-center py-16">
-      <Spinner />
-    </div>
-  )
-}
-
-function RoundBtn({ on, onClick, children }: { on: boolean; onClick: () => void; children: React.ReactNode }) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className={cn("cut-tag cut-tag-edge [--cut-tag:6px]  focus-edge", "border border-solid px-[0.625rem] py-[0.375rem] font-mono text-10 font-semibold uppercase leading-none tracking-display transition-[color,background,border-color]",
-        on ? "border-accent bg-accent text-accent-ink" : "border-line-2 bg-base text-txt-muted hover:text-txt",
-      )}
-    >
-      {children}
-    </button>
-  )
+function Loading({ title }: { title: string }) {
+  return <LoadingState size="panel" title={title} titleAs="p" />
 }

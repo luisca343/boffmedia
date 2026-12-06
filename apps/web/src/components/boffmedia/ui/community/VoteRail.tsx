@@ -20,15 +20,14 @@ export function VoteRail({
 }) {
   const t = useTranslations("community.vote")
   const total = votes + vote
-  const btn = "grid h-[1.625rem] w-[2.125rem] place-items-center border border-solid bg-panel-2 transition-[color,border-color] duration-[140ms] cut-seal cut-seal-edge [--cut:6px] [--cut-line:var(--line-2)]"
+  const btn = "grid h-control-sm w-control-sm place-items-center border border-solid bg-panel-2 transition-[color,border-color] duration-fast cut-seal cut-seal-edge seal-4 [--cut-line:var(--line-2)] focus-edge"
   return (
     <span className={cn("inline-grid justify-items-center gap-[0.3125rem]", row && "grid-flow-col items-center")}>
       <button
         type="button"
         aria-label={t("up")}
         aria-pressed={vote === 1}
-        onClick={(e) => {
-          e.stopPropagation()
+        onClick={() => {
           onVote && onVote(vote === 1 ? 0 : 1)
         }}
         className={cn(btn, vote === 1 ? "border-accent-line bg-accent-soft text-accent" : "border-line-2 text-txt-dim hover:text-txt")}
@@ -40,14 +39,13 @@ export function VoteRail({
         type="button"
         aria-label={t("down")}
         aria-pressed={vote === -1}
-        onClick={(e) => {
-          e.stopPropagation()
+        onClick={() => {
           onVote && onVote(vote === -1 ? 0 : -1)
         }}
         className={cn(
           btn,
           vote === -1
-            ? "border-[color-mix(in_srgb,var(--info)_40%,transparent)] bg-[color:var(--info-soft)] text-[color:var(--info)]"
+            ? "border-info/30 bg-info-soft text-info"
             : "border-line-2 text-txt-dim hover:text-txt",
         )}
       >

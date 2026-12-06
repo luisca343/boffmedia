@@ -4,7 +4,7 @@ import * as React from "react"
 import Link from "next/link"
 import { useTranslations } from "next-intl"
 import { cn } from "@/lib/utils"
-import { Icon, Button } from "@boffmedia/ui"
+import { Icon, Button, CAPTION, CAPTION_11 } from "@boffmedia/ui"
 import { TvCP } from "../TvCP"
 import { CTA_MONO, CTA_ROW, GLARE, HUD_FRAME, HudSweep, PRI_GLOW } from "../landing-shared"
 import { TV3_CATALOG_GROUPS, tv3ToolCount } from "../landing-data"
@@ -41,11 +41,11 @@ function CategoryPanel({ group, ordinal }: { group: CatalogGroup; ordinal: numbe
       <HudSweep />
       <header className="flex items-start justify-between gap-4 px-5 pb-4 pt-5">
         <div className="min-w-0">
-          <p className="m-0 font-mono text-10 font-semibold uppercase leading-none tracking-caps text-txt-muted">
+          <p className={cn(CAPTION, "m-0 tracking-caps text-txt-muted")}>
             {t("groupCount", { count: group.tools.length })}
           </p>
           <h3 className="m-0 mt-2.5 font-display text-[clamp(22px,2.2vw,28px)] font-extrabold uppercase italic leading-[0.95] tracking-text text-txt">
-            <Link href={group.href} className="text-inherit no-underline hover:text-[rgba(var(--zr),var(--zg),var(--zb),1)] focus-edge">
+            <Link href={group.href} className="text-inherit no-underline hover:text-[rgba(var(--zr),var(--zg),var(--zb),1)] focus-ring">
               {group.name}
             </Link>
           </h3>
@@ -60,16 +60,16 @@ function CategoryPanel({ group, ordinal }: { group: CatalogGroup; ordinal: numbe
 
       <Link
         href={group.headline.href}
-        className="group/hl relative mx-5 mb-4 flex flex-col gap-2 border border-solid border-line bg-base-2 px-4 py-4 no-underline transition-[border-color,box-shadow] duration-[200ms] hover:border-[rgba(var(--zr),var(--zg),var(--zb),0.6)] hover:shadow-[inset_3px_0_0_rgba(var(--zr),var(--zg),var(--zb),1)] focus-edge cut-tag cut-tag-edge [--cut-tag:10px] [--cut-line:var(--line-2)]"
+        className="group/hl relative mx-5 mb-4 flex flex-col gap-2 border border-solid border-line bg-base-2 px-4 py-4 no-underline transition-[border-color,box-shadow] duration-fast hover:border-[rgba(var(--zr),var(--zg),var(--zb),0.6)] hover:shadow-[inset_3px_0_0_rgba(var(--zr),var(--zg),var(--zb),1)] focus-edge cut-tag cut-tag-edge chamfer-8 [--cut-line:var(--line-2)]"
       >
-        <span className="font-mono text-10 font-semibold uppercase leading-none tracking-caps text-[rgba(var(--zr),var(--zg),var(--zb),1)]">
+        <span className={cn(CAPTION, "tracking-caps text-[rgba(var(--zr),var(--zg),var(--zb),1)]")}>
           {t("headline")}
         </span>
-        <span className="font-display text-[clamp(24px,2.6vw,34px)] font-extrabold uppercase italic leading-none tracking-text text-txt transition-colors duration-[200ms] group-hover/hl:text-[rgba(var(--zr),var(--zg),var(--zb),1)]">
+        <span className="font-display text-[clamp(24px,2.6vw,34px)] font-extrabold uppercase italic leading-none tracking-text text-txt transition-colors duration-fast group-hover/hl:text-[rgba(var(--zr),var(--zg),var(--zb),1)]">
           {group.headline.title}
         </span>
         <span className="font-body text-14 leading-[1.45] text-txt-muted">{group.headline.desc}</span>
-        <span className="mt-1 inline-flex items-center gap-1.5 font-mono text-11 font-semibold uppercase leading-none tracking-display text-txt-muted transition-[color,gap] duration-[140ms] group-hover/hl:gap-2.5 group-hover/hl:text-[rgba(var(--zr),var(--zg),var(--zb),1)]">
+        <span className={cn(CAPTION_11, "mt-1 inline-flex items-center gap-1.5 tracking-display text-txt-muted transition-[color,gap] duration-fast group-hover/hl:gap-2.5 group-hover/hl:text-[rgba(var(--zr),var(--zg),var(--zb),1)]")}>
           {t("open")}
           <Icon name="arrow" size={14} />
         </span>
@@ -82,7 +82,7 @@ function CategoryPanel({ group, ordinal }: { group: CatalogGroup; ordinal: numbe
             <li key={tool.key} className={cn("border-b border-solid border-line last:border-b-0", ti >= 2 && "max-[820px]:hidden")}>
               <Link
                 href={tool.href}
-                className="group/row flex min-h-11 items-center gap-4 px-5 py-3 no-underline transition-[background,box-shadow] duration-[160ms] hover:bg-panel-2 hover:shadow-[inset_3px_0_0_rgba(var(--zr),var(--zg),var(--zb),1)] focus-edge"
+                className="group/row flex min-h-11 items-center gap-4 px-5 py-3 no-underline transition-[background,box-shadow] duration-fast hover:bg-panel-2 hover:shadow-[inset_3px_0_0_rgba(var(--zr),var(--zg),var(--zb),1)] focus-ring"
               >
                 <span className="flex min-w-0 flex-1 flex-col gap-1">
                   <span className="truncate font-display text-15 font-bold uppercase leading-none tracking-text text-txt">{tool.title}</span>
@@ -92,7 +92,7 @@ function CategoryPanel({ group, ordinal }: { group: CatalogGroup; ordinal: numbe
                   name="arrow"
                   size={14}
                   aria-hidden="true"
-                  className="flex-none text-txt-muted transition-[transform,color] duration-[140ms] group-hover/row:translate-x-0.5 group-hover/row:text-[rgba(var(--zr),var(--zg),var(--zb),1)]"
+                  className="flex-none text-txt-muted transition-[transform,color] duration-fast group-hover/row:translate-x-0.5 group-hover/row:text-[rgba(var(--zr),var(--zg),var(--zb),1)]"
                 />
               </Link>
             </li>
@@ -103,7 +103,7 @@ function CategoryPanel({ group, ordinal }: { group: CatalogGroup; ordinal: numbe
       {(more || rest.length > 2) && (
         <Link
           href={group.href}
-          className={cn(!more && "min-[821px]:hidden", "mt-auto inline-flex min-h-11 items-center gap-2 border-t border-solid border-line px-5 font-mono text-11 font-semibold uppercase leading-none tracking-caps text-txt-muted no-underline transition-colors duration-[140ms] hover:text-[rgba(var(--zr),var(--zg),var(--zb),1)] focus-edge")}
+          className={cn(!more && "min-[821px]:hidden", CAPTION_11, "mt-auto inline-flex min-h-11 items-center gap-2 border-t border-solid border-line px-5 text-txt-muted no-underline transition-colors duration-fast hover:text-[rgba(var(--zr),var(--zg),var(--zb),1)] focus-edge")}
         >
           {t("seeAll", { count: group.tools.length })}
           <Icon name="arrow" size={12} aria-hidden="true" />

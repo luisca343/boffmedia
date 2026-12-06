@@ -2,24 +2,27 @@
 
 import * as React from "react"
 import { useTranslations } from "next-intl"
-import { StatusChip } from "@/components/boffmedia/ui/events/EventStatusChip"
+import { Badge } from "@boffmedia/ui"
+import { statusBadge } from "@/components/boffmedia/ui/events/status-map"
 import { TN_STATUS_TONE, tnPhaseOfLife } from "./tn-status"
 
 /** A tournament's status as text, in the same badge the events use. */
 export function TnStatusChip({
   status,
   registrationOpen,
-  lg,
-  sm,
+  size,
   className,
 }: {
   status: string
   registrationOpen?: boolean | null
-  lg?: boolean
-  sm?: boolean
+  size?: "sm" | "md" | "lg"
   className?: string
 }) {
   const t = useTranslations("torneos.status")
   const phase = tnPhaseOfLife(status, registrationOpen)
-  return <StatusChip tone={TN_STATUS_TONE[phase]} label={t(phase)} lg={lg} sm={sm} className={className} />
+  return (
+    <Badge {...statusBadge(TN_STATUS_TONE[phase])} size={size === "lg" ? "lg" : "md"} className={className}>
+      {t(phase)}
+    </Badge>
+  )
 }

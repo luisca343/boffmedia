@@ -3,7 +3,7 @@
 import * as React from "react"
 import { cn } from "@/lib/utils"
 import { Sample, Section } from "../showcase-shared"
-import { DropZone, Icon, Stepper, type DropZoneFile } from "@boffmedia/ui"
+import { Button, DropZone, Stepper, type DropZoneFile } from "@boffmedia/ui"
 import { AssetThumb, AxisSlider, PreviewShell, type SchRing } from "@boffmedia/tools-minecraft"
 import { ScanCard } from "@boffmedia/tools-minecraft/schematic-compat/_components/setup/ScanCard"
 import { FilterChips } from "@boffmedia/tools-minecraft/schematic-compat/_components/diff/FilterChips"
@@ -27,9 +27,10 @@ const BULK: BulkNsGroup[] = [
 ]
 const DEMO_FILE: DropZoneFile = { name: "castle_gate.litematic", size: "1.2 MB", meta: "64×48×64" }
 
-function SchToggle({ on, onClick, children }: { on?: boolean; onClick?: () => void; children: React.ReactNode }) {
+/** Local helper of this page (not exported by the tool): a plain toggle button for the demos. */
+function SchToggle({ selected, onClick, children }: { selected?: boolean; onClick?: () => void; children: React.ReactNode }) {
   return (
-    <button type="button" onClick={onClick} className={cn("h-8 border border-solid px-[0.6875rem] font-mono text-11 transition-[color,border-color,background] duration-[140ms]", on ? "border-accent-line bg-accent-soft text-accent-bright" : "border-line bg-panel text-txt-muted hover:border-line-2 hover:text-txt")}>
+    <button type="button" aria-pressed={selected} onClick={onClick} className={cn("h-8 border border-solid px-[0.6875rem] font-mono text-11 transition-[color,border-color,background] duration-fast focus-ring", selected ? "border-accent-line bg-accent-soft text-accent-bright" : "border-line bg-panel text-txt-muted hover:border-line-2 hover:text-txt")}>
       {children}
     </button>
   )
@@ -75,25 +76,29 @@ export function SchematicChapter() {
         id="schflujo"
         kicker="Schematic Compat"
         title="Pasos y medidor"
+        states={[
+          { state: "interactive", children: <SchToggle>Paso 1</SchToggle> },
+          { state: "selected", children: <SchToggle selected>Paso 1</SchToggle> },
+        ]}
         lead={
           <>
             Piezas de <strong>Schematic Compat</strong> (Minecraft · Hytale). <code>Stepper</code> es una primitiva —marca el progreso de cualquier flujo por fases—; el medidor de preparación resume «N de M resueltos» con anillo, cifra en italic y desglose mono, y vive con la herramienta porque conoce la semántica del diff.
           </>
         }
       >
-        <Sample title="Indicador de pasos" code="<Stepper steps current>" note="Completados con check, activo en acento, pendientes atenuados. Bajo 1100px se ocultan las etiquetas y quedan los números.">
+        <Sample title="Indicador de pasos" code="<Stepper steps current>" note={<>Completados con check, activo en acento, pendientes atenuados. Bajo 1100px se ocultan las etiquetas y quedan los números. Los botones «Paso N» son un ayudante local de esta página (<code>SchToggle</code>), no un componente de la herramienta.</>}>
           <div className="grid w-full justify-items-center gap-4">
             <Stepper steps={["Entornos", "Esquema", "Analizar", "Exportar"]} current={step} />
             <div className="flex gap-2">
               {[0, 1, 2, 3].map((n) => (
-                <SchToggle key={n} on={step === n} onClick={() => setStep(n)}>
+                <SchToggle key={n} selected={step === n} onClick={() => setStep(n)}>
                   Paso {n + 1}
                 </SchToggle>
               ))}
             </div>
           </div>
         </Sample>
-        <Sample title="Medidor de preparación" code="<CompatMeter resolved total blocked>" col note="El tono del anillo cambia: acento mientras faltan reglas, <b>ámbar</b> si quedan bloqueos, <b>verde</b> al 100%.">
+        <Sample title="Medidor de preparación" code="<CompatMeter resolved total blocked>" col note={<>El tono del anillo cambia: acento mientras faltan reglas, <strong>ámbar</strong> si quedan bloqueos, <strong>verde</strong> al 100%.</>}>
           <div className="flex flex-wrap gap-[1.375rem]">
             <CompatMeter resolved={9} total={14} blocked={5} />
             <CompatMeter resolved={14} total={14} blocked={0} />
@@ -105,6 +110,7 @@ export function SchematicChapter() {
         id="schentorno"
         kicker="Schematic Compat"
         title="Entornos y carga"
+        states={{ none: "compuesto", see: "selectcard" }}
         lead={<>La captura de entorno cubre origen y destino con un conmutador de juego, botón de carpeta, barra de escaneo y línea de resultado con LED. <code>DropZone</code> es una primitiva: recibe sus textos por props y tiene estados vacío / arrastrando / cargado.</>}
       >
         <Sample title="Tarjeta de entorno" code="<ScanCard role game registry scanning>" col note="El rol tiñe el punto del encabezado; el borde se enciende en verde cuando el registro está listo. El resultado se lee en texto (versión · loader · mods · bloques), no solo por color.">
@@ -115,8 +121,8 @@ export function SchematicChapter() {
         </Sample>
         <Sample title="Zona de carga" code="<DropZone file label hint loadedLabel onPick>" col>
           <div className="grid w-full grid-cols-1 gap-3.5 sm:grid-cols-2">
-            <DropZone file={null} label="Suelta tu esquema" hint=".schem · .litematic · .nbt · .mca · .prefab" loadedLabel="Cargado" onPick={() => setFile(DEMO_FILE)} />
-            <DropZone file={file} label="Suelta tu esquema" hint=".schem · .litematic · .nbt · .mca · .prefab" loadedLabel="Cargado" onPick={() => setFile(null)} />
+            <DropZone file={null} label="Suelta tu esquema" description=".schem · .litematic · .nbt · .mca · .prefab" loadedLabel="Cargado" onPick={() => setFile(DEMO_FILE)} />
+            <DropZone file={file} label="Suelta tu esquema" description=".schem · .litematic · .nbt · .mca · .prefab" loadedLabel="Cargado" onPick={() => setFile(null)} />
           </div>
         </Sample>
       </Section>
@@ -125,9 +131,14 @@ export function SchematicChapter() {
         id="schdiff"
         kicker="Schematic Compat"
         title="Diff y filtros"
+        statesSize="md"
+        states={[
+          { state: "interactive", children: <FilterChips label="Filtros" active={null} onToggle={() => {}} chips={[{ key: "safe", label: "Compatibles", count: 4 }]} /> },
+          { state: "selected", children: <FilterChips label="Filtros" active="safe" onToggle={() => {}} chips={[{ key: "safe", label: "Compatibles", count: 4 }]} /> },
+        ]}
         lead={<>Los chips de recuento filtran el diff por estado: cada uno con LED, cifra mono y etiqueta. <code>AssetThumb</code> genera un respaldo determinista (color por hash del id + inicial) cuando no hay textura — el mismo id da siempre el mismo color, y es el mismo hash que usa el visor 3D.</>}
       >
-        <Sample title="Chips de estado" code="<FilterChips chips active onToggle>" note="Al activar uno, el resto se atenúa; los de recuento 0 se deshabilitan. Severidad codificada en el LED: verde → ámbar → rojo.">
+        <Sample title="Chips de estado" code="<FilterChips label chips active onToggle>" note="Al activar uno, el resto se atenúa; los de recuento 0 se deshabilitan. Severidad codificada en el LED: verde → ámbar → rojo.">
           <FilterChips
             label="Filtros"
             active={filter}
@@ -140,7 +151,7 @@ export function SchematicChapter() {
             ]}
           />
         </Sample>
-        <Sample title="Tile de bloque" code="<AssetThumb id size ring>" note="<code>ring</code> acepta el tono de estado (<code>safe</code> · <code>warn</code> · <code>bad</code>). El respaldo es estable: el ojo aprende a reconocer bloques por su color.">
+        <Sample title="Tile de bloque" code="<AssetThumb id size ring>" note={<><code>ring</code> acepta el tono de estado (<code>safe</code> · <code>warn</code> · <code>bad</code>). El respaldo es estable: el ojo aprende a reconocer bloques por su color.</>}>
           <div className="flex flex-wrap items-end gap-[1.125rem]">
             {([["minecraft:stone_bricks", "safe"], ["minecraft:copper_bulb", "warn"], ["create:cogwheel", "bad"], ["botania:livingrock", null], ["mekanism:steel_casing", null]] as const).map(([id, ring]) => (
               <div key={id} className="flex flex-col items-center gap-1.5">
@@ -156,6 +167,11 @@ export function SchematicChapter() {
         id="schmapeo"
         kicker="Schematic Compat"
         title="Filas de mapeo"
+        statesSize="lg"
+        states={[
+          { state: "interactive", children: <MappingCard entry={MISSING} options={OPTS} resolution={undefined} onResolve={() => {}} selected={false} onSelect={() => {}} /> },
+          { state: "selected", children: <MappingCard entry={MISSING} options={OPTS} resolution={undefined} onResolve={() => {}} selected onSelect={() => {}} /> },
+        ]}
         lead={
           <>
             <code>MappingCard</code> es la fila origen→destino: thumb de origen, flecha al destino efectivo, la regla automática, las instancias y los chips de estado (rojo = incompatible). El combobox de reemplazo abre en <em>popover</em> fijo para escapar del overflow de la lista.
@@ -175,6 +191,10 @@ export function SchematicChapter() {
         id="schvista"
         kicker="Schematic Compat"
         title="Vista 3D e inspección"
+        statesSize="md"
+        states={[
+          { state: "interactive", children: <AxisSlider axis="Y" value={y} max={47} onChange={setY} /> },
+        ]}
         lead={<><code>PreviewShell</code> es el marco compartido de cualquier vista 3D de esquemas: cabecera, fondo de rejilla, pantalla completa, conmutador órbita/vuelo, deslizador de capa y el pozo del inspector. El lienzo, la leyenda y el inspector entran como slots; los textos, como props.</>}
       >
         <Sample title="Marco de vista previa" code="<PreviewShell labels stage inspector>" col note="Aquí el escenario es un placeholder isométrico; en la herramienta es el lienzo WebGL real.">
@@ -203,15 +223,20 @@ export function SchematicChapter() {
         id="schexport"
         kicker="Schematic Compat"
         title="Lote y exportación"
+        statesSize="lg"
+        states={[
+          { state: "interactive", children: <ExportBarUI targetGame="minecraft" canExport exporting={false} onExport={() => {}} /> },
+          { state: "disabled", children: <ExportBarUI targetGame="minecraft" canExport={false} exporting={false} onExport={() => {}} /> },
+          { state: "loading", children: <ExportBarUI targetGame="minecraft" canExport exporting onExport={() => {}} /> },
+        ]}
         lead={<>El panel de reglas en lote resuelve los ausentes de un mod entero de una vez (Omitir / Reasignar / → Aire, con previsualización). La barra de exportación cambia los formatos según el juego de destino y lleva el medidor de preparación al pie.</>}
       >
         <Sample title="Reglas en lote" code="<BulkRulesSheet open groups onApply>">
-          <SchToggle on onClick={() => setSheet(true)}>
-            <Icon name="layers" size={14} className="mr-1.5 -mb-0.5 inline-block" />
+          <Button type="button" voice="quiet" size="sm" icon="layers" onClick={() => setSheet(true)}>
             Abrir reglas en lote
-          </SchToggle>
+          </Button>
         </Sample>
-        <Sample title="Barra de exportación" code="<ExportBarUI targetGame canExport meter>" col note="Formatos por destino: <code>.schem / .litematic / .nbt</code> para Minecraft, <code>.prefab.json</code> para Hytale. El botón de exportar esquema se habilita tras el análisis.">
+        <Sample title="Barra de exportación" code="<ExportBarUI targetGame canExport meter>" col note={<>Formatos por destino: <code>.schem / .litematic / .nbt</code> para Minecraft, <code>.prefab.json</code> para Hytale. El botón de exportar esquema se habilita tras el análisis.</>}>
           <div className="w-full border border-solid border-line bg-panel">
             <ExportBarUI targetGame="minecraft" canExport exporting={false} onExport={() => {}} meter={<CompatMeter resolved={11} total={14} blocked={3} />} />
           </div>

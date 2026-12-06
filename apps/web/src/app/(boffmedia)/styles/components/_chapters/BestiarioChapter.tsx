@@ -96,7 +96,7 @@ const rathalos: MhMonster = {
   id: 1,
   species: "flying-wyvern",
   name: "Rathalos",
-  localData: monsterAsset("natives/stm/gui/ui_texture/tex000000/tex_emicon_00/tex_emicon_em0002_00_0_imlm4.png"),
+  localData: monsterAsset("monsters/rathalos/icon.png"),
   title: "Rey de los Cielos",
   threat: 4,
   elements: ["fire"],
@@ -114,7 +114,7 @@ const arkveld: MhMonster = {
   id: 2,
   species: "wraith",
   name: "Arkveld",
-  localData: monsterAsset("natives/stm/gui/ui_texture/tex000000/tex_emicon_00/tex_emicon_em0160_00_0_imlm4.png"),
+  localData: monsterAsset("monsters/arkveld/icon.png"),
   title: "Espectro Blanco",
   threat: 4,
   flagship: true,
@@ -132,7 +132,7 @@ const anjanath: MhMonster = {
   id: 3,
   species: "brute-wyvern",
   name: "Anjanath",
-  localData: monsterAsset("natives/stm/gui/ui_texture/tex000000/tex_emicon_00/tex_emicon_em0100_51_0_imlm4.png"),
+  localData: monsterAsset("monsters/guardian-fulgur-anjanath/icon.png"),
   threat: 2,
   weaknesses: [
     { id: 1, kind: "element", element: "water", level: 3 },
@@ -147,7 +147,7 @@ const goreMagala: MhMonster = {
   id: 4,
   species: "elder-dragon",
   name: "Gore Magala",
-  localData: monsterAsset("natives/stm/gui/ui_texture/tex000000/tex_emicon_00/tex_emicon_em0071_00_0_imlm4.png"),
+  localData: monsterAsset("monsters/gore-magala/icon.png"),
   title: "Eclipse Negro",
   threat: 5,
   elements: ["dragon"],
@@ -172,6 +172,11 @@ export function BestiarioChapter() {
         id="mbroster"
         kicker="Bestiario"
         title="Roster y amenaza"
+        statesSize="md"
+        states={[
+          { state: "interactive", children: <div className="w-[11.25rem] max-w-full"><MonsterCard m={rathalos} active={false} onClick={() => {}} /></div> },
+          { state: "selected", children: <div className="w-[11.25rem] max-w-full"><MonsterCard m={rathalos} active onClick={() => {}} /></div> },
+        ]}
         lead={<>La tarjeta de monstruo (<code>MonsterCard</code>) en variante rejilla y fila, teñida por especie y con nivel de amenaza. La insignia de amenaza (<code>MhThreatBadge</code>), la etiqueta de especie (<code>MhSpeciesTag</code>) y las estrellas (<code>MhStars</code>) son átomos reutilizables. <em>threat</em>, <em>título</em> e <em>insignia</em> son campos editoriales <code>[deferred]</code>, opcionales cuando la API no los da.</>}
       >
         <Sample title="Tarjeta de monstruo — rejilla / fila" code="<MonsterCard m active onClick>" col>
@@ -199,6 +204,7 @@ export function BestiarioChapter() {
         id="mbassets"
         kicker="Bestiario"
         title="Arte y assets de items"
+        states={{ none: "solo-lectura" }}
         lead={<>El roster consume iconos extraídos del juego mediante <code>localData.assets.icon</code>; los drops y materiales resuelven su miniatura por <code>gameId</code> a través del manifiesto estable de ítems.</>}
       >
         <Sample title="Arte de monstruo" code="<MonsterArt monster>" col>
@@ -211,7 +217,7 @@ export function BestiarioChapter() {
             ))}
           </div>
         </Sample>
-        <Sample title="Iconos de drops por manifiesto" code="<MhMaterial item gameId icon>" col note="El proveedor comparte la caché del manifiesto con todas las filas de materiales; si un asset falla, la fila conserva el glifo semántico de rareza.">
+        <Sample title="Iconos de drops por manifiesto" code="<MhMaterial item gameId icon>" col note={<>El proveedor comparte la caché del manifiesto con todas las filas de materiales; si un asset falla, la fila conserva el glifo semántico de rareza.</>}>
           <div className="grid w-full max-w-[32.5rem] gap-2">
             {DROP_ITEMS.map((drop) => (
               <MhMaterial key={drop.id} item={drop.item} name={drop.name} rarity={drop.rarity} quantity={drop.quantity} />
@@ -224,6 +230,7 @@ export function BestiarioChapter() {
         id="mbweak"
         kicker="Bestiario"
         title="Debilidades e hitzones"
+        states={{ none: "solo-lectura" }}
         lead={<>La rejilla de debilidad elemental (<code>MhWeaknessGrid</code>), la vulnerabilidad a estados (<code>MhStatusVulns</code>), y el análisis de puntos de impacto en dos densidades: escaneo casual (<code>MhHitzoneScan</code>) y tabla exacta (<code>MhHitzoneTable</code>).</>}
       >
         <Sample title="Rejilla de debilidad elemental" code="<MhWeaknessGrid weaknesses>" col>
@@ -236,7 +243,7 @@ export function BestiarioChapter() {
             <MhStatusVulns statuses={ANJA_STATUSES} />
           </div>
         </Sample>
-        <Sample title="Escaneo casual de hitzones" code="<MhHitzoneScan hitzones>" col note="Vista guiada: ordena las partes por mejor daño físico. En modo Analista se cambia por la tabla exacta.">
+        <Sample title="Escaneo casual de hitzones" code="<MhHitzoneScan hitzones>" col note={<>Vista guiada: ordena las partes por mejor daño físico. En modo Analista se cambia por la tabla exacta.</>}>
           <div className="w-full max-w-[32.5rem]">
             <MhHitzoneScan hitzones={RATH_HITZONES} />
           </div>
@@ -252,6 +259,7 @@ export function BestiarioChapter() {
         id="mbdrops"
         kicker="Bestiario"
         title="Botín y roturas"
+        states={{ none: "solo-lectura" }}
         lead={<>La tabla de botín (<code>MhDropTable</code>) con la insignia de probabilidad (<code>MhDropChance</code>) coloreada por rareza de obtención, y el panel de partes rompibles (<code>MhBreakPanel</code>) con prioridad de impacto y materiales desbloqueados.</>}
       >
         <Sample title="Insignia de probabilidad de botín" code="<MhDropChance chance rare>">
@@ -276,6 +284,10 @@ export function BestiarioChapter() {
         id="mbstrat"
         kicker="Bestiario"
         title="Estrategia y pestañas"
+        states={[
+          { state: "interactive", children: <MhTabs value="" onChange={() => {}} tabs={[{ id: "overview", label: "Resumen", icon: "info" }]} /> },
+          { state: "selected", children: <MhTabs value="overview" onChange={() => {}} tabs={[{ id: "overview", label: "Resumen", icon: "info" }]} /> },
+        ]}
         lead={<>El sistema de pestañas genérico (<code>MhTabs</code>), la tarjeta de ataque peligroso (<code>MhDangerCard</code>), el badge de elemento (<code>MhElemBadge</code>), la etiqueta de alteración (<code>MhAilmentTag</code>), el bloque de datos (<code>MhStatBlock</code>) y la fila de equipo relacionado (<code>MhRelGear</code>).</>}
       >
         <Sample title="Sistema de pestañas" code="<MhTabs tabs value onChange>" col>

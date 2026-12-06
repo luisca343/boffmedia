@@ -4,7 +4,7 @@ import * as React from "react"
 import Link from "next/link"
 import { useTranslations } from "next-intl"
 import { cn } from "@/lib/utils"
-import { Icon } from "@boffmedia/ui"
+import { CAPTION, Icon } from "@boffmedia/ui"
 import { useFormat } from "@boffmedia/ui/useFormat"
 import { achievementIcon, rarityVars } from "./events-util"
 import { RarityTag } from "./RarityTag"
@@ -55,7 +55,7 @@ export function AchievementItem({
       style={(metal ?? (earned ? { "--rc": "var(--accent)", "--rs": "var(--accent-soft)" } : { "--rc": "var(--txt-muted)", "--rs": "transparent" })) as React.CSSProperties}
       className={cn(
         "flex items-start gap-4 border border-solid px-[1.125rem] py-4",
-        "cut-tag cut-tag-edge [--cut-tag:10px] transition-colors duration-[140ms]",
+        "cut-tag cut-tag-edge chamfer-8 transition-colors duration-fast",
         earned
           ? "border-accent-line border-l-4 border-l-accent bg-[linear-gradient(100deg,var(--accent-soft),var(--panel)_60%)] [--cut-line:var(--accent-line)]"
           : locked
@@ -65,7 +65,7 @@ export function AchievementItem({
     >
       <span
         className={cn(
-          "relative grid h-[3.25rem] w-[3.25rem] flex-none place-items-center border cut-seal cut-seal-edge [--cut:9px]",
+          "relative grid h-[3.25rem] w-[3.25rem] flex-none place-items-center border cut-seal cut-seal-edge seal-8",
           locked
             ? "border-dashed border-line-2 bg-transparent text-txt-dim [--cut-line:var(--line-2)]"
             : earned
@@ -92,7 +92,7 @@ export function AchievementItem({
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
           <h3 className={cn("min-w-0 text-18/[1.1] [overflow-wrap:anywhere]", locked ? "text-txt-muted" : "text-txt")}>{a.name}</h3>
           {isMedal && (
-            <span className="inline-flex items-center gap-1 font-mono text-9/none font-semibold uppercase tracking-caps text-[color:var(--rc)]">
+            <span className={cn(CAPTION, "inline-flex items-center gap-1 text-[color:var(--rc)]")}>
               <Icon name="star" size={11} />
               {t("item.medal")}
             </span>
@@ -106,13 +106,13 @@ export function AchievementItem({
         {a.description && <p className="mt-1.5 font-body text-14/[1.5] text-txt-muted text-pretty">{a.description}</p>}
 
         {earned ? (
-          <div className="mt-3 inline-flex items-center gap-1.5 border border-solid border-accent-line bg-accent-soft px-2 py-1 font-mono text-10/none font-semibold uppercase tracking-caps text-accent-bright">
+          <div className={cn(CAPTION, "mt-3 inline-flex items-center gap-1.5 border border-solid border-accent-line bg-accent-soft px-2 py-1 text-accent-bright")}>
             <Icon name="check" size={12} />
             {a.earnedDate ? t("item.earned", { date: date(a.earnedDate, { day: "numeric", month: "short", year: "numeric" }) }) : t("item.earnedNoDate")}
           </div>
         ) : prog ? (
           <div className="mt-3 grid max-w-[17.5rem] gap-1.5">
-            <span className="font-mono text-10/none uppercase tracking-caps text-txt-muted">
+            <span className={cn(CAPTION, "text-txt-muted")}>
               {t("item.progress", { current: prog.current, max: prog.max })}
             </span>
             <span
@@ -127,13 +127,13 @@ export function AchievementItem({
             </span>
           </div>
         ) : locked ? (
-          <div className="mt-3 inline-flex items-center gap-1.5 font-mono text-10/none font-medium uppercase tracking-caps text-txt-dim">
+          <div className={cn(CAPTION, "mt-3 inline-flex items-center gap-1.5 text-txt-dim")}>
             <Icon name="lock" size={12} />
             {t("item.pending")}
           </div>
         ) : a.globalPct != null ? (
           <div className="mt-3 grid max-w-[17.5rem] gap-1.5">
-            <span className="font-mono text-10/none uppercase tracking-caps text-txt-dim">{t("item.ownedBy", { pct: a.globalPct })}</span>
+            <span className={cn(CAPTION, "text-txt-dim")}>{t("item.ownedBy", { pct: a.globalPct })}</span>
             <span className="block h-[0.3125rem] overflow-hidden border border-solid border-line bg-base">
               <i className="block h-full bg-[color:var(--rc)]" style={{ width: `${Math.max(0, Math.min(100, a.globalPct))}%` }} />
             </span>
@@ -144,7 +144,7 @@ export function AchievementItem({
           a.eventId ? (
             <Link
               href={`/eventos/${a.eventId}`}
-              className="group/how mt-2.5 flex w-fit max-w-full items-center gap-1.5 font-body text-13/[1.35] text-txt-muted no-underline transition-colors duration-[140ms] hover:text-txt focus-ring"
+              className="group/how mt-2.5 flex w-fit max-w-full items-center gap-1.5 font-body text-13/[1.35] text-txt-muted no-underline transition-colors duration-fast hover:text-txt focus-ring"
             >
               <Icon name="calendar" size={13} className="flex-none text-accent" />
               <span className="min-w-0">
@@ -167,7 +167,7 @@ export function AchievementItem({
         {showEvent && a.eventName && earned && a.eventId && (
           <Link
             href={`/eventos/${a.eventId}`}
-            className="ml-3 inline-flex items-center gap-1.5 font-mono text-10/none font-medium uppercase tracking-caps text-txt-dim no-underline transition-colors duration-[140ms] hover:text-accent-bright focus-ring"
+            className={cn(CAPTION, "ml-3 inline-flex min-h-6 items-center gap-1.5 text-txt-dim no-underline transition-colors duration-fast hover:text-accent-bright focus-ring")}
           >
             {a.eventName}
             <Icon name="arrow" size={11} />

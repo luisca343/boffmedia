@@ -63,7 +63,7 @@ export function SchematicFilePicker({
       <DropZone
         file={toDropFile(schematic)}
         label={labels.dropHere}
-        hint={schematicHint()}
+        description={schematicHint()}
         loadedLabel={labels.loaded}
         onPick={() => !disabled && inputRef.current?.click()}
       />

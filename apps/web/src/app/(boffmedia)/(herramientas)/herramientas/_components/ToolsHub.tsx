@@ -2,7 +2,7 @@
 
 import * as React from "react"
 import { useTranslations } from "next-intl"
-import { Icon, Button, Empty, SearchInput } from "@boffmedia/ui"
+import { CAPTION_11, Icon, Button, Empty, SearchInput, cn } from "@boffmedia/ui"
 import { filterTools } from "@/components/boffmedia/ui/tools/tool-search"
 import { GameLogo, ToolGrid, TxSection, VideoHero, buildHubGames } from "@/components/boffmedia/ui/tools"
 import { useToolAccessView } from "@/components/boffmedia/ui/tools/ToolAccessProvider"
@@ -36,7 +36,7 @@ export function ToolsHub() {
             value={q}
             onChange={setQ}
             placeholder={tHub("searchPlaceholder")}
-            ariaLabel={tHub("searchAria")}
+            aria-label={tHub("searchAria")}
           />
         </div>
 
@@ -58,7 +58,7 @@ export function ToolsHub() {
         {results ? (
           <div className="pt-[2.875rem]">
             {results.length === 0 ? (
-              <Empty icon="search" title={tHub("noResults")} lead={tHub("noResultsFor", { query: q.trim() })}>
+              <Empty icon="search" title={tHub("noResults")} description={tHub("noResultsFor", { query: q.trim() })}>
                 <Button variant="pri" size="sm" onClick={() => setQ("")}>
                   {tHub("clearSearch")}
                 </Button>
@@ -78,7 +78,7 @@ export function ToolsHub() {
                   <h2 className="text-[clamp(1.75rem,3.4vw,2.75rem)]">{game.name}</h2>
                   <p className="mt-[0.3125rem] text-15 text-txt-muted">{game.tagline}</p>
                 </div>
-                <span className="mono-label flex-none max-sm:hidden">{tHub("toolCount", { count: game.tools.length })}</span>
+                <span className={cn(CAPTION_11, "flex-none text-txt-muted max-sm:hidden")}>{tHub("toolCount", { count: game.tools.length })}</span>
                 <Button size="sm" iconRight="arrow" href={game.href} className="flex-none">
                   {tHub("viewGame")}
                 </Button>

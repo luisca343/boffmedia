@@ -3,7 +3,7 @@
 import { useState } from "react"
 import { useTranslations } from "next-intl"
 import { cn } from "@/lib/utils"
-import { ConfirmDialog, Field, Input, Select, Button, toast } from "@boffmedia/ui"
+import { CAPTION, CAPTION_11, ConfirmDialog, Empty, Field, IconButton, Input, Select, Button, toast } from "@boffmedia/ui"
 import {
   TournamentsService,
   type TnMatchApi,
@@ -40,7 +40,7 @@ export function PhasesEditor({
   return (
     <div className="mt-4 border-t border-dashed border-line pt-3">
       <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-        <span className="font-mono text-11 uppercase tracking-caps text-txt-dim">
+        <span className={cn(CAPTION_11, "text-txt-dim")}>
           {t("phasesHint")}
         </span>
         <div className="flex gap-2">
@@ -51,9 +51,7 @@ export function PhasesEditor({
         </div>
       </div>
       {phases.length === 0 ? (
-        <p className="font-mono text-11 text-txt-dim">
-          {t("noPhases")}
-        </p>
+        <Empty size="inline" title={t("noPhases")} />
       ) : (
         <div className="grid gap-2">
           {phases.map((p, i) => {
@@ -63,9 +61,9 @@ export function PhasesEditor({
                 <div className="mb-2 flex items-center gap-2">
                   <span className="w-12 font-mono text-10 text-txt-dim">{t("phaseN", { n: i + 1 })}</span>
                   <Input value={p.name} onChange={(e) => update(i, { name: e.target.value })} className="flex-1" />
-                  <button type="button" onClick={() => move(i, -1)} disabled={i === 0} className="px-1 text-txt-dim transition-colors hover:text-txt disabled:opacity-30">↑</button>
-                  <button type="button" onClick={() => move(i, 1)} disabled={isLast} className="px-1 text-txt-dim transition-colors hover:text-txt disabled:opacity-30">↓</button>
-                  <button type="button" onClick={() => remove(i)} className="px-1 text-txt-dim transition-colors hover:text-bad">✕</button>
+                  <IconButton name="arrowUp" size="sm" variant="ghost" aria-label={t("moveUp")} onClick={() => move(i, -1)} disabled={i === 0} />
+                  <IconButton name="arrowDown" size="sm" variant="ghost" aria-label={t("moveDown")} onClick={() => move(i, 1)} disabled={isLast} />
+                  <IconButton name="x" size="sm" variant="ghost" aria-label={t("remove")} onClick={() => remove(i)} className="hover:text-bad" />
                 </div>
                 <PhaseFields p={p} isFirst={i === 0} isLast={isLast} upd={(patch) => update(i, patch)} />
               </div>
@@ -118,7 +116,7 @@ export function PhasesManager({
         <>
           <AvPill>{phases.length}</AvPill>
           {canAppend && (
-            <button type="button" onClick={append} className="font-mono text-11 text-accent transition-opacity hover:opacity-70">
+            <button type="button" onClick={append} className="focus-ring inline-flex min-h-6 items-center font-mono text-11 text-accent transition-opacity hover:opacity-70">
               {t("phaseAppend")}
             </button>
           )}
@@ -127,7 +125,7 @@ export function PhasesManager({
     >
       <ConfirmDialog
         open={toDelete != null}
-        tone="error"
+        tone="bad"
         title={t("phases")}
         body={toDelete ? t("phaseConfirmDelete", { name: toDelete.name }) : null}
         confirmLabel={t("delete")}
@@ -156,11 +154,11 @@ export function PhasesManager({
                   {p.order}. {p.name}
                 </span>
                 <div className="flex items-center gap-2">
-                  <span className="font-mono text-9 uppercase tracking-caps">{p.status}</span>
+                  <span className={CAPTION}>{p.status}</span>
                   {p.status === "pending" && (
                     <>
-                      <button type="button" onClick={() => setEditingId(p.id)} className="font-mono text-10 text-accent transition-opacity hover:opacity-70">{t("edit")}</button>
-                      <button type="button" onClick={() => setToDelete(p)} className="text-txt-dim transition-colors hover:text-bad">✕</button>
+                      <button type="button" onClick={() => setEditingId(p.id)} className="focus-ring inline-flex min-h-6 items-center font-mono text-10 text-accent transition-opacity hover:opacity-70">{t("edit")}</button>
+                      <IconButton name="x" size="sm" variant="ghost" aria-label={t("delete")} onClick={() => setToDelete(p)} className="hover:text-bad" />
                     </>
                   )}
                 </div>
@@ -170,7 +168,7 @@ export function PhasesManager({
                 {p.qualifiedCount != null ? ` · ${t("advancePerGroup")} ${p.qualifiedCount}` : ""}
                 {p.advance
                   ? ` · ${p.advance.type === "record" ? `≤${p.advance.maxLosses ?? 0} ${t("phaseMaxLosses").toLowerCase()}` : p.advance.type === "top_n" ? `${t("phaseTopN")} ${p.advance.count ?? ""}` : p.advance.type === "top_or_record" ? `${t("phaseTopN")} ${p.advance.count ?? ""} + ≤${p.advance.maxLosses ?? 0} ${t("phaseMaxLosses").toLowerCase()}` : t("constants.advanceAll")}`
-                  : isLast ? " · final" : ""}
+                  : isLast ? ` · ${t("phaseFinal")}` : ""}
               </div>
             </div>
           )
@@ -363,18 +361,20 @@ export function RoundScheduler({
 
   return (
     <span className="inline-flex items-center gap-1.5">
-      <input
+      <Input
+        size="sm"
         type="datetime-local"
         value={value}
         onChange={(e) => setValue(e.target.value)}
-        className="border border-solid border-line bg-panel px-1.5 py-0.5 font-mono text-11 text-txt-muted"
+        className="w-[12.5rem] font-mono"
+        aria-label={t("roundScheduler")}
         title={t("roundScheduler")}
       />
       <button
         type="button"
         disabled={busy}
         onClick={apply}
-        className="font-mono text-10 text-accent transition-opacity hover:opacity-70 disabled:opacity-40"
+        className="focus-ring inline-flex min-h-6 items-center font-mono text-10 text-accent transition-opacity hover:opacity-70 disabled:opacity-disabled"
       >
         {value ? t("schedule") : existing ? t("clearSchedule") : t("schedule")}
       </button>

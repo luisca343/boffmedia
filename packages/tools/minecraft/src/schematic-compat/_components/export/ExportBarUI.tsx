@@ -2,7 +2,7 @@
 
 import { useEffect, useState, type ReactNode } from "react";
 import { useToolT } from "../../../i18n";
-import { Button } from "@boffmedia/ui";
+import { Button, Select } from "@boffmedia/ui";
 import type { SchGame } from "../ui/sch-tokens";
 
 const FMT_KEYS: Record<SchGame, [string, string][]> = {
@@ -41,8 +41,7 @@ export function ExportBarUI({
     <footer className="shrink-0 flex items-center flex-wrap gap-3.5 py-2.5 px-4 bg-base-deep border-t-2 border-line">
       {meter}
 
-      <div className="flex-1" />
-
+      <div className="ml-auto flex flex-nowrap items-center gap-3.5">
       {exporting ? (
         <span className="inline-flex items-center gap-2 font-mono text-11 text-accent-bright">
           <span className="w-[0.8125rem] h-[0.8125rem] rounded-full border-2 border-line-2 border-t-accent animate-spin shrink-0" />
@@ -50,23 +49,20 @@ export function ExportBarUI({
         </span>
       ) : null}
 
-      <select
+      <Select
+        size="sm"
         value={fmt}
         disabled={exporting}
-        onChange={(e) => setFmt(e.target.value)}
+        onChange={setFmt}
         aria-label={t("export.title")}
-        className="h-[2.125rem] min-w-[8rem] bg-panel border border-solid border-line px-2 font-mono text-12 text-txt-muted cursor-pointer focus:outline-none focus:border-accent-line"
-      >
-        {formats.map(([lbl, v]) => (
-          <option key={v} value={v}>
-            {lbl}
-          </option>
-        ))}
-      </select>
+        className="w-[8.5rem] min-w-0 shrink"
+        options={formats.map(([lbl, v]) => ({ value: v, label: lbl }))}
+      />
 
       <Button variant="pri" size="sm" icon="download" disabled={!canExport || exporting} onClick={() => onExport(fmt)}>
         {t("export.exportSchematic")}
       </Button>
+      </div>
     </footer>
   );
 }

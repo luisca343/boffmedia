@@ -4,7 +4,7 @@ import * as React from "react"
 import { useVisiblePoll } from "@/hooks/useVisiblePoll"
 import { useTranslations } from "next-intl"
 import { cn } from "@/lib/utils"
-import { Button, toast } from "@boffmedia/ui"
+import { Button, CAPTION_11, toast } from "@boffmedia/ui"
 import { useBoffSession } from "@/services/useBoffSession"
 import { TM_CARD, TM_CARD_HEAD, TM_CARD_H3 } from "@/components/boffmedia/ui/tournaments"
 import { TournamentsService, type TnMatchDetailApi, type TnMatchMessageApi } from "@/services/api/boffmedia/tournamentsService"
@@ -87,7 +87,7 @@ export function LiveMatchChat({
       </div>
       <div ref={bodyRef} className="flex h-[20rem] flex-col gap-2.5 overflow-y-auto bg-base p-4">
         {msgs.length === 0 && (
-          <p className="m-auto font-mono text-11 uppercase tracking-caps text-txt-dim">
+          <p className={cn(CAPTION_11, "m-auto text-txt-dim")}>
             {loadError ? t("loadFailed") : t("empty")}
           </p>
         )}

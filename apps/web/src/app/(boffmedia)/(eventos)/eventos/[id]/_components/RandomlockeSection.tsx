@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from "react"
 import { useTranslations } from "next-intl"
-import { Button, Icon, toast, Spinner } from "@boffmedia/ui"
+import { Badge, Button, CAPTION, CAPTION_11, Empty, Icon, LoadingState, SectionHeader, Table, cn, toast } from "@boffmedia/ui"
+import { RANDOMLOCKE_STATUS, statusBadge } from "@/components/boffmedia/ui/events/status-map"
 import { RandomizerService } from "@/services/api/boffmedia/randomizerService"
 
 export interface EventConfig {
@@ -74,12 +75,8 @@ export function RandomlockeSection({ eventId }: { eventId: number }) {
   if (loading) {
     return (
       <section className="mb-8">
-        <h2 className="font-mono text-11 font-semibold uppercase tracking-caps text-txt-dim mb-4">
-          {t("randomlockeTitle")}
-        </h2>
-        <div className="grid place-items-center py-8">
-          <Spinner />
-        </div>
+        <SectionHeader title={t("randomlockeTitle")} className="mb-4" />
+        <LoadingState size="panel" titleAs="p" />
       </section>
     )
   }
@@ -90,12 +87,10 @@ export function RandomlockeSection({ eventId }: { eventId: number }) {
 
   return (
     <section className="mb-8">
-      <h2 className="font-mono text-11 font-semibold uppercase tracking-caps text-txt-dim mb-4">
-        {t("randomlockeTitle")}
-      </h2>
+      <SectionHeader title={t("randomlockeTitle")} className="mb-4" />
 
       {error && (
-        <div className="border border-solid border-bad bg-panel px-4 py-3 text-sm text-bad mb-4">
+        <div className="border border-solid border-bad bg-panel px-4 py-3 text-14/5 text-bad mb-4">
           {error}
         </div>
       )}
@@ -120,7 +115,7 @@ function RandomlockeConfig({
   return (
     <div className="mb-6 border border-solid border-line bg-panel overflow-hidden">
       {/* Header */}
-      <div className="px-4 py-3 border-b border-line bg-panel-alt">
+      <div className="px-4 py-3 border-b border-line bg-panel-2">
         <div className="flex items-center justify-between gap-3 mb-2">
           <h3 className="font-mono text-12 font-semibold uppercase text-txt">
             {config.gameTitle} ({config.gamePlatform.toUpperCase()})
@@ -132,9 +127,11 @@ function RandomlockeConfig({
               </span>
             )}
             <span
-              className={`inline-flex items-center gap-1.5 font-mono text-10 font-semibold uppercase tracking-caps ${
-                isPublished ? "text-ok" : "text-accent-bright"
-              }`}
+              className={cn(
+                CAPTION,
+                "inline-flex items-center gap-1.5 font-semibold",
+                isPublished ? "text-ok" : "text-accent-bright",
+              )}
             >
               <span
                 className={`w-1.5 h-1.5 rounded-full ${isPublished ? "bg-ok" : "bg-accent motion-safe:animate-pulse"}`}
@@ -167,39 +164,22 @@ function RandomlockeRunningView({
 
   if (assignments.length === 0) {
     return (
-      <div className="px-4 py-6 text-center">
-        <p className="font-mono text-11 uppercase tracking-caps text-txt-dim">
-          {t("randomlockeEmpty")}
-        </p>
-      </div>
+      <Empty size="inline" titleAs="p" icon="users" title={t("randomlockeEmpty")} />
     )
   }
 
   return (
-    <div className="overflow-x-auto">
-      <table className="w-full text-12">
-        <thead>
-          <tr className="border-b border-line">
-            <th className="px-4 py-2 text-left font-mono font-semibold uppercase text-txt-dim text-10">
-              {t("randomlockeParticipant")}
-            </th>
-            <th className="px-4 py-2 text-left font-mono font-semibold uppercase text-txt-dim text-10">
-              {t("randomlockeStatus")}
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          {assignments.map((a) => (
-            <tr key={a.id} className="border-b border-line-2 hover:bg-panel-alt">
-              <td className="px-4 py-2 text-txt">{a.displayName}</td>
-              <td className="px-4 py-2">
-                <StatusBadge status={a.status} />
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+    <Table
+      rowKey={(_, i) => assignments[i].id}
+      columns={[
+        { key: "player", label: t("randomlockeParticipant"), fold: "title" },
+        { key: "status", label: t("randomlockeStatus"), fold: "status" },
+      ]}
+      rows={assignments.map((a) => ({
+        player: <span className="text-txt">{a.displayName}</span>,
+        status: <StatusBadge status={a.status} />,
+      }))}
+    />
   )
 }
 
@@ -215,11 +195,7 @@ function RandomlockePublishedView({
 
   if (assignments.length === 0) {
     return (
-      <div className="px-4 py-6 text-center">
-        <p className="font-mono text-11 uppercase tracking-caps text-txt-dim">
-          {t("randomlockeEmpty")}
-        </p>
-      </div>
+      <Empty size="inline" titleAs="p" icon="users" title={t("randomlockeEmpty")} />
     )
   }
 
@@ -244,58 +220,42 @@ function RandomlockePublishedView({
 
   return (
     <div>
-      <div className="overflow-x-auto">
-        <table className="w-full text-12">
-          <thead>
-            <tr className="border-b border-line">
-              <th className="px-4 py-2 text-left font-mono font-semibold uppercase text-txt-dim text-10">
-                {t("randomlockeParticipant")}
-              </th>
-              <th className="px-4 py-2 text-left font-mono font-semibold uppercase text-txt-dim text-10">
-                {t("randomlockeSeed")}
-              </th>
-              <th className="px-4 py-2 text-left font-mono font-semibold uppercase text-txt-dim text-10">
-                {t("randomlockeOutput")}
-              </th>
-              <th className="px-4 py-2 text-left font-mono font-semibold uppercase text-txt-dim text-10">
-                {t("randomlockeLog")}
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {assignments.map((a) => (
-              <tr key={a.id} className="border-b border-line-2 hover:bg-panel-alt">
-                <td className="px-4 py-2 text-txt">{a.displayName}</td>
-                <td className="px-4 py-2 font-mono text-txt-muted">
-                  {a.seed !== undefined && a.seed !== null ? (
-                    <CopyableText text={String(a.seed)} />
-                  ) : (
-                    <span className="text-txt-dim">—</span>
-                  )}
-                </td>
-                <td className="px-4 py-2 font-mono text-txt-muted text-11">
-                  {a.outputSha512 ? (
-                    <CopyableText
-                      text={a.outputSha512.substring(0, 16)}
-                      full={a.outputSha512}
-                    />
-                  ) : (
-                    <span className="text-txt-dim">—</span>
-                  )}
-                </td>
-                <td className="px-4 py-2">
-                  <LogDownloadButton eventId={config.eventId} assignmentId={String(a.id)} />
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      <Table
+        rowKey={(_, i) => assignments[i].id}
+        columns={[
+          { key: "player", label: t("randomlockeParticipant"), fold: "title" },
+          { key: "seed", label: t("randomlockeSeed"), fold: "value" },
+          { key: "output", label: t("randomlockeOutput"), fold: "meta" },
+          { key: "log", label: t("randomlockeLog"), fold: "status" },
+        ]}
+        rows={assignments.map((a) => ({
+          player: <span className="text-txt">{a.displayName}</span>,
+          seed: (
+            <span className="font-mono text-txt-muted">
+              {a.seed !== undefined && a.seed !== null ? (
+                <CopyableText text={String(a.seed)} />
+              ) : (
+                <span className="text-txt-dim">—</span>
+              )}
+            </span>
+          ),
+          output: (
+            <span className="font-mono text-12 text-txt-muted">
+              {a.outputSha512 ? (
+                <CopyableText text={a.outputSha512.substring(0, 16)} full={a.outputSha512} />
+              ) : (
+                <span className="text-txt-dim">—</span>
+              )}
+            </span>
+          ),
+          log: <LogDownloadButton eventId={config.eventId} assignmentId={String(a.id)} />,
+        }))}
+      />
 
       {/* Verification section */}
-      <div className="px-4 py-4 border-t border-line bg-panel-alt">
+      <div className="px-4 py-4 border-t border-line bg-panel-2">
         <details className="group">
-          <summary className="cursor-pointer font-mono text-11 font-semibold uppercase tracking-caps text-txt-muted flex items-center gap-2">
+          <summary className={cn(CAPTION_11, "flex cursor-pointer items-center gap-2 font-semibold text-txt-muted focus-ring")}>
             <span className="transition-transform group-open:rotate-90">›</span>
             {t("randomlockeVerifyTitle")}
           </summary>
@@ -338,13 +298,6 @@ function StatusBadge({
 }) {
   const t = useTranslations("events.detail")
 
-  const colors: Record<typeof status, string> = {
-    pending: "bg-panel-alt text-txt-dim",
-    claimed: "bg-accent-soft text-accent-bright",
-    patched: "bg-ok-soft text-ok",
-    verified: "text-ok",
-  }
-
   const labels: Record<typeof status, string> = {
     pending: t("randomlockeStatusPending"),
     claimed: t("randomlockeStatusClaimed"),
@@ -353,11 +306,10 @@ function StatusBadge({
   }
 
   return (
-    <span
-      className={`inline-block px-2 py-1 rounded font-mono text-10 font-semibold uppercase tracking-display ${colors[status]}`}
-    >
+    <Badge {...statusBadge(RANDOMLOCKE_STATUS[status])}>
+      {status === "verified" && <Icon name="check" size={12} aria-hidden />}
       {labels[status]}
-    </span>
+    </Badge>
   )
 }
 
@@ -376,7 +328,7 @@ function CopyableText({ text, full }: { text: string; full?: string }) {
     <button
       type="button"
       onClick={handleCopy}
-      className="inline-flex items-center gap-1 border-0 bg-transparent p-0 font-mono text-inherit cursor-pointer hover:text-accent-bright transition-colors"
+      className="focus-ring inline-flex min-h-6 items-center gap-1 border-0 bg-transparent p-0 font-mono text-inherit cursor-pointer hover:text-accent-bright transition-colors"
       title={copied ? t("randomlockeCopied") : full ? `${t("randomlockeCopy")}: ${full}` : t("randomlockeCopy")}
     >
       {text}

@@ -171,7 +171,7 @@ export const MARKDOWN_CLASS = [
   /* H5 ------------------------------------------------------------------- */
 
   "[&_h5]:font-body",
-  "[&_h5]:text-sm",
+  "[&_h5]:text-14",
   "[&_h5]:leading-5",
   "[&_h5]:font-bold",
   "[&_h5]:uppercase",
@@ -265,7 +265,6 @@ export const MARKDOWN_CLASS = [
 
   /* Inline code ---------------------------------------------------------- */
 
-  "[&_code]:rounded",
   "[&_code]:border",
   "[&_code]:border-solid",
   "[&_code]:border-line-2",
@@ -430,7 +429,7 @@ export const MARKDOWN_CATALOG_CLASS = [
   "[&_h5]:mt-3",
   "[&_h5:first-child]:mt-0",
   "[&_h5]:font-body",
-  "[&_h5]:text-xs",
+  "[&_h5]:text-12",
   "[&_h5]:leading-5",
   "[&_h5]:font-bold",
   "[&_h5]:uppercase",
@@ -539,12 +538,12 @@ export const MARKDOWN_CATALOG_CLASS = [
 
   /* Inline code ---------------------------------------------------------- */
 
-  "[&_code]:rounded",
   "[&_code]:bg-panel-2",
   "[&_code]:px-1",
   "[&_code]:py-px",
   "[&_code]:font-mono",
-  "[&_code]:text-xs",
+  "[&_code]:text-12",
+  "[&_code]:leading-4",
   "[&_code]:font-medium",
   "[&_code]:text-accent-bright",
 
@@ -558,7 +557,7 @@ export const MARKDOWN_CATALOG_CLASS = [
   "[&_pre]:bg-panel-2",
   "[&_pre]:p-3",
   "[&_pre]:font-mono",
-  "[&_pre]:text-xs",
+  "[&_pre]:text-12",
   "[&_pre]:leading-5",
 
   // Important: normal foreground, not muted catalog foreground.
@@ -589,14 +588,13 @@ export const MARKDOWN_CATALOG_CLASS = [
   "[&_img]:block",
   "[&_img]:h-auto",
   "[&_img]:max-w-full",
-  "[&_img]:rounded",
 
   /* Tables --------------------------------------------------------------- */
 
   "[&_table]:my-3",
   "[&_table]:w-full",
   "[&_table]:border-collapse",
-  "[&_table]:text-xs",
+  "[&_table]:text-12",
   "[&_table]:leading-5",
 
   "[&_thead]:bg-panel-2",

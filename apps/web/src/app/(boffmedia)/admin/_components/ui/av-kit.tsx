@@ -2,7 +2,22 @@ import * as React from "react"
 import { createPortal } from "react-dom"
 import { cn } from "@/lib/utils"
 import { useTranslations } from "next-intl"
-import { Button, Icon, type IconName } from "@boffmedia/ui"
+import {
+  Badge,
+  Banner,
+  Button,
+  CAPTION,
+  CAPTION_11,
+  DISPLAY_VOICE,
+  Icon,
+  Panel,
+  StatChip,
+  TONE_STYLE,
+  Toggle,
+  type IconName,
+  type Tone,
+} from "@boffmedia/ui"
+import { JOB_STATUS, statusBadge } from "@/components/boffmedia/ui/events/status-map"
 
 /**
  * Admin «Señal» kit — the `av-*` broadcast control-room vocabulary on Tailwind
@@ -14,19 +29,19 @@ import { Button, Icon, type IconName } from "@boffmedia/ui"
 
 export function AvSectionHead({
   title,
-  desc,
+  description,
   actions,
 }: {
   title: React.ReactNode
-  desc?: React.ReactNode
+  description?: React.ReactNode
   actions?: React.ReactNode
 }) {
   return (
     <div className={cn("mb-5", actions && "flex items-start justify-between gap-[1.125rem] flex-wrap")}>
       <div className="min-w-0">
-        <h2 className="text-[clamp(1.625rem,3.4vw,2.125rem)]">{title}</h2>
-        {desc && (
-          <p className="mt-2 text-txt-muted max-w-[74ch] text-15 leading-[1.5] text-pretty">{desc}</p>
+        <h2 className={cn(DISPLAY_VOICE, "text-28 md:text-32")}>{title}</h2>
+        {description && (
+          <p className="mt-2 text-txt-muted max-w-[74ch] text-15 leading-[1.5] text-pretty">{description}</p>
         )}
       </div>
       {actions && <div className="flex gap-2 shrink-0 flex-wrap">{actions}</div>}
@@ -46,16 +61,16 @@ export interface AvPanelProps extends Omit<React.HTMLAttributes<HTMLElement>, "t
 
 export function AvPanel({ title, icon, aside, flush, className, bodyClassName, children, ...rest }: AvPanelProps) {
   return (
-    <section className={cn("bg-panel border border-solid border-line mb-[1.125rem]", className)} {...rest}>
-      {title && (
-        <header className="flex items-center gap-[0.5625rem] py-3 px-4 border-b border-solid border-line font-mono text-11 font-semibold leading-none uppercase tracking-caps-wide text-txt-muted">
-          {icon && <Icon name={icon} size={15} className="text-accent shrink-0" />}
-          <span>{title}</span>
-          {aside && <span className="ml-auto flex items-center gap-2 normal-case tracking-normal">{aside}</span>}
-        </header>
-      )}
-      <div className={cn(flush ? "py-1.5 px-4" : "p-4", bodyClassName)}>{children}</div>
-    </section>
+    <Panel
+      title={title}
+      media={icon && <Icon name={icon} size={16} className="text-accent" aria-hidden />}
+      aside={aside}
+      bodyClassName={cn(flush ? "px-4 py-1.5" : "p-4", bodyClassName)}
+      className={cn("mb-[1.125rem]", className)}
+      {...rest}
+    >
+      {children}
+    </Panel>
   )
 }
 
@@ -77,114 +92,68 @@ export function AvKpis({ children, className }: { children: React.ReactNode; cla
 export function AvKpi({
   label,
   value,
-  icon,
   live,
   foot,
 }: {
   label: React.ReactNode
   value: React.ReactNode
+  /** Kept so call sites compile; ignored (StatChip shows an icon only at size sm). */
   icon?: IconName
   live?: boolean
   foot?: React.ReactNode
 }) {
   return (
-    <div
-      className={cn(
-        "bg-panel border border-solid border-line border-t-[3px] p-[14px_15px] flex flex-col gap-[0.5625rem] min-w-0",
-        live ? "border-t-accent" : "border-t-line-2",
-      )}
-    >
-      <div className="flex items-center justify-between gap-2">
-        <span className="font-mono text-10 font-semibold leading-[1.1] uppercase tracking-caps text-txt-dim">
-          {label}
-        </span>
-        {icon && (
-          <span className="grid place-items-center w-[1.625rem] h-[1.625rem] text-accent bg-accent-soft shrink-0">
-            <Icon name={icon} size={14} />
-          </span>
-        )}
-      </div>
-      <span className="font-display font-extrabold italic text-32/[0.95] tracking-snug tabular-nums whitespace-nowrap">
-        {value}
-      </span>
-      {foot && <div className="flex items-center gap-2 flex-wrap mt-auto">{foot}</div>}
-    </div>
+    <StatChip
+      size="md"
+      tone={live ? "accent" : "neutral"}
+      value={value}
+      label={label}
+      delta={foot ? <span className="mt-1 flex flex-wrap items-center gap-2">{foot}</span> : undefined}
+      className="min-w-0"
+    />
   )
 }
 
 /* ---- pill ------------------------------------------------------------------ */
 
-const PILL_TONES: Record<string, string> = {
-  default: "border-line-2 text-txt-muted bg-panel-2",
-  green: "border-transparent text-ok bg-ok-soft",
-  amber: "border-transparent text-warn bg-warn-soft",
-  accent: "border-accent-line text-accent bg-accent-soft",
-  rose: "border-transparent text-bad bg-bad-soft",
-  muted: "border-transparent text-txt-dim",
-}
-
 export function AvPill({
-  tone = "default",
+  tone = "neutral",
   icon,
   children,
   className,
 }: {
-  tone?: keyof typeof PILL_TONES
+  tone?: Tone
   icon?: IconName
   children: React.ReactNode
   className?: string
 }) {
   return (
-    <span
-      className={cn(
-        "inline-flex items-center gap-[0.3125rem] font-mono text-10 font-bold leading-none uppercase tracking-caps py-[0.3125rem] px-[0.5625rem] whitespace-nowrap border border-solid",
-        PILL_TONES[tone],
-        className,
-      )}
-    >
-      {icon && <Icon name={icon} size={11} />}
+    <Badge tone={tone} className={className}>
+      {icon && <Icon name={icon} size={12} aria-hidden />}
       {children}
-    </span>
+    </Badge>
   )
 }
 
 /* ---- alert ----------------------------------------------------------------- */
 
-const ALERT_TONES: Record<string, { bar: string; icon: string; ico: IconName }> = {
-  info: { bar: "border-l-signal", icon: "text-signal", ico: "info" },
-  success: { bar: "border-l-ok", icon: "text-ok", ico: "check" },
-  warning: { bar: "border-l-warn", icon: "text-warn", ico: "alert" },
-  error: { bar: "border-l-bad", icon: "text-bad", ico: "alert" },
-}
-
 export function AvAlert({
   tone = "info",
   title,
   children,
+  icon,
   className,
 }: {
-  tone?: keyof typeof ALERT_TONES
+  tone?: "info" | "ok" | "warn" | "bad"
   title?: React.ReactNode
   children?: React.ReactNode
+  icon?: IconName
   className?: string
 }) {
-  const t = ALERT_TONES[tone]
   return (
-    <div
-      className={cn(
-        "flex gap-3 py-[0.8125rem] px-4 border border-solid border-line-2 border-l-[3px] bg-panel",
-        t.bar,
-        className,
-      )}
-    >
-      <Icon name={t.ico} size={17} className={cn("shrink-0 mt-px", t.icon)} />
-      <div className="min-w-0">
-        {title && (
-          <p className="font-display text-14 font-bold leading-[1.2] uppercase tracking-text">{title}</p>
-        )}
-        {children && <div className="text-13 leading-[1.5] text-txt-muted mt-[3px]">{children}</div>}
-      </div>
-    </div>
+    <Banner tone={tone} title={title} icon={icon} className={className}>
+      {children}
+    </Banner>
   )
 }
 
@@ -235,7 +204,7 @@ export function AvViewLink({
         title={a11y}
         aria-label={a11y}
         className={cn(
-          "grid place-items-center w-8 h-8 border border-solid border-line-2 text-txt-muted hover:text-accent hover:border-accent-line transition-colors",
+          "inline-flex size-control-sm items-center justify-center border border-solid border-line-2 text-txt-muted transition-colors duration-fast hover:text-accent hover:border-accent-line focus-edge",
           className,
         )}
       >
@@ -277,25 +246,9 @@ export function AvMetric({
 }: {
   value: React.ReactNode
   label: React.ReactNode
-  tone?: "accent" | "pos" | "neg"
+  tone?: "accent" | "ok" | "bad"
 }) {
-  return (
-    <div className="py-[0.5625rem] px-[0.6875rem] border border-solid border-line bg-base-2">
-      <div
-        className={cn(
-          "font-display font-extrabold italic text-20 leading-none tabular-nums",
-          tone === "accent" && "text-accent",
-          tone === "pos" && "text-ok",
-          tone === "neg" && "text-bad",
-        )}
-      >
-        {value}
-      </div>
-      <div className="mt-[3px] font-mono text-9 font-medium leading-none uppercase tracking-display text-txt-dim">
-        {label}
-      </div>
-    </div>
-  )
+  return <StatChip size="sm" tone={tone ?? "neutral"} value={value} label={label} />
 }
 
 /* ---- switch row ------------------------------------------------------------ */
@@ -308,34 +261,42 @@ export function AvMetric({
  */
 export function AvSwitchRow({
   label,
-  on,
+  checked,
   reading,
-  hint,
+  description,
   action,
+  onChange,
   className,
 }: {
   label: React.ReactNode
-  on: boolean
+  checked: boolean
   /** What the switch currently reads — "Abierta", "Cerrado", "12 restantes". */
   reading: React.ReactNode
-  hint?: React.ReactNode
+  description?: React.ReactNode
   /** The control that changes it, on the `sm` chassis. */
   action?: React.ReactNode
+  /** When given, the row also renders a Toggle that calls it. */
+  onChange?: (checked: boolean) => void
   className?: string
 }) {
   return (
     <div className={cn("flex items-center gap-3 border-b border-dashed border-line py-2.5 last:border-b-0", className)}>
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-2">
-          <span className={cn("h-[0.4375rem] w-[0.4375rem] flex-none rounded-full", on ? "bg-ok" : "bg-line-2")} />
-          <span className="font-mono text-11 font-semibold uppercase tracking-caps text-txt">{label}</span>
-          <span className={cn("font-mono text-10 uppercase tracking-caps", on ? "text-ok" : "text-txt-dim")}>
-            {reading}
-          </span>
+          <span className={cn("h-[0.4375rem] w-[0.4375rem] flex-none rounded-full", checked ? "bg-ok" : "bg-line-2")} />
+          <span className={cn(CAPTION_11, "text-txt")}>{label}</span>
+          <span className={cn(CAPTION, checked ? "text-ok" : "text-txt-dim")}>{reading}</span>
         </div>
-        {hint && <p className="m-0 mt-0.5 font-body text-12 leading-[1.4] text-txt-dim">{hint}</p>}
+        {description && <p className="m-0 mt-0.5 font-body text-12 leading-[1.4] text-txt-dim">{description}</p>}
       </div>
       {action}
+      {onChange && (
+        <Toggle
+          checked={checked}
+          onChange={onChange}
+          aria-label={typeof label === "string" ? label : undefined}
+        />
+      )}
     </div>
   )
 }
@@ -352,10 +313,10 @@ export interface AvAttentionItem {
   action?: { label: React.ReactNode; onClick: () => void }
 }
 
-const ATTENTION_TONE: Record<AvAttentionTone, { icon: IconName; cls: string }> = {
-  error: { icon: "alert", cls: "text-bad" },
-  warning: { icon: "alert", cls: "text-warn" },
-  info: { icon: "info", cls: "text-signal" },
+const ATTENTION_TONE: Record<AvAttentionTone, { icon: IconName; tone: Tone }> = {
+  error: { icon: "alert", tone: "bad" },
+  warning: { icon: "alert", tone: "warn" },
+  info: { icon: "info", tone: "info" },
 }
 
 /**
@@ -386,13 +347,13 @@ export function AvAttention({
         const tone = ATTENTION_TONE[it.tone]
         return (
           <li key={it.id} className="flex items-center gap-3 border-b border-dashed border-line py-2.5 last:border-b-0">
-            <Icon name={tone.icon} size={15} className={cn("shrink-0", tone.cls)} />
+            <Icon name={tone.icon} size={15} className={cn("shrink-0", TONE_STYLE[tone.tone].fg)} />
             <span className="min-w-0 flex-1 font-body text-13 leading-[1.4] text-txt">{it.text}</span>
             {it.action && (
               <button
                 type="button"
                 onClick={it.action.onClick}
-                className="shrink-0 font-mono text-11 font-semibold uppercase tracking-caps text-accent transition-opacity hover:opacity-70"
+                className={cn(CAPTION_11, "inline-flex min-h-6 shrink-0 items-center text-accent transition-opacity duration-fast hover:opacity-70 focus-ring")}
               >
                 {it.action.label}
               </button>
@@ -409,31 +370,27 @@ export function AvAttention({
 export function AvProgressBar({
   value,
   max = 100,
-  tone = "default",
+  tone = "accent",
   label,
   className,
 }: {
   value: number
   max?: number
-  tone?: "accent" | "green" | "amber" | "rose" | "default"
+  tone?: Tone
   label?: React.ReactNode
   className?: string
 }) {
   const pct = Math.min(100, Math.max(0, max > 0 ? (value / max) * 100 : 0))
-  const toneClass = {
-    accent: "bg-accent",
-    green: "bg-ok",
-    amber: "bg-warn",
-    rose: "bg-bad",
-    default: "bg-accent",
-  }[tone]
 
   return (
     <div className={cn("flex items-center gap-2", className)}>
       <div className="flex-1 h-1.5 overflow-hidden border border-solid border-line bg-panel-2">
-        <div className={cn("h-full transition-[width] duration-300", toneClass)} style={{ width: `${pct}%` }} />
+        <div
+          className={cn("h-full transition-[width] duration-med", TONE_STYLE[tone].bar)}
+          style={{ width: `${pct}%` }}
+        />
       </div>
-      {label && <span className="flex-none text-right text-11 text-txt-dim tabular-nums font-mono">{label}</span>}
+      {label && <span className={cn(CAPTION_11, "flex-none text-right text-txt-dim tabular-nums")}>{label}</span>}
     </div>
   )
 }
@@ -458,7 +415,7 @@ export function AvStickyBar({
   if (!open || !target) return null
 
   return createPortal(
-    <div className={cn("fixed inset-x-0 bottom-0 z-[9999] border-t border-solid border-line-2 bg-[color-mix(in_srgb,var(--panel)_96%,transparent)] backdrop-blur", className)}>
+    <div className={cn("fixed inset-x-0 bottom-0 z-drawer border-t border-solid border-line-2 bg-[color-mix(in_srgb,var(--panel)_96%,transparent)] backdrop-blur", className)}>
       <div className="mx-auto flex max-w-4xl flex-wrap items-center gap-4 px-4 py-3">{children}</div>
     </div>,
     target,
@@ -469,24 +426,15 @@ export function AvStickyBar({
 
 export type AvJobStatus = "idle" | "queued" | "running" | "done" | "error" | "cancelled"
 
-const JOB_STATUS_TONES: Record<AvJobStatus, keyof typeof PILL_TONES> = {
-  idle: "default",
-  queued: "amber",
-  running: "accent",
-  done: "green",
-  error: "rose",
-  cancelled: "muted",
-}
-
 export function AvJobStatusPill({ status, label }: { status: AvJobStatus; label?: React.ReactNode }) {
   const t = useTranslations("admin.job")
   const displayLabel = label ?? t(`status.${status}`)
-  return <AvPill tone={JOB_STATUS_TONES[status]}>{displayLabel}</AvPill>
+  return <Badge {...statusBadge(JOB_STATUS[status])}>{displayLabel}</Badge>
 }
 
 export function AvJobPanel({
   title,
-  desc,
+  description,
   status,
   progress,
   actions,
@@ -495,7 +443,7 @@ export function AvJobPanel({
   className,
 }: {
   title: React.ReactNode
-  desc?: React.ReactNode
+  description?: React.ReactNode
   status: AvJobStatus
   progress?: { value: number; max?: number; label?: React.ReactNode }
   actions?: React.ReactNode
@@ -510,13 +458,13 @@ export function AvJobPanel({
       className={className}
       bodyClassName="flex flex-col gap-4"
     >
-      {desc && <p className="text-13 text-txt-muted">{desc}</p>}
+      {description && <p className="text-13 text-txt-muted">{description}</p>}
 
       {progress && (
         <AvProgressBar
           value={progress.value}
           max={progress.max}
-          tone={status === "done" ? "green" : status === "error" ? "rose" : "accent"}
+          tone={status === "done" ? "ok" : status === "error" ? "bad" : "accent"}
           label={progress.label}
         />
       )}

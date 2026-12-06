@@ -4,8 +4,8 @@ import { useState, type ReactNode } from "react"
 import { useVgcT } from "../../i18n";
 import { useLocalizeName } from "../../../names";
 import { cn } from "@boffmedia/ui/cn"
-import { Icon } from "@boffmedia/ui"
-import { DkSprite, DkTeam, DkCopy } from "@boffmedia/ui/datakit"
+import { CAPTION, Icon, CopyButton } from "@boffmedia/ui"
+import { DkSprite, DkTeam } from "@boffmedia/ui/datakit"
 import { spriteUrl, handleSpriteError } from "../../tracker-core/types"
 import type { TeamSlot, TeamEntry } from "../_lib/meta-types"
 import { MvSpread, MvType } from "./MvBits"
@@ -71,7 +71,7 @@ export function MvTeamGrid({ team }: { team: TeamSlot[] }) {
 }
 
 function TeamLabel({ children }: { children: ReactNode }) {
-  return <span className="block font-mono text-9 font-semibold uppercase leading-none tracking-caps text-txt-dim">{children}</span>
+  return <span className={cn(CAPTION, "block text-txt-dim")}>{children}</span>
 }
 
 function TeamFact({ label, value }: { label: ReactNode; value: string }) {
@@ -97,7 +97,7 @@ export function MvTeamRow({ team }: { team: TeamEntry }) {
       >
         <div className="min-w-0 flex-1">
           {team.tournamentName && (
-            <span className="mb-1 block truncate font-mono text-10 font-semibold uppercase leading-none tracking-display text-txt-dim">
+            <span className={cn(CAPTION, "mb-1 block truncate text-txt-dim")}>
               {team.tournamentName}
             </span>
           )}
@@ -123,7 +123,7 @@ export function MvTeamRow({ team }: { team: TeamEntry }) {
           <MvTeamGrid team={team.team} />
           {team.rawText && (
             <div className="mt-[0.625rem] flex justify-end">
-              <DkCopy text={team.rawText} label={t("detail.copyPaste")} copiedLabel={t("detail.copied")} />
+              <CopyButton text={team.rawText} label={t("detail.copyPaste")} copiedLabel={t("detail.copied")} />
             </div>
           )}
         </div>

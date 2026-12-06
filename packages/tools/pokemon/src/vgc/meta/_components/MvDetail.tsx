@@ -2,12 +2,13 @@
 
 import { useVgcT } from "../../i18n";
 import { cn } from "@boffmedia/ui/cn"
-import { DkBack, DkSprite, DkEmpty, DkSkel } from "@boffmedia/ui/datakit"
+import { DkBack, DkSprite } from "@boffmedia/ui/datakit"
 import { spriteUrl, handleSpriteError } from "../../tracker-core/types"
 import { type PokeData, type UsageEntry, type TeamEntry } from "../_lib/meta-types"
 import { MvType, MvSpread, MvBaseStats, MvCard } from "./MvBits"
 import { MvTeamRow } from "./MvTeams"
 import { MvItemSprite } from "./MvItemSprite"
+import { CAPTION, Empty, Skeleton } from "@boffmedia/ui"
 
 interface MvDetailProps {
   detail: PokeData | null
@@ -30,10 +31,10 @@ export function MvDetail({ detail, entry, rank, pokeMap, onSelect, onBack, loadi
     return (
       <section className={shell}>
         <div className="px-[var(--dk-pad)] pb-[3.75rem] pt-[1.125rem]">
-          <DkSkel h={86} className="max-w-[35rem]" />
+          <Skeleton h={86} className="max-w-[35rem]" />
           <div className="mt-[0.875rem] grid grid-cols-[repeat(auto-fill,minmax(18.125rem,1fr))] items-start gap-3">
             {[150, 220, 180, 180, 190, 170].map((h, i) => (
-              <DkSkel key={i} h={h} />
+              <Skeleton key={i} h={h} />
             ))}
           </div>
         </div>
@@ -45,7 +46,7 @@ export function MvDetail({ detail, entry, rank, pokeMap, onSelect, onBack, loadi
     return (
       <section className={shell}>
         <div className="px-[var(--dk-pad)] pb-[3.75rem] pt-[1.125rem]">
-          <DkEmpty icon="database" title={t("detail.emptyTitle")} lead={t("detail.emptyLead")} />
+          <Empty size="panel" icon="database" title={t("detail.emptyTitle")} description={t("detail.emptyLead")} />
         </div>
       </section>
     )
@@ -58,7 +59,7 @@ export function MvDetail({ detail, entry, rank, pokeMap, onSelect, onBack, loadi
       <div className="px-[var(--dk-pad)] pb-[3.75rem] pt-[1.125rem]">
         <header className="mb-4 flex flex-wrap items-center gap-[0.875rem]">
           {onBack && <DkBack onClick={onBack} label={t("detail.backToList")} />}
-          <span className="grid h-[4.625rem] w-[4.625rem] flex-none place-items-center border border-solid border-line-2 bg-panel cut-tag cut-tag-edge [--cut-line:var(--line-2)] [--cut-tag:12px]">
+          <span className="grid h-[4.625rem] w-[4.625rem] flex-none place-items-center border border-solid border-line-2 bg-panel cut-tag cut-tag-edge chamfer-12 [--cut-line:var(--line-2)]">
             <DkSprite src={spriteUrl(detail.name)} alt={detail.name} size={72} onError={handleSpriteError} />
           </span>
           <div className="min-w-0">
@@ -143,7 +144,7 @@ export function MvDetail({ detail, entry, rank, pokeMap, onSelect, onBack, loadi
 
         <MvCard title={t("detail.teamsWith", { name: detail.name })} aside={t("detail.tournamentResults")} wide>
           {teamsLoading ? (
-            <DkSkel h={120} />
+            <Skeleton h={120} />
           ) : teams && teams.length > 0 ? (
             <div className="grid gap-[0.375rem]">
               {teams.map((team) => (
@@ -163,7 +164,7 @@ function Kpi({ value, label }: { value: React.ReactNode; label: string }) {
   return (
     <span className="grid min-w-[4.875rem] justify-items-center gap-[3px] border border-solid border-line bg-panel px-[0.875rem] py-[0.5625rem] max-[980px]:flex-1">
       <b className="font-display text-20 font-extrabold italic leading-none">{value}</b>
-      <i className="font-mono text-9 font-semibold not-italic uppercase leading-none tracking-caps-wide text-txt-dim">{label}</i>
+      <i className={cn(CAPTION, "not-italic text-txt-dim")}>{label}</i>
     </span>
   )
 }

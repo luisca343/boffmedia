@@ -2,7 +2,8 @@
 
 import React from "react"
 import { useToolT, MEWGENICS_NS } from "../i18n"
-import { Icon } from "@boffmedia/ui"
+import { cn, Icon } from "@boffmedia/ui"
+import { MEW_FOCUS } from "../mew-kit"
 import { MewCat } from "../cat"
 import type { BuilderState } from "./builder-state"
 
@@ -178,7 +179,7 @@ function StageIconButton({
       disabled={disabled}
       title={label}
       aria-label={label}
-      className="grid h-7 w-7 place-items-center border-2 border-solid border-[color:var(--mwp-nline)] text-[color:var(--mwp-cream-dim)] [border-radius:var(--wob-sm)] transition-all hover:border-[color:var(--mwp-ink)] hover:bg-[color:var(--mwp-paper)] hover:text-[color:var(--mwp-ink)] disabled:opacity-40 disabled:hover:border-[color:var(--mwp-nline)] disabled:hover:bg-transparent disabled:hover:text-[color:var(--mwp-cream-dim)]"
+      className={cn("grid size-control-sm place-items-center border-2 border-solid border-[color:var(--mwp-nline)] text-[color:var(--mwp-cream-dim)] [border-radius:var(--wob-sm)] transition-all hover:border-[color:var(--mwp-ink)] hover:bg-[color:var(--mwp-paper)] hover:text-[color:var(--mwp-ink)] disabled:opacity-disabled disabled:hover:border-[color:var(--mwp-nline)] disabled:hover:bg-transparent disabled:hover:text-[color:var(--mwp-cream-dim)]", MEW_FOCUS)}
     >
       <Icon name={icon} size={13} />
     </button>

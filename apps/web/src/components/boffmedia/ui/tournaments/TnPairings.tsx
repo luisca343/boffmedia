@@ -3,9 +3,10 @@
 import * as React from "react"
 import { useTranslations } from "next-intl"
 import { cn } from "@/lib/utils"
-import { DkSeg } from "@/components/boffmedia/ui/tools/datakit"
 import { TnEntrant } from "./TnEntrant"
 import type { TnMatch } from "./tournaments-util"
+import { CAPTION, CAPTION_11, Seg } from "@boffmedia/ui"
+import { DkTable } from "@/components/boffmedia/ui/tools/datakit"
 
 export interface TnPairingRound {
   round: number
@@ -24,62 +25,54 @@ export function TnPairings({ rounds }: { rounds: TnPairingRound[] }) {
   if (valid.length === 0) return null
 
   const active = valid.find((r) => r.round === sel) ?? valid[valid.length - 1]
-  const th =
-    "px-3 py-2 font-mono text-10 font-semibold uppercase tracking-caps text-txt-dim"
-  const td = "px-3 py-2 align-middle"
 
   return (
     <div className="grid gap-3">
       {valid.length > 1 && (
-        <DkSeg
+        <Seg
           size="sm"
           value={String(active.round)}
           onChange={(v) => setSel(Number(v))}
-          ariaLabel={t("roundAriaLabel")}
+          aria-label={t("roundAriaLabel")}
           options={valid.map((r) => ({ value: String(r.round), label: t("roundOption", { round: r.round }) }))}
         />
       )}
-      <div className="overflow-x-auto border border-solid border-line bg-panel">
-        <table className="w-full border-collapse">
-          <thead>
-            <tr className="border-b border-line">
-              <th className={cn(th, "w-12 text-center")}>{t("colTable")}</th>
-              <th className={cn(th, "text-right")}>{t("colHome")}</th>
-              <th className={cn(th, "w-20 text-center")}>{t("colResult")}</th>
-              <th className={cn(th, "text-left")}>{t("colAway")}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {active.matches.map((m, i) => {
-              const bye = m.bot == null
-              const topWin = m.winner != null && m.winner === m.top
-              const botWin = m.winner != null && m.winner === m.bot
-              return (
-                <tr key={i} className="border-b border-line last:border-b-0">
-                  <td className={cn(td, "text-center font-mono text-11 text-txt-dim")}>{i + 1}</td>
-                  <td className={cn(td, "text-right")}>
-                    <span className="inline-flex justify-end">
-                      <TnEntrant c={m.top} align="right" win={topWin} lose={botWin} compact />
-                    </span>
-                  </td>
-                  <td className={cn(td, "text-center")}>
-                    <ScoreCell m={m} bye={bye} />
-                  </td>
-                  <td className={td}>
-                    {bye ? (
-                      <span className="font-mono text-11 uppercase tracking-caps text-txt-dim">
-                        {t("bye")}
-                      </span>
-                    ) : (
-                      <TnEntrant c={m.bot} align="left" win={botWin} lose={topWin} compact />
-                    )}
-                  </td>
-                </tr>
-              )
-            })}
-          </tbody>
-        </table>
-      </div>
+      <DkTable
+        columns={[
+          { key: "table", label: t("colTable"), w: 48, align: "center" },
+          { key: "home", label: t("colHome"), align: "right" },
+          { key: "result", label: t("colResult"), w: 80, align: "center" },
+          { key: "away", label: t("colAway"), align: "left" },
+        ]}
+      >
+        <tbody>
+          {active.matches.map((m, i) => {
+            const bye = m.bot == null
+            const topWin = m.winner != null && m.winner === m.top
+            const botWin = m.winner != null && m.winner === m.bot
+            return (
+              <tr key={i}>
+                <td className="mono text-center text-txt-dim">{i + 1}</td>
+                <td className="text-right">
+                  <span className="inline-flex justify-end">
+                    <TnEntrant c={m.top} align="right" win={topWin} lose={botWin} compact />
+                  </span>
+                </td>
+                <td className="text-center">
+                  <ScoreCell m={m} bye={bye} />
+                </td>
+                <td>
+                  {bye ? (
+                    <span className={cn(CAPTION_11, "text-txt-dim")}>{t("bye")}</span>
+                  ) : (
+                    <TnEntrant c={m.bot} align="left" win={botWin} lose={topWin} compact />
+                  )}
+                </td>
+              </tr>
+            )
+          })}
+        </tbody>
+      </DkTable>
     </div>
   )
 }
@@ -98,6 +91,6 @@ function ScoreCell({ m, bye }: { m: TnMatch; bye: boolean }) {
     )
   }
   if (m.status === "playing")
-    return <span className="font-mono text-10 font-semibold uppercase tracking-caps text-warn">{t("playing")}</span>
+    return <span className={cn(CAPTION, "text-warn")}>{t("playing")}</span>
   return <span className="font-mono text-11 text-txt-dim">{t("vs")}</span>
 }

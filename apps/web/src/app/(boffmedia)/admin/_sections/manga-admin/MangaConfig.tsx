@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
-import { Button, Field, Input, Icon, Spinner, Toggle } from "@boffmedia/ui";
+import { Button, Field, Input, Icon, Spinner, Toggle, type Tone } from "@boffmedia/ui";
+import { cn } from "@/lib/utils";
 import { apiAuthedAutoGET, apiAuthedAutoPATCH, apiAuthedAutoPOST } from "@/services/boffAPI";
 import { AvSectionHead, AvPanel, AvPill, formatAdminDate } from "../../_components/ui/av-kit";
 
@@ -20,10 +21,10 @@ interface MangaConfigData {
 }
 
 const STATUSES: SeriesStatus[] = ["ongoing", "completed", "hiatus"];
-const STATUS_TONE: Record<SeriesStatus, "green" | "accent" | "amber"> = {
-  ongoing: "green",
+const STATUS_TONE: Record<SeriesStatus, Tone> = {
+  ongoing: "ok",
   completed: "accent",
-  hiatus: "amber",
+  hiatus: "warn",
 };
 
 export default function MangaConfig() {
@@ -90,7 +91,7 @@ export default function MangaConfig() {
 
   return (
     <div className="max-w-3xl">
-      <AvSectionHead title={t("title")} desc={t("sub")} />
+      <AvSectionHead title={t("title")} description={t("sub")} />
 
       {/* Auto-update / cron */}
       <AvPanel title={t("autoUpdate")} icon="refresh">
@@ -104,9 +105,9 @@ export default function MangaConfig() {
               <Spinner size={16} className="text-accent" />
             ) : (
               <Toggle
-                on={!!config?.cron.enabled}
+                checked={!!config?.cron.enabled}
                 onChange={handleCronToggle}
-                ariaLabel={t("cronTask")}
+                aria-label={t("cronTask")}
               />
             )}
           </div>
@@ -168,8 +169,8 @@ export default function MangaConfig() {
                   </div>
                   <div className="flex shrink-0 gap-1.5">
                     {STATUSES.map((s) => (
-                      <button key={s} type="button" onClick={() => handleStatusChange(slug, s)} className={status === s ? "" : "opacity-45 transition-opacity hover:opacity-80"}>
-                        <AvPill tone={status === s ? STATUS_TONE[s] : "default"}>{t(`status_${s}`)}</AvPill>
+                      <button key={s} type="button" aria-pressed={status === s} onClick={() => handleStatusChange(slug, s)} className={cn("focus-ring", status !== s && "opacity-45 transition-opacity hover:opacity-80")}>
+                        <AvPill tone={status === s ? STATUS_TONE[s] : "neutral"}>{t(`status_${s}`)}</AvPill>
                       </button>
                     ))}
                   </div>

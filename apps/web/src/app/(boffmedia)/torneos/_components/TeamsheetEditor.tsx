@@ -182,7 +182,7 @@ export function TeamsheetViewButton({
   return (
     <>
       {compact ? (
-        <IconButton size="sm" variant="ghost" name="eye" label={t("view")} onClick={() => setOpen(true)} />
+        <IconButton size="sm" variant="ghost" name="eye" aria-label={t("view")} onClick={() => setOpen(true)} />
       ) : (
         <Button size="sm" icon="eye" onClick={() => setOpen(true)}>
           {t("view")}

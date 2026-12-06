@@ -3,7 +3,7 @@
 import * as React from "react"
 import { useVgcT } from "../../../i18n";
 import { cn } from "@boffmedia/ui/cn"
-import { Icon, type IconName } from "@boffmedia/ui"
+import { CAPTION, Chip, Icon, Panel, type IconName, type Tone } from "@boffmedia/ui"
 import { DkSprite } from "@boffmedia/ui/datakit"
 import { spriteUrl, handleSpriteError } from "../../../tracker-core/types"
 import type { MatchResult, MatchSlot, OutcomeTag, SlotRole } from "../../../tracker-core/types"
@@ -22,13 +22,15 @@ export function sortSlotsByRole(slots: MatchSlot[]): MatchSlot[] {
   return [...slots].sort((a, b) => TR_ROLE_ORDER[a.role] - TR_ROLE_ORDER[b.role])
 }
 
-/** Outcome-tag → [i18n key suffix, tone color]. */
-export const TR_OUTCOME_TONE: Record<OutcomeTag, string> = {
-  skill: "var(--ok)",
-  misplay: "var(--bad)",
-  luck: "var(--warn)",
-  disconnect: "var(--dim)",
+/** Outcome-tag -> status tone (skill ok, misplay bad, luck warn, a disconnect is nobody's call: neutral). */
+export const TR_OUTCOME_TONE: Record<OutcomeTag, Tone> = {
+  skill: "ok",
+  misplay: "bad",
+  luck: "warn",
+  disconnect: "neutral",
 }
+/** Result -> status tone for the W / L / D pick chips. */
+export const TR_RESULT_TONE: Record<MatchResult, Tone> = { win: "ok", loss: "bad", draw: "warn" }
 export const TR_OUTCOME_ORDER: OutcomeTag[] = ["skill", "misplay", "luck", "disconnect"]
 
 // ─── sprite (name → showdown url) ────────────────────────────────────────────────
@@ -65,7 +67,7 @@ export function TrResult({ result, size = 28 }: { result?: MatchResult; size?: n
     <span
       aria-label={aria}
       style={{ width: size, height: size, fontSize: Math.round(size * 0.42) }}
-      className={cn("cut-tag [--cut-tag:7px]", "inline-grid flex-none place-items-center font-mono font-extrabold", s.bg, s.fg, s.extra)}
+      className={cn("cut-tag chamfer-8", "inline-grid flex-none place-items-center font-mono font-extrabold", s.bg, s.fg, s.extra)}
     >
       {label}
     </span>
@@ -108,23 +110,45 @@ export function TrPanel({
   className?: string
 }) {
   return (
-    <section className={cn("min-w-0 border border-solid border-line bg-panel", className)}>
-      <header className="flex flex-wrap items-center gap-[0.625rem] border-b border-solid border-line px-[0.875rem] py-[0.625rem]">
-        <span className="inline-flex items-center gap-[0.4375rem] font-display text-13 font-bold uppercase leading-none tracking-display">
-          {icon && <Icon name={icon} size={13} className="text-accent" />}
-          {title}
-        </span>
-        {right && <span className="ml-auto inline-flex items-center gap-2">{right}</span>}
-      </header>
-      <div className="px-[0.875rem] py-[0.75rem]">{children}</div>
-    </section>
+    <Panel
+      title={title}
+      media={icon ? <Icon name={icon} size={14} className="text-accent" /> : undefined}
+      aside={right}
+      className={cn("min-w-0", className)}
+      bodyClassName="px-4 py-3"
+    >
+      {children}
+    </Panel>
+  )
+}
+
+// ─── pick chip: the one result / outcome button ─────────────────────────────────
+/** A pressed-or-not choice in a result row. `tone` is the status the selected
+ *  state takes (win ok, loss bad, draw / outcome warn); an unselected chip is plain. */
+export function TrPickChip({
+  selected,
+  tone,
+  onClick,
+  children,
+  className,
+}: {
+  selected: boolean
+  tone?: Tone
+  onClick: () => void
+  children: React.ReactNode
+  className?: string
+}) {
+  return (
+    <Chip selected={selected} tone={tone} size="sm" onClick={onClick} className={className}>
+      {children}
+    </Chip>
   )
 }
 
 // ─── small mono sub-label (tr-sub) ───────────────────────────────────────────────
 export function TrSub({ children, className }: { children: React.ReactNode; className?: string }) {
   return (
-    <span className={cn("mb-2 block font-mono text-10 font-semibold uppercase leading-none tracking-caps-wide text-txt-dim", className)}>
+    <span className={cn(CAPTION, "mb-2 block text-txt-dim", className)}>
       {children}
     </span>
   )

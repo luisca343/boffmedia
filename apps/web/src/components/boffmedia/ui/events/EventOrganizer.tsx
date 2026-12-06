@@ -1,10 +1,10 @@
 import * as React from "react"
 import { useTranslations } from "next-intl"
 import { cn } from "@/lib/utils"
-import { Icon } from "@boffmedia/ui"
+import { CAPTION, CAPTION_11, Icon } from "@boffmedia/ui"
 import { evOrgMeta, EV_BOFF, type EventOrganizerData } from "./events-util"
 
-const SEAL = "grid place-items-center flex-none font-display font-bold leading-none cut-seal cut-seal-edge [--cut:5px]"
+const SEAL = "grid place-items-center flex-none font-display font-bold leading-none cut-seal cut-seal-edge seal-4"
 
 /**
  * Who organizes the event. Three roles — boffmedia · coorg · platform — with a
@@ -28,7 +28,7 @@ export function EventOrganizer({
   const firstSeal = o.role === "platform" ? "text-txt bg-panel-2 border border-solid border-line-2 [--cut-line:var(--line-2)]" : "text-accent-ink bg-accent"
   const partnerSeal =
     o.role === "coorg"
-      ? "text-signal bg-signal-soft"
+      ? "text-info bg-info-soft"
       : o.role === "platform"
         ? "text-accent-ink bg-accent"
         : "text-txt bg-panel-2 border border-solid border-line-2 [--cut-line:var(--line-2)]"
@@ -51,15 +51,15 @@ export function EventOrganizer({
     // the chamfer diagonal the clip removes.
     const tagCls =
       o.role === "coorg"
-        ? "text-signal bg-signal-soft border border-solid border-[color-mix(in_srgb,var(--signal)_40%,var(--line-2))] [--cut-line:color-mix(in_srgb,var(--signal)_40%,var(--line-2))]"
+        ? "text-info bg-info-soft border border-solid border-[color-mix(in_srgb,var(--info)_40%,var(--line-2))] [--cut-line:color-mix(in_srgb,var(--info)_40%,var(--line-2))]"
         : o.role === "platform"
           ? "text-txt-muted bg-panel-2 border border-solid border-line-2 [--cut-line:var(--line-2)]"
           : "text-accent bg-[color-mix(in_srgb,var(--accent)_10%,transparent)] border border-solid border-[color-mix(in_srgb,var(--accent)_40%,var(--line-2))] [--cut-line:color-mix(in_srgb,var(--accent)_40%,var(--line-2))]"
     return (
       <div className={cn("flex items-start gap-[0.8125rem]", className)}>
-        {seals("w-[2.125rem] h-[2.125rem] text-14", "-ml-[0.625rem]")}
+        {seals("size-control-sm text-14", "-ml-[0.625rem]")}
         <div className="flex min-w-0 flex-col gap-[0.4375rem]">
-          <span className={cn("inline-flex items-center gap-[0.375rem] self-start font-mono text-10 font-bold uppercase leading-none tracking-caps-wide px-[0.5625rem] py-[0.3125rem] cut-tag cut-tag-edge [--cut-tag:4px]", tagCls)}>
+          <span className={cn(CAPTION, "inline-flex items-center gap-[0.375rem] self-start px-[0.5625rem] py-[0.3125rem] cut-tag cut-tag-edge chamfer-4", tagCls)}>
             <Icon name={m.icon} size={12} />
             {t(m.tagKey)}
           </span>
@@ -84,7 +84,7 @@ export function EventOrganizer({
 
   return (
     <span
-      className={cn("inline-flex min-w-0 items-center gap-[0.5625rem] font-mono text-11 font-semibold leading-none tracking-display text-txt-muted", className)}
+      className={cn(CAPTION_11, "inline-flex min-w-0 items-center gap-[0.5625rem] normal-case tracking-display text-txt-muted", className)}
       title={t(m.labelKey)}
     >
       {seals("w-[1.375rem] h-[1.375rem] text-10", "-ml-[0.4375rem]")}

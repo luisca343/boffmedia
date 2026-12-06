@@ -1,6 +1,6 @@
 "use client"
 
-import { DEMO_ACHS, DEMO_EVENTS, DEMO_GAME, DEMO_TOP } from "../showcase-data"
+import { DEMO_ACHS, DEMO_EVENTS, DEMO_GAME, DEMO_TOP, demoDate } from "../showcase-data"
 import { Sample, Section } from "../showcase-shared"
 import { Button, Ring } from "@boffmedia/ui"
 import {
@@ -21,23 +21,34 @@ import {
 } from "@/components/boffmedia/ui/events"
 import { GameLogo } from "@/components/boffmedia/ui/tools"
 
+const MES = ["Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"]
+function fmtDemo(iso: string): string {
+  const d = new Date(iso)
+  return `${d.getDate()} ${MES[d.getMonth()]} · ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`
+}
+
 const VGC_HUE = "hsl(18 62% 58%)"
 
 export function JuegosChapter() {
 
   return (
     <>
-            <Section id="jgcover" kicker="Juegos y Eventos" title="Portada de juego" lead={<>Tarjeta de juego (<code>GameCard</code>): arte de portada con velo, distintivo activo/inactivo y fecha de alta. Enlaza a <code>/juegos/[id]</code>.</>}>
+            <Section id="jgcover" kicker="Juegos y Eventos" title="Portada de juego" lead={<>Tarjeta de juego (<code>GameCard</code>): arte de portada con velo, distintivo activo/inactivo y fecha de alta. Enlaza a <code>/juegos/[id]</code>.</>}
+              statesSize="md"
+              states={[
+                { state: "interactive", children: <GameCard game={DEMO_GAME} /> },
+              ]}>
               <Sample title="Tarjeta de juego" code="<GameCard game>" grid note={<>Los datos <code>short</code>, <code>events</code>, <code>players</code> y <code>hue</code> aún no están en la API de juegos — aquí van de ejemplo; en la página real se omiten. [aplazado]</>}>
                 <GameCard game={DEMO_GAME} />
                 <GameCard game={{ ...DEMO_GAME, id: 2, title: "Minecraft", deletedAt: "2024-06-01", hue: "hsl(140 45% 55%)", short: "MC", events: 3, players: 820 }} />
               </Sample>
             </Section>
 
-            <Section id="gamehero" kicker="Juegos y Eventos" title="Cabecera de juego" lead={<>Cabecera full-bleed de la página de un juego (<code>GameHero</code>): arte de fondo, título/descripción y barra de datos (eventos · antigüedad). <code>children</code> añade los botones de acción. Extraída de <code>/juegos/[id]</code> a <code>ui/events/</code>.</>}>
+            <Section id="gamehero" kicker="Juegos y Eventos" title="Cabecera de juego" lead={<>Cabecera full-bleed de la página de un juego (<code>GameHero</code>): arte de fondo, título/descripción y barra de datos (eventos · antigüedad). <code>children</code> añade los botones de acción. Extraída de <code>/juegos/[id]</code> a <code>ui/events/</code>.</>}
+              states={{ none: "compuesto", see: "botones" }}>
               <Sample title="A todo lo ancho" code="<GameHero game eventCount liveCount>" col note={<>La barra usa <code>eventCount</code> (real) + <code>liveCount</code>/<code>players</code>/<code>short</code> (de ejemplo — aún no en la API). [aplazado]</>}>
                 <div className="w-full">
-                  <GameHero game={DEMO_GAME} eventCount={12} liveCount={2}>
+                  <GameHero game={DEMO_GAME} eventCount={12} liveCount={2} titleAs="h3">
                     <Button variant="pri" icon="trophy">Ver eventos</Button>
                     <Button icon="settings">Herramientas</Button>
                   </GameHero>
@@ -45,7 +56,11 @@ export function JuegosChapter() {
               </Sample>
             </Section>
 
-            <Section id="evcard" kicker="Juegos y Eventos" title="Tarjeta de evento" lead={<>Un solo componente <code>EventCard</code> con dos pieles: <em>rejilla</em> y <em>lista</em> (<code>layout=&quot;list&quot;</code>). Raíl y glifo tintados con el hue del juego, cuenta atrás para próximos, recuento y organizador. Enlaza a <code>/eventos/[id]</code>.</>}>
+            <Section id="evcard" kicker="Juegos y Eventos" title="Tarjeta de evento" lead={<>Un solo componente <code>EventCard</code> con dos pieles: <em>rejilla</em> y <em>lista</em> (<code>layout=&quot;list&quot;</code>). Raíl y glifo tintados con el hue del juego, cuenta atrás para próximos, recuento y organizador. Enlaza a <code>/eventos/[id]</code>.</>}
+              statesSize="lg"
+              states={[
+                { state: "interactive", children: <EventCard event={DEMO_EVENTS[0]} /> },
+              ]}>
               <Sample title="Rejilla" code="<EventCard event>" grid note={<>Los datos <code>participants</code>, <code>organizer</code> y <code>hue</code> aún no están en la API de eventos — aquí van con datos de ejemplo; en la página real se omiten hasta que existan. [aplazado]</>}>
                 {DEMO_EVENTS.map((e) => <EventCard key={e.id} event={e} />)}
               </Sample>
@@ -57,15 +72,16 @@ export function JuegosChapter() {
               </Sample>
             </Section>
 
-            <Section id="evstatus" kicker="Juegos y Eventos" title="Estado y cuenta atrás" lead={<>Los átomos de dato del evento: píldora de estado (<code>EventStatusChip</code>), cuenta atrás (<code>Countdown</code>), organizador (<code>EventOrganizer</code>) y el sello del juego (<code>GameLogo</code>).</>}>
+            <Section id="evstatus" kicker="Juegos y Eventos" title="Estado y cuenta atrás" lead={<>Los átomos de dato del evento: píldora de estado (<code>EventStatusChip</code>), cuenta atrás (<code>Countdown</code>), organizador (<code>EventOrganizer</code>) y el sello del juego (<code>GameLogo</code>).</>}
+              states={{ none: "solo-lectura" }}>
               <Sample title="Estado" code="<EventStatusChip status label>">
                 <EventStatusChip status="active" label="En curso" />
                 <EventStatusChip status="upcoming" label="Próximo" />
                 <EventStatusChip status="completed" label="Finalizado" />
-                <EventStatusChip status="active" label="En directo" lg />
+                <EventStatusChip status="active" label="En curso" size="lg" />
               </Sample>
               <Sample title="Cuenta atrás y sello" code="<Countdown date> · <GameLogo>">
-                <Countdown date="2026-08-01T16:00:00" />
+                <Countdown date={demoDate(20, 16)} />
                 <GameLogo label="VGC" hueColor="hsl(18 90% 55%)" />
                 <GameLogo label="MC" hueColor="hsl(140 45% 55%)" size="sm" />
               </Sample>
@@ -85,18 +101,19 @@ export function JuegosChapter() {
               </Sample>
               <Sample title="Tira de detalles" code="<MetaChip icon label value>" col note={<>El <code>hue</code> del juego tiñe el glifo; aún no está en la API de eventos. [aplazado]</>}>
                 <div className="grid w-full gap-[0.625rem] [grid-template-columns:repeat(auto-fit,minmax(10rem,1fr))]">
-                  <MetaChip icon="clock" label="Inicia" value="16 Jun · 16:00" hue={VGC_HUE} />
-                  <MetaChip icon="calendar" label="Finaliza" value="16 Jun · 23:00" hue={VGC_HUE} />
+                  <MetaChip icon="clock" label="Inicia" value={fmtDemo(demoDate(15, 16))} hue={VGC_HUE} />
+                  <MetaChip icon="calendar" label="Finaliza" value={fmtDemo(demoDate(15, 23))} hue={VGC_HUE} />
                   <MetaChip icon="trophy" label="Tipo" value="Torneo" hue={VGC_HUE} />
                   <MetaChip icon="gamepad" label="Juego" value="VGC" hue={VGC_HUE} />
                 </div>
               </Sample>
             </Section>
 
-            <Section id="evbanner" kicker="Juegos y Eventos" title="Banner de evento" lead={<>Cabecera full-bleed de la página de un evento (<code>EventBanner</code>): arte de fondo, estado + juego, título y descripción. <code>children</code> para inscripción/compartir. Extraída de <code>/eventos/[id]</code> a <code>ui/events/</code>.</>}>
+            <Section id="evbanner" kicker="Juegos y Eventos" title="Banner de evento" lead={<>Cabecera full-bleed de la página de un evento (<code>EventBanner</code>): arte de fondo, estado + juego, título y descripción. <code>children</code> para inscripción/compartir. Extraída de <code>/eventos/[id]</code> a <code>ui/events/</code>.</>}
+              states={{ none: "compuesto", see: "botones" }}>
               <Sample title="A todo lo ancho" code="<EventBanner event>" col>
                 <div className="w-full">
-                  <EventBanner event={DEMO_EVENTS[0]}>
+                  <EventBanner event={DEMO_EVENTS[0]} titleAs="h3">
                     <Button variant="pri" icon="trophy">Inscribirme</Button>
                     <Button icon="link">Compartir</Button>
                   </EventBanner>
@@ -104,7 +121,8 @@ export function JuegosChapter() {
               </Sample>
             </Section>
 
-            <Section id="evlogro" kicker="Juegos y Eventos" title="Logro y progreso" lead={<>Fila de logro/medalla (<code>AchievementItem</code>) con color de rareza. Compartida por el detalle de evento y <code>/logros</code>.</>}>
+            <Section id="evlogro" kicker="Juegos y Eventos" title="Logro y progreso" lead={<>Fila de logro/medalla (<code>AchievementItem</code>) con color de rareza. Compartida por el detalle de evento y <code>/logros</code>.</>}
+              states={{ none: "solo-lectura" }}>
               <Sample title="Logros" code="<AchievementItem achievement>" col>
                 <div className="grid gap-2 w-full">
                   {DEMO_ACHS.map((a) => <AchievementItem key={a.id} achievement={a} showEvent />)}
@@ -118,7 +136,8 @@ export function JuegosChapter() {
               </Sample>
             </Section>
 
-            <Section id="evlead" kicker="Juegos y Eventos" title="Clasificación y podio" lead={<>Las piezas de ranking, reutilizadas en la clasificación global, en la página de juego y en el detalle de evento: <code>Podium</code> (top 3), <code>LeaderTable</code> (con destacado de «tú»), <code>PlayerLine</code> (lista compacta) y <code>ParticipantStack</code> (avatares apilados). Alimentadas con datos de ejemplo hasta que exista la API de clasificación. [aplazado]</>}>
+            <Section id="evlead" kicker="Juegos y Eventos" title="Clasificación y podio" lead={<>Las piezas de ranking, reutilizadas en la clasificación global, en la página de juego y en el detalle de evento: <code>Podium</code> (top 3), <code>LeaderTable</code> (con destacado de «tú»), <code>PlayerLine</code> (lista compacta) y <code>ParticipantStack</code> (avatares apilados). Alimentadas con datos de ejemplo hasta que exista la API de clasificación. [aplazado]</>}
+              states={{ none: "solo-lectura" }}>
               <Sample title="Podio" code="<Podium players>" col>
                 <div className="w-full">
                   <Podium players={DEMO_TOP.slice(0, 3)} />

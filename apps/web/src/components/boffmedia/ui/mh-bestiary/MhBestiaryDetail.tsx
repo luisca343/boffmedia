@@ -1,9 +1,10 @@
+// Showcase specimen (phase 4, T9): display-only copy of the MH pieces; the tool uses packages/tools/mhwilds.
 "use client"
 
 import * as React from "react"
 import { useTranslations } from "next-intl"
 import { cn } from "@/lib/utils"
-import { Icon, type IconName } from "@boffmedia/ui"
+import { Badge, CAPTION, CAPTION_11, DkTable, Icon, Seg, type DkColumn, type IconName } from "@boffmedia/ui"
 import { MhStars } from "@boffmedia/tools-mhwilds/bestiary/bst-kit"
 import { useMhwildsItemAsset } from "@boffmedia/tools-mhwilds/bestiary/item-assets"
 import type { MhwildsItemAssetReference } from "@boffmedia/tools-mhwilds/bestiary/assets"
@@ -13,6 +14,7 @@ import {
   MH_STATUS_KEYS,
   normalizeAttributeKey,
   attributeColor,
+  MH_HUE_SCOPE,
 } from "@boffmedia/tools-mhwilds/ui/mh-helpers"
 import { MhAttributeIcon, MhRarity } from "@boffmedia/tools-mhwilds/ui/mh-kit"
 import { useToolT } from "@boffmedia/tools-mhwilds/i18n"
@@ -32,6 +34,7 @@ export const MH_ELEM: Record<string, { color: string; short: string }> = Object.
   MH_WEAK_ORDER.map((key) => [key, { color: attributeColor(key), short: ELEMENT_SHORT[key] }]),
 )
 
+const MH_INK_TEXT_C = "text-[color:var(--mh-bright)] [[data-theme=light]_&]:text-[color:var(--mh-ink)]"
 const HZ_COLOR: Record<string, string> = { great: "#46e39a", good: "#8fd6a0", ok: "var(--warn)", poor: "var(--line-2)" }
 const HZ_TEXT: Record<string, string> = { great: "#46e39a", good: "#8fd6a0", ok: "var(--warn)", poor: "var(--dim)" }
 function hzTone(v: number): string {
@@ -79,7 +82,7 @@ export function MhStatusVulns({ statuses }: { statuses: Record<string, { eff: nu
       {STATUS_DEFS.map((s) => {
         const eff = statuses[s.key]?.eff ?? 0
         return (
-          <div key={s.key} className={cn("grid grid-cols-[auto_1fr_auto_auto] items-center gap-[0.5625rem] border border-solid border-line bg-base-2 px-2.5 py-[0.4375rem]", eff === 0 && "opacity-[0.42]")}>
+          <div key={s.key} className={cn("grid grid-cols-[auto_1fr_auto_auto] items-center gap-[0.5625rem] border border-solid border-line bg-base-2 px-2.5 py-[0.4375rem]", eff === 0 && "opacity-disabled")}>
             <MhAttributeIcon type={s.key} size={14} muted={eff === 0} />
             <span className="font-body text-12/none font-semibold">{tAttribute(s.key)}</span>
             <span className="inline-flex gap-[3px]">
@@ -91,7 +94,7 @@ export function MhStatusVulns({ statuses }: { statuses: Record<string, { eff: nu
                 />
               ))}
             </span>
-            <span className="min-w-[2.625rem] text-right font-mono text-10/none font-semibold uppercase tracking-display text-txt-dim">{EFF_LABEL[eff]}</span>
+            <span className={cn(CAPTION, "min-w-[2.625rem] text-right text-txt-dim")}>{EFF_LABEL[eff]}</span>
           </div>
         )
       })}
@@ -126,7 +129,7 @@ export function MhHitzoneScan({ hitzones }: { hitzones: MhHitzone[] }) {
     <div className="flex flex-col gap-[0.4375rem]">
       {ranked.map((r) => (
         <div key={r.part} className="grid grid-cols-[8.125rem_1fr_auto] items-center gap-[0.6875rem]">
-          <span className={cn("truncate font-body text-12/[1.2] font-semibold", r.weakest ? "text-[color:var(--mh-bright)]" : "text-txt")}>{r.part}</span>
+          <span className={cn("truncate font-body text-12/[1.2] font-semibold", r.weakest ? "text-[color:var(--mh-bright)] [[data-theme=light]_&]:text-[color:var(--mh-ink)]" : "text-txt")}>{r.part}</span>
           <span className="h-3 overflow-hidden border border-solid border-line bg-base-deep">
             <i className="block h-full" style={{ width: (r.best / top) * 100 + "%", background: HZ_COLOR[hzTone(r.best)] }} />
           </span>
@@ -139,64 +142,51 @@ export function MhHitzoneScan({ hitzones }: { hitzones: MhHitzone[] }) {
   )
 }
 
-const HZ_PHYS: [keyof MhHitzone, string, IconName][] = [["sever", "Corte", "sword"], ["blunt", "Impacto", "hammer"], ["shot", "Disparo", "target"]]
+const HZ_PHYS: [keyof MhHitzone, string, IconName][] = [["sever", "damageSlash", "sword"], ["blunt", "damageBlunt", "hammer"], ["shot", "damageShot", "target"]]
 export function MhHitzoneTable({ hitzones }: { hitzones: MhHitzone[] }) {
   const tAttribute = useToolT("tools.mhwilds")
-  const th = "whitespace-nowrap border-b border-solid border-line px-1.5 py-2 text-center font-mono text-9 font-semibold uppercase tracking-display text-txt-dim"
-  const td = "border-b border-solid border-line px-1.5 py-2 text-center"
+  const tBestiary = useToolT("tools.mhwilds.bestiary")
+  const tCommon = useTranslations("common.bestiary")
+  const iconLabel = (icon: React.ReactNode, text: React.ReactNode, title?: string) => (
+    <span className="inline-flex items-center gap-1" title={title}>
+      {icon}
+      {text}
+    </span>
+  )
+  const columns: DkColumn[] = [
+    { key: "part", label: tCommon("part") },
+    ...HZ_PHYS.map(([k, l, icon]): DkColumn => ({ key: String(k), align: "center", label: iconLabel(<Icon name={icon} size={11} />, tBestiary(l)) })),
+    ...MH_WEAK_ORDER.map((el): DkColumn => ({
+      key: el,
+      align: "center",
+      label: iconLabel(<MhAttributeIcon type={el} size={12} className="!inline-flex !h-3 !w-3" />, MH_ELEM[el].short, tAttribute(el)),
+    })),
+    { key: "stun", align: "center", label: iconLabel(<MhAttributeIcon type="stun" size={12} className="!inline-flex !h-3 !w-3" />, "KO", tAttribute("stun")) },
+  ]
+  const cell = (key: string, v: number | undefined, bold?: boolean) => (
+    <td key={key} className="text-center">
+      <span className="font-mono text-12 font-semibold" style={{ color: v ? HZ_TEXT[hzTone(v)] : "var(--dim)", fontWeight: bold ? 700 : undefined }}>
+        {v || "—"}
+      </span>
+    </td>
+  )
   return (
-    <div className="w-full overflow-x-auto">
-      <table className="w-full border-collapse font-mono text-12 font-semibold">
-        <thead>
-          <tr>
-            <th className={cn(th, "text-left")}>Parte</th>
-            {HZ_PHYS.map(([k, l, icon]) => (
-              <th key={k} className={th}>
-                <span className="inline-flex items-center gap-1">
-                  <Icon name={icon} size={11} />
-                  {l}
-                </span>
-              </th>
-            ))}
-            {MH_WEAK_ORDER.map((el) => (
-                <th key={el} className={th} title={tAttribute(el)}>
-                <MhAttributeIcon type={el} size={12} className="mr-1 !inline-flex !h-3 !w-3 align-[-2px]" />
-                {MH_ELEM[el].short}
-              </th>
-            ))}
-            <th className={th} title={tAttribute("stun")}>
-              <MhAttributeIcon type="stun" size={12} className="mr-1 !inline-flex !h-3 !w-3 align-[-2px]" />
-              KO
-            </th>
-          </tr>
-        </thead>
+    <div className="w-full">
+      <DkTable compact columns={columns} aria-label={tCommon("part")}>
         <tbody>
           {hitzones.map((h) => (
-            <tr key={h.part} className={h.weakest ? "[&_td]:bg-[var(--mh-soft)]" : undefined}>
-              <td className={cn(td, "text-left font-body text-12 text-txt")}>
-                {h.weakest && <span className="mr-1.5 text-10 text-[color:var(--mh-bright)]">◆</span>}
+            <tr key={h.part} className={h.weakest ? "[&_td]:bg-[var(--mh-soft)] [&_th]:bg-[var(--mh-soft)]" : undefined}>
+              <th scope="row">
+                {h.weakest && <span className={cn("mr-1.5 text-10", MH_INK_TEXT_C)}>◆</span>}
                 {h.part}
-              </td>
-              {HZ_PHYS.map(([k]) => (
-                <td key={k} className={td} style={{ color: HZ_TEXT[hzTone(h[k] as number)], fontWeight: hzTone(h[k] as number) === "great" ? 700 : undefined }}>
-                  {h[k] as number}
-                </td>
-              ))}
-              {MH_WEAK_ORDER.map((el) => {
-                const v = h[el as keyof MhHitzone] as number | undefined
-                return (
-                  <td key={el} className={td} style={v ? { color: HZ_TEXT[hzTone(v)] } : { color: "var(--dim)" }}>
-                    {v || "—"}
-                  </td>
-                )
-              })}
-              <td className={td} style={h.stun ? { color: HZ_TEXT[hzTone(h.stun)] } : { color: "var(--dim)" }}>
-                {h.stun || "—"}
-              </td>
+              </th>
+              {HZ_PHYS.map(([k]) => cell(String(k), h[k] as number, hzTone(h[k] as number) === "great"))}
+              {MH_WEAK_ORDER.map((el) => cell(el, h[el as keyof MhHitzone] as number | undefined))}
+              {cell("stun", h.stun)}
             </tr>
           ))}
         </tbody>
-      </table>
+      </DkTable>
       <div className="mt-[0.6875rem] flex flex-wrap gap-x-[0.875rem] gap-y-1.5 font-mono text-10/none text-txt-dim [&_i]:mr-1 [&_i]:inline-block [&_i]:h-2.5 [&_i]:w-2.5 [&_i]:align-[-1px]">
         <span>
           <i style={{ background: "#46e39a" }} /> ≥45 excelente
@@ -305,7 +295,7 @@ export function MhDropTable({ rewards }: { rewards: MhReward[] }) {
               <MhRarity rarity={row.item.rarity} />
               {row.rare && <span className="text-12 text-[color:var(--rar8)]" title={tCommon("rareMaterial")}>★</span>}
             </span>
-            <span className="inline-flex items-center gap-[0.3125rem] whitespace-nowrap font-mono text-10/none uppercase tracking-display text-txt-muted">
+            <span className={cn(CAPTION, "inline-flex items-center gap-[0.3125rem] whitespace-nowrap text-txt-muted")}>
               <Icon name={dt.icon} size={11} />
               {dt.label}
               {row.cond.subtype ? " · " + row.cond.subtype : ""}
@@ -361,7 +351,7 @@ export function MhStatBlock({ items }: { items: { icon?: IconName; label: string
     <div className="flex flex-col">
       {items.map((it, i) => (
         <div key={i} className="grid grid-cols-[auto_1fr] items-baseline gap-3 border-b border-dashed border-line py-2 last:border-b-0">
-          <span className="inline-flex items-center gap-1.5 font-mono text-11/[1.2] uppercase tracking-display text-txt-dim">
+          <span className={cn(CAPTION_11, "inline-flex items-center gap-1.5 text-txt-dim")}>
             {it.icon && <Icon name={it.icon} size={12} />}
             {it.label}
           </span>
@@ -373,6 +363,7 @@ export function MhStatBlock({ items }: { items: { icon?: IconName; label: string
 }
 
 export function MhDangerCard({ danger }: { danger: { name: string; tell: string; counter: string } }) {
+  const tCommon = useTranslations("common.bestiary")
   return (
     <div className="border border-solid border-line border-l-[3px] border-l-[color:var(--bad)] bg-base-2 px-[0.8125rem] py-[0.6875rem]">
       <div className="mb-2 flex items-center gap-[0.4375rem] font-display text-13/[1.2] font-bold uppercase not-italic tracking-text text-[color:var(--bad)]">
@@ -380,11 +371,11 @@ export function MhDangerCard({ danger }: { danger: { name: string; tell: string;
         {danger.name}
       </div>
       <div className="mt-[0.3125rem] pl-0.5 font-body text-12/[1.45] text-txt-muted">
-        <span className="mr-[0.4375rem] inline-block font-mono text-9/none font-bold uppercase tracking-caps text-txt-dim">Aviso</span>
+        <span className={cn(CAPTION, "mr-[0.4375rem] inline-block text-txt-dim")}>{tCommon("warning")}</span>
         {danger.tell}
       </div>
       <div className="mt-[0.3125rem] pl-0.5 font-body text-12/[1.45] text-txt">
-        <span className="mr-[0.4375rem] inline-block font-mono text-9/none font-bold uppercase tracking-caps text-[color:var(--mh-bright)]">Respuesta</span>
+        <span className={cn(CAPTION, "mr-[0.4375rem] inline-block", MH_INK_TEXT_C)}>{tCommon("response")}</span>
         {danger.counter}
       </div>
     </div>
@@ -397,8 +388,8 @@ export function MhRelGear({ icon, name, meta, imageSrc, onClick }: { icon: IconN
   React.useEffect(() => setImageFailed(false), [imageSrc])
 
   return (
-    <button type="button" onClick={onClick} disabled={!onClick} className="grid w-full grid-cols-[2.125rem_1fr_auto] items-center gap-[0.6875rem] border border-solid border-line bg-base-2 px-[0.6875rem] py-[0.5625rem] text-left transition-[border-color,background] duration-[140ms] hover:border-line-2 hover:bg-panel-2 disabled:cursor-default">
-      <span className="grid h-[2.125rem] w-[2.125rem] place-items-center border border-solid border-[color:var(--mh-line)] bg-[var(--mh-soft)] text-[color:var(--mh-bright)]">
+    <button type="button" onClick={onClick} disabled={!onClick} className="grid w-full grid-cols-[2rem_1fr_auto] items-center gap-[0.6875rem] border border-solid border-line bg-base-2 px-[0.6875rem] py-[0.5625rem] text-left transition-[border-color,background] duration-fast hover:border-line-2 hover:bg-panel-2 disabled:cursor-default focus-edge">
+      <span className="grid size-control-sm place-items-center border border-solid border-[color:var(--mh-line)] bg-[var(--mh-soft)] text-[color:var(--mh-bright)]">
         {imageSrc && !imageFailed ? (
           <img src={imageSrc} alt="" aria-hidden="true" width={34} height={34} draggable={false} className="h-full w-full object-contain p-0.5" onError={() => setImageFailed(true)} />
         ) : (
@@ -417,22 +408,23 @@ export function MhRelGear({ icon, name, meta, imageSrc, onClick }: { icon: IconN
 // ── generic tabs + ailment + neutral tag ─────────────────────────────────────
 export function MhTabs({ tabs, value, onChange }: { tabs: { id: string; label: string; icon?: IconName; count?: number }[]; value: string; onChange: (id: string) => void }) {
   return (
-    <div className="flex gap-0.5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" role="tablist">
-      {tabs.map((t) => (
-        <button
-          key={t.id}
-          type="button"
-          role="tab"
-          aria-selected={value === t.id}
-          onClick={() => onChange(t.id)}
-          className={cn("inline-flex items-center gap-[0.4375rem] whitespace-nowrap border-0 border-b-2 border-solid border-transparent bg-transparent px-[0.9375rem] py-[0.6875rem] font-mono text-12/none font-bold uppercase tracking-display transition-[color,border-color] duration-[140ms]", value === t.id ? "border-b-[color:var(--mh)] text-[color:var(--mh-bright)]" : "text-txt-muted hover:text-txt")}
-        >
-          {t.icon && <Icon name={t.icon} size={14} />}
-          <span>{t.label}</span>
-          {t.count != null && <span className={cn("border border-solid px-[0.3125rem] py-0.5 font-mono text-10/none font-bold", value === t.id ? "border-[color:var(--mh-line)] text-[color:var(--mh-bright)]" : "border-line bg-panel text-txt-dim")}>{t.count}</span>}
-        </button>
-      ))}
-    </div>
+    <span className={MH_HUE_SCOPE}>
+      <Seg
+        size="sm"
+        value={value}
+        onChange={onChange}
+        options={tabs.map((t) => ({
+          value: t.id,
+          count: t.count,
+          label: (
+            <>
+              {t.icon && <Icon name={t.icon} size={14} />}
+              <span>{t.label}</span>
+            </>
+          ),
+        }))}
+      />
+    </span>
   )
 }
 
@@ -451,9 +443,11 @@ export function MhAilmentTag({ id }: { id: string }) {
 
 export function MhTag2({ icon, children, tone }: { icon?: IconName; children: React.ReactNode; tone?: "good" }) {
   return (
-    <span className={cn("inline-flex items-center gap-[0.3125rem] border border-solid px-2 py-1 font-mono text-11/none font-semibold", tone === "good" ? "border-[color:var(--mh-line)] bg-base-2 text-[color:var(--mh-bright)]" : "border-line bg-base-2 text-txt-muted")}>
-      {icon && <Icon name={icon} size={11} />}
-      {children}
+    <span className={tone === "good" ? MH_HUE_SCOPE : "contents"}>
+      <Badge tone={tone === "good" ? "accent" : "neutral"} className="normal-case tracking-text">
+        {icon && <Icon name={icon} size={11} />}
+        {children}
+      </Badge>
     </span>
   )
 }

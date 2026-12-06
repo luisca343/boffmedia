@@ -1,5 +1,7 @@
 "use client";
 
+import { CAPTION } from "@boffmedia/ui";
+import { cn } from "@boffmedia/ui/cn";
 import { useToolT } from "../../../i18n";
 import { TONE, type Tone } from "../ui/sch-tokens";
 
@@ -46,7 +48,7 @@ export function CompatMeter({
         <small className="font-mono text-10 text-txt-dim">%</small>
       </div>
       <div className="flex flex-col gap-[3px] min-w-0">
-        <span className="font-mono text-10 tracking-caps uppercase text-txt-muted">{t("meter.label")}</span>
+        <span className={cn(CAPTION, "text-txt-muted")}>{t("meter.label")}</span>
         <span className="text-13 text-txt-dim">
           <b className="text-txt font-semibold">{resolved}</b>/{total} {t("meter.resolved")}
           {blocked > 0 ? (

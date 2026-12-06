@@ -1,5 +1,6 @@
 import * as React from "react"
 import { cn } from "../cn"
+import { CAPTION } from "./caption"
 
 export interface ThirdProps {
   date?: string
@@ -33,10 +34,10 @@ export function Third({ date, month, title, meta, side, muted, onClick }: ThirdP
     <div
       {...action}
       className={cn(
-        "flex min-w-0 items-center gap-[1.125rem] border border-solid border-line bg-panel px-5 py-3.5 transition-[background,border-color] duration-[140ms] [border-left-width:var(--bar)]",
+        "flex min-w-0 items-center gap-[1.125rem] border border-solid border-line bg-panel px-5 py-3.5 transition-[background,border-color] duration-fast ease-std [border-left-width:var(--bar)]",
         // `.cut-slant-r`, not the inline polygon it replaces — same shape, but
         // the utility comes with the stroke that draws the slant the clip cuts.
-        "cut-slant-r cut-edge-slant-r [--cut:14px] [--cut-line:var(--line)]",
+        "slant-16 cut-slant-r cut-edge-slant-r [--cut-line:var(--line)]",
         muted ? "border-l-line-2" : "border-l-accent",
         onClick && "cursor-pointer hover:border-accent-line hover:[--cut-line:var(--accent-line)] hover:border-l-accent hover:bg-panel-2",
         onClick && "focus-edge focus-visible:border-l-accent focus-visible:bg-panel-2",
@@ -48,7 +49,7 @@ export function Third({ date, month, title, meta, side, muted, onClick }: ThirdP
             {date}
           </div>
           {month && (
-            <small className="mt-1 block font-mono text-9 font-medium uppercase leading-none tracking-caps-wide text-txt-muted">
+            <small className={cn(CAPTION, "mt-1 block text-txt-muted")}>
               {month}
             </small>
           )}

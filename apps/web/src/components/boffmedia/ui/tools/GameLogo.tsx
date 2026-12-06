@@ -27,7 +27,7 @@ export function GameLogo({ label, hueColor, size, className, imageSrc, bare }: G
       size={size}
       className={className}
       bare={bare}
-      art={imageSrc ? <ArtImage src={imageSrc} sizes={px} fallback={label} fit="contain" /> : undefined}
+      art={imageSrc ? <ArtImage src={imageSrc} alt="" sizes={px} fallback={label} fit="contain" /> : undefined}
     />
   )
 }

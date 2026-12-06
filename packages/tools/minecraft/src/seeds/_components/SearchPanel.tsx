@@ -28,7 +28,8 @@
  */
 
 import { useEffect, useRef, useState } from "react";
-import { Button, Panel, Seg } from "@boffmedia/ui";
+import { Button, CAPTION, Panel, Seg } from "@boffmedia/ui";
+import { cn } from "@boffmedia/ui/cn";
 
 import type { Translate } from "@boffmedia/ui/i18n";
 import { DEFAULT_WORKER_COUNT, searchPoolTarget } from "../_lib/pool";
@@ -197,7 +198,7 @@ export function SearchPanel({
         title={t("search.title")}
         aside={
           running ? (
-            <span className="font-mono text-10 uppercase tracking-wide text-accent">
+            <span className={cn(CAPTION, "text-accent")}>
               {t("search.workers", { n: workers })}
             </span>
           ) : null
@@ -264,7 +265,7 @@ export function SearchPanel({
           ) : null}
 
           {progress.error ? (
-            <p className="font-mono text-10 leading-snug text-danger">{progress.error}</p>
+            <p className="font-mono text-10 leading-snug text-bad">{progress.error}</p>
           ) : null}
 
           {/* D1, said out loud rather than implied by a capped dropdown. */}
@@ -330,7 +331,7 @@ export function SearchPanel({
               {t("run.imported", { date: formatStamp(importedRun.exportedAt) })}
             </p>
             {importedRun.packMismatch.length ? (
-              <p className="font-mono text-10 leading-snug text-danger">
+              <p className="font-mono text-10 leading-snug text-bad">
                 {t("run.packMismatch", { packs: importedRun.packMismatch.join(", ") })}
               </p>
             ) : null}
@@ -338,7 +339,7 @@ export function SearchPanel({
         ) : null}
 
         {importError ? (
-          <p className="mb-2.5 font-mono text-10 leading-snug text-danger">
+          <p className="mb-2.5 font-mono text-10 leading-snug text-bad">
             {t("run.openFailed", { message: importError })}
           </p>
         ) : null}

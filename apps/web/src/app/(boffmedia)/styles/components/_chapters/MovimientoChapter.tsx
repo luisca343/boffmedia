@@ -16,7 +16,7 @@ function FxPlayground() {
       <div
         data-glare
         data-tilt-fx
-        className={cn("relative w-[15.625rem] max-w-full p-5 bg-panel border border-solid border-line cut-corner cut-corner-edge transition-transform duration-[140ms] will-change-transform", GLARE)}
+        className={cn("relative w-[15.625rem] max-w-full p-5 bg-panel border border-solid border-line cut-corner cut-corner-edge transition-transform duration-fast will-change-transform", GLARE)}
       >
         <span className="font-mono text-11 text-txt-dim">01</span>
         <h4 className={cn(HEAD4, "text-18 mt-2")}>Tarjeta táctil</h4>
@@ -36,12 +36,13 @@ export function MovimientoChapter() {
               id="fxniveles"
               kicker="Movimiento"
               title="Niveles de FX"
+              states={{ none: "animacion" }}
               lead={<>La capa de movimiento es acumulativa: <strong>base</strong> (reveals, progreso de scroll, contadores, <code>Decode</code>), <strong>emisión</strong> (añade partículas y glare) y <strong>directo</strong> (añade cursor reticular, botones magnéticos y tilt 3D). Todo respeta <code>prefers-reduced-motion</code> y el interruptor global de animaciones.</>}
             >
               <Sample title="Niveles" code="useSignalFX(ref, lvl)" note={<>Reutilizables sobre cualquier contenedor con <code>useSignalFX</code>: el reveal por scroll (<code>useReveal</code> / <code>data-reveal</code>), el glare, el imán (<code>data-btn</code>) y el tilt 3D. Ligados a la landing: la barra de progreso (<code>FxProgress</code>), el cursor reticular (<code>FxCursor</code>) y los haces de luz (<code>beams</code>).</>}>
                 <Chip>1 · Base</Chip>
                 <Chip>2 · Emisión</Chip>
-                <Chip on>3 · Directo</Chip>
+                <Chip selected>3 · Directo</Chip>
               </Sample>
             </Section>
 
@@ -49,6 +50,7 @@ export function MovimientoChapter() {
               id="marquesina"
               kicker="Movimiento"
               title="Marquesina"
+              states={{ none: "animacion" }}
               lead={<>Cinta de titulares en display italic que alterna relleno y contorno, separada por diamantes. Divide bloques largos en la landing.</>}
             >
               <Sample title="Marquesina" code="<Marquee items speed>" col>
@@ -67,6 +69,7 @@ export function MovimientoChapter() {
               id="cinetica"
               kicker="Movimiento"
               title="Palabra cinética"
+              states={{ none: "animacion" }}
               lead={<>Rótulo gigante en contorno que se desplaza horizontalmente ligado al scroll — marca de sección en Wingull 2 y Comunidad. <code>dir</code> controla el sentido, <code>pos</code> lo ancla arriba o abajo.</>}
             >
               <Sample title="Palabra cinética" code="<Kinetic word dir pos>" col note={<>Haz scroll para verla moverse. El padre necesita <code>position: relative; overflow: hidden</code>.</>}>
@@ -80,6 +83,7 @@ export function MovimientoChapter() {
               id="contador"
               kicker="Movimiento"
               title="Contador y decode"
+              states={{ none: "animacion" }}
               lead={<><code>CountUp</code> anima cifras al entrar en pantalla respetando prefijos, sufijos y agrupación («12 480», «412+», «03»). <code>Decode</code> «sintoniza» el texto de los kickers con caracteres de interferencia.</>}
             >
               <Sample title="En vivo" code="<CountUp value> · <Decode text>" col note={<>Pulsa reproducir para volver a lanzarlos.</>}>
@@ -106,6 +110,7 @@ export function MovimientoChapter() {
               id="interaccion"
               kicker="Movimiento"
               title="Cursor e imán"
+              states={{ none: "animacion" }}
               lead={<>Nivel «directo»: cursor reticular propio en la landing, botones magnéticos (<code>data-btn</code>) y tilt 3D con glare en tarjetas (<code>data-tilt-fx</code>, <code>data-glare</code>). Solo con puntero fino y sin <code>prefers-reduced-motion</code>.</>}
             >
               <Sample title="Área de prueba" code="useSignalFX · data-glare · data-tilt-fx" col note={<>Mueve el puntero por encima: la tarjeta se inclina y brilla, y el botón se imanta hacia el cursor.</>}>

@@ -22,7 +22,7 @@ export function Skeleton({ w = "100%", h, avatar, circle, style, className }: Sk
         "block flex-none border border-solid border-line",
         "[background:linear-gradient(100deg,var(--panel)_30%,var(--panel-2)_50%,var(--panel)_70%)] [background-size:220%_100%]",
         "animate-[bm-shimmer_1.2s_linear_infinite] motion-reduce:animate-none",
-        av && "border-0 cut-seal [--cut:8px]",
+        av && "border-0 cut-seal seal-8",
         className,
       )}
     />
@@ -126,6 +126,27 @@ export function SkeletonCards({ count = 6, min = "15rem", media = 120, label, cl
           <Skeleton h={10} w="90%" />
           <Skeleton h={10} w="45%" />
         </div>
+      ))}
+    </Busy>
+  )
+}
+
+export interface SkeletonStackProps {
+  rows?: number
+  /** Row height: a number is px. */
+  h?: number | string
+  /** Gap between rows in px. */
+  gap?: number
+  label?: string
+  className?: string
+}
+
+/** A stack of equal bars: the shape of a list of cards or rows. */
+export function SkeletonStack({ rows = 6, h = 62, gap = 7, label, className }: SkeletonStackProps) {
+  return (
+    <Busy label={label} className={cn("grid", className)} style={{ gap }}>
+      {Array.from({ length: rows }, (_, i) => (
+        <Skeleton key={i} h={h} />
       ))}
     </Busy>
   )

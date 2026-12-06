@@ -4,9 +4,8 @@ import Link from "next/link"
 import { useMemo, useState } from "react"
 import { useTranslations } from "next-intl"
 import { cn } from "@/lib/utils"
-import { Empty, ErrorState, Icon, SearchInput, Spinner, ToolBar, ToolHeader } from "@boffmedia/ui"
+import { Empty, ErrorState, Icon, SearchInput, LoadingState, ToolBar, ToolHeader, Seg } from "@boffmedia/ui"
 import { useFormat } from "@boffmedia/ui/useFormat"
-import { DkSeg } from "@/components/boffmedia/ui/tools/datakit"
 import { TnSummaryCard, sortTournaments } from "@/components/boffmedia/ui/tournaments"
 import { useTournaments } from "@/hooks/tournaments/useTournaments"
 import type { TournamentSummaryApi } from "@/services/api/boffmedia/tournamentsService"
@@ -45,15 +44,15 @@ export function TorneosView() {
 
   return (
     <PageFrame>
-      <ToolHeader title={t("listing.title")} sub={t("listing.subtitle")} />
+      <ToolHeader title={t("listing.title")} description={t("listing.subtitle")} />
 
       <ToolBar note={!isLoading && !error ? t("listing.count", { count: shown.length }) : undefined}>
         <div className="max-w-full overflow-x-auto">
-          <DkSeg
+          <Seg
             size="sm"
             value={filter}
             onChange={(v) => setFilter(v as Filter)}
-            ariaLabel={t("listing.filterAriaLabel")}
+            aria-label={t("listing.filterAriaLabel")}
             className="w-max"
             options={[
               { value: "all", label: t("listing.filterAll") },
@@ -68,22 +67,20 @@ export function TorneosView() {
           value={query}
           onChange={setQuery}
           placeholder={t("listing.searchPlaceholder")}
-          ariaLabel={t("listing.searchAriaLabel")}
+          aria-label={t("listing.searchAriaLabel")}
           className="min-w-[11.25rem] max-w-[22.5rem] flex-1 basis-[15rem]"
         />
       </ToolBar>
 
       {isLoading ? (
-        <div className="grid place-items-center py-24">
-          <Spinner />
-        </div>
+        <LoadingState size="page" />
       ) : error ? (
         <ErrorState title={t("listing.loadError")} onRetry={() => refetch()} />
       ) : shown.length === 0 ? (
         filtered && visible.length > 0 ? (
-          <Empty icon="search" title={t("listing.noMatchTitle")} lead={t("listing.noMatchLead")} />
+          <Empty icon="search" title={t("listing.noMatchTitle")} description={t("listing.noMatchLead")} />
         ) : (
-          <Empty icon="trophy" title={t("listing.empty")} lead={t("listing.emptyLead")} />
+          <Empty icon="trophy" title={t("listing.empty")} description={t("listing.emptyLead")} />
         )
       ) : (
         <CardGrid list={shown} />

@@ -128,7 +128,7 @@ export function FilesTab({ slug }: { slug: string }) {
         <Empty size="panel"
           icon="folder"
           title={t("emptyFolder")}
-          lead={rel === "" ? t("emptyNotInstalled") : t("emptyDefault")}
+          description={rel === "" ? t("emptyNotInstalled") : t("emptyDefault")}
         />
       ) : (
         <ul className="flex flex-col">

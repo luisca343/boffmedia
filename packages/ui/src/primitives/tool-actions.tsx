@@ -1,6 +1,7 @@
 import * as React from "react"
 import { cn } from "../cn"
 import { Icon, type IconName } from "./icon"
+import { BTN_BASE, BTN_VARIANTS, BTN_VOICE } from "./button"
 import { ToolBarDivider } from "./tool-header"
 
 /**
@@ -85,24 +86,34 @@ export interface ToolActionsProps {
 
 const ICON: Record<ToolActionKey, IconName> = { share: "link", save: "save", import: "upload", export: "download" }
 
-const TONE = {
-  primary:
-    "border-transparent bg-[var(--tool-action-hue,var(--accent))] px-3 font-semibold text-accent-ink hover:brightness-110",
-  ghost:
-    "border-transparent bg-transparent px-2.5 text-txt-muted hover:bg-panel-2 hover:text-[var(--tool-action-hue,var(--accent-bright))]",
-  icon: "w-[2.125rem] border-transparent bg-transparent px-0 text-txt-muted hover:bg-panel-2 hover:text-[var(--tool-action-hue,var(--accent-bright))]",
+/** Built on the Button chassis, quiet voice at 32px (Controls board "Discreto":
+ *  square, always 32). `--tool-action-hue` re-points the tool's own colour. */
+const VARIANT = {
+  primary: cn(
+    BTN_VARIANTS.pri,
+    "[--cut-line:var(--tool-action-hue,var(--accent))] [--cut-fill:var(--tool-action-hue,var(--accent))]",
+    "hover:[--cut-line:var(--tool-action-hue,var(--accent-bright))] hover:[--cut-fill:var(--tool-action-hue,var(--accent-bright))] hover:brightness-110",
+  ),
+  ghost: cn(
+    BTN_VARIANTS.ghost,
+    "hover:text-[var(--tool-action-hue,var(--accent-bright))]",
+  ),
+  icon: cn(
+    BTN_VARIANTS.ghost,
+    "size-control-sm px-0 text-txt-muted",
+    "hover:text-[var(--tool-action-hue,var(--accent-bright))]",
+  ),
 } as const
 
 /** Icon-only below a breakpoint: the label stays in the DOM (accessible name, title) but
  *  is visually removed; the square button is the whole control. Static strings so
  *  Tailwind generates them. */
 const ICON_ONLY = {
-  sm: { btn: "max-sm:w-[2.125rem] max-sm:px-0", label: "max-sm:sr-only" },
-  lg: { btn: "max-lg:w-[2.125rem] max-lg:px-0", label: "max-lg:sr-only" },
+  sm: { btn: "max-sm:w-control-sm max-sm:px-0", label: "max-sm:sr-only" },
+  lg: { btn: "max-lg:w-control-sm max-lg:px-0", label: "max-lg:sr-only" },
 } as const
 
-const BASE =
-  "inline-flex h-[2.125rem] flex-none items-center justify-center gap-1.5 whitespace-nowrap border border-solid text-13 font-medium leading-none transition-[color,background-color,filter] focus-ring disabled:opacity-50"
+const BASE = cn(BTN_BASE, BTN_VOICE.quiet, "h-control-sm flex-none gap-1.5 px-2.5 disabled:opacity-disabled disabled:cursor-not-allowed")
 
 export interface ToolHeaderButtonProps extends Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, "children"> {
   /** Accessible name and native tooltip. Always required: an icon-only control must have one. */
@@ -110,21 +121,21 @@ export interface ToolHeaderButtonProps extends Omit<React.ButtonHTMLAttributes<H
   icon?: IconName
   /** `primary`: solid accent, one per header. `ghost`: borderless text button.
    *  `icon`: borderless square with the label for assistive tech only. */
-  tone?: "primary" | "ghost" | "icon"
+  variant?: "primary" | "ghost" | "icon"
   /** Below this breakpoint the label is removed visually and the button is a square icon. */
   iconOnlyBelow?: "sm" | "lg"
 }
 
 /**
  * One header button, in the bar's grammar. Compose it for any tool-specific CTA
- * (e.g. "Nueva sesión" as `tone="primary"`) so it matches `ToolActions` exactly.
+ * (e.g. "Nueva sesión" as `variant="primary"`) so it matches `ToolActions` exactly.
  * It does not restyle the global `Button`.
  */
 export const ToolHeaderButton = React.forwardRef<HTMLButtonElement, ToolHeaderButtonProps>(function ToolHeaderButton(
-  { label, icon, tone = "ghost", iconOnlyBelow, className, type = "button", ...rest },
+  { label, icon, variant = "ghost", iconOnlyBelow, className, type = "button", ...rest },
   ref,
 ) {
-  const iconOnly = tone === "icon"
+  const iconOnly = variant === "icon"
   return (
     <button
       ref={ref}
@@ -132,7 +143,7 @@ export const ToolHeaderButton = React.forwardRef<HTMLButtonElement, ToolHeaderBu
       title={label}
       className={cn(
         BASE,
-        TONE[tone],
+        VARIANT[variant],
         iconOnlyBelow && ICON_ONLY[iconOnlyBelow].btn,
         className,
       )}
@@ -146,10 +157,10 @@ export const ToolHeaderButton = React.forwardRef<HTMLButtonElement, ToolHeaderBu
 
 /** Trailing controls shown on the bar's edge. Visible means in the DOM and not `sr-only`. */
 const SELECT =
-  "h-[2.125rem] border border-solid border-line bg-transparent px-2 text-13 text-txt-muted transition-colors focus-ring"
+  "h-control-sm border border-solid border-line bg-transparent px-2 text-13 text-txt-muted transition-colors focus-ring"
 
 const POPOVER =
-  "absolute right-0 top-full z-40 mt-2 flex max-w-[18rem] flex-wrap items-center gap-2 border border-solid border-line-2 bg-panel p-2.5 shadow-lg"
+  "absolute right-0 top-full z-dropdown mt-2 flex max-w-[18rem] flex-wrap items-center gap-2 border border-solid border-line-2 bg-panel p-2.5 shadow-pop"
 
 export function ToolActions({
   labels,
@@ -275,7 +286,7 @@ export function ToolActions({
   const resetButton = onReset && (
     <ToolHeaderButton
       ref={resetRef}
-      tone="icon"
+      variant="icon"
       icon="refresh"
       label={labels.reset}
       aria-expanded={armed}
@@ -289,7 +300,7 @@ export function ToolActions({
       {extra?.before}
       {primaryDef && (
         <ToolHeaderButton
-          tone="primary"
+          variant="primary"
           icon={primaryDef.icon}
           label={primaryDef.label}
           iconOnlyBelow="sm"
@@ -300,7 +311,7 @@ export function ToolActions({
       {/* Inline cluster, sm and up. Below sm these move into the overflow menu. */}
       <div className="hidden flex-wrap items-center gap-1 sm:flex">
         {secondary.map((a) => (
-          <ToolHeaderButton key={a.key} tone="ghost" icon={a.icon} label={a.label} iconOnlyBelow="lg" onClick={a.onClick} />
+          <ToolHeaderButton key={a.key} variant="ghost" icon={a.icon} label={a.label} iconOnlyBelow="lg" onClick={a.onClick} />
         ))}
         {hasSaves && (
           <label className="inline-flex items-center">
@@ -326,7 +337,7 @@ export function ToolActions({
         {rareDefs.length > 0 && (
           <span className="hidden items-center gap-1 xl:contents">
             {rareDefs.map((a) => (
-              <ToolHeaderButton key={a.key} tone="ghost" icon={a.icon} label={a.label} onClick={a.onClick} />
+              <ToolHeaderButton key={a.key} variant="ghost" icon={a.icon} label={a.label} onClick={a.onClick} />
             ))}
           </span>
         )}
@@ -345,17 +356,17 @@ export function ToolActions({
           <span className="text-13 text-txt">{labels.resetConfirm}</span>
           <div className="flex items-center gap-1">
             <ToolHeaderButton
-              tone="ghost"
+              variant="ghost"
               icon="trash"
               label={labels.resetYes}
-              className="text-danger hover:text-danger"
+              className="text-bad hover:text-bad"
               autoFocus
               onClick={() => {
                 setArmed(false)
                 onReset()
               }}
             />
-            <ToolHeaderButton tone="ghost" label={labels.cancel} onClick={() => setArmed(false)} />
+            <ToolHeaderButton variant="ghost" label={labels.cancel} onClick={() => setArmed(false)} />
           </div>
         </div>
       )}
@@ -366,7 +377,7 @@ export function ToolActions({
         <div ref={menuRef} className={cn("relative", triggerVisibility)}>
           <ToolHeaderButton
             ref={triggerRef}
-            tone="icon"
+            variant="icon"
             icon="more"
             label={labels.more}
             aria-haspopup="menu"
@@ -386,7 +397,7 @@ export function ToolActions({
               role="menu"
               aria-label={labels.more}
               onKeyDown={onMenuKey}
-              className="absolute right-0 top-full z-40 mt-1 grid min-w-[12rem] gap-px border border-solid border-line-2 bg-panel p-1 shadow-lg"
+              className="absolute right-0 top-full z-dropdown mt-1 grid min-w-[12rem] gap-px border border-solid border-line-2 bg-panel p-1 shadow-pop"
             >
               {secondary.map((a) => (
                 <MenuItem key={a.key} className="sm:hidden" icon={a.icon} label={a.label} onClick={a.onClick} onClose={() => setMenuOpen(false)} />
@@ -415,7 +426,7 @@ export function ToolActions({
               )}
               {onReset && (
                 <MenuItem
-                  className="text-danger sm:hidden"
+                  className="text-bad sm:hidden"
                   icon="refresh"
                   label={labels.reset}
                   onClick={() => setArmed(true)}

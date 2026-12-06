@@ -5,15 +5,23 @@ import { createPortal } from "react-dom"
 import { cn } from "../cn"
 import { useT } from "../i18n"
 import { useDismiss } from "../hooks/use-dismiss"
+import { CAPTION } from "./caption"
 import { Icon, type IconName } from "./icon"
 import { Button } from "./button"
 import { Kbd } from "./kbd"
+import { TONE_STYLE, type Tone } from "./tone"
+import { bareTriggerProps } from "./trigger-a11y"
 
 export interface MenuItem {
   label?: React.ReactNode
   icon?: IconName
   onSelect?: () => void
   danger?: boolean
+  /** When defined the item is a radio-style choice (role="menuitemradio") and a
+   *  check marks the current one. */
+  checked?: boolean
+  /** Colours the item icon from the shared tone vocabulary. */
+  tone?: Tone
   disabled?: boolean
   sep?: boolean
   header?: React.ReactNode
@@ -29,7 +37,7 @@ export interface MenuProps {
   size?: "sm" | "lg"
   items: MenuItem[]
   align?: "start" | "end"
-  ariaLabel?: string
+  "aria-label"?: string
 }
 
 
@@ -46,7 +54,7 @@ export function Menu({
   size,
   items,
   align = "start",
-  ariaLabel,
+  "aria-label": accName,
 }: MenuProps) {
   const t = useT()
   const resolvedLabel = label ?? t("actions")
@@ -112,6 +120,10 @@ export function Menu({
     setOpen(true)
     setActive(idx)
   }
+  const openIndex = () => {
+    const checked = acting.find((i) => items[i].checked)
+    return checked ?? (acting.length ? acting[0] : -1)
+  }
   const onTrigKey = (e: React.KeyboardEvent) => {
     if (e.key === "ArrowDown" || e.key === "Enter" || e.key === " ") {
       e.preventDefault()
@@ -121,6 +133,40 @@ export function Menu({
       openWith(acting.length ? acting[acting.length - 1] : -1)
     }
   }
+  // A custom trigger keeps its own handlers; ours run after them unless the
+  // child already handled the event. Enter/Space on a native button or link are
+  // left to its click, so the menu does not toggle twice.
+  const triggerProps = (child?: React.ReactElement<Record<string, any>>) => ({
+    ...bareTriggerProps(child),
+    "data-menu-trigger": true,
+    "aria-haspopup": "menu" as const,
+    "aria-expanded": open,
+    onClick: (e: React.MouseEvent) => {
+      child?.props.onClick?.(e)
+      if (e.defaultPrevented) return
+      if (open) setOpen(false)
+      // A keyboard-initiated click (detail 0) lands on the checked item, else the
+      // first enabled one, as the menu-button pattern asks; a pointer click opens
+      // with focus left on the trigger.
+      else openWith(e.detail === 0 ? openIndex() : -1)
+    },
+    onKeyDown: (e: React.KeyboardEvent<HTMLElement>) => {
+      child?.props.onKeyDown?.(e)
+      if (e.defaultPrevented) return
+      if ((e.key === "Enter" || e.key === " ") && /^(BUTTON|A)$/.test(e.currentTarget.tagName)) return
+      if (e.key === "Escape" && open) {
+        e.preventDefault()
+        setOpen(false)
+        return
+      }
+      if ((e.key === "Enter" || e.key === " ") && open) {
+        e.preventDefault()
+        setOpen(false)
+        return
+      }
+      onTrigKey(e)
+    },
+  })
   const step = (dir: number) => {
     const pos = acting.indexOf(active)
     setActive(acting[(pos + dir + acting.length) % acting.length])
@@ -151,17 +197,13 @@ export function Menu({
   return (
     <span ref={rootRef} className="relative inline-flex">
       {trigger ? (
-        <span
-          data-menu-trigger
-          tabIndex={0}
-          role="button"
-          aria-haspopup="menu"
-          aria-expanded={open}
-          onClick={() => (open ? setOpen(false) : openWith(-1))}
-          onKeyDown={onTrigKey}
-        >
-          {trigger}
-        </span>
+        React.isValidElement(trigger) ? (
+          React.cloneElement(trigger as React.ReactElement<Record<string, any>>, triggerProps(trigger as React.ReactElement<Record<string, any>>))
+        ) : (
+          <button type="button" className="focus-ring inline-flex" {...triggerProps()}>
+            {trigger}
+          </button>
+        )
       ) : (
         <Button
           data-menu-trigger
@@ -170,7 +212,7 @@ export function Menu({
           iconRight={icon}
           aria-haspopup="menu"
           aria-expanded={open}
-          aria-label={typeof ariaLabel === "string" ? ariaLabel : undefined}
+          aria-label={typeof accName === "string" ? accName : undefined}
           className={cn(open && "border-accent text-accent-bright")}
           onClick={() => (open ? setOpen(false) : openWith(-1))}
           onKeyDown={onTrigKey}
@@ -184,12 +226,12 @@ export function Menu({
           <div
             ref={menuRef}
             role="menu"
-            aria-label={typeof (ariaLabel || resolvedLabel) === "string" ? (ariaLabel as string) || (resolvedLabel as string) : undefined}
+            aria-label={typeof (accName || resolvedLabel) === "string" ? (accName as string) || (resolvedLabel as string) : undefined}
             onKeyDown={onItemKey}
             style={{ position: "fixed", top: coords.top, bottom: coords.bottom, left: coords.left, right: coords.right }}
             className={cn(
               "z-float shadow-pop min-w-[13.5rem] flex flex-col p-[0.375rem] bg-panel border border-solid border-line-2",
-              "cut-tag cut-tag-edge [--cut-tag:9px] [--cut-line:var(--line-2)]",
+              "cut-tag cut-tag-edge chamfer-8 [--cut-line:var(--line-2)]",
               "animate-[bm-menu-in_0.12s_ease-out] motion-reduce:animate-none",
             )}
           >
@@ -197,7 +239,7 @@ export function Menu({
             it.sep ? (
               <span key={"s" + i} role="separator" className="h-px my-[0.3125rem] mx-1 bg-line" />
             ) : it.header ? (
-              <span key={"h" + i} className="pt-2 px-[0.6875rem] pb-1 font-mono text-10 font-bold leading-none uppercase tracking-caps-wide text-txt-dim">
+              <span key={"h" + i} className={cn(CAPTION, "pt-2 px-[0.6875rem] pb-1 text-txt-dim")}>
                 {it.header}
               </span>
             ) : it.node ? (
@@ -205,42 +247,77 @@ export function Menu({
                 {typeof it.node === "function" ? it.node({ close: () => setOpen(false) }) : it.node}
               </div>
             ) : (
-              <button
+              <MenuItemButton
                 key={i}
-                type="button"
-                role="menuitem"
-                disabled={it.disabled}
-                ref={(el) => {
+                it={it}
+                active={active === i}
+                itemRef={(el) => {
                   itemRefs.current[i] = el
                 }}
-                tabIndex={active === i ? 0 : -1}
-                onMouseEnter={() => setActive(i)}
-                onClick={() => choose(it)}
-                className={cn(
-                  "group/mi flex items-center gap-[0.6875rem] w-full text-left py-[0.5625rem] px-[0.6875rem] border-0 bg-transparent cursor-pointer",
-                  "font-body text-14 font-medium leading-[1.2] transition-[background,color] duration-[140ms] outline-none",
-                  "disabled:opacity-40 disabled:cursor-not-allowed",
-                  it.danger
-                    ? "text-bad hover:bg-bad-soft focus-visible:bg-bad-soft"
-                    : "text-txt hover:bg-accent-soft hover:text-accent-bright focus-visible:bg-accent-soft focus-visible:text-accent-bright",
-                )}
-              >
-                {it.icon && (
-                  <Icon
-                    name={it.icon}
-                    size={15}
-                    className={cn("flex-none", it.danger ? "text-bad" : "text-txt-muted group-hover/mi:text-accent group-focus-visible/mi:text-accent")}
-                  />
-                )}
-                <span className="flex-1">{it.label}</span>
-                {it.shortcut && <Kbd>{it.shortcut}</Kbd>}
-              </button>
+                onHover={() => setActive(i)}
+                onChoose={() => choose(it)}
+              />
             ),
           )}
           </div>,
           document.body,
         )}
     </span>
+  )
+}
+
+/** One actionable menu row. Exported for tests: it carries the roving tabindex and
+ *  the menuitem / menuitemradio semantics. */
+export function MenuItemButton({
+  it,
+  active,
+  itemRef,
+  onHover,
+  onChoose,
+}: {
+  it: MenuItem
+  active: boolean
+  itemRef?: React.Ref<HTMLButtonElement>
+  onHover?: () => void
+  onChoose?: () => void
+}) {
+  return (
+    <button
+      type="button"
+      role={it.checked !== undefined ? "menuitemradio" : "menuitem"}
+      aria-checked={it.checked}
+      disabled={it.disabled}
+      ref={itemRef}
+      tabIndex={active ? 0 : -1}
+      onMouseEnter={onHover}
+      onClick={onChoose}
+      className={cn(
+        "group/mi flex items-center gap-[0.6875rem] w-full text-left py-[0.5625rem] px-[0.6875rem] border-0 bg-transparent cursor-pointer",
+        "font-body text-14 font-medium leading-[1.2] transition-[background,color] duration-fast ease-std outline-none",
+        "disabled:opacity-disabled disabled:cursor-not-allowed",
+        it.danger
+          ? "text-bad hover:bg-bad-soft focus-visible:bg-bad-soft"
+          : "text-txt hover:bg-accent-soft hover:text-accent-bright focus-visible:bg-accent-soft focus-visible:text-accent-bright",
+      )}
+    >
+      {it.icon && (
+        <Icon
+          name={it.icon}
+          size={15}
+          className={cn(
+            "flex-none",
+            it.danger
+              ? "text-bad"
+              : it.tone
+                ? TONE_STYLE[it.tone].fg
+                : "text-txt-muted group-hover/mi:text-accent group-focus-visible/mi:text-accent",
+          )}
+        />
+      )}
+      <span className="flex-1">{it.label}</span>
+      {it.checked && <Icon name="check" size={14} className="flex-none text-accent" />}
+      {it.shortcut && <Kbd>{it.shortcut}</Kbd>}
+      </button>
   )
 }
 

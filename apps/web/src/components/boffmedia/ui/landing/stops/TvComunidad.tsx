@@ -4,7 +4,7 @@ import * as React from "react"
 import Link from "next/link"
 import { useTranslations } from "next-intl"
 import { cn } from "@/lib/utils"
-import { Button, Icon } from "@boffmedia/ui"
+import { Button, CAPTION, Icon } from "@boffmedia/ui"
 import { TvCP } from "../TvCP"
 import { CTA_ROW, GLARE, HUD_FRAME, HudSweep, PRI_GLOW } from "../landing-shared"
 import { DISCORD, TV3_STATS_FLOOR } from "../landing-data"
@@ -40,7 +40,7 @@ function StagePanel({ id, title, children }: { id: string; title: string; childr
       aria-labelledby={id}
       data-glare
       className={cn(
-        "relative flex min-w-0 flex-col border border-solid border-line bg-panel text-txt cut-bl cut-edge-bl [--cut-e:16px] [--cut-line:var(--line)]",
+        "relative flex min-w-0 flex-col border border-solid border-line bg-panel text-txt cut-bl cut-edge-bl corner-16 [--cut-line:var(--line)]",
         GLARE,
         HUD_FRAME,
       )}
@@ -91,7 +91,7 @@ export function TvComunidad() {
   const feed = activity.slice(0, 3).map((a) =>
     a.type === "achievement"
       ? { k: "win", t: t("feedAchievement", { actor: a.actor, name: a.name }), ln: "border-l-ok", tp: "bg-ok" }
-      : { k: "join", t: t("feedJoin", { actor: a.actor, name: a.name }), ln: "border-l-signal", tp: "bg-signal" },
+      : { k: "join", t: t("feedJoin", { actor: a.actor, name: a.name }), ln: "border-l-info", tp: "bg-info" },
   )
 
   // Real competitor count feeds the lead; drops the clause while stats load so
@@ -116,10 +116,10 @@ export function TvComunidad() {
               <li key={p.key}>
                 <Link
                   href={p.href}
-                  className="group/place inline-flex min-h-11 items-center gap-2 font-display text-15 font-bold uppercase leading-none tracking-text text-txt no-underline transition-colors duration-[140ms] hover:text-[rgba(var(--zr),var(--zg),var(--zb),1)] focus-edge"
+                  className="group/place inline-flex min-h-11 items-center gap-2 font-display text-15 font-bold uppercase leading-none tracking-text text-txt no-underline transition-colors duration-fast hover:text-[rgba(var(--zr),var(--zg),var(--zb),1)] focus-ring"
                 >
                   {t(`places.${p.key}.n`)}
-                  <Icon name="arrow" size={13} className="transition-transform duration-[140ms] group-hover/place:translate-x-0.5" />
+                  <Icon name="arrow" size={13} className="transition-transform duration-fast group-hover/place:translate-x-0.5" />
                 </Link>
               </li>
             ))}
@@ -142,7 +142,7 @@ export function TvComunidad() {
               <PanelState>
                 <p className="m-0 max-w-[36ch] font-body text-14 leading-[1.55] text-txt-muted">{t("eventsEmpty")}</p>
                 <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
-                  <Link href="/calendario" className="inline-flex min-h-11 items-center gap-2 font-display text-15 font-bold uppercase leading-none tracking-text text-txt no-underline transition-colors duration-[140ms] hover:text-[rgba(var(--zr),var(--zg),var(--zb),1)] focus-edge">
+                  <Link href="/calendario" className="inline-flex min-h-11 items-center gap-2 font-display text-15 font-bold uppercase leading-none tracking-text text-txt no-underline transition-colors duration-fast hover:text-[rgba(var(--zr),var(--zg),var(--zb),1)] focus-ring">
                     {t("eventsCalendar")}
                     <Icon name="arrow" size={13} aria-hidden="true" />
                   </Link>
@@ -157,13 +157,13 @@ export function TvComunidad() {
                     <li key={e.id} className="border-b border-solid border-line last:border-b-0">
                       <Link
                         href={`/eventos/${e.id}`}
-                        className="flex min-h-11 items-center gap-4 px-5 py-4 no-underline transition-colors duration-[140ms] hover:bg-panel-2 focus-edge"
+                        className="flex min-h-11 items-center gap-4 px-5 py-4 no-underline transition-colors duration-fast hover:bg-panel-2 focus-ring"
                       >
                         <span className="w-12 flex-none text-center">
                           <span className="block font-display text-28 font-extrabold italic leading-none text-[rgba(var(--zr),var(--zg),var(--zb),1)] tabular-nums">
                             {new Intl.DateTimeFormat(intlLocale, { day: "2-digit" }).format(when)}
                           </span>
-                          <span className="mt-1 block font-mono text-10 font-semibold uppercase leading-none tracking-caps text-txt-muted">
+                          <span className={cn(CAPTION, "mt-1 block tracking-caps text-txt-muted")}>
                             {new Intl.DateTimeFormat(intlLocale, { month: "short" }).format(when)}
                           </span>
                         </span>
@@ -192,7 +192,7 @@ export function TvComunidad() {
             ) : feed.length === 0 ? (
               <PanelState>
                 <p className="m-0 max-w-[36ch] font-body text-14 leading-[1.55] text-txt-muted">{t("activityEmpty")}</p>
-                <Link href="/community" className="inline-flex min-h-11 items-center gap-2 font-display text-15 font-bold uppercase leading-none tracking-text text-txt no-underline transition-colors duration-[140ms] hover:text-[rgba(var(--zr),var(--zg),var(--zb),1)] focus-edge">
+                <Link href="/community" className="inline-flex min-h-11 items-center gap-2 font-display text-15 font-bold uppercase leading-none tracking-text text-txt no-underline transition-colors duration-fast hover:text-[rgba(var(--zr),var(--zg),var(--zb),1)] focus-ring">
                   {t("activityCta")}
                   <Icon name="arrow" size={13} aria-hidden="true" />
                 </Link>

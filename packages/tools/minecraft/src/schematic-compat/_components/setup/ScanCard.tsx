@@ -2,7 +2,7 @@
 
 import { useToolT } from "../../../i18n";
 import { cn } from "@boffmedia/ui/cn";
-import { Icon } from "@boffmedia/ui";
+import { Button, CAPTION, Icon, Select, Seg } from "@boffmedia/ui";
 import type { SchEnvMode, SchGame, SchRegistry } from "../ui/sch-tokens";
 
 const GAMES_LIST: { id: SchGame; labelKey: string; icon: "cube" | "gamepad" }[] = [
@@ -47,112 +47,84 @@ export function ScanCard({
   return (
     <div
       className={cn(
-        "flex flex-col gap-[0.625rem] p-3 bg-panel border border-solid transition-[border-color] duration-[140ms]",
+        "flex flex-col gap-2 p-2.5 bg-panel border border-solid transition-[border-color] duration-fast ease-std",
         "border-l-[3px]",
-        role === "target" ? "border-l-signal" : "border-l-accent",
+        role === "target" ? "border-l-info" : "border-l-accent",
         registry ? "border-[color-mix(in_srgb,var(--ok)_40%,var(--line))]" : "border-line",
       )}
     >
       {/* top: role + game toggle */}
       <div className="flex items-center gap-2">
-        <span className="flex items-center gap-1.5 font-mono text-10 tracking-caps-wide uppercase text-txt-muted">
-          <span className={cn("w-1.5 h-1.5 shrink-0", role === "target" ? "bg-signal" : "bg-accent")} />
-          {roleLabel}
+        <span className={cn(CAPTION, "flex min-w-0 items-center gap-1.5 text-txt-muted")}>
+          <span className={cn("w-1.5 h-1.5 shrink-0", role === "target" ? "bg-info" : "bg-accent")} />
+          <span className="truncate">{roleLabel}</span>
         </span>
-        <div
-          className="ml-auto inline-flex gap-0.5 p-0.5 border border-line bg-base"
-          role="group"
+        <Seg
+          size="sm"
+          className="ml-auto shrink-0"
           aria-label={t("game.title")}
-        >
-          {GAMES_LIST.map((g) => (
-            <button
-              key={g.id}
-              type="button"
-              aria-pressed={game === g.id}
-              disabled={scanning}
-              onClick={() => onGame(g.id)}
-              className={cn(
-                "inline-flex items-center gap-1 py-1 px-[0.4375rem] font-mono text-11",
-                "cursor-pointer transition-colors duration-[140ms] disabled:opacity-50 disabled:cursor-default",
-                game === g.id
-                  ? "bg-panel-2 text-txt shadow-[inset_0_0_0_1px_var(--line-2)]"
-                  : "text-txt-dim enabled:hover:text-txt-muted",
-              )}
-            >
-              <Icon name={g.icon} size={12} />
-              {t(g.labelKey)}
-            </button>
-          ))}
-        </div>
+          value={game}
+          onChange={(v) => onGame(v as SchGame)}
+          options={GAMES_LIST.map((g) => ({
+            value: g.id,
+            label: (
+              <>
+                <Icon name={g.icon} size={12} />
+                {t(g.labelKey)}
+              </>
+            ),
+            disabled: scanning,
+          }))}
+        />
       </div>
 
       {/* environment source: scan a folder, or pick a bundled vanilla version */}
       {onMode && (
-        <div className="inline-flex gap-0.5 p-0.5 border border-line bg-base" role="group">
-          {(["instance", "vanilla"] as const).map((m) => (
-            <button
-              key={m}
-              type="button"
-              aria-pressed={mode === m}
-              disabled={scanning}
-              onClick={() => onMode(m)}
-              className={cn(
-                "flex-1 inline-flex items-center justify-center gap-1 py-1 px-[0.4375rem] font-mono text-11",
-                "cursor-pointer transition-colors duration-[140ms] disabled:opacity-50 disabled:cursor-default",
-                mode === m
-                  ? "bg-panel-2 text-txt shadow-[inset_0_0_0_1px_var(--line-2)]"
-                  : "text-txt-dim enabled:hover:text-txt-muted",
-              )}
-            >
-              <Icon name={m === "vanilla" ? "cube" : "folder"} size={12} />
-              {m === "vanilla" ? t("setup.modeVanilla") : t("setup.modeInstance")}
-            </button>
-          ))}
-        </div>
+        <Seg
+          size="sm"
+          className="w-full"
+          aria-label={t("setup.vanillaVersion")}
+          value={mode}
+          onChange={(v) => onMode(v as SchEnvMode)}
+          options={(["instance", "vanilla"] as const).map((m) => ({
+            value: m,
+            label: (
+              <>
+                <Icon name={m === "vanilla" ? "cube" : "folder"} size={12} />
+                {m === "vanilla" ? t("setup.modeVanilla") : t("setup.modeInstance")}
+              </>
+            ),
+            disabled: scanning,
+          }))}
+        />
       )}
 
       {/* pick */}
       {vanilla ? (
-        <label className="flex flex-col gap-1">
-          <span className="font-mono text-10 tracking-caps-wide uppercase text-txt-dim">
-            {t("setup.vanillaVersion")}
-          </span>
-          <select
-            value={version ?? ""}
-            disabled={scanning}
-            onChange={(e) => onVersion?.(e.target.value)}
-            className={cn(
-              "w-full p-[0.5625rem] bg-base border border-solid border-line-2 font-mono text-13 text-txt",
-              "cursor-pointer transition-[border-color] duration-[140ms]",
-              "hover:border-accent-line disabled:opacity-60 disabled:cursor-default",
-            )}
-          >
-            {(versions ?? []).map((v) => (
-              <option key={v} value={v}>
-                {v}
-              </option>
-            ))}
-          </select>
-        </label>
+        <Select
+          label={t("setup.vanillaVersion")}
+          size="sm"
+          value={version ?? ""}
+          disabled={scanning}
+          onChange={(v) => onVersion?.(v)}
+          options={(versions ?? []).map((v) => ({ value: v, label: v }))}
+        />
       ) : (
-        <button
-          type="button"
+        <Button
+          voice="quiet"
+          size="sm"
+          icon="folder"
           disabled={scanning}
           onClick={onPick}
-          className={cn(
-            "flex items-center justify-center gap-2 p-[0.5625rem] w-full bg-base border border-dashed border-line-2",
-            "text-txt-muted text-13 cursor-pointer transition-[border-color,color] duration-[140ms]",
-            "enabled:hover:border-accent-line enabled:hover:text-txt disabled:opacity-60 disabled:cursor-default",
-          )}
+          className="w-full"
         >
-          <Icon name="folder" size={15} />
           {scanning ? t("setup.scanningShort") : game === "hytale" ? t("setup.pickHytaleShort") : t("setup.pickInstanceShort")}
-        </button>
+        </Button>
       )}
 
       {scanning && (
         <div className="h-1 bg-line overflow-hidden">
-          <div className="h-full bg-accent transition-[width] duration-[120ms] ease-linear" style={{ width: progress + "%" }} />
+          <div className="h-full bg-accent transition-[width] duration-fast ease-linear" style={{ width: progress + "%" }} />
         </div>
       )}
 
@@ -161,7 +133,7 @@ export function ScanCard({
         <span
           className={cn(
             "w-2 h-2 rounded-full shrink-0 mt-1",
-            registry ? "bg-ok shadow-[0_0_0_3px_var(--ok-soft)]" : "bg-txt-dim",
+            registry ? "bg-ok shadow-[0_0_0_3px_var(--ok-soft)]" : "bg-line-dim",
           )}
         />
         {registry ? (

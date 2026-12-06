@@ -4,7 +4,7 @@ import * as React from "react"
 import Link from "next/link"
 import { useTranslations } from "next-intl"
 import { cn } from "@/lib/utils"
-import { Button, ErrorState, Icon, Panel, Spinner, ToolHeader, type IconName } from "@boffmedia/ui"
+import { Button, CAPTION_11, Empty, ErrorState, Icon, LoadingState, Panel, ToolHeader, type IconName } from "@boffmedia/ui"
 import { EventCard, eventStatus, type EventLike } from "@/components/boffmedia/ui/events"
 import { useGetEvents } from "@/hooks/events/useGetEvents"
 import { useGetLeaderboards } from "@/hooks/events/useGetLeaderboards"
@@ -69,7 +69,7 @@ export function CommunityView() {
 
   return (
     <PageFrame>
-      <ToolHeader className="mb-6" title={t("title")} sub={t("lead")} />
+      <ToolHeader className="mb-6" title={t("title")} description={t("lead")} />
 
       {/* Discord CTA */}
       <div className="mb-8 flex flex-wrap items-center gap-5 border border-solid border-accent-line border-l-4 border-l-accent bg-[linear-gradient(120deg,var(--accent-soft),var(--panel)_60%)] px-7 py-6 max-[560px]:px-5 cut-corner cut-corner-edge [--cut-line:var(--accent-line)]">
@@ -91,7 +91,7 @@ export function CommunityView() {
           <Link
             key={l.href}
             href={l.href}
-            className="group flex items-center gap-3 border border-solid border-line bg-panel px-4 py-3.5 no-underline cut-tag cut-tag-edge hover:[--cut-line:var(--accent-line)] [--cut-line:var(--line)] transition-[border-color,background] duration-[140ms] hover:border-accent-line hover:bg-panel-2 focus-edge"
+            className="group flex items-center gap-3 border border-solid border-line bg-panel px-4 py-3.5 no-underline cut-tag cut-tag-edge hover:[--cut-line:var(--accent-line)] [--cut-line:var(--line)] transition-[border-color,background] duration-fast hover:border-accent-line hover:bg-panel-2 focus-edge"
           >
             <Icon name={l.icon} size={18} className="flex-none text-accent" />
             <span className="min-w-0 truncate font-display text-14 font-bold uppercase tracking-text text-txt">
@@ -106,20 +106,18 @@ export function CommunityView() {
         <Panel
           title={t("events.title")}
           aside={
-            <Link href="/eventos" className="-my-1.5 inline-block py-1.5 font-mono text-11 font-semibold uppercase tracking-caps text-accent no-underline hover:text-accent-bright focus-ring">
+            <Link href="/eventos" className={cn(CAPTION_11, "inline-flex min-h-6 items-center text-accent no-underline hover:text-accent-bright focus-ring")}>
               {t("events.viewAll")}
             </Link>
           }
           bodyClassName="grid gap-3"
         >
           {eventsLoading ? (
-            <div className="grid min-h-[8rem] place-items-center">
-              <Spinner />
-            </div>
+            <LoadingState size="panel" titleAs="p" />
           ) : eventsError ? (
-            <ErrorState size="panel" title={t("errors.events")} onRetry={() => refetchEvents()} />
+            <ErrorState size="panel" titleAs="h3" title={t("errors.events")} onRetry={() => refetchEvents()} />
           ) : upcoming.length === 0 ? (
-            <p className="font-body text-14 text-txt-dim">{t("events.none")}</p>
+            <Empty size="inline" titleAs="p" title={t("events.none")} />
           ) : (
             upcoming.map((e) => <EventCard key={e.id} event={e} />)
           )}
@@ -130,20 +128,18 @@ export function CommunityView() {
           <Panel
             title={t("players.title")}
             aside={
-              <Link href="/clasificacion" className="-my-1.5 inline-block py-1.5 font-mono text-11 font-semibold uppercase tracking-caps text-accent no-underline hover:text-accent-bright focus-ring">
+              <Link href="/clasificacion" className={cn(CAPTION_11, "inline-flex min-h-6 items-center text-accent no-underline hover:text-accent-bright focus-ring")}>
                 {t("players.viewAll")}
               </Link>
             }
             bodyClassName="p-0"
           >
             {lbLoading ? (
-              <div className="grid min-h-[8rem] place-items-center">
-                <Spinner />
-              </div>
+              <LoadingState size="panel" titleAs="p" />
             ) : lbError ? (
-              <ErrorState size="panel" title={t("errors.players")} onRetry={() => refetchLb()} />
+              <ErrorState size="panel" titleAs="h3" title={t("errors.players")} onRetry={() => refetchLb()} />
             ) : top.length === 0 ? (
-              <p className="p-5 font-body text-14 text-txt-dim">{t("players.none")}</p>
+              <Empty size="inline" titleAs="p" title={t("players.none")} />
             ) : (
               <div className="grid">
                 {top.map((p, i) => (
@@ -156,7 +152,7 @@ export function CommunityView() {
                     avatarUrl={p.avatar}
                     isYou={viewerId != null && Number(p.userId) === viewerId}
                     youLabel={tLb("you")}
-                    metrics={[{ key: "points", value: formatNumber(Number(p.totalPoints) || 0), label: tLb("sort.points"), active: true }]}
+                    metrics={[{ key: "points", value: formatNumber(Number(p.totalPoints) || 0), label: tLb("sort.points"), selected: true }]}
                   />
                 ))}
               </div>
@@ -172,7 +168,7 @@ export function CommunityView() {
                     key={`${a.type}-${a.at}-${i}`}
                     className={cn(
                       "grid grid-cols-[minmax(0,9.5rem)_minmax(0,1fr)] items-center gap-3 border-b border-solid border-line border-l-2 px-4 py-2.5 last:border-b-0 max-[420px]:grid-cols-[minmax(0,7.5rem)_minmax(0,1fr)]",
-                      a.type === "achievement" ? "border-l-ok" : "border-l-signal",
+                      a.type === "achievement" ? "border-l-ok" : "border-l-info",
                     )}
                   >
                     <PlayerChip

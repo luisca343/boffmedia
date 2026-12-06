@@ -2,7 +2,7 @@
 
 import { useToolT, BATTLESIM_NS } from '../i18n';
 import { useState, useEffect, useRef, useId, type KeyboardEvent } from 'react';
-import { Icon, cn } from '@boffmedia/ui';
+import { CAPTION_11, Icon, cn } from '@boffmedia/ui';
 import { BxLog } from './bx-kit';
 import { ChatPanel, type ChatPanelMessage } from './ChatPanel';
 import { BSIM_FOCUS } from './bsim-kit';
@@ -93,7 +93,7 @@ export function LogChatRail({ ticks, chat, tab: tabProp, onTabChange, onClose, c
                   tabIndex={on ? 0 : -1}
                   onClick={() => setTab(key)}
                   onKeyDown={onKey}
-                  className={cn(BSIM_FOCUS, 'flex h-10 flex-1 items-center justify-center gap-2 font-mono text-11 font-semibold uppercase tracking-caps transition-colors duration-[140ms] focus-visible:outline-offset-[-3px]',
+                  className={cn(BSIM_FOCUS, CAPTION_11, 'flex h-control-md flex-1 items-center justify-center gap-2 transition-colors duration-fast focus-visible:outline-offset-[-3px]',
                     on ? 'text-txt [box-shadow:inset_0_-2px_0_var(--accent)]' : 'text-txt-dim hover:text-txt-muted')}
                 >
                   {key === 'log' ? t('battle.rail.log') : t('battle.rail.chat')}
@@ -101,7 +101,7 @@ export function LogChatRail({ ticks, chat, tab: tabProp, onTabChange, onClose, c
                     <span className="inline-flex items-center gap-1">
                       <i aria-hidden className="h-2 w-2 bg-accent [clip-path:circle(50%)]" />
                       <span className="sr-only">{t('battle.rail.unread', { count: unread })}</span>
-                      <span aria-hidden className="font-mono text-9 font-bold text-accent-bright">{unread}</span>
+                      <span aria-hidden className="font-mono text-10 font-bold text-accent-bright">{unread}</span>
                     </span>
                   )}
                 </button>
@@ -110,7 +110,7 @@ export function LogChatRail({ ticks, chat, tab: tabProp, onTabChange, onClose, c
           </div>
           {onClose && (
             <button type="button" onClick={onClose} aria-label={t('battle.rail.close')}
-              className={cn(BSIM_FOCUS, 'grid h-10 w-10 flex-none place-items-center border-l border-solid border-line text-txt-muted transition-colors duration-[140ms] hover:text-txt focus-visible:outline-offset-[-3px]')}>
+              className={cn(BSIM_FOCUS, 'grid size-control-md flex-none place-items-center border-l border-solid border-line text-txt-muted transition-colors duration-fast hover:text-txt focus-visible:outline-offset-[-3px]')}>
               <Icon name="x" size={16} />
             </button>
           )}

@@ -2,7 +2,8 @@
 
 import { useRef, KeyboardEvent, forwardRef, useImperativeHandle } from 'react';
 import { useVgcT } from "../../i18n";
-import { Icon } from "@boffmedia/ui"
+import { Badge, CAPTION } from "@boffmedia/ui"
+import { cn } from "@boffmedia/ui/cn"
 import { MatchNote } from '../../tracker-core/types';
 
 interface Props {
@@ -44,14 +45,14 @@ export const NotesPanel = forwardRef<NotesPanelHandle, Props>(function NotesPane
     <div className="flex min-h-0 flex-1 flex-col border border-solid border-line bg-panel">
       {/* Input row */}
       <div className="flex shrink-0 items-center gap-2 border-b border-solid border-line px-[0.875rem] py-[0.5625rem]">
-        <span className="shrink-0 select-none font-mono text-10 uppercase tracking-caps text-txt-dim">
+        <span className={cn(CAPTION, "shrink-0 select-none font-medium text-txt-dim")}>
           {phase === 'live' ? (
             <span className="flex items-center gap-[0.375rem] text-ok">
               <span className="inline-block h-[0.375rem] w-[0.375rem] rounded-full bg-ok animate-pulse motion-reduce:animate-none" />
               {t('indicators.live')}
             </span>
           ) : (
-            <span className="text-signal">{t('indicators.post')}</span>
+            <span className="text-info">{t('indicators.post')}</span>
           )}
         </span>
         <input
@@ -75,18 +76,9 @@ export const NotesPanel = forwardRef<NotesPanelHandle, Props>(function NotesPane
               style={{ borderLeftColor: note.phase === 'live' ? 'var(--ok)' : note.phase === 'series' ? 'var(--warn)' : 'var(--info)' }}
             >
               <span className="inline-flex items-center gap-2">
-                <span
-                  className="justify-self-start px-[0.375rem] py-[3px] font-mono text-9 font-semibold uppercase leading-none tracking-caps-wide"
-                  style={
-                    note.phase === 'live'
-                      ? { color: 'var(--ok)', background: 'var(--ok-soft)' }
-                      : note.phase === 'series'
-                        ? { color: 'var(--warn)', background: 'var(--warn-soft)' }
-                        : { color: 'var(--info)', background: 'var(--info-soft)' }
-                  }
-                >
+                <Badge tone={note.phase === 'live' ? 'ok' : note.phase === 'series' ? 'warn' : 'info'}>
                   {note.phase === 'live' ? t('notePhase.live') : note.phase === 'series' ? t('notePhase.series') : t('notePhase.post')}
-                </span>
+                </Badge>
                 <span className="font-mono text-10 text-txt-dim">{formatTime(note.createdAt)}</span>
               </span>
               <p className="m-0 font-body text-13 leading-[1.55] text-txt-muted">{note.text}</p>

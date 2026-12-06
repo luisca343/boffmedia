@@ -153,7 +153,7 @@ export function BackupsTab({ slug, packName }: { slug: string; packName: string 
         <Empty size="panel"
           icon="cube"
           title={t("noBackups")}
-          lead={t("noBackupsDetail")}
+          description={t("noBackupsDetail")}
         />
       ) : (
         <ul className="flex flex-col">
@@ -220,7 +220,7 @@ export function BackupsTab({ slug, packName }: { slug: string; packName: string 
           <Empty size="panel"
             icon="clock"
             title={tis("noVersions")}
-            lead={tis("noVersionsDetail")}
+            description={tis("noVersionsDetail")}
           />
         ) : (
           <ul className="flex flex-col gap-2">

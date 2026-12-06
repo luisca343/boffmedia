@@ -1,7 +1,7 @@
 "use client"
 
 import * as React from "react"
-import { cn } from "@boffmedia/ui"
+import { Chip } from "@boffmedia/ui"
 import type { Manufacturer } from "./consoles"
 
 /**
@@ -28,46 +28,30 @@ export const MFR_DOT: Record<Manufacturer, string> = {
 
 export const MFR_ORDER: Manufacturer[] = ["Nintendo", "Sony", "Microsoft", "Sega", "Retro", "Arcade"]
 
-/** Both chips are filters in the same bar, so both take the pill shape. The
- *  console chip used to be a square box beside a parallelogram region chip —
- *  two geometries for one job, sitting inches apart. */
-const CHIP_BASE =
-  "cut cut-edge-slant [--cut:4px] inline-flex items-center gap-[0.375rem] border border-solid px-[0.6875rem] py-[0.4375rem] font-semibold transition-colors"
+/** Both chips are filters in the same bar, so both are the one `Chip` (selected = on). */
 
-export function ConsoleChip({ label, dot, on, onClick }: { label: string; dot: string; on: boolean; onClick: () => void }) {
+export function ConsoleChip({ label, dot, onClick, selected = false }: { label: string; dot: string; onClick: () => void; selected?: boolean }) {
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      // The slants are painted geometry, not a CSS border, so the active colour
-      // has to be handed to `--cut-line` by name or they stay at `--line`.
-      style={on ? ({ borderColor: dot, "--cut-line": dot, background: `color-mix(in oklch, ${dot} 12%, transparent)` } as React.CSSProperties) : undefined}
-      className={cn(
-        CHIP_BASE,
-        "font-body text-11 tracking-text",
-        on ? "text-txt" : "border-line [--cut-line:var(--line)] bg-panel text-txt-muted hover:border-line-2 hover:[--cut-line:var(--line-2)] hover:text-txt",
-      )}
-    >
-      <span className="h-[0.5625rem] w-[0.5625rem] flex-none rounded-[2px]" style={{ background: dot }} />
+    <Chip selected={selected} onClick={onClick} className="font-body normal-case tracking-text">
+      {/* The brand dot shows in both states; selected adds a halo in the same colour
+          next to the Chip's own leading bar. */}
+      <span
+        className="inline-block size-[0.5625rem] flex-none rounded-[2px]"
+        style={{
+          background: dot,
+          boxShadow: selected ? `0 0 0 2px color-mix(in oklch, ${dot} 40%, transparent)` : undefined,
+        }}
+        aria-hidden="true"
+      />
       {label}
-    </button>
+    </Chip>
   )
 }
 
-export function RegionChip({ label, on, onClick }: { label: string; on: boolean; onClick: () => void }) {
+export function RegionChip({ label, onClick, selected = false }: { label: string; onClick: () => void; selected?: boolean }) {
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      className={cn(
-        CHIP_BASE,
-        "font-mono text-11 uppercase tracking-display",
-        on
-          ? "border-accent [--cut-line:var(--accent)] bg-accent-soft text-accent"
-          : "border-line [--cut-line:var(--line)] bg-panel text-txt-muted hover:border-line-2 hover:[--cut-line:var(--line-2)] hover:text-txt",
-      )}
-    >
+    <Chip selected={selected} onClick={onClick}>
       {label}
-    </button>
+    </Chip>
   )
 }

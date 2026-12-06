@@ -19,6 +19,9 @@ export const messages = {
   "es": {
     "tools": {
       "misc": {
+        "states": {
+          "loading": "Cargando…"
+        },
         "actions": { "share": "Compartir", "save": "Guardar", "saves": "Guardados", "import": "Importar", "export": "Exportar", "reset": "Limpiar", "resetConfirm": "¿Limpiar todo?", "resetYes": "Limpiar", "cancel": "Cancelar", "more": "Más acciones", "noSaves": "Sin guardados" },
         "biblioteca": {
           "titlePre": "Biblioteca",
@@ -142,7 +145,7 @@ export const messages = {
           "downloadError": "Error de descarga: {msg}",
           "selectedN": "{n} juego{n, plural, one {} other {s}} seleccionado{n, plural, one {} other {s}}",
           "consolesN": "{n} consola{n, plural, one {} other {s}}",
-          "concurrency": "Concurrencia:",
+          "concurrency": "Concurrencia",
           "downloadSelection": "Descargar selección",
           "filterGames": "Buscar juego…",
           "showingNotDownloaded": "Mostrando no descargados",
@@ -340,6 +343,9 @@ export const messages = {
   "en": {
     "tools": {
       "misc": {
+        "states": {
+          "loading": "Loading…"
+        },
         "actions": { "share": "Share", "save": "Save", "saves": "Saves", "import": "Import", "export": "Export", "reset": "Clear", "resetConfirm": "Clear everything?", "resetYes": "Clear", "cancel": "Cancel", "more": "More actions", "noSaves": "No saves" },
         "biblioteca": {
           "titlePre": "Local",
@@ -463,7 +469,7 @@ export const messages = {
           "downloadError": "Download error: {msg}",
           "selectedN": "{n} game{n, plural, one {} other {s}} selected",
           "consolesN": "{n} console{n, plural, one {} other {s}}",
-          "concurrency": "Concurrency:",
+          "concurrency": "Concurrency",
           "downloadSelection": "Download selection",
           "filterGames": "Search game…",
           "showingNotDownloaded": "Showing not downloaded",

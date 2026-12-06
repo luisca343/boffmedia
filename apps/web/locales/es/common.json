@@ -77,6 +77,7 @@
       "copy": "Copiar",
       "copied": "Copiado",
       "copyCode": "Copiar código",
+      "copyFailed": "No se ha podido copiar",
       "actions": "Acciones",
       "loading": "Cargando",
       "notifications": "Notificaciones",
@@ -87,6 +88,9 @@
       "pagination": "Paginación",
       "previousPage": "Página anterior",
       "nextPage": "Página siguiente",
+      "sortBy": "Ordenar por",
+      "sortAscending": "ascendente",
+      "sortDescending": "descendente",
       "removeItem": "Quitar {label}",
       "removeFilter": "Quitar filtro",
       "retry": "Reintentar",
@@ -248,7 +252,9 @@
       "nothingToPreview": "Nada que previsualizar todavía.",
       "cancel": "Cancelar",
       "titleMinChars": "Mínimo 3 caracteres en el título",
-      "supportsMarkdown": "Admite Markdown"
+      "supportsMarkdown": "Admite Markdown",
+      "statsError": "No se han podido cargar las estadísticas",
+      "onlineError": "No se ha podido cargar quién está en línea"
     },
     "dataControls": {
       "title": "Control de tus datos",
@@ -279,12 +285,16 @@
       "mustPlay": "Imprescindible",
       "releaseCard": "Ficha de {title}",
       "viewCount": "{count} siguiendo",
+      "keyArt": "Imagen principal · {title}",
+      "tba": "Por anunciar",
       "today": "hoy",
       "premieres": "{count, plural, one {estreno} other {estrenos}}"
     },
     "catalog": {
       "noRating": "Sin nota",
       "rating": "Puntuación",
+      "ratingOutOf": "{value, number} de 5",
+      "ratingLabel": "Puntuación: {value, number} de 5",
       "stars": "{count} estrellas",
       "halfStars": "{count} estrellas",
       "removeFromLibrary": "Quitar de mi biblioteca",
@@ -323,7 +333,10 @@
       }
     },
     "bestiary": {
-      "rareMaterial": "Material raro"
+      "rareMaterial": "Material raro",
+      "part": "Parte",
+      "warning": "Aviso",
+      "response": "Respuesta"
     },
     "keys": {
       "metacritic": "Metacritic",
@@ -788,6 +801,10 @@
       "GOB_INSPECTOR": "Inspector",
       "GOB_ALCALDE": "Alcalde",
       "other": "Miembro"
+    },
+    "blog": {
+      "featured": "Destacado",
+      "readMinutes": "{mins} min"
     }
   }
 }

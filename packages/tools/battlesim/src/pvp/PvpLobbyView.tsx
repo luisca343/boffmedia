@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Banner, Button, Icon, Input, Spinner, cn, toast } from '@boffmedia/ui';
+import { Banner, Button, Empty, Icon, Input, Spinner, cn, toast } from '@boffmedia/ui';
 import { DkSelect } from '@boffmedia/ui/datakit';
 import { openUrl, siteUrl, useToolOnline, useToolSession } from '@boffmedia/tool-kit';
 
@@ -13,11 +13,11 @@ import { BattleSession } from '../engine/BattleSession';
 import { BSIM_FORMATS, isTeamFormat } from '../lib/bsim-data';
 import { useTeams } from '../teambuilder/useTeams';
 import { useTeamValidation } from '../teambuilder/useTeamValidation';
-import { bsimErrorText, BsimChip, BsimErrorState, BsimKicker, BsimScreenShell, BsimSection, BSIM_FOCUS_CUT, BSIM_PAGE_NARROW, parseBsimError, type BsimChipTone } from '../components/bsim-kit';
+import { bsimErrorText, BsimChip, BsimErrorState, BsimKicker, BsimScreenShell, BsimSection, BSIM_PAGE_NARROW, BSIM_STATE, parseBsimError, type BsimChipTone } from '../components/bsim-kit';
 
 /** The transport's state, as a tone. Anything unlisted is simply "not yet". */
 const STATUS_TONE: Record<string, BsimChipTone> = {
-  inBattle: 'ok', searching: 'warn', connected: 'signal', error: 'bad',
+  inBattle: 'ok', searching: 'accent', connected: 'info', error: 'bad',
 };
 
 /** How long a search may run before we offer a way out of it. */
@@ -142,38 +142,45 @@ export function BsimPvpView() {
   if (!online) {
     return (
       <BsimScreenShell>
-        <BsimErrorState
-          code="offline"
-          actions={
-            <>
-              <Button variant="pri" icon="refresh" onClick={() => { pvp.disconnect(); void connect(); }}>{t('hub.queue.retry')}</Button>
-              <Button icon="target" onClick={playAi}>{t('hub.gate.playAiInstead')}</Button>
-            </>
-          }
-        />
+        <Empty
+          size="panel"
+          icon="globe"
+          title={t('errors.offline.title')}
+          description={t('errors.offline.lead')}
+          className={BSIM_STATE}
+        >
+          <Button variant="pri" icon="refresh" onClick={() => { pvp.disconnect(); void connect(); }}>{t('hub.queue.retry')}</Button>
+          <Button icon="target" onClick={playAi}>{t('hub.gate.playAiInstead')}</Button>
+        </Empty>
       </BsimScreenShell>
     );
   }
 
   const fatal = status === 'error' && !!error ? parseBsimError(error) : null;
-  if (fatal && (fatal.code === 'signin_required' || fatal.code === 'connect_failed')) {
+  if (fatal && fatal.code === 'signin_required') {
+    // A gate, not a failure: neutral icon, both buttons loud.
+    return (
+      <BsimScreenShell>
+        <Empty
+          size="panel"
+          icon="lock"
+          title={t('errors.signin_required.title')}
+          description={t('errors.signin_required.lead')}
+          className={BSIM_STATE}
+        >
+          <Button variant="pri" icon="user" onClick={session.signIn}>{t('hub.gate.signIn')}</Button>
+          <Button icon="target" onClick={playAi}>{t('hub.gate.playAiInstead')}</Button>
+        </Empty>
+      </BsimScreenShell>
+    );
+  }
+  if (fatal && fatal.code === 'connect_failed') {
     return (
       <BsimScreenShell>
         <BsimErrorState
           code={error ?? undefined}
-          actions={
-            fatal.code === 'signin_required' ? (
-              <>
-                <Button variant="pri" icon="user" onClick={session.signIn}>{t('hub.gate.signIn')}</Button>
-                <Button icon="target" onClick={playAi}>{t('hub.gate.playAiInstead')}</Button>
-              </>
-            ) : (
-              <>
-                <Button variant="pri" icon="refresh" onClick={() => { pvp.disconnect(); void connect(); }}>{t('hub.queue.retry')}</Button>
-                <Button icon="target" onClick={playAi}>{t('hub.gate.playAiInstead')}</Button>
-              </>
-            )
-          }
+          onRetry={() => { pvp.disconnect(); void connect(); }}
+          actions={<Button icon="target" onClick={playAi}>{t('hub.gate.playAiInstead')}</Button>}
         />
       </BsimScreenShell>
     );
@@ -195,9 +202,9 @@ export function BsimPvpView() {
 
       {teamProblems.length > 0 && (
         <Banner
-          tone="error"
+          tone="bad"
           title={t('hub.queue.teamRejectedTitle')}
-          actions={<Button size="sm" icon="edit" onClick={goToTeams}>{t('hub.queue.editTeam')}</Button>}
+          actions={<Button size="sm" voice="quiet" icon="edit" onClick={goToTeams}>{t('hub.queue.editTeam')}</Button>}
         >
           <ul className="m-0 grid list-disc gap-1 pl-4 font-mono text-11 leading-[1.45]">
             {teamProblems.slice(0, 6).map((p) => <li key={p}>{p}</li>)}
@@ -244,7 +251,7 @@ export function BsimPvpView() {
                 <Banner
                   tone="info"
                   title={t('hub.queue.slowTitle')}
-                  actions={<Button size="sm" variant="pri" icon="target" onClick={playAi}>{t('hub.queue.playAi')}</Button>}
+                  actions={<Button size="sm" voice="quiet" icon="target" onClick={playAi}>{t('hub.queue.playAi')}</Button>}
                 >
                   {t('hub.queue.slowLead')}
                 </Banner>
@@ -289,6 +296,7 @@ export function BsimPvpView() {
                 onKeyDown={(e) => { if (e.key === 'Enter' && challengeTarget.trim()) void challengePlayer(challengeTarget.trim(), selectedFormat, packedTeam); }}
               />
               <Button
+                voice="quiet"
                 className="flex-none"
                 disabled={!challengeTarget.trim() || !canSearch || missingTeam}
                 onClick={() => challengeTarget.trim() && void challengePlayer(challengeTarget.trim(), selectedFormat, packedTeam)}
@@ -326,7 +334,7 @@ function DisabledReason({ reason, action, onAction }: { reason: string; action: 
       <button
         type="button"
         onClick={onAction}
-        className={cn('underline underline-offset-2 transition-colors duration-[140ms] hover:text-accent-bright', 'focus-ring')}
+        className={cn('underline underline-offset-2 transition-colors duration-fast hover:text-accent-bright', 'focus-ring')}
       >
         {action}
       </button>
@@ -351,18 +359,18 @@ function FormatAndTeam({
   return (
     <div className="grid gap-[0.4375rem]">
       <BsimKicker>{t('app.lobby.formatLabel')}</BsimKicker>
-      <DkSelect value={format} onChange={onFormat} ariaLabel={t('app.lobby.formatLabel')} options={BSIM_FORMATS.map((f) => ({ value: f.value, label: f.label }))} />
+      <DkSelect value={format} onChange={onFormat} aria-label={t('app.lobby.formatLabel')} options={BSIM_FORMATS.map((f) => ({ value: f.value, label: f.label }))} />
       {needsTeam && (
         <>
           <BsimKicker className="mt-1">{t('hub.team.label')}</BsimKicker>
           {teams.length > 0 ? (
             <div className="grid gap-[0.4375rem] min-[420px]:grid-cols-[minmax(0,1fr)_auto] min-[420px]:items-center">
-              <DkSelect value={teamId ?? ''} onChange={onTeam} ariaLabel={t('hub.team.pickAria')} options={teams.map((tm) => ({ value: tm.clientId, label: tm.name }))} />
+              <DkSelect value={teamId ?? ''} onChange={onTeam} aria-label={t('hub.team.pickAria')} options={teams.map((tm) => ({ value: tm.clientId, label: tm.name }))} />
               {/* The same pill the lobby and the teambuilder draw — this used
                   to be a verbatim copy of the lobby's markup, one corner size
                   and one border recipe apart from the builder's. */}
               <BsimChip
-                tone={checking ? 'checking' : validation.ok ? 'ok' : 'warn'}
+                tone={checking ? 'neutral' : validation.ok ? 'ok' : 'warn'}
                 size="md"
                 pulse={checking}
               >
@@ -370,17 +378,7 @@ function FormatAndTeam({
               </BsimChip>
             </div>
           ) : (
-            <button
-              type="button"
-              onClick={onCreateTeam}
-              className={cn(
-                'cut-tag cut-tag-edge [--cut-tag:8px] [--cut-line:var(--line-2)] hover:[--cut-line:var(--accent-line)]',
-                'inline-flex h-8 items-center justify-center gap-[0.375rem] border border-solid border-line-2 bg-panel px-3 font-mono text-10 font-semibold uppercase leading-none tracking-caps text-txt-muted transition-[color,border-color] duration-[140ms] hover:border-accent-line hover:text-accent-bright',
-                BSIM_FOCUS_CUT,
-              )}
-            >
-              <Icon name="plus" size={12} />{t('hub.team.create')}
-            </button>
+            <Button size="sm" voice="quiet" icon="plus" onClick={onCreateTeam}>{t('hub.team.create')}</Button>
           )}
         </>
       )}

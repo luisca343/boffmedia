@@ -66,7 +66,7 @@ export interface ToolHeaderProps {
   /** The title. Wrap a word in `<em>` to get the accent outline treatment (page). */
   title: React.ReactNode
   /** Page: one-line lead. Bar: a sentence-case muted line, truncated, hidden below sm. */
-  sub?: React.ReactNode
+  description?: React.ReactNode
   /** Metric slot — a row of `<StatChip>`s (page) or muted count text (bar). */
   meta?: React.ReactNode
   /** Trailing controls. Use `ToolActions` / `ToolHeaderButton`. */
@@ -87,8 +87,8 @@ export interface ToolHeaderProps {
  * the next time the height changes. Anything that needs the bar's height reads
  * `var(--tool-bar-h)`.
  *
- * 52px: one row of 34px controls with 8px of air above and below. A title over
- * its sub-line fits in the same 52px, so the bar never needs a second row to
+ * 52px: one row of 32px controls with 10px of air above and below. A title over
+ * its description fits in the same 52px, so the bar never needs a second row to
  * carry its own name.
  */
 export const TOOL_BAR_H = "52px"
@@ -112,13 +112,13 @@ const STRIP_LINE = "border-[var(--tool-bar-line,var(--line))]"
 
 /** One row of a strip. Not exported: a row only ever exists inside a
  *  `ToolStrip`, which owns the sticky context, the border and the background. */
-function StripRow({ tone = "base", children }: { tone?: "base" | "sub"; children: React.ReactNode }) {
+function StripRow({ surface = "base", children }: { surface?: "base" | "recessed"; children: React.ReactNode }) {
   return (
     <div
       className={cn(
         "flex flex-wrap items-center gap-3",
         STRIP_GUTTER,
-        tone === "sub"
+        surface === "recessed"
           ? cn("border-t border-solid py-2", STRIP_LINE, STRIP_SUB_BG)
           : "min-h-[var(--tool-bar-h,3.25rem)] py-2",
       )}
@@ -136,14 +136,14 @@ export interface ToolStripProps {
    *  resolves against the parent, not the viewport, so a hand-built two-row bar
    *  scrolls its second row out from under its first. This component owns the
    *  one sticky context and both rows run static inside it. */
-  sub?: React.ReactNode
+  secondRow?: React.ReactNode
   /** Off for a bar that is not the top of a scrolling region — a tool whose own
    *  body scrolls, or a strip inside an already-sticky shell. */
   sticky?: boolean
-  /** `base` is the primary bar. `sub` makes the whole strip the recessed row,
+  /** `base` is the primary bar. `recessed` makes the whole strip the recessed row,
    *  for the case where the two rows are rendered by DIFFERENT components and
-   *  cannot use the `sub` slot (datakit's standalone sub-bar). Prefer `sub`. */
-  tone?: "base" | "sub"
+   *  cannot use the `secondRow` slot (datakit's standalone sub-bar). Prefer `secondRow`. */
+  surface?: "base" | "recessed"
   /** Skin only — palette, per-tool tint, z-order. NOT geometry: height, padding
    *  and gutter come from the props and tokens above, and a `check-tool-chassis`
    *  lint rule fails the build on a geometry class here. That escape hatch is
@@ -169,26 +169,26 @@ export interface ToolStripProps {
  * keeps viewport math out of `packages/tools/*`. A tool that sets its own
  * gutter is a tool whose bar no longer lines up with the body beneath it.
  */
-export function ToolStrip({ sub, sticky = true, tone = "base", className, style, children }: ToolStripProps) {
+export function ToolStrip({ secondRow, sticky = true, surface = "base", className, style, children }: ToolStripProps) {
   return (
     <div
       style={style}
       className={cn(
         "flex-none border-b border-solid",
         STRIP_LINE,
-        tone === "sub" ? cn("z-[25]", STRIP_SUB_BG) : cn("z-30", STRIP_BG),
+        surface === "recessed" ? cn("z-strip", STRIP_SUB_BG) : cn("z-sticky", STRIP_BG),
         sticky && "sticky top-[var(--tool-sticky-top,0px)]",
         className,
       )}
     >
-      <StripRow tone={tone}>{children}</StripRow>
-      {present(sub) && <StripRow tone="sub">{sub}</StripRow>}
+      <StripRow surface={surface}>{children}</StripRow>
+      {present(secondRow) && <StripRow surface="recessed">{secondRow}</StripRow>}
     </div>
   )
 }
 
 /**
- * The 34px chamfered glyph that used to open a tool bar.
+ * The 32px chamfered glyph that used to open a tool bar.
  *
  * @deprecated Not used by headers any more: decorative seals were removed from
  * every tool header. Still exported so nothing breaks. Do not add it to a new
@@ -227,7 +227,7 @@ export function ToolSeal({
           : undefined
       }
       className={cn(
-        "cut-tag cut-tag-edge [--cut-tag:8px] grid h-[2.125rem] w-[2.125rem] flex-none place-items-center border border-solid",
+        "cut-tag cut-tag-edge chamfer-8 grid size-control-sm flex-none place-items-center border border-solid",
         !hue &&
           (solid
             ? "[--cut-line:var(--accent)] border-accent bg-accent text-accent-ink"
@@ -243,24 +243,24 @@ export function ToolSeal({
 
 /**
  * The title cluster of a bar: the tool's name as a real heading, with an
- * optional one-line sub underneath.
+ * optional one-line description underneath.
  *
  * The title is an `<h1>` by default, because a tool's bar is the page's only
  * name and screen readers need it. Pass `as` to downgrade where the page
  * already has an `h1` (a hero, a landing).
  *
- * The title is one line, 18px display face. The sub is sentence case, muted,
+ * The title is one line, 18px display face. The description is sentence case, muted,
  * 13px, truncated, and hidden below `sm` (it would wrap or fight the controls).
- * Never put mono tracked caps in the sub.
+ * Never put mono tracked caps in the description.
  */
 export function ToolTitle({
   title,
-  sub,
+  description,
   as = "h1",
   className,
 }: {
   title: React.ReactNode
-  sub?: React.ReactNode
+  description?: React.ReactNode
   as?: "h1" | "h2" | "h3" | "p" | "div"
   className?: string
 }) {
@@ -268,7 +268,7 @@ export function ToolTitle({
   return (
     <div className={cn("grid min-w-0", className)}>
       <Tag className="truncate font-display text-18 font-bold uppercase not-italic leading-[1.05] tracking-display">{title}</Tag>
-      {present(sub) && <p className="truncate text-13 leading-[1.2] text-txt-muted max-sm:hidden">{sub}</p>}
+      {present(description) && <p className="truncate text-13 leading-[1.2] text-txt-muted max-sm:hidden">{description}</p>}
     </div>
   )
 }
@@ -317,7 +317,7 @@ export function ToolHeader({
   tabs,
   context,
   title,
-  sub,
+  description,
   meta,
   actions,
   titleAs,
@@ -332,7 +332,7 @@ export function ToolHeader({
     const hasEnd = present(meta) || present(context)
     return (
       <ToolStrip sticky={sticky} className={className} style={barStyle(skin, hue)}>
-        <ToolTitle as={titleAs} title={title} sub={sub} className="max-w-[min(100%,28rem)]" />
+        <ToolTitle as={titleAs} title={title} description={description} className="max-w-[min(100%,28rem)]" />
         {present(tabs) && <div className="flex min-w-0 max-w-full items-center">{tabs}</div>}
         <ToolBarSpacer />
         {present(meta) && <div className="flex min-w-0 flex-wrap items-center gap-2 text-13 text-txt-muted">{meta}</div>}
@@ -357,7 +357,7 @@ export function ToolHeader({
     >
       <div className="min-w-0">
         <Heading className={cn(DISPLAY_VOICE, "mb-3 text-[clamp(2rem,4vw,3.25rem)]")}>{title}</Heading>
-        {present(sub) && <p className="max-w-[58ch] text-pretty text-15 leading-[1.5] text-txt-muted">{sub}</p>}
+        {present(description) && <p className="max-w-[58ch] text-pretty text-15 leading-[1.5] text-txt-muted">{description}</p>}
       </div>
       {(present(meta) || present(actions)) && (
         <div className="flex flex-wrap items-center gap-[0.625rem]">
@@ -410,7 +410,7 @@ export function BackLink({
   className?: string
 }) {
   const cls = cn(
-    "inline-flex items-center gap-1.5 text-xs uppercase tracking-caps text-txt-muted transition-colors hover:text-accent-bright",
+    "focus-ring inline-flex min-h-6 items-center gap-1.5 text-12 uppercase tracking-caps text-txt-muted transition-colors hover:text-accent-bright",
     className,
   )
   const inner = (
@@ -438,7 +438,7 @@ export function BackLink({
  * are, optionally the controls that belong to LEAVING.
  *
  * Deliberately NOT built on `ToolStrip`. A tool bar is 58px because it carries
- * a seal over a title over a sub-line; a row whose whole job is "go up one
+ * a seal over a title over a description line; a row whose whole job is "go up one
  * level" has no business being that tall, and the first attempt at sharing the
  * chassis produced exactly that — a header three times the weight of the thing
  * it labels. The two bars only ever agreed on having a border. What is shared
@@ -482,7 +482,7 @@ export function SectionBar({
     >
       <BackLink label={label} onBack={onBack} href={href} />
       {present(title) && (
-        <span className="min-w-0 flex-1 truncate text-sm font-medium text-txt">{title}</span>
+        <span className="min-w-0 flex-1 truncate text-14 font-medium text-txt">{title}</span>
       )}
       {present(actions) && <div className="ml-auto flex items-center gap-2">{actions}</div>}
     </div>
@@ -519,7 +519,7 @@ export function ToolBar({ sticky, filters, note, className, children }: ToolBarP
     <div
       className={cn(
         "mb-5 mt-4",
-        sticky && "sticky top-[var(--tool-sticky-top,0px)] z-20 -mx-[var(--tool-pad,0px)] bg-base/90 px-[var(--tool-pad,0px)] py-2 backdrop-blur-[10px]",
+        sticky && "sticky top-[var(--tool-sticky-top,0px)] z-section -mx-[var(--tool-pad,0px)] bg-base/90 px-[var(--tool-pad,0px)] py-2 backdrop-blur-[10px]",
         className,
       )}
     >

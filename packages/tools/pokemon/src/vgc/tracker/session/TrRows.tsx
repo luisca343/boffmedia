@@ -3,15 +3,13 @@
 import { VgcLink } from "../../routing";
 import { useVgcT } from "../../i18n";
 import { cn } from "@boffmedia/ui/cn"
-import { Icon } from "@boffmedia/ui"
+import { Badge, CAPTION, Icon } from "@boffmedia/ui"
 import { TrResult, TrBrought, trFmtTime } from "../_components/ui/tr-ui"
 import { seriesScore } from "../../tracker-core/types"
 import type { Match, Series } from "../../tracker-core/types"
 
 const ROW =
-  "flex w-full min-w-0 items-start gap-3 border border-solid border-line bg-panel px-[0.8125rem] py-[0.625rem] text-left transition-[border-color,background] hover:border-line-2 hover:bg-panel-2"
-const CHIP = "whitespace-nowrap border border-solid border-line-2 px-[0.375rem] py-[3px] font-mono text-9 font-semibold uppercase leading-none tracking-caps text-txt-muted"
-const CHIP_GHOST = "whitespace-nowrap border border-dashed border-line-2 px-[0.375rem] py-[3px] font-mono text-9 font-semibold uppercase leading-none tracking-caps text-txt-dim"
+  "flex w-full min-w-0 items-start gap-3 border border-solid border-line bg-panel px-[0.8125rem] py-[0.625rem] text-left transition-[border-color,background] duration-fast ease-std hover:border-line-2 hover:bg-panel-2 focus-edge"
 const NOTES = "inline-flex items-center gap-1 font-mono text-10 text-txt-dim"
 
 export function TrMatchRow({ match, number, sessionId, eloDelta }: { match: Match; number: number; sessionId: string; eloDelta?: number }) {
@@ -24,7 +22,7 @@ export function TrMatchRow({ match, number, sessionId, eloDelta }: { match: Matc
         <span className="flex min-w-0 flex-wrap items-center gap-[0.5625rem]">
           <b className="font-display text-14 font-bold uppercase leading-[1.1] tracking-text">{t("matchRow.match", { number })}</b>
           {match.opponentName && <span className="font-body text-12 text-txt-muted">{t("matchRow.vs")} {match.opponentName}</span>}
-          {match.opponentArchetype && <span className={CHIP_GHOST}>{match.opponentArchetype}</span>}
+          {match.opponentArchetype && <Badge className="normal-case">{match.opponentArchetype}</Badge>}
           <span className="ml-auto inline-flex items-center gap-[0.5625rem]">
             {eloDelta != null && (
               <span className={cn("font-mono text-12 font-bold leading-none", deltaTone)}>
@@ -37,7 +35,7 @@ export function TrMatchRow({ match, number, sessionId, eloDelta }: { match: Matc
         </span>
         <span className="flex flex-wrap items-center gap-[0.5625rem]">
           <TrBrought slots={match.myTeam.slots} size={22} />
-          <i className="font-mono text-9 not-italic uppercase leading-none tracking-caps text-txt-dim">{t("matchRow.vs")}</i>
+          <i className={cn(CAPTION, "font-medium not-italic text-txt-dim")}>{t("matchRow.vs")}</i>
           <TrBrought slots={match.opponentTeam.slots} size={22} />
           <span className="ml-auto font-mono text-10 text-txt-dim">{trFmtTime(match.createdAt)}</span>
           {match.notes.length > 0 && (
@@ -52,7 +50,7 @@ export function TrMatchRow({ match, number, sessionId, eloDelta }: { match: Matc
   )
 }
 
-const DOT = "inline-block h-2 w-2 cut [--cut:2px]"
+const DOT = "inline-block size-2"
 
 export function TrSeriesRow({ series, number, sessionId }: { series: Series; number: number; sessionId: string }) {
   const t = useVgcT("tracker")
@@ -64,11 +62,11 @@ export function TrSeriesRow({ series, number, sessionId }: { series: Series; num
       <TrResult result={series.seriesResult} size={30} />
       <span className="grid min-w-0 flex-1 gap-[0.375rem]">
         <span className="flex min-w-0 flex-wrap items-center gap-[0.5625rem]">
-          {series.roundNumber != null && <span className={CHIP}>R{series.roundNumber}</span>}
+          {series.roundNumber != null && <Badge>R{series.roundNumber}</Badge>}
           <b className="font-display text-14 font-bold uppercase leading-[1.1] tracking-text">
             {series.opponentName || t("tournament.seriesNumber", { n: number })}
           </b>
-          {series.opponentArchetype && <span className={CHIP_GHOST}>{series.opponentArchetype}</span>}
+          {series.opponentArchetype && <Badge className="normal-case">{series.opponentArchetype}</Badge>}
           <span className="ml-auto inline-flex items-center gap-[0.5625rem]">
             <span className="inline-flex gap-1">
               {series.games.map((g, i) => (

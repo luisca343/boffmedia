@@ -119,24 +119,24 @@ export function VgcSmogonFetcher() {
 
   return (
     <div className="space-y-4 max-w-3xl">
-      <p className="text-sm text-txt-muted">{t("smogon.intro")}</p>
+      <p className="text-14 text-txt-muted">{t("smogon.intro")}</p>
 
       <AvPanel title={t("smogon.storedTitle")} icon="database" flush>
         <Table
           columns={[
-            { label: t("smogon.colFormat"), key: "format" },
-            { label: t("smogon.colMonth"), key: "month" },
-            { label: t("smogon.colCutoff"), key: "cutoff" },
-            { label: t("smogon.colPkm"), key: "pkm" },
-            { label: t("smogon.colImported"), key: "imported" },
-            { label: "", key: "actions", srOnly: true },
+            { label: t("smogon.colFormat"), key: "format", fold: "title" },
+            { label: t("smogon.colMonth"), key: "month", fold: "meta" },
+            { label: t("smogon.colCutoff"), key: "cutoff", fold: "meta" },
+            { label: t("smogon.colPkm"), key: "pkm", fold: "value" },
+            { label: t("smogon.colImported"), key: "imported", fold: "meta" },
+            { label: tCrud("actions"), key: "actions", srOnly: true, fold: "meta" },
           ]}
           rows={snapshots.map((s) => ({
-            format: <span className="font-mono text-xs">{s.formatId}</span>,
+            format: <span className="font-mono text-12">{s.formatId}</span>,
             month: <span className="text-txt-muted">{s.month}</span>,
             cutoff: <span className="text-txt-muted">{s.cutoff === 0 ? t("smogon.cutoffAll") : `${s.cutoff}+`}</span>,
             pkm: <span className="text-txt-muted">{s.pokemonCount}</span>,
-            imported: <span className="text-txt-dim text-xs font-mono">{formatAdminDate(s.fetchedAt, { time: true })}</span>,
+            imported: <span className="text-txt-dim text-12 font-mono">{formatAdminDate(s.fetchedAt, { time: true })}</span>,
             actions: (
               <Button
                 size="sm"
@@ -172,7 +172,7 @@ export function VgcSmogonFetcher() {
           />
         </div>
 
-        {error && <AvAlert tone="error" className="mt-3">{error}</AvAlert>}
+        {error && <AvAlert tone="bad" className="mt-3">{error}</AvAlert>}
 
         <div className="mt-4">
           <Button variant="pri" loading={fetching} disabled={fetching || !format} onClick={handleFetch}>
@@ -186,7 +186,7 @@ export function VgcSmogonFetcher() {
           open={deleteConfirmOpen}
           title={t("smogon.deleteTitle")}
           body={`${deleteTarget.formatId} ${deleteTarget.month} (${deleteTarget.cutoff === 0 ? t("smogon.cutoffAll") : `${deleteTarget.cutoff}+`})`}
-          tone="error"
+          tone="bad"
           onConfirm={handleDelete}
           onClose={() => setDeleteConfirmOpen(false)}
           confirmLabel={tCrud("deleteAction")}

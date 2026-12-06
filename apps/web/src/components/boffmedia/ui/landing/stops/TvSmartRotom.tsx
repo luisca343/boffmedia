@@ -42,7 +42,7 @@ export function TvSmartRotom() {
           {/* The features sit with the copy they explain; the demo gets its column to itself. */}
           <ul className="m-0 mt-5 grid max-w-[34rem] list-none grid-cols-2 gap-x-6 gap-y-4 p-0 max-[520px]:grid-cols-1">
             {featKeys.map((fk) => (
-              <li key={fk} className="border-l-2 border-solid border-[rgba(var(--zr),var(--zg),var(--zb),0.7)] pl-3 transition-[border-color] duration-[260ms]">
+              <li key={fk} className="border-l-2 border-solid border-[rgba(var(--zr),var(--zg),var(--zb),0.7)] pl-3 transition-[border-color] duration-med">
                 <h3 className="m-0 block font-display text-15 font-bold uppercase leading-none tracking-text text-txt">{t(fk)}</h3>
                 <span className="mt-1.5 block font-body text-13 leading-[1.45] text-txt-muted">{t(`${fk}Desc`)}</span>
               </li>
@@ -73,7 +73,7 @@ export function TvSmartRotom() {
           height={1080}
           poster={staticAsset(ASSET.boffmedia.img, "smartrotom.png")}
           aria-label={t("demoAriaLabel")}
-          className="relative z-[2] block aspect-square h-auto w-full object-contain"
+          className="relative z-local-2 block aspect-square h-auto w-full object-contain"
         >
           <source src={staticAsset(ASSET.boffmedia.img, "rotom_demo3.webm")} type="video/webm" />
         </video>

@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { cn } from "../cn";
 import type { Translate } from "../i18n";
 import { Badge } from "../primitives/badge";
+import { CAPTION_11 } from "../primitives/caption";
 import { Button } from "../primitives/button";
 import { Icon } from "../primitives/icon";
 import { Input } from "../primitives/input";
@@ -347,11 +348,12 @@ export function ModBrowser({
           />
         </div>
         {projectTypes.length > 1 && (
-          <div className="w-[9.375rem]">
+          <div className="min-w-[12rem]">
             <Select
               value={projectType}
               onChange={(v) => setProjectType(v as CatalogProjectType)}
-              ariaLabel={t("projectType")}
+              label={t("projectType")}
+              labelPosition="inside"
               options={projectTypes.map((p) => ({
                 value: p,
                 label: t(`type.${p}`),
@@ -359,11 +361,12 @@ export function ModBrowser({
             />
           </div>
         )}
-        <div className="w-[9.375rem]">
+        <div className="min-w-[12rem]">
           <Select
             value={sort}
             onChange={(v) => setSort(v as CatalogSort)}
-            ariaLabel={t("sort")}
+            label={t("sort")}
+            labelPosition="inside"
             options={sorts.map((s) => ({ value: s, label: t(`sortBy.${s}`) }))}
           />
         </div>
@@ -371,7 +374,7 @@ export function ModBrowser({
             would still render but change nothing, which reads as broken. */}
         {connector && projectType === "mod" && platform === "modrinth" && (
           <label
-            className="flex shrink-0 cursor-pointer items-center gap-[0.375rem] font-mono text-11 uppercase tracking-caps text-txt-dim"
+            className={cn(CAPTION_11, "flex shrink-0 cursor-pointer items-center gap-[0.375rem] text-txt-dim")}
             title={t("connectorHint")}
           >
             <input
@@ -412,9 +415,9 @@ export function ModBrowser({
                 type="button"
                 onClick={() => setCategory("")}
                 className={cn(
-                  "w-full px-2 py-[0.3125rem] text-left font-body text-12",
+                  "min-h-6 w-full px-2 py-[0.3125rem] text-left font-body text-12 focus-inset",
                   category === ""
-                    ? "bg-panel-2 text-acc"
+                    ? "bg-panel-2 text-accent-bright"
                     : "text-txt-dim hover:text-txt",
                 )}
               >
@@ -427,9 +430,9 @@ export function ModBrowser({
                   type="button"
                   onClick={() => setCategory(c.id)}
                   className={cn(
-                    "w-full truncate px-2 py-[0.3125rem] text-left font-body text-12 capitalize",
+                    "min-h-6 w-full truncate px-2 py-[0.3125rem] text-left font-body text-12 capitalize focus-inset",
                     category === c.id
-                      ? "bg-panel-2 text-acc"
+                      ? "bg-panel-2 text-accent-bright"
                       : "text-txt-dim hover:text-txt",
                   )}
                 >
@@ -465,9 +468,9 @@ export function ModBrowser({
                         type="button"
                         onClick={() => setSelected(hit)}
                         className={cn(
-                          "flex h-full w-full items-start gap-2 border border-solid bg-panel px-2 py-2 text-left",
+                          "flex h-full w-full items-start gap-2 border border-solid bg-panel px-2 py-2 text-left focus-inset",
                           selected?.projectId === hit.projectId
-                            ? "border-acc"
+                            ? "border-accent"
                             : "border-line",
                         )}
                       >
@@ -482,7 +485,7 @@ export function ModBrowser({
                                 the Fabric marker has to read the same in both
                                 places to be recognisable. */}
                             {viaConnector && (
-                              <Badge tone="new" className="shrink-0">
+                              <Badge tone="accent" className="shrink-0">
                                 {t("loaderFabric")}
                               </Badge>
                             )}
@@ -679,7 +682,7 @@ function ProjectDetail({
               {/* First, and in the browser's colour: this is the last screen
                   before the jar is added, so "this one is Fabric" belongs where
                   the player is already looking. */}
-              {viaConnector && <Badge tone="new">{t("loaderFabric")}</Badge>}
+              {viaConnector && <Badge tone="accent">{t("loaderFabric")}</Badge>}
               {project?.clientSide && project.clientSide !== "unknown" && (
                 <Badge
                   tone={project.clientSide === "required" ? "info" : "warn"}
@@ -717,7 +720,7 @@ function ProjectDetail({
                     href={project.sourceUrl}
                     target="_blank"
                     rel="noreferrer"
-                    className="text-acc"
+                    className="text-accent-bright focus-ring"
                   >
                     {t("linkSource")}
                   </a>
@@ -727,7 +730,7 @@ function ProjectDetail({
                     href={project.issuesUrl}
                     target="_blank"
                     rel="noreferrer"
-                    className="text-acc"
+                    className="text-accent-bright focus-ring"
                   >
                     {t("linkIssues")}
                   </a>
@@ -737,7 +740,7 @@ function ProjectDetail({
                     href={project.websiteUrl}
                     target="_blank"
                     rel="noreferrer"
-                    className="text-acc"
+                    className="text-accent-bright focus-ring"
                   >
                     {t("linkWebsite")}
                   </a>

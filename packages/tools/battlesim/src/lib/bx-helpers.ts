@@ -31,10 +31,10 @@ const TYPE_HEX: Record<string, string> = {
   Dark: "#705746", Steel: "#8f8fa8", Fairy: "#d685ad", Stellar: "#7fd8c8",
 }
 
-// `--dim`, not `--txt-dim`: the Tailwind colour is named txt-dim but the CSS
-// variable behind it is --dim, and an undefined var() invalidates the whole
-// declaration rather than falling back.
-export const tyColor = (t?: string) => (t && TYPE_HEX[t]) || "var(--dim)"
+// `--line-dim`: the neutral fill for an unknown type. An undefined var()
+// invalidates the whole declaration rather than falling back, so the name must
+// be one the token layer defines (`--dim` was retired).
+export const tyColor = (t?: string) => (t && TYPE_HEX[t]) || "var(--line-dim)"
 export const tyLabel = (t: string) => TYPE_ES[t] || t
 
 // attacker → { defender: multiplier } (only entries ≠ 1)
@@ -85,7 +85,7 @@ export const hpBand = (p: number): HpBand => (p > 50 ? "ok" : p > 20 ? "low" : "
  */
 export const STATUS_DOT: Record<string, string> = {
   brn: "#ff7a33", par: "#f7d02c", psn: "#a33ea1", tox: "#7b2b79",
-  slp: "var(--dim)", frz: "#74c6c2", fnt: "var(--line-2)",
+  slp: "var(--line-dim)", frz: "#74c6c2", fnt: "var(--line-2)",
 }
 
 export const STATUS_IDS = ["brn", "par", "psn", "tox", "slp", "frz", "fnt"] as const

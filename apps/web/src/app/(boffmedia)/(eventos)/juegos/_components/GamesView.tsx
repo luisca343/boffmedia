@@ -2,7 +2,7 @@
 
 import * as React from "react"
 import { useTranslations } from "next-intl"
-import { Button, Empty, ErrorState, SearchInput, Seg, Spinner, ToolBar, ToolHeader } from "@boffmedia/ui"
+import { Button, Empty, ErrorState, SearchInput, Seg, LoadingState, ToolBar, ToolHeader } from "@boffmedia/ui"
 import { GameCard, type GameLike } from "@/components/boffmedia/ui/events"
 import { useGetGames } from "@/hooks/events/useGetGames"
 import { PageFrame } from "@/components/boffmedia/ui/layout/PageFrame"
@@ -29,7 +29,7 @@ export function GamesView() {
 
   return (
     <PageFrame>
-      <ToolHeader title={t("title")} sub={t("lead")} />
+      <ToolHeader title={t("title")} description={t("lead")} />
 
       <ToolBar note={t("count", { count: filtered.length })}>
         <SearchInput value={q} onChange={setQ} placeholder={t("search")} className="max-w-[22.5rem] flex-1 basis-[15rem]" />
@@ -41,9 +41,7 @@ export function GamesView() {
       </ToolBar>
 
       {isLoading ? (
-        <div className="grid min-h-[40vh] place-items-center">
-          <Spinner />
-        </div>
+        <LoadingState size="page" />
       ) : error ? (
         <ErrorState title={t("error.title")}>
           <Button icon="refresh" onClick={() => refetch()}>
@@ -51,7 +49,7 @@ export function GamesView() {
           </Button>
         </ErrorState>
       ) : filtered.length === 0 ? (
-        <Empty icon="gamepad" title={t("empty.title")} lead={t("empty.lead")} />
+        <Empty icon="gamepad" title={t("empty.title")} description={t("empty.lead")} />
       ) : (
         <div className="grid gap-[1.125rem] [grid-template-columns:repeat(auto-fill,minmax(21.25rem,1fr))] max-[720px]:grid-cols-1">
           {filtered.map((g) => (

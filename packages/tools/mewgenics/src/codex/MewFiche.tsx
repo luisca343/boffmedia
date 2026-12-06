@@ -73,7 +73,7 @@ export function MewFiche({ codex }: { codex: MewCodexModel }) {
         label={isFav(selRec) ? t("fiche.favRemove") : t("fiche.favAdd")}
         onClick={() => toggleFav(selRec)}
         aria-pressed={isFav(selRec)}
-        active={isFav(selRec)}
+        selected={isFav(selRec)}
         className="mew-fiche__action"
       />
     </div>
@@ -81,7 +81,7 @@ export function MewFiche({ codex }: { codex: MewCodexModel }) {
 
   return (
     <div className="px-[var(--mew-gutter)] pb-16 pt-4 [animation:mew-fade-rise_160ms_ease-out]">
-      <div className="mew-fiche__toolbar sticky top-0 z-[10] -mx-[var(--mew-gutter)] flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-dashed border-[color:var(--mwp-nline)] px-[var(--mew-gutter)] pb-3 pt-4">
+      <div className="mew-fiche__toolbar sticky top-0 z-sticky -mx-[var(--mew-gutter)] flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-dashed border-[color:var(--mwp-nline)] px-[var(--mew-gutter)] pb-3 pt-4">
         <MewButton
           icon="back"
           onClick={() => {

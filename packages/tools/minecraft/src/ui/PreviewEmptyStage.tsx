@@ -1,5 +1,8 @@
 "use client"
 
+import { CAPTION } from "@boffmedia/ui"
+import { cn } from "@boffmedia/ui/cn"
+
 /** Shown in place of the 3D canvas until a schematic is loaded. */
 export function PreviewEmptyStage({ caption }: { caption: string }) {
   return (
@@ -19,7 +22,7 @@ export function PreviewEmptyStage({ caption }: { caption: string }) {
           </g>
         </svg>
       </div>
-      <span className="font-mono text-10 tracking-caps uppercase text-txt-dim">{caption}</span>
+      <span className={cn(CAPTION, "text-txt-dim")}>{caption}</span>
     </div>
   )
 }

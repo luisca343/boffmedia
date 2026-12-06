@@ -111,7 +111,7 @@ export function ReportButton({
         <RadioGroup
           value={reason}
           onChange={(value) => setReason(value as ReportReason)}
-          ariaLabel={t("reasonLabel")}
+          aria-label={t("reasonLabel")}
           options={REPORT_REASONS.map((value) => ({
             value,
             label: t(`reason.${value}`),

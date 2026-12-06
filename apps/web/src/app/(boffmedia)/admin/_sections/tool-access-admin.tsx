@@ -4,7 +4,7 @@ import * as React from "react"
 import { useTranslations } from "next-intl"
 import { useRouter } from "next/navigation"
 import { useQueryClient } from "@tanstack/react-query"
-import { Button, Spinner } from "@boffmedia/ui"
+import { Button, CAPTION_11, LoadingState, type Tone } from "@boffmedia/ui"
 import {
   TOOL_ACCESS_STATES,
   type ToolAccessEntry,
@@ -12,6 +12,7 @@ import {
   type ToolId,
 } from "@boffmedia/tool-access"
 import { findToolEntryById, getGameEntry } from "@/data/games"
+import { cn } from "@/lib/utils"
 import { useApiError } from "@/hooks/useApiError"
 import { listToolAccessFresh, updateToolAccess } from "@/services/api/boffmedia/toolAccessService"
 import { AvAlert, AvPanel, AvPill, AvSectionHead } from "../_components/ui/av-kit"
@@ -21,10 +22,10 @@ import { toolAccessQueryKey } from "@/lib/query/toolAccess"
 /** Tool-id prefix -> registry slug (the registry calls "misc" `otros`). */
 const GAME_SLUG: Record<string, string> = { misc: "otros" }
 
-const STATE_TONE: Record<ToolAccessState, "green" | "amber" | "rose"> = {
-  enabled: "green",
-  staff: "amber",
-  disabled: "rose",
+const STATE_TONE: Record<ToolAccessState, Tone> = {
+  enabled: "ok",
+  staff: "warn",
+  disabled: "bad",
 }
 
 /**
@@ -126,21 +127,19 @@ export function ToolAccessAdmin() {
 
   return (
     <>
-      <AvSectionHead title={t("title")} desc={t("desc")} />
-      {error && <AvAlert tone="error">{error}</AvAlert>}
+      <AvSectionHead title={t("title")} description={t("desc")} />
+      {error && <AvAlert tone="bad">{error}</AvAlert>}
       {purgePending && !error && (
-        <AvAlert tone="error">
+        <AvAlert tone="bad">
           <span>{t("purgeFailed")}</span>{" "}
           <Button size="sm" variant="ghost" disabled={busy !== null} onClick={retryPurge}>
             {t("purgeRetry")}
           </Button>
         </AvAlert>
       )}
-      {notice && !error && !purgePending && <AvAlert tone="success">{notice}</AvAlert>}
+      {notice && !error && !purgePending && <AvAlert tone="ok">{notice}</AvAlert>}
       {!entries && !error && (
-        <div className="grid min-h-[30vh] place-items-center">
-          <Spinner />
-        </div>
+        <LoadingState size="panel" />
       )}
       {groups.map(([group, rows]) => {
         const game = getGameEntry(GAME_SLUG[group] ?? group)
@@ -162,7 +161,7 @@ export function ToolAccessAdmin() {
                         </span>
                         {row.overridden && <AvPill tone="accent">{t("overridden")}</AvPill>}
                       </div>
-                      <p className="m-0 mt-1 font-mono text-11 uppercase tracking-caps text-txt-dim">
+                      <p className={cn(CAPTION_11, "m-0 mt-1 text-txt-dim")}>
                         {t("colDefault")}: {t(`states.${row.defaultState}`)} · {t("colEffective")}:{" "}
                         <AvPill tone={STATE_TONE[row.effectiveState]}>{t(`states.${row.effectiveState}`)}</AvPill>
                       </p>

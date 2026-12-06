@@ -71,7 +71,7 @@ export function useActivityItems(
   return React.useMemo(() => {
     const byName = new Map<string, number | null>()
     for (const e of events ?? []) byName.set(e.name, byName.has(e.name) ? null : e.id)
-    const linkCls = "font-semibold text-txt no-underline transition-colors duration-[140ms] hover:text-accent-bright focus-ring"
+    const linkCls = "font-semibold text-txt no-underline transition-colors duration-fast hover:text-accent-bright focus-ring"
     return activity.map((ac) => {
       const isAch = ac.type === "achievement"
       const eventId = !isAch ? byName.get(ac.name) ?? null : null

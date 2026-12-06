@@ -103,6 +103,10 @@ export const PokemonAutocomplete = forwardRef<PokemonAutocompleteHandle, Props>(
         onFocus={() => query.length >= 2 && setOpen(results.length > 0)}
         onBlur={() => setTimeout(() => setOpen(false), 120)}
         placeholder={placeholder}
+        role="combobox"
+        aria-expanded={open}
+        aria-autocomplete="list"
+        aria-label={placeholder}
         className="w-full cut-tag cut-tag-edge focus:[--cut-line:var(--accent)] [--cut-line:var(--line-2)] border border-solid border-line-2 bg-base px-3 py-2 font-body text-13 text-txt outline-none transition-[border-color] placeholder:text-txt-dim focus:border-accent"
         autoComplete="off"
         spellCheck={false}
@@ -111,8 +115,8 @@ export const PokemonAutocomplete = forwardRef<PokemonAutocompleteHandle, Props>(
       {open && dropdownPos && createPortal(
         <ul
           ref={listRef}
-          style={{ position: 'fixed', top: dropdownPos.top, left: dropdownPos.left, width: dropdownPos.width, zIndex: 9999 }}
-          className="max-h-60 overflow-y-auto border border-solid border-line-2 bg-panel shadow-[var(--shadow)]"
+          style={{ position: 'fixed', top: dropdownPos.top, left: dropdownPos.left, width: dropdownPos.width }}
+          className="z-dropdown max-h-60 overflow-y-auto border border-solid border-line-2 bg-panel shadow-[var(--shadow)]"
         >
           {results.map((entry, i) => (
             <li key={entry.id}>

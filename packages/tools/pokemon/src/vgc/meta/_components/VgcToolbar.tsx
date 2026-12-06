@@ -128,7 +128,7 @@ export function VgcToolbar({
       title={t("title")}
       tabs={
         <HeaderTabs
-          ariaLabel={t("title")}
+          aria-label={t("title")}
           value={tab}
           onChange={onTabChange}
           tabs={[
@@ -141,20 +141,22 @@ export function VgcToolbar({
       context={
         tab === "stats" ? (
           <div className="flex min-w-0 flex-wrap items-center gap-2">
-            <DkSelect value={selectValue} ariaLabel={t("pickers.format")} minWidth="10rem" onChange={handleFormatSelect} options={formatOptions} />
+            <DkSelect value={selectValue} label={t("pickers.format")} className="w-full sm:w-auto" minWidth="10rem" onChange={handleFormatSelect} options={formatOptions} />
             {!isChampionsFormat && availableCutoffs.length > 0 && (
               <>
                 <DkSelect
                   value={month || "__all__"}
-                  ariaLabel={t("pickers.month")}
+                  label={t("pickers.month")}
+                  className="w-full sm:w-auto"
                   onChange={(v) => onOptionsApply(v === "__all__" ? "" : v, cutoff)}
                   options={[{ value: "__all__", label: t("pickers.monthPlaceholder") }, ...availableMonths.map((m) => ({ value: m, label: m }))]}
                 />
                 <DkSelect
                   value={cutoffValue}
-                  ariaLabel={t("pickers.cutoff")}
+                  label={t("pickers.cutoff")}
+                  className="w-full sm:w-auto"
                   onChange={(v) => onOptionsApply(month, Number(v))}
-                  options={availableCutoffs.map((c) => ({ value: String(c), label: c === 0 ? t("cutoff.all") : `${c}+ ELO` }))}
+                  options={availableCutoffs.map((c) => ({ value: String(c), label: c === 0 ? t("cutoff.all") : `${c}+` }))}
                 />
               </>
             )}
@@ -163,11 +165,12 @@ export function VgcToolbar({
           <div className="flex min-w-0 flex-wrap items-center gap-2">
             <DkSelect
               value={regulation}
-              ariaLabel={t("pickers.regulation")}
+              label={t("pickers.regulation")}
+              className="w-full sm:w-auto"
               onChange={onRegulationChange}
               options={sortedRegulations.map((r) => ({ value: r.id, label: r.name }))}
             />
-            <DkSelect value={tournamentId || "combined"} ariaLabel={t("pickers.tournament")} minWidth="10rem" onChange={onTournamentChange} options={tournamentOptions} />
+            <DkSelect value={tournamentId || "combined"} label={t("pickers.tournament")} className="w-full sm:w-auto" minWidth="10rem" onChange={onTournamentChange} options={tournamentOptions} />
           </div>
         )
       }

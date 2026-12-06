@@ -2,8 +2,10 @@
 
 import { useCallback, useEffect, useState } from "react"
 import { useTranslations } from "next-intl"
-import { Button, ConfirmDialog, Spinner, Stepper, Tabs, toast } from "@boffmedia/ui"
+import { Badge, Button, ConfirmDialog, LoadingState, Stepper, Tabs, toast } from "@boffmedia/ui"
 import { TnFormatBadge } from "@/components/boffmedia/ui/tournaments"
+import { statusBadge } from "@/components/boffmedia/ui/events/status-map"
+import { TN_STATUS_TONE, tnPhaseOfLife } from "@/components/boffmedia/ui/tournaments/tn-status"
 import { AvPill, AvSectionHead, AvViewLink } from "../../_components/ui/av-kit"
 import { useTournament } from "@/hooks/tournaments/useTournament"
 import {
@@ -20,14 +22,6 @@ import { MatchesTab } from "./MatchesTab"
 
 export type ManageTab = "overview" | "config" | "participants" | "matches"
 export const MANAGE_TABS: ManageTab[] = ["overview", "config", "participants", "matches"]
-
-const STATUS_TONE: Record<TnStatus, "default" | "green" | "accent" | "muted" | "rose"> = {
-  draft: "default",
-  registration: "green",
-  live: "accent",
-  completed: "muted",
-  cancelled: "rose",
-}
 
 type Confirm =
   | { kind: "finalize" }
@@ -66,12 +60,12 @@ export function Manage({
   useEffect(() => { loadMatches() }, [loadMatches, tn?.status])
   const refreshAll = useCallback(() => { refetch(); loadMatches() }, [refetch, loadMatches])
 
-  if (isLoading) return <div className="grid place-items-center py-16"><Spinner /></div>
+  if (isLoading) return <LoadingState size="panel" />
   if (!tn) {
     return (
       <p className="py-8 font-mono text-txt-dim">
         {t("notFound")}{" "}
-        <button onClick={onBack} className="text-accent">{t("back")}</button>
+        <button type="button" onClick={onBack} className="focus-ring inline-flex min-h-6 items-center text-accent">{t("back")}</button>
       </p>
     )
   }
@@ -179,10 +173,10 @@ export function Manage({
 
       <AvSectionHead
         title={tn.name}
-        desc={
+        description={
           <span className="flex flex-wrap items-center gap-2">
             <TnFormatBadge format={tn.format} size="sm" />
-            <AvPill tone={STATUS_TONE[tn.status]}>{t(`statusLabel.${tn.status}`)}</AvPill>
+            <Badge {...statusBadge(TN_STATUS_TONE[tnPhaseOfLife(tn.status, tn.registrationOpen)])}>{t(`statusLabel.${tn.status}`)}</Badge>
             <AvPill icon="users">{fs.registered}</AvPill>
             {tn.champion && <AvPill tone="accent" icon="trophy">{tn.champion.name}</AvPill>}
           </span>
@@ -233,7 +227,7 @@ export function Manage({
         busy={busy}
         onClose={() => setConfirm(null)}
         onConfirm={runConfirm}
-        tone={confirm?.kind === "delete" || confirm?.kind === "cancelTournament" ? "error" : "warning"}
+        tone={confirm?.kind === "delete" || confirm?.kind === "cancelTournament" ? "bad" : "warn"}
         title={
           confirm?.kind === "finalize" ? t("confirmFinalizeTitle")
           : confirm?.kind === "delete" ? t("confirmDeleteTitle")

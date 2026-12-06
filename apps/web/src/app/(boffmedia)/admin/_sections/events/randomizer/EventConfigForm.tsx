@@ -5,7 +5,7 @@ import { useForm, Controller, type Resolver } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { z } from "zod"
 import { useTranslations } from "next-intl"
-import { Button, Field, Icon, Input, Select, Spinner, toast } from "@boffmedia/ui"
+import { Button, Field, Icon, IconButton, Input, Select, Spinner, toast } from "@boffmedia/ui"
 import { AvPanel } from "../../../_components/ui/av-kit"
 import { RandomizerService } from "@/services/api/boffmedia/randomizerService"
 import { PacksService } from "@/services/api/boffmedia/packsService"
@@ -200,17 +200,16 @@ export function EventConfigForm({ config, eventId, onSaved, onCancel }: EventCon
                 href="/admin?section=packs"
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex items-center gap-1 text-accent hover:underline"
+                className="focus-ring inline-flex min-h-6 items-center gap-1 text-accent hover:underline"
               >
                 {t("noPacksLink")}
                 <Icon name="external" size={12} />
               </a>
-              <Button
-                type="button"
+              <IconButton
+                name="refresh"
                 variant="ghost"
                 size="sm"
-                icon="refresh"
-                title={t("refresh")}
+                aria-label={t("refresh")}
                 onClick={loadPacks}
               />
             </div>
@@ -303,17 +302,16 @@ export function EventConfigForm({ config, eventId, onSaved, onCancel }: EventCon
                   href="/admin?section=randomizer&view=editor"
                   target="_blank"
                   rel="noreferrer"
-                  className="inline-flex items-center gap-1 text-accent hover:underline"
+                  className="focus-ring inline-flex min-h-6 items-center gap-1 text-accent hover:underline"
                 >
                   {t("noPresetsLink")}
                   <Icon name="external" size={12} />
                 </a>
-                <Button
-                  type="button"
+                <IconButton
+                  name="refresh"
                   variant="ghost"
                   size="sm"
-                  icon="refresh"
-                  title={t("refresh")}
+                  aria-label={t("refresh")}
                   onClick={loadPresets}
                 />
               </div>

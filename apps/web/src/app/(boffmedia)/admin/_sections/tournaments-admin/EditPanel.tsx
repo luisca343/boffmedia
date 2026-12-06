@@ -2,7 +2,7 @@
 
 import { useState } from "react"
 import { useTranslations } from "next-intl"
-import { Field, Input, Select, Button, toast } from "@boffmedia/ui"
+import { Field, Input, Select, Button, Textarea, toast } from "@boffmedia/ui"
 import { AvPanel } from "../../_components/ui/av-kit"
 import { ImageUploadField } from "@/components/shared/media/ImageUploadField"
 import { naiveToUtc, utcToNaive } from "@/lib/timezone-utils"
@@ -11,8 +11,6 @@ import {
   type TnTeamsheetVisibility,
   type TournamentDetailApi,
 } from "@/services/api/boffmedia/tournamentsService"
-
-const TEXTAREA = "w-full resize-y border border-solid border-line bg-base px-2 py-1.5 font-body text-13"
 
 /**
  * The settings form, in fieldsets. One draft, one save: the four panels are
@@ -91,7 +89,7 @@ export function EditPanel({
             />
           </div>
           <Field label={t("description")}>
-            <textarea value={description} onChange={(e) => setDescription(e.target.value)} rows={2} className={TEXTAREA} />
+            <Textarea value={description} onChange={(e) => setDescription(e.target.value)} rows={2} />
           </Field>
         </div>
       </AvPanel>
@@ -110,10 +108,10 @@ export function EditPanel({
             </Field>
           </div>
           <Field label={t("rules")}>
-            <textarea value={rules} onChange={(e) => setRules(e.target.value)} rows={3} className={TEXTAREA} />
+            <Textarea value={rules} onChange={(e) => setRules(e.target.value)} rows={3} />
           </Field>
           <Field label={t("prizes")}>
-            <textarea value={prizes} onChange={(e) => setPrizes(e.target.value)} rows={2} placeholder={t("prizesPlaceholder")} className={TEXTAREA} />
+            <Textarea value={prizes} onChange={(e) => setPrizes(e.target.value)} rows={2} placeholder={t("prizesPlaceholder")} />
           </Field>
         </div>
       </AvPanel>

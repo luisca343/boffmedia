@@ -52,9 +52,12 @@
       "leaderEmpty": "Todavía no hay clasificación.",
       "colRank": "#",
       "colPlayer": "Jugador",
+      "colGame": "Juego",
       "colPoints": "Puntos",
       "colMedals": "Medallas",
       "colAchievements": "Logros",
+      "playerLineMeta": "{medals, plural, one {# medalla} other {# medallas}} · {achievements, plural, one {# logro} other {# logros}}",
+      "ptsShort": "pts",
       "participants": "Participantes",
       "participate": "Participar",
       "participating": "Participando",
@@ -203,7 +206,9 @@
       "notFound": "Juego no encontrado",
       "notFoundLead": "Este juego no existe o ha sido retirado.",
       "tournaments": "Torneos",
-      "eventsError": "No se han podido cargar los eventos de este juego"
+      "eventsError": "No se han podido cargar los eventos de este juego",
+      "loadError": "No se ha podido cargar el juego",
+      "tournamentsError": "No se han podido cargar los torneos"
     }
   },
   "community": {

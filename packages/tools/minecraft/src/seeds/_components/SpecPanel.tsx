@@ -19,7 +19,8 @@
  */
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Banner, Button, Field, Panel, Select, Spinner } from "@boffmedia/ui";
+import { Banner, Button, CAPTION, Field, Panel, Select, Spinner } from "@boffmedia/ui";
+import { cn } from "@boffmedia/ui/cn";
 import { buildShareUrl } from "../_hooks/useSpecShareLink";
 
 import type { Translate } from "@boffmedia/ui/i18n";
@@ -136,9 +137,7 @@ export function SpecPanel({
             <Spinner size={14} />
           ) : result ? (
             <span
-              className={`font-mono text-10 uppercase tracking-wide ${
-                result.pass ? "text-ok" : "text-danger"
-              }`}
+              className={cn(CAPTION, result.pass ? "text-ok" : "text-bad")}
             >
               {result.pass ? t("spec.verdict.seedPass") : t("spec.verdict.seedFail")}
             </span>
@@ -159,7 +158,7 @@ export function SpecPanel({
             />
           </Field>
 
-          {error ? <Banner tone="error">{error}</Banner> : null}
+          {error ? <Banner tone="bad">{error}</Banner> : null}
 
           {result ? (
             <p className="border border-line-2 bg-base px-2.5 py-2 font-mono text-10 leading-relaxed text-txt-dim">

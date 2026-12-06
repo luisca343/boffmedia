@@ -1,7 +1,7 @@
 "use client"
 
 import * as React from "react"
-import { cn } from "@boffmedia/ui"
+import { cn } from "../cn"
 import { initials as getInitials } from "./draw-util"
 
 export interface SrtReelCardProps {
@@ -21,7 +21,7 @@ export const SrtReelCard = React.memo(function SrtReelCard({ name, state, winner
   return (
     <div
       className={cn(
-        "cut-corner cut-corner-edge [--cut-lg:12px]",
+        "cut-corner cut-corner-edge corner-12",
         "relative mx-[0.625rem] flex h-64 w-[11.25rem] flex-none flex-col items-center justify-center p-4 transition-all duration-[120ms]",
         isWinner
           ? "z-10 scale-105 border-2 border-accent bg-accent-soft"
@@ -53,8 +53,8 @@ export const SrtReelCard = React.memo(function SrtReelCard({ name, state, winner
       {/* Initials seal */}
       <div
         className={cn(
-          "cut-seal cut-seal-edge [--cut:10px]",
-          "mb-3 grid h-20 w-20 select-none place-items-center border font-display text-2xl font-extrabold not-italic",
+          "cut-seal cut-seal-edge seal-8",
+          "mb-3 grid h-20 w-20 select-none place-items-center border font-display text-24 leading-8 font-extrabold not-italic",
           isWinner
             ? "border-accent-line bg-accent text-accent-ink"
             : isCurrent
@@ -71,7 +71,7 @@ export const SrtReelCard = React.memo(function SrtReelCard({ name, state, winner
       {/* Name */}
       <p
         className={cn(
-          "max-w-full truncate px-2 text-center font-mono text-xs font-medium tracking-text",
+          "max-w-full truncate px-2 text-center font-mono text-12 leading-4 font-medium tracking-text",
           isWinner ? "text-accent" : isCurrent ? "text-txt" : "text-txt-muted"
         )}
       >

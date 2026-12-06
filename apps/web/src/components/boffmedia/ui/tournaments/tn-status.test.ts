@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest"
-import { sortTournaments, tnPhaseOfLife } from "./tn-status"
+import { statusBadge } from "../events/status-map"
+import { TN_STATUS_TONE, sortTournaments, tnPhaseOfLife } from "./tn-status"
 
 describe("tnPhaseOfLife", () => {
   it("splits registration by whether sign-ups are open", () => {
@@ -12,6 +13,18 @@ describe("tnPhaseOfLife", () => {
     expect(tnPhaseOfLife("completed")).toBe("completed")
     expect(tnPhaseOfLife("cancelled")).toBe("cancelled")
     expect(tnPhaseOfLife("weird")).toBe("draft")
+  })
+})
+
+describe("calendar path: registration closed, not started", () => {
+  it("is never draft: it reads as soon (blue)", () => {
+    const phase = tnPhaseOfLife("registration", false)
+    expect(phase).not.toBe("draft")
+    expect(TN_STATUS_TONE[phase]).toBe("soon")
+    expect(statusBadge(TN_STATUS_TONE[phase]).tone).toBe("info")
+  })
+  it("a derived phase fed back as a raw status falls to draft (why the chip takes the raw status)", () => {
+    expect(tnPhaseOfLife("upcoming")).toBe("draft")
   })
 })
 

@@ -1,8 +1,5 @@
 import type * as React from "react"
 
-/** Tone for KPI cards, split rates and deltas. */
-export type DkTone = "pos" | "neg" | "accent" | "neutral"
-
 /**
  * Inline CSS custom properties (e.g. `--dk-pad`) alongside standard style props.
  * @types/react in this repo rejects `--x` keys on object literals, so route them

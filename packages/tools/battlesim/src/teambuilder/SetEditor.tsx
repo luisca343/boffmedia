@@ -19,19 +19,18 @@ import * as React from "react";
 import { Dex } from "@pkmn/dex";
 import { displayItemName, statLimitsFor } from "@boffmedia/battle-core";
 import type { PokemonSet } from "@pkmn/sim";
-import { Button, Checkbox, cn, Icon } from "@boffmedia/ui";
-import { DkEmpty } from "@boffmedia/ui/datakit";
+import { Button, CAPTION, Checkbox, Chip, cn, Icon, Empty } from "@boffmedia/ui";
 import { handleSpriteError } from "@boffmedia/tools-pokemon";
 
 import { BsimSection, BSIM_FOCUS_CUT } from "../components/bsim-kit";
-import { BxTypeRow, useBxLabels } from "../components/bx-kit";
+import { useBxLabels } from "../components/bx-kit";
 import { useToolT } from "../i18n";
 import { STAT_IDS, TB_NS, TYPE_LIST, canonicalGender, canonicalNature, canonicalType, toId, useTbLabels, type StatId } from "./labels";
 import { Picker, PICKER_TRIGGER, type PickerKind } from "./Picker";
 import { withSetDefaults } from "./set-defaults";
 import { StatEditor } from "./StatEditor";
 import { useLegalItems, useLegalMoves, useLegalSpecies } from "./useTeamValidation";
-import { itemIconStyle, speciesSprite, TbIconAction, TbKicker, TbMoveRow, TbNumInput, TbSegChoice, TbStatBar, TbTypeChip, usePop, type TbMoveInfo } from "./tb-kit";
+import { itemIconStyle, speciesSprite, TbIconAction, TbKicker, TbMoveRow, TbNumInput, TbSegChoice, TbStatBar, TbTypeChip, TbTypeTagRow, usePop, type TbMoveInfo } from "./tb-kit";
 
 const CAT_KEY: Record<string, string> = { Physical: "phys", Special: "spec", Status: "status" };
 
@@ -80,10 +79,27 @@ export function SetEditor({ set: rawSet, slotIndex, format, onChange, actions }:
 
   const update = (patch: Partial<PokemonSet>) => onChange(withSetDefaults({ ...set, ...patch }));
 
-  // After the Modal restores focus to the trigger, move on to the next control.
-  const focusLater = (el: HTMLElement | null | undefined) => {
-    setTimeout(() => el?.focus(), 30);
+  // After a picker closes, move focus on to the next control.
+  //
+  // Two things made a direct `el.focus()` (or a timer) lose: the element was
+  // looked up when the pick happened, BEFORE React re-rendered (the ability group
+  // does not exist yet on the first species pick, and holds stale chips on a
+  // change), and the Modal's own cleanup hands focus back to the control that
+  // opened it, which on the first pick has just been unmounted (focus -> body).
+  // So the pick only records WHAT to focus; this effect runs after the commit
+  // (after the Modal's cleanup, with the new controls mounted), resolves the
+  // element then, and keeps trying on later renders until it exists.
+  const pendingFocus = React.useRef<(() => HTMLElement | null | undefined) | null>(null);
+  const focusLater = (resolve: () => HTMLElement | null | undefined) => {
+    pendingFocus.current = resolve;
   };
+  React.useEffect(() => {
+    if (picker !== null || !pendingFocus.current) return;
+    const el = pendingFocus.current();
+    if (!el) return;
+    pendingFocus.current = null;
+    el.focus();
+  });
 
   const pickSpecies = (id: string) => {
     const next = Dex.species.get(id);
@@ -98,19 +114,19 @@ export function SetEditor({ set: rawSet, slotIndex, format, onChange, actions }:
       teraType: canonicalType(set.teraType) || next.types[0],
     });
     setPicker(null);
-    focusLater(abilityRef.current?.querySelector<HTMLElement>('[role="radio"][aria-checked="true"]') ?? abilityRef.current?.querySelector<HTMLElement>('[role="radio"]'));
+    focusLater(() => abilityRef.current?.querySelector<HTMLElement>('button[aria-pressed="true"]') ?? abilityRef.current?.querySelector<HTMLElement>('button'));
   };
 
   const pickAbility = (id: string) => {
     update({ ability: Dex.abilities.get(id).name });
     setPicker(null);
-    focusLater(itemRef.current);
+    focusLater(() => itemRef.current);
   };
 
   const pickItem = (id: string) => {
     update({ item: itemById.get(toId(id))?.name ?? displayItemName(Dex.items.get(id)) });
     setPicker(null);
-    focusLater(moveRefs.current[0]?.querySelector("button"));
+    focusLater(() => moveRefs.current[0]?.querySelector("button"));
   };
 
   const pickMove = (idx: number, id: string) => {
@@ -119,9 +135,9 @@ export function SetEditor({ set: rawSet, slotIndex, format, onChange, actions }:
     update({ moves });
     setPicker(null);
     const nextEmpty = moves.findIndex((m, i) => i > idx && !m);
-    if (nextEmpty !== -1) focusLater(moveRefs.current[nextEmpty]?.querySelector("button"));
-    else if (idx < 3) focusLater(moveRefs.current[idx + 1]?.querySelector("button"));
-    else focusLater(levelRef.current);
+    if (nextEmpty !== -1) focusLater(() => moveRefs.current[nextEmpty]?.querySelector("button"));
+    else if (idx < 3) focusLater(() => moveRefs.current[idx + 1]?.querySelector("button"));
+    else focusLater(() => levelRef.current);
   };
 
   const clearMove = (idx: number) => {
@@ -134,11 +150,11 @@ export function SetEditor({ set: rawSet, slotIndex, format, onChange, actions }:
   if (!sp) {
     return (
       <>
-        <DkEmpty icon="search" title={t("editor.emptyTitle")} lead={t("editor.emptyLead")} className="min-h-[17.5rem] content-center">
+        <Empty size="panel" icon="search" title={t("editor.emptyTitle")} description={t("editor.emptyLead")} className="min-h-[17.5rem] content-center">
           <Button variant="pri" icon="plus" onClick={() => setPicker({ kind: "species" })}>
             {t("picker.species")}
           </Button>
-        </DkEmpty>
+        </Empty>
         <Picker
           open={picker?.kind === "species"}
           kind="species"
@@ -200,12 +216,12 @@ export function SetEditor({ set: rawSet, slotIndex, format, onChange, actions }:
                   mark disappears the instant you choose, and the validator's
                   objection lives in another pane. */}
               {speciesIllegal && (
-                <b className="cut cut-edge-slant [--cut:3px] mr-1 flex-none border border-solid border-[color-mix(in_srgb,var(--bad)_45%,transparent)] bg-bad-soft px-[0.3125rem] py-[3px] font-mono text-9/none font-bold uppercase tracking-caps text-bad">
+                <b className={cn(CAPTION, "cut cut-edge-slant slant-4 mr-1 flex-none border border-solid border-[color-mix(in_srgb,var(--bad)_45%,transparent)] bg-bad-soft px-1 py-[3px] font-bold text-bad")}>
                   {t("picker.illegal")}
                 </b>
               )}
               {actions}
-              <Button size="sm" variant="ghost" icon="swap" onClick={() => setPicker({ kind: "species" })}>
+              <Button size="sm" variant="ghost" voice="quiet" icon="swap" onClick={() => setPicker({ kind: "species" })}>
                 {t("set.changeSpecies")}
               </Button>
             </span>
@@ -222,7 +238,7 @@ export function SetEditor({ set: rawSet, slotIndex, format, onChange, actions }:
               onClick={() => setPicker({ kind: "species" })}
               aria-label={t("set.changeSpecies")}
               className={cn(
-                "cut-seal cut-seal-edge [--cut:12px] [--cut-line:var(--line)] grid h-[7rem] w-[7rem] flex-none place-items-center border border-solid border-line bg-base-2 transition-[border-color] duration-[140ms] hover:border-accent-line hover:[--cut-line:var(--accent-line)] max-[480px]:self-center focus-edge",
+                "cut-seal cut-seal-edge seal-12 [--cut-line:var(--line)] grid h-[7rem] w-[7rem] flex-none place-items-center border border-solid border-line bg-base-2 transition-[border-color] duration-fast hover:border-accent-line hover:[--cut-line:var(--accent-line)] max-[480px]:self-center focus-edge",
                 BSIM_FOCUS_CUT,
                 speciesPop,
               )}
@@ -230,18 +246,18 @@ export function SetEditor({ set: rawSet, slotIndex, format, onChange, actions }:
               <img src={speciesSprite(sp.name)} alt="" width={96} height={96} onError={handleSpriteError} className="h-24 w-24 object-contain" />
             </button>
             <div className="grid min-w-0 flex-1 content-start gap-3">
-              <BxTypeRow types={[...sp.types]} ghost={false} />
+              <TbTypeTagRow types={[...sp.types]} />
               <div className="grid gap-[0.3125rem]">
                 <TbKicker>{t("set.baseStats")}</TbKicker>
                 {STAT_IDS.map((stat) => (
                   <div key={stat} className="grid grid-cols-[2.125rem_minmax(0,1fr)_2.125rem] items-center gap-2">
-                    <span className="font-mono text-10/none font-semibold uppercase tracking-display text-txt-muted">{labels.statShort(stat)}</span>
+                    <span className={cn(CAPTION, "text-txt-muted")}>{labels.statShort(stat)}</span>
                     <TbStatBar value={base[stat]} />
                     <span className="text-right font-mono text-11/none font-semibold tabular-nums text-txt">{base[stat]}</span>
                   </div>
                 ))}
                 <div className="grid grid-cols-[2.125rem_minmax(0,1fr)_2.125rem] items-center gap-2 pt-px">
-                  <span className="font-mono text-9/none font-semibold uppercase tracking-display text-txt-dim">{t("set.total")}</span>
+                  <span className={cn(CAPTION, "text-txt-dim")}>{t("set.total")}</span>
                   <span />
                   <span className="text-right font-mono text-11/none font-bold tabular-nums text-accent-bright">{sp.bst}</span>
                 </div>
@@ -253,8 +269,8 @@ export function SetEditor({ set: rawSet, slotIndex, format, onChange, actions }:
           <div ref={abilityRef} className="grid gap-[0.4375rem]">
             <TbKicker>{t("set.ability")}</TbKicker>
             <div className="flex flex-wrap items-center gap-[0.375rem]">
-              <TbSegChoice options={abilityOptions} value={currentAbility} onChange={(v) => update({ ability: v })} ariaLabel={t("set.ability")} />
-              <Button size="sm" variant="ghost" onClick={() => setPicker({ kind: "ability" })}>
+              <TbSegChoice options={abilityOptions} value={currentAbility} onChange={(v) => update({ ability: v })} aria-label={t("set.ability")} />
+              <Button size="sm" variant="ghost" voice="quiet" onClick={() => setPicker({ kind: "ability" })}>
                 {t("set.otherAbility")}
               </Button>
             </div>
@@ -347,7 +363,7 @@ export function SetEditor({ set: rawSet, slotIndex, format, onChange, actions }:
               <span className="inline-flex h-8 items-center font-display text-12/none font-bold uppercase tracking-display text-txt-muted">{labels.gender(sp.gender)}</span>
             ) : (
               <TbSegChoice
-                ariaLabel={t("set.gender")}
+                aria-label={t("set.gender")}
                 value={gender}
                 onChange={(v) => update({ gender: v })}
                 options={[
@@ -365,23 +381,13 @@ export function SetEditor({ set: rawSet, slotIndex, format, onChange, actions }:
         </div>
         <div className="grid gap-[0.4375rem]">
           <TbKicker>{t("set.tera")}</TbKicker>
-          <div role="radiogroup" aria-label={t("set.tera")} className="flex flex-wrap gap-[0.3125rem]">
+          <div role="group" aria-label={t("set.tera")} className="flex flex-wrap gap-[0.3125rem]">
             {TYPE_LIST.map((ty) => (
-              <TbTypeChip key={ty} type={ty} small label={labels.type(ty)} on={tera === ty} onClick={() => update({ teraType: ty })} />
+              <TbTypeChip key={ty} type={ty} small label={labels.type(ty)} selected={tera === ty} onClick={() => update({ teraType: ty })} />
             ))}
-            <button
-              type="button"
-              role="radio"
-              aria-checked={!tera}
-              onClick={() => update({ teraType: "" })}
-              className={cn(
-                "cut cut-edge-slant [--cut:3px] inline-flex h-8 items-center border border-solid px-[0.625rem] font-mono text-9/none font-semibold uppercase tracking-caps transition-[background,color,border-color] duration-[140ms] focus-edge",
-                !tera ? "border-line-2 [--cut-line:var(--line-2)] bg-panel-2 text-txt" : "border-line [--cut-line:var(--line)] bg-base text-txt-dim hover:text-txt",
-                BSIM_FOCUS_CUT,
-              )}
-            >
+            <Chip selected={!tera} size="sm" onClick={() => update({ teraType: "" })}>
               {t("set.teraNone")}
-            </button>
+            </Chip>
           </div>
         </div>
       </BsimSection>

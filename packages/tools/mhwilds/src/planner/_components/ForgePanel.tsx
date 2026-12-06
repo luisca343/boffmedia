@@ -1,7 +1,8 @@
 "use client"
 
 import * as React from "react"
-import { Select } from "@boffmedia/ui"
+import { Select, CAPTION } from "@boffmedia/ui"
+import { cn } from "@boffmedia/ui/cn"
 import { useToolT } from "../../i18n"
 import { ArmorPiece, Charm, Decoration, Weapon } from "../../types"
 import { MhLabel, MhMaterial, MhPanel } from "../../ui/mh-kit"
@@ -35,7 +36,7 @@ function RouteChoice({
     <div className="mt-2.5 border border-[var(--mh-line)] bg-[var(--mh-soft)] p-2.5">
       <MhLabel className="mb-1.5">{t("build_planner.forge.choose_route", { name: weapon.name })}</MhLabel>
       <Select
-        ariaLabel={t("build_planner.forge.choose_route", { name: weapon.name })}
+        aria-label={t("build_planner.forge.choose_route", { name: weapon.name })}
         value={value || paths[0].key}
         onChange={onChange}
         options={paths.map((path, index) => ({ value: path.key, label: routeLabel(path, index) }))}
@@ -154,7 +155,7 @@ export function ForgePanel({
       )}
 
       {loading && (
-        <div className="mt-2 font-mono text-10 uppercase leading-none tracking-caps text-txt-dim">
+        <div className={cn(CAPTION, "mt-2 text-txt-dim")}>
           {t("build_planner.forge.loading_path")}
         </div>
       )}

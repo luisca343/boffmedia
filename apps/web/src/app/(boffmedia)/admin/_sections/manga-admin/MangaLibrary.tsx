@@ -3,7 +3,7 @@
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { Button, Icon, Spinner, Checkbox, Empty } from "@boffmedia/ui";
+import { Button, CAPTION_11, Icon, Spinner, Checkbox, Empty } from "@boffmedia/ui";
 import { cn } from "@/lib/utils";
 import { ScrapeService } from "@/services/api/boffmedia/scrapeService";
 import { useMangaStore } from "@/stores/useMangaStore";
@@ -71,7 +71,7 @@ function ChapterRow({
     )}>
       <div className="flex items-center gap-2 px-3 py-2.5">
         <Checkbox checked={isSelected} onChange={onToggleSelect} disabled={isExporting} />
-        <button onClick={onToggleExpand} className="group flex min-w-0 flex-1 items-center gap-2 text-left" aria-expanded={isExpanded}>
+        <button type="button" onClick={onToggleExpand} className="group focus-ring flex min-w-0 flex-1 items-center gap-2 text-left" aria-expanded={isExpanded}>
           <Icon name="code" size={13} className={cn("shrink-0 transition-colors", isSelected ? "text-accent" : "text-txt-dim group-hover:text-txt")} />
           <span className={cn("flex-1 truncate text-14 font-medium transition-colors", isSelected ? "text-accent" : "text-txt")}>
             {chapter.slug}
@@ -81,10 +81,10 @@ function ChapterRow({
           <span className="font-mono text-10 tabular-nums text-txt-dim">
             {isExpanded && chapterPages.length > 0 ? `${includedCount}/${totalPages}` : t("pagesN", { n: totalPages })}
           </span>
-          {chapter.hasCbz && <AvPill tone="default">{t("cbz")}</AvPill>}
+          {chapter.hasCbz && <AvPill tone="neutral">{t("cbz")}</AvPill>}
           {hasEpub && <AvPill tone="accent">{t("epub")}</AvPill>}
           <button onClick={onToggleExpand} tabIndex={-1} aria-hidden className="text-txt-dim transition-colors hover:text-txt">
-            <Icon name="chevronDown" size={14} className={cn("transition-transform duration-200", isExpanded && "rotate-180")} />
+            <Icon name="chevronDown" size={14} className={cn("transition-transform duration-med", isExpanded && "rotate-180")} />
           </button>
         </div>
       </div>
@@ -102,9 +102,9 @@ function ChapterRow({
           ) : (
             <>
               <div className="flex flex-wrap items-center gap-1.5">
-                <button onClick={keepAll} className="border border-solid border-line px-2 py-0.5 text-11 text-txt-muted transition-colors hover:border-line-2 hover:text-txt">{t("includeAll")}</button>
-                <button onClick={excludeAll} className="border border-solid border-line px-2 py-0.5 text-11 text-txt-muted transition-colors hover:border-line-2 hover:text-txt">{t("excludeAll")}</button>
-                <button onClick={invertSelection} className="border border-solid border-line px-2 py-0.5 text-11 text-txt-muted transition-colors hover:border-line-2 hover:text-txt">{t("invert")}</button>
+                <button type="button" onClick={keepAll} className="inline-flex min-h-6 items-center focus-ring border border-solid border-line px-2 py-0.5 text-11 text-txt-muted transition-colors hover:border-line-2 hover:text-txt">{t("includeAll")}</button>
+                <button type="button" onClick={excludeAll} className="inline-flex min-h-6 items-center focus-ring border border-solid border-line px-2 py-0.5 text-11 text-txt-muted transition-colors hover:border-line-2 hover:text-txt">{t("excludeAll")}</button>
+                <button type="button" onClick={invertSelection} className="inline-flex min-h-6 items-center focus-ring border border-solid border-line px-2 py-0.5 text-11 text-txt-muted transition-colors hover:border-line-2 hover:text-txt">{t("invert")}</button>
                 {excludedSet.size > 0 && <span className="ml-auto text-11 text-bad">{t("excludedN", { n: excludedSet.size })}</span>}
               </div>
               <div role="group" className="grid grid-cols-6 gap-1 sm:grid-cols-8 md:grid-cols-10">
@@ -115,7 +115,7 @@ function ChapterRow({
                       key={page.index}
                       type="button"
                       onClick={() => togglePage(chapter.slug, page.index)}
-                      className="relative aspect-[2/3] overflow-hidden focus:outline-none focus-visible:ring-1 focus-visible:ring-accent"
+                      className="focus-ring relative aspect-[2/3] overflow-hidden"
                       aria-pressed={excluded}
                     >
                       <img src={ScrapeService.getChapterImageUrl(seriesSlug, chapter.slug, page.index)} alt="" className="h-full w-full object-cover" loading="lazy" />
@@ -383,13 +383,13 @@ function MangaLibraryInner() {
           </div>
         )}
         {bulk?.finished && (
-          <span className="shrink-0"><AvPill tone={bulk.errors.length ? "amber" : "green"} icon="check">
+          <span className="shrink-0"><AvPill tone={bulk.errors.length ? "warn" : "ok"} icon="check">
             {t("okN", { n: bulk.done - bulk.errors.length })}{bulk.errors.length > 0 ? ` · ${t("errN", { n: bulk.errors.length })}` : ""}
           </AvPill></span>
         )}
 
         <Checkbox checked={includeCover} onChange={setIncludeCover} label={t("cover")} />
-        <button onClick={() => setShowAdvanced((v) => !v)} className="shrink-0 font-mono text-11 uppercase tracking-display text-txt-dim transition-colors hover:text-txt">
+        <button type="button" onClick={() => setShowAdvanced((v) => !v)} aria-expanded={showAdvanced} className={cn(CAPTION_11, "inline-flex min-h-6 shrink-0 items-center text-txt-dim transition-colors hover:text-txt focus-ring")}>
           {showAdvanced ? t("basic") : t("advanced")}
         </button>
 

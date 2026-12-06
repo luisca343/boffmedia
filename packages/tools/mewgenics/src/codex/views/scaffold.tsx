@@ -3,7 +3,8 @@
 import * as React from "react"
 import { lockScrollport } from "../../scrollport"
 import { useToolT, MEWGENICS_NS } from "../../i18n"
-import { cn, DataList, Icon, type DataListProps } from "@boffmedia/ui"
+import { cn, DataList, Icon, Modal, type DataListProps } from "@boffmedia/ui"
+import { MEW_FOCUS } from "../../mew-kit"
 import { MewText, MewTile } from "../../MewAtoms"
 import { MEW, mewTileFrame, type MewRec } from "../../mew-util"
 import { mewArtSrc, mewUiSrc, mewFurnitureArt, mewTokenSrc, mewClassBg } from "../../mew-art"
@@ -92,7 +93,6 @@ export function MewHero({ cat, rec, badges, title, sub, tip, backdrop, media }: 
   const [showLightbox, setShowLightbox] = React.useState(false)
   const [artError, setArtError] = React.useState(false)
   const [copiedId, setCopiedId] = React.useState(false)
-  const closeButtonRef = React.useRef<HTMLButtonElement>(null)
   const triggerRef = React.useRef<HTMLButtonElement>(null)
   const t = useToolT(MEWGENICS_NS)
 
@@ -148,31 +148,18 @@ export function MewHero({ cat, rec, badges, title, sub, tip, backdrop, media }: 
     }).catch(() => { /* clipboard access can be unavailable in the launcher */ })
   }, [rec.id])
 
-  const handleEscape = React.useCallback((e: KeyboardEvent) => {
-    if (e.key === "Escape" && showLightbox) {
-      setShowLightbox(false)
-      triggerRef.current?.focus()
-    }
-  }, [showLightbox])
-
+  // Modal owns Escape, the focus trap and returning focus to the trigger; this
+  // only keeps the scrollport lock the launcher needs (see lockScrollport).
   React.useEffect(() => {
-    if (showLightbox) {
-      // Locks whichever element is actually scrolling rather than the body.
-      // On the web those are the same thing; in the launcher the tool sits in
-      // the host's own scrollport, so freezing the body froze nothing and the
-      // grid carried on moving behind the open lightbox.
-      // Anchored on the trigger, which sits in the page content — the close
-      // button is inside the overlay, and an overlay is exactly the thing that
-      // must not be mistaken for the scroller.
-      const unlock = lockScrollport(triggerRef.current)
-      closeButtonRef.current?.focus()
-      window.addEventListener("keydown", handleEscape)
-      return () => {
-        window.removeEventListener("keydown", handleEscape)
-        unlock()
-      }
-    }
-  }, [showLightbox, handleEscape])
+    if (!showLightbox) return
+    // Locks whichever element is actually scrolling rather than the body.
+    // On the web those are the same thing; in the launcher the tool sits in
+    // the host's own scrollport, so freezing the body froze nothing and the
+    // grid carried on moving behind the open lightbox.
+    // Anchored on the trigger, which sits in the page content: the lightbox is
+    // exactly the thing that must not be mistaken for the scroller.
+    return lockScrollport(triggerRef.current)
+  }, [showLightbox])
 
   return (
     <>
@@ -201,7 +188,7 @@ export function MewHero({ cat, rec, badges, title, sub, tip, backdrop, media }: 
               ref={triggerRef}
               type="button"
               onClick={() => setShowLightbox(true)}
-              className="cursor-pointer border-0 bg-transparent p-0 hover:opacity-80 transition-opacity focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mwp-red)] focus-visible:ring-offset-0 [border-radius:var(--wob-a)]"
+              className={cn("cursor-pointer border-0 bg-transparent p-0 hover:opacity-80 transition-opacity [border-radius:var(--wob-a)]", MEW_FOCUS)}
               aria-label={t("common.openLightbox")}
             >
               <MewTile cat={cat} rec={rec} size={112} frame={heroFrame} art={artSrc} />
@@ -246,57 +233,16 @@ export function MewHero({ cat, rec, badges, title, sub, tip, backdrop, media }: 
         ) : null}
       </header>
 
-      {/* Lightbox with focus trap */}
-      {showLightbox && artSrc && (
-        <div
-          className="fixed inset-0 z-[999] flex items-center justify-center bg-[var(--mwp-scrim)] p-4 backdrop-blur-sm [animation:mew-fade-rise_200ms_ease-out] [animation-play-state:var(--motion-safe,running)]"
-          onClick={() => setShowLightbox(false)}
-          role="dialog"
-          aria-modal="true"
-          aria-label={rec.name}
-          onKeyDown={(e) => {
-            if (e.key === "Tab") {
-              const focusableElements = [closeButtonRef.current].filter(Boolean)
-              if (focusableElements.length === 0) return
-              const firstElement = focusableElements[0]
-              const lastElement = focusableElements[focusableElements.length - 1]
-              if (e.shiftKey && document.activeElement === firstElement) {
-                e.preventDefault()
-                ;(lastElement as HTMLButtonElement).focus()
-              } else if (!e.shiftKey && document.activeElement === lastElement) {
-                e.preventDefault()
-                ;(firstElement as HTMLButtonElement).focus()
-              }
-            }
-          }}
-        >
-          <div
-            className="flex flex-col items-center gap-3 relative"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <img
-              src={artSrc}
-              alt={rec.name}
-              className="max-h-[70vh] max-w-[70vw] [image-rendering:pixelated] block object-contain"
-              onError={() => setArtError(true)}
-            />
-            <div className="text-center">
-              <div className="text-[clamp(1rem,2vw,1.75rem)] font-bold text-white [font-family:var(--mwf-disp)] [text-wrap:balance]">
-                {rec.name}
-              </div>
-            </div>
-            <button
-              ref={closeButtonRef}
-              type="button"
-              onClick={() => setShowLightbox(false)}
-              className="absolute top-2 right-2 grid h-8 w-8 place-items-center border-[1.5px] border-solid border-white/50 bg-white/10 text-white rounded-full hover:bg-white/20 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-0"
-              aria-label={t("common.closeLightbox")}
-            >
-              <Icon name="x" size={16} />
-            </button>
-          </div>
+      <Modal open={showLightbox && !!artSrc} onClose={() => setShowLightbox(false)} title={rec.name} size="lg" className="mew-skin mew-lightbox">
+        <div className="flex flex-col items-center gap-3">
+          <img
+            src={artSrc ?? undefined}
+            alt={rec.name}
+            className="max-h-[70vh] max-w-full [image-rendering:pixelated] block object-contain"
+            onError={() => setArtError(true)}
+          />
         </div>
-      )}
+      </Modal>
     </>
   )
 }

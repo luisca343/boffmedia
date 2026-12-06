@@ -47,10 +47,10 @@ export function Navbar() {
   const comunidadSections = React.useMemo(() => buildComunidadSections(t, view), [t, view])
 
   return (
-    <nav className="sticky top-0 z-50 flex h-[var(--nav-h)] items-center gap-4 border-b border-line bg-base px-5 transition-[background,border-color] duration-[260ms] min-[640px]:px-10 min-[1120px]:gap-7">
+    <nav className="sticky top-0 z-nav flex h-[var(--nav-h)] items-center gap-4 border-b border-line bg-base px-5 transition-[background,border-color] duration-med min-[640px]:px-10 min-[1120px]:gap-7">
       <Link
         href="/"
-        className="mr-0 flex shrink-0 min-[900px]:mr-2 items-center gap-[0.6875rem] font-display text-22 font-extrabold italic uppercase leading-none text-txt no-underline min-[1120px]:mr-[0.875rem]"
+        className="mr-0 flex shrink-0 min-[900px]:mr-2 items-center gap-[0.6875rem] font-display text-22 font-extrabold italic uppercase leading-none text-txt no-underline focus-ring min-[1120px]:mr-[0.875rem]"
       >
         <Image src={staticAsset(ASSET.boffmedia.brand, 'boff-logo.webp')} alt="" width={27} height={27} className="h-[1.6875rem] w-[1.6875rem] object-contain" />
         <span>Boff<b className="text-accent">media</b></span>
@@ -65,7 +65,8 @@ export function Navbar() {
                 key={n.route}
                 label={tNav(n.labelKey)}
                 href={n.route}
-                active={on}
+                current={on}
+                exact={pathname === n.route}
                 layout={n.menu === "tools" ? "rail" : "columns"}
                 sections={n.menu === "tools" ? toolsSections : comunidadSections}
               />
@@ -77,7 +78,7 @@ export function Navbar() {
               href={n.route}
               aria-current={on ? (pathname === n.route ? "page" : "true") : undefined}
               className={cn(
-                "flex items-center gap-1.5 border-y-[3px] border-transparent font-display text-16 font-bold uppercase leading-none tracking-caps no-underline transition-colors duration-[140ms]",
+                "flex items-center gap-1.5 border-y-[3px] border-transparent font-display text-16 font-bold uppercase leading-none tracking-caps no-underline transition-colors duration-fast focus-ring",
                 on ? "border-b-accent text-txt" : "text-txt-muted hover:text-txt",
               )}
             >
@@ -94,7 +95,7 @@ export function Navbar() {
           <NotifBell />
           <ChangelogLink />
         </div>
-        <IconButton name={theme === "dark" ? "sun" : "moon"} label={tNav("theme")} onClick={toggle} />
+        <IconButton name={theme === "dark" ? "sun" : "moon"} aria-label={tNav("theme")} onClick={toggle} />
         <div className="hidden h-10 items-center gap-2 min-[1120px]:inline-flex">
           <AccountNav />
         </div>

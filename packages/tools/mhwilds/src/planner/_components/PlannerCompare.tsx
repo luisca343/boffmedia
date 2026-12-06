@@ -3,7 +3,7 @@
 import * as React from "react"
 import { useToolT } from "../../i18n"
 import { cn } from "@boffmedia/ui/cn"
-import { Button, Chip, Empty } from "@boffmedia/ui"
+import { Button, Chip, Empty, CAPTION } from "@boffmedia/ui"
 import { BuildDataWithIds, Skill } from "../../types"
 import { MhAttributeIcon, MhLabel, MhTag } from "../../ui/mh-kit"
 import { normalizeAttributeKey } from "../../ui/mh-helpers"
@@ -111,20 +111,20 @@ export function PlannerCompare({
           <div className="mt-1 font-mono text-12 leading-snug text-txt-muted">{t("build_planner.compare.lead")}</div>
         </div>
         <span className="flex-1" />
-        <Button size="sm" variant="ghost" icon="back" onClick={onBack}>
+        <Button voice="quiet" size="sm" variant="ghost" icon="back" onClick={onBack}>
           {t("build_planner.compare.back")}
         </Button>
       </div>
 
       {saved.length === 0 ? (
-        <Empty size="panel" icon="bookmark" title={t("build_planner.compare.emptyTitle")} lead={t("build_planner.compare.emptyLead")} />
+        <Empty size="panel" icon="bookmark" title={t("build_planner.compare.emptyTitle")} description={t("build_planner.compare.emptyLead")} />
       ) : (
         <>
           <div>
             <MhLabel>{t("build_planner.compare.pick", { count: sel.length })}</MhLabel>
             <div className="flex flex-wrap gap-1.5">
               {saved.map((s) => (
-                <Chip key={s.key} on={sel.includes(s.key)} onClick={() => toggle(s.key)}>
+                <Chip key={s.key} selected={sel.includes(s.key)} onClick={() => toggle(s.key)}>
                   {s.name}
                 </Chip>
               ))}
@@ -147,7 +147,7 @@ export function PlannerCompare({
                 const bestVal = row.key ? best(row.key, row.low) : null
                 return (
                   <React.Fragment key={row.label}>
-                    <div className="flex items-center bg-panel px-3 py-2.5 font-mono text-10 leading-none font-bold uppercase tracking-caps-wide text-txt-dim">
+                    <div className={cn(CAPTION, "flex items-center bg-panel px-3 py-2.5 text-txt-dim")}>
                       {row.label}
                     </div>
                     {cols.map((c) => {
@@ -158,7 +158,7 @@ export function PlannerCompare({
                           key={c.key}
                           className={cn(
                             "bg-panel px-3 py-2.5 font-display text-15 leading-none font-bold tabular-nums",
-                            isBest ? "text-[var(--mh-bright)]" : "text-txt",
+                            isBest ? "text-[var(--mh-bright)] [[data-theme=light]_&]:text-[var(--mh-ink)]" : "text-txt",
                           )}
                         >
                           {row.get(c.m)}
@@ -169,7 +169,7 @@ export function PlannerCompare({
                 )
               })}
 
-              <div className="flex items-center bg-panel px-3 py-2.5 font-mono text-10 leading-none font-bold uppercase tracking-caps-wide text-txt-dim">
+              <div className={cn(CAPTION, "flex items-center bg-panel px-3 py-2.5 text-txt-dim")}>
                 {t("build_planner.compare.topSkills")}
               </div>
               {cols.map((c) => (

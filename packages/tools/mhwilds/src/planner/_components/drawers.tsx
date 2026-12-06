@@ -2,7 +2,7 @@
 
 import React, { useEffect, useMemo, useState } from "react"
 import { useToolT } from "../../i18n"
-import { Button, Empty, Icon, Select, Spinner } from "@boffmedia/ui"
+import { Button, Empty, Icon, LoadingState, Select } from "@boffmedia/ui"
 import { ArmorPiece, BuildDataWithIds, Charm, Decoration, EquipmentType, Weapon } from "../../types"
 import {
   MhDrawer, MhItem, MhRarity, MhTag, MhSlotPips, MhTypeChip, MhSearch, MhLabel,
@@ -66,14 +66,14 @@ export function EquipDrawer({
         <>
           <div className="flex gap-2 items-center">
             <MhSearch value={q} onChange={setQ} placeholder={t("build_planner.search")} />
-            {current && <Button size="sm" variant="ghost" icon="x" onClick={onRemove}>{t("build_planner.remove")}</Button>}
+            {current && <Button voice="quiet" size="sm" variant="ghost" icon="x" onClick={onRemove}>{t("build_planner.remove")}</Button>}
           </div>
           <div className="flex gap-2 items-center flex-wrap">
-            <Select ariaLabel={t("rarity")} value={rar} onChange={setRar} options={rarOptions} className="min-w-[8.125rem]" />
+            <Select label={t("rarity")} labelPosition="inside" value={rar} onChange={setRar} options={rarOptions} />
             {isWeaponSlot(slot) && (
               <div className="flex gap-1.5 flex-wrap">
-                <MhTypeChip label={t("build_planner.all")} on={type === "all"} onClick={() => setType("all")} />
-                {typesPresent.map((k) => <MhTypeChip key={k} label={t(`weapons.${k}`)} on={type === k} onClick={() => setType(k)} />)}
+                <MhTypeChip label={t("build_planner.all")} selected={type === "all"} onClick={() => setType("all")} />
+                {typesPresent.map((k) => <MhTypeChip key={k} label={t(`weapons.${k}`)} selected={type === k} onClick={() => setType(k)} />)}
               </div>
             )}
           </div>
@@ -81,9 +81,9 @@ export function EquipDrawer({
       }
     >
       {isLoading ? (
-        <div className="h-[18.75rem] grid place-items-center"><Spinner /></div>
+        <LoadingState size="panel" title={t("states.loading")} />
       ) : list.length === 0 ? (
-        <Empty size="panel" icon="search" title={t("build_planner.no_results")} lead={t("build_planner.no_equipment_found")} />
+        <Empty size="panel" icon="search" title={t("build_planner.no_results")} description={t("build_planner.no_equipment_found")} />
       ) : (
         <div className="flex flex-col gap-[0.4375rem]">
           {list.map((item) => {
@@ -98,7 +98,7 @@ export function EquipDrawer({
               : slot === "charm" ? getCharmImagePath(item.rarity) : (mhwildsArmorAsset(item as ArmorPiece) || getArmorImagePath(slot))
             const description = slot === "charm" ? String((item as Charm).description || "") : ""
             return (
-              <MhItem key={item.id} active={active} onPick={() => onPick(item)}>
+              <MhItem key={item.id} selected={active} onPick={() => onPick(item)}>
                 <span className="inline-flex items-center gap-2 flex-none">
                   <MhRarity rarity={item.rarity} />
                   {imageSrc ? (
@@ -172,19 +172,19 @@ export function DecoDrawer({
       tools={
         <div className="flex gap-2 items-center">
           <MhSearch value={q} onChange={setQ} placeholder={t("build_planner.search")} />
-          {current && <Button size="sm" variant="ghost" icon="x" onClick={() => onPick(null)}>{t("build_planner.remove")}</Button>}
+          {current && <Button voice="quiet" size="sm" variant="ghost" icon="x" onClick={() => onPick(null)}>{t("build_planner.remove")}</Button>}
         </div>
       }
     >
       {list.length === 0 ? (
-        <Empty size="panel" icon="search" title={t("build_planner.no_decorations_found")} lead={t("build_planner.no_decorations_found")} />
+        <Empty size="panel" icon="search" title={t("build_planner.no_decorations_found")} description={t("build_planner.no_decorations_found")} />
       ) : (
         <div className="flex flex-col gap-[0.4375rem]">
           {list.map((d) => {
             const active = current?.id === d.id
             const skills = d.skills.map((s) => `${s.skill.name} +${s.level}`)
             return (
-              <MhItem key={d.id} active={active} onPick={() => onPick(d)}>
+              <MhItem key={d.id} selected={active} onPick={() => onPick(d)}>
                 <span className="w-9 h-9 grid place-items-center flex-none border border-[var(--mh-line)] bg-panel">
                   <img
                     src={getDecorationImagePath(d.slot, d.icon?.color, d.icon?.colorId)}
@@ -233,24 +233,24 @@ export function SavedDrawer({
       tools={<MhSearch value={q} onChange={setQ} placeholder={t("build_planner.search_builds")} />}
     >
       {filtered.length === 0 ? (
-        <Empty size="panel" icon="bookmark" title={t("build_planner.no_saved_builds")} lead={t("build_planner.saved_builds_description")}>
+        <Empty size="panel" icon="bookmark" title={t("build_planner.no_saved_builds")} description={t("build_planner.saved_builds_description")}>
           <Button size="sm" variant="pri" icon="download" onClick={onSaveCurrent}>{t("build_planner.save_current")}</Button>
         </Empty>
       ) : (
         <div className="flex flex-col gap-1.5">
           {filtered.map((b) => (
             <div key={b.key} className="grid grid-cols-[1fr_auto] items-center gap-2 py-[0.5625rem] px-[0.6875rem] bg-base-2 border border-line">
-              <button type="button" onClick={() => load(b.key)} className="min-w-0 text-left font-body text-13 leading-tight font-semibold truncate cursor-pointer bg-transparent border-0 p-0" title={b.name}>{b.name}</button>
+              <button type="button" onClick={() => load(b.key)} className="min-w-0 text-left font-body text-13 leading-tight font-semibold truncate cursor-pointer bg-transparent border-0 p-0 focus-ring" title={b.name}>{b.name}</button>
               <span className="flex gap-1 items-center flex-none">
                 {confirm === b.key ? (
                   <>
-                    <Button size="sm" variant="danger" onClick={() => del(b.key)}>{t("build_planner.confirm")}</Button>
-                    <Button size="sm" variant="ghost" onClick={() => setConfirm(null)}>{t("build_planner.cancel")}</Button>
+                    <Button voice="quiet" size="sm" variant="danger" onClick={() => del(b.key)}>{t("build_planner.confirm")}</Button>
+                    <Button voice="quiet" size="sm" variant="ghost" onClick={() => setConfirm(null)}>{t("build_planner.cancel")}</Button>
                   </>
                 ) : (
                   <>
-                    <button type="button" onClick={() => setConfirm(b.key)} aria-label={t("build_planner.remove")} className="text-txt-dim hover:text-bad grid place-items-center p-1"><Icon name="trash" size={15} /></button>
-                    <Button size="sm" icon="download" onClick={() => load(b.key)}>{t("build_planner.load")}</Button>
+                    <button type="button" onClick={() => setConfirm(b.key)} aria-label={t("build_planner.remove")} className="text-txt-dim hover:text-bad grid size-control-sm place-items-center focus-ring"><Icon name="trash" size={15} /></button>
+                    <Button voice="quiet" size="sm" icon="download" onClick={() => load(b.key)}>{t("build_planner.load")}</Button>
                   </>
                 )}
               </span>
@@ -282,9 +282,9 @@ export function IoDrawer({
     <MhDrawer iconName="download" title={t("build_planner.import_export")} sub={t("build_planner.import_export_sub")} onClose={onClose}>
       <MhLabel>{t("build_planner.export")}</MhLabel>
       <div className="flex gap-2 mb-4">
-        <Button size="sm" icon="link" onClick={onShare}>{t("build_planner.share_link")}</Button>
-        <Button size="sm" icon="download" onClick={onExport}>{t("build_planner.export_json")}</Button>
-        <Button size="sm" icon="copy" onClick={() => { try { navigator.clipboard.writeText(JSON.stringify(build, null, 2)) } catch { /* ignore */ } }}>{t("build_planner.copy_json")}</Button>
+        <Button voice="quiet" size="sm" icon="link" onClick={onShare}>{t("build_planner.share_link")}</Button>
+        <Button voice="quiet" size="sm" icon="download" onClick={onExport}>{t("build_planner.export_json")}</Button>
+        <Button voice="quiet" size="sm" icon="copy" onClick={() => { try { navigator.clipboard.writeText(JSON.stringify(build, null, 2)) } catch { /* ignore */ } }}>{t("build_planner.copy_json")}</Button>
       </div>
       <div className="h-px bg-line my-4" />
       <MhLabel>{t("build_planner.import_build")}</MhLabel>
@@ -296,7 +296,7 @@ export function IoDrawer({
       />
       {err && <div className="text-bad font-mono text-12 leading-tight mt-2">{t("build_planner.error_invalid_file_format")}</div>}
       {parsed && <div className="text-ok font-mono text-12 leading-tight mt-2">✓ «{parsed.name}»</div>}
-      <div className="mt-3.5"><Button size="sm" variant="pri" icon="check" onClick={doImport} disabled={!parsed}>{t("build_planner.import_build")}</Button></div>
+      <div className="mt-3.5"><Button voice="quiet" size="sm" variant="pri" icon="check" onClick={doImport} disabled={!parsed}>{t("build_planner.import_build")}</Button></div>
     </MhDrawer>
   )
 }

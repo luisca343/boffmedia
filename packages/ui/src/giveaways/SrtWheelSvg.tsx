@@ -1,7 +1,7 @@
 "use client"
 
 import * as React from "react"
-import { cn } from "@boffmedia/ui"
+import { cn } from "../cn"
 import { SRT_COLORS } from "./draw-util"
 import type { SrtWheelSegment } from "./draw-stage"
 

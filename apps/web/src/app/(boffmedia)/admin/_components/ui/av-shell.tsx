@@ -3,7 +3,7 @@
 import * as React from "react"
 import { useTranslations } from "next-intl"
 import { cn } from "@/lib/utils"
-import { Icon, type IconName, Spinner } from "@boffmedia/ui"
+import { CAPTION, Icon, type IconName, Spinner, type Tone } from "@boffmedia/ui"
 import { AvPill } from "./av-kit"
 
 export interface AvNavItem {
@@ -49,10 +49,10 @@ const ENV: AdminEnv = ENVS.includes(raw as AdminEnv)
 
 /* Tone tracks blast radius, not novelty: prod is the one where a mistake is
  * permanent, so it is the one that stays coloured. */
-const ENV_TONE: Record<AdminEnv, "rose" | "amber" | "muted"> = {
-  production: "rose",
-  staging: "amber",
-  development: "muted",
+const ENV_TONE: Record<AdminEnv, Tone> = {
+  production: "bad",
+  staging: "warn",
+  development: "neutral",
 }
 
 export function AvShell({ nav, section, onNavigate, children, loading, fluid }: AvShellProps) {
@@ -70,7 +70,7 @@ export function AvShell({ nav, section, onNavigate, children, loading, fluid }: 
             mark here would out-shout the one thing in the rail that means
             something. The border-b is load-bearing: it is the scroll edge for
             the internally-scrolling rail. */}
-        <div className="sticky top-0 z-[2] flex items-center justify-between gap-3 pt-[1.125rem] pb-[1.25rem] px-5 border-b border-solid border-line bg-base-2">
+        <div className="sticky top-0 z-section flex items-center justify-between gap-3 pt-[1.125rem] pb-[1.25rem] px-5 border-b border-solid border-line bg-base-2">
           <span className="font-display text-20 font-extrabold italic leading-none uppercase tracking-text text-txt-dim">
             {t("brand")}
           </span>
@@ -80,7 +80,7 @@ export function AvShell({ nav, section, onNavigate, children, loading, fluid }: 
         <nav className="pt-[0.875rem]">
           {nav.map((group) => (
             <div key={group.label} className="pt-[0.875rem] px-3 first:pt-0">
-              <span className="block px-2 pb-2 font-mono text-9 font-semibold leading-none uppercase tracking-spread text-txt-dim">
+              <span className={cn(CAPTION, "block px-2 pb-2 tracking-spread text-txt-dim")}>
                 {group.label}
               </span>
               {group.items.map(({ id, label, icon, badge }) => {
@@ -88,10 +88,12 @@ export function AvShell({ nav, section, onNavigate, children, loading, fluid }: 
                 return (
                   <button
                     key={id}
+                    type="button"
+                    aria-current={on ? "page" : undefined}
                     onClick={() => onNavigate(id)}
                     className={cn(
-                      "flex items-center gap-[0.6875rem] w-full py-[0.5625rem] px-2.5 mb-px text-left font-body text-14 font-semibold leading-none",
-                      "border-l-[3px] border-solid transition-[color,background,border-color] duration-[140ms]",
+                      "focus-inset flex items-center gap-[0.6875rem] w-full py-[0.5625rem] px-2.5 mb-px text-left font-body text-14 font-semibold leading-none",
+                      "border-l-[3px] border-solid transition-[color,background,border-color] duration-fast",
                       on
                         ? "text-txt bg-panel border-l-accent"
                         : "text-txt-muted border-l-transparent hover:text-txt hover:bg-panel",
@@ -99,7 +101,7 @@ export function AvShell({ nav, section, onNavigate, children, loading, fluid }: 
                   >
                     <Icon name={icon} size={17} className={cn("shrink-0", on ? "text-accent" : "text-txt-dim")} />
                     <span className="flex-1 min-w-0 truncate">{label}</span>
-                    {badge && <span className="font-mono text-9 font-bold text-accent">{badge}</span>}
+                    {badge && <span className={cn(CAPTION, "text-accent")}>{badge}</span>}
                   </button>
                 )
               })}
@@ -115,11 +117,11 @@ export function AvShell({ nav, section, onNavigate, children, loading, fluid }: 
             headers are the only thing that disambiguates "Config" (manga) from
             "Releases" (app), so the strip carries them too rather than dumping
             13 unlabelled chips into one scroller. */}
-        <div className="md:hidden flex items-center gap-1 overflow-x-auto py-2.5 px-4 border-b border-solid border-line bg-base-2 sticky top-[var(--nav-h)] z-[4] [scrollbar-width:none]">
+        <div className="md:hidden flex items-center gap-1 overflow-x-auto py-2.5 px-4 border-b border-solid border-line bg-base-2 sticky top-[var(--nav-h)] z-sticky [scrollbar-width:none]">
           {nav.map((group, gi) => (
             <React.Fragment key={group.label}>
               {gi > 0 && <span aria-hidden className="self-stretch w-px mx-1.5 bg-line shrink-0" />}
-              <span className="font-mono text-9 font-semibold leading-none uppercase tracking-spread text-txt-dim whitespace-nowrap shrink-0 pr-0.5">
+              <span className={cn(CAPTION, "tracking-spread text-txt-dim whitespace-nowrap shrink-0 pr-0.5")}>
                 {group.label}
               </span>
               {group.items.map(({ id, label, icon }) => {
@@ -127,9 +129,11 @@ export function AvShell({ nav, section, onNavigate, children, loading, fluid }: 
                 return (
                   <button
                     key={id}
+                    type="button"
+                    aria-current={on ? "page" : undefined}
                     onClick={() => onNavigate(id)}
                     className={cn(
-                      "inline-flex items-center gap-1.5 py-2 px-3 whitespace-nowrap font-mono text-12 font-semibold leading-none uppercase tracking-display border border-solid shrink-0",
+                      "focus-edge inline-flex items-center gap-1.5 py-2 px-3 whitespace-nowrap font-mono text-12 font-semibold leading-none uppercase tracking-display border border-solid shrink-0",
                       on ? "text-accent border-accent-line bg-accent-soft" : "text-txt-muted border-line",
                     )}
                   >

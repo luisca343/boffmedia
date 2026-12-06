@@ -47,18 +47,18 @@ export function AuthProviderBtn({
       data-btn
       aria-disabled={muted || undefined}
       className={cn(
-        "cut-frame [--cut:7px] [--cut-w:1px]",
+        "cut-frame cut-frame-tag chamfer-8 [--cut-w:1px]",
         "relative inline-flex items-center justify-center gap-2.5 select-none",
-        "px-[1.1875rem] py-[0.8125rem]",
+        "h-control-md px-[1.1875rem]",
         "font-display font-bold not-italic text-14/none tracking-display",
-        "transition-[color,transform,filter] duration-[140ms] active:translate-y-px motion-reduce:active:translate-y-0",
-        "before:transition-[background] before:duration-[140ms] after:transition-[background] after:duration-[140ms]",
+        "transition-[color,transform,filter] duration-fast ease-std active:translate-y-px motion-reduce:active:translate-y-0",
+        "before:transition-[background] before:duration-fast before:ease-std after:transition-[background] after:duration-fast after:ease-std",
         "focus-cut",
         brand
           ? "text-[color:var(--pvink)] [--cut-line:var(--pv)] [--cut-fill:var(--pv)] hover:brightness-110 [--focus-line:var(--pvink)]"
           : "text-txt [--cut-line:var(--line-2)] [--cut-fill:var(--panel)] hover:[--cut-line:color-mix(in_srgb,var(--panel-2)_60%,var(--line-2))] hover:[--cut-fill:color-mix(in_srgb,var(--panel-2)_12%,var(--panel))]",
         block && "w-full",
-        muted && "opacity-50",
+        muted && "opacity-disabled",
         soon && "cursor-not-allowed active:translate-y-0",
         disabled && "pointer-events-none",
         className,

@@ -504,7 +504,7 @@ export function PackDetail() {
   if (!selected) {
     return (
       <div className="px-8 py-7">
-        <Empty icon="cube" title={t("noPackTitle")} lead={t("noPackLead")}>
+        <Empty icon="cube" title={t("noPackTitle")} description={t("noPackLead")}>
           <Button size="sm" icon="back" onClick={() => go("packs")}>
             {t("backButton")}
           </Button>

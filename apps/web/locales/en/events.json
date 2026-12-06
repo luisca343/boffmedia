@@ -52,9 +52,12 @@
       "leaderEmpty": "No ranking yet.",
       "colRank": "#",
       "colPlayer": "Player",
+      "colGame": "Game",
       "colPoints": "Points",
       "colMedals": "Medals",
       "colAchievements": "Achievements",
+      "playerLineMeta": "{medals, plural, one {# medal} other {# medals}} · {achievements, plural, one {# achievement} other {# achievements}}",
+      "ptsShort": "pts",
       "participants": "Participants",
       "participate": "Take part",
       "participating": "Taking part",
@@ -203,7 +206,9 @@
       "notFound": "Game not found",
       "notFoundLead": "This game doesn't exist or has been removed.",
       "tournaments": "Tournaments",
-      "eventsError": "Couldn't load this game's events"
+      "eventsError": "Couldn't load this game's events",
+      "loadError": "Couldn't load the game",
+      "tournamentsError": "Couldn't load the tournaments"
     }
   },
   "community": {

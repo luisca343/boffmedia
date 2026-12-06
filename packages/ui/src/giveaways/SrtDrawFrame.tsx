@@ -1,7 +1,7 @@
 "use client"
 
 import * as React from "react"
-import { cn } from "@boffmedia/ui"
+import { cn } from "../cn"
 
 export interface SrtDrawFrameProps {
   /** Wraps the stage body in the same broadcast panel every mode uses. */
@@ -30,7 +30,7 @@ export function SrtDrawFrame({ children, landed, variant = "panel", className, b
   return (
     <div
       className={cn(
-        "cut-corner cut-corner-edge [--cut-lg:14px] border border-line bg-panel transition-all duration-500",
+        "cut-corner cut-corner-edge corner-16 border border-line bg-panel transition-all duration-500",
         className,
       )}
       style={{

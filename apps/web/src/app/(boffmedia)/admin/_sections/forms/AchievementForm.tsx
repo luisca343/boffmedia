@@ -2,7 +2,7 @@ import { useForm, Controller } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import * as z from "zod"
 import { useTranslations } from "next-intl"
-import { Button, Field, Input, Select } from "@boffmedia/ui"
+import { Button, Field, Input, Select, Textarea } from "@boffmedia/ui"
 import { useGetEvents } from "@/hooks/events/useGetEvents"
 import { CreateEventAchievementDto as CreateAchievementDto } from "@boffmedia/shared"
 
@@ -56,11 +56,7 @@ export function AchievementForm({ defaultValues, isSubmitting, onSubmit, onCance
       </Field>
 
       <Field label={t("achievement.descLabel")} hint={t("achievement.descHint")} error={errors.description?.message}>
-        <textarea
-          placeholder={t("achievement.descPlaceholder")}
-          className="w-full font-body text-15 leading-[1.4] text-txt bg-base [[data-theme=light]_&]:bg-panel border border-solid border-line-2 py-[0.6875rem] px-[0.875rem] cut-tag cut-tag-edge focus:[--cut-line:var(--accent)] [--cut-line:var(--line-2)] min-h-[5.625rem] resize-y outline-none focus:border-accent placeholder:text-txt-dim"
-          {...register("description")}
-        />
+        <Textarea placeholder={t("achievement.descPlaceholder")} {...register("description")} />
       </Field>
 
       <Controller

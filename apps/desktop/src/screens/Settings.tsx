@@ -589,7 +589,7 @@ export function Settings() {
             {/* §9 — the global default. Each pack can still inherit this, override
               it, or size itself; the per-pack control lives in su ficha. */}
             <Toggle
-              on={settings.memoryAuto}
+              checked={settings.memoryAuto}
               onChange={(memoryAuto) => patchSettings({ memoryAuto })}
               label={t("performance.autoToggle")}
             />
@@ -748,18 +748,18 @@ export function Settings() {
             <Divider className="my-4" />
             <div className="flex flex-col gap-3">
               <Toggle
-                on={settings.closeOnLaunch}
+                checked={settings.closeOnLaunch}
                 onChange={(closeOnLaunch) => patchSettings({ closeOnLaunch })}
                 label={t("install.closeOnLaunch")}
               />
               <Toggle
-                on={settings.keepLogs}
+                checked={settings.keepLogs}
                 onChange={(keepLogs) => patchSettings({ keepLogs })}
                 label={t("install.keepLogs")}
               />
               <div className="flex flex-col gap-1">
                 <Toggle
-                  on={settings.backupBeforeUpdate}
+                  checked={settings.backupBeforeUpdate}
                   onChange={(backupBeforeUpdate) =>
                     patchSettings({ backupBeforeUpdate })
                   }
@@ -837,7 +837,7 @@ export function Settings() {
                             <>
                               <IconButton
                                 name="folder"
-                                label={t("emulators.change")}
+                                aria-label={t("emulators.change")}
                                 size="sm"
                                 onClick={() =>
                                   void handleEmulatorLocate("mgba")
@@ -845,7 +845,7 @@ export function Settings() {
                               />
                               <IconButton
                                 name="x"
-                                label={t("emulators.clear")}
+                                aria-label={t("emulators.clear")}
                                 size="sm"
                                 onClick={() => void handleEmulatorClear("mgba")}
                               />
@@ -901,7 +901,7 @@ export function Settings() {
                             <>
                               <IconButton
                                 name="folder"
-                                label={t("emulators.change")}
+                                aria-label={t("emulators.change")}
                                 size="sm"
                                 onClick={() =>
                                   void handleEmulatorLocate("melonds")
@@ -909,7 +909,7 @@ export function Settings() {
                               />
                               <IconButton
                                 name="x"
-                                label={t("emulators.clear")}
+                                aria-label={t("emulators.clear")}
                                 size="sm"
                                 onClick={() =>
                                   void handleEmulatorClear("melonds")
@@ -952,7 +952,7 @@ export function Settings() {
                     </span>
                     <IconButton
                       name="x"
-                      label={t("emulators.removeFolder")}
+                      aria-label={t("emulators.removeFolder")}
                       size="sm"
                       className="shrink-0"
                       onClick={() => void handleRemoveRomFolder(folder)}
@@ -1191,7 +1191,7 @@ export function Settings() {
                     name="x"
                     size="sm"
                     variant="ghost"
-                    label={t("account.unlinkMinecraft")}
+                    aria-label={t("account.unlinkMinecraft")}
                     title={t("account.unlinkMinecraft")}
                     disabled={switchingAccount || sessionBusy}
                     onClick={() => void removeAccount(entry.uuid)}
@@ -1272,7 +1272,7 @@ export function Settings() {
                     </div>
                     <IconButton
                       name="trash"
-                      label={t("storage.delete")}
+                      aria-label={t("storage.delete")}
                       size="sm"
                       onClick={() => setPendingDelete(pack)}
                     />
@@ -1422,7 +1422,7 @@ export function Settings() {
             one switch would read as more important than the update check. */}
           <Panel title={t("crashReports.title")}>
             <Toggle
-              on={settings.crashReports === true}
+              checked={settings.crashReports === true}
               onChange={(crashReports) => patchSettings({ crashReports })}
               label={t("crashReports.toggle")}
             />
@@ -1435,7 +1435,7 @@ export function Settings() {
 
           <Panel title={t("telemetry.title")}>
             <Toggle
-              on={settings.telemetry === true}
+              checked={settings.telemetry === true}
               onChange={(telemetry) => patchSettings({ telemetry })}
               label={t("telemetry.toggle")}
             />

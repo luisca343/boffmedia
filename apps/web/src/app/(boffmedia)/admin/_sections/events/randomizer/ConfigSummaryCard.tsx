@@ -2,19 +2,14 @@
 
 import { useEffect, useState } from "react"
 import { useTranslations } from "next-intl"
-import { Icon } from "@boffmedia/ui"
-import { AvPanel, AvPill } from "../../../_components/ui/av-kit"
+import { Badge, CAPTION, Icon } from "@boffmedia/ui"
+import { AvPanel } from "../../../_components/ui/av-kit"
+import { RANDOMIZER_STATUS, statusBadge } from "@/components/boffmedia/ui/events/status-map"
+import { cn } from "@/lib/utils"
 import { RandomizerService } from "@/services/api/boffmedia/randomizerService"
 import { EventConfigForm } from "./EventConfigForm"
 import { LifecycleActions } from "./LifecycleActions"
 import type { RandomizerConfig, RandomizerRom } from "@/services/api/boffmedia/randomizer.types"
-
-const STATUS_TONE: Record<RandomizerConfig["status"], "amber" | "green" | "default" | "accent"> = {
-  draft: "amber",
-  open: "green",
-  closed: "default",
-  published: "accent",
-}
 
 const STATUS_KEY: Record<RandomizerConfig["status"], string> = {
   draft: "statusDraft",
@@ -63,7 +58,7 @@ export function ConfigSummaryCard({ config, onChanged }: ConfigSummaryCardProps)
       <AvPanel
         title={t("summary.title")}
         icon="dice"
-        aside={<AvPill tone={STATUS_TONE[config.status]}>{t(STATUS_KEY[config.status])}</AvPill>}
+        aside={<Badge {...statusBadge(RANDOMIZER_STATUS[config.status])}>{t(STATUS_KEY[config.status])}</Badge>}
       >
         <div className="space-y-4">
           {config.launcherResolvable === true && (
@@ -82,7 +77,7 @@ export function ConfigSummaryCard({ config, onChanged }: ConfigSummaryCardProps)
           <dl className="grid gap-x-6 gap-y-3 [grid-template-columns:repeat(auto-fill,minmax(12.5rem,1fr))]">
             {facts.map((fact) => (
               <div key={fact.label} className="min-w-0">
-                <dt className="font-mono text-10 font-semibold uppercase tracking-caps text-txt-dim">
+                <dt className={cn(CAPTION, "text-txt-dim")}>
                   {fact.label}
                 </dt>
                 <dd

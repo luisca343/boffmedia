@@ -13,6 +13,7 @@ import {
 } from "@boffmedia/tools-pokemon"
 import { DEMO_CARDS, DEMO_ODDS } from "./tcgpocket-demo"
 
+const NOOP = () => {}
 const TYPES: [string, string][] = [
   ["grass", "Planta"], ["fire", "Fuego"], ["water", "Agua"], ["lightning", "Rayo"], ["psychic", "Psíquico"],
   ["fighting", "Lucha"], ["darkness", "Oscuridad"], ["metal", "Metal"], ["dragon", "Dragón"], ["colorless", "Incoloro"],
@@ -27,9 +28,13 @@ export function TcgPocketChapter() {
         kicker="TCG Pocket"
         title="Cara de carta y rejilla"
         lead={<><code>TcgCardFace</code> dibuja la carta por completo: banda de tipo, PS, ventana ilustrada, pips de energía y marcas de rareza. Estados: poseída, faltante (desaturada), <code>ex</code> y editable (±). El pip de energía (<code>TcgTypePip</code>) y las marcas de rareza (<code>TcgRarityMarks</code>) son sus átomos.</>}
+        states={[
+          { state: "interactive", children: <TcgCardFace card={DEMO_CARDS[0]} count={1} onOpen={NOOP} /> },
+          { state: "empty", label: "Faltante", children: <TcgCardFace card={DEMO_CARDS[0]} count={0} onOpen={NOOP} /> },
+        ]}
       >
         <Sample title="Estados de la carta" code="<TcgCardFace card count editable dim />">
-          <div className="grid grid-cols-[repeat(4,8.125rem)] gap-[0.875rem]">
+          <div className="grid w-full max-w-[34rem] grid-cols-2 gap-[0.875rem] sm:grid-cols-4">
             <TcgCardFace card={DEMO_CARDS[0]} count={2} />
             <TcgCardFace card={DEMO_CARDS[1]} count={1} />
             <TcgCardFace card={DEMO_CARDS[2]} count={0} dim />
@@ -60,6 +65,7 @@ export function TcgPocketChapter() {
         kicker="TCG Pocket"
         title="Progreso, anillo y estadísticas"
         lead={<><code>TcgSetProgress</code> es la barra de completado por expansión; <code>TcgRing</code> el anillo del panel; <code>TcgStatTile</code> la baldosa de métrica con acento lateral.</>}
+        states={{ none: "solo-lectura" }}
       >
         <Sample title="Progreso por expansión" code="<TcgSetProgress have total />" col>
           <div className="grid w-full max-w-[32.5rem] gap-[0.875rem]">
@@ -68,14 +74,14 @@ export function TcgPocketChapter() {
             <TcgSetProgress label="Luz Triunfal" sub="A2b" have={12} total={96} />
           </div>
         </Sample>
-        <Sample title="Anillo y baldosas" code="<TcgRing pct> · <TcgStatTile>">
+        <Sample title="Anillo y baldosas" code="<TcgRing pct> · <TcgStatTile sub>" note="La baldosa lleva un StatChip: sub es la segunda línea descriptiva, siempre atenuada; el color de tono queda para la cifra.">
           <TcgRing pct={62} size={120}>
             <b className="font-display text-22 not-italic">62%</b>
             <small className="font-mono text-10 text-txt-dim">Colección</small>
           </TcgRing>
           <div className="grid min-w-[16.25rem] flex-1 grid-cols-2 gap-3">
             <TcgStatTile icon="cards" label="Poseídas" value={128} sub="de 320" />
-            <TcgStatTile icon="trophy" label="Coronas" value={3} hue="var(--accent)" />
+            <TcgStatTile icon="trophy" label="Coronas" value={3} tone="accent" sub="de 14 posibles" />
           </div>
         </Sample>
       </Section>
@@ -85,12 +91,15 @@ export function TcgPocketChapter() {
         kicker="TCG Pocket"
         title="Sobre y tabla de probabilidades"
         lead={<><code>TcgPackTile</code> muestra únicamente la imagen del sobre (booster); <code>TcgOddsTable</code> muestra la probabilidad de carta nueva por hueco — la fila destacada es el mejor sobre para la colección actual.</>}
+        states={[
+          { state: "interactive", children: <TcgPackTile setId="A1" packId="boo_A1-charizard" name="Charizard" onOpen={NOOP} /> },
+        ]}
       >
         <Sample title="Sobres" code="<TcgPackTile setId name packId />">
-          <div className="grid grid-cols-[repeat(3,8.125rem)] gap-4">
+          <div className="grid w-full max-w-[26.25rem] grid-cols-2 gap-4 sm:grid-cols-3">
             <TcgPackTile setId="A1" packId="boo_A1-charizard" name="Charizard" onOpen={() => {}} />
             <TcgPackTile setId="A1a" packId="boo_A1a-mew" name="Mew" onOpen={() => {}} />
-            <TcgPackTile setId="A2" packId="boo_A2-dialga" name="Dialga" onOpen={() => {}} />
+            <TcgPackTile setId="A1" packId="boo_A1-pikachu" name="Pikachu" onOpen={() => {}} />
           </div>
         </Sample>
         <Sample title="Tabla de probabilidades" code="<TcgOddsTable rows />" col>

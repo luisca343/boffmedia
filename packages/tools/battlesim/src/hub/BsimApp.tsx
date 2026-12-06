@@ -15,7 +15,7 @@ function readTab(raw: string | undefined): BsimView {
 /**
  * THE SUB-TAB STRIP IS GONE FROM THIS BAR.
  *
- * Lobby · Equipos · Repeticiones used to be a `DkSeg` here, reachable only once
+ * Lobby · Equipos · Repeticiones used to be a `Seg` here, reachable only once
  * you were already on the hub. They are now the three PINNED tabs on
  * `BsimTabBar`, above every screen in the tool — which is the whole point: you
  * can reach your teams from inside a battle. The address did not change (the

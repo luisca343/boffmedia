@@ -11,6 +11,7 @@ import { zodResolver } from "@hookform/resolvers/zod"
 import { useTranslations } from "next-intl"
 import {
   Button,
+  CAPTION,
   Icon,
   Input,
   Modal,
@@ -21,6 +22,7 @@ import {
   toast,
 } from "@boffmedia/ui"
 import { RandomizerSettings } from "@boffmedia/pack-schema"
+import { cn } from "@/lib/utils"
 import { RandomizerService } from "@/services/api/boffmedia/randomizerService"
 import type { RandomizerPreset } from "@/services/api/boffmedia/randomizer.types"
 import defaultSettings from "./default-settings"
@@ -326,7 +328,7 @@ function EditorShell() {
           above this section, so the toolbar + tab bar pin below them as one
           sticky unit. */}
       <div className="[--rz-chrome-top:calc(var(--nav-h)_+_49px)] md:[--rz-chrome-top:calc(var(--nav-h)_+_55px)]">
-        <div className="sticky top-[var(--rz-chrome-top)] z-40 mb-[1.125rem]">
+        <div className="sticky top-[var(--rz-chrome-top)] z-sticky mb-[1.125rem]">
           <Toolbar
             selectedGame={selectedGame}
             onGame={setSelectedGame}
@@ -368,7 +370,7 @@ function EditorShell() {
             {t("chrome.settingsChanged", { count: totalChanged(values) })}
           </span>
           <label className="grid gap-1.5">
-            <span className="font-mono text-10 uppercase tracking-caps text-txt-muted">
+            <span className={cn(CAPTION, "text-txt-muted")}>
               {t("chrome.presetNameLabel")}
             </span>
             <Input
@@ -378,7 +380,7 @@ function EditorShell() {
             />
           </label>
           <label className="grid gap-1.5">
-            <span className="font-mono text-10 uppercase tracking-caps text-txt-muted">
+            <span className={cn(CAPTION, "text-txt-muted")}>
               {t("chrome.presetDescLabel")}
             </span>
             <Input
@@ -388,7 +390,7 @@ function EditorShell() {
             />
           </label>
           <label className="grid gap-1.5">
-            <span className="font-mono text-10 uppercase tracking-caps text-txt-muted">
+            <span className={cn(CAPTION, "text-txt-muted")}>
               {t("chrome.gameScope")}
             </span>
             <Select

@@ -2,7 +2,7 @@
 
 import Image from "next/image"
 import { useTranslations } from "next-intl"
-import { Badge, Button, OptionalChooser } from "@boffmedia/ui"
+import { Badge, Button, OptionalChooser, SectionHeader } from "@boffmedia/ui"
 import type { PublicPack } from "@/services/api/boffmedia/publicPacksService"
 
 // A pack's shareable page: what it is, what it runs on, what it lets you
@@ -81,9 +81,7 @@ export function PublicPackView({ pack }: { pack: PublicPack }) {
 
       {pack.description && (
         <section className="flex flex-col gap-2">
-          <h2 className="font-display text-16 font-bold uppercase tracking-display">
-            {t("about")}
-          </h2>
+          <SectionHeader level="panel" as="h2" title={t("about")} />
           <p className="whitespace-pre-wrap text-14 leading-[1.6] text-txt-muted">
             {pack.description}
           </p>
@@ -92,9 +90,7 @@ export function PublicPackView({ pack }: { pack: PublicPack }) {
 
       {pack.version?.changelog && (
         <section className="flex flex-col gap-2">
-          <h2 className="font-display text-16 font-bold uppercase tracking-display">
-            {t("changelog")}
-          </h2>
+          <SectionHeader level="panel" as="h2" title={t("changelog")} />
           <p className="whitespace-pre-wrap text-14 leading-[1.6] text-txt-muted">
             {pack.version.changelog}
           </p>
@@ -104,9 +100,7 @@ export function PublicPackView({ pack }: { pack: PublicPack }) {
       {pack.optionalGroups.length > 0 && (
         <section className="flex flex-col gap-3">
           <div className="flex flex-col gap-1">
-            <h2 className="font-display text-16 font-bold uppercase tracking-display">
-              {t("optionalTitle")}
-            </h2>
+            <SectionHeader level="panel" as="h2" title={t("optionalTitle")} />
             <p className="max-w-[60ch] text-13 leading-[1.5] text-txt-muted">
               {t("optionalLead")}
             </p>
@@ -120,9 +114,7 @@ export function PublicPackView({ pack }: { pack: PublicPack }) {
 
       {pack.gallery.length > 0 && (
         <section className="flex flex-col gap-3">
-          <h2 className="font-display text-16 font-bold uppercase tracking-display">
-            {t("gallery")}
-          </h2>
+          <SectionHeader level="panel" as="h2" title={t("gallery")} />
           <div className="grid gap-3 [grid-template-columns:repeat(auto-fit,minmax(16.25rem,1fr))]">
             {pack.gallery.map((image) => (
               <Image

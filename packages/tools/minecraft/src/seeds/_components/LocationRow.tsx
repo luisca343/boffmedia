@@ -14,7 +14,8 @@
  * edits.
  */
 
-import { Icon } from "@boffmedia/ui";
+import { CAPTION, Icon } from "@boffmedia/ui";
+import { cn } from "@boffmedia/ui/cn";
 
 import type { Translate } from "@boffmedia/ui/i18n";
 import type { UiLocation } from "../_spec/model";
@@ -37,20 +38,20 @@ export function LocationRow({ location, result, onOpen, t }: LocationRowProps) {
     ? "border-line-2"
     : result.pass
       ? "border-l-ok border-line-2"
-      : "border-l-danger border-line-2";
+      : "border-l-bad border-line-2";
 
   return (
     <button
       type="button"
       onClick={onOpen}
-      className={`grid w-full gap-1.5 border border-l-[3px] bg-base p-2.5 text-left transition-colors hover:border-line hover:bg-panel ${tone}`}
+      className={`grid w-full gap-1.5 border border-l-[3px] bg-base p-2.5 text-left transition-colors duration-fast ease-std hover:border-line hover:bg-panel focus-edge ${tone}`}
     >
       <div className="flex items-center gap-2">
         <span className="min-w-0 flex-1 truncate font-mono text-12 text-txt">
           {location.name || t("spec.field.locationName")}
         </span>
         {!location.hard ? (
-          <span className="shrink-0 border border-line-2 px-1.5 py-0.5 font-mono text-9 uppercase tracking-wide text-txt-dim">
+          <span className={cn(CAPTION, "shrink-0 border border-line-2 px-1.5 py-0.5 text-txt-dim")}>
             {t("spec.field.soft")}
           </span>
         ) : null}
@@ -58,7 +59,7 @@ export function LocationRow({ location, result, onOpen, t }: LocationRowProps) {
       </div>
 
       <div className="flex items-center gap-2 font-mono text-10 text-txt-dim">
-        <span className={result && !result.pass ? "text-danger" : undefined}>
+        <span className={result && !result.pass ? "text-bad" : undefined}>
           {result
             ? t("spec.step.conditionsMet", { passed, total })
             : t("spec.step.conditionsCount", { total })}

@@ -3,6 +3,7 @@ import * as React from "react";
 import { cn } from "../cn";
 import { Badge } from "../primitives/badge";
 import { Button } from "../primitives/button";
+import { CAPTION_11 } from "../primitives/caption";
 import { Checkbox } from "../primitives/checkbox";
 import { Empty } from "../primitives/empty";
 import { Field } from "../primitives/field";
@@ -214,7 +215,7 @@ export function OptionalGroupsEditor({
         <Empty size="panel"
           icon="layers"
           title={t("optionalEditor.emptyTitle")}
-          lead={t("optionalEditor.emptyDesc")}
+          description={t("optionalEditor.emptyDesc")}
         />
         <Button
           variant="pri"
@@ -346,7 +347,7 @@ function GroupEditor({
         <IconButton
           name="trash"
           variant="ghost"
-          label={t("optionalEditor.removeGroup")}
+          aria-label={t("optionalEditor.removeGroup")}
           onClick={onRemove}
         />
       </div>
@@ -361,7 +362,7 @@ function GroupEditor({
       {defaultError && (
         <p
           role="alert"
-          className="font-mono text-11 uppercase tracking-display text-bad"
+          className={cn(CAPTION_11, "text-bad")}
         >
           {defaultError}
         </p>
@@ -572,7 +573,7 @@ function FeatureEditor({
         <IconButton
           name="trash"
           variant="ghost"
-          label={t("optionalEditor.removeFeature")}
+          aria-label={t("optionalEditor.removeFeature")}
           onClick={onRemove}
         />
       </div>
@@ -612,7 +613,7 @@ function FeatureEditor({
       {activationError && (
         <p
           role="alert"
-          className="font-mono text-11 uppercase tracking-display text-bad"
+          className={cn(CAPTION_11, "text-bad")}
         >
           {activationError}
         </p>
@@ -706,7 +707,7 @@ function FeatureEditor({
                   key={file.path}
                   className={cn(
                     "flex items-center gap-2 px-2 py-1",
-                    takenByOther && "opacity-50",
+                    takenByOther && "opacity-disabled",
                   )}
                 >
                   <Checkbox

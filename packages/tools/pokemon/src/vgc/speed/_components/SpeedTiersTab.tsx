@@ -3,8 +3,8 @@
 import { Fragment, useEffect, useMemo, useState } from "react";
 import { useVgcT } from "../../i18n";
 import { cn } from "@boffmedia/ui/cn";
-import { Icon, Button, ToolSearch } from "@boffmedia/ui"
-import { DkTable, DkSprite, DkType, DkEmpty, DkSkelList, useShowMore } from "@boffmedia/ui/datakit";
+import { Badge, Button, CAPTION, CAPTION_11, ErrorState, Empty, Icon, Seg, SkeletonStack, ToolSearch } from "@boffmedia/ui"
+import { DkTable, DkSprite, DkType, useShowMore } from "@boffmedia/ui/datakit";
 import { spriteUrl, handleSpriteError } from "../../tracker-core/types";
 import { SpeedTierEntry } from "../../service";
 import {
@@ -83,36 +83,24 @@ function ReferencePanel({
       title={t("reference.title")}
       aside={
         hasRef ? (
-          <button
-            type="button"
-            onClick={() => onChange(DEFAULT_REF)}
-            className="inline-flex items-center gap-1 font-mono text-10 font-semibold uppercase tracking-display text-txt-dim transition-colors hover:text-bad"
-          >
-            <Icon name="x" size={12} />
+          <Button size="sm" voice="quiet" variant="ghost" icon="x" onClick={() => onChange(DEFAULT_REF)} className="hover:text-bad">
             {t("reference.clearRef")}
-          </button>
+          </Button>
         ) : undefined
       }
       bodyClassName="grid gap-[0.875rem]"
     >
-      <div className="grid grid-cols-2 gap-1 border border-solid border-line bg-base p-1">
-        {[
-          { v: false, label: t("reference.pokemonMode") },
-          { v: true, label: t("reference.customMode") },
-        ].map((m) => (
-          <button
-            key={String(m.v)}
-            type="button"
-            onClick={() => onChange({ ...refState, useCustom: m.v })}
-            className={cn(
-              "px-3 py-[0.375rem] font-mono text-10 font-semibold uppercase leading-none tracking-display transition-[color,background]",
-              refState.useCustom === m.v ? "bg-accent text-accent-ink" : "text-txt-muted hover:text-txt",
-            )}
-          >
-            {m.label}
-          </button>
-        ))}
-      </div>
+      <Seg
+        size="sm"
+        value={refState.useCustom ? "custom" : "pokemon"}
+        onChange={(v) => onChange({ ...refState, useCustom: v === "custom" })}
+        aria-label={t("reference.title")}
+        className="w-full [&>button]:flex-1 [&>button]:justify-center"
+        options={[
+          { value: "pokemon", label: t("reference.pokemonMode") },
+          { value: "custom", label: t("reference.customMode") },
+        ]}
+      />
 
       {refState.useCustom ? (
         <SpdInput
@@ -136,22 +124,15 @@ function ReferencePanel({
 
       {!refState.useCustom && refState.entry && (
         <div className="grid gap-[0.375rem]">
-          <span className="font-mono text-9 uppercase leading-none tracking-caps-wide text-txt-dim">{t("reference.evLabel")}</span>
-          <div className="grid grid-cols-4 gap-1">
-            {EV_PRESETS.map((p) => (
-              <button
-                key={p.key}
-                type="button"
-                onClick={() => onChange({ ...refState, preset: p.key })}
-                className={cn(
-                  "border border-solid py-[0.375rem] font-mono text-11 font-semibold transition-[color,background,border-color]",
-                  refState.preset === p.key ? "border-accent-line bg-accent-soft text-accent-bright" : "border-line-2 text-txt-muted hover:text-txt",
-                )}
-              >
-                {p.label}
-              </button>
-            ))}
-          </div>
+          <span className={cn(CAPTION, "text-txt-dim")}>{t("reference.evLabel")}</span>
+          <Seg
+            size="sm"
+            value={refState.preset}
+            onChange={(v) => onChange({ ...refState, preset: v as EVPreset })}
+            aria-label={t("reference.evLabel")}
+            className="w-full [&>button]:flex-1 [&>button]:justify-center"
+            options={EV_PRESETS.map((p) => ({ value: p.key, label: p.label }))}
+          />
         </div>
       )}
 
@@ -159,7 +140,7 @@ function ReferencePanel({
 
       {refEffective !== null ? (
         <div className="border border-solid border-accent-line bg-base px-4 pb-4 pt-3 text-center">
-          <div className="mb-1 font-mono text-9 uppercase leading-none tracking-caps-wide text-txt-dim">{t("reference.effectiveSpeed")}</div>
+          <div className={cn(CAPTION, "mb-1 text-txt-dim")}>{t("reference.effectiveSpeed")}</div>
           <div className="font-display text-44 font-extrabold italic leading-none tabular-nums text-accent-bright">{refEffective}</div>
           <div className="mt-2 flex flex-wrap items-center justify-center gap-1.5 font-mono text-11 text-txt-muted">
             {refState.entry && (
@@ -171,7 +152,7 @@ function ReferencePanel({
               </>
             )}
             {hasModifiers(refState.mods) && (
-              <span className="bg-accent-soft px-1.5 py-0.5 text-10 font-semibold text-accent-bright">mods</span>
+              <Badge tone="accent">{t("expanded.modsTag")}</Badge>
             )}
           </div>
         </div>
@@ -198,6 +179,7 @@ function num(value: number | null, opts?: { zone?: SpeedZone | null; refCol?: bo
 
 export function SpeedTiersTab({ speedTiers, loading, error, onSelectForMatchup }: Props) {
   const t = useVgcT("speedTiers");
+  const tSpeed = useVgcT("speed");
 
   const [refState, setRefState] = useState<RefState>(DEFAULT_REF);
   const [tableSearch, setTableSearch] = useState("");
@@ -308,7 +290,7 @@ export function SpeedTiersTab({ speedTiers, loading, error, onSelectForMatchup }
       <td colSpan={totalCols} className="!bg-base-2 !py-[0.4375rem]">
         <div className="flex items-center gap-3">
           <div className="h-px flex-1 bg-bad/30" />
-          <div className="flex items-center gap-2 whitespace-nowrap font-mono text-11 font-bold uppercase tracking-caps-wide text-accent-bright">
+          <div className={cn(CAPTION_11, "flex items-center gap-2 whitespace-nowrap font-bold text-accent-bright")}>
             <Icon name="bolt" size={13} />
             {t("zones.separator")}: {refEffective}
             {allFaster ? (
@@ -317,7 +299,7 @@ export function SpeedTiersTab({ speedTiers, loading, error, onSelectForMatchup }
               refState.entry && !refState.useCustom && (
                 <span className="font-normal normal-case tracking-normal text-txt-muted">
                   ({refState.entry.name} {EV_PRESETS.find((p) => p.key === refState.preset)?.label}
-                  {hasModifiers(refState.mods) ? " + mods" : ""})
+                  {hasModifiers(refState.mods) ? ` + ${t("expanded.modsTag")}` : ""})
                 </span>
               )
             )}
@@ -367,20 +349,20 @@ export function SpeedTiersTab({ speedTiers, loading, error, onSelectForMatchup }
             {t("legend.restricted")}
           </span>
           <span className="flex items-center gap-1.5">
-            <Icon name="sparkles" size={13} className="text-signal" />
+            <Icon name="sparkles" size={13} className="text-info" />
             {t("legend.mythical")}
           </span>
         </div>
 
         {/* Table */}
         {loading ? (
-          <DkSkelList rows={12} h={44} />
+          <SkeletonStack rows={12} h={44} />
         ) : error ? (
-          <DkEmpty icon="alert" title={t("error")} />
+          <ErrorState size="panel" title={t("error")} />
         ) : filteredSorted.length === 0 ? (
-          <DkEmpty icon="search" title={t("empty")} />
+          <Empty size="panel" icon="search" title={t("empty")} />
         ) : (
-          <DkTable minWidth="820px" columns={columns} sortKey={sortKey} sortDir={sortDir} onSort={handleSort} ariaLabel={t("title")}>
+          <DkTable minWidth="820px" columns={columns} sortKey={sortKey} sortDir={sortDir} onSort={handleSort} aria-label={t("title")}>
             <tbody>
               {visibleRows.map((pokemon, idx) => {
                 const speeds = computedMap.get(pokemon.name);
@@ -393,16 +375,13 @@ export function SpeedTiersTab({ speedTiers, loading, error, onSelectForMatchup }
                   : pokemon.isRestricted
                     ? "border-l-warn/50"
                     : pokemon.isMythical
-                      ? "border-l-signal/50"
+                      ? "border-l-info/50"
                       : "border-l-transparent";
 
                 return (
                   <Fragment key={pokemon.name}>
                     {showSeparator && refEffective !== null && separatorRow(`sep-${idx}`)}
-                    <tr
-                      className={cn("is-click border-l-[3px] border-solid", leftAccent)}
-                      onClick={() => setExpandedRow((prev) => (prev === pokemon.name ? null : pokemon.name))}
-                    >
+                    <tr className={cn("border-l-[3px] border-solid", leftAccent)}>
                       <td className="mono !text-txt-dim">{idx + 1}</td>
                       <td>
                         <div className="flex min-w-[10rem] items-center gap-2">
@@ -410,14 +389,15 @@ export function SpeedTiersTab({ speedTiers, loading, error, onSelectForMatchup }
                           <span className="flex items-center gap-1 truncate font-semibold">
                             <button
                               type="button"
-                              aria-expanded={expandedRow === pokemon.name}
-                              onClick={(e) => { e.stopPropagation(); setExpandedRow((prev) => (prev === pokemon.name ? null : pokemon.name)) }}
-                              className="focus-ring cursor-pointer truncate border-0 bg-transparent p-0 text-left font-[inherit] text-inherit"
+                              aria-expanded={isExpanded}
+                              aria-label={isExpanded ? tSpeed("a11y.collapseRow", { name: pokemon.name }) : tSpeed("a11y.expandRow", { name: pokemon.name })}
+                              onClick={() => setExpandedRow((prev) => (prev === pokemon.name ? null : pokemon.name))}
+                              className="focus-ring min-h-6 cursor-pointer truncate border-0 bg-transparent p-0 text-left font-[inherit] text-inherit"
                             >
                               {pokemon.name}
                             </button>
                             {isRef && (
-                              <span className="flex-none bg-accent-soft px-1 py-0.5 font-mono text-8 font-bold uppercase tracking-caps text-accent-bright">YOU</span>
+                              <Badge tone="accent" className="flex-none">{t("expanded.you")}</Badge>
                             )}
                             {pokemon.isRestricted && (
                               <span title={t("badge.restrictedTitle")}>
@@ -426,7 +406,7 @@ export function SpeedTiersTab({ speedTiers, loading, error, onSelectForMatchup }
                             )}
                             {pokemon.isMythical && (
                               <span title={t("badge.mythicalTitle")}>
-                                <Icon name="sparkles" size={12} className="flex-none text-signal" />
+                                <Icon name="sparkles" size={12} className="flex-none text-info" />
                               </span>
                             )}
                           </span>
@@ -447,7 +427,7 @@ export function SpeedTiersTab({ speedTiers, loading, error, onSelectForMatchup }
                       {num(speeds?.scarf ?? null)}
                       {num(speeds?.scarfPlus ?? null)}
                       <td className="!text-center">
-                        <Icon name="chevron" size={14} className={cn("text-txt-dim transition-transform", isExpanded ? "rotate-180 text-accent-bright" : "")} />
+                        <Icon name="chevron" size={14} aria-hidden="true" className={cn("text-txt-dim transition-transform duration-fast ease-std", isExpanded ? "rotate-180 text-accent-bright" : "")} />
                       </td>
                     </tr>
                     {isExpanded && (
@@ -501,7 +481,7 @@ function ExpandedRow({
       <td colSpan={colSpan} className="!bg-base-2 !px-4 !py-3">
         <div className="flex flex-wrap items-center gap-4">
           <div className="grid gap-1">
-            <span className="font-mono text-9 uppercase leading-none tracking-caps-wide text-txt-dim">{t("expanded.breakdown")}</span>
+            <span className={cn(CAPTION, "text-txt-dim")}>{t("expanded.breakdown")}</span>
             <div className="flex flex-wrap gap-1.5">
               {items.map((it) => {
                 if (it.value === null) return null;
@@ -514,17 +494,17 @@ function ExpandedRow({
                       zone ? ZONE_CHIP[zone] : "border-line bg-panel text-txt",
                     )}
                   >
-                    <span className="text-9 text-txt-dim">{it.label}</span>
+                    <span className="text-10 text-txt-dim">{it.label}</span>
                     <span className="font-bold">{it.value}</span>
-                    {zone && <span className="text-9">{ZONE_MARK[zone]}</span>}
+                    {zone && <span className="text-10">{ZONE_MARK[zone]}</span>}
                   </div>
                 );
               })}
             </div>
-            {refEffective !== null && <div className="mt-1 font-mono text-9 text-txt-dim">{t("expanded.vsRef", { speed: refEffective })}</div>}
-            {refEffective === null && <div className="mt-0.5 font-mono text-9 text-txt-dim">{t("expanded.noRef")}</div>}
+            {refEffective !== null && <div className="mt-1 font-mono text-10 text-txt-dim">{t("expanded.vsRef", { speed: refEffective })}</div>}
+            {refEffective === null && <div className="mt-0.5 font-mono text-10 text-txt-dim">{t("expanded.noRef")}</div>}
           </div>
-          <Button size="sm" icon="sword" className="ml-auto" onClick={() => onSelectForMatchup(pokemon)}>
+          <Button size="sm" voice="quiet" icon="sword" className="ml-auto" onClick={() => onSelectForMatchup(pokemon)}>
             {t("expanded.sendToMatchup")}
           </Button>
         </div>

@@ -21,7 +21,7 @@ export function SrtConfetti({ n = 54 }: SrtConfettiProps) {
   )
 
   return (
-    <div className="pointer-events-none absolute inset-0 z-[4] overflow-hidden motion-reduce:hidden" aria-hidden="true">
+    <div className="pointer-events-none absolute inset-0 z-local-4 overflow-hidden motion-reduce:hidden" aria-hidden="true">
       {pieces.map((p, i) => (
         <span
           key={i}

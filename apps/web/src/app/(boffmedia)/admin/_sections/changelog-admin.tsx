@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react"
 import { useTranslations } from "next-intl"
 import type { ChangelogAdminItemEntity, ChangelogTranslationInputDto, CreateChangelogDto, UpdateChangelogDto } from "@boffmedia/shared"
-import { Button, ChangelogFeed, Icon, Spinner } from "@boffmedia/ui"
+import { Button, CAPTION, ChangelogFeed, Field, Icon, Input, LoadingState, Seg, Select, Textarea, type Tone } from "@boffmedia/ui"
 import { cn } from "@/lib/utils"
 
 import {
@@ -111,10 +111,10 @@ function toInput(draft: Draft): CreateChangelogDto {
   }
 }
 
-function statusTone(status: string): "muted" | "amber" | "green" {
-  if (status === "published") return "green"
-  if (status === "unpublished") return "amber"
-  return "muted"
+function statusTone(status: string): Tone {
+  if (status === "published") return "ok"
+  if (status === "unpublished") return "warn"
+  return "neutral"
 }
 
 export function ChangelogAdmin() {
@@ -260,28 +260,25 @@ export function ChangelogAdmin() {
     <div className="space-y-6">
       <AvSectionHead
         title={t("title")}
-        desc={t("description")}
+        description={t("description")}
         actions={<Button type="button" onClick={createNew} icon="plus" variant="pri" size="sm">{t("newEntry")}</Button>}
       />
 
-      {error && <AvAlert tone="error">{error}</AvAlert>}
-      {notice && <AvAlert tone="success">{notice}</AvAlert>}
+      {error && <AvAlert tone="bad">{error}</AvAlert>}
+      {notice && <AvAlert tone="ok">{notice}</AvAlert>}
 
       <div className="grid gap-5 xl:grid-cols-[18rem_minmax(0,1fr)]">
         <AvPanel
           title={t("title")}
           icon="list"
-          aside={<AvPill tone="muted">{rows.length}</AvPill>}
+          aside={<AvPill tone="neutral">{rows.length}</AvPill>}
           bodyClassName="p-0"
         >
       <div className="max-h-[42rem] overflow-y-auto bg-base-2 p-2.5 bm-scroll">
             {loading && (
-              <div className="flex min-h-[12rem] items-center justify-center gap-2 text-sm text-txt-muted">
-                <Spinner size={18} className="text-accent" />
-                {t("loading")}
-              </div>
+              <LoadingState size="panel" title={t("loading")} />
             )}
-            {!loading && rows.length === 0 && <p className="p-4 text-sm text-txt-muted">{t("selectEntry")}</p>}
+            {!loading && rows.length === 0 && <p className="p-4 text-14 text-txt-muted">{t("selectEntry")}</p>}
             {rows.map((row) => {
               const spanish = row.translations.find((translation) => translation.locale === "es")
               const selectedRow = selectedId === row.id
@@ -290,9 +287,9 @@ export function ChangelogAdmin() {
                   key={row.id}
                   type="button"
                   onClick={() => choose(row)}
-                  aria-pressed={selectedRow}
+                  aria-current={selectedRow ? "true" : undefined}
                   className={cn(
-                    "group relative mb-2 flex min-h-[4.75rem] w-full items-center gap-3 overflow-hidden border border-solid p-3 text-left transition-[border-color,background,transform] last:mb-0",
+                    "group relative mb-2 flex min-h-[4.75rem] w-full items-center gap-3 overflow-hidden border border-solid p-3 text-left transition-[border-color,background,transform] last:mb-0 focus-inset",
                     selectedRow
                       ? "border-accent bg-accent-soft shadow-[inset_3px_0_0_var(--accent)]"
                       : "border-line bg-panel hover:-translate-y-px hover:border-accent-line hover:bg-panel-2",
@@ -309,9 +306,9 @@ export function ChangelogAdmin() {
                       <span className="min-w-0 flex-1 truncate font-display text-13 font-bold uppercase text-txt">{spanish?.title || `#${row.id}`}</span>
                       <AvPill tone={statusTone(row.status)}>{t(row.status === "published" ? "publishedStatus" : row.status === "unpublished" ? "unpublishedStatus" : "draft")}</AvPill>
                     </span>
-                    <span className="mt-1 block truncate font-mono text-9 uppercase tracking-display text-txt-dim">{t(row.product)} · {t(row.platform)}</span>
+                    <span className={cn(CAPTION, "mt-1 block truncate text-txt-dim")}>{t(row.product)} · {t(row.platform)}</span>
                   </span>
-                  <Icon name="arrow" size={14} className="shrink-0 text-txt-dim transition-transform duration-200 group-hover:translate-x-0.5 group-hover:text-accent" />
+                  <Icon name="arrow" size={14} className="shrink-0 text-txt-dim transition-transform duration-med group-hover:translate-x-0.5 group-hover:text-accent" />
                 </button>
               )
             })}
@@ -321,37 +318,42 @@ export function ChangelogAdmin() {
         <AvPanel className="min-w-0">
           <div className="mb-5 flex flex-wrap items-center justify-between gap-3 border-b border-line pb-4">
             <div>
-              <p className="font-mono text-10 font-bold uppercase tracking-caps-wide text-accent">{selected ? t("editEntry") : t("newEntry")}</p>
-              <h2 className="mt-1 font-display text-xl font-bold uppercase text-txt">{selected ? `#${selected.id}` : t("newEntry")}</h2>
+              <p className={cn(CAPTION, "text-accent")}>{selected ? t("editEntry") : t("newEntry")}</p>
+              <h2 className="mt-1 font-display text-20/7 font-bold uppercase text-txt">{selected ? `#${selected.id}` : t("newEntry")}</h2>
             </div>
             <div className="flex flex-wrap gap-2">
-              {selected?.status === "draft" && <button type="button" disabled={saving} onClick={() => void runAction("delete")} className="border border-bad px-3 py-2 font-mono text-xs font-bold uppercase text-bad disabled:opacity-50">{t("delete")}</button>}
-              {selected && selected.status === "published" && <button type="button" disabled={saving} onClick={() => void runAction("unpublish")} className="border border-line-2 px-3 py-2 font-mono text-xs font-bold uppercase text-txt disabled:opacity-50">{t("unpublish")}</button>}
-              {selected && selected.status !== "published" && <button type="button" disabled={saving} onClick={() => void runAction("publish")} className="border border-accent bg-accent px-3 py-2 font-mono text-xs font-bold uppercase text-accent-ink disabled:opacity-50">{t("publish")}</button>}
+              {selected?.status === "draft" && <Button type="button" size="sm" variant="danger" disabled={saving} onClick={() => void runAction("delete")}>{t("delete")}</Button>}
+              {selected && selected.status === "published" && <Button type="button" size="sm" disabled={saving} onClick={() => void runAction("unpublish")}>{t("unpublish")}</Button>}
+              {selected && selected.status !== "published" && <Button type="button" size="sm" variant="pri" disabled={saving} onClick={() => void runAction("publish")}>{t("publish")}</Button>}
             </div>
           </div>
 
           <div className="grid gap-4 sm:grid-cols-3">
-            <label className="space-y-1 text-sm font-semibold text-txt"><span>{t("product")}</span><select value={draft.product} onChange={(event) => setDraft((current) => ({ ...current, product: event.target.value as AdminChangelogProduct }))} className="w-full border border-line-2 bg-base px-3 py-2 text-sm text-txt">{PRODUCTS.map((value) => <option key={value} value={value}>{t(value)}</option>)}</select></label>
-            <label className="space-y-1 text-sm font-semibold text-txt"><span>{t("platform")}</span><select value={draft.platform} onChange={(event) => setDraft((current) => ({ ...current, platform: event.target.value as AdminChangelogPlatform }))} className="w-full border border-line-2 bg-base px-3 py-2 text-sm text-txt">{PLATFORMS.map((value) => <option key={value} value={value}>{t(value)}</option>)}</select></label>
-            <label className="space-y-1 text-sm font-semibold text-txt"><span>{t("version")}</span><input value={draft.version} onChange={(event) => setDraft((current) => ({ ...current, version: event.target.value }))} className="w-full border border-line-2 bg-base px-3 py-2 text-sm text-txt" maxLength={32} /></label>
+            <Select label={t("product")} value={draft.product} onChange={(value) => setDraft((current) => ({ ...current, product: value as AdminChangelogProduct }))} options={PRODUCTS.map((value) => ({ value, label: t(value) }))} />
+            <Select label={t("platform")} value={draft.platform} onChange={(value) => setDraft((current) => ({ ...current, platform: value as AdminChangelogPlatform }))} options={PLATFORMS.map((value) => ({ value, label: t(value) }))} />
+            <Field label={t("version")}><Input value={draft.version} onChange={(event) => setDraft((current) => ({ ...current, version: event.target.value }))} maxLength={32} /></Field>
           </div>
 
-          <div className="mt-7 flex items-center gap-2 border-b border-line">
-            <span className="mr-2 font-mono text-10 font-bold uppercase tracking-caps-wide text-txt-dim">{t("translations")}</span>
-            {LOCALES.map((value) => <button key={value} type="button" onClick={() => setLocale(value)} className={`border-b-2 px-3 py-2 font-mono text-xs font-bold uppercase ${locale === value ? "border-accent text-accent" : "border-transparent text-txt-muted"}`}>{value === "es" ? t("spanish") : t("english")}</button>)}
+          <div className="mt-7 flex items-center gap-2 border-b border-line pb-2">
+            <span className={cn(CAPTION, "mr-2 text-txt-dim")}>{t("translations")}</span>
+            <Seg
+              aria-label={t("translations")}
+              value={locale}
+              onChange={(value) => setLocale(value as Locale)}
+              options={LOCALES.map((value) => ({ value, label: value === "es" ? t("spanish") : t("english") }))}
+            />
           </div>
 
           <div className="mt-5 grid gap-5 lg:grid-cols-2">
             <div className="space-y-4">
-              <label className="block space-y-1 text-sm font-semibold text-txt"><span>{t("titleLabel")}</span><input value={draft.translations[locale].title} onChange={(event) => updateTranslation("title", event.target.value)} className="w-full border border-line-2 bg-base px-3 py-2 text-sm text-txt" maxLength={255} /></label>
-              <label className="block space-y-1 text-sm font-semibold text-txt"><span>{t("summaryLabel")}</span><input value={draft.translations[locale].summary} onChange={(event) => updateTranslation("summary", event.target.value)} className="w-full border border-line-2 bg-base px-3 py-2 text-sm text-txt" /></label>
-              <label className="block space-y-1 text-sm font-semibold text-txt"><span>{t("ctaLabel")}</span><input value={draft.translations[locale].ctaLabel} onChange={(event) => updateTranslation("ctaLabel", event.target.value)} className="w-full border border-line-2 bg-base px-3 py-2 text-sm text-txt" maxLength={255} /></label>
-              <label className="block space-y-1 text-sm font-semibold text-txt"><span>{t("bodyLabel")}</span><textarea value={draft.translations[locale].body} onChange={(event) => updateTranslation("body", event.target.value)} rows={15} className="w-full resize-y border border-line-2 bg-base px-3 py-2 font-mono text-sm leading-6 text-txt" /></label>
-              <label className="block space-y-1 text-sm font-semibold text-txt"><span>{t("translations")} - {t("status")}</span><select value={draft.translations[locale].status} onChange={(event) => updateTranslation("status", event.target.value)} className="w-full border border-line-2 bg-base px-3 py-2 text-sm text-txt">{TRANSLATION_STATUSES.map((value) => <option key={value} value={value}>{value === "reviewed" ? t("reviewed") : value === "translated" ? t("translated") : t("draft")}</option>)}</select></label>
+              <Field label={t("titleLabel")}><Input value={draft.translations[locale].title} onChange={(event) => updateTranslation("title", event.target.value)} maxLength={255} /></Field>
+              <Field label={t("summaryLabel")}><Input value={draft.translations[locale].summary} onChange={(event) => updateTranslation("summary", event.target.value)} /></Field>
+              <Field label={t("ctaLabel")}><Input value={draft.translations[locale].ctaLabel} onChange={(event) => updateTranslation("ctaLabel", event.target.value)} maxLength={255} /></Field>
+              <Field label={t("bodyLabel")}><Textarea value={draft.translations[locale].body} onChange={(event) => updateTranslation("body", event.target.value)} rows={15} className="font-mono text-14/6" /></Field>
+              <Select label={`${t("translations")} - ${t("status")}`} value={draft.translations[locale].status} onChange={(value) => updateTranslation("status", value)} options={TRANSLATION_STATUSES.map((value) => ({ value, label: value === "reviewed" ? t("reviewed") : value === "translated" ? t("translated") : t("draft") }))} />
             </div>
             <div className="min-w-0">
-              <p className="mb-3 font-mono text-10 font-bold uppercase tracking-caps-wide text-txt-dim">{t("preview")}</p>
+              <p className={cn(CAPTION, "mb-3 text-txt-dim")}>{t("preview")}</p>
               <ChangelogFeed
                 compact
                 items={[{
@@ -367,14 +369,21 @@ export function ChangelogAdmin() {
           </div>
 
           <div className="mt-7 border-t border-line pt-5">
-            <div className="mb-3 flex items-center justify-between gap-3"><h3 className="font-display text-sm font-bold uppercase text-txt">{t("ctas")}</h3><button type="button" onClick={addCta} className="border border-line-2 px-3 py-2 font-mono text-xs font-bold uppercase text-txt hover:border-accent hover:text-accent">{t("addCta")}</button></div>
+            <div className="mb-3 flex items-center justify-between gap-3"><h3 className="font-display text-14/5 font-bold uppercase text-txt">{t("ctas")}</h3><Button type="button" size="sm" onClick={addCta}>{t("addCta")}</Button></div>
             <div className="space-y-3">
-              {draft.ctas.map((cta, index) => <div key={`${index}-${cta.product}-${cta.platform}`} className="grid gap-2 border border-line bg-base-2 p-3 sm:grid-cols-[1fr_1fr_2fr_auto] sm:items-end"><label className="space-y-1 text-xs font-semibold text-txt"><span>{t("ctaProduct")}</span><select value={cta.product} onChange={(event) => updateCta(index, "product", event.target.value)} className="w-full border border-line-2 bg-base px-2 py-2 text-sm text-txt">{PRODUCTS.map((value) => <option key={value} value={value}>{t(value)}</option>)}</select></label><label className="space-y-1 text-xs font-semibold text-txt"><span>{t("ctaPlatform")}</span><select value={cta.platform} onChange={(event) => updateCta(index, "platform", event.target.value)} className="w-full border border-line-2 bg-base px-2 py-2 text-sm text-txt">{PLATFORMS.map((value) => <option key={value} value={value}>{t(value)}</option>)}</select></label><label className="space-y-1 text-xs font-semibold text-txt"><span>{t("ctaUrl")}</span><input value={cta.url} onChange={(event) => updateCta(index, "url", event.target.value)} className="w-full border border-line-2 bg-base px-2 py-2 text-sm text-txt" maxLength={512} /></label><button type="button" onClick={() => setDraft((current) => ({ ...current, ctas: current.ctas.filter((_, i) => i !== index) }))} className="border border-line-2 px-3 py-2 font-mono text-xs font-bold uppercase text-txt-muted hover:border-bad hover:text-bad">{t("removeCta")}</button></div>)}
-              {draft.ctas.length === 0 && <p className="text-sm text-txt-muted">{t("selectEntry")}</p>}
+              {draft.ctas.map((cta, index) => (
+                <div key={`${index}-${cta.product}-${cta.platform}`} className="grid gap-2 border border-line bg-base-2 p-3 sm:grid-cols-[1fr_1fr_2fr_auto] sm:items-end">
+                  <Select size="sm" label={t("ctaProduct")} value={cta.product} onChange={(value) => updateCta(index, "product", value)} options={PRODUCTS.map((value) => ({ value, label: t(value) }))} />
+                  <Select size="sm" label={t("ctaPlatform")} value={cta.platform} onChange={(value) => updateCta(index, "platform", value)} options={PLATFORMS.map((value) => ({ value, label: t(value) }))} />
+                  <Field label={t("ctaUrl")}><Input size="sm" value={cta.url} onChange={(event) => updateCta(index, "url", event.target.value)} maxLength={512} /></Field>
+                  <Button type="button" size="sm" variant="danger" onClick={() => setDraft((current) => ({ ...current, ctas: current.ctas.filter((_, i) => i !== index) }))}>{t("removeCta")}</Button>
+                </div>
+              ))}
+              {draft.ctas.length === 0 && <p className="text-14 text-txt-muted">{t("selectEntry")}</p>}
             </div>
           </div>
 
-          <div className="mt-7 flex justify-end border-t border-line pt-5"><button type="button" disabled={saving} onClick={() => void save()} className="border border-accent bg-accent px-5 py-3 font-mono text-xs font-bold uppercase tracking-caps text-accent-ink disabled:opacity-50">{saving ? t("saving") : selected ? t("save") : t("create")}</button></div>
+          <div className="mt-7 flex justify-end border-t border-line pt-5"><Button type="button" variant="pri" disabled={saving} onClick={() => void save()}>{saving ? t("saving") : selected ? t("save") : t("create")}</Button></div>
         </AvPanel>
       </div>
     </div>

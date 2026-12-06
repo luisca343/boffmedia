@@ -3,7 +3,7 @@
 import * as React from "react"
 import Link from "next/link"
 import { useLocale, useTranslations } from "next-intl"
-import { Button, Empty, ErrorState, Icon, Spinner } from "@boffmedia/ui"
+import { Button, CAPTION, Empty, ErrorState, Icon, LoadingState, cn } from "@boffmedia/ui"
 import { TnStatusChip } from "@/components/boffmedia/ui/tournaments"
 import { TourLive } from "@/components/boffmedia/ui/profile"
 import type { MyTournamentApi } from "@/services/api/boffmedia/tournamentsService"
@@ -51,7 +51,7 @@ function MtRow({ tn }: { tn: MyTournamentApi }) {
           <b className="truncate font-display text-15/[1.1] font-bold tracking-text">{tn.name}</b>
           {tn.isChampion && (
             <span
-              className="flex-none border border-solid px-1.5 py-[3px] font-mono text-9/none font-bold uppercase tracking-caps"
+              className={cn(CAPTION, "flex-none border border-solid px-1.5 py-[3px]")}
               style={{ color: `hsl(${hue} 65% 64%)`, borderColor: `hsl(${hue} 55% 46% / 0.4)` }}
             >
               {t("tournaments.champion")}
@@ -59,11 +59,11 @@ function MtRow({ tn }: { tn: MyTournamentApi }) {
           )}
         </div>
         <span className="inline-flex items-center gap-2 font-mono text-12/none font-medium text-txt-muted">
-          <TnStatusChip status={tn.status} registrationOpen={tn.registrationOpen} sm />
+          <TnStatusChip status={tn.status} registrationOpen={tn.registrationOpen} size="sm" />
           {sub}
         </span>
       </div>
-      <span className="grid h-[2.125rem] w-[2.125rem] flex-none place-items-center border border-solid border-line-2 bg-base text-txt-muted transition-colors group-hover:border-accent-line group-hover:text-accent-bright">
+      <span className="grid size-control-sm flex-none place-items-center border border-solid border-line-2 bg-base text-txt-muted transition-colors group-hover:border-accent-line group-hover:text-accent-bright">
         <Icon name="arrow" size={15} />
       </span>
     </Link>
@@ -76,16 +76,14 @@ export function ProfileTournamentsTab() {
 
   if (loading) {
     return (
-      <div className="grid place-items-center py-10">
-        <Spinner />
-      </div>
+      <LoadingState size="panel" />
     )
   }
   if (error && list.length === 0) {
     return <ErrorState size="panel" title={t("tours.loadError")} onRetry={refetch} />
   }
   if (list.length === 0) {
-    return <Empty size="panel" icon="trophy" title={t("tours.emptyTitle")} lead={t("tours.emptyBody")} />
+    return <Empty size="panel" icon="trophy" title={t("tours.emptyTitle")} description={t("tours.emptyBody")} />
   }
 
   const groups: [Bucket, string][] = [
@@ -114,7 +112,7 @@ export function ProfileTournamentsTab() {
           if (!rows.length) return null
           return (
             <div key={bucket}>
-              <div className="mb-[0.5625rem] flex items-center gap-2.5 font-mono text-10/none font-bold uppercase tracking-caps-wide text-txt-muted">
+              <div className={cn(CAPTION, "mb-[0.5625rem] flex items-center gap-2.5 text-txt-muted")}>
                 {label}
                 <span className="grid h-[1.125rem] min-w-[1.125rem] place-items-center border border-solid border-line bg-panel-2 px-[0.3125rem] text-10 text-txt-dim">
                   {rows.length}

@@ -12,8 +12,8 @@
  */
 
 import * as React from "react"
-import { cn, Icon, type IconName } from "@boffmedia/ui"
-import { DkApp, DkBody, DkEmpty, DkSkelList } from "@boffmedia/ui/datakit"
+import { Badge, CAPTION, CAPTION_11, cn, ErrorState, Icon, Panel, SkeletonStack, type IconName, type Tone } from "@boffmedia/ui"
+import { DkApp, DkBody } from "@boffmedia/ui/datakit"
 import { useToolT, BATTLESIM_NS } from "../i18n"
 
 /* ── Focus ───────────────────────────────────────────────────────────────── */
@@ -53,22 +53,6 @@ export const BSIM_FOCUS_CUT =
  */
 export const BSIM_FOCUS_INSET =
   "focus-inset [--focus-line:var(--accent)]"
-
-/**
- * The focus ring for a `DkSeg` tab strip, reached through its `className`.
- *
- * `DkSeg` paints no ring of its own, so its options fall back to the browser's
- * default outline — visible, but not the ring every other control in the tool
- * draws, and the tool's four tab strips sat next to those controls. The ring is
- * INSET (`-2px`) because the strip is a `cut-tag` box and an outward outline on
- * an option would be clipped by it.
- *
- * A child-scoped variant rather than a fix in `@boffmedia/ui`: `DkSeg` has
- * twenty call sites across three other tools and apps/web, and this pass owns
- * none of them. The primitive is the right place — see the report.
- */
-export const BSIM_SEG_FOCUS =
-  "[&>button]:outline-none [&>button]:focus-visible:outline-2 [&>button]:focus-visible:outline-accent [&>button]:focus-visible:outline-offset-[-3px]"
 
 /* ── Measures ────────────────────────────────────────────────────────────── */
 
@@ -110,7 +94,7 @@ export const BSIM_STATE = "mx-auto w-full max-w-[35rem]"
  * tracking scale the tool now keeps is: kickers 0.1em · chips 0.08em · data
  * micro-labels 0.06em · display titles 0.03–0.04em.
  */
-export const BSIM_KICKER = "font-mono text-10/none font-semibold uppercase tracking-caps text-txt-dim"
+export const BSIM_KICKER = cn(CAPTION, "text-txt-dim")
 
 export function BsimKicker({ children, className, id }: { children: React.ReactNode; className?: string; id?: string }) {
   return (
@@ -122,33 +106,14 @@ export function BsimKicker({ children, className, id }: { children: React.ReactN
 
 /* ── State chip ──────────────────────────────────────────────────────────── */
 
-export type BsimChipTone = "ok" | "warn" | "bad" | "signal" | "neutral" | "checking" | "accent"
-
-/**
- * `color-mix` rather than `/45`: the status tokens are already low-chroma in
- * the light theme, and a 45% alpha border over a light panel disappears. The
- * mix keeps the hairline against whichever surface is behind it.
- */
-const CHIP_TONE: Record<BsimChipTone, string> = {
-  ok: "border-[color-mix(in_srgb,var(--ok)_50%,transparent)] [--cut-line:color-mix(in_srgb,var(--ok)_50%,transparent)] bg-ok-soft text-ok",
-  warn: "border-[color-mix(in_srgb,var(--warn)_50%,transparent)] [--cut-line:color-mix(in_srgb,var(--warn)_50%,transparent)] bg-warn-soft text-warn",
-  bad: "border-[color-mix(in_srgb,var(--bad)_50%,transparent)] [--cut-line:color-mix(in_srgb,var(--bad)_50%,transparent)] bg-bad-soft text-bad",
-  signal: "border-[color-mix(in_srgb,var(--info)_50%,transparent)] [--cut-line:color-mix(in_srgb,var(--info)_50%,transparent)] bg-signal-soft text-signal",
-  accent: "border-accent-line [--cut-line:var(--accent-line)] bg-accent-soft text-accent",
-  neutral: "border-line-2 [--cut-line:var(--line-2)] bg-panel-2 text-txt-muted",
-  checking: "border-line [--cut-line:var(--line)] bg-panel text-txt-dim",
-}
-
-const CHIP_SIZE = {
-  xs: "h-6 gap-[0.3125rem] px-[0.4375rem] text-9/none",
-  sm: "h-7 gap-[0.375rem] px-[0.5625rem] text-10/none",
-  md: "h-8 gap-[0.375rem] px-[0.5625rem] text-10/none",
-} as const
+/** The tone words a status chip takes: the shared tone vocabulary. "Still checking" is `neutral` with `pulse`. */
+export type BsimChipTone = "ok" | "warn" | "bad" | "info" | "neutral" | "accent"
 
 export interface BsimChipProps {
   tone: BsimChipTone
-  size?: keyof typeof CHIP_SIZE
-  /** A leading icon. Omit for the default square dot. */
+  /** `xs` and `sm` share the 22px badge; `md` is the 28px one. */
+  size?: "xs" | "sm" | "md"
+  /** A leading icon. Omit for the default round dot. */
   icon?: IconName
   /** `false` drops the dot entirely (an icon already carries the meaning). */
   dot?: boolean
@@ -163,49 +128,42 @@ export interface BsimChipProps {
 /**
  * The one status pill in the tool: legality, availability, connection, source.
  *
- * Three near-identical implementations existed — the teambuilder's dot chip,
- * the lobby's icon chip and a verbatim copy of the lobby's inside the PvP
- * lobby — at two heights, two corner sizes and two border recipes. They sat one
- * screen apart, so the tool read as three products. This is the survivor;
- * `TbValidityChip` is now a thin alias over it.
+ * An adapter over `Badge` (the tint is the whole drawing, no stroke) that keeps
+ * the tool's own words and props. With `onClick` the badge sits inside a real
+ * button: a status that opens its details, not a pressed chip, so the status
+ * tint stays and the button carries the focus ring.
  *
  * The dot is never the only signal: every chip carries its own word, so the
  * tone is redundant colour rather than the meaning itself.
  */
 export function BsimChip({ tone, size = "sm", icon, dot = true, pulse, children, onClick, title, className }: BsimChipProps) {
-  const cls = cn(
-    "cut cut-edge-slant [--cut:4px] inline-flex flex-none items-center whitespace-nowrap border border-solid font-mono font-bold uppercase tracking-caps transition-[background,border-color,color] duration-[140ms]",
-    CHIP_SIZE[size],
-    CHIP_TONE[tone],
-    onClick && "cursor-pointer hover:brightness-110",
-    onClick && BSIM_FOCUS_CUT,
-    className,
+  const badge = (
+    <Badge
+      tone={tone}
+      size={size === "md" ? "lg" : "md"}
+      dot={!icon && dot}
+      pulse={!icon && dot && pulse}
+      className={cn("flex-none", !onClick && className)}
+    >
+      {icon && <Icon name={icon} size={12} className="flex-none" />}
+      {children}
+    </Badge>
   )
-  const glyph = icon ? (
-    <Icon name={icon} size={size === "xs" ? 10 : 11} className="flex-none" />
-  ) : dot ? (
-    <i
-      aria-hidden
-      className={cn(
-        "h-[0.375rem] w-[0.375rem] flex-none bg-current",
-        pulse && "animate-[bm-pulse_1.2s_ease-in-out_infinite] motion-reduce:animate-none",
-      )}
-    />
-  ) : null
   if (onClick) {
     return (
-      <button type="button" onClick={onClick} title={title} className={cls}>
-        {glyph}
-        {children}
+      <button type="button" onClick={onClick} title={title} className={cn("inline-flex flex-none cursor-pointer focus-ring", className)}>
+        {badge}
       </button>
     )
   }
-  return (
-    <span title={title} className={cls}>
-      {glyph}
-      {children}
-    </span>
-  )
+  if (title) {
+    return (
+      <span title={title} className="inline-flex flex-none">
+        {badge}
+      </span>
+    )
+  }
+  return badge
 }
 
 /* ── Section card ────────────────────────────────────────────────────────── */
@@ -232,21 +190,26 @@ export interface BsimSectionProps {
  * document outline a screen reader reads to navigate the screen.
  */
 export function BsimSection({ kicker, icon, title, aside, children, className, bodyClassName }: BsimSectionProps) {
+  const hasAside = kicker != null || aside != null
   return (
-    <section className={cn("border border-solid border-line bg-panel", className)}>
-      <header className="flex items-center gap-[0.6875rem] border-b border-solid border-line px-4 py-[0.8125rem]">
-        {kicker != null && (
-          <span className="cut cut-edge-slant [--cut:3px] [--cut-line:var(--accent-line)] border border-solid border-accent-line bg-accent-soft px-[0.4375rem] py-[0.3125rem] font-mono text-11/none font-bold tracking-caps text-accent">
-            {kicker}
-          </span>
-        )}
-        {icon && <Icon name={icon} size={15} className="shrink-0 text-txt-muted" />}
-        <h3 className="min-w-0 truncate font-display text-15/none font-bold not-italic uppercase tracking-display text-txt">{title}</h3>
-        <span className="flex-1" />
-        {aside}
-      </header>
-      <div className={bodyClassName ?? "p-4"}>{children}</div>
-    </section>
+    <Panel
+      className={className}
+      bodyClassName={bodyClassName ?? "p-4"}
+      media={icon ? <Icon name={icon} size={15} className="shrink-0 text-accent-bright" /> : undefined}
+      title={<span className="block min-w-0 truncate">{title}</span>}
+      aside={
+        hasAside ? (
+          <>
+            {kicker != null && (
+              <span className={cn(CAPTION_11, "cut slant-4 bg-accent-tint px-2 py-1.5 text-accent-fg")}>{kicker}</span>
+            )}
+            {aside}
+          </>
+        ) : undefined
+      }
+    >
+      {children}
+    </Panel>
   )
 }
 
@@ -331,17 +294,19 @@ export interface BsimErrorStateProps {
   /** Buttons. The catalog supplies no action: only the caller knows what
    *  retrying, signing in or going back means on its screen. */
   actions?: React.ReactNode
+  /** Adds the standard retry button, ahead of `actions`. */
+  onRetry?: () => void
   className?: string
 }
 
 /**
  * One surface for "this did not work".
  *
- * `role="alert"` because these appear in place of content the user was waiting
+ * The alert role comes from `ErrorState`: these appear in place of content the user was waiting
  * for, mid-flow — a screen reader that only announces on focus would never say
  * that the battle failed to connect.
  */
-export function BsimErrorState({ code, title, lead, icon, actions, className }: BsimErrorStateProps) {
+export function BsimErrorState({ code, title, lead, icon, actions, onRetry, className }: BsimErrorStateProps) {
   const t = useToolT(BATTLESIM_NS)
   const { code: parsed, detail } = parseBsimError(code)
   const resolvedTitle = title ?? t(`errors.${parsed}.title`)
@@ -352,10 +317,11 @@ export function BsimErrorState({ code, title, lead, icon, actions, className }: 
     // The measure is the component's, not the caller's: the same "not found"
     // block was a full-bleed 1300px band on the replay route and a 560px card
     // on the teams tab, because only one of the two callers passed a width.
-    <div role="alert" className={cn(BSIM_STATE, className)}>
-      <DkEmpty icon={icon ?? ERROR_ICON[parsed]} title={resolvedTitle} lead={resolvedLead}>
+    // `ErrorState` is itself the `role="alert"` region.
+    <div className={cn(BSIM_STATE, className)}>
+      <ErrorState size="panel" icon={icon ?? ERROR_ICON[parsed]} title={resolvedTitle} description={resolvedLead} onRetry={onRetry}>
         {actions}
-      </DkEmpty>
+      </ErrorState>
     </div>
   )
 }
@@ -376,10 +342,7 @@ export function BsimScreenSkeleton() {
     <div className="contents">
       <DkApp>
         <DkBody>
-          <p role="status" className="sr-only">
-            {t("errors.loading")}
-          </p>
-          <DkSkelList rows={5} h={72} />
+          <SkeletonStack rows={5} h={72} label={t("states.loading")} />
         </DkBody>
       </DkApp>
     </div>
@@ -420,13 +383,13 @@ export function BsimScreenShell({
 
 /** The status dot's tone. Structurally `BsimRoomTone`, restated so the kit
  *  keeps no dependency on the rooms registry. */
-export type BsimTabTone = "ok" | "warn" | "bad" | "dim"
+export type BsimTabTone = "ok" | "warn" | "bad" | "neutral"
 
 const TAB_DOT: Record<BsimTabTone, string> = {
   ok: "bg-ok",
   warn: "bg-warn",
   bad: "bg-bad",
-  dim: "bg-line-2",
+  neutral: "bg-line-2",
 }
 
 /**
@@ -487,8 +450,8 @@ export const BsimTab = React.forwardRef<
     <span
       role="presentation"
       className={cn(
-        "cut-tag cut-tag-edge [--cut-tag:8px]",
-        "flex h-8 flex-none items-center overflow-hidden border border-solid transition-[background,border-color,color] duration-[140ms]",
+        "cut-tag cut-tag-edge chamfer-8",
+        "flex h-control-sm flex-none items-center overflow-hidden border border-solid transition-[background,border-color,color] duration-fast",
         selected
           ? "border-line-2 [--cut-line:var(--line-2)] bg-panel text-txt [box-shadow:inset_0_2px_0_var(--accent)]"
           : "border-line [--cut-line:var(--line)] bg-base text-txt-muted hover:bg-panel-2 hover:text-txt",
@@ -527,7 +490,7 @@ export const BsimTab = React.forwardRef<
           aria-label={closeLabel}
           className={cn(
             BSIM_FOCUS_INSET,
-            "grid h-full w-7 flex-none place-items-center border-0 bg-transparent pr-[2px] text-txt-dim transition-colors duration-[140ms] hover:text-bad",
+            "grid h-full w-7 flex-none place-items-center border-0 bg-transparent pr-[2px] text-txt-dim transition-colors duration-fast hover:text-bad",
           )}
         >
           <Icon name="x" size={11} />

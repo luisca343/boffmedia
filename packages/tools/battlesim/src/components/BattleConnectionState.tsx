@@ -32,12 +32,12 @@ const SLOW_MS = 20_000;
 
 const KIND: Record<Exclude<ConnectionKind, 'error'>, { icon: IconName; key: string; tone: string }> = {
   loading: { icon: 'clock', key: 'hub.conn.loading', tone: 'text-txt-dim' },
-  connecting: { icon: 'link', key: 'hub.conn.connecting', tone: 'text-signal' },
+  connecting: { icon: 'link', key: 'hub.conn.connecting', tone: 'text-info' },
   reconnecting: { icon: 'refresh', key: 'hub.conn.reconnecting', tone: 'text-warn' },
   // Distinct from `reconnecting`: the socket is up and we are waiting for the
   // server's copy of the battle. "Reconnecting" over a working connection is a
   // lie the player can see through when the chat keeps arriving.
-  resyncing: { icon: 'refresh', key: 'hub.conn.resyncing', tone: 'text-signal' },
+  resyncing: { icon: 'refresh', key: 'hub.conn.resyncing', tone: 'text-info' },
   queue: { icon: 'users', key: 'hub.conn.queue', tone: 'text-accent-bright' },
 };
 
@@ -80,7 +80,7 @@ export function BattleConnectionState({
 
   if (kind === 'error') {
     return (
-      <div data-ds="boffmedia" className="flex min-h-[60vh] flex-col items-center justify-center px-4 text-txt">
+      <div data-ds="boffmedia" className="flex min-h-[calc(var(--tool-vh,100dvh)*0.6)] flex-col items-center justify-center px-4 text-txt">
         <BsimErrorState
           icon="alert"
           title={t('connection.error')}
@@ -100,8 +100,8 @@ export function BattleConnectionState({
   const face = KIND[kind];
 
   return (
-    <div data-ds="boffmedia" className="flex min-h-[60vh] flex-col items-center justify-center gap-4 px-4 text-txt">
-      <section className={cn(BSIM_STATE, 'cut-corner cut-corner-edge [--cut-line:var(--line)] grid justify-items-center gap-[0.875rem] border border-solid border-line bg-panel px-5 py-8 text-center')}>
+    <div data-ds="boffmedia" className="flex min-h-[calc(var(--tool-vh,100dvh)*0.6)] flex-col items-center justify-center gap-4 px-4 text-txt">
+      <section className={cn(BSIM_STATE, 'cut-corner cut-corner-edge corner-12 [--cut-line:var(--line)] grid justify-items-center gap-[0.875rem] border border-solid border-line bg-panel px-5 py-8 text-center')}>
         <BsimKicker className={cn('inline-flex items-center gap-[0.4375rem]', face.tone)}>
           <Icon name={face.icon} size={12} />
           {t(face.key)}

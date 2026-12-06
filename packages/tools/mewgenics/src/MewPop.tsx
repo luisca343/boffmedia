@@ -2,7 +2,7 @@
 
 import * as React from "react"
 import { useToolT, MEWGENICS_NS } from "./i18n"
-import { cn, Icon, type IconName } from "@boffmedia/ui"
+import { cn, Icon, CAPTION, type IconName } from "@boffmedia/ui"
 import { MewTag } from "./mew-kit"
 import { mewCursor } from "./mew-art"
 import { MewKindIcon, MewRarity, MewStats, MewText, MewTile } from "./MewAtoms"
@@ -418,7 +418,7 @@ export function MewHoverCard({ cat, rec, children }: { cat: string; rec: MewRec;
         <div
           id={tooltipId}
           ref={popoverRef}
-          className={`absolute z-[120] w-[18.75rem] max-w-[calc(100vw_-_20px)] ${
+          className={`absolute z-tooltip w-[18.75rem] max-w-[calc(100vw_-_20px)] ${
             posAbove ? "bottom-[calc(100%_+_9px)]" : "top-[calc(100%_+_9px)]"
           } left-1/2 -translate-x-1/2 [filter:drop-shadow(0_10px_14px_var(--mwp-shadow-lg))] focus-within:outline-none`}
           role="tooltip"
@@ -439,7 +439,7 @@ export function MewRefLink({ icon, count, onClick, children }: { icon?: IconName
     <button type="button" onClick={onClick} className="mew-ref-link group">
       {icon && <Icon name={icon} size={12} className="flex-none text-[color:var(--mwp-ink-soft)] group-hover:text-[color:var(--mwp-red)]" />}
       <span className="min-w-0">{children}</span>
-      {count != null && <span className="pl-[3px] font-mono text-9/none font-bold text-[color:var(--mwp-ink-soft)]">{count}</span>}
+      {count != null && <span className={cn(CAPTION, "pl-[3px] font-bold text-[color:var(--mwp-ink-soft)]")}>{count}</span>}
     </button>
   )
 }

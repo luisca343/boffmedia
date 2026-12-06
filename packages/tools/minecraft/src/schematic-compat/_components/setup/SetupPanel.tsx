@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect } from "react";
+import { CAPTION } from "@boffmedia/ui";
+import { cn } from "@boffmedia/ui/cn";
 import { useToolT } from "../../../i18n";
 import { Button, Banner, Disclosure, Icon } from "@boffmedia/ui";
 import { SchematicFilePicker, WorldIdPicker } from "../../../ui";
@@ -36,7 +38,7 @@ const ERROR_KEY: Record<string, string> = {
 function GroupHead({ title }: { title: string }) {
   return (
     <div className="flex items-center gap-2.5">
-      <span className="font-mono text-10 tracking-caps-wide uppercase text-txt-muted">{title}</span>
+      <span className={cn(CAPTION, "text-txt-muted")}>{title}</span>
       <span className="flex-1 h-px bg-line" />
     </div>
   );
@@ -96,7 +98,7 @@ export function SetupPanel({
   const canAnalyze = engineReady && !!schematic && !!source.registry && !!target.registry && !isAnalyzing && !analyzed;
 
   return (
-    <div className="p-4 pb-[1.375rem] flex flex-col gap-4">
+    <div className="p-4 pb-[1.375rem] flex flex-col gap-3">
       {/* onboarding guide */}
       <Disclosure title={t("guide.title")} icon="info" defaultOpen={false}>
         <ol className="mt-1 p-0 list-none grid gap-[0.5625rem]">
@@ -112,7 +114,7 @@ export function SetupPanel({
       </Disclosure>
 
       {/* environments */}
-      <div className="flex flex-col gap-2.5">
+      <div className="flex flex-col gap-2">
         <GroupHead title={t("setup.environments")} />
         <EnvPicker
           role="source"
@@ -152,7 +154,7 @@ export function SetupPanel({
       </div>
 
       {/* schematic */}
-      <div className="flex flex-col gap-2.5">
+      <div className="flex flex-col gap-2">
         <GroupHead title={t("setup.schematicSection")} />
         <SchematicFilePicker
           schematic={schematic}
@@ -189,12 +191,12 @@ export function SetupPanel({
         </div>
       )}
 
-      <Button variant="pri" icon="play" className="w-full justify-center mt-0.5" disabled={!canAnalyze} onClick={onAnalyze}>
+      <Button variant="pri" icon="play" className="w-full justify-center" disabled={!canAnalyze} onClick={onAnalyze}>
         {isAnalyzing ? t("diff.analyzing") : analyzed ? t("setup.analyzed") : t("setup.analyzeCompat")}
       </Button>
 
       {errorText && (
-        <Banner tone="error" className="text-13">
+        <Banner tone="bad" className="text-13">
           {errorText}
         </Banner>
       )}

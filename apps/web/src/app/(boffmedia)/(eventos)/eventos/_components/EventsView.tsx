@@ -2,7 +2,7 @@
 
 import * as React from "react"
 import { useTranslations } from "next-intl"
-import { Button, Empty, ErrorState, SearchInput, Seg, Spinner, ToolBar, ToolHeader } from "@boffmedia/ui"
+import { Button, Empty, ErrorState, SearchInput, Seg, LoadingState, ToolBar, ToolHeader } from "@boffmedia/ui"
 import { useEventsPaged } from "@/hooks/events/useGetEvents"
 import { EventCard, eventStatus, type EventLike, type EventStatus } from "@/components/boffmedia/ui/events"
 import { PageFrame } from "@/components/boffmedia/ui/layout/PageFrame"
@@ -42,7 +42,7 @@ export function EventsView() {
 
   return (
     <PageFrame>
-      <ToolHeader title={t("title")} sub={t("lead")} />
+      <ToolHeader title={t("title")} description={t("lead")} />
 
       {/* No total from the paged API: while more pages exist the note says how
           many are LOADED, not how many there are. */}
@@ -59,9 +59,7 @@ export function EventsView() {
       </ToolBar>
 
       {isLoading ? (
-        <div className="grid min-h-[40vh] place-items-center">
-          <Spinner />
-        </div>
+        <LoadingState size="page" />
       ) : error ? (
         <ErrorState title={t("error.title")}>
           <Button icon="refresh" onClick={() => refetch()}>
@@ -69,7 +67,7 @@ export function EventsView() {
           </Button>
         </ErrorState>
       ) : sorted.length === 0 ? (
-        <Empty icon="calendar" title={t("empty.title")} lead={t("empty.lead")} />
+        <Empty icon="calendar" title={t("empty.title")} description={t("empty.lead")} />
       ) : (
         <>
           <div className="grid gap-4 [grid-template-columns:repeat(auto-fill,minmax(21.25rem,1fr))] max-[720px]:grid-cols-1">

@@ -12,7 +12,7 @@ export interface ComboboxProps<T> {
   itemKey: (item: T) => string
   placeholder?: string
   alignRight?: boolean
-  ariaLabel?: string
+  "aria-label"?: string
   /** Rendered when no item matches the query. */
   emptyLabel?: (query: string) => React.ReactNode
 }
@@ -26,13 +26,14 @@ export function Combobox<T>({
   itemKey,
   placeholder = "…",
   alignRight,
-  ariaLabel,
+  "aria-label": ariaLabel,
   emptyLabel,
 }: ComboboxProps<T>) {
   const [q, setQ] = React.useState(value || "")
   const [open, setOpen] = React.useState(false)
   const [hi, setHi] = React.useState(0)
   const ref = React.useRef<HTMLDivElement>(null)
+  const listId = React.useId()
 
   React.useEffect(() => setQ(value || ""), [value])
   React.useEffect(() => {
@@ -77,8 +78,11 @@ export function Combobox<T>({
       <Input
         value={q}
         placeholder={placeholder}
+        size="sm"
         role="combobox"
         aria-expanded={open}
+        aria-controls={open ? listId : undefined}
+        aria-activedescendant={open && items[hi] ? `${listId}-${hi}` : undefined}
         aria-label={ariaLabel || placeholder}
         aria-autocomplete="list"
         autoComplete="off"
@@ -93,10 +97,11 @@ export function Combobox<T>({
       {open && (
         <div
           className={cn(
-            "absolute top-[calc(100%_+_4px)] z-50 max-h-[20rem] w-max min-w-full max-w-[18.75rem] overflow-y-auto border border-solid border-line-2 bg-panel shadow-[var(--shadow)]",
+            "absolute top-[calc(100%_+_4px)] z-dropdown max-h-[20rem] w-max min-w-full max-w-[18.75rem] overflow-y-auto border border-solid border-line-2 bg-panel shadow-[var(--shadow)]",
             alignRight ? "right-0" : "left-0",
           )}
           role="listbox"
+          id={listId}
         >
           {items.length === 0 && (
             <div className="px-[0.875rem] py-3 font-mono text-12/[1.4] text-txt-dim">
@@ -107,7 +112,9 @@ export function Combobox<T>({
             <button
               key={itemKey(it)}
               type="button"
+              id={`${listId}-${i}`}
               role="option"
+              tabIndex={-1}
               aria-selected={i === hi}
               className={cn(
                 "flex w-full items-center gap-[0.625rem] px-3 py-2 text-left font-body text-13/[1.2] text-txt",

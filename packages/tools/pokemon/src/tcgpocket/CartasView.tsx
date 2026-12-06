@@ -2,7 +2,8 @@
 
 import { useEffect, useMemo, useState } from "react"
 
-import { Button, Select, ToolSearch, Seg, Toggle, Empty, ToolBar, ToolBarSpacer } from "@boffmedia/ui"
+import { Button, CAPTION_11, Chip, Select, ToolSearch, Seg, Toggle, Empty, ToolBar, ToolBarSpacer } from "@boffmedia/ui"
+import { cn } from "@boffmedia/ui/cn"
 import { useShowMore } from "@boffmedia/ui/datakit"
 import type { TcgCard } from "./service"
 import type { TcgpData } from "./useTcgpCards"
@@ -86,42 +87,36 @@ export function CartasView({ data, effective, initialQ, onOpenCard }: Props) {
             presentTypes.map((ty) => {
               const on = types.includes(ty)
               return (
-                <button key={ty} type="button" onClick={() => toggleType(ty)}
-                  className="cut cut-edge-slant [--cut:5px] inline-flex items-center gap-[0.375rem] border border-solid px-[0.625rem] py-[0.375rem] font-mono text-11 uppercase tracking-display transition-colors focus-edge"
-                  style={cssVars({
-                    color: on ? "var(--text)" : "var(--muted)",
-                    borderColor: on ? `color-mix(in srgb, ${typeColor(ty)} 65%, transparent)` : "var(--line-2)",
-                    // The slants are painted geometry — they need the colour by name.
-                    "--cut-line": on ? `color-mix(in srgb, ${typeColor(ty)} 65%, transparent)` : "var(--line-2)",
-                    background: on ? `color-mix(in srgb, ${typeColor(ty)} 15%, transparent)` : "transparent",
-                  })}>
-                  <TcgTypePip type={ty} size={16} />{tl(`types.${ty}`, ty)}
-                </button>
+                <span key={ty} className="contents" style={cssVars({ "--accent": typeColor(ty), "--accent-bright": typeColor(ty), "--accent-fg": typeColor(ty) })}>
+                  <Chip selected={on} onClick={() => toggleType(ty)} className="normal-case">
+                    <TcgTypePip type={ty} size={16} />{tl(`types.${ty}`, ty)}
+                  </Chip>
+                </span>
               )
             })
         }
         note={t("app.showing", { shown: shown.length, total: filtered.length })}
       >
         <ToolSearch value={q} onChange={setQ} placeholder={t("app.searchCards")} className="min-w-[12.5rem] flex-1" />
-        <Select value={setF} onChange={setSetF} ariaLabel={t("app.filters.expansion")} className="w-auto min-w-[12.5rem]"
+        <Select value={setF} onChange={setSetF} label={t("app.filters.expansion")} labelPosition="inside" className="w-full sm:w-auto sm:min-w-[19rem]"
           options={[{ value: "", label: t("app.filters.allSets") }].concat(data.sets.map((s) => ({ value: s.id, label: `${s.id} · ${s.name}` })))} />
         {categories.length > 1 && (
-          <Select value={catF} onChange={setCatF} ariaLabel={t("app.filters.category")} className="w-auto min-w-[10rem]"
+          <Select value={catF} onChange={setCatF} label={t("app.filters.category")} labelPosition="inside" className="w-full sm:w-auto sm:min-w-[15rem]"
             options={[{ value: "", label: t("app.filters.allCategories") }].concat(categories.map((c) => ({ value: c, label: tl(`app.category.${c.toLowerCase()}`, c) })))} />
         )}
-        <Select value={sort} onChange={setSort} ariaLabel={t("app.sort.label")} className="w-auto min-w-[11.25rem]"
-          options={["num", "name", "rarity", "hp"].map((s) => ({ value: s, label: `${t("app.sort.label")}: ${t(`app.sort.${s}`)}` }))} />
+        <Select value={sort} onChange={setSort} label={t("app.sort.label")} labelPosition="inside" className="w-full sm:w-auto sm:min-w-[14rem]"
+          options={["num", "name", "rarity", "hp"].map((s) => ({ value: s, label: t(`app.sort.${s}`) }))} />
         <ToolBarSpacer />
         <span className="inline-flex items-center gap-2">
-          <Toggle on={ownedOnly} onChange={setOwnedOnly} ariaLabel={t("app.ownedOnly")} />
-          <span className="font-mono text-12 uppercase tracking-display text-txt-muted">{t("app.ownedOnly")}</span>
+          <Toggle checked={ownedOnly} onChange={setOwnedOnly} aria-label={t("app.ownedOnly")} />
+          <span className={cn(CAPTION_11, "text-txt-muted")}>{t("app.ownedOnly")}</span>
         </span>
         <Seg value={density} onChange={(v) => setDensity(v as Density)}
           options={[{ value: "compacta", label: "S" }, { value: "comoda", label: "M" }, { value: "espaciosa", label: "L" }]} />
       </ToolBar>
 
       {filtered.length === 0 ? (
-        <Empty icon="search" title={t("app.empty.title")} lead={t("app.empty.lead")}>
+        <Empty icon="search" title={t("app.empty.title")} description={t("app.empty.lead")}>
           <Button size="sm" variant="pri" onClick={clear}>{t("app.clearFilters")}</Button>
         </Empty>
       ) : grouped && bySet ? (

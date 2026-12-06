@@ -3,15 +3,16 @@
 import { useCallback, useEffect, useState } from "react"
 import { useRouter, useSearchParams } from "next/navigation"
 import { useTranslations } from "next-intl"
-import { Button, Icon, Spinner } from "@boffmedia/ui"
+import { Badge, Button, Icon, LoadingState } from "@boffmedia/ui"
 import { AdminCrud } from "../_components/ui/av-crud"
-import { AvPanel, AvSectionHead, AvPill, formatAdminDate } from "../_components/ui/av-kit"
+import { AvPanel, AvSectionHead, formatAdminDate } from "../_components/ui/av-kit"
 import { useGetEvents } from "@/hooks/events/useGetEvents"
 import { EventsService } from "@/services/api/boffmedia/eventsService"
 import { orThrow } from "@/services/http/core"
 import { RandomizerService } from "@/services/api/boffmedia/randomizerService"
 import { EventForm } from "./forms/EventForm"
 import { EventAdminPanel } from "./events/EventAdminPanel"
+import { EVENT_STATUS, RANDOMIZER_STATUS, statusBadge } from "@/components/boffmedia/ui/events/status-map"
 import { naiveToUtc } from "@/lib/timezone-utils"
 import type { Event as EventType } from "@boffmedia/shared"
 import type { RandomizerConfig } from "@/services/api/boffmedia/randomizer.types"
@@ -38,19 +39,6 @@ function useRandomizerSummaries() {
     reload()
   }, [reload])
   return { summaries, reload }
-}
-
-const STATUS_TONE: Record<string, "amber" | "green" | "muted"> = {
-  upcoming: "amber",
-  active: "green",
-  completed: "muted",
-}
-
-const RANDOMIZER_TONE: Record<RandomizerConfig["status"], "amber" | "green" | "default" | "accent"> = {
-  draft: "amber",
-  open: "green",
-  closed: "default",
-  published: "accent",
 }
 
 const RANDOMIZER_STATUS_KEY: Record<RandomizerConfig["status"], string> = {
@@ -96,9 +84,7 @@ export function EventsAdmin() {
   if (manageParam && isLoading) {
     return (
       <AvPanel>
-        <div className="flex items-center justify-center py-8 gap-2">
-          <Spinner />
-        </div>
+        <LoadingState size="panel" />
       </AvPanel>
     )
   }
@@ -109,7 +95,7 @@ export function EventsAdmin() {
 
   return (
     <div>
-      <AvSectionHead title={t("title")} desc={t("desc")} />
+      <AvSectionHead title={t("title")} description={t("desc")} />
       <AdminCrud<EventType>
         useList={useEventsList}
         FormComponent={EventForm}
@@ -152,7 +138,7 @@ export function EventsAdmin() {
         columns={[
           { key: "title", label: t("colEvent"), render: (e) => (
             <div className="flex items-center gap-3">
-              <div className="cut-seal cut-seal-edge [--cut:7px] w-9 h-9 bg-panel-2 border border-solid border-line flex items-center justify-center shrink-0">
+              <div className="cut-seal seal-8 cut-seal-edge w-9 h-9 bg-panel-2 border border-solid border-line flex items-center justify-center shrink-0">
                 {e.icon ? (
                   <img src={e.icon} alt={e.title} className="w-full h-full object-cover" />
                 ) : (
@@ -161,28 +147,28 @@ export function EventsAdmin() {
               </div>
               <div className="min-w-0">
                 <span className="font-medium">{e.title}</span>
-                {e.parentEventName && <p className="text-xs text-txt-dim font-mono">{e.parentEventName}</p>}
+                {e.parentEventName && <p className="text-12/4 text-txt-dim font-mono">{e.parentEventName}</p>}
               </div>
             </div>
           )},
           { key: "gameName", label: t("colGame"), render: (e) => (
-            <span className="text-sm text-txt-muted">{e.gameName ?? "—"}</span>
+            <span className="text-14/5 text-txt-muted">{e.gameName ?? "—"}</span>
           )},
           { key: "status", label: t("colStatus"), render: (e) => (
-            <AvPill tone={STATUS_TONE[e.status] ?? "muted"}>{statusLabel(e.status)}</AvPill>
+            <Badge {...statusBadge(EVENT_STATUS[e.status])}>{statusLabel(e.status)}</Badge>
           )},
           { key: "randomizer", label: tr("colRandomizer"), render: (e) => {
             const cfg = summaries?.get(Number(e.id))
             return cfg ? (
-              <AvPill tone={cfg.launcherResolvable === false ? "amber" : RANDOMIZER_TONE[cfg.status]}>
+              <Badge {...(cfg.launcherResolvable === false ? { tone: "warn" as const } : statusBadge(RANDOMIZER_STATUS[cfg.status]))}>
                 {tr(RANDOMIZER_STATUS_KEY[cfg.status])}
-              </AvPill>
+              </Badge>
             ) : (
-              <span className="text-txt-dim text-sm">—</span>
+              <span className="text-txt-dim text-14/5">—</span>
             )
           }},
           { key: "startDate", label: t("colStart"), render: (e) => (
-            <span className="text-sm text-txt-muted font-mono">
+            <span className="text-14/5 text-txt-muted font-mono">
               {formatAdminDate(e.startDate)}
             </span>
           )},

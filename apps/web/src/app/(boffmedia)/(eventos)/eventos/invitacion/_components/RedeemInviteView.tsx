@@ -3,7 +3,7 @@
 import * as React from "react"
 import { useRouter, useSearchParams } from "next/navigation"
 import { useTranslations } from "next-intl"
-import { Button, Field, Icon, Input, Panel, toast } from "@boffmedia/ui"
+import { Button, CAPTION_11, Field, Icon, Input, Panel, cn, toast } from "@boffmedia/ui"
 import { useBoffSession } from "@/services/useBoffSession"
 import { EventsService } from "@/services/api/boffmedia/eventsService"
 import { ApiError } from "@/services/http/core"
@@ -95,7 +95,7 @@ export function RedeemInviteView() {
             </div>
           )}
 
-          <p className="mt-5 inline-flex items-center gap-2 font-mono text-11/none uppercase tracking-caps text-txt-dim">
+          <p className={cn(CAPTION_11, "mt-5 inline-flex items-center gap-2 text-txt-dim")}>
             <Icon name="info" size={13} /> {t("note")}
           </p>
         </Panel>

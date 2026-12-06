@@ -17,7 +17,7 @@ export function VgcMetaPanel() {
 
   return (
     <div>
-      <AvSectionHead title={t("title")} desc={desc} />
+      <AvSectionHead title={t("title")} description={desc} />
       <div className="mb-5">
         <Tabs
           value={tab}

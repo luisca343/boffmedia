@@ -11,8 +11,8 @@
 
 import * as React from "react";
 import { exportPaste, getFormat, unpackTeam, type TeamRecord } from "@boffmedia/battle-core";
-import { Button, ConfirmDialog, IconButton, ToolHeader, ToolHeaderButton, cn, toast, ToolSearch } from "@boffmedia/ui";
-import { DkBody, DkEmpty, DkSelect, DkSkel } from "@boffmedia/ui/datakit";
+import { Button, CAPTION, ConfirmDialog, IconButton, ToolHeader, ToolHeaderButton, cn, toast, ToolSearch, Empty, Skeleton } from "@boffmedia/ui";
+import { DkBody, DkSelect } from "@boffmedia/ui/datakit";
 
 import { BsimErrorState, BSIM_PAGE, BSIM_STATE } from "../components/bsim-kit";
 import { useToolT } from "../i18n";
@@ -228,7 +228,7 @@ export function TeamsView() {
       actions={
         <div className="flex items-center gap-1">
           <ToolHeaderButton icon="upload" label={t("import")} iconOnlyBelow="sm" onClick={() => setImportOpen(true)} />
-          <ToolHeaderButton tone="primary" icon="plus" label={t("new")} iconOnlyBelow="sm" onClick={() => void create()} className="ml-1" />
+          <ToolHeaderButton variant="primary" icon="plus" label={t("new")} iconOnlyBelow="sm" onClick={() => void create()} className="ml-1" />
         </div>
       }
     />
@@ -237,7 +237,7 @@ export function TeamsView() {
   /* ── Editor route ──────────────────────────────────────────────────────── */
   const openId = nav.params.team;
   if (openId) {
-    if (teams.loading) return <DkBody><DkSkel h={420} /></DkBody>;
+    if (teams.loading) return <DkBody><Skeleton h={420} /></DkBody>;
     const team = teams.teams.find((tm) => tm.clientId === openId);
     if (!team) {
       return (
@@ -245,7 +245,7 @@ export function TeamsView() {
           <BsimErrorState
             code="not_found"
             actions={
-              <Button size="sm" icon="back" onClick={toList}>
+              <Button size="sm" voice="quiet" icon="back" onClick={toList}>
                 {t("backToList")}
               </Button>
             }
@@ -272,7 +272,7 @@ export function TeamsView() {
   const importFields = (
     <div className="grid gap-[0.4375rem]">
       <TbKicker>{t("formatLabel")}</TbKicker>
-      <DkSelect value={importFormat} onChange={setImportFormat} ariaLabel={t("formatLabel")} options={BSIM_TEAM_FORMATS.map((f) => ({ value: f.value, label: f.label }))} className="max-w-none" />
+      <DkSelect value={importFormat} onChange={setImportFormat} aria-label={t("formatLabel")} options={BSIM_TEAM_FORMATS.map((f) => ({ value: f.value, label: f.label }))} className="max-w-none" />
     </div>
   );
 
@@ -294,7 +294,7 @@ export function TeamsView() {
       <DkBody>
         <div className={cn(BSIM_PAGE, GRID)} aria-busy="true">
           {Array.from({ length: 6 }, (_, i) => (
-            <DkSkel key={i} h={176} />
+            <Skeleton key={i} h={176} />
           ))}
         </div>
       </DkBody>
@@ -306,11 +306,11 @@ export function TeamsView() {
       <>
         {header}
         <DkBody>
-        <DkEmpty icon="layers" title={t("empty.title")} lead={t("empty.lead")} className={BSIM_STATE}>
+        <Empty size="panel" icon="layers" title={t("empty.title")} description={t("empty.lead")} className={BSIM_STATE}>
           <div className="grid w-full max-w-[20rem] gap-3 text-left">
             <div className="grid gap-[0.4375rem]">
               <TbKicker>{t("formatLabel")}</TbKicker>
-              <DkSelect value={importFormat} onChange={setImportFormat} ariaLabel={t("formatLabel")} options={BSIM_TEAM_FORMATS.map((f) => ({ value: f.value, label: f.label }))} className="max-w-none" />
+              <DkSelect value={importFormat} onChange={setImportFormat} aria-label={t("formatLabel")} options={BSIM_TEAM_FORMATS.map((f) => ({ value: f.value, label: f.label }))} className="max-w-none" />
             </div>
             {/* Secondary then primary — the same order the populated list's
                 header uses, so the pair does not swap places under the cursor
@@ -324,7 +324,7 @@ export function TeamsView() {
               </Button>
             </div>
           </div>
-        </DkEmpty>
+        </Empty>
         </DkBody>
         {importModal}
       </>
@@ -345,7 +345,7 @@ export function TeamsView() {
             { id: FAVORITES, icon: "star" as const, label: t("library.favorites") },
             { id: PINNED, icon: "bookmark" as const, label: t("library.pinned") },
           ].map((item) => (
-            <Button key={item.id} size="sm" variant={libraryFilter === item.id ? "pri" : "ghost"} icon={item.icon} onClick={() => setLibraryFilter(item.id)} className="justify-start">
+            <Button key={item.id} size="sm" voice="quiet" variant={libraryFilter === item.id ? "pri" : "ghost"} icon={item.icon} onClick={() => setLibraryFilter(item.id)} className="justify-start">
               {item.label}
             </Button>
           ))}
@@ -355,7 +355,7 @@ export function TeamsView() {
           {availableTags.length === 0 ? (
             <p className="m-0 px-2 py-1 font-body text-12 text-txt-dim">{t("tags.empty")}</p>
           ) : availableTags.map((tag) => (
-            <Button key={tag} size="sm" variant={libraryFilter === `tag:${tag}` ? "pri" : "ghost"} icon="filter" onClick={() => setLibraryFilter(`tag:${tag}`)} className="justify-start truncate">
+            <Button key={tag} size="sm" voice="quiet" variant={libraryFilter === `tag:${tag}` ? "pri" : "ghost"} icon="filter" onClick={() => setLibraryFilter(`tag:${tag}`)} className="justify-start truncate">
               <span className="min-w-0 truncate">{tag}</span>
               <span className="font-mono text-10 tabular-nums text-txt-dim">{tagCounts.get(tag)}</span>
             </Button>
@@ -367,21 +367,21 @@ export function TeamsView() {
         <span className="text-13 tabular-nums text-txt-muted">{t("count", { count: teams.teams.length })}</span>
         <span className="flex-1" />
         <ToolSearch size="sm" value={query} onChange={setQuery} placeholder={t("searchPh")} className="w-[13.75rem] max-[600px]:w-full" />
-        <DkSelect value={filter} onChange={setFilter} options={filterOptions} ariaLabel={t("filterAria")} className="w-[12rem] max-w-full" />
-        <DkSelect value={sort} onChange={setSort} ariaLabel={t("sort.label")} options={[{ value: "updated", label: t("sort.updated") }, { value: "name", label: t("sort.name") }, { value: "format", label: t("sort.format") }]} />
+        <DkSelect value={filter} onChange={setFilter} options={filterOptions} label={t("formatLabel")} className="w-full sm:w-auto sm:min-w-[15rem]" />
+        <DkSelect value={sort} onChange={setSort} label={t("sort.label")} className="w-full sm:w-auto sm:min-w-[13rem]" options={[{ value: "updated", label: t("sort.updated") }, { value: "name", label: t("sort.name") }, { value: "format", label: t("sort.format") }]} />
         <div className="flex items-center gap-1">
-          <IconButton size="sm" name="grid" variant={viewMode === "grid" ? "pri" : "ghost"} label={t("view.grid")} onClick={() => setViewMode("grid")} />
-          <IconButton size="sm" name="list" variant={viewMode === "list" ? "pri" : "ghost"} label={t("view.list")} onClick={() => setViewMode("list")} />
+          <IconButton size="sm" voice="quiet" name="grid" variant={viewMode === "grid" ? "pri" : "ghost"} aria-label={t("view.grid")} onClick={() => setViewMode("grid")} />
+          <IconButton size="sm" voice="quiet" name="list" variant={viewMode === "list" ? "pri" : "ghost"} aria-label={t("view.list")} onClick={() => setViewMode("list")} />
         </div>
       </div>
-      <p className="m-0 font-mono text-10 uppercase tracking-caps text-txt-dim">{t("meta.shortcuts")}</p>
+      <p className={cn(CAPTION, "m-0 text-txt-dim")}>{t("meta.shortcuts")}</p>
 
       {groups.length === 0 ? (
-        <DkEmpty icon="search" title={t("noMatch")} lead={t("noMatchLead")} className={BSIM_STATE}>
+        <Empty size="panel" icon="search" title={t("noMatch")} description={t("noMatchLead")} className={BSIM_STATE}>
           <Button size="sm" icon="x" onClick={() => { setQuery(""); setFilter(ALL); setLibraryFilter(ALL); }}>
             {t("clearFilters")}
           </Button>
-        </DkEmpty>
+        </Empty>
       ) : (
         groups.map((group) => (
           <section key={group.key} aria-label={group.label} className="grid gap-3">
@@ -415,7 +415,7 @@ export function TeamsView() {
 
       <ConfirmDialog
         open={pendingDelete !== null}
-        tone="error"
+        tone="bad"
         title={t("deleteDialog.title")}
         body={t("deleteDialog.body", { name: pendingDelete?.name ?? "" })}
         confirmLabel={t("deleteDialog.confirm")}

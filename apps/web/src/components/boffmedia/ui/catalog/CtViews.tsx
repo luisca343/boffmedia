@@ -2,8 +2,7 @@
 
 import * as React from "react"
 import { useTranslations } from "next-intl"
-import { cn } from "@/lib/utils"
-import { Icon } from "@boffmedia/ui"
+import { CAPTION, CARD_HIT, Icon, cn } from "@boffmedia/ui"
 import { useFormat } from "@boffmedia/ui/useFormat"
 import { CtCover } from "./CtCard"
 import { CtStars } from "./CtAtoms"
@@ -19,7 +18,7 @@ export function CtRatingBars({ game, height = 66 }: { game: CtGame; height?: num
       <div className="flex items-end gap-[3px]" style={{ height }}>
         {dist.counts.map((c, i) => (
           <span key={i} className="relative flex h-full flex-1 items-end border border-solid border-line bg-panel-2" title={dist.buckets[i] + "★ · " + number(c)}>
-            <span className="min-h-[2px] w-full transition-[height] duration-[260ms] [background:linear-gradient(180deg,var(--accent-bright),var(--accent))]" style={{ height: (c / max) * 100 + "%" }} />
+            <span className="min-h-[2px] w-full transition-[height] duration-med ease-std [background:linear-gradient(180deg,var(--accent-bright),var(--accent))]" style={{ height: (c / max) * 100 + "%" }} />
           </span>
         ))}
       </div>
@@ -38,16 +37,18 @@ export function CtRatingBars({ game, height = 66 }: { game: CtGame; height?: num
 export function CtListCard({ list, games, onOpen }: { list: { title: string; desc?: string; system?: boolean }; games: CtGame[]; onOpen?: () => void }) {
   const t = useTranslations("common.catalog")
   const stack = games.slice(0, 5)
+  const titleId = React.useId()
   return (
-    <article onClick={onOpen} tabIndex={0} role="button" onKeyDown={(e) => e.key === "Enter" && onOpen?.()} className="group flex cursor-pointer gap-[0.875rem] border border-solid border-line bg-panel p-[0.875rem] transition-[border-color] duration-[140ms] hover:border-accent-line">
-      <div className="relative h-[5.25rem] w-[5.25rem] flex-none">
+    <article className="group relative isolate flex gap-[0.875rem] border border-solid border-line bg-panel p-[0.875rem] transition-[border-color] duration-fast ease-std hover:border-accent-line">
+      {onOpen && <button type="button" className={CARD_HIT} aria-labelledby={titleId} onClick={onOpen} />}
+      <div className="pointer-events-none relative h-[5.25rem] w-[5.25rem] flex-none">
         {stack.length === 0 ? (
           <span className="grid h-full w-full place-items-center border border-dashed border-line-2 bg-panel-2 text-txt-dim">
             <Icon name="layers" size={22} />
           </span>
         ) : (
           stack.map((g, i) => (
-            <span key={g.id} className="absolute top-0 w-[2.875rem] [box-shadow:0_2px_8px_rgba(0,0,0,0.4)]" style={{ left: i * 9, zIndex: i }}>
+            <span key={g.id} className="absolute top-0 w-[2.875rem] shadow-raise" style={{ left: i * 9, zIndex: i }}>
               <CtCover game={g} xs />
             </span>
           ))
@@ -55,8 +56,8 @@ export function CtListCard({ list, games, onOpen }: { list: { title: string; des
       </div>
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-2">
-          <h4 className="font-body text-16/[1.15] font-bold text-txt group-hover:text-accent">{list.title}</h4>
-          <span className={cn("border border-solid px-1.5 py-[3px] font-mono text-9/none font-semibold uppercase tracking-caps", list.system ? "border-line text-txt-muted" : "border-accent-line text-accent")}>{list.system ? t("systemList") : t("yourList")}</span>
+          <h4 id={titleId} className="font-body text-16/[1.15] font-bold text-txt group-hover:text-accent">{list.title}</h4>
+          <span className={cn("border border-solid px-1.5 py-[3px]", CAPTION, list.system ? "border-line text-txt-muted" : "border-accent-line text-accent")}>{list.system ? t("systemList") : t("yourList")}</span>
         </div>
         {list.desc && <p className="my-[0.3125rem] line-clamp-2 font-body text-13/[1.4] font-medium text-txt-muted">{list.desc}</p>}
         <span className="inline-flex items-center gap-[0.3125rem] font-mono text-11/none font-semibold text-txt-dim">
@@ -73,24 +74,22 @@ export function CtActivityRow({ item, game, onOpen }: { item: CtActivity; game?:
   const t = useTranslations("common.catalog")
   const verb = item.verb || (item.status ? t(`status.${item.status}.verb`).toLowerCase() : t("defaultVerb"))
   return (
-    <div onClick={() => game && onOpen?.(game)} role={onOpen ? "button" : undefined} tabIndex={onOpen ? 0 : undefined} onKeyDown={(e) => onOpen && e.key === "Enter" && game && onOpen(game)} className="flex cursor-pointer gap-3 border-b border-solid border-line px-1 py-[0.875rem] hover:bg-[color-mix(in_oklch,var(--panel)_60%,transparent)]">
-      <span className="grid h-[2.125rem] w-[2.125rem] flex-none place-items-center border border-solid border-line-2 bg-panel-2 font-mono text-11/none font-bold text-txt-muted">{(item.user || "AX").slice(0, 2).toUpperCase()}</span>
+    <div className="relative isolate flex gap-3 border-b border-solid border-line px-1 py-[0.875rem]">
+      <span className="grid size-8 flex-none place-items-center border border-solid border-line-2 bg-panel-2 font-mono text-11/none font-bold text-txt-muted">{(item.user || "AX").slice(0, 2).toUpperCase()}</span>
       <div className="min-w-0 flex-1">
         <p className="flex flex-wrap items-center gap-1.5 font-body text-14/[1.45] font-medium text-txt-muted [&_b]:font-bold [&_b]:text-txt">
           <b>{item.user || "axelcraft"}</b> {verb}{" "}
-          <a
-            className="cursor-pointer font-semibold text-txt hover:text-accent"
-            onClick={(e) => {
-              e.stopPropagation()
-              game && onOpen?.(game)
-            }}
-          >
-            {game ? game.title : t("aGame")}
-          </a>
+          {game && onOpen ? (
+            <button type="button" className="focus-ring relative z-local-2 font-semibold text-txt hover:text-accent" onClick={() => onOpen(game)}>
+              {game.title}
+            </button>
+          ) : (
+            <span className="font-semibold text-txt">{game ? game.title : t("aGame")}</span>
+          )}
           {item.rating ? <CtStars value={item.rating} size={12} /> : null}
         </p>
         {item.review && <p className="mt-1.5 border-l-2 border-solid border-line-2 pl-2.5 font-body text-13/[1.5] font-medium text-txt-muted">“{item.review}”</p>}
-        <span className="mt-1.5 inline-block font-mono text-10/none font-semibold uppercase tracking-caps text-txt-dim">{item.time || t("justNow")}</span>
+        <span className={cn("mt-1.5 inline-block text-txt-dim", CAPTION)}>{item.time || t("justNow")}</span>
       </div>
       {game && <CtCover game={game} xs className="w-[2.125rem] flex-none self-start" />}
     </div>

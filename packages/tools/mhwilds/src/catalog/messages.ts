@@ -13,6 +13,10 @@ export const messages = {
   "es": {
     "tools": {
       "mhwilds": {
+        "states": {
+          "loading": "Cargando datos de MH Wilds…",
+          "loadError": "No se han podido cargar los datos"
+        },
         "weapons": {
           "great-sword": "Gran Espada",
           "long-sword": "Espada Larga",
@@ -44,8 +48,8 @@ export const messages = {
           "weaponsCount": "{count, plural, one {# arma} other {# armas}}",
           "forgedCount": "{count, plural, one {# forjada} other {# forjadas}}",
           "searchWeapon": "Buscar arma…",
-          "allRarity": "Toda rareza",
-          "allElement": "Todo elemento",
+          "allRarity": "Todas",
+          "allElement": "Todos",
           "noElement": "Sin elemento",
           "upgradePath": "Ruta de mejora",
           "progress": "Progreso",
@@ -97,6 +101,10 @@ export const messages = {
             "high": "Alto"
           },
           "weapon": {
+            "compare": "Comparar",
+            "coatings": "Recubrimientos compatibles",
+            "phial": "Vial",
+            "notes": "Cantos",
             "noSharpness": "Sin afilado (arma a distancia)",
             "sharpnessValue": "{value} de afilado",
             "handicraftStatus": "Artesanía · nivel {level}",
@@ -246,8 +254,8 @@ export const messages = {
           "count": "{count} monstruos",
           "errorTitle": "No se pudo cargar el bestiario",
           "searchPlaceholder": "Buscar monstruo…",
-          "sortName": "Ordenar: nombre",
-          "sortHealth": "Ordenar: salud",
+          "sortName": "Nombre",
+          "sortHealth": "Salud",
           "filterKind": "Clase",
           "all": "Todos",
           "kindLarge": "Grande",
@@ -583,8 +591,8 @@ export const messages = {
           "search": "Buscar armadura…",
           "rank": "Rango",
           "rarity": "Rareza",
-          "allRanks": "Todos los rangos",
-          "allRarities": "Todas las rarezas",
+          "allRanks": "Todos",
+          "allRarities": "Todas",
           "allPieces": "Todas",
           "head": "Casco",
           "chest": "Cota",
@@ -653,6 +661,10 @@ export const messages = {
   "en": {
     "tools": {
       "mhwilds": {
+        "states": {
+          "loading": "Loading MH Wilds data…",
+          "loadError": "Couldn't load the data"
+        },
         "weapons": {
           "great-sword": "Great Sword",
           "long-sword": "Long Sword",
@@ -684,8 +696,8 @@ export const messages = {
           "weaponsCount": "{count, plural, one {# weapon} other {# weapons}}",
           "forgedCount": "{count, plural, one {# forged} other {# forged}}",
           "searchWeapon": "Search weapon…",
-          "allRarity": "Any rarity",
-          "allElement": "Any element",
+          "allRarity": "Any",
+          "allElement": "Any",
           "noElement": "No element",
           "upgradePath": "Upgrade path",
           "progress": "Progress",
@@ -737,6 +749,10 @@ export const messages = {
             "high": "High"
           },
           "weapon": {
+            "compare": "Compare",
+            "coatings": "Compatible coatings",
+            "phial": "Phial",
+            "notes": "Notes",
             "noSharpness": "No sharpness (ranged weapon)",
             "sharpnessValue": "{value} sharpness",
             "handicraftStatus": "Handicraft · level {level}",
@@ -886,8 +902,8 @@ export const messages = {
           "count": "{count} monsters",
           "errorTitle": "Failed to load the bestiary",
           "searchPlaceholder": "Search monster…",
-          "sortName": "Sort: name",
-          "sortHealth": "Sort: health",
+          "sortName": "Name",
+          "sortHealth": "Health",
           "filterKind": "Class",
           "all": "All",
           "kindLarge": "Large",
@@ -1223,8 +1239,8 @@ export const messages = {
           "search": "Search armor…",
           "rank": "Rank",
           "rarity": "Rarity",
-          "allRanks": "All ranks",
-          "allRarities": "All rarities",
+          "allRanks": "All",
+          "allRarities": "All",
           "allPieces": "All",
           "head": "Head",
           "chest": "Chest",

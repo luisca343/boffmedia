@@ -3,6 +3,7 @@
 import * as React from "react"
 import { useTranslations } from "next-intl"
 import { cn } from "@/lib/utils"
+import { CAPTION } from "@boffmedia/ui"
 import { RARITY, rarityVars } from "./events-util"
 
 // Tier plate (bronze…diamond): a struck-metal tag — the metal's own sheen as
@@ -17,14 +18,15 @@ export function RarityTag({ rarity, size = "md", className }: { rarity: string; 
     <span
       style={rarityVars(key) as React.CSSProperties | undefined}
       className={cn(
-        "inline-flex flex-none items-center font-mono font-bold uppercase tracking-caps-wide",
-        size === "sm" ? "px-1.5 py-1 text-9/none" : "px-2 py-[0.3125rem] text-10/none",
+        CAPTION,
+        "inline-flex flex-none items-center",
+        size === "sm" ? "px-1.5 py-1" : "px-2 py-[0.3125rem]",
         known
           ? // Sheen: light edge top-left, body, darker fold bottom-right, plus a
             // thin bright band — reads as metal, not as a flat colour chip.
             "border border-solid border-[color:var(--rd)] text-[color:var(--rink)] [background:linear-gradient(115deg,transparent_38%,color-mix(in_srgb,var(--rl)_70%,transparent)_46%,transparent_54%),linear-gradient(160deg,var(--rl),var(--rc)_48%,var(--rd))] [--cut-line:var(--rd)]"
           : "border border-solid border-line-2 bg-panel-2 text-txt-muted [--cut-line:var(--line-2)]",
-        "cut cut-edge-slant [--cut:4px]",
+        "cut cut-edge-slant slant-4",
         className,
       )}
     >

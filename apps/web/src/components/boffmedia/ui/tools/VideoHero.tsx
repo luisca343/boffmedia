@@ -18,7 +18,7 @@ export interface VideoHeroProps {
 export function VideoHero({ src = DEFAULT_SRC, poster = DEFAULT_POSTER, scrim = 0.7, children }: VideoHeroProps) {
   return (
     <section className="relative overflow-hidden border-b border-solid border-line bg-base-2">
-      <div className="absolute inset-0 z-0" aria-hidden="true">
+      <div className="absolute inset-0 z-local-0" aria-hidden="true">
         {/* motion-reduce: hide the video and fall back to the poster/surface */}
         <video
           className="absolute inset-0 h-full w-full object-cover motion-reduce:hidden"
@@ -41,15 +41,15 @@ export function VideoHero({ src = DEFAULT_SRC, poster = DEFAULT_POSTER, scrim = 
       {/* broadcast scanlines */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 z-[1] opacity-50 mix-blend-multiply [background:repeating-linear-gradient(to_bottom,transparent_0_3px,rgba(0,0,0,0.22)_3px_4px)]"
+        className="pointer-events-none absolute inset-0 z-local-1 scanlines"
       />
       {/* directional scrim */}
       <div
         aria-hidden="true"
         style={{ opacity: scrim }}
-        className="pointer-events-none absolute inset-0 z-[1] [background:linear-gradient(97deg,var(--bg)_18%,color-mix(in_srgb,var(--bg)_72%,transparent)_52%,color-mix(in_srgb,var(--bg)_30%,transparent)_100%),linear-gradient(to_top,var(--bg)_3%,transparent_42%)]"
+        className="pointer-events-none absolute inset-0 z-local-1 [background:linear-gradient(97deg,var(--bg)_18%,color-mix(in_srgb,var(--bg)_72%,transparent)_52%,color-mix(in_srgb,var(--bg)_30%,transparent)_100%),linear-gradient(to_top,var(--bg)_3%,transparent_42%)]"
       />
-      <div className="wrap-wide relative z-[2] pb-16 pt-[4.75rem]">{children}</div>
+      <div className="wrap-wide relative z-local-2 pb-16 pt-[4.75rem]">{children}</div>
     </section>
   )
 }

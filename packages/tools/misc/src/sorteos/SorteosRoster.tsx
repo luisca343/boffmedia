@@ -159,7 +159,7 @@ export function SorteosRoster({
               onChange={(e) => setBulk(e.target.value)}
             />
             <div className="flex items-start gap-[0.5rem] font-mono text-11 leading-[1.5] text-txt-dim">
-              <Icon name="info" size={13} className="mt-[1px] flex-none text-signal" />
+              <Icon name="info" size={13} className="mt-[1px] flex-none text-info" />
               <span>{tRich("bulkHint", { code: (c) => <code className="text-txt-muted">{c}</code> })}</span>
             </div>
             <Button variant="default" icon="download" onClick={handleSubmitBulk} disabled={!bulk.trim()}>
@@ -179,7 +179,7 @@ export function SorteosRoster({
           >
             <DropZone
               label={t("fileLabel")}
-              hint={t("fileHint")}
+              description={t("fileHint")}
               loadedLabel={t("fileLoaded")}
               onPick={() => {
                 if (droppedRef.current) {
@@ -217,7 +217,7 @@ export function SorteosRoster({
 
         {tab === "single" && (
           <div className="mt-[0.625rem] flex items-start gap-[0.5rem] font-mono text-11 leading-[1.5] text-txt-dim">
-            <Icon name="info" size={13} className="mt-[1px] flex-none text-signal" />
+            <Icon name="info" size={13} className="mt-[1px] flex-none text-info" />
             <span>{t("singleHint")}</span>
           </div>
         )}
@@ -228,7 +228,7 @@ export function SorteosRoster({
         <Empty size="panel"
           icon="users"
           title={t("listEmpty")}
-          lead={t("listEmptyLead")}
+          description={t("listEmptyLead")}
         />
       ) : (
         <>

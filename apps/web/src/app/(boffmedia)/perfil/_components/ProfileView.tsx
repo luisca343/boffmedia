@@ -8,12 +8,15 @@ import {
   Badge,
   Banner,
   Button,
+  CAPTION_11,
   Empty,
   Panel,
   ErrorState,
+  LoadingState,
   Seg,
-  Spinner,
+  cn,
 } from "@boffmedia/ui"
+import { STATUS_BADGE } from "@/components/boffmedia/ui/events/status-map"
 import { useFormat } from "@boffmedia/ui/useFormat"
 import {
   AccountForm,
@@ -106,7 +109,7 @@ export function ProfileView({
   if (status === "loading") {
     return (
       <main className="wrap grid min-h-[60vh] place-items-center">
-        <Spinner />
+        <LoadingState size="page" />
       </main>
     )
   }
@@ -114,7 +117,7 @@ export function ProfileView({
   if (!user) {
     return (
       <main className="wrap">
-        <Empty icon="user" title={t("loggedOut.title")} lead={t("loggedOut.body")}>
+        <Empty icon="user" title={t("loggedOut.title")} description={t("loggedOut.body")}>
           <Button variant="pri" icon="user" href="/entrar">
             {t("loggedOut.cta")}
           </Button>
@@ -149,11 +152,11 @@ export function ProfileView({
   const tags = (
     <>
       {(user.roles ?? []).map((r) => (
-        <Badge key={r} tone="new">
+        <Badge key={r} {...STATUS_BADGE.tag}>
           {roleLabel(r)}
         </Badge>
       ))}
-      {mcLinked && <Badge tone="live">Minecraft</Badge>}
+      {mcLinked && <Badge {...STATUS_BADGE.open}>Minecraft</Badge>}
     </>
   )
 
@@ -161,7 +164,7 @@ export function ProfileView({
     <main className="wrap pb-[5.625rem] pt-[2.125rem]">
       <div className="mb-[1.375rem] flex flex-wrap items-end justify-between gap-[1.375rem]">
         <div>
-          <span className="mono-label">{isTours ? t("tours.kicker") : t("kicker")}</span>
+          <span className={cn(CAPTION_11, "text-txt-muted")}>{isTours ? t("tours.kicker") : t("kicker")}</span>
           <h1 className="mt-2 text-[clamp(2.875rem,5.4vw,4rem)]">{isTours ? t("tours.title") : t("title")}</h1>
         </div>
         <div className="flex flex-wrap items-center gap-2.5">
@@ -266,7 +269,7 @@ export function ProfileView({
               <Panel
                 title={t("section.trophies")}
                 aside={
-                  <Link href="/logros" className="-my-1.5 inline-block py-1.5 font-mono text-11 font-semibold uppercase tracking-caps text-accent no-underline hover:text-accent-bright focus-ring">
+                  <Link href="/logros" className={cn(CAPTION_11, "inline-flex min-h-6 items-center text-accent no-underline hover:text-accent-bright focus-ring")}>
                     {t("trophies.viewAll")}
                   </Link>
                 }
@@ -274,7 +277,7 @@ export function ProfileView({
                 {trophyItems.length > 0 ? (
                   <TrophyCase trophies={trophyItems} />
                 ) : (
-                  <Empty size="panel" icon="trophy" title={t("trophies.emptyTitle")} lead={t("trophies.emptyBody")} />
+                  <Empty size="panel" icon="trophy" title={t("trophies.emptyTitle")} description={t("trophies.emptyBody")} />
                 )}
               </Panel>
             </div>
@@ -312,7 +315,7 @@ export function ProfileView({
                 {activityItems.length > 0 ? (
                   <ActivityFeed items={activityItems} />
                 ) : (
-                  <Empty size="panel" icon="clock" title={t("activity.emptyTitle")} lead={t("activity.emptyBody")} />
+                  <Empty size="panel" icon="clock" title={t("activity.emptyTitle")} description={t("activity.emptyBody")} />
                 )}
               </Panel>
 

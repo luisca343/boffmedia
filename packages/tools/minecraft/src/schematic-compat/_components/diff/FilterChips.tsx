@@ -1,6 +1,6 @@
 "use client";
 
-import { ToolFilterRow } from "@boffmedia/ui";
+import { Chip, ToolFilterRow } from "@boffmedia/ui";
 import { cn } from "@boffmedia/ui/cn";
 import { STATUS_META, TONE, type FilterChip, type SchStatus } from "../ui/sch-tokens";
 
@@ -21,26 +21,22 @@ export function FilterChips({
       {chips.map((c) => {
         const on = active === c.key;
         const dim = active !== null && !on;
-        const tone = TONE[STATUS_META[c.key].tone];
+        const toneName = STATUS_META[c.key].tone;
+        const tone = TONE[toneName];
         return (
-          <button
+          <Chip
             key={c.key}
-            type="button"
-            title={c.label}
-            disabled={c.count === 0}
-            aria-pressed={on}
-            onClick={() => onToggle(c.key)}
-            className={cn(
-              "flex items-center gap-[0.4375rem] py-[0.3125rem] px-2.5 bg-panel border border-solid text-12 cursor-pointer",
-              "transition-[opacity,border-color,background] duration-[140ms] disabled:opacity-[0.32] disabled:cursor-default",
-              on ? cn(tone.bd, tone.soft) : "border-line enabled:hover:border-line-2",
-              dim && "opacity-[0.42]",
-            )}
+            selected={on}
+            tone={toneName === "ok" || toneName === "warn" || toneName === "bad" ? toneName : "accent"}
+            // A chip with nothing behind it is a plain label, not a control: Chip
+            // has no `disabled`, and a click on an empty filter would hide everything.
+            onClick={c.count === 0 ? undefined : () => onToggle(c.key)}
+            className={cn(c.count === 0 && "opacity-disabled", dim && "opacity-60")}
           >
-            <span className={cn("w-[0.4375rem] h-[0.4375rem] shrink-0", tone.dot)} />
-            <span className={cn("font-mono text-12 font-bold tabular-nums", tone.fg)}>{c.count}</span>
-            <span className={on ? "text-txt" : "text-txt-dim"}>{c.label}</span>
-          </button>
+            <span className={cn("size-[0.4375rem] shrink-0", tone.dot)} />
+            <span className={cn("tabular-nums", tone.fg)}>{c.count}</span>
+            <span>{c.label}</span>
+          </Chip>
         );
       })}
     </ToolFilterRow>

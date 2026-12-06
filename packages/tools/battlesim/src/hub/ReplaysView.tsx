@@ -1,8 +1,8 @@
 "use client"
 
 import { useCallback, useEffect, useMemo, useState } from "react"
-import { Banner, Button, ConfirmDialog, Icon, Menu, cn, toast, useFormat } from "@boffmedia/ui"
-import { DkSearch, DkSeg, DkEmpty, DkSkelList } from "@boffmedia/ui/datakit"
+import { Banner, Button, CAPTION, ConfirmDialog, Icon, LoadingState, Menu, cn, toast, useFormat, Seg, Empty } from "@boffmedia/ui"
+import { DkSearch } from "@boffmedia/ui/datakit"
 import { toolApi, useToolOnline } from "@boffmedia/tool-kit"
 
 import { useToolT, BATTLESIM_NS } from "../i18n"
@@ -10,7 +10,7 @@ import { useBsimNav } from "../nav"
 import { listReplays, removeReplay } from "../storage"
 import { fetchServerReplays } from "../sync"
 import { BSIM_FORMATS } from "../lib/bsim-data"
-import { BSIM_FOCUS_CUT, BSIM_PAGE_NARROW, BSIM_SEG_FOCUS, BSIM_STATE, BsimChip } from "../components/bsim-kit"
+import { BSIM_FOCUS_CUT, BSIM_PAGE_NARROW, BSIM_STATE, BsimChip, BsimErrorState } from "../components/bsim-kit"
 
 /**
  * `mine` is this device's replays MERGED with the account's.
@@ -199,14 +199,13 @@ export function ReplaysView() {
           value={q}
           onChange={setQ}
           placeholder={t("replays.search")}
-          ariaLabel={t("replays.search")}
+          aria-label={t("replays.search")}
           className="min-w-[11.25rem] flex-1"
         />
-        <DkSeg
+        <Seg
           value={scope}
           onChange={(v) => setScope(v as Scope)}
-          ariaLabel={t("replays.scope")}
-          className={BSIM_SEG_FOCUS}
+          aria-label={t("replays.scope")}
           options={[
             { value: "mine", label: t("replays.mine") },
             { value: "recent", label: t("replays.recent") },
@@ -214,32 +213,27 @@ export function ReplaysView() {
         />
       </div>
 
-      {rows === null && <DkSkelList rows={6} h={64} />}
+      {rows === null && <LoadingState size="panel" title={t("states.loading")} className={BSIM_STATE} />}
 
       {offlineFeed && (
         <Banner
           tone="warn"
           icon="globe"
           title={t("hub.replays.offlineTitle")}
-          actions={<Button size="sm" onClick={() => setScope("mine")}>{t("hub.replays.showMine")}</Button>}
+          actions={<Button size="sm" voice="quiet" onClick={() => setScope("mine")}>{t("hub.replays.showMine")}</Button>}
         >
           {t("hub.replays.offlineLead")}
         </Banner>
       )}
 
       {error && (
-        // No action used to be offered here at all — a dead end that said
-        // only that something went wrong. Re-running the effect is what the
-        // user would do by reloading, so the button does it for them.
-        <DkEmpty icon="alert" title={t("replays.errorTitle")} lead={t("replays.errorLead")} className={BSIM_STATE}>
-          <Button size="sm" variant="pri" icon="refresh" onClick={retry}>
-            {t("hub.queue.retry")}
-          </Button>
-        </DkEmpty>
+        // A failed load is an error, never an empty list; Retry re-runs the
+        // fetch effect, which is what reloading the page would do.
+        <BsimErrorState icon="alert" title={t("replays.errorTitle")} lead={t("replays.errorLead")} onRetry={retry} />
       )}
 
       {rows !== null && !error && !offlineFeed && filtered.length === 0 && (
-        <DkEmpty icon="play" title={t("replays.emptyTitle")} lead={q ? t("replays.emptySearch") : t("replays.emptyLead")} className={BSIM_STATE}>
+        <Empty size="panel" icon="play" title={t("replays.emptyTitle")} description={q ? t("replays.emptySearch") : t("replays.emptyLead")} className={BSIM_STATE}>
           {q ? (
             <Button size="sm" icon="x" onClick={() => setQ("")}>
               {t("hub.replays.clearSearch")}
@@ -249,7 +243,7 @@ export function ReplaysView() {
               {t("hub.replays.goPlay")}
             </Button>
           )}
-        </DkEmpty>
+        </Empty>
       )}
 
       {rows !== null && !error && filtered.length > 0 && (
@@ -271,7 +265,7 @@ export function ReplaysView() {
               much there is. */}
           {filtered.length > shown.length && (
             <div className="flex items-center justify-center gap-3 pt-1">
-              <Button size="sm" icon="chevronDown" onClick={() => setVisible((v) => v + PAGE)}>
+              <Button size="sm" voice="quiet" icon="chevronDown" onClick={() => setVisible((v) => v + PAGE)}>
                 {t("hub.replays.loadMore")}
               </Button>
               <span className="font-mono text-10/none tabular-nums text-txt-dim">
@@ -284,7 +278,7 @@ export function ReplaysView() {
 
       <ConfirmDialog
         open={!!pendingDelete}
-        tone="error"
+        tone="bad"
         title={t("hub.replays.deleteTitle")}
         body={t("hub.replays.deleteBody")}
         confirmLabel={t("hub.replays.delete")}
@@ -323,14 +317,14 @@ function ReplayRowItem({
         type="button"
         onClick={onOpen}
         className={cn(
-          "cut-tag cut-tag-edge hover:[--cut-line:var(--accent-line)] [--cut-tag:10px] group flex w-full items-center gap-3 border border-solid border-line bg-panel py-3 pl-4 pr-[3.25rem] text-left transition-[border-color,background,transform] duration-[140ms] hover:-translate-y-px hover:border-accent-line hover:bg-panel-2 motion-reduce:hover:translate-y-0 focus-edge",
+          "cut-corner cut-corner-edge corner-12 hover:[--cut-line:var(--accent-line)] group flex w-full items-center gap-3 border border-solid border-line bg-panel py-3 pl-4 pr-[3.25rem] text-left transition-[border-color,background,transform] duration-fast hover:-translate-y-px hover:border-accent-line hover:bg-panel-2 motion-reduce:hover:translate-y-0 focus-edge",
           BSIM_FOCUS_CUT,
         )}
       >
         <span className="grid min-w-0 flex-1 gap-[0.25rem]">
           <span className="flex min-w-0 items-center gap-2 font-display text-14 font-bold uppercase leading-none tracking-text">
             <b className={cn("min-w-0 truncate", p1Won ? "text-accent-bright" : "text-txt")}>{r.side1}</b>
-            <span className="flex-none font-mono text-10 font-semibold uppercase text-txt-dim">{t("header.vs")}</span>
+            <span className={cn(CAPTION, "flex-none text-txt-dim")}>{t("header.vs")}</span>
             <b className={cn("min-w-0 truncate", p2Won ? "text-accent-bright" : "text-txt")}>{r.side2}</b>
           </span>
           <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 font-mono text-10/none text-txt-dim">
@@ -350,7 +344,7 @@ function ReplayRowItem({
             {r.playedAt > 0 && <span className="flex-none tabular-nums">{fmt.timeAgo(r.playedAt)}</span>}
           </span>
         </span>
-        <Icon name="play" size={14} className="flex-none text-txt-dim transition-colors duration-[140ms] group-hover:text-accent-bright" />
+        <Icon name="play" size={14} className="flex-none text-txt-dim transition-colors duration-fast group-hover:text-accent-bright" />
       </button>
 
       <span className="absolute right-[0.625rem] top-1/2 -translate-y-1/2">
@@ -360,7 +354,7 @@ function ReplayRowItem({
           icon="more"
           label=""
           align="end"
-          ariaLabel={t("hub.replays.rowActions")}
+          aria-label={t("hub.replays.rowActions")}
           items={
             onDelete
               ? [

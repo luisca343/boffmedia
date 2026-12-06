@@ -2,7 +2,8 @@
 
 import { useMemo, useState } from "react"
 
-import { Button, Panel, SearchInput, Select, Toggle, Banner, Empty, Icon, ToolBar, ToolBarSpacer } from "@boffmedia/ui"
+import { Badge, Button, CAPTION_11, Panel, SearchInput, Select, Toggle, Banner, Empty, Icon, ToolBar, ToolBarSpacer, type Tone } from "@boffmedia/ui"
+import { cn } from "@boffmedia/ui/cn"
 import { useToolSession } from "@boffmedia/tool-kit"
 import type { ToolSyncState, ToolSyncView } from "@boffmedia/tool-kit"
 import type { CollectionOverride } from "./useCollection"
@@ -10,7 +11,7 @@ import type { TcgCard } from "./service"
 import type { TcgpData } from "./useTcgpCards"
 import { useBestPack } from "./useBestPack"
 import { padNum, timeAgo } from "./tcgp-maps"
-import { TcgCardGrid, TcgBar, TcgOddsTable, TcgTypePip, type OddsTableRow } from "./tcgp-kit"
+import { TcgCardGrid, TcgBar, TcgOddsTable, TcgSetTag, TcgTypePip, type OddsTableRow } from "./tcgp-kit"
 import { TCGP_NS, useLocale, optionalT, useToolT } from "../i18n"
 
 interface Collection {
@@ -35,11 +36,13 @@ interface Collection {
  *  and `rejected` are the only two that get a bad tone, because they are the
  *  only two where the screen is showing something the server does not have and
  *  will not get without the player doing something. */
-const SYNC_LOOK: Record<ToolSyncState, { tone: "ok" | "warn" | "bad" | "muted"; icon: "check" | "refresh" | "clock" | "alert" | "database" }> = {
-  "local-only": { tone: "muted", icon: "database" },
+const SYNC_LOOK: Record<ToolSyncState, { tone: Tone; icon: "check" | "refresh" | "clock" | "alert" | "database" }> = {
+  "local-only": { tone: "neutral", icon: "database" },
   synced: { tone: "ok", icon: "check" },
-  syncing: { tone: "muted", icon: "refresh" },
+  syncing: { tone: "warn", icon: "refresh" },
   queued: { tone: "warn", icon: "clock" },
+  // A retry in progress is not a failure yet: it reads as a warning. Only a
+  // sync that gave up (stuck) or was refused (rejected) reads as bad.
   retrying: { tone: "warn", icon: "refresh" },
   stuck: { tone: "bad", icon: "alert" },
   rejected: { tone: "bad", icon: "alert" },
@@ -50,13 +53,6 @@ const SYNC_LOOK: Record<ToolSyncState, { tone: "ok" | "warn" | "bad" | "muted"; 
   // to the kit a compile error here rather than a silent fall-through. If the
   // collection ever gains a merge, this is already the honest look for it.
   conflict: { tone: "warn", icon: "alert" },
-}
-
-const SYNC_TONE: Record<"ok" | "warn" | "bad" | "muted", string> = {
-  ok: "border-transparent bg-ok-soft text-ok",
-  warn: "border-transparent bg-warn-soft text-warn",
-  bad: "border-transparent bg-bad-soft text-bad",
-  muted: "border-line-2 bg-base-2 text-txt-muted",
 }
 
 /**
@@ -76,14 +72,14 @@ function SyncStatus({ sync, labels, retryLabel }: {
   const dead = sync.state === "stuck" || sync.state === "rejected"
   return (
     <div className="mb-5 flex flex-wrap items-center gap-2">
-      <span className={"inline-flex items-center gap-1.5 border px-2 py-1 font-mono text-10 font-semibold uppercase tracking-display " + SYNC_TONE[look.tone]}>
+      <Badge tone={look.tone} size="lg">
         <Icon
           name={look.icon}
-          size={11}
+          size={12}
           className={sync.state === "syncing" ? "animate-spin motion-reduce:animate-none" : undefined}
         />
         {labels[sync.state]}
-      </span>
+      </Badge>
       {/* The detail is the server's own error text — useful, but never the
           whole message, because it is an HTTP string and not a sentence. */}
       {dead && (sync.rejection?.message || sync.lastError) && (
@@ -94,7 +90,7 @@ function SyncStatus({ sync, labels, retryLabel }: {
       {/* `stuck` means the timer has stopped, so without this the player has no
           way back at all. */}
       {sync.state === "stuck" && (
-        <Button size="sm" icon="refresh" onClick={() => void sync.retryNow()}>{retryLabel}</Button>
+        <Button size="sm" voice="quiet" icon="refresh" onClick={() => void sync.retryNow()}>{retryLabel}</Button>
       )}
     </div>
   )
@@ -123,11 +119,11 @@ function CGroup({ set, cards, effective, editable, hideMissing, onAdd, onRemove,
   return (
     <div className="mb-[1.125rem]">
       <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open}
-        className="cut-corner cut-corner-edge [--cut-line:var(--line)] hover:[--cut-line:var(--accent-line)] flex w-full items-center gap-[0.875rem] border border-solid border-line bg-panel p-[13px_16px] text-left transition-[background,border-color] hover:border-accent-line hover:bg-panel-2 focus-edge">
-        <span className="cut cut-edge-slant [--cut:3px] [--cut-line:var(--accent)] flex-none bg-accent px-[0.4375rem] py-1 font-display text-12 font-bold leading-none text-accent-ink">{set.id}</span>
+        className="cut-corner cut-corner-edge corner-16 [--cut-line:var(--line)] hover:[--cut-line:var(--accent-line)] flex w-full items-center gap-[0.875rem] border border-solid border-line bg-panel p-[13px_16px] text-left transition-[background,border-color] hover:border-accent-line hover:bg-panel-2 focus-edge">
+        <TcgSetTag>{set.id}</TcgSetTag>
         <span className="font-display text-18 font-bold uppercase leading-none tracking-text text-txt">{set.name}</span>
         <span className="font-mono text-12 leading-none text-txt-muted">{have}/{cards.length}</span>
-        <span className="hidden max-w-[13.75rem] flex-1 sm:block"><TcgBar pct={p} /></span>
+        <span className="hidden max-w-[13.75rem] flex-1 sm:block"><TcgBar pct={p} label={set.name} /></span>
         <span className="ml-auto font-mono text-13 font-bold leading-none text-accent">{p}%</span>
         <Icon name="chevronDown" size={18} className={"text-txt-dim transition-transform " + (open ? "rotate-180" : "")} />
       </button>
@@ -166,7 +162,7 @@ function BestPackPanel({ viewerName }: { viewerName: string | null }) {
       ) : (
         <>
           {best && (
-            <Banner tone="success" icon="gift" title={tl(`packs.${best.pack.toLowerCase()}`, best.pack)}>
+            <Banner tone="ok" icon="gift" title={tl(`packs.${best.pack.toLowerCase()}`, best.pack)}>
               {t("app.coleccion.newCardOdds", { odds: (best.aggregate * 100).toFixed(2) + "%" })}
             </Banner>
           )}
@@ -287,17 +283,17 @@ export function ColeccionView({ data, collection, username, onOpenCard }: Props)
         <div>
           <ToolBar>
             <SearchInput value={q} onChange={setQ} placeholder={t("app.coleccion.searchPlaceholder")} className="min-w-[11.25rem] flex-1" />
-            <Select value={setF} onChange={setSetF} ariaLabel={t("app.filters.expansion")} className="w-auto min-w-[8.75rem]"
+            <Select value={setF} onChange={setSetF} label={t("app.filters.expansion")} labelPosition="inside" className="w-full sm:w-auto sm:min-w-[15rem]"
               options={[{ value: "", label: t("app.filters.allSets") }].concat(data.sets.map((s) => ({ value: s.id, label: s.id })))} />
             <ToolBarSpacer />
             <span className="inline-flex items-center gap-2">
-              <Toggle on={hideMissing} onChange={setHideMissing} ariaLabel={t("app.coleccion.hideMissing")} />
-              <span className="font-mono text-12 uppercase tracking-display text-txt-muted">{t("app.coleccion.hideMissing")}</span>
+              <Toggle checked={hideMissing} onChange={setHideMissing} aria-label={t("app.coleccion.hideMissing")} />
+              <span className={cn(CAPTION_11, "text-txt-muted")}>{t("app.coleccion.hideMissing")}</span>
             </span>
           </ToolBar>
 
           {groups.length === 0 ? (
-            <Empty icon="search" title={t("app.empty.title")} lead={t("app.empty.lead")} />
+            <Empty icon="search" title={t("app.empty.title")} description={t("app.empty.lead")} />
           ) : groups.map(({ set, cards }) => (
             <CGroup key={set.id} set={set} cards={cards} effective={effective} editable={editable} hideMissing={hideMissing}
               onAdd={(c) => setChange(c.id, 1)} onRemove={(c) => setChange(c.id, -1)} onOpen={(c) => onOpenCard(c, data.cards)} />
@@ -335,7 +331,7 @@ export function ColeccionView({ data, collection, username, onOpenCard }: Props)
     </div>
 
       {editable && dirtyCount > 0 && (
-        <div className="cut-corner cut-corner-edge [--cut-line:var(--accent-line)] fixed bottom-[1.375rem] left-1/2 z-[120] flex -translate-x-1/2 items-center gap-[0.875rem] border border-solid border-accent-line bg-panel py-[0.6875rem] pl-[1.125rem] pr-3 shadow-2xl motion-safe:animate-[bm-toast-in_.24s_both]">
+        <div className="cut-corner cut-corner-edge corner-16 [--cut-line:var(--accent-line)] fixed bottom-[1.375rem] left-1/2 z-sticky flex -translate-x-1/2 items-center gap-[0.875rem] border border-solid border-accent-line bg-panel py-[0.6875rem] pl-[1.125rem] pr-3 shadow-2xl motion-safe:animate-[bm-toast-in_.24s_both]">
           <span className="text-13 leading-tight text-txt-muted">
             <b className="font-mono text-txt">{dirtyCount}</b> {t("app.coleccion.unsaved", { count: dirtyCount })}
           </span>

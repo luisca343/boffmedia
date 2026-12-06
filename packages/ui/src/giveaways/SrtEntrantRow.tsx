@@ -1,7 +1,7 @@
 "use client"
 
 import * as React from "react"
-import { Icon, IconButton, Avatar } from "@boffmedia/ui"
+import { Avatar, Icon, IconButton } from "../primitives"
 import { initials } from "./draw-util"
 import { SrtNumberStepper } from "./SrtNumberStepper"
 import type { Entrant } from "./draw-util"
@@ -90,7 +90,7 @@ export function SrtEntrantRow({
       )}
       <IconButton
         name="x"
-        label={removeLabel}
+        aria-label={removeLabel}
         variant="ghost"
         size="sm"
         onClick={onRemove}

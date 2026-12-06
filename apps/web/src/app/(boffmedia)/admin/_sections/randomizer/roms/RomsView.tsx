@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react"
 import { useTranslations } from "next-intl"
-import { Button, Modal, Spinner, toast } from "@boffmedia/ui"
+import { Button, Empty, IconButton, LoadingState, Modal, toast } from "@boffmedia/ui"
 import { AvPanel, AvSectionHead } from "../../../_components/ui/av-kit"
 import { RandomizerService } from "@/services/api/boffmedia/randomizerService"
 import { RomUploadModal } from "./RomUploadModal"
@@ -64,7 +64,7 @@ export function RomsView() {
     <div className="space-y-5">
       <AvSectionHead
         title={t("romsTab")}
-        desc={t("romsDesc")}
+        description={t("romsDesc")}
         actions={
           <Button
             onClick={() => setShowUploadForm(true)}
@@ -78,16 +78,11 @@ export function RomsView() {
 
       {loading ? (
         <AvPanel>
-          <div className="flex items-center justify-center py-8 gap-2">
-            <Spinner />
-            <span className="text-txt-muted">{t("romsLoading")}</span>
-          </div>
+          <LoadingState size="panel" title={t("romsLoading")} />
         </AvPanel>
       ) : roms.length === 0 ? (
         <AvPanel>
-          <div className="text-center py-8">
-            <p className="text-txt-muted">{t("romsEmpty")}</p>
-          </div>
+          <Empty size="inline" title={t("romsEmpty")} />
         </AvPanel>
       ) : (
         <AvPanel>
@@ -98,7 +93,7 @@ export function RomsView() {
                 className="flex items-center justify-between p-3 bg-panel-2 rounded border border-solid border-line hover:border-line-2 transition-colors"
               >
                 <div className="flex-1 min-w-0">
-                  <h4 className="font-semibold text-txt-primary">{rom.name}</h4>
+                  <h4 className="font-semibold text-txt">{rom.name}</h4>
                   <div className="flex items-center gap-3 mt-1 text-12 text-txt-muted font-mono">
                     <span className="uppercase font-bold">{rom.gamePlatform}</span>
                     <span>{truncateSha512(rom.sha512)}</span>
@@ -108,13 +103,13 @@ export function RomsView() {
                     <span>{t("romsReferencedBy", { count: rom.referencedBy })}</span>
                   </div>
                 </div>
-                <Button
+                <IconButton
+                  name="trash"
                   size="sm"
                   variant="ghost"
-                  icon="trash"
                   onClick={() => setRomToDelete(rom)}
                   disabled={deleting === rom.id}
-                  title={t("romsDeleteTooltip")}
+                  aria-label={t("romsDeleteTooltip")}
                 />
               </div>
             ))}

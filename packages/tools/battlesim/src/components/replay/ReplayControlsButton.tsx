@@ -29,12 +29,12 @@ export default function ReplayControlsButton({
       className={cn(
         // 32px minimum: these are the primary controls of the replay viewer
         // and were a 28px target with no focus ring at all.
-        'flex min-h-8 min-w-8 cursor-pointer flex-col items-center justify-center gap-0.5 border border-solid px-2 py-1.5',
+        'flex min-h-control-sm min-w-control-sm cursor-pointer flex-col items-center justify-center gap-0.5 border border-solid px-2 py-1.5',
         // `cut-tag focus-inset` + the tool's press feedback: every other control in the
         // tool is a chamfered box that dips a pixel when you press it. These
         // were the one square, static family left, sitting under a chamfered
         // canvas and beside a chamfered segmented control.
-        'cut-tag cut-tag-edge [--cut-tag:6px] transition-[background,border-color,color,transform] duration-[140ms] active:translate-y-px motion-reduce:active:translate-y-0',
+        'cut-tag cut-tag-edge chamfer-8 transition-[background,border-color,color,transform] duration-fast active:translate-y-px motion-reduce:active:translate-y-0',
         // An outline on a clipped box is clipped away with the corner it marks,
         // so the ring has to be the shape's own edge stroke.
         BSIM_FOCUS_CUT,
@@ -44,7 +44,7 @@ export default function ReplayControlsButton({
       )}
     >
       {children}
-      {hint && <span className="font-mono text-9/none font-semibold tracking-display text-txt-dim">{hint}</span>}
+      {hint && <span className="font-mono text-10/none font-semibold tracking-display text-txt-dim">{hint}</span>}
     </button>
   );
 }

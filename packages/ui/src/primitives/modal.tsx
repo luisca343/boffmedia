@@ -13,18 +13,27 @@ export interface ModalProps {
   aside?: React.ReactNode
   footer?: React.ReactNode
   size?: "sm" | "lg"
+  /** `center` (default) is the dialog; `end` is a side drawer glued to the right edge,
+   *  full height, 30rem wide (`size` does not apply). Same focus trap, Escape and aria-modal. */
+  placement?: "center" | "end"
   className?: string
   bodyClassName?: string
   children?: React.ReactNode
 }
 
+/** The side-drawer panel: square against the viewport edge (no cut corner), a
+ *  single left rule, full dynamic-viewport height. */
+export const MODAL_PANEL_END =
+  "shadow-overlay flex flex-col h-dvh max-h-none w-[min(30rem,100vw)] max-w-none rounded-none bg-panel border-l border-solid border-line-2 outline-none"
+
 const FOCUSABLE =
   'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
 
-export function Modal({ open, onClose, title, aside, footer, size, className, bodyClassName, children }: ModalProps) {
+export function Modal({ open, onClose, title, aside, footer, size, placement, className, bodyClassName, children }: ModalProps) {
   const t = useT()
   const panelRef = React.useRef<HTMLDivElement>(null)
   const titleId = React.useId()
+  const end = placement === "end"
 
   // Callers pass an inline arrow for onClose, so keeping it out of the effect deps
   // is what stops every parent re-render from re-running the effect and stealing focus.
@@ -73,7 +82,11 @@ export function Modal({ open, onClose, title, aside, footer, size, className, bo
     // items-start + my-auto on the panel centers short modals but top-aligns tall ones;
     // place-items-center pushes a taller-than-viewport panel above the scroll origin, unreachable.
     <div
-      className="fixed inset-0 z-modal flex justify-center items-start overflow-y-auto bg-[var(--scrim)] p-6 animate-[k-fade_0.2s_ease-out] motion-reduce:animate-none"
+      className={
+        end
+          ? "fixed inset-0 z-modal flex justify-end items-stretch overflow-y-auto bg-[var(--scrim)] p-0 animate-fade motion-reduce:animate-none"
+          : "fixed inset-0 z-modal flex justify-center items-start overflow-y-auto bg-[var(--scrim)] p-6 animate-fade motion-reduce:animate-none"
+      }
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) onClose()
       }}
@@ -85,9 +98,13 @@ export function Modal({ open, onClose, title, aside, footer, size, className, bo
         aria-labelledby={title ? titleId : undefined}
         tabIndex={-1}
         className={cn(
-          "shadow-overlay w-full my-auto flex flex-col max-h-[calc(100dvh-3rem)] bg-panel border border-solid border-line-2 outline-none cut-corner cut-corner-edge [--cut-line:var(--line-2)]",
-          "animate-[bm-modal-in_0.26s_cubic-bezier(0.2,0.8,0.2,1)] motion-reduce:animate-none",
-          size === "sm" ? "max-w-[27.5rem]" : size === "lg" ? "max-w-[47.5rem] min-[2240px]:max-w-[65rem]" : "max-w-[36.25rem]",
+          end
+            ? [MODAL_PANEL_END, "animate-[bm-drawer-in_0.26s_cubic-bezier(0.2,0.7,0.3,1)] motion-reduce:animate-none"]
+            : [
+                "shadow-overlay w-full my-auto flex flex-col max-h-[calc(100dvh-3rem)] bg-panel border border-solid border-line-2 outline-none cut-corner cut-corner-edge corner-16 [--cut-line:var(--line-2)]",
+                "animate-[bm-modal-in_0.26s_cubic-bezier(0.2,0.8,0.2,1)] motion-reduce:animate-none",
+                size === "sm" ? "max-w-[27.5rem]" : size === "lg" ? "max-w-[47.5rem] min-[2240px]:max-w-[65rem]" : "max-w-[36.25rem]",
+              ],
           className,
         )}
       >
@@ -103,9 +120,9 @@ export function Modal({ open, onClose, title, aside, footer, size, className, bo
               type="button"
               aria-label={t("close")}
               onClick={onClose}
-              className="grid place-items-center w-[1.625rem] h-[1.625rem] p-0 border-0 bg-transparent text-txt-dim cursor-pointer hover:text-txt transition-colors"
+              className="grid place-items-center size-control-sm p-0 border-0 bg-transparent text-txt-dim cursor-pointer hover:text-txt transition-colors duration-fast ease-std focus-ring"
             >
-              <Icon name="x" size={15} />
+              <Icon name="x" size={16} />
             </button>
           </span>
         </header>

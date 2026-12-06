@@ -10,10 +10,10 @@ const card = (c: {
 }): TcgCard => ({ category: "Pokemon", ...c }) as unknown as TcgCard
 
 export const DEMO_CARDS: TcgCard[] = [
-  card({ id: "a1-003", localId: "003", name: "Venusaur ex", rarity: "Four Diamond", setId: "A1", types: ["grass"], hp: 190, stage: "Stage2" }),
-  card({ id: "a3-016", localId: "016", name: "Charizard", rarity: "Three Diamond", setId: "A3", types: ["fire"], hp: 180, stage: "Stage2" }),
-  card({ id: "a1-020", localId: "020", name: "Blastoise", rarity: "Two Star", setId: "A1", types: ["water"], hp: 150, stage: "Stage2" }),
-  card({ id: "a2-014", localId: "014", name: "Gardevoir", rarity: "One Star", setId: "A2", types: ["psychic"], hp: 130, stage: "Stage2" }),
+  card({ id: "A1-003", localId: "003", name: "Venusaur ex", rarity: "Four Diamond", setId: "A1", types: ["grass"], hp: 190, stage: "Stage2" }),
+  card({ id: "A3-016", localId: "016", name: "Charizard", rarity: "Three Diamond", setId: "A3", types: ["fire"], hp: 180, stage: "Stage2" }),
+  card({ id: "A1-020", localId: "020", name: "Blastoise", rarity: "Two Star", setId: "A1", types: ["water"], hp: 150, stage: "Stage2" }),
+  card({ id: "A2-014", localId: "014", name: "Gardevoir", rarity: "One Star", setId: "A2", types: ["psychic"], hp: 130, stage: "Stage2" }),
 ]
 
 export const DEMO_ODDS: OddsTableRow[] = [

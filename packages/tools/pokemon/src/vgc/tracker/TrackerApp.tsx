@@ -39,7 +39,7 @@ export function TrackerApp() {
     <VgcRoot initialHref="/pokemon/vgc/tracker">
       <TrackerSyncProvider>
         <TrackerRoutes />
-        <div className="pointer-events-none fixed bottom-4 right-4 z-40 [&>*]:pointer-events-auto">
+        <div className="pointer-events-none fixed bottom-4 right-4 z-nav [&>*]:pointer-events-auto">
           <SyncStatusBadge />
         </div>
       </TrackerSyncProvider>

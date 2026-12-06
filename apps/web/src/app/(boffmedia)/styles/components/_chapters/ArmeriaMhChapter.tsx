@@ -70,6 +70,11 @@ export function ArmeriaMhChapter() {
         id="mhdbsets"
         kicker="Monster Hunter"
         title="Catálogo de armadura"
+        statesSize="md"
+        states={[
+          { state: "interactive", children: <MhSetCard set={MHDB.armorSet(3)} onOpen={() => {}} view="grid" /> },
+          { state: "selected", children: <MhSetCard set={MHDB.armorSet(3)} active onOpen={() => {}} view="grid" /> },
+        ]}
         lead={
           <>
             Las piezas de la base de datos de armadura: la tarjeta de conjunto (<code>&lt;MhSetCard&gt;</code>) en cuadrícula y en lista, teñida por el tono de serie; la escalera de bonus de conjunto/grupo (<code>&lt;MhSetBonusDetail&gt;</code>) con requisitos por piezas; y la fila de pieza (<code>&lt;MhPieceRow&gt;</code>) con habilidades y ranuras.
@@ -91,7 +96,7 @@ export function ArmeriaMhChapter() {
             {MHDB.armorSet(3).group && <MhSetBonusDetail bonus={MHDB.armorSet(3).group!} kind="group" activePieces={2} />}
           </div>
         </Sample>
-        <Sample title="Fila de pieza" code="<MhPieceRow piece>" col note="Con <code>activePieces</code>, la escalera de bonus resalta los rangos ya activos; sin él, muestra todos los rangos atenuados.">
+        <Sample title="Fila de pieza" code="<MhPieceRow piece>" col note={<>En la escalera de bonus, <code>activePieces</code> resalta los rangos ya activos; sin él, muestra todos los rangos atenuados.</>}>
           <div className="grid w-full max-w-[28.75rem] gap-0">
             <MhPieceRow piece={piece} />
             <MhPieceRow piece={MHDB.armor(105)} />
@@ -103,6 +108,7 @@ export function ArmeriaMhChapter() {
         id="mhdbassets"
         kicker="Monster Hunter"
         title="Renders canónicos de gear"
+        states={{ none: "solo-lectura" }}
         lead={<>El pipeline de assets une cada arma y pieza con su <code>localAssetPath</code> estable. El PNG conserva transparencia y se compone directamente sobre la superficie de la tarjeta.</>}
       >
         <Sample title="Arma y pieza con arte extraído" code="<mhwildsWeaponAsset> <mhwildsArmorAsset>" col>
@@ -134,6 +140,7 @@ export function ArmeriaMhChapter() {
         id="mhdbskills"
         kicker="Monster Hunter"
         title="Habilidades y fuentes"
+        states={{ none: "solo-lectura" }}
         lead={
           <>
             El chip de habilidad teñido por categoría (<code>&lt;MhSkillChip&gt;</code>) — con nivel opcional — es la unidad del buscador inverso; la barra de estadística (<code>&lt;MhStatBar&gt;</code>) compara un valor contra una escala (defensa, ataque…).
@@ -159,6 +166,11 @@ export function ArmeriaMhChapter() {
         id="mhdbweapons"
         kicker="Monster Hunter"
         title="Armas y afilado"
+        statesSize="md"
+        states={[
+          { state: "interactive", children: <MhWeaponCard weapon={MHDB.weapon(5006)} onOpen={() => {}} view="grid" /> },
+          { state: "selected", children: <MhWeaponCard weapon={MHDB.weapon(5006)} active onOpen={() => {}} view="grid" /> },
+        ]}
         lead={
           <>
             La tarjeta de arma de la Armería (<code>&lt;MhWeaponCard&gt;</code>) — con casilla de comparación opcional — en cuadrícula y lista; el explorador interactivo de afilado + Artesanía (<code>&lt;MhSharpHandicraft&gt;</code>) con niveles pulsables; y el sello ancestral (<code>&lt;MhElderseal&gt;</code>).
@@ -190,6 +202,7 @@ export function ArmeriaMhChapter() {
         id="mhdbtype"
         kicker="Monster Hunter"
         title="Datos por tipo de arma"
+        states={{ none: "solo-lectura" }}
         lead={
           <>
             Un solo componente (<code>&lt;MhWeaponExtra&gt;</code>) despacha los datos específicos de cada tipo: recubrimientos del arco, vial de la espada carga, y notas + cantos del cuerno de caza.

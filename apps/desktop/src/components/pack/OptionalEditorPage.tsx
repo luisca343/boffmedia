@@ -159,7 +159,7 @@ export function OptionalEditorPage({
 
       <div className="bm-scroll min-h-0 flex-1 overflow-auto">
         {failed ? (
-          <Banner tone="error">{t("optionalEditor.loadError")}</Banner>
+          <Banner tone="bad">{t("optionalEditor.loadError")}</Banner>
         ) : draft === null ? (
           <div role="status" className="flex items-center gap-2 py-4 text-txt-muted">
             <Spinner /> {t("loading")}

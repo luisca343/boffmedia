@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react"
 import { useTranslations } from "next-intl"
 import { cn } from "@/lib/utils"
-import { DkBracket, DkSeg } from "@/components/boffmedia/ui/tools/datakit"
+import { DkBracket } from "@/components/boffmedia/ui/tools/datakit"
 import {
   TnBracketMatch,
   TnDoubleBracket,
@@ -24,6 +24,7 @@ import type {
   TnStandingApi,
 } from "@/services/api/boffmedia/tournamentsService"
 import * as A from "../_lib/adapt"
+import { CAPTION, DkTable, Seg } from "@boffmedia/ui"
 
 export function TorneoView({ detail }: { detail: TournamentDetailApi }) {
   const t = useTranslations("torneos")
@@ -64,14 +65,14 @@ export function TorneoView({ detail }: { detail: TournamentDetailApi }) {
 
   return (
     <div className="grid gap-4">
-      <DkSeg
+      <Seg
         size="sm"
         value={String(active.id)}
         onChange={(v) => {
           setPinned(true)
           setActiveId(Number(v))
         }}
-        ariaLabel={t("view.phaseAriaLabel")}
+        aria-label={t("view.phaseAriaLabel")}
         options={phases.map((p) => ({
           value: String(p.id),
           label: p.name,
@@ -115,7 +116,7 @@ function PhaseBody({
           </Scroll>
           {view.thirdPlace && (
             <div className="grid gap-1.5">
-              <span className="font-mono text-10 font-semibold uppercase tracking-caps text-txt-dim">
+              <span className={cn(CAPTION, "text-txt-dim")}>
                 {t("view.thirdPlace")}
               </span>
               <div className="max-w-[17.5rem]">
@@ -158,11 +159,11 @@ function LeagueBlock({ view, t }: { view: TnViewApi; t: ReturnType<typeof useTra
   const league = A.league(view)
   return (
     <div className="grid gap-3">
-      <DkSeg
+      <Seg
         size="sm"
         value={seg}
         onChange={(v) => setSeg(v as "table" | "cross")}
-        ariaLabel={t("league.ariaLabel")}
+        aria-label={t("league.ariaLabel")}
         options={[
           { value: "table", label: t("league.tableTab") },
           { value: "cross", label: t("league.crossTab") },
@@ -257,11 +258,11 @@ function SwissBlock({
 
   return (
     <div className="grid gap-3">
-      <DkSeg
+      <Seg
         size="sm"
         value={seg}
         onChange={(v) => setSeg(v as "standings" | "pairings")}
-        ariaLabel={t("swiss.ariaLabel")}
+        aria-label={t("swiss.ariaLabel")}
         options={[
           { value: "standings", label: t("swiss.standingsTab") },
           { value: "pairings", label: t("swiss.pairingsTab") },
@@ -287,9 +288,6 @@ function SwissStandings({
   advance: TnAdvanceRuleApi | null
   t: ReturnType<typeof useTranslations>
 }) {
-  const th =
-    "px-2 py-2 text-left font-mono text-10 font-semibold uppercase tracking-caps text-txt-dim"
-  const td = "px-2 py-2 align-middle"
   const cutLabel =
     advance?.type === "record"
       ? t("swiss.cutRecord", { maxLosses: advance.maxLosses ?? 0 })
@@ -300,75 +298,54 @@ function SwissStandings({
           : t("swiss.cut")
 
   return (
-    <div className="overflow-x-auto border border-solid border-line bg-panel">
-      <table className="w-full border-collapse">
-        <thead>
-          <tr className="border-b border-line">
-            <th className={cn(th, "w-8 text-center")}>{t("swiss.colRank")}</th>
-            <th className={th}>{t("swiss.colCompetitor")}</th>
-            <th className={cn(th, "text-center")}>{t("swiss.colPlayed")}</th>
-            <th className={cn(th, "text-center text-accent-bright")}>{t("swiss.colRecord")}</th>
-            <th className={cn(th, "text-center")}>{t("swiss.colFullRecord")}</th>
-            <th className={cn(th, "text-right")}>{t("swiss.colPoints")}</th>
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((s, i) => {
-            const isQ = qualified.has(s.c.id)
-            const dim = dimEliminated && !isQ
-            const row = (
-              <tr
-                key={s.c.id}
-                className={cn(
-                  "border-b border-line last:border-b-0 transition-opacity",
-                  dim && "opacity-40",
-                )}
-              >
-                <td className={cn(td, "text-center font-mono text-12 text-txt-muted")}>
-                  {s.rank}
+    <DkTable
+      columns={[
+        { key: "rank", label: t("swiss.colRank"), w: 32, align: "center" },
+        { key: "competitor", label: t("swiss.colCompetitor") },
+        { key: "played", label: t("swiss.colPlayed"), align: "center" },
+        { key: "record", label: <span className="text-accent-bright">{t("swiss.colRecord")}</span>, align: "center" },
+        { key: "fullRecord", label: t("swiss.colFullRecord"), align: "center" },
+        { key: "points", label: t("swiss.colPoints"), align: "right" },
+      ]}
+    >
+      <tbody>
+        {rows.map((s, i) => {
+          const isQ = qualified.has(s.c.id)
+          const dim = dimEliminated && !isQ
+          const row = (
+            <tr key={s.c.id} className={cn("transition-opacity", dim && "opacity-40")}>
+              <td className="mono text-center text-txt-muted">{s.rank}</td>
+              <td>
+                <TnEntrant c={A.standing(s).c} />
+              </td>
+              <td className="mono text-center">{s.played}</td>
+              <td className={cn("mono text-center", isQ ? "text-accent-bright" : "text-txt-muted")}>
+                {s.w}-{s.l}
+              </td>
+              <td className="mono text-center text-txt-dim">
+                {s.w}-{s.d}-{s.l}
+              </td>
+              <td className="mono text-right text-txt-muted">{s.pts}</td>
+            </tr>
+          )
+          // Draw the cut line right after the last qualifying row.
+          if (i === lastCutIndex && i < rows.length - 1) {
+            return [
+              row,
+              <tr key={`cut-${s.c.id}`} aria-hidden>
+                <td colSpan={6} className="!p-0">
+                  <div className="flex items-center gap-2 bg-accent-line/10 px-2 py-[3px]">
+                    <span className="h-px flex-1 bg-accent-line" />
+                    <span className={cn(CAPTION, "text-accent-bright")}>{cutLabel}</span>
+                    <span className="h-px flex-1 bg-accent-line" />
+                  </div>
                 </td>
-                <td className={td}>
-                  <TnEntrant c={A.standing(s).c} />
-                </td>
-                <td className={cn(td, "text-center font-mono text-12")}>{s.played}</td>
-                <td
-                  className={cn(
-                    td,
-                    "text-center font-mono text-13 font-bold",
-                    isQ ? "text-accent-bright" : "text-txt-muted",
-                  )}
-                >
-                  {s.w}-{s.l}
-                </td>
-                <td className={cn(td, "text-center font-mono text-11 text-txt-dim")}>
-                  {s.w}-{s.d}-{s.l}
-                </td>
-                <td className={cn(td, "text-right font-mono text-12 text-txt-muted")}>
-                  {s.pts}
-                </td>
-              </tr>
-            )
-            // Draw the cut line right after the last qualifying row.
-            if (i === lastCutIndex && i < rows.length - 1) {
-              return [
-                row,
-                <tr key={`cut-${s.c.id}`} aria-hidden>
-                  <td colSpan={6} className="p-0">
-                    <div className="flex items-center gap-2 bg-accent-line/10 px-2 py-[3px]">
-                      <span className="h-px flex-1 bg-accent-line" />
-                      <span className="font-mono text-9 font-semibold uppercase tracking-caps-wide text-accent-bright">
-                        {cutLabel}
-                      </span>
-                      <span className="h-px flex-1 bg-accent-line" />
-                    </div>
-                  </td>
-                </tr>,
-              ]
-            }
-            return row
-          })}
-        </tbody>
-      </table>
-    </div>
+              </tr>,
+            ]
+          }
+          return row
+        })}
+      </tbody>
+    </DkTable>
   )
 }

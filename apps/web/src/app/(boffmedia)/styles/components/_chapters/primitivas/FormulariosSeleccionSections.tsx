@@ -2,7 +2,7 @@
 
 import * as React from "react"
 import { Sample, Section } from "../../showcase-shared"
-import { Button, Checkbox, Disclosure, Field, IconButton, Input, OptionGroup, Progress, RadioGroup, SearchInput, Select, Slider, Textarea, Toggle } from "@boffmedia/ui"
+import { Button, Checkbox, Disclosure, Field, IconButton, Input, OptionCard, OptionGroup, Progress, RadioGroup, SearchInput, Seg, Select, Slider, Textarea, Toggle } from "@boffmedia/ui"
 
 export function FormulariosSeleccionSections({ rng, setRng }: { rng: number; setRng: React.Dispatch<React.SetStateAction<number>> }) {
   const [sq, setSq] = React.useState("")
@@ -12,9 +12,26 @@ export function FormulariosSeleccionSections({ rng, setRng }: { rng: number; set
   const [rad, setRad] = React.useState("dobles")
   const [opt, setOpt] = React.useState("dobles")
   const [optM, setOptM] = React.useState<string[]>(["protect"])
+  const [segV, setSegV] = React.useState("tabla")
   return (
     <>
-      <Section id="formularios" kicker="Primitivas" title="Formularios">
+      <Section
+        id="formularios"
+        kicker="Primitivas"
+        title="Formularios"
+        states={[
+          { state: "interactive", children: <Input placeholder="Nombre" aria-label="Nombre" /> },
+          { state: "disabled", children: <Input disabled placeholder="Nombre" aria-label="Nombre" /> },
+          {
+            state: "error",
+            children: (
+              <Field label="Código" error="Ya está en uso.">
+                <Input defaultValue="ROT-2026" />
+              </Field>
+            ),
+          },
+        ]}
+      >
         <Sample title="Campos" code="<Field> + <Input>" col>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
             <Field label="Nombre de invocador" hint="Como aparece en el servidor.">
@@ -39,13 +56,85 @@ export function FormulariosSeleccionSections({ rng, setRng }: { rng: number; set
             </Field>
           </div>
         </Sample>
+        <Sample
+          title="Etiqueta dentro"
+          code='labelPosition="inside"'
+          col
+          note={<>Solo en barras de filtros y de herramienta. Los formularios llevan la etiqueta arriba.</>}
+        >
+          <div className="grid w-full min-w-0 max-w-full gap-5">
+            <div className="flex flex-wrap items-center gap-3">
+              <div className="w-full min-w-[12rem] sm:w-auto">
+                <Select
+                  size="sm"
+                  label="Formato"
+                  labelPosition="inside"
+                  value="vgc"
+                  onChange={() => {}}
+                  options={[
+                    { value: "vgc", label: "VGC" },
+                    { value: "ou", label: "Smogon OU" },
+                    { value: "uu", label: "Smogon UU" },
+                  ]}
+                />
+              </div>
+              <div className="w-full min-w-[12rem] sm:w-auto">
+                <Select
+                  size="sm"
+                  label="Orden"
+                  labelPosition="inside"
+                  value="uso"
+                  onChange={() => {}}
+                  options={[
+                    { value: "uso", label: "Más usados" },
+                    { value: "nombre", label: "Nombre" },
+                  ]}
+                />
+              </div>
+              <div className="w-full min-w-[12rem] sm:w-auto">
+                <Field label="Jugador" labelPosition="inside" size="sm">
+                  <Input size="sm" placeholder="AxelCraft" />
+                </Field>
+              </div>
+            </div>
+            <div className="flex flex-wrap items-start gap-3">
+              <div className="w-full min-w-[12rem] sm:w-auto">
+                <Select
+                  label="Juego"
+                  labelPosition="inside"
+                  value="vgc"
+                  onChange={() => {}}
+                  options={[
+                    { value: "vgc", label: "Pokémon VGC" },
+                    { value: "mc", label: "Minecraft" },
+                  ]}
+                />
+              </div>
+              <div className="w-full min-w-[14rem] sm:w-auto">
+                <Field label="Código" labelPosition="inside" error="Ese código ya está en uso.">
+                  <Input defaultValue="ROT-2026" />
+                </Field>
+              </div>
+              <div className="w-full min-w-[12rem] sm:w-auto">
+                <Select
+                  disabled
+                  label="Región"
+                  labelPosition="inside"
+                  value="eu"
+                  onChange={() => {}}
+                  options={[{ value: "eu", label: "Europa" }]}
+                />
+              </div>
+            </div>
+          </div>
+        </Sample>
         <Sample title="Escala compacta" code="<Input size=&quot;sm&quot;> · <Select size=&quot;sm&quot;>" col note={<>El chasis de 32 px que ya usan <code>Button</code> e <code>IconButton</code> en <code>sm</code>: en una barra de herramientas, un campo, un selector y un botón quedan en una sola línea. Antes esto se conseguía sobrescribiendo <code>h-8 py-0…</code> en cada sitio.</>}>
           <div className="flex flex-wrap items-center gap-1.5">
             <Input size="sm" placeholder="Invitado sin cuenta…" className="w-44" aria-label="Nombre" />
             <Input size="sm" placeholder="#" className="w-14 text-center font-mono" aria-label="Seed" />
-            <Select size="sm" value="es" onChange={() => {}} options={[{ value: "es", label: "ES" }, { value: "fr", label: "FR" }]} ariaLabel="País" />
-            <Button size="sm" icon="plus">Añadir</Button>
-            <IconButton size="sm" variant="ghost" name="x" label="Quitar" />
+            <Select size="sm" value="es" onChange={() => {}} options={[{ value: "es", label: "ES" }, { value: "fr", label: "FR" }]} label="País" labelPosition="inside" />
+            <Button voice="quiet" size="sm" icon="plus">Añadir</Button>
+            <IconButton voice="quiet" size="sm" variant="ghost" name="x" aria-label="Quitar" />
           </div>
         </Sample>
         <Sample title="Área de texto" code="<Field> + <Textarea>" col note={<>Entrada multilínea con el mismo chasis; crece en vertical con <code>resize</code>.</>}>
@@ -99,15 +188,15 @@ export function FormulariosSeleccionSections({ rng, setRng }: { rng: number; set
               <div className="grid gap-3 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3">
                 <div>
                   <span className="text-11 text-txt-muted block mb-2">Defecto</span>
-                  <Select value="vgc" onChange={() => {}} ariaLabel="Juego" options={[{ value: "vgc", label: "Pokémon VGC" }, { value: "mc", label: "Minecraft" }]} />
+                  <Select value="vgc" onChange={() => {}} aria-label="Juego" options={[{ value: "vgc", label: "Pokémon VGC" }, { value: "mc", label: "Minecraft" }]} />
                 </div>
                 <div>
                   <span className="text-11 text-txt-muted block mb-2">Deshabilitado</span>
-                  <Select disabled value="vgc" onChange={() => {}} ariaLabel="Juego" options={[{ value: "vgc", label: "Pokémon VGC" }]} />
+                  <Select disabled value="vgc" onChange={() => {}} aria-label="Juego" options={[{ value: "vgc", label: "Pokémon VGC" }]} />
                 </div>
                 <div>
                   <span className="text-11 text-txt-muted block mb-2">Compacto (sm)</span>
-                  <Select size="sm" value="es" onChange={() => {}} ariaLabel="País" options={[{ value: "es", label: "ES" }, { value: "fr", label: "FR" }]} />
+                  <Select size="sm" value="es" onChange={() => {}} aria-label="País" options={[{ value: "es", label: "ES" }, { value: "fr", label: "FR" }]} />
                 </div>
                 <div className="sm:col-span-2 lg:col-span-1">
                   <span className="text-11 text-txt-muted block mb-2">Field + error</span>
@@ -131,8 +220,8 @@ export function FormulariosSeleccionSections({ rng, setRng }: { rng: number; set
           </div>
         </Sample>
         <Sample title="Interruptores" code="<Toggle>">
-          <Toggle on={tglA} onChange={setTglA} label="Notificaciones" />
-          <Toggle on={tglB} onChange={setTglB} label="Modo retransmisión" />
+          <Toggle checked={tglA} onChange={setTglA} label="Notificaciones" />
+          <Toggle checked={tglB} onChange={setTglB} label="Modo retransmisión" />
         </Sample>
         <Sample title="Búsqueda" code="<SearchInput value onChange size>" col note={<>Chasis con botón de limpiar cuando hay texto; variante <code>sm</code> para barras densas.</>}>
           <div className="grid gap-3 w-full max-w-[25rem]">
@@ -142,12 +231,12 @@ export function FormulariosSeleccionSections({ rng, setRng }: { rng: number; set
         </Sample>
         <Sample
           title="Desplegable"
-          code="<Disclosure title icon sub badge>"
+          code="<Disclosure title icon description badge>"
           col
-          note={<>Contenedor plegable para ajustes avanzados y ayuda contextual; oculta el detalle hasta que se necesita. Admite <code>icon</code>, subtítulo y <code>badge</code>.</>}
+          note={<>Contenedor plegable para ajustes avanzados y ayuda contextual; oculta el detalle hasta que se necesita. Admite <code>icon</code>, <code>description</code> y <code>badge</code>.</>}
         >
           <div className="grid gap-3 w-full max-w-[27.5rem]">
-            <Disclosure title="Ajustes avanzados" icon="sliders" sub="EVs, IVs y naturaleza" badge="Opcional">
+            <Disclosure title="Ajustes avanzados" icon="sliders" description="EVs, IVs y naturaleza" badge="Opcional">
               <div className="grid gap-3 pt-3">
                 <Field label="Naturaleza">
                   <Select
@@ -176,6 +265,11 @@ export function FormulariosSeleccionSections({ rng, setRng }: { rng: number; set
         id="seleccion"
         kicker="Primitivas"
         title="Selección y rango"
+        states={[
+          { state: "interactive", children: <Checkbox label="Opción" /> },
+          { state: "checked", children: <Checkbox defaultChecked label="Opción" /> },
+          { state: "disabled", children: <Checkbox disabled label="Opción" /> },
+        ]}
         lead={<>Checkbox para selección múltiple, Radio para elección exclusiva con descripción y Slider para rango. Los completan <code>Toggle</code> (encendido inmediato) y <code>OptionGroup</code> (tarjetas con icono). Marcadores del sistema: cuadro con corte y diamante.</>}
       >
         <Sample title="Checkbox" code="<Checkbox checked onChange label>" col>
@@ -201,11 +295,11 @@ export function FormulariosSeleccionSections({ rng, setRng }: { rng: number; set
             <RadioGroup
               value={rad}
               onChange={setRad}
-              ariaLabel="Formato de combate"
+              aria-label="Formato de combate"
               options={[
-                { value: "singles", label: "Singles", desc: "Combate 1v1 clásico." },
-                { value: "dobles", label: "Dobles / VGC", desc: "El formato oficial por equipos." },
-                { value: "draft", label: "Draft", desc: "Selección por turnos." },
+                { value: "singles", label: "Singles", description: "Combate 1v1 clásico." },
+                { value: "dobles", label: "Dobles / VGC", description: "El formato oficial por equipos." },
+                { value: "draft", label: "Draft", description: "Selección por turnos." },
               ]}
             />
           </div>
@@ -217,7 +311,44 @@ export function FormulariosSeleccionSections({ rng, setRng }: { rng: number; set
           </div>
         </Sample>
         <Sample
-          title="Tarjetas de opción"
+          title="Segmentado con opción desactivada"
+          code="<Seg options={[{ disabled, title }]}>"
+          note={<>Una opción con <code>disabled</code> se atenúa, se salta con Tab y nunca llama a <code>onChange</code>; <code>title</code> añade un texto de ayuda al pasar el cursor (la etiqueta sigue siendo el nombre accesible).</>}
+        >
+          <Seg
+            value={segV}
+            onChange={setSegV}
+            aria-label="Vista"
+            options={[
+              { value: "tabla", label: "Tabla", title: "Datos en filas" },
+              { value: "mapa", label: "Mapa", disabled: true, title: "Todavía no disponible" },
+              { value: "grafico", label: "Gráfico" },
+            ]}
+          />
+        </Sample>
+      </Section>
+
+      <Section
+        id="optioncard"
+        kicker="Primitivas"
+        title="Tarjeta de opción"
+        lead={<><code>OptionCard</code> es una opción con icono y descripción; <code>OptionGroup</code> reúne varias con las flechas y la parada única de tabulación del <code>RadioGroup</code>. Con <code>selected</code> gana la barra de 4px y el check.</>}
+        states={[
+          { state: "interactive", children: <OptionCard icon="sword" label="Singles" description="1v1" /> },
+          { state: "selected", children: <OptionCard selected icon="sword" label="Singles" description="1v1" /> },
+          { state: "disabled", children: <OptionCard disabled icon="sword" label="Singles" description="1v1" /> },
+        ]}
+      >
+        <Sample title="Tarjeta suelta" code="<OptionCard icon label description selected disabled>" note={<>Cuatro estados de una misma tarjeta: reposo, seleccionada, desactivada y sin descripción.</>}>
+          <div role="radiogroup" aria-label="Formato de ejemplo" className="grid w-full max-w-[32.5rem] grid-cols-1 gap-3 sm:grid-cols-2">
+            <OptionCard icon="users" label="Dobles" description="VGC" />
+            <OptionCard selected icon="users" label="Dobles" description="VGC" />
+            <OptionCard disabled icon="list" label="Draft" description="Por turnos" />
+            <OptionCard icon="shield" label="Protect" />
+          </div>
+        </Sample>
+        <Sample
+          title="Grupo de tarjetas"
           code="<OptionGroup options value onChange columns multi>"
           col
           note={
@@ -234,11 +365,11 @@ export function FormulariosSeleccionSections({ rng, setRng }: { rng: number; set
               value={opt}
               onChange={(v) => setOpt(v as string)}
               columns={3}
-              ariaLabel="Formato de combate"
+              aria-label="Formato de combate"
               options={[
-                { value: "singles", icon: "sword", label: "Singles", desc: "1v1" },
-                { value: "dobles", icon: "users", label: "Dobles", desc: "VGC" },
-                { value: "draft", icon: "list", label: "Draft", desc: "Por turnos" },
+                { value: "singles", icon: "sword", label: "Singles", description: "1v1" },
+                { value: "dobles", icon: "users", label: "Dobles", description: "VGC" },
+                { value: "draft", icon: "list", label: "Draft", description: "Por turnos" },
               ]}
             />
             <OptionGroup
@@ -246,10 +377,10 @@ export function FormulariosSeleccionSections({ rng, setRng }: { rng: number; set
               value={optM}
               onChange={(v) => setOptM(v as string[])}
               columns={2}
-              ariaLabel="Coberturas del equipo"
+              aria-label="Coberturas del equipo"
               options={[
-                { value: "protect", icon: "shield", label: "Protect", desc: "Prioridad +4" },
-                { value: "fake", icon: "zap", label: "Fake Out", desc: "Amedrenta" },
+                { value: "protect", icon: "shield", label: "Protect", description: "Prioridad +4" },
+                { value: "fake", icon: "zap", label: "Fake Out", description: "Amedrenta" },
               ]}
             />
           </div>

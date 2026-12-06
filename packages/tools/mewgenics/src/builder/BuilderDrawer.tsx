@@ -2,7 +2,8 @@
 
 import React from "react"
 import { useToolT, MEWGENICS_NS } from "../i18n"
-import { Icon, ToolSearch } from "@boffmedia/ui"
+import { cn, Icon, ToolSearch, CAPTION } from "@boffmedia/ui"
+import { MEW_FOCUS } from "../mew-kit"
 import { PartThumbnailGrid } from "../cat/part-picker"
 import { mewArtSrc } from "../mew-art"
 import type { MewRec } from "../ui"
@@ -105,21 +106,41 @@ export function BuilderDrawer({
     if (e.currentTarget.hasPointerCapture(e.pointerId)) e.currentTarget.releasePointerCapture(e.pointerId)
   }
 
+  // Keyboard path for the same setter: Up grows the drawer (the handle is its
+  // top edge), Down shrinks it, PageUp/PageDown step by 96, Home/End jump.
+  const onResizeKey = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    const step = e.key === "PageUp" || e.key === "PageDown" ? 96 : 24
+    let next = height
+    if (e.key === "ArrowUp" || e.key === "PageUp") next = height + step
+    else if (e.key === "ArrowDown" || e.key === "PageDown") next = height - step
+    else if (e.key === "Home") next = DRAWER_MIN
+    else if (e.key === "End") next = DRAWER_MAX
+    else return
+    e.preventDefault()
+    onHeightChange(Math.max(DRAWER_MIN, Math.min(DRAWER_MAX, next)))
+  }
+
   return (
     <aside
       style={{ height }}
       aria-label={title}
-      className="absolute inset-x-0 bottom-0 z-40 flex flex-col max-xl:fixed border-t-2 border-solid border-[color:var(--mwp-nline)] bg-[color:var(--mwp-night-2)] [box-shadow:0_-8px_24px_rgba(0,0,0,0.45)] [animation:mew-fade-rise_180ms_ease-out]"
+      className="absolute inset-x-0 bottom-0 z-strip flex flex-col max-xl:fixed border-t-2 border-solid border-[color:var(--mwp-nline)] bg-[color:var(--mwp-night-2)] [box-shadow:0_-8px_24px_rgba(0,0,0,0.45)] [animation:mew-fade-rise_180ms_ease-out]"
     >
       {/* Resize handle */}
       <div
         role="separator"
         aria-orientation="horizontal"
+        aria-label={t("a11y.resizeDrawer")}
+        aria-valuemin={DRAWER_MIN}
+        aria-valuemax={DRAWER_MAX}
+        aria-valuenow={height}
+        tabIndex={0}
+        onKeyDown={onResizeKey}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={endDrag}
         onPointerCancel={endDrag}
-        className="group flex h-3 flex-none cursor-ns-resize items-center justify-center"
+        className={cn("group flex h-6 flex-none cursor-ns-resize items-center justify-center", MEW_FOCUS)}
       >
         <span className="h-1 w-12 rounded-full bg-[color:var(--mwp-nline)] transition-colors group-hover:bg-[color:var(--mwp-red)]" />
       </div>
@@ -136,7 +157,7 @@ export function BuilderDrawer({
           onClick={onClose}
           aria-label={t("builder.close")}
           title={t("builder.close")}
-          className="ml-auto grid h-8 w-8 flex-none place-items-center border-2 border-solid border-[color:var(--mwp-nline)] text-[color:var(--mwp-cream-dim)] [border-radius:var(--wob-sm)] transition-all hover:border-[color:var(--mwp-ink)] hover:bg-[color:var(--mwp-paper)] hover:text-[color:var(--mwp-ink)]"
+          className={cn("ml-auto grid size-control-sm flex-none place-items-center border-2 border-solid border-[color:var(--mwp-nline)] text-[color:var(--mwp-cream-dim)] [border-radius:var(--wob-sm)] transition-all hover:border-[color:var(--mwp-ink)] hover:bg-[color:var(--mwp-paper)] hover:text-[color:var(--mwp-ink)]", MEW_FOCUS)}
         >
           <Icon name="x" size={15} />
         </button>
@@ -294,7 +315,7 @@ function PaletteGrid({
                     size={40}
                     onClick={() => onChange(idx)}
                   />
-                  <span className="font-mono text-9 text-[color:var(--mwp-cream-dim)]">{idx}</span>
+                  <span className={cn(CAPTION, "text-[color:var(--mwp-cream-dim)]")}>{idx}</span>
                 </div>
               ))}
             </div>

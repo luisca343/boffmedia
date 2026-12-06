@@ -1,14 +1,14 @@
 "use client"
 
-import React, { useEffect } from "react"
+import React from "react"
 import { useToolOnline } from "@boffmedia/tool-kit"
 import { MHWILDS_NS, MHWILDS_UI_NS, useToolT } from "../i18n"
 import {
-  Empty, ErrorState, Icon, IconButton, ToolActions, ToolHeader, ToolSearch,
+  Badge, CAPTION, CAPTION_11, Chip, chipClasses, ErrorState, Icon, Modal, Panel, Progress, Seg, SkeletonStack, StatChip, ToolActions, ToolHeader, ToolSearch, cn,
   type IconName, type ToolActionsProps,
 } from "@boffmedia/ui"
 import {
-  MH_VARS, rarClamp, rarVar, attributeColor, attributeIcon, normalizeAttributeKey, SK_COLOR, skillCategory,
+  MH_VARS, MH_HUE_SCOPE, MH_INK_TEXT, rarClamp, rarVar, attributeColor, attributeIcon, normalizeAttributeKey, SK_COLOR, skillCategory,
   SHARP_ORDER, RES_ORDER,
 } from "./mh-helpers"
 import { useMhwildsItemAsset, MhwildsItemAssetProvider } from "../bestiary/item-assets"
@@ -94,7 +94,7 @@ export function MhBar({
       density="bar"
       hue={MH_HUE}
       title={titleSlot ?? title}
-      sub={sub}
+      description={sub}
       tabs={tabs}
       meta={meta}
       actions={actions}
@@ -120,24 +120,11 @@ export function MhBarSide({ children }: { children: React.ReactNode }) {
 
 // view switch (emerald-scoped, inline in the title row): a quiet segmented control,
 // sentence case, the active segment carries the tool's tint.
-export function MhModes({ options, value, onChange }: { options: { value: string; label: React.ReactNode }[]; value: string; onChange: (v: string) => void }) {
+export function MhModes({ options, value, onChange, "aria-label": ariaLabel }: { options: { value: string; label: React.ReactNode }[]; value: string; onChange: (v: string) => void; "aria-label"?: string }) {
   return (
-    <div className="flex gap-0.5 bg-panel p-[2px]" role="group">
-      {options.map((o) => {
-        const on = o.value === value
-        return (
-          <button
-            key={o.value}
-            type="button"
-            aria-pressed={on}
-            onClick={() => onChange(o.value)}
-            className={`appearance-none border-0 cursor-pointer font-body text-13 leading-none font-medium h-[1.875rem] px-3 inline-flex items-center gap-1.5 whitespace-nowrap transition-colors focus-ring ${on ? "bg-[var(--mh-soft)] text-[var(--mh-bright)]" : "bg-transparent text-txt-muted hover:text-txt"}`}
-          >
-            {o.label}
-          </button>
-        )
-      })}
-    </div>
+    <span className={MH_HUE_SCOPE}>
+      <Seg size="sm" options={options.map((o) => ({ value: o.value, label: o.label }))} value={value} onChange={onChange} aria-label={ariaLabel} />
+    </span>
   )
 }
 
@@ -147,24 +134,27 @@ export function MhPanel({
 }: {
   title?: React.ReactNode; icon?: IconName; count?: React.ReactNode; aside?: React.ReactNode; children: React.ReactNode; className?: string
 }) {
+  const hasAside = count != null || !!aside
   return (
-    <section className={`bg-panel border border-line cut-corner cut-corner-edge ${className}`}>
-      {(title || aside) && (
-        <div className="flex items-center gap-2.5 px-[0.9375rem] pt-3 pb-[0.6875rem] border-b border-line">
-          {icon && <Icon name={icon} size={15} className="text-[var(--mh-bright)]" />}
-          {title && <h3 className="font-mono text-13 leading-none font-bold uppercase tracking-caps text-txt-muted m-0 not-italic">{title}</h3>}
-          <span className="flex-1" />
-          {count != null && <span className="font-mono text-11 leading-none text-txt-dim tracking-display">{count}</span>}
+    <Panel
+      className={className}
+      title={title ? <span className={MH_INK_TEXT}>{title}</span> : undefined}
+      media={icon ? <Icon name={icon} size={15} className="text-[var(--mh-bright)]" /> : undefined}
+      aside={hasAside ? (
+        <>
+          {count != null && <span className={cn(CAPTION_11, "tabular-nums text-txt-muted")}>{count}</span>}
           {aside}
-        </div>
-      )}
-      <div className="px-[0.9375rem] py-3.5">{children}</div>
-    </section>
+        </>
+      ) : undefined}
+      bodyClassName="px-[0.9375rem] py-3.5"
+    >
+      {children}
+    </Panel>
   )
 }
 
 export function MhLabel({ children, className = "" }: { children: React.ReactNode; className?: string }) {
-  return <div className={`font-mono text-10 leading-none uppercase tracking-caps text-txt-dim mb-[0.4375rem] ${className}`}>{children}</div>
+  return <div className={cn(CAPTION, "text-txt-dim mb-[0.4375rem]", className)}>{children}</div>
 }
 
 // ── rarity label ──────────────────────────────────────────────────────────────
@@ -247,15 +237,13 @@ export function MhStat3({ items }: { items: { value: React.ReactNode; label: str
   return (
     <div className="grid grid-cols-3 gap-2">
       {items.map((it, i) => (
-        <div key={i} className="py-[0.6875rem] px-2.5 bg-base-2 border border-line text-center">
-          <b
-            className="block font-display text-24 leading-none italic font-extrabold"
-            style={{ color: it.color || (it.mod === "attack" ? "#ff7a5c" : it.mod === "def" ? "var(--info)" : "var(--text)") }}
-          >
-            {it.value}
-          </b>
-          <span className="font-mono text-10 leading-none uppercase tracking-display text-txt-dim mt-1 block">{it.label}</span>
-        </div>
+        <StatChip
+          key={i}
+          size="sm"
+          className="min-w-0 justify-center"
+          value={<span style={{ color: it.color || (it.mod === "attack" ? "#ff7a5c" : it.mod === "def" ? "var(--info)" : "var(--text)") }}>{it.value}</span>}
+          label={it.label}
+        />
       ))}
     </div>
   )
@@ -273,7 +261,7 @@ export function MhResistances({ res, labelFor }: { res: Record<string, number>; 
           <div key={rk} className="text-center py-[0.4375rem] px-0.5 bg-base-2 border border-line">
             <MhAttributeIcon type={rk} size={12} className="mx-auto mb-[0.3125rem]" />
             <div className={`font-mono text-14 leading-none font-bold ${tone}`}>{v > 0 ? "+" : ""}{v}</div>
-            <div className="font-mono text-9 leading-none uppercase text-txt-dim mt-[3px]">{(labelFor?.(rk) ?? t(rk)).slice(0, 3)}</div>
+            <div className={cn(CAPTION, "text-txt-dim mt-[3px]")}>{(labelFor?.(rk) ?? t(rk)).slice(0, 3)}</div>
           </div>
         )
       })}
@@ -334,7 +322,7 @@ export function MhCatLegend({ labels }: { labels: Record<string, string> }) {
   return (
     <div className="flex flex-wrap gap-x-3 gap-y-1">
       {cats.map((c) => (
-        <span key={c} className="inline-flex items-center gap-1.5 font-mono text-10 leading-none uppercase tracking-display text-txt-muted">
+        <span key={c} className={cn(CAPTION, "inline-flex items-center gap-1.5 text-txt-muted")}>
           <i className="w-2 h-2" style={{ background: SK_COLOR[c] }} />
           {labels[c]}
         </span>
@@ -345,7 +333,7 @@ export function MhCatLegend({ labels }: { labels: Record<string, string> }) {
 
 // ── equipment slot (loadout) ─────────────────────────────────────────────────
 export function MhSlot({
-  icon, imageSrc, imageAlt, imageFilter, fallbackImageSrc, kind, name, rarity, filled, active, onOpen,
+  icon, imageSrc, imageAlt, imageFilter, fallbackImageSrc, kind, name, rarity, filled, current, onOpen,
 }: {
   icon: IconName
   imageSrc?: string
@@ -356,9 +344,10 @@ export function MhSlot({
   name: string
   rarity?: number
   filled: boolean
-  active: boolean
+  current?: boolean
   onOpen: () => void
 }) {
+  const isCurrent = current ?? false
   const [imageFailed, setImageFailed] = React.useState(false)
   React.useEffect(() => setImageFailed(false), [imageSrc])
   const resolvedImageSrc = imageFailed && fallbackImageSrc && fallbackImageSrc !== imageSrc
@@ -368,9 +357,10 @@ export function MhSlot({
     <button
       type="button"
       onClick={onOpen}
-      className={`group relative grid min-w-0 grid-cols-[2.75rem_minmax(0,1fr)_auto] items-center gap-3 w-full text-left py-[0.6875rem] px-[0.8125rem] bg-panel border cursor-pointer transition-colors hover:bg-panel-2 ${active ? "border-[var(--mh)] shadow-[0_0_0_1px_var(--mh)]" : "border-line hover:border-line-2"}`}
+      aria-current={isCurrent || undefined}
+      className={`group relative grid min-w-0 grid-cols-[2.75rem_minmax(0,1fr)_auto] items-center gap-3 w-full text-left py-[0.6875rem] px-[0.8125rem] bg-panel border cursor-pointer transition-colors duration-fast hover:bg-panel-2 focus-edge ${isCurrent ? "border-[var(--mh)] shadow-[0_0_0_1px_var(--mh)]" : "border-line hover:border-line-2"}`}
     >
-      <span className={`absolute left-0 top-0 bottom-0 w-[3px] bg-[var(--mh)] transition-opacity ${filled ? "opacity-100" : "opacity-0 group-hover:opacity-100"}`} />
+      <span className={`absolute left-0 top-0 bottom-0 w-[3px] bg-[var(--mh)] transition-opacity duration-fast ${filled ? "opacity-100" : "opacity-0 group-hover:opacity-100"}`} />
       <span className={`w-11 h-11 grid place-items-center flex-none ${filled ? "text-[var(--mh-bright)]" : "text-txt-dim border border-line bg-panel-2"}`}>
         {resolvedImageSrc ? (
           <img
@@ -391,7 +381,7 @@ export function MhSlot({
         )}
       </span>
       <span className="min-w-0 flex flex-col gap-0.5">
-        <span className="font-mono text-10 leading-none uppercase tracking-caps text-txt-dim">{kind}</span>
+        <span className={cn(CAPTION, "text-txt-dim")}>{kind}</span>
         <span className={`font-body text-14 leading-tight truncate ${filled ? "text-txt font-semibold" : "text-txt-dim italic font-medium"}`}>{name}</span>
       </span>
       <span className="flex items-center gap-2 flex-none">
@@ -413,8 +403,8 @@ export function MhDecoSocket({
   React.useEffect(() => setDecoImageFailed(false), [decoImageSrc])
   const showDecorationImage = filled && !!decoImageSrc && !decoImageFailed
   return (
-    <div className={`grid grid-cols-[1.375rem_1fr_auto] items-center gap-[0.5625rem] w-full py-[0.4375rem] px-2.5 bg-base-2 border border-line border-l-2 transition-colors hover:bg-panel ${partial ? "border-l-warn" : filled ? "border-l-[var(--mh)]" : "border-l-line-2 hover:border-l-[var(--mh)]"}`}>
-      <button type="button" onClick={onOpen} aria-label={t("slotLevel", { size })} className="w-[1.375rem] h-[1.375rem] grid place-items-center flex-none font-mono text-11 leading-none font-bold text-[var(--mh-bright)]">
+    <div className={`grid grid-cols-[1.5rem_1fr_auto] items-center gap-[0.5625rem] w-full py-[0.4375rem] px-2.5 bg-base-2 border border-line border-l-2 transition-colors hover:bg-panel ${partial ? "border-l-warn" : filled ? "border-l-[var(--mh)]" : "border-l-line-2 hover:border-l-[var(--mh)]"}`}>
+      <button type="button" onClick={onOpen} aria-label={t("slotLevel", { size })} className="size-6 grid place-items-center flex-none font-mono text-11 leading-none font-bold text-[var(--mh-bright)] focus-ring">
         {showDecorationImage ? (
           <img
             src={decoImageSrc}
@@ -439,16 +429,16 @@ export function MhDecoSocket({
           />
         )}
       </button>
-      <button type="button" onClick={onOpen} className="min-w-0 flex-1 text-left bg-transparent border-0 p-0 cursor-pointer">
+      <button type="button" onClick={onOpen} className="min-w-0 flex-1 text-left bg-transparent border-0 p-0 cursor-pointer focus-ring">
         <span className={`block font-body text-12 leading-tight truncate ${filled ? "text-txt" : "text-txt-dim italic"}`}>
           {filled ? decoName : t("emptySlot", { size })}
         </span>
       </button>
       {filled && (
         <span className="flex items-center gap-1.5">
-          {partial && <span className="font-mono text-9 leading-none font-bold text-warn">{decoSlot}/{size}</span>}
+          {partial && <span className={cn(CAPTION, "text-warn")}>{decoSlot}/{size}</span>}
           {onClear && (
-            <button type="button" onClick={onClear} aria-label={t("removeJewel")} className="text-txt-dim grid place-items-center hover:text-bad">
+            <button type="button" onClick={onClear} aria-label={t("removeJewel")} className="text-txt-dim size-6 grid place-items-center hover:text-bad focus-ring">
               <Icon name="x" size={13} />
             </button>
           )}
@@ -533,7 +523,7 @@ export function MhMaterial({
       <span className="flex items-center gap-1.5">
         <span className="font-mono text-13 leading-none font-bold text-txt">×{quantity}</span>
         {onToggle && (
-          <button type="button" onClick={onToggle} aria-label={t("markObtained")} className={`w-5 h-5 grid place-items-center border cursor-pointer ${owned ? "bg-[var(--mh-soft)] border-[var(--mh)] text-[var(--mh-bright)]" : "border-line-2 text-txt-dim"}`}>
+          <button type="button" onClick={onToggle} aria-label={t("markObtained")} aria-pressed={!!owned} className={`size-6 grid place-items-center border cursor-pointer focus-edge ${owned ? "bg-[var(--mh-soft)] border-[var(--mh)] text-[var(--mh-bright)]" : "border-line-2 text-txt-dim"}`}>
             <Icon name="check" size={12} />
           </button>
         )}
@@ -553,10 +543,11 @@ export interface MhEquipItemData {
   slots?: number[]
 }
 export function MhEquipItem({
-  item, kind, active, onPick, slotImagePath,
-}: { item: MhEquipItemData; kind: "weapon" | "armor" | "charm"; active?: boolean; onPick: () => void; slotImagePath?: (slot: number) => string }) {
+  item, kind, selected, onPick, slotImagePath,
+}: { item: MhEquipItemData; kind: "weapon" | "armor" | "charm"; selected?: boolean; onPick: () => void; slotImagePath?: (slot: number) => string }) {
   const t = useToolT(MHWILDS_NS)
   const tUi = useToolT(MHWILDS_UI_NS)
+  const isSel = selected ?? false
   const skills = (item.skills || []).map((s) => `${s.name} ${s.level}`)
   const stat =
     kind === "weapon" ? (
@@ -570,7 +561,8 @@ export function MhEquipItem({
     <button
       type="button"
       onClick={onPick}
-      className={`grid grid-cols-[auto_1fr_auto] items-center gap-[0.6875rem] w-full text-left py-[0.6875rem] px-3 bg-base-2 border cursor-pointer transition-colors hover:bg-panel-2 hover:border-line-2 ${active ? "border-[var(--mh)] shadow-[inset_0_0_0_1px_var(--mh)]" : "border-line"}`}
+      aria-current={isSel || undefined}
+      className={`grid grid-cols-[auto_1fr_auto] items-center gap-[0.6875rem] w-full text-left py-[0.6875rem] px-3 bg-base-2 border cursor-pointer transition-colors duration-fast hover:bg-panel-2 hover:border-line-2 focus-edge ${isSel ? "border-[var(--mh)] shadow-[inset_0_0_0_1px_var(--mh)]" : "border-line"}`}
     >
       <MhRarity rarity={item.rarity} />
       <span className="min-w-0">
@@ -610,7 +602,7 @@ export function MhSetBonus({ bonus }: { bonus: MhSetBonusData }) {
           ))}
         </span>
       </div>
-      <div className={`mt-[0.3125rem] font-mono text-11 leading-[1.3] ${active ? "text-[var(--mh-bright)]" : "text-txt-dim"}`}>
+      <div className={`mt-[0.3125rem] font-mono text-11 leading-[1.3] ${active ? MH_INK_TEXT : "text-txt-dim"}`}>
         {active ? (
           <><Icon name="check" size={11} className="align-[-1px]" /> {bonus.skill ? bonus.skill.name : bonus.bonusName} · {bonus.activeAt} {t("pieces")}</>
         ) : (
@@ -623,23 +615,15 @@ export function MhSetBonus({ bonus }: { bonus: MhSetBonusData }) {
 
 // ── skeleton loadout (loading state) ─────────────────────────────────────────
 export function MhSkeletonSlots({ n = 6 }: { n?: number }) {
-  return (
-    <div className="flex flex-col gap-3">
-      {Array.from({ length: n }).map((_, i) => (
-        <div
-          key={i}
-          className="h-[4.125rem] border border-line bg-[linear-gradient(100deg,var(--panel)_30%,var(--panel-2)_50%,var(--panel)_70%)] bg-[length:220%_100%] animate-[mh-shimmer_1.3s_linear_infinite] motion-reduce:animate-none"
-        />
-      ))}
-    </div>
-  )
+  const t = useToolT(MHWILDS_NS)
+  return <SkeletonStack rows={n} h={66} gap={12} label={t("states.loading")} />
 }
 
 // ── meter ─────────────────────────────────────────────────────────────────────
-export function MhMeter({ pct, className = "" }: { pct: number; className?: string }) {
+export function MhMeter({ pct, className = "", "aria-label": ariaLabel }: { pct: number; className?: string; "aria-label"?: string }) {
   return (
-    <span className={`block h-1.5 bg-line overflow-hidden ${className}`}>
-      <i className="block h-full bg-[var(--mh)] transition-[width] duration-[260ms]" style={{ width: `${Math.max(0, Math.min(100, pct))}%` }} />
+    <span className={MH_HUE_SCOPE}>
+      <Progress value={pct} className={cn("h-1.5", className)} aria-label={ariaLabel} />
     </span>
   )
 }
@@ -648,11 +632,11 @@ export function MhMeter({ pct, className = "" }: { pct: number; className?: stri
 export function MhRing({ pct, label }: { pct: number; label: React.ReactNode }) {
   return (
     <div
-      className="w-[2.625rem] h-[2.625rem] rounded-full flex-none grid place-items-center relative"
+      className="w-[2.625rem] h-[2.625rem] rounded-full flex-none grid place-items-center relative isolate"
       style={{ background: `conic-gradient(var(--mh) ${pct}%, var(--line) 0)` }}
     >
       <span className="w-8 h-8 rounded-full bg-panel absolute" />
-      <span className="relative font-mono text-11 leading-none font-bold text-txt z-[1]">{label}</span>
+      <span className="relative font-mono text-11 leading-none font-bold text-txt z-local-1">{label}</span>
     </div>
   )
 }
@@ -664,31 +648,41 @@ export function MhRing({ pct, label }: { pct: number; label: React.ReactNode }) 
 export function MhSearch({ value, onChange, placeholder, shortcut }: { value: string; onChange: (v: string) => void; placeholder?: string; shortcut?: boolean }) {
   const t = useToolT(MHWILDS_UI_NS)
   return (
-    <ToolSearch
-      value={value}
-      onChange={onChange}
-      placeholder={placeholder || t("search")}
-      shortcut={shortcut}
-      className="flex-1 min-w-0 [--accent:var(--mh)] [--accent-line:var(--mh-line)] [--accent-bright:var(--mh-bright)]"
-    />
+    <span className={MH_HUE_SCOPE}>
+      <ToolSearch
+        value={value}
+        onChange={onChange}
+        placeholder={placeholder || t("search")}
+        shortcut={shortcut}
+        className="flex-1 min-w-0"
+      />
+    </span>
   )
 }
 
 // ── type chip (tree type rail / drawer filters) ──────────────────────────────
 export function MhTypeChip({
-  icon, weaponType, label, count, on, disabled, onClick,
-}: { icon?: IconName; weaponType?: string; label: React.ReactNode; count?: React.ReactNode; on?: boolean; disabled?: boolean; onClick?: () => void }) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      disabled={disabled}
-      className={`inline-flex items-center gap-[0.4375rem] py-2 px-3 bg-panel border font-mono text-12 leading-none tracking-text transition-colors ${disabled ? "opacity-45 cursor-not-allowed border-line text-txt-muted" : on ? "text-[var(--mh-bright)] border-[var(--mh-line)] bg-[var(--mh-soft)] cursor-pointer" : "text-txt-muted border-line hover:text-txt hover:border-line-2 cursor-pointer"}`}
-    >
-      {weaponType ? <MhWeaponIcon weaponType={weaponType} size={14} color={on ? "var(--mh-bright)" : "var(--muted)"} /> : icon && <Icon name={icon} size={14} />}
+  icon, weaponType, label, count, selected, disabled, onClick,
+}: {
+  icon?: IconName; weaponType?: string; label: React.ReactNode; count?: React.ReactNode
+  selected?: boolean
+  disabled?: boolean; onClick?: () => void
+}) {
+  const isSel = selected ?? false
+  const body = (
+    <>
+      {weaponType ? <MhWeaponIcon weaponType={weaponType} size={14} color={isSel ? "var(--mh-bright)" : "var(--muted)"} /> : icon && <Icon name={icon} size={14} />}
       {label}
-      {count != null && <span className={`font-mono text-10 leading-none ${on ? "text-[var(--mh-bright)]" : "text-txt-dim"}`}>{count}</span>}
-    </button>
+      {count != null && <span className={cn(CAPTION, isSel ? MH_INK_TEXT : "text-txt-dim")}>{count}</span>}
+    </>
+  )
+  if (disabled) {
+    return <span aria-disabled="true" className={cn(chipClasses(false, "sm"), "normal-case opacity-disabled cursor-not-allowed")}>{body}</span>
+  }
+  return (
+    <span className={MH_HUE_SCOPE}>
+      <Chip selected={isSel} onClick={onClick} className="normal-case">{body}</Chip>
+    </span>
   )
 }
 
@@ -744,13 +738,15 @@ export function MhWeaponIcon({
 
 // ── item row (drawer selector) ───────────────────────────────────────────────
 export function MhItem({
-  active, onPick, children,
-}: { active?: boolean; onPick: () => void; children: React.ReactNode }) {
+  selected, onPick, children,
+}: { selected?: boolean; onPick: () => void; children: React.ReactNode }) {
+  const isSel = selected ?? false
   return (
     <button
       type="button"
       onClick={onPick}
-      className={`grid grid-cols-[auto_1fr_auto] items-center gap-[0.6875rem] w-full text-left py-[0.6875rem] px-3 bg-base-2 border cursor-pointer transition-colors hover:bg-panel-2 ${active ? "border-[var(--mh)] shadow-[inset_0_0_0_1px_var(--mh)]" : "border-line hover:border-line-2"}`}
+      aria-current={isSel || undefined}
+      className={`grid grid-cols-[auto_1fr_auto] items-center gap-[0.6875rem] w-full text-left py-[0.6875rem] px-3 bg-base-2 border cursor-pointer transition-colors duration-fast hover:bg-panel-2 focus-edge ${isSel ? "border-[var(--mh)] shadow-[inset_0_0_0_1px_var(--mh)]" : "border-line hover:border-line-2"}`}
     >
       {children}
     </button>
@@ -759,8 +755,8 @@ export function MhItem({
 
 export function MhTag({ children, sk }: { children: React.ReactNode; sk?: boolean }) {
   return (
-    <span className={`font-mono text-10 leading-none px-1.5 py-[3px] tracking-text border ${sk ? "text-[var(--mh-bright)] border-[var(--mh-line)] bg-panel" : "text-txt-muted border-line bg-panel"}`}>
-      {children}
+    <span className={sk ? MH_HUE_SCOPE : "contents"}>
+      <Badge tone={sk ? "accent" : "neutral"} className="normal-case tracking-text">{children}</Badge>
     </span>
   )
 }
@@ -789,7 +785,7 @@ export function MhNodeCard({
         "--node-rarity-soft": `color-mix(in srgb, ${rarityColor} 13%, transparent)`,
         "--node-rarity-line": `color-mix(in srgb, ${rarityColor} 48%, transparent)`,
       } as React.CSSProperties}
-      className={`absolute box-border flex h-full flex-col justify-between overflow-hidden bg-panel border border-[var(--node-rarity)] p-2.5 text-left cursor-pointer transition-[border-color,box-shadow,transform,opacity] hover:-translate-y-0.5 hover:border-line-2 cut-corner cut-corner-edge [--cut-lg:9px] ${selected ? "!border-[var(--mh)] shadow-[0_0_0_1px_var(--mh),0_12px_30px_-14px_#000]" : ""} ${dim ? "opacity-[0.34]" : ""} focus-edge`}
+      className={`absolute box-border flex h-full flex-col justify-between overflow-hidden bg-panel border border-[var(--node-rarity)] p-2.5 text-left cursor-pointer transition-[border-color,box-shadow,transform,opacity] duration-fast hover:-translate-y-0.5 hover:border-line-2 cut-corner cut-corner-edge corner-12 ${selected ? "!border-[var(--mh)] shadow-[0_0_0_1px_var(--mh),0_12px_30px_-14px_#000]" : ""} ${dim ? "opacity-[0.34]" : ""} focus-edge`}
     >
       <span className="pointer-events-none absolute inset-y-0 left-0 w-[3px] bg-[var(--node-rarity)] opacity-80" />
 
@@ -808,7 +804,7 @@ export function MhNodeCard({
 
       <span className="flex min-w-0 items-center gap-2 border-t border-line pt-1.5 font-mono text-10 leading-none">
         <span className="inline-flex items-baseline gap-1 text-txt-muted">
-          <span className="text-9 uppercase tracking-caps">{t("atk")}</span>
+          <span className={CAPTION}>{t("atk")}</span>
           <b className="text-12 text-txt">{attack}</b>
         </span>
         {special && (
@@ -830,39 +826,30 @@ export function MhDrawer({
 }: {
   icon?: React.ReactNode; iconName?: IconName; title: React.ReactNode; sub?: React.ReactNode; onClose: () => void; tools?: React.ReactNode; children: React.ReactNode
 }) {
-  const t = useToolT(MHWILDS_UI_NS)
-  useEffect(() => {
-    const esc = (e: KeyboardEvent) => { if (e.key === "Escape") onClose() }
-    document.addEventListener("keydown", esc)
-    return () => document.removeEventListener("keydown", esc)
-  }, [onClose])
   return (
-    <>
-      {/* This is a document-layout tool, so an absolute overlay would move
-          with the graph. Keep the drawer in the host's visible tool viewport;
-          `--tool-sticky-top` is the shared web/desktop chrome offset. */}
-      <div className="fixed inset-x-0 bottom-0 top-[var(--tool-sticky-top,0px)] z-[74] bg-scrim animate-[bm-fade_140ms_ease-out] motion-reduce:animate-none" aria-hidden="true" onClick={onClose} />
-      <aside
-        role="dialog"
-        aria-modal="true"
-        className="fixed top-[var(--tool-sticky-top,0px)] right-0 bottom-0 w-[min(28.75rem,96vw)] z-[75] bg-panel border-l border-line-2 shadow-[var(--shadow)] flex flex-col animate-[bm-drawer-in_260ms_ease-out] motion-reduce:animate-none"
-      >
-        <div className="flex items-center gap-[0.6875rem] flex-none py-[0.8125rem] px-4 border-b border-line">
+    <Modal
+      open
+      placement="end"
+      onClose={onClose}
+      bodyClassName="p-0"
+      title={
+        <span style={MH_VARS} className="flex items-center gap-[0.6875rem] normal-case">
           {(iconName || icon) && (
-            <span className="flex-none text-[var(--mh-bright)]">
-              {icon || <Icon name={iconName!} size={18} />}
-            </span>
+            <span className="flex-none text-[var(--mh-bright)]">{icon || <Icon name={iconName!} size={18} />}</span>
           )}
-          <div className="min-w-0">
-            <div className="font-display text-16 leading-[1.1] font-bold uppercase tracking-text not-italic">{title}</div>
-            {sub && <div className="font-mono text-11 leading-none text-txt-muted mt-0.5">{sub}</div>}
-          </div>
-          <IconButton name="x" label={t("close")} className="ml-auto" onClick={onClose} />
-        </div>
-        {tools && <div className="flex-none py-3 px-4 border-b border-line flex flex-col gap-2.5">{tools}</div>}
-        <div className="flex-1 overflow-y-auto overscroll-contain py-3 px-4 pb-10">{children}</div>
-      </aside>
-    </>
+          <span className="min-w-0 flex flex-col gap-1">
+            <span className="font-display text-16 leading-[1.1] font-bold uppercase tracking-text not-italic">{title}</span>
+            {sub && <span className="font-mono text-11 font-normal leading-none text-txt-muted">{sub}</span>}
+          </span>
+        </span>
+      }
+    >
+      {/* Modal portals to <body>, outside MhApp: re-apply the MH variables and hue. */}
+      <div style={MH_VARS} className="contents">
+        {tools && <div className="sticky top-0 z-local-1 flex flex-col gap-2.5 border-b border-line bg-panel px-4 py-3"><span className={MH_HUE_SCOPE}>{tools}</span></div>}
+        <div className="px-4 py-3 pb-10">{children}</div>
+      </div>
+    </Modal>
   )
 }
 
@@ -884,19 +871,22 @@ export function MhDrawer({
 export function MhLoadError({
   title,
   detail,
+  onRetry,
   children,
 }: {
   title: string
   detail?: string
+  /** The screen's existing refresh. Not offered while offline (retrying cannot help). */
+  onRetry?: () => void
   children?: React.ReactNode
 }) {
   const t = useToolT(MHWILDS_NS)
   const online = useToolOnline()
   if (!online) {
-    return <ErrorState title={t("app.offlineTitle")} lead={t("app.offlineLead")} />
+    return <ErrorState size="panel" title={t("app.offlineTitle")} description={t("app.offlineLead")} />
   }
   return (
-    <ErrorState title={title} lead={detail}>
+    <ErrorState size="panel" title={title} description={detail} onRetry={onRetry}>
       {children}
     </ErrorState>
   )

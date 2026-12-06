@@ -63,17 +63,19 @@ export function KeysView() {
             { value: "all", label: t("filterAll") },
           ]}
         />
-        <Select
-          value={sort}
-          onChange={(v) => setSort(v as typeof sort)}
-          ariaLabel={t("sortLabel")}
-          className="w-auto min-w-[10rem]"
-          options={[
-            { value: "estado", label: t("sortEstado") },
-            { value: "stock", label: t("sortStock") },
-            { value: "nombre", label: t("sortNombre") },
-          ]}
-        />
+        <div className="w-full sm:w-auto sm:min-w-[17rem]">
+          <Select
+            value={sort}
+            onChange={(v) => setSort(v as typeof sort)}
+            label={t("sortLabel")}
+            labelPosition="inside"
+            options={[
+              { value: "estado", label: t("sortEstado") },
+              { value: "stock", label: t("sortStock") },
+              { value: "nombre", label: t("sortNombre") },
+            ]}
+          />
+        </div>
         </ToolFilterRow>
       </ToolBar>
 
@@ -104,7 +106,7 @@ export function KeysView() {
           ))}
         </div>
       ) : (
-        <Empty icon="key" title={t("emptyTitle")} lead={q ? t("emptySearch", { q }) : t("emptyLead")}>
+        <Empty icon="key" title={t("emptyTitle")} description={q ? t("emptySearch", { q }) : t("emptyLead")}>
           <Button variant="pri" icon="refresh" onClick={resetFilters}>
             {t("clearFilters")}
           </Button>

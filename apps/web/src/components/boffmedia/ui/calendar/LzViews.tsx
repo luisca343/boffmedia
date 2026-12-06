@@ -3,7 +3,7 @@
 import * as React from "react"
 import { useTranslations } from "next-intl"
 import { cn } from "@/lib/utils"
-import { Icon } from "@boffmedia/ui"
+import { CAPTION, CAPTION_11, Icon } from "@boffmedia/ui"
 import { LzBannerCard, LzPosterCard } from "./LzCards"
 import { LZ_MONTHS, LZ_ONE_DAY, LZ_PLATFORMS, LZ_WD, LZ_WD_LONG, lzKeyOf, lzParse, lzSameDay, lzWdShort, lzRelativeDays, type LzRelease } from "./calendar-util"
 
@@ -19,6 +19,7 @@ export function LzCalendarMonth({
   renderDay,
   onSelectDay,
   countFor,
+  selectedDay,
 }: {
   year: number
   month: number
@@ -26,6 +27,8 @@ export function LzCalendarMonth({
   renderDay?: (d: Date, meta: { inMonth: boolean; isToday: boolean }) => React.ReactNode
   onSelectDay?: (d: Date) => void
   countFor?: (d: Date) => number
+  /** The day currently picked by the host, if it keeps one (drives aria-pressed). */
+  selectedDay?: Date
 }) {
   const t = useTranslations("common.calendar")
   const start = new Date(year, month, 1 - ((new Date(year, month, 1).getDay() + 6) % 7))
@@ -45,7 +48,7 @@ export function LzCalendarMonth({
     <div className="flex flex-col" role="grid" aria-label={LZ_MONTHS[month] + " " + year}>
       <div className="grid grid-cols-7" role="row">
         {LZ_WD.map((w, i) => (
-          <span key={w} role="columnheader" className={cn("px-3 py-2.5 font-mono text-10/none font-semibold uppercase tracking-caps-wide", i >= 5 ? "text-[color:color-mix(in_oklab,var(--accent)_60%,var(--dim))]" : "text-txt-dim")}>
+          <span key={w} role="columnheader" className={cn(CAPTION, "px-3 py-2.5", i >= 5 ? "text-accent-fg" : "text-txt-dim")}>
             {w}
           </span>
         ))}
@@ -59,22 +62,29 @@ export function LzCalendarMonth({
             <div
               key={lzKeyOf(d)}
               role="gridcell"
-              onClick={() => n && onSelectDay && onSelectDay(d)}
               className={cn(
-                "flex min-h-[7.375rem] flex-col gap-1.5 border-l border-t border-solid border-line p-2",
+                "relative flex min-h-[7.375rem] flex-col gap-1.5 border-l border-t border-solid border-line p-2",
                 idx % 7 === 6 && "border-r",
                 idx >= cells.length - 7 && "border-b",
                 !inMonth && "bg-base-2",
                 isToday && "bg-accent-soft [box-shadow:inset_0_0_0_1px_var(--accent-line)]",
-                n > 0 && "cursor-pointer",
               )}
             >
-              <div className="flex items-center gap-1.5">
+              {n > 0 && onSelectDay && (
+                <button
+                  type="button"
+                  aria-pressed={selectedDay ? lzSameDay(d, selectedDay) : undefined}
+                  aria-label={`${LZ_WD_LONG[(d.getDay() + 6) % 7]} ${d.getDate()} ${LZ_MONTHS[d.getMonth()]} ${d.getFullYear()}`}
+                  onClick={() => onSelectDay(d)}
+                  className="focus-inset absolute inset-0 cursor-pointer"
+                />
+              )}
+              <div className="pointer-events-none flex items-center gap-1.5">
                 <span className={cn("font-mono text-14/none font-bold", isToday ? "text-accent" : inMonth ? "text-txt-muted" : "text-txt-dim")}>{d.getDate()}</span>
-                {isToday && <span className="bg-accent px-[0.3125rem] py-[3px] font-mono text-8/none font-bold uppercase tracking-caps text-accent-ink">{t("today")}</span>}
+                {isToday && <span className={cn(CAPTION, "bg-accent px-[0.3125rem] py-[3px] text-accent-ink")}>{t("today")}</span>}
                 {n > 0 && <span className="ml-auto font-mono text-10/none font-bold text-txt-dim">{n}</span>}
               </div>
-              <div className="flex min-h-0 flex-col gap-1">{renderDay && renderDay(d, { inMonth, isToday })}</div>
+              <div className="pointer-events-none flex min-h-0 flex-col gap-1">{renderDay && renderDay(d, { inMonth, isToday })}</div>
             </div>
           )
         })}
@@ -101,10 +111,10 @@ export function LzDateGroup({ date, items = [], today = new Date(), wished, onWi
           <span className="font-mono text-12/none font-bold uppercase tracking-caps-wide text-txt-muted">{LZ_MONTHS[date.getMonth()].slice(0, 3)}</span>
         </span>
         <span className="font-mono text-12/none font-semibold capitalize tracking-text text-txt-muted">{LZ_WD_LONG[(date.getDay() + 6) % 7]}</span>
-        <span className={cn("font-mono text-10/none font-semibold uppercase tracking-caps", isToday ? "text-accent" : "text-txt-dim")}>{isToday ? t("today") : lzRelativeDays(days)}</span>
-        {isToday && <span className="bg-accent px-[0.4375rem] py-1 font-mono text-9/none font-bold uppercase tracking-caps-wide text-accent-ink">{t("today")}</span>}
+        <span className={cn(CAPTION, isToday ? "text-accent" : "text-txt-dim")}>{isToday ? t("today") : lzRelativeDays(days)}</span>
+        {isToday && <span className={cn(CAPTION, "bg-accent px-[0.4375rem] py-1 text-accent-ink")}>{t("today")}</span>}
         <span className="flex-1" />
-        <span className="flex-none font-mono text-11/none font-semibold uppercase tracking-caps text-txt-dim">
+        <span className={cn(CAPTION_11, "flex-none text-txt-dim")}>
           {items.length} {t("premieres", { count: items.length })}
         </span>
       </div>
@@ -139,9 +149,9 @@ export function LzWeekStrip({ days, byDay, today, wished, onOpen }: { days: Date
         return (
           <div key={lzKeyOf(d)} className={cn("flex min-h-[21.25rem] flex-col border-l border-solid border-line first:border-l-0", isToday && "bg-accent-soft")}>
             <div className={cn("relative flex flex-col items-center gap-[3px] border-b border-solid px-2 py-3", isToday ? "border-accent-line" : "border-line")}>
-              <span className="font-mono text-10/none font-semibold uppercase tracking-caps-wide text-txt-dim">{lzWdShort(d)}</span>
+              <span className={cn(CAPTION, "text-txt-dim")}>{lzWdShort(d)}</span>
               <span className={cn("font-display text-24/none font-extrabold italic", isToday && "text-accent")}>{d.getDate()}</span>
-              {isToday && <span className="bg-accent px-[0.3125rem] py-[2px] font-mono text-8/none font-bold uppercase tracking-caps text-accent-ink">{t("today")}</span>}
+              {isToday && <span className={cn(CAPTION, "bg-accent px-[0.3125rem] py-[2px] text-accent-ink")}>{t("today")}</span>}
             </div>
             <div className="flex flex-1 flex-col gap-1.5 p-2">
               {items.length === 0 ? (
@@ -154,7 +164,7 @@ export function LzWeekStrip({ days, byDay, today, wished, onOpen }: { days: Date
                     onClick={() => onOpen && onOpen(g)}
                     title={g.title}
                     style={{ "--ph": platColor(g) } as React.CSSProperties}
-                    className={cn("relative overflow-hidden border border-solid border-line py-[0.5625rem] pl-[0.875rem] pr-2.5 text-left transition-[border-color,transform] duration-[140ms] hover:translate-x-[2px] hover:border-[color:var(--ph)]", g.hype >= 5 ? "bg-[color-mix(in_oklab,var(--accent)_8%,var(--panel-2))]" : "bg-panel-2")}
+                    className={cn("relative overflow-hidden border border-solid border-line py-[0.5625rem] pl-[0.875rem] pr-2.5 text-left transition-[border-color,transform] duration-fast hover:translate-x-[2px] hover:border-[color:var(--ph)] focus-edge", g.hype >= 5 ? "bg-[color-mix(in_oklab,var(--accent)_8%,var(--panel-2))]" : "bg-panel-2")}
                   >
                     <span className="absolute bottom-0 left-0 top-0 w-1 bg-[color:var(--ph)]" />
                     <span className="mb-[0.4375rem] block text-13 font-semibold leading-[1.25]">
@@ -199,8 +209,8 @@ export function LzTimeline({ releases, today, wished, onOpen }: { releases: LzRe
         const key = col.y + "-" + col.mo
         const isNow = key === todayKey
         return (
-          <div key={key} role="listitem" className={cn("flex flex-[0_0_264px] flex-col border-l border-solid border-line first:border-l-0 [scroll-snap-align:start]", isNow && "bg-[color-mix(in_oklab,var(--accent)_5%,transparent)]")}>
-            <div className={cn("sticky top-0 z-[1] flex items-baseline gap-2 border-b border-solid bg-panel px-4 py-[0.875rem]", isNow ? "border-b-2 border-accent" : "border-line")}>
+          <div key={key} role="listitem" className={cn("isolate flex flex-[0_0_264px] flex-col border-l border-solid border-line first:border-l-0 [scroll-snap-align:start]", isNow && "bg-[color-mix(in_oklab,var(--accent)_5%,transparent)]")}>
+            <div className={cn("sticky top-0 z-local-1 flex items-baseline gap-2 border-b border-solid bg-panel px-4 py-[0.875rem]", isNow ? "border-b-2 border-accent" : "border-line")}>
               <span className={cn("font-display text-20/none font-extrabold italic", isNow && "text-accent")}>{LZ_MONTHS[col.mo].charAt(0).toUpperCase() + LZ_MONTHS[col.mo].slice(1)}</span>
               <span className="font-mono text-11/none font-semibold text-txt-dim">{col.y}</span>
               <span className="ml-auto border border-solid border-line bg-base-2 px-[0.4375rem] py-1 font-mono text-11/none font-bold text-txt-muted">{col.items.length}</span>
@@ -217,11 +227,11 @@ export function LzTimeline({ releases, today, wished, onOpen }: { releases: LzRe
                     onClick={() => onOpen && onOpen(g)}
                     title={g.title}
                     style={{ "--ph": platColor(g) } as React.CSSProperties}
-                    className={cn("flex gap-[0.6875rem] border border-solid border-line border-l-4 border-l-[color:var(--ph)] px-[0.6875rem] py-2.5 text-left transition-[border-color,transform] duration-[140ms] hover:translate-x-[2px] hover:border-line-2 hover:border-l-[color:var(--ph)]", past && "opacity-55", isToday && "[box-shadow:inset_0_0_0_1px_var(--accent-line)]", g.hype >= 5 ? "bg-[color-mix(in_oklab,var(--accent)_8%,var(--panel-2))]" : "bg-panel-2")}
+                    className={cn("flex gap-[0.6875rem] border border-solid border-line border-l-4 border-l-[color:var(--ph)] px-[0.6875rem] py-2.5 text-left transition-[border-color,transform] duration-fast focus-edge hover:translate-x-[2px] hover:border-line-2 hover:border-l-[color:var(--ph)]", past && "opacity-55", isToday && "[box-shadow:inset_0_0_0_1px_var(--accent-line)]", g.hype >= 5 ? "bg-[color-mix(in_oklab,var(--accent)_8%,var(--panel-2))]" : "bg-panel-2")}
                   >
                     <span className="flex min-w-[1.875rem] flex-none flex-col items-center font-display text-20/none font-extrabold italic">
                       {d.getDate()}
-                      <small className="mt-1 font-mono text-8/none font-semibold uppercase tracking-caps text-txt-dim">{lzWdShort(d)}</small>
+                      <small className={cn(CAPTION, "mt-1 text-txt-dim")}>{lzWdShort(d)}</small>
                     </span>
                     <span className="flex min-w-0 flex-col gap-1.5">
                       <span className="text-13 font-semibold leading-[1.25]">

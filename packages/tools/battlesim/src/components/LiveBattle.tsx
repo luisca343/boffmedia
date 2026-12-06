@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { ConfirmDialog, useFullscreen, cn } from '@boffmedia/ui';
+import { CAPTION_11, ConfirmDialog, useFullscreen, cn } from '@boffmedia/ui';
 import { useToolNavGuard } from '@boffmedia/tool-kit';
 import { useToolT, BATTLESIM_NS } from '../i18n';
 import { BattleShell } from './BattleShell';
@@ -237,13 +237,13 @@ export function LiveBattle({ state, session = null, pov, mode, formatLabel, room
   );
 
   const mobileTabs = (
-    <div role="tablist" aria-label={t('battle.header.openLog')} className="flex h-11 shrink-0 items-stretch border-t border-solid border-line bg-base">
+    <div role="tablist" aria-label={t('battle.header.openLog')} className="flex h-control-md shrink-0 items-stretch border-t border-solid border-line bg-base">
       {(['actions', 'log', ...(chat ? ['chat'] : [])] as MobileTab[]).map((tab) => {
         const on = mobileTab === tab;
         const label = tab === 'actions' ? t('battle.rail.actions') : tab === 'log' ? t('battle.rail.log') : t('battle.rail.chat');
         return (
           <button key={tab} type="button" role="tab" aria-selected={on} tabIndex={on ? 0 : -1} onClick={() => setMobileTab(tab)}
-            className={cn(BSIM_FOCUS, 'relative flex flex-1 items-center justify-center gap-2 font-mono text-11 font-semibold uppercase tracking-caps transition-colors duration-[140ms] focus-visible:outline-offset-[-3px]',
+            className={cn(BSIM_FOCUS, CAPTION_11, 'relative flex flex-1 items-center justify-center gap-2 transition-colors duration-fast focus-visible:outline-offset-[-3px]',
               on ? 'text-txt [box-shadow:inset_0_2px_0_var(--accent)]' : 'text-txt-dim')}>
             {label}
             {tab === 'chat' && unread > 0 && !on && <i aria-hidden className="h-2 w-2 bg-accent [clip-path:circle(50%)]" />}
@@ -288,9 +288,9 @@ export function LiveBattle({ state, session = null, pov, mode, formatLabel, room
         rail={railHidden ? undefined : rail} railOpen={layout === 'tablet' ? railOpen : mobileTab !== 'actions'} mobileTabs={mobileTabs}
         panel={calcSnapshot ? <DamageCalcPanel snapshot={calcSnapshot} onClose={() => setCalcOpen(false)} /> : undefined}
         overlay={overlay}>
-        <ConfirmDialog open={confirmLeave !== null} tone="warning" title={t('connection.leaveTitle')} body={t('connection.leaveConfirm')} confirmLabel={t('connection.leaveCta')}
+        <ConfirmDialog open={confirmLeave !== null} tone="warn" title={t('connection.leaveTitle')} body={t('connection.leaveConfirm')} confirmLabel={t('connection.leaveCta')}
           onConfirm={() => { const go = confirmLeave; setConfirmLeave(null); go?.(); }} onClose={() => setConfirmLeave(null)} />
-        <ConfirmDialog open={confirmForfeit} tone="error" title={t('connection.forfeitTitle')} body={t('connection.forfeitConfirm')} confirmLabel={t('connection.forfeitCta')}
+        <ConfirmDialog open={confirmForfeit} tone="bad" title={t('connection.forfeitTitle')} body={t('connection.forfeitConfirm')} confirmLabel={t('connection.forfeitCta')}
           onConfirm={() => { setConfirmForfeit(false); onForfeit?.(); }} onClose={() => setConfirmForfeit(false)} />
       </BattleShell>
     </BattleAudioProvider>

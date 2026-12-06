@@ -3,6 +3,8 @@
 import * as React from "react"
 import { cn } from "../cn"
 import { useT } from "../i18n"
+import { CAPTION } from "./caption"
+import { CopyButton } from "./copy-button"
 import { Icon } from "./icon"
 
 export interface CodeBlockProps {
@@ -17,57 +19,37 @@ export interface CodeBlockProps {
 
 export function CodeBlock({ lines, label, copyText, scan = false, tone, actions, className }: CodeBlockProps) {
   const t = useT()
-  const [ok, setOk] = React.useState(false)
   const arr = Array.isArray(lines) ? lines : String(lines || "").split("\n")
   const text = copyText != null ? copyText : arr.join("")
-  const copy = () => {
-    try {
-      navigator.clipboard.writeText(text)
-    } catch {
-      /* noop */
-    }
-    setOk(true)
-    setTimeout(() => setOk(false), 1600)
-  }
   return (
     <div
+      // Always-dark surface (--bg-deep stays black in light): scope the dark
+      // tokens here so the header label and copy button stay readable in light.
+      data-theme="dark"
       className={cn(
         "border border-solid border-line-2 bg-base-deep",
         // No `overflow-hidden`: the `.cut-corner` clip already clips descendants,
         // and overflow would trim the chamfer stroke off its own corner.
-        "cut-corner cut-corner-edge [--cut-lg:10px] [--cut-line:var(--line-2)]",
+        "cut-corner cut-corner-edge corner-12 [--cut-line:var(--line-2)]",
         className,
       )}
     >
       {(label || copyText != null) && (
         <div className="flex items-center gap-2 py-2 px-3 border-b border-solid border-[color-mix(in_srgb,var(--line-2)_60%,transparent)] bg-[color-mix(in_srgb,var(--panel)_40%,transparent)]">
           {label && (
-            <span className="inline-flex items-center gap-[0.375rem] font-mono text-10 font-semibold leading-none uppercase tracking-caps-wide text-txt-muted">
+            <span className={cn("inline-flex items-center gap-[0.375rem] text-txt-muted", CAPTION)}>
               <Icon name="code" size={13} />
               {label}
             </span>
           )}
           <span className="ml-auto" aria-hidden="true" />
           {actions}
-          <button
-            type="button"
-            onClick={copy}
+          <CopyButton
+            text={text}
             aria-label={t("copyCode")}
-            className={cn(
-              "inline-flex items-center gap-[0.3125rem] font-mono text-11 font-semibold leading-none tracking-display cursor-pointer",
-              "cut-frame [--cut:4px] [--cut-w:1px] py-[0.4375rem] px-[0.625rem]",
-              // The header sits on a translucent panel wash over --bg-deep.
-              "[--cut-fill:color-mix(in_srgb,var(--panel)_40%,var(--bg-deep))]",
-              "transition-[color] duration-[140ms] focus-cut focus-visible:text-txt",
-              "after:transition-[background] after:duration-[140ms]",
-              ok
-                ? "text-ok [--cut-line:color-mix(in_srgb,var(--ok)_50%,var(--bg-deep))]"
-                : "text-txt-muted [--cut-line:var(--line-2)] hover:text-txt hover:[--cut-line:var(--muted)]",
-            )}
-          >
-            <Icon name={ok ? "check" : "copy"} size={14} />
-            {ok ? t("copied") : t("copy")}
-          </button>
+            // The header sits on a translucent panel wash over --bg-deep.
+            className="[--cut-fill:color-mix(in_srgb,var(--panel)_40%,var(--bg-deep))]"
+          />
         </div>
       )}
       <div
@@ -79,7 +61,7 @@ export function CodeBlock({ lines, label, copyText, scan = false, tone, actions,
         {scan && (
           <span
             aria-hidden="true"
-            className="absolute left-0 right-0 top-0 h-[2.125rem] pointer-events-none [background:linear-gradient(180deg,color-mix(in_srgb,var(--accent)_22%,transparent),transparent)] animate-[bm-scan_1.4s_ease-in-out_infinite] motion-reduce:hidden"
+            className="absolute left-0 right-0 top-0 h-control-sm pointer-events-none [background:linear-gradient(180deg,color-mix(in_srgb,var(--accent)_22%,transparent),transparent)] animate-[bm-scan_1.4s_ease-in-out_infinite] motion-reduce:hidden"
           />
         )}
         {arr.map((l, i) => (

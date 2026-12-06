@@ -60,8 +60,8 @@ export function ReleaseRow({
               title={hashFull}
               aria-label={copyLabel}
               className={cn(
-                "inline-flex items-center gap-1.5 font-mono text-10 text-txt-dim",
-                "transition-colors duration-[140ms] hover:text-accent",
+                "focus-ring inline-flex min-h-6 items-center gap-1.5 px-1 font-mono text-10 text-txt-dim",
+                "transition-colors duration-fast ease-std hover:text-accent",
               )}
             >
               <Icon name="copy" size={11} />

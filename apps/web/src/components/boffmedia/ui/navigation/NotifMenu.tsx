@@ -3,7 +3,7 @@
 import * as React from "react"
 import { useTranslations } from "next-intl"
 import { cn } from "@/lib/utils"
-import { Icon, type IconName } from "@boffmedia/ui"
+import { Icon, IconButton, CAPTION_11, type IconName } from "@boffmedia/ui"
 import { useDismiss } from "@boffmedia/ui/hooks/use-dismiss"
 import { NotificationPreferences } from "./NotificationPreferences"
 
@@ -42,6 +42,7 @@ export function NotifMenu({ initialItems, onMarkAllRead, onDismiss, onClear }: N
   const [tab, setTab] = React.useState<"notifications" | "preferences">("notifications")
   const [items, setItems] = React.useState<Notif[]>(initialItems ?? [])
   const rootRef = React.useRef<HTMLSpanElement>(null)
+  const bellRef = React.useRef<HTMLButtonElement>(null)
   const unread = items.filter((n) => !n.read).length
 
   // Sync when the source list changes (e.g. NotifBell finishes fetching).
@@ -49,18 +50,26 @@ export function NotifMenu({ initialItems, onMarkAllRead, onDismiss, onClear }: N
     setItems(initialItems ?? [])
   }, [initialItems])
 
-  useDismiss(rootRef, () => setOpen(false), open)
+  useDismiss(
+    rootRef,
+    (reason) => {
+      setOpen(false)
+      if (reason === "escape") bellRef.current?.focus()
+    },
+    open,
+  )
 
   return (
     <span className="relative inline-flex" ref={rootRef}>
       <button
+        ref={bellRef}
         type="button"
         aria-label={tNav("notifications")}
-        aria-haspopup="menu"
+        aria-haspopup="dialog"
         aria-expanded={open}
         onClick={() => setOpen((v) => !v)}
         className={cn(
-          "relative inline-grid h-10 w-10 place-items-center border border-solid bg-panel transition-[color,border-color,background] duration-[140ms]",
+          "relative inline-grid h-10 w-10 place-items-center border border-solid bg-panel transition-[color,border-color,background] duration-fast",
           "cut-tag cut-tag-edge",
           // The clip takes an outline with it; focus recolours the stroke instead.
           "focus-edge focus-visible:text-accent-bright",
@@ -71,7 +80,7 @@ export function NotifMenu({ initialItems, onMarkAllRead, onDismiss, onClear }: N
       >
         <Icon name="bell" size={18} />
         {unread > 0 && (
-          <span className="absolute -right-[0.3125rem] -top-[0.3125rem] grid h-[1.0625rem] min-w-[1.0625rem] place-items-center border-2 border-base bg-accent px-1 font-mono text-10 font-extrabold leading-none text-accent-ink cut cut-edge-slant [--cut:3px] [--cut-w:2px] [--cut-line:var(--base)]">
+          <span className="absolute -right-[0.3125rem] -top-[0.3125rem] grid h-[1.0625rem] min-w-[1.0625rem] place-items-center border-2 border-base bg-accent px-1 font-mono text-10 font-extrabold leading-none text-accent-ink cut cut-edge-slant slant-4 [--cut-w:2px] [--cut-line:var(--base)]">
             {unread}
           </span>
         )}
@@ -79,22 +88,24 @@ export function NotifMenu({ initialItems, onMarkAllRead, onDismiss, onClear }: N
 
       {open && (
         <div
-          role="menu"
+          role="dialog"
           aria-label={tNav("notifications")}
-          className="cut-tag cut-tag-edge [--cut-line:var(--line-2)] [--cut-tag:10px] absolute right-0 top-[calc(100%_+_8px)] z-dropdown w-[21.25rem] border border-solid border-line-2 border-t-accent bg-panel shadow-raise animate-[bm-nd-pop_0.14s_ease-out] motion-reduce:animate-none"
+          className="cut-tag cut-tag-edge [--cut-line:var(--line-2)] chamfer-8 absolute right-0 top-[calc(100%_+_8px)] z-dropdown w-[21.25rem] border border-solid border-line-2 border-t-accent bg-panel shadow-raise animate-[bm-nd-pop_0.14s_ease-out] motion-reduce:animate-none"
         >
           <header className="border-b border-line px-[0.9375rem] pb-0 pt-[0.8125rem]">
             <div className="flex items-center justify-between mb-2">
               <b className="font-display text-13 font-bold uppercase leading-none tracking-display text-txt">
                 {tNav("notifications")}
               </b>
-              <button
-                type="button"
+              <IconButton
+                name="settings"
+                size="sm"
+                variant="ghost"
+                aria-label={tNav("notificationSettings")}
+                aria-pressed={tab === "preferences"}
                 onClick={() => setTab(tab === "notifications" ? "preferences" : "notifications")}
-                className="font-mono text-11 font-semibold uppercase leading-none tracking-display text-txt-muted transition-colors duration-[140ms] hover:text-accent"
-              >
-                ⚙
-              </button>
+                className="-my-1 -mr-1.5"
+              />
             </div>
             {tab === "notifications" && items.length > 0 && (
               <div className="flex gap-3 pb-[0.6875rem]">
@@ -105,7 +116,7 @@ export function NotifMenu({ initialItems, onMarkAllRead, onDismiss, onClear }: N
                       setItems((a) => a.map((n) => ({ ...n, read: true })))
                       onMarkAllRead?.()
                     }}
-                    className="font-mono text-11 font-semibold uppercase leading-none tracking-display text-txt-muted transition-colors duration-[140ms] hover:text-accent"
+                    className={cn(CAPTION_11, "inline-flex min-h-6 items-center text-txt-muted transition-colors duration-fast hover:text-accent focus-ring")}
                   >
                     {tNav("markRead")}
                   </button>
@@ -116,7 +127,7 @@ export function NotifMenu({ initialItems, onMarkAllRead, onDismiss, onClear }: N
                     setItems([])
                     onClear?.()
                   }}
-                  className="font-mono text-11 font-semibold uppercase leading-none tracking-display text-txt-muted transition-colors duration-[140ms] hover:text-accent"
+                  className={cn(CAPTION_11, "inline-flex min-h-6 items-center text-txt-muted transition-colors duration-fast hover:text-accent focus-ring")}
                 >
                   {tNav("clear")}
                 </button>
@@ -136,12 +147,12 @@ export function NotifMenu({ initialItems, onMarkAllRead, onDismiss, onClear }: N
                   <div
                     key={n.id}
                     className={cn(
-                      "group/notif flex items-start gap-[0.6875rem] border-b border-line px-[0.9375rem] py-3 transition-colors duration-[140ms] hover:bg-panel-2",
+                      "group/notif flex items-start gap-[0.6875rem] border-b border-line px-[0.9375rem] py-3 transition-colors duration-fast hover:bg-panel-2",
                       n.read && "opacity-60",
                     )}
                   >
                     <span
-                      className="mt-px grid h-[1.875rem] w-[1.875rem] shrink-0 place-items-center border border-solid cut cut-edge-slant [--cut:5px]"
+                      className="mt-px grid h-[1.875rem] w-[1.875rem] shrink-0 place-items-center border border-solid cut-seal cut-seal-edge seal-4"
                       style={{
                         color: TONE_VAR[n.tone],
                         background: `color-mix(in srgb, ${TONE_VAR[n.tone]} 12%, transparent)`,
@@ -157,17 +168,17 @@ export function NotifMenu({ initialItems, onMarkAllRead, onDismiss, onClear }: N
                         {n.time}
                       </time>
                     </div>
-                    <button
-                      type="button"
+                    <IconButton
+                      name="x"
+                      size="sm"
+                      variant="ghost"
                       aria-label={tNav("delete")}
                       onClick={() => {
                         setItems((a) => a.filter((x) => x.id !== n.id))
                         onDismiss?.(n.id)
                       }}
-                      className="-mr-1 -mt-0.5 grid h-[1.375rem] w-[1.375rem] shrink-0 place-items-center text-txt-dim opacity-0 transition-[color,opacity] duration-[140ms] hover:text-bad group-hover/notif:opacity-100"
-                    >
-                      <Icon name="x" size={12} />
-                    </button>
+                      className="-my-1 -mr-1.5 shrink-0 text-txt-dim opacity-0 transition-[color,opacity] duration-fast hover:text-bad focus-visible:opacity-100 group-hover/notif:opacity-100"
+                    />
                   </div>
                 ))}
               </div>

@@ -1,7 +1,8 @@
 "use client"
 
 import { useCallback, useEffect, useState } from "react"
-import { Icon } from "@boffmedia/ui"
+import { CAPTION, Icon } from "@boffmedia/ui"
+import { cn } from "@boffmedia/ui/cn"
 import { PreviewButton } from "./PreviewChrome"
 
 export interface SourceAnchorInfoLabels {
@@ -67,13 +68,13 @@ export function SourceAnchorInfo({
   return (
     <div className={`grid gap-1 border border-line bg-panel py-1.5 px-2 ${className ?? ""}`}>
       <div className="flex items-center gap-1.5">
-        <span className="font-mono text-10 tracking-caps-wide uppercase text-txt-muted">
+        <span className={cn(CAPTION, "text-txt-muted")}>
           {labels.title}
         </span>
         <div className="flex-1" />
         {onShowMarkerChange && (
           <PreviewButton
-            on={showMarker}
+            selected={showMarker}
             onClick={() => onShowMarkerChange(!showMarker)}
             title={labels.showMarker}
           >

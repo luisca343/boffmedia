@@ -175,7 +175,7 @@ export function GalleryTab({
 
   if (items.length === 0) {
     return (
-      <Empty size="panel" icon="camera" title={t("galleryEmpty")} lead={t("galleryEmptyDetail")}>
+      <Empty size="panel" icon="camera" title={t("galleryEmpty")} description={t("galleryEmptyDetail")}>
         {addButton}
       </Empty>
     )

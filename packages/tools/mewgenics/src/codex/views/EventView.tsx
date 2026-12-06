@@ -32,10 +32,10 @@ const TONE_ICON: Record<MewRewardTone, IconName> = {
   gain: "plus", lose: "minus", hurt: "skull", heal: "heart", state: "sparkles", meta: "bookmark",
 }
 const TONE_CLS: Record<MewRewardTone, string> = {
-  gain: "text-[color:var(--mwp-good)]",
-  lose: "text-[color:var(--mwp-warn)]",
-  hurt: "text-[color:var(--mwp-bad)]",
-  heal: "text-[color:var(--mwp-good)]",
+  gain: "text-[color:var(--mwp-good-ink)]",
+  lose: "text-[color:var(--mwp-warn-ink)]",
+  hurt: "text-[color:var(--mwp-bad-ink)]",
+  heal: "text-[color:var(--mwp-good-ink)]",
   state: "text-[color:var(--mwp-red-deep)]",
   meta: "text-[color:var(--mwp-ink-soft)]",
 }
@@ -113,9 +113,9 @@ function MewReward({ entry, onNav, t, tierPct }: { entry: MewEventReward; onNav:
 function MewOutcome({ outcome, tone, tag, icon, pct, onNav, t, tierPct }: { outcome?: MewEventOption["good"]; tone?: "good" | "bad"; tag: string; icon: IconName; pct?: string; onNav: NavFn; t: Tx; tierPct?: (tier: string) => string | null }) {
   if (!outcome || !outcome.entries.length) return null
   const toneCls = tone === "good"
-    ? "bg-[color:var(--mwp-paper-good-light)] [&_.otag]:text-[color:var(--mwp-good)]"
+    ? "bg-[color:var(--mwp-paper-good-light)] [&_.otag]:text-[color:var(--mwp-good-ink)]"
     : tone === "bad"
-      ? "bg-[color:var(--mwp-paper-bad-light)] [&_.otag]:text-[color:var(--mwp-bad)]"
+      ? "bg-[color:var(--mwp-paper-bad-light)] [&_.otag]:text-[color:var(--mwp-bad-ink)]"
       : "bg-[color:var(--mwp-paper-2)]"
   return (
     <div className={"flex flex-col gap-2.5 px-4 py-3 " + toneCls}>
@@ -186,7 +186,7 @@ export function EventView({ rec, onNav }: ViewProps) {
                     <h3 className="m-0 text-15/none text-[color:var(--mwp-ink)] [font-family:var(--mwf-disp)]">{o.label}</h3>
                     <span className="flex flex-wrap items-center gap-2 text-12/none font-semibold text-[color:var(--mwp-ink-soft)] [font-family:var(--mwf-hand)]">
                       {cost != null && (
-                        <span className="inline-flex items-center gap-1 text-[color:var(--mwp-warn)]">
+                        <span className="inline-flex items-center gap-1 text-[color:var(--mwp-warn-ink)]">
                           <Icon name="gift" size={10} />{t("event.cost", { n: cost, what: mewHuman(o.stat || "") })}
                         </span>
                       )}

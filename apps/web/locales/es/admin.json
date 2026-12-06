@@ -1355,8 +1355,11 @@
       "colTime": "Fecha y hora",
       "colMetadata": "Detalles",
       "filterSubjectType": "Tipo",
+      "filterSubjectAll": "Todos",
       "noActor": "Sistema",
       "pagination": "{from}–{to} de {total}",
+      "prev": "Anterior",
+      "next": "Siguiente",
       "loadMore": "Cargar más"
     }
   },
@@ -1610,7 +1613,10 @@
     "colEntrants": "Participantes",
     "colDate": "Fecha de inicio",
     "manage": "Gestionar",
-    "createTournamentDesc": "Rellena el formulario para añadir un nuevo torneo."
+    "createTournamentDesc": "Rellena el formulario para añadir un nuevo torneo.",
+    "phaseFinal": "final",
+    "moveUp": "Subir",
+    "moveDown": "Bajar"
   },
   "data": {
     "editLabel": "Editar",

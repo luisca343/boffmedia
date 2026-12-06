@@ -3,7 +3,7 @@ import { useEffect, useState } from "react"
 import { zodResolver } from "@hookform/resolvers/zod"
 import * as z from "zod"
 import { useTranslations } from "next-intl"
-import { Button, Field, Input, Select } from "@boffmedia/ui"
+import { Button, Field, Input, Select, Textarea } from "@boffmedia/ui"
 import { ImageUploadField } from "@/components/shared/media/ImageUploadField"
 import { useGetEvents } from "@/hooks/events/useGetEvents"
 import { useGetGames } from "@/hooks/events/useGetGames"
@@ -124,11 +124,7 @@ export function EventForm({ defaultValues, isSubmitting, onSubmit, onCancel, sub
       </Field>
 
       <Field label={t("event.descLabel")} hint={t("event.descHint")} error={errors.description?.message}>
-        <textarea
-          placeholder={t("event.descPlaceholder")}
-          className="w-full font-body text-15 leading-[1.4] text-txt bg-base [[data-theme=light]_&]:bg-panel border border-solid border-line-2 py-[0.6875rem] px-[0.875rem] cut-tag cut-tag-edge focus:[--cut-line:var(--accent)] [--cut-line:var(--line-2)] min-h-[5.625rem] resize-y outline-none focus:border-accent placeholder:text-txt-dim"
-          {...register("description")}
-        />
+        <Textarea placeholder={t("event.descPlaceholder")} {...register("description")} />
       </Field>
 
       <Controller

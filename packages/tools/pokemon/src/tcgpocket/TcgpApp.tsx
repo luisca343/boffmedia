@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react"
 
 import { useIsToolAccessible } from "@boffmedia/tool-kit"
-import { Spinner, ErrorState, ToolSearch, ToolHeader } from "@boffmedia/ui"
+import { LoadingState, ErrorState, ToolSearch, ToolHeader } from "@boffmedia/ui"
 import { HeaderTabs } from "../header-tabs"
 import { TCGP_NS, useToolT } from "../i18n"
 import type { TcgCard } from "./service"
@@ -118,7 +118,7 @@ export function TcgpApp({
         title={t("app.title")}
         tabs={
           <HeaderTabs
-            ariaLabel={t("app.title")}
+            aria-label={t("app.title")}
             value={view}
             onChange={(v) => nav(v as typeof view)}
             tabs={TABS.filter((tab) => can(tab.key)).map((tab) => ({ value: tab.key, label: t(`app.tabs.${tab.key}`) }))}
@@ -143,11 +143,9 @@ export function TcgpApp({
       <div>
         <div className="mx-auto w-full max-w-[87.5rem] p-[clamp(1.125rem,3vw,2.125rem)]">
           {loading ? (
-            <div className="grid min-h-[40vh] place-items-center"><Spinner /></div>
+            <LoadingState title={t("states.loading")} />
           ) : error || !data ? (
-            <div className="grid min-h-[40vh] place-items-center">
-              <ErrorState title={t("app.errorTitle")} lead={t("app.errorLead")} onRetry={refresh} />
-            </div>
+            <ErrorState title={t("app.errorTitle")} description={t("app.errorLead")} onRetry={refresh} />
           ) : view === "cartas" ? (
             <CartasView data={data} effective={collection.effective} initialQ={query || (view === "cartas" ? search.trim() : "")} onOpenCard={openCard} />
           ) : view === "coleccion" ? (

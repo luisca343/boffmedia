@@ -4,7 +4,7 @@ import * as React from "react"
 import { useRouter, useSearchParams } from "next/navigation"
 import { signOut, useSession } from "next-auth/react"
 import { useTranslations } from "next-intl"
-import { Button, Field, Input, Spinner, toast } from "@boffmedia/ui"
+import { Button, Field, Input, LoadingState, toast } from "@boffmedia/ui"
 import { TwoFactorService, type TwoFactorEnrolment } from "@/services/api/boffmedia/twoFactorService"
 import type { TwoFactorSessionUpdate } from "@/features/twoFactorSession"
 import { AuthShell } from "./AuthShell"
@@ -142,7 +142,7 @@ export function TwoFactorScreen() {
   if (step === "loading") {
     return (
       <AuthShell title={t("title")}>
-        <Spinner />
+        <LoadingState size="panel" />
       </AuthShell>
     )
   }
@@ -180,7 +180,7 @@ export function TwoFactorScreen() {
             </p>
           </>
         ) : (
-          <Spinner />
+          <LoadingState size="panel" />
         )}
         <form onSubmit={submitEnrolment} className="flex flex-col gap-3">
           <Field label={t("codeLabel")} error={error ?? undefined}>

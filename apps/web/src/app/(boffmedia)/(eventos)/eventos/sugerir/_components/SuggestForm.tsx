@@ -32,7 +32,7 @@ export function SuggestForm({ data, onChange, onSubmit, submitting }: SuggestFor
   const canSubmit = !!data.title.trim() && !!data.description.trim() && !!data.type
 
   return (
-    <Panel className="[--cut-lg:18px]">
+    <Panel>
       <form
         className="grid gap-7"
         onSubmit={(e) => {

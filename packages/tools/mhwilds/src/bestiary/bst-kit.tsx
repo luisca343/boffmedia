@@ -1,8 +1,9 @@
 import * as React from "react";
 import { useLocale, useToolT } from "../i18n";
 import { cn } from "@boffmedia/ui/cn";
-import { Icon, type IconName } from "@boffmedia/ui";
+import { Badge, CAPTION, Icon, type IconName } from "@boffmedia/ui";
 import {
+  MH_HUE_SCOPE,
   attributeColor,
   attributeDefinition,
   normalizeAttributeKey,
@@ -138,7 +139,7 @@ export function MonsterArt({
   return (
     <span
       className={cn(
-        "relative grid place-items-center overflow-hidden",
+        "relative isolate grid place-items-center overflow-hidden",
         className,
       )}
     >
@@ -148,7 +149,7 @@ export function MonsterArt({
             src={mhwildsBestiaryAsset(image, monster.localAssetVersion)}
             alt={alt}
             className={cn(
-              "relative z-[1] block h-full w-full",
+              "relative z-local-1 block h-full w-full",
               fit === "cover" ? "object-cover" : "object-contain p-1",
             )}
             onError={() => setImageFailed(true)}
@@ -225,10 +226,7 @@ export function MhThreatBadge({
       </span>
       {showLabel && (
         <span
-          className={cn(
-            "font-mono font-bold leading-none uppercase tracking-display",
-            sm ? "text-9" : "text-10",
-          )}
+          className={CAPTION}
           style={{ color: tier.color }}
         >
           {t(`${tier.key}.label`)}
@@ -249,17 +247,24 @@ export function MhSpeciesTag({
   icon?: boolean;
 }) {
   const s = speciesMeta(species);
+  // Species hue as a custom-property re-point (text mixed toward --text so it
+  // also reads on the light theme).
+  const fg = `color-mix(in srgb, hsl(${s.hue} 45% 50%) 60%, var(--text))`;
   return (
     <span
-      className="inline-flex items-center gap-[0.3125rem] px-2 py-1 border border-solid font-mono text-10 font-semibold leading-none uppercase tracking-display"
-      style={{
-        color: `hsl(${s.hue} 45% 74%)`,
-        background: `hsl(${s.hue} 45% 40% / 0.14)`,
-        borderColor: `hsl(${s.hue} 45% 50% / 0.3)`,
-      }}
+      className="contents"
+      style={
+        {
+          "--accent": `hsl(${s.hue} 45% 50%)`,
+          "--accent-fg": fg,
+          "--accent-tint": `hsl(${s.hue} 45% 40% / 0.14)`,
+        } as React.CSSProperties
+      }
     >
-      {icon && <Icon name={s.icon} size={12} />}
-      {label ?? s.label}
+      <Badge tone="accent" className="h-auto min-h-[1.375rem] min-w-0 whitespace-normal py-1 text-left leading-snug">
+        {icon && <Icon name={s.icon} size={12} aria-hidden="true" className="flex-none" />}
+        {label ?? s.label}
+      </Badge>
     </span>
   );
 }
@@ -279,18 +284,24 @@ export function MhElemBadge({
   const label = attributeLabel(element, t);
   return (
     <span
-      className={cn(
-        "inline-flex items-center gap-1.5 px-[0.5625rem] py-[0.3125rem] bg-base-2 border border-solid border-line font-mono text-12 font-semibold leading-none",
-        muted && "opacity-45",
-      )}
+      className={cn("contents")}
+      style={
+        {
+          "--accent": color,
+          "--accent-fg": `color-mix(in srgb, ${color} 55%, var(--text))`,
+          "--accent-tint": `color-mix(in srgb, ${color} 14%, transparent)`,
+        } as React.CSSProperties
+      }
     >
-      <MhAttributeIcon
-        type={element}
-        size={13}
-        style={{ filter: `drop-shadow(0 0 5px ${color})` }}
-      />
-      <span>{label}</span>
-      {stars != null && <MhStars value={stars} max={3} />}
+      <Badge tone="accent" size="lg" className={cn(muted && "opacity-45")}>
+        <MhAttributeIcon
+          type={element}
+          size={13}
+          style={{ filter: `drop-shadow(0 0 5px ${color})` }}
+        />
+        <span>{label}</span>
+        {stars != null && <MhStars value={stars} max={3} />}
+      </Badge>
     </span>
   );
 }
@@ -352,8 +363,8 @@ export function MonsterCard({
       type="button"
       onClick={onClick}
       className={cn(
-        "cut-corner cut-corner-edge hover:[--cut-line:var(--line-2)] [--cut-lg:10px]  focus-edge",
-        "flex flex-col text-left bg-panel border border-solid border-line text-inherit cursor-pointer transition-[border-color,transform,box-shadow] duration-[140ms] hover:border-line-2 hover:-translate-y-0.5 hover:shadow-[0_12px_26px_-16px_#000]",
+        "cut-corner cut-corner-edge corner-12 hover:[--cut-line:var(--line-2)] focus-edge",
+        "flex flex-col text-left bg-panel border border-solid border-line text-inherit cursor-pointer transition-[border-color,transform,box-shadow] duration-fast hover:border-line-2 hover:-translate-y-0.5 hover:shadow-[0_12px_26px_-16px_#000]",
         active &&
           "border-[var(--mh)] [--cut-line:var(--mh)] shadow-[0_0_0_1px_var(--mh)]",
       )}
@@ -372,13 +383,10 @@ export function MonsterCard({
         )}
         {m.flagship && (
           <span
-            className="absolute top-[0.4375rem] right-[0.4375rem] font-mono text-8 font-bold leading-none uppercase tracking-display text-warn bg-warn-soft border border-solid px-[0.3125rem] py-[3px]"
-            style={{
-              borderColor: "color-mix(in srgb, var(--warn) 40%, transparent)",
-            }}
+            className="absolute top-[0.4375rem] right-[0.4375rem]"
             title={t("flagshipTitle")}
           >
-            ◆ {t("flagship")}
+            <Badge tone="warn">◆ {t("flagship")}</Badge>
           </span>
         )}
       </div>
@@ -433,13 +441,13 @@ export function MonsterRow({
       onClick={onClick}
       style={{ borderLeftColor: tc }}
       className={cn(
-        "grid grid-cols-[2.125rem_1fr_auto_auto] items-center gap-2.5 w-full text-left p-[8px_10px] bg-panel border border-solid border-line border-l-[3px] text-inherit cursor-pointer transition-[border-color,background] duration-[140ms] hover:bg-panel-2 hover:border-line-2",
+        "grid grid-cols-[2rem_1fr_auto_auto] items-center gap-2.5 w-full text-left p-[8px_10px] bg-panel border border-solid border-line border-l-[3px] text-inherit cursor-pointer transition-[border-color,background] duration-fast hover:bg-panel-2 hover:border-line-2 focus-edge",
         active && "border-[var(--mh)] shadow-[inset_0_0_0_1px_var(--mh)]",
       )}
     >
       <MonsterArt
         monster={m}
-        className="w-[2.125rem] h-[2.125rem]"
+        className="size-control-sm"
         fit="cover"
         alt=""
       />
@@ -550,25 +558,20 @@ export function Tag2({
   attribute?: string;
 }) {
   return (
-    <span
-      className={cn(
-        "inline-flex items-center gap-1.5 p-[4px_8px] font-mono text-11 leading-none border border-solid",
-        good
-          ? "text-[var(--mh-bright)] border-[var(--mh-line)] bg-panel"
-          : "text-txt-muted bg-base-2 border-line",
-      )}
-    >
-      {attribute ? (
-        <MhAttributeIcon type={attribute} size={12} />
-      ) : icon ? (
-        <Icon name={icon} size={12} style={dot ? { color: dot } : undefined} />
-      ) : dot ? (
-        <span
-          className="w-2 h-2 rounded-full inline-block"
-          style={{ background: dot }}
-        />
-      ) : null}
-      {children}
+    <span className={good ? MH_HUE_SCOPE : "contents"}>
+      <Badge tone={good ? "accent" : "neutral"} className="normal-case tracking-text">
+        {attribute ? (
+          <MhAttributeIcon type={attribute} size={12} />
+        ) : icon ? (
+          <Icon name={icon} size={12} style={dot ? { color: dot } : undefined} />
+        ) : dot ? (
+          <span
+            className="w-2 h-2 rounded-full inline-block"
+            style={{ background: dot }}
+          />
+        ) : null}
+        {children}
+      </Badge>
     </span>
   );
 }

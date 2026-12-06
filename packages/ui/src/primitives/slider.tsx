@@ -2,6 +2,7 @@
 
 import * as React from "react"
 import { cn } from "../cn"
+import { CAPTION_11 } from "./caption"
 
 export interface SliderProps {
   value?: number
@@ -13,7 +14,7 @@ export interface SliderProps {
   unit?: string
   label?: React.ReactNode
   disabled?: boolean
-  ariaLabel?: string
+  "aria-label"?: string
   className?: string
 }
 
@@ -27,7 +28,7 @@ export function Slider({
   unit = "",
   label,
   disabled,
-  ariaLabel,
+  "aria-label": explicitName,
   className,
 }: SliderProps) {
   const [un, setUn] = React.useState(defaultValue != null ? defaultValue : min)
@@ -38,12 +39,12 @@ export function Slider({
     <div
       className={cn(
         "grid grid-cols-[1fr_auto] items-center gap-x-[0.875rem] gap-y-[0.625rem] w-full",
-        disabled && "opacity-40 pointer-events-none",
+        disabled && "opacity-disabled pointer-events-none",
         className,
       )}
     >
       {label && (
-        <span className="col-span-full font-mono text-11 font-semibold leading-none uppercase tracking-caps-wide text-txt-muted">
+        <span className={cn(CAPTION_11, "col-span-full text-txt-muted")}>
           {label}
         </span>
       )}
@@ -54,7 +55,7 @@ export function Slider({
         step={step}
         value={val}
         disabled={disabled}
-        aria-label={ariaLabel || (typeof label === "string" ? label : undefined)}
+        aria-label={explicitName || (typeof label === "string" ? label : undefined)}
         style={{ ["--p" as string]: pct + "%" }}
         onChange={(e) => {
           const v = Number(e.target.value)
@@ -67,7 +68,7 @@ export function Slider({
           "focus-ring",
           "[&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:w-[1.125rem] [&::-webkit-slider-thumb]:h-[1.125rem]",
           "[&::-webkit-slider-thumb]:bg-accent [&::-webkit-slider-thumb]:border-0 [&::-webkit-slider-thumb]:transition-colors",
-          "[&::-webkit-slider-thumb]:cut [--cut:4px]",
+          "[&::-webkit-slider-thumb]:cut slant-4",
           "hover:[&::-webkit-slider-thumb]:bg-accent-bright",
           "[&::-moz-range-thumb]:w-[1.125rem] [&::-moz-range-thumb]:h-[1.125rem] [&::-moz-range-thumb]:bg-accent [&::-moz-range-thumb]:border-0 [&::-moz-range-thumb]:rounded-none",
         )}

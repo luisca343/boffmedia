@@ -1,7 +1,8 @@
 "use client";
 
 import { useToolT } from "../../i18n";
-import { Banner, DataList, Spinner } from "@boffmedia/ui";
+import { Banner, CAPTION, DataList, Spinner } from "@boffmedia/ui";
+import { cn } from "@boffmedia/ui/cn";
 import { SchematicFilePicker, WorldIdPicker } from "../../ui";
 import type { EnvMode } from "../../engine/state";
 import { useViewerStore } from "../_store/viewer.store";
@@ -27,7 +28,7 @@ const ERROR_KEY: Record<string, string> = {
 function GroupHead({ title }: { title: string }) {
   return (
     <div className="flex items-center gap-2.5">
-      <span className="font-mono text-10 uppercase tracking-caps-wide text-txt-muted">
+      <span className={cn(CAPTION, "text-txt-muted")}>
         {title}
       </span>
       <span className="h-px flex-1 bg-line" />
@@ -83,7 +84,7 @@ export function SetupSidebar({
       </div>
 
       {errorText && (
-        <Banner tone="error" className="text-13">
+        <Banner tone="bad" className="text-13">
           {errorText}
         </Banner>
       )}

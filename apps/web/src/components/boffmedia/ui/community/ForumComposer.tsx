@@ -2,7 +2,8 @@
 
 import * as React from "react"
 import { useTranslations } from "next-intl"
-import { Button, Input, Textarea, Seg } from "@boffmedia/ui"
+import { cn } from "@/lib/utils"
+import { Button, CAPTION_11, Input, Textarea, Seg } from "@boffmedia/ui"
 import { ForumMarkdown } from "./ForumMarkdown"
 
 // Matches the forum write DTOs (create-thread / create-post / edit-post).
@@ -39,6 +40,7 @@ export function ForumComposer({
   onCancel,
 }: ForumComposerProps) {
   const t = useTranslations("common.forum")
+  const titleId = React.useId()
   const [tab, setTab] = React.useState<"write" | "preview">("write")
   const [title, setTitle] = React.useState(initialTitle)
   const [body, setBody] = React.useState(initialBody)
@@ -61,10 +63,11 @@ export function ForumComposer({
     <div className="border border-solid border-line bg-panel p-4 cut-corner cut-corner-edge">
       {withTitle && (
         <div className="mb-3">
-          <label className="mb-1.5 block font-mono text-11 font-semibold uppercase tracking-caps text-txt-muted">
+          <label htmlFor={titleId} className={cn("mb-1.5 block text-txt-muted", CAPTION_11)}>
             {t("title")}
           </label>
           <Input
+            id={titleId}
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             maxLength={TITLE_MAX}
@@ -116,7 +119,7 @@ export function ForumComposer({
             {t("cancel")}
           </Button>
         )}
-        <span className="ml-auto font-mono text-11 font-medium uppercase tracking-caps text-txt-dim">
+        <span className={cn("ml-auto text-txt-dim", CAPTION_11)}>
           {titleTooShort ? t("titleMinChars") : t("supportsMarkdown")}
         </span>
       </div>

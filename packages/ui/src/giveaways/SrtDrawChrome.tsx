@@ -1,5 +1,6 @@
 import * as React from "react"
-import { Avatar, Badge, Button, IconButton, cn } from "../index"
+import { Avatar, Badge, Button, CAPTION, IconButton } from "../primitives"
+import { cn } from "../cn"
 import { useGiveawaysT } from "./i18n"
 import type { SrtDrawPhase } from "./draw-stage"
 import { initials } from "./draw-util"
@@ -35,11 +36,11 @@ export function SrtDrawHead({
 
   return (
     <div className="mb-4 flex items-center gap-3 px-1">
-      <Badge tone={isLanded ? "new" : "live"}>{isLanded ? t("landedTag") : t("live")}</Badge>
+      <Badge tone="accent" live={!isLanded}>{isLanded ? t("landedTag") : t("live")}</Badge>
       <h2
         className={cn(
           "font-display font-bold italic uppercase tracking-text transition-colors",
-          size === "large" ? "text-[clamp(1.5rem,3vw,2.5rem)]" : "text-lg",
+          size === "large" ? "text-[clamp(1.5rem,3vw,2.5rem)]" : "text-18 leading-7",
         )}
         aria-live="polite"
       >
@@ -81,8 +82,8 @@ export function SrtDrawControls({
             >
               <Avatar className="h-[1.5rem] w-[1.5rem] flex-none text-10">{initials(name)}</Avatar>
               <div className="flex min-w-0 flex-col">
-                <span className="truncate font-mono text-xs font-medium text-txt">{name}</span>
-                <span className="font-mono text-10 uppercase tracking-caps text-txt-muted">
+                <span className="truncate font-mono text-12 leading-4 font-medium text-txt">{name}</span>
+                <span className={cn(CAPTION, "text-txt-muted")}>
                   {t("winnerOf", { i: idx + 1, n: totalWinners })}
                 </span>
               </div>
@@ -101,7 +102,7 @@ export function SrtDrawControls({
         )}
         <IconButton
           name={muted ? "mute" : "volume"}
-          label={muted ? t("soundOff") : t("soundOn")}
+          aria-label={muted ? t("soundOff") : t("soundOn")}
           variant="ghost"
           size="sm"
           onClick={() => onMutedChange(!muted)}

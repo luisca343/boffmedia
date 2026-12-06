@@ -14,6 +14,9 @@
    …) remain defined above for not-yet-migrated components during migration.
    =========================================================================== */
 :root {
+  /* CRT scanlines, theme-independent; used by .scanlines / .scanlines-soft */
+  --scanlines: repeating-linear-gradient(to bottom, transparent 0 3px, rgba(0, 0, 0, 0.2) 3px 4px);
+
   /* brand */
   --naranja: #ff5c0a;
   --naranja-bright: #ff7a33;
@@ -27,14 +30,24 @@
   /* geometry — in rem so the chamfer keeps its ratio to the box it cuts once
      the display scale steps up (see DISPLAY SCALE below); a 10px cut on a
      19px-root button reads as a nick rather than as the brand shape. */
-  --cut: 0.625rem;    /* diagonal corner cut for buttons/chips */
-  --cut-lg: 1rem;     /* panels / heroes */
+  --cut: 0.625rem;    /* legacy alias, SmartRotom + kits; primitives set a ladder size class (dd6) */
+  --cut-lg: var(--cut-16); /* panels / heroes */
+  /* cut ladder — chamfer-N / corner-N / slant-N / seal-N pick a rung */
+  --cut-4: 0.25rem;
+  --cut-8: 0.5rem;
+  --cut-12: 0.75rem;
+  --cut-16: 1rem;
   --bar: 0.25rem;     /* accent side bar */
 
   /* motion */
-  --t-fast: 140ms cubic-bezier(0.2, 0.7, 0.3, 1);
-  --t-med: 260ms cubic-bezier(0.2, 0.7, 0.3, 1);
-  --t-slow: 600ms cubic-bezier(0.16, 1, 0.3, 1);
+  --dur-fast: 140ms;
+  --dur-med: 260ms;
+  --dur-slow: 600ms;
+  --ease-std: cubic-bezier(0.2, 0.7, 0.3, 1);
+  --ease-emph: cubic-bezier(0.16, 1, 0.3, 1);
+  --t-fast: var(--dur-fast) var(--ease-std);
+  --t-med: var(--dur-med) var(--ease-std);
+  --t-slow: var(--dur-slow) var(--ease-emph);
 }
 
 :root,
@@ -48,7 +61,22 @@
   --line-2: #333a48;       /* emphasized borders */
   --text: #f2f4f8;
   --muted: #9aa3b2;
-  --dim: #5f6774;
+  --dim: #7e8795;          /* accessible TEXT dim: 5.36:1 on --bg, 4.99:1 on --panel */
+  --line-dim: #5f6774;     /* decoration dim (old --dim value) */
+  --text-soft: #c3c9d3;    /* alert body */
+  --bad-text: #ff6b79;     /* field error text */
+  --accent-tint: #2b1a12;
+  --accent-fg: #ff7a33;
+  --ok-tint: #12301f;
+  --ok-fg: #34d377;
+  --warn-tint: #33270f;
+  --warn-fg: #ffb224;
+  --info-tint: #14253a;
+  --info-fg: #4da3ff;
+  --bad-tint: #3a151b;
+  --bad-fg: #ff4d5e;
+  --neutral-tint: #181c24;
+  --neutral-fg: #9aa3b2;
   --accent: var(--naranja);
   --accent-bright: var(--naranja-bright);
   --accent-soft: rgba(255, 92, 10, 0.13);
@@ -86,7 +114,22 @@
   --line-2: #b9c0cc;
   --text: #14171c;
   --muted: #5a6270;
-  --dim: #8b93a1;
+  --dim: #626a77;          /* accessible TEXT dim: 4.78:1 on --bg, 5.46:1 on --panel */
+  --line-dim: #8b93a1;     /* decoration dim (old --dim value) */
+  --text-soft: #3b424d;    /* alert body */
+  --bad-text: #b81d30;     /* field error text */
+  --accent-tint: #fdeae0;
+  --accent-fg: #b23a00;
+  --ok-tint: #e3f2e9;
+  --ok-fg: #0f6b37;
+  --warn-tint: #f6ecd9;
+  --warn-fg: #7a4d00;
+  --info-tint: #e3edf9;
+  --info-fg: #1259ab;
+  --bad-tint: #fae5e8;
+  --bad-fg: #b81d30;
+  --neutral-tint: #eef0f3;
+  --neutral-fg: #5a6270;
   --accent: #f04e00;
   --accent-bright: #ff5c0a;
   --accent-soft: rgba(240, 78, 0, 0.10);

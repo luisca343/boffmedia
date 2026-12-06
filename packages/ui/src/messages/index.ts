@@ -18,6 +18,11 @@ export const messages = {
   "es": {
     "common": {
       "giveaways": {
+        "stepper": {
+          "less": "Reducir",
+          "more": "Aumentar"
+        },
+        "value": "valor",
         "winner": "{count, plural, one {ganador} other {ganadores}}",
         "yourTickets": "Tus tickets",
         "estimatedProbability": "Probabilidad estimada",
@@ -117,6 +122,11 @@ export const messages = {
   "en": {
     "common": {
       "giveaways": {
+        "stepper": {
+          "less": "Decrease",
+          "more": "Increase"
+        },
+        "value": "value",
         "winner": "{count, plural, one {winner} other {winners}}",
         "yourTickets": "Your tickets",
         "estimatedProbability": "Estimated probability",

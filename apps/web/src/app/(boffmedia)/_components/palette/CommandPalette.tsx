@@ -133,7 +133,7 @@ function CommandPaletteContent({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-start justify-center overflow-hidden bg-black/40 pt-[10vh] backdrop-blur-sm"
+      className="fixed inset-0 z-modal flex items-start justify-center overflow-hidden bg-black/40 pt-[10vh] backdrop-blur-sm"
       onClick={(e) => {
         if (e.target === e.currentTarget) {
           onClose()
@@ -152,7 +152,7 @@ function CommandPaletteContent({
             }}
             onKeyDown={handleKeyDown}
             placeholder={tNav("search")}
-            className="w-full bg-transparent text-sm outline-none placeholder:text-txt-muted"
+            className="w-full bg-transparent text-14/5 outline-none placeholder:text-txt-muted"
             aria-label={tNav("search")}
           />
         </div>
@@ -163,7 +163,7 @@ function CommandPaletteContent({
           role="listbox"
         >
           {filteredEntries.length === 0 ? (
-            <div className="px-4 py-8 text-center text-sm text-txt-muted">
+            <div className="px-4 py-8 text-center text-14/5 text-txt-muted">
               {tNav("palette.noResults")}
             </div>
           ) : (
@@ -179,22 +179,22 @@ function CommandPaletteContent({
                   key={entry.id}
                   onClick={() => handleSelect(entry)}
                   data-selected={idx === selectedIndex || undefined}
-                  className="w-full px-4 py-3 text-left hover:bg-line-2 data-[selected]:bg-accent/10 data-[selected]:border-l-2 data-[selected]:border-accent transition-colors"
+                  className="w-full px-4 py-3 text-left hover:bg-line-2 data-[selected]:bg-accent/10 data-[selected]:border-l-2 data-[selected]:border-accent transition-colors focus-inset"
                   role="option"
                   aria-selected={idx === selectedIndex}
                 >
                   <div className="flex items-start justify-between gap-2">
                     <div className="flex-1 min-w-0">
-                      <div className="text-sm font-medium text-txt truncate">
+                      <div className="text-14/5 font-medium text-txt truncate">
                         {entry.title}
                       </div>
                       {entry.description && (
-                        <div className="text-xs text-txt-muted truncate">
+                        <div className="text-12/4 text-txt-muted truncate">
                           {entry.description}
                         </div>
                       )}
                     </div>
-                    <div className="text-xs text-txt-muted shrink-0 ml-2">
+                    <div className="text-12/4 text-txt-muted shrink-0 ml-2">
                       {categoryLabel}
                     </div>
                   </div>
@@ -204,7 +204,7 @@ function CommandPaletteContent({
           )}
         </div>
 
-        <div className="border-t border-line px-4 py-2 text-xs text-txt-muted">
+        <div className="border-t border-line px-4 py-2 text-12/4 text-txt-muted">
           {tNav("palette.hint")}
         </div>
       </div>

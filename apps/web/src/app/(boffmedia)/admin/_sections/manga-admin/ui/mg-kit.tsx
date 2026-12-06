@@ -2,7 +2,7 @@
 
 import * as React from "react"
 import { cn } from "@/lib/utils"
-import { Icon, type IconName } from "@boffmedia/ui"
+import { CAPTION, Icon, type IconName } from "@boffmedia/ui"
 
 /**
  * Manga admin «Señal» atoms — the `av-chapter` chip strip, `av-mcard` library
@@ -62,7 +62,7 @@ export function MgCard({
     <button
       type="button"
       onClick={onClick}
-      className="group border border-solid border-line bg-panel text-left transition-colors hover:border-accent-line"
+      className="group focus-ring border border-solid border-line bg-panel text-left transition-colors hover:border-accent-line"
     >
       <MgCover src={cover} alt={title} className="aspect-[3/2]">
         {badge && <span className="absolute left-2 top-2">{badge}</span>}
@@ -71,7 +71,7 @@ export function MgCard({
         <p className="truncate font-display text-15 font-bold not-italic uppercase leading-[1.15] text-txt transition-colors group-hover:text-accent">
           {title}
         </p>
-        <p className="mt-1 truncate font-mono text-10 font-medium uppercase leading-none tracking-display text-txt-dim">
+        <p className={cn(CAPTION, "mt-1 truncate text-txt-dim")}>
           {meta}
         </p>
       </div>
@@ -100,7 +100,7 @@ export function MgChapter({
       onClick={onClick}
       title={title}
       className={cn(
-        "cut cut-edge-slant [--cut-line:var(--line-2)] [--cut:5px] inline-flex min-w-[2.5rem] items-center justify-center gap-[0.25rem] border border-solid px-[0.625rem] py-[0.4375rem] font-mono text-12 font-semibold leading-none transition-colors focus-edge",
+        "cut-tag cut-tag-edge chamfer-4 [--cut-line:var(--line-2)] inline-flex min-w-[2.5rem] items-center justify-center gap-[0.25rem] border border-solid px-[0.625rem] py-[0.4375rem] font-mono text-12 font-semibold leading-none transition-colors focus-edge",
         state === "on" && "border-accent bg-accent-soft text-accent",
         state === "done" && "border-transparent bg-ok-soft text-ok",
         state === "off" && "border-line-2 bg-base-2 text-txt-muted hover:border-line-2 hover:text-txt",
@@ -129,9 +129,9 @@ export function MgResult({
     <button
       type="button"
       onClick={onClick}
-      className="group flex w-full items-center gap-3 border border-solid border-line bg-panel px-4 py-3 text-left transition-colors hover:border-accent-line hover:bg-panel-2"
+      className="group focus-ring flex w-full items-center gap-3 border border-solid border-line bg-panel px-4 py-3 text-left transition-colors hover:border-accent-line hover:bg-panel-2"
     >
-      <MgCover src={cover} alt={title} className="h-14 w-10 flex-none cut-seal cut-seal-edge [--cut-line:var(--accent-line)] [--cut:6px]" />
+      <MgCover src={cover} alt={title} className="h-14 w-10 flex-none cut-seal cut-seal-edge seal-4 [--cut-line:var(--accent-line)]" />
       <div className="min-w-0 flex-1">
         <p className="truncate text-14 font-medium text-txt transition-colors group-hover:text-accent">{title}</p>
         {sub && <p className="mt-0.5 truncate font-mono text-11 text-txt-dim">{sub}</p>}

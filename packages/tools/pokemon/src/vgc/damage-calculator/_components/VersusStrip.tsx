@@ -4,6 +4,7 @@ import * as React from "react"
 import { useVgcT } from "../../i18n";
 import { calcStat, Generations } from "@smogon/calc"
 import { cn } from "@boffmedia/ui/cn"
+import { CAPTION } from "@boffmedia/ui"
 import { RoleTag } from "./ui/RoleTag"
 import { MiniCard } from "./ui/MiniCard"
 import { KoVerdict } from "./ui/KoVerdict"
@@ -69,8 +70,8 @@ function MoveList({
             onClick={() => onPick(i)}
             style={cssVars({ "--cxc": color })}
             className={cn(
-              "cut-tag cut-tag-edge [--cut-tag:7px] flex w-full items-center gap-[0.625rem] border border-solid border-line bg-base px-3 py-2 text-left font-body text-13/none text-txt focus-edge",
-              "transition-[border-color,background] duration-[140ms] hover:border-line-2 hover:bg-panel-2",
+              "cut-tag cut-tag-edge chamfer-8 flex min-h-control-sm w-full items-center gap-[0.625rem] border border-solid border-line bg-base px-3 py-2 text-left font-body text-13/none text-txt focus-edge",
+              "transition-[border-color,background] duration-fast hover:border-line-2 hover:bg-panel-2",
               "aria-pressed:border-[var(--cxc)] aria-pressed:bg-[color-mix(in_srgb,var(--cxc)_8%,var(--bg))]",
               reversed && "flex-row-reverse text-right",
             )}
@@ -150,7 +151,7 @@ export function VersusStrip({ poke1, poke2, field, useChampions, sel, setSel }: 
       >
         {res && move && move.name ? (
           <>
-            <span className="font-mono text-10/none font-semibold uppercase tracking-caps-wide text-txt-dim">
+            <span className={cn(CAPTION, "text-txt-dim")}>
               {atkName} · {move.name}
             </span>
             <KoVerdict text={koText} tone={KO_TONE[koKey]} />

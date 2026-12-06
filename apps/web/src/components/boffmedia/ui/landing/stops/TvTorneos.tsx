@@ -3,7 +3,7 @@
 import * as React from "react"
 import Link from "next/link"
 import { useTranslations } from "next-intl"
-import { Button, Icon } from "@boffmedia/ui"
+import { Button, CAPTION_11, Icon } from "@boffmedia/ui"
 import { useFormat } from "@boffmedia/ui/useFormat"
 import { useGetLeaderboards } from "@/hooks/events/useGetLeaderboards"
 import { PlayerChip } from "@/components/boffmedia/ui/community/PlayerChip"
@@ -39,7 +39,7 @@ function BracketArt() {
         y="34"
         width="31"
         height="12"
-        className="fill-[rgba(var(--zr),var(--zg),var(--zb),0.16)] stroke-[rgba(var(--zr),var(--zg),var(--zb),1)] transition-[fill,stroke] duration-[260ms]"
+        className="fill-[rgba(var(--zr),var(--zg),var(--zb),0.16)] stroke-[rgba(var(--zr),var(--zg),var(--zb),1)] transition-[fill,stroke] duration-med"
         strokeWidth="1.25"
       />
     </svg>
@@ -99,9 +99,9 @@ export function TvTorneos() {
             {next ? (
               <div className="flex flex-wrap items-center justify-between gap-5 p-5">
                 <div className="min-w-0">
-                  <p className="m-0 font-mono text-xs font-semibold uppercase tracking-wide text-txt-muted">{t("nextEvent")}</p>
-                  <p className="m-0 mt-1 break-words font-display text-xl font-bold">{next.title}</p>
-                  <time className="mt-1 block text-sm text-txt-muted" dateTime={new Date(next.startsAt).toISOString()}>
+                  <p className="m-0 font-mono text-12/4 font-semibold uppercase tracking-wide text-txt-muted">{t("nextEvent")}</p>
+                  <p className="m-0 mt-1 break-words font-display text-20/7 font-bold">{next.title}</p>
+                  <time className="mt-1 block text-14/5 text-txt-muted" dateTime={new Date(next.startsAt).toISOString()}>
                     {new Intl.DateTimeFormat(intlLocale, { dateStyle: "medium", timeStyle: "short" }).format(next.startsAt)}
                   </time>
                 </div>
@@ -110,7 +110,7 @@ export function TvTorneos() {
             ) : (
               <div className="flex items-center justify-between gap-6 p-5" role="status">
                 <div className="min-w-0">
-                  <p className="m-0 font-mono text-xs font-semibold uppercase tracking-wide text-txt-muted">{t("nextTournament")}</p>
+                  <p className="m-0 font-mono text-12/4 font-semibold uppercase tracking-wide text-txt-muted">{t("nextTournament")}</p>
                   <p className="m-0 mt-1.5 font-display text-28 font-extrabold uppercase italic leading-none text-txt">
                     {eventsLoading ? t("loadingShort") : eventsError ? t("unavailableShort") : t("tba")}
                   </p>
@@ -149,7 +149,7 @@ export function TvTorneos() {
           </h3>
           <Link
             href="/clasificacion"
-            className="inline-flex min-h-11 items-center font-mono text-11 font-semibold uppercase tracking-caps text-txt-muted no-underline transition-colors duration-[140ms] hover:text-[rgba(var(--zr),var(--zg),var(--zb),1)] focus-edge"
+            className={cn(CAPTION_11, "inline-flex min-h-11 items-center text-txt-muted no-underline transition-colors duration-fast hover:text-[rgba(var(--zr),var(--zg),var(--zb),1)] focus-ring")}
           >
             {t("rankingViewAll")}
           </Link>
@@ -168,7 +168,7 @@ export function TvTorneos() {
             <p className="m-0 max-w-[36ch] font-body text-14 leading-[1.55] text-txt-muted">{t("rankingEmpty")}</p>
             <Link
               href="/torneos"
-              className="inline-flex min-h-11 items-center gap-2 font-display text-15 font-bold uppercase leading-none tracking-text text-txt no-underline transition-colors duration-[140ms] hover:text-[rgba(var(--zr),var(--zg),var(--zb),1)] focus-edge"
+              className="inline-flex min-h-11 items-center gap-2 font-display text-15 font-bold uppercase leading-none tracking-text text-txt no-underline transition-colors duration-fast hover:text-[rgba(var(--zr),var(--zg),var(--zb),1)] focus-ring"
             >
               {t("rankingEmptyCta")}
               <Icon name="arrow" size={13} aria-hidden="true" />

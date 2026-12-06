@@ -15,8 +15,8 @@ export {
   type WorldIdPickerLabels,
   type WorldIdPickerProps,
 } from "./WorldIdPicker"
-export { PreviewButton, SwitchGroup, SwitchSegment } from "./PreviewChrome"
-export type { PreviewButtonProps, SwitchSegmentProps } from "./PreviewChrome"
+export { PreviewButton } from "./PreviewChrome"
+export type { PreviewButtonProps } from "./PreviewChrome"
 export { PreviewShell, type PreviewShellLabels, type PreviewShellProps } from "./PreviewShell"
 export {
   SourceAnchorInfo,

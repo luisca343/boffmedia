@@ -3,7 +3,8 @@
 import * as React from "react"
 import Link from "next/link"
 import { useTranslations } from "next-intl"
-import { Countdown, Icon } from "@boffmedia/ui"
+import { CAPTION, CAPTION_11, Countdown, Icon } from "@boffmedia/ui"
+import { cn } from "@/lib/utils"
 import { useFormat } from "@boffmedia/ui/useFormat"
 import { ArtImage } from "@/components/boffmedia/ui/tools/ArtImage"
 import { PlayerChip } from "@/components/boffmedia/ui/community/PlayerChip"
@@ -24,22 +25,22 @@ export function TorneoHero({ tn, children }: { tn: TournamentDetailApi; children
   return (
     <div
       style={{ "--ghue": hue } as React.CSSProperties}
-      className="relative mb-5 flex min-h-[22rem] flex-col justify-end overflow-hidden border-b-[3px] border-[color-mix(in_srgb,var(--ghue)_75%,transparent)] bg-base-2"
+      className="relative isolate mb-5 flex min-h-[22rem] flex-col justify-end overflow-hidden border-b-[3px] border-[color-mix(in_srgb,var(--ghue)_75%,transparent)] bg-base-2"
     >
-      <div className="absolute inset-0 z-0">
+      <div className="absolute inset-0 z-local-0">
         <ArtImage
           src={tn.banner || tn.icon}
           alt=""
           fallback={<div className="absolute inset-0 bg-panel-2" />}
         />
       </div>
-      <div className="pointer-events-none absolute inset-0 z-[1] [background:linear-gradient(to_top,var(--bg)_2%,color-mix(in_srgb,var(--bg)_60%,transparent)_42%,transparent_82%),linear-gradient(100deg,color-mix(in_srgb,var(--bg)_82%,transparent)_6%,color-mix(in_srgb,var(--bg)_20%,transparent)_48%,transparent_70%),radial-gradient(120%_120%_at_90%_6%,color-mix(in_srgb,var(--ghue)_18%,transparent),transparent_52%)]" />
-      <div aria-hidden className="pointer-events-none absolute inset-0 z-[1] opacity-40 mix-blend-multiply [background:repeating-linear-gradient(to_bottom,transparent_0_3px,rgba(0,0,0,0.2)_3px_4px)]" />
-      <Icon name="trophy" size={300} className="pointer-events-none absolute right-[-1.875rem] top-[-1.25rem] z-[1] text-[var(--ghue)] opacity-[0.13] max-[560px]:size-[180px]" />
+      <div className="pointer-events-none absolute inset-0 z-local-1 [background:linear-gradient(to_top,var(--bg)_2%,color-mix(in_srgb,var(--bg)_60%,transparent)_42%,transparent_82%),linear-gradient(100deg,color-mix(in_srgb,var(--bg)_82%,transparent)_6%,color-mix(in_srgb,var(--bg)_20%,transparent)_48%,transparent_70%),radial-gradient(120%_120%_at_90%_6%,color-mix(in_srgb,var(--ghue)_18%,transparent),transparent_52%)]" />
+      <div aria-hidden className="scanlines pointer-events-none absolute inset-0 z-local-1" />
+      <Icon name="trophy" size={300} className="pointer-events-none absolute right-[-1.875rem] top-[-1.25rem] z-local-1 text-[var(--ghue)] opacity-[0.13] max-[560px]:size-[180px]" />
 
-      <div className="relative z-[2] max-w-[62.5rem] px-[clamp(1.125rem,3.2vw,2.5rem)] pb-[1.625rem] pt-10">
+      <div className="relative z-local-2 max-w-[62.5rem] px-[clamp(1.125rem,3.2vw,2.5rem)] pb-[1.625rem] pt-10">
         <div className="mb-4 flex flex-wrap items-center gap-3">
-          <TnStatusChip status={tn.status} registrationOpen={tn.registrationOpen} lg />
+          <TnStatusChip status={tn.status} registrationOpen={tn.registrationOpen} size="lg" />
           {tn.status === "registration" && startsAhead && <Countdown date={tn.startDate!} />}
           <TnFormatBadge format={tn.format} />
           {tn.gameTitle && (
@@ -52,7 +53,7 @@ export function TorneoHero({ tn, children }: { tn: TournamentDetailApi; children
         {tn.event && (
           <Link
             href={`/eventos/${tn.event.id}`}
-            className="group/ev mt-3 inline-flex w-fit max-w-full items-center gap-2 border-l-2 border-solid border-accent pl-3 font-mono text-12 uppercase tracking-caps text-txt-muted no-underline transition-colors duration-[140ms] hover:text-txt focus-ring"
+            className="group/ev mt-3 inline-flex w-fit max-w-full items-center gap-2 border-l-2 border-solid border-accent pl-3 font-mono text-12 uppercase tracking-caps text-txt-muted no-underline transition-colors duration-fast hover:text-txt focus-ring"
           >
             <Icon name="calendar" size={13} className="flex-none text-accent" />
             <span className="min-w-0 truncate">
@@ -71,7 +72,7 @@ export function TorneoHero({ tn, children }: { tn: TournamentDetailApi; children
             {tn.champion.kind === "team" ? (
               <span className="grid min-w-0">
                 <b className="truncate font-display text-15 font-bold uppercase">{tn.champion.name}</b>
-                <span className="font-mono text-10 uppercase tracking-caps text-txt-muted">{t("detail.champion")}</span>
+                <span className={cn(CAPTION, "text-txt-muted")}>{t("detail.champion")}</span>
               </span>
             ) : (
               <PlayerChip
@@ -100,15 +101,15 @@ export function TorneoHero({ tn, children }: { tn: TournamentDetailApi; children
 function GameFlag({ gameId, title }: { gameId: number | null; title: string }) {
   const body = (
     <>
-      <span className="grid h-[1.625rem] w-[1.625rem] flex-none place-items-center border-[1.5px] border-solid border-[color-mix(in_srgb,var(--ghue)_55%,var(--line-2))] bg-[color-mix(in_srgb,var(--ghue)_14%,var(--bg))] text-[var(--ghue)] cut-seal cut-seal-edge [--cut-w:1.5px] [--cut-line:color-mix(in_srgb,var(--ghue)_55%,var(--line-2))] [--cut:5px]">
+      <span className="grid h-[1.625rem] w-[1.625rem] flex-none place-items-center border-[1.5px] border-solid border-[color-mix(in_srgb,var(--ghue)_55%,var(--line-2))] bg-[color-mix(in_srgb,var(--ghue)_14%,var(--bg))] text-[var(--ghue)] cut-seal cut-seal-edge [--cut-w:1.5px] [--cut-line:color-mix(in_srgb,var(--ghue)_55%,var(--line-2))] seal-4">
         <Icon name="gamepad" size={13} />
       </span>
       {title}
     </>
   )
-  const cls = "inline-flex items-center gap-2 font-mono text-11/none font-semibold uppercase tracking-caps text-txt-muted"
+  const cls = cn(CAPTION_11, "inline-flex items-center gap-2 text-txt-muted")
   return gameId ? (
-    <Link href={`/juegos/${gameId}`} className={`${cls} no-underline transition-colors duration-[140ms] hover:text-accent-bright focus-ring`}>
+    <Link href={`/juegos/${gameId}`} className={`${cls} no-underline transition-colors duration-fast hover:text-accent-bright focus-ring`}>
       {body}
     </Link>
   ) : (
@@ -170,7 +171,7 @@ export function TorneoFacts({ tn }: { tn: TournamentDetailApi }) {
     <dl className="mb-6 grid gap-px border border-solid border-line bg-line [grid-template-columns:repeat(auto-fit,minmax(9rem,1fr))]">
       {facts.map((f) => (
         <div key={f.key} className={`grid content-start gap-2 px-4 py-3.5 ${f.hot ? "bg-accent-soft shadow-[inset_0_3px_0_var(--accent)]" : "bg-panel"}`}>
-          <dt className="inline-flex items-center gap-1.5 font-mono text-10/none font-medium uppercase tracking-caps-wide text-txt-muted">
+          <dt className={cn(CAPTION, "inline-flex items-center gap-1.5 text-txt-muted")}>
             <Icon name={f.icon} size={13} className="flex-none text-accent" />
             {f.label}
           </dt>

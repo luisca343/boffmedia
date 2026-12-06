@@ -3,7 +3,19 @@
 import * as React from "react"
 import { cn } from "@/lib/utils"
 import { MONO_LABEL, Sample, Section } from "../../showcase-shared"
-import { Badge, Button, Chip, Icon, IconButton, Kbd, Ring, Skeleton, Spinner, Tooltip } from "@boffmedia/ui"
+import { Badge, Button, Chip, Icon, IconButton, ImageFallback, Kbd, Ring, Skeleton, Spinner, Tooltip } from "@boffmedia/ui"
+
+function ScrollCell() {
+  return (
+    <div className="bm-scroll max-h-16 w-full overflow-y-auto border border-solid border-line bg-panel" aria-label="Región con scroll">
+      {["v3.4", "v3.3", "v3.2", "v3.1", "v3.0"].map((v) => (
+        <div key={v} className="border-b border-solid border-line px-3 py-2 text-13 text-txt-muted last:border-b-0">
+          {v}
+        </div>
+      ))}
+    </div>
+  )
+}
 
 export function IndicadoresSections({ rng }: { rng: number }) {
   return (
@@ -12,6 +24,7 @@ export function IndicadoresSections({ rng }: { rng: number }) {
         id="indicadores"
         kicker="Primitivas"
         title="Anillo y carga"
+        states={{ none: "solo-lectura" }}
         lead={<><code>Ring</code> es el progreso radial (logros, colecciones); <code>Spinner</code> es la carga indeterminada; <code>Skeleton</code> es la base genérica de carga que cada herramienta especializa. Complementan al <code>Progress</code> lineal de «Selección y rango».</>}
       >
         <Sample title="Anillo de progreso" code="<Ring value size>">
@@ -46,22 +59,40 @@ export function IndicadoresSections({ rng }: { rng: number }) {
       </Section>
 
       <Section
+        id="imagefallback"
+        kicker="Primitivas"
+        title="Imagen de reserva"
+        lead={<><code>ImageFallback</code> es una caja punteada con un cubo neutro o, para sprites, una huella. Con <code>alt</code> se anuncia como imagen; sin él, queda oculto a la tecnología de apoyo.</>}
+        states={{ none: "solo-lectura" }}
+      >
+        <Sample title="Tipos" code='<ImageFallback kind="image" | "pokemon">' note={<>Cubo para artes genéricos y huella para sprites de Pokémon.</>}>
+          <ImageFallback alt="Portada no disponible" className="size-16" />
+          <ImageFallback kind="pokemon" alt="Sprite no disponible" className="size-16" iconSize={26} />
+          <ImageFallback className="size-10" iconSize={16} />
+          <ImageFallback kind="pokemon" className="h-24 w-40" iconSize={30} />
+        </Sample>
+      </Section>
+
+      <Section
         id="ayudas"
         kicker="Primitivas"
         title="Tooltip y teclas"
+        states={[
+          { state: "interactive", children: <Tooltip label="Añadir al equipo"><Button size="sm" icon="plus">Añadir</Button></Tooltip> },
+        ]}
         lead={<>Ayuda contextual al pasar el cursor o enfocar (<code>Tooltip</code>) y teclas físicas (<code>Kbd</code>) para documentar atajos. El tooltip es solo texto — nunca lleva acciones dentro.</>}
       >
         <Sample title="Tooltip" code="<Tooltip label side>" note={<>Aparece con retardo en hover y foco de teclado; se coloca con <code>side</code>: top · bottom · left · right.</>}>
+          <Tooltip label="Sincronizado hace 2 min" side="right">
+            <Badge tone="ok">Activo</Badge>
+          </Tooltip>
           <Tooltip label="Añadir al equipo">
             <Button size="sm" icon="plus">
               Pasa el cursor
             </Button>
           </Tooltip>
           <Tooltip label="Notificaciones" side="bottom">
-            <IconButton name="bell" label="Notificaciones" />
-          </Tooltip>
-          <Tooltip label="Sincronizado hace 2 min" side="right">
-            <Badge tone="ok">Activo</Badge>
+            <IconButton name="bell" aria-label="Notificaciones" />
           </Tooltip>
         </Sample>
         <Sample title="Teclas" code="<Kbd>">
@@ -81,6 +112,10 @@ export function IndicadoresSections({ rng }: { rng: number }) {
         id="scrollbar"
         kicker="Primitivas"
         title="Scrollbar"
+        statesSize="md"
+        states={[
+          { state: "interactive", children: <ScrollCell /> },
+        ]}
         lead={<>Sistema global con tokens <code>--sb-*</code>: pista transparente y pulgar rectangular que se aviva al pasar el ratón o mientras hay scroll activo, y se enciende en naranja al arrastrarlo. Funciona en WebKit y Firefox, respeta ambos temas y no necesita clases — para regiones internas usa la clase <code>bm-scroll</code>.</>}
       >
         <Sample title="Región vertical" code="overflow-y-auto · bm-scroll" col note={<>Haz scroll dentro: el pulgar se aviva mientras te desplazas y vuelve a apagarse al parar.</>}>

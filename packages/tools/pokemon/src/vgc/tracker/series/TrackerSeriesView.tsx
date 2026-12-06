@@ -2,7 +2,7 @@
 
 import { useVgcT } from "../../i18n";
 import { useSingleSeries, useSessions, usePreset } from '../../tracker-core/hooks/useVgcDb';
-import { Spinner } from "@boffmedia/ui"
+import { LoadingState } from "@boffmedia/ui"
 import { SeriesWorkspace } from './SeriesWorkspace';
 
 interface Props {
@@ -18,11 +18,7 @@ export function TrackerSeriesView({ sessionId, seriesId }: Props) {
   const session = sessions.find((s) => s.id === sessionId);
 
   if (loading) {
-    return (
-      <div className="grid min-h-[var(--tool-vh,100dvh)] place-items-center">
-        <Spinner />
-      </div>
-    );
+    return <LoadingState size="panel" title={t("states.loading")} titleAs="p" />;
   }
 
   if (!series) {

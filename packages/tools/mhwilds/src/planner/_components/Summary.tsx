@@ -34,7 +34,7 @@ export function Summary({
       {/* weapon */}
       <MhPanel title={t("weapon")} icon="sword" aside={weapon ? undefined : undefined}>
         {!weapon ? (
-          <Empty size="panel" icon="sword" title={t("build_planner.no_weapon")} lead={t("build_planner.no_weapon_lead")} />
+          <Empty size="panel" icon="sword" title={t("build_planner.no_weapon")} description={t("build_planner.no_weapon_lead")} />
         ) : (
           <>
             <div className="font-display text-15 leading-tight font-bold uppercase tracking-text mb-0.5 not-italic">{weapon.name}</div>
@@ -72,7 +72,7 @@ export function Summary({
       {/* skills */}
       <MhPanel title={t("build_planner.active_skills")} icon="bolt" count={skills.length}>
         {skills.length === 0 ? (
-          <Empty size="panel" icon="bolt" title={t("build_planner.no_active_skills")} lead={t("build_planner.no_active_skills_description")} />
+          <Empty size="panel" icon="bolt" title={t("build_planner.no_active_skills")} description={t("build_planner.no_active_skills_description")} />
         ) : (
           <>
             {wasted > 0 && (

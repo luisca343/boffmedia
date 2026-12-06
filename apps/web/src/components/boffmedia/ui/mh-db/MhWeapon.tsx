@@ -1,9 +1,10 @@
+// Showcase specimen (phase 4, T9): display-only copy of the MH pieces; the tool uses packages/tools/mhwilds.
 "use client"
 
 import * as React from "react"
 import { useTranslations } from "next-intl"
 import { cn } from "@/lib/utils"
-import { Icon } from "@boffmedia/ui"
+import { CAPTION, CAPTION_11, Icon } from "@boffmedia/ui"
 import { MhRarity } from "@boffmedia/tools-mhwilds/ui/mh-kit"
 import { MH_COATINGS, MH_ELDERSEAL, MH_NOTE_COLORS, MH_PHIALS, MH_SHARPNESS, sharpnessAt, topSharpColor, type MhWeapon } from "./mh-db-util"
 
@@ -16,16 +17,17 @@ function rarNc(rarity: number) {
 }
 
 function WeaponPick({ selected, onToggleSelect }: { selected?: boolean; onToggleSelect?: () => void }) {
+  const t = useTranslations("tools.mhwilds.db.weapon")
   return (
     <span
       role="checkbox"
       aria-checked={selected}
-      aria-label="Comparar"
+      aria-label={t("compare")}
       onClick={(e) => {
         e.stopPropagation()
         onToggleSelect && onToggleSelect()
       }}
-      className={cn("grid h-5 w-5 flex-none place-items-center border border-solid", selected ? "border-[color:var(--mh)] bg-[var(--mh)] text-[#06120c]" : "border-line-2 bg-panel-2 text-transparent")}
+      className={cn("grid size-6 flex-none place-items-center border border-solid", selected ? "border-[color:var(--mh)] bg-[var(--mh)] text-[#06120c]" : "border-line-2 bg-panel-2 text-transparent")}
     >
       <Icon name="check" size={12} />
     </span>
@@ -33,6 +35,8 @@ function WeaponPick({ selected, onToggleSelect }: { selected?: boolean; onToggle
 }
 
 export function MhWeaponCard({ weapon, active, onOpen, view, selectable, selected, onToggleSelect }: { weapon: MhWeapon; active?: boolean; onOpen?: () => void; view?: "grid" | "list"; selectable?: boolean; selected?: boolean; onToggleSelect?: () => void }) {
+  const tUi = useTranslations("tools.mhwilds.ui")
+  const tRoot = useTranslations("tools.mhwilds")
   const attack = weapon.attack
   const affinity = weapon.affinity || 0
   const el = weapon.special
@@ -41,14 +45,14 @@ export function MhWeaponCard({ weapon, active, onOpen, view, selectable, selecte
 
   if (view === "list") {
     return (
-      <button type="button" onClick={onOpen} style={rarNc(weapon.rarity)} className={cn("grid w-full grid-cols-[2rem_1fr_auto_auto_auto] items-center gap-2.5 border border-solid border-line border-l-[3px] border-l-[color:var(--nc)] bg-panel px-2.5 py-2 text-left transition-[border-color,background] duration-[140ms] hover:border-line-2 hover:bg-panel-2", active && "border-[color:var(--mh)] [box-shadow:inset_0_0_0_1px_var(--mh)]")}>
+      <button type="button" onClick={onOpen} style={rarNc(weapon.rarity)} className={cn("grid w-full grid-cols-[2rem_1fr_auto_auto_auto] items-center gap-2.5 border border-solid border-line border-l-[3px] border-l-[color:var(--nc)] bg-panel px-2.5 py-2 text-left transition-[border-color,background] duration-fast hover:border-line-2 hover:bg-panel-2 focus-edge", active && "border-[color:var(--mh)] [box-shadow:inset_0_0_0_1px_var(--mh)]")}>
         <span className="grid h-8 w-8 place-items-center border border-solid border-line bg-panel-2 text-txt-muted">
           <Icon name={weapon.typeIcon} size={16} />
         </span>
         <span className="min-w-0">
           <span className="block font-display text-13/[1.1] font-bold uppercase not-italic tracking-text">{weapon.name}</span>
           <span className="block truncate font-mono text-10/[1.2] font-medium text-txt-dim">
-            {weapon.typeLabel} · ATQ {attack}
+            {weapon.typeLabel} · {tUi("atk")} {attack}
             {affinity ? " · " + (affinity > 0 ? "+" : "") + affinity + "%" : ""}
           </span>
         </span>
@@ -59,7 +63,7 @@ export function MhWeaponCard({ weapon, active, onOpen, view, selectable, selecte
     )
   }
   return (
-    <button type="button" onClick={onOpen} style={rarNc(weapon.rarity)} className={cn("relative flex flex-col gap-1 border border-solid border-line border-t-2 border-t-[color:var(--nc)] bg-panel px-3 pb-3 pt-[0.6875rem] text-left transition-[border-color,transform,box-shadow] duration-[140ms] hover:-translate-y-[2px] hover:border-line-2 hover:[box-shadow:0_12px_26px_-16px_#000]", active && "border-[color:var(--mh)] [box-shadow:0_0_0_1px_var(--mh)]", selected && "border-[color:var(--mh-bright)]")}>
+    <button type="button" onClick={onOpen} style={rarNc(weapon.rarity)} className={cn("relative flex flex-col gap-1 border border-solid border-line border-t-2 border-t-[color:var(--nc)] bg-panel px-3 pb-3 pt-[0.6875rem] text-left transition-[border-color,transform,box-shadow] duration-fast hover:-translate-y-[2px] hover:border-line-2 hover:[box-shadow:0_12px_26px_-16px_#000] focus-edge", active && "border-[color:var(--mh)] [box-shadow:0_0_0_1px_var(--mh)]", selected && "border-[color:var(--mh-bright)]")}>
       <span className="flex items-center gap-[0.4375rem]">
         <span className="grid h-[1.625rem] w-[1.625rem] flex-none place-items-center border border-solid border-line bg-panel-2 text-txt-muted">
           <Icon name={weapon.typeIcon} size={15} />
@@ -74,26 +78,26 @@ export function MhWeaponCard({ weapon, active, onOpen, view, selectable, selecte
       <span className="mt-[0.3125rem] flex gap-3">
         <span>
           <b className="block font-display text-16/none font-extrabold italic">{attack}</b>
-          <i className="font-mono text-8/none font-semibold uppercase not-italic tracking-display text-txt-dim">ATQ</i>
+          <i className={cn(CAPTION, "not-italic text-txt-dim")}>{tUi("atk")}</i>
         </span>
         <span>
           <b className="block font-display text-16/none font-extrabold italic" style={{ color: affinity > 0 ? "var(--ok)" : affinity < 0 ? "var(--bad)" : "var(--muted)" }}>
             {affinity > 0 ? "+" : ""}
             {affinity}%
           </b>
-          <i className="font-mono text-8/none font-semibold uppercase not-italic tracking-display text-txt-dim">afin</i>
+          <i className={cn(CAPTION, "not-italic text-txt-dim")}>{tUi("affinity")}</i>
         </span>
         {el ? (
           <span>
             <b className="block font-display text-16/none font-extrabold italic" style={{ color: el.color }}>
               {el.value}
             </b>
-            <i className="font-mono text-8/none font-semibold uppercase not-italic tracking-display text-txt-dim">{el.short}</i>
+            <i className={cn(CAPTION, "not-italic text-txt-dim")}>{el.short}</i>
           </span>
         ) : (
           <span>
             <b className="block font-display text-16/none font-extrabold italic text-txt-dim">—</b>
-            <i className="font-mono text-8/none font-semibold uppercase not-italic tracking-display text-txt-dim">elem</i>
+            <i className={cn(CAPTION, "not-italic text-txt-dim")}>{tRoot("element")}</i>
           </span>
         )}
       </span>
@@ -117,23 +121,24 @@ export function MhSharpHandicraft({ weapon, defaultLevel }: { weapon: MhWeapon; 
   return (
     <div className="flex flex-col gap-[0.5625rem]">
       <div className="flex h-4 overflow-hidden border border-solid border-line bg-panel-2">
-        {arr.map((v, i) => v > 0 && <span key={i} className="transition-[flex-grow] duration-[260ms]" style={{ flexGrow: v, background: MH_SHARPNESS[i].color }} />)}
+        {arr.map((v, i) => v > 0 && <span key={i} className="transition-[flex-grow] duration-med" style={{ flexGrow: v, background: MH_SHARPNESS[i].color }} />)}
       </div>
       <div className="flex items-center justify-between gap-2.5">
         <span className="inline-flex items-center gap-1.5 font-mono text-12/none font-bold" style={{ color: top ? top.color : "var(--muted)" }}>
           <i className="h-[0.5625rem] w-[0.5625rem]" style={{ background: top ? top.color : "var(--muted)" }} />
           {t("sharpnessValue", { value: total })}
         </span>
-        <span className="font-mono text-10/none font-semibold uppercase tracking-display text-txt-dim">{t("handicraftStatus", { level: lv })}</span>
+        <span className={cn(CAPTION, "text-txt-dim")}>{t("handicraftStatus", { level: lv })}</span>
       </div>
-      <div className="flex gap-1" role="tablist" aria-label={t("handicraftLevel")}>
+      <div className="flex gap-1" role="group" aria-label={t("handicraftLevel")}>
         {Array.from({ length: levels + 1 }).map((_, i) => (
           <button
             key={i}
             type="button"
             onClick={() => setLv(i)}
             aria-label={t("handicraftAriaLevel", { level: i })}
-            className={cn("h-[1.625rem] flex-1 border border-solid font-mono text-11/none font-bold transition-[color,background,border-color] duration-[140ms]", i === lv ? "border-[color:var(--mh)] bg-[var(--mh)] text-[#06120c]" : i <= lv ? "border-[color:var(--mh-line)] bg-panel text-[color:var(--mh-bright)]" : "border-line bg-panel text-txt-dim hover:border-line-2 hover:text-txt")}
+            aria-pressed={i === lv}
+            className={cn("h-control-sm flex-1 border border-solid font-mono text-11/none font-bold transition-[color,background,border-color] duration-fast", i === lv ? "border-[color:var(--mh)] bg-[var(--mh)] text-[#06120c] focus-edge" : i <= lv ? "border-[color:var(--mh-line)] bg-panel text-[color:var(--mh-bright)] [[data-theme=light]_&]:text-[color:var(--mh-ink)]" : "border-line bg-panel text-txt-dim hover:border-line-2 hover:text-txt focus-edge")}
           >
             {i}
           </button>
@@ -144,7 +149,7 @@ export function MhSharpHandicraft({ weapon, defaultLevel }: { weapon: MhWeapon; 
 }
 
 function MhLabel({ children, className }: { children: React.ReactNode; className?: string }) {
-  return <div className={cn("mb-2 font-mono text-11/none font-semibold uppercase tracking-display text-txt-dim", className)}>{children}</div>
+  return <div className={cn(CAPTION_11, "mb-2 text-txt-dim", className)}>{children}</div>
 }
 
 export function MhWeaponExtra({ weapon }: { weapon: MhWeapon }) {
@@ -154,7 +159,7 @@ export function MhWeaponExtra({ weapon }: { weapon: MhWeapon }) {
   if (ex.coatings) {
     return (
       <div>
-        <MhLabel>Recubrimientos compatibles</MhLabel>
+        <MhLabel>{t("weapon.coatings")}</MhLabel>
         <div className="flex flex-wrap gap-1.5">
           {ex.coatings.map((c) => {
             const m = MH_COATINGS[c] || { label: c, color: "var(--muted)" }
@@ -175,8 +180,8 @@ export function MhWeaponExtra({ weapon }: { weapon: MhWeapon }) {
     const icon = m ? m.icon : ("sparkles" as const)
     return (
       <div>
-        <MhLabel>Vial</MhLabel>
-        <div className="inline-flex items-center gap-[0.4375rem] border border-solid border-[color:var(--mh-line)] bg-[var(--mh-soft)] px-[0.6875rem] py-[0.4375rem] font-mono text-12/none font-semibold text-[color:var(--mh-bright)]">
+        <MhLabel>{t("weapon.phial")}</MhLabel>
+        <div className="inline-flex items-center gap-[0.4375rem] border border-solid border-[color:var(--mh-line)] bg-[var(--mh-soft)] px-[0.6875rem] py-[0.4375rem] font-mono text-12/none font-semibold text-[color:var(--mh-bright)] [[data-theme=light]_&]:text-[color:var(--mh-ink)]">
           <Icon name={icon} size={14} />
           {label}
         </div>
@@ -198,7 +203,7 @@ export function MhWeaponExtra({ weapon }: { weapon: MhWeapon }) {
         )}
         {ex.songs && (
           <>
-            <MhLabel className="mt-3">Cantos</MhLabel>
+            <MhLabel className="mt-3">{t("weapon.notes")}</MhLabel>
             <div className="flex flex-col gap-1.5">
               {ex.songs.map((song, i) => (
                 <div key={i} className="flex items-center gap-2.5 border border-solid border-line bg-panel px-2.5 py-[0.4375rem]">
@@ -221,13 +226,14 @@ export function MhWeaponExtra({ weapon }: { weapon: MhWeapon }) {
 
 export function MhElderseal({ value }: { value?: string }) {
   const t = useTranslations("tools.mhwilds.db.elderseal")
+  const tRoot = useTranslations("tools.mhwilds")
   if (!value) return null
   const key = MH_ELDERSEAL[value]
   const lbl = key ? t(key) : value
   return (
-    <span className={cn("inline-flex items-center gap-[0.3125rem] border border-solid border-[color-mix(in_srgb,#b06bff_36%,transparent)] bg-[color-mix(in_srgb,#b06bff_12%,transparent)] px-2 py-1 font-mono text-10/none font-semibold uppercase tracking-display", value === "high" ? "text-[#d08bff]" : "text-[#b06bff]")}>
+    <span className={cn("inline-flex items-center gap-[0.3125rem] border border-solid border-[color-mix(in_srgb,#b06bff_36%,transparent)] bg-[color-mix(in_srgb,#b06bff_12%,transparent)] px-2 py-1", CAPTION, value === "high" ? "text-[#d08bff]" : "text-[#b06bff]")}>
       <Icon name="flame" size={11} />
-      Sello ancestral · {lbl}
+      {tRoot("elderseal")} · {lbl}
     </span>
   )
 }

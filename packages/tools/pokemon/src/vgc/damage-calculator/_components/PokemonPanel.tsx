@@ -3,6 +3,7 @@
 import { useVgcT } from "../../i18n";
 import { useLocalizeName } from "../../../names";
 import { calcStat, Generations } from "@smogon/calc"
+import { CAPTION } from "@boffmedia/ui"
 import { RoleTag } from "./ui/RoleTag"
 import { PokemonSprite } from "./ui/PokemonSprite"
 import { Combobox } from "./ui/Combobox"
@@ -74,7 +75,7 @@ export function PokemonPanel({ poke, side, onChange, useChampions = false }: Pro
           <Combobox<VgcPokemon>
             value={poke.name}
             placeholder={t("searchPlaceholder")}
-            ariaLabel={t("searchPlaceholder")}
+            aria-label={t("searchPlaceholder")}
             alignRight={side === "def"}
             getItems={getSpecies}
             itemKey={(it) => it.name}
@@ -107,18 +108,18 @@ export function PokemonPanel({ poke, side, onChange, useChampions = false }: Pro
             value={poke.ability}
             options={(speciesAbilities.length ? speciesAbilities : abilities.slice(0, 50)).map((a) => ({ value: a, label: a === "None" ? t("noneAbility") : localize("ability", a) }))}
             onChange={(v) => onChange({ ability: v })}
-            ariaLabel={t("ability")}
+            aria-label={t("ability")}
           />
         </Field>
         <Field label={t("item")}>
-          <Select value={poke.item} options={items.map((it) => ({ value: it, label: it === "None" ? t("noneItem") : localize("item", it) }))} onChange={(v) => onChange({ item: v })} ariaLabel={t("item")} />
+          <Select value={poke.item} options={items.map((it) => ({ value: it, label: it === "None" ? t("noneItem") : localize("item", it) }))} onChange={(v) => onChange({ item: v })} aria-label={t("item")} />
         </Field>
         <Field label={t("status")}>
           <Select
             value={poke.status}
             options={STATUS_KEYS.map((s) => ({ value: s, label: t(`statuses.${s}`) }))}
             onChange={(v) => onChange({ status: v })}
-            ariaLabel={t("status")}
+            aria-label={t("status")}
           />
         </Field>
       </div>
@@ -129,7 +130,7 @@ export function PokemonPanel({ poke, side, onChange, useChampions = false }: Pro
             value={poke.teraType}
             options={TERA_KEYS.map((k) => ({ value: k, label: k === "None" ? t("teraNone") : t(`teraTypes.${k}`) }))}
             onChange={(v) => onChange({ teraType: v })}
-            ariaLabel={t("tera")}
+            aria-label={t("tera")}
           />
         </Field>
         <Field label={t("nature")}>
@@ -140,16 +141,16 @@ export function PokemonPanel({ poke, side, onChange, useChampions = false }: Pro
               label: n.plus ? `${t(`natures.${n.name}`)} (+${n.plus.toUpperCase()}, -${n.minus?.toUpperCase()})` : t(`natures.${n.name}`),
             }))}
             onChange={(v) => onChange({ nature: v })}
-            ariaLabel={t("nature")}
+            aria-label={t("nature")}
           />
         </Field>
         <Field label={t("lv")}>
-          <NumberStepper value={poke.level} min={1} max={100} ariaLabel={t("lv")} onChange={(v) => onChange({ level: v })} />
+          <NumberStepper value={poke.level} min={1} max={100} aria-label={t("lv")} onChange={(v) => onChange({ level: v })} />
         </Field>
       </div>
 
       <div className="grid gap-1.5">
-        <div className="font-mono text-10/none font-semibold uppercase tracking-caps-wide" style={{ color: "var(--cxc, var(--accent))" }}>
+        <div className={CAPTION} style={{ color: "var(--cxc, var(--accent))" }}>
           {t("moves")}
         </div>
         {poke.moves.map((m, i) => (

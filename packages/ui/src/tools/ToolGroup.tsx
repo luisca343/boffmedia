@@ -1,5 +1,6 @@
 import * as React from "react"
 import { cn } from "../cn"
+import { CAPTION_11 } from "../primitives/caption"
 import { GameLogo } from "./GameLogo"
 import { ToolGrid } from "./ToolGrid"
 import type { ToolCardLabels, ToolGroupData } from "./hue"
@@ -51,7 +52,7 @@ export function ToolGroupHead({
         {tagline && <p className="mt-[0.3125rem] text-15 text-txt-muted">{tagline}</p>}
       </div>
       {thread && <span aria-hidden="true" className="min-w-0 flex-1 border-t border-dashed border-line" />}
-      {count != null && <span className="mono-label flex-none max-sm:hidden">{count}</span>}
+      {count != null && <span className={cn(CAPTION_11, "flex-none tracking-caps-wide text-txt-muted max-sm:hidden")}>{count}</span>}
       {actions}
     </div>
   )

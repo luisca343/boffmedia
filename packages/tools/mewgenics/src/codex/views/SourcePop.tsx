@@ -152,7 +152,7 @@ export function MewSourceChip({ label, icon, ids, count, currentId, onNav }: { l
           id={id}
           role="tooltip"
           className={cn(
-            "absolute left-0 z-[60] [animation:mew-fade-rise_140ms_ease-out]",
+            "absolute left-0 z-tooltip [animation:mew-fade-rise_140ms_ease-out]",
             above ? "bottom-full mb-2" : "top-full mt-2",
           )}
         >

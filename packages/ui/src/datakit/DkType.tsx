@@ -31,7 +31,7 @@ const TYPE_COLORS_LC: Record<string, string> = Object.fromEntries(
 )
 
 export function typeColor(type: string): string {
-  return TYPE_COLORS[type] ?? TYPE_COLORS_LC[type?.toLowerCase()] ?? "var(--dim)"
+  return TYPE_COLORS[type] ?? TYPE_COLORS_LC[type?.toLowerCase()] ?? "var(--line-dim)"
 }
 
 /** Pokémon type label in its canonical colour. */
@@ -39,8 +39,8 @@ export function DkType({ type, small }: { type: string; small?: boolean }) {
   return (
     <span
       className={cn(
-        "cut [--cut:3px] inline-flex items-center font-mono font-bold uppercase tracking-caps text-white",
-        small ? "px-1.5 py-[3px] text-9/none" : "px-2 py-1 text-10/none",
+        "cut slant-4 inline-flex items-center font-mono font-bold uppercase tracking-caps text-white",
+        small ? "px-1.5 py-[3px] text-10/none" : "px-2 py-1 text-10/none",
       )}
       style={{ background: typeColor(type), textShadow: "0 1px 2px rgba(0,0,0,0.4)" }}
     >

@@ -1,8 +1,10 @@
 "use client"
 
 import * as React from "react"
+import { useTranslations } from "next-intl"
 import { cn } from "@/lib/utils"
-import { Avatar } from "@boffmedia/ui"
+import { Avatar, CAPTION, DkTable, type DkColumn } from "@boffmedia/ui"
+import { PlayerChip } from "@/components/boffmedia/ui/community/PlayerChip"
 import { evHue, evNum, type PlayerLike } from "./events-util"
 
 // Ranking pieces reused across the global leaderboard, the game page and the
@@ -13,10 +15,16 @@ import { evHue, evNum, type PlayerLike } from "./events-util"
 // The -edge classes ride along with the shape: every branch that draws a border
 // sets --cut-line beside it, and a filled branch simply leaves the stroke
 // invisible against its own fill.
-const CUT_RANK = "cut-seal cut-seal-edge [--cut:6px]"
-const CUT_PLACE = "cut-seal cut-seal-edge [--cut:7px]"
-const CUT_POD = "cut-corner cut-corner-edge [--cut-lg:14px]"
-const CUT_MORE = "cut-seal cut-seal-edge [--cut:8px]"
+// Below 560px the table keeps rank, player, medals and points; game and
+// achievements drop out instead of making the board scroll sideways.
+const HIDE_NARROW = "max-[560px]:hidden"
+// DkTable's `td` rule outranks classes on the <td> itself, so the figures
+// carry their type on an inner span.
+const NUM_CELL = "font-mono text-14/none font-medium"
+const CUT_RANK = "cut-seal cut-seal-edge seal-4"
+const CUT_PLACE = "cut-seal cut-seal-edge seal-8"
+const CUT_POD = "cut-corner cut-corner-edge corner-16"
+const CUT_MORE = "cut-seal cut-seal-edge seal-8"
 
 // ── ParticipantStack — grupo de avatares apilados ────────────────────────────
 export function ParticipantStack({ players, max = 8, size = 38 }: { players: PlayerLike[]; max?: number; size?: number }) {
@@ -57,79 +65,82 @@ export function LeaderTable({
 }: {
   players: PlayerLike[]
   showGame?: boolean
-  /** userId of the viewer's row, rendered with the «me» highlight. */
+  /** userId of the viewer's row, highlighted in its row and on the player chip. */
   highlight?: number | null
   offset?: number
 }) {
-  const th = "border-b-2 border-solid border-line-2 bg-panel-2 px-4 py-[0.8125rem] text-left font-mono text-10/none font-semibold uppercase tracking-caps-wide text-txt-muted whitespace-nowrap"
-  const td = "border-b border-solid border-line px-4 py-[0.6875rem] last:[&]:border-b-0"
+  const t = useTranslations("events")
+  const tLb = useTranslations("leaderboard")
+  const columns: DkColumn[] = [
+    { key: "rank", label: t("detail.colRank"), w: "3.5rem", align: "center" },
+    { key: "player", label: t("detail.colPlayer") },
+    ...(showGame ? [{ key: "game", label: t("detail.colGame"), className: HIDE_NARROW } as DkColumn] : []),
+    { key: "ach", label: t("detail.colAchievements"), align: "center", className: HIDE_NARROW },
+    { key: "medals", label: t("detail.colMedals"), align: "center", className: HIDE_NARROW },
+    { key: "pts", label: t("detail.colPoints"), align: "right" },
+  ]
   return (
-    <div className="overflow-x-auto border border-solid border-line">
-      <table className="w-full min-w-[32.5rem] border-collapse bg-panel">
-        <thead>
-          <tr>
-            <th className={cn(th, "w-[3.5rem]")}>#</th>
-            <th className={th}>Jugador</th>
-            {showGame && <th className={th}>Juego</th>}
-            <th className={cn(th, "text-center")}>Logros</th>
-            <th className={cn(th, "text-center")}>Medallas</th>
-            <th className={cn(th, "text-right")}>Puntos</th>
-          </tr>
-        </thead>
-        <tbody>
-          {players.map((p, i) => {
-            const rank = offset + i + 1
-            const me = highlight === p.userId
-            const rankCls =
-              rank === 1
-                ? cn("bg-accent text-accent-ink [--cut-line:var(--accent)]", CUT_RANK)
-                : rank === 2
-                  ? cn("border border-solid border-line-2 [--cut-line:var(--line-2)] bg-panel-2 text-txt", CUT_RANK)
-                  : rank === 3
-                    ? cn("border border-solid border-accent-line [--cut-line:var(--accent-line)] text-accent", CUT_RANK)
-                    : ""
-            return (
-              <tr
-                key={p.userId}
-                className={cn(
-                  "transition-colors duration-[140ms] hover:bg-panel-2",
-                  rank <= 3 && "bg-[linear-gradient(90deg,var(--accent-soft),transparent_45%)]",
-                  me && "bg-[color-mix(in_srgb,var(--accent)_14%,var(--panel))] shadow-[inset_3px_0_0_var(--accent)]",
-                )}
-              >
-                <td className={cn(td, "text-center")}>
-                  <span className={cn("inline-grid h-[1.875rem] w-[1.875rem] place-items-center font-display text-18/none font-extrabold italic text-txt-muted", rankCls)}>{rank}</span>
-                </td>
-                <td className={td}>
-                  <span className="inline-flex items-center gap-3">
-                    <Avatar accent={rank <= 3} className="h-8 w-8 text-12">{p.avatar}</Avatar>
-                    <b className="font-display text-16/none font-bold uppercase tracking-text">{p.nickname}</b>
+    <DkTable columns={columns} minWidth="17rem">
+      <tbody>
+        {players.map((p, i) => {
+          const rank = offset + i + 1
+          const me = highlight === p.userId
+          const rankCls =
+            rank === 1
+              ? cn("bg-accent text-accent-ink [--cut-line:var(--accent)]", CUT_RANK)
+              : rank === 2
+                ? cn("border border-solid border-line-2 [--cut-line:var(--line-2)] bg-panel-2 text-txt", CUT_RANK)
+                : rank === 3
+                  ? cn("border border-solid border-accent-line [--cut-line:var(--accent-line)] text-accent", CUT_RANK)
+                  : ""
+          return (
+            <tr
+              key={p.userId}
+              aria-current={me ? "true" : undefined}
+              className={cn(
+                "transition-colors duration-fast hover:bg-panel-2",
+                rank <= 3 && "bg-[linear-gradient(90deg,var(--accent-soft),transparent_45%)]",
+                me && "bg-[color-mix(in_srgb,var(--accent)_14%,var(--panel))] shadow-[inset_3px_0_0_var(--accent)]",
+              )}
+            >
+              <td className="text-center">
+                <span className={cn("inline-grid size-control-sm place-items-center font-display text-18/none font-extrabold italic text-txt-muted", rankCls)}>
+                  {rank}
+                </span>
+              </td>
+              <td>
+                <PlayerChip name={p.nickname} size="md" isYou={me} youLabel={tLb("you")} podium={rank <= 3} />
+              </td>
+              {showGame && (
+                <td className={HIDE_NARROW}>
+                  <span
+                    style={{ ["--ghue" as string]: evHue(p.hue) }}
+                    className={cn(CAPTION, "inline-block border border-solid border-[color:color-mix(in_srgb,var(--ghue)_45%,var(--line))] px-2 py-[0.3125rem] text-[color:var(--ghue)]")}
+                  >
+                    {p.gameShort || "—"}
                   </span>
                 </td>
-                {showGame && (
-                  <td className={td}>
-                    <span
-                      style={{ ["--ghue" as string]: evHue(p.hue) }}
-                      className="inline-block border border-solid border-[color:color-mix(in_srgb,var(--ghue)_45%,var(--line))] px-2 py-[0.3125rem] font-mono text-10/none font-semibold uppercase tracking-caps text-[color:var(--ghue)]"
-                    >
-                      {p.gameShort || "—"}
-                    </span>
-                  </td>
-                )}
-                <td className={cn(td, "text-center font-mono text-14/none font-medium")}>{p.achievementCount}</td>
-                <td className={cn(td, "text-center font-mono text-14/none font-medium")}>{p.medalCount}</td>
-                <td className={cn(td, "text-right font-mono text-15/none font-semibold")}>{evNum(p.totalPoints)}</td>
-              </tr>
-            )
-          })}
-        </tbody>
-      </table>
-    </div>
+              )}
+              <td className={cn("text-center", HIDE_NARROW)}>
+                <span className={NUM_CELL}>{p.achievementCount}</span>
+              </td>
+              <td className={cn("text-center", HIDE_NARROW)}>
+                <span className={NUM_CELL}>{p.medalCount}</span>
+              </td>
+              <td className="text-right">
+                <span className="font-mono text-15/none font-semibold">{evNum(p.totalPoints)}</span>
+              </td>
+            </tr>
+          )
+        })}
+      </tbody>
+    </DkTable>
   )
 }
 
 // ── PlayerLine — fila compacta de jugador ────────────────────────────────────
 export function PlayerLine({ player, rank }: { player: PlayerLike; rank: number }) {
+  const t = useTranslations("events")
   const top = rank <= 3
   return (
     <div
@@ -139,16 +150,16 @@ export function PlayerLine({ player, rank }: { player: PlayerLike; rank: number 
       )}
     >
       <span className={cn("w-[1.875rem] flex-none font-display text-22/none font-extrabold italic", top ? "text-accent" : "text-txt-muted")}>{String(rank).padStart(2, "0")}</span>
-      <Avatar accent={top}>{player.avatar}</Avatar>
-      <div className="min-w-0 flex-1">
-        <span className="block font-display text-18/[1.1] font-bold uppercase">{player.nickname}</span>
-        <span className="mt-[3px] block font-mono text-10/none font-medium uppercase tracking-display text-txt-muted">
-          {player.medalCount} medallas · {player.achievementCount} logros
-        </span>
-      </div>
+      <PlayerChip
+        name={player.nickname}
+        size="md"
+        podium={top}
+        sub={t("detail.playerLineMeta", { medals: player.medalCount, achievements: player.achievementCount })}
+        className="flex-1"
+      />
       <span className="ml-auto flex-none font-mono text-15/none font-semibold">
         {evNum(player.totalPoints)}
-        <small className="ml-1 text-10 text-txt-muted">pts</small>
+        <small className="ml-1 text-10 text-txt-muted">{t("detail.ptsShort")}</small>
       </span>
     </div>
   )
@@ -156,6 +167,7 @@ export function PlayerLine({ player, rank }: { player: PlayerLike; rank: number 
 
 // ── Podium — top 3 en podio (2 · 1 · 3) ──────────────────────────────────────
 export function Podium({ players }: { players: PlayerLike[] }) {
+  const t = useTranslations("events")
   const top = players.slice(0, 3)
   const order = [top[1], top[0], top[2]].filter(Boolean) as PlayerLike[]
   return (
@@ -179,7 +191,7 @@ export function Podium({ players }: { players: PlayerLike[] }) {
           >
             <span
               className={cn(
-                "absolute left-1/2 top-3 grid h-[2.125rem] w-[2.125rem] -translate-x-1/2 place-items-center font-display text-18/none font-extrabold italic",
+                "absolute left-1/2 top-3 grid size-control-sm -translate-x-1/2 place-items-center font-display text-18/none font-extrabold italic",
                 first ? "bg-accent text-accent-ink [--cut-line:var(--accent)]" : "border border-solid border-line-2 [--cut-line:var(--line-2)] bg-panel-2 text-txt",
                 CUT_PLACE,
                 "max-[720px]:static max-[720px]:translate-x-0",
@@ -187,24 +199,18 @@ export function Podium({ players }: { players: PlayerLike[] }) {
             >
               {place}
             </span>
-            <Avatar
-              accent
-              className={cn(
-                "mb-3 max-[720px]:!m-0 max-[720px]:!h-12 max-[720px]:!w-12 max-[720px]:!text-18",
-                first ? "!h-[4.625rem] !w-[4.625rem] !text-28" : "!h-[3.75rem] !w-[3.75rem] !text-22",
-              )}
-            >
+            <Avatar size="lg" accent ring={first} className="mb-3 max-[720px]:!m-0 max-[720px]:!size-control-lg">
               {p.avatar}
             </Avatar>
             <span className="font-display text-20/[1.05] font-bold uppercase">{p.nickname}</span>
             {p.gameShort && (
-              <span className="mt-1.5 border border-solid border-[color:color-mix(in_srgb,var(--ghue)_45%,var(--line))] px-[0.4375rem] py-1 font-mono text-10/none font-semibold uppercase tracking-caps text-[color:var(--ghue)]">
+              <span className={cn(CAPTION, "mt-1.5 border border-solid border-[color:color-mix(in_srgb,var(--ghue)_45%,var(--line))] px-[0.4375rem] py-1 text-[color:var(--ghue)]")}>
                 {p.gameShort}
               </span>
             )}
             <span className={cn("mt-3 font-display font-extrabold italic text-accent max-[720px]:ml-auto max-[720px]:mt-0", first ? "text-32/none" : "text-28/none")}>
               {evNum(p.totalPoints)}
-              <small className="mt-[0.3125rem] block font-mono text-9/none font-medium uppercase not-italic tracking-caps-wide text-txt-muted [-webkit-text-stroke:0]">pts</small>
+              <small className={cn(CAPTION, "mt-[0.3125rem] block not-italic text-txt-muted [-webkit-text-stroke:0]")}>{t("detail.ptsShort")}</small>
             </span>
             <span
               className={cn(

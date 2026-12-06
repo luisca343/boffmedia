@@ -12,24 +12,48 @@ export function MewSelect({
   onChange,
   options,
   disabled,
-  ariaLabel,
+  "aria-label": ariaLabel,
+  label,
   className,
 }: {
   value: string
   onChange: (value: string) => void
   options: { value: string; label: string }[]
   disabled?: boolean
-  ariaLabel?: string
+  "aria-label"?: string
+  /** Visible name drawn in a cell at the left edge of the same paper frame (filter bars). */
+  label?: string
   className?: string
 }) {
+  const selectId = React.useId()
   return (
-    <div className={cn("mew-select-wrap relative inline-block w-full", className)}>
+    <div
+      className={cn(
+        "mew-select-wrap relative",
+        label
+          ? "flex w-full items-stretch overflow-hidden border-2 border-solid border-[color:var(--mwp-ink)] bg-[color:var(--mwp-paper)] shadow-[0_3px_0_var(--mwp-shadow-sm)] [border-radius:var(--wob-sm)] transition-[box-shadow,border-color] duration-150 focus-within:border-[color:var(--mwp-red)] focus-within:shadow-[0_3px_0_var(--mwp-shadow-sm),0_0_0_2px_color-mix(in_srgb,var(--mwp-red)_35%,transparent)] has-[:disabled]:cursor-not-allowed"
+          : "inline-block w-full",
+        className,
+      )}
+    >
+      {label ? (
+        <label
+          htmlFor={selectId}
+          className="flex shrink-0 items-center whitespace-nowrap border-0 border-r-2 border-solid border-[color:var(--mwp-ink)] bg-[color:var(--mwp-paper-2)] px-3 text-12/none font-bold uppercase tracking-display text-[color:var(--mwp-ink)] [font-family:var(--mwf-disp)] has-[+select:disabled]:opacity-disabled"
+        >
+          {label}
+        </label>
+      ) : null}
       <select
+        id={label ? selectId : undefined}
         value={value}
         onChange={(e) => onChange(e.target.value)}
         disabled={disabled}
-          aria-label={ariaLabel}
-          className="mew-select disabled:cursor-not-allowed disabled:opacity-50"
+        aria-label={label ? undefined : ariaLabel}
+        className={cn(
+          "mew-select disabled:cursor-not-allowed disabled:opacity-disabled",
+          label && "min-w-[7rem] flex-1 !border-0 !shadow-none !rounded-none !bg-transparent",
+        )}
       >
         {options.map((opt) => (
           <option key={opt.value} value={opt.value}>

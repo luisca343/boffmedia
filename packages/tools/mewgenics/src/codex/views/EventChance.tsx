@@ -67,7 +67,7 @@ function StatStepper({ id, label, value, min, max, onChange, tone }: { id: strin
   const clamp = (v: number) => (Number.isFinite(v) ? Math.max(min, Math.min(max, Math.round(v))) : min)
   const step = (d: number) => onChange(clamp(value + d))
 
-  const btn = "grid w-[1.625rem] flex-none place-items-center text-15/none font-bold text-[color:var(--mwp-ink)] [font-family:var(--mwf-disp)] transition-colors hover:bg-[color:var(--mwp-paper-3)] disabled:opacity-30 disabled:hover:bg-transparent focus-inset focus-visible:bg-[color:var(--mwp-paper-3)]"
+  const btn = "grid w-[1.625rem] flex-none place-items-center text-15/none font-bold text-[color:var(--mwp-ink)] [font-family:var(--mwf-disp)] transition-colors hover:bg-[color:var(--mwp-paper-3)] disabled:opacity-disabled disabled:hover:bg-transparent focus-inset focus-visible:bg-[color:var(--mwp-paper-3)]"
 
   return (
     <div className="flex w-[6.5rem] flex-none flex-col gap-[0.3125rem]">
@@ -75,7 +75,7 @@ function StatStepper({ id, label, value, min, max, onChange, tone }: { id: strin
         htmlFor={id}
         className={cn(
           "text-11/none uppercase tracking-display [font-family:var(--mwf-disp)]",
-          tone === "low" ? "text-[color:var(--mwp-bad)]" : tone === "high" ? "text-[color:var(--mwp-good)]" : "text-[color:var(--mwp-ink-soft)]",
+          tone === "low" ? "text-[color:var(--mwp-bad-ink)]" : tone === "high" ? "text-[color:var(--mwp-good-ink)]" : "text-[color:var(--mwp-ink-soft)]",
         )}
       >
         {label}
@@ -163,8 +163,8 @@ export function MewOptionChance({ odds, stats, onChange, idPrefix }: { odds: Mew
           <span className={cn(
             "mb-[0.4375rem] inline-flex items-center gap-1 border-[1.5px] border-solid px-2 pb-[3px] pt-[0.25rem] text-10/none uppercase tracking-display [font-family:var(--mwf-disp)] [border-radius:4px]",
             lowest
-              ? "border-[color-mix(in_srgb,var(--mwp-bad)_50%,transparent)] text-[color:var(--mwp-bad)]"
-              : "border-[color-mix(in_srgb,var(--mwp-good)_50%,transparent)] text-[color:var(--mwp-good)]",
+              ? "border-[color-mix(in_srgb,var(--mwp-bad)_50%,transparent)] text-[color:var(--mwp-bad-ink)]"
+              : "border-[color-mix(in_srgb,var(--mwp-good)_50%,transparent)] text-[color:var(--mwp-good-ink)]",
           )}>
             {t(lowest ? "event.calc.isLowest" : "event.calc.isHighest")}
           </span>
@@ -175,7 +175,7 @@ export function MewOptionChance({ odds, stats, onChange, idPrefix }: { odds: Mew
         {tierOnly ? (
           <span className="text-[color:var(--mwp-ink-soft)]">{t("event.calc.tierOnly")}</span>
         ) : (
-          <span className="text-[color:var(--mwp-good)]">{t("event.calc.success")} {mewPct(chance.success)}</span>
+          <span className="text-[color:var(--mwp-good-ink)]">{t("event.calc.success")} {mewPct(chance.success)}</span>
         )}
         <span className="text-[color:var(--mwp-ink-soft)]">{t("event.calc.rare")} {mewPct(chance.rare)}</span>
       </div>

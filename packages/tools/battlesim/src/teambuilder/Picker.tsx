@@ -25,10 +25,10 @@
 
 import * as React from "react";
 import { Dex } from "@pkmn/dex";
-import { cn, Icon, Input, Modal, Spinner } from "@boffmedia/ui";
+import { CAPTION, Chip, cn, Icon, Input, Modal, Spinner } from "@boffmedia/ui";
 import type { ItemPickerData } from "@boffmedia/battle-core";
 
-import { BSIM_FOCUS, BSIM_FOCUS_CUT } from "../components/bsim-kit";
+import { BSIM_FOCUS_CUT } from "../components/bsim-kit";
 import { BxType, BxTypeRow, BxCat } from "../components/bx-kit";
 import { useToolT } from "../i18n";
 import { usePkmnLabels } from "../lib/pkmn-label";
@@ -367,7 +367,7 @@ export function Picker({ open, kind, value, onPick, onClose, legalMoves, legalSp
           <Icon name="search" size={15} className="pointer-events-none absolute left-[0.6875rem] top-1/2 -translate-y-1/2 text-txt-dim" />
           <Input
             ref={inputRef}
-            size="sm"
+            size="md"
             role="combobox"
             aria-expanded="true"
             aria-controls={listId}
@@ -380,52 +380,27 @@ export function Picker({ open, kind, value, onPick, onClose, legalMoves, legalSp
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             onKeyDown={onKeyDown}
-            className="h-[2.375rem] pl-9 text-13"
+            className="pl-9 text-13"
           />
         </div>
         {(kind === "species" || kind === "move") && (
           <div className="grid gap-2">
-            <div role="radiogroup" aria-label={t("picker.typeFilter")} className="flex flex-wrap gap-[0.3125rem]">
-              <button
-                type="button"
-                role="radio"
-                aria-checked={!typeFilter}
-                onClick={() => setTypeFilter("")}
-                className={cn(
-                  "cut cut-edge-slant [--cut:3px] inline-flex h-8 items-center border border-solid px-[0.625rem] font-mono text-9/none font-semibold uppercase tracking-caps transition-[background,color,border-color] duration-[140ms] focus-edge",
-                  !typeFilter
-                    ? "border-accent [--cut-line:var(--accent)] bg-accent text-accent-ink"
-                    : "border-line-2 [--cut-line:var(--line-2)] bg-base text-txt-muted hover:text-txt",
-                  BSIM_FOCUS_CUT,
-                )}
-              >
+            <div role="group" aria-label={t("picker.typeFilter")} className="flex flex-wrap gap-[0.3125rem]">
+              <Chip selected={!typeFilter} size="sm" onClick={() => setTypeFilter("")}>
                 {t("picker.allTypes")}
-              </button>
+              </Chip>
               {TYPE_LIST.map((ty) => (
-                <TbTypeChip key={ty} type={ty} small label={labels.type(ty)} on={typeFilter === ty} onClick={() => setTypeFilter(typeFilter === ty ? "" : ty)} />
+                <TbTypeChip key={ty} type={ty} small label={labels.type(ty)} selected={typeFilter === ty} onClick={() => setTypeFilter(typeFilter === ty ? "" : ty)} />
               ))}
             </div>
             {kind === "move" && (
-              <div role="radiogroup" aria-label={t("picker.catFilter")} className="flex gap-[0.3125rem]">
+              <div role="group" aria-label={t("picker.catFilter")} className="flex gap-[0.3125rem]">
                 {(["Physical", "Special", "Status"] as const).map((c) => {
                   const on = catFilter === c;
                   return (
-                    <button
-                      key={c}
-                      type="button"
-                      role="radio"
-                      aria-checked={on}
-                      onClick={() => setCatFilter(on ? "" : c)}
-                      className={cn(
-                        "cut-tag cut-tag-edge [--cut-tag:6px] inline-flex h-8 items-center gap-1 border border-solid px-[0.625rem] font-mono text-9/none font-semibold uppercase tracking-caps transition-[background,color,border-color] duration-[140ms] focus-edge",
-                        on
-                          ? "border-accent [--cut-line:var(--accent)] bg-accent-soft text-accent"
-                          : "border-line-2 [--cut-line:var(--line-2)] bg-base text-txt-muted hover:text-txt",
-                        BSIM_FOCUS_CUT,
-                      )}
-                    >
+                    <Chip key={c} selected={on} size="sm" onClick={() => setCatFilter(on ? "" : c)}>
                       <BxCat cat={CAT_KEY[c]} />
-                    </button>
+                    </Chip>
                   );
                 })}
               </div>
@@ -466,7 +441,7 @@ export function Picker({ open, kind, value, onPick, onClose, legalMoves, legalSp
                     style={{ top, height: ROW_H }}
                     className="absolute inset-x-0 flex items-end gap-2 px-4 pb-[0.375rem]"
                   >
-                    <span className="font-mono text-10/none font-bold uppercase tracking-caps text-txt-dim">{entry.label}</span>
+                    <span className={cn(CAPTION, "font-bold text-txt-dim")}>{entry.label}</span>
                     <span className="mb-[3px] h-px flex-1 bg-line" />
                   </div>
                 );
@@ -485,7 +460,7 @@ export function Picker({ open, kind, value, onPick, onClose, legalMoves, legalSp
                   onMouseMove={() => !isActive && setActive(optionIndex)}
                   onClick={() => pick(row.id)}
                   className={cn(
-                    "absolute inset-x-0 flex cursor-pointer items-center gap-[0.625rem] border-l-[3px] px-4 transition-[background,border-color] duration-[140ms]",
+                    "absolute inset-x-0 flex cursor-pointer items-center gap-[0.625rem] border-l-[3px] px-4 transition-[background,border-color] duration-fast",
                     isActive ? "bg-accent-soft" : "hover:bg-panel-2",
                     // The red edge is a second, non-colour-blind-safe cue only;
                     // the ILEGAL tag inside the row carries the meaning in text.
@@ -521,7 +496,7 @@ export function Picker({ open, kind, value, onPick, onClose, legalMoves, legalSp
 function IllegalTag() {
   const t = useToolT(TB_NS);
   return (
-    <b className="cut cut-edge-slant [--cut:3px] flex-none border border-solid border-[color-mix(in_srgb,var(--bad)_45%,transparent)] bg-bad-soft px-[0.3125rem] py-[3px] font-mono text-9/none font-bold uppercase tracking-caps text-bad">
+    <b className={cn(CAPTION, "cut cut-edge-slant slant-4 flex-none border border-solid border-[color-mix(in_srgb,var(--bad)_45%,transparent)] bg-bad-soft px-1 py-[3px] font-bold text-bad")}>
       {t("picker.illegal")}
     </b>
   );
@@ -579,6 +554,6 @@ function RowBody({ kind, row, illegal }: { kind: PickerKind; row: Row; illegal?:
 
 /** Class used by callers that want a picker-opening trigger to read as a field. */
 export const PICKER_TRIGGER = cn(
-  "cut-tag cut-tag-edge [--cut-tag:8px] [--cut-line:var(--line-2)] flex h-10 w-full min-w-0 items-center gap-2 border border-solid border-line-2 bg-base px-3 text-left transition-[border-color,background] duration-[140ms] hover:border-accent-line hover:[--cut-line:var(--accent-line)] hover:bg-panel-2",
+  "cut-tag cut-tag-edge chamfer-8 [--cut-line:var(--line-2)] flex h-control-md w-full min-w-0 items-center gap-2 border border-solid border-line-2 bg-base px-3 text-left transition-[border-color,background] duration-fast hover:border-accent-line hover:[--cut-line:var(--accent-line)] hover:bg-panel-2",
   BSIM_FOCUS_CUT,
 );

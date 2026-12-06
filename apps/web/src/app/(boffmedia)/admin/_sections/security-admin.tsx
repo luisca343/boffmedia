@@ -2,7 +2,7 @@
 
 import * as React from "react"
 import { useTranslations } from "next-intl"
-import { Button, Field, Input, Spinner, toast } from "@boffmedia/ui"
+import { Button, Field, Input, LoadingState, toast } from "@boffmedia/ui"
 import {
   TwoFactorService,
   type TwoFactorStatus,
@@ -58,11 +58,11 @@ export function SecurityAdmin() {
     }
   }
 
-  if (!status) return <Spinner />
+  if (!status) return <LoadingState size="panel" />
 
   return (
     <div className="flex flex-col gap-5">
-      <AvSectionHead title={t("sectionTitle")} desc={t("sectionDesc")} />
+      <AvSectionHead title={t("sectionTitle")} description={t("sectionDesc")} />
 
       <AvKpis>
         <AvKpi label={t("kpiRequired")} value={status.required ? t("yes") : t("no")} />
@@ -74,15 +74,15 @@ export function SecurityAdmin() {
       </AvKpis>
 
       {status.required && !status.enrolled && (
-        <AvAlert tone="warning">{t("notEnrolledWarning")}</AvAlert>
+        <AvAlert tone="warn">{t("notEnrolledWarning")}</AvAlert>
       )}
 
       {status.backup_codes_remaining <= 2 && status.enrolled && (
-        <AvAlert tone="warning">{t("lowBackupCodes")}</AvAlert>
+        <AvAlert tone="warn">{t("lowBackupCodes")}</AvAlert>
       )}
 
       <AvPanel title={t("regenerateTitle")}>
-        <p className="mb-3 text-sm text-txt-muted">{t("regenerateLead")}</p>
+        <p className="mb-3 text-14 text-txt-muted">{t("regenerateLead")}</p>
         <form onSubmit={regenerate} className="flex flex-col gap-3 max-w-sm">
           <Field label={t("codeLabel")} error={error ?? undefined}>
             <Input
@@ -105,7 +105,7 @@ export function SecurityAdmin() {
 
         {freshCodes && (
           <div className="mt-4">
-            <p className="mb-2 text-sm text-txt-muted">{t("codesLead")}</p>
+            <p className="mb-2 text-14 text-txt-muted">{t("codesLead")}</p>
             <ul className="grid grid-cols-2 gap-2 font-mono text-15 sm:grid-cols-5">
               {freshCodes.map((c) => (
                 <li key={c} className="border border-line-2 px-3 py-2 text-center">

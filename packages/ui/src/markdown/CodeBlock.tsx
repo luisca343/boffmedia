@@ -5,7 +5,8 @@ import type { BundledLanguage, Highlighter } from "shiki"
 
 import { cn } from "../cn"
 import { useT } from "../i18n"
-import { Icon } from "../primitives/icon"
+import { CAPTION } from "../primitives/caption"
+import { CopyButton } from "../primitives/copy-button"
 import { MARKDOWN_CODE_BLOCK_CLASS } from "./styles"
 
 /**
@@ -107,8 +108,6 @@ export function MarkdownCodeBlock({ children, className, node: _node, ...rest }:
   const rawLanguage = getLanguageFromClassName(codeElement?.props.className)
   const language = resolveLanguage(rawLanguage)
   const [highlighted, setHighlighted] = React.useState<HighlightedCode | null>(null)
-  const [copied, setCopied] = React.useState(false)
-  const copyTimeout = React.useRef<number | null>(null)
 
   React.useEffect(() => {
     if (!language || !source) return
@@ -139,24 +138,6 @@ export function MarkdownCodeBlock({ children, className, node: _node, ...rest }:
     }
   }, [language, source])
 
-  React.useEffect(
-    () => () => {
-      if (copyTimeout.current !== null) window.clearTimeout(copyTimeout.current)
-    },
-    [],
-  )
-
-  const copy = async () => {
-    try {
-      await copyText(source)
-      setCopied(true)
-      if (copyTimeout.current !== null) window.clearTimeout(copyTimeout.current)
-      copyTimeout.current = window.setTimeout(() => setCopied(false), 1600)
-    } catch {
-      // Clipboard access is optional in embedded/webview contexts.
-    }
-  }
-
   const languageLabel = rawLanguage ? rawLanguage.toUpperCase() : null
   const highlightedHtml =
     highlighted?.source === source && highlighted.language === language
@@ -167,27 +148,13 @@ export function MarkdownCodeBlock({ children, className, node: _node, ...rest }:
     <div className={cn(MARKDOWN_CODE_BLOCK_CLASS, className)}>
       <div className="flex min-h-10 items-center gap-3 border-b border-solid border-line px-3 py-2">
         {languageLabel && (
-          <span className="font-mono text-10 font-semibold uppercase tracking-caps-wide text-txt-muted">
+          <span className={cn(CAPTION, "text-txt-muted")}>
             {languageLabel}
           </span>
         )}
         <span className="ml-auto" aria-hidden="true" />
-        <button
-          type="button"
-          onClick={() => void copy()}
-          aria-label={t("copyCode")}
-          title={t("copyCode")}
-          className={cn(
-            "inline-flex cursor-pointer items-center gap-1.5 border-0 bg-transparent p-0 font-mono text-11 font-semibold uppercase tracking-display transition-colors",
-            copied ? "text-ok" : "text-txt-muted hover:text-txt",
-          )}
-        >
-          <Icon name={copied ? "check" : "copy"} size={14} />
-          {copied ? t("copied") : t("copy")}
-        </button>
-        <span className="sr-only" aria-live="polite">
-          {copied ? t("copied") : ""}
-        </span>
+        {/* Clipboard is optional in embedded/webview contexts: failure stays silent. */}
+        <CopyButton text={source} aria-label={t("copyCode")} onError={() => {}} />
       </div>
 
       <pre {...rest} className="m-0 overflow-x-auto bg-transparent p-4 font-mono text-13 leading-6 text-txt">
@@ -242,26 +209,4 @@ function resolveLanguage(value: string | null): BundledLanguage | null {
   return SHIKI_LANGUAGES.includes(normalized as (typeof SHIKI_LANGUAGES)[number])
     ? (normalized as BundledLanguage)
     : null
-}
-
-async function copyText(value: string): Promise<void> {
-  if (navigator.clipboard?.writeText) {
-    await navigator.clipboard.writeText(value)
-    return
-  }
-
-  const textarea = document.createElement("textarea")
-  textarea.value = value
-  textarea.setAttribute("readonly", "")
-  textarea.style.position = "fixed"
-  textarea.style.opacity = "0"
-  document.body.appendChild(textarea)
-  let copied = false
-  try {
-    textarea.select()
-    copied = document.execCommand("copy")
-  } finally {
-    textarea.remove()
-  }
-  if (!copied) throw new Error("Clipboard unavailable")
 }

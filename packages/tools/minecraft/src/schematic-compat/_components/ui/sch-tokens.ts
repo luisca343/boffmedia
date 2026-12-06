@@ -48,7 +48,7 @@ export const TONE: Record<Tone, { fg: string; soft: string; bd: string; dot: str
   warn: { fg: "text-warn", soft: "bg-warn-soft", bd: "border-warn", dot: "bg-warn", cssVar: "var(--warn)" },
   bad: { fg: "text-bad", soft: "bg-bad-soft", bd: "border-bad", dot: "bg-bad", cssVar: "var(--bad)" },
   accent: { fg: "text-accent-bright", soft: "bg-accent-soft", bd: "border-accent-line", dot: "bg-accent", cssVar: "var(--accent)" },
-  dim: { fg: "text-txt-dim", soft: "bg-panel-2", bd: "border-line-2", dot: "bg-txt-dim", cssVar: "var(--dim)" },
+  dim: { fg: "text-txt-dim", soft: "bg-panel-2", bd: "border-line-2", dot: "bg-line-dim", cssVar: "var(--line-dim)" },
 };
 
 export const STATUS_META: Record<SchStatus, { ring: SchRing; tone: Tone }> = {

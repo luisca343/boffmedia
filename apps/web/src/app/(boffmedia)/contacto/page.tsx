@@ -17,9 +17,9 @@ export default async function ContactPage() {
     <PageFrame>
       <ToolHeader
         title={t("title")}
-        sub={t.rich("lead", {
+        description={t.rich("lead", {
           mail: (chunks) => (
-            <a href={`mailto:${CONTACT_EMAIL}`} className="text-accent underline underline-offset-2 hover:text-txt">
+            <a href={`mailto:${CONTACT_EMAIL}`} className="focus-ring text-accent underline underline-offset-2 hover:text-txt">
               {chunks}
             </a>
           ),

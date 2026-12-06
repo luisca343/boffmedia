@@ -398,6 +398,14 @@ export const messages = {
         }
       },
       "tcgpocket": {
+        "states": {
+          "loading": "Cargando cartas…"
+        },
+        "a11y": {
+          "openCard": "Abrir {name}",
+          "decrease": "Quitar una",
+          "increase": "Añadir una"
+        },
         "loading": "Cargando…",
         "geneticapex": "Genes Formidables",
         "promo-a": "Promo A",
@@ -549,7 +557,7 @@ export const messages = {
             "expansion": "Expansión",
             "allSets": "Todas las expansiones",
             "category": "Categoría",
-            "allCategories": "Todas las categorías"
+            "allCategories": "Todas"
           },
           "category": {
             "pokemon": "Pokémon",
@@ -687,6 +695,14 @@ export const messages = {
       },
       "vgc": {
         "calc": {
+          "a11y": {
+            "matrix": "Matriz de daño",
+            "stepDown": "Reducir {label}",
+            "stepUp": "Aumentar {label}"
+          },
+          "states": {
+            "loading": "Cargando la calculadora…"
+          },
           "title": "Calculadora de daño",
           "subtitle": "Calcula el daño con condiciones de campo VGC completas",
           "share": "Compartir",
@@ -721,6 +737,9 @@ export const messages = {
             "close": "Cerrar"
           },
           "panel": {
+            "moveType": "Tipo",
+            "moveCategory": "Categoría",
+            "moveCrit": "Crítico",
             "attacker": "Pokémon 1 — Atacante",
             "defender": "Pokémon 2 — Defensor",
             "searchPlaceholder": "Buscar Pokémon…",
@@ -1005,6 +1024,10 @@ export const messages = {
           "regulation": "Reglamento"
         },
         "speed": {
+          "a11y": {
+            "expandRow": "Ver detalle de {name}",
+            "collapseRow": "Ocultar detalle de {name}"
+          },
           "title": "Velocidad",
           "subtitle": "Referencia de niveles de velocidad y calculadora de matchups",
           "modifiers": {
@@ -1101,6 +1124,8 @@ export const messages = {
           },
           "expanded": {
             "breakdown": "Desglose de velocidad",
+            "you": "TÚ",
+            "modsTag": "mods",
             "vsRef": "vs tú ({speed})",
             "sendToMatchup": "Comparar en el comparador",
             "noRef": "Establece una referencia para comparar velocidades"
@@ -1132,6 +1157,10 @@ export const messages = {
           "empty": "No se encontraron Pokémon"
         },
         "tracker": {
+          "states": {
+            "loading": "Cargando la sesión…",
+            "loadError": "No se ha podido cargar la sesión"
+          },
           "title": "Tracker VGC",
           "subtitle": "Registra tus combates clasificados",
           "buttons": {
@@ -1227,6 +1256,7 @@ export const messages = {
           },
           "indicators": {
             "saved": "Guardado",
+            "opponentElo": "ELO",
             "myElo": "Mi ELO",
             "rival": "Rival",
             "live": "EN VIVO",
@@ -1485,6 +1515,7 @@ export const messages = {
             "refreshFromCloud": "Actualizar desde la nube",
             "synced": "Sincronizado",
             "syncing": "Sincronizando",
+            "retrying": "Reintentando…",
             "error": "Error de sincronización",
             "stuck": "Sin guardar en el servidor",
             "retry": "Reintentar",
@@ -1501,6 +1532,9 @@ export const messages = {
           }
         },
         "meta": {
+          "a11y": {
+            "expandPlayer": "Ver equipo de {name}"
+          },
           "title": "Análisis de meta",
           "subtitle": "Uso en el ladder y composición de equipos, según Smogon Stats",
           "formats": {
@@ -1513,7 +1547,7 @@ export const messages = {
             "format": "Formato",
             "month": "Mes",
             "monthPlaceholder": "Último",
-            "cutoff": "ELO mín.",
+            "cutoff": "ELO mínimo",
             "load": "Aplicar",
             "regulation": "Reglamento",
             "tournament": "Torneo"
@@ -1656,7 +1690,7 @@ export const messages = {
             "championsNotice": "Uso calculado a partir de los equipos importados de VGCPastes, no del Ladder de Smogon."
           },
           "cutoff": {
-            "all": "Todos los ELO"
+            "all": "Todos"
           },
           "chip": {
             "battles": "{count} combates",
@@ -2087,6 +2121,14 @@ export const messages = {
         }
       },
       "tcgpocket": {
+        "states": {
+          "loading": "Loading cards…"
+        },
+        "a11y": {
+          "openCard": "Open {name}",
+          "decrease": "Remove one",
+          "increase": "Add one"
+        },
         "loading": "Loading...",
         "geneticapex": "Genetic Apex",
         "promo-a": "Promo A",
@@ -2238,7 +2280,7 @@ export const messages = {
             "expansion": "Expansion",
             "allSets": "All expansions",
             "category": "Category",
-            "allCategories": "All categories"
+            "allCategories": "All"
           },
           "category": {
             "pokemon": "Pokémon",
@@ -2376,6 +2418,14 @@ export const messages = {
       },
       "vgc": {
         "calc": {
+          "a11y": {
+            "matrix": "Damage matrix",
+            "stepDown": "Decrease {label}",
+            "stepUp": "Increase {label}"
+          },
+          "states": {
+            "loading": "Loading the calculator…"
+          },
           "title": "Damage Calculator",
           "subtitle": "Calculate damage with full VGC field conditions",
           "share": "Share",
@@ -2410,6 +2460,9 @@ export const messages = {
             "close": "Close"
           },
           "panel": {
+            "moveType": "Type",
+            "moveCategory": "Category",
+            "moveCrit": "Crit",
             "attacker": "Pokémon 1 — Attacker",
             "defender": "Pokémon 2 — Defender",
             "searchPlaceholder": "Search Pokémon...",
@@ -2694,6 +2747,10 @@ export const messages = {
           "regulation": "Regulation"
         },
         "speed": {
+          "a11y": {
+            "expandRow": "Show details for {name}",
+            "collapseRow": "Hide details for {name}"
+          },
           "title": "Speed",
           "subtitle": "Speed tier reference and head-to-head matchup calculator",
           "modifiers": {
@@ -2790,6 +2847,8 @@ export const messages = {
           },
           "expanded": {
             "breakdown": "Speed Breakdown",
+            "you": "YOU",
+            "modsTag": "mods",
             "vsRef": "vs you ({speed})",
             "sendToMatchup": "Compare in Matchup",
             "noRef": "Set a reference to compare speeds"
@@ -2821,6 +2880,10 @@ export const messages = {
           "empty": "No Pokémon found"
         },
         "tracker": {
+          "states": {
+            "loading": "Loading the session…",
+            "loadError": "Couldn't load the session"
+          },
           "title": "VGC Tracker",
           "subtitle": "Log your ranked matches",
           "buttons": {
@@ -2916,6 +2979,7 @@ export const messages = {
           },
           "indicators": {
             "saved": "Saved",
+            "opponentElo": "ELO",
             "myElo": "My ELO",
             "rival": "Rival",
             "live": "LIVE",
@@ -3174,6 +3238,7 @@ export const messages = {
             "refreshFromCloud": "Refresh from cloud",
             "synced": "Synced",
             "syncing": "Syncing",
+            "retrying": "Retrying…",
             "error": "Sync error",
             "stuck": "Not saved to the server",
             "retry": "Try again",
@@ -3190,6 +3255,9 @@ export const messages = {
           }
         },
         "meta": {
+          "a11y": {
+            "expandPlayer": "Show {name}'s team"
+          },
           "title": "Meta Analysis",
           "subtitle": "Ladder usage & team composition data from Smogon Stats",
           "formats": {
@@ -3345,7 +3413,7 @@ export const messages = {
             "championsNotice": "Usage computed from the imported VGCPastes teams, not from the Smogon ladder."
           },
           "cutoff": {
-            "all": "All ELO"
+            "all": "All"
           },
           "chip": {
             "battles": "{count} battles",

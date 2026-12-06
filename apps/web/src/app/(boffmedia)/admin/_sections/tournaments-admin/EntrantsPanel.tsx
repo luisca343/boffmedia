@@ -3,7 +3,7 @@
 import { useState } from "react"
 import { useTranslations } from "next-intl"
 import { cn } from "@/lib/utils"
-import { Avatar, Button, Icon, IconButton, Input, Select, Table, toast, type TableColumn } from "@boffmedia/ui"
+import { Avatar, Button, CAPTION, Empty, Icon, IconButton, Input, Select, Table, toast, type TableColumn } from "@boffmedia/ui"
 import { AvMetric, AvMetrics, AvPanel, AvPill } from "../../_components/ui/av-kit"
 import { UsersService } from "@/services/api/boffmedia/usersService"
 import {
@@ -96,16 +96,16 @@ export function EntrantsPanel({
   }
 
   const columns: TableColumn[] = [
-    ...(!isLb ? [{ key: "seed", label: t("colSeed"), width: "64px", align: "center" as const }] : []),
-    { key: "who", label: t("colParticipant") },
-    ...(showEntry ? [{ key: "entry", label: t("colEntry") }] : []),
+    ...(!isLb ? [{ key: "seed", label: t("colSeed"), width: "64px", align: "center" as const, fold: "meta" as const }] : []),
+    { key: "who", label: t("colParticipant"), fold: "title" as const },
+    ...(showEntry ? [{ key: "entry", label: t("colEntry"), fold: "meta" as const }] : []),
     ...(isLb
       ? [
-          { key: "score", label: t("score"), width: "112px", align: "right" as const },
-          { key: "verified", label: t("colVerified"), width: "150px" },
+          { key: "score", label: t("score"), width: "112px", align: "right" as const, fold: "meta" as const },
+          { key: "verified", label: t("colVerified"), width: "150px", fold: "meta" as const },
         ]
-      : [{ key: "status", label: t("colStatus"), width: "176px" }]),
-    { key: "actions", label: t("colActions"), width: "120px", align: "right" as const, srOnly: true },
+      : [{ key: "status", label: t("colStatus"), width: "176px", fold: "meta" as const }]),
+    { key: "actions", label: t("colActions"), width: "120px", align: "right" as const, srOnly: true, fold: "meta" as const },
   ]
 
   const rows = detail.participants.map((p) => {
@@ -125,12 +125,12 @@ export function EntrantsPanel({
       entry: (
         <span className="flex flex-wrap items-center gap-1">
           {gaps.includes("check-in")
-            ? <AvPill tone="amber">{t("gapCheckIn")}</AvPill>
-            : <AvPill tone="green" icon="check">{t("checkIn")}</AvPill>}
+            ? <AvPill tone="warn">{t("gapCheckIn")}</AvPill>
+            : <AvPill tone="ok" icon="check">{t("checkIn")}</AvPill>}
           {detail.teamsheetRequired && (
             gaps.includes("teamsheet")
-              ? <AvPill tone="amber">{t("gapTeamsheet")}</AvPill>
-              : <AvPill tone="green" icon="check">{t("entryTeam")}</AvPill>
+              ? <AvPill tone="warn">{t("gapTeamsheet")}</AvPill>
+              : <AvPill tone="ok" icon="check">{t("entryTeam")}</AvPill>
           )}
         </span>
       ),
@@ -151,7 +151,7 @@ export function EntrantsPanel({
           value={p.status}
           options={PARTICIPANT_STATUS.map((s) => ({ value: s.value, label: t(s.labelKey) }))}
           onChange={(v) => updateP(p.id, { status: v })}
-          ariaLabel={t("status")}
+          aria-label={t("status")}
         />
       ),
       actions: (
@@ -160,7 +160,7 @@ export function EntrantsPanel({
           {p.status === "dropped" && pre && (
             <Button size="sm" icon="refresh" onClick={() => readmit(p.id)}>{t("readmit")}</Button>
           )}
-          <IconButton size="sm" variant="ghost" name="x" label={t("remove")} onClick={() => remove(p.id)} className="hover:text-bad" />
+          <IconButton size="sm" variant="ghost" name="x" aria-label={t("remove")} onClick={() => remove(p.id)} className="hover:text-bad" />
         </span>
       ),
     }
@@ -173,10 +173,10 @@ export function EntrantsPanel({
       {showEntry && (
         <AvMetrics className="mb-[1.125rem] [grid-template-columns:repeat(auto-fit,minmax(6.875rem,1fr))]">
           <AvMetric label={t("participants")} value={fs.registered} />
-          <AvMetric label={t("entered")} value={`${fs.entered}/${fs.active}`} tone={fs.active > 0 && fs.entered === fs.active ? "pos" : undefined} />
+          <AvMetric label={t("entered")} value={`${fs.entered}/${fs.active}`} tone={fs.active > 0 && fs.entered === fs.active ? "ok" : undefined} />
           <AvMetric label={t("checkIn")} value={fs.checkedIn} />
-          {detail.teamsheetRequired && <AvMetric label={t("noTeam")} value={fs.missingTeamsheet} tone={fs.missingTeamsheet > 0 ? "neg" : undefined} />}
-          {fs.dropped > 0 && <AvMetric label={t("constants.participantDropped")} value={fs.dropped} tone="neg" />}
+          {detail.teamsheetRequired && <AvMetric label={t("noTeam")} value={fs.missingTeamsheet} tone={fs.missingTeamsheet > 0 ? "bad" : undefined} />}
+          {fs.dropped > 0 && <AvMetric label={t("constants.participantDropped")} value={fs.dropped} tone="bad" />}
         </AvMetrics>
       )}
 
@@ -196,17 +196,17 @@ export function EntrantsPanel({
                 className="pl-8"
               />
               {matches.length > 0 && (
-                <div className="absolute left-0 right-0 top-full z-20 mt-1 max-h-64 overflow-y-auto border border-solid border-line-2 bg-panel shadow-lg">
+                <div className="absolute left-0 right-0 top-full z-dropdown mt-1 max-h-64 overflow-y-auto border border-solid border-line-2 bg-panel shadow-lg">
                   {matches.map((u) => (
                     <button
                       key={u.id}
                       type="button"
                       onClick={() => addUser(u)}
-                      className="flex w-full items-center gap-2 px-3 py-1.5 text-left transition-colors hover:bg-panel-2"
+                      className="focus-inset flex w-full items-center gap-2 px-3 py-1.5 text-left transition-colors hover:bg-panel-2"
                     >
                       <Avatar size="sm" src={u.profilePicture} alt="">{u.username.slice(0, 1)}</Avatar>
                       <span className="flex-1 truncate font-body text-13">{u.username}</span>
-                      <span className="font-mono text-10 uppercase tracking-display text-accent">+ {t("add")}</span>
+                      <span className={cn(CAPTION, "text-accent")}>+ {t("add")}</span>
                     </button>
                   ))}
                 </div>
@@ -260,9 +260,7 @@ export function EntrantsPanel({
         </div>
 
         {rows.length === 0 ? (
-          <p className="m-0 py-4 text-center font-mono text-11 uppercase tracking-caps text-txt-dim">
-            {t("noEntrants")}
-          </p>
+          <Empty size="inline" title={t("noEntrants")} />
         ) : (
           <Table dense columns={columns} rows={rows} rowKey={(r) => r.id as string} />
         )}

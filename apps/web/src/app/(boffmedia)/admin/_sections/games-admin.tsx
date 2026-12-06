@@ -18,7 +18,7 @@ export function GamesAdmin() {
   const t = useTranslations("admin.games")
   return (
     <div>
-      <AvSectionHead title={t("title")} desc={t("desc")} />
+      <AvSectionHead title={t("title")} description={t("desc")} />
       <AdminCrud<Game>
         useList={useGamesList}
         FormComponent={GameForm}
@@ -31,7 +31,7 @@ export function GamesAdmin() {
         columns={[
           { key: "title", label: t("colGame"), render: (g) => (
             <div className="flex items-center gap-3">
-              <div className="cut-seal cut-seal-edge [--cut:7px] w-9 h-9 bg-panel-2 border border-solid border-line flex items-center justify-center shrink-0">
+              <div className="cut-seal seal-8 cut-seal-edge w-9 h-9 bg-panel-2 border border-solid border-line flex items-center justify-center shrink-0">
                 {g.icon ? (
                   <img src={g.icon} alt={g.title} className="w-full h-full object-cover" />
                 ) : (
@@ -42,10 +42,10 @@ export function GamesAdmin() {
             </div>
           )},
           { key: "description", label: t("colDescription"), render: (g) => (
-            <p className="text-sm text-txt-muted truncate max-w-md">{g.description}</p>
+            <p className="text-14/5 text-txt-muted truncate max-w-md">{g.description}</p>
           )},
           { key: "createdAt", label: t("colDate"), render: (g) => (
-            <span className="text-sm text-txt-muted font-mono">{formatAdminDate(g.createdAt)}</span>
+            <span className="text-14/5 text-txt-muted font-mono">{formatAdminDate(g.createdAt)}</span>
           )},
         ]}
       />

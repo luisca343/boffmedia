@@ -4,6 +4,7 @@ import { Dex } from '@pkmn/dex';
 import { useToolT, BATTLESIM_NS } from '../i18n';
 import { BxSprite, BxTypeRow, BxType, BxStatus, BxBoost, BxHp, BxTera, BxVolatiles, useBxLabels, BX_PLATE_VOICE, hpAriaLabel } from './bx-kit';
 import { hpTone, shownVolatiles, perishCount, GENDER_GLYPH } from '../lib/bx-helpers';
+import { CAPTION } from '@boffmedia/ui';
 import { cn } from '../lib/cn';
 import type { BSXMon } from '../engine/toBSXMon';
 
@@ -67,8 +68,8 @@ export function BxMonHoverCard({ mon, foe = false, anchor, field, compact = fals
     <div
       aria-hidden
       className={cn(
-        'pointer-events-none absolute z-[130] flex flex-col gap-[0.4375rem] border border-solid border-line-2 bg-base/95 p-2 shadow-[0_6px_24px_rgba(0,0,0,0.55)] backdrop-blur-[6px]',
-        'cut-tag cut-tag-edge [--cut-tag:8px] [--cut-line:var(--line-2)]',
+        'pointer-events-none absolute z-tooltip flex flex-col gap-[0.4375rem] border border-solid border-line-2 bg-base/95 p-2 shadow-[0_6px_24px_rgba(0,0,0,0.55)] backdrop-blur-[6px]',
+        'cut-corner cut-corner-edge corner-12 [--cut-line:var(--line-2)]',
         'animate-[bm-drawer-in_120ms_ease_both] motion-reduce:animate-none',
       )}
       style={{ ...style, maxHeight: field.height - 12, overflow: 'hidden' }}
@@ -80,7 +81,7 @@ export function BxMonHoverCard({ mon, foe = false, anchor, field, compact = fals
             {mon.tera && mon.teraType && <BxTera type={mon.teraType} size="0.85em" />}
             <b className="min-w-0 truncate font-display text-13 font-bold uppercase leading-none tracking-text text-txt">{mon.name}</b>
             {GENDER_GLYPH[mon.gender ?? ''] && <i aria-hidden title={mon.gender} className={cn('flex-none not-italic leading-none', mon.gender === 'F' ? 'text-[#f95587]' : 'text-[#6390f0]')}>{GENDER_GLYPH[mon.gender ?? '']}</i>}
-            {mon.level != null && <span className="flex-none font-mono text-9 leading-none text-txt-dim">{t('battle.mon.level', { level: mon.level })}</span>}
+            {mon.level != null && <span className="flex-none font-mono text-10 leading-none text-txt-dim">{t('battle.mon.level', { level: mon.level })}</span>}
           </span>
           <span className="flex flex-wrap items-center gap-1">
             <BxTypeRow types={mon.tera && mon.teraType ? [mon.teraType] : mon.types} small />
@@ -91,7 +92,7 @@ export function BxMonHoverCard({ mon, foe = false, anchor, field, compact = fals
 
       <div className="grid gap-[0.25rem]">
         <div className="flex items-center justify-between gap-2">
-          <span className="font-mono text-9 uppercase leading-none tracking-caps text-txt-dim">{t('battle.mon.hp')}</span>
+          <span className={cn(CAPTION, "tracking-caps text-txt-dim")}>{t('battle.mon.hp')}</span>
           <b aria-label={hpAriaLabel(t, mon, pct, showExact)} className="text-12 leading-none" style={{ ...BX_PLATE_VOICE, color: mon.fnt ? 'var(--muted)' : hpTone(pct) }}>
             {mon.fnt ? t('battle.end.ko') : showExact ? `${mon.hpCur}/${mon.hpMax}` : `${pct}%`}
           </b>
@@ -109,7 +110,7 @@ export function BxMonHoverCard({ mon, foe = false, anchor, field, compact = fals
       <div className="grid grid-cols-2 gap-x-2 gap-y-[0.25rem]">
         {([['battle.mon.ability', abilityName], ['battle.mon.item', itemName]] as const).map(([key, value]) => (
           <span key={key} className="grid min-w-0 gap-[0.125rem]">
-            <span className="font-mono text-9 uppercase leading-none tracking-caps text-txt-dim">{t(key)}</span>
+            <span className={cn(CAPTION, "tracking-caps text-txt-dim")}>{t(key)}</span>
             <span className={cn('min-w-0 truncate font-body text-12 leading-none', value ? 'text-txt' : 'text-txt-dim')}>{value ?? t('battle.mon.unknown')}</span>
           </span>
         ))}
@@ -135,7 +136,7 @@ export function BxMonHoverCard({ mon, foe = false, anchor, field, compact = fals
       <div className="grid grid-cols-3 gap-1">
         {STAT_KEYS.filter((k) => k !== 'hp').map((k) => (
           <span key={k} className="flex min-w-0 items-baseline gap-[0.25rem] border border-solid border-line bg-panel px-[0.3125rem] py-[0.1875rem]">
-            <span className="min-w-0 flex-1 truncate font-mono text-8 uppercase leading-none tracking-display text-txt-dim">{L.boost(k)}</span>
+            <span className={cn(CAPTION, "min-w-0 flex-1 truncate tracking-display text-txt-dim")}>{L.boost(k)}</span>
             <b className="flex-none font-mono text-11 font-bold leading-none text-txt [font-variant-numeric:tabular-nums]">{mon.stats[k]}</b>
           </span>
         ))}
@@ -146,7 +147,7 @@ export function BxMonHoverCard({ mon, foe = false, anchor, field, compact = fals
         // stacked heading over a lone em dash spent two lines saying so. Inline
         // when empty, stacked only when there is a list to head.
         <div className={cn('gap-[0.25rem]', moves.length === 0 ? 'flex items-baseline justify-between' : 'grid')}>
-          <span className="font-mono text-9 uppercase leading-none tracking-caps text-txt-dim">
+          <span className={cn(CAPTION, "tracking-caps text-txt-dim")}>
             {t('battle.mon.moves')}{foe && moves.length > 0 ? ` · ${moves.length} ${t('battle.mon.known')}` : ''}
           </span>
           {moves.length === 0 ? (

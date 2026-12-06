@@ -1,7 +1,7 @@
 "use client"
 
 import { cn } from "@boffmedia/ui/cn"
-import { Input } from "@boffmedia/ui"
+import { CAPTION, Input } from "@boffmedia/ui"
 
 export interface HpGaugeProps {
   current: number
@@ -19,9 +19,10 @@ export function HpGauge({ current, max, label, resetLabel, onChange, onReset }: 
   return (
     <div className="grid gap-1.5">
       <div className="flex items-baseline gap-2">
-        <span className="flex-none font-mono text-10/none font-semibold uppercase tracking-caps-wide text-txt-dim">{label}</span>
+        <span className={cn("flex-none text-txt-dim", CAPTION)}>{label}</span>
         {onChange ? (
           <Input
+            size="sm"
             className="w-[3.625rem] text-right font-mono text-12"
             type="number"
             min={1}
@@ -41,14 +42,14 @@ export function HpGauge({ current, max, label, resetLabel, onChange, onReset }: 
           <button
             type="button"
             onClick={onReset}
-            className="ml-auto border-0 bg-transparent font-mono text-10/none font-semibold uppercase tracking-caps text-txt-dim hover:text-accent-bright"
+            className={cn("ml-auto inline-flex h-6 cursor-pointer items-center border-0 bg-transparent px-1 text-txt-dim hover:text-accent-bright focus-ring", CAPTION)}
           >
             {resetLabel}
           </button>
         )}
       </div>
       <div className="h-[0.5625rem] overflow-hidden border border-solid border-line-2 bg-base">
-        <div className="h-full transition-[width,background] duration-[260ms]" style={{ width: pct + "%", background: tone }} />
+        <div className="h-full transition-[width,background] duration-med" style={{ width: pct + "%", background: tone }} />
       </div>
     </div>
   )

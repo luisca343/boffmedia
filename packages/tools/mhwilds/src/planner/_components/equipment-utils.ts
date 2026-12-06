@@ -186,15 +186,15 @@ export const getRarityFilterStyle = (rarity: number): string => {
 export const getRarityStyle = (rarity: number): string => {
   switch (true) {
     case rarity === 3:
-      return "border-warning-border text-warning-hover";
+      return "border-warn text-warn-fg";
     case rarity === 4:
-      return "border-warning-border text-warning";
+      return "border-warn text-warn";
     case rarity === 5:
       return "border-cyan-500 text-cyan-400";
     case rarity === 6:
-      return "border-signal text-signal";
+      return "border-info text-info";
     case rarity === 7:
-      return "border-signal text-signal";
+      return "border-info text-info";
     case rarity >= 8:
       return "border-orange-500 text-orange-400";
     default:

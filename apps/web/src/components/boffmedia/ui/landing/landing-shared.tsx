@@ -3,6 +3,7 @@
 import * as React from "react"
 import { useTranslations } from "next-intl"
 import { cn } from "@/lib/utils"
+import { CAPTION, CAPTION_11 } from "@boffmedia/ui"
 
 /* Class fragments below are constants so Tailwind scans them literally. */
 
@@ -11,7 +12,7 @@ export const PRI_GLOW = "shadow-[0_6px_26px_rgba(255,92,10,0.32)] hover:shadow-[
 
 /* pointer glare — --gx/--gy set by useSignalFX on [data-glare] */
 export const GLARE =
-  "before:pointer-events-none before:absolute before:inset-0 before:z-[1] before:opacity-0 before:transition-opacity before:duration-[220ms] before:content-[''] before:[background:radial-gradient(240px_circle_at_var(--gx,50%)_var(--gy,50%),rgba(255,255,255,0.07),transparent_65%)] hover:before:opacity-100 [[data-theme=light]_&]:before:[background:radial-gradient(240px_circle_at_var(--gx,50%)_var(--gy,50%),rgba(255,92,10,0.07),transparent_65%)]"
+  "before:pointer-events-none before:absolute before:inset-0 before:z-local-1 before:opacity-0 before:transition-opacity before:duration-med before:content-[''] before:[background:radial-gradient(240px_circle_at_var(--gx,50%)_var(--gy,50%),rgba(255,255,255,0.07),transparent_65%)] hover:before:opacity-100 [[data-theme=light]_&]:before:[background:radial-gradient(240px_circle_at_var(--gx,50%)_var(--gy,50%),rgba(255,92,10,0.07),transparent_65%)]"
 
 /* HUD identity frame for the route's hero panels: zone-tinted border on .near.
    No corner brackets — in the handoff these panels are `.sn-glare`, whose
@@ -33,7 +34,7 @@ export function HudSweep() {
   return (
     <i
       aria-hidden="true"
-      className="pointer-events-none absolute left-0 right-0 top-0 z-[6] h-[2px] origin-left scale-x-0 transition-transform duration-[600ms] ease-[cubic-bezier(0.16,1,0.3,1)] [background:linear-gradient(90deg,transparent,rgba(var(--zr),var(--zg),var(--zb),0.9),transparent)] group-[.near]:scale-x-100"
+      className="pointer-events-none absolute left-0 right-0 top-0 z-local-6 h-[2px] origin-left scale-x-0 transition-transform duration-slow ease-emph [background:linear-gradient(90deg,transparent,rgba(var(--zr),var(--zg),var(--zb),0.9),transparent)] group-[.near]:scale-x-100"
     />
   )
 }
@@ -48,7 +49,7 @@ export const BEAMS =
   "absolute rounded-full blur-[8px] will-change-transform animate-[lv4-spin_70s_linear_infinite] [.no-motion_&]:animate-none motion-reduce:animate-none [[data-theme=light]_&]:opacity-50 [background:conic-gradient(from_210deg_at_50%_50%,transparent,rgba(255,122,51,0.15),transparent_30%,transparent_60%,rgba(255,178,36,0.11),transparent_80%)]"
 
 export const CTA_ROW = "mt-[1.375rem] flex flex-wrap items-center gap-3.5"
-export const CTA_MONO = "font-mono text-11 font-semibold uppercase leading-none tracking-caps text-txt-dim"
+export const CTA_MONO = cn(CAPTION_11, "text-txt-dim")
 
 /* SVG-noise grain — data-URI kept as inline style (quotes/spaces break arbitrary values) */
 const GRAIN_STYLE: React.CSSProperties = {
@@ -102,7 +103,7 @@ export function TvCountdown({ to, compact }: { to: number; compact?: boolean }) 
           >
             {String(p.n).padStart(2, "0")}
           </span>
-          <span className="mt-[0.3125rem] block font-mono text-10 font-medium uppercase leading-none tracking-caps-wide text-txt-dim">{p.l}</span>
+          <span className={cn(CAPTION, "mt-[0.3125rem] block font-medium text-txt-dim")}>{p.l}</span>
         </span>
       ))}
     </div>

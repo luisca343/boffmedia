@@ -13,7 +13,7 @@ export function ProfileNote({ icon = "eye", children, className }: ProfileNotePr
     <div
       className={cn(
         "mb-[1.375rem] flex items-center gap-3 border border-solid border-accent-line border-l-4 border-l-accent bg-accent-soft px-[1.125rem] py-3",
-        "cut-slant-r cut-edge-slant-r [--cut:12px] [--cut-line:var(--accent-line)]",
+        "cut-corner cut-corner-edge corner-12 [--cut-line:var(--accent-line)]",
         "font-mono text-12/[1.4] font-medium uppercase tracking-display text-txt",
         className,
       )}

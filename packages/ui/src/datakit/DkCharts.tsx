@@ -3,6 +3,7 @@
 import * as React from "react"
 import { useNsT } from "../i18n"
 import { cn } from "../cn"
+import { CAPTION } from "../primitives"
 
 function useElementWidth<T extends HTMLElement>() {
   const ref = React.useRef<T>(null)
@@ -37,11 +38,11 @@ export interface DkTrendProps {
   baseline?: number
   height?: number
   className?: string
-  ariaLabel?: string
+  "aria-label"?: string
 }
 
 /** Responsive progression chart: one or more lines + optional dashed baseline. */
-export function DkTrend({ lines, baseline, height = 170, className, ariaLabel }: DkTrendProps) {
+export function DkTrend({ lines, baseline, height = 170, className, "aria-label": ariaLabel }: DkTrendProps) {
   const t = useNsT("common.dkExtras")
   const label = ariaLabel ?? t("trendAria")
   const [ref, width] = useElementWidth<HTMLDivElement>()
@@ -82,7 +83,7 @@ export function DkTrend({ lines, baseline, height = 170, className, ariaLabel }:
               x2={width - padX}
               y1={yAt(baseline)}
               y2={yAt(baseline)}
-              className="stroke-txt-dim opacity-60"
+              className="stroke-line-dim opacity-60"
               strokeDasharray="3 4"
               strokeWidth={1}
             />
@@ -124,11 +125,11 @@ export function DkHeat({ rows, cols, max, value, className }: DkHeatProps) {
       >
         <span />
         {cols.map((c) => (
-          <span key={c} className="text-center font-mono text-8 leading-none text-txt-dim">{c}</span>
+          <span key={c} className="text-center font-mono text-10 leading-none text-txt-dim">{c}</span>
         ))}
         {rows.map((r, ri) => (
           <React.Fragment key={r}>
-            <span className="pr-[0.375rem] font-mono text-9 font-semibold uppercase leading-none tracking-display text-txt-dim">{r}</span>
+            <span className={cn("pr-[0.375rem] text-txt-dim", CAPTION)}>{r}</span>
             {cols.map((c, ci) => {
               const v = value(ri, ci)
               const intensity = max > 0 ? v / max : 0

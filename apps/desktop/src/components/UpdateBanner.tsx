@@ -25,7 +25,7 @@ export function UpdateBanner() {
   return (
     <div className="px-8 pt-4">
       <Banner
-        tone={phase === "failed" ? "error" : "info"}
+        tone={phase === "failed" ? "bad" : "info"}
         icon={phase === "failed" ? "alert" : "download"}
         title={
           phase === "failed"

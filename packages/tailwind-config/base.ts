@@ -65,6 +65,8 @@ export const colors = {
   line: {
     DEFAULT: tok("var(--line)"),
     2: tok("var(--line-2)"),
+    // Decoration dim (borders, bars, strokes). Text uses txt-dim.
+    dim: tok("var(--line-dim)"),
   },
 
   // ── Text ──────────────────────────────────────────────────────────────────
@@ -73,6 +75,7 @@ export const colors = {
     DEFAULT: tok("var(--text)"),
     muted: tok("var(--muted)"),
     dim: tok("var(--dim)"),
+    soft: tok("var(--text-soft)"),
   },
 
   // ── Brand accent (orange) ─────────────────────────────────────────────────
@@ -83,32 +86,67 @@ export const colors = {
     soft: tok("var(--accent-soft)"),
     line: tok("var(--accent-line)"),
     ink: tok("var(--naranja-ink)"),
+    tint: tok("var(--accent-tint)"),
+    fg: tok("var(--accent-fg)"),
   },
 
   // ── Status ────────────────────────────────────────────────────────────────
   ok: {
     DEFAULT: tok("var(--ok)"),
     soft: tok("var(--ok-soft)"),
+    tint: tok("var(--ok-tint)"),
+    fg: tok("var(--ok-fg)"),
   },
   warn: {
     DEFAULT: tok("var(--warn)"),
     soft: tok("var(--warn-soft)"),
+    tint: tok("var(--warn-tint)"),
+    fg: tok("var(--warn-fg)"),
   },
   bad: {
     DEFAULT: tok("var(--bad)"),
     soft: tok("var(--bad-soft)"),
+    tint: tok("var(--bad-tint)"),
+    fg: tok("var(--bad-fg)"),
+    text: tok("var(--bad-text)"),
   },
+  info: {
+    DEFAULT: tok("var(--info)"),
+    soft: tok("var(--info-soft)"),
+    tint: tok("var(--info-tint)"),
+    fg: tok("var(--info-fg)"),
+  },
+  neutral: {
+    tint: tok("var(--neutral-tint)"),
+    fg: tok("var(--neutral-fg)"),
+  },
+  // Legacy alias of info; phase 2 migrates users.
   signal: {
     DEFAULT: tok("var(--info)"),
     soft: tok("var(--info-soft)"),
   },
 }
 
+/** The cut ladder: which size classes exist per shape family (dd7).
+ *  chamfer-N sets --cut-tag (pairs with .cut-tag / .cut-frame-tag), corner-N sets
+ *  --cut-lg, slant-N and seal-N set --cut. chamfer-0 is square. */
+export const cutLadder = {
+  chamfer: ["0", "4", "8", "12", "16"],
+  corner: ["12", "16"],
+  slant: ["4", "8", "12", "16"],
+  seal: ["4", "8", "12"],
+} as const
+
+/** CRT scanline overlay utilities (`--scanlines` in base.css). Callers keep
+ *  `absolute inset-0 z-local-1` and must not add `opacity-*`: the layer opacity
+ *  is part of the recipe. `scanlines` is 0.4, `scanlines-soft` 0.35. */
+export const scanlineUtilities = ["scanlines", "scanlines-soft"] as const
+
 /** The shared geometry. SmartRotom's `sr-*` chrome uses these too — they are
  *  design-system-neutral, which is why they sit in base rather than a
  *  Boffmedia-only layer. Size via --cut/--cut-lg/--cut-tag; override
  *  per-instance with e.g. `[--cut:4px]`. */
-export const geometry = plugin(({ addComponents }) => {
+export const geometry = plugin(({ addComponents, addUtilities }) => {
   /** Every diagonal stroke is drawn DIAG times the axis stroke. Two things
    *  thin a non-axis-aligned line that the borders it continues never suffer:
    *  it cannot sit on the pixel grid, so a 1px line is spread across two
@@ -410,6 +448,31 @@ export const geometry = plugin(({ addComponents }) => {
       "&::after": slant("r"),
     },
   })
+
+  // Size classes of the cut ladder. Shape class says WHAT (.cut-tag), size
+  // class says HOW BIG (.chamfer-8). Custom properties inherit, so every
+  // primitive sets its own size class instead of relying on an ancestor's.
+  const sizes: Record<string, Record<string, string>> = {}
+  for (const n of cutLadder.chamfer) sizes[`.chamfer-${n}`] = { "--cut-tag": n === "0" ? "0px" : `var(--cut-${n})` }
+  for (const n of cutLadder.corner) sizes[`.corner-${n}`] = { "--cut-lg": `var(--cut-${n})` }
+  for (const n of cutLadder.slant) sizes[`.slant-${n}`] = { "--cut": `var(--cut-${n})` }
+  for (const n of cutLadder.seal) sizes[`.seal-${n}`] = { "--cut": `var(--cut-${n})` }
+  addUtilities(sizes)
+
+  addUtilities({
+    ".scanlines": {
+      backgroundImage: "var(--scanlines)",
+      mixBlendMode: "multiply",
+      opacity: "0.4",
+      pointerEvents: "none",
+    },
+    ".scanlines-soft": {
+      backgroundImage: "var(--scanlines)",
+      mixBlendMode: "multiply",
+      opacity: "0.35",
+      pointerEvents: "none",
+    },
+  })
 })
 
 /** Content globs for the shared primitives. A host that renders @boffmedia/ui
@@ -423,7 +486,9 @@ export const uiContent = ["../../packages/ui/src/**/*.{ts,tsx}"]
 export const toolsContent = ["../../packages/tools/*/src/**/*.{ts,tsx}"]
 
 // ─────────────────────────────────────────────────────────────────────────────
-// SCALES — the named values the v3 kit is allowed to use.
+// SCALES — the named values the v3 kit is allowed to use: type steps, tracking,
+// elevation, layers, the control scale, motion (duration/easing), the disabled
+// opacity and the fade animation. The cut ladder is exported next to the shapes.
 //
 // Before these existed the kit carried 43 arbitrary font sizes, 24 letter
 // spacings, 38 one-off shadows and overlay z-indexes from 60 to 9999, most of
@@ -497,6 +562,19 @@ export const boxShadow = {
  *  menu opened inside a dialog rendered behind it; and toasts were at 900, under
  *  the modal's scrim. */
 export const zIndex = {
+  /* Paint order INSIDE an isolated box (art / veil / content / pin / fx), never
+   * across the page. Pair with `relative isolate` on the box. */
+  "local-0": "0",
+  "local-1": "1",
+  "local-2": "2",
+  "local-3": "3",
+  "local-4": "4",
+  "local-5": "5",
+  "local-6": "6",
+  /* In-flow sticky layers, under the tool bar: section bars, then a strip's
+   * recessed second row, then the bar itself. */
+  section: "20",
+  strip: "25",
   sticky: "30",
   nav: "60",
   dropdown: "70",
@@ -565,5 +643,34 @@ export const focus = plugin(({ addComponents }) => {
   })
 })
 
+/** Motion, split from the --t-* shorthands (base.css) so a duration utility can
+ *  be backed by the same single source. `duration-fast ease-std`. */
+export const transitionDuration = {
+  fast: "var(--dur-fast)",
+  med: "var(--dur-med)",
+  slow: "var(--dur-slow)",
+} as const
+
+export const transitionTimingFunction = {
+  std: "var(--ease-std)",
+  emph: "var(--ease-emph)",
+} as const
+
+/** One named disabled value: `disabled:opacity-disabled`. */
+export const opacity = { disabled: "0.45" } as const
+
+/** `animate-fade`: bm-fade lives in base.css with its reduced-motion neutraliser. */
+export const animation = { fade: "bm-fade var(--dur-med) var(--ease-std)" } as const
+
 /** Everything above in one object, for a host's `theme.extend`. */
-export const scales = { fontSize, letterSpacing, boxShadow, zIndex, spacing }
+export const scales = {
+  fontSize,
+  letterSpacing,
+  boxShadow,
+  zIndex,
+  spacing,
+  transitionDuration,
+  transitionTimingFunction,
+  opacity,
+  animation,
+}

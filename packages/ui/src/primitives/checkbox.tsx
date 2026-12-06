@@ -30,7 +30,7 @@ export function Checkbox({ checked, defaultChecked, onChange, label, disabled, c
       onClick={toggle}
       className={cn(
         "group inline-flex items-center gap-[0.6875rem] p-0 border-0 bg-transparent text-left cursor-pointer",
-        "disabled:opacity-40 disabled:cursor-not-allowed",
+        "disabled:opacity-disabled disabled:cursor-not-allowed",
         "focus-ring",
         className,
       )}
@@ -38,8 +38,8 @@ export function Checkbox({ checked, defaultChecked, onChange, label, disabled, c
       <span
         aria-hidden="true"
         className={cn(
-          "flex-none grid place-items-center w-5 h-5 border border-solid transition-[background,border-color] duration-[140ms]",
-          "cut-tag cut-tag-edge [--cut-tag:6px]",
+          "flex-none grid place-items-center w-5 h-5 border border-solid transition-[background,border-color] duration-fast ease-std",
+          "cut-tag cut-tag-edge chamfer-4",
           val
             ? "bg-accent border-accent [--cut-line:var(--accent)]"
             : "bg-base border-line-2 [--cut-line:var(--line-2)] [.group:enabled:hover_&]:border-accent [.group:enabled:hover_&]:[--cut-line:var(--accent)]",
@@ -49,7 +49,7 @@ export function Checkbox({ checked, defaultChecked, onChange, label, disabled, c
           name="check"
           size={13}
           className={cn(
-            "text-accent-ink transition-[opacity,transform] duration-[140ms]",
+            "text-accent-ink transition-[opacity,transform] duration-fast ease-std",
             val ? "opacity-100" : "opacity-0 scale-50",
           )}
         />

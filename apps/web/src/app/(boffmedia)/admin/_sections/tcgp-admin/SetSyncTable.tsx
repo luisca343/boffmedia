@@ -1,7 +1,8 @@
 "use client"
 
 import { useTranslations } from "next-intl"
-import { Icon } from "@boffmedia/ui"
+import { Badge, CAPTION, DkTable, Icon, type Tone } from "@boffmedia/ui"
+import { JOB_STATUS, statusBadge } from "@/components/boffmedia/ui/events/status-map"
 import { cn } from "@/lib/utils"
 import { AvPill, AvProgressBar } from "../../_components/ui/av-kit"
 import type { TcgSyncSetState, TcgSyncSetStatus } from "@/services/api/boffmedia/ptcgpService"
@@ -16,11 +17,11 @@ export interface SetRunState {
   unavailable?: number
 }
 
-const STATE_TONE: Record<TcgSyncSetState, "green" | "amber" | "rose" | "default"> = {
-  ok: "green",
-  "images-partial": "amber",
-  "cards-partial": "amber",
-  missing: "rose",
+const STATE_TONE: Record<TcgSyncSetState, Tone> = {
+  ok: "ok",
+  "images-partial": "warn",
+  "cards-partial": "warn",
+  missing: "bad",
 }
 
 /**
@@ -50,118 +51,117 @@ export function SetSyncTable({
   }
 
   return (
-    <div className="overflow-x-auto">
-      <table className="w-full border-collapse text-13">
-        <thead>
-          <tr className="border-b border-solid border-line text-left font-mono text-10 uppercase tracking-caps text-txt-dim">
-            <th className="w-8 py-2 pr-2 font-semibold" />
-            <th className="py-2 pr-3 font-semibold">{t("colSet")}</th>
-            <th className="w-[10.5rem] py-2 pr-3 font-semibold">{t("colCards")}</th>
-            <th className="w-[10.5rem] py-2 pr-3 font-semibold">{t("colImages")}</th>
-            <th className="w-[8.25rem] py-2 font-semibold">{t("colState")}</th>
-          </tr>
-        </thead>
-        <tbody>
-          {sets.map((set) => {
-            const run = runState?.[set.id]
-            const isChecked = selected.has(set.id)
-            // Cards with artwork, out of cards stored - not files, because many
-            // cards only ever get one locale's asset.
-            const imagesTotal = set.cardsInDb
-            const imagesHave = set.imagesAny
+    <DkTable
+      aria-label={t("setsTitle")}
+      minWidth="40rem"
+      columns={[
+        { key: "pick", w: "2rem" },
+        { key: "set", label: t("colSet") },
+        { key: "cards", label: t("colCards"), w: "10.5rem" },
+        { key: "images", label: t("colImages"), w: "10.5rem" },
+        { key: "state", label: t("colState"), w: "8.25rem" },
+      ]}
+    >
+      <tbody>
+        {sets.map((set) => {
+          const run = runState?.[set.id]
+          const isChecked = selected.has(set.id)
+          // Cards with artwork, out of cards stored - not files, because many
+          // cards only ever get one locale's asset.
+          const imagesTotal = set.cardsInDb
+          const imagesHave = set.imagesAny
 
-            return (
-              <tr
-                key={set.id}
-                className={cn(
-                  "border-b border-dashed border-line last:border-b-0",
-                  run?.state === "running" && "bg-accent-soft",
-                  !isChecked && !run && "opacity-60",
+          return (
+            <tr
+              key={set.id}
+              className={cn(
+                run?.state === "running" && "bg-accent-soft",
+                !isChecked && !run && "opacity-disabled",
+              )}
+            >
+              <td>
+                <input
+                  type="checkbox"
+                  checked={isChecked}
+                  disabled={disabled}
+                  onChange={() => onToggle(set.id)}
+                  aria-label={set.name}
+                  className="focus-ring size-4 accent-[var(--accent)] disabled:opacity-disabled"
+                />
+              </td>
+
+              <td>
+                <div className="flex items-center gap-2">
+                  <span className={cn(CAPTION, "text-txt-dim")}>
+                    {set.id}
+                  </span>
+                  <span className="truncate text-txt">{set.name}</span>
+                </div>
+                {run?.message && (
+                  <p
+                    className={cn(
+                      "m-0 mt-0.5 truncate font-mono text-11",
+                      run.state === "error" ? "text-bad" : "text-txt-dim",
+                    )}
+                    title={run.message}
+                  >
+                    {run.message}
+                  </p>
                 )}
-              >
-                <td className="py-2 pr-2 align-middle">
-                  <input
-                    type="checkbox"
-                    checked={isChecked}
-                    disabled={disabled}
-                    onChange={() => onToggle(set.id)}
-                    aria-label={set.name}
-                    className="h-3.5 w-3.5 accent-[var(--accent)] disabled:opacity-40"
-                  />
-                </td>
+                {/* Nothing to download is a finished result; say so, or the
+                    row looks like it silently did nothing. */}
+                {!run?.message && run?.unavailable ? (
+                  <p className="m-0 mt-0.5 truncate font-mono text-11 text-txt-dim">
+                    {t("noArtworkUpstream", { count: run.unavailable })}
+                  </p>
+                ) : null}
+              </td>
 
-                <td className="py-2 pr-3 align-middle">
-                  <div className="flex items-center gap-2">
-                    <span className="font-mono text-10 font-bold uppercase tracking-caps text-txt-dim">
-                      {set.id}
-                    </span>
-                    <span className="truncate text-txt">{set.name}</span>
-                  </div>
-                  {run?.message && (
-                    <p
-                      className={cn(
-                        "m-0 mt-0.5 truncate font-mono text-11",
-                        run.state === "error" ? "text-bad" : "text-txt-dim",
-                      )}
-                      title={run.message}
-                    >
-                      {run.message}
-                    </p>
-                  )}
-                  {/* Nothing to download is a finished result; say so, or the
-                      row looks like it silently did nothing. */}
-                  {!run?.message && run?.unavailable ? (
-                    <p className="m-0 mt-0.5 truncate font-mono text-11 text-txt-dim">
-                      {t("noArtworkUpstream", { count: run.unavailable })}
-                    </p>
-                  ) : null}
-                </td>
+              <td>
+                <AvProgressBar
+                  value={set.cardsInDb}
+                  max={Math.max(set.cardsRemote, set.cardsInDb, 1)}
+                  tone={set.cardsRemote > 0 && set.cardsInDb >= set.cardsRemote ? "ok" : "warn"}
+                  label={`${set.cardsInDb}/${set.cardsRemote || "?"}`}
+                />
+              </td>
 
-                <td className="py-2 pr-3 align-middle">
-                  <AvProgressBar
-                    value={set.cardsInDb}
-                    max={Math.max(set.cardsRemote, set.cardsInDb, 1)}
-                    tone={set.cardsRemote > 0 && set.cardsInDb >= set.cardsRemote ? "green" : "amber"}
-                    label={`${set.cardsInDb}/${set.cardsRemote || "?"}`}
-                  />
-                </td>
+              <td>
+                <AvProgressBar
+                  value={imagesHave}
+                  max={Math.max(imagesTotal, 1)}
+                  tone={set.imagesMissing === 0 && imagesTotal > 0 ? "ok" : "warn"}
+                  label={`${imagesHave}/${imagesTotal}`}
+                />
+              </td>
 
-                <td className="py-2 pr-3 align-middle">
-                  <AvProgressBar
-                    value={imagesHave}
-                    max={Math.max(imagesTotal, 1)}
-                    tone={set.imagesMissing === 0 && imagesTotal > 0 ? "green" : "amber"}
-                    label={`${imagesHave}/${imagesTotal}`}
-                  />
-                </td>
-
-                <td className="py-2 align-middle">
-                  {run ? <RunPill run={run} /> : <AvPill tone={STATE_TONE[set.state]}>{t(`state.${set.state}`)}</AvPill>}
-                </td>
-              </tr>
-            )
-          })}
-        </tbody>
-      </table>
-    </div>
+              <td>
+                {run ? <RunPill run={run} /> : <AvPill tone={STATE_TONE[set.state]}>{t(`state.${set.state}`)}</AvPill>}
+              </td>
+            </tr>
+          )
+        })}
+      </tbody>
+    </DkTable>
   )
 }
 
 function RunPill({ run }: { run: SetRunState }) {
   const t = useTranslations("admin.tcgp")
+  const badge = statusBadge(JOB_STATUS[run.state])
 
   if (run.state === "running") {
     const label =
       run.total && run.total > 0 ? `${run.done ?? 0}/${run.total}` : t("run.running")
     return (
-      <AvPill tone="accent">
+      <Badge {...badge}>
         <Icon name="refresh" size={11} className="animate-spin motion-reduce:animate-none" />
         {label}
-      </AvPill>
+      </Badge>
     )
   }
-  if (run.state === "done") return <AvPill tone="green">{t("run.done")}</AvPill>
-  if (run.state === "skipped") return <AvPill tone="muted">{t("run.skipped")}</AvPill>
-  if (run.state === "error") return <AvPill tone="rose">{t("run.failed")}</AvPill>
-  return <AvPill tone="default">{t("run.pending")}</AvPill>
+  if (run.state === "done") return <Badge {...badge}>{t("run.done")}</Badge>
+  if (run.state === "skipped") return <Badge {...badge}>{t("run.skipped")}</Badge>
+  if (run.state === "error") return <Badge {...badge}>{t("run.failed")}</Badge>
+  return <Badge {...badge}>{t("run.pending")}</Badge>
 }

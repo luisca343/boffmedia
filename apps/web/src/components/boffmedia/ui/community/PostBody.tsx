@@ -2,7 +2,7 @@
 
 import * as React from "react"
 import { cn } from "@/lib/utils"
-import { Icon } from "@boffmedia/ui"
+import { CAPTION_11, Icon } from "@boffmedia/ui"
 import { CM_NOTE_ICON, CM_NOTE_TONE, type PostBlock } from "./community-util"
 
 // Renders an array of content blocks to «Señal» prose: italic display headings,
@@ -30,11 +30,11 @@ export function PostBody({ blocks, className }: { blocks?: PostBlock[]; classNam
           return (
             <blockquote
               key={i}
-              className="border-l-4 border-solid border-accent bg-accent-soft px-[1.375rem] py-[1.125rem] font-body text-20/[1.5] font-medium italic text-txt cut-slant-r cut-edge-slant-r [--cut-line:var(--accent)] [--cut:12px]"
+              className="border-l-4 border-solid border-accent bg-accent-soft px-[1.375rem] py-[1.125rem] font-body text-20/[1.5] font-medium italic text-txt cut-corner cut-corner-edge corner-12 [--cut-line:var(--accent)]"
             >
               {b.quote}
               {b.cite && (
-                <cite className="mt-3 block font-mono text-11/none font-semibold uppercase not-italic tracking-caps text-accent">
+                <cite className={cn("mt-3 block not-italic text-accent", CAPTION_11)}>
                   {b.cite}
                 </cite>
               )}
@@ -65,7 +65,7 @@ export function PostBody({ blocks, className }: { blocks?: PostBlock[]; classNam
           return (
             <pre
               key={i}
-              className="overflow-x-auto border border-solid border-line-2 border-l-4 border-l-accent bg-base-deep px-5 py-[1.125rem] cut-bl cut-edge-bl [--cut-e:12px] [--cut-line:var(--line-2)]"
+              className="overflow-x-auto border border-solid border-line-2 border-l-4 border-l-accent bg-base-deep px-5 py-[1.125rem] cut-bl cut-edge-bl corner-12 [--cut-line:var(--line-2)]"
             >
               <code className="whitespace-pre font-mono text-13/[1.7] font-medium tracking-text text-txt">{b.code}</code>
             </pre>
@@ -76,7 +76,7 @@ export function PostBody({ blocks, className }: { blocks?: PostBlock[]; classNam
             <div
               key={i}
               style={{ "--tone": tone } as React.CSSProperties}
-              className="flex items-start gap-[0.875rem] border border-solid border-line-2 border-l-4 border-l-[color:var(--tone)] bg-[color-mix(in_srgb,var(--tone)_9%,var(--panel))] px-[1.125rem] py-4 cut-slant-r [--cut:12px] cut-edge-slant-r [--cut:12px] [--cut-line:var(--line-2)]"
+              className="flex items-start gap-[0.875rem] border border-solid border-line-2 border-l-4 border-l-[color:var(--tone)] bg-[color-mix(in_srgb,var(--tone)_9%,var(--panel))] px-[1.125rem] py-4 cut-corner cut-corner-edge corner-12 [--cut-line:var(--line-2)]"
             >
               <Icon name={CM_NOTE_ICON[b.tone || "info"] || "info"} size={18} className="mt-px flex-none text-[color:var(--tone)]" />
               <div>

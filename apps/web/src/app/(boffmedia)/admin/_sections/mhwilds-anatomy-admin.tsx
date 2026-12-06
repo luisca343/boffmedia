@@ -2,7 +2,8 @@
 
 import * as React from "react"
 import { useTranslations } from "next-intl"
-import { Button, Icon, Input, Spinner } from "@boffmedia/ui"
+import { Button, CAPTION, CAPTION_11, Icon, Input, Spinner } from "@boffmedia/ui"
+import { cn } from "@/lib/utils"
 import {
   ANATOMY_SLOT_ANCHORS,
   anatomyCalloutTarget,
@@ -170,7 +171,7 @@ function ManualCanvas({
         <div className="absolute inset-0 grid place-items-center p-8 text-center">
           <div>
             <Icon name="book" size={30} className="mx-auto mb-3 text-txt-dim" />
-            <p className="font-mono text-11 uppercase tracking-caps text-txt-muted">
+            <p className={cn(CAPTION_11, "text-txt-muted")}>
               {t("manualMissing")}
             </p>
             <p className="mt-2 text-12 leading-[1.5] text-txt-dim">
@@ -182,7 +183,7 @@ function ManualCanvas({
       <div className="pointer-events-none absolute inset-2 border border-[#8d7957]/35" />
       <svg
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 z-[1] h-full w-full overflow-visible"
+        className="pointer-events-none absolute inset-0 z-local-1 h-full w-full overflow-visible"
         viewBox="0 0 100 100"
         preserveAspectRatio="none"
       >
@@ -218,7 +219,7 @@ function ManualCanvas({
             aria-pressed={active}
             onClick={() => onSelect(slot.key)}
             onPointerDown={(event) => onStartDrag(event, slot.key)}
-            className={`absolute z-10 grid h-9 w-9 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border-2 font-mono text-10 font-bold transition-transform ${active || dragging ? "scale-125 border-accent bg-accent text-base-deep shadow-[0_0_0_3px_rgba(8,12,16,0.75),0_0_18px_var(--accent)]" : "border-accent bg-panel/95 text-accent shadow-[0_0_0_2px_rgba(8,12,16,0.7)] hover:scale-110"}`}
+            className={`focus-ring absolute z-local-2 grid h-9 w-9 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border-2 font-mono text-10 font-bold transition-transform ${active || dragging ? "scale-125 border-accent bg-accent text-base-deep shadow-[0_0_0_3px_rgba(8,12,16,0.75),0_0_18px_var(--accent)]" : "border-accent bg-panel/95 text-accent shadow-[0_0_0_2px_rgba(8,12,16,0.7)] hover:scale-110"}`}
             style={{ left: `${point.x}%`, top: `${point.y}%` }}
           >
             {String(index + 1).padStart(2, "0")}
@@ -374,12 +375,12 @@ export function MhwildsAnatomyAdmin() {
 
   return (
     <div>
-      <AvSectionHead title={t("title")} desc={t("description")} />
-      {error && <AvAlert tone="error" title={t("errorTitle")} className="mb-4">{error}</AvAlert>}
-      {notice && <AvAlert tone="success" title={t("savedTitle")} className="mb-4">{notice}</AvAlert>}
+      <AvSectionHead title={t("title")} description={t("description")} />
+      {error && <AvAlert tone="bad" title={t("errorTitle")} className="mb-4">{error}</AvAlert>}
+      {notice && <AvAlert tone="ok" title={t("savedTitle")} className="mb-4">{notice}</AvAlert>}
 
       {loading ? (
-        <div className="flex items-center gap-2 py-16 text-sm text-txt-muted"><Spinner size={18} className="text-accent" />{t("loading")}</div>
+        <div className="flex items-center gap-2 py-16 text-14 text-txt-muted"><Spinner size={18} className="text-accent" />{t("loading")}</div>
       ) : (
         <div className="grid gap-4 xl:grid-cols-[minmax(14rem,18rem)_minmax(26rem,39rem)_minmax(16rem,1fr)]">
           <AvPanel
@@ -402,7 +403,7 @@ export function MhwildsAnatomyAdmin() {
                     key={monster.key}
                     type="button"
                     onClick={() => selectMonster(monster)}
-                    className={`group relative mb-2 flex min-h-[4.75rem] w-full items-center gap-3 overflow-hidden border border-solid p-2 text-left transition-[border-color,background,transform] last:mb-0 ${active ? "border-accent bg-accent-soft shadow-[inset_3px_0_0_var(--accent)]" : "border-line bg-panel hover:-translate-y-px hover:border-accent-line hover:bg-panel-2"}`}
+                    className={`focus-inset group relative mb-2 flex min-h-[4.75rem] w-full items-center gap-3 overflow-hidden border border-solid p-2 text-left transition-[border-color,background,transform] last:mb-0 ${active ? "border-accent bg-accent-soft shadow-[inset_3px_0_0_var(--accent)]" : "border-line bg-panel hover:-translate-y-px hover:border-accent-line hover:bg-panel-2"}`}
                   >
                     <span className={`relative grid h-[3.75rem] w-[3.75rem] shrink-0 place-items-center overflow-hidden border border-solid bg-base-2 ${active ? "border-accent" : "border-line-2"}`}>
                       {icon ? (
@@ -410,7 +411,7 @@ export function MhwildsAnatomyAdmin() {
                           src={mhwildsBestiaryAsset(icon, monster.version)}
                           alt=""
                           aria-hidden="true"
-                          className="h-full w-full object-contain transition-transform duration-200 group-hover:scale-110"
+                          className="h-full w-full object-contain transition-transform duration-med group-hover:scale-110"
                         />
                       ) : (
                         <Icon name="skull" size={20} className="text-txt-dim" />
@@ -422,12 +423,12 @@ export function MhwildsAnatomyAdmin() {
                         <span className="block min-w-0 truncate text-13 font-semibold text-txt">{monster.name}</span>
                         {hasCorrection && <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-ok" title={t("corrected")} />}
                       </span>
-                      <span className="mt-0.5 block font-mono text-9 uppercase tracking-display text-txt-dim">{monster.id} · {monster.variant.id}</span>
-                      <span className={`mt-1 block font-mono text-9 uppercase tracking-display ${hasManual ? "text-ok" : "text-warn"}`}>
+                      <span className={cn(CAPTION, "mt-0.5 block text-txt-dim")}>{monster.id} · {monster.variant.id}</span>
+                      <span className={cn(CAPTION, "mt-1 block", hasManual ? "text-ok" : "text-warn")}>
                         {hasManual ? t("manualReady") : t("manualPending")}
                       </span>
                     </span>
-                    <Icon name="arrow" size={14} className="shrink-0 text-txt-dim transition-transform duration-200 group-hover:translate-x-0.5 group-hover:text-accent" />
+                    <Icon name="arrow" size={14} className="shrink-0 text-txt-dim transition-transform duration-med group-hover:translate-x-0.5 group-hover:text-accent" />
                   </button>
                 )
               })}
@@ -437,12 +438,12 @@ export function MhwildsAnatomyAdmin() {
           <AvPanel
             title={selected ? selected.name : t("chooseMonster")}
             icon="crosshair"
-            aside={selected && <AvPill tone={selectedOverride ? "green" : "default"}>{selectedOverride ? t("corrected") : t("generated")}</AvPill>}
+            aside={selected && <AvPill tone={selectedOverride ? "ok" : "neutral"}>{selectedOverride ? t("corrected") : t("generated")}</AvPill>}
           >
             {selected ? (
               <>
                 <div className="mb-3 flex justify-end">
-                  <span className="font-mono text-10 uppercase tracking-display text-txt-dim">{t("dragHint")}</span>
+                  <span className={cn(CAPTION, "text-txt-dim")}>{t("dragHint")}</span>
                 </div>
                 <ManualCanvas
                   monster={selected}
@@ -456,7 +457,7 @@ export function MhwildsAnatomyAdmin() {
                 />
                 {!selected.variant.assets?.anatomy?.png && <p className="mt-3 font-mono text-10 leading-[1.5] text-warn">{t("noAnatomyForMonster")}</p>}
               </>
-            ) : <p className="py-12 text-sm text-txt-muted">{t("chooseMonster")}</p>}
+            ) : <p className="py-12 text-14 text-txt-muted">{t("chooseMonster")}</p>}
           </AvPanel>
 
           <AvPanel title={t("markers")} icon="list">
@@ -472,9 +473,9 @@ export function MhwildsAnatomyAdmin() {
                     const point = points[slot.key]
                     const active = activeSlot === slot.key
                     return (
-                      <button key={slot.key} type="button" onClick={() => setActiveSlot(slot.key)} className={`flex items-center gap-2 border border-solid p-2 text-left ${active ? "border-accent bg-accent-soft" : "border-line bg-base-2 hover:border-accent-line"}`}>
-                        <span className={`grid h-6 w-6 shrink-0 place-items-center rounded-full border font-mono text-9 ${active ? "border-accent bg-accent text-base-deep" : "border-accent text-accent"}`}>{String(index + 1).padStart(2, "0")}</span>
-                        <span className="min-w-0 flex-1"><span className="block truncate text-12 font-semibold">{name}</span><span className="font-mono text-9 text-txt-dim">{slot.key}</span></span>
+                      <button key={slot.key} type="button" onClick={() => setActiveSlot(slot.key)} className={`focus-inset flex items-center gap-2 border border-solid p-2 text-left ${active ? "border-accent bg-accent-soft" : "border-line bg-base-2 hover:border-accent-line"}`}>
+                        <span className={`grid h-6 w-6 shrink-0 place-items-center rounded-full border font-mono text-10 ${active ? "border-accent bg-accent text-base-deep" : "border-accent text-accent"}`}>{String(index + 1).padStart(2, "0")}</span>
+                        <span className="min-w-0 flex-1"><span className="block truncate text-12 font-semibold">{name}</span><span className="font-mono text-10 text-txt-dim">{slot.key}</span></span>
                         <span className="font-mono text-10 tabular-nums text-txt-muted">{point ? `${point.x.toFixed(1)}, ${point.y.toFixed(1)}` : "—"}</span>
                       </button>
                     )
@@ -482,10 +483,10 @@ export function MhwildsAnatomyAdmin() {
                 </div>
                 {activeSlot && points[activeSlot] && (
                   <div className="mt-3 border-t border-solid border-line pt-3">
-                    <p className="mb-2 font-mono text-10 font-semibold uppercase tracking-caps text-txt-dim">{t("selectedMarker")}</p>
+                    <p className={cn(CAPTION, "mb-2 text-txt-dim")}>{t("selectedMarker")}</p>
                     <div className="grid grid-cols-2 gap-2">
-                      <label className="font-mono text-10 uppercase text-txt-dim">X<Input type="number" min={0} max={100} step={0.1} value={points[activeSlot].x} onChange={(event) => updateSelectedCoordinate("x", event.target.value)} /></label>
-                      <label className="font-mono text-10 uppercase text-txt-dim">Y<Input type="number" min={0} max={100} step={0.1} value={points[activeSlot].y} onChange={(event) => updateSelectedCoordinate("y", event.target.value)} /></label>
+                      <label className={cn(CAPTION, "text-txt-dim")}>X<Input type="number" min={0} max={100} step={0.1} value={points[activeSlot].x} onChange={(event) => updateSelectedCoordinate("x", event.target.value)} /></label>
+                      <label className={cn(CAPTION, "text-txt-dim")}>Y<Input type="number" min={0} max={100} step={0.1} value={points[activeSlot].y} onChange={(event) => updateSelectedCoordinate("y", event.target.value)} /></label>
                     </div>
                   </div>
                 )}
@@ -494,7 +495,7 @@ export function MhwildsAnatomyAdmin() {
                   <Button size="sm" variant="ghost" icon="refresh" onClick={reset} loading={saving} disabled={saving || !selectedOverride}>{t("restore")}</Button>
                 </div>
               </>
-            ) : <p className="text-sm text-txt-muted">{t("chooseMonster")}</p>}
+            ) : <p className="text-14 text-txt-muted">{t("chooseMonster")}</p>}
           </AvPanel>
         </div>
       )}

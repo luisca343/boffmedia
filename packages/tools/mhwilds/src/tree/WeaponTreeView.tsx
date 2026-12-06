@@ -2,14 +2,15 @@
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { useToolT } from "../i18n"
-import { Button, Chip, Empty, Icon, Select, Spinner, ToolFilterRow } from "@boffmedia/ui"
+import { Button, Chip, Empty, Icon, IconButton, LoadingState, Select, ToolFilterRow, CAPTION } from "@boffmedia/ui"
+import { cn } from "@boffmedia/ui/cn"
 import { useWeaponTreeData } from "./useWeaponTreeData"
 import {
   MhApp, MhBar, MhBody, MhWrap, MhModes, MhSearch,
   MhTypeChip, MhNodeCard, MhDrawer, MhRarity, MhStat3, MhElement, MhAttributeIcon, MhMaterial, MhLabel, MhLoadError,
   MhMeter,
 } from "../ui/mh-kit"
-import { MH_ELEMENT_KEYS, MH_WEAPON_AILMENT_KEYS, WEAPON_TYPES, weaponAttack, firstSpecial, elementColor, normalizeAttributeKey } from "../ui/mh-helpers"
+import { MH_HUE_SCOPE, MH_ELEMENT_KEYS, MH_WEAPON_AILMENT_KEYS, WEAPON_TYPES, weaponAttack, firstSpecial, elementColor, normalizeAttributeKey } from "../ui/mh-helpers"
 import { mhwildsWeaponAsset } from "../bestiary/assets"
 import { useWishlist, weaponWishlistEntry } from "../planner/_utils/wishlist"
 import { WishlistLink } from "../planner/_components/WishlistLink"
@@ -251,10 +252,7 @@ export function WeaponTreeView() {
     return (
       <MhApp className="h-[var(--tool-vh,100dvh)] min-h-[44rem]">
         <div className="flex-1 grid place-items-center">
-          <div className="flex flex-col items-center gap-3">
-            <Spinner />
-            <span className="font-mono text-12 uppercase tracking-caps-wide text-[var(--mh-bright)]">{t("app.loading")}…</span>
-          </div>
+          <LoadingState size="panel" title={t("states.loading")} />
         </div>
       </MhApp>
     )
@@ -263,9 +261,7 @@ export function WeaponTreeView() {
     return (
       <MhApp className="h-[var(--tool-vh,100dvh)] min-h-[44rem]">
         <div className="flex-1 grid place-items-center">
-          <MhLoadError title={t("tree.loadError")} detail={error}>
-            <Button size="sm" variant="pri" icon="refresh" onClick={() => refreshData()}>{t("build_planner.retry")}</Button>
-          </MhLoadError>
+          <MhLoadError title={t("tree.loadError")} detail={error} onRetry={() => refreshData()} />
         </div>
       </MhApp>
     )
@@ -294,7 +290,7 @@ export function WeaponTreeView() {
       <div className="px-[clamp(1rem,2.4vw,2.25rem)] py-2 border-b border-line bg-base-2">
         <ToolFilterRow label={t("tree.filters")} className="flex-nowrap gap-1.5 overflow-x-auto overscroll-x-contain snap-x pb-1 -mb-1 bm-scroll [&>*]:flex-none [&>*]:snap-start">
           {availableTypes.map((k) => (
-            <MhTypeChip key={k} weaponType={k} label={t(`weapons.${k}`)} count={treeByKind[k].length} on={type === k} onClick={() => setType(k)} />
+            <MhTypeChip key={k} weaponType={k} label={t(`weapons.${k}`)} count={treeByKind[k].length} selected={type === k} onClick={() => setType(k)} />
           ))}
           {soonTypes.slice(0, 3).map((k) => (
             <MhTypeChip key={k} weaponType={k} label={t(`weapons.${k}`)} count={t("tree.soon")} disabled />
@@ -305,9 +301,9 @@ export function WeaponTreeView() {
       {/* filter strip */}
       <div className="flex gap-2.5 items-center flex-wrap px-[clamp(1rem,2.4vw,2.25rem)] py-2.5 border-b border-line">
         <div className="flex min-w-[min(13.75rem,100%)] max-w-[21.25rem] flex-1"><MhSearch value={q} onChange={setQ} placeholder={t("tree.searchWeapon")} shortcut /></div>
-        <Select ariaLabel={t("rarity")} value={fRar} onChange={setFRar} options={rarOptions} className="min-w-[8.125rem]" />
-        <Select ariaLabel={t("element")} value={fEl} onChange={setFEl} options={elOptions} className="min-w-[8.75rem]" />
-        <Chip on={pathMode} onClick={() => setPathMode((v) => !v)}>
+        <span className={MH_HUE_SCOPE}><Select label={t("rarity")} labelPosition="inside" value={fRar} onChange={setFRar} options={rarOptions} /></span>
+        <span className={MH_HUE_SCOPE}><Select label={t("element")} labelPosition="inside" value={fEl} onChange={setFEl} options={elOptions} /></span>
+        <Chip selected={pathMode} onClick={() => setPathMode((v) => !v)}>
           <Icon name="trending" size={13} className="inline align-[-2px] mr-1" />{t("tree.upgradePath")}
         </Chip>
         <span className="flex-1" />
@@ -377,17 +373,17 @@ export function WeaponTreeView() {
                 </div>
               </div>
 
-              <div data-canvas-ui="" className="absolute inset-x-0 top-0 z-[6] flex flex-col gap-2 px-3.5 pt-3.5 pointer-events-none sm:flex-row sm:items-start sm:justify-between">
+              <div data-canvas-ui="" className="absolute inset-x-0 top-0 z-local-6 flex flex-col gap-2 px-3.5 pt-3.5 pointer-events-none sm:flex-row sm:items-start sm:justify-between">
                 <div className="pointer-events-auto flex flex-wrap items-center gap-x-2 gap-y-1 font-mono text-11 leading-none text-txt-dim bg-panel border border-line py-[0.4375rem] px-2.5 select-none">
                   <Icon name="target" size={13} />
                   <span>{t("tree.dragHint")}</span>
                   <span className="text-txt-dim/70">· {t("tree.zoomHint")}</span>
                 </div>
-                <div className="pointer-events-auto flex items-center gap-[0.3125rem] self-end">
-                  <button type="button" onClick={() => zoom(1)} aria-label={t("tree.zoomIn")} className="w-[2.375rem] h-[2.375rem] grid place-items-center bg-panel border border-line text-txt-muted hover:text-txt hover:border-line-2"><Icon name="plus" size={16} /></button>
-                  <div className="w-[3.125rem] h-[2.375rem] grid place-items-center font-mono text-10 leading-none text-center text-txt-dim bg-panel border-y border-line">{Math.round(xf.scale * 100)}%</div>
-                  <button type="button" onClick={() => zoom(-1)} aria-label={t("tree.zoomOut")} className="w-[2.375rem] h-[2.375rem] grid place-items-center bg-panel border border-line text-txt-muted hover:text-txt hover:border-line-2"><Icon name="minus" size={16} /></button>
-                  <button type="button" onClick={fit} aria-label={t("tree.fit")} title={t("tree.fit")} className="w-[2.375rem] h-[2.375rem] grid place-items-center bg-panel border border-line text-txt-muted hover:text-txt hover:border-line-2"><Icon name="grid" size={15} /></button>
+                <div className={cn("pointer-events-auto flex items-center gap-[0.3125rem] self-end", MH_HUE_SCOPE)}>
+                  <IconButton name="plus" size="sm" voice="quiet" onClick={() => zoom(1)} aria-label={t("tree.zoomIn")} />
+                  <div className="w-[3.125rem] h-control-sm grid place-items-center font-mono text-10 leading-none text-center text-txt-dim bg-panel border-y border-line">{Math.round(xf.scale * 100)}%</div>
+                  <IconButton name="minus" size="sm" voice="quiet" onClick={() => zoom(-1)} aria-label={t("tree.zoomOut")} />
+                  <IconButton name="grid" size="sm" voice="quiet" onClick={fit} aria-label={t("tree.fit")} title={t("tree.fit")} />
                 </div>
               </div>
             </div>
@@ -419,7 +415,7 @@ function TreeOutline({ roots, ownedSet, matches, sel, onSel }: { roots: Node[]; 
   const t = useToolT("tools.mhwilds")
   const flat = flatten(roots)
   const visible = matches ? flat.filter((f) => matches(f.node)) : flat
-  if (!visible.length) return <Empty icon="search" title={t("tree.noResults")} lead={t("tree.noResultsLead")} />
+  if (!visible.length) return <Empty icon="search" title={t("tree.noResults")} description={t("tree.noResultsLead")} />
   return (
     <div className="flex flex-col gap-[3px]">
       {visible.map(({ node, depth, key }) => {
@@ -430,7 +426,7 @@ function TreeOutline({ roots, ownedSet, matches, sel, onSel }: { roots: Node[]; 
             type="button"
             onClick={() => onSel(key)}
             style={{ marginLeft: matches ? 0 : depth * 20 }}
-            className={`grid grid-cols-[1fr_auto] items-center gap-3 py-[0.5625rem] px-3 bg-panel border text-left transition-colors hover:bg-panel-2 ${sel === key ? "border-[var(--mh)]" : "border-line hover:border-line-2"}`}
+            className={`grid grid-cols-[1fr_auto] items-center gap-3 py-[0.5625rem] px-3 bg-panel border text-left transition-colors duration-fast hover:bg-panel-2 focus-edge ${sel === key ? "border-[var(--mh)]" : "border-line hover:border-line-2"}`}
           >
             <span className="flex items-center gap-2 min-w-0">
               {ownedSet[String(node.id)] && <Icon name="check" size={13} className="text-[var(--mh-bright)]" />}
@@ -479,13 +475,13 @@ function TreeDetail({ node, pathKey, nodesByKey, owned, onToggleOwned, onClose, 
       onClose={onClose}
       tools={
         <div className="flex gap-2 flex-wrap">
-          <Button size="sm" variant={owned ? "pri" : "default"} icon={owned ? "check" : "plus"} onClick={onToggleOwned}>
+          <Button voice="quiet" size="sm" variant={owned ? "pri" : "default"} icon={owned ? "check" : "plus"} onClick={onToggleOwned}>
             {owned ? t("tree.forgedState") : t("tree.markForged")}
           </Button>
-          <Button size="sm" variant={wishlisted ? "pri" : "default"} icon={wishlisted ? "check" : "plus"} onClick={() => toggle(wishlistEntry)}>
+          <Button voice="quiet" size="sm" variant={wishlisted ? "pri" : "default"} icon={wishlisted ? "check" : "plus"} onClick={() => toggle(wishlistEntry)}>
             {wishlisted ? t("build_planner.wishlist.added") : t("build_planner.wishlist.add")}
           </Button>
-          <Button size="sm" icon="sword" href="/mhwilds/builds/planner">{t("tree.plan")}</Button>
+          <Button voice="quiet" size="sm" icon="sword" href="/mhwilds/builds/planner">{t("tree.plan")}</Button>
         </div>
       }
     >
@@ -500,7 +496,7 @@ function TreeDetail({ node, pathKey, nodesByKey, owned, onToggleOwned, onClose, 
         <div className="min-w-0 self-center">
           <div className="font-display text-16 font-bold leading-tight">{node.name}</div>
           {node.description && <p className="mt-2 font-body text-12 leading-[1.4] text-txt-muted">{node.description}</p>}
-          {node.series?.name && <div className="mt-2 font-mono text-10 uppercase tracking-caps text-txt-dim">{node.series.name}</div>}
+          {node.series?.name && <div className={cn(CAPTION, "mt-2 text-txt-dim")}>{node.series.name}</div>}
         </div>
       </div>
       <MhStat3 items={[
@@ -513,7 +509,7 @@ function TreeDetail({ node, pathKey, nodesByKey, owned, onToggleOwned, onClose, 
       {parent && (
         <div className="mt-[1.125rem]">
           <MhLabel>{t("tree.improvesFrom")}</MhLabel>
-          <button type="button" onClick={() => onGoTo(parentKey!)} className="grid grid-cols-[1fr_auto] items-center gap-3 w-full py-[0.5625rem] px-3 bg-panel border border-line text-left hover:border-line-2">
+          <button type="button" onClick={() => onGoTo(parentKey!)} className="grid grid-cols-[1fr_auto] items-center gap-3 w-full py-[0.5625rem] px-3 bg-panel border border-line text-left hover:border-line-2 focus-edge">
             <span className="flex items-center gap-2 min-w-0"><Icon name="back" size={13} className="text-txt-dim" /><MhRarity rarity={parent.rarity} /><b className="font-body text-13 leading-tight truncate">{parent.name}</b></span>
             <span className="font-mono text-11 leading-none text-txt-muted">{weaponAttack(parent)}</span>
           </button>
@@ -536,7 +532,7 @@ function TreeDetail({ node, pathKey, nodesByKey, owned, onToggleOwned, onClose, 
             <MhLabel>{t("tree.improvesTo")}</MhLabel>
           <div className="flex flex-col gap-1">
             {node.children.map((c: Node) => (
-              <button key={occurrenceKey(c, pathKey)} type="button" onClick={() => onGoTo(occurrenceKey(c, pathKey))} className="grid grid-cols-[1fr_auto] items-center gap-3 w-full py-[0.5625rem] px-3 bg-panel border border-line text-left hover:border-line-2">
+              <button key={occurrenceKey(c, pathKey)} type="button" onClick={() => onGoTo(occurrenceKey(c, pathKey))} className="grid grid-cols-[1fr_auto] items-center gap-3 w-full py-[0.5625rem] px-3 bg-panel border border-line text-left hover:border-line-2 focus-edge">
                 <span className="flex items-center gap-2 min-w-0"><Icon name="chevronRight" size={13} className="text-[var(--mh-bright)]" /><MhRarity rarity={c.rarity} /><b className="font-body text-13 leading-tight truncate">{c.name}</b></span>
                 <span className="font-mono text-11 leading-none text-txt-muted">{weaponAttack(c)}</span>
               </button>

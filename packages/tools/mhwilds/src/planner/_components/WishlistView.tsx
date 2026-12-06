@@ -1,7 +1,8 @@
 "use client"
 
 import * as React from "react"
-import { Button, Empty, Icon, Select, Spinner } from "@boffmedia/ui"
+import { Button, Empty, Icon, LoadingState, Select, CAPTION } from "@boffmedia/ui"
+import { cn } from "@boffmedia/ui/cn"
 import { useToolT } from "../../i18n"
 import type { ArmorPiece, Charm, Decoration, Weapon, WishlistEntry } from "../../types"
 import {
@@ -77,7 +78,7 @@ function WishlistRouteChoice({
     <div className="mt-2.5 border border-[var(--mh-line)] bg-[var(--mh-soft)] p-2.5">
       <MhLabel className="mb-1.5">{t("build_planner.forge.choose_route", { name: weapon.name })}</MhLabel>
       <Select
-        ariaLabel={t("build_planner.forge.choose_route", { name: weapon.name })}
+        aria-label={t("build_planner.forge.choose_route", { name: weapon.name })}
         value={value || paths[0].key}
         onChange={onChange}
         options={paths.map((path, index) => ({ value: path.key, label: routeLabel(path, index) }))}
@@ -139,19 +140,19 @@ function WishlistTargetRow({
         {entry.rarity != null && <MhRarity rarity={entry.rarity} />}
         <span className="min-w-0 flex-1">
           <b className="block truncate font-body text-13 leading-tight">{entry.name}</b>
-          <span className="mt-0.5 block truncate font-mono text-10 uppercase leading-none tracking-display text-txt-dim">{kindLabel} / {detail}</span>
+          <span className={cn(CAPTION, "mt-0.5 block truncate text-txt-dim")}>{kindLabel} / {detail}</span>
         </span>
         <button
           type="button"
           onClick={onRemove}
           title={t("build_planner.wishlist.remove")}
           aria-label={t("build_planner.wishlist.remove")}
-          className="grid h-7 w-7 shrink-0 place-items-center border border-line-2 text-txt-dim transition-colors hover:border-bad hover:text-bad"
+          className="grid h-7 w-7 shrink-0 place-items-center border border-line-2 text-txt-dim transition-colors duration-fast hover:border-bad hover:text-bad focus-edge"
         >
           <Icon name="x" size={13} />
         </button>
       </div>
-      {!resolved && <div className="mt-2 font-mono text-10 uppercase tracking-display text-warn">{t("build_planner.wishlist.targetMissing")}</div>}
+      {!resolved && <div className={cn(CAPTION, "mt-2 text-warn")}>{t("build_planner.wishlist.targetMissing")}</div>}
       {weapon && paths && <WishlistRouteChoice weapon={weapon} paths={paths} value={selectedPath} onChange={onRoute} />}
     </div>
   )
@@ -259,7 +260,7 @@ export function WishlistView() {
   const error = weaponsError || armorError || charmsError || decorationsError
 
   if (loading) {
-    return <MhApp><div className="grid min-h-[16rem] place-items-center"><Spinner /></div></MhApp>
+    return <MhApp><LoadingState size="panel" title={t("states.loading")} /></MhApp>
   }
   if (error) {
     return <MhApp><div className="py-16"><MhLoadError title={t("build_planner.errors.loadWishlist")} detail={error} /></div></MhApp>
@@ -272,7 +273,7 @@ export function WishlistView() {
         sub={t("build_planner.wishlist.itemCount", { count: wishlist.entries.length })}
         actions={
           <div className="flex items-center gap-1">
-            <Button size="sm" variant="ghost" icon="back" href="/mhwilds/builds/planner" title={t("build_planner.wishlist.toPlanner")}>
+            <Button voice="quiet" size="sm" variant="ghost" icon="back" href="/mhwilds/builds/planner" title={t("build_planner.wishlist.toPlanner")}>
               <span className="max-md:sr-only">{t("build_planner.wishlist.toPlanner")}</span>
             </Button>
             <WishlistAddPanel weapons={weapons} armor={armor} charms={charms} decorations={decorations} />
@@ -284,7 +285,7 @@ export function WishlistView() {
       <MhBody>
         <MhWrap>
           {wishlist.entries.length === 0 ? (
-            <Empty size="panel" icon="list" title={t("build_planner.wishlist.empty")} lead={t("build_planner.wishlist.emptyLead")} />
+            <Empty size="panel" icon="list" title={t("build_planner.wishlist.empty")} description={t("build_planner.wishlist.emptyLead")} />
           ) : (
             <div className="grid items-start gap-4 xl:grid-cols-[minmax(19rem,0.82fr)_minmax(0,1.18fr)]">
               <MhPanel
@@ -357,7 +358,7 @@ export function WishlistView() {
                   </div>
                 ) : (
                   <div className="mt-3">
-                    <Empty size="panel" icon="hammer" title={t("build_planner.wishlist.noMaterials")} lead={t("build_planner.wishlist.noMaterialsLead")} />
+                    <Empty size="panel" icon="hammer" title={t("build_planner.wishlist.noMaterials")} description={t("build_planner.wishlist.noMaterialsLead")} />
                   </div>
                 )}
 

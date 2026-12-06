@@ -61,7 +61,7 @@ export function SignIn() {
             below will likely fail too — say so instead of implying otherwise). */}
         {restoreError && !signingIn && (
           <Banner
-            tone={restoreError.needsSignin ? "warn" : "error"}
+            tone={restoreError.needsSignin ? "warn" : "bad"}
             title={
               restoreError.needsSignin
                 ? t("sessionExpired")

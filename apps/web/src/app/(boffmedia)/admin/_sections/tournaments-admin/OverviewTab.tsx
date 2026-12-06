@@ -90,7 +90,7 @@ export function OverviewTab({
           value={`${fs.checkedIn}/${fs.active}`}
           icon="clock"
           foot={
-            <AvPill tone={tn.checkInOpen ? "green" : "muted"}>
+            <AvPill tone={tn.checkInOpen ? "ok" : "neutral"}>
               {tn.checkInOpen ? t("regOpen") : t("regClosed")}
             </AvPill>
           }
@@ -117,7 +117,7 @@ export function OverviewTab({
           icon="alert"
           flush
           aside={items.length > 0 && (
-            <AvPill tone={items.some((i) => i.tone === "error") ? "rose" : "amber"}>{items.length}</AvPill>
+            <AvPill tone={items.some((i) => i.tone === "error") ? "bad" : "warn"}>{items.length}</AvPill>
           )}
         >
           <AvAttention items={items} empty={ta("clear")} />
@@ -127,7 +127,7 @@ export function OverviewTab({
           {pre && (
             <AvSwitchRow
               label={t("registration")}
-              on={regOpen}
+              checked={regOpen}
               reading={regOpen ? t("regOpen") : t("regClosed")}
               action={
                 <Button size="sm" onClick={actions.toggleRegistration}>
@@ -138,7 +138,7 @@ export function OverviewTab({
           )}
           <AvSwitchRow
             label={t("checkIn")}
-            on={tn.checkInOpen}
+            checked={tn.checkInOpen}
             reading={tn.checkInOpen ? t("regOpen") : t("regClosed")}
             action={
               <Button size="sm" onClick={actions.toggleCheckIn}>
@@ -149,9 +149,9 @@ export function OverviewTab({
           {pre && (
             <AvSwitchRow
               label={t("fieldLabel")}
-              on={fieldOpen}
+              checked={fieldOpen}
               reading={fieldOpen ? t("fieldOpen") : t("fieldClosed")}
-              hint={t("windows.fieldHint")}
+              description={t("windows.fieldHint")}
               action={
                 // Resolving twice would re-drop anyone re-admitted in between.
                 <Button size="sm" disabled={!fieldOpen} onClick={actions.resolveField}>

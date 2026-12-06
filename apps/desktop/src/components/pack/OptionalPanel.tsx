@@ -364,7 +364,7 @@ export function OptionalPanel({
         <Empty size="panel"
           icon="layers"
           title={t("optionalEditor.emptyTitle")}
-          lead={t("optionalEditor.emptyDesc")}
+          description={t("optionalEditor.emptyDesc")}
         />
       ) : (
         <OptionalChooser

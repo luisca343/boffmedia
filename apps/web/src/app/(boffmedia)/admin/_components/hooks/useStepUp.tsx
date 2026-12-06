@@ -79,7 +79,7 @@ export function useStepUp() {
       size="sm"
     >
       <form onSubmit={submit} className="flex flex-col gap-4">
-        <p className="text-sm text-txt-muted">{t("stepUpLead")}</p>
+        <p className="text-14 text-txt-muted">{t("stepUpLead")}</p>
         <Field label={t("codeLabel")} error={error ?? undefined}>
           <Input
             value={code}

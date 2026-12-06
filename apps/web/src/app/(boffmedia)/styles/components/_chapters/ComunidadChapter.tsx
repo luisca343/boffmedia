@@ -36,6 +36,9 @@ export function ComunidadChapter() {
             <code>image-slot</code>), <code>grid</code> (rejilla), <code>row</code> (lista horizontal) y <code>mini</code> (barra lateral). El rail de acento y el glifo se tiñen con el hue de la categoría.
           </>
         }
+        states={[
+          { state: "interactive", children: <PostCard post={CM_POSTS[2]} variant="grid" onOpen={noop} /> },
+        ]}
       >
         <Sample
           title="Destacada"
@@ -73,6 +76,9 @@ export function ComunidadChapter() {
             La firma compartida por Blog y Foro. <code>&lt;CmAvatar&gt;</code> es la inicial recortada teñida por el tono del autor; <code>&lt;Byline&gt;</code> la combina con nombre enlazado y meta; <code>&lt;CmTags&gt;</code> renderiza las etiquetas <code>#hashtag</code>.
           </>
         }
+        states={[
+          { state: "interactive", children: <Byline author={CM_AUTHORS[1]} when={CM_POSTS[0].publishedAt} onOpen={noop} /> },
+        ]}
       >
         <Sample title="Avatares por tono" code="<CmAvatar author>">
           {CM_AUTHORS.slice(0, 5).map((a) => (
@@ -99,6 +105,7 @@ export function ComunidadChapter() {
             <code>&lt;PostBody&gt;</code> renderiza un array de bloques a prosa Señal: encabezados en italic, párrafos, listas con marca diamante, cita con barra de acento, bloque de código en mono y nota destacada en cuatro tonos.
           </>
         }
+        states={{ none: "solo-lectura" }}
       >
         <Sample title="Bloques" code="<PostBody blocks>" col>
           <PostBody
@@ -122,8 +129,12 @@ export function ComunidadChapter() {
             La entrada a cada tablón en el Foro. <code>&lt;CategoryTile&gt;</code> lleva icono teñido por hue, descripción, contadores de hilos/posts y la última actividad con byline. Deriva sus cifras del store en vivo.
           </>
         }
+        statesSize="lg"
+        states={[
+          { state: "interactive", children: <CategoryTile cat={CM_FORUM_CATEGORIES[1]} onOpen={noop} /> },
+        ]}
       >
-        <Sample title="Tarjetas" code="<CategoryTile cat go>" col>
+        <Sample title="Tarjetas" code="<CategoryTile cat onOpen>" col>
           <div className="grid w-full gap-3">
             {CM_FORUM_CATEGORIES.slice(1, 3).map((c) => (
               <CategoryTile key={c.id} cat={c} onOpen={noop} />
@@ -141,6 +152,10 @@ export function ComunidadChapter() {
             <code>&lt;ThreadRow&gt;</code> es la fila de hilo: sello del autor teñido por categoría, indicadores de fijado/cerrado/resuelto, meta en mono y contadores de respuestas y vistas. <code>compact</code> reduce la altura; <code>showCat</code> añade la categoría a la meta.
           </>
         }
+        statesSize="md"
+        states={[
+          { state: "interactive", children: <div className="w-full border border-solid border-line bg-panel"><ThreadRow thread={CM_FORUM_THREADS[1]} onOpen={noop} compact /></div> },
+        ]}
       >
         <Sample title="Filas" code="<ThreadRow thread showCat compact>" col>
           <div className="w-full border border-solid border-line bg-panel">
@@ -160,6 +175,10 @@ export function ComunidadChapter() {
             El riel <code>&lt;VoteRail&gt;</code> vota posts arriba/abajo con recuento vivo, <code>&lt;CmMemberRow&gt;</code> es la fila de miembro (avatar, estado, rol) y <code>&lt;OnlineList&gt;</code> / <code>&lt;ForumStats&gt;</code> son los widgets de la barra lateral del Foro.
           </>
         }
+        states={[
+          { state: "interactive", children: <VoteRail votes={37} vote={0} onVote={noop} /> },
+          { state: "selected", label: "Voto propio", children: <VoteRail votes={37} vote={1} onVote={noop} /> },
+        ]}
       >
         <Sample title="Riel de voto" code="<VoteRail votes vote onVote>">
           <VoteRail votes={37} vote={voteA} onVote={setVoteA} />

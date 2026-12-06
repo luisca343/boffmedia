@@ -43,7 +43,7 @@ export function MewTopBar({ codex }: { codex: MewCodexModel }) {
           label={t("chrome.cursorToggleTitle")}
           onClick={() => setCursorEnabled(!cursorEnabled)}
           aria-pressed={cursorEnabled}
-          active={cursorEnabled}
+          selected={cursorEnabled}
         />
         {MEW_SOUND_ENABLED && (
           <MewIconButton
@@ -51,7 +51,7 @@ export function MewTopBar({ codex }: { codex: MewCodexModel }) {
             label={t("chrome.soundToggleTitle")}
             onClick={() => setSoundEnabled(!soundEnabled)}
             aria-pressed={soundEnabled}
-            active={soundEnabled}
+            selected={soundEnabled}
           />
         )}
         <ToolBarDivider className="mx-1" />
@@ -60,13 +60,13 @@ export function MewTopBar({ codex }: { codex: MewCodexModel }) {
         <MewScreenLink
           screen="builder"
           title={t("chrome.catBuilderTitle")}
-          className="inline-flex h-[2.125rem] flex-none items-center gap-1.5 whitespace-nowrap border border-solid border-[color:var(--mwp-nline)] px-2.5 text-13 font-medium leading-none text-[color:var(--mwp-cream)] transition-colors hover:border-[color:var(--mwp-pink)] hover:text-[color:var(--mwp-pink)] focus-ring max-sm:w-[2.125rem] max-sm:px-0 [border-radius:var(--wob-sm)]"
+          className="inline-flex h-control-sm flex-none items-center gap-1.5 whitespace-nowrap border border-solid border-[color:var(--mwp-nline)] px-2.5 text-13 font-medium leading-none text-[color:var(--mwp-cream)] transition-colors hover:border-[color:var(--mwp-pink)] hover:text-[color:var(--mwp-pink)] focus-ring max-sm:w-control-sm max-sm:px-0 [border-radius:var(--wob-sm)]"
         >
           <Icon name="paw" size={14} aria-hidden />
           <span className="max-sm:sr-only">{t("chrome.catBuilder")}</span>
         </MewScreenLink>
         <ToolHeaderButton
-          tone="ghost"
+          variant="ghost"
           icon="sparkles"
           label={t("chrome.random")}
           title={t("chrome.randomTitle")}

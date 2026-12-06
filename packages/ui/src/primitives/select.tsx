@@ -1,6 +1,6 @@
 import * as React from "react"
 import { cn } from "../cn"
-import { INPUT_BASE, INPUT_SM } from "./input"
+import { INPUT_BASE, INPUT_SIZE, type InputSize } from "./input"
 import { Field } from "./field"
 
 // CSS-drawn caret (two 45°/135° gradients), matching .sn-select in components.css.
@@ -29,10 +29,12 @@ export interface SelectProps {
   options?: (SelectOption | string)[]
   onChange?: (value: string) => void
   disabled?: boolean
-  ariaLabel?: string
+  "aria-label"?: string
   id?: string
-  /** `sm` is the 32px control scale shared with Input and Button. */
-  size?: "sm" | "md"
+  /** The 32 / 40 / 48px control scale shared with Input and Button. */
+  size?: InputSize
+  /** `inside` puts the label in a cell at the left edge (see Field). */
+  labelPosition?: "top" | "inside"
   className?: string
 }
 
@@ -44,19 +46,22 @@ export function Select({
   options = [],
   onChange,
   disabled,
-  ariaLabel,
+  "aria-label": explicitName,
   id,
-  size,
+  size = "md",
+  labelPosition,
   className,
 }: SelectProps) {
+  const insideLabel = labelPosition === "inside" && Boolean(label)
   const sel = (
     <select
-      className={cn(INPUT_BASE, size === "sm" ? cn(INPUT_SM, "pr-8") : "pr-9", className)}
+      className={cn(INPUT_BASE, INPUT_SIZE[size], size === "sm" ? "pr-8" : "pr-9", !insideLabel && className)}
       style={CARET_STYLE}
       value={value}
       disabled={disabled}
       id={id}
-      aria-label={ariaLabel || (typeof label === "string" ? label : undefined)}
+      // An inside label is a real <label htmlFor> (Field), which already names the select.
+      aria-label={explicitName || (!insideLabel && typeof label === "string" ? label : undefined)}
       aria-invalid={error ? true : undefined}
       onChange={(e) => onChange?.(e.target.value)}
     >
@@ -73,7 +78,11 @@ export function Select({
   )
   if (!label && !hint && !error) return sel
   return (
-    <Field label={label} hint={hint} error={error}>
+    <Field label={label} hint={hint} error={error} labelPosition={labelPosition}
+      size={size}
+      // Inside, the visible field is the whole frame: a width class sizes it, not the native select.
+      className={insideLabel ? className : undefined}
+    >
       {sel}
     </Field>
   )

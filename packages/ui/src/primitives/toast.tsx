@@ -4,13 +4,13 @@ import * as React from "react"
 import { cn } from "../cn"
 import { useT } from "../i18n"
 import { Icon, type IconName } from "./icon"
-
-export type ToastTone = "ok" | "bad" | "warn" | "info"
+import { LeadBar } from "./marks"
+import { TONE_STYLE, toneIcon, type Tone } from "./tone"
 
 export interface ToastOptions {
   title?: React.ReactNode
   msg?: React.ReactNode
-  tone?: ToastTone
+  tone?: Tone
   duration?: number
   icon?: IconName
   action?: { label: React.ReactNode; onClick?: () => void }
@@ -20,15 +20,6 @@ interface ToastItem extends ToastOptions {
   id: number
 }
 
-const TONE_VAR: Record<ToastTone, string> = {
-  ok: "var(--ok)",
-  bad: "var(--bad)",
-  warn: "var(--warn)",
-  info: "var(--info)",
-}
-
-const TONE_ICON: Record<ToastTone, IconName> = { ok: "check", bad: "alert", warn: "alert", info: "info" }
-
 // Imperative entry point — dispatch from anywhere; mount <ToastStack/> once
 // (done in `(boffmedia)/layout.tsx`).
 export function toast(opts: ToastOptions | string) {
@@ -37,7 +28,7 @@ export function toast(opts: ToastOptions | string) {
 }
 
 type ToneOptions = Omit<ToastOptions, "msg" | "tone">
-const withTone = (tone: ToastTone) => (msg: React.ReactNode, opts?: ToneOptions) =>
+const withTone = (tone: Tone) => (msg: React.ReactNode, opts?: ToneOptions) =>
   toast({ ...opts, msg, tone })
 
 toast.success = withTone("ok")
@@ -76,19 +67,19 @@ export function ToastStack() {
           <div
             key={t.id}
             role="status"
-            style={{ ["--tc" as string]: TONE_VAR[tone] }}
             className={cn(
-              "pointer-events-auto flex items-start gap-[0.6875rem] py-[0.8125rem] px-[0.875rem] bg-panel border border-solid border-line-2 border-l-[3px] border-l-[var(--tc)]",
-              "cut-tag cut-tag-edge [--cut-tag:9px] [--cut-line:var(--line-2)]",
+              "pointer-events-auto relative flex items-start gap-3 py-3 pr-[0.875rem] pl-[1.125rem] shadow-raise",
+              "cut-frame cut-frame-tag chamfer-8 [--cut-line:var(--line-2)] [--cut-fill:var(--panel-2)]",
               "animate-[bm-toast-in_0.22s_cubic-bezier(0.2,0.8,0.2,1)] motion-reduce:animate-none",
             )}
           >
-            <span className="flex-none mt-px text-[var(--tc)]">
-              <Icon name={t.icon || TONE_ICON[tone]} size={16} />
+            <LeadBar tone={tone} />
+            <span className={cn("flex-none grid place-items-center mt-px", TONE_STYLE[tone].fg)}>
+              <Icon name={t.icon || toneIcon[tone]} size={16} />
             </span>
-            <div className="flex-1 flex flex-col gap-[3px] min-w-0">
-              {t.title && <b className="font-display text-13 font-bold leading-[1.2] tracking-text text-txt">{t.title}</b>}
-              {t.msg && <span className="font-body text-13 leading-[1.45] text-txt-muted">{t.msg}</span>}
+            <div className="flex-1 flex flex-col gap-[2px] min-w-0">
+              {t.title && <b className="font-body text-15 font-semibold leading-[1.3] text-txt">{t.title}</b>}
+              {t.msg && <span className="font-body text-14 leading-[1.45] text-txt-soft">{t.msg}</span>}
             </div>
             {t.action && (
               <button
@@ -97,7 +88,7 @@ export function ToastStack() {
                   t.action?.onClick?.()
                   remove(t.id)
                 }}
-                className="flex-none self-start mt-px p-0 border-0 bg-transparent font-mono text-11 font-bold leading-none uppercase tracking-caps text-accent cursor-pointer hover:text-accent-bright"
+                className="flex-none self-start min-h-6 px-1 border-0 bg-transparent font-mono text-11 font-bold leading-none uppercase tracking-caps text-accent cursor-pointer hover:text-accent-bright focus-ring"
               >
                 {t.action.label}
               </button>
@@ -106,9 +97,9 @@ export function ToastStack() {
               type="button"
               aria-label={tr("dismiss")}
               onClick={() => remove(t.id)}
-              className="flex-none grid place-items-center w-[1.375rem] h-[1.375rem] -mt-[3px] -mr-1 p-0 border-0 bg-transparent text-txt-dim cursor-pointer hover:text-txt transition-colors"
+              className="flex-none size-6 grid place-items-center p-0 border-0 bg-transparent text-txt-muted cursor-pointer hover:text-txt transition-colors focus-ring"
             >
-              <Icon name="x" size={13} />
+              <Icon name="x" size={14} />
             </button>
           </div>
         )

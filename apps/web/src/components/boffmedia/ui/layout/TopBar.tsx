@@ -16,7 +16,7 @@ export function TopBar() {
 
   return (
     <div className="relative z-nav flex h-10 items-center gap-3 border-b-2 border-accent bg-base-deep px-5 font-mono text-11 font-medium leading-none tracking-display text-[#8b93a1] min-[640px]:gap-5 min-[640px]:px-10">
-      <span className="shrink-0 animate-[bm-pulse_2.4s_ease-in-out_infinite] motion-reduce:animate-none bg-[var(--naranja)] px-2.5 py-[0.3125rem] font-bold tracking-caps-wide text-accent-ink cut cut-edge-slant [--cut-line:var(--accent)] [--cut:6px]">
+      <span className="shrink-0 animate-[bm-pulse_2.4s_ease-in-out_infinite] motion-reduce:animate-none bg-[var(--naranja)] px-2.5 py-[0.3125rem] font-bold tracking-caps-wide text-accent-ink cut cut-edge-slant [--cut-line:var(--accent)] slant-8">
         {t("live")}
       </span>
       <Ticker items={tickerItems} />

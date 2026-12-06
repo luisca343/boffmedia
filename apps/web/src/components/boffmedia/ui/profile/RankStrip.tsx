@@ -19,7 +19,7 @@ export function RankStrip({ rank, stats, className }: RankStripProps) {
       )}
     >
       <RankInsignia {...rank} />
-      <div className="grid gap-3 [grid-template-columns:repeat(auto-fit,minmax(9.25rem,1fr))]">
+      <div className="grid gap-3 [grid-template-columns:repeat(auto-fit,minmax(10rem,1fr))]">
         {stats.map((s) => (
           <StatTile key={s.label} {...s} />
         ))}

@@ -136,14 +136,14 @@ export function LangSwitcher() {
         onClick={() => setOpen((value) => !value)}
         onKeyDown={onTriggerKeyDown}
         className={cn(
-          "flex items-center gap-[0.4375rem] border-y-[3px] border-transparent px-1.5 font-mono text-12 font-bold leading-none tracking-display transition-colors duration-[140ms]",
+          "flex items-center gap-[0.4375rem] border-y-[3px] border-transparent px-1.5 font-mono text-12 font-bold leading-none tracking-display transition-colors duration-fast focus-ring",
           open ? "border-b-accent text-txt" : "text-txt-muted hover:text-txt",
           isPending && "cursor-wait",
         )}
       >
         <LocaleFlag region={selectedLocale.region} />
         {selectedLocale.label}
-        <Icon name="chevronDown" size={11} className={cn("transition-transform duration-[140ms]", open && "rotate-180 text-accent")} />
+        <Icon name="chevronDown" size={11} className={cn("transition-transform duration-fast", open && "rotate-180 text-accent")} />
       </button>
 
       {open && (
@@ -151,7 +151,7 @@ export function LangSwitcher() {
           id={menuId}
           role="menu"
           aria-label={tNav("language")}
-          className="cut-tag cut-tag-edge [--cut-line:var(--line-2)] [--cut-tag:10px] absolute right-0 top-full z-dropdown min-w-[8rem] border border-solid border-line-2 border-t-accent bg-panel p-1.5 shadow-raise animate-[bm-nd-pop_0.14s_ease-out] motion-reduce:animate-none"
+          className="cut-tag cut-tag-edge [--cut-line:var(--line-2)] chamfer-8 absolute right-0 top-full z-dropdown min-w-[8rem] border border-solid border-line-2 border-t-accent bg-panel p-1.5 shadow-raise animate-[bm-nd-pop_0.14s_ease-out] motion-reduce:animate-none"
         >
           {LOCALES.map((l, index) => (
             <button
@@ -164,7 +164,7 @@ export function LangSwitcher() {
               onClick={() => change(l.code)}
               onKeyDown={(event) => onOptionKeyDown(event, index)}
               className={cn(
-                "flex w-full items-center justify-between gap-4 px-2.5 py-2 font-body text-14 font-medium leading-[1.2] text-txt-muted transition-colors duration-[140ms] hover:bg-accent-soft hover:text-txt focus-visible:bg-accent-soft focus-visible:text-txt focus-visible:outline-none",
+                "flex w-full items-center justify-between gap-4 px-2.5 py-2 font-body text-14 font-medium leading-[1.2] text-txt-muted transition-colors duration-fast hover:bg-accent-soft hover:text-txt focus-inset focus-visible:bg-accent-soft focus-visible:text-txt",
                 locale === l.code ? "text-accent" : "text-txt-muted",
                 isPending && "cursor-wait",
               )}

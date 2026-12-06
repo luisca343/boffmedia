@@ -2,6 +2,7 @@
 
 import { useTranslations } from "next-intl"
 import { Icon } from "@boffmedia/ui"
+import type { Tone } from "@boffmedia/ui"
 import { AdminCrud } from "../_components/ui/av-crud"
 import { AvSectionHead, AvPill } from "../_components/ui/av-kit"
 import { useGetAchievements } from "@/hooks/events/useGetAchievements"
@@ -14,10 +15,10 @@ function useAchievementsList() {
   return { data: achievements as Achievement[] | undefined, error, isLoading, refetch }
 }
 
-const RARITY_TONE: Record<string, "amber" | "default" | "accent"> = {
-  bronze: "amber",
-  silver: "default",
-  gold: "amber",
+const RARITY_TONE: Record<string, Tone> = {
+  bronze: "warn",
+  silver: "neutral",
+  gold: "warn",
   platinum: "accent",
   diamond: "accent",
 }
@@ -26,7 +27,7 @@ export function AchievementsAdmin() {
   const t = useTranslations("admin.achievements")
   return (
     <div>
-      <AvSectionHead title={t("title")} desc={t("desc")} />
+      <AvSectionHead title={t("title")} description={t("desc")} />
       <AdminCrud<Achievement>
         useList={useAchievementsList}
         FormComponent={AchievementForm}
@@ -44,25 +45,25 @@ export function AchievementsAdmin() {
         columns={[
           { key: "name", label: t("colAchievement"), render: (a) => (
             <div className="flex items-center gap-3">
-              <div className="cut-seal cut-seal-edge [--cut-line:var(--accent-line)] [--cut:7px] w-9 h-9 bg-accent-soft border border-solid border-accent-line flex items-center justify-center shrink-0">
+              <div className="cut-seal seal-8 cut-seal-edge [--cut-line:var(--accent-line)] w-9 h-9 bg-accent-soft border border-solid border-accent-line flex items-center justify-center shrink-0">
                 <Icon name="trophy" size={16} className="text-accent" />
               </div>
               <div className="min-w-0">
                 <span className="font-medium">{a.name}</span>
-                <p className="text-xs text-txt-dim font-mono">{a.eventName ?? t("eventFallback", { id: a.eventId })}</p>
+                <p className="text-12/4 text-txt-dim font-mono">{a.eventName ?? t("eventFallback", { id: a.eventId })}</p>
               </div>
             </div>
           )},
           { key: "points", label: t("colPoints"), render: (a) => (
-            <span className="text-sm font-mono text-txt-muted">{a.points}</span>
+            <span className="text-14/5 font-mono text-txt-muted">{a.points}</span>
           )},
           { key: "rarity", label: t("colRarity"), render: (a) => (
-            <AvPill tone={RARITY_TONE[a.rarity ?? ""] ?? "default"}>
+            <AvPill tone={RARITY_TONE[a.rarity ?? ""] ?? "neutral"}>
               {a.rarity ?? "—"}
             </AvPill>
           )},
           { key: "category", label: t("colCategory"), render: (a) => (
-            <span className="text-sm text-txt-muted capitalize">{a.category ?? "—"}</span>
+            <span className="text-14/5 text-txt-muted capitalize">{a.category ?? "—"}</span>
           )},
         ]}
       />

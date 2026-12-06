@@ -7,7 +7,7 @@ import { useForm } from "react-hook-form"
 import { z } from "zod"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { signIn } from "next-auth/react"
-import { Button, Field, PasswordField, toast } from "@boffmedia/ui"
+import { Banner, Button, Field, PasswordField, toast } from "@boffmedia/ui"
 import { AuthService } from "@/services/api/boffmedia/authService"
 import { AuthShell } from "./AuthShell"
 import { PasswordRequirements } from "./PasswordRequirements"
@@ -87,9 +87,7 @@ export function ResetScreen() {
   if (!token) {
     return (
       <AuthShell title={t("reset.title")}>
-        <p className="font-body text-14/[1.55] not-italic normal-case text-danger">
-          {t("reset.missingToken")}
-        </p>
+        <Banner tone="bad">{t("reset.missingToken")}</Banner>
       </AuthShell>
     )
   }
@@ -108,9 +106,7 @@ export function ResetScreen() {
       ) : (
         <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-[0.9375rem]" noValidate>
           {throttle.isThrottled && (
-            <div className="rounded bg-warning-soft px-3 py-2 text-14 text-warning">
-              {throttle.message}
-            </div>
+            <Banner tone="warn">{throttle.message}</Banner>
           )}
           <Field label={t("reset.password")} error={errors.password?.message}>
             <PasswordField

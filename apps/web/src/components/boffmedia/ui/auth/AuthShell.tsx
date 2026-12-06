@@ -3,7 +3,8 @@
 import * as React from "react"
 import Link from "next/link"
 import { useTranslations } from "next-intl"
-import { Icon } from "@boffmedia/ui"
+import { CAPTION_11, Icon } from "@boffmedia/ui"
+import { cn } from "@/lib/utils"
 import { ASSET, staticAsset } from "@/lib/assets"
 
 const GRID_BG: React.CSSProperties = {
@@ -38,11 +39,11 @@ export function AuthShell({
       data-ds="boffmedia"
       data-footer-flush
       style={{ minHeight: "calc(100dvh - var(--nav-h))" }}
-      className="relative flex flex-col items-center justify-center overflow-hidden px-5 py-14"
+      className="relative isolate flex flex-col items-center justify-center overflow-hidden px-5 py-14"
     >
-      <div aria-hidden className="pointer-events-none absolute inset-0 z-0 opacity-50" style={GRID_BG} />
+      <div aria-hidden className="pointer-events-none absolute inset-0 z-local-0 opacity-50" style={GRID_BG} />
 
-      <div className="relative z-[1] flex w-full max-w-[27.5rem] flex-col gap-[1.125rem] border border-line-2 border-t-[3px] border-t-accent bg-panel px-[2.125rem] pb-[1.875rem] pt-8 shadow-[0_40px_80px_-34px_rgba(0,0,0,0.75)] cut-tag cut-tag-edge [--cut-line:var(--line-2)] [--cut-tag:16px] max-[480px]:px-5 max-[480px]:pt-[1.625rem] max-[480px]:pb-6">
+      <div className="relative z-local-1 flex w-full max-w-[27.5rem] flex-col gap-[1.125rem] border border-line-2 border-t-[3px] border-t-accent bg-panel px-[2.125rem] pb-[1.875rem] pt-8 shadow-[0_40px_80px_-34px_rgba(0,0,0,0.75)] cut-corner cut-corner-edge [--cut-line:var(--line-2)] corner-16 max-[480px]:px-5 max-[480px]:pt-[1.625rem] max-[480px]:pb-6">
         <Link
           href="/"
           className="flex items-center gap-2.5 font-display text-20/none font-extrabold italic uppercase text-txt no-underline"
@@ -63,7 +64,7 @@ export function AuthShell({
 
       <Link
         href="/entrar"
-        className="relative z-[1] mt-[1.375rem] inline-flex items-center gap-[0.4375rem] font-mono text-11/none font-semibold uppercase tracking-caps text-txt-dim no-underline transition-colors hover:text-txt"
+        className={cn(CAPTION_11, "relative z-local-1 mt-[1.375rem] inline-flex min-h-6 items-center gap-[0.4375rem] text-txt-dim no-underline transition-colors hover:text-txt focus-ring")}
       >
         <Icon name="back" size={14} /> {t("recover.backToLogin")}
       </Link>

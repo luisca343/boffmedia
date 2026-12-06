@@ -2,9 +2,12 @@
 
 import { useState } from "react"
 import { useTranslations } from "next-intl"
-import { Field, Input, Select, Button, Modal, SearchInput, Empty, Spinner, Icon, toast, Table, type SortState } from "@boffmedia/ui"
-import { AvSectionHead, AvPill, AvViewLink, formatAdminDate } from "../../_components/ui/av-kit"
+import { Badge, CAPTION, CAPTION_11, Field, Input, Select, Button, Modal, SearchInput, Empty, LoadingState, Icon, toast, Table, type SortState } from "@boffmedia/ui"
+import { AvSectionHead, AvViewLink, formatAdminDate } from "../../_components/ui/av-kit"
 import { TnFormatBadge } from "@/components/boffmedia/ui/tournaments"
+import { statusBadge } from "@/components/boffmedia/ui/events/status-map"
+import { TN_STATUS_TONE, tnPhaseOfLife } from "@/components/boffmedia/ui/tournaments/tn-status"
+import { cn } from "@/lib/utils"
 import { useTournaments } from "@/hooks/tournaments/useTournaments"
 import {
   TournamentsService,
@@ -12,18 +15,9 @@ import {
   type TnKind,
   type TnTeamsheetVisibility,
   type TnPhaseInput,
-  type TnStatus,
 } from "@/services/api/boffmedia/tournamentsService"
 import { FORMATS, KINDS } from "./constants"
 import { PhasesEditor } from "./PhasesEditor"
-
-const STATUS_TONE: Record<TnStatus, "default" | "green" | "accent" | "muted" | "rose"> = {
-  draft: "default",
-  registration: "green",
-  live: "accent",
-  completed: "muted",
-  cancelled: "rose",
-}
 
 export function ListAndCreate({ onSelect }: { onSelect: (slug: string) => void }) {
   const t = useTranslations("tournaments")
@@ -135,10 +129,9 @@ export function ListAndCreate({ onSelect }: { onSelect: (slug: string) => void }
   if (isLoading) {
     return (
       <div className="grid gap-5">
-        <AvSectionHead title={t("title")} desc={t("subtitle")} />
-        <div className="flex flex-col items-center justify-center gap-3 py-16 bg-panel border border-solid border-line">
-          <Spinner size={28} className="text-accent" />
-          <p className="text-sm text-txt-muted">{tAdminCrud("loading", { plural: t("plural") })}</p>
+        <AvSectionHead title={t("title")} description={t("subtitle")} />
+        <div className="bg-panel border border-solid border-line">
+          <LoadingState size="panel" title={tAdminCrud("loading", { plural: t("plural") })} />
         </div>
       </div>
     )
@@ -147,13 +140,13 @@ export function ListAndCreate({ onSelect }: { onSelect: (slug: string) => void }
   if (error) {
     return (
       <div className="grid gap-5">
-        <AvSectionHead title={t("title")} desc={t("subtitle")} />
+        <AvSectionHead title={t("title")} description={t("subtitle")} />
         <div className="text-center py-10 bg-panel border border-solid border-line">
           <span className="grid place-items-center w-12 h-12 mx-auto mb-4 text-accent bg-accent-soft border border-solid border-accent-line">
             <Icon name="alert" size={24} />
           </span>
-          <h3 className="text-lg font-bold mb-2">{tAdminCrud("errorTitle", { plural: t("plural") })}</h3>
-          <p className="text-sm text-txt-muted mb-6">{error}</p>
+          <h3 className="text-18/7 font-bold mb-2">{tAdminCrud("errorTitle", { plural: t("plural") })}</h3>
+          <p className="text-14/5 text-txt-muted mb-6">{error}</p>
           <Button icon="refresh" onClick={refetch}>
             {tAdminCrud("retry")}
           </Button>
@@ -164,11 +157,11 @@ export function ListAndCreate({ onSelect }: { onSelect: (slug: string) => void }
 
   return (
     <div className="grid gap-5">
-      <AvSectionHead title={t("title")} desc={t("subtitle")} />
+      <AvSectionHead title={t("title")} description={t("subtitle")} />
 
       {/* Resource header */}
       <div className="flex items-center gap-3 mb-4 flex-wrap">
-        <span className="font-mono text-11 font-bold leading-none uppercase tracking-caps text-txt-muted shrink-0">
+        <span className={cn(CAPTION_11, "text-txt-muted shrink-0")}>
           {tAdminCrud("count", { count: filtered.length, plural: t("plural") })}
         </span>
         <SearchInput
@@ -188,7 +181,7 @@ export function ListAndCreate({ onSelect }: { onSelect: (slug: string) => void }
         <Empty size="panel"
           icon="search"
           title={searchTerm ? tAdminCrud("noResultsTitle") : tAdminCrud("emptyTitle", { plural: t("plural") })}
-          lead={searchTerm ? tAdminCrud("noResultsLead") : tAdminCrud("emptyLead", { singular: t("singular") })}
+          description={searchTerm ? tAdminCrud("noResultsLead") : tAdminCrud("emptyLead", { singular: t("singular") })}
         >
           {searchTerm ? (
             <Button variant="ghost" onClick={() => setSearchTerm("")}>
@@ -203,34 +196,30 @@ export function ListAndCreate({ onSelect }: { onSelect: (slug: string) => void }
       ) : (
         <Table
           columns={[
-            { key: "name", label: t("colName"), sortable: true },
-            { key: "format", label: t("colFormat") },
-            { key: "status", label: t("colStatus") },
-            { key: "entrants", label: t("colEntrants") },
-            { key: "startDate", label: t("colDate"), sortable: true },
-            { key: "actions", label: tAdminCrud("actions"), width: "92px" },
+            { key: "name", label: t("colName"), sortable: true, fold: "title" },
+            { key: "format", label: t("colFormat"), fold: "meta" },
+            { key: "status", label: t("colStatus"), fold: "status" },
+            { key: "entrants", label: t("colEntrants"), fold: "value" },
+            { key: "startDate", label: t("colDate"), sortable: true, fold: "meta" },
+            { key: "actions", label: tAdminCrud("actions"), width: "92px", fold: "meta" },
           ]}
           rows={filtered.map((tn) => ({
             id: tn.id,
             name: (
               <div className="flex items-center gap-2 min-w-0">
                 <span className="font-medium">{tn.name}</span>
-                <span className="font-mono text-10 text-txt-dim shrink-0">{tn.slug}</span>
+                <span className={cn(CAPTION, "text-txt-dim shrink-0")}>{tn.slug}</span>
               </div>
             ),
             format: <TnFormatBadge format={tn.format} size="sm" />,
-            status: <AvPill tone={STATUS_TONE[tn.status]}>{t(`statusLabel.${tn.status}`)}</AvPill>,
-            entrants: <span className="text-sm text-txt-muted">{tn.participantCount}</span>,
-            startDate: <span className="text-sm text-txt-muted font-mono">{formatAdminDate(tn.startDate)}</span>,
+            status: <Badge {...statusBadge(TN_STATUS_TONE[tnPhaseOfLife(tn.status, tn.registrationOpen)])}>{t(`statusLabel.${tn.status}`)}</Badge>,
+            entrants: <span className="text-14/5 text-txt-muted">{tn.participantCount}</span>,
+            startDate: <span className="text-14/5 text-txt-muted font-mono">{formatAdminDate(tn.startDate)}</span>,
             actions: (
               <div className="flex justify-end items-center gap-1.5">
-                <button
-                  aria-label={t("manage")}
-                  onClick={() => onSelect(tn.slug)}
-                  className="grid place-items-center px-3 h-8 border border-solid border-line-2 text-txt-muted hover:text-accent hover:border-accent-line transition-colors font-mono text-10 font-semibold uppercase tracking-caps"
-                >
+                <Button size="sm" variant="default" onClick={() => onSelect(tn.slug)}>
                   {t("manage")}
-                </button>
+                </Button>
                 <AvViewLink href={`/torneos/${tn.slug}`} compact aria-label={tAdminCrud("viewAction")} />
               </div>
             ),

@@ -2,7 +2,8 @@
 
 import * as React from "react"
 import { useVgcT } from "../../i18n";
-import { Seg } from "@boffmedia/ui"
+import { CAPTION, Seg } from "@boffmedia/ui"
+import { cn } from "@boffmedia/ui/cn"
 import { useCalculatorStore, defaultPokemon } from "../_store/calculatorStore"
 import type { CalcPokemon } from "../_types/calculator"
 import { FieldBar } from "./FieldBar"
@@ -67,7 +68,7 @@ export function MatrixView() {
             { value: "mvt", label: t("tabs.threatsTeam") },
           ]}
         />
-        <span className="font-mono text-10/none font-semibold uppercase tracking-caps-wide text-txt-dim">{t("ui.matrixHint")}</span>
+        <span className={cn(CAPTION, "text-txt-dim")}>{t("ui.matrixHint")}</span>
       </div>
 
       <FieldBar field={field} setField={setField} setAtkSide={setAttackerSide} setDefSide={setDefenderSide} />

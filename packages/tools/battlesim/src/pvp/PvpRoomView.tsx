@@ -19,7 +19,7 @@ import { BattleSession } from '../engine/BattleSession';
 import { BattleConnectionState } from '../components/BattleConnectionState';
 import type { ChatPanelMessage } from '../components/ChatPanel';
 import { useBsimNav, useBsimBackOrHub } from '../nav';
-import { Button } from '@boffmedia/ui';
+import { Button, CAPTION_11, cn } from '@boffmedia/ui';
 import { LiveBattle } from '../components/LiveBattle';
 import { BSIM_FORMATS } from '../lib/bsim-data';
 import { toId } from '../lib/bx-helpers';
@@ -224,7 +224,7 @@ export function BsimPvpRoomView() {
       chat={{ messages: chatMessages, onSend: handleSendChat, disabled: state.status !== 'active', opponentName: foeName }}
       endActions={endActions}
       banner={notice ? (
-        <p role="status" className="m-0 flex items-center gap-2 border-b border-solid border-warn bg-warn-soft px-3 py-2 font-mono text-11 uppercase tracking-caps text-txt">
+        <p role="status" className={cn(CAPTION_11, "m-0 flex items-center gap-2 border-b border-solid border-warn bg-warn-soft px-3 py-2 text-txt")}>
           <i aria-hidden className="h-2 w-2 bg-warn [clip-path:circle(50%)] animate-[bm-pulse_1.4s_ease-in-out_infinite] motion-reduce:animate-none" />{notice}
         </p>
       ) : undefined}

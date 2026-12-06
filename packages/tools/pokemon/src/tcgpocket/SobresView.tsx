@@ -2,10 +2,11 @@
 
 import { useMemo, useState } from "react"
 
-import { Button, Panel, Empty } from "@boffmedia/ui"
+import { Button, CAPTION_11, Panel, Empty } from "@boffmedia/ui"
+import { cn } from "@boffmedia/ui/cn"
 import type { TcgCard } from "./service"
 import type { TcgpData, TcgpSet } from "./useTcgpCards"
-import { TcgPackTile, TcgCardGrid } from "./tcgp-kit"
+import { TcgPackTile, TcgCardGrid, TcgSetTag } from "./tcgp-kit"
 import { TCGP_NS, useToolT } from "../i18n"
 
 interface Props {
@@ -38,9 +39,9 @@ function PackDetail({ set, pack, effective, onBack, onOpenCard }: {
             <h2 className="font-display text-24 font-bold uppercase leading-none text-txt">{pack.name}</h2>
             <p className="mt-1 text-14 leading-relaxed text-txt-muted">{set.id} · {set.name} · {t("app.sobres.cardCount", { count: cards.length })}</p>
           </div>
-          <Panel title={t("app.sobres.packCards")} aside={<span className="mono-label">{cards.length}</span>}>
+          <Panel title={t("app.sobres.packCards")} aside={<span className={cn(CAPTION_11, "text-txt-muted")}>{cards.length}</span>}>
             {cards.length === 0 ? (
-              <Empty icon="cards" title={t("app.empty.title")} lead={t("app.sobres.noPackCards")} />
+              <Empty icon="cards" title={t("app.empty.title")} description={t("app.sobres.noPackCards")} />
             ) : (
               <TcgCardGrid cards={cards} effective={effective} allColored density="comoda" onOpen={(c) => onOpenCard(c, cards)} />
             )}
@@ -72,7 +73,7 @@ export function SobresView({ data, effective, initialSetId, onOpenCard }: Props)
       {sets.map((s) => (
         <section key={s.id} className="mb-[1.625rem]">
           <div className="mb-3 flex items-center gap-[0.5625rem]">
-            <span className="cut cut-edge-slant [--cut:3px] [--cut-line:var(--accent)] bg-accent px-[0.4375rem] py-1 font-display text-12 font-bold leading-none text-accent-ink">{s.id}</span>
+            <TcgSetTag>{s.id}</TcgSetTag>
             <h2 className="font-display text-18 font-bold uppercase leading-none tracking-text text-txt">{s.name}</h2>
           </div>
           {s.packs.length === 0 ? (

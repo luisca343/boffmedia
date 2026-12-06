@@ -221,7 +221,8 @@
           "returns": "Returns",
           "refunds": "Refunds"
         }
-      }
+      },
+      "notificationSettings": "Notification settings"
     }
   }
 }

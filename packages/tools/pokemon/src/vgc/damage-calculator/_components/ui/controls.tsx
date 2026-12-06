@@ -2,17 +2,10 @@
 
 import * as React from "react"
 import { cn } from "@boffmedia/ui/cn"
-import { Input as KitInput, Select as KitSelect, type SelectOption, type InputProps as KitInputProps } from "@boffmedia/ui"
+import { Input as KitInput, Select as KitSelect, type SelectOption, type InputProps as KitInputProps, type InputSize } from "@boffmedia/ui"
 
-// labelled field wrapper.
-export function Field({ label, children, className }: { label: React.ReactNode; children: React.ReactNode; className?: string }) {
-  return (
-    <div className={cn("grid min-w-0 gap-[0.3125rem]", className)}>
-      <span className="font-mono text-10/none font-semibold uppercase tracking-caps-wide text-txt-dim">{label}</span>
-      {children}
-    </div>
-  )
-}
+// labelled field wrapper: the primitive Field (names its control).
+export { Field } from "@boffmedia/ui"
 
 export const Input = React.forwardRef<
   HTMLInputElement,
@@ -31,11 +24,12 @@ export interface SelectProps {
   value: string
   options: (string | { value: string; label: string })[]
   onChange: (value: string) => void
-  ariaLabel?: string
+  "aria-label"?: string
   className?: string
+  size?: InputSize
 }
 
-export function Select({ value, options, onChange, ariaLabel, className }: SelectProps) {
+export function Select({ value, options, onChange, "aria-label": ariaLabel, className, size }: SelectProps) {
   const selectOptions: SelectOption[] = options.map((o) => {
     const v = typeof o === "object" ? o.value : o
     const l = typeof o === "object" ? o.label : o
@@ -47,27 +41,9 @@ export function Select({ value, options, onChange, ariaLabel, className }: Selec
       value={value}
       options={selectOptions}
       onChange={onChange}
-      ariaLabel={ariaLabel}
+      aria-label={ariaLabel}
       className={className}
+      size={size}
     />
-  )
-}
-
-// crit toggle for a move row.
-export function CritToggle({ on, onClick, title }: { on: boolean; onClick: () => void; title?: string }) {
-  return (
-    <button
-      type="button"
-      aria-pressed={on}
-      title={title}
-      onClick={onClick}
-      className={cn(
-        "cut-tag cut-tag-edge [--cut-tag:6px] grid h-full min-h-[2rem] place-items-center border border-solid font-mono text-11/none font-bold focus-edge",
-        "transition-[color,border-color,background] duration-[140ms]",
-        on ? "border-warn [--cut-line:var(--warn)] bg-warn-soft text-warn" : "border-line-2 [--cut-line:var(--line-2)] bg-base text-txt-dim hover:text-warn",
-      )}
-    >
-      C
-    </button>
   )
 }

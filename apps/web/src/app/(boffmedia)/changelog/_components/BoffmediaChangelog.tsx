@@ -3,7 +3,7 @@
 import { useLocale, useTranslations } from "next-intl"
 import { useCallback, useEffect, useRef, useState } from "react"
 import type { ChangelogListEntity } from "@boffmedia/shared"
-import { Button, ChangelogFeed, Empty, ErrorState, Spinner, ToolHeader } from "@boffmedia/ui"
+import { Button, ChangelogFeed, Empty, ErrorState, LoadingState, ToolHeader } from "@boffmedia/ui"
 import { ChangelogService, type ChangelogLocale } from "@/services/api/boffmedia/changelogService"
 import { useBoffSession } from "@/services/useBoffSession"
 import { PageFrame } from "@/components/boffmedia/ui/layout/PageFrame"
@@ -58,14 +58,9 @@ export function BoffmediaChangelog() {
 
   return (
     <PageFrame>
-      <ToolHeader className="mb-6" title={t("title")} sub={t("description")} />
+      <ToolHeader className="mb-6" title={t("title")} description={t("description")} />
 
-      {loading && (
-        <div className="flex min-h-[40vh] items-center justify-center gap-3 font-mono text-sm uppercase tracking-caps-wide text-txt-muted">
-          <Spinner size={24} className="text-accent" />
-          {t("loading")}
-        </div>
-      )}
+      {loading && <LoadingState size="page" title={t("loading")} />}
 
       {!loading && error && (
         <ErrorState title={t("error")}>
@@ -76,7 +71,7 @@ export function BoffmediaChangelog() {
       )}
 
       {!loading && !error && result && result.items.length === 0 && (
-        <Empty icon="book" title={t("empty")} lead={t("emptyDescription")} />
+        <Empty icon="book" title={t("empty")} description={t("emptyDescription")} />
       )}
 
       {!loading && !error && result && result.items.length > 0 && (

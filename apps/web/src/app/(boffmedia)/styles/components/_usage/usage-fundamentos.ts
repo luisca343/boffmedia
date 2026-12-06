@@ -1,0 +1,25 @@
+import type { UsageMap } from "./index"
+
+export const USAGE_FUNDAMENTOS: UsageMap = {
+  color: null,
+  tipografia: null,
+  geometria: null,
+  escalas: null,
+  elevacion: null,
+  controles: null,
+  foco: null,
+  paneles: { tier: "A", text: "Panel para contenedores, con la esquina superior derecha cortada (corner-16). No los recortes con inclinación ni con el chaflán de un control; para una fila de cifras usa Stats.", contract: ["shape", "stattiles"] },
+  sectionheader: { tier: "A", text: "Las acciones de una cabecera van siempre en voz baja, sin mezclar voz alta.", contract: ["voices"] },
+  chasis: { tier: "A", text: "Los botones del chasis van en voz baja, nunca de voz alta. Un select de la barra lleva su etiqueta dentro.", contract: ["voices", "forms"] },
+  toolsearch: { tier: "A", text: "Fuera del chasis de herramienta usa SearchInput.", contract: ["forms"] },
+  paginas: { tier: "A", text: "" },
+  corte: { tier: "A", text: "No inclines botones, chips ni campos. Usa un peldaño de la escalera en lugar de un valor literal de --cut.", contract: ["shape"] },
+  datos: { tier: "A", text: "Table para registros, con líneas de regla y cifras alineadas a la derecha. No uses tablas HTML sueltas; si las filas necesitan hijos o cabeceras de fila, usa DkTable.", contract: ["tables"] },
+  markdown: { tier: "A", text: "" },
+  estados: { tier: "A", text: "No uses un aviso en barra en su lugar: Banner es para avisos que no sustituyen al contenido.", contract: ["alerts"] },
+  fxniveles: { tier: "B", text: "" },
+  marquesina: { tier: "B", text: "" },
+  cinetica: { tier: "B", text: "No la uses para texto que se lee." },
+  contador: { tier: "B", text: "Solo para cifras y kickers de portada, no para datos que se consultan." },
+  interaccion: { tier: "B", text: "Solo en superficies de portada." },
+}

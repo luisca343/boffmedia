@@ -2,7 +2,7 @@
 
 import * as React from "react"
 import { cn } from "@boffmedia/ui/cn"
-import { Icon, CodeBlock, INPUT_BASE, type IconName } from "@boffmedia/ui"
+import { CAPTION_11, Icon, CodeBlock, INPUT_BASE, INPUT_SIZE, Panel, type IconName } from "@boffmedia/ui"
 
 // ── Searchable combo: input + filtered dropdown, ↑/↓/Enter/Esc, and a
 //    right-aligned `.tail` slot in options ───────────────────────────────────
@@ -13,7 +13,7 @@ export interface WmComboProps<T> {
   renderItem: (item: T) => React.ReactNode
   itemKey: (item: T) => string
   placeholder?: string
-  ariaLabel?: string
+  "aria-label"?: string
   emptyLabel?: string
 }
 
@@ -24,7 +24,7 @@ export function WmCombo<T>({
   renderItem,
   itemKey,
   placeholder = "…",
-  ariaLabel,
+  "aria-label": ariaLabel,
   emptyLabel = "—",
 }: WmComboProps<T>) {
   const [q, setQ] = React.useState("")
@@ -75,7 +75,7 @@ export function WmCombo<T>({
   return (
     <div className="relative min-w-0" ref={ref}>
       <input
-        className={cn(INPUT_BASE, "pr-9")}
+        className={cn(INPUT_BASE, INPUT_SIZE.md, "pr-9")}
         value={open ? q : value}
         placeholder={value || placeholder}
         role="combobox"
@@ -102,7 +102,7 @@ export function WmCombo<T>({
       {open && (
         <div
           role="listbox"
-          className="absolute left-0 top-[calc(100%_+_4px)] z-50 max-h-[18.75rem] w-full overflow-y-auto border border-solid border-line-2 bg-panel shadow-[var(--shadow)]"
+          className="absolute left-0 top-[calc(100%_+_4px)] z-dropdown max-h-[18.75rem] w-full overflow-y-auto border border-solid border-line-2 bg-panel shadow-[var(--shadow)]"
         >
           {items.length === 0 ? (
             <div className="px-[0.875rem] py-3 font-mono text-12 leading-[1.4] text-txt-dim">{emptyLabel}</div>
@@ -160,22 +160,22 @@ export function WmSection({
   children: React.ReactNode
 }) {
   return (
-    <section className="border border-solid border-line bg-panel">
-      <header className="flex items-center gap-[0.6875rem] border-b border-solid border-line px-4 py-[0.8125rem]">
-        <span className="cut cut-edge-slant [--cut-line:var(--accent-line)] [--cut:3px] border border-solid border-accent-line bg-accent-soft px-[0.4375rem] py-[0.3125rem] font-mono text-11 font-bold leading-none tracking-caps text-accent">
-          {n}
+    <Panel
+      title={title}
+      aside={aside}
+      media={
+        <span className="flex items-center gap-[0.6875rem]">
+          <span className={cn(CAPTION_11, "cut cut-edge-slant slant-4 [--cut-line:var(--accent-line)] border border-solid border-accent-line bg-accent-soft px-[0.4375rem] py-[0.3125rem] font-bold text-accent")}>
+            {n}
+          </span>
+          <span className="grid place-items-center text-txt-muted">
+            <Icon name={icon} size={15} />
+          </span>
         </span>
-        <span className="grid place-items-center text-txt-muted">
-          <Icon name={icon} size={15} />
-        </span>
-        <h3 className="font-display text-15 font-bold not-italic uppercase leading-none tracking-display text-txt">
-          {title}
-        </h3>
-        <span className="flex-1" aria-hidden="true" />
-        {aside}
-      </header>
-      <div className="p-4">{children}</div>
-    </section>
+      }
+    >
+      {children}
+    </Panel>
   )
 }
 
@@ -222,7 +222,7 @@ export function WmPokePicker({
         )}
       </span>
       <div className="grid min-w-0 flex-1 gap-2">
-        <label className="font-mono text-11 font-semibold uppercase leading-none tracking-caps-wide text-txt-muted">
+        <label className={cn(CAPTION_11, "text-txt-muted")}>
           {label}
         </label>
         {disabled ? (
@@ -237,7 +237,7 @@ export function WmPokePicker({
           <WmCombo
             value={valueLabel}
             placeholder={searchPlaceholder}
-            ariaLabel={typeof label === "string" ? label : undefined}
+            aria-label={typeof label === "string" ? label : undefined}
             getItems={getItems}
             itemKey={(it) => it.value}
             onPick={(it) => onPick(it.value)}
@@ -276,7 +276,7 @@ export function WmTicket({
   readyHint: string
 }) {
   return (
-    <div className="cut-corner cut-corner-edge [--cut-line:var(--line-2)] [--cut-lg:16px] relative border border-solid border-line-2 bg-[color-mix(in_srgb,var(--accent)_5%,var(--panel))]">
+    <div className="cut-corner cut-corner-edge corner-16 [--cut-line:var(--line-2)] relative border border-solid border-line-2 bg-[color-mix(in_srgb,var(--accent)_5%,var(--panel))]">
       <div className="h-[3px] bg-[linear-gradient(90deg,var(--accent),var(--accent-bright),transparent)]" aria-hidden="true" />
       <div className="flex items-center justify-between px-4 pt-[0.8125rem]">
         <span className="inline-flex items-center gap-2 font-display text-12 font-bold uppercase leading-none tracking-caps text-txt">
@@ -299,7 +299,7 @@ export function WmTicket({
         <div className="flex flex-col items-center gap-2 px-6 pb-[2.125rem] pt-[1.875rem] text-center">
           <span
             className={cn(
-              "cut cut-edge-slant [--cut-line:var(--accent-line)] grid h-[3.75rem] w-[3.75rem] place-items-center border border-solid border-accent-line bg-accent-soft text-accent",
+              "cut-seal cut-seal-edge seal-8 [--cut-line:var(--accent-line)] grid size-[3.75rem] place-items-center border border-solid border-accent-line bg-accent-soft text-accent",
               status === "loading" && "motion-safe:animate-[bm-spin_0.9s_linear_infinite]",
             )}
           >

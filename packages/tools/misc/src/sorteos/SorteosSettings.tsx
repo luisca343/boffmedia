@@ -67,7 +67,7 @@ export function SorteosSettings({
               {t("cfgWeightedSub")}
             </span>
           </span>
-          <Toggle on={weighted} onChange={onWeightedChange} ariaLabel={t("cfgWeighted")} />
+          <Toggle checked={weighted} onChange={onWeightedChange} aria-label={t("cfgWeighted")} />
         </div>
 
         {/* Exclude */}
@@ -80,7 +80,7 @@ export function SorteosSettings({
               {t("cfgExcludeSub")}
             </span>
           </span>
-          <Toggle on={exclude} onChange={onExcludeChange} ariaLabel={t("cfgExclude")} />
+          <Toggle checked={exclude} onChange={onExcludeChange} aria-label={t("cfgExclude")} />
         </div>
 
         {/* Sound */}
@@ -93,7 +93,7 @@ export function SorteosSettings({
               {t("cfgSoundSub")}
             </span>
           </span>
-          <Toggle on={sound} onChange={onSoundChange} ariaLabel={t("cfgSound")} />
+          <Toggle checked={sound} onChange={onSoundChange} aria-label={t("cfgSound")} />
         </div>
       </div>
 

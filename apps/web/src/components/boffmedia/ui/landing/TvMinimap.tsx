@@ -3,6 +3,7 @@
 import * as React from "react"
 import { useTranslations } from "next-intl"
 import { cn } from "@/lib/utils"
+import { CAPTION_11 } from "@boffmedia/ui"
 import { TV3_STOPS } from "./landing-data"
 import { tvGoTo } from "./landing-shared"
 
@@ -11,7 +12,7 @@ export function TvMinimap({ active }: { active: number }) {
   const tMinimap = useTranslations("boffmedia.landing.minimap")
   return (
     <aside
-      className="group/map fixed left-[1.375rem] top-1/2 z-[560] flex -translate-y-1/2 flex-col gap-[2px] py-1.5 max-[1120px]:hidden"
+      className="group/map fixed left-[1.375rem] top-1/2 z-tooltip flex -translate-y-1/2 flex-col gap-[2px] py-1.5 max-[1120px]:hidden"
       aria-label={tMinimap("ariaLabel")}
     >
       <span className="absolute bottom-3.5 left-1.5 top-3.5 w-[2px] overflow-hidden bg-line" aria-hidden="true">
@@ -26,7 +27,7 @@ export function TvMinimap({ active }: { active: number }) {
         return (
           <button
             key={s.id}
-            className="group/stop relative flex cursor-pointer items-center gap-3 py-1.5 pr-1.5 text-left"
+            className="group/stop relative flex cursor-pointer items-center gap-3 py-1.5 pr-1.5 text-left focus-ring"
             onClick={() => tvGoTo(s.id)}
             aria-current={on ? "true" : undefined}
             title={tStops(s.tk)}
@@ -34,7 +35,7 @@ export function TvMinimap({ active }: { active: number }) {
             <span
               aria-hidden="true"
               className={cn(
-                "relative z-[2] h-3.5 w-3.5 flex-none rounded-full border-2 border-solid bg-base transition-all duration-[260ms] ease-[cubic-bezier(0.2,0.7,0.3,1)] group-hover/stop:border-[rgba(var(--zr),var(--zg),var(--zb),1)]",
+                "relative z-local-2 h-3.5 w-3.5 flex-none rounded-full border-2 border-solid bg-base transition-all duration-med ease-std group-hover/stop:border-[rgba(var(--zr),var(--zg),var(--zb),1)]",
                 on
                   ? "border-[rgba(var(--zr),var(--zg),var(--zb),1)] bg-[rgba(var(--zr),var(--zg),var(--zb),1)] shadow-[0_0_0_4px_rgba(var(--zr),var(--zg),var(--zb),0.16),0_0_16px_rgba(var(--zr),var(--zg),var(--zb),0.7)]"
                   : done
@@ -44,7 +45,8 @@ export function TvMinimap({ active }: { active: number }) {
             />
             <span
               className={cn(
-                "pointer-events-none flex -translate-x-1.5 items-baseline gap-[0.4375rem] whitespace-nowrap font-mono text-11 font-semibold uppercase leading-none tracking-display opacity-0 transition-[opacity,transform,color] duration-[140ms] group-hover/map:translate-x-0 group-hover/map:opacity-100",
+                CAPTION_11,
+                "pointer-events-none flex -translate-x-1.5 items-baseline gap-[0.4375rem] whitespace-nowrap tracking-display opacity-0 transition-[opacity,transform,color] duration-fast group-hover/map:translate-x-0 group-hover/map:opacity-100 group-focus-within/map:translate-x-0 group-focus-within/map:opacity-100",
                 on ? "translate-x-0 text-txt opacity-100" : "text-txt-dim",
               )}
             >

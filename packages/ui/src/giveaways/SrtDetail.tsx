@@ -1,6 +1,6 @@
 import * as React from "react"
 import { cn } from "../cn"
-import { Icon } from "../primitives/icon"
+import { CAPTION, Icon } from "../primitives"
 import { useGiveawaysT } from "./i18n"
 import { SrtPrizeTag } from "./SrtAtoms"
 import { srtNum, srtPrizeMeta, type Sorteo, type SrtRequirement, type SrtStep } from "./giveaways-util"
@@ -15,11 +15,11 @@ export function SrtPrizeShowcase({ sorteo }: { sorteo: Sorteo }) {
   return (
     <div className="flex flex-col items-start gap-5 sm:flex-row">
       {/* [deferred] <image-slot> prize art — shows the tinted glyph until upload exists */}
-      <div className="relative aspect-square w-full flex-none border border-solid border-line-2 bg-base-2 cut-corner cut-corner-edge [--cut-line:var(--line-2)] [--cut-lg:14px] sm:aspect-square sm:w-[10.5rem] max-sm:aspect-[16/9]">
-        <span aria-hidden className="absolute inset-0 z-0 grid place-items-center text-accent opacity-[0.28]">
+      <div className="relative aspect-square w-full flex-none border border-solid border-line-2 bg-base-2 cut-corner cut-corner-edge corner-16 [--cut-line:var(--line-2)] sm:aspect-square sm:w-[10.5rem] max-sm:aspect-[16/9]">
+        <span aria-hidden className="absolute inset-0 z-local-0 grid place-items-center text-accent opacity-[0.28]">
           <Icon name={m.icon} size={70} />
         </span>
-        <span aria-hidden className="pointer-events-none absolute inset-0 z-[1] opacity-30 mix-blend-multiply [background:repeating-linear-gradient(to_bottom,transparent_0_3px,rgba(0,0,0,0.25)_3px_4px)]" />
+        <span aria-hidden className="pointer-events-none absolute inset-0 z-local-1 scanlines-soft" />
       </div>
       <div className="min-w-0 flex-1">
         <div className="mb-3 flex flex-wrap gap-2.5">
@@ -28,7 +28,7 @@ export function SrtPrizeShowcase({ sorteo }: { sorteo: Sorteo }) {
         <h4 className="text-[clamp(1.5rem,2.4vw,2rem)]/none">{p.name}</h4>
         <div className="mt-3 flex items-baseline gap-2.5">
           <b className="font-display text-36/none font-extrabold italic text-accent">{srtNum(p.value)} €</b>
-          <span className="font-mono text-10/none font-medium uppercase tracking-caps text-txt-muted">{t("approxValue")}</span>
+          <span className={cn(CAPTION, "text-txt-muted")}>{t("approxValue")}</span>
         </div>
         <ul className="mt-4 grid list-none gap-2">
           {p.items.map((it, i) => (
@@ -54,7 +54,7 @@ export function SrtReqList({ requirements }: { requirements: SrtRequirement[] })
             <Icon name={r.icon} size={16} />
           </span>
           <span className="min-w-0 flex-1 text-14 text-txt">{r.label}</span>
-          <span className={cn("inline-flex flex-none items-center gap-1.5 font-mono text-10/none font-semibold uppercase tracking-caps", r.met ? "text-ok" : "text-warn")}>
+          <span className={cn(CAPTION, "inline-flex flex-none items-center gap-1.5", r.met ? "text-ok" : "text-warn")}>
             <Icon name={r.met ? "check" : "alert"} size={12} />
             {r.met ? t("requirementMet") : t("requirementPending")}
           </span>
@@ -73,13 +73,13 @@ export function SrtSteps({ steps }: { steps: SrtStep[] }) {
         return (
           <div key={i} className={cn("relative flex gap-4", last ? "pb-0" : "pb-5")}>
             {!last && <span aria-hidden className={cn("absolute bottom-0.5 left-[1.125rem] top-[2.375rem] w-0.5", s.done ? "bg-accent" : "bg-line")} />}
-            <span className={cn("relative z-[1] grid h-[2.375rem] w-[2.375rem] flex-none place-items-center font-display text-18/none font-extrabold italic cut-seal cut-seal-edge [--cut:8px]", s.done ? "border border-solid border-accent [--cut-line:var(--accent)] bg-accent text-accent-ink" : "border border-solid border-line-2 [--cut-line:var(--line-2)] bg-panel-2 text-txt-muted")}>
+            <span className={cn("relative z-local-1 grid size-10 flex-none place-items-center font-display text-18/none font-extrabold italic cut-seal cut-seal-edge seal-8", s.done ? "border border-solid border-accent [--cut-line:var(--accent)] bg-accent text-accent-ink" : "border border-solid border-line-2 [--cut-line:var(--line-2)] bg-panel-2 text-txt-muted")}>
               {s.done ? <Icon name="check" size={16} /> : i + 1}
             </span>
             <div className="pt-2">
               <div className="text-15/[1.4] text-txt">{s.label}</div>
               {s.done && (
-                <span className="mt-[0.3125rem] inline-flex items-center gap-1.5 font-mono text-10/none font-semibold uppercase tracking-caps text-ok">
+                <span className={cn(CAPTION, "mt-[0.3125rem] inline-flex items-center gap-1.5 text-ok")}>
                   <Icon name="check" size={11} />
                   {t("stepDone")}
                 </span>
@@ -107,10 +107,10 @@ export function SrtRules({ rules, seed }: { rules: string[]; seed?: number | nul
         ))}
       </ul>
       {seed != null && (
-        <div className="mt-4 flex items-center gap-3 border border-solid border-[color-mix(in_srgb,var(--info)_30%,transparent)] bg-[color:var(--info-soft)] px-[0.9375rem] py-3">
-          <Icon name="lock" size={18} className="flex-none text-[color:var(--info)]" />
+        <div className="mt-4 flex items-center gap-3 border border-solid border-info/30 bg-info-soft px-[0.9375rem] py-3">
+          <Icon name="lock" size={18} className="flex-none text-info" />
           <span className="text-13/[1.45] text-txt">
-            {t("verifiableLabel")} <code className="font-mono text-12/none font-semibold text-[color:var(--info)]">#{seed}</code>. {t("recomputeNote")}
+            {t("verifiableLabel")} <code className="font-mono text-12/none font-semibold text-info">#{seed}</code>. {t("recomputeNote")}
           </span>
         </div>
       )}

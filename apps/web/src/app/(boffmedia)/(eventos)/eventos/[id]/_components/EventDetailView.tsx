@@ -3,7 +3,7 @@
 import * as React from "react"
 import Link from "next/link"
 import { useTranslations } from "next-intl"
-import { Badge, Button, ConfirmDialog, Empty, ErrorState, Icon, Panel, Spinner, toast } from "@boffmedia/ui"
+import { Badge, Button, CAPTION, CAPTION_11, ConfirmDialog, Empty, ErrorState, Icon, LoadingState, Panel, SectionHeader, cn, toast } from "@boffmedia/ui"
 import { AchievementItem, EventBanner, formatEventDate, type AchievementLike, type EventLike } from "@/components/boffmedia/ui/events"
 import { RankedRow, standings } from "@/components/boffmedia/ui/community"
 import { useFormat } from "@boffmedia/ui/useFormat"
@@ -66,7 +66,7 @@ export function EventDetailView({ id }: { id: number }) {
   if (isLoading) {
     return (
       <main className="wrap grid min-h-[60vh] place-items-center">
-        <Spinner />
+        <LoadingState size="page" />
       </main>
     )
   }
@@ -86,7 +86,7 @@ export function EventDetailView({ id }: { id: number }) {
   if (!event) {
     return (
       <main className="wrap">
-        <Empty icon="alert" title={t("detail.notFound")} lead={t("detail.notFoundLead")}>
+        <Empty icon="alert" title={t("detail.notFound")} description={t("detail.notFoundLead")}>
           <Button variant="pri" icon="back" href="/eventos">
             {t("detail.back")}
           </Button>
@@ -181,7 +181,7 @@ export function EventDetailView({ id }: { id: number }) {
     <main className="wrap pb-[5.625rem] pt-6">
       <Link
         href="/eventos"
-        className="mb-5 inline-flex items-center gap-2 font-mono text-11/none font-semibold uppercase tracking-caps text-txt-dim no-underline transition-colors hover:text-txt"
+        className={cn(CAPTION_11, "mb-5 inline-flex min-h-6 items-center gap-2 font-semibold text-txt-dim no-underline transition-colors hover:text-txt focus-ring")}
       >
         <Icon name="back" size={14} /> {t("detail.back")}
       </Link>
@@ -209,7 +209,7 @@ export function EventDetailView({ id }: { id: number }) {
               {gameId && gameName && (
                 <Link
                   href={`/juegos/${gameId}`}
-                  className="inline-flex items-center gap-2 font-mono text-12/none uppercase tracking-display text-txt-muted no-underline transition-colors duration-[140ms] hover:text-accent-bright focus-ring"
+                  className="inline-flex items-center gap-2 font-mono text-12/none uppercase tracking-display text-txt-muted no-underline transition-colors duration-fast hover:text-accent-bright focus-ring"
                 >
                   <Icon name="gamepad" size={14} className="text-accent" />
                   {gameName}
@@ -219,7 +219,7 @@ export function EventDetailView({ id }: { id: number }) {
             </div>
           </Panel>
 
-          <Panel title={t("detail.achievements")} aside={<span className="font-mono text-11 text-txt-dim">{ach.length}</span>}>
+          <Panel title={t("detail.achievements")} aside={<span className={cn(CAPTION_11, "text-txt-dim")}>{ach.length}</span>}>
             {progress && ach.length > 0 && !achError && (
               <YourProgress
                 earned={earnedCount}
@@ -231,9 +231,9 @@ export function EventDetailView({ id }: { id: number }) {
               />
             )}
             {achError ? (
-              <ErrorState size="inline" title={t("detail.achError")} onRetry={() => refetchAch()} />
+              <ErrorState size="inline" titleAs="p" title={t("detail.achError")} onRetry={() => refetchAch()} />
             ) : ach.length === 0 ? (
-              <p className="font-body text-14 text-txt-dim">{t("detail.empty")}</p>
+              <Empty size="inline" titleAs="p" icon="trophy" title={t("detail.empty")} />
             ) : (
               <div className="grid gap-3">
                 {ach.map((a) => (
@@ -248,7 +248,7 @@ export function EventDetailView({ id }: { id: number }) {
         <div className="grid gap-5 max-[980px]:grid-cols-2 max-[560px]:grid-cols-1">
           <div className="border border-solid border-line border-t-[3px] border-t-accent bg-panel p-[1.375rem] text-center cut-corner cut-corner-edge">
             <div className="font-display text-54/[0.9] font-extrabold italic text-txt">{count}</div>
-            <div className="mt-1.5 font-mono text-10/none uppercase tracking-caps-wide text-txt-muted">
+            <div className={cn(CAPTION, "mt-1.5 tracking-caps-wide text-txt-muted")}>
               {t("detail.participants")}
             </div>
             <div className="mt-5">
@@ -285,15 +285,15 @@ export function EventDetailView({ id }: { id: number }) {
             title={t("detail.leaderboard")}
             bodyClassName="p-0"
             aside={
-              <Link href="/clasificacion" className="-my-1.5 inline-block py-1.5 font-mono text-11 font-semibold uppercase tracking-caps text-accent no-underline hover:text-accent-bright focus-ring">
+              <Link href="/clasificacion" className={cn(CAPTION_11, "-my-1.5 inline-flex min-h-6 items-center py-1.5 font-semibold text-accent no-underline hover:text-accent-bright focus-ring")}>
                 {t("detail.viewRanking")}
               </Link>
             }
           >
             {lbError ? (
-              <ErrorState size="inline" title={t("detail.leaderError")} onRetry={() => refetchLb()} className="p-5" />
+              <ErrorState size="inline" titleAs="p" title={t("detail.leaderError")} onRetry={() => refetchLb()} className="p-5" />
             ) : board.length === 0 ? (
-              <p className="p-5 font-body text-13 text-txt-dim">{t("detail.leaderEmpty")}</p>
+              <Empty size="inline" titleAs="p" icon="trophy" title={t("detail.leaderEmpty")} />
             ) : (
               <div className="grid">
                 {[...board, ...(viewerBelowPreview && viewerBoardRow ? [viewerBoardRow] : [])].map((p, i) => (
@@ -311,7 +311,7 @@ export function EventDetailView({ id }: { id: number }) {
                       avatarUrl={p.avatar}
                       isYou={isViewer(p)}
                       youLabel={tLb("you")}
-                      metrics={[{ key: "points", value: formatNumber(Number(p.totalPoints) || 0), label: t("detail.points"), active: true }]}
+                      metrics={[{ key: "points", value: formatNumber(Number(p.totalPoints) || 0), label: t("detail.points"), selected: true }]}
                     />
                   </React.Fragment>
                 ))}
@@ -363,14 +363,16 @@ function EventTournaments({ eventId, modules }: { eventId: number; modules?: Eve
   if (isLoading || (!error && list.length === 0)) return null
   return (
     <section aria-labelledby="ev-tournaments" className="mb-6">
-      <div className="mb-3 flex items-baseline gap-2.5">
-        <h2 id="ev-tournaments" className="font-display text-22/none font-extrabold uppercase italic tracking-text text-txt">
-          {t("tournamentsTitle")}
-        </h2>
-        {list.length > 0 && <span className="font-mono text-11 text-txt-dim">{list.length}</span>}
-      </div>
+      <SectionHeader
+        level="panel"
+        as="h2"
+        id="ev-tournaments"
+        title={t("tournamentsTitle")}
+        count={list.length > 0 ? list.length : undefined}
+        className="mb-3"
+      />
       {error ? (
-        <ErrorState size="inline" title={t("tournamentsError")} onRetry={() => refetch()} />
+        <ErrorState size="inline" titleAs="p" title={t("tournamentsError")} onRetry={() => refetch()} />
       ) : (
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {list.map((tn) => (
@@ -404,27 +406,27 @@ function YourProgress({
   const t = useTranslations("events.detail")
   const pct = total > 0 ? Math.round((earned / total) * 100) : 0
   return (
-    <div className="mb-4 grid gap-3 border border-solid border-accent-line border-l-4 border-l-accent bg-[linear-gradient(100deg,var(--accent-soft),var(--panel)_70%)] px-4 py-3.5 cut-tag cut-tag-edge [--cut-line:var(--accent-line)] [--cut-tag:10px]">
+    <div className="mb-4 grid gap-3 border border-solid border-accent-line border-l-4 border-l-accent bg-[linear-gradient(100deg,var(--accent-soft),var(--panel)_70%)] px-4 py-3.5 cut-tag chamfer-8 cut-tag-edge [--cut-line:var(--accent-line)]">
       <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
         <div className="grid gap-1.5">
-          <span className="font-mono text-10/none font-semibold uppercase tracking-caps-wide text-accent-bright">{t("yourProgress")}</span>
+          <span className={cn(CAPTION, "font-semibold tracking-caps-wide text-accent-bright")}>{t("yourProgress")}</span>
           <span className="font-display text-28/none font-extrabold italic text-txt">
             {formatNumber(earned)}
             <em className="not-italic text-txt-dim">/{formatNumber(total)}</em>
-            <span className="ml-2 font-mono text-11 font-medium not-italic text-txt-muted">{t("yourProgressEarned")}</span>
+            <span className={cn(CAPTION_11, "ml-2 font-medium not-italic text-txt-muted")}>{t("yourProgressEarned")}</span>
           </span>
         </div>
         <dl className="m-0 flex flex-wrap gap-x-6 gap-y-2">
           <div className="grid gap-1 text-right">
-            <dt className="font-mono text-9/none uppercase tracking-caps-wide text-txt-dim">{t("yourPoints")}</dt>
+            <dt className={cn(CAPTION, "tracking-caps-wide text-txt-dim")}>{t("yourPoints")}</dt>
             <dd className="m-0 font-mono text-15/none font-semibold text-accent">{formatNumber(points)}</dd>
           </div>
           {rank != null && (
             <div className="grid gap-1 text-right">
-              <dt className="font-mono text-9/none uppercase tracking-caps-wide text-txt-dim">{t("yourRank")}</dt>
+              <dt className={cn(CAPTION, "tracking-caps-wide text-txt-dim")}>{t("yourRank")}</dt>
               <dd className="m-0 font-mono text-15/none font-semibold text-txt">
                 #{formatNumber(rank)}
-                <span className="ml-1 text-11 font-medium text-txt-dim">{t("ofRanked", { total: formatNumber(ranked) })}</span>
+                <span className="ml-1 text-12 font-medium text-txt-dim">{t("ofRanked", { total: formatNumber(ranked) })}</span>
               </dd>
             </div>
           )}

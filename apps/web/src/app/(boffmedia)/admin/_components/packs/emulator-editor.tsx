@@ -3,7 +3,7 @@
 import * as React from "react"
 import { useEffect, useRef, useState } from "react"
 import { useTranslations } from "next-intl"
-import { Badge, Button, FeatureToggle, Field, Icon, Input, Select, Textarea, toast } from "@boffmedia/ui"
+import { Badge, Button, CAPTION, CAPTION_11, FeatureToggle, Field, Icon, IconButton, Input, Select, Textarea, toast } from "@boffmedia/ui"
 import { cn } from "@/lib/utils"
 import { AvPanel, AvPill } from "../ui/av-kit"
 import { sha512Hex, uploadOverrideBlob } from "./upload-blob"
@@ -624,9 +624,9 @@ export function EmulatorEditor({
       <FeatureToggle
         icon={<Icon name="copy" size={18} />}
         title={t("emulator.romhackToggle")}
-        ariaLabel={t("emulator.romhackToggle")}
+        aria-label={t("emulator.romhackToggle")}
         description={t("emulator.romhackToggleLead")}
-        on={useRomhack}
+        checked={useRomhack}
         onChange={(on) => setUseRomhack(on)}
       >
         <div className="flex flex-wrap items-end gap-3">
@@ -735,9 +735,9 @@ export function EmulatorEditor({
       <FeatureToggle
         icon={<Icon name="download" size={18} />}
         title={t("emulator.saveToggle")}
-        ariaLabel={t("emulator.saveToggle")}
+        aria-label={t("emulator.saveToggle")}
         description={t("emulator.saveToggleLead")}
-        on={startingSave !== null}
+        checked={startingSave !== null}
         onChange={(on) => setStartingSave(on ? { file: new File([], ""), name: "" } : null)}
       >
         {startingSave && startingSave.file.size !== 0 && (
@@ -864,7 +864,8 @@ export function EmulatorEditor({
                   <button
                     type="button"
                     className={cn(
-                      "shrink-0 border border-solid px-2 py-0.5 font-mono text-10 uppercase tracking-display",
+                      CAPTION,
+                      "inline-flex min-h-6 shrink-0 items-center border border-solid px-2 focus-edge",
                       extra.required
                         ? "border-warn/50 text-warn"
                         : "border-line text-txt-dim",
@@ -877,13 +878,14 @@ export function EmulatorEditor({
                   >
                     {t(extra.required ? "emulator.fileRequired" : "emulator.fileOptional")}
                   </button>
-                  <button
-                    type="button"
-                    className="shrink-0 font-mono text-11 text-txt-dim hover:text-bad"
+                  <IconButton
+                    name="x"
+                    size="sm"
+                    variant="ghost"
+                    aria-label={t("remove")}
+                    className="shrink-0 hover:text-bad"
                     onClick={() => setExtraFiles((current) => current.filter((_, i) => i !== idx))}
-                  >
-                    ×
-                  </button>
+                  />
                 </li>
               ))}
             </ul>
@@ -910,26 +912,26 @@ export function EmulatorEditor({
 
           <dl className="grid gap-2 text-13">
             <div className="flex items-baseline gap-3">
-              <dt className="w-40 shrink-0 font-mono text-11 uppercase tracking-caps text-txt-dim">
+              <dt className={cn(CAPTION_11, "w-40 shrink-0 text-txt-dim")}>
                 {t("versionName")}
               </dt>
               <dd className="text-txt">{name || "—"}</dd>
             </div>
             <div className="flex items-baseline gap-3">
-              <dt className="w-40 shrink-0 font-mono text-11 uppercase tracking-caps text-txt-dim">
+              <dt className={cn(CAPTION_11, "w-40 shrink-0 text-txt-dim")}>
                 {t("emulator.kind")}
               </dt>
               <dd className="text-txt">{kind === "mgba" ? "mGBA" : "melonDS"}</dd>
             </div>
             <div className="flex items-baseline gap-3">
-              <dt className="w-40 shrink-0 font-mono text-11 uppercase tracking-caps text-txt-dim">
+              <dt className={cn(CAPTION_11, "w-40 shrink-0 text-txt-dim")}>
                 {t("emulator.romHint")}
               </dt>
               <dd className="text-txt">{romHint || "—"}</dd>
             </div>
             {!useRomhack && (
               <div className="flex items-baseline gap-3">
-                <dt className="w-40 shrink-0 font-mono text-11 uppercase tracking-caps text-txt-dim">
+                <dt className={cn(CAPTION_11, "w-40 shrink-0 text-txt-dim")}>
                   {t("emulator.romSourceLabel")}
                 </dt>
                 <dd className="text-txt">
@@ -940,7 +942,7 @@ export function EmulatorEditor({
               </div>
             )}
             <div className="flex items-baseline gap-3">
-              <dt className="w-40 shrink-0 font-mono text-11 uppercase tracking-caps text-txt-dim">
+              <dt className={cn(CAPTION_11, "w-40 shrink-0 text-txt-dim")}>
                 {t("emulator.romPath")}
               </dt>
               <dd className="font-mono text-12 text-txt">
@@ -949,21 +951,21 @@ export function EmulatorEditor({
             </div>
             {useRomhack && (
               <div className="flex items-baseline gap-3">
-                <dt className="w-40 shrink-0 font-mono text-11 uppercase tracking-caps text-txt-dim">
+                <dt className={cn(CAPTION_11, "w-40 shrink-0 text-txt-dim")}>
                   {t("emulator.patchFormat")}
                 </dt>
                 <dd className="text-txt">{patchFormat.toUpperCase()}</dd>
               </div>
             )}
             <div className="flex items-baseline gap-3">
-              <dt className="w-40 shrink-0 font-mono text-11 uppercase tracking-caps text-txt-dim">
+              <dt className={cn(CAPTION_11, "w-40 shrink-0 text-txt-dim")}>
                 {t("emulator.biosSection")}
               </dt>
               <dd className="text-txt">{extraFiles.length}</dd>
             </div>
             {startingSave && (
               <div className="flex items-baseline gap-3">
-                <dt className="w-40 shrink-0 font-mono text-11 uppercase tracking-caps text-txt-dim">
+                <dt className={cn(CAPTION_11, "w-40 shrink-0 text-txt-dim")}>
                   {t("emulator.startingSave")}
                 </dt>
                 <dd className="font-mono text-12 text-txt">{savePath}</dd>

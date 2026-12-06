@@ -1,12 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { Icon } from "@boffmedia/ui";
+import { Icon, CopyButton, Empty, Skeleton } from "@boffmedia/ui";
 import { cn } from "@boffmedia/ui/cn";
 import {
-  DkCopy,
-  DkEmpty,
-  DkSkel,
   DkSprite,
   DkTeam,
 } from "@boffmedia/ui/datakit";
@@ -74,11 +71,11 @@ export function MvOverview({
           {loading ? (
             <div className="grid grid-cols-[repeat(auto-fill,minmax(10rem,1fr))] gap-2">
               {Array.from({ length: 10 }, (_, i) => (
-                <DkSkel key={i} h={92} />
+                <Skeleton key={i} h={92} />
               ))}
             </div>
           ) : topTwenty.length === 0 ? (
-            <DkEmpty icon="database" title={t("table.empty")} />
+            <Empty size="panel" icon="database" title={t("table.empty")} />
           ) : (
             <div className="grid grid-cols-[repeat(auto-fill,minmax(10rem,1fr))] gap-2">
               {topTwenty.map((entry, index) => {
@@ -137,13 +134,13 @@ export function MvOverview({
           {overviewLoading ? (
             <div className="grid gap-2">
               {Array.from({ length: 4 }, (_, i) => (
-                <DkSkel key={i} h={58} />
+                <Skeleton key={i} h={58} />
               ))}
             </div>
           ) : overviewError ? (
-            <DkEmpty icon="alert" title={t("table.error")} />
+            <Empty size="panel" icon="alert" title={t("table.error")} />
           ) : recentTeams.length === 0 ? (
-            <DkEmpty icon="database" title={t("overview.noTeams")} />
+            <Empty size="panel" icon="database" title={t("overview.noTeams")} />
           ) : (
             <div className="grid gap-2">
               {recentTeams.map((team) => (
@@ -181,13 +178,13 @@ function CoreCard({
       {loading ? (
         <div className="grid gap-2">
           {Array.from({ length: 3 }, (_, i) => (
-            <DkSkel key={i} h={58} />
+            <Skeleton key={i} h={58} />
           ))}
         </div>
       ) : error ? (
-        <DkEmpty icon="alert" title={t("table.error")} />
+        <Empty size="panel" icon="alert" title={t("table.error")} />
       ) : cores.length === 0 ? (
-        <DkEmpty icon="database" title={t("overview.noCores")} />
+        <Empty size="panel" icon="database" title={t("overview.noCores")} />
       ) : (
         <div className="grid gap-2">
           {cores.map((core, index) => (
@@ -312,7 +309,7 @@ function OverviewTeamRow({ team }: { team: OverviewTeam }) {
           <MvTeamGrid team={team.team} />
           {team.rawText && (
             <div className="mt-[0.625rem] flex justify-end">
-              <DkCopy
+              <CopyButton
                 text={team.rawText}
                 label={t("detail.copyPaste")}
                 copiedLabel={t("detail.copied")}

@@ -1,5 +1,5 @@
 import * as React from "react"
-import { Avatar, Button, Icon } from "../index"
+import { Avatar, Badge, Button, Icon } from "../primitives"
 import { useGiveawaysT } from "./i18n"
 import { SRT_REEL_COLORS, srtTotalTickets, type Sorteo, type SrtParticipant } from "./giveaways-util"
 
@@ -67,11 +67,11 @@ export function SrtDrawReel({ sorteo, spinning, revealed, onLand }: { sorteo: So
   return (
     <div className="relative">
       <div ref={viewportRef} className="relative h-[5.25rem] overflow-hidden border border-solid border-line-2 bg-base-2">
-        <span aria-hidden className="absolute -bottom-1 -top-1 left-1/2 z-[3] w-[3px] -translate-x-1/2 bg-txt [box-shadow:0_0_0_1px_var(--bg)]">
+        <span aria-hidden className="absolute -bottom-1 -top-1 left-1/2 z-local-3 w-[3px] -translate-x-1/2 bg-txt [box-shadow:0_0_0_1px_var(--bg)]">
           <span className="absolute -top-2 left-1/2 -translate-x-1/2 border-[7px] border-solid border-transparent border-t-accent" />
           <span className="absolute -bottom-2 left-1/2 -translate-x-1/2 border-[7px] border-solid border-transparent border-b-accent" />
         </span>
-        <span aria-hidden className="pointer-events-none absolute inset-0 z-[2] [background:linear-gradient(90deg,var(--bg-2),transparent_12%_88%,var(--bg-2))]" />
+        <span aria-hidden className="pointer-events-none absolute inset-0 z-local-2 [background:linear-gradient(90deg,var(--bg-2),transparent_12%_88%,var(--bg-2))]" />
         <div ref={trackRef} className="absolute bottom-0 left-0 top-0 flex will-change-transform">
           {cells.map((c) => {
             const color = SRT_REEL_COLORS[c.ci % SRT_REEL_COLORS.length]
@@ -104,20 +104,20 @@ export function SrtWinnerCard({ sorteo, onReplay }: { sorteo: Sorteo; onReplay?:
   const total = srtTotalTickets(sorteo)
   const odds = total ? (w.tickets / total) * 100 : 0
   return (
-    <div className="relative border border-solid border-accent-line border-t-[3px] border-t-accent bg-panel px-[1.625rem] pb-[1.875rem] pt-[2.125rem] text-center cut-corner cut-corner-edge [--cut-line:var(--accent-line)] [--cut-lg:16px]">
-      <span aria-hidden className="pointer-events-none absolute inset-0 z-0 [background:radial-gradient(80%_70%_at_50%_0,var(--accent-soft),transparent_60%)]" />
-      <span className="relative z-[1] inline-flex items-center gap-[0.4375rem] border border-solid border-accent-line px-[0.6875rem] py-1.5 font-mono text-10/none font-bold uppercase tracking-caps-wide text-accent">
+    <div className="relative border border-solid border-accent-line border-t-[3px] border-t-accent bg-panel px-[1.625rem] pb-[1.875rem] pt-[2.125rem] text-center cut-corner cut-corner-edge corner-16 [--cut-line:var(--accent-line)]">
+      <span aria-hidden className="pointer-events-none absolute inset-0 z-local-0 [background:radial-gradient(80%_70%_at_50%_0,var(--accent-soft),transparent_60%)]" />
+      <Badge tone="accent" className="relative z-local-1">
         <Icon name="sparkles" size={12} />
         {t("status.announced.label")}
-      </span>
-      <div className="relative z-[1] mx-auto mb-[0.875rem] mt-[1.125rem] grid h-[4.75rem] w-[4.75rem] place-items-center border border-solid border-accent-line bg-accent-soft text-accent cut-seal cut-seal-edge [--cut-line:var(--accent-line)] [--cut:14px]">
+      </Badge>
+      <div className="relative z-local-1 mx-auto mb-[0.875rem] mt-[1.125rem] grid h-[4.75rem] w-[4.75rem] place-items-center border border-solid border-accent-line bg-accent-soft text-accent cut-seal cut-seal-edge seal-12 [--cut-line:var(--accent-line)]">
         <Icon name="trophy" size={40} />
       </div>
-      <div className="relative z-[1] inline-flex items-center gap-3">
+      <div className="relative z-local-1 inline-flex items-center gap-3">
         <Avatar accent className="h-11 w-11 text-18">{w.avatar}</Avatar>
         <b className="font-display text-36/none font-extrabold italic text-txt">{w.name}</b>
       </div>
-      <p className="relative z-[1] mt-3 text-14 text-txt-muted">
+      <p className="relative z-local-1 mt-3 text-14 text-txt-muted">
         {/* Plain `t`, not a rich translation. The web original passed a `b`
             chunk handler, but neither locale's `wonWith` contains a tag for it
             to wrap — the handler never fired. Keeping it would have forced a
@@ -127,7 +127,7 @@ export function SrtWinnerCard({ sorteo, onReplay }: { sorteo: Sorteo; onReplay?:
         {t("wonWith", { tickets: w.tickets, odds: odds.toFixed(1) })}
       </p>
       {onReplay && (
-        <div className="relative z-[1] mt-5 flex flex-wrap justify-center gap-2.5">
+        <div className="relative z-local-1 mt-5 flex flex-wrap justify-center gap-2.5">
           <Button variant="pri" icon="play" onClick={onReplay}>
             {t("watchDraw")}
           </Button>

@@ -69,7 +69,7 @@ export function SelectionLocateControls({
             </PreviewButton>
           </>
         )}
-        <PreviewButton on={isolate} onClick={onToggleIsolate} title={labels.isolate}>
+        <PreviewButton selected={isolate} onClick={onToggleIsolate} title={labels.isolate}>
           <Icon name="eye" size={13} />
         </PreviewButton>
       </div>

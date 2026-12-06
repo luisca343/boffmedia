@@ -10,12 +10,12 @@ export interface HoverCardProps {
   children: React.ReactNode
   side?: HoverCardSide
   align?: HoverCardAlign
-  ariaLabel?: string
+  "aria-label"?: string
   className?: string
 }
 
 /** A hover/focus panel rendered in a body portal so clipped parents cannot swallow it. */
-export function HoverCard({ trigger, children, side = "top", align = "center", ariaLabel, className }: HoverCardProps) {
+export function HoverCard({ trigger, children, side = "top", align = "center", "aria-label": accName, className }: HoverCardProps) {
   const rootRef = React.useRef<HTMLSpanElement>(null)
   const panelRef = React.useRef<HTMLDivElement>(null)
   const closeTimer = React.useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -74,12 +74,15 @@ export function HoverCard({ trigger, children, side = "top", align = "center", a
         <div
           ref={panelRef}
           role="tooltip"
-          aria-label={ariaLabel}
+          aria-label={accName}
+          // Always-dark surface (--bg-deep stays black in light): scope the dark
+          // tokens here so the content stays readable in the light theme.
+          data-theme="dark"
           onMouseEnter={cancelClose}
           onMouseLeave={hide}
           className={cn(
             "fixed z-float max-w-[calc(100vw-1rem)] border border-solid border-line-2 bg-base-deep p-3 text-txt",
-            "cut-tag cut-tag-edge [--cut-tag:8px] [--cut-line:var(--line-2)]",
+            "cut-tag cut-tag-edge chamfer-8 [--cut-line:var(--line-2)]",
             "shadow-raise animate-[bm-menu-in_0.14s_ease-out] motion-reduce:animate-none",
             !position.ready && "invisible",
             className,

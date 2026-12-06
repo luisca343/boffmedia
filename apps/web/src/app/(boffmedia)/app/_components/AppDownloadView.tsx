@@ -3,7 +3,7 @@
 import * as React from "react"
 import { useTranslations } from "next-intl"
 import type { DesktopDownloadEntity } from "@boffmedia/shared"
-import { Banner, Button, CodeBlock, Empty, Icon, Panel, Spinner, ToolHeader, type IconName } from "@boffmedia/ui"
+import { Banner, Button, CAPTION, CAPTION_11, CodeBlock, Empty, Icon, LoadingState, Panel, SectionHeader, ToolHeader, cn, type IconName } from "@boffmedia/ui"
 import { PageFrame } from "@/components/boffmedia/ui/layout/PageFrame"
 
 import { DesktopDownloadsService } from "@/services/api/boffmedia/desktopDownloadsService"
@@ -110,18 +110,16 @@ export function AppDownloadView() {
 
   return (
     <PageFrame>
-      <ToolHeader title={t("title")} sub={t("lead")} className="mb-7" />
+      <ToolHeader title={t("title")} description={t("lead")} className="mb-7" />
 
       {loading ? (
-        <div className="flex min-h-[17.5rem] items-center justify-center">
-          <Spinner size={32} className="text-accent" />
-        </div>
+        <LoadingState size="page" />
       ) : failed ? (
-        <Banner tone="error" icon="alert" title={t("loadFailedTitle")}>
+        <Banner tone="bad" icon="alert" title={t("loadFailedTitle")}>
           {t("loadFailedLead")}
         </Banner>
       ) : rows.length === 0 ? (
-        <Empty icon="download" title={t("emptyTitle")} lead={t("emptyLead")} />
+        <Empty icon="download" title={t("emptyTitle")} description={t("emptyLead")} />
       ) : (
         <>
           {primary && (
@@ -157,7 +155,7 @@ export function AppDownloadView() {
               {rows.map((row) => (
                 <div key={row.target} className="mb-5 last:mb-0">
                   <div className="mb-2 flex items-baseline justify-between gap-3">
-                    <span className="font-mono text-11 uppercase tracking-caps text-txt-dim">
+                    <span className={cn(CAPTION_11, "text-txt-dim")}>
                       {label(row.target)} · {row.version}
                     </span>
                     <span className="truncate font-mono text-11 text-txt-dim" title={row.artifactName}>
@@ -194,7 +192,7 @@ export function AppDownloadView() {
                       <a
                         key={row.target}
                         href={row.url}
-                        className="group flex items-center gap-3 border border-solid border-line bg-base px-4 py-3 no-underline transition-[border-color,background] duration-[140ms] hover:border-accent-line hover:bg-panel-2"
+                        className="focus-ring group flex items-center gap-3 border border-solid border-line bg-base px-4 py-3 no-underline transition-[border-color,background] duration-fast hover:border-accent-line hover:bg-panel-2"
                       >
                         <Icon
                           name={PLATFORMS[row.target]?.icon ?? "download"}
@@ -203,7 +201,7 @@ export function AppDownloadView() {
                         />
                         <span className="min-w-0 flex-1">
                           <span className="block text-14 font-bold text-txt">{label(row.target)}</span>
-                          <span className="block font-mono text-10 uppercase tracking-caps text-txt-dim">
+                          <span className={cn(CAPTION, "block text-txt-dim")}>
                             {row.version} · {formatBytes(row.sizeBytes)}
                           </span>
                         </span>
@@ -235,7 +233,7 @@ export function AppDownloadView() {
             </Panel>
           )}
 
-          <h2 className="mb-4 text-28">{t("featuresTitle")}</h2>
+          <SectionHeader as="h2" title={t("featuresTitle")} className="mb-4" />
           <div className="grid grid-cols-3 gap-3 max-[900px]:grid-cols-2 max-[600px]:grid-cols-1">
             {FEATURES.map((feature) => (
               <Panel key={feature.key} className="p-0">

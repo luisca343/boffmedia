@@ -3,8 +3,9 @@
 import { useCallback, useEffect, useMemo, useState } from "react"
 import { useRouter, useSearchParams } from "next/navigation"
 import { useTranslations } from "next-intl"
-import { Badge, Button, ConfirmDialog, Empty, Field, Icon, Input, PackListItem, Spinner, Tabs, toast, VersionRow } from "@boffmedia/ui"
+import { Badge, Button, ConfirmDialog, Empty, Field, Icon, Input, PackListItem, LoadingState, Tabs, CAPTION, CAPTION_11, toast, VersionRow, type Tone } from "@boffmedia/ui"
 import { AvKpi, AvKpis, AvMetric, AvPanel, AvPill, AvSectionHead, AvViewLink, formatAdminDate } from "../_components/ui/av-kit"
+import { cn } from "@/lib/utils"
 import { useStepUp } from "../_components/hooks/useStepUp"
 import { PackForm } from "../_components/packs/pack-form"
 import { PackServerEditor } from "../_components/packs/pack-server-editor"
@@ -30,11 +31,11 @@ type ConfirmAction = "revoke" | "revokeUuid" | null
 // Everything is a pane in the detail column, CurseForge-style: the packs list
 // never disappears and every view is a URL, so back and refresh both work.
 
-const ACCESS_TONE = {
+const ACCESS_TONE: Record<string, Tone> = {
   public: "ok",
   password: "info",
   allowlist: "accent",
-} as const
+}
 
 /** Detail-column views. Anything other than `detail` is driven by `?view=`. */
 type View = "detail" | "new-pack" | "edit-pack" | "new-version" | "clone-version" | "edit-version"
@@ -116,13 +117,13 @@ function VersionsTab({
     }
   }
 
-  if (!rows) return <Spinner />
+  if (!rows) return <LoadingState size="panel" />
 
   return (
     <>
       {stepUpDialog}
       {rows.length === 0 ? (
-        <Empty size="panel" icon="layers" title={t("noVersions")} lead={t("noVersionsLead")}>
+        <Empty size="panel" icon="layers" title={t("noVersions")} description={t("noVersionsLead")}>
           <Button size="sm" variant="pri" icon="plus" onClick={onNewVersion}>
             {t("newVersion")}
           </Button>
@@ -130,7 +131,7 @@ function VersionsTab({
       ) : (
         <div className="flex flex-col gap-2">
           <div className="flex items-center justify-between gap-3 border-b border-line pb-3">
-            <span className="font-mono text-10 font-semibold uppercase tracking-caps-wide text-txt-dim">
+            <span className={cn(CAPTION, "text-txt-dim")}>
               {t("tabVersions")}
             </span>
             <Button size="sm" variant="pri" icon="plus" onClick={onNewVersion}>
@@ -181,7 +182,7 @@ function VersionsTab({
         open={confirmDelete !== null}
         title={t("confirmDeleteVersion")}
         body={confirmDelete ? t("confirmDeleteVersionLead", { name: confirmDelete.name }) : ""}
-        tone="error"
+        tone="bad"
         onClose={() => setConfirmDelete(null)}
         onConfirm={() => (confirmDelete ? remove(confirmDelete.id) : undefined)}
       />
@@ -285,7 +286,7 @@ function AccessTab({ pack }: { pack: AdminPack }) {
   return (
     <div className="flex flex-col gap-4">
       {pack.accessKind !== "allowlist" && (
-        <p className="text-xs text-txt-dim">{t("aclIrrelevant")}</p>
+        <p className="text-12 text-txt-dim">{t("aclIrrelevant")}</p>
       )}
 
       {/* The normal path: a pack is an account-level entitlement. */}
@@ -305,7 +306,7 @@ function AccessTab({ pack }: { pack: AdminPack }) {
                 type="button"
                 disabled={busy}
                 onClick={() => void grantToUser(u.id)}
-                className="flex items-center gap-3 px-2 py-1.5 text-left hover:bg-panel disabled:opacity-50"
+                className="focus-ring flex items-center gap-3 px-2 py-1.5 text-left hover:bg-panel disabled:opacity-disabled"
               >
                 <span className="font-medium text-txt">{u.username}</span>
                 <span className="font-mono text-11 text-txt-dim">{u.email}</span>
@@ -318,10 +319,10 @@ function AccessTab({ pack }: { pack: AdminPack }) {
 
       {/* The exception: a player who has not registered yet. */}
       <details className="border border-solid border-line bg-panel-2 p-3 cut-tag cut-tag-edge">
-        <summary className="cursor-pointer font-mono text-11 uppercase tracking-caps text-txt-dim">
+        <summary className={cn(CAPTION_11, "focus-ring cursor-pointer text-txt-dim")}>
           {t("preGrantTitle")}
         </summary>
-        <p className="mt-2 text-xs text-txt-dim">{t("preGrantHint")}</p>
+        <p className="mt-2 text-12 text-txt-dim">{t("preGrantHint")}</p>
         <div className="mt-3 flex items-end gap-3">
           <div className="flex-1">
             <Field
@@ -369,12 +370,12 @@ function AccessTab({ pack }: { pack: AdminPack }) {
           check, so the grant list alone under-reports who can install this. */}
       {events.length > 0 && (
         <div className="flex flex-col gap-1 border border-solid border-line bg-panel-2 p-3 cut-tag cut-tag-edge">
-          <span className="font-mono text-10 uppercase tracking-caps text-txt-dim">
+          <span className={cn(CAPTION, "text-txt-dim")}>
             {t("derivedFromEvents")}
           </span>
           {events.map((e) => (
             <div key={e.eventId} className="flex items-center gap-3">
-              <span className="text-sm text-txt">{e.title}</span>
+              <span className="text-14 text-txt">{e.title}</span>
               <span className="font-mono text-11 text-txt-dim">
                 {e.status} · {e.visibility}
               </span>
@@ -386,9 +387,9 @@ function AccessTab({ pack }: { pack: AdminPack }) {
         </div>
       )}
 
-      {!rows && <Spinner />}
+      {!rows && <LoadingState size="panel" />}
       {rows && rows.length === 0 && legacy.length === 0 && events.length === 0 && (
-        <Empty size="panel" icon="users" title={t("noAccess")} lead={t("noAccessLead")} />
+        <Empty size="panel" icon="users" title={t("noAccess")} description={t("noAccessLead")} />
       )}
       {rows && rows.length > 0 && (
         <div className="flex flex-col gap-1">
@@ -399,7 +400,7 @@ function AccessTab({ pack }: { pack: AdminPack }) {
             >
               <span className="font-medium text-txt">{row.username}</span>
               <span className="font-mono text-11 text-txt-dim">{row.email}</span>
-              <AvPill tone={row.source === "invite" ? "accent" : "default"}>
+              <AvPill tone={row.source === "invite" ? "accent" : "neutral"}>
                 {t(row.source === "invite" ? "sourceInvite" : "sourceAdmin")}
               </AvPill>
               <span className="ml-auto font-mono text-11 text-txt-dim">
@@ -431,7 +432,7 @@ function AccessTab({ pack }: { pack: AdminPack }) {
               })
             : ""
         }
-        tone="error"
+        tone="bad"
         onClose={() => setConfirmRevoke(null)}
         onConfirm={() =>
           confirmRevoke !== null
@@ -446,7 +447,7 @@ function AccessTab({ pack }: { pack: AdminPack }) {
         body={
           confirmRevokeUuid ? t("confirmRevokeAccessLead", { uuid: confirmRevokeUuid }) : ""
         }
-        tone="error"
+        tone="bad"
         onClose={() => setConfirmRevokeUuid(null)}
         onConfirm={() => (confirmRevokeUuid ? revoke(confirmRevokeUuid) : undefined)}
       />
@@ -503,7 +504,7 @@ function InvitesTab({ pack }: { pack: AdminPack }) {
         </Button>
       </div>
 
-      {!rows && <Spinner />}
+      {!rows && <LoadingState size="panel" />}
       {rows && rows.length === 0 && <Empty size="panel" icon="mail" title={t("noInvites")} />}
       {rows && rows.length > 0 && (
         <div className="flex flex-col gap-1">
@@ -554,7 +555,7 @@ function InvitesTab({ pack }: { pack: AdminPack }) {
         open={confirmRevoke !== null}
         title={t("confirmRevokeInvite")}
         body={confirmRevoke ? t("confirmRevokeInviteLead", { code: confirmRevoke }) : ""}
-        tone="error"
+        tone="bad"
         onClose={() => setConfirmRevoke(null)}
         onConfirm={async () => {
           if (!confirmRevoke) return
@@ -576,7 +577,7 @@ function AuditTab({ pack }: { pack: AdminPack }) {
     )
   }, [pack.id])
 
-  if (!rows) return <Spinner />
+  if (!rows) return <LoadingState size="panel" />
   if (rows.length === 0) return <Empty size="panel" icon="list" title={t("noAudit")} />
 
   return (
@@ -672,7 +673,7 @@ export function PacksAdmin() {
       <div className="shrink-0">
         <AvSectionHead
           title={t("title")}
-          desc={t("desc")}
+          description={t("desc")}
         />
         <AvKpis className="mb-5">
           <AvKpi label={t("kpiPacks")} value={totals.packs} icon="cube" />
@@ -722,9 +723,9 @@ export function PacksAdmin() {
               className="pl-9"
             />
           </div>
-          {!packs && <Spinner />}
+          {!packs && <LoadingState size="panel" />}
           {packs && packs.length === 0 && (
-            <Empty size="panel" icon="cube" title={t("noPacks")} lead={t("noPacksLead")} />
+            <Empty size="panel" icon="cube" title={t("noPacks")} description={t("noPacksLead")} />
           )}
           {packs && packs.length > 0 && filtered.length === 0 && (
             <Empty size="panel" icon="search" title={t("noPackMatches")} />
@@ -893,7 +894,7 @@ export function PacksAdmin() {
             className="mb-0 flex min-h-0 flex-col"
             bodyClassName="grid min-h-0 flex-1 place-items-center"
           >
-            <Empty size="panel" icon="cube" title={t("selectPack")} lead={t("selectPackLead")} />
+            <Empty size="panel" icon="cube" title={t("selectPack")} description={t("selectPackLead")} />
           </AvPanel>
         )}
       </div>

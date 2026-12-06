@@ -1,5 +1,6 @@
 import * as React from "react"
 import { cn } from "../cn"
+import { CAPTION_11 } from "./caption"
 
 export interface DividerProps {
   label?: React.ReactNode
@@ -19,7 +20,7 @@ export function Divider({ label, className }: DividerProps) {
         className,
       )}
     >
-      <span className="font-mono text-11 font-semibold leading-none uppercase tracking-caps">{label}</span>
+      <span className={CAPTION_11}>{label}</span>
     </div>
   )
 }

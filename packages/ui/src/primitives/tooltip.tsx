@@ -36,12 +36,15 @@ export function Tooltip({ label, side = "top", children, className }: TooltipPro
       <span
         id={tooltipId}
         role="tooltip"
+        // Always-dark surface (--bg-deep stays black in light): scope the dark
+        // tokens here so the text stays readable in the light theme.
+        data-theme="dark"
         className={cn(
           "absolute z-tooltip whitespace-nowrap pointer-events-none",
           "font-mono text-11 font-semibold leading-none tracking-display text-txt",
           "bg-base-deep border border-solid border-line-2 py-2 px-[0.6875rem]",
-          "cut-tag cut-tag-edge [--cut-tag:7px] [--cut-line:var(--line-2)]",
-          "opacity-0 invisible transition-[opacity,transform,visibility] duration-[160ms]",
+          "cut-tag cut-tag-edge chamfer-8 [--cut-line:var(--line-2)]",
+          "opacity-0 invisible transition-[opacity,transform,visibility] duration-fast ease-std",
           "group-hover:opacity-100 group-hover:visible group-hover:[transition-delay:250ms]",
           "group-focus-within:opacity-100 group-focus-within:visible group-focus-within:[transition-delay:250ms]",
           SIDE[side],

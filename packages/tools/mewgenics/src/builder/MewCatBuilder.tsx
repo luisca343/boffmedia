@@ -2,7 +2,8 @@
 
 import React from "react"
 import { useToolT, useLocale, useActionLabels, MEWGENICS_NS } from "../i18n"
-import { Icon, ToolActions, ToolBarDivider, ToolHeaderButton, ToolStrip } from "@boffmedia/ui"
+import { cn, Icon, ToolActions, ToolBarDivider, ToolHeaderButton, ToolStrip } from "@boffmedia/ui"
+import { MEW_FOCUS } from "../mew-kit"
 import { saveFile } from "@boffmedia/tool-kit"
 import { loadCatPartsFrames, mewStoryCatAppearance } from "../cat"
 import { mewTextureSrc } from "../mew-art"
@@ -263,7 +264,7 @@ export function MewCatBuilder() {
 
   return (
     <div
-      className="mew-skin mew-builder relative flex h-[var(--tool-vh)] min-w-0 flex-col overflow-hidden max-xl:h-auto max-xl:overflow-visible"
+      className="mew-skin mew-builder relative isolate flex h-[var(--tool-vh)] min-w-0 flex-col overflow-hidden max-xl:h-auto max-xl:overflow-visible"
       style={{
         ...(grainUrl ? ({ "--mwp-grain": `url(${grainUrl})` } as React.CSSProperties) : {}),
       }}
@@ -287,7 +288,7 @@ export function MewCatBuilder() {
               screen="codex"
               title={t("builder.backToCodex")}
               aria-label={t("builder.backToCodex")}
-              className="grid h-9 w-9 flex-none place-items-center border-2 border-solid border-[color:var(--mwp-nline)] text-[color:var(--mwp-cream-dim)] [border-radius:var(--wob-sm)] transition-all hover:border-[color:var(--mwp-ink)] hover:bg-[color:var(--mwp-paper)] hover:text-[color:var(--mwp-ink)]"
+              className={cn("grid size-control-md flex-none place-items-center border-2 border-solid border-[color:var(--mwp-nline)] text-[color:var(--mwp-cream-dim)] [border-radius:var(--wob-sm)] transition-all hover:border-[color:var(--mwp-ink)] hover:bg-[color:var(--mwp-paper)] hover:text-[color:var(--mwp-ink)]", MEW_FOCUS)}
             >
               <Icon name="back" size={16} />
             </MewScreenLink>
@@ -308,7 +309,7 @@ export function MewCatBuilder() {
                 before: (
                   <>
                     <ToolHeaderButton
-                      tone="icon"
+                      variant="icon"
                       icon="undo"
                       label={t("builder.undo")}
                       onClick={() => dispatch({ type: "undo" })}
@@ -316,7 +317,7 @@ export function MewCatBuilder() {
                     />
                     <ToolBarDivider className="mx-1" />
                     <ToolHeaderButton
-                      tone="primary"
+                      variant="primary"
                       icon="sparkles"
                       label={t("builder.randomize")}
                       iconOnlyBelow="sm"
@@ -347,7 +348,7 @@ export function MewCatBuilder() {
           />
         </div>
 
-        <div className="order-1 flex min-h-0 flex-1 flex-col xl:order-2 max-xl:h-[58vh] max-xl:min-h-[21.25rem] max-xl:flex-none">
+        <div className="order-1 flex min-h-0 flex-1 flex-col xl:order-2 max-xl:h-[calc(var(--tool-vh,100dvh)*0.58)] max-xl:min-h-[21.25rem] max-xl:flex-none">
           <BuilderStage
             state={state}
             canvasRef={canvasRef}

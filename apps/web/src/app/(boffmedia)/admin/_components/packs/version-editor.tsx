@@ -163,7 +163,7 @@ function StepRail<S extends string>({
               disabled={!enabled}
               onClick={() => onGo(s)}
               className={[
-                "flex items-center gap-2 border-2 border-solid px-3 py-1.5 transition-colors duration-[140ms]",
+                "flex items-center gap-2 border-2 border-solid px-3 py-1.5 transition-colors duration-fast focus-edge",
                 current
                   ? "border-accent bg-accent-soft text-txt"
                   : enabled
@@ -647,10 +647,10 @@ export function VersionEditor({
             <span className="grid size-16 place-items-center rounded-lg border-2 border-dashed border-line-2 bg-panel text-txt-muted">
               <Icon name="lock" size={32} />
             </span>
-            <h2 className="font-display text-lg font-bold text-txt">
+            <h2 className="font-display text-18 font-bold text-txt">
               {t("editorNotYetAvailable")}
             </h2>
-            <p className="max-w-[50ch] text-center text-sm text-txt-dim">
+            <p className="max-w-[50ch] text-center text-14 text-txt-dim">
               {t("editorComingSoon", { gameType: t(`gameType.${pack.gameType}`) })}
             </p>
           </div>
@@ -1022,7 +1022,7 @@ export function VersionEditor({
                         </Badge>
                         <button
                           type="button"
-                          className="shrink-0 font-mono text-11 text-txt-dim hover:text-bad"
+                          className="inline-flex min-h-6 shrink-0 items-center font-mono text-11 text-txt-dim hover:text-bad focus-ring"
                           onClick={() =>
                             setUploads((current) => current.filter((u) => u.path !== upload.path))
                           }
@@ -1142,7 +1142,7 @@ export function VersionEditor({
 
         {/* sticky: below 1100px the admin grid scrolls the whole panel, so a
             plain footer ends up under the mod list instead of on screen. */}
-        <div className="sticky bottom-0 z-[2] flex shrink-0 items-center gap-2 border-t border-line bg-panel pt-4 pb-1">
+        <div className="sticky bottom-0 z-sticky flex shrink-0 items-center gap-2 border-t border-line bg-panel pt-4 pb-1">
           <Button
             variant="ghost"
             icon="back"

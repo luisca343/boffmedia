@@ -63,7 +63,7 @@ export function DkSprite({ src, alt, size = 26, dim, title, onError, className }
       ) : (
         <span
           style={{ fontSize: Math.round(size * 0.4) }}
-          className="grid h-full w-full place-items-center bg-panel-2 font-display font-bold uppercase text-txt-dim cut [--cut:3px]"
+          className="grid h-full w-full place-items-center bg-panel-2 font-display font-bold uppercase text-txt-dim cut slant-4"
         >
           {alt.slice(0, 2)}
         </span>

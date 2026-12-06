@@ -1,62 +1,38 @@
 "use client"
 
 import type { ReactNode } from "react"
+import { Button } from "@boffmedia/ui"
 import { cn } from "@boffmedia/ui/cn"
 
 export interface PreviewButtonProps {
-  on?: boolean
+  /** Pressed state of a toggle. Leave undefined for a plain action button. */
+  selected?: boolean
   onClick: () => void
   disabled?: boolean
   title?: string
   children: ReactNode
 }
 
-/** Toolbar button for the preview header — flat until toggled on. */
-export function PreviewButton({ on, onClick, disabled, title, children }: PreviewButtonProps) {
+/**
+ * Toolbar button for the preview header. A plain action is a quiet ghost
+ * Button; a toggle (`selected` defined) keeps `aria-pressed` and takes the
+ * accent frame while on. Button, not Chip: the preview bar needs `title` and
+ * `disabled`, which Chip does not carry.
+ */
+export function PreviewButton({ selected, onClick, disabled, title, children }: PreviewButtonProps) {
+  const pressed = selected
   return (
-    <button
-      type="button"
+    <Button
+      size="sm"
+      voice="quiet"
+      variant={pressed ? "default" : "ghost"}
       onClick={onClick}
       disabled={disabled}
       title={title}
-      className={cn(
-        "inline-flex items-center gap-1.5 py-[0.3125rem] px-[0.5625rem] border border-solid border-transparent bg-transparent",
-        "font-mono text-11 cursor-pointer transition-colors duration-[140ms] disabled:opacity-40",
-        on ? "text-accent-bright bg-accent-soft border-accent-line" : "text-txt-dim hover:text-txt-muted",
-      )}
+      aria-pressed={pressed === undefined ? undefined : pressed}
+      className={cn(pressed && "text-accent-bright [--cut-line:var(--accent)]")}
     >
       {children}
-    </button>
+    </Button>
   )
-}
-
-export interface SwitchSegmentProps {
-  active: boolean
-  disabled?: boolean
-  title?: string
-  onClick: () => void
-  children: ReactNode
-}
-
-/** One segment of a small segmented switch (preview mode, navigation mode). */
-export function SwitchSegment({ active, disabled, title, onClick, children }: SwitchSegmentProps) {
-  return (
-    <button
-      type="button"
-      disabled={disabled}
-      onClick={onClick}
-      title={title}
-      className={cn(
-        "py-1 px-2 font-mono text-11 cursor-pointer transition-colors duration-[140ms]",
-        "disabled:opacity-40 disabled:cursor-not-allowed",
-        active ? "bg-accent-soft text-accent-bright" : "text-txt-dim hover:text-txt",
-      )}
-    >
-      {children}
-    </button>
-  )
-}
-
-export function SwitchGroup({ children }: { children: ReactNode }) {
-  return <div className="inline-flex items-center gap-0.5 p-0.5 border border-line bg-base">{children}</div>
 }

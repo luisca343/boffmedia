@@ -1,6 +1,6 @@
 import * as React from "react"
 import { cn } from "@/lib/utils"
-import { Icon } from "@boffmedia/ui"
+import { CAPTION, CAPTION_11, Icon } from "@boffmedia/ui"
 import type { RankData } from "./profile-data"
 
 export type RankInsigniaProps = RankData & { className?: string }
@@ -11,7 +11,7 @@ export function RankInsignia({ icon, tier, sub, pct, metaLeft, metaRight, classN
       className={cn(
         "relative overflow-hidden border border-solid border-line border-l-4 border-l-accent p-[22px_24px]",
         "bg-[linear-gradient(150deg,var(--accent-soft),var(--panel)_62%)]",
-        "cut-corner cut-corner-edge [--cut-lg:14px] [--cut-line:var(--line)]",
+        "cut-corner cut-corner-edge corner-16 [--cut-line:var(--line)]",
         className,
       )}
     >
@@ -21,7 +21,7 @@ export function RankInsignia({ icon, tier, sub, pct, metaLeft, metaRight, classN
         </span>
         <div>
           <div className="font-display text-28/none font-extrabold italic uppercase text-txt">{tier}</div>
-          <div className="mt-1.5 font-mono text-10/none font-medium uppercase tracking-caps-wide text-txt-muted">
+          <div className={cn(CAPTION, "mt-1.5 text-txt-muted")}>
             {sub}
           </div>
         </div>
@@ -29,7 +29,7 @@ export function RankInsignia({ icon, tier, sub, pct, metaLeft, metaRight, classN
       <div className="mt-5 h-1.5 w-full overflow-hidden bg-line">
         <div className="h-full bg-accent" style={{ width: `${Math.max(0, Math.min(100, pct))}%` }} />
       </div>
-      <div className="mt-[0.6875rem] flex justify-between font-mono text-11/none font-medium uppercase tracking-display text-txt-muted [&_b]:font-semibold [&_b]:text-txt">
+      <div className={cn(CAPTION_11, "mt-[0.6875rem] flex justify-between text-txt-muted [&_b]:text-txt")}>
         <span>{metaLeft}</span>
         <span>{metaRight}</span>
       </div>

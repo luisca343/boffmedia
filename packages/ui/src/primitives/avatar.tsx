@@ -14,27 +14,39 @@ export interface AvatarProps {
   /** 24 / 36 / 64 px. `sm` fits a 32px table row or a picker line. */
   size?: AvatarSize
   accent?: boolean
+  /** Hue in degrees: tints the border, fill and glyph (the player-chip recipe). Overrides `accent`'s colours. */
+  hue?: number
+  /** Accent outline (a podium or "you" avatar). Wins over `hue`. */
+  ring?: boolean
   className?: string
+  style?: React.CSSProperties
 }
+
+const HUE =
+  "border-[hsl(var(--avatar-h)_45%_45%)] bg-[color-mix(in_srgb,hsl(var(--avatar-h)_55%_45%)_22%,var(--panel))] text-[color-mix(in_srgb,hsl(var(--avatar-h)_70%_52%)_62%,var(--text))] [--cut-line:hsl(var(--avatar-h)_45%_45%)]"
+const RING = "border-accent [--cut-line:var(--accent)]"
 
 const SIZE: Record<AvatarSize, string> = {
-  sm: "h-6 w-6 text-10 [--cut:5px]",
-  md: "h-9 w-9 text-13",
-  lg: "h-16 w-16 text-22",
+  sm: "h-6 w-6 text-10 seal-4",
+  md: "h-9 w-9 text-13 seal-8",
+  lg: "h-16 w-16 text-22 seal-8",
 }
 
-export function Avatar({ children, src, alt = "", size = "md", accent, className }: AvatarProps) {
+export function Avatar({ children, src, alt = "", size = "md", accent, hue, ring, className, style }: AvatarProps) {
   const [broken, setBroken] = React.useState(false)
   const showImg = !!src && !broken
   return (
     <span
+      style={hue == null ? style : ({ ...style, "--avatar-h": hue } as React.CSSProperties)}
       className={cn(
         "inline-grid place-items-center overflow-hidden border border-solid font-display font-bold uppercase leading-none shrink-0",
-        "cut-seal cut-seal-edge [--cut:8px]",
+        "cut-seal cut-seal-edge",
         SIZE[size],
         accent
           ? "bg-accent border-accent [--cut-line:var(--accent)] text-accent-ink"
           : "bg-panel-2 border-line-2 [--cut-line:var(--line-2)]",
+        hue != null && HUE,
+        ring && RING,
         className,
       )}
     >

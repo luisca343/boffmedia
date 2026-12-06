@@ -3,7 +3,9 @@
 import * as React from "react"
 import { useVgcT } from "../../i18n";
 import type { Translate } from "@boffmedia/ui/i18n";
-import { Icon, Seg } from "@boffmedia/ui"
+import { CAPTION_11, Icon, Seg } from "@boffmedia/ui"
+import { DkTable, type DkColumn } from "@boffmedia/ui/datakit"
+import { cn } from "@boffmedia/ui/cn"
 import { PokemonSprite } from "./ui/PokemonSprite"
 import { TypeBadge } from "./ui/TypeBadge"
 import { useCalculatorStore } from "../_store/calculatorStore"
@@ -22,7 +24,7 @@ function effLabel(eff: number): string {
   return "2×"
 }
 function effCell(eff: number): React.CSSProperties {
-  if (eff === 0) return { background: "color-mix(in srgb, var(--dim) 14%, transparent)", color: "var(--dim)" }
+  if (eff === 0) return { background: "color-mix(in srgb, var(--line-dim) 14%, transparent)", color: "var(--dim)" }
   if (eff <= 0.25) return { background: "color-mix(in srgb, var(--ok) 20%, transparent)", color: "var(--ok)" }
   if (eff < 1) return { background: "color-mix(in srgb, var(--ok) 10%, transparent)", color: "var(--ok)" }
   if (eff === 1) return {}
@@ -31,49 +33,44 @@ function effCell(eff: number): React.CSSProperties {
 }
 
 function CoverageTable({ pokes, mode, t }: { pokes: Poke[]; mode: "offense" | "defense"; t: TypesT }) {
-  const cell = "border border-solid border-[color-mix(in_srgb,var(--line)_70%,transparent)] px-[0.4375rem] py-[0.3125rem] text-center"
+  const columns: DkColumn[] = [
+    { key: "type" },
+    ...pokes.map((p, j) => ({ key: `p${j}`, align: "center" as const, label: <PokemonSprite name={p.name} size={30} /> })),
+    {
+      key: "bad",
+      align: "center" as const,
+      label: <span style={{ color: "var(--bad)" }}>{mode === "offense" ? t("nve") : t("weak")}</span>,
+    },
+    {
+      key: "good",
+      align: "center" as const,
+      label: <span style={{ color: "var(--ok)" }}>{mode === "offense" ? t("se") : t("res")}</span>,
+    },
+  ]
   return (
-    <div className="overflow-x-auto">
-      <table className="w-full border-collapse font-mono text-11/none font-semibold">
-        <thead>
-          <tr>
-            <th className={cell} scope="col" />
-            {pokes.map((p) => (
-              <th key={p.name} className={cell} scope="col">
-                <PokemonSprite name={p.name} size={30} />
+    <DkTable compact columns={columns} className="border-0">
+      <tbody>
+        {ALL_TYPES.map((rt) => {
+          const effs = pokes.map((p) => (mode === "offense" ? getBestOffenseEff(p.types, rt) : getTypeEff(rt, p.types)))
+          const bad = mode === "offense" ? effs.filter((e) => e > 0 && e < 1).length : effs.filter((e) => e >= 2).length
+          const good = mode === "offense" ? effs.filter((e) => e >= 2).length : effs.filter((e) => e > 0 && e < 1).length
+          return (
+            <tr key={rt}>
+              <th scope="row">
+                <TypeBadge type={rt} small />
               </th>
-            ))}
-            <th className={`${cell} tracking-caps`} scope="col" style={{ color: "var(--bad)" }}>
-              {mode === "offense" ? t("nve") : t("weak")}
-            </th>
-            <th className={`${cell} tracking-caps`} scope="col" style={{ color: "var(--ok)" }}>
-              {mode === "offense" ? t("se") : t("res")}
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          {ALL_TYPES.map((rt) => {
-            const effs = pokes.map((p) => (mode === "offense" ? getBestOffenseEff(p.types, rt) : getTypeEff(rt, p.types)))
-            const bad = mode === "offense" ? effs.filter((e) => e > 0 && e < 1).length : effs.filter((e) => e >= 2).length
-            const good = mode === "offense" ? effs.filter((e) => e >= 2).length : effs.filter((e) => e > 0 && e < 1).length
-            return (
-              <tr key={rt}>
-                <td className={`${cell} !text-left`}>
-                  <TypeBadge type={rt} small />
+              {effs.map((e, j) => (
+                <td key={j} className="mono text-center" style={effCell(e)}>
+                  {effLabel(e)}
                 </td>
-                {effs.map((e, j) => (
-                  <td key={j} className={cell} style={effCell(e)}>
-                    {effLabel(e)}
-                  </td>
-                ))}
-                <td className={cell} style={{ color: bad ? "var(--bad)" : "var(--dim)" }}>{bad || ""}</td>
-                <td className={cell} style={{ color: good ? "var(--ok)" : "var(--dim)" }}>{good || ""}</td>
-              </tr>
-            )
-          })}
-        </tbody>
-      </table>
-    </div>
+              ))}
+              <td className="mono text-center" style={{ color: bad ? "var(--bad)" : "var(--dim)" }}>{bad || ""}</td>
+              <td className="mono text-center" style={{ color: good ? "var(--ok)" : "var(--dim)" }}>{good || ""}</td>
+            </tr>
+          )
+        })}
+      </tbody>
+    </DkTable>
   )
 }
 
@@ -154,7 +151,7 @@ export function TypesView() {
         <>
           <div className="grid gap-3 [grid-template-columns:repeat(auto-fit,minmax(18.75rem,1fr))]">
             <div className={col}>
-              <div className="font-mono text-11/none font-bold uppercase tracking-caps-wide" style={{ color: "var(--accent)" }}>
+              <div className={cn(CAPTION_11, "font-bold")} style={{ color: "var(--accent)" }}>
                 {isRivals ? t("rivalsCanThreaten") : t("offensiveCoverage")}
               </div>
               {offIns.map((p) => (
@@ -169,7 +166,7 @@ export function TypesView() {
               ))}
             </div>
             <div className={col}>
-              <div className="font-mono text-11/none font-bold uppercase tracking-caps-wide" style={{ color: "var(--info)" }}>
+              <div className={cn(CAPTION_11, "font-bold")} style={{ color: "var(--info)" }}>
                 {isRivals ? t("rivalsVulnerabilities") : t("defensiveProfile")}
               </div>
               {defIns.map((p) => (
@@ -189,14 +186,14 @@ export function TypesView() {
             <div className="border border-solid border-line bg-panel">
               <div className="flex items-baseline gap-[0.625rem] border-b border-solid border-line px-4 py-3 font-display text-13/none font-bold uppercase tracking-display" style={{ color: "var(--accent)" }}>
                 {t("offensiveCoverageTitle")}
-                <span className="font-mono text-10/[1.3] font-normal normal-case tracking-normal text-txt-dim">{t("stabVsDefenderType")}</span>
+                <span className="font-mono text-10 font-normal normal-case leading-[1.3] tracking-normal text-txt-dim">{t("stabVsDefenderType")}</span>
               </div>
               <CoverageTable pokes={active} mode="offense" t={t} />
             </div>
             <div className="border border-solid border-line bg-panel">
               <div className="flex items-baseline gap-[0.625rem] border-b border-solid border-line px-4 py-3 font-display text-13/none font-bold uppercase tracking-display" style={{ color: "var(--info)" }}>
                 {t("defensiveCoverageTitle")}
-                <span className="font-mono text-10/[1.3] font-normal normal-case tracking-normal text-txt-dim">{t("stabByDefenderType")}</span>
+                <span className="font-mono text-10 font-normal normal-case leading-[1.3] tracking-normal text-txt-dim">{t("stabByDefenderType")}</span>
               </div>
               <CoverageTable pokes={active} mode="defense" t={t} />
             </div>

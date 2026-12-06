@@ -3,7 +3,7 @@
 import { useMemo } from "react"
 import { useFormContext, useWatch } from "react-hook-form"
 import { useTranslations } from "next-intl"
-import { Button, Icon } from "@boffmedia/ui"
+import { Button, CAPTION, CAPTION_11, Empty, Icon, IconButton } from "@boffmedia/ui"
 import type { RandomizerSettings } from "@boffmedia/pack-schema"
 import { cn } from "@/lib/utils"
 import { FIELD_INDEX } from "./catalog"
@@ -12,7 +12,7 @@ import { humanValue } from "./ControlRenderer"
 import { useRandomizerUi } from "./RandomizerUiContext"
 
 const WARN_STYLES: Record<string, string> = {
-  info: "border-l-signal bg-signal-soft text-signal",
+  info: "border-l-info bg-info-soft text-info",
   warn: "border-l-warn bg-warn-soft text-warn",
   bad: "border-l-bad bg-bad-soft text-bad",
 }
@@ -51,20 +51,19 @@ function SummaryBody({ onSave, onRun }: { onSave: () => void; onRun: () => void 
 
   return (
     <>
-      <div className="flex items-center gap-2.5 py-3 px-4 border-b border-solid border-line font-mono text-11 font-semibold uppercase tracking-caps-wide text-txt-muted">
+      <div className={cn(CAPTION_11, "flex items-center gap-2.5 py-3 px-4 border-b border-solid border-line text-txt-muted")}>
         <Icon name="sliders" size={15} className="text-accent" />
         <span>{t("chrome.changes")}</span>
         <span className="ml-auto grid place-items-center min-w-[1.375rem] h-5 px-1.5 bg-accent text-accent-ink text-11 font-bold">
           {rows.length}
         </span>
-        <button
-          type="button"
+        <IconButton
+          name="x"
+          size="sm"
+          variant="ghost"
           onClick={() => ui.setSummaryOpen(false)}
-          className="grid place-items-center border-0 bg-transparent text-txt-dim hover:text-txt cursor-pointer"
           aria-label={t("chrome.close")}
-        >
-          <Icon name="x" size={16} />
-        </button>
+        />
       </div>
 
       {ui.warnings.length > 0 && (
@@ -75,7 +74,7 @@ function SummaryBody({ onSave, onRun }: { onSave: () => void; onRun: () => void 
               type="button"
               onClick={() => goToField(FIELD_INDEX[warn.field]?.category.id ?? "general", warn.field)}
               className={cn(
-                "flex items-start gap-2 py-2.5 px-4 border-l-2 border-solid text-left text-12 leading-[1.4] cursor-pointer",
+                "focus-inset flex items-start gap-2 py-2.5 px-4 border-l-2 border-solid text-left text-12 leading-[1.4] cursor-pointer",
                 WARN_STYLES[warn.level],
               )}
             >
@@ -88,16 +87,13 @@ function SummaryBody({ onSave, onRun }: { onSave: () => void; onRun: () => void 
 
       <div className="flex-1 overflow-auto py-1.5">
         {rows.length === 0 ? (
-          <div className="flex flex-col items-center gap-2.5 py-10 px-5 text-center text-txt-dim">
-            <Icon name="check" size={28} />
-            <p className="text-13 leading-[1.5]">{t("chrome.summaryEmpty")}</p>
-          </div>
+          <Empty size="inline" icon="check" title={t("chrome.summaryEmpty")} />
         ) : (
           grouped.map((catRows) => {
             const cat = catRows[0].category
             return (
               <div key={cat.id}>
-                <div className="flex items-center gap-2 pt-2.5 px-4 pb-1 font-mono text-10 font-bold uppercase tracking-caps-wide text-txt-dim">
+                <div className={cn(CAPTION, "flex items-center gap-2 pt-2.5 px-4 pb-1 text-txt-dim")}>
                   <Icon name={cat.icon} size={12} className="text-accent" />
                   <span>{t(cat.labelKey)}</span>
                 </div>
@@ -106,7 +102,7 @@ function SummaryBody({ onSave, onRun }: { onSave: () => void; onRun: () => void 
                     <button
                       type="button"
                       onClick={() => goToField(cat.id, r.control.field)}
-                      className="flex-1 min-w-0 text-left text-13 text-txt hover:text-accent-bright truncate cursor-pointer border-0 bg-transparent"
+                      className="focus-ring flex-1 min-w-0 text-left text-13 text-txt hover:text-accent-bright truncate cursor-pointer border-0 bg-transparent"
                     >
                       {t(r.control.labelKey)}
                     </button>
@@ -117,7 +113,8 @@ function SummaryBody({ onSave, onRun }: { onSave: () => void; onRun: () => void 
                       type="button"
                       onClick={() => ui.resetField(r.control.field)}
                       title={t("chrome.resetField")}
-                      className="grid place-items-center w-[1.125rem] h-[1.125rem] border-0 bg-transparent text-txt-dim hover:text-bad cursor-pointer shrink-0"
+                      aria-label={t("chrome.resetField")}
+                      className="focus-ring grid place-items-center size-6 border-0 bg-transparent text-txt-dim hover:text-bad cursor-pointer shrink-0"
                     >
                       <Icon name="x" size={13} />
                     </button>
@@ -153,15 +150,15 @@ export function SummaryDrawer({ onSave, onRun }: { onSave: () => void; onRun: ()
     <>
       {ui.summaryOpen && (
         <div
-          className="fixed inset-0 z-[65] bg-black/40"
+          className="fixed inset-0 z-dropdown bg-black/40"
           onClick={() => ui.setSummaryOpen(false)}
           aria-hidden="true"
         />
       )}
       <aside
         className={cn(
-          "fixed top-0 right-0 z-[70] h-screen w-[22.5rem] max-w-[92vw] flex flex-col border-l border-solid border-line bg-panel shadow-2xl",
-          "transition-transform duration-[260ms]",
+          "fixed top-0 right-0 z-drawer h-screen w-[22.5rem] max-w-[92vw] flex flex-col border-l border-solid border-line bg-panel shadow-2xl",
+          "transition-transform duration-med",
           ui.summaryOpen ? "translate-x-0" : "translate-x-[105%]",
         )}
       >

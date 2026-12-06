@@ -23,6 +23,10 @@ import { test, expect, type Page } from "@playwright/test"
  *   Drop --update-snapshots to check against the baselines. From the root, a bare
  *   `npx playwright test` finds no config and reports project "chromium" not found.
  *
+ * The 28 screenshot baselines are stale until the owner re-records them: the showcase now prints a states panel
+ * (a Sample titled Estados) per section and folds the usage sentence into the lead, so every section image
+ * changed. The focus audit skips the live cell of the states panel (data-states-probe).
+ *
  * Pin BASE_URL to the local server: playwright.config.ts loads .env.development.local,
  * whose BASE_URL may point at the deployed dev site (ficuslab.es). Baselines must be
  * taken from the working tree, not from whatever happens to be deployed there.
@@ -128,7 +132,7 @@ test.describe("design system · focus audit", () => {
       // Tag every tabbable control and record how it looks unfocused.
       const count = await catalog.evaluate((root) => {
         const sel = 'a[href],button:not([disabled]),input:not([disabled]):not([type=hidden]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])'
-        const els = [...root.querySelectorAll<HTMLElement>(sel)].filter((el) => el.offsetParent !== null || el.getClientRects().length > 0)
+        const els = [...root.querySelectorAll<HTMLElement>(sel)].filter((el) => (el.offsetParent !== null || el.getClientRects().length > 0) && !el.closest('[data-states-probe]'))
         els.forEach((el, i) => el.setAttribute("data-fa", String(i)))
         return els.length
       })

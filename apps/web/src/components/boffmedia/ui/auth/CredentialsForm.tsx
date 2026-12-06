@@ -8,7 +8,7 @@ import { z } from "zod"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { signIn } from "next-auth/react"
 import { ApiErrorCode } from "@boffmedia/shared/error-codes"
-import { Button, Field, Input, PasswordField, toast } from "@boffmedia/ui"
+import { Banner, Button, Field, Input, PasswordField, toast } from "@boffmedia/ui"
 import { UsersService } from "@/services/api/boffmedia/usersService"
 import { AuthService } from "@/services/api/boffmedia/authService"
 import { PasswordRequirements } from "./PasswordRequirements"
@@ -111,9 +111,7 @@ export function CredentialsForm({ isRegister, redirect, onRegistered }: Credenti
   return (
     <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-[0.9375rem]" noValidate>
       {throttle.isThrottled && !isRegister && (
-        <div className="rounded bg-warning-soft px-3 py-2 text-14 text-warning">
-          {throttle.message}
-        </div>
+        <Banner tone="warn">{throttle.message}</Banner>
       )}
       <Field label={t("fields.username")} error={errors.username?.message}>
         <Input
@@ -158,7 +156,7 @@ export function CredentialsForm({ isRegister, redirect, onRegistered }: Credenti
           <button
             type="button"
             onClick={() => router.push("/recuperar")}
-            className="font-body text-13 font-medium text-accent hover:text-accent-bright hover:underline"
+            className="inline-flex min-h-6 items-center font-body text-13 font-medium text-accent hover:text-accent-bright hover:underline focus-ring"
           >
             {t("forgot")}
           </button>

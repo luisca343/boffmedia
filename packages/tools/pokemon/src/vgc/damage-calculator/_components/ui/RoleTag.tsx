@@ -1,11 +1,13 @@
 import * as React from "react"
+import { CAPTION } from "@boffmedia/ui"
+import { cn } from "@boffmedia/ui/cn"
 import { cssVars } from "./theme"
 
 // role seal (attacker / defender), tinted with --cxc.
 export function RoleTag({ children, color }: { children: React.ReactNode; color?: string }) {
   return (
     <span
-      className="cut cut-edge-slant [--cut:4px] inline-flex items-center gap-[0.4375rem] border border-solid px-[0.5625rem] py-[0.3125rem] font-mono text-10/none font-bold uppercase tracking-caps-wide"
+      className={cn("cut cut-edge-slant slant-4 inline-flex items-center gap-[0.4375rem] border border-solid px-[0.5625rem] py-[0.3125rem]", CAPTION, "font-bold")}
       style={cssVars({
         "--cxc": color,
         color: "var(--cxc, var(--accent))",
@@ -15,7 +17,7 @@ export function RoleTag({ children, color }: { children: React.ReactNode; color?
         background: "color-mix(in srgb, var(--cxc, var(--accent)) 9%, transparent)",
       })}
     >
-      <i className="cut [--cut:2px] h-1.5 w-1.5" style={{ background: "var(--cxc, var(--accent))" }} aria-hidden="true" />
+      <i className="cut slant-4 h-1.5 w-1.5" style={{ background: "var(--cxc, var(--accent))" }} aria-hidden="true" />
       {children}
     </span>
   )

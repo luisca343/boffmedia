@@ -5,7 +5,7 @@ import { VgcRoot } from "../../routing";
 import * as React from "react"
 import { lazy, Suspense, useState } from "react"
 import { useVgcT } from "../../i18n";
-import { Select, Spinner, ToolHeader, ToolActions } from "@boffmedia/ui"
+import { LoadingState, Select, ToolHeader, ToolActions } from "@boffmedia/ui"
 import { HeaderTabs } from "../../../header-tabs"
 import { useToolActionLabels } from "../../../tool-action-labels"
 import { useCalculatorStore } from "../_store/calculatorStore"
@@ -23,11 +23,8 @@ const SavedDrawer = lazy(() => import("../_components/SavedDrawer").then((m) => 
 type TabId = "combate" | "matriz" | "velocidad" | "tipos"
 
 function TabFallback() {
-  return (
-    <div className="grid min-h-[40vh] place-items-center">
-      <Spinner />
-    </div>
-  )
+  const t = useVgcT("calc")
+  return <LoadingState size="panel" title={t("states.loading")} />
 }
 
 function DamageCalcShell() {
@@ -65,7 +62,7 @@ function DamageCalcShell() {
         title={t("title")}
         tabs={
           <HeaderTabs
-            ariaLabel={t("title")}
+            aria-label={t("title")}
             value={tab}
             onChange={(v) => setTab(v as TabId)}
             tabs={[
@@ -80,7 +77,9 @@ function DamageCalcShell() {
           regs.length > 0 ? (
             <Select
               value={regulation}
-              ariaLabel={t("regulation")}
+              label={t("regulation")}
+              labelPosition="inside"
+              size="sm"
               onChange={(v) => {
                 setRegulation(v)
                 setUseChampions(true)
@@ -91,7 +90,7 @@ function DamageCalcShell() {
               // `Select` is full-width by default; in a bar that eats the row. The
               // cap keeps the long "[Gen 9 Champions] VGC 2026 Reg M-A" names from
               // pushing the actions onto a second row at 1280.
-              className="w-auto min-w-[10rem] max-w-[15rem]"
+              className="w-auto min-w-[14rem] max-w-[22rem]"
             />
           ) : undefined
         }

@@ -1,8 +1,9 @@
 "use client"
 
 import { useVgcT } from "../../i18n";
-import { DkSub, DkSubNote, DkSeg } from "@boffmedia/ui/datakit"
+import { DkSub, DkSubNote } from "@boffmedia/ui/datakit"
 import { fmtCount } from "../_lib/meta-types"
+import { Seg } from "@boffmedia/ui"
 
 interface VgcSubbarProps {
   view: string
@@ -25,10 +26,10 @@ export function VgcSubbar({
 
   return (
     <DkSub>
-      <DkSeg
+      <Seg
         size="sm"
         value={view}
-        ariaLabel={t("aria.tournamentView")}
+        aria-label={t("aria.tournamentView")}
         onChange={onViewChange}
         options={[
           { value: "aggregate", label: t("tabs.aggregate") },

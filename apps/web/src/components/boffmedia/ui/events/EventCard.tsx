@@ -5,7 +5,7 @@ import Link from "next/link"
 import { useTranslations } from "next-intl"
 import { cn } from "@/lib/utils"
 import { useFormat } from "@boffmedia/ui/useFormat"
-import { Icon } from "@boffmedia/ui"
+import { CAPTION, CAPTION_11, Icon } from "@boffmedia/ui"
 import { EventStatusChip } from "./EventStatusChip"
 import { Countdown } from "./Countdown"
 import { EventOrganizer } from "./EventOrganizer"
@@ -34,11 +34,11 @@ export function EventCard({ event, layout }: { event: EventLike; layout?: "grid"
       className={cn(
         // No: the cut clip already clips descendants, and
         // overflow trims the chamfer stroke off its own corner.
-        "group relative flex border border-solid border-line [--cut-line:var(--line)] border-l-4 border-l-[var(--ghue)] bg-panel no-underline",
-        "transition-[border-color,background] duration-[140ms] hover:bg-panel-2 hover:border-l-[color-mix(in_srgb,var(--ghue)_80%,white)] hover:border-[color-mix(in_srgb,var(--ghue)_45%,var(--line))] hover:[--cut-line:color-mix(in_srgb,var(--ghue)_45%,var(--line))]",
+        "group relative isolate flex border border-solid border-line [--cut-line:var(--line)] border-l-4 border-l-[var(--ghue)] bg-panel no-underline",
+        "transition-[border-color,background] duration-fast hover:bg-panel-2 hover:border-l-[color-mix(in_srgb,var(--ghue)_80%,white)] hover:border-[color-mix(in_srgb,var(--ghue)_45%,var(--line))] hover:[--cut-line:color-mix(in_srgb,var(--ghue)_45%,var(--line))]",
         row
-          ? "flex-row items-center gap-5 px-[1.375rem] py-4 cut-bl cut-edge-bl [--cut-e:14px] max-[560px]:flex-wrap focus-edge"
-          : "flex-col px-5 pb-4 pt-[1.125rem] cut-tag cut-tag-edge [--cut-tag:14px]",
+          ? "flex-row items-center gap-5 px-[1.375rem] py-4 cut-corner cut-corner-edge corner-12 max-[560px]:flex-wrap focus-edge"
+          : "flex-col px-5 pb-4 pt-[1.125rem] cut-corner cut-corner-edge corner-12 focus-inset [--focus-line:var(--accent)]",
         status === "completed" && "opacity-70",
       )}
     >
@@ -46,7 +46,7 @@ export function EventCard({ event, layout }: { event: EventLike; layout?: "grid"
       <Icon
         name={isServer ? "globe" : "trophy"}
         size={110}
-        className="pointer-events-none absolute -bottom-[0.875rem] -right-[0.875rem] z-0 text-[var(--ghue)] opacity-[0.08]"
+        className="pointer-events-none absolute -bottom-[0.875rem] -right-[0.875rem] z-local-0 text-[var(--ghue)] opacity-[0.08]"
       />
 
       {/* list-only date block */}
@@ -55,14 +55,14 @@ export function EventCard({ event, layout }: { event: EventLike; layout?: "grid"
           <span className={cn("font-display text-36 font-extrabold italic leading-none", status === "completed" ? "text-txt-muted" : "text-[var(--ghue)]")}>
             {day}
           </span>
-          <span className="mt-[0.3125rem] font-mono text-9 font-semibold leading-none tracking-caps-wide text-txt-muted max-[560px]:mt-0">{mon}</span>
+          <span className={cn(CAPTION, "mt-[0.3125rem] text-txt-muted max-[560px]:mt-0")}>{mon}</span>
         </div>
       )}
 
-      <div className="relative z-[1] flex min-w-0 flex-1 flex-col">
+      <div className="relative z-local-1 flex min-w-0 flex-1 flex-col">
         <div className="mb-3 flex items-center gap-2.5">
           <EventStatusChip status={status} label={t(`status.${status}`)} />
-          <span className="ml-auto inline-flex items-center gap-1.5 whitespace-nowrap font-mono text-10/none font-semibold uppercase tracking-caps text-txt-dim">
+          <span className={cn(CAPTION, "ml-auto inline-flex items-center gap-1.5 whitespace-nowrap text-txt-dim")}>
             <Icon name={isServer ? "globe" : "trophy"} size={12} className="text-[var(--ghue)]" />
             {t(`type.${isServer ? "server" : "event"}`)}
           </span>
@@ -76,8 +76,8 @@ export function EventCard({ event, layout }: { event: EventLike; layout?: "grid"
         )}
 
         <div className="mt-3.5 flex flex-wrap items-center gap-3.5 border-t border-dashed border-line pt-3.5">
-          <span className="inline-flex items-center gap-1.5 font-mono text-11/none font-semibold uppercase tracking-display text-txt">
-            <span className="grid h-[1.375rem] w-[1.375rem] flex-none place-items-center border-[1.5px] border-solid border-[color-mix(in_srgb,var(--ghue)_55%,var(--line-2))] bg-[color-mix(in_srgb,var(--ghue)_14%,var(--bg))] text-[var(--ghue)] cut-seal cut-seal-edge [--cut-w:1.5px] [--cut-line:color-mix(in_srgb,var(--ghue)_55%,var(--line-2))] [--cut:5px]">
+          <span className={cn(CAPTION_11, "inline-flex items-center gap-1.5 tracking-display text-txt")}>
+            <span className="grid h-[1.375rem] w-[1.375rem] flex-none place-items-center border-[1.5px] border-solid border-[color-mix(in_srgb,var(--ghue)_55%,var(--line-2))] bg-[color-mix(in_srgb,var(--ghue)_14%,var(--bg))] text-[var(--ghue)] cut-seal cut-seal-edge seal-4 [--cut-w:1.5px] [--cut-line:color-mix(in_srgb,var(--ghue)_55%,var(--line-2))]">
               <Icon name="gamepad" size={11} />
             </span>
             {event.gameName || "—"}
@@ -85,7 +85,7 @@ export function EventCard({ event, layout }: { event: EventLike; layout?: "grid"
           {status === "upcoming" && event.startDate ? (
             <Countdown date={event.startDate} compact />
           ) : (
-            <span className="inline-flex items-center gap-1.5 font-mono text-11/none font-medium uppercase tracking-display text-txt-muted">
+            <span className={cn(CAPTION_11, "inline-flex items-center gap-1.5 tracking-display text-txt-muted")}>
               <Icon name="calendar" size={13} className="text-txt-dim" />
               <span title={t("card.timezone")}>
                 {formatEventDate(event.startDate, intlLocale)} {event.startDate ? "• " + t("card.timezone") : ""}
@@ -95,7 +95,7 @@ export function EventCard({ event, layout }: { event: EventLike; layout?: "grid"
           {/* participant count — the list endpoint supplies it; the detail
               endpoint does not, so still render only when present. */}
           {event.participantCount != null && (
-            <span className="ml-auto inline-flex items-center gap-1.5 font-mono text-11/none font-medium uppercase tracking-display text-txt-muted">
+            <span className={cn(CAPTION_11, "ml-auto inline-flex items-center gap-1.5 tracking-display text-txt-muted")}>
               <Icon name="users" size={13} className="text-txt-dim" />
               {formatNumber(event.participantCount)}
             </span>
@@ -115,7 +115,7 @@ export function EventCard({ event, layout }: { event: EventLike; layout?: "grid"
         <Icon
           name="arrow"
           size={18}
-          className="relative z-[1] ml-1 flex-none self-center text-txt-dim transition-transform group-hover:translate-x-1 group-hover:text-accent-bright"
+          className="relative z-local-1 ml-1 flex-none self-center text-txt-dim transition-transform group-hover:translate-x-1 group-hover:text-accent-bright"
         />
       )}
     </Link>

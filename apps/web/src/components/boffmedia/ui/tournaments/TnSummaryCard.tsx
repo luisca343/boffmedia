@@ -3,7 +3,7 @@
 import Link from "next/link"
 import { useTranslations } from "next-intl"
 import { cn } from "@/lib/utils"
-import { Icon } from "@boffmedia/ui"
+import { CAPTION, Icon } from "@boffmedia/ui"
 import { useFormat } from "@boffmedia/ui/useFormat"
 import type { TournamentSummaryApi } from "@/services/api/boffmedia/tournamentsService"
 import { TnStatusChip } from "./TnStatusChip"
@@ -44,8 +44,8 @@ export function TnSummaryCard({ tn, className }: { tn: TournamentSummaryApi; cla
       href={`/torneos/${tn.slug}`}
       className={cn(
         className,
-        "group relative grid content-start gap-3 overflow-hidden border border-solid bg-panel p-4 no-underline",
-        "cut-corner cut-corner-edge transition-[border-color,background] duration-[140ms] focus-edge",
+        "group relative isolate grid content-start gap-3 overflow-hidden border border-solid bg-panel p-4 no-underline",
+        "cut-corner cut-corner-edge transition-[border-color,background] duration-fast focus-edge",
         hot
           ? "border-accent-line border-l-[3px] border-l-accent [--cut-line:var(--accent-line)] bg-[linear-gradient(100deg,var(--accent-soft),var(--panel)_55%)] hover:border-accent hover:[--cut-line:var(--accent)]"
           : "border-line [--cut-line:var(--line)] hover:border-line-2 hover:bg-panel-2 hover:[--cut-line:var(--line-2)]",
@@ -56,20 +56,20 @@ export function TnSummaryCard({ tn, className }: { tn: TournamentSummaryApi; cla
         size={132}
         aria-hidden
         className={cn(
-          "pointer-events-none absolute -bottom-6 -right-5 z-0",
+          "pointer-events-none absolute -bottom-6 -right-5 z-local-0",
           tn.championName ? "text-accent opacity-[0.12]" : "text-line-2 opacity-40",
         )}
       />
-      <div className="relative z-[1] flex flex-wrap items-center gap-2">
+      <div className="relative z-local-1 flex flex-wrap items-center gap-2">
         <TnStatusChip status={tn.status} registrationOpen={tn.registrationOpen} />
         <TnFormatBadge format={tn.format} size="sm" />
       </div>
 
-      <h3 className="relative z-[1] font-display text-20/[1.05] font-extrabold uppercase italic tracking-text text-txt transition-colors [overflow-wrap:anywhere] group-hover:text-accent-bright">
+      <h3 className="relative z-local-1 font-display text-20/[1.05] font-extrabold uppercase italic tracking-text text-txt transition-colors [overflow-wrap:anywhere] group-hover:text-accent-bright">
         {tn.name}
       </h3>
 
-      <div className="relative z-[1] grid gap-1.5 font-mono text-11/[1.3] text-txt-muted">
+      <div className="relative z-local-1 grid gap-1.5 font-mono text-11/[1.3] text-txt-muted">
         {tn.gameTitle && (
           <span className="inline-flex items-center gap-1.5">
             <Icon name="gamepad" size={12} className="flex-none text-accent" />
@@ -97,9 +97,9 @@ export function TnSummaryCard({ tn, className }: { tn: TournamentSummaryApi; cla
       </div>
 
       {tn.championName && (
-        <span className="relative z-[1] inline-flex w-fit max-w-full items-center gap-2 border border-solid border-accent-line bg-accent-soft px-2.5 py-1.5 cut-tag cut-tag-edge [--cut-line:var(--accent-line)] [--cut-tag:7px]">
+        <span className="relative z-local-1 inline-flex w-fit max-w-full items-center gap-2 border border-solid border-accent-line bg-accent-soft px-2.5 py-1.5 cut-tag cut-tag-edge chamfer-8 [--cut-line:var(--accent-line)]">
           <Icon name="trophy" size={13} className="flex-none text-accent-bright" />
-          <span className="font-mono text-9/none font-semibold uppercase tracking-caps text-txt-muted">{t("detail.champion")}</span>
+          <span className={cn(CAPTION, "text-txt-muted")}>{t("detail.champion")}</span>
           <b className="min-w-0 truncate font-display text-13/none font-bold uppercase tracking-text text-txt">{tn.championName}</b>
         </span>
       )}

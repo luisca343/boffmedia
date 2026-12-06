@@ -1,10 +1,11 @@
 "use client"
 
 import * as React from "react"
-import { Icon, useShowMore } from "@boffmedia/ui"
+import { Icon, SkeletonStack, useShowMore, cn, CAPTION_11, CAPTION } from "@boffmedia/ui"
 import { openUrl } from "@boffmedia/tool-kit"
 import type { SearchConsoleResult } from "../api"
 import { serveFileUrl } from "../api"
+import { useToolT, MISC_NS } from "../i18n"
 import { CONSOLES } from "../shared/consoles"
 // Shared with the sibling catalogue tool — see `src/shared/catalog-chips`.
 import { MFR_DOT } from "../shared/catalog-chips"
@@ -28,7 +29,7 @@ function FileRow({ consoleKey, filename, size, downloadLabel }: { consoleKey: st
       <button
         type="button"
         onClick={() => openUrl(serveFileUrl(consoleKey, filename))}
-        className="cut cut-edge-slant hover:[--cut-line:var(--accent-line)] [--cut-line:var(--line-2)] [--cut:6px] inline-flex flex-none items-center gap-[0.375rem] border border-line-2 bg-panel-2 px-[0.625rem] py-[0.375rem] font-mono text-10 font-semibold uppercase tracking-display text-txt transition-colors hover:border-accent-line hover:text-accent focus-edge"
+        className={cn(CAPTION, "cut cut-edge-slant hover:[--cut-line:var(--accent-line)] [--cut-line:var(--line-2)] slant-8 inline-flex flex-none items-center gap-[0.375rem] border border-line-2 bg-panel-2 px-[0.625rem] py-[0.375rem] font-semibold text-txt transition-colors hover:border-accent-line hover:text-accent focus-edge")}
       >
         <Icon name="download" size={13} />
         {downloadLabel}
@@ -71,7 +72,7 @@ export function ConsoleGroup({ result, filesLabel, downloadLabel, defaultOpen = 
         <span className="font-display text-15 font-bold not-italic uppercase tracking-text" style={{ color }}>
           {result.consoleLabel}
         </span>
-        <span className="ml-auto inline-flex flex-none items-center border border-line-2 bg-base-2 px-[0.5rem] py-[0.25rem] font-mono text-10 font-semibold uppercase tracking-display text-txt-muted">
+        <span className={cn(CAPTION, "ml-auto inline-flex flex-none items-center border border-line-2 bg-base-2 px-[0.5rem] py-[0.25rem] font-semibold text-txt-muted")}>
           {filesLabel(result.count)}
         </span>
         <Icon name={open ? "chevronDown" : "chevronRight"} size={16} className="flex-none text-txt-dim" />
@@ -85,7 +86,7 @@ export function ConsoleGroup({ result, filesLabel, downloadLabel, defaultOpen = 
             <button
               type="button"
               onClick={showMore}
-              className="flex w-full items-center justify-center gap-[0.5rem] border-t border-[color-mix(in_srgb,var(--line)_60%,transparent)] bg-panel-2 px-[1rem] py-[0.625rem] font-mono text-11 font-semibold uppercase tracking-display text-txt-muted transition-colors hover:text-txt"
+              className={cn(CAPTION_11, "flex w-full items-center justify-center gap-[0.5rem] border-t border-[color-mix(in_srgb,var(--line)_60%,transparent)] bg-panel-2 px-[1rem] py-[0.625rem] font-semibold text-txt-muted transition-colors hover:text-txt")}
             >
               <Icon name="chevronDown" size={14} />
               {filesLabel(remaining)}
@@ -97,21 +98,8 @@ export function ConsoleGroup({ result, filesLabel, downloadLabel, defaultOpen = 
   )
 }
 
-/* ── skeleton row (ct-sk) ─────────────────────────────────────────────────── */
+/* ── skeleton group (loading catalogue) ──────────────────────────────────── */
 export function SkeletonGroup() {
-  return (
-    <div className="border border-line bg-panel">
-      <div className="flex items-center gap-3 border-b border-line bg-panel-2 px-4 py-3">
-        <span className="h-[0.5625rem] w-[0.5625rem] rounded-[2px] bg-line-2" />
-        <span className="h-[0.875rem] w-[7.5rem] animate-[bm-shimmer_1.2s_linear_infinite] bg-[linear-gradient(100deg,var(--panel)_30%,var(--panel-2)_50%,var(--panel)_70%)] bg-[length:220%_100%] motion-reduce:animate-none" />
-        <span className="ml-auto h-[1.125rem] w-[3.75rem] animate-[bm-shimmer_1.2s_linear_infinite] bg-[linear-gradient(100deg,var(--panel)_30%,var(--panel-2)_50%,var(--panel)_70%)] bg-[length:220%_100%] motion-reduce:animate-none" />
-      </div>
-      {Array.from({ length: 4 }).map((_, i) => (
-        <div key={i} className="flex items-center gap-3 border-t border-[color-mix(in_srgb,var(--line)_60%,transparent)] px-4 py-[0.6875rem]">
-          <span className="h-[0.75rem] flex-1 animate-[bm-shimmer_1.2s_linear_infinite] bg-[linear-gradient(100deg,var(--panel)_30%,var(--panel-2)_50%,var(--panel)_70%)] bg-[length:220%_100%] motion-reduce:animate-none" style={{ maxWidth: `${60 + ((i * 13) % 30)}%` }} />
-          <span className="h-[0.75rem] w-[4.375rem] bg-panel-2" />
-        </div>
-      ))}
-    </div>
-  )
+  const t = useToolT(MISC_NS)
+  return <SkeletonStack rows={5} h={40} gap={6} label={t("states.loading")} />
 }

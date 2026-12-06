@@ -1,7 +1,7 @@
 "use client"
 
 import { useTranslations } from "next-intl"
-import { Icon, type IconName } from "@boffmedia/ui"
+import { CAPTION_11, Icon, type IconName } from "@boffmedia/ui"
 import { cn } from "@/lib/utils"
 
 const TYPES: { value: string; icon: IconName; key: "event" | "server" }[] = [
@@ -18,7 +18,7 @@ export function TypeCards({ value, onChange }: TypeCardsProps) {
   const t = useTranslations("sugerir.type")
   return (
     <fieldset>
-      <legend className="mb-3 font-mono text-11 font-semibold uppercase leading-none tracking-caps-wide text-txt-muted">
+      <legend className={cn(CAPTION_11, "mb-3 font-semibold leading-none tracking-caps-wide text-txt-muted")}>
         {t("label")}
       </legend>
       <div className="grid gap-3 sm:grid-cols-2">
@@ -31,8 +31,8 @@ export function TypeCards({ value, onChange }: TypeCardsProps) {
               onClick={() => onChange(ty.value)}
               aria-pressed={active}
               className={cn(
-                "cut-corner cut-corner-edge [--cut-lg:14px] flex items-center gap-4 border border-solid p-4 text-left focus-edge",
-                "transition-[border-color,background] duration-[140ms]",
+                "cut-corner cut-corner-edge corner-16 flex items-center gap-4 border border-solid p-4 text-left focus-edge",
+                "transition-[border-color,background] duration-fast",
                 active
                   ? "border-accent [--cut-line:var(--accent)] bg-accent-soft"
                   : "border-line [--cut-line:var(--line)] bg-panel hover:border-accent-line hover:[--cut-line:var(--accent-line)]",
@@ -40,7 +40,7 @@ export function TypeCards({ value, onChange }: TypeCardsProps) {
             >
               <span
                 className={cn(
-                  "cut cut-edge-slant [--cut:7px] grid h-11 w-11 shrink-0 place-items-center border border-solid",
+                  "cut-seal cut-seal-edge seal-8 grid h-11 w-11 shrink-0 place-items-center border border-solid",
                   active ? "border-accent [--cut-line:var(--accent)] text-accent-bright" : "border-line-2 [--cut-line:var(--line-2)] text-txt-muted",
                 )}
               >

@@ -4,7 +4,7 @@ import * as React from "react"
 import Link from "next/link"
 import { useTranslations } from "next-intl"
 import { cn } from "@/lib/utils"
-import { Icon, IconButton, ToolIcon } from "@boffmedia/ui"
+import { Icon, IconButton, ToolIcon, CAPTION } from "@boffmedia/ui"
 import { LangSwitcher } from "./LangSwitcher"
 import { MobileAccount } from "./AccountNav"
 import { PRIMARY_NAV, buildToolsSections, buildComunidadSections, isNavEntryActive, type NavItem, type NavSection } from "./nav-data"
@@ -13,7 +13,7 @@ import { ChangelogLink } from "./ChangelogLink"
 
 function MobileItem({ it, onNavigate }: { it: NavItem; onNavigate: () => void }) {
   const cls =
-    "flex items-center gap-2.5 px-1 py-2.5 font-body text-15 font-medium leading-none text-txt-muted no-underline transition-colors duration-[140ms] hover:text-txt"
+    "flex items-center gap-2.5 px-1 py-2.5 font-body text-15 font-medium leading-none text-txt-muted no-underline transition-colors duration-fast hover:text-txt focus-inset"
   const inner = (
     <>
       <ToolIcon name={it.icon || "wrench"} src={it.iconSrc} size={15} className="shrink-0 text-txt-dim" />
@@ -32,8 +32,7 @@ function MobileItem({ it, onNavigate }: { it: NavItem; onNavigate: () => void })
   )
 }
 
-const SUBHEAD =
-  "flex items-center gap-2 px-1 pb-1 pt-3 font-mono text-10 font-semibold uppercase leading-none tracking-caps-wide no-underline"
+const SUBHEAD = cn(CAPTION, "flex items-center gap-2 px-1 pb-1 pt-3 no-underline focus-inset")
 
 /**
  * Groups keep their labels here too. Flattening them left "Panel", "Cartas",
@@ -50,7 +49,7 @@ function NavAccordion({ label, active, hub, sections, onNavigate }: { label: str
         onClick={() => setOpen((o) => !o)}
         aria-expanded={open}
         className={cn(
-          "flex w-full items-center justify-between py-3.5 font-display text-18 font-bold uppercase leading-none tracking-display",
+          "flex w-full items-center justify-between py-3.5 font-display text-18 font-bold uppercase leading-none tracking-display focus-inset",
           active ? "text-accent" : "text-txt",
         )}
       >
@@ -58,7 +57,7 @@ function NavAccordion({ label, active, hub, sections, onNavigate }: { label: str
         <Icon
           name="chevronDown"
           size={16}
-          className={cn("shrink-0 text-txt-dim transition-transform duration-[140ms]", open && "rotate-180 text-accent")}
+          className={cn("shrink-0 text-txt-dim transition-transform duration-fast", open && "rotate-180 text-accent")}
         />
       </button>
       {open && (
@@ -66,7 +65,7 @@ function NavAccordion({ label, active, hub, sections, onNavigate }: { label: str
           <Link
             href={hub.href}
             onClick={onNavigate}
-            className="mb-1 flex items-center gap-2 px-1 py-2 font-display text-14 font-bold uppercase leading-none tracking-caps text-txt no-underline"
+            className="mb-1 flex items-center gap-2 px-1 py-2 font-display text-14 font-bold uppercase leading-none tracking-caps text-txt no-underline focus-inset"
           >
             {hub.label}
             <Icon name="arrow" size={13} className="text-accent" />
@@ -114,6 +113,7 @@ export function MobileNav({ pathname }: { pathname: string }) {
   const toolsSections = React.useMemo(() => buildToolsSections(t, view), [t, view])
   const comunidadSections = React.useMemo(() => buildComunidadSections(t, view), [t, view])
   const [open, setOpen] = React.useState(false)
+  const menuBtnId = React.useId()
 
   React.useEffect(() => {
     setOpen(false)
@@ -122,7 +122,7 @@ export function MobileNav({ pathname }: { pathname: string }) {
   React.useEffect(() => {
     if (!open) return
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setOpen(false)
+      if (e.key === "Escape") { setOpen(false); document.getElementById(menuBtnId)?.focus() }
     }
     document.addEventListener("keydown", onKey)
     const prev = document.body.style.overflow
@@ -138,8 +138,9 @@ export function MobileNav({ pathname }: { pathname: string }) {
   return (
     <>
       <IconButton
+        id={menuBtnId}
         name={open ? "x" : "menu"}
-        label={open ? tNav("closeMenu") : tNav("openMenu")}
+        aria-label={open ? tNav("closeMenu") : tNav("openMenu")}
         onClick={() => setOpen((o) => !o)}
         aria-expanded={open}
         aria-haspopup="menu"
@@ -173,7 +174,7 @@ export function MobileNav({ pathname }: { pathname: string }) {
                     onClick={close}
                     aria-current={isNavEntryActive(n, pathname) ? "page" : undefined}
                     className={cn(
-                      "flex items-center gap-2 border-b border-line py-3.5 font-display text-18 font-bold uppercase leading-none tracking-display no-underline",
+                      "flex items-center gap-2 border-b border-line py-3.5 font-display text-18 font-bold uppercase leading-none tracking-display no-underline focus-inset",
                       isNavEntryActive(n, pathname) ? "text-accent" : "text-txt",
                     )}
                   >

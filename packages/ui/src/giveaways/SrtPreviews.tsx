@@ -122,7 +122,7 @@ export function SrtSpotlightPreview({ participants, weighted = false, size = "de
           <SrtSpotlightCard key={i} name={p.name} state="idle" />
         ))}
         {hidden > 0 && (
-          <div className="flex items-center justify-center border border-line-2 bg-panel-2 p-3 font-mono text-xs font-medium text-txt-dim">
+          <div className="flex items-center justify-center border border-line-2 bg-panel-2 p-3 font-mono text-12 leading-4 font-medium text-txt-dim">
             {t("othersN", { n: hidden })}
           </div>
         )}

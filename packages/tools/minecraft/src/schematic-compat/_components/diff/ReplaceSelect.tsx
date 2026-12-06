@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { useToolT } from "../../../i18n";
 import { cn } from "@boffmedia/ui/cn";
 import { Icon, ToolSearch } from "@boffmedia/ui";
@@ -82,10 +83,15 @@ export function ReplaceSelect({
       if (el instanceof Element && el.closest(".sch-cmb-pop")) return;
       setOpen(false);
     };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setOpen(false);
+    };
+    document.addEventListener("keydown", onKey);
     document.addEventListener("mousedown", onDoc);
     window.addEventListener("scroll", onScroll, true);
     window.addEventListener("resize", close);
     return () => {
+      document.removeEventListener("keydown", onKey);
       document.removeEventListener("mousedown", onDoc);
       window.removeEventListener("scroll", onScroll, true);
       window.removeEventListener("resize", close);
@@ -99,7 +105,7 @@ export function ReplaceSelect({
         aria-expanded={open}
         onClick={toggle}
         className={cn(
-          "w-full h-[1.875rem] flex items-center gap-1.5 px-2 bg-base border border-solid cursor-pointer transition-[border-color] duration-[140ms]",
+          "w-full h-control-sm flex items-center gap-1.5 px-2 bg-base border border-solid cursor-pointer transition-[border-color] duration-fast ease-std focus-edge",
           open ? "border-accent-line" : "border-line hover:border-accent-line",
         )}
       >
@@ -110,14 +116,15 @@ export function ReplaceSelect({
         <Icon
           name="chevronDown"
           size={13}
-          className="text-txt-dim shrink-0 transition-transform duration-[140ms]"
+          className="text-txt-dim shrink-0 transition-transform duration-fast"
           style={{ transform: open ? "rotate(180deg)" : "none" }}
         />
       </button>
 
-      {open && pos ? (
+      {open && pos && typeof document !== "undefined"
+        ? createPortal(
         <div
-          className={cn("sch-cmb-pop fixed z-[900] flex flex-col max-h-[26.25rem] overflow-hidden bg-panel border border-line-2", POP_SHADOW)}
+          className={cn("sch-cmb-pop fixed z-dropdown flex flex-col max-h-[26.25rem] overflow-hidden bg-panel border border-line-2", POP_SHADOW)}
           style={{ left: pos.left, width: pos.width, top: pos.top, bottom: pos.bottom }}
           onClick={(e) => e.stopPropagation()}
         >
@@ -142,8 +149,8 @@ export function ReplaceSelect({
                         setOpen(false);
                       }}
                       className={cn(
-                        "relative flex flex-col items-center gap-1 py-2 px-1 border border-solid cursor-pointer",
-                        "font-mono text-10 leading-tight text-center transition-[background,border-color,color] duration-[140ms]",
+                        "relative flex flex-col items-center gap-1 py-2 px-1 border border-solid cursor-pointer focus-inset",
+                        "font-mono text-10 leading-tight text-center transition-[background,border-color,color] duration-fast ease-std",
                         sel ? "border-accent-line bg-accent-soft text-accent-bright" : "border-transparent text-txt-muted hover:bg-panel-2 hover:text-txt",
                       )}
                     >
@@ -168,13 +175,15 @@ export function ReplaceSelect({
                 onChange("");
                 setOpen(false);
               }}
-              className="shrink-0 p-2 border-0 border-t border-line bg-transparent text-txt-dim font-mono text-11 cursor-pointer transition-colors hover:text-bad"
+              className="shrink-0 p-2 border-0 border-t border-line bg-transparent text-txt-dim font-mono text-11 cursor-pointer transition-colors duration-fast ease-std hover:text-bad focus-inset"
             >
               {t("diff.clearSelection")}
             </button>
           ) : null}
-        </div>
-      ) : null}
+        </div>,
+            document.body,
+          )
+        : null}
     </div>
   );
 }

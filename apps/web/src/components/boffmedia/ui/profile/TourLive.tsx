@@ -1,7 +1,7 @@
 import * as React from "react"
 import { useTranslations } from "next-intl"
 import { cn } from "@/lib/utils"
-import { Button, Icon } from "@boffmedia/ui"
+import { Button, CAPTION, Icon } from "@boffmedia/ui"
 import type { TourData } from "./profile-data"
 
 export interface TourLiveProps extends TourData {
@@ -23,7 +23,7 @@ export function TourLive({ name, where, format, stats, roundLabel, vs, liveLabel
       style={hue != null ? { borderLeftColor: `hsl(${hue} 60% 50%)` } : undefined}
     >
       <div className="flex items-center justify-between gap-3 border-b border-solid border-line bg-panel-2 px-[1.125rem] py-[0.6875rem]">
-        <span className="inline-flex items-center gap-2 font-mono text-10/none font-bold uppercase tracking-caps-wide text-bad">
+        <span className={cn(CAPTION, "inline-flex items-center gap-2 text-bad")}>
           <i className="h-[0.4375rem] w-[0.4375rem] rounded-full bg-bad animate-[bm-pulse_1.8s_ease-in-out_infinite] motion-reduce:animate-none" />
           {liveLabel ?? t("live")}
         </span>
@@ -44,7 +44,7 @@ export function TourLive({ name, where, format, stats, roundLabel, vs, liveLabel
             <div className="flex flex-wrap gap-0 [row-gap:14px]">
               {stats.map((s) => (
                 <div key={s.k} className="grid gap-1.5 border-l border-solid border-line px-[1.375rem] py-0.5 first:border-l-0 first:pl-0">
-                  <span className="font-mono text-9/none font-bold uppercase tracking-caps-wide text-txt-dim">{s.k}</span>
+                  <span className={cn(CAPTION, "text-txt-dim")}>{s.k}</span>
                   <span className="font-display text-28/none font-bold italic text-txt [&_em]:font-bold [&_em]:not-italic [&_em]:text-txt-dim">
                     {s.v}
                   </span>
@@ -57,7 +57,7 @@ export function TourLive({ name, where, format, stats, roundLabel, vs, liveLabel
         {(roundLabel || vs || action) && (
           <div className="grid min-w-[13.75rem] justify-items-start gap-[0.5625rem] border-l border-solid border-line pl-5 max-[720px]:border-l-0 max-[720px]:border-t max-[720px]:pl-0 max-[720px]:pt-4">
             {roundLabel && (
-              <span className="inline-flex items-center gap-[0.4375rem] font-mono text-10/none font-bold uppercase tracking-caps-wide text-ok">
+              <span className={cn(CAPTION, "inline-flex items-center gap-[0.4375rem] text-ok")}>
                 <i className="h-1.5 w-1.5 rounded-full bg-ok" />
                 {roundLabel}
               </span>

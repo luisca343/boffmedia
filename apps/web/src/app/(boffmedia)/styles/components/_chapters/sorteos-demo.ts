@@ -2,8 +2,12 @@
 // v3 design system yet, so every specimen is fed from here. Ported from
 // v3-sorteos-data.jsx (raw catalogue + deterministic participant seeding). [deferred]
 import type { Sorteo, SrtParticipant } from "@/components/boffmedia/ui/giveaways"
+import { DEMO_NOW } from "../showcase-data"
 
-const NOW = new Date("2026-07-09T12:00:00")
+const NOW = DEMO_NOW
+
+/** The clock the giveaway cards read their status against (today, noon), passed as `now`. */
+export const SRT_DEMO_NOW = new Date(DEMO_NOW.getTime() + 12 * 3600000)
 const DAY = 86400000
 function d(offsetDays: number, h = 18, m = 0): string {
   const x = new Date(NOW.getTime() + offsetDays * DAY)

@@ -1,7 +1,7 @@
 "use client"
 
 import * as React from "react"
-import { Badge, Button, Icon, IconButton, Avatar, DataList, Empty, cn, Kbd, Seg, toast } from "@boffmedia/ui"
+import { Badge, Button, Icon, IconButton, Avatar, DataList, Empty, cn, Kbd, Seg, toast, CAPTION_11, CAPTION } from "@boffmedia/ui"
 import {
   SrtReelStage,
   SrtConfetti,
@@ -94,7 +94,7 @@ export const SorteosStage = React.forwardRef<HTMLDivElement, SorteosStageProps>(
 
     const modeIcon = MODE_ICONS[drawMode]
     const modeLabel = `mode${drawMode.charAt(0).toUpperCase() + drawMode.slice(1)}`
-    const statusBadgeTone = phase === "spin" ? "live" : phase === "reveal" ? "new" : "default"
+    const statusBadgeTone = phase === "reveal" ? "accent" : "neutral"
     const statusText =
       phase === "setup"
         ? t("stageIdle")
@@ -132,7 +132,7 @@ export const SorteosStage = React.forwardRef<HTMLDivElement, SorteosStageProps>(
         className={cn(
           isFullscreen
             ? "flex h-dvh w-full flex-col overflow-y-auto bg-base-deep"
-            : "cut-corner cut-corner-edge [--cut-lg:14px] border border-line bg-panel",
+            : "cut-corner cut-corner-edge corner-16 border border-line bg-panel",
         )}
       >
         {/* Accent signal bar */}
@@ -142,12 +142,12 @@ export const SorteosStage = React.forwardRef<HTMLDivElement, SorteosStageProps>(
           {/* Head row */}
           <div className="flex items-center justify-between gap-[0.75rem] border-b border-line px-[1.125rem] py-[0.8125rem]">
             <div className="flex items-center gap-[0.75rem] min-w-0">
-              <Badge tone={statusBadgeTone}>
+              <Badge tone={statusBadgeTone} live={phase === "spin"}>
                 <Icon name={modeIcon} size={12} />
                 {t(modeLabel)}
               </Badge>
               {statusText && (
-                <span className="font-mono text-11 font-semibold uppercase tracking-display text-txt-muted">
+                <span className={cn(CAPTION_11, "font-semibold text-txt-muted")}>
                   {statusText}
                 </span>
               )}
@@ -175,7 +175,7 @@ export const SorteosStage = React.forwardRef<HTMLDivElement, SorteosStageProps>(
               )}
               <IconButton
                 name="fullscreen"
-                label={isFullscreen ? t("presentationExit") : t("presentation")}
+                aria-label={isFullscreen ? t("presentationExit") : t("presentation")}
                 variant="ghost"
                 size="sm"
                 onClick={onTogglePresentation}
@@ -195,7 +195,7 @@ export const SorteosStage = React.forwardRef<HTMLDivElement, SorteosStageProps>(
                 <Empty size="panel"
                   icon="gift"
                   title={t("blankTitle")}
-                  lead={t("blankText")}
+                  description={t("blankText")}
                 >
                   <Button variant="pri" icon="plus" onClick={onFocusAdd}>
                     {t("blankCta")}
@@ -206,7 +206,7 @@ export const SorteosStage = React.forwardRef<HTMLDivElement, SorteosStageProps>(
               <div className="flex flex-1 flex-col justify-center gap-[1.25rem]">
                 {/* Mode picker */}
                 <div className="flex flex-col gap-[0.5rem]">
-                  <span className="font-mono text-11 font-semibold uppercase tracking-caps text-txt-muted">
+                  <span className={cn(CAPTION_11, "font-semibold text-txt-muted")}>
                     {t("modeTitle")}
                   </span>
                   <Seg
@@ -232,22 +232,22 @@ export const SorteosStage = React.forwardRef<HTMLDivElement, SorteosStageProps>(
 
                 {/* Pool summary strip */}
                 <div className="flex flex-wrap items-center gap-[0.875rem] border border-line bg-panel-2 px-[1.125rem] py-[1rem]">
-                  <span className="cut-seal cut-seal-edge [--cut-line:var(--accent-line)] [--cut:9px] grid h-[2.875rem] w-[2.875rem] flex-none place-items-center border border-accent-line bg-accent-soft text-accent">
+                  <span className="cut-seal cut-seal-edge [--cut-line:var(--accent-line)] seal-8 grid h-[2.875rem] w-[2.875rem] flex-none place-items-center border border-accent-line bg-accent-soft text-accent">
                     <Icon name="users" size={22} />
                   </span>
                   <div className="min-w-0">
                     <b className="font-display text-28 font-extrabold italic leading-[0.9] text-txt">
                       {pool.length}
                     </b>
-                    <span className="mt-[0.3125rem] block font-mono text-10 font-medium uppercase tracking-caps text-txt-muted">
+                    <span className={cn(CAPTION, "mt-[0.3125rem] block font-medium text-txt-muted")}>
                       {t("inDraw")}
                     </span>
                   </div>
                   <div className="ml-auto grid gap-[0.375rem] text-right">
-                    <span className="font-mono text-10 font-semibold uppercase tracking-display text-txt-muted">
+                    <span className={cn(CAPTION, "font-semibold text-txt-muted")}>
                       {tRich("extractN", { n: effCount, b: (c) => <b className="text-accent">{c}</b> })}
                     </span>
-                    <span className="font-mono text-10 font-semibold uppercase tracking-display text-txt-muted">
+                    <span className={cn(CAPTION, "font-semibold text-txt-muted")}>
                       {weighted ? t("weightedMode") : t("equalMode")}
                       {exclude && wonNames.size ? ` · ${t("noRepeat")}` : ""}
                     </span>
@@ -268,7 +268,7 @@ export const SorteosStage = React.forwardRef<HTMLDivElement, SorteosStageProps>(
                   type="button"
                   disabled={pool.length === 0}
                   onClick={onRunDraw}
-                  className="cut-corner [--cut-lg:14px] relative inline-flex w-full items-center justify-center gap-[0.75rem] overflow-hidden border-0 p-[1.25rem] font-display text-22 font-extrabold italic uppercase tracking-text text-accent-ink transition-[filter,transform] [background:repeating-linear-gradient(-55deg,var(--accent)_0_14px,var(--accent-bright)_14px_28px)] enabled:hover:-translate-y-[2px] enabled:hover:brightness-[1.08] disabled:cursor-default disabled:bg-panel-2 disabled:bg-none disabled:text-txt-muted disabled:opacity-50 disabled:grayscale focus-inset"
+                  className="cut-corner corner-16 relative inline-flex w-full items-center justify-center gap-[0.75rem] overflow-hidden border-0 p-[1.25rem] font-display text-22 font-extrabold italic uppercase tracking-text text-accent-ink transition-[filter,transform] [background:repeating-linear-gradient(-55deg,var(--accent)_0_14px,var(--accent-bright)_14px_28px)] enabled:hover:-translate-y-[2px] enabled:hover:brightness-[1.08] disabled:cursor-default disabled:bg-panel-2 disabled:bg-none disabled:text-txt-muted disabled:opacity-disabled disabled:grayscale focus-inset"
                 >
                   <Icon name="bolt" size={20} className="flex-none" />
                   {effCount > 1 ? t("drawN", { n: effCount }) : t("drawOne")}
@@ -322,7 +322,7 @@ export const SorteosStage = React.forwardRef<HTMLDivElement, SorteosStageProps>(
                 <SrtConfetti n={54} />
 
                 <div className="mb-[1.125rem] text-center">
-                  <span className="inline-flex items-center gap-[0.4375rem] border border-accent-line px-[0.6875rem] py-[0.375rem] font-mono text-10 font-bold uppercase tracking-caps-wide text-accent">
+                  <span className={cn(CAPTION, "inline-flex items-center gap-[0.4375rem] border border-accent-line px-[0.6875rem] py-[0.375rem] font-bold text-accent")}>
                     <Icon name="sparkles" size={12} />
                     {t("roundN", { n: roundNumber })}
                   </span>
@@ -344,7 +344,7 @@ export const SorteosStage = React.forwardRef<HTMLDivElement, SorteosStageProps>(
                   <div className="relative overflow-hidden pb-1 pt-2 text-center">
                     <div
                       className={cn(
-                        "cut-seal cut-seal-edge [--cut-line:var(--accent-line)] [--cut:14px] mx-auto mb-[1rem] grid place-items-center border border-accent-line bg-accent-soft text-accent",
+                        "cut-seal cut-seal-edge [--cut-line:var(--accent-line)] seal-12 mx-auto mb-[1rem] grid place-items-center border border-accent-line bg-accent-soft text-accent",
                         isFullscreen ? "h-[clamp(4.75rem,11vh,8.25rem)] w-[clamp(4.75rem,11vh,8.25rem)]" : "h-[4.75rem] w-[4.75rem]",
                       )}
                     >

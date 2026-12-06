@@ -91,7 +91,7 @@ export function SorteosHistory({ history, onClearHistory }: SorteosHistoryProps)
             key={r.round + "-" + r.seed}
             className="flex items-center gap-[0.875rem] border-b border-line px-[1.125rem] py-[0.8125rem] last:border-b-0"
           >
-            <span className="cut-seal cut-seal-edge [--cut-line:var(--accent-line)] [--cut:8px] grid h-[2.5rem] w-[2.5rem] flex-none place-items-center border border-accent-line bg-accent-soft font-display text-15 font-extrabold italic text-accent">
+            <span className="cut-seal cut-seal-edge [--cut-line:var(--accent-line)] seal-8 grid h-[2.5rem] w-[2.5rem] flex-none place-items-center border border-accent-line bg-accent-soft font-display text-15 font-extrabold italic text-accent">
               #{r.round}
             </span>
             <div className="flex min-w-0 flex-1 flex-wrap gap-[0.4375rem]">

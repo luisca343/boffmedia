@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
+import { Empty } from "@boffmedia/ui";
 import { useToolT } from "../../i18n";
 import {
   SchematicView,
@@ -10,12 +11,6 @@ import {
   useTextureLoader,
 } from "../../engine/render";
 import { selectEnvironment, useViewerStore } from "../_store/viewer.store";
-
-function Empty({ children }: { children: React.ReactNode }) {
-  return (
-    <div className="flex h-full items-center justify-center text-xs text-txt-dim">{children}</div>
-  );
-}
 
 /**
  * Binds the store to the shared renderer. No {@link RenderOverrides} — a
@@ -67,10 +62,10 @@ export function SchematicViewer3D() {
     [showAnchor, schematic?.offset],
   );
 
-  if (!schematic) return <Empty>{t("preview.emptyNoSchematic")}</Empty>;
-  if (isFetchingPositions) return <Empty>{t("preview.preparing")}</Empty>;
+  if (!schematic) return <div className="flex h-full items-center justify-center"><Empty size="inline" title={t("preview.emptyNoSchematic")} /></div>;
+  if (isFetchingPositions) return <div className="flex h-full items-center justify-center"><Empty size="inline" title={t("preview.preparing")} /></div>;
   if (groups.length === 0 && littleTileGroups.length === 0)
-    return <Empty>{t("preview.noBlocks")}</Empty>;
+    return <div className="flex h-full items-center justify-center"><Empty size="inline" title={t("preview.noBlocks")} /></div>;
 
   return (
     <SchematicView

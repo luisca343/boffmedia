@@ -21,7 +21,7 @@ export function Progress({ value, className, "aria-label": ariaLabel }: Progress
       <i
         style={{ ["--p" as string]: clamped + "%" }}
         className={cn(
-          "absolute inset-0 w-[var(--p,50%)] transition-[width] duration-[600ms]",
+          "absolute inset-0 w-[var(--p,50%)] transition-[width] duration-slow ease-std",
           "[background:repeating-linear-gradient(-55deg,var(--accent)_0_8px,var(--accent-bright)_8px_16px)]",
         )}
       />

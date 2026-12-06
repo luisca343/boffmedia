@@ -1,7 +1,8 @@
 "use client"
 
 import * as React from "react"
-import { Button, Empty, Select, Spinner, ToolFilterRow, toast, useShowMore } from "@boffmedia/ui"
+import { Button, Empty, LoadingState, Select, ToolFilterRow, toast, useShowMore, CAPTION } from "@boffmedia/ui"
+import { cn } from "@boffmedia/ui/cn"
 import { useLocale, useToolT } from "../i18n"
 import { MhWildsService } from "../service"
 import type { ArmorPiece } from "../types"
@@ -23,6 +24,7 @@ import { mhwildsArmorAsset } from "../bestiary/assets"
 import { aggregateLoadoutRequirements } from "../planner/_utils/materials"
 import { armorWishlistEntry, useWishlist } from "../planner/_utils/wishlist"
 import { WishlistLink } from "../planner/_components/WishlistLink"
+import { MH_HUE_SCOPE } from "../ui/mh-helpers"
 import { ARMOR_ORDER, groupArmor } from "./grouping"
 
 const PENDING_ARMOR_KEY = "mhw-pending-armor"
@@ -221,7 +223,7 @@ export function ArmorCatalogView() {
   }
 
   if (loading) {
-    return <MhApp><div className="grid min-h-[16rem] place-items-center"><Spinner /></div></MhApp>
+    return <MhApp><LoadingState size="panel" title={wishlistT("states.loading")} /></MhApp>
   }
   if (error) {
     return <MhApp><div className="py-16"><MhLoadError title={t("loadError")} detail={error} /></div></MhApp>
@@ -241,34 +243,34 @@ export function ArmorCatalogView() {
             <div className="flex flex-col gap-2.5 border-b border-line p-[12px_13px]">
               <div className="flex items-center gap-2">
                 <MhSearch value={query} onChange={setQuery} placeholder={t("search")} shortcut />
-                <span className="flex-none font-mono text-10 uppercase tracking-caps text-txt-dim">{filteredGroups.length}</span>
+                <span className={cn(CAPTION, "flex-none text-txt-dim")}>{filteredGroups.length}</span>
               </div>
-              <ToolFilterRow label={t("rank")} className="grid grid-cols-2 gap-2">
-                <Select ariaLabel={t("rank")} value={rank} onChange={setRank} options={[{ value: "all", label: t("allRanks") }, ...ranks.map((value) => ({ value, label: t(value === "high" ? "highRank" : "lowRank") }))]} />
-                <Select ariaLabel={t("rarity")} value={rarity} onChange={setRarity} options={[{ value: "all", label: t("allRarities") }, ...rarities.map((value) => ({ value: String(value), label: `${t("rarity")} ${value}` }))]} />
+              <ToolFilterRow label={t("rank")} className="flex-col items-stretch">
+                <span className={MH_HUE_SCOPE}><Select label={t("rank")} labelPosition="inside" value={rank} onChange={setRank} options={[{ value: "all", label: t("allRanks") }, ...ranks.map((value) => ({ value, label: t(value === "high" ? "highRank" : "lowRank") }))]} /></span>
+                <span className={MH_HUE_SCOPE}><Select label={t("rarity")} labelPosition="inside" value={rarity} onChange={setRarity} options={[{ value: "all", label: t("allRarities") }, ...rarities.map((value) => ({ value: String(value), label: `${t("rarity")} ${value}` }))]} /></span>
               </ToolFilterRow>
               <ToolFilterRow label={t("allPieces")} className="gap-1">
-                <MhTypeChip label={t("allPieces")} on={kind === "all"} onClick={() => setKind("all")} />
-                {ARMOR_ORDER.map((pieceKind) => <MhTypeChip key={pieceKind} label={t(pieceKind)} on={kind === pieceKind} onClick={() => setKind(pieceKind)} />)}
+                <MhTypeChip label={t("allPieces")} selected={kind === "all"} onClick={() => setKind("all")} />
+                {ARMOR_ORDER.map((pieceKind) => <MhTypeChip key={pieceKind} label={t(pieceKind)} selected={kind === pieceKind} onClick={() => setKind(pieceKind)} />)}
               </ToolFilterRow>
             </div>
 
             <div className="flex-1 min-h-0 overflow-y-auto p-[12px_13px_40px] bm-scroll">
               {filteredGroups.length === 0 ? (
-                <Empty icon="search" title={t("noResults")} lead={t("noResultsLead")} />
+                <Empty icon="search" title={t("noResults")} description={t("noResultsLead")} />
               ) : roster.visible.map((group) => {
                 const groupPieces = piecesForKind(group.pieces, kind)
                 const first = groupPieces[0] || group.pieces[0]
                 return (
-                  <button key={group.key} type="button" onClick={() => pickSet(group.key)} className={`mb-1.5 grid w-full grid-cols-[2.5rem_1fr_auto] items-center gap-2.5 border bg-panel px-2.5 py-2 text-left transition-colors hover:bg-panel-2 ${selectedKey === group.key ? "border-[var(--mh)] shadow-[0_0_0_1px_var(--mh)]" : "border-line"}`}>
+                  <button key={group.key} type="button" onClick={() => pickSet(group.key)} className={`mb-1.5 grid w-full grid-cols-[2.5rem_1fr_auto] items-center gap-2.5 border bg-panel px-2.5 py-2 text-left transition-colors duration-fast hover:bg-panel-2 focus-edge ${selectedKey === group.key ? "border-[var(--mh)] shadow-[0_0_0_1px_var(--mh)]" : "border-line"}`}>
                     <span className="grid h-10 w-10 place-items-center border border-[var(--mh-line)] bg-transparent"><ArmorThumb piece={first} size={34} /></span>
-                    <span className="min-w-0"><span className="flex min-w-0 items-center gap-1.5"><span className="truncate font-body text-14 font-semibold">{group.name}</span>{group.variant ? <MhTag>{group.variant}</MhTag> : null}</span><span className="mt-1 flex items-center gap-1.5"><MhRarity rarity={group.rarity} /><span className="font-mono text-10 uppercase text-txt-dim">{t(group.rank === "high" ? "highRank" : "lowRank")}</span></span></span>
+                    <span className="min-w-0"><span className="flex min-w-0 items-center gap-1.5"><span className="truncate font-body text-14 font-semibold">{group.name}</span>{group.variant ? <MhTag>{group.variant}</MhTag> : null}</span><span className="mt-1 flex items-center gap-1.5"><MhRarity rarity={group.rarity} /><span className={cn(CAPTION, "text-txt-dim")}>{t(group.rank === "high" ? "highRank" : "lowRank")}</span></span></span>
                     <span className="font-mono text-11 text-txt-muted">{t("pieceCount", { count: groupPieces.length })}</span>
                   </button>
                 )
               })}
               {roster.hasMore && (
-                <Button size="sm" className="mt-1 w-full" onClick={roster.showMore}>{t("showMore", { count: roster.remaining })}</Button>
+                <Button voice="quiet" size="sm" className="mt-1 w-full" onClick={roster.showMore}>{t("showMore", { count: roster.remaining })}</Button>
               )}
             </div>
           </div>
@@ -276,7 +278,7 @@ export function ArmorCatalogView() {
           <div ref={detailRef} className="min-w-0 p-[clamp(1rem,2.4vw,2.25rem)]">
             {selectedSet ? (
               <div className="flex flex-col gap-3.5">
-                <MhPanel title={selectedSet.name} icon="shield" aside={<div className="flex flex-wrap justify-end gap-2"><Button size="sm" variant={allSelectedWishlisted ? "pri" : "ghost"} icon={allSelectedWishlisted ? "check" : "plus"} onClick={toggleSelectedWishlist}>{allSelectedWishlisted ? t("removeSelected") : t("addSelected")}</Button><Button size="sm" variant="pri" icon="target" onClick={planSet}>{t("planSet")}</Button></div>}>
+                <MhPanel title={selectedSet.name} icon="shield" aside={<div className="flex flex-wrap justify-end gap-2"><Button voice="quiet" size="sm" variant={allSelectedWishlisted ? "pri" : "ghost"} icon={allSelectedWishlisted ? "check" : "plus"} onClick={toggleSelectedWishlist}>{allSelectedWishlisted ? t("removeSelected") : t("addSelected")}</Button><Button voice="quiet" size="sm" variant="pri" icon="target" onClick={planSet}>{t("planSet")}</Button></div>}>
                   <div className="flex flex-wrap items-center gap-2"><MhRarity rarity={selectedSet.rarity} /><MhTag>{t(selectedSet.rank === "high" ? "highRank" : "lowRank")}</MhTag>{selectedSet.variant ? <MhTag>{selectedSet.variant}</MhTag> : null}<span className="font-mono text-11 text-txt-muted">{t("selectedPieces", { count: selectedCount, total: visiblePieces.length })}</span></div>
                   {detailPiece && (
                     <div className="mt-3 grid grid-cols-[9rem_minmax(0,1fr)] gap-3 border border-[var(--mh-line)] bg-[var(--mh-soft)] p-2.5">
@@ -298,14 +300,14 @@ export function ArmorCatalogView() {
                             type="button"
                             aria-pressed={active}
                             onClick={() => { setDetailPieceId(String(piece.id)); setSelectedPieces((current) => ({ ...current, [String(piece.id)]: !current[String(piece.id)] })) }}
-                            className="grid min-w-0 w-full grid-cols-[2.5rem_1fr_auto] items-center gap-2.5 border-0 bg-transparent px-2.5 py-2 text-left hover:bg-panel-2"
+                            className="grid min-w-0 w-full grid-cols-[2.5rem_1fr_auto] items-center gap-2.5 border-0 bg-transparent px-2.5 py-2 text-left hover:bg-panel-2 focus-inset"
                           >
                             <span className="grid h-10 w-10 place-items-center border border-line bg-transparent"><ArmorThumb piece={piece} size={34} /></span>
                             <span className="min-w-0"><span className="block truncate font-body text-13 font-semibold">{piece.name}</span><span className="mt-1 flex flex-wrap gap-1">{piece.skills.slice(0, 3).map((skill) => <MhTag key={`${piece.id}-${skill.id}`} sk>{skill.skill?.name} +{skill.level}</MhTag>)}{piece.localAssetPath === null ? <MhTag>{t("assetUnavailable")}</MhTag> : null}</span></span>
                             <span className="flex flex-col items-end gap-1"><span className="font-mono text-11 text-txt-muted">{t(piece.kind)}</span><MhSlotPips slots={piece.slots} /></span>
                           </button>
                           <div className="flex items-center border-l border-line px-2">
-                            <Button
+                            <Button voice="quiet"
                               type="button"
                               size="sm"
                               variant={wishlisted ? "pri" : "ghost"}
@@ -325,12 +327,12 @@ export function ArmorCatalogView() {
                 </MhPanel>
 
                 <MhPanel title={t("materialsTitle")} icon="hammer" count={requirements.materials.length} aside={<span className="font-mono text-11 text-txt-muted">{t("zenny", { amount: requirements.zenny.toLocaleString() })}</span>}>
-                  {requirements.materials.length === 0 ? <Empty size="panel" icon="hammer" title={t("noMaterials")} lead={t("noMaterialsLead")} /> : <div className="flex flex-col gap-[0.3125rem]">{requirements.materials.map((material) => <MhMaterial key={String(material.item.gameId ?? material.item.id)} item={material.item} name={material.item.name} rarity={material.item.rarity} quantity={material.quantity} />)}</div>}
+                  {requirements.materials.length === 0 ? <Empty size="panel" icon="hammer" title={t("noMaterials")} description={t("noMaterialsLead")} /> : <div className="flex flex-col gap-[0.3125rem]">{requirements.materials.map((material) => <MhMaterial key={String(material.item.gameId ?? material.item.id)} item={material.item} name={material.item.name} rarity={material.item.rarity} quantity={material.quantity} />)}</div>}
                   <div className="mt-3 border border-line bg-base-2 px-2.5 py-2 font-mono text-11 leading-[1.35] text-txt-muted">{t("assetNote")}</div>
                 </MhPanel>
               </div>
             ) : (
-              <Empty size="panel" icon="shield" title={t("selectSet")} lead={t("selectSetLead")} />
+              <Empty size="panel" icon="shield" title={t("selectSet")} description={t("selectSetLead")} />
             )}
           </div>
         </div>

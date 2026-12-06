@@ -2,7 +2,7 @@
 
 import * as React from "react"
 import { cn } from "@/lib/utils"
-import { Icon, type IconName } from "@boffmedia/ui"
+import { CAPTION, Icon, type IconName } from "@boffmedia/ui"
 
 // Mono data chip with a tinted glyph — the «detail strip» of an event
 // (starts · type · game…). Mirrors `.ev-meta` from eventos.css.
@@ -27,7 +27,7 @@ export function MetaChip({
     >
       <Icon name={icon} size={15} className="flex-none text-[color:var(--ghue,var(--accent))]" />
       <div className="flex min-w-0 flex-col gap-1">
-        <span className="font-mono text-10/none font-medium uppercase tracking-caps-wide text-txt-muted">{label}</span>
+        <span className={cn(CAPTION, "text-txt-muted")}>{label}</span>
         <span className="font-display text-14/none font-bold uppercase tracking-text">{value}</span>
       </div>
     </div>

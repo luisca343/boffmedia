@@ -3,10 +3,10 @@
 import * as React from "react"
 import { useTranslations } from "next-intl"
 import { cn } from "@/lib/utils"
-import { Icon } from "@boffmedia/ui"
+import { CAPTION, Icon } from "@boffmedia/ui"
 import { DkBracket, DkFlag, DkLive, type DkBracketRound } from "@/components/boffmedia/ui/tools/datakit"
 import { TnAvatar } from "./TnEntrant"
-import type { TnCompetitor, TnMatch } from "./tournaments-util"
+import { tnMatchLive, type TnCompetitor, type TnMatch } from "./tournaments-util"
 
 // Bracket seat/cross over the shared DkBracket layout. `.tn-bm`
 export function TnBracketMatch({
@@ -31,7 +31,7 @@ export function TnBracketMatch({
       type="button"
       disabled={!p || !onOpen}
       className={cn(
-        "flex w-full min-w-0 items-center gap-2 border-0 bg-transparent px-[0.625rem] py-2 text-left font-body text-13/[1.2] font-semibold text-txt transition-[background] duration-[140ms] enabled:cursor-pointer enabled:hover:bg-panel-2 focus-inset disabled:cursor-default",
+        "flex w-full min-w-0 items-center gap-2 border-0 bg-transparent px-[0.625rem] py-1 text-left font-body text-13/[1.2] font-semibold text-txt transition-[background] duration-fast enabled:cursor-pointer enabled:hover:bg-panel-2 focus-inset disabled:cursor-default",
         isWin && "text-ok",
         m.winner && !isWin && p && "text-txt-dim",
         hot(p) && "bg-[color-mix(in_srgb,var(--accent)_8%,transparent)]",
@@ -39,10 +39,10 @@ export function TnBracketMatch({
       )}
       onClick={() => p && onOpen && onOpen(p.id)}
     >
-      <span className="flex-none border border-solid border-line-2 px-1 py-0.5 font-mono text-9/none font-bold text-txt-dim">{seed != null ? seed : "—"}</span>
+      <span className={cn(CAPTION, "flex-none border border-solid border-line-2 px-1 py-0.5 text-txt-dim")}>{seed != null ? seed : "—"}</span>
       {p ? (
         <>
-          {p.kind === "team" ? <TnAvatar c={p} size={17} /> : <DkFlag flag={p.flag} code={p.country} name={p.countryName} size={13} />}
+          {p.kind === "team" ? <TnAvatar c={p} size={24} /> : <DkFlag flag={p.flag} code={p.country} name={p.countryName} size={13} />}
           <span className="min-w-0 flex-1 truncate">{p.name}</span>
         </>
       ) : (
@@ -67,9 +67,9 @@ export function TnBracketMatch({
       {seat(m.top, m.winner === m.top, gTop, m.topSeed)}
       <div className="flex min-h-[0.25rem] items-center justify-center border-y border-dashed border-line py-0.5">
         {m.status !== "final" && m.top && m.bot ? (
-          <DkLive status={m.status} size="sm" />
+          <DkLive status={tnMatchLive(m.status)} size="sm" />
         ) : reset ? (
-          <span className="p-0.5 font-mono text-8/none font-bold uppercase tracking-caps text-accent-bright">{t("reset")}</span>
+          <span className={cn(CAPTION, "p-0.5 text-accent-bright")}>{t("reset")}</span>
         ) : null}
       </div>
       {seat(m.bot, m.winner === m.bot, gBot, m.botSeed)}
@@ -88,7 +88,7 @@ export interface TnDoubleData {
 export function TnDoubleBracket({ d, onOpen, hi }: { d: TnDoubleData; onOpen?: (id: string) => void; hi?: Set<string> | null }) {
   const t = useTranslations("torneos.bracket")
   const lane = "overflow-x-auto border border-solid border-line px-4 pb-4 pt-3"
-  const head = "mb-3 flex items-center gap-2 font-mono text-10/none font-bold uppercase tracking-caps-wide"
+  const head = cn(CAPTION, "mb-3 flex items-center gap-2")
   return (
     <div className="grid gap-4">
       <div className={cn(lane, "bg-base-2")}>

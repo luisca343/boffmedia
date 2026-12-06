@@ -2,8 +2,9 @@
 
 import { useState } from "react"
 import { useTranslations } from "next-intl"
-import { Button, ConfirmDialog } from "@boffmedia/ui"
-import { AvAlert, AvPanel, AvPill, AvSectionHead, AvViewLink } from "../../_components/ui/av-kit"
+import { Badge, Button, ConfirmDialog } from "@boffmedia/ui"
+import { AvAlert, AvPanel, AvSectionHead, AvViewLink } from "../../_components/ui/av-kit"
+import { EVENT_STATUS, statusBadge } from "@/components/boffmedia/ui/events/status-map"
 import { EventsService } from "@/services/api/boffmedia/eventsService"
 import { ApiError } from "@/services/http/core"
 import { useApiError } from "@/hooks/useApiError"
@@ -14,12 +15,6 @@ import type { Event as EventType } from "@boffmedia/shared"
 
 type EventStatus = "upcoming" | "active" | "completed"
 type Tab = "config" | "participants" | "invites"
-
-const STATUS_TONE: Record<EventStatus, "amber" | "green" | "muted"> = {
-  upcoming: "amber",
-  active: "green",
-  completed: "muted",
-}
 
 export function EventAdminPanel({ event, onBack }: { event: EventType; onBack: () => void }) {
   const t = useTranslations("admin.events.panel")
@@ -67,10 +62,10 @@ export function EventAdminPanel({ event, onBack }: { event: EventType; onBack: (
     <div>
       <AvSectionHead
         title={event.title}
-        desc={t("desc")}
+        description={t("desc")}
         actions={
           <div className="flex items-center gap-2 flex-wrap">
-            <AvPill tone={STATUS_TONE[status] ?? "muted"}>{t(`status.${status}`)}</AvPill>
+            <Badge {...statusBadge(EVENT_STATUS[status])}>{t(`status.${status}`)}</Badge>
             <AvViewLink href={`/eventos/${event.id}`} label={t("viewPage")} />
             <Button variant="ghost" size="sm" icon="back" onClick={onBack}>
               {t("back")}
@@ -111,7 +106,7 @@ export function EventAdminPanel({ event, onBack }: { event: EventType; onBack: (
                   </Button>
                 ))}
               </div>
-              {error && <AvAlert tone="error">{error}</AvAlert>}
+              {error && <AvAlert tone="bad">{error}</AvAlert>}
             </div>
           </AvPanel>
 
@@ -121,7 +116,7 @@ export function EventAdminPanel({ event, onBack }: { event: EventType; onBack: (
               {/* Opening a randomizer config requires an active event — it no longer
                   activates one as a side effect, so say so before the attempt fails. */}
               {status !== "active" && (
-                <AvAlert tone="warning" className="mb-4">
+                <AvAlert tone="warn" className="mb-4">
                   {t("notActiveNotice")}
                 </AvAlert>
               )}

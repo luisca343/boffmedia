@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react"
 import { useTranslations } from "next-intl"
-import { Button, Field, Modal, Select, toast } from "@boffmedia/ui"
+import { Button, Checkbox, Field, Modal, Select, toast } from "@boffmedia/ui"
 import { AvAlert } from "../../_components/ui/av-kit"
 import {
   TournamentsService,
@@ -81,7 +81,7 @@ export function GenerateDialog({
     >
       <div className="grid gap-3">
         {preview ? (
-          <AvAlert tone={dropped > 0 ? "warning" : "success"}>
+          <AvAlert tone={dropped > 0 ? "warn" : "ok"}>
             {t("confirmEntryCut", { entered: preview.entered.length, dropped })}
           </AvAlert>
         ) : (
@@ -101,10 +101,7 @@ export function GenerateDialog({
           </Field>
         )}
         {pre && (
-          <label className="inline-flex cursor-pointer items-center gap-2 font-mono text-11 text-txt-muted">
-            <input type="checkbox" checked={onlyCheckedIn} onChange={(e) => setOnlyCheckedIn(e.target.checked)} />
-            {t("onlyCheckedIn")}
-          </label>
+          <Checkbox checked={onlyCheckedIn} onChange={setOnlyCheckedIn} label={t("onlyCheckedIn")} />
         )}
       </div>
     </Modal>

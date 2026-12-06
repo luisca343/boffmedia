@@ -23,6 +23,8 @@
  * than in a footnote.
  */
 
+import { CAPTION } from "@boffmedia/ui";
+import { cn } from "@boffmedia/ui/cn";
 import type { Translate } from "@boffmedia/ui/i18n";
 import { DEFAULT_WORKER_COUNT } from "../_lib/pool";
 import { effectiveWorkers } from "../_lib/search";
@@ -84,12 +86,12 @@ export function WorkerControl({
   return (
     <div className="grid gap-2 border border-line-2 bg-base p-2.5">
       <div className="flex items-baseline justify-between gap-2">
-        <span className="font-mono text-10 uppercase tracking-wide text-txt-dim">
+        <span className={cn(CAPTION, "text-txt-dim")}>
           {t("search.workerCount")}
         </span>
         <span className="font-mono text-12 text-txt">
           {value}
-          <span className={saturated ? "text-danger" : "text-txt-dim"}>
+          <span className={saturated ? "text-bad" : "text-txt-dim"}>
             {" · "}
             {saturated
               ? t("search.searchingCapped", { n: searching, effective })
@@ -106,11 +108,11 @@ export function WorkerControl({
         value={value}
         disabled={disabled}
         onChange={(e) => onChange(Number(e.target.value))}
-        className="w-full accent-accent"
+        className="w-full accent-accent focus-ring"
         aria-label={t("search.workerCount")}
       />
 
-      <div className="flex justify-between font-mono text-9 text-txt-dim">
+      <div className="flex justify-between font-mono text-10 text-txt-dim">
         <span>{DEFAULT_WORKER_COUNT}</span>
         <span>{t("search.recommended", { n: recommended })}</span>
         <span>{max}</span>
@@ -120,7 +122,7 @@ export function WorkerControl({
         {/* Only shown once there is something to compare against, so the panel
             never claims a speed-up it has not computed. */}
         {delta !== null && delta !== 0 ? (
-          <li className={delta > 0 ? "text-ok" : "text-danger"}>
+          <li className={delta > 0 ? "text-ok" : "text-bad"}>
             {delta > 0
               ? t("search.impactFaster", { pct: delta })
               : t("search.impactSlower", { pct: -delta })}
@@ -143,7 +145,7 @@ export function WorkerControl({
       </ul>
 
       {overCommitted ? (
-        <p className="border-l-2 border-danger pl-2 text-10 leading-snug text-danger">
+        <p className="border-l-2 border-bad pl-2 text-10 leading-snug text-bad">
           {t("search.warnOverCommitted", { cores })}
         </p>
       ) : crowded ? (

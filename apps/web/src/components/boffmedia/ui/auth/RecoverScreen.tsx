@@ -5,7 +5,7 @@ import { useTranslations } from "next-intl"
 import { useForm } from "react-hook-form"
 import { z } from "zod"
 import { zodResolver } from "@hookform/resolvers/zod"
-import { Button, Field, Icon, Input, toast } from "@boffmedia/ui"
+import { Banner, Button, Field, Icon, Input, toast } from "@boffmedia/ui"
 import { AuthService } from "@/services/api/boffmedia/authService"
 import { AuthShell } from "./AuthShell"
 import { useAuthThrottle } from "@/app/(boffmedia)/(auth)/_components/useAuthThrottle"
@@ -69,9 +69,7 @@ export function RecoverScreen() {
     <AuthShell title={t("recover.title")} subtitle={t("recover.subtitle")}>
       <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-[0.9375rem]" noValidate>
         {throttle.isThrottled && (
-          <div className="rounded bg-warning-soft px-3 py-2 text-14 text-warning">
-            {throttle.message}
-          </div>
+          <Banner tone="warn">{throttle.message}</Banner>
         )}
         <Field label={t("fields.email")} error={errors.email?.message}>
           <Input

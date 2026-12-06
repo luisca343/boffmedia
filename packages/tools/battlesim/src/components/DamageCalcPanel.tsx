@@ -26,7 +26,7 @@
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
-import { Button, Icon, IconButton, Input, Select, cn } from "@boffmedia/ui";
+import { Button, CAPTION, Icon, IconButton, Input, Select, cn } from "@boffmedia/ui";
 import {
   NATURES,
   type CalcField,
@@ -69,7 +69,7 @@ const TYPES = [
 
 /* ── Small local chrome ──────────────────────────────────────────────────── */
 
-const LABEL = "font-mono text-9 font-semibold uppercase leading-none tracking-caps text-txt-dim";
+const LABEL = cn(CAPTION, "tracking-caps text-txt-dim");
 
 function Row({ label, children }: { label: string; children: ReactNode }) {
   return (
@@ -86,13 +86,13 @@ function BoostStepper({ label, value, onChange }: { label: string; value: number
   return (
     <span className="flex items-center gap-1">
       <span className={cn(LABEL, "w-[2.25rem] flex-none")}>{label}</span>
-      <button type="button" className={cn(BSIM_FOCUS, "h-6 w-5 flex-none border border-solid border-line-2 bg-base text-txt-muted hover:text-txt")}
+      <button type="button" className={cn(BSIM_FOCUS, "h-control-sm w-6 flex-none border border-solid border-line-2 bg-base text-txt-muted hover:text-txt")}
         aria-label={`${label} −1`} onClick={() => onChange(clamp(value - 1))}>−</button>
       <b className={cn("w-7 text-center font-mono text-11 font-bold leading-none",
         value > 0 ? "text-ok" : value < 0 ? "text-bad" : "text-txt-muted")}>
         {value > 0 ? `+${value}` : value}
       </b>
-      <button type="button" className={cn(BSIM_FOCUS, "h-6 w-5 flex-none border border-solid border-line-2 bg-base text-txt-muted hover:text-txt")}
+      <button type="button" className={cn(BSIM_FOCUS, "h-control-sm w-6 flex-none border border-solid border-line-2 bg-base text-txt-muted hover:text-txt")}
         aria-label={`${label} +1`} onClick={() => onChange(clamp(value + 1))}>+</button>
     </span>
   );
@@ -192,7 +192,7 @@ export function DamageCalcPanel({ snapshot, onClose }: DamageCalcPanelProps) {
         // panel docked next to the rail would disappear with. Floating over the
         // right edge coexists with the log toggle instead of competing for the
         // same slot.
-        "absolute inset-y-0 right-0 z-[25] flex w-[min(26rem,100%)] flex-col border-l border-solid border-line bg-panel",
+        "absolute inset-y-0 right-0 z-local-3 flex w-[min(26rem,100%)] flex-col border-l border-solid border-line bg-panel",
         "animate-[bm-drawer-in_200ms_ease_both] motion-reduce:animate-none",
       )}
     >
@@ -201,14 +201,14 @@ export function DamageCalcPanel({ snapshot, onClose }: DamageCalcPanelProps) {
         <b className="font-display text-13 font-extrabold uppercase leading-none tracking-display text-txt">{t("calc.title")}</b>
         <span className={cn(LABEL, "ml-1")}>{t("calc.turn", { turn: snapshot.turn })}</span>
         <span className="flex-1" />
-        {dirty && <Button variant="ghost" size="sm" onClick={reset}>{t("calc.reset")}</Button>}
-        <IconButton name="x" label={t("calc.close")} variant="ghost" size="sm" onClick={onClose} />
+        {dirty && <Button variant="ghost" size="sm" voice="quiet" onClick={reset}>{t("calc.reset")}</Button>}
+        <IconButton name="x" aria-label={t("calc.close")} variant="ghost" size="sm" voice="quiet" onClick={onClose} />
       </header>
 
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 py-3">
         {/* Read-only promise, stated where the player can see it: everything in
             here is a scratchpad over a copy of the board. */}
-        <p className="mb-3 border border-dashed border-line-2 px-2 py-[0.375rem] font-mono text-9 uppercase leading-[1.5] tracking-display text-txt-dim">
+        <p className={cn(CAPTION, "mb-3 border border-dashed border-line-2 px-2 py-[0.375rem] font-medium leading-normal tracking-display text-txt-dim")}>
           {t("calc.readOnly")}
         </p>
 
@@ -218,14 +218,14 @@ export function DamageCalcPanel({ snapshot, onClose }: DamageCalcPanelProps) {
           <>
             <div className="mb-3 grid gap-2">
               <Row label={t("calc.attacker")}>
-                <Select size="sm" value={attacker.key} options={monOptions(attacker.side)} onChange={setAttackerKey} ariaLabel={t("calc.attacker")} />
+                <Select size="sm" value={attacker.key} options={monOptions(attacker.side)} onChange={setAttackerKey} aria-label={t("calc.attacker")} />
               </Row>
               <Row label={t("calc.defender")}>
-                <Select size="sm" value={defender.key} options={monOptions(defender.side)} onChange={setDefenderKey} ariaLabel={t("calc.defender")} />
+                <Select size="sm" value={defender.key} options={monOptions(defender.side)} onChange={setDefenderKey} aria-label={t("calc.defender")} />
               </Row>
               <div className="flex items-center gap-2">
                 <span className={cn(LABEL, "w-[5.5rem] flex-none")} />
-                <Button variant="ghost" size="sm" onClick={() => {
+                <Button variant="ghost" size="sm" voice="quiet" onClick={() => {
                   // Swapping direction also swaps which side's screens count as
                   // the defender's — `fieldFor` re-derives that from the new
                   // attacker, so nothing here has to remember it.
@@ -263,7 +263,7 @@ export function DamageCalcPanel({ snapshot, onClose }: DamageCalcPanelProps) {
               {(["attacker", "defender", "field"] as const).map((tab) => (
                 <button key={tab} type="button" aria-pressed={detailsFor === tab}
                   onClick={() => setDetailsFor((cur) => (cur === tab ? null : tab))}
-                  className={cn(BSIM_FOCUS, "flex-1 border border-solid px-2 py-[0.375rem] font-mono text-9 font-bold uppercase leading-none tracking-caps transition-colors duration-[140ms]",
+                  className={cn(BSIM_FOCUS, CAPTION, "flex-1 border border-solid px-2 py-[0.375rem] font-bold tracking-caps transition-colors duration-fast",
                     detailsFor === tab ? "border-accent-line bg-accent-soft text-accent-bright" : "border-line-2 bg-base text-txt-dim hover:text-txt")}>
                   {t(`calc.${tab}`)}
                 </button>
@@ -304,16 +304,16 @@ function MoveRow({ move, range, label, t, onChange }: {
           onChange={(e) => onChange({ bp: Number(e.currentTarget.value) || 0 })}
         />
         <button type="button" aria-pressed={move.crit} onClick={() => onChange({ crit: !move.crit })}
-          className={cn(BSIM_FOCUS, "h-8 flex-none border border-solid px-2 font-mono text-9 font-bold uppercase leading-none tracking-display",
+          className={cn(BSIM_FOCUS, CAPTION, "h-control-sm flex-none border border-solid px-2 font-bold tracking-display",
             move.crit ? "border-accent-line bg-accent-soft text-accent-bright" : "border-line-2 bg-base text-txt-dim")}>
           {t("calc.crit")}
         </button>
       </div>
       <div className="mt-[0.375rem] flex items-baseline gap-2">
         {!move.name ? (
-          <span className="font-mono text-10 uppercase tracking-caps text-txt-dim">{t("calc.noMove")}</span>
+          <span className={cn(CAPTION, "tracking-caps text-txt-dim")}>{t("calc.noMove")}</span>
         ) : !range ? (
-          <span className="font-mono text-10 uppercase tracking-caps text-txt-dim">
+          <span className={cn(CAPTION, "tracking-caps text-txt-dim")}>
             {move.category === "Status" ? t("calc.statusMove") : t("calc.variablePower")}
           </span>
         ) : (
@@ -323,7 +323,7 @@ function MoveRow({ move, range, label, t, onChange }: {
             </b>
             <span className="font-mono text-10 leading-none text-txt-dim">{range.minDamage}–{range.maxDamage}</span>
             <span className="flex-1" />
-            {ko && <span className={cn("font-mono text-10 font-bold uppercase leading-none tracking-caps",
+            {ko && <span className={cn(CAPTION, "font-bold tracking-caps",
               range.hitsMin === 1 ? "text-bad" : "text-txt-muted")}>{t(ko.key, ko.values)}</span>}
           </>
         )}
@@ -346,7 +346,7 @@ function SetEditor({ mon, poke, onPatch, t, bx, labels }: {
     <div className="grid gap-2 border border-solid border-line bg-panel-2 px-2 py-2">
       <div className="flex items-center gap-2">
         <b className="font-display text-12 font-bold uppercase leading-none text-txt">{poke.name}</b>
-        <span className={cn("border border-solid px-[0.3125rem] py-[3px] font-mono text-8 font-bold uppercase leading-none tracking-caps",
+        <span className={cn("border border-solid px-[0.3125rem] py-[3px]", CAPTION, "font-bold tracking-caps",
           mon.spreadKnown ? "border-ok-line bg-ok-soft text-ok" : "border-line-2 bg-base text-txt-dim")}>
           {t(mon.spreadKnown ? "calc.spread.known" : "calc.spread.unknown")}
         </span>
@@ -365,17 +365,17 @@ function SetEditor({ mon, poke, onPatch, t, bx, labels }: {
           onChange={(e) => onPatch({ ability: e.currentTarget.value })} />
       </Row>
       <Row label={t("calc.status")}>
-        <Select size="sm" value={poke.status} ariaLabel={t("calc.status")}
+        <Select size="sm" value={poke.status} aria-label={t("calc.status")}
           options={[{ value: "Healthy", label: t("calc.none") }, ...STATUS_IDS.map((id) => ({ value: id, label: bx.statusLong(id) }))]}
           onChange={(value) => onPatch({ status: value })} />
       </Row>
       <Row label={t("calc.tera")}>
-        <Select size="sm" value={poke.teraType} ariaLabel={t("calc.tera")}
+        <Select size="sm" value={poke.teraType} aria-label={t("calc.tera")}
           options={[{ value: "None", label: t("calc.none") }, ...TYPES.map((type) => ({ value: type, label: bx.type(type) }))]}
           onChange={(value) => onPatch({ teraType: value })} />
       </Row>
       <Row label={t("calc.nature")}>
-        <Select size="sm" value={poke.nature} ariaLabel={t("calc.nature")}
+        <Select size="sm" value={poke.nature} aria-label={t("calc.nature")}
           options={NATURES.map((n) => ({ value: n.name, label: n.name }))}
           onChange={(value) => onPatch({ nature: value })} />
       </Row>
@@ -417,7 +417,7 @@ function SetEditor({ mon, poke, onPatch, t, bx, labels }: {
 function FieldEditor({ field, onPatch, t }: { field: CalcField; onPatch: (part: Partial<CalcField>) => void; t: T }) {
   const toggle = (label: string, on: boolean, onChange: (v: boolean) => void) => (
     <button key={label} type="button" aria-pressed={on} onClick={() => onChange(!on)}
-      className={cn(BSIM_FOCUS, "border border-solid px-2 py-[0.375rem] font-mono text-9 font-bold uppercase leading-none tracking-display",
+      className={cn(BSIM_FOCUS, "border border-solid px-2 py-[0.375rem]", CAPTION, "font-bold tracking-display",
         on ? "border-accent-line bg-accent-soft text-accent-bright" : "border-line-2 bg-base text-txt-dim")}>
       {label}
     </button>
@@ -425,12 +425,12 @@ function FieldEditor({ field, onPatch, t }: { field: CalcField; onPatch: (part: 
   return (
     <div className="grid gap-2 border border-solid border-line bg-panel-2 px-2 py-2">
       <Row label={t("calc.weather")}>
-        <Select size="sm" value={field.weather} ariaLabel={t("calc.weather")}
+        <Select size="sm" value={field.weather} aria-label={t("calc.weather")}
           options={[{ value: "None", label: t("calc.none") }, ...WEATHER_KEYS.map(([value, key]) => ({ value, label: t(`field.cond.${key}`) }))]}
           onChange={(value) => onPatch({ weather: value as Weather })} />
       </Row>
       <Row label={t("calc.terrain")}>
-        <Select size="sm" value={field.terrain} ariaLabel={t("calc.terrain")}
+        <Select size="sm" value={field.terrain} aria-label={t("calc.terrain")}
           options={[{ value: "None", label: t("calc.none") }, ...TERRAIN_KEYS.map(([value, key]) => ({ value, label: t(`field.cond.${key}`) }))]}
           onChange={(value) => onPatch({ terrain: value as Terrain })} />
       </Row>

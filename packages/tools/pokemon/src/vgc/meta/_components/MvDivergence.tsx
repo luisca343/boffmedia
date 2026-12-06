@@ -2,8 +2,8 @@
 
 import { useMemo, useState } from "react"
 import { useVgcRichT, useVgcT } from "../../i18n";
-import { Icon } from "@boffmedia/ui"
-import { DkTable, DkSprite, DkEmpty, DkSkelList } from "@boffmedia/ui/datakit"
+import { Badge, Icon, Empty, SkeletonStack } from "@boffmedia/ui"
+import { DkTable, DkSprite } from "@boffmedia/ui/datakit"
 import { spriteUrl, handleSpriteError } from "../../tracker-core/types"
 import type { DivergenceResult, PokeData } from "../_lib/meta-types"
 
@@ -40,19 +40,19 @@ export function MvDivergence({ result, pokeMap, loading }: MvDivergenceProps) {
   if (loading) {
     return (
       <div className="grid content-start gap-3">
-        <DkSkelList rows={12} h={40} />
+        <SkeletonStack rows={12} h={40} />
       </div>
     )
   }
 
   if (!result || result.rows.length === 0) {
-    return <DkEmpty icon="chart" title={t("divergence.emptyTitle")} lead={t("divergence.selectTournament")} />
+    return <Empty size="panel" icon="chart" title={t("divergence.emptyTitle")} description={t("divergence.selectTournament")} />
   }
 
   return (
     <div className="grid content-start gap-3">
       <div className="flex flex-wrap items-center gap-[0.5625rem] border border-solid border-line bg-panel px-3 py-[0.5625rem] font-mono text-12 leading-[1.5] text-txt-muted">
-        <Icon name="info" size={13} className="flex-none text-signal" />
+        <Icon name="info" size={13} className="flex-none text-info" />
         <span>
           {tRich("divergence.note", {
             format: result.ladderFormat,
@@ -68,7 +68,7 @@ export function MvDivergence({ result, pokeMap, loading }: MvDivergenceProps) {
         sortKey={sortKey}
         sortDir={sortDir}
         onSort={onSort}
-        ariaLabel={t("aria.divergence")}
+        aria-label={t("aria.divergence")}
         columns={[
           { key: "n", label: "#", w: 44 },
           { key: "pk", label: t("divergence.col.pokemon") },
@@ -94,13 +94,13 @@ export function MvDivergence({ result, pokeMap, loading }: MvDivergenceProps) {
                 </td>
                 <td className="mono text-right text-txt-muted">{row.ladder.toFixed(1)}%</td>
                 <td className="mono text-right text-txt-muted">{row.tournament.toFixed(1)}%</td>
-                <td className="mono text-right font-bold" style={{ color: pos ? "var(--warn)" : "var(--signal)" }}>
+                <td className="mono text-right font-bold" style={{ color: pos ? "var(--warn)" : "var(--info)" }}>
                   {pos ? "+" : ""}
                   {row.delta.toFixed(1)}%
                 </td>
                 <td>
                   {row.badge === "ladder-trap" && (
-                    <Badge tone="signal">{t("divergence.badges.ladderTrap")}</Badge>
+                    <Badge tone="info">{t("divergence.badges.ladderTrap")}</Badge>
                   )}
                   {row.badge === "tournament-staple" && (
                     <Badge tone="warn">{t("divergence.badges.tournamentStaple")}</Badge>
@@ -112,20 +112,5 @@ export function MvDivergence({ result, pokeMap, loading }: MvDivergenceProps) {
         </tbody>
       </DkTable>
     </div>
-  )
-}
-
-function Badge({ tone, children }: { tone: "signal" | "warn"; children: React.ReactNode }) {
-  const style =
-    tone === "signal"
-      ? { color: "var(--signal)", background: "color-mix(in srgb, var(--signal) 12%, transparent)", borderColor: "color-mix(in srgb, var(--signal) 35%, transparent)" }
-      : { color: "var(--warn)", background: "color-mix(in srgb, var(--warn) 12%, transparent)", borderColor: "color-mix(in srgb, var(--warn) 35%, transparent)" }
-  return (
-    <span
-      className="inline-flex whitespace-nowrap border border-solid px-[0.4375rem] py-1 font-mono text-9 font-semibold uppercase leading-none tracking-caps cut cut-edge-slant [--cut:2px]"
-      style={style}
-    >
-      {children}
-    </span>
   )
 }

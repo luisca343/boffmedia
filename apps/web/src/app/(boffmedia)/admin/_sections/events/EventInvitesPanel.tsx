@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react"
 import { useTranslations } from "next-intl"
-import { Button, Input, Spinner } from "@boffmedia/ui"
+import { Button, CAPTION, Empty, IconButton, Input, LoadingState } from "@boffmedia/ui"
 import { AvAlert, AvPanel } from "../../_components/ui/av-kit"
 import { cn } from "@/lib/utils"
 import { EventsService, type EventInvite } from "@/services/api/boffmedia/eventsService"
@@ -81,16 +81,16 @@ export function EventInvitesPanel({
 
   return (
     <AvPanel title={t("title")} icon="link">
-      <p className="text-xs text-txt-dim mb-3">{t("desc")}</p>
+      <p className="text-12/4 text-txt-dim mb-3">{t("desc")}</p>
 
       {!isPrivate && <AvAlert tone="info" className="mb-3">{t("publicNotice")}</AvAlert>}
-      {error && <AvAlert tone="error" className="mb-3">{error}</AvAlert>}
+      {error && <AvAlert tone="bad" className="mb-3">{error}</AvAlert>}
 
       {/* Create strip: labels inline so every control shares one baseline; the
           former hints live on `title` instead of pushing the button out of line. */}
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border border-solid border-line bg-panel-2 cut-tag cut-tag-edge px-3 py-2 mb-3">
         <label className="flex items-center gap-2" title={t("maxUsesHint")}>
-          <span className="font-mono text-10 font-bold uppercase tracking-caps text-txt-muted whitespace-nowrap">
+          <span className={cn(CAPTION, "text-txt-muted whitespace-nowrap")}>
             {t("maxUsesLabel")}
           </span>
           <Input
@@ -98,19 +98,21 @@ export function EventInvitesPanel({
             min={1}
             value={maxUses}
             onChange={(e) => setMaxUses(e.target.value)}
-            className="w-[5rem] py-[0.3125rem] px-[0.5625rem] text-13"
+            size="sm"
+            className="w-[5rem]"
           />
         </label>
 
         <label className="flex items-center gap-2" title={t("expiresHint")}>
-          <span className="font-mono text-10 font-bold uppercase tracking-caps text-txt-muted whitespace-nowrap">
+          <span className={cn(CAPTION, "text-txt-muted whitespace-nowrap")}>
             {t("expiresLabel")}
           </span>
           <Input
             type="datetime-local"
             value={expiresAt}
             onChange={(e) => setExpiresAt(e.target.value)}
-            className="w-[12.5rem] py-[0.3125rem] px-[0.5625rem] text-13"
+            size="sm"
+            className="w-[12.5rem]"
           />
         </label>
 
@@ -127,40 +129,37 @@ export function EventInvitesPanel({
       </div>
 
       {rows === null ? (
-        <div className="flex items-center justify-center py-8 gap-2">
-          <Spinner />
-        </div>
+        <LoadingState size="panel" />
       ) : rows.length === 0 ? (
-        <p className="text-txt-dim text-sm py-6 text-center">{t("empty")}</p>
+        <Empty size="inline" title={t("empty")} />
       ) : (
         <div className="border border-solid border-line bg-panel-2 cut-tag cut-tag-edge divide-y divide-line">
           {rows.map((i) => (
             <div key={i.code} className="flex items-center gap-2 px-3 py-1.5">
               <span
-                className={cn("w-[0.4375rem] h-[0.4375rem] shrink-0 rotate-45", isLive(i) ? "bg-ok" : "bg-txt-dim")}
+                className={cn("w-[0.4375rem] h-[0.4375rem] shrink-0 rotate-45", isLive(i) ? "bg-ok" : "bg-line-dim")}
                 title={isLive(i) ? t("live") : t("spent")}
               />
-              <code className="font-mono text-sm truncate">{i.code}</code>
+              <code className="font-mono text-14/5 truncate">{i.code}</code>
               <span className="font-mono text-11 text-txt-dim whitespace-nowrap">
                 {t("uses", { used: i.uses, max: i.maxUses })}
               </span>
 
               <span className="flex-1" />
 
-              <Button
+              <IconButton
+                name="copy"
                 size="sm"
                 variant="ghost"
-                icon="copy"
-                title={t("copy")}
+                aria-label={t("copy")}
                 onClick={() => navigator.clipboard?.writeText(i.code)}
               />
-              <Button
+              <IconButton
+                name="trash"
                 size="sm"
                 variant="ghost"
-                icon="trash"
-                title={t("revoke")}
-                loading={busyCode === i.code}
-                disabled={i.revoked}
+                aria-label={t("revoke")}
+                disabled={i.revoked || busyCode === i.code}
                 onClick={() => revoke(i.code)}
               />
             </div>

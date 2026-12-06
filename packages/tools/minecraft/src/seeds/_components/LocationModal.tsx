@@ -27,7 +27,8 @@
  */
 
 import { useState } from "react";
-import { Button, Field, Icon, Input, Modal, Select } from "@boffmedia/ui";
+import { Button, CAPTION, Field, IconButton, Input, Modal, Select } from "@boffmedia/ui";
+import { cn } from "@boffmedia/ui/cn";
 
 import type { Translate } from "@boffmedia/ui/i18n";
 import { CONSTRAINTS_BY_GROUP, DIRECTIONS } from "../_spec/vocabulary";
@@ -109,9 +110,7 @@ export function LocationModal({
       aside={
         result ? (
           <span
-            className={`font-mono text-10 uppercase tracking-wide ${
-              result.pass ? "text-ok" : "text-danger"
-            }`}
+            className={cn(CAPTION, result.pass ? "text-ok" : "text-bad")}
           >
             {result.pass ? t("spec.verdict.pass") : t("spec.verdict.fail")}
           </span>
@@ -119,7 +118,7 @@ export function LocationModal({
       }
       footer={
         <>
-          <Button size="sm" variant="ghost" onClick={onRemove} className="mr-auto !text-danger">
+          <Button size="sm" variant="danger" onClick={onRemove} className="mr-auto">
             {t("spec.action.removeLocation")}
           </Button>
           {result && onFocusSite ? (
@@ -159,7 +158,7 @@ export function LocationModal({
                 key={String(hard)}
                 type="button"
                 onClick={() => patch({ hard })}
-                className={`grid gap-1 border p-2.5 text-left transition-colors ${
+                className={`grid gap-1 border p-2.5 text-left transition-colors duration-fast ease-std focus-edge ${
                   location.hard === hard
                     ? "border-accent bg-panel"
                     : "border-line-2 bg-base hover:border-line"
@@ -200,7 +199,7 @@ export function LocationModal({
                 key={mode}
                 type="button"
                 onClick={() => patch({ mode })}
-                className={`grid gap-1 border p-2.5 text-left transition-colors ${
+                className={`grid gap-1 border p-2.5 text-left transition-colors duration-fast ease-std focus-edge ${
                   location.mode === mode
                     ? "border-accent bg-panel"
                     : "border-line-2 bg-base hover:border-line"
@@ -358,7 +357,7 @@ export function LocationModal({
           <div className="flex items-start justify-between gap-3">
             <Step n={2} title={t("spec.step.conditions")} hint={t("spec.step.conditionsHint")} />
             {total ? (
-              <span className="shrink-0 font-mono text-10 uppercase tracking-wide text-txt-dim">
+              <span className={cn(CAPTION, "shrink-0 text-txt-dim")}>
                 {result ? t("spec.step.conditionsMet", { passed, total }) : t("spec.step.conditionsCount", { total })}
               </span>
             ) : null}
@@ -404,19 +403,19 @@ export function LocationModal({
                 <h5 className="font-display text-12 font-bold uppercase tracking-display text-txt">
                   {t("spec.action.addConstraint")}
                 </h5>
-                <button
-                  type="button"
+                <IconButton
+                  name="x"
+                  size="sm"
+                  voice="quiet"
+                  variant="ghost"
                   onClick={() => setAdding(false)}
                   aria-label={t("spec.action.cancel")}
-                  className="grid h-6 w-6 place-items-center text-txt-dim hover:text-txt"
-                >
-                  <Icon name="x" size={13} />
-                </button>
+                />
               </div>
               <div className="grid grid-cols-2 gap-3">
                 {CONSTRAINTS_BY_GROUP.map(({ group, items }) => (
                   <div key={group} className="grid content-start gap-1.5">
-                    <span className="font-mono text-10 uppercase tracking-wide text-accent">
+                    <span className={cn(CAPTION, "text-accent")}>
                       {t(`spec.group.${group}`)}
                     </span>
                     {items.map((c) => (
@@ -427,7 +426,7 @@ export function LocationModal({
                           patch({ constraints: [...location.constraints, defaultConstraint(c.type)] });
                           setAdding(false);
                         }}
-                        className="border border-line-2 bg-base px-2 py-1.5 text-left text-12 text-txt transition-colors hover:border-accent"
+                        className="border border-line-2 bg-base px-2 py-1.5 text-left text-12 text-txt transition-colors duration-fast ease-std hover:border-accent focus-edge"
                       >
                         {t(`spec.constraint.${c.label}`)}
                       </button>

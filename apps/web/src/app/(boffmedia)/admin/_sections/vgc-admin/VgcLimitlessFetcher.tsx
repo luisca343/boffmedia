@@ -133,10 +133,10 @@ export function VgcLimitlessFetcher() {
 
   return (
     <div className="space-y-4 max-w-3xl">
-      <p className="text-sm text-txt-muted">
+      <p className="text-14 text-txt-muted">
         {t.rich("limitless.intro", {
           a: (chunks) => (
-            <a href="https://play.limitlesstcg.com" target="_blank" rel="noopener noreferrer" className="text-accent hover:underline">
+            <a href="https://play.limitlesstcg.com" target="_blank" rel="noopener noreferrer" className="text-accent hover:underline focus-ring">
               {chunks}
             </a>
           ),
@@ -165,33 +165,33 @@ export function VgcLimitlessFetcher() {
             {submitting ? t("limitless.importing") : t("limitless.import")}
           </Button>
         </div>
-        {error && <AvAlert tone="error" className="mt-3">{error}</AvAlert>}
+        {error && <AvAlert tone="bad" className="mt-3">{error}</AvAlert>}
       </AvPanel>
 
       <AvPanel title={t("limitless.importedTitle")} icon="database" flush>
         <Table
           columns={[
-            { label: t("limitless.colTournament"), key: "tournament" },
-            { label: t("limitless.colStatus"), key: "status" },
-            { label: t("limitless.colPlayers"), key: "players" },
-            { label: t("limitless.colLoaded"), key: "loaded" },
+            { label: t("limitless.colTournament"), key: "tournament", fold: "title" },
+            { label: t("limitless.colStatus"), key: "status", fold: "status" },
+            { label: t("limitless.colPlayers"), key: "players", fold: "value" },
+            { label: t("limitless.colLoaded"), key: "loaded", fold: "meta" },
           ]}
           rows={[...tournaments]
             .sort((a, b) => (b.date ?? "").localeCompare(a.date ?? ""))
             .map((tournament) => ({
               tournament: (
                 <div>
-                  <p className="text-xs font-medium">{tournament.name ?? tournament.limitlessId}</p>
+                  <p className="text-12 font-medium">{tournament.name ?? tournament.limitlessId}</p>
                   <p className="text-txt-dim text-11 font-mono">{tournament.date ?? "—"} · {tournament.format ?? "—"}</p>
                   {tournament.errorMessage && <p className="text-bad text-11 mt-0.5 truncate max-w-xs">{tournament.errorMessage}</p>}
                 </div>
               ),
               status: (
                 <div className="space-y-1.5">
-                  {tournament.status === "running" && <AvPill tone="amber">{t("limitless.statusRunning")}</AvPill>}
-                  {tournament.status === "done" && <AvPill tone="green" icon="check">{t("limitless.statusDone")}</AvPill>}
-                  {tournament.status === "error" && <AvPill tone="rose" icon="alert">{t("limitless.statusError")}</AvPill>}
-                  {tournament.status === "pending" && <AvPill tone="muted">{t("limitless.statusPending")}</AvPill>}
+                  {tournament.status === "running" && <AvPill tone="warn">{t("limitless.statusRunning")}</AvPill>}
+                  {tournament.status === "done" && <AvPill tone="ok" icon="check">{t("limitless.statusDone")}</AvPill>}
+                  {tournament.status === "error" && <AvPill tone="bad" icon="alert">{t("limitless.statusError")}</AvPill>}
+                  {tournament.status === "pending" && <AvPill tone="neutral">{t("limitless.statusPending")}</AvPill>}
                   {tournament.status === "running" && tournament.total > 0 && (
                     <div className="w-32">
                       <AvProgressBar value={tournament.progress} max={tournament.total} label={`${tournament.progress}/${tournament.total}`} />
@@ -199,14 +199,14 @@ export function VgcLimitlessFetcher() {
                   )}
                 </div>
               ),
-              players: <span className="text-xs text-txt-muted">{tournament.playerCount ?? "—"}</span>,
-              loaded: <span className="text-xs text-txt-muted font-mono">{tournament.progress ? `${tournament.progress}/${tournament.total}` : "—"}</span>,
+              players: <span className="text-12 text-txt-muted">{tournament.playerCount ?? "—"}</span>,
+              loaded: <span className="text-12 text-txt-muted font-mono">{tournament.progress ? `${tournament.progress}/${tournament.total}` : "—"}</span>,
             }))}
           rowKey={(_, i) => i}
         />
       </AvPanel>
 
-      <p className="text-xs text-txt-dim">{t("limitless.source")}</p>
+      <p className="text-12 text-txt-dim">{t("limitless.source")}</p>
     </div>
   )
 }

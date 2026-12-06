@@ -3,14 +3,14 @@
 import * as React from "react"
 import { cn } from "@/lib/utils"
 import { Badge, Button, DropZone, FeatureToggle, Field, Icon, Input, Modal, PackListItem, ReleaseRow, SelectCard, toast, VersionCard, VersionRow } from "@boffmedia/ui"
+import { StatusChip } from "@/components/boffmedia/ui/events"
 import { MONO_LABEL, Sample, Section } from "../showcase-shared"
-import { AV_CHART_C, DEMO_MEMBERS, DEMO_PIPELINE, aiCurve } from "../showcase-data"
+import { AV_CHART_C, DEMO_MEMBERS, DEMO_PIPELINE, aiCurve, demoDate } from "../showcase-data"
 import {
   AvAlert,
   AvAttention,
   AvKpi,
   AvKpis,
-  AvLiveDot,
   AvMetric,
   AvMetrics,
   AvPanel,
@@ -36,6 +36,12 @@ import {
   RowActions,
 } from "@/app/(boffmedia)/admin/_components/ui/av-data"
 
+const MES = ["Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"]
+function fmtDemo(iso: string): string {
+  const d = new Date(iso)
+  return `${d.getDate()} ${MES[d.getMonth()]}`
+}
+
 export function AdminChapter() {
   const [confirm, setConfirm] = React.useState(false)
   return (
@@ -45,13 +51,14 @@ export function AdminChapter() {
         kicker="Admin"
         title="KPI y métricas"
         lead={<>La sala de control se apoya en dos piezas de dato: la tarjeta <code>AvKpi</code> (barra de acento superior, cifra en display italic, pie con delta) y la rejilla compacta <code>AvMetrics</code> para constantes operativas.</>}
+        states={{ none: "solo-lectura" }}
       >
         <Sample title="Tarjetas KPI" code="<AvKpis> · <AvKpi label value icon live foot>" col>
           <div className="w-full">
             <AvKpis>
-              <AvKpi label="Miembros" value="412" icon="users" live foot={<AvPill tone="green">+18 esta semana</AvPill>} />
-              <AvKpi label="Eventos activos" value="02" icon="trophy" foot={<AvPill tone="muted">8 en total</AvPill>} />
-              <AvKpi label="Juegos" value="06" icon="gamepad" />
+              <AvKpi label="Miembros" value="412" icon="users" foot={<AvPill tone="ok">+18 esta semana</AvPill>} />
+              <AvKpi label="Eventos activos" value="02" icon="trophy" foot={<AvPill tone="neutral">8 en total</AvPill>} />
+              <AvKpi label="En línea ahora" value="23" icon="users" live />
               <AvKpi label="Logros" value="48" icon="star" foot={<AvPill tone="accent">3 nuevos</AvPill>} />
             </AvKpis>
           </div>
@@ -61,8 +68,8 @@ export function AdminChapter() {
             <AvMetrics>
               <AvMetric value="96" label="plazas" tone="accent" />
               <AvMetric value="147" label="inscritos" />
-              <AvMetric value="73%" label="aforo" tone="pos" />
-              <AvMetric value="-2" label="bajas" tone="neg" />
+              <AvMetric value="73%" label="aforo" tone="ok" />
+              <AvMetric value="-2" label="bajas" tone="bad" />
               <AvMetric value="12" label="equipos" />
             </AvMetrics>
           </div>
@@ -73,26 +80,31 @@ export function AdminChapter() {
         id="admstatus"
         kicker="Admin"
         title="Estado y pipeline"
-        lead={<>Píldoras en mono (<code>AvPill</code>) para toda situación operativa, con punto en vivo (<code>AvLiveDot</code>) para lo que está en directo, y la tira de <code>AvPipeline</code> que resume las fases del sistema de IA con estado (listo / activo / en cola). El tablero de IA es aspiracional — datos de ejemplo. [aplazado]</>}
+        lead={<>Píldoras en mono (<code>AvPill</code>) para etiquetas operativas, <code>StatusChip</code> para los estados de la tabla y la tira de <code>AvPipeline</code> que resume las fases del sistema de IA con estado (listo / activo / en cola). El tablero de IA es aspiracional — datos de ejemplo. [aplazado]</>}
+        states={[
+          { state: "interactive", children: <AvPipeline stages={DEMO_PIPELINE.slice(0, 3)} onNav={() => {}} /> },
+          { state: "current", label: "Fase actual", children: <AvPipeline stages={DEMO_PIPELINE.slice(0, 3)} current="ai-pretrain" onNav={() => {}} /> },
+        ]}
+        statesSize="lg"
       >
-        <Sample title="Píldoras de estado" code="<AvPill tone icon>">
-          <AvPill tone="green"><AvLiveDot />En curso</AvPill>
-          <AvPill tone="amber">Pendiente</AvPill>
+        <Sample title="Píldoras de estado" code="<StatusChip tone label> · <AvPill tone icon>">
+          <StatusChip tone="live" label="En curso" />
+          <AvPill tone="warn">Pendiente</AvPill>
           <AvPill tone="accent">Destacado</AvPill>
-          <AvPill tone="rose">Cerrado</AvPill>
-          <AvPill tone="muted">Archivado</AvPill>
-          <AvPill tone="default" icon="trophy">Torneo</AvPill>
+          <AvPill tone="bad">Cerrado</AvPill>
+          <AvPill tone="neutral">Archivado</AvPill>
+          <AvPill tone="neutral" icon="trophy">Torneo</AvPill>
         </Sample>
-        <Sample title="Pipeline" code="<AvPipeline stages active onNav>" col>
+        <Sample title="Pipeline" code="<AvPipeline stages current onNav>" col>
           <div className="w-full">
-            <AvPipeline stages={DEMO_PIPELINE} active="ai-pretrain" onNav={() => {}} />
+            <AvPipeline stages={DEMO_PIPELINE} current="ai-pretrain" onNav={() => {}} />
           </div>
         </Sample>
-        <Sample title="Ventanas" code="<AvSwitchRow label on reading hint action>" col note={<>Una ventana que el operador abre y cierra. El estado se imprime junto al control que lo cambia: un botón que dice «Cerrar» es una afirmación sobre el estado, y cuando era falsa no había dónde verlo.</>}>
+        <Sample title="Ventanas" code="<AvSwitchRow label checked reading description action>" col note={<>Una ventana que el operador abre y cierra. El estado se imprime junto al control que lo cambia: un botón que dice «Cerrar» es una afirmación sobre el estado, y cuando era falsa no había dónde verlo.</>}>
           <div className="w-full max-w-[28.75rem]">
-            <AvSwitchRow label="Inscripción" on reading="Abierta" action={<Button size="sm">Cerrar</Button>} />
-            <AvSwitchRow label="Check-in" on={false} reading="Cerrado" action={<Button size="sm">Abrir</Button>} />
-            <AvSwitchRow label="Cupo" on reading="Abierto" hint="Cerrar el cupo deja fuera a quien no haya completado la entrada." action={<Button size="sm">Cerrar cupo</Button>} />
+            <AvSwitchRow label="Inscripción" checked reading="Abierta" action={<Button voice="quiet" size="sm">Cerrar</Button>} />
+            <AvSwitchRow label="Check-in" checked={false} reading="Cerrado" action={<Button voice="quiet" size="sm">Abrir</Button>} />
+            <AvSwitchRow label="Cupo" checked reading="Abierto" description="Cerrar el cupo deja fuera a quien no haya completado la entrada." action={<Button voice="quiet" size="sm">Cerrar cupo</Button>} />
           </div>
         </Sample>
         <Sample title="Atención" code="<AvAttention items empty>" col note={<>Lo que necesita a una persona, cada cosa con el clic que empieza a arreglarla. La lista vacía también es un resultado y lo dice.</>}>
@@ -115,13 +127,16 @@ export function AdminChapter() {
         kicker="Admin"
         title="Filas y miembros"
         lead={<>La fila de recurso (icono recortado + título + subtítulo mono + acciones) puebla todo el CRUD del Portal. <code>MemberRow</code> es su especialización para la moderación: avatar, roles, estado y acciones rápidas. Datos de ejemplo. [aplazado]</>}
+        states={[
+          { state: "interactive", children: <RowActions onEdit={() => {}} onDelete={() => {}} /> },
+        ]}
       >
         <Sample title="Fila de recurso" code=".av-row + <RowActions>" col>
           <div className="grid w-full gap-2">
             <AvResourceRow
               icon="trophy"
-              title={<>Torneo Wingull 2<AvPill tone="green"><AvLiveDot />En curso</AvPill></>}
-              sub="VGC · Evento · 14 Jun 2026 · 96 insc."
+              title={<>Torneo Wingull 2<StatusChip tone="live" label="En curso" /></>}
+              sub={`VGC · Evento · ${fmtDemo(demoDate(-1))} · 96 insc.`}
               actions={<RowActions onEdit={() => {}} onDelete={() => {}} />}
             />
           </div>
@@ -140,6 +155,7 @@ export function AdminChapter() {
         kicker="Admin"
         title="Tabla y datos"
         lead={<><code>AvDataGrid</code> extiende la tabla del sistema con ordenación por columna: pulsa una cabecera ordenable para alternar asc / desc. Celdas alineadas a la derecha para cifras en mono.</>}
+        states={{ none: "compuesto", see: "datos" }}
       >
         <Sample title="Tabla ordenable" code="<AvDataGrid columns rows>" col>
           <div className="w-full">
@@ -164,6 +180,7 @@ export function AdminChapter() {
         kicker="Admin"
         title="Gráficas y barras"
         lead={<>Toda la telemetría del control-room: <code>AvChartFrame</code> (líneas responsivas con ejes), <code>AvSplitBar</code> (victoria/derrota), <code>AvGpuBar</code> (utilización) y <code>AvDist</code> (distribución). Datos de ejemplo. [aplazado]</>}
+        states={{ none: "solo-lectura" }}
       >
         <Sample title="Gráfica de líneas" code="<AvChartFrame lines yFmt xLabels>" col>
           <div className="w-full">
@@ -199,7 +216,7 @@ export function AdminChapter() {
               rows={[
                 { label: "Scarlet/Violet", value: 2180000, color: "var(--accent)" },
                 { label: "Champions", value: 214000, color: "var(--info)" },
-                { label: "SwSh (legacy)", value: 106000, color: "var(--dim)" },
+                { label: "SwSh (legacy)", value: 106000, color: "var(--line-dim)" },
               ]}
             />
           </div>
@@ -211,19 +228,20 @@ export function AdminChapter() {
         kicker="Admin"
         title="Panel y cabecera"
         lead={<>El chasis denso de cada sección del portal: cabecera con título y acciones (<code>AvSectionHead</code>) y el panel de corte diagonal con cabecera de icono en mono (<code>AvPanel</code>).</>}
+        states={{ none: "compuesto", see: "botones" }}
       >
-        <Sample title="Cabecera de sección" code="<AvSectionHead title desc actions>" col>
+        <Sample title="Cabecera de sección" code="<AvSectionHead title description actions>" col>
           <div className="w-full">
             <AvSectionHead
               title="Eventos"
-              desc="Crea, edita y publica los eventos de la comunidad. Se sincronizan con la clasificación y los logros."
-              actions={<AvPill tone="accent" icon="plus">Nuevo evento</AvPill>}
+              description="Crea, edita y publica los eventos de la comunidad. Se sincronizan con la clasificación y los logros."
+              actions={<Button voice="quiet" size="sm" icon="plus">Nuevo evento</Button>}
             />
           </div>
         </Sample>
         <Sample title="Panel denso" code="<AvPanel title icon aside>" col>
           <div className="w-full">
-            <AvPanel title="Resumen del torneo" icon="trophy" aside={<AvPill tone="green"><AvLiveDot />En curso</AvPill>}>
+            <AvPanel title="Resumen del torneo" icon="trophy" aside={<StatusChip tone="live" label="En curso" />}>
               <p className="text-txt-muted text-14">El contenido de la sección vive aquí, con la esquina superior derecha en corte de 16px.</p>
             </AvPanel>
           </div>
@@ -235,13 +253,14 @@ export function AdminChapter() {
         kicker="Admin"
         title="Avisos y diálogo"
         lead={<>La capa de feedback del portal: <code>AvAlert</code> en cuatro tonos, con barra de acento a la izquierda y corte de etiqueta. El toaster y el diálogo del handoff se cubren con los primitivos <code>toast()</code> y <code>Modal</code> del sistema.</>}
+        states={{ none: "compuesto", see: "menus" }}
       >
         <Sample title="Alertas" code="<AvAlert tone title>" col>
           <div className="w-full grid gap-3">
             <AvAlert tone="info" title="Borrador sin publicar">Este evento no es visible para la comunidad hasta que lo publiques.</AvAlert>
-            <AvAlert tone="success" title="Cambios guardados">La clasificación se recalculó con los nuevos resultados.</AvAlert>
-            <AvAlert tone="warning" title="Faltan datos">Añade la fecha de inicio antes de publicar.</AvAlert>
-            <AvAlert tone="error" title="No se pudo guardar">Revisa la conexión e inténtalo de nuevo.</AvAlert>
+            <AvAlert tone="ok" title="Cambios guardados">La clasificación se recalculó con los nuevos resultados.</AvAlert>
+            <AvAlert tone="warn" title="Faltan datos">Añade la fecha de inicio antes de publicar.</AvAlert>
+            <AvAlert tone="bad" title="No se pudo guardar">Revisa la conexión e inténtalo de nuevo.</AvAlert>
           </div>
         </Sample>
         <Sample title="Toast y diálogo" code="toast() · <Modal>" note={<>El toaster imperativo y el diálogo del handoff se cubren con los primitivos del sistema <code>toast()</code> y <code>Modal</code> (ya mostrados en Primitivas · Menús y avisos).</>}>
@@ -255,24 +274,25 @@ export function AdminChapter() {
         kicker="Admin"
         title="Trabajos y progreso"
         lead={<>Componentes para operaciones de larga duración: <code>AvProgressBar</code> para el progreso visual, <code>AvJobStatusPill</code> para el estado, y <code>AvJobPanel</code> como panel estándar para un trabajo con progreso, estado y acciones.</>}
+        states={{ none: "compuesto", see: "botones" }}
       >
         <Sample title="Barra de progreso" code="<AvProgressBar value max tone label>" col>
           <div className="w-full grid gap-4">
             <div>
-              <p className="mb-2 text-xs text-txt-dim">Progreso (predeterminado)</p>
+              <p className="mb-2 text-12 text-txt-dim">Progreso (predeterminado)</p>
               <AvProgressBar value={65} max={100} label="65/100" />
             </div>
             <div>
-              <p className="mb-2 text-xs text-txt-dim">En ejecución (accent)</p>
+              <p className="mb-2 text-12 text-txt-dim">En ejecución (accent)</p>
               <AvProgressBar value={42} max={100} tone="accent" label="42/100" />
             </div>
             <div>
-              <p className="mb-2 text-xs text-txt-dim">Completado (verde)</p>
-              <AvProgressBar value={100} max={100} tone="green" label="100/100" />
+              <p className="mb-2 text-12 text-txt-dim">Completado (ok)</p>
+              <AvProgressBar value={100} max={100} tone="ok" label="100/100" />
             </div>
             <div>
-              <p className="mb-2 text-xs text-txt-dim">Error (rose)</p>
-              <AvProgressBar value={23} max={100} tone="rose" label="Error en 23/100" />
+              <p className="mb-2 text-12 text-txt-dim">Error (bad)</p>
+              <AvProgressBar value={23} max={100} tone="bad" label="Error en 23/100" />
             </div>
           </div>
         </Sample>
@@ -290,10 +310,10 @@ export function AdminChapter() {
           <div className="w-full">
             <AvJobPanel
               title="Importar torneo"
-              desc="Descargando decklists y agregando estadísticas de uso."
+              description="Descargando decklists y agregando estadísticas de uso."
               status="running"
               progress={{ value: 28, max: 100, label: "28/100 descargas" }}
-              actions={<Button variant="ghost" size="sm">Cancelar</Button>}
+              actions={<Button voice="quiet" variant="ghost" size="sm">Cancelar</Button>}
               meta={
                 <AvMetric value="2m 14s" label="tiempo transcurrido" tone="accent" />
               }
@@ -324,14 +344,18 @@ export function AdminChapter() {
 
       <Section
         id="packlistitem"
-        kicker="Packs"
-        title="PackListItem"
+        kicker="Admin"
+        title="Elemento de pack"
         lead={<><code>&lt;PackListItem&gt;</code> es un botón que muestra un paquete en formato de fila seleccionable — con media, nombre, slug, insignias y metadatos.</>}
+        statesSize="md"
+        states={[
+          { state: "interactive", children: <PackListItem media={<Icon name="cube" size={16} />} name="Modpack Custom" slug="modpack-custom" count="1 versión · sin acceso" /> },
+          { state: "selected", children: <PackListItem selected media={<Icon name="cube" size={16} />} name="Modpack Custom" slug="modpack-custom" count="1 versión · sin acceso" /> },
+        ]}
       >
-        <Sample title="Variantes selección y outline" code="PackListItem · bar|outline" col grid>
+        <Sample title="Seleccionado y sin seleccionar" code="<PackListItem selected>" col grid>
           <PackListItem
             selected
-            variant="bar"
             media={<Icon name="cube" size={16} />}
             name="Minecraft: Java Edition"
             slug="minecraft-java"
@@ -344,22 +368,20 @@ export function AdminChapter() {
             count="4 versiones · 2 accesos"
           />
           <PackListItem
-            variant="bar"
             media={<Icon name="cube" size={16} />}
             name="Modpack Custom"
             slug="modpack-custom"
-            badges={<Badge tone="new">Beta</Badge>}
+            badges={<Badge tone="accent">Beta</Badge>}
             count="1 versión · sin acceso"
           />
           <PackListItem
             selected
-            variant="outline"
             media={<Icon name="cube" size={16} />}
             name="Fabric Server"
             slug="fabric-server"
             badges={
               <div className="flex gap-1">
-                <Badge tone="live">En directo</Badge>
+                <Badge tone="ok">Activo</Badge>
               </div>
             }
             count="2 versiones · 5 accesos"
@@ -369,12 +391,13 @@ export function AdminChapter() {
 
       <Section
         id="versions"
-        kicker="Packs"
-        title="Versiones · Row y Card"
+        kicker="Admin"
+        title="Versiones"
         lead={<><code>&lt;VersionRow&gt;</code> es una fila compacta con estado, versión, insignias y acciones. <code>&lt;VersionCard&gt;</code> es su variante de tarjeta estructurada con notas opcionales.</>}
+        states={{ none: "compuesto", see: "botones" }}
       >
         <Sample title="VersionRow · estados" code="VersionRow · live|draft" col>
-          <div className="w-full grid gap-3">
+          <div className="w-full max-w-full overflow-x-auto"><div className="grid min-w-[40rem] gap-3">
             <VersionRow
               status="live"
               statusIcon={<Icon name="check" size={16} />}
@@ -382,29 +405,29 @@ export function AdminChapter() {
               badges={
                 <div className="flex gap-1">
                   <Badge tone="ok">Publicada</Badge>
-                  <Badge tone="live">Última</Badge>
+                  <Badge tone="accent">Última</Badge>
                 </div>
               }
               meta="Fabric 0.16 · 40 archivos"
               date="14 Jun 2026"
-              actions={<Button variant="ghost" size="sm" icon="copy">Clonar</Button>}
+              actions={<Button voice="quiet" variant="ghost" size="sm" icon="copy">Clonar</Button>}
             />
             <VersionRow
               status="draft"
               statusIcon={<Icon name="layers" size={16} />}
               version="1.21.2"
-              badges={<Badge tone="new">Borrador</Badge>}
+              badges={<Badge tone="accent">Borrador</Badge>}
               meta="Fabric 0.17 · 42 archivos"
               date="18 Jun 2026"
               actions={
                 <div className="flex gap-1">
-                  <Button variant="ghost" size="sm" icon="edit">Editar</Button>
-                  <Button variant="ghost" size="sm" icon="trash">Borrar</Button>
-                  <Button variant="ghost" size="sm">Publicar</Button>
+                  <Button voice="quiet" variant="ghost" size="sm" icon="edit">Editar</Button>
+                  <Button voice="quiet" variant="ghost" size="sm" icon="trash">Borrar</Button>
+                  <Button voice="quiet" variant="ghost" size="sm">Publicar</Button>
                 </div>
               }
             />
-          </div>
+          </div></div>
         </Sample>
         <Sample title="VersionCard · con notas" code="VersionCard · card variant" col grid>
           <VersionCard
@@ -424,7 +447,7 @@ export function AdminChapter() {
             status="draft"
             statusIcon={<Icon name="layers" size={16} />}
             version="1.21.2"
-            badges={<Badge tone="new">Borrador</Badge>}
+            badges={<Badge tone="accent">Borrador</Badge>}
             meta="Fabric 0.17"
             notes="WIP: testeando nuevos mods de calidad de vida."
             date="18 Jun 2026"
@@ -434,12 +457,16 @@ export function AdminChapter() {
 
       <Section
         id="releases"
-        kicker="Launcher"
-        title="ReleaseRow"
+        kicker="Admin"
+        title="Publicaciones"
         lead={<><code>&lt;ReleaseRow&gt;</code> es la fila del lanzador — versión, target (SO/arch), metadatos de archivo, hash, fecha y acciones de publicación.</>}
+        statesSize="lg"
+        states={[
+          { state: "interactive", children: <ReleaseRow version="2.0.2" target="macOS-arm64" meta="boffmedia-app-arm64.dmg · 71 MB" hashShort="f2e1d0…c9b" hashFull="f2e1d0c9b8a7z6y5x4w3v2u1t0s9r8q7p6o5n4m3l2k1j0i9h8g7f6e5d4c3b2a1" date="19 Jun 2026" onCopyHash={() => {}} copyLabel="Copiar" /> },
+        ]}
       >
         <Sample title="Publicadas y borradores" code="ReleaseRow · published|draft" col>
-          <div className="w-full grid gap-3">
+          <div className="w-full max-w-full overflow-x-auto"><div className="grid min-w-[40rem] gap-3">
             <ReleaseRow
               published
               version="2.0.1"
@@ -448,7 +475,7 @@ export function AdminChapter() {
               hashShort="3af0c1…9e2"
               hashFull="3af0c1a8b2d4e5f6g7h8i9j0k1l2m3n4o5p6q7r8s9t0u1v2w3x4y5z6a7b8c9e2"
               date="18 Jun 2026"
-              actions={<Button variant="ghost" size="sm" icon="upload">Despublicar</Button>}
+              actions={<Button voice="quiet" variant="ghost" size="sm" icon="upload">Despublicar</Button>}
               onCopyHash={() => toast({ tone: "ok", title: "Hash copiado", msg: "SHA256 en el portapapeles" })}
               copyLabel="Copiar"
             />
@@ -459,19 +486,24 @@ export function AdminChapter() {
               hashShort="f2e1d0…c9b"
               hashFull="f2e1d0c9b8a7z6y5x4w3v2u1t0s9r8q7p6o5n4m3l2k1j0i9h8g7f6e5d4c3b2a1"
               date="19 Jun 2026"
-              actions={<Button variant="pri" size="sm" icon="upload">Publicar</Button>}
+              actions={<Button voice="quiet" variant="pri" size="sm" icon="upload">Publicar</Button>}
               onCopyHash={() => toast({ tone: "ok", title: "Hash copiado", msg: "SHA256 en el portapapeles" })}
               copyLabel="Copiar"
             />
-          </div>
+          </div></div>
         </Sample>
       </Section>
 
       <Section
         id="featuretoggle"
         kicker="Admin"
-        title="FeatureToggle"
+        title="Interruptor de función"
         lead={<><code>&lt;FeatureToggle&gt;</code> activa/desactiva configuraciones — el cuerpo (children) se revela solo cuando está activado. Interactivo con estado local.</>}
+        statesSize="md"
+        states={[
+          { state: "interactive", children: <FeatureToggle icon={<Icon name="shield" size={20} />} title="Whitelist de acceso" aria-label="Whitelist de acceso" description="Limita quién puede acceder a este paquete" checked={false} onChange={() => {}} /> },
+          { state: "checked", children: <FeatureToggle icon={<Icon name="shield" size={20} />} title="Whitelist de acceso" aria-label="Whitelist de acceso" description="Limita quién puede acceder a este paquete" checked={true} onChange={() => {}} /> },
+        ]}
       >
         <Sample title="Toggle con control de estado" code="FeatureToggle · controlled" col>
           <FeatureToggleSample />
@@ -481,8 +513,13 @@ export function AdminChapter() {
       <Section
         id="selectcard"
         kicker="Admin"
-        title="SelectCard"
+        title="Tarjeta seleccionable"
         lead={<><code>&lt;SelectCard&gt;</code> es una tarjeta seleccionable — check visual + título + descripción. Grupo de tres para selección múltiple o alternativa.</>}
+        states={[
+          { state: "interactive", children: <SelectCard selected={false} onChange={() => {}} icon={<Icon name="cube" size={20} />} title="Fabric Loader" description="Modding framework ligero y rápido" /> },
+          { state: "selected", children: <SelectCard selected={true} onChange={() => {}} icon={<Icon name="cube" size={20} />} title="Fabric Loader" description="Modding framework ligero y rápido" /> },
+        ]}
+        statesSize="md"
       >
         <Sample title="Selección de opciones" code="SelectCard · selection group" col grid>
           <SelectCardGroup />
@@ -498,14 +535,14 @@ function FeatureToggleSample() {
     <FeatureToggle
       icon={<Icon name="shield" size={20} />}
       title="Whitelist de acceso"
-      ariaLabel="Whitelist de acceso"
+      aria-label="Whitelist de acceso"
       description="Limita quién puede acceder a este paquete"
-      on={on}
+      checked={on}
       onChange={setOn}
     >
       <Field className="mt-4">
         <label className="block text-13 font-medium text-txt-muted mb-2">Usuarios autorizados</label>
-        <DropZone label="Subir lista de UUIDs" hint=".txt" loadedLabel="Archivo cargado" onPick={() => {}} className="mb-3" />
+        <DropZone label="Subir lista de UUIDs" description=".txt" loadedLabel="Archivo cargado" onPick={() => {}} className="mb-3" />
         <Input placeholder="O pega aquí una lista de UUIDs..." />
       </Field>
     </FeatureToggle>

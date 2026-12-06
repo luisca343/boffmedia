@@ -3,27 +3,27 @@
 import * as React from "react"
 import { useTranslations } from "next-intl"
 import { cn } from "@/lib/utils"
-import { Icon } from "@boffmedia/ui"
+import { CAPTION, Icon } from "@boffmedia/ui"
 import { LZ_GENRE_ICON, LZ_PLATFORMS, type LzPlatformKey } from "./calendar-util"
 
 // The per-release atoms: wish star, platform pills, hype meter, versions list and
 // the striped box-art placeholder. Prefix lz- in calendario.css.
 
-export function LzWishStar({ on, onToggle, size = 18, label }: { on?: boolean; onToggle?: (next: boolean) => void; size?: number; label?: string }) {
+export function LzWishStar({ checked, onToggle, size = 18, label }: { checked?: boolean; onToggle?: (next: boolean) => void; size?: number; label?: string }) {
   const t = useTranslations("common.calendar")
   return (
     <button
       type="button"
-      aria-pressed={on}
-      aria-label={on ? t("following") : (label ?? t("followRelease"))}
-      title={on ? t("following") : (label ?? t("followRelease"))}
+      aria-pressed={checked}
+      aria-label={checked ? t("following") : (label ?? t("followRelease"))}
+      title={checked ? t("following") : (label ?? t("followRelease"))}
       onClick={(e) => {
         e.stopPropagation()
-        onToggle && onToggle(!on)
+        onToggle && onToggle(!checked)
       }}
-      className={cn("grid h-[1.875rem] w-[1.875rem] place-items-center border-0 bg-transparent transition-[color,transform] duration-[140ms] hover:scale-[1.12] hover:text-warn", on ? "text-warn" : "text-txt-dim")}
+      className={cn("grid size-control-sm place-items-center border-0 bg-transparent transition-[color,transform] duration-fast hover:scale-[1.12] hover:text-warn focus-ring", checked ? "text-warn" : "text-txt-dim")}
     >
-      <Icon name="star" size={size} className={on ? "fill-current" : undefined} />
+      <Icon name="star" size={size} className={checked ? "fill-current" : undefined} />
     </button>
   )
 }
@@ -31,7 +31,7 @@ export function LzWishStar({ on, onToggle, size = 18, label }: { on?: boolean; o
 export function LzPlatformPills({ platforms = [], color = true, compact = false, max }: { platforms?: LzPlatformKey[]; color?: boolean; compact?: boolean; max?: number }) {
   const list = max ? platforms.slice(0, max) : platforms
   const extra = max ? platforms.length - list.length : 0
-  const pad = compact ? "px-[0.3125rem] py-[3px] text-9" : "px-[0.4375rem] py-1 text-10"
+  const pad = compact ? "px-[0.3125rem] py-[3px]" : "px-[0.4375rem] py-1"
   return (
     <span className="inline-flex flex-wrap gap-[0.3125rem]">
       {list.map((p) => {
@@ -43,7 +43,8 @@ export function LzPlatformPills({ platforms = [], color = true, compact = false,
             title={meta.label}
             style={color ? ({ "--ph": meta.color } as React.CSSProperties) : undefined}
             className={cn(
-              "border border-solid font-mono font-semibold uppercase leading-none tracking-display",
+              CAPTION,
+              "border border-solid",
               pad,
               color ? "border-[color-mix(in_oklab,var(--ph)_45%,transparent)] bg-[color-mix(in_oklab,var(--ph)_10%,transparent)] text-[color:var(--ph)]" : "border-line-2 text-txt-muted",
             )}
@@ -52,7 +53,7 @@ export function LzPlatformPills({ platforms = [], color = true, compact = false,
           </span>
         )
       })}
-      {extra > 0 && <span className={cn("border border-dashed border-line-2 font-mono font-semibold uppercase leading-none tracking-display text-txt-dim", pad)}>+{extra}</span>}
+      {extra > 0 && <span className={cn(CAPTION, "border border-dashed border-line-2 text-txt-dim", pad)}>+{extra}</span>}
     </span>
   )
 }
@@ -68,7 +69,7 @@ export function LzHypeMeter({ value = 0, showLabel = false }: { value?: number; 
           <span key={i} style={{ "--ti": i } as React.CSSProperties} className={cn("w-1 h-[calc(6px_+_var(--ti)_*_1.6px)]", i <= value ? "bg-accent" : "bg-line-2")} />
         ))}
       </span>
-      {showLabel && <span className="font-mono text-10/none font-semibold uppercase tracking-caps text-txt-muted">{HYPE_LABELS[value] ? t(HYPE_LABELS[value]) : ""}</span>}
+      {showLabel && <span className={cn(CAPTION, "text-txt-muted")}>{HYPE_LABELS[value] ? t(HYPE_LABELS[value]) : ""}</span>}
     </span>
   )
 }
@@ -105,7 +106,7 @@ export function LzVersList({ platforms = [], max = 4, icon = false }: { platform
 export function LzCover({ genre, size = 22, className = "w-[3.25rem]" }: { genre: string; size?: number; className?: string }) {
   const gi = LZ_GENRE_ICON[genre] || "gamepad"
   return (
-    <span aria-hidden className={cn("relative grid aspect-[3/4] flex-none place-items-center self-start overflow-hidden border border-solid border-line text-txt-dim transition-[border-color] duration-[140ms] [background:repeating-linear-gradient(135deg,var(--bg-2)_0_6px,var(--panel-2)_6px_12px)]", className)}>
+    <span aria-hidden className={cn("relative grid aspect-[3/4] flex-none place-items-center self-start overflow-hidden border border-solid border-line text-txt-dim transition-[border-color] duration-fast [background:repeating-linear-gradient(135deg,var(--bg-2)_0_6px,var(--panel-2)_6px_12px)]", className)}>
       <Icon name={gi} size={size} />
     </span>
   )

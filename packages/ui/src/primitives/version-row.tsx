@@ -45,7 +45,7 @@ export function VersionRow({
     <div
       className={cn(
         "flex items-center gap-[0.875rem] border border-solid border-line border-l-[3px] bg-panel px-[0.875rem] py-[0.6875rem]",
-        "transition-[border-color,background] duration-[140ms] hover:border-line-2 hover:bg-panel-2",
+        "transition-[border-color,background] duration-fast ease-std hover:border-line-2 hover:bg-panel-2",
         BAR[status],
         className,
       )}

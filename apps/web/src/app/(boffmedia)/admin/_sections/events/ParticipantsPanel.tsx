@@ -2,8 +2,8 @@
 
 import { useCallback, useEffect, useState } from "react"
 import { useTranslations } from "next-intl"
-import { Button, Select, Spinner } from "@boffmedia/ui"
-import { AvAlert, AvPanel, AvPill } from "../../_components/ui/av-kit"
+import { Badge, Empty, IconButton, LoadingState, Select } from "@boffmedia/ui"
+import { AvAlert, AvPanel } from "../../_components/ui/av-kit"
 import { cn } from "@/lib/utils"
 import { EventsService } from "@/services/api/boffmedia/eventsService"
 import type { ApiResponse } from "@/services/http/core"
@@ -16,7 +16,7 @@ const DOT: Record<Status, string> = {
   registered: "bg-ok",
   confirmed: "bg-accent",
   declined: "bg-warn",
-  removed: "bg-txt-dim",
+  removed: "bg-line-dim",
 }
 
 export function ParticipantsPanel({ eventId }: { eventId: number }) {
@@ -64,10 +64,7 @@ export function ParticipantsPanel({ eventId }: { eventId: number }) {
   if (rows === null) {
     return (
       <AvPanel>
-        <div className="flex items-center justify-center py-8 gap-2">
-          <Spinner />
-          <span className="text-txt-muted">{t("loading")}</span>
-        </div>
+        <LoadingState size="panel" title={t("loading")} />
       </AvPanel>
     )
   }
@@ -75,23 +72,23 @@ export function ParticipantsPanel({ eventId }: { eventId: number }) {
   return (
     <AvPanel title={t("title")} icon="users">
       <div className="flex items-baseline gap-2 flex-wrap mb-3">
-        <AvPill tone="default">{t("count", { count: rows.length })}</AvPill>
-        <p className="text-xs text-txt-dim flex-1 min-w-[15rem]">{t("desc")}</p>
+        <Badge tone="neutral">{t("count", { count: rows.length })}</Badge>
+        <p className="text-12/4 text-txt-dim flex-1 min-w-[15rem]">{t("desc")}</p>
       </div>
-      {error && <AvAlert tone="error" className="mb-3">{error}</AvAlert>}
+      {error && <AvAlert tone="bad" className="mb-3">{error}</AvAlert>}
 
       {rows.length === 0 ? (
-        <p className="text-txt-dim text-sm py-6 text-center">{t("empty")}</p>
+        <Empty size="inline" title={t("empty")} />
       ) : (
         <div className="border border-solid border-line bg-panel-2 cut-tag cut-tag-edge divide-y divide-line">
           {rows.map((p) => (
             <div key={p.id} className="flex items-center gap-2 px-3 py-1.5">
               <span
-                className={cn("w-[0.4375rem] h-[0.4375rem] shrink-0 rotate-45", DOT[p.status as Status] ?? "bg-txt-dim")}
+                className={cn("w-[0.4375rem] h-[0.4375rem] shrink-0 rotate-45", DOT[p.status as Status] ?? "bg-line-dim")}
                 title={t(`status.${p.status}`)}
               />
 
-              <span className="font-medium text-sm truncate">
+              <span className="font-medium text-14/5 truncate">
                 {p.nickname ?? `#${p.participantId}`}
               </span>
               <span className="font-mono text-11 text-txt-dim truncate hidden sm:inline">
@@ -102,8 +99,9 @@ export function ParticipantsPanel({ eventId }: { eventId: number }) {
 
               <Select
                 value={p.status}
-                className="w-[9.375rem] py-[0.3125rem] px-[0.5625rem] pr-8 text-13"
-                ariaLabel={t("title")}
+                size="sm"
+                className="w-[9.375rem]"
+                aria-label={t("title")}
                 options={(["registered", "confirmed", "declined", "removed"] as Status[]).map((s) => ({
                   value: s,
                   label: t(`status.${s}`),
@@ -116,12 +114,12 @@ export function ParticipantsPanel({ eventId }: { eventId: number }) {
                 }
               />
 
-              <Button
+              <IconButton
+                name="trash"
                 size="sm"
                 variant="ghost"
-                icon="trash"
-                title={t("remove")}
-                loading={busy === p.participantId}
+                aria-label={t("remove")}
+                disabled={busy === p.participantId}
                 onClick={() =>
                   run(p.participantId, () => EventsService.removeParticipant(eventId, p.participantId))
                 }

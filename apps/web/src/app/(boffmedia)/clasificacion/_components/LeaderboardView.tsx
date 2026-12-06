@@ -3,7 +3,7 @@
 import * as React from "react"
 import { useTranslations } from "next-intl"
 import { cn } from "@/lib/utils"
-import { Button, Empty, ErrorState, IconButton, Pagination, SearchInput, Seg, Spinner, StatChip, ToolBar, ToolHeader } from "@boffmedia/ui"
+import { Button, CAPTION, Empty, ErrorState, IconButton, LoadingState, Pagination, SearchInput, Seg, StatChip, ToolBar, ToolHeader } from "@boffmedia/ui"
 import { useGetLeaderboards } from "@/hooks/events/useGetLeaderboards"
 import { useFormat } from "@boffmedia/ui/useFormat"
 import { useBoffSession } from "@/services/useBoffSession"
@@ -98,15 +98,15 @@ export function LeaderboardView() {
   }
 
   const metricsFor = (e: LeaderRowData): RankedMetric[] => [
-    { key: "points", value: formatPoints(METRIC.points(e)), label: t("sort.points"), active: sort === "points" },
-    { key: "medals", value: METRIC.medals(e), label: t("sort.medals"), active: sort === "medals", wide: true },
-    { key: "achievements", value: METRIC.achievements(e), label: t("sort.achievements"), active: sort === "achievements", wide: true },
+    { key: "points", value: formatPoints(METRIC.points(e)), label: t("sort.points"), selected: sort === "points" },
+    { key: "medals", value: METRIC.medals(e), label: t("sort.medals"), selected: sort === "medals", wide: true },
+    { key: "achievements", value: METRIC.achievements(e), label: t("sort.achievements"), selected: sort === "achievements", wide: true },
   ]
 
   const headerMetrics = [
-    { key: "points", label: t("sort.points"), active: sort === "points" },
-    { key: "medals", label: t("sort.medals"), active: sort === "medals", wide: true },
-    { key: "achievements", label: t("sort.achievements"), active: sort === "achievements", wide: true },
+    { key: "points", label: t("sort.points"), selected: sort === "points" },
+    { key: "medals", label: t("sort.medals"), selected: sort === "medals", wide: true },
+    { key: "achievements", label: t("sort.achievements"), selected: sort === "achievements", wide: true },
   ]
 
   const renderRow = (e: LeaderRowData, opts?: { pinned?: boolean }) => (
@@ -127,7 +127,7 @@ export function LeaderboardView() {
     <PageFrame>
       <ToolHeader
         title={t("title")}
-        sub={t("lead")}
+        description={t("lead")}
         meta={<StatChip icon="users" value={all.length} label={t("statPlayers")} />}
       />
 
@@ -149,20 +149,18 @@ export function LeaderboardView() {
           />
           <IconButton
             name="chevronDown"
-            label={t("sortDir")}
+            aria-label={t("sortDir")}
             onClick={() => {
               setDesc((d) => !d)
               setPage(1)
             }}
-            className={cn("transition-transform duration-[140ms]", !desc && "rotate-180")}
+            className={cn("transition-transform duration-fast", !desc && "rotate-180")}
           />
         </ToolBar>
       )}
 
       {isLoading ? (
-        <div className="grid min-h-[40vh] place-items-center">
-          <Spinner />
-        </div>
+        <LoadingState size="page" />
       ) : error ? (
         <ErrorState title={t("error.title")}>
           <Button icon="refresh" onClick={() => refetch()}>
@@ -170,7 +168,7 @@ export function LeaderboardView() {
           </Button>
         </ErrorState>
       ) : all.length === 0 ? (
-        <Empty icon="trophy" title={t("none.title")} lead={t("none.lead")}>
+        <Empty icon="trophy" title={t("none.title")} description={t("none.lead")}>
           <Button variant="pri" icon="trophy" href="/eventos">
             {t("none.cta")}
           </Button>
@@ -180,11 +178,11 @@ export function LeaderboardView() {
           {me && !meOnPage && (
             <div className="mb-3 border border-solid border-accent-line bg-panel cut-corner cut-corner-edge [--cut-line:var(--accent-line)]">
               <div className="flex items-center justify-between gap-3 border-b border-solid border-line px-[1.125rem] py-2">
-                <span className="font-mono text-10 font-semibold uppercase tracking-caps-wide text-accent">{t("yourPosition")}</span>
+                <span className={cn(CAPTION, "text-accent")}>{t("yourPosition")}</span>
                 <button
                   type="button"
                   onClick={jumpToMe}
-                  className="-my-1 py-1 font-mono text-10 font-semibold uppercase tracking-caps text-txt-muted transition-colors duration-[140ms] hover:text-accent-bright focus-ring"
+                  className={cn(CAPTION, "inline-flex min-h-6 items-center text-txt-muted transition-colors duration-fast hover:text-accent-bright focus-ring")}
                 >
                   {t("jumpToMe")}
                 </button>
@@ -194,7 +192,7 @@ export function LeaderboardView() {
           )}
 
           {total === 0 ? (
-            <Empty icon="search" title={t("empty.title")} lead={t("empty.lead")} />
+            <Empty icon="search" title={t("empty.title")} description={t("empty.lead")} />
           ) : (
             <div role="table" aria-label={t("title")} className="border border-solid border-line bg-panel cut-corner cut-corner-edge">
               <RankedHeader rankLabel={t("col.rank")} playerLabel={t("col.player")} metrics={headerMetrics} />
@@ -207,7 +205,7 @@ export function LeaderboardView() {
               <span className="font-mono text-11 font-medium tracking-display text-txt-dim">
                 {t("showing", { from: start + 1, to: Math.min(start + PER_PAGE, total), total })}
               </span>
-              <Pagination page={clampedPage} total={pageCount} onChange={setPage} />
+              <Pagination current={clampedPage} total={pageCount} onChange={setPage} />
             </div>
           )}
         </>

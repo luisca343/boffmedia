@@ -4,25 +4,22 @@ import * as React from "react"
 import Link from "next/link"
 import { useTranslations } from "next-intl"
 import { cn } from "@/lib/utils"
-import { Icon } from "@boffmedia/ui"
+import { Avatar, CAPTION_11, Icon } from "@boffmedia/ui"
 import { DkFlag, DkPin, DkLive } from "@/components/boffmedia/ui/tools/datakit"
 import { PlayerChip, playerHref } from "@/components/boffmedia/ui/community/PlayerChip"
-import { TN_FORMAT_ICON, TN_FORMAT_LABEL_KEY, type TnCompetitor } from "./tournaments-util"
-
-const TN_AV = "inline-grid flex-none place-items-center font-display font-extrabold uppercase cut-corner [--cut-lg:4px]"
+import { TN_FORMAT_ICON, TN_FORMAT_LABEL_KEY, tnMatchLive, type TnCompetitor } from "./tournaments-util"
 
 // Generic avatar: initial-in-hue, or a team glyph; falls to a «bye» slot. `.tn-av`
-export function TnAvatar({ c, size = 26 }: { c?: TnCompetitor | null; size?: number }) {
-  if (!c) return <span className={cn(TN_AV, "bg-panel-2 text-txt-dim")} style={{ width: size, height: size }} aria-hidden="true">—</span>
+// Snaps to the Avatar scale: <=26 -> sm (24), <=44 -> md (36), else lg (64).
+export function TnAvatar({ c, size = 26, ring }: { c?: TnCompetitor | null; size?: number; ring?: boolean }) {
+  const step = size <= 26 ? "sm" : size <= 44 ? "md" : "lg"
+  if (!c) return <Avatar size={step} className="text-txt-dim">—</Avatar>
   const ini = (c.name || "?").replace(/^Equipo\s+/, "").trim()[0] || "?"
+  const glyph = step === "sm" ? 12 : step === "md" ? 16 : 28
   return (
-    <span
-      className={cn(TN_AV, "text-white")}
-      style={{ width: size, height: size, fontSize: Math.round(size * 0.42), background: `hsl(${c.hue || 210} 42% 34%)` }}
-      aria-hidden="true"
-    >
-      {c.kind === "team" ? <Icon name="users" size={Math.round(size * 0.5)} /> : ini}
-    </span>
+    <Avatar size={step} hue={c.hue || 210} ring={ring} alt={c.name}>
+      {c.kind === "team" ? <Icon name="users" size={glyph} aria-hidden /> : ini}
+    </Avatar>
   )
 }
 
@@ -38,7 +35,7 @@ export function TnName({ c, className }: { c: TnCompetitor; className?: string }
     <Link
       href={href}
       onClick={(e) => e.stopPropagation()}
-      className={cn(className, "no-underline transition-colors duration-[140ms] hover:text-accent-bright focus-ring")}
+      className={cn(className, "no-underline transition-colors duration-fast hover:text-accent-bright focus-ring")}
     >
       {c.name}
     </Link>
@@ -72,7 +69,7 @@ export function TnEntrant({
   compact?: boolean
 }) {
   const t = useTranslations("torneos.entrant")
-  if (!c) return <span className="inline-flex min-w-0 items-center gap-2 font-mono text-11/none font-semibold uppercase tracking-caps-wide text-txt-dim">{t("bye")}</span>
+  if (!c) return <span className={cn("inline-flex min-w-0 items-center gap-2 text-txt-dim", CAPTION_11)}>{t("bye")}</span>
   const sd = seed != null ? seed : c.seed
   const seedTag =
     sd != null ? (
@@ -94,7 +91,7 @@ export function TnEntrant({
           className={lose ? "opacity-60" : undefined}
         />
         {(c.flag || c.country) && <DkFlag flag={c.flag} code={c.country} name={c.countryName} size={14} />}
-        {onPin && <DkPin on={pinned} onClick={() => onPin(c.id)} />}
+        {onPin && <DkPin checked={pinned} onClick={() => onPin(c.id)} />}
       </span>
     )
   }
@@ -123,7 +120,7 @@ export function TnEntrant({
           <DkFlag flag={c.flag} code={c.country} name={c.countryName} size={compact ? 14 : 15} />
         ))}
       {onOpen ? (
-        <button type="button" className={cn(box, "cursor-pointer")} onClick={(e) => { e.stopPropagation(); onOpen(c.id) }}>
+        <button type="button" className={cn(box, "min-h-6 cursor-pointer focus-ring")} onClick={(e) => { e.stopPropagation(); onOpen(c.id) }}>
           <span className={nameCls}>{c.name}</span>
           {subLine}
         </button>
@@ -134,7 +131,7 @@ export function TnEntrant({
           {subLine}
         </span>
       )}
-      {onPin && <DkPin on={pinned} onClick={() => onPin(c.id)} />}
+      {onPin && <DkPin checked={pinned} onClick={() => onPin(c.id)} />}
     </span>
   )
 }
@@ -142,7 +139,7 @@ export function TnEntrant({
 // Match score / live-state. `.tn-score`
 export function TnScore({ status, g1, g2 }: { status: string; g1?: number | null; g2?: number | null }) {
   if (status === "final") return <span className="whitespace-nowrap font-mono text-15/none font-bold">{g1}<i className="px-0.5 not-italic text-txt-dim">–</i>{g2}</span>
-  return <DkLive status={status} size="sm" />
+  return <DkLive status={tnMatchLive(status)} size="sm" />
 }
 
 // Format label pill. `.tn-fmt`

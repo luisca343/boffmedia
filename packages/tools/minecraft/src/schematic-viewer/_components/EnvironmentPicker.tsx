@@ -58,7 +58,7 @@ export function EnvironmentPicker({
           value={env.vanillaVersion}
           options={[...BUNDLED_VERSIONS]}
           disabled={busy}
-          ariaLabel={t("setup.version")}
+          aria-label={t("setup.version")}
           onChange={onChangeVersion}
         />
       ) : (
@@ -71,7 +71,7 @@ export function EnvironmentPicker({
           />
           <button
             type="button"
-            className="cut-tag cut-tag-edge hover:[--cut-line:var(--accent)] [--cut-line:var(--line-2)] [--cut-tag:7px] bg-panel border border-line-2 px-3 py-2.5 text-left font-mono text-12 text-txt hover:border-accent hover:bg-accent-soft disabled:opacity-50 focus-edge"
+            className="cut-tag cut-tag-edge hover:[--cut-line:var(--accent)] [--cut-line:var(--line-2)] chamfer-8 bg-panel border border-line-2 px-3 py-2.5 text-left font-mono text-12 text-txt hover:border-accent hover:bg-accent-soft disabled:opacity-disabled focus-edge"
             onClick={pickInstance}
             disabled={busy}
           >

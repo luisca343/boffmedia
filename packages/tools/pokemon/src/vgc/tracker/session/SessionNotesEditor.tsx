@@ -2,7 +2,8 @@
 
 import { useRef, useState } from "react"
 import { useVgcT } from "../../i18n";
-import { Icon } from "@boffmedia/ui"
+import { CAPTION, Icon } from "@boffmedia/ui"
+import { cn } from "@boffmedia/ui/cn"
 
 export function SessionNotesEditor({ notes, onSave }: { notes?: string; onSave: (notes: string) => void }) {
   const t = useVgcT("tracker")
@@ -16,8 +17,8 @@ export function SessionNotesEditor({ notes, onSave }: { notes?: string; onSave: 
   }
 
   return (
-    <div className="grid gap-[0.375rem] border border-solid border-line border-l-[3px] border-l-signal bg-panel px-[0.875rem] py-[0.6875rem]">
-      <span className="inline-flex items-center gap-[0.375rem] font-mono text-10 font-semibold uppercase leading-none tracking-caps-wide text-signal">
+    <div className="grid gap-[0.375rem] border border-solid border-line border-l-[3px] border-l-info bg-panel px-[0.875rem] py-[0.6875rem]">
+      <span className={cn(CAPTION, "inline-flex items-center gap-1.5 text-info")}>
         <Icon name="message" size={12} />
         {t("sessionNotes.label")}
       </span>

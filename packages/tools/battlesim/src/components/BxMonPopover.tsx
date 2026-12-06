@@ -1,6 +1,6 @@
 'use client';
 
-import { Modal } from '@boffmedia/ui';
+import { CAPTION, Modal, cn } from '@boffmedia/ui';
 import { Dex } from '@pkmn/dex';
 import { useToolT, BATTLESIM_NS } from '../i18n';
 import { BxSprite, BxTypeRow, BxType, BxStatus, BxBoost, BxTera, BxHp, BxVolatiles, useBxLabels, BX_PLATE_VOICE, hpAriaLabel } from './bx-kit';
@@ -52,7 +52,7 @@ export function BxMonPopover({ mon, foe = false, open, onClose }: { mon: BSXMon 
 
         <div className="grid gap-[0.375rem]">
           <div className="flex items-center justify-between">
-            <span className="font-mono text-10 uppercase leading-none tracking-caps text-txt-dim">{t('battle.mon.hp')}</span>
+            <span className={cn(CAPTION, "tracking-caps text-txt-dim")}>{t('battle.mon.hp')}</span>
             <b aria-label={hpAriaLabel(t, mon, pct, showExact)} className="text-14 leading-none" style={{ ...BX_PLATE_VOICE, color: mon.fnt ? 'var(--muted)' : hpTone(pct) }}>{mon.fnt ? t('battle.end.ko') : showExact ? `${mon.hpCur}/${mon.hpMax} · ${pct}%` : `${pct}%`}</b>
           </div>
           <BxHp pct={pct} monKey={mon.searchid ?? mon.id} ko={!!mon.fnt} />
@@ -60,7 +60,7 @@ export function BxMonPopover({ mon, foe = false, open, onClose }: { mon: BSXMon 
 
         {(boosts.length > 0 || volatiles.length > 0 || perish != null) && (
           <div className="grid gap-[0.375rem]">
-            <span className="font-mono text-10 uppercase leading-none tracking-caps text-txt-dim">{t('battle.mon.boosts')}</span>
+            <span className={cn(CAPTION, "tracking-caps text-txt-dim")}>{t('battle.mon.boosts')}</span>
             <div className="flex flex-wrap gap-1">
               <BxVolatiles ids={volatiles} perish={perish} />
               {boosts.map(([s, v]) => <BxBoost key={s} stat={s} value={v} />)}
@@ -70,17 +70,17 @@ export function BxMonPopover({ mon, foe = false, open, onClose }: { mon: BSXMon 
 
         <dl className="grid grid-cols-2 gap-x-4 gap-y-2">
           <div className="grid gap-1">
-            <dt className="font-mono text-10 uppercase leading-none tracking-caps text-txt-dim">{t('battle.mon.ability')}</dt>
+            <dt className={cn(CAPTION, "tracking-caps text-txt-dim")}>{t('battle.mon.ability')}</dt>
             <dd className="m-0 font-body text-13 leading-none text-txt">{abilityName ?? t('battle.mon.unknown')}</dd>
           </div>
           <div className="grid gap-1">
-            <dt className="font-mono text-10 uppercase leading-none tracking-caps text-txt-dim">{t('battle.mon.item')}</dt>
+            <dt className={cn(CAPTION, "tracking-caps text-txt-dim")}>{t('battle.mon.item')}</dt>
             <dd className="m-0 font-body text-13 leading-none text-txt">{itemName ?? t('battle.mon.unknown')}</dd>
           </div>
         </dl>
 
         <div className="grid gap-[0.375rem]">
-          <span className="font-mono text-10 uppercase leading-none tracking-caps text-txt-dim">{t('battle.mon.moves')} {foe && moves.length > 0 ? `· ${moves.length} ${t('battle.mon.known')}` : ''}</span>
+          <span className={cn(CAPTION, "tracking-caps text-txt-dim")}>{t('battle.mon.moves')} {foe && moves.length > 0 ? `· ${moves.length} ${t('battle.mon.known')}` : ''}</span>
           {moves.length === 0 ? (
             <span className="font-body text-13 text-txt-dim">{t('battle.mon.unknown')}</span>
           ) : (
@@ -96,11 +96,11 @@ export function BxMonPopover({ mon, foe = false, open, onClose }: { mon: BSXMon 
         </div>
 
         <div className="grid gap-[0.375rem]">
-          <span className="font-mono text-10 uppercase leading-none tracking-caps text-txt-dim">{t('battle.mon.stats')}</span>
+          <span className={cn(CAPTION, "tracking-caps text-txt-dim")}>{t('battle.mon.stats')}</span>
           <div className="grid gap-1">
             {STAT_KEYS.map((k) => (
               <div key={k} className="grid grid-cols-[4rem_1fr_2.25rem] items-center gap-2">
-                <span className="font-mono text-10 uppercase leading-none tracking-display text-txt-muted">{L.stat(k)}</span>
+                <span className={cn(CAPTION, "tracking-display text-txt-muted")}>{L.stat(k)}</span>
                 <span className="h-[0.3125rem] overflow-hidden border border-solid border-line bg-base"><i className="block h-full bg-accent" style={{ width: (mon.stats[k] / max) * 100 + '%' }} /></span>
                 <span className="text-right font-mono text-11 font-bold leading-none text-txt">{mon.stats[k]}</span>
               </div>

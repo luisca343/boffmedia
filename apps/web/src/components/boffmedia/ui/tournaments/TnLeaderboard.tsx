@@ -52,15 +52,15 @@ export function TnLeaderboard({ lb, onOpen, pinned, onPin, query }: { lb: TnLb; 
             </span>
             <span className="flex min-w-0 items-center gap-2.5">
               <TnAvatar c={e.author} size={30} />
-              <span
-                role={onOpen ? "button" : undefined}
-                tabIndex={onOpen ? 0 : undefined}
-                className={cn("group grid min-w-0 gap-0.5 text-left", onOpen && "cursor-pointer focus-ring")}
-                onClick={onOpen ? () => onOpen(e.author.id) : undefined}
-                onKeyDown={onOpen ? (ev) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); onOpen(e.author.id) } } : undefined}
-              >
+              <span className="group grid min-w-0 gap-0.5 text-left">
                 {onOpen ? (
-                  <b className="truncate font-body text-14/[1.15] font-semibold transition-colors group-hover:text-accent-bright">{e.author.name}</b>
+                  <button
+                    type="button"
+                    onClick={() => onOpen(e.author.id)}
+                    className="inline-flex min-h-6 min-w-0 cursor-pointer items-center justify-self-start border-0 bg-transparent p-0 text-left focus-ring"
+                  >
+                    <b className="truncate font-body text-14/[1.15] font-semibold transition-colors group-hover:text-accent-bright">{e.author.name}</b>
+                  </button>
                 ) : (
                   <TnName c={e.author} className="truncate font-body text-14/[1.15] font-semibold" />
                 )}
@@ -82,7 +82,7 @@ export function TnLeaderboard({ lb, onOpen, pinned, onPin, query }: { lb: TnLb; 
                 <span className="inline-grid place-items-center text-txt-dim" title={t("unverified")}><Icon name="clock" size={11} /></span>
               )}
             </span>
-            {onPin && <DkPin on={pinned === e.author.id} onClick={() => onPin(e.author.id)} size={13} />}
+            {onPin && <DkPin checked={pinned === e.author.id} onClick={() => onPin(e.author.id)} size={13} />}
           </div>
         )
       })}

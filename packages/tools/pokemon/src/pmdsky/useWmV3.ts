@@ -23,7 +23,7 @@ type Tr = (key: string) => string
 
 export type WmStatus = "empty" | "loading" | "ready"
 export interface WmIssue {
-  tone: "warn" | "error"
+  tone: "warn" | "bad"
   field: string
   msg: string
 }
@@ -105,13 +105,13 @@ export function useWmV3(t: Tr, tApp: Tr) {
   // ── validation ──────────────────────────────────────────────────────────────
   const issues = React.useMemo<WmIssue[]>(() => {
     const out: WmIssue[] = []
-    if (f.clientPokemon === 0) out.push({ tone: "error", field: "client", msg: tApp("needClient") })
-    if (f.floor > maxFloors) out.push({ tone: "error", field: "floor", msg: tApp("floorExceeds") })
+    if (f.clientPokemon === 0) out.push({ tone: "bad", field: "client", msg: tApp("needClient") })
+    if (f.floor > maxFloors) out.push({ tone: "bad", field: "floor", msg: tApp("floorExceeds") })
     if (targetActive && f.clientPokemon !== 0 && f.clientPokemon === f.targetPokemon && (f.questType === 0 || f.questType === 1))
       out.push({ tone: "warn", field: "target", msg: tApp("sameMon") })
     return out
   }, [f.clientPokemon, f.floor, f.targetPokemon, f.questType, maxFloors, targetActive, tApp])
-  const hasError = issues.some((i) => i.tone === "error")
+  const hasError = issues.some((i) => i.tone === "bad")
 
   // ── readable summary ────────────────────────────────────────────────────────
   const summary = React.useMemo(() => {

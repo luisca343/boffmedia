@@ -2,17 +2,11 @@
 
 import { useEffect, useState } from "react"
 import { useTranslations } from "next-intl"
-import { Button, Empty, Icon, Modal, Spinner, toast } from "@boffmedia/ui"
-import { AvPanel, AvPill } from "../../../_components/ui/av-kit"
+import { Badge, Button, Empty, Icon, LoadingState, Modal, Spinner, Table, toast } from "@boffmedia/ui"
+import { AvPanel } from "../../../_components/ui/av-kit"
+import { RANDOMLOCKE_STATUS, statusBadge } from "@/components/boffmedia/ui/events/status-map"
 import { RandomizerService } from "@/services/api/boffmedia/randomizerService"
 import type { RandomizerAssignment } from "@/services/api/boffmedia/randomizer.types"
-
-const STATUS_TONE: Record<RandomizerAssignment["status"], "amber" | "green" | "default" | "muted"> = {
-  pending: "amber",
-  claimed: "default",
-  patched: "green",
-  verified: "muted",
-}
 
 const STATUS_KEY: Record<RandomizerAssignment["status"], string> = {
   pending: "statusPending",
@@ -75,82 +69,65 @@ export function AssignmentsPanel({ configId }: AssignmentsPanelProps) {
   if (loading && !assignments) {
     return (
       <AvPanel>
-        <div className="flex items-center justify-center py-8 gap-2">
-          <Spinner />
-          <span className="text-txt-muted">{t("loading")}</span>
-        </div>
+        <LoadingState size="panel" title={t("loading")} />
       </AvPanel>
     )
   }
 
   if ((assignments ?? []).length === 0) {
-    return <Empty size="panel" title={t("empty")} lead={t("emptyDesc")} icon="users" />
+    return <Empty size="panel" title={t("empty")} description={t("emptyDesc")} icon="users" />
   }
 
   return (
     <>
       <AvPanel>
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="border-b border-line">
-                <th className="px-3 py-2 text-left font-semibold">{t("colParticipant")}</th>
-                <th className="px-3 py-2 text-left font-semibold">{t("colStatus")}</th>
-                <th className="px-3 py-2 text-left font-semibold">{t("colSealed")}</th>
-                <th className="px-3 py-2 text-left font-semibold">{t("colOutputHash")}</th>
-                <th className="px-3 py-2 text-left font-semibold">{t("colActions")}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {(assignments ?? []).map((assignment) => (
-                <tr
-                  key={assignment.id}
-                  className="border-b border-line hover:bg-panel-2 transition-colors"
-                >
-                  <td className="px-3 py-2 font-medium">
-                    {assignment.displayName}
-                  </td>
-                  <td className="px-3 py-2">
-                    <AvPill tone={STATUS_TONE[assignment.status] ?? "muted"}>
-                      {t(STATUS_KEY[assignment.status] ?? "statusPending")}
-                    </AvPill>
-                  </td>
-                  <td className="px-3 py-2">
-                    {assignment.seedSealed ? (
-                      <Icon name="lock" size={16} className="text-txt-muted" />
-                    ) : (
-                      <span className="text-txt-dim text-xs">—</span>
-                    )}
-                  </td>
-                  <td className="px-3 py-2">
-                    {assignment.outputSha512 ? (
-                      <code className="text-xs bg-panel-2 px-2 py-1 rounded">
-                        {assignment.outputSha512.slice(0, 16)}…
-                      </code>
-                    ) : (
-                      <span className="text-txt-dim text-xs">—</span>
-                    )}
-                  </td>
-                  <td className="px-3 py-2">
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      onClick={() => handleViewLog(assignment)}
-                      disabled={loadingLogId === assignment.id}
-                    >
-                      {loadingLogId === assignment.id ? (
-                        <Spinner size={14} />
-                      ) : (
-                        <Icon name="message" size={14} />
-                      )}
-                      {t("viewLog")}
-                    </Button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <Table
+          dense
+          rowKey={(_, i) => assignments?.[i]?.id ?? i}
+          columns={[
+            { key: "participant", label: t("colParticipant"), fold: "title" },
+            { key: "status", label: t("colStatus"), fold: "status" },
+            { key: "sealed", label: t("colSealed"), fold: "meta" },
+            { key: "hash", label: t("colOutputHash"), fold: "meta" },
+            { key: "actions", label: t("colActions"), fold: "value" },
+          ]}
+          rows={(assignments ?? []).map((assignment) => ({
+            participant: <span className="font-medium">{assignment.displayName}</span>,
+            status: (
+              <Badge {...statusBadge(RANDOMLOCKE_STATUS[assignment.status])}>
+                {assignment.status === "verified" && <Icon name="check" size={12} aria-hidden />}
+                {t(STATUS_KEY[assignment.status] ?? "statusPending")}
+              </Badge>
+            ),
+            sealed: assignment.seedSealed ? (
+              <Icon name="lock" size={16} className="text-txt-muted" />
+            ) : (
+              <span className="text-txt-dim text-12/4">—</span>
+            ),
+            hash: assignment.outputSha512 ? (
+              <code className="text-12/4 bg-panel-2 px-2 py-1 rounded">
+                {assignment.outputSha512.slice(0, 16)}…
+              </code>
+            ) : (
+              <span className="text-txt-dim text-12/4">—</span>
+            ),
+            actions: (
+              <Button
+                size="sm"
+                variant="ghost"
+                onClick={() => handleViewLog(assignment)}
+                disabled={loadingLogId === assignment.id}
+              >
+                {loadingLogId === assignment.id ? (
+                  <Spinner size={14} />
+                ) : (
+                  <Icon name="message" size={14} />
+                )}
+                {t("viewLog")}
+              </Button>
+            ),
+          }))}
+        />
       </AvPanel>
 
       <Modal
@@ -164,7 +141,7 @@ export function AssignmentsPanel({ configId }: AssignmentsPanelProps) {
       >
         {/* A spoiler log runs to thousands of lines; without a capped height the
             modal grows past the viewport and the close button goes with it. */}
-        <pre className="bg-panel-2 p-4 text-xs max-h-[60vh] overflow-auto whitespace-pre-wrap break-words">
+        <pre className="bg-panel-2 p-4 text-12/4 max-h-[60vh] overflow-auto whitespace-pre-wrap break-words">
           {selectedLog}
         </pre>
       </Modal>

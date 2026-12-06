@@ -1,7 +1,7 @@
 "use client"
 
 import * as React from "react"
-import { Icon, useShowMore } from "@boffmedia/ui"
+import { Icon, useShowMore, cn, CAPTION_11, CAPTION } from "@boffmedia/ui"
 import type { CatalogSearchConsoleResult, FileDownloadStatus, GameFileEntry } from "../api"
 import { CONSOLES } from "../shared/consoles"
 // Shared with the sibling catalogue tool — see `src/shared/catalog-chips`.
@@ -92,11 +92,11 @@ export function MyConsoleGroup({
         <span className="font-display text-15 font-bold not-italic uppercase tracking-text" style={{ color }}>
           {result.consoleLabel}
         </span>
-        <span className="ml-auto inline-flex flex-none items-center border border-line-2 bg-base-2 px-[0.5rem] py-[0.25rem] font-mono text-10 font-semibold uppercase tracking-display text-txt-muted">
+        <span className={cn(CAPTION, "ml-auto inline-flex flex-none items-center border border-line-2 bg-base-2 px-[0.5rem] py-[0.25rem] font-semibold text-txt-muted")}>
           {gamesLabel(result.count)}
         </span>
         {groupSelected.size > 0 && (
-          <span className="inline-flex flex-none items-center border border-accent-line bg-accent-soft px-[0.5rem] py-[0.25rem] font-mono text-10 font-semibold uppercase tracking-display text-accent">
+          <span className={cn(CAPTION, "inline-flex flex-none items-center border border-accent-line bg-accent-soft px-[0.5rem] py-[0.25rem] font-semibold text-accent")}>
             {selectedLabel(groupSelected.size)}
           </span>
         )}
@@ -108,7 +108,7 @@ export function MyConsoleGroup({
             <button
               type="button"
               onClick={onToggleAll}
-              className="inline-flex items-center gap-[0.375rem] font-mono text-10 font-semibold uppercase tracking-display text-txt-muted transition-colors hover:text-txt"
+              className={cn(CAPTION, "inline-flex items-center gap-[0.375rem] font-semibold text-txt-muted transition-colors hover:text-txt")}
             >
               <Icon name={allSelected ? "x" : "check"} size={12} />
               {allSelected ? deselectAllLabel : selectAllLabel(result.files.length)}
@@ -129,7 +129,7 @@ export function MyConsoleGroup({
             <button
               type="button"
               onClick={showMore}
-              className="flex w-full items-center justify-center gap-[0.5rem] border-t border-[color-mix(in_srgb,var(--line)_60%,transparent)] bg-panel-2 px-[1rem] py-[0.625rem] font-mono text-11 font-semibold uppercase tracking-display text-txt-muted transition-colors hover:text-txt"
+              className={cn(CAPTION_11, "flex w-full items-center justify-center gap-[0.5rem] border-t border-[color-mix(in_srgb,var(--line)_60%,transparent)] bg-panel-2 px-[1rem] py-[0.625rem] font-semibold text-txt-muted transition-colors hover:text-txt")}
             >
               <Icon name="chevronDown" size={14} />
               {gamesLabel(remaining)}
@@ -144,7 +144,7 @@ export function MyConsoleGroup({
 /* ── per-file download status ─────────────────────────────────────────────── */
 const STATUS: Record<FileDownloadStatus, { icon: Parameters<typeof Icon>[0]["name"]; cls: string; spin?: boolean }> = {
   pending: { icon: "clock", cls: "text-txt-dim" },
-  downloading: { icon: "refresh", cls: "text-signal", spin: true },
+  downloading: { icon: "refresh", cls: "text-info", spin: true },
   downloaded: { icon: "check", cls: "text-ok" },
   skipped: { icon: "swap", cls: "text-warn" },
   failed: { icon: "x", cls: "text-bad" },

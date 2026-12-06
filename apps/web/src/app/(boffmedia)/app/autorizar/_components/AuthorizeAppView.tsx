@@ -4,7 +4,7 @@ import * as React from "react"
 import { useSearchParams } from "next/navigation"
 import { useTranslations } from "next-intl"
 import { ApiErrorCode } from "@boffmedia/shared/error-codes"
-import { Banner, Button, Field, Icon, Input, Panel, Spinner, toast } from "@boffmedia/ui"
+import { Banner, Button, CAPTION, Field, Icon, Input, Panel, Spinner, cn, toast } from "@boffmedia/ui"
 import { ResendVerificationButton } from "@/components/boffmedia/ui/auth"
 import { useBoffSession } from "@/services/useBoffSession"
 import {
@@ -138,13 +138,13 @@ export function AuthorizeAppView() {
                 {t("confirmLead")}
               </p>
               <div className="border border-solid border-line bg-panel-2 p-4 cut-tag cut-tag-edge">
-                <div className="font-mono text-10 uppercase tracking-caps-wide text-txt-dim">
+                <div className={cn(CAPTION, "text-txt-dim")}>
                   {t("client")}
                 </div>
                 <div className="mt-1 font-medium text-txt">
                   {request.clientLabel ?? t("unknownClient")}
                 </div>
-                <div className="mt-3 font-mono text-10 uppercase tracking-caps-wide text-txt-dim">
+                <div className={cn(CAPTION, "mt-3 text-txt-dim")}>
                   {t("codeLabel")}
                 </div>
                 <div className="mt-1 font-display text-28/[1] font-extrabold tracking-caps-wide">

@@ -594,7 +594,7 @@ export function ModSelector({
                     {t(`sourceKind.${mod.platform}`)}
                   </Badge>
                   {mod.loader === "fabric" && (
-                    <Badge tone="new" className="shrink-0">
+                    <Badge tone="accent" className="shrink-0">
                       {t("loaderFabric")}
                     </Badge>
                   )}
@@ -615,7 +615,7 @@ export function ModSelector({
                   </span>
                   <button
                     type="button"
-                    className="shrink-0 font-mono text-11 text-txt-dim hover:text-bad"
+                    className="inline-flex min-h-6 shrink-0 items-center font-mono text-11 text-txt-dim hover:text-bad focus-ring"
                     aria-label={t("remove")}
                     onClick={() => remove(mod.key)}
                   >

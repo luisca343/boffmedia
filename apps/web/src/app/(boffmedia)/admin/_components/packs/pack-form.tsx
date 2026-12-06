@@ -2,7 +2,8 @@
 
 import { useEffect, useRef, useState } from "react"
 import { useTranslations } from "next-intl"
-import { Button, Field, Icon, Input, Textarea, toast } from "@boffmedia/ui"
+import { Button, CAPTION, Field, Icon, Input, Textarea, toast } from "@boffmedia/ui"
+import { cn } from "@/lib/utils"
 import { AvPanel, AvPill } from "../ui/av-kit"
 import { type AdminPack, type GalleryImage, type GameType, PacksService } from "@/services/api/boffmedia/packsService"
 import { apiUpload } from "@/services/http/boff-client"
@@ -352,7 +353,7 @@ export function PackForm({
                               placeholder={t("gallery.altPlaceholder")}
                               maxLength={256}
                             />
-                            <div className="mt-1 font-mono text-9 text-txt-dim">
+                            <div className={cn(CAPTION, "mt-1 text-txt-dim")}>
                               {(img.alt?.length ?? 0)} / 256
                             </div>
                           </div>
@@ -402,7 +403,7 @@ export function PackForm({
                       aria-checked={selected}
                       onClick={() => setGameType(gt)}
                       className={[
-                        "flex min-h-[6rem] items-start gap-3 border-2 border-solid p-3 text-left transition-colors duration-[140ms] cursor-pointer",
+                        "flex min-h-[6rem] items-start gap-3 border-2 border-solid p-3 text-left transition-colors duration-fast cursor-pointer focus-edge",
                         selected
                           ? "border-accent bg-accent-soft"
                           : "border-line hover:border-line-2 hover:bg-panel",
@@ -432,7 +433,7 @@ export function PackForm({
                 })}
               </div>
 
-              <div className="mt-4 rounded-sm border border-solid border-info-line bg-info-soft px-3 py-2">
+              <div className="mt-4 rounded-sm border border-solid border-info/30 bg-info-soft px-3 py-2">
                 <p className="text-12 leading-[1.5] text-txt-dim">
                   {t("gameTypePermanent")}
                 </p>
@@ -472,7 +473,7 @@ export function PackForm({
                       aria-checked={selected}
                       onClick={() => setAccessKind(option.value)}
                       className={[
-                        "flex min-h-[6.75rem] items-start gap-3 border-2 border-solid p-3 text-left transition-colors duration-[140ms]",
+                        "flex min-h-[6.75rem] items-start gap-3 border-2 border-solid p-3 text-left transition-colors duration-fast focus-edge",
                         selected
                           ? "border-accent bg-accent-soft"
                           : "border-line hover:border-line-2 hover:bg-panel",
@@ -557,7 +558,7 @@ export function PackForm({
 
         <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
           <div className="flex items-center gap-2">
-            <AvPill tone={slugValid ? "ok" : "muted"} icon={slugValid ? "check" : "cube"}>
+            <AvPill tone={slugValid ? "ok" : "neutral"} icon={slugValid ? "check" : "cube"}>
               {slugValid ? slug : t("slugPending")}
             </AvPill>
             {!editing && (

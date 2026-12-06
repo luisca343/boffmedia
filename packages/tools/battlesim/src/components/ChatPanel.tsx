@@ -76,7 +76,7 @@ export function ChatPanel({ messages, onSend, disabled, placeholder, emptyText, 
         {visibleMessages.map((msg, i) => (
           <div key={i} className="break-words font-body text-13 leading-[1.45] text-txt-muted">
             {msg.timestamp != null && (
-              <span className="mr-1 font-mono text-9 tabular-nums text-txt-dim">{formatTime(msg.timestamp)}</span>
+              <span className="mr-1 font-mono text-10 tabular-nums text-txt-dim">{formatTime(msg.timestamp)}</span>
             )}
             <span className="font-semibold text-accent-bright">{msg.sender}: </span>
             <span className="[&_b]:text-txt" dangerouslySetInnerHTML={{ __html: sanitizeHtml(msg.message) }} />
@@ -91,7 +91,7 @@ export function ChatPanel({ messages, onSend, disabled, placeholder, emptyText, 
             aria-label={label}
             value={input}
             onChange={(e) => setInput(e.target.value)}
-            className={cn('cut-tag cut-tag-edge [--cut-tag:7px] [--cut-line:var(--line)]', BSIM_FOCUS_CUT, 'h-8 min-w-0 flex-1 border border-solid border-line bg-base px-[0.625rem] font-body text-13 text-txt placeholder:text-txt-dim focus:border-accent-line')}
+            className={cn('cut-tag cut-tag-edge chamfer-8 [--cut-line:var(--line)]', BSIM_FOCUS_CUT, 'h-control-sm min-w-0 flex-1 border border-solid border-line bg-base px-[0.625rem] font-body text-13 text-txt placeholder:text-txt-dim focus:border-accent-line')}
           />
           <Button type="submit" size="sm" disabled={!input.trim()}>{t('chat.send')}</Button>
           {opponentName && (
@@ -100,7 +100,7 @@ export function ChatPanel({ messages, onSend, disabled, placeholder, emptyText, 
               onClick={() => setMutedOpponent(isMuted ? null : opponentName)}
               aria-label={isMuted ? t('chat.unmute') : t('chat.mute', { name: opponentName })}
               title={isMuted ? t('chat.unmute') : t('chat.mute', { name: opponentName })}
-              className={cn(BSIM_FOCUS, 'grid h-8 w-8 flex-none place-items-center rounded border border-solid transition-colors duration-[140ms]',
+              className={cn(BSIM_FOCUS, 'grid size-control-sm flex-none place-items-center rounded border border-solid transition-colors duration-fast',
                 isMuted
                   ? 'border-warn bg-warn-soft text-warn hover:text-warn'
                   : 'border-line text-txt-muted hover:text-txt focus-visible:outline-offset-[-2px]'

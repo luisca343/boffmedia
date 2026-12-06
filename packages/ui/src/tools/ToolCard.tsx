@@ -4,6 +4,7 @@ import * as React from "react"
 import { cn } from "../cn"
 import { getLink } from "../i18n"
 import { Badge } from "../primitives/badge"
+import { CAPTION } from "../primitives/caption"
 import { Icon } from "../primitives/icon"
 import { hueStyle, type ToolCardData, type ToolCardLabels } from "./hue"
 import { ToolIcon } from "./ToolIcon"
@@ -11,14 +12,14 @@ import { ToolIcon } from "./ToolIcon"
 // bottom-right diagonal cut (señal) / bottom-left (fila) — one-off clips. The
 // `-edge` classes redraw the diagonal the clip erases; --cut-line tracks the
 // border colour, hover included.
-const SENAL_CLIP = "cut-tag cut-tag-edge [--cut-tag:14px]"
-const FILA_CLIP = "cut-bl cut-edge-bl [--cut-e:10px]"
+const SENAL_CLIP = "cut-tag cut-tag-edge chamfer-16"
+const FILA_CLIP = "cut-bl cut-edge-bl corner-12"
 const CARD_HOVER_LINE = "hover:[--cut-line:color-mix(in_srgb,var(--ghue)_45%,var(--line))]"
 
 const SHELL_BASE =
-  "group relative border border-solid border-line bg-panel text-left no-underline transition-[border-color,background,transform,box-shadow] duration-[140ms]"
+  "group relative border border-solid border-line bg-panel text-left no-underline transition-[border-color,background,transform,box-shadow] duration-fast ease-std"
 const SHELL_INTERACTIVE =
-  "hover:-translate-y-[3px] hover:bg-panel-2 hover:border-[color-mix(in_srgb,var(--ghue)_45%,var(--line))] hover:shadow-[0_16px_34px_rgba(0,0,0,0.28)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[color-mix(in_srgb,var(--ghue)_75%,var(--text))]"
+  "hover:-translate-y-[3px] hover:bg-panel-2 hover:border-[color-mix(in_srgb,var(--ghue)_45%,var(--line))] hover:shadow-raise focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[color-mix(in_srgb,var(--ghue)_75%,var(--text))]"
 
 export interface ToolCardProps {
   tool: ToolCardData
@@ -45,7 +46,7 @@ export function ToolCard({ tool, variant = "senal", labels, onSelect, className 
 
   const badges = (
     <>
-      {tool.isNew && !soon && labels?.isNew && <Badge tone="new">{labels.isNew}</Badge>}
+      {tool.isNew && !soon && labels?.isNew && <Badge tone="accent">{labels.isNew}</Badge>}
       {soon && labels?.soon && <Badge>{labels.soon}</Badge>}
     </>
   )
@@ -77,7 +78,7 @@ export function ToolCard({ tool, variant = "senal", labels, onSelect, className 
               <Icon name="trending" size={12} />
             </span>
           )}
-          <span className="text-txt-dim transition-[color,transform] duration-[140ms] group-hover:translate-x-1 group-hover:text-accent-bright">
+          <span className="text-txt-dim transition-[color,transform] duration-fast ease-std group-hover:translate-x-1 group-hover:text-accent-bright">
             <Icon name="arrow" size={18} />
           </span>
         </span>
@@ -88,7 +89,7 @@ export function ToolCard({ tool, variant = "senal", labels, onSelect, className 
         <span
           aria-hidden
           className={cn(
-            "absolute left-0 top-0 h-[3px] w-[2.375rem] bg-[var(--ghue)] transition-[width] duration-[320ms] ease-[cubic-bezier(0.2,0.7,0.3,1)]",
+            "absolute left-0 top-0 h-[3px] w-[2.375rem] bg-[var(--ghue)] transition-[width] duration-med ease-std",
             !inert && "group-hover:w-full",
           )}
         />
@@ -97,16 +98,16 @@ export function ToolCard({ tool, variant = "senal", labels, onSelect, className 
             name={tool.icon}
             src={tool.iconSrc}
             size={32}
-            className={cn("flex-none text-[var(--ghue)]", soon && "text-txt-dim opacity-70")}
+            className={cn("flex-none text-[var(--ghue)]", soon && "text-txt-dim opacity-disabled")}
           />
           {tool.cat && (
-            <span className="min-w-0 truncate font-mono text-10/[1.3] font-semibold uppercase tracking-caps-wide text-txt-dim">
+            <span className={cn(CAPTION, "min-w-0 truncate leading-[1.3] text-txt-dim")}>
               {tool.cat}
             </span>
           )}
           <span className="ml-auto flex flex-none gap-1.5">{badges}</span>
           {!inert && (
-            <span className="ml-1.5 flex-none text-txt-dim transition-[color,transform] duration-[140ms] group-hover:translate-x-1 group-hover:text-accent-bright">
+            <span className="ml-1.5 flex-none text-txt-dim transition-[color,transform] duration-fast ease-std group-hover:translate-x-1 group-hover:text-accent-bright">
               <Icon name="arrow" size={18} />
             </span>
           )}

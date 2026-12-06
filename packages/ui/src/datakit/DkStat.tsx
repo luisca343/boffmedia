@@ -1,43 +1,4 @@
-import * as React from "react"
 import { cn } from "../cn"
-import type { DkTone } from "./utils"
-
-const TONE_TOP: Record<DkTone, string> = {
-  pos: "border-t-ok [&>b]:text-ok",
-  neg: "border-t-bad [&>b]:text-bad",
-  accent: "border-t-accent [&>b]:text-accent-bright",
-  neutral: "border-t-line-2",
-}
-
-export function DkStat({
-  value,
-  label,
-  tone = "neutral",
-  small,
-  className,
-}: {
-  value: React.ReactNode
-  label: React.ReactNode
-  tone?: DkTone
-  small?: boolean
-  className?: string
-}) {
-  return (
-    <div
-      className={cn(
-        "grid min-w-0 gap-[0.3125rem] border border-solid border-line border-t-[3px] bg-panel",
-        small ? "px-3 py-[0.625rem]" : "px-[0.9375rem] py-[0.8125rem]",
-        TONE_TOP[tone],
-        className,
-      )}
-    >
-      <b className={cn("font-display font-extrabold italic leading-none tracking-text", small ? "text-20" : "text-28")}>
-        {value}
-      </b>
-      <span className="font-mono text-9 font-semibold uppercase leading-[1.3] tracking-caps-wide text-txt-dim">{label}</span>
-    </div>
-  )
-}
 
 /**
  * Win / draw / loss ratio bar with an optional right-aligned rate label.

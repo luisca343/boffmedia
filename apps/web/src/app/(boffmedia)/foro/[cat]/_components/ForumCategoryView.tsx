@@ -4,7 +4,8 @@ import * as React from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { useTranslations } from "next-intl"
-import { Button, Empty, ErrorState, Icon, Seg, Spinner, type IconName } from "@boffmedia/ui"
+import { cn } from "@/lib/utils"
+import { Banner, Button, CAPTION_11, Empty, ErrorState, Icon, LoadingState, Seg, type IconName } from "@boffmedia/ui"
 import { PageFrame } from "@/components/boffmedia/ui/layout/PageFrame"
 import { ForumComposer, ForumStats, OnlineList, ThreadRow } from "@/components/boffmedia/ui/community"
 import { useForumCategory } from "@/hooks/forum/useForumCategory"
@@ -18,6 +19,7 @@ import { toMemberLike, toThreadLike } from "../../_lib/adapters"
 
 export function ForumCategoryView({ slug }: { slug: string }) {
   const t = useTranslations("foro")
+  const tc = useTranslations("common.forum")
   const router = useRouter()
 
   const SORTS: { value: ThreadSort; label: string }[] = [
@@ -44,16 +46,16 @@ export function ForumCategoryView({ slug }: { slug: string }) {
     isLoadingMore: loadingMoreThreads,
     loadMore: loadMoreThreads,
   } = useForumThreads(slug, { sort })
-  const { stats } = useForumStats()
-  const { online } = useForumOnline()
+  const { stats, error: statsError, refetch: refetchStats } = useForumStats()
+  const { online, error: onlineError, refetch: refetchOnline } = useForumOnline()
   const { createThread, isSubmitting: creating, error: createError, setError: setCreateError } = useCreateThread()
 
   const go = (href: string) => router.push(href)
 
   if (catLoading) {
     return (
-      <PageFrame className="grid min-h-[60vh] place-items-center">
-        <Spinner />
+      <PageFrame>
+        <LoadingState size="page" />
       </PageFrame>
     )
   }
@@ -73,7 +75,7 @@ export function ForumCategoryView({ slug }: { slug: string }) {
   if (!category) {
     return (
       <PageFrame>
-        <Empty icon="alert" title={t("cat.notFoundTitle")} lead={t("cat.notFoundLead")}>
+        <Empty icon="alert" title={t("cat.notFoundTitle")} description={t("cat.notFoundLead")}>
           <Button variant="pri" icon="back" href="/foro">
             {t("cat.backToForum")}
           </Button>
@@ -95,13 +97,13 @@ export function ForumCategoryView({ slug }: { slug: string }) {
     <PageFrame className="pt-6">
       <Link
         href="/foro"
-        className="mb-5 inline-flex items-center gap-2 font-mono text-11/none font-semibold uppercase tracking-caps text-txt-dim no-underline transition-colors hover:text-txt"
+        className={cn(CAPTION_11, "mb-5 inline-flex min-h-6 items-center gap-2 text-txt-dim no-underline transition-colors hover:text-txt focus-ring")}
       >
         <Icon name="back" size={14} /> {t("cat.breadcrumb")}
       </Link>
 
       <header className="mb-6 flex items-start gap-4" style={{ "--chue": category.hue } as React.CSSProperties}>
-        <span className="grid h-14 w-14 flex-none place-items-center border border-solid border-[color-mix(in_srgb,hsl(var(--chue)_70%_50%)_42%,var(--line-2))] bg-[color-mix(in_srgb,hsl(var(--chue)_70%_50%)_14%,var(--panel-2))] text-[hsl(var(--chue)_78%_64%)] cut-seal cut-seal-edge [--cut:10px] [--cut-line:color-mix(in_srgb,hsl(var(--chue)_70%_50%)_42%,var(--line-2))]">
+        <span className="grid h-14 w-14 flex-none place-items-center border border-solid border-[color-mix(in_srgb,hsl(var(--chue)_70%_50%)_42%,var(--line-2))] bg-[color-mix(in_srgb,hsl(var(--chue)_70%_50%)_14%,var(--panel-2))] text-[hsl(var(--chue)_78%_64%)] cut-seal cut-seal-edge seal-8 [--cut-line:color-mix(in_srgb,hsl(var(--chue)_70%_50%)_42%,var(--line-2))]">
           <Icon name={category.icon as IconName} size={26} />
         </span>
         <div className="min-w-0">
@@ -126,7 +128,7 @@ export function ForumCategoryView({ slug }: { slug: string }) {
           ) : !loggedIn && !category.locked ? (
             <Link
               href="/entrar"
-              className="inline-flex items-center gap-1.5 font-mono text-11 font-semibold uppercase tracking-caps text-txt-dim no-underline transition-colors hover:text-accent-bright"
+              className={cn(CAPTION_11, "inline-flex min-h-6 items-center gap-1.5 text-txt-dim no-underline transition-colors hover:text-accent-bright focus-ring")}
             >
               <Icon name="user" size={13} /> {t("cat.loginToPost")}
             </Link>
@@ -137,9 +139,9 @@ export function ForumCategoryView({ slug }: { slug: string }) {
       {composing && canCreate && (
         <div className="mb-6">
           {createError && (
-            <p className="mb-2.5 border border-solid border-bad bg-bad-soft py-2.5 px-3.5 font-mono text-12 font-medium text-bad cut-tag cut-tag-edge [--cut-line:var(--bad)]">
+            <Banner tone="bad" className="mb-2.5">
               {createError}
-            </p>
+            </Banner>
           )}
           <ForumComposer
             withTitle
@@ -165,19 +167,17 @@ export function ForumCategoryView({ slug }: { slug: string }) {
                 className="w-max"
               />
             </div>
-            <span className="ml-auto font-mono text-11 font-medium uppercase tracking-caps text-txt-muted">
+            <span className={cn(CAPTION_11, "ml-auto text-txt-muted")}>
               {t("cat.threadCount", { count: total })}
             </span>
           </div>
 
           {threadsLoading && items.length === 0 ? (
-            <div className="grid min-h-[30vh] place-items-center">
-              <Spinner />
-            </div>
+            <LoadingState size="panel" titleAs="p" />
           ) : threadsError && items.length === 0 ? (
-            <ErrorState size="panel" title={t("cat.threadsError")} onRetry={() => refetchThreads()} />
+            <ErrorState size="panel" titleAs="h3" title={t("cat.threadsError")} onRetry={() => refetchThreads()} />
           ) : items.length === 0 ? (
-            <Empty icon="list" title={t("cat.emptyTitle")} lead={t("cat.emptyLead")} />
+            <Empty icon="list" title={t("cat.emptyTitle")} description={t("cat.emptyLead")} />
           ) : (
             <>
               <div className="border border-solid border-line bg-panel">
@@ -186,9 +186,9 @@ export function ForumCategoryView({ slug }: { slug: string }) {
                 ))}
               </div>
               {threadsError && (
-                <p className="mt-4 border border-solid border-bad bg-bad-soft py-2.5 px-3.5 font-mono text-12 font-medium text-bad cut-tag cut-tag-edge [--cut-line:var(--bad)]">
+                <Banner tone="bad" className="mt-4">
                   {threadsError}
-                </p>
+                </Banner>
               )}
               {hasMoreThreads && (
                 <div className="mt-4 flex justify-center">
@@ -202,8 +202,16 @@ export function ForumCategoryView({ slug }: { slug: string }) {
         </div>
 
         <aside className="grid gap-5 max-[900px]:grid-cols-2 max-[560px]:grid-cols-1">
-          <OnlineList members={(online as any[]).map(toMemberLike)} onOpen={go} now={now} />
-          {stats && <ForumStats stats={stats} />}
+          {onlineError ? (
+            <ErrorState size="panel" titleAs="h3" title={tc("onlineError")} onRetry={() => refetchOnline()} />
+          ) : (
+            <OnlineList members={(online as any[]).map(toMemberLike)} onOpen={go} now={now} />
+          )}
+          {statsError ? (
+            <ErrorState size="panel" titleAs="h3" title={tc("statsError")} onRetry={() => refetchStats()} />
+          ) : (
+            stats && <ForumStats stats={stats} />
+          )}
         </aside>
       </div>
     </PageFrame>

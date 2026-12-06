@@ -1,7 +1,9 @@
 import * as React from "react"
 
 import { cn } from "../cn"
+import { CAPTION } from "../primitives/caption"
 import { Icon } from "../primitives/icon"
+import { CARD_HIT } from "../primitives/marks"
 
 export type PackCardType = "server" | "client"
 export type PackCardLayout = "card" | "compact" | "row"
@@ -109,6 +111,7 @@ export function PackCard({
 }: PackCardProps) {
   const row = layout === "row"
   const compact = layout === "compact"
+  const titleId = React.useId()
 
   const cover = compact ? null : (
     <div
@@ -125,18 +128,20 @@ export function PackCard({
       {art != null ? (
         art
       ) : (
-        <span className="grid size-[2.375rem] place-items-center border border-solid border-line-2 text-txt-dim">
+        <span className="grid size-10 place-items-center border border-solid border-line-2 text-txt-dim">
           {icon ?? <Icon name="cube" size={20} />}
         </span>
       )}
-      {ribbon != null && <span className="absolute left-0 top-0 flex gap-1.5 p-2">{ribbon}</span>}
+      {ribbon != null && (
+        <span className="pointer-events-none absolute left-0 top-0 flex gap-1.5 p-2">{ribbon}</span>
+      )}
       {artNote != null && !row && (
-        <span className="absolute bottom-2 left-2.5 font-mono text-9 uppercase tracking-caps text-txt-dim">
+        <span className={cn(CAPTION, "pointer-events-none absolute bottom-2 left-2.5 text-txt-dim")}>
           {artNote}
         </span>
       )}
       {locked && (
-        <span className="absolute inset-0 grid place-items-center bg-[color-mix(in_srgb,var(--bg)_68%,transparent)] text-txt-muted backdrop-blur-[1px]">
+        <span className="pointer-events-none absolute inset-0 grid place-items-center bg-[color-mix(in_srgb,var(--bg)_68%,transparent)] text-txt-muted backdrop-blur-[1px]">
           <Icon name="lock" size={row ? 18 : 24} />
         </span>
       )}
@@ -159,6 +164,7 @@ export function PackCard({
   const titleNode = (
     <div className="min-w-0 flex-1">
       <div
+        id={titleId}
         className={cn(
           "font-display font-extrabold italic uppercase leading-[1.02] tracking-text text-txt",
           row ? "truncate text-18" : compact ? "line-clamp-2 text-18" : "line-clamp-2 text-20",
@@ -200,36 +206,24 @@ export function PackCard({
       </div>
     ) : null
 
-  // Stops the button and the kebab from bubbling to onOpen — otherwise every
-  // menu open also navigates away.
-  const stop = (e: React.SyntheticEvent) => e.stopPropagation()
-
   const shell = cn(
-    "group flex overflow-hidden border border-solid border-line bg-panel transition-[border-color,transform,box-shadow] duration-[140ms]",
+    "group flex overflow-hidden border border-solid border-line bg-panel transition-[border-color,transform,box-shadow] duration-fast ease-std",
     SHELL[layout],
-    onOpen &&
-      "cursor-pointer hover:-translate-y-[2px] hover:border-line-2 hover:shadow-[0_12px_28px_rgba(0,0,0,0.28)] focus-inset [--focus-line:var(--accent)]",
+    onOpen && "relative isolate hover:-translate-y-[2px] hover:border-line-2 hover:shadow-raise",
     className,
   )
 
-  const interactive = onOpen
-    ? {
-        role: "button" as const,
-        tabIndex: 0,
-        onClick: onOpen,
-        onKeyDown: (e: React.KeyboardEvent) => {
-          if (e.target !== e.currentTarget) return
-          if (e.key === "Enter" || e.key === " ") {
-            e.preventDefault()
-            onOpen()
-          }
-        },
-      }
-    : {}
+  // Overlay button: the card itself is not interactive. Enter and Space come from
+  // the native button; the action rows sit above it on z-local-2 so they never open
+  // the card.
+  const hit = onOpen ? (
+    <button type="button" className={CARD_HIT} aria-labelledby={titleId} onClick={onOpen} />
+  ) : null
 
   if (row) {
     return (
-      <div {...interactive} className={shell}>
+      <div className={shell}>
+        {hit}
         {cover}
 
         <div className="flex min-w-0 flex-1 items-center gap-4 px-4 py-3">
@@ -243,7 +237,7 @@ export function PackCard({
           </div>
 
           {(stateBadge != null || actions != null || menu != null) && (
-            <div className="flex shrink-0 items-center gap-2.5" onClick={stop} onKeyDown={stop}>
+            <div className="relative z-local-2 flex shrink-0 items-center gap-2.5">
               {stateBadge}
               {actions}
               {menu}
@@ -255,7 +249,8 @@ export function PackCard({
   }
 
   return (
-    <div {...interactive} className={shell}>
+    <div className={shell}>
+      {hit}
       {cover}
 
       <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-[0.625rem] p-3.5">
@@ -265,7 +260,7 @@ export function PackCard({
             // without this, `locked` would read only from the state badge.
             <span
               className={cn(
-                "grid size-[2.375rem] shrink-0 place-items-center overflow-hidden border border-solid",
+                "grid size-10 shrink-0 place-items-center overflow-hidden border border-solid",
                 locked ? "border-bad/40 bg-bad-soft text-bad" : "border-line-2 bg-panel-2 text-txt",
               )}
             >
@@ -289,7 +284,7 @@ export function PackCard({
           <div className="mt-auto flex flex-col gap-[0.625rem] pt-1">
             {meta}
             {(actions != null || menu != null) && (
-              <div className="flex items-stretch gap-2.5" onClick={stop} onKeyDown={stop}>
+              <div className="relative z-local-2 flex items-stretch gap-2.5">
                 <span className="flex min-w-0 flex-1 items-center gap-2.5 [&>*:first-child]:flex-1">{actions}</span>
                 {menu != null && <span className="flex shrink-0 items-center">{menu}</span>}
               </div>

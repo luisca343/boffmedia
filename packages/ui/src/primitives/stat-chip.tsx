@@ -1,94 +1,58 @@
 import * as React from "react"
 import { cn } from "../cn"
+import { CAPTION } from "./caption"
 import { Icon, type IconName } from "./icon"
+import { TONE_STYLE, type Tone } from "./tone"
 
-/** Tones a header metric can carry. `used` dims the icon without recolouring the
- *  value — it marks a count that is spent (delivered keys), not a good/bad one. */
-export type StatChipTone = "ok" | "accent" | "used" | "bad"
-
-// Each tone sets `--cut-line` alongside its border colour: the slanted edges are
-// painted geometry, not a CSS border, so a tone that only swaps `border-*` leaves
-// the two diagonals at the default `--line` and the pill reads half-outlined.
-// (All four hand-rolled copies had exactly that defect.)
-const TONE_BORDER: Record<StatChipTone, string> = {
-  ok: "border-[color-mix(in_srgb,var(--ok)_35%,var(--line-2))] [--cut-line:color-mix(in_srgb,var(--ok)_35%,var(--line-2))] text-ok",
-  accent: "border-accent-line [--cut-line:var(--accent-line)] text-accent",
-  bad: "border-[color-mix(in_srgb,var(--bad)_35%,var(--line-2))] [--cut-line:color-mix(in_srgb,var(--bad)_35%,var(--line-2))] text-bad",
-  used: "border-line-2 [--cut-line:var(--line-2)] text-txt-muted",
-}
-const TONE_ICON: Record<StatChipTone, string> = {
-  ok: "text-ok",
-  accent: "text-accent",
-  bad: "text-bad",
-  used: "text-txt-dim",
-}
-const TONE_VALUE: Record<StatChipTone, string> = {
-  ok: "text-ok",
-  accent: "text-accent",
-  bad: "text-bad",
-  used: "text-txt",
-}
+export type StatChipSize = "sm" | "md" | "lg"
 
 export interface StatChipProps {
-  /** Optional leading glyph. The `tile` variant ignores it — a tile's accent
-   *  top-bar already carries the emphasis an icon would duplicate. */
+  /** Optional leading glyph. Rendered at `sm` only: the larger tiles let the
+   *  number carry the emphasis. */
   icon?: IconName
   value: React.ReactNode
   label: React.ReactNode
-  tone?: StatChipTone
-  /** `chip` (default) is the inline pill for a header meta row; `tile` is the
-   *  taller KPI slab with the accent top-bar, for a header that reports two or
-   *  three headline numbers rather than a row of small counts. */
-  variant?: "chip" | "tile"
+  tone?: Tone
+  /** `sm` (default) is the inline 32px box for a header meta row; `md` and `lg`
+   *  are tiles for headline numbers. */
+  size?: StatChipSize
+  delta?: React.ReactNode
+  /** A descriptive second line ("of 582 cards"): muted, never tone-coloured.
+   *  `delta` stays the toned change figure. */
+  hint?: React.ReactNode
   className?: string
 }
 
-/**
- * The one header metric of the system. Replaces the two hand-rolled `StatChip`
- * copies (Keys, SteamFree), the two `Kpi` copies (biblioteca's ct-kit,
- * myrient's my-kit) and the inline `<span className="cut cut-edge-slant …">`
- * pairs in Sorteos — five spellings of the same object, which had drifted on
- * border colour, icon size and value scale.
- *
- * The pill is a `.cut` parallelogram because it IS a pill; the slants are
- * painted by `cut-edge-slant` since a clip-path eats the left/right borders.
- * The tile keeps square edges — it is a container, and containers in this
- * system carry the top-right chamfer or nothing, never the parallelogram.
- */
-export function StatChip({ icon, value, label, tone, variant = "chip", className }: StatChipProps) {
-  if (variant === "tile") {
-    return (
-      <div
+const BOX: Record<StatChipSize, string> = {
+  sm: "inline-flex items-center gap-2 h-control-sm px-3 border-t-2",
+  md: "flex flex-col gap-2 px-3 py-2.5 border-t-[3px]",
+  lg: "flex flex-col gap-2 px-4 py-3.5 border-t-[3px]",
+}
+const NUM: Record<StatChipSize, string> = { sm: "text-16", md: "text-28", lg: "text-44" }
+
+/** The top-rule tile: square, 1px frame, a coloured rule on top. Square on
+ *  purpose; the rule is the tone. */
+export function StatChip({ icon, value, label, tone = "neutral", size = "sm", delta, hint, className }: StatChipProps) {
+  const style = TONE_STYLE[tone]
+  return (
+    <div className={cn("bg-base border border-line", BOX[size], style.rule, className)}>
+      {icon && size === "sm" && <Icon name={icon} size={14} className={style.fg} />}
+      <b
         className={cn(
-          "flex flex-col gap-[3px] border border-solid border-line border-t-[3px] bg-panel px-4 py-3",
-          tone === "ok" ? "border-t-ok" : tone === "bad" ? "border-t-bad" : "border-t-accent",
-          className,
+          "font-display font-extrabold italic leading-none tabular-nums",
+          NUM[size],
+          tone === "neutral" ? "text-txt" : style.fg,
         )}
       >
-        <b className={cn("font-display text-28 font-extrabold italic leading-none", tone ? TONE_VALUE[tone] : "text-txt")}>
-          {value}
-        </b>
-        <small className="font-mono text-10 font-semibold uppercase leading-none tracking-caps-wide text-txt-muted">
-          {label}
-        </small>
-      </div>
-    )
-  }
-  return (
-    <span
-      className={cn(
-        "cut cut-edge-slant [--cut:4px]",
-        "inline-flex items-center gap-[0.5625rem] border border-solid bg-panel-2 px-3 py-[0.5625rem]",
-        "font-mono text-11 font-semibold uppercase leading-none tracking-display",
-        tone ? TONE_BORDER[tone] : "border-line-2 [--cut-line:var(--line-2)] text-txt-muted",
-        className,
-      )}
-    >
-      {icon && <Icon name={icon} size={14} className={tone ? TONE_ICON[tone] : "text-txt-muted"} />}
-      <b className={cn("font-display text-16 font-extrabold italic leading-none", tone ? TONE_VALUE[tone] : "text-txt")}>
         {value}
       </b>
-      {label}
-    </span>
+      <span className={cn("text-txt-muted", CAPTION)}>{label}</span>
+      {delta != null && (
+        <span className={cn("font-mono text-11 font-semibold tracking-display", tone === "neutral" ? "text-txt-muted" : style.fg)}>
+          {delta}
+        </span>
+      )}
+      {hint != null && <span className="font-mono text-11 text-txt-muted">{hint}</span>}
+    </div>
   )
 }

@@ -66,12 +66,12 @@ export function BiomeFilter({ biomeIds, styler, selected, onChange, labels }: Bi
       </div>
 
       {selected.size > 0 ? (
-        <p className="text-xs text-txt-dim">{labels.count}</p>
+        <p className="text-12 text-txt-dim">{labels.count}</p>
       ) : null}
 
       <div className="max-h-[17.5rem] overflow-y-auto border border-line-2">
         {rows.length === 0 ? (
-          <p className="p-3 text-center text-xs text-txt-dim">{labels.empty}</p>
+          <p className="p-3 text-center text-12 text-txt-dim">{labels.empty}</p>
         ) : (
           rows.slice(0, MAX_ROWS).map((r) => {
             const on = selected.has(r.id);
@@ -81,7 +81,7 @@ export function BiomeFilter({ biomeIds, styler, selected, onChange, labels }: Bi
                 type="button"
                 onClick={() => toggle(r.id)}
                 aria-pressed={on}
-                className={`flex w-full items-center gap-2 px-2 py-1 text-left text-xs transition-colors ${
+                className={`flex w-full items-center gap-2 px-2 py-1 text-left text-12 transition-colors duration-fast ease-std focus-inset ${
                   on ? "bg-accent/15 text-txt" : "text-txt-dim hover:bg-panel"
                 }`}
               >

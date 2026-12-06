@@ -204,7 +204,7 @@ export function getKOVerdict(res: DamageResult): KOVerdict {
 
     return hits === 1
       ? { labelKey: 'possibleOHKO', hits, colorClass: 'text-red-400' }
-      : { labelKey: 'possibleHKO', hits, colorClass: 'text-warning-hover' }
+      : { labelKey: 'possibleHKO', hits, colorClass: 'text-warn' }
   }
 
   return { labelKey: 'noKO', hits: null, colorClass: 'text-txt-muted' }
@@ -213,6 +213,6 @@ export function getKOVerdict(res: DamageResult): KOVerdict {
 export function getDamageColorClass(res: DamageResult): string {
   if (res.maxPct >= 100) return 'text-red-400'
   if (res.maxPct >= 75) return 'text-accent-bright'
-  if (res.maxPct >= 50) return 'text-warning-hover'
+  if (res.maxPct >= 50) return 'text-warn'
   return 'text-txt-muted'
 }

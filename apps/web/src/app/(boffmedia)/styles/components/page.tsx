@@ -2,9 +2,10 @@
 
 import * as React from "react"
 import { cn } from "@/lib/utils"
-import { Icon, ToastStack } from "@boffmedia/ui"
+import { CAPTION, CAPTION_11, Icon, Kbd, LeadBar, ToastStack } from "@boffmedia/ui"
 import { CHAPTERS, DOMAINS } from "./showcase-data"
-import { DISPLAY, DISPLAY_EM, MONO_LABEL, GRP_KEY, norm, sideLink } from "./showcase-shared"
+import { DISPLAY, DISPLAY_EM, MONO_LABEL, norm, sideLink } from "./showcase-shared"
+import { firstSectionId, sectionHref, useShowcaseNav } from "./showcase-nav"
 import { BasesChapter } from "./_chapters/BasesChapter"
 import { PrimitivasChapter } from "./_chapters/PrimitivasChapter"
 import { PatronesChapter } from "./_chapters/PatronesChapter"
@@ -66,74 +67,29 @@ const CHAPTER_VIEWS: Record<string, React.ComponentType> = {
 export default function ComponentsShowcase() {
   const [grpName, setGrpName] = React.useState(CHAPTERS[0].name)
   const [q, setQ] = React.useState("")
-  const [active, setActive] = React.useState(CHAPTERS[0].sections[0].id)
   const [openDoms, setOpenDoms] = React.useState<Set<string>>(new Set(["Sistema"]))
   const findRef = React.useRef<HTMLInputElement>(null)
-  const firstGrp = React.useRef(true)
 
   const chapters = CHAPTERS
   const gi = chapters.findIndex((g) => g.name === grpName)
   const chapter = chapters[gi]
   const ActiveView = CHAPTER_VIEWS[chapter.name]
 
-  // hydrate the chapter (client-only → avoids SSR mismatch). A `#section` hash wins over
-  // the persisted chapter, so `/styles/components#estados` is a link that works — for
-  // people sharing a reference and for the Playwright regression specs. Section ids
-  // repeat across chapters ("geometria"); the first chapter that has it wins.
-  React.useEffect(() => {
-    const id = decodeURIComponent(window.location.hash.slice(1))
-    const byHash = id ? chapters.find((g) => g.sections.some((s) => s.id === id)) : undefined
-    if (byHash) {
-      setGrpName(byHash.name)
-      // after the chapter switch effect has scrolled to the catalog top
-      window.setTimeout(() => document.getElementById(id)?.scrollIntoView({ block: "start" }), 120)
-      return
-    }
-    try {
-      const v = localStorage.getItem(GRP_KEY)
-      if (v && chapters.some((g) => g.name === v)) setGrpName(v)
-    } catch {
-      /* noop */
-    }
-  }, [])
+  // Hash routing, scroll spy and the chapter switch live in useShowcaseNav: a `#section` hash wins
+  // over the persisted chapter, every index entry is a real link, Back/Forward work.
+  const { active, announcement, navigate, onAnchorClick } = useShowcaseNav({ chapters, chapter: grpName, setChapter: setGrpName })
 
-  // chapter switch → reset active section, persist, scroll to top of catalog
+  // open the domain of the current chapter
   React.useEffect(() => {
-    setActive(chapter.sections[0].id)
     setOpenDoms((s) => (s.has(chapter.dom) ? s : new Set([...s, chapter.dom])))
-    try {
-      localStorage.setItem(GRP_KEY, grpName)
-    } catch {
-      /* noop */
-    }
-    if (firstGrp.current) {
-      firstGrp.current = false
-      return
-    }
-    const top = document.getElementById("sc3-top")
-    if (top) window.scrollTo({ top: top.getBoundingClientRect().top + window.scrollY - 76 })
-  }, [grpName])
-
-  // scroll spy
-  React.useEffect(() => {
-    const ids = chapter.sections.map((s) => s.id)
-    const spy = () => {
-      let cur = ids[0]
-      for (const id of ids) {
-        const el = document.getElementById(id)
-        if (el && el.getBoundingClientRect().top < window.innerHeight * 0.35) cur = id
-      }
-      setActive(cur)
-    }
-    spy()
-    window.addEventListener("scroll", spy, { passive: true })
-    return () => window.removeEventListener("scroll", spy)
-  }, [grpName])
+  }, [chapter.dom])
 
   // "/" focuses search
   React.useEffect(() => {
     const kd = (e: KeyboardEvent) => {
       const tag = (document.activeElement && document.activeElement.tagName) || ""
+      const t = document.activeElement
+      if (e.ctrlKey || e.metaKey || e.altKey || (t instanceof HTMLElement && t.isContentEditable)) return
       if (e.key === "/" && !/INPUT|TEXTAREA|SELECT/.test(tag)) {
         e.preventDefault()
         findRef.current?.focus()
@@ -142,11 +98,6 @@ export default function ComponentsShowcase() {
     window.addEventListener("keydown", kd)
     return () => window.removeEventListener("keydown", kd)
   }, [])
-
-  const jump = (id: string) => {
-    const el = document.getElementById(id)
-    if (el) window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - 110, behavior: "smooth" })
-  }
 
   const hits = q.trim()
     ? (() => {
@@ -162,12 +113,9 @@ export default function ComponentsShowcase() {
       })()
     : null
 
-  const openHit = (h: { id: string; grp: string }) => {
-    setQ("")
-    if (h.grp !== grpName) {
-      setGrpName(h.grp)
-      setTimeout(() => jump(h.id), 90)
-    } else jump(h.id)
+  // A plain click on a hit clears the search; ctrl / middle click opens a tab and leaves it alone.
+  const clearOnPlainClick = (e: React.MouseEvent) => {
+    if (e.button === 0 && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) setQ("")
   }
 
   const toggleDom = (name: string) =>
@@ -179,151 +127,182 @@ export default function ComponentsShowcase() {
     })
 
   const totalSections = chapters.reduce((n, g) => n + g.sections.length, 0)
+  const prev = gi > 0 ? chapters[gi - 1] : null
+  const next = gi < chapters.length - 1 ? chapters[gi + 1] : null
 
   return (
-    <main className="wrap">
-      <div className="pt-[2.125rem]">
-      <div className="pt-[2.125rem]">
-        <h1 className={cn(DISPLAY, DISPLAY_EM, "text-[clamp(2.5rem,11vw,4.5rem)]/[0.92] mb-[0.625rem] break-words")}>
-          Componentes de <em>Boffmedia</em>
-        </h1>
-        <p className="text-txt-muted max-w-[68ch]">
-          Gráfica de retransmisión aplicada a producto: cortes diagonales, datos en mono, naranja de marca como señal en directo. Todo
-          lo de esta página son los componentes reales del kit.
-        </p>
-        <p className={cn(MONO_LABEL, "mt-3 text-txt-dim normal-case tracking-caps")}>
-          {DOMAINS.length} ámbitos · {chapters.length} capítulos · {totalSections} secciones — navega por ámbito o pulsa{" "}
-          <kbd className="border border-solid border-line px-[0.3125rem] py-px">/</kbd> para buscar
-        </p>
-      </div>
-      </div>
+    <main className="wrap" onClick={onAnchorClick}>
+        <div className="pt-[2.125rem]">
+          <h1 className={cn(DISPLAY, DISPLAY_EM, "text-[clamp(2.5rem,11vw,4.5rem)]/[0.92] mb-[0.625rem] break-words")}>
+            Componentes de <em>Boffmedia</em>
+          </h1>
+          <p className="text-txt-muted max-w-[68ch]">
+            Gráfica de retransmisión aplicada a producto: cortes diagonales, datos en mono, naranja de marca como señal en directo. Aquí están los
+            componentes reales del kit, más maquetas marcadas como tales.
+          </p>
+          <p className={cn(MONO_LABEL, "mt-3 text-txt-dim normal-case")}>
+            {DOMAINS.length} ámbitos · {chapters.length} capítulos · {totalSections} secciones — navega por ámbito o pulsa <Kbd>/</Kbd> para buscar
+          </p>
+        </div>
 
-      <div id="sc3-top" className="grid grid-cols-1 lg:grid-cols-[14.375rem_1fr] gap-8 lg:gap-12 items-start pt-10">
-        {/* ── index ── */}
-        <aside className="lg:sticky lg:top-[6.625rem] max-h-[48vh] lg:max-h-[calc(100dvh_-_7.875rem)] overflow-hidden flex flex-col">
-          <div className="flex-none flex items-center gap-[0.5625rem] border border-solid border-line bg-panel py-[0.625rem] px-3 mb-3 text-txt-dim transition-[border-color] duration-[140ms] focus-within:border-accent focus-within:text-txt-muted">
-            <Icon name="search" size={14} />
-            <input
-              ref={findRef}
-              value={q}
-              onChange={(e) => setQ(e.target.value)}
-              placeholder="Buscar componente…"
-              aria-label="Buscar componente"
-              onKeyDown={(e) => {
-                if (e.key === "Escape") {
-                  setQ("")
-                  ;(e.target as HTMLInputElement).blur()
-                }
-                if (e.key === "Enter" && hits && hits[0]) openHit(hits[0])
-              }}
-              className="flex-1 min-w-0 bg-transparent border-0 outline-0 text-txt font-mono text-12 leading-[1.2] tracking-display placeholder:text-txt-dim"
-            />
-            {q ? (
-              <button type="button" aria-label="Limpiar búsqueda" onClick={() => setQ("")} className="bg-transparent border-0 cursor-pointer text-txt-muted text-11 px-1 py-[2px] hover:text-txt">
-                ✕
-              </button>
-            ) : (
-              <kbd className="font-mono text-10 leading-none text-txt-dim border border-solid border-line px-[0.375rem] py-[3px]">/</kbd>
-            )}
-          </div>
+        <p aria-live="polite" className="sr-only">
+          {announcement}
+        </p>
 
-          <div className="overflow-y-auto overscroll-contain grid content-start gap-[2px] min-h-0">
-            {hits ? (
-              hits.length ? (
-                hits.map((h) => (
-                  <a key={h.id} onClick={() => openHit(h)} className={cn(sideLink, "grid gap-[0.3125rem] border-line text-txt-muted normal-case tracking-display leading-[1.2] hover:text-txt hover:bg-panel")}>
-                    {h.label}
-                    <span className="text-9 tracking-caps-wide uppercase text-txt-dim">
-                      {h.dom} · {h.grp}
-                    </span>
-                  </a>
-                ))
+        <div id="sc3-top" className="grid grid-cols-1 lg:grid-cols-[14.375rem_1fr] gap-8 lg:gap-12 items-start pt-10">
+          {/* ── index ── */}
+          <nav
+            aria-label="Índice de componentes"
+            className="lg:sticky lg:top-[6.625rem] max-h-[48vh] lg:max-h-[calc(100dvh_-_7.875rem)] overflow-hidden flex flex-col"
+          >
+            <div className="flex-none flex items-center gap-[0.5625rem] border border-solid border-line bg-panel py-[0.625rem] px-3 mb-3 text-txt-dim transition-[border-color] duration-fast focus-within:border-accent focus-within:text-txt-muted">
+              <Icon name="search" size={14} />
+              <input
+                ref={findRef}
+                value={q}
+                onChange={(e) => setQ(e.target.value)}
+                placeholder="Buscar componente…"
+                aria-label="Buscar componente"
+                onKeyDown={(e) => {
+                  if (e.key === "Escape") {
+                    setQ("")
+                    ;(e.target as HTMLInputElement).blur()
+                  }
+                  if (e.key === "Enter" && hits && hits[0]) {
+                    navigate(hits[0].id, { push: true, focus: true })
+                    setQ("")
+                  }
+                }}
+                className="flex-1 min-w-0 bg-transparent border-0 outline-0 text-txt font-mono text-12 leading-[1.2] tracking-display placeholder:text-txt-dim"
+              />
+              {q ? (
+                <button type="button" aria-label="Limpiar búsqueda" onClick={() => setQ("")} className="bg-transparent border-0 cursor-pointer text-txt-muted text-11 px-1 py-[2px] hover:text-txt focus-ring">
+                  ✕
+                </button>
               ) : (
-                <span className="py-3 px-[0.875rem] font-mono text-11 leading-[1.6] text-txt-dim">Sin resultados para «{q.trim()}»</span>
-              )
-            ) : (
-              DOMAINS.map((d) => {
-                const dOpen = openDoms.has(d.name)
-                const dCur = d.chapters.some((g) => g.name === grpName)
-                return (
-                  <div key={d.name} className="grid gap-[2px] mt-[0.875rem] first:mt-0">
-                    <button
-                      type="button"
-                      aria-expanded={dOpen}
-                      onClick={() => toggleDom(d.name)}
-                      className={cn(
-                        "flex items-center gap-[0.5625rem] w-full text-left bg-transparent border-0 cursor-pointer pt-[0.625rem] pr-[0.875rem] pb-2 pl-px font-mono text-10 font-bold leading-none tracking-spread uppercase transition-colors duration-[140ms]",
-                        dCur ? "text-txt-muted hover:text-txt" : "text-txt-dim hover:text-txt",
-                      )}
+                <Kbd>/</Kbd>
+              )}
+            </div>
+
+            <div className="overflow-y-auto overscroll-contain grid content-start gap-[2px] min-h-0">
+              {hits ? (
+                hits.length ? (
+                  hits.map((h) => (
+                    <a
+                      key={h.id}
+                      href={sectionHref(h.id)}
+                      onClick={clearOnPlainClick}
+                      className={cn(sideLink, "grid gap-[0.3125rem] text-txt-muted normal-case tracking-display leading-[1.2] hover:text-txt hover:bg-panel")}
                     >
-                      <span className={cn("flex-none w-[0.4375rem] h-[0.4375rem] rotate-45 transition-colors duration-[140ms]", dOpen ? "bg-accent" : "bg-line-2")} />
-                      {d.name}
-                      <span className="ml-auto font-medium text-txt-dim tracking-display">{d.chapters.length}</span>
-                      <span className={cn("flex-none w-0 h-0 border-l-[4px] border-l-current border-y-[3.5px] border-y-transparent opacity-60 transition-transform duration-[140ms]", dOpen && "rotate-90")} />
-                    </button>
-                    {dOpen &&
-                      d.chapters.map((g) => {
-                        const open = g.name === grpName
-                        return (
-                          <div key={g.name} className="grid gap-[2px]">
-                            <button
-                              type="button"
-                              aria-expanded={open}
-                              onClick={() => (open ? jump(g.sections[0].id) : setGrpName(g.name))}
-                              className={cn(
-                                "flex items-center gap-[0.5625rem] w-full text-left bg-transparent border-0 border-l-[3px] border-solid cursor-pointer py-[0.625rem] px-[0.875rem] font-mono text-11 font-bold leading-none tracking-caps-wide uppercase transition-[color,border-color,background] duration-[140ms]",
-                                open ? "text-txt border-l-accent bg-panel" : "text-txt-muted border-l-line hover:text-txt hover:bg-panel",
-                              )}
-                            >
-                              <span className={cn("flex-none w-0 h-0 border-l-[4px] border-l-current border-y-[3.5px] border-y-transparent opacity-60 transition-transform duration-[140ms]", open && "rotate-90")} />
-                              {g.name}
-                              <span className="ml-auto font-medium text-10 text-txt-dim">{g.sections.length}</span>
-                            </button>
-                            {open &&
-                              g.sections.map((s) => (
-                                <a key={s.id} onClick={() => jump(s.id)} className={cn(sideLink, "pl-[1.6875rem]", active === s.id ? "text-txt border-l-accent bg-panel" : "text-txt-muted border-l-line hover:text-txt hover:bg-panel")}>
-                                  {s.label}
-                                </a>
-                              ))}
-                          </div>
-                        )
-                      })}
-                  </div>
+                      {h.label}
+                      <span className={cn(CAPTION, "text-txt-dim")}>
+                        {h.dom} · {h.grp}
+                      </span>
+                    </a>
+                  ))
+                ) : (
+                  <span className="py-3 px-[0.875rem] font-mono text-11 leading-[1.6] text-txt-dim">Sin resultados para «{q.trim()}»</span>
                 )
-              })
-            )}
-          </div>
-        </aside>
+              ) : (
+                DOMAINS.map((d) => {
+                  const dOpen = openDoms.has(d.name)
+                  const dCur = d.chapters.some((g) => g.name === grpName)
+                  return (
+                    <div key={d.name} className="grid gap-[2px] mt-[0.875rem] first:mt-0">
+                      <button
+                        type="button"
+                        aria-expanded={dOpen}
+                        onClick={() => toggleDom(d.name)}
+                        className={cn(
+                          CAPTION,
+                          "flex items-center gap-[0.5625rem] w-full text-left bg-transparent border-0 cursor-pointer pt-[0.625rem] pr-[0.875rem] pb-2 pl-px font-bold tracking-spread transition-colors duration-fast focus-inset",
+                          dCur ? "text-txt-muted hover:text-txt" : "text-txt-dim hover:text-txt",
+                        )}
+                      >
+                        <span className={cn("flex-none w-[0.4375rem] h-[0.4375rem] rotate-45 transition-colors duration-fast", dOpen ? "bg-accent" : "bg-line-2")} />
+                        {d.name}
+                        <span className="ml-auto font-medium text-txt-dim tracking-display">{d.chapters.length}</span>
+                        <span className={cn("flex-none w-0 h-0 border-l-[4px] border-l-current border-y-[3.5px] border-y-transparent opacity-60 transition-transform duration-fast", dOpen && "rotate-90")} />
+                      </button>
+                      {dOpen &&
+                        d.chapters.map((g) => {
+                          const open = g.name === grpName
+                          return (
+                            <div key={g.name} className="grid gap-[2px]">
+                              <a
+                                href={sectionHref(firstSectionId(g))}
+                                aria-current={open ? "true" : undefined}
+                                className={cn(
+                                  CAPTION_11,
+                                  "relative flex items-center gap-[0.5625rem] w-full text-left border-l border-solid border-line no-underline cursor-pointer py-[0.625rem] px-[0.875rem] font-bold tracking-caps-wide transition-[color,border-color,background] duration-fast focus-inset",
+                                  open ? "text-txt bg-panel" : "text-txt-muted hover:text-txt hover:bg-panel",
+                                )}
+                              >
+                                {open && <LeadBar />}
+                                <span className={cn("flex-none w-0 h-0 border-l-[4px] border-l-current border-y-[3.5px] border-y-transparent opacity-60 transition-transform duration-fast", open && "rotate-90")} />
+                                {g.name}
+                                <span className={cn(CAPTION, "ml-auto font-medium text-txt-dim")}>{g.sections.length}</span>
+                              </a>
+                              {open &&
+                                g.sections.map((s) => {
+                                  const cur = active === s.id
+                                  return (
+                                    <a
+                                      key={s.id}
+                                      href={sectionHref(s.id)}
+                                      aria-current={cur ? "location" : undefined}
+                                      className={cn(sideLink, "pl-[1.6875rem]", cur ? "text-txt bg-panel" : "text-txt-muted hover:text-txt hover:bg-panel")}
+                                    >
+                                      {cur && <LeadBar />}
+                                      {s.label}
+                                    </a>
+                                  )
+                                })}
+                            </div>
+                          )
+                        })}
+                    </div>
+                  )
+                })
+              )}
+            </div>
+          </nav>
 
-        {/* ── main ── */}
-        <div data-sc3-catalog className="min-w-0 pb-[5.625rem]">
-          <ActiveView />
+          {/* ── main ── */}
+          <div data-sc3-catalog className="min-w-0 pb-[5.625rem]">
+            <ActiveView />
 
-          <div className="flex flex-wrap items-center justify-between gap-4 border-t border-solid border-line pt-6">
-            {gi > 0 ? (
-              <button type="button" onClick={() => setGrpName(chapters[gi - 1].name)} className="grid gap-[0.4375rem] text-left bg-panel border border-solid border-line text-txt cursor-pointer py-[0.875rem] px-5 min-w-0 flex-1 sm:flex-none sm:min-w-[11.875rem] transition-[border-color,background] duration-[140ms] hover:border-accent hover:bg-panel-2">
-                <small className="font-mono text-10 leading-none tracking-caps-wide uppercase text-txt-dim">Anterior</small>
-                <b className="font-mono text-13 leading-none tracking-caps uppercase">{chapters[gi - 1].name}</b>
-              </button>
-            ) : (
-              <span />
-            )}
-            <span className="font-mono text-11 leading-none tracking-caps-wide text-txt-dim">
-              {String(gi + 1).padStart(2, "0")} / {String(chapters.length).padStart(2, "0")}
-            </span>
-            {gi < chapters.length - 1 ? (
-              <button type="button" onClick={() => setGrpName(chapters[gi + 1].name)} className="grid gap-[0.4375rem] text-right bg-panel border border-solid border-line text-txt cursor-pointer py-[0.875rem] px-5 min-w-0 flex-1 sm:flex-none sm:min-w-[11.875rem] transition-[border-color,background] duration-[140ms] hover:border-accent hover:bg-panel-2">
-                <small className="font-mono text-10 leading-none tracking-caps-wide uppercase text-txt-dim text-right">Siguiente</small>
-                <b className="font-mono text-13 leading-none tracking-caps uppercase">{chapters[gi + 1].name}</b>
-              </button>
-            ) : (
-              <span />
-            )}
+            <div className="flex flex-wrap items-center justify-between gap-4 border-t border-solid border-line pt-6">
+              {prev ? (
+                <a
+                  href={sectionHref(firstSectionId(prev))}
+                  className="grid gap-[0.4375rem] text-left bg-panel border border-solid border-line text-txt no-underline cursor-pointer py-[0.875rem] px-5 min-w-0 flex-1 sm:flex-none sm:min-w-[11.875rem] transition-[border-color,background] duration-fast hover:border-accent hover:bg-panel-2 focus-inset"
+                >
+                  <small className={cn(CAPTION, "text-txt-dim")}>Anterior</small>
+                  <b className="font-mono text-13 leading-none tracking-caps uppercase">{prev.name}</b>
+                </a>
+              ) : (
+                <span />
+              )}
+              <span className={cn(CAPTION_11, "tracking-caps-wide text-txt-dim")}>
+                {String(gi + 1).padStart(2, "0")} / {String(chapters.length).padStart(2, "0")}
+              </span>
+              {next ? (
+                <a
+                  href={sectionHref(firstSectionId(next))}
+                  className="grid gap-[0.4375rem] text-right bg-panel border border-solid border-line text-txt no-underline cursor-pointer py-[0.875rem] px-5 min-w-0 flex-1 sm:flex-none sm:min-w-[11.875rem] transition-[border-color,background] duration-fast hover:border-accent hover:bg-panel-2 focus-inset"
+                >
+                  <small className={cn(CAPTION, "text-txt-dim text-right")}>Siguiente</small>
+                  <b className="font-mono text-13 leading-none tracking-caps uppercase">{next.name}</b>
+                </a>
+              ) : (
+                <span />
+              )}
+            </div>
           </div>
         </div>
-      </div>
 
-      <ToastStack />
+        <ToastStack />
     </main>
   )
 }

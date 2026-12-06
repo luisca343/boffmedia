@@ -3,6 +3,7 @@
 import * as React from "react"
 import { useToolT, MEWGENICS_NS } from "../../i18n"
 import { cn } from '@boffmedia/ui'
+import { MEW_FOCUS } from "../../mew-kit"
 import { MewPanel, MewNote, MewTile, MewKind, MewRarity } from "../../MewAtoms"
 import { select, MewData } from "../../mew-store"
 import { mewHuman, mewStatModLabel, type MewRec } from "../../mew-util"
@@ -17,11 +18,11 @@ function MewSetPiece({ item, onNav }: { item: MewRec; onNav: (cat: string, id: s
       type="button"
       onClick={() => onNav("items", item.id)}
       className={cn(
-        "relative flex flex-col items-center gap-1.5 border-2 border-solid border-[color:var(--h-ink)] p-2 text-center",
+        "relative flex flex-col items-center gap-1.5 border-2 border-solid border-[color:var(--mwp-ink)] p-2 text-center",
         "bg-[color:var(--mwp-paper)] text-[color:var(--mwp-ink)] cursor-pointer",
         "hover:bg-[color:var(--mwp-paper-3)] hover:shadow-md transition-all [border-radius:var(--wob-b)]",
         "[box-shadow:0_3px_0_var(--mwp-shadow-md)]",
-        "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mwp-red)] focus-visible:ring-offset-0"
+        MEW_FOCUS
       )}
       style={{ "--h": select.find(item.id)?.rec ? "44" : "230" } as React.CSSProperties}
     >

@@ -74,7 +74,6 @@ html.reveal-all [data-reveal] { opacity: 1 !important; transform: none !importan
 [data-theme="light"] .tv-landing {
   --line: #c2c8d1;
   --line-2: #9aa4b2;
-  --dim: #6b7584;
   --stripe: rgba(20, 23, 28, 0.12);
 }
 

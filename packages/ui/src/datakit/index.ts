@@ -1,6 +1,6 @@
 // Shared data-tool kit (dk-*): the common chassis for VGC Meta, Torneos and the
 // VGC Tracker. Import from the package barrel:
-//   import { DkApp, DkBar, DkStat, DkTrend } from "@boffmedia/ui"
+//   import { DkApp, DkBar, DkTrend, DkSplit } from "@boffmedia/ui"
 //
 // It lives in the design system rather than beside one of its consumers
 // because those consumers now span hosts: VGC ships in @boffmedia/tools-pokemon
@@ -17,11 +17,9 @@ export * from "./DkControls"
 export * from "./DkSelect"
 export * from "./DkStat"
 export * from "./DkCharts"
-export * from "./DkFeedback"
 export * from "./DkTable"
 export * from "./DkBarList"
 export * from "./DkType"
 export * from "./DkTeam"
-export * from "./DkCopy"
 export * from "./DkExtras"
 export * from "./windowing"

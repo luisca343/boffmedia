@@ -5,7 +5,7 @@ import Link from "next/link"
 import { signOut } from "next-auth/react"
 import { useTranslations } from "next-intl"
 import { cn } from "@/lib/utils"
-import { Icon, Button } from "@boffmedia/ui"
+import { Icon, Button, Avatar } from "@boffmedia/ui"
 import { ArtImage } from "@/components/boffmedia/ui/tools/ArtImage"
 import { useDismiss } from "@boffmedia/ui/hooks/use-dismiss"
 import { useBoffSession } from "@/services/useBoffSession"
@@ -60,19 +60,18 @@ function useAvatarUrl(user?: AccountUser): string | null {
 }
 
 const ITEM =
-  "flex items-center gap-2.5 px-[0.9375rem] py-2.5 font-body text-14 font-medium leading-none text-txt-muted no-underline transition-colors duration-[140ms] hover:bg-panel-2 hover:text-txt"
+  "flex items-center gap-2.5 px-[0.9375rem] py-2.5 font-body text-14 font-medium leading-none text-txt-muted no-underline transition-colors duration-fast hover:bg-panel-2 hover:text-txt focus-inset"
 
 const MOBILE_ITEM =
-  "flex items-center gap-2.5 px-1 py-2.5 font-body text-14 font-medium leading-none text-txt-muted no-underline transition-colors duration-[140ms] hover:text-txt"
+  "flex items-center gap-2.5 px-1 py-2.5 font-body text-14 font-medium leading-none text-txt-muted no-underline transition-colors duration-fast hover:text-txt focus-inset"
 
-function AccountAvatar({ image, initial, size }: { image?: string | null; initial: string; size: number }) {
+/** One size (36px) for the trigger, the menu head and the drawer. The picture goes
+ *  through ArtImage (the web optimiser) as a child, so Avatar gets `src={null}`. */
+function AccountAvatar({ image, initial }: { image?: string | null; initial: string }) {
   return (
-    <span
-      className="relative grid shrink-0 place-items-center overflow-hidden border border-solid border-accent bg-panel-2 font-display font-extrabold italic text-accent cut-seal cut-seal-edge [--cut-line:var(--accent)] [--cut:5px]"
-      style={{ width: size, height: size, minWidth: size, minHeight: size, fontSize: Math.round(size * 0.42) }}
-    >
-      <ArtImage src={image} alt="" className="absolute inset-0 h-full w-full object-cover" sizes={`${size}px`} fallback={<span>{initial}</span>} />
-    </span>
+    <Avatar size="md" ring src={null} className="relative font-extrabold italic text-accent">
+      <ArtImage src={image} alt="" className="absolute inset-0 h-full w-full object-cover" sizes="36px" fallback={<span>{initial}</span>} />
+    </Avatar>
   )
 }
 
@@ -109,7 +108,7 @@ export function AccountMenu({ user, isAdmin }: { user: AccountUser; isAdmin?: bo
         aria-label={tNav("account")}
         onClick={() => setOpen((v) => !v)}
         className={cn(
-          "inline-flex h-10 items-center gap-[0.5625rem] border border-solid px-1 pr-2 cut-tag cut-tag-edge transition-[color,border-color,background] duration-[140ms]",
+          "inline-flex h-10 items-center gap-[0.5625rem] border border-solid px-1 pr-2 cut-tag cut-tag-edge transition-[color,border-color,background] duration-fast",
           // The clip takes an outline with it; focus recolours the stroke instead.
           "focus-edge focus-visible:bg-panel-2 focus-visible:text-txt",
           open
@@ -117,14 +116,14 @@ export function AccountMenu({ user, isAdmin }: { user: AccountUser; isAdmin?: bo
             : "border-transparent [--cut-line:transparent] bg-transparent text-txt-muted hover:border-line-2 hover:[--cut-line:var(--line-2)] hover:bg-panel-2 hover:text-txt",
         )}
       >
-        <AccountAvatar image={image} initial={initial} size={40} />
+        <AccountAvatar image={image} initial={initial} />
         <span className="max-w-[8.125rem] truncate font-display text-13 font-bold leading-none tracking-display text-txt">
           {name}
         </span>
         <Icon
           name="chevronDown"
           size={13}
-          className={cn("shrink-0 text-txt-dim transition-transform duration-[140ms]", open && "rotate-180 text-accent")}
+          className={cn("shrink-0 text-txt-dim transition-transform duration-fast", open && "rotate-180 text-accent")}
         />
       </button>
 
@@ -132,10 +131,10 @@ export function AccountMenu({ user, isAdmin }: { user: AccountUser; isAdmin?: bo
         <div
           role="menu"
           aria-label={tNav("account")}
-          className="cut-tag cut-tag-edge [--cut-line:var(--line-2)] [--cut-tag:10px] absolute right-0 top-[calc(100%_+_8px)] z-dropdown w-[15.5rem] border border-solid border-line-2 border-t-accent bg-panel shadow-raise animate-[bm-nd-pop_0.14s_ease-out] motion-reduce:animate-none"
+          className="cut-tag cut-tag-edge [--cut-line:var(--line-2)] chamfer-8 absolute right-0 top-[calc(100%_+_8px)] z-dropdown w-[15.5rem] border border-solid border-line-2 border-t-accent bg-panel shadow-raise animate-[bm-nd-pop_0.14s_ease-out] motion-reduce:animate-none"
         >
           <div className="flex items-center gap-3 border-b border-line px-[0.9375rem] py-3">
-            <AccountAvatar image={image} initial={initial} size={38} />
+            <AccountAvatar image={image} initial={initial} />
             <div className="min-w-0">
               <b className="block truncate font-display text-14 font-bold uppercase leading-tight tracking-text text-txt">
                 {name}
@@ -176,7 +175,7 @@ export function AccountMenu({ user, isAdmin }: { user: AccountUser; isAdmin?: bo
             type="button"
             role="menuitem"
             onClick={() => signOut({ callbackUrl: "/" })}
-            className="flex w-full items-center gap-2.5 border-t border-line px-[0.9375rem] py-2.5 text-left font-body text-14 font-medium leading-none text-bad no-underline transition-colors duration-[140ms] hover:bg-panel-2"
+            className="flex w-full items-center gap-2.5 border-t border-line px-[0.9375rem] py-2.5 text-left font-body text-14 font-medium leading-none text-bad no-underline transition-colors duration-fast hover:bg-panel-2 focus-inset"
           >
             <Icon name="logout" size={16} className="text-bad" />
             {tNav("logout")}
@@ -230,7 +229,7 @@ export function MobileAccount({ onNavigate }: { onNavigate: () => void }) {
         onClick={onNavigate}
         className="flex items-center gap-3 border border-solid border-line bg-panel px-3 py-2.5 cut-tag cut-tag-edge no-underline focus-edge"
       >
-        <AccountAvatar image={image} initial={initial} size={36} />
+        <AccountAvatar image={image} initial={initial} />
         <div className="min-w-0">
           <b className="block truncate font-display text-15 font-bold uppercase leading-tight tracking-text text-txt">
             {name}

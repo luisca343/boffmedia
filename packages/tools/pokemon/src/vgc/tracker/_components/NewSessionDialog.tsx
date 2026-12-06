@@ -2,8 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react"
 import { useVgcT } from "../../i18n";
-import { cn, Modal, Field, Input, Select, Button, Icon, Popover } from "@boffmedia/ui"
-import { DkSeg } from "@boffmedia/ui/datakit"
+import { CAPTION, cn, Modal, Field, Input, Select, Button, Icon, Popover, Seg } from "@boffmedia/ui"
 import { VgcService, ChampionsRegulation, LimitlessTournament } from "../../service"
 import type { MatchFormat, Session, SessionType, TeamPreset } from "../../tracker-core/types"
 import { TrSprite } from "./ui/tr-ui"
@@ -65,7 +64,7 @@ function TeamPicker({
           close()
         }}
         className={cn(
-          "grid gap-2 border border-solid px-2.5 py-2 text-left transition-colors",
+          "grid gap-2 border border-solid px-2.5 py-2 text-left transition-colors duration-fast ease-std focus-inset",
           active
             ? "border-accent-line bg-accent-soft"
             : isMatchingRegulation
@@ -78,7 +77,7 @@ function TeamPicker({
             <span className={cn("truncate font-body text-12 font-semibold", active || isMatchingRegulation ? "text-accent-bright" : "text-txt")}>
               {team.name}
             </span>
-            <span className="font-mono text-9 uppercase tracking-caps text-txt-dim">
+            <span className={cn(CAPTION, "font-medium text-txt-dim")}>
               {team.regulationId} · {t("labels.teamMembers", { count: members.length })}
             </span>
           </span>
@@ -88,7 +87,7 @@ function TeamPicker({
           {members.map((slot) => (
             <span key={slot.slotIndex} className="inline-flex min-w-0 items-center gap-1">
               <TrSprite name={slot.speciesName} size={23} title={slot.speciesName} />
-              <span className="max-w-[5.5rem] truncate font-mono text-9 text-txt-dim">{slot.speciesName}</span>
+              <span className="max-w-[5.5rem] truncate font-mono text-10 text-txt-dim">{slot.speciesName}</span>
             </span>
           ))}
         </span>
@@ -97,10 +96,11 @@ function TeamPicker({
   }
 
   const trigger = (
-    <div
+    <button
+      type="button"
       className={cn(
         "flex min-h-[3.75rem] w-full items-center gap-3 border border-solid border-line-2 bg-base px-3 py-2 text-left",
-        "cut-tag cut-tag-edge [--cut-line:var(--line-2)] transition-[border-color,background] hover:border-accent hover:bg-panel-2",
+        "cut-tag cut-tag-edge chamfer-8 focus-edge [--cut-line:var(--line-2)] transition-[border-color,background] duration-fast ease-std hover:border-accent hover:bg-panel-2",
         value && "border-accent-line",
       )}
     >
@@ -109,11 +109,11 @@ function TeamPicker({
           {selected?.name ?? t("labels.noPreset")}
         </span>
         {selected ? (
-          <span className="font-mono text-10 uppercase tracking-caps text-txt-dim">
+          <span className={cn(CAPTION, "font-medium text-txt-dim")}>
             {selected.regulationId} · {t("labels.teamMembers", { count: teamMembers(selected).length })}
           </span>
         ) : (
-          <span className="font-mono text-10 uppercase tracking-caps text-txt-dim">
+          <span className={cn(CAPTION, "font-medium text-txt-dim")}>
             {t("labels.selectTeam")}
           </span>
         )}
@@ -126,14 +126,14 @@ function TeamPicker({
         </span>
       )}
       <Icon name="chevronDown" size={15} className="flex-none text-txt-dim" />
-    </div>
+    </button>
   )
 
   return (
     <Popover
       trigger={trigger}
       portal
-      ariaLabel={t("labels.teamPreset")}
+      aria-label={t("labels.teamPreset")}
       className="w-[min(27rem,calc(100vw-3rem))] p-2"
     >
       {({ close }) => (
@@ -161,7 +161,7 @@ function TeamPicker({
                 close()
               }}
               className={cn(
-                "flex items-center gap-2 border border-solid px-2.5 py-2 text-left transition-colors",
+                "flex items-center gap-2 border border-solid px-2.5 py-2 text-left transition-colors duration-fast ease-std focus-inset",
                 !value ? "border-accent-line bg-accent-soft text-accent-bright" : "border-transparent text-txt-dim hover:border-line hover:bg-panel-2 hover:text-txt",
               )}
             >
@@ -171,16 +171,16 @@ function TeamPicker({
             </button>
 
             {matchingTeams.length > 0 && (
-              <div className="flex items-center gap-2 border-b border-solid border-accent-line bg-accent-soft px-2.5 py-2 font-mono text-10 font-bold uppercase tracking-caps text-accent-bright">
+              <div className={cn(CAPTION, "flex items-center gap-2 border-b border-solid border-accent-line bg-accent-soft px-2.5 py-2 text-accent-bright")}>
                 <Icon name="check" size={13} className="flex-none" />
                 <span>{t("labels.matchingRegulation")}</span>
-                <span className="ml-auto text-9 text-txt-dim">{regulationId}</span>
+                <span className="ml-auto text-10 text-txt-dim">{regulationId}</span>
               </div>
             )}
             {matchingTeams.map((team) => renderTeam(team, true, close))}
 
             {otherTeams.length > 0 && (
-              <div className="mt-1 flex items-center gap-2 border-b border-solid border-line px-2.5 py-2 font-mono text-10 font-bold uppercase tracking-caps text-txt-dim">
+              <div className={cn(CAPTION, "mt-1 flex items-center gap-2 border-b border-solid border-line px-2.5 py-2 text-txt-dim")}>
                 <Icon name="layers" size={13} className="flex-none" />
                 <span>{regulationId ? t("labels.otherRegulations") : t("labels.allTeams")}</span>
               </div>
@@ -265,10 +265,10 @@ export function NewSessionDialog({ presets, onConfirm, onClose }: Props) {
   return (
     <Modal open onClose={onClose} title={t("modals.newSession")} size="lg">
       <form onSubmit={handleSubmit} className="grid gap-4">
-        <DkSeg
+        <Seg
           value={sessionType}
           onChange={(v) => setSessionType(v as SessionType)}
-          ariaLabel={t("filters.sessionType")}
+          aria-label={t("filters.sessionType")}
           className="w-full [&>button]:flex-1 [&>button]:justify-center"
           options={[
             { value: "ladder", label: <><Icon name="trending" size={13} /> {t("sessionType.ladder")}</> },

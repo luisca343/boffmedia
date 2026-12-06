@@ -21,8 +21,8 @@
 
 import * as React from "react";
 import { displayItemName, exportPaste, type TeamRecord } from "@boffmedia/battle-core";
-import { Banner, Button, Disclosure, DISPLAY_VOICE, Icon, IconButton, Input, Menu, Textarea, cn, toast } from "@boffmedia/ui";
-import { DkBack, DkSelect, useDkNarrow } from "@boffmedia/ui/datakit";
+import { Banner, Button, CAPTION, Chip, Disclosure, DISPLAY_VOICE, Icon, IconButton, Input, Menu, Textarea, cn, toast } from "@boffmedia/ui";
+import { DkBack, DkSelect, DkTable, useDkNarrow } from "@boffmedia/ui/datakit";
 
 import { BsimSection, BSIM_FOCUS } from "../components/bsim-kit";
 import type { TeamSyncResult } from "../sync";
@@ -254,7 +254,7 @@ export function TeamEditor({ team, onSaveLocal, onSync, onMetaChange, onTagsChan
                 type="button"
                 onClick={() => selectSlot(p.slot as number)}
                 aria-label={t("validity.goTo", { n: p.slot + 1 })}
-                className={cn("m-0 w-fit border-0 bg-transparent p-0 text-left font-mono text-10/none font-bold uppercase tracking-caps text-bad hover:underline", BSIM_FOCUS)}
+                className={cn(CAPTION, "m-0 w-fit border-0 bg-transparent p-0 text-left font-bold text-bad hover:underline", BSIM_FOCUS)}
               >
                 {t("validity.slot", { n: p.slot + 1 })} · {draft.sets[p.slot].species}
               </button>
@@ -274,31 +274,41 @@ export function TeamEditor({ team, onSaveLocal, onSync, onMetaChange, onTagsChan
     ) : (
       <div className="grid gap-2">
         <p className="m-0 font-body text-13 leading-[1.4] text-txt-dim">{t("coverage.lead")}</p>
-        <table className="w-full border-collapse font-mono text-11/none tabular-nums">
-          <thead>
-            <tr className="text-9 uppercase tracking-caps text-txt-dim">
-              <th scope="col" className="pb-[0.375rem] text-left font-semibold">{t("coverage.type")}</th>
-              <th scope="col" className="pb-[0.375rem] text-right font-semibold">{t("coverage.weak")}</th>
-              <th scope="col" className="pb-[0.375rem] text-right font-semibold">{t("coverage.resist")}</th>
-              <th scope="col" className="pb-[0.375rem] text-right font-semibold">{t("coverage.immune")}</th>
-            </tr>
-          </thead>
+        <DkTable
+          compact
+          aria-label={t("editor.analysis")}
+          columns={[
+            // Four columns in a ~268px body: the type column takes only what its
+            // tag needs, the three counts are a fixed 52px, centred, with tight
+            // padding and the narrower caps tracking so "Resiste" / "Inmune" fit.
+            { key: "type", label: t("coverage.type"), className: "!px-1.5" },
+            { key: "weak", label: t("coverage.weak"), w: "3.25rem", align: "center", className: "!px-0 tracking-caps" },
+            { key: "resist", label: t("coverage.resist"), w: "3.25rem", align: "center", className: "!px-0 tracking-caps" },
+            { key: "immune", label: t("coverage.immune"), w: "3.25rem", align: "center", className: "!px-0 tracking-caps" },
+          ]}
+        >
           <tbody>
             {analysis.rows.map((row) => {
               const hot = row.weak >= Math.max(2, Math.ceil(analysis.members / 2));
               return (
-                <tr key={row.type} className="border-t border-solid border-line">
-                  <td className="py-[0.3125rem]">
+                <tr key={row.type}>
+                  <th scope="row" className="!px-1.5">
                     <TbTypeChip type={row.type} small label={labels.type(row.type)} />
+                  </th>
+                  <td className="mono !px-0 text-center tabular-nums">
+                    <span className={cn(row.weak ? (hot ? "font-bold text-bad" : "text-txt") : "text-txt-dim")}>{row.weak || "·"}</span>
                   </td>
-                  <td className={cn("py-[0.3125rem] text-right", row.weak ? (hot ? "font-bold text-bad" : "text-txt") : "text-txt-dim")}>{row.weak || "·"}</td>
-                  <td className={cn("py-[0.3125rem] text-right", row.resist ? "text-ok" : "text-txt-dim")}>{row.resist || "·"}</td>
-                  <td className={cn("py-[0.3125rem] text-right", row.immune ? "text-signal" : "text-txt-dim")}>{row.immune || "·"}</td>
+                  <td className="mono !px-0 text-center tabular-nums">
+                    <span className={cn(row.resist ? "text-ok" : "text-txt-dim")}>{row.resist || "·"}</span>
+                  </td>
+                  <td className="mono !px-0 text-center tabular-nums">
+                    <span className={cn(row.immune ? "text-info" : "text-txt-dim")}>{row.immune || "·"}</span>
+                  </td>
                 </tr>
               );
             })}
           </tbody>
-        </table>
+        </DkTable>
       </div>
     );
 
@@ -320,7 +330,7 @@ export function TeamEditor({ team, onSaveLocal, onSync, onMetaChange, onTagsChan
             flag={flagged.has(i)}
             onSelect={() => selectSlot(i)}
             addLabel={t("editor.add")}
-            ariaLabel={slotLabel(i, mon)}
+            aria-label={slotLabel(i, mon)}
           />
         );
       })}
@@ -331,7 +341,7 @@ export function TeamEditor({ team, onSaveLocal, onSync, onMetaChange, onTagsChan
     <nav
       aria-label={t("editor.railAria")}
       className={cn(
-        "z-10 -mx-[var(--dk-pad)] border-b border-solid border-line bg-base px-[var(--dk-pad)] py-2",
+        "z-section -mx-[var(--dk-pad)] border-b border-solid border-line bg-base px-[var(--dk-pad)] py-2",
         pinStrip && "sticky top-[calc(var(--tool-sticky-top,0px)+var(--tool-bar-h,3.25rem))]",
         "grid gap-[0.375rem]",
         tiny ? "grid-cols-3" : "grid-cols-6",
@@ -348,7 +358,7 @@ export function TeamEditor({ team, onSaveLocal, onSync, onMetaChange, onTagsChan
             flag={flagged.has(i)}
             compact={tiny}
             onSelect={() => selectSlot(i)}
-            ariaLabel={slotLabel(i, mon)}
+            aria-label={slotLabel(i, mon)}
           />
         );
       })}
@@ -364,7 +374,7 @@ export function TeamEditor({ team, onSaveLocal, onSync, onMetaChange, onTagsChan
   const centre = (
     <div className="grid min-w-0 content-start gap-4">
       {twoPane && (
-        <Disclosure icon="shield" title={t("validity.title")} sub={validityText}>
+        <Disclosure icon="shield" title={t("validity.title")} description={validityText}>
           <div className="grid gap-5 pt-3">
             {validityPanel}
             <div className="grid gap-2">
@@ -408,7 +418,7 @@ export function TeamEditor({ team, onSaveLocal, onSync, onMetaChange, onTagsChan
           setRenaming(false);
         }
       }}
-      className={cn("h-11 min-w-0 flex-1 py-0 font-display text-[clamp(1.125rem,2.4vw,1.5rem)] font-extrabold italic uppercase leading-none")}
+      className={cn("h-control-md min-w-0 flex-1 py-0 font-display text-[clamp(1.125rem,2.4vw,1.5rem)] font-extrabold italic uppercase leading-none")}
     />
   ) : (
     <button
@@ -419,10 +429,10 @@ export function TeamEditor({ team, onSaveLocal, onSync, onMetaChange, onTagsChan
       }}
       title={t("editor.renameHint")}
       aria-label={`${t("editor.nameAria")}: ${draft.name}`}
-      className={cn("group flex min-h-8 min-w-0 flex-1 items-center gap-2 border-0 bg-transparent p-0 text-left", BSIM_FOCUS)}
+      className={cn("group flex min-h-control-sm min-w-0 flex-1 items-center gap-2 border-0 bg-transparent p-0 text-left", BSIM_FOCUS)}
     >
       <h2 className={cn(DISPLAY_VOICE, "m-0 truncate text-[clamp(1.375rem,3vw,1.875rem)] text-txt")}>{draft.name}</h2>
-      <Icon name="edit" size={14} className="flex-none text-txt-dim opacity-0 transition-opacity duration-[140ms] group-hover:opacity-100 group-focus-visible:opacity-100" />
+      <Icon name="edit" size={14} className="flex-none text-txt-dim opacity-0 transition-opacity duration-fast group-hover:opacity-100 group-focus-visible:opacity-100" />
     </button>
   );
 
@@ -432,19 +442,19 @@ export function TeamEditor({ team, onSaveLocal, onSync, onMetaChange, onTagsChan
         <DkBack onClick={leave} label={t("backToList")} />
         <div className="flex min-w-0 flex-1 basis-[13.75rem] items-center gap-2">
           {nameBlock}
-          <IconButton size="sm" name="star" variant={team.favorite ? "pri" : "ghost"} label={t(team.favorite ? "meta.unfavorite" : "meta.favorite")} onClick={() => void onMetaChange({ favorite: !team.favorite })} className={team.favorite ? "text-accent" : undefined} />
-          <IconButton size="sm" name="bookmark" variant={team.pinned ? "pri" : "ghost"} label={t(team.pinned ? "meta.unpin" : "meta.pin")} onClick={() => void onMetaChange({ pinned: !team.pinned })} className={team.pinned ? "text-signal" : undefined} />
+          <IconButton size="sm" voice="quiet" name="star" variant={team.favorite ? "pri" : "ghost"} aria-label={t(team.favorite ? "meta.unfavorite" : "meta.favorite")} onClick={() => void onMetaChange({ favorite: !team.favorite })} className={team.favorite ? "text-accent" : undefined} />
+          <IconButton size="sm" voice="quiet" name="bookmark" variant={team.pinned ? "pri" : "ghost"} aria-label={t(team.pinned ? "meta.unpin" : "meta.pin")} onClick={() => void onMetaChange({ pinned: !team.pinned })} className={team.pinned ? "text-info" : undefined} />
           <TbSyncChip state={draft.syncState} title={syncHint}>
             {syncWord}
           </TbSyncChip>
         </div>
-        <DkSelect value={draft.format} options={formatOptions} onChange={draft.setFormat} ariaLabel={t("formatLabel")} minWidth="160px" />
+        <DkSelect value={draft.format} options={formatOptions} onChange={draft.setFormat} aria-label={t("formatLabel")} minWidth="160px" />
         <div className="flex items-center gap-2">
           {strip ? (
             <Menu
               align="end"
               size="sm"
-              ariaLabel={t("more")}
+              aria-label={t("more")}
               label={t("more")}
               items={[
                 { label: t("export"), icon: "download", onSelect: () => void doExport() },
@@ -453,15 +463,15 @@ export function TeamEditor({ team, onSaveLocal, onSync, onMetaChange, onTagsChan
             />
           ) : (
             <>
-              <Button size="sm" icon="download" onClick={() => void doExport()}>
+              <Button size="sm" voice="quiet" icon="download" onClick={() => void doExport()}>
                 {t("export")}
               </Button>
-              <Button size="sm" icon="upload" onClick={() => setImportOpen(true)}>
+              <Button size="sm" voice="quiet" icon="upload" onClick={() => setImportOpen(true)}>
                 {t("import")}
               </Button>
             </>
           )}
-          <Button size="sm" icon="sword" onClick={() => void play()} disabled={!draft.packed} title={draft.packed ? undefined : t("playDisabled")}>
+          <Button size="sm" voice="quiet" icon="sword" onClick={() => void play()} disabled={!draft.packed} title={draft.packed ? undefined : t("playDisabled")}>
             {t("play")}
           </Button>
           {/* Not a save — the store already has it. This is the "send it to my
@@ -470,6 +480,7 @@ export function TeamEditor({ team, onSaveLocal, onSync, onMetaChange, onTagsChan
               legality (D12); the binding check is the server's. */}
           <Button
             size="sm"
+            voice="quiet"
             variant="pri"
             icon="refresh"
             onClick={() => void draft.syncNow()}
@@ -486,7 +497,7 @@ export function TeamEditor({ team, onSaveLocal, onSync, onMetaChange, onTagsChan
         <Banner
           tone="warn"
           actions={
-            <Button size="sm" onClick={draft.loadRemote}>
+            <Button size="sm" voice="quiet" onClick={draft.loadRemote}>
               {t("remote.load")}
             </Button>
           }
@@ -510,10 +521,17 @@ export function TeamEditor({ team, onSaveLocal, onSync, onMetaChange, onTagsChan
         />
         <div className="flex flex-wrap items-center gap-1">
           {(team.tags ?? []).map((tag) => (
-            <span key={tag} className="inline-flex items-center gap-1 rounded-sm bg-accent-bg px-2 py-1 text-12 font-medium text-accent">
-              {tag}
-              <button type="button" className="flex h-4 w-4 items-center justify-center rounded hover:bg-accent hover:text-accent-bg" aria-label={t("tags.remove", { tag })} onClick={() => void onTagsChange((team.tags ?? []).filter((item) => item !== tag))}>×</button>
-            </span>
+            <Chip key={tag} size="sm" className="pr-0">
+              <span className="normal-case">{tag}</span>
+              <IconButton
+                name="x"
+                size="sm"
+                voice="quiet"
+                variant="ghost"
+                aria-label={t("a11y.removeTag", { tag })}
+                onClick={() => void onTagsChange((team.tags ?? []).filter((item) => item !== tag))}
+              />
+            </Chip>
           ))}
           <Input
             size="sm"
@@ -524,7 +542,7 @@ export function TeamEditor({ team, onSaveLocal, onSync, onMetaChange, onTagsChan
             onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); void addTag(); } }}
             className="max-w-[13rem]"
           />
-          <Button size="sm" variant="ghost" icon="plus" onClick={() => void addTag()}>{t("tags.add")}</Button>
+          <Button size="sm" variant="ghost" voice="quiet" icon="plus" onClick={() => void addTag()}>{t("tags.add")}</Button>
         </div>
       </section>
 

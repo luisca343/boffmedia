@@ -1,10 +1,11 @@
 "use client"
 
 import * as React from "react"
-import { Button, Empty, Icon, Modal, Select, ToolHeaderButton } from "@boffmedia/ui"
+import { Button, Empty, Icon, Modal, Select, ToolHeaderButton, CAPTION } from "@boffmedia/ui"
+import { cn } from "@boffmedia/ui/cn"
 import { useToolT } from "../../i18n"
 import type { ArmorPiece, Charm, Decoration, Weapon, WishlistEntry } from "../../types"
-import { MH_ATTRIBUTE_DEFINITIONS, attributeColor, normalizeAttributeKey } from "../../ui/mh-helpers"
+import { MH_VARS, MH_ATTRIBUTE_DEFINITIONS, attributeColor, normalizeAttributeKey } from "../../ui/mh-helpers"
 import { MhAttributeIcon, MhModes, MhRarity, MhSearch } from "../../ui/mh-kit"
 import { getAllWeaponElements } from "./equipment-utils"
 import { WishlistItemVisual } from "./WishlistItemVisual"
@@ -121,7 +122,7 @@ function WeaponAttributeList({ weapon }: { weapon: Weapon }) {
 
   if (attributes.length === 0) {
     return (
-      <span className="mt-1 inline-flex items-center gap-1 font-mono text-10 uppercase tracking-display text-txt-dim">
+      <span className={cn(CAPTION, "mt-1 inline-flex items-center gap-1 text-txt-dim")}>
         <Icon name="info" size={11} />
         {t("build_planner.wishlist.noElement")}
       </span>
@@ -136,14 +137,14 @@ function WeaponAttributeList({ weapon }: { weapon: Weapon }) {
         return (
           <span
             key={`${attribute.group}-${attribute.type}-${index}`}
-            className={`inline-flex min-w-0 items-center gap-1 font-mono text-10 uppercase leading-none tracking-display ${attribute.hidden ? "opacity-60" : ""}`}
+            className={cn(CAPTION, "inline-flex min-w-0 items-center gap-1", attribute.hidden && "opacity-60")}
             style={{ color }}
             title={`${label}${attribute.hidden ? ` ${t("hidden")}` : ""}`}
           >
             <MhAttributeIcon type={attribute.type} size={11} />
             <span className="truncate">{label}</span>
             {attribute.damage > 0 && <span>{attribute.damage}</span>}
-            {attribute.hidden && <span className="text-9">{t("hidden")}</span>}
+            {attribute.hidden && <span className="text-10">{t("hidden")}</span>}
           </span>
         )
       })}
@@ -189,10 +190,10 @@ function AddResultRow({
           <MhRarity rarity={item.rarity} />
           <b className="min-w-0 truncate font-body text-13 leading-tight">{item.name}</b>
         </div>
-        <span className="mt-0.5 block truncate font-mono text-10 uppercase leading-none tracking-display text-txt-dim">{detail}</span>
+        <span className={cn(CAPTION, "mt-0.5 block truncate text-txt-dim")}>{detail}</span>
         {kind === "weapon" && <WeaponAttributeList weapon={item as Weapon} />}
       </div>
-      <Button
+      <Button voice="quiet"
         type="button"
         size="sm"
         variant={added ? "ghost" : "pri"}
@@ -394,14 +395,15 @@ export function WishlistAddPanel({
 
   return (
     <>
-      <ToolHeaderButton tone="primary" icon="plus" label={t("build_planner.wishlist.addButton")} iconOnlyBelow="sm" onClick={() => setOpen(true)} />
+      <ToolHeaderButton variant="primary" icon="plus" label={t("build_planner.wishlist.addButton")} iconOnlyBelow="sm" onClick={() => setOpen(true)} />
       <Modal
         open={open}
         onClose={() => setOpen(false)}
         title={t("build_planner.wishlist.addTitle")}
         size="lg"
       >
-        <div className="flex flex-col gap-3">
+        {/* Modal portals to <body>, outside MhApp: re-apply the MH variables. */}
+        <div style={MH_VARS} className="flex flex-col gap-3">
           <div className="overflow-x-auto">
             <MhModes
               value={kind}
@@ -418,7 +420,7 @@ export function WishlistAddPanel({
           <div className="grid gap-2.5 md:grid-cols-[minmax(0,1fr)_minmax(10rem,15rem)]">
             <MhSearch value={query} onChange={setQuery} placeholder={placeholder} />
             <Select
-              ariaLabel={t("build_planner.wishlist.rarityFilter")}
+              aria-label={t("build_planner.wishlist.rarityFilter")}
               value={rarity}
               onChange={setRarity}
               options={[
@@ -430,7 +432,7 @@ export function WishlistAddPanel({
 
           <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
             <Select
-              ariaLabel={t("build_planner.wishlist.skillFilter")}
+              aria-label={t("build_planner.wishlist.skillFilter")}
               value={skill}
               onChange={setSkill}
               options={[
@@ -440,7 +442,7 @@ export function WishlistAddPanel({
             />
             {kind !== "decoration" && (
               <Select
-                ariaLabel={t("build_planner.wishlist.slotFilter")}
+                aria-label={t("build_planner.wishlist.slotFilter")}
                 value={slotMin}
                 onChange={setSlotMin}
                 options={[
@@ -451,7 +453,7 @@ export function WishlistAddPanel({
             )}
             {kind === "weapon" && (
               <Select
-                ariaLabel={t("build_planner.wishlist.weaponFilter")}
+                aria-label={t("build_planner.wishlist.weaponFilter")}
                 value={weaponKind}
                 onChange={setWeaponKind}
                 options={[
@@ -463,7 +465,7 @@ export function WishlistAddPanel({
             {kind === "armor" && (
               <>
                 <Select
-                  ariaLabel={t("build_planner.wishlist.armorFilter")}
+                  aria-label={t("build_planner.wishlist.armorFilter")}
                   value={armorKind}
                   onChange={setArmorKind}
                   options={[
@@ -472,7 +474,7 @@ export function WishlistAddPanel({
                   ]}
                 />
                 <Select
-                  ariaLabel={t("build_planner.wishlist.rankFilter")}
+                  aria-label={t("build_planner.wishlist.rankFilter")}
                   value={armorRank}
                   onChange={setArmorRank}
                   options={[
@@ -484,7 +486,7 @@ export function WishlistAddPanel({
             )}
             {kind === "charm" && (
               <Select
-                ariaLabel={t("build_planner.wishlist.charmFilter")}
+                aria-label={t("build_planner.wishlist.charmFilter")}
                 value={charmLevel}
                 onChange={setCharmLevel}
                 options={[
@@ -496,7 +498,7 @@ export function WishlistAddPanel({
             {kind === "decoration" && (
               <>
                 <Select
-                  ariaLabel={t("build_planner.wishlist.decorationFilter")}
+                  aria-label={t("build_planner.wishlist.decorationFilter")}
                   value={decorationSlot}
                   onChange={setDecorationSlot}
                   options={[
@@ -506,7 +508,7 @@ export function WishlistAddPanel({
                 />
                 {decorationKinds.length > 0 && (
                   <Select
-                    ariaLabel={t("build_planner.wishlist.decorationKindFilter")}
+                    aria-label={t("build_planner.wishlist.decorationKindFilter")}
                     value={decorationKind}
                     onChange={setDecorationKind}
                     options={[
@@ -520,7 +522,7 @@ export function WishlistAddPanel({
             {kind === "weapon" && (
               <>
                 <Select
-                  ariaLabel={t("build_planner.wishlist.elementFilter")}
+                  aria-label={t("build_planner.wishlist.elementFilter")}
                   value={weaponElement}
                   onChange={setWeaponElement}
                   options={[
@@ -529,7 +531,7 @@ export function WishlistAddPanel({
                   ]}
                 />
                 <Select
-                  ariaLabel={t("build_planner.wishlist.ailmentFilter")}
+                  aria-label={t("build_planner.wishlist.ailmentFilter")}
                   value={weaponAilment}
                   onChange={setWeaponAilment}
                   options={[
@@ -538,7 +540,7 @@ export function WishlistAddPanel({
                   ]}
                 />
                 <Select
-                  ariaLabel={t("build_planner.wishlist.affinityFilter")}
+                  aria-label={t("build_planner.wishlist.affinityFilter")}
                   value={weaponAffinity}
                   onChange={setWeaponAffinity}
                   options={[
@@ -555,11 +557,11 @@ export function WishlistAddPanel({
 
         {results.length === 0 ? (
           <div className="mt-3">
-            <Empty size="panel" icon="search" title={t("build_planner.wishlist.noMatches")} lead={t("build_planner.wishlist.noMatchesLead")} />
+            <Empty size="panel" icon="search" title={t("build_planner.wishlist.noMatches")} description={t("build_planner.wishlist.noMatchesLead")} />
           </div>
         ) : (
           <>
-            <div className="mt-3 flex items-center justify-between gap-2 font-mono text-10 uppercase tracking-caps text-txt-dim">
+            <div className={cn(CAPTION, "mt-3 flex items-center justify-between gap-2 text-txt-dim")}>
               <span>{t("build_planner.wishlist.resultCount", { count: allMatches.length })}</span>
               {allMatches.length > RESULT_LIMIT && <span>{t("build_planner.wishlist.resultLimit", { count: RESULT_LIMIT })}</span>}
             </div>

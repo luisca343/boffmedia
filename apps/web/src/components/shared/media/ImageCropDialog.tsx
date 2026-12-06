@@ -276,7 +276,7 @@ export function ImageCropDialog({
           value={zoom}
           onChange={setZoom}
           label={t("zoom")}
-          ariaLabel={t("zoom")}
+          aria-label={t("zoom")}
           disabled={!natural}
         />
 

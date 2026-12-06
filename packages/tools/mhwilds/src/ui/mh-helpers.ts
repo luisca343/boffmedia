@@ -19,7 +19,21 @@ export const MH_VARS: React.CSSProperties = {
   ["--rar6" as string]: "#575fd9",
   ["--rar7" as string]: "#9272e3",
   ["--rar8" as string]: "#c76d46",
+  // Accent TEXT on the light theme only (5.5:1 on --bg, 6.3:1 on --panel).
+  // Fills, borders and icons keep --mh / --mh-bright.
+  ["--mh-ink" as string]: "hsl(152 52% 28%)",
 }
+
+/** MH accent as text: bright on dark, the darker ink on the light theme. */
+export const MH_INK_TEXT = "text-[var(--mh-bright)] [[data-theme=light]_&]:text-[var(--mh-ink)]"
+
+/**
+ * Re-points the accent custom properties for primitives (Seg, Chip, Badge)
+ * used inside MH screens, so they show the MH green instead of the site
+ * orange. Wrap only the chip, segment or badge, never a primary action.
+ */
+export const MH_HUE_SCOPE =
+  "contents [--accent:var(--mh)] [--accent-bright:var(--mh-bright)] [--accent-line:var(--mh-line)] [--accent-soft:var(--mh-soft)] [--accent-tint:var(--mh-soft)] [--accent-fg:var(--mh-bright)] [--focus-line:var(--mh-bright)] [[data-theme=light]_&]:[--accent-fg:var(--mh-ink)]"
 
 export const rarClamp = (n?: number) => Math.max(1, Math.min(8, n || 1))
 export const rarVar = (n?: number) => `var(--rar${rarClamp(n)})`

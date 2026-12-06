@@ -3,6 +3,7 @@
 import { useRef, useState, KeyboardEvent } from 'react';
 import { useVgcT } from "../../i18n";
 import { cn } from '@boffmedia/ui/cn';
+import { CAPTION } from '@boffmedia/ui';
 import type { MatchNote, SeriesGame } from '../../tracker-core/types';
 
 interface Props {
@@ -54,7 +55,8 @@ export function SeriesNotesPanel({ games, seriesNotes, isGameCompleted, isSeries
         <div className="flex items-center gap-2">
           <span
             className={cn(
-              'shrink-0 font-mono text-10 uppercase tracking-caps',
+              CAPTION,
+              'shrink-0 font-medium',
               isSeriesCompleted ? 'text-txt-dim' : isGameCompleted ? 'text-warn' : 'text-ok',
             )}
           >
@@ -67,7 +69,7 @@ export function SeriesNotesPanel({ games, seriesNotes, isGameCompleted, isSeries
             onKeyDown={handleKey}
             disabled={isSeriesCompleted}
             placeholder={t('placeholders.addNote')}
-            className="flex-1 border-0 border-b border-solid border-line bg-transparent py-1 font-body text-13 text-txt outline-none transition-[border-color] placeholder:text-txt-dim focus:border-accent disabled:opacity-40"
+            className="flex-1 border-0 border-b border-solid border-line bg-transparent py-1 font-body text-13 text-txt outline-none transition-[border-color] placeholder:text-txt-dim focus:border-accent disabled:opacity-disabled"
           />
         </div>
       </div>
@@ -80,7 +82,7 @@ export function SeriesNotesPanel({ games, seriesNotes, isGameCompleted, isSeries
             return (
               <div key={`sep-${idx}`} className="my-[2px] flex items-center gap-2 py-1">
                 <div className="h-px flex-1 bg-line" />
-                <span className="shrink-0 font-mono text-10 uppercase tracking-caps text-txt-dim">
+                <span className={cn(CAPTION, "shrink-0 font-medium text-txt-dim")}>
                   {item.gameNumber === 0 ? t('notes.phaseSeries') : t('workspace.game', { n: item.gameNumber })}
                 </span>
                 <div className="h-px flex-1 bg-line" />
@@ -93,7 +95,7 @@ export function SeriesNotesPanel({ games, seriesNotes, isGameCompleted, isSeries
               <span
                 className={cn(
                   'mt-[0.3125rem] inline-block h-[0.375rem] w-[0.375rem] shrink-0 rounded-full',
-                  item.note.phase === 'live' ? 'bg-ok' : isSeriesNote ? 'bg-warn' : 'bg-txt-dim',
+                  item.note.phase === 'live' ? 'bg-ok' : isSeriesNote ? 'bg-warn' : 'bg-line-dim',
                 )}
               />
               <p className={cn('flex-1 font-body text-13 leading-snug', isSeriesNote ? 'text-warn' : 'text-txt')}>{item.note.text}</p>

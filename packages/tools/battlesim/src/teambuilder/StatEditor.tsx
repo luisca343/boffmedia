@@ -26,7 +26,7 @@ import * as React from "react";
 import { Dex } from "@pkmn/dex";
 import { calcStat, statLimitsFor } from "@boffmedia/battle-core";
 import type { PokemonSet } from "@pkmn/sim";
-import { cn, Disclosure, Slider } from "@boffmedia/ui";
+import { CAPTION, CAPTION_11, cn, Disclosure, Slider } from "@boffmedia/ui";
 import { DkSelect } from "@boffmedia/ui/datakit";
 
 import { useToolT } from "../i18n";
@@ -102,7 +102,7 @@ export function StatEditor({
       {/* nature */}
       <div className="grid gap-[0.4375rem]">
         <TbKicker>{t("set.nature")}</TbKicker>
-        <DkSelect value={nature} options={natureOptions} onChange={(v) => onChange({ nature: v })} ariaLabel={t("set.nature")} className="max-w-none" />
+        <DkSelect value={nature} options={natureOptions} onChange={(v) => onChange({ nature: v })} aria-label={t("set.nature")} className="max-w-none" />
       </div>
 
       {/* budget */}
@@ -122,7 +122,7 @@ export function StatEditor({
 
       {/* point rows */}
       <div role="group" aria-label={sp ? t("set.spName") : t("set.evs")} className="grid gap-[0.375rem]">
-        <div className="grid grid-cols-[3.25rem_minmax(0,1fr)_4rem_2.875rem] items-center gap-x-[0.625rem] px-px font-mono text-9/none font-semibold uppercase tracking-display text-txt-dim">
+        <div className={cn(CAPTION, "grid grid-cols-[3.25rem_minmax(0,1fr)_4rem_2.875rem] items-center gap-x-[0.625rem] px-px text-txt-dim")}>
           <span />
           <span />
           <span className="text-right">{budgetLabel}</span>
@@ -135,7 +135,7 @@ export function StatEditor({
           const final = base ? calcStat(format, stat, base[stat], ivs[stat] ?? 31, ev, set.level || 100, nature) : null;
           return (
             <div key={stat} className="grid grid-cols-[3.25rem_minmax(0,1fr)_4rem_2.875rem] items-center gap-x-[0.625rem]">
-              <span className={cn("inline-flex items-center gap-1 font-mono text-11/none font-bold uppercase tracking-display", plus ? "text-ok" : minus ? "text-bad" : "text-txt-muted")}>
+              <span className={cn(CAPTION_11, "inline-flex items-center gap-1 font-bold", plus ? "text-ok" : minus ? "text-bad" : "text-txt-muted")}>
                 {labels.statShort(stat)}
                 {plus && <span aria-label="+">▲</span>}
                 {minus && <span aria-label="−">▼</span>}
@@ -151,7 +151,7 @@ export function StatEditor({
                   base={base?.[stat] ?? 0}
                   format={format}
                   onChange={(v) => setEv(stat, v)}
-                  ariaLabel={pointsAria(stat)}
+                  aria-label={pointsAria(stat)}
                   valueText={(n) => t("set.spBarSegmentAria", { current: n, max: limits.perStat, stat: labels.stat(stat) })}
                   bumpHint={(n) => t("set.spBarBumpLabel", { n })}
                 />
@@ -162,7 +162,7 @@ export function StatEditor({
                   max={limits.perStat}
                   step={limits.step}
                   onChange={(v) => setEv(stat, v)}
-                  ariaLabel={pointsAria(stat)}
+                  aria-label={pointsAria(stat)}
                   className="[&>output]:hidden"
                 />
               )}
@@ -186,7 +186,7 @@ export function StatEditor({
       {limits.lockedIvs !== null ? (
         <p className="m-0 font-body text-12 leading-[1.45] text-txt-dim">{t("set.ivsLocked", { n: limits.lockedIvs })}</p>
       ) : (
-        <Disclosure title={t("set.advanced")} sub={t("set.ivs")}>
+        <Disclosure title={t("set.advanced")} description={t("set.ivs")}>
           <div role="group" aria-label={t("set.ivs")} className="grid grid-cols-3 gap-x-3 gap-y-2 pt-3 max-[480px]:grid-cols-2">
             {STAT_IDS.map((stat) => (
               <label key={stat} className="grid gap-[0.3125rem]">

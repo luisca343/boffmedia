@@ -1,7 +1,7 @@
 "use client"
 
 import * as React from "react"
-import { ToolSearch, Select, Empty, ErrorState, Button, Icon, Skeleton, ToolBar, ToolBarSpacer, cn, useFormat } from "@boffmedia/ui"
+import { ToolSearch, Select, Empty, ErrorState, Button, Icon, Skeleton, Spinner, ToolBar, ToolBarSpacer, cn, useFormat, CAPTION } from "@boffmedia/ui"
 import { useSteamFreeV3 } from "./useSteamFreeV3"
 import { useToolT, STEAMFREE_NS } from "../i18n"
 import { MiscHeader, MetaCounts } from "../shared/MiscHeader"
@@ -81,26 +81,40 @@ export function SteamFreeView() {
 
       <ToolBar className="mb-[0.625rem]">
         <ToolSearch shortcut value={q} onChange={setQ} placeholder={t("searchPlaceholder")} className="min-w-[14.375rem] flex-1" />
-        <Select
-          value={sort}
-          onChange={(v) => setSort(v as typeof sort)}
-          ariaLabel={t("sortLabel")}
-          className="w-auto min-w-[10.625rem]"
-          options={[
-            { value: "ends", label: t("sortEnds") },
-            { value: "value", label: t("sortValue") },
-            { value: "rating", label: t("sortRating") },
-            { value: "name", label: t("sortName") },
-          ]}
-        />
+        <div className="w-full sm:w-auto sm:min-w-[16rem]">
+          <Select
+            value={sort}
+            onChange={(v) => setSort(v as typeof sort)}
+            label={t("sortLabel")}
+            labelPosition="inside"
+            options={[
+              { value: "ends", label: t("sortEnds") },
+              { value: "value", label: t("sortValue") },
+              { value: "rating", label: t("sortRating") },
+              { value: "name", label: t("sortName") },
+            ]}
+          />
+        </div>
         <ToolBarSpacer />
-        <Button variant="ghost" icon="refresh" onClick={refresh} loading={loading}>
+        {/* Not `loading`: that hides the label behind a spinner and the bar jumps.
+            The spinner takes the icon's place, the label and width stay. */}
+        <Button
+          variant="ghost"
+          voice="quiet"
+          icon={loading ? undefined : "refresh"}
+          onClick={() => {
+            if (!loading) refresh()
+          }}
+          aria-busy={loading || undefined}
+          className={loading ? "cursor-default" : undefined}
+        >
+          {loading && <Spinner size={13} aria-hidden="true" />}
           {t("refresh")}
         </Button>
       </ToolBar>
 
       {/* Steam is the authority here, so say when this snapshot was taken. */}
-      <div className="mb-[1.375rem] flex flex-wrap items-center gap-[0.625rem] font-mono text-10 uppercase tracking-caps text-txt-dim">
+      <div className={cn(CAPTION, "mb-[1.375rem] flex flex-wrap items-center gap-[0.625rem] text-txt-dim")}>
         {fetchedAt && (
           <span className="inline-flex items-center gap-[0.375rem]">
             <Icon name="clock" size={12} />
@@ -112,7 +126,7 @@ export function SteamFreeView() {
             href={searchUrl}
             target="_blank"
             rel="noreferrer"
-            className="inline-flex items-center gap-[0.375rem] text-txt-muted underline-offset-4 transition-colors duration-[120ms] hover:text-accent hover:underline"
+            className="inline-flex items-center gap-[0.375rem] text-txt-muted underline-offset-4 transition-colors duration-fast hover:text-accent hover:underline"
           >
             <Icon name="steam" size={12} />
             {t("sourceLink")}
@@ -135,7 +149,7 @@ export function SteamFreeView() {
           ))}
         </div>
       ) : error ? (
-        <ErrorState title={t("errorTitle")} lead={t("errorLead")}>
+        <ErrorState title={t("errorTitle")} description={t("errorLead")}>
           <Button variant="pri" icon="refresh" onClick={refresh}>
             {t("retry")}
           </Button>
@@ -147,13 +161,13 @@ export function SteamFreeView() {
           ))}
         </div>
       ) : q ? (
-        <Empty icon="search" title={t("emptySearchTitle")} lead={t("emptySearch", { q })}>
+        <Empty icon="search" title={t("emptySearchTitle")} description={t("emptySearch", { q })}>
           <Button variant="pri" icon="refresh" onClick={clearSearch}>
             {t("clearSearch")}
           </Button>
         </Empty>
       ) : (
-        <Empty icon="gift" title={t("emptyTitle")} lead={t("emptyLead")}>
+        <Empty icon="gift" title={t("emptyTitle")} description={t("emptyLead")}>
           <Button variant="ghost" icon="refresh" onClick={refresh}>
             {t("refresh")}
           </Button>

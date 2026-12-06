@@ -118,7 +118,7 @@ export function VersionCombobox({
       </span>
 
       {open && !disabled && (
-        <ul className="absolute z-50 mt-1 max-h-[16.25rem] w-full overflow-auto border border-solid border-line bg-panel shadow-lg">
+        <ul className="absolute z-dropdown mt-1 max-h-[16.25rem] w-full overflow-auto border border-solid border-line bg-panel shadow-lg">
           {loading && filtered.length === 0 ? (
             <li className="px-3 py-2 font-mono text-11 text-txt-dim">{t("loading")}</li>
           ) : filtered.length === 0 ? (
@@ -138,7 +138,7 @@ export function VersionCombobox({
                   }}
                   onMouseEnter={() => setActive(index)}
                   className={cn(
-                    "flex w-full items-center gap-2 px-3 py-[0.375rem] text-left",
+                    "flex w-full items-center gap-2 px-3 py-[0.375rem] text-left focus-inset",
                     index === active && "bg-panel-2",
                     option.value === value && "text-acc",
                   )}

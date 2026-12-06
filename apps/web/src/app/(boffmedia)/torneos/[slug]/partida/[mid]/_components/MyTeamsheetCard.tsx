@@ -1,7 +1,8 @@
 "use client"
 
 import { useTranslations } from "next-intl"
-import { Icon } from "@boffmedia/ui"
+import { CAPTION_11, Icon } from "@boffmedia/ui"
+import { cn } from "@/lib/utils"
 import {
   TM_CARD,
   TM_CARD_HEAD,
@@ -25,7 +26,7 @@ export function MyTeamsheetCard({ mons }: { mons: TnMonApi[] | null }) {
     <section className={TM_CARD}>
       <div className={TM_CARD_HEAD}>
         <h3 className={TM_CARD_H3}>{t("title")}</h3>
-        <span className="font-mono text-11 uppercase tracking-caps text-txt-dim">
+        <span className={cn(CAPTION_11, "text-txt-dim")}>
           {t("locked")}
         </span>
       </div>

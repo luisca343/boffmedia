@@ -3,40 +3,38 @@
 import * as React from "react"
 import { useNsT, type Translate } from "../i18n"
 import { cn } from "../cn"
-import { Icon } from "../primitives"
+import { Badge, CAPTION, Icon, type Tone } from "../primitives"
 
-// live / playing / pending / final / soon status pill. Mirrors `.dk-live`.
-const DK_LIVE: Record<string, [string, string, boolean]> = {
-  live: ["dkLive.live", "live", true],
-  playing: ["dkLive.playing", "playing", true],
-  pending: ["dkLive.pending", "pending", false],
-  final: ["dkLive.final", "final", false],
-  soon: ["dkLive.soon", "soon", false],
-  done: ["dkLive.done", "final", false],
+export type DkLiveStatus = "live" | "playing" | "pending" | "final" | "soon" | "done"
+
+export interface DkLiveBadge {
+  key: string
+  tone: Tone
+  live?: true
+  dot?: true
 }
 
-const DK_LIVE_TONE: Record<string, string> = {
-  live: "text-ok border-[color:color-mix(in_srgb,var(--ok)_45%,transparent)] [--cut-line:color-mix(in_srgb,var(--ok)_45%,transparent)] bg-ok-soft",
-  playing: "text-warn border-[color:color-mix(in_srgb,var(--warn)_45%,transparent)] [--cut-line:color-mix(in_srgb,var(--warn)_45%,transparent)] bg-warn-soft",
-  pending: "text-txt-dim border-line-2 [--cut-line:var(--line-2)] bg-transparent",
-  final: "text-txt-muted border-line-2 [--cut-line:var(--line-2)] bg-panel-2",
-  soon: "text-info border-[color:color-mix(in_srgb,var(--info)_45%,transparent)] [--cut-line:color-mix(in_srgb,var(--info)_45%,transparent)] bg-info-soft",
+/** Status -> Badge props. Exported so tests read the same table the component reads. */
+export const DK_LIVE_BADGE: Record<DkLiveStatus, DkLiveBadge> = {
+  live: { key: "dkLive.live", tone: "accent", live: true, dot: true },
+  playing: { key: "dkLive.playing", tone: "warn", dot: true },
+  pending: { key: "dkLive.pending", tone: "info" },
+  soon: { key: "dkLive.soon", tone: "info" },
+  final: { key: "dkLive.final", tone: "neutral" },
+  done: { key: "dkLive.done", tone: "neutral" },
 }
 
-export function DkLive({ status = "live", label, size = "md" }: { status?: string; label?: React.ReactNode; size?: "sm" | "md" }) {
+/** live / playing / pending / final / soon / done status pill, drawn by `Badge`.
+ *  An omitted status is `live`; an unknown one renders neutral (`final`), never live. `size` is accepted for call-site
+ *  compatibility and ignored: both sizes render the md Badge (sm was 8px text,
+ *  below the caption floor). */
+export function DkLive({ status = "live", label, size: _size }: { status?: string; label?: React.ReactNode; size?: "sm" | "md" }) {
   const t = useNsT("common")
-  const [defLabelKey, kind, dot] = DK_LIVE[status] || DK_LIVE.live
+  const spec = DK_LIVE_BADGE[status as DkLiveStatus] ?? DK_LIVE_BADGE.final
   return (
-    <span
-      className={cn(
-        "inline-flex items-center gap-1.5 whitespace-nowrap border border-solid font-mono font-bold uppercase tracking-caps-wide cut cut-edge-slant [--cut:3px]",
-        size === "sm" ? "px-1.5 py-1 text-8/none" : "px-2 py-[0.3125rem] text-9/none",
-        DK_LIVE_TONE[kind],
-      )}
-    >
-      {dot && <span className="h-1.5 w-1.5 rounded-full bg-current animate-[bm-pulse_1.4s_ease-in-out_infinite] motion-reduce:animate-none" aria-hidden="true" />}
-      {label != null ? label : t(defLabelKey)}
-    </span>
+    <Badge tone={spec.tone} live={spec.live} dot={spec.dot}>
+      {label != null ? label : t(spec.key)}
+    </Badge>
   )
 }
 
@@ -59,11 +57,11 @@ export function DkUpdated({ updatedAt, live = false, onRefresh }: { updatedAt: n
     return () => clearInterval(id)
   }, [live])
   return (
-    <span className="inline-flex items-center gap-[0.4375rem] whitespace-nowrap font-mono text-10/none font-medium tracking-display text-txt-dim">
+    <span className={cn("inline-flex items-center gap-[0.4375rem] whitespace-nowrap text-txt-dim", CAPTION)}>
       {live && <Icon name="refresh" size={13} className="animate-[bm-spin_2.6s_linear_infinite] text-ok motion-reduce:animate-none" />}
-      <span suppressHydrationWarning>{dkRelTime(updatedAt, t)}</span>
+      <span suppressHydrationWarning className="normal-case">{dkRelTime(updatedAt, t)}</span>
       {onRefresh && (
-        <button type="button" onClick={onRefresh} aria-label={t("dkLive.refreshNow")} className="grid cursor-pointer place-items-center border-0 bg-transparent p-[3px] text-txt-dim hover:text-accent-bright">
+        <button type="button" onClick={onRefresh} aria-label={t("dkLive.refreshNow")} className="grid size-6 cursor-pointer place-items-center border-0 bg-transparent text-txt-dim hover:text-accent-bright focus-ring">
           <Icon name="refresh" size={13} />
         </button>
       )}

@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Button, cn, toast } from '@boffmedia/ui';
+import { Button, CAPTION, CAPTION_11, cn, toast } from '@boffmedia/ui';
 import { useToolT, BATTLESIM_NS } from '../i18n';
 import { BxKey, BxBench, BxPlan, BxTeraBtn, BxMechBtn, BxKbdHint, BxRing, useBxLabels, type BxPlanAction } from './bx-kit';
 import { BSIM_FOCUS } from './bsim-kit';
@@ -352,7 +352,7 @@ export function BxDock({ bsx, status, isWaiting, htmlLog, onChoice, onUndo, time
           <BxPlan key={s.idx} tag={slotTag(s)} action={orderToPlan(orders[s.idx] ?? null, t)}
             onClear={sent && onUndo && !bsx.noCancel ? () => clearSlot(s.idx) : undefined} />
         ))}
-        <span role="status" className={cn('inline-flex items-center gap-2 font-mono text-11 uppercase tracking-caps', resolving ? 'text-txt-muted' : 'text-txt-dim')}>
+        <span role="status" className={cn(CAPTION_11, 'inline-flex items-center gap-2', resolving ? 'text-txt-muted' : 'text-txt-dim')}>
           <i aria-hidden className={cn('h-2 w-2 [clip-path:circle(50%)] animate-[bm-pulse_1.4s_ease-in-out_infinite] motion-reduce:animate-none', resolving ? 'bg-accent' : 'bg-warn')} />
           {spectator ? t('battle.dock.spectating') : waitLabel}
         </span>
@@ -381,12 +381,12 @@ export function BxDock({ bsx, status, isWaiting, htmlLog, onChoice, onUndo, time
           scrolled to. In a band this wide they all fit side by side with room
           to spare, and the height they were spending is field again. */}
       <div className="flex flex-wrap items-center gap-2">
-        <div role="tablist" aria-label={t('battle.dock.aria')} className="cut-tag cut-tag-edge [--cut-tag:8px] [--cut-line:var(--line-2)] inline-flex border border-solid border-line-2 bg-base">
+        <div role="tablist" aria-label={t('battle.dock.aria')} className="cut-tag cut-tag-edge chamfer-8 [--cut-line:var(--line-2)] inline-flex border border-solid border-line-2 bg-base">
           {segments.map((s) => {
             const on = showSeg === s.id;
             return (
               <button key={s.id} type="button" role="tab" aria-selected={on} disabled={!s.enabled} onClick={() => setSeg(s.id)}
-                className={cn(BSIM_FOCUS, 'h-8 px-3 font-mono text-11 font-semibold uppercase leading-none tracking-caps transition-colors duration-[140ms] focus-visible:outline-offset-[-3px] disabled:cursor-not-allowed disabled:opacity-40',
+                className={cn(BSIM_FOCUS, CAPTION_11, 'h-control-sm px-3 transition-colors duration-fast focus-visible:outline-offset-[-3px] disabled:cursor-not-allowed disabled:opacity-disabled',
                   on ? 'bg-accent text-accent-ink' : 'text-txt-muted hover:text-txt')}>
                 {s.label}
               </button>
@@ -394,7 +394,7 @@ export function BxDock({ bsx, status, isWaiting, htmlLog, onChoice, onUndo, time
           })}
         </div>
         {slots.map((s) => (
-          <BxPlan key={s.idx} tag={slotTag(s)} action={orderToPlan(orders[s.idx] ?? null, t)} active={s.idx === cursor && s.needsOrder}
+          <BxPlan key={s.idx} tag={slotTag(s)} action={orderToPlan(orders[s.idx] ?? null, t)} current={s.idx === cursor && s.needsOrder}
             hint={s.needsOrder ? (s.mon ? t('battle.dock.orderFor', { name: s.mon.name }) : undefined) : t('battle.dock.pass')}
             onClear={s.needsOrder && orders[s.idx] ? () => clearSlot(s.idx) : undefined}
             onSelect={s.needsOrder ? () => { setCursor(s.idx); setPending(null); onTargeting(null); } : undefined}
@@ -452,7 +452,7 @@ export function BxDock({ bsx, status, isWaiting, htmlLog, onChoice, onUndo, time
       )}
 
       {mech && !pending && (
-        <span className="cut cut-edge-slant [--cut-line:var(--accent-line)] [--cut:4px] inline-flex w-fit items-center gap-2 border border-solid border-accent-line bg-accent-soft px-[0.625rem] py-[0.375rem] font-mono text-11 font-semibold uppercase leading-none tracking-display text-accent-bright">
+        <span className={cn(CAPTION_11, "cut cut-edge-slant slant-4 [--cut-line:var(--accent-line)] inline-flex w-fit items-center gap-2 border border-solid border-accent-line bg-accent-soft px-[0.625rem] py-[0.375rem] tracking-display text-accent-bright")}>
           {t('battle.dock.mech.armed', { name: t(`battle.dock.mech.${mech}`) })}
         </span>
       )}
@@ -460,7 +460,7 @@ export function BxDock({ bsx, status, isWaiting, htmlLog, onChoice, onUndo, time
       {/* Body */}
       {canAct && showSeg === 'moves' && slot && !pending && (
         <div className="flex flex-col gap-2">
-          {slot.trapped && <span className="font-mono text-10 uppercase tracking-caps text-warn">{t('battle.dock.trapped')}</span>}
+          {slot.trapped && <span className={cn(CAPTION, "tracking-caps text-warn")}>{t('battle.dock.trapped')}</span>}
           {/* No `selected` state on the keys: the target picker REPLACES this
               grid, so a move that is mid-targeting is never on screen beside
               it to be marked. */}
@@ -477,7 +477,7 @@ export function BxDock({ bsx, status, isWaiting, htmlLog, onChoice, onUndo, time
 
       {canAct && showSeg === 'switch' && (
         <div className="flex flex-col gap-2">
-          <span className="font-mono text-11 font-semibold uppercase leading-none tracking-caps-wide text-txt-muted">
+          <span className={cn(CAPTION_11, "tracking-caps-wide text-txt-muted")}>
             {bsx.requestType === 'switch' ? (slot?.mon ? t('battle.dock.forcedSwitchFor', { name: slot.mon.name }) : t('battle.dock.forcedSwitch')) : t('battle.dock.switch')}
           </span>
           {!benchAvailable && <p className="m-0 font-body text-12 text-txt-dim">{t('battle.dock.noBench')}</p>}
@@ -495,7 +495,7 @@ export function BxDock({ bsx, status, isWaiting, htmlLog, onChoice, onUndo, time
 
       {showSeg === 'team' && (
         <div className="flex flex-col gap-2">
-          <span className="font-mono text-11 font-semibold uppercase leading-none tracking-caps-wide text-txt-muted">
+          <span className={cn(CAPTION_11, "tracking-caps-wide text-txt-muted")}>
             {t('battle.dock.teamHint')}
           </span>
           {/* The same cards the switch panel uses, and deliberately so: this is

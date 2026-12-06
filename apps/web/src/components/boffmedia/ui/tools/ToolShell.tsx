@@ -5,8 +5,7 @@ import * as React from "react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { useTranslations } from "next-intl"
-import { cn } from "@/lib/utils"
-import { Icon, ToolIcon, type IconName } from "@boffmedia/ui"
+import { CAPTION, CAPTION_11, Icon, ToolIcon, cn, type IconName } from "@boffmedia/ui"
 import { useDismiss } from "@boffmedia/ui/hooks/use-dismiss"
 import { isToolNew, useToolChromeLocked } from "@boffmedia/tool-kit"
 import { getGameEntry, toolsVisibleTo, type GameEntry } from "@/data/games"
@@ -59,7 +58,7 @@ function GameSwitch({ slug, compact, hoverOpen }: { slug: string; compact: boole
         // `py-[0.3125rem]` (not the old 7) is what lets the 34px seal live inside a
         // 58px row with air left over on both sides.
         className={cn(
-          "group/sw cut-tag cut-tag-edge hover:[--cut-line:var(--accent-line)] flex w-full items-center whitespace-nowrap border border-solid border-line bg-panel py-[0.3125rem] transition-[border-color,background] duration-[140ms] hover:border-accent-line hover:bg-panel-2 focus-edge",
+          "group/sw cut-tag cut-tag-edge hover:[--cut-line:var(--accent-line)] flex w-full items-center whitespace-nowrap border border-solid border-line bg-panel py-[0.3125rem] transition-[border-color,background] duration-fast ease-std hover:border-accent-line hover:bg-panel-2 focus-edge",
           compact
             ? cn(
                 "justify-center gap-0 px-[0.375rem]",
@@ -83,7 +82,7 @@ function GameSwitch({ slug, compact, hoverOpen }: { slug: string; compact: boole
           name="chevronDown"
           size={16}
           className={cn(
-            "flex-none text-txt-muted transition-transform duration-[140ms]",
+            "flex-none text-txt-muted transition-transform duration-fast ease-std",
             open && "rotate-180",
             compact && "hidden group-focus-within/rail:!block",
             compact && hoverOpen && "group-hover/rail:!block",
@@ -93,7 +92,7 @@ function GameSwitch({ slug, compact, hoverOpen }: { slug: string; compact: boole
       {open && (
         // `top-full` keeps the old 6px gap under the button: the row is now 58px
         // tall around a 46px button, so its bottom edge is 6px above the row's.
-        <div className="absolute left-3 top-full z-[130] min-w-[14.25rem] border border-solid border-line-2 bg-panel shadow-pop animate-[bm-menu-in_0.16s_ease-out] motion-reduce:animate-none">
+        <div className="absolute left-3 top-full z-local-3 min-w-[14.25rem] border border-solid border-line-2 bg-panel shadow-pop animate-[bm-menu-in_0.16s_ease-out] motion-reduce:animate-none">
           {HUB_SLUGS.map((s) => {
             const g = getGameEntry(s)
             if (!g) return null
@@ -105,12 +104,12 @@ function GameSwitch({ slug, compact, hoverOpen }: { slug: string; compact: boole
                 href={`/${s}`}
                 onClick={() => setOpen(false)}
                 className={cn(
-                  "flex w-full items-center gap-[0.625rem] whitespace-nowrap border-b border-solid border-line px-3 py-[0.625rem] font-mono text-12 font-semibold uppercase leading-none tracking-display no-underline transition-[background,color] duration-[140ms] last:border-b-0 hover:bg-panel-2 hover:text-txt",
+                  "focus-inset flex w-full items-center gap-[0.625rem] whitespace-nowrap border-b border-solid border-line px-3 py-[0.625rem] font-mono text-12 font-semibold uppercase leading-none tracking-display no-underline transition-[background,color] duration-fast ease-std last:border-b-0 hover:bg-panel-2 hover:text-txt",
                   s === slug ? "text-accent" : "text-txt-muted",
                 )}
               >
                 <span className="relative grid h-5 w-5 flex-none place-items-center overflow-hidden">
-                  <ArtImage src={g.icon} sizes="20px" fit="contain" fallback={<Icon name="gamepad" size={14} />} />
+                  <ArtImage src={g.icon} alt="" sizes="20px" fit="contain" fallback={<Icon name="gamepad" size={14} />} />
                 </span>
                 {t(g.nameKey)}
               </Link>
@@ -164,21 +163,21 @@ function SideRail({
 // display, not just taller type — 264px of nav beside 2000px of content
 // is what made the tools read as a 1080p layout stretched sideways.
         "group/rail relative h-full [--ro:var(--rail-open,16.5rem)] [--rw:var(--rail-min,4.5rem)]",
-        "transition-[width] duration-[340ms] ease-[cubic-bezier(0.22,1,0.36,1)]",
+        "transition-[width] duration-med ease-emph",
         min ? "w-[var(--rw)] focus-within:w-[var(--ro)] max-lg:w-full" : "w-[var(--ro)]",
         min && hoverOpen && "hover:w-[var(--ro)]",
       )}
     >
       <div
         className={cn(
-          "absolute inset-y-0 left-0 z-[30] flex flex-col overflow-hidden border-r border-solid border-line bg-[color-mix(in_srgb,var(--panel)_55%,var(--bg))]",
-          "transition-[width,box-shadow] duration-[340ms] ease-[cubic-bezier(0.22,1,0.36,1)] max-lg:!w-full",
+          "absolute inset-y-0 left-0 z-local-1 flex flex-col overflow-hidden border-r border-solid border-line bg-[color-mix(in_srgb,var(--panel)_55%,var(--bg))]",
+          "transition-[width,box-shadow] duration-med ease-emph max-lg:!w-full",
           min
-            ? "w-[var(--rw)] group-focus-within/rail:z-[60] group-focus-within/rail:w-[var(--ro)]"
+            ? "w-[var(--rw)] group-focus-within/rail:z-local-2 group-focus-within/rail:w-[var(--ro)]"
             : "w-[var(--ro)]",
           min &&
             hoverOpen &&
-            "group-hover/rail:z-[60] group-hover/rail:w-[var(--ro)] group-hover/rail:shadow-[28px_0_80px_-34px_rgba(0,0,0,0.8)]",
+            "group-hover/rail:z-local-2 group-hover/rail:w-[var(--ro)] group-hover/rail:shadow-[28px_0_80px_-34px_rgba(0,0,0,0.8)]",
         )}
       >
         <div className="flex-none border-b border-solid border-line">
@@ -189,7 +188,7 @@ function SideRail({
           {groups.map((g) => (
             <div key={g.name} className="mt-1.5 first:mt-0">
               {showGroupHeaders && (
-                <div className={cn("whitespace-nowrap px-[1.625rem] pb-[0.4375rem] pt-3.5 font-mono text-10 font-bold uppercase leading-none tracking-caps-wide text-txt-dim", labelFade)}>
+                <div className={cn(CAPTION, "whitespace-nowrap px-[1.625rem] pb-[0.4375rem] pt-3.5 text-txt-dim", labelFade)}>
                   {g.name}
                 </div>
               )}
@@ -207,20 +206,20 @@ function SideRail({
                     // rail is N identical links to a screen reader.
                     aria-current={on ? "page" : undefined}
                     className={cn(
-                      "group/link relative flex min-h-11 w-full items-center gap-3 overflow-hidden py-2 pl-6 pr-3 no-underline transition-[color,background] duration-[140ms]",
+                      "group/link focus-inset relative flex min-h-control-md w-full items-center gap-3 overflow-hidden py-2 pl-6 pr-3 no-underline transition-[color,background] duration-fast ease-std",
                       min
                         ? cn(
                             "whitespace-nowrap group-focus-within/rail:whitespace-normal",
                             hoverOpen && "group-hover/rail:whitespace-normal",
                           )
                         : "whitespace-normal",
-                      "before:absolute before:left-0 before:top-1/2 before:w-[3px] before:-translate-y-1/2 before:bg-[var(--ghue)] before:transition-[height] before:duration-[260ms] before:content-['']",
+                      "before:absolute before:left-0 before:top-1/2 before:w-[3px] before:-translate-y-1/2 before:bg-[var(--ghue)] before:transition-[height] before:duration-med before:ease-std before:content-['']",
                       on
                         ? "text-txt before:h-[62%] [background:linear-gradient(90deg,color-mix(in_srgb,var(--ghue)_14%,transparent),color-mix(in_srgb,var(--ghue)_3%,transparent)_62%,transparent)]"
                         : "text-txt-muted before:h-0 hover:bg-[color-mix(in_srgb,var(--panel-2)_75%,transparent)] hover:text-txt hover:before:h-[34%]",
                     )}
                   >
-                    <span className={cn("relative grid w-6 flex-none place-items-center transition-colors duration-[140ms]", on ? "text-[var(--ghue)]" : "text-txt-dim group-hover/link:text-txt-muted")}>
+                    <span className={cn("relative grid w-6 flex-none place-items-center transition-colors duration-fast ease-std", on ? "text-[var(--ghue)]" : "text-txt-dim group-hover/link:text-txt-muted")}>
                       <ToolIcon name={it.icon} src={it.iconSrc} size={24} />
                     </span>
                     <span
@@ -238,7 +237,7 @@ function SideRail({
                       {it.label}
                     </span>
                     {it.isNew && (
-                      <span className={cn("flex-none font-mono text-9 font-bold uppercase tracking-caps text-accent", labelFade)}>{tShell("new")}</span>
+                      <span className={cn(CAPTION, "flex-none text-accent", labelFade)}>{tShell("new")}</span>
                     )}
                   </Link>
                 )
@@ -253,12 +252,12 @@ function SideRail({
             onClick={onTogglePin}
             aria-pressed={pinned}
             title={pinned ? tShell("collapseTitle") : tShell("pin")}
-            className="group/pin flex h-11 w-full items-center gap-3 overflow-hidden whitespace-nowrap pl-6 pr-3 text-txt-dim transition-colors duration-[140ms] hover:text-txt"
+            className="group/pin focus-inset flex h-control-md w-full items-center gap-3 overflow-hidden whitespace-nowrap pl-6 pr-3 text-txt-dim transition-colors duration-fast ease-std hover:text-txt"
           >
             <span className="grid w-6 flex-none place-items-center">
               <Icon name={pinned ? "collapse" : "chevronRight"} size={18} />
             </span>
-            <span className={cn("min-w-0 flex-1 text-left font-mono text-11 uppercase tracking-caps", labelFade)}>
+            <span className={cn(CAPTION_11, "min-w-0 flex-1 text-left", labelFade)}>
               {pinned ? tShell("collapse") : tShell("pin")}
             </span>
           </button>
@@ -320,6 +319,7 @@ export function ToolShell({ slug, children }: ToolShellProps) {
   const view = useToolAccessView()
   const [mobileOpen, setMobileOpen] = React.useState(false)
   const [pinned, setPinned] = React.useState(false)
+  const menuTriggerRef = React.useRef<HTMLButtonElement>(null)
   /**
    * A tool is asking for the chrome to stay still (battlesim, while a battle or
    * a replay is on screen). The minimised rail then stops opening on HOVER
@@ -342,7 +342,11 @@ export function ToolShell({ slug, children }: ToolShellProps) {
   React.useEffect(() => {
     if (!mobileOpen) return
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setMobileOpen(false)
+      if (e.key === "Escape") {
+        setMobileOpen(false)
+        // The drawer is `invisible` once closed, so focus has to leave it first.
+        menuTriggerRef.current?.focus()
+      }
     }
     document.addEventListener("keydown", onKey)
     return () => document.removeEventListener("keydown", onKey)
@@ -421,7 +425,7 @@ export function ToolShell({ slug, children }: ToolShellProps) {
         />
       </aside>
 
-      {mobileOpen && <div className="fixed inset-0 z-[79] bg-[var(--scrim)] lg:hidden" aria-hidden="true" onClick={() => setMobileOpen(false)} />}
+      {mobileOpen && <div className="fixed inset-0 z-dropdown bg-[var(--scrim)] lg:hidden" aria-hidden="true" onClick={() => setMobileOpen(false)} />}
 
       {/* Below lg the phone bar right under this line sits INSIDE the box the
           page gives a tool, so the tool's viewport and its sticky offset both
@@ -431,8 +435,9 @@ export function ToolShell({ slug, children }: ToolShellProps) {
         {/* Same rung as the rail header above and as a tool's own bar: one height
             token, so the phone bar does not read as a third, taller band. `min-h`
             rather than `h` because a long breadcrumb is allowed to grow it. */}
-        <div className="sticky top-[var(--nav-h)] z-40 flex min-h-[var(--tool-bar-h,3.25rem)] items-center gap-3 border-b border-solid border-line bg-base-2 px-[1.375rem] py-[0.375rem] lg:hidden">
+        <div className="sticky top-[var(--nav-h)] z-nav flex min-h-[var(--tool-bar-h,3.25rem)] items-center gap-3 border-b border-solid border-line bg-base-2 px-[1.375rem] py-[0.375rem] lg:hidden">
           <button
+            ref={menuTriggerRef}
             type="button"
             onClick={() => setMobileOpen(true)}
             aria-label={tShell("openToolsMenu")}
@@ -452,7 +457,7 @@ export function ToolShell({ slug, children }: ToolShellProps) {
                   only repeats the game already named on the button (MH Wilds). */}
               {activeCrumb.group.toLowerCase() !== t(game.nameKey).toLowerCase() && (
                 <>
-                  <span className="min-w-0 max-w-[45%] shrink truncate font-mono text-11 font-semibold uppercase leading-none tracking-caps text-txt-dim">
+                  <span className={cn(CAPTION_11, "min-w-0 max-w-[45%] shrink truncate text-txt-dim")}>
                     {activeCrumb.group}
                   </span>
                   <span aria-hidden="true" className="flex-none text-11 leading-none text-line-2">/</span>

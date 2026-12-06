@@ -2,7 +2,8 @@
 
 import * as React from "react"
 import { useToolT, MEWGENICS_NS } from "./i18n"
-import { cn } from '@boffmedia/ui'
+import { cn, CAPTION } from '@boffmedia/ui'
+import { MEW_FOCUS } from "./mew-kit"
 import { Icon, type IconName } from "@boffmedia/ui"
 import { MEW, MEW_KIND_LABEL, MEW_TOKEN_ICON, mewClassColor, mewFactionLabel, mewHueFor, mewHuman, mewIsRawKey, mewKindIconSrc, mewMonogram, mewParseText, mewRarityAccent, mewRarityLabel, mewStatNameLabel, mewStatusColor, mewTokenLabelI18n, type MewRec } from "./mew-util"
 import { mewArtSrc, mewTokenSrc, mewUiSrc, mewCursor, mewFurnitureArt } from "./mew-art"
@@ -315,7 +316,7 @@ export function MewRef({ id, label, icon, count }: { id: string; label?: string;
     <span className="mew-ref" title={t("label.noRef")}>
       {icon && <Icon name={icon} size={12} className="flex-none text-[color:var(--mwp-ink-soft)]" />}
       <span className="min-w-0">{name}</span>
-      {count != null && <span className="pl-[3px] font-mono text-9/none font-bold text-[color:var(--mwp-ink-soft)]">{count}</span>}
+      {count != null && <span className={cn(CAPTION, "pl-[3px] font-bold text-[color:var(--mwp-ink-soft)]")}>{count}</span>}
     </span>
   )
 }
@@ -472,7 +473,7 @@ export function MewMapBand({ src, alt, onOpenLightbox }: { src: string; alt: str
           <button
             type="button"
             onClick={onOpenLightbox}
-            className="absolute top-2 right-2 grid h-8 w-8 place-items-center border-[1.5px] border-solid border-[color:var(--mwp-ink)] bg-[color:var(--mwp-paper)] hover:bg-[color:var(--mwp-paper-2)] text-[color:var(--mwp-red)] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mwp-red)] focus-visible:ring-offset-0 [border-radius:var(--wob-a)]"
+            className={cn("absolute top-2 right-2 grid size-control-sm place-items-center border-[1.5px] border-solid border-[color:var(--mwp-ink)] bg-[color:var(--mwp-paper)] hover:bg-[color:var(--mwp-paper-2)] text-[color:var(--mwp-red)] transition-colors [border-radius:var(--wob-a)]", MEW_FOCUS)}
             aria-label={t("label.viewFull")}
           >
             <Icon name="fullscreen" size={16} />

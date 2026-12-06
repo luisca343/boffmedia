@@ -1,7 +1,7 @@
 "use client"
 
 import * as React from "react"
-import { Avatar } from "@boffmedia/ui"
+import { Avatar } from "../primitives"
 import { initials, oddsOf, type Entrant } from "./draw-util"
 
 export interface SrtWinnerListProps {
@@ -12,7 +12,7 @@ export interface SrtWinnerListProps {
 
 export function SrtWinnerList({ winners, pool, weighted }: SrtWinnerListProps) {
   return (
-    <div className="relative z-[1] grid gap-[0.5rem]">
+    <div className="relative z-local-1 grid gap-[0.5rem]">
       {winners.map((w, i) => (
         <div key={w.id} className="flex items-center gap-[0.875rem] border border-line border-l-[3px] border-l-accent bg-panel-2 px-[1rem] py-[0.75rem]">
           <span className="min-w-[1.875rem] font-display text-20 font-extrabold italic tabular-nums text-accent">{i + 1}</span>

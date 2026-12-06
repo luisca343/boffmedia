@@ -2,6 +2,7 @@ import * as React from "react";
 
 import { cn } from "../cn";
 import { Badge } from "../primitives/badge";
+import { CAPTION } from "../primitives/caption";
 import { Icon } from "../primitives/icon";
 import { useRoving } from "../primitives/roving";
 import { Spinner } from "../primitives/spinner";
@@ -306,10 +307,11 @@ function BulkButton({
       disabled={disabled}
       onClick={onClick}
       className={cn(
-        "border border-solid border-line px-[0.4375rem] py-[3px]",
-        "font-mono text-10 uppercase tracking-caps transition-colors duration-[140ms]",
+        "inline-flex min-h-6 items-center border border-solid border-line px-[0.4375rem] py-[3px] focus-ring",
+        CAPTION,
+        "transition-colors duration-fast ease-std",
         disabled
-          ? "cursor-default text-txt-muted opacity-50"
+          ? "cursor-default text-txt-muted opacity-disabled"
           : "cursor-pointer text-txt-muted hover:border-accent-line hover:text-txt",
       )}
     >
@@ -375,7 +377,7 @@ function FeatureCard({
   const chips: React.ReactNode[] = [];
   if (requiredNames) {
     chips.push(
-      <Badge key="req" tone="default">
+      <Badge key="req" tone="neutral">
         {t("optionalRequires", { names: requiredNames })}
       </Badge>,
     );
@@ -415,7 +417,7 @@ function FeatureCard({
             </Badge>
           )}
           {feature.activate && (
-            <Badge tone="default" className="shrink-0">
+            <Badge tone="neutral" className="shrink-0">
               {t(
                 feature.activate.kind === "resourcepack"
                   ? "kindResourcepack"
@@ -461,7 +463,7 @@ function FeatureCard({
 
   const shell = cn(
     "flex w-full items-start gap-3.5 border border-solid bg-panel p-3.5 text-left",
-    "transition-[border-color,background,opacity] duration-[140ms]",
+    "transition-[border-color,background,opacity] duration-fast ease-std",
     on ? "border-accent bg-accent-soft" : "border-line-2",
   );
 
@@ -469,7 +471,7 @@ function FeatureCard({
     return (
       <li className={cn(shell, !on && "opacity-60")}>
         {content}
-        <Badge tone={on ? "info" : "default"} className="shrink-0 self-start">
+        <Badge tone={on ? "info" : "neutral"} className="shrink-0 self-start">
           {t(feature.default ? "optionalDefaultOn" : "optionalDefaultOff")}
         </Badge>
       </li>
@@ -543,7 +545,7 @@ function Indicator({ on, exclusive, busy }: { on: boolean; exclusive: boolean; b
       <span aria-hidden className="grid size-[1.375rem] shrink-0 place-items-center self-start">
         <span
           className={cn(
-            "grid size-[1rem] rotate-45 place-items-center border border-solid transition-[border-color,background] duration-[140ms]",
+            "grid size-[1rem] rotate-45 place-items-center border border-solid transition-[border-color,background] duration-fast ease-std",
             on ? "border-accent bg-accent" : "border-line-2 bg-panel-2",
           )}
         >
@@ -556,7 +558,7 @@ function Indicator({ on, exclusive, busy }: { on: boolean; exclusive: boolean; b
     <span
       aria-hidden
       className={cn(
-        "grid size-[1.375rem] shrink-0 place-items-center self-start border border-solid transition-[border-color,background] duration-[140ms]",
+        "grid size-[1.375rem] shrink-0 place-items-center self-start border border-solid transition-[border-color,background] duration-fast ease-std",
         on ? "border-accent bg-accent text-accent-ink" : "border-line-2 bg-panel-2 text-transparent",
       )}
     >
