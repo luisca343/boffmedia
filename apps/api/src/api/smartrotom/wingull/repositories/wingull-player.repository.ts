@@ -1,5 +1,6 @@
 import { HttpException, Injectable } from '@nestjs/common';
-import axios, { AxiosResponse } from 'axios';
+import { AxiosResponse } from 'axios';
+import { wingullHttp } from '@/api/_utils/http/wingull-http';
 import { IWingullPlayerRepository } from './interfaces/wingull-player.repository.interface';
 import { PokemonGiveRequestDto } from '../dto/pokemon-give-request.dto';
 import {
@@ -32,7 +33,7 @@ export class WingullPlayerRepository implements IWingullPlayerRepository {
       throw new Error('WINGULL_API environment variable is not configured');
     }
     try {
-      const response: AxiosResponse = await axios.post(
+      const response: AxiosResponse = await wingullHttp.post(
         `${this.WINGULL_API_BASE_URL}/stats`,
         { uuid },
         {
@@ -60,7 +61,7 @@ export class WingullPlayerRepository implements IWingullPlayerRepository {
       throw new Error('WINGULL_API environment variable is not configured');
     }
     try {
-      const response: AxiosResponse = await axios.post(
+      const response: AxiosResponse = await wingullHttp.post(
         `${this.WINGULL_API_BASE_URL}/equipo`,
         { uuid },
         {
@@ -88,7 +89,7 @@ export class WingullPlayerRepository implements IWingullPlayerRepository {
       throw new Error('WINGULL_API environment variable is not configured');
     }
     try {
-      const response: AxiosResponse = await axios.post(
+      const response: AxiosResponse = await wingullHttp.post(
         `${this.WINGULL_API_BASE_URL}/pc`,
         { uuid },
         {
@@ -116,7 +117,7 @@ export class WingullPlayerRepository implements IWingullPlayerRepository {
       throw new Error('WINGULL_API environment variable is not configured');
     }
     try {
-      const response: AxiosResponse = await axios.post(
+      const response: AxiosResponse = await wingullHttp.post(
         `${this.WINGULL_API_BASE_URL}/pc/move`,
         movePokemonDto,
         {
@@ -144,7 +145,7 @@ export class WingullPlayerRepository implements IWingullPlayerRepository {
       throw new Error('WINGULL_API environment variable is not configured');
     }
     try {
-      const response: AxiosResponse = await axios.post(
+      const response: AxiosResponse = await wingullHttp.post(
         `${this.WINGULL_API_BASE_URL}/updatedex`,
         { uuid },
         {
@@ -172,7 +173,7 @@ export class WingullPlayerRepository implements IWingullPlayerRepository {
       throw new Error('WINGULL_API environment variable is not configured');
     }
     try {
-      const response: AxiosResponse = await axios.post(
+      const response: AxiosResponse = await wingullHttp.post(
         `${this.WINGULL_API_BASE_URL}/quests`,
         { uuid },
         {
@@ -203,7 +204,7 @@ export class WingullPlayerRepository implements IWingullPlayerRepository {
       throw new Error('WINGULL_API environment variable is not configured');
     }
     try {
-      const response: AxiosResponse = await axios.post(
+      const response: AxiosResponse = await wingullHttp.post(
         `${this.WINGULL_API_BASE_URL}/message`,
         request,
         {
@@ -237,7 +238,7 @@ export class WingullPlayerRepository implements IWingullPlayerRepository {
       throw new Error('WINGULL_API environment variable is not configured');
     }
     try {
-      const response: AxiosResponse = await axios.post(
+      const response: AxiosResponse = await wingullHttp.post(
         `${this.WINGULL_API_BASE_URL}/globalchat`,
         request,
         {
@@ -271,7 +272,7 @@ export class WingullPlayerRepository implements IWingullPlayerRepository {
       throw new Error('WINGULL_API environment variable is not configured');
     }
     try {
-      const response: AxiosResponse = await axios.post(
+      const response: AxiosResponse = await wingullHttp.post(
         `${this.WINGULL_API_BASE_URL}/givepokemon`,
         request,
         {
@@ -340,7 +341,7 @@ export class WingullPlayerRepository implements IWingullPlayerRepository {
       throw new Error('WINGULL_API environment variable is not configured');
     }
     try {
-      const response: AxiosResponse = await axios.post(
+      const response: AxiosResponse = await wingullHttp.post(
         `${this.WINGULL_API_BASE_URL}/giveitems`,
         { uuid, items: splitItems },
         {
@@ -379,7 +380,7 @@ export class WingullPlayerRepository implements IWingullPlayerRepository {
       throw new Error('WINGULL_API environment variable is not configured');
     }
     try {
-      const response: AxiosResponse = await axios.post(
+      const response: AxiosResponse = await wingullHttp.post(
         `${this.WINGULL_API_BASE_URL}/takepokemon`,
         request,
         {
@@ -419,7 +420,7 @@ export class WingullPlayerRepository implements IWingullPlayerRepository {
       throw new Error('WINGULL_API environment variable is not configured');
     }
     try {
-      const response: AxiosResponse = await axios.post(
+      const response: AxiosResponse = await wingullHttp.post(
         `${this.WINGULL_API_BASE_URL}/takeitems`,
         { uuid: request.uuid, items: this.splitItemsForApi(request.items, 64) },
         {
@@ -450,7 +451,7 @@ export class WingullPlayerRepository implements IWingullPlayerRepository {
       throw new Error('WINGULL_API environment variable is not configured');
     }
     try {
-      const response: AxiosResponse = await axios.post(
+      const response: AxiosResponse = await wingullHttp.post(
         `${this.WINGULL_API_BASE_URL}/getallbattleteams`,
         { uuid },
         {
@@ -485,7 +486,7 @@ export class WingullPlayerRepository implements IWingullPlayerRepository {
       throw new Error('WINGULL_API environment variable is not configured');
     }
     try {
-      const response: AxiosResponse = await axios.post(
+      const response: AxiosResponse = await wingullHttp.post(
         `${this.WINGULL_API_BASE_URL}/updatebattleteam`,
         updateBattleTeamDto,
         {

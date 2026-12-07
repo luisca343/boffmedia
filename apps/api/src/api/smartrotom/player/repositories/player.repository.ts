@@ -1,5 +1,6 @@
 import { HttpException, Injectable } from '@nestjs/common';
-import axios, { AxiosResponse } from 'axios';
+import { AxiosResponse } from 'axios';
+import { wingullHttp } from '@/api/_utils/http/wingull-http';
 import { Logger } from 'nestjs-pino';
 import { env } from '@/config/env';
 
@@ -21,7 +22,7 @@ export class PlayerRepository {
     }
 
     try {
-      const response: AxiosResponse = await axios.post(
+      const response: AxiosResponse = await wingullHttp.post(
         `${this.WINGULL_API_BASE_URL}/stats`,
         { uuid },
         {
@@ -70,7 +71,7 @@ export class PlayerRepository {
     }
 
     try {
-      const response: AxiosResponse = await axios.post(
+      const response: AxiosResponse = await wingullHttp.post(
         `${this.WINGULL_API_BASE_URL}/equipo`,
         { uuid },
         {

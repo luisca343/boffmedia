@@ -1,5 +1,6 @@
 import { HttpException, Injectable } from '@nestjs/common';
-import axios, { AxiosResponse } from 'axios';
+import { AxiosResponse } from 'axios';
+import { wingullHttp } from '@/api/_utils/http/wingull-http';
 import { WingullBalanceDto } from '../dto/wingull-balance.dto';
 import { IWingullEconomyRepository } from './interfaces/wingull-economy.repository.interface';
 import { Logger } from 'nestjs-pino';
@@ -17,7 +18,7 @@ export class WingullEconomyRepository implements IWingullEconomyRepository {
       throw new Error('WINGULL_API environment variable is not configured');
     }
     try {
-      const response: AxiosResponse = await axios.post(
+      const response: AxiosResponse = await wingullHttp.post(
         `${this.WINGULL_API_BASE_URL}/updateBalance`,
         balanceData,
         {
@@ -45,7 +46,7 @@ export class WingullEconomyRepository implements IWingullEconomyRepository {
       throw new Error('WINGULL_API environment variable is not configured');
     }
     try {
-      const response: AxiosResponse = await axios.post(
+      const response: AxiosResponse = await wingullHttp.post(
         `${this.WINGULL_API_BASE_URL}/getCurrentBalance`,
         { uuid, amount },
         {
@@ -76,7 +77,7 @@ export class WingullEconomyRepository implements IWingullEconomyRepository {
       throw new Error('WINGULL_API environment variable is not configured');
     }
     try {
-      const response: AxiosResponse = await axios.post(
+      const response: AxiosResponse = await wingullHttp.post(
         `${this.WINGULL_API_BASE_URL}/money`,
         { uuid },
         {

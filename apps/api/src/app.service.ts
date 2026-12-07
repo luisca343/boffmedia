@@ -9,6 +9,7 @@ import type { sheets_v4 } from 'googleapis';
 import fs from 'fs/promises';
 import path from 'path';
 import axios from 'axios';
+import { wingullHttp } from '@/api/_utils/http/wingull-http';
 import { PokemonDataManagementService } from '@api/smartrotom/pokemon/services/pokemon-data-management.service';
 import { HealthRepository } from '@api/_utils/health/health.repository';
 import { Logger } from 'nestjs-pino';
@@ -122,7 +123,7 @@ export class AppService {
 
     const startTime = Date.now();
     try {
-      await axios.get(`${wingullApiUrl}/health`, {
+      await wingullHttp.get(`${wingullApiUrl}/health`, {
         timeout: 5000,
       });
       return {

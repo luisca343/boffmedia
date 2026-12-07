@@ -1,6 +1,6 @@
 import { Injectable, Logger, BadRequestException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import axios from 'axios';
+import { wingullHttp } from '@/api/_utils/http/wingull-http';
 import {
   ExternalQuestResponse,
   IQuestRepository,
@@ -24,7 +24,7 @@ export class QuestRepository implements IQuestRepository {
     try {
       this.logger.log('Fetching all quests from external API');
 
-      const response = await axios.get(`${this.baseUrl}/quests/all`, {
+      const response = await wingullHttp.get(`${this.baseUrl}/quests/all`, {
         timeout: 10000,
         headers: {
           'Content-Type': 'application/json',
@@ -66,13 +66,16 @@ export class QuestRepository implements IQuestRepository {
     try {
       this.logger.log(`Fetching user quests for UUID: ${uuid}`);
 
-      const response = await axios.get(`${this.baseUrl}/quests/user/${uuid}`, {
-        timeout: 10000,
-        headers: {
-          'Content-Type': 'application/json',
-          'User-Agent': 'FicusLabs-QuestService/1.0',
+      const response = await wingullHttp.get(
+        `${this.baseUrl}/quests/user/${uuid}`,
+        {
+          timeout: 10000,
+          headers: {
+            'Content-Type': 'application/json',
+            'User-Agent': 'FicusLabs-QuestService/1.0',
+          },
         },
-      });
+      );
 
       if (!response.data) {
         throw new Error('No user quest data received from external API');

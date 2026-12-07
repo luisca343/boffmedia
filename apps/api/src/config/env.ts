@@ -103,6 +103,12 @@ export const envSchema = z
     MC_WORLD: z.string(),
     // Wingull plugin HTTP API base URL.
     WINGULL_API: z.string(),
+    // Bearer token this API sends on every call to WINGULL_API (the teras mod's HTTP
+    // server). Must equal the mod's `TerasConfig.httpToken`; teras then rejects any
+    // call without it, reads included. Optional: when unset no header is sent, which
+    // only works while the mod's httpToken is also blank. Set this one first, then the
+    // mod's. Not the same secret as TERAS_API_TOKEN (the opposite direction).
+    WINGULL_API_TOKEN: z.string().optional(),
     // The Minecraft mod's opaque outbound token — must equal its
     // `TerasConfig.apiToken`, which the mod sends as `Authorization: Bearer`
     // only when that config value is non-empty (it defaults to ""). Authenticates

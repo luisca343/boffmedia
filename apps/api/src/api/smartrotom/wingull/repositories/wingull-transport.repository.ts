@@ -1,5 +1,6 @@
 import { HttpException, Injectable } from '@nestjs/common';
-import axios, { AxiosResponse } from 'axios';
+import { AxiosResponse } from 'axios';
+import { wingullHttp } from '@/api/_utils/http/wingull-http';
 import { TeleportRequestDto } from '../dto/teleport-request.dto';
 import { IWingullTransportRepository } from './interfaces/wingull-transport.repository.interface';
 import { TaxiStop } from '../entities/taxi-stop.entity';
@@ -23,7 +24,7 @@ export class WingullTransportRepository implements IWingullTransportRepository {
       throw new Error('WINGULL_API environment variable is not configured');
     }
     try {
-      const response: AxiosResponse = await axios.get(
+      const response: AxiosResponse = await wingullHttp.get(
         `${this.WINGULL_API_BASE_URL}/taxi/stops`,
         {
           timeout: this.DEFAULT_TIMEOUT,
@@ -49,7 +50,7 @@ export class WingullTransportRepository implements IWingullTransportRepository {
     if (!this.WINGULL_API_BASE_URL) {
       throw new Error('WINGULL_API environment variable is not configured');
     }
-    const response: AxiosResponse = await axios.post(
+    const response: AxiosResponse = await wingullHttp.post(
       `${this.WINGULL_API_BASE_URL}/position`,
       { uuid },
       {
@@ -80,7 +81,7 @@ export class WingullTransportRepository implements IWingullTransportRepository {
     }
 
     try {
-      await axios.post(
+      await wingullHttp.post(
         `${this.WINGULL_API_BASE_URL}/taxi/teleport`,
         { id: request.id, uuid: request.uuid },
         {

@@ -1,5 +1,6 @@
 import { HttpException, Injectable } from '@nestjs/common';
-import axios, { AxiosResponse } from 'axios';
+import { AxiosResponse } from 'axios';
+import { wingullHttp } from '@/api/_utils/http/wingull-http';
 import { Weather } from '../entities/weather.entity';
 import { IWingullWorldRepository } from './interfaces/wingull-world.repository.interface';
 import { Performance } from '../entities/performance.entity';
@@ -20,7 +21,7 @@ export class WingullWorldRepository implements IWingullWorldRepository {
       throw new Error('WINGULL_API environment variable is not configured');
     }
     try {
-      const response: AxiosResponse = await axios.get(
+      const response: AxiosResponse = await wingullHttp.get(
         `${this.WINGULL_API_BASE_URL}/performance`,
         {
           timeout: this.DEFAULT_TIMEOUT,
@@ -47,7 +48,7 @@ export class WingullWorldRepository implements IWingullWorldRepository {
       const url = townColors
         ? `${this.WINGULL_API_BASE_URL}/regions`
         : `${this.WINGULL_API_BASE_URL}/regions`;
-      const response: AxiosResponse = await axios.get(url, {
+      const response: AxiosResponse = await wingullHttp.get(url, {
         timeout: this.DEFAULT_TIMEOUT,
         headers: {
           'Content-Type': 'application/json',
@@ -72,7 +73,7 @@ export class WingullWorldRepository implements IWingullWorldRepository {
       throw new Error('WINGULL_API environment variable is not configured');
     }
     try {
-      const response: AxiosResponse = await axios.get(
+      const response: AxiosResponse = await wingullHttp.get(
         `${this.WINGULL_API_BASE_URL}/weather`,
         {
           timeout: this.DEFAULT_TIMEOUT,
@@ -96,7 +97,7 @@ export class WingullWorldRepository implements IWingullWorldRepository {
       throw new Error('WINGULL_API environment variable is not configured');
     }
     try {
-      const response: AxiosResponse = await axios.post(
+      const response: AxiosResponse = await wingullHttp.post(
         `${this.WINGULL_API_BASE_URL}/updateNPCs`,
         data,
         {
