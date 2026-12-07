@@ -28,6 +28,7 @@ export const ALL_NAMESPACES = [
   "smartrotom/guias.json",
   "smartrotom/liga.json",
   "smartrotom/mewtube.json",
+  "smartrotom/mewtwitch.json",
   "smartrotom/mina.json",
   "smartrotom/misiones.json",
   "smartrotom/notas.json",
@@ -49,9 +50,7 @@ export const ALL_NAMESPACES = [
   "tools/otros.json",
   "tools/pokemon.json",
   "torneos.json",
-  "twitch.json",
   "wingull.json",
-  "youtube.json",
 ] as const;
 
 export type Namespace = (typeof ALL_NAMESPACES)[number];
@@ -83,6 +82,7 @@ export const NAMESPACE_ROOTS: Record<Namespace, readonly string[]> = {
   "smartrotom/guias.json": ["guias"],
   "smartrotom/liga.json": ["liga"],
   "smartrotom/mewtube.json": ["mewtube"],
+  "smartrotom/mewtwitch.json": ["mewtwitch"],
   "smartrotom/mina.json": ["mina"],
   "smartrotom/misiones.json": ["misiones"],
   "smartrotom/notas.json": ["notas"],
@@ -104,7 +104,5 @@ export const NAMESPACE_ROOTS: Record<Namespace, readonly string[]> = {
   "tools/otros.json": ["otros"],
   "tools/pokemon.json": ["pokemon"],
   "torneos.json": ["torneos"],
-  "twitch.json": ["twitch"],
   "wingull.json": ["wingull"],
-  "youtube.json": ["youtube"],
 };

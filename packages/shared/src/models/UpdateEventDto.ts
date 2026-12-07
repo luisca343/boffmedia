@@ -50,7 +50,7 @@ export type UpdateEventDto = {
     /**
      * The pack this event grants access to. Membership in the event is what entitles a player to the pack.
      */
-    packId?: Record<string, any> | null;
+    packId?: string | null;
     id?: number;
 };
 export namespace UpdateEventDto {

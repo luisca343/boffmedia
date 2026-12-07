@@ -6,7 +6,7 @@ export type RookerPostBattleEntity = {
     replayId: number;
     side1: string;
     side2: string;
-    winner?: Record<string, any> | null;
-    createdAt?: Record<string, any> | null;
+    winner?: string | null;
+    createdAt?: string | null;
 };
 

@@ -14,7 +14,7 @@ export type GobiernoSubastaEntity = {
     currentBid: number;
     bidder?: PersonRefEntity | null;
     bids: number;
-    reason?: Record<string, any> | null;
+    reason?: string | null;
     status: string;
     endsAt: string;
     settledTxId?: number | null;

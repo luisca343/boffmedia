@@ -146,9 +146,24 @@ export class UsersService {
   /**
    * Link a verified Twitch id to a user. Called server-side from the Twitch
    * OAuth link callback, so the caller passes the session token explicitly.
+   * Superseded by linkTwitchCode (the API exchanges the code); kept for callers
+   * that already hold a verified id.
    */
   static linkTwitch(id: number, twitchId: string, token: string) {
     return apiAuthedPOST<BoffMediaUserEntity>(`/users/${id}/link/twitch`, { twitchId }, token);
+  }
+
+  /**
+   * Link Twitch from an OAuth authorization code. The API exchanges the code
+   * itself, so no Twitch token reaches the web. Called server-side from the
+   * Twitch OAuth link callback with the session token.
+   */
+  static linkTwitchCode(
+    id: number,
+    body: { code: string; redirectUri: string; wallConsent: boolean },
+    token: string,
+  ) {
+    return apiAuthedPOST<BoffMediaUserEntity>(`/users/${id}/link/twitch/code`, body, token);
   }
 
   // ==================== USER DELETION ====================

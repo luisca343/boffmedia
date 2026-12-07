@@ -15,16 +15,16 @@ export type PhaseView = {
     /**
      * Swiss: fixed round count.
      */
-    rounds: Record<string, any> | null;
+    rounds: number | null;
     bestOf: number;
     /**
      * Best-of override for the decisive match (final/grand final).
      */
-    finalsBestOf: Record<string, any> | null;
+    finalsBestOf: number | null;
     /**
      * Groups: number of groups.
      */
-    groupCount: Record<string, any> | null;
+    groupCount: number | null;
     /**
      * Single: third-place match is played.
      */
@@ -38,7 +38,7 @@ export type PhaseView = {
     /**
      * Competitors that advanced to the next phase (null on the final).
      */
-    qualifiedCount: Record<string, any> | null;
+    qualifiedCount: number | null;
     /**
      * Competitor ids currently making the cut under this phase advancement rule, server-computed from the same function `advance` uses. Empty on a phase with no rule. Clients render the cut from this instead of reimplementing the rule.
      */

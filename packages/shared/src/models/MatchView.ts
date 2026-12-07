@@ -13,11 +13,11 @@ export type MatchView = {
     /**
      * Games won by top (TnMatch g1).
      */
-    g1: Record<string, any> | null;
+    g1: number | null;
     /**
      * Games won by bot (TnMatch g2).
      */
-    g2: Record<string, any> | null;
+    g2: number | null;
     status: MatchView.status;
     winner: Competitor | null;
     /**

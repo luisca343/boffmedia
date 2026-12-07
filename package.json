@@ -21,6 +21,7 @@
     "dev:legacy": "concurrently -n \"C,S\" \"pnpm dev:web\" \"pnpm dev:api:win\"",
     "build:web": "pnpm --filter web build",
     "build:api": "pnpm --filter api build",
+    "db:schema": "pnpm --filter api db:schema",
     "generate:shared": "pnpm --filter api generate:shared && node scripts/generate-error-codes.mjs",
     "generate:error-codes": "node scripts/generate-error-codes.mjs",
     "check:error-codes": "node scripts/generate-error-codes.mjs --check",

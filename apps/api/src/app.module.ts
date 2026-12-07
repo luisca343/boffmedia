@@ -57,6 +57,7 @@ import { EventsModule } from '@api/boffmedia/events/events.module';
 import { ForumModule } from '@api/boffmedia/forum/forum.module';
 import { TournamentsModule } from '@api/boffmedia/tournaments/tournaments.module';
 import { NotificationsModule } from '@api/boffmedia/notifications/notifications.module';
+import { MediaModule } from '@api/smartrotom/media/media.module';
 import { SuggestionsModule } from '@api/boffmedia/suggestions/suggestions.module';
 import { ModerationModule } from '@api/boffmedia/moderation/moderation.module';
 import { CommunityModule } from '@api/boffmedia/community/community.module';
@@ -151,6 +152,7 @@ import { publicPath } from '@/config/paths';
     ForumModule,
     TournamentsModule,
     NotificationsModule,
+    MediaModule,
     SuggestionsModule,
     ModerationModule,
     CommunityModule,

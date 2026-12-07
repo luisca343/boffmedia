@@ -6,7 +6,7 @@ export type GobiernoExpedienteEventoEntity = {
     id: number;
     expedienteId: number;
     kind: string;
-    ref?: Record<string, any> | null;
+    ref?: string | null;
     text: string;
     at: string;
 };

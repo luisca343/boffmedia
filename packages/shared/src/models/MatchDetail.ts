@@ -16,11 +16,11 @@ export type MatchDetail = {
     /**
      * Games won by top (TnMatch g1).
      */
-    g1: Record<string, any> | null;
+    g1: number | null;
     /**
      * Games won by bot (TnMatch g2).
      */
-    g2: Record<string, any> | null;
+    g2: number | null;
     status: MatchDetail.status;
     winner: Competitor | null;
     /**
@@ -39,7 +39,7 @@ export type MatchDetail = {
     tournamentId: number;
     slug: string;
     tournamentName: string;
-    phaseName: Record<string, any> | null;
+    phaseName: string | null;
     /**
      * What the requesting viewer is to this match.
      */

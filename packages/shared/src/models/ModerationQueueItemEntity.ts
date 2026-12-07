@@ -10,7 +10,7 @@ export type ModerationQueueItemEntity = {
     reasons: Array<string>;
     firstReportedAt: string;
     lastReportedAt: string;
-    excerpt?: Record<string, any>;
+    excerpt?: string;
     /**
      * True when the item is gone from the surface it lives on.
      */
@@ -19,7 +19,7 @@ export type ModerationQueueItemEntity = {
      * False when the content no longer exists at all.
      */
     contentExists: boolean;
-    contentCreatedAt?: Record<string, any>;
+    contentCreatedAt?: string;
     author: AuthorSummaryEntity;
 };
 

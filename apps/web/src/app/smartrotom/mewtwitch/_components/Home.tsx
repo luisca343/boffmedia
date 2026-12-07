@@ -1,67 +1,88 @@
 "use client"
 
-import { useSearchParams } from "next/navigation"
 import { useTranslations } from "next-intl"
-import { ChipRail } from "@/components/smartrotom/media"
-import { useSearchStreams, useTopGames, useTopStreams } from "../_hooks/useTwitch"
-import { MEWTWITCH_BASE, toCategoryCard, toStreamCard, twitchThumb, uptimeFrom } from "../_utils/twitch"
-import { MewtwitchHero } from "./MewtwitchHero"
-import { StreamSection } from "./StreamSection"
+import { toRegionState } from "@/components/smartrotom/behavior/media/regionState"
+import { useOnline } from "@/components/smartrotom/behavior/media/useOnline"
+import { useTopStreams } from "../_hooks/useTwitch"
 import { CategoryRail } from "./CategoryRail"
+import { LiveWall, useWallView } from "./LiveWall"
+import { RegionPanel } from "./RegionPanel"
+import { useTwitchStatus } from "./shell/status"
+import { Button, RowsSkeleton, StatePanel, StreamTable } from "./ui"
 
+/**
+ * Twitch-Home: the server's live wall above (D-44; absent when nobody of the
+ * server is on air and nothing is scheduled), the directory of Twitch (a real
+ * table with a bar per row and Cargar 24 más) and the categories strip. A
+ * failure reads "Twitch no responde", never "no hay directos".
+ */
 export function Home() {
-  const t = useTranslations("twitch")
-  const params = useSearchParams()
-  const q = params.get("q") ?? ""
-  const searching = q.trim().length > 0
-
+  const t = useTranslations("mewtwitch.home")
+  const ts = useTranslations("mewtwitch.states")
+  const online = useOnline()
   const top = useTopStreams()
-  const games = useTopGames()
-  const search = useSearchStreams(q)
+  const wall = useWallView()
 
-  if (searching) {
-    const results = (search.data ?? []).map(toStreamCard)
-    return (
-      <>
-        <ChipRail />
-        <div className="mx-auto max-w-[102.5rem] px-4 pb-20 pt-5 md:px-10">
-          <StreamSection title={t("home.searchResults", { q })} streams={results} loading={search.isLoading} />
-        </div>
-      </>
-    )
-  }
+  const seen = new Set<string>()
+  const streams = (top.data?.pages ?? []).flatMap((p) => p.items).filter((s) => !seen.has(s.id) && !!seen.add(s.id))
+  const state = toRegionState(top, streams.length === 0, online)
 
-  const streams = top.data ?? []
-  const hero = streams[0]
-  const rest = streams.slice(1).map(toStreamCard)
-  const cats = (games.data ?? []).map(toCategoryCard)
+  const status =
+    state.kind !== "ready"
+      ? null
+      : wall.live.length > 0
+        ? t("statusWall", { server: wall.live.length, count: streams.length })
+        : t("status", { count: streams.length })
+  useTwitchStatus(status)
 
   return (
-    <>
-      <ChipRail />
-      {hero && (
-        <MewtwitchHero
-          data={{
-            href: `${MEWTWITCH_BASE}/stream/${hero.user_login}`,
-            thumb: twitchThumb(hero.thumbnail_url, 1280, 720),
-            title: hero.title,
-            streamer: hero.user_name,
-            game: hero.game_name,
-            viewers: hero.viewer_count,
-            uptime: uptimeFrom(hero.started_at),
-            tags: hero.tags?.slice(0, 5) ?? [],
-          }}
-        />
-      )}
-      <div className="mx-auto max-w-[102.5rem] px-4 pb-20 pt-5 md:px-10">
-        <StreamSection eyebrow={t("home.liveEyebrow")} title={t("home.popularLive")} streams={rest} loading={top.isLoading} />
-        {top.isError && (
-          <p className="py-4 text-center text-sm text-mw-fg-faint">
-            {t("home.error")}
-          </p>
+    <div className="box-border flex flex-col gap-10 px-mtw-gutter pb-16 pt-7 mtw-short:pt-5 mtw-short:gap-8">
+      <LiveWall />
+      <section id="mtw-directory" className="flex scroll-mt-4 flex-col gap-3">
+        {/* The wall owns the h1 when it is on screen; otherwise the directory is the page's heading. */}
+        {wall.visible ? (
+          <h2 className="m-0 font-mtw-display text-mtw-h2 text-mtw-ink">{t("directory")}</h2>
+        ) : (
+          <h1 className="m-0 font-mtw-display text-mtw-h2 text-mtw-ink">{t("directory")}</h1>
         )}
-        <CategoryRail eyebrow={t("home.exploreEyebrow")} title={t("home.topCategories")} categories={cats} loading={games.isLoading} />
-      </div>
-    </>
+        {state.kind === "loading" && (
+          <RowsSkeleton label={ts("loadingStreams")} caption={t("loadingCaption", { count: 24 })} />
+        )}
+        {(state.kind === "error" || state.kind === "offline") && <RegionPanel state={state} />}
+        {state.kind === "empty" && (
+          <StatePanel
+            kind="empty"
+            title={t("emptyTitle")}
+            body={t("emptyBody")}
+            actions={
+              <Button variant="outline" onClick={() => void top.refetch()}>
+                {ts("retry")}
+              </Button>
+            }
+          />
+        )}
+        {state.kind === "ready" && (
+          <>
+            <StreamTable streams={streams} rank label={t("directory")} />
+            {top.isFetchNextPageError && (
+              <p role="alert" className="m-0 self-center text-mtw-body text-mtw-live-text">
+                {t("moreError")}
+              </p>
+            )}
+            {top.hasNextPage && (
+              <Button
+                variant="outline"
+                className="self-center"
+                disabled={top.isFetchingNextPage}
+                onClick={() => void top.fetchNextPage()}
+              >
+                {top.isFetchingNextPage ? t("loadingMore") : t("loadMore", { count: 24 })}
+              </Button>
+            )}
+          </>
+        )}
+      </section>
+      <CategoryRail />
+    </div>
   )
 }

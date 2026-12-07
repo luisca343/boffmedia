@@ -46,6 +46,7 @@ import { LinkSteamDto } from './dto/link-steam.dto';
 import { LinkDiscordDto } from './dto/link-discord.dto';
 import { LinkGoogleDto } from './dto/link-google.dto';
 import { LinkTwitchDto } from './dto/link-twitch.dto';
+import { LinkTwitchCodeDto } from './dto/link-twitch-code.dto';
 import { UserLoginDto } from './dto/user-login.dto';
 import { SuccessResponse } from '@api/_utils/entities/common-response.entity';
 
@@ -601,6 +602,34 @@ export class BoffMediaUsersController {
     @Body() dto: LinkTwitchDto,
   ) {
     return this.usersFacadeService.linkTwitch(id, dto.twitchId);
+  }
+
+  @Post(':id/link/twitch/code')
+  @UseGuards(JwtAuthGuard, OwnerOrAdminGuard, FullSessionGuard)
+  @ApiBearerAuth('JWT')
+  @ApiOperation({
+    summary:
+      'Link Twitch from an OAuth code: the API exchanges the code, so no token reaches the browser',
+  })
+  @ApiParam({ name: 'id', type: 'number', description: 'User ID' })
+  @ApiResponse({
+    status: 200,
+    description: 'Twitch account linked successfully',
+    type: BoffMediaUserEntity,
+  })
+  @ApiResponse({
+    status: 400,
+    description: 'Twitch rejected the code or the redirect is not allowed',
+  })
+  @ApiResponse({
+    status: 409,
+    description: 'Twitch account already linked to another user',
+  })
+  async linkTwitchWithCode(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() dto: LinkTwitchCodeDto,
+  ) {
+    return this.usersFacadeService.linkTwitchWithCode(id, dto);
   }
 
   @Delete(':id/link/:provider')

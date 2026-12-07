@@ -23,7 +23,7 @@ export type ChatMessage = {
     /**
      * Message type
      */
-    type?: Record<string, any>;
+    type?: string;
     /**
      * Reactions on this message
      */

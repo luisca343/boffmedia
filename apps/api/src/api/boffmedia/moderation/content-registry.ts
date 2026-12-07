@@ -162,6 +162,14 @@ export const REPORTABLE_CONTENT_TYPES: readonly ReportableContentType[] =
  * `(content_type, content_id)` index and turns a point lookup into a scan of
  * the whole moderation table per row. Casting the int side keeps the
  * comparison in the index's own type.
+ *
+ * The `CHARACTER SET ascii` is load-bearing too. A plain `AS CHAR` takes the
+ * CONNECTION's collation (utf8mb4_unicode_ci on dev), the column has the
+ * table's (utf8mb4_general_ci), and MySQL refuses to compare two implicit
+ * collations: ER_CANT_AGGREGATE_2COLLATIONS, so every read that used this
+ * failed. An ascii string converts up to the column's own collation, which
+ * keeps the index and names no collation that another database might not use.
+ * Ids are digits or uuids, so ascii holds them.
  */
 export function notHidden(idColumn: AnyMySqlColumn): SQL {
   return sql`NOT ${isHidden(idColumn)}`;
@@ -175,7 +183,7 @@ export function isHidden(idColumn: AnyMySqlColumn): SQL {
   return sql`EXISTS (
     SELECT 1 FROM \`boffmedia_content_moderation\` cm
     WHERE cm.\`content_type\` = ${surfaceTypeFor(idColumn)}
-      AND cm.\`content_id\` = CAST(${idColumn} AS CHAR)
+      AND cm.\`content_id\` = CAST(${idColumn} AS CHAR CHARACTER SET ascii)
       AND cm.\`hidden_at\` IS NOT NULL
   )`;
 }

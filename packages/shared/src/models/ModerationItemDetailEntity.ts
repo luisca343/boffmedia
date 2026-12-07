@@ -12,7 +12,7 @@ export type ModerationItemDetailEntity = {
     reasons: Array<string>;
     firstReportedAt: string;
     lastReportedAt: string;
-    excerpt?: Record<string, any>;
+    excerpt?: string;
     /**
      * True when the item is gone from the surface it lives on.
      */
@@ -21,7 +21,7 @@ export type ModerationItemDetailEntity = {
      * False when the content no longer exists at all.
      */
     contentExists: boolean;
-    contentCreatedAt?: Record<string, any>;
+    contentCreatedAt?: string;
     author: AuthorSummaryEntity;
     reporters: Array<ReporterEntity>;
     authorSanctions: Array<ModerationSanctionEntity>;

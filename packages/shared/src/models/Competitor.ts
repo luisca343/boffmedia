@@ -11,23 +11,23 @@ export type Competitor = {
     id: string;
     kind: Competitor.kind;
     name: string;
-    tag: Record<string, any> | null;
+    tag: string | null;
     /**
      * ISO alpha-2 country code.
      */
-    country: Record<string, any> | null;
+    country: string | null;
     /**
      * Emoji flag derived from country.
      */
-    flag: Record<string, any> | null;
-    seed: Record<string, any> | null;
+    flag: string | null;
+    seed: number | null;
     status: Competitor.status;
     /**
      * Checked in for the current check-in window.
      */
     checkedIn: boolean;
-    hue: Record<string, any> | null;
-    avatar: Record<string, any> | null;
+    hue: number | null;
+    avatar: string | null;
     /**
      * Handle accepted by GET /profile/:handle (the entrant's username). Null for entrants without a linked account (admin-added), for teams, and wherever the payload does not resolve it. Link the name to /u/<handle> only when set.
      */
@@ -35,7 +35,7 @@ export type Competitor = {
     /**
      * Leaderboard-format score.
      */
-    score: Record<string, any> | null;
+    score: number | null;
     /**
      * Leaderboard-format: entry verified by an admin.
      */

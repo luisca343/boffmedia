@@ -4,6 +4,7 @@ Boffmedia reúne herramientas, juegos, torneos y espacios para una comunidad de 
 
 - [Mapa del ecosistema y fuentes](docs/guia/ecosistema.md)
 - [Guía para contribuir y orientar a un agente](docs/guia/README.md)
+- [Explorador del esquema de base de datos](docs/guia/arquitectura.md#explorar-el-esquema-de-base-de-datos)
 - [Piloto de instalación y actualización de packs](docs/guia/packs-escritorio.md)
 
 ## Licencia

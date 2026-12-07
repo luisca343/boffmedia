@@ -1,11 +1,11 @@
 import type { ReactNode } from "react"
-import { MediaShell } from "@/components/smartrotom/media"
-import { MediaQueryProvider } from "@/components/smartrotom/media/MediaQueryProvider"
+import { AppQueryProvider } from "@/components/smartrotom/behavior/QueryProvider"
+import { TwitchShell } from "./_components/shell/TwitchShell"
 
 export default function MewtwitchLayout({ children }: { children: ReactNode }) {
   return (
-    <MediaQueryProvider>
-      <MediaShell app="mewtwitch">{children}</MediaShell>
-    </MediaQueryProvider>
+    <AppQueryProvider>
+      <TwitchShell>{children}</TwitchShell>
+    </AppQueryProvider>
   )
 }

@@ -19,7 +19,8 @@ export interface Chapter {
 
 // ── jobs ────────────────────────────────────────────────────────────────────
 // Twelve jobs every design system is asked to do, in one order. Each Primitivas chapter
-// (except Misiones and Media, which wait for their own redesigns) renders them in five
+// (except Misiones, which waits for its own redesign, and MewTube and MewTwitch, which
+// document one Kit chapter each) renders them in five
 // canonical sections, so the same job sits in the same place in every app.
 export const JOBS = [
   { id: "variantes", label: "Variantes" },
@@ -94,7 +95,7 @@ export const CHAPTERS: Chapter[] = [
     dom: "Sistema",
     app: "sr",
     sections: [
-      { id: "sr-arquitectura", label: "Quince sistemas" },
+      { id: "sr-arquitectura", label: "Dieciséis sistemas" },
       { id: "sr-matriz", label: "Matriz" },
       { id: "sr-color", label: "Color" },
       { id: "sr-tipografia", label: "Tipografía" },
@@ -212,36 +213,35 @@ export const CHAPTERS: Chapter[] = [
     sections: primSections("pk"),
   },
 
-  // ── Media · mw-* (one system, two accents) ─────────────────────────────────
+  // ── MewTube · mtb-* and MewTwitch · mtw-* (two apps, two kits) ───────────────
   {
-    name: "Bases",
-    dom: "Media",
-    app: "mw",
+    name: "Kit",
+    dom: "MewTube",
+    app: "mtb",
     sections: [
-      { id: "mw-color", label: "Color y doble acento" },
-      { id: "mw-tipografia", label: "Tipografía" },
+      { id: "mtb-tokens", label: "Tokens" },
+      { id: "mtb-botones", label: "Botones" },
+      { id: "mtb-campos", label: "Campos" },
+      { id: "mtb-identidad", label: "Avatares y etiquetas" },
+      { id: "mtb-tarjetas", label: "Tarjetas y filas" },
+      { id: "mtb-reproductor", label: "Reproductor" },
+      { id: "mtb-estados", label: "Estados" },
+      { id: "mtb-reglas", label: "Reglas" },
     ],
   },
   {
-    name: "Primitivas",
-    dom: "Media",
-    app: "mw",
+    name: "Kit",
+    dom: "MewTwitch",
+    app: "mtw",
     sections: [
-      { id: "mw-botones", label: "Botones" },
-      { id: "mw-chips", label: "Chips y etiquetas" },
-      { id: "mw-directo", label: "Directo" },
-      { id: "mw-controles", label: "Avatar y controles" },
-      { id: "mw-estados", label: "Carga" },
-    ],
-  },
-  {
-    name: "Tarjetas",
-    dom: "Media",
-    app: "mw",
-    sections: [
-      { id: "mw-video", label: "Vídeo" },
-      { id: "mw-stream", label: "Directo y categoría" },
-      { id: "mw-chat", label: "Chat" },
+      { id: "mtw-tokens", label: "Tokens" },
+      { id: "mtw-botones", label: "Botones" },
+      { id: "mtw-campos", label: "Campos" },
+      { id: "mtw-identidad", label: "Avatares y etiquetas" },
+      { id: "mtw-tarjetas", label: "Filas, lecturas y chat" },
+      { id: "mtw-reproductor", label: "Reproductor" },
+      { id: "mtw-estados", label: "Estados" },
+      { id: "mtw-reglas", label: "Reglas" },
     ],
   },
 
@@ -493,7 +493,8 @@ export const DOMAIN_ORDER = [
   "ChatApp",
   "Notas",
   "Pokédex",
-  "Media",
+  "MewTube",
+  "MewTwitch",
   "Taxi",
   "Arcade",
   "Misiones",
@@ -530,7 +531,7 @@ export const primitivasOf = (app: AppKey) => CHAPTERS.find((c) => c.app === app 
 // ── coverage ────────────────────────────────────────────────────────────────
 // Absent = the app's Primitivas chapter has a specimen at jobAnchor(app, job).
 // string = gap: the kit has no component for the job (one short Spanish clause).
-// {c, s} = explicit target, for chapters that keep their own order (Misiones, Media).
+// {c, s} = explicit target, for chapters that keep their own order (Misiones, MewTube, MewTwitch).
 export type Coverage = string | { c: string; s: string }
 export const COVERAGE: Record<AppKey, Partial<Record<JobId, Coverage>>> = {
   sr: {
@@ -582,19 +583,33 @@ export const COVERAGE: Record<AppKey, Partial<Record<JobId, Coverage>>> = {
     progreso: { c: "Misiones/Primitivas", s: "ms-controles" },
     vacio: "el estado vacío del tablón aún no está en esta guía",
   },
-  mw: {
-    variantes: { c: "Media/Primitivas", s: "mw-botones" },
-    tamanos: { c: "Media/Primitivas", s: "mw-botones" },
-    estados: "el botón de Media aún no tiene estados: pendiente del rediseño de Media",
-    cargando: "el botón de Media aún no tiene carga: pendiente del rediseño de Media",
-    campos: "pendiente del rediseño de Media",
-    seleccion: { c: "Media/Primitivas", s: "mw-controles" },
-    etiquetas: { c: "Media/Primitivas", s: "mw-chips" },
-    paneles: "las tarjetas de Media son de dominio: están en Media · Tarjetas",
-    dialogo: "pendiente del rediseño de Media",
-    avisos: "pendiente del rediseño de Media",
-    progreso: "pendiente del rediseño de Media",
-    vacio: { c: "Media/Primitivas", s: "mw-estados" },
+  mtb: {
+    variantes: { c: "MewTube/Kit", s: "mtb-botones" },
+    tamanos: { c: "MewTube/Kit", s: "mtb-botones" },
+    estados: { c: "MewTube/Kit", s: "mtb-botones" },
+    cargando: "los botones no tienen carga: ninguna acción espera una respuesta",
+    campos: { c: "MewTube/Kit", s: "mtb-campos" },
+    seleccion: "el kit no tiene casillas ni chips: filtrar es navegar a otra vista",
+    etiquetas: { c: "MewTube/Kit", s: "mtb-identidad" },
+    paneles: { c: "MewTube/Kit", s: "mtb-tarjetas" },
+    dialogo: "ninguna pantalla abre un diálogo",
+    avisos: "un fallo es un StatePanel con su código, no un aviso suelto",
+    progreso: { c: "MewTube/Kit", s: "mtb-reproductor" },
+    vacio: { c: "MewTube/Kit", s: "mtb-estados" },
+  },
+  mtw: {
+    variantes: { c: "MewTwitch/Kit", s: "mtw-botones" },
+    tamanos: { c: "MewTwitch/Kit", s: "mtw-botones" },
+    estados: { c: "MewTwitch/Kit", s: "mtw-botones" },
+    cargando: "los botones no tienen carga: ninguna acción espera una respuesta",
+    campos: { c: "MewTwitch/Kit", s: "mtw-campos" },
+    seleccion: { c: "MewTwitch/Kit", s: "mtw-botones" },
+    etiquetas: { c: "MewTwitch/Kit", s: "mtw-identidad" },
+    paneles: { c: "MewTwitch/Kit", s: "mtw-tarjetas" },
+    dialogo: "ninguna pantalla abre un diálogo",
+    avisos: "un fallo es un StatePanel con su código, no un aviso suelto",
+    progreso: { c: "MewTwitch/Kit", s: "mtw-tarjetas" },
+    vacio: { c: "MewTwitch/Kit", s: "mtw-estados" },
   },
 }
 
@@ -622,7 +637,8 @@ export const DOMAIN_META: Record<string, { ns: string; note: string }> = {
   ChatApp: { ns: "ca-*", note: "Mensajería · claro/oscuro real" },
   Notas: { ns: "nt-*", note: "Notas enlazadas · oscuro por defecto" },
   Pokédex: { ns: "pk-*", note: "Gaming · oscuro" },
-  Media: { ns: "mw-*", note: "Un sistema, dos acentos" },
+  MewTube: { ns: "mtb-*", note: "Vídeo · rosa sobre berenjena, oscuro" },
+  MewTwitch: { ns: "mtw-*", note: "Directos · pizarra fría, morado solo para selección" },
   Taxi: { ns: "tx-*", note: "Movilidad · azul estructura, ámbar dinero" },
   Arcade: { ns: "ar-*", note: "Synthwave CRT · oscuro, cinco neones" },
   Misiones: { ns: "ms-*", note: "Taberna · pergamino y cera, oscuro" },

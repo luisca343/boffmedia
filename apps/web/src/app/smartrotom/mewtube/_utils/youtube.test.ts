@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest"
-import { formatCount, formatDuration } from "./youtube"
+import { durationSeconds, formatCount, formatDuration, videoIdFromThumb } from "./youtube"
 import { parseChapters } from "./chapters"
+import { regionOf } from "./region"
+import { nextQuotaReset } from "./quota"
 
 describe("formatCount", () => {
   it("formats millions with a comma decimal", () => {
@@ -47,5 +49,41 @@ describe("parseChapters", () => {
     expect(parseChapters("0:00 Solo una")).toEqual([])
     expect(parseChapters("sin marcas de tiempo")).toEqual([])
     expect(parseChapters(undefined)).toEqual([])
+  })
+})
+
+describe("durationSeconds", () => {
+  it("adds hours, minutes and seconds", () => {
+    expect(durationSeconds("PT1H2M30S")).toBe(3750)
+    expect(durationSeconds("PT45S")).toBe(45)
+  })
+  it("is undefined for a live or missing value", () => {
+    expect(durationSeconds("P0D")).toBeUndefined()
+    expect(durationSeconds(undefined)).toBeUndefined()
+  })
+})
+
+describe("videoIdFromThumb", () => {
+  it("reads the video id out of a thumbnail url", () => {
+    expect(videoIdFromThumb("https://i.ytimg.com/vi/abcDEF12345/hqdefault.jpg")).toBe("abcDEF12345")
+    expect(videoIdFromThumb("https://example.com/x.jpg")).toBeUndefined()
+  })
+})
+
+describe("regionOf", () => {
+  it("derives the region from the locale", () => {
+    expect(regionOf("es")).toBe("ES")
+    expect(regionOf("en")).toBe("US")
+  })
+})
+
+describe("nextQuotaReset", () => {
+  it("lands on a Los Angeles midnight, less than a day ahead", () => {
+    const now = new Date("2026-12-07T20:15:00Z")
+    const reset = nextQuotaReset(now)
+    expect(reset.getTime()).toBeGreaterThan(now.getTime())
+    expect(reset.getTime() - now.getTime()).toBeLessThanOrEqual(24 * 3600 * 1000)
+    const hour = new Intl.DateTimeFormat("en", { timeZone: "America/Los_Angeles", hour: "numeric", hourCycle: "h23" }).format(reset)
+    expect(Number(hour)).toBe(0)
   })
 })

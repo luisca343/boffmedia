@@ -1,5 +1,7 @@
-import { HistoryView } from "./_components/HistoryView"
+import { redirect } from "next/navigation"
+import { MEWTUBE_BASE } from "../_utils/youtube"
 
+/** The old Historial now lives in the Biblioteca (D-50). */
 export default function MewtubeHistoryPage() {
-  return <HistoryView />
+  redirect(`${MEWTUBE_BASE}/library?tab=history`)
 }

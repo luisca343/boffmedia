@@ -10,6 +10,6 @@ export type ReserveCajaResponse = {
     /**
      * Opaque id to pass to POST /caja/confirm after delivery. Null when nothing was owed.
      */
-    reservationId: Record<string, any> | null;
+    reservationId: string | null;
 };
 

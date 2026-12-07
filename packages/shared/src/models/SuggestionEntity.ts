@@ -4,17 +4,17 @@
 /* eslint-disable */
 export type SuggestionEntity = {
     id: number;
-    proposerUserId: Record<string, any> | null;
+    proposerUserId: number | null;
     title: string;
     gameName: string;
     type: string;
     description: string;
-    additionalInfo: Record<string, any> | null;
+    additionalInfo: string | null;
     suggestedDate: string | null;
     endDate: string | null;
-    maxParticipants: Record<string, any> | null;
+    maxParticipants: number | null;
     status: SuggestionEntity.status;
-    reviewNote: Record<string, any> | null;
+    reviewNote: string | null;
     createdAt: string;
 };
 export namespace SuggestionEntity {

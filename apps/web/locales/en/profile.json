@@ -103,7 +103,11 @@
       "googleError": "Couldn't link Google. Please try again.",
       "twitchLinked": "Twitch account linked",
       "twitchTaken": "That Twitch account is already linked to another user",
-      "twitchError": "Couldn't link Twitch. Please try again."
+      "twitchError": "Couldn't link Twitch. Please try again.",
+      "wallSwitch": "Appear in “Live from Boffmedia” when I stream",
+      "wallSwitchUnavailable": "We could not load whether you appear on the MewTwitch wall.",
+      "wallSwitchRetry": "Try again",
+      "wallSwitchFailed": "Could not change your wall visibility."
     },
     "rarity": {
       "bronze": "Bronze",
@@ -196,6 +200,14 @@
       "champion": "Champion",
       "disqualified": "Disqualified",
       "points": "pts"
+    },
+    "linkTwitch": {
+      "title": "Link Twitch",
+      "lead": "You will link your Twitch account to your Boffmedia profile. First, choose whether to appear on the server wall.",
+      "wallLabel": "Appear in “Live from Boffmedia” when I stream",
+      "wallHint": "Shows your stream title, game and viewer count on the server's MewTwitch wall. You can change this later on this page.",
+      "continue": "Continue with Twitch",
+      "cancel": "Cancel"
     }
   }
 }

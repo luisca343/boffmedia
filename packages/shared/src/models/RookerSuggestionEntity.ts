@@ -6,8 +6,8 @@ export type RookerSuggestionEntity = {
     uuid: string;
     username: string;
     handle: string;
-    displayName?: Record<string, any> | null;
-    partnerPokemonId?: Record<string, any> | null;
+    displayName?: string | null;
+    partnerPokemonId?: number | null;
     followers: number;
 };
 

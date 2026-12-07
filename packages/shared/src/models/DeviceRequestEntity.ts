@@ -4,7 +4,7 @@
 /* eslint-disable */
 export type DeviceRequestEntity = {
     userCode: string;
-    clientLabel: Record<string, any> | null;
+    clientLabel: string | null;
     status: DeviceRequestEntity.status;
     expiresAt: string;
 };

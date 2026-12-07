@@ -8,7 +8,7 @@ export type GobiernoEventoObraEntity = {
     eventoId: number;
     town: string;
     buildName: string;
-    description?: Record<string, any> | null;
+    description?: string | null;
     builders: Array<PersonRefEntity>;
     createdAt: string;
     /**

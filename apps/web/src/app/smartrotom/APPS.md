@@ -221,14 +221,14 @@ Embeds the external Wingull map at `https://mapawingull.boffmedia.es` using the 
 ### MewTube
 **Route:** `/smartrotom/mewtube`  
 **Status:** Active  
-YouTube-inspired video platform. Players and staff can upload, browse, and watch in-game videos and content. Includes channels, video history, and a dedicated video player.
+YouTube viewer that leads with the server's own content: home (featured, continue watching, server rails, weekly ranking, trending), search, channels (`/channel/[id]`), watch page (`/video/[id]`, optional `?list=`), Cortos (`/shorts`), Biblioteca (`/library`: watch later, likes, history, following; `/history` redirects there) and staff source curation (`/admin`, ROTOM_ADMIN). YouTube data comes through the server proxy `/api/youtube` (allow-listed, key server-side); account data (follows, saved videos, history, ranking, server rails) through the API module `smartrotom/media`. Server rails read `rotom_media_sources`: empty table, no rails. History is per account for players and device-only otherwise, imported once on first sign-in. Persistent mini-player while browsing. Own kit in `mewtube/_components/ui`, tokens `mtb-*` (`.mtb-app`); nothing visual is shared with MewTwitch. Every data region shows loading, empty, error (with code) or offline. Inside the game, a failing player falls back to thumbnail, title, a youtube.com link and "Copiar enlace". Server comments, alerts and Watch Party were removed on 2026-12-07; YouTube comments are read-only.
 
 ---
 
 ### MewTwitch
 **Route:** `/smartrotom/mewtwitch`  
 **Status:** Active  
-Twitch-inspired live streaming viewer. Shows active streams and lets players watch live content from the server community.
+Twitch viewer that leads with the server's creators: home (live wall of linked players, directory, categories), categories (`/categories`, `/game/[id]`), search, live room with **read-only** chat (`/stream/[channel]`), channel (`/user/[username]`) with next stream, VODs and clips, Clips feed (`/clips`, `/clip/[id]`) and account history (`/history`). Twitch data comes through `GET /api/twitch/helix?endpoint=<name>` (validated, cached in memory); follows, history and the creators wall through the API module `smartrotom/media`. Players link Twitch from /perfil and opt in to the wall; only identity and consent are stored, never a Twitch token. Persistent mini-player; in the 854x432 game window it folds to one row. Own kit in `mewtwitch/_components/ui`, tokens `mtw-*` (`.mtw-app`). Same states as MewTube plus chat (connecting, open, reconnecting) and stream (live, ended, offline). Inside the game, a failing player falls back to thumbnail, title, a twitch.tv link and "Copiar enlace". Chat sending, go-live alerts and Watch Party were removed on 2026-12-07.
 
 ---
 

@@ -5,9 +5,9 @@
 export type DesktopVersionEntity = {
     id: string;
     name: string;
-    minecraft?: Record<string, any> | null;
-    loader?: Record<string, any> | null;
-    loaderVersion?: Record<string, any> | null;
+    minecraft?: string | null;
+    loader?: string | null;
+    loaderVersion?: string | null;
     fileCount: number;
     worldCount: number;
     emulatorKind?: DesktopVersionEntity.emulatorKind | null;

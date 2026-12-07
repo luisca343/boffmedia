@@ -2,21 +2,22 @@ import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/features/authOptions";
-import { env } from "@/config/env";
 import { getPublicOrigin } from "@/lib/steam-openid";
-import { exchangeTwitchCode, fetchTwitchUserId } from "@/lib/twitch-oauth";
+import { decodeLinkContext, resolveReturnTo } from "@/lib/twitch-oauth";
 import { UsersService } from "@/services/api/boffmedia/usersService";
 
-// Twitch OAuth return target for profile linking. Validates the CSRF state,
-// exchanges the code, resolves the Twitch id via Helix, and attaches it to the
-// logged-in user via the guarded link endpoint. Always redirects back to
-// /perfil with a status query the profile toasts; clears the state cookie.
+// Twitch OAuth return target for profile linking. Validates the CSRF state and
+// forwards the authorization code (with the consent and redirect URI) to the
+// guarded API endpoint, which exchanges it: this route never receives or
+// forwards a Twitch token. Always redirects back to the route stored in the
+// state cookie (allow-listed) with a status query; clears the state cookie.
 export async function GET(req: Request) {
   const origin = getPublicOrigin(req);
   const url = new URL(req.url);
+  const ctx = decodeLinkContext((await cookies()).get("twitch_link_state")?.value);
 
   const done = (params: Record<string, string>) => {
-    const target = new URL("/perfil", origin);
+    const target = new URL(resolveReturnTo(ctx?.returnTo), origin);
     for (const [key, value] of Object.entries(params)) {
       target.searchParams.set(key, value);
     }
@@ -28,8 +29,7 @@ export async function GET(req: Request) {
   try {
     const code = url.searchParams.get("code");
     const state = url.searchParams.get("state");
-    const savedState = (await cookies()).get("twitch_link_state")?.value;
-    if (!code || !state || !savedState || state !== savedState) {
+    if (!code || !state || !ctx || state !== ctx.state) {
       return done({ linked_error: "twitch" });
     }
 
@@ -40,27 +40,24 @@ export async function GET(req: Request) {
       return done({ linked_error: "twitch" });
     }
 
-    const redirectUri = `${origin}/api/twitch/link/callback`;
-    const accessToken = await exchangeTwitchCode(
-      code,
-      redirectUri,
-      env.TWITCH_CLIENT_ID,
-      env.TWITCH_CLIENT_SECRET,
+    const res = await UsersService.linkTwitchCode(
+      Number(userId),
+      {
+        code,
+        redirectUri: `${origin}/api/twitch/link/callback`,
+        wallConsent: ctx.wallConsent,
+      },
+      token,
     );
-    if (!accessToken) return done({ linked_error: "twitch" });
-
-    const twitchId = await fetchTwitchUserId(accessToken, env.TWITCH_CLIENT_ID);
-    if (!twitchId) return done({ linked_error: "twitch" });
-
-    const res = await UsersService.linkTwitch(Number(userId), twitchId, token);
     if (res.success && res.data) {
       return done({ linked: "twitch" });
     }
     return done({
       linked_error: res.statusCode === 409 ? "twitch_taken" : "twitch",
     });
-  } catch (error) {
-    console.error("Twitch link callback error:", error);
+  } catch {
+    // Deliberately no error object: it could echo the request that carried the code.
+    console.error("Twitch link callback failed");
     return done({ linked_error: "twitch" });
   }
 }

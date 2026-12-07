@@ -17,6 +17,12 @@ flowchart LR
 
 La web y la API tienen entradas y despliegues propios. El renderer Vite va dentro del binario Tauri. El proceso de Discord comparte proyecto e imagen de API según el [script de despliegue](../../scripts/deploy/deploy.sh), con una [entrada propia](../../apps/api/src/discord-main.ts). Los paquetes del workspace se integran en sus consumidores. Los sockets de combate pertenecen al módulo de combate. La entrega de notificaciones y correo atraviesa su outbox. [Arranque web](../../apps/web/src/app) · [Arranque NestJS](../../apps/api/src/main.ts) · [Módulos](../../apps/api/src/app.module.ts) · [Registro Rust](../../apps/desktop/src-tauri/src/lib.rs).
 
+## Explorar el esquema de base de datos
+
+Ejecuta `pnpm db:schema` desde la raíz y abre `dist/schema-explorer/index.html` en el navegador. El explorador funciona sin conexión y se genera desde los archivos Drizzle del clon actual. Repite el comando para incorporar cambios del esquema. Puedes ejecutarlo con la API y MySQL apagados y sin configurar un archivo `.env`.
+
+Busca una tabla o una columna, filtra por módulo o selecciona una tabla en el mapa. El inspector muestra columnas, tipos, valores por defecto, claves, índices y relaciones entrantes y salientes. La opción **Related tables** aísla las tablas conectadas directamente. Las flechas señalan hacia la tabla referenciada. El mapa representa las claves foráneas declaradas en Drizzle. Las relaciones que solo existen en consultas o lógica de aplicación quedan fuera. [Definiciones del esquema](../../apps/api/src/_db/schema).
+
 ## Recorridos de cambio
 
 | Tarea y entrada | Patrón, artefacto y señal |

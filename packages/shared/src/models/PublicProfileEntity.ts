@@ -5,9 +5,9 @@
 export type PublicProfileEntity = {
     id: number;
     name: string;
-    avatarUrl: Record<string, any> | null;
-    coverUrl: Record<string, any> | null;
-    bio: Record<string, any> | null;
+    avatarUrl: string | null;
+    coverUrl: string | null;
+    bio: string | null;
     roles: Array<string>;
     memberSince: string | null;
 };

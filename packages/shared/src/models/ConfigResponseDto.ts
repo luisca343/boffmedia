@@ -14,12 +14,12 @@ export type ConfigResponseDto = {
      * Provenance: the library ROM this config was pinned from. Null for pre-library configs, which the editor flags for re-selection.
      */
     romId?: number | null;
-    romHint: Record<string, any>;
+    romHint: string;
     status: ConfigResponseDto.status;
     /**
      * Emulator pack attached to this config’s event (event.pack_id)
      */
-    packId?: Record<string, any> | null;
+    packId?: string | null;
     /**
      * Whether the full launcher chain resolves: event has a pack, event is active, and config is open.
      */

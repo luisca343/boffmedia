@@ -1,36 +1,26 @@
-// Neither helper here has an equivalent in `lib/format`: `formatDuration` parses
-// Twitch's "1h2m30s" strings, and `getTimeSince` renders Twitch-style English
-// ("2m ago") that keeps counting in months/years instead of falling back to a date.
-// `formatCompact` IS single-sourced — see `_utils/twitch.ts`'s `compactCount`.
-export const formatDuration = (duration: string): string => {
-  // Duration comes in format like "1h2m30s" or "2m30s" or "30s"
-  const hours = duration.match(/(\d+)h/)?.[1] || '0';
-  const minutes = duration.match(/(\d+)m/)?.[1] || '0';
-  const seconds = duration.match(/(\d+)s/)?.[1] || '0';
+// `formatDuration` parses Twitch's "1h2m30s" strings, which nothing in
+// `@boffmedia/ui/format` does. Relative time is `timeAgoLong` from there, bound
+// to the viewer's locale through `useFormat()`.
 
-  if (parseInt(hours) > 0) {
-    return `${hours}:${minutes.padStart(2, '0')}:${seconds.padStart(2, '0')}`;
+/** Hours, minutes and seconds of a Helix duration ("1h2m30s", "2m30s", "30s"). */
+export function parseDuration(duration: string | undefined): { h: number; m: number; s: number } {
+  const text = duration ?? ""
+  return {
+    h: Number(text.match(/(\d+)h/)?.[1] ?? 0),
+    m: Number(text.match(/(\d+)m/)?.[1] ?? 0),
+    s: Number(text.match(/(\d+)s/)?.[1] ?? 0),
   }
-  return `${minutes}:${seconds.padStart(2, '0')}`;
-};
+}
 
-export const getTimeSince = (dateString: string): string => {
-  const date = new Date(dateString);
-  const now = new Date();
-  const diffInMinutes = Math.floor((now.getTime() - date.getTime()) / (1000 * 60));
+/** "3:12:40" / "2:30": the clock form, for tables. */
+export function formatDuration(duration: string | undefined): string {
+  const { h, m, s } = parseDuration(duration)
+  if (h > 0) return `${h}:${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`
+  return `${m}:${String(s).padStart(2, "0")}`
+}
 
-  if (diffInMinutes < 1) return "Just now";
-  if (diffInMinutes < 60) return `${diffInMinutes}m ago`;
-
-  const diffInHours = Math.floor(diffInMinutes / 60);
-  if (diffInHours < 24) return `${diffInHours}h ago`;
-
-  const diffInDays = Math.floor(diffInHours / 24);
-  if (diffInDays < 30) return `${diffInDays}d ago`;
-
-  const diffInMonths = Math.floor(diffInDays / 30);
-  if (diffInMonths < 12) return `${diffInMonths}mo ago`;
-
-  const diffInYears = Math.floor(diffInMonths / 12);
-  return `${diffInYears}y ago`;
-};
+/** A clip's length in seconds as "0:30". */
+export function formatSeconds(total: number): string {
+  const secs = Math.max(0, Math.round(total))
+  return `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, "0")}`
+}

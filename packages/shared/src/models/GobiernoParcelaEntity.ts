@@ -14,10 +14,10 @@ export type GobiernoParcelaEntity = {
     zonaId?: number | null;
     status: string;
     taxAmount?: number | null;
-    taxDueAt?: Record<string, any> | null;
-    notes?: Record<string, any> | null;
+    taxDueAt?: string | null;
+    notes?: string | null;
     owner?: PersonRefEntity | null;
-    createdAt?: Record<string, any> | null;
-    updatedAt?: Record<string, any> | null;
+    createdAt?: string | null;
+    updatedAt?: string | null;
 };
 

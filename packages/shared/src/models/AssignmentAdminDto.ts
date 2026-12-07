@@ -13,7 +13,7 @@ export type AssignmentAdminDto = {
      * The player's Boffmedia username (from the account the assignment is keyed to). 'Anonymous' if the account was removed.
      */
     displayName: string;
-    mcUuid: Record<string, any> | null;
+    mcUuid: string | null;
     /**
      * True while the seed is still under seal (config not yet published). The admin table shows a lock; the seed field is withheld until it flips false.
      */
@@ -22,12 +22,12 @@ export type AssignmentAdminDto = {
      * Only present if config.status === published
      */
     seed: number;
-    status: string;
-    outputSha512: Record<string, any>;
-    logBlobSha512: Record<string, any>;
-    claimedAt: Record<string, any>;
-    patchedAt: Record<string, any>;
-    verifiedAt: Record<string, any>;
+    status: Record<string, any>;
+    outputSha512: string;
+    logBlobSha512: string;
+    claimedAt: string;
+    patchedAt: string;
+    verifiedAt: string;
     createdAt: string;
     updatedAt: string;
 };

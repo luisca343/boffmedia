@@ -80,6 +80,53 @@ const TERMINAL_REFRESH_CODES: string[] = [
   ApiErrorCode.AUTH_TWO_FACTOR_ENROLMENT_REQUIRED,
 ];
 
+/**
+ * One /auth/refresh per refresh token, remembered for as long as the access
+ * token it returns lives.
+ *
+ * The API rotates refresh tokens and treats a token presented again more than
+ * 30 s after it was spent as theft: it revokes the whole family and the browser
+ * is signed out of everything. The `jwt` callback also runs inside
+ * getServerSession (the perfil and admin layouts, tool pages, the account-link
+ * routes), and a server-rendered response cannot write the session cookie. So a
+ * refresh that happens there rotates the token at the API while the browser
+ * keeps the old one; the next request presents the spent token and, once 30 s
+ * have passed, the session is revoked. That is what silently signed the owner
+ * out on 2026-12-07 (AUTH_REFRESH_REUSE_DETECTED at 20:34:56, then every call
+ * 401 and the socket refused).
+ *
+ * Remembering the result per token means the old token always yields the same
+ * new pair from this process, so the browser catches up on its next cookie
+ * write instead of tripping the theft check. Concurrent callbacks share one
+ * request for the same reason. A network failure or a non-terminal error is not
+ * remembered, so the next request retries.
+ */
+const REFRESH_MEMO_MS = 60 * 60 * 1000;
+type RefreshResponse = Awaited<ReturnType<typeof boffPOST<AuthRefreshResponseEntity>>>;
+const refreshMemo = new Map<string, { at: number; pending: Promise<RefreshResponse> }>();
+
+export function refreshOnce(refreshToken: string): Promise<RefreshResponse> {
+  const now = Date.now();
+  for (const [key, entry] of refreshMemo) {
+    if (now - entry.at > REFRESH_MEMO_MS) refreshMemo.delete(key);
+  }
+  const cached = refreshMemo.get(refreshToken);
+  if (cached) return cached.pending;
+
+  const pending = boffPOST<AuthRefreshResponseEntity>('/auth/refresh', {
+    refresh_token: refreshToken,
+  });
+  refreshMemo.set(refreshToken, { at: now, pending });
+  pending.then(
+    (response) => {
+      const keep = response?.success || TERMINAL_REFRESH_CODES.includes(response?.code ?? '');
+      if (!keep) refreshMemo.delete(refreshToken);
+    },
+    () => refreshMemo.delete(refreshToken),
+  );
+  return pending;
+}
+
 export const authOptions: NextAuthOptions = {
   // `/entrar` is the ONLY login entry point. These two used to point at
   // `/auth/signin` and `/auth/error`, neither of which is a route — so every
@@ -453,9 +500,7 @@ export const authOptions: NextAuthOptions = {
       // with the previous session's one would quietly resurrect it.
       if (shouldRefresh && !token.twoFactorPending && token.id && token.refreshToken) {
         try {
-          const response = await boffPOST<AuthRefreshResponseEntity>('/auth/refresh', {
-            refresh_token: token.refreshToken,
-          });
+          const response = await refreshOnce(token.refreshToken as string);
 
           // Trust the envelope's own `success`, never a literal status: /auth/refresh
           // is a @Post with no @HttpCode, so it answers 201 and a `=== 200` check

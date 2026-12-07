@@ -7,8 +7,8 @@ export type NotificationEntity = {
     userId: number;
     type: NotificationEntity.type;
     title: string;
-    body: Record<string, any> | null;
-    link: Record<string, any> | null;
+    body: string | null;
+    link: string | null;
     readAt: string | null;
     createdAt: string;
 };

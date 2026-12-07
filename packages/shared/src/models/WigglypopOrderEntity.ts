@@ -21,7 +21,7 @@ export type WigglypopOrderEntity = {
     /**
      * The real StarBank buyer → escrow transfer. Not a bookkeeping row.
      */
-    escrowTxId?: Record<string, any> | null;
+    escrowTxId?: number | null;
     lines: Array<WigglypopOrderLineEntity>;
     createdAt: string;
     updatedAt: string;

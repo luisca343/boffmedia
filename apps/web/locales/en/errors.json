@@ -44,6 +44,19 @@
     "TOURNAMENT_REOPEN_BLOCKED_BY_COMPLETED_EVENT": "That tournament belongs to an event that is already completed, so it cannot be reopened.",
     "DATA_EXPORT_TOO_SOON": "You asked for your data recently. Please wait a little before asking again.",
     "DATA_EXPORT_NOT_READY": "We are still preparing your data. We will let you know when you can download it.",
-    "DATA_EXPORT_EXPIRED": "This copy of your data has expired and been deleted. You can request a new one."
+    "DATA_EXPORT_EXPIRED": "This copy of your data has expired and been deleted. You can request a new one.",
+    "MEDIA_SOURCE_DUPLICATE": "That source is already in the server's content.",
+    "MEDIA_SOURCE_INVALID": "The source's combination or identifier is not valid. Twitch sources must be creator channels.",
+    "MEDIA_SOURCE_NOT_FOUND": "That source no longer exists.",
+    "MEDIA_SOURCE_NOT_FOUND_UPSTREAM": "YouTube or Twitch has no channel or playlist with that identifier.",
+    "MEDIA_TWITCH_NOT_LINKED": "This account has no linked Twitch. Link Twitch first.",
+    "MEDIA_TWITCH_OAUTH_FAILED": "Twitch did not accept the authorization. Try again.",
+    "MEDIA_TWITCH_REDIRECT_INVALID": "The return address from Twitch is not one of ours.",
+    "MEDIA_TWITCH_UNAVAILABLE": "Twitch is not responding right now. The live streams could not be loaded.",
+    "MEDIA_UPSTREAM_NOT_CONFIGURED": "This section is not available: the server has no YouTube or Twitch set up.",
+    "MEDIA_YOUTUBE_UNAVAILABLE": "YouTube is not responding right now. The server's content could not be loaded.",
+    "MEDIA_ITEM_INVALID": "We did not recognise that video, stream or clip.",
+    "MEDIA_FOLLOW_LIMIT": "You have reached the maximum number of followed channels. Unfollow one to add another.",
+    "MEDIA_SAVED_LIMIT": "Your list is full. Remove a video to save another."
   }
 }

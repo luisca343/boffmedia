@@ -7,9 +7,9 @@ import { DOMAINS, DOMAIN_META } from "../showcase-data"
 import { JobMatrix } from "../showcase-matrix"
 
 // Built from the registry so the count cannot drift: one row per domain. The scope root
-// follows the `<code>-app` convention (SCOPE_VARS in showcase-shared); three systems
+// follows the `<code>-app` convention (SCOPE_VARS in showcase-shared); two systems
 // also key their root on a data attribute.
-const SCOPE_ATTR: Record<string, string> = { ca: "[data-theme]", nt: "[data-theme]", mw: "[data-app]" }
+const SCOPE_ATTR: Record<string, string> = { ca: "[data-theme]", nt: "[data-theme]" }
 const SYSTEMS = DOMAINS.map((d) => {
   const ns = DOMAIN_META[d.name]?.ns ?? d.name
   const code = ns.replace(/-\*$/, "")
@@ -55,10 +55,10 @@ export function SrBasesChapter() {
       <Section
         id="sr-arquitectura"
         kicker="Bases"
-        title="Quince sistemas"
+        title="Dieciséis sistemas"
         lead={
           <>
-            SmartRotom no es un sistema de diseño, son quince. El chrome <code>sr-*</code> es el marco —
+            SmartRotom no es un sistema de diseño, son dieciséis. El chrome <code>sr-*</code> es el marco —
             nav, migas, ajustes, carga— y ninguna de las apps lo usa: cada una tiene su propio
             vocabulario de tokens, sus fuentes y su modelo de temas. El aislamiento es por{" "}
             <strong className="text-sr-txt">prefijo de token</strong>, no por ámbito CSS.
@@ -102,8 +102,8 @@ export function SrBasesChapter() {
           col
           note={
             <>
-              Cuenta los espacios de nombres, no las apps: Mewtube y Mewtwitch comparten <code>mw-*</code>
-              (un sistema, dos acentos), así que son quince sistemas entre el chrome y las apps. La tabla recoge todos, uno por dominio.
+              Cuenta los espacios de nombres: MewTube (<code>mtb-*</code>) y MewTwitch (<code>mtw-*</code>) tienen cada uno el suyo,
+              así que son dieciséis sistemas entre el chrome y las apps. La tabla recoge todos, uno por dominio.
             </>
           }
         >
@@ -119,7 +119,7 @@ export function SrBasesChapter() {
               ],
               [
                 "«Primitiva compartida de SmartRotom» es casi un mito",
-                "La única librería genuinamente compartida es components/smartrotom/media/ui (Mewtube + Mewtwitch). El resto vive en el _components/ui de cada app.",
+                "Cada app lleva su propio kit en su _components/ui, también MewTube y MewTwitch. Lo único compartido entre ellas es comportamiento sin estilo, en components/smartrotom/behavior/media.",
               ],
             ].map(([t, d]) => (
               <div key={t} className="border-l-4 border-l-sr-accent border-y-0 border-r-0 border-solid bg-sr-panel-2 py-3 px-4">
@@ -221,7 +221,7 @@ export function SrBasesChapter() {
               [
                 "Título / 800 italic / 30–42px",
                 <span key="b" className={cn(DISPLAY, "text-sr-txt")} style={{ fontSize: 36 }}>
-                  Quince sistemas
+                  Dieciséis sistemas
                 </span>,
               ],
               [

@@ -5,11 +5,11 @@
 export type PresetResponseDto = {
     id: number;
     name: string;
-    description: Record<string, any>;
-    gameScope: Record<string, any>;
+    description: string;
+    gameScope: string;
     settingsJson: Record<string, any>;
-    rnqsBlobSha512: Record<string, any>;
-    updatedBy: Record<string, any>;
+    rnqsBlobSha512: string;
+    updatedBy: number;
     createdAt: string;
     updatedAt: string;
 };

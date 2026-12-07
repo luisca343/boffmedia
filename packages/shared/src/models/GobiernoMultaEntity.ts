@@ -13,7 +13,7 @@ export type GobiernoMultaEntity = {
     issuedBy: PersonRefEntity;
     denunciaId?: number | null;
     paidTxId?: number | null;
-    paidAt?: Record<string, any> | null;
+    paidAt?: string | null;
     createdAt: string;
     updatedAt: string;
 };

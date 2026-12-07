@@ -38,6 +38,6 @@ export type AddInventoryItemDto = {
     /**
      * Item rarity
      */
-    rarity?: string;
+    rarity?: Record<string, any>;
 };
 

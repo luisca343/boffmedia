@@ -7,7 +7,7 @@ export type AccessRowEntity = {
     username: string;
     email: string;
     source: AccessRowEntity.source;
-    sourceRef?: Record<string, any> | null;
+    sourceRef?: string | null;
     grantedAt: string;
 };
 export namespace AccessRowEntity {

@@ -21,9 +21,8 @@ import { NtBasesChapter } from "./_chapters/NtBasesChapter"
 import { NtPrimitivasChapter } from "./_chapters/NtPrimitivasChapter"
 import { PkBasesChapter } from "./_chapters/PkBasesChapter"
 import { PkPrimitivasChapter } from "./_chapters/PkPrimitivasChapter"
-import { MwBasesChapter } from "./_chapters/MwBasesChapter"
-import { MwPrimitivasChapter } from "./_chapters/MwPrimitivasChapter"
-import { MwTarjetasChapter } from "./_chapters/MwTarjetasChapter"
+import { TubeKitChapter } from "./_chapters/TubeKitChapter"
+import { TwitchKitChapter } from "./_chapters/TwitchKitChapter"
 import { TxBasesChapter } from "./_chapters/TxBasesChapter"
 import { TxPrimitivasChapter } from "./_chapters/TxPrimitivasChapter"
 import { TxViajeChapter } from "./_chapters/TxViajeChapter"
@@ -65,9 +64,8 @@ const CHAPTER_VIEWS: Record<string, React.ComponentType> = {
   "Notas/Primitivas": NtPrimitivasChapter,
   "Pokédex/Bases": PkBasesChapter,
   "Pokédex/Primitivas": PkPrimitivasChapter,
-  "Media/Bases": MwBasesChapter,
-  "Media/Primitivas": MwPrimitivasChapter,
-  "Media/Tarjetas": MwTarjetasChapter,
+  "MewTube/Kit": TubeKitChapter,
+  "MewTwitch/Kit": TwitchKitChapter,
   "Taxi/Bases": TxBasesChapter,
   "Taxi/Primitivas": TxPrimitivasChapter,
   "Taxi/Viaje": TxViajeChapter,
@@ -304,8 +302,7 @@ function Showcase() {
               once per migration otherwise. */}
           <p className="text-sr-txt-muted max-w-[68ch]">
             SmartRotom no es un sistema, son <strong className="text-sr-txt">{DOMAINS.length}</strong>: el chrome{" "}
-            <code className="font-mono text-[0.8125rem] text-sr-accent">sr-*</code> y un vocabulario de tokens por app (Mewtube
-            y Mewtwitch comparten uno). Cada espécimen se monta dentro de su propia raíz de ámbito, así que se ve
+            <code className="font-mono text-[0.8125rem] text-sr-accent">sr-*</code> y un vocabulario de tokens por app. Cada espécimen se monta dentro de su propia raíz de ámbito, así que se ve
             exactamente como en la app real.
           </p>
           <p className={cn(MONO_LABEL, "mt-3 text-sr-txt-dim normal-case tracking-[0.1em]")}>

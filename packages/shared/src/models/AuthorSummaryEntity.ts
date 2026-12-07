@@ -3,9 +3,9 @@
 /* tslint:disable */
 /* eslint-disable */
 export type AuthorSummaryEntity = {
-    userId?: Record<string, any>;
-    uuid?: Record<string, any>;
-    username?: Record<string, any>;
+    userId?: number;
+    uuid?: string;
+    username?: string;
     /**
      * Open reports against this author.
      */

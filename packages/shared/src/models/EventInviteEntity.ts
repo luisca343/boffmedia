@@ -5,9 +5,9 @@
 export type EventInviteEntity = {
     code: string;
     eventId: number;
-    createdBy?: Record<string, any> | null;
+    createdBy?: number | null;
     createdAt: string;
-    expiresAt?: Record<string, any> | null;
+    expiresAt?: string | null;
     maxUses: number;
     uses: number;
     revoked: boolean;

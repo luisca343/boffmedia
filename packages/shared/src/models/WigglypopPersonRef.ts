@@ -7,6 +7,6 @@ export type WigglypopPersonRef = {
     /**
      * null when the uuid is not a known SmartRotom user
      */
-    username?: Record<string, any> | null;
+    username?: string | null;
 };
 

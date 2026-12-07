@@ -12,10 +12,10 @@ export type GobiernoBuscadoEntity = {
     bounty: number;
     offense: string;
     reportedBy: PersonRefEntity;
-    lastSeen?: Record<string, any> | null;
-    notes?: Record<string, any> | null;
+    lastSeen?: string | null;
+    notes?: string | null;
     capturedBy?: PersonRefEntity | null;
-    capturedAt?: Record<string, any> | null;
+    capturedAt?: string | null;
     payoutTxId?: number | null;
     createdAt: string;
     updatedAt: string;

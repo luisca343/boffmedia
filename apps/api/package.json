@@ -37,6 +37,7 @@
     "seed:sql": "ts-node -r tsconfig-paths/register src/seed/generate-sql.ts",
     "check:seed-sql": "ts-node -r tsconfig-paths/register src/seed/generate-sql.ts --check",
     "generate": "drizzle-kit generate",
+    "db:schema": "ts-node --transpile-only scripts/schema-explorer/generate.ts",
     "migrate": "drizzle-kit migrate",
     "push": "drizzle-kit push",
     "generate-api": "openapi --input http://localhost:34301/api-json --output ./src/generated/api --client axios",

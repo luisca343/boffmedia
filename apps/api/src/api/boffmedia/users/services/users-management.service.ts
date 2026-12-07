@@ -20,6 +20,8 @@ import {
 } from '@/common/errors/domain-error';
 import { ApiErrorCode } from '@/common/errors/error-codes.generated';
 import { AuditService } from '@api/_repositories/audit.service';
+import { TwitchLinkService } from '@api/boffmedia/linked-accounts/twitch-link.service';
+import { LinkTwitchCodeDto } from '../dto/link-twitch-code.dto';
 import { AUDIT_SUBJECT } from '@/_db/schema/BoffMediaEvents';
 
 export interface UserCreationResult {
@@ -103,6 +105,7 @@ export class BoffMediaUsersManagementService {
     private readonly usersRepository: BoffMediaUsersRepository,
     private readonly passwordService: PasswordService,
     private readonly audit: AuditService,
+    private readonly twitchLink: TwitchLinkService,
   ) {}
 
   // ==================== USER CREATION ====================
@@ -695,6 +698,24 @@ export class BoffMediaUsersManagementService {
   }
 
   /**
+   * Link Twitch from an OAuth code (the exchange happens here, so tokens never
+   * reach the browser): exchange, apply the existing conflict rule, attach the
+   * id, then store the link row with the wall consent chosen at link time.
+   */
+  async linkTwitchWithCode(
+    id: number,
+    dto: LinkTwitchCodeDto,
+  ): Promise<BoffMediaUserSafe> {
+    const pending = await this.twitchLink.exchangeForLink(
+      dto.code,
+      dto.redirectUri,
+    );
+    const user = await this.linkTwitch(id, pending.twitchId);
+    await this.twitchLink.saveLink(id, pending, dto.wallConsent);
+    return user;
+  }
+
+  /**
    * Clear a linked provider id (google/discord/twitch/steam) on a user.
    * Only removes the link — re-linking happens through the normal flow.
    */
@@ -729,6 +750,13 @@ export class BoffMediaUsersManagementService {
     }
 
     try {
+      if (provider === 'twitch') {
+        // Row (consent + tokens) and twitch_id go in one transaction.
+        await this.twitchLink.unlink(id);
+        const updated = await this.usersRepository.findUserById(id);
+        if (!updated) throw new Error(`User with ID ${id} not found`);
+        return updated;
+      }
       return await this.usersRepository.updateUser(id, {
         [column]: null,
       } as UpdateUserDto);
@@ -751,6 +779,16 @@ export class BoffMediaUsersManagementService {
 
     try {
       const success = await this.usersRepository.deleteUser(id);
+      if (success) {
+        // The soft-delete keeps the users row, so the FK cascade never fires.
+        try {
+          await this.twitchLink.deleteForUser(id);
+        } catch (error: any) {
+          this.logger.error(
+            `Failed to delete Twitch link row for user ${id}: ${error?.message}`,
+          );
+        }
+      }
 
       return {
         success,

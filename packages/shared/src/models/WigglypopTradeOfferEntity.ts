@@ -16,7 +16,7 @@ export type WigglypopTradeOfferEntity = {
     offeredSnapshot?: WigglypopListingMonEntity | null;
     status: string;
     createdAt: string;
-    respondedAt?: Record<string, any> | null;
+    respondedAt?: string | null;
     listing?: WigglypopListingEntity;
 };
 

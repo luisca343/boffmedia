@@ -10,6 +10,6 @@ export type RookerPostCaptureEntity = {
      * Derived: paletteId !== "none".
      */
     shiny: boolean;
-    caughtAt?: Record<string, any> | null;
+    caughtAt?: string | null;
 };
 

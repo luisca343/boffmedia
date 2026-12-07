@@ -42,6 +42,6 @@ export type BattlesimTeamUploadDto = {
     /**
      * Tombstone timestamp (epoch ms) if this is a deletion, null otherwise
      */
-    deletedAt?: Record<string, any> | null;
+    deletedAt?: number | null;
 };
 

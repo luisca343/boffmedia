@@ -14,10 +14,10 @@ export type TournamentDetail = {
     competitorKind: TournamentDetail.competitorKind;
     status: TournamentDetail.status;
     metric: TournamentDetail.metric | null;
-    unit: Record<string, any> | null;
-    gameId: Record<string, any> | null;
-    gameTitle: Record<string, any> | null;
-    eventId: Record<string, any> | null;
+    unit: string | null;
+    gameId: number | null;
+    gameTitle: string | null;
+    eventId: number | null;
     /**
      * The event this tournament is composed into, when it has one. An attached tournament draws its field from the event: registering requires an active membership, and a private event makes its tournament private too.
      */
@@ -33,30 +33,30 @@ export type TournamentDetail = {
     /**
      * When the field is resolved: everyone not entered by then is dropped.
      */
-    entryDeadline: Record<string, any> | null;
+    entryDeadline: string | null;
     /**
      * Set once the field is resolved (the un-entered are dropped). Not a teamsheet lock: sheets stay editable until the tournament goes live.
      */
-    teamsheetLockedAt: Record<string, any> | null;
-    description: Record<string, any> | null;
-    rules: Record<string, any> | null;
+    teamsheetLockedAt: string | null;
+    description: string | null;
+    rules: string | null;
     /**
      * Prize breakdown (free text).
      */
-    prizes: Record<string, any> | null;
+    prizes: string | null;
     /**
      * Player check-in window open.
      */
     checkInOpen: boolean;
-    banner: Record<string, any> | null;
-    icon: Record<string, any> | null;
-    hue: Record<string, any> | null;
+    banner: string | null;
+    icon: string | null;
+    hue: number | null;
     bestOf: number;
     /**
      * Self-report auto-verify window (minutes); null → default 10.
      */
-    autoVerifyMinutes: Record<string, any> | null;
-    maxParticipants: Record<string, any> | null;
+    autoVerifyMinutes: number | null;
+    maxParticipants: number | null;
     registrationOpen: boolean;
     startDate: string | null;
     endDate: string | null;
@@ -65,7 +65,7 @@ export type TournamentDetail = {
     /**
      * The signed-in caller's own participant id (stringified), or null when anonymous / not registered. Drives the register/withdraw control.
      */
-    viewerParticipantId: Record<string, any> | null;
+    viewerParticipantId: string | null;
     /**
      * What the signed-in viewer's registration is still missing before it counts as an entry, in the order they fix it. Empty means entered (or not registered at all — check viewerParticipantId). Everyone still short of this when the field is resolved is dropped.
      */
@@ -77,7 +77,7 @@ export type TournamentDetail = {
     /**
      * The caller's currently playable (ready/live) match id — the 'Tu partida' banner.
      */
-    myMatchId: Record<string, any> | null;
+    myMatchId: number | null;
     /**
      * Top-3 podium, only populated once the tournament completes.
      */
@@ -85,7 +85,7 @@ export type TournamentDetail = {
     /**
      * Id of the phase the UI should default to (live / last played).
      */
-    activePhaseId: Record<string, any> | null;
+    activePhaseId: number | null;
     /**
      * Ordered phases. Single-phase tournaments carry exactly one entry.
      */

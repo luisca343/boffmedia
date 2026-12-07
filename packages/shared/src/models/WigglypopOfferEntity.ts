@@ -12,11 +12,11 @@ export type WigglypopOfferEntity = {
     qty: number;
     status: string;
     createdAt: string;
-    respondedAt?: Record<string, any> | null;
+    respondedAt?: string | null;
     listing?: WigglypopListingEntity;
     /**
      * Set when accepting an offer created the order
      */
-    orderId?: Record<string, any> | null;
+    orderId?: number | null;
 };
 

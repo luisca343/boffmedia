@@ -8,8 +8,8 @@ export type AssignmentClaimedDto = {
     gamePlatform: string;
     gameTitle: string;
     cleanRomSha512: string;
-    romHint: Record<string, any>;
-    configStatus: string;
+    romHint: string;
+    configStatus: Record<string, any>;
     /**
      * SHA-512 of randomized output ROM; present only if patched
      */

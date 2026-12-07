@@ -1,5 +1,3 @@
-import { env } from '@/config/env.public';
-
 export interface TwitchStream {
   id: string;
   user_id: string;
@@ -97,11 +95,13 @@ export interface TwitchClip {
   is_featured: boolean;
 }
 
-export interface TwitchSearchResult {
-  channels?: TwitchUser[];
-  streams?: TwitchStream[];
-  games?: TwitchGame[];
+/** One entry of a broadcaster's schedule (Helix `schedule`, D-45). `canceled_until` is set when it was canceled. */
+export interface TwitchScheduleSegment {
+  id: string;
+  start_time: string;
+  end_time: string | null;
+  title: string;
+  canceled_until: string | null;
+  category: { id: string; name: string } | null;
+  is_recurring: boolean;
 }
-
-// Twitch API configuration (would ideally be in environment variables)
-export const TWITCH_CLIENT_ID = env.NEXT_PUBLIC_TWITCH_CLIENT_ID;

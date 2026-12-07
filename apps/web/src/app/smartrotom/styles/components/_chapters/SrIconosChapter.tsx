@@ -104,7 +104,7 @@ export function SrIconosChapter() {
           </div>
         </Sample>
 
-        <Sample title="En media (Mewtube / Mewtwitch)" code="I.rotom · 20px · stroke 1.5" app="mw">
+        <Sample title="En MewTube" code="I.rotom · 20px · stroke 1.5" app="mtb">
           <div className="flex items-center gap-5">
             <Rotom size={20} strokeWidth={1.5} />
             <Rotom size={32} strokeWidth={1.5} />

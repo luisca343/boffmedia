@@ -10,11 +10,11 @@ import type { RookerPostViewerStateEntity } from './RookerPostViewerStateEntity'
 export type RookerPostEntity = {
     id: number;
     author: RookerPostAuthorEntity;
-    text?: Record<string, any> | null;
+    text?: string | null;
     type: RookerPostEntity.type;
-    createdAt?: Record<string, any> | null;
+    createdAt?: string | null;
     pinned: boolean;
-    parentId?: Record<string, any> | null;
+    parentId?: number | null;
     counts: RookerPostCountsEntity;
     /**
      * Always present. Defaults (reaction:null, retrino:false, bookmark:false) when no viewer uuid was passed.
@@ -22,11 +22,11 @@ export type RookerPostEntity = {
     me: RookerPostViewerStateEntity;
     capture?: RookerPostCaptureEntity | null;
     battle?: RookerPostBattleEntity | null;
-    mediaUrl?: Record<string, any> | null;
+    mediaUrl?: string | null;
     /**
      * Handle of the followee whose retrino surfaced this post in the "siguiendo" feed; null otherwise.
      */
-    retrinoBy?: Record<string, any> | null;
+    retrinoBy?: string | null;
 };
 export namespace RookerPostEntity {
     export enum type {

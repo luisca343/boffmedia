@@ -1,232 +1,302 @@
 "use client"
 
-import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useState } from "react"
+import { forwardRef, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState, type KeyboardEvent } from "react"
 import { useTranslations } from "next-intl"
-import { Icon } from "@boffmedia/ui"
-import { I } from "@/components/smartrotom/media/ui"
+import { useInGameFallback } from "@/components/smartrotom/behavior/media/useInGameFallback"
+import { IDLE_PLAYER, IDLE_PROGRESS, useTubePlayer } from "../../_components/player/TubePlayerProvider"
 import type { Chapter } from "../../_utils/chapters"
+import { formatClock } from "../../_utils/youtube"
+import { Button, CopyLinkButton, I, IconButton, ResumeNotice, cx } from "../../_components/ui"
 
 export interface NativePlayerHandle {
+  /** Seeks and keeps (or starts) playing. */
   seek(seconds: number): void
 }
 
-// Minimal slice of the YouTube IFrame Player API we drive.
-interface YTPlayer {
-  playVideo(): void
-  pauseVideo(): void
-  seekTo(seconds: number, allowSeekAhead: boolean): void
-  getCurrentTime(): number
-  getDuration(): number
-  setVolume(v: number): void
-  destroy?(): void
-}
-interface YTNamespace {
-  Player: new (el: HTMLElement, opts: unknown) => YTPlayer
-  PlayerState: { PLAYING: number }
-}
-declare global {
-  interface Window {
-    YT?: YTNamespace
-    onYouTubeIframeAPIReady?: () => void
-  }
-}
+const FALLBACK_URL_ID = "mtb-fallback-url"
+/** A player narrower than this hides the chapter title and the cinema button (D-32). */
+const COMPACT_WIDTH = 600
 
-let ytReady: Promise<void> | null = null
-function loadYT(): Promise<void> {
-  if (typeof window === "undefined") return Promise.resolve()
-  if (window.YT?.Player) return Promise.resolve()
-  if (ytReady) return ytReady
-  ytReady = new Promise<void>((resolve) => {
-    const prev = window.onYouTubeIframeAPIReady
-    window.onYouTubeIframeAPIReady = () => {
-      prev?.()
-      resolve()
-    }
-    const s = document.createElement("script")
-    s.src = "https://www.youtube.com/iframe_api"
-    s.async = true
-    document.head.appendChild(s)
+function chapterIndexAt(chapters: Chapter[], time: number): number {
+  let index = -1
+  chapters.forEach((c, i) => {
+    if (c.seconds <= time) index = i
   })
-  return ytReady
+  return index
 }
 
-function fmt(t: number): string {
-  if (!Number.isFinite(t) || t < 0) return "0:00"
-  const h = Math.floor(t / 3600)
-  const m = Math.floor((t % 3600) / 60)
-  const s = Math.floor(t % 60)
-  const pad = (x: number) => x.toString().padStart(2, "0")
-  return h > 0 ? `${h}:${pad(m)}:${pad(s)}` : `${m}:${pad(s)}`
+/** The chapter-segmented progress bar: played in accent, the rest in white at 28 %, one knob. Decorative; the range input over it is the control. */
+function Segments({ chapters, time, duration }: { chapters: Chapter[]; time: number; duration: number }) {
+  const bounds = duration > 0 ? chapters.filter((c) => c.seconds < duration) : []
+  const starts = bounds.length > 0 && bounds[0].seconds > 0 ? [0, ...bounds.map((c) => c.seconds)] : bounds.map((c) => c.seconds)
+  const edges = starts.length > 0 ? starts : [0]
+  return (
+    <div aria-hidden="true" className="flex h-5 items-center gap-1">
+      {edges.map((start, i) => {
+        const end = i + 1 < edges.length ? edges[i + 1] : duration
+        const length = Math.max(0, end - start)
+        const fraction = length > 0 ? Math.min(1, Math.max(0, (time - start) / length)) : 0
+        const here = time >= start && (time < end || i === edges.length - 1)
+        return (
+          <span key={start} style={{ flex: `${length || 1} 1 0` }} className="relative h-[5px] rounded-[3px] bg-white/[0.28]">
+            <span style={{ width: `${fraction * 100}%` }} className="absolute left-0 top-0 h-[5px] rounded-[3px] bg-mtb-accent" />
+            {here && duration > 0 && (
+              <span
+                style={{ left: `${fraction * 100}%` }}
+                className="absolute -top-[5px] -ml-[7px] h-[15px] w-[15px] rounded-full bg-mtb-ink"
+              />
+            )}
+          </span>
+        )
+      })}
+    </div>
+  )
 }
-
-const PauseGlyph = () => <Icon name="pause" size={18} />
-const VolGlyph = () => <Icon name="volume" size={18} />
-const FsGlyph = () => <Icon name="fullscreen" size={18} />
 
 /**
- * Native Mewtube player: the official YouTube IFrame Player API (our controls,
- * their player — ToS-compliant) with real play/seek, a scrubbable progress bar,
- * chapter ticks that seek, and keyboard shortcuts (k play/pause, f fullscreen).
+ * MewTube's player: the official IFrame API with our own controls. The video
+ * itself lives in the shell's persistent host (TubePlayerProvider), laid over
+ * this box while the page is open, so leaving the page can dock it instead of
+ * stopping it. A 16:9 box
+ * capped by the window height; the strip has a native range for seeking (Arrows
+ * move 5 s), play, mute and volume, time, the current chapter, speed,
+ * captions (only when the video has tracks), cinema and fullscreen (only when
+ * the browser allows it). Space and K toggle playback only when focus is on
+ * the player itself, never in a field.
  */
 export const NativePlayer = forwardRef<
   NativePlayerHandle,
-  { videoId: string; poster?: string; title?: string; chapters?: Chapter[] }
->(function NativePlayer({ videoId, poster, title, chapters = [] }, ref) {
-  const t = useTranslations("mewtube")
-  const holderRef = useRef<HTMLDivElement>(null)
-  const wrapRef = useRef<HTMLDivElement>(null)
-  const playerRef = useRef<YTPlayer | null>(null)
-  const [ready, setReady] = useState(false)
-  const [playing, setPlaying] = useState(false)
-  const [cur, setCur] = useState(0)
-  const [dur, setDur] = useState(0)
-  const [vol, setVol] = useState(72)
+  {
+    videoId: string
+    title: string
+    poster?: string
+    /** The channel name, for the mini player. */
+    channel?: string
+    chapters: Chapter[]
+    cinema: boolean
+    onCinema: () => void
+    /** Called with the playback time whenever the whole second changes (the chapter tiles follow it). */
+    onTime?: (seconds: number) => void
+    /** The video as the device Historial draws it; visitors without a player get their visit recorded from it. */
+    deviceSnapshot?: Record<string, unknown>
+  }
+>(function NativePlayer({ videoId, title, poster, channel, chapters, cinema, onCinema, onTime, deviceSnapshot }, ref) {
+  const t = useTranslations("mewtube.player")
+  const tg = useTranslations("mewtube.ingame")
+  const td = useTranslations("mewtube.dock")
+  const boxRef = useRef<HTMLDivElement>(null)
+  const tubePlayer = useTubePlayer()
+  const { attachSlot, detachSlot } = tubePlayer
+  // Until this video is the provider's item (one layout effect away) the box shows an idle player.
+  const live = tubePlayer.item?.id === videoId
+  const player = live ? tubePlayer.player : IDLE_PLAYER
+  const progress = live ? tubePlayer.progress : IDLE_PROGRESS
+  const docked = live && tubePlayer.mode === "docked"
+  const itemRef = useRef({ id: videoId, title, channel: channel ?? "", thumb: poster, deviceSnapshot })
+  itemRef.current = { id: videoId, title, channel: channel ?? "", thumb: poster, deviceSnapshot }
+  const [compact, setCompact] = useState(false)
+  const [canFullscreen, setCanFullscreen] = useState(false)
+  const fallback = useInGameFallback(player.ready, player.error)
+  const watchUrl = `https://www.youtube.com/watch?v=${videoId}`
+
+  // The box is the slot the host is laid over. Another video re-registers (the old one docks, then is replaced);
+  // leaving the page docks a playing video and closes a paused one.
+  useLayoutEffect(() => {
+    const el = boxRef.current
+    if (!el) return
+    attachSlot(itemRef.current, el)
+    return () => detachSlot(videoId, el)
+  }, [videoId, attachSlot, detachSlot])
+  // The snapshot for the dock fills in as the video's data arrives; a same-id registration only updates it.
+  useLayoutEffect(() => {
+    const el = boxRef.current
+    if (el) attachSlot(itemRef.current, el)
+  }, [title, channel, poster, deviceSnapshot, attachSlot])
+
+  useImperativeHandle(ref, () => ({ seek: (s: number) => player.seek(s, true) }), [player])
+
+  const second = Math.floor(player.time)
+  useEffect(() => {
+    onTime?.(second)
+  }, [second, onTime])
 
   useEffect(() => {
-    let cancelled = false
-    let iv: ReturnType<typeof setInterval> | undefined
-    void loadYT().then(() => {
-      if (cancelled || !holderRef.current || !window.YT) return
-      playerRef.current = new window.YT.Player(holderRef.current, {
-        videoId,
-        playerVars: { controls: 0, modestbranding: 1, rel: 0, playsinline: 1 },
-        events: {
-          onReady: (e: { target: YTPlayer }) => {
-            setReady(true)
-            setDur(e.target.getDuration())
-            e.target.setVolume(vol)
-          },
-          onStateChange: (e: { data: number }) => setPlaying(e.data === window.YT!.PlayerState.PLAYING),
-        },
-      })
-      iv = setInterval(() => {
-        const p = playerRef.current
-        if (p && typeof p.getCurrentTime === "function") {
-          setCur(p.getCurrentTime())
-          const d = p.getDuration()
-          if (d) setDur(d)
-        }
-      }, 500)
-    })
-    return () => {
-      cancelled = true
-      if (iv) clearInterval(iv)
-      playerRef.current?.destroy?.()
-      playerRef.current = null
-    }
-    // vol is an init-only default; re-running on volume change would rebuild the player
-     
-  }, [videoId])
-
-  const toggle = useCallback(() => {
-    const p = playerRef.current
-    if (!p) return
-    if (playing) p.pauseVideo()
-    else p.playVideo()
-  }, [playing])
-
-  const seekTo = useCallback((seconds: number, resume = true) => {
-    playerRef.current?.seekTo(seconds, true)
-    if (resume) playerRef.current?.playVideo()
+    setCanFullscreen(typeof document !== "undefined" && document.fullscreenEnabled === true)
   }, [])
 
-  useImperativeHandle(ref, () => ({ seek: (s: number) => seekTo(s) }), [seekTo])
+  useEffect(() => {
+    const el = boxRef.current
+    if (!el || typeof ResizeObserver === "undefined") return
+    const ro = new ResizeObserver(([entry]) => setCompact(entry.contentRect.width <= COMPACT_WIDTH))
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [])
 
-  const onBar = (e: React.MouseEvent<HTMLDivElement>) => {
-    if (!dur) return
-    const r = e.currentTarget.getBoundingClientRect()
-    seekTo(((e.clientX - r.left) / r.width) * dur, false)
+  const toggleFullscreen = () => {
+    if (document.fullscreenElement) void document.exitFullscreen()
+    else void tubePlayer.hostRef.current?.requestFullscreen?.()
   }
 
-  const onKey = (e: React.KeyboardEvent) => {
-    if (e.key === "k" || e.key === " ") {
+  const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
+    const target = e.target as HTMLElement
+    if (target.closest("button, input, select, textarea, a, [contenteditable='true']")) return
+    if (e.metaKey || e.ctrlKey || e.altKey) return
+    if (e.key === " " || e.key === "k" || e.key === "K") {
       e.preventDefault()
-      toggle()
-    } else if (e.key === "f") {
-      wrapRef.current?.requestFullscreen?.()
+      player.toggle()
+    } else if ((e.key === "f" || e.key === "F") && canFullscreen) {
+      e.preventDefault()
+      toggleFullscreen()
+    } else if (e.key === "m" || e.key === "M") {
+      e.preventDefault()
+      player.toggleMute()
     }
   }
 
-  const pct = dur ? (cur / dur) * 100 : 0
+  const chapterIndex = chapterIndexAt(chapters, player.time)
+  const current = formatClock(player.time)
+  const total = formatClock(player.duration)
+  const valueText =
+    chapterIndex >= 0
+      ? t("seekValueChapter", { current, total, n: chapterIndex + 1 })
+      : t("seekValue", { current, total })
 
   return (
-    <div
-      ref={wrapRef}
-      tabIndex={0}
-      onKeyDown={onKey}
-      className="relative aspect-video w-full overflow-hidden rounded-mw-2xl border border-mw-line bg-black outline-none focus-visible:ring-2 focus-visible:ring-mw-accent"
-    >
-      <div ref={holderRef} className="absolute inset-0 h-full w-full [&>iframe]:h-full [&>iframe]:w-full" />
-
-      {!ready && poster && (
-         
-        <img src={poster} alt={title ?? ""} className="absolute inset-0 z-[1] h-full w-full object-cover" />
+    <div className="flex flex-col items-center gap-3">
+      {progress.resume !== null && player.time <= progress.resume + 1 && (
+        <ResumeNotice seconds={progress.resume} onStartOver={progress.startOver} className="w-full" />
       )}
-
-      <div className="pointer-events-none absolute inset-x-0 bottom-0 z-[2] grid grid-cols-[auto_auto_auto_1fr_auto] items-center gap-3.5 px-4 pb-4 pt-3 text-white [background:linear-gradient(to_top,rgba(0,0,0,.75),transparent)]">
-        <div className="pointer-events-auto order-first col-span-full mb-2 h-1 cursor-pointer rounded-full bg-white/15" onClick={onBar}>
-          <div className="relative h-full">
-            <span
-              className="absolute inset-y-0 left-0 rounded-full bg-mw-accent shadow-[0_0_8px_rgb(var(--mw-accent)/.35)]"
-              style={{ width: `${pct}%` }}
-            />
-            {chapters.map((c) => (
-              <button
-                key={c.seconds}
-                type="button"
-                aria-label={t("player.seekTo", { label: c.label })}
-                onClick={(e) => {
-                  e.stopPropagation()
-                  seekTo(c.seconds)
-                }}
-                className="absolute top-1/2 h-2.5 w-0.5 -translate-y-1/2 rounded-[1px] bg-white/70 hover:bg-white"
-                style={{ left: dur ? `${(c.seconds / dur) * 100}%` : "0" }}
-              />
-            ))}
+      {fallback && (
+        <div className="box-border flex w-full flex-wrap items-center gap-x-5 gap-y-3 rounded-mtb-2xl bg-mtb-surface p-4">
+          {poster && <img src={poster} alt="" className="aspect-video w-48 max-w-full rounded-mtb-md object-cover" />}
+          <div className="flex min-w-0 flex-[1_1_280px] flex-col items-start gap-2">
+            <h2 className="m-0 font-mtb-display text-mtb-h4 text-mtb-ink">{title}</h2>
+            <p className="m-0 text-mtb-body text-mtb-ink-2">{tg("body")}</p>
+            <p id={FALLBACK_URL_ID} className="m-0 select-all break-all text-mtb-meta text-mtb-ink-3">
+              {watchUrl}
+            </p>
+            <div className="flex flex-wrap items-center gap-3">
+              <Button href={watchUrl} external variant="accent">
+                {tg("open")}
+              </Button>
+              <CopyLinkButton url={watchUrl} selectTargetId={FALLBACK_URL_ID} />
+            </div>
           </div>
         </div>
+      )}
+      <div
+        ref={boxRef}
+        role="group"
+        aria-label={t("region")}
+        tabIndex={0}
+        onKeyDown={onKeyDown}
+        className={cx(
+          "pointer-events-none relative aspect-video w-[min(100%,calc((100vh_-_220px)*16/9))] max-h-mtb-player overflow-hidden rounded-mtb-2xl mtb-short:w-[min(100%,calc((100vh_-_216px)*16/9))] mtb-short:max-h-mtb-player-short",
+          fallback && "hidden",
+        )}
+      >
+        {docked && (
+          <div className="absolute inset-0 grid place-items-center bg-black">
+            {poster && <img src={poster} alt="" className="absolute inset-0 h-full w-full object-cover opacity-30" />}
+            <span className="relative text-mtb-small text-mtb-ink-2">{td("playing")}</span>
+          </div>
+        )}
+        {!player.ready && poster && (
+          <img src={poster} alt="" className="absolute inset-0 h-full w-full object-cover" />
+        )}
+        {!player.ready && !player.error && (
+          <span role="status" className="absolute left-5 top-4 text-mtb-small text-mtb-ink-2">
+            {t("loading")}
+          </span>
+        )}
+        {player.error && (
+          <span role="alert" className="absolute left-5 top-4 text-mtb-meta text-mtb-bad">
+            {t("error")}
+          </span>
+        )}
 
-        <button
-          type="button"
-          onClick={toggle}
-          aria-label={playing ? t("player.pause") : t("player.play")}
-          className="pointer-events-auto flex h-8 w-8 items-center justify-center rounded-md hover:bg-white/10"
+        <div
+          className={cx(
+            "pointer-events-auto absolute inset-x-0 bottom-0 flex flex-col gap-0.5 bg-mtb-bg",
+            compact ? "px-2 pb-1.5" : "px-4 pb-2",
+          )}
         >
-          {playing ? <PauseGlyph /> : <I.play size={18} />}
-        </button>
-
-        <div className="pointer-events-auto flex items-center gap-2">
-          <VolGlyph />
-          <input
-            type="range"
-            min={0}
-            max={100}
-            value={vol}
-            onChange={(e) => {
-              const v = Number(e.target.value)
-              setVol(v)
-              playerRef.current?.setVolume(v)
-            }}
-            className="w-20 accent-white"
-            aria-label={t("player.volume")}
-          />
-        </div>
-
-        <div className="pointer-events-auto whitespace-nowrap font-mono text-xs text-white/85">
-          {fmt(cur)} / {fmt(dur)}
-        </div>
-
-        <div />
-
-        <div className="pointer-events-auto flex gap-0.5">
-          <button
-            type="button"
-            onClick={() => wrapRef.current?.requestFullscreen?.()}
-            aria-label={t("player.fullscreen")}
-            className="flex h-8 w-8 items-center justify-center rounded-md hover:bg-white/10"
-          >
-            <FsGlyph />
-          </button>
+          <div className="relative has-[:focus-visible]:rounded-sm has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-mtb-accent-text">
+            <Segments chapters={chapters} time={player.time} duration={player.duration} />
+            <input
+              type="range"
+              min={0}
+              max={Math.max(1, Math.floor(player.duration))}
+              step={1}
+              value={Math.min(Math.floor(player.time), Math.max(1, Math.floor(player.duration)))}
+              disabled={!player.ready}
+              aria-label={t("seek")}
+              aria-valuetext={valueText}
+              onChange={(e) => player.seek(Number(e.target.value))}
+              onKeyDown={(e) => {
+                if (e.key === "ArrowRight" || e.key === "ArrowUp") {
+                  e.preventDefault()
+                  player.seek(player.time + 5)
+                } else if (e.key === "ArrowLeft" || e.key === "ArrowDown") {
+                  e.preventDefault()
+                  player.seek(player.time - 5)
+                }
+              }}
+              className="absolute inset-0 m-0 h-full w-full cursor-pointer opacity-0 focus-visible:outline-none"
+            />
+          </div>
+          <div className={cx("flex flex-wrap items-center", compact ? "gap-0.5" : "gap-1")}>
+            <IconButton label={player.playing ? t("pause") : t("play")} narrow={compact} onClick={player.toggle}>
+              {player.playing ? <I.pause size={20} /> : <I.play size={20} />}
+            </IconButton>
+            <IconButton label={t("mute")} aria-pressed={player.muted} narrow={compact} onClick={player.toggleMute}>
+              {player.muted ? <I.mute size={20} /> : <I.volume size={20} />}
+            </IconButton>
+            <label className="flex h-10 items-center px-1 max-[767px]:hidden">
+              <span className="sr-only">{t("volume")}</span>
+              <input
+                type="range"
+                min={0}
+                max={100}
+                value={player.muted ? 0 : player.volume}
+                onChange={(e) => player.setVolume(Number(e.target.value))}
+                className={cx("m-0 h-8 cursor-pointer accent-mtb-accent", compact ? "w-14" : "w-20")}
+              />
+            </label>
+            <span className={cx("whitespace-nowrap text-mtb-meta tabular-nums text-mtb-ink", compact ? "px-0.5" : "px-2")}>
+              {current} <span className="text-mtb-ink-3">/ {total}</span>
+            </span>
+            {compact ? (
+              <span className="min-w-0 flex-1" />
+            ) : (
+              <span className="min-w-0 flex-[1_1_0] truncate px-2 text-mtb-meta text-mtb-ink-2">
+                {chapterIndex >= 0 ? t("chapterOf", { n: chapterIndex + 1, title: chapters[chapterIndex].label }) : ""}
+              </span>
+            )}
+            <IconButton label={t("speed", { rate: player.rate })} wide onClick={player.cycleRate}>
+              {player.rate}×
+            </IconButton>
+            {player.hasCaptions && (
+              <IconButton label={t("captions")} aria-pressed={player.captionsOn} narrow={compact} onClick={player.toggleCaptions}>
+                <I.captions size={20} />
+              </IconButton>
+            )}
+            {!compact && (
+              <IconButton label={t("cinema")} aria-pressed={cinema} onClick={onCinema}>
+                <I.cinema size={20} />
+              </IconButton>
+            )}
+            {!fallback && (
+              <IconButton label={t("minimize")} aria-pressed={docked} narrow={compact} onClick={() => (docked ? tubePlayer.expand() : tubePlayer.dock())}>
+                <I.mini size={20} />
+              </IconButton>
+            )}
+            {canFullscreen && (
+              <IconButton label={t("fullscreen")} narrow={compact} onClick={toggleFullscreen}>
+                <I.fullscreen size={20} />
+              </IconButton>
+            )}
+          </div>
         </div>
       </div>
     </div>

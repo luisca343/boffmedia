@@ -26,6 +26,15 @@ const MAX_RECONNECTION_ATTEMPTS = 5
 
 type SetState = (partial: Partial<SocketStore>) => void
 
+// The token the last handshake carried, and the one the gateway refused.
+// RotomNav calls connect() whenever there is a session and no socket, so after
+// a refusal it would dial again at once with the same dead token, forever (a
+// new socket and a session fetch every half second). Remembering the refused
+// token stops that until the session hands out a different one: a refresh or a
+// new sign-in. Kept in memory only, never in state.
+let handshakeToken = ""
+let refusedToken: string | null = null
+
 function wire(socket: Socket, user: SmartRotomUser, set: SetState) {
   socket.on("connect", () => {
     set({ user, socket, isConnecting: false, connectionState: "connected", reconnectAttempt: 0 })
@@ -53,6 +62,7 @@ function wire(socket: Socket, user: SmartRotomUser, set: SetState) {
   // The gateway disconnects a socket it cannot authenticate. Reconnecting into
   // the same refusal would spin forever, so this path gives up and clears.
   socket.on("auth:error", () => {
+    refusedToken = handshakeToken
     socket.disconnect()
     set({ user: null, socket: null, isConnecting: false, connectionState: "failed" })
   })
@@ -77,26 +87,44 @@ const useSocketStore = create<SocketStore>((set, get) => ({
 
     set({ isConnecting: true })
 
-    // The gateway authenticates the handshake and drops anything that cannot
-    // prove who it is, so the token has to be in place before connecting.
-    // `auth` is a callback rather than a fixed value because socket.io re-runs
-    // it on every reconnect — a token that expired mid-session would otherwise
-    // make every retry fail identically.
-    const socket = io(env.NEXT_PUBLIC_SOCKET_URL, {
-      transports: ["websocket"],
-      reconnectionAttempts: MAX_RECONNECTION_ATTEMPTS,
-      reconnectionDelay: INITIAL_RECONNECTION_DELAY,
-      reconnectionDelayMax: MAX_RECONNECTION_DELAY,
-      autoConnect: false,
-      auth: (cb) => {
-        void sessionToken()
-          .then((token) => cb({ token }))
-          .catch(() => cb({ token: "" }))
-      },
-    })
+    void sessionToken()
+      .catch(() => "")
+      .then((token) => {
+        // disconnect() ran while the token was being read: the caller is gone.
+        if (!get().isConnecting) return
+        // No token (a pending second factor, or a session whose refresh was
+        // revoked) or the very token the gateway already refused: dialing
+        // would only be refused again. Stay failed until the session changes.
+        if (!token || token === refusedToken) {
+          set({ isConnecting: false, connectionState: "failed" })
+          return
+        }
+        refusedToken = null
 
-    wire(socket, user, set)
-    socket.connect()
+        // The gateway authenticates the handshake and drops anything that
+        // cannot prove who it is, so the token has to be in place before
+        // connecting. `auth` is a callback rather than a fixed value because
+        // socket.io re-runs it on every reconnect — a token that expired
+        // mid-session would otherwise make every retry fail identically.
+        const socket = io(env.NEXT_PUBLIC_SOCKET_URL, {
+          transports: ["websocket"],
+          reconnectionAttempts: MAX_RECONNECTION_ATTEMPTS,
+          reconnectionDelay: INITIAL_RECONNECTION_DELAY,
+          reconnectionDelayMax: MAX_RECONNECTION_DELAY,
+          autoConnect: false,
+          auth: (cb) => {
+            void sessionToken()
+              .catch(() => "")
+              .then((fresh) => {
+                handshakeToken = fresh
+                cb({ token: fresh })
+              })
+          },
+        })
+
+        wire(socket, user, set)
+        socket.connect()
+      })
   },
   disconnect: () => {
     get().socket?.disconnect()

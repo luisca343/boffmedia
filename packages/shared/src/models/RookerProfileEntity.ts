@@ -8,11 +8,11 @@ export type RookerProfileEntity = {
     uuid: string;
     username: string;
     handle: string;
-    displayName?: Record<string, any> | null;
-    bio?: Record<string, any> | null;
-    link?: Record<string, any> | null;
-    partnerPokemonId?: Record<string, any> | null;
-    createdAt?: Record<string, any> | null;
+    displayName?: string | null;
+    bio?: string | null;
+    link?: string | null;
+    partnerPokemonId?: number | null;
+    createdAt?: string | null;
     counts: RookerProfileCountsEntity;
     stats: RookerTrainerStatsEntity;
     isFollowedByMe: boolean;

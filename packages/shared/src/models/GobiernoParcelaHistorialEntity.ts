@@ -10,7 +10,7 @@ export type GobiernoParcelaHistorialEntity = {
     number: number;
     previousOwner?: PersonRefEntity | null;
     newOwner?: PersonRefEntity | null;
-    reason?: Record<string, any> | null;
+    reason?: string | null;
     changedAt: string;
 };
 

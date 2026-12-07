@@ -1,305 +1,149 @@
-import {
+import { fetchSource } from "@/components/smartrotom/behavior/media/sourceFetch"
+import type {
+  TwitchClip,
+  TwitchGame,
+  TwitchScheduleSegment,
+  TwitchSearchChannel,
   TwitchStream,
   TwitchUser,
-  TwitchSearchChannel,
-  TwitchGame,
   TwitchVideo,
-  TwitchClip,
-  TWITCH_CLIENT_ID
-} from "../types";
+} from "../types"
 
-interface TwitchAPIResponse<T> {
-  data: T[];
-  pagination?: {
-    cursor?: string;
-  };
+/**
+ * Every Twitch call goes through the B1 Helix route (D-06): no token, no
+ * client id and no direct call to Twitch from the browser. Errors propagate as
+ * `MediaSourceError`: nothing here catches a failure into an empty list, so
+ * the screens can tell "Twitch did not answer" from "nobody is live".
+ */
+
+interface HelixList<T> {
+  data?: T[]
+  pagination?: { cursor?: string }
+  total?: number
 }
 
-interface TwitchAuthResponse {
-  access_token: string;
-  expires_in: number;
-  token_type: string;
-  // The client id the token was minted with (server-side). Helix requires the
-  // Client-Id header to match this exactly; NEXT_PUBLIC_TWITCH_CLIENT_ID is only
-  // a fallback in case the route doesn't supply it.
-  client_id?: string;
+export interface Page<T> {
+  items: T[]
+  /** Pass it back as `after` for the next page; absent on the last one. */
+  cursor?: string
 }
 
-class TwitchAPIService {
-  private accessToken: string | null = null;
-  private tokenExpiry: number = 0;
-  // Client id that actually minted the current token — kept in lockstep so the
-  // Client-Id header can never drift from the bearer token (that mismatch 401s).
-  private clientId: string = TWITCH_CLIENT_ID;
-  private baseURL = 'https://api.twitch.tv/helix';
+type Params = Record<string, string | number | string[] | undefined>
 
-  private async getAccessToken(): Promise<string> {
-    // Check if we have a valid token
-    if (this.accessToken && Date.now() < this.tokenExpiry) {
-      return this.accessToken;
-    }
-
-    try {
-      // Token exchange happens server-side (client_secret never reaches the browser).
-      const response = await fetch('/api/twitch/token', { method: 'POST' });
-
-      if (!response.ok) {
-        throw new Error(`Failed to get access token: ${response.statusText}`);
-      }
-
-      const data: TwitchAuthResponse = await response.json();
-      this.accessToken = data.access_token;
-      // Header must match the id this token was minted with, not a separate
-      // NEXT_PUBLIC_* var that can be unset or point at a different app.
-      this.clientId = data.client_id || TWITCH_CLIENT_ID;
-      // Set expiry with some buffer (5 minutes before actual expiry)
-      this.tokenExpiry = Date.now() + (data.expires_in - 300) * 1000;
-
-      return this.accessToken;
-    } catch (error) {
-      console.error('Error getting Twitch access token:', error);
-      throw new Error('Failed to authenticate with Twitch API');
-    }
+function helixUrl(endpoint: string, params: Params): string {
+  const sp = new URLSearchParams({ endpoint })
+  for (const [key, value] of Object.entries(params)) {
+    if (value === undefined) continue
+    sp.set(key, Array.isArray(value) ? value.join(",") : String(value))
   }
-
-  private async makeRequest<T>(endpoint: string, params: Record<string, any> = {}): Promise<TwitchAPIResponse<T>> {
-    const token = await this.getAccessToken();
-    
-    const url = new URL(`${this.baseURL}${endpoint}`);
-    Object.entries(params).forEach(([key, value]) => {
-      if (value !== undefined && value !== null) {
-        url.searchParams.append(key, value.toString());
-      }
-    });
-
-    const response = await fetch(url.toString(), {
-      headers: {
-        'Authorization': `Bearer ${token}`,
-        'Client-Id': this.clientId,
-      },
-    });
-
-    if (!response.ok) {
-      throw new Error(`Twitch API error: ${response.statusText}`);
-    }
-
-    return response.json();
-  }
-
-  // Get top live streams
-  async getTopStreams(count: number = 20, gameId?: string): Promise<TwitchStream[]> {
-    const params: Record<string, any> = { first: count };
-    if (gameId) params.game_id = gameId;
-
-    const response = await this.makeRequest<TwitchStream>('/streams', params);
-    return response.data;
-  }
-
-  // Search for live streams
-  async searchStreams(query: string, count: number = 20): Promise<TwitchStream[]> {
-    try {
-      // First, try to find games matching the query
-      const games = await this.searchGames(query, 5);
-      let allStreams: TwitchStream[] = [];
-
-      // Get streams for each matching game
-      for (const game of games) {
-        const gameStreams = await this.getTopStreams(10, game.id);
-        allStreams = [...allStreams, ...gameStreams];
-      }
-
-      // Also search for channels directly
-      const channels = await this.searchChannels(query, 10);
-      for (const channel of channels) {
-        try {
-          const channelStreams = await this.makeRequest<TwitchStream>('/streams', {
-            user_login: channel.broadcaster_login,
-            first: 1
-          });
-          allStreams = [...allStreams, ...channelStreams.data];
-        } catch (error) {
-          // Channel might not be live, continue
-        }
-      }
-
-      // Remove duplicates and limit results
-      const uniqueStreams = allStreams
-        .filter((stream, index, self) => 
-          index === self.findIndex(s => s.id === stream.id)
-        )
-        .slice(0, count);
-
-      return uniqueStreams;
-    } catch (error) {
-      console.error('Error searching streams:', error);
-      return [];
-    }
-  }
-
-  // Search for channels/users
-  async searchChannels(query: string, count: number = 20): Promise<TwitchSearchChannel[]> {
-    const response = await this.makeRequest<TwitchSearchChannel>('/search/channels', {
-      query,
-      first: count
-    });
-    return response.data;
-  }
-
-  // Search for games
-  async searchGames(query: string, count: number = 20): Promise<TwitchGame[]> {
-    const response = await this.makeRequest<TwitchGame>('/search/categories', {
-      query,
-      first: count
-    });
-    return response.data;
-  }
-
-  // Get top games
-  async getTopGames(count: number = 20): Promise<TwitchGame[]> {
-    const response = await this.makeRequest<TwitchGame>('/games/top', { first: count });
-    return response.data;
-  }
-
-  // Get user by username
-  async getUserByUsername(username: string): Promise<TwitchUser | null> {
-    try {
-      const response = await this.makeRequest<TwitchUser>('/users', { login: username });
-      return response.data[0] || null;
-    } catch (error) {
-      console.error('Error getting user:', error);
-      return null;
-    }
-  }
-
-  // Get user by ID
-  async getUserById(userId: string): Promise<TwitchUser | null> {
-    try {
-      const response = await this.makeRequest<TwitchUser>('/users', { id: userId });
-      return response.data[0] || null;
-    } catch (error) {
-      console.error('Error getting user:', error);
-      return null;
-    }
-  }
-
-  // Get stream by username
-  async getStreamByUsername(username: string): Promise<TwitchStream | null> {
-    try {
-      const response = await this.makeRequest<TwitchStream>('/streams', { user_login: username });
-      return response.data[0] || null;
-    } catch (error) {
-      console.error('Error getting stream:', error);
-      return null;
-    }
-  }
-
-  // Get game by ID
-  async getGameById(gameId: string): Promise<TwitchGame | null> {
-    try {
-      const response = await this.makeRequest<TwitchGame>('/games', { id: gameId });
-      return response.data[0] || null;
-    } catch (error) {
-      console.error('Error getting game:', error);
-      return null;
-    }
-  }
-
-  // Get videos for a user
-  async getUserVideos(userId: string, count: number = 20): Promise<TwitchVideo[]> {
-    try {
-      const response = await this.makeRequest<TwitchVideo>('/videos', {
-        user_id: userId,
-        first: count,
-        type: 'archive'
-      });
-      return response.data;
-    } catch (error) {
-      console.error('Error getting user videos:', error);
-      return [];
-    }
-  }
-
-  // Get clips for a broadcaster
-  async getUserClips(broadcasterId: string, count: number = 20): Promise<TwitchClip[]> {
-    try {
-      const response = await this.makeRequest<TwitchClip>('/clips', {
-        broadcaster_id: broadcasterId,
-        first: count,
-        started_at: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString(), // Last 7 days
-        ended_at: new Date().toISOString()
-      });
-      return response.data;
-    } catch (error) {
-      console.error('Error getting user clips:', error);
-      return [];
-    }
-  }
-
-  // Get clips for a game
-  async getGameClips(gameId: string, count: number = 20): Promise<TwitchClip[]> {
-    try {
-      const response = await this.makeRequest<TwitchClip>('/clips', {
-        game_id: gameId,
-        first: count,
-        started_at: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString(), // Last 7 days
-        ended_at: new Date().toISOString()
-      });
-      return response.data;
-    } catch (error) {
-      console.error('Error getting game clips:', error);
-      return [];
-    }
-  }
-
-  // Get clip by ID
-  async getClipById(clipId: string): Promise<TwitchClip | null> {
-    try {
-      const response = await this.makeRequest<TwitchClip>('/clips', { id: clipId });
-      return response.data[0] || null;
-    } catch (error) {
-      console.error('Error getting clip:', error);
-      return null;
-    }
-  }
-
-  // Get video by ID
-  async getVideoById(videoId: string): Promise<TwitchVideo | null> {
-    try {
-      const response = await this.makeRequest<TwitchVideo>('/videos', { id: videoId });
-      return response.data[0] || null;
-    } catch (error) {
-      console.error('Error getting video:', error);
-      return null;
-    }
-  }
-
-  // Get streams for a specific game
-  async getStreamsForGame(gameId: string, count: number = 20): Promise<TwitchStream[]> {
-    try {
-      const response = await this.makeRequest<TwitchStream>('/streams', {
-        game_id: gameId,
-        first: count
-      });
-      return response.data;
-    } catch (error) {
-      console.error('Error getting streams for game:', error);
-      return [];
-    }
-  }
-
-  // Get follower count for a user (Note: This requires user access token in real scenarios)
-  async getFollowerCount(userId: string): Promise<number> {
-    try {
-      // Note: The followers endpoint requires user authentication
-      // For now, we'll return undefined to indicate it's not available
-      // In a real app, you'd need user OAuth for this
-      return 0;
-    } catch (error) {
-      console.error('Error getting follower count:', error);
-      return 0;
-    }
-  }
+  return `/api/twitch/helix?${sp.toString()}`
 }
 
-// Export a singleton instance
-export const twitchAPI = new TwitchAPIService();
+async function list<T>(endpoint: string, params: Params): Promise<Page<T>> {
+  const body = await fetchSource<HelixList<T>>(helixUrl(endpoint, params))
+  return { items: body.data ?? [], cursor: body.pagination?.cursor }
+}
+
+async function one<T>(endpoint: string, params: Params): Promise<T | null> {
+  const body = await fetchSource<HelixList<T>>(helixUrl(endpoint, params))
+  return body.data?.[0] ?? null
+}
+
+/** Helix takes 100 ids a call: more are sent as parallel calls and merged, duplicates dropped. */
+async function batched<T>(ids: string[], call: (chunk: string[]) => Promise<Page<T>>): Promise<T[]> {
+  const unique = Array.from(new Set(ids))
+  const calls: Array<Promise<Page<T>>> = []
+  for (let i = 0; i < unique.length; i += 100) calls.push(call(unique.slice(i, i + 100)))
+  return (await Promise.all(calls)).flatMap((page) => page.items)
+}
+
+export interface SearchResult {
+  channels: TwitchSearchChannel[]
+  categories: TwitchGame[]
+  /** Streams of the live channels that matched, one call. */
+  streams: TwitchStream[]
+}
+
+export const twitchAPI = {
+  /** Most-watched live streams, 24 per page. */
+  topStreams: (first: number, after?: string) => list<TwitchStream>("streams", { first, after }),
+
+  streamsForGame: (gameId: string, first: number, after?: string) =>
+    list<TwitchStream>("streams", { game_id: gameId, first, after }),
+
+  /** `null` when the channel is not live: that is an answer, not a failure. */
+  streamByLogin: (login: string) => one<TwitchStream>("streams", { user_login: login.toLowerCase() }),
+
+  streamsByUserIds: (ids: string[]) =>
+    ids.length === 0 ? Promise.resolve<Page<TwitchStream>>({ items: [] }) : list<TwitchStream>("streams", { user_id: ids, first: 100 }),
+
+  /** Live state of any number of channels: Helix takes 100 ids a call, so more are sent as parallel calls. */
+  streamsByUserIdsAll: async (ids: string[]): Promise<TwitchStream[]> =>
+    batched(ids, (c) => list<TwitchStream>("streams", { user_id: c, first: 100 })),
+
+  topGames: (first: number, after?: string) => list<TwitchGame>("games/top", { first, after }),
+
+  gameById: (id: string) => one<TwitchGame>("games", { id }),
+
+  userByLogin: (login: string) => one<TwitchUser>("users", { login: login.toLowerCase() }),
+
+  usersByIds: async (ids: string[]): Promise<TwitchUser[]> => batched(ids, (c) => list<TwitchUser>("users", { id: c })),
+
+  usersByLogins: async (logins: string[]): Promise<TwitchUser[]> =>
+    batched(logins.map((l) => l.toLowerCase()), (c) => list<TwitchUser>("users", { login: c })),
+
+  /** Language and category of a channel, live or not. */
+  channelById: (id: string) =>
+    one<{ broadcaster_id: string; broadcaster_language: string; game_name: string; title: string }>("channels", {
+      broadcaster_id: id,
+    }),
+
+  /** The follower total, or undefined when Twitch does not hand it to an app token. */
+  followerTotal: async (id: string): Promise<number | undefined> => {
+    const body = await fetchSource<{ total?: number }>(helixUrl("channels/followers", { broadcaster_id: id }))
+    return typeof body.total === "number" ? body.total : undefined
+  },
+
+  /**
+   * A channel's upcoming segments, soonest first (D-45). The route answers a
+   * channel with no schedule with an empty list, so `[]` means "nothing planned".
+   */
+  schedule: async (broadcasterId: string): Promise<TwitchScheduleSegment[]> => {
+    const body = await fetchSource<{ data?: { segments?: TwitchScheduleSegment[] } }>(
+      helixUrl("schedule", { broadcaster_id: broadcasterId, first: 10 }),
+    )
+    return body.data?.segments ?? []
+  },
+
+  /** Past broadcasts (archive), newest first. */
+  userVideos: (userId: string, first: number) => list<TwitchVideo>("videos", { user_id: userId, type: "archive", first }),
+
+  /** Past broadcasts by id, 100 a call (the account history rows). */
+  videosByIds: async (ids: string[]): Promise<TwitchVideo[]> => batched(ids, (c) => list<TwitchVideo>("videos", { id: c })),
+
+  /** Clips by id, 100 a call. */
+  clipsByIds: async (ids: string[]): Promise<TwitchClip[]> => batched(ids, (c) => list<TwitchClip>("clips", { id: c })),
+
+  /** One broadcaster's clips since `startedAt`, most viewed first (Helix order). One call. */
+  clipsByBroadcaster: (broadcasterId: string, startedAt: string, first: number) =>
+    list<TwitchClip>("clips", { broadcaster_id: broadcasterId, started_at: startedAt, first }),
+
+  /** One category's clips since `startedAt`, most viewed first (Helix order). One call. */
+  clipsByGame: (gameId: string, startedAt: string, first: number) =>
+    list<TwitchClip>("clips", { game_id: gameId, started_at: startedAt, first }),
+
+  videoById: (id: string) => one<TwitchVideo>("videos", { id }),
+
+  clipById: (id: string) => one<TwitchClip>("clips", { id }),
+
+  /** search/channels + search/categories + streams?user_id: three calls at most. */
+  search: async (query: string): Promise<SearchResult> => {
+    const [channels, categories] = await Promise.all([
+      list<TwitchSearchChannel>("search/channels", { query, first: 20 }),
+      list<TwitchGame>("search/categories", { query, first: 20 }),
+    ])
+    const liveIds = channels.items.filter((c) => c.is_live).map((c) => c.id)
+    const streams = await twitchAPI.streamsByUserIds(liveIds)
+    return { channels: channels.items, categories: categories.items, streams: streams.items }
+  },
+}

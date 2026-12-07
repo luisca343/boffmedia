@@ -54,6 +54,19 @@ export const ApiErrorCode = {
   HYTALE_WORKER_BUSY: 'HYTALE_WORKER_BUSY',
   MATCH_AMENDMENT_CONFLICT: 'MATCH_AMENDMENT_CONFLICT',
   MATCH_SETTLED_CONCURRENTLY: 'MATCH_SETTLED_CONCURRENTLY',
+  MEDIA_FOLLOW_LIMIT: 'MEDIA_FOLLOW_LIMIT',
+  MEDIA_ITEM_INVALID: 'MEDIA_ITEM_INVALID',
+  MEDIA_SAVED_LIMIT: 'MEDIA_SAVED_LIMIT',
+  MEDIA_SOURCE_DUPLICATE: 'MEDIA_SOURCE_DUPLICATE',
+  MEDIA_SOURCE_INVALID: 'MEDIA_SOURCE_INVALID',
+  MEDIA_SOURCE_NOT_FOUND: 'MEDIA_SOURCE_NOT_FOUND',
+  MEDIA_SOURCE_NOT_FOUND_UPSTREAM: 'MEDIA_SOURCE_NOT_FOUND_UPSTREAM',
+  MEDIA_TWITCH_NOT_LINKED: 'MEDIA_TWITCH_NOT_LINKED',
+  MEDIA_TWITCH_OAUTH_FAILED: 'MEDIA_TWITCH_OAUTH_FAILED',
+  MEDIA_TWITCH_REDIRECT_INVALID: 'MEDIA_TWITCH_REDIRECT_INVALID',
+  MEDIA_TWITCH_UNAVAILABLE: 'MEDIA_TWITCH_UNAVAILABLE',
+  MEDIA_UPSTREAM_NOT_CONFIGURED: 'MEDIA_UPSTREAM_NOT_CONFIGURED',
+  MEDIA_YOUTUBE_UNAVAILABLE: 'MEDIA_YOUTUBE_UNAVAILABLE',
   MODERATION_AUTHOR_UNKNOWN: 'MODERATION_AUTHOR_UNKNOWN',
   MODERATION_CONTENT_BANNED: 'MODERATION_CONTENT_BANNED',
   MODERATION_CONTENT_NOT_FOUND: 'MODERATION_CONTENT_NOT_FOUND',
@@ -164,6 +177,28 @@ export const API_ERROR_FALLBACK_ES: Record<ApiErrorCode, string> = {
     'La partida fue corregida por otro administrador. Vuelve a cargarla antes de corregirla de nuevo.',
   MATCH_SETTLED_CONCURRENTLY:
     'La partida se resolvió mientras enviabas el resultado. Vuelve a cargarla antes de corregirla.',
+  MEDIA_FOLLOW_LIMIT: 'Ya sigues el máximo de canales (500).',
+  MEDIA_ITEM_INVALID:
+    'El identificador del vídeo o canal no tiene el formato correcto para su servicio.',
+  MEDIA_SAVED_LIMIT: 'Esa lista está llena (1000 vídeos).',
+  MEDIA_SOURCE_DUPLICATE: 'Esa fuente ya está en el contenido del servidor.',
+  MEDIA_SOURCE_INVALID:
+    'La combinación o el identificador de la fuente no es válido (las fuentes de Twitch deben ser canales de tipo creador).',
+  MEDIA_SOURCE_NOT_FOUND: 'La fuente ya no existe.',
+  MEDIA_SOURCE_NOT_FOUND_UPSTREAM:
+    'YouTube o Twitch no tienen ningún canal ni lista con ese identificador.',
+  MEDIA_TWITCH_NOT_LINKED:
+    'Esta cuenta no tiene Twitch vinculado. Vincula Twitch primero.',
+  MEDIA_TWITCH_OAUTH_FAILED:
+    'Twitch no ha aceptado la autorización. Inténtalo de nuevo.',
+  MEDIA_TWITCH_REDIRECT_INVALID:
+    'La dirección de retorno de Twitch no es una de las nuestras.',
+  MEDIA_TWITCH_UNAVAILABLE:
+    'Twitch no responde ahora mismo. No se han podido cargar los directos.',
+  MEDIA_UPSTREAM_NOT_CONFIGURED:
+    'Esta sección no está disponible: el servidor no tiene configurado YouTube o Twitch.',
+  MEDIA_YOUTUBE_UNAVAILABLE:
+    'YouTube no responde ahora mismo. No se ha podido cargar el contenido del servidor.',
   MODERATION_AUTHOR_UNKNOWN:
     'No hemos podido identificar a quien publicó este contenido.',
   MODERATION_CONTENT_BANNED:

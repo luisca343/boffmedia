@@ -113,7 +113,7 @@ describe('TwitchController — integration (ValidationPipe + GlobalExceptionFilt
       );
 
       expect(res.status).toBeLessThan(300);
-      expect(res.body).toMatchObject({ status: 'active' });
+      expect(res.body).toMatchObject({ status: 'disabled' });
       expect(res.body.targets).toEqual([{ type: 'discord', configured: true }]);
     });
   });

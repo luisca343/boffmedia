@@ -7,7 +7,7 @@ export type GobiernoZonaEntity = {
     town: string;
     name: string;
     kind: string;
-    description?: Record<string, any> | null;
+    description?: string | null;
     createdAt: string;
     updatedAt: string;
 };

@@ -10,7 +10,7 @@ export type GobiernoOficialEntity = {
      */
     userId: number;
     username: string;
-    profilePicture?: Record<string, any> | null;
+    profilePicture?: string | null;
     roles: Array<string>;
     /**
      * Highest GOB_* rank held — null if the officer only holds the base GOBIERNO role

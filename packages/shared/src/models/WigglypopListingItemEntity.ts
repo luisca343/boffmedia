@@ -6,7 +6,7 @@ export type WigglypopListingItemEntity = {
     id: number;
     itemId: string;
     itemName: string;
-    category?: Record<string, any> | null;
+    category?: string | null;
     qty: number;
     unitPrice: number;
 };

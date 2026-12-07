@@ -6,8 +6,8 @@ export type ModerationSanctionEntity = {
     id: number;
     kind: string;
     reason: string;
-    expiresAt?: Record<string, any>;
-    revokedAt?: Record<string, any>;
+    expiresAt?: string;
+    revokedAt?: string;
     createdAt: string;
 };
 

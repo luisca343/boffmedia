@@ -43,6 +43,7 @@ docs/**
 !docs/guia/herramientas/*.md
 !docs/guia/smartrotom/
 !docs/guia/smartrotom/*.md
+!docs/build-small-guidelines.md
 !docs/guia/fixtures/
 !docs/guia/fixtures/packs.mjs
 

@@ -4,6 +4,6 @@
 /* eslint-disable */
 export type PersonRefEntity = {
     uuid: string;
-    username?: Record<string, any> | null;
+    username?: string | null;
 };
 

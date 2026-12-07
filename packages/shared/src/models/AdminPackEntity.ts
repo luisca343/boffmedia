@@ -11,9 +11,9 @@ export type AdminPackEntity = {
      * Resuelto: NULL en BD → minecraft
      */
     gameType: AdminPackEntity.gameType;
-    summary?: Record<string, any> | null;
-    iconUrl?: Record<string, any> | null;
-    description?: Record<string, any> | null;
+    summary?: string | null;
+    iconUrl?: string | null;
+    description?: string | null;
     gallery?: Array<Record<string, any>> | null;
     accessKind: string;
     server?: PackServerEntity | null;
@@ -21,7 +21,7 @@ export type AdminPackEntity = {
     hasPassword: boolean;
     aclCount: number;
     versionCount: number;
-    latestVersionId?: Record<string, any> | null;
+    latestVersionId?: string | null;
     createdAt: string;
     updatedAt: string;
 };

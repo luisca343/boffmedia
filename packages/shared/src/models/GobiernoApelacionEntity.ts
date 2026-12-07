@@ -11,8 +11,8 @@ export type GobiernoApelacionEntity = {
     status: string;
     grounds: string;
     reviewer?: PersonRefEntity | null;
-    decision?: Record<string, any> | null;
-    resolvedAt?: Record<string, any> | null;
+    decision?: string | null;
+    resolvedAt?: string | null;
     refundTxId?: number | null;
     createdAt: string;
     updatedAt: string;

@@ -4,6 +4,7 @@ import { BoffMediaUsersManagementService } from './users-management.service';
 import { BoffMediaUsersRepository } from '@api/boffmedia/users/repositories/users.repository';
 import { PasswordService } from '@api/auth/password.service';
 import { AuditService } from '@api/_repositories/audit.service';
+import { TwitchLinkService } from '@api/boffmedia/linked-accounts/twitch-link.service';
 
 const mockRepo = {
   checkMultipleFieldsExist: jest.fn(),
@@ -24,6 +25,14 @@ const mockRepo = {
   getUserRoles: jest.fn(),
   getUserCount: jest.fn(),
   bumpSessionVersion: jest.fn(),
+  findUserByTwitchId: jest.fn(),
+};
+
+const mockTwitchLink = {
+  exchangeForLink: jest.fn(),
+  saveLink: jest.fn(),
+  unlink: jest.fn(),
+  deleteForUser: jest.fn(),
 };
 
 const mockPasswordService = {
@@ -67,6 +76,7 @@ describe('BoffMediaUsersManagementService', () => {
         { provide: BoffMediaUsersRepository, useValue: mockRepo },
         { provide: PasswordService, useValue: mockPasswordService },
         { provide: AuditService, useValue: mockAudit },
+        { provide: TwitchLinkService, useValue: mockTwitchLink },
       ],
     }).compile();
 
@@ -403,6 +413,91 @@ describe('BoffMediaUsersManagementService', () => {
       ).rejects.toThrow('Current password is incorrect');
 
       expect(mockRepo.bumpSessionVersion).not.toHaveBeenCalled();
+    });
+  });
+});
+
+describe('BoffMediaUsersManagementService Twitch linking', () => {
+  let service: BoffMediaUsersManagementService;
+  const pending = { twitchId: '42', login: 'ash' };
+  const dto = {
+    code: 'c',
+    redirectUri: 'https://boffmedia.es/api/twitch/link/callback',
+    wallConsent: true,
+  };
+
+  beforeEach(async () => {
+    jest.clearAllMocks();
+    const module = await Test.createTestingModule({
+      providers: [
+        BoffMediaUsersManagementService,
+        { provide: Logger, useValue: mockLogger },
+        { provide: BoffMediaUsersRepository, useValue: mockRepo },
+        { provide: PasswordService, useValue: mockPasswordService },
+        { provide: AuditService, useValue: { record: jest.fn() } },
+        { provide: TwitchLinkService, useValue: mockTwitchLink },
+      ],
+    }).compile();
+    service = module.get(BoffMediaUsersManagementService);
+  });
+
+  it('linkTwitchWithCode exchanges, links, then saves the row with the consent', async () => {
+    mockTwitchLink.exchangeForLink.mockResolvedValue(pending);
+    mockRepo.findUserByTwitchId.mockResolvedValue(null);
+    mockRepo.updateUser.mockResolvedValue(mockUser);
+    const out = await service.linkTwitchWithCode(1, dto);
+    expect(mockTwitchLink.exchangeForLink).toHaveBeenCalledWith(
+      dto.code,
+      dto.redirectUri,
+    );
+    expect(mockRepo.updateUser).toHaveBeenCalledWith(1, { twitchId: '42' });
+    expect(mockTwitchLink.saveLink).toHaveBeenCalledWith(1, pending, true);
+    expect(out).toBe(mockUser);
+    expect(JSON.stringify(out)).not.toMatch(/token/i);
+  });
+
+  it('applies the existing 409 conflict rule BEFORE saving the link', async () => {
+    mockTwitchLink.exchangeForLink.mockResolvedValue(pending);
+    mockRepo.findUserByTwitchId.mockResolvedValue({ id: 99 });
+    await expect(service.linkTwitchWithCode(1, dto)).rejects.toMatchObject({
+      statusCode: 409,
+    });
+    expect(mockTwitchLink.saveLink).not.toHaveBeenCalled();
+    expect(mockRepo.updateUser).not.toHaveBeenCalled();
+  });
+
+  it('does not link anything when the exchange fails', async () => {
+    mockTwitchLink.exchangeForLink.mockRejectedValue(new Error('rejected'));
+    await expect(service.linkTwitchWithCode(1, dto)).rejects.toThrow();
+    expect(mockRepo.updateUser).not.toHaveBeenCalled();
+    expect(mockTwitchLink.saveLink).not.toHaveBeenCalled();
+  });
+
+  it("unlinkProvider('twitch') delegates to TwitchLinkService.unlink (row + id in one tx)", async () => {
+    mockRepo.findUserById.mockResolvedValue(mockUser);
+    await expect(service.unlinkProvider(1, 'twitch')).resolves.toBe(mockUser);
+    expect(mockTwitchLink.unlink).toHaveBeenCalledWith(1);
+    expect(mockRepo.updateUser).not.toHaveBeenCalled();
+  });
+
+  it('other providers still clear their column only', async () => {
+    mockRepo.updateUser.mockResolvedValue(mockUser);
+    await service.unlinkProvider(1, 'discord');
+    expect(mockRepo.updateUser).toHaveBeenCalledWith(1, { discordId: null });
+    expect(mockTwitchLink.unlink).not.toHaveBeenCalled();
+  });
+
+  it('GDPR delete removes the link row after the soft-delete', async () => {
+    mockRepo.deleteUser.mockResolvedValue(true);
+    await service.deleteUser(1);
+    expect(mockTwitchLink.deleteForUser).toHaveBeenCalledWith(1);
+  });
+
+  it('GDPR delete still succeeds if the link row cleanup fails (logged without secrets)', async () => {
+    mockRepo.deleteUser.mockResolvedValue(true);
+    mockTwitchLink.deleteForUser.mockRejectedValue(new Error('db down'));
+    await expect(service.deleteUser(1)).resolves.toMatchObject({
+      success: true,
     });
   });
 });

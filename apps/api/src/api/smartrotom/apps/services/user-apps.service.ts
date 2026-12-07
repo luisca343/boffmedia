@@ -117,6 +117,7 @@ export class UserAppsService {
     // written straight through from the client.
     const existingApps = await this.userAppsRepository.findByPlayerUuid(uuid);
     const existingAppIds = new Set(existingApps.map((app) => app.appId));
+    const currentSlot = new Map(existingApps.map((app) => [app.appId, app.order]));
     const validOrder = order.filter((app) =>
       existingAppIds.has(Number(app.id)),
     );
@@ -135,12 +136,13 @@ export class UserAppsService {
       claimed.add(slot);
     }
 
+    // The client sends the whole dock, but a drag moves one or two apps. Writing
+    // every row, one round trip each, made a reorder take ~1.5 s against the real
+    // DB; only rows whose slot changed are written, and in parallel (no unique
+    // constraint on the slot, so a swap's two writes cannot collide).
+    const writes: Array<[number, number]> = [];
     for (const app of validOrder) {
-      await this.userAppsRepository.updateOrder(
-        uuid,
-        Number(app.id),
-        Number(app.order),
-      );
+      writes.push([Number(app.id), Number(app.order)]);
     }
 
     // Apps the payload left out are compacted into the lowest free cells. They used
@@ -154,8 +156,16 @@ export class UserAppsService {
       // Dock full: leave the app where it is rather than move it out of the grid.
       if (slot === null) break;
       claimed.add(slot);
-      await this.userAppsRepository.updateOrder(uuid, appId, slot);
+      writes.push([appId, slot]);
     }
+
+    await Promise.all(
+      writes
+        .filter(([appId, slot]) => currentSlot.get(appId) !== slot)
+        .map(([appId, slot]) =>
+          this.userAppsRepository.updateOrder(uuid, appId, slot),
+        ),
+    );
 
     return { success: true };
   }

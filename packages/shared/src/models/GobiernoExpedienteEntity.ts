@@ -14,7 +14,7 @@ export type GobiernoExpedienteEntity = {
     severity: string;
     lead: PersonRefEntity;
     openedAt: string;
-    closedAt?: Record<string, any> | null;
+    closedAt?: string | null;
     createdAt: string;
     updatedAt: string;
     timeline?: Array<GobiernoExpedienteEventoEntity>;

@@ -80,12 +80,6 @@ const config: Config = {
         pk: ["Inter", "ui-sans-serif", "system-ui", "sans-serif"],
         "pk-display": ["Orbitron", "ui-sans-serif", "system-ui", "sans-serif"],
         "pk-mono": ["IBM Plex Mono", "ui-monospace", "monospace"],
-        // Mewtube + Mewtwitch (SmartRotom) — media dual type system (self-hosted).
-        // Orbitron for screen/section titles, Inter for UI/body, Lexend Mega for
-        // the wordmark only.
-        mw: ["Inter", "ui-sans-serif", "system-ui", "sans-serif"],
-        "mw-display": ["Orbitron", "ui-sans-serif", "system-ui", "sans-serif"],
-        "mw-wide": ["Lexend Mega", "ui-sans-serif", "system-ui", "sans-serif"],
         // Notes (SmartRotom) — linked-notes quad type system (self-hosted).
         // IBM Plex Mono stands in for the handoff's Roboto Mono; the optional
         // serif reading mode uses a system serif stack (no new font added).
@@ -174,6 +168,16 @@ const config: Config = {
         "ps-display": ["Cinzel", "Playfair Display", "serif"],
         "ps-ceremony": ["Marcellus", "Cormorant Garamond", "serif"],
         "ps-mono": ["Spline Sans Mono", "ui-monospace", "monospace"],
+        // MewTube redesign (D-02). Lexend is the owner's file (S-03 blocked), so
+        // titles fall back to Inter until the woff2 lands.
+        mtb: ["Inter", "ui-sans-serif", "system-ui", "sans-serif"],
+        "mtb-display": ["Lexend", "Inter", "ui-sans-serif", "system-ui", "sans-serif"],
+        "mtb-wordmark": ["Lexend Mega", "Lexend", "sans-serif"],
+        // MewTwitch redesign (D-02).
+        mtw: ["Inter", "ui-sans-serif", "system-ui", "sans-serif"],
+        "mtw-display": ["Orbitron", "ui-sans-serif", "system-ui", "sans-serif"],
+        "mtw-mono": ["IBM Plex Mono", "ui-monospace", "monospace"],
+        "mtw-wordmark": ["Lexend Mega", "sans-serif"],
       },
       fontSize: {
         // v3 type steps (text-9 … text-54). See @boffmedia/tailwind-config.
@@ -194,6 +198,41 @@ const config: Config = {
         "t-4xl": ["3rem", { lineHeight: "1.08" }],
         "t-5xl": ["3.9rem", { lineHeight: "1.05" }],
         "t-6xl": ["5rem", { lineHeight: "1" }],
+        // ── MewTube redesign (D-02): size, line-height, tracking, weight. The
+        // family is never part of the step: pair with font-mtb / font-mtb-display.
+        "mtb-wordmark": ["16px", { lineHeight: "1", letterSpacing: "-0.09em", fontWeight: "700" }],
+        "mtb-hero": ["clamp(34px,4vw,56px)", { lineHeight: "1.02", letterSpacing: "-0.03em", fontWeight: "700" }],
+        "mtb-h1": ["40px", { lineHeight: "1.05", letterSpacing: "-0.03em", fontWeight: "700" }],
+        "mtb-display": ["36px", { lineHeight: "1.1", letterSpacing: "-0.03em", fontWeight: "700" }],
+        "mtb-title": ["28px", { lineHeight: "1.2", letterSpacing: "-0.02em", fontWeight: "600" }],
+        "mtb-h2": ["24px", { lineHeight: "1.3", letterSpacing: "-0.02em", fontWeight: "600" }],
+        "mtb-state": ["22px", { lineHeight: "1.25", letterSpacing: "-0.02em", fontWeight: "600" }],
+        "mtb-h3": ["20px", { lineHeight: "1.3", letterSpacing: "-0.01em", fontWeight: "600" }],
+        "mtb-h4": ["16px", { lineHeight: "1.3", fontWeight: "600" }],
+        "mtb-row": ["18px", { lineHeight: "1.3", fontWeight: "600" }],
+        "mtb-card": ["15px", { lineHeight: "21px", fontWeight: "600" }],
+        "mtb-prose": ["15px", { lineHeight: "1.6", fontWeight: "400" }],
+        "mtb-lede": ["16px", { lineHeight: "1.5", fontWeight: "400" }],
+        "mtb-body": ["14px", { lineHeight: "1.55", fontWeight: "400" }],
+        "mtb-meta": ["13px", { lineHeight: "1.4", fontWeight: "400" }],
+        "mtb-small": ["12px", { lineHeight: "1", fontWeight: "500" }],
+        "mtb-min": ["11px", { lineHeight: "1.3", fontWeight: "500" }],
+        // ── MewTwitch redesign (D-02). Pair with font-mtw / -display / -mono;
+        // tabular-nums and uppercase are classes, not part of the step.
+        "mtw-wordmark": ["15px", { lineHeight: "1", letterSpacing: "-0.09em", fontWeight: "700" }],
+        "mtw-h1": ["26px", { lineHeight: "1.2", letterSpacing: "0.01em", fontWeight: "700" }],
+        "mtw-h2": ["20px", { lineHeight: "1.2", fontWeight: "700" }],
+        "mtw-h3": ["18px", { lineHeight: "1.3", fontWeight: "600" }],
+        "mtw-readout": ["20px", { lineHeight: "1", fontWeight: "600" }],
+        "mtw-tile": ["16px", { lineHeight: "20px", fontWeight: "600" }],
+        "mtw-name": ["15px", { lineHeight: "1.3", fontWeight: "600" }],
+        "mtw-body": ["14px", { lineHeight: "1.55", fontWeight: "400" }],
+        "mtw-label": ["13px", { lineHeight: "1.4", fontWeight: "600" }],
+        "mtw-meta": ["13px", { lineHeight: "1.45", fontWeight: "400" }],
+        "mtw-num": ["12px", { lineHeight: "1", fontWeight: "500" }],
+        "mtw-caps": ["11px", { lineHeight: "1", letterSpacing: "0.08em", fontWeight: "600" }],
+        "mtw-status": ["11px", { lineHeight: "1", letterSpacing: "0.06em", fontWeight: "600" }],
+        "mtw-tag": ["11px", { lineHeight: "1", letterSpacing: "0.1em", fontWeight: "700" }],
       },
       fontWeight: {
         light: "300",
@@ -273,12 +312,6 @@ const config: Config = {
         "pk-inner": "inset 0 1px 0 rgba(255,255,255,.06), inset 0 -1px 0 rgba(0,0,0,.4)",
         // The reused inset "3D" highlight on chips / stat-bar fills / progress segs.
         "pk-chip": "inset 0 1px 0 rgba(255,255,255,.18), inset 0 -1px 0 rgba(0,0,0,.18)",
-        // ── Mewtube + Mewtwitch (SmartRotom) — accent glow + media elevation ──
-        // Glow tracks the per-app accent (`--mw-accent` triplet, red / purple).
-        "mw-glow": "0 0 20px rgb(var(--mw-accent) / .35)",
-        "mw-glow-lg": "0 0 40px rgb(var(--mw-accent) / .2)",
-        "mw-card": "0 8px 30px -12px rgba(0,0,0,.6)",
-        "mw-elevated": "0 20px 50px -20px rgba(0,0,0,.7)",
         // ── Gobierno de Teras (SmartRotom) — paper elevation ───────────────
         // Every shadow carries a warm-white inset top edge: on cream paper a
         // neutral drop shadow alone reads as dirt, not as lift.
@@ -308,6 +341,13 @@ const config: Config = {
         "wp-epico": "0 22px 40px -20px rgba(157,92,224,.5)",
         "wp-legendario": "0 22px 42px -18px rgba(243,165,31,.55)",
         "wp-slot": "inset 0 1px 0 #fff, 0 4px 10px -7px rgba(223,63,137,.18)",
+        // ── MewTube / MewTwitch redesign (D-28, D-30): focus rings on field
+        // wrappers, current-tab underline, mini-player dock, button hover.
+        "mtb-focus": "0 0 0 2px #f9a8d4",
+        "mtb-tab": "inset 0 -3px 0 #ec4899",
+        "mtb-dock": "0 24px 48px -12px rgba(0,0,0,.8), 0 0 0 1px rgba(255,220,240,.18)",
+        "mtw-focus": "0 0 0 2px #d8b4fe",
+        "mtw-btn-hover": "inset 0 0 0 1px #d8b4fe",
       },
       backdropBlur: {
         xs: "2px",
@@ -823,41 +863,6 @@ const config: Config = {
           shiny: "#f0abfc",
         },
 
-        // ════════════════════════════════════════════════════════════════════
-        // MEWTUBE + MEWTWITCH (SmartRotom) — media dual-accent tokens. Dark
-        // canvas, ONE system, TWO accents: Mewtube red / Mewtwitch purple, plus
-        // a warm-vs-cool surface ramp so each accent harmonizes. CSS-var backed
-        // and swapped by `data-app` on the `.mw-app` root (see the mw base-layer
-        // plugin below) — never a dynamic `bg-${x}` class (the G2 bug). Alpha
-        // works: `bg-mw-accent/12`, `text-mw-fg-mute`, `bg-mw-800`.
-        // ════════════════════════════════════════════════════════════════════
-        mw: {
-          bg:  "rgb(var(--mw-bg) / <alpha-value>)",
-          900: "rgb(var(--mw-900) / <alpha-value>)",
-          800: "rgb(var(--mw-800) / <alpha-value>)",
-          700: "rgb(var(--mw-700) / <alpha-value>)",
-          panel:    "var(--mw-panel)",
-          "panel-2": "var(--mw-panel-2)",
-          line:        "var(--mw-hairline)",
-          "line-strong": "var(--mw-hairline-strong)",
-          fg: {
-            DEFAULT: "rgb(var(--mw-fg) / <alpha-value>)",
-            mute:    "rgb(var(--mw-fg-mute) / <alpha-value>)",
-            subtle:  "rgb(var(--mw-fg-subtle) / <alpha-value>)",
-            faint:   "rgb(var(--mw-fg-faint) / <alpha-value>)",
-          },
-          accent: {
-            DEFAULT: "rgb(var(--mw-accent) / <alpha-value>)",
-            dark:    "var(--mw-accent-dark)",
-            on:      "rgb(var(--mw-on-accent) / <alpha-value>)",
-          },
-          highlight: "rgb(var(--mw-highlight) / <alpha-value>)",
-          secondary: "rgb(var(--mw-secondary) / <alpha-value>)",
-          success:   "rgb(var(--mw-success) / <alpha-value>)",
-          warning:   "rgb(var(--mw-warning) / <alpha-value>)",
-          error:     "rgb(var(--mw-error) / <alpha-value>)",
-          info:      "rgb(var(--mw-info) / <alpha-value>)",
-        },
         // ════════════════════════════════════════════════════════════════════
         // Arcade (SmartRotom) — `ar-*`. Synthwave, dark-only: a deep violet void
         // lit by four neons. There is no light mode; the app ignores the theme
@@ -1434,6 +1439,85 @@ const config: Config = {
             maestro: "rgb(var(--ps-tier-maestro) / <alpha-value>)",
           },
         },
+
+        // ═══════════════════════════════════════════════════════════════
+        // MEWTUBE (SmartRotom) — redesign tokens (plan D-02, D-28, D-30).
+        // Literal values, no CSS vars. `wordmark-tone` is the colour of the second
+        // half of the wordmark; it cannot be `wordmark` because `text-mtb-wordmark`
+        // is already the font-size step.
+        // ═══════════════════════════════════════════════════════════════
+        mtb: {
+          bg: "#0f080d",
+          surface: "#1a0f16",
+          raised: "#2a1a24",
+          avatar: "#4a2f3e",
+          ink: "#faf5f8",
+          "ink-2": "#cdbfc8",
+          "ink-3": "#a3969e",
+          "ink-soft": "#e6dbe1",
+          line: "rgba(255,220,240,.1)",
+          "line-2": "rgba(255,220,240,.18)",
+          "line-3": "rgba(255,220,240,.3)",
+          accent: "#ec4899",
+          "accent-ink": "#1a0610",
+          "accent-text": "#f9a8d4",
+          "wordmark-tone": "#f472b6",
+          bad: "#fca5a5",
+          "bad-line": "rgba(239,68,68,.6)",
+          // Button states (D-28): computed from the kit's brightness filters.
+          "accent-hover": "#f9a8d4",
+          "accent-pressed": "#d4418a",
+          "outline-hover": "#1a0f16",
+          "outline-hover-line": "#f9a8d4",
+          "outline-pressed-line": "rgba(224,194,211,.3)",
+          "soft-hover-ink": "#f9a8d4",
+          "soft-pressed": "#251720",
+          "ink-pressed": "#dcd8da",
+          live: "#dc2626",
+          "live-ink": "#ffffff",
+        },
+
+        // ═══════════════════════════════════════════════════════════════
+        // MEWTWITCH (SmartRotom) — redesign tokens (plan D-02, D-28, D-30).
+        // ═══════════════════════════════════════════════════════════════
+        mtw: {
+          bg: "#03050f",
+          surface: "#0c1220",
+          raised: "#161f33",
+          select: "#1e293b",
+          avatar: "#334155",
+          pending: "#475569",
+          ink: "#f8fafc",
+          "ink-2": "#cbd5e1",
+          "ink-3": "#94a3b8",
+          chat: "#e2e8f0",
+          line: "rgba(255,255,255,.08)",
+          "line-row": "rgba(255,255,255,.06)",
+          "line-2": "rgba(255,255,255,.14)",
+          btn: "#7c3aed",
+          pick: "#a855f7",
+          "pick-text": "#c084fc",
+          "pick-soft": "#d8b4fe",
+          live: "#ff5a5a",
+          "live-fill": "#dc2626",
+          "live-text": "#fca5a5",
+          ok: "#10b981",
+          "ok-text": "#6ee7b7",
+          warn: "#f59e0b",
+          "warn-text": "#fcd34d",
+          "warn-bg": "#2b230f",
+          mod: "#84cc16",
+          "mod-ink": "#0b1203",
+          notice: "#bef264",
+          // Button states (D-28).
+          "btn-pressed": "#6931c9",
+          "outline-hover": "#0c1220",
+          "outline-hover-line": "#d8b4fe",
+          "outline-pressed-line": "rgba(217,217,217,.14)",
+          "ink-pressed": "#d3d5d6",
+          "ghost-hover": "#1e293b",
+          "ghost-pressed-ink": "#adb5bf",
+        },
       },
       keyframes: {
         // Existing animations
@@ -1514,28 +1598,6 @@ const config: Config = {
         // ── Pokédex (SmartRotom) ──────────────────────────────────────────
         "pk-drop-in": { from: { opacity: "0", transform: "translateY(-6px)" } },
         "pk-fade-up": { from: { opacity: "0", transform: "translateY(6px)" } },
-        // ── Mewtube + Mewtwitch (SmartRotom) ──────────────────────────────
-        "mw-fade-in": {
-          from: { opacity: "0", transform: "translateY(4px)" },
-          to: { opacity: "1", transform: "translateY(0)" },
-        },
-        // Live-pill white dot: expanding ring.
-        "mw-ping-white": {
-          "0%": { boxShadow: "0 0 0 0 rgba(255,255,255,.7)" },
-          "70%": { boxShadow: "0 0 0 6px rgba(255,255,255,0)" },
-          "100%": { boxShadow: "0 0 0 0 rgba(255,255,255,0)" },
-        },
-        // Viewer / live dot: expanding ring in the per-app accent.
-        "mw-ping": {
-          "0%": { boxShadow: "0 0 0 0 rgb(var(--mw-accent) / .6)" },
-          "70%": { boxShadow: "0 0 0 8px rgb(var(--mw-accent) / 0)" },
-          "100%": { boxShadow: "0 0 0 0 rgb(var(--mw-accent) / 0)" },
-        },
-        // Sidebar live dot: opacity + scale breathe.
-        "mw-blink": {
-          "0%, 100%": { opacity: "1", transform: "scale(1)" },
-          "50%": { opacity: ".6", transform: "scale(.85)" },
-        },
         // ── Arcade (SmartRotom) ───────────────────────────────────────────
         // Marquee wordmark: a neon gradient swept across clipped text.
         "ar-marquee": {
@@ -1816,11 +1878,6 @@ const config: Config = {
         // ── Pokédex (SmartRotom) ──────────────────────────────────────────
         "pk-drop-in": "pk-drop-in 0.18s cubic-bezier(.16,1,.3,1)",
         "pk-fade-up": "pk-fade-up 0.25s cubic-bezier(.16,1,.3,1)",
-        // ── Mewtube + Mewtwitch (SmartRotom) ──────────────────────────────
-        "mw-fade-in": "mw-fade-in 0.3s cubic-bezier(.2,.7,.2,1)",
-        "mw-ping-white": "mw-ping-white 1.5s ease-in-out infinite",
-        "mw-ping": "mw-ping 1.5s ease-in-out infinite",
-        "mw-blink": "mw-blink 1.6s ease-in-out infinite",
         // ── Arcade (SmartRotom) ───────────────────────────────────────────
         "ar-marquee": "ar-marquee 6s linear infinite",
         "ar-blink": "ar-blink 1.05s steps(1) infinite",
@@ -1923,6 +1980,9 @@ const config: Config = {
         18: "4.5rem",
         88: "22rem",
         128: "32rem",
+        // MewTube / MewTwitch page side padding (px-mtb-gutter, px-mtw-gutter).
+        "mtb-gutter": "clamp(16px,3.4vw,48px)",
+        "mtw-gutter": "clamp(16px,2.2vw,32px)",
       },
       // Alpha steps the default scale does not have. Tailwind's built-in `opacity`
       // scale steps in 5s, so a modifier like `/24` matches no utility and emits
@@ -1931,7 +1991,7 @@ const config: Config = {
       // of through an interpolated class name, and it had already bitten four apps:
       //
       //   /12  gobierno (dept tints, `bg-gt-ok/12`), rooker (`bg-rk-accent/12`)
-      //   /14  mewtube  (`bg-mw-accent/14`)
+      //   /14  mewtube  (the retired media kit's accent tint)
       //   /18  pasaporte — the desk hairline (`border-ps-gild/18`)
       //   /22  pasaporte — the rule on the paper (`border-ps-ink/22`)
       //   /24  wigglypop — its default hairline, `border-wp-line/24`, 60 call sites
@@ -1949,6 +2009,9 @@ const config: Config = {
         22: "0.22",
         24: "0.24",
         46: "0.46",
+        // MewTube / MewTwitch disabled controls (D-28).
+        "mtb-disabled": "0.45",
+        "mtw-disabled": "0.45",
       },
       borderWidth: {
         // ── Furret Today (SmartRotom) — the comic ink outline ───────────────
@@ -1963,6 +2026,8 @@ const config: Config = {
         // 1px the white cards dissolve into the pink page, and at 2px they turn
         // into stickers. The hairline (`border-wp-line/24`) stays 1px.
         wp: "1.5px",
+        // MewTwitch tally: the 3px top bar of the player, panels and banner.
+        "mtw-tally": "3px",
       },
       borderRadius: {
         "4xl": "2rem",
@@ -2016,14 +2081,6 @@ const config: Config = {
         "pk-xl": "20px",
         "pk-2xl": "28px",
         "pk-pill": "999px",
-        // ── Mewtube + Mewtwitch (SmartRotom) radii — handoff scale ──────────
-        "mw-sm": "4px",   // radius-sm
-        "mw-md": "6px",   // radius-md — buttons, inputs
-        "mw-lg": "8px",   // radius-lg
-        "mw-xl": "12px",  // radius-xl — small cards
-        "mw-2xl": "16px", // radius-2xl — medium cards
-        "mw-3xl": "24px", // radius-3xl — featured / hero cards
-        "mw-pill": "999px",
         // ── Notes (SmartRotom) radii — handoff scale ───────────────────────
         "nt-sm": "6px",
         "nt-md": "9px",
@@ -2042,10 +2099,66 @@ const config: Config = {
         "gt-sm": "5px",
         gt: "8px",
         "gt-pill": "999px",
+        // ── MewTube redesign radii (D-02) ───────────────────────────────────
+        "mtb-xs": "6px",
+        "mtb-sm": "8px",
+        "mtb-md": "10px",
+        "mtb-lg": "12px",
+        "mtb-xl": "14px",
+        "mtb-2xl": "18px",
+        // MewTwitch has one radius: controls only; tags, tiles and tables stay square.
+        mtw: "4px",
       },
+      // ── MewTube / MewTwitch redesign sizing (D-02, D-32) ──────────────────
+      width: {
+        "mtb-dock": "min(360px, calc(100% - 48px))",
+        // D-54: at the 854x432 game window the dock narrows to 40vw so it covers less of the page.
+        "mtb-dock-short": "min(360px, 40vw)",
+        "mtb-short": "min(394px, calc((100vh - 220px) * 9 / 16))",
+        // Cortos in the 854x432 window: nav 48 + bar 48 + 40 padding + 8 spare = 144 px of chrome, not 220.
+        "mtb-short-tight": "min(394px, calc((100vh - 144px) * 9 / 16))",
+        "mtw-rail": "248px",
+        "mtw-rail-sm": "80px",
+        "mtw-chat": "340px",
+        "mtw-chat-sm": "280px",
+        "mtw-dock": "min(360px, calc(100% - 48px))",
+        // 854x432 game window: 30vw (256px) keeps the dock under half the page height.
+        "mtw-dock-short": "min(280px, 30vw)",
+        "mtw-clip": "min(calc(100% - 80px), calc((100vh - 220px) * 16 / 9))",
+      },
+      height: {
+        "mtb-bar": "64px",
+        "mtb-bar-short": "48px",
+        "mtb-field": "40px",
+        "mtb-field-short": "34px",
+        "mtw-row": "60px",
+        "mtw-bar": "56px",
+        "mtw-bar-short": "48px",
+        "mtw-field": "40px",
+        "mtw-field-short": "34px",
+        "mtw-chat": "calc(100vh - 104px)",
+        "mtw-chat-short": "calc(100vh - 96px)",
+      },
+      maxHeight: {
+        "mtb-player": "calc(100vh - 220px)",
+        "mtb-player-short": "calc(100vh - 216px)",
+        "mtb-short-tight": "calc(100vh - 144px)",
+        "mtw-player": "calc(100vh - 220px)",
+      },
+      maxWidth: {
+        "mtb-page": "1440px",
+      },
+      // Short window (854x432 in-game): the mtb-short: / mtw-short: variants are
+      // registered as plugin variants below, NOT as `screens` entries. A raw
+      // screen makes Tailwind 3 drop every arbitrary min-[…]/max-[…] variant
+      // in the whole app (they need all screens to be simple min-widths).
     },
   },
   plugins: [
+    plugin(({ addVariant }) => {
+      addVariant("mtb-short", "@media (min-height: 320px) and (max-height: 560px)")
+      addVariant("mtw-short", "@media (min-height: 320px) and (max-height: 560px)")
+    }),
     // Shared .cut/.cut-seal/.cut-corner/.cut-tag geometry.
     geometry,
     // v3 focus recipes: focus-ring / focus-inset / focus-edge / focus-cut.
@@ -2691,79 +2804,6 @@ const config: Config = {
         // Horizontal chip rails scroll but must not show a bar.
         ".tx-rail": { scrollbarWidth: "none" },
         ".tx-rail::-webkit-scrollbar": { display: "none" },
-      })
-    }),
-    // ── Mewtube + Mewtwitch (SmartRotom) theme layer ───────────────────────
-    // One system, two accents, scoped to the `.mw-app` root so nothing leaks
-    // into the rest of SmartRotom. `--mw-accent` is a per-app RGB triplet
-    // (`data-app="mewtube"` → red, `="mewtwitch"` → purple); soft/glow tints
-    // derive off it via Tailwind alpha + the mw-glow shadow. The surface ramp
-    // warms for Mewtube (so red harmonizes) and stays cool for Mewtwitch — the
-    // handoff's `.theme-*` behaviour, ported 1:1 from styles.css.
-    plugin(({ addBase, addComponents }) => {
-      // Theme-independent: text ramp, status, highlight/secondary, panels,
-      // hairlines, accent-derived dark, easing.
-      const constant = {
-        "--mw-fg": "248 250 252",        // surface-50
-        "--mw-fg-mute": "203 213 225",   // surface-300
-        "--mw-fg-subtle": "148 163 184", // surface-400
-        "--mw-fg-faint": "100 116 139",  // surface-500
-        "--mw-on-accent": "255 255 255",
-        "--mw-highlight": "132 204 22",  // lime-500 — subs / system events only
-        "--mw-secondary": "6 182 212",   // cyan-500
-        "--mw-success": "16 185 129",
-        "--mw-warning": "234 179 8",
-        "--mw-error": "239 68 68",
-        "--mw-info": "59 130 246",
-        "--mw-panel": "rgba(15, 21, 36, 0.85)",
-        "--mw-panel-2": "rgba(22, 30, 48, 0.92)",
-        "--mw-hairline": "rgba(255, 255, 255, 0.06)",
-        "--mw-hairline-strong": "rgba(255, 255, 255, 0.1)",
-        "--mw-accent-dark": "color-mix(in srgb, rgb(var(--mw-accent)) 70%, black)",
-        "--mw-ease": "cubic-bezier(.2,.7,.2,1)",
-      }
-      // Mewtwitch — cool default ramp + purple.
-      const mewtwitch = {
-        "--mw-accent": "168 85 247",
-        "--mw-bg": "3 5 15",    // surface-950
-        "--mw-900": "12 18 32", // surface-900
-        "--mw-800": "30 41 59", // surface-800
-        "--mw-700": "51 65 85", // surface-700
-      }
-      // Mewtube — pink (Mew) + a warm pink-tinted ramp that harmonizes it.
-      const mewtube = {
-        "--mw-accent": "236 72 153", // #ec4899 pink-500
-        "--mw-bg": "15 8 13",
-        "--mw-900": "26 15 22",
-        "--mw-800": "42 26 36",
-        "--mw-700": "62 42 54",
-        "--mw-hairline": "rgba(255, 220, 240, 0.07)",
-        "--mw-hairline-strong": "rgba(255, 220, 240, 0.12)",
-      }
-      addBase({
-        // Default to the cool ramp so the shell has a canvas even before the
-        // per-app attribute resolves; the body-tint is accent 8% over canvas.
-        ".mw-app": {
-          ...constant,
-          ...mewtwitch,
-          colorScheme: "dark",
-          color: "rgb(var(--mw-fg))",
-          background: "color-mix(in srgb, rgb(var(--mw-accent)) 8%, rgb(var(--mw-bg)))",
-        },
-        '.mw-app[data-app="mewtube"]': mewtube,
-        '.mw-app[data-app="mewtwitch"]': mewtwitch,
-      })
-      addComponents({
-        // Thin, accent-aware scrollbar (opt-in on scroll containers).
-        ".mw-scroll": {
-          scrollbarWidth: "thin",
-          scrollbarColor: "rgb(var(--mw-700) / .9) transparent",
-        },
-        ".mw-scroll::-webkit-scrollbar": { width: "6px", height: "6px" },
-        ".mw-scroll::-webkit-scrollbar-thumb": {
-          background: "rgb(var(--mw-700))",
-          borderRadius: "99px",
-        },
       })
     }),
     // ── Arcade (SmartRotom) theme layer ──────────────────────────────────────
@@ -4931,6 +4971,40 @@ const config: Config = {
           background: "rgb(var(--ps-ink) / .4)",
           backgroundClip: "content-box",
         },
+      })
+    }),
+    // ── MewTube + MewTwitch redesign (plan D-02, D-30) ─────────────────────
+    // One scope root per app: dark colour scheme, page background, body font,
+    // the single focus ring, selection colour and a thin scrollbar.
+    plugin(({ addBase }) => {
+      addBase({
+        ".mtb-app": {
+          colorScheme: "dark",
+          backgroundColor: "#0f080d",
+          color: "#faf5f8",
+          fontFamily: 'Inter, ui-sans-serif, system-ui, sans-serif',
+          scrollbarWidth: "thin",
+          scrollbarColor: "rgba(255,220,240,.3) transparent",
+        },
+        ".mtb-app :focus-visible": {
+          outline: "2px solid #f9a8d4",
+          outlineOffset: "2px",
+        },
+        ".mtb-app ::selection": { backgroundColor: "rgba(236,72,153,.3)" },
+        ".mtw-app": {
+          colorScheme: "dark",
+          backgroundColor: "#03050f",
+          color: "#f8fafc",
+          fontFamily: 'Inter, ui-sans-serif, system-ui, sans-serif',
+          fontVariantNumeric: "tabular-nums",
+          scrollbarWidth: "thin",
+          scrollbarColor: "rgba(255,255,255,.22) transparent",
+        },
+        ".mtw-app :focus-visible": {
+          outline: "2px solid #d8b4fe",
+          outlineOffset: "2px",
+        },
+        ".mtw-app ::selection": { backgroundColor: "rgba(168,85,247,.3)" },
       })
     }),
   ],

@@ -40,7 +40,9 @@ export class TwitchController {
   @ApiResponse({ status: 200, description: 'Current monitoring status' })
   getMonitoringStatus() {
     return {
-      status: 'active',
+      // The 2-minute schedule on `checkStreams` is commented out, so nothing polls;
+      // only `check-now` runs a cycle. This used to claim 'active'.
+      status: 'disabled',
       monitoring: this.twitchMonitorService.getMonitoringStatus(),
       targets: this.notificationService.getTargets().map((target) => ({
         type: target.type,

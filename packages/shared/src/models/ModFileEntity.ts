@@ -19,7 +19,7 @@ export type ModFileEntity = {
      * ISO-8601
      */
     datePublished: string;
-    sha512?: Record<string, any> | null;
+    sha512?: string | null;
     downloadable: boolean;
     loaders: Array<string>;
     dependencies: Array<ModDependencyEntity>;

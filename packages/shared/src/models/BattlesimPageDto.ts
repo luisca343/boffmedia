@@ -10,6 +10,6 @@ export type BattlesimPageDto = {
     /**
      * Cursor for fetching next page, null if no more items
      */
-    cursor: Record<string, any> | null;
+    cursor: string | null;
 };
 

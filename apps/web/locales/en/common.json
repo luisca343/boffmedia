@@ -396,59 +396,6 @@
       "helpText": "Need help?",
       "discordLink": "Discord Community"
     },
-    "media": {
-      "menu": "Menu",
-      "search": "Search",
-      "clear": "Clear",
-      "notifications": "Notifications",
-      "comingSoon": "Coming soon",
-      "upload": "Upload",
-      "goLive": "Go live",
-      "mewtube": {
-        "searchPlaceholder": "Search videos, creators…",
-        "primaryCta": "Subscribe"
-      },
-      "mewtwitch": {
-        "searchPlaceholder": "Search streams, channels, categories…",
-        "primaryCta": "Follow"
-      },
-      "chips": {
-        "all": "All",
-        "trending": "Trending",
-        "pixelmon": "Pixelmon",
-        "competitive": "Competitive",
-        "tutorials": "Tutorials",
-        "showdown": "Showdown",
-        "music": "Music",
-        "speedruns": "Speedruns",
-        "speedrun": "Speedrun",
-        "streams": "Streams",
-        "tcg": "TCG",
-        "live": "Live",
-        "talks": "Talks",
-        "tournaments": "Tournaments",
-        "retro": "Retro",
-        "coop": "Co-op"
-      },
-      "sidebar": {
-        "you": "You",
-        "partOf": "Part of",
-        "comingSoon": "Coming soon",
-        "home": "Home",
-        "browse": "Browse",
-        "shorts": "Shorts",
-        "following": "Following",
-        "trending": "Trending",
-        "categories": "Categories",
-        "history": "History",
-        "watchlater": "Watch later",
-        "watchparty": "Watch Party",
-        "liked": "Liked",
-        "clips": "Saved clips",
-        "subsTube": "Subscriptions",
-        "subsTwitch": "Channels you follow"
-      }
-    },
     "legal": {
       "tocLabel": "Contents",
       "cancelaciones": {

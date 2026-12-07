@@ -201,6 +201,58 @@
       "es": "La partida se resolvió mientras enviabas el resultado. Vuelve a cargarla antes de corregirla.",
       "where": "boffmedia/tournaments/services/matches.service.ts"
     },
+    "MEDIA_FOLLOW_LIMIT": {
+      "es": "Ya sigues el máximo de canales (500).",
+      "where": "api/smartrotom/media/services/library.service.ts"
+    },
+    "MEDIA_ITEM_INVALID": {
+      "es": "El identificador del vídeo o canal no tiene el formato correcto para su servicio.",
+      "where": "api/smartrotom/media/services/library.service.ts"
+    },
+    "MEDIA_SAVED_LIMIT": {
+      "es": "Esa lista está llena (1000 vídeos).",
+      "where": "api/smartrotom/media/services/library.service.ts"
+    },
+    "MEDIA_SOURCE_DUPLICATE": {
+      "es": "Esa fuente ya está en el contenido del servidor.",
+      "where": "api/smartrotom/media/services/sources.service.ts"
+    },
+    "MEDIA_SOURCE_INVALID": {
+      "es": "La combinación o el identificador de la fuente no es válido (las fuentes de Twitch deben ser canales de tipo creador).",
+      "where": "api/smartrotom/media/services/sources.service.ts"
+    },
+    "MEDIA_SOURCE_NOT_FOUND": {
+      "es": "La fuente ya no existe.",
+      "where": "api/smartrotom/media/services/sources.service.ts"
+    },
+    "MEDIA_SOURCE_NOT_FOUND_UPSTREAM": {
+      "es": "YouTube o Twitch no tienen ningún canal ni lista con ese identificador.",
+      "where": "api/smartrotom/media/services/sources.service.ts"
+    },
+    "MEDIA_TWITCH_NOT_LINKED": {
+      "es": "Esta cuenta no tiene Twitch vinculado. Vincula Twitch primero.",
+      "where": "api/boffmedia/linked-accounts/twitch-link.service.ts"
+    },
+    "MEDIA_TWITCH_OAUTH_FAILED": {
+      "es": "Twitch no ha aceptado la autorización. Inténtalo de nuevo.",
+      "where": "api/boffmedia/linked-accounts/twitch-link.service.ts"
+    },
+    "MEDIA_TWITCH_REDIRECT_INVALID": {
+      "es": "La dirección de retorno de Twitch no es una de las nuestras.",
+      "where": "api/boffmedia/linked-accounts/twitch-link.service.ts"
+    },
+    "MEDIA_TWITCH_UNAVAILABLE": {
+      "es": "Twitch no responde ahora mismo. No se han podido cargar los directos.",
+      "where": "api/smartrotom/media/services/server-set.service.ts"
+    },
+    "MEDIA_UPSTREAM_NOT_CONFIGURED": {
+      "es": "Esta sección no está disponible: el servidor no tiene configurado YouTube o Twitch.",
+      "where": "api/smartrotom/media/services/server-set.service.ts"
+    },
+    "MEDIA_YOUTUBE_UNAVAILABLE": {
+      "es": "YouTube no responde ahora mismo. No se ha podido cargar el contenido del servidor.",
+      "where": "api/smartrotom/media/services/server-set.service.ts"
+    },
     "MODERATION_AUTHOR_UNKNOWN": {
       "es": "No hemos podido identificar a quien publicó este contenido.",
       "where": "boffmedia/moderation/moderation.service.ts"

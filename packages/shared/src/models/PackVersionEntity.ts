@@ -6,18 +6,18 @@ export type PackVersionEntity = {
     id: string;
     packId: string;
     name: string;
-    minecraft?: Record<string, any> | null;
-    loader?: Record<string, any> | null;
-    loaderVersion?: Record<string, any> | null;
+    minecraft?: string | null;
+    loader?: string | null;
+    loaderVersion?: string | null;
     fileCount: number;
     worldCount: number;
     emulatorKind?: PackVersionEntity.emulatorKind | null;
     published: boolean;
-    notes?: Record<string, any> | null;
+    notes?: string | null;
     /**
      * What changed in this version, for players.
      */
-    changelog?: Record<string, any> | null;
+    changelog?: string | null;
     createdAt: string;
 };
 export namespace PackVersionEntity {

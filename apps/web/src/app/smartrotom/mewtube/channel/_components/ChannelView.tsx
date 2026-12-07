@@ -1,98 +1,212 @@
 "use client"
 
+import Link from "next/link"
 import { useTranslations } from "next-intl"
-import { Avatar, Button, Check, I, PillBtn } from "@/components/smartrotom/media/ui"
-import { useChannel, useChannelUploads } from "../../_hooks/useYoutube"
-import { formatCount, toVideoCard } from "../../_utils/youtube"
-import { VideoSection } from "../../_components/VideoSection"
+import { toRegionState } from "@/components/smartrotom/behavior/media/regionState"
+import { useOnline } from "@/components/smartrotom/behavior/media/useOnline"
+import { RegionPanel } from "../../_components/RegionPanel"
+import {
+  Avatar,
+  Button,
+  FollowButton,
+  ResumeBar,
+  SectionHeader,
+  ServerTag,
+  ShelfSkeleton,
+  Skeleton,
+  StatePanel,
+  Thumb,
+  VideoCard,
+} from "../../_components/ui"
+import { useServerChannelIds } from "../../_hooks/queries"
+import { useChannel, useUploads } from "../../_hooks/useYoutube"
+import { useWatched } from "../../_hooks/useWatched"
+import { useVideoFormat } from "../../_hooks/useVideoFormat"
+import { MEWTUBE_BASE, channelAvatarOf, formatDuration, thumbOf, videoIdOf } from "../../_utils/youtube"
+import { ChannelAbout } from "./ChannelAbout"
 
-function Kpi({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="flex flex-col gap-0.5">
-      <span className="font-mono text-[0.6875rem] font-bold uppercase tracking-[0.08em] text-mw-fg-faint">{label}</span>
-      <strong className="font-mw-display text-lg font-bold">{value}</strong>
-    </div>
-  )
-}
+/** "940 visitas · hace 3 días · visto al 78 %": the watched note joins the meta line. */
+const withSeen = (meta: string, seen: string) => [meta, seen].filter(Boolean).join(" · ")
 
+/**
+ * Tube-Channel: banner (only when the channel has one), identity with Seguir,
+ * the latest video beside About, and the latest uploads. Uploads the viewer
+ * stopped partway show a ResumeBar and "visto al n %". No tab row and no sort
+ * chips (there are no per-channel server views).
+ */
 export function ChannelView({ id }: { id: string }) {
-  const t = useTranslations("mewtube")
+  const t = useTranslations("mewtube.channel")
+  const ts = useTranslations("mewtube.states")
+  const tServer = useTranslations("mewtube.server")
+  const f = useVideoFormat()
+  const watched = useWatched()
+  const online = useOnline()
   const channel = useChannel(id)
-  const uploads = useChannelUploads(id)
+  const serverChannels = useServerChannelIds()
   const c = channel.data
+  const uploads = useUploads(c?.contentDetails?.relatedPlaylists?.uploads)
 
-  if (channel.isLoading) return <div className="p-6 text-sm text-mw-fg-faint">{t("channel.loadingChannel")}</div>
-  if (!c) return <div className="p-6 text-sm text-mw-fg-faint">{t("channel.notFound")}</div>
+  const frame = "mx-auto box-border flex max-w-mtb-page flex-col gap-7 px-mtb-gutter pb-[72px] pt-8"
+  const state = toRegionState(channel, channel.data === null, online)
 
-  const banner = c.brandingSettings?.image?.bannerExternalUrl
-  const avatar = c.snippet.thumbnails.high?.url ?? c.snippet.thumbnails.medium?.url
-  const subs = Number(c.statistics.subscriberCount)
-  const views = Number(c.statistics.viewCount)
-  const vids = Number(c.statistics.videoCount)
-  const avg = vids > 0 ? Math.round(views / vids) : 0
-  const since = c.snippet.publishedAt ? new Date(c.snippet.publishedAt).getFullYear() : undefined
-  const videos = (uploads.data ?? []).map((v) => toVideoCard(v))
+  if (state.kind === "loading") {
+    return (
+      <div className={frame}>
+        <div role="status" aria-busy="true" aria-label={ts("loadingChannel")} className="flex flex-col gap-7">
+          <div className="flex flex-wrap items-center gap-6">
+            <Skeleton className="h-24 w-24 rounded-full" />
+            <div className="flex flex-col gap-3">
+              <Skeleton className="h-10 w-64" />
+              <Skeleton className="h-3.5 w-40" />
+            </div>
+          </div>
+        </div>
+      </div>
+    )
+  }
+  if (state.kind === "error" || state.kind === "offline") {
+    return (
+      <div className={frame}>
+        <RegionPanel state={state} />
+      </div>
+    )
+  }
+  if (state.kind === "empty" || !c) {
+    return (
+      <div className={frame}>
+        <StatePanel
+          kind="unavailable"
+          title={ts("channelUnavailableTitle")}
+          body={ts("channelUnavailableBody")}
+          actions={
+            <Button variant="accent" href={MEWTUBE_BASE}>
+              {ts("backHome")}
+            </Button>
+          }
+        />
+      </div>
+    )
+  }
+
+  const bannerUrl = c.brandingSettings?.image?.bannerExternalUrl
+  const hiddenSubs = c.statistics.hiddenSubscriberCount
+  const subscribers = hiddenSubs ? "" : f.count("subscribers", c.statistics.subscriberCount)
+  const isServerChannel = serverChannels.data?.has(id) ?? false
+  const videoCount = f.count("videos", c.statistics.videoCount)
+
+  const pages = uploads.data?.pages
+  const all = pages?.flatMap((p) => p.items) ?? []
+  const latest = all[0]
+  const rest = all.slice(1)
+  const uploadsState = toRegionState(uploads, all.length === 0, online)
 
   return (
-    <div>
-      {banner && (
-        <div className="relative h-[12.5rem]">
-          <img src={banner} alt="" className="h-full w-full object-cover brightness-[0.7]" />
-          <div
-            className="absolute inset-0"
-            style={{
-              background:
-                "linear-gradient(to top,rgb(var(--mw-bg)),color-mix(in srgb,rgb(var(--mw-accent)) 25%,rgb(var(--mw-bg))) 50%,transparent 80%)",
-            }}
-          />
+    <div className={frame}>
+      {bannerUrl && (
+        <div className="h-[220px] overflow-hidden rounded-mtb-2xl bg-mtb-raised">
+          <img src={`${bannerUrl}=w1920`} alt="" className="h-full w-full object-cover" referrerPolicy="no-referrer" />
         </div>
       )}
-      <div className="mx-auto max-w-[102.5rem] px-4 pb-20 md:px-10">
-        <div className="grid grid-cols-1 items-start gap-8 pb-6 md:grid-cols-[8.75rem_1fr_auto]" style={banner ? { marginTop: -60 } : { marginTop: 24 }}>
-          <Avatar
-            src={avatar}
-            name={c.snippet.title}
-            size={140}
-            className="border-4 border-mw-bg shadow-[0_24px_50px_-20px_rgb(var(--mw-accent)/.35)]"
-          />
-          <div className="min-w-0">
-            <h1 className="mb-1.5 mt-3 inline-flex items-center gap-2.5 font-mw-display text-[2.25rem] font-extrabold tracking-[-0.01em]">
-              {c.snippet.title}
-              <Check size="lg" />
-            </h1>
-            <div className="flex flex-wrap items-center gap-2 text-[0.8125rem] text-mw-fg-mute">
-              {c.snippet.customUrl && <span>{c.snippet.customUrl}</span>}
-              <span className="h-1 w-1 rounded-full bg-mw-fg-faint" />
-              <span>
-                <strong className="text-mw-fg">{formatCount(subs)}</strong> {t("channel.subscribers")}
+
+      <div className="flex flex-wrap items-center gap-x-6 gap-y-4">
+        <Avatar kind="external" size={96} src={channelAvatarOf(c, true)} name={c.snippet.title} />
+        <div className="flex min-w-0 flex-[1_1_320px] flex-col gap-1.5">
+          <h1 className="m-0 font-mtb-display text-mtb-h1 text-mtb-ink [overflow-wrap:anywhere]">{c.snippet.title}</h1>
+          {c.snippet.customUrl && <span className="text-mtb-body text-mtb-ink-2">{c.snippet.customUrl}</span>}
+          {(isServerChannel || subscribers || videoCount) && (
+            <span className="flex flex-wrap gap-x-4 gap-y-1 text-mtb-meta text-mtb-ink-3">
+              {isServerChannel && <ServerTag label={tServer("channel")} />}
+              {subscribers && <span>{subscribers}</span>}
+              {videoCount && <span>{videoCount}</span>}
+            </span>
+          )}
+        </div>
+        <FollowButton channelId={id} />
+      </div>
+
+      <div className="flex flex-wrap items-start gap-x-10 gap-y-7">
+        {uploadsState.kind === "loading" && (
+          <Skeleton className="aspect-video min-w-0 flex-[1.2_1_480px] rounded-mtb-2xl" />
+        )}
+        {latest && (
+          <Link
+            href={`${MEWTUBE_BASE}/video/${videoIdOf(latest)}`}
+            className="group flex min-w-0 flex-[1.2_1_480px] flex-col gap-3.5"
+          >
+            <span className="relative block">
+              <Thumb
+                src={thumbOf(latest, true)}
+                duration={formatDuration(latest.contentDetails?.duration)}
+                className="aspect-video w-full rounded-mtb-2xl"
+                badgeClassName="bottom-3 right-3 px-2 py-1"
+              >
+                {watched.progressOf(videoIdOf(latest)) !== undefined && (
+                  <ResumeBar percent={watched.progressOf(videoIdOf(latest)) ?? 0} />
+                )}
+              </Thumb>
+              <span className="absolute left-3.5 top-3.5 flex h-7 items-center rounded-mtb-sm bg-mtb-ink px-2.5 font-mtb-display text-mtb-small font-semibold text-mtb-bg">
+                {t("latest")}
               </span>
-              <span className="h-1 w-1 rounded-full bg-mw-fg-faint" />
-              <span>{formatCount(vids)} {t("channel.videos")}</span>
-            </div>
-            {c.snippet.description && (
-              <p className="my-3 max-w-[45rem] whitespace-pre-line text-[0.8125rem] text-mw-fg-mute line-clamp-3">
-                {c.snippet.description}
+            </span>
+            <span className="font-mtb-display text-mtb-h2 text-mtb-ink transition-colors group-hover:text-mtb-accent-text">
+              {latest.snippet.title}
+            </span>
+            {withSeen(f.meta(latest), watched.label(videoIdOf(latest))) && (
+              <span className="text-mtb-meta text-mtb-ink-3">
+                {withSeen(f.meta(latest), watched.label(videoIdOf(latest)))}
+              </span>
+            )}
+          </Link>
+        )}
+        <ChannelAbout channel={c} />
+      </div>
+
+      <section aria-labelledby="mtb-uploads" className="mt-5 flex flex-col gap-5">
+        <SectionHeader id="mtb-uploads" title={t("uploads")} />
+        {uploadsState.kind === "loading" && <ShelfSkeleton label={ts("loadingVideos")} count={8} />}
+        {(uploadsState.kind === "error" || uploadsState.kind === "offline") && <RegionPanel state={uploadsState} />}
+        {uploadsState.kind === "empty" && (
+          <StatePanel kind="empty" title={t("noUploadsTitle")} body={t("noUploadsBody")} />
+        )}
+        {uploadsState.kind === "ready" && (
+          <>
+            {rest.length > 0 && (
+              <div className="grid gap-x-5 gap-y-7 [grid-template-columns:repeat(auto-fill,minmax(min(250px,100%),1fr))]">
+                {rest.map((v) => (
+                  <VideoCard
+                    key={videoIdOf(v)}
+                    href={`${MEWTUBE_BASE}/video/${videoIdOf(v)}`}
+                    thumb={thumbOf(v)}
+                    title={v.snippet.title}
+                    duration={formatDuration(v.contentDetails?.duration)}
+                    channelName={v.snippet.channelTitle}
+                    channelHref={`${MEWTUBE_BASE}/channel/${id}`}
+                    meta={withSeen(f.meta(v), watched.label(videoIdOf(v)))}
+                    showChannel={false}
+                    progress={watched.progressOf(videoIdOf(v))}
+                  />
+                ))}
+              </div>
+            )}
+            {uploads.isFetchNextPageError && (
+              <p role="alert" className="m-0 text-center text-mtb-meta text-mtb-bad">
+                {t("loadMoreError")}
               </p>
             )}
-            <div className="mt-1.5 inline-flex items-center gap-2">
-              {/* [deferred] real subscribe needs Google OAuth (§13) */}
-              <Button variant="solid" aria-disabled title={t("home.comingSoon")}>
-                {t("channel.subscribe")}
+            {uploads.hasNextPage && (
+              <Button
+                variant="quiet"
+                className="self-center"
+                disabled={uploads.isFetchingNextPage}
+                aria-busy={uploads.isFetchingNextPage}
+                onClick={() => void uploads.fetchNextPage()}
+              >
+                {t("loadMore")}
               </Button>
-              <PillBtn iconOnly aria-label={t("channel.notifications")}>
-                <I.bell size={14} />
-              </PillBtn>
-            </div>
-          </div>
-          <div className="grid grid-flow-col gap-6 rounded-mw-xl border border-[color-mix(in_srgb,rgb(var(--mw-accent))_30%,var(--mw-hairline))] bg-[color-mix(in_srgb,rgb(var(--mw-accent))_8%,rgb(var(--mw-800)))] px-[1.375rem] py-3.5 max-md:justify-start">
-            <Kpi label={t("channel.views")} value={formatCount(views)} />
-            <Kpi label={t("channel.average")} value={formatCount(avg)} />
-            {since && <Kpi label={t("channel.activeSince")} value={String(since)} />}
-          </div>
-        </div>
-
-        <VideoSection title={t("channel.latestUploads")} videos={videos} loading={uploads.isLoading} />
-      </div>
+            )}
+          </>
+        )}
+      </section>
     </div>
   )
 }

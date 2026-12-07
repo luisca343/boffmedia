@@ -8,7 +8,7 @@ export type GobiernoAnuncioEntity = {
     kind: string;
     title: string;
     body: string;
-    town?: Record<string, any> | null;
+    town?: string | null;
     author: PersonRefEntity;
     pinned: boolean;
     audience: string;

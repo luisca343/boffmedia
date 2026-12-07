@@ -1,50 +1,87 @@
+"use client"
+
 import { useTranslations } from "next-intl"
-import { Avatar, I } from "@/components/smartrotom/media/ui"
-import type { YtComment } from "../../_services/youtubeService"
-import { formatCount, relativeTime } from "../../_utils/youtube"
+import { isMediaSourceError } from "@/components/smartrotom/behavior/media/sourceFetch"
+import { useComments } from "../../_hooks/useYoutube"
+import { useVideoFormat } from "../../_hooks/useVideoFormat"
+import { relativeTime } from "../../_utils/youtube"
+import { Avatar, Button, Skeleton, TextButton } from "../../_components/ui"
+import type { YtComment } from "../../types"
 
 function Comment({ c }: { c: YtComment }) {
-  const t = useTranslations("mewtube")
-
+  const f = useVideoFormat()
+  const likes = f.count("likes", c.likes)
   return (
-    <div className="flex gap-3 border-b border-mw-line py-3">
-      <Avatar src={c.authorAvatar} name={c.author} size={38} />
-      <div className="min-w-0 flex-1">
-        <div className="flex items-center gap-2 text-xs text-mw-fg-mute">
-          <strong className="text-[0.8125rem] text-mw-fg">{c.author}</strong>
-          <span>{relativeTime(c.publishedAt)}</span>
-        </div>
-        <p className="my-1.5 whitespace-pre-line text-sm leading-[1.55] text-mw-fg">{c.text}</p>
-        <div className="mt-1 flex gap-1 text-mw-fg-mute">
-          <span className="inline-flex items-center gap-1 rounded-mw-pill px-2 py-1 text-xs">
-            <I.thumbUp size={14} /> {formatCount(c.likes)}
-          </span>
-          {c.replyCount > 0 && (
-            <span className="inline-flex items-center gap-1.5 px-2 py-1 text-xs font-semibold text-mw-accent">
-              <I.chevron size={12} /> {t("comments.replies", { count: c.replyCount })}
-            </span>
-          )}
-        </div>
+    <div className="flex items-start gap-3">
+      <Avatar kind="external" size={40} src={c.authorAvatar} name={c.author} />
+      <div className="flex min-w-0 flex-1 flex-col gap-1">
+        <span className="flex flex-wrap items-center gap-2 text-mtb-meta">
+          <span className="font-semibold text-mtb-ink">{c.author}</span>
+          <span className="text-mtb-ink-3">{relativeTime(c.publishedAt, f.locale)}</span>
+        </span>
+        <p className="m-0 whitespace-pre-line text-mtb-body text-mtb-ink-soft [overflow-wrap:anywhere]">{c.text}</p>
+        {likes && c.likes > 0 && <span className="text-mtb-small text-mtb-ink-3">{likes}</span>}
       </div>
     </div>
   )
 }
 
-/** Real comment threads. Gracefully empty when comments are disabled/quota. */
-export function Comments({ comments, loading }: { comments: YtComment[]; loading?: boolean }) {
-  const t = useTranslations("mewtube")
+/**
+ * YouTube's comments, read only. Four states of its own: loading, comments
+ * off, a failure (never shown as empty) and truly none.
+ */
+export function Comments({ videoId }: { videoId: string }) {
+  const t = useTranslations("mewtube.watch")
+  const query = useComments(videoId)
+  const items = query.data?.pages.flatMap((p) => p.items) ?? []
+  const disabled = query.isError && isMediaSourceError(query.error) && query.error.code === "comments_disabled"
 
-  if (loading) return <p className="py-6 text-sm text-mw-fg-faint">{t("comments.loading")}</p>
-  if (comments.length === 0) {
-    return <p className="py-6 text-sm text-mw-fg-faint">{t("comments.empty")}</p>
-  }
   return (
-    <div className="mt-6">
-      <h3 className="mb-4 font-mw-display text-xl">{t("comments.count", { count: comments.length })}</h3>
-      {/* compose bar deferred — needs Google OAuth to post (§13) */}
-      {comments.map((c) => (
+    <section aria-labelledby="mtb-comments" className="flex flex-col gap-5">
+      <h2 id="mtb-comments" className="m-0 font-mtb-display text-mtb-h3 text-mtb-ink">
+        {t("comments")}
+      </h2>
+      {query.isPending && (
+        <div role="status" aria-busy="true" aria-label={t("commentsLoading")} className="flex flex-col gap-5">
+          {[0, 1, 2].map((i) => (
+            <div key={i} className="flex gap-3">
+              <Skeleton className="h-10 w-10 rounded-full" />
+              <div className="flex flex-1 flex-col gap-2">
+                <Skeleton className="h-3 w-1/4" />
+                <Skeleton className="h-3.5 w-4/5" />
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+      {disabled && <p className="m-0 text-mtb-meta text-mtb-ink-3">{t("commentsOff")}</p>}
+      {query.isError && !disabled && items.length === 0 && (
+        <p role="alert" className="m-0 flex flex-wrap items-center gap-x-3 text-mtb-meta text-mtb-bad">
+          {t("commentsError")}
+          <TextButton onClick={() => void query.refetch()}>{t("retry")}</TextButton>
+        </p>
+      )}
+      {query.isSuccess && items.length === 0 && <p className="m-0 text-mtb-meta text-mtb-ink-3">{t("commentsNone")}</p>}
+      {items.map((c) => (
         <Comment key={c.id} c={c} />
       ))}
-    </div>
+      {query.isFetchNextPageError && (
+        <p role="alert" className="m-0 flex flex-wrap items-center gap-x-3 text-mtb-meta text-mtb-bad">
+          {t("commentsError")}
+          <TextButton onClick={() => void query.fetchNextPage()}>{t("retry")}</TextButton>
+        </p>
+      )}
+      {query.hasNextPage && (
+        <Button
+          variant="quiet"
+          className="self-start"
+          disabled={query.isFetchingNextPage}
+          aria-busy={query.isFetchingNextPage}
+          onClick={() => void query.fetchNextPage()}
+        >
+          {t("commentsMore")}
+        </Button>
+      )}
+    </section>
   )
 }

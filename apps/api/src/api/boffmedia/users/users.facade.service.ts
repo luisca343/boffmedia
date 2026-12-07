@@ -22,6 +22,7 @@ import {
 } from './repositories/interfaces/users.repository.interface';
 import { CreateUserDto } from './dto/create-user.dto';
 import { UpdateUserDto } from './dto/update-user.dto';
+import { LinkTwitchCodeDto } from './dto/link-twitch-code.dto';
 import { Logger } from 'nestjs-pino';
 import { env } from '@/config/env';
 import { throwIfDatabaseUnavailable } from '@api/_utils/database-availability';
@@ -442,6 +443,21 @@ export class BoffMediaUsersFacadeService {
       this.logger.error(
         `Failed to link Twitch for BoffMedia user ${id}:`,
         error,
+      );
+      throw error;
+    }
+  }
+
+  async linkTwitchWithCode(
+    id: number,
+    dto: LinkTwitchCodeDto,
+  ): Promise<BoffMediaUserSafe> {
+    try {
+      return await this.usersManagementService.linkTwitchWithCode(id, dto);
+    } catch (error: any) {
+      // Message only: never the request body (it carries the OAuth code).
+      this.logger.error(
+        `Failed to link Twitch by code for BoffMedia user ${id}: ${error?.message}`,
       );
       throw error;
     }

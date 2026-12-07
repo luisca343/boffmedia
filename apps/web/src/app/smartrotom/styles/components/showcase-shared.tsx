@@ -32,10 +32,10 @@ export const sideLink = cn(
 // app's layout — the same classes, so a primitive looks here exactly as it does in
 // the app. `sr` is deliberately a no-op: the chrome has no scope root, it's global.
 export type AppKey =
-  | "sr" | "sb" | "ca" | "nt" | "pk" | "mw" | "tx" | "ms" | "ar" | "ft" | "pc" | "gt" | "rk" | "wp" | "ps"
+  | "sr" | "sb" | "ca" | "nt" | "pk" | "mtb" | "mtw" | "tx" | "ms" | "ar" | "ft" | "pc" | "gt" | "rk" | "wp" | "ps"
 
-// The scope CLASS is what makes an app's tokens resolve: `ca`/`nt`/`mw` are CSS-var
-// backed and their vars are declared on `.ca-app`/`.nt-app`/`.mw-app` base layers, so
+// The scope CLASS is what makes an app's tokens resolve: `ca`/`nt` are CSS-var
+// backed and their vars are declared on `.ca-app`/`.nt-app` base layers, so
 // without the class every `bg-ca-*` reads an undefined var. (`sb`/`pk` are baked hex
 // and would resolve anywhere, but they carry the class for consistency.)
 const SCOPE_VARS: Record<AppKey, string> = {
@@ -44,7 +44,8 @@ const SCOPE_VARS: Record<AppKey, string> = {
   ca: "ca-app",
   nt: "nt-app",
   pk: "pk-app",
-  mw: "mw-app",
+  mtb: "mtb-app",
+  mtw: "mtw-app",
   tx: "tx-app",
   ms: "ms-app",
   ar: "ar-app",
@@ -65,7 +66,9 @@ const SCOPE_SKIN: Record<AppKey, string> = {
   ca: "bg-ca-panel font-ca text-ca-50 antialiased",
   nt: "bg-nt-bg font-nt text-nt-fg",
   pk: "bg-pk-surface-950 font-pk text-pk-surface-100 antialiased [font-feature-settings:'ss01','cv11']",
-  mw: "bg-mw-bg font-mw text-mw-fg",
+  // MewTube and MewTwitch each own a kit and a root; both roots already paint canvas and ink.
+  mtb: "bg-mtb-bg font-mtb text-mtb-ink antialiased",
+  mtw: "bg-mtw-bg font-mtw text-mtw-ink antialiased",
   tx: "bg-tx-bg bg-[image:var(--tx-app-bg)] font-tx text-tx-txt antialiased",
   // Misiones' canvas is the tavern board itself — cork, wood and lamplight.
   ms: "ms-tavern font-ms text-ms-ink-1 antialiased",
@@ -96,7 +99,6 @@ const SCOPE_SKIN: Record<AppKey, string> = {
 export function Scope({
   app,
   theme,
-  media,
   ornament,
   motion,
   skin = true,
@@ -110,8 +112,6 @@ export function Scope({
    * dark; omit it there to get Tenue, its default.
    */
   theme?: "light" | "dark" | "dim" | "lightsout"
-  /** mw only — picks the accent (Mewtube pink / Mewtwitch purple). */
-  media?: "mewtube" | "mewtwitch"
   /**
    * ps only — the passport's DOCUMENT properties, not themes. `ornament` scales the
    * guilloché, the paper grain and the gold tooling together; `motion` parks the looping
@@ -128,7 +128,6 @@ export function Scope({
     <div
       className={cn(SCOPE_VARS[app], skin && SCOPE_SKIN[app], className)}
       data-theme={theme}
-      data-app={app === "mw" ? (media ?? "mewtube") : undefined}
       data-ornament={app === "ps" ? (ornament ?? "tasteful") : undefined}
       data-motion={app === "ps" ? (motion ?? "on") : undefined}
     >
@@ -145,7 +144,6 @@ export function Sample({
   job,
   app = "sr",
   theme,
-  media,
   ornament,
   motion,
   col,
@@ -166,7 +164,6 @@ export function Sample({
   app?: AppKey
   /** Rooker takes three canvases here, not two — see `Scope`. */
   theme?: "light" | "dark" | "dim" | "lightsout"
-  media?: "mewtube" | "mewtwitch"
   /** ps only — document properties, not themes. See `Scope`. */
   ornament?: "minimal" | "tasteful" | "maximal"
   motion?: "on" | "off"
@@ -188,7 +185,6 @@ export function Sample({
     <Scope
       app={app}
       theme={theme}
-      media={media}
       ornament={ornament}
       motion={motion}
       skin={canvas}

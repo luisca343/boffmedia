@@ -12,7 +12,7 @@ export type TcgSyncStatus = {
     /**
      * Why the remote check failed, if it did
      */
-    remoteError?: Record<string, any>;
+    remoteError?: string;
     setsRemote: number;
     setsInDb: number;
     cardsRemote: number;

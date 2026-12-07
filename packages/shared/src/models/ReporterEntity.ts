@@ -4,9 +4,9 @@
 /* eslint-disable */
 export type ReporterEntity = {
     userId: number;
-    username?: Record<string, any>;
+    username?: string;
     reason: string;
-    detail?: Record<string, any>;
+    detail?: string;
     createdAt: string;
 };
 

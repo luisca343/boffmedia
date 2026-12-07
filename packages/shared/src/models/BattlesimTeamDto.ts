@@ -42,7 +42,7 @@ export type BattlesimTeamDto = {
     /**
      * Client's last update timestamp (epoch ms)
      */
-    clientUpdatedAt: Record<string, any> | null;
+    clientUpdatedAt: number | null;
     /**
      * Server creation timestamp
      */
@@ -54,6 +54,6 @@ export type BattlesimTeamDto = {
     /**
      * Tombstone timestamp (epoch ms), null if not deleted
      */
-    deletedAt: Record<string, any> | null;
+    deletedAt: number | null;
 };
 

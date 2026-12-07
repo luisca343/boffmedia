@@ -302,3 +302,46 @@ describe('BoffMediaUsersFacadeService', () => {
     });
   });
 });
+
+describe('BoffMediaUsersFacadeService Twitch code linking', () => {
+  const dto = {
+    code: 'SECRET-CODE-123',
+    redirectUri: 'https://boffmedia.es/api/twitch/link/callback',
+    wallConsent: false,
+  };
+  const mgmt = { linkTwitchWithCode: jest.fn() };
+  const logger = { log: jest.fn(), warn: jest.fn(), error: jest.fn() };
+  let service: BoffMediaUsersFacadeService;
+
+  beforeEach(async () => {
+    jest.clearAllMocks();
+    const module: TestingModule = await Test.createTestingModule({
+      providers: [
+        BoffMediaUsersFacadeService,
+        { provide: BoffMediaUsersManagementService, useValue: mgmt },
+        { provide: SmartRotomUsersFacadeService, useValue: {} },
+        { provide: StarbankFacadeService, useValue: {} },
+        { provide: Logger, useValue: logger },
+      ],
+    }).compile();
+    service = module.get(BoffMediaUsersFacadeService);
+  });
+
+  it('linkTwitchWithCode delegates and returns the user only', async () => {
+    mgmt.linkTwitchWithCode.mockResolvedValue({ id: 1, username: 'Ash' });
+    await expect(service.linkTwitchWithCode(1, dto)).resolves.toEqual({
+      id: 1,
+      username: 'Ash',
+    });
+    expect(mgmt.linkTwitchWithCode).toHaveBeenCalledWith(1, dto);
+  });
+
+  it('a 409 conflict reaches the caller and the log never contains the code', async () => {
+    const conflict = Object.assign(new Error('already linked'), {
+      statusCode: 409,
+    });
+    mgmt.linkTwitchWithCode.mockRejectedValue(conflict);
+    await expect(service.linkTwitchWithCode(1, dto)).rejects.toBe(conflict);
+    expect(JSON.stringify(logger.error.mock.calls)).not.toContain(dto.code);
+  });
+});

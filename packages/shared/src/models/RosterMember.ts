@@ -4,8 +4,8 @@
 /* eslint-disable */
 export type RosterMember = {
     id: number;
-    userId: Record<string, any> | null;
+    userId: number | null;
     name: string;
-    role: Record<string, any> | null;
+    role: string | null;
 };
 

@@ -8,8 +8,8 @@ export type RookerNotificationEntity = {
     type: string;
     title: string;
     body: string;
-    link?: Record<string, any> | null;
+    link?: string | null;
     isRead: number;
-    createdAt?: Record<string, any> | null;
+    createdAt?: string | null;
 };
 

@@ -103,7 +103,11 @@
       "googleError": "No se pudo vincular Google. Inténtalo de nuevo.",
       "twitchLinked": "Cuenta de Twitch vinculada",
       "twitchTaken": "Esa cuenta de Twitch ya está vinculada a otro usuario",
-      "twitchError": "No se pudo vincular Twitch. Inténtalo de nuevo."
+      "twitchError": "No se pudo vincular Twitch. Inténtalo de nuevo.",
+      "wallSwitch": "Aparecer en «En directo desde Boffmedia» cuando emito",
+      "wallSwitchUnavailable": "No pudimos cargar si apareces en el muro de MewTwitch.",
+      "wallSwitchRetry": "Reintentar",
+      "wallSwitchFailed": "No se pudo cambiar la visibilidad en el muro."
     },
     "rarity": {
       "bronze": "Bronce",
@@ -196,6 +200,14 @@
       "champion": "Campeón",
       "disqualified": "Descalificado",
       "points": "pts"
+    },
+    "linkTwitch": {
+      "title": "Vincular Twitch",
+      "lead": "Vincularás tu cuenta de Twitch a tu perfil de Boffmedia. Antes, elige si quieres aparecer en el muro del servidor.",
+      "wallLabel": "Aparecer en «En directo desde Boffmedia» cuando emito",
+      "wallHint": "Muestra el título de tu directo, el juego y los espectadores en el muro de MewTwitch del servidor. Puedes cambiarlo más tarde en esta página.",
+      "continue": "Continuar con Twitch",
+      "cancel": "Cancelar"
     }
   }
 }

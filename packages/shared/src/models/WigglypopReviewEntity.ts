@@ -8,7 +8,7 @@ export type WigglypopReviewEntity = {
     orderId: number;
     reviewer: WigglypopPersonRef;
     rating: number;
-    body?: Record<string, any> | null;
+    body?: string | null;
     createdAt: string;
 };
 

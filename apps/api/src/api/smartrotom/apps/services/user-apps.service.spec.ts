@@ -242,6 +242,29 @@ describe('UserAppsService', () => {
       expect(userAppsRepository.updateOrder).toHaveBeenCalledTimes(2);
     });
 
+    it('writes only the apps whose slot changed', async () => {
+      userAppsRepository.findByPlayerUuid.mockResolvedValue([
+        { appId: 1, order: 0 },
+        { appId: 2, order: 1 },
+        { appId: 3, order: 2 },
+      ]);
+      userAppsRepository.updateOrder.mockResolvedValue(undefined);
+
+      // A drag that swaps apps 1 and 2; app 3 stays put.
+      await service.orderAppsForPlayer(
+        [
+          { id: 1, order: 1 },
+          { id: 2, order: 0 },
+          { id: 3, order: 2 },
+        ],
+        uuid,
+      );
+
+      expect(userAppsRepository.updateOrder).toHaveBeenCalledTimes(2);
+      expect(userAppsRepository.updateOrder).toHaveBeenCalledWith(uuid, 1, 1);
+      expect(userAppsRepository.updateOrder).toHaveBeenCalledWith(uuid, 2, 0);
+    });
+
     it('should throw BadRequestException for empty uuid', async () => {
       await expect(service.orderAppsForPlayer(order, '')).rejects.toThrow(
         BadRequestException,

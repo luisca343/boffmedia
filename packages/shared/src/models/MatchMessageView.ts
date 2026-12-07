@@ -5,8 +5,8 @@
 export type MatchMessageView = {
     id: number;
     kind: MatchMessageView.kind;
-    authorUserId: Record<string, any> | null;
-    authorName: Record<string, any> | null;
+    authorUserId: number | null;
+    authorName: string | null;
     body: string;
     createdAt: string;
 };

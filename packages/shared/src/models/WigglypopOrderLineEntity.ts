@@ -16,8 +16,8 @@ export type WigglypopOrderLineEntity = {
      * pendiente → transferido → confirmado (manual custody), or straight to confirmado (atomic)
      */
     deliveryStatus: string;
-    settleTxId?: Record<string, any> | null;
-    confirmedAt?: Record<string, any> | null;
+    settleTxId?: number | null;
+    confirmedAt?: string | null;
     /**
      * The listing this line bought, as it stood
      */

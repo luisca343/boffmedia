@@ -10,6 +10,6 @@ export type WigglypopItemCatalogEntity = {
      * Reference price for one unit
      */
     refPrice: number;
-    sprite?: Record<string, any> | null;
+    sprite?: string | null;
 };
 

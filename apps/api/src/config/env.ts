@@ -98,6 +98,13 @@ export const envSchema = z
     // Public URL of the web app, used to build absolute links in Discord
     // announcements. Falls back to the production host when unset.
     NEXTAUTH_URL: z.string().optional(),
+    // MewTube / MewTwitch server content. Optional: when a key is unset the
+    // endpoints that need it answer MEDIA_UPSTREAM_NOT_CONFIGURED (503) instead
+    // of the API failing to boot. TWITCH_CLIENT_ID/SECRET also serve the Twitch
+    // OAuth code exchange; the YouTube key may be the web's key or a second one.
+    YOUTUBE_API_KEY: z.string().optional(),
+    TWITCH_CLIENT_ID: z.string().optional(),
+    TWITCH_CLIENT_SECRET: z.string().optional(),
 
     // Minecraft / game server
     MC_WORLD: z.string(),

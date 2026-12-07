@@ -5,9 +5,9 @@
 export type RookerPostAuthorEntity = {
     uuid: string;
     username: string;
-    handle?: Record<string, any> | null;
-    displayName?: Record<string, any> | null;
-    partnerPokemonId?: Record<string, any> | null;
+    handle?: string | null;
+    displayName?: string | null;
+    partnerPokemonId?: number | null;
     /**
      * Always false — no verification system exists yet.
      */

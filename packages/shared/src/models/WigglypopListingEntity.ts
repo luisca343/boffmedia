@@ -12,7 +12,7 @@ export type WigglypopListingEntity = {
     kind: string;
     format: string;
     title: string;
-    note?: Record<string, any> | null;
+    note?: string | null;
     status: string;
     price: number;
     /**
@@ -31,17 +31,17 @@ export type WigglypopListingEntity = {
     offers: number;
     mons: Array<WigglypopListingMonEntity>;
     items: Array<WigglypopListingItemEntity>;
-    startsAt?: Record<string, any> | null;
-    endsAt?: Record<string, any> | null;
+    startsAt?: string | null;
+    endsAt?: string | null;
     currentBid: number;
     bids: number;
     minIncrement: number;
-    buyNow?: Record<string, any> | null;
+    buyNow?: number | null;
     wants?: Array<string> | null;
     tradePlus: boolean;
-    soldAt?: Record<string, any> | null;
-    soldFor?: Record<string, any> | null;
-    soldOrderId?: Record<string, any> | null;
+    soldAt?: string | null;
+    soldFor?: number | null;
+    soldOrderId?: number | null;
     createdAt: string;
     updatedAt: string;
 };

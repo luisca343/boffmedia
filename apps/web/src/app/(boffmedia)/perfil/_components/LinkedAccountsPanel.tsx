@@ -2,11 +2,60 @@
 
 import * as React from "react"
 import { useTranslations } from "next-intl"
-import { Badge, Button, Panel } from "@boffmedia/ui"
+import { Badge, Button, Panel, Toggle, toast } from "@boffmedia/ui"
 import { LinkedAccounts, LinkedAccountRow } from "@/components/boffmedia/ui/profile"
+import { useApiError } from "@/hooks/useApiError"
+import { useAccounts, useSetWallConsent } from "@/components/smartrotom/behavior/media/accountQueries"
 import { LinkMinecraftModal } from "./LinkMinecraftModal"
+import { LinkTwitchDialog } from "./LinkTwitchDialog"
 
 type Provider = "google" | "discord" | "steam" | "twitch"
+
+/**
+ * The wall switch of the linked Twitch row (D-47). Reads the accounts query and
+ * writes through the optimistic wall-consent mutation; it is mounted only while
+ * Twitch is linked, so an unlinked profile never calls the media API.
+ */
+function TwitchWallSwitch() {
+  const t = useTranslations("profile.linked")
+  const apiError = useApiError()
+  const accounts = useAccounts()
+  const setConsent = useSetWallConsent()
+  const twitch = accounts.data?.twitch
+  const row =
+    "border border-solid border-line bg-base px-[0.9375rem] py-3 cut-tag cut-tag-edge [--cut-line:var(--line)] [[data-theme=light]_&]:bg-panel"
+  // A failed read must not look like "no setting": say so and offer a retry.
+  if (accounts.isError && !twitch) {
+    return (
+      <div className={`${row} flex flex-wrap items-center justify-between gap-x-4 gap-y-2`} role="status">
+        <span className="text-14 text-txt-muted">{t("wallSwitchUnavailable")}</span>
+        <Button variant="ghost" size="sm" onClick={() => void accounts.refetch()}>
+          {t("wallSwitchRetry")}
+        </Button>
+      </div>
+    )
+  }
+  if (!twitch?.linked) return null
+  return (
+    // The v3 Toggle label is a short caps tag; this is a sentence, so it sits
+    // beside a label-less switch that carries the same accessible name.
+    <div className={`${row} flex items-center justify-between gap-4`}>
+      <span aria-hidden="true" className="text-14 text-txt">
+        {t("wallSwitch")}
+      </span>
+      <Toggle
+        checked={twitch.wallConsent}
+        aria-label={t("wallSwitch")}
+        className="shrink-0"
+        onChange={(enabled) =>
+          setConsent.mutate(enabled, {
+            onError: (error) => toast.error(apiError(error, t("wallSwitchFailed"))),
+          })
+        }
+      />
+    </div>
+  )
+}
 
 export function LinkedAccountsPanel({
   googleId,
@@ -35,6 +84,7 @@ export function LinkedAccountsPanel({
 }) {
   const t = useTranslations("profile")
   const [linkingMc, setLinkingMc] = React.useState(false)
+  const [linkingTwitch, setLinkingTwitch] = React.useState(false)
 
   const linkEnd = (linked: boolean, provider?: Provider) => {
     if (linked) {
@@ -60,6 +110,14 @@ export function LinkedAccountsPanel({
             : provider === "twitch" && twitchEnabled
               ? "/api/twitch/link"
               : null
+    if (provider === "twitch" && linkHref) {
+      // The wall question comes first; the dialog navigates to the link route.
+      return (
+        <Button size="sm" icon="link" onClick={() => setLinkingTwitch(true)}>
+          {t("linked.link")}
+        </Button>
+      )
+    }
     if (linkHref) {
       return (
         <Button
@@ -115,6 +173,7 @@ export function LinkedAccountsPanel({
           sub={twitchLinked ? t("linked.linked") : t("linked.unlinked")}
           end={linkEnd(twitchLinked, "twitch")}
         />
+        {twitchLinked && <TwitchWallSwitch />}
         <LinkedAccountRow
           icon="gamepad"
           name="Minecraft"
@@ -133,6 +192,7 @@ export function LinkedAccountsPanel({
         />
       </LinkedAccounts>
 
+      <LinkTwitchDialog open={linkingTwitch} onClose={() => setLinkingTwitch(false)} />
       <LinkMinecraftModal
         open={linkingMc}
         onClose={() => setLinkingMc(false)}

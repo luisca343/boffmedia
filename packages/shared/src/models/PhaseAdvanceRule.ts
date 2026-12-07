@@ -7,11 +7,11 @@ export type PhaseAdvanceRule = {
     /**
      * record: "X-N or better" loss cap.
      */
-    maxLosses: Record<string, any> | null;
+    maxLosses: number | null;
     /**
      * top_n: N · record: optional cap by standings order.
      */
-    count: Record<string, any> | null;
+    count: number | null;
 };
 export namespace PhaseAdvanceRule {
     export enum type {

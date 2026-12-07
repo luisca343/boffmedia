@@ -8,7 +8,7 @@ export type GobiernoPatrullaEntity = {
     label: string;
     fromTime: string;
     toTime: string;
-    zone?: Record<string, any> | null;
+    zone?: string | null;
     status: string;
     officers: Array<PersonRefEntity>;
     createdAt: string;

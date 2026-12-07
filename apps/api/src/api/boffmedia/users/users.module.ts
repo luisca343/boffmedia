@@ -16,6 +16,7 @@ import { BoffMediaUsersFacadeService } from './users.facade.service';
 import { BoffMediaUsersController } from './users.controller';
 import { StarbankModule } from '@api/smartrotom/starbank/starbank.module';
 import { PasswordModule } from '@api/auth/password.module';
+import { LinkedAccountsModule } from '@api/boffmedia/linked-accounts/linked-accounts.module';
 
 @Module({
   imports: [
@@ -25,6 +26,7 @@ import { PasswordModule } from '@api/auth/password.module';
     StarbankModule,
     SmartRotomUsersModule,
     PasswordModule,
+    LinkedAccountsModule,
   ],
   controllers: [BoffMediaUsersController],
   providers: [

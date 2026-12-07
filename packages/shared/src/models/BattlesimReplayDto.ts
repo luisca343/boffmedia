@@ -26,11 +26,11 @@ export type BattlesimReplayDto = {
     /**
      * Winner name or null for draw
      */
-    winner: Record<string, any> | null;
+    winner: string | null;
     /**
      * Team snapshots as JSON
      */
-    teams: Record<string, any> | null;
+    teams: string | null;
     /**
      * Battle source
      */
@@ -38,7 +38,7 @@ export type BattlesimReplayDto = {
     /**
      * Opponent user id (for PvP battles)
      */
-    opponentUserId: Record<string, any> | null;
+    opponentUserId: number | null;
     /**
      * When the battle was played (epoch ms)
      */

@@ -44,6 +44,19 @@
     "TOURNAMENT_REOPEN_BLOCKED_BY_COMPLETED_EVENT": "No se puede cambiar un torneo cuyo evento padre ya ha finalizado.",
     "DATA_EXPORT_TOO_SOON": "Ya has pedido tus datos hace poco. Espera un poco antes de volver a pedirlos.",
     "DATA_EXPORT_NOT_READY": "Todavía estamos preparando tus datos. Te avisaremos cuando puedas descargarlos.",
-    "DATA_EXPORT_EXPIRED": "Esta copia de tus datos ha caducado y se ha borrado. Puedes volver a pedirla."
+    "DATA_EXPORT_EXPIRED": "Esta copia de tus datos ha caducado y se ha borrado. Puedes volver a pedirla.",
+    "MEDIA_SOURCE_DUPLICATE": "Esa fuente ya está en el contenido del servidor.",
+    "MEDIA_SOURCE_INVALID": "La combinación o el identificador de la fuente no es válido. Las fuentes de Twitch deben ser canales de creador.",
+    "MEDIA_SOURCE_NOT_FOUND": "La fuente ya no existe.",
+    "MEDIA_SOURCE_NOT_FOUND_UPSTREAM": "YouTube o Twitch no tienen ningún canal ni lista con ese identificador.",
+    "MEDIA_TWITCH_NOT_LINKED": "Esta cuenta no tiene Twitch vinculado. Vincula Twitch primero.",
+    "MEDIA_TWITCH_OAUTH_FAILED": "Twitch no ha aceptado la autorización. Inténtalo de nuevo.",
+    "MEDIA_TWITCH_REDIRECT_INVALID": "La dirección de retorno de Twitch no es una de las nuestras.",
+    "MEDIA_TWITCH_UNAVAILABLE": "Twitch no responde ahora mismo. No se han podido cargar los directos.",
+    "MEDIA_UPSTREAM_NOT_CONFIGURED": "Esta sección no está disponible: el servidor no tiene configurado YouTube o Twitch.",
+    "MEDIA_YOUTUBE_UNAVAILABLE": "YouTube no responde ahora mismo. No se ha podido cargar el contenido del servidor.",
+    "MEDIA_ITEM_INVALID": "No hemos reconocido ese vídeo, directo o clip.",
+    "MEDIA_FOLLOW_LIMIT": "Has llegado al máximo de canales que se pueden seguir. Deja de seguir alguno para añadir otro.",
+    "MEDIA_SAVED_LIMIT": "Tu lista está llena. Quita algún vídeo para guardar otro."
   }
 }

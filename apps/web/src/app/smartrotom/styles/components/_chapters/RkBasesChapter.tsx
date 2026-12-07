@@ -163,7 +163,7 @@ export function RkBasesChapter() {
         title="Tipografía"
         lead={
           <>
-            Rooker es la única de las quince cuya cara de texto es la del <em>sistema del lector</em>.
+            Rooker es la única de las dieciséis cuya cara de texto es la del <em>sistema del lector</em>.
             Una línea de tiempo debe leerse como el aparato donde se lee. Chirp (Hanken Grotesk,
             variable 400–900, auto-alojada) es la alternativa opcional de Pantalla. No hay cara de
             display: la jerarquía se hace con peso, nunca con una segunda familia.
