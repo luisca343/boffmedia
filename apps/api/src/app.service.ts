@@ -2,7 +2,9 @@ import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { LoggingUtil } from './_utils/LoggingUtils';
 
-import { google, sheets_v4 } from 'googleapis';
+// Type-only: requiring googleapis costs ~16 s of boot (it loads every Google API),
+// so the two Sheets calls below load it on demand instead.
+import type { sheets_v4 } from 'googleapis';
 
 import fs from 'fs/promises';
 import path from 'path';
@@ -187,6 +189,7 @@ export class AppService {
   }
 
   async steamKeys() {
+    const { google } = await import('googleapis');
     const auth = new google.auth.GoogleAuth({
       keyFile: path.join(__dirname, '..', 'boffmedia-b6e4f721c326.json'),
       scopes: ['https://www.googleapis.com/auth/spreadsheets.readonly'],

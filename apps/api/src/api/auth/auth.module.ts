@@ -1,7 +1,6 @@
 import { HttpModule } from '@nestjs/axios';
 import { Module } from '@nestjs/common';
 import { PassportModule } from '@nestjs/passport';
-import { ScheduleModule } from '@nestjs/schedule';
 import { JwtModule } from '@nestjs/jwt';
 import { env } from '@/config/env';
 import { GoogleStrategy } from './google.strategy';
@@ -32,7 +31,6 @@ import { StepUpGuard } from '@api/_utils/guards/step-up.guard';
 
 @Module({
   imports: [
-    ScheduleModule.forRoot(),
     PassportModule,
     DrizzleModule,
     StarbankModule,

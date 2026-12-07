@@ -2,6 +2,22 @@ import { Module } from '@nestjs/common';
 import { LoggerModule as PinoLoggerModule } from 'nestjs-pino';
 import { env } from '@/config/env';
 
+// Set only by the dev launcher (scripts/dev/dev.mjs), never by a person, so
+// they are read straight from process.env rather than declared in env.ts.
+// DEV_LOG_FORMAT=json: the console gets raw pino JSON, which the launcher
+//   formats itself (compact request lines, a live verbose toggle).
+// DEV_LOG_FILE: one file per launcher session instead of a single
+//   logs/api-dev.log that grew to 147 MB; the launcher prunes old sessions.
+const devConsoleTarget =
+  process.env.DEV_LOG_FORMAT === 'json'
+    ? { target: 'pino/file', options: { destination: 1 }, level: 'debug' }
+    : {
+        target: 'pino-pretty',
+        options: { colorize: true, singleLine: false },
+        level: 'debug',
+      };
+const devLogFile = process.env.DEV_LOG_FILE || 'logs/api-dev.log';
+
 @Module({
   imports: [
     PinoLoggerModule.forRoot({
@@ -15,14 +31,10 @@ import { env } from '@/config/env';
           env.NODE_ENV !== 'production'
             ? {
                 targets: [
-                  {
-                    target: 'pino-pretty',
-                    options: { colorize: true, singleLine: false },
-                    level: 'debug',
-                  },
+                  devConsoleTarget,
                   {
                     target: 'pino/file',
-                    options: { destination: 'logs/api-dev.log', mkdir: true },
+                    options: { destination: devLogFile, mkdir: true },
                     level: 'debug',
                   },
                 ],

@@ -1,5 +1,8 @@
-import * as dotenv from 'dotenv';
-dotenv.config();
+// A side-effect import, not `dotenv.config()` between imports: SWC (the dev
+// compiler) hoists every import above any statement, so `./config/env` would
+// validate process.env before .env was ever read. tsc happens to keep source
+// order; this form is correct under both.
+import 'dotenv/config';
 
 import { env } from './config/env';
 import { allowedOrigins } from './config/cors-origins';
@@ -17,8 +20,11 @@ import { ApiResponseEntity } from './common/entities/api-response.entity';
 import { Logger } from 'nestjs-pino';
 import { publicPath, uploadsPath } from '@/config/paths';
 import { installProcessGuards } from './common/process-guards';
+import { markBoot, reportBoot } from './common/boot-report';
 
 async function bootstrap() {
+  // Every top-level import above has run by now: this is module-load time.
+  markBoot('modules');
   // Before the guards, so a throw inside them is still reported, and before
   // NestFactory, so a failure to build the module graph is too.
   initSentry();
@@ -36,6 +42,9 @@ async function bootstrap() {
     rawBody: true,
   });
   app.useLogger(app.get(Logger));
+  // Dependency graph instantiated. Lifecycle hooks have NOT run yet: Nest runs
+  // them inside listen(), which the last phase measures.
+  markBoot('create');
 
   const isProduction = env.NODE_ENV === 'production';
 
@@ -203,9 +212,11 @@ async function bootstrap() {
   // fatal defect deliberately bypasses this path, because draining from an
   // unknown state is not safer than dying.
   app.enableShutdownHooks();
+  // Middleware, static mounts and (outside production) the OpenAPI document.
+  markBoot('setup');
 
   await app.listen(port);
-  console.log(`Server listening on port ${port}`);
+  reportBoot(app, app.get(Logger), port);
 }
 
 bootstrap();

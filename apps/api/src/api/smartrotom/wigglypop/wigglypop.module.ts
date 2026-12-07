@@ -1,5 +1,4 @@
 import { Module, forwardRef } from '@nestjs/common';
-import { ScheduleModule } from '@nestjs/schedule';
 import { DrizzleModule } from '@api/_utils/drizzle/drizzle.module';
 import { LoggerModule } from '@api/_utils/logger/logger.module';
 import { OutboxModule } from '@api/outbox/outbox.module';
@@ -47,7 +46,6 @@ import { WigglypopController } from './wigglypop.controller';
     NotificationsModule,
     // Drives the auction closer. forRoot() with no args produces the same dynamic-module token
     // as the one in TwitchModule, so Nest dedupes it rather than starting a second scheduler.
-    ScheduleModule.forRoot(),
   ],
   controllers: [WigglypopController],
   providers: [

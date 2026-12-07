@@ -79,6 +79,14 @@ RUN addgroup --system --gid 1001 nodejs && \
 COPY --from=builder --chown=nextjs:nodejs /app/apps/web/.next/standalone ./
 # static assets must be at the path Next.js expects relative to server.js
 COPY --from=builder --chown=nextjs:nodejs /app/apps/web/.next/static ./apps/web/.next/static
+# Boot report wrapper around server.js (commit, image tag, ready time).
+COPY --chown=nextjs:nodejs apps/web/docker/start.cjs ./apps/web/docker/start.cjs
+
+# Shown in the boot report. Passed by the deploy workflow; last so a new commit
+# only changes this metadata, not a filesystem layer.
+ARG GIT_SHA=unknown
+ARG IMAGE_TAG=local
+ENV BOFFMEDIA_COMMIT=$GIT_SHA BOFFMEDIA_IMAGE_TAG=$IMAGE_TAG
 
 USER nextjs
 
@@ -87,4 +95,4 @@ EXPOSE 3000
 HEALTHCHECK --interval=30s --timeout=3s --start-period=10s --retries=3 \
   CMD node -e "require('http').get('http://localhost:3000', (r) => { process.exit(r.statusCode === 200 ? 0 : 1) })"
 
-CMD ["node", "apps/web/server.js"]
+CMD ["node", "apps/web/docker/start.cjs"]

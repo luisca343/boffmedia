@@ -31,6 +31,15 @@ COPY apps/api/package.json ./apps/api/
 
 RUN pnpm install --frozen-lockfile
 
+# ---- Production dependencies ----
+# Its own stage, cut from `deps` (manifests + the compiled workspace packages)
+# rather than from `builder`, so it depends on nothing under apps/api/src. A
+# code-only change then reuses this layer, the node_modules COPY in the runner,
+# and the Playwright/Chromium install after it, instead of redoing all three.
+FROM deps AS prod-deps
+WORKDIR /app
+RUN pnpm deploy --filter api --prod --legacy /app/deploy
+
 # ---- Build stage ----
 FROM deps AS builder
 WORKDIR /app
@@ -50,9 +59,6 @@ COPY apps/api ./apps/api
 ENV NODE_OPTIONS="--max-old-space-size=3072"
 
 RUN pnpm --filter api build
-
-# Prune to production-only deps for the API
-RUN pnpm deploy --filter api --prod --legacy /app/deploy
 
 # ---- FVX build stage ----
 # Builds FVX randomizer from source (commit d9700e2dd668f19e1392b8d5e8f370dd484245b3)
@@ -155,14 +161,19 @@ ENV RANDOMIZER_SCRATCH_DIR="/tmp/randomizer"
 ENV RANDOMIZER_MAX_CONCURRENCY="3"
 ENV RANDOMIZER_TIMEOUT_MS="180000"
 
-# Copy compiled output
-COPY --from=builder /app/apps/api/dist ./dist
+# Layer order matters from here: least-changing first. node_modules and the
+# Chromium install (hundreds of MB) used to sit AFTER the compiled output, so
+# every code change rebuilt, re-pushed and re-pulled them. Now a code-only
+# deploy changes just the dist/ layer below.
 
-# Copy production node_modules (from pnpm deploy)
-COPY --from=builder /app/deploy/node_modules ./node_modules
+# Production node_modules (from pnpm deploy, in the prod-deps stage)
+COPY --from=prod-deps /app/deploy/node_modules ./node_modules
 
 # Install Playwright's Chromium browser + its OS-level dependencies
 RUN node node_modules/playwright/cli.js install --with-deps chromium
+
+# Compiled output
+COPY --from=builder /app/apps/api/dist ./dist
 # Copy runtime assets
 COPY --from=builder /app/apps/api/drizzle ./drizzle
 COPY --from=builder /app/apps/api/data ./data
@@ -184,6 +195,12 @@ RUN mkdir -p var/uploads
 
 # NOTE: mount your Google service-account JSON at runtime, e.g.:
 #   docker run -v /etc/boffmedia/boffmedia-b6e4f721c326.json:/app/boffmedia-b6e4f721c326.json ...
+
+# Shown in the boot report (src/common/boot-report.ts). Passed by the deploy
+# workflow; a local `docker build` without it reports "unknown".
+ARG GIT_SHA=unknown
+ARG IMAGE_TAG=local
+ENV BOFFMEDIA_COMMIT=$GIT_SHA BOFFMEDIA_IMAGE_TAG=$IMAGE_TAG
 
 EXPOSE 34301 34304
 ENV NODE_OPTIONS="--max-old-space-size=4096"

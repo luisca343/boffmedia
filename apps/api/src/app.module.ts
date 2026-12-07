@@ -6,6 +6,7 @@ import {
 } from '@nestjs/common';
 import { APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core';
 import { ThrottlerModule } from '@nestjs/throttler';
+import { ScheduleModule } from '@nestjs/schedule';
 import { ClientsGuard } from '@api/_utils/guards/clients.guard';
 import { GlobalThrottlerGuard } from '@api/_utils/guards/global-throttler.guard';
 import { RetentionModule } from '@api/retention/retention.module';
@@ -89,6 +90,11 @@ import { publicPath } from '@/config/paths';
 
 @Module({
   imports: [
+    // Exactly ONE forRoot() for the whole app. Each call scans every provider and
+    // registers every @Cron/@Interval again: it used to be called in five feature
+    // modules, so every scheduled job ran five times concurrently, in production
+    // as well. Feature modules use @Cron without importing ScheduleModule.
+    ScheduleModule.forRoot(),
     // Global: provides AuditService/AuditRepository to every module, including
     // the ones that reach an audit writer transitively without knowing it.
     AuditModule,

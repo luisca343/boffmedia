@@ -1,6 +1,5 @@
 import { Module } from '@nestjs/common';
 import { HttpModule } from '@nestjs/axios';
-import { ScheduleModule } from '@nestjs/schedule';
 import { ConfigModule } from '@nestjs/config';
 import { TwitchController } from './twitch.controller';
 import { TwitchApiService } from './services/twitch-api.service';
@@ -8,7 +7,7 @@ import { TwitchMonitorService } from './services/twitch-monitor.service';
 import { NotificationService } from './services/notification.service';
 
 @Module({
-  imports: [HttpModule, ScheduleModule.forRoot(), ConfigModule],
+  imports: [HttpModule, ConfigModule],
   controllers: [TwitchController],
   providers: [TwitchApiService, TwitchMonitorService, NotificationService],
   exports: [TwitchApiService, TwitchMonitorService, NotificationService],
