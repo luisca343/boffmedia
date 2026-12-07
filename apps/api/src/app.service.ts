@@ -185,6 +185,9 @@ export class AppService {
       this.imageCache = JSON.parse(data);
       this.logger.log('Cache loaded from file.');
     } catch (error: any) {
+      // No file yet is the normal first boot (saveCache creates it): it used to
+      // log an error on every start of a fresh checkout.
+      if (error?.code === 'ENOENT') return;
       this.logger.error('Error loading cache from file:', error);
     }
   }

@@ -100,7 +100,17 @@ export async function request<T>(
     return await parseErrorEnvelope<T>(res);
   }
 
-  return (await res.json()) as ApiResponse<T>;
+  return parseOkEnvelope<T>(res);
+}
+
+// Reads a successful Response into an ApiResponse. A 204 (or any ok response
+// with an empty body) has nothing to parse: `res.json()` threw "Unexpected end of
+// JSON input" on it, so a DELETE that worked surfaced as an error. An empty body
+// is a success with no data.
+export async function parseOkEnvelope<T>(res: Response): Promise<ApiResponse<T>> {
+  const bodyText = await res.text();
+  if (!bodyText) return { statusCode: res.status, success: true };
+  return JSON.parse(bodyText) as ApiResponse<T>;
 }
 
 // Builds an ApiResponse error envelope from a non-ok Response: parses the
@@ -250,8 +260,7 @@ export async function authedRequest<T>(method: string, url: string, token: strin
     if (!res.ok) {
       return await parseErrorEnvelope<T>(res);
     }
-    const result: ApiResponse<T> = await res.json();
-    return result;
+    return await parseOkEnvelope<T>(res);
   } catch (error) {
     console.error(`Error in authedRequest: ${(error as Error).message}`);
     throw error;

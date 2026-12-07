@@ -16,6 +16,7 @@ import {
   getApiUrl,
   orThrow,
   parseErrorEnvelope,
+  parseOkEnvelope,
 } from "./core";
 
 export async function apiAuthedPOST<T>(url: string, data: any, token: string): Promise<ApiResponse<T>> {
@@ -66,7 +67,7 @@ export async function apiAuthedAutoPOSTWithHeaders<T>(
     body: JSON.stringify(data ?? {}),
   });
   if (!res.ok) return parseErrorEnvelope<T>(res);
-  return (await res.json()) as ApiResponse<T>;
+  return parseOkEnvelope<T>(res);
 }
 
 export async function apiAuthedAutoPATCH<T>(url: string, data: any): Promise<ApiResponse<T>> {
@@ -157,7 +158,7 @@ export async function apiAuthedAutoBinaryPOST<T>(
     body,
   });
   if (!res.ok) return parseErrorEnvelope<T>(res);
-  return (await res.json()) as ApiResponse<T>;
+  return parseOkEnvelope<T>(res);
 }
 
 export async function boffGET<T>(url: string): Promise<ApiResponse<T>> {
@@ -218,7 +219,7 @@ async function uploadRequest<T>(
       return await parseErrorEnvelope<T>(res);
     }
 
-    return (await res.json()) as ApiResponse<T>;
+    return await parseOkEnvelope<T>(res);
   } catch (error) {
     console.error(`Error in upload request: ${(error as Error).message}`);
     throw error;
