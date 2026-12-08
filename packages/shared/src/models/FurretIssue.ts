@@ -2,6 +2,7 @@
 /* istanbul ignore file */
 /* tslint:disable */
 /* eslint-disable */
+import type { FurretPublicSubmission } from './FurretPublicSubmission';
 export type FurretIssue = {
     /**
      * Issue number
@@ -55,5 +56,17 @@ export type FurretIssue = {
      * The issue's breve «when» label
      */
     briefWhen: string | null;
+    /**
+     * The issue's winning reader photo, null when staff picked none
+     */
+    winnerPhoto: FurretPublicSubmission | null;
+    /**
+     * Finalist reader photos (max 2)
+     */
+    finalistPhotos: Array<FurretPublicSubmission>;
+    /**
+     * Published letters with Furret's reply (max 2)
+     */
+    letters: Array<FurretPublicSubmission>;
 };
 

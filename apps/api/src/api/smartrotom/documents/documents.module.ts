@@ -25,6 +25,8 @@ import { NoteOrganizationService } from './services/note-organization.service';
 import { NewsService } from './services/news.service';
 import { FurretIssueService } from './services/furret-issue.service';
 import { ServerFeedService } from './services/server-feed.service';
+import { FurretSubmissionService } from './services/furret-submission.service';
+import { FurretPhotoStorageService } from './services/furret-photo-storage.service';
 
 // Import facade service
 import { DocumentsFacadeService } from './documents.facade.service';
@@ -68,6 +70,8 @@ import { FurretController } from './furret.controller';
     NewsService,
     FurretIssueService,
     ServerFeedService,
+    FurretSubmissionService,
+    FurretPhotoStorageService,
     DocumentsFacadeService,
     FurretFacadeService,
   ],

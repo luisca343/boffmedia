@@ -1,4 +1,91 @@
 import { ApiProperty } from '@nestjs/swagger';
+import {
+  SUBMISSION_KINDS,
+  SUBMISSION_STATUSES,
+  SubmissionKind,
+  SubmissionStatus,
+} from '@/_db/schema/SmartRotomDocuments';
+
+// What readers see of a winner, finalist or published letter.
+export class FurretPublicSubmission {
+  @ApiProperty({ example: 12 })
+  id: number;
+
+  @ApiProperty({
+    example: 'Steve',
+    description: 'Minecraft username of the sender',
+    nullable: true,
+    type: String,
+  })
+  by: string | null;
+
+  @ApiProperty({
+    example: '/uploads/furret/12.jpg',
+    description: 'Photo path (photos only)',
+    nullable: true,
+    type: String,
+  })
+  imageUrl: string | null;
+
+  @ApiProperty({
+    example: 'El faro al amanecer',
+    description: 'Photo caption or letter text',
+    nullable: true,
+    type: String,
+  })
+  text: string | null;
+
+  @ApiProperty({
+    example: 'Gracias por escribir.',
+    description: "Furret's reply (letters only)",
+    nullable: true,
+    type: String,
+  })
+  reply: string | null;
+}
+
+// Staff view of one submission (Buzón).
+export class FurretSubmission {
+  @ApiProperty({ example: 12 })
+  id: number;
+
+  @ApiProperty({ example: 5, description: 'Issue number' })
+  issue: number;
+
+  @ApiProperty({ enum: SUBMISSION_KINDS, example: 'foto' })
+  kind: SubmissionKind;
+
+  @ApiProperty({
+    example: 'Steve',
+    nullable: true,
+    type: String,
+    description: 'Minecraft username of the sender',
+  })
+  username: string | null;
+
+  @ApiProperty({
+    example: '/uploads/furret/12.jpg',
+    nullable: true,
+    type: String,
+  })
+  imageUrl: string | null;
+
+  @ApiProperty({ example: 'El faro al amanecer', nullable: true, type: String })
+  text: string | null;
+
+  @ApiProperty({
+    example: 'Gracias por escribir.',
+    nullable: true,
+    type: String,
+  })
+  reply: string | null;
+
+  @ApiProperty({ enum: SUBMISSION_STATUSES, example: 'pending' })
+  status: SubmissionStatus;
+
+  @ApiProperty({ type: String, format: 'date-time' })
+  createdAt: Date;
+}
 
 export class FurretIssue {
   @ApiProperty({ example: 5, description: 'Issue number' })
@@ -84,6 +171,26 @@ export class FurretIssue {
     type: String,
   })
   briefWhen: string | null;
+
+  @ApiProperty({
+    description:
+      "The issue's winning reader photo, null when staff picked none",
+    nullable: true,
+    type: () => FurretPublicSubmission,
+  })
+  winnerPhoto: FurretPublicSubmission | null;
+
+  @ApiProperty({
+    description: 'Finalist reader photos (max 2)',
+    type: [FurretPublicSubmission],
+  })
+  finalistPhotos: FurretPublicSubmission[];
+
+  @ApiProperty({
+    description: "Published letters with Furret's reply (max 2)",
+    type: [FurretPublicSubmission],
+  })
+  letters: FurretPublicSubmission[];
 }
 
 export class FurretServerFeedItem {

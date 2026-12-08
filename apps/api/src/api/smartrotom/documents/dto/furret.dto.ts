@@ -6,14 +6,22 @@ import {
   IsArray,
   IsBoolean,
   IsDate,
+  IsIn,
   IsInt,
   IsOptional,
   IsString,
+  Matches,
   Max,
   MaxLength,
   Min,
 } from 'class-validator';
 import { BaseDto } from '@api/_utils/dto/base.dto';
+import {
+  SUBMISSION_KINDS,
+  SUBMISSION_STATUSES,
+  SubmissionKind,
+  SubmissionStatus,
+} from '@/_db/schema/SmartRotomDocuments';
 
 // Every field is optional: the editor sends the whole form, but «Abrir/Cerrar»
 // and «Cierra» stay editable alone once votes lock the text. null clears.
@@ -100,4 +108,70 @@ export class FurretVoteDto extends BaseDto {
   @Min(0)
   @Max(3)
   option: number;
+}
+
+// Multipart: the text fields arrive as strings next to the optional `image` file.
+export class CreateFurretSubmissionDto extends BaseDto {
+  @ApiProperty({
+    description: 'foto needs an image; carta needs text.',
+    enum: SUBMISSION_KINDS,
+    example: 'foto',
+  })
+  @IsIn(SUBMISSION_KINDS)
+  kind: SubmissionKind;
+
+  @ApiProperty({
+    description: 'Photo caption (max 120) or letter text (max 300).',
+    example: 'El faro al amanecer',
+    required: false,
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(300)
+  text?: string;
+}
+
+export class FurretSubmissionsQueryDto {
+  @ApiProperty({
+    description: 'Which kind of submission to list.',
+    enum: SUBMISSION_KINDS,
+    example: 'foto',
+  })
+  @IsIn(SUBMISSION_KINDS)
+  kind: SubmissionKind;
+
+  @ApiProperty({
+    description: 'Issue number or `latest` (default).',
+    example: '5',
+    required: false,
+  })
+  @IsOptional()
+  @Matches(/^(latest|\d+)$/)
+  issue?: string;
+}
+
+// Both fields optional. Sending the status a submission already has returns it
+// to pending (the toggle behind Ganadora / Finalista / Publicar / Descartar).
+export class UpdateFurretSubmissionDto extends BaseDto {
+  @ApiProperty({
+    description:
+      'New status. foto: pending, finalist, winner, dropped. carta: pending, published, dropped.',
+    enum: SUBMISSION_STATUSES,
+    required: false,
+  })
+  @IsOptional()
+  @IsIn(SUBMISSION_STATUSES)
+  status?: SubmissionStatus;
+
+  @ApiProperty({
+    description:
+      "Furret's reply to a letter (max 160). null or empty clears it.",
+    example: 'Gracias por escribir.',
+    required: false,
+    nullable: true,
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(160)
+  reply?: string | null;
 }

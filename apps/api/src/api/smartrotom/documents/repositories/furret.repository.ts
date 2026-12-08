@@ -1,17 +1,24 @@
 import { Injectable, Inject } from '@nestjs/common';
 import { MySql2Database } from 'drizzle-orm/mysql2';
-import { and, desc, eq, sql } from 'drizzle-orm';
+import { and, desc, eq, inArray, ne, sql } from 'drizzle-orm';
 import { DRIZZLE } from '@api/_utils/drizzle/drizzle.module';
 import {
   rotomNews,
   rotomNewsIssues,
   rotomNewsIssueVotes,
+  rotomNewsSubmissions,
+  SubmissionKind,
+  SubmissionStatus,
 } from '@/_db/schema/SmartRotomDocuments';
+import { rotomUsers } from '@/_db/schema/SmartRotom';
 import {
   FurretIssueRow,
   FurretIssueTxOps,
   FurretIssueWrite,
   FurretOptionCount,
+  FurretSubmissionInsert,
+  FurretSubmissionRow,
+  FurretSubmissionWrite,
   IFurretRepository,
 } from './interfaces/furret.repository.interface';
 
@@ -23,6 +30,19 @@ const ISSUE_COLUMNS = {
   pollOpen: rotomNewsIssues.pollOpen,
   briefTitle: rotomNewsIssues.briefTitle,
   briefWhen: rotomNewsIssues.briefWhen,
+};
+
+const SUBMISSION_COLUMNS = {
+  id: rotomNewsSubmissions.id,
+  issue: rotomNewsSubmissions.issue,
+  kind: rotomNewsSubmissions.kind,
+  userUuid: rotomNewsSubmissions.userUuid,
+  username: rotomUsers.username,
+  imageUrl: rotomNewsSubmissions.imageUrl,
+  text: rotomNewsSubmissions.text,
+  reply: rotomNewsSubmissions.reply,
+  status: rotomNewsSubmissions.status,
+  createdAt: rotomNewsSubmissions.createdAt,
 };
 
 @Injectable()
@@ -94,6 +114,51 @@ export class FurretRepository implements IFurretRepository {
     return rows[0]?.option ?? null;
   }
 
+  async findSubmission(id: number): Promise<FurretSubmissionRow | null> {
+    const rows = await this.db
+      .select(SUBMISSION_COLUMNS)
+      .from(rotomNewsSubmissions)
+      .leftJoin(rotomUsers, eq(rotomUsers.uuid, rotomNewsSubmissions.userUuid))
+      .where(eq(rotomNewsSubmissions.id, id))
+      .limit(1);
+    return rows[0] ?? null;
+  }
+
+  async listSubmissions(
+    issue: number,
+    kind: SubmissionKind,
+  ): Promise<FurretSubmissionRow[]> {
+    return this.db
+      .select(SUBMISSION_COLUMNS)
+      .from(rotomNewsSubmissions)
+      .leftJoin(rotomUsers, eq(rotomUsers.uuid, rotomNewsSubmissions.userUuid))
+      .where(
+        and(
+          eq(rotomNewsSubmissions.issue, issue),
+          eq(rotomNewsSubmissions.kind, kind),
+        ),
+      )
+      .orderBy(desc(rotomNewsSubmissions.id));
+  }
+
+  async listShowcase(issue: number): Promise<FurretSubmissionRow[]> {
+    return this.db
+      .select(SUBMISSION_COLUMNS)
+      .from(rotomNewsSubmissions)
+      .leftJoin(rotomUsers, eq(rotomUsers.uuid, rotomNewsSubmissions.userUuid))
+      .where(
+        and(
+          eq(rotomNewsSubmissions.issue, issue),
+          inArray(rotomNewsSubmissions.status, [
+            'winner',
+            'finalist',
+            'published',
+          ]),
+        ),
+      )
+      .orderBy(rotomNewsSubmissions.id);
+  }
+
   async withIssueLock<T>(
     issue: number,
     opts: { create: boolean },
@@ -135,6 +200,67 @@ export class FurretRepository implements IFurretRepository {
             .insert(rotomNewsIssueVotes)
             .values({ issue, userUuid, option })
             .onDuplicateKeyUpdate({ set: { option } });
+        },
+        countSubmissions: async (
+          kind: SubmissionKind,
+          statuses: readonly SubmissionStatus[],
+          filter?: { userUuid?: string; excludeId?: number },
+        ) => {
+          const rows = await tx
+            .select({ n: sql<number>`COUNT(*)`.as('n') })
+            .from(rotomNewsSubmissions)
+            .where(
+              and(
+                eq(rotomNewsSubmissions.issue, issue),
+                eq(rotomNewsSubmissions.kind, kind),
+                inArray(rotomNewsSubmissions.status, [...statuses]),
+                filter?.userUuid
+                  ? eq(rotomNewsSubmissions.userUuid, filter.userUuid)
+                  : undefined,
+                filter?.excludeId !== undefined
+                  ? ne(rotomNewsSubmissions.id, filter.excludeId)
+                  : undefined,
+              ),
+            );
+          return Number(rows[0]?.n ?? 0);
+        },
+        findSubmission: async (id: number) => {
+          const rows = await tx
+            .select(SUBMISSION_COLUMNS)
+            .from(rotomNewsSubmissions)
+            .leftJoin(
+              rotomUsers,
+              eq(rotomUsers.uuid, rotomNewsSubmissions.userUuid),
+            )
+            .where(eq(rotomNewsSubmissions.id, id))
+            .limit(1);
+          return rows[0] ?? null;
+        },
+        insertSubmission: async (values: FurretSubmissionInsert) => {
+          const [result] = await tx
+            .insert(rotomNewsSubmissions)
+            .values({ issue, ...values });
+          return Number(result.insertId);
+        },
+        updateSubmission: async (id: number, fields: FurretSubmissionWrite) => {
+          if (Object.values(fields).every((v) => v === undefined)) return;
+          await tx
+            .update(rotomNewsSubmissions)
+            .set(fields)
+            .where(eq(rotomNewsSubmissions.id, id));
+        },
+        demoteWinners: async (exceptId: number) => {
+          await tx
+            .update(rotomNewsSubmissions)
+            .set({ status: 'pending' })
+            .where(
+              and(
+                eq(rotomNewsSubmissions.issue, issue),
+                eq(rotomNewsSubmissions.kind, 'foto'),
+                eq(rotomNewsSubmissions.status, 'winner'),
+                ne(rotomNewsSubmissions.id, exceptId),
+              ),
+            );
         },
       };
 

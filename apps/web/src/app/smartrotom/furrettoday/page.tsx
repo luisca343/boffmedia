@@ -9,9 +9,11 @@ import { useBoffSession } from "@/services/useBoffSession";
 
 import { Cover } from "./_components/cover/Cover";
 import { CollectorStrip } from "./_components/home/CollectorStrip";
+import { CartasAFurret } from "./_components/home/CartasAFurret";
 import { Encuesta } from "./_components/home/Encuesta";
 import { EnElServidor } from "./_components/home/EnElServidor";
 import { EnEsteNumero } from "./_components/home/EnEsteNumero";
+import { FotoSemana } from "./_components/home/FotoSemana";
 import { NewsletterModal } from "./_components/home/NewsletterModal";
 import { SubscribeStrip } from "./_components/home/SubscribeStrip";
 import { Top5 } from "./_components/home/Top5";
@@ -150,6 +152,8 @@ export default function FurretTodayHome() {
       <EnElServidor items={serverFeed} />
       <Top5 entries={top5(cover.published)} />
       <Encuesta poll={poll} />
+      {poll ? <FotoSemana issue={poll} /> : null}
+      {poll ? <CartasAFurret issue={poll} /> : null}
       <CollectorStrip />
       <SubscribeStrip onOpen={() => setNewsletterOpen(true)} />
 

@@ -10,10 +10,15 @@ import {
   ParseIntPipe,
   Patch,
   Post,
+  Query,
+  UploadedFile,
   UseGuards,
+  UseInterceptors,
 } from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
 import {
   ApiBody,
+  ApiConsumes,
   ApiOperation,
   ApiParam,
   ApiResponse,
@@ -32,8 +37,19 @@ import {
   CurrentMcUuidOptional,
 } from '@api/_utils/decorators/current-user.decorator';
 import { FurretFacadeService } from './furret.facade.service';
-import { FurretVoteDto, UpdateFurretIssueDto } from './dto/furret.dto';
-import { FurretIssue, FurretServerFeedItem } from './entities/furret.entity';
+import {
+  CreateFurretSubmissionDto,
+  FurretSubmissionsQueryDto,
+  FurretVoteDto,
+  UpdateFurretIssueDto,
+  UpdateFurretSubmissionDto,
+} from './dto/furret.dto';
+import {
+  FurretIssue,
+  FurretServerFeedItem,
+  FurretSubmission,
+} from './entities/furret.entity';
+import { FURRET_PHOTO_FIELD, FURRET_PHOTO_UPLOAD } from './furret-photo-upload';
 
 // Furret Today issue-level features. Kept apart from NewsController, whose
 // `news/:newsId` param route would shadow new literals. No class-level
@@ -156,6 +172,119 @@ export class FurretController {
       throw new BadRequestException('Option out of range');
     }
     return outcome.state;
+  }
+
+  @RequireSession()
+  @Post('submissions')
+  @Throttle({ default: { ttl: 60_000, limit: 6 } })
+  @ApiConsumes('multipart/form-data')
+  @ApiOperation({
+    summary: 'Send a reader photo or letter to Furret Today (latest issue)',
+    description:
+      'One photo and one letter per player per issue while they are pending, finalist, winner or published. ' +
+      'Photos: jpg, png or webp, max 8 MB, checked by content.',
+  })
+  @ApiBody({
+    schema: {
+      type: 'object',
+      required: ['kind'],
+      properties: {
+        kind: { type: 'string', enum: ['foto', 'carta'] },
+        text: { type: 'string', example: 'El faro al amanecer' },
+        image: { type: 'string', format: 'binary' },
+      },
+    },
+  })
+  @ApiResponse({
+    status: HttpStatus.CREATED,
+    description: 'Received; returns the stored submission.',
+    type: FurretSubmission,
+  })
+  @ApiResponse({
+    status: HttpStatus.BAD_REQUEST,
+    description: 'Missing image or text, unsupported or fake image.',
+  })
+  @ApiResponse({
+    status: HttpStatus.CONFLICT,
+    description: 'FURRET_SUBMISSION_QUOTA: this player already sent one.',
+  })
+  @ApiResponse({
+    status: HttpStatus.PAYLOAD_TOO_LARGE,
+    description: 'Image over 8 MB.',
+  })
+  @UseInterceptors(FileInterceptor(FURRET_PHOTO_FIELD, FURRET_PHOTO_UPLOAD))
+  async submit(
+    @Body() dto: CreateFurretSubmissionDto,
+    // The sender is the session, never a body field.
+    @CurrentMcUuid() uuid: string,
+    @UploadedFile() image?: Express.Multer.File,
+  ): Promise<FurretSubmission> {
+    const outcome = await this.furretFacadeService.submit(uuid, {
+      kind: dto.kind,
+      text: dto.text,
+      file: image && { buffer: image.buffer, mimetype: image.mimetype },
+    });
+    if (outcome.kind === 'no_issue') {
+      throw new NotFoundException('There is no published issue yet');
+    }
+    if (outcome.kind === 'invalid') {
+      throw new BadRequestException(outcome.reason);
+    }
+    return outcome.submission;
+  }
+
+  @Get('submissions')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(USER_ROLES.ROTOM_ADMIN, USER_ROLES.ROTOM_FURRET)
+  @ApiOperation({ summary: 'List reader submissions of one kind (Buzón)' })
+  @ApiResponse({
+    status: HttpStatus.OK,
+    description: 'Every status, newest first.',
+    type: [FurretSubmission],
+  })
+  listSubmissions(
+    @Query() query: FurretSubmissionsQueryDto,
+  ): Promise<FurretSubmission[]> {
+    const issue =
+      query.issue === undefined || query.issue === 'latest'
+        ? 'latest'
+        : parseInt(query.issue, 10);
+    return this.furretFacadeService.listSubmissions(issue, query.kind);
+  }
+
+  @Patch('submissions/:id')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(USER_ROLES.ROTOM_ADMIN, USER_ROLES.ROTOM_FURRET)
+  @ApiOperation({
+    summary: 'Decide a submission: winner, finalist, published, dropped, reply',
+  })
+  @ApiParam({ name: 'id', description: 'Submission id' })
+  @ApiBody({ type: UpdateFurretSubmissionDto })
+  @ApiResponse({
+    status: HttpStatus.OK,
+    description: 'Updated submission.',
+    type: FurretSubmission,
+  })
+  @ApiResponse({
+    status: HttpStatus.CONFLICT,
+    description:
+      'FURRET_LIMIT_REACHED (2 finalists / 2 published letters) or FURRET_SUBMISSION_QUOTA (recovering a dropped one the player replaced).',
+  })
+  async updateSubmission(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() dto: UpdateFurretSubmissionDto,
+  ): Promise<FurretSubmission> {
+    const outcome = await this.furretFacadeService.updateSubmission(id, {
+      status: dto.status,
+      reply: dto.reply,
+    });
+    if (outcome.kind === 'not_found') {
+      throw new NotFoundException('Submission not found');
+    }
+    if (outcome.kind === 'invalid') {
+      throw new BadRequestException(outcome.reason);
+    }
+    return outcome.submission;
   }
 
   private parseIssue(raw: string): number {

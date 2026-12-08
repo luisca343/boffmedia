@@ -266,6 +266,13 @@ export class AppModule implements NestModule {
           method: RequestMethod.DELETE,
         },
         { path: 'smartrotom/documents/newsstatus', method: RequestMethod.POST },
+        // Furret Today reader submissions are multipart (photo + text): multer parses
+        // the body after this middleware, so it can never see a `server` field.
+        // @RequireSession owns this route's auth.
+        {
+          path: 'smartrotom/documents/furret/submissions',
+          method: RequestMethod.POST,
+        },
         // Every write under gobierno/ and wigglypop/ now carries its own guard
         // (roles, or GameOrUserAuthGuard); a JWT caller sends no `server` field.
         { path: 'smartrotom/gobierno/{*path}', method: RequestMethod.POST },

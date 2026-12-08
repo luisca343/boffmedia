@@ -8,6 +8,7 @@ import type {
   EditorialBoardMember,
   FurretIssue,
   FurretServerFeedItem,
+  FurretSubmission,
   News,
   NewsComment,
   NewsIssue,
@@ -27,6 +28,7 @@ import {
   rotomAuthedGETOrThrow,
   rotomAuthedPATCHOrThrow,
   rotomAuthedPOSTOrThrow,
+  rotomMultipartPOSTOrThrow,
 } from "@/services/boffAPI";
 import { useBoffSession } from "@/services/useBoffSession";
 import { useRotomUuid } from "@/components/smartrotom/behavior/useRotomUuid";
@@ -36,6 +38,18 @@ import { toArticle, type FtArticle } from "../_utils/article";
 /** The two 409 codes of the poll (catalog: FURRET_POLL_CLOSED / FURRET_POLL_LOCKED). */
 export const POLL_CLOSED = "FURRET_POLL_CLOSED";
 export const POLL_LOCKED = "FURRET_POLL_LOCKED";
+
+/** The two 409 codes of the Buzón (catalog: FURRET_SUBMISSION_QUOTA / FURRET_LIMIT_REACHED). */
+export const SUBMISSION_QUOTA = "FURRET_SUBMISSION_QUOTA";
+export const LIMIT_REACHED = "FURRET_LIMIT_REACHED";
+
+export type SubmissionKind = "foto" | "carta";
+export type SubmissionStatus = "pending" | "finalist" | "winner" | "published" | "dropped";
+/** The PATCH body (the generated DTO types `status` as an enum object, not as these strings). */
+export interface DecideBody {
+  status?: SubmissionStatus;
+  reply?: string | null;
+}
 
 export const furretKeys = {
   all: () => ["furret", "news"] as const,
@@ -52,6 +66,9 @@ export const furretKeys = {
     ["furret", "issue", issue, signedIn] as const,
   issueAll: () => ["furret", "issue"] as const,
   serverFeed: () => ["furret", "server-feed"] as const,
+  // Staff Buzón of the latest issue, one entry per kind.
+  submissions: (kind: SubmissionKind) => ["furret", "submissions", kind] as const,
+  submissionsAll: () => ["furret", "submissions"] as const,
 };
 
 /**
@@ -369,4 +386,66 @@ export function useSaveIssue(issue: number) {
       }
     },
   });
+}
+
+/**
+ * A reader's photo or letter for the latest issue. Multipart because a photo
+ * is a file: the shared rotom multipart helper adds `server` and the Bearer.
+ * The server owns the quota (one of each per player per issue) and answers
+ * 409 FURRET_SUBMISSION_QUOTA when it is used up, so nothing is counted here.
+ */
+export function useSendSubmission() {
+  return useMutation({
+    mutationFn: ({ kind, text, image }: { kind: SubmissionKind; text: string; image?: File }) =>
+      rotomMultipartPOSTOrThrow<FurretSubmission>(
+        "/documents/furret/submissions",
+        { kind, text },
+        image ? { image } : {},
+      ),
+  });
+}
+
+/** Staff Buzón: every submission of one kind for the latest issue, newest first. */
+export function useSubmissions(kind: SubmissionKind) {
+  return useQuery({
+    queryKey: furretKeys.submissions(kind),
+    queryFn: () =>
+      rotomAuthedGETOrThrow<FurretSubmission[]>(
+        `/documents/furret/submissions?kind=${kind}&issue=latest`,
+      ),
+    retry: false,
+  });
+}
+
+/**
+ * Staff decision on one submission (status and/or Furret's reply). The same
+ * status again returns it to pending, so Ganadora / Finalista / Publicar /
+ * Descartar are all toggles. A winner or publication also changes Portada, so
+ * the issue is refetched too; a 409 FURRET_LIMIT_REACHED means the page was
+ * stale, so the list is re-read and the disabled buttons catch up.
+ */
+export function useDecideSubmission(kind: SubmissionKind) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, data }: { id: number; data: DecideBody }) =>
+      rotomAuthedPATCHOrThrow<FurretSubmission>(`/documents/furret/submissions/${id}`, data),
+    onSuccess: () => {
+      void client.invalidateQueries({ queryKey: furretKeys.submissions(kind) });
+      void client.invalidateQueries({ queryKey: furretKeys.issueAll() });
+    },
+    onError: (error) => {
+      if (apiErrorCodeFrom(error) === LIMIT_REACHED) {
+        void client.invalidateQueries({ queryKey: furretKeys.submissions(kind) });
+      }
+    },
+  });
+}
+
+/** Pending photos + letters, for the Buzón tab label. 0 until both lists load. */
+export function useBuzonPending() {
+  const fotos = useSubmissions("foto");
+  const cartas = useSubmissions("carta");
+  const count = (rows: FurretSubmission[] | undefined) =>
+    (rows ?? []).filter((r) => r.status === "pending").length;
+  return { fotos: count(fotos.data), cartas: count(cartas.data) };
 }

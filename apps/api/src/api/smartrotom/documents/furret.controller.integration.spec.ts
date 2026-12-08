@@ -3,9 +3,18 @@ import {
   ExecutionContext,
   Injectable,
   INestApplication,
+  MiddlewareConsumer,
+  Module,
+  NestModule,
+  RequestMethod,
   UnauthorizedException,
   ValidationPipe,
 } from '@nestjs/common';
+import { readFileSync } from 'fs';
+import { mkdtemp, readdir, rm } from 'fs/promises';
+import { tmpdir } from 'os';
+import { join } from 'path';
+import { Logger } from 'nestjs-pino';
 import { APP_GUARD, Reflector } from '@nestjs/core';
 import { Test } from '@nestjs/testing';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
@@ -20,6 +29,23 @@ import { JwtAuthGuard } from '@api/auth/jwt-auth.guard';
 import { USER_ROLES } from '@api/_utils/auth/roles.constants';
 import { FurretController } from './furret.controller';
 import { FurretFacadeService } from './furret.facade.service';
+import { MinecraftMiddleware } from '@/minecraft.middleware';
+import { FURRET_REPOSITORY_TOKEN } from './repositories/interfaces/documents.repository.token';
+import { FurretIssueService } from './services/furret-issue.service';
+import { ServerFeedService } from './services/server-feed.service';
+import { FurretSubmissionService } from './services/furret-submission.service';
+import { FurretPhotoStorageService } from './services/furret-photo-storage.service';
+
+// The real storage writes under the uploads root; point it at a temp dir.
+// `var`: AppModule is imported (and reads uploadsPath) before this line runs.
+// eslint-disable-next-line no-var
+var mockUploadsRoot = '';
+jest.mock('@/config/paths', () => ({
+  ...jest.requireActual('@/config/paths'),
+  uploadsPath: (...segments: string[]) =>
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    require('path').join(mockUploadsRoot ?? '', ...segments),
+}));
 
 const UUID = '67d9b543-5ac9-41e1-a8a5-20d7689e24a4';
 
@@ -34,6 +60,9 @@ const facade = {
   getIssue: jest.fn(),
   updateIssue: jest.fn(),
   vote: jest.fn(),
+  submit: jest.fn(),
+  listSubmissions: jest.fn(),
+  updateSubmission: jest.fn(),
 };
 
 const STATE = {
@@ -302,5 +331,358 @@ describe('FurretController (guards, validation, delegation, throttle)', () => {
       }
       expect((await vote()).status).toBe(429);
     });
+  });
+
+  describe('POST submissions (session, validation, outcomes, throttle)', () => {
+    const SUBMISSION = { id: 9, kind: 'carta', status: 'pending' };
+    const send = (headers: Record<string, string>, ip = '10.1.1.1') =>
+      http()
+        .post(`${base}/submissions`)
+        .set(headers)
+        .set('x-forwarded-for', ip)
+        .field('kind', 'carta')
+        .field('text', 'Hola Furret');
+
+    it('401 anonymous; 403 without a linked Minecraft uuid; nothing delegated', async () => {
+      expect((await send({})).status).toBe(401);
+      expect((await send(noUuid)).status).toBe(403);
+      expect(facade.submit).not.toHaveBeenCalled();
+    });
+
+    it('takes the sender from the session and passes kind, text and the file', async () => {
+      facade.submit.mockResolvedValue({ kind: 'ok', submission: SUBMISSION });
+      const res = await http()
+        .post(`${base}/submissions`)
+        .set(player)
+        .set('x-forwarded-for', '10.1.1.2')
+        .field('kind', 'foto')
+        .field('text', 'El faro')
+        .attach('image', Buffer.from('bytes'), {
+          filename: 'x.png',
+          contentType: 'image/png',
+        });
+      expect(res.status).toBe(201);
+      expect(facade.submit).toHaveBeenCalledWith(
+        UUID,
+        expect.objectContaining({
+          kind: 'foto',
+          text: 'El faro',
+          file: { buffer: Buffer.from('bytes'), mimetype: 'image/png' },
+        }),
+      );
+    });
+
+    it('400 for an unknown kind or a forged uuid field', async () => {
+      const res = await http()
+        .post(`${base}/submissions`)
+        .set(player)
+        .set('x-forwarded-for', '10.1.1.3')
+        .field('kind', 'meme');
+      expect(res.status).toBe(400);
+      const forged = await http()
+        .post(`${base}/submissions`)
+        .set(player)
+        .set('x-forwarded-for', '10.1.1.3')
+        .field('kind', 'carta')
+        .field('uuid', 'someone-else');
+      expect(forged.status).toBe(400);
+      expect(facade.submit).not.toHaveBeenCalled();
+    });
+
+    it('maps outcomes: no_issue -> 404, invalid -> 400, quota -> 409 with its code', async () => {
+      facade.submit.mockResolvedValue({ kind: 'no_issue' });
+      expect((await send(player, '10.1.1.4')).status).toBe(404);
+      facade.submit.mockResolvedValue({ kind: 'invalid', reason: 'x' });
+      expect((await send(player, '10.1.1.4')).status).toBe(400);
+      facade.submit.mockRejectedValue(
+        new ConflictError(ApiErrorCode.FURRET_SUBMISSION_QUOTA, 'quota'),
+      );
+      const res = await send(player, '10.1.1.4');
+      expect(res.status).toBe(409);
+      expect(JSON.stringify(res.body)).toContain('FURRET_SUBMISSION_QUOTA');
+    });
+
+    it('429 on the 7th send within a minute', async () => {
+      facade.submit.mockResolvedValue({ kind: 'ok', submission: SUBMISSION });
+      for (let i = 0; i < 6; i++) {
+        expect((await send(player, '10.7.7.7')).status).toBe(201);
+      }
+      expect((await send(player, '10.7.7.7')).status).toBe(429);
+    });
+  });
+
+  describe('GET / PATCH submissions (staff only)', () => {
+    it('GET: 401 anonymous, 403 for players and role-less accounts', async () => {
+      const get = () => http().get(`${base}/submissions?kind=foto`);
+      expect((await get()).status).toBe(401);
+      expect((await get().set(roleless)).status).toBe(403);
+      expect((await get().set(player)).status).toBe(403);
+      expect(facade.listSubmissions).not.toHaveBeenCalled();
+    });
+
+    it('GET: ROTOM_FURRET and ROTOM_ADMIN list; issue defaults to latest', async () => {
+      facade.listSubmissions.mockResolvedValue([]);
+      expect(
+        (await http().get(`${base}/submissions?kind=foto`).set(staff)).status,
+      ).toBe(200);
+      expect(facade.listSubmissions).toHaveBeenCalledWith('latest', 'foto');
+      expect(
+        (await http().get(`${base}/submissions?kind=carta&issue=5`).set(admin))
+          .status,
+      ).toBe(200);
+      expect(facade.listSubmissions).toHaveBeenCalledWith(5, 'carta');
+    });
+
+    it('GET: 400 without or with an invalid kind, or a bad issue', async () => {
+      const get = (qs: string) =>
+        http().get(`${base}/submissions${qs}`).set(staff);
+      expect((await get('')).status).toBe(400);
+      expect((await get('?kind=otro')).status).toBe(400);
+      expect((await get('?kind=foto&issue=abc')).status).toBe(400);
+    });
+
+    it('PATCH: 401 / 403 refusals; staff delegate', async () => {
+      const patch = () => http().patch(`${base}/submissions/9`);
+      const body = { status: 'winner' };
+      expect((await patch().send(body)).status).toBe(401);
+      expect((await patch().set(player).send(body)).status).toBe(403);
+      expect((await patch().set(roleless).send(body)).status).toBe(403);
+      expect(facade.updateSubmission).not.toHaveBeenCalled();
+
+      facade.updateSubmission.mockResolvedValue({
+        kind: 'ok',
+        submission: { id: 9 },
+      });
+      expect((await patch().set(staff).send(body)).status).toBe(200);
+      expect(facade.updateSubmission).toHaveBeenCalledWith(9, {
+        status: 'winner',
+        reply: undefined,
+      });
+    });
+
+    it('PATCH: 400 for an unknown status or a reply over 160', async () => {
+      const patch = (b: object) =>
+        http().patch(`${base}/submissions/9`).set(staff).send(b);
+      expect((await patch({ status: 'banned' })).status).toBe(400);
+      expect((await patch({ reply: 'x'.repeat(161) })).status).toBe(400);
+      expect(facade.updateSubmission).not.toHaveBeenCalled();
+    });
+
+    it('PATCH: not_found -> 404, invalid -> 400, limit -> 409 FURRET_LIMIT_REACHED', async () => {
+      const patch = () =>
+        http()
+          .patch(`${base}/submissions/9`)
+          .set(staff)
+          .send({ status: 'finalist' });
+      facade.updateSubmission.mockResolvedValue({ kind: 'not_found' });
+      expect((await patch()).status).toBe(404);
+      facade.updateSubmission.mockResolvedValue({
+        kind: 'invalid',
+        reason: 'x',
+      });
+      expect((await patch()).status).toBe(400);
+      facade.updateSubmission.mockRejectedValue(
+        new ConflictError(ApiErrorCode.FURRET_LIMIT_REACHED, 'limit'),
+      );
+      const res = await patch();
+      expect(res.status).toBe(409);
+      expect(JSON.stringify(res.body)).toContain('FURRET_LIMIT_REACHED');
+    });
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Multipart through the REAL MinecraftMiddleware configuration (AppModule's own
+// .exclude list, replayed) and the REAL service + storage, over a temp dir.
+// ---------------------------------------------------------------------------
+
+/** Reads the production MinecraftMiddleware exclude list out of app.module.ts
+ *  (importing AppModule would load the whole app), so the test applies the real
+ *  entries, not a copy. */
+function productionMinecraftExclusions(): {
+  path: string;
+  method: RequestMethod;
+}[] {
+  const source = readFileSync(
+    join(__dirname, '../../../app.module.ts'),
+    'utf8',
+  );
+  const start = source.indexOf('.apply(MinecraftMiddleware)');
+  const end = source.indexOf(".forRoutes('/smartrotom/')", start);
+  expect(start).toBeGreaterThan(-1);
+  expect(end).toBeGreaterThan(start);
+  const entries = [
+    ...source
+      .slice(start, end)
+      .matchAll(
+        /\{\s*path:\s*'([^']+)',\s*method:\s*RequestMethod\.(\w+),?\s*\}/g,
+      ),
+  ].map((m) => ({
+    path: m[1],
+    method: RequestMethod[m[2] as keyof typeof RequestMethod],
+  }));
+  return entries;
+}
+
+const JPG = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0, 0, 0, 0, 0, 0, 0, 0]);
+const GIF = Buffer.from('GIF89a\u0001\u0000', 'latin1');
+const SCRIPT = Buffer.from('<?php system($_GET["c"]); ?>', 'utf8');
+
+const realRepo = {
+  findLatestPublishedIssue: jest.fn(),
+  withIssueLock: jest.fn(),
+};
+const lockOps = {
+  countSubmissions: jest.fn(),
+  insertSubmission: jest.fn(),
+  updateSubmission: jest.fn(),
+  findSubmission: jest.fn(),
+};
+
+@Module({
+  imports: [ThrottlerModule.forRoot([{ ttl: 60_000, limit: 1000 }])],
+  controllers: [FurretController],
+  providers: [
+    FurretFacadeService,
+    FurretSubmissionService,
+    FurretPhotoStorageService,
+    { provide: FURRET_REPOSITORY_TOKEN, useValue: realRepo },
+    { provide: FurretIssueService, useValue: {} },
+    { provide: ServerFeedService, useValue: {} },
+    { provide: Logger, useValue: { log: jest.fn() } },
+    Reflector,
+    { provide: APP_GUARD, useClass: FakeJwtGuard },
+    { provide: APP_GUARD, useClass: ThrottlerGuard },
+  ],
+})
+class MultipartTestModule implements NestModule {
+  configure(consumer: MiddlewareConsumer) {
+    consumer
+      .apply(MinecraftMiddleware)
+      .exclude(...productionMinecraftExclusions())
+      .forRoutes('/smartrotom/');
+  }
+}
+
+describe('POST furret/submissions: multipart through the real middleware config', () => {
+  let app: INestApplication;
+  const base = '/smartrotom/documents/furret';
+  const player = { 'x-test-user': '7', 'x-test-uuid': UUID };
+
+  const written = async () => {
+    try {
+      return await readdir(join(mockUploadsRoot, 'furret'));
+    } catch {
+      return [];
+    }
+  };
+
+  beforeAll(async () => {
+    const moduleRef = await Test.createTestingModule({
+      imports: [MultipartTestModule],
+    }).compile();
+    app = moduleRef.createNestApplication();
+    app.getHttpAdapter().getInstance().set('trust proxy', true);
+    app.useGlobalPipes(
+      new ValidationPipe({
+        whitelist: true,
+        forbidNonWhitelisted: true,
+        transform: true,
+      }),
+    );
+    app.useGlobalFilters(new GlobalExceptionFilter(logger as never));
+    await app.init();
+  });
+
+  afterAll(async () => {
+    await app.close();
+  });
+
+  beforeEach(async () => {
+    jest.resetAllMocks();
+    mockUploadsRoot = await mkdtemp(join(tmpdir(), 'furret-int-'));
+    realRepo.findLatestPublishedIssue.mockResolvedValue(5);
+    realRepo.withIssueLock.mockImplementation((_i, _o, work) =>
+      work(null, lockOps),
+    );
+    lockOps.countSubmissions.mockResolvedValue(0);
+    lockOps.insertSubmission.mockResolvedValue(9);
+    lockOps.findSubmission.mockImplementation(async (id: number) => ({
+      id,
+      issue: 5,
+      kind: 'foto',
+      userUuid: UUID,
+      username: 'Steve',
+      imageUrl: '/uploads/furret/9.jpg',
+      text: null,
+      reply: null,
+      status: 'pending',
+      createdAt: new Date(),
+    }));
+  });
+
+  afterEach(async () => {
+    await rm(mockUploadsRoot, { recursive: true, force: true });
+  });
+
+  const http = () => request(app.getHttpServer());
+  const photo = (buffer: Buffer, contentType: string, ip: string) =>
+    http()
+      .post(`${base}/submissions`)
+      .set(player)
+      .set('x-forwarded-for', ip)
+      .field('kind', 'foto')
+      .attach('image', buffer, { filename: 'shot.png', contentType });
+
+  it('app.module.ts excludes exactly POST furret/submissions from the tripwire', () => {
+    expect(productionMinecraftExclusions()).toContainEqual({
+      path: 'smartrotom/documents/furret/submissions',
+      method: RequestMethod.POST,
+    });
+  });
+
+  it('the middleware is really in the chain: a JSON write without `server` is 403', async () => {
+    const res = await http()
+      .patch(`${base}/submissions/9`)
+      .set({ 'x-test-user': '5', 'x-test-roles': USER_ROLES.ROTOM_FURRET })
+      .send({ status: 'winner' });
+    expect(res.status).toBe(403);
+  });
+
+  it('a multipart photo (no `server` field) passes the middleware and lands under uploads/furret/<id>.jpg', async () => {
+    const res = await photo(JPG, 'image/jpeg', '10.2.0.1');
+    expect(res.status).toBe(201);
+    expect(await written()).toEqual(['9.jpg']);
+  });
+
+  it('SC-80: a gif is refused and nothing is written', async () => {
+    const res = await photo(GIF, 'image/gif', '10.2.0.2');
+    expect(res.status).toBe(400);
+    expect(await written()).toEqual([]);
+    expect(realRepo.withIssueLock).not.toHaveBeenCalled();
+  });
+
+  it('SC-80: a script renamed .png is refused and nothing is written', async () => {
+    const res = await photo(SCRIPT, 'image/png', '10.2.0.3');
+    expect(res.status).toBe(400);
+    expect(await written()).toEqual([]);
+    expect(realRepo.withIssueLock).not.toHaveBeenCalled();
+  });
+
+  it('SC-80: 12 MB is refused with 413 and nothing is written', async () => {
+    const big = Buffer.concat([JPG, Buffer.alloc(12 * 1024 * 1024)]);
+    const res = await photo(big, 'image/jpeg', '10.2.0.4');
+    expect(res.status).toBe(413);
+    expect(await written()).toEqual([]);
+    expect(realRepo.withIssueLock).not.toHaveBeenCalled();
+  });
+
+  it('a photo without an image is 400', async () => {
+    const res = await http()
+      .post(`${base}/submissions`)
+      .set(player)
+      .set('x-forwarded-for', '10.2.0.5')
+      .field('kind', 'foto');
+    expect(res.status).toBe(400);
   });
 });

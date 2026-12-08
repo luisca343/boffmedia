@@ -277,6 +277,63 @@ export const rotomNewsIssueVotes = mysqlTable(
 
 export type RotomNewsIssueVote = typeof rotomNewsIssueVotes.$inferSelect;
 
+// Reader submissions to Furret Today: a photo (kind foto, with an image) or a
+// letter (kind carta, with text). One of each per player per issue while it is
+// pending, finalist, winner or published; `dropped` frees the slot. No FK to
+// rotom_news_issues on purpose: submissions work before an issue row exists.
+export const SUBMISSION_KINDS = ['foto', 'carta'] as const;
+export type SubmissionKind = (typeof SUBMISSION_KINDS)[number];
+export const SUBMISSION_STATUSES = [
+  'pending',
+  'finalist',
+  'winner',
+  'published',
+  'dropped',
+] as const;
+export type SubmissionStatus = (typeof SUBMISSION_STATUSES)[number];
+
+export const rotomNewsSubmissions = mysqlTable(
+  'rotom_news_submissions',
+  {
+    id: int('id').primaryKey().autoincrement(),
+    issue: int('issue').notNull(),
+    kind: mysqlEnum('kind', SUBMISSION_KINDS).notNull(),
+    userUuid: char('user_uuid', { length: 36 }).notNull(),
+    // Public path under /uploads/furret; only for kind foto.
+    imageUrl: varchar('image_url', { length: 255 }),
+    // Photo caption (<=120) or letter text (<=300).
+    text: varchar('text', { length: 300 }),
+    // Furret's answer to a letter (<=160).
+    reply: varchar('reply', { length: 160 }),
+    status: mysqlEnum('status', SUBMISSION_STATUSES)
+      .notNull()
+      .default('pending'),
+    createdAt: timestamp('created_at').notNull().defaultNow(),
+    updatedAt: timestamp('updated_at').notNull().defaultNow().onUpdateNow(),
+  },
+  (t) => ({
+    issueKindStatusIdx: index('rns_issue_kind_status_idx').on(
+      t.issue,
+      t.kind,
+      t.status,
+    ),
+    userIssueKindIdx: index('rns_user_issue_kind_idx').on(
+      t.userUuid,
+      t.issue,
+      t.kind,
+    ),
+    userFk: foreignKey({
+      name: 'rns_user_fk',
+      columns: [t.userUuid],
+      foreignColumns: [rotomUsers.uuid],
+    })
+      .onDelete('cascade')
+      .onUpdate('cascade'),
+  }),
+);
+
+export type RotomNewsSubmission = typeof rotomNewsSubmissions.$inferSelect;
+
 export const rotomNewsletterSubscribers = mysqlTable(
   'rotom_newsletter_subscribers',
   {

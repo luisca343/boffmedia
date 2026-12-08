@@ -1,12 +1,17 @@
+"use client";
+
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 
-type Zone = "articles" | "issue";
+import { useBuzonPending } from "../../_hooks/queries";
+
+type Zone = "articles" | "issue" | "buzon";
 
 /**
  * The Redacción title strip. Deliberately slim and NOT sticky: the editor needs
  * the height, and at 854x432 every pixel above it is one less line of the body.
- * The tab strip names the zone; it has two now (Artículos | Este número).
+ * The tab strip names the zone: Artículos | Este número | Buzón (with the
+ * count of pending photos and letters, shared with the Buzón page's cache).
  * `trailing` is the zone's own real figure (counts, or the issue number).
  */
 export function NewsroomHeader({
@@ -17,9 +22,16 @@ export function NewsroomHeader({
   trailing: string;
 }) {
   const t = useTranslations("furrettoday.newsroomHeader");
+  const pending = useBuzonPending();
+  const pendingTotal = pending.fotos + pending.cartas;
   const tabs: { id: Zone; href: string; label: string }[] = [
     { id: "articles", href: "/smartrotom/furrettoday/editar", label: t("tabArticles") },
     { id: "issue", href: "/smartrotom/furrettoday/editar/numero", label: t("tabIssue") },
+    {
+      id: "buzon",
+      href: "/smartrotom/furrettoday/editar/buzon",
+      label: pendingTotal > 0 ? t("tabBuzonCount", { count: pendingTotal }) : t("tabBuzon"),
+    },
   ];
 
   return (
