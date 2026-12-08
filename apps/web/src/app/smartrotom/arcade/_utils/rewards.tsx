@@ -18,7 +18,6 @@ export interface RewardView {
 const kind = (reward: Pick<DailyRewardItem, "type">) => String(reward.type).toLowerCase()
 
 const TYPE_TONE: Record<string, ArTone> = {
-  coins: "amber",
   money: "amber",
   currency: "amber",
   box: "violet",
@@ -38,6 +37,9 @@ export function rewardView(
   reward: DailyRewardItem,
   /** The `arcade` translator. Reward keys are resolved at runtime, so it is passed in. */
   t: ReturnType<typeof useTranslations<"arcade">>,
+  /** The root translator: item and Pokémon names live in the root `items.*`
+   *  and `pokedex.pixelmon_*` namespaces, not under `arcade`. */
+  names: (key: string) => string,
   size = 36,
 ): RewardView {
   const type = kind(reward)
@@ -45,15 +47,15 @@ export function rewardView(
 
   if (isNamedReward(reward) && reward.description) {
     return {
-      label: getItemName(t, reward.description, type),
+      label: getItemName(names, reward.description, type),
       tone,
       art: <ItemImage type={type} itemId={reward.description} size={size} />,
     }
   }
 
-  // A quantity reward: coins/money have no sprite, so they get the pixel star.
+  // A quantity reward: money has no sprite, so it gets the pixel star.
   return {
-    label: t(type === "money" ? "rewards.money" : "rewards.coins", { amount: reward.amount ?? 0 }),
+    label: t("rewards.money", { amount: reward.amount ?? 0 }),
     tone,
     art: <span className="font-ar-display">★</span>,
   }

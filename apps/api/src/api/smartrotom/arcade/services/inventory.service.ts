@@ -5,6 +5,7 @@ import {
   NotFoundException,
   ConflictException,
 } from '@nestjs/common';
+import type { DrizzleTx } from '@api/_utils/drizzle/drizzle-tx';
 import { ARCADE_INVENTORY_REPOSITORY_TOKEN } from '@api/_utils/repositories/interfaces/repository.token';
 import { IArcadeInventoryRepository } from '../repositories/interfaces/arcade-inventory.repository.interface';
 import { CreateInventoryItemDto } from '../dto/create-inventory-item.dto';
@@ -135,6 +136,7 @@ export class InventoryService {
 
   async addItemToInventory(
     itemData: ClaimItemData,
+    tx?: DrizzleTx,
   ): Promise<{ success: boolean; item: ArcadeInventoryItem }> {
     this.validateUuid(itemData.uuid);
     this.validateItemId(itemData.itemId);
@@ -150,10 +152,10 @@ export class InventoryService {
       sourceType: itemData.sourceType || 'unknown',
     };
 
-    const result = await this.arcadeInventoryRepository.addItem(createData);
-
-    const newItem = await this.arcadeInventoryRepository.findById(
-      result.insertId,
+    // With `tx` the insert and the read-back both run on the caller's transaction.
+    const newItem = await this.arcadeInventoryRepository.addItemReturning(
+      createData,
+      tx,
     );
 
     if (!newItem) {

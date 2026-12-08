@@ -5,6 +5,10 @@
       "es": "No puedes actuar en nombre de otro jugador.",
       "where": "api/_utils/auth/actor.ts"
     },
+    "ARCADE_STREAK_ALREADY_CLAIMED": {
+      "es": "Ya has reclamado la recompensa de hoy.",
+      "where": "api/smartrotom/arcade/services/streak.service.ts"
+    },
     "AUTH_CLIENT_NOT_ALLOWED": {
       "es": "Esta acción no está disponible desde esta aplicación.",
       "where": "api/_utils/guards/clients.guard.ts"

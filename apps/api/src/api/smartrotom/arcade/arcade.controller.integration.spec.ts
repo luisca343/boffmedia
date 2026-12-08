@@ -1,4 +1,12 @@
-import { INestApplication, ValidationPipe } from '@nestjs/common';
+import {
+  CanActivate,
+  ConflictException,
+  ExecutionContext,
+  INestApplication,
+  Injectable,
+  UnauthorizedException,
+  ValidationPipe,
+} from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const request = require('supertest') as typeof import('supertest');
@@ -6,12 +14,35 @@ import { ArcadeController } from './arcade.controller';
 import { ArcadeFacadeService } from './arcade.facade.service';
 import { GlobalExceptionFilter } from '@/common/filters/global-exception.filter';
 import { ResponseInterceptor } from '@api/_utils/interceptors/response.interceptor';
-import { Reflector } from '@nestjs/core';
+import { APP_GUARD, Reflector } from '@nestjs/core';
+import { IS_PUBLIC_KEY } from '@api/_utils/decorators/public.decorator';
 import { JwtAuthGuard } from '@api/auth/jwt-auth.guard';
 import { RolesGuard } from '@api/_utils/guards/roles.guard';
 import { GameOrUserAuthGuard } from '@api/_utils/guards/game-or-user-auth.guard';
 
 const MOCK_UUID = '67d9b543-5ac9-41e1-a8a5-20d7689e24a4';
+const SERVER_UUID = '1ee7e5f6-8e50-4b49-9ee6-b26cc1b5f365';
+
+/**
+ * Stands in for the global JwtAuthGuard: a route that is not @Public() (so, one marked
+ * @RequireSession()) needs a principal on the request, otherwise 401. The other guards in this
+ * suite stay stubbed; this one is what makes the "401 without a session" case meaningful.
+ */
+@Injectable()
+class SessionRequiredGuard implements CanActivate {
+  constructor(private readonly reflector: Reflector) {}
+  canActivate(context: ExecutionContext): boolean {
+    const isPublic = this.reflector.getAllAndOverride<boolean>(IS_PUBLIC_KEY, [
+      context.getHandler(),
+      context.getClass(),
+    ]);
+    if (isPublic) return true;
+    if (!context.switchToHttp().getRequest().user) {
+      throw new UnauthorizedException();
+    }
+    return true;
+  }
+}
 
 const mockFacade: jest.Mocked<Partial<ArcadeFacadeService>> = {
   getRewardsBanner: jest.fn(),
@@ -47,6 +78,7 @@ describe('ArcadeController — integration (ValidationPipe + GlobalExceptionFilt
       providers: [
         { provide: ArcadeFacadeService, useValue: mockFacade },
         { provide: Reflector, useValue: new Reflector() },
+        { provide: APP_GUARD, useClass: SessionRequiredGuard },
       ],
     })
       // Guards are stubbed: this suite is about validation and error
@@ -70,6 +102,8 @@ describe('ArcadeController — integration (ValidationPipe + GlobalExceptionFilt
     // runs as a signed-in caller.
 
     app.use((req: any, _res: any, next: any) => {
+      // `x-test-anonymous` simulates a request with no session.
+      if (req.headers['x-test-anonymous']) return next();
       req.user = {
         userId: 1,
 
@@ -148,17 +182,49 @@ describe('ArcadeController — integration (ValidationPipe + GlobalExceptionFilt
 
   // ── POST /smartrotom/arcade/streak/claim ───────────────────────────────
   describe('POST /smartrotom/arcade/streak/claim', () => {
-    it('returns 201 and delegates to facade.claimDailyReward', async () => {
+    it('accepts {uuid, server}, claims for the session uuid and answers 2xx', async () => {
       (mockFacade.claimDailyReward! as jest.Mock).mockResolvedValue({
-        success: true,
+        streak: { streak: 1 },
+        reward: { day: 1, type: 'box', amount: 1, description: 'trainer_box' },
       } as any);
 
       const res = await request(app.getHttpServer())
         .post('/smartrotom/arcade/streak/claim')
-        .send({ uuid: MOCK_UUID });
+        .send({ uuid: MOCK_UUID, server: SERVER_UUID });
 
-      expect(res.status).toBe(201);
+      expect(res.status).toBeGreaterThanOrEqual(200);
+      expect(res.status).toBeLessThan(300);
       expect(mockFacade.claimDailyReward).toHaveBeenCalledWith(MOCK_UUID);
+    });
+
+    it('a second claim answers 409 and the envelope carries ARCADE_STREAK_ALREADY_CLAIMED', async () => {
+      (mockFacade.claimDailyReward! as jest.Mock).mockRejectedValue(
+        new ConflictException({
+          message: 'Daily reward already claimed today',
+          code: 'ARCADE_STREAK_ALREADY_CLAIMED',
+          userMessage: 'Ya has reclamado la recompensa de hoy.',
+        }),
+      );
+
+      const res = await request(app.getHttpServer())
+        .post('/smartrotom/arcade/streak/claim')
+        .send({ uuid: MOCK_UUID, server: SERVER_UUID });
+
+      expect(res.status).toBe(409);
+      expect(res.body).toMatchObject({
+        statusCode: 409,
+        code: 'ARCADE_STREAK_ALREADY_CLAIMED',
+      });
+    });
+
+    it('returns 401 without a session and never reaches the facade', async () => {
+      const res = await request(app.getHttpServer())
+        .post('/smartrotom/arcade/streak/claim')
+        .set('x-test-anonymous', '1')
+        .send({ uuid: MOCK_UUID, server: SERVER_UUID });
+
+      expect(res.status).toBe(401);
+      expect(mockFacade.claimDailyReward).not.toHaveBeenCalled();
     });
 
     it('returns 400 when uuid is missing', async () => {
@@ -188,19 +254,28 @@ describe('ArcadeController — integration (ValidationPipe + GlobalExceptionFilt
     });
   });
 
-  // ==================== POST /smartrotom/arcade/streak/:uuid/reset ====================
+  // ==================== POST /smartrotom/arcade/streak/reset ====================
 
-  // ── POST /smartrotom/arcade/streak/:uuid/reset ─────────────────────────
-  describe('POST /smartrotom/arcade/streak/:uuid/reset', () => {
-    it('returns 201 and delegates to facade.resetUserStreak', async () => {
+  // ── POST /smartrotom/arcade/streak/reset ───────────────────────────────
+  describe('POST /smartrotom/arcade/streak/reset', () => {
+    it('returns 201 and resets the SESSION uuid (the path carries none)', async () => {
       (mockFacade.resetUserStreak! as jest.Mock).mockResolvedValue(undefined);
 
       const res = await request(app.getHttpServer()).post(
-        `/smartrotom/arcade/streak/${MOCK_UUID}/reset`,
+        '/smartrotom/arcade/streak/reset',
       );
 
       expect(res.status).toBe(201);
       expect(mockFacade.resetUserStreak).toHaveBeenCalledWith(MOCK_UUID);
+    });
+
+    it('returns 401 without a session', async () => {
+      const res = await request(app.getHttpServer())
+        .post('/smartrotom/arcade/streak/reset')
+        .set('x-test-anonymous', '1');
+
+      expect(res.status).toBe(401);
+      expect(mockFacade.resetUserStreak).not.toHaveBeenCalled();
     });
   });
 

@@ -5,6 +5,7 @@
 /** Stable, machine-readable codes for errors that surface to a user. */
 export const ApiErrorCode = {
   ACTOR_NOT_SELF: 'ACTOR_NOT_SELF',
+  ARCADE_STREAK_ALREADY_CLAIMED: 'ARCADE_STREAK_ALREADY_CLAIMED',
   AUTH_CLIENT_NOT_ALLOWED: 'AUTH_CLIENT_NOT_ALLOWED',
   AUTH_EMAIL_NOT_VERIFIED: 'AUTH_EMAIL_NOT_VERIFIED',
   AUTH_INVALID_CREDENTIALS: 'AUTH_INVALID_CREDENTIALS',
@@ -105,6 +106,7 @@ export type ApiErrorCode = (typeof ApiErrorCode)[keyof typeof ApiErrorCode];
 /** Spanish fallback text shipped as `userMessage` alongside each code. */
 export const API_ERROR_FALLBACK_ES: Record<ApiErrorCode, string> = {
   ACTOR_NOT_SELF: 'No puedes actuar en nombre de otro jugador.',
+  ARCADE_STREAK_ALREADY_CLAIMED: 'Ya has reclamado la recompensa de hoy.',
   AUTH_CLIENT_NOT_ALLOWED:
     'Esta acción no está disponible desde esta aplicación.',
   AUTH_EMAIL_NOT_VERIFIED:

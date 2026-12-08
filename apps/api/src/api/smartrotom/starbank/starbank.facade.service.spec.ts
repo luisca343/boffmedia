@@ -72,6 +72,8 @@ describe('StarbankFacadeService', () => {
       | 'getUserTransactions'
       | 'getAccountTransfers'
       | 'getUserTransfers'
+      | 'resolveMintAccounts'
+      | 'mintToMainInTransaction'
     >
   >;
   let wingullFacadeService: jest.Mocked<
@@ -100,6 +102,8 @@ describe('StarbankFacadeService', () => {
       getUserTransactions: jest.fn(),
       getAccountTransfers: jest.fn(),
       getUserTransfers: jest.fn(),
+      resolveMintAccounts: jest.fn(),
+      mintToMainInTransaction: jest.fn(),
     };
 
     const mockWingullFacadeService = {
@@ -509,6 +513,80 @@ describe('StarbankFacadeService', () => {
         10,
       );
       expect(result).toEqual([mockTransaction]);
+    });
+  });
+
+  describe('reward mint', () => {
+    const tx = { marker: 'tx' } as never;
+    const mint = {
+      toAccountId: 1,
+      fromAccountId: 9,
+      amount: 500,
+      reason: 'Racha Arcade día 4',
+      idempotencyKey: 'streak:test-uuid-1234:2026-12-08',
+    };
+
+    it('resolveMintAccounts passes through', async () => {
+      transactionService.resolveMintAccounts.mockResolvedValue({
+        toAccountId: 1,
+        fromAccountId: 9,
+      });
+
+      await expect(
+        service.resolveMintAccounts('test-uuid-1234'),
+      ).resolves.toEqual({ toAccountId: 1, fromAccountId: 9 });
+      expect(transactionService.resolveMintAccounts).toHaveBeenCalledWith(
+        'test-uuid-1234',
+      );
+    });
+
+    it('mintRewardInTransaction mints on the given tx and does not push', async () => {
+      transactionService.mintToMainInTransaction.mockResolvedValue({
+        transactionId: 3,
+        replayed: false,
+      });
+
+      await expect(service.mintRewardInTransaction(tx, mint)).resolves.toEqual({
+        transactionId: 3,
+        replayed: false,
+      });
+      expect(transactionService.mintToMainInTransaction).toHaveBeenCalledWith(
+        tx,
+        mint,
+      );
+      expect(wingullFacadeService.updateBalance).not.toHaveBeenCalled();
+      expect(accountService.getUserMainAccount).not.toHaveBeenCalled();
+    });
+
+    it('pushBalanceToGame sends the committed MAIN balance', async () => {
+      accountService.getUserMainAccount.mockResolvedValue(mockMainAccount);
+      wingullFacadeService.updateBalance.mockResolvedValue(undefined as any);
+
+      await service.pushBalanceToGame('test-uuid-1234');
+
+      expect(wingullFacadeService.updateBalance).toHaveBeenCalledWith({
+        balance: 500,
+        type: AccountType.MAIN,
+        uuid: 'test-uuid-1234',
+      });
+    });
+
+    it('pushBalanceToGame swallows a game failure and warns', async () => {
+      accountService.getUserMainAccount.mockResolvedValue(mockMainAccount);
+      wingullFacadeService.updateBalance.mockRejectedValue(new Error('down'));
+
+      await expect(
+        service.pushBalanceToGame('test-uuid-1234'),
+      ).resolves.toBeUndefined();
+      expect(logger.warn).toHaveBeenCalled();
+    });
+
+    it('pushBalanceToGame does nothing without a MAIN account', async () => {
+      accountService.getUserMainAccount.mockResolvedValue(null);
+
+      await service.pushBalanceToGame('test-uuid-1234');
+
+      expect(wingullFacadeService.updateBalance).not.toHaveBeenCalled();
     });
   });
 });

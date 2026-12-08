@@ -1,99 +1,119 @@
 "use client"
 
 import type { ArcadeStreak } from "@boffmedia/shared"
+import Link from "next/link"
 import { useTranslations } from "next-intl"
+import { cn } from "@/lib/utils"
 import { useBoffSession } from "@/services/useBoffSession"
 import { useRotomUsername } from "@/components/smartrotom/behavior/useRotomUuid"
 import { useCountdown } from "../_hooks/useCountdown"
-import { Icon, ProgressBar, Ring, Skeleton, Tag } from "./ui"
+import { dayState } from "../_utils/week"
+import { Icon, Ring, Skeleton } from "./ui"
 
 export interface ArcadeHudProps {
   streak: ArcadeStreak | undefined
-  boxesOwned: number
+  signedIn: boolean
   loading: boolean
+  online: boolean
   /** True while any arcade query is in flight — drives the sync pill. */
   syncing: boolean
+  /** The streak failed to load: show no day count, and say the data is not synced. */
+  failed: boolean
+}
+
+const PIP: Record<ReturnType<typeof dayState>, string> = {
+  claimed: "bg-ar-lime",
+  today: "bg-ar-cyan",
+  locked: "bg-ar-violet/[.28]",
 }
 
 /**
- * The persistent player HUD.
- *
- * Level, XP, a coin balance and a daily multiplier do not exist: the arcade
- * stores a streak and an item inventory and nothing else, so this shows the
- * week's real progress rather than a fabricated level. Derive, defer, or ask —
- * never invent. Dropped fields: docs/smartrotom/deferred/arcade.md.
+ * The persistent player strip: streak ring (a link to Racha), the week as seven
+ * pips, the one place the reset countdown lives, and the sync pill. Level, XP
+ * and a coin balance do not exist and are not drawn.
  */
-export function ArcadeHud({ streak, boxesOwned, loading, syncing }: ArcadeHudProps) {
+export function ArcadeHud({ streak, signedIn, loading, online, syncing, failed }: ArcadeHudProps) {
   const t = useTranslations("arcade")
   const { session } = useBoffSession()
-  const resetIn = useCountdown(streak?.nextResetTime)
+  const resetIn = useCountdown(signedIn ? streak?.nextResetTime : undefined)
 
   const name = useRotomUsername() ?? session?.user?.username ?? t("hud.trainerFallback")
-  const currentDay = streak?.currentDay ?? 0
+  // Only a loaded streak has a day; signed out or failed shows "?", never a made-up 0.
+  const known = signedIn && !!streak
+  const currentDay = known ? (streak?.currentDay ?? 0) : 0
   const totalDays = streak?.totalDays ?? 7
+  const claimedToday = streak?.claimedToday ?? false
+
+  const pill = !online
+    ? { label: t("hud.offline"), tone: "border-ar-amber/45 text-ar-amber", icon: <Icon.WifiOff s={14} /> }
+    : failed
+      ? { label: t("hud.failed"), tone: "border-ar-magenta/45 text-ar-magenta-2", icon: <span aria-hidden className="font-ar-display text-[0.8125rem] leading-none">!</span> }
+      : syncing
+      ? { label: t("hud.syncing"), tone: "border-ar-cyan/40 text-ar-cyan", icon: <Icon.Clock s={14} /> }
+        : { label: t("hud.synced"), tone: "border-ar-lime/40 text-ar-lime", icon: <Icon.Check s={14} /> }
 
   return (
-    <div className="mb-4 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-ar-violet/[.18] bg-[linear-gradient(180deg,rgb(20_10_52/.85),rgb(8_4_24/.85))] px-[1.125rem] py-3">
-      <div className="flex items-center gap-3.5">
+    <header className="ar-hud-bg sticky top-0 z-30 flex sm:col-start-2 sm:row-start-1 items-center gap-3 px-3 py-2 sm:gap-4 sm:px-4 min-[1100px]:gap-[1.125rem] min-[1100px]:px-7 min-[1100px]:py-2.5">
+      <Icon.Joystick s={24} className="text-ar-cyan sm:hidden" />
+
+      <Link
+        href="/smartrotom/arcade/racha"
+        aria-label={
+          known
+            ? t("hud.streakAria", { current: currentDay, total: totalDays })
+            : t("hud.streakAriaSignedOut")
+        }
+        className="flex items-center gap-3 rounded-[10px] text-left"
+      >
         {loading ? (
-          <Skeleton className="h-[2.875rem] w-[2.875rem] rounded-full" />
+          <Skeleton className="h-11 w-11 rounded-full" />
         ) : (
           <Ring
-            label={currentDay}
+            size={44}
+            label={known ? currentDay : "?"}
             value={currentDay}
             max={totalDays}
             tone="cyan"
             title={t("hud.streakDay")}
           />
         )}
-        <div>
-          <div className="flex items-baseline gap-2">
-            <span className="font-ar text-[0.9375rem] font-bold text-ar-ink">{name}</span>
-            {streak?.currentBanner && (
-              <span className="font-ar-mono text-[0.6875rem] text-ar-ink-muted">{streak.currentBanner}</span>
-            )}
-          </div>
-          <div className="mt-1.5 flex items-center gap-2">
-            <div className="w-[8.75rem]">
-              <ProgressBar
-                value={currentDay}
-                max={totalDays}
-                tone="cyan"
-                height={6}
-                label={t("hud.weeklyStreakProgress")}
-              />
-            </div>
-            <span className="font-ar-mono text-[0.6875rem] tabular-nums text-ar-ink-muted">
-              {t("hud.dayOf", { current: currentDay, total: totalDays })}
-            </span>
-          </div>
-        </div>
+        <span className="hidden flex-col leading-tight sm:flex">
+          <span className="font-ar-mono text-[0.6875rem] font-bold tracking-[0.08em] text-ar-cyan">
+            {known ? t("hud.dayOf", { current: currentDay, total: totalDays }) : t("hud.streakDay")}
+          </span>
+          <span className="text-sm font-semibold text-ar-ink">{name}</span>
+        </span>
+      </Link>
+
+      <div aria-hidden className="hidden gap-1 min-[1100px]:flex">
+        {Array.from({ length: totalDays }, (_, i) => (
+          <span
+            key={i}
+            className={cn("h-2 w-[1.375rem] rounded-sm", PIP[dayState(i + 1, currentDay, claimedToday)])}
+          />
+        ))}
       </div>
 
-      <div className="flex flex-wrap items-center gap-2.5">
-        {streak && !streak.claimedToday && (
-          <Tag variant="amber" size="md">
-            <Icon.Sparkle s={13} /> {t("hud.rewardReady")}
-          </Tag>
-        )}
-        {boxesOwned > 0 && (
-          <Tag variant="violet" size="md">
-            <Icon.Box s={13} /> {boxesOwned} {t("hud.box", { count: boxesOwned })}
-          </Tag>
-        )}
-        {resetIn && (
-          <span className="inline-flex items-center gap-1.5 rounded-lg border border-ar-amber/35 bg-black/45 px-2.5 py-1.5 font-ar-mono text-[0.6875rem] font-bold tabular-nums text-ar-amber">
-            {t("hud.resetsIn", { resetIn })}
-          </span>
-        )}
-        <span className="inline-flex items-center gap-[0.4375rem] rounded-lg border border-ar-lime/30 bg-black/35 px-2.5 py-1.5 font-ar-mono text-[0.6875rem] text-ar-lime">
-          <span
-            aria-hidden
-            className="h-2 w-2 rounded-full bg-ar-lime shadow-[0_0_8px_rgb(var(--ar-lime))] motion-reduce:animate-none animate-ar-pulse"
-          />
-          {syncing ? t("hud.syncing") : t("hud.synced")}
+      <span className="flex-1" />
+
+      {resetIn && (
+        <span className="inline-flex items-center gap-1.5 font-ar-mono text-[0.6875rem] font-bold tabular-nums text-ar-amber sm:text-xs">
+          <Icon.Clock s={14} />
+          {t("hud.resetsIn", { resetIn })}
         </span>
-      </div>
-    </div>
+      )}
+
+      <span
+        className={cn(
+          "inline-flex items-center gap-1.5 rounded-lg border bg-black/35 px-2 py-1.5 font-ar-mono text-[0.6875rem] sm:px-2.5",
+          pill.tone,
+        )}
+      >
+        <span aria-hidden className="inline-flex">
+          {pill.icon}
+        </span>
+        <span className="sr-only sm:not-sr-only">{pill.label}</span>
+      </span>
+    </header>
   )
 }

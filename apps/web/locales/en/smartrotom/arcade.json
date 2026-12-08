@@ -37,7 +37,6 @@
       "mythic": "Mythic"
     },
     "rewards": {
-      "coins": "{amount} coins",
       "money": "{amount} PokéDollars"
     },
     "celebration": {
@@ -45,30 +44,102 @@
       "rewardObtained": "Reward obtained!",
       "great": "Awesome!"
     },
-    "sidebar": {
-      "arcade": "Arcade",
-      "play": "Play",
-      "playHint": "Home · library",
-      "streak": "Daily streak",
-      "streakHint": "Today's reward",
-      "boxes": "Boxes",
-      "boxesHint": "Open loot",
-      "collection": "Collection",
-      "collectionHint": "Your items",
-      "account": "Account",
-      "settings": "Settings",
-      "settingsHint": "Cabinet · accessibility",
-      "badgeCount": "{count, plural, one {# pending} other {# pending}}"
+    "nav": {
+      "label": "Arcade navigation",
+      "hoy": "Today",
+      "racha": "Streak",
+      "premios": "Prizes",
+      "ajustes": "Settings",
+      "badgePending": "{count, plural, one {# pending} other {# pending}}"
     },
-    "home": {
-      "library": "Library · {count} games",
-      "arcadeGames": "Arcade Games",
-      "allCategory": "All",
-      "footer": "ARCADE · SMARTROTOM EXPERIENCE",
-      "marqueeStatus": "Linked · Roto-motor active",
-      "marqueeTitle": "YOUR RETRO ARCADE STATION",
-      "marqueeSubtitle": "Play the SmartRotom minigames, build your streak and unlock boxes from the active banner.",
-      "categoryFilter": "Filter by category"
+    "shell": {
+      "skipToContent": "Skip to content"
+    },
+    "offline": {
+      "message": "No connection to the server. Claiming, opening and delivering will not work until it is back.",
+      "retry": "Retry"
+    },
+    "marquee": {
+      "ariaLabel": "Today's streak",
+      "kicker": "YOUR RETRO ARCADE STATION",
+      "day": "DAY {day}",
+      "dayUnknown": "DAY ?",
+      "of": "of {total}",
+      "today": "Today: {name}",
+      "signedOutChip": "One prize a day for 7 days",
+      "claim": "Claim day {day}",
+      "claiming": "Claiming…",
+      "offlineButton": "Offline",
+      "claimed": "DAY {day} CLAIMED",
+      "tomorrow": "Tomorrow: {name}.",
+      "viewStreak": "View streak",
+      "signIn": "Sign in",
+      "signInHint": "Sign in to claim your streak.",
+      "claimError": "Could not claim. Your day is still pending; try again.",
+      "loading": "Loading your streak…"
+    },
+    "tracker": {
+      "ariaLabel": "Your day in the Arcade",
+      "claim": {
+        "title": "Claim",
+        "signedOut": "Sign in needed",
+        "pending": "Pending · {name}",
+        "done": "Done · tomorrow {name}",
+        "ctaSignIn": "Sign in",
+        "cta": "Streak",
+        "ariaSignIn": "Sign in",
+        "aria": "View daily streak"
+      },
+      "play": {
+        "title": "Play",
+        "hint": "Try a machine",
+        "cta": "Play",
+        "aria": "Go to the machines"
+      },
+      "open": {
+        "title": "Open",
+        "signedOut": "Boxes in your account",
+        "count": "{count, plural, one {# unopened box} other {# unopened boxes}}",
+        "none": "Nothing to open",
+        "cta": "Open",
+        "ctaNone": "Boxes",
+        "aria": "Open boxes",
+        "ariaNone": "View boxes"
+      },
+      "deliver": {
+        "title": "Deliver",
+        "signedOut": "To the game, signed in",
+        "count": "{count, plural, one {# unit to deliver} other {# units to deliver}}",
+        "none": "Nothing pending",
+        "cta": "Items",
+        "aria": "View items to deliver"
+      }
+    },
+    "hall": {
+      "title": "Machines",
+      "ariaLabel": "The arcade machines",
+      "play": "Play {game}. {tagline}",
+      "moreAria": "More to play",
+      "moreTitle": "More to play",
+      "moreDescription": "It is another SmartRotom app and opens separately."
+    },
+    "week": {
+      "ariaLabel": "Reward week",
+      "claimed": "claimed",
+      "today": "today",
+      "pending": "pending",
+      "todayBadge": "TODAY"
+    },
+    "states": {
+      "errorTitle": "COULD NOT LOAD",
+      "errorBody": "We could not load your Arcade data. The games are still available; your streak and prizes will return as soon as the server responds.",
+      "retry": "Retry"
+    },
+    "racha": {
+      "signedOut": "One prize a day for 7 days. Sign in to claim your streak."
+    },
+    "sidebar": {
+      "arcade": "Arcade"
     },
     "gameTopBar": {
       "help": "Help",
@@ -99,11 +170,6 @@
         "tagline": "Dig deep and find hidden treasures.",
         "category": "Adventure"
       },
-      "maze": {
-        "title": "Maze",
-        "tagline": "Traverse generated rooms and escape the dungeon.",
-        "category": "Action"
-      },
       "typedoku": {
         "title": "Typedoku",
         "tagline": "Type sudoku: each row and column, no repeats.",
@@ -120,13 +186,7 @@
       "palabras": "Words",
       "riesgo": "Risk",
       "aventura": "Adventure",
-      "accion": "Action",
       "logica": "Logic"
-    },
-    "inventory": {
-      "title": "Box inventory",
-      "unopenedBoxes": "You have {count, plural, one {# box} other {# boxes}} unopened",
-      "openInventory": "Open inventory"
     },
     "streak": {
       "rewardReady": "Today's reward",
@@ -525,46 +585,17 @@
         "newGame": "<boldN>N</boldN> starts a new game; <boldCtrlZ>Ctrl+Z</boldCtrlZ> and <boldCtrlY>Ctrl+Y</boldCtrlY> undo and redo."
       }
     },
-    "maze": {
-      "dungeon": "Dungeon",
-      "generator": "Generator",
-      "size": "Size",
-      "depth": "Depth",
-      "regenerate": "Regenerate",
-      "hideDebug": "Hide debug",
-      "showDebug": "Show debug",
-      "debugView": "Debug view",
-      "rooms": "Rooms",
-      "deadEnds": "Dead ends",
-      "alleys": "Alleys",
-      "bossDistance": "Distance to boss",
-      "bossTag": "1 boss",
-      "sizeDepth": "{size} × {size} · Depth {depth}",
-      "gridLabel": "Dungeon map, {size} by {size}, depth {depth}: {rooms} rooms, {deadEnds} dead ends.",
-      "expectedRooms": "Expected {min}–{max}",
-      "howItWorks": "How does it work?",
-      "roomLabels": {
-        "start": "Start room",
-        "room": "Room",
-        "boss": "Boss room",
-        "wall": "Wall"
-      },
-      "rules": {
-        "onTheFly": "Each dungeon is generated on the fly: a starting room, connected rooms and a boss.",
-        "dials": "<boldSize>Size</boldSize> changes the grid side; <boldDepth>depth</boldDepth>, how many rooms are dug out.",
-        "regenerate": "Regenerate deals a new dungeon with the same parameters.",
-        "debugView": "The debug view prints the grid in text: S start, R room, B boss, W wall."
-      }
-    },
     "hud": {
       "trainerFallback": "Trainer",
       "streakDay": "Streak day",
-      "weeklyStreakProgress": "Weekly streak progress",
+      "streakAria": "Daily streak, day {current} of {total}. View streak",
+      "streakAriaSignedOut": "Daily streak. Sign in to follow it",
       "rewardReady": "Reward ready",
-      "box": "{count, plural, one {box} other {boxes}}",
       "resetsIn": "RESETS IN {resetIn}",
       "syncing": "Syncing…",
       "synced": "Synced",
+      "failed": "Not synced",
+      "offline": "Offline",
       "dayOf": "DAY {current}/{total}"
     },
     "collectionGrid": {

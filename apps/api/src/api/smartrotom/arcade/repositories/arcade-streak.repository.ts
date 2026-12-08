@@ -2,6 +2,8 @@ import { Injectable, Inject } from '@nestjs/common';
 import { MySql2Database } from 'drizzle-orm/mysql2';
 import { eq, sql } from 'drizzle-orm';
 import { DRIZZLE } from '@api/_utils/drizzle/drizzle.module';
+import type { DrizzleTx } from '@api/_utils/drizzle/drizzle-tx';
+import { retryDeadlocks } from '@api/_utils/drizzle/retry-deadlocks';
 import { BaseRepositoryImpl } from '@api/_utils/repositories/base-repository';
 import { IArcadeStreakRepository } from './interfaces/arcade-streak.repository.interface';
 import { CreateArcadeStreakDto } from '../dto/create-arcade-streak.dto';
@@ -44,7 +46,7 @@ export class ArcadeStreakRepository
 
     await this.db
       .update(rotomArcadeStreaks)
-      .set(updateData)
+      .set(this.pinLastClaimed(updateData))
       .where(eq(rotomArcadeStreaks.id, id));
     return this.findById(id) as Promise<ArcadeStreak>;
   }
@@ -65,17 +67,24 @@ export class ArcadeStreakRepository
     return result[0] || null;
   }
 
+  /**
+   * Creates the player's streak row if it does not exist. `lastClaimed` is left to the column
+   * default (the column is NOT NULL, so an explicit null fails under strict mode) and a second
+   * concurrent insert for the same uuid is a no-op instead of a unique-key error.
+   */
   async createUserStreak(streakData: any): Promise<{ insertId: number }> {
-    const result = await this.db.insert(rotomArcadeStreaks).values({
-      uuid: streakData.uuid,
-      streak: streakData.streak || 0,
-      lastClaimed: streakData.lastClaimed
-        ? new Date(streakData.lastClaimed)
-        : null,
-      lastBanner: streakData.lastBanner || null,
-      totalClaims: streakData.totalClaims || 0,
-    } as RotomArcadeStreak);
-    return { insertId: result[0].insertId };
+    await this.db
+      .insert(rotomArcadeStreaks)
+      .values({
+        uuid: streakData.uuid,
+        streak: streakData.streak || 0,
+        lastBanner: streakData.lastBanner || null,
+        totalClaims: streakData.totalClaims || 0,
+      } as RotomArcadeStreak)
+      .onDuplicateKeyUpdate({ set: { id: sql`id` } });
+    // insertId is not reliable after a no-op duplicate, so read the id back.
+    const row = await this.findByUuid(streakData.uuid);
+    return { insertId: row.id };
   }
 
   async updateUserStreak(
@@ -93,7 +102,7 @@ export class ArcadeStreakRepository
 
     await this.db
       .update(rotomArcadeStreaks)
-      .set(updateData)
+      .set(this.pinLastClaimed(updateData))
       .where(eq(rotomArcadeStreaks.uuid, uuid));
     return this.findByUuid(uuid) as Promise<RotomArcadeStreak>;
   }
@@ -101,10 +110,9 @@ export class ArcadeStreakRepository
   async resetStreak(uuid: string): Promise<boolean> {
     const result = await this.db
       .update(rotomArcadeStreaks)
-      // last_claimed is NOT NULL in the DB (and ON UPDATE CURRENT_TIMESTAMP),
-      // so the previous `lastClaimed: null` could only ever fail under strict
-      // mode. Resetting the streak is the counter; the timestamp refreshes.
-      .set({ streak: 0 })
+      // Resetting the streak is the counter only. last_claimed is pinned so the column's
+      // ON UPDATE CURRENT_TIMESTAMP does not read the reset as a claim.
+      .set(this.pinLastClaimed({ streak: 0 }))
       .where(eq(rotomArcadeStreaks.uuid, uuid));
     return result[0].affectedRows > 0;
   }
@@ -121,17 +129,64 @@ export class ArcadeStreakRepository
     return this.findByUuid(uuid) as Promise<RotomArcadeStreak>;
   }
 
-  async canClaimToday(uuid: string): Promise<boolean> {
-    const streak = await this.findByUuid(uuid);
-    if (!streak || !streak.lastClaimed) return true;
+  /**
+   * Runs `work` inside one transaction that holds the streak row's lock (SELECT ... FOR
+   * UPDATE) until it commits, so two claims for the same player serialize. A deadlock or lock
+   * wait timeout re-runs the whole transaction, so `work` must return its result and not
+   * accumulate it in a closure.
+   */
+  async withLockedStreak<T>(
+    uuid: string,
+    work: (tx: DrizzleTx, row: RotomArcadeStreak) => Promise<T>,
+  ): Promise<T> {
+    return retryDeadlocks(() =>
+      this.db.transaction(async (tx) => {
+        const [row] = await tx
+          .select()
+          .from(rotomArcadeStreaks)
+          .where(eq(rotomArcadeStreaks.uuid, uuid))
+          .limit(1)
+          .for('update');
+        if (!row) {
+          throw new Error(`Arcade streak row not found for ${uuid}`);
+        }
+        return work(tx, row);
+      }),
+    );
+  }
 
-    const today = new Date();
-    today.setUTCHours(0, 0, 0, 0); // Reset to start of day in UTC
+  /** The claim's increment, on the transaction that holds the lock. Returns the new row. */
+  async incrementStreakInTx(
+    tx: DrizzleTx,
+    uuid: string,
+  ): Promise<RotomArcadeStreak> {
+    await tx
+      .update(rotomArcadeStreaks)
+      .set({
+        streak: sql`${rotomArcadeStreaks.streak} + 1`,
+        lastClaimed: new Date(),
+        totalClaims: sql`${rotomArcadeStreaks.totalClaims} + 1`,
+      } as any)
+      .where(eq(rotomArcadeStreaks.uuid, uuid));
+    const [row] = await tx
+      .select()
+      .from(rotomArcadeStreaks)
+      .where(eq(rotomArcadeStreaks.uuid, uuid))
+      .limit(1);
+    return row;
+  }
 
-    const lastClaim = new Date(streak.lastClaimed);
-    lastClaim.setUTCHours(0, 0, 0, 0); // Reset to start of day in UTC
-
-    return today.getTime() !== lastClaim.getTime();
+  /**
+   * The column is ON UPDATE CURRENT_TIMESTAMP, so any UPDATE that does not name it moves it,
+   * and `last_claimed` is what decides whether today's reward was taken. Only a claim may move
+   * it, so every other UPDATE pins it to its current value.
+   */
+  private pinLastClaimed(
+    set: Partial<RotomArcadeStreak>,
+  ): Partial<RotomArcadeStreak> {
+    return set.lastClaimed
+      ? set
+      : ({ ...set, lastClaimed: sql`last_claimed` } as any);
   }
 
   async getStreakStats(uuid: string): Promise<RotomArcadeStreak | null> {

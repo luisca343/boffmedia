@@ -154,4 +154,87 @@ describeIntegration('StarbankTransactionRepository (MySQL)', () => {
       accounts.reduce((sum, account) => sum + account.balance, systemBalance),
     ).toBe(200);
   });
+
+  describe('createInTransaction', () => {
+    const mint = (key: string, amount = 10) => ({
+      from: system,
+      to: source,
+      amount,
+      idempotencyKey: key,
+      reason: 'Fixture mint',
+      type: TransactionType.RECOMPENSA,
+    });
+    const ledgerRows = () =>
+      db
+        .select()
+        .from(starBankTransactions)
+        .where(inArray(starBankTransactions.fromAccountId, [system]));
+    const systemBalance = async () => {
+      const [row] = await db
+        .select({ balance: starBankAccounts.balance })
+        .from(starBankAccounts)
+        .where(eq(starBankAccounts.id, system));
+      return row.balance;
+    };
+
+    it('leaves balances and ledger unchanged when the outer transaction rolls back', async () => {
+      await expect(
+        db.transaction(async (tx) => {
+          const minted = await repository.createInTransaction(
+            tx,
+            mint('rollback-mint', 25),
+          );
+          expect(minted.replayed).toBe(false);
+          throw new Error('outer failure');
+        }),
+      ).rejects.toThrow('outer failure');
+
+      await expect(balances()).resolves.toEqual([
+        { balance: 100 },
+        { balance: 100 },
+      ]);
+      expect(await systemBalance()).toBe(0);
+      expect(await ledgerRows()).toHaveLength(0);
+    });
+
+    it('commits the mint with the outer transaction', async () => {
+      const result = await db.transaction((tx) =>
+        repository.createInTransaction(tx, mint('commit-mint', 25)),
+      );
+      expect(result).toEqual({
+        transactionId: expect.any(Number),
+        replayed: false,
+      });
+      const [first] = await balances();
+      expect(first.balance).toBe(125);
+      expect(await systemBalance()).toBe(-25);
+    });
+
+    it('reports a replay for the same key in one outer transaction and writes one ledger row', async () => {
+      const [first, second] = await db.transaction(async (tx) => [
+        await repository.createInTransaction(tx, mint('same-key')),
+        await repository.createInTransaction(tx, mint('same-key')),
+      ]);
+      expect(first.replayed).toBe(false);
+      expect(second).toEqual({
+        transactionId: first.transactionId,
+        replayed: true,
+      });
+      expect(await ledgerRows()).toHaveLength(1);
+      const [firstAccount] = await balances();
+      expect(firstAccount.balance).toBe(110);
+    });
+
+    it('throws when the ledger write fails instead of returning success false', async () => {
+      await expect(
+        db.transaction((tx) =>
+          repository.createInTransaction(tx, {
+            ...mint('too-much', 1000),
+            from: source,
+            to: target,
+          }),
+        ),
+      ).rejects.toThrow('Insufficient balance');
+    });
+  });
 });

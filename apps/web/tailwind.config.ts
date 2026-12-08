@@ -1648,6 +1648,10 @@ const config: Config = {
           "0%": { backgroundPosition: "-200% 0" },
           "100%": { backgroundPosition: "200% 0" },
         },
+        // Marquee bulbs: the row shifts half a bulb, two steps, so they chase.
+        "ar-chase": {
+          "50%": { backgroundPosition: "11px 50%" },
+        },
         // ── Taxi (SmartRotom) ─────────────────────────────────────────────
         // Route beam: the dashed stroke crawls from player to destination.
         // 13 = the dash period (2 + 11) — any other value makes it stutter.
@@ -1888,6 +1892,7 @@ const config: Config = {
         "ar-celeb-ring": "ar-celeb-ring 1.3s ease-out infinite",
         "ar-particle": "ar-particle 1s ease-out forwards",
         "ar-skeleton": "ar-skeleton 1.4s ease-in-out infinite",
+        "ar-chase": "ar-chase 1s steps(2) infinite",
         // ── Taxi (SmartRotom) ─────────────────────────────────────────────
         "tx-beam": "tx-beam 0.7s linear infinite",
         "tx-ping": "tx-ping 1.9s cubic-bezier(.22,1,.36,1) infinite",
@@ -3168,8 +3173,13 @@ const config: Config = {
           color: "transparent",
           animation: "ar-marquee 6s linear infinite",
         },
+        // The one OS-level reduced-motion rule for the arcade: every animation off,
+        // every transition instant, pseudo-elements included.
         "@media (prefers-reduced-motion: reduce)": {
-          ".ar-marquee-text": { animation: "none" },
+          ".ar-app *, .ar-app *::before, .ar-app *::after, .ar-marquee-text": {
+            animation: "none !important",
+            transitionDuration: "0s !important",
+          },
         },
         // Cabinet-button press feel, shared by every control in the system.
         ".ar-lift": { transition: "transform .15s ease, box-shadow .2s ease, filter .2s ease" },
@@ -3181,6 +3191,49 @@ const config: Config = {
           backgroundSize: "200% 100%",
           animation: "ar-skeleton 1.4s ease-in-out infinite",
           borderRadius: "8px",
+        },
+        // Marquee bulbs: a row of amber lamps that chase (animation: ar-chase).
+        ".ar-bulbs": {
+          position: "relative",
+          height: "14px",
+          background: "radial-gradient(circle, rgb(var(--ar-amber)) 0 2.5px, transparent 3.5px) 0 50% / 22px 14px repeat-x",
+          filter: "drop-shadow(0 0 4px rgb(var(--ar-amber)))",
+          animation: "ar-chase 1s steps(2) infinite",
+        },
+        // CRT glass for a cabinet screen: tinted radial, dark bezel line, inner shadow
+        // and scanlines. The host sets --ar-c (rgb triplet) for its accent.
+        ".ar-crt": {
+          position: "relative",
+          overflow: "hidden",
+          border: "2px solid #05020f",
+          background:
+            "radial-gradient(circle at 50% 40%, rgb(var(--ar-c, var(--ar-cyan)) / .24), #05020f 78%)",
+          boxShadow: "inset 0 0 26px #000",
+        },
+        ".ar-crt::before": {
+          content: '""',
+          position: "absolute",
+          inset: "0",
+          backgroundImage:
+            "repeating-linear-gradient(to bottom, rgb(255 255 255 / var(--ar-scan)) 0 1px, transparent 1px 3px)",
+          mixBlendMode: "overlay",
+          pointerEvents: "none",
+          zIndex: "2",
+        },
+        // The cabinet body around a screen.
+        ".ar-bezel": {
+          border: "2px solid #3a2380",
+          background: "linear-gradient(180deg, #241353, #150a38)",
+        },
+        // Nav rail and HUD backgrounds (opaque enough for text contrast).
+        ".ar-rail-bg": {
+          background: "linear-gradient(180deg, rgb(12 6 38 / .75), rgb(6 3 20 / .75))",
+          borderColor: "var(--ar-line)",
+        },
+        ".ar-hud-bg": {
+          background: "linear-gradient(180deg, rgb(20 10 52 / .94), rgb(8 4 24 / .94))",
+          borderBottom: "1px solid var(--ar-line)",
+          boxShadow: "0 6px 24px rgb(0 0 0 / .35)",
         },
         ".ar-scroll": {
           scrollbarWidth: "thin",

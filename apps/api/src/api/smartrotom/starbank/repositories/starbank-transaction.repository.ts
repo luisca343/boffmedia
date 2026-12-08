@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto';
 import { setTimeout as delay } from 'node:timers/promises';
 import { ConflictError } from '@/common/errors/domain-error';
 import { DRIZZLE } from '@api/_utils/drizzle/drizzle.module';
+import type { DrizzleTx } from '@api/_utils/drizzle/drizzle-tx';
 import { MySql2Database } from 'drizzle-orm/mysql2';
 import { and, eq, inArray, or, desc } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/mysql-core';
@@ -140,6 +141,91 @@ export class StarbankTransactionRepository implements IStarbankTransactionReposi
     return failure?.cause?.code ?? failure?.code;
   }
 
+  /**
+   * The ledger write of `create`, run on a transaction the caller already opened. `replayed`
+   * is true only when an idempotency key matched an existing ledger row.
+   */
+  private async createLocked(
+    tx: Parameters<
+      Parameters<MySql2Database<Record<string, never>>['transaction']>[0]
+    >[0],
+    transactionData: CreateTransactionData,
+  ): Promise<{
+    success: boolean;
+    message?: string;
+    transactionId?: number;
+    replayed?: boolean;
+  }> {
+    const { from: fromId, to: toId, amount, idempotencyKey } = transactionData;
+
+    const [fromAccount, toAccount] = await this.lockAccounts(tx, fromId, toId);
+    const replay = await this.findReplay(tx, transactionData);
+    if (replay) return { ...replay, replayed: true };
+
+    if (!fromAccount) {
+      return { success: false, message: 'Source account not found' };
+    }
+    if (!toAccount) {
+      return { success: false, message: 'Destination account not found' };
+    }
+    if (
+      !Number.isSafeInteger(fromAccount.balance) ||
+      !Number.isSafeInteger(toAccount.balance)
+    ) {
+      return {
+        success: false,
+        message: 'Balance exceeds the supported range',
+      };
+    }
+    // SYSTEM is where money is minted from, so it is the one account that may go
+    // negative: its balance is the negative of all money in circulation.
+    if (
+      fromAccount.type !== AccountType.SYSTEM &&
+      (fromAccount.balance ?? 0) < amount
+    ) {
+      return { success: false, message: 'Insufficient balance' };
+    }
+
+    const fromBalance = (fromAccount.balance ?? 0) - amount;
+    const toBalance = (toAccount.balance ?? 0) + amount;
+
+    if (
+      !Number.isSafeInteger(fromBalance) ||
+      !Number.isSafeInteger(toBalance)
+    ) {
+      return {
+        success: false,
+        message: 'Balance exceeds the supported range',
+      };
+    }
+
+    await tx
+      .update(starBankAccounts)
+      .set({ balance: fromBalance })
+      .where(eq(starBankAccounts.id, fromId));
+    await tx
+      .update(starBankAccounts)
+      .set({ balance: toBalance })
+      .where(eq(starBankAccounts.id, toId));
+
+    const inserted = await tx
+      .insert(starBankTransactions)
+      .values({
+        fromAccountId: fromId,
+        toAccountId: toId,
+        amount,
+        fromBalance,
+        toBalance,
+        reason: transactionData.reason,
+        type: transactionData.type,
+        date: new Date(),
+        idempotencyKey: idempotencyKey ?? null,
+      })
+      .execute();
+
+    return { success: true, transactionId: inserted[0].insertId };
+  }
+
   async create(
     transactionData: CreateTransactionData,
   ): Promise<{ success: boolean; message?: string; transactionId?: number }> {
@@ -150,80 +236,12 @@ export class StarbankTransactionRepository implements IStarbankTransactionReposi
     }
 
     try {
-      return await this.retryDeadlocks(() =>
-        this.db.transaction(async (tx) => {
-          const [fromAccount, toAccount] = await this.lockAccounts(
-            tx,
-            fromId,
-            toId,
-          );
-          const replay = await this.findReplay(tx, transactionData);
-          if (replay) return replay;
-
-          if (!fromAccount) {
-            return { success: false, message: 'Source account not found' };
-          }
-          if (!toAccount) {
-            return { success: false, message: 'Destination account not found' };
-          }
-          if (
-            !Number.isSafeInteger(fromAccount.balance) ||
-            !Number.isSafeInteger(toAccount.balance)
-          ) {
-            return {
-              success: false,
-              message: 'Balance exceeds the supported range',
-            };
-          }
-          // SYSTEM is where money is minted from, so it is the one account that may go
-          // negative: its balance is the negative of all money in circulation.
-          if (
-            fromAccount.type !== AccountType.SYSTEM &&
-            (fromAccount.balance ?? 0) < amount
-          ) {
-            return { success: false, message: 'Insufficient balance' };
-          }
-
-          const fromBalance = (fromAccount.balance ?? 0) - amount;
-          const toBalance = (toAccount.balance ?? 0) + amount;
-
-          if (
-            !Number.isSafeInteger(fromBalance) ||
-            !Number.isSafeInteger(toBalance)
-          ) {
-            return {
-              success: false,
-              message: 'Balance exceeds the supported range',
-            };
-          }
-
-          await tx
-            .update(starBankAccounts)
-            .set({ balance: fromBalance })
-            .where(eq(starBankAccounts.id, fromId));
-          await tx
-            .update(starBankAccounts)
-            .set({ balance: toBalance })
-            .where(eq(starBankAccounts.id, toId));
-
-          const inserted = await tx
-            .insert(starBankTransactions)
-            .values({
-              fromAccountId: fromId,
-              toAccountId: toId,
-              amount,
-              fromBalance,
-              toBalance,
-              reason: transactionData.reason,
-              type: transactionData.type,
-              date: new Date(),
-              idempotencyKey: idempotencyKey ?? null,
-            })
-            .execute();
-
-          return { success: true, transactionId: inserted[0].insertId };
-        }),
+      const { replayed: _replayed, ...result } = await this.retryDeadlocks(() =>
+        this.db.transaction(async (tx) =>
+          this.createLocked(tx, transactionData),
+        ),
       );
+      return result;
     } catch (error) {
       if (error instanceof ConflictError) throw error;
       if (this.mysqlErrorCode(error) === 'ER_DUP_ENTRY' && idempotencyKey) {
@@ -233,6 +251,34 @@ export class StarbankTransactionRepository implements IStarbankTransactionReposi
       this.logger.error('Failed to create transaction:', error);
       return { success: false, message: 'Transaction failed' };
     }
+  }
+
+  /**
+   * The same ledger write as `create`, on a transaction the caller owns, so it commits or rolls
+   * back together with the caller's other statements. No retry and no catch: a failure throws
+   * and the caller's transaction rolls back (a deadlock retry belongs to whoever opened it).
+   * `replayed` is true when `idempotencyKey` already has a ledger row for the same operation.
+   */
+  async createInTransaction(
+    tx: DrizzleTx,
+    transactionData: CreateTransactionData & { idempotencyKey: string },
+  ): Promise<{ transactionId: number; replayed: boolean }> {
+    const { from: fromId, amount } = transactionData;
+    if (
+      !Number.isSafeInteger(amount) ||
+      amount <= 0 ||
+      fromId === transactionData.to
+    ) {
+      throw new Error('Invalid transfer amount or accounts');
+    }
+    const result = await this.createLocked(tx, transactionData);
+    if (!result.success || result.transactionId === undefined) {
+      throw new Error(result.message ?? 'Transaction failed');
+    }
+    return {
+      transactionId: result.transactionId,
+      replayed: result.replayed === true,
+    };
   }
 
   async setBalance(

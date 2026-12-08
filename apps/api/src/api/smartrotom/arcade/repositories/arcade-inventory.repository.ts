@@ -7,6 +7,7 @@ import {
 import { MySql2Database } from 'drizzle-orm/mysql2';
 import { eq, and, asc, gt } from 'drizzle-orm';
 import { DRIZZLE } from '@api/_utils/drizzle/drizzle.module';
+import type { DrizzleTx } from '@api/_utils/drizzle/drizzle-tx';
 import { BaseRepositoryImpl } from '@api/_utils/repositories/base-repository';
 import { IArcadeInventoryRepository } from './interfaces/arcade-inventory.repository.interface';
 import { CreateInventoryItemDto } from '../dto/create-inventory-item.dto';
@@ -110,6 +111,34 @@ export class ArcadeInventoryRepository
       used: inventoryData.used || 0,
     } as RotomInventoryItem);
     return { insertId: result[0].insertId };
+  }
+
+  /**
+   * Inserts a row and returns it. With `tx` both the insert and the read-back go through the
+   * caller's transaction (a pool read would not see the uncommitted row); without it this is
+   * `addItem` plus a read by id.
+   */
+  async addItemReturning(
+    inventoryData: CreateInventoryItemDto,
+    tx?: DrizzleTx,
+  ): Promise<ArcadeInventoryItem | null> {
+    const executor = tx ?? this.db;
+    const result = await executor.insert(rotomInventory).values({
+      uuid: inventoryData.uuid,
+      itemId: inventoryData.itemId,
+      itemData: inventoryData.itemData,
+      itemType: inventoryData.itemType,
+      amount: inventoryData.amount || 1,
+      rarity: inventoryData.rarity || 'common',
+      sourceType: inventoryData.sourceType,
+      used: inventoryData.used || 0,
+    } as RotomInventoryItem);
+    const [row] = await executor
+      .select()
+      .from(rotomInventory)
+      .where(eq(rotomInventory.id, result[0].insertId))
+      .limit(1);
+    return (row ?? null) as unknown as ArcadeInventoryItem | null;
   }
 
   async updateItemQuantity(

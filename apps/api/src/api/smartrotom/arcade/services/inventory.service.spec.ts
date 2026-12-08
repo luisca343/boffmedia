@@ -8,6 +8,7 @@ const mockRepo = {
   findUserItem: jest.fn(),
   findById: jest.fn(),
   addItem: jest.fn(),
+  addItemReturning: jest.fn(),
   consumeItem: jest.fn(),
   removeItem: jest.fn(),
   getTotalItems: jest.fn(),
@@ -124,8 +125,7 @@ describe('InventoryService', () => {
   describe('addItemToInventory()', () => {
     it('adds item and returns it', async () => {
       const item = makeItem(10, 'sword-1', 'weapon');
-      mockRepo.addItem.mockResolvedValue({ insertId: 10 });
-      mockRepo.findById.mockResolvedValue(item);
+      mockRepo.addItemReturning.mockResolvedValue(item);
 
       const result = await service.addItemToInventory({
         uuid: UUID,
@@ -136,11 +136,16 @@ describe('InventoryService', () => {
 
       expect(result.success).toBe(true);
       expect(result.item).toEqual(item);
+      expect(mockRepo.addItemReturning).toHaveBeenCalledWith(
+        expect.objectContaining({ uuid: UUID, itemId: 'sword-1' }),
+        undefined,
+      );
     });
 
     it('defaults rarity to common and sourceType to unknown', async () => {
-      mockRepo.addItem.mockResolvedValue({ insertId: 1 });
-      mockRepo.findById.mockResolvedValue(makeItem(1, 'sword-1', 'weapon'));
+      mockRepo.addItemReturning.mockResolvedValue(
+        makeItem(1, 'sword-1', 'weapon'),
+      );
 
       await service.addItemToInventory({
         uuid: UUID,
@@ -149,9 +154,48 @@ describe('InventoryService', () => {
         amount: 1,
       });
 
-      expect(mockRepo.addItem).toHaveBeenCalledWith(
+      expect(mockRepo.addItemReturning).toHaveBeenCalledWith(
         expect.objectContaining({ rarity: 'common', sourceType: 'unknown' }),
+        undefined,
       );
+    });
+
+    it('with a transaction passes it through and does no pool read-back', async () => {
+      const tx = { marker: 'tx' } as never;
+      const item = makeItem(11, 'trainer_box', 'box');
+      mockRepo.addItemReturning.mockResolvedValue(item);
+
+      const result = await service.addItemToInventory(
+        {
+          uuid: UUID,
+          itemId: 'trainer_box',
+          itemType: 'box',
+          amount: 1,
+          sourceType: 'daily_reward',
+        },
+        tx,
+      );
+
+      expect(result.item).toEqual(item);
+      expect(mockRepo.addItemReturning).toHaveBeenCalledWith(
+        expect.objectContaining({ sourceType: 'daily_reward' }),
+        tx,
+      );
+      expect(mockRepo.addItem).not.toHaveBeenCalled();
+      expect(mockRepo.findById).not.toHaveBeenCalled();
+    });
+
+    it('throws NotFound when the row cannot be read back', async () => {
+      mockRepo.addItemReturning.mockResolvedValue(null);
+
+      await expect(
+        service.addItemToInventory({
+          uuid: UUID,
+          itemId: 'sword-1',
+          itemType: 'weapon',
+          amount: 1,
+        }),
+      ).rejects.toThrow('Failed to retrieve created item');
     });
 
     it('throws when amount is 0', async () => {

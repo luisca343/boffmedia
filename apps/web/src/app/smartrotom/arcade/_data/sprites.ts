@@ -57,29 +57,6 @@ export const VOLTORB_SPRITE: PixelArtSprite = {
   ],
 }
 
-/** Nested chambers closing in — the dungeon crawler. */
-export const MAZE_SPRITE: PixelArtSprite = {
-  legend: { a: VIOLET, b: VOID, c: INK, d: MAGENTA, f: CYAN },
-  bitmap: [
-    "bbbbbbbbbbbbbbbb",
-    "baaaaaaaaaaaaaab",
-    "baccccccccccccab",
-    "bacbbbbbbbbbbcab",
-    "bacbaaaaaaaabcab",
-    "bacbacccccabcab.",
-    "bacbacddcabcab..",
-    "bacbacddcabcab..",
-    "bacbacccabcab...",
-    "bacbaaaaabcab...",
-    "bacbbbbbbcab....",
-    "baccccccccab....",
-    "baaaaaaaaaab....",
-    "bbbbbbbbbbbb....",
-    "................",
-    "................",
-  ],
-}
-
 /** A 3×3 board with three cells filled — the logic game. */
 export const TYPEDOKU_SPRITE: PixelArtSprite = {
   legend: { a: CYAN, b: VOID, c: INK, d: VIOLET },

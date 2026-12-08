@@ -1,7 +1,6 @@
 import type { PixelArtSprite } from "../_components/ui"
 import type { ArTone } from "../_components/ui"
 import {
-  MAZE_SPRITE,
   MINA_SPRITE,
   PUZLE_SPRITE,
   SQUIRDLE_SPRITE,
@@ -59,15 +58,6 @@ export const GAMES: ArcadeGame[] = [
     art: MINA_SPRITE,
   },
   {
-    id: "maze",
-    titleKey: "games.maze.title",
-    taglineKey: "games.maze.tagline",
-    categoryKey: "categories.accion",
-    href: "/smartrotom/arcade/maze",
-    accent: "violet",
-    art: MAZE_SPRITE,
-  },
-  {
     id: "typedoku",
     titleKey: "games.typedoku.title",
     taglineKey: "games.typedoku.tagline",
@@ -85,13 +75,4 @@ export const GAMES: ArcadeGame[] = [
     accent: "lime",
     art: PUZLE_SPRITE,
   },
-]
-
-export const GAME_CATEGORY_KEYS = [
-  "categories.todos",
-  "categories.palabras",
-  "categories.riesgo",
-  "categories.aventura",
-  "categories.accion",
-  "categories.logica",
 ]

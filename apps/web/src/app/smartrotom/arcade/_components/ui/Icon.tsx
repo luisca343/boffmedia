@@ -20,6 +20,10 @@ import {
   Crown,
   Grid2x2,
   ShieldCheck,
+  House,
+  Check,
+  ClockIcon,
+  WifiOff,
   type IconGlyph,
 } from "@boffmedia/ui"
 import { GoldCoin } from "@boffmedia/ui"
@@ -80,6 +84,10 @@ export const Icon = {
   Crown: make(Crown, 1.8),
   Grid: make(Grid2x2, 1.8),
   Shield: make(ShieldCheck, 1.8),
+  Home: make(House, 1.8),
+  Check: make(Check, 2.4),
+  Clock: make(ClockIcon, 1.8),
+  WifiOff: make(WifiOff, 1.8),
 }
 
 export type IconName = keyof typeof Icon

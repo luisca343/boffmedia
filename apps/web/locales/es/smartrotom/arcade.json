@@ -37,7 +37,6 @@
       "mythic": "Mítico"
     },
     "rewards": {
-      "coins": "{amount} monedas",
       "money": "{amount} PokéDólares"
     },
     "celebration": {
@@ -45,30 +44,102 @@
       "rewardObtained": "¡Recompensa obtenida!",
       "great": "¡Genial!"
     },
-    "sidebar": {
-      "arcade": "Arcade",
-      "play": "Jugar",
-      "playHint": "Inicio · biblioteca",
-      "streak": "Racha diaria",
-      "streakHint": "Recompensa de hoy",
-      "boxes": "Cajas",
-      "boxesHint": "Abrir botín",
-      "collection": "Colección",
-      "collectionHint": "Tus objetos",
-      "account": "Cuenta",
-      "settings": "Ajustes",
-      "settingsHint": "Cabina · accesibilidad",
-      "badgeCount": "{count, plural, one {# pendiente} other {# pendientes}}"
+    "nav": {
+      "label": "Navegación del arcade",
+      "hoy": "Hoy",
+      "racha": "Racha",
+      "premios": "Premios",
+      "ajustes": "Ajustes",
+      "badgePending": "{count, plural, one {# pendiente} other {# pendientes}}"
     },
-    "home": {
-      "library": "Librería · {count} juegos",
-      "arcadeGames": "Juegos Arcade",
-      "allCategory": "Todos",
-      "footer": "ARCADE · SMARTROTOM EXPERIENCE",
-      "marqueeStatus": "Enlazado · Roto-motor activo",
-      "marqueeTitle": "TU ESTACIÓN RETRO ARCADE",
-      "marqueeSubtitle": "Juega los minijuegos de SmartRotom, sube tu racha y desbloquea cajas del banner activo.",
-      "categoryFilter": "Filtrar por categoría"
+    "shell": {
+      "skipToContent": "Saltar al contenido"
+    },
+    "offline": {
+      "message": "Sin conexión con el servidor. Reclamar, abrir y entregar no funcionarán hasta que vuelva.",
+      "retry": "Reintentar"
+    },
+    "marquee": {
+      "ariaLabel": "Racha de hoy",
+      "kicker": "TU ESTACIÓN RETRO ARCADE",
+      "day": "DÍA {day}",
+      "dayUnknown": "DÍA ?",
+      "of": "de {total}",
+      "today": "Hoy: {name}",
+      "signedOutChip": "Un premio al día durante 7 días",
+      "claim": "Reclamar día {day}",
+      "claiming": "Reclamando…",
+      "offlineButton": "Sin conexión",
+      "claimed": "DÍA {day} RECLAMADO",
+      "tomorrow": "Mañana: {name}.",
+      "viewStreak": "Ver racha",
+      "signIn": "Iniciar sesión",
+      "signInHint": "Inicia sesión para reclamar tu racha.",
+      "claimError": "No se pudo reclamar. Tu día sigue pendiente; inténtalo de nuevo.",
+      "loading": "Cargando tu racha…"
+    },
+    "tracker": {
+      "ariaLabel": "Tu día en el Arcade",
+      "claim": {
+        "title": "Reclama",
+        "signedOut": "Necesitas sesión",
+        "pending": "Pendiente · {name}",
+        "done": "Hecho · mañana {name}",
+        "ctaSignIn": "Entrar",
+        "cta": "Racha",
+        "ariaSignIn": "Iniciar sesión",
+        "aria": "Ver racha diaria"
+      },
+      "play": {
+        "title": "Juega",
+        "hint": "Prueba una máquina",
+        "cta": "Jugar",
+        "aria": "Ir a las máquinas"
+      },
+      "open": {
+        "title": "Abre",
+        "signedOut": "Cajas en tu cuenta",
+        "count": "{count, plural, one {# caja sin abrir} other {# cajas sin abrir}}",
+        "none": "Nada por abrir",
+        "cta": "Abrir",
+        "ctaNone": "Cajas",
+        "aria": "Abrir cajas",
+        "ariaNone": "Ver cajas"
+      },
+      "deliver": {
+        "title": "Entrega",
+        "signedOut": "Al juego, con sesión",
+        "count": "{count, plural, one {# unidad por entregar} other {# unidades por entregar}}",
+        "none": "Nada pendiente",
+        "cta": "Objetos",
+        "aria": "Ver objetos para entregar"
+      }
+    },
+    "hall": {
+      "title": "Máquinas",
+      "ariaLabel": "Las máquinas del arcade",
+      "play": "Jugar a {game}. {tagline}",
+      "moreAria": "Más para jugar",
+      "moreTitle": "Más para jugar",
+      "moreDescription": "Es otra app de SmartRotom y se abre aparte."
+    },
+    "week": {
+      "ariaLabel": "Semana de recompensas",
+      "claimed": "reclamado",
+      "today": "hoy",
+      "pending": "pendiente",
+      "todayBadge": "HOY"
+    },
+    "states": {
+      "errorTitle": "NO SE PUDO CARGAR",
+      "errorBody": "No pudimos cargar tus datos del Arcade. Los juegos siguen disponibles; tu racha y tus premios volverán en cuanto responda el servidor.",
+      "retry": "Reintentar"
+    },
+    "racha": {
+      "signedOut": "Un premio al día durante 7 días. Inicia sesión para reclamar tu racha."
+    },
+    "sidebar": {
+      "arcade": "Arcade"
     },
     "gameTopBar": {
       "help": "Ayuda",
@@ -99,11 +170,6 @@
         "tagline": "Excava profundo y encuentra tesoros ocultos.",
         "category": "Aventura"
       },
-      "maze": {
-        "title": "Laberinto",
-        "tagline": "Recorre las salas generadas y escapa del calabozo.",
-        "category": "Acción"
-      },
       "typedoku": {
         "title": "Typedoku",
         "tagline": "Sudoku de tipos: cada fila y columna, sin repetir.",
@@ -120,13 +186,7 @@
       "palabras": "Palabras",
       "riesgo": "Riesgo",
       "aventura": "Aventura",
-      "accion": "Acción",
       "logica": "Lógica"
-    },
-    "inventory": {
-      "title": "Inventario de cajas",
-      "unopenedBoxes": "Tienes {count, plural, one {# caja} other {# cajas}} sin abrir",
-      "openInventory": "Abrir inventario"
     },
     "streak": {
       "rewardReady": "Recompensa de hoy",
@@ -525,46 +585,17 @@
         "newGame": "<boldN>N</boldN> empieza una partida nueva; <boldCtrlZ>Ctrl+Z</boldCtrlZ> y <boldCtrlY>Ctrl+Y</boldCtrlY> deshacen y rehacen."
       }
     },
-    "maze": {
-      "dungeon": "Calabozo",
-      "generator": "Generador",
-      "size": "Tamaño",
-      "depth": "Profundidad",
-      "regenerate": "Regenerar",
-      "hideDebug": "Ocultar debug",
-      "showDebug": "Ver debug",
-      "debugView": "Vista debug",
-      "rooms": "Salas",
-      "deadEnds": "Sin salida",
-      "alleys": "Callejones",
-      "bossDistance": "Distancia al jefe",
-      "bossTag": "1 jefe",
-      "sizeDepth": "{size} × {size} · Profundidad {depth}",
-      "gridLabel": "Mapa del calabozo de {size} por {size}, profundidad {depth}: {rooms} salas, {deadEnds} sin salida.",
-      "expectedRooms": "Previstas {min}–{max}",
-      "howItWorks": "¿Cómo funciona?",
-      "roomLabels": {
-        "start": "Sala inicial",
-        "room": "Sala",
-        "boss": "Sala del jefe",
-        "wall": "Muro"
-      },
-      "rules": {
-        "onTheFly": "Cada calabazo se genera al vuelo: una sala inicial, salas conectadas y un jefe.",
-        "dials": "<boldSize>Tamaño</boldSize> cambia el lado de la cuadrícula; <boldDepth>profundidad</boldDepth>, cuántas salas se excavan.",
-        "regenerate": "«Regenerar» reparte un calabazo nuevo con los mismos parámetros.",
-        "debugView": "La vista debug imprime la rejilla en texto: S inicio, R sala, B jefe, W muro."
-      }
-    },
     "hud": {
       "trainerFallback": "Entrenador",
       "streakDay": "Día de la racha",
-      "weeklyStreakProgress": "Progreso de la racha semanal",
+      "streakAria": "Racha diaria, día {current} de {total}. Ver racha",
+      "streakAriaSignedOut": "Racha diaria. Inicia sesión para seguirla",
       "rewardReady": "Recompensa lista",
-      "box": "{count, plural, one {caja} other {cajas}}",
       "resetsIn": "REINICIA EN {resetIn}",
       "syncing": "Sincronizando…",
       "synced": "Sincronizado",
+      "failed": "Sin sincronizar",
+      "offline": "Sin conexión",
       "dayOf": "DÍA {current}/{total}"
     },
     "collectionGrid": {

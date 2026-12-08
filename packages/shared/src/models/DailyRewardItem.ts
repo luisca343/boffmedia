@@ -9,7 +9,7 @@ export type DailyRewardItem = {
      */
     day: number;
     /**
-     * Type of reward (box, coins, item, etc)
+     * Type of reward (box, item, pokemon or money)
      */
     type: DailyRewardItem.type;
     /**
@@ -27,13 +27,13 @@ export type DailyRewardItem = {
 };
 export namespace DailyRewardItem {
     /**
-     * Type of reward (box, coins, item, etc)
+     * Type of reward (box, item, pokemon or money)
      */
     export enum type {
         BOX = 'box',
-        COINS = 'coins',
         ITEM = 'item',
-        EXPERIENCE = 'experience',
+        POKEMON = 'pokemon',
+        MONEY = 'money',
     }
 }
 

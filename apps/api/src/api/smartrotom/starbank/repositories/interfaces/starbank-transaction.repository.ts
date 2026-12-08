@@ -1,3 +1,4 @@
+import type { DrizzleTx } from '@api/_utils/drizzle/drizzle-tx';
 import { StarBankTransaction } from '../../entities/starbank-transaction.entity';
 import { TransactionType } from '../../enums/transaction-type.enum';
 
@@ -14,6 +15,15 @@ export interface IStarbankTransactionRepository {
   create(
     transactionData: CreateTransactionData,
   ): Promise<{ success: boolean; message?: string; transactionId?: number }>;
+  /**
+   * `create`'s ledger write on a transaction the caller owns (no retry, no catch: a failure
+   * throws so the caller's transaction rolls back). `replayed` is true when the idempotency
+   * key already has a ledger row for the same operation.
+   */
+  createInTransaction(
+    tx: DrizzleTx,
+    transactionData: CreateTransactionData & { idempotencyKey: string },
+  ): Promise<{ transactionId: number; replayed: boolean }>;
   /**
    * Atomically set an account's balance to an absolute target, ledgering the
    * signed delta as an AJUSTE against the SYSTEM house account. Reads the

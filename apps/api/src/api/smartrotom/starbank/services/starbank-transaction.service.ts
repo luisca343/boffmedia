@@ -7,6 +7,7 @@ import {
   ForbiddenException,
 } from '@nestjs/common';
 import { ActorContext } from '@api/_utils/auth/actor';
+import type { DrizzleTx } from '@api/_utils/drizzle/drizzle-tx';
 import {
   STARBANK_ACCOUNT_REPOSITORY_TOKEN,
   STARBANK_TRANSACTION_REPOSITORY_TOKEN,
@@ -67,6 +68,49 @@ export class StarbankTransactionService {
         userMessage: 'No puedes transferir desde una cuenta que no es tuya.',
       });
     }
+  }
+
+  /**
+   * The accounts a reward mint needs, resolved with ordinary pool reads BEFORE the caller opens
+   * its transaction. `null` when the player has no MAIN account (nothing to pay into).
+   */
+  async resolveMintAccounts(
+    uuid: string,
+  ): Promise<{ toAccountId: number; fromAccountId: number } | null> {
+    const mainAccount = await this.accountRepository.findUserMainAccount(uuid);
+    if (!mainAccount) return null;
+    return {
+      toAccountId: mainAccount.id,
+      fromAccountId: await this.systemAccountId(),
+    };
+  }
+
+  /**
+   * Mints a RECOMPENSA from SYSTEM to the player's MAIN account inside the caller's
+   * transaction. It does no pool read (the ids come from `resolveMintAccounts`), so it can run
+   * under another table's row lock. `replayed` means the idempotency key was already paid.
+   */
+  async mintToMainInTransaction(
+    tx: DrizzleTx,
+    data: {
+      toAccountId: number;
+      fromAccountId: number;
+      amount: number;
+      reason: string;
+      idempotencyKey: string;
+    },
+  ): Promise<{ transactionId: number; replayed: boolean }> {
+    if (!Number.isSafeInteger(data.amount) || data.amount <= 0) {
+      throw new BadRequestException('Mint amount must be a positive integer');
+    }
+    return this.transactionRepository.createInTransaction(tx, {
+      from: data.fromAccountId,
+      to: data.toAccountId,
+      amount: data.amount,
+      reason: data.reason,
+      type: TransactionType.RECOMPENSA,
+      idempotencyKey: data.idempotencyKey,
+    });
   }
 
   async transfer(

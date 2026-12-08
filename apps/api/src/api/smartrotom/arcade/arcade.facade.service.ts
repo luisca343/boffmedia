@@ -2,12 +2,15 @@ import {
   Injectable,
   OnModuleInit,
   BadRequestException,
+  ConflictException,
   NotFoundException,
 } from '@nestjs/common';
+import { ApiErrorCode } from '@/common/errors/error-codes.generated';
 import { StreakService } from './services/streak.service';
 import { InventoryService, ClaimItemData } from './services/inventory.service';
 import { LootboxService } from './services/lootbox.service';
 import { WingullFacadeService } from '../wingull/wingull.facade.service';
+import { StarbankFacadeService } from '../starbank/starbank.facade.service';
 import { ArcadeStreak } from './entities/arcade-streak.entity';
 import {
   ArcadeInventoryItem,
@@ -29,6 +32,7 @@ export class ArcadeFacadeService implements OnModuleInit {
     private readonly inventoryService: InventoryService,
     private readonly lootboxService: LootboxService,
     private readonly wingullFacadeService: WingullFacadeService,
+    private readonly starbankFacadeService: StarbankFacadeService,
   ) {}
 
   async onModuleInit() {
@@ -68,37 +72,90 @@ export class ArcadeFacadeService implements OnModuleInit {
       throw new BadRequestException('UUID is required');
     }
 
-    const result = await this.streakService.claimDailyReward(uuid);
-
-    const { streak, reward } = result;
-
-    if (!reward) {
-      return {
-        streak,
-        reward: null,
-      };
+    // Everything that needs an ordinary pool read happens BEFORE the claim transaction takes
+    // the streak row's lock: ensure the row exists, predict today's reward, and resolve the
+    // StarBank accounts a money reward will mint into.
+    const current = await this.streakService.getUserStreak(uuid);
+    const predicted = this.streakService.getRewardForStreak(current.streak + 1);
+    const accounts = await this.starbankFacadeService.resolveMintAccounts(uuid);
+    if (predicted?.type === 'money' && !accounts) {
+      throw new ConflictException(
+        'The player has no StarBank main account to receive the reward',
+      );
     }
 
-    // If the reward is a box or item, add it to the inventory
-    const inventoryItems: ArcadeInventoryItem[] = [];
-    if (reward.type === 'box' || reward.type === 'item') {
-      const claimData: ClaimItemData = {
-        uuid,
-        itemId: reward.description,
-        itemType: reward.type,
-        amount: reward.amount,
-        sourceType: 'daily_reward',
-      };
+    // The grant returns its own result: a deadlock retry runs it again, so nothing is
+    // accumulated outside it. Inside, only statements on `tx` (no pool reads).
+    const claimed = await this.streakService.claimInTransaction(
+      uuid,
+      async (tx, { reward, claimDay }) => {
+        switch (reward.type) {
+          case 'box':
+          case 'item':
+          case 'pokemon': {
+            const { item } = await this.inventoryService.addItemToInventory(
+              {
+                uuid,
+                itemId: reward.description,
+                // A pokemon reward carries its spec ('Vulpix form:alolan') for the delivery.
+                itemData:
+                  reward.type === 'pokemon' ? reward.description : undefined,
+                itemType: reward.type,
+                amount: reward.amount,
+                sourceType: 'daily_reward',
+              },
+              tx,
+            );
+            return { reward, inventoryItems: [item], mintedMoney: false };
+          }
+          case 'money': {
+            if (!accounts) {
+              throw new ConflictException(
+                'The player has no StarBank main account to receive the reward',
+              );
+            }
+            // The mint is the LAST statement: its ledger row and balances commit with the
+            // streak increment, and a replayed key means this day was already paid.
+            const minted =
+              await this.starbankFacadeService.mintRewardInTransaction(tx, {
+                ...accounts,
+                amount: reward.amount,
+                reason: `Racha Arcade día ${reward.day}`,
+                idempotencyKey: `streak:${uuid}:${claimDay}`,
+              });
+            if (minted.replayed) {
+              throw new ConflictException({
+                message: 'Daily reward already claimed today',
+                code: ApiErrorCode.ARCADE_STREAK_ALREADY_CLAIMED,
+                userMessage: 'Ya has reclamado la recompensa de hoy.',
+              });
+            }
+            return {
+              reward,
+              inventoryItems: [] as ArcadeInventoryItem[],
+              mintedMoney: true,
+            };
+          }
+          default:
+            throw new Error(
+              `Unsupported daily reward type: ${String(reward.type)}`,
+            );
+        }
+      },
+    );
 
-      const inventoryResult =
-        await this.inventoryService.addItemToInventory(claimData);
-      inventoryItems.push(inventoryResult.item);
+    // After the commit: the game mirrors the new balance (never throws).
+    if (claimed.mintedMoney) {
+      await this.starbankFacadeService.pushBalanceToGame(uuid);
     }
+
+    const streak = await this.streakService.getUserStreak(uuid);
 
     return {
       streak,
-      reward,
-      inventoryItems: inventoryItems.length > 0 ? inventoryItems : undefined,
+      reward: claimed.reward,
+      inventoryItems:
+        claimed.inventoryItems.length > 0 ? claimed.inventoryItems : undefined,
     };
   }
 

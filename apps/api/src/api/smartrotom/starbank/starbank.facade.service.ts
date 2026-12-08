@@ -13,6 +13,7 @@ import { StarBankAccount } from './entities/starbank-account.entity';
 import { StarBankTransaction } from './entities/starbank-transaction.entity';
 import { AccountType } from './enums/account-type.enum';
 import { ActorContext } from '@api/_utils/auth/actor';
+import type { DrizzleTx } from '@api/_utils/drizzle/drizzle-tx';
 import { Logger } from 'nestjs-pino';
 
 @Injectable()
@@ -283,6 +284,52 @@ export class StarbankFacadeService {
       trainerDto,
       currentGameBalance,
     );
+  }
+
+  // ==================== REWARD MINT (inside the caller's transaction) ====================
+
+  /** Account ids for a reward mint, read before the caller opens its transaction. */
+  async resolveMintAccounts(
+    uuid: string,
+  ): Promise<{ toAccountId: number; fromAccountId: number } | null> {
+    return await this.transactionService.resolveMintAccounts(uuid);
+  }
+
+  /**
+   * Pays a RECOMPENSA on the caller's transaction. Does not push the new balance to the game:
+   * the transaction has not committed yet, so the caller pushes after commit with
+   * `pushBalanceToGame`.
+   */
+  async mintRewardInTransaction(
+    tx: DrizzleTx,
+    data: {
+      toAccountId: number;
+      fromAccountId: number;
+      amount: number;
+      reason: string;
+      idempotencyKey: string;
+    },
+  ): Promise<{ transactionId: number; replayed: boolean }> {
+    return await this.transactionService.mintToMainInTransaction(tx, data);
+  }
+
+  /** Mirrors the player's committed MAIN balance to the game. Never throws. */
+  async pushBalanceToGame(uuid: string): Promise<void> {
+    try {
+      const mainAccount = await this.getMainAccount(uuid);
+      if (mainAccount) {
+        await this.updateBalance({
+          balance: mainAccount.balance,
+          type: AccountType.MAIN,
+          uuid,
+        });
+      }
+    } catch (error: any) {
+      this.logger.warn(
+        `Failed to update balance in game for user ${uuid}, continuing anyway:`,
+        error.message,
+      );
+    }
   }
 
   // ==================== TRANSACTION HISTORY ====================

@@ -1,10 +1,15 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { BadRequestException, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  NotFoundException,
+} from '@nestjs/common';
 import { ArcadeFacadeService } from './arcade.facade.service';
 import { StreakService } from './services/streak.service';
 import { InventoryService } from './services/inventory.service';
 import { LootboxService } from './services/lootbox.service';
 import { WingullFacadeService } from '../wingull/wingull.facade.service';
+import { StarbankFacadeService } from '../starbank/starbank.facade.service';
 import { Logger } from 'nestjs-pino';
 
 const mockStreak = {
@@ -29,12 +34,20 @@ describe('ArcadeFacadeService', () => {
   let inventoryService: jest.Mocked<InventoryService>;
   let lootboxService: jest.Mocked<LootboxService>;
   let _wingullFacadeService: jest.Mocked<WingullFacadeService>;
+  let starbank: {
+    resolveMintAccounts: jest.Mock;
+    mintRewardInTransaction: jest.Mock;
+    pushBalanceToGame: jest.Mock;
+  };
+  // Records every call made while the claim transaction is open.
+  let events: string[];
 
   beforeEach(async () => {
     const mockStreakService = {
       getUserStreak: jest.fn(),
       canClaimReward: jest.fn(),
-      claimDailyReward: jest.fn(),
+      claimInTransaction: jest.fn(),
+      getRewardForStreak: jest.fn(),
       resetUserStreak: jest.fn(),
       getStreakStats: jest.fn(),
       updateLastBanner: jest.fn(),
@@ -59,6 +72,11 @@ describe('ArcadeFacadeService', () => {
       givePokemon: jest.fn(),
       giveItems: jest.fn(),
     };
+    const mockStarbank = {
+      resolveMintAccounts: jest.fn(),
+      mintRewardInTransaction: jest.fn(),
+      pushBalanceToGame: jest.fn(),
+    };
     const mockLogger = { log: jest.fn(), warn: jest.fn(), error: jest.fn() };
 
     const module: TestingModule = await Test.createTestingModule({
@@ -68,6 +86,7 @@ describe('ArcadeFacadeService', () => {
         { provide: InventoryService, useValue: mockInventoryService },
         { provide: LootboxService, useValue: mockLootboxService },
         { provide: WingullFacadeService, useValue: mockWingullFacadeService },
+        { provide: StarbankFacadeService, useValue: mockStarbank },
         { provide: Logger, useValue: mockLogger },
       ],
     }).compile();
@@ -77,6 +96,8 @@ describe('ArcadeFacadeService', () => {
     inventoryService = module.get(InventoryService);
     lootboxService = module.get(LootboxService);
     _wingullFacadeService = module.get(WingullFacadeService);
+    starbank = module.get(StarbankFacadeService);
+    events = [];
   });
 
   it('should be defined', () => {
@@ -121,42 +142,304 @@ describe('ArcadeFacadeService', () => {
   });
 
   describe('claimDailyReward', () => {
-    it('should return streak and reward when no inventory item', async () => {
-      (streakService.claimDailyReward as jest.Mock).mockResolvedValue({
-        streak: mockStreak,
-        reward: { type: 'coins', amount: 100 },
+    const TX = { marker: 'tx' };
+    const ACCOUNTS = { toAccountId: 5, fromAccountId: 9 };
+    const claimedStreak = { uuid: 'test-uuid', streak: 4 };
+
+    // claimInTransaction stand-in: runs the grant like the repository would, on a fake tx.
+    const claimWith = (reward: any, runs = 1) => {
+      (streakService.claimInTransaction as jest.Mock).mockImplementation(
+        async (_uuid: string, grant: any) => {
+          events.push('tx:open');
+          let result: any;
+          for (let i = 0; i < runs; i += 1) {
+            result = await grant(TX, {
+              reward,
+              claimDay: '2026-12-08',
+              streak: claimedStreak,
+            });
+          }
+          events.push('tx:commit');
+          return result;
+        },
+      );
+    };
+    const predict = (reward: any) => {
+      (streakService.getUserStreak as jest.Mock).mockResolvedValue({
+        streak: 3,
       });
+      (streakService.getRewardForStreak as jest.Mock).mockReturnValue(reward);
+    };
 
-      const result = await service.claimDailyReward('test-uuid');
-
-      expect(result.streak).toEqual(mockStreak);
-      expect(result.reward).toBeDefined();
+    beforeEach(() => {
+      starbank.resolveMintAccounts.mockResolvedValue(ACCOUNTS);
+      starbank.pushBalanceToGame.mockImplementation(async () => {
+        events.push('push');
+      });
     });
 
-    it('should add inventory item when reward type is box', async () => {
-      (streakService.claimDailyReward as jest.Mock).mockResolvedValue({
-        streak: mockStreak,
-        reward: { type: 'box', description: 'lootbox_basic', amount: 1 },
-      });
+    it('grants a box inside the transaction and returns the streak, reward and item', async () => {
+      const reward = {
+        day: 2,
+        type: 'box',
+        description: 'trainer_box',
+        amount: 1,
+      };
+      predict(reward);
+      claimWith(reward);
       (inventoryService.addItemToInventory as jest.Mock).mockResolvedValue({
         item: mockInventoryItem,
       });
 
       const result = await service.claimDailyReward('test-uuid');
 
-      expect(inventoryService.addItemToInventory).toHaveBeenCalled();
-      expect(result.inventoryItems).toHaveLength(1);
+      expect(inventoryService.addItemToInventory).toHaveBeenCalledWith(
+        {
+          uuid: 'test-uuid',
+          itemId: 'trainer_box',
+          itemData: undefined,
+          itemType: 'box',
+          amount: 1,
+          sourceType: 'daily_reward',
+        },
+        TX,
+      );
+      expect(result.reward).toEqual(reward);
+      expect(result.inventoryItems).toEqual([mockInventoryItem]);
+      expect(starbank.mintRewardInTransaction).not.toHaveBeenCalled();
+      expect(starbank.pushBalanceToGame).not.toHaveBeenCalled();
     });
 
-    it('should return null reward when streak returns no reward', async () => {
-      (streakService.claimDailyReward as jest.Mock).mockResolvedValue({
-        streak: mockStreak,
-        reward: null,
+    it('grants an item row with sourceType daily_reward', async () => {
+      const reward = {
+        day: 3,
+        type: 'item',
+        description: 'pixelmon:master_ball',
+        amount: 2,
+      };
+      predict(reward);
+      claimWith(reward);
+      (inventoryService.addItemToInventory as jest.Mock).mockResolvedValue({
+        item: mockInventoryItem,
+      });
+
+      await service.claimDailyReward('test-uuid');
+
+      expect(inventoryService.addItemToInventory).toHaveBeenCalledWith(
+        expect.objectContaining({
+          itemId: 'pixelmon:master_ball',
+          itemType: 'item',
+          amount: 2,
+          sourceType: 'daily_reward',
+        }),
+        TX,
+      );
+    });
+
+    it('grants a pokemon row carrying its spec in itemData', async () => {
+      const reward = {
+        day: 1,
+        type: 'pokemon',
+        description: 'Vulpix form:alolan',
+        amount: 1,
+      };
+      predict(reward);
+      claimWith(reward);
+      (inventoryService.addItemToInventory as jest.Mock).mockResolvedValue({
+        item: mockInventoryItem,
+      });
+
+      await service.claimDailyReward('test-uuid');
+
+      expect(inventoryService.addItemToInventory).toHaveBeenCalledWith(
+        expect.objectContaining({
+          itemId: 'Vulpix form:alolan',
+          itemData: 'Vulpix form:alolan',
+          itemType: 'pokemon',
+          sourceType: 'daily_reward',
+        }),
+        TX,
+      );
+    });
+
+    it('mints money as RECOMPENSA with the day key on the same tx, then pushes after commit', async () => {
+      const reward = {
+        day: 4,
+        type: 'money',
+        description: 'money',
+        amount: 500,
+      };
+      predict(reward);
+      claimWith(reward);
+      starbank.mintRewardInTransaction.mockImplementation(async () => {
+        events.push('mint');
+        return { transactionId: 7, replayed: false };
       });
 
       const result = await service.claimDailyReward('test-uuid');
 
-      expect(result.reward).toBeNull();
+      expect(starbank.mintRewardInTransaction).toHaveBeenCalledWith(TX, {
+        toAccountId: 5,
+        fromAccountId: 9,
+        amount: 500,
+        reason: 'Racha Arcade día 4',
+        idempotencyKey: 'streak:test-uuid:2026-12-08',
+      });
+      expect(events).toEqual(['tx:open', 'mint', 'tx:commit', 'push']);
+      expect(result.inventoryItems).toBeUndefined();
+      expect(inventoryService.addItemToInventory).not.toHaveBeenCalled();
+    });
+
+    it('makes no StarBank pool call while the transaction is open', async () => {
+      const reward = {
+        day: 4,
+        type: 'money',
+        description: 'money',
+        amount: 500,
+      };
+      predict(reward);
+      claimWith(reward);
+      starbank.mintRewardInTransaction.mockResolvedValue({
+        transactionId: 7,
+        replayed: false,
+      });
+      starbank.resolveMintAccounts.mockImplementation(async () => {
+        events.push('resolve');
+        return ACCOUNTS;
+      });
+
+      await service.claimDailyReward('test-uuid');
+
+      // The only pool read (account ids) happens before the transaction opens.
+      expect(events.indexOf('resolve')).toBeLessThan(events.indexOf('tx:open'));
+      expect(starbank.resolveMintAccounts).toHaveBeenCalledTimes(1);
+    });
+
+    it('does not push the balance when the mint throws', async () => {
+      const reward = {
+        day: 4,
+        type: 'money',
+        description: 'money',
+        amount: 500,
+      };
+      predict(reward);
+      claimWith(reward);
+      starbank.mintRewardInTransaction.mockRejectedValue(new Error('ledger'));
+
+      await expect(service.claimDailyReward('test-uuid')).rejects.toThrow(
+        'ledger',
+      );
+      expect(starbank.pushBalanceToGame).not.toHaveBeenCalled();
+    });
+
+    it('a replayed mint key is a 409 with the code and no push', async () => {
+      const reward = {
+        day: 4,
+        type: 'money',
+        description: 'money',
+        amount: 500,
+      };
+      predict(reward);
+      claimWith(reward);
+      starbank.mintRewardInTransaction.mockResolvedValue({
+        transactionId: 7,
+        replayed: true,
+      });
+
+      const failure = (await service
+        .claimDailyReward('test-uuid')
+        .catch((error: unknown) => error)) as ConflictException;
+
+      expect(failure).toBeInstanceOf(ConflictException);
+      expect(failure.getResponse()).toMatchObject({
+        code: 'ARCADE_STREAK_ALREADY_CLAIMED',
+      });
+      expect(starbank.pushBalanceToGame).not.toHaveBeenCalled();
+    });
+
+    it('a missing MAIN account is a generic 409 before the lock is taken', async () => {
+      const reward = {
+        day: 4,
+        type: 'money',
+        description: 'money',
+        amount: 500,
+      };
+      predict(reward);
+      starbank.resolveMintAccounts.mockResolvedValue(null);
+
+      const failure = (await service
+        .claimDailyReward('test-uuid')
+        .catch((error: unknown) => error)) as ConflictException;
+
+      expect(failure).toBeInstanceOf(ConflictException);
+      expect(failure.getResponse()).not.toHaveProperty('code');
+      expect(streakService.claimInTransaction).not.toHaveBeenCalled();
+    });
+
+    it('a missing MAIN account does not block a non-money reward', async () => {
+      const reward = {
+        day: 2,
+        type: 'box',
+        description: 'trainer_box',
+        amount: 1,
+      };
+      predict(reward);
+      starbank.resolveMintAccounts.mockResolvedValue(null);
+      claimWith(reward);
+      (inventoryService.addItemToInventory as jest.Mock).mockResolvedValue({
+        item: mockInventoryItem,
+      });
+
+      await expect(
+        service.claimDailyReward('test-uuid'),
+      ).resolves.toBeDefined();
+    });
+
+    it('rejects a retired reward type (coins) so the transaction rolls back', async () => {
+      const reward = {
+        day: 4,
+        type: 'coins',
+        description: 'coins',
+        amount: 500,
+      };
+      predict(reward);
+      claimWith(reward);
+
+      await expect(service.claimDailyReward('test-uuid')).rejects.toThrow(
+        'Unsupported daily reward type: coins',
+      );
+      expect(starbank.pushBalanceToGame).not.toHaveBeenCalled();
+    });
+
+    it('a grant run twice (deadlock retry) yields one inventory item', async () => {
+      const reward = {
+        day: 2,
+        type: 'box',
+        description: 'trainer_box',
+        amount: 1,
+      };
+      predict(reward);
+      claimWith(reward, 2);
+      (inventoryService.addItemToInventory as jest.Mock).mockResolvedValue({
+        item: mockInventoryItem,
+      });
+
+      const result = await service.claimDailyReward('test-uuid');
+
+      expect(inventoryService.addItemToInventory).toHaveBeenCalledTimes(2);
+      expect(result.inventoryItems).toHaveLength(1);
+    });
+
+    it('propagates the 409 from the claim gate without granting', async () => {
+      predict({ day: 2, type: 'box', description: 'trainer_box', amount: 1 });
+      (streakService.claimInTransaction as jest.Mock).mockRejectedValue(
+        new ConflictException({ code: 'ARCADE_STREAK_ALREADY_CLAIMED' }),
+      );
+
+      await expect(
+        service.claimDailyReward('test-uuid'),
+      ).rejects.toBeInstanceOf(ConflictException);
+      expect(inventoryService.addItemToInventory).not.toHaveBeenCalled();
     });
 
     it('should throw BadRequestException when uuid is empty', async () => {

@@ -2,14 +2,32 @@ import {
   Injectable,
   Inject,
   BadRequestException,
+  ConflictException,
   NotFoundException,
 } from '@nestjs/common';
+import type { RotomArcadeStreak } from '@/_db/schema/SmartRotom';
+import type { DrizzleTx } from '@api/_utils/drizzle/drizzle-tx';
+import { ApiErrorCode } from '@/common/errors/error-codes.generated';
 import { ARCADE_STREAK_REPOSITORY_TOKEN } from '@api/_utils/repositories/interfaces/repository.token';
 import { IArcadeStreakRepository } from '../repositories/interfaces/arcade-streak.repository.interface';
 import { CreateArcadeStreakDto } from '../dto/create-arcade-streak.dto';
 import { UpdateArcadeStreakDto } from '../dto/update-arcade-streak.dto';
 import { ArcadeStreak } from '../entities/arcade-streak.entity';
 import { loadRewardsConfig } from '@api/smartrotom/_main/_config/daily-rewards.config';
+import {
+  arcadeDayOf,
+  claimedToday as hasClaimedToday,
+  nextArcadeReset,
+} from '../_utils/arcade-day';
+
+/** What `claimInTransaction` hands to the grant callback. */
+export interface ClaimContext {
+  reward: any;
+  /** The Arcade day (Madrid, 06:00 rollover) being claimed, 'YYYY-MM-DD'. */
+  claimDay: string;
+  /** The streak row after the increment. */
+  streak: RotomArcadeStreak;
+}
 
 @Injectable()
 export class StreakService {
@@ -31,10 +49,8 @@ export class StreakService {
   async getUserStreak(uuid: string): Promise<ArcadeStreak> {
     this.validateUuid(uuid);
 
-    // Get current time and reset time boundaries
     const now = new Date();
-    const resetTime = this.getDailyResetTime(now);
-    const nextResetTime = this.getNextResetTime(now, resetTime);
+    const nextResetTime = nextArcadeReset(now);
 
     // Get user streak record from database or create default
     let streakRecord = await this.arcadeStreakRepository.findByUuid(uuid);
@@ -47,11 +63,8 @@ export class StreakService {
         totalClaims: 0,
       };
 
-      const result =
-        await this.arcadeStreakRepository.createUserStreak(newStreakData);
-      streakRecord = await this.arcadeStreakRepository.findById(
-        result.insertId,
-      );
+      await this.arcadeStreakRepository.createUserStreak(newStreakData);
+      streakRecord = await this.arcadeStreakRepository.findByUuid(uuid);
 
       if (!streakRecord) {
         throw new NotFoundException('Failed to create streak record');
@@ -66,25 +79,8 @@ export class StreakService {
       streakRecord.lastBanner && streakRecord.lastBanner !== rewardsConfig.name;
     const effectiveStreak = bannerChanged ? 0 : streakRecord.streak;
 
-    // Determine if user has claimed today
-    let claimedToday = false;
-    if (streakRecord.lastClaimed) {
-      const lastClaimDate = new Date(streakRecord.lastClaimed);
-      const currentResetTime = this.getDailyResetTime(now);
-
-      if (now < currentResetTime) {
-        // If we're before today's reset, check if claimed since yesterday's reset
-        const yesterdayDate = new Date(now);
-        yesterdayDate.setDate(yesterdayDate.getDate() - 1);
-        const yesterdayResetTime = this.getDailyResetTime(yesterdayDate);
-        claimedToday = lastClaimDate >= yesterdayResetTime;
-      } else {
-        // If we're after today's reset, check if claimed today
-        if (this.isSameDay(lastClaimDate, now)) {
-          claimedToday = lastClaimDate >= currentResetTime;
-        }
-      }
-    }
+    // Determine if the player has claimed in the current Arcade day (06:00 Madrid rollover).
+    const claimedToday = hasClaimedToday(streakRecord, now);
 
     // Calculate current day in streak cycle
     let currentDay = effectiveStreak % rewardsConfig.totalDays;
@@ -119,48 +115,48 @@ export class StreakService {
     this.validateUuid(uuid);
 
     const streak = await this.getUserStreak(uuid);
-    const canClaim = await this.arcadeStreakRepository.canClaimToday(uuid);
-
-    return { canClaim, streak };
+    return { canClaim: !streak.claimedToday, streak };
   }
 
-  async claimDailyReward(uuid: string): Promise<{
-    success: boolean;
-    streak: ArcadeStreak;
-    reward: any;
-    message: string;
-  }> {
+  /**
+   * The claim, atomically: locks the player's streak row, refuses a second claim in the same
+   * Arcade day, increments, and runs `grant` on the SAME transaction so the streak and the
+   * reward commit together or not at all. The row must already exist (the facade ensures it).
+   *
+   * A deadlock or lock wait timeout re-runs this whole callback, so `grant` has to return its
+   * result and not accumulate it in a closure.
+   */
+  async claimInTransaction<T>(
+    uuid: string,
+    grant: (tx: DrizzleTx, claim: ClaimContext) => Promise<T>,
+  ): Promise<T> {
     this.validateUuid(uuid);
 
-    const { canClaim, streak } = await this.canClaimReward(uuid);
+    return this.arcadeStreakRepository.withLockedStreak(
+      uuid,
+      async (tx, row) => {
+        const now = new Date();
+        if (hasClaimedToday(row, now)) {
+          throw new ConflictException({
+            message: 'Daily reward already claimed today',
+            code: ApiErrorCode.ARCADE_STREAK_ALREADY_CLAIMED,
+            userMessage: 'Ya has reclamado la recompensa de hoy.',
+          });
+        }
 
-    if (!canClaim) {
-      throw new BadRequestException('Daily reward already claimed today');
-    }
+        const updated = await this.arcadeStreakRepository.incrementStreakInTx(
+          tx,
+          uuid,
+        );
+        const reward = this.calculateReward(updated.streak);
 
-    // Check if streak should continue or reset
-    const shouldResetStreak = this.shouldResetStreak(streak);
-
-    let updatedStreak: ArcadeStreak;
-
-    if (shouldResetStreak) {
-      // Reset streak and start over
-      await this.arcadeStreakRepository.resetStreak(uuid);
-      updatedStreak = await this.arcadeStreakRepository.incrementStreak(uuid);
-    } else {
-      // Continue streak
-      updatedStreak = await this.arcadeStreakRepository.incrementStreak(uuid);
-    }
-
-    // Calculate reward based on streak
-    const reward = this.calculateReward(updatedStreak.streak);
-
-    return {
-      success: true,
-      streak: updatedStreak,
-      reward,
-      message: `Day ${updatedStreak.streak} reward claimed!`,
-    };
+        return grant(tx, {
+          reward,
+          claimDay: arcadeDayOf(now),
+          streak: updated,
+        });
+      },
+    );
   }
 
   async resetUserStreak(
@@ -213,47 +209,15 @@ export class StreakService {
 
   // ==================== PRIVATE HELPER METHODS ====================
 
-  /* For now, we won't reset streaks */
-  private shouldResetStreak(_streak: ArcadeStreak): boolean {
-    return false;
-    /*
-      if (!streak.lastClaimed) return false;
-
-      const now = new Date();
-      const lastClaim = new Date(streak.lastClaimed);
-      
-      const daysDifference = Math.floor((now.getTime() - lastClaim.getTime()) / (1000 * 60 * 60 * 24));
-      
-      return daysDifference > 1;
-    */
-  }
-
   private calculateReward(streakDay: number): any {
     const rewardsConfig = loadRewardsConfig();
     const reward = this.getRewardForDay(streakDay, rewardsConfig);
     return reward;
   }
 
-  private getDailyResetTime(date: Date): Date {
-    const resetTime = new Date(date);
-    resetTime.setHours(6, 0, 0, 0);
-    return resetTime;
-  }
-
-  private getNextResetTime(now: Date, resetTime: Date): Date {
-    const nextResetTime = new Date(resetTime);
-    if (now >= resetTime) {
-      nextResetTime.setDate(nextResetTime.getDate() + 1);
-    }
-    return nextResetTime;
-  }
-
-  private isSameDay(date1: Date, date2: Date): boolean {
-    return (
-      date1.getDate() === date2.getDate() &&
-      date1.getMonth() === date2.getMonth() &&
-      date1.getFullYear() === date2.getFullYear()
-    );
+  /** The reward config row for a streak day (cycles over `totalDays`). */
+  getRewardForStreak(streakDay: number): any {
+    return this.calculateReward(streakDay);
   }
 
   private getRewardForDay(day: number, rewardsConfig: any): any {

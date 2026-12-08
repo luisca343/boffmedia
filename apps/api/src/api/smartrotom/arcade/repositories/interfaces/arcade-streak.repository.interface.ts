@@ -1,3 +1,5 @@
+import type { DrizzleTx } from '@api/_utils/drizzle/drizzle-tx';
+import type { RotomArcadeStreak } from '@/_db/schema/SmartRotom';
 import { BaseRepository } from '@api/_utils/repositories/base-repository.interface';
 import { CreateArcadeStreakDto } from '../../dto/create-arcade-streak.dto';
 import { UpdateArcadeStreakDto } from '../../dto/update-arcade-streak.dto';
@@ -13,6 +15,12 @@ export interface IArcadeStreakRepository extends BaseRepository<any, any, any> {
   ): Promise<any>;
   resetStreak(uuid: string): Promise<boolean>;
   incrementStreak(uuid: string): Promise<any>;
-  canClaimToday(uuid: string): Promise<boolean>;
+  /** Runs `work` in one transaction holding the streak row's FOR UPDATE lock. */
+  withLockedStreak<T>(
+    uuid: string,
+    work: (tx: DrizzleTx, row: RotomArcadeStreak) => Promise<T>,
+  ): Promise<T>;
+  /** The claim's increment on the locking transaction; returns the new row. */
+  incrementStreakInTx(tx: DrizzleTx, uuid: string): Promise<RotomArcadeStreak>;
   getStreakStats(uuid: string): Promise<any | null>;
 }

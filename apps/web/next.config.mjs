@@ -47,6 +47,8 @@ const nextConfig = {
             { source: '/auth/signin', destination: '/entrar', permanent: true },
             { source: '/auth/error', destination: '/entrar', permanent: true },
             { source: '/launcher', destination: '/app', permanent: true },
+            // The Laberinto cabinet was removed; Hoy is where its players land.
+            { source: '/smartrotom/arcade/maze', destination: '/smartrotom/arcade', permanent: false },
         ];
     },
 

@@ -1,3 +1,4 @@
+import { BadRequestException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { Logger } from 'nestjs-pino';
 import { StarbankTransactionService } from './starbank-transaction.service';
@@ -41,6 +42,7 @@ describe('StarbankTransactionService', () => {
   let houseAccounts: { resolveAccountId: jest.Mock };
   let transactionRepository: {
     create: jest.Mock;
+    createInTransaction: jest.Mock;
     findByAccountId: jest.Mock;
     findByUserUuid: jest.Mock;
     findTransfersByAccount: jest.Mock;
@@ -70,6 +72,7 @@ describe('StarbankTransactionService', () => {
 
     transactionRepository = {
       create: jest.fn(),
+      createInTransaction: jest.fn(),
       findByAccountId: jest.fn(),
       findByUserUuid: jest.fn(),
       findTransfersByAccount: jest.fn(),
@@ -424,6 +427,88 @@ describe('StarbankTransactionService', () => {
         expect.objectContaining({ idempotencyKey }),
       );
     });
+  });
+
+  describe('resolveMintAccounts()', () => {
+    it('returns the MAIN and SYSTEM ids', async () => {
+      accountRepository.findUserMainAccount.mockResolvedValue(
+        mockAccount(7, 0),
+      );
+
+      await expect(service.resolveMintAccounts('uuid-1')).resolves.toEqual({
+        toAccountId: 7,
+        fromAccountId: SYSTEM_ID,
+      });
+      expect(accountRepository.findUserMainAccount).toHaveBeenCalledWith(
+        'uuid-1',
+      );
+    });
+
+    it('returns null without a MAIN account', async () => {
+      accountRepository.findUserMainAccount.mockResolvedValue(null);
+
+      await expect(service.resolveMintAccounts('uuid-1')).resolves.toBeNull();
+    });
+  });
+
+  describe('mintToMainInTransaction()', () => {
+    const tx = { marker: 'tx' } as never;
+    const data = {
+      toAccountId: 7,
+      fromAccountId: SYSTEM_ID,
+      amount: 500,
+      reason: 'Racha Arcade día 4',
+      idempotencyKey: 'streak:uuid-1:2026-12-08',
+    };
+
+    it('writes a RECOMPENSA on the caller transaction with the key passed through', async () => {
+      transactionRepository.createInTransaction.mockResolvedValue({
+        transactionId: 9,
+        replayed: false,
+      });
+
+      await expect(service.mintToMainInTransaction(tx, data)).resolves.toEqual({
+        transactionId: 9,
+        replayed: false,
+      });
+      expect(transactionRepository.createInTransaction).toHaveBeenCalledWith(
+        tx,
+        {
+          from: SYSTEM_ID,
+          to: 7,
+          amount: 500,
+          reason: 'Racha Arcade día 4',
+          type: TransactionType.RECOMPENSA,
+          idempotencyKey: 'streak:uuid-1:2026-12-08',
+        },
+      );
+    });
+
+    it('does not read through the account repository', async () => {
+      transactionRepository.createInTransaction.mockResolvedValue({
+        transactionId: 9,
+        replayed: false,
+      });
+
+      await service.mintToMainInTransaction(tx, data);
+
+      expect(accountRepository.findUserMainAccount).not.toHaveBeenCalled();
+      expect(accountRepository.findById).not.toHaveBeenCalled();
+      expect(accountRepository.findByUuid).not.toHaveBeenCalled();
+      expect(houseAccounts.resolveAccountId).not.toHaveBeenCalled();
+    });
+
+    it.each([0, -5, 1.5, Number.MAX_SAFE_INTEGER + 2, Number.NaN])(
+      'rejects the amount %p',
+      async (amount) => {
+        await expect(
+          service.mintToMainInTransaction(tx, { ...data, amount }),
+        ).rejects.toBeInstanceOf(BadRequestException);
+        expect(
+          transactionRepository.createInTransaction,
+        ).not.toHaveBeenCalled();
+      },
+    );
   });
 
   describe('getAccountTransactions()', () => {

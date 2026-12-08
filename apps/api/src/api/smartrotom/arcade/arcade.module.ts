@@ -20,9 +20,10 @@ import {
 // Shared modules
 import { DrizzleModule } from '@api/_utils/drizzle/drizzle.module';
 import { WingullModule } from '../wingull/wingull.module';
+import { StarbankModule } from '../starbank/starbank.module';
 
 @Module({
-  imports: [DrizzleModule, WingullModule],
+  imports: [DrizzleModule, WingullModule, StarbankModule],
   controllers: [ArcadeController],
   providers: [
     ArcadeFacadeService,

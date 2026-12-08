@@ -17,8 +17,8 @@ export class DailyRewardItem {
 
   @ApiProperty({
     example: 'box',
-    description: 'Type of reward (box, coins, item, etc)',
-    enum: ['box', 'coins', 'item', 'experience'],
+    description: 'Type of reward (box, item, pokemon or money)',
+    enum: ['box', 'item', 'pokemon', 'money'],
   })
   type: string;
 
@@ -61,7 +61,7 @@ export class DailyRewardsConfig {
     description: 'List of daily rewards',
     example: [
       { day: 1, type: 'box', amount: 1, description: 'trainer_box' },
-      { day: 2, type: 'coins', amount: 100, description: 'Daily coins' },
+      { day: 2, type: 'money', amount: 500, description: 'money' },
       { day: 3, type: 'item', amount: 1, description: 'pixelmon:master_ball' },
     ],
   })

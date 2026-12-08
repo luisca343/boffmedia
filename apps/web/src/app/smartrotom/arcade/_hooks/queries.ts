@@ -70,6 +70,8 @@ export function useClaimDailyReward() {
         "/arcade/streak/claim",
         { uuid: uuid! },
       ),
+    // 'always' so a forced attempt while offline errors out instead of hanging paused.
+    networkMode: "always",
     onSuccess: () => {
       // A claim moves the streak AND can drop a box into the inventory.
       qc.invalidateQueries({ queryKey: arcadeKeys.streak(uuid ?? "") })
