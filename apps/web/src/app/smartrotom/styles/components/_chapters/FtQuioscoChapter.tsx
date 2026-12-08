@@ -35,18 +35,18 @@ export function FtQuioscoChapter() {
         id="ft-vineta"
         kicker="Furret Today"
         title="Viñeta"
-        lead="El vocabulario de cómic: la mascota, el estallido, el bocadillo y la pegatina. Todo es SVG en línea — la mascota es a la vez el logo, el estado vacío y la portada, así que tiene que escalar de 40 a 420 px sin un solo píxel."
+        lead="El vocabulario de cómic: la mascota, el estallido, el bocadillo y la pegatina. La mascota son tres imágenes por rol (logo, mascota, vacío), todas en un único archivo de configuración, `furretArt.ts`."
       >
         <Sample
           title="La mascota"
           code="FurretMascot size"
           app="ft"
-          note="Sirve de logotipo en la cabecera, de ilustración de portada y de estado vacío."
+          note="Un rol por uso: logo en el pie, mascota en portada y cartas, vacío en los estados sin datos. Cambiar o añadir imágenes se hace solo en furretArt.ts."
         >
           <div className="flex flex-wrap items-end gap-6">
-            <FurretMascot size={64} />
-            <FurretMascot size={120} />
-            <FurretMascot size={180} />
+            <FurretMascot role="logo" size={64} />
+            <FurretMascot role="mascot" size={120} />
+            <FurretMascot role="empty" size={180} />
           </div>
         </Sample>
 

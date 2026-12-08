@@ -39,7 +39,7 @@ export function ArticleFooter({ article }: { article: FtArticle }) {
   return (
     <div className="border-ft rounded-ft-lg border-ft-ink bg-ft-yellow-soft p-6 shadow-ft-pop">
       <div className="flex flex-wrap items-center gap-4">
-        <FurretMascot size={64} />
+        <FurretMascot role="mascot" size={64} />
         <div className="min-w-[13.75rem] flex-1">
           <div className="font-ft-display text-[1.75rem] leading-[0.95]">
             {t("articleFooter.title")}

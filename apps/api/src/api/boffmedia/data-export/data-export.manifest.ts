@@ -70,6 +70,8 @@ import {
 import {
   rotomDocuments,
   rotomNewsComments,
+  rotomNewsIssueVotes,
+  rotomNewsSubmissions,
   rotomNewsletterSubscribers,
   rotomNoteFolders,
   rotomNoteTagLinks,
@@ -824,6 +826,22 @@ export const EXPORTED_TABLES: readonly ExportedTable[] = [
       'Comments you left on news posts, and when staff hid one (without naming who).',
   },
   {
+    table: 'rotom_news_issue_votes',
+    section: 'social',
+    drizzle: rotomNewsIssueVotes,
+    ownedBy: [{ column: rotomNewsIssueVotes.userUuid, key: 'mcUuid' }],
+    meaning:
+      'Your vote in the Furret Today poll of each issue (the option number you picked).',
+  },
+  {
+    table: 'rotom_news_submissions',
+    section: 'social',
+    drizzle: rotomNewsSubmissions,
+    ownedBy: [{ column: rotomNewsSubmissions.userUuid, key: 'mcUuid' }],
+    meaning:
+      "Photos and letters you sent to Furret Today, what happened to each, and Furret's reply to your letter.",
+  },
+  {
     table: 'rotom_user_documents',
     section: 'social',
     drizzle: rotomUserDocuments,
@@ -1420,6 +1438,11 @@ export const EXCLUDED_TABLES: readonly ExcludedTable[] = [
     table: 'boffmedia_outbox',
     reason:
       'Transient side-effect queue. Rows are deleted 30 days after delivery and only ever hold a copy of data already exported from the table it came from.',
+  },
+  {
+    table: 'rotom_news_issues',
+    reason:
+      'Settings of each Furret Today issue (poll, poster, test), the same for every reader.',
   },
   {
     table: 'boffmedia_data_exports',

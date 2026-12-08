@@ -142,6 +142,12 @@ export class NewsService {
     return news;
   }
 
+  /** The article, or null when the id does not exist (callers decide what a miss means). */
+  async findNewsById(newsId: number): Promise<NewsDetails | null> {
+    if (!newsId || newsId <= 0) return null;
+    return (await this.newsRepository.findNewsById(newsId)) ?? null;
+  }
+
   async getFeaturedNews(): Promise<NewsDetails | null> {
     return this.newsRepository.findFeaturedNews();
   }

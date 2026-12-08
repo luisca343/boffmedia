@@ -21,7 +21,7 @@ export function NotFoundPanel({ variant }: { variant: "article" | "issue" }) {
   return (
     <div className="ft-wrap py-16">
       <div className="border-ft rounded-ft-lg border-ft-ink bg-ft-yellow p-6 text-center shadow-ft-pop sm:p-10">
-        <FurretMascot size={140} className="mx-auto" />
+        <FurretMascot role="empty" size={140} className="mx-auto" />
         <h1 className="font-ft-display mt-2 text-[2.5rem] leading-none">
           {t(variant === "article" ? "articleNotFoundTitle" : "issueNotFoundTitle")}
         </h1>

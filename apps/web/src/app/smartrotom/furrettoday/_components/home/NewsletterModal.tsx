@@ -59,7 +59,7 @@ export function NewsletterModal({
         />
 
         <div className="relative p-7">
-          <FurretMascot size={84} className="-mb-2" />
+          <FurretMascot role="mascot" size={84} className="-mb-2" />
 
           {sent ? (
             <div className="border-ft rounded-ft mt-2 border-ft-ink bg-white p-[1.125rem]">

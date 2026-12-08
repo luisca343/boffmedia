@@ -81,7 +81,7 @@ export function NewsSidebar({
       <div className="ft-scroll min-h-0 flex-grow overflow-y-auto">
         {articles.length === 0 ? (
           <div className="p-6 text-center">
-            <FurretMascot size={80} className="mx-auto" />
+            <FurretMascot role="empty" size={80} className="mx-auto" />
             <div className="font-ft-display mt-1.5 text-xl">{t("emptyTitle")}</div>
             <p className="text-sm">{t("emptyMessage")}</p>
           </div>

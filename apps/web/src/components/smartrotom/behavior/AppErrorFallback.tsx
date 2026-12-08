@@ -41,11 +41,11 @@ export function AppErrorFallback({
         <button
           type="button"
           onClick={reset}
-          className="rounded-md border border-current px-4 py-2 text-sm hover:opacity-80"
+          className="inline-flex min-h-11 items-center rounded-md border border-current px-4 text-sm hover:opacity-80"
         >
           {t("retry")}
         </button>
-        <Link href="/smartrotom" className="px-2 py-2 text-sm opacity-70 hover:opacity-100">
+        <Link href="/smartrotom" className="inline-flex min-h-11 items-center px-2 text-sm opacity-70 hover:opacity-100">
           {t("backToMenu")}
         </Link>
       </div>

@@ -60,7 +60,7 @@ export function FurretFooter() {
       <div className="ft-wrap grid gap-8 py-12 grid-cols-[1.4fr_1fr_1fr_1fr] ftc-1000:grid-cols-2 ftc-600:grid-cols-1">
         <div>
           <div className="mb-3 flex items-center gap-2.5">
-            <FurretMascot size={48} />
+            <FurretMascot role="logo" size={48} />
             <span className="font-ft-display text-[1.75rem] text-ft-yellow">
               FURRET·TODAY
             </span>

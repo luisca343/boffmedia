@@ -82,7 +82,7 @@ export function CartasAFurret({ issue }: { issue: FurretIssue }) {
     >
       <div className="ft-wrap flex flex-col gap-4 py-6 ftw-2300:gap-6 ftw-2300:py-9">
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-          <FurretMascot size={88} className="-rotate-6" />
+          <FurretMascot role="mascot" size={88} className="-rotate-6" />
           <h2
             id="ft-cartas"
             className="font-ft-display text-[2.5rem] leading-[0.95] text-ft-pink [text-shadow:4px_4px_0_rgb(var(--ft-ink))] ftc-1000:text-3xl ftw-2300:text-6xl ftw-3200:text-7xl"

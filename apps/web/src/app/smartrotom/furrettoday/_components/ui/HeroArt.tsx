@@ -68,6 +68,7 @@ export function HeroArt({
       />
       {mascot ? (
         <FurretMascot
+          role="mascot"
           size={320}
           style={{
             position: "absolute",

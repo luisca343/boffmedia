@@ -567,8 +567,9 @@ export class DocumentsFacadeService {
    * not exist, and 403 would confirm that the id is real.
    */
   async getPublishedNewsById(newsId: number): Promise<NewsDetails> {
-    const news = await this.getNewsById(newsId);
-    if (!news.published) {
+    // A missing id is a 404 like a draft, not a 500 (getNewsById throws a bare Error on a miss).
+    const news = await this.newsService.findNewsById(newsId);
+    if (!news || !news.published) {
       throw new NotFoundException(`News ${newsId} not found`);
     }
     return news;

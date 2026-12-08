@@ -56,7 +56,7 @@ export function CollectorStrip({ exclude }: { exclude?: number | null }) {
                     backgroundSize: "12px 12px",
                   }}
                 >
-                  <FurretMascot size={130} style={{ transform: "rotate(-6deg)" }} />
+                  <FurretMascot role="mascot" size={130} style={{ transform: "rotate(-6deg)" }} />
                   <Pill variant="paper" className="absolute left-2.5 top-2.5">
                     {t("issueNumber", { issue: iss.issue })}
                   </Pill>

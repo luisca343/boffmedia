@@ -148,7 +148,7 @@ function BrowseScreen() {
             role="status"
             className="border-ft rounded-ft-lg border-ft-ink bg-ft-yellow p-6 text-center shadow-ft-pop sm:p-10"
           >
-            <FurretMascot size={120} className="mx-auto" />
+            <FurretMascot role="empty" size={120} className="mx-auto" />
             <h3 className="font-ft-display mt-2 text-[2.25rem] leading-none">
               {t("emptyTitle")}
             </h3>

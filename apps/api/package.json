@@ -33,6 +33,8 @@
     "seed:system": "ts-node -r tsconfig-paths/register src/seed/system.ts",
     "seed:dev": "ts-node -r tsconfig-paths/register src/seed/dev.ts",
     "seed:furret-preview": "ts-node -r tsconfig-paths/register src/seed/furret-preview.ts",
+    "seed:furret-qa": "ts-node -r tsconfig-paths/register src/seed/furret-qa.ts",
+    "seed:furret-qa:clean": "ts-node -r tsconfig-paths/register src/seed/furret-qa.ts --clean",
     "seed:house-accounts": "ts-node -r tsconfig-paths/register src/seed/house-accounts.ts",
     "seed:sql": "ts-node -r tsconfig-paths/register src/seed/generate-sql.ts",
     "check:seed-sql": "ts-node -r tsconfig-paths/register src/seed/generate-sql.ts --check",
