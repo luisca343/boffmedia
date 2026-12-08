@@ -111,7 +111,6 @@
       "linkCopied": "Enlace copiado",
       "relatedArticles": "Artículos relacionados",
       "upNext": "Siguiente",
-      "deleteCommentAriaLabel": "Borrar comentario",
       "commentPlaceholder": "Deja tu viñeta…",
       "commentAriaLabel": "Escribir comentario",
       "backCover": "← Portada",
@@ -140,7 +139,13 @@
       "posting": "Publicando…",
       "commentEmpty": "Escribe un comentario antes de publicarlo.",
       "commentFailed": "No hemos podido publicar tu comentario. Inténtalo de nuevo.",
-      "commentLabel": "Tu comentario"
+      "commentLabel": "Tu comentario",
+      "hide": "Ocultar",
+      "show": "Mostrar",
+      "hiddenBadge": "Oculto",
+      "hideAria": "Ocultar el comentario de @{name}",
+      "showAria": "Mostrar el comentario de @{name}",
+      "hideFailed": "No hemos podido cambiar el comentario. Inténtalo de nuevo."
     },
     "upNext": {
       "eyebrow": "PASA LA PÁGINA",

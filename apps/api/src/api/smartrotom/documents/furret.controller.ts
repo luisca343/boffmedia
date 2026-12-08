@@ -36,15 +36,21 @@ import {
   CurrentMcUuid,
   CurrentMcUuidOptional,
 } from '@api/_utils/decorators/current-user.decorator';
+import {
+  AuthPrincipal,
+  CurrentUser,
+} from '@api/_utils/decorators/current-user.decorator';
 import { FurretFacadeService } from './furret.facade.service';
 import {
   CreateFurretSubmissionDto,
+  UpdateFurretCommentDto,
   FurretSubmissionsQueryDto,
   FurretVoteDto,
   UpdateFurretIssueDto,
   UpdateFurretSubmissionDto,
 } from './dto/furret.dto';
 import {
+  FurretComment,
   FurretIssue,
   FurretServerFeedItem,
   FurretSubmission,
@@ -287,6 +293,59 @@ export class FurretController {
       throw new BadRequestException(outcome.reason);
     }
     return outcome.submission;
+  }
+
+  @Get('news/:newsId/comments')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(USER_ROLES.ROTOM_ADMIN, USER_ROLES.ROTOM_FURRET)
+  @ApiOperation({
+    summary:
+      'List every comment of an article, hidden ones flagged (editorial)',
+  })
+  @ApiParam({ name: 'newsId', description: 'Article id' })
+  @ApiResponse({
+    status: HttpStatus.OK,
+    description: 'Newest first; `hidden` and `hiddenAt` tell which are hidden.',
+    type: [FurretComment],
+  })
+  listComments(
+    @Param('newsId', ParseIntPipe) newsId: number,
+  ): Promise<FurretComment[]> {
+    return this.furretFacadeService.listComments(newsId);
+  }
+
+  @Patch('comments/:id')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(USER_ROLES.ROTOM_ADMIN, USER_ROLES.ROTOM_FURRET)
+  @ApiOperation({
+    summary: 'Hide or show a reader comment (Ocultar / Mostrar)',
+  })
+  @ApiParam({ name: 'id', description: 'Comment id' })
+  @ApiBody({ type: UpdateFurretCommentDto })
+  @ApiResponse({
+    status: HttpStatus.OK,
+    description: 'The comment with its new hidden state.',
+    type: FurretComment,
+  })
+  @ApiResponse({
+    status: HttpStatus.NOT_FOUND,
+    description: 'No such comment.',
+  })
+  async updateComment(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() dto: UpdateFurretCommentDto,
+    // The staff account is the session, never a body field.
+    @CurrentUser() user: AuthPrincipal,
+  ): Promise<FurretComment> {
+    const outcome = await this.furretFacadeService.setCommentHidden(
+      id,
+      dto.hidden,
+      user.userId,
+    );
+    if (outcome.kind === 'not_found') {
+      throw new NotFoundException('Comment not found');
+    }
+    return outcome.comment;
   }
 
   private parseIssue(raw: string): number {

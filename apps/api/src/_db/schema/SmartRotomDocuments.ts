@@ -16,6 +16,7 @@ import {
   varchar,
 } from 'drizzle-orm/mysql-core';
 import { rotomUsers } from './SmartRotom';
+import { boffMediaUsers } from './BoffMedia';
 
 // Note organization: folders form a self-referential tree per owner (uuid).
 // Defined before rotomDocuments so its folderId FK can reference it.
@@ -203,23 +204,40 @@ export const rotomNews = mysqlTable(
 export type RotomNews = typeof rotomNews.$inferSelect;
 
 // Reader comments ("viñetas de lectores") on a news article.
-export const rotomNewsComments = mysqlTable('rotom_news_comments', {
-  id: int('id').primaryKey().autoincrement(),
-  newsId: int('news_id')
-    .notNull()
-    .references(() => rotomNews.id, {
-      onDelete: 'cascade',
-      onUpdate: 'cascade',
-    }),
-  uuid: char('uuid', { length: 36 })
-    .notNull()
-    .references(() => rotomUsers.uuid, {
-      onDelete: 'cascade',
-      onUpdate: 'cascade',
-    }),
-  body: varchar('body', { length: 500 }).notNull(),
-  createdAt: timestamp('created_at').notNull().defaultNow(),
-});
+export const rotomNewsComments = mysqlTable(
+  'rotom_news_comments',
+  {
+    id: int('id').primaryKey().autoincrement(),
+    newsId: int('news_id')
+      .notNull()
+      .references(() => rotomNews.id, {
+        onDelete: 'cascade',
+        onUpdate: 'cascade',
+      }),
+    uuid: char('uuid', { length: 36 })
+      .notNull()
+      .references(() => rotomUsers.uuid, {
+        onDelete: 'cascade',
+        onUpdate: 'cascade',
+      }),
+    body: varchar('body', { length: 500 }).notNull(),
+    createdAt: timestamp('created_at').notNull().defaultNow(),
+    // Staff hide a comment instead of deleting it: hidden_at set = readers do not
+    // see it, staff do (dimmed). hidden_by_user_id is the staff account.
+    hiddenAt: timestamp('hidden_at').default(sql`NULL`),
+    hiddenByUserId: int('hidden_by_user_id'),
+  },
+  (t) => ({
+    newsHiddenIdx: index('rnc_news_hidden_idx').on(t.newsId, t.hiddenAt),
+    hiddenByFk: foreignKey({
+      name: 'rnc_hidden_by_fk',
+      columns: [t.hiddenByUserId],
+      foreignColumns: [boffMediaUsers.id],
+    })
+      .onDelete('set null')
+      .onUpdate('cascade'),
+  }),
+);
 
 export type RotomNewsComment = typeof rotomNewsComments.$inferSelect;
 

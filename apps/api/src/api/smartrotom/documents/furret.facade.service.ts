@@ -15,6 +15,11 @@ import {
   SubmitFurretRequest,
   UpdateFurretSubmissionRequest,
 } from './services/furret-submission.service';
+import {
+  FurretCommentHideOutcome,
+  FurretCommentsService,
+  FurretCommentView,
+} from './services/furret-comments.service';
 import { SubmissionKind } from '@/_db/schema/SmartRotomDocuments';
 import {
   ServerFeedItem,
@@ -34,6 +39,7 @@ export class FurretFacadeService {
     private readonly furretIssueService: FurretIssueService,
     private readonly serverFeedService: ServerFeedService,
     private readonly furretSubmissionService: FurretSubmissionService,
+    private readonly furretCommentsService: FurretCommentsService,
   ) {}
 
   getServerFeed(): Promise<ServerFeedItem[]> {
@@ -88,6 +94,18 @@ export class FurretFacadeService {
     patch: UpdateFurretSubmissionRequest,
   ): Promise<FurretSubmissionUpdateOutcome> {
     return this.furretSubmissionService.update(id, patch);
+  }
+
+  listComments(newsId: number): Promise<FurretCommentView[]> {
+    return this.furretCommentsService.listForStaff(newsId);
+  }
+
+  setCommentHidden(
+    commentId: number,
+    hidden: boolean,
+    staffUserId: number,
+  ): Promise<FurretCommentHideOutcome> {
+    return this.furretCommentsService.setHidden(commentId, hidden, staffUserId);
   }
 
   private async withShowcase(

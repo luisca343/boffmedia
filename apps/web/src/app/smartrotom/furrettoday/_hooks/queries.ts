@@ -6,6 +6,7 @@ import type {
   ClapResponse,
   CreateNewsDto,
   EditorialBoardMember,
+  FurretComment,
   FurretIssue,
   FurretServerFeedItem,
   FurretSubmission,
@@ -13,6 +14,7 @@ import type {
   NewsComment,
   NewsIssue,
   NewsResponse,
+  UpdateFurretCommentDto,
   UpdateFurretIssueDto,
   UpdateNewsDto,
 } from "@boffmedia/shared";
@@ -24,7 +26,6 @@ import {
   apiAuthedPUTOrThrow,
   rotomGETOrThrow,
   rotomPOSTOrThrow,
-  rotomAuthedDELETEOrThrow,
   rotomAuthedGETOrThrow,
   rotomAuthedPATCHOrThrow,
   rotomAuthedPOSTOrThrow,
@@ -58,6 +59,7 @@ export const furretKeys = {
   editorial: () => ["furret", "news", "editorial"] as const,
   article: (id: number) => ["furret", "news", id] as const,
   comments: (id: number) => ["furret", "news", id, "comments"] as const,
+  commentsStaff: (id: number) => ["furret", "news", id, "comments", "staff"] as const,
   board: () => ["furret", "board"] as const,
   issues: () => ["furret", "issues"] as const,
   // The weekly poll of one issue. `signedIn` is in the key because the answer
@@ -142,11 +144,11 @@ export function useArticle(id: number) {
   });
 }
 
-export function useComments(newsId: number) {
+export function useComments(newsId: number, enabled = true) {
   return useQuery({
     queryKey: furretKeys.comments(newsId),
     queryFn: () => rotomGETOrThrow<NewsComment[]>(`/documents/news/${newsId}/comments`),
-    enabled: Number.isFinite(newsId) && newsId > 0,
+    enabled: enabled && Number.isFinite(newsId) && newsId > 0,
   });
 }
 
@@ -184,11 +186,43 @@ export function usePostComment(newsId: number) {
   return { ...mutation, canComment: Boolean(uuid) };
 }
 
-export function useDeleteComment(newsId: number) {
+/**
+ * Staff view of an article's comments: every one, hidden included. Its own key
+ * (under the reader one) so the reader list never inherits a hidden comment.
+ */
+export function useStaffComments(newsId: number, enabled: boolean) {
+  return useQuery({
+    queryKey: furretKeys.commentsStaff(newsId),
+    queryFn: () =>
+      rotomAuthedGETOrThrow<FurretComment[]>(`/documents/furret/news/${newsId}/comments`),
+    enabled: enabled && Number.isFinite(newsId) && newsId > 0,
+  });
+}
+
+/**
+ * Staff hide / restore. Optimistic: the comment dims at once, and a failure
+ * puts the list back as it was (the caller shows the error).
+ */
+export function useHideComment(newsId: number) {
   const client = useQueryClient();
+  const key = furretKeys.commentsStaff(newsId);
   return useMutation({
-    mutationFn: (commentId: number) => rotomAuthedDELETEOrThrow(`/documents/news/comments/${commentId}`),
-    onSuccess: () => {
+    mutationFn: ({ id, hidden }: { id: number; hidden: boolean }) => {
+      const body: UpdateFurretCommentDto = { hidden } as UpdateFurretCommentDto;
+      return rotomAuthedPATCHOrThrow<FurretComment>(`/documents/furret/comments/${id}`, body);
+    },
+    onMutate: async ({ id, hidden }) => {
+      await client.cancelQueries({ queryKey: key });
+      const previous = client.getQueryData<FurretComment[]>(key);
+      client.setQueryData<FurretComment[]>(key, (list) =>
+        list?.map((c) => (c.id === id ? { ...c, hidden } : c)),
+      );
+      return { previous };
+    },
+    onError: (_error, _vars, context) => {
+      if (context?.previous) client.setQueryData(key, context.previous);
+    },
+    onSettled: () => {
       void client.invalidateQueries({ queryKey: furretKeys.comments(newsId) });
     },
   });

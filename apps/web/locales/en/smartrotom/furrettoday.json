@@ -111,7 +111,6 @@
       "linkCopied": "Link copied",
       "relatedArticles": "Related articles",
       "upNext": "Up next",
-      "deleteCommentAriaLabel": "Delete comment",
       "commentPlaceholder": "Leave your comment…",
       "commentAriaLabel": "Write a comment",
       "backCover": "← Cover",
@@ -140,7 +139,13 @@
       "posting": "Posting…",
       "commentEmpty": "Write a comment before posting it.",
       "commentFailed": "We couldn't post your comment. Try again.",
-      "commentLabel": "Your comment"
+      "commentLabel": "Your comment",
+      "hide": "Hide",
+      "show": "Show",
+      "hiddenBadge": "Hidden",
+      "hideAria": "Hide the comment by @{name}",
+      "showAria": "Show the comment by @{name}",
+      "hideFailed": "Couldn't change the comment. Try again."
     },
     "upNext": {
       "eyebrow": "TURN THE PAGE",

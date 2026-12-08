@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 
+import { USER_ROLES } from "@boffmedia/shared/roles";
 import { useBoffSession } from "@/services/useBoffSession";
 import { useFormat } from "@boffmedia/ui/useFormat";
 
@@ -19,9 +20,11 @@ import {
 } from "../../../_components/ui";
 import {
   useComments,
-  useDeleteComment,
+  useHideComment,
   usePostComment,
+  useStaffComments,
 } from "../../../_hooks/queries";
+import { ftToast } from "../../../_utils/toast";
 import { relatedTo, type FtArticle } from "../../../_utils/article";
 
 function ReadingProgress() {
@@ -121,15 +124,26 @@ function SidebarComments({ newsId }: { newsId: number }) {
     if (Number.isNaN(d.getTime())) return "";
     return date(d, { day: "numeric", month: "short" });
   };
-  const { data: comments } = useComments(newsId);
+  const { hasRole } = useBoffSession();
+  // Staff read the full list (hidden ones included); readers the public one.
+  const isStaff = hasRole([USER_ROLES.ROTOM_ADMIN, USER_ROLES.ROTOM_FURRET]);
+  const { data: publicComments } = useComments(newsId, !isStaff);
+  const { data: staffComments } = useStaffComments(newsId, isStaff);
+  const comments = isStaff ? staffComments : publicComments;
   const post = usePostComment(newsId);
-  const del = useDeleteComment(newsId);
-  const { isRotomAdmin } = useBoffSession();
+  const hide = useHideComment(newsId);
   const [body, setBody] = useState("");
   const [error, setError] = useState<string | null>(null);
   const areaRef = useRef<HTMLTextAreaElement>(null);
-  const canDelete = isRotomAdmin();
   const list = comments ?? [];
+  const visibleCount = list.filter((c) => !("hidden" in c && c.hidden)).length;
+
+  function toggleHidden(id: number, hidden: boolean) {
+    hide.mutate(
+      { id, hidden },
+      { onError: () => ftToast(t("sidebar.hideFailed"), { kind: "error" }) },
+    );
+  }
 
   function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -154,42 +168,57 @@ function SidebarComments({ newsId }: { newsId: number }) {
     <CardFlat className="p-4">
       <div className="mb-3 flex items-center justify-between">
         <Eyebrow className="text-ft-pink-ink">{t("sidebar.comments")}</Eyebrow>
-        <Meta>{list.length}</Meta>
+        <Meta>{visibleCount}</Meta>
       </div>
 
       {list.length > 0 ? (
         <div className="grid gap-3">
-          {list.map((c) => (
-            <div key={c.id} className="flex gap-2.5">
-              <Avatar name={c.username} size={36} />
-              <div className="min-w-0 flex-1">
-                <div className="flex items-baseline justify-between gap-2">
-                  <span className="font-ft-ui truncate text-[0.8125rem] font-bold">
-                    @{c.username}
-                  </span>
-                  <div className="flex shrink-0 items-center gap-1.5">
-                    <Meta className="text-xs">
+          {list.map((c) => {
+            const hidden = "hidden" in c && c.hidden === true;
+            return (
+              <div key={c.id} className="flex gap-2.5">
+                <Avatar name={c.username} size={36} />
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-baseline justify-between gap-2">
+                    <span
+                      className={`font-ft-ui truncate text-[0.8125rem] font-bold ${hidden ? "opacity-60" : ""}`}
+                    >
+                      @{c.username}
+                    </span>
+                    <Meta className="shrink-0 text-xs">
                       {formatCommentDate(c.createdAt)}
                     </Meta>
-                    {canDelete ? (
+                  </div>
+                  <p
+                    className={`text-sm leading-snug text-ft-body ${hidden ? "opacity-60" : ""}`}
+                  >
+                    {c.body}
+                  </p>
+                  {isStaff ? (
+                    <div className="mt-1 flex items-center gap-2">
+                      {hidden ? (
+                        <span className="rounded-ft-pill border-ft border-dashed border-ft-ink px-2 py-0.5 text-xs font-bold">
+                          {t("sidebar.hiddenBadge")}
+                        </span>
+                      ) : null}
                       <Button
                         variant="ghost"
                         size="sm"
-                        iconOnly
-                        onClick={() => del.mutate(c.id)}
-                        disabled={del.isPending}
-                        aria-label={t("article.deleteCommentAriaLabel")}
-                        className="text-ft-ink/70"
+                        onClick={() => toggleHidden(c.id, !hidden)}
+                        disabled={hide.isPending}
+                        aria-label={t(
+                          hidden ? "sidebar.showAria" : "sidebar.hideAria",
+                          { name: c.username },
+                        )}
                       >
-                        <span aria-hidden="true">✕</span>
+                        {hidden ? t("sidebar.show") : t("sidebar.hide")}
                       </Button>
-                    ) : null}
-                  </div>
+                    </div>
+                  ) : null}
                 </div>
-                <p className="text-sm leading-snug text-ft-body">{c.body}</p>
               </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       ) : (
         <Meta className="block">{t("sidebar.commentsEmpty")}</Meta>

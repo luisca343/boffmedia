@@ -818,7 +818,10 @@ export const EXPORTED_TABLES: readonly ExportedTable[] = [
     section: 'social',
     drizzle: rotomNewsComments,
     ownedBy: [{ column: rotomNewsComments.uuid, key: 'mcUuid' }],
-    meaning: 'Comments you left on news posts.',
+    // The staff account that hid a comment is someone else; when it was hidden stays.
+    redact: ['hiddenByUserId'],
+    meaning:
+      'Comments you left on news posts, and when staff hid one (without naming who).',
   },
   {
     table: 'rotom_user_documents',

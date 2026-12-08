@@ -23,6 +23,7 @@ import { rotomUsers } from '@/_db/schema/SmartRotom';
 import {
   INewsRepository,
   NewsCommentRow,
+  StaffNewsCommentRow,
   EditorialBoardRow,
   NewsIssueRow,
   NewsWriteFields,
@@ -60,6 +61,11 @@ const NEWS_COMMENT_COLUMNS = {
   username: rotomUsers.username,
   body: rotomNewsComments.body,
   createdAt: rotomNewsComments.createdAt,
+};
+
+const STAFF_COMMENT_COLUMNS = {
+  ...NEWS_COMMENT_COLUMNS,
+  hiddenAt: rotomNewsComments.hiddenAt,
 };
 
 @Injectable()
@@ -204,10 +210,50 @@ export class NewsRepository implements INewsRepository {
       .select(NEWS_COMMENT_COLUMNS)
       .from(rotomNewsComments)
       .innerJoin(rotomUsers, eq(rotomNewsComments.uuid, rotomUsers.uuid))
-      .where(eq(rotomNewsComments.newsId, newsId))
+      .where(
+        and(
+          eq(rotomNewsComments.newsId, newsId),
+          isNull(rotomNewsComments.hiddenAt),
+        ),
+      )
       .orderBy(
         desc(rotomNewsComments.createdAt),
       ) as unknown as NewsCommentRow[];
+  }
+
+  async findAllCommentsByNewsId(
+    newsId: number,
+  ): Promise<StaffNewsCommentRow[]> {
+    return this.db
+      .select(STAFF_COMMENT_COLUMNS)
+      .from(rotomNewsComments)
+      .innerJoin(rotomUsers, eq(rotomNewsComments.uuid, rotomUsers.uuid))
+      .where(eq(rotomNewsComments.newsId, newsId))
+      .orderBy(
+        desc(rotomNewsComments.createdAt),
+      ) as unknown as StaffNewsCommentRow[];
+  }
+
+  async setCommentHidden(
+    commentId: number,
+    hiddenByUserId: number | null,
+  ): Promise<StaffNewsCommentRow | null> {
+    await this.db
+      .update(rotomNewsComments)
+      .set(
+        hiddenByUserId === null
+          ? { hiddenAt: null, hiddenByUserId: null }
+          : { hiddenAt: new Date(), hiddenByUserId },
+      )
+      .where(eq(rotomNewsComments.id, commentId));
+
+    const [row] = await this.db
+      .select(STAFF_COMMENT_COLUMNS)
+      .from(rotomNewsComments)
+      .innerJoin(rotomUsers, eq(rotomNewsComments.uuid, rotomUsers.uuid))
+      .where(eq(rotomNewsComments.id, commentId))
+      .limit(1);
+    return (row as unknown as StaffNewsCommentRow) ?? null;
   }
 
   async createComment(

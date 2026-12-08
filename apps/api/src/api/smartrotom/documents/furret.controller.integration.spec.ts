@@ -33,6 +33,7 @@ import { MinecraftMiddleware } from '@/minecraft.middleware';
 import { FURRET_REPOSITORY_TOKEN } from './repositories/interfaces/documents.repository.token';
 import { FurretIssueService } from './services/furret-issue.service';
 import { ServerFeedService } from './services/server-feed.service';
+import { FurretCommentsService } from './services/furret-comments.service';
 import { FurretSubmissionService } from './services/furret-submission.service';
 import { FurretPhotoStorageService } from './services/furret-photo-storage.service';
 
@@ -63,6 +64,8 @@ const facade = {
   submit: jest.fn(),
   listSubmissions: jest.fn(),
   updateSubmission: jest.fn(),
+  listComments: jest.fn(),
+  setCommentHidden: jest.fn(),
 };
 
 const STATE = {
@@ -464,6 +467,61 @@ describe('FurretController (guards, validation, delegation, throttle)', () => {
     });
   });
 
+  describe('GET news/:newsId/comments and PATCH comments/:id (staff only)', () => {
+    const COMMENT = { id: 4, hidden: true, hiddenAt: '2026-12-08T09:00:00Z' };
+
+    it('GET: 401 anonymous, 403 for players and role-less accounts', async () => {
+      const get = () => http().get(`${base}/news/9/comments`);
+      expect((await get()).status).toBe(401);
+      expect((await get().set(roleless)).status).toBe(403);
+      expect((await get().set(player)).status).toBe(403);
+      expect(facade.listComments).not.toHaveBeenCalled();
+    });
+
+    it('GET: ROTOM_FURRET and ROTOM_ADMIN get the staff-inclusive list', async () => {
+      facade.listComments.mockResolvedValue([COMMENT]);
+      const res = await http().get(`${base}/news/9/comments`).set(staff);
+      expect(res.status).toBe(200);
+      expect(res.body).toEqual([COMMENT]);
+      expect(facade.listComments).toHaveBeenCalledWith(9);
+      expect(
+        (await http().get(`${base}/news/9/comments`).set(admin)).status,
+      ).toBe(200);
+    });
+
+    it('PATCH: 401 anonymous, 403 for players and role-less accounts; nothing delegated', async () => {
+      const patch = () => http().patch(`${base}/comments/4`);
+      const body = { hidden: true };
+      expect((await patch().send(body)).status).toBe(401);
+      expect((await patch().set(roleless).send(body)).status).toBe(403);
+      expect((await patch().set(player).send(body)).status).toBe(403);
+      expect(facade.setCommentHidden).not.toHaveBeenCalled();
+    });
+
+    it('PATCH: staff hide and restore, stamped with the session user id', async () => {
+      facade.setCommentHidden.mockResolvedValue({
+        kind: 'ok',
+        comment: COMMENT,
+      });
+      const patch = (h: Record<string, string>, b: object) =>
+        http().patch(`${base}/comments/4`).set(h).send(b);
+      expect((await patch(staff, { hidden: true })).status).toBe(200);
+      expect(facade.setCommentHidden).toHaveBeenLastCalledWith(4, true, 5);
+      expect((await patch(admin, { hidden: false })).status).toBe(200);
+      expect(facade.setCommentHidden).toHaveBeenLastCalledWith(4, false, 4);
+    });
+
+    it('PATCH: 400 without a boolean `hidden`; unknown id -> 404', async () => {
+      const patch = (b: object) =>
+        http().patch(`${base}/comments/4`).set(staff).send(b);
+      expect((await patch({})).status).toBe(400);
+      expect((await patch({ hidden: 'yes' })).status).toBe(400);
+      expect(facade.setCommentHidden).not.toHaveBeenCalled();
+      facade.setCommentHidden.mockResolvedValue({ kind: 'not_found' });
+      expect((await patch({ hidden: true })).status).toBe(404);
+    });
+  });
+
   describe('GET / PATCH submissions (staff only)', () => {
     it('GET: 401 anonymous, 403 for players and role-less accounts', async () => {
       const get = () => http().get(`${base}/submissions?kind=foto`);
@@ -602,6 +660,7 @@ const lockOps = {
     { provide: FURRET_REPOSITORY_TOKEN, useValue: realRepo },
     { provide: FurretIssueService, useValue: {} },
     { provide: ServerFeedService, useValue: {} },
+    { provide: FurretCommentsService, useValue: {} },
     { provide: Logger, useValue: { log: jest.fn() } },
     Reflector,
     { provide: APP_GUARD, useClass: FakeJwtGuard },

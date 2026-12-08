@@ -1,5 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { NewsService, NewsRuleError } from './news.service';
+import { MySqlDialect } from 'drizzle-orm/mysql-core';
+import { NewsRepository } from '../repositories/news.repository';
 import { NEWS_REPOSITORY_TOKEN } from '../repositories/interfaces/documents.repository.token';
 
 const mockRepo = {
@@ -14,6 +16,7 @@ const mockRepo = {
   updateAllNewsFeaturedStatus: jest.fn(),
   updateNewsPublishedStatus: jest.fn(),
   updateNewsFeaturedStatus: jest.fn(),
+  findCommentsByNewsId: jest.fn(),
 };
 
 const makeNews = (id: number, featured = 0) =>
@@ -417,6 +420,48 @@ describe('NewsService', () => {
 
       expect(result.success).toBe(true);
       expect(result.id).toBe(3);
+    });
+  });
+
+  // ─── public comment list omits hidden (SC-91) ────────────────────────────────
+
+  describe('public comment query (NewsRepository)', () => {
+    // The service only delegates; the filter lives in the query, so capture the
+    // WHERE the repository builds and render it as SQL.
+    const whereOf = async (
+      call: (repo: NewsRepository) => Promise<unknown>,
+    ): Promise<string> => {
+      let captured: any;
+      const chain: any = {
+        from: () => chain,
+        innerJoin: () => chain,
+        where: (cond: unknown) => {
+          captured = cond;
+          return chain;
+        },
+        orderBy: () => Promise.resolve([]),
+      };
+      const db: any = { select: () => chain };
+      await call(new NewsRepository(db));
+      return new MySqlDialect().sqlToQuery(captured).sql;
+    };
+
+    it('findCommentsByNewsId only reads comments with hidden_at IS NULL', async () => {
+      const sql = await whereOf((r) => r.findCommentsByNewsId(9));
+      expect(sql).toContain('`rotom_news_comments`.`news_id` = ?');
+      expect(sql).toContain('`rotom_news_comments`.`hidden_at` is null');
+    });
+
+    it('the staff list does not filter on hidden_at', async () => {
+      const sql = await whereOf((r) => r.findAllCommentsByNewsId(9));
+      expect(sql).toContain('`rotom_news_comments`.`news_id` = ?');
+      expect(sql).not.toContain('hidden_at');
+    });
+
+    it('the service public list goes through the filtered query', async () => {
+      mockRepo.findCommentsByNewsId.mockResolvedValue([]);
+      await service.getComments(9);
+      expect(mockRepo.findCommentsByNewsId).toHaveBeenCalledWith(9);
     });
   });
 });

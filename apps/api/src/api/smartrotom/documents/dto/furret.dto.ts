@@ -305,3 +305,13 @@ export class UpdateFurretSubmissionDto extends BaseDto {
   @MaxLength(160)
   reply?: string | null;
 }
+
+// Ocultar (true) / Mostrar (false) a reader comment.
+export class UpdateFurretCommentDto extends BaseDto {
+  @ApiProperty({
+    description: 'true hides the comment from readers; false shows it again.',
+    example: true,
+  })
+  @IsBoolean()
+  hidden: boolean;
+}

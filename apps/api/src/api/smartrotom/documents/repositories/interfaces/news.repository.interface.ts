@@ -10,6 +10,11 @@ export interface NewsCommentRow {
   createdAt: Date;
 }
 
+// Staff view of a comment: the public row plus whether it is hidden.
+export interface StaffNewsCommentRow extends NewsCommentRow {
+  hiddenAt: Date | null;
+}
+
 export interface EditorialBoardRow {
   author: string;
   authorRole: string | null;
@@ -70,7 +75,16 @@ export interface INewsRepository {
   updateAllNewsFeaturedStatus(featured: boolean): Promise<void>;
   updateNewsFeaturedStatus(newsId: number, featured: boolean): Promise<void>;
 
+  // Public list: hidden comments are left out.
   findCommentsByNewsId(newsId: number): Promise<NewsCommentRow[]>;
+  // Staff list: every comment, hidden ones flagged.
+  findAllCommentsByNewsId(newsId: number): Promise<StaffNewsCommentRow[]>;
+  // Sets (staff user id) or clears (null) the hidden mark; null when the
+  // comment does not exist.
+  setCommentHidden(
+    commentId: number,
+    hiddenByUserId: number | null,
+  ): Promise<StaffNewsCommentRow | null>;
   createComment(
     newsId: number,
     uuid: string,

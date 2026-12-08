@@ -308,3 +308,35 @@ export class FurretServerFeedItem {
   })
   note: string | null;
 }
+
+// Staff view of a reader comment on an article (hidden ones included).
+export class FurretComment {
+  @ApiProperty({ example: 1 })
+  id: number;
+
+  @ApiProperty({ example: 1, description: 'News ID the comment belongs to' })
+  newsId: number;
+
+  @ApiProperty({ example: '67d9b543-5ac9-41e1-a8a5-20d7689e24a4' })
+  uuid: string;
+
+  @ApiProperty({ example: 'Furretgamer99', description: 'Author username' })
+  username: string;
+
+  @ApiProperty({ example: 'Great read!' })
+  body: string;
+
+  @ApiProperty({ type: String, format: 'date-time' })
+  createdAt: Date;
+
+  @ApiProperty({ example: false, description: 'Hidden from readers' })
+  hidden: boolean;
+
+  @ApiProperty({
+    type: String,
+    format: 'date-time',
+    nullable: true,
+    description: 'When staff hid it; null when visible',
+  })
+  hiddenAt: Date | null;
+}
