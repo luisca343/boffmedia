@@ -141,15 +141,46 @@
     "sidebar": {
       "arcade": "Arcade"
     },
-    "gameTopBar": {
+    "cabinet": {
+      "back": "Hoy",
+      "backAria": "Volver a Hoy",
       "help": "Ayuda",
       "reset": "Reiniciar",
+      "status": "Estado",
+      "rules": "Reglas",
       "titles": {
         "squirdle": "SQUIRDLE",
         "voltorb": "GIRA VOLTORB",
         "puzle": "PUZLE",
-        "typedoku": "TYPEDOKU",
-        "maze": "LABERINTO"
+        "typedoku": "TYPEDOKU"
+      },
+      "tag": {
+        "playing": "En curso",
+        "solved": "Resuelto",
+        "lost": "Perdido",
+        "cleared": "Nivel superado"
+      },
+      "rulesShort": {
+        "squirdle": [
+          "Adivina el Pokémon misterioso con las pistas de cada intento.",
+          "Verde: acierto. ▲ el valor buscado es mayor; ▼, menor.",
+          "Ámbar en un tipo: está en la otra posición."
+        ],
+        "voltorb": [
+          "Voltea casillas: cada número multiplica la ronda.",
+          "Un Voltorb termina la partida y pierdes la ronda; el banco se conserva.",
+          "Cobrar guarda la ronda en el banco."
+        ],
+        "typedoku": [
+          "Sin repetir tipo en fila, columna ni caja de 3×3.",
+          "Teclas 1 a 9 para elegir el tipo y N para las notas.",
+          "Los atajos solo funcionan con el foco en el tablero."
+        ],
+        "puzle": [
+          "Pulsa una pieza contigua al hueco para deslizarla.",
+          "Recompón la imagen en los menos movimientos posibles.",
+          "Barajar reparte un tablero nuevo, siempre resoluble."
+        ]
       }
     },
     "games": {
@@ -216,7 +247,8 @@
       "boxOpened": "¡Caja abierta!",
       "itemClaimed": "Objeto reclamado.",
       "boxesOpened": "{count, plural, one {# caja abierta} other {# cajas abiertas}}",
-      "delivered": "Entrega completada"
+      "delivered": "Entrega completada",
+      "selectCell": "Selecciona una casilla primero"
     },
     "premios": {
       "title": "Premios",
@@ -409,9 +441,6 @@
       }
     },
     "squirdle": {
-      "enigma": "Enigma",
-      "guessTheCreature": "Adivina la criatura oculta",
-      "attempts": "{count} intentos",
       "noAttemptsYet": "Aún no hay intentos.",
       "invalidGuess": "¡Ese no es un Pokémon válido!",
       "wonMessage": "¡Felicidades! Has adivinado el Pokémon: {name}",
@@ -520,43 +549,40 @@
       "playAgain": "Volver a jugar",
       "nextLevel": "Siguiente nivel",
       "cashOut": "Cobrar monedas",
-      "viewRules": "Ver reglas",
       "quitGame": "Abandonar partida",
-      "cardsFlipped": "{count} cartas volteadas",
-      "difficulty": "DIFICULTAD {level}",
-      "bombs": "BOMBAS {count}",
-      "combo": "Combo ×{score}",
-      "bombCount": "{count} bombas",
+      "cardsFlipped": "{count, plural, one {# carta volteada} other {# cartas volteadas}}",
+      "bombCount": "{count, plural, one {# bomba} other {# bombas}}",
       "quitConfirm": "¿Salir del juego?",
-      "quitDescription": "Te llevarás {count} monedas.",
+      "quitDescription": "Te llevarás {count, plural, one {# moneda} other {# monedas}}.",
       "newGameConfirm": "¿Nuevo juego?",
       "newGameDescription": "Perderás tu progreso actual.",
       "cashOutConfirm": "¿Cobrar monedas?",
-      "cashOutDescription": "Ganarás {count} monedas.",
+      "cashOutDescription": "Ganarás {count, plural, one {# moneda} other {# monedas}}.",
       "quit": "Salir",
       "new": "Nuevo",
       "keep": "Seguir",
       "continuePlaying": "Seguir",
       "gameOver": "GAME OVER",
-      "gameOverText": "Has encontrado un Voltorb y perdido {count} monedas.",
+      "gameOverText": "Has encontrado un Voltorb y perdido {count, plural, one {# moneda} other {# monedas}} de la ronda.",
+      "gameOverBanked": "Conservas {count, plural, one {# moneda} other {# monedas}} en el banco.",
       "newGameHint": "Inicia una nueva partida para seguir jugando.",
       "levelComplete": "¡NIVEL COMPLETADO!",
       "levelCompleteText": "¡Encontraste todos los multiplicadores sin activar ningún Voltorb!",
       "saveAndQuit": "Guardar y salir",
       "score": "PUNTUACIÓN",
       "level": "NIVEL",
-      "total": "TOTAL",
+      "banked": "BANCO",
+      "round": "RONDA",
       "levelLabel": "NIVEL {level}",
       "flipHint": "Voltea números para acumular puntos",
       "columnLabel": "Columna {index}",
       "rowLabel": "Fila {index}",
       "hintCellAria": "{label}: {coins} puntos, {voltorbs} voltorbs",
-      "cardsKicker": "CARTAS {count}",
-      "coinsAria": "{count} monedas acumuladas en esta partida",
+      "coinsAria": "{count, plural, one {# moneda acumulada} other {# monedas acumuladas}} en esta partida",
       "boardLabel": "Tablero de 5 por 5. Usa las flechas para moverte entre casillas.",
-      "scorePopup": "+{count} monedas",
+      "scorePopup": "+{count, plural, one {# moneda} other {# monedas}}",
       "announce": {
-        "flip": "Multiplicador x{value}. Ronda ×{score}. {count} cartas volteadas."
+        "flip": "Multiplicador x{value}. Ronda ×{score}. {count, plural, one {# carta volteada} other {# cartas volteadas}}."
       },
       "memo": {
         "title": "MEMO",
@@ -571,7 +597,6 @@
       "cellHidden": "Casilla fila {row}, columna {col}, sin voltear"
     },
     "puzle": {
-      "slidingPuzzle": "Puzle deslizante",
       "solved": "Resuelto",
       "inProgress": "En curso",
       "completed": "¡Puzle completado en {moves} movimientos!",
@@ -590,11 +615,10 @@
       ]
     },
     "typedoku": {
-      "sudokuOfTypes": "Sudoku de tipos",
-      "eachRowColumn": "Cada fila, columna y caja, sin repetir",
       "notesOn": "Notas ON",
       "notesOff": "Notas OFF",
       "boardLabel": "Tablero de Typedoku, 9 por 9. Usa las flechas para moverte.",
+      "padLabel": "Panel de tipos. Pulsa un botón o las teclas 1 a 9.",
       "cell": {
         "position": "Fila {row}, columna {col}",
         "empty": "vacía",
@@ -603,21 +627,20 @@
         "selected": "seleccionada"
       },
       "congratulations": "¡Felicidades! Has completado el TypeDoku",
-      "types": "Tipos",
-      "newGame": "Nuevo juego (N)",
       "undo": "Deshacer (Ctrl+Z)",
       "redo": "Rehacer (Ctrl+Y)",
       "hint": "Pista (H)",
-      "noteHint": "Pista de notas (P)",
-      "notesModeOn": "Modo notas: ON (M)",
-      "notesModeOff": "Modo notas: OFF (M)",
+      "noteHint": "Pista de notas",
+      "notesModeOn": "Modo notas: ON (N)",
+      "notesModeOff": "Modo notas: OFF (N)",
       "howToPlay": "¿Cómo jugar?",
       "rules": {
         "fillGrid": "Rellena la cuadrícula sin repetir un tipo en la misma fila, columna o caja de 3×3.",
-        "selectTile": "Selecciona una casilla y elige un tipo del panel, o pulsa su inicial en el teclado.",
+        "selectTile": "Selecciona una casilla y elige un tipo con el panel numerado o con las teclas 1 a 9.",
         "moveArrows": "Muévete por el tablero con las flechas.",
-        "toggleNotes": "<boldM>M</boldM> alterna el modo notas, <boldP>P</boldP> anota los tipos posibles y <boldH>H</boldH> revela la casilla seleccionada.",
-        "newGame": "<boldN>N</boldN> empieza una partida nueva; <boldCtrlZ>Ctrl+Z</boldCtrlZ> y <boldCtrlY>Ctrl+Y</boldCtrlY> deshacen y rehacen."
+        "toggleNotes": "<boldN>N</boldN> alterna el modo notas y <boldH>H</boldH> revela la casilla seleccionada.",
+        "clearUndo": "<boldDel>Retroceso</boldDel> o <boldSupr>Supr</boldSupr> vacían la casilla; <boldCtrlZ>Ctrl+Z</boldCtrlZ> y <boldCtrlY>Ctrl+Y</boldCtrlY> deshacen y rehacen.",
+        "focusBoard": "Los atajos de teclado solo actúan con el foco en el tablero: haz clic en una casilla o llega con Tab."
       }
     },
     "hud": {

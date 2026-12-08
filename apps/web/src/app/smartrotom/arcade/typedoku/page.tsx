@@ -1,10 +1,10 @@
 "use client"
 
-import { useState } from "react"
+import { useState, type ReactNode } from "react"
 import { useTranslations } from "next-intl"
-import { GameStage } from "../_components/GameStage"
-import { GameTopBar } from "../_components/GameTopBar"
-import { Button, Icon, Modal, Panel, Tag } from "../_components/ui"
+import { CabinetFrame, CabinetRules } from "../_components/CabinetFrame"
+import { Button, Icon, Modal, Tag } from "../_components/ui"
+import { useToast } from "../_hooks/useToast"
 import { SudokuGrid } from "./_components/SudokuGrid"
 import { TypePad } from "./_components/TypePad"
 import { useTypedoku } from "./_hooks/useTypedoku"
@@ -12,58 +12,42 @@ import { useTypedoku } from "./_hooks/useTypedoku"
 export default function TypedokuPage() {
   const t = useTranslations("arcade")
   const game = useTypedoku()
+  const toast = useToast()
   const [help, setHelp] = useState(false)
 
+  // A type with no cell to put it in is the one thing the pad can get wrong.
+  function handlePad(type: string) {
+    if (!game.selectedCell) {
+      toast.show(t("toast.selectCell"))
+      return
+    }
+    game.handleTypeSelect(type)
+  }
+
+  const bold = (c: ReactNode) => <b>{c}</b>
+
   return (
-    <div className="mt-4">
-      <GameTopBar
-        title={t("gameTopBar.titles.typedoku")}
+    <>
+      <CabinetFrame
+        title={t("cabinet.titles.typedoku")}
         accent="cyan"
         onHelp={() => setHelp(true)}
         onReset={game.newGame}
-      />
-
-      <GameStage accent="cyan">
-        <div className="mx-auto flex max-w-[45rem] flex-col gap-4">
-          <Panel tone="deep" innerClassName="p-4 md:p-[1.125rem]">
-            <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-dashed border-white/10 px-1.5 pb-3.5">
-              <span className="font-ar-display text-[0.6875rem] text-ar-cyan">▸ {t("typedoku.sudokuOfTypes")}</span>
-              <span className="font-ar-mono text-[0.6875rem] uppercase text-ar-ink-dim">
-                {t("typedoku.eachRowColumn")}
-              </span>
+        status={{
+          tag: game.isComplete
+            ? { label: t("cabinet.tag.solved"), tone: "lime" }
+            : { label: t("cabinet.tag.playing"), tone: "neutral" },
+          body: (
+            <div className="flex flex-wrap gap-2">
               <Tag variant={game.isNotesMode ? "magenta" : "neutral"}>
                 {game.isNotesMode ? t("typedoku.notesOn") : t("typedoku.notesOff")}
               </Tag>
             </div>
-
-            <SudokuGrid
-              grid={game.grid}
-              selectedCell={game.selectedCell}
-              onCellClick={game.handleCellClick}
-            />
-
-            {/* Always mounted so the win is announced. */}
-            <div role="status" aria-live="polite" aria-atomic="true">
-              {game.isComplete && (
-                <div className="mt-4 animate-ar-pop rounded-xl border border-ar-lime/50 bg-ar-lime/[.12] p-4 text-center">
-                  <p className="m-0 inline-flex items-center gap-2 font-ar text-[0.9375rem] font-semibold text-ar-lime">
-                    <Icon.Trophy s={18} />
-                    {t("typedoku.congratulations")}
-                  </p>
-                </div>
-              )}
-            </div>
-          </Panel>
-
-          <Panel tone="void" tight>
-            <div className="mb-3 font-ar-display text-[0.6875rem] uppercase text-ar-magenta-2">{t("typedoku.types")}</div>
-            <TypePad onSelect={game.handleTypeSelect} isNotesMode={game.isNotesMode} />
-          </Panel>
-
-          <div className="flex flex-wrap justify-center gap-2">
-            <Button variant="cyan" size="sm" icon={<Icon.Reset s={12} />} onClick={game.newGame}>
-              {t("typedoku.newGame")}
-            </Button>
+          ),
+        }}
+        rules={<CabinetRules items={t.raw("cabinet.rulesShort.typedoku") as string[]} />}
+        controls={
+          <>
             <Button
               variant="neutral"
               size="sm"
@@ -82,20 +66,10 @@ export default function TypedokuPage() {
             >
               {t("typedoku.redo")}
             </Button>
-            <Button
-              variant="amber"
-              size="sm"
-              icon={<Icon.Sparkle s={12} />}
-              onClick={game.handleHint}
-            >
+            <Button variant="amber" size="sm" icon={<Icon.Sparkle s={12} />} onClick={game.handleHint}>
               {t("typedoku.hint")}
             </Button>
-            <Button
-              variant="ghost"
-              size="sm"
-              icon={<Icon.Info s={12} />}
-              onClick={game.handleNoteHint}
-            >
+            <Button variant="ghost" size="sm" icon={<Icon.Info s={12} />} onClick={game.handleNoteHint}>
               {t("typedoku.noteHint")}
             </Button>
             <Button
@@ -103,34 +77,57 @@ export default function TypedokuPage() {
               size="sm"
               icon={<Icon.Grid s={12} />}
               onClick={game.toggleNotesMode}
+              aria-pressed={game.isNotesMode}
             >
               {game.isNotesMode ? t("typedoku.notesModeOn") : t("typedoku.notesModeOff")}
             </Button>
-          </div>
+          </>
+        }
+      >
+        {/* The pad sits beside the board when the screen has the room and wraps
+            under it when not — decided by the layout, not by a breakpoint. */}
+        <div className="flex flex-wrap items-start justify-center gap-2">
+          <SudokuGrid
+            grid={game.grid}
+            selectedCell={game.selectedCell}
+            onCellClick={game.handleCellClick}
+            onKeyAction={(action) => {
+              if (!game.handleBoardKey(action)) toast.show(t("toast.selectCell"))
+            }}
+          />
+          <TypePad onSelect={handlePad} isNotesMode={game.isNotesMode} />
         </div>
-      </GameStage>
+
+        {/* Always mounted so the win is announced. */}
+        <div role="status" aria-live="polite" aria-atomic="true">
+          {game.isComplete && (
+            <div className="mt-3 animate-ar-pop rounded-xl border border-ar-lime/50 bg-ar-lime/[.12] p-3 text-center motion-reduce:animate-none">
+              <p className="m-0 inline-flex items-center gap-2 font-ar text-[0.9375rem] font-semibold text-ar-lime">
+                <Icon.Trophy s={18} />
+                {t("typedoku.congratulations")}
+              </p>
+            </div>
+          )}
+        </div>
+      </CabinetFrame>
 
       <Modal open={help} onClose={() => setHelp(false)} kicker={t("games.typedoku.title")} title={t("typedoku.howToPlay")}>
         <ul className="m-0 list-disc space-y-2 pl-5">
           <li>{t("typedoku.rules.fillGrid")}</li>
           <li>{t("typedoku.rules.selectTile")}</li>
           <li>{t("typedoku.rules.moveArrows")}</li>
+          <li>{t.rich("typedoku.rules.toggleNotes", { boldN: bold, boldH: bold })}</li>
           <li>
-            {t.rich("typedoku.rules.toggleNotes", {
-              boldM: (c) => <b>{c}</b>,
-              boldP: (c) => <b>{c}</b>,
-              boldH: (c) => <b>{c}</b>,
+            {t.rich("typedoku.rules.clearUndo", {
+              boldDel: bold,
+              boldSupr: bold,
+              boldCtrlZ: bold,
+              boldCtrlY: bold,
             })}
           </li>
-          <li>
-            {t.rich("typedoku.rules.newGame", {
-              boldN: (c) => <b>{c}</b>,
-              boldCtrlZ: (c) => <b>{c}</b>,
-              boldCtrlY: (c) => <b>{c}</b>,
-            })}
-          </li>
+          <li>{t("typedoku.rules.focusBoard")}</li>
         </ul>
       </Modal>
-    </div>
+    </>
   )
 }

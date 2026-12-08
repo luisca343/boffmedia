@@ -13,6 +13,8 @@ interface ConfirmationDialogProps {
   descriptionValues?: Record<string, string | number>
   confirmKey: string
   cancelKey: string
+  /** Leave through a link instead of a callback (the quit dialogs go back to Hoy). */
+  confirmHref?: string
   variant: "quit" | "new"
 }
 
@@ -31,6 +33,7 @@ export default function ConfirmationDialog({
   descriptionValues,
   confirmKey,
   cancelKey,
+  confirmHref,
   variant,
 }: ConfirmationDialogProps) {
   const t = useTranslations("arcade")
@@ -52,6 +55,7 @@ export default function ConfirmationDialog({
             variant={skin.button}
             size="sm"
             icon={variant === "quit" ? <Icon.X s={12} /> : <Icon.Coin s={14} />}
+            href={confirmHref}
             onClick={onConfirm}
           >
             {t(confirmKey)}

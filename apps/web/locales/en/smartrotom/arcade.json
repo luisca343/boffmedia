@@ -141,15 +141,46 @@
     "sidebar": {
       "arcade": "Arcade"
     },
-    "gameTopBar": {
+    "cabinet": {
+      "back": "Today",
+      "backAria": "Back to Today",
       "help": "Help",
       "reset": "Reset",
+      "status": "Status",
+      "rules": "Rules",
       "titles": {
         "squirdle": "SQUIRDLE",
         "voltorb": "FLIP VOLTORB",
         "puzle": "PUZZLE",
-        "typedoku": "TYPEDOKU",
-        "maze": "MAZE"
+        "typedoku": "TYPEDOKU"
+      },
+      "tag": {
+        "playing": "In progress",
+        "solved": "Solved",
+        "lost": "Lost",
+        "cleared": "Level cleared"
+      },
+      "rulesShort": {
+        "squirdle": [
+          "Guess the mystery Pokémon from the clues of each attempt.",
+          "Green: correct. ▲ the target value is higher; ▼, lower.",
+          "Amber on a type: it is in the other slot."
+        ],
+        "voltorb": [
+          "Flip tiles: each number multiplies the round.",
+          "A Voltorb ends the game and you lose the round; the bank is kept.",
+          "Cash out puts the round in the bank."
+        ],
+        "typedoku": [
+          "No repeated type in a row, column or 3×3 box.",
+          "Keys 1 to 9 pick the type and N toggles notes.",
+          "Shortcuts only work with focus on the board."
+        ],
+        "puzle": [
+          "Press a piece next to the gap to slide it.",
+          "Rebuild the picture in as few moves as possible.",
+          "Shuffle deals a new board, always solvable."
+        ]
       }
     },
     "games": {
@@ -216,7 +247,8 @@
       "boxOpened": "Box opened!",
       "itemClaimed": "Item claimed.",
       "boxesOpened": "{count, plural, one {# box opened} other {# boxes opened}}",
-      "delivered": "Delivery complete"
+      "delivered": "Delivery complete",
+      "selectCell": "Select a tile first"
     },
     "premios": {
       "title": "Rewards",
@@ -409,9 +441,6 @@
       }
     },
     "squirdle": {
-      "enigma": "Enigma",
-      "guessTheCreature": "Guess the hidden creature",
-      "attempts": "{count} attempts",
       "noAttemptsYet": "No attempts yet.",
       "invalidGuess": "That's not a valid Pokémon!",
       "wonMessage": "Congratulations! You guessed the Pokémon: {name}",
@@ -520,43 +549,40 @@
       "playAgain": "Play again",
       "nextLevel": "Next level",
       "cashOut": "Cash out",
-      "viewRules": "View rules",
       "quitGame": "Quit game",
-      "cardsFlipped": "{count} cards flipped",
-      "difficulty": "DIFFICULTY {level}",
-      "bombs": "BOMBS {count}",
-      "combo": "Combo ×{score}",
-      "bombCount": "{count} bombs",
+      "cardsFlipped": "{count, plural, one {# card flipped} other {# cards flipped}}",
+      "bombCount": "{count, plural, one {# bomb} other {# bombs}}",
       "quitConfirm": "Quit game?",
-      "quitDescription": "You'll take {count} coins with you.",
+      "quitDescription": "You'll take {count, plural, one {# coin} other {# coins}} with you.",
       "newGameConfirm": "New game?",
       "newGameDescription": "You'll lose your current progress.",
       "cashOutConfirm": "Cash out coins?",
-      "cashOutDescription": "You'll earn {count} coins.",
+      "cashOutDescription": "You'll earn {count, plural, one {# coin} other {# coins}}.",
       "quit": "Quit",
       "new": "New",
       "keep": "Keep",
       "continuePlaying": "Continue",
       "gameOver": "GAME OVER",
-      "gameOverText": "You found a Voltorb and lost {count} coins.",
+      "gameOverText": "You found a Voltorb and lost {count, plural, one {# coin} other {# coins}} from the round.",
+      "gameOverBanked": "You keep {count, plural, one {# coin} other {# coins}} in the bank.",
       "newGameHint": "Start a new game to keep playing.",
       "levelComplete": "LEVEL COMPLETE!",
       "levelCompleteText": "You found all multipliers without triggering any Voltorb!",
       "saveAndQuit": "Save and quit",
       "score": "SCORE",
       "level": "LEVEL",
-      "total": "TOTAL",
+      "banked": "BANK",
+      "round": "ROUND",
       "levelLabel": "LEVEL {level}",
       "flipHint": "Flip numbers to build up points",
       "columnLabel": "Column {index}",
       "rowLabel": "Row {index}",
       "hintCellAria": "{label}: {coins} points, {voltorbs} voltorbs",
-      "cardsKicker": "CARDS {count}",
-      "coinsAria": "{count} coins banked this game",
+      "coinsAria": "{count, plural, one {# coin} other {# coins}} banked this game",
       "boardLabel": "5 by 5 board. Use the arrow keys to move between tiles.",
-      "scorePopup": "+{count} coins",
+      "scorePopup": "+{count, plural, one {# coin} other {# coins}}",
       "announce": {
-        "flip": "Multiplier x{value}. Round ×{score}. {count} cards flipped."
+        "flip": "Multiplier x{value}. Round ×{score}. {count, plural, one {# card flipped} other {# cards flipped}}."
       },
       "memo": {
         "title": "MEMO",
@@ -571,7 +597,6 @@
       "cellHidden": "Tile row {row}, column {col}, unflipped"
     },
     "puzle": {
-      "slidingPuzzle": "Sliding puzzle",
       "solved": "Solved",
       "inProgress": "In progress",
       "completed": "Puzzle completed in {moves} moves!",
@@ -590,11 +615,10 @@
       ]
     },
     "typedoku": {
-      "sudokuOfTypes": "Sudoku of types",
-      "eachRowColumn": "Each row, column and box, no repeats",
       "notesOn": "Notes ON",
       "notesOff": "Notes OFF",
       "boardLabel": "Typedoku board, 9 by 9. Use the arrow keys to move.",
+      "padLabel": "Type pad. Press a button or keys 1 to 9.",
       "cell": {
         "position": "Row {row}, column {col}",
         "empty": "empty",
@@ -603,21 +627,20 @@
         "selected": "selected"
       },
       "congratulations": "Congratulations! You completed the TypeDoku",
-      "types": "Types",
-      "newGame": "New game (N)",
       "undo": "Undo (Ctrl+Z)",
       "redo": "Redo (Ctrl+Y)",
       "hint": "Hint (H)",
-      "noteHint": "Note hint (P)",
-      "notesModeOn": "Notes mode: ON (M)",
-      "notesModeOff": "Notes mode: OFF (M)",
+      "noteHint": "Notes hint",
+      "notesModeOn": "Notes mode: ON (N)",
+      "notesModeOff": "Notes mode: OFF (N)",
       "howToPlay": "How to play?",
       "rules": {
         "fillGrid": "Fill the grid without repeating a type in the same row, column or 3×3 box.",
-        "selectTile": "Select a tile and choose a type from the panel, or press its initial on the keyboard.",
+        "selectTile": "Select a tile and pick a type with the numbered pad or with keys 1 to 9.",
         "moveArrows": "Move around the board with the arrow keys.",
-        "toggleNotes": "<boldM>M</boldM> toggles notes mode, <boldP>P</boldP> notes possible types and <boldH>H</boldH> reveals the selected tile.",
-        "newGame": "<boldN>N</boldN> starts a new game; <boldCtrlZ>Ctrl+Z</boldCtrlZ> and <boldCtrlY>Ctrl+Y</boldCtrlY> undo and redo."
+        "toggleNotes": "<boldN>N</boldN> toggles notes mode and <boldH>H</boldH> reveals the selected tile.",
+        "clearUndo": "<boldDel>Backspace</boldDel> or <boldSupr>Delete</boldSupr> empty the tile; <boldCtrlZ>Ctrl+Z</boldCtrlZ> and <boldCtrlY>Ctrl+Y</boldCtrlY> undo and redo.",
+        "focusBoard": "Keyboard shortcuts only act with focus on the board: click a tile or Tab into it."
       }
     },
     "hud": {

@@ -9,8 +9,12 @@ import {
   getPossibilities,
   type Cell,
 } from "../_utils/sudoku"
+import type { BoardKeyAction } from "../_utils/keys"
 
-/** The board, its undo stacks and the keyboard shortcuts that drive them. */
+/**
+ * The board and its undo stacks. The keyboard is not wired here: the board
+ * element owns `onKeyDown` and hands the decoded action to `handleBoardKey`.
+ */
 export function useTypedoku() {
   const [grid, setGrid] = useState<Cell[][]>([])
   const [solvedGrid, setSolvedGrid] = useState<string[][]>([])
@@ -26,7 +30,7 @@ export function useTypedoku() {
     setSolvedGrid(solved)
     setGrid(puzzle)
     setIsComplete(false)
-    setSelectedCell([0, 0])
+    setSelectedCell(null)
     setHistory([puzzle])
     setFutureStates([])
     setIsNotesMode(false)
@@ -51,11 +55,12 @@ export function useTypedoku() {
     [solvedGrid],
   )
 
+  /** Returns `false` when there is no free cell to write to. */
   const handleTypeSelect = useCallback(
-    (type: string) => {
-      if (!selectedCell) return
+    (type: string): boolean => {
+      if (!selectedCell) return false
       const [row, col] = selectedCell
-      if (grid[row][col].isGiven) return
+      if (grid[row][col].isGiven) return false
 
       const newGrid: Cell[][] = JSON.parse(JSON.stringify(grid))
       if (isNotesMode) {
@@ -71,9 +76,24 @@ export function useTypedoku() {
       setHistory([...history, newGrid])
       setFutureStates([])
       checkCompletion(newGrid)
+      return true
     },
     [selectedCell, grid, isNotesMode, history, checkCompletion],
   )
+
+  const clearCell = useCallback(() => {
+    if (!selectedCell) return
+    const [row, col] = selectedCell
+    const cell = grid[row][col]
+    if (cell.isGiven || (cell.value === "" && cell.notes.length === 0)) return
+
+    const newGrid: Cell[][] = JSON.parse(JSON.stringify(grid))
+    newGrid[row][col] = { ...newGrid[row][col], value: "", notes: [] }
+    setGrid(newGrid)
+    setHistory([...history, newGrid])
+    setFutureStates([])
+    checkCompletion(newGrid)
+  }, [selectedCell, grid, history, checkCompletion])
 
   const handleUndo = useCallback(() => {
     if (history.length > 1) {
@@ -124,79 +144,46 @@ export function useTypedoku() {
     setIsNotesMode((prev) => !prev)
   }, [])
 
-  const handleKeyDown = useCallback(
-    (e: KeyboardEvent) => {
-      // Only the board listens: not under a dialog, not while a control or
-      // field has focus (a grid cell is the exception), not with Alt, and Ctrl/
-      // Meta only for undo/redo.
-      const target = e.target instanceof HTMLElement ? e.target : null
-      const inGrid = target?.hasAttribute("data-sudoku-cell") ?? false
-      if (document.querySelector('[role="dialog"]')) return
-      if (!inGrid && target?.closest("input, textarea, select, button, a, [contenteditable]")) return
-      if (e.altKey) return
-      if ((e.ctrlKey || e.metaKey) && e.key !== "z" && e.key !== "y") return
-      if (!selectedCell) return
-      const [row, col] = selectedCell
-      if (inGrid && e.key.startsWith("Arrow")) e.preventDefault()
-      switch (e.key) {
-        case "ArrowUp":
-          setSelectedCell([Math.max(0, row - 1), col])
-          break
-        case "ArrowDown":
-          setSelectedCell([Math.min(GRID_SIZE - 1, row + 1), col])
-          break
-        case "ArrowLeft":
-          setSelectedCell([row, Math.max(0, col - 1)])
-          break
-        case "ArrowRight":
-          setSelectedCell([row, Math.min(GRID_SIZE - 1, col + 1)])
-          break
-        case "n":
-          newGame()
-          break
-        case "z":
-          if (e.ctrlKey || e.metaKey) handleUndo()
-          break
-        case "y":
-          if (e.ctrlKey || e.metaKey) handleRedo()
-          break
-        case "h":
-          handleHint()
-          break
-        case "m":
-          toggleNotesMode()
-          break
-        case "p":
-          handleNoteHint()
-          break
-        default: {
-          const type = TYPES.find((t) => t.toLowerCase().startsWith(e.key.toLowerCase()))
-          if (type) handleTypeSelect(type)
-          break
+  /** Runs what `boardKeyAction` decoded. Returns `false` for a digit with no free cell. */
+  const handleBoardKey = useCallback(
+    (action: BoardKeyAction): boolean => {
+      switch (action.kind) {
+        case "move": {
+          const [row, col] = selectedCell ?? [0, 0]
+          setSelectedCell([
+            Math.min(GRID_SIZE - 1, Math.max(0, row + action.dRow)),
+            Math.min(GRID_SIZE - 1, Math.max(0, col + action.dCol)),
+          ])
+          return true
         }
+        case "enter":
+          return handleTypeSelect(TYPES[action.typeIndex])
+        case "clear":
+          clearCell()
+          return true
+        case "toggleNotes":
+          toggleNotesMode()
+          return true
+        case "hint":
+          handleHint()
+          return true
+        case "undo":
+          handleUndo()
+          return true
+        case "redo":
+          handleRedo()
+          return true
       }
     },
-    [
-      selectedCell,
-      newGame,
-      handleUndo,
-      handleRedo,
-      handleHint,
-      toggleNotesMode,
-      handleNoteHint,
-      handleTypeSelect,
-    ],
+    [selectedCell, handleTypeSelect, clearCell, toggleNotesMode, handleHint, handleUndo, handleRedo],
   )
-
-  useEffect(() => {
-    window.addEventListener("keydown", handleKeyDown)
-    return () => window.removeEventListener("keydown", handleKeyDown)
-  }, [handleKeyDown])
 
   return {
     canRedo: futureStates.length > 0,
     canUndo: history.length > 1,
+    clearCell,
     grid,
+    handleBoardKey,
     handleCellClick,
     handleHint,
     handleNoteHint,

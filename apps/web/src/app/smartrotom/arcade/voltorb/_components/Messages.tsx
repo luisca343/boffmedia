@@ -11,6 +11,8 @@ interface MessagesProps {
   onNextLevel: () => void
   onQuit: () => void
   lostCoins: number
+  /** The bank a loss leaves untouched. */
+  banked: number
 }
 
 /** The two moments the cabinet shouts about: the bomb, and the clear. */
@@ -20,6 +22,7 @@ export default function Messages({
   onNextLevel,
   onQuit,
   lostCoins,
+  banked,
 }: MessagesProps) {
   const t = useTranslations("arcade")
 
@@ -35,6 +38,9 @@ export default function Messages({
         </div>
         <p className="mt-3 text-center font-ar text-[0.8125rem] leading-relaxed text-ar-ink-dim">
           {t("voltorb.gameOverText", { count: lostCoins })}
+        </p>
+        <p className="mt-1.5 text-center font-ar-mono text-[0.6875rem] text-ar-amber">
+          {t("voltorb.gameOverBanked", { count: banked })}
         </p>
         <p className="mt-1.5 text-center font-ar-mono text-[0.6875rem] text-ar-cyan">
           {t("voltorb.newGameHint")}

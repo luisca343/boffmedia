@@ -4,35 +4,38 @@ import { useTranslations } from "next-intl"
 import { Panel } from "../../_components/ui"
 
 interface ScoreboardProps {
-  roundScore: number
-  totalCoins: number
+  /** The round's running multiplier — the figure a Voltorb takes away. */
+  round: number
+  /** Coins kept from cleared and cashed-out rounds. */
+  banked: number
   level: number
 }
 
 /**
- * The cabinet's score readout. The big figure is the round multiplier — the one
- * a Voltorb takes away — with the level and the banked total underneath.
+ * The cabinet's score readout. The big figure is the round multiplier, with the
+ * level and the bank underneath. The bank is the only total there is: it moves
+ * when a round is cleared or cashed out, never mid-round.
  */
-export default function Scoreboard({ roundScore, totalCoins, level }: ScoreboardProps) {
+export default function Scoreboard({ round, banked, level }: ScoreboardProps) {
   const t = useTranslations("arcade")
   return (
     <Panel tone="cyan" tight>
-      <div className="mb-2 font-ar-display text-[0.6875rem] uppercase tracking-[0.18em] text-ar-cyan">
-        {t("voltorb.score")}
+      <div className="font-ar-display text-[0.6875rem] uppercase tracking-[0.18em] text-ar-cyan">
+        {t("voltorb.round")}
       </div>
       <div
-        key={roundScore}
-        className="ar-glow-cyan animate-ar-pop py-2.5 text-center font-ar-display text-[1.625rem] tabular-nums text-ar-ink motion-reduce:animate-none sm:text-[2rem]"
+        key={round}
+        className="ar-glow-cyan animate-ar-pop py-2 text-center font-ar-display text-[1.625rem] tabular-nums text-ar-ink motion-reduce:animate-none"
       >
         <span className="text-ar-cyan">×</span>
-        {roundScore}
+        {round}
       </div>
-      <div className="mt-2 flex items-center justify-between font-ar-mono text-[0.6875rem] text-ar-ink-dim">
+      <div className="flex items-center justify-between font-ar-mono text-[0.6875rem] text-ar-ink-dim">
         <span>
           {t("voltorb.level")} <b className="text-ar-ink">{level}</b>
         </span>
-        <span>
-          {t("voltorb.total")} <b className="tabular-nums text-ar-amber">{totalCoins}</b>
+        <span role="img" aria-label={t("voltorb.coinsAria", { count: banked })}>
+          {t("voltorb.banked")} <b className="tabular-nums text-ar-amber">{banked}</b>
         </span>
       </div>
     </Panel>

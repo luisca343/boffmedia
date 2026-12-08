@@ -3225,6 +3225,12 @@ const config: Config = {
           border: "2px solid #3a2380",
           background: "linear-gradient(180deg, #241353, #150a38)",
         },
+        // The control panel under a game's screen: the deck the player's buttons sit on.
+        ".ar-cpanel": {
+          border: "2px solid #3a2380",
+          background: "linear-gradient(180deg, #2d1868, #1a0d44)",
+          boxShadow: "inset 0 1px 0 rgb(255 255 255 / .12), inset 0 -2px 0 rgb(0 0 0 / .35)",
+        },
         // Nav rail and HUD backgrounds (opaque enough for text contrast).
         ".ar-rail-bg": {
           background: "linear-gradient(180deg, rgb(12 6 38 / .75), rgb(6 3 20 / .75))",
