@@ -8,6 +8,7 @@ import type {
   DailyRewardsConfig,
   LootboxConfigEntity,
   OpenLootBoxResponseDto,
+  ArcadeDeliveriesResponse,
 } from "@boffmedia/shared"
 import { rotomAuthedGETOrThrow, rotomGETOrThrow, rotomPOSTOrThrow } from "@/services/boffAPI"
 import { useRotomUuid } from "@/components/smartrotom/behavior/useRotomUuid"
@@ -18,11 +19,16 @@ export function useArcadeUuid(): string | null {
   return useRotomUuid()
 }
 
+export type { ArcadeDeliveriesResponse, ArcadeDeliveryItem } from "@boffmedia/shared"
+
+export const DELIVERIES_PAGE_SIZE = 20
+
 export const arcadeKeys = {
   streak: (uuid: string) => ["arcade", "streak", uuid] as const,
   banner: () => ["arcade", "banner"] as const,
   inventory: (uuid: string) => ["arcade", "inventory", uuid] as const,
   lootboxConfig: () => ["arcade", "lootbox-config"] as const,
+  deliveries: (uuid: string, page: number) => ["arcade", "deliveries", uuid, page] as const,
 }
 
 export function useArcadeStreak() {
@@ -50,6 +56,23 @@ export function useArcadeInventory() {
     queryKey: arcadeKeys.inventory(uuid ?? ""),
     queryFn: () => rotomAuthedGETOrThrow<ArcadeInventoryResponse>(`/arcade/inventory/${uuid}`),
     enabled: Boolean(uuid),
+  })
+}
+
+/** One page of what the player has already sent to the game, newest first. */
+export function useArcadeDeliveries(page: number) {
+  const uuid = useArcadeUuid()
+  return useQuery({
+    queryKey: arcadeKeys.deliveries(uuid ?? "", page),
+    queryFn: () =>
+      rotomAuthedGETOrThrow<ArcadeDeliveriesResponse>(
+        `/arcade/deliveries?page=${page}&limit=${DELIVERIES_PAGE_SIZE}`,
+      ),
+    enabled: Boolean(uuid),
+    // A send from Objetos must show up the moment the player opens Entregas.
+    staleTime: 0,
+    refetchOnMount: "always",
+    placeholderData: (prev) => prev,
   })
 }
 
@@ -115,6 +138,7 @@ export function useClaimItems() {
     networkMode: "always",
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: arcadeKeys.inventory(uuid ?? "") })
+      qc.invalidateQueries({ queryKey: ["arcade", "deliveries"] })
     },
   })
 }

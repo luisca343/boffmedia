@@ -1,0 +1,1 @@
+ALTER TABLE `rotom_inventory` ADD `delivered_at` timestamp DEFAULT NULL;

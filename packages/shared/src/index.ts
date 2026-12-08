@@ -26,6 +26,8 @@ export type { AnatomyOverrideEntity } from './models/AnatomyOverrideEntity';
 export type { AnatomyPointDto } from './models/AnatomyPointDto';
 export type { AnatomyPointEntity } from './models/AnatomyPointEntity';
 export type { ApiResponseEntity } from './models/ApiResponseEntity';
+export type { ArcadeDeliveriesResponse } from './models/ArcadeDeliveriesResponse';
+export { ArcadeDeliveryItem } from './models/ArcadeDeliveryItem';
 export { ArcadeInventoryItem } from './models/ArcadeInventoryItem';
 export type { ArcadeInventoryResponse } from './models/ArcadeInventoryResponse';
 export type { ArcadeStreak } from './models/ArcadeStreak';

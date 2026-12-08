@@ -223,8 +223,26 @@
       "ariaLabel": "Secciones de Premios",
       "tabs": {
         "cajas": "Cajas",
-        "objetos": "Objetos"
+        "objetos": "Objetos",
+        "entregas": "Entregas"
       }
+    },
+    "entregas": {
+      "title": "Entregas",
+      "intro": "Lo que ya has enviado al juego, de lo más reciente a lo más antiguo.",
+      "beforeToday": "antes de hoy",
+      "loginRequired": "Inicia sesión con tu cuenta de SmartRotom para ver tus entregas.",
+      "empty": {
+        "title": "Aún no has enviado nada al juego",
+        "body": "Marca objetos en Objetos y envíalos desde Minecraft: aparecerán aquí."
+      },
+      "error": "No se pudieron cargar tus entregas. Vuelve a intentarlo en un momento.",
+      "offline": "Sin conexión. Las entregas se cargarán cuando vuelvas a estar en línea.",
+      "prev": "Anterior",
+      "next": "Siguiente",
+      "page": "Página {current} de {total}",
+      "total": "{count, plural, one {# entrega} other {# entregas}}",
+      "listLabel": "Entregas enviadas al juego"
     },
     "cajas": {
       "openAll": "Abrir todas",

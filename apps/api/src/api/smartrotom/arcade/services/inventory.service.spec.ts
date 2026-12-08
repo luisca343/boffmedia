@@ -1,6 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { Logger } from 'nestjs-pino';
 import { InventoryService } from './inventory.service';
+import { lootboxConfig } from '../_config/lootbox-config';
 import { ARCADE_INVENTORY_REPOSITORY_TOKEN } from '@api/_utils/repositories/interfaces/repository.token';
 
 const mockRepo = {
@@ -15,6 +16,7 @@ const mockRepo = {
   getItemsByType: jest.fn(),
   getItemsByRarity: jest.fn(),
   update: jest.fn(),
+  findDelivered: jest.fn(),
 };
 
 const mockLogger = { log: jest.fn(), error: jest.fn(), warn: jest.fn() };
@@ -97,6 +99,55 @@ describe('InventoryService', () => {
   });
 
   // ─── getUserItem ──────────────────────────────────────────────────────────────
+
+  describe('getDeliveries()', () => {
+    it('excludes every lootbox id and maps dates to ISO strings or null', async () => {
+      const delivered = new Date('2026-12-08T10:15:00.000Z');
+      mockRepo.findDelivered.mockResolvedValue({
+        rows: [
+          {
+            ...makeItem(2, 'pixelmon:master_ball', 'lootbox_item'),
+            itemData: null,
+            sourceType: 'arcade',
+            deliveredAt: delivered,
+          },
+          {
+            ...makeItem(1, 'pixelmon:potion', 'lootbox_item'),
+            itemData: 'x',
+            sourceType: 'daily_reward',
+            deliveredAt: null,
+          },
+        ],
+        total: 7,
+      });
+
+      const result = await service.getDeliveries(UUID, 2, 20);
+
+      const [uuidArg, opts] = mockRepo.findDelivered.mock.calls[0];
+      expect(uuidArg).toBe(UUID);
+      expect(opts.page).toBe(2);
+      expect(opts.limit).toBe(20);
+      expect(opts.excludeItemIds).toEqual(
+        lootboxConfig.boxes.map((box) => box.id),
+      );
+      expect(opts.excludeItemIds.length).toBeGreaterThan(0);
+
+      expect(result.total).toBe(7);
+      expect(result.page).toBe(2);
+      expect(result.limit).toBe(20);
+      expect(result.items[0]).toEqual({
+        id: 2,
+        itemId: 'pixelmon:master_ball',
+        itemType: 'lootbox_item',
+        itemData: null,
+        amount: 1,
+        rarity: 'common',
+        sourceType: 'arcade',
+        deliveredAt: '2026-12-08T10:15:00.000Z',
+      });
+      expect(result.items[1].deliveredAt).toBeNull();
+    });
+  });
 
   describe('getUserItem()', () => {
     it('returns item from repo', async () => {

@@ -52,6 +52,7 @@ const mockFacade: jest.Mocked<Partial<ArcadeFacadeService>> = {
   getStreakStats: jest.fn(),
   resetUserStreak: jest.fn(),
   getUserInventory: jest.fn(),
+  getDeliveries: jest.fn(),
   getInventoryStats: jest.fn(),
   getUserItem: jest.fn(),
   addItemToInventory: jest.fn(),
@@ -278,6 +279,59 @@ describe('ArcadeController — integration (ValidationPipe + GlobalExceptionFilt
       expect(res.status).toBe(401);
       expect(mockFacade.resetUserStreak).not.toHaveBeenCalled();
     });
+  });
+
+  // ── GET /smartrotom/arcade/deliveries ──────────────────────────────────
+  describe('GET /smartrotom/arcade/deliveries', () => {
+    it('returns 200 and calls the facade with the SESSION uuid, page and limit', async () => {
+      (mockFacade.getDeliveries! as jest.Mock).mockResolvedValue({
+        items: [],
+        total: 0,
+        page: 2,
+        limit: 10,
+      } as any);
+
+      const res = await request(app.getHttpServer()).get(
+        '/smartrotom/arcade/deliveries?page=2&limit=10',
+      );
+
+      expect(res.status).toBe(200);
+      expect(mockFacade.getDeliveries).toHaveBeenCalledWith(MOCK_UUID, 2, 10);
+    });
+
+    it('defaults to page 1 and limit 20', async () => {
+      (mockFacade.getDeliveries! as jest.Mock).mockResolvedValue({
+        items: [],
+      } as any);
+
+      const res = await request(app.getHttpServer()).get(
+        '/smartrotom/arcade/deliveries',
+      );
+
+      expect(res.status).toBe(200);
+      expect(mockFacade.getDeliveries).toHaveBeenCalledWith(MOCK_UUID, 1, 20);
+    });
+
+    it('returns 401 without a session', async () => {
+      const res = await request(app.getHttpServer())
+        .get('/smartrotom/arcade/deliveries')
+        .set('x-test-anonymous', '1');
+
+      expect(res.status).toBe(401);
+      expect(mockFacade.getDeliveries).not.toHaveBeenCalled();
+    });
+
+    it.each(['limit=51', 'page=0', 'limit=0', 'page=abc'])(
+      'returns 400 for %s',
+      async (qs) => {
+        const res = await request(app.getHttpServer()).get(
+          `/smartrotom/arcade/deliveries?${qs}`,
+        );
+
+        expect(res.status).toBe(400);
+        expect(mockFacade.getDeliveries).not.toHaveBeenCalled();
+      },
+    );
   });
 
   // ==================== GET /smartrotom/arcade/inventory/:uuid ====================

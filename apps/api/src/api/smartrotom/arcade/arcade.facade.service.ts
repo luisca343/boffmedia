@@ -19,6 +19,7 @@ import {
 import { OpenLootBoxDto, OpenLootBoxResponseDto } from './dto/lottbox.dto';
 import { loadRewardsConfig } from '../_main/_config/daily-rewards.config';
 import { ArcadeInventoryResponse } from './entities/inventory-response.entity';
+import { ArcadeDeliveriesResponse } from './entities/arcade-delivery.entity';
 import { LootboxConfigEntity } from './entities/lootbox-config.entity';
 import { DailyRewardsConfig } from './entities/daily-rewards.entity';
 import { Logger } from 'nestjs-pino';
@@ -195,6 +196,14 @@ export class ArcadeFacadeService implements OnModuleInit {
     }
 
     return this.inventoryService.getUserInventory(uuid);
+  }
+
+  async getDeliveries(
+    uuid: string,
+    page: number,
+    limit: number,
+  ): Promise<ArcadeDeliveriesResponse> {
+    return this.inventoryService.getDeliveries(uuid, page, limit);
   }
 
   async getUserItem(

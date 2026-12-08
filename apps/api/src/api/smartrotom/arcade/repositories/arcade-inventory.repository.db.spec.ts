@@ -122,4 +122,75 @@ describeIntegration('ArcadeInventoryRepository (MySQL)', () => {
       0,
     );
   });
+
+  describe('findDelivered', () => {
+    const seed = (
+      uuid: string,
+      overrides: Record<string, unknown> = {},
+    ) =>
+      db
+        .insert(rotomInventory)
+        .values({
+          uuid,
+          itemId: 'pixelmon:potion',
+          itemType: 'lootbox_item',
+          amount: 1,
+          used: 1,
+          sourceType: 'arcade',
+          ...overrides,
+        } as never)
+        .$returningId();
+
+    const opts = { page: 1, limit: 20, excludeItemIds: [BOX] };
+
+    it('orders real dates first, NULLs by created_at, id as the tiebreak', async () => {
+      const [old] = await seed(U1, { deliveredAt: new Date('2026-12-01T10:00:00Z') });
+      const [recent] = await seed(U1, { deliveredAt: new Date('2026-12-05T10:00:00Z') });
+      const [legacyOlder] = await seed(U1, { createdAt: new Date('2026-11-01T10:00:00Z') });
+      const [legacyNewer] = await seed(U1, { createdAt: new Date('2026-11-02T10:00:00Z') });
+      const [tieA] = await seed(U1, { createdAt: new Date('2026-11-02T10:00:00Z') });
+
+      const { rows, total } = await repository.findDelivered(U1, opts);
+
+      expect(total).toBe(5);
+      expect(rows.map((r) => r.id)).toEqual([
+        recent.id,
+        old.id,
+        tieA.id,
+        legacyNewer.id,
+        legacyOlder.id,
+      ]);
+      expect(rows[2].deliveredAt).toBeNull();
+    });
+
+    it('excludes other players, boxes, excluded ids, mine rows and unspent rows', async () => {
+      await seed(U2);
+      await seed(U1, { itemType: 'box' });
+      await seed(U1, { itemId: BOX, itemType: 'lootbox' });
+      await seed(U1, { sourceType: 'mine' });
+      await seed(U1, { amount: 2, used: 1 });
+      const [kept] = await seed(U1, { sourceType: 'daily_reward' });
+
+      const { rows, total } = await repository.findDelivered(U1, opts);
+
+      expect(total).toBe(1);
+      expect(rows.map((r) => r.id)).toEqual([kept.id]);
+    });
+
+    it('honours page and limit and reports the full total', async () => {
+      for (let i = 0; i < 5; i++) {
+        await seed(U1, { deliveredAt: new Date(Date.UTC(2026, 11, 1 + i)) });
+      }
+
+      const second = await repository.findDelivered(U1, {
+        ...opts,
+        page: 2,
+        limit: 2,
+      });
+
+      expect(second.total).toBe(5);
+      expect(second.rows).toHaveLength(2);
+      expect(second.rows[0].deliveredAt?.toISOString()).toBe('2026-12-03T00:00:00.000Z');
+    });
+  });
 });

@@ -223,8 +223,26 @@
       "ariaLabel": "Rewards sections",
       "tabs": {
         "cajas": "Boxes",
-        "objetos": "Items"
+        "objetos": "Items",
+        "entregas": "Deliveries"
       }
+    },
+    "entregas": {
+      "title": "Deliveries",
+      "intro": "What you have already sent to the game, newest first.",
+      "beforeToday": "before today",
+      "loginRequired": "Sign in with your SmartRotom account to see your deliveries.",
+      "empty": {
+        "title": "You have not sent anything to the game yet",
+        "body": "Mark items in Items and send them from Minecraft: they will show up here."
+      },
+      "error": "Your deliveries could not be loaded. Try again in a moment.",
+      "offline": "You are offline. Deliveries will load when you are back online.",
+      "prev": "Previous",
+      "next": "Next",
+      "page": "Page {current} of {total}",
+      "total": "{count, plural, one {# delivery} other {# deliveries}}",
+      "listLabel": "Deliveries sent to the game"
     },
     "cajas": {
       "openAll": "Open all",

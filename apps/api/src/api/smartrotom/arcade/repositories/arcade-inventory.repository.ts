@@ -5,12 +5,25 @@ import {
   ConflictException,
 } from '@nestjs/common';
 import { MySql2Database } from 'drizzle-orm/mysql2';
-import { eq, and, asc, gt } from 'drizzle-orm';
+import {
+  eq,
+  and,
+  asc,
+  desc,
+  gt,
+  inArray,
+  ne,
+  notInArray,
+  sql,
+} from 'drizzle-orm';
 import { retryDeadlocks } from '@api/_utils/drizzle/retry-deadlocks';
 import { DRIZZLE } from '@api/_utils/drizzle/drizzle.module';
 import type { DrizzleTx } from '@api/_utils/drizzle/drizzle-tx';
 import { BaseRepositoryImpl } from '@api/_utils/repositories/base-repository';
-import { IArcadeInventoryRepository } from './interfaces/arcade-inventory.repository.interface';
+import {
+  DeliveredInventoryItem,
+  IArcadeInventoryRepository,
+} from './interfaces/arcade-inventory.repository.interface';
 import { CreateInventoryItemDto } from '../dto/create-inventory-item.dto';
 import { UpdateInventoryItemDto } from '../dto/update-inventory-item.dto';
 import {
@@ -140,6 +153,49 @@ export class ArcadeInventoryRepository
       .where(eq(rotomInventory.id, result[0].insertId))
       .limit(1);
     return (row ?? null) as unknown as ArcadeInventoryItem | null;
+  }
+
+  /**
+   * Rows a caja delivery has fully spent, newest delivery first. Rows delivered before
+   * `delivered_at` existed carry NULL: they sort after every dated row (then by creation, newest
+   * first, id as the tiebreak) and are never given an invented date. Boxes are not deliveries.
+   */
+  async findDelivered(
+    uuid: string,
+    opts: { page: number; limit: number; excludeItemIds: string[] },
+  ): Promise<{ rows: DeliveredInventoryItem[]; total: number }> {
+    const where = and(
+      eq(rotomInventory.uuid, uuid),
+      inArray(rotomInventory.sourceType, ['arcade', 'daily_reward']),
+      ne(rotomInventory.itemType, 'box'),
+      opts.excludeItemIds.length > 0
+        ? notInArray(rotomInventory.itemId, opts.excludeItemIds)
+        : undefined,
+      sql`${rotomInventory.used} >= COALESCE(${rotomInventory.amount}, 1)`,
+    );
+
+    const rows = await this.db
+      .select()
+      .from(rotomInventory)
+      .where(where)
+      .orderBy(
+        sql`${rotomInventory.deliveredAt} IS NULL`,
+        desc(rotomInventory.deliveredAt),
+        desc(rotomInventory.createdAt),
+        desc(rotomInventory.id),
+      )
+      .limit(opts.limit)
+      .offset((opts.page - 1) * opts.limit);
+
+    const [{ total }] = await this.db
+      .select({ total: sql<number>`COUNT(*)` })
+      .from(rotomInventory)
+      .where(where);
+
+    return {
+      rows: rows as unknown as DeliveredInventoryItem[],
+      total: Number(total),
+    };
   }
 
   async updateItemQuantity(

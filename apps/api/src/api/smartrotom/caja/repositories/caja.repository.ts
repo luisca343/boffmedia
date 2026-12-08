@@ -148,6 +148,7 @@ export class CajaRepository {
       .update(rotomInventory)
       .set({
         used: sql`COALESCE(${rotomInventory.amount}, 1)`,
+        deliveredAt: sql`NOW()`,
         reservationId: null,
         reservedAt: null,
       } as unknown as RotomInventoryItem)
@@ -206,6 +207,7 @@ export class CajaRepository {
       .update(rotomInventory)
       .set({
         used: sql`COALESCE(${rotomInventory.amount}, 1)`,
+        deliveredAt: sql`NOW()`,
         reservationId: null,
         reservedAt: null,
       } as unknown as RotomInventoryItem)

@@ -28,12 +28,14 @@ import {
   ConsumeInventoryItemDto,
 } from './dto/inventory.dto';
 import { GiveLootboxDto } from './dto/lootbox-management.dto';
+import { ArcadeDeliveriesQueryDto } from './dto/arcade-deliveries.dto';
 
 // Import entities
 import { ArcadeStreak } from './entities/arcade-streak.entity';
 import { ArcadeInventoryItem } from './entities/arcade-inventory.entity';
 import { ArcadeStreakClaim } from './entities/arcade-streak-claim.entity';
 import { ArcadeInventoryResponse } from './entities/inventory-response.entity';
+import { ArcadeDeliveriesResponse } from './entities/arcade-delivery.entity';
 import {
   LootboxConfigEntity,
   RarityRange,
@@ -145,6 +147,22 @@ export class ArcadeController {
   }
 
   // ==================== INVENTORY ENDPOINTS ====================
+
+  // Items the game already delivered to the caller, newest first.
+  @RequireSession()
+  @Get('deliveries')
+  @ApiOperation({ summary: "List the caller's delivered items, newest first" })
+  @ApiResponse({
+    status: HttpStatus.OK,
+    description: 'Deliveries retrieved successfully.',
+    type: ArcadeDeliveriesResponse,
+  })
+  async getDeliveries(
+    @CurrentMcUuid() uuid: string,
+    @Query() query: ArcadeDeliveriesQueryDto,
+  ): Promise<ArcadeDeliveriesResponse> {
+    return this.arcadeFacadeService.getDeliveries(uuid, query.page, query.limit);
+  }
 
   // ownership-ok: the path uuid is discarded; the service is called with @CurrentMcUuid().
   @RequireSession()

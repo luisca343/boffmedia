@@ -209,6 +209,9 @@ export const rotomInventory = mysqlTable(
     // reward. `used` alone stays the single-use gate — reservation never touches it.
     reservationId: varchar('reservation_id', { length: 36 }),
     reservedAt: timestamp('reserved_at'),
+    // When a caja delivery spent the row (markSpent/confirm); NULL = never delivered.
+    // Entregas lists rows by it, newest first.
+    deliveredAt: timestamp('delivered_at', { mode: 'date' }).default(sql`NULL`),
   },
   // The table had no index at all beyond the implicit FK one on `uuid`, while
   // every arcade/caja read filters on some combination of owner, item and spent

@@ -62,6 +62,7 @@ describe('ArcadeFacadeService', () => {
       getItemsByType: jest.fn(),
       getItemsByRarity: jest.fn(),
       markItemAsUsed: jest.fn(),
+      getDeliveries: jest.fn(),
     };
     const mockLootboxService = {
       getLootboxConfig: jest.fn(),
@@ -541,6 +542,22 @@ describe('ArcadeFacadeService', () => {
       await expect(service.getUserInventory('')).rejects.toThrow(
         BadRequestException,
       );
+    });
+  });
+
+  describe('getDeliveries', () => {
+    it('passes uuid, page and limit through to the inventory service', async () => {
+      const response = { items: [], total: 0, page: 2, limit: 20 };
+      (inventoryService.getDeliveries as jest.Mock).mockResolvedValue(response);
+
+      const result = await service.getDeliveries('uuid-1', 2, 20);
+
+      expect(inventoryService.getDeliveries).toHaveBeenCalledWith(
+        'uuid-1',
+        2,
+        20,
+      );
+      expect(result).toBe(response);
     });
   });
 

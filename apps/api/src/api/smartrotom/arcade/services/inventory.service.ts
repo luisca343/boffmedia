@@ -15,6 +15,8 @@ import {
   ItemRarity,
 } from '../entities/arcade-inventory.entity';
 import { ArcadeInventoryResponse } from '../entities/inventory-response.entity';
+import { ArcadeDeliveriesResponse } from '../entities/arcade-delivery.entity';
+import { lootboxConfig } from '../_config/lootbox-config';
 import { Logger } from 'nestjs-pino';
 
 export interface ClaimItemData {
@@ -122,6 +124,39 @@ export class InventoryService {
       items,
       groupedItems,
       rawItems,
+    };
+  }
+
+  /** Items the game has delivered, newest first. Boxes are excluded: they are not deliveries. */
+  async getDeliveries(
+    uuid: string,
+    page: number,
+    limit: number,
+  ): Promise<ArcadeDeliveriesResponse> {
+    this.validateUuid(uuid);
+    const { rows, total } = await this.arcadeInventoryRepository.findDelivered(
+      uuid,
+      {
+        page,
+        limit,
+        excludeItemIds: lootboxConfig.boxes.map((box) => box.id),
+      },
+    );
+
+    return {
+      items: rows.map((row) => ({
+        id: row.id,
+        itemId: row.itemId,
+        itemType: row.itemType,
+        itemData: row.itemData ?? null,
+        amount: row.amount,
+        rarity: row.rarity,
+        sourceType: row.sourceType ?? null,
+        deliveredAt: row.deliveredAt ? row.deliveredAt.toISOString() : null,
+      })),
+      total,
+      page,
+      limit,
     };
   }
 

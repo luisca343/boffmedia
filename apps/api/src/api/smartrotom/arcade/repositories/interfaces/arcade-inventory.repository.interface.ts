@@ -4,6 +4,11 @@ import { ArcadeInventoryItem } from '../../entities/arcade-inventory.entity';
 import { CreateInventoryItemDto } from '../../dto/create-inventory-item.dto';
 import { UpdateInventoryItemDto } from '../../dto/update-inventory-item.dto';
 
+/** An inventory row plus when a caja delivery spent it (null = delivered before it was recorded). */
+export type DeliveredInventoryItem = ArcadeInventoryItem & {
+  deliveredAt: Date | null;
+};
+
 export interface IArcadeInventoryRepository extends BaseRepository<
   ArcadeInventoryItem,
   CreateInventoryItemDto,
@@ -17,6 +22,11 @@ export interface IArcadeInventoryRepository extends BaseRepository<
     inventoryData: CreateInventoryItemDto,
     tx?: DrizzleTx,
   ): Promise<ArcadeInventoryItem | null>;
+  /** Fully spent rows of one player, newest delivery first; legacy NULL dates last. */
+  findDelivered(
+    uuid: string,
+    opts: { page: number; limit: number; excludeItemIds: string[] },
+  ): Promise<{ rows: DeliveredInventoryItem[]; total: number }>;
   updateItemQuantity(
     uuid: string,
     itemId: string,
