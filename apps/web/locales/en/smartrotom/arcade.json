@@ -320,7 +320,6 @@
       "noBoxOwned": "You don't have this box. You get them from the <streak>daily streak</streak> and by playing on the server.",
       "noBoxItems": "This box has no configured items.",
       "probabilities": "Probabilities",
-      "noBoxesAlert": "No boxes",
       "boxOpenError": "Could not open the box. Try again.",
       "howBoxesWork": "How boxes work",
       "lootBoxProbabilities": "{name} · probabilities",
@@ -349,30 +348,16 @@
       "nextBox": "Next box"
     },
     "coleccion": {
-      "emptyTitle": "Your collection is empty",
-      "emptyBody": "Open loot boxes to get items.",
-      "inventoryError": "Could not load your inventory. Try again in a moment.",
-      "filters": {
-        "search": "Search items…",
-        "searchAria": "Search in my collection",
-        "rarity": "Rarity",
-        "type": "Item type"
-      },
       "stats": {
         "uniqueItems": "Unique items",
-        "uniqueItemsSub": "entries in the collection",
         "totalItems": "Total items",
-        "totalItemsSub": "unclaimed units",
         "byRarity": "By rarity",
         "entries": "collection entries",
         "unclaimed": "unclaimed units"
       },
       "toolbar": {
         "all": "All",
-        "items": "Items",
         "pokemon": "Pokémon",
-        "mina": "Mine",
-        "box": "Boxes",
         "typeItems": "Items",
         "typeMine": "Mine",
         "typeBoxes": "Boxes",
@@ -380,7 +365,6 @@
         "searchAriaLabel": "Search my collection",
         "typeLabel": "Item type",
         "allRarities": "All",
-        "typePokemon": "Pokémon",
         "rarityLabel": "Filter by rarity"
       },
       "detail": {
@@ -408,28 +392,24 @@
     },
     "ajustes": {
       "title": "Settings",
-      "backToArcade": "Arcade",
       "cabina": {
-        "audioMotion": "Audio and motion",
-        "soundEffects": "Sound effects",
-        "soundEffectsHint": "The loot box reel clicks while spinning and sounds when stopping. It's the only audio the arcade emits.",
-        "reduceMotion": "Reduce motion",
-        "reduceMotionHint": "Stops all flickers, glows, floats and particles across the cabinet; the reel resolves without animation. If your system already requests prefers-reduced-motion, we respect it automatically without touching this.",
-        "visual": "Visual",
-        "scanlines": "Scanline intensity",
-        "scanlinesHint": "The CRT layer over panels, cards and cabinets. «Off» removes it completely.",
-        "scanlineOptions": {
+        "visual": "Screen",
+        "crt": "CRT filter",
+        "crtHint": "The scanline layer over panels, cards and cabinets. \"Off\" removes it entirely.",
+        "crtOptions": {
           "off": "Off",
           "subtle": "Subtle",
           "strong": "Strong"
         },
-        "localNotice": "These three preferences are saved in this browser, not in your account: on another device you start with defaults."
+        "motion": "Motion",
+        "motionHint": "Blinks, glows, floating and particles across the whole cabinet. Off, the box reel resolves without animation. If your system already asks for less motion, we respect that too.",
+        "audio": "Sound",
+        "sound": "Sound effects",
+        "soundHint": "The box reel clicks while it spins and chimes when it stops. It is the only audio the arcade plays.",
+        "localNotice": "These preferences are saved in this browser, not in your account: on another device you start with the defaults."
       },
       "cuenta": {
         "title": "Account",
-        "uuidLabel": "SmartRotom UUID",
-        "bannerLabel": "Active banner",
-        "sessionLabel": "Session",
         "connected": "Connected",
         "resetsIn": "Resets in {time}",
         "uuid": "SmartRotom UUID",
@@ -655,10 +635,6 @@
       "failed": "Not synced",
       "offline": "Offline",
       "dayOf": "DAY {current}/{total}"
-    },
-    "collectionGrid": {
-      "noMatches": "No items match the filters.",
-      "page": "Page {current} of {total}"
     }
   }
 }

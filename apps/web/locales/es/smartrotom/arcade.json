@@ -320,7 +320,6 @@
       "noBoxOwned": "No tienes esta caja. Se consiguen en la <streak>racha diaria</streak> y jugando en el servidor.",
       "noBoxItems": "Esta caja no tiene objetos configurados.",
       "probabilities": "Probabilidades",
-      "noBoxesAlert": "Sin cajas",
       "boxOpenError": "No se pudo abrir la caja. Inténtalo de nuevo.",
       "howBoxesWork": "Cómo funcionan las cajas",
       "lootBoxProbabilities": "{name} · probabilidades",
@@ -349,30 +348,16 @@
       "nextBox": "Caja siguiente"
     },
     "coleccion": {
-      "emptyTitle": "Tu colección está vacía",
-      "emptyBody": "Abre cajas de botín para conseguir objetos.",
-      "inventoryError": "No se pudo cargar tu inventario. Vuelve a intentarlo en un momento.",
-      "filters": {
-        "search": "Buscar objetos…",
-        "searchAria": "Buscar en mi colección",
-        "rarity": "Rareza",
-        "type": "Tipo de objeto"
-      },
       "stats": {
         "uniqueItems": "Objetos únicos",
-        "uniqueItemsSub": "entradas en la colección",
         "totalItems": "Objetos totales",
-        "totalItemsSub": "unidades sin reclamar",
         "byRarity": "Por rareza",
         "entries": "entradas en la colección",
         "unclaimed": "unidades sin reclamar"
       },
       "toolbar": {
         "all": "Todo",
-        "items": "Objetos",
         "pokemon": "Pokémon",
-        "mina": "Mina",
-        "box": "Cajas",
         "typeItems": "Objetos",
         "typeMine": "Mina",
         "typeBoxes": "Cajas",
@@ -380,7 +365,6 @@
         "searchAriaLabel": "Buscar en mi colección",
         "typeLabel": "Tipo de objeto",
         "allRarities": "Todas",
-        "typePokemon": "Pokémon",
         "rarityLabel": "Filtrar por rareza"
       },
       "detail": {
@@ -408,28 +392,24 @@
     },
     "ajustes": {
       "title": "Ajustes",
-      "backToArcade": "Arcade",
       "cabina": {
-        "audioMotion": "Audio y motion",
-        "soundEffects": "Efectos de sonido",
-        "soundEffectsHint": "El carrete de las cajas hace clic mientras gira y suena al parar. Es el único audio que emite el arcade.",
-        "reduceMotion": "Reducir motion",
-        "reduceMotionHint": "Detiene los parpadeos, brillos, flotados y partículas de toda la cabina; el carrete pasa a resolverse sin animación. Si tu sistema ya pide prefers-reduced-motion, lo respetamos automáticamente sin tocar esto.",
-        "visual": "Visual",
-        "scanlines": "Intensidad de scanlines",
-        "scanlinesHint": "La capa CRT que cubre paneles, cartas y cabinas. «Off» la retira por completo.",
-        "scanlineOptions": {
+        "visual": "Pantalla",
+        "crt": "Filtro CRT",
+        "crtHint": "La capa de líneas de barrido que cubre paneles, cartas y cabinas. «Off» la retira por completo.",
+        "crtOptions": {
           "off": "Off",
           "subtle": "Sutil",
           "strong": "Intenso"
         },
-        "localNotice": "Estas tres preferencias se guardan en este navegador, no en tu cuenta: en otro dispositivo empiezas de nuevo con los valores por defecto."
+        "motion": "Movimiento",
+        "motionHint": "Parpadeos, brillos, flotados y partículas de toda la cabina. Apagado, el carrete de las cajas se resuelve sin animación. Si tu sistema ya pide menos movimiento, lo respetamos igualmente.",
+        "audio": "Sonido",
+        "sound": "Efectos de sonido",
+        "soundHint": "El carrete de las cajas hace clic mientras gira y suena al parar. Es el único audio que emite el arcade.",
+        "localNotice": "Estas preferencias se guardan en este navegador, no en tu cuenta: en otro dispositivo empiezas con los valores por defecto."
       },
       "cuenta": {
         "title": "Cuenta",
-        "uuidLabel": "UUID de SmartRotom",
-        "bannerLabel": "Banner activo",
-        "sessionLabel": "Sesión",
         "connected": "Conectado",
         "resetsIn": "Reinicia en {time}",
         "uuid": "UUID de SmartRotom",
@@ -655,10 +635,6 @@
       "failed": "Sin sincronizar",
       "offline": "Sin conexión",
       "dayOf": "DÍA {current}/{total}"
-    },
-    "collectionGrid": {
-      "noMatches": "No hay objetos que coincidan con los filtros.",
-      "page": "Página {current} de {total}"
     }
   }
 }

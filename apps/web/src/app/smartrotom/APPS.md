@@ -63,7 +63,7 @@ administrative functions). No offline support.
 ### Arcade
 **Route:** `/smartrotom/arcade`  
 **Status:** Active  
-Mini-game hub. Contains multiple standalone games: Squirdle, Voltorb Flip, Typedoku, Maze, Puzzle, and Loot. Tracks weekly streaks and stars earned.
+Mini-game hub. Screens: Hoy (hub), Racha (streak), Premios (Cajas `/loot`, Objetos `/coleccion`, Entregas `/entregas`) and Ajustes. Games: Squirdle, Voltorb Flip, Typedoku and Puzle (Laberinto removed; `/maze` redirects to Hoy). One daily claim per day (06:00 Madrid) on a seven-day streak that pays out boxes, items, coins, PokéDólares and Pokémon.
 
 **Planned improvements:**
 - BattleSim mini-game port (explore viability)
