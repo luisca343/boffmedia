@@ -174,6 +174,10 @@ export const rotomNews = mysqlTable(
     // How many words of the title get the big treatment; null = automatic.
     bigWords: smallint('big_words', { unsigned: true }),
     exclusive: boolean('exclusive').notNull().default(false),
+    // «Furret apunta» aside and the optional event box (day, hour, facts).
+    aside: varchar('aside', { length: 280 }),
+    eventAt: timestamp('event_at').default(sql`NULL`),
+    eventFacts: varchar('event_facts', { length: 120 }),
     subcategory: varchar('subcategory', { length: 255 }),
     published: boolean('published').notNull().default(false),
     featured: boolean('featured').notNull().default(false),

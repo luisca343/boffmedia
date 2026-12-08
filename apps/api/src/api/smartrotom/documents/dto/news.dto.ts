@@ -10,9 +10,15 @@ import {
   MaxLength,
   IsBoolean,
   IsIn,
+  IsISO8601,
   Max,
 } from 'class-validator';
+import { Transform } from 'class-transformer';
 import { NEWS_SECTIONS, NewsSection } from '@/_db/schema/SmartRotomDocuments';
+
+// Trimmed; blank means "no value" so staff clearing the field stores null.
+const blankToNull = ({ value }: { value: unknown }) =>
+  typeof value === 'string' ? value.trim() || null : value;
 
 export class CreateNewsDto extends BaseDto {
   @ApiProperty({
@@ -180,6 +186,44 @@ export class CreateNewsDto extends BaseDto {
   @IsOptional()
   @IsBoolean()
   exclusive?: boolean;
+
+  @ApiProperty({
+    description: '«Furret apunta» aside, max 280 (blank or null clears)',
+    example: 'Entra con tu equipo ya montado.',
+    required: false,
+    nullable: true,
+    type: String,
+  })
+  @Transform(blankToNull)
+  @IsOptional()
+  @IsString()
+  @MaxLength(280)
+  aside?: string | null;
+
+  @ApiProperty({
+    description: 'Event day and hour as an ISO 8601 date (null clears)',
+    example: '2026-12-20T18:00:00.000Z',
+    required: false,
+    nullable: true,
+    type: String,
+  })
+  @Transform(blankToNull)
+  @IsOptional()
+  @IsISO8601({ strict: true })
+  eventAt?: string | null;
+
+  @ApiProperty({
+    description: 'Event facts line, max 120 (blank or null clears)',
+    example: 'Inscripción gratis · 32 plazas',
+    required: false,
+    nullable: true,
+    type: String,
+  })
+  @Transform(blankToNull)
+  @IsOptional()
+  @IsString()
+  @MaxLength(120)
+  eventFacts?: string | null;
 }
 
 export class UpdateNewsDto extends CreateNewsDto {}

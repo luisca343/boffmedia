@@ -75,6 +75,18 @@ export type UpdateNewsDto = {
      * Exclusive article (shown with the exclusive sticker)
      */
     exclusive?: boolean;
+    /**
+     * «Furret apunta» aside, max 280 (blank or null clears)
+     */
+    aside?: string | null;
+    /**
+     * Event day and hour as an ISO 8601 date (null clears)
+     */
+    eventAt?: string | null;
+    /**
+     * Event facts line, max 120 (blank or null clears)
+     */
+    eventFacts?: string | null;
 };
 export namespace UpdateNewsDto {
     /**

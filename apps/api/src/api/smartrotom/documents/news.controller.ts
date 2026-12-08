@@ -251,6 +251,9 @@ export class NewsController {
       coverLabel: createNewsDto.coverLabel,
       bigWords: createNewsDto.bigWords,
       exclusive: createNewsDto.exclusive,
+      aside: createNewsDto.aside,
+      eventAt: createNewsDto.eventAt,
+      eventFacts: createNewsDto.eventFacts,
     };
     return await this.documentsFacadeService.createNews(createNewsRequest);
   }
@@ -293,6 +296,9 @@ export class NewsController {
       coverLabel: updateNewsDto.coverLabel,
       bigWords: updateNewsDto.bigWords,
       exclusive: updateNewsDto.exclusive,
+      aside: updateNewsDto.aside,
+      eventAt: updateNewsDto.eventAt,
+      eventFacts: updateNewsDto.eventFacts,
     };
 
     return await this.documentsFacadeService.updateNews(

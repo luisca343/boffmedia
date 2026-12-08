@@ -92,6 +92,12 @@ export interface FtArticle {
   authorRole: string | null;
   issue: number | null;
   claps: number;
+  /** «Furret apunta»: the editor's aside, shown on the article only when filled. */
+  aside: string | null;
+  /** When the article's event happens; null = no event box. */
+  eventAt: Date | null;
+  /** A short line about the event («Entrada libre · Plaza Brasa»). */
+  eventFacts: string | null;
 }
 
 const MONTHS = [
@@ -206,7 +212,60 @@ export function toArticle(news: News): FtArticle {
     authorRole: news.authorRole?.trim() || null,
     issue: news.issue ?? null,
     claps: news.claps ?? 0,
+    aside: news.aside?.trim() || null,
+    eventAt: eventDateOf(news.eventAt),
+    eventFacts: news.eventFacts?.trim() || null,
   };
+}
+
+/** The stored ISO instant as a Date; null for empty or unparseable values. */
+function eventDateOf(value: string | Date | null | undefined): Date | null {
+  if (!value) return null;
+  const d = value instanceof Date ? value : new Date(value);
+  return Number.isNaN(d.getTime()) ? null : d;
+}
+
+/**
+ * The event countdown. `future` while the event is still ahead (days/hours/minutes
+ * are the whole units remaining, so under a minute reads 0/0/0); `past` once the
+ * moment is reached (exactly now counts as started), with no units to run.
+ */
+export function countdownTo(
+  eventAt: Date | number,
+  now: Date | number,
+):
+  | { state: "future"; days: number; hours: number; minutes: number }
+  | { state: "past"; days: 0; hours: 0; minutes: 0 } {
+  const diff = Number(eventAt) - Number(now);
+  if (!(diff > 0)) return { state: "past", days: 0, hours: 0, minutes: 0 };
+  const totalMinutes = Math.floor(diff / 60_000);
+  return {
+    state: "future",
+    days: Math.floor(totalMinutes / 1440),
+    hours: Math.floor((totalMinutes % 1440) / 60),
+    minutes: totalMinutes % 60,
+  };
+}
+
+const pad2 = (n: number) => String(n).padStart(2, "0");
+
+/**
+ * An ISO instant as the value of a `datetime-local` input: the viewer's LOCAL
+ * wall-clock time, "YYYY-MM-DDTHH:mm" (no zone, which is what the input wants).
+ */
+export function isoToLocalInput(date: Date | null): string {
+  if (!date) return "";
+  return `${date.getFullYear()}-${pad2(date.getMonth() + 1)}-${pad2(date.getDate())}T${pad2(date.getHours())}:${pad2(date.getMinutes())}`;
+}
+
+/**
+ * The reverse: a `datetime-local` value read as LOCAL time and sent as the UTC
+ * ISO instant the API stores. Null for empty or invalid input.
+ */
+export function localInputToIso(value: string): string | null {
+  if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2})?$/.test(value)) return null;
+  const d = new Date(value);
+  return Number.isNaN(d.getTime()) ? null : d.toISOString();
 }
 
 /**

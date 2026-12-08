@@ -135,6 +135,31 @@ export class News {
     description: 'Exclusive article',
   })
   exclusive: boolean;
+
+  @ApiProperty({
+    example: 'Entra con tu equipo ya montado.',
+    description: '«Furret apunta» aside',
+    nullable: true,
+    type: String,
+  })
+  aside: string | null;
+
+  @ApiProperty({
+    example: '2026-12-20T18:00:00.000Z',
+    description: 'Event day and hour (ISO 8601)',
+    nullable: true,
+    type: String,
+    format: 'date-time',
+  })
+  eventAt: Date | null;
+
+  @ApiProperty({
+    example: 'Inscripción gratis · 32 plazas',
+    description: 'Event facts line',
+    nullable: true,
+    type: String,
+  })
+  eventFacts: string | null;
 }
 
 export class NewsComment {

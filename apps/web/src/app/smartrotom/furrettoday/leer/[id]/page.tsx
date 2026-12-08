@@ -9,6 +9,7 @@ import { Button, HeroArt, Meta, Skeleton } from "../../_components/ui";
 import { useArticle, useNewsroom } from "../../_hooks/queries";
 import { folioOf } from "../../_utils/article";
 import { articlesOfIssue, contentsOf, pickLead } from "../../_utils/issue";
+import { ArticleExtras } from "./_components/ArticleExtras";
 import { ArticleBody } from "./_components/ArticleBody";
 import { ArticleFooter } from "./_components/ArticleFooter";
 import { ArticleHeader } from "./_components/ArticleHeader";
@@ -105,6 +106,7 @@ export default function ArticlePage({
       <main className="ft-wrap pb-16 pt-6">
         <div className="grid grid-cols-[minmax(0,1fr)_20rem] gap-x-14 gap-y-10 ftw-1700:grid-cols-[minmax(0,46rem)_20rem] ftw-1700:justify-center ftw-1700:gap-x-20 ftw-2300:grid-cols-[minmax(0,52rem)_24rem] ftw-2300:gap-x-24 ftc-1000:grid-cols-1">
           <article className="col-start-1 min-w-0">
+            <ArticleExtras article={article} />
             <ArticleBody content={article.content} />
           </article>
 

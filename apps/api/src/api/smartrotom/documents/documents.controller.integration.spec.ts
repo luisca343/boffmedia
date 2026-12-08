@@ -461,6 +461,9 @@ describe('DocumentsController — integration (ValidationPipe + GlobalExceptionF
       ['bigWords 21', { bigWords: 21 }],
       ['imageUrl of 256 characters', { imageUrl: 'x'.repeat(256) }],
       ['exclusive not a boolean', { exclusive: 'yes' }],
+      ['aside of 281 characters', { aside: 'x'.repeat(281) }],
+      ['eventFacts of 121 characters', { eventFacts: 'x'.repeat(121) }],
+      ['eventAt not a date', { eventAt: 'next friday' }],
     ])('returns 400 for %s', async (_label, patch) => {
       const res = await request(app.getHttpServer())
         .post('/smartrotom/documents/news')
@@ -494,6 +497,35 @@ describe('DocumentsController — integration (ValidationPipe + GlobalExceptionF
           bigWords: 20,
           exclusive: true,
         }),
+      );
+    });
+
+    it('accepts the aside and event extras, and passes null through', async () => {
+      (mockFacade.createNews! as jest.Mock).mockResolvedValue({ id: 1 } as any);
+
+      const res = await request(app.getHttpServer())
+        .post('/smartrotom/documents/news')
+        .send({
+          title: 'T',
+          content: 'C',
+          aside: 'x'.repeat(280),
+          eventAt: '2026-12-20T18:00:00.000Z',
+          eventFacts: 'x'.repeat(120),
+        });
+      expect(res.status).toBe(201);
+      expect(mockFacade.createNews).toHaveBeenCalledWith(
+        expect.objectContaining({
+          aside: 'x'.repeat(280),
+          eventAt: '2026-12-20T18:00:00.000Z',
+          eventFacts: 'x'.repeat(120),
+        }),
+      );
+
+      await request(app.getHttpServer())
+        .post('/smartrotom/documents/news')
+        .send({ title: 'T', content: 'C', aside: null, eventAt: null });
+      expect(mockFacade.createNews).toHaveBeenLastCalledWith(
+        expect.objectContaining({ aside: null, eventAt: null }),
       );
     });
 

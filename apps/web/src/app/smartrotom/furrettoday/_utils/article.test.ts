@@ -1,7 +1,10 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  countdownTo,
   folioOf,
+  isoToLocalInput,
+  localInputToIso,
   matchesQuery,
   quoteAndInterOf,
   sectionOf,
@@ -149,5 +152,75 @@ describe("matchesQuery (SC-27)", () => {
   it("rejects non-matches and accepts the empty query", () => {
     expect(matchesQuery(a, "zzz")).toBe(false);
     expect(matchesQuery(a, "  ")).toBe(true);
+  });
+});
+
+describe("countdownTo (SC-93, SC-94)", () => {
+  const now = new Date(2026, 11, 8, 12, 0, 0);
+
+  it("counts days, hours and minutes to a future event", () => {
+    const at = new Date(2026, 11, 10, 15, 30, 0);
+    expect(countdownTo(at, now)).toEqual({ state: "future", days: 2, hours: 3, minutes: 30 });
+  });
+
+  it("is past once the event has gone, with nothing left to count", () => {
+    const at = new Date(2026, 11, 8, 11, 59, 0);
+    expect(countdownTo(at, now)).toEqual({ state: "past", days: 0, hours: 0, minutes: 0 });
+  });
+
+  it("treats exactly now as started", () => {
+    expect(countdownTo(now, now).state).toBe("past");
+  });
+
+  it("stays future at 0/0/0 under a minute", () => {
+    const at = new Date(now.getTime() + 30_000);
+    expect(countdownTo(at, now)).toEqual({ state: "future", days: 0, hours: 0, minutes: 0 });
+  });
+
+  it("does not cap days at 99", () => {
+    const at = new Date(2027, 5, 8, 12, 0, 0);
+    const c = countdownTo(at, now);
+    expect(c.state).toBe("future");
+    expect(c.days).toBeGreaterThan(99);
+  });
+
+  it("accepts epoch milliseconds", () => {
+    expect(countdownTo(now.getTime() + 61 * 60_000, now.getTime())).toEqual({
+      state: "future",
+      days: 0,
+      hours: 1,
+      minutes: 1,
+    });
+  });
+});
+
+describe("event date <-> datetime-local", () => {
+  it("round-trips local wall-clock time through the ISO instant", () => {
+    const iso = localInputToIso("2026-12-12T21:30");
+    expect(iso).toBe(new Date(2026, 11, 12, 21, 30).toISOString());
+    expect(isoToLocalInput(new Date(iso as string))).toBe("2026-12-12T21:30");
+  });
+
+  it("returns null/empty for blank or invalid input", () => {
+    expect(localInputToIso("")).toBeNull();
+    expect(localInputToIso("mañana")).toBeNull();
+    expect(isoToLocalInput(null)).toBe("");
+  });
+
+  it("toArticle reads the three extras and nulls the blanks", () => {
+    const withExtras = toArticle({
+      ...base,
+      aside: " Ojo a esto ",
+      eventAt: "2026-12-12T20:30:00.000Z",
+      eventFacts: " Entrada libre ",
+    } as never);
+    expect(withExtras.aside).toBe("Ojo a esto");
+    expect(withExtras.eventFacts).toBe("Entrada libre");
+    expect(withExtras.eventAt?.toISOString()).toBe("2026-12-12T20:30:00.000Z");
+
+    const without = toArticle({ ...base, aside: "  ", eventAt: null, eventFacts: null } as never);
+    expect(without.aside).toBeNull();
+    expect(without.eventAt).toBeNull();
+    expect(without.eventFacts).toBeNull();
   });
 });

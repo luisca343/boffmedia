@@ -116,7 +116,13 @@
       "backCover": "← Portada",
       "illustration": "Ilustración · Estudio POP de Furret Today",
       "figure": "Fig. 01",
-      "folio": "Nº {issue} · pág. {page}"
+      "folio": "Nº {issue} · pág. {page}",
+      "asideLabel": "Furret apunta",
+      "eventLabel": "Evento",
+      "eventCountdownLabel": "Faltan",
+      "eventCountdown": "{days, plural, =0 {} one {# día, } other {# días, }}{hours} h {minutes} min",
+      "eventSoon": "Menos de un minuto",
+      "eventPast": "Ya pasó"
     },
     "articleFooter": {
       "title": "¿Te gustó el reportaje?",
@@ -264,6 +270,17 @@
       "failedPrefix": "No se ha podido completar:",
       "retry": "Reintentar",
       "moreFields": "Más campos",
+      "asideField": "Furret apunta",
+      "asidePh": "Una nota corta de Furret sobre el artículo",
+      "asideTooLong": "Máximo {max} caracteres.",
+      "eventAtField": "Fecha y hora del evento",
+      "eventAtClear": "Quitar fecha",
+      "eventAtInvalid": "Esa fecha no es válida.",
+      "eventAtHint": "Hora local de tu navegador.",
+      "eventFactsField": "Datos del evento",
+      "eventFactsPh": "Entrada libre · Plaza Brasa",
+      "eventFactsTooLong": "Máximo {max} caracteres.",
+      "fixFields": "Corrige los campos marcados para guardar.",
       "rolePlaceholder": "Editor/a",
       "unpublish": "Volver a borrador",
       "viewLive": "Ver en la web",
@@ -350,6 +367,7 @@
     },
     "preview": {
       "note": "Así se verá con los valores actuales, aunque todavía no los hayas guardado.",
+      "extras": "Así se lee en el artículo",
       "asSideLine": "Como línea lateral",
       "asContents": "En «En este número»"
     },

@@ -52,6 +52,9 @@ const NEWS_COLUMNS = {
   coverLabel: rotomNews.coverLabel,
   bigWords: rotomNews.bigWords,
   exclusive: rotomNews.exclusive,
+  aside: rotomNews.aside,
+  eventAt: rotomNews.eventAt,
+  eventFacts: rotomNews.eventFacts,
 };
 
 const NEWS_COMMENT_COLUMNS = {

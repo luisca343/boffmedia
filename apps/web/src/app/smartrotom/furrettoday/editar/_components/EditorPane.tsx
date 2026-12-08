@@ -12,7 +12,14 @@ import { useBoffSession } from "@/services/useBoffSession";
 
 import { useSaveArticle } from "../../_hooks/queries";
 import { accentFor } from "../../_utils/accents";
-import { SECTIONS, sectionToDto, type FtArticle, type FtSection } from "../../_utils/article";
+import {
+  SECTIONS,
+  isoToLocalInput,
+  localInputToIso,
+  sectionToDto,
+  type FtArticle,
+  type FtSection,
+} from "../../_utils/article";
 import {
   Button,
   CardFlat,
@@ -36,6 +43,9 @@ const CustomEditor = dynamic(() => import("@/components/shared/ckeditor/TestEdit
 
 // Caps mirror the API's DTO limits, so the client never sends what it refuses.
 const MAX = { title: 255, subtitle: 255, imageUrl: 255, coverFigure: 8, coverLabel: 40 } as const;
+// The three SL7 fields carry no `maxLength`: typing past the cap shows the counter and an
+// inline error rather than silently dropping characters.
+const EXTRA_MAX = { aside: 280, eventFacts: 120 } as const;
 const BIG_WORDS = { min: 1, max: 20 } as const;
 
 interface MetaForm {
@@ -53,6 +63,10 @@ interface MetaForm {
   /** null = automatic split. */
   bigWords: number | null;
   exclusive: boolean;
+  aside: string;
+  /** A `datetime-local` value (viewer-local wall clock), "" = no event. */
+  eventAt: string;
+  eventFacts: string;
 }
 
 function formFrom(article: FtArticle): MetaForm {
@@ -73,6 +87,9 @@ function formFrom(article: FtArticle): MetaForm {
     coverLabel: article.coverLabel ?? "",
     bigWords: article.bigWords,
     exclusive: article.exclusive,
+    aside: article.aside ?? "",
+    eventAt: isoToLocalInput(article.eventAt),
+    eventFacts: article.eventFacts ?? "",
   };
 }
 
@@ -133,6 +150,17 @@ function EditorPaneContent({
   const dirty = JSON.stringify(form) !== JSON.stringify(baseline.form) || body !== baseline.body;
   const leads = article.featured && article.published;
 
+  const eventIso = form.eventAt ? localInputToIso(form.eventAt) : null;
+  const errors = {
+    aside: form.aside.length > EXTRA_MAX.aside ? t("editor.asideTooLong", { max: EXTRA_MAX.aside }) : null,
+    eventAt: form.eventAt && !eventIso ? t("editor.eventAtInvalid") : null,
+    eventFacts:
+      form.eventFacts.length > EXTRA_MAX.eventFacts
+        ? t("editor.eventFactsTooLong", { max: EXTRA_MAX.eventFacts })
+        : null,
+  };
+  const invalid = Boolean(errors.aside || errors.eventAt || errors.eventFacts);
+
   function set<K extends keyof MetaForm>(key: K, value: MetaForm[K]) {
     setSaved(false);
     setForm((f) => ({ ...f, [key]: value }));
@@ -156,8 +184,11 @@ function EditorPaneContent({
       coverLabel: form.coverLabel.trim() || null,
       bigWords: form.bigWords,
       exclusive: form.exclusive,
+      aside: form.aside.trim() || null,
+      eventAt: eventIso ? new Date(eventIso) : null,
+      eventFacts: form.eventFacts.trim() || null,
     };
-  }, [article, form, t]);
+  }, [article, form, t, eventIso]);
 
   /**
    * One request carries the body AND the metadata (and, for Publicar / Volver a
@@ -165,6 +196,7 @@ function EditorPaneContent({
    * an inline row with the reason and «Reintentar»; the edits stay in the form.
    */
   function send(published?: boolean) {
+    if (invalid) return;
     const issue = Number.parseInt(form.issue, 10);
     const data: UpdateNewsDto = {
       title: form.title.trim() || t("editor.untitled"),
@@ -181,6 +213,9 @@ function EditorPaneContent({
       coverLabel: form.coverLabel.trim() || null,
       bigWords: form.bigWords,
       exclusive: form.exclusive,
+      aside: form.aside.trim() || null,
+      eventAt: eventIso,
+      eventFacts: form.eventFacts.trim() || null,
       ...(published === undefined ? {} : { published }),
     };
     const sent = { form, body };
@@ -317,6 +352,51 @@ function EditorPaneContent({
               />
             </Field>
           </div>
+          <div className="mt-3 grid grid-cols-2 gap-3 ftc-600:grid-cols-1">
+            <Field
+              label={t("editor.asideField")}
+              full
+              counter={{ n: form.aside.length, max: EXTRA_MAX.aside }}
+              error={errors.aside}
+            >
+              <Textarea
+                rows={3}
+                value={form.aside}
+                onChange={(e) => set("aside", e.target.value)}
+                placeholder={t("editor.asidePh")}
+              />
+            </Field>
+            <div>
+              <Field label={t("editor.eventAtField")} error={errors.eventAt}>
+                <Input
+                  type="datetime-local"
+                  value={form.eventAt}
+                  onChange={(e) => set("eventAt", e.target.value)}
+                />
+              </Field>
+              <div className="mt-1.5 flex flex-wrap items-center gap-x-3">
+                <span className="font-ft-ui text-sm font-semibold text-ft-deck">
+                  {t("editor.eventAtHint")}
+                </span>
+                {form.eventAt ? (
+                  <Button variant="ghost" size="sm" onClick={() => set("eventAt", "")}>
+                    {t("editor.eventAtClear")}
+                  </Button>
+                ) : null}
+              </div>
+            </div>
+            <Field
+              label={t("editor.eventFactsField")}
+              counter={{ n: form.eventFacts.length, max: EXTRA_MAX.eventFacts }}
+              error={errors.eventFacts}
+            >
+              <Input
+                value={form.eventFacts}
+                onChange={(e) => set("eventFacts", e.target.value)}
+                placeholder={t("editor.eventFactsPh")}
+              />
+            </Field>
+          </div>
         </details>
 
         <div className="mt-3 grid grid-cols-2 gap-3 ftc-600:grid-cols-1">
@@ -414,6 +494,12 @@ function EditorPaneContent({
         />
       </div>
 
+      {invalid ? (
+        <p role="alert" className="font-ft-ui mx-4 mb-3 text-sm font-bold text-ft-bad">
+          {t("editor.fixFields")}
+        </p>
+      ) : null}
+
       {failure ? (
         <SaveFailureRow
           className="mx-4 mb-3"
@@ -444,15 +530,15 @@ function EditorPaneContent({
         ) : null}
         <div className="ml-auto flex flex-wrap items-center gap-2">
           <LeadControl article={article} articles={articles} onFailure={setFailure} />
-          <Button variant={dirty ? "accent" : "ghost"} size="sm" onClick={() => send()} disabled={busy || !dirty}>
+          <Button variant={dirty ? "accent" : "ghost"} size="sm" onClick={() => send()} disabled={busy || !dirty || invalid}>
             {busy ? t("editor.saving") : t("editor.save")}
           </Button>
           {article.published ? (
-            <Button variant="soft" size="sm" onClick={() => send(false)} disabled={busy}>
+            <Button variant="soft" size="sm" onClick={() => send(false)} disabled={busy || invalid}>
               {t("editor.unpublish")}
             </Button>
           ) : (
-            <Button variant="accent" size="sm" onClick={() => send(true)} disabled={busy}>
+            <Button variant="accent" size="sm" onClick={() => send(true)} disabled={busy || invalid}>
               {t("editor.publish")}
             </Button>
           )}

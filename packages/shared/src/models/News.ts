@@ -83,6 +83,18 @@ export type News = {
      * Exclusive article
      */
     exclusive: boolean;
+    /**
+     * «Furret apunta» aside
+     */
+    aside: string | null;
+    /**
+     * Event day and hour (ISO 8601)
+     */
+    eventAt: string | null;
+    /**
+     * Event facts line
+     */
+    eventFacts: string | null;
 };
 export namespace News {
     /**

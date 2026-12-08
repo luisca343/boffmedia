@@ -44,6 +44,9 @@ export interface NewsWriteFields {
   coverLabel?: string | null;
   bigWords?: number | null;
   exclusive?: boolean;
+  aside?: string | null;
+  eventAt?: Date | null;
+  eventFacts?: string | null;
 }
 
 // When present, the write also clears `featured` on every other article of the

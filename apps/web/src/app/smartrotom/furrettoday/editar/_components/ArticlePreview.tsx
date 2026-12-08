@@ -4,6 +4,7 @@ import { useTranslations } from "next-intl";
 
 import { Cover, ContentsRow, SideLine } from "../../_components/cover/Cover";
 import type { FtArticle } from "../../_utils/article";
+import { ArticleExtras } from "../../leer/[id]/_components/ArticleExtras";
 
 /**
  * «Vista previa»: how the UNSAVED form values will look on the cover, as the
@@ -27,6 +28,13 @@ export function ArticlePreview({ article }: { article: FtArticle }) {
           interactive={false}
         />
       </div>
+
+      {article.aside || article.eventAt ? (
+        <div>
+          <p className="mi mb-2 text-ft-pink-ink">{t("extras")}</p>
+          <ArticleExtras article={article} />
+        </div>
+      ) : null}
 
       <div className="grid grid-cols-2 gap-5 ftc-640:grid-cols-1">
         <div>

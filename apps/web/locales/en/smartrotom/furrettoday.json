@@ -116,7 +116,13 @@
       "backCover": "← Cover",
       "illustration": "Illustration · Furret Today POP Studio",
       "figure": "Fig. 01",
-      "folio": "No. {issue} · p. {page}"
+      "folio": "No. {issue} · p. {page}",
+      "asideLabel": "Furret notes",
+      "eventLabel": "Event",
+      "eventCountdownLabel": "In",
+      "eventCountdown": "{days, plural, =0 {} one {# day, } other {# days, }}{hours} h {minutes} min",
+      "eventSoon": "Less than a minute",
+      "eventPast": "Already happened"
     },
     "articleFooter": {
       "title": "Did you like the feature?",
@@ -264,6 +270,17 @@
       "failedPrefix": "Couldn't finish:",
       "retry": "Retry",
       "moreFields": "More fields",
+      "asideField": "Furret notes",
+      "asidePh": "A short note from Furret about the article",
+      "asideTooLong": "{max} characters at most.",
+      "eventAtField": "Event date and time",
+      "eventAtClear": "Clear date",
+      "eventAtInvalid": "That date is not valid.",
+      "eventAtHint": "Your browser's local time.",
+      "eventFactsField": "Event details",
+      "eventFactsPh": "Free entry · Brasa Square",
+      "eventFactsTooLong": "{max} characters at most.",
+      "fixFields": "Fix the marked fields to save.",
       "rolePlaceholder": "Editor",
       "unpublish": "Back to draft",
       "viewLive": "View on the site",
@@ -350,6 +367,7 @@
     },
     "preview": {
       "note": "This is how it will look with the current values, even if you haven't saved them yet.",
+      "extras": "How it reads on the article",
       "asSideLine": "As a side line",
       "asContents": "In \"In this issue\""
     },

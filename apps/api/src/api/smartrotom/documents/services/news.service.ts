@@ -38,6 +38,10 @@ export interface CreateNewsRequest {
   coverLabel?: string | null;
   bigWords?: number | null;
   exclusive?: boolean;
+  aside?: string | null;
+  // ISO 8601 string from the DTO; the service turns it into a Date.
+  eventAt?: string | null;
+  eventFacts?: string | null;
 }
 
 export interface UpdateNewsRequest {
@@ -57,6 +61,46 @@ export interface UpdateNewsRequest {
   coverLabel?: string | null;
   bigWords?: number | null;
   exclusive?: boolean;
+  aside?: string | null;
+  // ISO 8601 string from the DTO; the service turns it into a Date.
+  eventAt?: string | null;
+  eventFacts?: string | null;
+}
+
+// aside / eventAt / eventFacts: undefined keeps, null or blank clears, anything
+// else is trimmed (eventAt becomes a Date). The DTO already validates; this keeps
+// the service honest for callers that skip the pipe.
+function normalizeExtras(
+  req: Pick<CreateNewsRequest, 'aside' | 'eventAt' | 'eventFacts'>,
+): {
+  aside?: string | null;
+  eventAt?: Date | null;
+  eventFacts?: string | null;
+} {
+  const out: {
+    aside?: string | null;
+    eventAt?: Date | null;
+    eventFacts?: string | null;
+  } = {};
+  const text = (v: string | null | undefined) =>
+    v === undefined ? undefined : v?.trim() || null;
+  const aside = text(req.aside);
+  if (aside !== undefined) out.aside = aside;
+  const facts = text(req.eventFacts);
+  if (facts !== undefined) out.eventFacts = facts;
+  const at = text(req.eventAt);
+  if (at !== undefined) {
+    if (at === null) {
+      out.eventAt = null;
+    } else {
+      const date = new Date(at);
+      if (Number.isNaN(date.getTime())) {
+        throw new NewsRuleError('Invalid event date');
+      }
+      out.eventAt = date;
+    }
+  }
+  return out;
 }
 
 export interface NewsResponse {
@@ -103,7 +147,7 @@ export class NewsService {
   }
 
   async createNews(createNewsRequest: CreateNewsRequest): Promise<NewsDetails> {
-    const { title, content } = createNewsRequest;
+    const { title, content, eventAt: _eventAt, ...rest } = createNewsRequest;
 
     if (!title) {
       throw new Error('Title is required');
@@ -130,7 +174,8 @@ export class NewsService {
 
     const result = await this.newsRepository.createNews(
       {
-        ...createNewsRequest,
+        ...rest,
+        ...normalizeExtras(createNewsRequest),
         title: title.trim(),
         // CKEditor ships SourceEditing and HtmlEmbed to the newsroom, so `content`
         // is attacker-controlled markup, not just formatted text. Sanitized here
@@ -182,6 +227,12 @@ export class NewsService {
         }
       }
     });
+
+    // The three extras are not plain strings: blank clears, eventAt is a Date.
+    for (const key of ['aside', 'eventAt', 'eventFacts'] as const) {
+      delete updateData[key];
+    }
+    Object.assign(updateData, normalizeExtras(updateNewsRequest));
 
     // One lead per issue, from the effective row (request value, else stored).
     const effectivePublished =

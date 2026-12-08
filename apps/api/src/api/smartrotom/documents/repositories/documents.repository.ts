@@ -45,6 +45,9 @@ export interface NewsDetails {
   coverLabel: string | null;
   bigWords: number | null;
   exclusive: boolean;
+  aside: string | null;
+  eventAt: Date | null;
+  eventFacts: string | null;
 }
 
 export interface NotePreview {

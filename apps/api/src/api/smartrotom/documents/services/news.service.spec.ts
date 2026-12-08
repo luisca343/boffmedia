@@ -176,6 +176,70 @@ describe('NewsService', () => {
     });
   });
 
+  // ─── article extras (RF-46) ───────────────────────────────────────────────────
+
+  describe('aside / event extras', () => {
+    beforeEach(() => {
+      mockRepo.updateNews.mockResolvedValue(undefined);
+      mockRepo.createNews.mockResolvedValue({ insertId: 1 });
+      mockRepo.findNewsById.mockResolvedValue({
+        ...makeNews(1),
+        issue: 1,
+        published: true,
+      });
+    });
+
+    it('stores a trimmed aside, a Date for eventAt and trimmed facts', async () => {
+      await service.updateNews(1, {
+        aside: '  Ojo  ',
+        eventAt: '2026-12-20T18:00:00.000Z',
+        eventFacts: ' Gratis ',
+      });
+      const data = mockRepo.updateNews.mock.calls[0][1];
+      expect(data.aside).toBe('Ojo');
+      expect(data.eventFacts).toBe('Gratis');
+      expect(data.eventAt).toEqual(new Date('2026-12-20T18:00:00.000Z'));
+    });
+
+    it('null or blank clears all three on update', async () => {
+      await service.updateNews(1, {
+        aside: null,
+        eventAt: null,
+        eventFacts: '  ',
+      });
+      expect(mockRepo.updateNews.mock.calls[0][1]).toMatchObject({
+        aside: null,
+        eventAt: null,
+        eventFacts: null,
+      });
+    });
+
+    it('leaves them out of the write when not sent', async () => {
+      await service.updateNews(1, { title: 'T' });
+      const data = mockRepo.updateNews.mock.calls[0][1];
+      expect(data).not.toHaveProperty('aside');
+      expect(data).not.toHaveProperty('eventAt');
+      expect(data).not.toHaveProperty('eventFacts');
+    });
+
+    it('converts eventAt to a Date on create too', async () => {
+      await service.createNews({
+        title: 'T',
+        content: 'C',
+        eventAt: '2026-12-20T18:00:00.000Z',
+      });
+      expect(mockRepo.createNews.mock.calls[0][0].eventAt).toEqual(
+        new Date('2026-12-20T18:00:00.000Z'),
+      );
+    });
+
+    it('refuses an unparseable date when the pipe was skipped', async () => {
+      await expect(
+        service.updateNews(1, { eventAt: 'nope' }),
+      ).rejects.toBeInstanceOf(NewsRuleError);
+    });
+  });
+
   // ─── one lead per issue (SC-46, SC-48) ────────────────────────────────────────
 
   describe('lead rules', () => {
