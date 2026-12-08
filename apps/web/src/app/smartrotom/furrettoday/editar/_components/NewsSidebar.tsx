@@ -15,7 +15,10 @@ const FILTERS: { id: StatusFilter; labelKey: string }[] = [
   { id: "draft", labelKey: "filterDraft" },
 ];
 
-/** The sticky list rail. `articles` is already filtered/sorted by the caller. */
+/**
+ * The list rail. It scrolls on its own so the editor beside it keeps its place,
+ * also at 854x432. `articles` is already filtered/sorted by the caller.
+ */
 export function NewsSidebar({
   total,
   articles,
@@ -26,10 +29,7 @@ export function NewsSidebar({
   selectedId,
   onSelect,
   onNew,
-  onTogglePublished,
-  onToggleFeatured,
   onRequestDelete,
-  statusPending = false,
 }: {
   total: number;
   articles: FtArticle[];
@@ -40,29 +40,24 @@ export function NewsSidebar({
   selectedId: number | null;
   onSelect: (id: number) => void;
   onNew: () => void;
-  onTogglePublished: (article: FtArticle) => void;
-  onToggleFeatured: (article: FtArticle) => void;
   onRequestDelete: (id: number) => void;
-  statusPending?: boolean;
 }) {
   const t = useTranslations("furrettoday.newsSidebar");
   return (
-    <CardFlat className="sticky top-[6.875rem] flex max-h-[calc(100vh-8.75rem)] flex-col overflow-hidden">
-      <div className="border-ft border-x-0 border-t-0 border-b-ft-ink bg-ft-pink p-4 text-ft-ink">
-        <div className="mb-3 flex items-center justify-between">
-          <span className="font-ft-ui text-[0.6875rem] font-extrabold uppercase tracking-[0.18em] text-ft-ink">
-            {t("title")}
-          </span>
+    <CardFlat className="sticky top-2 flex max-h-[calc(100vh-1rem)] flex-col overflow-hidden ftc-600:static ftc-600:max-h-none">
+      <div className="border-ft border-x-0 border-t-0 border-b-ft-ink bg-ft-pink p-3 text-ft-ink">
+        <div className="mb-2 flex items-center justify-between">
+          <span className="mi text-ft-ink">{t("title")}</span>
           <Meta className="text-ft-ink">
             {articles.length}/{total}
           </Meta>
         </div>
-        <Button variant="ink" size="lg" className="w-full justify-center" onClick={onNew}>
+        <Button variant="ink" size="md" className="w-full justify-center" onClick={onNew}>
           {t("new")}
         </Button>
       </div>
 
-      <div className="border-t-ft-hair border-dashed border-ft-ink p-3.5">
+      <div className="border-t-ft-hair border-dashed border-ft-ink p-3">
         <Input
           value={search}
           onChange={(e) => onSearchChange(e.target.value)}
@@ -70,7 +65,7 @@ export function NewsSidebar({
           aria-label={t("searchAria")}
           className="w-full"
         />
-        <div className="mt-2.5 flex flex-wrap gap-1.5">
+        <div className="mt-2 flex flex-wrap gap-1.5">
           {FILTERS.map((f) => (
             <Chip
               key={f.id}
@@ -83,7 +78,7 @@ export function NewsSidebar({
         </div>
       </div>
 
-      <div className="ft-scroll flex-grow overflow-y-auto">
+      <div className="ft-scroll min-h-0 flex-grow overflow-y-auto">
         {articles.length === 0 ? (
           <div className="p-6 text-center">
             <FurretMascot size={80} className="mx-auto" />
@@ -98,10 +93,7 @@ export function NewsSidebar({
                 article={a}
                 active={a.id === selectedId}
                 onSelect={() => onSelect(a.id)}
-                onTogglePublished={() => onTogglePublished(a)}
-                onToggleFeatured={() => onToggleFeatured(a)}
                 onRequestDelete={() => onRequestDelete(a.id)}
-                busy={statusPending}
               />
             ))}
           </ul>

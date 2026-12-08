@@ -26,17 +26,17 @@ export function Toggle({
       className={[
         "font-ft-ui inline-flex items-center gap-1.5",
         disabled ? "cursor-not-allowed opacity-50" : "cursor-pointer",
-        "rounded-ft-pill border-ft-hair border-ft-ink px-2.5 py-1",
+        "min-h-11 rounded-ft-pill border-ft-hair border-ft-ink px-3 py-1",
         // The input is sr-only, so the scope rule cannot reach it: ring the whole control.
         "has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-ft-ink",
-        "text-[0.6875rem] font-bold uppercase tracking-[0.05em]",
+        "text-xs font-bold uppercase tracking-[0.05em]",
         checked ? ON[variant] : "bg-white text-ft-ink",
       ].join(" ")}
     >
       <span
         className={[
-          "inline-flex h-3 w-3 items-center justify-center rounded-[4px]",
-          "border-ft-hair border-ft-ink text-[0.625rem] font-black leading-none",
+          "inline-flex h-4 w-4 items-center justify-center rounded-[4px]",
+          "border-ft-hair border-ft-ink text-xs font-black leading-none",
           checked ? "bg-ft-ink text-ft-yellow" : "bg-transparent text-transparent",
         ].join(" ")}
         aria-hidden="true"

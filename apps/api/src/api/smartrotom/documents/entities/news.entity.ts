@@ -1,4 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger';
+import { NEWS_SECTIONS, NewsSection } from '@/_db/schema/SmartRotomDocuments';
 
 export class News {
   @ApiProperty({
@@ -20,10 +21,11 @@ export class News {
   subtitle: string;
 
   @ApiProperty({
-    example: 'Updates',
-    description: 'News category',
+    example: 'servidor',
+    description: 'News section',
+    enum: NEWS_SECTIONS,
   })
-  category: string;
+  category: NewsSection;
 
   @ApiProperty({
     example: 'Game Features',
@@ -102,6 +104,37 @@ export class News {
     description: 'Number of claps (reader appreciation) received',
   })
   claps: number;
+
+  @ApiProperty({
+    example: '42',
+    description: 'Big figure printed on the cover art',
+    nullable: true,
+    type: String,
+  })
+  coverFigure: string | null;
+
+  @ApiProperty({
+    example: 'jugadores',
+    description: 'What the cover figure counts',
+    nullable: true,
+    type: String,
+  })
+  coverLabel: string | null;
+
+  @ApiProperty({
+    example: 3,
+    description:
+      'Words of the title given the big treatment (null = automatic)',
+    nullable: true,
+    type: Number,
+  })
+  bigWords: number | null;
+
+  @ApiProperty({
+    example: false,
+    description: 'Exclusive article',
+  })
+  exclusive: boolean;
 }
 
 export class NewsComment {

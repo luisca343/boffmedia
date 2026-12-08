@@ -1,4 +1,9 @@
-import { NotFoundException, HttpException, Injectable } from '@nestjs/common';
+import {
+  BadRequestException,
+  NotFoundException,
+  HttpException,
+  Injectable,
+} from '@nestjs/common';
 import {
   DocumentService,
   CreateDocumentRequest,
@@ -15,6 +20,7 @@ import {
   CreateNewsRequest,
   UpdateNewsRequest,
   NewsResponse,
+  NewsRuleError,
 } from './services/news.service';
 import {
   NewsCommentRow,
@@ -585,6 +591,9 @@ export class DocumentsFacadeService {
       return await this.newsService.createNews(createNewsRequest);
     } catch (error: any) {
       this.logger.error('Error creating news:', error);
+      if (error instanceof NewsRuleError) {
+        throw new BadRequestException(error.message);
+      }
       // A typed HTTP error (404/403/409…) has to reach the client as itself;
       // wrapping it in a bare Error turned all of them into 500s.
       if (error instanceof HttpException) throw error;
@@ -600,6 +609,9 @@ export class DocumentsFacadeService {
       return await this.newsService.updateNews(newsId, updateNewsRequest);
     } catch (error: any) {
       this.logger.error(`Error updating news ${newsId}:`, error);
+      if (error instanceof NewsRuleError) {
+        throw new BadRequestException(error.message);
+      }
       // A typed HTTP error (404/403/409…) has to reach the client as itself;
       // wrapping it in a bare Error turned all of them into 500s.
       if (error instanceof HttpException) throw error;

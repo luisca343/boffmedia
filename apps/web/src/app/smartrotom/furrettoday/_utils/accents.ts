@@ -116,14 +116,32 @@ export const ACCENT_ART: Record<
   lime: { bg: "#b3e63b", wash: FT_INK, dot: FT_INK },
 };
 
+/** The spot colour of each of the five fixed sections. */
+const SECTION_ACCENT: Record<string, FtAccent> = {
+  servidor: "pink",
+  torneos: "cyan",
+  comunidad: "yellow",
+  guias: "lime",
+  opinion: "purple",
+};
+
 /**
- * Stable accent for a category. The same category must always print in the
+ * Accent of a section slug. Anything that is not one of the five (legacy free
+ * text from an old mock) falls back to a stable hash so it still gets a colour.
+ */
+export function accentFor(seed: string | null | undefined): FtAccent {
+  const key = (seed ?? "").trim().toLowerCase();
+  if (SECTION_ACCENT[key]) return SECTION_ACCENT[key];
+  return hashedAccent(key);
+}
+
+/**
+ * Stable accent for free text. The same category must always print in the
  * same colour across the whole issue, so this hashes rather than cycling by
  * index — an article's colour must not change when a new one is published
  * above it.
  */
-export function accentFor(seed: string | null | undefined): FtAccent {
-  const key = (seed ?? "").trim().toLowerCase();
+function hashedAccent(key: string): FtAccent {
   if (!key) return "pink";
   let hash = 0;
   for (let i = 0; i < key.length; i++) {

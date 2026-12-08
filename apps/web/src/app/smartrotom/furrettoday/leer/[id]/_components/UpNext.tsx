@@ -1,8 +1,8 @@
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 
-import { articleHref } from "../../../_components/ArticleCard";
-import { Card, Eyebrow, HeroArt, Meta, Pill } from "../../../_components/ui";
+import { articleHref, SectionChip } from "../../../_components/ArticleCard";
+import { Card, Eyebrow, HeroArt, Meta } from "../../../_components/ui";
 import { relatedTo, type FtArticle } from "../../../_utils/article";
 
 /**
@@ -32,7 +32,7 @@ export function UpNext({
 
   return (
     <section className="ft-cover-ink py-14">
-      <div className="mx-auto max-w-[87.5rem] px-6">
+      <div className="ft-wrap">
         <div className="mb-6 flex items-end justify-between gap-4 border-b-2 border-dashed border-white/30 pb-3">
           <div>
             <Eyebrow className="text-ft-yellow">{t("eyebrow")}</Eyebrow>
@@ -42,10 +42,10 @@ export function UpNext({
           </div>
         </div>
 
-        <div className="grid gap-5 md:grid-cols-3">
+        <div className="grid grid-cols-3 gap-5 ftc-1000:grid-cols-1">
           {picks.map((a) => (
-            <Link key={a.id} href={articleHref(a.id)} className="block">
-              <Card lift className="h-full overflow-hidden text-ft-ink">
+            <Link key={a.id} href={articleHref(a.id)} className="ft-lift block min-h-11">
+              <Card className="h-full overflow-hidden text-ft-ink">
                 <div className="border-ft relative h-40 border-x-0 border-t-0 border-b-ft-ink">
                   <HeroArt
                     accent={a.accent}
@@ -54,9 +54,7 @@ export function UpNext({
                     mascot={false}
                     className="h-full w-full"
                   />
-                  <Pill variant={a.accent} className="absolute left-2.5 top-2.5">
-                    {a.eyebrow}
-                  </Pill>
+                  <SectionChip article={a} className="absolute left-2.5 top-2.5" />
                 </div>
                 <div className="p-5">
                   <h3 className="font-ft-display text-2xl leading-none">

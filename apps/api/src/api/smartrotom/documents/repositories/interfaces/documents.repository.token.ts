@@ -3,3 +3,4 @@ export const NEWS_REPOSITORY_TOKEN = Symbol('INewsRepository');
 export const NOTE_ORGANIZATION_REPOSITORY_TOKEN = Symbol(
   'INoteOrganizationRepository',
 );
+export const FURRET_REPOSITORY_TOKEN = Symbol('IFurretRepository');

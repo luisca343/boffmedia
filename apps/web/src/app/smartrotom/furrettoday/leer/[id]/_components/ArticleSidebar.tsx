@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 
 import { useBoffSession } from "@/services/useBoffSession";
@@ -13,6 +13,7 @@ import {
   Button,
   CardFlat,
   Eyebrow,
+  Field,
   Meta,
   Textarea,
 } from "../../../_components/ui";
@@ -56,6 +57,8 @@ function ReadingProgress() {
   );
 }
 
+const COMMENT_MAX = 500;
+
 function SidebarShare({ onShare }: { onShare: () => void }) {
   const t = useTranslations("furrettoday");
   return (
@@ -76,6 +79,7 @@ function SidebarRelated({
   articles: FtArticle[];
 }) {
   const t = useTranslations("furrettoday");
+  const ts = useTranslations("furrettoday.sectionNames");
   const items = relatedTo(article, articles, 3);
   if (items.length === 0) return null;
 
@@ -87,7 +91,7 @@ function SidebarRelated({
           <Link
             key={a.id}
             href={articleHref(a.id)}
-            className="grid grid-cols-[2.5rem_1fr] items-center gap-2.5 rounded-ft-md p-1.5 hover:bg-ft-ink/5"
+            className="grid min-h-11 grid-cols-[2.5rem_1fr] items-center gap-2.5 rounded-ft-md p-1.5 hover:bg-ft-ink/5"
           >
             <span
               className="ft-stamp shrink-0"
@@ -100,7 +104,7 @@ function SidebarRelated({
               <div className="font-ft-display text-base leading-tight">
                 {a.title}
               </div>
-              <Meta className="mt-0.5 block">{a.eyebrow}</Meta>
+              <Meta className="mt-0.5 block">{ts(a.section)}</Meta>
             </div>
           </Link>
         ))}
@@ -122,14 +126,28 @@ function SidebarComments({ newsId }: { newsId: number }) {
   const del = useDeleteComment(newsId);
   const { isRotomAdmin } = useBoffSession();
   const [body, setBody] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const areaRef = useRef<HTMLTextAreaElement>(null);
   const canDelete = isRotomAdmin();
   const list = comments ?? [];
 
   function submit(e: React.FormEvent) {
     e.preventDefault();
     const value = body.trim();
-    if (!value) return;
-    post.mutate(value, { onSuccess: () => setBody("") });
+    if (!value) {
+      // Nothing is sent: say why under the field and put the cursor back in it.
+      setError(t("sidebar.commentEmpty"));
+      areaRef.current?.focus();
+      return;
+    }
+    setError(null);
+    post.mutate(value, {
+      onSuccess: () => setBody(""),
+      onError: () => {
+        setError(t("sidebar.commentFailed"));
+        areaRef.current?.focus();
+      },
+    });
   }
 
   return (
@@ -150,7 +168,7 @@ function SidebarComments({ newsId }: { newsId: number }) {
                     @{c.username}
                   </span>
                   <div className="flex shrink-0 items-center gap-1.5">
-                    <Meta className="text-[0.6875rem]">
+                    <Meta className="text-xs">
                       {formatCommentDate(c.createdAt)}
                     </Meta>
                     {canDelete ? (
@@ -177,27 +195,39 @@ function SidebarComments({ newsId }: { newsId: number }) {
         <Meta className="block">{t("sidebar.commentsEmpty")}</Meta>
       )}
 
-      {post.canComment ? (
-        <form onSubmit={submit} className="mt-3.5 grid gap-2">
+      <form onSubmit={submit} noValidate className="mt-3.5 grid gap-2">
+        <Field
+          label={t("sidebar.commentLabel")}
+          error={error}
+          counter={{ n: body.length, max: COMMENT_MAX }}
+        >
           <Textarea
+            ref={areaRef}
             value={body}
-            onChange={(e) => setBody(e.target.value)}
+            maxLength={COMMENT_MAX}
+            onChange={(e) => {
+              setBody(e.target.value);
+              if (error) setError(null);
+            }}
             placeholder={t("article.commentPlaceholder")}
             rows={3}
-            aria-label={t("article.commentAriaLabel")}
+            disabled={!post.canComment}
           />
-          <Button
-            type="submit"
-            variant="accent"
-            size="sm"
-            disabled={post.isPending || !body.trim()}
-          >
-            {post.isPending ? t("sidebar.posting") : t("sidebar.post")}
-          </Button>
-        </form>
-      ) : (
-        <Meta className="mt-3.5 block">{t("sidebar.signInToComment")}</Meta>
-      )}
+        </Field>
+        {post.canComment ? null : (
+          <p className="text-sm font-semibold leading-snug text-ft-deck">
+            {t("sidebar.signInToComment")}
+          </p>
+        )}
+        <Button
+          type="submit"
+          variant="accent"
+          size="sm"
+          disabled={!post.canComment || post.isPending}
+        >
+          {post.isPending ? t("sidebar.posting") : t("sidebar.post")}
+        </Button>
+      </form>
     </CardFlat>
   );
 }
@@ -213,7 +243,7 @@ export function ArticleSidebar({
   onShare: () => void;
 }) {
   return (
-    <aside className="sticky top-[6.875rem] grid gap-5">
+    <aside className="sticky top-16 grid gap-5 ftc-1000:static">
       <ReadingProgress />
       <SidebarShare onShare={onShare} />
       <SidebarRelated article={article} articles={articles} />

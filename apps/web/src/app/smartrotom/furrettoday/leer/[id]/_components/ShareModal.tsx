@@ -3,7 +3,8 @@
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 
-import { Button, Eyebrow, Modal, toast } from "../../../_components/ui";
+import { Button, Eyebrow, Modal } from "../../../_components/ui";
+import { ftToast } from "../../../_utils/toast";
 
 /**
  * Discord has no public web share-intent URL like Twitter/Reddit do, so its
@@ -31,16 +32,17 @@ export function ShareModal({
       .writeText(url)
       .then(() => {
         setCopied(true);
+        ftToast(t("linkCopied"));
         window.setTimeout(() => setCopied(false), 2000);
       })
-      .catch(() => toast.error(t("copyError")));
+      .catch(() => ftToast(t("copyError"), { kind: "error" }));
   }
 
   function copyForDiscord() {
     navigator.clipboard
       .writeText(url)
-      .then(() => toast(t("discordCopied")))
-      .catch(() => toast.error(t("copyError")));
+      .then(() => ftToast(t("discordCopied")))
+      .catch(() => ftToast(t("copyError"), { kind: "error" }));
   }
 
   function openIntent(href: string) {

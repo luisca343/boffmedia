@@ -5,14 +5,25 @@ import {
   NewsCommentRow,
   EditorialBoardRow,
   NewsIssueRow,
+  NewsWriteOptions,
 } from '../repositories/interfaces/news.repository.interface';
+import { NewsSection } from '@/_db/schema/SmartRotomDocuments';
 import { NewsDetails } from '../repositories/documents.repository';
 import { sanitizeRichText } from '@/common/html/sanitize-rich-text';
+
+// A broken editorial rule (e.g. a draft cannot lead an issue). The facade maps
+// it to a 400; the service stays free of Nest HTTP and domain-error imports.
+export class NewsRuleError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'NewsRuleError';
+  }
+}
 
 export interface CreateNewsRequest {
   title: string;
   subtitle?: string;
-  category?: string;
+  category?: NewsSection;
   subcategory?: string;
   published?: boolean;
   featured?: boolean;
@@ -22,12 +33,17 @@ export interface CreateNewsRequest {
   author?: string;
   authorRole?: string;
   issue?: number;
+  // null clears, undefined keeps (update) / leaves empty (create).
+  coverFigure?: string | null;
+  coverLabel?: string | null;
+  bigWords?: number | null;
+  exclusive?: boolean;
 }
 
 export interface UpdateNewsRequest {
   title?: string;
   subtitle?: string;
-  category?: string;
+  category?: NewsSection;
   subcategory?: string;
   published?: boolean;
   featured?: boolean;
@@ -37,6 +53,10 @@ export interface UpdateNewsRequest {
   author?: string;
   authorRole?: string;
   issue?: number;
+  coverFigure?: string | null;
+  coverLabel?: string | null;
+  bigWords?: number | null;
+  exclusive?: boolean;
 }
 
 export interface NewsResponse {
@@ -97,15 +117,29 @@ export class NewsService {
       throw new Error('Invalid image URL format');
     }
 
-    const result = await this.newsRepository.createNews({
-      ...createNewsRequest,
-      title: title.trim(),
-      // CKEditor ships SourceEditing and HtmlEmbed to the newsroom, so `content`
-      // is attacker-controlled markup, not just formatted text. Sanitized here
-      // rather than in the controller because `saveDocument`-style callers and
-      // the version restore path all funnel through the services.
-      content: sanitizeRichText(content).trim(),
-    });
+    // One lead per issue: a draft can never lead, a published lead takes the
+    // lead of its issue from the previous one.
+    const published = createNewsRequest.published === true;
+    const featured = createNewsRequest.featured === true;
+    if (featured && !published) {
+      throw new NewsRuleError('A draft cannot be the lead of an issue');
+    }
+    const opts: NewsWriteOptions | undefined = featured
+      ? { soleLeadOfIssue: createNewsRequest.issue ?? null }
+      : undefined;
+
+    const result = await this.newsRepository.createNews(
+      {
+        ...createNewsRequest,
+        title: title.trim(),
+        // CKEditor ships SourceEditing and HtmlEmbed to the newsroom, so `content`
+        // is attacker-controlled markup, not just formatted text. Sanitized here
+        // rather than in the controller because `saveDocument`-style callers and
+        // the version restore path all funnel through the services.
+        content: sanitizeRichText(content).trim(),
+      },
+      opts,
+    );
 
     return this.getNewsById(result.insertId);
   }
@@ -149,7 +183,34 @@ export class NewsService {
       }
     });
 
-    await this.newsRepository.updateNews(newsId, updateData);
+    // One lead per issue, from the effective row (request value, else stored).
+    const effectivePublished =
+      updateNewsRequest.published ?? existingNews.published;
+    const effectiveFeatured =
+      updateNewsRequest.featured ?? existingNews.featured;
+    const effectiveIssue =
+      updateNewsRequest.issue !== undefined
+        ? updateNewsRequest.issue
+        : existingNews.issue;
+
+    if (updateNewsRequest.featured === true && !effectivePublished) {
+      throw new NewsRuleError('A draft cannot be the lead of an issue');
+    }
+
+    let opts: NewsWriteOptions | undefined;
+    if (!effectivePublished) {
+      // Unpublishing the lead clears its flag in the same write (a draft never leads).
+      updateData.featured = false;
+    } else if (
+      effectiveFeatured &&
+      (updateNewsRequest.featured !== undefined ||
+        updateNewsRequest.issue !== undefined ||
+        updateNewsRequest.published !== undefined)
+    ) {
+      opts = { soleLeadOfIssue: effectiveIssue ?? null };
+    }
+
+    await this.newsRepository.updateNews(newsId, updateData, opts);
     return this.getNewsById(newsId);
   }
 

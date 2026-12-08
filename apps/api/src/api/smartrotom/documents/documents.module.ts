@@ -8,8 +8,10 @@ import { DrizzleModule } from '@api/_utils/drizzle/drizzle.module';
 import { DocumentsRepository } from '@api/smartrotom/documents/repositories/documents.repository';
 import { NewsRepository } from '@api/smartrotom/documents/repositories/news.repository';
 import { NoteOrganizationRepository } from '@api/smartrotom/documents/repositories/note-organization.repository';
+import { FurretRepository } from '@api/smartrotom/documents/repositories/furret.repository';
 import {
   DOCUMENTS_REPOSITORY_TOKEN,
+  FURRET_REPOSITORY_TOKEN,
   NEWS_REPOSITORY_TOKEN,
   NOTE_ORGANIZATION_REPOSITORY_TOKEN,
 } from '@api/smartrotom/documents/repositories/interfaces/documents.repository.token';
@@ -19,15 +21,18 @@ import { DocumentService } from './services/document.service';
 import { NoteService } from './services/note.service';
 import { NoteOrganizationService } from './services/note-organization.service';
 import { NewsService } from './services/news.service';
+import { FurretIssueService } from './services/furret-issue.service';
 
 // Import facade service
 import { DocumentsFacadeService } from './documents.facade.service';
+import { FurretFacadeService } from './furret.facade.service';
 
 // Import controllers
 import { NotesController } from './notes.controller';
 import { FoldersTagsController } from './folders-tags.controller';
 import { VersionsController } from './versions.controller';
 import { NewsController } from './news.controller';
+import { FurretController } from './furret.controller';
 
 @Module({
   imports: [LoggerModule, ResponseModule, DrizzleModule],
@@ -36,12 +41,14 @@ import { NewsController } from './news.controller';
     FoldersTagsController,
     VersionsController,
     NewsController,
+    FurretController,
   ],
   providers: [
     RolesGuard,
     // Provide repositories via tokens
     { provide: DOCUMENTS_REPOSITORY_TOKEN, useClass: DocumentsRepository },
     { provide: NEWS_REPOSITORY_TOKEN, useClass: NewsRepository },
+    { provide: FURRET_REPOSITORY_TOKEN, useClass: FurretRepository },
     {
       provide: NOTE_ORGANIZATION_REPOSITORY_TOKEN,
       useClass: NoteOrganizationRepository,
@@ -50,7 +57,9 @@ import { NewsController } from './news.controller';
     NoteService,
     NoteOrganizationService,
     NewsService,
+    FurretIssueService,
     DocumentsFacadeService,
+    FurretFacadeService,
   ],
   exports: [
     DocumentsFacadeService,

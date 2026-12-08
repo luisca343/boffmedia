@@ -1,41 +1,32 @@
 import { useTranslations } from "next-intl";
 
+import { ACCENT_BG } from "../../_utils/accents";
 import type { FtArticle } from "../../_utils/article";
-import { Button, Meta, Pill, Toggle } from "../../_components/ui";
+import { Button, Pill } from "../../_components/ui";
 
-/** Status pill tone/label, derived from the two real flags — never a third state. */
-function statusOf(article: FtArticle) {
-  if (article.featured) return { labelKey: "featured", variant: "accent" as const };
-  if (article.published) return { labelKey: "published", variant: "ok" as const };
-  return { labelKey: "draft", variant: "warn" as const };
-}
-
+/** The row of the editor's list: section dot, headline, status chip, lead star. */
 export function NewsRow({
   article,
   active,
   onSelect,
-  onTogglePublished,
-  onToggleFeatured,
   onRequestDelete,
-  busy = false,
 }: {
   article: FtArticle;
   active: boolean;
   onSelect: () => void;
-  onTogglePublished: () => void;
-  onToggleFeatured: () => void;
   onRequestDelete: () => void;
-  busy?: boolean;
 }) {
   const t = useTranslations("furrettoday.newsRow");
-  const status = statusOf(article);
+  const ts = useTranslations("furrettoday.sectionNames");
+  // Only a published article can lead its issue's cover.
+  const leads = article.featured && article.published;
 
   return (
     <li
       className={[
-        "rounded-ft-md relative p-3.5 transition-transform duration-150",
+        "rounded-ft-md relative flex items-stretch gap-1 transition-transform duration-150",
         active
-          ? "border-ft-thick border-ft-ink bg-ft-yellow shadow-ft-pop -translate-x-px -translate-y-px"
+          ? "border-ft-thick border-ft-ink bg-ft-yellow shadow-ft-pop-sm"
           : "border border-ft-ink/15 bg-white hover:bg-ft-yellow/10",
       ].join(" ")}
     >
@@ -43,50 +34,43 @@ export function NewsRow({
         type="button"
         onClick={onSelect}
         aria-pressed={active}
-        className="block w-full cursor-pointer text-left after:absolute after:inset-0 after:content-['']"
+        className="flex min-h-11 min-w-0 flex-1 cursor-pointer flex-col gap-1 p-2.5 text-left"
       >
-        <span className="mb-1.5 flex items-center justify-between gap-2">
-          <Pill variant={status.variant}>{t(status.labelKey)}</Pill>
-          <Meta className="text-[0.6875rem] text-ft-ink/70">{article.datelineShort}</Meta>
+        <span className="flex items-center gap-2">
+          <span
+            aria-hidden="true"
+            className={`size-3 shrink-0 rounded-full border-2 border-ft-ink ${ACCENT_BG[article.accent]}`}
+          />
+          <span className="mi truncate text-ft-deck">{ts(article.section)}</span>
+          {leads ? (
+            <span
+              role="img"
+              aria-label={t("leadsAria", { issue: article.issue ?? 0 })}
+              title={t("leadsAria", { issue: article.issue ?? 0 })}
+              className="text-base leading-none"
+            >
+              ★
+            </span>
+          ) : null}
+          <Pill variant={article.published ? "ok" : "warn"} className="ml-auto">
+            {t(article.published ? "published" : "draft")}
+          </Pill>
         </span>
-
         <span className="font-ft-display line-clamp-2 block text-lg leading-[1.05] text-ft-ink">
           {article.title}
         </span>
-
-        <Meta className="mt-1 block text-[0.6875rem] text-ft-ink/70">
-          {article.author ? `${article.author} · ` : ""}
-          {article.readTime}
-        </Meta>
       </button>
 
-      <div className="relative z-10 mt-2.5 flex flex-wrap items-center gap-1.5">
-        <Toggle
-          checked={article.published}
-          label={t("togglePublished")}
-          variant="cyan"
-          onChange={onTogglePublished}
-          disabled={busy}
-        />
-        <Toggle
-          checked={article.featured}
-          label={t("toggleFeatured")}
-          variant="pink"
-          onChange={onToggleFeatured}
-          disabled={busy}
-        />
-        <Button
-          variant="ghost"
-          size="sm"
-          iconOnly
-          onClick={onRequestDelete}
-          disabled={busy}
-          aria-label={t("deleteAria", { title: article.title })}
-          className="ml-auto"
-        >
-          <span aria-hidden="true">🗑</span>
-        </Button>
-      </div>
+      <Button
+        variant="ghost"
+        size="sm"
+        iconOnly
+        onClick={onRequestDelete}
+        aria-label={t("deleteAria", { title: article.title })}
+        className="self-center"
+      >
+        <span aria-hidden="true">🗑</span>
+      </Button>
     </li>
   );
 }

@@ -16,9 +16,9 @@ export type News = {
      */
     subtitle: string;
     /**
-     * News category
+     * News section
      */
-    category: string;
+    category: News.category;
     /**
      * News subcategory
      */
@@ -67,5 +67,33 @@ export type News = {
      * Number of claps (reader appreciation) received
      */
     claps: number;
+    /**
+     * Big figure printed on the cover art
+     */
+    coverFigure: string | null;
+    /**
+     * What the cover figure counts
+     */
+    coverLabel: string | null;
+    /**
+     * Words of the title given the big treatment (null = automatic)
+     */
+    bigWords: number | null;
+    /**
+     * Exclusive article
+     */
+    exclusive: boolean;
 };
+export namespace News {
+    /**
+     * News section
+     */
+    export enum category {
+        SERVIDOR = 'servidor',
+        TORNEOS = 'torneos',
+        COMUNIDAD = 'comunidad',
+        GUIAS = 'guias',
+        OPINION = 'opinion',
+    }
+}
 

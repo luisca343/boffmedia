@@ -1,28 +1,21 @@
 {
   "furrettoday": {
     "nav": {
-      "home": "Home",
+      "home": "Cover",
       "sections": "Sections",
-      "archive": "Archive",
-      "edit": "Edit",
-      "searchPlaceholder": "Search in the issue…",
       "search": "Search",
-      "coverLabel": "Furret Today cover"
+      "coverLabel": "Furret Today cover",
+      "label": "Furret Today",
+      "kiosk": "Newsstand",
+      "newsroom": "Newsroom"
     },
     "home": {
       "emptyTitle": "NO ISSUE",
       "emptyMessage": "No article has been published yet to make the cover.",
       "tickerLabel": "Breaking headlines",
-      "topEyebrow": "MOST READ THIS WEEK",
-      "topTitle": "The Three Everyone's Talking About",
-      "moreEyebrow": "FEATURES · COMMUNITY · GUIDES",
-      "moreTitle": "More Pages To Turn"
-    },
-    "coverHero": {
-      "readCover": "READ THE COVER →",
-      "new": "NEW",
-      "inThisIssue": "IN THIS ISSUE",
-      "issueNumber": "No. {issue}"
+      "emptyStaffLink": "Go to the newsroom",
+      "tickerPause": "Pause the headlines",
+      "tickerResume": "Resume the headlines"
     },
     "subscribeStrip": {
       "subscribe": "Subscribe",
@@ -30,7 +23,8 @@
       "eyebrow": "NEWSLETTER",
       "title": "Furret in your inbox on Fridays",
       "description": "One email, no spam: headlines, meta, tournaments and a meme. Cancel whenever you want.",
-      "cta": "SUBSCRIBE ME"
+      "cta": "SUBSCRIBE ME",
+      "burst": "NEW!"
     },
     "newsletterModal": {
       "modalLabel": "Newsletter",
@@ -42,25 +36,17 @@
       "subscribing": "…",
       "successTitle": "DONE!",
       "successMessage": "We've saved you on the list. See you on Friday.",
-      "error": "We couldn't sign you up. Please try again."
+      "error": "We couldn't sign you up. Please try again.",
+      "burst": "NEW!"
     },
     "modal": {
       "close": "Close"
     },
-    "featureCards": {
-      "title": "Featured",
-      "read": "READ →"
-    },
     "collectorStrip": {
       "eyebrow": "COLLECTOR'S ARCHIVE",
       "title": "Back Issues",
-      "hint": "↓ SWIPE",
       "issueNumber": "No. {issue}",
       "articles": "{count, plural, one {# article} other {# articles}}"
-    },
-    "articleCard": {
-      "readMore": "Read more",
-      "read": "Read →"
     },
     "footer": {
       "newsletterSuccess": "We've added you to the list. See you on Friday!",
@@ -110,13 +96,7 @@
       "emptyTitle": "WELL, NOTHING!",
       "emptyMessage": "Furret searched the whole issue and found nothing with those filters. Try another word or clear the filters.",
       "resetSearch": "Reset search",
-      "tagsEyebrow": "BROWSE BY TAG"
-    },
-    "issueArchive": {
-      "eyebrow": "BACK ISSUES",
-      "title": "The Archive",
-      "issues": "{count, plural, one {# issue} other {# issues}}",
-      "articles": "{count, plural, one {# article} other {# articles}}"
+      "emptyWithQuery": "Nothing matches \"{query}\". Try another word or clear the search."
     },
     "editorialBoard": {
       "eyebrow": "WHO DRAWS THIS",
@@ -134,12 +114,10 @@
       "deleteCommentAriaLabel": "Delete comment",
       "commentPlaceholder": "Leave your comment…",
       "commentAriaLabel": "Write a comment",
-      "notFoundTitle": "BLANK PAGE!",
-      "notFoundMessage": "Furret can't find this article. It may have moved, or it may never have existed.",
-      "backToCover": "Back to the cover",
       "backCover": "← Cover",
       "illustration": "Illustration · Furret Today POP Studio",
-      "figure": "Fig. 01"
+      "figure": "Fig. 01",
+      "folio": "No. {issue} · p. {page}"
     },
     "articleFooter": {
       "title": "Did you like the feature?",
@@ -157,9 +135,12 @@
       "related": "KEEP READING",
       "comments": "READERS' COMMENTS",
       "commentsEmpty": "Be the first to leave a comment.",
-      "signInToComment": "Sign in to leave your comment.",
+      "signInToComment": "To comment you need a session linked to your Minecraft account. Join from the game or link your account.",
       "post": "Post",
-      "posting": "Posting…"
+      "posting": "Posting…",
+      "commentEmpty": "Write a comment before posting it.",
+      "commentFailed": "We couldn't post your comment. Try again.",
+      "commentLabel": "Your comment"
     },
     "upNext": {
       "eyebrow": "TURN THE PAGE",
@@ -173,21 +154,21 @@
       "copied": "✓ Copied",
       "copyError": "The link could not be copied.",
       "discordCopied": "Link copied. Paste it in your Discord server.",
-      "close": "Close"
+      "close": "Close",
+      "linkCopied": "Link copied."
     },
     "access": {
-      "deniedTitle": "ACCESS DENIED",
-      "deniedMessage": "You need a newsroom role (ROTOM_ADMIN or ROTOM_FURRET) to enter the newsroom.",
+      "deniedTitle": "THE NEWSROOM IS FOR THE TEAM ONLY",
+      "deniedMessage": "Your account doesn't have access to the newsroom. You can keep reading the weekly.",
       "backToCover": "Back to the cover"
     },
     "newsroomHeader": {
-      "eyebrow": "NEWSROOM",
       "title": "News Editor",
-      "description": "Write, publish and feature. This is where the issue's cover is decided.",
-      "total": "TOTAL",
-      "published": "PUBL.",
-      "featured": "FEAT.",
-      "drafts": "DRAFTS"
+      "counts": "{total, plural, one {# article} other {# articles}} · {published} published · {drafts, plural, one {# draft} other {# drafts}}",
+      "tabsLabel": "Newsroom areas",
+      "tabArticles": "Articles",
+      "tabIssue": "This issue",
+      "issueCounts": "No. {issue}"
     },
     "newsSidebar": {
       "title": "ARTICLE LIST",
@@ -197,42 +178,31 @@
       "emptyTitle": "NOTHING HERE",
       "emptyMessage": "Try changing the filter or the search.",
       "filterAll": "All",
-      "filterFeatured": "Featured",
+      "filterFeatured": "On the cover",
       "filterPublished": "Published",
       "filterDraft": "Drafts"
     },
     "newsRow": {
-      "featured": "FEATURED",
       "published": "PUBLISHED",
       "draft": "DRAFT",
-      "togglePublished": "Published",
-      "toggleFeatured": "Featured",
-      "deleteAria": "Delete «{title}»"
+      "deleteAria": "Delete «{title}»",
+      "leadsAria": "Leads the cover of issue {issue}"
     },
     "newArticleModal": {
       "label": "New article",
       "eyebrow": "NEW ARTICLE",
       "title": "Start a draft",
-      "description": "Create the draft and fill in the body later in the editor. You can unpublish it whenever you want.",
+      "description": "Create the draft with its title, section and issue number. The rest is filled in later in the editor.",
       "titleField": "Title",
       "titlePh": "E.g. The Furret dynasty",
-      "lead": "Lead",
-      "leadPh": "One sentence: what you're telling.",
-      "author": "Author",
-      "authorPh": "Your name or alias",
-      "role": "Role",
-      "rolePh": "Editor",
       "section": "Section",
-      "sectionPh": "Community, Tournaments…",
-      "subsection": "Subsection",
-      "subsectionPh": "Optional",
-      "buttonText": "Button text",
-      "defaultButtonText": "Read more",
-      "imageUrl": "Image URL",
-      "imageUrlPh": "https://…",
       "cancel": "Cancel",
       "create": "Create draft",
-      "creating": "Creating…"
+      "creating": "Creating…",
+      "failed": "The draft couldn't be created. Try again.",
+      "issue": "Issue number",
+      "issuePh": "No number",
+      "titleRequired": "Write a title for the draft."
     },
     "editor": {
       "title": "Editor",
@@ -245,52 +215,59 @@
       "confirmDelete": "Delete this article?",
       "saveError": "Could not save changes.",
       "leadPlaceholder": "Write a lead…",
-      "bodyPlaceholder": "Body",
-      "authorPlaceholder": "Editor",
-      "tagsPlaceholder": "Community, Tournaments…",
+      "authorPlaceholder": "Your name or alias",
       "optionalPlaceholder": "Optional",
       "readMorePlaceholder": "Read more",
       "emptyTitle": "PICK AN ARTICLE",
       "emptyMessage": "Select something from the list or create a draft. Furret will applaud whatever you write.",
       "emptyAction": "+ New article",
-      "statusFeatured": "FEATURED",
       "statusPublished": "PUBLISHED",
       "statusDraft": "DRAFT",
       "editing": "EDITING · #{id}",
       "updated": "Updated: {date}",
-      "readTimeLabel": "Reading: {time}",
-      "titleAria": "Title",
-      "leadAria": "Lead",
-      "authorField": "Author",
+      "authorField": "Byline",
       "roleField": "Role",
       "sectionField": "Section",
       "subsectionField": "Subsection",
-      "issueField": "Issue no.",
+      "issueField": "Issue number",
       "issuePh": "—",
       "buttonTextField": "Button text",
-      "imageUrlField": "Image URL",
+      "imageUrlField": "Image (URL)",
       "imageUrlPh": "https://… or /smartrotom/img/…",
-      "bodyHint": "Article body · saved with 💾 in its own bar",
-      "footerNote": "CKEditor · Furret style · the body is saved separately",
+      "bodyHint": "Article body",
       "preview": "Preview",
       "saving": "Saving…",
-      "saveChanges": "Save changes",
       "noChanges": "No changes",
-      "saveSuccess": "Changes saved in «{title}».",
-      "untitled": "Untitled"
+      "untitled": "Untitled",
+      "stateDirty": "Unsaved changes",
+      "stateSaved": "Saved",
+      "stateFailed": "Not saved",
+      "statusLead": "ON THE COVER",
+      "titleField": "Title",
+      "leadField": "Standfirst",
+      "figureField": "Figure",
+      "figurePh": "32",
+      "figureLabelField": "What the figure counts",
+      "figureLabelPh": "Spots in the Ember Cup",
+      "bigWordsField": "Big words",
+      "bigWordsAuto": "Automatic",
+      "bigWordsLess": "Fewer big words",
+      "bigWordsMore": "More big words",
+      "exclusiveField": "Exclusive",
+      "failedPrefix": "Couldn't finish:",
+      "retry": "Retry",
+      "moreFields": "More fields",
+      "rolePlaceholder": "Editor",
+      "unpublish": "Back to draft",
+      "viewLive": "View on the site",
+      "unpublishLeadNote": "Going back to draft takes this article off the cover."
     },
     "newsroom": {
       "title": "Newsroom",
       "empty": "No articles yet",
-      "chooseFeatureFirst": "Choose a featured article first.",
-      "updateStatusError": "Could not update the status.",
-      "setCoverSuccess": "Now it's the issue's cover.",
       "deleteSuccess": "Article deleted.",
       "deleteError": "Could not delete.",
       "draftCreated": "Draft created. Let's write!",
-      "draftError": "Could not create the draft.",
-      "publishSuccess": "Published.",
-      "unpublishSuccess": "Back to draft.",
       "untitledDraft": "New untitled article",
       "draftBody": "Start writing here…",
       "deleteLabel": "Confirm deletion",
@@ -305,6 +282,119 @@
     "error": {
       "title": "Error",
       "retry": "Retry"
+    },
+    "sectionNames": {
+      "servidor": "Server",
+      "torneos": "Tournaments",
+      "comunidad": "Community",
+      "guias": "Guides",
+      "opinion": "Opinion"
+    },
+    "states": {
+      "articleNotFoundTitle": "BLANK PAGE!",
+      "articleNotFoundBody": "Furret can't find this article. It may have moved, or it may never have existed.",
+      "issueNotFoundTitle": "ISSUE NOT FOUND",
+      "issueNotFoundBody": "That issue doesn't exist or has no published article yet.",
+      "toCover": "Go to the cover",
+      "toSections": "Go to Sections"
+    },
+    "cover": {
+      "label": "Cover of issue {issue}",
+      "labelNoIssue": "Cover",
+      "issueLine": "No. {issue} · {dateline}",
+      "exclusive": "EXCLUSIVE!"
+    },
+    "contents": {
+      "title": "IN THIS ISSUE",
+      "subtitle": "everything issue {issue} brings"
+    },
+    "yAdemas": {
+      "title": "ALSO"
+    },
+    "top5": {
+      "title": "TOP 5",
+      "subtitle": "The articles that have earned the most claps.",
+      "claps": "{count, plural, one {# clap} other {# claps}}"
+    },
+    "quiosco": {
+      "articlesTitle": "Articles of issue {issue}"
+    },
+    "lead": {
+      "promote": "Put on the cover",
+      "remove": "Take off the cover",
+      "needsPublished": "Publish the article to put it on the cover.",
+      "needsIssue": "Give it an issue number to put it on the cover.",
+      "promoted": "It now leads the cover of issue {issue}.",
+      "demoted": "No longer on the cover.",
+      "undo": "Undo",
+      "undone": "Change undone.",
+      "failed": "The cover couldn't be changed."
+    },
+    "preview": {
+      "note": "This is how it will look with the current values, even if you haven't saved them yet.",
+      "asSideLine": "As a side line",
+      "asContents": "In \"In this issue\""
+    },
+    "poll": {
+      "eyebrow": "POLL OF THE WEEK",
+      "optionsLabel": "Poll options",
+      "noteOpen": "One vote per player · you will see the result after voting",
+      "noteSignedOut": "Sign in with your Minecraft player to vote",
+      "noteVoted": "{count, plural, one {# vote} other {# votes}} · closes on {when}",
+      "noteVotedNoEnd": "{count, plural, one {# vote} other {# votes}} · you can change your vote",
+      "noteClosed": "{count, plural, one {# vote} other {# votes}} · poll closed",
+      "voteCount": "{count, plural, one {# vote} other {# votes}}",
+      "yourVote": "Your vote",
+      "change": "Change my vote",
+      "keep": "Keep my vote",
+      "signedOutAlert": "To vote you need to sign in with an account that has a linked Minecraft player.",
+      "voteError": "Your vote could not be recorded.",
+      "voted": "Vote recorded.",
+      "closedNow": "The poll has just closed. Here are the results.",
+      "tickerVote": "Vote inside! {question}"
+    },
+    "numero": {
+      "cardTitle": "POLL",
+      "issueLabel": "No. {issue}",
+      "viewOnCover": "View on the cover",
+      "statusOpen": "Open",
+      "statusClosed": "Closed",
+      "statusNone": "No poll",
+      "totalVotes": "{count, plural, one {# vote} other {# votes}}",
+      "question": "Question",
+      "questionPh": "What do we build after the lighthouse?",
+      "options": "Options (2 to 4)",
+      "optionN": "Option {n}",
+      "optionPh": "Write the option",
+      "removeOption": "Remove option {n}",
+      "addOption": "+ Add option",
+      "optionsCount": "{count} of 4 options",
+      "closes": "Closes",
+      "closeKeepNone": "No closing time",
+      "closeKeep": "Stays as is: {when}",
+      "presetThursday": "Thursday at midnight",
+      "presetFriday": "Friday at midnight",
+      "presetSunday": "Sunday at midnight",
+      "closesOn": "It will close on {when}",
+      "closeNow": "Close the poll now",
+      "reopen": "Open the poll",
+      "willClose": "It will close when you save the issue.",
+      "willOpen": "It will open when you save the issue.",
+      "save": "Save issue",
+      "saving": "Saving…",
+      "noChanges": "Nothing to save",
+      "saved": "Issue saved. It is now on the cover.",
+      "saveError": "The issue was not saved. Readers still see the previous version.",
+      "draftNote": "Changes do not reach the cover until you press «Save issue».",
+      "lockedNote": "The question and options are fixed after the first vote: changing them would change what people voted for.",
+      "lockedSwitched": "Someone has just voted. The question and options can no longer change; the closing time and the state can.",
+      "errQuestion": "Write the question to be able to open the poll.",
+      "errOptions": "A poll needs at least two options.",
+      "errDuplicate": "Options cannot repeat.",
+      "noIssueTitle": "NO ISSUE YET",
+      "noIssueMessage": "Publish an article with an issue number to prepare that issue's poll.",
+      "loadError": "The issue could not be loaded.",
+      "loadRetry": "Retry"
     }
   }
 }

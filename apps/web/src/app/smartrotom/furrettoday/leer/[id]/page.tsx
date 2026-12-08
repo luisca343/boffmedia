@@ -1,20 +1,15 @@
 "use client";
 
-import { use, useState } from "react";
-import { useRouter } from "next/navigation";
+import Link from "next/link";
+import { use, useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
 
-import { sanitizeRichText } from "@/lib/sanitizeHtml";
-
-import {
-  Button,
-  Divider,
-  EmptyState,
-  HeroArt,
-  Meta,
-  Skeleton,
-} from "../../_components/ui";
+import { NotFoundPanel } from "../../_components/NotFoundPanel";
+import { Button, HeroArt, Meta, Skeleton } from "../../_components/ui";
 import { useArticle, useNewsroom } from "../../_hooks/queries";
+import { folioOf } from "../../_utils/article";
+import { articlesOfIssue, contentsOf, pickLead } from "../../_utils/issue";
+import { ArticleBody } from "./_components/ArticleBody";
 import { ArticleFooter } from "./_components/ArticleFooter";
 import { ArticleHeader } from "./_components/ArticleHeader";
 import { ArticleSidebar } from "./_components/ArticleSidebar";
@@ -23,60 +18,41 @@ import { UpNext } from "./_components/UpNext";
 
 const BASE = "/smartrotom/furrettoday";
 
-/**
- * CKEditor's saved HTML repeats the title as its own leading `<h1>`, and
- * `ArticleHeader` already prints it — so it is cut before injection rather
- * than shown twice. Anchored to the start: only a genuinely leading heading
- * is removed, never one a writer used further down the piece.
- */
-function stripLeadingHeading(html: string): string {
-  return html.replace(/^\s*<h1(?:\s[^>]*)?>[\s\S]*?<\/h1>/i, "");
-}
-
-/**
- * Articles are CKEditor documents written by newsroom staff, and that editor
- * hands them `sourceEditing` + `htmlEmbed` — the body is arbitrary HTML, not
- * markup this app generated. The API sanitizes on write, but rows created
- * before that gate landed are still in the table, so the reader sanitizes too.
- * Order matters: strip the duplicate `<h1>` first, because the sanitizer
- * normalises the tag (attribute order, quoting) and the anchored regex above
- * would then miss it.
- */
-function articleHtml(html: string): string {
-  return sanitizeRichText(stripLeadingHeading(html));
-}
-
 export default function ArticlePage({
   params,
 }: {
   params: Promise<{ id: string }>;
 }) {
   const t = useTranslations("furrettoday.article");
+  const ts = useTranslations("furrettoday.sectionNames");
   const { id } = use(params);
-  const router = useRouter();
   const numericId = Number(id);
-  const validId = Number.isFinite(numericId) && numericId > 0;
+  // «/leer/abc» is not an article: no request is made for it.
+  const validId = Number.isInteger(numericId) && numericId > 0;
 
   const { data: article, isLoading, error } = useArticle(numericId);
   const { articles } = useNewsroom();
   const [shareOpen, setShareOpen] = useState(false);
 
-  if (!validId || error || (!isLoading && !article)) {
-    return (
-      <div className="mx-auto max-w-[55rem] px-6 py-16">
-        <EmptyState
-          title={t("notFoundTitle")}
-          message={t("notFoundMessage")}
-          actionLabel={t("backToCover")}
-          onAction={() => router.push(BASE)}
-        />
-      </div>
-    );
+  // Where this article sits in its issue's contents page, e.g. «Nº 5 · pág. 03».
+  const folio = useMemo(() => {
+    if (!article?.issue) return null;
+    const pool = articlesOfIssue(articles, article.issue);
+    const entry = contentsOf(pool, pickLead(pool)).find((e) => e.article.id === article.id);
+    return entry
+      ? folioOf(article.issue, entry.k, (parts) => t("folio", parts))
+      : null;
+  }, [article, articles, t]);
+
+  // A removed, never-existing or unpublished article all read the same, so a
+  // draft's content never reaches a reader even if the endpoint returned one.
+  if (!validId || error || (!isLoading && (!article || !article.published))) {
+    return <NotFoundPanel variant="article" />;
   }
 
   if (isLoading || !article) {
     return (
-      <div className="mx-auto max-w-[55rem] px-6 py-16">
+      <div className="ft-wrap max-w-[55rem] py-16">
         <Skeleton className="h-6 w-40" />
         <Skeleton className="mt-4 h-24 w-full" />
         <Skeleton className="mt-6 h-[26.25rem] w-full" />
@@ -92,12 +68,15 @@ export default function ArticlePage({
   return (
     <div>
       <div className="border-b-ft-hair border-dashed border-b-ft-ink bg-ft-paper-2">
-        <div className="mx-auto flex max-w-[87.5rem] items-center gap-3 px-6 py-3">
-          <Button variant="ghost" size="sm" onClick={() => router.push(BASE)}>
+        <div className="ft-wrap flex items-center gap-3 py-1">
+          <Link
+            href={BASE}
+            className="font-ft-ui inline-flex min-h-11 items-center rounded-ft-pill px-3 text-sm font-bold uppercase tracking-[0.06em] hover:bg-ft-ink/5"
+          >
             {t("backCover")}
-          </Button>
+          </Link>
           <Meta>/</Meta>
-          <Meta>{article.eyebrow}</Meta>
+          <Meta>{ts(article.section)}</Meta>
           <div className="ml-auto">
             <Button variant="neutral" size="sm" onClick={() => setShareOpen(true)}>
               {t("share")}
@@ -106,43 +85,40 @@ export default function ArticlePage({
         </div>
       </div>
 
-      <ArticleHeader article={article} />
+      <ArticleHeader article={article} folio={folio} />
 
-      <div className="bg-ft-paper px-6 py-6">
-        <div className="mx-auto max-w-[87.5rem]">
-          <div className="border-ft-thick overflow-hidden rounded-ft-lg border-ft-ink shadow-ft-pop-lg">
-            <HeroArt
-              accent={article.accent}
-              src={article.imageUrl}
-              alt={article.title}
-              className="h-[26.25rem] w-full"
-            />
-          </div>
-          <div className="mt-2.5 flex justify-between">
-            <Meta>{t("illustration")}</Meta>
-            <Meta>{t("figure")}</Meta>
-          </div>
+      <div className="ft-wrap py-6">
+        <div className="border-ft-thick overflow-hidden rounded-ft-lg border-ft-ink shadow-ft-pop-lg">
+          <HeroArt
+            accent={article.accent}
+            src={article.imageUrl}
+            alt={article.title}
+            className="h-[26.25rem] w-full ftw-2300:h-[34rem] ftc-600:h-[14rem]"
+          />
+        </div>
+        <div className="mt-2.5 flex justify-between">
+          <Meta>{t("illustration")}</Meta>
+          <Meta>{t("figure")}</Meta>
         </div>
       </div>
 
-      <main className="px-6 pb-16 pt-6">
-        <div className="mx-auto grid max-w-[87.5rem] grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start lg:gap-14">
-          <article>
-            <div
-              className="ft-article ft-dropcap"
-              dangerouslySetInnerHTML={{
-                __html: articleHtml(article.content),
-              }}
-            />
-            <Divider className="my-8" />
-            <ArticleFooter article={article} />
+      <main className="ft-wrap pb-16 pt-6">
+        <div className="grid grid-cols-[minmax(0,1fr)_20rem] gap-x-14 gap-y-10 ftw-1700:grid-cols-[minmax(0,46rem)_20rem] ftw-1700:justify-center ftw-1700:gap-x-20 ftw-2300:grid-cols-[minmax(0,52rem)_24rem] ftw-2300:gap-x-24 ftc-1000:grid-cols-1">
+          <article className="col-start-1 min-w-0">
+            <ArticleBody content={article.content} />
           </article>
 
-          <ArticleSidebar
-            article={article}
-            articles={articles}
-            onShare={() => setShareOpen(true)}
-          />
+          <div className="col-start-2 row-span-2 row-start-1 ftc-1000:col-start-1 ftc-1000:row-span-1 ftc-1000:row-start-auto">
+            <ArticleSidebar
+              article={article}
+              articles={articles}
+              onShare={() => setShareOpen(true)}
+            />
+          </div>
+
+          <div className="col-start-1 min-w-0">
+            <ArticleFooter article={article} />
+          </div>
         </div>
       </main>
 

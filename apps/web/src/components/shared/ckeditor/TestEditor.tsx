@@ -112,6 +112,12 @@ function createSaveButton (data: any, props: {
     return saveButton;
 };
 
+/**
+ * Optional props (additive; the defaults keep the editor exactly as it was):
+ * - `onDataChange(html)`: called with the editor's current HTML on every change,
+ *   so a host that saves the body itself always has the latest text.
+ * - `hideSaveButton`: skip the toolbar's own save button (the host saves).
+ */
 // @ts-ignore
 function CustomEditor(props) {
     // Keep a mutable ref so the save button's onclick always reads the latest token,
@@ -139,11 +145,15 @@ function CustomEditor(props) {
                     editor.enableReadOnlyMode("sdfsedgd");
                     document.querySelector('.ck-editor__top')?.classList.add('hidden');
                 }
-                const saveButton = createSaveButton(editor, { ...props, getToken, untitled, savedToast });
-                editorBarElement?.prepend(saveButton);
+                if (!props.hideSaveButton) {
+                    const saveButton = createSaveButton(editor, { ...props, getToken, untitled, savedToast });
+                    editorBarElement?.prepend(saveButton);
+                }
             }}
             onChange={(event, editor) => {
                 const data = editor.getData();
+                if (props.onDataChange) props.onDataChange(data);
+                if (props.hideSaveButton) return;
                 // Recreate the save button
                 const saveButton = document.getElementById('saveButton');
                 if (saveButton) {

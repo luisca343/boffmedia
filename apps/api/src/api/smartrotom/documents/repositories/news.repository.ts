@@ -1,6 +1,15 @@
 import { Injectable, Inject } from '@nestjs/common';
 import { MySql2Database } from 'drizzle-orm/mysql2';
-import { eq, and, desc, inArray, isNotNull, sql } from 'drizzle-orm';
+import {
+  eq,
+  ne,
+  and,
+  desc,
+  inArray,
+  isNull,
+  isNotNull,
+  sql,
+} from 'drizzle-orm';
 import { DRIZZLE } from '@api/_utils/drizzle/drizzle.module';
 import {
   rotomNews,
@@ -16,6 +25,8 @@ import {
   NewsCommentRow,
   EditorialBoardRow,
   NewsIssueRow,
+  NewsWriteFields,
+  NewsWriteOptions,
 } from './interfaces/news.repository.interface';
 import { NewsDetails } from './documents.repository';
 
@@ -36,6 +47,10 @@ const NEWS_COLUMNS = {
   authorRole: rotomNews.authorRole,
   issue: rotomNews.issue,
   claps: rotomNews.claps,
+  coverFigure: rotomNews.coverFigure,
+  coverLabel: rotomNews.coverLabel,
+  bigWords: rotomNews.bigWords,
+  exclusive: rotomNews.exclusive,
 };
 
 const NEWS_COMMENT_COLUMNS = {
@@ -86,54 +101,68 @@ export class NewsRepository implements INewsRepository {
     return (result[0] || null) as unknown as NewsDetails | null;
   }
 
-  async createNews(newsData: {
-    title: string;
-    subtitle?: string;
-    category?: string;
-    subcategory?: string;
-    published?: boolean;
-    featured?: boolean;
-    content: string;
-    buttonText?: string;
-    imageUrl?: string;
-    author?: string;
-    authorRole?: string;
-    issue?: number;
-  }): Promise<{ insertId: number }> {
-    const result = await this.db.insert(rotomNews).values({
+  async createNews(
+    newsData: NewsWriteFields & { title: string; content: string },
+    opts?: NewsWriteOptions,
+  ): Promise<{ insertId: number }> {
+    const values = {
       ...newsData,
       published: newsData.published || 0,
       featured: newsData.featured || 0,
       createdAt: new Date(),
       updatedAt: new Date(),
-    } as RotomNews);
-    return { insertId: result[0].insertId };
+    } as RotomNews;
+
+    if (!opts) {
+      const result = await this.db.insert(rotomNews).values(values);
+      return { insertId: result[0].insertId };
+    }
+
+    return this.db.transaction(async (tx) => {
+      const result = await tx.insert(rotomNews).values(values);
+      const insertId = result[0].insertId;
+      await tx
+        .update(rotomNews)
+        .set({ featured: false } as RotomNews)
+        .where(this.otherLeadsOf(opts.soleLeadOfIssue, insertId));
+      return { insertId };
+    });
   }
 
   async updateNews(
     newsId: number,
-    newsData: {
-      title?: string;
-      subtitle?: string;
-      category?: string;
-      subcategory?: string;
-      published?: boolean;
-      featured?: boolean;
-      content?: string;
-      buttonText?: string;
-      imageUrl?: string;
-      author?: string;
-      authorRole?: string;
-      issue?: number;
-    },
+    newsData: NewsWriteFields & { title?: string; content?: string },
+    opts?: NewsWriteOptions,
   ): Promise<void> {
-    await this.db
-      .update(rotomNews)
-      .set({
-        ...newsData,
-        updatedAt: new Date(),
-      } as RotomNews)
-      .where(eq(rotomNews.id, newsId));
+    const values = {
+      ...newsData,
+      updatedAt: new Date(),
+    } as RotomNews;
+
+    if (!opts) {
+      await this.db
+        .update(rotomNews)
+        .set(values)
+        .where(eq(rotomNews.id, newsId));
+      return;
+    }
+
+    await this.db.transaction(async (tx) => {
+      await tx
+        .update(rotomNews)
+        .set({ featured: false } as RotomNews)
+        .where(this.otherLeadsOf(opts.soleLeadOfIssue, newsId));
+      await tx.update(rotomNews).set(values).where(eq(rotomNews.id, newsId));
+    });
+  }
+
+  // Featured rows of the same issue (or of no issue) other than `exceptId`.
+  private otherLeadsOf(issue: number | null, exceptId: number) {
+    return and(
+      issue === null ? isNull(rotomNews.issue) : eq(rotomNews.issue, issue),
+      ne(rotomNews.id, exceptId),
+      eq(rotomNews.featured, true),
+    );
   }
 
   async deleteNews(newsId: number): Promise<void> {

@@ -7,10 +7,10 @@ import {
   useDeleteArticle,
   useNewsroomEditor,
   useSaveArticle,
-  useUpdateNewsStatus,
 } from "../../_hooks/queries";
-import { categoriesOf, matchesQuery, type FtArticle } from "../../_utils/article";
-import { Button, Eyebrow, Modal, Skeleton, toast } from "../../_components/ui";
+import { matchesQuery, sectionToDto } from "../../_utils/article";
+import { ftToast } from "../../_utils/toast";
+import { Button, Eyebrow, Modal, Skeleton } from "../../_components/ui";
 import { EditorPane } from "./EditorPane";
 import { NewArticleModal, type NewArticleValues } from "./NewArticleModal";
 import { NewsroomHeader } from "./NewsroomHeader";
@@ -23,33 +23,19 @@ function escapeHtml(value: string): string {
   );
 }
 
-/**
- * The status endpoint takes the whole resulting state in one call (every
- * published id + the single featured id) and requires a real, positive
- * featured id — there is no way to persist "nothing featured" through it.
- * So any change that would leave zero featured articles is refused
- * client-side rather than sent, with a toast explaining why.
- */
-function requireFeatured(featured: number | null, message: string): featured is number {
-  if (featured == null) {
-    toast.error(message);
-    return false;
-  }
-  return true;
-}
-
 export function Newsroom({ initialId = null }: { initialId?: number | null }) {
   const t = useTranslations("furrettoday");
+  const ts = useTranslations("furrettoday.sectionNames");
   const { articles, isLoading } = useNewsroomEditor();
   const saveArticle = useSaveArticle();
   const deleteArticle = useDeleteArticle();
-  const updateStatus = useUpdateNewsStatus();
 
   const [selectedId, setSelectedId] = useState<number | null>(initialId);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
   const [newOpen, setNewOpen] = useState(false);
   const [pendingDeleteId, setPendingDeleteId] = useState<number | null>(null);
+  const [createFailed, setCreateFailed] = useState(false);
 
   const sorted = useMemo(
     () =>
@@ -70,119 +56,73 @@ export function Newsroom({ initialId = null }: { initialId?: number | null }) {
   const filtered = useMemo(
     () =>
       sorted.filter((a) => {
-        if (!matchesQuery(a, search)) return false;
+        if (!matchesQuery(a, search, ts(a.section))) return false;
         if (statusFilter === "all") return true;
-        if (statusFilter === "featured") return a.featured;
-        if (statusFilter === "published") return a.published && !a.featured;
+        // «featured» filters the articles that lead their issue's cover.
+        if (statusFilter === "featured") return a.featured && a.published;
+        if (statusFilter === "published") return a.published;
         return !a.published; // draft
       }),
-    [sorted, search, statusFilter],
+    [sorted, search, statusFilter, ts],
   );
 
   const selected = sorted.find((a) => a.id === selectedId) ?? null;
-  const categories = useMemo(() => categoriesOf(articles), [articles]);
 
   const counts = {
     total: articles.length,
     published: articles.filter((a) => a.published).length,
-    featured: articles.filter((a) => a.featured).length,
     drafts: articles.filter((a) => !a.published).length,
   };
-
-  function onTogglePublished(article: FtArticle) {
-    const featuredId = articles.find((a) => a.featured)?.id ?? null;
-    const publishedIds = articles.filter((a) => a.published).map((a) => a.id);
-
-    const nextPublished = article.published
-      ? publishedIds.filter((id) => id !== article.id)
-      : [...publishedIds, article.id];
-    const nextFeatured = article.published
-      ? featuredId === article.id
-        ? null
-        : featuredId
-      : (featuredId ?? article.id);
-
-    if (!requireFeatured(nextFeatured, t("newsroom.chooseFeatureFirst"))) return;
-    updateStatus.mutate(
-      { published: nextPublished, featured: nextFeatured },
-      {
-        onSuccess: () =>
-          toast(article.published ? t("newsroom.unpublishSuccess") : t("newsroom.publishSuccess")),
-        onError: () => toast.error(t("newsroom.updateStatusError")),
-      },
-    );
-  }
-
-  function onToggleFeatured(article: FtArticle) {
-    const featuredId = articles.find((a) => a.featured)?.id ?? null;
-    const publishedIds = articles.filter((a) => a.published).map((a) => a.id);
-
-    const nextFeatured = featuredId === article.id ? null : article.id;
-    if (!requireFeatured(nextFeatured, t("newsroom.chooseFeatureFirst"))) return;
-    const nextPublished = publishedIds.includes(nextFeatured)
-      ? publishedIds
-      : [...publishedIds, nextFeatured];
-
-    updateStatus.mutate(
-      { published: nextPublished, featured: nextFeatured },
-      {
-        onSuccess: () => toast(t("newsroom.setCoverSuccess")),
-        onError: () => toast.error(t("newsroom.updateStatusError")),
-      },
-    );
-  }
 
   function confirmDelete() {
     if (pendingDeleteId == null) return;
     const id = pendingDeleteId;
     deleteArticle.mutate(id, {
       onSuccess: () => {
-        toast(t("newsroom.deleteSuccess"));
+        ftToast(t("newsroom.deleteSuccess"));
         if (selectedId === id) {
           const remaining = sorted.filter((a) => a.id !== id);
           setSelectedId(remaining[0]?.id ?? null);
         }
       },
-      onError: () => toast.error(t("newsroom.deleteError")),
+      onError: () => ftToast(t("newsroom.deleteError"), { kind: "error" }),
     });
     setPendingDeleteId(null);
   }
 
   function onCreateDraft(values: NewArticleValues) {
     const title = values.title.trim() || t("newsroom.untitledDraft");
+    const issue = Number.parseInt(values.issue, 10);
+    setCreateFailed(false);
     saveArticle.mutate(
       {
         id: null,
         data: {
           title,
-          subtitle: values.subtitle.trim() || undefined,
-          category: values.category.trim() || undefined,
-          subcategory: values.subcategory.trim() || undefined,
+          category: sectionToDto(values.section),
+          issue: Number.isFinite(issue) && issue > 0 ? issue : undefined,
           content: `<h1>${escapeHtml(title)}</h1><p>${t("newsroom.draftBody")}</p>`,
-          buttonText: values.buttonText.trim() || undefined,
-          imageUrl: values.imageUrl.trim() || undefined,
-          author: values.author.trim() || undefined,
-          authorRole: values.authorRole.trim() || undefined,
         },
       },
       {
         onSuccess: (saved) => {
           setSelectedId(saved.id);
           setNewOpen(false);
-          toast(t("newsroom.draftCreated"));
+          ftToast(t("newsroom.draftCreated"));
         },
-        onError: () => toast.error(t("newsroom.draftError")),
+        // The failure is shown inside the open form, under the button that failed.
+        onError: () => setCreateFailed(true),
       },
     );
   }
 
   if (isLoading) {
     return (
-      <div className="mx-auto max-w-[87.5rem] px-6 py-10">
-        <Skeleton className="h-[13.75rem] w-full" />
-        <div className="mt-6 grid grid-cols-1 gap-6 md:grid-cols-[22.5rem_minmax(0,1fr)]">
-          <Skeleton className="h-[35rem] w-full" />
-          <Skeleton className="h-[35rem] w-full" />
+      <div aria-busy="true" className="ft-wrap py-10">
+        <Skeleton className="h-[5rem] w-full" />
+        <div className="mt-6 grid grid-cols-[22.5rem_minmax(0,1fr)] gap-6 ftc-1000:grid-cols-[16rem_minmax(0,1fr)] ftc-600:grid-cols-1">
+          <Skeleton className="h-[24rem] w-full" />
+          <Skeleton className="h-[24rem] w-full" />
         </div>
       </div>
     );
@@ -192,10 +132,10 @@ export function Newsroom({ initialId = null }: { initialId?: number | null }) {
 
   return (
     <div>
-      <NewsroomHeader {...counts} />
+      <NewsroomHeader zone="articles" trailing={t("newsroomHeader.counts", counts)} />
 
-      <main className="mx-auto max-w-[87.5rem] px-6 pb-12 pt-6">
-        <div className="grid grid-cols-1 items-start gap-6 md:grid-cols-[22.5rem_minmax(0,1fr)]">
+      <main className="ft-wrap pb-12 pt-4">
+        <div className="grid grid-cols-[22.5rem_minmax(0,1fr)] items-start gap-6 ftw-2300:grid-cols-[26rem_minmax(0,1fr)] ftc-1000:grid-cols-[16rem_minmax(0,1fr)] ftc-1000:gap-4 ftc-600:grid-cols-1">
           <NewsSidebar
             total={articles.length}
             articles={filtered}
@@ -205,16 +145,16 @@ export function Newsroom({ initialId = null }: { initialId?: number | null }) {
             onStatusFilterChange={setStatusFilter}
             selectedId={selectedId}
             onSelect={setSelectedId}
-            onNew={() => setNewOpen(true)}
-            onTogglePublished={onTogglePublished}
-            onToggleFeatured={onToggleFeatured}
+            onNew={() => {
+              setCreateFailed(false);
+              setNewOpen(true);
+            }}
             onRequestDelete={setPendingDeleteId}
-            statusPending={updateStatus.isPending}
           />
 
           <EditorPane
             article={selected}
-            categories={categories}
+            articles={articles}
             onRequestNew={() => setNewOpen(true)}
           />
         </div>
@@ -224,8 +164,8 @@ export function Newsroom({ initialId = null }: { initialId?: number | null }) {
         open={newOpen}
         onClose={() => setNewOpen(false)}
         onCreate={onCreateDraft}
-        categories={categories}
         isSubmitting={saveArticle.isPending}
+        failed={createFailed}
       />
 
       <Modal

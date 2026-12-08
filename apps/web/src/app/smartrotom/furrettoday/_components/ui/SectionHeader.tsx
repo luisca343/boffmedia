@@ -18,7 +18,7 @@ export function SectionHeader({
           {number}
         </span>
         <div className="min-w-0">
-          <div className="font-ft-ui text-[0.6875rem] font-extrabold uppercase tracking-[0.18em] text-ft-pink-ink">
+          <div className="font-ft-ui text-xs font-extrabold uppercase tracking-[0.18em] text-ft-pink-ink">
             {eyebrow}
           </div>
           <h2 className="font-ft-display mt-1 text-[clamp(2.25rem,5vw,4rem)] leading-[0.95] tracking-[0.02em]">

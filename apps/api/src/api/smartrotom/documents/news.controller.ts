@@ -247,6 +247,10 @@ export class NewsController {
       author: createNewsDto.author,
       authorRole: createNewsDto.authorRole,
       issue: createNewsDto.issue,
+      coverFigure: createNewsDto.coverFigure,
+      coverLabel: createNewsDto.coverLabel,
+      bigWords: createNewsDto.bigWords,
+      exclusive: createNewsDto.exclusive,
     };
     return await this.documentsFacadeService.createNews(createNewsRequest);
   }
@@ -285,6 +289,10 @@ export class NewsController {
       author: updateNewsDto.author,
       authorRole: updateNewsDto.authorRole,
       issue: updateNewsDto.issue,
+      coverFigure: updateNewsDto.coverFigure,
+      coverLabel: updateNewsDto.coverLabel,
+      bigWords: updateNewsDto.bigWords,
+      exclusive: updateNewsDto.exclusive,
     };
 
     return await this.documentsFacadeService.updateNews(

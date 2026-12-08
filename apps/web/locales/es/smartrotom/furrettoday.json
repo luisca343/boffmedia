@@ -3,26 +3,19 @@
     "nav": {
       "home": "Portada",
       "sections": "Secciones",
-      "archive": "Archivo",
-      "edit": "Editar",
-      "searchPlaceholder": "Buscar en el número…",
       "search": "Buscar",
-      "coverLabel": "Portada de Furret Today"
+      "coverLabel": "Portada de Furret Today",
+      "label": "Furret Today",
+      "kiosk": "Quiosco",
+      "newsroom": "Redacción"
     },
     "home": {
       "emptyTitle": "SIN NÚMERO",
       "emptyMessage": "Todavía no hay ningún artículo publicado para hacer la portada.",
       "tickerLabel": "Titulares de última hora",
-      "topEyebrow": "LO MÁS LEÍDO ESTA SEMANA",
-      "topTitle": "Las Tres en Boca de Todos",
-      "moreEyebrow": "REPORTAJES · COMUNIDAD · GUÍAS",
-      "moreTitle": "Más Páginas Que Pasar"
-    },
-    "coverHero": {
-      "readCover": "LEER LA PORTADA →",
-      "new": "NUEVO",
-      "inThisIssue": "EN ESTE NÚMERO",
-      "issueNumber": "Nº {issue}"
+      "emptyStaffLink": "Ir a Redacción",
+      "tickerPause": "Pausar los titulares",
+      "tickerResume": "Reanudar los titulares"
     },
     "subscribeStrip": {
       "subscribe": "Suscribirse",
@@ -30,7 +23,8 @@
       "eyebrow": "NEWSLETTER",
       "title": "Furret en tu buzón los viernes",
       "description": "Un email, sin spam: titulares, meta, torneos y un meme. Cancelas cuando quieras.",
-      "cta": "SUSCRIBIRME"
+      "cta": "SUSCRIBIRME",
+      "burst": "¡NUEVO!"
     },
     "newsletterModal": {
       "modalLabel": "Boletín",
@@ -42,25 +36,17 @@
       "subscribing": "…",
       "successTitle": "¡LISTO!",
       "successMessage": "Te hemos guardado en la lista. Nos vemos el viernes.",
-      "error": "No hemos podido apuntarte. Prueba de nuevo."
+      "error": "No hemos podido apuntarte. Prueba de nuevo.",
+      "burst": "¡NUEVO!"
     },
     "modal": {
       "close": "Cerrar"
     },
-    "featureCards": {
-      "title": "Destacados",
-      "read": "LEER →"
-    },
     "collectorStrip": {
       "eyebrow": "ARCHIVO COLECCIONABLE",
       "title": "Números Anteriores",
-      "hint": "↓ DESLIZA",
       "issueNumber": "Nº {issue}",
       "articles": "{count, plural, one {# artículo} other {# artículos}}"
-    },
-    "articleCard": {
-      "readMore": "Leer más",
-      "read": "Leer →"
     },
     "footer": {
       "newsletterSuccess": "Te hemos guardado en la lista. ¡Nos vemos el viernes!",
@@ -110,13 +96,7 @@
       "emptyTitle": "¡VAYA, NADA!",
       "emptyMessage": "Furret ha buscado por todo el número y no encuentra nada con esos filtros. Prueba otra palabra o limpia los filtros.",
       "resetSearch": "Reiniciar búsqueda",
-      "tagsEyebrow": "NAVEGA POR ETIQUETAS"
-    },
-    "issueArchive": {
-      "eyebrow": "NÚMEROS ANTERIORES",
-      "title": "El Archivo",
-      "issues": "{count, plural, one {# número} other {# números}}",
-      "articles": "{count, plural, one {# artículo} other {# artículos}}"
+      "emptyWithQuery": "No hay nada que coincida con «{query}». Prueba con otra palabra o limpia la búsqueda."
     },
     "editorialBoard": {
       "eyebrow": "QUIÉNES DIBUJAN ESTO",
@@ -134,12 +114,10 @@
       "deleteCommentAriaLabel": "Borrar comentario",
       "commentPlaceholder": "Deja tu viñeta…",
       "commentAriaLabel": "Escribir comentario",
-      "notFoundTitle": "¡PÁGINA EN BLANCO!",
-      "notFoundMessage": "Furret no encuentra este artículo. Puede que se haya movido o que nunca haya existido.",
-      "backToCover": "Volver a portada",
       "backCover": "← Portada",
       "illustration": "Ilustración · Estudio POP de Furret Today",
-      "figure": "Fig. 01"
+      "figure": "Fig. 01",
+      "folio": "Nº {issue} · pág. {page}"
     },
     "articleFooter": {
       "title": "¿Te gustó el reportaje?",
@@ -157,9 +135,12 @@
       "related": "SEGUIR LEYENDO",
       "comments": "VIÑETAS DE LECTORES",
       "commentsEmpty": "Sé el primero en dejar una viñeta.",
-      "signInToComment": "Inicia sesión para dejar tu viñeta.",
+      "signInToComment": "Para comentar necesitas una sesión vinculada a tu cuenta de Minecraft. Entra desde el juego o vincula tu cuenta.",
       "post": "Publicar",
-      "posting": "Publicando…"
+      "posting": "Publicando…",
+      "commentEmpty": "Escribe un comentario antes de publicarlo.",
+      "commentFailed": "No hemos podido publicar tu comentario. Inténtalo de nuevo.",
+      "commentLabel": "Tu comentario"
     },
     "upNext": {
       "eyebrow": "PASA LA PÁGINA",
@@ -173,21 +154,21 @@
       "copied": "✓ Copiado",
       "copyError": "No se pudo copiar el enlace.",
       "discordCopied": "Enlace copiado. Pégalo en tu servidor de Discord.",
-      "close": "Cerrar"
+      "close": "Cerrar",
+      "linkCopied": "Enlace copiado."
     },
     "access": {
-      "deniedTitle": "ACCESO DENEGADO",
-      "deniedMessage": "Necesitas el rol de redacción (ROTOM_ADMIN o ROTOM_FURRET) para entrar en la sala de redacción.",
+      "deniedTitle": "REDACCIÓN ES SOLO PARA EL EQUIPO",
+      "deniedMessage": "Tu cuenta no tiene acceso a la sala de redacción. Puedes seguir leyendo el semanario.",
       "backToCover": "Volver a portada"
     },
     "newsroomHeader": {
-      "eyebrow": "SALA DE REDACCIÓN",
       "title": "Editor de Noticias",
-      "description": "Escribe, publica y destaca. Aquí se decide qué lleva la portada del número.",
-      "total": "TOTAL",
-      "published": "PUBLIC.",
-      "featured": "DESTAC.",
-      "drafts": "BORRAD."
+      "counts": "{total, plural, one {# artículo} other {# artículos}} · {published, plural, one {# publicado} other {# publicados}} · {drafts, plural, one {# borrador} other {# borradores}}",
+      "tabsLabel": "Zonas de Redacción",
+      "tabArticles": "Artículos",
+      "tabIssue": "Este número",
+      "issueCounts": "Nº {issue}"
     },
     "newsSidebar": {
       "title": "LISTA DE NOTICIAS",
@@ -197,42 +178,31 @@
       "emptyTitle": "NADA POR AQUÍ",
       "emptyMessage": "Prueba a cambiar el filtro o la búsqueda.",
       "filterAll": "Todo",
-      "filterFeatured": "Destacada",
+      "filterFeatured": "En portada",
       "filterPublished": "Publicadas",
       "filterDraft": "Borradores"
     },
     "newsRow": {
-      "featured": "DESTACADA",
       "published": "PUBLICADA",
       "draft": "BORRADOR",
-      "togglePublished": "Publicada",
-      "toggleFeatured": "Destacada",
-      "deleteAria": "Eliminar «{title}»"
+      "deleteAria": "Eliminar «{title}»",
+      "leadsAria": "Es la portada del Nº {issue}"
     },
     "newArticleModal": {
       "label": "Nueva noticia",
       "eyebrow": "NUEVA NOTICIA",
       "title": "Empieza un borrador",
-      "description": "Crea el borrador y rellena el cuerpo después en el editor. Puedes despublicarlo cuando quieras.",
+      "description": "Crea el borrador con su título, su sección y su número. El resto se rellena después en el editor.",
       "titleField": "Título",
       "titlePh": "P. ej. La dinastía Furret",
-      "lead": "Entradilla",
-      "leadPh": "Una frase: qué cuentas.",
-      "author": "Autor/a",
-      "authorPh": "Tu nombre o alias",
-      "role": "Rol",
-      "rolePh": "Editor/a",
       "section": "Sección",
-      "sectionPh": "Comunidad, Torneos…",
-      "subsection": "Subsección",
-      "subsectionPh": "Opcional",
-      "buttonText": "Texto del botón",
-      "defaultButtonText": "Leer más",
-      "imageUrl": "URL imagen",
-      "imageUrlPh": "https://…",
       "cancel": "Cancelar",
       "create": "Crear borrador",
-      "creating": "Creando…"
+      "creating": "Creando…",
+      "failed": "No se ha podido crear el borrador. Inténtalo de nuevo.",
+      "issue": "Número",
+      "issuePh": "Sin número",
+      "titleRequired": "Escribe un título para el borrador."
     },
     "editor": {
       "title": "Editor",
@@ -245,52 +215,59 @@
       "confirmDelete": "¿Eliminar este artículo?",
       "saveError": "No se pudieron guardar los cambios.",
       "leadPlaceholder": "Escribe una entradilla…",
-      "bodyPlaceholder": "Redacción",
-      "authorPlaceholder": "Editor/a",
-      "tagsPlaceholder": "Comunidad, Torneos…",
+      "authorPlaceholder": "Tu nombre o alias",
       "optionalPlaceholder": "Opcional",
       "readMorePlaceholder": "Leer más",
       "emptyTitle": "ELIGE UNA NOTICIA",
       "emptyMessage": "Selecciona algo de la lista o crea un borrador. Furret aplaudirá lo que escribas.",
       "emptyAction": "+ Nueva noticia",
-      "statusFeatured": "DESTACADA",
       "statusPublished": "PUBLICADA",
       "statusDraft": "BORRADOR",
       "editing": "EDITANDO · #{id}",
       "updated": "Actualizado: {date}",
-      "readTimeLabel": "Lectura: {time}",
-      "titleAria": "Título",
-      "leadAria": "Entradilla",
-      "authorField": "Autor/a",
-      "roleField": "Rol",
+      "authorField": "Firma",
+      "roleField": "Cargo",
       "sectionField": "Sección",
       "subsectionField": "Subsección",
-      "issueField": "Nº de número",
+      "issueField": "Número",
       "issuePh": "—",
       "buttonTextField": "Texto botón",
-      "imageUrlField": "URL imagen",
+      "imageUrlField": "Imagen (URL)",
       "imageUrlPh": "https://… o /smartrotom/img/…",
-      "bodyHint": "Cuerpo del artículo · se guarda con 💾 en su propia barra",
-      "footerNote": "CKEditor · estilo Furret · el cuerpo se guarda aparte",
-      "preview": "Previsualizar",
+      "bodyHint": "Cuerpo del artículo",
+      "preview": "Vista previa",
       "saving": "Guardando…",
-      "saveChanges": "Guardar cambios",
       "noChanges": "Sin cambios",
-      "saveSuccess": "Cambios guardados en «{title}».",
-      "untitled": "Sin título"
+      "untitled": "Sin título",
+      "stateDirty": "Cambios sin guardar",
+      "stateSaved": "Guardado",
+      "stateFailed": "No guardado",
+      "statusLead": "EN PORTADA",
+      "titleField": "Título",
+      "leadField": "Entradilla",
+      "figureField": "Cifra",
+      "figurePh": "32",
+      "figureLabelField": "Qué cuenta la cifra",
+      "figureLabelPh": "Plazas en la Copa Brasa",
+      "bigWordsField": "Palabras en grande",
+      "bigWordsAuto": "Automático",
+      "bigWordsLess": "Menos palabras en grande",
+      "bigWordsMore": "Más palabras en grande",
+      "exclusiveField": "Exclusiva",
+      "failedPrefix": "No se ha podido completar:",
+      "retry": "Reintentar",
+      "moreFields": "Más campos",
+      "rolePlaceholder": "Editor/a",
+      "unpublish": "Volver a borrador",
+      "viewLive": "Ver en la web",
+      "unpublishLeadNote": "Al volver a borrador, este artículo ya no está en Portada."
     },
     "newsroom": {
       "title": "Redacción",
       "empty": "Sin artículos todavía",
-      "chooseFeatureFirst": "Elige primero una noticia destacada.",
-      "updateStatusError": "No se pudo actualizar el estado.",
-      "setCoverSuccess": "Ahora es la portada del número.",
       "deleteSuccess": "Noticia eliminada.",
       "deleteError": "No se pudo eliminar.",
       "draftCreated": "Borrador creado. ¡A escribir!",
-      "draftError": "No se pudo crear el borrador.",
-      "publishSuccess": "Publicada.",
-      "unpublishSuccess": "Vuelve a borrador.",
       "untitledDraft": "Nueva noticia sin título",
       "draftBody": "Empieza a escribir aquí…",
       "deleteLabel": "Confirmar borrado",
@@ -305,6 +282,119 @@
     "error": {
       "title": "Error",
       "retry": "Reintentar"
+    },
+    "sectionNames": {
+      "servidor": "Servidor",
+      "torneos": "Torneos",
+      "comunidad": "Comunidad",
+      "guias": "Guías",
+      "opinion": "Opinión"
+    },
+    "states": {
+      "articleNotFoundTitle": "¡PÁGINA EN BLANCO!",
+      "articleNotFoundBody": "Furret no encuentra este artículo. Puede que se haya movido o que nunca haya existido.",
+      "issueNotFoundTitle": "NÚMERO NO ENCONTRADO",
+      "issueNotFoundBody": "Ese número no existe o todavía no tiene ningún artículo publicado.",
+      "toCover": "Ir a Portada",
+      "toSections": "Ir a Secciones"
+    },
+    "cover": {
+      "label": "Portada del Nº {issue}",
+      "labelNoIssue": "Portada",
+      "issueLine": "Nº {issue} · {dateline}",
+      "exclusive": "¡EXCLUSIVA!"
+    },
+    "contents": {
+      "title": "EN ESTE NÚMERO",
+      "subtitle": "todo lo que trae el Nº {issue}"
+    },
+    "yAdemas": {
+      "title": "Y ADEMÁS"
+    },
+    "top5": {
+      "title": "TOP 5",
+      "subtitle": "Los artículos que más aplausos han recibido.",
+      "claps": "{count, plural, one {# aplauso} other {# aplausos}}"
+    },
+    "quiosco": {
+      "articlesTitle": "Artículos del Nº {issue}"
+    },
+    "lead": {
+      "promote": "Llevar a Portada",
+      "remove": "Quitar de Portada",
+      "needsPublished": "Publica el artículo para poder llevarlo a Portada.",
+      "needsIssue": "Ponle un número de edición para poder llevarlo a Portada.",
+      "promoted": "Ahora lidera la portada del Nº {issue}.",
+      "demoted": "Ya no está en Portada.",
+      "undo": "Deshacer",
+      "undone": "Cambio deshecho.",
+      "failed": "No se ha podido cambiar la portada."
+    },
+    "preview": {
+      "note": "Así se verá con los valores actuales, aunque todavía no los hayas guardado.",
+      "asSideLine": "Como línea lateral",
+      "asContents": "En «En este número»"
+    },
+    "poll": {
+      "eyebrow": "ENCUESTA DE LA SEMANA",
+      "optionsLabel": "Opciones de la encuesta",
+      "noteOpen": "Un voto por jugador · verás el resultado al votar",
+      "noteSignedOut": "Inicia sesión con tu jugador de Minecraft para votar",
+      "noteVoted": "{count, plural, one {# voto} other {# votos}} · cierra el {when}",
+      "noteVotedNoEnd": "{count, plural, one {# voto} other {# votos}} · puedes cambiar tu voto",
+      "noteClosed": "{count, plural, one {# voto} other {# votos}} · encuesta cerrada",
+      "voteCount": "{count, plural, one {# voto} other {# votos}}",
+      "yourVote": "Tu voto",
+      "change": "Cambiar mi voto",
+      "keep": "Mantener mi voto",
+      "signedOutAlert": "Para votar necesitas iniciar sesión con una cuenta que tenga un jugador de Minecraft vinculado.",
+      "voteError": "No se ha podido registrar tu voto.",
+      "voted": "Voto registrado.",
+      "closedNow": "La encuesta se acaba de cerrar. Estos son los resultados.",
+      "tickerVote": "¡Vota dentro! {question}"
+    },
+    "numero": {
+      "cardTitle": "ENCUESTA",
+      "issueLabel": "Nº {issue}",
+      "viewOnCover": "Ver en Portada",
+      "statusOpen": "Abierta",
+      "statusClosed": "Cerrada",
+      "statusNone": "Sin encuesta",
+      "totalVotes": "{count, plural, one {# voto} other {# votos}}",
+      "question": "Pregunta",
+      "questionPh": "¿Qué construimos después del faro?",
+      "options": "Opciones (de 2 a 4)",
+      "optionN": "Opción {n}",
+      "optionPh": "Escribe la opción",
+      "removeOption": "Quitar la opción {n}",
+      "addOption": "+ Añadir opción",
+      "optionsCount": "{count} de 4 opciones",
+      "closes": "Cierra",
+      "closeKeepNone": "Sin hora de cierre",
+      "closeKeep": "Se mantiene: {when}",
+      "presetThursday": "El jueves a medianoche",
+      "presetFriday": "El viernes a medianoche",
+      "presetSunday": "El domingo a medianoche",
+      "closesOn": "Se cerrará el {when}",
+      "closeNow": "Cerrar ya la encuesta",
+      "reopen": "Abrir la encuesta",
+      "willClose": "Se cerrará al guardar el número.",
+      "willOpen": "Se abrirá al guardar el número.",
+      "save": "Guardar número",
+      "saving": "Guardando…",
+      "noChanges": "No hay cambios que guardar",
+      "saved": "Número guardado. Ya se ve en Portada.",
+      "saveError": "El número no se ha guardado. Los lectores siguen viendo la versión anterior.",
+      "draftNote": "Los cambios no salen en Portada hasta que pulses «Guardar número».",
+      "lockedNote": "La pregunta y las opciones quedan fijas con el primer voto: cambiarlas cambiaría lo que votó la gente.",
+      "lockedSwitched": "Alguien acaba de votar. La pregunta y las opciones ya no se pueden cambiar; la hora de cierre y el estado sí.",
+      "errQuestion": "Escribe la pregunta para poder abrir la encuesta.",
+      "errOptions": "Una encuesta necesita al menos dos opciones.",
+      "errDuplicate": "Las opciones no pueden repetirse.",
+      "noIssueTitle": "SIN NÚMERO",
+      "noIssueMessage": "Publica un artículo con número de edición para preparar la encuesta de ese número.",
+      "loadError": "No se ha podido cargar el número.",
+      "loadRetry": "Reintentar"
     }
   }
 }

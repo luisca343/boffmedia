@@ -3,9 +3,10 @@
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 
-import { Button, FurretMascot, Input, toast } from "../../../_components/ui";
+import { Button, Field, FurretMascot, Input } from "../../../_components/ui";
 import { useClap, useSubscribeNewsletter } from "../../../_hooks/queries";
 import type { FtArticle } from "../../../_utils/article";
+import { ftToast } from "../../../_utils/toast";
 
 /**
  * Not the `Card` primitive: it hard-codes a white fill, and this block needs
@@ -18,19 +19,20 @@ export function ArticleFooter({ article }: { article: FtArticle }) {
   const subscribe = useSubscribeNewsletter();
   const [showSubscribe, setShowSubscribe] = useState(false);
   const [email, setEmail] = useState("");
+  const [failed, setFailed] = useState(false);
 
   function onSubscribe(e: React.FormEvent) {
     e.preventDefault();
     const value = email.trim();
     if (!value) return;
+    setFailed(false);
     subscribe.mutate(value, {
       onSuccess: () => {
         setEmail("");
         setShowSubscribe(false);
-        toast(t("footer.newsletterSuccess"));
+        ftToast(t("footer.newsletterSuccess"));
       },
-      onError: () =>
-        toast.error(t("articleFooter.subscribeError")),
+      onError: () => setFailed(true),
     });
   }
 
@@ -65,17 +67,22 @@ export function ArticleFooter({ article }: { article: FtArticle }) {
       </div>
 
       {showSubscribe ? (
-        <form onSubmit={onSubscribe} className="mt-4 flex max-w-md gap-2">
-          <Input
-            type="email"
-            required
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            placeholder={t("footer.emailPlaceholder")}
-            aria-label={t("footer.emailAriaLabel")}
-            className="flex-1"
-          />
-          <Button type="submit" variant="ink" disabled={subscribe.isPending}>
+        <form onSubmit={onSubscribe} className="mt-4 flex max-w-md flex-wrap items-start gap-2">
+          <div className="min-w-[12rem] flex-1">
+            <Field
+              label={t("footer.emailAriaLabel")}
+              error={failed ? t("articleFooter.subscribeError") : null}
+            >
+              <Input
+                type="email"
+                required
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder={t("footer.emailPlaceholder")}
+              />
+            </Field>
+          </div>
+          <Button type="submit" variant="ink" disabled={subscribe.isPending} className="sm:mt-[1.6rem]">
             {subscribe.isPending ? t("articleFooter.submitting") : t("articleFooter.submit")}
           </Button>
         </form>

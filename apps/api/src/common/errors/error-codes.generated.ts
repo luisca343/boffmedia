@@ -48,6 +48,8 @@ export const ApiErrorCode = {
   FICUSAI_DAILY_BUDGET_SPENT: 'FICUSAI_DAILY_BUDGET_SPENT',
   FICUSAI_INPUT_TOO_LARGE: 'FICUSAI_INPUT_TOO_LARGE',
   FICUSAI_REQUEST_BUSY: 'FICUSAI_REQUEST_BUSY',
+  FURRET_POLL_CLOSED: 'FURRET_POLL_CLOSED',
+  FURRET_POLL_LOCKED: 'FURRET_POLL_LOCKED',
   HYTALE_ENGINE_UNAVAILABLE: 'HYTALE_ENGINE_UNAVAILABLE',
   HYTALE_INVALID_SEED: 'HYTALE_INVALID_SEED',
   HYTALE_INVALID_TILE: 'HYTALE_INVALID_TILE',
@@ -167,6 +169,10 @@ export const API_ERROR_FALLBACK_ES: Record<ApiErrorCode, string> = {
     'El mensaje y el historial reciente superan el límite de FicusAI. Prueba con un mensaje más corto.',
   FICUSAI_REQUEST_BUSY:
     'FicusAI está procesando otras solicitudes. Inténtalo de nuevo en unos segundos.',
+  FURRET_POLL_CLOSED:
+    'La encuesta de este número ya está cerrada. Estos son los resultados.',
+  FURRET_POLL_LOCKED:
+    'Ya hay votos: la pregunta y las opciones no se pueden cambiar. Sí puedes abrir o cerrar la encuesta y cambiar cuándo cierra.',
   HYTALE_ENGINE_UNAVAILABLE:
     'Esta versión del mapa no está disponible. Inténtalo más tarde.',
   HYTALE_INVALID_SEED: 'La semilla debe ser un entero válido de 64 bits.',

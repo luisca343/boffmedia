@@ -1,48 +1,52 @@
+import Link from "next/link";
 import { useTranslations } from "next-intl";
 
-import { Eyebrow, Stat } from "../../_components/ui";
+type Zone = "articles" | "issue";
 
 /**
- * The dark cover strip for the newsroom. Counts are real, computed by the
- * caller from the actual article list — nothing here is hardcoded.
+ * The Redacción title strip. Deliberately slim and NOT sticky: the editor needs
+ * the height, and at 854x432 every pixel above it is one less line of the body.
+ * The tab strip names the zone; it has two now (Artículos | Este número).
+ * `trailing` is the zone's own real figure (counts, or the issue number).
  */
 export function NewsroomHeader({
-  total,
-  published,
-  featured,
-  drafts,
+  zone,
+  trailing,
 }: {
-  total: number;
-  published: number;
-  featured: number;
-  drafts: number;
+  zone: Zone;
+  trailing: string;
 }) {
   const t = useTranslations("furrettoday.newsroomHeader");
+  const tabs: { id: Zone; href: string; label: string }[] = [
+    { id: "articles", href: "/smartrotom/furrettoday/editar", label: t("tabArticles") },
+    { id: "issue", href: "/smartrotom/furrettoday/editar/numero", label: t("tabIssue") },
+  ];
+
   return (
-    <section className="border-ft relative overflow-hidden border-x-0 border-t-0 border-b-ft-ink bg-ft-paper-dark text-white">
-      <div
-        aria-hidden="true"
-        className="ft-halftone-light pointer-events-none absolute inset-0 opacity-20"
-      />
-      <div className="relative mx-auto grid max-w-[87.5rem] grid-cols-1 items-end gap-6 px-6 pb-7 pt-9 md:grid-cols-[1fr_auto]">
-        <div>
-          <Eyebrow className="text-ft-yellow">{t("eyebrow")}</Eyebrow>
-          <h1
-            className="font-ft-display mt-1.5 text-[clamp(3rem,6vw,5rem)] leading-[0.95] text-ft-yellow"
-            style={{ textShadow: "5px 5px 0 #ff2d87" }}
-          >
-            {t("title")}
-          </h1>
-          <p className="font-ft-deck mt-3 max-w-[45rem] text-xl italic text-white/85">
-            {t("description")}
-          </p>
-        </div>
-        <div className="flex flex-wrap gap-3">
-          <Stat label={t("total")} value={total} variant="cyan" />
-          <Stat label={t("published")} value={published} variant="lime" />
-          <Stat label={t("featured")} value={featured} variant="pink" />
-          <Stat label={t("drafts")} value={drafts} variant="yellow" />
-        </div>
+    <section className="border-ft border-x-0 border-t-0 border-b-ft-ink bg-ft-paper-dark text-white">
+      <div className="ft-wrap flex flex-wrap items-center gap-x-5 gap-y-1 py-2">
+        <h1
+          className="font-ft-display text-[2rem] leading-none text-ft-yellow"
+          style={{ textShadow: "3px 3px 0 #ff2d87" }}
+        >
+          {t("title")}
+        </h1>
+        <nav aria-label={t("tabsLabel")} className="flex flex-wrap gap-2">
+          {tabs.map((tab) => (
+            <Link
+              key={tab.id}
+              href={tab.href}
+              aria-current={tab.id === zone ? "page" : undefined}
+              className={[
+                "font-ft-ui border-ft inline-flex min-h-11 items-center rounded-ft-pill border-ft-ink px-4 text-sm font-extrabold uppercase tracking-[0.06em]",
+                tab.id === zone ? "bg-ft-yellow text-ft-ink" : "bg-white text-ft-ink",
+              ].join(" ")}
+            >
+              {tab.label}
+            </Link>
+          ))}
+        </nav>
+        <p className="mi ml-auto text-white/85">{trailing}</p>
       </div>
     </section>
   );

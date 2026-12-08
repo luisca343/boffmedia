@@ -11,9 +11,9 @@ export function Chip({
       aria-pressed={active}
       className={[
         "font-ft-ui inline-flex items-center gap-1.5 whitespace-nowrap",
-        "rounded-ft-pill border-2 border-ft-ink px-3.5 py-1.5",
+        "min-h-11 rounded-ft-pill border-2 border-ft-ink px-3.5 py-2.5",
         "text-xs font-bold uppercase tracking-[0.06em]",
-        "transition-colors duration-100 disabled:pointer-events-none disabled:opacity-50",
+        "transition-colors duration-100 disabled:cursor-not-allowed disabled:opacity-45",
         active
           ? "bg-ft-pink text-ft-ink"
           : "bg-white text-ft-ink enabled:hover:bg-ft-yellow",

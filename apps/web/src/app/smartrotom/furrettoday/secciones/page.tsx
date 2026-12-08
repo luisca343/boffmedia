@@ -6,25 +6,21 @@ import { useTranslations } from "next-intl";
 
 import { ArticleCard } from "../_components/ArticleCard";
 import { useNewsroom } from "../_hooks/queries";
-import { categoriesOf, matchesQuery, type FtArticle } from "../_utils/article";
 import {
-  Chip,
-  EmptyState,
-  Eyebrow,
-  Select,
-  Skeleton,
-} from "../_components/ui";
+  matchesQuery,
+  SECTIONS,
+  type FtArticle,
+  type FtSection,
+} from "../_utils/article";
+import { Button, FurretMascot, Select, Skeleton } from "../_components/ui";
 import { BrowseHero } from "./_components/BrowseHero";
-import { EditorialBoard } from "./_components/EditorialBoard";
-import { IssueArchive } from "./_components/IssueArchive";
 
 type SortKey = "recent" | "claps" | "issue";
 
 /**
  * Mirrors a query-string param into local state so the search box feels
  * instant while typing, then pushes the value into the URL with `replace`
- * (no history spam). A `?cat=` set from the masthead's chips — which never
- * remounts this route — is picked up by the effect below.
+ * (no history spam).
  */
 function useUrlParam(key: string, fallback: string) {
   const searchParams = useSearchParams();
@@ -62,65 +58,42 @@ function sortArticles(articles: FtArticle[], sort: SortKey): FtArticle[] {
 
 function BrowseScreen() {
   const t = useTranslations("furrettoday.browse");
+  const ts = useTranslations("furrettoday.sectionNames");
+  const searchParams = useSearchParams();
   const [query, setQuery] = useUrlParam("q", "");
-  const [activeCategory, setActiveCategory] = useUrlParam("cat", "all");
+  const [rawSection, setActiveSection] = useUrlParam("cat", "all");
+  // A stale or hand-typed `?cat=` is the whole list, not a missing translation.
+  const activeSection = SECTIONS.some((s) => s.id === rawSection) ? rawSection : "all";
   const [sort, setSort] = useState<SortKey>("recent");
-  const { articles, isLoading } = useNewsroom();
+  const { articles, isLoading, error } = useNewsroom();
 
   const browsable = useMemo(
     () => articles.filter((a) => a.published),
     [articles],
   );
 
-  const categories = useMemo(() => categoriesOf(browsable), [browsable]);
+  const counts = useMemo(() => {
+    const out = Object.fromEntries(SECTIONS.map((s) => [s.id, 0])) as Record<FtSection, number>;
+    for (const a of browsable) out[a.section] += 1;
+    return out;
+  }, [browsable]);
 
   const filtered = useMemo(() => {
-    const list = browsable.filter((a) => {
-      const inCategory =
-        activeCategory === "all" ||
-        a.category?.toLowerCase() === activeCategory.toLowerCase();
-      return inCategory && matchesQuery(a, query);
-    });
-    return sortArticles(list, sort);
-  }, [browsable, activeCategory, query, sort]);
-
-  const tagCloud = useMemo(() => {
-    const set = new Set<string>();
-    for (const c of categories) set.add(c.label);
-    for (const a of browsable) for (const t of a.tags) set.add(t);
-    return [...set];
-  }, [categories, browsable]);
-
-  const catLabel =
-    activeCategory === "all"
-      ? t("allSections")
-      : (categories.find(
-          (c) => c.label.toLowerCase() === activeCategory.toLowerCase(),
-        )?.label ?? activeCategory);
-
-  function resetFilters() {
-    setQuery("");
-    setActiveCategory("all");
-  }
-
-  function onTagClick(tag: string) {
-    const match = categories.find(
-      (c) => c.label.toLowerCase() === tag.toLowerCase(),
+    const list = browsable.filter(
+      (a) =>
+        (activeSection === "all" || a.section === activeSection) &&
+        matchesQuery(a, query, ts(a.section)),
     );
-    if (match) {
-      setActiveCategory(match.label);
-      setQuery("");
-    } else {
-      setActiveCategory("all");
-      setQuery(tag);
-    }
-  }
+    return sortArticles(list, sort);
+  }, [browsable, activeSection, query, sort, ts]);
+
+  if (error) throw error;
 
   if (isLoading) {
     return (
-      <div className="mx-auto max-w-[87.5rem] px-6 py-14">
+      <div aria-busy="true" className="ft-wrap py-14">
         <Skeleton className="h-14 w-2/3" />
-        <div className="mt-8 grid gap-6 md:grid-cols-3">
+        <div className="mt-8 grid grid-cols-3 gap-6 ftw-1700:grid-cols-4 ftw-2300:grid-cols-5 ftw-3200:grid-cols-6 ftc-600:grid-cols-1">
           <Skeleton className="h-64" />
           <Skeleton className="h-64" />
           <Skeleton className="h-64" />
@@ -129,27 +102,30 @@ function BrowseScreen() {
     );
   }
 
+  const sectionLabel = activeSection === "all" ? t("allSections") : ts(activeSection);
+
   return (
     <div>
       <BrowseHero
         query={query}
         onQueryChange={setQuery}
-        categories={categories}
-        activeCategory={activeCategory}
-        onCategoryChange={setActiveCategory}
+        counts={counts}
+        activeSection={activeSection}
+        onSectionChange={setActiveSection}
         totalCount={browsable.length}
+        focusSearch={searchParams.get("focus") === "search"}
       />
 
-      <section className="mx-auto max-w-[87.5rem] px-6 pb-4 pt-10">
+      <section className="ft-wrap pb-4 pt-8">
         <div className="border-ft flex flex-wrap items-end justify-between gap-4 border-x-0 border-t-0 border-b-ft-ink pb-3">
           <div>
-            <Eyebrow className="text-ft-pink-ink">{t("resultsEyebrow")}</Eyebrow>
-            <h2 className="font-ft-display mt-1 text-[clamp(2.25rem,5vw,3.5rem)] leading-none">
-              {t("resultsCount", { count: filtered.length, category: catLabel })}
+            <p className="mi text-ft-pink-ink">{t("resultsEyebrow")}</p>
+            <h2 className="font-ft-display mt-1 text-[clamp(2rem,5cqi,3.25rem)] leading-none">
+              {t("resultsCount", { count: filtered.length, category: sectionLabel })}
             </h2>
           </div>
           <label className="flex items-center gap-2">
-            <span className="font-ft-ui text-[0.8125rem] font-medium uppercase tracking-[0.04em] text-ft-ink/70">
+            <span className="font-ft-ui text-[0.8125rem] font-medium uppercase tracking-[0.04em] text-ft-deck">
               {t("sort")}
             </span>
             <Select
@@ -166,61 +142,54 @@ function BrowseScreen() {
         </div>
       </section>
 
-      <section className="mx-auto max-w-[87.5rem] px-6 pb-8 pt-2">
+      <section className="ft-wrap pb-12 pt-2">
         {filtered.length === 0 ? (
-          <EmptyState
-            title={t("emptyTitle")}
-            message={t("emptyMessage")}
-            actionLabel={t("resetSearch")}
-            onAction={resetFilters}
-          />
+          <div
+            role="status"
+            className="border-ft rounded-ft-lg border-ft-ink bg-ft-yellow p-6 text-center shadow-ft-pop sm:p-10"
+          >
+            <FurretMascot size={120} className="mx-auto" />
+            <h3 className="font-ft-display mt-2 text-[2.25rem] leading-none">
+              {t("emptyTitle")}
+            </h3>
+            <p className="font-ft-deck mx-auto mt-2 max-w-[30rem] text-xl italic text-ft-ink/85">
+              {query.trim()
+                ? t("emptyWithQuery", { query: query.trim() })
+                : t("emptyMessage")}
+            </p>
+            <Button
+              variant="accent"
+              size="lg"
+              className="mt-5"
+              onClick={() => {
+                setQuery("");
+                setActiveSection("all");
+              }}
+            >
+              {t("resetSearch")}
+            </Button>
+          </div>
         ) : (
-          <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+          <div className="grid grid-cols-3 gap-6 ftw-1700:grid-cols-4 ftw-2300:grid-cols-5 ftw-3200:grid-cols-6 ftc-1000:grid-cols-2 ftc-600:grid-cols-1">
             {filtered.map((a) => (
               <ArticleCard key={a.id} article={a} />
             ))}
           </div>
         )}
       </section>
-
-      {tagCloud.length > 0 ? (
-        <section className="mx-auto max-w-[87.5rem] px-6 pb-12">
-          <Eyebrow className="mb-3.5 text-ft-pink-ink">
-            {t("tagsEyebrow")}
-          </Eyebrow>
-          <div className="flex flex-wrap gap-2.5">
-            {tagCloud.map((tag, i) => (
-              <Chip
-                key={tag}
-                style={{
-                  fontSize: 12 + (i % 5) * 2,
-                  transform: `rotate(${(i % 5) - 2}deg)`,
-                }}
-                onClick={() => onTagClick(tag)}
-              >
-                #{tag}
-              </Chip>
-            ))}
-          </div>
-        </section>
-      ) : null}
-
-      <EditorialBoard />
-      <IssueArchive />
     </div>
   );
 }
 
 /**
- * `useSearchParams` opts its subtree into Suspense at build time — without
- * this boundary `next build` fails even though the route is fully
- * client-rendered.
+ * `useSearchParams` opts its subtree into Suspense at build time: without this
+ * boundary `next build` fails even though the route is fully client-rendered.
  */
 export default function SeccionesPage() {
   return (
     <Suspense
       fallback={
-        <div className="mx-auto max-w-[87.5rem] px-6 py-14">
+        <div className="ft-wrap py-14">
           <Skeleton className="h-14 w-2/3" />
         </div>
       }

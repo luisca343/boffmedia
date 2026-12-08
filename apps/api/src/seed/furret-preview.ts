@@ -1,22 +1,61 @@
 import 'dotenv/config';
 
-import { and, eq, inArray, max, sql } from 'drizzle-orm';
+import { and, eq, inArray, ne, sql } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/mysql2';
 import * as mysql from 'mysql2/promise';
 import { env } from '@/config/env';
-import { rotomNews } from '../_db/schema/SmartRotomDocuments';
+import { NewsSection, rotomNews } from '../_db/schema/SmartRotomDocuments';
 
 const previewRole = 'Edición de muestra';
 const previewNotice = '<p><em>Edición de muestra de Furret Today.</em></p>';
 
-const stories = [
+// Issue 5 is the preview cover issue, issue 4 the back issue behind Quiosco ?n=4.
+const COVER_ISSUE = 5;
+const BACK_ISSUE = 4;
+
+interface PreviewStory {
+  title: string;
+  subtitle: string;
+  category: NewsSection;
+  subcategory: string;
+  author: string;
+  imageUrl: string | null;
+  content: string;
+  issue: number;
+  published: boolean;
+  featured: boolean;
+  exclusive: boolean;
+  bigWords: number | null;
+  coverFigure: string | null;
+  coverLabel: string | null;
+  claps: number;
+}
+
+type StorySeed = Pick<
+  PreviewStory,
+  | 'title'
+  | 'subtitle'
+  | 'category'
+  | 'subcategory'
+  | 'author'
+  | 'imageUrl'
+  | 'content'
+> &
+  Partial<PreviewStory>;
+
+const baseStories: StorySeed[] = [
   {
     title:
       'El Gran Premio Wingull pone a prueba a los pilotos: tres curvas, una recta y margen para remontar',
     subtitle:
       'Reconocemos el circuito y señalamos dónde se gana una vuelta antes de que se agite la bandera.',
-    category: 'Eventos',
+    category: 'servidor',
     subcategory: 'Karts',
+    // The exclusive lead of the cover issue.
+    featured: true,
+    exclusive: true,
+    bigWords: 3,
+    claps: 42,
     author: 'Lola Brújula',
     imageUrl: '/boffmedia/img/events/wingull/banner.png',
     content: `
@@ -32,8 +71,9 @@ const stories = [
       'El buzón de objetos perdidos del puerto tiene nombre: «Si te sirve, llévatelo»',
     subtitle:
       'Una caja para devolver cañas extraviadas se ha convertido en punto de encuentro para quienes acaban de llegar.',
-    category: 'Comunidad',
+    category: 'comunidad',
     subcategory: 'Gente del servidor',
+    claps: 31,
     author: 'Inés Tinta',
     imageUrl: null,
     content: `
@@ -48,8 +88,12 @@ const stories = [
       'Captura nocturna en Pixelmon: prepara la mochila antes de buscar un shiny',
     subtitle:
       'Una ruta de prueba, un inventario sencillo y tres maneras de evitar que la noche se te vaya dando vueltas.',
-    category: 'Guías',
+    category: 'guias',
     subcategory: 'Captura',
+    // Side line of the cover.
+    coverFigure: '1 fila',
+    coverLabel: 'libre en la mochila',
+    claps: 18,
     author: 'Nico Trama',
     imageUrl: null,
     content: `
@@ -68,8 +112,9 @@ const stories = [
       'La viñeta de Furret: una foto de equipo que acabó siendo panorámica',
     subtitle:
       'Detrás de la ilustración del número hay una fotógrafa, cinco entrenadores y un Furret que nunca cabía entero.',
-    category: 'Cultura',
+    category: 'comunidad',
     subcategory: 'Viñetas',
+    claps: 12,
     author: 'Inés Tinta',
     imageUrl: '/smartrotom/img/apps/furrettoday/furret2.png',
     content: `
@@ -84,8 +129,12 @@ const stories = [
       'El turno que decidió una final: cuándo merece la pena guardar a tu último Pokémon rápido',
     subtitle:
       'Rebobinamos un combate de exhibición para entender una retirada que parecía regalar la iniciativa.',
-    category: 'Competitivo',
+    category: 'torneos',
     subcategory: 'Análisis de combates',
+    // Side line of the cover.
+    coverFigure: '3 vs 3',
+    coverLabel: 'Pokémon por lado',
+    claps: 7,
     author: 'Nico Trama',
     imageUrl: null,
     content: `
@@ -95,7 +144,87 @@ const stories = [
       <blockquote>«Antes de elegir el ataque, decidí quién necesitaba seguir en el equipo al final del combate».</blockquote>
       <p>En la repetición, pausa justo antes del cambio y prueba a nombrar qué Pokémon de cada equipo resuelve el último tramo. Después mira de nuevo los dos turnos siguientes. Entender qué quería conservar Alba explica el cambio mejor que mirar solo cuánto daño hizo cada ataque.</p>`,
   },
+  {
+    title: 'Por qué las rutas de captura no deberían tener cartel de «difícil»',
+    subtitle:
+      'Una columna sobre el miedo a salir sin guía y lo que cambia cuando alguien te acompaña la primera vez.',
+    category: 'opinion',
+    subcategory: 'Columna',
+    author: 'Lola Brújula',
+    imageUrl: null,
+    claps: 3,
+    content: `
+      <p>Un cartel de «difícil» no ayuda a nadie a decidir. Dice que el camino cuesta, pero no dice dónde ni por qué. Quien lo lee solo piensa en volver a casa.</p>
+      <p>Prefiero un cartel que cuente lo que hay delante: dos desniveles, un puente estrecho y, a la derecha, un claro donde descansar. Con eso se puede elegir si hoy toca subir o dejarlo para otro día.</p>
+      <blockquote>«Un camino se vuelve difícil cuando nadie te ha dicho qué te vas a encontrar».</blockquote>
+      <p>La próxima vez que montes una ruta, escribe qué hay en ella antes de decir cuánto cuesta.</p>`,
+  },
+  {
+    title: 'Borrador: la agenda de la próxima semana en el servidor',
+    subtitle: 'Notas sueltas de la redacción, todavía sin cerrar.',
+    category: 'servidor',
+    subcategory: 'Agenda',
+    author: 'Inés Tinta',
+    imageUrl: null,
+    published: false,
+    content: `
+      <p>Pendiente de confirmar fechas con el equipo de eventos. No se publica hasta que estén cerradas.</p>`,
+  },
+  {
+    title: 'El muelle estrena farolas y los karts ya se quejan del brillo',
+    subtitle:
+      'Un cambio pequeño en la costa que ha reabierto el debate sobre las curvas de noche.',
+    category: 'servidor',
+    subcategory: 'Obras',
+    author: 'Lola Brújula',
+    imageUrl: null,
+    issue: BACK_ISSUE,
+    claps: 9,
+    content: `
+      <p>Las farolas llegaron un martes y para el miércoles la mitad de los pilotos ya tenía una opinión. Unos dicen que se ve mejor la curva del faro. Otros, que el brillo les come la referencia de frenada.</p>
+      <p>La redacción dio tres vueltas de noche. En la primera se vio mejor. En la segunda, peor. En la tercera, nadie apuntó nada.</p>`,
+  },
+  {
+    title: 'La liga de otoño cierra inscripciones con una plaza libre',
+    subtitle:
+      'Quedan días para apuntarse y un hueco que nadie quiere ocupar en el grupo más duro.',
+    category: 'torneos',
+    subcategory: 'Ligas',
+    author: 'Nico Trama',
+    imageUrl: null,
+    issue: BACK_ISSUE,
+    claps: 14,
+    content: `
+      <p>Hay siete equipos apuntados y un grupo con una plaza vacía. Los organizadores cuentan con que se llene a última hora, como casi siempre.</p>
+      <p>Si dudas, prueba un entrenamiento abierto antes de decidir: sirve para saber si el ritmo del grupo es el tuyo.</p>`,
+  },
+  {
+    title: 'Cómo ordenar el cofre de bayas sin perder la cabeza',
+    subtitle:
+      'Tres etiquetas, un criterio y una hora de domingo bastan para dejarlo listo.',
+    category: 'guias',
+    subcategory: 'Organización',
+    author: 'Inés Tinta',
+    imageUrl: null,
+    issue: BACK_ISSUE,
+    claps: 5,
+    content: `
+      <p>Empieza por sacar todo y separar las bayas por uso: cocina, cría y combate. No hace falta más.</p>
+      <p>Pon una etiqueta por grupo y deja un espacio libre para lo que llegue esta semana.</p>`,
+  },
 ];
+
+const stories: PreviewStory[] = baseStories.map((story) => ({
+  issue: COVER_ISSUE,
+  published: true,
+  featured: false,
+  exclusive: false,
+  bigWords: null,
+  coverFigure: null,
+  coverLabel: null,
+  claps: 0,
+  ...story,
+}));
 
 async function main() {
   if (env.NODE_ENV === 'production' || env.DB_NAME !== 'bofftest') {
@@ -129,35 +258,49 @@ async function main() {
 
     await db.transaction(async (tx) => {
       const existing = await tx
-        .select({ title: rotomNews.title, issue: rotomNews.issue })
+        .select({ title: rotomNews.title })
         .from(rotomNews)
         .where(previewStories);
       const knownTitles = new Set(existing.map(({ title }) => title));
-      const missing = stories.filter(({ title }) => !knownTitles.has(title));
-      if (missing.length === 0) return;
 
-      const [issueState] = await tx
-        .select({ latest: max(rotomNews.issue) })
-        .from(rotomNews);
-      const issue = existing[0]?.issue ?? (issueState.latest ?? 0) + 1;
-      const [cover] = await tx
-        .select({ id: rotomNews.id })
-        .from(rotomNews)
-        .where(eq(rotomNews.featured, true))
-        .limit(1);
-
-      await tx.insert(rotomNews).values(
-        missing.map((story) => ({
+      // Re-running the seed refreshes the preview rows (sections, covers, claps)
+      // instead of skipping them, so an old seed run picks up the new shape.
+      for (const story of stories) {
+        const row = {
           ...story,
           subtitle: `${previewRole} · ${story.subtitle}`,
           content: previewNotice + story.content.trim(),
           authorRole: previewRole,
-          issue,
-          published: true,
-          featured: !cover && story === stories[0],
           buttonText: 'Leer el artículo',
-        })),
-      );
+        };
+        if (knownTitles.has(story.title)) {
+          await tx
+            .update(rotomNews)
+            .set(row)
+            .where(
+              and(
+                eq(rotomNews.authorRole, previewRole),
+                eq(rotomNews.title, story.title),
+              ),
+            );
+        } else {
+          await tx.insert(rotomNews).values(row);
+        }
+      }
+
+      // One lead per issue: only the preview lead keeps the flag in its issue.
+      const lead = stories.find((story) => story.featured);
+      if (lead) {
+        await tx
+          .update(rotomNews)
+          .set({ featured: false })
+          .where(
+            and(
+              eq(rotomNews.issue, lead.issue),
+              ne(rotomNews.title, lead.title),
+            ),
+          );
+      }
     });
 
     console.table(

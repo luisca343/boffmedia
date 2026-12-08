@@ -7,6 +7,7 @@ import {
   rotomUserDocuments,
   RotomDocument,
   RotomUserDocument,
+  NewsSection,
 } from '@/_db/schema/SmartRotomDocuments';
 import { IDocumentsRepository } from './interfaces/documents.repository.interface';
 
@@ -27,7 +28,7 @@ export interface NewsDetails {
   id: number;
   title: string;
   subtitle: string;
-  category: string;
+  category: NewsSection;
   subcategory: string;
   published: boolean;
   featured: boolean;
@@ -40,6 +41,10 @@ export interface NewsDetails {
   authorRole: string | null;
   issue: number | null;
   claps: number;
+  coverFigure: string | null;
+  coverLabel: string | null;
+  bigWords: number | null;
+  exclusive: boolean;
 }
 
 export interface NotePreview {

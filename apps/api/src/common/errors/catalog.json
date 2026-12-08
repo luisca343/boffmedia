@@ -177,6 +177,14 @@
       "es": "FicusAI está procesando otras solicitudes. Inténtalo de nuevo en unos segundos.",
       "where": "api/smartrotom/ficusai/services/usage-budget.service.ts"
     },
+    "FURRET_POLL_CLOSED": {
+      "es": "La encuesta de este número ya está cerrada. Estos son los resultados.",
+      "where": "api/smartrotom/documents/services/furret-issue.service.ts"
+    },
+    "FURRET_POLL_LOCKED": {
+      "es": "Ya hay votos: la pregunta y las opciones no se pueden cambiar. Sí puedes abrir o cerrar la encuesta y cambiar cuándo cierra.",
+      "where": "api/smartrotom/documents/services/furret-issue.service.ts"
+    },
     "HYTALE_ENGINE_UNAVAILABLE": {
       "es": "Esta versión del mapa no está disponible. Inténtalo más tarde.",
       "where": "api/boffmedia/herramientas/hytale/hytale.service.ts"

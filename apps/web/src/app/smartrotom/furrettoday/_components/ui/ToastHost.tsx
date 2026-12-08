@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
-import { toast, useToasts, type ToastKind } from "@/components/smartrotom/behavior/toast";
+import { dismissToast, toast, useToasts, type ToastKind } from "@/components/smartrotom/behavior/toast";
 import { FT_SCOPE } from "./Modal";
 
 export { toast };
@@ -44,7 +44,21 @@ export function ToastHost() {
             STYLE[t.kind],
           ].join(" ")}
         >
-          {t.msg}
+          <span className="flex items-center gap-3">
+            <span>{t.msg}</span>
+            {t.action ? (
+              <button
+                type="button"
+                onClick={() => {
+                  t.action?.onAction();
+                  dismissToast(t.id);
+                }}
+                className="font-ft-ui border-ft pointer-events-auto -my-1 -mr-3 min-h-11 shrink-0 rounded-ft-pill border-ft-ink bg-ft-yellow px-4 text-sm font-extrabold text-ft-ink"
+              >
+                {t.action.label}
+              </button>
+            ) : null}
+          </span>
         </div>
       ))}
     </div>,

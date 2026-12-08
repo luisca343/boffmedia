@@ -1,11 +1,16 @@
+import { sql } from 'drizzle-orm';
 import {
   boolean,
   AnyMySqlColumn,
   char,
+  foreignKey,
   index,
   int,
+  json,
+  mysqlEnum,
   mysqlTable,
   primaryKey,
+  smallint,
   text,
   timestamp,
   varchar,
@@ -138,13 +143,36 @@ export const rotomNoteVersions = mysqlTable('rotom_note_versions', {
 
 export type RotomNoteVersion = typeof rotomNoteVersions.$inferSelect;
 
+// The five Furret Today sections (spec RF-47). The column is an enum of these
+// slugs; the old free-text category is kept in `categoryLegacy` until a later
+// cleanup migration drops it.
+export const NEWS_SECTIONS = [
+  'servidor',
+  'torneos',
+  'comunidad',
+  'guias',
+  'opinion',
+] as const;
+export type NewsSection = (typeof NEWS_SECTIONS)[number];
+
 export const rotomNews = mysqlTable(
   'rotom_news',
   {
     id: int('id').primaryKey().autoincrement(),
     title: varchar('title', { length: 255 }).notNull(),
     subtitle: varchar('subtitle', { length: 255 }),
-    category: varchar('category', { length: 255 }),
+    category: mysqlEnum('category', NEWS_SECTIONS)
+      .notNull()
+      .default('servidor'),
+    // Pre-section free text, kept for the down script. Never read by the
+    // repository. Dropped in SL7's rotom_news migration (OQ-2).
+    categoryLegacy: varchar('category_legacy', { length: 255 }),
+    // Cover art: big figure + what it counts (e.g. "42" / "jugadores").
+    coverFigure: varchar('cover_figure', { length: 8 }),
+    coverLabel: varchar('cover_label', { length: 40 }),
+    // How many words of the title get the big treatment; null = automatic.
+    bigWords: smallint('big_words', { unsigned: true }),
+    exclusive: boolean('exclusive').notNull().default(false),
     subcategory: varchar('subcategory', { length: 255 }),
     published: boolean('published').notNull().default(false),
     featured: boolean('featured').notNull().default(false),
@@ -194,6 +222,56 @@ export const rotomNewsComments = mysqlTable('rotom_news_comments', {
 });
 
 export type RotomNewsComment = typeof rotomNewsComments.$inferSelect;
+
+// One row per magazine issue that holds issue-level data. Issues themselves are
+// still derived by grouping rotom_news on `issue`; a row only exists once staff
+// save something for that number (the weekly poll first).
+export const rotomNewsIssues = mysqlTable('rotom_news_issues', {
+  // The issue number, same value as rotom_news.issue. Not auto-increment.
+  issue: int('issue').primaryKey(),
+  pollQuestion: varchar('poll_question', { length: 160 }),
+  // 2-4 option labels, read and written whole.
+  pollOptions: json('poll_options').$type<string[]>(),
+  pollClosesAt: timestamp('poll_closes_at').default(sql`NULL`),
+  pollOpen: boolean('poll_open').notNull().default(false),
+  createdAt: timestamp('created_at').notNull().defaultNow(),
+  updatedAt: timestamp('updated_at').notNull().defaultNow().onUpdateNow(),
+});
+
+export type RotomNewsIssue = typeof rotomNewsIssues.$inferSelect;
+
+// One vote per player per issue (the composite PK is the guarantee). `option`
+// is the index into rotomNewsIssues.pollOptions.
+export const rotomNewsIssueVotes = mysqlTable(
+  'rotom_news_issue_votes',
+  {
+    issue: int('issue').notNull(),
+    userUuid: char('user_uuid', { length: 36 }).notNull(),
+    option: smallint('option', { unsigned: true }).notNull(),
+    createdAt: timestamp('created_at').notNull().defaultNow(),
+    updatedAt: timestamp('updated_at').notNull().defaultNow().onUpdateNow(),
+  },
+  (t) => ({
+    pk: primaryKey({ name: 'rniv_pk', columns: [t.issue, t.userUuid] }),
+    issueOptionIdx: index('rniv_issue_option_idx').on(t.issue, t.option),
+    issueFk: foreignKey({
+      name: 'rniv_issue_fk',
+      columns: [t.issue],
+      foreignColumns: [rotomNewsIssues.issue],
+    })
+      .onDelete('cascade')
+      .onUpdate('cascade'),
+    userFk: foreignKey({
+      name: 'rniv_user_fk',
+      columns: [t.userUuid],
+      foreignColumns: [rotomUsers.uuid],
+    })
+      .onDelete('cascade')
+      .onUpdate('cascade'),
+  }),
+);
+
+export type RotomNewsIssueVote = typeof rotomNewsIssueVotes.$inferSelect;
 
 export const rotomNewsletterSubscribers = mysqlTable(
   'rotom_newsletter_subscribers',

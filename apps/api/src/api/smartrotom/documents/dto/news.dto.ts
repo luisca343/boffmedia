@@ -9,7 +9,10 @@ import {
   IsEmail,
   MaxLength,
   IsBoolean,
+  IsIn,
+  Max,
 } from 'class-validator';
+import { NEWS_SECTIONS, NewsSection } from '@/_db/schema/SmartRotomDocuments';
 
 export class CreateNewsDto extends BaseDto {
   @ApiProperty({
@@ -41,13 +44,14 @@ export class CreateNewsDto extends BaseDto {
   subtitle?: string;
 
   @ApiProperty({
-    description: 'News category',
-    example: 'Updates',
+    description: 'News section (one of the five Furret Today sections)',
+    enum: NEWS_SECTIONS,
+    example: 'servidor',
     required: false,
   })
   @IsOptional()
-  @IsString()
-  category?: string;
+  @IsIn(NEWS_SECTIONS)
+  category?: NewsSection;
 
   @ApiProperty({
     description: 'News subcategory',
@@ -99,6 +103,7 @@ export class CreateNewsDto extends BaseDto {
   })
   @IsOptional()
   @IsString()
+  @MaxLength(255)
   imageUrl?: string;
 
   @ApiProperty({
@@ -128,6 +133,53 @@ export class CreateNewsDto extends BaseDto {
   @IsInt()
   @Min(1)
   issue?: number;
+
+  @ApiProperty({
+    description: 'Big figure printed on the cover art (null clears)',
+    example: '42',
+    required: false,
+    nullable: true,
+    type: String,
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(8)
+  coverFigure?: string | null;
+
+  @ApiProperty({
+    description: 'What the cover figure counts (null clears)',
+    example: 'jugadores',
+    required: false,
+    nullable: true,
+    type: String,
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(40)
+  coverLabel?: string | null;
+
+  @ApiProperty({
+    description:
+      'How many words of the title get the big treatment on the cover (null = automatic)',
+    example: 3,
+    required: false,
+    nullable: true,
+    type: Number,
+  })
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(20)
+  bigWords?: number | null;
+
+  @ApiProperty({
+    description: 'Exclusive article (shown with the exclusive sticker)',
+    example: false,
+    required: false,
+  })
+  @IsOptional()
+  @IsBoolean()
+  exclusive?: boolean;
 }
 
 export class UpdateNewsDto extends CreateNewsDto {}

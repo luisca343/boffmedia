@@ -2,7 +2,7 @@
 -- Source:     apps/api/drizzle/migrations (read through drizzle-orm's own readMigrationFiles)
 -- Regenerate: node scripts/generate-migration-backfill.mjs
 --
--- Records the current journal (1 entries) in an empty ledger.
+-- Records the current journal (4 entries) in an empty ledger.
 --
 -- RUN THIS ONLY ON A DATABASE WHERE EVERY MIGRATION IN THE JOURNAL IS ALREADY
 -- APPLIED. On a fresh database, run the migrations instead -- backfilling there
@@ -26,11 +26,14 @@ SET @ledger_rows := (SELECT COUNT(*) FROM `__drizzle_migrations`);
 INSERT INTO `__drizzle_migrations` (`hash`, `created_at`)
 SELECT * FROM (
   SELECT 'dc4731aa63ac2b26eda5574ad0824955b09f9622d92290f63fbc00052cd4cbc7', 1796324255286  -- 0000_baseline_0_10_0
+  UNION ALL SELECT 'bc8328f1fc1f904fdbad1c8f4ce51997891f5b0e10ec78792cc94564e9190e69', 1796679583316  -- 0001_media
+  UNION ALL SELECT '06ec299190afdcad7413c07972de7d358922c147bc5b257dd2b02f1a48de6390', 1796683937749  -- 0002_furrettoday_sections
+  UNION ALL SELECT '2a72f179d397d17babcc0da9418d7b6c0e376f959bfde617a4951708795e1f92', 1796694965539  -- 0003_furrettoday_poll
 ) AS applied
 WHERE @ledger_rows = 0;
 
--- What you should see: 1 rows, and a newest `created_at` of
--- 1796324255286 (0000_baseline_0_10_0).
+-- What you should see: 4 rows, and a newest `created_at` of
+-- 1796694965539 (0003_furrettoday_poll).
 -- If `ledger_rows_before` is not 0, nothing was written and the ledger already
 -- had content -- work out why before forcing anything.
 SELECT

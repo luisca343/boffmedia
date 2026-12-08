@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { CatalogScope } from "@/i18n/CatalogScope";
 
 import { AppQueryProvider as FurretQueryProvider } from "@/components/smartrotom/behavior/QueryProvider";
-import { FurretNav } from "./_components/FurretNav";
+import { FurretHeader } from "./_components/FurretHeader";
 import { FurretFooter } from "./_components/FurretFooter";
 import { ToastHost } from "./_components/ui";
 
@@ -20,8 +20,8 @@ export default function FurretTodayLayout({
   return (
     <CatalogScope prefix="/smartrotom/furrettoday">
       <FurretQueryProvider>
-        <div className="ft-app font-ft ft-scroll min-h-full overflow-auto text-ft-ink">
-          <FurretNav />
+        <div className="ft-app ft-cq font-ft ft-scroll min-h-full overflow-auto text-ft-ink">
+          <FurretHeader />
           <main>{children}</main>
           <FurretFooter />
           <ToastHost />

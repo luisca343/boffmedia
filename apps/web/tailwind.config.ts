@@ -3894,7 +3894,18 @@ const config: Config = {
     // `<alpha-value>` works on every token AND so the component classes below
     // can read it from inside plugin CSS.
     // ══════════════════════════════════════════════════════════════════════
-    plugin(({ addBase, addComponents }) => {
+    plugin(({ addBase, addComponents, addVariant }) => {
+      // Container-query variants: the layout root is the `ft` container, so
+      // the rules follow the width the app is given (the in-game iframe), not
+      // the viewport. Declared here so no dependency is needed.
+      addVariant("ftc-1000", "@container ft (max-width: 1000px)")
+      addVariant("ftc-640", "@container ft (max-width: 640px)")
+      addVariant("ftc-600", "@container ft (max-width: 600px)")
+      // Big screens: min-width steps (a 4K at 150% is 2560 CSS px wide).
+      addVariant("ftw-1700", "@container ft (min-width: 1700px)")
+      addVariant("ftw-2300", "@container ft (min-width: 2300px)")
+      addVariant("ftw-3200", "@container ft (min-width: 3200px)")
+
       addBase({
         ".ft-app": {
           "--ft-ink": "11 11 15",
@@ -4095,12 +4106,76 @@ const config: Config = {
         },
 
         // ── Skeleton ───────────────────────────────────────────────────────
+        // Static dashed placeholder: nothing pulses or shimmers.
         ".ft-skel": {
-          background:
-            "linear-gradient(90deg, rgba(0,0,0,.06) 0%, rgba(0,0,0,.12) 50%, rgba(0,0,0,.06) 100%)",
-          backgroundSize: "200% 100%",
-          border: "2px solid rgb(var(--ft-ink))",
+          background: "rgba(0,0,0,.04)",
+          border: "2.5px dashed rgb(var(--ft-ink) / .45)",
           borderRadius: "14px",
+        },
+
+        // ── Pop 2 layout helpers ───────────────────────────────────────────
+        // The container root (layout only; Modal/Toast portals reuse .ft-app
+        // without it, so inline-size containment never collapses them).
+        ".ft-cq": {
+          containerType: "inline-size",
+          containerName: "ft",
+          fontWeight: "500",
+        },
+        // Content wrapper (replaces the undefined `ft-wrap-wide`).
+        ".ft-wrap": {
+          width: "100%",
+          maxWidth: "1180px",
+          marginLeft: "auto",
+          marginRight: "auto",
+          paddingLeft: "24px",
+          paddingRight: "24px",
+        },
+        // Big-screen ladder: the wrap widens so every page follows.
+        "@container ft (min-width: 1700px)": {
+          ".ft-wrap": { maxWidth: "1560px" },
+        },
+        "@container ft (min-width: 2300px)": {
+          ".ft-wrap": {
+            maxWidth: "2160px",
+            paddingLeft: "40px",
+            paddingRight: "40px",
+          },
+          ".ft-article": { fontSize: "20px" },
+          ".ft-article p": { margin: "0 0 25px" },
+          ".ft-article h1": { fontSize: "46px" },
+          ".ft-article h2": { fontSize: "39px" },
+          ".ft-article h3": { fontSize: "30px" },
+          ".ft-article blockquote": { fontSize: "34px" },
+        },
+        // 4K at 100%: one more step so the page is not a band in the middle.
+        "@container ft (min-width: 3200px)": {
+          ".ft-wrap": { maxWidth: "2880px" },
+        },
+        // Hover lift: translate + tilt, never scale. Still under reduced motion.
+        ".ft-lift": {
+          transition: "transform .15s ease",
+        },
+        ".ft-lift:hover": {
+          transform: "translate(-2px, -3px) rotate(-1deg)",
+        },
+        "@media (prefers-reduced-motion: reduce)": {
+          ".ft-lift": { transition: "none" },
+          ".ft-lift:hover": { transform: "none" },
+        },
+        // Small caps kicker: 12px floor, used only for datelines, kickers, chips.
+        ".mi": {
+          fontSize: "12px",
+          lineHeight: "1.2",
+          fontWeight: "700",
+          letterSpacing: ".13em",
+          textTransform: "uppercase",
+        },
+        // Form label: not caps.
+        ".lt": {
+          fontSize: "13px",
+          lineHeight: "1.3",
+          fontWeight: "700",
+          letterSpacing: "0",
         },
       })
     }),

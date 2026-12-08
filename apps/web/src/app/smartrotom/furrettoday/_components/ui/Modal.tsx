@@ -42,7 +42,7 @@ export function Modal({
       <button
         onClick={onClose}
         aria-label={t("close")}
-        className="border-ft absolute right-3 top-3 z-10 flex h-9 w-9 items-center justify-center rounded-full border-ft-ink bg-ft-yellow font-extrabold text-ft-ink"
+        className="border-ft absolute right-2 top-2 z-10 flex size-11 items-center justify-center rounded-full border-ft-ink bg-ft-yellow font-extrabold text-ft-ink"
       >
         ✕
       </button>

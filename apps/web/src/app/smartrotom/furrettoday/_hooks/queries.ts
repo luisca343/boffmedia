@@ -6,27 +6,35 @@ import type {
   ClapResponse,
   CreateNewsDto,
   EditorialBoardMember,
+  FurretIssue,
   News,
   NewsComment,
   NewsIssue,
   NewsResponse,
+  UpdateFurretIssueDto,
   UpdateNewsDto,
 } from "@boffmedia/shared";
 
 import {
   apiAuthedDELETEOrThrow,
+  apiErrorCodeFrom,
   apiAuthedPOSTOrThrow,
   apiAuthedPUTOrThrow,
   rotomGETOrThrow,
   rotomPOSTOrThrow,
   rotomAuthedDELETEOrThrow,
   rotomAuthedGETOrThrow,
+  rotomAuthedPATCHOrThrow,
   rotomAuthedPOSTOrThrow,
 } from "@/services/boffAPI";
 import { useBoffSession } from "@/services/useBoffSession";
 import { useRotomUuid } from "@/components/smartrotom/behavior/useRotomUuid";
 
 import { toArticle, type FtArticle } from "../_utils/article";
+
+/** The two 409 codes of the poll (catalog: FURRET_POLL_CLOSED / FURRET_POLL_LOCKED). */
+export const POLL_CLOSED = "FURRET_POLL_CLOSED";
+export const POLL_LOCKED = "FURRET_POLL_LOCKED";
 
 export const furretKeys = {
   all: () => ["furret", "news"] as const,
@@ -37,6 +45,11 @@ export const furretKeys = {
   comments: (id: number) => ["furret", "news", id, "comments"] as const,
   board: () => ["furret", "board"] as const,
   issues: () => ["furret", "issues"] as const,
+  // The weekly poll of one issue. `signedIn` is in the key because the answer
+  // carries the viewer's own vote: signing in must refetch it.
+  issue: (issue: number | "latest", signedIn: boolean) =>
+    ["furret", "issue", issue, signedIn] as const,
+  issueAll: () => ["furret", "issue"] as const,
 };
 
 /**
@@ -200,22 +213,6 @@ export function useSubscribeNewsletter() {
   });
 }
 
-/**
- * Publish/feature flags. The API takes the whole set at once (the full list of
- * published ids + the single featured id), so a toggle sends the resulting
- * state, not a delta.
- */
-export function useUpdateNewsStatus() {
-  const client = useQueryClient();
-  return useMutation({
-    mutationFn: (data: { published: number[]; featured: number }) =>
-      rotomAuthedPOSTOrThrow("/documents/newsstatus", data),
-    onSuccess: () => {
-      void client.invalidateQueries({ queryKey: furretKeys.all() });
-    },
-  });
-}
-
 /** Create/update/delete are token-authed (they are not rotom* calls). */
 export function useSaveArticle() {
   const client = useQueryClient();
@@ -234,6 +231,39 @@ export function useSaveArticle() {
   });
 }
 
+/**
+ * Promote or demote an article on the cover. The server owns the "one lead per
+ * issue" rule (a featured write clears the issue's other lead), so this is the
+ * same PUT as a save, carrying the stored title and body back unchanged because
+ * the DTO requires them.
+ */
+export function useSetFeatured() {
+  const client = useQueryClient();
+  const { session } = useBoffSession();
+  const token = session?.user?.accessToken ?? "";
+
+  return useMutation({
+    mutationFn: ({
+      id,
+      title,
+      content,
+      featured,
+    }: {
+      id: number;
+      title: string;
+      content: string;
+      featured: boolean;
+    }) => {
+      const body: UpdateNewsDto = { title, content, featured };
+      return apiAuthedPUTOrThrow<News>(`/smartrotom/documents/news/${id}`, body, token);
+    },
+    onSuccess: () => {
+      // The prefix covers the reader list and the editorial list alike.
+      void client.invalidateQueries({ queryKey: furretKeys.all() });
+    },
+  });
+}
+
 export function useDeleteArticle() {
   const client = useQueryClient();
   const { session } = useBoffSession();
@@ -243,6 +273,83 @@ export function useDeleteArticle() {
     mutationFn: (id: number) => apiAuthedDELETEOrThrow(`/smartrotom/documents/news/${id}`, token),
     onSuccess: () => {
       void client.invalidateQueries({ queryKey: furretKeys.all() });
+    },
+  });
+}
+
+/**
+ * One issue's weekly poll (or the latest issue's). Public: the viewer's token is
+ * sent only when there is one, and then the answer includes their own vote.
+ * Waits for the session to settle so a signed-in reader never flashes the
+ * signed-out view first.
+ */
+export function useIssue(issue: number | "latest") {
+  const { session, status } = useBoffSession();
+  const token = session?.user?.accessToken ?? "";
+  const path = `/documents/furret/issues/${issue}`;
+
+  return useQuery({
+    queryKey: furretKeys.issue(issue, Boolean(token)),
+    queryFn: () =>
+      token ? rotomAuthedGETOrThrow<FurretIssue>(path) : rotomGETOrThrow<FurretIssue>(path),
+    enabled: status !== "loading" && (issue === "latest" || issue > 0),
+    retry: false,
+  });
+}
+
+/**
+ * Writes a fresh poll state into the signed-in cache entries of that issue (the
+ * answer carries the caller's own vote, so the signed-out entry must not get it).
+ */
+function useIssueSync() {
+  const client = useQueryClient();
+  return (state: FurretIssue) => {
+    for (const key of [state.issue, "latest" as const]) {
+      const cacheKey = furretKeys.issue(key, true);
+      const cached = client.getQueryData<FurretIssue>(cacheKey);
+      // `latest` can point at another issue: refresh only the entry that matches.
+      if (cached && cached.issue === state.issue) client.setQueryData(cacheKey, state);
+    }
+  };
+}
+
+/**
+ * A player's vote (or change of vote). The voter is the session's Minecraft
+ * uuid on the server — never sent from here. The answer is the new state, so
+ * the counts update without a second request.
+ */
+export function useVote(issue: number) {
+  const client = useQueryClient();
+  const sync = useIssueSync();
+  return useMutation({
+    mutationFn: (option: number) =>
+      rotomAuthedPOSTOrThrow<FurretIssue>(`/documents/furret/issues/${issue}/vote`, { option }),
+    onSuccess: sync,
+    onError: (error) => {
+      // The poll closed under the reader: re-read it so the results view takes over.
+      if (apiErrorCodeFrom(error) === POLL_CLOSED) {
+        void client.invalidateQueries({ queryKey: furretKeys.issueAll() });
+      }
+    },
+  });
+}
+
+/** Staff save of the issue's poll (the whole card in one PATCH). */
+export function useSaveIssue(issue: number) {
+  const client = useQueryClient();
+  const sync = useIssueSync();
+  return useMutation({
+    mutationFn: (data: UpdateFurretIssueDto) =>
+      rotomAuthedPATCHOrThrow<FurretIssue>(`/documents/furret/issues/${issue}`, data),
+    onSuccess: (state) => {
+      sync(state);
+      void client.invalidateQueries({ queryKey: furretKeys.issueAll() });
+    },
+    onError: (error) => {
+      // A vote landed while staff had the form open: re-read so the locked view takes over.
+      if (apiErrorCodeFrom(error) === POLL_LOCKED) {
+        void client.invalidateQueries({ queryKey: furretKeys.issueAll() });
+      }
     },
   });
 }

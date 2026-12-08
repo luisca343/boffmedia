@@ -1,4 +1,4 @@
-import type { News } from "@boffmedia/shared";
+import type { News, UpdateNewsDto } from "@boffmedia/shared";
 
 import { intlLocale } from "@boffmedia/ui/locale";
 
@@ -16,6 +16,39 @@ import { accentFor, type FtAccent } from "./accents";
  * 0025), but they are nullable on every pre-existing row, so treat them as
  * optional at every usage site.
  */
+/**
+ * The five fixed sections. The API stores the slug (enum since migration 0002);
+ * the label is a translation key, `furrettoday.sectionNames.<id>`.
+ */
+export const SECTIONS = [
+  { id: "servidor", labelKey: "sectionNames.servidor" },
+  { id: "torneos", labelKey: "sectionNames.torneos" },
+  { id: "comunidad", labelKey: "sectionNames.comunidad" },
+  { id: "guias", labelKey: "sectionNames.guias" },
+  { id: "opinion", labelKey: "sectionNames.opinion" },
+] as const;
+
+export type FtSection = (typeof SECTIONS)[number]["id"];
+
+/**
+ * The section of a stored category. A slug passes through; anything else (an old
+ * Playwright mock, a row the migration has not reached) files under `servidor`.
+ * This is a guard, not a mapping table: the real mapping lives in migration 0002.
+ */
+export function sectionOf(category: string | null | undefined): FtSection {
+  const key = (category ?? "").trim().toLowerCase();
+  return SECTIONS.find((s) => s.id === key)?.id ?? "servidor";
+}
+
+/**
+ * A section slug as the generated DTO types it. The generator emits `category`
+ * as a nominal enum, so the plain union does not assign to it even though the
+ * wire value is the same string; this is the one place that bridges the two.
+ */
+export function sectionToDto(section: FtSection): UpdateNewsDto["category"] {
+  return section as unknown as UpdateNewsDto["category"];
+}
+
 export interface FtArticle {
   id: number;
   title: string;
@@ -30,8 +63,18 @@ export interface FtArticle {
   /** Uppercase kicker above the headline. */
   eyebrow: string;
   category: string | null;
+  /** One of the five fixed sections. */
+  section: FtSection;
   subcategory: string | null;
   accent: FtAccent;
+  /** The big number on a cover side line, such as "32". */
+  coverFigure: string | null;
+  /** The words next to the figure, such as "Plazas en la Copa Brasa". */
+  coverLabel: string | null;
+  /** How many title words go in the big yellow line; null = automatic. */
+  bigWords: number | null;
+  /** Shows the ¡EXCLUSIVA! sticker when this article leads the cover. */
+  exclusive: boolean;
   tags: string[];
   readTime: string;
   /** "17 · MAY · 2026" */
@@ -131,6 +174,7 @@ function deckOf(news: News): string {
 export function toArticle(news: News): FtArticle {
   const createdAt = toDate(news.createdAt);
   const category = news.category?.trim() || null;
+  const section = sectionOf(category);
   const subcategory = news.subcategory?.trim() || null;
 
   return {
@@ -138,11 +182,16 @@ export function toArticle(news: News): FtArticle {
     title: news.title,
     subtitle: news.subtitle?.trim() || null,
     deck: deckOf(news),
-    eyebrow: (subcategory || category || "Furret Today").toUpperCase(),
+    eyebrow: (subcategory || section).toUpperCase(),
     category,
+    section,
     subcategory,
-    accent: accentFor(category),
-    tags: [category, subcategory].filter((t): t is string => Boolean(t)),
+    accent: accentFor(section),
+    coverFigure: news.coverFigure?.trim() || null,
+    coverLabel: news.coverLabel?.trim() || null,
+    bigWords: news.bigWords ?? null,
+    exclusive: Boolean(news.exclusive),
+    tags: [section, subcategory].filter((t): t is string => Boolean(t)),
     readTime: readTimeOf(news.content ?? ""),
     dateline: datelineOf(createdAt),
     datelineShort: datelineShortOf(createdAt),
@@ -160,40 +209,85 @@ export function toArticle(news: News): FtArticle {
   };
 }
 
-export interface FtCategory {
-  id: string;
-  label: string;
-  count: number;
-  accent: FtAccent;
-}
-
 /**
- * The section list, derived from the categories actually in use rather than
- * hardcoded: the real sections are whatever the newsroom has published, so an
- * empty category simply never appears.
+ * The headline split of a cover lead: `big` is the yellow line, `rest` the black
+ * strip under it. With `bigWords` the first N words go big; otherwise the split
+ * is at the first comma or colon within 40 characters (the mark stays in the big
+ * line), else after four words.
  */
-export function categoriesOf(articles: FtArticle[]): FtCategory[] {
-  const counts = new Map<string, number>();
-  for (const a of articles) {
-    if (!a.category) continue;
-    counts.set(a.category, (counts.get(a.category) ?? 0) + 1);
+export function splitTitle(
+  title: string,
+  bigWords?: number | null,
+): { big: string; rest: string } {
+  const clean = title.trim().replace(/\s+/g, " ");
+  const words = clean.split(" ").filter(Boolean);
+  if (words.length === 0) return { big: "", rest: "" };
+
+  let count: number;
+  if (bigWords && bigWords > 0) {
+    count = Math.min(bigWords, words.length);
+  } else {
+    const mark = clean.slice(0, 40).search(/[,:]/);
+    if (mark > 0) {
+      const big = clean.slice(0, mark + 1).trim();
+      return { big, rest: clean.slice(mark + 1).trim() };
+    }
+    count = Math.min(4, words.length);
   }
-  return [...counts.entries()]
-    .map(([label, count]) => ({
-      id: label.toLowerCase(),
-      label,
-      count,
-      accent: accentFor(label),
-    }))
-    .sort((a, b) => b.count - a.count || a.label.localeCompare(b.label));
+  return {
+    big: words.slice(0, count).join(" "),
+    rest: words.slice(count).join(" "),
+  };
 }
 
 /**
- * The ticker. Real headlines, uppercased — a breaking-news rail reads the same
- * with real ones, and they are true.
+ * The folio of the k-th piece (1-based) of issue n: the page number zero-padded
+ * to two digits, put into the translated template (`folio` in the catalog,
+ * "Nº {issue} · pág. {page}"), so no wording lives here.
  */
-export function tickerOf(articles: FtArticle[], limit = 8): string[] {
-  return articles.slice(0, limit).map((a) => a.title.toUpperCase());
+export function folioOf(
+  issue: number,
+  k: number,
+  format: (parts: { issue: number; page: string }) => string,
+): string {
+  return format({ issue, page: String(k).padStart(2, "0") });
+}
+
+/**
+ * The body of an article, split for the reading layout: the first blockquote
+ * becomes the pull quote (its <cite>/<footer> the citation), the first <h2> the
+ * intertitle, and `rest` is the remaining HTML untouched. Takes ALREADY
+ * sanitized html and returns pieces of it, so nothing here needs re-sanitizing.
+ */
+export function quoteAndInterOf(html: string): {
+  quote: { text: string; cite: string | null } | null;
+  inter: string | null;
+  rest: string;
+} {
+  let rest = html;
+  let quote: { text: string; cite: string | null } | null = null;
+  let inter: string | null = null;
+
+  const bq = /<blockquote\b[^>]*>([\s\S]*?)<\/blockquote>/i.exec(rest);
+  if (bq) {
+    const inner = bq[1];
+    const citeMatch = /<(cite|footer)\b[^>]*>([\s\S]*?)<\/\1>/i.exec(inner);
+    const cite = citeMatch ? stripHtml(citeMatch[2]) || null : null;
+    const text = stripHtml(
+      citeMatch ? inner.replace(citeMatch[0], " ") : inner,
+    );
+    if (text) quote = { text, cite };
+    rest = rest.replace(bq[0], "");
+  }
+
+  const h2 = /<h2\b[^>]*>([\s\S]*?)<\/h2>/i.exec(rest);
+  if (h2) {
+    const text = stripHtml(h2[1]);
+    if (text) inter = text;
+    rest = rest.replace(h2[0], "");
+  }
+
+  return { quote, inter, rest: rest.trim() };
 }
 
 /** "Seguir leyendo": same section first, then whatever else is newest. */
@@ -203,19 +297,27 @@ export function relatedTo(
   limit = 3,
 ): FtArticle[] {
   const others = pool.filter((a) => a.id !== article.id && a.published);
-  const sameSection = others.filter((a) => a.category === article.category);
-  const rest = others.filter((a) => a.category !== article.category);
+  const sameSection = others.filter((a) => a.section === article.section);
+  const rest = others.filter((a) => a.section !== article.section);
   return [...sameSection, ...rest].slice(0, limit);
 }
 
-/** Free-text search across the fields a reader would actually search. */
-export function matchesQuery(article: FtArticle, query: string): boolean {
+/**
+ * Free-text search across the fields a reader would actually search. Pass the
+ * translated section label so «torneos» finds the section as well as its slug.
+ */
+export function matchesQuery(
+  article: FtArticle,
+  query: string,
+  sectionLabel?: string,
+): boolean {
   const q = query.trim().toLowerCase();
   if (!q) return true;
   return (
     article.title.toLowerCase().includes(q) ||
     article.deck.toLowerCase().includes(q) ||
-    (article.category ?? "").toLowerCase().includes(q) ||
+    article.section.includes(q) ||
+    (sectionLabel ?? "").toLowerCase().includes(q) ||
     (article.author ?? "").toLowerCase().includes(q)
   );
 }

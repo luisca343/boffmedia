@@ -4,16 +4,19 @@ import Link from "next/link";
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 
+import { USER_ROLES } from "@boffmedia/shared/roles";
+import { useBoffSession } from "@/services/useBoffSession";
+
 import { useSubscribeNewsletter } from "../_hooks/queries";
-import { Button, Eyebrow, FurretMascot, Input, Marquee, Meta, toast } from "./ui";
+import { ftToast } from "../_utils/toast";
+import { Button, Eyebrow, FurretMascot, Input, Marquee, Meta } from "./ui";
 
 const BASE = "/smartrotom/furrettoday";
 
 const SECTIONS = [
   { href: BASE, labelKey: "nav.home" },
   { href: `${BASE}/secciones`, labelKey: "nav.sections" },
-  { href: `${BASE}/secciones#archivo`, labelKey: "nav.archive" },
-  { href: `${BASE}/editar`, labelKey: "nav.edit" },
+  { href: `${BASE}/quiosco`, labelKey: "nav.kiosk" },
 ];
 
 // Proper nouns — app names, never translated.
@@ -28,6 +31,10 @@ export function FurretFooter() {
   const t = useTranslations("furrettoday");
   const [email, setEmail] = useState("");
   const subscribe = useSubscribeNewsletter();
+  const { hasRole } = useBoffSession();
+  const links = hasRole([USER_ROLES.ROTOM_ADMIN, USER_ROLES.ROTOM_FURRET])
+    ? [...SECTIONS, { href: `${BASE}/editar`, labelKey: "nav.newsroom" }]
+    : SECTIONS;
 
   function onSubscribe(e: React.FormEvent) {
     e.preventDefault();
@@ -36,21 +43,21 @@ export function FurretFooter() {
     subscribe.mutate(value, {
       onSuccess: () => {
         setEmail("");
-        toast(t("footer.newsletterSuccess"));
+        ftToast(t("footer.newsletterSuccess"));
       },
-      onError: () => toast.error(t("footer.newsletterError")),
+      onError: () => ftToast(t("footer.newsletterError"), { kind: "error" }),
     });
   }
 
   return (
-    <footer className="mt-16 bg-ft-ink text-ft-paper">
+    <footer className="mt-8 bg-ft-ink text-ft-paper">
       <Marquee
         items={Array.from({ length: 7 }, () => t("furretFooter.marqueeItem"))}
         variant="pink"
         label={t("furretFooter.marqueeLabel")}
       />
 
-      <div className="mx-auto grid max-w-[87.5rem] gap-8 px-6 py-12 md:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_1fr]">
+      <div className="ft-wrap grid gap-8 py-12 grid-cols-[1.4fr_1fr_1fr_1fr] ftc-1000:grid-cols-2 ftc-600:grid-cols-1">
         <div>
           <div className="mb-3 flex items-center gap-2.5">
             <FurretMascot size={48} />
@@ -65,12 +72,12 @@ export function FurretFooter() {
 
         <div>
           <Eyebrow className="mb-3 text-ft-pink">{t("furretFooter.sections")}</Eyebrow>
-          <ul className="grid gap-2">
-            {SECTIONS.map((s) => (
+          <ul className="grid gap-0.5">
+            {links.map((s) => (
               <li key={s.labelKey}>
                 <Link
                   href={s.href}
-                  className="font-ft-ui font-semibold text-white hover:text-ft-yellow"
+                  className="font-ft-ui inline-flex min-h-11 min-w-11 items-center font-semibold text-white hover:text-ft-yellow"
                 >
                   {t(s.labelKey)}
                 </Link>
@@ -81,12 +88,12 @@ export function FurretFooter() {
 
         <div>
           <Eyebrow className="mb-3 text-ft-pink">SmartRotom</Eyebrow>
-          <ul className="grid gap-2">
+          <ul className="grid gap-0.5">
             {SMARTROTOM.map((s) => (
               <li key={s.label}>
                 <Link
                   href={s.href}
-                  className="font-ft-ui font-semibold text-white hover:text-ft-yellow"
+                  className="font-ft-ui inline-flex min-h-11 min-w-11 items-center font-semibold text-white hover:text-ft-yellow"
                 >
                   {s.label}
                 </Link>
@@ -123,7 +130,7 @@ export function FurretFooter() {
       </div>
 
       <div className="border-t-2 border-dashed border-white/20">
-        <div className="mx-auto flex max-w-[87.5rem] flex-wrap items-center justify-between gap-4 px-6 py-5">
+        <div className="ft-wrap flex flex-wrap items-center justify-between gap-4 py-5">
           <Meta className="text-white/60">
             {t("furretFooter.copyright", { year: new Date().getFullYear() })}
           </Meta>

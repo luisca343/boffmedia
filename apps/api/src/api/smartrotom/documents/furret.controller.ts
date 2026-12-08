@@ -1,0 +1,145 @@
+import {
+  BadRequestException,
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  HttpStatus,
+  NotFoundException,
+  Param,
+  ParseIntPipe,
+  Patch,
+  Post,
+  UseGuards,
+} from '@nestjs/common';
+import {
+  ApiBody,
+  ApiOperation,
+  ApiParam,
+  ApiResponse,
+  ApiTags,
+} from '@nestjs/swagger';
+import { Throttle } from '@nestjs/throttler';
+import { JwtAuthGuard } from '@api/auth/jwt-auth.guard';
+import { Roles } from '@api/_utils/decorators/roles.decorator';
+import { RolesGuard } from '@api/_utils/guards/roles.guard';
+import { USER_ROLES } from '@api/_utils/auth/roles.constants';
+import { OptionalAuth } from '@api/_utils/decorators/optional-auth.decorator';
+import { RequireSession } from '@api/_utils/decorators/require-session.decorator';
+import {
+  CurrentMcUuid,
+  CurrentMcUuidOptional,
+} from '@api/_utils/decorators/current-user.decorator';
+import { FurretFacadeService } from './furret.facade.service';
+import { FurretVoteDto, UpdateFurretIssueDto } from './dto/furret.dto';
+import { FurretIssue } from './entities/furret.entity';
+
+// Furret Today issue-level features. Kept apart from NewsController, whose
+// `news/:newsId` param route would shadow new literals. No class-level
+// @Public: each route declares its own access.
+@ApiTags('SmartRotom | Furret Today')
+@Controller('smartrotom/documents/furret')
+export class FurretController {
+  constructor(private readonly furretFacadeService: FurretFacadeService) {}
+
+  // Readable by anyone; a valid token only adds the caller's own vote.
+  @OptionalAuth()
+  @Get('issues/:issue')
+  @ApiOperation({
+    summary: 'Get one issue (or `latest`) with its poll, counts and my vote',
+  })
+  @ApiParam({ name: 'issue', description: 'Issue number or `latest`' })
+  @ApiResponse({
+    status: HttpStatus.OK,
+    description: 'Issue state; defaults (no poll) when no row exists yet.',
+    type: FurretIssue,
+  })
+  @ApiResponse({
+    status: HttpStatus.NOT_FOUND,
+    description: 'The issue has neither a row nor published articles.',
+  })
+  async getIssue(
+    @Param('issue') issue: string,
+    @CurrentMcUuidOptional() uuid: string | undefined,
+  ): Promise<FurretIssue> {
+    const n = issue === 'latest' ? 'latest' : this.parseIssue(issue);
+    const state = await this.furretFacadeService.getIssue(n, uuid);
+    if (!state) throw new NotFoundException('Issue not found');
+    return state;
+  }
+
+  @Patch('issues/:issue')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(USER_ROLES.ROTOM_ADMIN, USER_ROLES.ROTOM_FURRET)
+  @ApiOperation({ summary: "Save an issue's poll (editorial)" })
+  @ApiParam({ name: 'issue', description: 'Issue number' })
+  @ApiBody({ type: UpdateFurretIssueDto })
+  @ApiResponse({
+    status: HttpStatus.OK,
+    description: 'Poll saved.',
+    type: FurretIssue,
+  })
+  @ApiResponse({
+    status: HttpStatus.CONFLICT,
+    description: 'FURRET_POLL_LOCKED: votes exist, text cannot change.',
+  })
+  async updateIssue(
+    @Param('issue', ParseIntPipe) issue: number,
+    @Body() dto: UpdateFurretIssueDto,
+  ): Promise<FurretIssue> {
+    const outcome = await this.furretFacadeService.updateIssue(issue, {
+      question: dto.question,
+      options: dto.options,
+      closesAt: dto.closesAt,
+      open: dto.open,
+    });
+    if (outcome.kind === 'no_issue') {
+      throw new NotFoundException('Issue not found');
+    }
+    if (outcome.kind === 'invalid') {
+      throw new BadRequestException(outcome.reason);
+    }
+    return outcome.state;
+  }
+
+  @RequireSession()
+  @Post('issues/:issue/vote')
+  @HttpCode(HttpStatus.OK)
+  @Throttle({ default: { ttl: 60_000, limit: 20 } })
+  @ApiOperation({ summary: 'Vote (or change the vote) in an issue poll' })
+  @ApiParam({ name: 'issue', description: 'Issue number' })
+  @ApiBody({ type: FurretVoteDto })
+  @ApiResponse({
+    status: HttpStatus.OK,
+    description: 'Vote recorded; returns the new state.',
+    type: FurretIssue,
+  })
+  @ApiResponse({
+    status: HttpStatus.CONFLICT,
+    description: 'FURRET_POLL_CLOSED: the poll is closed.',
+  })
+  async vote(
+    @Param('issue', ParseIntPipe) issue: number,
+    @Body() dto: FurretVoteDto,
+    // The voter is the session, never a body field.
+    @CurrentMcUuid() uuid: string,
+  ): Promise<FurretIssue> {
+    const outcome = await this.furretFacadeService.vote(
+      issue,
+      uuid,
+      dto.option,
+    );
+    if (outcome.kind === 'no_poll') {
+      throw new NotFoundException('This issue has no poll');
+    }
+    if (outcome.kind === 'bad_option') {
+      throw new BadRequestException('Option out of range');
+    }
+    return outcome.state;
+  }
+
+  private parseIssue(raw: string): number {
+    if (!/^\d+$/.test(raw)) throw new BadRequestException('Invalid issue');
+    return parseInt(raw, 10);
+  }
+}

@@ -3,53 +3,51 @@
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 
-import type { FtCategory } from "../../_utils/article";
-import { Button, ComicBurst, Field, Input, Modal, Textarea } from "../../_components/ui";
+import { SECTIONS, type FtSection } from "../../_utils/article";
+import { Button, Field, Input, Modal, Select } from "../../_components/ui";
 
 export interface NewArticleValues {
   title: string;
-  subtitle: string;
-  author: string;
-  authorRole: string;
-  category: string;
-  subcategory: string;
-  buttonText: string;
-  imageUrl: string;
+  section: FtSection;
+  /** Kept as text so an empty box means «no number yet». */
+  issue: string;
 }
 
-const EMPTY: NewArticleValues = {
-  title: "",
-  subtitle: "",
-  author: "",
-  authorRole: "",
-  category: "",
-  subcategory: "",
-  buttonText: "",
-  imageUrl: "",
-};
+const EMPTY: NewArticleValues = { title: "", section: "servidor", issue: "" };
 
-/** The draft-creation form. The body is filled in afterwards, in the editor. */
+/**
+ * The draft-creation form: just what a draft needs to exist. Author, deck,
+ * picture and the rest are filled in afterwards, in the editor, where they can
+ * be previewed. The section is one of the five fixed ones: there is no
+ * free-text category any more.
+ */
 export function NewArticleModal({
   open,
   onClose,
   onCreate,
-  categories,
   isSubmitting = false,
+  failed = false,
 }: {
   open: boolean;
   onClose: () => void;
   onCreate: (values: NewArticleValues) => void;
-  categories: FtCategory[];
   isSubmitting?: boolean;
+  /** The last create attempt failed: say so under the button, keep the values. */
+  failed?: boolean;
 }) {
   const t = useTranslations("furrettoday.newArticleModal");
+  const ts = useTranslations("furrettoday.sectionNames");
   const [values, setValues] = useState<NewArticleValues>(EMPTY);
+  const [titleError, setTitleError] = useState<string | null>(null);
 
   // The component itself never unmounts (Modal just renders null while
   // closed), so the form has to be reset explicitly on every open.
   useEffect(() => {
-    if (open) setValues({ ...EMPTY, buttonText: t("defaultButtonText") });
-  }, [open, t]);
+    if (open) {
+      setValues(EMPTY);
+      setTitleError(null);
+    }
+  }, [open]);
 
   function set<K extends keyof NewArticleValues>(key: K, value: NewArticleValues[K]) {
     setValues((v) => ({ ...v, [key]: value }));
@@ -57,103 +55,68 @@ export function NewArticleModal({
 
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    if (!values.title.trim()) return;
+    if (!values.title.trim()) {
+      setTitleError(t("titleRequired"));
+      return;
+    }
     onCreate(values);
   }
 
   return (
     <Modal open={open} onClose={onClose} label={t("label")}>
-      <form onSubmit={handleSubmit} className="relative overflow-hidden p-6">
-        <div className="font-ft-ui text-[0.6875rem] font-extrabold uppercase tracking-[0.18em] text-ft-pink-ink">
-          {t("eyebrow")}
-        </div>
+      <form onSubmit={handleSubmit} noValidate className="relative overflow-hidden p-6">
+        <p className="mi text-ft-pink-ink">{t("eyebrow")}</p>
         <h3 className="font-ft-display mt-1 text-4xl leading-none">{t("title")}</h3>
-        <p className="mb-4 mt-1.5 text-ft-body">
-          {t("description")}
-        </p>
+        <p className="mb-4 mt-1.5 pr-10 text-ft-body">{t("description")}</p>
 
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <Field label={t("titleField")} full>
+          <Field label={t("titleField")} full error={titleError}>
             <Input
-              required
               value={values.title}
-              onChange={(e) => set("title", e.target.value)}
+              onChange={(e) => {
+                set("title", e.target.value);
+                if (titleError) setTitleError(null);
+              }}
               placeholder={t("titlePh")}
             />
           </Field>
-          <Field label={t("lead")} full>
-            <Textarea
-              rows={2}
-              value={values.subtitle}
-              onChange={(e) => set("subtitle", e.target.value)}
-              placeholder={t("leadPh")}
-            />
-          </Field>
-          <Field label={t("author")}>
-            <Input
-              value={values.author}
-              onChange={(e) => set("author", e.target.value)}
-              placeholder={t("authorPh")}
-            />
-          </Field>
-          <Field label={t("role")}>
-            <Input
-              value={values.authorRole}
-              onChange={(e) => set("authorRole", e.target.value)}
-              placeholder={t("rolePh")}
-            />
-          </Field>
           <Field label={t("section")}>
-            <Input
-              list="ft-new-article-categories"
-              value={values.category}
-              onChange={(e) => set("category", e.target.value)}
-              placeholder={t("sectionPh")}
-            />
-            <datalist id="ft-new-article-categories">
-              {categories.map((c) => (
-                <option key={c.id} value={c.label} />
+            <Select
+              value={values.section}
+              onChange={(e) => set("section", e.target.value as FtSection)}
+            >
+              {SECTIONS.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {ts(s.id)}
+                </option>
               ))}
-            </datalist>
+            </Select>
           </Field>
-          <Field label={t("subsection")}>
+          <Field label={t("issue")}>
             <Input
-              value={values.subcategory}
-              onChange={(e) => set("subcategory", e.target.value)}
-              placeholder={t("subsectionPh")}
-            />
-          </Field>
-          <Field label={t("buttonText")}>
-            <Input value={values.buttonText} onChange={(e) => set("buttonText", e.target.value)} />
-          </Field>
-          <Field label={t("imageUrl")}>
-            <Input
-              value={values.imageUrl}
-              onChange={(e) => set("imageUrl", e.target.value)}
-              placeholder={t("imageUrlPh")}
+              type="number"
+              min={1}
+              value={values.issue}
+              onChange={(e) => set("issue", e.target.value)}
+              placeholder={t("issuePh")}
             />
           </Field>
         </div>
+
+        {failed ? (
+          <p role="alert" className="mt-4 text-sm font-bold leading-snug text-ft-bad">
+            {t("failed")}
+          </p>
+        ) : null}
 
         <div className="mt-5 flex justify-end gap-2.5">
           <Button type="button" variant="ghost" onClick={onClose}>
             {t("cancel")}
           </Button>
-          <Button
-            type="submit"
-            variant="accent"
-            size="lg"
-            disabled={isSubmitting || !values.title.trim()}
-          >
+          <Button type="submit" variant="accent" size="lg" disabled={isSubmitting}>
             {isSubmitting ? t("creating") : t("create")}
           </Button>
         </div>
-
-        <ComicBurst
-          size={130}
-          text="NEW!"
-          className="pointer-events-none absolute -right-8 -top-8 rotate-12"
-        />
       </form>
     </Modal>
   );

@@ -3,6 +3,8 @@ import {
   ValidationPipe,
   CanActivate,
   ExecutionContext,
+  UnauthorizedException,
+  BadRequestException,
 } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { Reflector } from '@nestjs/core';
@@ -10,6 +12,7 @@ import { Reflector } from '@nestjs/core';
 const request = require('supertest') as typeof import('supertest');
 import { NotesController } from './notes.controller';
 import { NewsController } from './news.controller';
+import { NewsRuleError } from './services/news.service';
 import { DocumentsFacadeService } from './documents.facade.service';
 import { GlobalExceptionFilter } from '@/common/filters/global-exception.filter';
 import { ResponseInterceptor } from '@api/_utils/interceptors/response.interceptor';
@@ -447,6 +450,53 @@ describe('DocumentsController — integration (ValidationPipe + GlobalExceptionF
 
   // ── POST /smartrotom/documents/news ────────────────────────────────────
   describe('POST /smartrotom/documents/news', () => {
+    // SC-47: the five section slugs are the only categories, and the cover
+    // fields have hard limits the client mirrors.
+    it.each([
+      ['category outside the enum', { category: 'Opinion' }],
+      ['category free text', { category: 'Eventos' }],
+      ['coverFigure of 9 characters', { coverFigure: '123456789' }],
+      ['coverLabel of 41 characters', { coverLabel: 'x'.repeat(41) }],
+      ['bigWords 0', { bigWords: 0 }],
+      ['bigWords 21', { bigWords: 21 }],
+      ['imageUrl of 256 characters', { imageUrl: 'x'.repeat(256) }],
+      ['exclusive not a boolean', { exclusive: 'yes' }],
+    ])('returns 400 for %s', async (_label, patch) => {
+      const res = await request(app.getHttpServer())
+        .post('/smartrotom/documents/news')
+        .send({ title: 'T', content: 'C', ...patch });
+
+      expect(res.status).toBe(400);
+      expect(mockFacade.createNews).not.toHaveBeenCalled();
+    });
+
+    it('accepts a slug category and the cover fields at their limits', async () => {
+      (mockFacade.createNews! as jest.Mock).mockResolvedValue({ id: 1 } as any);
+
+      const res = await request(app.getHttpServer())
+        .post('/smartrotom/documents/news')
+        .send({
+          title: 'T',
+          content: 'C',
+          category: 'opinion',
+          coverFigure: '12345678',
+          coverLabel: 'x'.repeat(40),
+          bigWords: 20,
+          exclusive: true,
+          imageUrl: 'x'.repeat(255),
+        });
+
+      expect(res.status).toBe(201);
+      expect(mockFacade.createNews).toHaveBeenCalledWith(
+        expect.objectContaining({
+          category: 'opinion',
+          coverFigure: '12345678',
+          bigWords: 20,
+          exclusive: true,
+        }),
+      );
+    });
+
     it('returns 201 and delegates to facade.createNews', async () => {
       (mockFacade.createNews! as jest.Mock).mockResolvedValue({ id: 1 } as any);
 
@@ -471,6 +521,38 @@ describe('DocumentsController — integration (ValidationPipe + GlobalExceptionF
 
   // ── PUT /smartrotom/documents/news/:newsId ─────────────────────────────
   describe('PUT /smartrotom/documents/news/:newsId', () => {
+    it('maps the new fields and lets null clear them', async () => {
+      (mockFacade.updateNews! as jest.Mock).mockResolvedValue({ id: 1 } as any);
+
+      const res = await request(app.getHttpServer())
+        .put('/smartrotom/documents/news/1')
+        .send({
+          title: 'T',
+          content: 'C',
+          coverFigure: null,
+          bigWords: null,
+          exclusive: false,
+        });
+
+      expect(res.status).toBe(200);
+      expect(mockFacade.updateNews).toHaveBeenCalledWith(
+        1,
+        expect.objectContaining({
+          coverFigure: null,
+          bigWords: null,
+          exclusive: false,
+        }),
+      );
+    });
+
+    it('returns 400 for a category outside the five sections', async () => {
+      const res = await request(app.getHttpServer())
+        .put('/smartrotom/documents/news/1')
+        .send({ title: 'T', content: 'C', category: 'Opinion' });
+
+      expect(res.status).toBe(400);
+    });
+
     it('returns 200 and delegates to facade.updateNews', async () => {
       (mockFacade.updateNews! as jest.Mock).mockResolvedValue({
         id: 1,
@@ -529,5 +611,172 @@ describe('DocumentsController — integration (ValidationPipe + GlobalExceptionF
 
       expect(res.status).toBe(400);
     });
+  });
+});
+
+// SC-46: the facade turns a broken lead rule into a 400, not a 500.
+describe('DocumentsFacadeService — NewsRuleError mapping', () => {
+  const makeFacade = (newsService: any) =>
+    new DocumentsFacadeService(
+      mockLogger as any,
+      {} as any,
+      {} as any,
+      {} as any,
+      newsService,
+    );
+
+  it.each(['createNews', 'updateNews'] as const)(
+    '%s maps NewsRuleError to BadRequestException',
+    async (method) => {
+      const newsService = {
+        createNews: jest
+          .fn()
+          .mockRejectedValue(new NewsRuleError('draft lead')),
+        updateNews: jest
+          .fn()
+          .mockRejectedValue(new NewsRuleError('draft lead')),
+      };
+      const facade = makeFacade(newsService);
+
+      const call =
+        method === 'createNews'
+          ? facade.createNews({ title: 'T', content: 'C' })
+          : facade.updateNews(1, { featured: true });
+
+      await expect(call).rejects.toBeInstanceOf(BadRequestException);
+    },
+  );
+
+  it('keeps wrapping other errors as before', async () => {
+    const facade = makeFacade({
+      updateNews: jest.fn().mockRejectedValue(new Error('boom')),
+    });
+
+    await expect(facade.updateNews(1, {})).rejects.toThrow(
+      'Failed to update news: boom',
+    );
+  });
+});
+
+// SC-35 / SC-37: the real RolesGuard in front of the news routes.
+class FakeJwtGuard implements CanActivate {
+  canActivate(ctx: ExecutionContext): boolean {
+    const req = ctx.switchToHttp().getRequest();
+    const role = req.headers['x-test-role'];
+    if (!role) throw new UnauthorizedException();
+    req.user = { userId: 9, roles: role === 'none' ? [] : [role] };
+    return true;
+  }
+}
+
+describe('NewsController — guard matrix and GET shape', () => {
+  let app: INestApplication;
+  const facade = { updateNews: jest.fn(), getPublishedNews: jest.fn() };
+
+  beforeAll(async () => {
+    const moduleRef = await Test.createTestingModule({
+      controllers: [NewsController],
+      providers: [
+        { provide: DocumentsFacadeService, useValue: facade },
+        RolesGuard,
+        Reflector,
+      ],
+    })
+      .overrideGuard(JwtAuthGuard)
+      .useClass(FakeJwtGuard)
+      .compile();
+    app = moduleRef.createNestApplication();
+    app.useGlobalPipes(
+      new ValidationPipe({
+        whitelist: true,
+        forbidNonWhitelisted: true,
+        transform: true,
+      }),
+    );
+    app.useGlobalFilters(new GlobalExceptionFilter(mockLogger as any));
+    await app.init();
+  });
+
+  afterAll(() => app.close());
+
+  beforeEach(() => jest.clearAllMocks());
+
+  it('PUT news/12 anonymous -> 401', async () => {
+    const res = await request(app.getHttpServer())
+      .put('/smartrotom/documents/news/12')
+      .send({ title: 'T', content: 'C', featured: true });
+
+    expect(res.status).toBe(401);
+    expect(facade.updateNews).not.toHaveBeenCalled();
+  });
+
+  it('PUT news/12 with a role-less JWT -> 403', async () => {
+    const res = await request(app.getHttpServer())
+      .put('/smartrotom/documents/news/12')
+      .set('x-test-role', 'none')
+      .send({ title: 'T', content: 'C', featured: true });
+
+    expect(res.status).toBe(403);
+    expect(facade.updateNews).not.toHaveBeenCalled();
+  });
+
+  it('GET news keeps every pre-existing key and adds the new ones', async () => {
+    const article = {
+      id: 1,
+      title: 'T',
+      subtitle: 'S',
+      category: 'servidor',
+      subcategory: 'Sub',
+      published: true,
+      featured: false,
+      content: 'C',
+      buttonText: 'Leer',
+      imageUrl: '/img.png',
+      createdAt: new Date('2026-01-01T00:00:00Z'),
+      updatedAt: new Date('2026-01-01T00:00:00Z'),
+      author: 'A',
+      authorRole: 'R',
+      issue: 5,
+      claps: 3,
+      coverFigure: null,
+      coverLabel: null,
+      bigWords: null,
+      exclusive: false,
+    };
+    facade.getPublishedNews.mockResolvedValue({
+      featured: null,
+      news: [article],
+    });
+
+    const res = await request(app.getHttpServer()).get(
+      '/smartrotom/documents/news',
+    );
+
+    expect(res.status).toBe(200);
+    const [item] = res.body.data?.news ?? res.body.news;
+    for (const key of [
+      'id',
+      'title',
+      'subtitle',
+      'category',
+      'subcategory',
+      'published',
+      'featured',
+      'content',
+      'buttonText',
+      'imageUrl',
+      'createdAt',
+      'updatedAt',
+      'author',
+      'authorRole',
+      'issue',
+      'claps',
+      'coverFigure',
+      'coverLabel',
+      'bigWords',
+      'exclusive',
+    ]) {
+      expect(item).toHaveProperty(key);
+    }
   });
 });

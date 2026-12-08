@@ -20,9 +20,9 @@ export type CreateNewsDto = {
      */
     subtitle?: string;
     /**
-     * News category
+     * News section (one of the five Furret Today sections)
      */
-    category?: string;
+    category?: CreateNewsDto.category;
     /**
      * News subcategory
      */
@@ -59,5 +59,33 @@ export type CreateNewsDto = {
      * Magazine issue number
      */
     issue?: number;
+    /**
+     * Big figure printed on the cover art (null clears)
+     */
+    coverFigure?: string | null;
+    /**
+     * What the cover figure counts (null clears)
+     */
+    coverLabel?: string | null;
+    /**
+     * How many words of the title get the big treatment on the cover (null = automatic)
+     */
+    bigWords?: number | null;
+    /**
+     * Exclusive article (shown with the exclusive sticker)
+     */
+    exclusive?: boolean;
 };
+export namespace CreateNewsDto {
+    /**
+     * News section (one of the five Furret Today sections)
+     */
+    export enum category {
+        SERVIDOR = 'servidor',
+        TORNEOS = 'torneos',
+        COMUNIDAD = 'comunidad',
+        GUIAS = 'guias',
+        OPINION = 'opinion',
+    }
+}
 

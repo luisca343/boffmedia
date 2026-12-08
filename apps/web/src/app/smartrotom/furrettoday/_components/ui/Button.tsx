@@ -1,8 +1,8 @@
-import { forwardRef } from "react";
+import { forwardRef, useId } from "react";
 
 /**
  * Furret control grammar: variant accent|neutral|soft|ghost|bad (+ the named
- * extras `ink` and `cyan`), size sm|md|lg at 40/48/56, `loading` and one
+ * extras `ink` and `cyan`), size sm|md|lg at 44/48/56, `loading` and one
  * disabled recipe. Furret stays large on purpose. Focus is never suppressed
  * here: the `.ft-app :focus-visible` rule draws the ring.
  */
@@ -20,15 +20,15 @@ const VARIANT: Record<Variant, string> = {
 };
 
 const SQUARE: Record<Size, string> = {
-  sm: "size-10 px-0 text-xs",
+  sm: "size-11 px-0 text-xs",
   md: "size-12 px-0 text-sm",
   lg: "size-14 px-0 text-base",
 };
 
 const SIZE: Record<Size, string> = {
-  sm: "h-10 px-3.5 text-xs",
-  md: "h-12 px-5 text-sm",
-  lg: "h-14 px-7 text-base",
+  sm: "h-11 min-h-11 px-3.5 text-xs",
+  md: "h-12 min-h-11 px-5 text-sm",
+  lg: "h-14 min-h-11 px-7 text-base",
 };
 
 function Spinner() {
@@ -59,6 +59,11 @@ export const Button = forwardRef<
     iconOnly?: boolean;
     /** Pending action: label stays in flow but invisible, a spinner is centred, clicks are blocked. */
     loading?: boolean;
+    /**
+     * Why the button is disabled. Rendered as text under the button and linked
+     * with aria-describedby, so the reason is never only a hover tooltip.
+     */
+    reason?: string;
   }
 >(function Button(
   {
@@ -67,27 +72,31 @@ export const Button = forwardRef<
     loading = false,
     iconOnly = false,
     disabled,
+    reason,
     className,
     children,
     ...props
   },
   ref,
 ) {
+  const reasonId = useId();
+  const showReason = Boolean(reason) && Boolean(disabled);
   const lift =
     variant === "ghost"
       ? ""
       : "enabled:hover:-translate-x-0.5 enabled:hover:-translate-y-0.5 enabled:hover:shadow-ft-pop-md enabled:active:translate-x-px enabled:active:translate-y-px enabled:active:shadow-ft-pop-xs";
 
-  return (
+  const button = (
     <button
       ref={ref}
       disabled={disabled || loading}
+      aria-describedby={showReason ? reasonId : props["aria-describedby"]}
       aria-busy={loading || undefined}
       className={[
         "font-ft-ui border-ft relative inline-flex items-center justify-center gap-2 whitespace-nowrap",
         "rounded-ft-pill border-ft-ink font-extrabold uppercase tracking-[0.06em]",
         "transition-[transform,box-shadow,background-color] duration-150",
-        "disabled:pointer-events-none disabled:opacity-50",
+        "disabled:cursor-not-allowed disabled:opacity-45 disabled:shadow-none",
         loading ? "pointer-events-none" : "",
         "motion-reduce:transition-none motion-reduce:hover:translate-x-0 motion-reduce:hover:translate-y-0",
         VARIANT[variant],
@@ -108,5 +117,15 @@ export const Button = forwardRef<
         children
       )}
     </button>
+  );
+
+  if (!showReason) return button;
+  return (
+    <span className="inline-flex flex-col items-start gap-1">
+      {button}
+      <span id={reasonId} className="font-ft-ui text-xs font-semibold text-ft-deck">
+        {reason}
+      </span>
+    </span>
   );
 });

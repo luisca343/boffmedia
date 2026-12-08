@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useTranslations } from "next-intl";
 
 import { useSubscribeNewsletter } from "../../_hooks/queries";
-import { Button, ComicBurst, FurretMascot, Input, Modal, toast } from "../ui";
+import { Button, ComicBurst, Field, FurretMascot, Input, Modal } from "../ui";
 
 export function NewsletterModal({
   open,
@@ -16,6 +16,7 @@ export function NewsletterModal({
   const t = useTranslations("furrettoday.newsletterModal");
   const [email, setEmail] = useState("");
   const [sent, setSent] = useState(false);
+  const [failed, setFailed] = useState(false);
   const { mutate, isPending } = useSubscribeNewsletter();
 
   function handleClose() {
@@ -24,15 +25,18 @@ export function NewsletterModal({
     // is still playing.
     window.setTimeout(() => {
       setSent(false);
+      setFailed(false);
       setEmail("");
     }, 200);
   }
 
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    setFailed(false);
     mutate(email, {
       onSuccess: () => setSent(true),
-      onError: () => toast.error(t("error")),
+      // The failure belongs under the field that caused it, not in a toast.
+      onError: () => setFailed(true),
     });
   }
 
@@ -50,7 +54,7 @@ export function NewsletterModal({
           size={84}
           color="rgb(var(--ft-pink))"
           textColor="white"
-          text="NEW!"
+          text={t("burst")}
           style={{ position: "absolute", top: 18, right: 50, transform: "rotate(8deg)" }}
         />
 
@@ -72,17 +76,19 @@ export function NewsletterModal({
               <p className="font-ft mb-[1.125rem] text-ft-body">
                 {t("description")}
               </p>
-              <form onSubmit={handleSubmit} className="flex gap-2.5">
-                <Input
-                  type="email"
-                  required
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder={t("emailPlaceholder")}
-                  aria-label={t("emailAriaLabel")}
-                  className="flex-1"
-                />
-                <Button type="submit" variant="accent" size="lg" disabled={isPending}>
+              <form onSubmit={handleSubmit} className="flex flex-wrap items-start gap-2.5">
+                <div className="min-w-[12rem] flex-1">
+                  <Field label={t("emailAriaLabel")} error={failed ? t("error") : null}>
+                    <Input
+                      type="email"
+                      required
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      placeholder={t("emailPlaceholder")}
+                    />
+                  </Field>
+                </div>
+                <Button type="submit" variant="accent" size="lg" disabled={isPending} className="sm:mt-[1.6rem]">
                   {isPending ? t("subscribing") : t("subscribe")}
                 </Button>
               </form>

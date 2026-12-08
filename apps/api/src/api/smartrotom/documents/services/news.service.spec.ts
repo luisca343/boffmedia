@@ -1,5 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { NewsService } from './news.service';
+import { NewsService, NewsRuleError } from './news.service';
 import { NEWS_REPOSITORY_TOKEN } from '../repositories/interfaces/documents.repository.token';
 
 const mockRepo = {
@@ -146,6 +146,7 @@ describe('NewsService', () => {
       expect(mockRepo.updateNews).toHaveBeenCalledWith(
         1,
         expect.objectContaining({ title: 'Updated' }),
+        undefined,
       );
     });
 
@@ -169,6 +170,165 @@ describe('NewsService', () => {
       await expect(
         service.updateNews(1, { imageUrl: 'bad-url' }),
       ).rejects.toThrow('Invalid image URL format');
+    });
+  });
+
+  // ─── one lead per issue (SC-46, SC-48) ────────────────────────────────────────
+
+  describe('lead rules', () => {
+    const stored = (over: Record<string, unknown>) => ({
+      ...makeNews(1),
+      issue: 5,
+      published: true,
+      featured: false,
+      ...over,
+    });
+
+    beforeEach(() => {
+      mockRepo.updateNews.mockResolvedValue(undefined);
+      mockRepo.createNews.mockResolvedValue({ insertId: 1 });
+    });
+
+    it('rejects featured=true on a draft with a NewsRuleError', async () => {
+      mockRepo.findNewsById.mockResolvedValue(stored({ published: false }));
+
+      await expect(
+        service.updateNews(1, { featured: true }),
+      ).rejects.toBeInstanceOf(NewsRuleError);
+      expect(mockRepo.updateNews).not.toHaveBeenCalled();
+    });
+
+    it('rejects featured=true together with published=false', async () => {
+      mockRepo.findNewsById.mockResolvedValue(stored({ published: true }));
+
+      await expect(
+        service.updateNews(1, { featured: true, published: false }),
+      ).rejects.toBeInstanceOf(NewsRuleError);
+    });
+
+    it('rejects creating a featured draft', async () => {
+      await expect(
+        service.createNews({ title: 'T', content: 'C', featured: true }),
+      ).rejects.toBeInstanceOf(NewsRuleError);
+      expect(mockRepo.createNews).not.toHaveBeenCalled();
+    });
+
+    it('clears the lead flag in the same write when unpublishing', async () => {
+      mockRepo.findNewsById.mockResolvedValue(stored({ featured: true }));
+
+      await service.updateNews(1, { published: false });
+
+      expect(mockRepo.updateNews).toHaveBeenCalledWith(
+        1,
+        expect.objectContaining({ published: false, featured: false }),
+        undefined,
+      );
+    });
+
+    it('passes soleLeadOfIssue = its issue when a published row becomes lead', async () => {
+      mockRepo.findNewsById.mockResolvedValue(stored({}));
+
+      await service.updateNews(1, { featured: true });
+
+      expect(mockRepo.updateNews).toHaveBeenCalledWith(
+        1,
+        expect.objectContaining({ featured: true }),
+        { soleLeadOfIssue: 5 },
+      );
+    });
+
+    it('passes the NEW issue when the lead moves to another issue', async () => {
+      mockRepo.findNewsById.mockResolvedValue(stored({ featured: true }));
+
+      await service.updateNews(1, { issue: 6 });
+
+      expect(mockRepo.updateNews).toHaveBeenCalledWith(
+        1,
+        expect.objectContaining({ issue: 6 }),
+        { soleLeadOfIssue: 6 },
+      );
+    });
+
+    it('passes null for a lead without an issue', async () => {
+      mockRepo.findNewsById.mockResolvedValue(stored({ issue: null }));
+
+      await service.updateNews(1, { featured: true });
+
+      expect(mockRepo.updateNews).toHaveBeenCalledWith(1, expect.anything(), {
+        soleLeadOfIssue: null,
+      });
+    });
+
+    it('does not touch the other leads on an unrelated edit of the lead', async () => {
+      mockRepo.findNewsById.mockResolvedValue(stored({ featured: true }));
+
+      await service.updateNews(1, { title: 'Renamed' });
+
+      expect(mockRepo.updateNews).toHaveBeenCalledWith(
+        1,
+        expect.objectContaining({ title: 'Renamed' }),
+        undefined,
+      );
+    });
+
+    it('create with featured+published passes the sole-lead option', async () => {
+      mockRepo.findNewsById.mockResolvedValue(stored({}));
+
+      await service.createNews({
+        title: 'T',
+        content: 'C',
+        published: true,
+        featured: true,
+        issue: 5,
+      });
+
+      expect(mockRepo.createNews).toHaveBeenCalledWith(
+        expect.objectContaining({ featured: true, issue: 5 }),
+        { soleLeadOfIssue: 5 },
+      );
+    });
+  });
+
+  // ─── cover fields (null clears, undefined keeps) ──────────────────────────────
+
+  describe('cover fields', () => {
+    it('null clears coverFigure, undefined keeps coverLabel', async () => {
+      mockRepo.findNewsById.mockResolvedValue({
+        ...makeNews(1),
+        coverFigure: '3 vs 3',
+        coverLabel: 'Pokémon por lado',
+      });
+      mockRepo.updateNews.mockResolvedValue(undefined);
+
+      await service.updateNews(1, { coverFigure: null });
+
+      const [, data] = mockRepo.updateNews.mock.calls[0];
+      expect(data.coverFigure).toBeNull();
+      expect('coverLabel' in data).toBe(false);
+    });
+
+    it('maps the new fields on create', async () => {
+      mockRepo.createNews.mockResolvedValue({ insertId: 1 });
+      mockRepo.findNewsById.mockResolvedValue(makeNews(1));
+
+      await service.createNews({
+        title: 'T',
+        content: 'C',
+        coverFigure: '42',
+        coverLabel: 'jugadores',
+        bigWords: 3,
+        exclusive: true,
+      });
+
+      expect(mockRepo.createNews).toHaveBeenCalledWith(
+        expect.objectContaining({
+          coverFigure: '42',
+          coverLabel: 'jugadores',
+          bigWords: 3,
+          exclusive: true,
+        }),
+        undefined,
+      );
     });
   });
 
