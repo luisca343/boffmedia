@@ -234,6 +234,10 @@ export const rotomNewsIssues = mysqlTable('rotom_news_issues', {
   pollOptions: json('poll_options').$type<string[]>(),
   pollClosesAt: timestamp('poll_closes_at').default(sql`NULL`),
   pollOpen: boolean('poll_open').notNull().default(false),
+  // «Breve»: one short server notice per issue, shown in the server feed and the
+  // ticker. Both null = no breve.
+  briefTitle: varchar('brief_title', { length: 48 }),
+  briefWhen: varchar('brief_when', { length: 14 }),
   createdAt: timestamp('created_at').notNull().defaultNow(),
   updatedAt: timestamp('updated_at').notNull().defaultNow().onUpdateNow(),
 });

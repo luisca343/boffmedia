@@ -258,6 +258,7 @@ export type { ForumVoteResult } from './models/ForumVoteResult';
 export { FullMove } from './models/FullMove';
 export type { FullUserEntity } from './models/FullUserEntity';
 export type { FurretIssue } from './models/FurretIssue';
+export { FurretServerFeedItem } from './models/FurretServerFeedItem';
 export type { FurretVoteDto } from './models/FurretVoteDto';
 export type { Game } from './models/Game';
 export type { GameEndResponse } from './models/GameEndResponse';

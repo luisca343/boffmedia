@@ -8,6 +8,8 @@ export interface FurretIssueRow {
   pollOptions: string[] | null;
   pollClosesAt: Date | null;
   pollOpen: boolean;
+  briefTitle: string | null;
+  briefWhen: string | null;
 }
 
 // Undefined keeps the stored value, null clears it.
@@ -16,6 +18,8 @@ export interface FurretIssueWrite {
   pollOptions?: string[] | null;
   pollClosesAt?: Date | null;
   pollOpen?: boolean;
+  briefTitle?: string | null;
+  briefWhen?: string | null;
 }
 
 export interface FurretOptionCount {

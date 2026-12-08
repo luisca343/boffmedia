@@ -228,3 +228,30 @@ describe("closesAtFor", () => {
     expect(closesAtFor("sunday", march).toISOString()).toBe("2026-03-29T21:59:59.000Z");
   });
 });
+
+describe("tickerItems with server notices", () => {
+  it("adds at most two notices after the headlines (SC-72)", () => {
+    const current = [art({ title: "Uno" }), art({ title: "Dos" })];
+    const items = tickerItems(current, labelOf, null, 8, [
+      "Torneos · Copa Furret",
+      "Gobierno · Avistamientos",
+      "Redacción · Tercero",
+    ]);
+    expect(items).toHaveLength(4);
+    expect(items[1]).toContain("UNO");
+    expect(items.slice(2)).toEqual(["TORNEOS · COPA FURRET", "GOBIERNO · AVISTAMIENTOS"]);
+  });
+
+  it("keeps the notices after a full strip of headlines and the vote item", () => {
+    const current = Array.from({ length: 10 }, (_, i) => art({ title: `Titular ${i}` }));
+    const items = tickerItems(current, labelOf, "¡Vota dentro! ¿Qué?", 8, ["A · uno"]);
+    expect(items).toHaveLength(9);
+    expect(items[0]).toBe("¡VOTA DENTRO! ¿QUÉ?");
+    expect(items[8]).toBe("A · UNO");
+  });
+
+  it("is unchanged with no notices", () => {
+    const current = [art({ title: "Uno" })];
+    expect(tickerItems(current, labelOf)).toEqual(tickerItems(current, labelOf, null, 8, []));
+  });
+});

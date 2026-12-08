@@ -23,5 +23,13 @@ export type UpdateFurretIssueDto = {
      * Whether the poll is open for votes.
      */
     open?: boolean;
+    /**
+     * Breve title (max 48). null or empty clears it.
+     */
+    briefTitle?: string | null;
+    /**
+     * Breve «when» label (max 14). null or empty clears it.
+     */
+    briefWhen?: string | null;
 };
 

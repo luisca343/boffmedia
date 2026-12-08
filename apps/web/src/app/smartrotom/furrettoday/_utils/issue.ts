@@ -118,16 +118,22 @@ function cutWords(text: string, words: number): string {
   return parts.length <= words ? text.trim() : `${parts.slice(0, words).join(" ")}…`;
 }
 
+/** How many server notices ride the ticker after the headlines (SC-72). */
+export const MAX_TICKER_NOTICES = 2;
+
 /**
  * The ticker: the current issue's articles, newest first, each as
  * "SECCIÓN · Title cut to 8 words" in capitals. At most 8 in all. While the
- * weekly poll is open, `voteItem` («¡Vota dentro! <pregunta>») leads it.
+ * weekly poll is open, `voteItem` («¡Vota dentro! <pregunta>») leads it. Up to
+ * two server `notices` (already worded, e.g. «TORNEOS · Copa Furret») follow
+ * the headlines.
  */
 export function tickerItems(
   articles: FtArticle[],
   sectionLabel: (article: FtArticle) => string,
   voteItem: string | null = null,
   limit = 8,
+  notices: string[] = [],
 ): string[] {
   const n = currentIssueOf(articles);
   if (n === null) return [];
@@ -137,6 +143,7 @@ export function tickerItems(
     ...articlesOfIssue(articles, n)
       .slice(0, limit - lead.length)
       .map((a) => `${sectionLabel(a)} · ${cutWords(a.title, 8)}`.toUpperCase()),
+    ...notices.slice(0, MAX_TICKER_NOTICES).map((n) => n.toUpperCase()),
   ];
 }
 

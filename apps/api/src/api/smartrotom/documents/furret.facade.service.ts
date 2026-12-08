@@ -6,12 +6,23 @@ import {
   FurretVoteOutcome,
   UpdateFurretIssueRequest,
 } from './services/furret-issue.service';
+import {
+  ServerFeedItem,
+  ServerFeedService,
+} from './services/server-feed.service';
 
 // Delegation only: the furret service throws DomainErrors, which the global
 // filter already turns into responses, so there is nothing to catch or wrap.
 @Injectable()
 export class FurretFacadeService {
-  constructor(private readonly furretIssueService: FurretIssueService) {}
+  constructor(
+    private readonly furretIssueService: FurretIssueService,
+    private readonly serverFeedService: ServerFeedService,
+  ) {}
+
+  getServerFeed(): Promise<ServerFeedItem[]> {
+    return this.serverFeedService.getFeed();
+  }
 
   getIssue(
     issue: number | 'latest',

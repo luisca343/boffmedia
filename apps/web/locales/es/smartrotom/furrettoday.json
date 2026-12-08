@@ -308,6 +308,17 @@
       "title": "EN ESTE NÚMERO",
       "subtitle": "todo lo que trae el Nº {issue}"
     },
+    "server": {
+      "title": "EN EL SERVIDOR",
+      "live": "En directo",
+      "ctaTorneos": "Ver el torneo",
+      "ctaGobierno": "Ver el evento",
+      "source": {
+        "redaccion": "Redacción",
+        "torneos": "Torneos",
+        "gobierno": "Gobierno"
+      }
+    },
     "yAdemas": {
       "title": "Y ADEMÁS"
     },
@@ -394,7 +405,13 @@
       "noIssueTitle": "SIN NÚMERO",
       "noIssueMessage": "Publica un artículo con número de edición para preparar la encuesta de ese número.",
       "loadError": "No se ha podido cargar el número.",
-      "loadRetry": "Reintentar"
+      "loadRetry": "Reintentar",
+      "briefTitleCard": "BREVE",
+      "briefHelp": "Un aviso corto de Redacción para «En el servidor» y los titulares de última hora. Déjalo vacío para no publicar ninguno.",
+      "briefHeadline": "Titular",
+      "briefHeadlinePh": "Liga Rotom: inscripciones abiertas",
+      "briefWhen": "Cuándo",
+      "briefWhenPh": "Sáb 20:00"
     }
   }
 }

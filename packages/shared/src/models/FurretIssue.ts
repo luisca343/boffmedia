@@ -47,5 +47,13 @@ export type FurretIssue = {
      * The caller's chosen option index, null when none or anonymous
      */
     myVote: number | null;
+    /**
+     * The issue's breve title (server notice)
+     */
+    briefTitle: string | null;
+    /**
+     * The issue's breve «when» label
+     */
+    briefWhen: string | null;
 };
 

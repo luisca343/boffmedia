@@ -25,6 +25,9 @@ export interface FurretIssueState {
   counts: number[];
   total: number;
   myVote: number | null;
+  // The issue's «breve» (server notice); null when staff wrote none.
+  briefTitle: string | null;
+  briefWhen: string | null;
 }
 
 export interface UpdateFurretIssueRequest {
@@ -32,6 +35,9 @@ export interface UpdateFurretIssueRequest {
   options?: string[] | null;
   closesAt?: Date | null;
   open?: boolean;
+  // Empty or null clears; undefined keeps the stored value.
+  briefTitle?: string | null;
+  briefWhen?: string | null;
 }
 
 // Outcomes the controller maps to 404/400. Only the two poll rules that change
@@ -102,6 +108,15 @@ export class FurretIssueService {
           ? null
           : patch.options.map((o) => o.trim());
 
+    const briefTitle =
+      patch.briefTitle === undefined
+        ? undefined
+        : patch.briefTitle?.trim() || null;
+    const briefWhen =
+      patch.briefWhen === undefined
+        ? undefined
+        : patch.briefWhen?.trim() || null;
+
     if (
       options &&
       (options.some((o) => !o) || new Set(options).size !== options.length)
@@ -150,6 +165,8 @@ export class FurretIssueService {
             pollOptions: options,
             pollClosesAt: patch.closesAt,
             pollOpen: patch.open,
+            briefTitle,
+            briefWhen,
           };
           await ops.upsertIssue(write);
           return 'written';
@@ -228,6 +245,8 @@ export class FurretIssueService {
         counts: [],
         total: 0,
         myVote: null,
+        briefTitle: row?.briefTitle ?? null,
+        briefWhen: row?.briefWhen ?? null,
       };
     }
 
@@ -253,6 +272,8 @@ export class FurretIssueService {
       counts,
       total,
       myVote,
+      briefTitle: row.briefTitle,
+      briefWhen: row.briefWhen,
     };
   }
 }

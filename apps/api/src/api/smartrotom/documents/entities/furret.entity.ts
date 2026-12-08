@@ -68,4 +68,73 @@ export class FurretIssue {
     type: Number,
   })
   myVote: number | null;
+
+  @ApiProperty({
+    example: 'Liga Rotom: inscripciones abiertas',
+    description: "The issue's breve title (server notice)",
+    nullable: true,
+    type: String,
+  })
+  briefTitle: string | null;
+
+  @ApiProperty({
+    example: 'Sáb 20:00',
+    description: "The issue's breve «when» label",
+    nullable: true,
+    type: String,
+  })
+  briefWhen: string | null;
+}
+
+export class FurretServerFeedItem {
+  @ApiProperty({
+    example: 'torneo-12',
+    description: 'Stable id, prefixed by source',
+  })
+  id: string;
+
+  @ApiProperty({
+    enum: ['redaccion', 'torneos', 'gobierno'],
+    example: 'torneos',
+    description: 'Which module the item comes from',
+  })
+  source: 'redaccion' | 'torneos' | 'gobierno';
+
+  @ApiProperty({ example: 'Copa Furret' })
+  title: string;
+
+  @ApiProperty({
+    example: '/torneos/copa-furret',
+    description: 'Site path to open; null when the item has no page',
+    nullable: true,
+    type: String,
+  })
+  url: string | null;
+
+  @ApiProperty({
+    example: true,
+    description: 'Time-bound item the ticker may carry',
+  })
+  ticker: boolean;
+  @ApiProperty({
+    example: true,
+    description: 'Running right now (tournament or event in progress)',
+  })
+  live: boolean;
+
+  @ApiProperty({
+    example: '2026-12-20T18:00:00.000Z',
+    description: 'ISO start date; null for the breve or when unknown',
+    nullable: true,
+    type: String,
+  })
+  at: string | null;
+
+  @ApiProperty({
+    example: 'Sáb 20:00',
+    description: 'Staff-written text of the Redacción breve; null otherwise',
+    nullable: true,
+    type: String,
+  })
+  note: string | null;
 }

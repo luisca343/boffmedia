@@ -7,11 +7,12 @@ import { ApiError } from "@/services/boffAPI";
 import { Button, EmptyState, Skeleton } from "../../_components/ui";
 import { useIssue } from "../../_hooks/queries";
 import { NewsroomHeader } from "../_components/NewsroomHeader";
+import { BriefCard } from "./_components/BriefCard";
 import { PollCard } from "./_components/PollCard";
 
 /**
  * Redacción › Este número: the weekly features of the issue on Portada. Today
- * that is the poll. The role gate is `../layout.tsx`.
+ * that is the poll and the Breve. The role gate is `../layout.tsx`.
  */
 export default function EditarNumeroPage() {
   const t = useTranslations("furrettoday.numero");
@@ -48,7 +49,10 @@ export default function EditarNumeroPage() {
               </Button>
             </div>
           ) : (
-            <PollCard state={data} />
+            <div className="flex flex-col gap-5">
+              <PollCard state={data} />
+              <BriefCard state={data} />
+            </div>
           )}
         </div>
       </main>

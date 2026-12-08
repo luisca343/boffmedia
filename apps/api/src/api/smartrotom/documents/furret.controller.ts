@@ -24,6 +24,7 @@ import { JwtAuthGuard } from '@api/auth/jwt-auth.guard';
 import { Roles } from '@api/_utils/decorators/roles.decorator';
 import { RolesGuard } from '@api/_utils/guards/roles.guard';
 import { USER_ROLES } from '@api/_utils/auth/roles.constants';
+import { Public } from '@api/_utils/decorators/public.decorator';
 import { OptionalAuth } from '@api/_utils/decorators/optional-auth.decorator';
 import { RequireSession } from '@api/_utils/decorators/require-session.decorator';
 import {
@@ -32,7 +33,7 @@ import {
 } from '@api/_utils/decorators/current-user.decorator';
 import { FurretFacadeService } from './furret.facade.service';
 import { FurretVoteDto, UpdateFurretIssueDto } from './dto/furret.dto';
-import { FurretIssue } from './entities/furret.entity';
+import { FurretIssue, FurretServerFeedItem } from './entities/furret.entity';
 
 // Furret Today issue-level features. Kept apart from NewsController, whose
 // `news/:newsId` param route would shadow new literals. No class-level
@@ -41,6 +42,23 @@ import { FurretIssue } from './entities/furret.entity';
 @Controller('smartrotom/documents/furret')
 export class FurretController {
   constructor(private readonly furretFacadeService: FurretFacadeService) {}
+
+  // Public: Portada is readable signed out. The service caches for 60 s.
+  @Public()
+  @Get('server-feed')
+  @ApiOperation({
+    summary:
+      'What is happening on the server: Redacción breve, Torneos and Gobierno events (max 6)',
+  })
+  @ApiResponse({
+    status: HttpStatus.OK,
+    description:
+      'Merged items; a source that fails or is slow is left out, never an error.',
+    type: [FurretServerFeedItem],
+  })
+  getServerFeed(): Promise<FurretServerFeedItem[]> {
+    return this.furretFacadeService.getServerFeed();
+  }
 
   // Readable by anyone; a valid token only adds the caller's own vote.
   @OptionalAuth()
@@ -92,6 +110,8 @@ export class FurretController {
       options: dto.options,
       closesAt: dto.closesAt,
       open: dto.open,
+      briefTitle: dto.briefTitle,
+      briefWhen: dto.briefWhen,
     });
     if (outcome.kind === 'no_issue') {
       throw new NotFoundException('Issue not found');

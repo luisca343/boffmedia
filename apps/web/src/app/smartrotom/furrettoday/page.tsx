@@ -10,17 +10,19 @@ import { useBoffSession } from "@/services/useBoffSession";
 import { Cover } from "./_components/cover/Cover";
 import { CollectorStrip } from "./_components/home/CollectorStrip";
 import { Encuesta } from "./_components/home/Encuesta";
+import { EnElServidor } from "./_components/home/EnElServidor";
 import { EnEsteNumero } from "./_components/home/EnEsteNumero";
 import { NewsletterModal } from "./_components/home/NewsletterModal";
 import { SubscribeStrip } from "./_components/home/SubscribeStrip";
 import { Top5 } from "./_components/home/Top5";
 import { YAdemas } from "./_components/home/YAdemas";
 import { EmptyState, Marquee, Skeleton } from "./_components/ui";
-import { useIssue, useNewsroom } from "./_hooks/queries";
+import { useIssue, useNewsroom, useServerFeed } from "./_hooks/queries";
 import {
   articlesOfIssue,
   contentsOf,
   currentIssueOf,
+  MAX_TICKER_NOTICES,
   pickLead,
   sideLines,
   tickerItems,
@@ -59,10 +61,13 @@ export default function FurretTodayHome() {
   const t = useTranslations("furrettoday.home");
   const tp = useTranslations("furrettoday.poll");
   const ts = useTranslations("furrettoday.sectionNames");
+  const tv = useTranslations("furrettoday.server");
   const { articles, isLoading, error } = useNewsroom();
   // The poll is a bonus on the cover: while it loads, fails or does not exist
   // the page simply has no Encuesta block and no «¡Vota dentro!» ticker item.
   const { data: poll } = useIssue("latest");
+  // Same idea for «En el servidor»: no feed, no block and no notices.
+  const { data: serverFeed } = useServerFeed();
   const { hasRole } = useBoffSession();
   const [newsletterOpen, setNewsletterOpen] = useState(false);
 
@@ -71,6 +76,15 @@ export default function FurretTodayHome() {
   const voteItem = poll?.hasPoll && !poll.closed && poll.question
     ? tp("tickerVote", { question: poll.question })
     : null;
+
+  const notices = useMemo(
+    () =>
+      (serverFeed ?? [])
+        .filter((item) => item.ticker)
+        .slice(0, MAX_TICKER_NOTICES)
+        .map((item) => `${tv(`source.${item.source}`)} · ${item.title}`),
+    [serverFeed, tv],
+  );
 
   const cover = useMemo(() => {
     const published = articles.filter((a) => a.published);
@@ -86,9 +100,9 @@ export default function FurretTodayHome() {
       sides,
       rest: yAdemas(pool, lead, sides),
       contents: contentsOf(pool, lead),
-      ticker: tickerItems(published, (a) => ts(a.section), voteItem),
+      ticker: tickerItems(published, (a) => ts(a.section), voteItem, 8, notices),
     };
-  }, [articles, ts, voteItem]);
+  }, [articles, ts, voteItem, notices]);
 
   // A failed query is not an empty issue: let the route's error boundary offer a retry.
   if (error) throw error;
@@ -133,6 +147,7 @@ export default function FurretTodayHome() {
 
       <YAdemas articles={cover.rest} />
       <EnEsteNumero entries={cover.contents} issue={cover.issue} />
+      <EnElServidor items={serverFeed} />
       <Top5 entries={top5(cover.published)} />
       <Encuesta poll={poll} />
       <CollectorStrip />

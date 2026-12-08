@@ -121,5 +121,7 @@ import { AdministracionController } from './administracion/administracion.contro
     AdministracionRepository,
     AdministracionService,
   ],
+  // EventosService is read by Furret Today's server feed.
+  exports: [EventosService],
 })
 export class GobiernoModule {}

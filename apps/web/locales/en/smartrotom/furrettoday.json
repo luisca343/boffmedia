@@ -308,6 +308,17 @@
       "title": "IN THIS ISSUE",
       "subtitle": "everything issue {issue} brings"
     },
+    "server": {
+      "title": "ON THE SERVER",
+      "live": "Live",
+      "ctaTorneos": "See the tournament",
+      "ctaGobierno": "See the event",
+      "source": {
+        "redaccion": "Newsroom",
+        "torneos": "Tournaments",
+        "gobierno": "Government"
+      }
+    },
     "yAdemas": {
       "title": "ALSO"
     },
@@ -394,7 +405,13 @@
       "noIssueTitle": "NO ISSUE YET",
       "noIssueMessage": "Publish an article with an issue number to prepare that issue's poll.",
       "loadError": "The issue could not be loaded.",
-      "loadRetry": "Retry"
+      "loadRetry": "Retry",
+      "briefTitleCard": "BRIEF",
+      "briefHelp": "A short notice from the newsroom for «On the server» and the breaking-news ticker. Leave it empty to publish none.",
+      "briefHeadline": "Headline",
+      "briefHeadlinePh": "Rotom League: sign-ups open",
+      "briefWhen": "When",
+      "briefWhenPh": "Sat 20:00"
     }
   }
 }

@@ -29,6 +29,13 @@
       "when": 1796694965539,
       "tag": "0003_furrettoday_poll",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "5",
+      "when": 1796723358344,
+      "tag": "0004_furrettoday_brief",
+      "breakpoints": true
     }
   ]
 }

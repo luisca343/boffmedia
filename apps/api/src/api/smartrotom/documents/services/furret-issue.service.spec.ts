@@ -13,6 +13,8 @@ const pollRow = (over: Partial<FurretIssueRow> = {}): FurretIssueRow => ({
   pollOptions: ['A', 'B', 'C'],
   pollClosesAt: null,
   pollOpen: true,
+  briefTitle: null,
+  briefWhen: null,
   ...over,
 });
 

@@ -7,6 +7,7 @@ import type {
   CreateNewsDto,
   EditorialBoardMember,
   FurretIssue,
+  FurretServerFeedItem,
   News,
   NewsComment,
   NewsIssue,
@@ -50,6 +51,7 @@ export const furretKeys = {
   issue: (issue: number | "latest", signedIn: boolean) =>
     ["furret", "issue", issue, signedIn] as const,
   issueAll: () => ["furret", "issue"] as const,
+  serverFeed: () => ["furret", "server-feed"] as const,
 };
 
 /**
@@ -293,6 +295,21 @@ export function useIssue(issue: number | "latest") {
     queryFn: () =>
       token ? rotomAuthedGETOrThrow<FurretIssue>(path) : rotomGETOrThrow<FurretIssue>(path),
     enabled: status !== "loading" && (issue === "latest" || issue > 0),
+    retry: false,
+  });
+}
+
+/**
+ * «En el servidor»: the Redacción breve plus the Torneos and Gobierno events
+ * that are open or running. Public and a bonus on the cover: while it loads or
+ * fails the page simply has no block and no notices in the ticker (the API
+ * already skips a failing source and caches the answer for 60 s).
+ */
+export function useServerFeed() {
+  return useQuery({
+    queryKey: furretKeys.serverFeed(),
+    queryFn: () => rotomGETOrThrow<FurretServerFeedItem[]>("/documents/furret/server-feed"),
+    staleTime: 60_000,
     retry: false,
   });
 }

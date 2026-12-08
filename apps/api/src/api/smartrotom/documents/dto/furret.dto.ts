@@ -65,6 +65,28 @@ export class UpdateFurretIssueDto extends BaseDto {
   @IsOptional()
   @IsBoolean()
   open?: boolean;
+
+  @ApiProperty({
+    description: 'Breve title (max 48). null or empty clears it.',
+    example: 'Liga Rotom: inscripciones abiertas',
+    required: false,
+    nullable: true,
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(48)
+  briefTitle?: string | null;
+
+  @ApiProperty({
+    description: 'Breve «when» label (max 14). null or empty clears it.',
+    example: 'Sáb 20:00',
+    required: false,
+    nullable: true,
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(14)
+  briefWhen?: string | null;
 }
 
 export class FurretVoteDto extends BaseDto {

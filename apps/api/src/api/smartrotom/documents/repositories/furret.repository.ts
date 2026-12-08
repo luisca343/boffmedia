@@ -21,6 +21,8 @@ const ISSUE_COLUMNS = {
   pollOptions: rotomNewsIssues.pollOptions,
   pollClosesAt: rotomNewsIssues.pollClosesAt,
   pollOpen: rotomNewsIssues.pollOpen,
+  briefTitle: rotomNewsIssues.briefTitle,
+  briefWhen: rotomNewsIssues.briefWhen,
 };
 
 @Injectable()
