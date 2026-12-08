@@ -527,6 +527,8 @@ const SPANISH_ALLOW = {
     "SUGGESTED_TAGS are persisted verbatim on the Pokémon; translating them forks the stored data",
   "app/smartrotom/gobierno/_components/eventos/shared.tsx":
     "RARITY_TIERS strings ARE the API's values, not labels for them",
+  "app/smartrotom/misiones/_utils/fixtures.ts":
+    "sample quest data for vitest and the screenshot mocks only; no screen imports it",
   "app/smartrotom/gobierno/_components/seguridad/severity.ts":
     "TO_ENGLISH maps the API's Spanish wire vocabulary; the Spanish side is the wire, not copy",
   // Game taxonomy maps. Pokémon type names and Monster Hunter ailments are game

@@ -1,4 +1,5 @@
 import type { ChainLink, IDialogue, NPC, QuestData, SealStatus } from "../_types"
+import type { NpcLocation } from "@/types/misiones"
 import { normalizeStatus, STATUS_ORDER } from "./status"
 
 /** How far along a quest is, counted over every objective it carries. */
@@ -93,19 +94,44 @@ export function buildChains(quests: QuestData[]) {
   return { chains: chains.sort((a, b) => b.length - a.length), loose }
 }
 
-/** Board search — name, log text, the NPC who gave it, the reino it belongs to. */
+/** Lowercase and strip accents, so «pokemon» finds «Pokémon». */
+const fold = (text: string) => text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase()
+
+/** Board search — name, log text, the NPC who gave it, the category. Case and accent insensitive. */
 export function searchQuests(quests: QuestData[], term: string, npcs: NPC[]) {
-  const needle = term.trim().toLowerCase()
+  const needle = fold(term.trim())
   if (!needle) return quests
   return quests.filter((quest) => {
     const npc = npcForQuest(npcs, quest)
     return (
-      quest.name.toLowerCase().includes(needle) ||
-      (quest.logText ?? "").toLowerCase().includes(needle) ||
-      (npc?.name ?? "").toLowerCase().includes(needle) ||
-      (quest.category ?? "").toLowerCase().includes(needle)
+      fold(quest.name).includes(needle) ||
+      fold(quest.logText ?? "").includes(needle) ||
+      fold(npc?.name ?? "").includes(needle) ||
+      fold(quest.category ?? "").includes(needle)
     )
   })
+}
+
+/** Where a quest is opened by id: El Tablón with the letter raised. */
+export const questHref = (id: number) => `/smartrotom/misiones/tablon?quest=${id}`
+
+/** The quest a `?quest=` value names: an integer that is exactly one quest's id, else null. */
+export function resolveQuest(quests: QuestData[], rawId: string | null | undefined): QuestData | null {
+  if (rawId == null || !/^\d+$/.test(rawId.trim())) return null
+  const id = Number(rawId.trim())
+  return quests.find((q) => q.id === id) ?? null
+}
+
+/** The giver's spots in the world: the dialog the quest points at. */
+export function giverLocations(dialogs: IDialogue[], quest: Pick<QuestData, "dialogId">): NpcLocation[] {
+  return dialogs.find((d) => d.id === quest.dialogId)?.npcLocations ?? []
+}
+
+/** The giver's note: the quest's own dialog text, else the dialog that names the quest, else null. */
+export function handNote(dialogs: IDialogue[], quest: Pick<QuestData, "id" | "dialogId">): string | null {
+  const own = dialogs.find((d) => d.id === quest.dialogId)?.text
+  if (own) return own
+  return dialogs.find((d) => d.questId === quest.id)?.text || null
 }
 
 /**

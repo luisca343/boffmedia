@@ -1,4 +1,4 @@
-import type { QuestData, SealStatus } from "../_types"
+import type { QuestData, SealState, SealStatus } from "../_types"
 
 /**
  * The API can also return `NOT_STARTED`, which the board has no seal for: a
@@ -75,3 +75,71 @@ export const STATUS_ORDER: Record<SealStatus, number> = {
 }
 
 export const SEAL_STATUSES: SealStatus[] = ["ACTIVE", "AVAILABLE", "COMPLETED", "FAILED", "LOCKED"]
+
+/** True for an ACTIVE quest with at least one objective, every one of them met. */
+export function isReady(quest: Pick<QuestData, "status" | "requirements" | "objectives">): boolean {
+  if (normalizeStatus(quest) !== "ACTIVE") return false
+  const objectives = quest.objectives ?? []
+  return objectives.length > 0 && objectives.every((o) => o.progress >= o.total)
+}
+
+/** The seal a quest wears: its status, plus `ready` for an ACTIVE quest with every objective met (A3). */
+export function sealOf(quest: Pick<QuestData, "status" | "requirements" | "objectives">): SealState {
+  if (isReady(quest)) return "ready"
+  switch (normalizeStatus(quest)) {
+    case "ACTIVE":
+      return "active"
+    case "AVAILABLE":
+      return "available"
+    case "COMPLETED":
+      return "completed"
+    case "FAILED":
+      return "failed"
+    default:
+      return "locked"
+  }
+}
+
+/** Seal label as a key into the `misiones` namespace. */
+export const SEAL_LABEL_KEY: Record<SealState, string> = {
+  available: "status.available",
+  active: "status.active",
+  ready: "status.ready",
+  locked: "status.locked",
+  completed: "status.completed",
+  failed: "status.failed",
+}
+
+/** Wax colour per seal (design `seals`). */
+export const SEAL_WAX: Record<SealState, string> = {
+  available: "#C2371B",
+  active: "#D6A13F",
+  ready: "#D6A13F",
+  locked: "#9A8F7C",
+  completed: "#2F4F7F",
+  failed: "#1E1A17",
+}
+
+/** Label ink per seal, >= 4.5:1 on parchment. */
+export const SEAL_INK: Record<SealState, string> = {
+  available: "#A32B12",
+  active: "#7A4E0A",
+  ready: "#7A4E0A",
+  locked: "#4E463A",
+  completed: "#27446F",
+  failed: "#24170C",
+}
+
+/**
+ * The line a ready quest shows about turning it in (D3): at the NPC, instantly,
+ * or neutral when the jar does not say. Keys into the `misiones` namespace.
+ */
+export function completionCopy(
+  quest: Pick<QuestData, "completion">,
+  giverName?: string | null,
+): { key: string; values: { giver: string } } {
+  const values = { giver: giverName ?? "" }
+  if (quest.completion === "Npc") return { key: "completion.npc", values }
+  if (quest.completion === "Instant") return { key: "completion.instant", values }
+  return { key: "completion.neutral", values }
+}

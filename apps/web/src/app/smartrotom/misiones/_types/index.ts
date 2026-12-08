@@ -62,3 +62,21 @@ export interface ChainLink {
   quest: QuestData
   rel: "prev" | "self" | "next"
 }
+
+/** The five paper bodies a quest can be pinned as (see `_utils/paper.ts`). */
+export type PaperType = "envelope" | "aged" | "strip" | "checklist" | "letter"
+
+/**
+ * What the wax seal says. `ready` is not a server status: it is an ACTIVE quest
+ * whose every objective is met and only waits to be turned in.
+ */
+export type SealState = "available" | "active" | "ready" | "locked" | "completed" | "failed"
+
+/** One thing a sealed quest still needs, as «Te falta» lists it. */
+export type Missing =
+  | { kind: "quest"; id: number; name: string }
+  | { kind: "dialog"; dialogId: number; npcName: string | null }
+  | { kind: "level"; level: number }
+  | { kind: "time"; raw: string }
+  | { kind: "faction"; raw: string }
+  | { kind: "scoreboard"; raw: string }

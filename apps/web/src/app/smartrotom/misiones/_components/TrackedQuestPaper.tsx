@@ -1,127 +1,113 @@
 "use client"
 
+import type { CSSProperties } from "react"
+import Link from "next/link"
 import { useTranslations } from "next-intl"
-import type { NPC, QuestData, Region } from "../_types"
-import { spriteName } from "../_utils/items"
-import { nextObjective, questProgress } from "../_utils/quests"
-import { normalizeStatus, SEAL_TEXT, STATUS_LABEL_KEY } from "../_utils/status"
-import { Bar, Button, FlourishCorners, Icon, ItemSprite, Label, Nail, NpcPortrait, Paper, Ribbon, Sparkles, WaxSeal } from "./ui"
+import { cn } from "@/lib/utils"
+import type { NPC, QuestData } from "../_types"
+import type { Dir } from "../_utils/geo"
+import { PAPER_CLASS, paperType } from "../_utils/paper"
+import { nextObjective, questHref, tiltFor } from "../_utils/quests"
+import { completionCopy, isReady, sealOf } from "../_utils/status"
+import { Seal } from "./Seal"
+import { NpcPortrait } from "./ui"
+
+/** Where the giver is from the player: a bearing in the same dimension, or the world they stand in. */
+export type TrackedRoute = { blocks: number; dir: Dir } | { world: string }
+
+/** The pips only read up to five; past that the count alone does. */
+const MAX_PIPS = 5
 
 /**
- * The centrepiece of the tablón: the quest you are on, nailed at four corners
- * under a ribbon. "Tracked" is a local choice, not a server field — see
- * `_hooks/useBoard`.
+ * The quest the player is on, pinned in En ruta with a gold pin. The title is a
+ * link to the quest's letter; the strip at the foot says which way to walk.
  */
-export function TrackedQuestPaper({
-  quest,
-  npc,
-  region,
-  onOpen,
-}: {
-  quest: QuestData
-  npc?: NPC
-  region?: Region
-  onOpen: () => void
-}) {
+export function TrackedQuestPaper({ quest, giver, route }: { quest: QuestData; giver?: NPC; route?: TrackedRoute }) {
   const t = useTranslations("misiones.trackedQuest")
-  const tStatus = useTranslations("misiones")
-  const status = normalizeStatus(quest)
-  const progress = questProgress(quest)
+  const tMain = useTranslations("misiones")
+  const tDirs = useTranslations("misiones.enRuta.dirs")
+
+  const type = paperType(quest)
   const next = nextObjective(quest)
-  const level = quest.requirements?.requiredLevel
-  const rewards = quest.rewards ?? []
+  const ready = isReady(quest)
+
+  const completion = completionCopy(quest, giver?.name)
+  // «Entrégala a {giver}» needs a name; without one the neutral line is the honest one.
+  const completionKey = completion.key === "completion.npc" && !giver?.name ? "completion.neutral" : completion.key
 
   return (
-    <Paper tilt={-0.5} className="relative cursor-pointer px-[1.875rem] pb-[1.375rem] pt-[1.625rem]" onClick={onOpen}>
-      <Sparkles count={9} />
+    <article
+      className={cn(PAPER_CLASS[type], "ms-ru-card")}
+      style={{ "--r": `${tiltFor(quest.id).toFixed(2)}deg` } as CSSProperties}
+    >
+      <span aria-hidden className="ms-pin-c ms-pin-oro" />
+      <div className="ms-pp-b">
+        {type === "letter" && (
+          <>
+            <span aria-hidden className="ms-crease" style={{ top: "41%" }} />
+            <span aria-hidden className="ms-crease" style={{ top: "74%" }} />
+          </>
+        )}
 
-      <div className="absolute -top-7 left-1/2 z-[8] -translate-x-1/2">
-        <Ribbon color="rgb(var(--ms-stamp-red))" width={260} height={48}>
-          {t("ribbon")}
-        </Ribbon>
-      </div>
+        <Seal state={sealOf(quest)} size={30} label />
 
-      <span className="absolute left-2.5 top-2.5">
-        <Nail size={14} />
-      </span>
-      <span className="absolute right-2.5 top-2.5">
-        <Nail size={14} />
-      </span>
-      <span className="absolute bottom-2.5 left-2.5">
-        <Nail size={14} />
-      </span>
-      <span className="absolute bottom-2.5 right-2.5">
-        <Nail size={14} />
-      </span>
+        <h3 className="text-[21px] font-semibold leading-[1.12] text-ms-ink-1">
+          <Link href={questHref(quest.id)} className="text-inherit no-underline hover:underline">
+            {quest.name}
+          </Link>
+        </h3>
 
-      <FlourishCorners size={32} offset={20} className="text-ms-gold-3/70" />
-
-      <div className="mt-3.5 flex flex-col items-start gap-5 sm:flex-row sm:items-center">
-        <div className="relative shrink-0">
-          <NpcPortrait skin={npc?.skin} size={68} ring />
-          <span className="absolute -bottom-2 -right-2">
-            <WaxSeal status={status} size={34} tilt={-12} />
-          </span>
-        </div>
-
-        <div className="min-w-0 flex-1">
-          <Label className={SEAL_TEXT[status]}>
-            {tStatus(STATUS_LABEL_KEY[status])}
-            {level > 0 && t("level", { level })}
-            {quest.repeatable && t("repeatable")}
-          </Label>
-          <h2 className="mb-1.5 mt-1 font-ms-display text-[1.75rem] leading-tight text-ms-ink-1">{quest.name}</h2>
-
-          <div className="mb-3 flex flex-wrap items-center gap-2 text-[0.8125rem] italic text-ms-ink-3">
-            <Icon.Quill size={12} />
-            <span>{t("commissionedBy")}</span>
-            <strong className="font-semibold not-italic text-ms-ink-2">{npc?.name || t("unknown")}</strong>
-            {region && (
-              <>
-                <span className="opacity-50">·</span>
-                <Icon.Pin size={12} />
-                <span>{region.name}</span>
-              </>
-            )}
+        {giver && (
+          <div className="flex items-center gap-2 text-[15px] text-ms-ink-3">
+            {giver.skin ? <NpcPortrait skin={giver.skin} size={26} /> : null}
+            <span className="min-w-0 truncate">{giver.name}</span>
           </div>
+        )}
 
-          {next && (
-            <div className="mb-3 flex items-center gap-3 rounded-sm border border-ms-ink-1/30 bg-[rgba(255,240,200,.5)] px-3.5 py-2.5">
-              <Icon.Target size={16} />
-              <div className="min-w-0 flex-1">
-                <div className="font-ms-uppercase text-[0.6875rem] uppercase tracking-[.12em] text-ms-ink-3">{t("next")}</div>
-                <div className="truncate text-sm font-medium text-ms-ink-1">{next.name}</div>
+        <div className="flex flex-col gap-[3px] border-t border-ms-ink-1/30 pt-2">
+          {ready ? (
+            <p className="text-[18px] font-semibold leading-[1.18] text-ms-ink-1">{tMain(completionKey, completion.values)}</p>
+          ) : next ? (
+            <>
+              <p className="ms-eti">{t("next")}</p>
+              <p className="text-[18px] font-semibold leading-[1.18] text-ms-ink-1">{next.name}</p>
+              <div className="flex items-center gap-2 pt-0.5">
+                {next.total <= MAX_PIPS && (
+                  <span aria-hidden className="flex gap-[3px]">
+                    {Array.from({ length: next.total }, (_, index) => (
+                      <span
+                        key={index}
+                        className={cn("h-2 w-4 border-[1.5px] border-solid border-[#24170C]", index < next.progress ? "bg-[#24170C]" : "bg-transparent")}
+                      />
+                    ))}
+                  </span>
+                )}
+                <span className="text-[15px] font-semibold text-ms-ink-1">
+                  {next.progress}/{next.total}
+                </span>
               </div>
-              <span className="shrink-0 font-ms-mono text-sm text-ms-ink-2">
-                {next.progress}/{next.total}
-              </span>
-            </div>
+            </>
+          ) : (
+            // No objectives listed (talk or hand-in quests): say where to go, never leave the step blank.
+            <>
+              <p className="ms-eti">{t("next")}</p>
+              <p className="text-[18px] font-semibold leading-[1.18] text-ms-ink-1">
+                {giver?.name ? t("talkTo", { giver: giver.name }) : t("noSteps")}
+              </p>
+            </>
           )}
-
-          <div className="flex flex-wrap items-center gap-3.5">
-            <Bar variant="accent" value={progress.pct} className="min-w-[7.5rem] flex-1" />
-            <span className="font-ms-uppercase text-xs uppercase tracking-[.08em] text-ms-gold-3">
-              {progress.pct}%
-            </span>
-            {rewards.length > 0 && (
-              <span className="flex items-center gap-1" aria-label={t("rewardsAria")}>
-                {rewards.slice(0, 3).map((reward) => (
-                  <ItemSprite key={reward.item} name={spriteName(reward.item)} size={20} />
-                ))}
-              </span>
-            )}
-            <Button
-              variant="accent"
-              onClick={(event) => {
-                event.stopPropagation()
-                onOpen()
-              }}
-            >
-              <Icon.Quill size={12} /> {t("continue")}
-            </Button>
-          </div>
         </div>
+
+        {route && (
+          <p className="ms-ru-rumbo mt-auto bg-[rgba(255,252,240,.5)]">
+            {"world" in route ? (
+              <span>{t("world", { world: route.world })}</span>
+            ) : (
+              <span>{t("bearing", { blocks: route.blocks, dir: tDirs(route.dir) })}</span>
+            )}
+          </p>
+        )}
       </div>
-    </Paper>
+    </article>
   )
 }

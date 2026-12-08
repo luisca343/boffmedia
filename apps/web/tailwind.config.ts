@@ -117,6 +117,10 @@ const config: Config = {
         "ms-uppercase": ["IM Fell English SC", "Cinzel", "Georgia", "serif"],
         "ms-mono": ["IM Fell DW Pica", "ui-monospace", "monospace"],
         "ms-hand": ["Patrick Hand", "Segoe Print", "cursive"],
+        // Misiones v2: hand notes, typed memos, engraved sign.
+        "ms-script": ["Caveat", "Segoe Print", "cursive"],
+        "ms-typed": ["Special Elite", "Courier New", "monospace"],
+        "ms-sign": ["Cinzel", "Georgia", "serif"],
         // Furret Today (SmartRotom) — the pop-art magazine. Four faces: Bangers
         // shouts every headline (single 400 weight — never ask for another),
         // Fraunces is the italic serif deck/byline, Space Grotesk is the body
@@ -1016,6 +1020,15 @@ const config: Config = {
             red:  "rgb(var(--ms-stamp-red) / <alpha-value>)",
             gold: "rgb(var(--ms-stamp-gold) / <alpha-value>)",
           },
+          // ── Misiones v2 (SL1): literal hex, no palette re-themes them. Contrast
+          // floors were measured on these values; seal inks are >= 4.5:1 on parchment.
+          tinta:  { DEFAULT: "#24170C", suave: "#54402A", rotulo: "#6F5638", mano: "#26264F" },
+          foco:   { DEFAULT: "#F5D785" },
+          madera: { fondo: "#21140B", marco: "#3B2211", "marco-fondo": "#0C0603", rotulo: "#F6E3B0", carril: "#F4E8C8", oro: "#D9A441" },
+          corcho: { DEFAULT: "#8E6034" },
+          cordel: { claro: "#D4B47C", oscuro: "#8A6A32" },
+          cera:   { disponible: "#C2371B", vigente: "#D6A13F", completada: "#2F4F7F", fallida: "#1E1A17", sellada: "#9A8F7C", glifo: "#2A1A0A", claro: "#FBF0CF" },
+          sello:  { disponible: "#A32B12", vigente: "#7A4E0A", sellada: "#4E463A", completada: "#27446F", fallida: "#24170C" },
         },
         // ════════════════════════════════════════════════════════════════════
         // FURRET TODAY (SmartRotom) — `ft-*`. A pop-art printed magazine: warm
@@ -1737,6 +1750,38 @@ const config: Config = {
           "50%, 92%": { transform: "rotate(180deg)" },
           "100%": { transform: "rotate(360deg)" },
         },
+        // Misiones v2 (SL1). The hanging tag sways, the lantern flickers, papers
+        // fall onto the board once, the seal is struck once, the compass trembles
+        // and the arrival halo pulses five times — nothing else loops.
+        "ms-mece": {
+          "0%, 100%": { transform: "rotate(.9deg)" },
+          "50%": { transform: "rotate(-.5deg)" },
+        },
+        "ms-luz": {
+          "0%, 100%": { opacity: ".5" },
+          "38%": { opacity: "1" },
+          "46%": { opacity: ".62" },
+          "54%": { opacity: ".95" },
+          "72%": { opacity: ".7" },
+        },
+        "ms-cae": {
+          from: { opacity: "0", transform: "translateY(-16px) rotate(-3deg) scale(1.04)" },
+        },
+        "ms-sello-cae": {
+          "0%": { transform: "rotate(var(--r, -9deg)) scale(2.4)", opacity: "0" },
+          "55%": { transform: "rotate(var(--r, -9deg)) scale(.92)", opacity: ".95" },
+          "100%": { transform: "rotate(var(--r, -9deg)) scale(1)", opacity: ".86" },
+        },
+        "ms-tiembla": {
+          "0%, 100%": { transform: "rotate(-1.6deg)" },
+          "32%": { transform: "rotate(1.8deg)" },
+          "58%": { transform: "rotate(-.6deg)" },
+          "80%": { transform: "rotate(1deg)" },
+        },
+        "ms-pulso": {
+          "0%, 100%": { opacity: "1", transform: "scale(1)" },
+          "50%": { opacity: ".35", transform: "scale(1.04)" },
+        },
         // ── Furret Today (SmartRotom) ───────────────────────────────────────
         "ft-pulse": { "0%, 100%": { opacity: "1" }, "50%": { opacity: ".4" } },
         "ft-bob": {
@@ -1918,6 +1963,12 @@ const config: Config = {
         "ms-spark": "ms-spark 3s ease-in-out infinite",
         "ms-slide-in": "ms-slide-in 0.32s cubic-bezier(.16,1,.3,1)",
         "ms-hourglass": "ms-hourglass 4s ease-in-out infinite",
+        "ms-mece": "ms-mece 7s ease-in-out infinite",
+        "ms-luz": "ms-luz 6.5s ease-in-out infinite",
+        "ms-cae": "ms-cae .5s cubic-bezier(.3,1.3,.5,1) backwards",
+        "ms-sello-cae": "ms-sello-cae .5s cubic-bezier(.3,1.4,.5,1) both",
+        "ms-tiembla": "ms-tiembla 4.2s ease-in-out infinite",
+        "ms-pulso": "ms-pulso 1.3s ease-in-out 5 both",
         // ── Furret Today (SmartRotom) ─────────────────────────────────────
         "ft-pulse": "ft-pulse 1.4s ease-in-out infinite",
         "ft-bob": "ft-bob 4.5s ease-in-out infinite",
@@ -3262,15 +3313,16 @@ const config: Config = {
     // These are MATERIALS, not components — the components themselves are
     // Tailwind on JSX in misiones/_components.
     // ══════════════════════════════════════════════════════════════════════
-    plugin(({ addBase, addComponents }) => {
-      // Turbulence grain, inlined as a data-URI so no asset request is made.
-      const grain = (freq: number, opacity: number) =>
-        `url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='${freq}' numOctaves='2' stitchTiles='stitch'/><feColorMatrix type='saturate' values='0'/></filter><rect width='100' height='100' filter='url(%23n)' opacity='${opacity}'/></svg>")`
-
-      const paperSurface =
-        "radial-gradient(ellipse at 15% 20%, rgba(120,70,30,.10), transparent 50%)," +
-        "radial-gradient(ellipse at 85% 80%, rgba(90,50,20,.12), transparent 60%)," +
-        "radial-gradient(ellipse at 50% 50%, rgb(var(--ms-paper-1)), rgb(var(--ms-paper-2)) 80%, rgb(var(--ms-paper-3)))"
+    plugin(({ addBase, addComponents, theme }) => {
+      // Misiones v2 textures: three self-hosted PNGs under /boffmedia/img/misiones.
+      const TEX = "/boffmedia/img/misiones/textures"
+      const PAP = `url('${TEX}/pergamino.png')`
+      const CORK = `url('${TEX}/corcho.png')`
+      const WOOD = `url('${TEX}/madera.png')`
+      // Parchment layer shared by every paper body: a tint over the texture.
+      const sheet = (tint: string) => `${tint}, #F3E6C4 ${PAP} 0 0/384px 384px`
+      // A pin/nail head.
+      const IRON = "radial-gradient(circle at 35% 30%, #EEEAE0, #8C867A 45%, #322E28)"
 
       addBase({
         // Pergamino — the one shipped palette. A second palette is one more
@@ -3514,53 +3566,23 @@ const config: Config = {
       })
 
       addComponents({
-        // ── Focus (2px outline, offset 2px, no radius; colour by surface) ──
-        // Base: ink-1 reads on parchment. Later, more specific rules pick gold on
-        // the dark surfaces (tavern, wood, desk, cork); parchment is last so a
-        // paper sitting on the tavern gets ink again.
+        // ── Focus: one ring on every surface — 2px ink outline, 2px offset and a
+        // gold halo, so it reads on parchment, cork and wood alike. Clip-path and
+        // mask live on inner bodies, never on a focusable element.
         ".ms-app :focus-visible": {
-          outline: "2px solid rgb(var(--ms-ink-1))",
+          outline: "2px solid #24170C",
           outlineOffset: "2px",
+          boxShadow: "0 0 0 5px #F5D785",
         },
-        ".ms-app .ms-tavern :focus-visible, .ms-app .ms-wood :focus-visible, .ms-app .ms-desk :focus-visible, .ms-app .ms-cork :focus-visible": {
-          outlineColor: "rgb(var(--ms-gold-1))",
-        },
-        ".ms-app .ms-paper :focus-visible, .ms-app .ms-filters :focus-visible": {
-          outlineColor: "rgb(var(--ms-ink-1))",
-        },
-        // ── Parchment ──────────────────────────────────────────────────────
+        // ── Parchment (pergamino.png under a light tint) ───────────────────
         ".ms-paper": {
           position: "relative",
-          background: paperSurface,
+          background: sheet("linear-gradient(180deg, rgba(255,250,232,.28), rgba(214,186,128,.3))"),
           color: "rgb(var(--ms-ink-1))",
           borderRadius: "2px",
           boxShadow:
-            "inset 0 0 40px rgba(80,50,20,.16), inset 0 0 6px rgba(80,50,20,.10)," +
-            "0 1px 2px rgba(0,0,0,.3), 0 6px 16px var(--ms-paper-shadow), 0 18px 36px -8px rgba(0,0,0,.4)",
-        },
-        ".ms-paper::before": {
-          content: '""',
-          position: "absolute",
-          inset: "0",
-          borderRadius: "inherit",
-          pointerEvents: "none",
-          backgroundImage: grain(1.4, 0.5),
-          mixBlendMode: "multiply",
-          opacity: ".25",
-        },
-        // Burned, aged corners + a hairline of ink around the sheet.
-        ".ms-paper::after": {
-          content: '""',
-          position: "absolute",
-          inset: "0",
-          borderRadius: "inherit",
-          pointerEvents: "none",
-          boxShadow: "inset 0 0 0 1px rgba(80,50,20,.22)",
-          background:
-            "radial-gradient(circle at 0% 0%, rgba(60,30,10,.35), transparent 18%)," +
-            "radial-gradient(circle at 100% 0%, rgba(60,30,10,.30), transparent 16%)," +
-            "radial-gradient(circle at 0% 100%, rgba(60,30,10,.28), transparent 18%)," +
-            "radial-gradient(circle at 100% 100%, rgba(60,30,10,.32), transparent 16%)",
+            "inset 0 0 0 1px rgba(120,82,38,.45), inset 0 0 26px rgba(150,104,48,.14)," +
+            "0 1px 1px rgba(20,10,0,.5), 0 5px 8px -2px rgba(20,10,0,.45), 0 16px 22px -14px rgba(20,10,0,.6)",
         },
         // A sheet torn out of a ledger, for the chain nodes.
         ".ms-torn": {
@@ -3580,49 +3602,26 @@ const config: Config = {
             "inset 0 0 40px rgba(80,50,20,.18), 0 4px 8px rgba(0,0,0,.4)," +
             "0 16px 32px var(--ms-paper-shadow), 0 24px 50px -10px rgba(0,0,0,.5)",
         },
-        // Outline comes from the surface-scoped focus rules above (parchment = ink).
-        ".ms-pinned:focus-visible": {
-          transform: "translateY(-4px) rotate(0deg)",
-        },
-        "@media (prefers-reduced-motion: reduce)": {
-          ".ms-pinned, .ms-pinned:hover": { transform: "none", transition: "none" },
-        },
-        // ── Cork board panel (holds the papers) ────────────────────────────
+        // ── Cork board panel (holds the papers); ::after is the lantern light ─
         ".ms-cork": {
           position: "relative",
-          borderRadius: "4px",
-          border: "1px solid rgba(0,0,0,.45)",
-          backgroundColor: "#9c7440",
-          backgroundImage:
-            "url('/assets/misiones/textures/cork-board.png')," +
-            "radial-gradient(ellipse at 50% 32%, rgba(0,0,0,0) 45%, rgba(40,24,10,.42))," +
-            "linear-gradient(180deg, #bd925a, #9c7440 58%, #85602f)",
-          backgroundSize: "440px, cover, cover",
-          backgroundBlendMode: "overlay, normal, normal",
-          boxShadow: "inset 0 1px 0 rgba(255,200,100,.12), inset 0 0 80px rgba(0,0,0,.5)",
+          backgroundColor: "#8E6034",
+          backgroundImage: CORK,
+          backgroundSize: "512px 512px",
         },
-        ".ms-cork::before": {
+        ".ms-cork::after": {
           content: '""',
           position: "absolute",
-          inset: "0",
-          borderRadius: "inherit",
+          inset: "14px",
           pointerEvents: "none",
-          backgroundImage:
-            "radial-gradient(circle at 22% 32%, rgba(255,220,160,.05) 0 1.5px, transparent 2px)," +
-            "radial-gradient(circle at 68% 21%, rgba(0,0,0,.18) 0 1px, transparent 2px)," +
-            "radial-gradient(circle at 43% 76%, rgba(0,0,0,.12) 0 1.5px, transparent 2.5px)," +
-            "radial-gradient(circle at 78% 60%, rgba(255,220,160,.06) 0 1px, transparent 2px)",
-          backgroundSize: "240px 240px",
+          background: "radial-gradient(ellipse 62% 78% at 10% -6%, rgba(255,196,104,.2), rgba(255,196,104,0) 70%)",
+          animation: theme("animation.ms-luz"),
         },
         // ── Wooden plank frame (the side rail, the mobile bar) ─────────────
         ".ms-wood": {
-          backgroundImage:
-            "url('/assets/misiones/textures/wood-planks.png')," +
-            "linear-gradient(90deg, rgb(var(--ms-board-frame)), rgb(var(--ms-board-frame-hi)) 42%, rgb(var(--ms-board-frame-hi)) 58%, rgb(var(--ms-board-frame)))",
-          backgroundSize: "100% 100%, cover",
-          backgroundBlendMode: "overlay, normal",
-          boxShadow:
-            "inset 0 0 20px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,200,.06), inset 0 -1px 0 rgba(0,0,0,.4)",
+          backgroundColor: "#3A2110",
+          backgroundImage: WOOD,
+          backgroundSize: "432px 768px",
           color: "rgb(var(--ms-gold-1))",
         },
         // ── Side rail: raised panel above the board (layers on .ms-wood; texture-overlay TODO) ──
@@ -3659,28 +3658,674 @@ const config: Config = {
             "linear-gradient(90deg, transparent, rgba(60,40,20,.30) 15%, rgba(60,40,20,.30) 85%, transparent)",
           boxShadow: "0 1px 0 rgba(255,255,255,.4)",
         },
-        // ── Wooden frame around the cork board (wraps .ms-cork) ──
+        // ── Wooden frame around the cork board (wraps .ms-cork): madera.png as the
+        // moulding, the shadows of the frame falling on the cork as ::after.
         ".ms-board-frame": {
           position: "relative",
-          padding: "22px",
-          borderRadius: "12px",
-          border: "1px solid rgba(0,0,0,.55)",
-          backgroundImage:
-            "url('/assets/misiones/textures/wall-planks.png')," +
-            "linear-gradient(180deg, rgb(var(--ms-board-frame-hi)), rgb(var(--ms-board-frame)) 50%, rgb(var(--ms-board-3)))",
-          backgroundSize: "340px, cover",
-          backgroundBlendMode: "overlay, normal",
-          boxShadow:
-            "0 18px 46px -10px rgba(0,0,0,.72), inset 0 3px 0 rgba(255,220,150,.22)," +
-            "inset 0 -5px 10px rgba(0,0,0,.55), inset 3px 0 6px rgba(0,0,0,.32), inset -3px 0 6px rgba(0,0,0,.32)",
+          padding: "14px",
+          backgroundColor: "#3B2211",
+          backgroundImage: WOOD,
+          backgroundSize: "432px 768px",
+          boxShadow: "inset 1px 1px 0 rgba(255,220,170,.22), inset 0 0 0 1px #0C0603, inset 0 0 0 2px rgba(255,220,170,.14)",
         },
         ".ms-board-frame::after": {
           content: '""',
           position: "absolute",
-          inset: "22px",
-          borderRadius: "5px",
+          inset: "14px",
           pointerEvents: "none",
-          boxShadow: "0 0 0 2px rgba(0,0,0,.5), inset 0 0 14px rgba(0,0,0,.5)",
+          boxShadow:
+            "0 0 0 1px #0C0603, inset 0 30px 34px -20px rgba(0,0,0,.6), inset 26px 0 30px -22px rgba(0,0,0,.4)," +
+            "inset -20px 0 30px -24px rgba(0,0,0,.3), inset 0 -22px 30px -24px rgba(0,0,0,.35)",
+        },
+        // ══ Misiones v2 · the board kit (SL1) ═══════════════════════════════
+        // Ported from the approved boards. Rect papers lift with box-shadow;
+        // drop-shadow is kept for cut shapes only (strip, envelope flap,
+        // hanging tag, clip). Loops carry `.ms-loop` and pause off-screen.
+        ".ms-loop[data-ms-off], .ms-loop[data-ms-off]::before, .ms-loop[data-ms-off]::after, .ms-app[data-ms-hidden] .ms-loop, .ms-app[data-ms-hidden] .ms-loop::before, .ms-app[data-ms-hidden] .ms-loop::after, .ms-app[data-ms-hidden] .ms-cork::after": {
+          animationPlayState: "paused",
+        },
+        "@keyframes ms-luz": theme("keyframes.ms-luz"),
+        "@keyframes ms-mece": theme("keyframes.ms-mece"),
+        "@keyframes ms-cae": theme("keyframes.ms-cae"),
+        "@keyframes ms-sello-cae": theme("keyframes.ms-sello-cae"),
+        "@keyframes ms-tiembla": theme("keyframes.ms-tiembla"),
+        // Papers fall onto the board once, staggered.
+        ".ms-cae > *": { animation: theme("animation.ms-cae") },
+        ".ms-cae > *:nth-child(2n)": { animationDelay: ".07s" },
+        ".ms-cae > *:nth-child(3n)": { animationDelay: ".14s" },
+        ".ms-cae > *:nth-child(5n)": { animationDelay: ".21s" },
+        // ── Type ───────────────────────────────────────────────────────────
+        ".ms-hand-note": {
+          fontFamily: "Caveat, 'Segoe Print', cursive",
+          fontWeight: "600",
+          fontSize: "20px",
+          lineHeight: "1.05",
+          color: "#26264F",
+        },
+        ".ms-typed": {
+          fontFamily: "'Special Elite', 'Courier New', monospace",
+          fontSize: "13.5px",
+          lineHeight: "1.32",
+          color: "#24170C",
+        },
+        // Section heading inside a paper: printer's italic, not small caps.
+        ".ms-eti": {
+          fontStyle: "italic",
+          fontSize: "15px",
+          fontWeight: "600",
+          lineHeight: "1.2",
+          letterSpacing: "0",
+          textTransform: "none",
+          color: "#6F5638",
+        },
+        ".ms-lab": {
+          fontFamily: "Cinzel, serif",
+          fontSize: "12px",
+          fontWeight: "700",
+          letterSpacing: ".12em",
+          textTransform: "uppercase",
+        },
+        ".ms-req": {
+          display: "inline-block",
+          border: "1px dashed currentColor",
+          padding: "1px 6px",
+          borderRadius: "2px",
+          fontFamily: "Cinzel, serif",
+          fontSize: "12px",
+          fontWeight: "700",
+          letterSpacing: ".08em",
+          textTransform: "uppercase",
+          whiteSpace: "nowrap",
+        },
+        ".ms-pp .ms-req": { background: "rgba(255,252,240,.5)" },
+        // ── Buttons (>= 32px) ──────────────────────────────────────────────
+        ".ms-btn": {
+          height: "36px",
+          boxSizing: "border-box",
+          padding: "0 12px",
+          display: "inline-flex",
+          alignItems: "center",
+          justifyContent: "center",
+          gap: "6px",
+          borderRadius: "2px",
+          fontFamily: "Cinzel, serif",
+          fontSize: "12px",
+          fontWeight: "700",
+          letterSpacing: ".08em",
+          textTransform: "uppercase",
+          whiteSpace: "nowrap",
+          cursor: "pointer",
+        },
+        ".ms-btn-ink": { background: "#24170C", color: "#F4E8C8", border: "1px solid #24170C" },
+        ".ms-app .ms-btn-ink:hover": { color: "#F5D785" },
+        ".ms-btn-line": { background: "none", color: "#24170C", border: "1px solid #8A6A32" },
+        ".ms-btn-gold": { background: "none", color: "#F4E8C8", border: "1px solid #8A6A32" },
+        ".ms-btn[disabled]": { cursor: "not-allowed", borderStyle: "dashed", background: "none", color: "#6F5638" },
+        // ── Side rail: sign posts on a wooden post ─────────────────────────
+        ".ms-rail": {
+          width: "216px",
+          flex: "none",
+          boxSizing: "border-box",
+          padding: "18px 12px 14px",
+          color: "#F4E8C8",
+          background:
+            "linear-gradient(90deg, rgba(0,0,0,0) 40%, rgba(0,0,0,.34)), linear-gradient(180deg, rgba(0,0,0,.35), rgba(0,0,0,0) 60px)," +
+            `#3A2110 ${WOOD} 0 0/432px 768px`,
+          boxShadow: "inset -1px 0 0 #0B0603, inset -2px 0 0 rgba(255,214,150,.14)",
+        },
+        ".ms-navb": {
+          width: "100%",
+          height: "44px",
+          boxSizing: "border-box",
+          display: "flex",
+          alignItems: "center",
+          gap: "8px",
+          padding: "0 12px",
+          border: "0",
+          borderRadius: "2px",
+          background: "none",
+          fontFamily: "Cinzel, serif",
+          fontSize: "13px",
+          fontWeight: "600",
+          letterSpacing: ".06em",
+          color: "#E6D3A3",
+          textAlign: "left",
+          textDecoration: "none",
+          cursor: "pointer",
+        },
+        ".ms-navb:hover": { color: "#F5D785" },
+        ".ms-navb[aria-current='page']": {
+          background: "#F4E8C8",
+          color: "#24170C",
+          fontWeight: "700",
+          boxShadow: "inset 0 1px 0 rgba(255,255,255,.5), 0 3px 6px -2px rgba(0,0,0,.6)",
+        },
+        // D14: the gold halo survives the lit sign's own shadow.
+        ".ms-app .ms-navb:focus-visible": { boxShadow: "0 0 0 5px #F5D785" },
+        ".ms-app .ms-navb[aria-current='page']:focus-visible": {
+          boxShadow: "0 0 0 5px #F5D785, inset 0 1px 0 rgba(255,255,255,.5), 0 3px 6px -2px rgba(0,0,0,.6)",
+        },
+        // ── Sign: a wooden board with nails; h1 of every screen ────────────
+        ".ms-rotulo": {
+          position: "relative",
+          flex: "none",
+          margin: "2px 0 0",
+          padding: "5px 28px 6px",
+          borderRadius: "3px",
+          background:
+            "linear-gradient(180deg, rgba(255,220,170,.2), rgba(255,220,170,0) 34%, rgba(0,0,0,.24))," +
+            `#3A2110 ${WOOD} 0 0/432px 768px`,
+          color: "#F6E3B0",
+          fontSize: "27px",
+          fontWeight: "600",
+          lineHeight: "1.12",
+          letterSpacing: ".012em",
+          whiteSpace: "nowrap",
+          textShadow: "0 -1px 0 rgba(0,0,0,.85), 0 1px 0 rgba(255,220,170,.22)",
+          boxShadow:
+            "inset 0 0 0 1px #0C0603, inset 0 0 0 2px rgba(255,220,170,.2), inset 0 0 0 5px rgba(0,0,0,.14)," +
+            "0 2px 0 #170B04, 0 10px 10px -4px rgba(20,10,0,.75)",
+          transform: "rotate(-.7deg)",
+        },
+        ".ms-rotulo::before, .ms-rotulo::after": {
+          content: '""',
+          position: "absolute",
+          top: "50%",
+          marginTop: "-4px",
+          width: "8px",
+          height: "8px",
+          borderRadius: "50%",
+          background: IRON,
+          boxShadow: "0 1px 1px rgba(0,0,0,.8)",
+        },
+        ".ms-rotulo::before": { left: "9px" },
+        ".ms-rotulo::after": { right: "9px" },
+        // Hanging tag on a twine (cut shape: drop-shadow on the outer, clip on -b)
+        ".ms-etiq": {
+          position: "relative",
+          minWidth: "0",
+          margin: "6px 0 0 24px",
+          maxWidth: "560px",
+          filter: "drop-shadow(0 1px 0 rgba(20,10,0,.5)) drop-shadow(0 4px 4px rgba(20,10,0,.45))",
+          transform: "rotate(.9deg)",
+          transformOrigin: "-20px 50%",
+          animation: theme("animation.ms-mece"),
+        },
+        ".ms-etiq::before": {
+          content: '""',
+          position: "absolute",
+          zIndex: "1",
+          right: "calc(100% - 15px)",
+          top: "50%",
+          width: "44px",
+          height: "2px",
+          marginTop: "-1px",
+          background: "repeating-linear-gradient(115deg, #D4B47C 0 3px, #8A6A32 3px 6px)",
+          transform: "rotate(-7deg)",
+          transformOrigin: "100% 50%",
+        },
+        ".ms-etiq-b": {
+          position: "relative",
+          display: "block",
+          padding: "3px 13px 4px 27px",
+          background: sheet("linear-gradient(rgba(255,250,232,.5), rgba(228,208,160,.42))"),
+          clipPath: "polygon(13px 0, 100% 0, 100% 100%, 13px 100%, 0 50%)",
+          fontSize: "15px",
+          lineHeight: "1.25",
+          color: "#24170C",
+        },
+        ".ms-etiq-b::before": {
+          content: '""',
+          position: "absolute",
+          left: "12px",
+          top: "50%",
+          marginTop: "-3.5px",
+          width: "7px",
+          height: "7px",
+          borderRadius: "50%",
+          background: "#2A180B",
+          boxShadow: "0 0 0 1.5px #B48A3A",
+        },
+        // ── Key card: the legend, pinned like one more paper ───────────────
+        ".ms-clave": {
+          position: "relative",
+          minWidth: "0",
+          marginTop: "5px",
+          padding: "9px 13px 7px",
+          background: sheet("linear-gradient(rgba(255,253,244,.74), rgba(240,232,206,.62))"),
+          boxShadow:
+            "inset 0 0 0 1px rgba(120,82,38,.42), inset 0 3px 0 -1px rgba(168,32,26,.5)," +
+            "0 1px 0 rgba(20,10,0,.55), 0 6px 6px -2px rgba(20,10,0,.45)",
+          transform: "rotate(.5deg)",
+          fontSize: "14px",
+          lineHeight: "1.3",
+          color: "#24170C",
+        },
+        ".ms-clave ul": { display: "flex", flexWrap: "wrap", alignItems: "center", gap: "2px 14px" },
+        ".ms-clave li": { display: "flex", alignItems: "center", gap: "6px", whiteSpace: "nowrap" },
+        ".ms-clave-t": {
+          fontFamily: "Cinzel, serif",
+          fontSize: "12px",
+          fontWeight: "700",
+          letterSpacing: ".12em",
+          textTransform: "uppercase",
+          color: "#6F5638",
+        },
+        ".ms-clave-n": { fontSize: "13px", lineHeight: "1.25", color: "#54402A", fontStyle: "italic" },
+        // ── Memo: a notebook leaf under a brass clip (cut: mask on -b) ─────
+        ".ms-parte": {
+          position: "relative",
+          filter: "drop-shadow(0 1px 0 rgba(20,10,0,.55)) drop-shadow(0 8px 7px rgba(20,10,0,.45))",
+          transform: "rotate(-.3deg)",
+        },
+        ".ms-parte-b": {
+          position: "relative",
+          padding: "14px 16px 12px 42px",
+          background:
+            "linear-gradient(90deg, transparent 31px, rgba(194,55,27,.45) 31px 32px, transparent 32px)," +
+            "repeating-linear-gradient(180deg, rgba(47,79,127,0) 0 23px, rgba(47,79,127,.13) 23px 24px)," +
+            sheet("linear-gradient(rgba(255,253,244,.76), rgba(244,236,208,.66))"),
+          WebkitMask: "radial-gradient(circle at 14px 12px, transparent 4.5px, #000 5.2px) 0 0/100% 24px",
+          mask: "radial-gradient(circle at 14px 12px, transparent 4.5px, #000 5.2px) 0 0/100% 24px",
+        },
+        ".ms-pinza": {
+          position: "absolute",
+          zIndex: "3",
+          top: "-9px",
+          left: "50%",
+          marginLeft: "-21px",
+          width: "42px",
+          height: "19px",
+          borderRadius: "3px 3px 2px 2px",
+          background: "linear-gradient(180deg, #F6E7B2, #CFA650 42%, #8A6420 52%, #BF9540 60%, #A67C2C)",
+          boxShadow: "inset 0 0 0 1px #5E4210, 0 2px 3px rgba(20,10,0,.6)",
+        },
+        ".ms-pinza::after": {
+          content: '""',
+          position: "absolute",
+          left: "50%",
+          top: "4px",
+          marginLeft: "-3.5px",
+          width: "7px",
+          height: "7px",
+          borderRadius: "50%",
+          background: IRON,
+        },
+        ".ms-parte-h": {
+          fontFamily: "Caveat, 'Segoe Print', cursive",
+          fontWeight: "700",
+          fontSize: "21px",
+          lineHeight: "1",
+          color: "#26264F",
+        },
+        // ── Typed slip, hand note, nail head ───────────────────────────────
+        ".ms-tira": {
+          position: "relative",
+          alignSelf: "flex-start",
+          display: "inline-block",
+          padding: "4px 11px 2px 20px",
+          background: sheet("linear-gradient(rgba(255,253,244,.8), rgba(238,228,198,.72))"),
+          boxShadow: "inset 0 0 0 1px rgba(120,82,38,.35), 0 1px 0 rgba(20,10,0,.5), 0 4px 5px -1px rgba(20,10,0,.5)",
+          fontFamily: "'Special Elite', 'Courier New', monospace",
+          fontSize: "13px",
+          fontWeight: "400",
+          lineHeight: "1.3",
+          letterSpacing: ".07em",
+          textTransform: "uppercase",
+          color: "#24170C",
+          transform: "rotate(-.8deg)",
+        },
+        ".ms-tira::before": {
+          content: '""',
+          position: "absolute",
+          left: "6px",
+          top: "50%",
+          marginTop: "-4px",
+          width: "8px",
+          height: "8px",
+          borderRadius: "50%",
+          background: IRON,
+          boxShadow: "0 1px 2px rgba(0,0,0,.6)",
+        },
+        ".ms-tira small": { fontSize: "12px", letterSpacing: ".02em", textTransform: "none", color: "#54402A" },
+        ".ms-nota-mano": {
+          position: "relative",
+          padding: "8px 12px 7px",
+          background: sheet("linear-gradient(rgba(255,247,204,.74), rgba(250,236,170,.62))"),
+          fontFamily: "Caveat, 'Segoe Print', cursive",
+          fontWeight: "600",
+          fontSize: "19px",
+          lineHeight: "1.08",
+          color: "#26264F",
+        },
+        ".ms-clavo": {
+          position: "absolute",
+          width: "8px",
+          height: "8px",
+          borderRadius: "50%",
+          background: IRON,
+          boxShadow: "0 1px 1px rgba(0,0,0,.8)",
+        },
+        // ── Pins (gold, red, blue, iron; centre, left, right) ──────────────
+        ".ms-pin-oro, .ms-pin-rojo, .ms-pin-azul, .ms-pin-hierro": {
+          position: "absolute",
+          zIndex: "3",
+          width: "14px",
+          height: "14px",
+          borderRadius: "50%",
+          boxShadow: "0 2px 3px rgba(20,10,0,.6)",
+        },
+        ".ms-pin-oro": { background: "radial-gradient(circle at 35% 30%, #FBE7A6, #D9A441 45%, #7A4E12)" },
+        ".ms-pin-rojo": { background: "radial-gradient(circle at 35% 30%, #FFC2B0, #C2371B 45%, #5E1408)" },
+        ".ms-pin-azul": { background: "radial-gradient(circle at 35% 30%, #BFD3F2, #2F4F7F 45%, #142440)" },
+        ".ms-pin-hierro": { background: IRON },
+        ".ms-pin-c": { top: "-6px", left: "50%", marginLeft: "-7px" },
+        ".ms-pin-i": { top: "-5px", left: "12px" },
+        ".ms-pin-d": { top: "-5px", right: "12px" },
+        ".ms-celo": {
+          position: "absolute",
+          zIndex: "3",
+          width: "54px",
+          height: "18px",
+          background: "rgba(246,232,176,.62)",
+          boxShadow: "inset 0 0 0 1px rgba(160,130,60,.35), 0 1px 2px rgba(20,10,0,.3)",
+        },
+        ".ms-crease": {
+          position: "absolute",
+          left: "0",
+          right: "0",
+          height: "9px",
+          pointerEvents: "none",
+          background: "linear-gradient(rgba(84,64,42,0), rgba(84,64,42,.2) 46%, rgba(255,255,255,.55) 56%, rgba(255,255,255,0))",
+        },
+        // Stamp struck once on a finished or failed paper.
+        ".ms-estampa": {
+          position: "absolute",
+          zIndex: "2",
+          padding: "3px 10px 2px",
+          border: "2.5px solid currentColor",
+          borderRadius: "4px",
+          outline: "1px solid currentColor",
+          outlineOffset: "2px",
+          fontFamily: "Cinzel, serif",
+          fontWeight: "700",
+          fontSize: "13px",
+          letterSpacing: ".14em",
+          textTransform: "uppercase",
+          whiteSpace: "nowrap",
+          pointerEvents: "none",
+          mixBlendMode: "multiply",
+          opacity: ".86",
+          background: "rgba(255,255,255,.12)",
+          transform: "rotate(var(--r, -9deg))",
+          animation: theme("animation.ms-sello-cae"),
+        },
+        // ── Hanging filter tags ────────────────────────────────────────────
+        ".ms-colgs": { display: "flex", flexWrap: "wrap", gap: "4px 8px", paddingTop: "13px" },
+        ".ms-colg": {
+          position: "relative",
+          height: "34px",
+          boxSizing: "border-box",
+          padding: "2px 11px 0",
+          display: "inline-flex",
+          alignItems: "center",
+          gap: "6px",
+          border: "1px solid #6F5638",
+          borderRadius: "2px",
+          background: sheet("linear-gradient(rgba(196,174,122,.93), rgba(170,148,98,.95))"),
+          color: "#2E2010",
+          fontFamily: "Cinzel, serif",
+          fontSize: "12px",
+          fontWeight: "700",
+          letterSpacing: ".06em",
+          whiteSpace: "nowrap",
+          cursor: "pointer",
+          boxShadow: "0 3px 4px -1px rgba(20,10,0,.6)",
+          transform: "rotate(var(--r, 0deg))",
+          transformOrigin: "50% -10px",
+          transition: "transform .2s ease",
+        },
+        ".ms-colg::before": {
+          content: '""',
+          position: "absolute",
+          left: "50%",
+          top: "-11px",
+          marginLeft: "-1px",
+          width: "2px",
+          height: "15px",
+          background: "repeating-linear-gradient(0deg, #D4B47C 0 3px, #8A6A32 3px 6px)",
+        },
+        ".ms-colg::after": {
+          content: '""',
+          position: "absolute",
+          left: "50%",
+          top: "-14px",
+          marginLeft: "-4px",
+          width: "8px",
+          height: "8px",
+          borderRadius: "50%",
+          background: IRON,
+          boxShadow: "0 1px 2px rgba(0,0,0,.7)",
+        },
+        ".ms-colg:nth-child(2n)": { "--r": "1.3deg" },
+        ".ms-colg:nth-child(3n)": { "--r": "-1.1deg" },
+        ".ms-colg:hover": { transform: "rotate(calc(var(--r, 0deg) + 2.5deg))" },
+        ".ms-colg[aria-pressed='true']": {
+          background: sheet("linear-gradient(rgba(255,252,238,.8), rgba(246,236,206,.7))"),
+          color: "#24170C",
+          borderColor: "#24170C",
+          boxShadow: "0 0 0 2px #F5D785, 0 5px 6px -1px rgba(20,10,0,.65)",
+        },
+        ".ms-colg-n": { fontFamily: "'EB Garamond', serif", fontSize: "15px", fontWeight: "600", letterSpacing: "0" },
+        // ── The paper shell: focusable outer, clipped inner body ───────────
+        // Variant classes (ms-papel-*, ms-sobre-solapa, ms-oreja, ms-tabs-corte,
+        // ms-ck) sit on the outer `.ms-pp` and paint its `.ms-pp-b`.
+        ".ms-pp": {
+          position: "relative",
+          display: "block",
+          transform: "rotate(var(--r, 0deg))",
+          transition: "transform .18s ease, box-shadow .18s ease, filter .18s ease",
+          boxShadow: "0 1px 0 rgba(20,10,0,.55), 0 7px 8px -3px rgba(20,10,0,.45)",
+        },
+        "button.ms-pp, a.ms-pp": {
+          width: "100%",
+          padding: "0",
+          border: "0",
+          background: "none",
+          font: "inherit",
+          color: "inherit",
+          textAlign: "left",
+          textDecoration: "none",
+          cursor: "pointer",
+        },
+        "button.ms-pp:hover, a.ms-pp:hover": {
+          color: "inherit",
+          zIndex: "4",
+          transform: "translateY(-4px) rotate(var(--r, 0deg)) scale(1.012)",
+          boxShadow: "0 1px 0 rgba(20,10,0,.55), 0 16px 14px -6px rgba(20,10,0,.5)",
+        },
+        ".ms-pp-b": {
+          position: "relative",
+          display: "flex",
+          flexDirection: "column",
+          boxSizing: "border-box",
+          height: "100%",
+        },
+        ".ms-rA": { "--r": "-.7deg" },
+        ".ms-rB": { "--r": ".6deg" },
+        ".ms-rC": { "--r": "-.3deg" },
+        ".ms-rD": { "--r": ".9deg" },
+        ".ms-sel-oro::before": {
+          content: '""',
+          position: "absolute",
+          zIndex: "0",
+          inset: "-7px",
+          border: "2px solid #F5D785",
+          borderRadius: "3px",
+          boxShadow: "0 0 14px 2px rgba(245,215,133,.45)",
+          pointerEvents: "none",
+        },
+        // Cut shapes get a drop-shadow on the outer instead of a box-shadow.
+        ".ms-papel-sobre, .ms-papel-tira, .ms-papel-carta": {
+          boxShadow: "none",
+          filter: "drop-shadow(0 1px 0 rgba(20,10,0,.55)) drop-shadow(0 7px 6px rgba(20,10,0,.42))",
+        },
+        "button.ms-papel-sobre:hover, button.ms-papel-tira:hover, button.ms-papel-carta:hover, a.ms-papel-sobre:hover, a.ms-papel-tira:hover, a.ms-papel-carta:hover": {
+          boxShadow: "none",
+          filter: "drop-shadow(0 1px 0 rgba(20,10,0,.55)) drop-shadow(0 16px 11px rgba(20,10,0,.5))",
+        },
+        // Letter: plain sheet with a dog-ear (clip on -b)
+        ".ms-papel-carta .ms-pp-b": {
+          padding: "22px 16px 16px",
+          background: sheet("linear-gradient(rgba(255,252,240,.55), rgba(240,228,196,.4))"),
+        },
+        ".ms-oreja .ms-pp-b": { clipPath: "polygon(0 0, calc(100% - 24px) 0, 100% 24px, 100% 100%, 0 100%)" },
+        ".ms-oreja .ms-pp-b::after": {
+          content: '""',
+          position: "absolute",
+          top: "0",
+          right: "0",
+          width: "24px",
+          height: "24px",
+          background: "linear-gradient(225deg, transparent 50%, #C9B27C 50%, #E6D5A8)",
+          boxShadow: "-2px 2px 3px rgba(20,10,0,.3)",
+        },
+        // Checklist: ruled card with a red margin line and one box per objective
+        ".ms-papel-ficha .ms-pp-b": {
+          padding: "20px 14px 14px 40px",
+          background:
+            "linear-gradient(90deg, transparent 29px, rgba(194,55,27,.5) 29px 30px, transparent 30px)," +
+            "repeating-linear-gradient(180deg, rgba(47,79,127,0) 0 25px, rgba(47,79,127,.16) 25px 26px)," +
+            sheet("linear-gradient(rgba(252,250,240,.6), rgba(238,232,206,.5))"),
+        },
+        ".ms-ck [data-ck]": {
+          position: "relative",
+          display: "inline-block",
+          flex: "none",
+          width: "15px",
+          height: "15px",
+          boxSizing: "border-box",
+          border: "1.5px solid #24170C",
+          background: "rgba(255,252,240,.7)",
+        },
+        ".ms-ck [data-ck='on']::after": {
+          content: '""',
+          position: "absolute",
+          left: "3px",
+          top: "-1px",
+          width: "5px",
+          height: "10px",
+          border: "solid #24170C",
+          borderWidth: "0 2px 2px 0",
+          transform: "rotate(40deg)",
+        },
+        // Aged: finished or failed one-off
+        ".ms-papel-viejo .ms-pp-b": {
+          padding: "18px 12px 14px",
+          background: sheet("linear-gradient(rgba(206,192,152,.6), rgba(190,174,132,.6))"),
+          boxShadow: "inset 0 0 0 1px rgba(84,64,42,.45)",
+        },
+        // Strip: repeatable, with tear-off tabs along the bottom
+        ".ms-papel-tira .ms-pp-b": {
+          padding: "14px 14px 0",
+          background: sheet("linear-gradient(rgba(246,244,253,.8), rgba(232,228,246,.8))"),
+        },
+        ".ms-tabs-corte .ms-pp-b::after": {
+          content: '""',
+          display: "block",
+          flex: "none",
+          height: "22px",
+          marginTop: "10px",
+          marginInline: "-14px",
+          borderTop: "1.5px dashed rgba(84,64,42,.7)",
+          background: "repeating-linear-gradient(90deg, transparent 0 calc(25% - 1px), rgba(84,64,42,.5) calc(25% - 1px) 25%)",
+        },
+        // Envelope: sealed quest, with a flap (cut shape drawn as two half triangles)
+        ".ms-papel-sobre .ms-pp-b": {
+          padding: "66px 16px 14px",
+          background: sheet("linear-gradient(rgba(180,132,78,.8), rgba(152,106,58,.84))"),
+          boxShadow: "inset 0 0 0 1px rgba(60,36,14,.5)",
+        },
+        ".ms-sobre-solapa .ms-pp-b::before": {
+          content: '""',
+          position: "absolute",
+          zIndex: "2",
+          left: "0",
+          right: "0",
+          top: "0",
+          height: "60px",
+          pointerEvents: "none",
+          background:
+            "linear-gradient(to bottom left, rgba(150,104,58,.95) 50%, transparent 50%) 0 0/50% 100% no-repeat," +
+            "linear-gradient(to bottom right, rgba(150,104,58,.95) 50%, transparent 50%) 100% 0/50% 100% no-repeat",
+          filter: "drop-shadow(0 2px 2px rgba(20,10,0,.5))",
+        },
+        // ── En ruta: the route plaque and the tracked card ─────────────────
+        ".ms-plaque": {
+          borderRadius: "3px",
+          color: "#F4E8C8",
+          background: `#3A2110 ${WOOD} 0 0/432px 768px`,
+          boxShadow: "inset 0 0 0 1px #0C0603, inset 0 0 0 2px rgba(255,220,170,.16), 0 12px 18px -10px rgba(20,10,0,.7)",
+        },
+        ".ms-plaque .ms-req": { color: "#D2BC8C" },
+        ".ms-ru-card": { display: "flex", flexDirection: "column" },
+        ".ms-ru-card .ms-pp-b": { flex: "1", gap: "8px" },
+        ".ms-ru-rumbo": {
+          marginTop: "auto",
+          height: "36px",
+          border: "1px solid #24170C",
+          borderRadius: "2px",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "space-between",
+          padding: "0 10px",
+          fontSize: "15px",
+          fontWeight: "600",
+        },
+        ".ms-ru-brujula": { position: "relative", padding: "14px 18px 16px", display: "flex", flexDirection: "column", gap: "11px" },
+        ".ms-ru-tiembla": { transformOrigin: "48px 48px", animation: theme("animation.ms-tiembla") },
+        // ── The letter: a sheet read in a dialog ───────────────────────────
+        ".ms-carta": {
+          position: "relative",
+          width: "min(780px, 100%)",
+          boxSizing: "border-box",
+          padding: "26px 30px 22px",
+          borderRadius: "2px",
+          background: sheet("linear-gradient(180deg, rgba(255,250,232,.3), rgba(214,186,128,.28))"),
+          color: "#24170C",
+          boxShadow:
+            "inset 0 0 0 1px rgba(120,82,38,.45), 0 2px 2px rgba(20,10,0,.5), 0 24px 30px -8px rgba(20,10,0,.7)",
+          display: "flex",
+          flexDirection: "column",
+          gap: "14px",
+        },
+        ".ms-carta-cols": { display: "flex", flexWrap: "wrap", gap: "16px 26px" },
+        ".ms-carta-cols > div": { flex: "1 1 280px", minWidth: "0", display: "flex", flexDirection: "column", gap: "12px" },
+        // ── Big windows: the paper screens grow whole ──────────────────────
+        "@media (min-width: 1500px) and (min-height: 840px)": { ".ms-zoom": { zoom: "1.2" } },
+        "@media (min-width: 1700px) and (min-height: 960px)": { ".ms-zoom": { zoom: "1.4" } },
+        "@media (min-width: 1900px) and (min-height: 1060px)": { ".ms-zoom": { zoom: "1.6" } },
+        "@media (min-width: 2500px) and (min-height: 1400px)": { ".ms-zoom": { zoom: "2.1" } },
+        // ── Narrow and short windows (the game window is 854x432 and up) ───
+        "@media (max-width: 1000px)": {
+          ".ms-rail": { width: "164px", paddingLeft: "8px", paddingRight: "8px" },
+          ".ms-rotulo": { fontSize: "23px", padding: "4px 24px 5px" },
+          ".ms-etiq": { marginLeft: "20px" },
+          ".ms-etiq-b": { fontSize: "14px" },
+          ".ms-colg": { height: "32px", padding: "2px 8px 0", fontSize: "12px", letterSpacing: ".03em", gap: "5px" },
+          ".ms-carta": { padding: "20px 20px 18px" },
+        },
+        "@media (max-height: 560px)": {
+          ".ms-navb": { height: "32px" },
+          ".ms-rotulo": { fontSize: "22px", padding: "3px 22px 4px" },
+          ".ms-colgs": { paddingTop: "10px", gap: "2px 6px" },
+          ".ms-colg": { height: "30px" },
+        },
+        // ── Reduced motion: no loop, no fall, no stamp, no transition ──────
+        "@media (prefers-reduced-motion: reduce)": {
+          ".ms-loop, .ms-loop::after, .ms-cork::after, .ms-etiq, .ms-ru-tiembla, .ms-cae > *, .ms-estampa": { animation: "none" },
+          ".ms-pinned, .ms-pinned:hover": { transform: "none", transition: "none" },
+          ".ms-pp, .ms-colg": { transition: "none" },
         },
         // ── The desk the letter is read on (planks running the other way) ──
         ".ms-desk": {

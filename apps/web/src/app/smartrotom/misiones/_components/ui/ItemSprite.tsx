@@ -49,6 +49,8 @@ export function ItemSprite({
   }, [name])
 
   if (!url) {
+    // A caller that passes glyph="" wants no slot at all once the sprite is known to be missing.
+    if (url === null && glyph === "") return null
     return (
       <span
         aria-hidden

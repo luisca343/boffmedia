@@ -1,68 +1,44 @@
 {
   "misiones": {
     "board": {
-      "loading": "Taking down the quests from the board…",
-      "closedTitle": "✦ Board closed ✦",
-      "closedHeading": "No one answers at the inn",
-      "closedDescription": "The quests are kept by the Minecraft server; the board only hangs them. If the server is down, there is nothing to take down here.",
-      "retry": "Try again",
       "emptyBoard": "No quests on the board yet.",
-      "emptyFiltered": "The board is empty with those criteria. Change the filters."
+      "emptyFiltered": "Nothing matches those filters.",
+      "title": "The Board",
+      "viewAll": "Show all",
+      "notOnBoard": "Not on the board",
+      "backToBoard": "Back to the board"
     },
     "errors": {
       "outsideGame": "The quest board can only be read from inside the game.",
       "unreadable": "The quest board could not be read."
     },
-    "playerHeader": {
-      "adventurerLog": "Adventurer's log",
-      "questsInKingdoms": "Quests in {count, plural, one {# kingdom} other {# kingdoms}}",
-      "noQuests": "No quests on the board",
-      "completedQuests": "Quests completed",
-      "active": "Active",
-      "available": "Available",
-      "sealed": "Sealed",
-      "kingdoms": "Kingdoms",
-      "inn": "❦ Rotom Inn",
-      "questsOnBoard": "⚔ {count} quests on the board",
-      "defaultName": "Adventurer"
-    },
     "boardFilters": {
-      "filterByKingdom": "Filter by kingdom",
-      "remove": "Remove",
-      "searchPlaceholder": "Search quest, NPC, kingdom…",
+      "filterByStatus": "Filter by status",
+      "searchPlaceholder": "Search quest or NPC…",
       "searchLabel": "Search the board",
       "all": "All",
-      "sortOrder": "Sort: by seal",
-      "sortLevel": "Sort: by level",
-      "sortName": "Sort: alphabetical"
+      "available": "Available",
+      "active": "Active",
+      "locked": "Sealed",
+      "completed": "Completed",
+      "failed": "Failed"
     },
     "questPaper": {
-      "completed": "Completed",
-      "failed": "Failed",
+      "pinned": "pinned to On the road",
       "repeatable": "Repeatable",
       "level": "Lv. {level}",
-      "from": "from {npc}",
-      "unknown": "Unknown",
       "objectives": "{done}/{total} objectives",
-      "reward": "Reward"
+      "missingCount": "{count, plural, one {# requirement missing} other {# requirements missing}}"
     },
     "questLetter": {
-      "readLetter": "Read letter",
       "close": "Close",
-      "closeQuest": "Close the quest",
-      "badge": "✦ Quest ✦",
-      "from": "from",
-      "viewDossier": "View {name}'s dossier",
+      "from": "Given by {name}",
       "level": "Lv. {level}",
-      "repeatable": "· Repeatable",
-      "objectives": "⚜ Objectives ⚜",
-      "rewards": "⚜ Rewards ⚜",
-      "wordsOf": "— words of {name}",
-      "signedOff": "Signed in ink and oath,",
-      "anonymous": "Anonymous",
-      "tracking": "Tracking",
-      "track": "Track quest",
-      "goToMap": "Go to the map"
+      "repeatable": "Repeatable",
+      "objectives": "Objectives",
+      "rewards": "Rewards",
+      "tracking": "Pinned to On the road",
+      "track": "Pin"
     },
     "questChain": {
       "title": "Quest chain",
@@ -73,33 +49,17 @@
       "title": "Journal entry",
       "relatedQuest": "— related quest"
     },
-    "npcDossier": {
-      "title": "NPC dossier",
-      "ariaLabel": "{name}'s dossier",
-      "close": "Close",
-      "eyebrow": "✦ Dossier ✦",
-      "quests": "Quests",
-      "active": "Active",
-      "completed": "Completed",
-      "questsOf": "{name}'s quests",
-      "level": " · Lv. {level}",
-      "empty": "No quests on the board yet."
-    },
     "satchelSlot": {
       "empty": "Empty slot",
       "notObtained": "Not obtained yet",
       "lockedTitle": "{name} — Not obtained yet"
     },
     "trackedQuest": {
-      "title": "Tracked quest",
-      "ribbon": "¶ Tracked Quest",
-      "level": " · Lv. {level}",
-      "repeatable": " · Repeatable",
-      "commissionedBy": "commissioned by",
-      "unknown": "Unknown",
+      "talkTo": "Talk to {giver}",
+      "noSteps": "The game lists no steps for this quest",
       "next": "Next",
-      "rewardsAria": "Rewards",
-      "continue": "Continue"
+      "bearing": "{blocks, plural, one {# block} other {# blocks}} · {dir}",
+      "world": "In {world}"
     },
     "threadWall": {
       "title": "Thread wall",
@@ -107,18 +67,37 @@
       "looseEnds": "Loose ends"
     },
     "sideRail": {
-      "eyebrow": "✦ Rotom Inn ✦",
       "brand": "Guild of Explorers",
-      "tagline": "— Adventurer's log —",
       "ariaLabel": "Guild of Explorers sections",
-      "footer": "◆ Rotom · Codex",
       "tabs": {
-        "board": { "label": "The Board", "short": "Board" },
-        "story": { "label": "The Story", "short": "Story" },
-        "map": { "label": "Kingdom Map", "short": "Map" },
-        "backpack": { "label": "The Backpack", "short": "Backpack" },
-        "log": { "label": "Log", "short": "Log" },
-        "mazmorra": { "label": "The Dungeon", "short": "Dungeon" }
+        "enRuta": {
+          "label": "On the road",
+          "short": "On the road"
+        },
+        "tablon": {
+          "label": "The Board",
+          "short": "Board"
+        },
+        "story": {
+          "label": "The Story",
+          "short": "Story"
+        },
+        "map": {
+          "label": "Kingdom Map",
+          "short": "Map"
+        },
+        "backpack": {
+          "label": "The Backpack",
+          "short": "Backpack"
+        },
+        "log": {
+          "label": "Log",
+          "short": "Log"
+        },
+        "mazmorra": {
+          "label": "The Dungeon",
+          "short": "Dungeon"
+        }
       }
     },
     "mazmorra": {
@@ -166,17 +145,6 @@
       "legendRoad": "Royal road",
       "legendSea": "Sea route"
     },
-    "scatterLayer": {
-      "title": "Scatter layer",
-      "wantedLabel": "WANTED",
-      "wantedName": "TEAM ROCKET",
-      "wantedReward": "Reward 5000₽",
-      "postItFooter": "— Oak",
-      "postIt": "If you find <b>Mew</b>, bring it to the lab immediately!",
-      "clippingSource": "Diario Pokémon",
-      "clippingHeadline": "ROTOM VANISHES FROM A TELEVISION",
-      "clippingBody": "The strange electric ghost Pokémon is up to its old tricks again. Witnesses claim to have seen it slip into an old bicycle on the outskirts of Viridian Forest. If you see Rotom, do not try to catch it alone."
-    },
     "rewardCard": {
       "title": "Reward"
     },
@@ -204,15 +172,37 @@
       "lockedTitle": "◇ Loot to claim",
       "lockedEmpty": "You have claimed all the available loot."
     },
-    "nav": {
-      "board": "Board",
-      "log": "Log",
-      "backpack": "Backpack",
-      "map": "Map",
-      "story": "Story"
+    "states": {
+      "loading": "Taking down the quests…",
+      "retry": "Read again",
+      "errorTitle": "Nobody answers at the inn",
+      "errorBody": "The game has not replied, so there is nothing to take down here.",
+      "stale": "Outdated reading · {time}"
+    },
+    "missing": {
+      "title": "You are missing",
+      "quest": "Complete {name}",
+      "dialog": "Talk to {name}",
+      "dialogUnknown": "Talk to someone you have not met yet",
+      "level": "Level {level}",
+      "time": "Time requirement: {raw}",
+      "faction": "Faction: {raw}",
+      "scoreboard": "Scoreboard: {raw}"
+    },
+    "completion": {
+      "npc": "Go back to {giver} to hand it in",
+      "instant": "It completes by itself",
+      "neutral": "Objectives met"
+    },
+    "waypoint": {
+      "mark": "Mark on the minimap",
+      "marked": "Marked on your minimap",
+      "exists": "Already marked on your minimap",
+      "failed": "Could not mark it. Try again."
     },
     "status": {
       "active": "Active",
+      "ready": "Objectives met",
       "available": "Available",
       "locked": "Sealed",
       "completed": "Completed",
@@ -228,8 +218,40 @@
       "emptyTitle": "No dialogue entries yet.",
       "noResults": "No entries match that search."
     },
-    "letter": {
-      "unknownNpc": "an unknown person"
+    "boardKey": {
+      "title": "Key",
+      "ariaLabel": "Board key",
+      "pinned": "Pinned to On the road"
+    },
+    "enRuta": {
+      "title": "On the road",
+      "position": "You are in {world} · x {x} · z {z}",
+      "alsoActive": "Also under way",
+      "pin": "Pin",
+      "nothingPinned": "Nothing pinned. Pick a quest on the Board to follow it here.",
+      "goBoard": "Go to the Board",
+      "rumbo": "Heading",
+      "compass": "Compass: {dir}",
+      "distance": "{blocks, plural, one {# block} other {# blocks}}",
+      "heading": "{dir}, towards {giver}",
+      "elsewhere": "{giver} is in {world}",
+      "coords": "x {x} · z {z} · {world}",
+      "step": "{name} · {progress}/{total}",
+      "worlds": {
+        "overworld": "Overworld",
+        "nether": "The Nether",
+        "end": "The End"
+      },
+      "dirs": {
+        "N": "North",
+        "NE": "Northeast",
+        "E": "East",
+        "SE": "Southeast",
+        "S": "South",
+        "SO": "Southwest",
+        "O": "West",
+        "NO": "Northwest"
+      }
     }
   }
 }

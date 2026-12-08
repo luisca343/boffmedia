@@ -1,260 +1,228 @@
 "use client"
 
+import { useRef } from "react"
 import Link from "next/link"
+import { useRouter } from "next/navigation"
 import { useTranslations } from "next-intl"
+import { ModalShell } from "@/components/smartrotom/behavior/ModalShell"
+import { isMinecraft } from "@/services/mcef/mcefHelper"
 import { useBoard } from "../_hooks/useBoard"
-import type { NPC, QuestData } from "../_types"
-import { objectiveSprite } from "../_utils/items"
-import { dialogForQuest, npcForQuest } from "../_utils/quests"
-import { normalizeStatus, SEAL_FILL, STATUS_LABEL_KEY } from "../_utils/status"
+import { usePlayerPosition } from "../_hooks/queries"
+import { useWaypoint } from "../_hooks/useWaypoint"
+import type { Missing, QuestData } from "../_types"
+import { nearestLocation } from "../_utils/geo"
+import { itemLabel, objectiveSprite, spriteName } from "../_utils/items"
+import { missingFor } from "../_utils/missing"
+import { giverLocations, handNote, npcForQuest, questHref } from "../_utils/quests"
+import { completionCopy, isReady, normalizeStatus, sealOf } from "../_utils/status"
 import { QuestChain } from "./QuestChain"
-import { RewardCard } from "./RewardCard"
-import {
-  Bar,
-  Button,
-  Divider,
-  FlourishCorners,
-  Icon,
-  InkBlot,
-  Inkwell,
-  ItemSprite,
-  Nail,
-  NpcPortrait,
-  QuillPen,
-  Ribbon,
-  WaxSeal,
-} from "./ui"
+import { Seal } from "./Seal"
+import { ItemSprite, NpcPortrait } from "./ui"
 
-/**
- * The encargo, read as a signed letter on the innkeeper's desk. It slides in over
- * the board; the desk, the inkwell and the quill are the frame the parchment
- * floats on.
- */
-export function QuestLetter({ quest, onOpenNpc }: { quest: QuestData; onOpenNpc: (npc: NPC) => void }) {
-  const t = useTranslations("misiones")
-  const tLetter = useTranslations("misiones.questLetter")
-  const { quests, npcs, dialogs, open, track, isTracked } = useBoard()
+/** The scope-root classes the portal re-applies so the letter keeps the board's tokens. */
+const SCOPE = "ms-app font-ms"
 
-  const status = normalizeStatus(quest)
-  const npc = npcForQuest(npcs, quest)
-  const dialog = dialogForQuest(dialogs, quest)
-  const level = quest.requirements?.requiredLevel
-  const objectives = quest.objectives ?? []
-  const rewards = quest.rewards ?? []
+/** The giver's marker for «Marcar en el minimapa»; rendered only in game with a known location. */
+function WaypointControl({ quest }: { quest: QuestData }) {
+  const t = useTranslations("misiones.waypoint")
+  const { dialogs } = useBoard()
+  const { position } = usePlayerPosition()
+  const { state, mark } = useWaypoint()
+
+  const locations = giverLocations(dialogs, quest)
+  const target = (position && nearestLocation(position, locations)) ?? locations[0] ?? null
+  if (!target) return null
+
+  const feedback = state === "marked" ? t("marked") : state === "exists" ? t("exists") : state === "failed" ? t("failed") : ""
 
   return (
-    <div className="ms-desk relative flex h-full flex-col overflow-hidden">
-      <Button variant="wood" size="sm" onClick={() => open(null)} className="absolute right-3.5 top-3.5 z-[12]">
-        <Icon.X size={13} /> {tLetter("close")}
-      </Button>
-
-      <div className="absolute left-[1.125rem] top-3.5 z-[11] border border-[#3a2410] bg-gradient-to-b from-[#c2a04c] to-[#6b440f] px-3 py-1 font-ms-uppercase text-[0.625rem] uppercase tracking-[.2em] text-[#1e120a] shadow-[0_2px_3px_rgba(0,0,0,.5)]">
-        {tLetter("badge")}
-      </div>
-
-      {/* The desk itself: an inkwell, a quill laid down, a blot nobody cleaned. */}
-      <div className="pointer-events-none absolute bottom-3.5 left-3 z-[11] hidden lg:block">
-        <Inkwell size={58} />
-      </div>
-      <div className="pointer-events-none absolute bottom-3.5 right-20 z-[11] hidden translate-y-5 lg:block">
-        <QuillPen size={140} tilt={28} />
-      </div>
-      <div className="pointer-events-none absolute right-3.5 top-[5.625rem] z-[11] hidden lg:block">
-        <InkBlot size={48} tilt={-22} color="#2a1810" />
-      </div>
-
-      {/* The parchment, floating over the desk. */}
-      <div
-        className="relative z-[5] m-6 flex-1 overflow-hidden rounded-[2px] shadow-[inset_0_0_80px_rgba(80,50,20,.18),inset_0_0_12px_rgba(80,50,20,.12),0_4px_8px_rgba(0,0,0,.4),0_16px_36px_rgba(0,0,0,.55),0_30px_50px_-10px_rgba(0,0,0,.6)] lg:mb-[5.375rem] lg:ml-11 lg:mr-[3.75rem] lg:mt-11"
-        style={{
-          background:
-            "radial-gradient(ellipse at 20% 15%, rgba(120,70,30,.06), transparent 50%)," +
-            "radial-gradient(ellipse at 50% 50%, rgb(var(--ms-paper-1)), rgb(var(--ms-paper-2)) 70%, rgb(var(--ms-paper-3)))",
-          transform: "rotate(-0.4deg)",
-        }}
+    <div className="flex flex-col items-start gap-1.5">
+      <button
+        type="button"
+        disabled={state === "pending"}
+        onClick={() => mark({ name: target.name, x: target.x, y: target.y, z: target.z, world: target.world })}
+        className="ms-btn ms-btn-line"
       >
-        <span className="absolute left-2 top-2 z-[6]">
-          <Nail size={14} />
-        </span>
-        <span className="absolute right-2 top-2 z-[6]">
-          <Nail size={14} />
-        </span>
-        <span className="absolute bottom-2 left-2 z-[6]">
-          <Nail size={14} />
-        </span>
-        <span className="absolute bottom-2 right-2 z-[6]">
-          <Nail size={14} />
-        </span>
-        <span
-          aria-hidden
-          className="pointer-events-none absolute inset-0 shadow-[inset_0_0_60px_rgba(80,50,20,.3),inset_0_0_12px_rgba(60,30,10,.2)]"
-        />
-        <FlourishCorners size={56} offset={14} className="text-ms-gold-3/60" />
+        {t("mark")}
+      </button>
+      <p role="status" className="min-h-[1.25rem] text-[15px] text-ms-ink-3">
+        {feedback}
+      </p>
+    </div>
+  )
+}
 
-        <div className="ms-scroll relative z-[1] h-full overflow-auto px-6 pb-8 pt-14 sm:px-12 lg:px-[3.75rem] lg:pt-14">
-          <div className="absolute left-[1.375rem] top-[3.125rem] z-[4] hidden sm:block">
-            <div className="relative">
-              <NpcPortrait skin={npc?.skin} size={72} ring />
-              <span className="absolute -bottom-2.5 -right-2.5">
-                <WaxSeal status={status} size={36} tilt={-15} />
-              </span>
-            </div>
+function MissingLine({ item }: { item: Missing }) {
+  const t = useTranslations("misiones.missing")
+
+  switch (item.kind) {
+    case "quest":
+      return (
+        <Link
+          href={questHref(item.id)}
+          className="inline-flex min-h-7 items-center underline decoration-ms-gold-3 underline-offset-[3px]"
+        >
+          {t("quest", { name: item.name })}
+        </Link>
+      )
+    case "dialog":
+      return <span>{item.npcName ? t("dialog", { name: item.npcName }) : t("dialogUnknown")}</span>
+    case "level":
+      return <span>{t("level", { level: item.level })}</span>
+    case "time":
+      return <span>{t("time", { raw: item.raw })}</span>
+    case "faction":
+      return <span>{t("faction", { raw: item.raw })}</span>
+    case "scoreboard":
+      return <span>{t("scoreboard", { raw: item.raw })}</span>
+  }
+}
+
+/**
+ * The encargo as a letter in a dialog: ModalShell gives it role=dialog, Esc,
+ * the Tab trap and focus return; this file only lays the sheet out.
+ */
+export function QuestLetter({ quest, onClose }: { quest: QuestData; onClose: () => void }) {
+  const t = useTranslations("misiones")
+  const tLetter = useTranslations("misiones.questLetter")
+  const router = useRouter()
+  const { quests, npcs, dialogs, track, isTracked } = useBoard()
+  const closeRef = useRef<HTMLButtonElement>(null)
+
+  const npc = npcForQuest(npcs, quest)
+  const giver = npc?.name ?? ""
+  const note = handNote(dialogs, quest)
+  const missing = missingFor(quest, quests, dialogs)
+  const level = quest.requirements?.requiredLevel ?? 0
+  const objectives = quest.objectives ?? []
+  const rewards = quest.rewards ?? []
+  const active = normalizeStatus(quest) === "ACTIVE"
+  const ready = isReady(quest)
+  const inGame = isMinecraft()
+
+  const completion = completionCopy(quest, giver)
+  // «Entrégala a {giver}» needs a name; without one the neutral line is the honest one.
+  const completionKey = completion.key === "completion.npc" && !giver ? "completion.neutral" : completion.key
+
+  return (
+    <ModalShell
+      onClose={onClose}
+      label={quest.name}
+      scope={SCOPE}
+      scrimClassName="z-[200] grid place-items-center overflow-y-auto bg-[rgba(20,12,6,.72)] p-3 sm:p-6"
+      className="ms-carta ms-scroll max-h-[calc(100dvh_-_1.5rem)] overflow-y-auto outline-none sm:max-h-[calc(100dvh_-_3rem)]"
+    >
+      <div className="flex items-start gap-3.5">
+        <Seal state={sealOf(quest)} size={52} label />
+        <div className="min-w-0 flex-1">
+          <h2 className="text-[28px] font-semibold leading-[1.1] text-ms-ink-1">{quest.name}</h2>
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 pt-1.5 text-[15px] text-ms-ink-3">
+            {npc?.skin ? <NpcPortrait skin={npc.skin} size={26} /> : null}
+            {npc && <span>{tLetter("from", { name: npc.name })}</span>}
+            {quest.category && <span>{quest.category}</span>}
+            {level > 0 && <span>{tLetter("level", { level })}</span>}
+            {quest.repeatable && <span className="ms-req">{tLetter("repeatable")}</span>}
           </div>
+        </div>
+        <button ref={closeRef} type="button" onClick={onClose} className="ms-btn ms-btn-line shrink-0">
+          {tLetter("close")}
+        </button>
+      </div>
 
-          <div className="-mt-8 mb-3.5 text-center sm:ml-20">
-            <Ribbon color={SEAL_FILL[status]} width={280} height={50}>
-              {t(STATUS_LABEL_KEY[status])}
-            </Ribbon>
-          </div>
-
-          <h1 className="mb-1 mt-4 animate-ms-fade-up text-center font-ms-display text-3xl text-ms-ink-1 motion-reduce:animate-none sm:text-4xl">
-            {quest.name}
-          </h1>
-
-          <Divider glyph="❦" />
-
-          <div className="mb-[1.125rem] flex flex-wrap items-center justify-center gap-4 text-[0.8125rem] italic text-ms-ink-3">
-            {npc && (
-              <span className="inline-flex items-center gap-1">
-                <Icon.Quill size={11} /> {tLetter("from")}{" "}
-                <button
-                  type="button"
-                  onClick={() => onOpenNpc(npc)}
-                  title={tLetter("viewDossier", { name: npc.name })}
-                  className="border-b border-dashed border-ms-ink-1/40 font-semibold not-italic text-ms-ink-2 hover:text-ms-ink-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ms-gold-2"
-                >
-                  {npc.name}
-                </button>
-              </span>
-            )}
-            {quest.category && (
-              <span className="inline-flex items-center gap-1">
-                <Icon.Pin size={11} /> {quest.category}
-              </span>
-            )}
-            {level > 0 && <span className="text-ms-gold-3">{tLetter("level", { level })}</span>}
-            {quest.repeatable && <span className="text-ms-gold-3">{tLetter("repeatable")}</span>}
-          </div>
-
-          <div className="animate-ms-fade-up motion-reduce:animate-none [animation-delay:.1s]">
-            <p className="ms-drop-cap m-0 px-2 text-justify font-ms text-base leading-[1.7] text-ms-ink-1 [hyphens:auto]">
-              {quest.logText}
-            </p>
-          </div>
+      <div className="ms-carta-cols">
+        <div>
+          {quest.logText && <p className="ms-typed text-[15px]">{quest.logText}</p>}
 
           {objectives.length > 0 && (
-            <div className="mt-[1.625rem] animate-ms-fade-up motion-reduce:animate-none [animation-delay:.18s]">
-              <div className="mb-3 text-center">
-                <span className="font-ms-display text-lg tracking-[.08em] text-ms-gold-3">{tLetter("objectives")}</span>
-              </div>
-              <ol className="m-0 flex list-none flex-col gap-2.5 p-0">
+            <section className="flex flex-col gap-2">
+              <h3 className="ms-eti">{tLetter("objectives")}</h3>
+              <ul className="ms-ck flex flex-col gap-2">
                 {objectives.map((objective, index) => {
                   const done = objective.progress >= objective.total
                   return (
-                    <li
-                      key={`${objective.name}-${index}`}
-                      className={`relative flex items-center gap-3.5 rounded-sm border border-ms-ink-1/20 px-3.5 py-2.5 ${
-                        done ? "bg-[rgba(150,100,40,.10)]" : "bg-[rgba(255,240,200,.35)]"
-                      }`}
-                    >
-                      <div
-                        className={`grid h-7 w-7 shrink-0 place-items-center rounded-full border-[1.5px] border-ms-ink-2 font-ms-display text-[0.8125rem] font-bold ${
-                          done ? "bg-ms-ink-2 text-ms-paper-1" : "text-ms-ink-2"
-                        }`}
-                      >
-                        {done ? <Icon.Check size={14} /> : index + 1}
-                      </div>
-                      <ItemSprite name={objectiveSprite(objective)} size={24} glyph="" />
-                      <div className="min-w-0 flex-1">
-                        <div
-                          className={`mb-1 text-sm ${
-                            done ? "text-ms-ink-3 line-through decoration-ms-ink-2" : "font-medium text-ms-ink-1"
-                          }`}
-                        >
-                          {objective.name}
-                        </div>
-                        <div className="flex items-center gap-2.5">
-                          <Bar value={objective.progress} max={objective.total} className="flex-1" />
-                          <span className="min-w-[2.375rem] text-right font-ms-mono text-[0.6875rem] text-ms-ink-2">
-                            {objective.progress}/{objective.total}
-                          </span>
-                        </div>
-                      </div>
+                    <li key={`${objective.name}-${index}`} className="flex items-center gap-2.5">
+                      <span data-ck={done ? "on" : "off"} aria-hidden="true" />
+                      <ItemSprite name={objectiveSprite(objective)} size={22} glyph="" />
+                      <span className={done ? "flex-1 text-ms-ink-3 line-through" : "flex-1 font-semibold"}>
+                        {objective.name}
+                      </span>
+                      <span className="text-[15px] font-semibold">
+                        {objective.progress}/{objective.total}
+                      </span>
                     </li>
                   )
                 })}
-              </ol>
-            </div>
+              </ul>
+            </section>
+          )}
+
+          {ready && <p className="ms-eti !text-ms-ink-1">{t(completionKey, completion.values)}</p>}
+        </div>
+
+        <div>
+          {(note || giver) && (
+            <blockquote className="m-0 border-l-[3px] border-ms-seal-available pl-3.5">
+              {note && <p className="ms-hand-note">{note}</p>}
+              {giver && <p className="pt-1 text-[15px] text-ms-ink-3">— {giver}</p>}
+            </blockquote>
           )}
 
           {rewards.length > 0 && (
-            <div className="mt-[1.625rem] animate-ms-fade-up motion-reduce:animate-none [animation-delay:.26s]">
-              <div className="mb-3 text-center">
-                <span className="font-ms-display text-lg tracking-[.08em] text-ms-gold-3">{tLetter("rewards")}</span>
-              </div>
-              <div className="grid gap-2.5 [grid-template-columns:repeat(auto-fit,minmax(10.625rem,1fr))]">
+            <section className="flex flex-col gap-2">
+              <h3 className="ms-eti">{tLetter("rewards")}</h3>
+              <ul className="flex flex-wrap gap-2">
                 {rewards.map((reward) => (
-                  <RewardCard key={reward.item} reward={reward} />
+                  <li
+                    key={reward.item}
+                    className="flex items-center gap-2 rounded-[2px] border border-ms-paper-edge/60 bg-[rgba(255,250,232,.5)] py-1 pl-1.5 pr-2.5"
+                  >
+                    <ItemSprite name={spriteName(reward.item)} size={22} glyph="" />
+                    <span className="font-semibold">
+                      {itemLabel(reward.item)} ×{reward.count}
+                    </span>
+                  </li>
                 ))}
-              </div>
-            </div>
+              </ul>
+            </section>
           )}
 
-          <div className="mt-[1.875rem] animate-ms-fade-up motion-reduce:animate-none [animation-delay:.3s]">
-            <QuestChain
-              quest={quest}
-              quests={quests}
-              onSelect={(next) => open(next)}
-            />
-          </div>
-
-          {dialog?.text && (
-            <div className="mt-[1.625rem] animate-ms-fade-up motion-reduce:animate-none [animation-delay:.34s]">
-              <Divider glyph="✦" />
-              <div className="relative mt-2.5 border border-ms-ink-1/20 bg-[rgba(255,240,200,.3)] py-3 pl-[4.375rem] pr-3.5">
-                <div className="absolute left-2.5 top-2.5">
-                  <NpcPortrait skin={npc?.skin} size={48} />
-                </div>
-                <div className="mb-1.5 font-ms-uppercase text-[0.6875rem] uppercase tracking-[.14em] text-ms-ink-3">
-                  {tLetter("wordsOf", { name: npc?.name || t("letter.unknownNpc") })}
-                  {dialog.name && ` · ${dialog.name}`}
-                </div>
-                <p className="m-0 border-l-2 border-ms-ink-3 pl-3 text-[0.9375rem] italic leading-relaxed text-ms-ink-1">
-                  “{dialog.text}”
-                </p>
-              </div>
-            </div>
+          {missing.length > 0 && (
+            <section className="flex flex-col gap-2">
+              <h3 className="ms-eti">{t("missing.title")}</h3>
+              <ul className="flex list-disc flex-col gap-1 pl-5 marker:text-ms-ink-3">
+                {missing.map((item, index) => (
+                  <li key={`${item.kind}-${index}`} className="text-[15px] leading-[1.3]">
+                    <MissingLine item={item} />
+                  </li>
+                ))}
+              </ul>
+            </section>
           )}
 
-          {/* The line the game prints when the encargo is closed. */}
-          {status === "COMPLETED" && quest.completeText && (
-            <p className="mt-6 text-center font-ms-display text-base italic text-ms-gold-3 animate-ms-fade-up motion-reduce:animate-none [animation-delay:.38s]">
-              “{quest.completeText}”
-            </p>
-          )}
+          {inGame && <WaypointControl quest={quest} />}
 
-          <div className="mt-[1.875rem] flex animate-ms-fade-up items-center justify-end gap-3.5 motion-reduce:animate-none [animation-delay:.42s]">
-            <div className="text-right">
-              <div className="mb-1 text-[0.8125rem] italic text-ms-ink-3">{tLetter("signedOff")}</div>
-              <div className="font-ms-display text-[1.375rem] text-ms-ink-1">{npc?.name || tLetter("anonymous")}</div>
-            </div>
-            <NpcPortrait skin={npc?.skin} size={44} />
-          </div>
+          {active &&
+            (isTracked(quest) ? (
+              <p role="status" className="text-[15px] font-semibold text-ms-ink-3">
+                {tLetter("tracking")}
+              </p>
+            ) : (
+              <button
+                type="button"
+                onClick={() => {
+                  track(quest)
+                  // The button is replaced by its status line; keep focus inside the dialog.
+                  closeRef.current?.focus()
+                }}
+                className="ms-btn ms-btn-ink self-start"
+              >
+                {tLetter("track")}
+              </button>
+            ))}
         </div>
       </div>
 
-      {status === "ACTIVE" && (
-        <div className="absolute bottom-0 left-0 right-0 z-10 flex justify-center gap-2.5 bg-gradient-to-b from-transparent to-black/45 p-3">
-          <Button variant={isTracked(quest) ? "neutral" : "accent"} onClick={() => track(quest)}>
-            <Icon.Pin size={13} /> {isTracked(quest) ? tLetter("tracking") : tLetter("track")}
-          </Button>
-          <Link href="/smartrotom/misiones/mapa">
-            <Button variant="wood">
-              <Icon.Map size={13} /> {tLetter("goToMap")}
-            </Button>
-          </Link>
-        </div>
-      )}
-    </div>
+      <QuestChain quest={quest} quests={quests} onSelect={(next) => router.push(questHref(next.id))} />
+    </ModalShell>
   )
 }

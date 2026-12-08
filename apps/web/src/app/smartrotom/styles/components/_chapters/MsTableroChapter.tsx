@@ -41,17 +41,15 @@ export function MsTableroChapter() {
           note="Sólo lleva datos que el juego sí tiene: el sello, el nivel requerido y los sprites reales de la recompensa. No hay XP ni tipo de misión."
           grid
         >
-          <QuestPaper quest={ACTIVE_QUEST} npc={npcOf(ACTIVE_QUEST)} region={regionOf(ACTIVE_QUEST)} onOpen={() => {}} />
+          <QuestPaper quest={ACTIVE_QUEST} giver={npcOf(ACTIVE_QUEST)} tracked onOpen={() => {}} />
           <QuestPaper
             quest={AVAILABLE_QUEST}
-            npc={npcOf(AVAILABLE_QUEST)}
-            region={regionOf(AVAILABLE_QUEST)}
+            giver={npcOf(AVAILABLE_QUEST)}
             onOpen={() => {}}
           />
           <QuestPaper
             quest={COMPLETED_QUEST}
-            npc={npcOf(COMPLETED_QUEST)}
-            region={regionOf(COMPLETED_QUEST)}
+            giver={npcOf(COMPLETED_QUEST)}
             onOpen={() => {}}
           />
         </Sample>
@@ -63,12 +61,7 @@ export function MsTableroChapter() {
           note="La pieza central del tablón. «Rastrear» es una elección local: el juego no guarda ninguna misión rastreada."
           col
         >
-          <TrackedQuestPaper
-            quest={ACTIVE_QUEST}
-            npc={npcOf(ACTIVE_QUEST)}
-            region={regionOf(ACTIVE_QUEST)}
-            onOpen={() => {}}
-          />
+          <TrackedQuestPaper quest={ACTIVE_QUEST} giver={npcOf(ACTIVE_QUEST)} />
         </Sample>
       </Section>
 
@@ -150,14 +143,12 @@ export function MsTableroChapter() {
               <div className="ms-cork flex flex-wrap gap-6 p-6">
                 <QuestPaper
                   quest={AVAILABLE_QUEST}
-                  npc={npcOf(AVAILABLE_QUEST)}
-                  region={regionOf(AVAILABLE_QUEST)}
+                  giver={npcOf(AVAILABLE_QUEST)}
                   onOpen={() => {}}
                 />
                 <QuestPaper
                   quest={COMPLETED_QUEST}
-                  npc={npcOf(COMPLETED_QUEST)}
-                  region={regionOf(COMPLETED_QUEST)}
+                  giver={npcOf(COMPLETED_QUEST)}
                   onOpen={() => {}}
                 />
               </div>

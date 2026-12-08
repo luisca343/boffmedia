@@ -1,68 +1,44 @@
 {
   "misiones": {
     "board": {
-      "loading": "Descolgando los encargos del tablón…",
-      "closedTitle": "✦ Tablón cerrado ✦",
-      "closedHeading": "Nadie responde en la posada",
-      "closedDescription": "Los encargos los guarda el servidor de Minecraft; el tablón sólo los cuelga. Si el servidor está caído, aquí no hay nada que descolgar.",
-      "retry": "Volver a llamar",
       "emptyBoard": "No hay encargos en el tablón todavía.",
-      "emptyFiltered": "El tablón está vacío con esos criterios. Cambia los filtros."
+      "emptyFiltered": "Nada con esos filtros.",
+      "title": "El Tablón",
+      "viewAll": "Ver todas",
+      "notOnBoard": "No está en el tablón",
+      "backToBoard": "Volver al tablón"
     },
     "errors": {
       "outsideGame": "El tablón de misiones sólo puede leerse desde el juego.",
       "unreadable": "No se pudo leer el tablón de misiones."
     },
-    "playerHeader": {
-      "adventurerLog": "Bitácora del aventurero",
-      "questsInKingdoms": "Encargos en {count, plural, one {# reino} other {# reinos}}",
-      "noQuests": "Sin encargos en el tablón",
-      "completedQuests": "Encargos cumplidos",
-      "active": "Vigentes",
-      "available": "Disponibles",
-      "sealed": "Selladas",
-      "kingdoms": "Reinos",
-      "inn": "❦ Posada del Rotom",
-      "questsOnBoard": "⚔ {count} encargos en el tablón",
-      "defaultName": "Aventurero"
-    },
     "boardFilters": {
-      "filterByKingdom": "Filtrar por reino",
-      "remove": "Quitar",
-      "searchPlaceholder": "Buscar misión, NPC, reino…",
+      "filterByStatus": "Filtrar por estado",
+      "searchPlaceholder": "Buscar misión o NPC…",
       "searchLabel": "Buscar en el tablón",
       "all": "Todas",
-      "sortOrder": "Orden: por sello",
-      "sortLevel": "Orden: por nivel",
-      "sortName": "Orden: alfabético"
+      "available": "Disponibles",
+      "active": "Vigentes",
+      "locked": "Selladas",
+      "completed": "Completadas",
+      "failed": "Fallidas"
     },
     "questPaper": {
-      "completed": "Completada",
-      "failed": "Fallida",
+      "pinned": "clavada en En ruta",
       "repeatable": "Repetible",
       "level": "Nv. {level}",
-      "from": "de {npc}",
-      "unknown": "Desconocido",
       "objectives": "{done}/{total} objetivos",
-      "reward": "Recompensa"
+      "missingCount": "{count, plural, one {Te falta # requisito} other {Te faltan # requisitos}}"
     },
     "questLetter": {
-      "readLetter": "Leer carta",
       "close": "Cerrar",
-      "closeQuest": "Cerrar la misión",
-      "badge": "✦ Encargo ✦",
-      "from": "de",
-      "viewDossier": "Ver expediente de {name}",
+      "from": "La encargó {name}",
       "level": "Nv. {level}",
-      "repeatable": "· Repetible",
-      "objectives": "⚜ Objetivos ⚜",
-      "rewards": "⚜ Recompensas ⚜",
-      "wordsOf": "— palabras de {name}",
-      "signedOff": "Firmado con tinta y juramento,",
-      "anonymous": "Anónimo",
-      "tracking": "Rastreando",
-      "track": "Rastrear misión",
-      "goToMap": "Ir al mapa"
+      "repeatable": "Repetible",
+      "objectives": "Objetivos",
+      "rewards": "Recompensas",
+      "tracking": "Clavada en En ruta",
+      "track": "Clavar"
     },
     "questChain": {
       "title": "Cadena de misiones",
@@ -73,33 +49,17 @@
       "title": "Entrada del diario",
       "relatedQuest": "— misión relacionada"
     },
-    "npcDossier": {
-      "title": "Dossier del NPC",
-      "ariaLabel": "Expediente de {name}",
-      "close": "Cerrar",
-      "eyebrow": "✦ Expediente ✦",
-      "quests": "Encargos",
-      "active": "Vigentes",
-      "completed": "Cumplidos",
-      "questsOf": "Encargos de {name}",
-      "level": " · Nv. {level}",
-      "empty": "Aún no tiene encargos en el tablón."
-    },
     "satchelSlot": {
       "empty": "Ranura vacía",
       "notObtained": "Aún no obtenido",
       "lockedTitle": "{name} — Aún no obtenido"
     },
     "trackedQuest": {
-      "title": "Encargo rastreado",
-      "ribbon": "¶ Misión Rastreada",
-      "level": " · Nv. {level}",
-      "repeatable": " · Repetible",
-      "commissionedBy": "encomendada por",
-      "unknown": "Desconocido",
+      "talkTo": "Habla con {giver}",
+      "noSteps": "El juego no lista pasos para esta misión",
       "next": "Siguiente",
-      "rewardsAria": "Recompensas",
-      "continue": "Continuar"
+      "bearing": "{blocks, plural, one {# bloque} other {# bloques}} · {dir}",
+      "world": "En {world}"
     },
     "threadWall": {
       "title": "Muro de hilos",
@@ -107,18 +67,37 @@
       "looseEnds": "Cabos sueltos"
     },
     "sideRail": {
-      "eyebrow": "✦ Posada del Rotom ✦",
       "brand": "Gremio de Exploradores",
-      "tagline": "— Bitácora del aventurero —",
       "ariaLabel": "Secciones del Gremio de Exploradores",
-      "footer": "◆ Rotom · Códex",
       "tabs": {
-        "board": { "label": "El Tablón", "short": "Tablón" },
-        "story": { "label": "La Trama", "short": "Trama" },
-        "map": { "label": "Mapa del Reino", "short": "Mapa" },
-        "backpack": { "label": "La Mochila", "short": "Mochila" },
-        "log": { "label": "Bitácora", "short": "Bitácora" },
-        "mazmorra": { "label": "La Mazmorra", "short": "Mazmorra" }
+        "enRuta": {
+          "label": "En ruta",
+          "short": "En ruta"
+        },
+        "tablon": {
+          "label": "El Tablón",
+          "short": "Tablón"
+        },
+        "story": {
+          "label": "La Trama",
+          "short": "Trama"
+        },
+        "map": {
+          "label": "Mapa del Reino",
+          "short": "Mapa"
+        },
+        "backpack": {
+          "label": "La Mochila",
+          "short": "Mochila"
+        },
+        "log": {
+          "label": "Bitácora",
+          "short": "Bitácora"
+        },
+        "mazmorra": {
+          "label": "La Mazmorra",
+          "short": "Mazmorra"
+        }
       }
     },
     "mazmorra": {
@@ -166,17 +145,6 @@
       "legendRoad": "Camino real",
       "legendSea": "Ruta marítima"
     },
-    "scatterLayer": {
-      "title": "Capa de dispersión",
-      "wantedLabel": "SE BUSCA",
-      "wantedName": "TEAM ROCKET",
-      "wantedReward": "Recompensa 5000₽",
-      "postItFooter": "— Oak",
-      "postIt": "Si encuentras a <b>Mew</b>, ¡tráelo al laboratorio inmediatamente!",
-      "clippingSource": "Diario Pokémon",
-      "clippingHeadline": "ROTOM DESAPARECE DE UNA TELEVISIÓN",
-      "clippingBody": "El extraño Pokémon eléctrico fantasma ha vuelto a hacer de las suyas. Los testigos aseguran haberle visto colarse en una bicicleta vieja en las afueras del Bosque Verde. Si ves a Rotom, no intentes capturarlo solo."
-    },
     "rewardCard": {
       "title": "Recompensa"
     },
@@ -204,15 +172,37 @@
       "lockedTitle": "◇ Botín por reclamar",
       "lockedEmpty": "Has reclamado todo el botín disponible."
     },
-    "nav": {
-      "board": "Tablón",
-      "log": "Bitácora",
-      "backpack": "Mochila",
-      "map": "Mapa",
-      "story": "Trama"
+    "states": {
+      "loading": "Descolgando los encargos…",
+      "retry": "Volver a leer",
+      "errorTitle": "Nadie responde en la posada",
+      "errorBody": "El juego no ha contestado, así que aquí no hay nada que descolgar.",
+      "stale": "Lectura antigua · {time}"
+    },
+    "missing": {
+      "title": "Te falta",
+      "quest": "Completa {name}",
+      "dialog": "Habla con {name}",
+      "dialogUnknown": "Habla con alguien que aún no conoces",
+      "level": "Nivel {level}",
+      "time": "Requisito de tiempo: {raw}",
+      "faction": "Facción: {raw}",
+      "scoreboard": "Marcador: {raw}"
+    },
+    "completion": {
+      "npc": "Vuelve con {giver} para entregarla",
+      "instant": "Se completa sola",
+      "neutral": "Objetivos cumplidos"
+    },
+    "waypoint": {
+      "mark": "Marcar en el minimapa",
+      "marked": "Marcado en tu minimapa",
+      "exists": "Ya estaba marcado en tu minimapa",
+      "failed": "No se pudo marcar. Inténtalo otra vez."
     },
     "status": {
       "active": "Vigente",
+      "ready": "Objetivos cumplidos",
       "available": "Disponible",
       "locked": "Sellada",
       "completed": "Completada",
@@ -228,8 +218,40 @@
       "emptyTitle": "Aún no hay diálogos registrados.",
       "noResults": "Ninguna entrada coincide con esa búsqueda."
     },
-    "letter": {
-      "unknownNpc": "un desconocido"
+    "boardKey": {
+      "title": "Clave",
+      "ariaLabel": "Clave del tablón",
+      "pinned": "Clavada en En ruta"
+    },
+    "enRuta": {
+      "title": "En ruta",
+      "position": "Estás en {world} · x {x} · z {z}",
+      "alsoActive": "También a medias",
+      "pin": "Clavar",
+      "nothingPinned": "Nada clavado. Elige un encargo en El Tablón para seguirlo aquí.",
+      "goBoard": "Ir a El Tablón",
+      "rumbo": "Rumbo",
+      "compass": "Brújula: {dir}",
+      "distance": "{blocks, plural, one {# bloque} other {# bloques}}",
+      "heading": "{dir}, hacia {giver}",
+      "elsewhere": "{giver} está en {world}",
+      "coords": "x {x} · z {z} · {world}",
+      "step": "{name} · {progress}/{total}",
+      "worlds": {
+        "overworld": "Mundo principal",
+        "nether": "El Nether",
+        "end": "El End"
+      },
+      "dirs": {
+        "N": "Norte",
+        "NE": "Noreste",
+        "E": "Este",
+        "SE": "Sureste",
+        "S": "Sur",
+        "SO": "Suroeste",
+        "O": "Oeste",
+        "NO": "Noroeste"
+      }
     }
   }
 }

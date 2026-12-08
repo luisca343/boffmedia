@@ -3,11 +3,12 @@
 import { useQuery } from "@tanstack/react-query"
 import { useMemo } from "react"
 import { useTranslations } from "next-intl"
-import { getMisiones } from "@/services/mcef/mcefApi"
+import { getMcUserData, getMisiones } from "@/services/mcef/mcefApi"
 import { isMinecraft } from "@/services/mcef/mcefHelper"
 import { useRotomUuid } from "@/components/smartrotom/behavior/useRotomUuid"
 import { MazmorraService } from "@/services/api/smartrotom/mazmorraService"
 import type { IDialogue, NPC, QuestData } from "../_types"
+import type { PlayerPos } from "../_utils/geo"
 import { buildRegions } from "../_utils/regions"
 
 /**
@@ -43,14 +44,14 @@ export function useQuestSystem() {
 
   const regions = useMemo(() => buildRegions(quests), [quests])
 
-  const error = query.error
-    ? isMinecraft()
-      ? t("unreadable")
-      : t("outsideGame")
-    : null
+  // Outside the game the bridge does not exist, so the read always fails and a
+  // retry cannot help (DD-14): callers drop «Volver a leer» when this is set.
+  const outsideGame = !query.data && Boolean(query.error) && !isMinecraft()
 
-  // Show staleness warning when outside the game and data might be outdated
-  const isStale = !isMinecraft() && (query.data || query.isLoading)
+  // An error is only an error when there is nothing to show; a failed refetch
+  // that kept the last read is a stale read instead.
+  const error = query.data || !query.error ? null : outsideGame ? t("outsideGame") : t("unreadable")
+  const staleRead = Boolean(query.data) && query.isRefetchError
 
   return {
     quests,
@@ -59,9 +60,41 @@ export function useQuestSystem() {
     regions,
     isLoading: query.isLoading,
     error,
-    isStale,
+    staleRead,
+    /** When the data on screen was last read, ms since epoch (0 before any read). */
+    readAt: query.dataUpdatedAt,
+    outsideGame,
     refetch: query.refetch,
   }
+}
+
+export interface PlayerPosition extends PlayerPos {
+  y: number
+  /** The save name, not the dimension. */
+  world: string
+}
+
+/**
+ * Where the player stands, for the distance on En ruta. Game only: outside it
+ * the bridge answers 500 with zeros, which must never read as «at the origin»,
+ * so only a 200 is accepted (B-20). Refetches on window focus because walking
+ * 50 blocks and alt-tabbing back is how the number refreshes. The `misiones`
+ * prefix lets «Volver a leer» refetch both reads.
+ */
+export function usePlayerPosition() {
+  const query = useQuery({
+    queryKey: ["misiones", "position"],
+    enabled: typeof window !== "undefined" && isMinecraft(),
+    staleTime: 0,
+    refetchOnWindowFocus: true,
+    queryFn: async (): Promise<PlayerPosition | null> => {
+      const result = await getMcUserData()
+      if (result.status !== 200 || !result.data) return null
+      const { x, y, z, world, dimension } = result.data
+      return { x, y, z, world, dimension }
+    },
+  })
+  return { position: query.data ?? null, refetch: query.refetch }
 }
 
 export const misionesKeys = {

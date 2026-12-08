@@ -1,113 +1,245 @@
 "use client"
 
-import { useMemo, useState } from "react"
-import { useTranslations } from "next-intl"
-import { OutdatedDataWarning } from "@/components/smartrotom/behavior/OutdatedDataWarning"
-import { BoardError, BoardLoading } from "./_components/BoardStatus"
-import { BoardFilters, RegionStrip, type SortKey } from "./_components/BoardFilters"
-import { PlayerHeader } from "./_components/PlayerHeader"
-import { QuestPaper } from "./_components/QuestPaper"
-import { ScatterLayer } from "./_components/ScatterLayer"
-import { TrackedQuestPaper } from "./_components/TrackedQuestPaper"
-import { EmptyBoard } from "./_components/ui"
+import { useEffect, useMemo } from "react"
+import Link from "next/link"
+import { useFormatter, useTranslations } from "next-intl"
+import { isMinecraft } from "@/services/mcef/mcefHelper"
+import type { NpcLocation } from "@/types/misiones"
+import { BoardError, BoardLoading, BoardMemo, BoardSlip } from "./_components/BoardStatus"
+import { BoardSign } from "./_components/BoardSign"
+import { Seal } from "./_components/Seal"
+import { TrackedQuestPaper, type TrackedRoute } from "./_components/TrackedQuestPaper"
+import { usePlayerPosition } from "./_hooks/queries"
 import { useBoard } from "./_hooks/useBoard"
-import type { SealStatus } from "./_types"
-import { npcForQuest, questCounts, searchQuests } from "./_utils/quests"
-import { normalizeStatus, STATUS_ORDER } from "./_utils/status"
-import { regionOf } from "./_utils/regions"
+import { useWaypoint } from "./_hooks/useWaypoint"
+import type { NPC, QuestData } from "./_types"
+import { distanceAndBearing, nearestLocation, OVERWORLD, worldKey, type Dir, type PlayerPos } from "./_utils/geo"
+import { giverLocations, nextObjective, npcForQuest, questHref } from "./_utils/quests"
+import { normalizeStatus, sealOf } from "./_utils/status"
 
-/** El Tablón — the board itself. Thin: it filters, then hangs papers. */
-export default function TablonPage() {
-  const t = useTranslations("misiones.board")
-  const { quests, npcs, regions, isLoading, error, open, openQuest, trackedQuest, isStale } = useBoard()
+const BOARD_HREF = "/smartrotom/misiones/tablon"
 
-  const [search, setSearch] = useState("")
-  const [status, setStatus] = useState<SealStatus | "ALL">("ALL")
-  const [region, setRegion] = useState<string | null>(null)
-  const [sort, setSort] = useState<SortKey>("status")
+/** Compass rotation of each of the eight bearings (north is up). */
+const DIR_DEGREES: Record<Dir, number> = { N: 0, NE: 45, E: 90, SE: 135, S: 180, SO: 225, O: 270, NO: 315 }
 
-  const counts = useMemo(() => questCounts(quests), [quests])
+/** Where a quest's giver is from the player: a target spot plus a bearing when it is in the same dimension. */
+interface Heading {
+  target: NpcLocation
+  bearing: { blocks: number; dir: Dir } | null
+}
 
-  const papers = useMemo(() => {
-    // The tracked quest is the centrepiece; it does not also hang in the grid.
-    let list = quests.filter((quest) => quest.id !== trackedQuest?.id)
-    if (status !== "ALL") list = list.filter((quest) => normalizeStatus(quest) === status)
-    if (region) list = list.filter((quest) => quest.category === region)
-    list = searchQuests(list, search, npcs)
+function headingTo(
+  player: (PlayerPos & { y: number }) | null,
+  locations: NpcLocation[],
+): Heading | null {
+  if (locations.length === 0) return null
+  if (!player) return { target: locations[0], bearing: null }
+  const near = nearestLocation(player, locations)
+  if (!near) return { target: locations[0], bearing: null }
+  return { target: near, bearing: distanceAndBearing(player, near) }
+}
 
-    const sorted = [...list]
-    if (sort === "level") {
-      sorted.sort((a, b) => (a.requirements?.requiredLevel ?? 0) - (b.requirements?.requiredLevel ?? 0))
-    } else if (sort === "name") {
-      sorted.sort((a, b) => a.name.localeCompare(b.name))
-    } else {
-      sorted.sort((a, b) => STATUS_ORDER[normalizeStatus(a)] - STATUS_ORDER[normalizeStatus(b)])
-    }
-    return sorted
-  }, [quests, npcs, trackedQuest, status, region, search, sort])
+/** En ruta — what the player is doing and which way to walk. Thin: it reads, then hangs papers. */
+export default function EnRutaPage() {
+  const t = useTranslations("misiones.enRuta")
+  const tStates = useTranslations("misiones.states")
+  const tTracked = useTranslations("misiones.trackedQuest")
+  const tWaypoint = useTranslations("misiones.waypoint")
+  const format = useFormatter()
+  const { quests, npcs, dialogs, isLoading, error, staleRead, readAt, refetch, trackedQuest, track } = useBoard()
+  const { position } = usePlayerPosition()
+  const { state: waypoint, mark, reset } = useWaypoint()
+
+  // A new waypoint is a new question: drop the last answer when the quest changes.
+  const trackedId = trackedQuest?.id
+  useEffect(() => reset(), [trackedId, reset])
+
+  const others = useMemo(
+    () => quests.filter((quest) => quest.id !== trackedId && normalizeStatus(quest) === "ACTIVE"),
+    [quests, trackedId],
+  )
 
   if (isLoading) return <BoardLoading />
   if (error) return <BoardError message={error} />
 
+  const inGame = isMinecraft()
+  const worldName = (world: string) => {
+    const key = worldKey(world)
+    return key ? t(`worlds.${key}`) : world
+  }
+  const player = inGame ? position : null
+  const giverOf = (quest: QuestData): NPC | undefined => npcForQuest(npcs, quest)
+
+  const routeOf = (quest: QuestData): TrackedRoute | undefined => {
+    const heading = headingTo(player, giverLocations(dialogs, quest))
+    if (!heading || !player) return undefined
+    return heading.bearing ?? { world: worldName(heading.target.world) }
+  }
+
+  const tracked = trackedQuest
+  const heading = tracked && inGame ? headingTo(player, giverLocations(dialogs, tracked)) : null
+  const giverName = (tracked && giverOf(tracked)?.name) || heading?.target.name || ""
+
   return (
-    <div className="flex min-h-full flex-col">
-      <PlayerHeader quests={quests} regions={regions} />
+    <div className="flex min-h-full flex-col gap-5">
+      <BoardSign title={t("title")}>
+        {player ? (
+          <p className="ms-etiq ms-loop">
+            <span className="ms-etiq-b">
+              {t("position", {
+                world: worldName(player.dimension ?? OVERWORLD),
+                x: Math.round(player.x),
+                z: Math.round(player.z),
+              })}
+            </span>
+          </p>
+        ) : null}
+      </BoardSign>
 
-      {isStale && (
-        <div className="mx-6 mt-4 mb-4">
-          <OutdatedDataWarning messageKey="minecraft.outdated" descriptionKey="minecraft.outdatedDesc" />
-        </div>
+      {staleRead && (
+        <BoardSlip action={{ label: tStates("retry"), onClick: () => void refetch() }}>
+          {tStates("stale", { time: format.dateTime(readAt, { hour: "2-digit", minute: "2-digit" }) })}
+        </BoardSlip>
       )}
 
-      {trackedQuest && (
-        <div className="my-8">
-          <TrackedQuestPaper
-            quest={trackedQuest}
-            npc={npcForQuest(npcs, trackedQuest)}
-            region={regionOf(regions, trackedQuest.category)}
-            onOpen={() => open(trackedQuest)}
-          />
-        </div>
-      )}
-
-      <RegionStrip regions={regions} active={region} onSelect={setRegion} />
-
-      <BoardFilters
-        search={search}
-        onSearch={setSearch}
-        status={status}
-        onStatus={setStatus}
-        sort={sort}
-        onSort={setSort}
-        counts={counts}
-      />
-
-      <div className="ms-board-frame flex-1">
-        <div className="ms-cork relative flex min-h-[12.5rem] h-full flex-col px-6 pb-14 pt-8">
-          <ScatterLayer />
-
-          {papers.length === 0 ? (
-            <EmptyBoard>
-              {quests.length === 0
-                ? t("emptyBoard")
-                : t("emptyFiltered")}
-            </EmptyBoard>
-          ) : (
-            <div className="relative z-[2] grid gap-9 [grid-template-columns:repeat(auto-fill,minmax(17.5rem,1fr))]">
-              {papers.map((quest) => (
-                <QuestPaper
-                  key={quest.id}
-                  quest={quest}
-                  npc={npcForQuest(npcs, quest)}
-                  region={regionOf(regions, quest.category)}
-                  selected={openQuest?.id === quest.id}
-                  onOpen={() => open(quest)}
-                />
-              ))}
+      {!tracked ? (
+        <BoardMemo role="status" action={{ label: t("goBoard"), href: BOARD_HREF }}>
+          {t("nothingPinned")}
+        </BoardMemo>
+      ) : (
+        <div className="flex flex-col gap-6">
+          <div className="flex flex-wrap items-start gap-x-6 gap-y-6">
+            <div className="ms-cae min-w-0 max-w-[26rem] flex-[1_1_300px]">
+              {/* No route here: the Rumbo plaque beside it already gives distance and heading. */}
+              <TrackedQuestPaper quest={tracked} giver={giverOf(tracked)} />
             </div>
+
+            {inGame && heading && (
+              <section className="ms-plaque ms-ru-brujula min-w-0 max-w-[34rem] flex-[1_1_260px]">
+                <span aria-hidden="true" className="ms-clavo" style={{ top: 7, left: 7 }} />
+                <span aria-hidden="true" className="ms-clavo" style={{ top: 7, right: 7 }} />
+                <span aria-hidden="true" className="ms-clavo" style={{ bottom: 7, left: 7 }} />
+                <span aria-hidden="true" className="ms-clavo" style={{ bottom: 7, right: 7 }} />
+                <h2 className="ms-lab text-center text-[#D9A441]">{t("rumbo")}</h2>
+                <div className="flex items-center gap-3.5">
+                  <svg
+                    role="img"
+                    aria-label={t("compass", { dir: heading.bearing ? t(`dirs.${heading.bearing.dir}`) : "—" })}
+                    width="96"
+                    height="96"
+                    viewBox="0 0 96 96"
+                    className="flex-none"
+                    style={{ filter: "drop-shadow(0 3px 3px rgba(0,0,0,.6))" }}
+                  >
+                    <circle cx="48" cy="48" r="46" fill="#8A6420" />
+                    <circle cx="48" cy="48" r="45" fill="none" stroke="#F3E2A8" strokeWidth="1" />
+                    <circle cx="48" cy="48" r="41" fill="#150C06" stroke="#D9A441" strokeWidth="2" />
+                    <circle cx="48" cy="48" r="33" fill="none" stroke="#6B4520" strokeWidth="1" strokeDasharray="2 5" />
+                    <path d="M48 9v8M48 79v8M9 48h8M79 48h8" stroke="#D2BC8C" strokeWidth="2" />
+                    <text x="48" y="29" textAnchor="middle" fontFamily="Cinzel, serif" fontSize="11" fontWeight="700" fill="#D2BC8C">
+                      N
+                    </text>
+                    {heading.bearing && (
+                      <g className="ms-loop ms-ru-tiembla">
+                        <g
+                          style={{
+                            transform: `rotate(${DIR_DEGREES[heading.bearing.dir]}deg)`,
+                            transformOrigin: "48px 48px",
+                            transition: "transform .5s cubic-bezier(.3,1.6,.5,1)",
+                          }}
+                        >
+                          <path d="M48 16l8 32H40z" fill="#D9A441" />
+                          <path d="M48 80l-8-32h16z" fill="#4A2E17" />
+                        </g>
+                      </g>
+                    )}
+                    <circle cx="48" cy="48" r="4" fill="#150C06" stroke="#D9A441" strokeWidth="2" />
+                  </svg>
+                  <div className="min-w-0">
+                    {heading.bearing ? (
+                      <>
+                        <p className="text-[34px] font-semibold leading-none">{t("distance", { blocks: heading.bearing.blocks })}</p>
+                        <p className="text-[17px]">{t("heading", { dir: t(`dirs.${heading.bearing.dir}`), giver: giverName })}</p>
+                      </>
+                    ) : (
+                      <p className="text-[17px]">{t("elsewhere", { giver: giverName, world: worldName(heading.target.world) })}</p>
+                    )}
+                    <p className="text-sm text-[#D2BC8C]">
+                      {t("coords", {
+                        x: Math.round(heading.target.x),
+                        z: Math.round(heading.target.z),
+                        world: worldName(heading.target.world),
+                      })}
+                    </p>
+                  </div>
+                </div>
+                <div className="flex flex-col items-start gap-1.5">
+                  <button
+                    type="button"
+                    disabled={waypoint === "pending"}
+                    className="ms-btn ms-btn-gold"
+                    onClick={() => {
+                      const { name, x, y, z, world } = heading.target
+                      void mark({ name, x, y, z, world })
+                    }}
+                  >
+                    {tWaypoint("mark")}
+                  </button>
+                  <p role="status" className="min-h-[1.25rem] text-[15px] text-[#D2BC8C]">
+                    {waypoint === "marked"
+                      ? tWaypoint("marked")
+                      : waypoint === "exists"
+                        ? tWaypoint("exists")
+                        : waypoint === "failed"
+                          ? tWaypoint("failed")
+                          : ""}
+                  </p>
+                </div>
+              </section>
+            )}
+          </div>
+
+          {others.length > 0 && (
+            <section className="flex flex-col gap-3">
+              <h2 className="ms-tira">{t("alsoActive")}</h2>
+              <ul className="ms-cae flex flex-col gap-2">
+                {others.map((quest) => {
+                  const route = routeOf(quest)
+                  const next = nextObjective(quest)
+                  return (
+                    <li key={quest.id} className="ms-pp ms-papel-tira">
+                      <span aria-hidden="true" className="ms-pin-hierro" style={{ top: "50%", left: -5, marginTop: -7 }} />
+                      <div className="ms-pp-b !flex-row flex-wrap items-center gap-x-3 gap-y-1">
+                        <Seal state={sealOf(quest)} size={26} />
+                        <div className="min-w-0 flex-1">
+                          <Link href={questHref(quest.id)} className="inline-flex min-h-7 items-center text-lg font-semibold leading-[1.15] text-inherit no-underline hover:underline">
+                            {quest.name}
+                          </Link>
+                          {next && (
+                            <p className="text-[15px] text-ms-ink-3">
+                              {t("step", { name: next.name, progress: next.progress, total: next.total })}
+                            </p>
+                          )}
+                        </div>
+                        {route && (
+                          <p className="ms-typed flex-none text-ms-ink-3">
+                            {"world" in route
+                              ? tTracked("world", { world: route.world })
+                              : tTracked("bearing", { blocks: route.blocks, dir: t(`dirs.${route.dir}`) })}
+                          </p>
+                        )}
+                        <button type="button" className="ms-btn ms-btn-line flex-none" onClick={() => track(quest)}>
+                          {t("pin")}
+                        </button>
+                      </div>
+                    </li>
+                  )
+                })}
+              </ul>
+            </section>
           )}
         </div>
-      </div>
+      )}
     </div>
   )
 }

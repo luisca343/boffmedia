@@ -1,74 +1,46 @@
 "use client"
 
 import { useTranslations } from "next-intl"
-import type { Region, SealStatus } from "../_types"
-import { SEAL_STATUSES, STATUS_LABEL_KEY } from "../_utils/status"
-import { Button, Chip, Icon, SearchField, Select } from "./ui"
+import type { SealStatus } from "../_types"
+import { SearchField } from "./ui"
 
-export type SortKey = "status" | "level" | "name"
+/** The six tags, in the order the board reads them: everything, what is on offer, what is under way, then the rest. */
+const TAGS = [
+  { key: "ALL", label: "all" },
+  { key: "AVAILABLE", label: "available" },
+  { key: "ACTIVE", label: "active" },
+  { key: "LOCKED", label: "locked" },
+  { key: "COMPLETED", label: "completed" },
+  { key: "FAILED", label: "failed" },
+] as const
 
-/** The reinos strip — one chip per real category on the board. */
-export function RegionStrip({
-  regions,
-  active,
-  onSelect,
-}: {
-  regions: Region[]
-  active: string | null
-  onSelect: (id: string | null) => void
-}) {
-  const t = useTranslations("misiones.boardFilters")
-  if (regions.length === 0) return null
-
-  return (
-    <div className="mb-[1.125rem]">
-      <div className="mb-2.5 flex items-center gap-3 text-ms-gold-1">
-        <span className="font-ms-display text-lg tracking-[.04em]">{t("filterByKingdom")}</span>
-        <div className="h-px flex-1 bg-gradient-to-r from-ms-gold-3 to-transparent opacity-50" />
-        {active && (
-          <Button variant="wood" size="sm" onClick={() => onSelect(null)}>
-            <Icon.X size={11} /> {t("remove")}
-          </Button>
-        )}
-      </div>
-      <div className="flex flex-wrap gap-2">
-        {regions.map((region) => (
-          <Chip
-            key={region.id}
-            active={active === region.id}
-            onClick={() => onSelect(active === region.id ? null : region.id)}
-          >
-            <Icon.Pin size={11} /> {region.name}
-            <span className="opacity-65">({region.questIds.length})</span>
-          </Chip>
-        ))}
-      </div>
-    </div>
-  )
-}
-
-/** Search, the five seals, and the order the papers hang in. */
+/** Search and the status tags that hang over the board; pressing a tag keeps only that status. */
 export function BoardFilters({
   search,
   onSearch,
   status,
   onStatus,
-  sort,
-  onSort,
   counts,
 }: {
   search: string
   onSearch: (value: string) => void
   status: SealStatus | "ALL"
   onStatus: (value: SealStatus | "ALL") => void
-  sort: SortKey
-  onSort: (value: SortKey) => void
   counts: Record<string, number>
 }) {
   const t = useTranslations("misiones.boardFilters")
-  const tStatus = useTranslations("misiones")
+
   return (
-    <div className="ms-filters mb-6 flex flex-wrap items-center gap-3">
+    <div className="mb-6 flex flex-wrap items-end gap-x-6 gap-y-4 [@media(max-height:560px)]:mb-1 [@media(max-height:560px)]:gap-y-2">
+      <div role="group" aria-label={t("filterByStatus")} className="ms-colgs">
+        {TAGS.map(({ key, label }) => (
+          <button key={key} type="button" className="ms-colg" aria-pressed={status === key} onClick={() => onStatus(key)}>
+            {t(label)}
+            <span className="ms-colg-n">{counts[key] ?? 0}</span>
+          </button>
+        ))}
+      </div>
+
       <SearchField
         className="max-w-[20rem] flex-[1_1_240px]"
         placeholder={t("searchPlaceholder")}
@@ -76,23 +48,6 @@ export function BoardFilters({
         onChange={(event) => onSearch(event.target.value)}
         aria-label={t("searchLabel")}
       />
-
-      <div className="flex flex-wrap gap-1.5">
-        {(["ALL", ...SEAL_STATUSES] as const).map((key) => (
-          <Chip key={key} active={status === key} onClick={() => onStatus(key)}>
-            {key === "ALL" ? t("all") : tStatus(STATUS_LABEL_KEY[key])}
-            <span className="opacity-65">({counts[key] ?? 0})</span>
-          </Chip>
-        ))}
-      </div>
-
-      <div className="flex-1" />
-
-      <Select value={sort} onChange={(event) => onSort(event.target.value as SortKey)} aria-label={t("searchLabel")}>
-        <option value="status">{t("sortOrder")}</option>
-        <option value="level">{t("sortLevel")}</option>
-        <option value="name">{t("sortName")}</option>
-      </Select>
     </div>
   )
 }

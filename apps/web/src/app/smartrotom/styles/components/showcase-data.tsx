@@ -578,7 +578,7 @@ export const COVERAGE: Record<AppKey, Partial<Record<JobId, Coverage>>> = {
     seleccion: { c: "Misiones/Primitivas", s: "ms-controles" },
     etiquetas: { c: "Misiones/Primitivas", s: "ms-sellos" },
     paneles: { c: "Misiones/Tablón", s: "ms-papeles" },
-    dialogo: "NpcDossier es un overlay role=dialog propio",
+    dialogo: "QuestLetter es un overlay role=dialog propio",
     avisos: "ninguna pantalla lo usa: el fallo de carga es BoardError",
     progreso: { c: "Misiones/Primitivas", s: "ms-controles" },
     vacio: "el estado vacío del tablón aún no está en esta guía",

@@ -41,6 +41,11 @@ export interface QuestData {
   requirements: IQuestRequirements;
   dialogId: number;
   rewards: IQuestReward[];
+  /**
+   * How a finished quest is turned in: at the NPC, or on the last objective.
+   * Absent on a jar older than the misiones-dimension branch.
+   */
+  completion?: 'Npc' | 'Instant';
 }
 
 // Kept local: extends shared NPC with Minecraft-specific skin + dialogId fields

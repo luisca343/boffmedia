@@ -12,6 +12,12 @@ export type McUserData = {
     y: number;
     z: number;
     /**
+     * Dimension id the player stands in (`minecraft:the_nether`, …). Absent on
+     * a jar older than the misiones-dimension branch; `world` is the save name,
+     * not this.
+     */
+    dimension?: string;
+    /**
      * Which grant contract this jar speaks. `"source"` = the backend decides the
      * items; **absent means legacy** (the page names them), because 1.16.5 has no
      * such field. Never default this to the new contract: jars update whenever a
@@ -415,10 +421,14 @@ export interface AddWaypointParams {
   y: number;
   z: number;
   color?: string;
+  /** Dimension id the waypoint belongs to. Sent only when set (older jars ignore it). */
+  dimension?: string;
 }
 
 export interface AddWaypointResponse {
   success: boolean;
+  /** True when the mod answered `status: "exists"`: the waypoint was already there. */
+  exists?: boolean;
   error?: string;
 }
 
@@ -435,7 +445,8 @@ export async function addWaypoint(params: AddWaypointParams): Promise<AddWaypoin
     x: params.x,
     y: params.y,
     z: params.z,
-    color: params.color || '#FFFFFF'
+    color: params.color || '#FFFFFF',
+    ...(params.dimension ? { dimension: params.dimension } : {})
   });
 
   if (result.error) {
@@ -446,7 +457,8 @@ export async function addWaypoint(params: AddWaypointParams): Promise<AddWaypoin
   }
 
   return {
-    success: true
+    success: true,
+    ...(result.data?.status === 'exists' ? { exists: true } : {})
   };
 }
 
