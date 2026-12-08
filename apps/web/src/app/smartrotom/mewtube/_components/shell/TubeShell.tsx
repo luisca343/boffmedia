@@ -95,7 +95,7 @@ export function TubeShell({ children }: { children: ReactNode }) {
   useHistoryImport()
   return (
     <TubePlayerProvider>
-      <div className="mtb-app relative flex h-[calc(100dvh_-_var(--sr-nav-h,3rem))] min-h-0 flex-col overflow-hidden">
+      <div className="mtb-app relative flex h-[calc((100dvh_-_var(--sr-nav-h,3rem))/var(--mtb-zoom,1))] min-h-0 flex-col overflow-hidden">
         <TubeBar />
         <TubePlayerHost mainRef={main} />
         {/* tabIndex -1: where focus lands when the mini-player closes (never in the Tab order, no ring on a container). */}

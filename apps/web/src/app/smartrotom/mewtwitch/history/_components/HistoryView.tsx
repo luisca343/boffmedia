@@ -210,7 +210,7 @@ function DeviceHistory() {
   }, [])
 
   return (
-    <div className="box-border flex flex-col gap-5 px-mtw-gutter pb-16 pt-7">
+    <div className="mx-auto w-full max-w-mtw-page box-border flex flex-col gap-5 px-mtw-gutter pb-16 pt-7">
       <PageHead
         note={t("deviceOnly")}
         actions={
@@ -331,7 +331,7 @@ function AccountHistory() {
   )
 
   return (
-    <div className="box-border flex flex-col gap-5 px-mtw-gutter pb-16 pt-7">
+    <div className="mx-auto w-full max-w-mtw-page box-border flex flex-col gap-5 px-mtw-gutter pb-16 pt-7">
       <PageHead note={t("accountNote")} actions={actions} />
       {paused && (
         <Panel tone="pending" role="status" className="flex flex-wrap items-center gap-x-4 gap-y-2 p-4">

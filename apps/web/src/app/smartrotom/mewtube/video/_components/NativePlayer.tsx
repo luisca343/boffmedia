@@ -191,7 +191,7 @@ export const NativePlayer = forwardRef<
         tabIndex={0}
         onKeyDown={onKeyDown}
         className={cx(
-          "pointer-events-none relative aspect-video w-[min(100%,calc((100vh_-_220px)*16/9))] max-h-mtb-player overflow-hidden rounded-mtb-2xl mtb-short:w-[min(100%,calc((100vh_-_216px)*16/9))] mtb-short:max-h-mtb-player-short",
+          "pointer-events-none relative aspect-video w-[min(100%,calc((100vh/var(--mtb-zoom,1)_-_220px)*16/9))] max-h-mtb-player overflow-hidden rounded-mtb-2xl mtb-short:w-[min(100%,calc((100vh_-_216px)*16/9))] mtb-short:max-h-mtb-player-short",
           fallback && "hidden",
         )}
       >

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { isLiveRoom, liveRoomPath, placeOver } from "./dockGeometry"
+import { isLiveRoom, liveRoomPath, placeOver, scaleBox } from "./dockGeometry"
 
 const bounds = { left: 0, top: 100, width: 800, height: 400 }
 
@@ -36,5 +36,21 @@ describe("isLiveRoom", () => {
     expect(isLiveRoom("/smartrotom/mewtwitch/stream/raichu", "pikachu")).toBe(false)
     expect(isLiveRoom("/smartrotom/mewtwitch/search", "pikachu")).toBe(false)
     expect(isLiveRoom(null, "pikachu")).toBe(false)
+  })
+})
+
+describe("scaleBox", () => {
+  it("returns screen px as the zoomed host's own px", () => {
+    expect(scaleBox({ left: 543.5, top: 279.5, width: 6379, height: 3588 }, 2)).toEqual({
+      left: 271.75,
+      top: 139.75,
+      width: 3189.5,
+      height: 1794,
+    })
+  })
+
+  it("leaves the rect alone at zoom 1", () => {
+    const b = { left: 1, top: 2, width: 3, height: 4 }
+    expect(scaleBox(b, 1)).toBe(b)
   })
 })

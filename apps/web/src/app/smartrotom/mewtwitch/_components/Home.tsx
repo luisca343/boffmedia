@@ -36,7 +36,7 @@ export function Home() {
   useTwitchStatus(status)
 
   return (
-    <div className="box-border flex flex-col gap-10 px-mtw-gutter pb-16 pt-7 mtw-short:pt-5 mtw-short:gap-8">
+    <div className="mx-auto w-full max-w-mtw-page box-border flex flex-col gap-10 px-mtw-gutter pb-16 pt-7 mtw-short:pt-5 mtw-short:gap-8">
       <LiveWall />
       <section id="mtw-directory" className="flex scroll-mt-4 flex-col gap-3">
         {/* The wall owns the h1 when it is on screen; otherwise the directory is the page's heading. */}

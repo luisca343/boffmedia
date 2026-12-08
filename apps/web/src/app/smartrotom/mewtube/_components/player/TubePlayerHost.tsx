@@ -40,12 +40,16 @@ export function TubePlayerHost({ mainRef }: { mainRef: RefObject<HTMLElement | n
             host.style.clipPath = "none"
           } else {
             const c = clipInsets(s, m)
-            host.style.left = `${s.left - p.left}px`
-            host.style.top = `${s.top - p.top}px`
-            host.style.width = `${s.width}px`
-            host.style.height = `${s.height}px`
+            // Rects come back in screen px; on a big screen the app is zoomed (--mtb-zoom), so the
+            // px written here get multiplied again. The parent's drawn width over its layout width
+            // is that zoom (1 everywhere else, browser zoom included).
+            const z = parent.offsetWidth ? p.width / parent.offsetWidth : 1
+            host.style.left = `${(s.left - p.left) / z}px`
+            host.style.top = `${(s.top - p.top) / z}px`
+            host.style.width = `${s.width / z}px`
+            host.style.height = `${s.height / z}px`
             host.style.visibility = s.width > 0 && s.height > 0 ? "visible" : "hidden"
-            host.style.clipPath = `inset(${c.top}px ${c.right}px ${c.bottom}px ${c.left}px)`
+            host.style.clipPath = `inset(${c.top / z}px ${c.right / z}px ${c.bottom / z}px ${c.left / z}px)`
           }
         }
       }

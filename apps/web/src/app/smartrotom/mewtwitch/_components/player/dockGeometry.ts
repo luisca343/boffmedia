@@ -46,6 +46,12 @@ export function placeOver(slot: Box, bounds: Box): HostPlacement {
   }
 }
 
+/** A screen-px rect in the px of an element zoomed by `z` (the big-screen zoom on .mtw-app). */
+export function scaleBox(b: Box, z: number): Box {
+  if (z === 1) return b
+  return { left: b.left / z, top: b.top / z, width: b.width / z, height: b.height / z }
+}
+
 export function sameBox(a: Box | null, b: Box): boolean {
   return !!a && a.left === b.left && a.top === b.top && a.width === b.width && a.height === b.height
 }

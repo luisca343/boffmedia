@@ -16,7 +16,7 @@ import { useTranslations } from "next-intl"
 import { useTwitchPlayer } from "../../_hooks/useTwitchPlayer"
 import { useStreamByLogin } from "../../_hooks/useTwitch"
 import { IconButton, I, cx } from "../ui"
-import { isLiveRoom, placeOver, sameBox, type Box } from "./dockGeometry"
+import { isLiveRoom, placeOver, sameBox, scaleBox, type Box } from "./dockGeometry"
 
 /** The id of the one element the Twitch embed is mounted into. */
 export const EMBED_TARGET_ID = "mtw-embed"
@@ -236,7 +236,12 @@ export function TwitchPlayerHost({ main }: { main: RefObject<HTMLElement | null>
               width: window.innerWidth,
               height: window.innerHeight,
             }
-      const p = placeOver(slot, bounds)
+      // Rects come back in screen px; on a big screen the app is zoomed (--mtw-zoom), so the px
+      // written below get multiplied again. Work in the host's own px: the parent's drawn width
+      // over its layout width is that zoom (1 everywhere else, browser zoom included).
+      const parent = host.parentElement
+      const z = parent?.offsetWidth ? parent.getBoundingClientRect().width / parent.offsetWidth : 1
+      const p = placeOver(scaleBox(slot, z), scaleBox(bounds, z))
       const key = `${p.clip}|${p.hidden}`
       if (sameBox(last, p.box) && key === lastKey) return
       last = p.box

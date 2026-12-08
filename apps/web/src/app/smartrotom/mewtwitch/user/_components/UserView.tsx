@@ -81,21 +81,21 @@ export function UserView({ username }: { username: string }) {
   const failed = userState.kind === "error" || userState.kind === "offline" ? userState : streamState.kind === "error" || streamState.kind === "offline" ? streamState : null
   if (failed) {
     return (
-      <div className="px-mtw-gutter pb-16 pt-7">
+      <div className="mx-auto w-full max-w-mtw-page px-mtw-gutter pb-16 pt-7">
         <RegionPanel state={failed} />
       </div>
     )
   }
   if (userState.kind === "loading" || streamState.kind === "loading") {
     return (
-      <div className="px-mtw-gutter pb-16 pt-7">
+      <div className="mx-auto w-full max-w-mtw-page px-mtw-gutter pb-16 pt-7">
         <BlockSkeleton label={ts("loadingChannel")} />
       </div>
     )
   }
   if (userState.kind === "empty" || !u) {
     return (
-      <div className="px-mtw-gutter pb-16 pt-7">
+      <div className="mx-auto w-full max-w-mtw-page px-mtw-gutter pb-16 pt-7">
         <StatePanel
           kind="unavailable"
           title={t("notFoundTitle")}
@@ -140,7 +140,7 @@ export function UserView({ username }: { username: string }) {
   ]
 
   return (
-    <div className="box-border flex flex-col gap-5 px-mtw-gutter pb-16 pt-7">
+    <div className="mx-auto w-full max-w-mtw-page box-border flex flex-col gap-5 px-mtw-gutter pb-16 pt-7">
       <div className="flex flex-wrap items-stretch gap-5">
       <Panel tone={live ? "live" : "pending"} className="relative flex min-h-[260px] min-w-0 flex-[2_1_480px] flex-col justify-end gap-2.5 p-6">
         <div className="absolute left-3 top-3">

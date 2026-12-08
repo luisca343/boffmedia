@@ -119,7 +119,7 @@ export function TwitchShell({ children }: { children: ReactNode }) {
   return (
     <TwitchStatusContext.Provider value={setStatus}>
       <TwitchPlayerProvider>
-        <div className="mtw-app flex h-[calc(100dvh_-_var(--sr-nav-h,3rem))] min-h-0 overflow-hidden">
+        <div className="mtw-app flex h-[calc((100dvh_-_var(--sr-nav-h,3rem))/var(--mtw-zoom,1))] min-h-0 overflow-hidden">
           <aside className="hidden w-mtw-rail-sm shrink-0 overflow-y-auto border-r border-mtw-line bg-mtw-surface min-[768px]:block min-[1024px]:w-mtw-rail">
             <TwitchRail />
           </aside>

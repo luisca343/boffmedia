@@ -50,7 +50,7 @@ export function CategoriesView() {
   }
 
   return (
-    <div className="box-border flex flex-col gap-9 px-mtw-gutter pb-16 pt-5">
+    <div className="mx-auto w-full max-w-mtw-page box-border flex flex-col gap-9 px-mtw-gutter pb-16 pt-5">
       <div className="flex min-h-[52px] flex-wrap items-center gap-x-5 gap-y-2">
         <h1 className="m-0 flex-1 font-mtw-display text-mtw-h1 text-mtw-ink">{t("title")}</h1>
         <SearchField

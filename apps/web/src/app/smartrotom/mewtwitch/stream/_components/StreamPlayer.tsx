@@ -75,7 +75,7 @@ export function StreamPlayer({
 
   return (
     <div className="flex justify-center">
-      <div className="relative box-border aspect-video max-h-mtw-player w-[min(100%,calc((100vh_-_220px)*16/9))] overflow-hidden border-t-mtw-tally border-t-mtw-live bg-black">
+      <div className="relative box-border aspect-video max-h-mtw-player w-[min(100%,calc((100vh/var(--mtw-zoom,1)_-_220px)*16/9))] overflow-hidden border-t-mtw-tally border-t-mtw-live bg-black">
         {showFallback ? (
           <div className="absolute inset-0 flex items-center gap-4 overflow-y-auto p-4">
             {poster && (

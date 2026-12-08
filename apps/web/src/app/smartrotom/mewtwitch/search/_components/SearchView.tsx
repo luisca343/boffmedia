@@ -101,7 +101,7 @@ export function SearchView({ q, type }: { q: string; type: SearchType }) {
 
   if (!q) {
     return (
-      <div className="px-mtw-gutter pb-16 pt-5">
+      <div className="mx-auto w-full max-w-mtw-page px-mtw-gutter pb-16 pt-5">
         <StatePanel
           kind="empty"
           title={t("startTitle")}
@@ -121,7 +121,7 @@ export function SearchView({ q, type }: { q: string; type: SearchType }) {
   const showStreams = type === "all" || type === "live"
 
   return (
-    <div className="box-border flex flex-col gap-9 px-mtw-gutter pb-16 pt-5">
+    <div className="mx-auto w-full max-w-mtw-page box-border flex flex-col gap-9 px-mtw-gutter pb-16 pt-5">
       <div role="group" aria-label={t("typeLabel")} className="flex flex-wrap gap-2">
         {CHIPS.map((c) => (
           <Chip key={c} pressed={type === c} onClick={() => setType(c)}>

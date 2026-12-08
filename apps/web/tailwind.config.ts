@@ -2113,18 +2113,18 @@ const config: Config = {
       width: {
         "mtb-dock": "min(360px, calc(100% - 48px))",
         // D-54: at the 854x432 game window the dock narrows to 40vw so it covers less of the page.
-        "mtb-dock-short": "min(360px, 40vw)",
-        "mtb-short": "min(394px, calc((100vh - 220px) * 9 / 16))",
+        "mtb-dock-short": "min(360px, 40vw / var(--mtb-zoom, 1))",
+        "mtb-short": "min(394px, calc((100vh / var(--mtb-zoom, 1) - 220px) * 9 / 16))",
         // Cortos in the 854x432 window: nav 48 + bar 48 + 40 padding + 8 spare = 144 px of chrome, not 220.
-        "mtb-short-tight": "min(394px, calc((100vh - 144px) * 9 / 16))",
+        "mtb-short-tight": "min(394px, calc((100vh / var(--mtb-zoom, 1) - 144px) * 9 / 16))",
         "mtw-rail": "248px",
         "mtw-rail-sm": "80px",
         "mtw-chat": "340px",
         "mtw-chat-sm": "280px",
         "mtw-dock": "min(360px, calc(100% - 48px))",
         // 854x432 game window: 30vw (256px) keeps the dock under half the page height.
-        "mtw-dock-short": "min(280px, 30vw)",
-        "mtw-clip": "min(calc(100% - 80px), calc((100vh - 220px) * 16 / 9))",
+        "mtw-dock-short": "min(280px, 30vw / var(--mtw-zoom, 1))",
+        "mtw-clip": "min(calc(100% - 80px), calc((100vh / var(--mtw-zoom, 1) - 220px) * 16 / 9))",
       },
       height: {
         "mtb-bar": "64px",
@@ -2136,17 +2136,23 @@ const config: Config = {
         "mtw-bar-short": "48px",
         "mtw-field": "40px",
         "mtw-field-short": "34px",
-        "mtw-chat": "calc(100vh - 104px)",
-        "mtw-chat-short": "calc(100vh - 96px)",
+        "mtw-chat": "calc(100vh / var(--mtw-zoom, 1) - 104px)",
+        "mtw-chat-short": "calc(100vh / var(--mtw-zoom, 1) - 96px)",
       },
       maxHeight: {
-        "mtb-player": "calc(100vh - 220px)",
-        "mtb-player-short": "calc(100vh - 216px)",
-        "mtb-short-tight": "calc(100vh - 144px)",
-        "mtw-player": "calc(100vh - 220px)",
+        "mtb-player": "calc(100vh / var(--mtb-zoom, 1) - 220px)",
+        "mtb-player-short": "calc(100vh / var(--mtb-zoom, 1) - 216px)",
+        "mtb-short-tight": "calc(100vh / var(--mtb-zoom, 1) - 144px)",
+        "mtw-player": "calc(100vh / var(--mtw-zoom, 1) - 220px)",
       },
       maxWidth: {
-        "mtb-page": "1440px",
+        // 1440 up to a 2057 px wide page (in game and at every zoom step on a 16:9 screen),
+        // then 70% of the page, so an ultrawide does not leave two black bands (2026-12-08).
+        "mtb-page": "max(1440px, 70%)",
+        // MewTwitch list pages (directory, categories, history, search, channel). Wider than the
+        // 1672 px the 1920 game window gives them, so the in-game layout is unchanged; it only
+        // stops the directory table stretching its columns apart on a wide screen.
+        "mtw-page": "1760px",
       },
       // Short window (854x432 in-game): the mtb-short: / mtw-short: variants are
       // registered as plugin variants below, NOT as `screens` entries. A raw
@@ -2155,9 +2161,29 @@ const config: Config = {
     },
   },
   plugins: [
-    plugin(({ addVariant }) => {
+    plugin(({ addVariant, addBase }) => {
       addVariant("mtb-short", "@media (min-height: 320px) and (max-height: 560px)")
       addVariant("mtw-short", "@media (min-height: 320px) and (max-height: 560px)")
+      // Big screens (2026-12-08): both kits are drawn in fixed px for the 1920x1080
+      // game window, so a 4K screen at 100% showed them at a quarter of their size.
+      // Past these steps the whole app zooms; a step needs width AND height, so an
+      // ultrawide or a short wide window stays at a smaller step. 3840x2160 -> x2,
+      // which lays out exactly like the game window. Anything sized from the
+      // viewport inside the app divides by --mtb-zoom / --mtw-zoom (zoom multiplies
+      // vh too), and the two embed hosts divide their measured rects by it.
+      const steps: Array<[number, number, string]> = [
+        [2400, 1350, "1.25"],
+        [2880, 1620, "1.5"],
+        [3600, 2000, "2"],
+      ]
+      for (const kit of ["mtb", "mtw"]) {
+        const root = `.${kit}-app`
+        const v = `--${kit}-zoom`
+        addBase({ [root]: { [v]: "1", zoom: `var(${v})` } })
+        for (const [w, h, z] of steps) {
+          addBase({ [`@media (min-width: ${w}px) and (min-height: ${h}px)`]: { [root]: { [v]: z } } })
+        }
+      }
     }),
     // Shared .cut/.cut-seal/.cut-corner/.cut-tag geometry.
     geometry,

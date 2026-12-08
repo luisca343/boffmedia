@@ -37,7 +37,7 @@ export function CategoryView({ id }: { id: string }) {
 
   const failed = gameState.kind === "error" || gameState.kind === "offline" ? gameState : null
   return (
-    <div className="box-border flex flex-col gap-6 px-mtw-gutter pb-16 pt-7">
+    <div className="mx-auto w-full max-w-mtw-page box-border flex flex-col gap-6 px-mtw-gutter pb-16 pt-7">
       {failed && <RegionPanel state={failed} />}
       {!failed && gameState.kind === "loading" && <BlockSkeleton label={ts("loadingCategory")} />}
       {!failed && gameState.kind === "empty" && (
