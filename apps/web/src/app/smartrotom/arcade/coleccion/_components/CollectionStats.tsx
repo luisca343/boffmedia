@@ -29,7 +29,7 @@ export function CollectionStats({ items }: CollectionStatsProps) {
   const peak = Math.max(1, ...byRarity.map((r) => r.count))
 
   return (
-    <div className="mb-4 grid gap-3 lg:grid-cols-[repeat(2,minmax(0,1fr))_1.6fr]">
+    <div className="mb-4 grid gap-3 sm:grid-cols-[repeat(2,minmax(0,1fr))_1.6fr]">
       <StatCard
         kicker={t("coleccion.stats.uniqueItems")}
         value={unique}

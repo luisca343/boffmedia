@@ -111,7 +111,7 @@ export function ClaimCelebration({ reward, onClose }: ClaimCelebrationProps) {
             {number(display)}
           </div>
         )}
-        <div className="font-ar text-base font-bold text-ar-ink">{reward.name}</div>
+        <div className="font-ar text-[1rem] font-bold text-ar-ink">{reward.name}</div>
         <div className="mt-1.5 font-ar-mono text-xs uppercase" style={{ color: skin.fg }}>
           {t(skin.nameKey)}
         </div>

@@ -4,6 +4,7 @@ import {
   ExecutionContext,
   INestApplication,
   Injectable,
+  NotFoundException,
   UnauthorizedException,
   ValidationPipe,
 } from '@nestjs/common';
@@ -451,6 +452,39 @@ describe('ArcadeController — integration (ValidationPipe + GlobalExceptionFilt
         MOCK_UUID,
         'trainer_box',
       );
+    });
+
+    it('accepts {uuid, boxId, server} and answers 2xx', async () => {
+      (mockFacade.openLootbox! as jest.Mock).mockResolvedValue({
+        item: { id: 'master_ball' },
+      } as any);
+
+      const res = await request(app.getHttpServer())
+        .post('/smartrotom/arcade/lootbox/open')
+        .send({ uuid: MOCK_UUID, boxId: 'trainer_box', server: SERVER_UUID });
+
+      expect(res.status).toBeGreaterThanOrEqual(200);
+      expect(res.status).toBeLessThan(300);
+    });
+
+    it('keeps the facade 404 (unknown box) and 409 (none owned) with no code', async () => {
+      (mockFacade.openLootbox! as jest.Mock).mockRejectedValueOnce(
+        new NotFoundException('Lootbox not found'),
+      );
+      const notFound = await request(app.getHttpServer())
+        .post('/smartrotom/arcade/lootbox/open')
+        .send({ uuid: MOCK_UUID, boxId: 'nope' });
+      expect(notFound.status).toBe(404);
+      expect(notFound.body.code).toBeUndefined();
+
+      (mockFacade.openLootbox! as jest.Mock).mockRejectedValueOnce(
+        new ConflictException('No boxes available'),
+      );
+      const conflict = await request(app.getHttpServer())
+        .post('/smartrotom/arcade/lootbox/open')
+        .send({ uuid: MOCK_UUID, boxId: 'trainer_box' });
+      expect(conflict.status).toBe(409);
+      expect(conflict.body.code).toBeUndefined();
     });
 
     it('returns 400 when boxId is missing', async () => {

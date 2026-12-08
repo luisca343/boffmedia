@@ -20,6 +20,7 @@ export interface ReelSpinnerProps {
 
 export function ReelSpinner({ tiles, winningPosition, onRevealed }: ReelSpinnerProps) {
   const t = useTranslations("arcade")
+  const tRoot = useTranslations()
   const { sound } = useArcadePrefs()
 
   const spin = useReelSpin({
@@ -104,7 +105,7 @@ export function ReelSpinner({ tiles, winningPosition, onRevealed }: ReelSpinnerP
                 <ItemImage type={tile.type} itemId={tile.data || tile.id} size={44} />
               </div>
               <div className="mt-2 line-clamp-2 px-1.5 text-center font-ar-mono text-[0.6875rem] leading-tight text-ar-ink-dim">
-                {getItemName(t, tile.id, tile.type)}
+                {getItemName(tRoot, tile.id, tile.type)}
               </div>
             </div>
           )

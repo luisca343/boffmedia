@@ -701,6 +701,20 @@ describe('ArcadeFacadeService', () => {
       expect(result.item).toEqual(mockInventoryItem);
     });
 
+    it('should throw a 404 NotFoundException with no code when the box is unknown', async () => {
+      (lootboxService.openLootBox as jest.Mock).mockResolvedValue(null);
+
+      const error = await service
+        .openLootbox('test-uuid', 'nope')
+        .catch((e: unknown) => e);
+
+      expect(error).toBeInstanceOf(NotFoundException);
+      expect((error as NotFoundException).getStatus()).toBe(404);
+      expect(
+        (error as NotFoundException).getResponse() as Record<string, unknown>,
+      ).not.toHaveProperty('code');
+    });
+
     it('should throw BadRequestException when uuid or lootboxType is empty', async () => {
       await expect(service.openLootbox('', 'basic')).rejects.toThrow(
         BadRequestException,

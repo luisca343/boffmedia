@@ -214,23 +214,62 @@
     },
     "toast": {
       "boxOpened": "Box opened!",
-      "itemClaimed": "Item claimed."
+      "itemClaimed": "Item claimed.",
+      "boxesOpened": "{count, plural, one {# box opened} other {# boxes opened}}",
+      "delivered": "Delivery complete"
+    },
+    "premios": {
+      "title": "Rewards",
+      "ariaLabel": "Rewards sections",
+      "tabs": {
+        "cajas": "Boxes",
+        "objetos": "Items"
+      }
+    },
+    "cajas": {
+      "openAll": "Open all",
+      "openAllHint": "Opens up to {max} boxes of this kind in a row.",
+      "progress": "Opening {done} of {total}…",
+      "skip": "Skip",
+      "summary": {
+        "title": "{count, plural, one {# box opened} other {# boxes opened}}",
+        "stopped": "It stopped before finishing. The boxes that are left stay in your inventory."
+      },
+      "empty": {
+        "title": "You have no boxes to open",
+        "body": "Claim your daily reward on Today to get more boxes.",
+        "cta": "Go to Today"
+      },
+      "loadError": "Your boxes could not be loaded. Try again in a moment.",
+      "remaining": "{count, plural, one {# box} other {# boxes}} of this kind left."
+    },
+    "tray": {
+      "ariaLabel": "Items to deliver",
+      "marked": "{count, plural, one {# marked} other {# marked}}",
+      "empty": "Mark items from your collection to deliver them to the game.",
+      "viewList": "show list",
+      "hideList": "hide list",
+      "send": "Send to game",
+      "sending": "Sending…",
+      "onlyMinecraft": "Minecraft only",
+      "onlyMinecraftHint": "Delivery only completes inside the Minecraft client with your session connected. Your marked items stay here.",
+      "remove": "Remove from the list: {name}",
+      "markItem": "Mark for delivery: {name}",
+      "slots": "They take <b>{slots}</b> {slots, plural, one {slot} other {slots}} in <c>{chests}</c> {chests, plural, one {chest} other {chests}}",
+      "pokemon": "{count, plural, one {# Pokémon goes straight to your PC} other {# Pokémon go straight to your PC}}",
+      "error": "The delivery could not be completed. Your items are still marked; try again."
     },
     "loot": {
-      "title": "Loot boxes",
       "selectBox": "Select a box",
       "howItWorks": "How does it work?",
-      "noBoxes": "No boxes",
       "openAnother": "Open another",
-      "noBoxesLoaded": "Could not load loot boxes. Try again in a moment.",
       "opening": "Opening…",
       "openBox": "Open box",
       "viewFullOdds": "View full odds",
       "inInventory": "In inventory",
-      "noBoxOwned": "You don't have this box. They are obtained from the {streakLink} and by playing on the server.",
+      "noBoxOwned": "You don't have this box. You get them from the <streak>daily streak</streak> and by playing on the server.",
       "noBoxItems": "This box has no configured items.",
       "probabilities": "Probabilities",
-      "miCollection": "My collection",
       "noBoxesAlert": "No boxes",
       "boxOpenError": "Could not open the box. Try again.",
       "howBoxesWork": "How boxes work",
@@ -260,10 +299,6 @@
       "nextBox": "Next box"
     },
     "coleccion": {
-      "title": "Your collection",
-      "backToBoxes": "Boxes",
-      "itemsCount": "{total} items · {unique} unique",
-      "claimToGame": "Claim in game",
       "emptyTitle": "Your collection is empty",
       "emptyBody": "Open loot boxes to get items.",
       "inventoryError": "Could not load your inventory. Try again in a moment.",
@@ -297,24 +332,6 @@
         "allRarities": "All",
         "typePokemon": "Pokémon",
         "rarityLabel": "Filter by rarity"
-      },
-      "claim": {
-        "kicker": "▸ Claim rewards",
-        "claimedTitle": "Claim sent",
-        "moveToGame": "Move to game inventory",
-        "claimItems": "Claim {count} items",
-        "claiming": "Claiming…",
-        "deliveredInGame": "Delivered in game",
-        "deliveredDescription": "The items arrived in your inventory and the Pokémon to your team. If your team was full, the Pokémon was sent to your PC.",
-        "noItemsToClaim": "You don't have items to claim right now.",
-        "selectItemsDescription": "Select the items you want to send to the game. Pokémon go straight to your PC; Minecraft items arrive in chests.",
-        "outsideMinecraft": "You are outside the Minecraft client. Delivery only completes if you are connected to the server.",
-        "claimError": "An error occurred while claiming the items.",
-        "selected": "Selected <b>{count}</b>",
-        "occupy": "They take <b>{slots}</b> {slots, plural, one {slot} other {slots}} in <c>{chests}</c> {chests, plural, one {chest} other {chests}}",
-        "pokemonSection": "Pokémon",
-        "minecraftSection": "Minecraft Objects",
-        "selectedPokemon": "<b>{count}</b> Pokémon"
       },
       "detail": {
         "quantity": "Quantity",

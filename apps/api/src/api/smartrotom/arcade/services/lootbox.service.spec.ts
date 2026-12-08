@@ -1,3 +1,4 @@
+import { ConflictException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { LootboxService } from './lootbox.service';
 import { ARCADE_INVENTORY_REPOSITORY_TOKEN } from '@api/_utils/repositories/interfaces/repository.token';
@@ -23,8 +24,7 @@ jest.mock('../_config/lootbox-config', () => ({
 }));
 
 const mockRepo = {
-  findUserItem: jest.fn(),
-  consumeItem: jest.fn(),
+  openBox: jest.fn(),
   addItem: jest.fn(),
 };
 
@@ -50,55 +50,62 @@ describe('LootboxService', () => {
   // ─── openLootBox ──────────────────────────────────────────────────────────────
 
   describe('openLootBox()', () => {
-    it('consumes a box and adds the selected item to inventory', async () => {
-      mockRepo.findUserItem.mockResolvedValue({
-        id: 1,
-        itemId: 'basic-box',
-        amount: 3,
-      });
-      mockRepo.consumeItem.mockResolvedValue(undefined);
-      mockRepo.addItem.mockResolvedValue({ insertId: 10 });
+    it('rolls before the transaction and opens through the repository', async () => {
+      mockRepo.openBox.mockResolvedValue({ remaining: 2, item: { id: 10 } });
 
       const result = await service.openLootBox({
         uuid: 'player-uuid',
         boxId: 'basic-box',
       });
 
-      expect(mockRepo.consumeItem).toHaveBeenCalledWith(
+      expect(mockRepo.openBox).toHaveBeenCalledTimes(1);
+      expect(mockRepo.openBox).toHaveBeenCalledWith(
         'player-uuid',
         'basic-box',
-        1,
+        expect.objectContaining({
+          uuid: 'player-uuid',
+          sourceType: 'arcade',
+          used: 0,
+          rarity: 'common',
+          itemId: expect.stringMatching(/^item-[12]$/),
+        }),
       );
-      expect(mockRepo.addItem).toHaveBeenCalled();
-      expect(result.item).toBeDefined();
-      expect(result.spinnerItems).toHaveLength(300);
-      expect(result.winningPosition).toBeGreaterThanOrEqual(0);
+      expect(result).not.toBeNull();
+      expect(result!.item).toBeDefined();
+      expect(result!.spinnerItems).toHaveLength(300);
+      expect(result!.winningPosition).toBeGreaterThanOrEqual(0);
+      expect(result!.spinnerItems![result!.winningPosition!]).toMatchObject({
+        id: result!.item!.id,
+        isWinningItem: true,
+      });
     });
 
-    it('throws when box configuration is not found', async () => {
-      await expect(
-        service.openLootBox({ uuid: 'player-uuid', boxId: 'unknown-box' }),
-      ).rejects.toThrow('Box not found');
-    });
-
-    it('throws when user has no boxes in inventory', async () => {
-      mockRepo.findUserItem.mockResolvedValue(null);
-
-      await expect(
-        service.openLootBox({ uuid: 'player-uuid', boxId: 'basic-box' }),
-      ).rejects.toThrow('No boxes available');
-    });
-
-    it('throws when user box amount is 0', async () => {
-      mockRepo.findUserItem.mockResolvedValue({
-        id: 1,
-        itemId: 'basic-box',
-        amount: 0,
+    it('returns null for an unknown box and never touches the repository', async () => {
+      const result = await service.openLootBox({
+        uuid: 'player-uuid',
+        boxId: 'unknown-box',
       });
 
+      expect(result).toBeNull();
+      expect(mockRepo.openBox).not.toHaveBeenCalled();
+    });
+
+    it('propagates the repository 409 when the player owns none', async () => {
+      const conflict = new ConflictException('No boxes available');
+      mockRepo.openBox.mockRejectedValue(conflict);
+
       await expect(
         service.openLootBox({ uuid: 'player-uuid', boxId: 'basic-box' }),
-      ).rejects.toThrow('No boxes available');
+      ).rejects.toBe(conflict);
+    });
+
+    it('propagates an insert failure (the repository rolled the box back)', async () => {
+      const failure = new Error('insert failed');
+      mockRepo.openBox.mockRejectedValue(failure);
+
+      await expect(
+        service.openLootBox({ uuid: 'player-uuid', boxId: 'basic-box' }),
+      ).rejects.toBe(failure);
     });
   });
 

@@ -1,7 +1,7 @@
 "use client"
 
 import { ASSET, staticAsset } from '@/lib/assets';
-import { useEffect, useMemo, useRef, useState } from "react"
+import { createContext, useContext, useEffect, useMemo, useRef, useState } from "react"
 import { useAudio } from "@/hooks/useAudio"
 
 /** Face width and the gutter either side of it — one "stride" of the reel. */
@@ -18,6 +18,12 @@ const JITTER = 0.26
 /** While the reel is still a blur, only every Nth face ticks — otherwise it buzzes. */
 const FAST_TICK_EVERY = 5
 const FAST_PHASE = 0.45
+
+/**
+ * Saltar: the stage flips this to true mid-spin and the reel lands on the
+ * prize at once, exactly as it does under reduced motion.
+ */
+export const ReelSkipContext = createContext(false)
 
 export interface ReelSpin {
   trackRef: React.RefObject<HTMLDivElement | null>
@@ -47,7 +53,9 @@ interface Options {
  * ticks fire as faces cross the marker: no motion library, no per-frame React
  * renders.
  */
-export function useReelSpin({ winningPosition, tileCount, sound, reduceMotion }: Options): ReelSpin {
+export function useReelSpin({ winningPosition, tileCount, sound, reduceMotion: reduceMotionPref }: Options): ReelSpin {
+  const skipped = useContext(ReelSkipContext)
+  const reduceMotion = reduceMotionPref || skipped
   const trackRef = useRef<HTMLDivElement>(null)
   const [offset, setOffset] = useState(0)
   const [spinning, setSpinning] = useState(false)

@@ -80,12 +80,18 @@ export function useClaimDailyReward() {
   })
 }
 
+/**
+ * One box open, with no cache side effect. Abrir todas loops this and refreshes
+ * the inventory once at the end instead of once per box.
+ */
+export const openLootboxRequest = (boxId: string, uuid: string) =>
+  rotomPOSTOrThrow<OpenLootBoxResponseDto>("/arcade/lootbox/open", { uuid, boxId })
+
 export function useOpenLootbox() {
   const uuid = useArcadeUuid()
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: (boxId: string) =>
-      rotomPOSTOrThrow<OpenLootBoxResponseDto>("/arcade/lootbox/open", { uuid: uuid!, boxId }),
+    mutationFn: (boxId: string) => openLootboxRequest(boxId, uuid!),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: arcadeKeys.inventory(uuid ?? "") })
     },
@@ -105,6 +111,8 @@ export function useClaimItems() {
       }
       return res.data
     },
+    // 'always' so a send while offline errors out instead of hanging paused.
+    networkMode: "always",
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: arcadeKeys.inventory(uuid ?? "") })
     },

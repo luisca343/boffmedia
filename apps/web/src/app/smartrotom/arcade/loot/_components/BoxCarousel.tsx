@@ -40,7 +40,7 @@ export function BoxCarousel({ boxes, index, onIndex, owned }: BoxCarouselProps) 
   const neighbours = boxes.length > 1 ? [-1, 0, 1] : [0]
 
   return (
-    <div className="relative flex min-h-[21.25rem] items-center justify-center rounded-[14px] border border-dashed border-white/[.08] bg-[radial-gradient(60%_60%_at_50%_50%,rgb(var(--ar-violet)/.15),transparent_70%)] px-[3.75rem] pb-6 pt-[1.875rem]">
+    <div className="relative flex min-h-[21.25rem] items-center justify-center rounded-[14px] border border-dashed border-white/[.08] bg-[radial-gradient(60%_60%_at_50%_50%,rgb(var(--ar-violet)/.15),transparent_70%)] px-14 pb-8 pt-[1.875rem] min-[1100px]:px-[3.75rem]">
       {boxes.length > 1 && (
         <>
           <Button
@@ -66,7 +66,9 @@ export function BoxCarousel({ boxes, index, onIndex, owned }: BoxCarouselProps) 
         </>
       )}
 
-      <div className="flex items-center gap-6">
+      {/* Side boxes only where the column fits them beside the arrows; below 1100 the
+          arrows and dots move between boxes. */}
+      <div className="flex items-center gap-4">
         {neighbours.map((offset) => {
           const i = (index + offset + boxes.length) % boxes.length
           const box = boxes[i]
@@ -81,19 +83,24 @@ export function BoxCarousel({ boxes, index, onIndex, owned }: BoxCarouselProps) 
               onClick={() => onIndex(i)}
               aria-label={box.name}
               aria-current={center ? "true" : undefined}
-              className={cn(
-                "shrink-0 transition-[transform,opacity] duration-[250ms] ease-out",
-                center ? "opacity-100" : "hidden scale-[.7] opacity-40 sm:block",
-              )}
+              className={cn("shrink-0", center ? "" : "hidden min-[1100px]:block")}
             >
+              {/* Only the side sprites dim; every count stays at full contrast. */}
               <div
                 className={cn(
-                  "relative mx-auto grid place-items-center",
-                  center ? "h-[11.25rem] w-[11.25rem]" : "h-[7.5rem] w-[7.5rem]",
+                  "relative mx-auto grid place-items-center transition-opacity duration-[250ms] ease-out",
+                  center
+                    ? "h-36 w-36 min-[1100px]:h-[11.25rem] min-[1100px]:w-[11.25rem]"
+                    : "h-[5.5rem] w-[5.5rem] opacity-40",
                   GLOW[tone],
                 )}
               >
-                <BoxArt boxId={box.id} size={center ? 160 : 108} tone={tone} />
+                <BoxArt
+                  boxId={box.id}
+                  size={center ? 144 : 88}
+                  tone={tone}
+                  className="h-full w-full object-contain"
+                />
                 {center && (
                   <span
                     aria-hidden
@@ -104,12 +111,18 @@ export function BoxCarousel({ boxes, index, onIndex, owned }: BoxCarouselProps) 
                 )}
               </div>
 
+              {!center && (
+                <div className="mt-1.5 text-center font-ar-mono text-[0.75rem] font-bold tabular-nums text-ar-ink">
+                  {count}×
+                </div>
+              )}
+
               {center && (
                 <div className="mt-3.5 text-center">
                   <div className="ar-chrom font-ar-display text-[0.9375rem] leading-relaxed text-ar-ink">
                     {box.name}
                   </div>
-                  <p className="mx-auto mt-2 max-w-[20rem] font-ar-mono text-[0.6875rem] leading-relaxed text-ar-ink-dim">
+                  <p className="mx-auto mt-2 max-w-[16rem] font-ar-mono text-[0.6875rem] leading-relaxed text-ar-ink-dim">
                     {box.description}
                   </p>
                   <span

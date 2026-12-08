@@ -17,6 +17,7 @@ export { Input, type ArInputProps, type ArInputSize } from "./Input"
 export { Switch, type ArSwitchProps } from "./Switch"
 export { Segmented, type SegmentedOption, type SegmentedProps } from "./Segmented"
 export { Skeleton } from "./Skeleton"
+export { Toast, type ArToastProps } from "./Toast"
 export { ClaimCelebration, type ArCelebrationReward, type ClaimCelebrationProps } from "./ClaimCelebration"
 
 // [deferred] — the arcade has no currency balance, so no screen mounts this; it

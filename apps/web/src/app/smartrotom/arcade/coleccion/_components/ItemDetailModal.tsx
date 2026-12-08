@@ -22,11 +22,12 @@ const SOURCE_LABEL_KEY: Record<string, string> = {
 
 export function ItemDetailModal({ item, onClose }: ItemDetailModalProps) {
   const t = useTranslations("arcade")
+  const tRoot = useTranslations()
   if (!item) return null
 
   const skin = raritySkin(item.rarity)
   const description =
-    item.itemType === "pokemon" ? item.itemData || item.itemId : getItemDescription(t, item.itemId)
+    item.itemType === "pokemon" ? item.itemData || item.itemId : getItemDescription(tRoot, item.itemId)
 
   return (
     <Modal
@@ -34,7 +35,7 @@ export function ItemDetailModal({ item, onClose }: ItemDetailModalProps) {
       onClose={onClose}
       size="sm"
       kicker={t(skin.nameKey)}
-      title={getItemName(t, item.itemId, item.itemType)}
+      title={getItemName(tRoot, item.itemId, item.itemType)}
       footer={
         <Button variant="cyan" size="md" onClick={onClose}>
           {t("common.close")}

@@ -17,6 +17,12 @@ export interface CollectionGridProps {
   pageCount: number
   onPrevious: () => void
   onNext: () => void
+  /** Ids of the items marked for delivery. */
+  marked?: ReadonlySet<number>
+  /** Marks or unmarks an item; leave out and no tile draws a mark control. */
+  onToggleMark?: (item: ArcadeInventoryItem) => void
+  /** Items that cannot be sent to the game (chests) get no mark control. */
+  isMarkable?: (item: ArcadeInventoryItem) => boolean
 }
 
 export function CollectionGrid({
@@ -29,6 +35,9 @@ export function CollectionGrid({
   pageCount,
   onPrevious,
   onNext,
+  marked,
+  onToggleMark,
+  isMarkable,
 }: CollectionGridProps) {
   const t = useTranslations("arcade")
 
@@ -80,6 +89,8 @@ export function CollectionGrid({
             item={item}
             name={nameOf(item)}
             onClick={() => onSelect(item)}
+            marked={marked?.has(item.id) ?? false}
+            onToggleMark={onToggleMark && (isMarkable?.(item) ?? true) ? () => onToggleMark(item) : undefined}
           />
         ))}
       </div>

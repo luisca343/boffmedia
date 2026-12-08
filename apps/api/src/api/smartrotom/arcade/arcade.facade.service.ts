@@ -344,6 +344,9 @@ export class ArcadeFacadeService implements OnModuleInit {
     };
 
     const lootboxResult = await this.lootboxService.openLootBox(openLootBoxDto);
+    if (!lootboxResult) {
+      throw new NotFoundException('Lootbox not found');
+    }
 
     return {
       item: lootboxResult.item,

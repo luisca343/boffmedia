@@ -214,23 +214,62 @@
     },
     "toast": {
       "boxOpened": "¡Caja abierta!",
-      "itemClaimed": "Objeto reclamado."
+      "itemClaimed": "Objeto reclamado.",
+      "boxesOpened": "{count, plural, one {# caja abierta} other {# cajas abiertas}}",
+      "delivered": "Entrega completada"
+    },
+    "premios": {
+      "title": "Premios",
+      "ariaLabel": "Secciones de Premios",
+      "tabs": {
+        "cajas": "Cajas",
+        "objetos": "Objetos"
+      }
+    },
+    "cajas": {
+      "openAll": "Abrir todas",
+      "openAllHint": "Abre hasta {max} cajas de este tipo seguidas.",
+      "progress": "Abriendo {done} de {total}…",
+      "skip": "Saltar",
+      "summary": {
+        "title": "{count, plural, one {# caja abierta} other {# cajas abiertas}}",
+        "stopped": "Se detuvo antes de terminar. Las cajas que faltan siguen en tu inventario."
+      },
+      "empty": {
+        "title": "No tienes cajas por abrir",
+        "body": "Reclama tu premio del día en Hoy para conseguir más cajas.",
+        "cta": "Ir a Hoy"
+      },
+      "loadError": "No se pudieron cargar tus cajas. Vuelve a intentarlo en un momento.",
+      "remaining": "Quedan {count, plural, one {# caja} other {# cajas}} de este tipo."
+    },
+    "tray": {
+      "ariaLabel": "Objetos por entregar",
+      "marked": "{count, plural, one {# marcado} other {# marcados}}",
+      "empty": "Marca objetos de tu colección para entregarlos al juego.",
+      "viewList": "ver lista",
+      "hideList": "ocultar lista",
+      "send": "Enviar al juego",
+      "sending": "Enviando…",
+      "onlyMinecraft": "Solo en Minecraft",
+      "onlyMinecraftHint": "La entrega solo se completa dentro del cliente de Minecraft, con la sesión conectada. Tus objetos marcados se quedan aquí.",
+      "remove": "Quitar de la lista: {name}",
+      "markItem": "Marcar para entregar: {name}",
+      "slots": "Ocupan <b>{slots}</b> {slots, plural, one {hueco} other {huecos}} en <c>{chests}</c> {chests, plural, one {cofre} other {cofres}}",
+      "pokemon": "{count, plural, one {# Pokémon va directo a tu PC} other {# Pokémon van directos a tu PC}}",
+      "error": "No se pudo completar la entrega. Tus objetos siguen marcados; inténtalo de nuevo."
     },
     "loot": {
-      "title": "Cajas de botín",
       "selectBox": "Selecciona una caja",
       "howItWorks": "¿Cómo funciona?",
-      "noBoxes": "Sin cajas",
       "openAnother": "Abrir otra",
-      "noBoxesLoaded": "No se pudieron cargar las cajas de botín. Vuelve a intentarlo en un momento.",
       "opening": "Abriendo…",
       "openBox": "Abrir caja",
       "viewFullOdds": "Ver probabilidades completas",
       "inInventory": "En inventario",
-      "noBoxOwned": "No tienes esta caja. Se consiguen en la {streakLink} y jugando en el servidor.",
+      "noBoxOwned": "No tienes esta caja. Se consiguen en la <streak>racha diaria</streak> y jugando en el servidor.",
       "noBoxItems": "Esta caja no tiene objetos configurados.",
       "probabilities": "Probabilidades",
-      "miCollection": "Mi colección",
       "noBoxesAlert": "Sin cajas",
       "boxOpenError": "No se pudo abrir la caja. Inténtalo de nuevo.",
       "howBoxesWork": "Cómo funcionan las cajas",
@@ -260,10 +299,6 @@
       "nextBox": "Caja siguiente"
     },
     "coleccion": {
-      "title": "Tu colección",
-      "backToBoxes": "Cajas",
-      "itemsCount": "{total} objetos · {unique} únicos",
-      "claimToGame": "Reclamar al juego",
       "emptyTitle": "Tu colección está vacía",
       "emptyBody": "Abre cajas de botín para conseguir objetos.",
       "inventoryError": "No se pudo cargar tu inventario. Vuelve a intentarlo en un momento.",
@@ -297,24 +332,6 @@
         "allRarities": "Todas",
         "typePokemon": "Pokémon",
         "rarityLabel": "Filtrar por rareza"
-      },
-      "claim": {
-        "kicker": "▸ Reclamar recompensas",
-        "claimedTitle": "Reclamación enviada",
-        "moveToGame": "Mover al inventario del juego",
-        "claimItems": "Reclamar {count} objetos",
-        "claiming": "Reclamando…",
-        "deliveredInGame": "Entregado en el juego",
-        "deliveredDescription": "Los objetos llegaron a tu inventario y los Pokémon a tu equipo. Si tu equipo estaba lleno, el Pokémon fue enviado a tu PC.",
-        "noItemsToClaim": "No tienes objetos para reclamar ahora mismo.",
-        "selectItemsDescription": "Selecciona los objetos que quieres enviar al juego. Los Pokémon van directos a tu PC; los objetos de Minecraft llegan en cofres.",
-        "outsideMinecraft": "Estás fuera del cliente de Minecraft. La entrega solo se completa si estás conectado al servidor.",
-        "claimError": "Ocurrió un error al reclamar los objetos.",
-        "selected": "Seleccionados <b>{count}</b>",
-        "occupy": "Ocupan <b>{slots}</b> {slots, plural, one {hueco} other {huecos}} en <c>{chests}</c> {chests, plural, one {cofre} other {cofres}}",
-        "pokemonSection": "Pokémon",
-        "minecraftSection": "Objetos de Minecraft",
-        "selectedPokemon": "<b>{count}</b> Pokémon"
       },
       "detail": {
         "quantity": "Cantidad",

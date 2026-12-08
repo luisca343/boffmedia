@@ -17,6 +17,7 @@ export interface LootInfoModalProps {
 /** Every figure below is the item's weight over the box's total — no house numbers. */
 export function LootInfoModal({ open, onClose, box }: LootInfoModalProps) {
   const t = useTranslations("arcade")
+  const tRoot = useTranslations()
 
   const groups = useMemo(() => {
     const items = box?.items ?? []
@@ -105,7 +106,7 @@ export function LootInfoModal({ open, onClose, box }: LootInfoModalProps) {
                     <span className="flex min-w-0 items-center gap-2">
                       <ItemImage type={row.type} itemId={row.data || row.id} size={22} />
                       <span className="truncate font-ar text-[0.75rem] text-ar-ink">
-                        {getItemName(t, row.id, row.type)}
+                        {getItemName(tRoot, row.id, row.type)}
                         {row.amount && row.amount > 1 ? (
                           <span className="ml-1 font-ar-mono text-ar-amber">×{row.amount}</span>
                         ) : null}

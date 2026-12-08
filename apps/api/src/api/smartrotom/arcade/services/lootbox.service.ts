@@ -20,36 +20,25 @@ export class LootboxService {
     private readonly arcadeInventoryRepository: IArcadeInventoryRepository,
   ) {}
 
+  /**
+   * Returns null for an unknown box id (the facade maps it to a 404). The roll happens here,
+   * before the transaction; the repository spends one box and inserts the roll atomically, and
+   * answers a generic 409 when the player owns none.
+   */
   async openLootBox(
     openLootBoxDto: OpenLootBoxDto,
-  ): Promise<OpenLootBoxResponseDto> {
+  ): Promise<OpenLootBoxResponseDto | null> {
     const { uuid, boxId } = openLootBoxDto;
 
-    // Check box configuration
     const boxConfig = lootboxConfig.boxes.find((box) => box.id === boxId);
     if (!boxConfig) {
-      throw new Error('Box not found');
+      return null;
     }
 
-    // Find available boxes using the new repository
-    const inventoryBoxes = await this.arcadeInventoryRepository.findUserItem(
-      uuid,
-      boxId,
-    );
-
-    if (!inventoryBoxes || inventoryBoxes.amount <= 0) {
-      throw new Error('No boxes available');
-    }
-
-    // Consume one box
-    await this.arcadeInventoryRepository.consumeItem(uuid, boxId, 1);
-
-    // Select random item
     const selectedItem = this.selectRandomItem(boxConfig.items);
     const rarity = getRarityFromWeight(selectedItem.weight);
 
-    // Add item to inventory using new repository
-    const _newItemResult = await this.arcadeInventoryRepository.addItem({
+    await this.arcadeInventoryRepository.openBox(uuid, boxId, {
       uuid,
       itemId: selectedItem.id,
       itemData: selectedItem.data ?? undefined,

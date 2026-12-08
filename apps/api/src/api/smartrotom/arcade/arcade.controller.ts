@@ -317,7 +317,15 @@ export class ArcadeController {
   })
   @ApiResponse({
     status: HttpStatus.BAD_REQUEST,
-    description: 'Invalid request or no boxes available.',
+    description: 'Invalid request.',
+  })
+  @ApiResponse({
+    status: HttpStatus.NOT_FOUND,
+    description: 'Unknown box id.',
+  })
+  @ApiResponse({
+    status: HttpStatus.CONFLICT,
+    description: 'The player owns no box of that type.',
   })
   @ApiBody({ type: OpenLootBoxDto })
   async openLootBox(

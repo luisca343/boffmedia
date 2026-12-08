@@ -6,6 +6,7 @@ import type { ReactNode } from "react"
 import { useArcadePrefs } from "../_hooks/useArcadePrefs"
 import { useArcadeInventory, useArcadeStreak, useArcadeUuid, useLootboxConfig } from "../_hooks/queries"
 import { useOnline } from "../_hooks/useOnline"
+import { ToastProvider } from "../_hooks/useToast"
 import { ownedBoxes, resolveBoxes, totalBoxesOwned } from "../_utils/inventory"
 import { ArcadeHud } from "./ArcadeHud"
 import { ArcadeNav } from "./ArcadeNav"
@@ -43,35 +44,37 @@ export function ArcadeShell({ children }: { children: ReactNode }) {
       data-scanlines={scanlines}
       data-motion={motion ? "on" : "off"}
     >
-      <a
-        href="#arcade-main"
-        className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded-lg focus:border focus:border-ar-cyan focus:bg-ar-void focus:px-4 focus:py-2.5 focus:text-sm focus:font-semibold focus:text-ar-cyan"
-      >
-        {t("shell.skipToContent")}
-      </a>
+      <ToastProvider>
+        <a
+          href="#arcade-main"
+          className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded-lg focus:border focus:border-ar-cyan focus:bg-ar-void focus:px-4 focus:py-2.5 focus:text-sm focus:font-semibold focus:text-ar-cyan"
+        >
+          {t("shell.skipToContent")}
+        </a>
 
-      <ArcadeHud
-        streak={streak.data}
-        signedIn={signedIn}
-        loading={signedIn && streak.isLoading}
-        online={online}
-        syncing={inFlight > 0}
-        failed={signedIn && streak.isError}
-      />
+        <ArcadeHud
+          streak={streak.data}
+          signedIn={signedIn}
+          loading={signedIn && streak.isLoading}
+          online={online}
+          syncing={inFlight > 0}
+          failed={signedIn && streak.isError}
+        />
 
-      <div className="sm:col-start-2 sm:row-start-2">
-        {!online && <OfflineBanner onRetry={() => void qc.refetchQueries({ queryKey: ["arcade"] })} />}
-      </div>
+        <div className="sm:col-start-2 sm:row-start-2">
+          {!online && <OfflineBanner onRetry={() => void qc.refetchQueries({ queryKey: ["arcade"] })} />}
+        </div>
 
-      <main
-        id="arcade-main"
-        tabIndex={-1}
-        className="min-w-0 px-3 pb-[calc(var(--ar-tabbar-h)+1rem)] pt-3.5 sm:col-start-2 sm:row-start-3 sm:px-4 sm:pb-6 min-[1100px]:px-7 min-[1100px]:pt-6"
-      >
-        {children}
-      </main>
+        <main
+          id="arcade-main"
+          tabIndex={-1}
+          className="min-w-0 px-3 pb-[calc(var(--ar-tabbar-h)+1rem)] pt-3.5 sm:col-start-2 sm:row-start-3 sm:px-4 sm:pb-6 min-[1100px]:px-7 min-[1100px]:pt-6"
+        >
+          {children}
+        </main>
 
-      <ArcadeNav boxesOwned={owned} rewardReady={signedIn && Boolean(streak.data && !streak.data.claimedToday)} />
+        <ArcadeNav boxesOwned={owned} rewardReady={signedIn && Boolean(streak.data && !streak.data.claimedToday)} />
+      </ToastProvider>
     </div>
   )
 }

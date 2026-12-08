@@ -6,6 +6,8 @@ import type { OpenLootBoxResponseDto } from "@boffmedia/shared"
 import { getItemDescription, getItemName } from "@/lib/intlUtils"
 import { ItemImage } from "@/lib/ItemImage"
 import { cn } from "@/lib/utils"
+import { useToast } from "../../_hooks/useToast"
+import { prefersReducedMotion } from "../../_hooks/useCountUp"
 import type { ResolvedBox } from "../../_utils/inventory"
 import { raritySkin, type ArRarity } from "../../_utils/rarity"
 import {
@@ -17,6 +19,7 @@ import {
   type ArCelebrationReward,
   type ArTone,
 } from "../../_components/ui"
+import { ReelSkipContext } from "../_hooks/useReelSpin"
 import { buildReel } from "../_utils/reel"
 import { ReelSpinner } from "./ReelSpinner"
 
@@ -49,18 +52,22 @@ export function OpeningStage({
   onBack,
 }: OpeningStageProps) {
   const t = useTranslations("arcade")
+  const tRoot = useTranslations()
+  const toast = useToast()
   const [settled, setSettled] = useState(false)
+  const [skipped, setSkipped] = useState(false)
   const [celebration, setCelebration] = useState<ArCelebrationReward | null>(null)
 
   const reel = useMemo(() => buildReel(result, box), [result, box])
   const item = result.item
   const rarity = (item?.rarity ?? "common") as ArRarity
   const skin = raritySkin(rarity)
-  const name = item ? getItemName(t, item.id, item.type) : ""
+  const name = item ? getItemName(tRoot, item.id, item.type) : ""
   const art = item ? <ItemImage type={item.type} itemId={item.data || item.id} size={64} /> : null
 
   const onRevealed = () => {
     setSettled(true)
+    toast.show(t("toast.boxOpened"))
     if (!item) return
     setCelebration({
       name,
@@ -71,7 +78,7 @@ export function OpeningStage({
   }
 
   const description =
-    item && item.type === "pokemon" ? item.data || item.id : item ? getItemDescription(t, item.id) : ""
+    item && item.type === "pokemon" ? item.data || item.id : item ? getItemDescription(tRoot, item.id) : ""
 
   return (
     <>
@@ -98,16 +105,26 @@ export function OpeningStage({
             {settled ? t("loot.prizeObtained") : t("common.spinning")}
           </div>
           {reel.tiles.length > 0 && reel.winningPosition >= 0 ? (
-            <ReelSpinner
-              tiles={reel.tiles}
-              winningPosition={reel.winningPosition}
-              onRevealed={onRevealed}
-            />
+            <ReelSkipContext.Provider value={skipped}>
+              <ReelSpinner
+                tiles={reel.tiles}
+                winningPosition={reel.winningPosition}
+                onRevealed={onRevealed}
+              />
+            </ReelSkipContext.Provider>
           ) : (
             <p role="alert" className="py-8 text-center font-ar-mono text-[0.6875rem] text-ar-danger">
               {t("loot.reelNoServer")}
             </p>
           )}
+          {/* Fixed height, so the controls below never shift when Saltar goes away. */}
+          <div className="mt-3 flex h-8 justify-center">
+            {!settled && !skipped && !prefersReducedMotion() && reel.tiles.length > 0 && (
+              <Button variant="neutral" size="sm" icon={<Icon.Chevron s={12} />} onClick={() => setSkipped(true)}>
+                {t("cajas.skip")}
+              </Button>
+            )}
+          </div>
         </div>
       </Panel>
 

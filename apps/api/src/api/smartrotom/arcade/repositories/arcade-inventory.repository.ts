@@ -6,6 +6,7 @@ import {
 } from '@nestjs/common';
 import { MySql2Database } from 'drizzle-orm/mysql2';
 import { eq, and, asc, gt } from 'drizzle-orm';
+import { retryDeadlocks } from '@api/_utils/drizzle/retry-deadlocks';
 import { DRIZZLE } from '@api/_utils/drizzle/drizzle.module';
 import type { DrizzleTx } from '@api/_utils/drizzle/drizzle-tx';
 import { BaseRepositoryImpl } from '@api/_utils/repositories/base-repository';
@@ -172,103 +173,153 @@ export class ArcadeInventoryRepository
     this.logger.log(`Consuming ${amount} of ${itemId} for ${uuid}`);
 
     return await this.db.transaction(async (tx) => {
-      // FOR UPDATE holds the rows for the whole spend: without it two concurrent
-      // claims both read used=0, both write the same total, and both deliver.
-      const items = await tx
-        .select()
-        .from(rotomInventory)
-        .where(
-          and(
-            eq(rotomInventory.uuid, uuid),
-            eq(rotomInventory.itemId, itemId),
-            gt(rotomInventory.amount, rotomInventory.used),
-          ),
-        )
-        .orderBy(asc(rotomInventory.used), asc(rotomInventory.id))
-        .for('update');
-
-      this.logger.log(`Found items for consumption:`, items);
-
-      if (!items.length) {
-        throw new NotFoundException('Item not found or no available quantity');
+      const outcome = await this.consumeWithin(tx, uuid, itemId, amount);
+      if (!outcome.ok) {
+        if (outcome.available === 0) {
+          throw new NotFoundException(
+            'Item not found or no available quantity',
+          );
+        }
+        throw new ConflictException(
+          `Insufficient quantity. Available: ${outcome.available}, Requested: ${amount}`,
+        );
       }
+      return outcome.row;
+    });
+  }
 
-      const totalAvailable = items.reduce(
-        (total, item) => total + ((item.amount ?? 0) - (item.used ?? 0)),
-        0,
+  /**
+   * Opens one box in a single transaction: spend one unit of `boxId` (stock summed across all
+   * unspent rows, locked FOR UPDATE), insert the already-rolled `grant` and read it back. Any
+   * throw rolls the spend back, so the box is never lost. With no stock the answer is a generic
+   * 409. `grant` is plain data and the roll happens before this call, so a deadlock retry
+   * re-runs the same transaction safely.
+   */
+  async openBox(
+    uuid: string,
+    boxId: string,
+    grant: CreateInventoryItemDto,
+  ): Promise<{ remaining: number; item: ArcadeInventoryItem }> {
+    return retryDeadlocks(() =>
+      this.db.transaction(async (tx) => {
+        const outcome = await this.consumeWithin(tx, uuid, boxId, 1);
+        if (!outcome.ok) {
+          throw new ConflictException('No boxes available');
+        }
+        const item = await this.addItemReturning(grant, tx);
+        if (!item) {
+          throw new Error('Rolled item could not be read back after insert');
+        }
+        return { remaining: outcome.row.remainingAmount, item };
+      }),
+    );
+  }
+
+  /**
+   * The spend, on the caller's transaction. FOR UPDATE holds every unspent row of the item for
+   * the whole spend: without it two concurrent claims both read used=0, both write the same
+   * total, and both deliver. Rows are consumed in (used, id) order; the `used = ?` guard on each
+   * update is the optimistic check. Not enough stock is reported as `{ ok: false, available }`
+   * so each caller picks its own error.
+   */
+  private async consumeWithin(
+    tx: DrizzleTx,
+    uuid: string,
+    itemId: string,
+    amount: number,
+  ): Promise<
+    | { ok: true; row: ArcadeInventoryItem & { remainingAmount: number } }
+    | { ok: false; available: number }
+  > {
+    const items = await tx
+      .select()
+      .from(rotomInventory)
+      .where(
+        and(
+          eq(rotomInventory.uuid, uuid),
+          eq(rotomInventory.itemId, itemId),
+          gt(rotomInventory.amount, rotomInventory.used),
+        ),
+      )
+      .orderBy(asc(rotomInventory.used), asc(rotomInventory.id))
+      .for('update');
+
+    this.logger.log(`Found items for consumption:`, items);
+
+    const totalAvailable = items.reduce(
+      (total, item) => total + ((item.amount ?? 0) - (item.used ?? 0)),
+      0,
+    );
+
+    if (!items.length || totalAvailable < amount) {
+      return { ok: false, available: totalAvailable };
+    }
+
+    let remainingToConsume = amount;
+    let lastUpdatedId: number | null = null;
+
+    for (const item of items) {
+      if (remainingToConsume <= 0) break;
+
+      const availableInThisItem = (item.amount ?? 0) - (item.used ?? 0);
+      const toConsumeFromThisItem = Math.min(
+        remainingToConsume,
+        availableInThisItem,
       );
 
-      if (totalAvailable < amount) {
-        throw new ConflictException(
-          `Insufficient quantity. Available: ${totalAvailable}, Requested: ${amount}`,
-        );
-      }
+      if (toConsumeFromThisItem > 0) {
+        const newUsedCount = (item.used ?? 0) + toConsumeFromThisItem;
 
-      let remainingToConsume = amount;
-      let lastUpdatedId: number | null = null;
-
-      for (const item of items) {
-        if (remainingToConsume <= 0) break;
-
-        const availableInThisItem = (item.amount ?? 0) - (item.used ?? 0);
-        const toConsumeFromThisItem = Math.min(
-          remainingToConsume,
-          availableInThisItem,
+        this.logger.log(
+          `Updating item ${item.id}: used from ${item.used ?? 0} to ${newUsedCount}`,
         );
 
-        if (toConsumeFromThisItem > 0) {
-          const newUsedCount = (item.used ?? 0) + toConsumeFromThisItem;
-
-          this.logger.log(
-            `Updating item ${item.id}: used from ${item.used ?? 0} to ${newUsedCount}`,
+        const [res] = await tx
+          .update(rotomInventory)
+          .set({ used: newUsedCount } as RotomInventoryItem)
+          .where(
+            and(
+              eq(rotomInventory.id, item.id),
+              eq(rotomInventory.used, item.used ?? 0),
+            ),
           );
 
-          const [res] = await tx
-            .update(rotomInventory)
-            .set({ used: newUsedCount } as RotomInventoryItem)
-            .where(
-              and(
-                eq(rotomInventory.id, item.id),
-                eq(rotomInventory.used, item.used ?? 0),
-              ),
-            );
-
-          if (res.affectedRows !== 1) {
-            throw new ConflictException(
-              'Inventory changed during the claim, please retry',
-            );
-          }
-
-          lastUpdatedId = item.id;
-          remainingToConsume -= toConsumeFromThisItem;
+        if (res.affectedRows !== 1) {
+          throw new ConflictException(
+            'Inventory changed during the claim, please retry',
+          );
         }
+
+        lastUpdatedId = item.id;
+        remainingToConsume -= toConsumeFromThisItem;
       }
+    }
 
-      if (lastUpdatedId === null) {
-        throw new ConflictException('Failed to update any items');
-      }
+    if (lastUpdatedId === null) {
+      throw new ConflictException('Failed to update any items');
+    }
 
-      const updatedItems = await tx
-        .select()
-        .from(rotomInventory)
-        .where(
-          and(eq(rotomInventory.uuid, uuid), eq(rotomInventory.itemId, itemId)),
-        );
-
-      const totalRemaining = updatedItems.reduce(
-        (total, item) => total + ((item.amount ?? 0) - (item.used ?? 0)),
-        0,
+    const updatedItems = await tx
+      .select()
+      .from(rotomInventory)
+      .where(
+        and(eq(rotomInventory.uuid, uuid), eq(rotomInventory.itemId, itemId)),
       );
 
-      this.logger.log(
-        `Consumption complete. Total remaining: ${totalRemaining}`,
-      );
+    const totalRemaining = updatedItems.reduce(
+      (total, item) => total + ((item.amount ?? 0) - (item.used ?? 0)),
+      0,
+    );
 
-      return {
+    this.logger.log(`Consumption complete. Total remaining: ${totalRemaining}`);
+
+    return {
+      ok: true,
+      row: {
         ...updatedItems.find((i) => i.id === lastUpdatedId),
         remainingAmount: totalRemaining,
-      } as unknown as ArcadeInventoryItem;
-    });
+      } as unknown as ArcadeInventoryItem & { remainingAmount: number },
+    };
   }
 
   async getTotalItems(uuid: string): Promise<number> {

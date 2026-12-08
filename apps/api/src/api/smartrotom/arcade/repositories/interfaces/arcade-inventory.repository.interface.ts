@@ -24,6 +24,15 @@ export interface IArcadeInventoryRepository extends BaseRepository<
   ): Promise<any>;
   removeItem(uuid: string, itemId: string): Promise<boolean>;
   consumeItem(uuid: string, itemId: string, quantity: number): Promise<any>;
+  /**
+   * Open one box atomically: spend one unit (stock summed across rows), insert the rolled
+   * `grant`, read it back. A failure anywhere keeps the box; no stock is a generic 409.
+   */
+  openBox(
+    uuid: string,
+    boxId: string,
+    grant: CreateInventoryItemDto,
+  ): Promise<{ remaining: number; item: ArcadeInventoryItem }>;
   getTotalItems(uuid: string): Promise<number>;
   getItemsByType(uuid: string, type: string): Promise<any[]>;
   getItemsByRarity(uuid: string, rarity: string): Promise<any[]>;
