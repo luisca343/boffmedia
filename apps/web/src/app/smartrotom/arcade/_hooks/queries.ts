@@ -1,16 +1,9 @@
 "use client"
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import type {
-  ArcadeInventoryItem,
-  ArcadeInventoryResponse,
-  ArcadeStreak,
-  DailyRewardsConfig,
-  LootboxConfigEntity,
-  OpenLootBoxResponseDto,
-  ArcadeDeliveriesResponse,
-} from "@boffmedia/shared"
-import { rotomAuthedGETOrThrow, rotomGETOrThrow, rotomPOSTOrThrow } from "@/services/boffAPI"
+import type { ArcadeInventoryItem } from "@boffmedia/shared"
+import { ArcadeService } from "@/services/api/smartrotom/arcadeService"
+import { orThrow } from "@/services/http/core"
 import { useRotomUuid } from "@/components/smartrotom/behavior/useRotomUuid"
 import { darCaja } from "@/services/mcef/mcefApi"
 
@@ -35,7 +28,7 @@ export function useArcadeStreak() {
   const uuid = useArcadeUuid()
   return useQuery({
     queryKey: arcadeKeys.streak(uuid ?? ""),
-    queryFn: () => rotomGETOrThrow<ArcadeStreak>(`/arcade/streak/${uuid}`),
+    queryFn: () => orThrow(ArcadeService.getStreak(uuid!)),
     enabled: Boolean(uuid),
   })
 }
@@ -44,7 +37,7 @@ export function useArcadeStreak() {
 export function useRewardsBanner() {
   return useQuery({
     queryKey: arcadeKeys.banner(),
-    queryFn: () => rotomGETOrThrow<DailyRewardsConfig>("/arcade/banner"),
+    queryFn: () => orThrow(ArcadeService.getRewardsBanner()),
     // The banner is a static config file server-side; it does not move.
     staleTime: 30 * 60_000,
   })
@@ -54,7 +47,7 @@ export function useArcadeInventory() {
   const uuid = useArcadeUuid()
   return useQuery({
     queryKey: arcadeKeys.inventory(uuid ?? ""),
-    queryFn: () => rotomAuthedGETOrThrow<ArcadeInventoryResponse>(`/arcade/inventory/${uuid}`),
+    queryFn: () => orThrow(ArcadeService.getInventory(uuid!)),
     enabled: Boolean(uuid),
   })
 }
@@ -64,10 +57,7 @@ export function useArcadeDeliveries(page: number) {
   const uuid = useArcadeUuid()
   return useQuery({
     queryKey: arcadeKeys.deliveries(uuid ?? "", page),
-    queryFn: () =>
-      rotomAuthedGETOrThrow<ArcadeDeliveriesResponse>(
-        `/arcade/deliveries?page=${page}&limit=${DELIVERIES_PAGE_SIZE}`,
-      ),
+    queryFn: () => orThrow(ArcadeService.getDeliveries(page, DELIVERIES_PAGE_SIZE)),
     enabled: Boolean(uuid),
     // A send from Objetos must show up the moment the player opens Entregas.
     staleTime: 0,
@@ -79,7 +69,7 @@ export function useArcadeDeliveries(page: number) {
 export function useLootboxConfig() {
   return useQuery({
     queryKey: arcadeKeys.lootboxConfig(),
-    queryFn: () => rotomGETOrThrow<LootboxConfigEntity>("/arcade/lootbox/config"),
+    queryFn: () => orThrow(ArcadeService.getLootboxConfig()),
     staleTime: 30 * 60_000,
   })
 }
@@ -88,11 +78,7 @@ export function useClaimDailyReward() {
   const uuid = useArcadeUuid()
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: () =>
-      rotomPOSTOrThrow<{ streak: ArcadeStreak; reward: any; inventoryItems?: ArcadeInventoryItem[] }>(
-        "/arcade/streak/claim",
-        { uuid: uuid! },
-      ),
+    mutationFn: () => orThrow(ArcadeService.claimDailyReward({ uuid: uuid! })),
     // 'always' so a forced attempt while offline errors out instead of hanging paused.
     networkMode: "always",
     onSuccess: () => {
@@ -108,7 +94,7 @@ export function useClaimDailyReward() {
  * the inventory once at the end instead of once per box.
  */
 export const openLootboxRequest = (boxId: string, uuid: string) =>
-  rotomPOSTOrThrow<OpenLootBoxResponseDto>("/arcade/lootbox/open", { uuid, boxId })
+  orThrow(ArcadeService.openLootbox({ uuid, boxId }))
 
 export function useOpenLootbox() {
   const uuid = useArcadeUuid()

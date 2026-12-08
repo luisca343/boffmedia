@@ -2,7 +2,8 @@
 
 import { useIsFetching, useQueryClient } from "@tanstack/react-query"
 import { useTranslations } from "next-intl"
-import type { ReactNode } from "react"
+import { usePathname } from "next/navigation"
+import { useLayoutEffect, useRef, type ReactNode } from "react"
 import { useArcadePrefs } from "../_hooks/useArcadePrefs"
 import { useArcadeInventory, useArcadeStreak, useArcadeUuid, useLootboxConfig } from "../_hooks/queries"
 import { useOnline } from "../_hooks/useOnline"
@@ -33,6 +34,12 @@ export function ArcadeShell({ children }: { children: ReactNode }) {
   const lootConfig = useLootboxConfig()
   const online = useOnline()
   const inFlight = useIsFetching({ queryKey: ["arcade"] })
+  const pathname = usePathname()
+  const mainRef = useRef<HTMLElement>(null)
+
+  useLayoutEffect(() => {
+    mainRef.current?.scrollTo(0, 0)
+  }, [pathname])
 
   const boxes = resolveBoxes(lootConfig.data)
   const owned = totalBoxesOwned(ownedBoxes(inventory.data, boxes))
@@ -40,7 +47,7 @@ export function ArcadeShell({ children }: { children: ReactNode }) {
 
   return (
     <div
-      className="ar-app ar-canvas grid min-h-screen grid-cols-1 grid-rows-[auto_auto_1fr] font-ar text-ar-ink [--ar-tabbar-h:3.75rem] sm:grid-cols-[4.75rem_minmax(0,1fr)] min-[1100px]:grid-cols-[14.5rem_minmax(0,1fr)]"
+      className="ar-app ar-canvas grid h-full min-h-0 grid-cols-1 grid-rows-[auto_auto_minmax(0,1fr)_auto] font-ar text-ar-ink sm:grid-cols-[4.75rem_minmax(0,1fr)] sm:grid-rows-[auto_auto_minmax(0,1fr)] min-[1100px]:grid-cols-[14.5rem_minmax(0,1fr)]"
       data-scanlines={scanlines}
       data-motion={motion ? "on" : "off"}
     >
@@ -58,7 +65,7 @@ export function ArcadeShell({ children }: { children: ReactNode }) {
           loading={signedIn && streak.isLoading}
           online={online}
           syncing={inFlight > 0}
-          failed={signedIn && streak.isError}
+          failed={streak.isError || inventory.isError || lootConfig.isError}
         />
 
         <div className="sm:col-start-2 sm:row-start-2">
@@ -67,8 +74,9 @@ export function ArcadeShell({ children }: { children: ReactNode }) {
 
         <main
           id="arcade-main"
+          ref={mainRef}
           tabIndex={-1}
-          className="min-w-0 px-3 pb-[calc(var(--ar-tabbar-h)+1rem)] pt-3.5 sm:col-start-2 sm:row-start-3 sm:px-4 sm:pb-6 min-[1100px]:px-7 min-[1100px]:pt-6"
+          className="min-h-0 min-w-0 overflow-y-auto overscroll-y-contain px-3 pb-4 pt-3.5 sm:col-start-2 sm:row-start-3 sm:px-4 sm:pb-6 min-[1100px]:px-7 min-[1100px]:pt-6"
         >
           {children}
         </main>

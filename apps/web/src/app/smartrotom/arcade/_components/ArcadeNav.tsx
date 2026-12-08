@@ -34,13 +34,12 @@ export function ArcadeNav({ boxesOwned, rewardReady }: ArcadeNavProps) {
       aria-label={t("nav.label")}
       className={cn(
         "ar-rail-bg z-40 border-t",
-        "fixed inset-x-0 bottom-0 h-[var(--ar-tabbar-h)] pb-[env(safe-area-inset-bottom)]",
-        "sm:static sm:col-start-1 sm:row-span-3 sm:row-start-1 sm:h-screen sm:self-start sm:border-r sm:border-t-0 sm:pb-0",
-        "sm:sticky sm:top-0",
+        "pb-[env(safe-area-inset-bottom)]",
+        "sm:col-start-1 sm:row-span-3 sm:row-start-1 sm:min-h-0 sm:overflow-y-auto sm:overscroll-y-contain sm:border-r sm:border-t-0 sm:pb-0",
         "bg-[#0b0526] sm:bg-transparent",
       )}
     >
-      <div className="flex h-full flex-row gap-0.5 px-1.5 py-1.5 sm:flex-col sm:gap-1.5 sm:px-2 sm:py-[1.125rem] min-[1100px]:px-3.5">
+      <div className="flex flex-row gap-0.5 px-1.5 py-1 sm:flex-col sm:gap-1.5 sm:px-2 sm:py-[1.125rem] min-[1100px]:px-3.5">
         <div className="hidden items-center justify-center gap-2.5 px-2 pb-4 text-ar-cyan sm:flex min-[1100px]:justify-start">
           <Icon.Joystick s={26} />
           <span className="hidden font-ar-display text-[0.9375rem] text-ar-ink min-[1100px]:inline">ARCADE</span>

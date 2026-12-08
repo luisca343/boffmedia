@@ -3,7 +3,6 @@
 import { useCallback, useState } from "react"
 import { useTranslations } from "next-intl"
 import { useQueryClient } from "@tanstack/react-query"
-import type { DailyRewardItem } from "@boffmedia/shared"
 import { rewardView } from "../_utils/rewards"
 import { claimButtonState, isAlreadyClaimed, type ClaimButtonState } from "../_utils/claim"
 import type { ArCelebrationReward } from "../_components/ui"
@@ -52,7 +51,7 @@ export function useStreakClaim(): StreakClaim {
     setFailed(false)
     try {
       const result = await mutation.mutateAsync()
-      const reward = result?.reward as DailyRewardItem | undefined
+      const reward = result?.reward
       if (!reward) return
       const view = rewardView(reward, t, tRoot, 64)
       const type = String(reward.type).toLowerCase()

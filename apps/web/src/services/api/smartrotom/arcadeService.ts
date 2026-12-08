@@ -1,4 +1,5 @@
-import { rotomGET, rotomPOST, ApiResponse, rotomAuthedPOST } from "@/services/boffAPI";
+import { rotomGET, rotomAuthedGET, rotomAuthedPOST } from "@/services/http/rotom-client";
+import type { ApiResponse } from "@/services/http/core";
 import type { 
   ArcadeInventoryItem, 
   OpenLootBoxDto, 
@@ -11,6 +12,8 @@ import type {
   SuccessResponse,
   ArcadeStreak,
   ArcadeInventoryResponse,
+  ArcadeDeliveriesResponse,
+  DailyRewardsConfig,
   LootboxConfigEntity
 } from '@boffmedia/shared';
 
@@ -20,8 +23,8 @@ export class ArcadeService {
   /**
    * Get rewards banner
    */
-  static getRewardsBanner(): Promise<ApiResponse<any>> {
-    return rotomGET<any>('/arcade/banner');
+  static getRewardsBanner(): Promise<ApiResponse<DailyRewardsConfig>> {
+    return rotomGET<DailyRewardsConfig>('/arcade/banner');
   }
 
   /**
@@ -34,16 +37,8 @@ export class ArcadeService {
   /**
    * Claim daily arcade reward
    */
-  static claimDailyReward(claimRewardDto: ClaimRewardDto): Promise<ApiResponse<{
-    streak: ArcadeStreak;
-    reward: any;
-    inventoryItems?: ArcadeInventoryItem[];
-  }>> {
-    return rotomPOST<{
-      streak: ArcadeStreak;
-      reward: any;
-      inventoryItems?: ArcadeInventoryItem[];
-    }>('/arcade/streak/claim', claimRewardDto);
+  static claimDailyReward(claimRewardDto: ClaimRewardDto): Promise<ApiResponse<ArcadeStreakClaim>> {
+    return rotomAuthedPOST<ArcadeStreakClaim>('/arcade/streak/claim', claimRewardDto);
   }
 
   /**
@@ -81,7 +76,11 @@ export class ArcadeService {
     const queryString = params.toString();
     const url = `/arcade/inventory/${uuid}${queryString ? `?${queryString}` : ''}`;
     
-    return rotomGET<ArcadeInventoryResponse>(url);
+    return rotomAuthedGET<ArcadeInventoryResponse>(url);
+  }
+
+  static getDeliveries(page: number, limit: number): Promise<ApiResponse<ArcadeDeliveriesResponse>> {
+    return rotomAuthedGET<ArcadeDeliveriesResponse>(`/arcade/deliveries?page=${page}&limit=${limit}`);
   }
 
   /**
@@ -92,7 +91,7 @@ export class ArcadeService {
     itemsByType: Record<string, number>;
     itemsByRarity: Record<string, number>;
   }>> {
-    return rotomGET<{
+    return rotomAuthedGET<{
       totalItems: number;
       itemsByType: Record<string, number>;
       itemsByRarity: Record<string, number>;
@@ -103,14 +102,14 @@ export class ArcadeService {
    * Get specific inventory item
    */
   static getInventoryItem(uuid: string, itemId: string): Promise<ApiResponse<ArcadeInventoryItem | null>> {
-    return rotomGET<ArcadeInventoryItem | null>(`/arcade/inventory/${uuid}/item/${itemId}`);
+    return rotomAuthedGET<ArcadeInventoryItem | null>(`/arcade/inventory/${uuid}/item/${itemId}`);
   }
 
   /**
    * Add item to player inventory
    */
   static addInventoryItem(addItemDto: AddInventoryItemDto): Promise<ApiResponse<ArcadeInventoryItem>> {
-    return rotomPOST<ArcadeInventoryItem>('/arcade/inventory/add', addItemDto);
+    return rotomAuthedPOST<ArcadeInventoryItem>('/arcade/inventory/add', addItemDto);
   }
 
   /**
@@ -120,7 +119,7 @@ export class ArcadeService {
     item: ArcadeInventoryItem | null;
     consumed: number;
   }>> {
-    return rotomPOST<{
+    return rotomAuthedPOST<{
       item: ArcadeInventoryItem | null;
       consumed: number;
     }>('/arcade/inventory/consume', consumeItemDto);
@@ -130,7 +129,7 @@ export class ArcadeService {
    * Mark inventory item as used
    */
   static markItemAsUsed(uuid: string, itemId: string): Promise<ApiResponse<ArcadeInventoryItem>> {
-    return rotomPOST<ArcadeInventoryItem>(`/arcade/inventory/${uuid}/item/${itemId}/use`, {});
+    return rotomAuthedPOST<ArcadeInventoryItem>(`/arcade/inventory/${uuid}/item/${itemId}/use`, {});
   }
 
   // ==================== LOOTBOX ENDPOINTS ====================
@@ -139,7 +138,7 @@ export class ArcadeService {
    * Open a loot box and get a random item
    */
   static openLootbox(openLootBoxDto: OpenLootBoxDto): Promise<ApiResponse<OpenLootBoxResponseDto>> {
-    return rotomPOST<OpenLootBoxResponseDto>('/arcade/lootbox/open', openLootBoxDto);
+    return rotomAuthedPOST<OpenLootBoxResponseDto>('/arcade/lootbox/open', openLootBoxDto);
   }
 
   /**
@@ -163,16 +162,16 @@ export class ArcadeService {
    */
   static getCompleteUserData(uuid: string): Promise<ApiResponse<{
     streak: ArcadeStreak;
-    inventory: ArcadeInventoryItem[];
+    inventory: ArcadeInventoryResponse;
     inventoryStats: {
       totalItems: number;
       itemsByType: Record<string, number>;
       itemsByRarity: Record<string, number>;
     };
   }>> {
-    return rotomGET<{
+    return rotomAuthedGET<{
       streak: ArcadeStreak;
-      inventory: ArcadeInventoryItem[];
+      inventory: ArcadeInventoryResponse;
       inventoryStats: {
         totalItems: number;
         itemsByType: Record<string, number>;

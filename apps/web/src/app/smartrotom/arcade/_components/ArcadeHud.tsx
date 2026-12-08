@@ -17,7 +17,7 @@ export interface ArcadeHudProps {
   online: boolean
   /** True while any arcade query is in flight — drives the sync pill. */
   syncing: boolean
-  /** The streak failed to load: show no day count, and say the data is not synced. */
+  /** One of the shell's queries failed to load. */
   failed: boolean
 }
 
@@ -53,7 +53,7 @@ export function ArcadeHud({ streak, signedIn, loading, online, syncing, failed }
         : { label: t("hud.synced"), tone: "border-ar-lime/40 text-ar-lime", icon: <Icon.Check s={14} /> }
 
   return (
-    <header className="ar-hud-bg sticky top-0 z-30 flex sm:col-start-2 sm:row-start-1 items-center gap-3 px-3 py-2 sm:gap-4 sm:px-4 min-[1100px]:gap-[1.125rem] min-[1100px]:px-7 min-[1100px]:py-2.5">
+    <header className="ar-hud-bg z-30 flex items-center gap-3 px-3 py-2 sm:col-start-2 sm:row-start-1 sm:gap-4 sm:px-4 min-[1100px]:gap-[1.125rem] min-[1100px]:px-7 min-[1100px]:py-2.5">
       <Icon.Joystick s={24} className="text-ar-cyan sm:hidden" />
 
       <Link
