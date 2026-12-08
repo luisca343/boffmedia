@@ -260,6 +260,59 @@ describe('FurretController (guards, validation, delegation, throttle)', () => {
       );
       expect(facade.updateIssue).not.toHaveBeenCalled();
     });
+
+    describe('poster and quiz', () => {
+      const quiz = () => ({
+        title: 'Test',
+        questions: [1, 2, 3].map((n) => ({
+          text: `Q${n}`,
+          options: ['a', 'b', 'c'],
+        })),
+        results: ['a', 'b', 'c'].map((letter) => ({
+          letter,
+          title: `T${letter}`,
+          text: `X${letter}`,
+        })),
+      });
+      const patch = (b: object) =>
+        http().patch(`${base}/issues/5`).set(staff).send(b);
+
+      it('delegates a full quiz and poster; null clears', async () => {
+        facade.updateIssue.mockResolvedValue({ kind: 'ok', state: STATE });
+        const poster = { imageUrl: '/uploads/furret/p.jpg', caption: 'C' };
+        expect((await patch({ poster, quiz: quiz() })).status).toBe(200);
+        expect(facade.updateIssue).toHaveBeenLastCalledWith(
+          5,
+          expect.objectContaining({ poster, quiz: quiz() }),
+        );
+        expect((await patch({ poster: null, quiz: null })).status).toBe(200);
+        expect(facade.updateIssue).toHaveBeenLastCalledWith(
+          5,
+          expect.objectContaining({ poster: null, quiz: null }),
+        );
+      });
+
+      it('400 for a malformed quiz or a bad poster url (SC-88)', async () => {
+        facade.updateIssue.mockClear();
+        const two = quiz();
+        two.questions.pop();
+        expect((await patch({ quiz: two })).status).toBe(400);
+        const opts = quiz();
+        opts.questions[0].options.pop();
+        expect((await patch({ quiz: opts })).status).toBe(400);
+        const letter = quiz();
+        letter.results[0].letter = 'z';
+        expect((await patch({ quiz: letter })).status).toBe(400);
+        expect(
+          (await patch({ poster: { imageUrl: 'javascript:alert(1)' } })).status,
+        ).toBe(400);
+        expect(
+          (await patch({ poster: { imageUrl: 'http://example.com/a.jpg' } }))
+            .status,
+        ).toBe(400);
+        expect(facade.updateIssue).not.toHaveBeenCalled();
+      });
+    });
   });
 
   describe('POST issues/:issue/vote', () => {

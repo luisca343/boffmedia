@@ -2,7 +2,7 @@
 -- Source:     apps/api/drizzle/migrations (read through drizzle-orm's own readMigrationFiles)
 -- Regenerate: node scripts/generate-migration-backfill.mjs
 --
--- Records the current journal (6 entries) in an empty ledger.
+-- Records the current journal (7 entries) in an empty ledger.
 --
 -- RUN THIS ONLY ON A DATABASE WHERE EVERY MIGRATION IN THE JOURNAL IS ALREADY
 -- APPLIED. On a fresh database, run the migrations instead -- backfilling there
@@ -31,11 +31,12 @@ SELECT * FROM (
   UNION ALL SELECT '2a72f179d397d17babcc0da9418d7b6c0e376f959bfde617a4951708795e1f92', 1796694965539  -- 0003_furrettoday_poll
   UNION ALL SELECT '9921e88f48f5329f15386261e7b5b7ec626d5b5de8d9a9152a442ac2dbb893b4', 1796723358344  -- 0004_furrettoday_brief
   UNION ALL SELECT '71681fa95b0eeec84a20d8a21c45bc46a7dd59e148d87414a603022025038e20', 1796724857346  -- 0005_furrettoday_submissions
+  UNION ALL SELECT 'f694b23a486da21ec9827ba73dc9f1d88e11d7b22de012a5d8da01bd40f593ce', 1796727663213  -- 0006_furrettoday_poster_quiz
 ) AS applied
 WHERE @ledger_rows = 0;
 
--- What you should see: 6 rows, and a newest `created_at` of
--- 1796724857346 (0005_furrettoday_submissions).
+-- What you should see: 7 rows, and a newest `created_at` of
+-- 1796727663213 (0006_furrettoday_poster_quiz).
 -- If `ledger_rows_before` is not 0, nothing was written and the ledger already
 -- had content -- work out why before forcing anything.
 SELECT

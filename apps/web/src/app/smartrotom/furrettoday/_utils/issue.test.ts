@@ -8,6 +8,7 @@ import {
   currentIssueOf,
   pickLead,
   pollPercents,
+  quizResult,
   sideLines,
   tickerItems,
   top5,
@@ -253,5 +254,25 @@ describe("tickerItems with server notices", () => {
   it("is unchanged with no notices", () => {
     const current = [art({ title: "Uno" })];
     expect(tickerItems(current, labelOf)).toEqual(tickerItems(current, labelOf, null, 8, []));
+  });
+});
+
+describe("quizResult", () => {
+  it("returns the most picked letter", () => {
+    expect(quizResult([0, 0, 1])).toBe("a");
+    expect(quizResult([2, 1, 2])).toBe("c");
+    expect(quizResult([1, 1, 1])).toBe("b");
+  });
+
+  it("gives a tie to the first letter in a/b/c order", () => {
+    expect(quizResult([1, 2, 0])).toBe("a");
+    expect(quizResult([2, 1, 2, 1])).toBe("b");
+    expect(quizResult([2, 1])).toBe("b");
+  });
+
+  it("is null with no valid answer and ignores unanswered questions", () => {
+    expect(quizResult([])).toBeNull();
+    expect(quizResult([null, undefined])).toBeNull();
+    expect(quizResult([null, 2, null])).toBe("c");
   });
 });

@@ -413,7 +413,32 @@
       "briefHeadline": "Titular",
       "briefHeadlinePh": "Liga Rotom: inscripciones abiertas",
       "briefWhen": "Cuándo",
-      "briefWhenPh": "Sáb 20:00"
+      "briefWhenPh": "Sáb 20:00",
+      "posterCardTitle": "PÓSTER",
+      "posterHelp": "El póster central de Portada: una imagen y, si quieres, un pie. Déjalo vacío para no publicar ninguno.",
+      "posterImage": "Imagen del póster (URL)",
+      "posterImagePh": "https://… o sube una imagen",
+      "posterErrNoImage": "Pon la imagen del póster o borra el pie.",
+      "posterErrUrl": "La imagen debe ser una subida (/uploads/…) o una dirección https://.",
+      "posterPreviewAlt": "Vista previa del póster",
+      "posterCaption": "Pie",
+      "posterCaptionPh": "El faro de Ficus al amanecer",
+      "testCardTitle": "TEST",
+      "testHelp": "Tres preguntas con tres opciones y tres resultados. Quien más elija la A recibe el resultado A, y así con la B y la C; en un empate gana la primera letra. Déjalo todo vacío para no publicar ninguno.",
+      "testTitle": "Título del test",
+      "testTitlePh": "¿Qué Furret eres?",
+      "testQuestionN": "Pregunta {n}",
+      "testQuestion": "Pregunta",
+      "testQuestionPh": "¿Cómo empiezas el día?",
+      "testOptionN": "Opción {letter}",
+      "testResults": "Resultados",
+      "testResultN": "Resultado {letter}",
+      "testResultTitle": "Título",
+      "testResultText": "Texto",
+      "testErrMissing": "Falta este campo.",
+      "testErrIncomplete": "Para publicar el test hacen falta el título, las tres preguntas con sus tres opciones y los tres resultados. Rellena lo que falta o vacíalo todo.",
+      "testClear": "Quitar el test",
+      "testNothingToClear": "No hay nada que quitar"
     },
     "foto": {
       "title": "FOTO DE LA SEMANA",
@@ -497,6 +522,26 @@
       "fotosEmptyMessage": "Los lectores las mandan desde Portada. Cuando llegue la primera, aparece aquí.",
       "cartasEmptyTitle": "EL BUZÓN DE CARTAS ESTÁ VACÍO",
       "cartasEmptyMessage": "Cuando alguien escriba a Furret desde Portada, la carta llega aquí para que la contestes."
+    },
+    "poster": {
+      "title": "Póster central",
+      "sticker": "¡PÓSTER!",
+      "alt": "Póster central del número"
+    },
+    "test": {
+      "kicker": "Test",
+      "progress": "Pregunta {n} de {total}",
+      "done": "¡Listo!",
+      "youAre": "Te ha tocado",
+      "repeat": "Repetir"
+    },
+    "upload": {
+      "button": "Subir imagen",
+      "uploading": "Subiendo…",
+      "done": "Imagen subida. La dirección ya está en el campo.",
+      "errType": "Elige una imagen JPG, PNG, GIF o WebP.",
+      "errSize": "La imagen pesa más de 5 MB.",
+      "errFailed": "No se ha podido subir la imagen. Prueba con otra o pega una dirección."
     }
   }
 }

@@ -118,7 +118,7 @@ export function Newsroom({ initialId = null }: { initialId?: number | null }) {
 
   if (isLoading) {
     return (
-      <div aria-busy="true" className="ft-wrap py-10">
+      <div aria-busy="true" className="ft-desk py-10">
         <Skeleton className="h-[5rem] w-full" />
         <div className="mt-6 grid grid-cols-[22.5rem_minmax(0,1fr)] gap-6 ftc-1000:grid-cols-[16rem_minmax(0,1fr)] ftc-600:grid-cols-1">
           <Skeleton className="h-[24rem] w-full" />
@@ -134,7 +134,7 @@ export function Newsroom({ initialId = null }: { initialId?: number | null }) {
     <div>
       <NewsroomHeader zone="articles" trailing={t("newsroomHeader.counts", counts)} />
 
-      <main className="ft-wrap pb-12 pt-4">
+      <div className="ft-desk pb-12 pt-4">
         <div className="grid grid-cols-[22.5rem_minmax(0,1fr)] items-start gap-6 ftw-2300:grid-cols-[26rem_minmax(0,1fr)] ftc-1000:grid-cols-[16rem_minmax(0,1fr)] ftc-1000:gap-4 ftc-600:grid-cols-1">
           <NewsSidebar
             total={articles.length}
@@ -158,7 +158,7 @@ export function Newsroom({ initialId = null }: { initialId?: number | null }) {
             onRequestNew={() => setNewOpen(true)}
           />
         </div>
-      </main>
+      </div>
 
       <NewArticleModal
         open={newOpen}

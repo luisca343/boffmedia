@@ -9,10 +9,12 @@ import { useIssue } from "../../_hooks/queries";
 import { NewsroomHeader } from "../_components/NewsroomHeader";
 import { BriefCard } from "./_components/BriefCard";
 import { PollCard } from "./_components/PollCard";
+import { PosterCard } from "./_components/PosterCard";
+import { TestCard } from "./_components/TestCard";
 
 /**
  * Redacción › Este número: the weekly features of the issue on Portada. Today
- * that is the poll and the Breve. The role gate is `../layout.tsx`.
+ * that is the poll, the Breve, the Póster and the Test. The role gate is `../layout.tsx`.
  */
 export default function EditarNumeroPage() {
   const t = useTranslations("furrettoday.numero");
@@ -28,8 +30,8 @@ export default function EditarNumeroPage() {
         trailing={data ? th("issueCounts", { issue: data.issue }) : ""}
       />
 
-      <main className="ft-wrap pb-12 pt-4">
-        <div className="mx-auto max-w-3xl ftw-2300:max-w-5xl ftw-3200:max-w-6xl">
+      <div className="ft-desk pb-12 pt-4">
+        <div>
           {isPending && !error ? (
             <div aria-busy="true">
               <Skeleton className="h-[26rem] w-full" />
@@ -50,12 +52,21 @@ export default function EditarNumeroPage() {
             </div>
           ) : (
             <div className="flex flex-col gap-5">
-              <PollCard state={data} />
-              <BriefCard state={data} />
+              {/* Full width, like the rest of the app: the small cards side by side, the Test below. */}
+              <div className="grid grid-cols-2 items-start gap-5 ftc-1000:grid-cols-1">
+                <div className="flex min-w-0 flex-col gap-5">
+                  <PollCard state={data} />
+                  <BriefCard state={data} />
+                </div>
+                <div className="min-w-0">
+                  <PosterCard state={data} />
+                </div>
+              </div>
+              <TestCard state={data} />
             </div>
           )}
         </div>
-      </main>
+      </div>
     </div>
   );
 }

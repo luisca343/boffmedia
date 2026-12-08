@@ -28,6 +28,7 @@ import {
 import { ArticlePreview } from "./ArticlePreview";
 import { LeadControl, type LeadFailure } from "./LeadControl";
 import { SaveFailureRow } from "./SaveFailureRow";
+import { UploadButton } from "./UploadButton";
 
 const CustomEditor = dynamic(() => import("@/components/shared/ckeditor/TestEditor"), {
   ssr: false,
@@ -269,14 +270,17 @@ function EditorPaneContent({
               placeholder={t("editor.issuePh")}
             />
           </Field>
-          <Field label={t("editor.imageUrlField")} full className="ftw-2300:order-last" counter={{ n: form.imageUrl.length, max: MAX.imageUrl }}>
-            <Input
-              value={form.imageUrl}
-              maxLength={MAX.imageUrl}
-              onChange={(e) => set("imageUrl", e.target.value)}
-              placeholder={t("editor.imageUrlPh")}
-            />
-          </Field>
+          <div className="col-span-full flex flex-col gap-2 ftw-2300:order-last">
+            <Field label={t("editor.imageUrlField")} counter={{ n: form.imageUrl.length, max: MAX.imageUrl }}>
+              <Input
+                value={form.imageUrl}
+                maxLength={MAX.imageUrl}
+                onChange={(e) => set("imageUrl", e.target.value)}
+                placeholder={t("editor.imageUrlPh")}
+              />
+            </Field>
+            <UploadButton onUploaded={(url) => set("imageUrl", url)} disabled={busy} />
+          </div>
           <Field label={t("editor.authorField")}>
             <Input
               value={form.author}

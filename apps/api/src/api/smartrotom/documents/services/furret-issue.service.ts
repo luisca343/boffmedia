@@ -1,6 +1,7 @@
 import { Injectable, Inject } from '@nestjs/common';
 import { ConflictError } from '@/common/errors/domain-error';
 import { ApiErrorCode } from '@/common/errors/error-codes.generated';
+import { FurretQuizStored } from '@/_db/schema/SmartRotomDocuments';
 import { FURRET_REPOSITORY_TOKEN } from '../repositories/interfaces/documents.repository.token';
 import {
   FurretIssueRow,
@@ -28,6 +29,8 @@ export interface FurretIssueState {
   // The issue's «breve» (server notice); null when staff wrote none.
   briefTitle: string | null;
   briefWhen: string | null;
+  poster: { imageUrl: string; caption: string | null } | null;
+  quiz: (FurretQuizStored & { title: string }) | null;
 }
 
 export interface UpdateFurretIssueRequest {
@@ -38,6 +41,9 @@ export interface UpdateFurretIssueRequest {
   // Empty or null clears; undefined keeps the stored value.
   briefTitle?: string | null;
   briefWhen?: string | null;
+  // null clears, undefined keeps. Shapes are already length-checked by the DTO.
+  poster?: { imageUrl: string; caption?: string | null } | null;
+  quiz?: (FurretQuizStored & { title: string }) | null;
 }
 
 // Outcomes the controller maps to 404/400. Only the two poll rules that change
@@ -58,6 +64,41 @@ class InvalidPollUpdate extends Error {}
 
 const sameOptions = (a: string[] | null, b: string[]): boolean =>
   (a ?? []).length === b.length && (a ?? []).every((x, i) => x === b[i]);
+
+const trimQuiz = (
+  q: FurretQuizStored & { title: string },
+): FurretQuizStored & { title: string } => ({
+  title: q.title.trim(),
+  questions: q.questions.map((x) => ({
+    text: x.text.trim(),
+    options: x.options.map((o) => o.trim()),
+  })),
+  results: q.results.map((r) => ({
+    letter: r.letter,
+    title: r.title.trim(),
+    text: r.text.trim(),
+  })),
+});
+
+// The DTO fixes the counts and lengths; this covers what it cannot express:
+// blank-after-trim texts and the three result letters used exactly once.
+const validQuiz = (q: FurretQuizStored & { title: string }): boolean =>
+  Boolean(q.title) &&
+  q.questions.length === 3 &&
+  q.questions.every(
+    (x) => x.text && x.options.length === 3 && x.options.every(Boolean),
+  ) &&
+  q.results.length === 3 &&
+  q.results.every((r) => r.title && r.text) &&
+  new Set(q.results.map((r) => r.letter)).size === 3;
+
+const posterOf = (row: FurretIssueRow | null) =>
+  row?.posterImageUrl
+    ? { imageUrl: row.posterImageUrl, caption: row.posterCaption }
+    : null;
+
+const quizOf = (row: FurretIssueRow | null) =>
+  row?.quiz && row.quizTitle ? { title: row.quizTitle, ...row.quiz } : null;
 
 @Injectable()
 export class FurretIssueService {
@@ -127,6 +168,19 @@ export class FurretIssueService {
       };
     }
 
+    const poster = patch.poster;
+    const quiz =
+      patch.quiz === undefined || patch.quiz === null
+        ? patch.quiz
+        : trimQuiz(patch.quiz);
+    if (quiz && !validQuiz(quiz)) {
+      return {
+        kind: 'invalid',
+        reason:
+          'Quiz needs 3 questions with 3 options each and results a, b and c, all with text',
+      };
+    }
+
     try {
       await this.repo.withIssueLock(
         issue,
@@ -167,6 +221,22 @@ export class FurretIssueService {
             pollOpen: patch.open,
             briefTitle,
             briefWhen,
+            posterImageUrl:
+              poster === undefined ? undefined : (poster?.imageUrl ?? null),
+            posterCaption:
+              poster === undefined
+                ? undefined
+                : poster
+                  ? poster.caption?.trim() || null
+                  : null,
+            quizTitle:
+              quiz === undefined ? undefined : quiz ? quiz.title : null,
+            quiz:
+              quiz === undefined
+                ? undefined
+                : quiz
+                  ? { questions: quiz.questions, results: quiz.results }
+                  : null,
           };
           await ops.upsertIssue(write);
           return 'written';
@@ -247,6 +317,8 @@ export class FurretIssueService {
         myVote: null,
         briefTitle: row?.briefTitle ?? null,
         briefWhen: row?.briefWhen ?? null,
+        poster: posterOf(row),
+        quiz: quizOf(row),
       };
     }
 
@@ -274,6 +346,8 @@ export class FurretIssueService {
       myVote,
       briefTitle: row.briefTitle,
       briefWhen: row.briefWhen,
+      poster: posterOf(row),
+      quiz: quizOf(row),
     };
   }
 }

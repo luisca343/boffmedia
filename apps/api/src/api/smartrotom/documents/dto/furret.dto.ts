@@ -11,6 +11,8 @@ import {
   IsOptional,
   IsString,
   Matches,
+  MinLength,
+  ValidateNested,
   Max,
   MaxLength,
   Min,
@@ -22,6 +24,111 @@ import {
   SubmissionKind,
   SubmissionStatus,
 } from '@/_db/schema/SmartRotomDocuments';
+
+// An /uploads path or an https URL; nothing else (no javascript:, no http:).
+export const POSTER_URL_PATTERN = /^(\/uploads\/|https:\/\/)[^\s]+$/;
+
+export class FurretPosterDto {
+  @ApiProperty({
+    description: 'Image: an /uploads/... path or an https URL (max 255).',
+    example: '/uploads/furret/poster-5.jpg',
+  })
+  @IsString()
+  @MaxLength(255)
+  @Matches(POSTER_URL_PATTERN, {
+    message: 'imageUrl must be an /uploads path or an https URL',
+  })
+  imageUrl: string;
+
+  @ApiProperty({
+    description: 'Caption (max 120). null or empty = none.',
+    example: 'Cartel del torneo',
+    required: false,
+    nullable: true,
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(120)
+  caption?: string | null;
+}
+
+export class FurretQuizQuestionDto {
+  @ApiProperty({
+    description: 'Question text (max 120).',
+    example: '¿Qué prefieres?',
+  })
+  @IsString()
+  @MinLength(1)
+  @MaxLength(120)
+  text: string;
+
+  @ApiProperty({
+    description: 'Exactly 3 options (a, b, c in order), each max 60.',
+    type: [String],
+    example: ['Mar', 'Monte', 'Ciudad'],
+  })
+  @IsArray()
+  @ArrayMinSize(3)
+  @ArrayMaxSize(3)
+  @IsString({ each: true })
+  @MinLength(1, { each: true })
+  @MaxLength(60, { each: true })
+  options: string[];
+}
+
+export class FurretQuizResultDto {
+  @ApiProperty({ enum: ['a', 'b', 'c'], example: 'a' })
+  @IsIn(['a', 'b', 'c'])
+  letter: 'a' | 'b' | 'c';
+
+  @ApiProperty({
+    description: 'Result title (max 60).',
+    example: 'Eres Lapras',
+  })
+  @IsString()
+  @MinLength(1)
+  @MaxLength(60)
+  title: string;
+
+  @ApiProperty({
+    description: 'Result text (max 200).',
+    example: 'Tranquilo y navegante.',
+  })
+  @IsString()
+  @MinLength(1)
+  @MaxLength(200)
+  text: string;
+}
+
+export class FurretQuizDto {
+  @ApiProperty({
+    description: 'Quiz title (max 80).',
+    example: '¿Qué Pokémon eres?',
+  })
+  @IsString()
+  @MinLength(1)
+  @MaxLength(80)
+  title: string;
+
+  @ApiProperty({ type: [FurretQuizQuestionDto], description: 'Exactly 3.' })
+  @IsArray()
+  @ArrayMinSize(3)
+  @ArrayMaxSize(3)
+  @ValidateNested({ each: true })
+  @Type(() => FurretQuizQuestionDto)
+  questions: FurretQuizQuestionDto[];
+
+  @ApiProperty({
+    type: [FurretQuizResultDto],
+    description: 'Exactly 3, letters a, b and c once each.',
+  })
+  @IsArray()
+  @ArrayMinSize(3)
+  @ArrayMaxSize(3)
+  @ValidateNested({ each: true })
+  @Type(() => FurretQuizResultDto)
+  results: FurretQuizResultDto[];
+}
 
 // Every field is optional: the editor sends the whole form, but «Abrir/Cerrar»
 // and «Cierra» stay editable alone once votes lock the text. null clears.
@@ -95,6 +202,29 @@ export class UpdateFurretIssueDto extends BaseDto {
   @IsString()
   @MaxLength(14)
   briefWhen?: string | null;
+
+  @ApiProperty({
+    description: 'Central poster. null clears it; omitted keeps it.',
+    required: false,
+    nullable: true,
+    type: () => FurretPosterDto,
+  })
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => FurretPosterDto)
+  poster?: FurretPosterDto | null;
+
+  @ApiProperty({
+    description:
+      'Quiz: 3 questions x 3 options + 3 results. null clears it; omitted keeps it.',
+    required: false,
+    nullable: true,
+    type: () => FurretQuizDto,
+  })
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => FurretQuizDto)
+  quiz?: FurretQuizDto | null;
 }
 
 export class FurretVoteDto extends BaseDto {

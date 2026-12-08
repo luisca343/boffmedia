@@ -30,6 +30,10 @@ const ISSUE_COLUMNS = {
   pollOpen: rotomNewsIssues.pollOpen,
   briefTitle: rotomNewsIssues.briefTitle,
   briefWhen: rotomNewsIssues.briefWhen,
+  posterImageUrl: rotomNewsIssues.posterImageUrl,
+  posterCaption: rotomNewsIssues.posterCaption,
+  quizTitle: rotomNewsIssues.quizTitle,
+  quiz: rotomNewsIssues.quiz,
 };
 
 const SUBMISSION_COLUMNS = {

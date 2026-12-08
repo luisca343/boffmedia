@@ -22,7 +22,7 @@ export default function EditarLayout({ children }: { children: ReactNode }) {
 
   if (status === "loading") {
     return (
-      <div aria-busy="true" className="ft-wrap py-10">
+      <div aria-busy="true" className="ft-desk py-10">
         <Skeleton className="h-[8rem] w-full" />
         <div className="mt-6 grid grid-cols-[22.5rem_minmax(0,1fr)] gap-6 ftc-1000:grid-cols-1">
           <Skeleton className="h-[24rem] w-full" />
@@ -34,7 +34,7 @@ export default function EditarLayout({ children }: { children: ReactNode }) {
 
   if (!canManageNews) {
     return (
-      <div className="ft-wrap py-16">
+      <div className="ft-desk py-16">
         <EmptyState
           title={t("deniedTitle")}
           message={t("deniedMessage")}

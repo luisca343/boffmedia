@@ -153,6 +153,27 @@ export function pollPercents(counts: number[]): number[] {
   return counts.map((c) => (total > 0 ? Math.round((c / total) * 100) : 0));
 }
 
+/** The three Test results, one per option position: a = first option, b = second, c = third. */
+export const QUIZ_LETTERS = ["a", "b", "c"] as const;
+export type QuizLetter = (typeof QUIZ_LETTERS)[number];
+
+/**
+ * The Test result: the letter picked most often. `answers` holds the chosen
+ * option position (0, 1 or 2) per question; anything else (unanswered) is
+ * ignored. A tie goes to the first letter in a/b/c order. null before any answer.
+ */
+export function quizResult(
+  answers: ReadonlyArray<number | null | undefined>,
+): QuizLetter | null {
+  const counts = [0, 0, 0];
+  for (const a of answers) {
+    if (a === 0 || a === 1 || a === 2) counts[a] += 1;
+  }
+  const best = Math.max(...counts);
+  if (best === 0) return null;
+  return QUIZ_LETTERS[counts.indexOf(best)];
+}
+
 /** The «Cierra» presets staff pick from. */
 export type ClosePreset = "thursday" | "friday" | "sunday";
 

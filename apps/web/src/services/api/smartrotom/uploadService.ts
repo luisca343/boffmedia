@@ -12,7 +12,7 @@ interface UploadResponse {
  * than a free string: `path` reaches multer's `destination`, and keeping the set
  * enumerated here is what stops a caller from inventing a new folder per form.
  */
-export type UploadFolder = "events" | "games" | "teams" | "tournaments"
+export type UploadFolder = "events" | "games" | "teams" | "tournaments" | "furrettoday"
 
 export class UploadService {
   /**

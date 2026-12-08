@@ -223,6 +223,11 @@ export const rotomNewsComments = mysqlTable('rotom_news_comments', {
 
 export type RotomNewsComment = typeof rotomNewsComments.$inferSelect;
 
+export interface FurretQuizStored {
+  questions: { text: string; options: string[] }[];
+  results: { letter: 'a' | 'b' | 'c'; title: string; text: string }[];
+}
+
 // One row per magazine issue that holds issue-level data. Issues themselves are
 // still derived by grouping rotom_news on `issue`; a row only exists once staff
 // save something for that number (the weekly poll first).
@@ -238,6 +243,13 @@ export const rotomNewsIssues = mysqlTable('rotom_news_issues', {
   // ticker. Both null = no breve.
   briefTitle: varchar('brief_title', { length: 48 }),
   briefWhen: varchar('brief_when', { length: 14 }),
+  // «Póster central»: image (an /uploads path or https URL) + caption. Null
+  // image = no poster.
+  posterImageUrl: varchar('poster_image_url', { length: 255 }),
+  posterCaption: varchar('poster_caption', { length: 120 }),
+  // «Test»: 3 questions x 3 options + 3 results, read and written whole.
+  quizTitle: varchar('quiz_title', { length: 80 }),
+  quiz: json('quiz').$type<FurretQuizStored>(),
   createdAt: timestamp('created_at').notNull().defaultNow(),
   updatedAt: timestamp('updated_at').notNull().defaultNow().onUpdateNow(),
 });

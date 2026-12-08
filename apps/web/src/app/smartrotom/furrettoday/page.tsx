@@ -15,7 +15,9 @@ import { EnElServidor } from "./_components/home/EnElServidor";
 import { EnEsteNumero } from "./_components/home/EnEsteNumero";
 import { FotoSemana } from "./_components/home/FotoSemana";
 import { NewsletterModal } from "./_components/home/NewsletterModal";
+import { Poster } from "./_components/home/Poster";
 import { SubscribeStrip } from "./_components/home/SubscribeStrip";
+import { Test } from "./_components/home/Test";
 import { Top5 } from "./_components/home/Top5";
 import { YAdemas } from "./_components/home/YAdemas";
 import { EmptyState, Marquee, Skeleton } from "./_components/ui";
@@ -150,8 +152,10 @@ export default function FurretTodayHome() {
       <YAdemas articles={cover.rest} />
       <EnEsteNumero entries={cover.contents} issue={cover.issue} />
       <EnElServidor items={serverFeed} />
+      <Poster poster={poll?.poster} />
       <Top5 entries={top5(cover.published)} />
       <Encuesta poll={poll} />
+      <Test quiz={poll?.quiz} />
       {poll ? <FotoSemana issue={poll} /> : null}
       {poll ? <CartasAFurret issue={poll} /> : null}
       <CollectorStrip />

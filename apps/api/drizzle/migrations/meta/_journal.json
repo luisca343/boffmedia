@@ -43,6 +43,13 @@
       "when": 1796724857346,
       "tag": "0005_furrettoday_submissions",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "5",
+      "when": 1796727663213,
+      "tag": "0006_furrettoday_poster_quiz",
+      "breakpoints": true
     }
   ]
 }

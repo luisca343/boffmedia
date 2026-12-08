@@ -27,7 +27,7 @@ export default function EditarBuzonPage() {
     <div>
       <NewsroomHeader zone="buzon" trailing={issue ? th("issueCounts", { issue: issue.issue }) : ""} />
 
-      <main className="ft-wrap pb-12 pt-4">
+      <div className="ft-desk pb-12 pt-4">
         <div role="group" aria-label={t("tabsLabel")} className="mb-4 flex flex-wrap gap-2">
           <Chip active={tab === "fotos"} onClick={() => setTab("fotos")}>
             {t("tabFotos", { count: pending.fotos })}
@@ -37,7 +37,7 @@ export default function EditarBuzonPage() {
           </Chip>
         </div>
         {tab === "fotos" ? <FotosTab /> : <CartasTab />}
-      </main>
+      </div>
     </div>
   );
 }

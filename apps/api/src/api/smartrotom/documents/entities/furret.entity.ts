@@ -87,6 +87,55 @@ export class FurretSubmission {
   createdAt: Date;
 }
 
+export class FurretPoster {
+  @ApiProperty({
+    example: '/uploads/furret/poster-5.jpg',
+    description: 'Image path under /uploads or an https URL',
+  })
+  imageUrl: string;
+
+  @ApiProperty({
+    example: 'Cartel del torneo',
+    description: 'Caption (max 120)',
+    nullable: true,
+    type: String,
+  })
+  caption: string | null;
+}
+
+export class FurretQuizQuestion {
+  @ApiProperty({ example: '¿Qué prefieres?' })
+  text: string;
+
+  @ApiProperty({ type: [String], example: ['Mar', 'Monte', 'Ciudad'] })
+  options: string[];
+}
+
+export class FurretQuizResult {
+  @ApiProperty({ enum: ['a', 'b', 'c'], example: 'a' })
+  letter: 'a' | 'b' | 'c';
+
+  @ApiProperty({ example: 'Eres Lapras' })
+  title: string;
+
+  @ApiProperty({ example: 'Tranquilo y navegante.' })
+  text: string;
+}
+
+export class FurretQuiz {
+  @ApiProperty({ example: '¿Qué Pokémon eres?' })
+  title: string;
+
+  @ApiProperty({ type: [FurretQuizQuestion], description: 'Exactly 3' })
+  questions: FurretQuizQuestion[];
+
+  @ApiProperty({
+    type: [FurretQuizResult],
+    description: 'Exactly 3, letters a, b and c once each',
+  })
+  results: FurretQuizResult[];
+}
+
 export class FurretIssue {
   @ApiProperty({ example: 5, description: 'Issue number' })
   issue: number;
@@ -171,6 +220,20 @@ export class FurretIssue {
     type: String,
   })
   briefWhen: string | null;
+
+  @ApiProperty({
+    description: "The issue's central poster, null when staff set none",
+    nullable: true,
+    type: () => FurretPoster,
+  })
+  poster: FurretPoster | null;
+
+  @ApiProperty({
+    description: "The issue's quiz, null when staff set none",
+    nullable: true,
+    type: () => FurretQuiz,
+  })
+  quiz: FurretQuiz | null;
 
   @ApiProperty({
     description:

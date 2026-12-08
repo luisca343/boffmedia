@@ -2,7 +2,9 @@
 /* istanbul ignore file */
 /* tslint:disable */
 /* eslint-disable */
+import type { FurretPoster } from './FurretPoster';
 import type { FurretPublicSubmission } from './FurretPublicSubmission';
+import type { FurretQuiz } from './FurretQuiz';
 export type FurretIssue = {
     /**
      * Issue number
@@ -56,6 +58,14 @@ export type FurretIssue = {
      * The issue's breve «when» label
      */
     briefWhen: string | null;
+    /**
+     * The issue's central poster, null when staff set none
+     */
+    poster: FurretPoster | null;
+    /**
+     * The issue's quiz, null when staff set none
+     */
+    quiz: FurretQuiz | null;
     /**
      * The issue's winning reader photo, null when staff picked none
      */

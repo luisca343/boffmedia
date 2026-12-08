@@ -128,6 +128,8 @@ export class FurretController {
       open: dto.open,
       briefTitle: dto.briefTitle,
       briefWhen: dto.briefWhen,
+      poster: dto.poster,
+      quiz: dto.quiz,
     });
     if (outcome.kind === 'no_issue') {
       throw new NotFoundException('Issue not found');

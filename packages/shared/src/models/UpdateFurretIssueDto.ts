@@ -2,6 +2,8 @@
 /* istanbul ignore file */
 /* tslint:disable */
 /* eslint-disable */
+import type { FurretPosterDto } from './FurretPosterDto';
+import type { FurretQuizDto } from './FurretQuizDto';
 export type UpdateFurretIssueDto = {
     /**
      * Server UUID (automatically added by middleware)
@@ -31,5 +33,13 @@ export type UpdateFurretIssueDto = {
      * Breve «when» label (max 14). null or empty clears it.
      */
     briefWhen?: string | null;
+    /**
+     * Central poster. null clears it; omitted keeps it.
+     */
+    poster?: FurretPosterDto | null;
+    /**
+     * Quiz: 3 questions x 3 options + 3 results. null clears it; omitted keeps it.
+     */
+    quiz?: FurretQuizDto | null;
 };
 

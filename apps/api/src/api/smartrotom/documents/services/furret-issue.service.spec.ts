@@ -15,6 +15,10 @@ const pollRow = (over: Partial<FurretIssueRow> = {}): FurretIssueRow => ({
   pollOpen: true,
   briefTitle: null,
   briefWhen: null,
+  posterImageUrl: null,
+  posterCaption: null,
+  quizTitle: null,
+  quiz: null,
   ...over,
 });
 
@@ -282,6 +286,98 @@ describe('FurretIssueService', () => {
       expect((await service.updateIssue(5, { options: ['A', ' '] })).kind).toBe(
         'invalid',
       );
+    });
+  });
+
+  describe('poster and quiz', () => {
+    const quiz = {
+      title: ' Test ',
+      questions: [1, 2, 3].map((n) => ({
+        text: `Q${n}`,
+        options: ['a', 'b', 'c'],
+      })),
+      results: (['a', 'b', 'c'] as const).map((letter) => ({
+        letter,
+        title: `T${letter}`,
+        text: `X${letter}`,
+      })),
+    };
+
+    beforeEach(() => {
+      repo.findIssue.mockResolvedValue(pollRow());
+      repo.issueHasArticles.mockResolvedValue(true);
+    });
+
+    it('writes poster and quiz split across the four columns', async () => {
+      await service.updateIssue(5, {
+        poster: { imageUrl: '/uploads/furret/p.jpg', caption: ' Cartel ' },
+        quiz,
+      });
+      expect(ops.upsertIssue).toHaveBeenCalledWith(
+        expect.objectContaining({
+          posterImageUrl: '/uploads/furret/p.jpg',
+          posterCaption: 'Cartel',
+          quizTitle: 'Test',
+          quiz: { questions: expect.any(Array), results: expect.any(Array) },
+        }),
+      );
+    });
+
+    it('null clears all four; omitted keeps them', async () => {
+      await service.updateIssue(5, { poster: null, quiz: null });
+      expect(ops.upsertIssue).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          posterImageUrl: null,
+          posterCaption: null,
+          quizTitle: null,
+          quiz: null,
+        }),
+      );
+      await service.updateIssue(5, { open: false });
+      const write =
+        ops.upsertIssue.mock.calls[ops.upsertIssue.mock.calls.length - 1][0];
+      expect(write.posterImageUrl).toBeUndefined();
+      expect(write.quiz).toBeUndefined();
+    });
+
+    it('repeated result letters or blank texts -> invalid, no lock', async () => {
+      const dup = {
+        ...quiz,
+        results: quiz.results.map((r) => ({ ...r, letter: 'a' as const })),
+      };
+      expect((await service.updateIssue(5, { quiz: dup })).kind).toBe(
+        'invalid',
+      );
+      const blank = {
+        ...quiz,
+        questions: [{ text: ' ', options: ['a', 'b', 'c'] }, ...quiz.questions],
+      };
+      expect((await service.updateIssue(5, { quiz: blank })).kind).toBe(
+        'invalid',
+      );
+      expect(repo.withIssueLock).not.toHaveBeenCalled();
+    });
+
+    it('the state returns poster and quiz, or null for both', async () => {
+      repo.issueHasArticles.mockResolvedValue(true);
+      repo.findIssue.mockResolvedValue(
+        pollRow({
+          posterImageUrl: '/uploads/furret/p.jpg',
+          posterCaption: null,
+          quizTitle: 'Test',
+          quiz: { questions: quiz.questions, results: quiz.results },
+        }),
+      );
+      const state = await service.getIssue(5);
+      expect(state?.poster).toEqual({
+        imageUrl: '/uploads/furret/p.jpg',
+        caption: null,
+      });
+      expect(state?.quiz?.title).toBe('Test');
+      repo.findIssue.mockResolvedValue(pollRow());
+      const bare = await service.getIssue(5);
+      expect(bare?.poster).toBeNull();
+      expect(bare?.quiz).toBeNull();
     });
   });
 });

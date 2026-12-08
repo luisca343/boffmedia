@@ -4130,6 +4130,12 @@ const config: Config = {
           paddingLeft: "24px",
           paddingRight: "24px",
         },
+        // Redacción is a work tool, so it fills the game window: no max width, only a gutter.
+        ".ft-desk": {
+          width: "100%",
+          paddingLeft: "24px",
+          paddingRight: "24px",
+        },
         // Big-screen ladder: the wrap widens so every page follows.
         "@container ft (min-width: 1700px)": {
           ".ft-wrap": { maxWidth: "1560px" },
@@ -4140,6 +4146,7 @@ const config: Config = {
             paddingLeft: "40px",
             paddingRight: "40px",
           },
+          ".ft-desk": { paddingLeft: "40px", paddingRight: "40px" },
           ".ft-article": { fontSize: "20px" },
           ".ft-article p": { margin: "0 0 25px" },
           ".ft-article h1": { fontSize: "46px" },

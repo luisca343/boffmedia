@@ -413,7 +413,32 @@
       "briefHeadline": "Headline",
       "briefHeadlinePh": "Rotom League: sign-ups open",
       "briefWhen": "When",
-      "briefWhenPh": "Sat 20:00"
+      "briefWhenPh": "Sat 20:00",
+      "posterCardTitle": "POSTER",
+      "posterHelp": "The centre poster of Portada: one image and, if you like, a caption. Leave it empty to publish none.",
+      "posterImage": "Poster image (URL)",
+      "posterImagePh": "https://… or upload an image",
+      "posterErrNoImage": "Add the poster image or clear the caption.",
+      "posterErrUrl": "The image must be an upload (/uploads/…) or an https:// address.",
+      "posterPreviewAlt": "Poster preview",
+      "posterCaption": "Caption",
+      "posterCaptionPh": "The Ficus lighthouse at dawn",
+      "testCardTitle": "QUIZ",
+      "testHelp": "Three questions with three options and three results. Whoever picks A the most gets result A, and likewise B and C; a tie goes to the first letter. Leave everything empty to publish none.",
+      "testTitle": "Quiz title",
+      "testTitlePh": "Which Furret are you?",
+      "testQuestionN": "Question {n}",
+      "testQuestion": "Question",
+      "testQuestionPh": "How do you start the day?",
+      "testOptionN": "Option {letter}",
+      "testResults": "Results",
+      "testResultN": "Result {letter}",
+      "testResultTitle": "Title",
+      "testResultText": "Text",
+      "testErrMissing": "This field is missing.",
+      "testErrIncomplete": "To publish the quiz it needs the title, the three questions with their three options and the three results. Fill in what is missing or clear it all.",
+      "testClear": "Remove the quiz",
+      "testNothingToClear": "Nothing to remove"
     },
     "foto": {
       "title": "PHOTO OF THE WEEK",
@@ -497,6 +522,26 @@
       "fotosEmptyMessage": "Readers send them from the cover. When the first one arrives, it shows up here.",
       "cartasEmptyTitle": "THE LETTER MAILBOX IS EMPTY",
       "cartasEmptyMessage": "When someone writes to Furret from the cover, the letter lands here for you to answer."
+    },
+    "poster": {
+      "title": "Centre poster",
+      "sticker": "POSTER!",
+      "alt": "The issue's centre poster"
+    },
+    "test": {
+      "kicker": "Quiz",
+      "progress": "Question {n} of {total}",
+      "done": "All done!",
+      "youAre": "You got",
+      "repeat": "Try again"
+    },
+    "upload": {
+      "button": "Upload image",
+      "uploading": "Uploading…",
+      "done": "Image uploaded. The address is now in the field.",
+      "errType": "Pick a JPG, PNG, GIF or WebP image.",
+      "errSize": "The image is larger than 5 MB.",
+      "errFailed": "The image could not be uploaded. Try another one or paste an address."
     }
   }
 }

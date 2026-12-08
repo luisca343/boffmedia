@@ -1,4 +1,5 @@
 import {
+  FurretQuizStored,
   SubmissionKind,
   SubmissionStatus,
 } from '@/_db/schema/SmartRotomDocuments';
@@ -15,6 +16,10 @@ export interface FurretIssueRow {
   pollOpen: boolean;
   briefTitle: string | null;
   briefWhen: string | null;
+  posterImageUrl: string | null;
+  posterCaption: string | null;
+  quizTitle: string | null;
+  quiz: FurretQuizStored | null;
 }
 
 // Undefined keeps the stored value, null clears it.
@@ -25,6 +30,10 @@ export interface FurretIssueWrite {
   pollOpen?: boolean;
   briefTitle?: string | null;
   briefWhen?: string | null;
+  posterImageUrl?: string | null;
+  posterCaption?: string | null;
+  quizTitle?: string | null;
+  quiz?: FurretQuizStored | null;
 }
 
 export interface FurretOptionCount {

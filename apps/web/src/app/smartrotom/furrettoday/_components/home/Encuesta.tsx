@@ -227,11 +227,24 @@ function OptionFace({
       ].join(" ")}
     >
       {results ? (
-        <span
-          aria-hidden="true"
-          className={`absolute inset-y-0 left-0 ${tone} ${percent > 0 ? "border-r-[3px] border-ft-ink" : ""}`}
-          style={{ width: `${percent}%` }}
-        />
+        <>
+          <span aria-hidden="true" className={`absolute inset-y-0 left-0 ${tone}`} style={{ width: `${percent}%` }} />
+          {/* The fill's edge as two ticks at top and bottom, so it never cuts through the option text. */}
+          {percent > 0 && percent < 100 ? (
+            <>
+              <span
+                aria-hidden="true"
+                className="absolute top-0 h-2.5 w-[3px] -translate-x-1/2 bg-ft-ink"
+                style={{ left: `${percent}%` }}
+              />
+              <span
+                aria-hidden="true"
+                className="absolute bottom-0 h-2.5 w-[3px] -translate-x-1/2 bg-ft-ink"
+                style={{ left: `${percent}%` }}
+              />
+            </>
+          ) : null}
+        </>
       ) : null}
       <span className="font-ft-ui relative text-base font-bold leading-tight ftw-2300:text-2xl">
         {chosen ? (

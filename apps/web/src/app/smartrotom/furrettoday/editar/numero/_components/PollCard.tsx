@@ -211,11 +211,24 @@ function PollForm({
                 >
                   <span
                     aria-hidden="true"
-                    className={`absolute inset-y-0 left-0 ${TONES[i % TONES.length]} ${
-                      percents[i] > 0 ? "border-r-2 border-ft-ink" : ""
-                    }`}
+                    className={`absolute inset-y-0 left-0 ${TONES[i % TONES.length]}`}
                     style={{ width: `${percents[i]}%` }}
                   />
+                  {/* The fill's edge as two ticks, clear of the option text. */}
+                  {percents[i] > 0 && percents[i] < 100 ? (
+                    <>
+                      <span
+                        aria-hidden="true"
+                        className="absolute top-0 h-2 w-0.5 -translate-x-1/2 bg-ft-ink"
+                        style={{ left: `${percents[i]}%` }}
+                      />
+                      <span
+                        aria-hidden="true"
+                        className="absolute bottom-0 h-2 w-0.5 -translate-x-1/2 bg-ft-ink"
+                        style={{ left: `${percents[i]}%` }}
+                      />
+                    </>
+                  ) : null}
                   <span className="font-ft-ui relative text-sm font-bold leading-tight">{label}</span>
                   <span className="font-ft-ui relative ml-auto shrink-0 text-sm font-bold tabular-nums">
                     {t("totalVotes", { count: state.counts[i] ?? 0 })} · {percents[i]} %
@@ -298,26 +311,29 @@ function PollForm({
           </>
         )}
 
-        <div className="grid grid-cols-2 items-end gap-x-3 gap-y-2 ftc-600:grid-cols-1">
-          <Field label={t("closes")}>
-            <Select
-              value={form.closes}
-              onChange={(e) => setForm((f) => ({ ...f, closes: e.target.value as Closes }))}
-            >
-              <option value="keep">{keepLabel}</option>
-              {PRESETS.map((p) => (
-                <option key={p} value={p}>
-                  {t(
-                    p === "thursday"
-                      ? "presetThursday"
-                      : p === "friday"
-                        ? "presetFriday"
-                        : "presetSunday",
-                  )}
-                </option>
-              ))}
-            </Select>
-          </Field>
+        {/* The select takes the room it needs for the full date; the button wraps under it. */}
+        <div className="flex flex-wrap items-end gap-x-3 gap-y-2">
+          <div className="min-w-[20rem] flex-1 ftc-600:min-w-full">
+            <Field label={t("closes")}>
+              <Select
+                value={form.closes}
+                onChange={(e) => setForm((f) => ({ ...f, closes: e.target.value as Closes }))}
+              >
+                <option value="keep">{keepLabel}</option>
+                {PRESETS.map((p) => (
+                  <option key={p} value={p}>
+                    {t(
+                      p === "thursday"
+                        ? "presetThursday"
+                        : p === "friday"
+                          ? "presetFriday"
+                          : "presetSunday",
+                    )}
+                  </option>
+                ))}
+              </Select>
+            </Field>
+          </div>
           <div className="flex flex-col items-start gap-1">
             <Button
               variant={form.open ? "soft" : "neutral"}

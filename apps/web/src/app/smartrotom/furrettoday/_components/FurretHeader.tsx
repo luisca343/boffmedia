@@ -40,7 +40,12 @@ export function FurretHeader() {
         inNewsroom ? "relative" : "sticky top-0",
       ].join(" ")}
     >
-      <div className="ft-wrap flex flex-wrap items-center gap-x-3 gap-y-1 py-1 ftc-640:px-3">
+      <div
+        className={[
+          inNewsroom ? "ft-desk" : "ft-wrap",
+          "flex flex-wrap items-center gap-x-3 gap-y-1 py-1 ftc-640:px-3",
+        ].join(" ")}
+      >
         <Link
           href={BASE}
           aria-label={t("coverLabel")}

@@ -36,7 +36,7 @@ export function NewsroomHeader({
 
   return (
     <section className="border-ft border-x-0 border-t-0 border-b-ft-ink bg-ft-paper-dark text-white">
-      <div className="ft-wrap flex flex-wrap items-center gap-x-5 gap-y-1 py-2">
+      <div className="ft-desk flex flex-wrap items-center gap-x-5 gap-y-1 py-2">
         <h1
           className="font-ft-display text-[2rem] leading-none text-ft-yellow"
           style={{ textShadow: "3px 3px 0 #ff2d87" }}
