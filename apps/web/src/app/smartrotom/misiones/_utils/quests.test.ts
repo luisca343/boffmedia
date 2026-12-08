@@ -1,6 +1,16 @@
 import { describe, expect, it } from "vitest"
 import { FIXTURE_DIALOGS, FIXTURE_QUESTS } from "./fixtures"
-import { giverLocations, handNote, questHref, resolveQuest, searchQuests } from "./quests"
+import {
+  characterHref,
+  characterKey,
+  giverLocations,
+  handNote,
+  missionHref,
+  questHref,
+  resolveCharacter,
+  resolveQuest,
+  searchQuests,
+} from "./quests"
 
 describe("questHref / resolveQuest", () => {
   it("round-trips every quest through its href", () => {
@@ -45,5 +55,45 @@ describe("searchQuests", () => {
     expect(searchQuests(quests, "habla", []).map((q) => q.id)).toEqual([2])
     expect(searchQuests(quests, "marta", npcs)).toHaveLength(2)
     expect(searchQuests(quests, "  ", [])).toBe(quests)
+  })
+})
+
+describe("characterKey / resolveCharacter / hrefs", () => {
+  const locations = FIXTURE_DIALOGS.flatMap((d) => d.npcLocations)
+
+  it("uses the entity uuid, else d<dialogId> (B-53)", () => {
+    expect(characterKey(locations[0])).toBe("u-marta")
+    expect(characterKey({ uuid: "", dialogId: 104 })).toBe("d104")
+    expect(characterKey(104)).toBe("d104")
+  })
+  it("round-trips every located giver through its href", () => {
+    for (const loc of locations) {
+      const key = characterKey(loc)
+      const param = characterHref(key).split("/").pop()
+      const found = resolveCharacter(param, FIXTURE_DIALOGS)
+      expect(found?.key).toBe(key)
+      expect(found?.name).toBe(loc.name)
+    }
+  })
+  it("two givers with one name stay two characters", () => {
+    const a = resolveCharacter("u-marta", FIXTURE_DIALOGS)
+    const b = resolveCharacter("u-marta-2", FIXTURE_DIALOGS)
+    expect(a?.locations).toHaveLength(1)
+    expect(b?.locations).toHaveLength(1)
+    expect(a?.locations[0].uuid).not.toBe(b?.locations[0].uuid)
+  })
+  it("a giver never met resolves by d<dialogId> and never by name (B-53)", () => {
+    const unmet = resolveCharacter("d104", FIXTURE_DIALOGS)
+    expect(unmet).toMatchObject({ key: "d104", name: null, locations: [] })
+    expect(resolveCharacter("Marta", FIXTURE_DIALOGS)).toBeNull()
+    expect(resolveCharacter("d999", FIXTURE_DIALOGS)).toBeNull()
+    // dialog 100 only has givers with a uuid: d100 would be a nameless double of Marta
+    expect(resolveCharacter("d100", FIXTURE_DIALOGS)).toBeNull()
+    expect(resolveCharacter("", FIXTURE_DIALOGS)).toBeNull()
+    expect(resolveCharacter(null, FIXTURE_DIALOGS)).toBeNull()
+  })
+  it("builds the page paths", () => {
+    expect(missionHref(7)).toBe("/smartrotom/misiones/mision/7")
+    expect(characterHref("d104")).toBe("/smartrotom/misiones/personaje/d104")
   })
 })

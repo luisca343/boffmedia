@@ -43,11 +43,8 @@
     "questChain": {
       "title": "Quest chain",
       "here": "Here",
+      "current": "You are here",
       "level": "Lv. {level}"
-    },
-    "journalEntry": {
-      "title": "Journal entry",
-      "relatedQuest": "— related quest"
     },
     "satchelSlot": {
       "empty": "Empty slot",
@@ -86,13 +83,9 @@
           "label": "Kingdom Map",
           "short": "Map"
         },
-        "backpack": {
-          "label": "The Backpack",
-          "short": "Backpack"
-        },
-        "log": {
-          "label": "Log",
-          "short": "Log"
+        "archivo": {
+          "label": "Archive",
+          "short": "Archive"
         },
         "mazmorra": {
           "label": "The Dungeon",
@@ -162,16 +155,6 @@
       "loading": "Unrolling the kingdom map…",
       "empty": "No one has charted any quests yet. The kingdom awaits its first one."
     },
-    "mochila": {
-      "eyebrow": "Belongings",
-      "title": "The Backpack",
-      "loading": "Gathering the inventory…",
-      "summary": "{owned} treasures claimed · {locked} still to earn",
-      "ownedTitle": "◆ In the backpack",
-      "ownedEmpty": "Your backpack is empty. Complete quests to fill it.",
-      "lockedTitle": "◇ Loot to claim",
-      "lockedEmpty": "You have claimed all the available loot."
-    },
     "states": {
       "loading": "Taking down the quests…",
       "retry": "Read again",
@@ -208,16 +191,6 @@
       "completed": "Completed",
       "failed": "Failed"
     },
-    "bitacora": {
-      "eyebrow": "Journal",
-      "title": "Dialogue Log",
-      "subtitle": "Every word recorded in indelible ink",
-      "loading": "Gathering the log…",
-      "searchPlaceholder": "Search the log…",
-      "searchAriaLabel": "Search the log",
-      "emptyTitle": "No dialogue entries yet.",
-      "noResults": "No entries match that search."
-    },
     "boardKey": {
       "title": "Key",
       "ariaLabel": "Board key",
@@ -252,6 +225,57 @@
         "O": "West",
         "NO": "Northwest"
       }
+    },
+    "archivo": {
+      "title": "Archive",
+      "subtitle": "Who you know, what you were given and what you left behind",
+      "tabsLabel": "Archive sections",
+      "loading": "Opening the archive…",
+      "tabs": {
+        "personajes": "Characters",
+        "botin": "Loot",
+        "historial": "History"
+      },
+      "personajes": {
+        "ariaLabel": "Characters",
+        "searchLabel": "Search characters",
+        "searchPlaceholder": "Search by name",
+        "empty": "You do not know anyone yet.",
+        "noResults": "No one matches that search.",
+        "viewAll": "View all",
+        "unnamed": "Unnamed",
+        "unplaced": "Location unknown",
+        "place": "{world} · {x}, {z}",
+        "quests": "{count, plural, one {# quest} other {# quests}}"
+      },
+      "botin": {
+        "ariaLabel": "Loot",
+        "ownedTitle": "What you've been paid",
+        "ownedNote": "Rewards from completed quests; not your inventory.",
+        "lockedTitle": "Still to earn",
+        "ownedEmpty": "You have not collected any reward yet.",
+        "lockedEmpty": "You have claimed all the loot there is.",
+        "notObtained": "Not obtained yet",
+        "count": "×{count}"
+      },
+      "historial": {
+        "ariaLabel": "History",
+        "title": "{count, plural, one {# closed quest} other {# closed quests}}",
+        "empty": "You have not closed any quest yet."
+      }
+    },
+    "mision": {
+      "title": "Quest"
+    },
+    "personaje": {
+      "title": "Character",
+      "unnamed": "Unnamed",
+      "notFound": "That character is not in the archive",
+      "backToArchivo": "Back to the Archive",
+      "linesTitle": "What they say",
+      "noLines": "They have nothing to say yet.",
+      "questsTitle": "{count, plural, one {# quest of theirs} other {# quests of theirs}}",
+      "noQuests": "They have not given any quest."
     }
   }
 }

@@ -43,11 +43,8 @@
     "questChain": {
       "title": "Cadena de misiones",
       "here": "Aquí",
+      "current": "Estás aquí",
       "level": "Nv. {level}"
-    },
-    "journalEntry": {
-      "title": "Entrada del diario",
-      "relatedQuest": "— misión relacionada"
     },
     "satchelSlot": {
       "empty": "Ranura vacía",
@@ -86,13 +83,9 @@
           "label": "Mapa del Reino",
           "short": "Mapa"
         },
-        "backpack": {
-          "label": "La Mochila",
-          "short": "Mochila"
-        },
-        "log": {
-          "label": "Bitácora",
-          "short": "Bitácora"
+        "archivo": {
+          "label": "Archivo",
+          "short": "Archivo"
         },
         "mazmorra": {
           "label": "La Mazmorra",
@@ -162,16 +155,6 @@
       "loading": "Desenrollando el mapa del reino…",
       "empty": "Nadie ha trazado encargos todavía. El reino aguarda su primera misión."
     },
-    "mochila": {
-      "eyebrow": "Pertenencias",
-      "title": "La Mochila",
-      "loading": "Reuniendo el inventario…",
-      "summary": "{owned} tesoros reclamados · {locked} por ganar",
-      "ownedTitle": "◆ En la mochila",
-      "ownedEmpty": "Tu mochila está vacía. Completa misiones para llenarla.",
-      "lockedTitle": "◇ Botín por reclamar",
-      "lockedEmpty": "Has reclamado todo el botín disponible."
-    },
     "states": {
       "loading": "Descolgando los encargos…",
       "retry": "Volver a leer",
@@ -208,16 +191,6 @@
       "completed": "Completada",
       "failed": "Fallida"
     },
-    "bitacora": {
-      "eyebrow": "Diario",
-      "title": "Bitácora de Diálogos",
-      "subtitle": "Cada palabra registrada con tinta indeleble",
-      "loading": "Reuniendo la bitácora…",
-      "searchPlaceholder": "Buscar en la bitácora…",
-      "searchAriaLabel": "Buscar en la bitácora",
-      "emptyTitle": "Aún no hay diálogos registrados.",
-      "noResults": "Ninguna entrada coincide con esa búsqueda."
-    },
     "boardKey": {
       "title": "Clave",
       "ariaLabel": "Clave del tablón",
@@ -252,6 +225,57 @@
         "O": "Oeste",
         "NO": "Noroeste"
       }
+    },
+    "archivo": {
+      "title": "Archivo",
+      "subtitle": "A quién conoces, qué te han dado y qué dejaste atrás",
+      "tabsLabel": "Secciones del Archivo",
+      "loading": "Abriendo el archivo…",
+      "tabs": {
+        "personajes": "Personajes",
+        "botin": "Botín",
+        "historial": "Historial"
+      },
+      "personajes": {
+        "ariaLabel": "Personajes",
+        "searchLabel": "Buscar personaje",
+        "searchPlaceholder": "Buscar por nombre",
+        "empty": "Aún no conoces a nadie.",
+        "noResults": "Nadie coincide con esa búsqueda.",
+        "viewAll": "Ver todos",
+        "unnamed": "Sin nombre",
+        "unplaced": "Sin ubicar",
+        "place": "{world} · {x}, {z}",
+        "quests": "{count, plural, one {# misión} other {# misiones}}"
+      },
+      "botin": {
+        "ariaLabel": "Botín",
+        "ownedTitle": "Lo que te han pagado",
+        "ownedNote": "Recompensas de las misiones cumplidas; no es tu inventario.",
+        "lockedTitle": "Por conseguir",
+        "ownedEmpty": "Todavía no has cobrado ninguna recompensa.",
+        "lockedEmpty": "Has reclamado todo el botín disponible.",
+        "notObtained": "Aún no obtenido",
+        "count": "×{count}"
+      },
+      "historial": {
+        "ariaLabel": "Historial",
+        "title": "{count, plural, one {# misión cerrada} other {# misiones cerradas}}",
+        "empty": "Todavía no has cerrado ninguna misión."
+      }
+    },
+    "mision": {
+      "title": "Misión"
+    },
+    "personaje": {
+      "title": "Personaje",
+      "unnamed": "Sin nombre",
+      "notFound": "Ese personaje no está en el archivo",
+      "backToArchivo": "Volver al Archivo",
+      "linesTitle": "Lo que dice",
+      "noLines": "No tiene nada que decir todavía.",
+      "questsTitle": "{count, plural, one {# misión suya} other {# misiones suyas}}",
+      "noQuests": "No ha encargado ninguna misión."
     }
   }
 }

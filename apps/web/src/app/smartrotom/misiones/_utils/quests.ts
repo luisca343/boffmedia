@@ -122,6 +122,72 @@ export function resolveQuest(quests: QuestData[], rawId: string | null | undefin
   return quests.find((q) => q.id === id) ?? null
 }
 
+/** Where a quest has its own page. */
+export const missionHref = (id: number) => `/smartrotom/misiones/mision/${id}`
+
+/** Where a giver has their own page; `key` comes from `characterKey`. */
+export const characterHref = (key: string) => `/smartrotom/misiones/personaje/${encodeURIComponent(key)}`
+
+/**
+ * A giver's identity in a URL: the entity uuid when the mod sent one, else
+ * `d<dialogId>` (a giver the player never met has no uuid). Never a name, which
+ * two NPCs can share.
+ */
+export function characterKey(source: Pick<NpcLocation, "uuid" | "dialogId"> | number): string {
+  if (typeof source === "number") return `d${source}`
+  return source.uuid ? source.uuid : `d${source.dialogId}`
+}
+
+/** A giver as the Archivo and the personaje page show them. */
+export interface Character {
+  key: string
+  /** Null for a `d<dialogId>` giver no one has located yet. */
+  name: string | null
+  skin: string
+  /** Every dialog this giver speaks, in data order. */
+  lines: IDialogue[]
+  locations: NpcLocation[]
+}
+
+/** The giver a key names, or null when no dialog carries it. Nothing is matched by name. */
+export function resolveCharacter(rawKey: string | null | undefined, dialogs: IDialogue[]): Character | null {
+  if (!rawKey) return null
+  let key = rawKey
+  try {
+    key = decodeURIComponent(rawKey)
+  } catch {
+    /* a stray % — match the raw text, which will find nothing */
+  }
+
+  const byDialog = /^d(\d+)$/.exec(key)
+  if (byDialog) {
+    const dialog = dialogs.find((d) => d.id === Number(byDialog[1]))
+    if (!dialog) return null
+    const placed = dialog.npcLocations ?? []
+    // Givers with an entity uuid have their own page; a `d<id>` key for them would be a nameless double.
+    if (placed.length > 0 && placed.every((loc) => loc.uuid)) return null
+    const locations = placed.filter((loc) => !loc.uuid)
+    return {
+      key,
+      name: locations[0]?.name ?? null,
+      skin: locations[0]?.skin ?? "",
+      lines: [dialog],
+      locations,
+    }
+  }
+
+  const lines: IDialogue[] = []
+  const locations: NpcLocation[] = []
+  for (const dialog of dialogs) {
+    const own = (dialog.npcLocations ?? []).filter((loc) => loc.uuid === key)
+    if (own.length === 0) continue
+    lines.push(dialog)
+    locations.push(...own)
+  }
+  if (locations.length === 0) return null
+  return { key, name: locations[0].name, skin: locations[0].skin, lines, locations }
+}
+
 /** The giver's spots in the world: the dialog the quest points at. */
 export function giverLocations(dialogs: IDialogue[], quest: Pick<QuestData, "dialogId">): NpcLocation[] {
   return dialogs.find((d) => d.id === quest.dialogId)?.npcLocations ?? []

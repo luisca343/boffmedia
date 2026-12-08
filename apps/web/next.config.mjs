@@ -49,6 +49,9 @@ const nextConfig = {
             { source: '/launcher', destination: '/app', permanent: true },
             // The Laberinto cabinet was removed; Hoy is where its players land.
             { source: '/smartrotom/arcade/maze', destination: '/smartrotom/arcade', permanent: false },
+            // Bitácora and Mochila became the tabs of Archivo. Next appends the source query.
+            { source: '/smartrotom/misiones/bitacora', destination: '/smartrotom/misiones/archivo?tab=personajes', permanent: true },
+            { source: '/smartrotom/misiones/mochila', destination: '/smartrotom/misiones/archivo?tab=botin', permanent: true },
         ];
     },
 

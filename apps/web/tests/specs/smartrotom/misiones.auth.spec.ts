@@ -1,6 +1,7 @@
 import { test, expect } from "../../fixtures"
 import { type Page } from "@playwright/test"
 import { FIXTURE_MISIONES, FIXTURE_USER_DATA, FIXTURE_USER_DATA_LEGACY } from "@/app/smartrotom/misiones/_utils/fixtures"
+import { ARCHIVO_PATH, BITACORA_PATH, EN_RUTA_PATH, MOCHILA_PATH, TABLON_PATH, characterPath, missionPath } from "../../pages/smartrotom/misiones.page"
 
 /**
  * `isMinecraft()` only checks that `window.mcefQuery` exists, so defining it is
@@ -48,7 +49,7 @@ test.describe("Misiones — in game, with the dimension", () => {
     await misionesPage.gotoEnRuta()
     await expect(misionesPage.enRutaHeading).toBeVisible()
     await expect(misionesPage.railLink("En ruta")).toHaveAttribute("aria-current", "page")
-    for (const label of ["El Tablón", "La Trama", "Mapa del Reino", "La Mochila", "Bitácora", "La Mazmorra"]) {
+    for (const label of ["El Tablón", "La Trama", "Mapa del Reino", "Archivo", "La Mazmorra"]) {
       await expect(misionesPage.railLink(label)).toBeVisible()
     }
     await expect(misionesPage.railLink("El Tablón")).not.toHaveAttribute("aria-current", "page")
@@ -110,6 +111,161 @@ test.describe("Misiones — in game, with the dimension", () => {
       await expect(misionesPage.notOnBoardSlip).toBeVisible()
       await expect(page.getByRole("dialog")).toHaveCount(0)
     }
+  })
+})
+
+/** Fixture facts the SL2 pages are checked against; read from the data, never typed twice. */
+const byStatus = (status: string) => FIXTURE_MISIONES.quests.filter((q) => q.status === status)
+const CLOSED = [...byStatus("COMPLETED"), ...byStatus("FAILED")]
+const MARTA = { key: "u-marta", name: "Marta", dialogId: 100 } // dialog 100, first located spot
+const MARTA_QUESTS = FIXTURE_MISIONES.quests.filter((q) => q.dialogId === MARTA.dialogId)
+const ACTIVE_LINK = FIXTURE_MISIONES.quests.find((q) => q.id === 12)! // «Eslabón previo», ACTIVE, nextQuest 11
+const LOCKED = FIXTURE_MISIONES.quests.find((q) => q.id === 11)! // «Sellada por cadena», requires 12
+const THREE_OBJECTIVES = FIXTURE_MISIONES.quests.find((q) => q.id === 3)! // «Vigente con tres»
+const UNPLACED = FIXTURE_MISIONES.quests.find((q) => q.id === 20)! // dialog 104 has no npcLocations
+
+test.describe("Misiones SL2 — Archivo, misión and personaje pages", () => {
+  test.beforeEach(async ({ page }) => {
+    const mc = await linkedAccount(page)
+    await mockMcef(page, { GET_USER_DATA: { ...FIXTURE_USER_DATA, ...mc }, getMisiones: FIXTURE_MISIONES })
+  })
+
+  test("B-46: Archivo opens from the rail with three tags and the tab in the URL", { tag: "@smoke" }, async ({ misionesPage, page }) => {
+    await misionesPage.gotoEnRuta()
+    await misionesPage.railLink("Archivo").click()
+    await expect(page).toHaveURL(new RegExp(`${ARCHIVO_PATH}$`))
+    await expect(misionesPage.archivoHeading).toBeVisible()
+    await expect(misionesPage.railLink("Archivo")).toHaveAttribute("aria-current", "page")
+    for (const label of ["Bitácora", "La Mochila", "Mochila"]) {
+      await expect(misionesPage.railLink(label)).toHaveCount(0)
+    }
+    await expect(misionesPage.archivoTabs.getByRole("link")).toHaveCount(3)
+    await expect(misionesPage.archivoTab("Personajes")).toHaveAttribute("aria-current", "page")
+
+    for (const [label, tab] of [["Botín", "botin"], ["Historial", "historial"], ["Personajes", "personajes"]] as const) {
+      await misionesPage.archivoTab(label).click()
+      await expect(page).toHaveURL(new RegExp(`${ARCHIVO_PATH}\\?tab=${tab}$`))
+      await expect(misionesPage.archivoTab(label)).toHaveAttribute("aria-current", "page")
+    }
+  })
+
+  test("an unknown ?tab falls back to Personajes", async ({ misionesPage }) => {
+    for (const tab of ["nada", ""]) {
+      await misionesPage.gotoArchivo(tab)
+      await expect(misionesPage.archivoHeading).toBeVisible()
+      await expect(misionesPage.archivoTab("Personajes")).toHaveAttribute("aria-current", "page")
+      await expect(misionesPage.archivoTab("Botín")).not.toHaveAttribute("aria-current", "page")
+    }
+  })
+
+  test("Personajes lists each located giver once, linked by key, never by name", async ({ misionesPage, page }) => {
+    await misionesPage.gotoArchivo("personajes")
+    const links = page.locator(`main a[href^="/smartrotom/misiones/personaje/"]`)
+    await expect(links.first()).toBeVisible()
+    for (const href of await links.evaluateAll((els) => els.map((el) => el.getAttribute("href") ?? ""))) {
+      expect(href, "a personaje link carries a uuid or d<dialogId>").toMatch(/\/personaje\/(u-[\w-]+|d\d+)$/)
+    }
+    await expect(page.locator(`main a[href="${characterPath(MARTA.key)}"]`)).toHaveCount(1)
+  })
+
+  test("B-47: Historial lists the completed then the failed quests, each linking to its misión page", async ({ misionesPage, page }) => {
+    await misionesPage.gotoArchivo("historial")
+    const rows = page.locator(`main a[href^="/smartrotom/misiones/mision/"]`)
+    await expect(rows).toHaveCount(CLOSED.length)
+    await expect(rows).toHaveText(CLOSED.map((q) => q.name))
+    for (const [index, quest] of CLOSED.entries()) {
+      await expect(rows.nth(index)).toHaveAttribute("href", missionPath(quest.id))
+    }
+    await rows.first().click()
+    await expect(page).toHaveURL(new RegExp(`${missionPath(CLOSED[0].id)}$`))
+    await expect(misionesPage.pageHeading(CLOSED[0].name)).toBeVisible()
+  })
+
+  test("B-48: /bitacora lands on Archivo › Personajes and leaves no history entry", async ({ misionesPage, page }) => {
+    await misionesPage.gotoEnRuta()
+    await expect(misionesPage.enRutaHeading).toBeVisible()
+    const before = await page.evaluate(() => history.length)
+    await page.goto(BITACORA_PATH)
+    await expect(page).toHaveURL(new RegExp(`${ARCHIVO_PATH}\\?tab=personajes$`))
+    await expect(misionesPage.archivoTab("Personajes")).toHaveAttribute("aria-current", "page")
+    expect(await page.evaluate(() => history.length)).toBe(before + 1)
+    await page.goBack()
+    await expect(page).toHaveURL(new RegExp(`${EN_RUTA_PATH}$`))
+  })
+
+  test("B-49: /mochila?x=1 lands on Archivo › Botín and keeps the query", async ({ misionesPage, page }) => {
+    const response = await page.request.get(`${MOCHILA_PATH}?x=1`, { maxRedirects: 0 })
+    expect(response.status()).toBe(308)
+    await page.goto(`${MOCHILA_PATH}?x=1`)
+    await expect(page).toHaveURL((url) => url.pathname === ARCHIVO_PATH && url.searchParams.get("tab") === "botin" && url.searchParams.get("x") === "1")
+    await expect(misionesPage.archivoTab("Botín")).toHaveAttribute("aria-current", "page")
+  })
+
+  test("B-50: a misión page shows objectives, the chain around it and the giver linked", async ({ misionesPage, page }) => {
+    await misionesPage.gotoMision(THREE_OBJECTIVES.id)
+    await expect(misionesPage.pageHeading(THREE_OBJECTIVES.name)).toBeVisible()
+    for (const objective of THREE_OBJECTIVES.objectives) {
+      await expect(page.locator("main article").getByText(`${objective.progress}/${objective.total}`).first()).toBeVisible()
+    }
+
+    await misionesPage.gotoMision(ACTIVE_LINK.id)
+    await expect(misionesPage.pageHeading(ACTIVE_LINK.name)).toBeVisible()
+    const giver = misionesPage.boardLink(MARTA.name).first()
+    await expect(giver).toHaveAttribute("href", characterPath(MARTA.key))
+    // the chain: the quest it opens is one step away
+    await page.locator("main article").getByRole("button", { name: new RegExp(LOCKED.name) }).click()
+    await expect(page).toHaveURL(new RegExp(`${missionPath(LOCKED.id)}$`))
+    await expect(misionesPage.pageHeading(LOCKED.name)).toBeVisible()
+  })
+
+  test("B-51: an unknown or non-numeric misión id shows the slip with a way back, and no quest", async ({ misionesPage, page }) => {
+    for (const id of ["999999", "abc"]) {
+      await misionesPage.gotoMision(id)
+      await expect(misionesPage.notOnBoardSlip).toBeVisible()
+      await expect(page.locator("main article")).toHaveCount(0)
+      await expect(misionesPage.boardLink("Volver al tablón")).toHaveAttribute("href", TABLON_PATH)
+    }
+  })
+
+  test("B-52: a giver's page shows their lines and every quest they gave, each linking to its misión", async ({ misionesPage, page }) => {
+    await misionesPage.gotoPersonaje(MARTA.key)
+    await expect(misionesPage.pageHeading(MARTA.name)).toBeVisible()
+    const line = FIXTURE_MISIONES.dialogs.find((d) => d.id === MARTA.dialogId)!.text
+    await expect(page.getByText(line)).toBeVisible()
+    const quests = page.locator(`main a[href^="/smartrotom/misiones/mision/"]`)
+    await expect(quests).toHaveCount(MARTA_QUESTS.length)
+    for (const [index, quest] of MARTA_QUESTS.entries()) {
+      await expect(quests.nth(index)).toHaveAttribute("href", missionPath(quest.id))
+    }
+  })
+
+  test("B-53: a d<dialogId> key resolves a giver nobody located; an unknown key shows the slip", async ({ misionesPage, page }) => {
+    await misionesPage.gotoPersonaje(`d${UNPLACED.dialogId}`)
+    await expect(misionesPage.pageHeading("Sin nombre")).toBeVisible()
+    await expect(misionesPage.boardLink(UNPLACED.name)).toHaveAttribute("href", missionPath(UNPLACED.id))
+
+    for (const key of ["nadie", "d999999", MARTA.name]) {
+      await misionesPage.gotoPersonaje(key)
+      await expect(misionesPage.characterNotFoundSlip).toBeVisible()
+      await expect(misionesPage.boardLink("Volver al Archivo")).toHaveAttribute("href", `${ARCHIVO_PATH}?tab=personajes`)
+    }
+  })
+
+  test("B-54: from a locked letter the giver opens their page and «Te falta» opens the required misión", async ({ misionesPage, page }) => {
+    await misionesPage.gotoTablon(String(LOCKED.id))
+    const letter = misionesPage.letter(LOCKED.name)
+    await expect(letter).toBeVisible()
+    await letter.getByRole("link", { name: MARTA.name, exact: true }).click()
+    await expect(page).toHaveURL(new RegExp(`${characterPath(MARTA.key)}$`))
+    await expect(letter).toBeHidden()
+    await expect(misionesPage.pageHeading(MARTA.name)).toBeVisible()
+
+    await misionesPage.gotoTablon(String(LOCKED.id))
+    await expect(letter).toBeVisible()
+    await letter.getByRole("link", { name: `Completa ${ACTIVE_LINK.name}` }).click()
+    await expect(page).toHaveURL(new RegExp(`${missionPath(ACTIVE_LINK.id)}$`))
+    await expect(letter).toBeHidden()
+    await expect(misionesPage.pageHeading(ACTIVE_LINK.name)).toBeVisible()
   })
 })
 

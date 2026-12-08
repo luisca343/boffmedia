@@ -120,11 +120,11 @@ export const SEAL_WAX: Record<SealState, string> = {
   failed: "#1E1A17",
 }
 
-/** Label ink per seal, >= 4.5:1 on parchment. */
+/** Label ink per seal, >= 4.5:1 on the darkest paper (ms-papel-viejo, worst case ~L 0.55: 4.97 and up). */
 export const SEAL_INK: Record<SealState, string> = {
-  available: "#A32B12",
-  active: "#7A4E0A",
-  ready: "#7A4E0A",
+  available: "#8E2410",
+  active: "#6A4308",
+  ready: "#6A4308",
   locked: "#4E463A",
   completed: "#27446F",
   failed: "#24170C",

@@ -7,6 +7,7 @@ import { isMinecraft } from "@/services/mcef/mcefHelper"
 import type { NpcLocation } from "@/types/misiones"
 import { BoardError, BoardLoading, BoardMemo, BoardSlip } from "./_components/BoardStatus"
 import { BoardSign } from "./_components/BoardSign"
+import { giverHref } from "./_components/QuestSheet"
 import { Seal } from "./_components/Seal"
 import { TrackedQuestPaper, type TrackedRoute } from "./_components/TrackedQuestPaper"
 import { usePlayerPosition } from "./_hooks/queries"
@@ -14,7 +15,7 @@ import { useBoard } from "./_hooks/useBoard"
 import { useWaypoint } from "./_hooks/useWaypoint"
 import type { NPC, QuestData } from "./_types"
 import { distanceAndBearing, nearestLocation, OVERWORLD, worldKey, type Dir, type PlayerPos } from "./_utils/geo"
-import { giverLocations, nextObjective, npcForQuest, questHref } from "./_utils/quests"
+import { giverLocations, missionHref, nextObjective, npcForQuest } from "./_utils/quests"
 import { normalizeStatus, sealOf } from "./_utils/status"
 
 const BOARD_HREF = "/smartrotom/misiones/tablon"
@@ -111,7 +112,7 @@ export default function EnRutaPage() {
           <div className="flex flex-wrap items-start gap-x-6 gap-y-6">
             <div className="ms-cae min-w-0 max-w-[26rem] flex-[1_1_300px]">
               {/* No route here: the Rumbo plaque beside it already gives distance and heading. */}
-              <TrackedQuestPaper quest={tracked} giver={giverOf(tracked)} />
+              <TrackedQuestPaper quest={tracked} giver={giverOf(tracked)} giverPage={giverHref(dialogs, tracked, position)} />
             </div>
 
             {inGame && heading && (
@@ -212,7 +213,7 @@ export default function EnRutaPage() {
                       <div className="ms-pp-b !flex-row flex-wrap items-center gap-x-3 gap-y-1">
                         <Seal state={sealOf(quest)} size={26} />
                         <div className="min-w-0 flex-1">
-                          <Link href={questHref(quest.id)} className="inline-flex min-h-7 items-center text-lg font-semibold leading-[1.15] text-inherit no-underline hover:underline">
+                          <Link href={missionHref(quest.id)} className="inline-flex min-h-7 items-center text-lg font-semibold leading-[1.15] text-inherit no-underline hover:underline">
                             {quest.name}
                           </Link>
                           {next && (

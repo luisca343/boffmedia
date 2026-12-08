@@ -6,14 +6,13 @@ import { useTranslations } from "next-intl"
 
 const ROOT = "/smartrotom/misiones"
 
-/** The seven sign posts, in the order of the board. En ruta is the root itself. */
+/** The six sign posts, in the order of the board. En ruta is the root itself. */
 const SECTIONS = [
   { href: ROOT, key: "enRuta" },
   { href: `${ROOT}/tablon`, key: "tablon" },
   { href: `${ROOT}/trama`, key: "story" },
   { href: `${ROOT}/mapa`, key: "map" },
-  { href: `${ROOT}/bitacora`, key: "log" },
-  { href: `${ROOT}/mochila`, key: "backpack" },
+  { href: `${ROOT}/archivo`, key: "archivo" },
   { href: `${ROOT}/mazmorra`, key: "mazmorra" },
 ] as const
 

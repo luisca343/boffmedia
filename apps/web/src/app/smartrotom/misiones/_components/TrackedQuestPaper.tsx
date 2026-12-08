@@ -7,8 +7,9 @@ import { cn } from "@/lib/utils"
 import type { NPC, QuestData } from "../_types"
 import type { Dir } from "../_utils/geo"
 import { PAPER_CLASS, paperType } from "../_utils/paper"
-import { nextObjective, questHref, tiltFor } from "../_utils/quests"
+import { missionHref, nextObjective, tiltFor } from "../_utils/quests"
 import { completionCopy, isReady, sealOf } from "../_utils/status"
+import { giverHref } from "./QuestSheet"
 import { Seal } from "./Seal"
 import { NpcPortrait } from "./ui"
 
@@ -20,9 +21,20 @@ const MAX_PIPS = 5
 
 /**
  * The quest the player is on, pinned in En ruta with a gold pin. The title is a
- * link to the quest's letter; the strip at the foot says which way to walk.
+ * link to the quest's page; the strip at the foot says which way to walk.
  */
-export function TrackedQuestPaper({ quest, giver, route }: { quest: QuestData; giver?: NPC; route?: TrackedRoute }) {
+export function TrackedQuestPaper({
+  quest,
+  giver,
+  giverPage,
+  route,
+}: {
+  quest: QuestData
+  giver?: NPC
+  /** The giver's personaje page (`giverHref`); without it the name is plain text. */
+  giverPage?: string | null
+  route?: TrackedRoute
+}) {
   const t = useTranslations("misiones.trackedQuest")
   const tMain = useTranslations("misiones")
   const tDirs = useTranslations("misiones.enRuta.dirs")
@@ -52,7 +64,7 @@ export function TrackedQuestPaper({ quest, giver, route }: { quest: QuestData; g
         <Seal state={sealOf(quest)} size={30} label />
 
         <h3 className="text-[21px] font-semibold leading-[1.12] text-ms-ink-1">
-          <Link href={questHref(quest.id)} className="text-inherit no-underline hover:underline">
+          <Link href={missionHref(quest.id)} className="text-inherit no-underline hover:underline">
             {quest.name}
           </Link>
         </h3>
@@ -60,7 +72,13 @@ export function TrackedQuestPaper({ quest, giver, route }: { quest: QuestData; g
         {giver && (
           <div className="flex items-center gap-2 text-[15px] text-ms-ink-3">
             {giver.skin ? <NpcPortrait skin={giver.skin} size={26} /> : null}
-            <span className="min-w-0 truncate">{giver.name}</span>
+            {giverPage ? (
+              <Link href={giverPage} className="inline-flex min-h-6 min-w-0 items-center truncate text-inherit underline underline-offset-[3px]">
+                {giver.name}
+              </Link>
+            ) : (
+              <span className="min-w-0 truncate">{giver.name}</span>
+            )}
           </div>
         )}
 
