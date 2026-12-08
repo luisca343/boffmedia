@@ -59,9 +59,31 @@
       "world": "En {world}"
     },
     "threadWall": {
-      "title": "Muro de hilos",
-      "thread": "❦ Hilo {index} · {region}",
-      "looseEnds": "Cabos sueltos"
+      "wallLabel": "Muro de hilos",
+      "pickLabel": "Elegir un aviso de la trama",
+      "chainLabel": "Hilo {index} · «{name}»",
+      "looseEnds": "Fuera de cadena",
+      "des": "Desbloquea",
+      "req": "Requiere",
+      "rel": "Relacionado",
+      "reqOut": "La pide",
+      "key": {
+        "title": "Clave de hilos",
+        "ariaLabel": "Qué significa cada hilo",
+        "des": "basta con cerrarla",
+        "req": "hay que cerrarla antes",
+        "rel": "lo deduce la app"
+      },
+      "open": "Abrir",
+      "openAria": "Abrir la misión {name}",
+      "giverAria": "Personaje: {name}",
+      "giverUnknown": "Personaje sin nombre",
+      "stack": {
+        "arriving": "Hilos que llegan",
+        "leaving": "Hilos que salen",
+        "related": "Mismo personaje o lugar",
+        "none": "Sin hilos: el juego no la enlaza con ninguna otra misión."
+      }
     },
     "sideRail": {
       "brand": "Gremio de Exploradores",
@@ -142,11 +164,26 @@
       "title": "Recompensa"
     },
     "trama": {
-      "eyebrow": "El hilo conductor",
       "title": "La Trama",
-      "subtitle": "Cada encargo atado al siguiente con hilo y chinchetas — sigue el rastro",
       "loading": "Desenrollando el hilo…",
-      "empty": "Nadie ha atado un encargo todavía."
+      "empty": "Nadie ha atado un encargo todavía.",
+      "stripLabel": "Qué puedes hacer con el aviso elegido",
+      "nextTitle": "Qué puedes hacer ahora",
+      "step": "Paso {index} de {count}",
+      "unlocks": "Al cerrarla se abre «{name}».",
+      "openMission": "Abrir la misión",
+      "openBoard": "Ver en El Tablón",
+      "seeGiver": "Ver a {giver}",
+      "next": {
+        "active": "Vas por el objetivo {current} de {total}.",
+        "ready": "Cumpliste todos los objetivos: solo falta cerrarla.",
+        "available": "Está disponible: pídesela a {giver}.",
+        "availableNoGiver": "Está disponible: busca a quien la ofrece.",
+        "locked": "{count, plural, one {Te falta # cosa para abrirla.} other {Te faltan # cosas para abrirla.}}",
+        "completed": "La cerraste.",
+        "failed": "Falló. El juego no dice por qué.",
+        "failedRepeat": "Falló, pero es repetible: vuelve a intentarlo."
+      }
     },
     "mapa": {
       "eyebrow": "Atlas",

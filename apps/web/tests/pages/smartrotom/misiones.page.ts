@@ -7,6 +7,7 @@ export const ARCHIVO_PATH = "/smartrotom/misiones/archivo"
 /** Retired by SL2: permanent redirects to the matching Archivo tab. */
 export const BITACORA_PATH = "/smartrotom/misiones/bitacora"
 export const MOCHILA_PATH = "/smartrotom/misiones/mochila"
+export const TRAMA_PATH = "/smartrotom/misiones/trama"
 
 export const ARCHIVO_TABS = ["personajes", "botin", "historial"] as const
 export type ArchivoTab = (typeof ARCHIVO_TABS)[number]
@@ -18,7 +19,8 @@ export const characterPath = (key: string) => `/smartrotom/misiones/personaje/${
 
 /**
  * Misiones: En ruta (index) + El Tablón (/tablon) + the letter (SL1); Archivo with
- * three tags, a misión page per quest and a personaje page per giver (SL2).
+ * three tags, a misión page per quest and a personaje page per giver (SL2); La Trama
+ * with its wall, stacked view and next-step strip (SL3).
  */
 export class MisionesPage extends BasePage {
   readonly heading: Locator
@@ -33,6 +35,11 @@ export class MisionesPage extends BasePage {
   readonly archivoTabs: Locator
   /** misiones.personaje.notFound */
   readonly characterNotFoundSlip: Locator
+  /** La Trama: the title sign, the wall (wide), the picks (stacked) and the strip. */
+  readonly tramaHeading: Locator
+  readonly wall: Locator
+  readonly picks: Locator
+  readonly strip: Locator
 
   constructor(page: Page) {
     super(page)
@@ -47,6 +54,11 @@ export class MisionesPage extends BasePage {
     this.archivoHeading = page.getByRole("heading", { level: 1, name: "Archivo" })
     this.archivoTabs = page.getByRole("navigation", { name: "Secciones del Archivo" })
     this.characterNotFoundSlip = page.getByText("Ese personaje no está en el archivo")
+    this.tramaHeading = page.getByRole("heading", { level: 1, name: "La Trama" })
+    // threadWall.wallLabel, threadWall.pickLabel, trama.stripLabel
+    this.wall = page.getByRole("group", { name: "Muro de hilos" })
+    this.picks = page.getByRole("group", { name: "Elegir un aviso de la trama" })
+    this.strip = page.getByRole("region", { name: "Qué puedes hacer con el aviso elegido" })
   }
 
   /** A rail sign by its label (sideRail.tabs.*.label). */
@@ -97,6 +109,20 @@ export class MisionesPage extends BasePage {
 
   async gotoPersonaje(key: string) {
     await this.page.goto(characterPath(key))
+  }
+
+  async gotoTrama() {
+    await this.page.goto(TRAMA_PATH)
+  }
+
+  /** A paper on the wall: the pressable part of its card, named after the quest. */
+  wallCard(name: string) {
+    return this.wall.getByRole("button", { name: new RegExp(name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")) })
+  }
+
+  /** A paper in the stacked view's pick list. */
+  pick(name: string) {
+    return this.picks.getByRole("button", { name })
   }
 
   /** Kept for callers that still say `goto()`: the index route. */

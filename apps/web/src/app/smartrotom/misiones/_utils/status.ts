@@ -65,6 +65,18 @@ export const STATUS_PAPER_FILTER: Record<SealStatus, string> = {
   LOCKED: "grayscale-[.5] brightness-[.78]",
 }
 
+/**
+ * The same weathering for papers whose text must stay readable (La Trama's wall): the grey
+ * lives on a backing layer (`.ms-gasta-*` in the ms plugin), never on the ink above it.
+ */
+export const STATUS_PAPER_BACKING: Record<SealStatus, string> = {
+  ACTIVE: "",
+  AVAILABLE: "",
+  COMPLETED: "ms-gasta-1",
+  FAILED: "ms-gasta-2",
+  LOCKED: "ms-gasta-3",
+}
+
 /** Board order: what you can do now, then what you could do, then history. */
 export const STATUS_ORDER: Record<SealStatus, number> = {
   ACTIVE: 1,

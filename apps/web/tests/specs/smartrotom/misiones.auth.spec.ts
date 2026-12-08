@@ -1,7 +1,7 @@
 import { test, expect } from "../../fixtures"
 import { type Page } from "@playwright/test"
 import { FIXTURE_MISIONES, FIXTURE_USER_DATA, FIXTURE_USER_DATA_LEGACY } from "@/app/smartrotom/misiones/_utils/fixtures"
-import { ARCHIVO_PATH, BITACORA_PATH, EN_RUTA_PATH, MOCHILA_PATH, TABLON_PATH, characterPath, missionPath } from "../../pages/smartrotom/misiones.page"
+import { ARCHIVO_PATH, BITACORA_PATH, EN_RUTA_PATH, MOCHILA_PATH, TABLON_PATH, TRAMA_PATH, characterPath, missionPath } from "../../pages/smartrotom/misiones.page"
 
 /**
  * `isMinecraft()` only checks that `window.mcefQuery` exists, so defining it is
@@ -266,6 +266,78 @@ test.describe("Misiones SL2 — Archivo, misión and personaje pages", () => {
     await expect(page).toHaveURL(new RegExp(`${missionPath(ACTIVE_LINK.id)}$`))
     await expect(letter).toBeHidden()
     await expect(misionesPage.pageHeading(ACTIVE_LINK.name)).toBeVisible()
+  })
+})
+
+/** SL3: the chain «Eslabón previo» → «Sellada por cadena» is the one string the fixtures draw. */
+test.describe("Misiones SL3 — La Trama", () => {
+  test.beforeEach(async ({ page }) => {
+    const mc = await linkedAccount(page)
+    await mockMcef(page, { GET_USER_DATA: { ...FIXTURE_USER_DATA, ...mc }, getMisiones: FIXTURE_MISIONES })
+  })
+
+  test("B-59: at 1280x720 the wall fits without scrolling the page", async ({ misionesPage, page }) => {
+    await page.setViewportSize({ width: 1280, height: 720 })
+    await misionesPage.gotoTrama()
+    await expect(misionesPage.tramaHeading).toBeVisible()
+    await expect(misionesPage.wall).toBeVisible()
+    await expect(misionesPage.strip).toBeVisible()
+    const overflow = await page.locator("main.ms-cork").evaluate((el) => el.scrollHeight - el.clientHeight)
+    expect(overflow).toBeLessThanOrEqual(1)
+  })
+
+  test("B-57: the quest opened on El Tablón is the one selected on La Trama, with its next step", async ({ misionesPage, page }) => {
+    await page.setViewportSize({ width: 1280, height: 720 })
+    await misionesPage.gotoTablon(String(LOCKED.id))
+    await expect(misionesPage.letter(LOCKED.name)).toBeVisible()
+    await page.keyboard.press("Escape")
+    await misionesPage.railLink("La Trama").click()
+    await expect(page).toHaveURL(new RegExp(`${TRAMA_PATH}$`))
+    await expect(misionesPage.wallCard(LOCKED.name)).toHaveAttribute("aria-pressed", "true")
+    await expect(misionesPage.strip.getByRole("heading", { name: LOCKED.name })).toBeVisible()
+    await expect(misionesPage.strip.getByText(/Te falta/)).toBeVisible()
+    await expect(misionesPage.strip.getByRole("link", { name: "Abrir la misión" })).toHaveAttribute("href", missionPath(LOCKED.id))
+  })
+
+  test("B-58: below 1180px the stacked view replaces the wall and keeps the same selection", async ({ misionesPage, page }) => {
+    await page.setViewportSize({ width: 1100, height: 720 })
+    await misionesPage.gotoTablon(String(LOCKED.id))
+    await page.keyboard.press("Escape")
+    await misionesPage.railLink("La Trama").click()
+    await expect(misionesPage.tramaHeading).toBeVisible()
+    await expect(misionesPage.wallCard(LOCKED.name)).toBeHidden()
+    await expect(misionesPage.pick(LOCKED.name)).toHaveAttribute("aria-pressed", "true")
+    await expect(misionesPage.strip.getByRole("heading", { name: "Hilos que llegan" })).toBeVisible()
+    // picking another paper moves the strip with it
+    await misionesPage.pick(ACTIVE_LINK.name).click()
+    await expect(misionesPage.pick(ACTIVE_LINK.name)).toHaveAttribute("aria-pressed", "true")
+    await expect(misionesPage.strip.getByRole("heading", { name: ACTIVE_LINK.name, level: 2 })).toBeVisible()
+    // and widening the window brings the wall back on the same paper
+    await page.setViewportSize({ width: 1280, height: 720 })
+    await expect(misionesPage.wallCard(ACTIVE_LINK.name)).toHaveAttribute("aria-pressed", "true")
+  })
+
+  test("B-55: a card links to its misión and its giver's own page, by id and key", async ({ misionesPage, page }) => {
+    await page.setViewportSize({ width: 1280, height: 720 })
+    await misionesPage.gotoTrama()
+    await expect(misionesPage.wall.getByRole("link", { name: `Abrir la misión ${ACTIVE_LINK.name}` })).toHaveAttribute("href", missionPath(ACTIVE_LINK.id))
+    await expect(misionesPage.wall.getByRole("link", { name: `Personaje: ${MARTA.name}` }).first()).toHaveAttribute("href", characterPath(MARTA.key))
+  })
+
+  test("B-56: at 854x432 the strings are labelled, the key explains them and loose ends are 24px or taller", async ({ misionesPage, page }) => {
+    await page.setViewportSize({ width: 854, height: 432 })
+    await misionesPage.gotoTrama()
+    await expect(misionesPage.tramaHeading).toBeVisible()
+    await misionesPage.pick(ACTIVE_LINK.name).click()
+    await expect(misionesPage.strip.getByText("Desbloquea", { exact: true })).toBeVisible()
+    // the key and the loose ends sit beside the wall (wide) or after the stack (narrow), not inside it
+    const key = page.getByRole("list", { name: "Qué significa cada hilo" })
+    for (const word of ["Desbloquea", "Requiere", "Relacionado"]) await expect(key.getByText(word, { exact: true })).toBeVisible()
+    const ends = page.locator("a.ms-cabo:visible")
+    expect(await ends.count()).toBeGreaterThan(0)
+    for (const height of await ends.evaluateAll((els) => els.map((el) => el.getBoundingClientRect().height))) {
+      expect(height).toBeGreaterThanOrEqual(24)
+    }
   })
 })
 

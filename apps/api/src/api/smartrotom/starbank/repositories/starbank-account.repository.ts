@@ -213,7 +213,12 @@ export class StarbankAccountRepository
           starBankUserAccounts,
           eq(starBankAccounts.id, starBankUserAccounts.accountId),
         )
-        .where(eq(starBankUserAccounts.uuid, uuid))
+        .where(
+          and(
+            eq(starBankUserAccounts.uuid, uuid),
+            eq(starBankAccounts.type, AccountType.MAIN),
+          ),
+        )
         .execute();
 
       return result.length > 0

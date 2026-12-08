@@ -59,9 +59,31 @@
       "world": "In {world}"
     },
     "threadWall": {
-      "title": "Thread wall",
-      "thread": "❦ Thread {index} · {region}",
-      "looseEnds": "Loose ends"
+      "wallLabel": "Thread wall",
+      "pickLabel": "Pick a notice from the story",
+      "chainLabel": "Thread {index} · “{name}”",
+      "looseEnds": "Outside a chain",
+      "des": "Unlocks",
+      "req": "Requires",
+      "rel": "Related",
+      "reqOut": "Needed by",
+      "key": {
+        "title": "Thread key",
+        "ariaLabel": "What each thread means",
+        "des": "closing it is enough",
+        "req": "must be done first",
+        "rel": "the app works it out"
+      },
+      "open": "Open",
+      "openAria": "Open the quest {name}",
+      "giverAria": "Character: {name}",
+      "giverUnknown": "Unnamed character",
+      "stack": {
+        "arriving": "Threads coming in",
+        "leaving": "Threads going out",
+        "related": "Same character or place",
+        "none": "No threads: the game links it to no other quest."
+      }
     },
     "sideRail": {
       "brand": "Guild of Explorers",
@@ -142,11 +164,26 @@
       "title": "Reward"
     },
     "trama": {
-      "eyebrow": "The common thread",
       "title": "The Story",
-      "subtitle": "Every quest tied to the next with thread and pins — follow the trail",
       "loading": "Unwinding the thread…",
-      "empty": "No one has tied a quest yet."
+      "empty": "No one has tied a quest yet.",
+      "stripLabel": "What you can do with the chosen notice",
+      "nextTitle": "What you can do now",
+      "step": "Step {index} of {count}",
+      "unlocks": "Closing it opens “{name}”.",
+      "openMission": "Open the quest",
+      "openBoard": "See on the Board",
+      "seeGiver": "See {giver}",
+      "next": {
+        "active": "You are on objective {current} of {total}.",
+        "ready": "Every objective is met: it only needs closing.",
+        "available": "It is available: ask {giver} for it.",
+        "availableNoGiver": "It is available: find whoever offers it.",
+        "locked": "{count, plural, one {You are missing # thing to open it.} other {You are missing # things to open it.}}",
+        "completed": "You closed it.",
+        "failed": "It failed. The game does not say why.",
+        "failedRepeat": "It failed, but it is repeatable: try it again."
+      }
     },
     "mapa": {
       "eyebrow": "Atlas",

@@ -12,6 +12,13 @@ interface BoardValue extends ReturnType<typeof useQuestSystem> {
   /** The paper the letter is open on, or null when the desk is clear. */
   openQuest: QuestData | null
   open: (quest: QuestData | null) => void
+  /**
+   * The quest last picked — a letter opened on El Tablón, or a card chosen on La
+   * Trama. Kept after the letter closes so La Trama opens on it. Not stored: the
+   * layout outlives every route, so context state is enough.
+   */
+  selectedId: number | null
+  select: (id: number | null) => void
   /** The centrepiece of the tablón. Defaults to the first quest in progress. */
   trackedQuest: QuestData | null
   track: (quest: QuestData) => void
@@ -30,6 +37,7 @@ function BoardState({ children }: { children: ReactNode }) {
   const system = useQuestSystem()
   const [openId, setOpenId] = useState<number | null>(null)
   const [trackedId, setTrackedId] = useState<number | null>(null)
+  const [selectedId, setSelectedId] = useState<number | null>(null)
 
   useEffect(() => {
     try {
@@ -58,12 +66,17 @@ function BoardState({ children }: { children: ReactNode }) {
     return {
       ...system,
       openQuest: system.quests.find((quest) => quest.id === openId) ?? null,
-      open: (quest) => setOpenId(quest?.id ?? null),
+      open: (quest) => {
+        setOpenId(quest?.id ?? null)
+        if (quest) setSelectedId(quest.id)
+      },
+      selectedId,
+      select: setSelectedId,
       trackedQuest,
       track,
       isTracked: (quest) => quest.id === pinned?.id,
     }
-  }, [system, openId, trackedId, track])
+  }, [system, openId, trackedId, selectedId, track])
 
   return <BoardContext.Provider value={value}>{children}</BoardContext.Provider>
 }

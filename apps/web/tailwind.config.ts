@@ -1029,6 +1029,8 @@ const config: Config = {
           cordel: { claro: "#D4B47C", oscuro: "#8A6A32" },
           cera:   { disponible: "#C2371B", vigente: "#D6A13F", completada: "#2F4F7F", fallida: "#1E1A17", sellada: "#9A8F7C", glifo: "#2A1A0A", claro: "#FBF0CF" },
           sello:  { disponible: "#A32B12", vigente: "#7A4E0A", sellada: "#4E463A", completada: "#27446F", fallida: "#24170C" },
+          // La Trama (SL3): the three strings and their tags. `des` = Desbloquea, `req` = Requiere, `rel` = Relacionado.
+          hilo:   { des: "#B3261D", req: "#1F1B24", rel: "#8A6A32", tag: "#F6ECCF" },
         },
         // ════════════════════════════════════════════════════════════════════
         // FURRET TODAY (SmartRotom) — `ft-*`. A pop-art printed magazine: warm
@@ -3912,6 +3914,56 @@ const config: Config = {
           color: "#6F5638",
         },
         ".ms-clave-n": { fontSize: "13px", lineHeight: "1.25", color: "#54402A", fontStyle: "italic" },
+        // ── La Trama: strings between papers, their tags, loose ends ───────
+        // One of .ms-hilo-des / -req / -rel sets the string's colours; .ms-hilo is
+        // the line itself and .ms-hilo-tag the paper label that names it.
+        ".ms-hilo-des": { "--hilo": "#B3261D", "--hilo-ink": "#8E1A12", "--hilo-edge": "#B3261D", "--hilo-style": "solid", "--hilo-halo": "0 0 0 2px #F6ECCF" },
+        ".ms-hilo-req": { "--hilo": "#1F1B24", "--hilo-ink": "#1F1B24", "--hilo-edge": "#1F1B24", "--hilo-style": "solid" },
+        ".ms-hilo-rel": { "--hilo": "#8A6A32", "--hilo-ink": "#54402A", "--hilo-edge": "#8A6A32", "--hilo-style": "dashed" },
+        ".ms-hilo": {
+          display: "block",
+          flex: "1 1 auto",
+          minWidth: "18px",
+          height: "0",
+          borderTop: "3px var(--hilo-style, solid) var(--hilo, #B3261D)",
+          borderRadius: "2px",
+          // A parchment underlay stroke: the red cord alone is ~1.4:1 on the cork, the light edge is >3:1.
+          boxShadow: "var(--hilo-halo, 0 0 0 0 transparent), 0 3px 2px -1px rgba(20,10,0,.5)",
+        },
+        ".ms-hilo-tag": {
+          display: "inline-block",
+          padding: "0 6px 1px",
+          background: "#F6ECCF",
+          border: "1px var(--hilo-style, solid) var(--hilo-edge, #B3261D)",
+          borderRadius: "2px",
+          color: "var(--hilo-ink, #8E1A12)",
+          fontStyle: "italic",
+          fontWeight: "600",
+          fontSize: "14px",
+          lineHeight: "1.25",
+          whiteSpace: "nowrap",
+          transform: "rotate(-2deg)",
+          boxShadow: "0 2px 3px rgba(20,10,0,.5)",
+        },
+        ".ms-cabo": {
+          display: "block",
+          width: "100%",
+          minHeight: "26px",
+          padding: "0",
+          border: "0",
+          background: "none",
+          color: "#24170C",
+          fontSize: "15px",
+          lineHeight: "26px",
+          textAlign: "left",
+          whiteSpace: "nowrap",
+          overflow: "hidden",
+          textOverflow: "ellipsis",
+          textDecoration: "underline dashed #8A6A32",
+          textUnderlineOffset: "3px",
+          cursor: "pointer",
+        },
+        ".ms-cabo:hover": { color: "#A32B12" },
         // ── Memo: a notebook leaf under a brass clip (cut: mask on -b) ─────
         ".ms-parte": {
           position: "relative",
@@ -4302,10 +4354,11 @@ const config: Config = {
         ".ms-carta-cols": { display: "flex", flexWrap: "wrap", gap: "16px 26px" },
         ".ms-carta-cols > div": { flex: "1 1 280px", minWidth: "0", display: "flex", flexDirection: "column", gap: "12px" },
         // ── Big windows: the paper screens grow whole ──────────────────────
-        "@media (min-width: 1500px) and (min-height: 840px)": { ".ms-zoom": { zoom: "1.2" } },
-        "@media (min-width: 1700px) and (min-height: 960px)": { ".ms-zoom": { zoom: "1.4" } },
-        "@media (min-width: 1900px) and (min-height: 1060px)": { ".ms-zoom": { zoom: "1.6" } },
-        "@media (min-width: 2500px) and (min-height: 1400px)": { ".ms-zoom": { zoom: "2.1" } },
+        // --ms-zoom mirrors the zoom, so a height written in dvh inside it can be divided back (La Trama's wall cap).
+        "@media (min-width: 1500px) and (min-height: 840px)": { ".ms-zoom": { zoom: "1.2", "--ms-zoom": "1.2" } },
+        "@media (min-width: 1700px) and (min-height: 960px)": { ".ms-zoom": { zoom: "1.4", "--ms-zoom": "1.4" } },
+        "@media (min-width: 1900px) and (min-height: 1060px)": { ".ms-zoom": { zoom: "1.6", "--ms-zoom": "1.6" } },
+        "@media (min-width: 2500px) and (min-height: 1400px)": { ".ms-zoom": { zoom: "2.1", "--ms-zoom": "2.1" } },
         // ── Narrow and short windows (the game window is 854x432 and up) ───
         "@media (max-width: 1000px)": {
           ".ms-rail": { width: "164px", paddingLeft: "8px", paddingRight: "8px" },
@@ -4539,6 +4592,20 @@ const config: Config = {
           borderRadius: "99px",
         },
         ".ms-scroll::-webkit-scrollbar-thumb:hover": { background: "rgba(150,110,60,.45)" },
+        // A scroller the player must notice (La Trama's wall, rows and loose ends): a bright thumb on a dark track.
+        ".ms-scroll-vivo": { scrollbarWidth: "auto", scrollbarColor: "#F5D785 rgba(20,10,0,.55)" },
+        // Weathering on a backing layer: the paper greys, the ink above it does not (RF-14).
+        ".ms-gasta-1, .ms-gasta-2, .ms-gasta-3": { isolation: "isolate" },
+        ".ms-gasta-1::before, .ms-gasta-2::before, .ms-gasta-3::before": {
+          content: '""',
+          position: "absolute",
+          inset: "0",
+          zIndex: "-1",
+          pointerEvents: "none",
+        },
+        ".ms-gasta-1::before": { backdropFilter: "brightness(.95)" },
+        ".ms-gasta-2::before": { backdropFilter: "grayscale(.3) brightness(.88)" },
+        ".ms-gasta-3::before": { backdropFilter: "grayscale(.5) brightness(.84)" },
       })
     }),
     // Enhanced text shadow plugin
