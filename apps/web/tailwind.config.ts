@@ -3893,7 +3893,7 @@ const config: Config = {
           display: "block",
           transform: "rotate(var(--r, 0deg))",
           transition: "transform .18s ease, box-shadow .18s ease, filter .18s ease",
-          boxShadow: "0 1px 0 rgba(20,10,0,.55), 0 7px 8px -3px rgba(20,10,0,.45)",
+          boxShadow: "0 1px 0 rgba(20,10,0,.55), 0 7px 12px rgba(20,10,0,.42)",
         },
         "button.ms-pp, a.ms-pp": {
           width: "100%",
@@ -3910,7 +3910,7 @@ const config: Config = {
           color: "inherit",
           zIndex: "4",
           transform: "translateY(-4px) rotate(var(--r, 0deg)) scale(1.012)",
-          boxShadow: "0 1px 0 rgba(20,10,0,.55), 0 16px 14px -6px rgba(20,10,0,.5)",
+          boxShadow: "0 1px 0 rgba(20,10,0,.55), 0 16px 22px rgba(20,10,0,.5)",
         },
         ".ms-pp-b": {
           position: "relative",
@@ -3919,6 +3919,65 @@ const config: Config = {
           boxSizing: "border-box",
           height: "100%",
         },
+        // ── Per-giver stationery (SL7-T5): the giver's own printed paper, laid over a paper type ──
+        // The vars --mb-tint / --mb-ink / --mb-seal come from stationeryVars(). Four layers, each on a real
+        // part of the paper: a multiplied wash (the stock is tinted, not overlaid), a letterhead set into
+        // the head with a double rule in the giver's ink, and the giver's seal colour on the paper's own
+        // element (dog-ear, wax at the flap or on the slip, margin rule, perforation: see the per-type block
+        // below). The paper type and its shape never change (B-81).
+        ".ms-mb-b": { isolation: "isolate" },
+        ".ms-mb-t": {
+          position: "absolute",
+          inset: "0",
+          zIndex: "-1",
+          pointerEvents: "none",
+          borderRadius: "inherit",
+          background: "var(--mb-tint)",
+          mixBlendMode: "multiply",
+        },
+        ".ms-mb": {
+          display: "block",
+          alignSelf: "stretch",
+          minWidth: "0",
+          maxWidth: "100%",
+          margin: "0 0 3px",
+          padding: "0 0 1px",
+          borderBottom: "3px double color-mix(in srgb, var(--mb-ink) 62%, transparent)",
+          color: "var(--mb-ink)",
+          fontFamily: "'EB Garamond', serif",
+          fontSize: "18px",
+          fontStyle: "italic",
+          fontWeight: "600",
+          lineHeight: "1.2",
+          letterSpacing: ".01em",
+        },
+        ".ms-mb-x": { display: "block", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
+        // The wax: the giver's seal colour with a darker rim and an impressed ring.
+        ".ms-mb-w": {
+          display: "none",
+          position: "absolute",
+          zIndex: "3",
+          width: "26px",
+          height: "26px",
+          boxSizing: "border-box",
+          borderRadius: "50%",
+          pointerEvents: "none",
+          border: "2px solid color-mix(in srgb, var(--mb-seal) 36%, #000)",
+          background: "radial-gradient(circle at 34% 28%, color-mix(in srgb, var(--mb-seal) 72%, #fff), var(--mb-seal) 58%)",
+          boxShadow: "0 0 0 1px rgba(255,244,214,.45), 0 1px 3px rgba(20,10,0,.55), inset 0 1px 1px rgba(255,255,255,.28)",
+        },
+        ".ms-mb-w::after": {
+          content: '""',
+          position: "absolute",
+          inset: "4px",
+          borderRadius: "50%",
+          border: "1.5px solid color-mix(in srgb, var(--mb-seal) 50%, #000)",
+          opacity: ".7",
+        },
+        // The open letter's head: the line and the wax pressed on the end of its rule.
+        ".ms-mb-lh": { display: "flex", alignItems: "flex-end", gap: "10px" },
+        ".ms-mb-lh .ms-mb": { flex: "1", margin: "0" },
+        ".ms-mb-lh .ms-mb-w": { display: "block", position: "relative", flex: "none", marginBottom: "-12px" },
         ".ms-rA": { "--r": "-.7deg" },
         ".ms-rB": { "--r": ".6deg" },
         ".ms-rC": { "--r": "-.3deg" },
@@ -3934,18 +3993,83 @@ const config: Config = {
           pointerEvents: "none",
         },
         // Cut shapes get a drop-shadow on the outer instead of a box-shadow.
-        ".ms-papel-sobre, .ms-papel-tira, .ms-papel-carta": {
+        ".ms-papel-sobre, .ms-papel-tira, .ms-papel-carta, .ms-papel-rosa, .ms-papel-bloc, .ms-papel-fallida": {
           boxShadow: "none",
           filter: "drop-shadow(0 1px 0 rgba(20,10,0,.55)) drop-shadow(0 7px 6px rgba(20,10,0,.42))",
         },
-        "button.ms-papel-sobre:hover, button.ms-papel-tira:hover, button.ms-papel-carta:hover, a.ms-papel-sobre:hover, a.ms-papel-tira:hover, a.ms-papel-carta:hover": {
+        "button.ms-papel-sobre:hover, button.ms-papel-tira:hover, button.ms-papel-carta:hover, button.ms-papel-rosa:hover, button.ms-papel-bloc:hover, button.ms-papel-fallida:hover, a.ms-papel-sobre:hover, a.ms-papel-tira:hover, a.ms-papel-carta:hover": {
           boxShadow: "none",
           filter: "drop-shadow(0 1px 0 rgba(20,10,0,.55)) drop-shadow(0 16px 11px rgba(20,10,0,.5))",
         },
-        // Letter: plain sheet with a dog-ear (clip on -b)
+        // Where each paper takes its pin (design: Tablon.html). Board papers only: the En ruta card keeps the centre.
+        "button.ms-papel-tira > .ms-pin-c": { left: "10px", marginLeft: "0", top: "-4px" },
+        "button.ms-papel-tira > .ms-pin-2": { right: "10px", top: "-4px" },
+        "button.ms-papel-medalla > .ms-pin-c": { left: "14px", marginLeft: "0" },
+        "button.ms-papel-medalla > .ms-pin-2": { right: "14px", top: "-5px" },
+        "button.ms-papel-libro > .ms-pin-c": { left: "12px", marginLeft: "0", top: "-5px" },
+        "button.ms-papel-libro > .ms-pin-2": { right: "12px", top: "-5px" },
+        "button.ms-papel-sobre > .ms-pin-c": { left: "22px", marginLeft: "0", top: "-5px" },
+        "button.ms-papel-rosa > .ms-pin-c": { left: "18px", marginLeft: "0", top: "3px" },
+        "button.ms-papel-fallida > .ms-pin-c": { left: "18px", marginLeft: "0", top: "-5px" },
+        "button.ms-papel-bloc > .ms-pin-c": { left: "auto", right: "14px", marginLeft: "0", top: "22px" },
+        "button.ms-papel-oculto > .ms-pin-c, button.ms-papel-oculto > .ms-pin-2": { display: "none" },
+        ".ms-pin-2": { top: "-5px", right: "12px" },
+        // The brass paper clip of a notebook sheet.
+        ".ms-clip": { position: "absolute", zIndex: "3", top: "-13px", left: "12px", pointerEvents: "none" },
+        // The sheet peeking out above a sealed envelope: what it waits on (design .env-peek).
+        // Anchored by its foot: the last 8px tuck under the flap, so a name that wraps grows upward into the
+        // gap instead of sliding under the flap.
+        ".ms-peek": {
+          position: "absolute",
+          left: "46px",
+          right: "14px",
+          bottom: "calc(100% - 8px)",
+          padding: "5px 10px 8px",
+          background: sheet("linear-gradient(rgba(243,230,196,0), rgba(243,230,196,0))"),
+          boxShadow: "inset 0 0 0 1px rgba(120,82,38,.45)",
+          fontSize: "15px",
+          fontWeight: "600",
+          lineHeight: "1.15",
+          transform: "rotate(-1.5deg)",
+        },
+        // The event-style band across a strip's head (design .b-deli): here it says the quest repeats.
+        ".ms-band": {
+          margin: "-14px -14px 4px",
+          padding: "8px 8px 6px",
+          background: "#4B2E78",
+          color: "#F6EEFF",
+          textAlign: "center",
+          letterSpacing: ".14em",
+        },
+        // The small paper slip stuck over an edge: what a sealed quest still lacks.
+        ".ms-slip": {
+          position: "absolute",
+          zIndex: "3",
+          right: "10px",
+          bottom: "-12px",
+          padding: "4px 9px",
+          transform: "rotate(-3deg)",
+          background: sheet("linear-gradient(rgba(255,252,240,0), rgba(255,252,240,0))"),
+          boxShadow: "0 2px 3px rgba(20,10,0,.45)",
+          fontSize: "15px",
+          lineHeight: "1.15",
+          color: "#24170C",
+        },
+        // Letter: plain sheet with a dog-ear (clip on -b) and two folds
         ".ms-papel-carta .ms-pp-b": {
           padding: "22px 16px 16px",
           background: sheet("linear-gradient(rgba(255,252,240,.55), rgba(240,228,196,.4))"),
+        },
+        // The folds show in the side margins only (the paper's own padding), so they never cross a line of text.
+        ".ms-papel-carta .ms-pp-b::before": {
+          content: '""',
+          position: "absolute",
+          inset: "0",
+          pointerEvents: "none",
+          WebkitMask: "linear-gradient(90deg, #000 14px, transparent 16px calc(100% - 16px), #000 calc(100% - 14px))",
+          mask: "linear-gradient(90deg, #000 14px, transparent 16px calc(100% - 16px), #000 calc(100% - 14px))",
+          background:
+            "linear-gradient(180deg, rgba(84,64,42,0) 36%, rgba(84,64,42,.2) calc(36% + 4px), rgba(255,255,255,.55) calc(36% + 5px), rgba(255,255,255,0) calc(36% + 9px), rgba(84,64,42,0) 70%, rgba(84,64,42,.2) calc(70% + 4px), rgba(255,255,255,.55) calc(70% + 5px), rgba(255,255,255,0) calc(70% + 9px))",
         },
         ".ms-oreja .ms-pp-b": { clipPath: "polygon(0 0, calc(100% - 24px) 0, 100% 24px, 100% 100%, 0 100%)" },
         ".ms-oreja .ms-pp-b::after": {
@@ -3958,7 +4082,7 @@ const config: Config = {
           background: "linear-gradient(225deg, transparent 50%, #C9B27C 50%, #E6D5A8)",
           boxShadow: "-2px 2px 3px rgba(20,10,0,.3)",
         },
-        // Checklist: ruled card with a red margin line and one box per objective
+        // Checklist: ruled card with a red margin line and one box per objective, a paper clip on its corner
         ".ms-papel-ficha .ms-pp-b": {
           padding: "20px 14px 14px 40px",
           background:
@@ -3987,27 +4111,94 @@ const config: Config = {
           borderWidth: "0 2px 2px 0",
           transform: "rotate(40deg)",
         },
-        // Aged: finished or failed one-off
+        // On a notebook sheet the box sits out in the margin, left of the red line.
+        ".ms-ck [data-ck].ms-ck-m": { position: "absolute", left: "-29px", top: "3px" },
+        ".ms-papel-libro .ms-ck [data-ck].ms-ck-m, .ms-papel-libro [data-ck].ms-ck-m": { left: "-40px" },
+        // Ledger: two red rules down the margin and a shaded binding edge
+        ".ms-papel-libro .ms-pp-b": {
+          padding: "18px 20px 12px 70px",
+          background:
+            "linear-gradient(90deg, transparent 53px, rgba(168,32,26,.45) 53px 54px, transparent 54px 57px, rgba(168,32,26,.45) 57px 58px, transparent 58px)," +
+            sheet("linear-gradient(rgba(250,246,230,.78), rgba(236,226,196,.7))"),
+          boxShadow: "inset 0 0 0 1px rgba(120,82,38,.42), inset 10px 0 12px -8px rgba(60,36,14,.5)",
+        },
+        // Ring pad: ruled yellow stock, rings along the head, torn along the foot
+        ".ms-papel-bloc .ms-pp-b": {
+          padding: "28px 14px 22px",
+          background:
+            "repeating-linear-gradient(180deg, rgba(47,79,127,0) 0 23px, rgba(47,79,127,.2) 23px 24px)," +
+            sheet("linear-gradient(rgba(255,247,204,.66), rgba(250,236,170,.55))"),
+          WebkitMask: "radial-gradient(circle at 12px 11px, transparent 4.5px, #000 5.2px) 0 0/24px 100%",
+          mask: "radial-gradient(circle at 12px 11px, transparent 4.5px, #000 5.2px) 0 0/24px 100%",
+          clipPath:
+            "polygon(0 0, 100% 0, 100% 94%, 93% 100%, 86% 95%, 78% 100%, 70% 94%, 61% 99%, 52% 94%, 43% 100%, 34% 95%, 25% 100%, 16% 94%, 8% 99%, 0 95%)",
+        },
+        // Ready note: pink stock torn along the head
+        ".ms-papel-rosa .ms-pp-b": {
+          padding: "24px 14px 14px",
+          background: sheet("linear-gradient(rgba(255,228,218,.66), rgba(248,208,198,.6))"),
+          clipPath:
+            "polygon(0 6px, 5% 0, 11% 7px, 17% 1px, 24% 6px, 31% 0, 38% 7px, 45% 2px, 52% 6px, 60% 0, 67% 7px, 74% 1px, 81% 6px, 88% 0, 94% 6px, 100% 2px, 100% 100%, 0 100%)",
+        },
+        // Aged: finished one-off
         ".ms-papel-viejo .ms-pp-b": {
           padding: "18px 12px 14px",
           background: sheet("linear-gradient(rgba(206,192,152,.6), rgba(190,174,132,.6))"),
-          boxShadow: "inset 0 0 0 1px rgba(84,64,42,.45)",
         },
-        // Strip: repeatable, with tear-off tabs along the bottom
+        // Failed: scorched stock, a ring stain and a diagonal tear along the foot
+        ".ms-papel-fallida .ms-pp-b": {
+          padding: "20px 12px 26px",
+          background:
+            "radial-gradient(circle at 80% 44%, transparent 14px, rgba(110,70,30,.3) 15px 17px, transparent 18px)," +
+            sheet("linear-gradient(rgba(222,206,164,.6), rgba(204,186,140,.6))"),
+          clipPath:
+            "polygon(0 0, 100% 0, 100% 60%, 93% 67%, 86% 63%, 77% 73%, 67% 70%, 58% 81%, 47% 78%, 37% 89%, 25% 86%, 15% 96%, 7% 93%, 0 100%)",
+        },
+        // Medal: grey stone stock bound with twine, an empty medal outline, its own seal
+        ".ms-papel-medalla .ms-pp-b": {
+          padding: "14px 14px 78px",
+          background: sheet("linear-gradient(rgba(156,152,142,.86), rgba(130,126,116,.9))"),
+          boxShadow: "inset 0 0 0 1px rgba(30,26,23,.55), inset 0 0 0 4px rgba(255,255,255,.1)",
+        },
+        ".ms-twine": {
+          position: "absolute",
+          zIndex: "2",
+          left: "-3px",
+          right: "-3px",
+          height: "4px",
+          background: "repeating-linear-gradient(115deg, #D4B47C 0 3px, #8A6A32 3px 6px)",
+          boxShadow: "0 2px 2px rgba(20,10,0,.5)",
+        },
+        // Unknown: a folded sheet, not yet discovered
+        ".ms-papel-oculto .ms-pp-b": {
+          padding: "13px 10px 11px",
+          background: sheet("linear-gradient(rgba(204,190,150,.66), rgba(184,168,126,.7))"),
+          boxShadow: "inset 0 0 0 1px rgba(84,64,42,.5)",
+        },
+        ".ms-papel-oculto .ms-pp-b::before": {
+          content: '""',
+          position: "absolute",
+          inset: "0",
+          pointerEvents: "none",
+          background:
+            "linear-gradient(180deg, rgba(84,64,42,0) 30%, rgba(84,64,42,.2) calc(30% + 4px), rgba(255,255,255,.55) calc(30% + 5px), rgba(255,255,255,0) calc(30% + 9px), rgba(84,64,42,0) 64%, rgba(84,64,42,.2) calc(64% + 4px), rgba(255,255,255,.55) calc(64% + 5px), rgba(255,255,255,0) calc(64% + 9px))",
+        },
+        // Strip: repeatable, with tear-off tabs along the foot; the torn-off ones are cut out of the sheet
         ".ms-papel-tira .ms-pp-b": {
           padding: "14px 14px 0",
           background: sheet("linear-gradient(rgba(246,244,253,.8), rgba(232,228,246,.8))"),
+          clipPath:
+            "polygon(0 0, 100% 0, 100% 100%, 87.5% 100%, 87.5% calc(100% - 26px), 75% calc(100% - 26px), 75% 100%, 37.5% 100%, 37.5% calc(100% - 26px), 25% calc(100% - 26px), 25% 100%, 0 100%)",
         },
-        ".ms-tabs-corte .ms-pp-b::after": {
-          content: '""',
-          display: "block",
-          flex: "none",
-          height: "22px",
-          marginTop: "10px",
-          marginInline: "-14px",
+        ".ms-tabs": { display: "flex", flex: "none", height: "26px", marginTop: "10px", marginInline: "-14px" },
+        ".ms-tabs > span": {
+          flex: "1",
           borderTop: "1.5px dashed rgba(84,64,42,.7)",
-          background: "repeating-linear-gradient(90deg, transparent 0 calc(25% - 1px), rgba(84,64,42,.5) calc(25% - 1px) 25%)",
+          borderLeft: "1px solid rgba(84,64,42,.5)",
+          background: sheet("linear-gradient(rgba(246,244,253,.8), rgba(226,222,240,.8))"),
         },
+        ".ms-tabs > span:first-child": { borderLeft: "0" },
+        ".ms-tabs > .ms-tab-gone": { background: "none", borderTopColor: "transparent" },
         // Envelope: sealed quest, with a flap (cut shape drawn as two half triangles)
         ".ms-papel-sobre .ms-pp-b": {
           padding: "66px 16px 14px",
@@ -4023,11 +4214,51 @@ const config: Config = {
           top: "0",
           height: "60px",
           pointerEvents: "none",
-          background:
-            "linear-gradient(to bottom left, rgba(150,104,58,.95) 50%, transparent 50%) 0 0/50% 100% no-repeat," +
-            "linear-gradient(to bottom right, rgba(150,104,58,.95) 50%, transparent 50%) 100% 0/50% 100% no-repeat",
+          background: sheet("linear-gradient(rgba(150,104,58,.92), rgba(122,82,42,.94))"),
+          WebkitMask:
+            "linear-gradient(to bottom left, #000 50%, transparent 50%) 0 0/50% 100% no-repeat, linear-gradient(to bottom right, #000 50%, transparent 50%) 100% 0/50% 100% no-repeat",
+          mask: "linear-gradient(to bottom left, #000 50%, transparent 50%) 0 0/50% 100% no-repeat, linear-gradient(to bottom right, #000 50%, transparent 50%) 100% 0/50% 100% no-repeat",
           filter: "drop-shadow(0 2px 2px rgba(20,10,0,.5))",
         },
+        // Stationery per paper type: the seal colour sits on that paper's own part.
+        ".ms-oreja .ms-mb-b::after": {
+          background: "linear-gradient(225deg, transparent 50%, var(--mb-seal) 50%, color-mix(in srgb, var(--mb-seal) 68%, #fff))",
+        },
+        ".ms-papel-ficha .ms-mb-b": {
+          background:
+            "linear-gradient(90deg, transparent 28px, var(--mb-seal) 28px 30px, transparent 30px)," +
+            "repeating-linear-gradient(180deg, rgba(47,79,127,0) 0 25px, rgba(47,79,127,.16) 25px 26px)," +
+            sheet("linear-gradient(rgba(252,250,240,.6), rgba(238,232,206,.5))"),
+        },
+        ".ms-papel-libro .ms-mb-b": {
+          background:
+            "linear-gradient(90deg, transparent 52px, var(--mb-seal) 52px 54px, transparent 54px 57px, var(--mb-seal) 57px 59px, transparent 59px)," +
+            sheet("linear-gradient(rgba(250,246,230,.78), rgba(236,226,196,.7))"),
+        },
+        ".ms-papel-bloc .ms-mb-b": {
+          background:
+            "repeating-linear-gradient(180deg, rgba(47,79,127,0) 0 23px, color-mix(in srgb, var(--mb-seal) 70%, transparent) 23px 24px)," +
+            sheet("linear-gradient(rgba(255,247,204,.66), rgba(250,236,170,.55))"),
+        },
+        // The pad's head is a fixed 26px line so every giver's text starts at the same y and the ruling can be
+        // laid below it (a fallback glyph made one letterhead taller than another).
+        ".ms-papel-bloc .ms-mb-x": { height: "26px", lineHeight: "26px" },
+        ".ms-tabs-corte .ms-mb-b .ms-tabs > span": { borderTopColor: "var(--mb-seal)", borderLeftColor: "var(--mb-seal)" },
+        ".ms-tabs-corte .ms-mb-b .ms-tabs > .ms-tab-gone": { borderTopColor: "transparent" },
+        // The envelope and the dark stocks are already dark: multiplying a tint in would sink the
+        // text below 4.5:1, so there the tint is laid on at a third of its strength instead.
+        ".ms-papel-sobre .ms-mb-t, .ms-papel-viejo .ms-mb-t, .ms-papel-fallida .ms-mb-t, .ms-papel-medalla .ms-mb-t": {
+          mixBlendMode: "normal",
+          opacity: ".4",
+        },
+        ".ms-sobre-solapa .ms-mb-w": { display: "block", top: "9px", right: "16px" },
+        ".ms-sobre-solapa .ms-mb": { marginTop: "5px" },
+        ".ms-papel-viejo .ms-mb-w, .ms-papel-fallida .ms-mb-w, .ms-papel-rosa .ms-mb-w, .ms-papel-medalla .ms-mb-w": {
+          display: "block",
+          top: "29px",
+          right: "9px",
+        },
+        ".ms-papel-viejo .ms-mb-x, .ms-papel-fallida .ms-mb-x, .ms-papel-rosa .ms-mb-x, .ms-papel-medalla .ms-mb-x": { paddingRight: "30px" },
         // ── En ruta: the route plaque and the tracked card ─────────────────
         ".ms-plaque": {
           borderRadius: "3px",
@@ -4099,11 +4330,31 @@ const config: Config = {
           fontSize: "15px",
           fontWeight: "600",
         },
+        // «Desclavar»: 32px square, the paper's own ink; red on hover as the pin comes out.
+        ".ms-ru-soltar": {
+          width: "32px",
+          height: "32px",
+          flex: "none",
+          boxSizing: "border-box",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          background: "rgba(255,252,240,.4)",
+          border: "1px solid #8A6A32",
+          borderRadius: "2px",
+          color: "#54402A",
+          cursor: "pointer",
+        },
+        ".ms-app .ms-ru-soltar:hover": { color: "#A32B12", borderColor: "#A32B12" },
+        // With several papers the strip is a button that points the plaque at its paper.
+        ".ms-ru-rumbo-btn": { background: "rgba(255,252,240,.5)", color: "#24170C", cursor: "pointer", width: "100%", textAlign: "left" },
+        ".ms-ru-rumbo-btn[aria-pressed='true']": { background: "#24170C", color: "#F4E8C8" },
         ".ms-ru-brujula": { position: "relative", padding: "14px 18px 16px", display: "flex", flexDirection: "column", gap: "11px" },
         ".ms-ru-tiembla": { transformOrigin: "48px 48px", animation: theme("animation.ms-tiembla") },
         // ── The letter: a sheet read in a dialog ───────────────────────────
         ".ms-carta": {
           position: "relative",
+          isolation: "isolate",
           width: "min(780px, 100%)",
           boxSizing: "border-box",
           padding: "26px 30px 22px",
@@ -4138,6 +4389,30 @@ const config: Config = {
           ".ms-rotulo": { fontSize: "22px", padding: "3px 22px 4px" },
           ".ms-colgs": { paddingTop: "10px", gap: "2px 6px" },
           ".ms-colg": { height: "30px" },
+          // Short windows (the in-game 854x432): the plaque rides above the papers as one compact row and
+          // sticks to the top of the cork, so the distance a «En la brújula» strip points at stays on screen
+          // while the player scrolls to the strips. !important beats the width utilities the page puts on
+          // the plaque for the tall layouts.
+          ".ms-ru-brujula": {
+            order: "-1",
+            position: "sticky",
+            top: "0",
+            zIndex: "30",
+            width: "100% !important",
+            maxWidth: "none !important",
+            flex: "1 1 100% !important",
+            flexDirection: "row !important",
+            flexWrap: "wrap",
+            alignItems: "center",
+            justifyContent: "space-between",
+            columnGap: "18px",
+            rowGap: "0",
+            padding: "6px 16px 8px",
+          },
+          ".ms-ru-brujula .ms-ru-rumbo-h": { width: "100% !important", lineHeight: "1.1" },
+          ".ms-ru-brujula .ms-ru-fila": { minHeight: "64px" },
+          ".ms-ru-brujula .ms-ru-dist": { fontSize: "26px !important" },
+          ".ms-ru-compass": { width: "56px", height: "56px" },
         },
         // ── Reduced motion: no loop, no fall, no stamp, no transition ──────
         "@media (prefers-reduced-motion: reduce)": {

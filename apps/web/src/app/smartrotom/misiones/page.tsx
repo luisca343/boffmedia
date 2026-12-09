@@ -1,9 +1,10 @@
 "use client"
 
-import { useEffect, useMemo } from "react"
+import { useEffect, useMemo, useRef, useState } from "react"
 import Link from "next/link"
 import { useFormatter, useTranslations } from "next-intl"
 import { isMinecraft } from "@/services/mcef/mcefHelper"
+import { cn } from "@/lib/utils"
 import type { NpcLocation } from "@/types/misiones"
 import { BoardError, BoardLoading, BoardMemo, BoardReadOnly, BoardSlip } from "./_components/BoardStatus"
 import { BoardSign } from "./_components/BoardSign"
@@ -17,6 +18,7 @@ import type { NPC, QuestData } from "./_types"
 import { distanceAndBearing, nearestLocation, OVERWORLD, worldKey, type Dir, type PlayerPos } from "./_utils/geo"
 import { giverLocations, mapHref, missionHref, nextObjective, npcForQuest } from "./_utils/quests"
 import { normalizeStatus, sealOf } from "./_utils/status"
+import { MAX_TRACKED } from "./_utils/tracked"
 
 const BOARD_HREF = "/smartrotom/misiones/tablon"
 
@@ -48,28 +50,49 @@ export default function EnRutaPage() {
   const tWaypoint = useTranslations("misiones.waypoint")
   const tMap = useTranslations("misiones.mapa")
   const format = useFormatter()
-  const { quests, npcs, dialogs, isLoading, error, staleRead, readAt, refetch, trackedQuest, track } = useBoard()
+  const { quests, npcs, dialogs, isLoading, error, staleRead, readAt, refetch, trackedQuests, hasPinned, track, untrack } = useBoard()
   const { position } = usePlayerPosition()
   const { state: waypoint, mark, reset } = useWaypoint()
 
-  // A new waypoint is a new question: drop the last answer when the quest changes.
-  const trackedId = trackedQuest?.id
-  useEffect(() => reset(), [trackedId, reset])
+  // The Rumbo plaque follows one paper. With several, the player picks which; by default the first
+  // that has a giver to walk to (a plaque with nothing to show would leave «En la brújula» pointing nowhere).
+  const [compassId, setCompassId] = useState<number | null>(null)
+  const inGame = isMinecraft()
+  const player = inGame ? position : null
+  const hasRoute = (quest: QuestData) => !!player && !!headingTo(player, giverLocations(dialogs, quest))
+  const compassQuest =
+    trackedQuests.find((quest) => quest.id === compassId) ?? trackedQuests.find(hasRoute) ?? trackedQuests[0] ?? null
+  const several = trackedQuests.length > 1
+  // Three papers take the whole row and the plaque lies under them as a bar; two leave room for it beside them.
+  const wide = trackedQuests.length >= MAX_TRACKED
 
+  // A new waypoint is a new question: drop the last answer when the plaque's quest changes.
+  const aimedId = compassQuest?.id
+  useEffect(() => reset(), [aimedId, reset])
+
+  const trackedKey = trackedQuests.map((quest) => quest.id).join(",")
   const others = useMemo(
-    () => quests.filter((quest) => quest.id !== trackedId && normalizeStatus(quest) === "ACTIVE"),
-    [quests, trackedId],
+    () => quests.filter((quest) => !trackedKey.split(",").includes(String(quest.id)) && normalizeStatus(quest) === "ACTIVE"),
+    [quests, trackedKey],
   )
+
+  // Pinning or unpinning removes the control the keyboard was on: say where focus goes next.
+  const landOn = useRef<{ title: number } | "first" | null>(null)
+  useEffect(() => {
+    const target = landOn.current
+    landOn.current = null
+    if (!target) return
+    const selector = target === "first" ? "[data-quest-title]" : `[data-quest-title="${target.title}"]`
+    document.querySelector<HTMLElement>(selector)?.focus()
+  }, [trackedKey])
 
   if (isLoading) return <BoardLoading />
   if (error) return <BoardError message={error} title={t("title")} />
 
-  const inGame = isMinecraft()
   const worldName = (world: string) => {
     const key = worldKey(world)
     return key ? t(`worlds.${key}`) : world
   }
-  const player = inGame ? position : null
   const giverOf = (quest: QuestData): NPC | undefined => npcForQuest(npcs, quest)
 
   const routeOf = (quest: QuestData): TrackedRoute | undefined => {
@@ -78,9 +101,9 @@ export default function EnRutaPage() {
     return heading.bearing ?? { world: worldName(heading.target.world) }
   }
 
-  const tracked = trackedQuest
-  const heading = tracked && inGame ? headingTo(player, giverLocations(dialogs, tracked)) : null
-  const giverName = (tracked && giverOf(tracked)?.name) || heading?.target.name || ""
+  const heading = compassQuest && inGame ? headingTo(player, giverLocations(dialogs, compassQuest)) : null
+  const giverName = (compassQuest && giverOf(compassQuest)?.name) || heading?.target.name || ""
+  const mapLinkFor = compassQuest && giverLocations(dialogs, compassQuest).length > 0 ? compassQuest : null
 
   return (
     <div className="flex min-h-full flex-col gap-5">
@@ -106,38 +129,73 @@ export default function EnRutaPage() {
         </BoardSlip>
       )}
 
-      {!tracked ? (
+      {!compassQuest ? (
         <BoardMemo role="status" action={{ label: t("goBoard"), href: BOARD_HREF }}>
           {t("nothingPinned")}
         </BoardMemo>
       ) : (
         <div className="flex flex-col gap-6">
           <div className="flex flex-wrap items-start gap-x-6 gap-y-6">
-            <div className="ms-cae min-w-0 max-w-[26rem] flex-[1_1_300px]">
-              {/* No route here: the Rumbo plaque beside it already gives distance and heading. */}
-              <TrackedQuestPaper quest={tracked} giver={giverOf(tracked)} giverPage={giverHref(dialogs, tracked, position)} />
-              {giverLocations(dialogs, tracked).length > 0 && (
-                <Link href={mapHref(tracked.id)} className="ms-btn ms-btn-ink mt-3">
+            <div className={cn("min-w-0 flex flex-col gap-3", wide ? "w-full flex-[1_1_100%]" : several ? "flex-[999_1_480px]" : "max-w-[26rem] flex-[1_1_300px]")}>
+              {several && (
+                <h2 className="ms-tira self-start">
+                  {t("trackedHeading", { count: trackedQuests.length, max: MAX_TRACKED })}
+                  <small className="ml-1.5 font-normal normal-case tracking-normal">{t("deviceOnly")}</small>
+                </h2>
+              )}
+              {/* Each strip names its own bearing; the plaque beside gives the followed one's distance and heading. */}
+              <div
+                className={cn("ms-cae min-w-0", several ? "grid gap-[18px]" : "")}
+                style={several ? { gridTemplateColumns: "repeat(auto-fit, minmax(min(214px, 100%), 1fr))" } : undefined}
+              >
+                {trackedQuests.map((quest) => (
+                  <TrackedQuestPaper
+                    key={quest.id}
+                    quest={quest}
+                    giver={giverOf(quest)}
+                    giverPage={giverHref(dialogs, quest, position)}
+                    route={several ? routeOf(quest) : undefined}
+                    compass={several ? { active: quest.id === compassQuest.id, onPick: () => setCompassId(quest.id) } : undefined}
+                    onRelease={
+                      hasPinned
+                        ? () => {
+                            landOn.current = "first"
+                            untrack(quest)
+                          }
+                        : undefined
+                    }
+                  />
+                ))}
+              </div>
+              {mapLinkFor && (
+                <Link href={mapHref(mapLinkFor.id)} className="ms-btn ms-btn-ink self-start">
                   {tMap("link")}
                 </Link>
               )}
             </div>
 
             {inGame && heading && (
-              <section className="ms-plaque ms-ru-brujula min-w-0 max-w-[34rem] flex-[1_1_260px]">
+              <section
+                className={cn(
+                  "ms-plaque ms-ru-brujula min-w-0",
+                  wide
+                    ? "w-full flex-[1_1_100%] !flex-row flex-wrap items-center justify-between gap-x-8"
+                    : cn("max-w-[34rem]", several ? "flex-[1_1_320px]" : "flex-[1_1_260px]"),
+                )}
+              >
                 <span aria-hidden="true" className="ms-clavo" style={{ top: 7, left: 7 }} />
                 <span aria-hidden="true" className="ms-clavo" style={{ top: 7, right: 7 }} />
                 <span aria-hidden="true" className="ms-clavo" style={{ bottom: 7, left: 7 }} />
                 <span aria-hidden="true" className="ms-clavo" style={{ bottom: 7, right: 7 }} />
-                <h2 className="ms-lab text-center text-[#D9A441]">{t("rumbo")}</h2>
-                <div className="flex items-center gap-3.5">
+                <h2 className={cn("ms-ru-rumbo-h ms-lab text-center text-[#D9A441]", wide && "w-full")}>{t("rumbo")}</h2>
+                <div className="ms-ru-fila flex items-center gap-3.5">
                   <svg
                     role="img"
                     aria-label={t("compass", { dir: heading.bearing ? t(`dirs.${heading.bearing.dir}`) : "—" })}
                     width="96"
                     height="96"
                     viewBox="0 0 96 96"
-                    className="flex-none"
+                    className="ms-ru-compass flex-none"
                     style={{ filter: "drop-shadow(0 3px 3px rgba(0,0,0,.6))" }}
                   >
                     <circle cx="48" cy="48" r="46" fill="#8A6420" />
@@ -145,7 +203,7 @@ export default function EnRutaPage() {
                     <circle cx="48" cy="48" r="41" fill="#150C06" stroke="#D9A441" strokeWidth="2" />
                     <circle cx="48" cy="48" r="33" fill="none" stroke="#6B4520" strokeWidth="1" strokeDasharray="2 5" />
                     <path d="M48 9v8M48 79v8M9 48h8M79 48h8" stroke="#D2BC8C" strokeWidth="2" />
-                    <text x="48" y="29" textAnchor="middle" fontFamily="Cinzel, serif" fontSize="11" fontWeight="700" fill="#D2BC8C">
+                    <text x="48" y="29" textAnchor="middle" fontFamily="Cinzel, serif" fontSize="12" fontWeight="700" fill="#D2BC8C">
                       N
                     </text>
                     {heading.bearing && (
@@ -167,7 +225,7 @@ export default function EnRutaPage() {
                   <div className="min-w-0">
                     {heading.bearing ? (
                       <>
-                        <p className="text-[34px] font-semibold leading-none">{t("distance", { blocks: heading.bearing.blocks })}</p>
+                        <p className="ms-ru-dist text-[34px] font-semibold leading-none">{t("distance", { blocks: heading.bearing.blocks })}</p>
                         <p className="text-[17px]">{t("heading", { dir: t(`dirs.${heading.bearing.dir}`), giver: giverName })}</p>
                       </>
                     ) : (
@@ -237,7 +295,14 @@ export default function EnRutaPage() {
                               : tTracked("bearing", { blocks: route.blocks, dir: t(`dirs.${route.dir}`) })}
                           </p>
                         )}
-                        <button type="button" className="ms-btn ms-btn-line flex-none" onClick={() => track(quest)}>
+                        <button
+                          type="button"
+                          className="ms-btn ms-btn-line flex-none"
+                          onClick={() => {
+                            landOn.current = { title: quest.id }
+                            track(quest)
+                          }}
+                        >
                           {t("pin")}
                         </button>
                       </div>

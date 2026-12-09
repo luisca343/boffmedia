@@ -24,7 +24,18 @@
       "completed": "Completadas",
       "failed": "Fallidas"
     },
+    "stationery": {
+      "guardian": { "letterhead": "Guardián del Descenso" },
+      "acreedor": { "letterhead": "Casa del Acreedor" }
+    },
     "questPaper": {
+      "step": "Paso {n} de {total}",
+      "unfolds": "Doblada hasta que llegues",
+      "repeatableInline": "repetible",
+      "distance": "A {blocks} bloques",
+      "requires": "Requiere",
+      "number": "N.º {n}",
+      "undiscovered": "Sin descubrir",
       "pinned": "clavada en En ruta",
       "repeatable": "Repetible",
       "level": "Nv. {level}",
@@ -39,7 +50,8 @@
       "objectives": "Objetivos",
       "rewards": "Recompensas",
       "tracking": "Clavada en En ruta",
-      "track": "Clavar"
+      "track": "Clavar",
+      "untrack": "Desclavar"
     },
     "questChain": {
       "title": "Cadena de misiones",
@@ -198,7 +210,7 @@
       "worldLabel": "Mundo",
       "you": "TÚ",
       "youLegend": "Tú",
-      "trackedLegend": "Encargo en ruta",
+      "trackedLegend": "{count, plural, one {Encargo en ruta} other {Encargos en ruta}}",
       "trackedTag": "Nombre",
       "countLegend": "Misiones de ese personaje",
       "pin": "{name}, {count, plural, one {# misión} other {# misiones}}",
@@ -293,7 +305,12 @@
         "SO": "Suroeste",
         "O": "Oeste",
         "NO": "Noroeste"
-      }
+      },
+      "trackedHeading": "Clavadas al tablón · {count} de {max}",
+      "deviceOnly": "solo en este dispositivo",
+      "release": "Desclavar «{name}» de En ruta",
+      "pointCompass": "apuntar la brújula",
+      "onCompass": "En la brújula"
     },
     "archivo": {
       "title": "Archivo",
@@ -345,6 +362,12 @@
       "noLines": "No tiene nada que decir todavía.",
       "questsTitle": "{count, plural, one {# misión suya} other {# misiones suyas}}",
       "noQuests": "No ha encargado ninguna misión."
+    },
+    "replaceTracked": {
+      "title": "Ya hay tres clavadas",
+      "body": "Para clavar «{name}», desclava una de estas.",
+      "unpin": "Desclavar",
+      "cancel": "Cancelar"
     }
   }
 }

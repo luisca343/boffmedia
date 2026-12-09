@@ -1,6 +1,6 @@
 "use client"
 
-import type { ReactNode } from "react"
+import { useEffect, useRef, type ReactNode } from "react"
 import Link from "next/link"
 import { useTranslations } from "next-intl"
 import { isMinecraft } from "@/services/mcef/mcefHelper"
@@ -13,6 +13,7 @@ import { itemLabel, objectiveSprite, spriteName } from "../_utils/items"
 import { missingFor } from "../_utils/missing"
 import { chainFor, characterHref, characterKey, giverLocations, handNote, mapHref, missionHref, npcForQuest } from "../_utils/quests"
 import { completionCopy, isReady, normalizeStatus, sealOf } from "../_utils/status"
+import { stationeryFor, stationeryVars, type Stationery } from "../_utils/stationery"
 import { Seal } from "./Seal"
 import { ItemSprite } from "./ItemSprite"
 import { NpcPortrait } from "./NpcPortrait"
@@ -129,6 +130,35 @@ function MissingLine({ item }: { item: Missing }) {
 }
 
 /**
+ * The giver's letterhead: one typeset line across the head of the paper with a double rule under
+ * it, in the giver's ink (D7). Decorative text for the eye, so the paper's own label still names
+ * the quest; the colours come from the row's custom properties on an ancestor.
+ */
+export function Letterhead({ row }: { row: Stationery }) {
+  const t = useTranslations("misiones.stationery")
+  return (
+    <span className="ms-mb">
+      <span className="ms-mb-x">{t(`${row.letterhead}.letterhead`)}</span>
+    </span>
+  )
+}
+
+/**
+ * Everything the giver's stationery adds to a paper card, in paint order: the tinted stock, the
+ * wax (placed by the paper type's own CSS; the checklist and the strip show the seal on their
+ * margin rule and perforation instead) and the letterhead. Goes first inside `.ms-pp-b.ms-mb-b`.
+ */
+export function StationeryLayers({ row }: { row: Stationery }) {
+  return (
+    <>
+      <span aria-hidden className="ms-mb-t" />
+      <span aria-hidden className="ms-mb-w" />
+      <Letterhead row={row} />
+    </>
+  )
+}
+
+/**
  * The encargo laid out as a sheet: header, objectives, giver's note, rewards,
  * what is missing, and the chain around it. QuestLetter wraps it in a dialog and
  * the misión page hangs it large; neither adds content of its own.
@@ -150,10 +180,11 @@ export function QuestSheet({
   const t = useTranslations("misiones")
   const tLetter = useTranslations("misiones.questLetter")
   const tMap = useTranslations("misiones.mapa")
-  const { quests, npcs, dialogs, track, isTracked } = useBoard()
+  const { quests, npcs, dialogs, track, untrack, isTracked } = useBoard()
 
   const npc = npcForQuest(npcs, quest)
   const giver = npc?.name ?? ""
+  const stationery = stationeryFor(quest)
   const { position } = usePlayerPosition()
   const giverPage = giverHref(dialogs, quest, position)
   const note = handNote(dialogs, quest)
@@ -166,12 +197,33 @@ export function QuestSheet({
   const ready = isReady(quest)
   const inGame = isMinecraft()
 
+  // The pin control swaps with its status line: where focus lands afterwards is decided here,
+  // so a keyboard player never loses their place when the control they used goes away.
+  const tracked = isTracked(quest)
+  const statusRef = useRef<HTMLParagraphElement>(null)
+  const pinRef = useRef<HTMLButtonElement>(null)
+  const landOn = useRef<"status" | "pin" | null>(null)
+  useEffect(() => {
+    const target = landOn.current === "status" ? statusRef.current : landOn.current === "pin" ? pinRef.current : null
+    landOn.current = null
+    target?.focus()
+  }, [tracked])
+
   const completion = completionCopy(quest, giver)
   // «Entrégala a {giver}» needs a name; without one the neutral line is the honest one.
   const completionKey = completion.key === "completion.npc" && !giver ? "completion.neutral" : completion.key
 
   return (
     <>
+      {stationery && (
+        <>
+          <span aria-hidden className="ms-mb-t" style={stationeryVars(stationery)} />
+          <div className="ms-mb-lh" style={stationeryVars(stationery)}>
+            <Letterhead row={stationery} />
+            <span aria-hidden className="ms-mb-w" />
+          </div>
+        </>
+      )}
       <div className="flex items-start gap-3.5">
         <Seal state={sealOf(quest)} size={52} label />
         <div className="min-w-0 flex-1">
@@ -226,7 +278,10 @@ export function QuestSheet({
 
         <div>
           {(note || giver) && (
-            <blockquote className="m-0 border-l-[3px] border-ms-seal-available pl-3.5">
+            <blockquote
+              className="m-0 border-l-[3px] border-ms-seal-available pl-3.5"
+              style={stationery ? { borderLeftColor: stationery.seal } : undefined}
+            >
               {note && <p className="ms-hand-note">{note}</p>}
               {giver && (
                 <p className="pt-1 text-[15px] text-ms-ink-3">
@@ -284,16 +339,33 @@ export function QuestSheet({
           {inGame && status !== "COMPLETED" && status !== "FAILED" && <WaypointControl quest={quest} />}
 
           {active &&
-            (isTracked(quest) ? (
-              <p role="status" className="text-[15px] font-semibold text-ms-ink-3">
-                {tLetter("tracking")}
-              </p>
+            (tracked ? (
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+                <p ref={statusRef} tabIndex={-1} role="status" className="text-[15px] font-semibold text-ms-ink-3 outline-none">
+                  {tLetter("tracking")}
+                </p>
+                <button
+                  type="button"
+                  onClick={() => {
+                    landOn.current = "pin"
+                    untrack(quest)
+                  }}
+                  className="ms-btn ms-btn-line"
+                >
+                  {tLetter("untrack")}
+                </button>
+              </div>
             ) : (
               <button
+                ref={pinRef}
                 type="button"
                 onClick={() => {
-                  track(quest)
-                  onTracked?.()
+                  landOn.current = null
+                  const outcome = track(quest)
+                  if (outcome === "pinned") onTracked?.()
+                  // Three are pinned: the prompt opens, and once the player replaces one this
+                  // button is gone, so focus goes to the status line that takes its place.
+                  else if (outcome === "ask") landOn.current = "status"
                 }}
                 className="ms-btn ms-btn-ink self-start"
               >

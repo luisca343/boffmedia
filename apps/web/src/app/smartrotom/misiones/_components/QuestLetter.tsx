@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation"
 import { useTranslations } from "next-intl"
 import { ModalShell } from "@/components/smartrotom/behavior/ModalShell"
 import type { QuestData } from "../_types"
+import { useBoard } from "../_hooks/useBoard"
 import { QuestSheet } from "./QuestSheet"
 
 /** The scope-root classes the portal re-applies so the letter keeps the board's tokens. */
@@ -17,6 +18,8 @@ const SCOPE = "ms-app font-ms"
 export function QuestLetter({ quest, onClose }: { quest: QuestData; onClose: () => void }) {
   const tLetter = useTranslations("misiones.questLetter")
   const closeRef = useRef<HTMLButtonElement>(null)
+  // The replace prompt stacks over the letter: Esc belongs to it, not to both.
+  const { replaceFor } = useBoard()
 
   // A link inside the letter (giver, required quest, chain) leaves the board:
   // the letter lives in the layout, so it must close itself when the route changes.
@@ -29,6 +32,7 @@ export function QuestLetter({ quest, onClose }: { quest: QuestData; onClose: () 
   return (
     <ModalShell
       onClose={onClose}
+      closeOnEscape={!replaceFor}
       label={quest.name}
       scope={SCOPE}
       scrimClassName="z-[200] grid place-items-center overflow-y-auto bg-[rgba(20,12,6,.72)] p-3 sm:p-6"

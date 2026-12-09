@@ -68,6 +68,9 @@ export class MisionesPage extends BasePage {
   readonly signedOutMemo: Locator
   readonly tornNotice: Locator
   readonly retryButton: Locator
+  /** SL7: the papers pinned to En ruta, the replace prompt a fourth pin opens, and the key the pins live under. */
+  readonly trackedPapers: Locator
+  readonly replaceDialog: Locator
 
   constructor(page: Page) {
     super(page)
@@ -102,6 +105,38 @@ export class MisionesPage extends BasePage {
     this.signedOutMemo = page.getByRole("status").filter({ hasText: "Inicia sesión para ver tus encargos aquí" })
     this.tornNotice = page.getByRole("alert").filter({ hasText: "Nadie responde en la posada" })
     this.retryButton = page.getByRole("button", { name: "Volver a leer" })
+    // The papers are `article`s inside the cork board; «También a medias» rows are list items, not articles.
+    this.trackedPapers = page.locator("main.ms-cork").getByRole("article")
+    // replaceTracked.title
+    this.replaceDialog = page.getByRole("dialog", { name: "Ya hay tres clavadas" })
+  }
+
+  /** «Desclavar» on a tracked paper: an icon button named «Desclavar «<quest>» de En ruta» (enRuta.release). */
+  releaseButton(quest: string) {
+    return this.page.getByRole("button", { name: `Desclavar «${quest}» de En ruta` })
+  }
+
+  /** «Clavar» on a «También a medias» row, found by the quest's title link. */
+  pinRowButton(quest: string) {
+    return this.page
+      .locator("main.ms-cork li")
+      .filter({ has: this.page.getByRole("link", { name: quest, exact: true }) })
+      .getByRole("button", { name: "Clavar", exact: true })
+  }
+
+  /** What `misiones:tracked` holds right now: a JSON array of ids since SL7, a bare id before. */
+  trackedStorage() {
+    return this.page.evaluate(() => localStorage.getItem("misiones:tracked"))
+  }
+
+  /** Seeds `misiones:tracked` once, before the app reads it; later navigations keep what the app wrote. */
+  async seedTracked(value: string) {
+    await this.page.addInitScript((raw) => {
+      if (!sessionStorage.getItem("misiones:seeded")) {
+        localStorage.setItem("misiones:tracked", raw)
+        sessionStorage.setItem("misiones:seeded", "1")
+      }
+    }, value)
   }
 
   /** The runs on «Tus últimas partidas»: one list item per run. */

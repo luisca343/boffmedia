@@ -124,7 +124,7 @@ export default function LaTramaPage() {
   const t = useTranslations("misiones.trama")
   const tStates = useTranslations("misiones.states")
   const format = useFormatter()
-  const { quests, isLoading, error, staleRead, readAt, refetch, selectedId, select, trackedQuest } = useBoard()
+  const { quests, isLoading, error, staleRead, readAt, refetch, selectedId, select, trackedQuests } = useBoard()
 
   if (isLoading) return <BoardLoading>{t("loading")}</BoardLoading>
   if (error) return <BoardError message={error} title={t("title")} />
@@ -132,7 +132,7 @@ export default function LaTramaPage() {
   const order = wallOrder(quests)
   // The quest El Tablón last opened; else the one pinned to En ruta; else the first paper of the wall.
   const selected =
-    quests.find((q) => q.id === selectedId) ?? trackedQuest ?? order[0] ?? null
+    quests.find((q) => q.id === selectedId) ?? trackedQuests[0] ?? order[0] ?? null
 
   return (
     <div className="flex min-h-full flex-col gap-4 [@media(max-height:560px)]:gap-2.5">

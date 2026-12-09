@@ -9,7 +9,9 @@ import type { Dir } from "../_utils/geo"
 import { PAPER_CLASS, paperType } from "../_utils/paper"
 import { missionHref, nextObjective, tiltFor } from "../_utils/quests"
 import { completionCopy, isReady, sealOf } from "../_utils/status"
-import { giverHref } from "./QuestSheet"
+import { stationeryFor, stationeryVars } from "../_utils/stationery"
+import { giverHref, StationeryLayers } from "./QuestSheet"
+import { PaperClip, PaperTabs } from "./QuestPaper"
 import { Seal } from "./Seal"
 import { NpcPortrait } from "./NpcPortrait"
 
@@ -20,28 +22,47 @@ export type TrackedRoute = { blocks: number; dir: Dir } | { world: string }
 const MAX_PIPS = 5
 
 /**
- * The quest the player is on, pinned in En ruta with a gold pin. The title is a
+ * A quest the player is on, pinned in En ruta with a gold pin. The title is a
  * link to the quest's page; the strip at the foot says which way to walk.
+ *
+ * With several papers the strip is also the compass picker: it names the bearing of every
+ * paper but the one the Rumbo plaque follows, which says «En la brújula» instead, so a distance
+ * is only ever written once. `onRelease` adds «Desclavar»; the stand-in paper, which the player
+ * never pinned, has nothing to release.
  */
 export function TrackedQuestPaper({
   quest,
   giver,
   giverPage,
   route,
+  compass,
+  onRelease,
 }: {
   quest: QuestData
   giver?: NPC
   /** The giver's personaje page (`giverHref`); without it the name is plain text. */
   giverPage?: string | null
   route?: TrackedRoute
+  /** Several papers share one plaque: the strip becomes the button that points it here. */
+  compass?: { active: boolean; onPick: () => void }
+  /** «Desclavar»: takes this paper off En ruta. */
+  onRelease?: () => void
 }) {
   const t = useTranslations("misiones.trackedQuest")
   const tMain = useTranslations("misiones")
+  const tRuta = useTranslations("misiones.enRuta")
   const tDirs = useTranslations("misiones.enRuta.dirs")
 
   const type = paperType(quest)
+  const stationery = stationeryFor(quest)
   const next = nextObjective(quest)
   const ready = isReady(quest)
+
+  const routeText = route
+    ? "world" in route
+      ? t("world", { world: route.world })
+      : t("bearing", { blocks: route.blocks, dir: tDirs(route.dir) })
+    : ""
 
   const completion = completionCopy(quest, giver?.name)
   // «Entrégala a {giver}» needs a name; without one the neutral line is the honest one.
@@ -53,18 +74,28 @@ export function TrackedQuestPaper({
       style={{ "--r": `${tiltFor(quest.id).toFixed(2)}deg` } as CSSProperties}
     >
       <span aria-hidden className="ms-pin-c ms-pin-oro" />
-      <div className="ms-pp-b">
-        {type === "letter" && (
-          <>
-            <span aria-hidden className="ms-crease" style={{ top: "41%" }} />
-            <span aria-hidden className="ms-crease" style={{ top: "74%" }} />
-          </>
-        )}
-
-        <Seal state={sealOf(quest)} size={30} label />
+      {(type === "checklist" || type === "lab") && <PaperClip />}
+      <div className={cn("ms-pp-b", stationery && "ms-mb-b")} style={stationery ? stationeryVars(stationery) : undefined}>
+        {stationery && <StationeryLayers row={stationery} />}
+        <div className="flex items-center gap-2">
+          <Seal state={sealOf(quest)} size={30} label className="min-w-0 flex-1" />
+          {onRelease && (
+            <button
+              type="button"
+              onClick={onRelease}
+              aria-label={tRuta("release", { name: quest.name })}
+              title={tRuta("release", { name: quest.name })}
+              className="ms-ru-soltar"
+            >
+              <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+                <path d="M9 4h6l-1 6 3 3H7l3-3zM12 13v7M4 4l16 16" />
+              </svg>
+            </button>
+          )}
+        </div>
 
         <h3 className="text-[21px] font-semibold leading-[1.12] text-ms-ink-1">
-          <Link href={missionHref(quest.id)} className="text-inherit no-underline hover:underline">
+          <Link href={missionHref(quest.id)} data-quest-title={quest.id} className="text-inherit no-underline hover:underline">
             {quest.name}
           </Link>
         </h3>
@@ -116,15 +147,23 @@ export function TrackedQuestPaper({
           )}
         </div>
 
-        {route && (
-          <p className="ms-ru-rumbo mt-auto bg-[rgba(255,252,240,.5)]">
-            {"world" in route ? (
-              <span>{t("world", { world: route.world })}</span>
-            ) : (
-              <span>{t("bearing", { blocks: route.blocks, dir: tDirs(route.dir) })}</span>
-            )}
-          </p>
-        )}
+        {route &&
+          (compass ? (
+            <button
+              type="button"
+              aria-pressed={compass.active}
+              aria-label={compass.active ? undefined : `${routeText} — ${tRuta("pointCompass")}`}
+              onClick={compass.onPick}
+              className="ms-ru-rumbo ms-ru-rumbo-btn"
+            >
+              <span>{compass.active ? tRuta("onCompass") : routeText}</span>
+            </button>
+          ) : (
+            <p className="ms-ru-rumbo mt-auto bg-[rgba(255,252,240,.5)]">
+              <span>{routeText}</span>
+            </p>
+          ))}
+        {type === "strip" && <PaperTabs />}
       </div>
     </article>
   )

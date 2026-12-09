@@ -330,6 +330,7 @@ export const CHAPTERS: Chapter[] = [
     app: "ms",
     sections: [
       { id: "ms-papeles", label: "Papeles" },
+      { id: "ms-membretes", label: "Membretes" },
       { id: "ms-botin", label: "Botín" },
       { id: "ms-superficie", label: "Superficie" },
     ],

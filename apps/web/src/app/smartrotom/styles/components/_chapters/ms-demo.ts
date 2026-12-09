@@ -21,6 +21,8 @@ const requirements = (level = 0, requiredQuests: number[] = []) => ({
 export const MS_NPCS: NPC[] = [
   { name: "Prof. Oak", skin: "oak", dialogId: 100 },
   { name: "Brock", skin: "brock", dialogId: 101 },
+  { name: "El Guardián", skin: "oak", dialogId: 4 },
+  { name: "El Acreedor", skin: "brock", dialogId: 8 },
 ]
 
 export const MS_QUESTS: QuestData[] = [
@@ -122,3 +124,78 @@ export const MS_QUESTS: QuestData[] = [
     rewards: [{ item: "pixelmon:potion", count: 1 }],
   },
 ]
+
+/** The twelve papers, in the order of the design's board. `unknown` has no quest field behind it: the showcase forces it. */
+export const MS_PAPER_TYPES = ["letter", "checklist", "lab", "ledger", "strip", "pad", "ready", "envelope", "medal", "aged", "failed", "unknown"] as const
+export type MsPaperType = (typeof MS_PAPER_TYPES)[number]
+
+/** The three writers of the Membretes section: a row of the stationery table each, and one without. */
+export const MS_GIVERS = [
+  { key: "guardian", label: "Guardián del Descenso", dialogId: 4 },
+  { key: "acreedor", label: "Casa del Acreedor", dialogId: 8 },
+  { key: "none", label: "Sin membrete", dialogId: 100 },
+] as const
+
+/** One quest that `paperType` turns into `type`, written by the giver of `dialogId`. */
+export function msPaperQuest(type: MsPaperType, dialogId: number, id: number): QuestData {
+  const base = MS_QUESTS[1]
+  const quest: QuestData = { ...base, id, dialogId, name: "Inspección de los pisos", logText: "Baja con cuidado y no toques nada.", nextQuest: -1, completion: undefined }
+  switch (type) {
+    case "letter":
+      return { ...quest, status: QuestStatus.AVAILABLE, repeatable: false, objectives: [{ name: "Llegar al piso 3", progress: 0, total: 1 }] }
+    case "checklist":
+    case "lab":
+      return {
+        ...quest,
+        status: QuestStatus.ACTIVE,
+        repeatable: false,
+        nextQuest: type === "lab" ? 912 : -1,
+        objectives: [
+          { name: "Revisar el ascensor", progress: 1, total: 1 },
+          { name: "Revisar las escaleras", progress: 0, total: 1 },
+          { name: "Hablar con el portero", progress: 0, total: 1 },
+        ],
+      }
+    case "ledger":
+      return {
+        ...quest,
+        status: QuestStatus.ACTIVE,
+        repeatable: false,
+        objectives: [
+          { name: "Contar los sacos", progress: 1, total: 1 },
+          { name: "Anotar las deudas", progress: 1, total: 1 },
+          { name: "Cobrar al panadero", progress: 0, total: 1 },
+          { name: "Cobrar al herrero", progress: 0, total: 1 },
+          { name: "Cerrar la caja", progress: 0, total: 1 },
+        ],
+      }
+    case "pad":
+      return {
+        ...quest,
+        status: QuestStatus.AVAILABLE,
+        repeatable: false,
+        completion: "Instant",
+        objectives: [{ name: "Anotar 5 matrículas", progress: 0, total: 5 }],
+      }
+    case "ready":
+      return {
+        ...quest,
+        status: QuestStatus.ACTIVE,
+        repeatable: false,
+        completion: "Npc",
+        completeText: "¡Ya tienes todo! Pásate por la portería cuando puedas.",
+        objectives: [{ name: "Llegar al piso 3", progress: 1, total: 1 }],
+      }
+    case "strip":
+      return { ...quest, status: QuestStatus.AVAILABLE, repeatable: true, objectives: [{ name: "Entregar partes", progress: 0, total: 3 }] }
+    case "envelope":
+    case "unknown":
+      return { ...quest, status: QuestStatus.LOCKED, repeatable: false, requirements: { ...requirements(8, [11]), available: false } }
+    case "medal":
+      return { ...quest, status: QuestStatus.LOCKED, repeatable: false, requirements: { ...requirements(8, [11, 12]), available: false } }
+    case "aged":
+      return { ...quest, status: QuestStatus.COMPLETED, repeatable: false, objectives: [{ name: "Llegar al piso 3", progress: 1, total: 1 }] }
+    case "failed":
+      return { ...quest, status: QuestStatus.FAILED, repeatable: false, objectives: [{ name: "Llegar al piso 3", progress: 0, total: 1 }] }
+  }
+}

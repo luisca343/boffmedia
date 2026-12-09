@@ -24,7 +24,18 @@
       "completed": "Completed",
       "failed": "Failed"
     },
+    "stationery": {
+      "guardian": { "letterhead": "Keeper of the Descent" },
+      "acreedor": { "letterhead": "House of the Creditor" }
+    },
     "questPaper": {
+      "step": "Step {n} of {total}",
+      "unfolds": "Folded until you get there",
+      "repeatableInline": "repeatable",
+      "distance": "{blocks} blocks away",
+      "requires": "Requires",
+      "number": "No. {n}",
+      "undiscovered": "Undiscovered",
       "pinned": "pinned to On the road",
       "repeatable": "Repeatable",
       "level": "Lv. {level}",
@@ -39,7 +50,8 @@
       "objectives": "Objectives",
       "rewards": "Rewards",
       "tracking": "Pinned to On the road",
-      "track": "Pin"
+      "track": "Pin",
+      "untrack": "Unpin"
     },
     "questChain": {
       "title": "Quest chain",
@@ -198,7 +210,7 @@
       "worldLabel": "World",
       "you": "YOU",
       "youLegend": "You",
-      "trackedLegend": "Quest on route",
+      "trackedLegend": "{count, plural, one {Quest on route} other {Quests on route}}",
       "trackedTag": "Name",
       "countLegend": "Quests from that character",
       "pin": "{name}, {count, plural, one {# quest} other {# quests}}",
@@ -293,7 +305,12 @@
         "SO": "Southwest",
         "O": "West",
         "NO": "Northwest"
-      }
+      },
+      "trackedHeading": "Pinned to the board · {count} of {max}",
+      "deviceOnly": "on this device only",
+      "release": "Unpin “{name}” from On the road",
+      "pointCompass": "point the compass here",
+      "onCompass": "On the compass"
     },
     "archivo": {
       "title": "Archive",
@@ -345,6 +362,12 @@
       "noLines": "They have nothing to say yet.",
       "questsTitle": "{count, plural, one {# quest of theirs} other {# quests of theirs}}",
       "noQuests": "They have not given any quest."
+    },
+    "replaceTracked": {
+      "title": "Three are already pinned",
+      "body": "To pin “{name}”, unpin one of these.",
+      "unpin": "Unpin",
+      "cancel": "Cancel"
     }
   }
 }

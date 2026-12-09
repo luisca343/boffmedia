@@ -477,6 +477,158 @@ test.describe("Misiones — in game, an older jar (no dimension)", () => {
 })
 
 /**
+ * SL7: up to three tracked quests (A4). The fixtures' active quests 1, 2 and 3 are the three pins;
+ * «Eslabón previo» (id 12) is a fourth that is active but not pinned. The player stands at 0,0 in the
+ * overworld, so every giver has a bearing.
+ */
+const TRACKED_THREE = [
+  FIXTURE_MISIONES.quests.find((q) => q.id === 1)!.name,
+  FIXTURE_MISIONES.quests.find((q) => q.id === 2)!.name,
+  FIXTURE_MISIONES.quests.find((q) => q.id === 3)!.name,
+]
+const FOURTH = FIXTURE_MISIONES.quests.find((q) => q.id === 12)!.name
+
+test.describe("Misiones SL7 — three tracked quests", () => {
+  test.beforeEach(async ({ page }) => {
+    const mc = await linkedAccount(page)
+    await mockMcef(page, { GET_USER_DATA: { ...FIXTURE_USER_DATA, ...mc }, getMisiones: FIXTURE_MISIONES })
+    await page.setViewportSize({ width: 1280, height: 720 })
+  })
+
+  test("B-79: a legacy single id in misiones:tracked is tracked and the key now holds a one-item array", async ({ misionesPage }) => {
+    await misionesPage.seedTracked("3")
+    await misionesPage.gotoEnRuta()
+    await expect(misionesPage.trackedPapers).toHaveCount(1)
+    await expect(misionesPage.trackedPapers.first()).toContainText(TRACKED_THREE[2])
+    await expect.poll(() => misionesPage.trackedStorage()).toBe("[3]")
+  })
+
+  test("B-80: three tracked quests give three papers, each with its next step, giver and distance", async ({ misionesPage }) => {
+    await misionesPage.seedTracked("[1,2,3]")
+    await misionesPage.gotoEnRuta()
+    await expect(misionesPage.trackedPapers).toHaveCount(3)
+    for (const [index, name] of TRACKED_THREE.entries()) {
+      const paper = misionesPage.trackedPapers.nth(index)
+      await expect(paper).toContainText(name)
+      await expect(paper).toContainText("Siguiente")
+      await expect(paper.getByRole("link", { name: /Marta|Hugo/ })).toBeVisible()
+      // a distance is written once: on the plaque for the paper it follows, on the paper's own strip for the rest
+      if (index === 0) await expect(paper).toContainText("En la brújula")
+      else await expect(paper).toContainText(/\d+ bloques? · /)
+    }
+    await expect(misionesPage.page.getByRole("heading", { name: "Rumbo" })).toBeVisible()
+    await expect(misionesPage.page.getByText(/^\d+ bloques?$/)).toHaveCount(1)
+    for (const name of TRACKED_THREE) await expect(misionesPage.releaseButton(name)).toBeVisible()
+  })
+
+  test("«Desclavar» takes a paper off En ruta and the key follows", async ({ misionesPage }) => {
+    await misionesPage.seedTracked("[1,2,3]")
+    await misionesPage.gotoEnRuta()
+    await misionesPage.releaseButton(TRACKED_THREE[1]).click()
+    await expect(misionesPage.trackedPapers).toHaveCount(2)
+    await expect.poll(() => misionesPage.trackedStorage()).toBe("[1,3]")
+  })
+
+  test("B-78: pinning a fourth asks which to replace, and cancelling changes nothing", async ({ misionesPage, page }) => {
+    await misionesPage.seedTracked("[1,2,3]")
+    await misionesPage.gotoEnRuta()
+    const pin = misionesPage.pinRowButton(FOURTH)
+    await pin.focus()
+    await page.keyboard.press("Enter")
+    await expect(misionesPage.replaceDialog).toBeVisible()
+    for (const name of TRACKED_THREE) await expect(misionesPage.replaceDialog.getByRole("button", { name: new RegExp(`^${name}`) })).toBeVisible()
+    // focus is inside the prompt, on the safe answer
+    await expect(misionesPage.replaceDialog.getByRole("button", { name: "Cancelar" })).toBeFocused()
+    await page.keyboard.press("Escape")
+    await expect(misionesPage.replaceDialog).toBeHidden()
+    await expect(pin).toBeFocused()
+    await expect(misionesPage.trackedPapers).toHaveCount(3)
+    expect(await misionesPage.trackedStorage()).toBe("[1,2,3]")
+
+    await pin.click()
+    await misionesPage.replaceDialog.getByRole("button", { name: "Cancelar" }).click()
+    await expect(misionesPage.replaceDialog).toBeHidden()
+    expect(await misionesPage.trackedStorage()).toBe("[1,2,3]")
+  })
+
+  test("B-78: choosing one in the prompt replaces it in place", async ({ misionesPage }) => {
+    await misionesPage.seedTracked("[1,2,3]")
+    await misionesPage.gotoEnRuta()
+    await misionesPage.pinRowButton(FOURTH).click()
+    await misionesPage.replaceDialog.getByRole("button", { name: new RegExp(`^${TRACKED_THREE[1]}`) }).click()
+    await expect(misionesPage.replaceDialog).toBeHidden()
+    await expect(misionesPage.trackedPapers).toHaveCount(3)
+    await expect(misionesPage.trackedPapers.nth(1)).toContainText(FOURTH)
+    await expect.poll(() => misionesPage.trackedStorage()).toBe("[1,12,3]")
+  })
+
+  test("the letter pins and unpins; at three its prompt takes Esc before the letter does", async ({ misionesPage, page }) => {
+    await misionesPage.seedTracked("[1,2,3]")
+    await misionesPage.gotoTablon(String(12))
+    const letter = misionesPage.letter(FOURTH)
+    await expect(letter).toBeVisible()
+    await letter.getByRole("button", { name: "Clavar", exact: true }).click()
+    await expect(misionesPage.replaceDialog).toBeVisible()
+    await page.keyboard.press("Escape")
+    await expect(misionesPage.replaceDialog).toBeHidden()
+    await expect(letter).toBeVisible()
+    await expect.poll(() => misionesPage.trackedStorage()).toBe("[1,2,3]")
+  })
+})
+
+/**
+ * SL7-T4: per-giver stationery. Two givers with a row (the dev server's «Guardian | …» dialog 4 and
+ * «Acreedor | …» dialog 8) and one without; the fixtures are extended here so the shared ones keep
+ * the counts the other specs rely on.
+ */
+const STATIONERY_QUESTS = [
+  { ...FIXTURE_MISIONES.quests.find((q) => q.id === 1)!, id: 31, name: "Carta del Guardián", dialogId: 4 },
+  { ...FIXTURE_MISIONES.quests.find((q) => q.id === 1)!, id: 32, name: "Pagaré del Acreedor", dialogId: 8 },
+  { ...FIXTURE_MISIONES.quests.find((q) => q.id === 1)!, id: 33, name: "Carta sin papel propio", dialogId: 100 },
+]
+const STATIONERY_MISIONES = {
+  ...FIXTURE_MISIONES,
+  quests: [...FIXTURE_MISIONES.quests, ...STATIONERY_QUESTS],
+  dialogs: [
+    ...FIXTURE_MISIONES.dialogs,
+    { id: 4, name: "Guardian | Saludo", text: "Otro más.", questId: -1, requirements: FIXTURE_MISIONES.dialogs[0].requirements, npcLocations: [] },
+    { id: 8, name: "Acreedor | Cerrado", text: "Cerrado.", questId: -1, requirements: FIXTURE_MISIONES.dialogs[0].requirements, npcLocations: [] },
+  ],
+}
+
+test.describe("Misiones SL7 — stationery per giver", () => {
+  test.beforeEach(async ({ page }) => {
+    const mc = await linkedAccount(page)
+    await mockMcef(page, { GET_USER_DATA: { ...FIXTURE_USER_DATA, ...mc }, getMisiones: STATIONERY_MISIONES })
+    await page.setViewportSize({ width: 1280, height: 720 })
+  })
+
+  test("B-81: a giver with a row writes on their stationery and the paper type does not change", async ({ misionesPage }) => {
+    await misionesPage.gotoTablon()
+    const guardian = misionesPage.questPaper("Carta del Guardián")
+    const acreedor = misionesPage.questPaper("Pagaré del Acreedor")
+    await expect(guardian).toContainText("Guardián del Descenso")
+    await expect(acreedor).toContainText("Casa del Acreedor")
+    // the same paper type as the quest with no row (a plain letter)
+    for (const paper of [guardian, acreedor, misionesPage.questPaper("Carta sin papel propio")]) await expect(paper).toHaveClass(/ms-papel-carta/)
+    await expect(guardian.locator(".ms-mb-b")).toHaveCount(1)
+  })
+
+  test("B-82: a giver without a row gets the default letter", async ({ misionesPage }) => {
+    await misionesPage.gotoTablon()
+    const plain = misionesPage.questPaper("Carta sin papel propio")
+    await expect(plain).toBeVisible()
+    await expect(plain.locator(".ms-mb, .ms-mb-b, .ms-mb-t")).toHaveCount(0)
+    await expect(plain).not.toContainText(/Descenso|Acreedor/)
+  })
+
+  test("B-81: the open letter wears the giver's letterhead", async ({ misionesPage }) => {
+    await misionesPage.gotoTablon("32")
+    await expect(misionesPage.letter("Pagaré del Acreedor")).toContainText("Casa del Acreedor")
+  })
+})
+
+/**
  * La Mazmorra reads the public API from the browser, not the game, so the two
  * dungeon reads are answered here: a ranking that holds the test account, and
  * five runs, a 404 (a player who has never finished one) or a 500 (the read failed).

@@ -45,8 +45,20 @@ export interface ChainLink {
   rel: "prev" | "self" | "next"
 }
 
-/** The five paper bodies a quest can be pinned as (see `_utils/paper.ts`). */
-export type PaperType = "envelope" | "aged" | "strip" | "checklist" | "letter"
+/** The twelve paper bodies a quest can be pinned as (see `_utils/paper.ts`). `unknown` is never derived from data. */
+export type PaperType =
+  | "letter"
+  | "checklist"
+  | "lab"
+  | "ledger"
+  | "pad"
+  | "ready"
+  | "strip"
+  | "envelope"
+  | "medal"
+  | "aged"
+  | "failed"
+  | "unknown"
 
 /**
  * What the wax seal says. `ready` is not a server status: it is an ACTIVE quest

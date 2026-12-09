@@ -152,7 +152,12 @@ export function ModalShell({
         // mousedown, not click: a drag that starts inside the panel and ends
         // on the scrim would otherwise close the modal.
         onMouseDown={(e) => {
-          if (closeOnScrim && open && e.target === e.currentTarget) onClose()
+          if (closeOnScrim && open && e.target === e.currentTarget) {
+            // Without this the click's default action blurs to <body> right after the
+            // restore below puts focus back on the opener.
+            e.preventDefault()
+            onClose()
+          }
         }}
         data-state={closing ? "closed" : "open"}
         className={`fixed inset-0 ${closing ? "pointer-events-none" : ""} ${scrimClassName ?? ""}`}

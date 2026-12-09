@@ -4,6 +4,7 @@ import { useRef, type ReactNode } from "react"
 import { BoardProvider, useBoard } from "./_hooks/useBoard"
 import { useLoopPause } from "./_hooks/useLoopPause"
 import { QuestLetter } from "./_components/QuestLetter"
+import { ReplaceTrackedDialog } from "./_components/ReplaceTrackedDialog"
 import { MobileRail, SideRail } from "./_components/SideRail"
 
 /**
@@ -11,7 +12,7 @@ import { MobileRail, SideRail } from "./_components/SideRail"
  * letter lives here, not on a page, because every screen can raise it.
  */
 function Tavern({ children }: { children: ReactNode }) {
-  const { openQuest, open } = useBoard()
+  const { openQuest, open, replaceFor } = useBoard()
   const rootRef = useRef<HTMLDivElement>(null)
   useLoopPause(rootRef)
 
@@ -34,6 +35,7 @@ function Tavern({ children }: { children: ReactNode }) {
       </div>
 
       {openQuest && <QuestLetter quest={openQuest} onClose={() => open(null)} />}
+      {replaceFor && <ReplaceTrackedDialog />}
     </div>
   )
 }

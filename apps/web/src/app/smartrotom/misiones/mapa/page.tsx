@@ -321,28 +321,29 @@ const TAG_H = 18
 const TAG_GAP = 3
 
 /**
- * What the map draws under the pins and over the graticule: the tracked giver's name tag and the
- * player's marker. Both are placed against the projected pin boxes so neither covers a pin: the
- * tag takes the first of above / right / left that is clear (it is the tracked one, so it wins
- * the spot), and the marker steps below a pin it would sit on.
+ * What the map draws under the pins and over the graticule: the name tag of each tracked giver
+ * (up to three) and the player's marker. All are placed against the projected pin boxes so none
+ * covers a pin: each tag takes the first of above / right / left that is clear of every pin, the
+ * player's marker and the tags already placed (tracked givers win the spot over plain pins), and
+ * the marker steps below a pin it would sit on.
  */
 function MapLayer({
   ctx,
   player,
-  trackedId,
+  trackedIds,
   youLabel,
   youTag,
   blocked,
 }: {
   ctx: MapContext<GiverPin>
   player: { x: number; z: number } | null
-  trackedId: string | null
+  trackedIds: ReadonlySet<string>
   youLabel: string
   youTag: string
   /** Boxes the page draws over the map (cartouche, open card): a name tag must not hide under them. */
   blocked: Box[]
 }) {
-  const boxes = ctx.placed.map(({ item, x, y }) => ({ id: item.id, box: pinBox(x, y, item.id === trackedId) }))
+  const boxes = ctx.placed.map(({ item, x, y }) => ({ id: item.id, box: pinBox(x, y, trackedIds.has(item.id)) }))
 
   let you: { x: number; y: number } | null = null
   if (player) {
@@ -360,42 +361,71 @@ function MapLayer({
   }
   const youBox: Box | null = you ? { l: you.x - 18, t: you.y - 12, r: you.x + 18, b: you.y + 28 } : null
 
-  const tracked = ctx.placed.find(({ item }) => item.id === trackedId)
-  let tag: { left: number; top: number; transform: string } | null = null
-  if (tracked) {
+  // One tag per tracked giver. Each is placed in turn and then counts as taken for the next,
+  // so three tags never land on one another either.
+  const frame: Box = { l: 2, t: 2, r: ctx.width - 2, b: ctx.height - 2 }
+  const inside = (o: Box) => o.l >= frame.l && o.t >= frame.t && o.r <= frame.r && o.b <= frame.b
+  const placedTags: Box[] = []
+  const tags: { id: string; name: string; left: number; top: number; transform: string }[] = []
+  for (const tracked of ctx.placed.filter(({ item }) => trackedIds.has(item.id))) {
     const { x, y } = tracked
     const top = y - 50
     const w = Math.min(160, tracked.item.name.length * 10.5 + 14)
+    const place = (left: number, tagTop: number, align: "centre" | "start" | "end") => ({
+      left,
+      top: tagTop,
+      transform: align === "centre" ? "translateX(-50%)" : align === "end" ? "translateX(-100%)" : "none",
+      box: {
+        l: align === "centre" ? left - w / 2 : align === "end" ? left - w : left,
+        t: tagTop,
+        r: align === "centre" ? left + w / 2 : align === "end" ? left : left + w,
+        b: tagTop + TAG_H,
+      },
+    })
+    const above = top - TAG_GAP - TAG_H
+    // In order of preference: over the pin, beside it, higher, then the corners and under the stake.
+    // Three tags in a crowded cluster need the later ones, so the list is long on purpose.
     const options = [
-      { left: x, top: top - TAG_GAP - TAG_H, transform: "translateX(-50%)", box: { l: x - w / 2, t: top - TAG_GAP - TAG_H, r: x + w / 2, b: top - TAG_GAP } },
-      { left: x + 32, top: top + 4, transform: "none", box: { l: x + 32, t: top + 4, r: x + 32 + w, b: top + 4 + TAG_H } },
-      { left: x - 26, top: top + 4, transform: "translateX(-100%)", box: { l: x - 26 - w, t: top + 4, r: x - 26, b: top + 4 + TAG_H } },
-      { left: x, top: top - 2 * (TAG_GAP + TAG_H), transform: "translateX(-50%)", box: { l: x - w / 2, t: top - 2 * (TAG_GAP + TAG_H), r: x + w / 2, b: top - TAG_GAP - TAG_H - TAG_GAP } },
+      place(x, above, "centre"),
+      place(x + 32, top + 4, "start"),
+      place(x - 26, top + 4, "end"),
+      place(x, top - 2 * (TAG_GAP + TAG_H), "centre"),
+      place(x + 8, above, "start"),
+      place(x - 8, above, "end"),
+      place(x + 32, top - 14, "start"),
+      place(x - 26, top - 14, "end"),
+      place(x + 32, top + 4 + TAG_H + TAG_GAP, "start"),
+      place(x - 26, top + 4 + TAG_H + TAG_GAP, "end"),
+      place(x, y + 4, "centre"),
+      place(x + 8, y + 4 + TAG_H + TAG_GAP, "start"),
+      place(x - 8, y + 4 + TAG_H + TAG_GAP, "end"),
     ]
-    const others = boxes.filter(({ id }) => id !== trackedId).map(({ box }) => box)
-    const frame: Box = { l: 2, t: 2, r: ctx.width - 2, b: ctx.height - 2 }
-    const inside = (o: Box) => o.l >= frame.l && o.t >= frame.t && o.r <= frame.r && o.b <= frame.b
+    const others = boxes.filter(({ id }) => id !== tracked.item.id).map(({ box }) => box)
     const cost = (o: Box) =>
       others.reduce((sum, b) => sum + overlap(o, b), 0) + (youBox ? overlap(o, youBox) : 0) +
       blocked.reduce((sum, b) => sum + overlap(o, b), 0) +
+      placedTags.reduce((sum, b) => sum + overlap(o, b), 0) +
       (inside(o) ? 0 : 1e6)
     // The first spot with nothing under it; if the pins are too close for one, the spot that hides least.
     const pick = options.find((o) => cost(o.box) === 0) ?? options.reduce((best, o) => (cost(o.box) < cost(best.box) ? o : best))
-    tag = { left: pick.left, top: pick.top, transform: pick.transform }
+    placedTags.push(pick.box)
+    tags.push({ id: tracked.item.id, name: tracked.item.name, left: pick.left, top: pick.top, transform: pick.transform })
   }
 
   return (
     <>
       {you && <YouMarker x={you.x} y={you.y} label={youLabel} tag={youTag} />}
-      {tag && tracked && (
+      {tags.map(({ id, name, ...at }) => (
         <span
+          key={id}
           aria-hidden="true"
+          data-tracked-tag={id}
           className="ms-lab pointer-events-none absolute z-[16] max-w-[10rem] truncate bg-[#24170C] px-1.5 py-px leading-4 text-[#F5D785]"
-          style={tag}
+          style={at}
         >
-          {tracked.item.name}
+          {name}
         </span>
-      )}
+      ))}
     </>
   )
 }
@@ -513,7 +543,7 @@ function Legend({
   worldName,
   onWorld,
   seals,
-  hasTracked,
+  trackedCount,
   hasCounts,
   inGame,
   cardOpen,
@@ -524,7 +554,8 @@ function Legend({
   worldName: (world: string) => string
   onWorld: (world: string) => void
   seals: SealState[]
-  hasTracked: boolean
+  /** How many pins on this map are tracked: the key names the tag and says one or many. */
+  trackedCount: number
   /** Whether any pin shows a count badge. */
   hasCounts: boolean
   inGame: boolean
@@ -589,12 +620,12 @@ function Legend({
             <span>{t("countLegend")}</span>
           </li>
         )}
-        {hasTracked && (
+        {trackedCount > 0 && (
           <li className="flex items-center gap-1">
             <span aria-hidden="true" className="ms-lab bg-[#24170C] px-1.5 py-px leading-4 text-[#F5D785]">
               {t("trackedTag")}
             </span>
-            <span>{t("trackedLegend")}</span>
+            <span>{t("trackedLegend", { count: trackedCount })}</span>
           </li>
         )}
         {inGame && (
@@ -617,7 +648,7 @@ function MapaView() {
   const tWorlds = useTranslations("misiones.enRuta")
   const format = useFormatter()
   const params = useSearchParams()
-  const { quests, dialogs, trackedQuest, isLoading, error, source, staleRead, readAt, refetch } = useBoard()
+  const { quests, dialogs, trackedQuests, isLoading, error, source, staleRead, readAt, refetch } = useBoard()
   const { position } = usePlayerPosition()
   const regionsQuery = useRegions()
   const reduceMotion = useReducedMotion()
@@ -672,12 +703,17 @@ function MapaView() {
 
   const shown = useMemo(() => pins.filter((pin) => pin.world === world), [pins, world])
   const selected = shown.find((pin) => pin.id === selectedId) ?? null
-  const trackedPin = useMemo(() => {
-    if (!trackedQuest) return null
-    const spots = giverLocations(dialogs, trackedQuest)
-    const spot = (player && nearestLocation(player, spots)) || spots[0]
-    return spot ? (pins.find((pin) => pin.id === pinId(spot)) ?? null) : null
-  }, [trackedQuest, dialogs, pins, player])
+  // Each tracked quest's giver, at the spot the player is nearest; two quests on one giver share a pin.
+  const trackedIds = useMemo(() => {
+    const ids = new Set<string>()
+    for (const quest of trackedQuests) {
+      const spots = giverLocations(dialogs, quest)
+      const spot = (player && nearestLocation(player, spots)) || spots[0]
+      const found = spot ? pins.find((pin) => pin.id === pinId(spot)) : undefined
+      if (found) ids.add(found.id)
+    }
+    return ids
+  }, [trackedQuests, dialogs, pins, player])
 
   // WorldGuard regions describe the overworld; any other world is plain parchment with its name on the cartouche (OQ-03).
   const regions = world === OVERWORLD ? (regionsQuery.data ?? []) : []
@@ -807,14 +843,14 @@ function MapaView() {
             <MapLayer
               ctx={ctx}
               player={youHere ? player : null}
-              trackedId={trackedPin?.id ?? null}
+              trackedIds={trackedIds}
               youLabel={t("youLegend")}
               youTag={t("you")}
               blocked={[legendBox, cardBox].filter((b): b is Placed => b !== null)}
             />
           )}
           renderPin={({ item, x, y, selected: on }) => {
-            const isTracked = item.id === trackedPin?.id
+            const isTracked = trackedIds.has(item.id)
             return (
               <PinButton
                 pin={item}
@@ -847,7 +883,7 @@ function MapaView() {
             setSelectedId(null)
           }}
           seals={seals}
-          hasTracked={Boolean(trackedPin && shown.some((pin) => pin.id === trackedPin.id))}
+          trackedCount={shown.filter((pin) => trackedIds.has(pin.id)).length}
           hasCounts={shown.some((pin) => pin.quests.length > 1)}
           inGame={youHere}
           cardOpen={selected !== null}
