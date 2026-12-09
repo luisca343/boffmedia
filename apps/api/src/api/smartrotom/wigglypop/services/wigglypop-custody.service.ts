@@ -50,13 +50,7 @@ interface TakenLine {
   items?: Array<{ id: string; amount: number }>;
 }
 
-// The house's cut, kept by the escrow account. The buyer pays subtotal + fee; the seller is
-// paid the line's subtotal. The difference simply stays in the MARKET account.
-export const WIGGLYPOP_FEE_RATE = 0.025;
-
-export function computeFee(subtotal: number): number {
-  return Math.round(subtotal * WIGGLYPOP_FEE_RATE);
-}
+export { computeFee, WIGGLYPOP_FEE_RATE } from '../_shared/pricing';
 
 @Injectable()
 export class WigglypopCustodyService {

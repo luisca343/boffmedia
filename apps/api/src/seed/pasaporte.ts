@@ -1,12 +1,13 @@
 import * as dotenv from 'dotenv';
 
-import { and, eq } from 'drizzle-orm';
-import { drizzle } from 'drizzle-orm/mysql2';
+import { and, eq, notInArray, sql } from 'drizzle-orm';
+import { drizzle, type MySql2Database } from 'drizzle-orm/mysql2';
 import * as mysql from 'mysql2/promise';
 
 import { rotomAchievements } from '../_db/schema/SmartRotom';
 import { pasaporteSeasons } from '../_db/schema/SmartRotomPasaporte';
 import pino from 'pino';
+import { PASAPORTE_BADGES } from './pasaporte-badges';
 
 const logger = pino({ name: 'pasaporte-seed' });
 
@@ -34,6 +35,18 @@ export const DEFAULT_WEIGHT = { tier: 'bronce', points: 10 };
 export const DEFAULT_POINTS = 10;
 export const DEFAULT_TIER = 'bronce';
 
+export const PASAPORTE_BADGE_ROWS = PASAPORTE_BADGES.map((badge) => ({
+  ...badge,
+  ...(CATEGORY_WEIGHTS[badge.category] ?? DEFAULT_WEIGHT),
+}));
+
+export async function seedPasaporteBadges(db: Pick<MySql2Database, 'insert'>) {
+  await db
+    .insert(rotomAchievements)
+    .values(PASAPORTE_BADGE_ROWS)
+    .onDuplicateKeyUpdate({ set: { id: sql`id` } });
+}
+
 export async function main() {
   // This module's constants are also imported by the credential-free SQL drift check.
   dotenv.config({ quiet: true });
@@ -43,6 +56,8 @@ export async function main() {
 
   const connection = await mysql.createConnection(DATABASE_URL);
   const db = drizzle(connection);
+
+  await seedPasaporteBadges(db);
 
   // ---- the active cycle ----
   const active = await db
@@ -82,6 +97,10 @@ export async function main() {
       and(
         eq(rotomAchievements.points, DEFAULT_POINTS),
         eq(rotomAchievements.tier, DEFAULT_TIER),
+        notInArray(
+          rotomAchievements.id,
+          PASAPORTE_BADGES.map(({ id }) => id),
+        ),
       ),
     );
 

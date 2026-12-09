@@ -12,6 +12,7 @@ import {
   CATEGORY_WEIGHTS,
   DEFAULT_POINTS,
   DEFAULT_TIER,
+  PASAPORTE_BADGE_ROWS,
   SEASON_DAYS,
   SEASON_NAME,
   SEASON_NUMBER,
@@ -183,6 +184,22 @@ function mineRewards(): string {
  * further from correct every day it sat in git.
  */
 function pasaporte(): string {
+  const badgeRows = PASAPORTE_BADGE_ROWS.map(
+    ({
+      id,
+      name,
+      description,
+      icon,
+      category,
+      subcategory,
+      target,
+      order,
+      points,
+      tier,
+    }) =>
+      `  (${[id, name, description, icon, category, subcategory, target, order, points, tier].map(q).join(', ')})`,
+  ).join(',\n');
+  const badgeIds = PASAPORTE_BADGE_ROWS.map(({ id }) => q(id)).join(', ');
   const weights = Object.entries(CATEGORY_WEIGHTS)
     // "anything else → the default" is already the column default; the TS skips that write.
     .filter(
@@ -192,14 +209,19 @@ function pasaporte(): string {
       ([category, w]) =>
         `UPDATE rotom_achievements SET points = ${q(w.points)}, tier = ${q(w.tier)}\n` +
         `WHERE category = ${q(category)}\n` +
-        `  AND points = ${q(DEFAULT_POINTS)} AND tier = ${q(DEFAULT_TIER)};`,
+        `  AND points = ${q(DEFAULT_POINTS)} AND tier = ${q(DEFAULT_TIER)}\n` +
+        `  AND id NOT IN (${badgeIds});`,
     );
 
   return (
     header(
-      'Pasaporte: active cycle + achievement weights',
+      'Pasaporte: badge catalog, active cycle and achievement weights',
       'seed/pasaporte.ts',
     ) +
+    '\n-- Add missing definitions without replacing existing catalog rows.\n' +
+    'INSERT INTO rotom_achievements (id, name, description, icon, category, subcategory, target, `order`, points, tier) VALUES\n' +
+    badgeRows +
+    '\nON DUPLICATE KEY UPDATE id = id;\n' +
     '\n-- ── The active cycle ───────────────────────────────────────────────────────\n' +
     '-- Guarded on "is any season active", not on the number: a cycle already running is\n' +
     '-- left alone rather than replaced.\n\n' +
@@ -210,7 +232,7 @@ function pasaporte(): string {
     'WHERE NOT EXISTS (SELECT 1 FROM rotom_pasaporte_seasons WHERE active = 1);\n' +
     '\n-- ── Achievement weights ────────────────────────────────────────────────────\n' +
     `-- Only rows still at the default (${DEFAULT_POINTS}, '${DEFAULT_TIER}') are touched, so a value\n` +
-    '-- tuned by hand is never overwritten.\n\n' +
+    '-- tuned by hand is never overwritten. Existing catalog definitions are preserved.\n\n' +
     weights.join('\n\n') +
     '\n'
   );
