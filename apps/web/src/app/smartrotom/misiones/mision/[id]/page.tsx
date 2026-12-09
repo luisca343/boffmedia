@@ -20,7 +20,7 @@ export default function MisionPage() {
   const { quests, isLoading, error, staleRead, readAt, refetch } = useBoard()
 
   if (isLoading) return <BoardLoading />
-  if (error) return <BoardError message={error} />
+  if (error) return <BoardError message={error} title={t("title")} />
 
   const quest = resolveQuest(quests, id)
 

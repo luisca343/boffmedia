@@ -545,12 +545,93 @@ test.describe("Misiones SL5 — La Mazmorra", () => {
   })
 })
 
-test.describe("Misiones — outside the game", () => {
-  test("B-26: En ruta says the board is only readable in-game; no mcef, no plaque, no waypoint", async ({ misionesPage, page }) => {
+/**
+ * Outside the game the board reads GET /smartrotom/misiones/me with the session's
+ * bearer token, so the call is cross-origin and answers its preflight here. Returns
+ * the requests the page made so a test can count them.
+ */
+async function mockMe(page: Page, answer: { status: number; data?: unknown }) {
+  const cors = { "access-control-allow-origin": "*", "access-control-allow-headers": "*" }
+  const calls: string[] = []
+  await page.route("**/smartrotom/misiones/me", (route) => {
+    if (route.request().method() === "OPTIONS") return route.fulfill({ status: 204, headers: cors })
+    calls.push(route.request().url())
+    const ok = answer.status === 200
+    return route.fulfill({
+      status: answer.status,
+      contentType: "application/json",
+      headers: cors,
+      body: JSON.stringify(ok ? { statusCode: 200, success: true, data: answer.data } : { statusCode: answer.status, success: false, message: "nope" }),
+    })
+  })
+  return calls
+}
+
+test.describe("Misiones SL6 — outside the game", () => {
+  test("B-73: a signed-in player reads their quests from /me under the read-only memo; no mcef, no plaque, no waypoint", async ({ misionesPage, page }) => {
+    const calls = await mockMe(page, { status: 200, data: FIXTURE_MISIONES })
     await misionesPage.gotoEnRuta()
-    await expect(page.getByText(/sólo puede leerse desde el juego/i)).toBeVisible()
+    await expect(misionesPage.readOnlyMemo).toBeVisible()
+    await expect(page.getByText(ACTIVE_FIRST).first()).toBeVisible()
+    expect(calls).toHaveLength(1)
     expect(await page.evaluate(() => typeof window.mcefQuery)).toBe("undefined")
     await expect(misionesPage.waypointButton).toHaveCount(0)
     await expect(page.getByRole("heading", { name: "Rumbo" })).toHaveCount(0)
+  })
+
+  test("B-73: El Tablón hangs the same papers under the memo, and a letter opens", async ({ misionesPage, page }) => {
+    await mockMe(page, { status: 200, data: FIXTURE_MISIONES })
+    await misionesPage.gotoTablon()
+    await expect(misionesPage.readOnlyMemo).toBeVisible()
+    await misionesPage.questPaper(OTHER_ACTIVE).click()
+    await expect(misionesPage.letter(OTHER_ACTIVE)).toBeVisible()
+    await expect(misionesPage.waypointButton).toHaveCount(0)
+  })
+
+  test("B-74: a signed-out visitor is sent to sign in and the page never asks for the quests", async ({ misionesPage, page }) => {
+    // The SmartRotom shell owns signed-out: it redirects to /entrar before Misiones
+    // renders, with the page to come back to, and nothing asks for the quests.
+    await page.unroute("**/api/auth/session").catch(() => undefined)
+    await page.route("**/api/auth/session", (route) => route.fulfill({ status: 200, contentType: "application/json", body: "null" }))
+    const requests: string[] = []
+    page.on("request", (request) => {
+      if (request.url().includes("/misiones")) requests.push(request.url())
+    })
+    await misionesPage.gotoEnRuta()
+    await expect(page).toHaveURL(/\/entrar\?redirect=(%2F|\/)smartrotom(%2F|\/)misiones/)
+    expect(requests.filter((url) => url.includes("/smartrotom/misiones/me"))).toHaveLength(0)
+  })
+
+  test("B-74: an expired session (/me answers 401) gets the sign-in memo, not the unlinked one", async ({ misionesPage, page }) => {
+    const calls = await mockMe(page, { status: 401 })
+    await misionesPage.gotoEnRuta()
+    await expect(misionesPage.enRutaHeading).toBeVisible()
+    await expect(misionesPage.signedOutMemo).toBeVisible()
+    await expect(misionesPage.signedOutMemo.getByRole("link", { name: "Iniciar sesión" })).toBeVisible()
+    await expect(misionesPage.unlinkedMemo).toHaveCount(0)
+    await expect(misionesPage.retryButton).toHaveCount(0)
+    expect(calls).toHaveLength(1)
+  })
+
+  test("B-75: a session with a uuid whose /me answers 403 gets a text-only memo under the sign, no link, no retry", async ({ misionesPage, page }) => {
+    // An account with no player at all never gets here: the shell shows its own
+    // not-linked page and sends no /misiones request.
+    const calls = await mockMe(page, { status: 403 })
+    await misionesPage.gotoEnRuta()
+    await expect(misionesPage.enRutaHeading).toBeVisible()
+    await expect(misionesPage.unlinkedMemo).toBeVisible()
+    await expect(misionesPage.unlinkedMemo.getByRole("link")).toHaveCount(0)
+    await expect(misionesPage.retryButton).toHaveCount(0)
+    expect(calls).toHaveLength(1)
+  })
+
+  test("B-77: a 503 from /me shows the torn notice, and «Volver a leer» reads again", async ({ misionesPage, page }) => {
+    const calls = await mockMe(page, { status: 503 })
+    await misionesPage.gotoTablon()
+    await expect(misionesPage.tablonHeading).toBeVisible()
+    await expect(misionesPage.tornNotice).toBeVisible()
+    await expect(misionesPage.readOnlyMemo).toHaveCount(0)
+    await misionesPage.retryButton.click()
+    await expect.poll(() => calls.length).toBe(2)
   })
 })

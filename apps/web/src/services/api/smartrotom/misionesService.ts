@@ -1,5 +1,5 @@
-import { rotomGET, rotomPOST, ApiResponse, rotomAuthedPOST } from "@/services/boffAPI";
-import { SuccessResponse, UploadNpcImageDto } from '@boffmedia/shared';
+import { rotomGET, rotomAuthedGETOrThrow, rotomAuthedPOST } from "@/services/boffAPI";
+import { SuccessResponse, UploadNpcImageDto, UserQuestData } from '@boffmedia/shared';
 import { QuestSystemData } from '@/types/misiones';
 
 export class MisionesService {
@@ -11,10 +11,11 @@ export class MisionesService {
   }
 
   /**
-   * Get quests for a specific user
+   * The signed-in player's own quests: the website's read of what the mod serves in game.
+   * Needs a session linked to a Minecraft player (403 otherwise); 503 while the quest server is down.
    */
-  static getQuestsForUser(uuid: string) {
-    return rotomPOST<QuestSystemData>('/misiones/user', { uuid });
+  static getMyQuests() {
+    return rotomAuthedGETOrThrow<UserQuestData>('/misiones/me');
   }
 
   /**

@@ -5,7 +5,7 @@ import Link from "next/link"
 import { useFormatter, useTranslations } from "next-intl"
 import { isMinecraft } from "@/services/mcef/mcefHelper"
 import type { NpcLocation } from "@/types/misiones"
-import { BoardError, BoardLoading, BoardMemo, BoardSlip } from "./_components/BoardStatus"
+import { BoardError, BoardLoading, BoardMemo, BoardReadOnly, BoardSlip } from "./_components/BoardStatus"
 import { BoardSign } from "./_components/BoardSign"
 import { giverHref } from "./_components/QuestSheet"
 import { Seal } from "./_components/Seal"
@@ -62,7 +62,7 @@ export default function EnRutaPage() {
   )
 
   if (isLoading) return <BoardLoading />
-  if (error) return <BoardError message={error} />
+  if (error) return <BoardError message={error} title={t("title")} />
 
   const inGame = isMinecraft()
   const worldName = (world: string) => {
@@ -98,6 +98,8 @@ export default function EnRutaPage() {
         ) : null}
       </BoardSign>
 
+      <BoardReadOnly />
+
       {staleRead && (
         <BoardSlip action={{ label: tStates("retry"), onClick: () => void refetch() }}>
           {tStates("stale", { time: format.dateTime(readAt, { hour: "2-digit", minute: "2-digit" }) })}
@@ -115,7 +117,7 @@ export default function EnRutaPage() {
               {/* No route here: the Rumbo plaque beside it already gives distance and heading. */}
               <TrackedQuestPaper quest={tracked} giver={giverOf(tracked)} giverPage={giverHref(dialogs, tracked, position)} />
               {giverLocations(dialogs, tracked).length > 0 && (
-                <Link href={mapHref(tracked.id)} className="ms-btn ms-btn-line mt-3">
+                <Link href={mapHref(tracked.id)} className="ms-btn ms-btn-ink mt-3">
                   {tMap("link")}
                 </Link>
               )}

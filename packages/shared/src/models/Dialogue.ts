@@ -2,6 +2,7 @@
 /* istanbul ignore file */
 /* tslint:disable */
 /* eslint-disable */
+import type { NpcLocationEntity } from './NpcLocationEntity';
 import type { QuestRequirements } from './QuestRequirements';
 export type Dialogue = {
     /**
@@ -24,5 +25,9 @@ export type Dialogue = {
      * Dialogue requirements
      */
     requirements: QuestRequirements;
+    /**
+     * NPCs that speak this dialog (only the mod sends them; absent on an older jar)
+     */
+    npcLocations?: Array<NpcLocationEntity>;
 };
 

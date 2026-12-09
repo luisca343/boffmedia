@@ -30,7 +30,7 @@ function ArchivoBoard() {
   const { quests, dialogs, isLoading, error, staleRead, readAt, refetch } = useBoard()
 
   if (isLoading) return <BoardLoading>{t("loading")}</BoardLoading>
-  if (error) return <BoardError message={error} />
+  if (error) return <BoardError message={error} title={t("title")} />
 
   const tab = tabOf(params.get("tab"))
   const closedCount = quests.filter((q) => ["COMPLETED", "FAILED"].includes(normalizeStatus(q))).length

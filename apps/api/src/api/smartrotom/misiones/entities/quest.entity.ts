@@ -1,6 +1,11 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { QuestStatus } from '../types';
 
+export enum QuestCompletion {
+  NPC = 'Npc',
+  INSTANT = 'Instant',
+}
+
 export class QuestObjective {
   @ApiProperty({
     description: 'Objective name',
@@ -200,4 +205,13 @@ export class Quest {
     type: [QuestReward],
   })
   rewards: QuestReward[];
+
+  @ApiProperty({
+    description:
+      'How a finished quest is turned in: at the NPC, or on the last objective. Absent on an older jar.',
+    enum: QuestCompletion,
+    enumName: 'QuestCompletion',
+    required: false,
+  })
+  completion?: QuestCompletion;
 }

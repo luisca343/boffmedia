@@ -26,7 +26,7 @@ export default function PersonajePage() {
   const { quests, dialogs, isLoading, error, staleRead, readAt, refetch } = useBoard()
 
   if (isLoading) return <BoardLoading />
-  if (error) return <BoardError message={error} />
+  if (error) return <BoardError message={error} title={t("title")} />
 
   const character = resolveCharacter(key, dialogs)
   const lines = character?.lines.filter((line) => line.text) ?? []

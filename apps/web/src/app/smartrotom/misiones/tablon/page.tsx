@@ -3,7 +3,7 @@
 import { Suspense, useEffect, useMemo, useRef, useState } from "react"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import { useFormatter, useTranslations } from "next-intl"
-import { BoardError, BoardLoading, BoardMemo, BoardSlip } from "../_components/BoardStatus"
+import { BoardError, BoardLoading, BoardMemo, BoardReadOnly, BoardSlip } from "../_components/BoardStatus"
 import { BoardFilters } from "../_components/BoardFilters"
 import { BoardSign } from "../_components/BoardSign"
 import { QuestPaper } from "../_components/QuestPaper"
@@ -93,7 +93,7 @@ function TablonBoard() {
   }, [openQuest, router, pathname])
 
   if (isLoading) return <BoardLoading />
-  if (error) return <BoardError message={error} />
+  if (error) return <BoardError message={error} title={t("title")} />
 
   const unknownQuest = rawQuest != null && !resolveQuest(quests, rawQuest)
   const filtering = status !== "ALL" || search.trim() !== ""
@@ -101,6 +101,8 @@ function TablonBoard() {
   return (
     <div className="flex min-h-full flex-col gap-5 [@media(max-height:560px)]:gap-3">
       <BoardSign title={t("title")} count={papers.length} />
+
+      <BoardReadOnly />
 
       {staleRead && (
         <BoardSlip action={{ label: tStates("retry"), onClick: () => void refetch() }}>

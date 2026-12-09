@@ -617,7 +617,7 @@ function MapaView() {
   const tWorlds = useTranslations("misiones.enRuta")
   const format = useFormatter()
   const params = useSearchParams()
-  const { quests, dialogs, trackedQuest, isLoading, error, outsideGame, staleRead, readAt, refetch } = useBoard()
+  const { quests, dialogs, trackedQuest, isLoading, error, source, staleRead, readAt, refetch } = useBoard()
   const { position } = usePlayerPosition()
   const regionsQuery = useRegions()
   const reduceMotion = useReducedMotion()
@@ -751,7 +751,13 @@ function MapaView() {
       {error ? (
         <BoardSlip
           role="alert"
-          action={outsideGame ? undefined : { label: tStates("retry"), onClick: () => void refetch() }}
+          action={
+            source === "game" || source === "api"
+              ? { label: tStates("retry"), onClick: () => void refetch() }
+              : source === "signedOut"
+                ? { label: tStates("signIn"), href: `/entrar?redirect=${encodeURIComponent("/smartrotom/misiones/mapa")}` }
+                : undefined
+          }
         >
           {error}
         </BoardSlip>

@@ -62,6 +62,12 @@ export class MisionesPage extends BasePage {
   readonly recordHeading: Locator
   readonly runsHeading: Locator
   readonly noRunsMemo: Locator
+  /** SL6, outside the game: states.readOnly, errors.unlinked, the torn notice (states.errorTitle) and «Volver a leer». */
+  readonly readOnlyMemo: Locator
+  readonly unlinkedMemo: Locator
+  readonly signedOutMemo: Locator
+  readonly tornNotice: Locator
+  readonly retryButton: Locator
 
   constructor(page: Page) {
     super(page)
@@ -91,6 +97,11 @@ export class MisionesPage extends BasePage {
     this.recordHeading = page.getByRole("heading", { name: "Tu marca" })
     this.runsHeading = page.getByRole("heading", { name: "Tus últimas partidas" })
     this.noRunsMemo = page.getByText(/Aún no has bajado a la mazmorra/).filter({ visible: true })
+    this.readOnlyMemo = page.getByText(/^Solo lectura · leído a las /)
+    this.unlinkedMemo = page.getByRole("status").filter({ hasText: "Abre Misiones una vez desde dentro del juego" })
+    this.signedOutMemo = page.getByRole("status").filter({ hasText: "Inicia sesión para ver tus encargos aquí" })
+    this.tornNotice = page.getByRole("alert").filter({ hasText: "Nadie responde en la posada" })
+    this.retryButton = page.getByRole("button", { name: "Volver a leer" })
   }
 
   /** The runs on «Tus últimas partidas»: one list item per run. */

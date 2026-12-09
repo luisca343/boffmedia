@@ -71,7 +71,7 @@ export interface NpcLocation {
   uuid: string;
 }
 
-// Kept local: the shared Dialogue has no npcLocations — only the mod sends them
+// Kept local: the shared Dialogue types npcLocations optional (the API sends it only on /me); the board reads it as always present
 export interface IDialogue extends Dialogue {
   npcLocations: NpcLocation[];
 }

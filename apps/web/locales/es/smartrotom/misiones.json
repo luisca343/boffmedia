@@ -9,7 +9,8 @@
       "backToBoard": "Volver al tablón"
     },
     "errors": {
-      "outsideGame": "El tablón de misiones sólo puede leerse desde el juego.",
+      "signedOut": "Inicia sesión para ver tus encargos aquí.",
+      "unlinked": "Esta cuenta aún no tiene jugador de Minecraft. Abre Misiones una vez desde dentro del juego y tus encargos aparecerán aquí.",
       "unreadable": "No se pudo leer el tablón de misiones."
     },
     "boardFilters": {
@@ -225,7 +226,10 @@
       "retry": "Volver a leer",
       "errorTitle": "Nadie responde en la posada",
       "errorBody": "El juego no ha contestado, así que aquí no hay nada que descolgar.",
-      "stale": "Lectura antigua · {time}"
+      "stale": "Lectura antigua · {time}",
+      "errorBodyWeb": "El servidor de misiones no ha contestado, así que aquí no hay nada que descolgar.",
+      "readOnly": "Solo lectura · leído a las {time}. El progreso vive en el juego.",
+      "signIn": "Iniciar sesión"
     },
     "missing": {
       "title": "Te falta",

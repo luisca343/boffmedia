@@ -2,6 +2,7 @@
 /* istanbul ignore file */
 /* tslint:disable */
 /* eslint-disable */
+import type { QuestCompletion } from './QuestCompletion';
 import type { QuestObjective } from './QuestObjective';
 import type { QuestRequirements } from './QuestRequirements';
 import type { QuestReward } from './QuestReward';
@@ -58,6 +59,10 @@ export type Quest = {
      * Quest rewards
      */
     rewards: Array<QuestReward>;
+    /**
+     * How a finished quest is turned in: at the NPC, or on the last objective. Absent on an older jar.
+     */
+    completion?: QuestCompletion;
 };
 export namespace Quest {
     /**

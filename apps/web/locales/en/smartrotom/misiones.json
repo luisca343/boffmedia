@@ -9,7 +9,8 @@
       "backToBoard": "Back to the board"
     },
     "errors": {
-      "outsideGame": "The quest board can only be read from inside the game.",
+      "signedOut": "Sign in to see your quests here.",
+      "unlinked": "This account has no Minecraft player yet. Open Misiones once from inside the game and your quests will appear here.",
       "unreadable": "The quest board could not be read."
     },
     "boardFilters": {
@@ -225,7 +226,10 @@
       "retry": "Read again",
       "errorTitle": "Nobody answers at the inn",
       "errorBody": "The game has not replied, so there is nothing to take down here.",
-      "stale": "Outdated reading · {time}"
+      "stale": "Outdated reading · {time}",
+      "errorBodyWeb": "The quest server has not replied, so there is nothing to take down here.",
+      "readOnly": "Read-only · read at {time}. Your progress lives in the game.",
+      "signIn": "Sign in"
     },
     "missing": {
       "title": "You are missing",

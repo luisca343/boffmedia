@@ -16,6 +16,7 @@ import { UserQuestService } from './services/user.quest.service';
 // Facade and Controller
 import { MisionesFacadeService } from './misiones.facade.service';
 import { MisionesController } from './misiones.controller';
+import { MisionesPlayerController } from './misiones-player.controller';
 
 @Module({
   imports: [
@@ -23,7 +24,7 @@ import { MisionesController } from './misiones.controller';
     LoggerModule,
     ResponseModule,
   ],
-  controllers: [MisionesController],
+  controllers: [MisionesController, MisionesPlayerController],
   providers: [
     // Repository with token binding
     {

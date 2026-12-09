@@ -34,6 +34,23 @@ export function assertActsAsSelf(claimed: string, actor?: ActorContext): void {
   }
 }
 
+// For routes that serve one player's data to the trusted game server or to that
+// same player and nobody else. Stricter than `assertActsAsSelf`, which lets a JWT
+// with no linked mcUuid through (it has no identity to compare): here such a
+// caller has no claim on any player's data, so it is refused.
+export function assertSelfOrServer(
+  claimedUuid: string,
+  actor?: ActorContext,
+): void {
+  if (actor?.serverAuthed) return;
+  if (actor?.mcUuid && actor.mcUuid === claimedUuid) return;
+  throw new ForbiddenException({
+    message: 'Only the game server or the player themself may read this',
+    code: ApiErrorCode.ACTOR_NOT_SELF,
+    userMessage: 'No puedes consultar los datos de otro jugador.',
+  });
+}
+
 // For bodies whose actor uuid is optional: a signed-in caller may omit it and is
 // then resolved to their own uuid, never to somebody else's.
 export function actingUuid(

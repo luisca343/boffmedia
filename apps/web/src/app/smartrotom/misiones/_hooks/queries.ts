@@ -7,19 +7,71 @@ import { getMcUserData, getMisiones } from "@/services/mcef/mcefApi"
 import { isMinecraft } from "@/services/mcef/mcefHelper"
 import { useRotomUuid } from "@/components/smartrotom/behavior/useRotomUuid"
 import { MazmorraService } from "@/services/api/smartrotom/mazmorraService"
+import { MisionesService } from "@/services/api/smartrotom/misionesService"
+import type { UserQuestData } from "@boffmedia/shared"
+import type { UserQuestData as GameQuestData } from "@/types/misiones"
+import { ApiError } from "@/services/http/core"
+import { useBoffSession } from "@/services/useBoffSession"
 import type { IDialogue, NPC, QuestData } from "../_types"
 import type { PlayerPos } from "../_utils/geo"
 
 /**
+ * Where the board's data comes from. `game` is the mod's own read over MCEF;
+ * `api` is a signed-in, linked session on the website reading /misiones/me.
+ * `signedOut` and `unlinked` read nothing: the first never sends a request
+ * (B-74), the second knows from the session or a 403 that no player exists to
+ * read (B-75).
+ */
+export type QuestSource = "game" | "api" | "signedOut" | "unlinked"
+
+/** The status of a /me failure, or 0 when it was not an HTTP answer. */
+function statusOf(error: unknown) {
+  return error instanceof ApiError ? error.statusCode : 0
+}
+
+/**
+ * The /me body in the shape the board already reads. The API types `npcLocations`
+ * optional and `status` as its own enum; the board needs the list present and the
+ * local enum, so this is the one place the two meet.
+ */
+function fromApi(data: UserQuestData): GameQuestData {
+  return {
+    quests: data.quests as unknown as QuestData[],
+    // Nothing reads the categories (the API sends an array, the game a record), so they stay empty.
+    categories: {},
+    dialogs: data.dialogs.map((dialog) => ({ ...dialog, npcLocations: dialog.npcLocations ?? [] })) as unknown as IDialogue[],
+    npcs: [],
+  }
+}
+
+/**
  * The board's single fetch. The mod answers for whoever's client is asking, so
- * status and progress arrive already resolved — hence no uuid here.
+ * status and progress arrive already resolved — hence no uuid here. Outside the
+ * game the same shape comes from /me, which the API resolves from the session.
  */
 export function useQuestSystem() {
   const t = useTranslations("misiones.errors")
+  const { session, status } = useBoffSession()
+  const inGame = typeof window !== "undefined" && isMinecraft()
+
+  const sessionPending = !inGame && status === "loading"
+  const source: QuestSource = inGame
+    ? "game"
+    : status === "unauthenticated"
+      ? "signedOut"
+      : status === "authenticated" && !session?.user?.smartRotomUser?.uuid
+        ? "unlinked"
+        : "api"
+
   const query = useQuery({
-    queryKey: ["misiones"],
+    queryKey: source === "api" ? ["misiones", "me", session?.user?.smartRotomUser?.uuid ?? null] : ["misiones"],
     staleTime: 60_000,
+    enabled: source === "game" || (source === "api" && !sessionPending),
+    // /me is one read per visit: a 503 or 403 is shown, not retried behind the
+    // reader's back. The in-game read keeps the provider's default.
+    retry: source === "api" ? false : undefined,
     queryFn: async () => {
+      if (source === "api") return fromApi(await MisionesService.getMyQuests())
       const result = await getMisiones()
       if (!result.data) throw new Error(result.error ?? "misiones/unreadable")
       return result.data
@@ -41,25 +93,34 @@ export function useQuestSystem() {
     return [...byDialog.values()]
   }, [query.data])
 
-  // Outside the game the bridge does not exist, so the read always fails and a
-  // retry cannot help (DD-14): callers drop «Volver a leer» when this is set.
-  const outsideGame = !query.data && Boolean(query.error) && !isMinecraft()
+  // /me says what the session could not: 401 is an expired or revoked session
+  // (sign in again), 403 is a session with no linked player.
+  const denied = source === "api" ? statusOf(query.error) : 0
+  const effectiveSource: QuestSource = denied === 401 ? "signedOut" : denied === 403 ? "unlinked" : source
 
   // An error is only an error when there is nothing to show; a failed refetch
   // that kept the last read is a stale read instead.
-  const error = query.data || !query.error ? null : outsideGame ? t("outsideGame") : t("unreadable")
+  const error =
+    effectiveSource === "signedOut"
+      ? t("signedOut")
+      : effectiveSource === "unlinked"
+        ? t("unlinked")
+        : query.data || !query.error
+          ? null
+          : t("unreadable")
   const staleRead = Boolean(query.data) && query.isRefetchError
 
   return {
     quests,
     npcs,
     dialogs,
-    isLoading: query.isLoading,
+    isLoading: sessionPending || query.isLoading,
     error,
     staleRead,
+    /** Where this read comes from; every state but `game` and `api` shows a memo, not quests. */
+    source: effectiveSource,
     /** When the data on screen was last read, ms since epoch (0 before any read). */
     readAt: query.dataUpdatedAt,
-    outsideGame,
     refetch: query.refetch,
   }
 }

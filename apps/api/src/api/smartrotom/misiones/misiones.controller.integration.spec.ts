@@ -2,7 +2,16 @@ import { INestApplication, ValidationPipe } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const request = require('supertest') as typeof import('supertest');
+import { ConfigService } from '@nestjs/config';
 import { MisionesController } from './misiones.controller';
+import { MisionesPlayerController } from './misiones-player.controller';
+import { QuestRepository } from './repositories/quest.repository';
+import { QuestCacheService } from './services/quest.cache.service';
+import { UserQuestService } from './services/user.quest.service';
+import { NPCService } from './services/npc.service';
+import { ImageService } from './services/image.service';
+import { QUEST_REPOSITORY_TOKEN } from '@api/_utils/repositories/interfaces/repository.token';
+import { wingullHttp } from '@/api/_utils/http/wingull-http';
 import { MisionesFacadeService } from './misiones.facade.service';
 import { GlobalExceptionFilter } from '@/common/filters/global-exception.filter';
 import { ResponseInterceptor } from '@api/_utils/interceptors/response.interceptor';
@@ -10,6 +19,10 @@ import { Reflector } from '@nestjs/core';
 import { JwtAuthGuard } from '@api/auth/jwt-auth.guard';
 import { RolesGuard } from '@api/_utils/guards/roles.guard';
 import { GameOrUserAuthGuard } from '@api/_utils/guards/game-or-user-auth.guard';
+
+jest.mock('@/api/_utils/http/wingull-http', () => ({
+  wingullHttp: { get: jest.fn() },
+}));
 
 const mockLogger = {
   log: jest.fn(),
@@ -125,35 +138,6 @@ describe('MisionesController — integration (ValidationPipe + GlobalExceptionFi
 
       expect(res.status).toBe(200);
       expect(mockFacade.getAllQuests).toHaveBeenCalledWith(1);
-    });
-  });
-
-  // ── POST /smartrotom/misiones/user — GetUserQuestsDto ────────────────────
-
-  describe('POST /smartrotom/misiones/user — GetUserQuestsDto validation', () => {
-    it('returns 201 and calls facade.getQuestsForUser when uuid is valid', async () => {
-      mockFacade.getQuestsForUser.mockResolvedValue({ quests: [] });
-
-      const res = await request(app.getHttpServer())
-        .post('/smartrotom/misiones/user')
-        .send({ uuid: VALID_UUID });
-
-      expect(res.status).toBe(201);
-      expect(mockFacade.getQuestsForUser).toHaveBeenCalledWith(VALID_UUID);
-    });
-
-    it('returns 400 when uuid is missing', async () => {
-      const res = await request(app.getHttpServer())
-        .post('/smartrotom/misiones/user')
-        .send({});
-      expect(res.status).toBe(400);
-    });
-
-    it('returns 400 when uuid is not a valid UUID', async () => {
-      const res = await request(app.getHttpServer())
-        .post('/smartrotom/misiones/user')
-        .send({ uuid: 'not-a-uuid' });
-      expect(res.status).toBe(400);
     });
   });
 
@@ -358,7 +342,7 @@ describe('MisionesController — integration (ValidationPipe + GlobalExceptionFi
   describe('GlobalExceptionFilter — error shape contract', () => {
     it('all error responses include statusCode, error, message, timestamp, path', async () => {
       const res = await request(app.getHttpServer())
-        .post('/smartrotom/misiones/user')
+        .post('/smartrotom/misiones/npcs')
         .send({});
 
       expect(res.body).toHaveProperty('statusCode', 400);
@@ -366,6 +350,173 @@ describe('MisionesController — integration (ValidationPipe + GlobalExceptionFi
       expect(res.body).toHaveProperty('message');
       expect(res.body).toHaveProperty('timestamp');
       expect(res.body).toHaveProperty('path');
+    });
+  });
+});
+
+// ── MisionesPlayerController — real facade, services and repository ─────────
+// Only the HTTP call to the game server (teras) is faked, so the status a
+// player sees when teras is down is the one the repository really produces.
+
+describe('MisionesPlayerController — integration (real services, teras faked)', () => {
+  let app: INestApplication;
+  const httpGet = wingullHttp.get as jest.Mock;
+
+  const NPC_LOCATION = {
+    name: 'Profesor Roble',
+    dialogId: 10,
+    skin: 'oak',
+    x: 120.5,
+    y: 64,
+    z: -45.5,
+    world: 'minecraft:overworld',
+    uuid: 'b1a2c3d4',
+  };
+  const SYSTEM_QUEST = {
+    id: 1,
+    name: 'Berry Collector',
+    logText: 'Collect berries',
+    completeText: 'Done',
+    repeatable: false,
+    type: 1,
+    nextQuest: 2,
+    category: 'main',
+    status: 'AVAILABLE',
+    objectives: [{ name: 'Berries', progress: 0, total: 10 }],
+    requirements: { available: true },
+    dialogId: 10,
+    rewards: [],
+    completion: 'Npc',
+  };
+
+  beforeAll(async () => {
+    const moduleRef = await Test.createTestingModule({
+      controllers: [MisionesPlayerController],
+      providers: [
+        MisionesFacadeService,
+        UserQuestService,
+        QuestCacheService,
+        { provide: QUEST_REPOSITORY_TOKEN, useClass: QuestRepository },
+        {
+          provide: ConfigService,
+          useValue: { get: () => 'http://teras.test' },
+        },
+        { provide: NPCService, useValue: {} },
+        { provide: ImageService, useValue: {} },
+        ResponseInterceptor,
+        Reflector,
+      ],
+    })
+      .overrideGuard(GameOrUserAuthGuard)
+      .useValue({ canActivate: () => true })
+      .compile();
+
+    app = moduleRef.createNestApplication();
+    app.use((req: any, _res: any, next: any) => {
+      req.user = { userId: 1, username: 'tester', mcUuid: VALID_UUID };
+      next();
+    });
+    app.useGlobalFilters(new GlobalExceptionFilter(mockLogger as any));
+    await app.init();
+  });
+
+  afterAll(async () => {
+    await app.close();
+  });
+
+  beforeEach(() => {
+    httpGet.mockReset();
+    // The cache lives in the QuestCacheService instance: expire it so each
+    // test goes back to the (faked) game server.
+    (app.get(QuestCacheService) as any).questCache = null;
+  });
+
+  it('answers 503 on /me when teras is down', async () => {
+    httpGet.mockRejectedValue(new Error('connect ECONNREFUSED'));
+
+    const res = await request(app.getHttpServer()).get(
+      '/smartrotom/misiones/me',
+    );
+
+    expect(res.status).toBe(503);
+    expect(res.body).toHaveProperty('statusCode', 503);
+    expect(JSON.stringify(res.body)).not.toContain('ECONNREFUSED');
+  });
+
+  it('answers 503 on POST user when only the progress call fails', async () => {
+    httpGet.mockImplementation(async (url: string) => {
+      if (url.endsWith('/quests/all')) {
+        return {
+          data: {
+            data: { quests: {}, dialogs: {}, categories: {}, npcs: [] },
+          },
+        };
+      }
+      throw new Error('timeout of 10000ms exceeded');
+    });
+
+    const res = await request(app.getHttpServer())
+      .post('/smartrotom/misiones/user')
+      .send({ uuid: VALID_UUID });
+
+    expect(res.status).toBe(503);
+    expect(JSON.stringify(res.body)).not.toContain('timeout of');
+  });
+
+  it('carries npcLocations and completion in the /me body', async () => {
+    httpGet.mockImplementation(async (url: string) => {
+      if (url.endsWith('/quests/all')) {
+        return {
+          data: {
+            data: {
+              quests: { '1': SYSTEM_QUEST },
+              dialogs: {
+                '10': {
+                  id: 10,
+                  name: 'Intro',
+                  text: 'Hola',
+                  questId: 1,
+                  requirements: {},
+                  npcLocations: [NPC_LOCATION],
+                },
+              },
+              categories: { main: { quests: [1] } },
+              npcs: [],
+            },
+          },
+        };
+      }
+      return { data: { quests: { '1': { id: 1, status: 'ACTIVE' } } } };
+    });
+
+    const res = await request(app.getHttpServer()).get(
+      '/smartrotom/misiones/me',
+    );
+
+    expect(res.status).toBe(200);
+    const body = res.body.data ?? res.body;
+    expect(body.quests[0]).toMatchObject({ id: 1, completion: 'Npc' });
+    expect(body.dialogs[0].npcLocations).toEqual([NPC_LOCATION]);
+    expect(
+      httpGet.mock.calls.some(([u]) =>
+        u.endsWith(`/quests/user/${VALID_UUID}`),
+      ),
+    ).toBe(true);
+  });
+
+  describe('POST /smartrotom/misiones/user — GetUserQuestsDto validation', () => {
+    it('returns 400 when uuid is missing', async () => {
+      const res = await request(app.getHttpServer())
+        .post('/smartrotom/misiones/user')
+        .send({});
+      expect(res.status).toBe(400);
+    });
+
+    it('returns 400 when uuid is not a valid UUID', async () => {
+      const res = await request(app.getHttpServer())
+        .post('/smartrotom/misiones/user')
+        .send({ uuid: 'not-a-uuid' });
+      expect(res.status).toBe(400);
     });
   });
 });

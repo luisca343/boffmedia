@@ -1,4 +1,9 @@
-import { Injectable, Logger, BadRequestException } from '@nestjs/common';
+import {
+  Injectable,
+  Logger,
+  BadRequestException,
+  ServiceUnavailableException,
+} from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { wingullHttp } from '@/api/_utils/http/wingull-http';
 import {
@@ -52,9 +57,11 @@ export class QuestRepository implements IQuestRepository {
         'Failed to fetch quests from external API',
         error.stack,
       );
-      throw new BadRequestException(
-        `Failed to fetch quest data: ${error.message}`,
-      );
+      throw new ServiceUnavailableException({
+        message: 'Quest server unavailable',
+        userMessage:
+          'El servidor de misiones no responde ahora mismo. Inténtalo de nuevo en un momento.',
+      });
     }
   }
 
@@ -89,9 +96,11 @@ export class QuestRepository implements IQuestRepository {
       return userQuestResponse;
     } catch (error: any) {
       this.logger.error(`Failed to fetch user quests for ${uuid}`, error.stack);
-      throw new BadRequestException(
-        `Failed to fetch user quest data: ${error.message}`,
-      );
+      throw new ServiceUnavailableException({
+        message: 'Quest server unavailable',
+        userMessage:
+          'El servidor de misiones no responde ahora mismo. Inténtalo de nuevo en un momento.',
+      });
     }
   }
 

@@ -1,11 +1,12 @@
 "use client"
 
 import Link from "next/link"
+import { usePathname } from "next/navigation"
 import type { ReactNode } from "react"
-import { useTranslations } from "next-intl"
-import { isMinecraft } from "@/services/mcef/mcefHelper"
+import { useFormatter, useTranslations } from "next-intl"
 import { cn } from "@/lib/utils"
 import { useBoard } from "../_hooks/useBoard"
+import { BoardSign } from "./BoardSign"
 
 /** What a memo or slip offers next: a link, or a button when it acts in place. */
 export interface BoardAction {
@@ -97,36 +98,67 @@ export function BoardLoading({ children }: { children?: string }) {
 }
 
 /**
- * The board when the quest system cannot be reached. The encargos live on the
- * Minecraft server, so in the game this is a torn notice with a retry. Outside
- * it the read can never succeed (DD-14): a plain memo, no retry.
+ * The website's read-only memo (A7): when the quests were read, and that the game
+ * keeps the progress. Pinned only outside the game, where there is no live position.
  */
-export function BoardError({ message }: { message: string }) {
+export function BoardReadOnly() {
   const t = useTranslations("misiones.states")
-  const { refetch } = useBoard()
+  const format = useFormatter()
+  const { source, readAt } = useBoard()
+  if (source !== "api" || !readAt) return null
+  return (
+    <BoardMemo role="status" className="self-start">
+      {t("readOnly", { time: format.dateTime(readAt, { hour: "2-digit", minute: "2-digit" }) })}
+    </BoardMemo>
+  )
+}
 
-  if (!isMinecraft()) {
-    return (
-      <div className="flex flex-1 items-start py-10">
-        <BoardMemo role="alert">{message}</BoardMemo>
-      </div>
+/**
+ * The board when there is nothing to read. A signed-out visitor gets a sign-in
+ * memo; an account without a Minecraft player gets text only (D33: no link until
+ * a linking route exists); otherwise the quest system is unreachable and a torn
+ * notice offers «Volver a leer». `title` keeps the page's own sign above the
+ * notice, so the page still says where the reader is.
+ */
+export function BoardError({ message, title }: { message: string; title?: string }) {
+  const t = useTranslations("misiones.states")
+  const { refetch, source } = useBoard()
+  const pathname = usePathname()
+
+  const framed = (notice: ReactNode) => (
+    <div className="flex min-h-full flex-col gap-5">
+      {title ? <BoardSign title={title} /> : null}
+      <div className="flex flex-1 items-start py-5">{notice}</div>
+    </div>
+  )
+
+  if (source === "signedOut") {
+    return framed(
+      <BoardMemo
+        role="status"
+        action={{ label: t("signIn"), href: `/entrar?redirect=${encodeURIComponent(pathname || "/smartrotom/misiones")}` }}
+      >
+        {message}
+      </BoardMemo>,
     )
   }
 
-  return (
-    <div className="flex flex-1 items-start py-10">
-      <div role="alert" className="ms-pp ms-papel-viejo ms-rA max-w-[34rem]">
-        <div className="ms-pp-b gap-2" style={{ clipPath: "polygon(0 0, 100% 0, 100% 92%, 88% 97%, 74% 91%, 58% 98%, 41% 92%, 25% 97%, 10% 91%, 0 96%)" }}>
-          <span aria-hidden="true" className="ms-clavo ms-pin-rojo ms-pin-i" />
-          <span aria-hidden="true" className="ms-clavo ms-pin-rojo ms-pin-d" />
-          <h2 className="font-ms-sign text-xl font-semibold">{t("errorTitle")}</h2>
-          <p className="ms-typed">{t("errorBody")}</p>
-          <p className="ms-typed text-ms-tinta-rotulo">{message}</p>
-          <button type="button" onClick={() => refetch()} className="ms-btn ms-btn-ink mb-3 self-start">
-            {t("retry")}
-          </button>
-        </div>
+  if (source === "unlinked") {
+    return framed(<BoardMemo role="status">{message}</BoardMemo>)
+  }
+
+  return framed(
+    <div role="alert" className="ms-pp ms-papel-viejo ms-rA max-w-[34rem]">
+      <div className="ms-pp-b gap-2" style={{ clipPath: "polygon(0 0, 100% 0, 100% 92%, 88% 97%, 74% 91%, 58% 98%, 41% 92%, 25% 97%, 10% 91%, 0 96%)" }}>
+        <span aria-hidden="true" className="ms-clavo ms-pin-rojo ms-pin-i" />
+        <span aria-hidden="true" className="ms-clavo ms-pin-rojo ms-pin-d" />
+        <h2 className="font-ms-sign text-xl font-semibold">{t("errorTitle")}</h2>
+        <p className="ms-typed">{t(source === "game" ? "errorBody" : "errorBodyWeb")}</p>
+        <p className="ms-typed text-ms-tinta-rotulo">{message}</p>
+        <button type="button" onClick={() => refetch()} className="ms-btn ms-btn-ink mb-3 self-start">
+          {t("retry")}
+        </button>
       </div>
-    </div>
+    </div>,
   )
 }

@@ -61,8 +61,6 @@ const ALLOWED_ANONYMOUS_MUTATIONS: Record<string, string> = {
     'POST-shaped read of public player stats',
   'api/smartrotom/achievement/achievement.controller.ts#getUserReplay':
     'POST-shaped read of public player stats',
-  'api/smartrotom/misiones/misiones.controller.ts#getQuestsForUser':
-    'POST-shaped read of public player stats',
   'api/smartrotom/player/player.controller.ts#getStats':
     'POST-shaped read of public player stats',
   'api/smartrotom/player/player.controller.ts#getTeam':

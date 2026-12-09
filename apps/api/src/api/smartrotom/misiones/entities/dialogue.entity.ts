@@ -1,5 +1,6 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { QuestRequirements } from './quest.entity';
+import { NpcLocationEntity } from './npc-location.entity';
 
 export class Dialogue {
   @ApiProperty({
@@ -31,4 +32,12 @@ export class Dialogue {
     type: QuestRequirements,
   })
   requirements: QuestRequirements;
+
+  @ApiProperty({
+    description:
+      'NPCs that speak this dialog (only the mod sends them; absent on an older jar)',
+    type: [NpcLocationEntity],
+    required: false,
+  })
+  npcLocations?: NpcLocationEntity[];
 }

@@ -26,13 +26,11 @@ import { MisionesFacadeService } from './misiones.facade.service';
 
 // Import DTOs
 import { GetQuestsDto } from './dto/get-quests.dto';
-import { GetUserQuestsDto } from './dto/get-user-quests.dto';
 import { UpdateNPCsDto } from './dto/update-npcs.dto';
 import { UploadNpcImageDto } from './dto/upload-image.dto';
 
 // Import Response Entities
 import { QuestSystemData } from './entities/quest-system-data.entity';
-import { UserQuestData } from './entities/user-quest-data.entity';
 import { NPCUpdateResponse } from './entities/npc-update-response.entity';
 import {
   ImageUploadResponse,
@@ -77,24 +75,6 @@ export class MisionesController {
   })
   async getAllQuests(@Query() query: GetQuestsDto) {
     return await this.misionesFacadeService.getAllQuests(query.force);
-  }
-
-  @Post('user')
-  @ApiOperation({ summary: 'Get quests for specific user with progress' })
-  @ApiResponse({
-    status: HttpStatus.OK,
-    description: 'User quests retrieved successfully.',
-    type: UserQuestData,
-  })
-  @ApiBadRequestResponse({ description: 'Invalid user UUID.' })
-  @ApiInternalServerErrorResponse({
-    description: 'Failed to retrieve user quests.',
-  })
-  @ApiBody({ type: GetUserQuestsDto })
-  async getQuestsForUser(@Body() getUserQuestsDto: GetUserQuestsDto) {
-    return await this.misionesFacadeService.getQuestsForUser(
-      getUserQuestsDto.uuid,
-    );
   }
 
   @UseGuards(JwtAuthGuard, RolesGuard)

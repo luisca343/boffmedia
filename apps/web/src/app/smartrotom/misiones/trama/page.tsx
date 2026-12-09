@@ -127,7 +127,7 @@ export default function LaTramaPage() {
   const { quests, isLoading, error, staleRead, readAt, refetch, selectedId, select, trackedQuest } = useBoard()
 
   if (isLoading) return <BoardLoading>{t("loading")}</BoardLoading>
-  if (error) return <BoardError message={error} />
+  if (error) return <BoardError message={error} title={t("title")} />
 
   const order = wallOrder(quests)
   // The quest El Tablón last opened; else the one pinned to En ruta; else the first paper of the wall.
