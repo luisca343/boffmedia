@@ -15,7 +15,7 @@ import { useBoard } from "./_hooks/useBoard"
 import { useWaypoint } from "./_hooks/useWaypoint"
 import type { NPC, QuestData } from "./_types"
 import { distanceAndBearing, nearestLocation, OVERWORLD, worldKey, type Dir, type PlayerPos } from "./_utils/geo"
-import { giverLocations, missionHref, nextObjective, npcForQuest } from "./_utils/quests"
+import { giverLocations, mapHref, missionHref, nextObjective, npcForQuest } from "./_utils/quests"
 import { normalizeStatus, sealOf } from "./_utils/status"
 
 const BOARD_HREF = "/smartrotom/misiones/tablon"
@@ -46,6 +46,7 @@ export default function EnRutaPage() {
   const tStates = useTranslations("misiones.states")
   const tTracked = useTranslations("misiones.trackedQuest")
   const tWaypoint = useTranslations("misiones.waypoint")
+  const tMap = useTranslations("misiones.mapa")
   const format = useFormatter()
   const { quests, npcs, dialogs, isLoading, error, staleRead, readAt, refetch, trackedQuest, track } = useBoard()
   const { position } = usePlayerPosition()
@@ -113,6 +114,11 @@ export default function EnRutaPage() {
             <div className="ms-cae min-w-0 max-w-[26rem] flex-[1_1_300px]">
               {/* No route here: the Rumbo plaque beside it already gives distance and heading. */}
               <TrackedQuestPaper quest={tracked} giver={giverOf(tracked)} giverPage={giverHref(dialogs, tracked, position)} />
+              {giverLocations(dialogs, tracked).length > 0 && (
+                <Link href={mapHref(tracked.id)} className="ms-btn ms-btn-line mt-3">
+                  {tMap("link")}
+                </Link>
+              )}
             </div>
 
             {inGame && heading && (

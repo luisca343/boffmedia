@@ -1,5 +1,5 @@
 // World-coordinate geometry for the cadastral map. Ported from the Taxi app's approach
-// (taxi/_utils/geo.ts, taxi/_components/map/RegionLayer.tsx): real WorldGuard region
+// (taxi/_utils/geo.ts, _components/map/RegionLayer.tsx): real WorldGuard region
 // polygons ARE the map, not an invented backdrop. Adapted from a live pannable camera to
 // a static "fit everything into one viewBox" projection — the Mapa is a plan of the
 // region, not a first-person minimap that follows the player.

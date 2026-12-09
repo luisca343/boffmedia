@@ -9,7 +9,6 @@ import { SatchelSlot } from "@/app/smartrotom/misiones/_components/SatchelSlot"
 import { TrackedQuestPaper } from "@/app/smartrotom/misiones/_components/TrackedQuestPaper"
 import { Chip, SearchField, Select } from "@/app/smartrotom/misiones/_components/ui"
 import { buildSatchel } from "@/app/smartrotom/misiones/_utils/items"
-import { buildRegions } from "@/app/smartrotom/misiones/_utils/regions"
 import { STATUS_LABEL_KEY } from "@/app/smartrotom/misiones/_utils/status"
 import { Sample, Section } from "../showcase-shared"
 import { MS_NPCS, MS_QUESTS } from "./ms-demo"
@@ -17,12 +16,10 @@ import { MS_NPCS, MS_QUESTS } from "./ms-demo"
 // Las piezas del tablón, con datos con la MISMA forma que devuelve la API de
 // misiones — ni un campo de más: no hay xp, ni rareza, ni nivel de jugador que
 // enseñar, porque el juego no los tiene.
-const REGIONS = buildRegions(MS_QUESTS)
 const [ACTIVE_QUEST, AVAILABLE_QUEST, COMPLETED_QUEST] = MS_QUESTS
 const SATCHEL = buildSatchel(MS_QUESTS)
 
 const npcOf = (quest: (typeof MS_QUESTS)[number]) => MS_NPCS.find((npc) => npc.dialogId === quest.dialogId)
-const regionOf = (quest: (typeof MS_QUESTS)[number]) => REGIONS.find((region) => region.id === quest.category)
 
 export function MsTableroChapter() {
   const t = useTranslations("misiones")

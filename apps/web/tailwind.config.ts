@@ -2872,10 +2872,38 @@ const config: Config = {
           "linear-gradient(162deg, #eef2fb 0%, #e9edf7 52%, #e3e9f6 100%)",
         "--tx-grid": "40 90 180",
       }
+      // The shared SmartRotom map (`smartrotom/_components/map`) paints itself with `--map-*`
+      // only, so a host re-themes it by setting these. Taxi's defaults reference its own
+      // tokens, which keeps them correct in both themes.
+      const mapTheme = {
+        "--map-field": "rgb(var(--tx-field))",
+        "--map-glow": "radial-gradient(130% 100% at 50% 38%, rgb(var(--tx-blue-700) / 0.22), transparent 70%)",
+        "--map-grid-major": "rgb(var(--tx-grid) / .10)",
+        "--map-grid-minor": "rgb(var(--tx-grid) / .05)",
+        "--map-region-fill": "rgb(var(--tx-blue-500) / 0.10)",
+        "--map-region-line": "rgb(var(--tx-blue-400) / 0.28)",
+        "--map-chip-bg": "rgb(var(--tx-bg-1) / 0.7)",
+        "--map-chip-line": "var(--tx-line)",
+        "--map-chip-ink": "var(--tx-txt-2)",
+        "--map-chip-hover-bg": "var(--tx-surface-2)",
+        "--map-chip-hover-ink": "rgb(var(--tx-txt))",
+        "--map-accent": "rgb(var(--tx-accent))",
+        "--map-fab-bg": "linear-gradient(140deg, rgb(var(--tx-blue-500)), rgb(var(--tx-blue-700)))",
+        "--map-fab-line": "rgb(255 255 255 / .2)",
+        "--map-fab-ink": "#fff",
+        // The original arbitrary shadow never parsed, so the button has always had none;
+        // kept as `none` so Taxi stays pixel-identical.
+        "--map-fab-shadow": "none",
+        "--map-r-md": "14px",
+        "--map-r-sm": "11px",
+        "--map-r-fab": "1rem",
+        "--map-fs-north": "0.5625rem",
+        "--map-fs-chip": "0.6875rem",
+      }
       addBase({
         // Every figure in the app is a fare, a coordinate or a distance — they
         // must align in columns, so tabular numerals are on at the root.
-        ".tx-app": { ...constant, ...dark, colorScheme: "dark", fontVariantNumeric: "tabular-nums" },
+        ".tx-app": { ...constant, ...dark, ...mapTheme, colorScheme: "dark", fontVariantNumeric: "tabular-nums" },
         '.tx-app[data-theme="light"]': { ...light, colorScheme: "light" },
         ".tx-app ::selection": { background: "rgb(var(--tx-accent) / .3)" },
         // Scope-root focus rule (amber on the dark canvas, deep amber on light).
@@ -3568,6 +3596,11 @@ const config: Config = {
       })
 
       addComponents({
+        // Paper titles speak the board's own voice, not the shell's display font that globals.css
+        // sets on every heading. First in the block and at equal specificity to `.ms-lab`,
+        // `.ms-eti` and the rest, so any class that names a family later in this layer still wins,
+        // and so do Tailwind utilities (`font-ms-sign`), which come after the components layer.
+        ".ms-app :where(h1, h2, h3, h4, h5, h6)": { fontFamily: "inherit" },
         // ── Focus: one ring on every surface — 2px ink outline, 2px offset and a
         // gold halo, so it reads on parchment, cork and wood alike. Clip-path and
         // mask live on inner bodies, never on a focusable element.

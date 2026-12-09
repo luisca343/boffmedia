@@ -5,6 +5,7 @@ import {
   characterKey,
   giverLocations,
   handNote,
+  mapHref,
   missionHref,
   questHref,
   resolveCharacter,
@@ -95,5 +96,21 @@ describe("characterKey / resolveCharacter / hrefs", () => {
   it("builds the page paths", () => {
     expect(missionHref(7)).toBe("/smartrotom/misiones/mision/7")
     expect(characterHref("d104")).toBe("/smartrotom/misiones/personaje/d104")
+  })
+})
+
+describe("mapHref", () => {
+  it("round-trips a quest id and every giver key through the query", () => {
+    for (const q of FIXTURE_QUESTS) {
+      const params = new URL(mapHref(q.id), "http://x").searchParams
+      expect(resolveQuest(FIXTURE_QUESTS, params.get("quest"))).toBe(q)
+      expect(params.get("npc")).toBeNull()
+    }
+    const keys = [...FIXTURE_DIALOGS.flatMap((d) => d.npcLocations ?? []).map((loc) => characterKey(loc)), "d7", "a b/c?"]
+    for (const key of keys) {
+      const url = new URL(mapHref(key), "http://x")
+      expect(url.pathname).toBe("/smartrotom/misiones/mapa")
+      expect(url.searchParams.get("npc")).toBe(key)
+    }
   })
 })

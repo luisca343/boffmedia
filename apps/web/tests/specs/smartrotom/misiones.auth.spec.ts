@@ -1,7 +1,7 @@
 import { test, expect } from "../../fixtures"
 import { type Page } from "@playwright/test"
 import { FIXTURE_MISIONES, FIXTURE_USER_DATA, FIXTURE_USER_DATA_LEGACY } from "@/app/smartrotom/misiones/_utils/fixtures"
-import { ARCHIVO_PATH, BITACORA_PATH, EN_RUTA_PATH, MOCHILA_PATH, TABLON_PATH, TRAMA_PATH, characterPath, missionPath } from "../../pages/smartrotom/misiones.page"
+import { ARCHIVO_PATH, BITACORA_PATH, EN_RUTA_PATH, MAPA_PATH, MOCHILA_PATH, TABLON_PATH, TRAMA_PATH, characterPath, mapPath, missionPath } from "../../pages/smartrotom/misiones.page"
 
 /**
  * `isMinecraft()` only checks that `window.mcefQuery` exists, so defining it is
@@ -338,6 +338,127 @@ test.describe("Misiones SL3 — La Trama", () => {
     for (const height of await ends.evaluateAll((els) => els.map((el) => el.getBoundingClientRect().height))) {
       expect(height).toBeGreaterThanOrEqual(24)
     }
+  })
+})
+
+/**
+ * SL4: the fixture givers with quests stand at Marta (two spots, dialog 100), Hugo (dialog 101)
+ * in the overworld and Brasa (dialog 102) in the Nether; Ines gives nothing, so has no pin. The
+ * player stands at 0,0 in the overworld, so the tracked quest (id 1) resolves to Marta's nearer spot.
+ */
+const HUGO = { key: "u-hugo", name: "Hugo" }
+const HUGO_QUEST = THREE_OBJECTIVES // dialog 101
+const NETHER_QUEST = FIXTURE_MISIONES.quests.find((q) => q.id === 19)! // «Del Nether», dialog 102
+const BRASA = { key: "u-brasa", name: "Brasa" }
+const TRACKED = FIXTURE_MISIONES.quests.find((q) => q.id === 1)! // the default pinned quest, Marta's
+
+test.describe("Misiones SL4 — Mapa del Reino", () => {
+  test.beforeEach(async ({ page }) => {
+    const mc = await linkedAccount(page)
+    await mockMcef(page, { GET_USER_DATA: { ...FIXTURE_USER_DATA, ...mc }, getMisiones: FIXTURE_MISIONES })
+    await page.setViewportSize({ width: 1280, height: 720 })
+  })
+
+  test("B-60: the map opens from the rail with giver pins, the cartouche and the player's marker", { tag: "@smoke" }, async ({ misionesPage, page }) => {
+    await misionesPage.gotoEnRuta()
+    await misionesPage.railLink("Mapa del Reino").click()
+    await expect(page).toHaveURL(new RegExp(`${MAPA_PATH}$`))
+    await expect(misionesPage.mapaHeading).toBeVisible()
+    await expect(misionesPage.railLink("Mapa del Reino")).toHaveAttribute("aria-current", "page")
+    await expect(misionesPage.mapPin(HUGO.name)).toBeVisible()
+    await expect(misionesPage.mapPin("Marta")).toHaveCount(2)
+    // a giver who hands out nothing is not a pin
+    await expect(misionesPage.mapPin("Ines")).toHaveCount(0)
+    await expect(misionesPage.mapFrame.getByRole("img", { name: "Tú" })).toBeVisible()
+    await expect(misionesPage.worldButton("Mundo principal")).toHaveAttribute("aria-pressed", "true")
+    await expect(misionesPage.selectedPins).toHaveCount(0)
+  })
+
+  test("B-62: ?npc=<key> selects that giver's pin and opens its card", async ({ misionesPage }) => {
+    await misionesPage.gotoMapa({ npc: HUGO.key })
+    await expect(misionesPage.mapPin(HUGO.name)).toHaveAttribute("aria-pressed", "true")
+    await expect(misionesPage.selectedPins).toHaveCount(1)
+    const card = misionesPage.pinCard(HUGO.name)
+    await expect(card).toBeVisible()
+    await expect(card.getByRole("link", { name: HUGO_QUEST.name })).toHaveAttribute("href", missionPath(HUGO_QUEST.id))
+    await expect(card.getByRole("link", { name: `Ver ficha de ${HUGO.name}` })).toHaveAttribute("href", characterPath(HUGO.key))
+  })
+
+  test("?quest=<id> in another world brings that world up with its giver selected", async ({ misionesPage }) => {
+    await misionesPage.gotoMapa({ quest: NETHER_QUEST.id })
+    await expect(misionesPage.worldButton("El Nether")).toHaveAttribute("aria-pressed", "true")
+    await expect(misionesPage.mapPin(BRASA.name)).toHaveAttribute("aria-pressed", "true")
+    await expect(misionesPage.pinCard(BRASA.name).getByRole("link", { name: NETHER_QUEST.name })).toBeVisible()
+    await expect(misionesPage.mapPin(HUGO.name)).toHaveCount(0)
+  })
+
+  test("B-64: an unknown ?npc or ?quest shows the slip and selects nothing", async ({ misionesPage }) => {
+    for (const target of [{ npc: "nadie" }, { npc: "Hugo" }, { quest: "999999" }, { quest: "abc" }]) {
+      await misionesPage.gotoMapa(target)
+      await expect(misionesPage.mapaHeading).toBeVisible()
+      await expect(misionesPage.notOnMapSlip).toBeVisible()
+      await expect(misionesPage.selectedPins).toHaveCount(0)
+      await expect(misionesPage.mapFrame.getByRole("region")).toHaveCount(0)
+    }
+  })
+
+  test("the cartouche switches worlds: each shows only its own givers", async ({ misionesPage }) => {
+    await misionesPage.gotoMapa()
+    await expect(misionesPage.mapPin(HUGO.name)).toBeVisible()
+    await misionesPage.worldButton("El Nether").click()
+    await expect(misionesPage.worldButton("El Nether")).toHaveAttribute("aria-pressed", "true")
+    await expect(misionesPage.mapPin(BRASA.name)).toBeVisible()
+    await expect(misionesPage.mapPin(HUGO.name)).toHaveCount(0)
+    // the player stands in the overworld, so the Nether draws no «Tú»
+    await expect(misionesPage.mapFrame.getByRole("img", { name: "Tú" })).toHaveCount(0)
+    await misionesPage.worldButton("Mundo principal").click()
+    await expect(misionesPage.mapPin(HUGO.name)).toBeVisible()
+  })
+
+  test("Esc on the card closes it and nothing stays selected", async ({ misionesPage, page }) => {
+    await misionesPage.gotoMapa({ npc: HUGO.key })
+    const card = misionesPage.pinCard(HUGO.name)
+    await card.getByRole("link", { name: HUGO_QUEST.name }).focus()
+    await page.keyboard.press("Escape")
+    await expect(card).toHaveCount(0)
+    await expect(misionesPage.selectedPins).toHaveCount(0)
+  })
+
+  test("B-63: «Ver en el mapa» on En ruta opens the map on the tracked quest's giver", async ({ misionesPage, page }) => {
+    await misionesPage.gotoEnRuta()
+    await expect(misionesPage.mapLink).toHaveAttribute("href", mapPath({ quest: TRACKED.id }))
+    await misionesPage.mapLink.click()
+    await expect(page).toHaveURL(new RegExp(`${MAPA_PATH}\\?quest=${TRACKED.id}$`))
+    await expect(misionesPage.selectedPins).toHaveCount(1)
+    await expect(misionesPage.mapPin("Marta", { pressed: true })).toBeVisible()
+    await expect(misionesPage.pinCard("Marta")).toBeVisible()
+  })
+
+  test("«Ver en el mapa» on the letter, the misión and the personaje pages carries the id or key", async ({ misionesPage, page }) => {
+    await misionesPage.gotoTablon(String(HUGO_QUEST.id))
+    const letter = misionesPage.letter(HUGO_QUEST.name)
+    await expect(letter).toBeVisible()
+    await expect(letter.getByRole("link", { name: "Ver en el mapa" })).toHaveAttribute("href", mapPath({ quest: HUGO_QUEST.id }))
+
+    await misionesPage.gotoMision(HUGO_QUEST.id)
+    await expect(misionesPage.pageHeading(HUGO_QUEST.name)).toBeVisible()
+    await expect(misionesPage.mapLink).toHaveAttribute("href", mapPath({ quest: HUGO_QUEST.id }))
+
+    await misionesPage.gotoPersonaje(HUGO.key)
+    await expect(misionesPage.pageHeading(HUGO.name)).toBeVisible()
+    await expect(misionesPage.mapLink).toHaveAttribute("href", mapPath({ npc: HUGO.key }))
+    await misionesPage.mapLink.click()
+    await expect(page).toHaveURL(new RegExp(`${MAPA_PATH}\\?npc=${HUGO.key}$`))
+    await expect(misionesPage.mapPin(HUGO.name)).toHaveAttribute("aria-pressed", "true")
+  })
+
+  test("no «Ver en el mapa» where the giver has no place: a quest and a giver nobody located", async ({ misionesPage }) => {
+    await misionesPage.gotoMision(UNPLACED.id)
+    await expect(misionesPage.pageHeading(UNPLACED.name)).toBeVisible()
+    await expect(misionesPage.mapLink).toHaveCount(0)
+    await misionesPage.gotoPersonaje(`d${UNPLACED.dialogId}`)
+    await expect(misionesPage.pageHeading("Sin nombre")).toBeVisible()
+    await expect(misionesPage.mapLink).toHaveCount(0)
   })
 })
 

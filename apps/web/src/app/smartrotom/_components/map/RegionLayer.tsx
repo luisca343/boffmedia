@@ -38,8 +38,8 @@ export function RegionLayer({
       <g transform={`translate(${tx} ${ty}) scale(${scale})`}>
         <path
           d={d}
-          fill="rgb(var(--tx-blue-500) / 0.10)"
-          stroke="rgb(var(--tx-blue-400) / 0.28)"
+          // Colours come from the host's theme (`--map-region-fill` / `--map-region-line`).
+          style={{ fill: "var(--map-region-fill)", stroke: "var(--map-region-line)" }}
           strokeWidth={1.5}
           // Without this the hairline scales with the zoom and turns into a slab.
           vectorEffect="non-scaling-stroke"

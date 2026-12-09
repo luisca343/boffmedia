@@ -8,6 +8,7 @@ export const ARCHIVO_PATH = "/smartrotom/misiones/archivo"
 export const BITACORA_PATH = "/smartrotom/misiones/bitacora"
 export const MOCHILA_PATH = "/smartrotom/misiones/mochila"
 export const TRAMA_PATH = "/smartrotom/misiones/trama"
+export const MAPA_PATH = "/smartrotom/misiones/mapa"
 
 export const ARCHIVO_TABS = ["personajes", "botin", "historial"] as const
 export type ArchivoTab = (typeof ARCHIVO_TABS)[number]
@@ -16,11 +17,17 @@ export type ArchivoTab = (typeof ARCHIVO_TABS)[number]
 export const missionPath = (id: number | string) => `/smartrotom/misiones/mision/${id}`
 /** A giver's own page, by key: entity uuid or `d<dialogId>` (`characterHref`). */
 export const characterPath = (key: string) => `/smartrotom/misiones/personaje/${encodeURIComponent(key)}`
+/** The map centred on a giver (`?npc=<key>`) or on a quest's giver (`?quest=<id>`) — `mapHref`. */
+export const mapPath = (target: { npc: string } | { quest: number | string }) =>
+  "npc" in target ? `${MAPA_PATH}?npc=${encodeURIComponent(target.npc)}` : `${MAPA_PATH}?quest=${target.quest}`
+
+const escapeRegExp = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
 
 /**
  * Misiones: En ruta (index) + El Tablón (/tablon) + the letter (SL1); Archivo with
  * three tags, a misión page per quest and a personaje page per giver (SL2); La Trama
- * with its wall, stacked view and next-step strip (SL3).
+ * with its wall, stacked view and next-step strip (SL3); Mapa del Reino with giver pins,
+ * the cartouche and its world switch, and «Ver en el mapa» on every page that names a giver (SL4).
  */
 export class MisionesPage extends BasePage {
   readonly heading: Locator
@@ -40,6 +47,13 @@ export class MisionesPage extends BasePage {
   readonly wall: Locator
   readonly picks: Locator
   readonly strip: Locator
+  /** Mapa del Reino: the title sign, the map frame (mapa.mapLabel), the cartouche and the unknown-id slip. */
+  readonly mapaHeading: Locator
+  readonly mapFrame: Locator
+  readonly legend: Locator
+  readonly notOnMapSlip: Locator
+  /** mapa.link — «Ver en el mapa» on En ruta, the letter, the misión and the personaje pages. */
+  readonly mapLink: Locator
 
   constructor(page: Page) {
     super(page)
@@ -59,6 +73,11 @@ export class MisionesPage extends BasePage {
     this.wall = page.getByRole("group", { name: "Muro de hilos" })
     this.picks = page.getByRole("group", { name: "Elegir un aviso de la trama" })
     this.strip = page.getByRole("region", { name: "Qué puedes hacer con el aviso elegido" })
+    this.mapaHeading = page.getByRole("heading", { level: 1, name: "Mapa del Reino" })
+    this.mapFrame = page.getByRole("region", { name: /^Mapa del Reino:/ })
+    this.legend = page.getByRole("group", { name: "Leyenda del mapa" })
+    this.notOnMapSlip = page.getByText("Ese lugar no está en el mapa.")
+    this.mapLink = page.locator("main").getByRole("link", { name: "Ver en el mapa" })
   }
 
   /** A rail sign by its label (sideRail.tabs.*.label). */
@@ -123,6 +142,33 @@ export class MisionesPage extends BasePage {
   /** A paper in the stacked view's pick list. */
   pick(name: string) {
     return this.picks.getByRole("button", { name })
+  }
+
+  async gotoMapa(target?: { npc: string } | { quest: number | string }) {
+    await this.page.goto(target == null ? MAPA_PATH : mapPath(target))
+  }
+
+  /**
+   * A giver's pin on the map: a button named «<giver>, N misiones[, en ruta]» (mapa.pin /
+   * mapa.pinTracked). Pass `pressed` to pick the selected one when a giver stands in two places.
+   */
+  mapPin(name: string, options: { pressed?: boolean } = {}) {
+    return this.mapFrame.getByRole("button", { name: new RegExp(`^${escapeRegExp(name)}, \\d+ misi`), ...options })
+  }
+
+  /** Every pin that is currently selected. */
+  get selectedPins() {
+    return this.mapFrame.getByRole("button", { name: /, \d+ misi/, pressed: true })
+  }
+
+  /** The paper that opens on a selected pin: a region named after the giver. */
+  pinCard(name: string) {
+    return this.mapFrame.getByRole("region", { name, exact: true })
+  }
+
+  /** A world in the cartouche's switch (misiones.enRuta.worlds.*). */
+  worldButton(name: string) {
+    return this.legend.getByRole("button", { name, exact: true })
   }
 
   /** Kept for callers that still say `goto()`: the index route. */

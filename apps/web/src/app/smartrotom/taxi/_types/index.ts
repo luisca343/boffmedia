@@ -1,9 +1,6 @@
 import type { TaxiStop } from "@boffmedia/shared"
 
-export interface Position {
-  x: number
-  z: number
-}
+export type { Position } from "../../_components/map/constants"
 
 /**
  * What `POST /smartrotom/taxi/trip` answers. [deferred] Local until the next

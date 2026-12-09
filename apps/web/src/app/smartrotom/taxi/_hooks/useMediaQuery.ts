@@ -41,8 +41,4 @@ export function useViewportHeight(): number {
   return height
 }
 
-/**
- * The OS "reduce motion" preference. The CSS animations already honour it via
- * `motion-reduce:`, but the map's camera flights are JS and have to ask.
- */
-export const useReducedMotion = () => useMediaQuery("(prefers-reduced-motion: reduce)")
+export { useReducedMotion } from "../../_hooks/useReducedMotion"

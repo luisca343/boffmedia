@@ -11,7 +11,7 @@ import type { IDialogue, Missing, QuestData } from "../_types"
 import { nearestLocation, type PlayerPos } from "../_utils/geo"
 import { itemLabel, objectiveSprite, spriteName } from "../_utils/items"
 import { missingFor } from "../_utils/missing"
-import { chainFor, characterHref, characterKey, giverLocations, handNote, missionHref, npcForQuest } from "../_utils/quests"
+import { chainFor, characterHref, characterKey, giverLocations, handNote, mapHref, missionHref, npcForQuest } from "../_utils/quests"
 import { completionCopy, isReady, normalizeStatus, sealOf } from "../_utils/status"
 import { Seal } from "./Seal"
 import { ItemSprite, NpcPortrait } from "./ui"
@@ -148,6 +148,7 @@ export function QuestSheet({
 }) {
   const t = useTranslations("misiones")
   const tLetter = useTranslations("misiones.questLetter")
+  const tMap = useTranslations("misiones.mapa")
   const { quests, npcs, dialogs, track, isTracked } = useBoard()
 
   const npc = npcForQuest(npcs, quest)
@@ -271,6 +272,12 @@ export function QuestSheet({
                 ))}
               </ul>
             </section>
+          )}
+
+          {giverLocations(dialogs, quest).length > 0 && (
+            <Link href={mapHref(quest.id)} className="ms-btn ms-btn-line self-start">
+              {tMap("link")}
+            </Link>
           )}
 
           {inGame && status !== "COMPLETED" && status !== "FAILED" && <WaypointControl quest={quest} />}

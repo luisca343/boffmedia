@@ -6,7 +6,11 @@ import { useBoffSession } from "@/services/useBoffSession"
 import { useApiError } from "@/hooks/useApiError"
 import { useRotomUuid } from "@/components/smartrotom/behavior/useRotomUuid"
 import { OutdatedDataWarning } from "@/components/smartrotom/behavior/OutdatedDataWarning"
-import { MapCanvas } from "./_components/map/MapCanvas"
+import { useRegions } from "../_hooks/useRegions"
+import { MapCanvas } from "../_components/map/MapCanvas"
+import type { MapLabels } from "../_components/map/MapControls"
+import { OffscreenPin, PlayerMarker, StopPin } from "./_components/map/StopPin"
+import { RouteBeam } from "./_components/map/RouteBeam"
 import { DestinationsPanel } from "./_components/DestinationsPanel"
 import { PassportPanel } from "./_components/PassportPanel"
 import { SelectedCard } from "./_components/SelectedCard"
@@ -19,7 +23,6 @@ import {
   useBalance,
   useLedger,
   usePlayerPosition,
-  useRegions,
   useStops,
   useTaxiConfig,
   useTeleport,
@@ -37,6 +40,7 @@ const SHEET_RATIO = 0.46
 
 export default function TaxiPage() {
   const t = useTranslations("taxi")
+  const tMap = useTranslations("taxi.map")
   const { session } = useBoffSession()
   const uuid = useRotomUuid() ?? undefined
   const playerName = session?.user?.name ?? t("playerFallback")
@@ -61,6 +65,14 @@ export default function TaxiPage() {
   const [walletOpen, setWalletOpen] = useState(false)
   const [sheetFull, setSheetFull] = useState(false)
   const [recenterSignal, setRecenterSignal] = useState(0)
+
+  const mapLabels: MapLabels = {
+    north: tMap("north"),
+    zoomIn: tMap("zoomIn"),
+    zoomOut: tMap("zoomOut"),
+    recenter: tMap("recenter"),
+    scale: (blocks) => tMap("scale", { blocks }),
+  }
 
   const player = positionQuery.data ?? { x: 0, z: 0 }
   const positionIsStale = positionQuery.isStale ?? false
@@ -210,14 +222,32 @@ export default function TaxiPage() {
       <div className={`relative flex min-h-0 flex-1 overflow-hidden ${wide ? "flex-row" : "flex-col"}`}>
         <div className="relative min-h-0 min-w-0 flex-1">
           <MapCanvas
-            stops={stops}
+            items={stops}
             regions={regionsQuery.data ?? []}
-            player={player}
+            home={player}
             selected={selectedLive}
-            onSelect={onSelect}
             reduceMotion={reduceMotion}
             bottomInset={bottomInset}
             recenterSignal={recenterSignal}
+            labels={mapLabels}
+            renderLayer={({ project, width, height }) => {
+              const playerPt = project(player.x, player.z)
+              const selectedPt = selectedLive ? project(selectedLive.x, selectedLive.z) : null
+              return (
+                <>
+                  {selectedPt && (
+                    <RouteBeam from={playerPt} to={selectedPt} width={width} height={height} reduceMotion={reduceMotion} />
+                  )}
+                  <PlayerMarker x={playerPt.x} y={playerPt.y} reduceMotion={reduceMotion} />
+                </>
+              )
+            }}
+            renderPin={({ item, x, y, selected }) => (
+              <StopPin stop={item} x={x} y={y} selected={selected} onSelect={onSelect} />
+            )}
+            renderOffscreen={({ item, x, y, angle, selected }) => (
+              <OffscreenPin stop={item} x={x} y={y} angle={angle} selected={selected} onSelect={onSelect} />
+            )}
           >
             {wide && card && <div className="absolute bottom-[1.125rem] left-[1.125rem] z-[25] w-[23.75rem] max-w-[calc(100%-5.625rem)]">{card}</div>}
           </MapCanvas>

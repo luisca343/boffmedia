@@ -147,19 +147,6 @@
         }
       }
     },
-    "kingdomMap": {
-      "title": "Mapa de reinos",
-      "mapTitle": "REINO DE KANTO",
-      "mapSubtitle": "— anno aventurae · MMXXVI —",
-      "active": "vigente",
-      "more": "+{count} más",
-      "legend": "Leyenda",
-      "legendActive": "Misión vigente",
-      "legendAvailable": "Disponible",
-      "legendLocked": "Sin misiones nuevas",
-      "legendRoad": "Camino real",
-      "legendSea": "Ruta marítima"
-    },
     "rewardCard": {
       "title": "Recompensa"
     },
@@ -186,11 +173,36 @@
       }
     },
     "mapa": {
-      "eyebrow": "Atlas",
       "title": "Mapa del Reino",
-      "subtitle": "Trazado por cartógrafos de Pueblo Paleta — clava un alfiler para ver sus misiones",
       "loading": "Desenrollando el mapa del reino…",
-      "empty": "Nadie ha trazado encargos todavía. El reino aguarda su primera misión."
+      "empty": "Ningún personaje tiene sitio en el mapa todavía.",
+      "mapLabel": "Mapa del Reino: dónde está quien encarga cada misión",
+      "legendLabel": "Leyenda del mapa",
+      "worldLabel": "Mundo",
+      "you": "TÚ",
+      "youLegend": "Tú",
+      "trackedLegend": "Encargo en ruta",
+      "trackedTag": "Nombre",
+      "countLegend": "Misiones de ese personaje",
+      "pin": "{name}, {count, plural, one {# misión} other {# misiones}}",
+      "pinTracked": "{name}, {count, plural, one {# misión} other {# misiones}}, en ruta",
+      "goTo": "Ir a {name}",
+      "notFound": "Ese lugar no está en el mapa.",
+      "link": "Ver en el mapa",
+      "controls": {
+        "north": "N",
+        "zoomIn": "Acercar",
+        "zoomOut": "Alejar",
+        "recenter": "Centrar el mapa",
+        "scale": "{blocks} bloques"
+      },
+      "card": {
+        "away": "a {blocks, plural, one {# bloque} other {# bloques}} al {dir}",
+        "close": "Cerrar",
+        "place": "{world} · x {x} · z {z}",
+        "quests": "Misiones",
+        "seeCharacter": "Ver ficha de {name}"
+      }
     },
     "states": {
       "loading": "Descolgando los encargos…",

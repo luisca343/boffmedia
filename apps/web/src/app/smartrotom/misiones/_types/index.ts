@@ -23,26 +23,8 @@ export interface NPC extends Pick<SharedNPC, "name"> {
 export type SealStatus = Exclude<`${Quest.status}`, "NOT_STARTED">
 
 /* The remaining types in this file are board-only view models with no server DTO:
-   the API exposes no region/atlas entity, no aggregated reward inventory and no
-   quest-chain shape — all three are derived client-side (see the doc comments). */
-
-/**
- * A "reino" on the board. Derived from the API's `categories` map
- * (`{ [name]: questId[] }`) — the game has no region entity, so the category
- * name IS the region. Everything decorative about it (glyph, terrain, its place
- * on the atlas) is deterministic from that name, never stored.
- */
-export interface Region {
-  id: string
-  name: string
-  questIds: number[]
-  glyph: string
-  terrain: TerrainKind
-  x: number
-  y: number
-}
-
-export type TerrainKind = "town" | "forest" | "city" | "mountain" | "ruins" | "island"
+   the API exposes no aggregated reward inventory and no
+   quest-chain shape — both are derived client-side (see the doc comments). */
 
 /** An item aggregated across every quest that rewards it (La Mochila). */
 export interface SatchelItem {

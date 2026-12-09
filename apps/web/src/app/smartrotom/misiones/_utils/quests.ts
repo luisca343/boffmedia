@@ -125,6 +125,13 @@ export function resolveQuest(quests: QuestData[], rawId: string | null | undefin
 /** Where a quest has its own page. */
 export const missionHref = (id: number) => `/smartrotom/misiones/mision/${id}`
 
+/**
+ * Where the map opens centred on a pin: a giver's `characterKey`, or a quest id (its giver's
+ * pin). Callers link only when the giver has a location, so the map never opens on nothing.
+ */
+export const mapHref = (target: string | number) =>
+  `/smartrotom/misiones/mapa?${typeof target === "number" ? `quest=${target}` : `npc=${encodeURIComponent(target)}`}`
+
 /** Where a giver has their own page; `key` comes from `characterKey`. */
 export const characterHref = (key: string) => `/smartrotom/misiones/personaje/${encodeURIComponent(key)}`
 

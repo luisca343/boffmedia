@@ -9,7 +9,6 @@ import { useRotomUuid } from "@/components/smartrotom/behavior/useRotomUuid"
 import { MazmorraService } from "@/services/api/smartrotom/mazmorraService"
 import type { IDialogue, NPC, QuestData } from "../_types"
 import type { PlayerPos } from "../_utils/geo"
-import { buildRegions } from "../_utils/regions"
 
 /**
  * The board's single fetch. The mod answers for whoever's client is asking, so
@@ -42,8 +41,6 @@ export function useQuestSystem() {
     return [...byDialog.values()]
   }, [query.data])
 
-  const regions = useMemo(() => buildRegions(quests), [quests])
-
   // Outside the game the bridge does not exist, so the read always fails and a
   // retry cannot help (DD-14): callers drop «Volver a leer» when this is set.
   const outsideGame = !query.data && Boolean(query.error) && !isMinecraft()
@@ -57,7 +54,6 @@ export function useQuestSystem() {
     quests,
     npcs,
     dialogs,
-    regions,
     isLoading: query.isLoading,
     error,
     staleRead,

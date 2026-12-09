@@ -3,7 +3,7 @@
 import * as React from "react"
 import { Button, Icon } from "../../../taxi/_components/ui"
 import { OffscreenPin, PlayerMarker, StopPin } from "../../../taxi/_components/map/StopPin"
-import { Compass, RecenterButton, ScaleChip, ZoomControls } from "../../../taxi/_components/map/MapControls"
+import { Compass, RecenterButton, ScaleChip, ZoomControls } from "../../../_components/map/MapControls"
 import { StopRow } from "../../../taxi/_components/StopRow"
 import { SelectedCard } from "../../../taxi/_components/SelectedCard"
 import { ConfirmModal, InsufficientModal } from "../../../taxi/_components/flows/ConfirmModal"
@@ -159,10 +159,10 @@ export function TxViajeChapter() {
 
         <Sample title="Controles" code="<Compass> · <ZoomControls> · <ScaleChip>" app="tx" padded={false}>
           <Field className="h-[16.25rem]">
-            <Compass />
-            <ZoomControls onZoom={noop} />
-            <ScaleChip scale={0.09} bottom={16} />
-            <RecenterButton onClick={noop} bottom={18} />
+            <Compass label="N" />
+            <ZoomControls onZoom={noop} zoomIn="Acercar" zoomOut="Alejar" />
+            <ScaleChip scale={0.09} bottom={16} label="500 bloques" />
+            <RecenterButton onClick={noop} bottom={18} label="Centrar en ti" />
           </Field>
         </Sample>
       </Section>

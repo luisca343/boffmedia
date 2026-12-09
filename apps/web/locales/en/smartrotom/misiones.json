@@ -147,19 +147,6 @@
         }
       }
     },
-    "kingdomMap": {
-      "title": "Kingdom map",
-      "mapTitle": "KINGDOM OF KANTO",
-      "mapSubtitle": "— anno aventurae · MMXXVI —",
-      "active": "active",
-      "more": "+{count} more",
-      "legend": "Legend",
-      "legendActive": "Active quest",
-      "legendAvailable": "Available",
-      "legendLocked": "No new quests",
-      "legendRoad": "Royal road",
-      "legendSea": "Sea route"
-    },
     "rewardCard": {
       "title": "Reward"
     },
@@ -186,11 +173,36 @@
       }
     },
     "mapa": {
-      "eyebrow": "Atlas",
       "title": "Kingdom Map",
-      "subtitle": "Drawn by cartographers of Pallet Town — stick a pin in to see its quests",
       "loading": "Unrolling the kingdom map…",
-      "empty": "No one has charted any quests yet. The kingdom awaits its first one."
+      "empty": "No character has a spot on the map yet.",
+      "mapLabel": "Kingdom Map: where each quest giver stands",
+      "legendLabel": "Map legend",
+      "worldLabel": "World",
+      "you": "YOU",
+      "youLegend": "You",
+      "trackedLegend": "Quest on route",
+      "trackedTag": "Name",
+      "countLegend": "Quests from that character",
+      "pin": "{name}, {count, plural, one {# quest} other {# quests}}",
+      "pinTracked": "{name}, {count, plural, one {# quest} other {# quests}}, on route",
+      "goTo": "Go to {name}",
+      "notFound": "That place is not on the map.",
+      "link": "See on the map",
+      "controls": {
+        "north": "N",
+        "zoomIn": "Zoom in",
+        "zoomOut": "Zoom out",
+        "recenter": "Center the map",
+        "scale": "{blocks} blocks"
+      },
+      "card": {
+        "away": "{blocks, plural, one {# block} other {# blocks}} {dir} of you",
+        "close": "Close",
+        "place": "{world} · x {x} · z {z}",
+        "quests": "Quests",
+        "seeCharacter": "See {name}'s page"
+      }
     },
     "states": {
       "loading": "Taking down the quests…",

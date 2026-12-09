@@ -2,7 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useTranslations } from "next-intl"
-import type { Region, StarBankAccount, StarBankTransaction, TaxiStop } from "@boffmedia/shared"
+import type { StarBankAccount, StarBankTransaction, TaxiStop } from "@boffmedia/shared"
 import { rotomAuthedPOSTOrThrow, rotomGETOrThrow, wingullGETOrThrow } from "@/services/boffAPI"
 import { getMcUserData } from "@/services/mcef/mcefApi"
 import { isMinecraft } from "@/services/mcef/mcefHelper"
@@ -11,7 +11,6 @@ import type { Position, TaxiConfig, TripResult } from "../_types"
 
 export const taxiKeys = {
   stops: ["taxi", "stops"] as const,
-  regions: ["taxi", "regions"] as const,
   position: ["taxi", "position"] as const,
   config: ["taxi", "config"] as const,
   balance: (uuid?: string) => ["taxi", "balance", uuid] as const,
@@ -92,20 +91,6 @@ export function useStops() {
       return (Array.isArray(stops) ? stops : Object.values(stops)) as TaxiStop[]
     },
     staleTime: Infinity,
-  })
-}
-
-/**
- * The world's WorldGuard regions, used to name the zone each stop stands in. Purely
- * decorative: if the call fails the stops simply carry no region badge, so it never
- * blocks travel.
- */
-export function useRegions() {
-  return useQuery({
-    queryKey: taxiKeys.regions,
-    queryFn: () => wingullGETOrThrow<Region[]>("/regions"),
-    staleTime: Infinity,
-    retry: false,
   })
 }
 

@@ -9,7 +9,7 @@ import { Seal } from "../../_components/Seal"
 import { NpcPortrait } from "../../_components/ui"
 import { useBoard } from "../../_hooks/useBoard"
 import { worldKey } from "../../_utils/geo"
-import { missionHref, resolveCharacter } from "../../_utils/quests"
+import { mapHref, missionHref, resolveCharacter } from "../../_utils/quests"
 import { sealOf } from "../../_utils/status"
 
 const ARCHIVO_HREF = "/smartrotom/misiones/archivo?tab=personajes"
@@ -20,6 +20,7 @@ export default function PersonajePage() {
   const tStates = useTranslations("misiones.states")
   const tPlace = useTranslations("misiones.archivo.personajes")
   const tWorld = useTranslations("misiones.enRuta")
+  const tMap = useTranslations("misiones.mapa")
   const format = useFormatter()
   const { key } = useParams<{ key: string }>()
   const { quests, dialogs, isLoading, error, staleRead, readAt, refetch } = useBoard()
@@ -74,6 +75,11 @@ export default function PersonajePage() {
                       )
                     })}
                   </ul>
+                )}
+                {character.locations.length > 0 && given.length > 0 && (
+                  <Link href={mapHref(character.key)} className="ms-btn ms-btn-line mt-1 self-start">
+                    {tMap("link")}
+                  </Link>
                 )}
               </div>
             </section>
