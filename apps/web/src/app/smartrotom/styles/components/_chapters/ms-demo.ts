@@ -1,4 +1,4 @@
-import type { IDialogue, NPC, QuestData } from "@/app/smartrotom/misiones/_types"
+import type { NPC, QuestData } from "@/app/smartrotom/misiones/_types"
 import { QuestStatus } from "@/types/misiones"
 
 /**
@@ -76,17 +76,49 @@ export const MS_QUESTS: QuestData[] = [
     requirements: requirements(5),
     rewards: [{ item: "pixelmon:boulder_badge", count: 1 }],
   },
-]
-
-export const MS_DIALOGS: IDialogue[] = [
   {
-    id: 100,
-    name: "Laboratorio Oak — primer encuentro",
-    text: "¡Por fin llegas! Toma estas Poké Ball. La Ruta 1 está justo al norte; verás Pidgey y Rattata salvajes.",
-    questId: 2,
-    requirements: requirements(),
-    npcLocations: [
-      { name: "Prof. Oak", dialogId: 100, skin: "oak", x: 12, y: 64, z: -48, world: "minecraft:overworld", uuid: "" },
-    ],
+    id: 12,
+    name: "Reparto de Pociones",
+    logText: "Lleva las Pociones del día al Centro Pokémon antes de que cierre.",
+    completeText: "Las Pociones llegaron a tiempo.",
+    repeatable: true,
+    type: 0,
+    nextQuest: 0,
+    category: "Ciudad Plateada",
+    status: QuestStatus.AVAILABLE,
+    dialogId: 101,
+    objectives: [{ name: "Entregar Pociones", progress: 0, total: 3 }],
+    requirements: requirements(5),
+    rewards: [{ item: "pixelmon:potion", count: 2 }],
+  },
+  {
+    id: 20,
+    name: "El sello de Ciudad Celeste",
+    logText: "Una carta cerrada que sólo se abre cuando la Medalla Roca ya es tuya.",
+    completeText: "El sello se rompe.",
+    repeatable: false,
+    type: 0,
+    nextQuest: 0,
+    category: "Ciudad Celeste",
+    status: QuestStatus.LOCKED,
+    dialogId: 101,
+    objectives: [{ name: "Llegar a Ciudad Celeste", progress: 0, total: 1 }],
+    requirements: { ...requirements(8, [11]), available: false },
+    rewards: [{ item: "pixelmon:cascade_badge", count: 1 }],
+  },
+  {
+    id: 21,
+    name: "Escoltar al profesor",
+    logText: "El profesor no llegó a la Ruta 2. Nadie volvió a verle.",
+    completeText: "",
+    repeatable: false,
+    type: 0,
+    nextQuest: 0,
+    category: "Pueblo Paleta",
+    status: QuestStatus.FAILED,
+    dialogId: 100,
+    objectives: [{ name: "Llegar a la Ruta 2", progress: 0, total: 1 }],
+    requirements: requirements(2),
+    rewards: [{ item: "pixelmon:potion", count: 1 }],
   },
 ]

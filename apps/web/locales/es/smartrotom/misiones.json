@@ -116,35 +116,51 @@
       }
     },
     "mazmorra": {
-      "eyebrow": "Expedición",
       "title": "La Mazmorra",
-      "subtitle": "Las profundidades que guarda Pueblo Paleta — desciende y que tu nombre quede grabado en la piedra",
-      "loading": "Descendiendo a las profundidades…",
+      "subtitle": "Quién ha bajado más hondo. Las partidas las apunta el juego al terminar.",
+      "loading": "Leyendo la pizarra…",
+      "error": "No se pudo leer la clasificación de la mazmorra.",
+      "noRuns": "Aún no has bajado a la mazmorra. Cuando termines una partida, tu marca y tus últimas partidas aparecerán aquí.",
+      "statsError": "No se pudo leer tu marca en la mazmorra.",
+      "signedOut": "Vincula tu cuenta de jugador para ver tu marca y tus últimas partidas.",
       "leaderboard": {
-        "title": "Clasificación",
-        "empty": "Nadie ha entrado en la mazmorra todavía.",
+        "label": "Clasificación",
+        "title": "Clasificación del servidor",
+        "count": "{count, plural, one {# explorador} other {# exploradores}}",
+        "top": "los {count} primeros",
+        "empty": "Nadie ha bajado a la mazmorra todavía. La primera partida que se apunte abrirá la pizarra.",
         "columns": {
           "rank": "Puesto",
-          "player": "Jugador",
-          "floors": "Pisos",
+          "player": "Explorador",
+          "floors": "Mejor piso",
           "clears": "Completadas",
           "bestTime": "Mejor tiempo"
-        }
-      },
-      "personalRecord": {
-        "title": "Tu mejor expedición",
-        "loading": "Buscando tu mejor expedición…",
-        "empty": "Aún no has completado ninguna expedición.",
-        "stats": {
-          "floors": "Pisos",
-          "stage": "Etapa",
-          "clearTime": "Tiempo",
-          "curses": "Maldiciones"
         },
-        "status": {
-          "completed": "Expedición completada",
-          "failed": "Expedición sin completar"
-        }
+        "clears": "{done} de {total}",
+        "you": "Tú",
+        "footnote": "Completadas: partidas que llegaron hasta el final, de todas las que ha jugado. «—» en el tiempo: aún no ha completado ninguna."
+      },
+      "record": {
+        "title": "Tu marca",
+        "floors": "{count, plural, one {piso en tu mejor partida} other {pisos en tu mejor partida}}",
+        "stripFloors": "{count, plural, one {# piso} other {# pisos}}",
+        "rank": "puesto",
+        "stage": "Llegó a",
+        "time": "Tiempo",
+        "curses": "Maldiciones"
+      },
+      "runs": {
+        "title": "Tus últimas partidas",
+        "today": "Hoy",
+        "yesterday": "Ayer",
+        "floor": "piso {count}",
+        "stage": "Etapa {count}",
+        "completed": "Completada",
+        "abandoned": "Abandonada",
+        "unfinished": "Sin completar",
+        "deaths": "{count, plural, =0 {sin muertes} one {# muerte} other {# muertes}}",
+        "party": "Con {names}",
+        "solo": "En solitario"
       }
     },
     "rewardCard": {

@@ -2,7 +2,7 @@
 
 import type { IQuestReward } from "../_types"
 import { itemLabel, spriteName } from "../_utils/items"
-import { ItemSprite } from "./ui"
+import { ItemSprite } from "./ItemSprite"
 
 /**
  * One reward on the open letter: the item's real sprite, its name and how many

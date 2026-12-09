@@ -2,7 +2,7 @@
 
 import { useTranslations } from "next-intl"
 import type { SealStatus } from "../_types"
-import { SearchField } from "./ui"
+import { SearchField } from "./SearchField"
 
 /** The six tags, in the order the board reads them: everything, what is on offer, what is under way, then the rest. */
 const TAGS = [

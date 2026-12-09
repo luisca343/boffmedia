@@ -19,7 +19,7 @@ export interface Chapter {
 
 // ── jobs ────────────────────────────────────────────────────────────────────
 // Twelve jobs every design system is asked to do, in one order. Each Primitivas chapter
-// (except Misiones, which waits for its own redesign, and MewTube and MewTwitch, which
+// (except Misiones, which keeps its own order, and MewTube and MewTwitch, which
 // document one Kit chapter each) renders them in five
 // canonical sections, so the same job sits in the same place in every app.
 export const JOBS = [
@@ -319,12 +319,9 @@ export const CHAPTERS: Chapter[] = [
     dom: "Misiones",
     app: "ms",
     sections: [
-      { id: "ms-sellos", label: "Sellos y chinchetas" },
-      { id: "ms-ornamento", label: "Ornamento" },
-      { id: "ms-controles", label: "Controles" },
-      { id: "ms-recortes", label: "Recortes del corcho" },
-      { id: "ms-navegacion", label: "Navegación · estilos de pestaña" },
-      { id: "ms-paletas", label: "Paletas · temas del tablón" },
+      { id: "ms-sellos", label: "Sellos" },
+      { id: "ms-rotulos", label: "Rótulo" },
+      { id: "ms-avisos", label: "Avisos" },
     ],
   },
   {
@@ -334,7 +331,6 @@ export const CHAPTERS: Chapter[] = [
     sections: [
       { id: "ms-papeles", label: "Papeles" },
       { id: "ms-botin", label: "Botín" },
-      { id: "ms-cadena", label: "Cadena" },
       { id: "ms-superficie", label: "Superficie" },
     ],
   },
@@ -570,18 +566,18 @@ export const COVERAGE: Record<AppKey, Partial<Record<JobId, Coverage>>> = {
     seleccion: "ninguna pantalla lo necesita: se navega por capítulos del libro",
   },
   ms: {
-    variantes: { c: "Misiones/Primitivas", s: "ms-controles" },
-    tamanos: { c: "Misiones/Primitivas", s: "ms-controles" },
-    estados: { c: "Misiones/Primitivas", s: "ms-controles" },
-    cargando: { c: "Misiones/Primitivas", s: "ms-controles" },
-    campos: { c: "Misiones/Primitivas", s: "ms-controles" },
-    seleccion: { c: "Misiones/Primitivas", s: "ms-controles" },
+    variantes: "los botones son clases .ms-btn sobre el papel, sin componente propio",
+    tamanos: "los botones tienen una sola altura: ninguna pantalla pide otra",
+    estados: "los botones son clases .ms-btn: desactivado es borde discontinuo",
+    cargando: "los botones no tienen carga: ninguna acción espera una respuesta",
+    campos: "la búsqueda es un SearchField suelto dentro de BoardFilters",
+    seleccion: "las fichas de estado son botones .ms-colg dentro de BoardFilters",
     etiquetas: { c: "Misiones/Primitivas", s: "ms-sellos" },
     paneles: { c: "Misiones/Tablón", s: "ms-papeles" },
     dialogo: "QuestLetter es un overlay role=dialog propio",
-    avisos: "ninguna pantalla lo usa: el fallo de carga es BoardError",
-    progreso: { c: "Misiones/Primitivas", s: "ms-controles" },
-    vacio: "el estado vacío del tablón aún no está en esta guía",
+    avisos: { c: "Misiones/Primitivas", s: "ms-avisos" },
+    progreso: "el progreso son pips y una cifra dentro de cada papel",
+    vacio: { c: "Misiones/Primitivas", s: "ms-avisos" },
   },
   mtb: {
     variantes: { c: "MewTube/Kit", s: "mtb-botones" },

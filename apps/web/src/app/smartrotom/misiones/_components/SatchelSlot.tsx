@@ -2,7 +2,7 @@
 
 import { useTranslations } from "next-intl"
 import type { SatchelItem } from "../_types"
-import { ItemSprite } from "./ui"
+import { ItemSprite } from "./ItemSprite"
 
 /**
  * One cell of La Mochila. The API has no rarity, so there is only one

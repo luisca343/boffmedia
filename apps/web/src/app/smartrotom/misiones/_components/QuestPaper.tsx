@@ -9,7 +9,8 @@ import { PAPER_CLASS, paperType } from "../_utils/paper"
 import { questProgress, tiltFor } from "../_utils/quests"
 import { SEAL_LABEL_KEY, SEAL_INK, normalizeStatus, sealOf } from "../_utils/status"
 import { Seal } from "./Seal"
-import { ItemSprite, NpcPortrait } from "./ui"
+import { ItemSprite } from "./ItemSprite"
+import { NpcPortrait } from "./NpcPortrait"
 
 /**
  * Which pin holds each seal's paper. Gold is kept for the one quest pinned to En ruta

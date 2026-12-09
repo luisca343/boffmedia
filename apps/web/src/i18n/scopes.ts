@@ -56,7 +56,7 @@ export const SCOPED_NAMESPACES = [
     ],
   },
   // misiones stays CORE: the styles showcase chapters (MsPrimitivasChapter,
-  // MsTableroChapter) render its STATUS_LABEL_KEY copy from /smartrotom/styles,
+  // MsTableroChapter) render its seal and paper copy from /smartrotom/styles,
   // so scoping it to /smartrotom/misiones blanks them. check:i18n catches this.
   // Entirely off /smartrotom, so no other route can reach it.
   { prefix: "/wingull", namespaces: ["wingull.json"] },

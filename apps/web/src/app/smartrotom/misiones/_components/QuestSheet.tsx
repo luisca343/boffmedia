@@ -14,7 +14,8 @@ import { missingFor } from "../_utils/missing"
 import { chainFor, characterHref, characterKey, giverLocations, handNote, mapHref, missionHref, npcForQuest } from "../_utils/quests"
 import { completionCopy, isReady, normalizeStatus, sealOf } from "../_utils/status"
 import { Seal } from "./Seal"
-import { ItemSprite, NpcPortrait } from "./ui"
+import { ItemSprite } from "./ItemSprite"
+import { NpcPortrait } from "./NpcPortrait"
 
 /**
  * The giver's page, by id: the spot the Rumbo plaque points at (the nearest to the

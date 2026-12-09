@@ -108,15 +108,14 @@ const config: Config = {
         tx: ["Plus Jakarta Sans", "ui-sans-serif", "system-ui", "sans-serif"],
         "tx-display": ["Orbitron", "ui-sans-serif", "system-ui", "sans-serif"],
         "tx-mono": ["JetBrains Mono", "ui-monospace", "monospace"],
-        // Misiones (SmartRotom) — the tavern quest board. Five self-hosted
-        // faces, all serif or hand: display carves the titles, body is the
-        // manuscript, uppercase is a true small-caps face used for every label,
-        // mono carries the figures (n/total), hand is the pinned post-its.
+        // Misiones (SmartRotom) — the tavern quest board. Self-hosted faces, all
+        // serif or hand: display carves the titles, body is the manuscript,
+        // uppercase is a true small-caps face used for every label, mono carries
+        // the figures (n/total).
         ms: ["EB Garamond", "Iowan Old Style", "Georgia", "serif"],
         "ms-display": ["Cinzel Decorative", "Cinzel", "Georgia", "serif"],
         "ms-uppercase": ["IM Fell English SC", "Cinzel", "Georgia", "serif"],
         "ms-mono": ["IM Fell DW Pica", "ui-monospace", "monospace"],
-        "ms-hand": ["Patrick Hand", "Segoe Print", "cursive"],
         // Misiones v2: hand notes, typed memos, engraved sign.
         "ms-script": ["Caveat", "Segoe Print", "cursive"],
         "ms-typed": ["Special Elite", "Courier New", "monospace"],
@@ -967,19 +966,13 @@ const config: Config = {
         // Pokédex and Arcade.
         // CSS-var backed (declared on `.ms-app`) rather than baked hex so the
         // paper/cork/wood component classes below can read the palette from
-        // inside plugin CSS — and so the handoff's four alternate palettes
-        // (Grimdark, Real, Bosque, Nocturno) are one extra addBase block, not a
-        // refactor. Alpha works: `border-ms-ink-3/30`, `bg-ms-gold-2/12`.
+        // inside plugin CSS. Alpha works: `border-ms-ink-3/30`, `bg-ms-gold-2/12`.
         // The seal colours are STATUS-driven: they are applied through a literal
         // class map / SVG fill in `_utils/status.ts`, never `bg-ms-seal-${s}`.
         // ════════════════════════════════════════════════════════════════════
         ms: {
           board: {
-            1:         "rgb(var(--ms-board-1) / <alpha-value>)",
-            2:         "rgb(var(--ms-board-2) / <alpha-value>)",
             3:         "rgb(var(--ms-board-3) / <alpha-value>)",
-            frame:     "rgb(var(--ms-board-frame) / <alpha-value>)",
-            "frame-hi": "rgb(var(--ms-board-frame-hi) / <alpha-value>)",
           },
           paper: {
             1:    "rgb(var(--ms-paper-1) / <alpha-value>)",
@@ -991,34 +984,19 @@ const config: Config = {
             1: "rgb(var(--ms-ink-1) / <alpha-value>)",
             2: "rgb(var(--ms-ink-2) / <alpha-value>)",
             3: "rgb(var(--ms-ink-3) / <alpha-value>)",
-            4: "rgb(var(--ms-ink-4) / <alpha-value>)",
           },
           gold: {
             1: "rgb(var(--ms-gold-1) / <alpha-value>)",
             2: "rgb(var(--ms-gold-2) / <alpha-value>)",
             3: "rgb(var(--ms-gold-3) / <alpha-value>)",
             4: "rgb(var(--ms-gold-4) / <alpha-value>)",
-            // Gold as text (>= 4.5 on paper-2/3); use instead of gold-3 for text.
-            ink:  "rgb(var(--ms-gold-ink) / <alpha-value>)",
-            // Bottom stop of gold gradients: from-ms-gold-2 to-ms-gold-fill, with text-[#1e120a].
-            fill: "rgb(var(--ms-gold-fill) / <alpha-value>)",
           },
-          // Current-tab text colour on the red-wax estandarte is `seal-tab-ink` above.
           seal: {
             active:    "rgb(var(--ms-seal-active) / <alpha-value>)",
             available: "rgb(var(--ms-seal-available) / <alpha-value>)",
-            // Text inks for seal-status labels (>= 4.5 on paper).
-            "active-ink":    "rgb(var(--ms-seal-active-ink) / <alpha-value>)",
-            "available-ink": "rgb(var(--ms-seal-available-ink) / <alpha-value>)",
-            // Text on the red-wax estandarte tab.
-            "tab-ink":       "rgb(var(--ms-seal-tab-ink) / <alpha-value>)",
             completed: "rgb(var(--ms-seal-completed) / <alpha-value>)",
             failed:    "rgb(var(--ms-seal-failed) / <alpha-value>)",
             locked:    "rgb(var(--ms-seal-locked) / <alpha-value>)",
-          },
-          stamp: {
-            red:  "rgb(var(--ms-stamp-red) / <alpha-value>)",
-            gold: "rgb(var(--ms-stamp-gold) / <alpha-value>)",
           },
           // ── Misiones v2 (SL1): literal hex, no palette re-themes them. Contrast
           // floors were measured on these values; seal inks are >= 4.5:1 on parchment.
@@ -1031,6 +1009,8 @@ const config: Config = {
           sello:  { disponible: "#A32B12", vigente: "#7A4E0A", sellada: "#4E463A", completada: "#27446F", fallida: "#24170C" },
           // La Trama (SL3): the three strings and their tags. `des` = Desbloquea, `req` = Requiere, `rel` = Relacionado.
           hilo:   { des: "#B3261D", req: "#1F1B24", rel: "#8A6A32", tag: "#F6ECCF" },
+          // La Mazmorra (SL5): the chalk slate. `texto` and `suave` are the chalk on `pizarra`.
+          tiza:   { pizarra: "#2F3533", texto: "#F1EEE4", suave: "#B9B6AA" },
         },
         // ════════════════════════════════════════════════════════════════════
         // FURRET TODAY (SmartRotom) — `ft-*`. A pop-art printed magazine: warm
@@ -1727,31 +1707,6 @@ const config: Config = {
         // Teleport progress bar — fills once, then holds.
         "tx-load": { from: { width: "6%" }, to: { width: "100%" } },
         // ── Misiones (SmartRotom) ─────────────────────────────────────────
-        // The parchment blocks are written in, not faded in: staggered delays
-        // on `ms-fade-up` read as ink appearing line by line.
-        "ms-fade-up": {
-          from: { opacity: "0", transform: "translateY(8px)" },
-          to: { opacity: "1", transform: "none" },
-        },
-        // The COMPLETADA stamp is struck: it falls from 2.4× with a blur and
-        // overshoots before settling.
-        "ms-stamp-down": {
-          "0%": { transform: "rotate(-14deg) scale(2.4)", opacity: "0", filter: "blur(2px)" },
-          "60%": { transform: "rotate(-14deg) scale(1.05)", opacity: ".9", filter: "blur(0)" },
-          "80%": { transform: "rotate(-14deg) scale(.96)", opacity: ".84" },
-          "100%": { transform: "rotate(-14deg) scale(1)", opacity: ".84" },
-        },
-        "ms-spark": {
-          "0%": { opacity: "0", transform: "scale(.4) translateY(0)" },
-          "40%": { opacity: "1", transform: "scale(1) translateY(-6px)" },
-          "100%": { opacity: "0", transform: "scale(.5) translateY(-16px)" },
-        },
-        "ms-slide-in": { from: { transform: "translateX(100%)" }, to: { transform: "none" } },
-        "ms-hourglass": {
-          "0%, 42%": { transform: "rotate(0deg)" },
-          "50%, 92%": { transform: "rotate(180deg)" },
-          "100%": { transform: "rotate(360deg)" },
-        },
         // Misiones v2 (SL1). The hanging tag sways, the lantern flickers, papers
         // fall onto the board once, the seal is struck once, the compass trembles
         // and the arrival halo pulses five times — nothing else loops.
@@ -1960,11 +1915,6 @@ const config: Config = {
         "tx-fade": "tx-fade 0.22s ease",
         "tx-load": "tx-load 1.7s cubic-bezier(.22,1,.36,1) forwards",
         // ── Misiones (SmartRotom) ─────────────────────────────────────────
-        "ms-fade-up": "ms-fade-up 0.35s ease both",
-        "ms-stamp-down": "ms-stamp-down 0.5s cubic-bezier(.34,1.56,.64,1) both",
-        "ms-spark": "ms-spark 3s ease-in-out infinite",
-        "ms-slide-in": "ms-slide-in 0.32s cubic-bezier(.16,1,.3,1)",
-        "ms-hourglass": "ms-hourglass 4s ease-in-out infinite",
         "ms-mece": "ms-mece 7s ease-in-out infinite",
         "ms-luz": "ms-luz 6.5s ease-in-out infinite",
         "ms-cae": "ms-cae .5s cubic-bezier(.3,1.3,.5,1) backwards",
@@ -3355,243 +3305,28 @@ const config: Config = {
       const IRON = "radial-gradient(circle at 35% 30%, #EEEAE0, #8C867A 45%, #322E28)"
 
       addBase({
-        // Pergamino — the one shipped palette. A second palette is one more
-        // block here (`.ms-app[data-palette="grimdark"]`), nothing else.
+        // Pergamino — the one palette. The `ms.*` colour keys read these vars.
         ".ms-app": {
-          "--ms-board-1": "107 63 28",
-          "--ms-board-2": "74 43 18",
           "--ms-board-3": "56 32 12",
-          "--ms-board-frame": "42 24 10",
-          "--ms-board-frame-hi": "106 69 32",
           "--ms-paper-1": "243 226 177",
           "--ms-paper-2": "231 208 148",
           "--ms-paper-3": "212 182 115",
           "--ms-paper-edge": "138 94 46",
           "--ms-ink-1": "42 26 10",
           "--ms-ink-2": "74 52 28",
-          // ink-3/ink-4 are text on paper-2/paper-3 (>= 4.5). ink-3 stays darker than
-          // ink-4 so the ramp keeps its order.
+          // ink-3 is text on paper-2/paper-3 (>= 4.5).
           "--ms-ink-3": "86 59 34",
-          "--ms-ink-4": "94 69 43",
           "--ms-gold-1": "245 215 133",
           "--ms-gold-2": "214 161 63",
           "--ms-gold-3": "162 108 26",
           "--ms-gold-4": "107 68 15",
-          // Gold as TEXT (>= 4.5 on paper-2/3); gold FILL = bottom stop of the gold
-          // gradient, lifted so the dark button ink (#1e120a) reaches 4.5 at every stop.
-          "--ms-gold-ink": "101 67 16",
-          "--ms-gold-fill": "167 116 39",
-          "--ms-seal-active-ink": "96 69 18",
-          "--ms-seal-available-ink": "131 47 19",
-          "--ms-seal-tab-ink": "244 228 187",
           "--ms-seal-active": "200 144 38", // gold wax
           "--ms-seal-available": "179 65 26", // red wax
           "--ms-seal-completed": "107 20 16", // dark red wax
           "--ms-seal-failed": "42 42 42", // black wax
           "--ms-seal-locked": "90 70 50", // brown wax
-          "--ms-stamp-red": "170 28 28",
-          "--ms-stamp-gold": "162 108 26",
-          "--ms-paper-shadow": "rgba(40, 22, 8, .45)",
           colorScheme: "dark",
           color: "rgb(var(--ms-ink-1))",
-        },
-        // Grimdark — soot-black board, bone parchment, iron-gall ink.
-        '.ms-app[data-palette="grimdark"]': {
-          "--ms-board-1": "42 24 16",
-          "--ms-board-2": "26 14 7",
-          "--ms-board-3": "14 8 5",
-          "--ms-board-frame": "5 2 1",
-          "--ms-board-frame-hi": "58 36 24",
-          "--ms-paper-1": "200 180 137",
-          "--ms-paper-2": "168 148 109",
-          "--ms-paper-3": "122 104 74",
-          "--ms-paper-edge": "74 58 34",
-          "--ms-ink-1": "24 16 10",
-          "--ms-ink-2": "40 30 18",
-          "--ms-ink-3": "74 58 34",
-          "--ms-ink-4": "106 90 58",
-          "--ms-gold-1": "216 192 138",
-          "--ms-gold-2": "168 132 28",
-          "--ms-gold-3": "110 84 24",
-          "--ms-gold-4": "58 44 12",
-          // Grimdark papers are mid-dark: no gold or seal text reaches 4.5 on them,
-          // so text takes the ink-1 colour (known deviation, see report).
-          "--ms-gold-ink": "24 16 10",
-          "--ms-gold-fill": "144 124 78",
-          "--ms-seal-active-ink": "24 16 10",
-          "--ms-seal-available-ink": "24 16 10",
-          "--ms-seal-tab-ink": "240 217 160",
-          "--ms-seal-active": "138 104 24",
-          "--ms-seal-available": "142 28 14",
-          "--ms-seal-completed": "74 10 8",
-          "--ms-seal-failed": "10 10 10",
-          "--ms-seal-locked": "42 32 24",
-          "--ms-stamp-red": "138 20 20",
-          "--ms-stamp-gold": "110 84 24",
-          "--ms-paper-shadow": "rgba(0, 0, 0, .7)",
-        },
-        // Royal — midnight-blue board, cream parchment, silver-and-gold seals.
-        '.ms-app[data-palette="royal"]': {
-          "--ms-board-1": "30 39 86",
-          "--ms-board-2": "18 24 58",
-          "--ms-board-3": "10 14 38",
-          "--ms-board-frame": "10 14 38",
-          "--ms-board-frame-hi": "58 70 130",
-          "--ms-paper-1": "242 230 200",
-          "--ms-paper-2": "226 212 173",
-          "--ms-paper-3": "196 183 138",
-          "--ms-paper-edge": "110 96 56",
-          "--ms-ink-1": "27 26 46",
-          "--ms-ink-2": "42 38 64",
-          "--ms-ink-3": "64 60 91",
-          "--ms-ink-4": "72 70 98",
-          "--ms-gold-1": "232 216 160",
-          "--ms-gold-2": "194 160 76",
-          "--ms-gold-3": "142 108 32",
-          "--ms-gold-4": "90 68 12",
-          "--ms-gold-ink": "91 69 20",
-          "--ms-gold-fill": "153 122 53",
-          "--ms-seal-active-ink": "86 71 34",
-          "--ms-seal-available-ink": "64 65 136",
-          "--ms-seal-tab-ink": "240 217 160",
-          "--ms-seal-active": "194 160 76",
-          "--ms-seal-available": "74 76 158",
-          "--ms-seal-completed": "44 42 94",
-          "--ms-seal-failed": "42 42 58",
-          "--ms-seal-locked": "90 76 106",
-          "--ms-stamp-red": "138 52 52",
-          "--ms-stamp-gold": "142 108 32",
-          "--ms-paper-shadow": "rgba(8, 12, 38, .55)",
-        },
-        // Forest — mossy board, sun-bleached parchment, verdigris seals.
-        '.ms-app[data-palette="forest"]': {
-          "--ms-board-1": "42 62 34",
-          "--ms-board-2": "27 42 22",
-          "--ms-board-3": "14 26 10",
-          "--ms-board-frame": "26 42 20",
-          "--ms-board-frame-hi": "74 94 58",
-          "--ms-paper-1": "239 224 184",
-          "--ms-paper-2": "221 201 152",
-          "--ms-paper-3": "192 170 120",
-          "--ms-paper-edge": "106 84 48",
-          "--ms-ink-1": "30 36 16",
-          "--ms-ink-2": "46 58 24",
-          "--ms-ink-3": "49 59 26",
-          "--ms-ink-4": "58 68 35",
-          "--ms-gold-1": "232 200 144",
-          "--ms-gold-2": "192 138 60",
-          "--ms-gold-3": "138 90 32",
-          "--ms-gold-4": "74 46 12",
-          "--ms-gold-ink": "90 58 21",
-          "--ms-gold-fill": "158 119 71",
-          "--ms-seal-active-ink": "37 73 35",
-          "--ms-seal-available-ink": "109 46 17",
-          "--ms-seal-tab-ink": "246 233 199",
-          "--ms-seal-active": "62 122 58",
-          "--ms-seal-available": "176 74 28",
-          "--ms-seal-completed": "74 36 16",
-          "--ms-seal-failed": "42 24 18",
-          "--ms-seal-locked": "58 52 34",
-          "--ms-stamp-red": "156 58 40",
-          "--ms-stamp-gold": "138 90 32",
-          "--ms-paper-shadow": "rgba(20, 30, 12, .55)",
-        },
-        // Nocturno — starless-night board, moonlit parchment, ember seals.
-        '.ms-app[data-palette="nocturno"]': {
-          "--ms-board-1": "26 34 56",
-          "--ms-board-2": "14 20 36",
-          "--ms-board-3": "7 11 22",
-          "--ms-board-frame": "6 9 18",
-          "--ms-board-frame-hi": "46 58 94",
-          "--ms-paper-1": "239 226 188",
-          "--ms-paper-2": "221 202 154",
-          "--ms-paper-3": "194 171 120",
-          "--ms-paper-edge": "106 90 56",
-          "--ms-ink-1": "34 26 16",
-          "--ms-ink-2": "54 41 26",
-          "--ms-ink-3": "68 54 36",
-          "--ms-ink-4": "77 64 43",
-          "--ms-gold-1": "255 217 138",
-          "--ms-gold-2": "232 176 76",
-          "--ms-gold-3": "176 124 36",
-          "--ms-gold-4": "110 74 16",
-          "--ms-gold-ink": "87 61 18",
-          "--ms-gold-fill": "176 124 36",
-          "--ms-seal-active-ink": "87 61 16",
-          "--ms-seal-available-ink": "116 42 18",
-          "--ms-seal-tab-ink": "246 233 199",
-          "--ms-seal-active": "217 152 40",
-          "--ms-seal-available": "184 67 28",
-          "--ms-seal-completed": "106 36 16",
-          "--ms-seal-failed": "22 22 22",
-          "--ms-seal-locked": "58 54 80",
-          "--ms-stamp-red": "176 52 38",
-          "--ms-stamp-gold": "176 124 36",
-          "--ms-paper-shadow": "rgba(2, 5, 14, .7)",
-        },
-        // The tavern canvas: warm light from above, dark from below, wood below
-        // that. `::before` are the cork specks, `::after` the paper grain.
-        ".ms-tavern": {
-          background:
-            "radial-gradient(ellipse at 50% 0%, rgba(255,220,140,.10), transparent 50%)," +
-            "radial-gradient(ellipse at 50% 120%, rgba(0,0,0,.7), transparent 60%)," +
-            "linear-gradient(180deg, rgb(var(--ms-board-1)), rgb(var(--ms-board-2)) 70%, rgb(var(--ms-board-3)))",
-          position: "relative",
-        },
-        ".ms-tavern::before": {
-          content: '""',
-          position: "absolute",
-          inset: "0",
-          pointerEvents: "none",
-          backgroundImage:
-            "radial-gradient(circle at 12% 22%, rgba(255,220,160,.06) 0 1.5px, transparent 2px)," +
-            "radial-gradient(circle at 78% 11%, rgba(0,0,0,.25) 0 1px, transparent 2px)," +
-            "radial-gradient(circle at 33% 76%, rgba(0,0,0,.18) 0 1.5px, transparent 2.5px)," +
-            "radial-gradient(circle at 88% 60%, rgba(255,220,160,.06) 0 1px, transparent 2px)," +
-            "radial-gradient(circle at 50% 45%, rgba(0,0,0,.18) 0 1.2px, transparent 2px)," +
-            "radial-gradient(circle at 18% 92%, rgba(255,220,160,.05) 0 1.5px, transparent 2px)",
-          backgroundSize: "280px 280px",
-          opacity: ".85",
-        },
-        ".ms-tavern::after": {
-          content: '""',
-          position: "absolute",
-          inset: "0",
-          pointerEvents: "none",
-          backgroundImage: "url('/assets/misiones/textures/wall-bg.png')",
-          backgroundSize: "cover",
-          backgroundPosition: "center",
-          backgroundRepeat: "no-repeat",
-          mixBlendMode: "overlay",
-          opacity: ".7",
-        },
-        // ── Swappable surface textures for the showcase (ancestor toggle) ──
-        "[data-surface='corcho'] .ms-tavern::after": {
-          backgroundImage: "url('/assets/misiones/textures/cork-board.png')",
-          backgroundSize: "cover",
-          backgroundRepeat: "no-repeat",
-          opacity: ".6",
-        },
-        "[data-surface='cuero'] .ms-tavern::after": {
-          backgroundImage: "url('/assets/misiones/textures/leather-grain.png')",
-          backgroundSize: "520px 520px",
-          backgroundRepeat: "repeat",
-          opacity: ".5",
-        },
-        "[data-surface='fieltro'] .ms-tavern::after": {
-          backgroundImage: "url('/assets/misiones/textures/felt.png')",
-          backgroundSize: "cover",
-          backgroundRepeat: "no-repeat",
-          opacity: ".55",
-        },
-        "[data-surface='piedra'] .ms-tavern::after": {
-          backgroundImage: "url('/assets/misiones/textures/slate.png')",
-          backgroundSize: "cover",
-          backgroundRepeat: "no-repeat",
-          opacity: ".62",
-        },
-        "[data-surface='fieltro'] .ms-tavern": {
-          filter: "saturate(.9)",
         },
       })
 
@@ -3619,24 +3354,6 @@ const config: Config = {
             "inset 0 0 0 1px rgba(120,82,38,.45), inset 0 0 26px rgba(150,104,48,.14)," +
             "0 1px 1px rgba(20,10,0,.5), 0 5px 8px -2px rgba(20,10,0,.45), 0 16px 22px -14px rgba(20,10,0,.6)",
         },
-        // A sheet torn out of a ledger, for the chain nodes.
-        ".ms-torn": {
-          clipPath: "polygon(2% 4%, 6% 0%, 95% 1%, 100% 5%, 99% 96%, 95% 100%, 5% 99%, 0% 95%)",
-        },
-        // ── A paper pinned to the board: straightens and lifts on hover ─────
-        ".ms-pinned": {
-          cursor: "pointer",
-          transformOrigin: "50% 0%",
-          transition: "transform .25s cubic-bezier(.34,1.56,.64,1), filter .2s ease, box-shadow .2s ease",
-        },
-        ".ms-pinned:hover": {
-          transform: "translateY(-4px) rotate(0deg)",
-          filter: "brightness(1.04)",
-          zIndex: "5",
-          boxShadow:
-            "inset 0 0 40px rgba(80,50,20,.18), 0 4px 8px rgba(0,0,0,.4)," +
-            "0 16px 32px var(--ms-paper-shadow), 0 24px 50px -10px rgba(0,0,0,.5)",
-        },
         // ── Cork board panel (holds the papers); ::after is the lantern light ─
         ".ms-cork": {
           position: "relative",
@@ -3658,40 +3375,6 @@ const config: Config = {
           backgroundImage: WOOD,
           backgroundSize: "432px 768px",
           color: "rgb(var(--ms-gold-1))",
-        },
-        // ── Side rail: raised panel above the board (layers on .ms-wood; texture-overlay TODO) ──
-        ".ms-side-rail": {
-          position: "relative",
-          zIndex: "3",
-          boxShadow:
-            "7px 0 26px -6px rgba(0,0,0,.72), inset -3px 0 0 rgba(0,0,0,.55)," +
-            "inset 4px 0 10px -6px rgba(255,220,150,.18), inset 0 0 20px rgba(0,0,0,.5)",
-        },
-        // ── Parchment control panel (filters bar; texture-overlay TODO) ─────
-        ".ms-filters": {
-          position: "relative",
-          borderRadius: "10px",
-          padding: "16px 18px 18px",
-          background:
-            "radial-gradient(ellipse at 18% 12%, rgba(120,70,30,.07), transparent 55%)," +
-            "radial-gradient(ellipse at 50% 50%, rgb(var(--ms-paper-1)), rgb(var(--ms-paper-2)) 72%, rgb(var(--ms-paper-3)))",
-          border: "1px solid rgb(var(--ms-ink-3))",
-          boxShadow:
-            "0 14px 30px -14px rgba(0,0,0,.55), inset 0 0 44px rgba(80,50,20,.14), inset 0 1px 0 rgba(255,255,255,.35)",
-          color: "rgb(var(--ms-ink-1))",
-        },
-        ".ms-filters-rule": {
-          flex: "1",
-          height: "2px",
-          borderRadius: "2px",
-          background: "linear-gradient(90deg, rgba(90,60,30,.45), rgba(90,60,30,.10) 70%, transparent)",
-        },
-        ".ms-filters-divider": {
-          height: "1px",
-          margin: "14px 0 12px",
-          background:
-            "linear-gradient(90deg, transparent, rgba(60,40,20,.30) 15%, rgba(60,40,20,.30) 85%, transparent)",
-          boxShadow: "0 1px 0 rgba(255,255,255,.4)",
         },
         // ── Wooden frame around the cork board (wraps .ms-cork): madera.png as the
         // moulding, the shadows of the frame falling on the cork as ::after.
@@ -4353,6 +4036,55 @@ const config: Config = {
           boxShadow: "inset 0 0 0 1px #0C0603, inset 0 0 0 2px rgba(255,220,170,.16), 0 12px 18px -10px rgba(20,10,0,.7)",
         },
         ".ms-plaque .ms-req": { color: "#D2BC8C" },
+        // ── La Mazmorra: a chalk slate in a wooden frame (layers on .ms-wood), a shelf with chalk and a cloth ──
+        ".ms-marco-tiza": {
+          position: "relative",
+          padding: "11px 11px 0",
+          borderRadius: "3px",
+          boxShadow: "inset 0 0 0 1px #0C0603, inset 0 0 0 2px rgba(255,220,170,.18), 0 2px 0 #170B04, 0 14px 16px -8px rgba(20,10,0,.75)",
+        },
+        ".ms-pizarra": {
+          position: "relative",
+          padding: "12px 18px 8px",
+          color: "#F1EEE4",
+          background:
+            "radial-gradient(ellipse 60% 40% at 24% 18%, rgba(241,238,228,.07), rgba(241,238,228,0) 70%)," +
+            "radial-gradient(ellipse 50% 46% at 78% 70%, rgba(241,238,228,.06), rgba(241,238,228,0) 70%)," +
+            "linear-gradient(168deg, #2F3533, #252A29 55%, #2B302E)",
+          boxShadow: "inset 0 0 0 1px #0A0C0B, inset 0 0 26px rgba(0,0,0,.6)",
+        },
+        // The shelf under the slate; its ::after is the red cloth lying on it.
+        ".ms-repisa": {
+          position: "relative",
+          height: "13px",
+          margin: "0 -11px",
+          background: `linear-gradient(180deg, rgba(255,220,170,.28), rgba(255,220,170,0) 30%, rgba(0,0,0,.3)), #3A2110 ${WOOD} 0 0/432px 768px`,
+          boxShadow: "inset 0 0 0 1px #0C0603, 0 5px 6px -2px rgba(20,10,0,.7)",
+          borderRadius: "0 0 3px 3px",
+        },
+        ".ms-repisa::after": {
+          content: '""',
+          position: "absolute",
+          right: "54px",
+          top: "-9px",
+          width: "46px",
+          height: "11px",
+          borderRadius: "3px 4px 2px 3px",
+          background: "linear-gradient(#8E3A2A, #6A2518)",
+          boxShadow: "inset 0 2px 0 rgba(255,255,255,.14), 0 1px 2px rgba(0,0,0,.6)",
+          transform: "rotate(-2deg)",
+        },
+        ".ms-tiza": {
+          position: "absolute",
+          left: "44px",
+          top: "-6px",
+          width: "30px",
+          height: "7px",
+          borderRadius: "2px",
+          background: "#F1EEE4",
+          boxShadow: "0 1px 1px rgba(0,0,0,.6)",
+          transform: "rotate(4deg)",
+        },
         ".ms-ru-card": { display: "flex", flexDirection: "column" },
         ".ms-ru-card .ms-pp-b": { flex: "1", gap: "8px" },
         ".ms-ru-rumbo": {
@@ -4410,212 +4142,7 @@ const config: Config = {
         // ── Reduced motion: no loop, no fall, no stamp, no transition ──────
         "@media (prefers-reduced-motion: reduce)": {
           ".ms-loop, .ms-loop::after, .ms-cork::after, .ms-etiq, .ms-ru-tiembla, .ms-cae > *, .ms-estampa": { animation: "none" },
-          ".ms-pinned, .ms-pinned:hover": { transform: "none", transition: "none" },
           ".ms-pp, .ms-colg": { transition: "none" },
-        },
-        // ── The desk the letter is read on (planks running the other way) ──
-        ".ms-desk": {
-          background:
-            "radial-gradient(ellipse at 50% 0%, rgba(255,210,150,.10), transparent 60%)," +
-            "repeating-linear-gradient(92deg, #3a2410 0px, #5a3818 18px, #2e1a0a 28px, #5a3818 50px, #3a2410 72px), #3a2410",
-          boxShadow: "inset 0 0 80px rgba(0,0,0,.65), -10px 0 30px rgba(0,0,0,.55)",
-        },
-        // ── Leather tab (side-rail nav) ────────────────────────────────────
-        ".ms-tab": {
-          display: "flex",
-          alignItems: "center",
-          gap: "10px",
-          padding: "12px 16px",
-          fontFamily: "'IM Fell English SC', Cinzel, serif",
-          fontSize: "12px",
-          letterSpacing: ".10em",
-          textTransform: "uppercase",
-          color: "rgb(var(--ms-gold-1) / .85)",
-          backgroundImage:
-            "url('/assets/misiones/textures/leather-grain.png')," +
-            "linear-gradient(90deg, rgb(var(--ms-board-frame-hi)), rgb(var(--ms-board-frame)) 80%, transparent)",
-          backgroundSize: "160px, cover",
-          backgroundBlendMode: "overlay, normal",
-          borderLeft: "3px solid transparent",
-          cursor: "pointer",
-          transition: "background-color .15s, border-color .15s, box-shadow .15s, color .15s, filter .15s, transform .15s",
-        },
-        ".ms-tab:hover": {
-          background: "linear-gradient(90deg, rgb(var(--ms-board-frame-hi)), rgb(var(--ms-board-frame)) 80%, transparent)",
-          filter: "brightness(1.25)",
-          color: "rgb(var(--ms-gold-1))",
-        },
-        ".ms-tab[aria-current='page']": {
-          background: "linear-gradient(90deg, rgb(var(--ms-board-frame-hi)), rgb(var(--ms-board-frame)) 80%, transparent)",
-          filter: "brightness(1.45)",
-          color: "rgb(var(--ms-gold-1))",
-          borderLeftColor: "rgb(var(--ms-gold-2))",
-          boxShadow: "inset 6px 0 18px -6px rgb(var(--ms-gold-1) / .25)",
-        },
-        // ── Menu-item variants — same `.ms-tab` markup, restyled by an
-        // ancestor `[data-tabstyle]`. Leather (above) stays the default.
-        // Placa — a raised carved-wood plaque.
-        "[data-tabstyle='placa'] nav": { padding: "16px 12px", gap: "9px" },
-        "[data-tabstyle='placa'] .ms-tab": {
-          borderRadius: "6px",
-          background: "linear-gradient(180deg, rgb(var(--ms-board-frame-hi)), rgb(var(--ms-board-frame)))",
-          border: "1px solid rgba(0,0,0,.55)",
-          boxShadow:
-            "inset 0 1px 0 rgba(255,220,150,.20), inset 0 -2px 4px rgba(0,0,0,.4), 0 2px 4px rgba(0,0,0,.4)",
-          color: "rgb(var(--ms-gold-1))",
-        },
-        "[data-tabstyle='placa'] .ms-tab:hover": {
-          filter: "brightness(1.14)",
-          transform: "translateX(3px)",
-        },
-        "[data-tabstyle='placa'] .ms-tab[aria-current='page']": {
-          background: "linear-gradient(180deg, rgb(var(--ms-gold-2)), rgb(var(--ms-gold-fill)))",
-          color: "#1e120a",
-          borderColor: "rgb(var(--ms-gold-4))",
-          boxShadow: "inset 0 2px 5px rgba(0,0,0,.45), 0 0 14px -4px rgb(var(--ms-gold-2))",
-        },
-        "[data-tabstyle='placa'] .ms-tab[aria-current='page'] > span:nth-child(3)": { display: "none" },
-        // Sello — a wax-seal medallion.
-        "[data-tabstyle='sello'] nav": { padding: "14px 10px", gap: "4px" },
-        "[data-tabstyle='sello'] .ms-tab": {
-          background: "none",
-          borderLeft: "none",
-          padding: "8px 10px",
-          borderRadius: "10px",
-          color: "rgb(var(--ms-gold-1))",
-          gap: "12px",
-        },
-        "[data-tabstyle='sello'] .ms-tab > span:first-child": {
-          width: "36px",
-          height: "36px",
-          borderRadius: "50%",
-          display: "grid",
-          placeItems: "center",
-          opacity: "1",
-          background: "radial-gradient(circle at 36% 30%, rgb(var(--ms-seal-available)), rgb(var(--ms-seal-completed)))",
-          color: "#f5d785",
-          fontSize: "15px",
-          boxShadow:
-            "inset 0 -2px 5px rgba(0,0,0,.5), inset 0 2px 3px rgba(255,220,150,.25), 0 2px 4px rgba(0,0,0,.45)",
-        },
-        "[data-tabstyle='sello'] .ms-tab:hover": { background: "rgba(255,220,150,.06)" },
-        "[data-tabstyle='sello'] .ms-tab[aria-current='page']": { background: "rgba(255,220,150,.10)" },
-        "[data-tabstyle='sello'] .ms-tab[aria-current='page'] > span:first-child": {
-          background: "radial-gradient(circle at 36% 30%, rgb(var(--ms-gold-2)), rgb(var(--ms-gold-4)))",
-          boxShadow: "0 0 14px -2px rgb(var(--ms-gold-2)), inset 0 -2px 5px rgba(0,0,0,.4)",
-        },
-        "[data-tabstyle='sello'] .ms-tab[aria-current='page'] > span:nth-child(3)": { display: "none" },
-        // Grabado — engraved brass, minimal.
-        "[data-tabstyle='grabado'] nav": { padding: "10px 0", gap: "0" },
-        "[data-tabstyle='grabado'] .ms-tab": {
-          background: "none",
-          padding: "13px 20px",
-          color: "rgb(var(--ms-gold-2))",
-          letterSpacing: ".16em",
-          borderLeft: "3px solid transparent",
-          borderBottom: "1px solid rgba(255,220,150,.07)",
-        },
-        "[data-tabstyle='grabado'] .ms-tab > span:first-child": { opacity: ".5" },
-        "[data-tabstyle='grabado'] .ms-tab:hover": {
-          color: "rgb(var(--ms-gold-1))",
-          background: "linear-gradient(90deg, rgba(255,220,150,.06), transparent 70%)",
-        },
-        "[data-tabstyle='grabado'] .ms-tab[aria-current='page']": {
-          color: "rgb(var(--ms-gold-1))",
-          borderLeftColor: "rgb(var(--ms-gold-2))",
-          textShadow: "0 0 8px rgba(255,220,150,.45)",
-          background: "linear-gradient(90deg, rgba(255,220,150,.12), transparent 72%)",
-        },
-        "[data-tabstyle='grabado'] .ms-tab[aria-current='page'] > span:nth-child(3)": { display: "none" },
-        // Estandarte — a heraldic hanging banner.
-        "[data-tabstyle='estandarte'] nav": { padding: "16px 14px", gap: "11px" },
-        "[data-tabstyle='estandarte'] .ms-tab": {
-          padding: "12px 14px 17px",
-          border: "none",
-          color: "rgb(var(--ms-seal-tab-ink))",
-          background: "linear-gradient(180deg, rgb(var(--ms-seal-available)), rgb(var(--ms-seal-completed)))",
-          clipPath: "polygon(0 0,100% 0,100% 100%,50% 84%,0 100%)",
-          boxShadow: "inset 0 1px 0 rgba(255,220,150,.25), 0 3px 6px -1px rgba(0,0,0,.5)",
-        },
-        "[data-tabstyle='estandarte'] .ms-tab:hover": {
-          filter: "brightness(1.12)",
-          transform: "translateY(-2px)",
-        },
-        "[data-tabstyle='estandarte'] .ms-tab[aria-current='page']": {
-          background: "linear-gradient(180deg, rgb(var(--ms-gold-2)), rgb(var(--ms-gold-fill)))",
-          color: "#1e120a",
-          boxShadow: "inset 0 1px 0 rgba(255,255,255,.35), 0 0 16px -3px rgb(var(--ms-gold-2))",
-        },
-        "[data-tabstyle='estandarte'] .ms-tab[aria-current='page'] > span:nth-child(3)": { display: "none" },
-        // Manuscrito — illuminated minimal text.
-        "[data-tabstyle='manuscrito'] nav": { padding: "16px 8px", gap: "3px" },
-        "[data-tabstyle='manuscrito'] .ms-tab": {
-          background: "none",
-          border: "none",
-          padding: "10px 16px",
-          fontFamily: "'Cinzel Decorative', Cinzel, serif",
-          textTransform: "none",
-          letterSpacing: ".01em",
-          fontSize: "15px",
-          color: "rgb(var(--ms-gold-1))",
-        },
-        "[data-tabstyle='manuscrito'] .ms-tab > span:first-child": {
-          color: "rgb(var(--ms-gold-3))",
-          opacity: ".85",
-        },
-        "[data-tabstyle='manuscrito'] .ms-tab:hover": { color: "#fff2d0" },
-        "[data-tabstyle='manuscrito'] .ms-tab[aria-current='page'] > span:nth-child(2)": {
-          borderBottom: "2px solid rgb(var(--ms-gold-2))",
-          paddingBottom: "3px",
-        },
-        "[data-tabstyle='manuscrito'] .ms-tab[aria-current='page'] > span:first-child": {
-          color: "rgb(var(--ms-gold-1))",
-          opacity: "1",
-        },
-        "[data-tabstyle='manuscrito'] .ms-tab[aria-current='page'] > span:nth-child(3)": { display: "none" },
-        // ── Wax stamp struck across a finished paper ───────────────────────
-        ".ms-stamp": {
-          position: "absolute",
-          pointerEvents: "none",
-          whiteSpace: "nowrap",
-          fontFamily: "'Cinzel Decorative', Cinzel, serif",
-          fontWeight: "700",
-          fontSize: "22px",
-          textTransform: "uppercase",
-          letterSpacing: ".18em",
-          padding: "6px 14px 4px",
-          color: "rgb(var(--ms-stamp-red))",
-          border: "3px double rgb(var(--ms-stamp-red))",
-          opacity: ".84",
-          transform: "rotate(-14deg)",
-          mixBlendMode: "multiply",
-          filter: "contrast(1.05)",
-          textShadow: "1px 1px 0 rgba(255,255,255,.06)",
-        },
-        ".ms-stamp-failed": {
-          color: "rgb(var(--ms-ink-1))",
-          borderColor: "rgb(var(--ms-ink-1))",
-          transform: "rotate(-8deg)",
-        },
-        // ── Gold motes over an in-progress quest ───────────────────────────
-        ".ms-sparkle": {
-          position: "absolute",
-          borderRadius: "50%",
-          pointerEvents: "none",
-          opacity: "0",
-          filter: "blur(.4px)",
-          background:
-            "radial-gradient(circle, rgb(var(--ms-gold-1)) 0%, rgb(var(--ms-gold-2)) 40%, transparent 70%)",
-        },
-        // ── Illuminated manuscript initial ─────────────────────────────────
-        ".ms-drop-cap::first-letter": {
-          float: "left",
-          fontFamily: "'Cinzel Decorative', Cinzel, serif",
-          fontSize: "3.2em",
-          lineHeight: ".85",
-          margin: ".05em .1em 0 0",
-          color: "rgb(var(--ms-gold-3))",
-          textShadow: "1px 1px 0 rgba(255,220,160,.4)",
         },
         ".ms-scroll": { scrollbarWidth: "thin", scrollbarColor: "rgba(150,110,60,.35) transparent" },
         ".ms-scroll::-webkit-scrollbar": { width: "10px", height: "10px" },

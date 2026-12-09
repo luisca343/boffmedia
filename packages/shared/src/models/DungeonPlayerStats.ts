@@ -3,6 +3,7 @@
 /* tslint:disable */
 /* eslint-disable */
 import type { DungeonBestRun } from './DungeonBestRun';
+import type { DungeonRecentRun } from './DungeonRecentRun';
 export type DungeonPlayerStats = {
     /**
      * Rank position
@@ -48,5 +49,9 @@ export type DungeonPlayerStats = {
      * The run this player is ranked on; null if they have never played
      */
     mejorPartida: DungeonBestRun | null;
+    /**
+     * The player's 5 newest runs, newest first; empty if none
+     */
+    recentRuns: Array<DungeonRecentRun>;
 };
 

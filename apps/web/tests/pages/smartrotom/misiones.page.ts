@@ -9,6 +9,7 @@ export const BITACORA_PATH = "/smartrotom/misiones/bitacora"
 export const MOCHILA_PATH = "/smartrotom/misiones/mochila"
 export const TRAMA_PATH = "/smartrotom/misiones/trama"
 export const MAPA_PATH = "/smartrotom/misiones/mapa"
+export const MAZMORRA_PATH = "/smartrotom/misiones/mazmorra"
 
 export const ARCHIVO_TABS = ["personajes", "botin", "historial"] as const
 export type ArchivoTab = (typeof ARCHIVO_TABS)[number]
@@ -27,7 +28,8 @@ const escapeRegExp = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&
  * Misiones: En ruta (index) + El Tablón (/tablon) + the letter (SL1); Archivo with
  * three tags, a misión page per quest and a personaje page per giver (SL2); La Trama
  * with its wall, stacked view and next-step strip (SL3); Mapa del Reino with giver pins,
- * the cartouche and its world switch, and «Ver en el mapa» on every page that names a giver (SL4).
+ * the cartouche and its world switch, and «Ver en el mapa» on every page that names a giver (SL4);
+ * La Mazmorra with the ranking on the chalk slate, «Tu marca» and «Tus últimas partidas» (SL5).
  */
 export class MisionesPage extends BasePage {
   readonly heading: Locator
@@ -54,6 +56,12 @@ export class MisionesPage extends BasePage {
   readonly notOnMapSlip: Locator
   /** mapa.link — «Ver en el mapa» on En ruta, the letter, the misión and the personaje pages. */
   readonly mapLink: Locator
+  /** La Mazmorra: the title sign, the slate (mazmorra.leaderboard.label), the record plaque, the runs sheet and the no-runs memo. */
+  readonly mazmorraHeading: Locator
+  readonly slate: Locator
+  readonly recordHeading: Locator
+  readonly runsHeading: Locator
+  readonly noRunsMemo: Locator
 
   constructor(page: Page) {
     super(page)
@@ -78,6 +86,20 @@ export class MisionesPage extends BasePage {
     this.legend = page.getByRole("group", { name: "Leyenda del mapa" })
     this.notOnMapSlip = page.getByText("Ese lugar no está en el mapa.")
     this.mapLink = page.locator("main").getByRole("link", { name: "Ver en el mapa" })
+    this.mazmorraHeading = page.getByRole("heading", { level: 1, name: "La Mazmorra" })
+    this.slate = page.getByRole("region", { name: "Clasificación" })
+    this.recordHeading = page.getByRole("heading", { name: "Tu marca" })
+    this.runsHeading = page.getByRole("heading", { name: "Tus últimas partidas" })
+    this.noRunsMemo = page.getByText(/Aún no has bajado a la mazmorra/).filter({ visible: true })
+  }
+
+  /** The runs on «Tus últimas partidas»: one list item per run. */
+  get runRows() {
+    return this.page.locator("section", { has: this.runsHeading }).getByRole("listitem")
+  }
+
+  async gotoMazmorra() {
+    await this.page.goto(MAZMORRA_PATH)
   }
 
   /** A rail sign by its label (sideRail.tabs.*.label). */

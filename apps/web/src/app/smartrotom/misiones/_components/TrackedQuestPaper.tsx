@@ -11,7 +11,7 @@ import { missionHref, nextObjective, tiltFor } from "../_utils/quests"
 import { completionCopy, isReady, sealOf } from "../_utils/status"
 import { giverHref } from "./QuestSheet"
 import { Seal } from "./Seal"
-import { NpcPortrait } from "./ui"
+import { NpcPortrait } from "./NpcPortrait"
 
 /** Where the giver is from the player: a bearing in the same dimension, or the world they stand in. */
 export type TrackedRoute = { blocks: number; dir: Dir } | { world: string }

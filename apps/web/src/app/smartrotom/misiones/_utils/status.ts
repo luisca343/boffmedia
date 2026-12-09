@@ -14,58 +14,6 @@ export function normalizeStatus(quest: Pick<QuestData, "status" | "requirements"
 }
 
 /**
- * The seal's label, as a key into the `misiones` namespace — never the copy
- * itself, so a module-scope map cannot pin the board to one language.
- */
-export const STATUS_LABEL_KEY: Record<SealStatus, string> = {
-  ACTIVE: "status.active",
-  AVAILABLE: "status.available",
-  COMPLETED: "status.completed",
-  FAILED: "status.failed",
-  LOCKED: "status.locked",
-}
-
-/** The letter struck into the wax. */
-export const STATUS_GLYPH: Record<SealStatus, string> = {
-  ACTIVE: "V",
-  AVAILABLE: "D",
-  COMPLETED: "C",
-  FAILED: "F",
-  LOCKED: "L",
-}
-
-/**
- * Wax colour as a CSS value — these go into SVG `fill`, which Tailwind cannot
- * reach, so they are read from the token vars and applied as attributes. Legal
- * as a data-driven value, unlike a `bg-ms-seal-${s}` class.
- */
-export const SEAL_FILL: Record<SealStatus, string> = {
-  ACTIVE: "rgb(var(--ms-seal-active))",
-  AVAILABLE: "rgb(var(--ms-seal-available))",
-  COMPLETED: "rgb(var(--ms-seal-completed))",
-  FAILED: "rgb(var(--ms-seal-failed))",
-  LOCKED: "rgb(var(--ms-seal-locked))",
-}
-
-/** Literal classes, so the JIT can see every one of them. */
-export const SEAL_TEXT: Record<SealStatus, string> = {
-  ACTIVE: "text-ms-seal-active-ink",
-  AVAILABLE: "text-ms-seal-available-ink",
-  COMPLETED: "text-ms-seal-completed",
-  FAILED: "text-ms-seal-failed",
-  LOCKED: "text-ms-seal-locked",
-}
-
-/** Papers weather with their status: sealed ones grey out, failed ones fade. */
-export const STATUS_PAPER_FILTER: Record<SealStatus, string> = {
-  ACTIVE: "",
-  AVAILABLE: "",
-  COMPLETED: "brightness-95",
-  FAILED: "grayscale-[.3] brightness-[.85]",
-  LOCKED: "grayscale-[.5] brightness-[.78]",
-}
-
-/**
  * The same weathering for papers whose text must stay readable (La Trama's wall): the grey
  * lives on a backing layer (`.ms-gasta-*` in the ms plugin), never on the ink above it.
  */
@@ -85,8 +33,6 @@ export const STATUS_ORDER: Record<SealStatus, number> = {
   FAILED: 4,
   LOCKED: 5,
 }
-
-export const SEAL_STATUSES: SealStatus[] = ["ACTIVE", "AVAILABLE", "COMPLETED", "FAILED", "LOCKED"]
 
 /** True for an ACTIVE quest with at least one objective, every one of them met. */
 export function isReady(quest: Pick<QuestData, "status" | "requirements" | "objectives">): boolean {

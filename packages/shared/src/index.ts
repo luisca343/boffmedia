@@ -222,6 +222,7 @@ export type { DropRates } from './models/DropRates';
 export type { DungeonBestRun } from './models/DungeonBestRun';
 export type { DungeonPlayerStats } from './models/DungeonPlayerStats';
 export type { DungeonRankingEntry } from './models/DungeonRankingEntry';
+export type { DungeonRecentRun } from './models/DungeonRecentRun';
 export type { DungeonRunParticipantDto } from './models/DungeonRunParticipantDto';
 export type { EditorialBoardMember } from './models/EditorialBoardMember';
 export type { EditPostDto } from './models/EditPostDto';

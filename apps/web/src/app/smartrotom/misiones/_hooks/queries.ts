@@ -113,8 +113,9 @@ export function useDungeonRanking(limit?: number) {
 
 /**
  * The signed-in player's own dungeon stats, keyed by uuid — mirrors
- * useArcadeStreak's enabled-on-uuid gate. A 404 means "no runs yet", not a
- * failure, so it resolves to `null` instead of throwing into render.
+ * useArcadeStreak's enabled-on-uuid gate. Only a 404 means "no runs yet" and resolves
+ * to `null`; any other failure throws so the page can offer a retry instead of
+ * claiming the player has never played.
  */
 export function useDungeonPlayerStats() {
   const uuid = useRotomUuid()
@@ -123,6 +124,8 @@ export function useDungeonPlayerStats() {
     enabled: Boolean(uuid),
     queryFn: async () => {
       const result = await MazmorraService.getPlayerStats(uuid as string)
+      if (result.statusCode === 404) return null
+      if (!result.success) throw new Error(result.error || result.message || `HTTP ${result.statusCode}`)
       return result.data ?? null
     },
   })

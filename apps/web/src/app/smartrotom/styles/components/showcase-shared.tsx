@@ -71,7 +71,7 @@ const SCOPE_SKIN: Record<AppKey, string> = {
   mtw: "bg-mtw-bg font-mtw text-mtw-ink antialiased",
   tx: "bg-tx-bg bg-[image:var(--tx-app-bg)] font-tx text-tx-txt antialiased",
   // Misiones' canvas is the tavern board itself — cork, wood and lamplight.
-  ms: "ms-tavern font-ms text-ms-ink-1 antialiased",
+  ms: "ms-cork font-ms text-ms-ink-1 antialiased",
   // The Arcade's canvas is the synthwave void: two neon blooms over a violet gradient.
   ar: "ar-canvas font-ar text-ar-ink antialiased",
   // Furret Today's canvas is the paper itself — the `.ft-app` base layer already

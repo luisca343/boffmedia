@@ -7,6 +7,7 @@ import { SaveDungeonRunResponse } from './entities/save-dungeon-run-response.ent
 import { IDungeonsRepository } from './repositories/interfaces/dungeons.repository.interface';
 
 const MAX_RANKING_LIMIT = 100;
+const RECENT_RUNS = 5;
 
 @Injectable()
 export class DungeonsService {
@@ -38,6 +39,8 @@ export class DungeonsService {
       throw new NotFoundException(`No dungeon runs found for ${uuid}`);
     }
 
-    return stats;
+    const recentRuns = await this.repository.findRecentRuns(uuid, RECENT_RUNS);
+
+    return { ...stats, recentRuns };
   }
 }

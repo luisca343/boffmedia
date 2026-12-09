@@ -4,7 +4,7 @@ import { useMemo } from "react"
 import { useTranslations } from "next-intl"
 import type { QuestData, SatchelItem } from "../../_types"
 import { BoardMemo } from "../../_components/BoardStatus"
-import { ItemSprite } from "../../_components/ui"
+import { ItemSprite } from "../../_components/ItemSprite"
 import { buildSatchel } from "../../_utils/items"
 
 function Tile({ item, tilt }: { item: SatchelItem; tilt: string }) {

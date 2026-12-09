@@ -1,5 +1,6 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { DungeonRankingEntry } from './dungeon-ranking-entry.entity';
+import { DungeonRecentRun } from './dungeon-recent-run.entity';
 
 export class DungeonBestRun {
   @ApiProperty({ description: 'Stage the party started on', example: 1 })
@@ -32,4 +33,10 @@ export class DungeonPlayerStats extends DungeonRankingEntry {
     nullable: true,
   })
   mejorPartida: DungeonBestRun | null;
+
+  @ApiProperty({
+    description: "The player's 5 newest runs, newest first; empty if none",
+    type: [DungeonRecentRun],
+  })
+  recentRuns: DungeonRecentRun[];
 }

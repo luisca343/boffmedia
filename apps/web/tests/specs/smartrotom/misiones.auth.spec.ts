@@ -476,6 +476,75 @@ test.describe("Misiones — in game, an older jar (no dimension)", () => {
   })
 })
 
+/**
+ * La Mazmorra reads the public API from the browser, not the game, so the two
+ * dungeon reads are answered here: a ranking that holds the test account, and
+ * five runs, a 404 (a player who has never finished one) or a 500 (the read failed).
+ */
+async function mockDungeons(page: Page, mc: { username: string; uuid: string }, runs: boolean | "error") {
+  const cors = { "access-control-allow-origin": "*", "access-control-allow-headers": "*" }
+  const ok = (data: unknown) => ({ status: 200, contentType: "application/json", headers: cors, body: JSON.stringify({ statusCode: 200, success: true, data }) })
+  const ranking = [
+    { uuid: "u-1", rank: 1, nombre: "Ambar", mejorPisos: 42, completadas: 9, partidas: 31, mejorTiempoMs: 3492000 },
+    { uuid: "u-2", rank: 2, nombre: "Mirto", mejorPisos: 19, completadas: 1, partidas: 9, mejorTiempoMs: 2174000 },
+    { uuid: mc.uuid, rank: 3, nombre: mc.username, mejorPisos: 17, completadas: 0, partidas: 6, mejorTiempoMs: null },
+  ]
+  const recentRuns = [12, 17, 9, 30, 4].map((floors, i) => ({
+    etapaFinal: 3 + (i % 3),
+    pisosSuperados: floors,
+    completada: floors === 30,
+    duracionMs: 600000 + i * 60000,
+    muertes: i % 3,
+    abandono: floors === 9,
+    party: i % 2 === 0 ? [mc.username, "Ambar"] : [mc.username],
+    fecha: new Date(Date.now() - (i + 1) * 86400000).toISOString(),
+  }))
+  const stats = { rank: 3, mejorPartida: { etapaFinal: 5, pisosSuperados: 17, completada: false, duracionMs: 1868000, maldiciones: ["a", "b"] }, recentRuns }
+  await page.route("**/dungeons/ranking**", (route) => route.fulfill(route.request().method() === "OPTIONS" ? { status: 204, headers: cors } : ok(ranking)))
+  await page.route("**/dungeons/stats/**", (route) => {
+    if (route.request().method() === "OPTIONS") return route.fulfill({ status: 204, headers: cors })
+    if (runs === "error") return route.fulfill({ status: 500, contentType: "application/json", headers: cors, body: JSON.stringify({ statusCode: 500, success: false, message: "boom" }) })
+    return route.fulfill(runs ? ok(stats) : { status: 404, contentType: "application/json", headers: cors, body: JSON.stringify({ statusCode: 404, success: false, message: "no runs" }) })
+  })
+}
+
+test.describe("Misiones SL5 — La Mazmorra", () => {
+  test.beforeEach(async ({ page }) => {
+    const mc = await linkedAccount(page)
+    await mockMcef(page, { GET_USER_DATA: { ...FIXTURE_USER_DATA, ...mc }, getMisiones: FIXTURE_MISIONES })
+  })
+
+  test("B-66: a player with runs sees the slate, their best run and their five newest runs", async ({ misionesPage, page }) => {
+    await mockDungeons(page, await linkedAccount(page), true)
+    await misionesPage.gotoMazmorra()
+    await expect(misionesPage.mazmorraHeading).toBeVisible()
+    await expect(misionesPage.slate).toBeVisible()
+    await expect(misionesPage.slate.getByText("Tú", { exact: true })).toBeVisible()
+    await expect(misionesPage.recordHeading).toBeVisible()
+    await expect(misionesPage.runsHeading).toBeVisible()
+    await expect(misionesPage.runRows).toHaveCount(5)
+    await expect(misionesPage.noRunsMemo).toHaveCount(0)
+  })
+
+  test("B-67: a player with no runs sees the slate and a memo instead of the record and the runs", async ({ misionesPage, page }) => {
+    await mockDungeons(page, await linkedAccount(page), false)
+    await misionesPage.gotoMazmorra()
+    await expect(misionesPage.slate).toBeVisible()
+    await expect(misionesPage.noRunsMemo).toBeVisible()
+    await expect(misionesPage.recordHeading).toHaveCount(0)
+    await expect(misionesPage.runsHeading).toHaveCount(0)
+  })
+
+  test("B-68: a failed stats read says so with a retry, not «never been down», and the slate still renders", async ({ misionesPage, page }) => {
+    await mockDungeons(page, await linkedAccount(page), "error")
+    await misionesPage.gotoMazmorra()
+    await expect(misionesPage.slate).toBeVisible()
+    await expect(page.getByText("No se pudo leer tu marca en la mazmorra.").filter({ visible: true })).toBeVisible()
+    await expect(page.getByRole("button", { name: "Volver a leer" })).toBeVisible()
+    await expect(misionesPage.noRunsMemo).toHaveCount(0)
+  })
+})
+
 test.describe("Misiones — outside the game", () => {
   test("B-26: En ruta says the board is only readable in-game; no mcef, no plaque, no waypoint", async ({ misionesPage, page }) => {
     await misionesPage.gotoEnRuta()

@@ -9,7 +9,7 @@ import type { IDialogue, NPC, QuestData } from "../_types"
 import { buildChains, characterHref, characterKey, missionHref, npcForQuest, tiltFor } from "../_utils/quests"
 import { normalizeStatus, STATUS_PAPER_BACKING, sealOf } from "../_utils/status"
 import { Seal } from "./Seal"
-import { NpcPortrait } from "./ui"
+import { NpcPortrait } from "./NpcPortrait"
 
 /** The three strings: «Desbloquea» (nextQuest), «Requiere» (requiredQuests), «Relacionado» (same giver, deduced). */
 export type ThreadKind = "des" | "req" | "rel"

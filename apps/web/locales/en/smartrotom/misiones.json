@@ -116,35 +116,51 @@
       }
     },
     "mazmorra": {
-      "eyebrow": "Expedition",
       "title": "The Dungeon",
-      "subtitle": "The depths kept beneath Pallet Town — descend, and let your name be carved in stone",
-      "loading": "Descending into the depths…",
+      "subtitle": "Who has gone deepest. The game writes each run down when it ends.",
+      "loading": "Reading the slate…",
+      "error": "The dungeon leaderboard could not be read.",
+      "noRuns": "You haven't gone down the dungeon yet. Once you finish a run, your mark and your latest runs will show up here.",
+      "statsError": "Your mark in the dungeon could not be read.",
+      "signedOut": "Link your player account to see your mark and your latest runs.",
       "leaderboard": {
-        "title": "Leaderboard",
-        "empty": "No one has entered the dungeon yet.",
+        "label": "Leaderboard",
+        "title": "Server leaderboard",
+        "count": "{count, plural, one {# explorer} other {# explorers}}",
+        "top": "top {count}",
+        "empty": "No one has gone down the dungeon yet. The first run on record will open the slate.",
         "columns": {
           "rank": "Rank",
-          "player": "Player",
-          "floors": "Floors",
-          "clears": "Clears",
+          "player": "Explorer",
+          "floors": "Best floor",
+          "clears": "Cleared",
           "bestTime": "Best time"
-        }
-      },
-      "personalRecord": {
-        "title": "Your best expedition",
-        "loading": "Looking up your best expedition…",
-        "empty": "You haven't completed an expedition yet.",
-        "stats": {
-          "floors": "Floors",
-          "stage": "Stage",
-          "clearTime": "Time",
-          "curses": "Curses"
         },
-        "status": {
-          "completed": "Expedition completed",
-          "failed": "Expedition not completed"
-        }
+        "clears": "{done} of {total}",
+        "you": "You",
+        "footnote": "Cleared: runs that reached the end, out of all the runs they have played. «—» in the time column: none cleared yet."
+      },
+      "record": {
+        "title": "Your mark",
+        "floors": "{count, plural, one {floor in your best run} other {floors in your best run}}",
+        "stripFloors": "{count, plural, one {# floor} other {# floors}}",
+        "rank": "rank",
+        "stage": "Reached",
+        "time": "Time",
+        "curses": "Curses"
+      },
+      "runs": {
+        "title": "Your latest runs",
+        "today": "Today",
+        "yesterday": "Yesterday",
+        "floor": "floor {count}",
+        "stage": "Stage {count}",
+        "completed": "Cleared",
+        "abandoned": "Abandoned",
+        "unfinished": "Not cleared",
+        "deaths": "{count, plural, =0 {no deaths} one {# death} other {# deaths}}",
+        "party": "With {names}",
+        "solo": "Solo"
       }
     },
     "rewardCard": {

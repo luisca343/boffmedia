@@ -1,64 +1,59 @@
 "use client"
 
 import * as React from "react"
-import { useTranslations } from "next-intl"
-import { QuestChain } from "@/app/smartrotom/misiones/_components/QuestChain"
 import { QuestPaper } from "@/app/smartrotom/misiones/_components/QuestPaper"
 import { RewardCard } from "@/app/smartrotom/misiones/_components/RewardCard"
 import { SatchelSlot } from "@/app/smartrotom/misiones/_components/SatchelSlot"
 import { TrackedQuestPaper } from "@/app/smartrotom/misiones/_components/TrackedQuestPaper"
-import { Chip, SearchField, Select } from "@/app/smartrotom/misiones/_components/ui"
 import { buildSatchel } from "@/app/smartrotom/misiones/_utils/items"
-import { STATUS_LABEL_KEY } from "@/app/smartrotom/misiones/_utils/status"
 import { Sample, Section } from "../showcase-shared"
 import { MS_NPCS, MS_QUESTS } from "./ms-demo"
 
 // Las piezas del tablón, con datos con la MISMA forma que devuelve la API de
 // misiones — ni un campo de más: no hay xp, ni rareza, ni nivel de jugador que
 // enseñar, porque el juego no los tiene.
-const [ACTIVE_QUEST, AVAILABLE_QUEST, COMPLETED_QUEST] = MS_QUESTS
+const [ACTIVE_QUEST, AVAILABLE_QUEST, COMPLETED_QUEST, REPEATABLE_QUEST, LOCKED_QUEST, FAILED_QUEST] = MS_QUESTS
 const SATCHEL = buildSatchel(MS_QUESTS)
 
 const npcOf = (quest: (typeof MS_QUESTS)[number]) => MS_NPCS.find((npc) => npc.dialogId === quest.dialogId)
 
 export function MsTableroChapter() {
-  const t = useTranslations("misiones")
   return (
     <>
       <Section
         id="ms-papeles"
         kicker="Misiones · ms-*"
         title="Papeles"
-        lead="Un encargo es una hoja clavada al corcho. El sello dice en qué estado está, la chincheta dice si es tuya, y la estampa cae cuando se cierra."
+        lead="Un encargo es una hoja clavada al corcho. El sello dice en qué estado está y el tipo de papel dice qué clase de encargo es: carta, ficha, tira, sobre cerrado o papel viejo."
       >
         <Sample
           app="ms"
           title="Papel de misión"
           code="<QuestPaper />"
-          note="Sólo lleva datos que el juego sí tiene: el sello, el nivel requerido y los sprites reales de la recompensa. No hay XP ni tipo de misión."
-          grid
+          note="Sólo lleva datos que el juego sí tiene: el sello, el nivel requerido y los sprites reales de la recompensa. No hay XP ni tipo de misión. La chincheta dorada marca la que sigues."
+          canvas={false}
         >
-          <QuestPaper quest={ACTIVE_QUEST} giver={npcOf(ACTIVE_QUEST)} tracked onOpen={() => {}} />
-          <QuestPaper
-            quest={AVAILABLE_QUEST}
-            giver={npcOf(AVAILABLE_QUEST)}
-            onOpen={() => {}}
-          />
-          <QuestPaper
-            quest={COMPLETED_QUEST}
-            giver={npcOf(COMPLETED_QUEST)}
-            onOpen={() => {}}
-          />
+          <div className="ms-cork grid w-full grid-cols-1 gap-6 p-6 md:grid-cols-2">
+            <QuestPaper quest={ACTIVE_QUEST} giver={npcOf(ACTIVE_QUEST)} tracked onOpen={() => {}} />
+            <QuestPaper quest={AVAILABLE_QUEST} giver={npcOf(AVAILABLE_QUEST)} onOpen={() => {}} />
+            <QuestPaper quest={REPEATABLE_QUEST} giver={npcOf(REPEATABLE_QUEST)} onOpen={() => {}} />
+            <QuestPaper quest={LOCKED_QUEST} giver={npcOf(LOCKED_QUEST)} missing={1} onOpen={() => {}} />
+            <QuestPaper quest={COMPLETED_QUEST} giver={npcOf(COMPLETED_QUEST)} onOpen={() => {}} />
+            <QuestPaper quest={FAILED_QUEST} giver={npcOf(FAILED_QUEST)} onOpen={() => {}} />
+          </div>
         </Sample>
 
         <Sample
           app="ms"
           title="Misión rastreada"
           code="<TrackedQuestPaper />"
-          note="La pieza central del tablón. «Rastrear» es una elección local: el juego no guarda ninguna misión rastreada."
-          col
+          note="La pieza central de En ruta. «Rastrear» es una elección local: el juego no guarda ninguna misión rastreada. La tira del pie dice hacia dónde andar."
+          canvas={false}
         >
-          <TrackedQuestPaper quest={ACTIVE_QUEST} giver={npcOf(ACTIVE_QUEST)} />
+          <div className="ms-cork grid w-full grid-cols-1 gap-6 p-6 md:grid-cols-2">
+            <TrackedQuestPaper quest={ACTIVE_QUEST} giver={npcOf(ACTIVE_QUEST)} route={{ blocks: 42, dir: "NE" }} />
+            <TrackedQuestPaper quest={ACTIVE_QUEST} giver={npcOf(ACTIVE_QUEST)} route={{ world: "minecraft:the_nether" }} />
+          </div>
         </Sample>
       </Section>
 
@@ -83,51 +78,11 @@ export function MsTableroChapter() {
       </Section>
 
       <Section
-        id="ms-cadena"
-        kicker="Misiones · ms-*"
-        title="Cadena"
-        lead="La cuerda que ata un encargo con el siguiente. La cadena es real: el juego guarda cuál es la misión siguiente y cuáles son las requeridas."
-      >
-        <Sample app="ms" title="Cadena de misiones" code="<QuestChain />" col padded={false}>
-          <div className="p-[1.625rem]">
-            <QuestChain quest={ACTIVE_QUEST} quests={MS_QUESTS} onSelect={() => {}} />
-          </div>
-        </Sample>
-      </Section>
-
-      <Section
         id="ms-superficie"
         kicker="Misiones · ms-*"
         title="Superficie"
-        lead="El tablón no es un fondo plano: el filtro es pergamino con tinta encima, el corcho cuelga dentro de un marco de madera, y el rail lateral se separa del corcho con un realce — las tres cajas que envuelven al resto de piezas."
+        lead="El tablón no es un fondo plano: el corcho cuelga dentro de un marco de madera y los papeles se clavan encima. Son las cajas que envuelven al resto de piezas."
       >
-        <Sample
-          app="ms"
-          title="Panel de filtros"
-          code=".ms-filters"
-          note="La misma caja que usa <BoardFilters />. Sus fichas, su campo de búsqueda y su selector están escritos en tinta sobre pergamino; la caja que los envuelve es pergamino, no madera oscura."
-        >
-          <div className="ms-filters flex w-full flex-wrap items-center gap-3">
-            <SearchField className="max-w-[15rem] flex-[1_1_200px]" placeholder="Buscar encargo…" aria-label="Buscar encargo" />
-            <div className="flex flex-wrap gap-1.5">
-              <Chip active>
-                {t(STATUS_LABEL_KEY.ACTIVE)} <span>(2)</span>
-              </Chip>
-              <Chip>
-                {t(STATUS_LABEL_KEY.AVAILABLE)} <span>(1)</span>
-              </Chip>
-              <Chip>
-                {t(STATUS_LABEL_KEY.COMPLETED)} <span>(1)</span>
-              </Chip>
-            </div>
-            <div className="flex-1" />
-            <Select defaultValue="status" aria-label="Ordenar">
-              <option value="status">Por estado</option>
-              <option value="level">Por nivel</option>
-            </Select>
-          </div>
-        </Sample>
-
         <Sample
           app="ms"
           title="Corcho enmarcado"
@@ -137,50 +92,16 @@ export function MsTableroChapter() {
         >
           <div className="p-[1.625rem]">
             <div className="ms-board-frame">
-              <div className="ms-cork flex flex-wrap gap-6 p-6">
-                <QuestPaper
-                  quest={AVAILABLE_QUEST}
-                  giver={npcOf(AVAILABLE_QUEST)}
-                  onOpen={() => {}}
-                />
-                <QuestPaper
-                  quest={COMPLETED_QUEST}
-                  giver={npcOf(COMPLETED_QUEST)}
-                  onOpen={() => {}}
-                />
+              <div className="ms-cork grid grid-cols-1 gap-6 p-6 md:grid-cols-2">
+                <QuestPaper quest={AVAILABLE_QUEST} giver={npcOf(AVAILABLE_QUEST)} onOpen={() => {}} />
+                <QuestPaper quest={COMPLETED_QUEST} giver={npcOf(COMPLETED_QUEST)} onOpen={() => {}} />
               </div>
             </div>
           </div>
         </Sample>
-
-        <Sample app="ms" title="Rail lateral — panel realzado" code=".ms-wood.ms-side-rail" note="La franja de navegación del tablón: el realce la separa del corcho, igual que un panel clavado sobre la madera.">
-          <div className="ms-wood ms-side-rail flex h-[8.75rem] w-[10rem] flex-col items-center justify-center gap-1 border-r-[3px] border-[#050201] p-3 text-center font-ms-uppercase text-[0.6875rem] uppercase tracking-[.16em] text-ms-gold-1">
+        <Sample app="ms" title="Madera del letrero" code=".ms-wood" note="Los tablones de la barra lateral y del móvil: texto dorado sobre madera." canvas={false}>
+          <div className="ms-wood flex h-[8.75rem] w-[10rem] items-center justify-center p-3 text-center font-ms-uppercase text-[0.6875rem] uppercase tracking-[.16em]">
             El Tablón
-          </div>
-        </Sample>
-
-        <Sample
-          app="ms"
-          canvas={false}
-          title="Texturas del tablón"
-          code="[data-surface] .ms-tavern::after"
-          note="Un atributo data-surface en un ancestro cambia la textura de la taberna. Madera (sin atributo) es la que usa el riel real; las otras cuatro quedan disponibles para variantes."
-        >
-          <div className="grid w-full grid-cols-5 gap-3">
-            {[
-              { attr: undefined, label: "Madera" },
-              { attr: "corcho", label: "Corcho" },
-              { attr: "cuero", label: "Cuero" },
-              { attr: "fieltro", label: "Fieltro" },
-              { attr: "piedra", label: "Piedra" },
-            ].map(({ attr, label }) => (
-              <div key={label} data-surface={attr} className="text-center">
-                <div className="ms-app ms-tavern h-20 w-full rounded-sm border border-black/40" />
-                <span className="mt-1.5 block font-mono text-[0.6875rem] uppercase tracking-wider text-sr-txt-muted">
-                  {label}
-                </span>
-              </div>
-            ))}
           </div>
         </Sample>
       </Section>

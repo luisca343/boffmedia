@@ -3,6 +3,7 @@ import {
   DungeonPlayerStats,
 } from '../../entities/dungeon-player-stats.entity';
 import { DungeonRankingEntry } from '../../entities/dungeon-ranking-entry.entity';
+import { DungeonRecentRun } from '../../entities/dungeon-recent-run.entity';
 
 export interface DungeonRunRow {
   server?: string;
@@ -36,5 +37,9 @@ export interface IDungeonsRepository {
 
   findBestRun(uuid: string): Promise<DungeonBestRun | null>;
 
-  findPlayerStatsWithRank(uuid: string): Promise<DungeonPlayerStats | null>;
+  findPlayerStatsWithRank(
+    uuid: string,
+  ): Promise<Omit<DungeonPlayerStats, 'recentRuns'> | null>;
+
+  findRecentRuns(uuid: string, limit: number): Promise<DungeonRecentRun[]>;
 }

@@ -1,6 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { MySql2Database } from 'drizzle-orm/mysql2';
-import { asc, desc, eq, sql } from 'drizzle-orm';
+import { asc, desc, eq, inArray, sql } from 'drizzle-orm';
 import { ResultSetHeader } from 'mysql2';
 import { DRIZZLE } from '@api/_utils/drizzle/drizzle.module';
 import {
@@ -9,6 +9,7 @@ import {
 } from '@/_db/schema/SmartRotomDungeons';
 import { DungeonRankingEntry } from '../entities/dungeon-ranking-entry.entity';
 import { DungeonBestRun } from '../entities/dungeon-player-stats.entity';
+import { DungeonRecentRun } from '../entities/dungeon-recent-run.entity';
 import {
   DungeonParticipantRow,
   DungeonRunRow,
@@ -119,6 +120,62 @@ export class DungeonsRepository implements IDungeonsRepository {
         row.mejorTiempoMs === null ? null : Number(row.mejorTiempoMs),
       muertes: Number(row.muertes) || 0,
       abandonos: Number(row.abandonos) || 0,
+    }));
+  }
+
+  /**
+   * The player's newest runs, newest first. The filter rides drp_uuid_idx and the run
+   * join is by primary key, so only this player's rows are sorted. Party names come from
+   * the same participants table (a second query by drp_run_idx), not from rotom_users.
+   */
+  async findRecentRuns(
+    uuid: string,
+    limit: number,
+  ): Promise<DungeonRecentRun[]> {
+    const rows = await this.db
+      .select({
+        runId: dungeonRuns.id,
+        etapaFinal: dungeonRuns.etapaFinal,
+        pisosSuperados: dungeonRuns.pisosSuperados,
+        completada: dungeonRuns.completada,
+        duracionMs: dungeonRuns.duracionMs,
+        muertes: dungeonRunPlayers.muertes,
+        abandono: dungeonRunPlayers.abandono,
+        fecha: dungeonRuns.fecha,
+      })
+      .from(dungeonRunPlayers)
+      .innerJoin(dungeonRuns, eq(dungeonRuns.id, dungeonRunPlayers.runId))
+      .where(eq(dungeonRunPlayers.uuid, uuid))
+      .orderBy(desc(dungeonRuns.fecha), desc(dungeonRuns.id))
+      .limit(limit);
+
+    if (rows.length === 0) return [];
+
+    const members = await this.db
+      .select({
+        runId: dungeonRunPlayers.runId,
+        nombre: dungeonRunPlayers.nombre,
+      })
+      .from(dungeonRunPlayers)
+      .where(
+        inArray(
+          dungeonRunPlayers.runId,
+          rows.map((r) => r.runId),
+        ),
+      )
+      .orderBy(asc(dungeonRunPlayers.id));
+
+    const partyByRun = new Map<number, string[]>();
+    for (const m of members) {
+      const list = partyByRun.get(m.runId) ?? [];
+      list.push(m.nombre);
+      partyByRun.set(m.runId, list);
+    }
+
+    return rows.map(({ runId, ...row }) => ({
+      ...row,
+      duracionMs: Number(row.duracionMs),
+      party: partyByRun.get(runId) ?? [],
     }));
   }
 
