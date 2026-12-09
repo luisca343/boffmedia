@@ -11,7 +11,7 @@ import { missionHref, nextObjective, tiltFor } from "../_utils/quests"
 import { completionCopy, isReady, sealOf } from "../_utils/status"
 import { stationeryFor, stationeryVars } from "../_utils/stationery"
 import { giverHref, StationeryLayers } from "./QuestSheet"
-import { PaperClip, PaperTabs } from "./QuestPaper"
+import { EventBand, EventChip, PaperClip, PaperTabs, type PaperEvent } from "./QuestPaper"
 import { Seal } from "./Seal"
 import { NpcPortrait } from "./NpcPortrait"
 
@@ -36,6 +36,8 @@ export function TrackedQuestPaper({
   giverPage,
   route,
   compass,
+  event,
+  now = 0,
   onRelease,
 }: {
   quest: QuestData
@@ -45,6 +47,9 @@ export function TrackedQuestPaper({
   route?: TrackedRoute
   /** Several papers share one plaque: the strip becomes the button that points it here. */
   compass?: { active: boolean; onPick: () => void }
+  /** The open event this quest belongs to: its band and «Evento · time left» from `now` (`useOpenEvents().now`). */
+  event?: PaperEvent
+  now?: number
   /** «Desclavar»: takes this paper off En ruta. */
   onRelease?: () => void
 }) {
@@ -75,7 +80,8 @@ export function TrackedQuestPaper({
     >
       <span aria-hidden className="ms-pin-c ms-pin-oro" />
       {(type === "checklist" || type === "lab") && <PaperClip />}
-      <div className={cn("ms-pp-b", stationery && "ms-mb-b")} style={stationery ? stationeryVars(stationery) : undefined}>
+      <div className={cn("ms-pp-b", stationery && "ms-mb-b", event && type !== "strip" && "ms-evt-b")} style={stationery ? stationeryVars(stationery) : undefined}>
+        {event && <EventBand title={event.title} strip={type === "strip"} />}
         {stationery && <StationeryLayers row={stationery} />}
         <div className="flex items-center gap-2">
           <Seal state={sealOf(quest)} size={30} label className="min-w-0 flex-1" />
@@ -99,6 +105,8 @@ export function TrackedQuestPaper({
             {quest.name}
           </Link>
         </h3>
+
+        {event && <EventChip closesAt={event.closesAt} now={now} />}
 
         {giver && (
           <div className="flex items-center gap-2 text-[15px] text-ms-ink-3">

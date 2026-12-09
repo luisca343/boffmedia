@@ -10,6 +10,8 @@ export const MOCHILA_PATH = "/smartrotom/misiones/mochila"
 export const TRAMA_PATH = "/smartrotom/misiones/trama"
 export const MAPA_PATH = "/smartrotom/misiones/mapa"
 export const MAZMORRA_PATH = "/smartrotom/misiones/mazmorra"
+/** SL8: the staff page for event missions (ROTOM_ADMIN). */
+export const EVENTOS_PATH = "/smartrotom/misiones/admin"
 
 export const ARCHIVO_TABS = ["personajes", "botin", "historial"] as const
 export type ArchivoTab = (typeof ARCHIVO_TABS)[number]
@@ -71,6 +73,13 @@ export class MisionesPage extends BasePage {
   /** SL7: the papers pinned to En ruta, the replace prompt a fourth pin opens, and the key the pins live under. */
   readonly trackedPapers: Locator
   readonly replaceDialog: Locator
+  /** SL8: the staff page (eventsAdmin.*): its sign, the not-allowed memo, the ledger, the form and its controls. */
+  readonly eventosHeading: Locator
+  readonly notAllowedMemo: Locator
+  readonly newEventButton: Locator
+  readonly eventLedger: Locator
+  readonly eventForm: Locator
+  readonly eventSaveButton: Locator
 
   constructor(page: Page) {
     super(page)
@@ -109,6 +118,36 @@ export class MisionesPage extends BasePage {
     this.trackedPapers = page.locator("main.ms-cork").getByRole("article")
     // replaceTracked.title
     this.replaceDialog = page.getByRole("dialog", { name: "Ya hay tres clavadas" })
+    this.eventosHeading = page.getByRole("heading", { level: 1, name: "Eventos" })
+    this.notAllowedMemo = page.getByRole("status").filter({ hasText: "Esta hoja es solo para el personal del gremio" })
+    this.newEventButton = page.getByRole("button", { name: "Nuevo evento" })
+    this.eventLedger = page.getByRole("region", { name: "Libro de eventos" })
+    this.eventForm = page.locator("form").filter({ has: page.getByLabel("Nombre") })
+    this.eventSaveButton = page.getByRole("button", { name: "Guardar", exact: true })
+  }
+
+  /** An event notice on En ruta or El Tablón (`EventNotices`), found by the event's name. */
+  eventNotice(title: string) {
+    return this.page.locator("section[data-event-notice]").filter({ has: this.page.getByRole("heading", { name: title }) })
+  }
+
+  /** The «Evento · <time left>» chip on a board paper. */
+  eventChip(paper: Locator) {
+    return paper.getByText(/^Evento · /)
+  }
+
+  /** The row of an event in the staff ledger, by its name. */
+  eventRow(title: string) {
+    return this.eventLedger.getByRole("listitem").filter({ hasText: title })
+  }
+
+  /** A quest's checkbox in the event form's picker, by the quest's name. */
+  eventQuestOption(name: string) {
+    return this.eventForm.getByRole("checkbox", { name: new RegExp(`^${escapeRegExp(name)}`) })
+  }
+
+  async gotoEventos() {
+    await this.page.goto(EVENTOS_PATH)
   }
 
   /** «Desclavar» on a tracked paper: an icon button named «Desclavar «<quest>» de En ruta» (enRuta.release). */

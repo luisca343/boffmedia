@@ -787,3 +787,240 @@ test.describe("Misiones SL6 — outside the game", () => {
     await expect.poll(() => calls.length).toBe(2)
   })
 })
+
+/**
+ * SL8: event missions. The board reads GET /smartrotom/misiones/events/open from the browser (public, no
+ * session), the staff page reads and writes /smartrotom/misiones/events with the session's bearer. Both are
+ * cross-origin from the web, so each answer carries CORS and the preflight is answered here. Every body is
+ * the API's own envelope: { success, statusCode, data }.
+ */
+const EVENT_NAME = "Festival de Invierno"
+const hours = (n: number) => new Date(Date.now() + n * 3_600_000).toISOString()
+
+interface MockEvent {
+  id: number
+  title: string
+  description: string
+  opensAt: string
+  closesAt: string
+  closed: boolean
+  questIds: number[]
+  createdAt: string
+}
+
+const mockEvent = (over: Partial<MockEvent> = {}): MockEvent => ({
+  id: 1,
+  title: EVENT_NAME,
+  description: "",
+  opensAt: hours(-24),
+  closesAt: hours(52),
+  closed: false,
+  questIds: [1, 2],
+  createdAt: hours(-48),
+  ...over,
+})
+
+const CORS = { "access-control-allow-origin": "*", "access-control-allow-headers": "*", "access-control-allow-methods": "*" }
+const envelope = (status: number, data?: unknown, message?: string) => ({
+  status,
+  contentType: "application/json",
+  headers: CORS,
+  body: JSON.stringify(status < 400 ? { statusCode: status, success: true, data } : { statusCode: status, success: false, message }),
+})
+
+/** The public read. `events` is what the API would answer (the board checks the clock again on its own). */
+async function mockOpenEvents(page: Page, events: MockEvent[]) {
+  await page.route("**/smartrotom/misiones/events/open**", (route) =>
+    route.request().method() === "OPTIONS" ? route.fulfill({ status: 204, headers: CORS }) : route.fulfill(envelope(200, events)),
+  )
+}
+
+/** The real test session plus ROTOM_ADMIN, so the staff sign and page open without a second account. */
+async function asStaff(page: Page) {
+  const session = await page.request.get("/api/auth/session").then((res) => res.json())
+  const body = { ...session, user: { ...session.user, roles: [...new Set([...(session.user.roles ?? []), "ROTOM_ADMIN"])] } }
+  await page.route("**/api/auth/session", (route) => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(body) }))
+}
+
+interface StaffMock {
+  events: MockEvent[]
+  /** What the next POST answers instead of saving: used for the 400 and 403 cases. */
+  rejectCreate?: { status: number; message: string }
+  /** The bodies the page sent, parsed. */
+  posted: Array<Record<string, unknown>>
+  listStatus?: number
+}
+
+async function mockStaffEvents(page: Page, state: StaffMock) {
+  await page.route(/\/smartrotom\/misiones\/events$/, (route) => {
+    const request = route.request()
+    if (request.method() === "OPTIONS") return route.fulfill({ status: 204, headers: CORS })
+    if (request.method() === "GET") {
+      return route.fulfill(state.listStatus && state.listStatus >= 400 ? envelope(state.listStatus, undefined, "nope") : envelope(200, state.events))
+    }
+    const body = JSON.parse(request.postData() ?? "{}") as Record<string, unknown>
+    state.posted.push(body)
+    if (state.rejectCreate) return route.fulfill(envelope(state.rejectCreate.status, undefined, state.rejectCreate.message))
+    const saved = mockEvent({
+      id: state.events.length + 10,
+      title: String(body.title),
+      opensAt: String(body.opensAt),
+      closesAt: String(body.closesAt),
+      questIds: body.questIds as number[],
+    })
+    state.events = [saved, ...state.events]
+    return route.fulfill(envelope(201, saved))
+  })
+}
+
+test.describe("Misiones SL8 — event marks on the boards (in game)", () => {
+  test.beforeEach(async ({ page }) => {
+    const mc = await linkedAccount(page)
+    await mockMcef(page, { GET_USER_DATA: { ...FIXTURE_USER_DATA, ...mc }, getMisiones: FIXTURE_MISIONES })
+    await page.setViewportSize({ width: 1280, height: 720 })
+  })
+
+  test("B-86: an open event marks its quests' papers with the band and the time left, and hangs its notice with the closing date", async ({ misionesPage, page }) => {
+    await mockOpenEvents(page, [mockEvent()])
+    await misionesPage.gotoTablon()
+    const notice = misionesPage.eventNotice(EVENT_NAME)
+    await expect(notice).toBeVisible()
+    await expect(notice).toContainText("2 misiones de temporada")
+    await expect(notice).toContainText(/Hasta el .+ · quedan \d+ d \d+ h/)
+    for (const name of [ACTIVE_FIRST, OTHER_ACTIVE]) {
+      const paper = misionesPage.questPaper(name)
+      await expect(paper).toContainText(EVENT_NAME)
+      await expect(misionesPage.eventChip(paper)).toContainText(/^Evento · \d+ d \d+ h$/)
+    }
+    // a quest outside the event looks as usual
+    await expect(misionesPage.eventChip(misionesPage.questPaper("Vigente con tres"))).toHaveCount(0)
+  })
+
+  test("B-86: the same notice hangs on En ruta, with a way to the board", async ({ misionesPage, page }) => {
+    await mockOpenEvents(page, [mockEvent()])
+    await misionesPage.gotoEnRuta()
+    const notice = misionesPage.eventNotice(EVENT_NAME)
+    await expect(notice).toBeVisible()
+    await notice.getByRole("link", { name: "Verlas" }).click()
+    await expect(page).toHaveURL(/\/smartrotom\/misiones\/tablon$/)
+  })
+
+  test("B-86: the notices stop at two and count the rest", async ({ misionesPage, page }) => {
+    await mockOpenEvents(page, [mockEvent({ id: 1, title: "Uno" }), mockEvent({ id: 2, title: "Dos" }), mockEvent({ id: 3, title: "Tres" })])
+    await misionesPage.gotoTablon()
+    await expect(page.locator("section[data-event-notice]")).toHaveCount(2)
+    await expect(page.getByText("+1: Tres")).toBeVisible()
+  })
+
+  test("B-87: with no open event there is no notice and the papers look as usual", async ({ misionesPage, page }) => {
+    await mockOpenEvents(page, [])
+    await misionesPage.gotoTablon()
+    await expect(misionesPage.questPaper(ACTIVE_FIRST)).toBeVisible()
+    await expect(page.locator("section[data-event-notice]")).toHaveCount(0)
+    await expect(page.getByText(/^Evento · /)).toHaveCount(0)
+    await misionesPage.gotoEnRuta()
+    await expect(misionesPage.enRutaHeading).toBeVisible()
+    await expect(page.locator("section[data-event-notice]")).toHaveCount(0)
+  })
+
+  test("B-87: an event the server still lists after its closesAt (a stale cache) is not shown", async ({ misionesPage, page }) => {
+    await mockOpenEvents(page, [mockEvent({ closesAt: hours(-1) }), mockEvent({ id: 2, title: "Cerrado", closed: true })])
+    await misionesPage.gotoTablon()
+    await expect(misionesPage.questPaper(ACTIVE_FIRST)).toBeVisible()
+    await expect(page.locator("section[data-event-notice]")).toHaveCount(0)
+    await expect(page.getByText(/^Evento · /)).toHaveCount(0)
+  })
+})
+
+test.describe("Misiones SL8 — the staff page", () => {
+  const QUEST_A = "Vigente sin objetivos"
+  const QUEST_B = "Vigente con uno"
+
+  test.beforeEach(async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 720 })
+    await mockMe(page, { status: 200, data: FIXTURE_MISIONES })
+    await mockOpenEvents(page, [])
+  })
+
+  test("B-83: staff create an event with a title, dates and two quests, and it is listed with its dates", async ({ misionesPage, page }) => {
+    await asStaff(page)
+    const staff: StaffMock = { events: [], posted: [] }
+    await mockStaffEvents(page, staff)
+    await misionesPage.gotoEventos()
+    await expect(misionesPage.eventosHeading).toBeVisible()
+    await expect(misionesPage.railLink("Eventos")).toHaveAttribute("aria-current", "page")
+    await misionesPage.newEventButton.click()
+    await page.getByLabel("Nombre").fill("Cosecha de otoño")
+    await misionesPage.eventQuestOption(QUEST_A).check()
+    await misionesPage.eventQuestOption(QUEST_B).check()
+    await misionesPage.eventSaveButton.click()
+    await expect(misionesPage.eventRow("Cosecha de otoño")).toBeVisible()
+    await expect(misionesPage.eventRow("Cosecha de otoño")).toContainText("2 misiones")
+    await expect(misionesPage.eventRow("Cosecha de otoño")).toContainText("Próximo")
+    // the body carries the quests as ids and the dates as ISO instants
+    expect(staff.posted).toHaveLength(1)
+    expect(staff.posted[0]).toMatchObject({ title: "Cosecha de otoño", questIds: [1, 2] })
+    expect(String(staff.posted[0].opensAt)).toMatch(/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/)
+    // and the mutation carries `server`, which MinecraftMiddleware requires on every non-GET
+    expect(staff.posted[0]).toHaveProperty("server")
+  })
+
+  test("B-84: a player who opens the admin URL sees a plain not-allowed memo, no rail sign, and no staff request is made", async ({ misionesPage, page }) => {
+    const staffRequests: string[] = []
+    page.on("request", (request) => {
+      if (/\/smartrotom\/misiones\/events$/.test(request.url())) staffRequests.push(request.method())
+    })
+    await misionesPage.gotoEventos()
+    await expect(misionesPage.notAllowedMemo).toBeVisible()
+    await expect(misionesPage.newEventButton).toHaveCount(0)
+    await expect(misionesPage.railLink("Eventos")).toHaveCount(0)
+    expect(staffRequests).toHaveLength(0)
+  })
+
+  test("B-84: a staff session the API refuses (403) gets the same memo, not a broken page", async ({ misionesPage, page }) => {
+    await asStaff(page)
+    await mockStaffEvents(page, { events: [], posted: [], listStatus: 403 })
+    await misionesPage.gotoEventos()
+    await expect(misionesPage.notAllowedMemo).toBeVisible()
+    await expect(misionesPage.newEventButton).toHaveCount(0)
+  })
+
+  test("B-85: a quest already in another open event is refused on the field, naming the quests, and nothing is saved", async ({ misionesPage, page }) => {
+    await asStaff(page)
+    const staff: StaffMock = {
+      events: [mockEvent({ id: 3, title: "Ya abierto" })],
+      posted: [],
+      rejectCreate: { status: 400, message: "questIds: las misiones 1 ya están en otro evento abierto en esas fechas («Ya abierto»)" },
+    }
+    await mockStaffEvents(page, staff)
+    await misionesPage.gotoEventos()
+    await misionesPage.newEventButton.click()
+    await page.getByLabel("Nombre").fill("Solapado")
+    await misionesPage.eventQuestOption(QUEST_A).check()
+    await misionesPage.eventSaveButton.click()
+    const message = misionesPage.eventForm.getByRole("alert").filter({ hasText: "ya está en otro evento abierto en esas fechas" })
+    await expect(message).toBeVisible()
+    await expect(message).toContainText(`«${QUEST_A}»`)
+    // the message sits with the quests field, which is the one marked invalid and holds focus
+    await expect(misionesPage.eventForm.getByLabel("Buscar misión")).toHaveAttribute("aria-invalid", "true")
+    await expect(misionesPage.eventForm).toBeVisible()
+    await expect(misionesPage.eventRow("Solapado")).toHaveCount(0)
+  })
+
+  test("B-85: a closing time before the opening time is refused on its field", async ({ misionesPage, page }) => {
+    await asStaff(page)
+    const staff: StaffMock = {
+      events: [],
+      posted: [],
+      rejectCreate: { status: 400, message: "closesAt debe ser posterior a opensAt" },
+    }
+    await mockStaffEvents(page, staff)
+    await misionesPage.gotoEventos()
+    await misionesPage.newEventButton.click()
+    await page.getByLabel("Nombre").fill("Al revés")
+    await misionesPage.eventQuestOption(QUEST_A).check()
+    await misionesPage.eventSaveButton.click()
+    await expect(misionesPage.eventForm.getByLabel("Cierra")).toHaveAttribute("aria-invalid", "true")
+    await expect(misionesPage.eventForm.getByRole("alert").filter({ hasText: "El cierre debe ser posterior a la apertura" })).toBeVisible()
+  })
+})

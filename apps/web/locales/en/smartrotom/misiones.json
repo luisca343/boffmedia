@@ -126,6 +126,9 @@
           "label": "The Dungeon",
           "short": "Dungeon"
         }
+      },
+      "staff": {
+        "events": { "label": "Events", "short": "Events" }
       }
     },
     "mazmorra": {
@@ -368,6 +371,96 @@
       "body": "To pin “{name}”, unpin one of these.",
       "unpin": "Unpin",
       "cancel": "Cancel"
+    },
+    "event": {
+      "label": "Event · {time}",
+      "aria": "event {event}",
+      "units": {
+        "d": "d",
+        "h": "h",
+        "min": "min"
+      },
+      "notice": {
+        "label": "Event {event}",
+        "quests": "{count, plural, one {# seasonal quest} other {# seasonal quests}}",
+        "ends": "Until {date} · {time} left",
+        "view": "See them",
+        "more": "+{count}: {names}"
+      }
+    },
+    "eventsAdmin": {
+      "title": "Events",
+      "intro": "Guild seasons: while an event is open, its quests wear the event's mark on El Tablón and on En ruta.",
+      "loading": "Opening the event ledger…",
+      "loadError": "The event ledger could not be read.",
+      "empty": "There are no events in the ledger yet.",
+      "new": "New event",
+      "ledger": "Event ledger",
+      "notAllowed": {
+        "body": "This sheet is for guild staff only.",
+        "back": "Back to En ruta"
+      },
+      "row": {
+        "dates": "{opens} → {closes}",
+        "quests": "{count, plural, one {# quest} other {# quests}}"
+      },
+      "state": {
+        "upcoming": "Upcoming",
+        "open": "Open",
+        "ended": "Ended",
+        "closed": "Closed early"
+      },
+      "actions": {
+        "edit": "Edit",
+        "editAria": "Edit “{title}”",
+        "close": "Close early",
+        "closeAria": "Close “{title}” early"
+      },
+      "confirm": {
+        "title": "Close “{title}” now?",
+        "body": "Its quests stop wearing the mark and the event cannot be reopened.",
+        "no": "Keep open",
+        "yes": "Close event",
+        "closing": "Closing…",
+        "error": "The event could not be closed. Try again."
+      },
+      "flash": {
+        "saved": "Event “{title}” saved.",
+        "closed": "Event “{title}” closed."
+      },
+      "form": {
+        "createTitle": "New event",
+        "editTitle": "Edit event",
+        "name": "Name",
+        "nameHint": "Up to {max} characters. It is what the purple band reads.",
+        "description": "Description (optional)",
+        "opens": "Opens",
+        "closes": "Closes",
+        "timezone": "Times are in your timezone ({zone}).",
+        "quests": "Event quests",
+        "search": "Search quests",
+        "selected": "{count, plural, one {# chosen} other {# chosen}}",
+        "loadingQuests": "Reading the server's quests…",
+        "noQuests": "The quest server has no quests yet.",
+        "questsError": "The server's quests could not be read.",
+        "noMatch": "No quest with that name.",
+        "unknownQuest": "Quest no. {id}",
+        "save": "Save",
+        "saving": "Saving…",
+        "cancel": "Cancel"
+      },
+      "errors": {
+        "required": "Fill in this field.",
+        "title": "The name must be between 1 and {max} characters.",
+        "description": "The description cannot exceed {max} characters.",
+        "date": "That date is not valid.",
+        "order": "The closing time must be after the opening time.",
+        "questsNone": "Pick at least one quest.",
+        "clash": "{count, plural, one {{quests} is already in another open event on those dates.} other {{quests} are already in another open event on those dates.}}",
+        "unknown": "{count, plural, one {The quest server does not know {quests}.} other {The quest server does not know {quests}.}}",
+        "form": "The event could not be saved. Try again.",
+        "denied": "Your account cannot save events."
+      }
     }
   }
 }

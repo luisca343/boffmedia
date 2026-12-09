@@ -4041,6 +4041,63 @@ const config: Config = {
           textAlign: "center",
           letterSpacing: ".14em",
         },
+        // ── Event missions (SL8): the purple of the design's event band (Tablon .b-deli, Sellos «Evento») ──
+        // #F6EEFF on #4B2E78 is 9.5:1, past RF-14's 4.5:1, at 12px. The band lies across the head of a paper
+        // and the body makes room for it (a strip keeps its in-flow `.ms-band`); the paper type underneath never changes.
+        ".ms-evt-band": {
+          position: "absolute",
+          top: "0",
+          left: "0",
+          right: "0",
+          zIndex: "2",
+          boxSizing: "border-box",
+          padding: "8px 8px 6px",
+          background: "#4B2E78",
+          // A thin cream rule under the band parts it from a giver's own purple (Acreedor); the same on every giver.
+          borderBottom: "2px solid #EBD9A8",
+          color: "#F6EEFF",
+          textAlign: "center",
+          letterSpacing: ".14em",
+          lineHeight: "14px",
+          whiteSpace: "nowrap",
+          overflow: "hidden",
+          textOverflow: "ellipsis",
+          pointerEvents: "none",
+        },
+        // 28px of band plus a gap; an envelope's 66px head already clears it.
+        ".ms-pp:not(.ms-papel-sobre) .ms-pp-b.ms-evt-b": { paddingTop: "36px" },
+        // The pad's binding holes are a mask over the whole sheet: on an event pad the band's strip is kept whole,
+        // so no hole is ever cut through its letters (the band lies over the rings).
+        ".ms-papel-bloc .ms-pp-b.ms-evt-b": {
+          WebkitMask: "linear-gradient(#000, #000) 0 0/100% 32px no-repeat, radial-gradient(circle at 12px 11px, transparent 4.5px, #000 5.2px) 0 0/24px 100%",
+          mask: "linear-gradient(#000, #000) 0 0/100% 32px no-repeat, radial-gradient(circle at 12px 11px, transparent 4.5px, #000 5.2px) 0 0/24px 100%",
+        },
+        // An envelope's «Requiere» slip on an event paper sits on top of the paper's head instead of tucking under the band.
+        ".ms-peek.ms-peek-ev": { bottom: "calc(100% - 1px)", paddingBottom: "5px" },
+        // «Evento · 2 d 4 h»: tabular figures on a chip of its own, so a tick of the clock moves nothing around it.
+        ".ms-evt-chip": {
+          display: "inline-block",
+          alignSelf: "flex-start",
+          boxSizing: "border-box",
+          minWidth: "9.75rem",
+          maxWidth: "100%",
+          padding: "1px 7px",
+          borderRadius: "2px",
+          background: "#4B2E78",
+          color: "#F6EEFF",
+          textAlign: "center",
+          letterSpacing: ".08em",
+          whiteSpace: "nowrap",
+          overflow: "hidden",
+          textOverflow: "ellipsis",
+          fontVariantNumeric: "tabular-nums",
+        },
+        // The event notice: a lilac sheet (design: .p-lila) with the band as its head.
+        ".ms-papel-lila .ms-pp-b": {
+          background: sheet("linear-gradient(rgba(246,244,253,.82), rgba(232,228,246,.8))"),
+          boxShadow: "inset 0 0 0 1px rgba(75,46,120,.4)",
+        },
+        ".ms-evt-time": { fontVariantNumeric: "tabular-nums" },
         // The small paper slip stuck over an edge: what a sealed quest still lacks.
         ".ms-slip": {
           position: "absolute",

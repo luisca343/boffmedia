@@ -126,6 +126,9 @@
           "label": "La Mazmorra",
           "short": "Mazmorra"
         }
+      },
+      "staff": {
+        "events": { "label": "Eventos", "short": "Eventos" }
       }
     },
     "mazmorra": {
@@ -368,6 +371,96 @@
       "body": "Para clavar «{name}», desclava una de estas.",
       "unpin": "Desclavar",
       "cancel": "Cancelar"
+    },
+    "event": {
+      "label": "Evento · {time}",
+      "aria": "evento {event}",
+      "units": {
+        "d": "d",
+        "h": "h",
+        "min": "min"
+      },
+      "notice": {
+        "label": "Evento {event}",
+        "quests": "{count, plural, one {# misión de temporada} other {# misiones de temporada}}",
+        "ends": "Hasta el {date} · quedan {time}",
+        "view": "Verlas",
+        "more": "+{count}: {names}"
+      }
+    },
+    "eventsAdmin": {
+      "title": "Eventos",
+      "intro": "Temporadas del gremio: mientras un evento está abierto, sus misiones llevan la marca del evento en El Tablón y en En ruta.",
+      "loading": "Abriendo el libro de eventos…",
+      "loadError": "No se pudo leer el libro de eventos.",
+      "empty": "Aún no hay ningún evento en el libro.",
+      "new": "Nuevo evento",
+      "ledger": "Libro de eventos",
+      "notAllowed": {
+        "body": "Esta hoja es solo para el personal del gremio.",
+        "back": "Volver a En ruta"
+      },
+      "row": {
+        "dates": "{opens} → {closes}",
+        "quests": "{count, plural, one {# misión} other {# misiones}}"
+      },
+      "state": {
+        "upcoming": "Próximo",
+        "open": "Abierto",
+        "ended": "Terminado",
+        "closed": "Cerrado antes de tiempo"
+      },
+      "actions": {
+        "edit": "Editar",
+        "editAria": "Editar «{title}»",
+        "close": "Cerrar antes",
+        "closeAria": "Cerrar «{title}» antes de tiempo"
+      },
+      "confirm": {
+        "title": "¿Cerrar «{title}» ahora?",
+        "body": "Sus misiones dejan de llevar la marca y el evento no se puede reabrir.",
+        "no": "Mantener abierto",
+        "yes": "Cerrar evento",
+        "closing": "Cerrando…",
+        "error": "No se pudo cerrar el evento. Inténtalo de nuevo."
+      },
+      "flash": {
+        "saved": "Evento «{title}» guardado.",
+        "closed": "Evento «{title}» cerrado."
+      },
+      "form": {
+        "createTitle": "Nuevo evento",
+        "editTitle": "Editar evento",
+        "name": "Nombre",
+        "nameHint": "Hasta {max} caracteres. Es lo que se lee en la banda morada.",
+        "description": "Descripción (opcional)",
+        "opens": "Abre",
+        "closes": "Cierra",
+        "timezone": "Horas en tu zona horaria ({zone}).",
+        "quests": "Misiones del evento",
+        "search": "Buscar misión",
+        "selected": "{count, plural, one {# elegida} other {# elegidas}}",
+        "loadingQuests": "Leyendo las misiones del servidor…",
+        "noQuests": "El servidor de misiones no tiene ninguna misión todavía.",
+        "questsError": "No se pudieron leer las misiones del servidor.",
+        "noMatch": "Ninguna misión con ese nombre.",
+        "unknownQuest": "Misión n.º {id}",
+        "save": "Guardar",
+        "saving": "Guardando…",
+        "cancel": "Cancelar"
+      },
+      "errors": {
+        "required": "Rellena este campo.",
+        "title": "El nombre debe tener entre 1 y {max} caracteres.",
+        "description": "La descripción no puede pasar de {max} caracteres.",
+        "date": "Esa fecha no es válida.",
+        "order": "El cierre debe ser posterior a la apertura.",
+        "questsNone": "Elige al menos una misión.",
+        "clash": "{count, plural, one {{quests} ya está en otro evento abierto en esas fechas.} other {{quests} ya están en otro evento abierto en esas fechas.}}",
+        "unknown": "{count, plural, one {El servidor de misiones no conoce {quests}.} other {El servidor de misiones no conoce {quests}.}}",
+        "form": "No se pudo guardar el evento. Inténtalo de nuevo.",
+        "denied": "Tu cuenta no puede guardar eventos."
+      }
     }
   }
 }

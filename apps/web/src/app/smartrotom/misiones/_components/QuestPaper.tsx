@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl"
 import { cn } from "@/lib/utils"
 import type { NPC, PaperType, QuestData, SealState } from "../_types"
 import type { IDialogue } from "@/types/misiones"
+import { formatTimeLeft } from "../_utils/events"
 import { distanceAndBearing, nearestLocation, worldKey, type PlayerPos } from "../_utils/geo"
 import { missingFor } from "../_utils/missing"
 import { spriteName } from "../_utils/items"
@@ -53,9 +54,9 @@ const SEAL_SIZE: Record<PaperType, number> = {
 const TWO_PINS: ReadonlySet<PaperType> = new Set<PaperType>(["strip", "medal", "ledger"])
 
 /** Tear-off tabs along a strip's foot; the third and the seventh are already torn away. */
-export function PaperTabs() {
+export function PaperTabs({ className }: { className?: string }) {
   return (
-    <span aria-hidden className="ms-tabs">
+    <span aria-hidden className={cn("ms-tabs", className)}>
       {Array.from({ length: 8 }, (_, index) => (
         <span key={index} className={index === 2 || index === 6 ? "ms-tab-gone" : undefined} />
       ))}
@@ -71,6 +72,36 @@ export function PaperClip() {
       <path d="M5 13v20a4 4 0 008 0V8a6 6 0 00-12 0v27" fill="none" stroke="#5E584C" strokeWidth=".8" strokeLinecap="round" />
     </svg>
   )
+}
+
+/** The open event a quest belongs to, as a paper wears it: the name on the band, the closing time in the label. */
+export interface PaperEvent {
+  title: string
+  closesAt: string | Date
+}
+
+/**
+ * The purple band across the head of an event paper (design: Tablon .b-deli). A strip carries it in the
+ * flow, where its «Repetible» band sits; every other paper takes it as an overlay on the head, and the body
+ * makes room for it (`ms-evt-b`), so the paper type and its shape underneath do not change. Decorative:
+ * the paper's accessible name already says the event.
+ */
+export function EventBand({ title, strip = false }: { title: string; strip?: boolean }) {
+  return (
+    <span aria-hidden className={cn("ms-lab", strip ? "ms-band" : "ms-evt-band")}>
+      {title}
+    </span>
+  )
+}
+
+/**
+ * «Evento · 2 d 4 h» (design: Sellos.html). The time is rounded to the minute and set in tabular figures on
+ * a chip of its own, so a tick of the clock changes digits inside the chip and moves nothing around it.
+ */
+export function EventChip({ closesAt, now }: { closesAt: string | Date; now: number }) {
+  const t = useTranslations("misiones.event")
+  const time = formatTimeLeft(closesAt, now, { d: t("units.d"), h: t("units.h"), min: t("units.min") })
+  return <span className="ms-evt-chip ms-lab">{t("label", { time })}</span>
 }
 
 /** The empty outline where the medal will go. */
@@ -118,6 +149,8 @@ export function QuestPaper({
   variant,
   step,
   context,
+  event,
+  now = 0,
   onOpen,
 }: {
   quest: QuestData
@@ -132,11 +165,16 @@ export function QuestPaper({
   /** «Paso n de total» on the undiscovered paper; the showcase supplies it. */
   step?: { index: number; total: number }
   context?: PaperContext
+  /** The open event this quest belongs to: its band, and «Evento · time left» computed from `now`. */
+  event?: PaperEvent
+  /** The clock the time left is read from (`useOpenEvents().now`). */
+  now?: number
   onOpen: () => void
 }) {
   const t = useTranslations("misiones.questPaper")
   const tMain = useTranslations("misiones")
   const tWorlds = useTranslations("misiones.enRuta")
+  const tEvent = useTranslations("misiones.event")
 
   const status = normalizeStatus(quest)
   const seal = sealOf(quest)
@@ -155,7 +193,10 @@ export function QuestPaper({
   const name = giver?.name
   const key = context?.world ? worldKey(context.world) : null
   const place = context?.world ? (key ? tWorlds(`worlds.${key}`) : context.world) : null
-  const repeatable = quest.repeatable && type !== "strip" ? ` · ${t("repeatableInline")}` : ""
+  // The unknown sheet is a folded step, not a quest: no event wears it.
+  const marked = event && type !== "unknown" ? event : null
+  // On a strip the band says «Repetible»; with an event it says the event, and repeatability moves inline like every other paper.
+  const repeatable = quest.repeatable && (type !== "strip" || marked) ? ` · ${t("repeatableInline")}` : ""
   const label = (
     <span className="ms-lab" style={{ color: LABEL_INK[type] ?? SEAL_INK[seal] }}>
       {sealName}
@@ -172,11 +213,11 @@ export function QuestPaper({
       type="button"
       className={cn(PAPER_CLASS[type], selected && "ms-sel-oro")}
       style={{ "--r": `${tiltFor(quest.id).toFixed(2)}deg` } as CSSProperties}
-      aria-label={`${quest.name} — ${sealName}${pinnedNote}`}
+      aria-label={`${quest.name} — ${sealName}${pinnedNote}${marked ? `, ${tEvent("aria", { event: marked.title })}` : ""}`}
       onClick={onOpen}
     >
       {type === "envelope" && context?.requires && (
-        <span aria-hidden className="ms-peek">
+        <span aria-hidden className={cn("ms-peek", marked && "ms-peek-ev")}>
           <span className="ms-lab mr-1.5 text-[#4E463A]">{t("requires")}</span>
           {context.requires.kind === "quest" ? `«${context.requires.name}»` : t("level", { level: context.requires.level })}
         </span>
@@ -184,8 +225,9 @@ export function QuestPaper({
       <span aria-hidden className={cn("ms-pin-c", pin)} />
       {TWO_PINS.has(type) && <span aria-hidden className={cn("ms-pin-2", pin)} />}
       {(type === "checklist" || type === "lab") && <PaperClip />}
-      <span className={cn("ms-pp-b gap-[5px]", stationery && "ms-mb-b")} style={stationery ? stationeryVars(stationery) : undefined}>
-        {type === "strip" && quest.repeatable && <span className="ms-band ms-lab">{t("repeatable")}</span>}
+      <span className={cn("ms-pp-b gap-[5px]", stationery && "ms-mb-b", marked && type !== "strip" && "ms-evt-b")} style={stationery ? stationeryVars(stationery) : undefined}>
+        {marked && type !== "strip" && <EventBand title={marked.title} />}
+        {type === "strip" && (marked ? <EventBand title={marked.title} strip /> : quest.repeatable && <span className="ms-band ms-lab">{t("repeatable")}</span>)}
         {stationery && <StationeryLayers row={stationery} />}
 
         {!stationery && type === "letter" && place && (
@@ -226,6 +268,7 @@ export function QuestPaper({
                 {repeatable}
               </span>
             )}
+            {marked && <EventChip closesAt={marked.closesAt} now={now} />}
           </>
         ) : (
           <>
@@ -238,6 +281,7 @@ export function QuestPaper({
               </span>
             )}
             {title}
+            {marked && <EventChip closesAt={marked.closesAt} now={now} />}
           </>
         )}
 

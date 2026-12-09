@@ -1,7 +1,7 @@
 "use client"
 
 import { useQuery } from "@tanstack/react-query"
-import { useMemo } from "react"
+import { useEffect, useMemo, useState } from "react"
 import { useTranslations } from "next-intl"
 import { getMcUserData, getMisiones } from "@/services/mcef/mcefApi"
 import { isMinecraft } from "@/services/mcef/mcefHelper"
@@ -13,6 +13,7 @@ import type { UserQuestData as GameQuestData } from "@/types/misiones"
 import { ApiError } from "@/services/http/core"
 import { useBoffSession } from "@/services/useBoffSession"
 import type { IDialogue, NPC, QuestData } from "../_types"
+import { eventsByQuest, openEvents } from "../_utils/events"
 import type { PlayerPos } from "../_utils/geo"
 
 /**
@@ -154,7 +155,30 @@ export function usePlayerPosition() {
   return { position: query.data ?? null, refetch: query.refetch }
 }
 
+/**
+ * Every quest on the quest server, for the event admin's picker. Not the player's own
+ * board: staff pick quests they may never have taken, and the API checks event quest
+ * ids against this same catalogue.
+ */
+export function useQuestCatalogue(enabled = true) {
+  const query = useQuery({
+    queryKey: misionesKeys.catalogue,
+    enabled,
+    staleTime: 5 * 60_000,
+    retry: false,
+    queryFn: () => MisionesService.getQuestCatalogue(),
+  })
+  const quests = useMemo(
+    () => (query.data?.quests ?? []).map((quest) => ({ id: quest.id, name: quest.name })),
+    [query.data],
+  )
+  return { quests, isLoading: query.isLoading, isError: query.isError && !query.data }
+}
+
 export const misionesKeys = {
+  catalogue: ["misiones", "catalogue"] as const,
+  openEvents: ["misiones", "events", "open"] as const,
+  events: ["misiones", "events", "all"] as const,
   dungeonRanking: (limit?: number) => ["misiones", "dungeon-ranking", limit ?? null] as const,
   dungeonStats: (uuid: string) => ["misiones", "dungeon-stats", uuid] as const,
 }
@@ -190,4 +214,35 @@ export function useDungeonPlayerStats() {
       return result.data ?? null
     },
   })
+}
+
+/** The clock the boards read, ticking once a minute: time left is rounded to the minute, so faster is wasted work. */
+export function useNow(intervalMs = 60_000) {
+  const [now, setNow] = useState(() => Date.now())
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), intervalMs)
+    return () => clearInterval(timer)
+  }, [intervalMs])
+  return now
+}
+
+/**
+ * The event missions open right now, the same read in game and on the website (a public GET, no session).
+ * It never blocks a board: a failed read is no events, not an error. The server only sends open events,
+ * and the list is filtered again against the clock every minute so a stale cache or a window that closes
+ * while the board is open stops marking its papers (B-87).
+ */
+export function useOpenEvents(enabled = true) {
+  const now = useNow()
+  const query = useQuery({
+    queryKey: misionesKeys.openEvents,
+    enabled,
+    staleTime: 30_000,
+    refetchInterval: 60_000,
+    retry: false,
+    queryFn: () => MisionesService.getOpenEvents(),
+  })
+  const events = useMemo(() => openEvents(query.data ?? [], now), [query.data, now])
+  const byQuest = useMemo(() => eventsByQuest(events), [events])
+  return { events, byQuest, now }
 }

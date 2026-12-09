@@ -8,10 +8,11 @@ import { cn } from "@/lib/utils"
 import type { NpcLocation } from "@/types/misiones"
 import { BoardError, BoardLoading, BoardMemo, BoardReadOnly, BoardSlip } from "./_components/BoardStatus"
 import { BoardSign } from "./_components/BoardSign"
+import { EventNotices } from "./_components/EventNotice"
 import { giverHref } from "./_components/QuestSheet"
 import { Seal } from "./_components/Seal"
 import { TrackedQuestPaper, type TrackedRoute } from "./_components/TrackedQuestPaper"
-import { usePlayerPosition } from "./_hooks/queries"
+import { useOpenEvents, usePlayerPosition } from "./_hooks/queries"
 import { useBoard } from "./_hooks/useBoard"
 import { useWaypoint } from "./_hooks/useWaypoint"
 import type { NPC, QuestData } from "./_types"
@@ -50,7 +51,9 @@ export default function EnRutaPage() {
   const tWaypoint = useTranslations("misiones.waypoint")
   const tMap = useTranslations("misiones.mapa")
   const format = useFormatter()
-  const { quests, npcs, dialogs, isLoading, error, staleRead, readAt, refetch, trackedQuests, hasPinned, track, untrack } = useBoard()
+  const { quests, npcs, dialogs, isLoading, error, staleRead, readAt, refetch, trackedQuests, hasPinned, track, untrack, source } = useBoard()
+  // Events read the public API in game and on the website; a signed-out or unlinked reader has no board to mark.
+  const { events, byQuest, now } = useOpenEvents(source === "game" || source === "api")
   const { position } = usePlayerPosition()
   const { state: waypoint, mark, reset } = useWaypoint()
 
@@ -129,6 +132,8 @@ export default function EnRutaPage() {
         </BoardSlip>
       )}
 
+      <EventNotices events={events} now={now} boardHref={BOARD_HREF} />
+
       {!compassQuest ? (
         <BoardMemo role="status" action={{ label: t("goBoard"), href: BOARD_HREF }}>
           {t("nothingPinned")}
@@ -156,6 +161,8 @@ export default function EnRutaPage() {
                     giverPage={giverHref(dialogs, quest, position)}
                     route={several ? routeOf(quest) : undefined}
                     compass={several ? { active: quest.id === compassQuest.id, onPick: () => setCompassId(quest.id) } : undefined}
+                    event={byQuest.get(quest.id)}
+                    now={now}
                     onRelease={
                       hasPinned
                         ? () => {

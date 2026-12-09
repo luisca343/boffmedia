@@ -3,6 +3,7 @@
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { useTranslations } from "next-intl"
+import { useBoffSession } from "@/services/useBoffSession"
 
 const ROOT = "/smartrotom/misiones"
 
@@ -16,6 +17,15 @@ const SECTIONS = [
   { href: `${ROOT}/mazmorra`, key: "mazmorra" },
 ] as const
 
+/** The staff sign at the rail's foot (SL8, OI-08): only ROTOM_ADMIN sees it; the page behind it says no to anyone else. */
+const STAFF = { href: `${ROOT}/admin`, key: "events" } as const
+
+/** Whether to hang the staff sign. Nothing renders until the session has loaded, so it never flashes for a player. */
+function useStaffSign() {
+  const { status, isRotomAdmin } = useBoffSession()
+  return status === "authenticated" && isRotomAdmin()
+}
+
 /** En ruta matches exactly; every other post also lights on its sub-routes. */
 const useIsCurrent = () => {
   const pathname = usePathname()
@@ -27,6 +37,7 @@ const useIsCurrent = () => {
 export function SideRail() {
   const t = useTranslations("misiones.sideRail")
   const isCurrent = useIsCurrent()
+  const staff = useStaffSign()
 
   return (
     <aside className="ms-rail relative z-[3] hidden flex-col gap-3.5 md:flex">
@@ -48,6 +59,16 @@ export function SideRail() {
           </Link>
         ))}
       </nav>
+
+      {staff && (
+        <Link
+          href={STAFF.href}
+          aria-current={isCurrent(STAFF.href) ? "page" : undefined}
+          className="ms-navb border-t border-solid border-[#F4E8C8]/20"
+        >
+          {t(`staff.${STAFF.key}.label`)}
+        </Link>
+      )}
     </aside>
   )
 }
@@ -56,6 +77,7 @@ export function SideRail() {
 export function MobileRail() {
   const t = useTranslations("misiones.sideRail")
   const isCurrent = useIsCurrent()
+  const staff = useStaffSign()
 
   return (
     <nav
@@ -72,6 +94,15 @@ export function MobileRail() {
           {t(`tabs.${section.key}.short`)}
         </Link>
       ))}
+      {staff && (
+        <Link
+          href={STAFF.href}
+          aria-current={isCurrent(STAFF.href) ? "page" : undefined}
+          className="ms-navb !w-auto shrink-0"
+        >
+          {t(`staff.${STAFF.key}.short`)}
+        </Link>
+      )}
     </nav>
   )
 }

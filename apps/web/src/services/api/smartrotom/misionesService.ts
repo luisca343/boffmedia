@@ -1,5 +1,5 @@
-import { rotomGET, rotomAuthedGETOrThrow, rotomAuthedPOST } from "@/services/boffAPI";
-import { SuccessResponse, UploadNpcImageDto, UserQuestData } from '@boffmedia/shared';
+import { rotomGET, rotomGETOrThrow, rotomAuthedGETOrThrow, rotomAuthedPOST, rotomAuthedPOSTOrThrow, rotomAuthedPATCHOrThrow } from "@/services/boffAPI";
+import { CreateMisionesEventDto, MisionesEventEntity, SuccessResponse, UpdateMisionesEventDto, UploadNpcImageDto, UserQuestData } from '@boffmedia/shared';
 import { QuestSystemData } from '@/types/misiones';
 
 export class MisionesService {
@@ -11,11 +11,47 @@ export class MisionesService {
   }
 
   /**
+   * Every quest the quest server knows (public, cached by the API). The event admin picks
+   * from this list because it is the same list the API validates event quest ids against.
+   */
+  static getQuestCatalogue() {
+    return rotomGETOrThrow<QuestSystemData>('/misiones');
+  }
+
+  /**
    * The signed-in player's own quests: the website's read of what the mod serves in game.
    * Needs a session linked to a Minecraft player (403 otherwise); 503 while the quest server is down.
    */
   static getMyQuests() {
     return rotomAuthedGETOrThrow<UserQuestData>('/misiones/me');
+  }
+
+  /**
+   * The event missions open right now (public: the board reads it in game and on the website).
+   * The API checks the window at request time; the board checks it again against the clock.
+   */
+  static getOpenEvents() {
+    return rotomGETOrThrow<MisionesEventEntity[]>('/misiones/events/open');
+  }
+
+  /** Every event, newest first. Staff only (ROTOM_ADMIN); 403 for anyone else. */
+  static listEvents() {
+    return rotomAuthedGETOrThrow<MisionesEventEntity[]>('/misiones/events');
+  }
+
+  /** Creates an event (staff). 400 names the field; a quest already in an overlapping open event is a 400 too. */
+  static createEvent(data: Omit<CreateMisionesEventDto, 'server'>) {
+    return rotomAuthedPOSTOrThrow<MisionesEventEntity>('/misiones/events', data);
+  }
+
+  /** Replaces an event's fields and its whole quest set (staff). */
+  static updateEvent(id: number, data: Omit<UpdateMisionesEventDto, 'server'>) {
+    return rotomAuthedPATCHOrThrow<MisionesEventEntity>(`/misiones/events/${id}`, data);
+  }
+
+  /** Closes an event early (staff). */
+  static closeEvent(id: number) {
+    return rotomAuthedPOSTOrThrow<MisionesEventEntity>(`/misiones/events/${id}/close`, {});
   }
 
   /**

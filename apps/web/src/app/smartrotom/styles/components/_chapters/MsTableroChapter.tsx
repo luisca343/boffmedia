@@ -20,6 +20,10 @@ const SATCHEL = buildSatchel(MS_QUESTS)
 // What the board adds when it knows the player is in game: the giver's world, the distance, what a sealed paper waits on.
 const PAPER_CONTEXT = { world: "minecraft:overworld", distance: 340, requires: { kind: "quest", name: "Cuaderno del sótano" } } as const
 
+// A sample event: it closes two days and four hours after the instant the sample is read at, so the label is stable.
+const EVENT_NOW = Date.parse("2026-12-06T08:00:00.000Z")
+const EVENT_SAMPLE = { title: "Festival de Invierno", closesAt: "2026-12-08T12:00:00.000Z" }
+
 const npcOf = (quest: (typeof MS_QUESTS)[number]) => MS_NPCS.find((npc) => npc.dialogId === quest.dialogId)
 
 export function MsTableroChapter() {
@@ -108,6 +112,37 @@ export function MsTableroChapter() {
             {MS_GIVERS.map((giver, gi) => {
               const quest = msPaperQuest("checklist", giver.dialogId, 950 + gi)
               return <TrackedQuestPaper key={giver.key} quest={quest} giver={npcOf(quest)} route={{ blocks: 42, dir: "NE" }} />
+            })}
+          </div>
+        </Sample>
+
+        <Sample
+          app="ms"
+          title="Papeles de evento"
+          code="<QuestPaper event={...} now={...} />"
+          note="Mientras un evento está abierto, sus misiones llevan la banda morada con su nombre y «Evento · tiempo restante». El papel de debajo no cambia: la tira cede su banda de «Repetible» al evento, y la ficha del Guardián lleva el membrete debajo de la banda."
+          canvas={false}
+        >
+          <div className="ms-cork font-ms text-ms-ink-1 antialiased grid w-full grid-cols-1 items-start gap-x-6 gap-y-8 p-6 md:grid-cols-3">
+            {(
+              [
+                ["strip", 4, 970],
+                ["checklist", 4, 971],
+                ["letter", 100, 972],
+              ] as const
+            ).map(([type, dialogId, id]) => {
+              const quest = msPaperQuest(type, dialogId, id)
+              return (
+                <QuestPaper
+                  key={type}
+                  quest={quest}
+                  giver={npcOf(quest)}
+                  context={PAPER_CONTEXT}
+                  event={EVENT_SAMPLE}
+                  now={EVENT_NOW}
+                  onOpen={() => {}}
+                />
+              )
             })}
           </div>
         </Sample>

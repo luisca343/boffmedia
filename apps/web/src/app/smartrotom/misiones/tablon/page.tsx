@@ -6,10 +6,11 @@ import { useFormatter, useTranslations } from "next-intl"
 import { BoardError, BoardLoading, BoardMemo, BoardReadOnly, BoardSlip } from "../_components/BoardStatus"
 import { BoardFilters } from "../_components/BoardFilters"
 import { BoardSign } from "../_components/BoardSign"
+import { EventNotices } from "../_components/EventNotice"
 import { QuestPaper, paperContext } from "../_components/QuestPaper"
 import { Seal } from "../_components/Seal"
 import { useBoard } from "../_hooks/useBoard"
-import { usePlayerPosition } from "../_hooks/queries"
+import { useOpenEvents, usePlayerPosition } from "../_hooks/queries"
 import type { SealState, SealStatus } from "../_types"
 import { missingFor } from "../_utils/missing"
 import { npcForQuest, questCounts, resolveQuest, searchQuests } from "../_utils/quests"
@@ -52,7 +53,8 @@ function TablonBoard() {
   const router = useRouter()
   const pathname = usePathname()
   const params = useSearchParams()
-  const { quests, npcs, dialogs, isLoading, error, staleRead, readAt, refetch, open, openQuest, trackedQuests } = useBoard()
+  const { quests, npcs, dialogs, isLoading, error, staleRead, readAt, refetch, open, openQuest, trackedQuests, source } = useBoard()
+  const { events, byQuest, now } = useOpenEvents(source === "game" || source === "api")
 
   const { position } = usePlayerPosition()
   const [search, setSearch] = useState("")
@@ -116,6 +118,8 @@ function TablonBoard() {
         <BoardSlip action={{ label: t("backToBoard"), href: BOARD_HREF }}>{t("notOnBoard")}</BoardSlip>
       )}
 
+      <EventNotices events={events} now={now} />
+
       <BoardFilters search={search} onSearch={setSearch} status={status} onStatus={setStatus} counts={counts} />
 
       {papers.length === 0 ? (
@@ -150,6 +154,8 @@ function TablonBoard() {
               context={paperContext(quest, quests, dialogs, position)}
               selected={openQuest?.id === quest.id}
               tracked={trackedQuests.some((q) => q.id === quest.id)}
+              event={byQuest.get(quest.id)}
+              now={now}
               onOpen={() => open(quest)}
             />
           ))}
