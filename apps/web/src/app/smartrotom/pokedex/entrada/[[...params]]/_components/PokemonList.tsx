@@ -1,17 +1,22 @@
 "use client"
-import { useState, useEffect, useMemo, useRef, type CSSProperties, type KeyboardEvent, type ReactNode } from "react"
+import { useState, useEffect, useCallback, useMemo, useRef, type CSSProperties, type KeyboardEvent, type ReactNode } from "react"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import Link from "next/link"
 import { useTranslations } from "next-intl"
 // unslop-anything-ignore sparkle-icon (Pokédex chart: the shiny mark, always beside its word)
 import { SearchIcon, BookmarkIcon, X as XIcon, SparklesIcon } from "@boffmedia/ui"
 import { usePokedexData } from "@/hooks/usePokedexData"
+import { useGetAllMoves } from "@/hooks/pokemon/useGetAllMoves"
+import { useGetAllAbilities } from "@/hooks/pokemon/useGetAllAbilities"
+import { PokemonService } from "@/services/api/smartrotom/pokemonService"
+import { getMoveTranslationKey } from "@/utils/pokemonTranslations"
 import { useRotomUuid } from "@/components/smartrotom/behavior/useRotomUuid"
 import { useBoffSession } from "@/services/useBoffSession"
 import type { Pokemon } from "@/types/Pokemon"
 import { ModalShell } from "@/components/smartrotom/behavior/ModalShell"
 import { Button, FilterChip, Input, Segmented } from "../../../_components/ui"
 import { FollowMark } from "../../../_components/DexBrand"
+import { DexCombobox } from "../../../_components/DexCombobox"
 import { PokemonSprite } from "../../../_components/PokemonSprite"
 import { ScreenShell } from "../../../_components/ScreenShell"
 import { MetaStat, PageHead } from "../../../_components/PageHead"
@@ -26,6 +31,7 @@ import { ALL_TYPES, TYPE_COLORS, TYPE_LABEL_KEYS } from "../../../_utils/typeCol
 import { STATUS_META } from "../../../_utils/dexMeta"
 import { entryLabel, speciesLabel } from "../../../_utils/entryNames"
 import { generationLabel, regionName, TERAS_GENERATION } from "../../../_utils/generation"
+import { narrowByLearners, toLearners, type Learners } from "../_utils/listFilters"
 
 type Unit = "species" | "forms"
 type Show = "all" | "caught" | "missing" | "unseen"
@@ -56,7 +62,45 @@ function readFilters(params: URLSearchParams | null) {
     type: ALL_TYPES.includes(type) ? type : null,
     show: (status === "seen" ? "missing" : (SHOWS as string[]).includes(status) ? status : "all") as Show,
     unit: (params?.get("view") === "forms" ? "forms" : "species") as Unit,
+    move: readKey(params?.get("aprende")),
+    ability: readKey(params?.get("habilidad")),
   }
+}
+
+/** A move or ability name from the URL: plain text of a sane length, anything else is ignored. */
+function readKey(raw: string | null | undefined): string | null {
+  const key = raw?.trim() ?? ""
+  return key.length > 0 && key.length <= 60 && !/[\u0000-\u001f/\\?#]/.test(key) ? key : null
+}
+
+type LearnerStatus = "idle" | "loading" | "error" | "ready"
+
+/**
+ * Who learns a move / has an ability, from the existing `move/:name/pokemon` and `ability/:name/pokemon`
+ * reads. The answer carries the key it was asked for, so a stale one is never taken for the current
+ * filter; until it lands (or when it fails) the caller keeps the list as it was.
+ */
+function useLearners(kind: "move" | "ability", key: string | null) {
+  const [state, setState] = useState<{ key: string; status: "loading" | "error" | "ready"; learners: Learners | null } | null>(null)
+  const [attempt, setAttempt] = useState(0)
+  useEffect(() => {
+    if (!key) return
+    let live = true
+    setState({ key, status: "loading", learners: null })
+    const read = kind === "move" ? PokemonService.getPokemonByMove : PokemonService.getPokemonByAbility
+    read(key)
+      .then((res) => {
+        if (live) setState(res.success === true ? { key, status: "ready", learners: toLearners(res.data ?? []) } : { key, status: "error", learners: null })
+      })
+      .catch(() => {
+        if (live) setState({ key, status: "error", learners: null })
+      })
+    return () => {
+      live = false
+    }
+  }, [kind, key, attempt])
+  const status: LearnerStatus = !key ? "idle" : state?.key === key ? state.status : "loading"
+  return { status, learners: status === "ready" ? (state?.learners ?? null) : null, retry: () => setAttempt((n) => n + 1) }
 }
 
 
@@ -77,6 +121,12 @@ function useDexList({ syncUrl }: { syncUrl: boolean }) {
   const [type, setType] = useState<string | null>(initial.type)
   const [show, setShow] = useState<Show>(initial.show)
   const [unit, setUnit] = useState<Unit>(initial.unit)
+  const [move, setMove] = useState<string | null>(initial.move ?? null)
+  const [ability, setAbility] = useState<string | null>(initial.ability ?? null)
+  const moveInput = useRef<HTMLInputElement | null>(null)
+  const abilityInput = useRef<HTMLInputElement | null>(null)
+  const moveLearn = useLearners("move", move)
+  const abilityLearn = useLearners("ability", ability)
   const favorites = useFavorites()
   const favoriteDex = useMemo(() => new Set(favorites.map((key) => Number(key.split(":")[0]))), [favorites])
   const favoriteKeys = useMemo(() => new Set(favorites), [favorites])
@@ -91,7 +141,7 @@ function useDexList({ syncUrl }: { syncUrl: boolean }) {
 
   useEffect(() => {
     if (!syncUrl) {
-      columnFilters = { q: searchQuery, fav: onlyFavorites, gen, type, show, unit }
+      columnFilters = { q: searchQuery, fav: onlyFavorites, gen, type, show, unit, move, ability }
       return
     }
     const next = new URLSearchParams(window.location.search)
@@ -102,11 +152,13 @@ function useDexList({ syncUrl }: { syncUrl: boolean }) {
     put("type", type)
     put("status", show === "all" ? null : show)
     put("view", unit === "forms" ? "forms" : null)
+    put("aprende", move)
+    put("habilidad", ability)
     put("filters", null) // retired ?filters=open (the old inline type panel)
     const qs = next.toString()
     const url = `${pathname ?? window.location.pathname}${qs ? `?${qs}` : ""}`
     if (url !== `${window.location.pathname}${window.location.search}`) window.history.replaceState(window.history.state, "", url)
-  }, [syncUrl, searchQuery, onlyFavorites, gen, type, show, unit, pathname])
+  }, [syncUrl, searchQuery, onlyFavorites, gen, type, show, unit, move, ability, pathname])
 
   // Signed out (or before the dex lands) every entry is unseen; the catalogue still lists them.
   const caughtForms = breakdown?.caughtForms
@@ -160,7 +212,7 @@ function useDexList({ syncUrl }: { syncUrl: boolean }) {
   }, [entries])
 
   const query = searchQuery.trim().toLowerCase().replace(/^#/, "")
-  const visible = entries.filter((e) => {
+  const matched = entries.filter((e) => {
     if (onlyFavorites && !(unit === "species" ? favoriteDex.has(e.p.dex) : favoriteKeys.has(`${e.p.dex}:${e.form}`))) return false
     if (show === "caught" && e.status !== "caught") return false
     if (show === "missing" && e.status === "caught") return false
@@ -171,6 +223,10 @@ function useDexList({ syncUrl }: { syncUrl: boolean }) {
     if (e.status === "unseen") return query === "???"
     return e.label.toLowerCase().includes(query) || e.p.name.toLowerCase().includes(query)
   })
+  // The move and ability filters join once their answers are in; until then the list stays as it was.
+  const narrowed = narrowByLearners(matched, unit, moveLearn.learners, abilityLearn.learners)
+  const visible = narrowed.rows
+  const noData = narrowed.noData
 
   // Back from an entry restores the scroll position for the same query string.
   const listSettled = catalogue.length > 0 && (pokedexData != null || !dexLoading)
@@ -188,6 +244,8 @@ function useDexList({ syncUrl }: { syncUrl: boolean }) {
     setOnlyFavorites(false)
     setType(null)
     setShow("all")
+    setMove(null)
+    setAbility(null)
   }
 
   const chips: { key: string; label: ReactNode; name: string; clear: () => void }[] = []
@@ -205,7 +263,7 @@ function useDexList({ syncUrl }: { syncUrl: boolean }) {
   const loading = catalogue.length === 0
   const failed = !loading && !breakdown && Boolean(dexError) && !dexLoading && !signedOut
 
-  return { t, searchParams, pathname, searchQuery, setSearchQuery, onlyFavorites, setOnlyFavorites, gen, setGen, type, setType, show, setShow, unit, setUnit, favorites, favoriteDex, favoriteKeys, catalogue, breakdown, pokedexData, dexLoading, dexError, signedOut, scrollRef, accent, pool, entries, tally, query, visible, listSettled, clearAll, chips, showLabel, showCount, loading, failed, shinyKeys }
+  return { t, searchParams, pathname, searchQuery, setSearchQuery, onlyFavorites, setOnlyFavorites, gen, setGen, type, setType, show, setShow, unit, setUnit, move, setMove, ability, setAbility, moveLearn, abilityLearn, moveInput, abilityInput, noData, favorites, favoriteDex, favoriteKeys, catalogue, breakdown, pokedexData, dexLoading, dexError, signedOut, scrollRef, accent, pool, entries, tally, query, visible, listSettled, clearAll, chips, showLabel, showCount, loading, failed, shinyKeys }
 }
 
 /**
@@ -279,7 +337,10 @@ export default function PokemonList() {
               anyLabel={t("moves_any_type")}
               align="end"
             />
+            <LearnCombos d={d} size="md" wrapperClassName="w-40" />
           </div>
+
+          <LearnChips d={d} withLine />
 
           {chips.length > 0 && (
             <div className="flex flex-wrap items-center gap-1.5" aria-label={t("dexlist_active_filters")} role="group">
@@ -319,7 +380,7 @@ export default function PokemonList() {
             title={onlyFavorites && favorites.length === 0 ? t("dexlist_favorites_empty") : t("dexlist_no_results")}
             hint={onlyFavorites && favorites.length === 0 ? t("dexlist_favorites_empty_hint") : t("dexlist_no_results_hint")}
             action={
-              chips.length > 0 || show !== "all" ? (
+              chips.length > 0 || show !== "all" || d.move || d.ability ? (
                 <Button variant="neutral" onClick={clearAll}>
                   <XIcon className="h-4 w-4" />
                   {t("dexlist_filters_clear")}
@@ -614,6 +675,172 @@ function EmptyState({ title, hint, action }: { title: string; hint: string; acti
   )
 }
 
+// ---- Aprende / Habilidad filters (RF-40, RF-41) ---------------------------------------------------
+
+type Translate = ReturnType<typeof useTranslations>
+
+const moveLabel = (t: Translate, name: string) => {
+  const key = getMoveTranslationKey(name)
+  return t.has(key) ? t(key) : name
+}
+const abilityLabel = (t: Translate, name: string) => {
+  const key = `ability_${name.replace(/\s+/g, "")}`
+  return t.has(key) ? t(key) : name
+}
+
+function searchOptions(options: { key: string; title: string }[], query: string) {
+  const term = query.toLowerCase()
+  return options
+    .filter((o) => o.title.toLowerCase().includes(term) || o.key.toLowerCase().includes(term))
+    .sort((a, b) => Number(b.title.toLowerCase().startsWith(term)) - Number(a.title.toLowerCase().startsWith(term)))
+    .slice(0, 8)
+}
+
+const COMBO_LIST = "absolute top-full z-30 mt-1 min-w-[12rem] rounded-lg border border-pk-ln-2 bg-pk-gr-2 p-1 shadow-[0_8px_24px_rgba(0,0,0,.5)]"
+
+/** The two comboboxes. A chosen value is stored by its name; a name the loaded list does not know is dropped. */
+function LearnCombos({ d, size, wrapperClassName }: { d: DexList; size: "sm" | "md"; wrapperClassName: string }) {
+  const { t, move, setMove, ability, setAbility, moveInput, abilityInput } = d
+  const { moves, error: movesError, refetch: refetchMoves } = useGetAllMoves()
+  const { abilities, error: abilitiesError, refetch: refetchAbilities } = useGetAllAbilities()
+
+  const moveOptions = useMemo(() => (moves ?? []).map((m) => ({ key: m.name, title: moveLabel(t, m.name) })), [moves, t])
+  const abilityOptions = useMemo(() => (abilities ?? []).map((a) => ({ key: a.name, title: abilityLabel(t, a.name) })), [abilities, t])
+  const searchMoves = useCallback((query: string) => searchOptions(moveOptions, query), [moveOptions])
+  const searchAbilities = useCallback((query: string) => searchOptions(abilityOptions, query), [abilityOptions])
+
+  // A value from the URL that the loaded list does not know is ignored (a different spelling is mended).
+  useEffect(() => {
+    if (!move || !moves) return
+    const known = moves.find((m) => m.name.toLowerCase() === move.toLowerCase())
+    if (!known) setMove(null)
+    else if (known.name !== move) setMove(known.name)
+  }, [moves, move, setMove])
+  useEffect(() => {
+    if (!ability || !abilities) return
+    const known = abilities.find((a) => a.name.toLowerCase() === ability.toLowerCase())
+    if (!known) setAbility(null)
+    else if (known.name !== ability) setAbility(known.name)
+  }, [abilities, ability, setAbility])
+
+  return (
+    <>
+      <div className={`relative ${wrapperClassName}`}>
+        <DexCombobox
+          label={t("learn.moveLabel")}
+          placeholder={t("learn.movePlaceholder")}
+          size={size}
+          search={searchMoves}
+          getKey={(o) => o.key}
+          renderOption={(o) => <span className="flex-1 text-sm text-pk-tx-1">{o.title}</span>}
+          onSelect={(o) => setMove(o.key)}
+          status={movesError ? "error" : moves ? "ready" : "loading"}
+          onRetry={() => void refetchMoves()}
+          loadingText={t("learn.moveLoading")}
+          emptyText={t("learn.moveEmpty")}
+          errorText={t("learn.moveListError")}
+          retryLabel={t("dexlist_retry")}
+          minChars={1}
+          clearOnSelect
+          listClassName={`${COMBO_LIST} left-0`}
+          listMaxHeight="14rem"
+          inputRef={(node) => {
+            moveInput.current = node
+          }}
+        />
+      </div>
+      <div className={`relative ${wrapperClassName}`}>
+        <DexCombobox
+          label={t("learn.abilityLabel")}
+          placeholder={t("learn.abilityPlaceholder")}
+          size={size}
+          search={searchAbilities}
+          getKey={(o) => o.key}
+          renderOption={(o) => <span className="flex-1 text-sm text-pk-tx-1">{o.title}</span>}
+          onSelect={(o) => setAbility(o.key)}
+          status={abilitiesError ? "error" : abilities ? "ready" : "loading"}
+          onRetry={() => void refetchAbilities()}
+          loadingText={t("learn.abilityLoading")}
+          emptyText={t("learn.abilityEmpty")}
+          errorText={t("learn.abilityListError")}
+          retryLabel={t("dexlist_retry")}
+          minChars={1}
+          clearOnSelect
+          listClassName={`${COMBO_LIST} right-0`}
+          listMaxHeight="14rem"
+          inputRef={(node) => {
+            abilityInput.current = node
+          }}
+        />
+      </div>
+    </>
+  )
+}
+
+/** What the count line says about the move and ability filters: searching, failed (with a retry), or the count. */
+function learnSummary(d: DexList): { state: "none" | "loading" | "error" | "ready"; text: string; retry?: () => void } {
+  const { t, move, ability, moveLearn, abilityLearn, visible, noData } = d
+  const moveName = move ? moveLabel(t, move) : ""
+  const abilityName = ability ? abilityLabel(t, ability) : ""
+  if (!move && !ability) return { state: "none", text: "" }
+  if (move && moveLearn.status === "error") return { state: "error", text: t("learn.errorMove", { name: moveName }), retry: moveLearn.retry }
+  if (ability && abilityLearn.status === "error") return { state: "error", text: t("learn.errorAbility", { name: abilityName }), retry: abilityLearn.retry }
+  if (move && moveLearn.status !== "ready") return { state: "loading", text: t("learn.searchingMove", { name: moveName }) }
+  if (ability && abilityLearn.status !== "ready") return { state: "loading", text: t("learn.searchingAbility", { name: abilityName }) }
+  const count = visible.length
+  const text = move && ability ? t("learn.countBoth", { count, move: moveName, ability: abilityName }) : move ? t("learn.countMove", { count, name: moveName }) : t("learn.countAbility", { count, name: abilityName })
+  return { state: "ready", text: noData > 0 ? `${text} · ${t("learn.noData", { count: noData })}` : text }
+}
+
+/**
+ * The chips of the chosen move and ability, in a row that is always there (choosing one never moves the
+ * controls). With `withLine` the count line sits beside them, as on the index; the entry column prints it
+ * in its own count line instead.
+ */
+function LearnChips({ d, withLine }: { d: DexList; withLine: boolean }) {
+  const { t, move, setMove, ability, setAbility, moveInput, abilityInput } = d
+  const summary = learnSummary(d)
+  return (
+    <div role="group" aria-label={t("learn.filtersLabel")} className="flex min-h-8 flex-wrap items-center gap-1.5">
+      {move && (
+        <FilterChip
+          title={t("learn.methods")}
+          aria-label={t("learn.remove", { name: moveLabel(t, move) })}
+          onClick={() => {
+            setMove(null)
+            moveInput.current?.focus()
+          }}
+        >
+          {t("learn.chipMove", { name: moveLabel(t, move) })}
+          <XIcon aria-hidden="true" className="h-3.5 w-3.5 text-pk-surface-400" />
+        </FilterChip>
+      )}
+      {ability && (
+        <FilterChip
+          aria-label={t("learn.remove", { name: abilityLabel(t, ability) })}
+          onClick={() => {
+            setAbility(null)
+            abilityInput.current?.focus()
+          }}
+        >
+          {t("learn.chipAbility", { name: abilityLabel(t, ability) })}
+          <XIcon aria-hidden="true" className="h-3.5 w-3.5 text-pk-surface-400" />
+        </FilterChip>
+      )}
+      {withLine && (
+        <p role="status" className="m-0 flex flex-wrap items-center gap-x-2 text-[0.8125rem] text-pk-surface-300">
+          {summary.text}
+          {summary.retry && (
+            <Button variant="ghost" size="sm" onClick={summary.retry}>
+              {t("dexlist_retry")}
+            </Button>
+          )}
+        </p>
+      )}
+    </div>
+  )
+}
+
 // ---- The entry's list column and rail ------------------------------------------------------------
 
 const entryHref = (e: Entry, unit: Unit) =>
@@ -744,7 +971,8 @@ function ListColumn({ d, current, onNavigate }: { d: DexList; current: { dex: nu
     if (uncaught.length) go(uncaught[Math.floor(Math.random() * uncaught.length)])
   }
   const noun = unit === "forms" ? t("index.formsResults") : t("index.unitSpecies").toLowerCase()
-  const filtered = Boolean(searchQuery.trim()) || onlyFavorites || type !== null || show !== "all" || gen !== null
+  const filtered = Boolean(searchQuery.trim()) || onlyFavorites || type !== null || show !== "all" || gen !== null || d.move !== null || d.ability !== null
+  const learn = learnSummary(d)
 
   return (
     <div className="flex h-full min-h-0 min-w-0 flex-col bg-pk-gr-1 text-pk-tx-1">
@@ -819,8 +1047,17 @@ function ListColumn({ d, current, onNavigate }: { d: DexList; current: { dex: nu
             {t("dexlist_favorites")}
           </button>
         </div>
-        <p className="m-0 h-4 truncate text-[12px] leading-4 text-pk-tx-3" aria-live="polite">
-          {loading ? "" : t("elist.count", { shown: visible.length, total: entries.length, noun })}
+        <div className="grid grid-cols-2 gap-1.5">
+          <LearnCombos d={d} size="sm" wrapperClassName="min-w-0" />
+        </div>
+        <LearnChips d={d} withLine={false} />
+        <p role="status" className="m-0 flex min-h-4 items-center gap-2 text-[12px] leading-4 text-pk-tx-3">
+          <span className="min-w-0 truncate">{loading ? "" : learn.state === "none" ? t("elist.count", { shown: visible.length, total: entries.length, noun }) : learn.text}</span>
+          {learn.retry && (
+            <button type="button" onClick={learn.retry} className="inline-flex h-6 flex-none items-center rounded-[7px] border border-pk-ln-3 px-2 text-[12px] font-semibold text-pk-tx-1 hover:bg-pk-gr-3">
+              {t("dexlist_retry")}
+            </button>
+          )}
         </p>
       </div>
 

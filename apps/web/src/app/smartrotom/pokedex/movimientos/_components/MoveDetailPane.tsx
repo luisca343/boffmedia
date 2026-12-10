@@ -1,6 +1,7 @@
 "use client"
 import { useGetMove } from "@/hooks/pokemon/useGetMove"
 import { useGetPokemonByMove } from "@/hooks/pokemon/useGetPokemonByMove"
+import Link from "next/link"
 import { useTranslations } from "next-intl"
 import { TypeChip } from "../../_components/ui"
 import { DataStrip, DetailHeading, DetailSkeleton, LeadText, LearnerGrid } from "../../_components/RefDetail"
@@ -41,7 +42,15 @@ export function MoveDetailPane({ moveKey, level = 2 }: { moveKey: string; level?
         ]}
       />
       {t.has(descKey) && <LeadText>{t(descKey)}</LeadText>}
-      <LearnerGrid title={t("move_learners")} pokemon={learners} />
+      <LearnerGrid
+        title={t("move_learners")}
+        pokemon={learners}
+        action={
+          <Link href={`/smartrotom/pokedex/entrada?aprende=${encodeURIComponent(moveKey)}`} className="rounded text-pk-surface-300 underline underline-offset-4 hover:text-pk-surface-50">
+            {t("learn.seeInDex")}
+          </Link>
+        }
+      />
     </div>
   )
 }

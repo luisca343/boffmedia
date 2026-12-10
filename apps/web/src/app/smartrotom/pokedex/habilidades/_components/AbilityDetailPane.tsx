@@ -1,5 +1,6 @@
 "use client"
 import { useGetPokemonByAbility } from "@/hooks/pokemon/useGetPokemonByAbility"
+import Link from "next/link"
 import { useTranslations } from "next-intl"
 import { DetailHeading, LeadText, LearnerGrid } from "../../_components/RefDetail"
 
@@ -14,7 +15,15 @@ export function AbilityDetailPane({ abilityKey, level = 2 }: { abilityKey: strin
     <div className="flex flex-col gap-4">
       <DetailHeading level={level}>{t.has(`ability_${k}`) ? t(`ability_${k}`) : abilityKey}</DetailHeading>
       {t.has(`ability_${k}_description`) && <LeadText>{t(`ability_${k}_description`)}</LeadText>}
-      <LearnerGrid title={t("ability_carriers")} pokemon={carriers} />
+      <LearnerGrid
+        title={t("ability_carriers")}
+        pokemon={carriers}
+        action={
+          <Link href={`/smartrotom/pokedex/entrada?habilidad=${encodeURIComponent(abilityKey)}`} className="rounded text-pk-surface-300 underline underline-offset-4 hover:text-pk-surface-50">
+            {t("learn.seeInDex")}
+          </Link>
+        }
+      />
     </div>
   )
 }

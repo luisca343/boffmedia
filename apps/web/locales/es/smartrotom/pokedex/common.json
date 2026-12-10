@@ -883,6 +883,32 @@
         "other": "Otras"
       }
     },
+    "learn": {
+      "filtersLabel": "Filtros de movimiento y habilidad",
+      "moveLabel": "Aprende",
+      "movePlaceholder": "Aprende…",
+      "moveLoading": "Cargando movimientos…",
+      "moveEmpty": "Ningún movimiento coincide",
+      "moveListError": "No he podido leer los movimientos",
+      "abilityLabel": "Habilidad",
+      "abilityPlaceholder": "Habilidad…",
+      "abilityLoading": "Cargando habilidades…",
+      "abilityEmpty": "Ninguna habilidad coincide",
+      "abilityListError": "No he podido leer las habilidades",
+      "chipMove": "Aprende: {name}",
+      "chipAbility": "Habilidad: {name}",
+      "remove": "Quitar {name}",
+      "methods": "Por nivel, MT, tutor o huevo",
+      "searchingMove": "Buscando quién aprende {name}…",
+      "searchingAbility": "Buscando quién tiene {name}…",
+      "errorMove": "No he podido leer quién aprende {name}",
+      "errorAbility": "No he podido leer quién tiene {name}",
+      "countMove": "En la lista: {count} que aprenden {name}",
+      "countAbility": "En la lista: {count} con {name}",
+      "countBoth": "En la lista: {count} que aprenden {move} y tienen {ability}",
+      "noData": "{count} sin datos",
+      "seeInDex": "Ver en la Pokédex"
+    },
     "elist": {
       "label": "Lista de Pokémon",
       "open": "Lista",

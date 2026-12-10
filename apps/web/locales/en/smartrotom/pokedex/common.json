@@ -883,6 +883,32 @@
         "other": "Other"
       }
     },
+    "learn": {
+      "filtersLabel": "Move and ability filters",
+      "moveLabel": "Learns",
+      "movePlaceholder": "Learns…",
+      "moveLoading": "Loading moves…",
+      "moveEmpty": "No move matches",
+      "moveListError": "Could not read the moves",
+      "abilityLabel": "Ability",
+      "abilityPlaceholder": "Ability…",
+      "abilityLoading": "Loading abilities…",
+      "abilityEmpty": "No ability matches",
+      "abilityListError": "Could not read the abilities",
+      "chipMove": "Learns: {name}",
+      "chipAbility": "Ability: {name}",
+      "remove": "Remove {name}",
+      "methods": "By level, TM, tutor or egg",
+      "searchingMove": "Looking up who learns {name}…",
+      "searchingAbility": "Looking up who has {name}…",
+      "errorMove": "Could not read who learns {name}",
+      "errorAbility": "Could not read who has {name}",
+      "countMove": "In the list: {count} that learn {name}",
+      "countAbility": "In the list: {count} with {name}",
+      "countBoth": "In the list: {count} that learn {move} and have {ability}",
+      "noData": "{count} without data",
+      "seeInDex": "See in the Pokédex"
+    },
     "elist": {
       "label": "Pokémon list",
       "open": "List",

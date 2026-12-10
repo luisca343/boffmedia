@@ -49,7 +49,7 @@ export function LeadText({ children }: { children: ReactNode }) {
 type Learner = { speciesID: number; form?: string; spriteUrl?: string }
 
 /** The Pokémon that learn a move / carry an ability. Undiscovered ones stay silhouettes. */
-export function LearnerGrid({ title, pokemon, initial = 24 }: { title: string; pokemon: Learner[]; initial?: number }) {
+export function LearnerGrid({ title, pokemon, initial = 24, action }: { title: string; pokemon: Learner[]; initial?: number; action?: ReactNode }) {
   const t = useTranslations("pokedex")
   const [all, setAll] = useState(false)
   const catalogue = useCatalogue()
@@ -61,6 +61,7 @@ export function LearnerGrid({ title, pokemon, initial = 24 }: { title: string; p
       <h3 className="m-0 mb-2 flex items-baseline gap-2 text-[0.8125rem] font-medium text-pk-surface-400">
         {title}
         <span className="tabular-nums text-pk-surface-300">{pokemon.length}</span>
+        {action && <span className="ml-auto font-normal">{action}</span>}
       </h3>
       <ul className="m-0 grid list-none grid-cols-[repeat(auto-fill,minmax(3.75rem,1fr))] gap-1 p-0">
         {shown.map((p, i) => (
