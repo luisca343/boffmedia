@@ -52,12 +52,12 @@ export function ConsultaTabs({ current }: { current: ConsultaTab }) {
             href={consultaHref(tab)}
             aria-current={isCurrent ? "page" : undefined}
             aria-label={count === undefined ? label : t("consulta.tabAria", { label, count })}
-            className={`inline-flex items-center gap-2 px-3 text-[14px] font-semibold underline-offset-[6px] hover:underline focus-visible:underline ${
-              isCurrent ? "text-pk-tx-1 shadow-[inset_0_-3px_0_#fb923c]" : "text-pk-tx-2 hover:text-pk-tx-1"
+            className={`inline-flex items-center gap-2 px-3 max-[399px]:gap-0 max-[399px]:px-2 text-[14px] font-semibold underline-offset-[6px] hover:underline focus-visible:underline ${
+              isCurrent ? "text-pk-tx-1 shadow-[inset_0_-3px_0_rgb(var(--pk-p-400))]" : "text-pk-tx-2 hover:text-pk-tx-1"
             }`}
           >
             <span>{label}</span>
-            <span aria-hidden="true" className="min-w-[3ch] text-left font-pk-mono text-[12px] font-medium tabular-nums text-pk-tx-3">
+            <span aria-hidden="true" className="min-w-[3ch] text-left font-pk-mono max-[399px]:hidden text-[12px] font-medium tabular-nums text-pk-tx-3">
               {count === undefined ? "" : count}
             </span>
           </Link>

@@ -29,7 +29,7 @@ function RideRow({ label, value }: { label: string; value: Tri }) {
   const word = value === "yes" ? t("ride.yes") : value === "no" ? t("ride.no") : t("noData")
   return (
     <div className="flex items-center gap-2 py-1.5">
-      <Icon aria-hidden="true" className={`h-3.5 w-3.5 flex-none ${value === "yes" ? "text-[#fdba74]" : "text-pk-tx-3"}`} />
+      <Icon aria-hidden="true" className={`h-3.5 w-3.5 flex-none ${value === "yes" ? "text-pk-primary-300" : "text-pk-tx-3"}`} />
       <dt className="text-[0.8125rem] text-pk-tx-2">{label}</dt>
       <dd className="m-0 ml-auto text-[0.8125rem] font-semibold text-pk-tx-1">{word}</dd>
     </div>
@@ -46,7 +46,7 @@ function HeightBars({ name, height }: { name: string; height: number }) {
   return (
     <figure className="m-0 flex flex-col gap-1.5" aria-label={t("datos.heightCompare", { name, height: nf(height), you: nf(PLAYER_HEIGHT) })}>
       <div className="flex h-[88px] items-end gap-3" aria-hidden="true">
-        <span className="block w-9 rounded-t bg-[#fdba74]" style={{ height: bar(height) }} />
+        <span className="block w-9 rounded-t bg-pk-primary-300" style={{ height: bar(height) }} />
         <span className="block w-9 rounded-t bg-pk-ln-3" style={{ height: bar(PLAYER_HEIGHT) }} />
       </div>
       <figcaption className="m-0 flex flex-col text-[12px] leading-4 text-pk-tx-2">
@@ -99,7 +99,7 @@ export function BasicInfo({
           href={`/smartrotom/pokedex/habilidades/${encodeURIComponent(ability)}?desde=${originParam(pokemon.dex, formName || "base", "info")}`}
           className="group grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-0.5 py-3 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--pk-accent-ui,#fb923c)]"
         >
-          <span className="flex items-center gap-2 text-[0.9375rem] font-semibold text-[#fdba74] group-hover:underline group-hover:underline-offset-4">
+          <span className="flex items-center gap-2 text-[0.9375rem] font-semibold text-pk-primary-300 group-hover:underline group-hover:underline-offset-4">
             {t(`ability_${key}`)}
             {hidden && (
               <span className="inline-flex items-center rounded px-1.5 py-px text-[12px] font-medium text-pk-secondary-300 shadow-[inset_0_0_0_1px_rgba(103,232,249,.45)]">

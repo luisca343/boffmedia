@@ -110,7 +110,7 @@ export function VariantsDialog({
                       onClick={() => onPick(index)}
                       className={`flex min-h-[88px] flex-col items-center gap-1 rounded-[7px] border px-1 pb-1.5 pt-1.5 text-center ${
                         item.battleOnly ? "border-dashed border-pk-ln-3" : "border-pk-ln-1"
-                      } ${on ? "bg-pk-gr-3 shadow-[inset_0_0_0_2px_#fb923c]" : "bg-pk-gr-2 hover:bg-pk-gr-3"}`}
+                      } ${on ? "bg-pk-gr-3 shadow-[inset_0_0_0_2px_rgb(var(--pk-p-400))]" : "bg-pk-gr-2 hover:bg-pk-gr-3"}`}
                     >
                       <VariantArt dex={dex} art={item.art} size={56} />
                       <span className="w-full truncate text-[12px] font-medium leading-[14px] text-pk-tx-1">{grouped && item.short ? item.short : item.label}</span>

@@ -45,7 +45,7 @@ export function BreedingSection({ pokemon, formIndex }: { pokemon: Pokemon; form
           {typeof eggCycles === "number" ? <span className="tabular-nums">{eggCycles}</span> : t("noData")}
         </Fact>
       </dl>
-      <Link href="#info" className="w-fit text-[0.8125rem] font-medium text-[#fdba74] hover:underline hover:underline-offset-4">
+      <Link href="#info" className="w-fit text-[0.8125rem] font-medium text-pk-primary-300 hover:underline hover:underline-offset-4">
         {t("breeding.ratio")}
       </Link>
 

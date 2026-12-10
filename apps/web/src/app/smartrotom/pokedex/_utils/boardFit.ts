@@ -3,7 +3,7 @@
  * no scroll. Pure, so the numbers can be tested without a browser.
  *
  * Steps run from 96 px down to 40 px. Past 40 px the rows go "dense" (a thin gutter label per
- * rarity); past that the last tiles wait behind one "+N" cell, which opens the full list.
+ * rarity); past that the last tiles wait behind one "+N más" row under the last rarity, which opens the full list.
  */
 
 /** What a tile shows under its art: 2 = name and %, 1 = the % only, 0 = nothing. */
@@ -23,6 +23,9 @@ export const FIT_STEPS: readonly FitStep[] = [
 /** The last resort: 40 px tiles, tight gaps, a 100 px label that wraps to two lines. */
 export const DENSE: FitStep & { tg: number; gg: number; lw: number } = { step: 40, th: 40, txt: 0, tg: 2, gg: 1, lw: 100 }
 
+/** The «+N más» row after the last rarity row: its own row, this tall (the gap above it is a normal row gap). */
+export const MORE_H = 28
+
 /** A board narrower than this body width (css px) uses the tighter gaps and label column. */
 export const NARROW_BELOW = 700
 
@@ -41,7 +44,7 @@ export type Geometry = {
 
 export type BoardFit = Geometry & {
   layout: "rows" | "dense"
-  /** Tiles dropped behind the «+N» cell. */
+  /** Tiles dropped behind the «+N más» row. */
   hidden: number
   /** Tiles shown per rarity group. */
   sizes: number[]
@@ -88,14 +91,12 @@ export function fitBoard(sizes: readonly number[], width: number, height: number
   const dense: Geometry = { ...DENSE, lw: flat ? 0 : DENSE.lw }
   const whole = rowsHeight(sizes, width, dense)
   if (whole <= height) return { ...dense, layout: "dense", hidden: 0, sizes: [...sizes], used: whole }
-  // Drop tiles from the last group until the rows plus one «+N» cell fit.
+  // Drop tiles from the last group until the rows plus the «+N más» row fit.
   const shown = [...sizes]
   let hidden = 0
   let used = whole
   while (shown.length) {
-    const withMore = [...shown]
-    withMore[withMore.length - 1]++
-    used = rowsHeight(withMore, width, dense)
+    used = rowsHeight(shown, width, dense) + 2 * dense.gg + 1 + MORE_H
     if (used <= height) break
     const last = shown.length - 1
     if (shown[last] > 1) {

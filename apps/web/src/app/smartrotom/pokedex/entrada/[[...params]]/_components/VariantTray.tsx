@@ -247,7 +247,7 @@ export function VariantTray({ kind, dex, label, items, slotCount, selected, onPi
               style: { width: cw, height: ch },
               className: `relative flex flex-none flex-col items-center justify-start overflow-hidden rounded-[7px] border text-center ${
                 item.battleOnly ? "border-dashed border-pk-ln-3" : "border-pk-ln-1"
-              } ${on ? "bg-pk-gr-3 shadow-[inset_0_0_0_2px_#fb923c]" : "bg-pk-gr-2 hover:bg-pk-gr-3"}`,
+              } ${on ? "bg-pk-gr-3 shadow-[inset_0_0_0_2px_rgb(var(--pk-p-400))]" : "bg-pk-gr-2 hover:bg-pk-gr-3"}`,
             }
             const inner = (
               <>
@@ -260,7 +260,7 @@ export function VariantTray({ kind, dex, label, items, slotCount, selected, onPi
                     {item.battleOnly && <span className="text-[12px] leading-[14px] text-pk-tx-3">{t("tray.battleOnly")}</span>}
                   </span>
                 )}
-                {!named && on && <span aria-hidden="true" className="absolute inset-x-2 bottom-[2px] h-[2px] rounded-full bg-[#fb923c]" />}
+                {!named && on && <span aria-hidden="true" className="absolute inset-x-2 bottom-[2px] h-[2px] rounded-full bg-pk-primary-400" />}
                 {!named && item.battleOnly && <span className="sr-only">{t("tray.battleOnly")}</span>}
                 {item.art.noArt && !named && <span className="sr-only">{t("tray.noArt")}</span>}
               </>
@@ -285,7 +285,7 @@ export function VariantTray({ kind, dex, label, items, slotCount, selected, onPi
             tabIndex={-1}
             onClick={() => setOpen(true)}
             style={{ width: 2 * cw + TRAY_GAP, height: ch }}
-            className="flex flex-none items-center justify-center rounded-[7px] border border-dashed border-pk-ln-3 px-1 text-[12px] font-semibold text-[#fdba74] hover:bg-pk-gr-3"
+            className="flex flex-none items-center justify-center rounded-[7px] border border-dashed border-pk-ln-3 px-1 text-[12px] font-semibold text-pk-primary-300 hover:bg-pk-gr-3"
           >
             {t("tray.seeAll", { count: items.length })}
           </button>
@@ -325,6 +325,7 @@ export function GenderRow({
   current,
   onPick,
   caption,
+  disabled = false,
 }: {
   dex: number
   label: string
@@ -332,6 +333,8 @@ export function GenderRow({
   current: string
   onPick: (value: string) => void
   caption: string
+  /** A form with no gender choice: the row keeps its place and says so. */
+  disabled?: boolean
 }) {
   const id = `tray-gender-${dex}`
   return (
@@ -351,9 +354,10 @@ export function GenderRow({
               type="button"
               role="radio"
               aria-checked={on}
+              disabled={disabled}
               onClick={() => onPick(option.value)}
-              className={`inline-flex h-8 min-w-[56px] items-center justify-center gap-1.5 px-2.5 text-[12px] font-semibold ${
-                on ? "bg-pk-gr-3 text-pk-tx-1 shadow-[inset_0_0_0_2px_#fb923c]" : "text-pk-tx-2 hover:bg-pk-gr-2"
+              className={`inline-flex h-8 ${disabled ? "min-w-[121px]" : "min-w-[56px]"} items-center justify-center gap-1.5 px-2.5 text-[12px] font-semibold ${
+                disabled ? "text-pk-tx-3" : on ? "bg-pk-gr-3 text-pk-tx-1 shadow-[inset_0_0_0_2px_rgb(var(--pk-p-400))]" : "text-pk-tx-2 hover:bg-pk-gr-2"
               }`}
             >
               {option.label}

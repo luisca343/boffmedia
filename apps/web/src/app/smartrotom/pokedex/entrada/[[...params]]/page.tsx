@@ -20,6 +20,17 @@ import { EntryVariantProvider, type GenderPalettes } from "./_components/EntryVa
 import { getTranslations } from "next-intl/server"
 import { connection } from "next/server"
 import { isVisibleBiome } from "@/utils/pokemonTranslations"
+import { ScreenShell } from "../../_components/ScreenShell"
+import { ScreenMessage } from "../../_components/ScreenState"
+
+// A missing entry or form is one line in the voice, not a bare heading (plain props: this is a server component).
+function NotFound({ title }: { title: string }) {
+  return (
+    <ScreenShell>
+      <ScreenMessage title={title} />
+    </ScreenShell>
+  )
+}
 
 // One heading grammar for every section: number, title, optional count/context, optional
 // action, and a divider underneath that structures the page instead of boxes.
@@ -39,7 +50,7 @@ function SectionHead({
   return (
     <div className="mb-4 flex flex-wrap items-baseline gap-x-3 gap-y-1 border-b border-pk-ln-1 pb-2.5">
       <h2 className="m-0 flex items-baseline gap-2.5 font-pc-display text-[1.375rem] font-bold leading-tight text-pk-tx-1">
-        <span className="font-pk-mono text-[0.8125rem] font-medium text-[#fdba74]">{num}</span>
+        <span className="font-pk-mono text-[0.8125rem] font-medium text-pk-primary-300">{num}</span>
         {title}
         {meta && <span className="font-pk-mono text-[0.8125rem] font-normal text-pk-tx-3">{meta}</span>}
       </h2>
@@ -83,7 +94,7 @@ export default async function EntradaPokedex({ params }: any) {
 
   if (pokemonIndex === undefined) pokemonIndex = 0
 
-  if (!pokemon?.forms) return <h1 className="p-6 text-pk-surface-100">{t("entrada_pokemon_not_found", { id: pokemonIndex })}</h1>
+  if (!pokemon?.forms) return <NotFound title={t("entrada_pokemon_not_found", { id: pokemonIndex })} />
 
   if (formIndex === undefined) {
     formIndex = 0
@@ -94,7 +105,7 @@ export default async function EntradaPokedex({ params }: any) {
     formIndex = parseInt(formIndex + "") - 1
   }
 
-  if (!pokemon.forms[formIndex]) return <h1 className="p-6 text-pk-surface-100">{t("entrada_form_not_found", { id: formIndex })}</h1>
+  if (!pokemon.forms[formIndex]) return <NotFound title={t("entrada_form_not_found", { id: formIndex })} />
 
   const formName = getFormName(pokemon, formIndex)
   // Independent reads: one round trip instead of several in a row.
@@ -138,7 +149,7 @@ export default async function EntradaPokedex({ params }: any) {
               title={t("entrada_spawn_locations")}
               meta={`(${spawns?.length ?? 0})`}
               action={
-                <Link href="/smartrotom/pokedex/localizacion" className="inline-flex items-center gap-1 text-xs text-[#fdba74] hover:underline hover:underline-offset-4">
+                <Link href="/smartrotom/pokedex/localizacion" className="inline-flex items-center gap-1 text-xs text-pk-primary-300 hover:underline hover:underline-offset-4">
                   {t("entrada_view_biomes")} <ArrowRightIcon className="h-3 w-3" />
                 </Link>
               }

@@ -7,7 +7,7 @@ import { LOOKS, useLook, type Look } from "../_hooks/useLook"
 // What each option's swatch shows: the band colour and the lit-key colour of that look.
 const SWATCH: Record<Look, { band: string; key: string }> = {
   rotom: { band: "#f97316", key: "#1a0f06" },
-  rojo: { band: "#dc2626", key: "#1a0505" },
+  rojo: { band: "#c81e1e", key: "#1a0505" },
   grafito: { band: "#0c1219", key: "#5ff0c8" },
 }
 
@@ -82,7 +82,7 @@ export function LookPicker() {
           id={panelId}
           role="dialog"
           aria-labelledby={titleId}
-          className="absolute right-0 top-[calc(100%+8px)] z-30 w-[min(300px,calc(100vw-24px))] rounded-[10px] border border-pk-ln-2 bg-pk-gr-2 p-3 text-pk-tx-1 pk-compact:w-[min(280px,calc(100vw-24px))] [&_*:focus-visible]:outline-[#fdba74]"
+          className="absolute right-0 top-[calc(100%+8px)] z-30 w-[min(300px,calc(100vw-24px))] rounded-[10px] border border-pk-ln-2 bg-pk-gr-2 p-3 text-pk-tx-1 pk-compact:w-[min(280px,calc(100vw-24px))] [&_*:focus-visible]:outline-pk-primary-300"
         >
           <h2 id={titleId} className="text-[14px] font-semibold leading-8">
             {t("look.title")}

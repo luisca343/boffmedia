@@ -86,7 +86,7 @@ export const KeysPopover = forwardRef<HTMLButtonElement, { open: boolean; onOpen
             id={panelId}
             role="dialog"
             aria-labelledby={titleId}
-            className={`absolute top-[calc(100%+8px)] z-30 w-[min(320px,calc(100vw-24px))] rounded-[10px] border border-pk-ln-2 bg-pk-gr-2 p-3 text-pk-tx-1 pk-compact:w-[min(292px,calc(100vw-24px))] [&_*:focus-visible]:outline-[#fdba74] ${place}`}
+            className={`absolute top-[calc(100%+8px)] z-30 w-[min(320px,calc(100vw-24px))] rounded-[10px] border border-pk-ln-2 bg-pk-gr-2 p-3 text-pk-tx-1 pk-compact:w-[min(292px,calc(100vw-24px))] [&_*:focus-visible]:outline-pk-primary-300 ${place}`}
           >
             <div className="flex items-start justify-between gap-2">
               <h2 id={titleId} className="min-w-0 text-[14px] font-semibold leading-8">

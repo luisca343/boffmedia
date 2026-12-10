@@ -39,7 +39,7 @@ const Cell = memo(function Cell({
       tabIndex={tabIndex}
       onClick={() => onPick(cell.dex)}
       onFocus={() => onPick(cell.dex)}
-      className={`flex h-12 cursor-pointer flex-col items-center justify-center gap-1 rounded-[5px] bg-pk-gr-1 hover:bg-pk-gr-2 ${selected ? "bg-pk-gr-3 shadow-[inset_0_0_0_3px_#fb923c]" : ""}`}
+      className={`flex h-12 cursor-pointer flex-col items-center justify-center gap-1 rounded-[5px] bg-pk-gr-1 hover:bg-pk-gr-2 ${selected ? "bg-pk-gr-3 shadow-[inset_0_0_0_3px_rgb(var(--pk-p-400))]" : ""}`}
     >
       <i aria-hidden="true" className={`block h-2.5 w-2.5 rounded-[2px] ${MARK[cell.state]}`} />
       <span aria-hidden="true" className="font-pk-mono text-[12px] tabular-nums text-pk-tx-2">

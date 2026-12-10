@@ -134,7 +134,7 @@ export function DexCombobox<T>({
                   if (el && i === active) el.scrollIntoView({ block: "nearest" })
                 }}
                 className={`flex min-h-10 w-full cursor-pointer items-center gap-3 rounded-lg px-2.5 py-1.5 text-left ${
-                  i === active ? "bg-pk-gr-3 shadow-[inset_3px_0_0_#fb923c]" : "hover:bg-pk-gr-3"
+                  i === active ? "bg-pk-gr-3 shadow-[inset_3px_0_0_rgb(var(--pk-p-400))]" : "hover:bg-pk-gr-3"
                 }`}
                 onMouseEnter={() => setActive(i)}
                 onMouseDown={(e) => {

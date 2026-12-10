@@ -11,6 +11,7 @@ import { EyesMark, FollowMark } from "../DexBrand"
 import { VoiceLine } from "../VoiceLine"
 import type { PossibleSpawn } from "../PossibleSpawns"
 import { useBoardFit } from "../../_hooks/useBoardFit"
+import { MORE_H } from "../../_utils/boardFit"
 import { RARITY_META } from "../../_utils/dexMeta"
 import { liveChange, FILTERS, groupByRarity, voiceSentence, type InicioFilter, type RarityGroup, type VoicePart, type VoiceRef } from "../../_utils/inicio"
 import { spawnKey } from "../../_utils/spawnRarity"
@@ -421,6 +422,14 @@ export function InicioBoard(props: InicioBoardProps) {
     return groups.slice(0, fit.sizes.length).map((g, i) => ({ tier: g.tier, label: t(RARITY_META[g.tier].labelKey), spawns: g.spawns.slice(0, fit.sizes[i]), total: g.spawns.length }))
   })()
 
+  // «+N más»: the rarities the hidden signals belong to, for the button's accessible name.
+  const hiddenByRarity = rows
+    .map((r, i) => ({ label: r.label, n: ("total" in r ? r.total : r.spawns.length) - r.spawns.length, i }))
+    .concat(groups.slice(rows.length).map((g, k) => ({ label: t(RARITY_META[g.tier].labelKey), n: g.spawns.length, i: rows.length + k })))
+    .filter((r) => r.n > 0 && r.label)
+    .map((r) => `${r.label} ${r.n}`)
+    .join(", ")
+
   const filterLabels: Record<InicioFilter, string> = { all: t("inicio.filter.all"), missing: t("inicio.filter.missing"), unseen: t("inicio.filter.unseen"), following: t("inicio.filter.following") }
   const dense = fit?.layout === "dense"
   const showNote = Boolean(showTiles && fit && fit.txt >= 1 && !sample)
@@ -451,8 +460,8 @@ export function InicioBoard(props: InicioBoardProps) {
                 onClick={() => {
                   if (!off) onFilter(f)
                 }}
-                className={`inline-flex h-8 items-center gap-1.5 px-2.5 text-[13px] font-semibold pk-compact:gap-1 pk-compact:px-[7px] pk-compact:text-[12.5px] ${
-                  on ? "bg-pk-gr-3 text-pk-tx-1 shadow-[inset_0_-2px_0_#fb923c]" : off ? "text-pk-tx-3" : "text-pk-tx-2 hover:bg-pk-gr-2 hover:text-pk-tx-1"
+                className={`inline-flex h-8 items-center gap-1.5 px-2.5 text-[13px] font-semibold focus-visible:outline-offset-[-2px] pk-compact:gap-1 pk-compact:px-[7px] pk-compact:text-[12.5px] ${
+                  on ? "bg-pk-gr-3 text-pk-tx-1 shadow-[inset_0_-2px_0_rgb(var(--pk-p-400))]" : off ? "text-pk-tx-3" : "text-pk-tx-2 hover:bg-pk-gr-2 hover:text-pk-tx-1"
                 }`}
               >
                 {filterLabels[f]}
@@ -553,7 +562,6 @@ export function InicioBoard(props: InicioBoardProps) {
             style={{ "--ts": `${fit.step}px`, "--th": `${fit.th}px` } as CSSProperties}
           >
             {rows.map((row, i) => {
-              const last = i === rows.length - 1
               return (
                 <div
                   key={row.tier ?? "flat"}
@@ -585,21 +593,26 @@ export function InicioBoard(props: InicioBoardProps) {
                   )}
                   <div className="flex flex-wrap" style={{ gap: fit.tg }}>
                     {row.spawns.map(tile)}
-                    {last && fit.hidden > 0 && (
-                      <button
-                        type="button"
-                        onClick={() => setAllOpen(true)}
-                        aria-haspopup="dialog"
-                        aria-label={t("inicio.moreAria", { count: fit.hidden })}
-                        className="pk-nb-tile cursor-pointer justify-center border border-dashed border-pk-ln-3 bg-transparent font-pk-mono text-[12.5px] font-semibold text-pk-sel-ring"
-                      >
-                        +{fit.hidden}
-                      </button>
-                    )}
                   </div>
                 </div>
               )
             })}
+            {fit.hidden > 0 && (
+              <div
+                className="grid items-center border-t border-pk-ln-1"
+                style={{ gridTemplateColumns: fit.lw ? `${fit.lw}px minmax(0,1fr)` : "minmax(0,1fr)", marginTop: fit.gg, paddingTop: fit.gg, height: MORE_H + fit.gg + 1 }}
+              >
+                <button
+                  type="button"
+                  onClick={() => setAllOpen(true)}
+                  aria-haspopup="dialog"
+                  aria-label={t("inicio.moreAria", { count: fit.hidden, rarities: hiddenByRarity })}
+                  className="inline-flex h-7 w-fit items-center rounded-[5px] border border-dashed border-pk-ln-3 px-2 font-pk-mono text-[12.5px] font-semibold text-pk-sel-ring"
+                >
+                  {t("inicio.more", { count: fit.hidden })}
+                </button>
+              </div>
+            )}
           </div>
         )}
         <p aria-live="polite" className="sr-only">

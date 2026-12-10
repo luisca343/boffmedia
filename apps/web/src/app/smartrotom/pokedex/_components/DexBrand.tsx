@@ -23,7 +23,7 @@ export function EyesMark({ state = "normal", size = "band" }: { state?: EyesStat
 /** «Followed»: a small bookmark in the lighter orange. The eyes stay the app mark; this one says Siguiendo (the words sit on the tile, the button and the legend). */
 export function FollowMark({ size = 14, className = "" }: { size?: number; className?: string }) {
   return (
-    <svg aria-hidden="true" width={size} height={size} viewBox="0 0 24 24" className={`flex-none text-[#fdba74] ${className}`}>
+    <svg aria-hidden="true" width={size} height={size} viewBox="0 0 24 24" className={`flex-none text-pk-primary-300 ${className}`}>
       <path d="M6 2.5h12a1 1 0 0 1 1 1V21.5l-7-5-7 5V3.5a1 1 0 0 1 1-1z" fill="currentColor" />
     </svg>
   )

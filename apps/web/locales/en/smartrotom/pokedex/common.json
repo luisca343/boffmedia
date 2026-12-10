@@ -214,8 +214,7 @@
     "topbar_search_placeholder_short": "Search the Pokédex",
     "topbar_search_aria": "Search Pokémon, move, ability",
     "topbar_refresh_aria": "Refresh Pokédex data",
-    "topbar_result_one": "# result",
-    "topbar_result_other": "# results",
+    "topbar_result": "{count, plural, one {# result} other {# results}}",
     "recent_view_all": "View all",
     "dexlist_search_placeholder": "Search by name or number…",
     "dexlist_no_results": "No Pokémon match the search.",
@@ -332,6 +331,7 @@
       "genderLabel": "Gender",
       "genderMale": "Male",
       "genderFemale": "Female",
+      "genderNone": "This form has no gender choice",
       "palettesChoose": "Choose a palette",
       "modelClip": {
         "idle": "Idle",
@@ -694,7 +694,7 @@
         },
         "boardOpen": {
           "k": "Enter",
-          "d": "Open its entry at Area"
+          "d": "Open its entry, Area section"
         },
         "tabs": {
           "k": "← →",
@@ -710,7 +710,7 @@
         },
         "trayOpen": {
           "k": "Enter",
-          "d": "Pick the form or open «See all»"
+          "d": "Pick a form, or open the full list of forms"
         },
         "tiposGrid": {
           "k": "← ↑ ↓ →",
@@ -718,7 +718,7 @@
         },
         "habitatsOpen": {
           "k": "Enter",
-          "d": "Open a Pokémon's entry at Area"
+          "d": "Open a Pokémon's entry, Area section"
         },
         "progresoIndex": {
           "k": "↑ ↓",
@@ -775,7 +775,8 @@
       "tileAriaUnseen": "Not seen, No. {no}, {rarity}, {pct} %",
       "tileNew": "new in this reading",
       "newTag": "New",
-      "moreAria": "See the {count} signals that do not fit here",
+      "moreAria": "See the {count} signals that do not fit here: {rarities}",
+      "more": "+{count} more",
       "allTitle": "All signals · {count}",
       "pctNote": "% = spawn chance the game reports",
       "pctNoteShort": "% = chance",
@@ -912,7 +913,8 @@
       "searchingAbility": "Looking up who has {name}…",
       "errorMove": "Could not read who learns {name}",
       "errorAbility": "Could not read who has {name}",
-      "countMove": "In the list: {count} that learn {name}",
+      "countMove": "In the list: {count} that learn {name} (by level, TM, tutor or egg)",
+      "countMoveShort": "In the list: {count} that learn {name}",
       "countAbility": "In the list: {count} with {name}",
       "countBoth": "In the list: {count} that learn {move} and have {ability}",
       "noData": "{count} without data",
@@ -1064,6 +1066,7 @@
       "regionFallback": "Region",
       "shinyWord": "Shiny",
       "keepExploring": "Keep exploring",
+      "opening": "Opening the entry in {s} s",
       "skip": "Skip"
     },
     "estado": {

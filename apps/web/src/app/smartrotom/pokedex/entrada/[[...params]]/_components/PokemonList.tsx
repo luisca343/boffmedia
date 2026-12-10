@@ -1,5 +1,5 @@
 "use client"
-import { useState, useEffect, useCallback, useMemo, useRef, type CSSProperties, type KeyboardEvent, type ReactNode } from "react"
+import { useState, useEffect, useId, useCallback, useMemo, useRef, type CSSProperties, type KeyboardEvent, type ReactNode } from "react"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import Link from "next/link"
 import { useTranslations } from "next-intl"
@@ -125,8 +125,13 @@ function useDexList({ syncUrl }: { syncUrl: boolean }) {
   const [ability, setAbility] = useState<string | null>(initial.ability ?? null)
   const moveInput = useRef<HTMLInputElement | null>(null)
   const abilityInput = useRef<HTMLInputElement | null>(null)
-  const moveLearn = useLearners("move", move)
-  const abilityLearn = useLearners("ability", ability)
+  // The two lists validate a name before its learners are asked for: an unknown ?aprende= / ?habilidad= never reaches the API.
+  const movesList = useGetAllMoves()
+  const abilitiesList = useGetAllAbilities()
+  const moveKey = !move ? null : movesList.moves?.some((m) => m.name === move) ? move : null
+  const abilityKey = !ability ? null : abilitiesList.abilities?.some((a) => a.name === ability) ? ability : null
+  const moveLearn = useLearners("move", moveKey)
+  const abilityLearn = useLearners("ability", abilityKey)
   const favorites = useFavorites()
   const favoriteDex = useMemo(() => new Set(favorites.map((key) => Number(key.split(":")[0]))), [favorites])
   const favoriteKeys = useMemo(() => new Set(favorites), [favorites])
@@ -263,7 +268,7 @@ function useDexList({ syncUrl }: { syncUrl: boolean }) {
   const loading = catalogue.length === 0
   const failed = !loading && !breakdown && Boolean(dexError) && !dexLoading && !signedOut
 
-  return { t, searchParams, pathname, searchQuery, setSearchQuery, onlyFavorites, setOnlyFavorites, gen, setGen, type, setType, show, setShow, unit, setUnit, move, setMove, ability, setAbility, moveLearn, abilityLearn, moveInput, abilityInput, noData, favorites, favoriteDex, favoriteKeys, catalogue, breakdown, pokedexData, dexLoading, dexError, signedOut, scrollRef, accent, pool, entries, tally, query, visible, listSettled, clearAll, chips, showLabel, showCount, loading, failed, shinyKeys }
+  return { movesList, abilitiesList, t, searchParams, pathname, searchQuery, setSearchQuery, onlyFavorites, setOnlyFavorites, gen, setGen, type, setType, show, setShow, unit, setUnit, move, setMove, ability, setAbility, moveLearn, abilityLearn, moveInput, abilityInput, noData, favorites, favoriteDex, favoriteKeys, catalogue, breakdown, pokedexData, dexLoading, dexError, signedOut, scrollRef, accent, pool, entries, tally, query, visible, listSettled, clearAll, chips, showLabel, showCount, loading, failed, shinyKeys }
 }
 
 /**
@@ -701,8 +706,8 @@ const COMBO_LIST = "absolute top-full z-30 mt-1 min-w-[12rem] rounded-lg border 
 /** The two comboboxes. A chosen value is stored by its name; a name the loaded list does not know is dropped. */
 function LearnCombos({ d, size, wrapperClassName }: { d: DexList; size: "sm" | "md"; wrapperClassName: string }) {
   const { t, move, setMove, ability, setAbility, moveInput, abilityInput } = d
-  const { moves, error: movesError, refetch: refetchMoves } = useGetAllMoves()
-  const { abilities, error: abilitiesError, refetch: refetchAbilities } = useGetAllAbilities()
+  const { moves, error: movesError, refetch: refetchMoves } = d.movesList
+  const { abilities, error: abilitiesError, refetch: refetchAbilities } = d.abilitiesList
 
   const moveOptions = useMemo(() => (moves ?? []).map((m) => ({ key: m.name, title: moveLabel(t, m.name) })), [moves, t])
   const abilityOptions = useMemo(() => (abilities ?? []).map((a) => ({ key: a.name, title: abilityLabel(t, a.name) })), [abilities, t])
@@ -778,17 +783,20 @@ function LearnCombos({ d, size, wrapperClassName }: { d: DexList; size: "sm" | "
 }
 
 /** What the count line says about the move and ability filters: searching, failed (with a retry), or the count. */
-function learnSummary(d: DexList): { state: "none" | "loading" | "error" | "ready"; text: string; retry?: () => void } {
+function learnSummary(d: DexList, wide: boolean): { state: "none" | "loading" | "error" | "ready"; text: string; retry?: () => void } {
   const { t, move, ability, moveLearn, abilityLearn, visible, noData } = d
   const moveName = move ? moveLabel(t, move) : ""
   const abilityName = ability ? abilityLabel(t, ability) : ""
   if (!move && !ability) return { state: "none", text: "" }
+  // The list that validates the name failed: say so, with a retry, instead of waiting for it forever.
+  if (move && d.movesList.error && !d.movesList.moves) return { state: "error", text: t("learn.moveListError"), retry: () => void d.movesList.refetch() }
+  if (ability && d.abilitiesList.error && !d.abilitiesList.abilities) return { state: "error", text: t("learn.abilityListError"), retry: () => void d.abilitiesList.refetch() }
   if (move && moveLearn.status === "error") return { state: "error", text: t("learn.errorMove", { name: moveName }), retry: moveLearn.retry }
   if (ability && abilityLearn.status === "error") return { state: "error", text: t("learn.errorAbility", { name: abilityName }), retry: abilityLearn.retry }
   if (move && moveLearn.status !== "ready") return { state: "loading", text: t("learn.searchingMove", { name: moveName }) }
   if (ability && abilityLearn.status !== "ready") return { state: "loading", text: t("learn.searchingAbility", { name: abilityName }) }
   const count = visible.length
-  const text = move && ability ? t("learn.countBoth", { count, move: moveName, ability: abilityName }) : move ? t("learn.countMove", { count, name: moveName }) : t("learn.countAbility", { count, name: abilityName })
+  const text = move && ability ? t("learn.countBoth", { count, move: moveName, ability: abilityName }) : move ? t(wide ? "learn.countMove" : "learn.countMoveShort", { count, name: moveName }) : t("learn.countAbility", { count, name: abilityName })
   return { state: "ready", text: noData > 0 ? `${text} · ${t("learn.noData", { count: noData })}` : text }
 }
 
@@ -799,12 +807,14 @@ function learnSummary(d: DexList): { state: "none" | "loading" | "error" | "read
  */
 function LearnChips({ d, withLine }: { d: DexList; withLine: boolean }) {
   const { t, move, setMove, ability, setAbility, moveInput, abilityInput } = d
-  const summary = learnSummary(d)
+  const summary = learnSummary(d, true)
+  const methodsId = useId()
+  // The row takes its height only while a filter is on; adding the first chip may grow it (the player's own action on it).
   return (
-    <div role="group" aria-label={t("learn.filtersLabel")} className="flex min-h-8 flex-wrap items-center gap-1.5">
+    <div role="group" aria-label={t("learn.filtersLabel")} className={`flex flex-wrap items-center gap-1.5 ${move || ability ? "min-h-8" : ""}`}>
       {move && (
         <FilterChip
-          title={t("learn.methods")}
+          aria-describedby={methodsId}
           aria-label={t("learn.remove", { name: moveLabel(t, move) })}
           onClick={() => {
             setMove(null)
@@ -813,6 +823,7 @@ function LearnChips({ d, withLine }: { d: DexList; withLine: boolean }) {
         >
           {t("learn.chipMove", { name: moveLabel(t, move) })}
           <XIcon aria-hidden="true" className="h-3.5 w-3.5 text-pk-surface-400" />
+          <span id={methodsId} className="sr-only">{t("learn.methods")}</span>
         </FilterChip>
       )}
       {ability && (
@@ -911,7 +922,7 @@ function ListRows({ d, current, rail, onNavigate }: { d: DexList; current: { dex
               tabIndex={e === anchor ? 0 : -1}
               className={`relative flex items-center text-pk-tx-1 hover:bg-pk-gr-2 ${
                 rail ? "h-[52px] flex-col justify-center gap-0.5 px-1" : "h-[38px] gap-2 px-3"
-              } ${on ? "bg-pk-gr-3 shadow-[inset_3px_0_0_#fb923c]" : ""}`}
+              } ${on ? "bg-pk-gr-3 shadow-[inset_3px_0_0_rgb(var(--pk-p-400))]" : ""}`}
             >
               {rail ? (
                 <>
@@ -972,7 +983,7 @@ function ListColumn({ d, current, onNavigate }: { d: DexList; current: { dex: nu
   }
   const noun = unit === "forms" ? t("index.formsResults") : t("index.unitSpecies").toLowerCase()
   const filtered = Boolean(searchQuery.trim()) || onlyFavorites || type !== null || show !== "all" || gen !== null || d.move !== null || d.ability !== null
-  const learn = learnSummary(d)
+  const learn = learnSummary(d, false)
 
   return (
     <div className="flex h-full min-h-0 min-w-0 flex-col bg-pk-gr-1 text-pk-tx-1">
@@ -1030,7 +1041,7 @@ function ListColumn({ d, current, onNavigate }: { d: DexList; current: { dex: nu
                 role="radio"
                 aria-checked={unit === u}
                 onClick={() => setUnit(u)}
-                className={`h-8 min-w-0 flex-1 truncate px-2 text-[12px] font-semibold ${unit === u ? "bg-pk-gr-3 text-pk-tx-1 shadow-[inset_0_0_0_2px_#fb923c]" : "text-pk-tx-2 hover:bg-pk-gr-2"}`}
+                className={`h-8 min-w-0 flex-1 truncate px-2 text-[12px] font-semibold ${unit === u ? "bg-pk-gr-3 text-pk-tx-1 shadow-[inset_0_0_0_2px_rgb(var(--pk-p-400))]" : "text-pk-tx-2 hover:bg-pk-gr-2"}`}
               >
                 {u === "species" ? t("index.unitSpecies") : t("index.unitForms")}
               </button>
@@ -1041,7 +1052,7 @@ function ListColumn({ d, current, onNavigate }: { d: DexList; current: { dex: nu
             aria-pressed={onlyFavorites}
             title={t("dexlist_favorites_filter")}
             onClick={() => setOnlyFavorites((v) => !v)}
-            className={`inline-flex h-8 flex-none items-center gap-1.5 rounded-[7px] border border-pk-ln-2 px-2.5 text-[12px] font-semibold ${onlyFavorites ? "bg-pk-gr-3 text-pk-tx-1 shadow-[inset_0_0_0_2px_#fb923c]" : "text-pk-tx-2 hover:bg-pk-gr-2"}`}
+            className={`inline-flex h-8 flex-none items-center gap-1.5 rounded-[7px] border border-pk-ln-2 px-2.5 text-[12px] font-semibold ${onlyFavorites ? "bg-pk-gr-3 text-pk-tx-1 shadow-[inset_0_0_0_2px_rgb(var(--pk-p-400))]" : "text-pk-tx-2 hover:bg-pk-gr-2"}`}
           >
             <FollowMark size={12} />
             {t("dexlist_favorites")}
@@ -1093,7 +1104,7 @@ function ListColumn({ d, current, onNavigate }: { d: DexList; current: { dex: nu
                 {known && total ? t.rich("elist.total", { caught: total.caught, total: total.total, b: (c) => <b className="font-pk-mono font-bold tabular-nums text-pk-tx-1">{c}</b> }) : signedOut ? t("sidebar.progressSignedOut") : ""}
               </p>
               <span aria-hidden="true" className="block h-1 overflow-hidden rounded-full bg-pk-gr-3">
-                <span className="block h-full bg-[#fdba74]" style={{ width: `${known && total ? pct(total.caught, total.total) : 0}%` }} />
+                <span className="block h-full bg-pk-primary-300" style={{ width: `${known && total ? pct(total.caught, total.total) : 0}%` }} />
               </span>
             </>
           )}

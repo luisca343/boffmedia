@@ -160,7 +160,7 @@ function SearchPalette({ onClose }: { onClose: () => void }) {
               ↑↓ {t("topbar_navigate")} · ↵ {t("topbar_open")}
             </span>
             <span>
-              {count} {count === 1 ? t("topbar_result_one") : t("topbar_result_other")}
+              {t("topbar_result", { count })}
             </span>
           </div>
         )}

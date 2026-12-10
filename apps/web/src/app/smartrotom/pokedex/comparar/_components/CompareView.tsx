@@ -142,12 +142,13 @@ export function CompareView() {
 function Chooser({ side, onChoose }: { side: string; onChoose: (param: string) => void }) {
   const t = useTranslations("pokedex")
   const catalogue = useCatalogue()
+  const { getPokemonStatus } = usePokedexData()
   const options = useMemo(
     () =>
       catalogue.flatMap((p) =>
         (p.forms?.length ? p.forms : [{ name: "base" }]).map((f) => {
           const form = !f.name || f.name.toLowerCase() === "base" ? "base" : f.name.toLowerCase()
-          return { key: slotParam(p.dex, form), dex: p.dex, title: entryLabel(t, p.name, form) }
+          return { key: slotParam(p.dex, form), dex: p.dex, form, title: entryLabel(t, p.name, form) }
         }),
       ),
     [catalogue, t],
@@ -155,10 +156,16 @@ function Chooser({ side, onChoose }: { side: string; onChoose: (param: string) =
   const search = useCallback(
     (query: string) => {
       const q = query.toLowerCase()
-      const hits = options.filter((o) => o.title.toLowerCase().includes(q) || String(o.dex) === q.replace(/^#?0*/, ""))
-      return hits.slice(0, 8)
+      // The same rule as the columns: an unseen Pokémon shows its number and «???», and its name does not match.
+      const hits: typeof options = []
+      for (const o of options) {
+        const unseen = getPokemonStatus(o.dex, o.form) === PokedexStatus.UNSEEN
+        if (unseen ? q === "???" || String(o.dex) === q.replace(/^#?0*/, "") : o.title.toLowerCase().includes(q) || String(o.dex) === q.replace(/^#?0*/, "")) hits.push(unseen ? { ...o, title: "???" } : o)
+        if (hits.length === 8) break
+      }
+      return hits
     },
-    [options],
+    [options, getPokemonStatus],
   )
   return (
     <div className="relative min-w-0">
@@ -315,7 +322,7 @@ function Cell({ value, other, win, name, total }: { value: number; other: number
         {value}
       </span>
       <span aria-hidden="true" className="relative h-2.5 min-w-0 flex-1 overflow-hidden rounded-full bg-white/[0.05]">
-        <span className="absolute inset-y-0 left-0 rounded-full" style={{ width: `${Math.min((value / max) * 100, 100)}%`, background: total ? "#fb923c" : statColor(value) }} />
+        <span className="absolute inset-y-0 left-0 rounded-full" style={{ width: `${Math.min((value / max) * 100, 100)}%`, background: total ? "rgb(var(--pk-p-400))" : statColor(value) }} />
       </span>
       <span className="w-10 flex-none font-pk-mono text-[12px] tabular-nums text-pk-tx-1">{win ? t("comparar.more", { n: value - other }) : ""}</span>
     </td>

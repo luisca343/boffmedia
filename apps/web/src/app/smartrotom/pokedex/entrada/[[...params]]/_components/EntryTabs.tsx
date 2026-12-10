@@ -79,7 +79,7 @@ export function EntryTabs({ resetKey }: { resetKey: string }) {
             }`}
           >
             {t(tab.label)}
-            {isActive && <span aria-hidden="true" className="absolute inset-x-2 bottom-0 h-[3px] rounded-t bg-[#fb923c]" />}
+            {isActive && <span aria-hidden="true" className="absolute inset-x-2 bottom-0 h-[3px] rounded-t bg-pk-primary-400" />}
           </Link>
         )
       })}

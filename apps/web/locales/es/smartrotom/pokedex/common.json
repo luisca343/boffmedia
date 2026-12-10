@@ -214,8 +214,7 @@
     "topbar_search_placeholder_short": "Buscar en la Pokédex",
     "topbar_search_aria": "Buscar Pokémon, movimiento, habilidad",
     "topbar_refresh_aria": "Actualizar datos de la Pokédex",
-    "topbar_result_one": "# resultado",
-    "topbar_result_other": "# resultados",
+    "topbar_result": "{count, plural, one {# resultado} other {# resultados}}",
     "recent_view_all": "Ver todo",
     "dexlist_search_placeholder": "Buscar por nombre o número…",
     "dexlist_no_results": "No se encontraron Pokémon que coincidan con la búsqueda.",
@@ -332,6 +331,7 @@
       "genderLabel": "Género",
       "genderMale": "Macho",
       "genderFemale": "Hembra",
+      "genderNone": "Esta forma no distingue género",
       "palettesChoose": "Elige una paleta",
       "modelClip": {
         "idle": "Reposo",
@@ -694,7 +694,7 @@
         },
         "boardOpen": {
           "k": "Intro",
-          "d": "Abrir su entrada en Área"
+          "d": "Abrir su entrada, sección Área"
         },
         "tabs": {
           "k": "← →",
@@ -710,7 +710,7 @@
         },
         "trayOpen": {
           "k": "Intro",
-          "d": "Elegir la forma o abrir «Ver las N»"
+          "d": "Elegir una forma, o abrir la lista completa de formas"
         },
         "tiposGrid": {
           "k": "← ↑ ↓ →",
@@ -718,7 +718,7 @@
         },
         "habitatsOpen": {
           "k": "Intro",
-          "d": "Abrir la entrada de un Pokémon en Área"
+          "d": "Abrir la entrada de un Pokémon, sección Área"
         },
         "progresoIndex": {
           "k": "↑ ↓",
@@ -775,7 +775,8 @@
       "tileAriaUnseen": "Sin ver, N.º {no}, {rarity}, {pct} %",
       "tileNew": "nueva en esta lectura",
       "newTag": "Nuevo",
-      "moreAria": "Ver las {count} señales que no caben aquí",
+      "moreAria": "Ver las {count} señales que no caben aquí: {rarities}",
+      "more": "+{count} más",
       "allTitle": "Todas las señales · {count}",
       "pctNote": "% = probabilidad de aparición que da el juego",
       "pctNoteShort": "% = probabilidad",
@@ -912,7 +913,8 @@
       "searchingAbility": "Buscando quién tiene {name}…",
       "errorMove": "No he podido leer quién aprende {name}",
       "errorAbility": "No he podido leer quién tiene {name}",
-      "countMove": "En la lista: {count} que aprenden {name}",
+      "countMove": "En la lista: {count} que aprenden {name} (por nivel, MT, tutor o huevo)",
+      "countMoveShort": "En la lista: {count} que aprenden {name}",
       "countAbility": "En la lista: {count} con {name}",
       "countBoth": "En la lista: {count} que aprenden {move} y tienen {ability}",
       "noData": "{count} sin datos",
@@ -1016,13 +1018,13 @@
         "all": "Todo",
         "morning": "Por la mañana",
         "day": "De día",
-        "dusk": "Al atardecer",
+        "dusk": "Al anochecer",
         "night": "De noche"
       },
       "momentoWord": {
         "morning": "por la mañana",
         "day": "de día",
-        "dusk": "al atardecer",
+        "dusk": "al anochecer",
         "night": "de noche"
       },
       "count": "{count, plural, one {# puede salir {momento} según la hora} other {# pueden salir {momento} según la hora}}",
@@ -1064,6 +1066,7 @@
       "regionFallback": "Región",
       "shinyWord": "Variocolor",
       "keepExploring": "Seguir explorando",
+      "opening": "Abriendo la entrada en {s} s",
       "skip": "Saltar"
     },
     "estado": {

@@ -64,7 +64,7 @@ export function ProgressIndex({
             onSelect(item.pagina)
           }}
           className={`grid min-h-9 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 rounded-[5px] px-2.5 py-1 text-[14px] ${
-            active ? "bg-pk-gr-3 font-semibold text-pk-tx-1 shadow-[inset_3px_0_0_#fb923c]" : "text-pk-tx-2 hover:bg-pk-gr-1 hover:text-pk-tx-1"
+            active ? "bg-pk-gr-3 font-semibold text-pk-tx-1 shadow-[inset_3px_0_0_rgb(var(--pk-p-400))]" : "text-pk-tx-2 hover:bg-pk-gr-1 hover:text-pk-tx-1"
           }`}
         >
           <span className="truncate">{item.label}</span>

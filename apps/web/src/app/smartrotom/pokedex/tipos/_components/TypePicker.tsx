@@ -80,7 +80,7 @@ export function TypePicker({
             ))}
           </span>
           <span aria-hidden="true" className="text-pk-tx-3">·</span>
-          <button type="button" onClick={() => setOpen(true)} className={`rounded px-1 text-[0.875rem] font-semibold text-[#fdba74] underline underline-offset-4 ${FOCUS}`}>
+          <button type="button" onClick={() => setOpen(true)} className={`rounded px-1 text-[0.875rem] font-semibold text-pk-primary-300 underline underline-offset-4 ${FOCUS}`}>
             {t("tipos.change")}
           </button>
         </div>

@@ -23,6 +23,8 @@ import { regionName } from "../../_utils/generation"
 const SCAN_MS = 1500
 /** One beam pass that uncovers the colour sprite behind it. */
 const REVEAL_MS = 900
+/** How long the finished screen waits before opening the entry by itself (the pre-redesign value). */
+const HOLD_MS = 3800
 /** A shiny registration takes the shiny colours (the same pink the Variocolor mark uses elsewhere). */
 const SHINY_ACCENT: Accent = { primary: "#f0abfc", secondary: "#e879f9" }
 
@@ -38,8 +40,9 @@ const EYES: Record<Phase, EyesState> = { scan: "normal", reveal: "blink", done: 
  * Registration, opened by the mod (`openDex`, MCEF) when the player scans a Pokémon in game. Full
  * screen, no band. Radar and beam over the silhouette, the beam's last pass uncovers the colour
  * sprite, then the entry is identified. The voice line speaks in every phase; "Saltar" jumps to the
- * end; at the end the player chooses Ver entrada or Seguir explorando (nothing opens by itself).
- * Under reduced motion it starts identified, with no scan.
+ * end; at the end the entry opens by itself after HOLD_MS with a visible countdown, or at once with
+ * Ver entrada; Seguir explorando, or any press, key or scroll on the screen, cancels the auto-open.
+ * Under reduced motion it starts identified, with no scan (the timer still runs).
  */
 export default function Registro({ params }: { params: Promise<{ params?: string[] }> }) {
   const t = useTranslations("pokedex")
@@ -51,6 +54,9 @@ export default function Registro({ params }: { params: Promise<{ params?: string
   const form = formIndex ?? "base"
   const [phase, setPhase] = useState<Phase>("scan")
   const timers = useRef<ReturnType<typeof setTimeout>[]>([])
+  // Seconds left before the entry opens by itself; null once the player has touched the screen.
+  const [held, setHeld] = useState(false)
+  const [left, setLeft] = useState<number | null>(null)
   const viewRef = useRef<HTMLButtonElement>(null)
   const titleId = useId()
   useCatalogue()
@@ -111,6 +117,29 @@ export default function Registro({ params }: { params: Promise<{ params?: string
     return () => timers.current.forEach(clearTimeout)
   }, [pokemonIndex, router])
 
+  // The finished screen counts down and opens the entry; any interaction (after the identification) stops it.
+  useEffect(() => {
+    if (!identified || held) {
+      setLeft(null)
+      return
+    }
+    const deadline = Date.now() + HOLD_MS
+    setLeft(Math.ceil(HOLD_MS / 1000))
+    const tick = window.setInterval(() => {
+      const ms = deadline - Date.now()
+      if (ms <= 0) {
+        window.clearInterval(tick)
+        leave(href)
+        return
+      }
+      setLeft(Math.ceil(ms / 1000))
+    }, 250)
+    return () => window.clearInterval(tick)
+  }, [identified, held, leave, href])
+  const hold = () => {
+    if (identified) setHeld(true)
+  }
+
   // The end of the sequence is where the player acts: focus lands on Ver entrada.
   useEffect(() => {
     if (identified) viewRef.current?.focus({ preventScroll: true })
@@ -133,6 +162,9 @@ export default function Registro({ params }: { params: Promise<{ params?: string
       className="dex-scope dex-accent-root dex-reg"
       data-phase={phase}
       data-shiny={shiny && identified ? "" : undefined}
+      onPointerDownCapture={hold}
+      onKeyDownCapture={hold}
+      onWheelCapture={hold}
       style={{ ...accentStyle(accent), "--reveal": `${REVEAL_MS}ms` } as CSSProperties}
     >
       <DexChromeStyles />
@@ -191,6 +223,14 @@ export default function Registro({ params }: { params: Promise<{ params?: string
               {t("registro.skip")}
             </button>
           </div>
+          <p className="dex-reg-count m-0 text-[0.8125rem] tabular-nums text-pk-tx-2">
+            {left !== null && (
+              <>
+                <span className="sr-only" role="status">{t("registro.opening", { s: Math.ceil(HOLD_MS / 1000) })}</span>
+                <span aria-hidden="true">{t("registro.opening", { s: left })}</span>
+              </>
+            )}
+          </p>
         </div>
       </section>
     </div>
@@ -253,6 +293,7 @@ const REG_CSS = `
 .dex-reg-types { display: flex; justify-content: center; min-height: 1.5rem; }
 .dex-reg[data-phase="done"] .dex-reg-types, .dex-reg[data-phase="done"] .dex-reg-done { animation: dex-reg-up .5s var(--dx-ease) .08s both; }
 .dex-reg-done { min-height: 1.25rem; }
+.dex-reg-count { min-height: 1.25rem; }
 @keyframes dex-reg-up { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 
 /* The two ways out sit in one row of fixed height, so nothing moves when they enable. */
@@ -273,8 +314,12 @@ const REG_CSS = `
 /* Short in-game windows: everything stays on one screen. */
 @media (max-height: 560px) {
   .dex-reg { padding: 1rem; }
-  .dex-reg-stage { gap: .75rem; }
-  .dex-reg-info { gap: .25rem; }
+  .dex-reg-stage { gap: .5rem; }
+  .dex-reg-screen { width: min(100%, 36vh); }
+  .dex-reg-sil, .dex-reg-color { transform: scale(.65); transform-origin: 0 0; }
+  .dex-reg-name { min-height: 2.25rem; font-size: 1.5rem; }
+  .dex-reg-info { gap: .125rem; }
+  .dex-reg-actions { margin-top: .125rem; }
   .dex-reg-go { margin-top: .25rem; padding: .5rem 1rem; }
 }
 

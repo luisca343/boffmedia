@@ -140,6 +140,8 @@ export function EntryShowcase({ pokemon, formIndex, formName }: { pokemon: Pokem
   const showForms = pokemon.forms.length > 1
   const showPalettes = paletteSlot > 1
   const showGender = palettes.length > 1
+  // A form with no gender choice keeps the row (disabled) when another form of the species has one, so the stage never moves.
+  const reserveGender = !showGender && pokemon.forms.some((f) => ((f.genderProperties as unknown[] | undefined)?.length ?? 0) > 1)
 
   const tr = (c: ReturnType<typeof caption>) => t(c.key, c.values)
   const selectedForm = formItems[formIndex]
@@ -149,7 +151,7 @@ export function EntryShowcase({ pokemon, formIndex, formName }: { pokemon: Pokem
 
   return (
     <div
-      className={`flex h-full min-h-0 min-w-0 flex-col overflow-hidden ${short ? "gap-1.5 p-2" : "gap-2.5 p-3.5 pk-compact:gap-2 pk-compact:p-2.5"}`}
+      className={`flex h-full min-h-0 min-w-0 flex-col overflow-y-auto overflow-x-hidden ${short ? "gap-1.5 p-2" : "gap-2.5 p-3.5 pk-compact:gap-2 pk-compact:p-2.5"}`}
       style={{ "--pk-ac": accent.primary, "--pk-ac-ui": accentForUi(accent.primary) } as CSSProperties}
       data-showcase=""
     >
@@ -159,7 +161,7 @@ export function EntryShowcase({ pokemon, formIndex, formName }: { pokemon: Pokem
           <span className="flex-none font-pc-display text-[34px] font-bold leading-none pk-compact:text-[26px]" style={{ color: accentForUi(accent.primary) }}>
             {dexLabel}
           </span>
-          <h1 className="m-0 min-w-0 flex-1 truncate font-pc-display text-[26px] font-bold leading-[1.1] text-pk-tx-1 pk-compact:text-[20px]" title={displayName}>
+          <h1 className="m-0 min-w-0 flex-1 truncate font-pc-display text-[26px] font-bold leading-[1.25] text-pk-tx-1 pk-compact:text-[20px]" title={displayName}>
             {displayName}
           </h1>
         </div>
@@ -216,7 +218,7 @@ export function EntryShowcase({ pokemon, formIndex, formName }: { pokemon: Pokem
               type="button"
               aria-pressed={!displayModel}
               onClick={() => setShowModel(false)}
-              className={`inline-flex h-8 items-center px-2.5 text-[12px] font-semibold ${!displayModel ? "bg-pk-gr-3 text-pk-tx-1 shadow-[inset_0_0_0_2px_#fb923c]" : "text-pk-tx-2 hover:bg-pk-gr-2"}`}
+              className={`inline-flex h-8 items-center px-2.5 text-[12px] font-semibold ${!displayModel ? "bg-pk-gr-3 text-pk-tx-1 shadow-[inset_0_0_0_2px_rgb(var(--pk-p-400))]" : "text-pk-tx-2 hover:bg-pk-gr-2"}`}
             >
               {t("showcase.sprite")}
             </button>
@@ -232,7 +234,7 @@ export function EntryShowcase({ pokemon, formIndex, formName }: { pokemon: Pokem
                 if (!displayModel) setModelStatus("loading")
                 setShowModel(true)
               }}
-              className={`inline-flex h-8 items-center gap-1.5 px-2.5 text-[12px] font-semibold disabled:opacity-60 ${displayModel ? "bg-pk-gr-3 text-pk-tx-1 shadow-[inset_0_0_0_2px_#fb923c]" : "text-pk-tx-2 hover:bg-pk-gr-2"}`}
+              className={`inline-flex h-8 items-center gap-1.5 px-2.5 text-[12px] font-semibold disabled:opacity-60 ${displayModel ? "bg-pk-gr-3 text-pk-tx-1 shadow-[inset_0_0_0_2px_rgb(var(--pk-p-400))]" : "text-pk-tx-2 hover:bg-pk-gr-2"}`}
             >
               {/* unslop-anything-ignore status-dot (loading spinner for the lazy 3D model, a real pending state) */}
               {modelPending && <span aria-hidden="true" className="pk-spin h-3 w-3 rounded-full border border-current border-t-transparent" />}
@@ -268,6 +270,9 @@ export function EntryShowcase({ pokemon, formIndex, formName }: { pokemon: Pokem
           caption={paletteCaption}
           compact={compact}
         />
+      )}
+      {reserveGender && (
+        <GenderRow disabled dex={pokemon.dex} label={t("hero.genderLabel")} options={[{ value: "none", label: "—" }]} current="none" onPick={() => {}} caption={t("hero.genderNone")} />
       )}
       {showGender && (
         <GenderRow
