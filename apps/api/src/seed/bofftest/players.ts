@@ -1,4 +1,5 @@
 import * as bcrypt from 'bcrypt';
+import { minecraftAvatarUrl } from '@boffmedia/asset-paths';
 import { and, asc, eq, isNull, or, sql } from 'drizzle-orm';
 import {
   boffMediaRoles,
@@ -75,11 +76,12 @@ export async function seedPlayers(tx: SeedTransaction): Promise<Player[]> {
         'Restore the existing Luisca account before loading the 19-player seed.',
       );
     }
-    if (
-      existing &&
-      (existing.deletedAt ||
-        (existing.uuid !== uuid && (username !== 'Luisca' || existing.uuid)))
-    ) {
+    if (username === 'Luisca' && !existing?.uuid) {
+      throw new Error(
+        'Luisca must already be linked to Luisca343 so his seeded ChatApp and Rooker data is visible when signed in.',
+      );
+    }
+    if (existing && (existing.deletedAt || existing.uuid !== uuid)) {
       throw new Error(
         'Boffmedia account does not match the roster: ' + username,
       );
@@ -98,6 +100,9 @@ export async function seedPlayers(tx: SeedTransaction): Promise<Player[]> {
         emailVerified: true,
         password: await bcrypt.hash('12345678', 12),
         locale: 'es',
+        ...(name === 'Stardust_D_Gash'
+          ? { profilePicture: minecraftAvatarUrl(uuid) }
+          : {}),
       }));
     players.push({ name, uuid, userId });
 

@@ -7,7 +7,10 @@ const mysql = require('mysql2/promise');
 const { drizzle } = require('drizzle-orm/mysql2');
 const { sql } = require('drizzle-orm');
 
+require('ts-node/register/transpile-only');
 require('dotenv').config({ path: path.resolve(__dirname, '../../.env'), quiet: true });
+const { PLATFORM_CAST } = require('./bofftest/qa-cast.ts');
+const { ROSTER } = require('./bofftest/roster.ts');
 
 const receiptPath = path.resolve(__dirname, '../../.env.phase3-qa.local');
 const label = (name) => `[QA P3] ${name}`;
@@ -15,7 +18,7 @@ const days = (offset) => new Date(Date.now() + offset * 86400000);
 const secret = () => randomBytes(24).toString('base64url');
 const hash = (token) => createHash('sha256').update(token).digest('hex');
 const icon = '/boffmedia/img/profile.png';
-const users = ['qa-p3-alba', 'qa-p3-bruno', 'qa-p3-celia', 'qa-p3-dario', 'qa-p3-spectator', 'qa-p3-content', 'qa-p3-admin', 'qa-p3-unverified', 'qa-p3-reset'];
+const opponentNames = ROSTER.slice(3, 11).map(([name]) => name);
 
 function where(values) {
   return sql.join(Object.entries(values).map(([key, value]) => sql`${sql.identifier(key)} <=> ${value}`), sql` AND `);
@@ -38,25 +41,12 @@ async function seed(db, credentials) {
   const row = (table, keys, values) => ensure(db, `boffmedia_${table}`, keys, values);
   const luisca = await find(db, 'boffmedia_users', { username: 'Luisca', deleted_at: null });
   if (!luisca) throw new Error('Expected the existing Luisca account in bofftest');
-  const accounts = {};
-  for (const username of users) {
-    accounts[username] = await row('users', { username, email: `${username}@example.invalid` }, {
-      password: await bcrypt.hash(credentials.passwords[username], 12), email_verified: username !== 'qa-p3-unverified',
-      locale: username === 'qa-p3-bruno' ? 'en' : 'es', bio: label('Synthetic account for platform acceptance testing.'), last_seen_at: days(0),
-    });
-  }
-  const [alba, bruno, celia, dario, spectator, content, admin, unverified, reset] = users.map((name) => accounts[name]);
-  for (const [user, roleName] of [[content, 'BOFF_ADMIN_CONTENT'], [admin, 'BOFF_ADMIN']]) {
-    const role = await find(db, 'boffmedia_roles', { name: roleName });
-    if (!role) throw new Error(`Missing role ${roleName}`);
-    await row('user_roles', { user_id: user.id, role_id: role.id });
-  }
-  for (const [name, account, offset] of [['verify', unverified, 7], ['verifyExpired', unverified, -1], ['reset', reset, 7], ['resetExpired', reset, -1]]) {
-    const verification = name.startsWith('verify');
-    await row(verification ? 'email_verifications' : 'password_reset_tokens', { token_hash: hash(credentials.tokens[name]) }, {
-      user_id: account.id, expires_at: days(offset), ...(verification ? { email: account.email } : {}),
-    });
-  }
+  const cast = await Promise.all(PLATFORM_CAST.slice(0, 7).map(async (actor) => {
+    const account = await find(db, 'boffmedia_users', { username: actor.boffmediaName, uuid: actor.uuid, deleted_at: null });
+    if (!account) throw new Error('Load the linked bofftest roster first: ' + actor.boffmediaName);
+    return account;
+  }));
+  const [alba, bruno, celia, dario, spectator, , admin] = cast;
 
   const gameNames = ['Pixelmon', 'Pokémon VGC', 'Monster Hunter Wilds', 'Minecraft', 'Pokémon TCG Pocket', 'Mewgenics', 'Stardew Valley', 'Hytale', 'Rocket League', 'Game with no events'];
   const games = [];
@@ -115,9 +105,10 @@ async function seed(db, credentials) {
     }
   }
   for (const user of [luisca, alba, spectator]) {
-    for (const [index, type] of ['event', 'achievement', 'tournament', 'system', 'forum'].entries()) await row('notifications', { user_id: user.id, dedupe_key: `qa-p3-${type}-${user.id}` }, {
-      type, title: label(`${type} notification`), body: 'Synthetic notification for the Phase 3 browser pass.',
-      link: ['/eventos', '/logros', '/torneos', '/changelog', '/foro'][index], read_at: index === 3 ? days(-1) : null,
+    for (const [index, type] of ['event', 'achievement', 'tournament', 'system', 'forum'].entries()) await row('notifications', {
+      user_id: user.id, type, title: label(`${type} notification`), body: 'Synthetic notification for the Phase 3 browser pass.',
+    }, {
+      dedupe_key: `qa-p3-${type}-${user.id}`, link: ['/eventos', '/logros', '/torneos', '/changelog', '/foro'][index], read_at: index === 3 ? days(-1) : null,
     });
   }
   await row('notification_preferences', { user_id: spectator.id, type: 'forum' }, { is_muted: true });
@@ -133,7 +124,7 @@ async function seed(db, credentials) {
       title: label(locale === 'es' ? 'Actualización de prueba' : 'Test update'), summary: locale === 'es' ? 'Datos de prueba' : 'Test data', body: '## QA\n\n- Phase 3 fixture', status: status === 'published' ? 'reviewed' : 'draft',
     });
   }
-  const packs = await seedPacks(db, admin);
+  const packs = await seedPacks(db, admin, await bcrypt.hash(credentials.packPassword, 12));
   const tracker = await seedTracker(db, [luisca, alba]);
   return { database: 'bofftest', games: games.map(({ id, title }) => ({ id, title })), events: events.map(({ id, title }) => ({ id, title })), tournaments, threads, packs, tracker };
 }
@@ -150,20 +141,21 @@ async function seedTracker(db, players) {
   const sessions = [];
   for (const user of players) {
     for (const type of ['ladder', 'tournament', 'empty']) {
-      const sessionId = idFor(`${user.id}:${type}`);
+      const existing = await find(db, 'tools_vgc_sessions', { user_id: user.id, label: label(`Tracker ${type}`) });
+      const sessionId = existing?.id ?? idFor(`${user.id}:${type}`);
       const format = type === 'tournament' ? 'BO3' : 'BO1';
       await ensure(db, 'tools_vgc_sessions', { id: sessionId }, { user_id: user.id, label: label(`Tracker ${type}`), regulation_id: 'reg-f', type: type === 'empty' ? 'ladder' : type, format, started_at: days(-4), start_elo: 1400, tournament_name: type === 'tournament' ? label('VGC Academy') : null, session_notes: 'Synthetic sessions for testing stats, filters, and match editing.', client_updated_at: Date.now() });
       sessions.push({ username: user.username, type, id: sessionId });
       if (type === 'ladder') {
         for (const [i, result] of ['win', 'loss', 'win', 'draw', 'win', 'loss', 'win', 'loss'].entries()) await ensure(db, 'tools_vgc_matches', { id: idFor(`${sessionId}:${i}`) }, {
-          session_id: sessionId, user_id: user.id, format, my_team: myTeam, opponent_team: opponentTeam, opponent_name: `QA Opponent ${i + 1}`, opponent_archetype: i % 2 ? 'Trick Room' : 'Balance', result, outcome_tag: i % 2 ? 'misplay' : 'skill', turn_count: 7 + i, elo_after: 1400 + i * 5, opponent_elo: 1400 + i * 10, created_at: days(-3 + i / 8), completed_at: days(-3 + (i + 0.1) / 8), client_updated_at: Date.now(),
+          session_id: sessionId, user_id: user.id, format, my_team: myTeam, opponent_team: opponentTeam, opponent_name: opponentNames[i], opponent_archetype: i % 2 ? 'Trick Room' : 'Balance', result, outcome_tag: i % 2 ? 'misplay' : 'skill', turn_count: 7 + i, elo_after: 1400 + i * 5, opponent_elo: 1400 + i * 10, created_at: days(-3 + i / 8), completed_at: days(-3 + (i + 0.1) / 8), client_updated_at: Date.now(),
         });
       }
       if (type === 'tournament') {
         for (const [i, result] of ['win', 'loss', 'win'].entries()) {
           const created = days(-2 + i / 8).getTime();
           const seriesGames = [result, result === 'win' ? 'loss' : 'win', result].map((gameResult, game) => ({ gameNumber: game + 1, result: gameResult, mySlots: teams[0], opponentSlots: teams[1], notes: [], turnCount: 6 + game }));
-          await ensure(db, 'tools_vgc_series', { id: idFor(`${sessionId}:${i}`) }, { session_id: sessionId, user_id: user.id, created_at: created, completed_at: created + 1800000, round_number: i + 1, opponent_name: `QA Round ${i + 1}`, my_team: myTeam, opponent_team: opponentTeam, games: JSON.stringify(seriesGames), series_result: result, client_updated_at: Date.now() });
+          await ensure(db, 'tools_vgc_series', { id: idFor(`${sessionId}:${i}`) }, { session_id: sessionId, user_id: user.id, created_at: created, completed_at: created + 1800000, round_number: i + 1, opponent_name: opponentNames[i], my_team: myTeam, opponent_team: opponentTeam, games: JSON.stringify(seriesGames), series_result: result, client_updated_at: Date.now() });
         }
       }
     }
@@ -171,13 +163,13 @@ async function seedTracker(db, players) {
   return sessions;
 }
 
-async function seedPacks(db, admin) {
+async function seedPacks(db, admin, passwordHash) {
   const records = [];
   for (const [index, [name, access]] of [['Vanilla public pack', 'public'], ['Password pack', 'password'], ['Private allowlist pack', 'allowlist']].entries()) {
     const slug = ['qa-p3-vanilla', 'qa-p3-password', 'qa-p3-allowlist'][index];
     const id = hash(slug).slice(0, 32);
     const versionId = hash(`${slug}:published`).slice(0, 32);
-    await ensure(db, 'packs', { id, slug }, { name: label(name), game_type: 'minecraft', access_kind: access, summary: 'Synthetic vanilla Minecraft pack.', description: '## About\nPhase 3 pack fixture.', icon_url: icon, gallery: JSON.stringify([]), latest_version_id: versionId, ...(access === 'password' ? { password_hash: admin.password } : {}) });
+    await ensure(db, 'packs', { id, slug }, { name: label(name), game_type: 'minecraft', access_kind: access, summary: 'Synthetic vanilla Minecraft pack.', description: '## About\nPhase 3 pack fixture.', icon_url: icon, gallery: JSON.stringify([]), latest_version_id: versionId, ...(access === 'password' ? { password_hash: passwordHash } : {}) });
     for (const [version, published] of [['1.0', true], ['1.1 draft', false]]) await ensure(db, 'pack_versions', { id: published ? versionId : hash(`${slug}:draft`).slice(0, 32) }, {
       pack_id: id, name: version, minecraft: '1.21.4', files: JSON.stringify([]), published, notes: 'QA version', changelog: '## Changes\n- Baseline vanilla installation.', created_by: admin.id,
     });
@@ -219,7 +211,7 @@ async function seedTournaments(db, row, players, games, events) {
     const entrants = [];
     for (const [i, user] of [players[1], players[2], players[0], players[3], players[4]].entries()) {
       const entrant = await row('tournament_participants', { tournament_id: tournament.id, user_id: user.id }, {
-        name: i === 4 ? 'Darío with a long display name for mobile testing' : user.username, seed: i + 1, country: ['ES', 'GB', 'ES', 'FR', 'DE'][i],
+        name: user.username, seed: i + 1, country: ['ES', 'GB', 'ES', 'FR', 'DE'][i],
         kind: format === 'leaderboard' ? 'entry' : 'solo', group_id: groups[i % 2]?.id ?? null,
         score: format === 'leaderboard' ? 150 - i * 17 : null, verified: i < 3, checked_in_at: i < 4 ? days(-1) : null,
         teamsheet: key === 'match-room' ? JSON.stringify([{ slot: 1, dex: 25, name: 'Pikachu', item: 'Light Ball', ability: 'Static', tera: 'Electric', moves: ['Thunderbolt', 'Protect', 'Fake Out', 'Volt Switch'] }]) : null,
@@ -260,9 +252,10 @@ async function main() {
     const [[state]] = await db.execute(sql`SELECT DATABASE() AS db, GET_LOCK('bofftest:phase3-qa', 5) AS locked`);
     locked = Number(state.locked) === 1;
     if (state.db !== 'bofftest' || !locked) throw new Error('Could not lock the verified bofftest database');
-    const credentials = existsSync(receiptPath) ? JSON.parse(readFileSync(receiptPath, 'utf8')) : {
-      passwords: Object.fromEntries(users.map((name) => [name, `Qa7!${secret()}`])),
-      tokens: Object.fromEntries(['valid', 'expired', 'revoked', 'used', 'verify', 'verifyExpired', 'reset', 'resetExpired'].map((name) => [name, name.length <= 7 && !name.startsWith('verify') && name !== 'reset' ? randomBytes(5).toString('hex').toUpperCase() : secret()])),
+    const previous = existsSync(receiptPath) ? JSON.parse(readFileSync(receiptPath, 'utf8')) : {};
+    const credentials = {
+      packPassword: previous.packPassword ?? previous.passwords?.['qa-p3-admin'] ?? `Qa7!${secret()}`,
+      tokens: Object.fromEntries(['valid', 'expired', 'revoked', 'used'].map((name) => [name, previous.tokens?.[name] ?? randomBytes(5).toString('hex').toUpperCase()])),
     };
     writeFileSync(receiptPath, JSON.stringify(credentials, null, 2), { mode: 0o600 });
     const manifest = await db.transaction((transaction) => seed(transaction, credentials));

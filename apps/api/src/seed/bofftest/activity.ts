@@ -1,4 +1,4 @@
-import { and, eq, sql } from 'drizzle-orm';
+import { and, eq, or, sql } from 'drizzle-orm';
 import {
   rotomArcadeStreaks,
   rotomInventory,
@@ -31,9 +31,12 @@ import {
 } from '../../_db/schema/SmartRotomRooker';
 import { ChatType } from '../../api/smartrotom/chatapp/dto/chat.dto';
 import { PASAPORTE_BADGES } from '../pasaporte-badges';
+import { seedChatWidgets } from './chat-widgets';
 import articles from './furret-articles';
 import inventory from './inventory';
 import replays from './replays';
+import { directDialogue, groupDialogue } from './roster-dialogue';
+import { text as chatText } from './social-media';
 import type { Player } from './players';
 import { ensureId, type SeedTransaction } from './rows';
 
@@ -93,7 +96,8 @@ const GROUPS = [
   },
   {
     name: 'Redacción de Furret Today',
-    members: [5, 2, 6, 1],
+    members: [5, 2, 6, 1, 0],
+    widgets: 'group',
     dialogue: [
       'He dejado el artículo del Sudowoodo listo para revisar.',
       'Corrijo el pie de foto en cuanto vuelva de la ruta.',
@@ -363,9 +367,12 @@ export async function seedPlayerActivity(
         .onDuplicateKeyUpdate({ set: { postId: sql`post_id` } });
   }
 
-  for (const [index, replay] of replays.entries()) {
-    const side1 = players[index + 1];
-    const side2 = players[index + 7];
+  const matches = [
+    { replay: replays[0], side1: players[1], side2: players[7] },
+    { replay: replays[1], side1: players[2], side2: players[8] },
+    { replay: replays[0], side1: players[0], side2: players[1] },
+  ];
+  for (const [index, { replay, side1, side2 }] of matches.entries()) {
     const protocol = replay.replay.replace(/\b(Player|Bot)\b/g, (side) =>
       side === replay.side1 ? side1.name : side2.name,
     );
@@ -401,54 +408,136 @@ export async function seedPlayerActivity(
   }
 }
 
-export async function seedChats(tx: SeedTransaction, players: Player[]) {
-  const groups = GROUPS.map((chat) => ({ ...chat, type: ChatType.GROUP }));
+export async function seedChats(
+  tx: SeedTransaction,
+  players: Player[],
+  refreshExisting = false,
+) {
+  let updated = 0;
+  const updatedChats = new Set<number>();
+  const groups = GROUPS.map((chat) => ({
+    ...chat,
+    type: ChatType.GROUP,
+    legacyName: null,
+    revised: groupDialogue.get(chat.name),
+  }));
   const directs = players.slice(0, 10).map((player, index) => {
     const partner = 11 + ((index * 5) % 8);
     return {
-      name: player.name + ' · ' + players[partner].name,
+      // ChatApp resolves the other participant and their avatar from this key.
+      name: [player.uuid, players[partner].uuid].sort().join('_'),
+      legacyName: player.name + ' · ' + players[partner].name,
       type: ChatType.DIRECT,
       members: [index, partner],
       dialogue: DIRECT_THREADS[index % DIRECT_THREADS.length],
+      revised: directDialogue[index],
+      widgets: index === 0 ? 'direct' : undefined,
     };
   });
-  for (const { name, type, members, dialogue } of [...groups, ...directs]) {
+  for (const {
+    name,
+    type,
+    members,
+    dialogue,
+    revised,
+    widgets,
+    legacyName,
+  } of [...groups, ...directs]) {
     const description = 'Conversaciones de Puerto Wingull';
-    const chatId = await ensureId(
-      tx,
-      rotomChats,
-      and(
-        eq(rotomChats.type, type),
-        eq(rotomChats.name, name),
-        eq(rotomChats.description, description),
-      )!,
-      { name, type, description },
-    );
-    await tx
-      .insert(rotomChatMembers)
-      .values(
-        members.map((index, i) => ({
-          chatId,
-          uuid: players[index].uuid,
-          pinned: i === 0 && type === ChatType.GROUP,
-        })),
+    // Reuse a native DM when it exists. Upgrade the older fixture in place
+    // when it is the only one, so its messages and read state survive.
+    if (refreshExisting && !revised) continue;
+    const [existing] = await tx
+      .select({ id: rotomChats.id, name: rotomChats.name })
+      .from(rotomChats)
+      .where(
+        and(
+          eq(rotomChats.type, type),
+          legacyName
+            ? or(
+                eq(rotomChats.name, name),
+                and(
+                  eq(rotomChats.name, legacyName),
+                  eq(rotomChats.description, description),
+                ),
+              )
+            : and(
+                eq(rotomChats.name, name),
+                eq(rotomChats.description, description),
+              ),
+        ),
       )
-      .onDuplicateKeyUpdate({ set: { chatId: sql`chat_id` } });
-    for (const [index, content] of dialogue.entries()) {
+      .orderBy(sql`(${rotomChats.name} = ${name}) DESC`, rotomChats.id)
+      .limit(1);
+    if (refreshExisting && !existing) continue;
+    if (existing && existing.name !== name) {
+      await tx
+        .update(rotomChats)
+        .set({ name })
+        .where(eq(rotomChats.id, existing.id));
+    }
+    const chatId =
+      existing?.id ??
+      (await ensureId(
+        tx,
+        rotomChats,
+        and(
+          eq(rotomChats.type, type),
+          eq(rotomChats.name, name),
+          eq(rotomChats.description, description),
+        )!,
+        { name, type, description },
+      ));
+    if (!refreshExisting)
+      await tx
+        .insert(rotomChatMembers)
+        .values(
+          members.map((index, i) => ({
+            chatId,
+            uuid: players[index].uuid,
+            pinned: i === 0 && type === ChatType.GROUP,
+          })),
+        )
+        .onDuplicateKeyUpdate({ set: { chatId: sql`chat_id` } });
+    for (const [index, oldContent] of dialogue.entries()) {
       const senderUUID = players[members[index % members.length]].uuid;
+      const message = revised?.[index] ?? chatText(oldContent);
+      const createdAt = new Date(Date.UTC(2026, 4, 29, 17, index * 3));
+      const fixture = and(
+        eq(rotomChatMessages.chatId, chatId),
+        eq(rotomChatMessages.senderUUID, senderUUID),
+        eq(rotomChatMessages.createdAt, createdAt),
+      );
+      if (message.content !== oldContent || message.type !== 'text') {
+        const [result] = await tx
+          .update(rotomChatMessages)
+          .set(message)
+          .where(
+            and(
+              fixture,
+              eq(rotomChatMessages.type, 'text'),
+              eq(rotomChatMessages.content, oldContent),
+            ),
+          );
+        if (result.affectedRows) {
+          updated += result.affectedRows;
+          updatedChats.add(chatId);
+        }
+      }
+      if (refreshExisting) continue;
       const messageId = await ensureId(
         tx,
         rotomChatMessages,
         and(
-          eq(rotomChatMessages.chatId, chatId),
-          eq(rotomChatMessages.senderUUID, senderUUID),
-          eq(rotomChatMessages.content, content),
+          fixture,
+          eq(rotomChatMessages.type, message.type),
+          eq(rotomChatMessages.content, message.content),
         )!,
         {
           chatId,
           senderUUID,
-          content,
-          createdAt: new Date(Date.UTC(2026, 4, 29, 17, index * 3)),
+          ...message,
+          createdAt,
         },
       );
       await tx
@@ -456,5 +545,16 @@ export async function seedChats(tx: SeedTransaction, players: Player[]) {
         .values({ messageId, uuid: senderUUID })
         .onDuplicateKeyUpdate({ set: { messageId: sql`message_id` } });
     }
+    if (widgets) {
+      const group = widgets === 'group';
+      await seedChatWidgets(
+        tx,
+        chatId,
+        players[0],
+        players[members[group ? 0 : 1]],
+        group,
+      );
+    }
   }
+  return { messagesUpdated: updated, chatsUpdated: updatedChats.size };
 }

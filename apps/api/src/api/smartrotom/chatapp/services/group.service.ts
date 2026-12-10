@@ -22,7 +22,7 @@ import {
   PresenceStatus,
 } from '@api/_utils/sockets/presence.service';
 import { ApiErrorCode } from '@/common/errors/error-codes.generated';
-import { ASSET } from '@boffmedia/asset-paths';
+import { ASSET, minecraftAvatarUrl } from '@boffmedia/asset-paths';
 
 @Injectable()
 export class GroupService {
@@ -228,7 +228,7 @@ export class GroupService {
     } else if (chat.type === 1) {
       // Single user chat (saved messages)
       chatName = 'Mensajes guardados';
-      chatImage = `https://mc-heads.net/avatar/${requestingUserUuid}`;
+      chatImage = minecraftAvatarUrl(requestingUserUuid);
     } else if (chat.type === 2) {
       // Private chat - get other user's name
       const otherPlayerUUID = chat.name
@@ -238,10 +238,10 @@ export class GroupService {
         const otherUser =
           await this.chatUserRepository.findUserByUuid(otherPlayerUUID);
         chatName = otherUser?.username || 'Unknown User';
-        chatImage = `https://mc-heads.net/avatar/${otherPlayerUUID}`;
+        chatImage = minecraftAvatarUrl(otherPlayerUUID);
       } else {
         chatName = 'Private Chat';
-        chatImage = `https://mc-heads.net/avatar/${requestingUserUuid}`;
+        chatImage = minecraftAvatarUrl(requestingUserUuid);
       }
     }
 

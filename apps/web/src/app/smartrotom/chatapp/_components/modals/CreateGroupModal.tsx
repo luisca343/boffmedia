@@ -1,6 +1,7 @@
 "use client";
 import { useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
+import { minecraftAvatarUrl } from "@boffmedia/asset-paths";
 import { toast } from "react-toastify";
 import { cn } from "@/lib/utils";
 import { getSmartRotomUser } from "@/lib/utils";
@@ -67,7 +68,7 @@ export function CreateGroupModal({ session, onClose, onCreated }: { session: unk
         <div className="mb-3 flex flex-wrap gap-1.5">
           {sel.map((u) => (
             <span key={u.uuid} className="inline-flex items-center gap-1.5 rounded-full bg-ca-800 py-0.5 pl-0.5 pr-1.5 text-[0.78125rem] text-ca-100">
-              <Avatar src={`https://mc-heads.net/avatar/${u.uuid}`} size={22} />
+              <Avatar src={minecraftAvatarUrl(u.uuid)} size={22} />
               {u.username}
               <IconButton icon="x" size="sm" iconSize={14} onClick={() => toggle(u)} title={t("createGroup.remove")} />
             </span>
@@ -82,7 +83,7 @@ export function CreateGroupModal({ session, onClose, onCreated }: { session: unk
           const on = !!sel.find((x) => x.uuid === u.uuid);
           return (
             <button key={u.uuid} type="button" aria-pressed={on} onClick={() => toggle(u)} className={cn("flex items-center gap-3 rounded-ca-lg p-2 text-left transition-colors hover:bg-ca-500/10", on && "bg-ca-500/[.08]")}>
-              <Avatar src={`https://mc-heads.net/avatar/${u.uuid}`} size={38} />
+              <Avatar src={minecraftAvatarUrl(u.uuid)} size={38} />
               <span className="flex-1 text-[0.875rem] font-semibold text-ca-50">{u.username}</span>
               <span className={cn("grid h-[1.375rem] w-[1.375rem] place-items-center rounded-full border-2", on ? "border-ca-accent-deep bg-ca-accent-deep text-ca-on-accent" : "border-ca-500")}>
                 {on && <Icon name="check" size={15} />}

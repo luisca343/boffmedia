@@ -1,13 +1,14 @@
 import 'dotenv/config';
 
 import { mkdir, unlink, writeFile } from 'fs/promises';
-import { and, eq, inArray, sql } from 'drizzle-orm';
+import { and, eq, inArray, or, sql } from 'drizzle-orm';
 import { drizzle, MySql2Database } from 'drizzle-orm/mysql2';
 import * as mysql from 'mysql2/promise';
 import sharp from 'sharp';
 import { env } from '@/config/env';
 import { uploadsPath } from '@/config/paths';
 import { rotomUsers } from '../_db/schema/SmartRotom';
+import { FURRET_CAST } from './bofftest/qa-cast';
 import {
   FurretQuizStored,
   rotomNews,
@@ -22,14 +23,12 @@ import {
 /**
  * Furret Today QA data: fills every signed-in screen so the owner can check
  * the whole app. Run `pnpm --filter api seed:furret-preview` first (the
- * articles), then `seed:furret-qa`; `seed:furret-qa:clean` removes exactly
- * what this file adds. Dev database only (bofftest), same guard as the preview.
+ * articles), then `seed:furret-qa`. Cleanup removes the sample articles'
+ * extras, comments and submissions, and keeps any poll with votes.
+ * Dev database only (bofftest), same guard as the preview.
  *
- * Ownership without a marker column: every seeded row is either keyed to a
- * fake player (votes, submissions, comments, users) or is a field whose
- * current value equals the literal this file writes (issue poll/brief/poster/
- * quiz, article aside/event). A field holding anything else is real content:
- * the seed skips it and says so, and the cleanup leaves it alone.
+ * The roster shares these screens with test content. Match exact fixture
+ * submissions and comments, and preserve the readers' existing votes.
  */
 
 const PREVIEW_ROLE = 'Edición de muestra';
@@ -37,11 +36,7 @@ const COVER_ISSUE = 5;
 const BACK_ISSUE = 4;
 const DAY = 24 * 60 * 60 * 1000;
 
-// Fake players: obviously test values, never a real Minecraft UUID.
-const PLAYERS = [1, 2, 3, 4, 5, 6].map((n) => ({
-  uuid: `00000000-0000-0000-0000-00000000f00${n}`,
-  username: `QA_Furret${n}`,
-}));
+const PLAYERS = FURRET_CAST;
 const [P1, P2, P3, P4, P5] = PLAYERS.map((p) => p.uuid);
 const PLAYER_UUIDS = PLAYERS.map((p) => p.uuid);
 
@@ -359,20 +354,15 @@ async function seedPoll(
     })
     .where(eq(rotomNewsIssues.issue, issue));
   await tx
-    .delete(rotomNewsIssueVotes)
-    .where(
-      and(
-        eq(rotomNewsIssueVotes.issue, issue),
-        inArray(rotomNewsIssueVotes.userUuid, PLAYER_UUIDS),
-      ),
-    );
-  await tx.insert(rotomNewsIssueVotes).values(
-    poll.votes.map((option, i) => ({
-      issue,
-      userUuid: PLAYER_UUIDS[i],
-      option,
-    })),
-  );
+    .insert(rotomNewsIssueVotes)
+    .values(
+      poll.votes.map((option, i) => ({
+        issue,
+        userUuid: PLAYER_UUIDS[i],
+        option,
+      })),
+    )
+    .onDuplicateKeyUpdate({ set: { issue: sql`issue` } });
 }
 
 async function seedCoverFields(tx: Tx) {
@@ -416,6 +406,28 @@ async function seedCoverFields(tx: Tx) {
   }
 }
 
+const fixtureSubmissions = and(
+  eq(rotomNewsSubmissions.issue, COVER_ISSUE),
+  or(
+    ...COVER_SUBMISSIONS.map((submission) =>
+      and(
+        eq(rotomNewsSubmissions.userUuid, submission.uuid),
+        eq(rotomNewsSubmissions.kind, submission.kind),
+        sql`${rotomNewsSubmissions.text} <=> ${submission.text}`,
+        sql`${rotomNewsSubmissions.imageUrl} <=> ${submission.file ? imageUrl(submission.file) : null}`,
+      ),
+    ),
+  ),
+);
+const fixtureComments = or(
+  ...COMMENTS.map((comment) =>
+    and(
+      eq(rotomNewsComments.uuid, comment.uuid),
+      eq(rotomNewsComments.body, comment.body),
+    ),
+  ),
+);
+
 async function seedSubmissions(tx: Tx) {
   const foreign = await tx
     .select({ id: rotomNewsSubmissions.id })
@@ -424,12 +436,7 @@ async function seedSubmissions(tx: Tx) {
   const mine = await tx
     .select({ id: rotomNewsSubmissions.id })
     .from(rotomNewsSubmissions)
-    .where(
-      and(
-        eq(rotomNewsSubmissions.issue, COVER_ISSUE),
-        inArray(rotomNewsSubmissions.userUuid, PLAYER_UUIDS),
-      ),
-    );
+    .where(fixtureSubmissions);
   if (foreign.length > mine.length) {
     // Real submissions would collide with the one winner / two finalists rules.
     note(
@@ -437,14 +444,7 @@ async function seedSubmissions(tx: Tx) {
     );
     return;
   }
-  await tx
-    .delete(rotomNewsSubmissions)
-    .where(
-      and(
-        eq(rotomNewsSubmissions.issue, COVER_ISSUE),
-        inArray(rotomNewsSubmissions.userUuid, PLAYER_UUIDS),
-      ),
-    );
+  await tx.delete(rotomNewsSubmissions).where(fixtureSubmissions);
   await tx.insert(rotomNewsSubmissions).values(
     COVER_SUBMISSIONS.map((s) => ({
       issue: COVER_ISSUE,
@@ -495,15 +495,10 @@ async function seedArticleExtras(tx: Tx) {
     note('no preview torneos article in issue 5: past event skipped');
   }
 
-  // Comments on the lead: replace the fake players' own, nothing else.
+  // Match each seeded comment by both author and body.
   await tx
     .delete(rotomNewsComments)
-    .where(
-      and(
-        eq(rotomNewsComments.newsId, lead.id),
-        inArray(rotomNewsComments.uuid, PLAYER_UUIDS),
-      ),
-    );
+    .where(and(eq(rotomNewsComments.newsId, lead.id), fixtureComments));
   const now = Date.now();
   await tx.insert(rotomNewsComments).values(
     COMMENTS.map((c) => ({
@@ -520,12 +515,12 @@ async function seedArticleExtras(tx: Tx) {
 async function seed(db: MySql2Database) {
   await writeImages();
   const leadId = await db.transaction(async (tx) => {
-    for (const p of PLAYERS) {
-      await tx
-        .insert(rotomUsers)
-        .values(p)
-        .onDuplicateKeyUpdate({ set: { username: p.username } });
-    }
+    const players = await tx
+      .select({ uuid: rotomUsers.uuid })
+      .from(rotomUsers)
+      .where(inArray(rotomUsers.uuid, PLAYER_UUIDS));
+    if (players.length !== PLAYER_UUIDS.length)
+      throw new Error('Load the bofftest roster before the Furret QA seed.');
     const id = await seedArticleExtras(tx);
     await seedPoll(
       tx,
@@ -549,49 +544,18 @@ async function seed(db: MySql2Database) {
 }
 
 /** Rows (other than the seeded ones) that still point at a fake player. */
-async function otherReferences(tx: Tx): Promise<string[]> {
-  const users = await tx
-    .select({ id: rotomUsers.id })
-    .from(rotomUsers)
-    .where(inArray(rotomUsers.uuid, PLAYER_UUIDS));
-  const valuesFor: Record<string, (string | number)[]> = {
-    uuid: PLAYER_UUIDS,
-    id: users.map((u) => u.id),
-  };
-  const [refs] = (await tx.execute(sql`
-    SELECT TABLE_NAME AS tbl, COLUMN_NAME AS col, REFERENCED_COLUMN_NAME AS ref
-    FROM information_schema.KEY_COLUMN_USAGE
-    WHERE REFERENCED_TABLE_SCHEMA = DATABASE() AND REFERENCED_TABLE_NAME = 'rotom_users'
-  `)) as unknown as [{ tbl: string; col: string; ref: string }[]];
-
-  const found: string[] = [];
-  for (const { tbl, col, ref } of refs) {
-    const values = valuesFor[ref];
-    if (!values?.length) continue;
-    const [[hit]] = (await tx.execute(sql`
-      SELECT COUNT(*) AS n FROM ${sql.identifier(tbl)}
-      WHERE ${sql.identifier(col)} IN (${sql.join(
-        values.map((v) => sql`${v}`),
-        sql`, `,
-      )})
-    `)) as unknown as [{ n: number }[]];
-    if (Number(hit.n) > 0) found.push(`${tbl}.${col} (${hit.n})`);
-  }
-  return found;
-}
-
 async function clean(db: MySql2Database) {
   await db.transaction(async (tx) => {
-    // Fake players' own rows.
+    const previewIds = tx
+      .select({ id: rotomNews.id })
+      .from(rotomNews)
+      .where(previewArticles(COVER_ISSUE));
     await tx
       .delete(rotomNewsComments)
-      .where(inArray(rotomNewsComments.uuid, PLAYER_UUIDS));
-    await tx
-      .delete(rotomNewsSubmissions)
-      .where(inArray(rotomNewsSubmissions.userUuid, PLAYER_UUIDS));
-    await tx
-      .delete(rotomNewsIssueVotes)
-      .where(inArray(rotomNewsIssueVotes.userUuid, PLAYER_UUIDS));
+      .where(
+        and(fixtureComments, inArray(rotomNewsComments.newsId, previewIds)),
+      );
+    await tx.delete(rotomNewsSubmissions).where(fixtureSubmissions);
 
     // Issue fields, only where they still hold the seeded literal.
     const issues = [
@@ -689,14 +653,6 @@ async function clean(db: MySql2Database) {
           ]),
         ),
       );
-
-    // The fake players, only if nothing else points at them.
-    const refs = await otherReferences(tx);
-    if (refs.length) {
-      note(`fake players kept, still referenced by: ${refs.join(', ')}`);
-    } else {
-      await tx.delete(rotomUsers).where(inArray(rotomUsers.uuid, PLAYER_UUIDS));
-    }
   });
   const files = await removeImages();
   console.log(`Furret QA cleaned. Image files removed: ${files}`);

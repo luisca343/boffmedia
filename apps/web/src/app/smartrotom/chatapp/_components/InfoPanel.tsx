@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import { useTranslations } from "next-intl";
+import { minecraftAvatarUrl } from "@boffmedia/asset-paths";
 import { cn } from "@/lib/utils";
 import { getSmartRotomUser } from "@/lib/utils";
 import { Button, Icon, IconButton, Toggle, type IconName } from "./ui";
@@ -106,7 +107,7 @@ export function InfoPanel({
           <Section title={t("info.members", { count: chat.members.length })}>
             {chat.members.map((m) => (
               <div key={m.uuid} className="flex items-center gap-3 py-2">
-                <img src={`https://mc-heads.net/avatar/${m.uuid}`} alt="" className="h-9 w-9 rounded-full [image-rendering:pixelated]" />
+                <img src={minecraftAvatarUrl(m.uuid)} alt="" className="h-9 w-9 rounded-full [image-rendering:pixelated]" />
                 <div className="text-[0.9375rem] font-medium text-ca-50">{m.uuid === myUuid ? t("info.you") : memberName(chat, m.uuid)}</div>
               </div>
             ))}

@@ -1,15 +1,25 @@
 const assert = require('node:assert/strict');
 const { join } = require('node:path');
 const { createRequire } = require('node:module');
-const { articles, notes, trainers, posts, replies, chats } = require('./smartrotom-demo-data.cjs');
+const { articles, notes, posts, replies, chats } = require('./smartrotom-demo-data.cjs');
 
 const api = createRequire(join(process.cwd(), 'package.json'));
+api('ts-node/register/transpile-only');
+api('tsconfig-paths/register');
 api('dotenv').config({ quiet: true });
 const mysql = api('mysql2/promise');
 const marker = 'Edición de muestra';
 const demo = '[Muestra]';
 const ownerName = 'Luisca343';
-const ids = trainers.map((_, i) => `87cc3c9f-befa-4bb5-ba01-${String(i + 1).padStart(12, '0')}`);
+const { DEMO_CAST } = require('./apps/api/src/seed/bofftest/qa-cast.ts');
+const { ROSTER } = require('./apps/api/src/seed/bofftest/roster.ts');
+const { seedChats } = require('./apps/api/src/seed/bofftest/activity.ts');
+const { text: chatText } = require('./apps/api/src/seed/bofftest/social-media.ts');
+const { dialogue, ownerReplies, postUpdates, replyUpdates, newsResponses } = require('./smartrotom-demo-social.cjs');
+const ids = DEMO_CAST.map(actor => actor.uuid);
+const chatName = (title, members, owner) => members.length === 1
+  ? [owner.uuid, ids[members[0]]].sort().join('_')
+  : title === 'Redacción de Furret Today' ? 'Mesa editorial de Furret Today' : title;
 const sections = { Servidor: 'servidor', Torneos: 'torneos', Comunidad: 'comunidad', Guías: 'guias', Opinión: 'opinion' };
 const legacySections = { Servidor: 'Eventos', Torneos: 'Competitivo', Comunidad: 'Comunidad', Guías: 'Guías', Opinión: 'Opinión' };
 const commit = process.argv.includes('--apply');
@@ -20,7 +30,7 @@ const utc = (days, minute = 0) => {
   return date.toISOString().slice(0, 19).replace('T', ' ');
 };
 
-async function seed(db, owner) {
+function queryHelpers(db) {
   async function rows(sql, params = []) {
     return (await db.query(sql, params))[0];
   }
@@ -34,6 +44,139 @@ async function seed(db, owner) {
     return result.insertId;
   }
 
+  return { rows, ensure };
+}
+
+function legacyMessage(chatIndex, messageIndex, line) {
+  return dialogue[chatIndex].get(messageIndex) ?? chatText(line);
+}
+
+async function seedSocial(db, owner, articleIds, refreshExisting = false) {
+  const { rows, ensure } = queryHelpers(db);
+  const counters = { messages: 0, posts: 0, comments: 0, titles: 0, repliesAdded: 0 };
+  const unchangedOnly = {};
+  // Match fixture ownership and the exact old body. Updating by ID preserves reactions and read receipts.
+  async function rewrite(table, keys, column, oldContent, newValues, defaults, counter) {
+    const filter = Object.keys(keys).map((field) => mysql.escapeId(field) + ' <=> ?').join(' AND ');
+    const original = await rows(
+      'SELECT id FROM ?? WHERE ' + filter + ' AND BINARY ?? = BINARY ? LIMIT 2 FOR UPDATE',
+      [table, ...Object.values(keys), column, demo + ' ' + oldContent],
+    );
+    assert.ok(original.length <= 1, 'Ambiguous old fixture body in ' + table);
+    if (original.length) {
+      await rows('UPDATE ?? SET ? WHERE id = ?', [table, newValues, original[0].id]);
+      counters[counter]++;
+      return original[0].id;
+    }
+
+    const newBody = { ...keys, [column]: newValues[column] };
+    if (refreshExisting) {
+      const current = await rows(
+        'SELECT id FROM ?? WHERE ' + filter + ' AND BINARY ?? = BINARY ? LIMIT 1',
+        [table, ...Object.values(keys), column, newValues[column]],
+      );
+      return current[0]?.id;
+    }
+    return ensure(table, newBody, { ...defaults, ...newValues });
+  }
+
+  const reactionTypes = ['heart', 'pokeball', 'choque', 'shiny', 'fuego'];
+  const postIds = [];
+  for (const [i, [trainer, content, oldMedia]] of posts.entries()) {
+    const [text, media] = postUpdates.get(i) ?? [content, oldMedia];
+    const postId = await rewrite('rotom_rooker_posts', { uuid: ids[trainer], parent_id: null }, 'text', content,
+      { text, type: media ? 'media' : 'text', media_url: media ?? null },
+      { pinned: i === 0, created_at: utc(-3 + Math.floor(i / 8), i) }, 'posts');
+    postIds.push(postId);
+    if (!postId || refreshExisting) continue;
+    for (const match of text.matchAll(/#([\p{L}\p{N}_]+)/gu)) {
+      await ensure('rotom_rooker_hashtags', { post_id: postId, tag: match[1].toLowerCase() }, unchangedOnly, 'post_id');
+    }
+    for (const offset of [1, 2]) {
+      await ensure('rotom_rooker_reactions', { post_id: postId, uuid: ids[(trainer + offset) % ids.length] }, {
+        type: reactionTypes[(i + offset) % reactionTypes.length],
+      }, 'post_id');
+    }
+    if (i % 4 === 0) await ensure('rotom_rooker_retrinos', { post_id: postId, uuid: ids[(trainer + 3) % ids.length] }, unchangedOnly, 'post_id');
+  }
+  for (const [i, [index, trainer, content]] of replies.entries()) {
+    if (!postIds[index]) continue;
+    const [text, media] = replyUpdates.get(i) ?? [content, null];
+    await rewrite('rotom_rooker_posts', { uuid: ids[trainer], parent_id: postIds[index] }, 'text', content,
+      { text, type: media ? 'media' : 'text', media_url: media },
+      { created_at: utc(0, i) }, 'posts');
+  }
+  if (!refreshExisting) {
+    for (const [i, follower_uuid] of ids.entries()) {
+      for (const step of [1, 2]) {
+        await ensure('rotom_rooker_follows', { follower_uuid, followee_uuid: ids[(i + step) % ids.length] }, unchangedOnly, 'follower_uuid');
+      }
+    }
+  }
+  for (const [i, entry] of articles.entries()) {
+    if (i % 3 !== 0 || /borrador/i.test(entry[3])) continue;
+    const [existing] = articleIds ? [{ id: articleIds[i] }] : await rows(
+      'SELECT id FROM rotom_news WHERE author_role = ? AND title = ? ORDER BY id LIMIT 1', [marker, entry[3]],
+    );
+    if (!existing) continue;
+    const body = newsResponses[(i / 3) % newsResponses.length];
+    await rewrite('rotom_news_comments', { news_id: existing.id, uuid: ids[i % ids.length] }, 'body', body, { body }, unchangedOnly, 'comments');
+  }
+
+  for (const [i, [title, members, messages]] of chats.entries()) {
+    const direct = members.length === 1;
+    const name = chatName(title, members, owner);
+    const type = direct ? 2 : 3;
+    const description = 'Conversación de muestra de Bofftest';
+    const date = utc(-2 + (i % 3), 0);
+    const [old] = direct ? [] : await rows('SELECT id FROM rotom_chats WHERE type = ? AND name = ? AND description = ? LIMIT 1 FOR UPDATE',
+      [type, demo + ' ' + title, description]);
+    let chat_id = old?.id;
+    if (old) {
+      await rows('UPDATE rotom_chats SET name = ? WHERE id = ?', [name, chat_id]);
+      counters.titles++;
+    } else if (refreshExisting) {
+      const [current] = await rows('SELECT id FROM rotom_chats WHERE type = ? AND name = ? AND description = ? ORDER BY id LIMIT 1',
+        [type, name, description]);
+      if (!current) continue;
+      chat_id = current.id;
+    } else {
+      chat_id = await ensure('rotom_chats', { name, type }, { description, created_at: date });
+    }
+    if (!refreshExisting) {
+      for (const uuid of [owner.uuid, ...members.map(trainer => ids[trainer])]) {
+        await ensure('rotom_chat_members', { chat_id, uuid }, { pinned: i === 0 && uuid === owner.uuid }, 'chat_id');
+      }
+    }
+    for (const [j, [trainer, line]] of messages.entries()) {
+      const sender_uuid = ids[trainer];
+      const message = legacyMessage(i, j, line);
+      const messageId = await rewrite('rotom_chat_messages', { chat_id, sender_uuid }, 'content', line, message,
+        { created_at: utc(-2 + (i % 3), j * 2) }, 'messages');
+      if (!messageId || refreshExisting) continue;
+      if (j < messages.length - 2 && i % 2 === 0) {
+        await ensure('rotom_chat_message_reads', { message_id: messageId, uuid: owner.uuid }, unchangedOnly, 'message_id');
+      }
+      if (j % 4 === 1 && !direct) {
+        await ensure('rotom_chat_message_reactions', {
+          message_id: messageId, uuid: ids[members.find(member => member !== trainer)], emoji: j % 3 ? '👍' : '✨',
+        }, unchangedOnly, 'message_id');
+      }
+    }
+    const reply = ownerReplies.get(title);
+    if (direct && reply) {
+      const previous = summary.rotom_chat_messages ?? 0;
+      await ensure('rotom_chat_messages', { chat_id, sender_uuid: owner.uuid, content: reply }, {
+        type: 'text', created_at: utc(-2 + (i % 3), messages.length * 2),
+      });
+      counters.repliesAdded += (summary.rotom_chat_messages ?? 0) - previous;
+    }
+  }
+  return counters;
+}
+
+async function seed(db, owner) {
+  const { rows, ensure } = queryHelpers(db);
   const columns = await rows(`SELECT table_name AS name, column_name AS col FROM information_schema.columns
     WHERE table_schema = DATABASE() AND table_name IN ('rotom_news', 'rotom_kart_races')`);
   const has = (table, field) => columns.some((c) => c.name === table && c.col === field);
@@ -55,18 +198,16 @@ async function seed(db, owner) {
     articleIds.push(await ensure('rotom_news', { title, author_role: marker }, {
       issue, category: (modernNews ? sections : legacySections)[category], subcategory,
       subtitle: `${marker} · ${subtitle}`, published, featured: featured && !existingCover,
-      author: trainers[[0,1,2,4,0,2,3,1][i % 8]][2], image_url: image_url ?? null,
+      author: DEMO_CAST[[0,1,2,4,0,2,3,1][i % 8]].username, image_url: image_url ?? null,
       button_text: 'Leer el artículo', claps: published ? 4 + (i * 13) % 46 : 0,
       content: `<p><em>${marker} de Furret Today.</em></p><p>${body}</p><h2>${category === 'Guías' ? 'Puesta en práctica' : 'Para la próxima visita'}</h2><p>${closing}</p>`,
       created_at: utc(-((5 - issue) * 7), 45 - i), ...editorial,
     }));
   }
 
-  for (const [i, [username, handle, display_name, bio]] of trainers.entries()) {
-    const [user] = await rows('SELECT username FROM rotom_users WHERE uuid = ?', [ids[i]]);
-    assert.ok(!user || user.username === username, 'Unexpected demo trainer identity');
-    await ensure('rotom_users', { uuid: ids[i] }, { username, world: owner.world });
-    await ensure('rotom_rooker_profiles', { uuid: ids[i] }, { handle, display_name, bio }, 'uuid');
+  for (const { username, uuid } of DEMO_CAST) {
+    const [user] = await rows('SELECT username FROM rotom_users WHERE uuid = ?', [uuid]);
+    assert.equal(user?.username, username, 'Load the linked bofftest roster first');
   }
 
   const folders = [];
@@ -102,67 +243,7 @@ async function seed(db, owner) {
     }
   }
 
-  const reactionTypes = ['heart', 'pokeball', 'choque', 'shiny', 'fuego'];
-  const postIds = [];
-  for (const [i, [trainer, content, media_url]] of posts.entries()) {
-    const text = `${demo} ${content}`;
-    const post_id = await ensure('rotom_rooker_posts', { uuid: ids[trainer], text }, {
-      type: media_url ? 'media' : 'text', media_url: media_url ?? null, pinned: i === 0,
-      created_at: utc(-3 + Math.floor(i / 8), i),
-    });
-    postIds.push(post_id);
-    for (const match of text.matchAll(/#([\p{L}\p{N}_]+)/gu)) {
-      await ensure('rotom_rooker_hashtags', { post_id, tag: match[1].toLowerCase() }, {}, 'post_id');
-    }
-    for (const offset of [1, 2]) {
-      await ensure('rotom_rooker_reactions', { post_id, uuid: ids[(trainer + offset) % ids.length] }, {
-        type: reactionTypes[(i + offset) % reactionTypes.length],
-      }, 'post_id');
-    }
-    if (i % 4 === 0) await ensure('rotom_rooker_retrinos', { post_id, uuid: ids[(trainer + 3) % ids.length] }, {}, 'post_id');
-  }
-  for (const [i, [index, trainer, content]] of replies.entries()) {
-    await ensure('rotom_rooker_posts', { uuid: ids[trainer], parent_id: postIds[index], text: `${demo} ${content}` }, { created_at: utc(0, i) });
-  }
-  for (const [i, follower_uuid] of ids.entries()) {
-    for (const step of [1, 2]) {
-      await ensure('rotom_rooker_follows', { follower_uuid, followee_uuid: ids[(i + step) % ids.length] }, {}, 'follower_uuid');
-    }
-  }
-  for (const [i, news_id] of articleIds.entries()) {
-    if (i % 3 === 0 && !/borrador/i.test(articles[i][3])) {
-      const responses = [
-        'La referencia del mirador me sirvió para encontrar la vuelta sin mirar coordenadas.',
-        'Fuimos dos personas y paramos a anotar los cambios antes de la revancha.',
-        'Me guardo la idea para la próxima salida del grupo.',
-      ];
-      await ensure('rotom_news_comments', { news_id, uuid: ids[i % ids.length], body: `${demo} ${responses[(i / 3) % 3]}` });
-    }
-  }
-
-  for (const [i, [title, members, messages]] of chats.entries()) {
-    const direct = members.length === 1;
-    const name = direct ? [owner.uuid, ids[members[0]]].sort().join('_') : `${demo} ${title}`;
-    const date = utc(-2 + (i % 3), 0);
-    const chat_id = await ensure('rotom_chats', { name, type: direct ? 2 : 3, description: 'Conversación de muestra de Bofftest' }, { created_at: date });
-    for (const uuid of [owner.uuid, ...members.map((trainer) => ids[trainer])]) {
-      await ensure('rotom_chat_members', { chat_id, uuid }, { pinned: i === 0 && uuid === owner.uuid }, 'chat_id');
-    }
-    for (const [j, [trainer, line]] of messages.entries()) {
-      const sender_uuid = ids[trainer];
-      const message_id = await ensure('rotom_chat_messages', { chat_id, sender_uuid, content: `${demo} ${line}` }, {
-        type: 'text', created_at: utc(-2 + (i % 3), j * 2),
-      });
-      if (j < messages.length - 2 && i % 2 === 0) {
-        await ensure('rotom_chat_message_reads', { message_id, uuid: owner.uuid }, {}, 'message_id');
-      }
-      if (j % 4 === 1 && !direct) {
-        await ensure('rotom_chat_message_reactions', {
-          message_id, uuid: ids[members.find((member) => member !== trainer)], emoji: j % 3 ? '👍' : '✨',
-        }, {}, 'message_id');
-      }
-    }
-  }
+  await seedSocial(db, owner, articleIds);
 
   const offers = [
     ['pixelmon:water_stone', 'Piedra Agua', 'evolutivos', 330, 2],
@@ -193,8 +274,6 @@ async function seed(db, owner) {
         seen_at: utc(-4, j), caught_at: j === species.length - 1 ? null : utc(-3, j),
       });
     }
-    await rows('UPDATE rotom_rooker_profiles SET partner_pokemon_id = ? WHERE uuid = ? AND partner_pokemon_id IS NULL', [species[0], ids[i]]);
-    await ensure('rotom_pasaporte_profiles', { uuid: ids[i] }, { trainer_id: `QA-ROTOM-${i + 1}`, region: 'Fukitsu', member_since: utc(-20) }, 'uuid');
     await ensure('rotom_arcade_streaks', { uuid: ids[i] }, { last_claimed: utc(0), last_banner: null, streak: i + 2, total_claims: 9 + i * 3 });
   }
 
@@ -215,7 +294,7 @@ async function seed(db, owner) {
     });
     for (const [position, uuid] of [ids[i], ids[(i + 1) % ids.length], ids[(i + 2) % ids.length]].entries()) {
       await ensure('rotom_kart_race_players', { race_id, uuid }, {
-        nombre: trainers[ids.indexOf(uuid)][0], posicion: position + 1, tiempo_ms: 179023 + position * 1412 + i * 522,
+        nombre: DEMO_CAST[ids.indexOf(uuid)].username, posicion: position + 1, tiempo_ms: 179023 + position * 1412 + i * 522,
         mejor_vuelta_ms: 58411 + position * 107 + i * 242, vueltas_completadas: 3, dnf: false,
       });
     }
@@ -244,26 +323,31 @@ async function seed(db, owner) {
 
 async function verify(db, owner) {
   const counts = {};
+  const names = chats.map(([title,members]) => chatName(title,members,owner));
+  const postBodies = posts.map((post,i)=>postUpdates.get(i)?.[0] ?? post[1]);
+  const replyBodies = replies.map((reply,i)=>replyUpdates.get(i)?.[0] ?? reply[2]);
+  const chatBodies = chats.flatMap(([, , messages],i)=>messages.map(([,line],j)=>legacyMessage(i,j,line).content));
+  chatBodies.push(...ownerReplies.values());
   const checks = [
     ['articles', 'SELECT COUNT(*) AS n FROM rotom_news WHERE author_role = ? AND title IN (?)', [marker, articles.map((item) => item[3])], articles.length],
     ['published', 'SELECT COUNT(*) AS n FROM rotom_news WHERE author_role = ? AND title IN (?) AND published = 1', [marker, articles.map((item) => item[3])], articles.length - 2],
     ['privateNotes', 'SELECT COUNT(*) AS n FROM rotom_user_documents u JOIN rotom_documents d ON d.id = u.document_id WHERE u.uuid = ? AND d.`public` = 0 AND d.title IN (?)', [owner.uuid, notes.map((item) => item[1])], notes.length],
-    ['rookers', 'SELECT COUNT(*) AS n FROM rotom_rooker_posts p JOIN rotom_rooker_profiles r ON r.uuid = p.uuid WHERE p.uuid IN (?) AND p.text LIKE ?', [ids, `${demo}%`], posts.length + replies.length],
-    ['chats', 'SELECT COUNT(*) AS n FROM rotom_chats c JOIN rotom_chat_members u ON u.chat_id = c.id WHERE u.uuid = ? AND c.description = ?', [owner.uuid, 'Conversación de muestra de Bofftest'], chats.length],
-    ['chatMessages', 'SELECT COUNT(*) AS n FROM rotom_chat_messages m JOIN rotom_chats c ON c.id = m.chat_id JOIN rotom_chat_members u ON u.chat_id = c.id WHERE u.uuid = ? AND c.description = ? AND m.sender_uuid IN (?) AND m.content LIKE ?', [owner.uuid, 'Conversación de muestra de Bofftest', ids, `${demo}%`], chats.reduce((total, row) => total + row[2].length, 0)],
+    ['rookers', 'SELECT COUNT(*) AS n FROM rotom_rooker_posts p JOIN rotom_rooker_profiles r ON r.uuid = p.uuid WHERE p.uuid IN (?) AND p.text IN (?)', [ids, [...postBodies,...replyBodies]], posts.length + replies.length],
+    ['chats', 'SELECT COUNT(*) AS n FROM rotom_chats c JOIN rotom_chat_members u ON u.chat_id = c.id WHERE u.uuid = ? AND c.name IN (?)', [owner.uuid, names], chats.length],
+    ['chatMessages', 'SELECT COUNT(*) AS n FROM rotom_chat_messages m JOIN rotom_chats c ON c.id = m.chat_id JOIN rotom_chat_members u ON u.chat_id = c.id WHERE u.uuid = ? AND c.name IN (?) AND m.sender_uuid IN (?) AND m.content IN (?)', [owner.uuid, names, [...ids,owner.uuid], chatBodies], chatBodies.length],
     ['marketListings', 'SELECT COUNT(*) AS n FROM rotom_wigglypop_listings l WHERE l.seller_uuid IN (?) AND l.code LIKE ? AND EXISTS (SELECT 1 FROM rotom_wigglypop_listing_items i WHERE i.listing_id=l.id)', [ids, 'QA-SR-ITEM-%'], 8],
-    ['pokedexRows', 'SELECT COUNT(*) AS n FROM rotom_pokedex WHERE uuid IN (?)', [ids], 18],
-    ['passportProfiles', 'SELECT COUNT(*) AS n FROM rotom_pasaporte_profiles WHERE uuid IN (?)', [ids], 5],
+    ['pokedexRows', 'SELECT COUNT(*) AS n FROM rotom_pokedex WHERE uuid IN (?)', [ids], 18, true],
     ['arcadeStreaks', 'SELECT COUNT(*) AS n FROM rotom_arcade_streaks WHERE uuid IN (?)', [ids], 5],
-    ['mineGames', 'SELECT COUNT(*) AS n FROM rotom_mine_games g WHERE (g.uuid IN (?) OR (g.uuid = ? AND g.created_at IN (?))) AND EXISTS (SELECT 1 FROM rotom_mine_game_rewards r WHERE r.game_id = g.id)', [ids, owner.uuid, [utc(-12, 11), utc(-11, 11), utc(-10, 11)]], 9],
+    ['mineGames', 'SELECT COUNT(*) AS n FROM rotom_mine_games g WHERE g.uuid IN (?) AND g.created_at IN (?) AND EXISTS (SELECT 1 FROM rotom_mine_game_rewards r WHERE r.game_id = g.id)', [[...ids, owner.uuid], Array.from({length:9},(_,i)=>utc(-12+i,11))], 9],
     ['kartRaces', 'SELECT COUNT(DISTINCT p.race_id) AS n FROM rotom_kart_race_players p JOIN rotom_kart_races r ON r.id=p.race_id WHERE p.uuid IN (?) AND r.circuito LIKE ?', [ids, `${demo}%`], 3],
     ['governmentNotices', 'SELECT COUNT(*) AS n FROM rotom_gobierno_anuncios WHERE author_uuid = ? AND title LIKE ?', [ids[2], `${demo}%`], 3],
     ['governmentEvents', 'SELECT COUNT(*) AS n FROM rotom_gobierno_eventos WHERE code IN (?,?)', ['QA-SR-CAZA', 'QA-SR-OBRAS'], 2],
   ];
-  for (const [label, sql, args, expected] of checks) {
+  for (const [label, sql, args, expected, minimum] of checks) {
     const [[result]] = await db.query(sql, args);
     counts[label] = Number(result.n);
-    assert.equal(counts[label], expected, label);
+    if (minimum) assert.ok(counts[label] >= expected, label);
+    else assert.equal(counts[label], expected, label);
   }
   return counts;
 }
@@ -272,9 +356,9 @@ async function main() {
   const url = new URL(process.env.DATABASE_URL);
   assert.equal(url.pathname, '/bofftest');
   assert.notEqual(process.env.NODE_ENV, 'production');
-  const db = await mysql.createConnection(process.env.DATABASE_URL);
+  const db = await mysql.createConnection({ uri: process.env.DATABASE_URL, timezone: 'Z' });
   try {
-    const [[target]] = await db.query("SELECT DATABASE() AS name, GET_LOCK('bofftest:smartrotom-demo', 5) AS locked");
+    const [[target]] = await db.query("SELECT DATABASE() AS name, GET_LOCK('bofftest:roster', 5) AS locked");
     assert.equal(target.name, 'bofftest');
     assert.equal(target.locked, 1);
     await db.query("SET time_zone = '+00:00'");
@@ -286,11 +370,27 @@ async function main() {
     }
     await db.beginTransaction();
     try {
-      await seed(db, owner);
+      let social;
+      if (process.argv.includes('--social-only')) {
+        social = await seedSocial(db, owner, null, true);
+        const [users] = await db.query(
+          'SELECT id,username,uuid FROM boffmedia_users WHERE deleted_at IS NULL AND username IN (?)',
+          [ROSTER.map(([,username])=>username)],
+        );
+        const byName = new Map(users.map(user=>[user.username,user]));
+        const players = ROSTER.map(([name, username, uuid])=>{
+          const user = byName.get(username);
+          assert.equal(user?.uuid,uuid,'Missing linked roster user: '+username);
+          return { name, uuid, userId:user.id };
+        });
+        social.roster = await seedChats(api('drizzle-orm/mysql2').drizzle(db), players, true);
+      } else {
+        await seed(db, owner);
+      }
       const counts = await verify(db, owner);
       if (commit) await db.commit();
       else await db.rollback();
-      console.log(JSON.stringify({ database: target.name, owner: ownerName, committed: commit, counts, inserted: summary }, null, 2));
+      console.log(JSON.stringify({ database: target.name, owner: ownerName, committed: commit, counts, inserted: summary, social }, null, 2));
     } catch (error) {
       await db.rollback();
       throw error;

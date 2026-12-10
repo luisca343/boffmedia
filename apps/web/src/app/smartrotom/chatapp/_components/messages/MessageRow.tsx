@@ -13,8 +13,7 @@ import { memberName } from "../../_utils/chat";
 import { timeOf } from "../../_utils/format";
 import { formatDuration, parseCall, parseDocument, parseImage, parseVideo, parseWaypoint } from "../../_utils/messageContent";
 import { REACTION_SET } from "../../_data/pickers";
-
-const mcHead = (uuid: string) => `https://mc-heads.net/avatar/${uuid}`;
+import { minecraftAvatarUrl } from "@boffmedia/asset-paths";
 
 function Checks({ status }: { status: MessageStatus }) {
   if (status === "sent") return <Icon name="check" size={14} />;
@@ -301,7 +300,7 @@ export function MessageRow({
     <div className={cn("group/m flex w-full gap-2", out ? "justify-end" : "justify-start")} style={{ marginTop: isFirst ? 7 : 1 }}>
       {!out && (
         <div className="mb-0.5 h-7 w-7 flex-none self-end overflow-hidden rounded-full">
-          {isLast && isGroup && <img src={mcHead(message.uuid)} alt="" className="h-full w-full object-cover [image-rendering:pixelated]" />}
+          {isLast && isGroup && <img src={minecraftAvatarUrl(message.uuid)} alt="" className="h-full w-full object-cover [image-rendering:pixelated]" />}
         </div>
       )}
       <div className={cn("flex min-w-0 max-w-[min(35rem,76%)] flex-col", out && "items-end")}>

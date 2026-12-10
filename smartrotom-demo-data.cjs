@@ -51,14 +51,6 @@ const notes = [
   [null, 'Borrador descartado de la salida', '<p>La ruta por el recodo antiguo se guarda en la papelera porque ya tenemos un camino mejor por la pasarela.</p>'],
 ];
 
-const trainers = [
-  ['LolaBrujulaQA', 'lola-brujula-qa', 'Lola Brújula', 'Cronista del puerto. Rutas a pie y crónicas de karts. Perfil de muestra.'],
-  ['NicoTramaQA', 'nico-trama-qa', 'Nico Trama', 'Pruebo equipos de dobles y apunto los turnos que merece la pena repetir. Perfil de muestra.'],
-  ['VeraMareaQA', 'vera-marea-qa', 'Vera Marea', 'Cuido del taller, los cofres comunes y el tablón de la feria. Perfil de muestra.'],
-  ['InesTintaQA', 'ines-tinta-qa', 'Inés Tinta', 'Ilustro el periódico y colecciono fotos raras de Furret. Perfil de muestra.'],
-  ['AlbaNieblaQA', 'alba-niebla-qa', 'Alba Niebla', 'Aficionada a los combates cortos y a los paseos antes de que amanezca. Perfil de muestra.'],
-];
-
 const posts = [
   [0,'El faro se ve desde la plaza otra vez. Si salís al anochecer, el mirador es el mejor sitio para hacer una foto en grupo. #RutaDelFaro'],
   [1,'Ganamos la revancha cuando dejamos de regalar el primer turno. Estoy guardando el cambio del turno 4 para comentarlo mañana. #Dobles'],
@@ -165,4 +157,4 @@ const chats = [
   ]],
 ];
 
-module.exports = { articles, notes, trainers, posts, replies, chats };
+module.exports = { articles, notes, posts, replies, chats };

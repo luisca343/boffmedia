@@ -1,6 +1,7 @@
 "use client";
 import { useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
+import { minecraftAvatarUrl } from "@boffmedia/asset-paths";
 import { cn } from "@/lib/utils";
 import { getSmartRotomUser } from "@/lib/utils";
 import { Avatar, Icon, Modal, Toggle, type IconName } from "../ui";
@@ -40,7 +41,7 @@ export function SettingsModal({ session, onClose }: { session: unknown; onClose:
   return (
     <Modal title={t("settingsModal.title")} icon="settings" onClose={onClose}>
       <div className="mb-1.5 flex items-center gap-3 border-b border-ca-800 pb-3.5">
-        <Avatar src={`https://mc-heads.net/avatar/${me?.uuid}`} size={52} />
+        <Avatar src={me?.uuid ? minecraftAvatarUrl(me.uuid) : "/smartrotom/img/apps/chatapp/default.webp"} size={52} />
         <div>
           <div className="text-[1rem] font-bold text-ca-50">{me?.username}</div>
           <div className="text-[0.78125rem] text-ca-meta">{t("settingsModal.connected")}</div>

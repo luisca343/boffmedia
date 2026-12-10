@@ -3,6 +3,7 @@
 import { useState, type CSSProperties } from "react"
 import { useTranslations } from "next-intl"
 import { cn } from "@/lib/utils"
+import { minecraftAvatarUrl } from "@boffmedia/asset-paths"
 import type { RookerAuthor } from "../../_types"
 
 /**
@@ -84,7 +85,7 @@ export function Avatar({ user, size = 44, ring = true, onClick, className }: Ava
           </span>
         ) : (
           <img
-            src={`https://mc-heads.net/avatar/${user.uuid}`}
+            src={minecraftAvatarUrl(user.uuid)}
             alt={user.username}
             width={inner}
             height={inner}

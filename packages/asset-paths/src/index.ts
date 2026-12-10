@@ -72,3 +72,12 @@ export function joinAssetPath(prefix: string, ...segments: string[]): string {
     .filter(Boolean);
   return `/${parts.join('/')}`;
 }
+
+/** MCHeads currently serves an older skin for this UUID, but resolves the verified name to the current texture. */
+export function minecraftAvatarUrl(uuid: string): string {
+  const identifier =
+    uuid.toLowerCase() === '796eebb5-6d48-4707-9500-0c9a22cb6177'
+      ? 'Stardust_D_Gash'
+      : uuid;
+  return `https://mc-heads.net/avatar/${encodeURIComponent(identifier)}`;
+}

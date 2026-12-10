@@ -5,9 +5,13 @@ import { drizzle } from 'drizzle-orm/mysql2';
 import * as mysql from 'mysql2/promise';
 import { env } from '@/config/env';
 import { NewsSection, rotomNews } from '../_db/schema/SmartRotomDocuments';
+import { DEMO_CAST } from './bofftest/qa-cast';
 
 const previewRole = 'Edición de muestra';
 const previewNotice = '<p><em>Edición de muestra de Furret Today.</em></p>';
+const previewAuthors = new Map(
+  DEMO_CAST.map((actor) => [actor.byline, actor.username]),
+);
 
 // Issue 5 is the preview cover issue, issue 4 the back issue behind Quiosco ?n=4.
 const COVER_ISSUE = 5;
@@ -268,6 +272,7 @@ async function main() {
       for (const story of stories) {
         const row = {
           ...story,
+          author: previewAuthors.get(story.author) ?? story.author,
           subtitle: `${previewRole} · ${story.subtitle}`,
           content: previewNotice + story.content.trim(),
           authorRole: previewRole,

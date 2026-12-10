@@ -6,6 +6,7 @@ import { seedChats, seedFurret, seedPlayerActivity } from './activity';
 import { seedEconomy } from './economy';
 import { seedPlayers } from './players';
 import { seedGobierno, seedPlatform } from './platform';
+import { seedRookerWidgets } from './rooker-widgets';
 
 export async function seedRoster(db: MySql2Database) {
   return db.transaction(async (tx) => {
@@ -13,6 +14,7 @@ export async function seedRoster(db: MySql2Database) {
     await seedPasaporteBadges(tx);
     await seedPlayerActivity(tx, players);
     await seedChats(tx, players);
+    await seedRookerWidgets(tx, players);
     await seedFurret(tx, players);
     await seedEconomy(tx, players);
     await seedPlatform(tx, players);
