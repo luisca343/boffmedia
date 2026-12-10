@@ -3,6 +3,7 @@ import type { ReactNode } from "react"
 import { usePathname } from "next/navigation"
 import { useLoadPokedex, usePokedexData } from "@/hooks/usePokedexData"
 import { LiveReadingProvider } from "./_hooks/LiveReading"
+import { useLook } from "./_hooks/useLook"
 import { PokedexBand } from "./_components/PokedexBand"
 import { ScreenLoading } from "./_components/ScreenState"
 
@@ -15,11 +16,12 @@ const REGISTRO = `${HOME}/registro`
 export default function PokedexLayout({ children }: { children: ReactNode }) {
   useLoadPokedex()
   const { isLoading } = usePokedexData()
+  const [look] = useLook()
   const pathname = usePathname() ?? ""
   const bare = pathname === REGISTRO || pathname.startsWith(`${REGISTRO}/`)
 
   return (
-    <div className="pk-app flex h-full flex-col overflow-hidden bg-pk-band font-pk text-pk-tx-1 antialiased">
+    <div data-look={look} className="pk-app flex h-full flex-col overflow-hidden bg-pk-band font-pk text-pk-tx-1 antialiased">
       <LiveReadingProvider>
         {bare ? (
           <div className="min-h-0 flex-1 overflow-hidden bg-pk-gr-0">{children}</div>

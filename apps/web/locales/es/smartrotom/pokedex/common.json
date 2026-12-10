@@ -650,6 +650,13 @@
       "searchTitle": "Buscar · tecla /",
       "keys": "Teclas"
     },
+    "look": {
+      "button": "Aspecto",
+      "title": "Aspecto de la Pokédex",
+      "rotom": { "name": "Rotom Dex", "note": "Naranja Rotom. Por defecto." },
+      "rojo": { "name": "Rojo Pokédex", "note": "El rojo de siempre." },
+      "grafito": { "name": "Grafito y menta", "note": "Oscuro, con acento menta." }
+    },
     "search": {
       "dialogLabel": "Buscar en la Pokédex",
       "loading": "Cargando la Pokédex…",

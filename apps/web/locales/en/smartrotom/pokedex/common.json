@@ -650,6 +650,13 @@
       "searchTitle": "Search · key /",
       "keys": "Keys"
     },
+    "look": {
+      "button": "Look",
+      "title": "Pokédex look",
+      "rotom": { "name": "Rotom Dex", "note": "Rotom orange. The default." },
+      "rojo": { "name": "Pokédex red", "note": "The classic red." },
+      "grafito": { "name": "Graphite and mint", "note": "Dark, with a mint accent." }
+    },
     "search": {
       "dialogLabel": "Search the Pokédex",
       "loading": "Loading the Pokédex…",

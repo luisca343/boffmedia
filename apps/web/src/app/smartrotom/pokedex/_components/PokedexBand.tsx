@@ -16,6 +16,7 @@ import type { PossibleSpawn } from "./PossibleSpawns"
 import { DexBrand, type EyesState } from "./DexBrand"
 import { BandSearch } from "./BandSearch"
 import { KeysPopover, type KeysScreen } from "./KeysPopover"
+import { LookPicker } from "./LookPicker"
 
 const BASE = "/smartrotom/pokedex"
 
@@ -240,6 +241,7 @@ export function PokedexBand() {
           </button>
         )}
         <BandSearch open={searchOpen} onOpenChange={setSearchOpen} keysOn={shortcutsOn} />
+        <LookPicker />
         <KeysPopover open={keysOpen} onOpenChange={setKeysOpen} where={where} screen={keysScreen} />
       </div>
     </header>

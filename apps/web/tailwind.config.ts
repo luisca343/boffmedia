@@ -3069,13 +3069,33 @@ const config: Config = {
           "--pk-band-ink2": "58 32 17",
           "--pk-key": "26 15 6",
           "--pk-key-ink": "253 186 116",
+          "--pk-band-ring": "26 15 6",
+        },
+        // Aspecto: one data attribute on the root swaps the band, the lit key and the band ring.
+        // Pairs measured from the hex values (4.5:1 text, 3:1 marks): rojo = #c81e1e band, white ink,
+        // #1a0505 key; grafito = #0c1219 band, mint ink, #506a82 key.
+        ".pk-app[data-look=rojo]": {
+          "--pk-band": "200 30 30",
+          "--pk-band-ink": "255 255 255",
+          "--pk-band-ink2": "255 241 241",
+          "--pk-key": "26 5 5",
+          "--pk-key-ink": "254 202 202",
+          "--pk-band-ring": "255 255 255",
+        },
+        ".pk-app[data-look=grafito]": {
+          "--pk-band": "12 18 25",
+          "--pk-band-ink": "95 240 200",
+          "--pk-band-ink2": "159 217 199",
+          "--pk-key": "80 106 130",
+          "--pk-key-ink": "242 255 251",
+          "--pk-band-ring": "95 240 200",
         },
         ".pk-app :focus-visible": {
           outline: "2px solid #fdba74",
           outlineOffset: "2px",
         },
         ".pk-band :focus-visible": {
-          outline: "2px solid #1a0f06",
+          outline: "2px solid rgb(var(--pk-band-ring))",
           outlineOffset: "2px",
         },
       })
