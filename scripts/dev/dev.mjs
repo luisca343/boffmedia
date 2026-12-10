@@ -20,6 +20,7 @@ import { banner, box, brand, c, clock, formatApiLog, formatSlowGroup, parseSlowQ
 import { canConnect, gitInfo } from './proc.mjs';
 import { createApiBuilder } from './api-build.mjs';
 import { App } from './app.mjs';
+import { startMariaDbTunnel } from './db-tunnel.mjs';
 import { checkNode, checkPorts, readEnvFile } from './preflight.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -58,6 +59,7 @@ const apiEnv = { ...readEnvFile(apiDir, path.join(apiDir, '.env')), ...process.e
 const API_PORT = Number(apiEnv.PORT) || 34301;
 const SOCKET_PORT = Number(apiEnv.SOCKET_PORT) || 34304;
 const WEB_PORT = Number(process.env.WEB_PORT) || 3000;
+const databaseTunnel = new AbortController();
 
 // ── Output ──────────────────────────────────────────────────────────────────
 const TAG = {
@@ -92,7 +94,21 @@ async function preflight() {
   ];
   problems.push(...(await checkPorts(ports, { say, kill: flags.kill })));
 
-  if (flags.api && apiEnv.DB_HOST) {
+  if (flags.api && apiEnv.DEV_DB_SSH_HOST && !problems.length) {
+    try {
+      const mode = await startMariaDbTunnel({
+        sshHost: apiEnv.DEV_DB_SSH_HOST,
+        host: apiEnv.DB_HOST,
+        port: Number(apiEnv.DB_PORT),
+        signal: databaseTunnel.signal,
+        onDisconnect: () => say(c.red('database SSH tunnel stopped — restart pnpm dev to reconnect')),
+      });
+      say(c.green('✔') + ' database SSH tunnel ' + mode + ' at 127.0.0.1:' + apiEnv.DB_PORT);
+    } catch (error) {
+      if (!databaseTunnel.signal.aborted) say(c.red('database SSH tunnel: ' + error.message));
+      problems.push('database SSH tunnel');
+    }
+  } else if (flags.api && apiEnv.DB_HOST && !problems.length) {
     const dbPort = Number(apiEnv.DB_PORT) || 3306;
     const up = await canConnect(dbPort, apiEnv.DB_HOST, 3000);
     say(`${up ? c.green('✔') : c.yellow('!')} database ${apiEnv.DB_HOST}:${dbPort}${up ? '' : c.yellow('  not reachable — the API will fail its first query')}`);
@@ -321,6 +337,7 @@ async function shutdown() {
   say('stopping…');
   stopWatching?.();
   await Promise.all(apps.map((a) => a.stop()));
+  databaseTunnel.abort();
   say(`bye — session lasted ${seconds(Date.now() - startedAt)}`);
   process.stdout.write(`  ${rule(40)}\n`);
   process.exit(0);
@@ -348,7 +365,9 @@ async function main() {
   process.stdout.write(section('preflight') + '\n');
 
   const problems = await preflight();
+  if (shuttingDown) return;
   if (problems.length) {
+    databaseTunnel.abort();
     say(c.red(`can't start: ${problems.join(', ')}`));
     process.exit(1);
   }
