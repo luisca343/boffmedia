@@ -589,22 +589,14 @@
       "meter": "<b>{caught}</b> de {total} · {pct}%"
     },
     "tipos": {
-      "desc": "Elige uno o dos tipos: qué les hace daño, qué resisten, a qué golpean fuerte y qué Pokémon los tienen.",
-      "pickTitle": "Tipos elegidos",
-      "pickHint": "Elige hasta dos tipos",
+      "desc": "Qué tipos le hacen daño, cuáles lo resisten y a qué golpea fuerte.",
       "pickAria": "Elegir tipos",
       "pickOne": "Analizar {type}",
-      "defTitle": "Al defender",
-      "defDesc": "Daño que recibe de cada tipo atacante",
-      "atkTitle": "Al atacar",
-      "atkDesc": "Daño que hacen sus movimientos de este tipo",
-      "atkDescDual": "El mejor multiplicador entre los movimientos de sus dos tipos",
-      "neutral": "Neutro con {count, plural, one {# tipo} other {# tipos}}",
       "pokemonTitle": "Pokémon de tipo <types></types>",
       "pokemonNone": "Ningún Pokémon tiene esta combinación de tipos.",
       "showAll": "Ver los {count}",
       "showLess": "Ver menos",
-      "inIndex": "Todos los de tipo {type} en la Pokédex",
+      "inIndex": "Ver todos en la Pokédex",
       "chartDesc": "Cada enfrentamiento de un tipo contra otro. Pulsa un tipo de la tabla para analizarlo.",
       "chartCaption": "Tabla de tipos: filas, tipo atacante; columnas, tipo defensor",
       "axisAtk": "Ataca",
@@ -614,7 +606,34 @@
       "against": "contra",
       "viewAnalysis": "Análisis",
       "viewAria": "Vista",
-      "pokemonTitlePure": "Pokémon de tipo <types></types> puro"
+      "pokemonTitlePure": "Pokémon de tipo <types></types> puro",
+      "change": "Cambiar",
+      "slot": "Tipo {n}",
+      "slotEmpty": "Sin elegir",
+      "clearSlot": "Quitar {type}",
+      "byPokemon": "Elegir por Pokémon",
+      "byPokemonPlaceholder": "Nombre o número",
+      "beatTitle": "Para vencerlo, usa",
+      "noWeakness": "Ningún tipo le hace más daño de lo normal.",
+      "resistTitle": "Le hacen poco",
+      "immuneTitle": "No le afectan",
+      "none": "Ninguno",
+      "attacksTitle": "Sus ataques",
+      "attacksWith": "Con movimientos de {type}",
+      "hitsHard": "pega fuerte a",
+      "hitsLittle": "hace poco daño a",
+      "hitsNone": "no afecta a",
+      "neutralSummary": "×1 con {count, plural, one {# tipo} other {# tipos}}",
+      "abilitiesTitle": "Habilidades que cambian esto",
+      "abilityHidden": "(habilidad oculta)",
+      "abilitySource": "Fuente: {source}",
+      "ability": {
+        "immune": "Con {ability}, {types} no le afecta.",
+        "half": "Con {ability}, {types} le hacen la mitad.",
+        "dry": "Con {ability}, {immune} no le afecta y {weak} le hace más daño."
+      },
+      "empty": "Elige uno o dos tipos, o un Pokémon, para ver qué le hace daño.",
+      "quickAria": "Pokémon para empezar"
     },
     "band": {
       "navLabel": "Secciones de la Pokédex",
@@ -642,7 +661,15 @@
       "keys": "Teclas"
     },
     "search": {
-      "dialogLabel": "Buscar en la Pokédex"
+      "dialogLabel": "Buscar en la Pokédex",
+      "loading": "Cargando la Pokédex…",
+      "empty": "Sin resultados",
+      "error": "No se pudo leer la búsqueda",
+      "retry": "Reintentar",
+      "kind": {
+        "move": "Movimiento",
+        "ability": "Habilidad"
+      }
     },
     "teclas": {
       "title": "Teclas · {where}",
@@ -687,6 +714,10 @@
         "trayOpen": {
           "k": "Intro",
           "d": "Elegir la forma o abrir «Ver las N»"
+        },
+        "tiposGrid": {
+          "k": "← ↑ ↓ →",
+          "d": "En Tipos, moverte por los tipos (Espacio o Intro eligen)"
         }
       },
       "shortcuts": "Atajos de una tecla (1–5, /, ?)"

@@ -31,7 +31,6 @@ export function TypingPokemon({ types }: { types: string[] }) {
   const { status: authStatus } = useBoffSession()
   const signedOut = authStatus === "unauthenticated" || (authStatus === "authenticated" && !uuid)
   const [all, setAll] = useState(false)
-  const typing = types.map((tp) => t(TYPE_LABEL_KEYS[tp])).join(" / ")
 
   const matches = useMemo(() => {
     const out: { p: Pokemon; form: string }[] = []
@@ -52,16 +51,15 @@ export function TypingPokemon({ types }: { types: string[] }) {
       <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
         <h2 id="tipos-mons" className="m-0 flex flex-wrap items-center gap-x-2 gap-y-1 font-pk-display text-[1.0625rem] font-bold tracking-tight text-pk-surface-50">
           {t.rich(types.length === 1 ? "tipos.pokemonTitlePure" : "tipos.pokemonTitle", { types: () => <TypingName types={types} /> })}
-          {catalogue.length > 0 && <span className="font-pk text-[0.8125rem] font-normal tabular-nums text-pk-surface-400">{matches.length}</span>}
+          {catalogue.length > 0 && <span className="font-pk text-[0.8125rem] font-normal tabular-nums text-pk-surface-400"><span aria-hidden="true">· </span>{matches.length}</span>}
         </h2>
-        {types.length === 1 && (
-          <Link href={`${INDEX}?type=${types[0]}`} className={`rounded text-[0.8125rem] font-medium text-pk-primary-300 hover:text-pk-primary-200 ${FOCUS}`}>
-            {t("tipos.inIndex", { type: typing })} →
-          </Link>
-        )}
+        {/* The index filters by one type; a two-type typing opens it on the first (its list holds these Pokémon too). */}
+        <Link href={`${INDEX}?type=${types[0]}`} className={`rounded text-[0.8125rem] font-medium text-pk-primary-300 hover:text-pk-primary-200 ${FOCUS}`}>
+          {t("tipos.inIndex")} →
+        </Link>
       </div>
       {catalogue.length === 0 ? (
-        <div aria-hidden="true" className="h-28 animate-pulse rounded-xl bg-white/[0.02]" />
+        <div aria-hidden="true" className="h-28 rounded-xl bg-white/[0.02]" />
       ) : matches.length === 0 ? (
         <p className="m-0 rounded-xl bg-white/[0.02] px-4 py-6 text-[0.875rem] text-pk-surface-400">{t("tipos.pokemonNone")}</p>
       ) : (

@@ -589,22 +589,14 @@
       "meter": "<b>{caught}</b> of {total} · {pct}%"
     },
     "tipos": {
-      "desc": "Pick one or two types: what hurts them, what they resist, what they hit hard and which Pokémon have them.",
-      "pickTitle": "Chosen types",
-      "pickHint": "Pick up to two types",
+      "desc": "Which types hurt it, which it resists and what it hits hard.",
       "pickAria": "Choose types",
       "pickOne": "Analyse {type}",
-      "defTitle": "Defending",
-      "defDesc": "Damage taken from each attacking type",
-      "atkTitle": "Attacking",
-      "atkDesc": "Damage dealt by moves of this type",
-      "atkDescDual": "The best multiplier across moves of its two types",
-      "neutral": "Neutral against {count, plural, one {# type} other {# types}}",
       "pokemonTitle": "<types></types> Pokémon",
       "pokemonNone": "No Pokémon has this type combination.",
       "showAll": "Show all {count}",
       "showLess": "Show fewer",
-      "inIndex": "Every {type} type in the Pokédex",
+      "inIndex": "See all in the Pokédex",
       "chartDesc": "Every single-type matchup. Click a type in the chart to analyse it.",
       "chartCaption": "Type chart: rows are the attacking type, columns the defending type",
       "axisAtk": "Attacks",
@@ -614,7 +606,34 @@
       "against": "against",
       "viewAnalysis": "Analysis",
       "viewAria": "View",
-      "pokemonTitlePure": "Pure <types></types> Pokémon"
+      "pokemonTitlePure": "Pure <types></types> Pokémon",
+      "change": "Change",
+      "slot": "Type {n}",
+      "slotEmpty": "Not picked",
+      "clearSlot": "Remove {type}",
+      "byPokemon": "Pick by Pokémon",
+      "byPokemonPlaceholder": "Name or number",
+      "beatTitle": "To beat it, use",
+      "noWeakness": "No type does more than normal damage to it.",
+      "resistTitle": "Do little to it",
+      "immuneTitle": "Cannot touch it",
+      "none": "None",
+      "attacksTitle": "Its attacks",
+      "attacksWith": "With {type} moves",
+      "hitsHard": "hits hard",
+      "hitsLittle": "does little damage to",
+      "hitsNone": "has no effect on",
+      "neutralSummary": "×1 with {count, plural, one {# type} other {# types}}",
+      "abilitiesTitle": "Abilities that change this",
+      "abilityHidden": "(hidden ability)",
+      "abilitySource": "Source: {source}",
+      "ability": {
+        "immune": "With {ability}, {types} does not affect it.",
+        "half": "With {ability}, {types} do half damage to it.",
+        "dry": "With {ability}, {immune} does not affect it and {weak} does more damage."
+      },
+      "empty": "Pick one or two types, or a Pokémon, to see what hurts it.",
+      "quickAria": "Pokémon to start with"
     },
     "band": {
       "navLabel": "Pokédex sections",
@@ -642,7 +661,15 @@
       "keys": "Keys"
     },
     "search": {
-      "dialogLabel": "Search the Pokédex"
+      "dialogLabel": "Search the Pokédex",
+      "loading": "Loading the Pokédex…",
+      "empty": "No results",
+      "error": "The search could not be read",
+      "retry": "Try again",
+      "kind": {
+        "move": "Move",
+        "ability": "Ability"
+      }
     },
     "teclas": {
       "title": "Keys · {where}",
@@ -687,6 +714,10 @@
         "trayOpen": {
           "k": "Enter",
           "d": "Pick the form or open «See all»"
+        },
+        "tiposGrid": {
+          "k": "← ↑ ↓ →",
+          "d": "On Types, move over the types (Space or Enter picks)"
         }
       },
       "shortcuts": "Single-key shortcuts (1–5, /, ?)"

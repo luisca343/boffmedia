@@ -7,6 +7,7 @@ import { Check, ChevronRightIcon, Minus, X } from "@boffmedia/ui"
 import { PokedexStatus } from "../../../dexUtils"
 import { usePokedexData } from "@/hooks/usePokedexData"
 import { speciesLabel } from "../../../_utils/entryNames"
+import { originParam } from "../../../_utils/originLink"
 import { rideLines, type Tri } from "../_utils/entryFacts"
 
 // The Minecraft player: the one reference the height bars compare against (A11, F-05).
@@ -95,7 +96,7 @@ export function BasicInfo({
     return (
       <li key={ability}>
         <Link
-          href={`/smartrotom/pokedex/habilidades/${ability}`}
+          href={`/smartrotom/pokedex/habilidades/${encodeURIComponent(ability)}?desde=${originParam(pokemon.dex, formName || "base", "info")}`}
           className="group grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-0.5 py-3 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--pk-accent-ui,#fb923c)]"
         >
           <span className="flex items-center gap-2 text-[0.9375rem] font-semibold text-[#fdba74] group-hover:underline group-hover:underline-offset-4">

@@ -9,7 +9,7 @@ export type KeysScreen = "inicio" | "consulta" | "pokemon" | "other"
 const ROWS: Record<KeysScreen, readonly string[]> = {
   other: ["nav", "search", "help", "close"],
   inicio: ["nav", "search", "help", "close", "boardMove", "boardOpen"],
-  consulta: ["nav", "search", "help", "close", "tabs"],
+  consulta: ["nav", "search", "help", "close", "tabs", "tiposGrid"],
   pokemon: ["nav", "search", "help", "close", "listMove", "trayMove", "trayOpen"],
 }
 

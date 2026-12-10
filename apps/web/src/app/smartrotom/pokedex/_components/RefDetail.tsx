@@ -1,11 +1,13 @@
 "use client"
 import Link from "next/link"
 import { useMemo, useState, type ReactNode } from "react"
+import { useSearchParams } from "next/navigation"
 import { useTranslations } from "next-intl"
 import { PokemonSprite } from "./PokemonSprite"
 import { Button } from "./ui"
 import { useCatalogue } from "../_hooks/useCatalogue"
 import { speciesLabel } from "../_utils/entryNames"
+import { originHref, parseOrigin, type OriginSection } from "../_utils/originLink"
 
 // Building blocks shared by the Move and Ability detail panes, so both read the same way:
 // heading, divided data strip, lead description, then the Pokémon that have it.
@@ -32,7 +34,7 @@ export function DataStrip({ items }: { items: { label: string; value: ReactNode 
             i > 0 ? "sm:border-l sm:border-white/[0.06] sm:pl-4" : ""
           } ${i > 1 ? "border-t border-white/[0.06] sm:border-t-0" : ""}`}
         >
-          <dt className="font-pk-mono text-[0.6875rem] uppercase tracking-[0.1em] text-pk-surface-500">{it.label}</dt>
+          <dt className="text-[0.75rem] text-pk-surface-400">{it.label}</dt>
           <dd className="m-0 text-[1.125rem] font-bold tabular-nums text-pk-surface-50">{it.value}</dd>
         </div>
       ))}
@@ -56,7 +58,7 @@ export function LearnerGrid({ title, pokemon, initial = 24 }: { title: string; p
   const shown = all ? pokemon : pokemon.slice(0, initial)
   return (
     <section>
-      <h3 className="m-0 mb-2 flex items-baseline gap-2 font-pk-mono text-[0.6875rem] font-medium uppercase tracking-[0.12em] text-pk-surface-500">
+      <h3 className="m-0 mb-2 flex items-baseline gap-2 text-[0.8125rem] font-medium text-pk-surface-400">
         {title}
         <span className="tabular-nums text-pk-surface-300">{pokemon.length}</span>
       </h3>
@@ -86,9 +88,9 @@ export function LearnerGrid({ title, pokemon, initial = 24 }: { title: string; p
 export function DetailSkeleton() {
   return (
     <div aria-busy="true" className="flex flex-col gap-3">
-      <span className="h-6 w-48 animate-pulse rounded bg-white/[0.06] motion-reduce:animate-none" />
-      <span className="h-14 w-full animate-pulse rounded bg-white/[0.035] motion-reduce:animate-none" />
-      <span className="h-20 w-full animate-pulse rounded bg-white/[0.03] motion-reduce:animate-none" />
+      <span className="h-6 w-48 rounded bg-white/[0.06]" />
+      <span className="h-14 w-full rounded bg-white/[0.035]" />
+      <span className="h-20 w-full rounded bg-white/[0.03]" />
     </div>
   )
 }
@@ -103,4 +105,29 @@ export function BackLink({ href, label }: { href: string; label: string }) {
       {label}
     </Link>
   )
+}
+
+const SECTION_LABEL: Record<OriginSection, string> = {
+  info: "tab_info",
+  spawns: "tab_spawns",
+  evo: "tab_evolution",
+  breeding: "tab_breeding",
+  stats: "tab_stats",
+  effect: "tab_effectiveness",
+  moves: "tab_moves",
+  variants: "tab_variants",
+}
+
+/**
+ * The way back from a move or ability page. Coming from an entry (`?desde=6/base#moves`, validated against
+ * the catalogue) it names the species and section, «← Charizard · Movimientos», and returns to that entry
+ * and section; with no param, or a malformed one, it is the plain link to the list.
+ */
+export function OriginBackLink({ fallbackHref, fallbackLabel }: { fallbackHref: string; fallbackLabel: string }) {
+  const t = useTranslations("pokedex")
+  const params = useSearchParams()
+  const catalogue = useCatalogue()
+  const origin = parseOrigin(params?.get("desde"), catalogue)
+  if (!origin) return <BackLink href={fallbackHref} label={fallbackLabel} />
+  return <BackLink href={originHref(origin)} label={`${speciesLabel(t, origin.name)} · ${t(SECTION_LABEL[origin.section])}`} />
 }

@@ -7,6 +7,7 @@ import { useTranslations } from "next-intl"
 import { getMoveTranslationKey, getTranslatedMoveName } from "@/utils/pokemonTranslations"
 import { useMemo, useState } from "react"
 import { SearchIcon, ChevronRightIcon } from "@boffmedia/ui"
+import { originParam } from "../../../_utils/originLink"
 
 interface MoveEntry {
   key: string
@@ -182,7 +183,7 @@ export function UnifiedMovesTable({ pokemon, formIndex, moveData }: { pokemon: P
             <Link
               key={`${move.key}-${index}`}
               role="row"
-              href={`/smartrotom/pokedex/movimientos/${move.key}`}
+              href={`/smartrotom/pokedex/movimientos/${encodeURIComponent(move.key)}?desde=${originParam(pokemon.dex, pokemon.forms[formIndex].name || "base", "moves")}`}
               className={`group grid ${grid} items-center gap-x-2.5 border-b border-white/[0.04] px-2 py-2 text-[0.8125rem] transition-colors last:border-0 hover:bg-white/[0.03] sm:gap-x-3`}
             >
               {showLevel && (
