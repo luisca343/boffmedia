@@ -41,8 +41,8 @@ export class ChatAppService {
   /**
    * Get all chats for a user
    */
-  static getChats() {
-    return rotomAuthedGET<Chat[]>('/chatapp/chats');
+  static getChats(uuid: string) {
+    return rotomAuthedGET<Chat[]>(`/chatapp/chats/${encodeURIComponent(uuid)}`);
   }
 
   /**

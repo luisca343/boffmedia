@@ -1,7 +1,7 @@
 "use client"
 
 import Link from "next/link"
-import { useQuery } from "@tanstack/react-query"
+import { skipToken, useQuery } from "@tanstack/react-query"
 import { useTranslations } from "next-intl"
 import type { Chat } from "@boffmedia/shared"
 import { ChatAppService } from "@/services/api/smartrotom/chatAppService"
@@ -32,12 +32,13 @@ export default function MensajesPage() {
 
   const { data: chats, isLoading } = useQuery({
     queryKey: ["rooker", "dms", uuid],
-    queryFn: async () => {
-      const res = await ChatAppService.getChats()
-      if (!res.success || !res.data) throw new Error(res.userMessage ?? t("messages.loadError"))
-      return res.data.filter((c) => c.type === DIRECT)
-    },
-    enabled: Boolean(uuid),
+    queryFn: uuid
+      ? async () => {
+          const res = await ChatAppService.getChats(uuid)
+          if (!res.success || !res.data) throw new Error(res.userMessage ?? t("messages.loadError"))
+          return res.data.filter((c) => c.type === DIRECT)
+        }
+      : skipToken,
   })
 
   if (!uuid) {
