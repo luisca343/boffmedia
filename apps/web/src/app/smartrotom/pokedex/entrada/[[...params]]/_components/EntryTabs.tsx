@@ -1,52 +1,46 @@
 "use client"
 
 import Link from "next/link"
-import { useEffect, useLayoutEffect, useRef, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { useTranslations } from "next-intl"
 
-// Section ids match the scroll-spy targets rendered by page.tsx.
+// Section ids match the scroll-spy targets rendered by page.tsx, in the order of the pane.
 const TABS = [
   { id: "info", label: "tab_info" },
+  { id: "spawns", label: "tab_spawns" },
   { id: "evo", label: "tab_evolution" },
   { id: "stats", label: "tab_stats" },
   { id: "effect", label: "tab_effectiveness" },
-  { id: "spawns", label: "tab_spawns" },
   { id: "moves", label: "tab_moves" },
   { id: "variants", label: "tab_variants" },
 ]
-
-// useLayoutEffect warns during SSR; the indicator only needs measuring in the browser.
-const useIsoLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect
 
 /** Nearest ancestor that actually scrolls vertically, or null (= viewport). */
 function scrollParent(el: HTMLElement | null): HTMLElement | null {
   for (let node = el?.parentElement ?? null; node; node = node.parentElement) {
     const { overflowY } = getComputedStyle(node)
-    if ((overflowY === "auto" || overflowY === "scroll")) return node
+    if (overflowY === "auto" || overflowY === "scroll") return node
   }
   return null
 }
 
 /**
- * Section links with a sliding, type-coloured indicator. Scroll-spy via
- * IntersectionObserver rooted at the sections' scroll pane (falls back to the viewport).
+ * Quick access to the pane's sections. Scroll-spy via IntersectionObserver rooted at the pane's
+ * own scroller (falls back to the viewport); the current section is `aria-current="location"`.
  */
 export function EntryTabs({ resetKey }: { resetKey: string }) {
   const t = useTranslations("pokedex")
   const [activeTab, setActiveTab] = useState<string>("info")
   const navRef = useRef<HTMLElement | null>(null)
   const tabRefs = useRef<Record<string, HTMLAnchorElement | null>>({})
-  const [indicator, setIndicator] = useState<{ x: number; w: number } | null>(null)
 
   useEffect(() => {
     const callback: IntersectionObserverCallback = (entries) => {
-      const visible = entries
-        .filter((e) => e.isIntersecting)
-        .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top)
+      const visible = entries.filter((e) => e.isIntersecting).sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top)
       if (visible.length > 0) setActiveTab(visible[0].target.id)
     }
-    // The header sits outside the scroll pane, so observe against the pane itself: the
-    // band is then measured from the pane's top edge, not from the viewport's.
+    // The tabs sit outside the scroll pane, so observe against the pane itself: the band is
+    // then measured from the pane's top edge, not from the viewport's.
     const first = document.getElementById(TABS[0].id)
     const root = scrollParent(first)
     const observer = new IntersectionObserver(callback, { root, rootMargin: "-10% 0px -80% 0px", threshold: 0 })
@@ -57,40 +51,17 @@ export function EntryTabs({ resetKey }: { resetKey: string }) {
     return () => observer.disconnect()
   }, [resetKey])
 
-  // Measure the active tab; re-measure whenever any tab resizes (compact mode, fonts, locale).
-  useIsoLayoutEffect(() => {
-    const measure = () => {
-      const el = tabRefs.current[activeTab]
-      if (!el) return
-      setIndicator((prev) =>
-        prev && prev.x === el.offsetLeft && prev.w === el.offsetWidth ? prev : { x: el.offsetLeft, w: el.offsetWidth },
-      )
-    }
-    measure()
-    if (typeof ResizeObserver === "undefined") return
-    const ro = new ResizeObserver(measure)
-    Object.values(tabRefs.current).forEach((el) => el && ro.observe(el))
-    return () => ro.disconnect()
-  }, [activeTab])
-
-  // Keep the active tab visible when the strip overflows (narrow screens). Horizontal only —
-  // scrollIntoView would also scroll the content pane.
+  // Keep the active tab visible when the strip overflows (compact). Horizontal only: scrollIntoView
+  // would also scroll the pane.
   useEffect(() => {
     const nav = navRef.current
     const el = tabRefs.current[activeTab]
     if (!nav || !el || nav.scrollWidth <= nav.clientWidth) return
-    const left = el.offsetLeft - nav.clientWidth / 2 + el.offsetWidth / 2
-    nav.scrollTo({ left, behavior: "smooth" })
+    nav.scrollTo({ left: el.offsetLeft - nav.clientWidth / 2 + el.offsetWidth / 2, behavior: "smooth" })
   }, [activeTab])
 
   return (
-    <nav ref={navRef} className="dex-tabs" aria-label={t("hero.sections")}>
-      <span
-        aria-hidden="true"
-        className="dex-tab-indicator"
-        data-ready={indicator !== null}
-        style={indicator ? { transform: `translateX(${indicator.x}px)`, width: indicator.w } : undefined}
-      />
+    <nav ref={navRef} aria-label={t("hero.sections")} className="relative flex h-10 flex-none gap-0.5 overflow-x-auto border-b border-pk-ln-1 bg-pk-gr-0 px-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
       {TABS.map((tab) => {
         const isActive = activeTab === tab.id
         return (
@@ -102,9 +73,12 @@ export function EntryTabs({ resetKey }: { resetKey: string }) {
             href={`#${tab.id}`}
             aria-current={isActive ? "location" : undefined}
             onClick={() => setActiveTab(tab.id)}
-            className="dex-tab dex-focus"
+            className={`relative inline-flex h-10 flex-none items-center whitespace-nowrap px-3 text-[13px] font-semibold hover:underline hover:underline-offset-4 ${
+              isActive ? "text-pk-tx-1" : "text-pk-tx-2"
+            }`}
           >
             {t(tab.label)}
+            {isActive && <span aria-hidden="true" className="absolute inset-x-2 bottom-0 h-[3px] rounded-t bg-[#fb923c]" />}
           </Link>
         )
       })}

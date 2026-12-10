@@ -1,5 +1,6 @@
 import { getPokemonDefense, getPokemonCoverage } from "../../../dexUtils"
 import { TypeChip } from "../../../_components/ui"
+import Link from "next/link"
 import { useTranslations } from "next-intl"
 
 interface TypeEffectivenessSectionProps {
@@ -64,11 +65,18 @@ function EffColumn({ title, sub, data, order, t }: { title: string; sub: string;
                 <span className="font-pk-display text-[1.0625rem] font-bold leading-none tabular-nums" style={{ color: cfg.fg }}>
                   {cfg.label}
                 </span>
-                <span className="mt-1 font-pk-mono text-[0.6875rem] uppercase tracking-[0.08em] text-pk-surface-500">{t(cfg.key)}</span>
+                <span className="mt-1 text-[0.75rem] text-pk-surface-400">{t(cfg.key)}</span>
               </dt>
               <dd className="m-0 flex flex-wrap items-center gap-1">
                 {types.map((type) => (
-                  <TypeChip key={type} type={type} size="sm" showLabel={!neutral} />
+                  <Link
+                    key={type}
+                    href={`/smartrotom/pokedex/tipos?tipos=${type}`}
+                    aria-label={t("showcase.typeLink", { type: t(`type_${type}`) })}
+                    className="-my-[3px] inline-flex h-8 items-center rounded-[5px] hover:brightness-125"
+                  >
+                    <TypeChip type={type} size="sm" showLabel={!neutral} />
+                  </Link>
                 ))}
               </dd>
             </div>

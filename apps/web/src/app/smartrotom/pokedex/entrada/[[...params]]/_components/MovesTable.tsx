@@ -29,6 +29,7 @@ const GRID_LEVEL =
   "grid-cols-[2rem_minmax(0,1fr)_auto_auto_2.5rem_1rem] sm:grid-cols-[2.5rem_minmax(0,1fr)_6.5rem_6.5rem_3rem_3rem_4.5rem_1rem] xl:grid-cols-[2.5rem_minmax(9rem,14rem)_6.5rem_6.5rem_3rem_3rem_4.5rem_minmax(0,1fr)_1rem]"
 const GRID_PLAIN =
   "grid-cols-[minmax(0,1fr)_auto_auto_2.5rem_1rem] sm:grid-cols-[minmax(0,1fr)_6.5rem_6.5rem_3rem_3rem_4.5rem_1rem] xl:grid-cols-[minmax(9rem,14rem)_6.5rem_6.5rem_3rem_3rem_4.5rem_minmax(0,1fr)_1rem]"
+// unslop-anything-ignore tracked-caps-label (Pokédex chart: table column headers keep small caps)
 const headCls = "font-pk-mono text-[0.6875rem] uppercase tracking-[0.08em] text-pk-surface-500"
 
 export function UnifiedMovesTable({ pokemon, formIndex, moveData }: { pokemon: Pokemon; formIndex: number; moveData: any }) {

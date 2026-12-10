@@ -1,54 +1,38 @@
 import { test, expect } from "../../fixtures"
-import { mockGet, apiOk } from "../../helpers/api"
 
-const DEX = 25
-
-const mockPokemonDetail = {
-  name: "Pikachu",
-  dex: DEX,
-  generation: 1,
-  spriteUrl: `/img/pokemon/${DEX}.png`,
-  defaultForms: ["pikachu"],
-  forms: [
-    {
-      name: "pikachu",
-      index: 0,
-      types: ["electric"],
-      genderProperties: [
-        {
-          palettes: [{ name: "default", sprite: `/img/sprites/pikachu.png` }],
-        },
-      ],
-    },
-  ],
-}
-
-const mockNextPrev = {
-  next: { dex: 26, name: "Raichu", spriteUrl: "/img/pokemon/26.png" },
-  prev: { dex: 24, name: "Arbok", spriteUrl: "/img/pokemon/24.png" },
-}
+// Unown (28 forms) is the tray's hard case: two rows of thumbnails and a «Ver las 28» cell.
+const UNOWN = 201
 
 test.describe("Pokédex entry page", () => {
-  test.beforeEach(async ({ pokedexEntryPage, page }) => {
-    await mockGet(page, `https://api.ficuslab.es/smartrotom/pokemon/dex/${DEX}`, apiOk(mockPokemonDetail))
-    await mockGet(page, `https://api.ficuslab.es/smartrotom/pokemon/nextprev/${DEX}`, apiOk(mockNextPrev))
-    await mockGet(page, `https://api.ficuslab.es/smartrotom/pokemon/moves/${DEX}/**`, apiOk([]))
-    await mockGet(page, `https://api.ficuslab.es/smartrotom/pokemon/spawns/${DEX}`, apiOk([]))
-    await mockGet(page, `https://api.ficuslab.es/smartrotom/pokemon/evotree/${DEX}`, apiOk([]))
-    await pokedexEntryPage.goto(DEX)
+  test.beforeEach(async ({ pokedexEntryPage }) => {
+    await pokedexEntryPage.goto(UNOWN)
   })
 
-  test("info section is visible", { tag: "@smoke" }, async ({ pokedexEntryPage }) => {
-    await expect(pokedexEntryPage.infoSection).toBeVisible()
+  test("the showcase names the Pokémon and offers Seguir", { tag: "@smoke" }, async ({ pokedexEntryPage }) => {
+    await expect(pokedexEntryPage.showcase.getByRole("heading", { level: 1 })).toBeVisible()
+    await expect(pokedexEntryPage.showcase.getByRole("button", { name: /^(Seguir|Siguiendo)$/ })).toBeVisible()
   })
 
-  test("header contains dex number", async ({ pokedexEntryPage }) => {
-    await expect(pokedexEntryPage.entryHeader).toContainText(`#${DEX}`)
+  test("the sections come in the design order", async ({ pokedexEntryPage, page }) => {
+    const ids = await page.$$eval("section[id]", (sections) => sections.map((s) => s.id))
+    expect(ids.filter((id) => ["info", "spawns", "evo", "stats", "effect", "moves", "variants"].includes(id))).toEqual([
+      "info",
+      "spawns",
+      "evo",
+      "stats",
+      "effect",
+      "moves",
+      "variants",
+    ])
+    await expect(pokedexEntryPage.sectionNav).toBeVisible()
   })
 
-  test("navigation tabs are visible", async ({ pokedexEntryPage }) => {
-    await expect(pokedexEntryPage.infoTab).toBeVisible()
-    await expect(pokedexEntryPage.statsTab).toBeVisible()
-    await expect(pokedexEntryPage.movesTab).toBeVisible()
+  test("Ver las 28 opens the dialog, Esc closes it and focus returns to the tray", async ({ pokedexEntryPage, page }) => {
+    await expect(pokedexEntryPage.seeAllForms).toBeVisible()
+    await pokedexEntryPage.seeAllForms.click()
+    await expect(pokedexEntryPage.variantsDialog).toBeVisible()
+    await page.keyboard.press("Escape")
+    await expect(pokedexEntryPage.variantsDialog).toBeHidden()
+    await expect(pokedexEntryPage.seeAllForms).toBeFocused()
   })
 })

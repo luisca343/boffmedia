@@ -38,11 +38,17 @@ function initialVariant(palettes: GenderPalettes[]): EntryVariant {
 }
 
 /**
- * Holds the gender/palette selected in the variants section; the hero sprite and the 3D model
- * both follow it. Key it by dex:form so a form change resets it.
+ * Holds the gender/palette selected in the showcase; the stage sprite and the 3D model both
+ * follow it. `resetKey` (dex:form) clears it when the entry or its form changes, without
+ * remounting the children: the showcase and its 3D viewer stay put.
  */
-export function EntryVariantProvider({ palettes, children }: { palettes: GenderPalettes[]; children: ReactNode }) {
+export function EntryVariantProvider({ palettes, resetKey, children }: { palettes: GenderPalettes[]; resetKey: string; children: ReactNode }) {
   const [variant, setVariant] = useState<EntryVariant>(() => initialVariant(palettes))
+  const [seenKey, setSeenKey] = useState(resetKey)
+  if (seenKey !== resetKey) {
+    setSeenKey(resetKey)
+    setVariant(initialVariant(palettes))
+  }
   const value = useMemo<EntryVariantValue>(
     () => ({ ...variant, palettes, select: (next) => setVariant((prev) => ({ ...prev, ...next })) }),
     [variant, palettes],

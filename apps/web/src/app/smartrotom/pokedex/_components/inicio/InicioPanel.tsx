@@ -93,7 +93,7 @@ function useSpriteBox(url: string | null): Box | "error" | null {
   return box
 }
 
-function useElementSize<T extends HTMLElement>(): [(node: T | null) => void, { w: number; h: number } | null] {
+export function useElementSize<T extends HTMLElement>(): [(node: T | null) => void, { w: number; h: number } | null] {
   const [size, setSize] = useState<{ w: number; h: number } | null>(null)
   const observer = useRef<ResizeObserver | null>(null)
   const ref = useCallback((node: T | null) => {

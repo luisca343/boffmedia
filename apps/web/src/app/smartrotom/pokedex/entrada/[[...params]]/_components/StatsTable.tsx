@@ -23,6 +23,7 @@ const TICK_BG = TICKS.map((v) => `linear-gradient(90deg, transparent calc(${(v /
 
 const NATURE_MULT = { neutral: 1, positive: 1.1, negative: 0.9 } as const
 
+// unslop-anything-ignore tracked-caps-label (Pokédex chart: table column headers keep small caps)
 const headCls = "font-pk-mono text-[0.6875rem] uppercase tracking-[0.08em] text-pk-surface-500"
 
 function calcStat(base: number, level: number, iv: number, ev: number, isHP: boolean, nature = 1): number {
@@ -38,6 +39,7 @@ export function StatsTable({ pokemon, formIndex }: { pokemon: Pokemon; formIndex
   const [ev, setEv] = useState(252)
   const [nature, setNature] = useState<"neutral" | "positive" | "negative">("neutral")
 
+  const rank = pokemon.forms[formIndex].rank || pokemon.forms[0].rank
   const stats = (pokemon.forms[formIndex].battleStats ? pokemon.forms[formIndex].battleStats : pokemon.forms[0].battleStats) as BattleStats
   if (!stats) return <p className="text-pk-surface-300">{t("stats_not_available")}</p>
 
@@ -98,6 +100,14 @@ export function StatsTable({ pokemon, formIndex }: { pokemon: Pokemon; formIndex
           </tfoot>
         </table>
       </div>
+
+      {rank && (
+        <p className="m-0 mt-3 flex flex-wrap items-baseline gap-x-2 border-t border-white/[0.06] pt-3 text-[0.8125rem] text-pk-surface-300">
+          <b className="font-semibold text-pk-surface-50">Ficus Ranking</b>
+          <span>{rank.ranking > 0 ? t("hero.rankingPosition", { rank: rank.ranking }) : t("hero.unranked")}</span>
+          {rank.tier?.[0] ? <span className="font-pk-mono text-pk-warning">{rank.tier[0]}</span> : null}
+        </p>
+      )}
 
       <div className="mt-4 border-t border-white/[0.06]">
         <Button

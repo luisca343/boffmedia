@@ -146,20 +146,20 @@
     "item_amulet_coin": "Amulet Coin",
     "entrada_pokemon_not_found": "Pokémon not found {id}",
     "entrada_form_not_found": "Form not found {id}",
-    "entrada_evolution_chain": "Evolution Chain",
-    "entrada_base_stats": "Base Stats",
+    "entrada_evolution_chain": "Evolution",
+    "entrada_base_stats": "Stats",
     "entrada_stats_sub": "Level 100 · 31 IVs · 252 EVs",
-    "entrada_type_effectiveness": "Type Effectiveness",
-    "entrada_spawn_locations": "Spawn Locations",
+    "entrada_type_effectiveness": "Types",
+    "entrada_spawn_locations": "Area",
     "entrada_view_full_table": "View full table",
-    "tab_info": "Info",
+    "tab_info": "Overview",
     "tab_evolution": "Evolution",
     "tab_stats": "Stats",
-    "tab_effectiveness": "Effectiveness",
-    "tab_spawns": "Spawns",
+    "tab_effectiveness": "Types",
+    "tab_spawns": "Area",
     "tab_moves": "Moves",
-    "tab_variants": "Variants",
-    "entrada_variants_and_shiny": "Variants and Shiny",
+    "tab_variants": "Forms",
+    "entrada_variants_and_shiny": "Forms",
     "info_catch_rate": "Catch Rate",
     "info_base_exp": "Base Exp.",
     "info_standard_ability": "Standard Ability",
@@ -228,10 +228,10 @@
     "dexlist_loading": "Loading Pokémon...",
     "dexlist_results": "results",
     "dexlist_total": "Total",
-    "dexlist_favorites": "Favourites",
-    "dexlist_favorites_empty": "No favourites yet.",
-    "dexlist_favorites_empty_hint": "Use the bookmark on an entry to add it here.",
-    "dexlist_favorites_filter": "Show favourites only",
+    "dexlist_favorites": "Following",
+    "dexlist_favorites_empty": "You do not follow any Pokémon yet.",
+    "dexlist_favorites_empty_hint": "Press Follow on a Pokémon's entry and it will show up here.",
+    "dexlist_favorites_filter": "Show only what you follow",
     "entrada_moves": "Moves",
     "goals_edit": "Edit",
     "goals_title": "Goals",
@@ -321,8 +321,6 @@
       "legendary": "Extremely rare"
     },
     "hero": {
-      "modelOpen": "View in 3D",
-      "modelClose": "Show sprite",
       "modelLoading": "Loading…",
       "modelUnavailable": "3D model unavailable.",
       "modelLabel": "3D model of {name}",
@@ -354,14 +352,10 @@
         "break": "Break",
         "other": "Other"
       },
-      "navPrevious": "Previous (#{dex} {name})",
-      "navNext": "Next (#{dex} {name})",
       "share": "Share entry",
       "shareTitle": "{name} · SmartRotom Pokédex",
       "copied": "Link copied",
       "copyFailed": "Couldn't copy the link",
-      "favoriteAdd": "Add to favourites",
-      "favoriteRemove": "Remove from favourites",
       "sections": "Entry sections",
       "palette": "Palette"
     },
@@ -681,6 +675,18 @@
         "tabs": {
           "k": "← →",
           "d": "Switch tab (in the tab row)"
+        },
+        "listMove": {
+          "k": "↑ ↓",
+          "d": "Move through the Pokémon list"
+        },
+        "trayMove": {
+          "k": "← → ↑ ↓",
+          "d": "Move through forms and palettes"
+        },
+        "trayOpen": {
+          "k": "Enter",
+          "d": "Pick the form or open «See all»"
         }
       },
       "shortcuts": "Single-key shortcuts (1–5, /, ?)"
@@ -807,6 +813,68 @@
       "habitats": "{count, plural, one {# biome and who lives in it} other {# biomes and who lives in each}}",
       "recent": "Recent",
       "recentEmpty": "The entries you open will appear here."
+    },
+    "showcase": {
+      "label": "Chosen Pokémon",
+      "viewLabel": "What to show",
+      "sprite": "Sprite",
+      "model": "3D",
+      "modelUnavailable": "3D model unavailable",
+      "typeLink": "{type}: open in Look up · Types"
+    },
+    "tray": {
+      "noArt": "No image",
+      "noArtShort": "No image",
+      "battleOnly": "battle only",
+      "seeAll": "See all {count}",
+      "captionForm": "Form: {name}",
+      "captionFormBattle": "Form: {name} · battle only",
+      "captionPalette": "Palette: {name}",
+      "captionPaletteNoArt": "Palette: {name} · no image",
+      "captionGender": "Sex: {name}",
+      "captionGenderSame": "Sex: {name} · same as male"
+    },
+    "variants": {
+      "dialogLabel": "Variants: {kind}",
+      "title": "{kind}",
+      "search": "Search…",
+      "close": "Close",
+      "none": "Nothing matches the search.",
+      "sweet": {
+        "strawberry": "Strawberry",
+        "star": "Star",
+        "ribbon": "Ribbon",
+        "love": "Love",
+        "flower": "Flower",
+        "clover": "Clover",
+        "berry": "Berry",
+        "pumpkin": "Pumpkin",
+        "other": "Other"
+      }
+    },
+    "elist": {
+      "label": "Pokémon list",
+      "open": "List",
+      "dialogLabel": "Pokémon list",
+      "count": "{shown} of {total} {noun}",
+      "total": "Total · <b>{caught}</b> / {total} caught",
+      "next": "Next not caught",
+      "random": "Random",
+      "randomTitle": "Opens a Pokémon you have not caught yet",
+      "allDone": "You have caught them all!",
+      "needsDex": "Needs your Pokédex data",
+      "dexError": "No data from your Pokédex"
+    },
+    "datos": {
+      "heightCompare": "{name} is {height} m tall; the player is {you} m",
+      "you": "You · {you} m, player height",
+      "getIt": "How to get it",
+      "wild": "In the wild",
+      "biomes": "{count, plural, one {Lives in # biome} other {Lives in # biomes}}",
+      "evolution": "Evolution",
+      "evolvesFrom": "Evolves from {name}",
+      "evolvesLevel": "Level {level}.",
+      "noBiomes": "No wild spawns"
     }
   }
 }

@@ -146,20 +146,20 @@
     "nature_careful": "Cauto",
     "entrada_pokemon_not_found": "Pokémon no encontrado {id}",
     "entrada_form_not_found": "Forma no encontrada {id}",
-    "entrada_evolution_chain": "Cadena evolutiva",
-    "entrada_base_stats": "Estadísticas base",
+    "entrada_evolution_chain": "Evolución",
+    "entrada_base_stats": "Estadísticas",
     "entrada_stats_sub": "Nivel 100 · 31 IVs · 252 EVs",
-    "entrada_type_effectiveness": "Efectividades de tipo",
-    "entrada_spawn_locations": "Localizaciones de spawn",
+    "entrada_type_effectiveness": "Tipos",
+    "entrada_spawn_locations": "Área",
     "entrada_view_full_table": "Ver tabla completa",
-    "tab_info": "Info",
+    "tab_info": "Datos",
     "tab_evolution": "Evolución",
     "tab_stats": "Estadísticas",
-    "tab_effectiveness": "Efectividades",
-    "tab_spawns": "Spawns",
+    "tab_effectiveness": "Tipos",
+    "tab_spawns": "Área",
     "tab_moves": "Movimientos",
-    "tab_variants": "Variantes",
-    "entrada_variants_and_shiny": "Variantes y variocolor",
+    "tab_variants": "Formas",
+    "entrada_variants_and_shiny": "Formas",
     "info_catch_rate": "Tasa cap.",
     "info_base_exp": "Exp. base",
     "info_standard_ability": "Habilidad estándar",
@@ -228,10 +228,10 @@
     "dexlist_loading": "Cargando Pokémon...",
     "dexlist_results": "resultados",
     "dexlist_total": "Total",
-    "dexlist_favorites": "Favoritos",
-    "dexlist_favorites_empty": "Aún no tienes favoritos.",
-    "dexlist_favorites_empty_hint": "Usa el marcador de una entrada para añadirla aquí.",
-    "dexlist_favorites_filter": "Ver solo favoritos",
+    "dexlist_favorites": "Siguiendo",
+    "dexlist_favorites_empty": "Aún no sigues ningún Pokémon.",
+    "dexlist_favorites_empty_hint": "Pulsa Seguir en la entrada de un Pokémon y aparecerá aquí.",
+    "dexlist_favorites_filter": "Ver solo lo que sigues",
     "entrada_moves": "Movimientos",
     "goals_edit": "Editar",
     "goals_title": "Objetivos",
@@ -321,8 +321,6 @@
       "legendary": "Extremadamente raro"
     },
     "hero": {
-      "modelOpen": "Ver en 3D",
-      "modelClose": "Ver sprite",
       "modelLoading": "Cargando…",
       "modelUnavailable": "Modelo 3D no disponible.",
       "modelLabel": "Modelo 3D de {name}",
@@ -354,14 +352,10 @@
         "break": "Romper",
         "other": "Otra"
       },
-      "navPrevious": "Anterior (#{dex} {name})",
-      "navNext": "Siguiente (#{dex} {name})",
       "share": "Compartir entrada",
       "shareTitle": "{name} · Pokédex de SmartRotom",
       "copied": "Enlace copiado",
       "copyFailed": "No se pudo copiar el enlace",
-      "favoriteAdd": "Añadir a favoritos",
-      "favoriteRemove": "Quitar de favoritos",
       "sections": "Secciones de la entrada",
       "palette": "Paleta"
     },
@@ -527,7 +521,7 @@
         "title": "Tu actividad"
       }
     },
-    "info_overview": "Resumen",
+    "info_overview": "Datos",
     "entrada_view_biomes": "Ver biomas",
     "stats_calc_column": "Calc.",
     "stats_calc_hint": "valores con tu nivel, IVs, EVs y naturaleza",
@@ -681,6 +675,18 @@
         "tabs": {
           "k": "← →",
           "d": "Cambiar de pestaña (en la fila de pestañas)"
+        },
+        "listMove": {
+          "k": "↑ ↓",
+          "d": "Moverte por la lista de Pokémon"
+        },
+        "trayMove": {
+          "k": "← → ↑ ↓",
+          "d": "Moverte por formas y paletas"
+        },
+        "trayOpen": {
+          "k": "Intro",
+          "d": "Elegir la forma o abrir «Ver las N»"
         }
       },
       "shortcuts": "Atajos de una tecla (1–5, /, ?)"
@@ -807,6 +813,68 @@
       "habitats": "{count, plural, one {# bioma y quién vive en él} other {# biomas y quién vive en cada uno}}",
       "recent": "Recientes",
       "recentEmpty": "Las entradas que abras aparecerán aquí."
+    },
+    "showcase": {
+      "label": "Pokémon elegido",
+      "viewLabel": "Qué mostrar",
+      "sprite": "Sprite",
+      "model": "3D",
+      "modelUnavailable": "Modelo 3D no disponible",
+      "typeLink": "{type}: abrir en Consulta · Tipos"
+    },
+    "tray": {
+      "noArt": "Sin imagen",
+      "noArtShort": "Sin imagen",
+      "battleOnly": "solo en combate",
+      "seeAll": "Ver las {count}",
+      "captionForm": "Forma: {name}",
+      "captionFormBattle": "Forma: {name} · solo en combate",
+      "captionPalette": "Paleta: {name}",
+      "captionPaletteNoArt": "Paleta: {name} · sin imagen",
+      "captionGender": "Sexo: {name}",
+      "captionGenderSame": "Sexo: {name} · igual que el macho"
+    },
+    "variants": {
+      "dialogLabel": "Variantes: {kind}",
+      "title": "{kind}",
+      "search": "Buscar…",
+      "close": "Cerrar",
+      "none": "Ninguna coincide con la búsqueda.",
+      "sweet": {
+        "strawberry": "Fresa",
+        "star": "Estrella",
+        "ribbon": "Lazo",
+        "love": "Corazón",
+        "flower": "Flor",
+        "clover": "Trébol",
+        "berry": "Baya",
+        "pumpkin": "Calabaza",
+        "other": "Otras"
+      }
+    },
+    "elist": {
+      "label": "Lista de Pokémon",
+      "open": "Lista",
+      "dialogLabel": "Lista de Pokémon",
+      "count": "{shown} de {total} {noun}",
+      "total": "Total · <b>{caught}</b> / {total} capturados",
+      "next": "Siguiente sin capturar",
+      "random": "Al azar",
+      "randomTitle": "Abre un Pokémon que aún no has capturado",
+      "allDone": "¡Ya los has capturado todos!",
+      "needsDex": "Necesita los datos de tu Pokédex",
+      "dexError": "Sin datos de tu Pokédex"
+    },
+    "datos": {
+      "heightCompare": "{name} mide {height} m; el jugador mide {you} m",
+      "you": "Tú · {you} m, altura del jugador",
+      "getIt": "Cómo conseguirlo",
+      "wild": "En libertad",
+      "biomes": "{count, plural, one {Vive en # bioma} other {Vive en # biomas}}",
+      "evolution": "Evolución",
+      "evolvesFrom": "Evoluciona de {name}",
+      "evolvesLevel": "Nivel {level}.",
+      "noBiomes": "Sin aparición en libertad"
     }
   }
 }

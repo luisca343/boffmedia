@@ -174,7 +174,7 @@ export function PokedexBand() {
     void reading.refresh()
   }, [busy, refetch, reading])
 
-  const keysScreen: KeysScreen = lit === "inicio" ? "inicio" : lit === "consulta" ? "consulta" : "other"
+  const keysScreen: KeysScreen = lit === "inicio" ? "inicio" : lit === "consulta" ? "consulta" : lit === "pokemon" ? "pokemon" : "other"
   const where = lit ? t(`band.key.${lit}`) : t("home.masthead.title")
 
   return (

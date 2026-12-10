@@ -1,14 +1,17 @@
 "use client"
 import { useState, useEffect, useMemo, useRef, type CSSProperties, type KeyboardEvent, type ReactNode } from "react"
-import { usePathname, useSearchParams } from "next/navigation"
+import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import Link from "next/link"
 import { useTranslations } from "next-intl"
+// unslop-anything-ignore sparkle-icon (Pokédex chart: the shiny mark, always beside its word)
 import { SearchIcon, BookmarkIcon, X as XIcon, SparklesIcon } from "@boffmedia/ui"
 import { usePokedexData } from "@/hooks/usePokedexData"
 import { useRotomUuid } from "@/components/smartrotom/behavior/useRotomUuid"
 import { useBoffSession } from "@/services/useBoffSession"
 import type { Pokemon } from "@/types/Pokemon"
+import { ModalShell } from "@/components/smartrotom/behavior/ModalShell"
 import { Button, FilterChip, Input, Segmented } from "../../../_components/ui"
+import { FollowMark } from "../../../_components/DexBrand"
 import { PokemonSprite } from "../../../_components/PokemonSprite"
 import { ScreenShell } from "../../../_components/ScreenShell"
 import { MetaStat, PageHead } from "../../../_components/PageHead"
@@ -28,6 +31,8 @@ type Unit = "species" | "forms"
 type Show = "all" | "caught" | "missing" | "unseen"
 type CellStatus = "caught" | "seen" | "unseen"
 type Entry = { key: string; p: Pokemon; form: string; status: CellStatus; shiny: boolean; label: string }
+
+let columnFilters: Partial<ReturnType<typeof readFilters>> | null = null
 
 const SHOWS: Show[] = ["all", "caught", "missing", "unseen"]
 const SCROLL_KEY = "pk-dexlist:scroll"
@@ -56,15 +61,16 @@ function readFilters(params: URLSearchParams | null) {
 
 
 /**
- * The Pokémon index, which is also the living dex. Region tabs on top, the player's progress for
- * the region (species and forms) under them, then every species — or every collectible form — in
- * dex order. Signed out it is a plain catalogue. /coleccion redirects here.
+ * Everything the Pokémon index and the entry's list column share: the filters (`syncUrl` keeps
+ * them in the query string, as the index does), the entries in dex order with their state, and
+ * the tallies. Signed out it is a plain catalogue.
  */
-export default function PokemonList() {
+function useDexList({ syncUrl }: { syncUrl: boolean }) {
   const t = useTranslations("pokedex")
   const searchParams = useSearchParams()
   const pathname = usePathname()
-  const [initial] = useState(() => readFilters(searchParams))
+  // The entry column is remounted by every navigation: its filters ride in a module variable, not the URL.
+  const [initial] = useState(() => (syncUrl ? readFilters(searchParams) : { ...readFilters(null), ...columnFilters }))
   const [searchQuery, setSearchQuery] = useState(initial.q)
   const [onlyFavorites, setOnlyFavorites] = useState(initial.fav)
   const [gen, setGen] = useState<number | null>(initial.gen)
@@ -84,6 +90,10 @@ export default function PokemonList() {
   const accent = useTypeAccent(resolveAccent(type ? [type] : []))
 
   useEffect(() => {
+    if (!syncUrl) {
+      columnFilters = { q: searchQuery, fav: onlyFavorites, gen, type, show, unit }
+      return
+    }
     const next = new URLSearchParams(window.location.search)
     const put = (key: string, value: string | null) => (value ? next.set(key, value) : next.delete(key))
     put("q", searchQuery.trim() || null)
@@ -96,7 +106,7 @@ export default function PokemonList() {
     const qs = next.toString()
     const url = `${pathname ?? window.location.pathname}${qs ? `?${qs}` : ""}`
     if (url !== `${window.location.pathname}${window.location.search}`) window.history.replaceState(window.history.state, "", url)
-  }, [searchQuery, onlyFavorites, gen, type, show, unit, pathname])
+  }, [syncUrl, searchQuery, onlyFavorites, gen, type, show, unit, pathname])
 
   // Signed out (or before the dex lands) every entry is unseen; the catalogue still lists them.
   const caughtForms = breakdown?.caughtForms
@@ -195,6 +205,17 @@ export default function PokemonList() {
   const loading = catalogue.length === 0
   const failed = !loading && !breakdown && Boolean(dexError) && !dexLoading && !signedOut
 
+  return { t, searchParams, pathname, searchQuery, setSearchQuery, onlyFavorites, setOnlyFavorites, gen, setGen, type, setType, show, setShow, unit, setUnit, favorites, favoriteDex, favoriteKeys, catalogue, breakdown, pokedexData, dexLoading, dexError, signedOut, scrollRef, accent, pool, entries, tally, query, visible, listSettled, clearAll, chips, showLabel, showCount, loading, failed, shinyKeys }
+}
+
+/**
+ * The Pokémon index, which is also the living dex. Region tabs on top, the player's progress for
+ * the region (species and forms) under them, then every species — or every collectible form — in
+ * dex order. Signed out it is a plain catalogue. /coleccion redirects here.
+ */
+export default function PokemonList() {
+  const d = useDexList({ syncUrl: true })
+  const { t, searchQuery, setSearchQuery, onlyFavorites, setOnlyFavorites, gen, setGen, type, setType, show, setShow, unit, setUnit, favorites, catalogue, breakdown, signedOut, scrollRef, accent, pool, tally, visible, chips, showLabel, showCount, loading, failed, clearAll } = d
   return (
     <div className="dex-scope dex-accent-root h-full" style={accentStyle(accent)}>
       <DexHomeStyles />
@@ -515,7 +536,7 @@ function SpeciesTile({ e }: { e: Entry }) {
       >
         <span className="flex w-full items-center justify-between">
           <span className="font-pk-mono text-[0.6875rem] tabular-nums text-pk-surface-500">#{dexNo(e.p.dex)}</span>
-          <StatusMark status={e.status} shiny={e.shiny} label={t(STATUS_META[e.status === "unseen" ? "unknown" : e.status].labelKey)} />
+          <StatusMark status={e.status} shiny={e.shiny} label={t(STATUS_META[e.status === "unseen" ? "unknown" : e.status].labelKey)} shinyLabel={t(STATUS_META.shiny.labelKey)} />
         </span>
         <PokemonSprite
           id={e.p.dex}
@@ -524,7 +545,6 @@ function SpeciesTile({ e }: { e: Entry }) {
           width={72}
           height={72}
           forceBlack={!seen}
-          className="transition-transform group-hover:-translate-y-0.5 motion-reduce:transition-none"
         />
         <span className={`mt-1 w-full truncate text-center text-[0.8125rem] font-medium ${seen ? "text-pk-surface-50" : "text-pk-surface-500"}`}>{e.label}</span>
         <span className="mt-1.5 flex h-5 items-center">{seen && <TypeChips types={formTypes(e.p)} size="sm" showLabel={false} />}</span>
@@ -549,7 +569,13 @@ function FormTile({ e }: { e: Entry }) {
       >
         <span className="flex w-full items-center justify-between">
           <span className="font-pk-mono text-[0.6875rem] tabular-nums text-pk-surface-500">#{dexNo(e.p.dex)}</span>
-          {e.shiny && e.status === "caught" && <SparklesIcon className="h-3 w-3 text-pk-shiny" aria-hidden="true" />}
+          {e.shiny && e.status === "caught" && (
+            <>
+              {/* unslop-anything-ignore sparkle-icon (Pokédex chart: the shiny mark, labelled) */}
+              <SparklesIcon className="h-3 w-3 text-pk-shiny" aria-hidden="true" />
+              <span className="sr-only">{t(STATUS_META.shiny.labelKey)}</span>
+            </>
+          )}
         </span>
         <PokemonSprite id={e.p.dex} form={e.form} palette="none" width={56} height={56} forceBlack={unseen} className="dex-cell-sprite" />
         <span className={`w-full truncate text-center text-[0.6875rem] leading-tight ${unseen ? "text-pk-surface-500" : "text-pk-surface-100"}`}>{e.label}</span>
@@ -559,12 +585,18 @@ function FormTile({ e }: { e: Entry }) {
 }
 
 /** Caught = filled ball in the caught colour; seen = outline ball; unseen = nothing. Labelled for SR. */
-function StatusMark({ status, shiny, label }: { status: CellStatus; shiny: boolean; label: string }) {
+function StatusMark({ status, shiny, label, shinyLabel }: { status: CellStatus; shiny: boolean; label: string; shinyLabel: string }) {
   if (status === "unseen") return <span className="sr-only">{label}</span>
   const color = status === "caught" ? STATUS_META.caught.fg : STATUS_META.seen.fg
   return (
     <span className="flex items-center gap-1">
-      {shiny && status === "caught" && <SparklesIcon className="h-3 w-3 text-pk-shiny" aria-hidden="true" />}
+      {shiny && status === "caught" && (
+        <>
+          {/* unslop-anything-ignore sparkle-icon (Pokédex chart: the shiny mark, labelled) */}
+          <SparklesIcon className="h-3 w-3 text-pk-shiny" aria-hidden="true" />
+          <span className="sr-only">{shinyLabel}</span>
+        </>
+      )}
       <span role="img" aria-label={label} title={label} className="grid h-4 w-4 place-items-center" style={{ color } as CSSProperties}>
         <PokeballIcon size={14} />
       </span>
@@ -579,5 +611,340 @@ function EmptyState({ title, hint, action }: { title: string; hint: string; acti
       <p className="m-0 text-[0.8125rem] text-pk-surface-400">{hint}</p>
       {action && <div className="mt-3">{action}</div>}
     </div>
+  )
+}
+
+// ---- The entry's list column and rail ------------------------------------------------------------
+
+const entryHref = (e: Entry, unit: Unit) =>
+  unit === "forms" ? `/smartrotom/pokedex/entrada/${e.p.dex}/${encodeURIComponent(e.form)}` : `/smartrotom/pokedex/entrada/${e.p.dex}${e.form === "base" ? "" : `/${encodeURIComponent(e.form)}`}`
+
+type DexList = ReturnType<typeof useDexList>
+
+/** Capture state by shape, never by colour alone: caught filled, seen ring, unseen dashed ring. */
+function StateDot({ status }: { status: CellStatus }) {
+  return (
+    <span
+      aria-hidden="true"
+      className={`h-2.5 w-2.5 flex-none rounded-full ${
+        status === "caught" ? "bg-pk-tx-1" : status === "seen" ? "border-2 border-[#f5c451]" : "border border-dashed border-[#6a7f91]"
+      }`}
+    />
+  )
+}
+
+function ListRows({ d, current, rail, onNavigate }: { d: DexList; current: { dex: number; form: string }; rail: boolean; onNavigate?: () => void }) {
+  const { t, visible, unit, favoriteDex, favoriteKeys, loading } = d
+  const list = useRef<HTMLUListElement | null>(null)
+  const isCurrent = (e: Entry) => e.p.dex === current.dex && (unit === "species" || e.form === current.form)
+  const anchor = visible.find(isCurrent) ?? visible[0]
+
+  // Bring the current entry into view inside the list only (never the page).
+  useEffect(() => {
+    const el = list.current?.querySelector<HTMLElement>("[aria-current]")
+    const box = list.current?.parentElement
+    if (!el || !box) return
+    const top = el.offsetTop
+    if (top < box.scrollTop || top + el.offsetHeight > box.scrollTop + box.clientHeight) box.scrollTop = top - box.clientHeight / 2 + el.offsetHeight / 2
+  }, [current.dex, current.form, loading, unit])
+
+  const onKeyDown = (e: KeyboardEvent<HTMLUListElement>) => {
+    const keys = ["ArrowDown", "ArrowUp", "Home", "End"]
+    if (e.ctrlKey || e.metaKey || e.altKey || !keys.includes(e.key)) return
+    const links = [...e.currentTarget.querySelectorAll<HTMLAnchorElement>("a")]
+    const i = links.indexOf(document.activeElement as HTMLAnchorElement)
+    if (i < 0) return
+    e.preventDefault()
+    const next = e.key === "Home" ? 0 : e.key === "End" ? links.length - 1 : Math.max(0, Math.min(links.length - 1, i + (e.key === "ArrowDown" ? 1 : -1)))
+    links[next]?.focus()
+  }
+
+  if (loading) {
+    return (
+      <ul aria-busy="true" aria-label={t("dexlist_loading")} className="m-0 list-none p-0">
+        {Array.from({ length: 12 }, (_, i) => (
+          <li key={i} className={`pk-sk mx-3 my-1 ${rail ? "h-[44px]" : "h-[30px]"}`} />
+        ))}
+      </ul>
+    )
+  }
+
+  return (
+    <ul ref={list} onKeyDown={onKeyDown} className="relative m-0 list-none p-0">
+      {visible.map((e) => {
+        const on = isCurrent(e)
+        const seen = e.status !== "unseen"
+        const followed = unit === "species" ? favoriteDex.has(e.p.dex) : favoriteKeys.has(`${e.p.dex}:${e.form}`)
+        return (
+          <li key={e.key} className="[contain-intrinsic-size:auto_38px] [content-visibility:auto]">
+            <Link
+              href={entryHref(e, unit)}
+              onClick={onNavigate}
+              aria-current={on ? "page" : undefined}
+              tabIndex={e === anchor ? 0 : -1}
+              className={`relative flex items-center text-pk-tx-1 hover:bg-pk-gr-2 ${
+                rail ? "h-[52px] flex-col justify-center gap-0.5 px-1" : "h-[38px] gap-2 px-3"
+              } ${on ? "bg-pk-gr-3 shadow-[inset_3px_0_0_#fb923c]" : ""}`}
+            >
+              {rail ? (
+                <>
+                  <span className="flex items-center gap-1">
+                    <StateDot status={e.status} />
+                    <span className="font-pk-mono text-[12px] leading-none tabular-nums text-pk-tx-2">{dexNo(e.p.dex)}</span>
+                  </span>
+                  <PokemonSprite id={e.p.dex} form={e.form} palette="none" width={32} height={32} forceBlack={!seen} />
+                  <span className="sr-only">{e.label}</span>
+                </>
+              ) : (
+                <>
+                  <StateDot status={e.status} />
+                  <span className="w-[34px] flex-none font-pk-mono text-[12px] tabular-nums text-pk-tx-3">{dexNo(e.p.dex)}</span>
+                  <span className={`min-w-0 flex-1 truncate text-[13px] ${seen ? "font-semibold text-pk-tx-1" : "text-pk-tx-3"}`}>{e.label}</span>
+                  {followed && (
+                    <>
+                      <FollowMark size={12} />
+                      <span className="sr-only">{t("panel.following")}</span>
+                    </>
+                  )}
+                  <span className="flex h-7 w-7 flex-none items-center justify-center">
+                    <PokemonSprite id={e.p.dex} form={e.form} palette="none" width={28} height={28} forceBlack={!seen} />
+                  </span>
+                </>
+              )}
+            </Link>
+          </li>
+        )
+      })}
+    </ul>
+  )
+}
+
+const fieldCls = "h-8 min-w-0 w-full rounded-[7px] border border-pk-ln-2 bg-pk-gr-0 px-2 text-[12px] text-pk-tx-1"
+
+function ListColumn({ d, current, onNavigate }: { d: DexList; current: { dex: number; form: string }; onNavigate?: () => void }) {
+  const { t, searchQuery, setSearchQuery, gen, setGen, type, setType, show, setShow, unit, setUnit, onlyFavorites, setOnlyFavorites, breakdown, catalogue, entries, visible, tally, signedOut, failed, loading, showLabel, clearAll } = d
+  const router = useRouter()
+  const { refetch } = usePokedexData()
+  const gens = useMemo(() => {
+    if (breakdown) return breakdown.gens.map((g) => g.gen)
+    return [...new Set(catalogue.map((p) => Number(p.generation)).filter((g) => g > 0))].sort((a, b) => a - b)
+  }, [breakdown, catalogue])
+  const known = Boolean(breakdown) && !signedOut
+  const total = breakdown ? (unit === "forms" ? breakdown.forms : breakdown.species) : null
+  const uncaught = useMemo(() => entries.filter((e) => e.status !== "caught"), [entries])
+  const go = (e: Entry) => {
+    onNavigate?.()
+    router.push(entryHref(e, unit))
+  }
+  const nextMissing = () => {
+    const after = uncaught.find((e) => e.p.dex > current.dex) ?? uncaught[0]
+    if (after) go(after)
+  }
+  const surprise = () => {
+    if (uncaught.length) go(uncaught[Math.floor(Math.random() * uncaught.length)])
+  }
+  const noun = unit === "forms" ? t("index.formsResults") : t("index.unitSpecies").toLowerCase()
+  const filtered = Boolean(searchQuery.trim()) || onlyFavorites || type !== null || show !== "all" || gen !== null
+
+  return (
+    <div className="flex h-full min-h-0 min-w-0 flex-col bg-pk-gr-1 text-pk-tx-1">
+      <div className="flex flex-none flex-col gap-1.5 border-b border-pk-ln-1 p-3 pk-compact:p-2">
+        <label className="block">
+          <span className="sr-only">{t("dexlist_search_placeholder")}</span>
+          <input
+            type="search"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder={t("dexlist_search_placeholder")}
+            className={fieldCls}
+          />
+        </label>
+        <div className="grid grid-cols-3 gap-1.5">
+          <label>
+            <span className="sr-only">{t("dexlist_filter_gen")}</span>
+            <select value={gen === null ? "" : String(gen)} onChange={(e) => setGen(e.target.value ? Number(e.target.value) : null)} className={fieldCls}>
+              <option value="">{t("index.allRegions")}</option>
+              {gens.map((g) => (
+                <option key={g} value={g}>
+                  {regionName(t, g) ?? generationLabel(t, g)}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
+            <span className="sr-only">{t("dexlist_filter_status")}</span>
+            <select value={show} onChange={(e) => setShow(e.target.value as Show)} className={fieldCls}>
+              {SHOWS.map((s) => (
+                <option key={s} value={s}>
+                  {showLabel[s]}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
+            <span className="sr-only">{t("dexlist_filter_type")}</span>
+            <select value={type ?? ""} onChange={(e) => setType(e.target.value || null)} className={fieldCls}>
+              <option value="">{t("dexlist_filter_type")}</option>
+              {ALL_TYPES.map((x) => (
+                <option key={x} value={x}>
+                  {t(TYPE_LABEL_KEYS[x] ?? x)}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
+        <div className="flex gap-1.5">
+          <div role="radiogroup" aria-label={t("index.unitAria")} className="flex min-w-0 flex-1 overflow-hidden rounded-[7px] border border-pk-ln-2">
+            {(["species", "forms"] as Unit[]).map((u) => (
+              <button
+                key={u}
+                type="button"
+                role="radio"
+                aria-checked={unit === u}
+                onClick={() => setUnit(u)}
+                className={`h-8 min-w-0 flex-1 truncate px-2 text-[12px] font-semibold ${unit === u ? "bg-pk-gr-3 text-pk-tx-1 shadow-[inset_0_0_0_2px_#fb923c]" : "text-pk-tx-2 hover:bg-pk-gr-2"}`}
+              >
+                {u === "species" ? t("index.unitSpecies") : t("index.unitForms")}
+              </button>
+            ))}
+          </div>
+          <button
+            type="button"
+            aria-pressed={onlyFavorites}
+            title={t("dexlist_favorites_filter")}
+            onClick={() => setOnlyFavorites((v) => !v)}
+            className={`inline-flex h-8 flex-none items-center gap-1.5 rounded-[7px] border border-pk-ln-2 px-2.5 text-[12px] font-semibold ${onlyFavorites ? "bg-pk-gr-3 text-pk-tx-1 shadow-[inset_0_0_0_2px_#fb923c]" : "text-pk-tx-2 hover:bg-pk-gr-2"}`}
+          >
+            <FollowMark size={12} />
+            {t("dexlist_favorites")}
+          </button>
+        </div>
+        <p className="m-0 h-4 truncate text-[12px] leading-4 text-pk-tx-3" aria-live="polite">
+          {loading ? "" : t("elist.count", { shown: visible.length, total: entries.length, noun })}
+        </p>
+      </div>
+
+      <div className="min-h-0 flex-1 overflow-y-auto" data-list-scroll="">
+        {!loading && visible.length === 0 ? (
+          <div className="flex flex-col items-start gap-2 p-3">
+            <p className="m-0 text-[13px] text-pk-tx-2">
+              {onlyFavorites && d.favorites.length === 0 ? t("dexlist_favorites_empty") : t("dexlist_no_results")}
+            </p>
+            {filtered && (
+              <button type="button" onClick={clearAll} className="inline-flex h-8 items-center rounded-[7px] border border-pk-ln-3 px-3 text-[13px] font-semibold text-pk-tx-1 hover:bg-pk-gr-3">
+                {t("dexlist_filters_clear")}
+              </button>
+            )}
+          </div>
+        ) : (
+          <ListRows d={d} current={current} rail={false} onNavigate={onNavigate} />
+        )}
+      </div>
+
+      <div className="flex flex-none flex-col gap-2 border-t border-pk-ln-1 p-3 pk-compact:p-2">
+        <div className="flex min-h-8 flex-col justify-center gap-1">
+          {failed ? (
+            <div className="flex items-center justify-between gap-2">
+              <span className="min-w-0 text-[12px] leading-4 text-pk-tx-2">{t("elist.dexError")}</span>
+              <button type="button" onClick={() => void refetch()} className="inline-flex h-8 flex-none items-center rounded-[7px] border border-pk-ln-3 px-3 text-[12px] font-semibold text-pk-tx-1 hover:bg-pk-gr-3">
+                {t("dexlist_retry")}
+              </button>
+            </div>
+          ) : (
+            <>
+              <p className="m-0 text-[12px] leading-4 text-pk-tx-2">
+                {known && total ? t.rich("elist.total", { caught: total.caught, total: total.total, b: (c) => <b className="font-pk-mono font-bold tabular-nums text-pk-tx-1">{c}</b> }) : signedOut ? t("sidebar.progressSignedOut") : ""}
+              </p>
+              <span aria-hidden="true" className="block h-1 overflow-hidden rounded-full bg-pk-gr-3">
+                <span className="block h-full bg-[#fdba74]" style={{ width: `${known && total ? pct(total.caught, total.total) : 0}%` }} />
+              </span>
+            </>
+          )}
+        </div>
+        <div className="grid grid-cols-1 gap-1.5">
+          <button
+            type="button"
+            onClick={nextMissing}
+            disabled={!known || uncaught.length === 0}
+            title={known ? undefined : t("elist.needsDex")}
+            className="inline-flex h-8 min-w-0 items-center justify-center rounded-[7px] border border-pk-ln-3 px-2 text-[12px] font-semibold text-pk-tx-1 hover:bg-pk-gr-3 disabled:opacity-50"
+          >
+            <span className="truncate">{t("elist.next")}</span>
+          </button>
+          <button
+            type="button"
+            onClick={surprise}
+            disabled={!known || uncaught.length === 0}
+            title={!known ? t("elist.needsDex") : uncaught.length === 0 ? t("elist.allDone") : t("elist.randomTitle")}
+            className="inline-flex h-8 min-w-0 items-center justify-center rounded-[7px] border border-pk-ln-3 px-2 text-[12px] font-semibold text-pk-tx-1 hover:bg-pk-gr-3 disabled:opacity-50"
+          >
+            <span className="truncate">{t("elist.random")}</span>
+          </button>
+        </div>
+        <ul className="m-0 flex list-none flex-wrap items-center gap-x-3 gap-y-0.5 p-0 text-[12px] leading-4 text-pk-tx-3">
+          {(["caught", "seen", "unseen"] as CellStatus[]).map((s) => (
+            <li key={s} className="inline-flex items-center gap-1.5">
+              <StateDot status={s} />
+              {t(STATUS_META[s === "unseen" ? "unknown" : s].labelKey)}
+            </li>
+          ))}
+        </ul>
+      </div>
+    </div>
+  )
+}
+
+/**
+ * The Pokémon list beside an entry: a 264 px column, or under pk-compact a 76 px rail (state,
+ * number and a small sprite) whose «Lista» button opens the whole column in a dialog. It lives in
+ * the entry frame, so its filters and scroll survive moving from one entry to the next.
+ */
+export function EntryList({ current, compact }: { current: { dex: number; form: string }; compact: boolean }) {
+  const t = useTranslations("pokedex")
+  const d = useDexList({ syncUrl: false })
+  const [open, setOpen] = useState(false)
+  const opener = useRef<HTMLButtonElement | null>(null)
+  const wasOpen = useRef(false)
+  useEffect(() => {
+    if (wasOpen.current && !open) opener.current?.focus()
+    wasOpen.current = open
+  }, [open])
+
+  if (!compact) {
+    return (
+      <aside aria-label={t("elist.label")} className="min-h-0 min-w-0 border-r border-pk-ln-1" data-list="column">
+        <ListColumn d={d} current={current} />
+      </aside>
+    )
+  }
+  return (
+    <aside aria-label={t("elist.label")} className="flex min-h-0 min-w-0 flex-col border-r border-pk-ln-1 bg-pk-gr-1" data-list="rail">
+      <button
+        ref={opener}
+        type="button"
+        aria-haspopup="dialog"
+        onClick={() => setOpen(true)}
+        className="mx-1 my-1 inline-flex h-8 flex-none items-center justify-center gap-1 rounded-[7px] border border-pk-ln-3 px-1 text-[12px] font-semibold text-pk-tx-1 hover:bg-pk-gr-3"
+      >
+        <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+          <path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01" />
+        </svg>
+        {t("elist.open")}
+      </button>
+      <div className="min-h-0 flex-1 overflow-y-auto">
+        <ListRows d={d} current={current} rail />
+      </div>
+      {open && (
+        <ModalShell
+          onClose={() => setOpen(false)}
+          label={t("elist.dialogLabel")}
+          scope="pk-app font-pk text-pk-tx-1"
+          scrimClassName="z-[80] flex items-center justify-start bg-black/70 p-3"
+          className="h-[min(560px,calc(100vh-24px))] w-[min(320px,100%)] overflow-hidden rounded-[10px] border border-pk-ln-2 shadow-[0_8px_40px_rgba(0,0,0,.6)]"
+        >
+          <ListColumn d={d} current={current} onNavigate={() => setOpen(false)} />
+        </ModalShell>
+      )}
+    </aside>
   )
 }

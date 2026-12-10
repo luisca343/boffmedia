@@ -3,7 +3,7 @@ import { PokemonSprite } from "../../../_components/PokemonSprite"
 import { useTranslations } from "next-intl"
 import { paletteLabel } from "../../../dexUtils"
 import { useEntryVariant, type PaletteInfo } from "./EntryVariantContext"
-import { sameTile, uniquePalettes } from "./AppearanceControls"
+import { sameTile, uniquePalettes } from "./VariantTray"
 import { STATUS_META } from "../../../_utils/dexMeta"
 
 interface PalettesSectionProps {
