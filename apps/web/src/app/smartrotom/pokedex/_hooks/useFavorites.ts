@@ -38,11 +38,3 @@ export function useFavorite(dex: number, form: string): [boolean, () => void] {
   }, [key])
   return [isFavorite, toggle]
 }
-
-// The home radar remembers "favourites only" between visits: during a play session it is a
-// standing preference, not a one-off search. Nearby Spawns and biome pages take it from the URL.
-const radarFavoritesOnly = createLocalStore<boolean>("pk-dex:radar-favorites-only", false, (raw) => raw === true)
-
-export function useRadarFavoritesOnly(): [boolean, (next: boolean) => void] {
-  return [radarFavoritesOnly.use(), radarFavoritesOnly.set]
-}

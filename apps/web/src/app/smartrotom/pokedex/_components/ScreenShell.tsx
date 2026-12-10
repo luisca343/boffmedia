@@ -1,16 +1,12 @@
 "use client"
 import type { ReactNode, Ref } from "react"
-import { HubSidebar } from "./HubSidebar"
 
-// Shared secondary-page shell: fixed sidebar + internally-scrolling main. `scrollRef` exposes the
-// scroller for screens that restore their scroll position (the Pokémon index).
-export function ScreenShell({ children, scrollRef }: { children: ReactNode; scrollRef?: Ref<HTMLElement> }) {
+// Shared secondary-page shell: one internally-scrolling region (the page's <main> is AppWrapper's) that fills the area under the band.
+// `scrollRef` exposes the scroller for screens that restore their scroll position (the Pokémon index).
+export function ScreenShell({ children, scrollRef }: { children: ReactNode; scrollRef?: Ref<HTMLDivElement> }) {
   return (
-    <div className="flex h-full">
-      <HubSidebar />
-      <main ref={scrollRef} className="flex min-w-0 flex-1 flex-col gap-[1.375rem] overflow-auto p-4 max-lg:pb-24 sm:p-[24px_28px] sm:max-lg:pb-24">
-        {children}
-      </main>
+    <div ref={scrollRef} className="flex h-full min-w-0 flex-col gap-[1.375rem] overflow-auto p-4 sm:p-[24px_28px]">
+      {children}
     </div>
   )
 }

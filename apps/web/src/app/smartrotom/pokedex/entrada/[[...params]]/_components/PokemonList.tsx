@@ -80,7 +80,7 @@ export default function PokemonList() {
   const uuid = useRotomUuid()
   const { status: authStatus } = useBoffSession()
   const signedOut = authStatus === "unauthenticated" || (authStatus === "authenticated" && !uuid)
-  const scrollRef = useRef<HTMLElement | null>(null)
+  const scrollRef = useRef<HTMLDivElement | null>(null)
   const accent = useTypeAccent(resolveAccent(type ? [type] : []))
 
   useEffect(() => {

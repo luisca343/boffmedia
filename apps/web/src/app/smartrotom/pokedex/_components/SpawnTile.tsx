@@ -2,12 +2,12 @@
 
 import Link from "next/link"
 import type { CSSProperties } from "react"
-import { useTranslations } from "next-intl"
+import { useLocale, useTranslations } from "next-intl"
 import { PokemonSprite } from "./PokemonSprite"
 import { PokeballIcon } from "./ui"
 import { PokedexStatus } from "../dexUtils"
 import { RARITY_META, STATUS_META } from "../_utils/dexMeta"
-import { classifyRarity, formatPercentage, spawnLabel, type RarityTier } from "../_utils/spawnRarity"
+import { classifyRarity, formatPct, spawnLabel, type RarityTier } from "../_utils/spawnRarity"
 import type { PossibleSpawn } from "./PossibleSpawns"
 
 /**
@@ -38,13 +38,14 @@ export function SpawnTile({
   markNew?: boolean
 }) {
   const t = useTranslations("pokedex")
+  const locale = useLocale()
   const form = spawn.form || "base"
   const unseen = status === PokedexStatus.UNSEEN
   const shiny = status === PokedexStatus.SHINY
   const caught = status === PokedexStatus.CAUGHT || shiny
   const meta = RARITY_META[tier]
   const name = spawnLabel(t, spawn, unseen)
-  const pct = formatPercentage(spawn.percentage)
+  const pct = formatPct(spawn.percentage, locale)
   const statusLabel = t(STATUS_META[shiny ? "shiny" : caught ? "caught" : unseen ? "unknown" : "seen"].labelKey)
   const label = sample ? `${name} · ${statusLabel}` : `${t("home.spawns.tileAria", { name, rarity: t(meta.labelKey), pct })} · ${statusLabel}`
 
@@ -53,7 +54,7 @@ export function SpawnTile({
       href={`/smartrotom/pokedex/entrada/${spawn.dex}/${form}`}
       aria-label={label}
       title={label}
-      className={`dex-rise group flex h-full flex-col items-center gap-1 rounded-lg px-2 pb-2.5 pt-2 transition-colors hover:bg-white/[0.06] ${
+      className={`dex-rise flex h-full flex-col items-center gap-1 rounded-lg border border-transparent px-2 pb-2.5 pt-2 transition-colors hover:border-white/15 hover:bg-white/[0.06] ${
         unseen ? "bg-white/[0.015]" : "bg-white/[0.03]"
       }`}
       style={{ "--i": Math.min(index, 24) } as CSSProperties}
@@ -61,7 +62,7 @@ export function SpawnTile({
       <span aria-hidden="true" className="flex w-full items-center justify-between gap-1">
         <span className="font-pk-mono text-[0.6875rem] tabular-nums text-pk-surface-500">#{String(spawn.dex).padStart(4, "0")}</span>
         {unseen ? (
-          markNew && <span className="rounded bg-pk-primary-400/[0.16] px-1 py-px text-[0.6875rem] font-semibold uppercase tracking-[0.04em] text-pk-primary-200">
+          markNew && <span className="rounded bg-pk-primary-400/[0.16] px-1 py-px text-[0.6875rem] font-semibold text-pk-primary-200">
             {t("spawntile_new")}
           </span>
         ) : (
@@ -78,7 +79,6 @@ export function SpawnTile({
         height={56}
         hide={true}
         showStatus={false}
-        className="transition-transform group-hover:-translate-y-0.5 motion-reduce:transition-none"
       />
       <span className={`line-clamp-2 w-full break-words text-center text-[0.8125rem] font-medium leading-tight ${unseen ? "text-pk-surface-400" : "text-pk-surface-50"}`}>
         {name}
@@ -87,7 +87,7 @@ export function SpawnTile({
         <span aria-hidden="true" className="mt-auto flex flex-wrap items-center justify-center gap-x-1.5 gap-y-0.5 pt-0.5">
           {showTier && (
             <span
-              className="rounded px-1 py-px font-pk-mono text-[0.6875rem] font-semibold uppercase tracking-[0.06em]"
+              className="rounded px-1 py-px font-pk-mono text-[0.6875rem] font-semibold"
               style={{ color: meta.fg, boxShadow: `inset 0 0 0 1px color-mix(in oklab, ${meta.fg} 45%, transparent)` }}
             >
               {t(meta.labelKey)}

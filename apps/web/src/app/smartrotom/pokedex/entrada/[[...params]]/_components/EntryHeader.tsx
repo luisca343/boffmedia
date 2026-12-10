@@ -7,7 +7,6 @@ import { usePokedexData } from "@/hooks/usePokedexData"
 import type { Pokemon } from "@/types/Pokemon"
 import { useTranslations } from "next-intl"
 import { StatusPill, TypeChips } from "../../../_components/ui"
-import { HubSidebar } from "../../../_components/HubSidebar"
 import { DexChromeStyles } from "../../../_components/DexChromeStyles"
 import { accentStyle, resolveAccent } from "../../../_utils/typeAccent"
 import { useTypeAccent } from "../../../_hooks/useTypeAccent"
@@ -65,7 +64,6 @@ export function EntryHeader({
   return (
     <div className="dex-scope dex-accent-root flex h-full" style={accentStyle(accent)}>
       <DexChromeStyles />
-      <HubSidebar />
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="dex-header" data-compact={compact}>
           <div className="dex-header-fx" aria-hidden="true" />
@@ -119,7 +117,7 @@ export function EntryHeader({
         </header>
 
         {children && (
-          <div ref={setScrollEl} className="flex-1 overflow-auto max-lg:pb-16">
+          <div ref={setScrollEl} className="flex-1 overflow-auto">
             {children}
           </div>
         )}

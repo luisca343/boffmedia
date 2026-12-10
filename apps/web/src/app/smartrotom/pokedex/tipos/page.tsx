@@ -4,6 +4,7 @@ import { useSearchParams } from "next/navigation"
 import { useTranslations } from "next-intl"
 import { ScaleIcon, TableIcon } from "@boffmedia/ui"
 import { ScreenShell } from "../_components/ScreenShell"
+import { ConsultaTabs } from "../_components/ConsultaTabs"
 import { PageHead } from "../_components/PageHead"
 import { Segmented, TypeChip } from "../_components/ui"
 import { TYPE_LABEL_KEYS } from "../_utils/typeColors"
@@ -18,6 +19,7 @@ type View = "analysis" | "chart"
 export default function TiposPage() {
   return (
     <ScreenShell>
+      <ConsultaTabs current="tipos" />
       <Suspense fallback={null}>
         <Tipos />
       </Suspense>

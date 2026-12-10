@@ -21,7 +21,6 @@ import {
 } from "../../../pokedex/_components/ui"
 import { DexBrand } from "../../../pokedex/_components/DexBrand"
 import { MetaStat, PageHead } from "../../../pokedex/_components/PageHead"
-import { SecondaryPageHeader } from "../../../pokedex/_components/SecondaryPageHeader"
 import { ALL_TYPES } from "../../../pokedex/_utils/typeColors"
 import { TYPE_BADGE_TOKENS, badgeContrast } from "../../../pokedex/_utils/typeBadge"
 import { STATUS_META, type DexStatus } from "../../../pokedex/_utils/dexMeta"
@@ -545,35 +544,6 @@ export function PkPrimitivasChapter() {
               desc="Potencia, precisión, tipo y efecto de cada movimiento del juego."
               meta={<MetaStat label="Total" value={924} />}
             />
-          </div>
-        </Sample>
-
-        <Sample
-          title="Envoltorio de pantalla secundaria"
-          code="<SecondaryPageHeader>"
-          app="pk"
-          padded={false}
-          note="No es una primitiva sino el marco completo: monta la navegación real de la Pokédex (sus enlaces salen de esta guía de estilos) y una zona principal que hace scroll por dentro. Espera altura completa, así que aquí se le da un contenedor de 460px; la barra lateral sólo aparece en pantallas anchas."
-        >
-          <div className="h-[28.75rem] w-full overflow-hidden">
-            <SecondaryPageHeader
-              eyebrow="Base de datos"
-              title="Biomas"
-              description="Los 48 biomas del servidor y las especies que los habitan."
-              count={48}
-            >
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                {["Bosque", "Cueva", "Playa"].map((b) => (
-                  <div key={b} className="rounded-lg border border-white/[0.06] bg-white/[0.02] p-3.5">
-                    <b className="font-pk-display text-sm font-bold text-pk-surface-50">{b}</b>
-                    <div className="mt-2 flex flex-wrap gap-1.5">
-                      <TypeChip type="grass" size="sm" />
-                      <TypeChip type="bug" size="sm" />
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </SecondaryPageHeader>
           </div>
         </Sample>
       </Section>

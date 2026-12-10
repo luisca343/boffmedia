@@ -1,5 +1,5 @@
 /**
- * Styles for the Pokédex chrome (HubSidebar + EntryHeader) that Tailwind classes
+ * Styles for the Pokédex chrome (EntryHeader and the registry) that Tailwind classes
  * cannot express: registered `<color>` custom properties (so the type accent can
  * TRANSITION between entries), keyframes, `color-mix()` tints of the live accent,
  * the portrait's radar-ring echo, and the `data-compact` header states.
@@ -37,48 +37,6 @@ const CSS = `
 .dex-focus:focus-visible { outline: 2px solid var(--dx-ink); outline-offset: 2px; }
 .dex-bob { animation: dex-bob 3.4s ease-in-out infinite; }
 .dex-pop { animation: dex-pop .45s var(--dx-spring); }
-
-/* ── Sidebar ─────────────────────────────────────────────────────────── */
-.dex-sidebar {
-  position: relative; isolation: isolate; width: 16.25rem;
-  background: linear-gradient(180deg, rgba(255,255,255,.028), rgba(255,255,255,.01));
-  border-right: 1px solid rgba(255,255,255,.055);
-  transition: width .3s var(--dx-ease);
-}
-.dex-sidebar[data-collapsed="true"] { width: 4.5rem; }
-.dex-sidebar::before {
-  content: ""; position: absolute; inset: 0 0 auto 0; height: 260px; z-index: -1; pointer-events: none;
-  background: radial-gradient(260px 170px at 20% -12%, color-mix(in oklab, var(--dx-a) 24%, transparent), transparent 72%);
-}
-.dex-nav-link {
-  position: relative; display: flex; align-items: center; gap: .625rem;
-  padding: .3125rem .5rem .3125rem .3125rem; border-radius: 11px;
-  color: #cdd7e3; font-size: .84375rem; font-weight: 400;
-  transition: background .2s, color .2s;
-}
-.dex-nav-link:hover { background: rgba(255,255,255,.04); color: #f9fbfd; }
-/* Bare glyph: the box only keeps the rail aligned, it draws nothing. */
-.dex-nav-icon { display: grid; place-items: center; width: 30px; height: 30px; flex-shrink: 0; color: #97a6bb; transition: color .2s; }
-.dex-nav-link:hover .dex-nav-icon { color: #e4eaf2; }
-.dex-nav-link[aria-current="page"] { color: var(--dx-ink); }
-.dex-nav-link[aria-current="page"]::before {
-  content: ""; position: absolute; left: -.875rem; top: 9px; bottom: 9px; width: 3px; border-radius: 0 3px 3px 0;
-  background: var(--dx-a);
-}
-.dex-nav-link[aria-current="page"] .dex-nav-icon { color: var(--dx-ink); }
-.dex-count { margin-left: auto; font-size: .75rem; font-variant-numeric: tabular-nums; color: #97a6bb; transition: color .2s; }
-.dex-nav-link[aria-current="page"] .dex-count { color: var(--dx-ink); }
-.dex-sidebar[data-collapsed="true"] .dex-nav-link { justify-content: center; padding: .3125rem; }
-.dex-sidebar[data-collapsed="true"] .dex-nav-link[aria-current="page"]::before { left: -.75rem; }
-.dex-ring-track { stroke: rgba(255,255,255,.07); }
-.dex-ring-seen { stroke: color-mix(in oklab, var(--dx-b) 45%, #cdd7e3); opacity: .45; transition: stroke-dasharray .6s var(--dx-ease); }
-.dex-ring-caught { stroke: var(--dx-a); transition: stroke-dasharray .6s var(--dx-ease); }
-.dex-recent-tile {
-  position: relative; display: grid; place-items: center; aspect-ratio: 1; border-radius: 11px;
-  background: rgba(255,255,255,.025); box-shadow: inset 0 0 0 1px rgba(255,255,255,.06);
-  transition: background .2s, box-shadow .2s;
-}
-.dex-recent-tile:hover { background: var(--dx-soft); box-shadow: inset 0 0 0 1px var(--dx-line); }
 
 /* ── Entry header ────────────────────────────────────────────────────── */
 .dex-header {
@@ -196,8 +154,7 @@ const CSS = `
 @media (prefers-reduced-motion: reduce) {
   .dex-accent-root { transition: none; }
   .dex-bob, .dex-pop, .dex-toast { animation: none !important; }
-  .dex-header, .dex-header *, .dex-header *::before, .dex-header *::after,
-  .dex-sidebar, .dex-sidebar *, .dex-sidebar *::before { transition-duration: 1ms !important; }
+  .dex-header, .dex-header *, .dex-header *::before, .dex-header *::after { transition-duration: 1ms !important; }
   .dex-pager-card:hover .dex-pager-sprite, .dex-pager-card:focus-visible .dex-pager-sprite { transform: none; }
 }
 `

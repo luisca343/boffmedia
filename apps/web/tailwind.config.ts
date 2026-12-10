@@ -77,8 +77,8 @@ const config: Config = {
         "ca-mono": ["ui-monospace", "SF Mono", "Roboto Mono", "Menlo", "Consolas", "monospace"],
         // Pokédex (SmartRotom) — dark/gaming dual type system (self-hosted).
         // IBM Plex Mono stands in for the handoff's JetBrains Mono (already hosted).
-        pk: ["Inter", "ui-sans-serif", "system-ui", "sans-serif"],
-        "pk-display": ["Orbitron", "ui-sans-serif", "system-ui", "sans-serif"],
+        pk: ["IBM Plex Sans", "ui-sans-serif", "system-ui", "sans-serif"],
+        "pk-display": ["Chakra Petch", "ui-sans-serif", "system-ui", "sans-serif"],
         "pk-mono": ["IBM Plex Mono", "ui-monospace", "monospace"],
         // Notes (SmartRotom) — linked-notes quad type system (self-hosted).
         // IBM Plex Mono stands in for the handoff's Roboto Mono; the optional
@@ -864,6 +864,23 @@ const config: Config = {
           success: "#10b981", warning: "#f59e0b", error: "#ef4444",
           // Shiny sparkle / text colour (was a raw #f0abfc in screens).
           shiny: "#f0abfc",
+          // Pokédex redesign (SL1) — warm dark ramps, literal hex. gr = ground,
+          // ln = rules, tx = text, mark = the three dex states, sel = selection.
+          gr: { 0: "#0e0c0b", 1: "#161312", 2: "#1e1a18", 3: "#292421" },
+          ln: { 1: "#2c2623", 2: "#433a33", 3: "#64574c" },
+          tx: { 1: "#f6f2ef", 2: "#c0b6ae", 3: "#978b81" },
+          mark: { caught: "#f6f2ef", seen: "#f5c451", unseen: "#5d6e7e" },
+          sel: { ring: "#fdba74", inset: "#fb923c" },
+          // Band colours are var-backed (declared on .pk-app) so one attribute can swap them.
+          band: {
+            DEFAULT: "rgb(var(--pk-band) / <alpha-value>)",
+            ink: "rgb(var(--pk-band-ink) / <alpha-value>)",
+            ink2: "rgb(var(--pk-band-ink2) / <alpha-value>)",
+          },
+          key: {
+            DEFAULT: "rgb(var(--pk-key) / <alpha-value>)",
+            ink: "rgb(var(--pk-key-ink) / <alpha-value>)",
+          },
         },
 
         // ════════════════════════════════════════════════════════════════════
@@ -3037,14 +3054,234 @@ const config: Config = {
         },
       })
     }),
-    // POKÉDEX (SmartRotom) — scope-root focus ring. The palette is a static hex
-    // map (dark only), so the ring colour is the runtime accent when a type sets
-    // it, else the orange primary (>= 3:1 on every Pokédex panel).
-    plugin(({ addBase }) => {
+    // POKÉDEX (SmartRotom) — scope root. Declares the band variables, the two
+    // focus rings and every class that cannot be a utility: the eyes mark, the
+    // radar stage, corner brackets, the Inicio tile and the colour-role classes.
+    // Loops animate transform or opacity only; one reduced-motion block turns
+    // them off, and .is-paused (set while the tab is hidden) stops them.
+    plugin(({ addBase, addComponents, addVariant }) => {
+      addVariant("pk-compact", "@media (max-width: 1179.98px), (max-height: 560px)")
+      addVariant("pk-phone", "@media (max-width: 639.98px)")
       addBase({
+        ".pk-app": {
+          "--pk-band": "249 115 22",
+          "--pk-band-ink": "26 15 6",
+          "--pk-band-ink2": "58 32 17",
+          "--pk-key": "26 15 6",
+          "--pk-key-ink": "253 186 116",
+        },
         ".pk-app :focus-visible": {
-          outline: "2px solid var(--pk-accent-ui, #fb923c)",
+          outline: "2px solid #fdba74",
           outlineOffset: "2px",
+        },
+        ".pk-band :focus-visible": {
+          outline: "2px solid #1a0f06",
+          outlineOffset: "2px",
+        },
+      })
+      addComponents({
+        "@keyframes pk-eyes-blink": {
+          "0%, 100%": { transform: "scaleY(1)" },
+          "50%": { transform: "scaleY(.12)" },
+        },
+        "@keyframes pk-nb-new": {
+          "0%, 45%": { opacity: "1" },
+          "100%": { opacity: "0" },
+        },
+        "@keyframes pk-nb-spin": { to: { transform: "rotate(360deg)" } },
+        "@keyframes pk-radar-sweep": { to: { transform: "rotate(360deg)" } },
+
+        // Eyes mark: a dark rounded square with two light eyes.
+        ".pk-eyes": {
+          position: "relative",
+          flex: "none",
+          display: "inline-flex",
+          alignItems: "center",
+          justifyContent: "center",
+          gap: "3px",
+          width: "24px",
+          height: "24px",
+          borderRadius: "7px",
+          background: "rgb(var(--pk-key))",
+        },
+        ".pk-eyes i": {
+          position: "relative",
+          display: "block",
+          width: "6px",
+          height: "9px",
+          borderRadius: "50%",
+          background: "#fff7ee",
+        },
+        ".pk-eyes i::after": {
+          content: '""',
+          position: "absolute",
+          left: "50%",
+          top: "50%",
+          width: "3px",
+          height: "4px",
+          margin: "-2px 0 0 -1.5px",
+          borderRadius: "50%",
+          background: "#1a0f06",
+        },
+        ".pk-eyes i:first-child": { rotate: "8deg" },
+        ".pk-eyes i:last-child": { rotate: "-8deg" },
+        ".pk-eyes.is-wide i": { width: "7px", height: "12px" },
+        ".pk-eyes.is-shut i": { height: "2px", borderRadius: "1px", rotate: "none" },
+        ".pk-eyes.is-shut i::after": { content: "none" },
+        ".pk-eyes.is-blink i": { animation: "pk-eyes-blink 120ms linear 1" },
+        // The same eyes, small, in the lighter accent (filled orange stays on the band and the primary action): the voice line, the banner, the following glyph.
+        ".pk-eyes-sm": { width: "18px", height: "18px", borderRadius: "5px", gap: "2px", background: "#fdba74" },
+        ".pk-eyes-sm i": { width: "4px", height: "7px", background: "#1a0f06" },
+        ".pk-eyes-sm i::after": { content: "none" },
+        ".pk-eyes-sm.is-wide i": { width: "5px", height: "9px" },
+        ".pk-eyes-sm.is-shut i": { height: "2px" },
+
+        // Radar stage behind the panel's sprite. --pk-ac is the type colour the panel sets.
+        ".pk-radar": {
+          position: "absolute",
+          left: "50%",
+          top: "50%",
+          width: "560px",
+          height: "560px",
+          margin: "-280px 0 0 -280px",
+          borderRadius: "50%",
+          pointerEvents: "none",
+          background:
+            "repeating-radial-gradient(circle, transparent 0 45px, color-mix(in srgb, var(--pk-ac, #fb923c) 34%, transparent) 45px 46px)",
+        },
+        ".pk-radar::before": {
+          content: '""',
+          position: "absolute",
+          inset: "0",
+          borderRadius: "50%",
+          background:
+            "conic-gradient(from 0deg, transparent 0 300deg, color-mix(in srgb, var(--pk-ac, #fb923c) 38%, transparent) 360deg)",
+          animation: "pk-radar-sweep 5s linear infinite",
+        },
+        ".pk-radar::after": {
+          content: '""',
+          position: "absolute",
+          inset: "0",
+          opacity: ".7",
+          background:
+            "linear-gradient(#433a33, #433a33) 50% 0 / 1px 100% no-repeat, linear-gradient(#433a33, #433a33) 0 50% / 100% 1px no-repeat",
+        },
+        // Four corner brackets on one pseudo layer.
+        ".pk-brk": { position: "relative" },
+        ".pk-brk::before": {
+          content: '""',
+          position: "absolute",
+          inset: "8px",
+          pointerEvents: "none",
+          opacity: ".8",
+          color: "var(--pk-ac-ui, #fdba74)",
+          background: [
+            "linear-gradient(currentColor, currentColor) 0 0 / 14px 2px",
+            "linear-gradient(currentColor, currentColor) 0 0 / 2px 14px",
+            "linear-gradient(currentColor, currentColor) 100% 0 / 14px 2px",
+            "linear-gradient(currentColor, currentColor) 100% 0 / 2px 14px",
+            "linear-gradient(currentColor, currentColor) 0 100% / 14px 2px",
+            "linear-gradient(currentColor, currentColor) 0 100% / 2px 14px",
+            "linear-gradient(currentColor, currentColor) 100% 100% / 14px 2px",
+            "linear-gradient(currentColor, currentColor) 100% 100% / 2px 14px",
+          ].join(", "),
+          backgroundRepeat: "no-repeat",
+        },
+
+        // Inicio tile. Selected = inset ring; new = dashed outline on its own layer;
+        // following = the glyph slot. Shapes, not colours, tell the states apart.
+        ".pk-nb-tile": {
+          "--tf": "#161312",
+          position: "relative",
+          flex: "none",
+          display: "flex",
+          flexDirection: "column",
+          alignItems: "center",
+          justifyContent: "flex-start",
+          width: "var(--ts)",
+          height: "var(--th)",
+          padding: "4px",
+          border: "0",
+          borderRadius: "6px",
+          background: "var(--tf)",
+        },
+        ".pk-nb-tile:hover": { "--tf": "#1e1a18" },
+        ".pk-nb-tile.is-sel": { "--tf": "#292421", boxShadow: "inset 0 0 0 3px #fb923c" },
+        ".pk-nb-tile.is-new::after": {
+          content: '""',
+          position: "absolute",
+          inset: "0",
+          borderRadius: "6px",
+          outline: "2px dashed #fdba74",
+          outlineOffset: "1px",
+          pointerEvents: "none",
+          animation: "pk-nb-new 2s ease-out 1 forwards",
+        },
+        ".pk-nb-tile.is-un .pk-nb-name": { fontFamily: '"IBM Plex Mono", ui-monospace, monospace', color: "#978b81" },
+        ".pk-nb-tile .pk-nb-mk": {
+          position: "absolute",
+          left: "5px",
+          top: "5px",
+          zIndex: "2",
+          width: "12px",
+          height: "12px",
+          boxSizing: "border-box",
+          borderRadius: "50%",
+          boxShadow: "0 0 0 2px var(--tf)",
+        },
+        ".pk-nb-tile.is-sel.is-un .pk-nb-mk": { borderColor: "#6a7f91" },
+        ".pk-nb-tile.is-xs .pk-nb-mk": { left: "3px", top: "3px", width: "10px", height: "10px", boxShadow: "0 0 0 1px var(--tf)" },
+        ".pk-nb-tile .pk-nb-fol": { position: "absolute", right: "3px", top: "3px", zIndex: "2", width: "14px", height: "14px" },
+        ".pk-nb-tile.is-xs .pk-nb-fol": { width: "12px", height: "12px" },
+        ".pk-nb-tile .pk-nb-newtag": {
+          display: "none",
+          position: "absolute",
+          left: "2px",
+          right: "2px",
+          bottom: "2px",
+          borderRadius: "3px",
+          background: "#fdba74",
+          color: "#1a0f06",
+          textAlign: "center",
+          fontSize: "12px",
+          fontWeight: "600",
+          lineHeight: "14px",
+          fontStyle: "normal",
+        },
+        // An old reading: the art fades, the words and marks keep their contrast.
+        ".pk-nb-old .pk-nb-art": { opacity: ".4", filter: "saturate(.3)" },
+        ".pk-nb-old .pk-nb-fol": { opacity: ".5" },
+        // Static skeleton: no pulse, no sweep.
+        ".pk-sk": { background: "#1e1a18", borderRadius: "6px" },
+        // Refresh icon while a read is in flight.
+        ".pk-spin": { animation: "pk-nb-spin .9s linear infinite" },
+
+        // Colour roles (DD-24): one filled primary per screen, links underline on hover and focus.
+        ".pk-primary": { background: "#f97316", color: "#1a0f06" },
+        ".pk-primary:hover": { background: "#fb923c" },
+        ".pk-link": { color: "#fdba74", textUnderlineOffset: "3px" },
+        ".pk-link:hover, .pk-link:focus-visible": { textDecoration: "underline" },
+
+        // Loops stop while the tab is hidden.
+        ".pk-app.is-paused, .pk-app.is-paused *, .pk-app.is-paused *::before, .pk-app.is-paused *::after": {
+          animationPlayState: "paused",
+        },
+
+        "@media (max-width: 1179.98px), (max-height: 560px)": {
+          ".pk-eyes": { width: "20px", height: "20px", borderRadius: "6px", gap: "2px" },
+          ".pk-eyes i": { width: "5px", height: "8px" },
+          ".pk-eyes.is-wide i": { width: "6px", height: "10px" },
+          ".pk-eyes.is-shut i": { height: "2px" },
+          ".pk-eyes-sm": { width: "16px", height: "16px" },
+          ".pk-eyes-sm i": { width: "3.5px", height: "6px" },
+          ".pk-eyes-sm.is-wide i": { width: "4px", height: "8px" },
+        },
+        "@media (prefers-reduced-motion: reduce)": {
+          ".pk-eyes.is-blink i": { animation: "none" },
+          ".pk-radar::before": { animation: "none" },
+          ".pk-spin": { animation: "none" },
+          ".pk-nb-tile.is-new::after": { animation: "none", opacity: "1" },
+          ".pk-nb-tile .pk-nb-newtag": { display: "block" },
         },
       })
     }),

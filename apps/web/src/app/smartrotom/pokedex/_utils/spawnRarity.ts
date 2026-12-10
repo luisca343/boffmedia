@@ -19,12 +19,17 @@ export function classifyRarity(percentage: number): RarityTier {
   return "common"
 }
 
-/** Enough decimals that a 0.0004 % roll never prints as 0.00. */
-export function formatPercentage(pct: number): string {
+/**
+ * A spawn chance as a number in the reader's locale, never the unit: callers add " %".
+ * More decimals for smaller chances, so a 0.0004 % roll never prints as 0.00 and
+ * anything under 0.001 reads "<0,001".
+ */
+export function formatPct(pct: number, locale: string): string {
   if (!Number.isFinite(pct)) return "—"
-  if (pct <= 0.0009) return pct.toFixed(4)
-  if (pct < 0.1) return pct.toFixed(3)
-  return pct.toFixed(2)
+  const format = (value: number, digits: number) =>
+    new Intl.NumberFormat(locale, { minimumFractionDigits: digits, maximumFractionDigits: digits }).format(value)
+  if (pct < 0.001) return `<${format(0.001, 3)}`
+  return format(pct, pct < 0.01 ? 3 : pct < 1 ? 2 : 1)
 }
 
 /** Rarest first (lowest chance), then by dex so the order is stable between refreshes. */

@@ -119,7 +119,7 @@ export function PokemonSprite({
   if (visibility === "hidden") return null
   // Only while the sprite manifest itself is still loading: a quiet placeholder of the final
   // size, so nothing around it moves when the image arrives.
-  if (!imageUrl) return <div aria-hidden="true" style={{ width, height }} className={`animate-pulse rounded-xl bg-white/[0.03] ${className ?? ""}`} />
+  if (!imageUrl) return <div aria-hidden="true" style={{ width, height }} className={`rounded-xl bg-white/[0.03] ${className ?? ""}`} />
 
   const iconFallback = (
     <ImageFallback

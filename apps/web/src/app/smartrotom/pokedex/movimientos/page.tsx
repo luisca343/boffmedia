@@ -3,6 +3,7 @@ import { useState, useMemo } from "react"
 import { useTranslations } from "next-intl"
 import { useGetAllMoves } from "@/hooks/pokemon/useGetAllMoves"
 import { ScreenShell } from "../_components/ScreenShell"
+import { ConsultaTabs } from "../_components/ConsultaTabs"
 import { PageHead, MetaStat } from "../_components/PageHead"
 import { RefList } from "../_components/RefList"
 import { SearchField } from "../_components/SearchField"
@@ -42,6 +43,7 @@ export default function MovimientosPage() {
 
   return (
     <ScreenShell>
+      <ConsultaTabs current="movimientos" />
       <PageHead
         title={t("movimientos_title")}
         desc={t("movimientos_desc")}

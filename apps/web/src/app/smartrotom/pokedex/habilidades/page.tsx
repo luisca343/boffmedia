@@ -3,6 +3,7 @@ import { useState, useMemo } from "react"
 import { useTranslations } from "next-intl"
 import { useGetAllAbilities } from "@/hooks/pokemon/useGetAllAbilities"
 import { ScreenShell } from "../_components/ScreenShell"
+import { ConsultaTabs } from "../_components/ConsultaTabs"
 import { PageHead, MetaStat } from "../_components/PageHead"
 import { RefList } from "../_components/RefList"
 import { SearchField } from "../_components/SearchField"
@@ -41,6 +42,7 @@ export default function HabilidadesPage() {
 
   return (
     <ScreenShell>
+      <ConsultaTabs current="habilidades" />
       <PageHead
         title={t("habilidades_title")}
         desc={t("habilidades_desc")}

@@ -552,7 +552,7 @@ export const COVERAGE: Record<AppKey, Partial<Record<JobId, Coverage>>> = {
     paneles: "las fichas usan las superficies .dex-panel de DexHomeStyles",
     dialogo: "usa un <dialog> nativo propio, en GoalsCard",
     avisos: "usa el aviso local .dex-toast de DexChromeStyles",
-    progreso: "usa DexProgress, un anillo propio en la barra lateral",
+    progreso: "Inicio muestra «Tu Pokédex» con el siguiente hito, los mismos de Progreso",
     vacio: "usa ScreenMessage y los esqueletos .dex-skel",
   },
   tx: { paneles: "DestinationsPanel y SelectedCard son componentes propios de Taxi" },

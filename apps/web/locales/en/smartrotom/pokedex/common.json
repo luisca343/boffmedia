@@ -210,8 +210,6 @@
     "biome_hide_caught": "Hide caught",
     "biome_loading": "Loading…",
     "biome_no_pokemon": "No Pokémon found in this biome.",
-    "spawns_visible_of": "visible",
-    "spawns_no_pokemon": "No Pokémon appearing right now.",
     "topbar_search_placeholder": "Search Pokémon, move, ability…",
     "topbar_search_placeholder_short": "Search the Pokédex",
     "topbar_search_aria": "Search Pokémon, move, ability",
@@ -222,7 +220,6 @@
     "dexlist_search_placeholder": "Search by name or number…",
     "dexlist_no_results": "No Pokémon match the search.",
     "lastregistries_no_records": "No recent records",
-    "possiblespawns_no_available": "No Pokémon available to catch",
     "abilitydetail_desc": "Description",
     "abilitydetail_eyebrow": "Ability",
     "abilitydetail_title": "Ability Details",
@@ -284,26 +281,6 @@
     "registro_lcd_id": "ID",
     "registro_lcd_scan": "SCAN",
     "registro_unknown_name": "???",
-    "secondary_entries": "entries",
-    "sidebar_abilities": "Abilities",
-    "sidebar_appearances": "Spawns",
-    "sidebar_biomes": "Biomes",
-    "sidebar_data": "Data",
-    "sidebar_home": "Home",
-    "sidebar_moves": "Moves",
-    "sidebar_pokemon": "Pokémon",
-    "sidebar_reference": "Reference",
-    "sidebar_types": "Types",
-    "spawns_captured": "Captured",
-    "spawns_desc": "Spawn locations",
-    "spawns_eyebrow": "Spawns",
-    "spawns_hide": "Hide",
-    "spawns_of": "of",
-    "spawns_seen": "Seen",
-    "spawns_title": "Spawns",
-    "spawns_visible": "Visible",
-    "spawns_outdated": "Not in-game",
-    "spawns_outdatedDesc": "Spawn data updates only in-game. The data shown here may be outdated.",
     "spawnscard_all": "All",
     "spawnscard_rares": "Rare",
     "spawnscard_ultra": "Ultra Rare",
@@ -341,7 +318,7 @@
       "uncommon": "Uncommon",
       "rare": "Rare",
       "ultra": "Ultra Rare",
-      "legendary": "Legendary"
+      "legendary": "Extremely rare"
     },
     "hero": {
       "modelOpen": "View in 3D",
@@ -408,15 +385,8 @@
       "weightHint": "Pixelmon's relative spawn weight: the lower, the rarer. It is not a percentage."
     },
     "sidebar": {
-      "nav": "Pokédex sections",
-      "collapse": "Collapse sidebar",
-      "expand": "Expand sidebar",
-      "progressAria": "{caught} of {total} caught ({pct}%), {seen} seen",
       "progressSignedOut": "Sign in to track your progress",
-      "progressUnavailable": "Progress unavailable",
-      "recentTitle": "Recent",
-      "recentEmpty": "Entries you open will show up here",
-      "countAria": "{label}: {count}"
+      "progressUnavailable": "Progress unavailable"
     },
     "dexlist_filters": "Filters",
     "dexlist_filters_clear": "Clear filters",
@@ -427,40 +397,8 @@
     "dexlist_filter_all_gens": "All",
     "dexlist_filter_unseen": "Unseen",
     "home": {
-      "topbar": {
-        "surprise": "Surprise me: open a Pokémon you haven't caught yet",
-        "surpriseSignedOut": "Sign in to get a surprise Pokémon",
-        "surpriseLoading": "Loading the Pokédex…",
-        "surpriseDone": "You've caught them all!",
-        "filter": "Open the Pokémon list with filters"
-      },
       "spawns": {
-        "title": "Live spawns",
-        "statusLive": "{count, plural, one {# Pokémon nearby} other {# Pokémon nearby}}",
-        "statusScanning": "Scanning the area…",
-        "locationAria": "Your position: {world}, coordinates {x}, {y}, {z}",
-        "refreshAria": "Refresh spawns now (next read in {seconds}s)",
-        "refreshNow": "Refresh spawns now",
-        "filterAria": "Filter by rarity",
-        "legendAria": "Rarities present",
-        "spotlightEyebrow": "Rarest nearby",
-        "spotlightEyebrowSample": "Featured",
-        "chance": "Chance",
-        "spotlightOpen": "Open entry",
-        "spotlightUnseen": "You've never seen it! Here's your chance.",
-        "spotlightSeen": "You've seen it, but haven't caught it yet.",
-        "spotlightCaught": "Already in your collection.",
-        "spotlightShiny": "You have it as a shiny.",
-        "gridTitle": "Also nearby",
-        "gridEmptyFilter": "Nothing of this rarity is spawning right now.",
-        "viewAll": "{count, plural, one {See # spawn} other {See all # spawns}}",
-        "tileAria": "{name} · {rarity} · {pct}%",
-        "loadingTitle": "Looking for Pokémon nearby…",
-        "loadingBody": "Reading from the game which Pokémon can spawn around you.",
-        "emptyTitle": "Nothing spawning nearby",
-        "emptyBody": "Try another biome, time of day or weather. The radar rescans on its own.",
-        "sampleChip": "Sample data",
-        "sampleHint": "Live spawns are only read in game."
+        "tileAria": "{name} · {rarity} · {pct}%"
       },
       "collection": {
         "title": "Your collection",
@@ -566,8 +504,7 @@
         }
       },
       "masthead": {
-        "title": "Pokédex",
-        "statRegions": "regions complete"
+        "title": "Pokédex"
       },
       "dex": {
         "title": "Your living Pokédex",
@@ -586,74 +523,8 @@
         "emptyMissing": "You have them all!",
         "emptyCaught": "You have not caught any here yet."
       },
-      "nearby": {
-        "title": "Nearby"
-      },
       "activity": {
         "title": "Your activity"
-      },
-      "hero": {
-        "tagline": "Everything about the Pokémon in your world: who lives nearby, what you still have to catch, and how they fight.",
-        "statCaught": "caught",
-        "showcaseRole": "carousel",
-        "showcaseAria": "The rarest nearby",
-        "showcaseDot": "Show {n} of {total}",
-        "pause": "Pause the carousel",
-        "play": "Resume the carousel",
-        "quietTitle": "Nothing in sight",
-        "kicker": "The rarest near you",
-        "regionsAria": "Your progress by region",
-        "regionsTitle": "Your progress by region",
-        "regionsTitleOut": "Regions",
-        "totals": "<b>{species}</b>/{speciesTotal} species · <b>{forms}</b>/{formsTotal} forms · <b>{shiny}</b> shiny",
-        "regionForms": "{caught}/{total} forms",
-        "regionSpecies": "{total} species"
-      },
-      "explore": {
-        "title": "Explore",
-        "pokemon": {
-          "title": "Pokémon",
-          "desc": "Every species and form by region, with what you have already caught.",
-          "figure": "{species} species · {forms} forms",
-          "next": "{count} left in {region}",
-          "progress": "{caught} of {total}"
-        },
-        "mine": {
-          "title": "My Pokédex",
-          "desc": "Your journal: progress by region, captures, goals and milestones.",
-          "last": "Last capture: {name}",
-          "streak": "{count, plural, one {day in a row} other {days in a row}}",
-          "week": "This week"
-        },
-        "spawns": {
-          "title": "Spawns",
-          "desc": "The Pokémon that can spawn around you right now.",
-          "figure": "{count} nearby",
-          "unseen": "{count, plural, one {# undiscovered} other {# undiscovered}}"
-        },
-        "biomes": {
-          "title": "Biomes",
-          "desc": "What spawns in each biome of the world."
-        },
-        "moves": {
-          "title": "Moves",
-          "desc": "Power, accuracy and who learns each move."
-        },
-        "abilities": {
-          "title": "Abilities",
-          "desc": "What each ability does and which Pokémon have it."
-        },
-        "types": {
-          "title": "Types",
-          "desc": "Strengths and weaknesses of all 18 types."
-        },
-        "mineGroup": "Your Pokédex",
-        "refGroup": "Reference"
-      },
-      "live": {
-        "title": "Right now",
-        "nearby": "Near you",
-        "allCaptures": "Your journal"
       }
     },
     "info_overview": "Overview",
@@ -690,20 +561,12 @@
     "ref_show_all": "Show all {count}",
     "ref_show_less": "Show fewer",
     "biome_all_hidden": "Every Pokémon in this biome is hidden by the filters.",
-    "spawns_all_hidden": "Every spawn is hidden by the filters.",
-    "spawns_loading": "Loading spawns…",
     "fav_only": "Favorites only",
     "fav_none_hint": "Bookmark a form from its entry to filter by it here.",
     "fav_browse": "Browse the Pokédex",
-    "fav_no_match_nearby": "{count, plural, one {Your favorite isn't nearby right now.} other {None of your # favorites are nearby right now.}}",
-    "fav_no_match_sample": "{count, plural, one {Your favorite isn't in the sample data.} other {None of your # favorites are in the sample data.}}",
-    "fav_no_match_hint": "{count, plural, one {There is # other spawn nearby.} other {There are # other spawns nearby.}}",
-    "fav_show_all_spawns": "Show all spawns",
-    "fav_view_all_nearby": "See favorites in Nearby spawns ({count})",
     "fav_no_match_biome": "{count, plural, one {Your favorite can't appear in this biome.} other {None of your # favorites can appear in this biome.}}",
     "fav_no_match_biome_hint": "{count, plural, one {This biome has # possible encounter.} other {This biome has # possible encounters.}}",
     "fav_show_all_encounters": "Show all encounters",
-    "sidebar_mine": "My Pokédex",
     "mine": {
       "title": "My Pokédex",
       "desc": "Your trainer journal: progress by region, captures day by day, goals and milestones.",
@@ -758,6 +621,192 @@
       "viewAnalysis": "Analysis",
       "viewAria": "View",
       "pokemonTitlePure": "Pure <types></types> Pokémon"
+    },
+    "band": {
+      "navLabel": "Pokédex sections",
+      "key": {
+        "inicio": "Home",
+        "pokemon": "Pokémon",
+        "habitats": "Habitats",
+        "consulta": "Reference",
+        "progreso": "Progress"
+      },
+      "keyTitle": "{label} · key {n}",
+      "readout": {
+        "sample": "Outside the game · sample data",
+        "sampleShort": "Outside the game",
+        "lost": "No signal",
+        "near": "{name} can spawn near you",
+        "nearShort": "{name} near",
+        "nearTiny": "Near",
+        "nearAria": "{name} can spawn near you, go to Home",
+        "live": "Live"
+      },
+      "refresh": "Read the Pokédex and the signals again",
+      "search": "Search",
+      "searchTitle": "Search · key /",
+      "keys": "Keys"
+    },
+    "search": {
+      "dialogLabel": "Search the Pokédex"
+    },
+    "teclas": {
+      "title": "Keys · {where}",
+      "close": "Close the keys",
+      "row": {
+        "nav": {
+          "k": "1–5",
+          "d": "Go to Home, Pokémon, Habitats, Reference or Progress"
+        },
+        "search": {
+          "k": "/ · Ctrl K",
+          "d": "Search for a Pokémon"
+        },
+        "help": {
+          "k": "?",
+          "d": "Open these keys"
+        },
+        "close": {
+          "k": "Esc",
+          "d": "Close what is open"
+        },
+        "boardMove": {
+          "k": "← ↑ ↓ →",
+          "d": "Move across the signals"
+        },
+        "boardOpen": {
+          "k": "Enter",
+          "d": "Open its entry at Area"
+        },
+        "tabs": {
+          "k": "← →",
+          "d": "Switch tab (in the tab row)"
+        }
+      },
+      "shortcuts": "Single-key shortcuts (1–5, /, ?)"
+    },
+    "voice": {
+      "unseenName": "No. {no}",
+      "reading": "{count, plural, one {# signal near you.} other {# signals near you.}}",
+      "following": "{name}, which you follow, can spawn near you.",
+      "rarest": "The rarest right now is {name}.",
+      "sample": "Outside the game I cannot scan. Here is sample data.",
+      "lost": "I have no signal from the game. What you see may have changed.",
+      "none": "There are no signals near you now.",
+      "signedOut": "Without your player I do not know what you have: sign in to see your marks and filters.",
+      "loading": "Reading the signals…",
+      "dexError": "I could not read your Pokédex."
+    },
+    "consulta": {
+      "tabsLabel": "Reference",
+      "tab": {
+        "tipos": "Types",
+        "movimientos": "Moves",
+        "habilidades": "Abilities"
+      },
+      "tabAria": "{label}, {count}"
+    },
+    "inicio": {
+      "title": "Near you",
+      "signals": "{count, plural, one {# signal} other {# signals}}",
+      "filterLabel": "Which signals show",
+      "filter": {
+        "all": "All",
+        "missing": "Not caught",
+        "unseen": "Not seen",
+        "following": "Following"
+      },
+      "read": "read {age}",
+      "ageSeconds": "{s} s ago",
+      "ageMinutes": "{m} min ago",
+      "auto": "updates by itself",
+      "sampleLabel": "sample data",
+      "sampleLabelShort": "sample",
+      "refresh": "Read the spawns now",
+      "boardLabel": "Signals near you",
+      "tileAria": "{name}, {rarity}, {pct} % chance",
+      "tileAriaSample": "{name}, sample data",
+      "tileAriaUnseen": "Not seen, No. {no}, {rarity}, {pct} %",
+      "tileNew": "new in this reading",
+      "newTag": "New",
+      "moreAria": "See the {count} signals that do not fit here",
+      "allTitle": "All signals · {count}",
+      "pctNote": "% = spawn chance the game reports",
+      "pctNoteShort": "% = chance",
+      "legendNoDex": "no data from your Pokédex",
+      "countOld": "from the last reading",
+      "legendLabel": "Legend",
+      "legend": {
+        "unseen": "Not seen",
+        "following": "You follow it"
+      },
+      "strip": {
+        "more": "Further down"
+      },
+      "empty": {
+        "noneTitle": "No signals right now",
+        "noneHint": "The game reads them again by itself every 30 s.",
+        "followNoneTitle": "You do not follow any Pokémon yet",
+        "followNoneHint": "Press «Follow» on a signal or an entry and you will see here if it is near.",
+        "followAwayTitle": "None of the ones you follow is near",
+        "followAwayHint": "{count, plural, one {The Pokémon you follow does not spawn near you now.} other {None of your # followed Pokémon spawns near you now.}}",
+        "missingTitle": "You have them all",
+        "missingHint": "You have caught everything that can spawn near you now.",
+        "unseenTitle": "You have seen them all",
+        "unseenHint": "Nothing unseen is left among the current signals.",
+        "showAll": "Show all"
+      },
+      "lost": {
+        "title": "No signal from the game",
+        "hint": "I could not read the spawns. I will try again in 30 s."
+      },
+      "banner": "No signal · last reading {age}.",
+      "retry": "Retry",
+      "loading": "Reading the signals",
+      "readingNow": "reading…",
+      "liveChange": "{count, plural, one {New reading: # signal} other {New reading: # signals}}; {added} new and {gone} gone."
+    },
+    "panel": {
+      "statusUnavailable": "Status unavailable",
+      "label": "Chosen signal",
+      "kickerFirst": "The rarest of {total}",
+      "kickerNth": "{n, selectordinal, one {#st of {total} by rarity} two {#nd of {total} by rarity} few {#rd of {total} by rarity} other {#th of {total} by rarity}}",
+      "kickerLast": "In the last reading",
+      "kickerSample": "In the sample reading",
+      "levels": "Levels {min}–{max} · {method}",
+      "levelOne": "Level {level} · {method}",
+      "levelsScope": "across the game",
+      "levelsNone": "No level data",
+      "levelsError": "I could not read its levels",
+      "region": "{region} region",
+      "open": "See entry",
+      "follow": "Follow",
+      "following": "Following",
+      "noneFiltered": "No signal passes this filter.",
+      "noneYet": "When there are signals, the one you pick opens here."
+    },
+    "you": {
+      "title": "Your Pokédex",
+      "count": "{caught} of {total}",
+      "countLabel": "species caught",
+      "milestone": "{left} to go to reach {goal} species.",
+      "complete": "You have caught every species.",
+      "regionsLabel": "By region",
+      "regionAria": "{region}: {caught} of {total} caught. Open in Progress",
+      "followTitle": "The ones you follow",
+      "near": "Can spawn near you",
+      "away": "Not spawning near you now",
+      "followEmpty": "You do not follow any Pokémon yet. Press «Follow» on a signal or an entry.",
+      "signedOut": "Sign in with your player to see your progress.",
+      "unavailable": "I could not read your Pokédex right now."
+    },
+    "ref": {
+      "tipos": "Weaknesses and resistances of one or two types",
+      "movimientos": "{count, plural, one {# move and who learns it} other {# moves and who learns them}}",
+      "habilidades": "{count, plural, one {# ability and who has it} other {# abilities and who has them}}",
+      "habitats": "{count, plural, one {# biome and who lives in it} other {# biomes and who lives in each}}",
+      "recent": "Recent",
+      "recentEmpty": "The entries you open will appear here."
     }
   }
 }

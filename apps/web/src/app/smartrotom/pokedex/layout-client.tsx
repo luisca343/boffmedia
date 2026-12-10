@@ -1,26 +1,37 @@
 "use client"
 import type { ReactNode } from "react"
+import { usePathname } from "next/navigation"
 import { useLoadPokedex, usePokedexData } from "@/hooks/usePokedexData"
 import { LoadingScreen } from "@/components/smartrotom/Loading"
+import { LiveReadingProvider } from "./_hooks/LiveReading"
+import { PokedexBand } from "./_components/PokedexBand"
 
-// Ambient multi-layer background lifted from the Pokédex design tokens.
-// Kept inline: Tailwind can't express stacked radial gradients.
-const PK_BG =
-  "radial-gradient(1200px 600px at 80% -10%, rgba(249,115,22,.06), transparent 70%)," +
-  "radial-gradient(900px 500px at -10% 30%, rgba(6,182,212,.05), transparent 70%)," +
-  "radial-gradient(900px 600px at 50% 110%, rgba(168,85,247,.05), transparent 70%)," +
-  "#030609"
+const HOME = "/smartrotom/pokedex"
+const REGISTRO = `${HOME}/registro`
 
+// The orange band is the app's frame: it shows in the screen's rounded top corners. The registry keeps
+// its own full-bleed layout and renders without the band. Inicio never waits behind the loading screen:
+// it draws its own loading state.
 export default function PokedexLayout({ children }: { children: ReactNode }) {
   useLoadPokedex()
   const { isLoading } = usePokedexData()
+  const pathname = usePathname() ?? ""
+  const bare = pathname === REGISTRO || pathname.startsWith(`${REGISTRO}/`)
 
   return (
-    <div
-      className="pk-app h-full overflow-hidden font-pk text-pk-surface-100 antialiased [font-feature-settings:'ss01','cv11']"
-      style={{ background: PK_BG }}
-    >
-      {isLoading ? <LoadingScreen /> : children}
+    <div className="pk-app flex h-full flex-col overflow-hidden bg-pk-band font-pk text-pk-tx-1 antialiased">
+      <LiveReadingProvider>
+        {bare ? (
+          <div className="min-h-0 flex-1 overflow-hidden bg-pk-gr-0">{children}</div>
+        ) : (
+          <>
+            <PokedexBand />
+            <div className="pk-screen min-h-0 flex-1 overflow-hidden rounded-t-[10px] bg-pk-gr-0">
+              {isLoading && pathname !== HOME ? <LoadingScreen /> : children}
+            </div>
+          </>
+        )}
+      </LiveReadingProvider>
     </div>
   )
 }

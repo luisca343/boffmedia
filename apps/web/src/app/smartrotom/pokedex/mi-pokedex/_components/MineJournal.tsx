@@ -4,10 +4,12 @@ import Link from "next/link"
 import { useMemo, type CSSProperties } from "react"
 import { useTranslations } from "next-intl"
 import { useFormat } from "@boffmedia/ui/useFormat"
+// unslop-anything-ignore sparkle-icon (Pokédex chart: the shiny mark, always beside its label)
 import { Flame, SparklesIcon } from "@boffmedia/ui"
 import type { DexBreakdown } from "../../_hooks/useDexBreakdown"
 import { addDays, captureStreak, dayKey, startOfDay, REGISTRY_WINDOW_DAYS, type RegistryRow, type WeekActivity } from "../../_utils/captureLog"
 import { generationLabel, regionName } from "../../_utils/generation"
+import { MILESTONE_STEPS } from "../../_utils/milestones"
 import { CaptureTimeline } from "../../_components/CaptureTimeline"
 import { GoalsCard } from "../../_components/GoalsCard"
 
@@ -45,6 +47,7 @@ export function MineJournal({
       <ul className="dex-mine-figures m-0 list-none p-0">
         <Figure label={t("index.unitSpecies")} value={breakdown?.species.caught} total={breakdown?.species.total} />
         <Figure label={t("index.unitForms")} value={breakdown?.forms.caught} total={breakdown?.forms.total} />
+        {/* unslop-anything-ignore sparkle-icon (Pokédex chart: the shiny mark, labelled) */}
         <Figure label={t("home.collection.statShiny")} value={breakdown?.shiny} icon={<SparklesIcon className="h-5 w-5 text-pk-shiny" aria-hidden="true" />} />
         <Figure
           label={t("home.streak.streakLabel", { count: streak.days })}
@@ -179,7 +182,7 @@ function Milestones({ breakdown }: { breakdown: DexBreakdown | null }) {
   const items = useMemo(() => {
     if (!breakdown) return []
     const out: { key: string; label: string; done: boolean; value: number; total: number }[] = []
-    const steps = [10, 50, 100, 250, 500, 750, 1000].filter((n) => n <= breakdown.species.total)
+    const steps = MILESTONE_STEPS.filter((n) => n <= breakdown.species.total)
     const reached = steps.filter((n) => breakdown.species.caught >= n)
     const nextStep = steps.find((n) => breakdown.species.caught < n)
     for (const n of reached.slice(-2)) out.push({ key: `s${n}`, label: t("mine.milestoneSpecies", { count: n }), done: true, value: n, total: n })
