@@ -3,6 +3,8 @@ import { SpawnInfo } from "../../_types/spawnInfo"
 import { GenderProperties, Pokemon } from "@/types/Pokemon"
 import type { SubTree } from "@/types/pokedex"
 import { StatsTable } from "./_components/StatsTable"
+import { BreedingSection } from "./_components/BreedingSection"
+import { behaviourLine } from "./_utils/entryFacts"
 import { SpawnTable } from "./_components/SpawnTable"
 import { EntryHeader } from "./_components/EntryHeader"
 import { BasicInfo } from "./_components/ClientBasicInfo"
@@ -110,6 +112,8 @@ export default async function EntradaPokedex({ params }: any) {
   const type1 = (pokemon.forms[formIndex]?.types?.[0] ?? pokemon.forms[0]?.types?.[0]) as string
   const type2 = (pokemon.forms[formIndex]?.types?.[1] ?? pokemon.forms[0]?.types?.[1]) as string
 
+  const behaviour = behaviourLine(pokemon.forms[formIndex].aggression ?? pokemon.forms[0]?.aggression)
+
   const genderProperties = pokemon.forms[formIndex].genderProperties as GenderProperties[]
   const palettes: GenderPalettes[] = (genderProperties ?? []).map((gender) => ({
     gender: gender.gender,
@@ -139,6 +143,9 @@ export default async function EntradaPokedex({ params }: any) {
                 </Link>
               }
             />
+            <p className="m-0 mb-3 text-[0.8125rem] text-pk-tx-2">
+              {behaviour ? t("behaviour.line", { flee: behaviour.flee, ignore: behaviour.ignore, attack: behaviour.attack }) : t("behaviour.none")}
+            </p>
             <SpawnTable spawns={spawns} />
           </section>
 
@@ -147,23 +154,28 @@ export default async function EntradaPokedex({ params }: any) {
             <EvoTree params={{ id: pokemon.dex.toString(), form: formName }} />
           </section>
 
+          <section id="breeding" className="scroll-mt-4">
+            <SectionHead num="04" title={t("entrada_breeding")} />
+            <BreedingSection pokemon={pokemon} formIndex={formIndex} />
+          </section>
+
           <section id="stats" className="scroll-mt-4">
-            <SectionHead num="04" title={t("entrada_base_stats")} sub={t("entrada_stats_sub")} />
+            <SectionHead num="05" title={t("entrada_base_stats")} sub={t("entrada_stats_sub")} />
             <StatsTable pokemon={pokemon} formIndex={formIndex} />
           </section>
 
           <section id="effect" className="scroll-mt-4">
-            <SectionHead num="05" title={t("entrada_type_effectiveness")} />
+            <SectionHead num="06" title={t("entrada_type_effectiveness")} />
             <TypeEffectivenessSection type1={type1} type2={type2} />
           </section>
 
           <section id="moves" className="scroll-mt-4">
-            <SectionHead num="06" title={t("entrada_moves")} />
+            <SectionHead num="07" title={t("entrada_moves")} />
             <UnifiedMovesTable pokemon={pokemon} formIndex={formIndex} moveData={moves} />
           </section>
 
           <section id="variants" className="scroll-mt-4">
-            <SectionHead num="07" title={t("entrada_variants_and_shiny")} />
+            <SectionHead num="08" title={t("entrada_variants_and_shiny")} />
             <PalettesSection pokemonIndex={pokemonIndex} formName={formName} />
           </section>
         </div>

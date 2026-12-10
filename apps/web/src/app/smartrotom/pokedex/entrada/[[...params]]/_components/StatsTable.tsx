@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl"
 import { statColor, totalStatColor } from "../../../_utils/dexMeta"
 import { ChevronDownIcon, SettingsIcon } from "@boffmedia/ui"
 import { Button, Input, inputClass } from "../../../_components/ui"
+import { EXPERIENCE_GROUP_KEYS, evYieldList, experienceGroupKey } from "../_utils/entryFacts"
 
 const STAT_LABELS: Record<string, string> = {
   hp: "stat_hp",
@@ -29,6 +30,48 @@ const headCls = "font-pk-mono text-[0.6875rem] uppercase tracking-[0.08em] text-
 function calcStat(base: number, level: number, iv: number, ev: number, isHP: boolean, nature = 1): number {
   if (isHP) return Math.floor(((2 * base + iv + Math.floor(ev / 4)) * level) / 100 + level + 10)
   return Math.floor((((2 * base + iv + Math.floor(ev / 4)) * level) / 100 + 5) * nature)
+}
+
+const KNOWN_EXP: readonly string[] = EXPERIENCE_GROUP_KEYS
+
+/** Entrenamiento: what it gives when beaten and how it levels. A missing field says «Sin datos», never a guess. */
+function Training({ pokemon, formIndex }: { pokemon: Pokemon; formIndex: number }) {
+  const t = useTranslations("pokedex")
+  const form = pokemon.forms[formIndex]
+  const base = pokemon.forms[0]
+  const evs = evYieldList(form?.evYields ?? base?.evYields)
+  const expKey = experienceGroupKey(form?.experienceGroup ?? base?.experienceGroup)
+  const friendship = form?.spawn?.baseFriendship ?? base?.spawn?.baseFriendship
+  const baseExp = form?.spawn?.baseExp ?? base?.spawn?.baseExp
+  const noData = t("noData")
+  const num = (n: number | undefined) => (typeof n === "number" ? <span className="tabular-nums">{n}</span> : noData)
+  return (
+    <section aria-labelledby="entry-training" className="mt-5 border-t border-white/[0.06] pt-4">
+      <h3 id="entry-training" className="m-0 mb-3 text-[0.8125rem] font-semibold text-pk-tx-2">
+        {t("training.title")}
+      </h3>
+      <dl className="m-0 grid grid-cols-[repeat(auto-fit,minmax(11rem,1fr))] gap-x-8 gap-y-4">
+        <div className="flex flex-col gap-1">
+          <dt className="text-[12px] text-pk-tx-3">{t("training.evs")}</dt>
+          <dd className="m-0 text-[0.9375rem] font-semibold text-pk-tx-1">
+            {evs === null ? noData : evs.length === 0 ? t("training.evNone") : evs.map((e) => t("training.evPlus", { value: e.value, stat: t(`evStat.${e.stat}`) })).join(" · ")}
+          </dd>
+        </div>
+        <div className="flex flex-col gap-1">
+          <dt className="text-[12px] text-pk-tx-3">{t("training.curve")}</dt>
+          <dd className="m-0 text-[0.9375rem] font-semibold text-pk-tx-1">{expKey === null ? noData : KNOWN_EXP.includes(expKey) ? t(`expGroup.${expKey}`) : expKey}</dd>
+        </div>
+        <div className="flex flex-col gap-1">
+          <dt className="text-[12px] text-pk-tx-3">{t("training.friendship")}</dt>
+          <dd className="m-0 text-[0.9375rem] font-semibold text-pk-tx-1">{num(friendship)}</dd>
+        </div>
+        <div className="flex flex-col gap-1">
+          <dt className="text-[12px] text-pk-tx-3">{t("training.exp")}</dt>
+          <dd className="m-0 text-[0.9375rem] font-semibold text-pk-tx-1">{num(baseExp)}</dd>
+        </div>
+      </dl>
+    </section>
+  )
 }
 
 export function StatsTable({ pokemon, formIndex }: { pokemon: Pokemon; formIndex: number }) {
@@ -108,6 +151,8 @@ export function StatsTable({ pokemon, formIndex }: { pokemon: Pokemon; formIndex
           {rank.tier?.[0] ? <span className="font-pk-mono text-pk-warning">{rank.tier[0]}</span> : null}
         </p>
       )}
+
+      <Training pokemon={pokemon} formIndex={formIndex} />
 
       <div className="mt-4 border-t border-white/[0.06]">
         <Button

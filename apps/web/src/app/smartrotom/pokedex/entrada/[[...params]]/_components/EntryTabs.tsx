@@ -9,6 +9,7 @@ const TABS = [
   { id: "info", label: "tab_info" },
   { id: "spawns", label: "tab_spawns" },
   { id: "evo", label: "tab_evolution" },
+  { id: "breeding", label: "tab_breeding" },
   { id: "stats", label: "tab_stats" },
   { id: "effect", label: "tab_effectiveness" },
   { id: "moves", label: "tab_moves" },

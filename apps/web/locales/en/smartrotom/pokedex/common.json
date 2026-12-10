@@ -875,6 +875,74 @@
       "evolvesFrom": "Evolves from {name}",
       "evolvesLevel": "Level {level}.",
       "noBiomes": "No wild spawns"
+    },
+    "tab_breeding": "Breeding",
+    "entrada_breeding": "Breeding",
+    "noData": "No data",
+    "eggGroup": {
+      "monster": "Monster",
+      "water1": "Water 1",
+      "bug": "Bug",
+      "flying": "Flying",
+      "field": "Field",
+      "fairy": "Fairy",
+      "grass": "Grass",
+      "humanlike": "Human-Like",
+      "water3": "Water 3",
+      "mineral": "Mineral",
+      "amorphous": "Amorphous",
+      "water2": "Water 2",
+      "ditto": "Ditto",
+      "dragon": "Dragon",
+      "undiscovered": "Undiscovered"
+    },
+    "expGroup": {
+      "erratic": "Erratic",
+      "fast": "Fast",
+      "mediumfast": "Medium Fast",
+      "mediumslow": "Medium Slow",
+      "slow": "Slow",
+      "fluctuating": "Fluctuating"
+    },
+    "evStat": {
+      "hp": "HP",
+      "attack": "Attack",
+      "defense": "Defense",
+      "specialAttack": "Sp. Atk",
+      "specialDefense": "Sp. Def",
+      "speed": "Speed"
+    },
+    "ride": {
+      "title": "On the server",
+      "ride": "Can be ridden",
+      "fly": "Flies",
+      "surf": "Surfs",
+      "yes": "Yes",
+      "no": "No"
+    },
+    "behaviour": {
+      "none": "No wild behaviour data",
+      "line": "In the wild: flees {flee} % · ignores you {ignore} % · attacks you {attack} %"
+    },
+    "breeding": {
+      "groups": "Egg groups",
+      "cycles": "Egg cycles",
+      "ratio": "Gender ratio: see Data",
+      "partners": "Can breed with",
+      "more": "and {count} more",
+      "ditto": "Also with Ditto",
+      "none": "Cannot breed",
+      "undiscovered": "Its egg group is Undiscovered: it cannot breed with any species.",
+      "list": "Species sharing an egg group"
+    },
+    "training": {
+      "title": "Training",
+      "evs": "Gives when defeated",
+      "evPlus": "+{value} {stat}",
+      "evNone": "Nothing",
+      "curve": "Experience curve",
+      "friendship": "Base friendship",
+      "exp": "Base experience"
     }
   }
 }

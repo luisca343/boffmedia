@@ -875,6 +875,74 @@
       "evolvesFrom": "Evoluciona de {name}",
       "evolvesLevel": "Nivel {level}.",
       "noBiomes": "Sin aparición en libertad"
+    },
+    "tab_breeding": "Crianza",
+    "entrada_breeding": "Crianza",
+    "noData": "Sin datos",
+    "eggGroup": {
+      "monster": "Monstruo",
+      "water1": "Agua 1",
+      "bug": "Bicho",
+      "flying": "Volador",
+      "field": "Campo",
+      "fairy": "Hada",
+      "grass": "Planta",
+      "humanlike": "Humanoide",
+      "water3": "Agua 3",
+      "mineral": "Mineral",
+      "amorphous": "Amorfo",
+      "water2": "Agua 2",
+      "ditto": "Ditto",
+      "dragon": "Dragón",
+      "undiscovered": "Desconocido"
+    },
+    "expGroup": {
+      "erratic": "Errática",
+      "fast": "Rápida",
+      "mediumfast": "Media",
+      "mediumslow": "Parabólica",
+      "slow": "Lenta",
+      "fluctuating": "Fluctuante"
+    },
+    "evStat": {
+      "hp": "PS",
+      "attack": "Ataque",
+      "defense": "Defensa",
+      "specialAttack": "At. esp.",
+      "specialDefense": "Def. esp.",
+      "speed": "Velocidad"
+    },
+    "ride": {
+      "title": "En el servidor",
+      "ride": "Se puede montar",
+      "fly": "Vuela",
+      "surf": "Surfea",
+      "yes": "Sí",
+      "no": "No"
+    },
+    "behaviour": {
+      "none": "Sin datos de comportamiento en libertad",
+      "line": "En libertad: huye {flee} % · te ignora {ignore} % · te ataca {attack} %"
+    },
+    "breeding": {
+      "groups": "Grupos de huevo",
+      "cycles": "Ciclos de huevo",
+      "ratio": "Proporción de sexos: ver en Datos",
+      "partners": "Puede criar con",
+      "more": "y {count} más",
+      "ditto": "También con Ditto",
+      "none": "No puede criar",
+      "undiscovered": "Su grupo de huevo es Desconocido: no puede criar con ninguna especie.",
+      "list": "Especies que comparten grupo de huevo"
+    },
+    "training": {
+      "title": "Entrenamiento",
+      "evs": "Al derrotarlo da",
+      "evPlus": "+{value} {stat}",
+      "evNone": "Nada",
+      "curve": "Curva de experiencia",
+      "friendship": "Amistad base",
+      "exp": "Experiencia base"
     }
   }
 }

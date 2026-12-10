@@ -3,10 +3,11 @@
 import type { Abilities, Pokemon } from "@/types/Pokemon"
 import Link from "next/link"
 import { useLocale, useTranslations } from "next-intl"
-import { ChevronRightIcon } from "@boffmedia/ui"
+import { Check, ChevronRightIcon, Minus, X } from "@boffmedia/ui"
 import { PokedexStatus } from "../../../dexUtils"
 import { usePokedexData } from "@/hooks/usePokedexData"
 import { speciesLabel } from "../../../_utils/entryNames"
+import { rideLines, type Tri } from "../_utils/entryFacts"
 
 // The Minecraft player: the one reference the height bars compare against (A11, F-05).
 const PLAYER_HEIGHT = 1.8
@@ -17,6 +18,20 @@ function Label({ id, children }: { id: string; children: React.ReactNode }) {
     <h3 id={id} className="m-0 mb-2 text-[0.8125rem] font-semibold text-pk-tx-2">
       {children}
     </h3>
+  )
+}
+
+/** One «En el servidor» line: icon and words, never colour alone. */
+function RideRow({ label, value }: { label: string; value: Tri }) {
+  const t = useTranslations("pokedex")
+  const Icon = value === "yes" ? Check : value === "no" ? X : Minus
+  const word = value === "yes" ? t("ride.yes") : value === "no" ? t("ride.no") : t("noData")
+  return (
+    <div className="flex items-center gap-2 py-1.5">
+      <Icon aria-hidden="true" className={`h-3.5 w-3.5 flex-none ${value === "yes" ? "text-[#fdba74]" : "text-pk-tx-3"}`} />
+      <dt className="text-[0.8125rem] text-pk-tx-2">{label}</dt>
+      <dd className="m-0 ml-auto text-[0.8125rem] font-semibold text-pk-tx-1">{word}</dd>
+    </div>
   )
 }
 
@@ -67,13 +82,12 @@ export function BasicInfo({
 
   const height = pokemon.forms[formIndex].dimensions?.height || pokemon.forms[0]?.dimensions?.height
   const catchRate = pokemon.forms[formIndex].catchRate ?? pokemon.forms[0]?.catchRate
-  const baseExp = pokemon.forms[formIndex].spawn?.baseExp ?? pokemon.forms[0]?.spawn?.baseExp
+  const ride = rideLines(pokemon.forms[formIndex].movement ?? pokemon.forms[0]?.movement)
 
   const facts = [
     { label: t("info_height"), value: height ? `${height}` : "—", unit: "m" },
     { label: t("info_weight"), value: pokemon.forms[formIndex].weight || pokemon.forms[0]?.weight || "—", unit: "kg" },
     { label: t("info_catch_rate"), value: catchRate !== undefined ? `${catchRate}` : "—", unit: "/255" },
-    { label: t("info_base_exp"), value: baseExp !== undefined ? `${baseExp}` : "—", unit: "" },
   ]
 
   const renderAbility = (ability: string, hidden: boolean) => {
@@ -114,7 +128,7 @@ export function BasicInfo({
         <Label id={`${idBase}-data`}>{t("info_data")}</Label>
         <div className="flex flex-wrap items-end gap-x-8 gap-y-4">
           {height ? <HeightBars name={isVisible ? speciesLabel(t, pokemon.name) : "???"} height={Number(height)} /> : null}
-          <dl className="m-0 grid min-w-[15rem] flex-1 grid-cols-4 border-y border-pk-ln-1 pk-compact:grid-cols-2">
+          <dl className="m-0 grid min-w-[15rem] flex-1 grid-cols-3 border-y border-pk-ln-1 pk-compact:grid-cols-2">
             {facts.map((fact, i) => (
               <div
                 key={fact.label}
@@ -129,6 +143,14 @@ export function BasicInfo({
                 </dd>
               </div>
             ))}
+          </dl>
+        </div>
+        <div className="mt-4 max-w-[22rem]">
+          <h4 className="m-0 mb-1 text-[0.8125rem] font-semibold text-pk-tx-2">{t("ride.title")}</h4>
+          <dl className="m-0 divide-y divide-pk-ln-1 border-y border-pk-ln-1">
+            <RideRow label={t("ride.ride")} value={ride.ride} />
+            <RideRow label={t("ride.fly")} value={ride.fly} />
+            <RideRow label={t("ride.surf")} value={ride.surf} />
           </dl>
         </div>
       </section>
