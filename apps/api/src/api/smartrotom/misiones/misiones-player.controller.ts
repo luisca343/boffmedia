@@ -2,7 +2,11 @@ import {
   Body,
   Controller,
   Get,
+  HttpCode,
   HttpStatus,
+  Param,
+  ParseEnumPipe,
+  ParseIntPipe,
   Post,
   Req,
   UseGuards,
@@ -12,6 +16,9 @@ import {
 import {
   ApiBadRequestResponse,
   ApiBody,
+  ApiConflictResponse,
+  ApiNotFoundResponse,
+  ApiParam,
   ApiForbiddenResponse,
   ApiInternalServerErrorResponse,
   ApiOperation,
@@ -19,6 +26,7 @@ import {
   ApiServiceUnavailableResponse,
   ApiTags,
   ApiUnauthorizedResponse,
+  ApiUnprocessableEntityResponse,
 } from '@nestjs/swagger';
 import { Request } from 'express';
 import { assertSelfOrServer, resolveActor } from '@api/_utils/auth/actor';
@@ -29,6 +37,8 @@ import { GameOrUserAuthGuard } from '@api/_utils/guards/game-or-user-auth.guard'
 import { MisionesFacadeService } from './misiones.facade.service';
 import { GetUserQuestsDto } from './dto/get-user-quests.dto';
 import { UserQuestData } from './entities/user-quest-data.entity';
+import { QuestAction, QuestActionBodyDto } from './dto/quest-action.dto';
+import { QuestActionResult } from './entities/quest-action-result.entity';
 
 /**
  * One player's quests with their progress.
@@ -60,6 +70,54 @@ export class MisionesPlayerController {
   })
   async getMyQuests(@CurrentMcUuid() uuid: string) {
     return await this.misionesFacadeService.getQuestsForUser(uuid);
+  }
+
+  /**
+   * Accept, abandon or finish one of the signed-in player's quests. The player is the session's
+   * uuid and nothing else: the path names the quest, never the owner, and the body carries no id.
+   * teras decides whether the action is allowed (online, acceptable, Instant completion).
+   */
+  @RequireSession()
+  @Post('me/:questId/:action')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary: "Accept, abandon or finish one of the signed-in player's quests",
+  })
+  @ApiParam({ name: 'questId', type: Number, description: 'Quest id' })
+  @ApiParam({ name: 'action', enum: QuestAction })
+  @ApiBody({ type: QuestActionBodyDto, required: false })
+  @ApiResponse({
+    status: HttpStatus.OK,
+    description: 'The action ran; the quest status after it.',
+    type: QuestActionResult,
+  })
+  @ApiBadRequestResponse({ description: 'Bad quest id or action.' })
+  @ApiUnauthorizedResponse({ description: 'No valid session.' })
+  @ApiForbiddenResponse({
+    description: 'The account has no linked Minecraft player.',
+  })
+  @ApiNotFoundResponse({ description: 'The quest does not exist.' })
+  @ApiConflictResponse({
+    description: 'The quest is not in a state that allows the action.',
+  })
+  @ApiUnprocessableEntityResponse({
+    description:
+      'MISIONES_PLAYER_OFFLINE: the player is not on the server; or the quest cannot be finished from the website.',
+  })
+  @ApiServiceUnavailableResponse({
+    description: 'The game server did not answer.',
+  })
+  async runQuestAction(
+    @CurrentMcUuid() uuid: string,
+    @Param('questId', ParseIntPipe) questId: number,
+    @Param('action', new ParseEnumPipe(QuestAction)) action: QuestAction,
+    @Body() _body: QuestActionBodyDto,
+  ): Promise<QuestActionResult> {
+    return await this.misionesFacadeService.runQuestAction(
+      uuid,
+      questId,
+      action,
+    );
   }
 
   // `@Public()` only stands the global JWT guard down: the mod's opaque server

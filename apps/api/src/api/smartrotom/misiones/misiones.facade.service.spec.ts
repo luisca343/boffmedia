@@ -5,6 +5,8 @@ import { QuestCacheService } from './services/quest.cache.service';
 import { UserQuestService } from './services/user.quest.service';
 import { NPCService } from './services/npc.service';
 import { ImageService } from './services/image.service';
+import { QuestActionsService } from './services/quest-actions.service';
+import { QuestAction } from './dto/quest-action.dto';
 
 const mockQuestData = { quests: [], lastUpdated: new Date() };
 const mockNpc = { id: 1, name: 'Professor Oak', questId: 1 };
@@ -51,6 +53,7 @@ describe('MisionesFacadeService', () => {
       getNPCById: jest.fn(),
       getNPCsByQuestId: jest.fn(),
     };
+    const mockQuestActionsService = { run: jest.fn() };
     const mockImageService = {
       uploadCustomNPCImage: jest.fn(),
       checkCustomNPCRenderExists: jest.fn(),
@@ -64,6 +67,7 @@ describe('MisionesFacadeService', () => {
         { provide: UserQuestService, useValue: mockUserQuestService },
         { provide: NPCService, useValue: mockNpcService },
         { provide: ImageService, useValue: mockImageService },
+        { provide: QuestActionsService, useValue: mockQuestActionsService },
       ],
     }).compile();
 
@@ -262,6 +266,27 @@ describe('MisionesFacadeService', () => {
       const result = await service.validateUserExists('new-uuid');
 
       expect(result).toBe(false);
+    });
+  });
+
+  describe('runQuestAction', () => {
+    it('hands the uuid, quest id and action to the relay service', async () => {
+      const run = jest
+        .spyOn(
+          (service as unknown as { questActionsService: QuestActionsService })
+            .questActionsService,
+          'run',
+        )
+        .mockResolvedValue({ questId: 5, status: 'ACTIVE' });
+
+      const result = await service.runQuestAction(
+        'uuid-1',
+        5,
+        QuestAction.ACCEPT,
+      );
+
+      expect(run).toHaveBeenCalledWith('uuid-1', 5, QuestAction.ACCEPT);
+      expect(result).toEqual({ questId: 5, status: 'ACTIVE' });
     });
   });
 });

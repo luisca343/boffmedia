@@ -396,7 +396,7 @@ function EventForm({
     const add = (field: EventField | "form", message: string) => {
       result[field] = [...(result[field] ?? []), message]
     }
-    const parsed = error instanceof ApiError && error.statusCode === 400 ? parseEventErrors(error.message) : []
+    const parsed = error instanceof ApiError && (error.statusCode === 400 || error.statusCode === 409) ? parseEventErrors(error.message, error.code) : []
     if (parsed.length === 0) {
       add("form", isDenied(error) ? t("errors.denied") : t("errors.form"))
       return result

@@ -235,6 +235,7 @@ describe('MisionesEventsController — guards and validation', () => {
 
     it('unknown quest ids name the ids', async () => {
       const res = await post({ ...VALID, questIds: [1, 99, 100] }).expect(400);
+      expect(res.body.code).toBe('MISIONES_EVENT_QUESTS_UNKNOWN');
       expect(JSON.stringify(res.body)).toContain('99, 100');
       expect(repository.create).not.toHaveBeenCalled();
     });
@@ -243,8 +244,9 @@ describe('MisionesEventsController — guards and validation', () => {
       repository.findOverlappingQuests.mockResolvedValue([
         { questId: 2, eventId: 3, title: 'Otro evento' },
       ]);
-      const res = await post(VALID).expect(400);
-      expect(JSON.stringify(res.body)).toContain('misiones 2');
+      const res = await post(VALID).expect(409);
+      expect(res.body.code).toBe('MISIONES_EVENT_QUESTS_OVERLAP');
+      expect(JSON.stringify(res.body)).toContain('quests 2');
       expect(repository.create).not.toHaveBeenCalled();
     });
 
@@ -286,15 +288,17 @@ describe('MisionesEventsController — guards and validation', () => {
     it('edit and close of an unknown id are 404', async () => {
       repository.findById.mockResolvedValue(null);
       repository.close.mockResolvedValue(false);
-      await http()
+      const edit = await http()
         .patch(`${BASE}/99`)
         .set('Authorization', staff())
         .send(VALID)
         .expect(404);
-      await http()
+      const close = await http()
         .post(`${BASE}/99/close`)
         .set('Authorization', staff())
         .expect(404);
+      expect(edit.body.code).toBe('MISIONES_EVENT_NOT_FOUND');
+      expect(close.body.code).toBe('MISIONES_EVENT_NOT_FOUND');
     });
 
     it('close marks the event closed', async () => {

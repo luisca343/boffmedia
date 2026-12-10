@@ -116,23 +116,24 @@ const FIELDS: readonly EventField[] = ["title", "description", "opensAt", "close
 
 const idsOf = (text: string) => (text.match(/\d+/g) ?? []).map(Number)
 
+/** Catalog codes the two service checks answer with (apps/api/src/common/errors/catalog.json). */
+const CODE_CLASH = "MISIONES_EVENT_QUESTS_OVERLAP"
+const CODE_UNKNOWN = "MISIONES_EVENT_QUESTS_UNKNOWN"
+
 /**
- * Reads the API's 400 text. Validation joins every failure with «; » and each part starts with the field's
- * name; the two service checks name quest ids. The text is machine copy and is never shown: the page writes
- * its own sentence for each kind, so a reworded server message only costs the field its detail.
+ * Reads the API's 400/409 body. The two service checks are told apart by their error `code`; their machine
+ * message carries nothing but the quest ids («questIds: quests 3, 5 …»), which is where `ids` comes from.
+ * Validation (no code) joins every failure with «; » and each part starts with the field's name. The text
+ * is machine copy and is never shown: the page writes its own sentence for each kind.
  */
-export function parseEventErrors(message: string | undefined): EventFieldError[] {
+export function parseEventErrors(message: string | undefined, code?: string): EventFieldError[] {
+  if (code === CODE_CLASH) return [{ field: "questIds", kind: "clash", ids: idsOf(message ?? "") }]
+  if (code === CODE_UNKNOWN) return [{ field: "questIds", kind: "unknown", ids: idsOf(message ?? "") }]
   if (!message) return []
   const found: EventFieldError[] = []
   for (const part of message.split(";").map((piece) => piece.trim()).filter(Boolean)) {
     const field = FIELDS.find((name) => part.startsWith(name))
-    if (field === "questIds" && /ya est[aá]n en otro evento/.test(part)) {
-      // «questIds: las misiones 3, 5 ya están …»: the ids sit before the sentence's verb, the titles after it.
-      const head = part.split(/ya est[aá]n/)[0]
-      found.push({ field, kind: "clash", ids: idsOf(head) })
-    } else if (field === "questIds" && /desconocidas/.test(part)) {
-      found.push({ field, kind: "unknown", ids: idsOf(part.split("desconocidas")[1] ?? "") })
-    } else if (field === "closesAt" && /posterior/.test(part)) {
+    if (field === "closesAt" && /posterior/.test(part)) {
       found.push({ field, kind: "order" })
     } else if (field) {
       found.push({ field, kind: "invalid" })

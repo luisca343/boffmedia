@@ -273,6 +273,38 @@
       "es": "YouTube no responde ahora mismo. No se ha podido cargar el contenido del servidor.",
       "where": "api/smartrotom/media/services/server-set.service.ts"
     },
+    "MISIONES_ACTION_INVALID": {
+      "es": "No se ha podido leer la acción de la misión.",
+      "where": "api/smartrotom/misiones/services/quest-actions.service.ts"
+    },
+    "MISIONES_ACTION_REFUSED": {
+      "es": "Esa misión no se puede cambiar ahora mismo. Actualiza el tablón y vuelve a mirar.",
+      "where": "api/smartrotom/misiones/services/quest-actions.service.ts"
+    },
+    "MISIONES_EVENT_NOT_FOUND": {
+      "es": "Ese evento ya no existe.",
+      "where": "api/smartrotom/misiones/events/misiones-events.service.ts"
+    },
+    "MISIONES_EVENT_QUESTS_OVERLAP": {
+      "es": "Alguna de esas misiones ya está en otro evento abierto en esas fechas.",
+      "where": "api/smartrotom/misiones/events/misiones-events.service.ts"
+    },
+    "MISIONES_EVENT_QUESTS_UNKNOWN": {
+      "es": "El servidor de misiones no conoce alguna de esas misiones.",
+      "where": "api/smartrotom/misiones/events/misiones-events.service.ts"
+    },
+    "MISIONES_FINISH_NOT_ALLOWED": {
+      "es": "Esta misión no se puede terminar desde aquí. Si tiene un encargo, se entrega a quien te la dio.",
+      "where": "api/smartrotom/misiones/services/quest-actions.service.ts"
+    },
+    "MISIONES_QUEST_NOT_FOUND": {
+      "es": "Esa misión ya no existe.",
+      "where": "api/smartrotom/misiones/services/quest-actions.service.ts"
+    },
+    "MISIONES_PLAYER_OFFLINE": {
+      "es": "Entra al servidor para gestionar tus misiones desde aquí.",
+      "where": "api/smartrotom/misiones/services/quest-actions.service.ts"
+    },
     "MODERATION_AUTHOR_UNKNOWN": {
       "es": "No hemos podido identificar a quien publicó este contenido.",
       "where": "boffmedia/moderation/moderation.service.ts"

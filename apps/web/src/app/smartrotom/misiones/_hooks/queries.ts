@@ -1,6 +1,6 @@
 "use client"
 
-import { useQuery } from "@tanstack/react-query"
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useEffect, useMemo, useState } from "react"
 import { useTranslations } from "next-intl"
 import { getMcUserData, getMisiones } from "@/services/mcef/mcefApi"
@@ -13,6 +13,7 @@ import type { UserQuestData as GameQuestData } from "@/types/misiones"
 import { ApiError } from "@/services/http/core"
 import { useBoffSession } from "@/services/useBoffSession"
 import type { IDialogue, NPC, QuestData } from "../_types"
+import { failureOf, type QuestActionKind } from "../_utils/actions"
 import { eventsByQuest, openEvents } from "../_utils/events"
 import type { PlayerPos } from "../_utils/geo"
 
@@ -245,4 +246,27 @@ export function useOpenEvents(enabled = true) {
   const events = useMemo(() => openEvents(query.data ?? [], now), [query.data, now])
   const byQuest = useMemo(() => eventsByQuest(events), [events])
   return { events, byQuest, now }
+}
+
+/**
+ * Accept, abandon or finish a quest from the website. The board refetches /me afterwards, and the
+ * mutation stays pending until that refetch lands, so the letter never shows the old status next to
+ * a finished action. No retry: a repeated accept could land twice.
+ */
+export function useQuestAction() {
+  const client = useQueryClient()
+  const { session } = useBoffSession()
+  const uuid = session?.user?.smartRotomUser?.uuid ?? null
+  return useMutation({
+    retry: false,
+    mutationFn: ({ questId, action }: { questId: number; action: QuestActionKind }) => MisionesService.questAction(questId, action),
+    onSuccess: () => client.invalidateQueries({ queryKey: ["misiones", "me", uuid] }),
+    // A 409 means the board was stale («ya no está en ese estado»): reread /me so the letter shows
+    // what is true now. The other failures leave the state as it was.
+    onError: (error) => {
+      if (error instanceof ApiError && failureOf(error.statusCode, error.code) === "refused") {
+        return client.invalidateQueries({ queryKey: ["misiones", "me", uuid] })
+      }
+    },
+  })
 }

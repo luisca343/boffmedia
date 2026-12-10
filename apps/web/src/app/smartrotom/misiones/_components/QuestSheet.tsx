@@ -1,13 +1,16 @@
 "use client"
 
-import { useEffect, useRef, type ReactNode } from "react"
+import { useEffect, useRef, useState, type ReactNode } from "react"
 import Link from "next/link"
 import { useTranslations } from "next-intl"
 import { isMinecraft } from "@/services/mcef/mcefHelper"
 import { useBoard } from "../_hooks/useBoard"
-import { usePlayerPosition } from "../_hooks/queries"
+import { usePlayerPosition, useQuestAction } from "../_hooks/queries"
+import { useReducedMotion } from "../../_hooks/useReducedMotion"
+import { ApiError } from "@/services/http/core"
 import { useWaypoint } from "../_hooks/useWaypoint"
 import type { IDialogue, Missing, QuestData } from "../_types"
+import { availableActions, failureOf, outcomeOf, type ActionFailure, type ActionOutcome, type QuestActionKind } from "../_utils/actions"
 import { nearestLocation, type PlayerPos } from "../_utils/geo"
 import { itemLabel, objectiveSprite, spriteName } from "../_utils/items"
 import { missingFor } from "../_utils/missing"
@@ -158,6 +161,166 @@ export function StationeryLayers({ row }: { row: Stationery }) {
   )
 }
 
+/** The note for each outcome, by what the server said happened (not by the button pressed). */
+const OUTCOME_NOTE: Record<ActionOutcome, string> = {
+  accepted: "accept.done",
+  finished: "finish.done",
+  abandoned: "abandon.done",
+  neutral: "neutral",
+}
+
+/**
+ * The website's quest controls (A17: in game the giver's dialog stays, so the sheet never mounts this
+ * there). Aceptar for what can be accepted, Abandonar (after an inline confirm: it loses the progress)
+ * for what is active, Terminar only for an Instant quest whose objectives are all met. Every outcome
+ * lands in one live region, chosen from the status the server returned, and focus moves to it (and it
+ * scrolls into view) once the action settles. While pending the pressed button stays focusable
+ * (aria-disabled plus a guard) so focus does not drop to the page.
+ */
+function QuestActions({ quest }: { quest: QuestData }) {
+  const t = useTranslations("misiones.actions")
+  const act = useQuestAction()
+  const rules = availableActions(quest)
+  const [confirming, setConfirming] = useState(false)
+  const [done, setDone] = useState<ActionOutcome | null>(null)
+  const [failure, setFailure] = useState<ActionFailure | null>(null)
+  const abandonRef = useRef<HTMLButtonElement>(null)
+  const keepRef = useRef<HTMLButtonElement>(null)
+  const noteRef = useRef<HTMLParagraphElement>(null)
+  const returnTo = useRef<"abandon" | "note" | null>(null)
+  const reduceMotion = useReducedMotion()
+
+  useEffect(() => {
+    if (confirming) keepRef.current?.focus()
+  }, [confirming])
+
+  useEffect(() => {
+    const target = returnTo.current === "abandon" ? abandonRef.current : returnTo.current === "note" ? noteRef.current : null
+    returnTo.current = null
+    if (!target) return
+    target.focus({ preventScroll: true })
+    // The letter scrolls inside its dialog: keep the note (or Abandonar) fully in view at 854x432.
+    target.scrollIntoView({ block: "nearest", behavior: reduceMotion ? "auto" : "smooth" })
+  }, [done, failure, confirming, reduceMotion])
+
+  const run = (action: QuestActionKind) => {
+    if (act.isPending) return
+    setConfirming(false)
+    setDone(null)
+    setFailure(null)
+    act.mutate(
+      { questId: quest.id, action },
+      {
+        onSuccess: (result) => {
+          returnTo.current = "note"
+          setDone(outcomeOf(action, result?.status))
+        },
+        onError: (error) => {
+          returnTo.current = "note"
+          setFailure(error instanceof ApiError ? failureOf(error.statusCode, error.code) : "generic")
+        },
+      },
+    )
+  }
+
+  const pending = act.isPending
+  const label = (action: QuestActionKind) => (pending && act.variables?.action === action ? t(`${action}.pending`) : t(`${action}.label`))
+  const nothing = !rules.accept && !rules.abandon && !rules.finish
+  const busy = { "aria-disabled": pending || undefined, "aria-busy": pending || undefined } as const
+
+  return (
+    <div className="flex flex-col gap-2.5">
+      {rules.deliverToGiver && <p className="text-[15px] leading-[1.3] text-ms-ink-2">{t("onlyAbandon")}</p>}
+
+      {!nothing && !confirming && (
+        <div className="flex flex-wrap items-center gap-2">
+          {rules.accept && (
+            <button type="button" {...busy} onClick={() => run("accept")} className="ms-btn ms-btn-ink">
+              {label("accept")}
+            </button>
+          )}
+          {rules.finish && (
+            <button type="button" {...busy} onClick={() => run("finish")} className="ms-btn ms-btn-ink">
+              {label("finish")}
+            </button>
+          )}
+          {rules.abandon && (
+            <button
+              ref={abandonRef}
+              type="button"
+              {...busy}
+              onClick={() => {
+                if (pending) return
+                setDone(null)
+                setFailure(null)
+                setConfirming(true)
+              }}
+              className="ms-btn ms-btn-line"
+            >
+              {label("abandon")}
+            </button>
+          )}
+        </div>
+      )}
+
+      {confirming && (
+        <div
+          role="group"
+          aria-label={t("abandon.confirmTitle", { name: quest.name })}
+          className="flex flex-col gap-2 border-l-[5px] border-[#A32B12] bg-[rgba(163,43,18,.07)] py-2 pl-3.5 pr-2"
+          onKeyDown={(event) => {
+            if (event.key === "Escape") {
+              event.stopPropagation()
+              returnTo.current = "abandon"
+              setConfirming(false)
+            }
+          }}
+        >
+          <p className="text-[16px] font-semibold leading-tight text-[#861F0E]">{t("abandon.confirmTitle", { name: quest.name })}</p>
+          <p className="text-[15px] leading-[1.3] text-ms-ink-1">{t("abandon.confirmBody")}</p>
+          <div className="flex flex-wrap gap-2">
+            <button
+              ref={keepRef}
+              type="button"
+              className="ms-btn ms-btn-line"
+              onClick={() => {
+                returnTo.current = "abandon"
+                setConfirming(false)
+              }}
+            >
+              {t("abandon.keep")}
+            </button>
+            <button
+              type="button"
+              className="ms-btn ms-btn-ink !border-[#A32B12] !bg-[#A32B12] !text-[#FFF6E0]"
+              onClick={() => {
+                // The confirm unmounts at press time: focus goes to Abandonar («Abandonando…»), never <body>.
+                returnTo.current = "abandon"
+                run("abandon")
+              }}
+            >
+              {t("abandon.yes")}
+            </button>
+          </div>
+        </div>
+      )}
+
+      <p
+        ref={noteRef}
+        tabIndex={-1}
+        role={failure ? "alert" : "status"}
+        className={
+          failure
+            ? "border-l-[3px] border-[#861F0E] pl-3.5 text-[15px] font-semibold leading-[1.3] text-[#861F0E] !shadow-none !outline-none"
+            : "text-[15px] font-semibold text-ms-ink-2 !shadow-none !outline-none"
+        }
+      >
+        {failure ? t(`errors.${failure}`) : done ? t(OUTCOME_NOTE[done]) : ""}
+      </p>
+    </div>
+  )
+}
+
 /**
  * The encargo laid out as a sheet: header, objectives, giver's note, rewards,
  * what is missing, and the chain around it. QuestLetter wraps it in a dialog and
@@ -180,7 +343,7 @@ export function QuestSheet({
   const t = useTranslations("misiones")
   const tLetter = useTranslations("misiones.questLetter")
   const tMap = useTranslations("misiones.mapa")
-  const { quests, npcs, dialogs, track, untrack, isTracked } = useBoard()
+  const { quests, npcs, dialogs, track, untrack, isTracked, source } = useBoard()
 
   const npc = npcForQuest(npcs, quest)
   const giver = npc?.name ?? ""
@@ -196,6 +359,9 @@ export function QuestSheet({
   const active = status === "ACTIVE"
   const ready = isReady(quest)
   const inGame = isMinecraft()
+  // On the website an Instant quest that is ready has a Terminar button, so «Se completa sola»
+  // (true in game, where CustomNPCs pops the completion) would contradict it.
+  const finishHere = source === "api" && availableActions(quest).finish
 
   // The pin control swaps with its status line: where focus lands afterwards is decided here,
   // so a keyboard player never loses their place when the control they used goes away.
@@ -273,7 +439,12 @@ export function QuestSheet({
             </section>
           )}
 
-          {ready && <p className="ms-eti !text-ms-ink-1">{t(completionKey, completion.values)}</p>}
+          {ready &&
+            (finishHere ? (
+              <p className="ms-eti !text-ms-ink-1">{t("actions.finishHere")}</p>
+            ) : (
+              <p className="ms-eti !text-ms-ink-1">{t(completionKey, completion.values)}</p>
+            ))}
         </div>
 
         <div>
@@ -372,6 +543,8 @@ export function QuestSheet({
                 {tLetter("track")}
               </button>
             ))}
+
+          {source === "api" && <QuestActions key={quest.id} quest={quest} />}
         </div>
       </div>
 

@@ -3475,10 +3475,11 @@ const config: Config = {
           cursor: "pointer",
         },
         ".ms-btn-ink": { background: "#24170C", color: "#F4E8C8", border: "1px solid #24170C" },
-        ".ms-app .ms-btn-ink:hover": { color: "#F5D785" },
+        // Hover only while live: a pending button stays under the pointer and must keep its disabled ink.
+        ".ms-app .ms-btn-ink:hover:not([disabled]):not([aria-disabled='true'])": { color: "#F5D785" },
         ".ms-btn-line": { background: "none", color: "#24170C", border: "1px solid #8A6A32" },
         ".ms-btn-gold": { background: "none", color: "#F4E8C8", border: "1px solid #8A6A32" },
-        ".ms-btn[disabled]": { cursor: "not-allowed", borderStyle: "dashed", background: "none", color: "#6F5638" },
+        ".ms-btn[disabled], .ms-btn[aria-disabled='true']": { cursor: "not-allowed", borderStyle: "dashed", background: "none", color: "#6F5638" },
         // ── Side rail: sign posts on a wooden post ─────────────────────────
         ".ms-rail": {
           width: "216px",
@@ -4423,7 +4424,10 @@ const config: Config = {
           display: "flex",
           flexDirection: "column",
           gap: "14px",
+          scrollPaddingBlock: "12px",
         },
+        // Focus-scrolling inside the letter leaves room for the D14 ring (2px + 2px offset + 5px halo).
+        ".ms-carta .ms-btn": { scrollMarginBlock: "12px" },
         ".ms-carta-cols": { display: "flex", flexWrap: "wrap", gap: "16px 26px" },
         ".ms-carta-cols > div": { flex: "1 1 280px", minWidth: "0", display: "flex", flexDirection: "column", gap: "12px" },
         // ── Big windows: the paper screens grow whole ──────────────────────

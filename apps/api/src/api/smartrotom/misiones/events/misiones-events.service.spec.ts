@@ -136,7 +136,7 @@ describe('MisionesEventsService', () => {
       await service.create(dto(), 'u');
     });
 
-    it('rejects a quest in another open event with overlapping dates, naming the quest', async () => {
+    it('rejects a quest in another open event with overlapping dates: 409 with its code, naming the quest ids', async () => {
       await expect(
         service.create(
           dto({
@@ -146,7 +146,11 @@ describe('MisionesEventsService', () => {
           }),
           'u',
         ),
-      ).rejects.toThrow(/misiones 2 /);
+      ).rejects.toMatchObject({
+        statusCode: 409,
+        code: 'MISIONES_EVENT_QUESTS_OVERLAP',
+        message: expect.stringContaining('quests 2 '),
+      });
       expect(repo.rows).toHaveLength(1);
     });
 
@@ -166,10 +170,14 @@ describe('MisionesEventsService', () => {
     });
   });
 
-  it('rejects unknown quest ids, naming them, and saves nothing', async () => {
+  it('rejects unknown quest ids: 400 with its code, naming them, and saves nothing', async () => {
     await expect(
       service.create(dto({ questIds: [1, 77, 88] }), 'u'),
-    ).rejects.toThrow('77, 88');
+    ).rejects.toMatchObject({
+      statusCode: 400,
+      code: 'MISIONES_EVENT_QUESTS_UNKNOWN',
+      message: expect.stringContaining('77, 88'),
+    });
     expect(repo.rows).toHaveLength(0);
   });
 
@@ -185,7 +193,8 @@ describe('MisionesEventsService', () => {
   });
 
   it('update and close of an unknown id are 404', async () => {
-    await expect(service.update(5, dto())).rejects.toThrow(/no encontrado/);
-    await expect(service.close(5)).rejects.toThrow(/no encontrado/);
+    const notFound = { statusCode: 404, code: 'MISIONES_EVENT_NOT_FOUND' };
+    await expect(service.update(5, dto())).rejects.toMatchObject(notFound);
+    await expect(service.close(5)).rejects.toMatchObject(notFound);
   });
 });

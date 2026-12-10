@@ -821,11 +821,11 @@ const mockEvent = (over: Partial<MockEvent> = {}): MockEvent => ({
 })
 
 const CORS = { "access-control-allow-origin": "*", "access-control-allow-headers": "*", "access-control-allow-methods": "*" }
-const envelope = (status: number, data?: unknown, message?: string) => ({
+const envelope = (status: number, data?: unknown, message?: string, code?: string) => ({
   status,
   contentType: "application/json",
   headers: CORS,
-  body: JSON.stringify(status < 400 ? { statusCode: status, success: true, data } : { statusCode: status, success: false, message }),
+  body: JSON.stringify(status < 400 ? { statusCode: status, success: true, data } : { statusCode: status, success: false, message, code }),
 })
 
 /** The public read. `events` is what the API would answer (the board checks the clock again on its own). */
@@ -845,7 +845,7 @@ async function asStaff(page: Page) {
 interface StaffMock {
   events: MockEvent[]
   /** What the next POST answers instead of saving: used for the 400 and 403 cases. */
-  rejectCreate?: { status: number; message: string }
+  rejectCreate?: { status: number; message: string; code?: string }
   /** The bodies the page sent, parsed. */
   posted: Array<Record<string, unknown>>
   listStatus?: number
@@ -860,7 +860,7 @@ async function mockStaffEvents(page: Page, state: StaffMock) {
     }
     const body = JSON.parse(request.postData() ?? "{}") as Record<string, unknown>
     state.posted.push(body)
-    if (state.rejectCreate) return route.fulfill(envelope(state.rejectCreate.status, undefined, state.rejectCreate.message))
+    if (state.rejectCreate) return route.fulfill(envelope(state.rejectCreate.status, undefined, state.rejectCreate.message, state.rejectCreate.code))
     const saved = mockEvent({
       id: state.events.length + 10,
       title: String(body.title),
@@ -990,7 +990,7 @@ test.describe("Misiones SL8 — the staff page", () => {
     const staff: StaffMock = {
       events: [mockEvent({ id: 3, title: "Ya abierto" })],
       posted: [],
-      rejectCreate: { status: 400, message: "questIds: las misiones 1 ya están en otro evento abierto en esas fechas («Ya abierto»)" },
+      rejectCreate: { status: 409, message: "questIds: quests 1 already sit in another open event", code: "MISIONES_EVENT_QUESTS_OVERLAP" },
     }
     await mockStaffEvents(page, staff)
     await misionesPage.gotoEventos()
@@ -1022,5 +1022,121 @@ test.describe("Misiones SL8 — the staff page", () => {
     await misionesPage.eventSaveButton.click()
     await expect(misionesPage.eventForm.getByLabel("Cierra")).toHaveAttribute("aria-invalid", "true")
     await expect(misionesPage.eventForm.getByRole("alert").filter({ hasText: "El cierre debe ser posterior a la apertura" })).toBeVisible()
+  })
+})
+
+/**
+ * SL9: the website's quest controls. /me and the action route are mocked after the API contract:
+ * 200 {questId, status} on success, 409 refused, 422 MISIONES_PLAYER_OFFLINE or not allowed, in the
+ * `{success, statusCode, data|message, code}` envelope. A successful action flips the quest in the
+ * mocked /me, so the refetch is what shows the new state.
+ */
+const SL9_AVAILABLE = "Disponible con uno" // id 7, AVAILABLE
+const SL9_NPC = "Lista con el PNJ" // id 4, ACTIVE, objectives met, completion Npc
+const SL9_INSTANT = "Lista al instante" // id 5, ACTIVE, objectives met, completion Instant
+
+async function mockQuestActions(page: Page, options: { fail?: { status: number; code?: string; message?: string } } = {}) {
+  const quests = FIXTURE_MISIONES.quests.map((quest) => ({ ...quest }))
+  const calls: string[] = []
+  await page.route(/\/smartrotom\/misiones\/me$/, (route) => {
+    if (route.request().method() === "OPTIONS") return route.fulfill({ status: 204, headers: CORS })
+    return route.fulfill(envelope(200, { ...FIXTURE_MISIONES, quests }))
+  })
+  await page.route(/\/smartrotom\/misiones\/me\/(\d+)\/(accept|abandon|finish)$/, (route) => {
+    const request = route.request()
+    if (request.method() === "OPTIONS") return route.fulfill({ status: 204, headers: CORS })
+    const [, id, action] = request.url().match(/me\/(\d+)\/(accept|abandon|finish)$/)!
+    calls.push(`${action}:${id}`)
+    if (options.fail) {
+      const { status, code, message } = options.fail
+      return route.fulfill({ ...envelope(status, undefined, message ?? "nope"), body: JSON.stringify({ statusCode: status, success: false, message: message ?? "nope", ...(code ? { code } : {}) }) })
+    }
+    const quest = quests.find((q) => q.id === Number(id))!
+    quest.status = (action === "accept" ? "ACTIVE" : action === "finish" ? "COMPLETED" : "AVAILABLE") as typeof quest.status
+    return route.fulfill(envelope(200, { questId: quest.id, status: quest.status }))
+  })
+  return calls
+}
+
+test.describe("Misiones SL9 — quest controls on the website", () => {
+  test("B-91: Aceptar on an available quest makes it active after the refetch of /me", async ({ misionesPage, page }) => {
+    const calls = await mockQuestActions(page)
+    await misionesPage.gotoTablon()
+    await misionesPage.questPaper(SL9_AVAILABLE).click()
+    const letter = misionesPage.letter(SL9_AVAILABLE)
+    await expect(letter).toBeVisible()
+    await misionesPage.questAction("Aceptar").click()
+    await expect(misionesPage.actionNote).toHaveText(/Misión aceptada/)
+    expect(calls).toEqual(["accept:7"])
+    await expect(misionesPage.questAction("Aceptar")).toHaveCount(0)
+    await expect(misionesPage.questAction("Abandonar")).toBeVisible()
+  })
+
+  test("B-92: an active Npc quest with objectives met offers Abandonar, no Terminar, and says it is handed in in person", async ({ misionesPage, page }) => {
+    await mockQuestActions(page)
+    await misionesPage.gotoTablon("4")
+    await expect(misionesPage.letter(SL9_NPC)).toBeVisible()
+    await expect(misionesPage.questAction("Abandonar")).toBeVisible()
+    await expect(misionesPage.questAction("Terminar")).toHaveCount(0)
+    await expect(misionesPage.letter(SL9_NPC).getByText(/Desde aquí solo puedes abandonarla/)).toBeVisible()
+  })
+
+  test("B-93: Terminar on an active Instant quest with objectives met completes it after the refetch", async ({ misionesPage, page }) => {
+    const calls = await mockQuestActions(page)
+    await misionesPage.gotoTablon("5")
+    await expect(misionesPage.letter(SL9_INSTANT)).toBeVisible()
+    await expect(misionesPage.letter(SL9_INSTANT).getByText("Termínala aquí o en el juego")).toBeVisible()
+    await expect(misionesPage.letter(SL9_INSTANT).getByText("Se completa sola")).toHaveCount(0)
+    await misionesPage.questAction("Terminar").click()
+    await expect(misionesPage.actionNote).toHaveText(/Misión terminada/)
+    expect(calls).toEqual(["finish:5"])
+    await expect(misionesPage.questAction("Terminar")).toHaveCount(0)
+    await expect(misionesPage.questAction("Abandonar")).toHaveCount(0)
+  })
+
+  test("Abandonar asks first: Esc keeps the quest and returns focus, a yes abandons it", async ({ misionesPage, page }) => {
+    const calls = await mockQuestActions(page)
+    await misionesPage.gotoTablon("5")
+    await misionesPage.questAction("Abandonar").click()
+    await expect(misionesPage.abandonConfirm).toBeVisible()
+    await expect(page.getByRole("button", { name: "Conservarla" })).toBeFocused()
+    await page.keyboard.press("Escape")
+    await expect(misionesPage.abandonConfirm).toHaveCount(0)
+    await expect(misionesPage.letter(SL9_INSTANT)).toBeVisible()
+    await expect(misionesPage.questAction("Abandonar")).toBeFocused()
+    expect(calls).toEqual([])
+    await misionesPage.questAction("Abandonar").click()
+    await page.getByRole("button", { name: "Sí, abandonar" }).click()
+    await expect(misionesPage.actionNote).toHaveText(/Misión abandonada/)
+    expect(calls).toEqual(["abandon:5"])
+  })
+
+  test("B-94: a player who is not online sees the enter-the-server memo; nothing retries and the quest stays available", async ({ misionesPage, page }) => {
+    const calls = await mockQuestActions(page, { fail: { status: 422, code: "MISIONES_PLAYER_OFFLINE", message: "Entra al servidor para gestionar tus misiones desde aquí." } })
+    await misionesPage.gotoTablon("7")
+    await expect(misionesPage.letter(SL9_AVAILABLE)).toBeVisible()
+    await misionesPage.questAction("Aceptar").click()
+    await expect(misionesPage.actionNote).toContainText("Entra para gestionar tus misiones")
+    await expect(misionesPage.questAction("Aceptar")).toBeVisible()
+    await page.waitForTimeout(500)
+    expect(calls).toEqual(["accept:7"])
+  })
+
+  test("a refused action gets fixed copy per status, never the server's text", async ({ misionesPage, page }) => {
+    await mockQuestActions(page, { fail: { status: 409, message: "raw server text that must not show" } })
+    await misionesPage.gotoTablon("7")
+    await misionesPage.questAction("Aceptar").click()
+    await expect(misionesPage.actionNote).toContainText("ya no está en ese estado")
+    await expect(page.getByText("raw server text that must not show")).toHaveCount(0)
+  })
+})
+
+test.describe("Misiones SL9 — no quest controls in game", () => {
+  test("the letter has no Aceptar, Abandonar or Terminar in game (A17)", async ({ misionesPage, page }) => {
+    const mc = await linkedAccount(page)
+    await mockMcef(page, { GET_USER_DATA: { ...FIXTURE_USER_DATA, ...mc }, getMisiones: FIXTURE_MISIONES })
+    await misionesPage.gotoTablon("5")
+    await expect(misionesPage.letter(SL9_INSTANT)).toBeVisible()
+    for (const label of ["Aceptar", "Abandonar", "Terminar"] as const) await expect(misionesPage.questAction(label)).toHaveCount(0)
   })
 })

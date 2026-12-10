@@ -53,6 +53,32 @@
       "track": "Clavar",
       "untrack": "Desclavar"
     },
+    "actions": {
+      "accept": { "label": "Aceptar", "pending": "Aceptando…", "done": "Misión aceptada. Ya está en curso." },
+      "abandon": {
+        "label": "Abandonar",
+        "pending": "Abandonando…",
+        "confirmTitle": "¿Abandonar «{name}»?",
+        "confirmBody": "Perderás el progreso de esta misión.",
+        "keep": "Conservarla",
+        "yes": "Sí, abandonar",
+        "done": "Misión abandonada."
+      },
+      "finish": { "label": "Terminar", "pending": "Terminando…", "done": "Misión terminada." },
+      "onlyAbandon": "Desde aquí solo puedes abandonarla.",
+      "finishHere": "Termínala aquí o en el juego",
+      "neutral": "El tablón se ha actualizado.",
+      "errors": {
+        "offline": "No estás en el servidor. Entra para gestionar tus misiones desde aquí; el tablón sigue como estaba.",
+        "refused": "El juego no lo permitió; el tablón ya muestra el estado actual.",
+        "notAllowed": "Esta misión no se puede terminar desde aquí todavía.",
+        "notFound": "El servidor no conoce esa misión.",
+        "unavailable": "El servidor de misiones no responde ahora mismo. Inténtalo más tarde.",
+        "signedOut": "Tu sesión ha caducado. Vuelve a entrar.",
+        "noPlayer": "Tu cuenta no tiene un jugador vinculado.",
+        "generic": "No se ha podido completar la acción."
+      }
+    },
     "questChain": {
       "title": "Cadena de misiones",
       "here": "Aquí",

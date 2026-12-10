@@ -1,9 +1,10 @@
+import { Inject, Injectable } from '@nestjs/common';
 import {
-  BadRequestException,
-  Inject,
-  Injectable,
-  NotFoundException,
-} from '@nestjs/common';
+  ConflictError,
+  NotFoundError,
+  ValidationError,
+} from '@/common/errors/domain-error';
+import { ApiErrorCode } from '@/common/errors/error-codes.generated';
 import { QuestCacheService } from '../services/quest.cache.service';
 import {
   IMisionesEventsRepository,
@@ -42,13 +43,13 @@ export class MisionesEventsService {
     const data = this.toWrite(dto);
     await this.assertSaveable(dto.questIds, data.opensAt, data.closesAt, id);
     const found = await this.repository.update(id, data, dto.questIds);
-    if (!found) throw new NotFoundException(`Evento ${id} no encontrado`);
+    if (!found) throw this.eventNotFound(id);
     return this.getOrFail(id);
   }
 
   async close(id: number): Promise<MisionesEventEntity> {
     const found = await this.repository.close(id);
-    if (!found) throw new NotFoundException(`Evento ${id} no encontrado`);
+    if (!found) throw this.eventNotFound(id);
     return this.getOrFail(id);
   }
 
@@ -63,8 +64,15 @@ export class MisionesEventsService {
 
   private async getOrFail(id: number): Promise<MisionesEventEntity> {
     const row = await this.repository.findById(id);
-    if (!row) throw new NotFoundException(`Evento ${id} no encontrado`);
+    if (!row) throw this.eventNotFound(id);
     return this.toEntity(row);
+  }
+
+  private eventNotFound(id: number): NotFoundError {
+    return new NotFoundError(
+      ApiErrorCode.MISIONES_EVENT_NOT_FOUND,
+      `Event ${id} not found`,
+    );
   }
 
   private toWrite(dto: CreateMisionesEventDto) {
@@ -87,8 +95,10 @@ export class MisionesEventsService {
     );
     const unknown = questIds.filter((q) => !known.has(q));
     if (unknown.length > 0) {
-      throw new BadRequestException(
-        `questIds: misiones desconocidas: ${unknown.join(', ')}`,
+      // The message carries only the ids: the admin page reads them from it (see parseEventErrors).
+      throw new ValidationError(
+        ApiErrorCode.MISIONES_EVENT_QUESTS_UNKNOWN,
+        `questIds: unknown quests ${unknown.join(', ')}`,
       );
     }
 
@@ -100,9 +110,9 @@ export class MisionesEventsService {
     );
     if (clashes.length > 0) {
       const ids = [...new Set(clashes.map((c) => c.questId))];
-      const titles = [...new Set(clashes.map((c) => `«${c.title}»`))];
-      throw new BadRequestException(
-        `questIds: las misiones ${ids.join(', ')} ya están en otro evento abierto en esas fechas (${titles.join(', ')})`,
+      throw new ConflictError(
+        ApiErrorCode.MISIONES_EVENT_QUESTS_OVERLAP,
+        `questIds: quests ${ids.join(', ')} already sit in another open event`,
       );
     }
   }

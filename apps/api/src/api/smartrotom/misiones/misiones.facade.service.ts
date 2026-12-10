@@ -10,6 +10,9 @@ import { QuestSystemData, NPC } from './types';
 import { QuestCacheService } from './services/quest.cache.service';
 import { UserQuestData, UserQuestService } from './services/user.quest.service';
 import { UpdateNPCsDto } from './dto/update-npcs.dto';
+import { QuestAction } from './dto/quest-action.dto';
+import { QuestActionResult } from './entities/quest-action-result.entity';
+import { QuestActionsService } from './services/quest-actions.service';
 
 export interface GetQuestsRequest {
   force?: number;
@@ -49,6 +52,7 @@ export class MisionesFacadeService {
     private readonly userQuestService: UserQuestService,
     private readonly npcService: NPCService,
     private readonly imageService: ImageService,
+    private readonly questActionsService: QuestActionsService,
   ) {}
 
   // ==================== QUEST MANAGEMENT ====================
@@ -64,6 +68,14 @@ export class MisionesFacadeService {
     }
 
     return this.userQuestService.getUserQuests(uuid);
+  }
+
+  async runQuestAction(
+    uuid: string,
+    questId: number,
+    action: QuestAction,
+  ): Promise<QuestActionResult> {
+    return this.questActionsService.run(uuid, questId, action);
   }
 
   async refreshQuestCache(): Promise<CacheRefreshResponse> {

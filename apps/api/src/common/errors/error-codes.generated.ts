@@ -72,6 +72,14 @@ export const ApiErrorCode = {
   MEDIA_TWITCH_UNAVAILABLE: 'MEDIA_TWITCH_UNAVAILABLE',
   MEDIA_UPSTREAM_NOT_CONFIGURED: 'MEDIA_UPSTREAM_NOT_CONFIGURED',
   MEDIA_YOUTUBE_UNAVAILABLE: 'MEDIA_YOUTUBE_UNAVAILABLE',
+  MISIONES_ACTION_INVALID: 'MISIONES_ACTION_INVALID',
+  MISIONES_ACTION_REFUSED: 'MISIONES_ACTION_REFUSED',
+  MISIONES_EVENT_NOT_FOUND: 'MISIONES_EVENT_NOT_FOUND',
+  MISIONES_EVENT_QUESTS_OVERLAP: 'MISIONES_EVENT_QUESTS_OVERLAP',
+  MISIONES_EVENT_QUESTS_UNKNOWN: 'MISIONES_EVENT_QUESTS_UNKNOWN',
+  MISIONES_FINISH_NOT_ALLOWED: 'MISIONES_FINISH_NOT_ALLOWED',
+  MISIONES_PLAYER_OFFLINE: 'MISIONES_PLAYER_OFFLINE',
+  MISIONES_QUEST_NOT_FOUND: 'MISIONES_QUEST_NOT_FOUND',
   MODERATION_AUTHOR_UNKNOWN: 'MODERATION_AUTHOR_UNKNOWN',
   MODERATION_CONTENT_BANNED: 'MODERATION_CONTENT_BANNED',
   MODERATION_CONTENT_NOT_FOUND: 'MODERATION_CONTENT_NOT_FOUND',
@@ -213,6 +221,19 @@ export const API_ERROR_FALLBACK_ES: Record<ApiErrorCode, string> = {
     'Esta sección no está disponible: el servidor no tiene configurado YouTube o Twitch.',
   MEDIA_YOUTUBE_UNAVAILABLE:
     'YouTube no responde ahora mismo. No se ha podido cargar el contenido del servidor.',
+  MISIONES_ACTION_INVALID: 'No se ha podido leer la acción de la misión.',
+  MISIONES_ACTION_REFUSED:
+    'Esa misión no se puede cambiar ahora mismo. Actualiza el tablón y vuelve a mirar.',
+  MISIONES_EVENT_NOT_FOUND: 'Ese evento ya no existe.',
+  MISIONES_EVENT_QUESTS_OVERLAP:
+    'Alguna de esas misiones ya está en otro evento abierto en esas fechas.',
+  MISIONES_EVENT_QUESTS_UNKNOWN:
+    'El servidor de misiones no conoce alguna de esas misiones.',
+  MISIONES_FINISH_NOT_ALLOWED:
+    'Esta misión no se puede terminar desde aquí. Si tiene un encargo, se entrega a quien te la dio.',
+  MISIONES_PLAYER_OFFLINE:
+    'Entra al servidor para gestionar tus misiones desde aquí.',
+  MISIONES_QUEST_NOT_FOUND: 'Esa misión ya no existe.',
   MODERATION_AUTHOR_UNKNOWN:
     'No hemos podido identificar a quien publicó este contenido.',
   MODERATION_CONTENT_BANNED:

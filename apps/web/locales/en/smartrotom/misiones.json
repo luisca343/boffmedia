@@ -53,6 +53,32 @@
       "track": "Pin",
       "untrack": "Unpin"
     },
+    "actions": {
+      "accept": { "label": "Accept", "pending": "Accepting…", "done": "Quest accepted. It is now in progress." },
+      "abandon": {
+        "label": "Abandon",
+        "pending": "Abandoning…",
+        "confirmTitle": "Abandon “{name}”?",
+        "confirmBody": "You will lose this quest's progress.",
+        "keep": "Keep it",
+        "yes": "Yes, abandon",
+        "done": "Quest abandoned."
+      },
+      "finish": { "label": "Finish", "pending": "Finishing…", "done": "Quest finished." },
+      "onlyAbandon": "From here you can only abandon it.",
+      "finishHere": "Finish it here or in the game",
+      "neutral": "The board has been updated.",
+      "errors": {
+        "offline": "You are not on the server. Join it to manage your quests from here; the board is unchanged.",
+        "refused": "The game did not allow it; the board already shows the current state.",
+        "notAllowed": "This quest cannot be finished from here yet.",
+        "notFound": "The server does not know that quest.",
+        "unavailable": "The quest server is not answering right now. Try again later.",
+        "signedOut": "Your session has expired. Sign in again.",
+        "noPlayer": "Your account has no linked player.",
+        "generic": "The action could not be completed."
+      }
+    },
     "questChain": {
       "title": "Quest chain",
       "here": "Here",

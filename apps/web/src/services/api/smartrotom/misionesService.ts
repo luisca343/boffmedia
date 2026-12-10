@@ -1,5 +1,5 @@
 import { rotomGET, rotomGETOrThrow, rotomAuthedGETOrThrow, rotomAuthedPOST, rotomAuthedPOSTOrThrow, rotomAuthedPATCHOrThrow } from "@/services/boffAPI";
-import { CreateMisionesEventDto, MisionesEventEntity, SuccessResponse, UpdateMisionesEventDto, UploadNpcImageDto, UserQuestData } from '@boffmedia/shared';
+import { CreateMisionesEventDto, MisionesEventEntity, QuestActionResult, SuccessResponse, UpdateMisionesEventDto, UploadNpcImageDto, UserQuestData } from '@boffmedia/shared';
 import { QuestSystemData } from '@/types/misiones';
 
 export class MisionesService {
@@ -24,6 +24,15 @@ export class MisionesService {
    */
   static getMyQuests() {
     return rotomAuthedGETOrThrow<UserQuestData>('/misiones/me');
+  }
+
+  /**
+   * Accepts, abandons or finishes one of the signed-in player's quests (the API relays it to the quest server;
+   * the player comes from the session only). 422 MISIONES_PLAYER_OFFLINE when they are not in the server,
+   * 409 when the action is refused, 422 when finish is not allowed, 404 for an unknown quest.
+   */
+  static questAction(questId: number, action: 'accept' | 'abandon' | 'finish') {
+    return rotomAuthedPOSTOrThrow<QuestActionResult>(`/misiones/me/${questId}/${action}`, {});
   }
 
   /**

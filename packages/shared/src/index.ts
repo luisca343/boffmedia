@@ -551,6 +551,8 @@ export { PublicTournamentParticipation } from './models/PublicTournamentParticip
 export type { PublishConfigDto } from './models/PublishConfigDto';
 export { PutFollowDto } from './models/PutFollowDto';
 export { Quest } from './models/Quest';
+export type { QuestActionBodyDto } from './models/QuestActionBodyDto';
+export { QuestActionResult } from './models/QuestActionResult';
 export type { QuestCategory } from './models/QuestCategory';
 export { QuestCompletion } from './models/QuestCompletion';
 export type { QuestObjective } from './models/QuestObjective';

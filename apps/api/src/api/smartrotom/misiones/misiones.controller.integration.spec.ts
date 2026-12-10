@@ -10,6 +10,7 @@ import { QuestCacheService } from './services/quest.cache.service';
 import { UserQuestService } from './services/user.quest.service';
 import { NPCService } from './services/npc.service';
 import { ImageService } from './services/image.service';
+import { QuestActionsService } from './services/quest-actions.service';
 import { QUEST_REPOSITORY_TOKEN } from '@api/_utils/repositories/interfaces/repository.token';
 import { wingullHttp } from '@/api/_utils/http/wingull-http';
 import { MisionesFacadeService } from './misiones.facade.service';
@@ -403,6 +404,7 @@ describe('MisionesPlayerController — integration (real services, teras faked)'
         },
         { provide: NPCService, useValue: {} },
         { provide: ImageService, useValue: {} },
+        { provide: QuestActionsService, useValue: {} },
         ResponseInterceptor,
         Reflector,
       ],

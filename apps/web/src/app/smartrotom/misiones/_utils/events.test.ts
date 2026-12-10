@@ -139,12 +139,17 @@ describe("local date inputs", () => {
 
 describe("parseEventErrors: a 400 lands under its field (B-85)", () => {
   it("reads the overlap message and the ids it names", () => {
-    const text = "questIds: las misiones 3, 5 ya están en otro evento abierto en esas fechas («Cosecha», «Nieve»)"
-    expect(parseEventErrors(text)).toEqual([{ field: "questIds", kind: "clash", ids: [3, 5] }])
+    const text = "questIds: quests 3, 5 already sit in another open event"
+    expect(parseEventErrors(text, "MISIONES_EVENT_QUESTS_OVERLAP")).toEqual([{ field: "questIds", kind: "clash", ids: [3, 5] }])
   })
 
   it("reads unknown quest ids", () => {
-    expect(parseEventErrors("questIds: misiones desconocidas: 7, 9")).toEqual([{ field: "questIds", kind: "unknown", ids: [7, 9] }])
+    expect(parseEventErrors("questIds: unknown quests 7, 9", "MISIONES_EVENT_QUESTS_UNKNOWN")).toEqual([{ field: "questIds", kind: "unknown", ids: [7, 9] }])
+  })
+
+  it("branches on the code, not on the wording of the message", () => {
+    expect(parseEventErrors("reworded 4", "MISIONES_EVENT_QUESTS_OVERLAP")).toEqual([{ field: "questIds", kind: "clash", ids: [4] }])
+    expect(parseEventErrors("questIds: quests 4 already sit in another open event")).toEqual([{ field: "questIds", kind: "invalid" }])
   })
 
   it("reads the date order message", () => {

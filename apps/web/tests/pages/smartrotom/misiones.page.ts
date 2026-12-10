@@ -202,6 +202,21 @@ export class MisionesPage extends BasePage {
     return this.page.getByRole("dialog", { name })
   }
 
+  /** SL9: Aceptar, Abandonar or Terminar inside the open letter (misiones.actions.*.label). */
+  questAction(label: "Aceptar" | "Abandonar" | "Terminar") {
+    return this.page.getByRole("dialog").getByRole("button", { name: label, exact: true })
+  }
+
+  /** SL9: the inline «¿Abandonar «<quest>»?» confirm inside the letter. */
+  get abandonConfirm() {
+    return this.page.getByRole("dialog").getByRole("group", { name: /^¿Abandonar «/ })
+  }
+
+  /** SL9: the letter's one live region for action outcomes (success lines and failure memos). */
+  get actionNote() {
+    return this.page.getByRole("dialog").locator("p[tabindex='-1'][role='status'], p[tabindex='-1'][role='alert']")
+  }
+
   async gotoEnRuta() {
     await this.page.goto(EN_RUTA_PATH)
   }

@@ -13,6 +13,7 @@ import { NPCService } from './services/npc.service';
 import { ImageService } from './services/image.service';
 import { QuestCacheService } from './services/quest.cache.service';
 import { UserQuestService } from './services/user.quest.service';
+import { QuestActionsService } from './services/quest-actions.service';
 
 // Event missions
 import { MisionesEventsRepository } from './events/repositories/misiones-events.repository';
@@ -54,6 +55,7 @@ import { MisionesPlayerController } from './misiones-player.controller';
     // Core Services
     QuestCacheService,
     UserQuestService,
+    QuestActionsService,
     NPCService,
     ImageService,
 
