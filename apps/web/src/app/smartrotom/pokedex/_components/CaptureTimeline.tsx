@@ -4,6 +4,7 @@ import Link from "next/link"
 import { useMemo, type CSSProperties } from "react"
 import { useTranslations } from "next-intl"
 import { useFormat } from "@boffmedia/ui/useFormat"
+// unslop-anything-ignore sparkle-icon (Pokédex chart: the shiny mark, always beside its label)
 import { SparklesIcon } from "@boffmedia/ui"
 import { usePokemonStore } from "@/stores/pokemonStore"
 import { addDays, captureTimeline, startOfDay, type RegistryRow, type TimelineVariant } from "../_utils/captureLog"
@@ -92,6 +93,7 @@ export function CaptureTimeline({
                         <span className="flex min-w-0 flex-1 flex-col gap-1">
                           <span className="flex items-center gap-2">
                             <span className="truncate text-[0.8125rem] font-bold text-pk-surface-50">{name}</span>
+                            {/* unslop-anything-ignore sparkle-icon (Pokédex chart: the shiny mark, always beside its label) */}
                             {row.shiny && <><SparklesIcon className="h-3 w-3 shrink-0 text-pk-shiny" aria-hidden="true" /><span className="sr-only">{t("progress_shiny")}</span></>}
                           </span>
                           {(row.variants.length > 1 || first.form !== "base" || first.palette !== "none") && (
@@ -99,6 +101,7 @@ export function CaptureTimeline({
                               {row.variants.map((v) => (
                                 <span key={`${v.form}:${v.palette}`} className="dex-form-chip" data-shiny={v.palette === "shiny"}>
                                   {variantLabel(v)}
+                                  {/* unslop-anything-ignore sparkle-icon (Pokédex chart: the shiny mark, always beside its label) */}
                                   {v.palette === "shiny" && <SparklesIcon className="h-2.5 w-2.5" aria-hidden="true" />}
                                 </span>
                               ))}

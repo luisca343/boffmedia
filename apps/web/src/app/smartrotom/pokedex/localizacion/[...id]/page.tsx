@@ -14,11 +14,12 @@ import { getTranslatedBiomeName } from "@/utils/pokemonTranslations"
 import { resolveBiome } from "../../_data/biomes"
 import { favoriteKey, useFavoriteKeys } from "../../_hooks/useFavorites"
 import { BookmarkIcon } from "@boffmedia/ui"
-import { FilterChip } from "../../_components/ui"
+import { FilterChip, Segmented } from "../../_components/ui"
 import { classifyRarity, RARITY_ORDER, type RarityTier } from "../../_utils/spawnRarity"
 import { RARITY_META } from "../../_utils/dexMeta"
+import { anyTimes, matchesMoment, MOMENTOS, momentoParam, parseMomento, type Momento } from "../_utils/momento"
 
-type BiomeSpawn = { dex: number; species?: string; form?: string; palette?: string; rarity?: number; percentage?: number }
+type BiomeSpawn = { dex: number; species?: string; form?: string; palette?: string; rarity?: number; percentage?: number; times?: string[] }
 
 /** Biome rows carry the same fields as a live spawn; an empty palette means none. */
 function toSpawn(s: BiomeSpawn): PossibleSpawn {
@@ -68,10 +69,13 @@ export default function BiomeDetailPage() {
   const meta = resolveBiome(biomeId)
   const favoriteKeys = useFavoriteKeys()
   const [favoritesOnly, setFavoritesOnly] = useState(false)
+  const [momento, setMomento] = useState<Momento>("all")
   const [urlRead, setUrlRead] = useState(false)
-  // `?fav=1` keeps the view across Back and reloads; read after mount (the server has no URL).
+  // `?fav=1` and `?momento=` keep the view across Back and reloads; read after mount (the server has no URL).
   useEffect(() => {
-    setFavoritesOnly(new URLSearchParams(window.location.search).get("fav") === "1")
+    const params = new URLSearchParams(window.location.search)
+    setFavoritesOnly(params.get("fav") === "1")
+    setMomento(parseMomento(params.get("momento")))
     setUrlRead(true)
   }, [])
   useEffect(() => {
@@ -79,10 +83,13 @@ export default function BiomeDetailPage() {
     const next = new URLSearchParams(window.location.search)
     if (favoritesOnly) next.set("fav", "1")
     else next.delete("fav")
+    const param = momentoParam(momento)
+    if (param) next.set("momento", param)
+    else next.delete("momento")
     const qs = next.toString()
     const url = `${window.location.pathname}${qs ? `?${qs}` : ""}`
     if (url !== `${window.location.pathname}${window.location.search}`) window.history.replaceState(window.history.state, "", url)
-  }, [favoritesOnly, urlRead])
+  }, [favoritesOnly, momento, urlRead])
 
   // The payload is grouped by spawn METHOD (standard, cave rock, curry…), not by biome: the
   // keys are labelled from spawns.json. Within a method, most likely encounters come first.
@@ -93,6 +100,17 @@ export default function BiomeDetailPage() {
     [pokemon],
   )
   const total = groups.reduce((a, [, s]) => a + s.length, 0)
+
+  // An old API answers without times: no control, no claim (B-124). The address may still name a
+  // momento; it only applies when the rows can answer it.
+  const canFilterByTime = useMemo(() => anyTimes(groups.flatMap(([, list]) => list)), [groups])
+  const activeMomento: Momento = canFilterByTime ? momento : "all"
+  const momentoCount = useMemo(() => {
+    if (activeMomento === "all") return 0
+    const keys = new Set<string>()
+    for (const [, list] of groups) for (const s of list) if (matchesMoment(s.times, activeMomento)) keys.add(`${s.dex}:${s.form || "base"}`)
+    return keys.size
+  }, [groups, activeMomento])
 
   // The biome's own progress: distinct Pokémon (a species-form can spawn by several methods),
   // so the header answers "how much of this place have I registered" in one line.
@@ -128,6 +146,13 @@ export default function BiomeDetailPage() {
   if (!pokemon && error) body = <ScreenMessage tone="error" title={t("ref_load_error")} hint={t("ref_load_error_hint")} />
   else if (!pokemon) body = <SkeletonRows label={t("biome_loading")} rows={4} />
   else if (total === 0) body = <ScreenMessage title={t("biome_no_pokemon")} />
+  else if (activeMomento !== "all" && momentoCount === 0)
+    body = (
+      <ScreenMessage
+        title={t("habitats.momentoEmpty", { momento: t(`habitats.momentoWord.${activeMomento}`) })}
+        action={<FilterChip onClick={() => setMomento("all")}>{t("habitats.momento.all")}</FilterChip>}
+      />
+    )
   else if (favoritesOnly && favoriteKeys.size === 0)
     body = (
       <ScreenMessage
@@ -154,7 +179,7 @@ export default function BiomeDetailPage() {
     )
   else {
     const sections = groups
-      .map(([method, list]) => [method, list.filter((s) => (!favoritesOnly || isFavorite(s)) && !isHidden(s))] as const)
+      .map(([method, list]) => [method, list.filter((s) => (!favoritesOnly || isFavorite(s)) && !isHidden(s) && matchesMoment(s.times, activeMomento))] as const)
       .filter(([, list]) => list.length > 0)
     body =
       sections.length === 0 ? (
@@ -195,6 +220,7 @@ export default function BiomeDetailPage() {
                         tier={tier}
                         showTier={false}
                         markNew={false}
+                        hash="spawns"
                       />
                     </li>
                   ))}
@@ -216,12 +242,27 @@ export default function BiomeDetailPage() {
           {pokemon && total > 0 && (
             <p className="m-0 mt-1 font-pk-mono text-[0.8125rem] tabular-nums text-pk-surface-400">{t("biome_progress", progress)}</p>
           )}
+          {/* The line keeps its height whether or not a momento is chosen, so the head never moves. */}
+          {pokemon && total > 0 && canFilterByTime && (
+            <p role="status" className="m-0 mt-0.5 min-h-5 text-[0.8125rem] text-pk-surface-300">
+              {activeMomento === "all" ? "" : t("habitats.count", { count: momentoCount, momento: t(`habitats.momentoWord.${activeMomento}`) })}
+            </p>
+          )}
         </div>
         <div role="group" aria-label={t("dexlist_filters")} className="flex flex-wrap items-center gap-1.5">
           <FilterChip pressed={favoritesOnly} onClick={() => setFavoritesOnly((v) => !v)}>
             <BookmarkIcon className="h-3.5 w-3.5" aria-hidden="true" />
             {t("fav_only")}
           </FilterChip>
+          {canFilterByTime && (
+            <Segmented
+              label={t("habitats.momentoLabel")}
+              variant="plain"
+              value={activeMomento}
+              onChange={(value) => setMomento(parseMomento(value))}
+              options={MOMENTOS.map((m) => ({ value: m, label: t(`habitats.momento.${m}`) }))}
+            />
+          )}
           <span aria-hidden="true" className="mx-1 h-5 w-px bg-white/[0.1]" />
           <FilterChip pressed={hideSeen} onClick={() => setHideSeen((v) => !v)}>
             {t("biome_hide_seen")}

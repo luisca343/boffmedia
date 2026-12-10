@@ -202,4 +202,53 @@ describe('SpawnDataService', () => {
       expect(counts['forests']).toBe(1);
     });
   });
+
+  // ─── biome roster: time slots (SS-04) ────────────────────────────────────────
+
+  describe('getPokemonByBiome times', () => {
+    const rule = (spec: string, rarity: number, condition: any) => ({
+      typeID: 'pokemon',
+      spec,
+      rarity,
+      condition: { biomes: ['minecraft:plains'], ...condition },
+    });
+
+    const load = async (spawnInfos: any[]) => {
+      jest
+        .spyOn(service as any, 'readJsonFiles')
+        .mockResolvedValue([{ spawnInfos }]);
+      await service.loadSpawnData();
+    };
+
+    const rows = () =>
+      Object.values(service.getPokemonByBiome('minecraft:plains')).flat();
+
+    it('unions the times of two rules of the same Pokemon, upper-cased', async () => {
+      await load([
+        rule('species:pikachu', 10, { times: ['night'] }),
+        rule('species:pikachu', 5, { times: ['MIDNIGHT', 'NIGHT'] }),
+      ]);
+      const pikachu = rows().find((r) => r.species === 'pikachu');
+      expect(pikachu?.times?.slice().sort()).toEqual(['MIDNIGHT', 'NIGHT']);
+    });
+
+    it('a rule without times leaves times absent (any time)', async () => {
+      await load([rule('species:pikachu', 10, {})]);
+      const pikachu = rows().find((r) => r.species === 'pikachu');
+      expect(pikachu).toBeDefined();
+      expect(pikachu).not.toHaveProperty('times');
+    });
+
+    it('keeps the existing fields unchanged', async () => {
+      await load([rule('species:pikachu', 10, { times: ['DAY'] })]);
+      const pikachu = rows().find((r) => r.species === 'pikachu');
+      expect(pikachu).toMatchObject({
+        dex: 25,
+        species: 'pikachu',
+        rarity: 10,
+        percentage: 100,
+        times: ['DAY'],
+      });
+    });
+  });
 });

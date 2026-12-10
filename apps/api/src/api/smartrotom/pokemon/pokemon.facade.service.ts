@@ -300,6 +300,7 @@ export class PokemonFacadeService {
       palette: string;
       rarity: number;
       percentage: number;
+      times?: string[];
     }>;
   } {
     try {

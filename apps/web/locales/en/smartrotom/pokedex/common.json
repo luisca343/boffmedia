@@ -563,18 +563,13 @@
     "fav_show_all_encounters": "Show all encounters",
     "mine": {
       "title": "My Pokédex",
-      "desc": "Your trainer journal: progress by region, captures day by day, goals and milestones.",
-      "regionsTitle": "By region",
-      "journalTitle": "Capture journal",
       "calendarAria": "{count, plural, one {# capture} other {# captures}} in the last {weeks} weeks",
       "calendarDay": "{count, plural, =0 {no captures} one {# capture} other {# captures}}",
       "calendarCaption": "{count, plural, one {# capture} other {# captures}} in the last {weeks} weeks",
-      "milestonesTitle": "Milestones",
       "milestoneSpecies": "{count} species caught",
       "milestoneRegion": "{region} complete",
       "milestoneShiny": "First shiny",
-      "milestoneDone": "Done",
-      "calendarTitle": "Capture days"
+      "milestoneDone": "Done"
     },
     "index": {
       "title": "Pokémon",
@@ -718,6 +713,18 @@
         "tiposGrid": {
           "k": "← ↑ ↓ →",
           "d": "On Types, move over the types (Space or Enter picks)"
+        },
+        "habitatsOpen": {
+          "k": "Enter",
+          "d": "Open a Pokémon's entry at Area"
+        },
+        "progresoIndex": {
+          "k": "↑ ↓",
+          "d": "Move through the Progress index"
+        },
+        "regionGrid": {
+          "k": "← ↑ ↓ →",
+          "d": "In a region, move through the species (Enter opens the entry)"
         }
       },
       "shortcuts": "Single-key shortcuts (1–5, /, ?)"
@@ -1000,6 +1007,45 @@
       "curve": "Experience curve",
       "friendship": "Base friendship",
       "exp": "Base experience"
+    },
+    "habitats": {
+      "momentoLabel": "Time of day",
+      "momento": {
+        "all": "All",
+        "morning": "Morning",
+        "day": "Day",
+        "dusk": "Dusk",
+        "night": "Night"
+      },
+      "momentoWord": {
+        "morning": "in the morning",
+        "day": "by day",
+        "dusk": "at dusk",
+        "night": "at night"
+      },
+      "count": "{count, plural, one {# can appear {momento}, by the clock} other {# can appear {momento}, by the clock}}",
+      "momentoEmpty": "No Pokémon in this biome appears {momento}, by the clock."
+    },
+    "progreso": {
+      "indexLabel": "Progress sections",
+      "resumen": "Summary",
+      "regionsGroup": "Regions",
+      "seguimiento": "Following",
+      "diario": "Journal",
+      "dias": "Capture days",
+      "objetivos": "Goals",
+      "hitos": "Milestones",
+      "loading": "Loading your Pokédex…",
+      "regionTitle": "{region} · all species",
+      "regionCount": "{caught} of {total} caught",
+      "gridLabel": "Species of {region}",
+      "cellAria": "No. {no}, {state}",
+      "legendLabel": "Legend",
+      "unseen": "Not seen",
+      "viewEntry": "View entry",
+      "nextMissing": "Next not caught",
+      "regionDone": "You have every one in this region",
+      "followNoReading": "Without a reading from the game I cannot tell if they can appear near you."
     }
   }
 }

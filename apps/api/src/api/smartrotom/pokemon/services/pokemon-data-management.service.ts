@@ -273,6 +273,7 @@ export class PokemonDataManagementService {
       palette: string;
       rarity: number;
       percentage: number;
+      times?: string[];
     }>;
   } {
     return this.spawnDataService.getPokemonByBiome(name);

@@ -78,7 +78,7 @@ function YouColumn() {
             return (
               <li key={g.gen}>
                 <Link
-                  href={`${BASE}/mi-pokedex`}
+                  href={`${BASE}/mi-pokedex?pagina=g${g.gen}`}
                   aria-label={t("you.regionAria", { region, caught: g.caught, total: g.total })}
                   className="grid min-h-8 grid-cols-[5.5rem_minmax(0,1fr)_auto] items-center gap-3 rounded-[5px] text-[13px] text-pk-tx-1 hover:bg-pk-gr-1"
                 >

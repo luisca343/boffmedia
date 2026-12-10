@@ -1,38 +1,181 @@
 "use client"
 
-import { useMemo } from "react"
+import { Suspense, useCallback, useEffect, useMemo, useState, type ReactNode } from "react"
+import { useSearchParams } from "next/navigation"
 import { useTranslations } from "next-intl"
 import { useRotomRequestGated } from "@/hooks/useRotomRequest"
 import { PokemonService } from "@/services/api/smartrotom/pokemonService"
 import { useRotomUuid } from "@/components/smartrotom/behavior/useRotomUuid"
 import { useBoffSession } from "@/services/useBoffSession"
 import type { Registry } from "@/types/pokedex"
-import { registriesWindow, weekActivity, type RegistryRow } from "../_utils/captureLog"
+import { captureStreak, dayKey, registriesWindow, weekActivity, type RegistryRow } from "../_utils/captureLog"
 import { useDexBreakdown } from "../_hooks/useDexBreakdown"
+import { useFavorites } from "../_hooks/useFavorites"
+import { useGoals } from "../_hooks/useGoals"
+import { generationLabel, regionName } from "../_utils/generation"
+import { milestone } from "../_utils/inicio"
 import { DexHomeStyles } from "../_components/DexHomeStyles"
-import { ScreenShell } from "../_components/ScreenShell"
-import { PageHead } from "../_components/PageHead"
-import { MineJournal } from "./_components/MineJournal"
+import { CaptureTimeline } from "../_components/CaptureTimeline"
+import { GoalsCard } from "../_components/GoalsCard"
+import { CaptureCalendar, MilestonesPanel, ProgressFigures, useMilestoneItems } from "./_components/MineJournal"
+import { ProgressIndex, type IndexItem } from "./_components/ProgressIndex"
+import { RegionPage } from "./_components/RegionPage"
+import { FollowingPage } from "./_components/FollowingPage"
+import { paginaParam, parsePagina, RESUMEN, samePagina, type FlatPage, type Pagina } from "./_utils/progreso"
 
-/** The player's journal: figures, progress per region, capture calendar and timeline, goals, milestones. */
+/**
+ * Progreso: the index on the left (Resumen, the regions with meters, Seguimiento, Diario, Días de captura,
+ * Objetivos, Hitos) and the chosen page beside it. The page lives in `?pagina=` (history.replaceState, no
+ * navigation) so a region can be linked from Inicio. It fills the area under the band; the index and the
+ * page scroll on their own.
+ */
 export default function MyPokedexPage() {
+  return (
+    <Suspense fallback={null}>
+      <Progreso />
+    </Suspense>
+  )
+}
+
+function Progreso() {
   const t = useTranslations("pokedex")
+  const params = useSearchParams()
   const uuid = useRotomUuid()
   const { status } = useBoffSession()
   const signedOut = status === "unauthenticated" || (status === "authenticated" && !uuid)
   const { breakdown } = useDexBreakdown()
+  const favorites = useFavorites()
+  const [goals] = useGoals()
   // Last 90 days, capped at 500 rows: enough for the calendar, exact week totals and the streak.
-  const window = useMemo(() => registriesWindow(), [])
-  const registriesReq = useRotomRequestGated<Registry[]>(Boolean(uuid), PokemonService.getPokedexRegistries, uuid, window)
+  const window90 = useMemo(() => registriesWindow(), [])
+  const registriesReq = useRotomRequestGated<Registry[]>(Boolean(uuid), PokemonService.getPokedexRegistries, uuid, window90)
   const registries = registriesReq.data as RegistryRow[] | undefined
   const loading = !signedOut && (status === "loading" || registriesReq.isLoading)
   const week = useMemo(() => weekActivity(registries ?? []), [registries])
+  const streak = useMemo(() => captureStreak(registries ?? []), [registries])
+  const milestones = useMilestoneItems(breakdown)
+
+  const [pagina, setPagina] = useState<Pagina>(() => parsePagina(params?.get("pagina")))
+  // The address may change under us (a link from Inicio, Back): follow it.
+  const fromUrl = params?.get("pagina")
+  useEffect(() => {
+    setPagina((prev) => {
+      const next = parsePagina(fromUrl)
+      return samePagina(prev, next) ? prev : next
+    })
+  }, [fromUrl])
+
+  const select = useCallback((next: Pagina) => {
+    setPagina(next)
+    const url = new URL(window.location.href)
+    if (samePagina(next, RESUMEN)) url.searchParams.delete("pagina")
+    else url.searchParams.set("pagina", paginaParam(next))
+    const href = `${url.pathname}${url.search}${url.hash}`
+    if (href !== `${window.location.pathname}${window.location.search}${window.location.hash}`) window.history.replaceState(window.history.state, "", href)
+  }, [])
+
+  const captureDays = useMemo(() => new Set((registries ?? []).filter((r) => r.caughtAt).map((r) => dayKey(new Date(r.caughtAt as string | number)))).size, [registries])
+  const flat = (page: FlatPage): Pagina => ({ kind: "flat", page })
+
+  const top: IndexItem[] = [{ pagina: flat("resumen"), label: t("progreso.resumen") }]
+  const regions: IndexItem[] = (breakdown?.gens ?? []).map((g) => {
+    const region = regionName(t, g.gen) ?? generationLabel(t, g.gen)
+    return {
+      pagina: { kind: "region", gen: g.gen },
+      label: region,
+      count: `${g.caught}/${g.total}`,
+      meter: g.total > 0 ? Math.min(100, (g.caught / g.total) * 100) : 0,
+      aria: t("you.regionAria", { region, caught: g.caught, total: g.total }),
+    }
+  })
+  const rest: IndexItem[] = [
+    { pagina: flat("seguimiento"), label: t("progreso.seguimiento"), count: favorites.length },
+    { pagina: flat("diario"), label: t("progreso.diario"), count: registries ? registries.length : undefined },
+    { pagina: flat("dias"), label: t("progreso.dias"), count: registries ? captureDays : undefined },
+    { pagina: flat("objetivos"), label: t("progreso.objetivos"), count: goals.length },
+    { pagina: flat("hitos"), label: t("progreso.hitos"), count: breakdown ? milestones.filter((m) => m.done).length : undefined },
+  ]
+
+  // A region the catalogue does not know reads as Resumen (the address is left alone).
+  const knownRegion = pagina.kind === "region" && breakdown?.gens.some((g) => g.gen === pagina.gen)
+  const shown: Pagina = pagina.kind === "region" && breakdown && !knownRegion ? RESUMEN : pagina
+
+  let body: ReactNode
+  if (shown.kind === "flat" && shown.page === "seguimiento") body = <FollowingPage />
+  else if (signedOut) body = <p className="m-0 text-[14px] text-pk-tx-2">{t("sidebar.progressSignedOut")}</p>
+  else if (shown.kind === "region") body = breakdown ? <RegionPage gen={shown.gen} breakdown={breakdown} /> : <Loading label={t("progreso.loading")} />
+  else {
+    switch (shown.page) {
+      case "diario":
+        body = (
+          <Block id="prog-diario" title={t("progreso.diario")}>
+            <CaptureTimeline registries={registries} loading={loading} signedOut={signedOut} maxRows={24} />
+          </Block>
+        )
+        break
+      case "dias":
+        body = (
+          <Block id="prog-dias" title={t("progreso.dias")}>
+            <CaptureCalendar registries={registries} loading={loading} />
+          </Block>
+        )
+        break
+      case "objetivos":
+        body = (
+          <Block id="prog-objetivos" title={t("progreso.objetivos")}>
+            <GoalsCard breakdown={breakdown} week={week} streak={streak.days} />
+          </Block>
+        )
+        break
+      case "hitos":
+        body = (
+          <Block id="prog-hitos" title={t("progreso.hitos")}>
+            {breakdown ? <MilestonesPanel items={milestones} /> : <Loading label={t("progreso.loading")} />}
+          </Block>
+        )
+        break
+      default: {
+        const next = breakdown ? milestone(breakdown.species.caught, breakdown.species.total) : null
+        body = (
+          <Block id="prog-resumen" title={t("progreso.resumen")}>
+            <ProgressFigures breakdown={breakdown} registries={registries} streakDays={streak.days} />
+            <p className="m-0 min-h-5 text-[14px] text-pk-tx-2">
+              {next === "complete" ? t("you.complete") : next ? t("you.milestone", { left: next.left, goal: next.goal }) : ""}
+            </p>
+          </Block>
+        )
+      }
+    }
+  }
 
   return (
-    <ScreenShell>
+    <div className="dex-scope grid h-full min-h-0 grid-cols-[15.5rem_minmax(0,1fr)] pk-compact:grid-cols-[12.5rem_minmax(0,1fr)]">
       <DexHomeStyles />
-      <PageHead title={t("mine.title")} desc={t("mine.desc")} />
-      <MineJournal breakdown={breakdown} registries={registries} loading={loading} signedOut={signedOut} week={week} />
-    </ScreenShell>
+      <div className="flex min-h-0 flex-col gap-3 overflow-auto border-r border-pk-ln-1 p-4 pk-compact:p-3">
+        <h1 className="m-0 px-2.5 font-pc-display text-[22px] font-bold text-pk-tx-1">{t("mine.title")}</h1>
+        <ProgressIndex current={shown} top={top} regions={regions} rest={rest} onSelect={select} />
+      </div>
+      <div className="min-h-0 min-w-0 overflow-auto p-5 pk-compact:p-4">{body}</div>
+    </div>
+  )
+}
+
+function Block({ id, title, children }: { id: string; title: string; children: ReactNode }) {
+  return (
+    <section aria-labelledby={id} className="flex min-w-0 flex-col gap-4">
+      <h2 id={id} className="m-0 font-pc-display text-[22px] font-bold text-pk-tx-1">
+        {title}
+      </h2>
+      {children}
+    </section>
+  )
+}
+
+function Loading({ label }: { label: string }) {
+  return (
+    <div role="status" className="flex flex-col gap-2">
+      <span className="sr-only">{label}</span>
+      <span aria-hidden="true" className="pk-sk block h-40" />
+    </div>
   )
 }

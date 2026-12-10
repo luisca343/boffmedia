@@ -4,13 +4,15 @@ import { forwardRef, useEffect, useId, useRef } from "react"
 import { useTranslations } from "next-intl"
 import { useShortcuts } from "../_hooks/useShortcuts"
 
-export type KeysScreen = "inicio" | "consulta" | "pokemon" | "other"
+export type KeysScreen = "inicio" | "consulta" | "pokemon" | "habitats" | "progreso" | "other"
 
 const ROWS: Record<KeysScreen, readonly string[]> = {
   other: ["nav", "search", "help", "close"],
   inicio: ["nav", "search", "help", "close", "boardMove", "boardOpen"],
   consulta: ["nav", "search", "help", "close", "tabs", "tiposGrid"],
   pokemon: ["nav", "search", "help", "close", "listMove", "trayMove", "trayOpen"],
+  habitats: ["nav", "search", "help", "close", "habitatsOpen"],
+  progreso: ["nav", "search", "help", "close", "progresoIndex", "regionGrid"],
 }
 
 /**

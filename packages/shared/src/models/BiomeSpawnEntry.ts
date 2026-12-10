@@ -23,5 +23,9 @@ export type BiomeSpawnEntry = {
      * Spawn percentage
      */
     percentage: number;
+    /**
+     * Time slots of the merged spawn rules; absent = any time
+     */
+    times?: Array<string>;
 };
 

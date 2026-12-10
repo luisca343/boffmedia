@@ -283,6 +283,7 @@ export class SpawnDataService extends BaseDataService {
       palette: string;
       rarity: number;
       percentage: number;
+      times?: string[];
     }>;
   } {
     const biomeData = this.getSpawnByBiome(biomeName);
@@ -294,6 +295,7 @@ export class SpawnDataService extends BaseDataService {
         palette: string;
         rarity: number;
         percentage: number;
+        times?: string[];
       }>;
     } = {};
 
@@ -306,6 +308,7 @@ export class SpawnDataService extends BaseDataService {
         palette: string;
         rarity: number;
         percentage: number;
+        times?: string[];
       };
     } = {};
 
@@ -319,7 +322,9 @@ export class SpawnDataService extends BaseDataService {
       if (!spawns[spawn.spawnType]) spawns[spawn.spawnType] = [];
       if (!pokemonAcc[id]) {
         pokemonAcc[id] = this.getPokemonSprite(spawn, totals[spawn.spawnType]);
+        this.addTimes(pokemonAcc[id], spawn);
       } else {
+        this.addTimes(pokemonAcc[id], spawn);
         pokemonAcc[id].rarity += spawn.rarity;
         pokemonAcc[id].percentage =
           (pokemonAcc[id].rarity / totals[spawn.spawnType]) * 100;
@@ -346,6 +351,21 @@ export class SpawnDataService extends BaseDataService {
     });
 
     return sortedSpawnsObj;
+  }
+
+  /**
+   * Union of the merged rules' time slots, upper-cased. A rule with no times
+   * contributes nothing; a row that ends with none leaves `times` absent
+   * (any time).
+   */
+  private addTimes(row: { times?: string[] }, spawn: SpawnInfo): void {
+    const slots = spawn.condition?.times;
+    if (!Array.isArray(slots) || slots.length === 0) return;
+    const merged = new Set(row.times ?? []);
+    for (const slot of slots) {
+      if (typeof slot === 'string' && slot) merged.add(slot.toUpperCase());
+    }
+    if (merged.size > 0) row.times = [...merged];
   }
 
   private getPokemonSprite(spawn: SpawnInfo, total: number) {

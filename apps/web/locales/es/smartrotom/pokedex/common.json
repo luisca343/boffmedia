@@ -563,18 +563,13 @@
     "fav_show_all_encounters": "Ver todos los encuentros",
     "mine": {
       "title": "Mi Pokédex",
-      "desc": "Tu diario de entrenador: progreso por región, capturas día a día, objetivos e hitos.",
-      "regionsTitle": "Por región",
-      "journalTitle": "Diario de capturas",
       "calendarAria": "{count, plural, one {# captura} other {# capturas}} en las últimas {weeks} semanas",
       "calendarDay": "{count, plural, =0 {sin capturas} one {# captura} other {# capturas}}",
       "calendarCaption": "{count, plural, one {# captura} other {# capturas}} en las últimas {weeks} semanas",
-      "milestonesTitle": "Hitos",
       "milestoneSpecies": "{count} especies capturadas",
       "milestoneRegion": "{region} completa",
       "milestoneShiny": "Primer shiny",
-      "milestoneDone": "Conseguido",
-      "calendarTitle": "Días de captura"
+      "milestoneDone": "Conseguido"
     },
     "index": {
       "title": "Pokémon",
@@ -718,6 +713,18 @@
         "tiposGrid": {
           "k": "← ↑ ↓ →",
           "d": "En Tipos, moverte por los tipos (Espacio o Intro eligen)"
+        },
+        "habitatsOpen": {
+          "k": "Intro",
+          "d": "Abrir la entrada de un Pokémon en Área"
+        },
+        "progresoIndex": {
+          "k": "↑ ↓",
+          "d": "Moverte por el índice de Progreso"
+        },
+        "regionGrid": {
+          "k": "← ↑ ↓ →",
+          "d": "En una región, moverte por las especies (Intro abre la entrada)"
         }
       },
       "shortcuts": "Atajos de una tecla (1–5, /, ?)"
@@ -1000,6 +1007,45 @@
       "curve": "Curva de experiencia",
       "friendship": "Amistad base",
       "exp": "Experiencia base"
+    },
+    "habitats": {
+      "momentoLabel": "Momento",
+      "momento": {
+        "all": "Todo",
+        "morning": "Por la mañana",
+        "day": "De día",
+        "dusk": "Al atardecer",
+        "night": "De noche"
+      },
+      "momentoWord": {
+        "morning": "por la mañana",
+        "day": "de día",
+        "dusk": "al atardecer",
+        "night": "de noche"
+      },
+      "count": "{count, plural, one {# puede salir {momento} según la hora} other {# pueden salir {momento} según la hora}}",
+      "momentoEmpty": "Ningún Pokémon de este bioma sale {momento} según la hora."
+    },
+    "progreso": {
+      "indexLabel": "Apartados de Progreso",
+      "resumen": "Resumen",
+      "regionsGroup": "Regiones",
+      "seguimiento": "Seguimiento",
+      "diario": "Diario",
+      "dias": "Días de captura",
+      "objetivos": "Objetivos",
+      "hitos": "Hitos",
+      "loading": "Cargando tu Pokédex…",
+      "regionTitle": "{region} · todas las especies",
+      "regionCount": "{caught} de {total} capturadas",
+      "gridLabel": "Especies de {region}",
+      "cellAria": "N.º {no}, {state}",
+      "legendLabel": "Leyenda",
+      "unseen": "Sin ver",
+      "viewEntry": "Ver entrada",
+      "nextMissing": "Siguiente sin capturar",
+      "regionDone": "Tienes todas las de esta región",
+      "followNoReading": "Sin lectura del juego no sé si pueden salir cerca de ti."
     }
   }
 }

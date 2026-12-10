@@ -30,6 +30,14 @@ export class BiomeSpawnEntry {
     example: 50,
   })
   percentage: number;
+
+  @ApiProperty({
+    required: false,
+    type: [String],
+    description: 'Time slots of the merged spawn rules; absent = any time',
+    example: ['NIGHT', 'MIDNIGHT'],
+  })
+  times?: string[];
 }
 
 export class BiomeSpawnCollection {

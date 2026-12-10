@@ -24,6 +24,7 @@ export function SpawnTile({
   sample = false,
   showTier = true,
   markNew = true,
+  hash,
 }: {
   spawn: PossibleSpawn
   status: PokedexStatus
@@ -36,6 +37,8 @@ export function SpawnTile({
   showTier?: boolean
   /** Off where the screen states progress itself; on a page of all-unseen tiles a "New" on each says nothing. */
   markNew?: boolean
+  /** Section of the entry the tile opens at (biome rows open Área: `spawns`). */
+  hash?: string
 }) {
   const t = useTranslations("pokedex")
   const locale = useLocale()
@@ -51,7 +54,7 @@ export function SpawnTile({
 
   return (
     <Link
-      href={`/smartrotom/pokedex/entrada/${spawn.dex}/${form}`}
+      href={`/smartrotom/pokedex/entrada/${spawn.dex}/${form}${hash ? `#${hash}` : ""}`}
       aria-label={label}
       title={label}
       className={`dex-rise flex h-full flex-col items-center gap-1 rounded-lg border border-transparent px-2 pb-2.5 pt-2 transition-colors hover:border-white/15 hover:bg-white/[0.06] ${
