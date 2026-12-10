@@ -1,32 +1,45 @@
 "use client"
-import { use, useCallback, useEffect, useState, type CSSProperties } from "react"
+import { use, useCallback, useEffect, useId, useRef, useState, type CSSProperties } from "react"
 import { useRouter } from "next/navigation"
 import { useTranslations } from "next-intl"
 import { ArrowRightIcon } from "@boffmedia/ui"
+import { usePokedexData } from "@/hooks/usePokedexData"
 import { usePokemonStore } from "@/stores/pokemonStore"
 import { PokemonSprite } from "../../_components/PokemonSprite"
 import { DexChromeStyles } from "../../_components/DexChromeStyles"
 import { DexHomeStyles } from "../../_components/DexHomeStyles"
+import { VoiceLine } from "../../_components/VoiceLine"
+import type { EyesState } from "../../_components/DexBrand"
 import { TypeChips } from "../../_components/ui"
-import { formTypes } from "../../_hooks/useCatalogue"
+import { PokedexStatus } from "../../dexUtils"
+import { formTypes, useCatalogue } from "../../_hooks/useCatalogue"
+import { formName as normalForm, hasForm, useDexBreakdown } from "../../_hooks/useDexBreakdown"
 import { useTypeAccent } from "../../_hooks/useTypeAccent"
-import { accentStyle, resolveAccent } from "../../_utils/typeAccent"
+import { accentStyle, resolveAccent, type Accent } from "../../_utils/typeAccent"
 import { entryLabel } from "../../_utils/entryNames"
+import { regionName } from "../../_utils/generation"
 
 /** Silhouette under the radar while the beam sweeps. */
 const SCAN_MS = 1500
 /** One beam pass that uncovers the colour sprite behind it. */
 const REVEAL_MS = 900
-/** The identified entry stays on screen this long before the dex opens it. */
-const HOLD_MS = 3800
+/** A shiny registration takes the shiny colours (the same pink the Variocolor mark uses elsewhere). */
+const SHINY_ACCENT: Accent = { primary: "#f0abfc", secondary: "#e879f9" }
 
 type Phase = "scan" | "reveal" | "done"
+type Kind = "entry" | "form" | "again" | "plain"
+
+/** What the player had before this registration, read once from the dex as it was when the screen opened. */
+type Before = { speciesCaught: boolean; formCaught: boolean; gen: number; genCaught: number; genTotal: number }
+
+const EYES: Record<Phase, EyesState> = { scan: "normal", reveal: "blink", done: "wide" }
 
 /**
- * First registration, opened by the mod (`openDex`, MCEF) when the player scans a Pokémon in
- * game. A Pokédex screen: radar and beam over the silhouette, the beam's last pass uncovers the
- * colour sprite, then the entry is identified — number, name, types — and opens on its own after
- * a visible countdown, or at once with "Ver entrada". Under reduced motion it starts identified.
+ * Registration, opened by the mod (`openDex`, MCEF) when the player scans a Pokémon in game. Full
+ * screen, no band. Radar and beam over the silhouette, the beam's last pass uncovers the colour
+ * sprite, then the entry is identified. The voice line speaks in every phase; "Saltar" jumps to the
+ * end; at the end the player chooses Ver entrada or Seguir explorando (nothing opens by itself).
+ * Under reduced motion it starts identified, with no scan.
  */
 export default function Registro({ params }: { params: Promise<{ params?: string[] }> }) {
   const t = useTranslations("pokedex")
@@ -37,21 +50,53 @@ export default function Registro({ params }: { params: Promise<{ params?: string
   const dex = Number(pokemonIndex)
   const form = formIndex ?? "base"
   const [phase, setPhase] = useState<Phase>("scan")
+  const timers = useRef<ReturnType<typeof setTimeout>[]>([])
+  const viewRef = useRef<HTMLButtonElement>(null)
+  const titleId = useId()
+  useCatalogue()
   const invalidatePokedex = usePokemonStore((state) => state.invalidatePokedex)
   const pokemon = usePokemonStore((state) => state.pokemonByDex[dex])
+  const { getPokemonStatus } = usePokedexData()
+  const { breakdown } = useDexBreakdown()
   const types = formTypes(pokemon, form)
-  // Neutral while scanning; the screen takes the Pokémon's type colour once it is identified.
-  const accent = useTypeAccent(resolveAccent(phase === "scan" ? [] : types))
+  const shiny = getPokemonStatus(dex, normalForm(form)) === PokedexStatus.SHINY
   const identified = phase === "done"
+  // Neutral while scanning; the screen takes the Pokémon's type colour (or the shiny colours) once it is identified.
+  const accent = useTypeAccent(phase === "scan" ? resolveAccent([]) : shiny ? SHINY_ACCENT : resolveAccent(types))
   const name = pokemon ? entryLabel(t, pokemon.name, form) : `#${dex}`
   const href = `/smartrotom/pokedex/entrada/${pokemonIndex}/${form}`
 
-  const open = useCallback(() => {
-    // `openDex` routes here once the mod has registered the encounter, and this is a
-    // client-side push — without this the dex would never re-read.
-    invalidatePokedex()
-    router.push(href)
-  }, [invalidatePokedex, router, href])
+  // The dex as it was before the registration reached it (the store re-reads only when this screen is left).
+  const [before, setBefore] = useState<Before | null>(null)
+  useEffect(() => {
+    if (before || !breakdown || !pokemon) return
+    const gen = Number(pokemon.generation) || 0
+    const stat = breakdown.gens.find((g) => g.gen === gen)
+    setBefore({
+      speciesCaught: breakdown.caughtDex.has(dex),
+      formCaught: hasForm(breakdown.caughtForms, pokemon, normalForm(form)),
+      gen,
+      genCaught: stat?.caught ?? 0,
+      genTotal: stat?.total ?? 0,
+    })
+  }, [before, breakdown, pokemon, dex, form])
+  const kind: Kind = !before ? "plain" : !before.speciesCaught ? "entry" : !before.formCaught ? "form" : "again"
+
+  const leave = useCallback(
+    (to: string) => {
+      // `openDex` routes here once the mod has registered the encounter, and this is a
+      // client-side push: without this the dex would never re-read.
+      invalidatePokedex()
+      router.push(to)
+    },
+    [invalidatePokedex, router],
+  )
+
+  const skip = useCallback(() => {
+    timers.current.forEach(clearTimeout)
+    timers.current = []
+    setPhase("done")
+  }, [])
 
   useEffect(() => {
     // The catch-all also matches a bare `/registro`, with nothing to reveal.
@@ -60,29 +105,41 @@ export default function Registro({ params }: { params: Promise<{ params?: string
       return
     }
     const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches
-    const timers = still
-      ? [setTimeout(() => setPhase("done"), 0), setTimeout(open, HOLD_MS)]
-      : [
-          setTimeout(() => setPhase("reveal"), SCAN_MS),
-          setTimeout(() => setPhase("done"), SCAN_MS + REVEAL_MS),
-          setTimeout(open, SCAN_MS + REVEAL_MS + HOLD_MS),
-        ]
-    return () => timers.forEach(clearTimeout)
-  }, [pokemonIndex, open, router])
+    timers.current = still
+      ? [setTimeout(() => setPhase("done"), 0)]
+      : [setTimeout(() => setPhase("reveal"), SCAN_MS), setTimeout(() => setPhase("done"), SCAN_MS + REVEAL_MS)]
+    return () => timers.current.forEach(clearTimeout)
+  }, [pokemonIndex, router])
 
-  const status = phase === "scan" ? t("registro_scanning") : phase === "reveal" ? t("registro_identifying") : t("registro_done")
+  // The end of the sequence is where the player acts: focus lands on Ver entrada.
+  useEffect(() => {
+    if (identified) viewRef.current?.focus({ preventScroll: true })
+  }, [identified])
+
+  const voice =
+    phase === "scan"
+      ? t("registro.voice.scan")
+      : phase === "reveal"
+        ? t("registro.voice.reveal")
+        : shiny
+          ? t("registro.voice.shiny", { name })
+          : t(`registro.voice.${kind}`, { name })
+  const region = before && before.gen > 0 ? regionName(t, before.gen) : null
+  const card = identified && kind === "entry" ? t("registro.plusOne") : ""
+  const cardCount = identified && kind === "entry" && before && before.genTotal > 0 ? t("registro.regionCount", { region: region ?? t("registro.regionFallback"), caught: before.genCaught + 1, total: before.genTotal }) : ""
 
   return (
     <div
       className="dex-scope dex-accent-root dex-reg"
       data-phase={phase}
-      style={{ ...accentStyle(accent), "--reveal": `${REVEAL_MS}ms`, "--hold": `${HOLD_MS}ms` } as CSSProperties}
+      data-shiny={shiny && identified ? "" : undefined}
+      style={{ ...accentStyle(accent), "--reveal": `${REVEAL_MS}ms` } as CSSProperties}
     >
       <DexChromeStyles />
       <DexHomeStyles />
       <style>{REG_CSS}</style>
 
-      <main className="dex-reg-stage">
+      <section aria-labelledby={titleId} className="dex-reg-stage">
         <div className="dex-reg-screen" aria-hidden="true">
           <span className="dex-reg-corner" data-c="tl" />
           <span className="dex-reg-corner" data-c="tr" />
@@ -96,7 +153,7 @@ export default function Registro({ params }: { params: Promise<{ params?: string
               <PokemonSprite id={dex} form={form} palette="none" width={200} height={200} pixelated forceBlack showStatus={false} />
             </div>
             <div className="dex-reg-color">
-              <PokemonSprite id={dex} form={form} palette="none" width={200} height={200} pixelated showStatus={false} />
+              <PokemonSprite id={dex} form={form} palette={shiny ? "shiny" : "none"} width={200} height={200} pixelated showStatus={false} />
             </div>
           </div>
           <div className="dex-reg-beam" />
@@ -110,18 +167,32 @@ export default function Registro({ params }: { params: Promise<{ params?: string
         </div>
 
         <div className="dex-reg-info">
-          <p role="status" aria-live="polite" className="m-0 text-[0.8125rem] font-medium text-[color:var(--dx-ink)]">
-            {identified ? t("registro_new") : status}
-          </p>
-          <h1 className="dex-reg-name m-0 font-pk-display font-bold tracking-tight">{identified ? name : t("registro_unknown_name")}</h1>
+          <VoiceLine state={EYES[phase]} role="status" className="dex-reg-voice">
+            {voice}
+          </VoiceLine>
+          <h1 id={titleId} className="dex-reg-name m-0 font-pk-display font-bold tracking-tight">
+            {identified ? name : t("registro_unknown_name")}
+          </h1>
           <div className="dex-reg-types">{identified && <TypeChips types={types} size="sm" />}</div>
-          <p className="dex-reg-done m-0 text-[0.8125rem] text-pk-surface-300">{identified ? t("registro_done") : " "}</p>
-          <button type="button" onClick={open} className="dex-reg-go dex-focus" disabled={!identified}>
-            {t("registro_view")}
-            <ArrowRightIcon className="h-4 w-4" aria-hidden="true" />
-          </button>
+          <p className="dex-reg-done m-0 flex flex-wrap items-baseline justify-center gap-x-2 text-[0.8125rem] text-pk-tx-2">
+            {card && <b className="font-semibold text-[color:var(--dx-ink)]">{card}</b>}
+            {cardCount && <span className="tabular-nums">{cardCount}</span>}
+            {identified && shiny && <b className="font-semibold text-[color:var(--dx-ink)]">{t("registro.shinyWord")}</b>}
+          </p>
+          <div className="dex-reg-actions">
+            <button ref={viewRef} type="button" onClick={() => leave(href)} className="dex-reg-go dex-focus" disabled={!identified}>
+              {t("registro_view")}
+              <ArrowRightIcon className="h-4 w-4" aria-hidden="true" />
+            </button>
+            <button type="button" onClick={() => leave("/smartrotom/pokedex")} className="dex-reg-go dex-reg-keep dex-focus" disabled={!identified}>
+              {t("registro.keepExploring")}
+            </button>
+            <button type="button" onClick={skip} className="dex-reg-skip dex-focus" hidden={identified}>
+              {t("registro.skip")}
+            </button>
+          </div>
         </div>
-      </main>
+      </section>
     </div>
   )
 }
@@ -184,17 +255,20 @@ const REG_CSS = `
 .dex-reg-done { min-height: 1.25rem; }
 @keyframes dex-reg-up { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 
-/* The countdown is the button's own underline: the entry opens when it fills. */
+/* The two ways out sit in one row of fixed height, so nothing moves when they enable. */
+.dex-reg-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .5rem; min-height: 2.75rem; margin-top: .5rem; }
+.dex-reg-actions .dex-reg-go { margin-top: 0; }
+.dex-reg-voice { max-width: 100%; justify-content: center; text-align: left; min-height: 2.25rem; }
+.dex-reg-skip { padding: .5rem .75rem; border-radius: 8px; font-size: .8125rem; color: var(--dx-ink); text-decoration: underline; text-underline-offset: 3px; background: transparent; }
+.dex-reg-skip[hidden] { display: none; }
+.dex-reg[data-shiny] .dex-reg-screen { box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--dx-a) 80%, transparent), inset 0 0 28px color-mix(in oklab, var(--dx-a) 22%, transparent); }
 .dex-reg-go {
-  position: relative; overflow: hidden; display: inline-flex; align-items: center; gap: .5rem; margin-top: .5rem; padding: .625rem 1.125rem; border-radius: 10px;
+  position: relative; overflow: hidden; display: inline-flex; align-items: center; gap: .5rem; padding: .625rem 1.125rem; border-radius: 10px;
   font-size: .875rem; font-weight: 600; color: #f2f6fa; background: rgba(255,255,255,.05);
   box-shadow: inset 0 0 0 1px var(--dx-line); transition: background .2s, opacity .3s;
 }
 .dex-reg-go:not(:disabled):hover { background: color-mix(in oklab, var(--dx-a) 18%, rgba(255,255,255,.04)); }
 .dex-reg-go:disabled { opacity: .5; cursor: default; }
-.dex-reg-go::after { content: ""; position: absolute; left: 0; bottom: 0; height: 2px; width: 0; background: var(--dx-ink); }
-.dex-reg[data-phase="done"] .dex-reg-go::after { animation: dex-reg-count var(--hold) linear forwards; }
-@keyframes dex-reg-count { to { width: 100%; } }
 
 /* Short in-game windows: everything stays on one screen. */
 @media (max-height: 560px) {
@@ -207,6 +281,5 @@ const REG_CSS = `
 @media (prefers-reduced-motion: reduce) {
   .dex-reg *, .dex-reg *::after { animation: none !important; transition: none !important; }
   .dex-reg-beam, .dex-reg .dex-sweep { display: none; }
-  .dex-reg[data-phase="done"] .dex-reg-go::after { width: 100%; opacity: .5; }
 }
 `

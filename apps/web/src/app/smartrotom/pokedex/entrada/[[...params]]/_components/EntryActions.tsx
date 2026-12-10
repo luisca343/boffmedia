@@ -1,17 +1,18 @@
 "use client"
 
 import { useEffect, useState } from "react"
+import Link from "next/link"
 import { useTranslations } from "next-intl"
 import { useFavorite } from "../../../_hooks/useFavorites"
 import { FollowMark } from "../../../_components/DexBrand"
 
 /**
  * Seguir / Siguiendo (the favourites store, relabelled: the visible label carries the state) and
- * Compartir (Web Share API, else copy the entry URL). `shareName` must already respect the UNSEEN
+ * Comparar (opens the comparison with this entry as side A) and Compartir (Web Share API, else copy the entry URL). `shareName` must already respect the UNSEEN
  * rule: it is what a share sheet shows. Feedback is a glyph change and a live region, never a
  * line inserted into the layout.
  */
-export function EntryActions({ dex, form, shareName }: { dex: number; form: string; shareName: string }) {
+export function EntryActions({ dex, form, shareName, compareHref }: { dex: number; form: string; shareName: string; compareHref: string }) {
   const t = useTranslations("pokedex")
   const [followed, toggleFollow] = useFavorite(dex, form)
   const [feedback, setFeedback] = useState<"copied" | "failed" | null>(null)
@@ -46,7 +47,7 @@ export function EntryActions({ dex, form, shareName }: { dex: number; form: stri
   const live = feedback === "copied" ? t("hero.copied") : feedback === "failed" ? t("hero.copyFailed") : ""
 
   return (
-    <div className="grid flex-none grid-cols-[minmax(0,1fr)_auto] gap-2">
+    <div className="grid flex-none grid-cols-[minmax(0,1fr)_auto_auto] gap-2">
       <button
         type="button"
         onClick={toggleFollow}
@@ -61,6 +62,12 @@ export function EntryActions({ dex, form, shareName }: { dex: number; form: stri
         )}
         <span className="truncate">{followed ? t("panel.following") : t("panel.follow")}</span>
       </button>
+      <Link
+        href={compareHref}
+        className="inline-flex h-10 items-center justify-center rounded-[7px] border border-pk-ln-3 px-3 text-[14px] font-semibold text-pk-tx-1 hover:bg-pk-gr-3 pk-compact:h-8 pk-compact:px-2.5 pk-compact:text-[13px]"
+      >
+        {t("comparar.action")}
+      </Link>
       <button
         type="button"
         onClick={share}

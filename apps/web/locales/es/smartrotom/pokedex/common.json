@@ -271,12 +271,7 @@
     "progress_captured": "Capturados",
     "progress_seen": "Vistos",
     "progress_shiny": "Shiny",
-    "registro_done": "Registrado en tu Pokédex",
-    "registro_new": "Nueva entrada",
     "registro_view": "Ver entrada",
-    "registro_identifying": "Identificando...",
-    "registro_registering": "Registrando...",
-    "registro_scanning": "Escaneando...",
     "registro_lcd_ok": "OK",
     "registro_lcd_id": "ID",
     "registro_lcd_scan": "ESCANEO",
@@ -550,7 +545,7 @@
     "dexlist_no_results_hint": "Prueba con otro nombre o número, o quita algún filtro.",
     "evolution_interact_any": "Interactuar",
     "moves_effect": "Efecto",
-    "ref_load_error": "No se pudieron cargar los datos.",
+    "ref_load_error": "No he podido cargar los datos.",
     "ref_load_error_hint": "Comprueba la conexión y vuelve a intentarlo.",
     "ref_show_all": "Ver los {count}",
     "ref_show_less": "Ver menos",
@@ -1046,6 +1041,43 @@
       "nextMissing": "Siguiente sin capturar",
       "regionDone": "Tienes todas las de esta región",
       "followNoReading": "Sin lectura del juego no sé si pueden salir cerca de ti."
+    },
+    "registro": {
+      "voice": {
+        "scan": "Estoy escaneando, un momento.",
+        "reveal": "Casi lo tengo. Identificando…",
+        "entry": "Lo tengo: {name}, una especie nueva para tu Pokédex.",
+        "form": "Lo tengo: {name}, una forma nueva para tu Pokédex.",
+        "again": "Lo tengo: {name}. Ya lo tenías registrado.",
+        "plain": "Lo tengo: {name}. Queda registrado.",
+        "shiny": "¡Variocolor! Lo tengo: {name}."
+      },
+      "plusOne": "+1 capturado",
+      "regionCount": "{region}: {caught}/{total}",
+      "regionFallback": "Región",
+      "shinyWord": "Variocolor",
+      "keepExploring": "Seguir explorando",
+      "skip": "Saltar"
+    },
+    "estado": {
+      "loading": "Cargando la Pokédex…"
+    },
+    "comparar": {
+      "title": "Comparar",
+      "action": "Comparar",
+      "swap": "Intercambiar",
+      "empty": "Elige dos Pokémon y los pongo lado a lado.",
+      "pickLabel": "Elegir el Pokémon {side}",
+      "pickPlaceholder": "Nombre o número",
+      "pickLoading": "Cargando la lista…",
+      "pickEmpty": "No encuentro ese Pokémon.",
+      "pickError": "No he podido cargar la lista.",
+      "missing": "No encuentro ese Pokémon en la Pokédex.",
+      "missingHint": "Revisa el número o elige otro.",
+      "weak": "Debilidades",
+      "noWeak": "Sin debilidades",
+      "stats": "Estadísticas base",
+      "more": "+{n}"
     }
   }
 }

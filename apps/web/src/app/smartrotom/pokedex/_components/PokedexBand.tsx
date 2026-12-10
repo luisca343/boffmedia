@@ -26,7 +26,7 @@ const under = (pathname: string, root: string) => pathname === root || pathname.
 /** Which key the current route lights: by route family, so a detail page keeps its section lit. */
 function litKey(pathname: string): KeyId | null {
   if (pathname === BASE || pathname === `${BASE}/spawns`) return "inicio"
-  if (under(pathname, `${BASE}/entrada`)) return "pokemon"
+  if (under(pathname, `${BASE}/entrada`) || under(pathname, `${BASE}/comparar`)) return "pokemon"
   if (under(pathname, `${BASE}/localizacion`)) return "habitats"
   if (["tipos", "movimientos", "habilidades"].some((tab) => under(pathname, `${BASE}/${tab}`))) return "consulta"
   if (under(pathname, `${BASE}/mi-pokedex`)) return "progreso"
@@ -174,7 +174,7 @@ export function PokedexBand() {
     void reading.refresh()
   }, [busy, refetch, reading])
 
-  const keysScreen: KeysScreen = lit === "inicio" ? "inicio" : lit === "consulta" ? "consulta" : lit === "pokemon" ? "pokemon" : lit === "habitats" ? "habitats" : lit === "progreso" ? "progreso" : "other"
+  const keysScreen: KeysScreen = lit === "inicio" ? "inicio" : lit === "consulta" ? "consulta" : lit === "pokemon" && !under(pathname, `${BASE}/comparar`) ? "pokemon" : lit === "habitats" ? "habitats" : lit === "progreso" ? "progreso" : "other"
   const where = lit ? t(`band.key.${lit}`) : t("home.masthead.title")
 
   return (

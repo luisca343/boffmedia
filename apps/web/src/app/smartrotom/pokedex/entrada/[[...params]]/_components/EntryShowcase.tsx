@@ -16,6 +16,7 @@ import { speciesLabel } from "../../../_utils/entryNames"
 import { regionName } from "../../../_utils/generation"
 import { modelAssetUrl } from "../../../_utils/modelCatalog"
 import { accentForUi, resolveAccent } from "../../../_utils/typeAccent"
+import { compareHref, slotParam } from "../../../comparar/_utils/compare"
 import { caption, isBattleOnly, palShort, paletteGroup } from "../_utils/variants"
 import { EntryActions } from "./EntryActions"
 import { useEntryVariant, type PaletteInfo } from "./EntryVariantContext"
@@ -247,7 +248,7 @@ export function EntryShowcase({ pokemon, formIndex, formName }: { pokemon: Pokem
         <div ref={setControlsTarget} className="absolute bottom-2 right-2 z-[3] flex max-w-[55%] flex-wrap justify-end" />
       </div>
 
-      <EntryActions dex={pokemon.dex} form={formName} shareName={isVisible ? displayName : `#${dexLabel}`} />
+      <EntryActions dex={pokemon.dex} form={formName} shareName={isVisible ? displayName : `#${dexLabel}`} compareHref={compareHref(slotParam(pokemon.dex, formName), null)} />
 
       {showForms && (
         <VariantTray kind="form" dex={pokemon.dex} label={t("hero.forms")} items={formItems} slotCount={formItems.length} selected={formIndex} caption={formCaption} compact={compact} />

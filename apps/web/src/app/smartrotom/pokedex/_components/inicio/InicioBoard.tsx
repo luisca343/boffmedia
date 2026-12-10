@@ -8,6 +8,7 @@ import { useRotomUuid } from "@/components/smartrotom/behavior/useRotomUuid"
 import { usePokedexData } from "@/hooks/usePokedexData"
 import { useBoffSession } from "@/services/useBoffSession"
 import { EyesMark, FollowMark } from "../DexBrand"
+import { VoiceLine } from "../VoiceLine"
 import type { PossibleSpawn } from "../PossibleSpawns"
 import { useBoardFit } from "../../_hooks/useBoardFit"
 import { RARITY_META } from "../../_utils/dexMeta"
@@ -497,16 +498,12 @@ export function InicioBoard(props: InicioBoardProps) {
           <RetryButton onClick={onRetryReading} className="ml-auto" />
         </p>
       ) : player === "error" && !lost && !feedLoading ? (
-        <p role="alert" className="m-0 flex h-9 flex-none items-center gap-2 text-[14px] text-pk-tx-1 pk-compact:h-8 pk-compact:text-[13px]">
-          <EyesMark size="sm" />
-          <span className="min-w-0">«{t("voice.dexError")}»</span>
-          <RetryButton onClick={onRetryDex} className="ml-auto" />
-        </p>
+        <VoiceLine role="alert" className="h-9 flex-none pk-compact:h-8" action={<RetryButton onClick={onRetryDex} className="ml-auto" />}>
+          {t("voice.dexError")}
+        </VoiceLine>
       ) : (
-        <p className="m-0 flex h-9 flex-none items-center gap-2 text-[14px] leading-[18px] text-pk-tx-1 pk-compact:h-8 pk-compact:text-[13px]">
-          <EyesMark size="sm" state={lost ? "shut" : "normal"} />
-          <span key={voiceParts.map((part) => part.key).join("|")} className="min-w-0 flex-1">
-            «
+        <VoiceLine state={lost ? "shut" : "normal"} className="h-9 flex-none pk-compact:h-8">
+          <span key={voiceParts.map((part) => part.key).join("|")}>
             {voiceParts.map((part, i) => (
               <span key={part.key} className={part.headSaysIt ? "hidden pk-compact:inline" : undefined}>
                 {i > 0 && !voiceParts[i - 1].headSaysIt ? " " : ""}
@@ -514,9 +511,8 @@ export function InicioBoard(props: InicioBoardProps) {
                 {part.headSaysIt ? " " : ""}
               </span>
             ))}
-            »
           </span>
-        </p>
+        </VoiceLine>
       )}
 
       {/* Body: sized by the layout alone, never by its tiles */}

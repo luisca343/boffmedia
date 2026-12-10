@@ -2,9 +2,9 @@
 import type { ReactNode } from "react"
 import { usePathname } from "next/navigation"
 import { useLoadPokedex, usePokedexData } from "@/hooks/usePokedexData"
-import { LoadingScreen } from "@/components/smartrotom/Loading"
 import { LiveReadingProvider } from "./_hooks/LiveReading"
 import { PokedexBand } from "./_components/PokedexBand"
+import { ScreenLoading } from "./_components/ScreenState"
 
 const HOME = "/smartrotom/pokedex"
 const REGISTRO = `${HOME}/registro`
@@ -27,7 +27,7 @@ export default function PokedexLayout({ children }: { children: ReactNode }) {
           <>
             <PokedexBand />
             <div className="pk-screen min-h-0 flex-1 overflow-hidden rounded-t-[10px] bg-pk-gr-0">
-              {isLoading && pathname !== HOME ? <LoadingScreen /> : children}
+              {isLoading && pathname !== HOME ? <ScreenLoading /> : children}
             </div>
           </>
         )}

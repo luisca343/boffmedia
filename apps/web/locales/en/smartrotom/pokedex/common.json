@@ -271,12 +271,7 @@
     "progress_captured": "Captured",
     "progress_seen": "Seen",
     "progress_shiny": "Shiny",
-    "registro_done": "Registered in your Pokédex",
-    "registro_new": "New entry",
     "registro_view": "View entry",
-    "registro_identifying": "Identifying...",
-    "registro_registering": "Registering...",
-    "registro_scanning": "Scanning...",
     "registro_lcd_ok": "OK",
     "registro_lcd_id": "ID",
     "registro_lcd_scan": "SCAN",
@@ -550,7 +545,7 @@
     "dexlist_no_results_hint": "Try another name or number, or remove a filter.",
     "evolution_interact_any": "Interact",
     "moves_effect": "Effect",
-    "ref_load_error": "Couldn't load the data.",
+    "ref_load_error": "I couldn't load the data.",
     "ref_load_error_hint": "Check your connection and try again.",
     "ref_show_all": "Show all {count}",
     "ref_show_less": "Show fewer",
@@ -1046,6 +1041,43 @@
       "nextMissing": "Next not caught",
       "regionDone": "You have every one in this region",
       "followNoReading": "Without a reading from the game I cannot tell if they can appear near you."
+    },
+    "registro": {
+      "voice": {
+        "scan": "I'm scanning, one moment.",
+        "reveal": "Almost there. Identifying…",
+        "entry": "Got it: {name}, a new species for your Pokédex.",
+        "form": "Got it: {name}, a new form for your Pokédex.",
+        "again": "Got it: {name}. You had already registered it.",
+        "plain": "Got it: {name}. It's registered.",
+        "shiny": "Shiny! Got it: {name}."
+      },
+      "plusOne": "+1 caught",
+      "regionCount": "{region}: {caught}/{total}",
+      "regionFallback": "Region",
+      "shinyWord": "Shiny",
+      "keepExploring": "Keep exploring",
+      "skip": "Skip"
+    },
+    "estado": {
+      "loading": "Loading the Pokédex…"
+    },
+    "comparar": {
+      "title": "Compare",
+      "action": "Compare",
+      "swap": "Swap",
+      "empty": "Pick two Pokémon and I'll put them side by side.",
+      "pickLabel": "Pick Pokémon {side}",
+      "pickPlaceholder": "Name or number",
+      "pickLoading": "Loading the list…",
+      "pickEmpty": "I can't find that Pokémon.",
+      "pickError": "I couldn't load the list.",
+      "missing": "I can't find that Pokémon in the Pokédex.",
+      "missingHint": "Check the number or pick another.",
+      "weak": "Weaknesses",
+      "noWeak": "No weaknesses",
+      "stats": "Base stats",
+      "more": "+{n}"
     }
   }
 }
