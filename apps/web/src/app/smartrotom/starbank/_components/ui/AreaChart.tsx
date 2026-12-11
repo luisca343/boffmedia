@@ -1,19 +1,21 @@
 "use client";
 import * as React from "react";
-import { formatMoney } from "../../_utils/format";
+import { useTranslations } from "next-intl";
+import { fmtMoney } from "../../_utils/format";
 
 // Axis/grid/ink follow the theme, so they are Tailwind token classes rather than
 // baked hex — a light-tuned grid line is invisible on the dark navy canvas.
 
 interface Point { balance: number; day: number }
 
-export function AreaChart({ data, height = 240, color = "#0096d9", showAxis = true, valueFmt = (v: number) => formatMoney(v) }: {
+export function AreaChart({ data, height = 240, color = "#0096d9", showAxis = true, valueFmt = (v: number) => fmtMoney(v) }: {
   data: Point[];
   height?: number;
   color?: string;
   showAxis?: boolean;
   valueFmt?: (v: number) => string;
 }) {
+  const t = useTranslations("starbank");
   const gid = React.useId().replace(/[:]/g, "");
   const ref = React.useRef<HTMLDivElement>(null);
   const [w, setW] = React.useState(720);
@@ -27,7 +29,7 @@ export function AreaChart({ data, height = 240, color = "#0096d9", showAxis = tr
   }, []);
 
   if (!data || data.length < 2) {
-    return <div ref={ref} className="grid place-items-center text-[0.8125rem] text-sb-fg-muted" style={{ height }}>Sin datos suficientes</div>;
+    return <div ref={ref} className="grid place-items-center text-[0.8125rem] text-sb-fg-muted" style={{ height }}>{t("common.chartNoData")}</div>;
   }
 
   const padX = showAxis ? 36 : 10;
@@ -66,14 +68,14 @@ export function AreaChart({ data, height = 240, color = "#0096d9", showAxis = tr
         </defs>
         {showAxis && (
           <g>
-            {ticks.map((t, i) => <line key={i} x1={padX} x2={w - 8} y1={t.y} y2={t.y} className="stroke-sb-border" strokeDasharray="2 4" />)}
+            {ticks.map((tick, i) => <line key={i} x1={padX} x2={w - 8} y1={tick.y} y2={tick.y} className="stroke-sb-border" strokeDasharray="2 4" />)}
           </g>
         )}
         {showAxis && (
           <g>
-            {ticks.map((t, i) => (
-              <text key={i} x={padX - 8} y={t.y + 3} textAnchor="end" fontSize="11" className="fill-sb-fg-muted tabular-nums">
-                {Math.round(t.v / 1000)}k
+            {ticks.map((tick, i) => (
+              <text key={i} x={padX - 8} y={tick.y + 3} textAnchor="end" fontSize="11" className="fill-sb-fg-muted tabular-nums">
+                {t("common.chartThousands", { n: Math.round(tick.v / 1000) })}
               </text>
             ))}
           </g>
@@ -92,7 +94,7 @@ export function AreaChart({ data, height = 240, color = "#0096d9", showAxis = tr
           className="pointer-events-none absolute z-[5] -translate-x-1/2 -translate-y-[130%] whitespace-nowrap rounded-sb-sm border border-sb-border bg-sb-surface px-2.5 py-2 text-[0.75rem] tabular-nums shadow-sb-2"
           style={{ left: hover.x, top: hover.y }}
         >
-          <div className="mb-0.5 text-[0.6875rem] text-sb-fg-muted">Hace {hover.d.day} días</div>
+          <div className="mb-0.5 text-[0.6875rem] text-sb-fg-muted">{t("common.chartDaysAgo", { days: hover.d.day })}</div>
           <div className="font-bold">{valueFmt(hover.d.balance)}</div>
         </div>
       )}

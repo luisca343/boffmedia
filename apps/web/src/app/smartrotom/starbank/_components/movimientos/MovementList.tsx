@@ -1,19 +1,22 @@
 "use client";
 import * as React from "react";
 import { useTranslations } from "next-intl";
+import { cn } from "@/lib/utils";
 import { Button, Card, Ico } from "../ui";
 import { TxRow, isNewSince } from "../TxRow";
 import type { Page } from "../../_utils/movements";
 import type { Movement } from "../../_types";
 
 /** One page (Anterior / Siguiente) of the in-memory filtered set, with its header row. */
-export function MovementList({ page, onPage, lastVisitAt, selectedId, onOpen, onClear }: {
+export function MovementList({ page, onPage, lastVisitAt, selectedId, onOpen, onClear, docked = false }: {
   page: Page<Movement>;
   onPage: (p: number) => void;
   lastVisitAt: number | null;
   selectedId: number | null;
   onOpen: (m: Movement) => void;
   onClear: () => void;
+  /** The receipt is docked beside the list: Cuenta and Saldo wait for 1900 px. */
+  docked?: boolean;
 }) {
   const t = useTranslations("starbank");
   if (page.total === 0) {
@@ -30,17 +33,17 @@ export function MovementList({ page, onPage, lastVisitAt, selectedId, onOpen, on
   }
   return (
     <Card>
-      <div aria-hidden="true" className="hidden grid-cols-[5.5rem_minmax(0,1fr)_9rem_auto] gap-x-3.5 px-[var(--sb-px)] pb-2 pt-3 text-[0.71875rem] font-bold uppercase tracking-[0.06em] text-sb-fg-subtle min-[700px]:grid min-[1100px]:grid-cols-[5.5rem_minmax(0,1fr)_9rem_9rem_auto_7rem]">
+      <div aria-hidden="true" className={cn("hidden grid-cols-[5.5rem_minmax(0,1fr)_9rem_8.5rem] gap-x-3.5 px-[var(--sb-px)] pb-2 pt-3 text-[0.75rem] font-semibold text-sb-fg-muted min-[700px]:grid", docked ? "min-[1900px]:grid-cols-[5.5rem_minmax(0,1fr)_9rem_9rem_8.5rem_7rem]" : "min-[1100px]:grid-cols-[5.5rem_minmax(0,1fr)_9rem_9rem_8.5rem_7rem]")}>
         <span>{t("movimientos.colDate")}</span>
         <span>{t("movimientos.colMovement")}</span>
         <span>{t("movimientos.colCategory")}</span>
-        <span className="hidden min-[1100px]:block">{t("movimientos.colAccount")}</span>
+        <span className={cn("hidden", docked ? "min-[1900px]:block" : "min-[1100px]:block")}>{t("movimientos.colAccount")}</span>
         <span className="text-right">{t("movimientos.colAmount")}</span>
-        <span className="hidden text-right min-[1100px]:block">{t("movimientos.colBalance")}</span>
+        <span className={cn("hidden text-right", docked ? "min-[1900px]:block" : "min-[1100px]:block")}>{t("movimientos.colBalance")}</span>
       </div>
       <div>
         {page.items.map((m) => (
-          <TxRow key={m.id} movement={m} isNew={isNewSince(m, lastVisitAt)} selected={selectedId === m.id} onClick={onOpen} />
+          <TxRow key={m.id} movement={m} isNew={isNewSince(m, lastVisitAt)} selected={selectedId === m.id} onClick={onOpen} docked={docked} />
         ))}
       </div>
       <div className="flex items-center gap-2 border-t border-sb-border px-[var(--sb-px)] py-3">

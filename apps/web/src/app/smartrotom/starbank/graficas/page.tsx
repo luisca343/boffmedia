@@ -78,7 +78,7 @@ function BalanceChart({ series }: { series: readonly DayBalance[] }) {
           className="group absolute grid size-6 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full"
           style={{ left: pct(p.x, W), top: pct(p.y, H) }}
         >
-          <span className={cn("size-2 rounded-full ring-2 transition-all group-hover:bg-sb-gold group-hover:ring-sb-gold", picked === p.i ? "bg-sb-gold ring-sb-gold ring-offset-2 ring-offset-sb-surface" : "bg-sb-surface ring-sb-cob")} />
+          <span className={cn("size-2 rounded-full ring-2 transition-colors group-hover:bg-sb-gold group-hover:ring-sb-gold", picked === p.i ? "bg-sb-gold ring-sb-gold ring-offset-2 ring-offset-sb-surface" : "bg-sb-surface ring-sb-cob")} />
         </button>
       ))}
       {tip && (
@@ -260,12 +260,13 @@ export default function Analisis() {
     );
   }
 
+  // One cell of the joined KPI strip (the canvas `.kpis`): hairlines between cells, stacked under 820 px.
   const kpi = (label: string, value: number, signed: boolean, tone: string, sub: string) => (
-    <Card className="gap-1 p-5">
+    <div className="flex min-w-0 flex-col gap-0.5 border-sb-border px-[1.375rem] py-4 [&+&]:border-t min-[820px]:[&+&]:border-l min-[820px]:[&+&]:border-t-0 sb-low:px-4 sb-low:py-2.5">
       <span className="text-[0.78125rem] text-sb-fg-muted">{label}</span>
-      <Money value={value} signed={signed} className={cn("font-sb-display text-[1.75rem] font-extrabold tracking-[-0.02em]", tone)} />
+      <Money value={value} signed={signed} className={cn("my-0.5 font-sb-display text-[1.875rem] font-extrabold leading-[1.1] tracking-[-0.02em] sb-low:!text-[1.5rem]", tone)} />
       <span className="text-[0.75rem] text-sb-fg-muted">{sub}</span>
-    </Card>
+    </div>
   );
 
   return (
@@ -282,13 +283,13 @@ export default function Analisis() {
 
       {accounts.length > 1 && (
         <div role="group" aria-label={t("analisis.account")} className="flex flex-wrap items-center gap-2">
-          <span className="text-[0.75rem] font-semibold uppercase tracking-[0.02em] text-sb-fg-muted">{t("analisis.account")}</span>
+          <span className="text-[0.75rem] font-semibold text-sb-fg-muted">{t("analisis.account")}</span>
           <Pill on={account === "all"} onClick={() => setAccount("all")}>{t("analisis.accountsAll")}</Pill>
           {accounts.map((a) => <Pill key={a.id} on={account === a.id} onClick={() => setAccount(a.id)}>{a.name}</Pill>)}
         </div>
       )}
 
-      <div className="grid gap-4 min-[700px]:grid-cols-3">
+      <div className="grid overflow-hidden rounded-sb-md border border-sb-border bg-sb-surface shadow-sb-1 min-[820px]:grid-cols-3">
         {kpi(t("analisis.in"), summary.income, false, "text-sb-pos", t("analisis.countSub", { count: set.filter((m) => !m.internal && m.direction === "in").length }))}
         {kpi(t("analisis.out"), summary.expense, false, "text-sb-fg", t("analisis.countSub", { count: set.filter((m) => !m.internal && m.direction === "out").length }))}
         {kpi(t("analisis.net"), summary.net, true, summary.net < 0 ? "text-sb-neg" : "text-sb-pos", t("analisis.countSub", { count: summary.count }))}

@@ -31,8 +31,8 @@ export function Sheet({ title, label, eyebrow, onClose, width = 720, children }:
       onClose={onClose}
       label={name}
       scope={SB_SCOPE}
-      scrimClassName="z-[60] grid animate-in place-items-end bg-[rgba(7,17,42,0.45)] backdrop-blur-[4px] fade-in animate-duration-200"
-      className="relative flex h-full animate-in flex-col border-l border-sb-border bg-sb-surface slide-in-from-right animate-duration-300"
+      scrimClassName="z-[60] grid animate-in place-items-end bg-[rgba(7,17,42,0.45)] backdrop-blur-[4px] fade-in animate-duration-200 motion-reduce:animate-none"
+      className="relative flex h-full animate-in flex-col border-l border-sb-border bg-sb-surface slide-in-from-right animate-duration-300 motion-reduce:animate-none"
     >
       <div style={{ width: `min(${width}px, 100vw)` }} className="flex h-full min-h-0 flex-col">
         <div className="border-b border-sb-border py-[1.125rem] pl-[1.375rem] pr-16">

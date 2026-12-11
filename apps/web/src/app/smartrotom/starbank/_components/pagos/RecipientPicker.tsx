@@ -64,11 +64,15 @@ function PlayerRow({ r, sub, disabled, fav, onPick }: {
   );
 }
 
-function Group({ label, children }: { label: string; children: React.ReactNode }) {
+/** One titled list of players; with no rows it shows `empty` instead (a sentence, not a blank box). */
+function Group({ label, empty, children }: { label: string; empty?: string; children?: React.ReactNode }) {
+  const id = React.useId();
   return (
-    <section aria-label={label} className="flex flex-col gap-1.5">
-      <h3 className="m-0 text-[0.75rem] font-semibold uppercase tracking-[0.02em] text-sb-fg-muted">{label}</h3>
-      <ul className="m-0 flex max-h-72 list-none flex-col overflow-auto rounded-sb-md border border-sb-border p-0">{children}</ul>
+    <section aria-labelledby={id} className="flex flex-col gap-1.5">
+      <h3 id={id} className="m-0 font-sb text-[0.75rem] font-semibold text-sb-fg-muted">{label}</h3>
+      {empty
+        ? <p className="m-0 text-[0.78125rem] text-sb-fg-muted">{empty}</p>
+        : <ul className="m-0 flex max-h-72 list-none flex-col overflow-auto rounded-sb-md border border-sb-border p-0">{children}</ul>}
     </section>
   );
 }
@@ -91,12 +95,15 @@ export function RecipientPicker({ value, onPick, onClear, recents, disabled, lab
   const [q, setQ] = React.useState("");
   const [info, setInfo] = React.useState<StarBankRecipient | null>(null);
   const { data, isFetching, isError, term } = useRecipients(q);
+  const typing = q.trim().length >= 2;
+  // The presence lists only poll while they are on screen: nobody picked, nothing typed.
+  const browsing = !value && !typing && !disabled;
   const uuid = useRotomUuid();
   const favorites = useFavorites(uuid);
   const favMutation = useFavoriteMutation(uuid);
-  const online = useOnlineRecipients(uuid);
+  const online = useOnlineRecipients(uuid, browsing);
   const apiError = useApiError();
-  const nearby = useNearbyRecipients();
+  const nearby = useNearbyRecipients(browsing);
   const favIds = React.useMemo(() => new Set((favorites.data ?? []).map((f) => f.accountId)), [favorites.data]);
   const favOf = (accountId: number) => ({
     on: favIds.has(accountId),
@@ -108,10 +115,12 @@ export function RecipientPicker({ value, onPick, onClear, recents, disabled, lab
   });
   const pickRecipient = (r: StarBankRecipient) => { setInfo(r); onPick({ name: r.name, accountId: r.accountId }); };
   const results = data ?? [];
-  // In game "Cerca de ti" already lists the players next to you; do not repeat them.
+  // Each player shows once: in game "Cerca de ti" already lists the players next to you, and an
+  // online favourite sits in "Conectados ahora" (its star still on), so Favoritos keeps the rest.
   const nearIds = new Set(nearby.items.map((n) => n.recipient.accountId));
   const onlineItems = (online.data ?? []).filter((r) => !nearIds.has(r.accountId));
-  const typing = q.trim().length >= 2;
+  const listedIds = new Set([...nearIds, ...onlineItems.map((r) => r.accountId)]);
+  const favItems = (favorites.data ?? []).filter((r) => !listedIds.has(r.accountId));
 
   // A recipient set from outside (a recent, "Repetir pago") carries no presence data.
   const shownInfo = value && info && info.accountId === value.accountId ? info : null;
@@ -119,7 +128,7 @@ export function RecipientPicker({ value, onPick, onClear, recents, disabled, lab
   if (value) {
     return (
       <div>
-        <span className="mb-1.5 block text-[0.75rem] font-semibold uppercase tracking-[0.02em] text-sb-fg-muted">{label ?? t("pagos.whoLabel")}</span>
+        <span className="mb-1.5 block text-[0.75rem] font-semibold text-sb-fg-muted">{label ?? t("pagos.whoLabel")}</span>
         <div className="flex items-center gap-3 rounded-sb-md border border-sb-border bg-sb-surface-2 p-3">
           <ContactAvatar name={value.name} type="MAIN" size={40} />
           <div className="min-w-0 flex-1">
@@ -141,7 +150,7 @@ export function RecipientPicker({ value, onPick, onClear, recents, disabled, lab
 
   return (
     <div className="flex flex-col gap-2.5">
-      <label htmlFor="sb-who" className="block text-[0.75rem] font-semibold uppercase tracking-[0.02em] text-sb-fg-muted">{label ?? t("pagos.whoLabel")}</label>
+      <label htmlFor="sb-who" className="block text-[0.75rem] font-semibold text-sb-fg-muted">{label ?? t("pagos.whoLabel")}</label>
       <div className="relative">
         <Ico name="search" size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sb-fg-muted" />
         <Input id="sb-who" type="search" className="pl-9" autoComplete="off" disabled={disabled} aria-label={t("pagos.searchLabel")} placeholder={t("pagos.searchPlaceholder")} value={q} onChange={(e) => setQ(e.target.value)} />
@@ -160,6 +169,10 @@ export function RecipientPicker({ value, onPick, onClear, recents, disabled, lab
         </div>
       )}
 
+      {/* «Cerca de ti» is always there: outside the game it says where it works; in game, an empty
+          answer says nobody is within the mod's radius (NearbyPlayers.RADIUS, 32 blocks). */}
+      {!typing && nearby.inGame === false && <Group label={t("pagos.nearTitle")} empty={t("pagos.nearOutside")} />}
+      {!typing && nearby.inGame && nearby.loaded && nearby.items.length === 0 && <Group label={t("pagos.nearTitle")} empty={t("pagos.nearEmpty")} />}
       {!typing && nearby.items.length > 0 && (
         <Group label={t("pagos.nearTitle")}>
           {nearby.items.map(({ recipient: r, distance }) => (
@@ -169,8 +182,8 @@ export function RecipientPicker({ value, onPick, onClear, recents, disabled, lab
         </Group>
       )}
 
-      {!typing && onlineItems.length > 0 && (
-        <Group label={t("pagos.onlineTitle")}>
+      {!typing && online.isSuccess && (
+        <Group label={t("pagos.onlineTitle")} empty={onlineItems.length === 0 ? t("pagos.onlineEmpty") : undefined}>
           {onlineItems.map((r) => (
             <PlayerRow key={r.accountId} r={r} disabled={disabled} fav={favOf(r.accountId)} onPick={() => pickRecipient(r)}
               sub={<><PresenceDot online />{t("pagos.online")}</>} />
@@ -179,15 +192,12 @@ export function RecipientPicker({ value, onPick, onClear, recents, disabled, lab
       )}
 
       {!typing && favorites.isSuccess && (favorites.data ?? []).length === 0 && (
-        <section className="flex flex-col gap-1.5">
-          <h3 className="m-0 text-[0.75rem] font-semibold uppercase tracking-[0.02em] text-sb-fg-muted">{t("pagos.favTitle")}</h3>
-          <p className="m-0 text-[0.78125rem] text-sb-fg-muted">{t("pagos.favHint")}</p>
-        </section>
+        <Group label={t("pagos.favTitle")} empty={t("pagos.favHint")} />
       )}
 
-      {!typing && (favorites.data ?? []).length > 0 && (
+      {!typing && favItems.length > 0 && (
         <Group label={t("pagos.favTitle")}>
-          {(favorites.data ?? []).map((r) => (
+          {favItems.map((r) => (
             <PlayerRow key={r.accountId} r={r} disabled={disabled} fav={favOf(r.accountId)} onPick={() => pickRecipient(r)}
               sub={<><PresenceDot online={r.online} />{presence(r)}</>} />
           ))}

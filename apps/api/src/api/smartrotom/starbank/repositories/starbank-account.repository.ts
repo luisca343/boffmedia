@@ -267,10 +267,9 @@ export class StarbankAccountRepository
   }
 
   /**
-   * Players whose name starts with `query`, for the send-money picker. Only MAIN accounts
-   * qualify (a payment lands on the main account), so house and secondary accounts can never
-   * match. The uuid is returned for the caller to map to presence and then drop; it must not
-   * reach the client.
+   * The MAIN accounts of the given players («Conectados ahora»), same rules as
+   * `searchRecipients`: never the caller, never a house or secondary account. The uuid is
+   * returned for the caller to map to presence and then drop; it must not reach the client.
    */
   async findRecipientsByUuids(
     uuids: string[],
@@ -312,6 +311,12 @@ export class StarbankAccountRepository
     }
   }
 
+  /**
+   * Players whose name starts with `query`, for the send-money picker. Only MAIN accounts
+   * qualify (a payment lands on the main account), so house and secondary accounts can never
+   * match. The uuid is returned for the caller to map to presence and then drop; it must not
+   * reach the client.
+   */
   async searchRecipients(
     query: string,
     excludeUuid: string,

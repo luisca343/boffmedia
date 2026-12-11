@@ -10,6 +10,17 @@ export type TicketStatus = "draft" | "pending" | "sent" | "failed";
 
 export interface TicketRecipient { name: string; accountId: number }
 
+/**
+ * Why the last call failed, which decides what the player is told:
+ * - `offline`: no connection to Teras, the request never left;
+ * - `lost`: it left but no answer came back, so the money MAY have moved (Reintentar replays);
+ * - `server`: Teras refused it (`reason` is its message, when it sent one); nothing moved;
+ * - `replayed`: the key was already paid for a DIFFERENT ticket, i.e. the player edited the
+ *   ticket after a lost answer and the first attempt had in fact gone through.
+ */
+export type TicketFailureKind = "offline" | "lost" | "server" | "replayed";
+export interface TicketFailure { kind: TicketFailureKind; reason?: string }
+
 export interface Ticket {
   /** Idempotency-Key for POST /starbank/transfer. */
   key: string;
@@ -27,8 +38,8 @@ export interface Ticket {
   status: TicketStatus;
   /** Ledger id once the server has settled it. */
   transactionId: number | null;
-  /** True when the failure was the client having no connection to Teras. */
-  failedOffline: boolean;
+  /** Set while `status` is "failed". */
+  failure: TicketFailure | null;
 }
 
 export type TicketAction =
@@ -41,7 +52,7 @@ export type TicketAction =
   | { type: "concept"; concept: string }
   | { type: "submit" }
   | { type: "success"; transactionId: number }
-  | { type: "fail"; offline?: boolean }
+  | { type: "fail"; failure?: TicketFailure }
   /** Reintentar: back to pending with the SAME key. */
   | { type: "retry" }
   /** Cerrar sin enviar: back to editing, same key (nothing was charged). */
@@ -54,7 +65,7 @@ export const CONCEPT_MAX = 60;
 export type KeyMint = () => string;
 const defaultMint: KeyMint = () => crypto.randomUUID();
 
-export function newTicket(init: Partial<Omit<Ticket, "key" | "status" | "transactionId" | "failedOffline">> = {}, mint: KeyMint = defaultMint): Ticket {
+export function newTicket(init: Partial<Omit<Ticket, "key" | "status" | "transactionId" | "failure">> = {}, mint: KeyMint = defaultMint): Ticket {
   return {
     key: mint(),
     mode: "enviar",
@@ -66,7 +77,7 @@ export function newTicket(init: Partial<Omit<Ticket, "key" | "status" | "transac
     ...init,
     status: "draft",
     transactionId: null,
-    failedOffline: false,
+    failure: null,
   };
 }
 
@@ -87,15 +98,15 @@ export function ticketReducer(state: Ticket, action: TicketAction, mint: KeyMint
     case "concept":
       return { ...state, concept: action.concept.slice(0, CONCEPT_MAX) };
     case "submit":
-      return state.status === "pending" || state.status === "sent" ? state : { ...state, status: "pending", failedOffline: false };
+      return state.status === "pending" || state.status === "sent" ? state : { ...state, status: "pending", failure: null };
     case "success":
       return { ...state, status: "sent", transactionId: action.transactionId };
     case "fail":
-      return { ...state, status: "failed", failedOffline: !!action.offline };
+      return { ...state, status: "failed", failure: action.failure ?? { kind: "server" } };
     case "retry":
-      return state.status === "failed" ? { ...state, status: "pending", failedOffline: false } : state;
+      return state.status === "failed" ? { ...state, status: "pending", failure: null } : state;
     case "edit":
-      return state.status === "failed" ? { ...state, status: "draft", failedOffline: false } : state;
+      return state.status === "failed" ? { ...state, status: "draft", failure: null } : state;
     case "again":
       return newTicket({ mode: state.mode, fromId: state.fromId }, mint);
   }

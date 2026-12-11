@@ -22,10 +22,13 @@ interface Done { split: boolean; names: string[]; amount: number; each: number }
  * It renders the three cells of the Pagos grid. Creating a request moves no money: it lands
  * in the payers' Bandeja, and the button stays disabled while the POST is out.
  */
-export function PedirFlow({ uuid, accounts, mainId, offline, recents, split, onSplitChange, initialAmount, initialConcept, onBandeja, onDone }: {
+export function PedirFlow({ uuid, accounts, mainId, initialReceiveId = null, offline, recents, split, onSplitChange, initialAmount, initialConcept, onBandeja, onDone }: {
   uuid: string | null | undefined;
+  /** Only accounts a request can land on (the player is their Titular). */
   accounts: ReadonlyArray<StarBankAccount>;
   mainId: number | null;
+  /** «Pedir» from an account's detail lands on that account, when it is one of `accounts`. */
+  initialReceiveId?: number | null;
   offline: boolean;
   recents: readonly Recent[];
   split: boolean;
@@ -39,7 +42,11 @@ export function PedirFlow({ uuid, accounts, mainId, offline, recents, split, onS
   const apiError = useApiError();
   const { money } = useMoney();
   const create = useCreateRequestsMutation(uuid);
-  const [ticket, dispatch] = React.useReducer(reduce, undefined, () => newTicket({ fromId: mainId, amount: initialAmount, concept: initialConcept }));
+  const [ticket, dispatch] = React.useReducer(reduce, undefined, () => newTicket({
+    fromId: initialReceiveId != null && accounts.some((a) => a.id === initialReceiveId) ? initialReceiveId : mainId,
+    amount: initialAmount,
+    concept: initialConcept,
+  }));
   const [people, setPeople] = React.useState<TicketRecipient[]>([]);
   const [includeMe, setIncludeMe] = React.useState(false);
   const [done, setDone] = React.useState<Done | null>(null);
@@ -92,7 +99,7 @@ export function PedirFlow({ uuid, accounts, mainId, offline, recents, split, onS
 
   if (done) {
     return (
-      <div className="mx-auto w-full max-w-[30rem] min-[1100px]:col-span-full">
+      <div className="mx-auto w-full max-w-[30rem] min-[800px]:col-span-full">
         <RequestResult split={done.split} names={done.names} amount={done.amount} each={done.each} onBandeja={onBandeja} onAgain={again} onDone={onDone} />
       </div>
     );

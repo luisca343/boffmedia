@@ -88,7 +88,7 @@ export function AccountDetail({ uuid, accounts, account, series, rows, onOpen, o
         )}
         {main && (
           <div>
-            <span className="mb-1.5 block text-[0.75rem] font-semibold uppercase tracking-[0.02em] text-sb-fg-muted">{t("cuenta.handle")}</span>
+            <span className="mb-1.5 block text-[0.75rem] font-semibold text-sb-fg-muted">{t("cuenta.handle")}</span>
             <div className="flex items-center justify-between gap-3 rounded-lg border border-sb-border bg-sb-surface-2 px-3 py-2">
               <span className="truncate font-sb-mono text-[0.875rem] font-semibold text-sb-fg">{account.name}</span>
               <Button size="sm" variant="ghost" onClick={copyHandle}><Ico name="copy" size={14} /> {t("common.copy")}</Button>
@@ -97,7 +97,10 @@ export function AccountDetail({ uuid, accounts, account, series, rows, onOpen, o
         )}
         <div className="flex flex-wrap gap-2">
           {main ? (
-            <Button variant="neutral" href={`${BASE}/enviar`}><Ico name="send" size={16} /> {t("cuenta.send")}</Button>
+            <>
+              <Button variant="neutral" href={`${BASE}/enviar`}><Ico name="send" size={16} /> {t("cuenta.send")}</Button>
+              <Button variant="neutral" href={`${BASE}/enviar?modo=pedir&a=${account.id}`}><Ico name="arrD" size={16} /> {t("cuenta.ask")}</Button>
+            </>
           ) : member ? (
             <>
               <Button variant="neutral" href={`${BASE}/enviar?modo=mover&a=${account.id}`}><Ico name="plus" size={16} /> {t("cuenta.contribute")}</Button>
@@ -108,6 +111,8 @@ export function AccountDetail({ uuid, accounts, account, series, rows, onOpen, o
               <Button variant="neutral" href={`${BASE}/enviar?modo=mover&a=${account.id}`}><Ico name="plus" size={16} /> {shared ? t("cuenta.contribute") : t("cuenta.addMoney")}</Button>
               {shared && <Button variant="neutral" href={`${BASE}/enviar?de=${account.id}`}><Ico name="send" size={16} /> {t("cuenta.payHere")}</Button>}
               <Button variant="neutral" href={`${BASE}/enviar?modo=mover&de=${account.id}`}><Ico name="arrows" size={16} /> {t("cuenta.takeMoney")}</Button>
+              {/* A request lands only on an account the player is Titular of, so a Miembro never sees it. */}
+              <Button variant="neutral" href={`${BASE}/enviar?modo=pedir&a=${account.id}`}><Ico name="arrD" size={16} /> {t("cuenta.ask")}</Button>
               <Button variant="ghost" onClick={onEdit}><Ico name="pencil" size={16} /> {t("cuenta.edit")}</Button>
               <Button variant="ghost" onClick={onArchive}><Ico name="archive" size={16} /> {t("cuenta.archive")}</Button>
             </>

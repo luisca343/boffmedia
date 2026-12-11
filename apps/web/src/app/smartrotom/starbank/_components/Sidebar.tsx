@@ -31,11 +31,15 @@ export const NAV: NavItem[] = [
   { key: "analisis", href: `${BASE}/graficas`, icon: "chart" },
 ];
 
-/** The Pagos group under "Tu dinero": Enviar is the big button, so only the other three are listed. */
+/**
+ * The Pagos group of the wide sidebar, in the canvas order: Pedir, Mover, Dividir un gasto.
+ * Enviar is the big button. The rail lists none of them: there Inicio's round actions and the
+ * Pagos tabs reach them.
+ */
 export const PAY: Array<{ key: PayKey; href: string; icon: IconName }> = [
   { key: "pedir", href: `${BASE}/enviar?modo=pedir`, icon: "arrD" },
-  { key: "dividir", href: `${BASE}/enviar?modo=dividir`, icon: "users" },
   { key: "mover", href: `${BASE}/enviar?modo=mover`, icon: "arrows" },
+  { key: "dividir", href: `${BASE}/enviar?modo=dividir`, icon: "users" },
 ];
 
 /** Which top-level destination the current URL belongs to ("calendario" folds into Movimientos). */
@@ -163,7 +167,7 @@ function WideSidebar({ s }: { s: ShellData }) {
         </Link>
       </div>
 
-      <p className="px-3 pb-1 pt-3 text-[0.6875rem] font-bold uppercase tracking-[0.14em] text-white/65">{t("shell.groups.money")}</p>
+      <p className="px-3 pb-1 pt-3 text-[0.75rem] font-semibold text-white/65">{t("shell.groups.money")}</p>
       {NAV.map((item) => {
         const active = s.here === item.key;
         return (
@@ -177,7 +181,7 @@ function WideSidebar({ s }: { s: ShellData }) {
         );
       })}
 
-      <p className="px-3 pb-1 pt-4 text-[0.6875rem] font-bold uppercase tracking-[0.14em] text-white/65">{t("shell.groups.pay")}</p>
+      <p className="px-3 pb-1 pt-4 text-[0.75rem] font-semibold text-white/65">{t("shell.groups.pay")}</p>
       {PAY.map((item) => {
         const active = s.payActive === item.key;
         return (
@@ -222,22 +226,10 @@ function Rail({ s }: { s: ShellData }) {
         );
       })}
 
-      {PAY.map((item) => {
-        const active = s.payActive === item.key;
-        return (
-          <Link key={item.key} href={item.href} aria-current={active ? "page" : undefined}
-            className={cn("group relative flex w-[4.75rem] flex-col items-center gap-1 pb-[0.4375rem] pt-1.5 text-[0.71875rem] font-semibold sb-low:gap-0.5 sb-low:pb-1 sb-low:pt-0.5 sb-low:text-[0.65625rem]", active ? "text-white" : "text-white/75 hover:text-white")}>
-            <span className={cn("grid h-8 w-14 place-items-center rounded-2xl transition-colors sb-low:h-7 sb-low:w-12", active ? "bg-sb-cob/25 text-[#7ccff7]" : "group-hover:bg-white/10")}><Ico name={item.icon} size={20} /></span>
-            <span>{t(`shell.pay.${item.key}`)}</span>
-          </Link>
-        );
-      })}
-
-      <span className="flex-1" />
-      <HideToggle s={s} className="mb-1" />
-      <span className="mb-2 inline-flex size-[2.375rem] overflow-hidden rounded-[0.6875rem] sb-low:hidden"><AccountAvatar account={s.main ?? undefined} size={38} square /></span>
-      <span title={s.conn.state === "connected" ? t("shell.net.connected") : s.conn.state === "connecting" ? t("shell.net.connecting") : t("shell.net.offline")}
-        className={cn("mb-1 size-2 rounded-full", s.conn.state === "connected" ? "bg-sb-pos-2 shadow-[0_0_0_3px_rgba(82,214,162,.2)]" : "bg-sb-gold shadow-[0_0_0_3px_rgba(248,184,48,.2)]")} />
+      <span className="min-h-3 flex-1" />
+      <HideToggle s={s} className="mb-1 sb-low:mb-0.5 sb-low:h-[2.125rem]" />
+      <span className="mb-1 inline-flex size-[2.375rem] shrink-0 overflow-hidden rounded-[0.6875rem] sb-low:size-[1.875rem] sb-low:rounded-[0.5625rem] sb-low:[&>*]:!size-full"><AccountAvatar account={s.main ?? undefined} size={38} square /></span>
+      {/* The canvas rail shows no connection dot (the offline banner says it); screen readers still hear the state. */}
       <span className="sr-only" role="status">{s.conn.state === "connected" ? t("shell.net.connected") : s.conn.state === "connecting" ? t("shell.net.connecting") : t("shell.net.offline")}</span>
     </nav>
   );

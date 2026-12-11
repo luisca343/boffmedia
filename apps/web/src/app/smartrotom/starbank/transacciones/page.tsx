@@ -12,7 +12,7 @@ import { MovementList } from "../_components/movimientos/MovementList";
 import { CalendarView } from "../_components/movimientos/CalendarView";
 import { PeriodSummary, SummaryLine } from "../_components/movimientos/PeriodSummary";
 import { csvFilename, downloadCsv, movementsToCsv } from "../_utils/csv";
-import { TxDetail } from "../_components/TxDetail";
+import { TxDetail, useReceiptDock } from "../_components/TxDetail";
 import { isNewSince } from "../_components/TxRow";
 import { CATEGORIES, type CategoryId } from "../_utils/categories";
 import { periodSummary } from "../_utils/analytics";
@@ -88,6 +88,9 @@ function Movimientos() {
   const [page, setPage] = React.useState(0);
   const [sheet, setSheet] = React.useState(false);
   const [open, setOpen] = React.useState<Movement | null>(null);
+  // Canvas: from 1100 px the receipt docks at the right of the list instead of covering it.
+  const dock = useReceiptDock();
+  const docked = dock && open != null;
 
   // What was "seen" when the player came in; the visit is marked seen when they leave.
   const [baseline] = React.useState(() => useStarBankStore.getState().lastVisitAt);
@@ -163,54 +166,57 @@ function Movimientos() {
   }
 
   return (
-    <div className="flex flex-col gap-4 py-6">
-      <div className="px-[var(--sb-px)]">
-        <FilterBar
-          filters={filters}
-          onChange={(f) => replace(f, view)}
-          accounts={accounts}
-          view={view}
-          onView={(v) => replace(filters, v)}
-          q={q}
-          onQ={setQ}
-          onOpenSheet={() => setSheet(true)}
-          chips={chips}
-          onDropChip={drop}
-        />
-      </div>
-
-      <div className="flex justify-end px-[var(--sb-px)]">
-        <Button variant="neutral" size="sm" aria-label={t("movimientos.exportAria")} disabled={filtered.length === 0} onClick={exportCsv}>
-          <Ico name="download" size={16} /> {t("common.export")}
-        </Button>
-      </div>
-
-      {view === "list" ? (
-        <>
-          <SummaryLine summary={summary} hasNew={hasNew} canClear={active} onClear={clear} />
-          <div className="grid items-start gap-4 px-[var(--sb-px)] min-[1100px]:grid-cols-[minmax(0,1fr)_19rem]">
-            <MovementList page={pg} onPage={setPage} lastVisitAt={baseline} selectedId={open?.id ?? null} onOpen={setOpen} onClear={clear} />
-            <PeriodSummary summary={summary} movements={filtered} />
-          </div>
-        </>
-      ) : (
+    <div className="flex min-h-full items-start">
+      <div className="flex min-w-0 flex-1 flex-col gap-4 py-6">
         <div className="px-[var(--sb-px)]">
-          <CalendarView movements={filtered} selectedId={open?.id ?? null} onOpen={setOpen} />
+          <FilterBar
+            filters={filters}
+            onChange={(f) => replace(f, view)}
+            accounts={accounts}
+            view={view}
+            onView={(v) => replace(filters, v)}
+            q={q}
+            onQ={setQ}
+            onOpenSheet={() => setSheet(true)}
+            chips={chips}
+            onDropChip={drop}
+            actions={
+              <Button variant="neutral" aria-label={t("movimientos.exportAria")} disabled={filtered.length === 0} onClick={exportCsv}>
+                <Ico name="download" size={16} /> {t("common.export")}
+              </Button>
+            }
+          />
         </div>
-      )}
 
-      {sheet && (
-        <FiltersSheet
-          filters={filters}
-          onChange={(f) => replace(f, view)}
-          accounts={accounts}
-          count={filtered.length}
-          onClose={() => setSheet(false)}
-          onClear={clear}
-          canClear={active}
-        />
-      )}
-      {open && <TxDetail movement={open} onClose={() => setOpen(null)} />}
+        {view === "list" ? (
+          <>
+            <SummaryLine summary={summary} hasNew={hasNew} canClear={active} onClear={clear} />
+            {/* With the receipt docked, the list takes the room the side summary had (canvas `.dock`). */}
+            <div className={docked ? "px-[var(--sb-px)]" : "grid items-start gap-4 px-[var(--sb-px)] min-[1100px]:grid-cols-[minmax(0,1fr)_19rem]"}>
+              <MovementList page={pg} onPage={setPage} lastVisitAt={baseline} selectedId={open?.id ?? null} onOpen={setOpen} onClear={clear} docked={docked} />
+              {!docked && <PeriodSummary summary={summary} movements={filtered} />}
+            </div>
+          </>
+        ) : (
+          <div className="px-[var(--sb-px)]">
+            <CalendarView movements={filtered} selectedId={open?.id ?? null} onOpen={setOpen} />
+          </div>
+        )}
+
+        {sheet && (
+          <FiltersSheet
+            filters={filters}
+            onChange={(f) => replace(f, view)}
+            accounts={accounts}
+            count={filtered.length}
+            onClose={() => setSheet(false)}
+            onClear={clear}
+            canClear={active}
+          />
+        )}
+        {open && !dock && <TxDetail movement={open} onClose={() => setOpen(null)} />}
+      </div>
+      {open && dock && <TxDetail key={open.id} docked movement={open} onClose={() => setOpen(null)} />}
     </div>
   );
 }

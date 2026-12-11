@@ -10,18 +10,18 @@ import { CONCEPT_MAX, type Ticket, type TicketAction } from "../../_utils/ticket
 import type { Recent } from "../../_utils/movements";
 
 /**
- * Grid cells of the Pagos composer. Under 1100 px everything stacks; from 1100 the ticket sits
+ * Grid cells of the Pagos composer. Under 800 px everything stacks; from 800 (the small game window) the ticket sits
  * to the right of the form; from 1600 it is three columns (people | amount, account, concept
  * | ticket) so the whole composer fits 1920 x 1032 without scrolling.
  */
-export const CELL_PEOPLE = "min-w-0 min-[1100px]:col-start-1 min-[1100px]:row-start-1 min-[1600px]:col-start-1";
-export const CELL_DETAILS = "min-w-0 flex flex-col gap-4 min-[1100px]:col-start-1 min-[1100px]:row-start-2 min-[1600px]:col-start-2 min-[1600px]:row-start-1";
-export const CELL_TICKET = "min-w-0 min-[1100px]:col-start-2 min-[1100px]:row-span-2 min-[1100px]:row-start-1 min-[1600px]:col-start-3 min-[1600px]:row-span-1";
+export const CELL_PEOPLE = "min-w-0 min-[800px]:col-start-1 min-[800px]:row-start-1 min-[1600px]:col-start-1";
+export const CELL_DETAILS = "min-w-0 flex flex-col gap-4 min-[800px]:col-start-1 min-[800px]:row-start-2 min-[1600px]:col-start-2 min-[1600px]:row-start-1";
+export const CELL_TICKET = "min-w-0 min-[800px]:col-start-2 min-[800px]:row-span-2 min-[800px]:row-start-1 min-[1600px]:col-start-3 min-[1600px]:row-span-1";
 
 const QUICK = [100, 500, 1000, 5000];
 
 export function FieldLabel({ children, htmlFor }: { children: React.ReactNode; htmlFor?: string }) {
-  return <label htmlFor={htmlFor} className="mb-1.5 block text-[0.75rem] font-semibold uppercase tracking-[0.02em] text-sb-fg-muted">{children}</label>;
+  return <label htmlFor={htmlFor} className="mb-1.5 block text-[0.75rem] font-semibold text-sb-fg-muted">{children}</label>;
 }
 
 /** A row of the player's accounts to choose from (name + balance). */
@@ -36,7 +36,7 @@ export function AccountPicker({ label, accounts, value, onChange, disabledId, ar
 }) {
   return (
     <div>
-      <span className="mb-1.5 block text-[0.75rem] font-semibold uppercase tracking-[0.02em] text-sb-fg-muted">{label}</span>
+      <span className="mb-1.5 block text-[0.75rem] font-semibold text-sb-fg-muted">{label}</span>
       <div role="group" aria-label={ariaLabel ?? label} className="grid grid-cols-[repeat(auto-fill,minmax(11rem,1fr))] gap-2">
         {accounts.map((a) => {
           const on = a.id === value;

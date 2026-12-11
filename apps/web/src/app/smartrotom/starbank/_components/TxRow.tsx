@@ -2,7 +2,7 @@
 import * as React from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
-import { CategoryChip, ContactAvatar, Money } from "./ui";
+import { ContactAvatar, Money } from "./ui";
 import { CATEGORIES } from "../_utils/categories";
 import { fmtTime, fmtDate } from "../_utils/format";
 import type { Movement } from "../_types";
@@ -68,9 +68,11 @@ const NEW_BAR = "before:absolute before:inset-y-2 before:left-0 before:w-[3px] b
  *  - `feed`: the Actividad row on Inicio.
  *  - `compact`: avatar, title, amount and a day or time (calendar day panel, account panel).
  */
-export function TxRow({ movement: m, variant = "table", isNew = false, selected = false, onClick, trailing }: {
+export function TxRow({ movement: m, variant = "table", isNew = false, selected = false, onClick, trailing, docked = false }: {
   movement: Movement;
   variant?: Variant;
+  /** table only: the receipt is docked beside the list, so Cuenta and Saldo wait for 1900 px. */
+  docked?: boolean;
   isNew?: boolean;
   selected?: boolean;
   onClick?: (m: Movement) => void;
@@ -92,7 +94,7 @@ export function TxRow({ movement: m, variant = "table", isNew = false, selected 
       <button
         type="button"
         onClick={() => onClick?.(m)}
-        className={cn(base, "grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3.5 border-t border-sb-border px-[var(--sb-px)] py-2.5 min-[700px]:grid-cols-[5.5rem_minmax(0,1fr)_9rem_auto] min-[1100px]:grid-cols-[5.5rem_minmax(0,1fr)_9rem_9rem_auto_7rem]")}
+        className={cn(base, "grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3.5 border-t border-sb-border px-[var(--sb-px)] py-2.5 min-[700px]:grid-cols-[5.5rem_minmax(0,1fr)_9rem_8.5rem]", docked ? "min-[1900px]:grid-cols-[5.5rem_minmax(0,1fr)_9rem_9rem_8.5rem_7rem]" : "min-[1100px]:grid-cols-[5.5rem_minmax(0,1fr)_9rem_9rem_8.5rem_7rem]")}
       >
         <span className="hidden text-[0.8125rem] text-sb-fg-muted min-[700px]:block">
           {day}
@@ -106,10 +108,10 @@ export function TxRow({ movement: m, variant = "table", isNew = false, selected 
             <span className="block truncate text-[0.75rem] text-sb-fg-subtle min-[700px]:hidden">{day}, {time} · {catLabel}</span>
           </span>
         </span>
-        <span className="hidden min-[700px]:block"><CategoryChip category={cat} label={catLabel} /></span>
-        <span className="hidden truncate text-[0.8125rem] text-sb-fg-muted min-[1100px]:block">{text.account}</span>
-        <MovementAmount m={m} className="col-start-3 row-start-1 min-[700px]:col-start-4 min-[1100px]:col-start-5 text-right text-[0.9375rem]" />
-        <span className="hidden text-right text-[0.8125rem] tabular-nums text-sb-fg-muted min-[1100px]:block">
+        <span className="hidden truncate text-[0.8125rem] text-sb-fg-2 min-[700px]:block">{catLabel}</span>
+        <span className={cn("hidden truncate text-[0.8125rem] text-sb-fg-muted", docked ? "min-[1900px]:block" : "min-[1100px]:block")}>{text.account}</span>
+        <MovementAmount m={m} className={cn("col-start-3 row-start-1 text-right text-[0.9375rem] min-[700px]:col-start-4", docked ? "min-[1900px]:col-start-5" : "min-[1100px]:col-start-5")} />
+        <span className={cn("hidden text-right text-[0.8125rem] tabular-nums text-sb-fg-muted", docked ? "min-[1900px]:block" : "min-[1100px]:block")}>
           <Money value={m.balanceAfter} />
         </span>
       </button>

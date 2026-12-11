@@ -56,7 +56,7 @@ export function InviteSheet({ uuid, account, selfAccountId, onClose }: {
       <fieldset disabled={invite.isPending} className="m-0 flex min-w-0 flex-col gap-5 border-0 p-0">
         <RecipientPicker label={t("cuenta.inviteTo")} value={picked} recents={[]} onPick={setPicked} onClear={() => { setPicked(null); setError(""); }} disabled={invite.isPending} />
         <div>
-          <span className="mb-1.5 block text-[0.75rem] font-semibold uppercase tracking-[0.02em] text-sb-fg-muted">{t("cuenta.limitLabel")}</span>
+          <span className="mb-1.5 block text-[0.75rem] font-semibold text-sb-fg-muted">{t("cuenta.limitLabel")}</span>
           <LimitPills value={limit} onChange={setLimit} ariaLabel={t("cuenta.limitGroup")} />
         </div>
       </fieldset>

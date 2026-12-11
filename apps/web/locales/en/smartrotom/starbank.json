@@ -27,7 +27,11 @@
       "account": "Account",
       "all": "All",
       "clearFilters": "Clear filters",
-      "errorGeneric": "That did not go through. Try again."
+      "errorGeneric": "That did not go through. Try again.",
+      "chartNoData": "Not enough data",
+      "chartDaysAgo": "{days, plural, =0 {Today} one {# day ago} other {# days ago}}",
+      "chartTotal": "Total",
+      "chartThousands": "{n}k"
     },
     "shell": {
       "brand": "Starbank",
@@ -52,7 +56,7 @@
       "pay": {
         "mover": "Move",
         "pedir": "Request",
-        "dividir": "Split"
+        "dividir": "Split an expense"
       },
       "net": {
         "connected": "Connected to Teras",
@@ -343,6 +347,7 @@
       "noteSecondary": "Only you move money into or out of this account.",
       "handle": "Your name for receiving payments",
       "handleCopied": "Name copied",
+      "ask": "Request",
       "send": "Send",
       "addMoney": "Add money",
       "takeMoney": "Take money out",
@@ -502,12 +507,15 @@
       "searchFailed": "The search failed. Try again.",
       "recents": "Recent",
       "nearTitle": "Near you",
-      "nearLine": "{n} blocks away",
+      "nearLine": "{n, plural, one {# block away} other {# blocks away}}",
       "nearOnline": "online",
+      "nearEmpty": "Nobody within 32 blocks.",
+      "nearOutside": "Only in the game: open Starbank on your SmartRotom to see who is next to you.",
       "favTitle": "Favorites",
       "favLabel": "Favorite: {name}",
       "favFailed": "Could not change the favorite.",
       "onlineTitle": "Online now",
+      "onlineEmpty": "Nobody else is online right now.",
       "favHint": "Star the people you pay often.",
       "change": "Change",
       "landsMain": "arrives in their main account",
@@ -562,6 +570,12 @@
       "errMove": "The money could not be moved",
       "errBody": "No connection to Teras. No money moved and you will not be charged twice if you retry.",
       "errBodyServer": "Teras did not accept the operation. No money moved and you will not be charged twice if you retry.",
+      "errLostTitle": "Teras did not answer",
+      "errBodyLost": "It may have gone through. If you retry with the same details, you will not be charged twice.",
+      "errBodyReason": "{reason} No money moved.",
+      "errReplayTitle": "The first attempt had already gone through",
+      "errReplayBody": "Teras got the operation before you changed it, so the change was not sent. Check Movimientos for what went through before making another one.",
+      "seeMovements": "See transactions",
       "retry": "Retry",
       "closeUnsent": "Close without sending",
       "reference": "Reference",

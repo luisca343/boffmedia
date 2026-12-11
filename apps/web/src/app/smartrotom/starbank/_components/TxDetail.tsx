@@ -89,12 +89,57 @@ function ReportSection({ movement: m }: { movement: Movement }) {
   );
 }
 
+/** Where the canvas docks the receipt beside Movimientos instead of opening a sheet. */
+const DOCK_QUERY = "(min-width: 1100px)";
+
+/** True when the receipt docks as a panel (Movimientos, 1100 px and wider). Follows window resizes. */
+export function useReceiptDock(): boolean {
+  const [docked, setDocked] = React.useState(false);
+  React.useEffect(() => {
+    const mq = window.matchMedia(DOCK_QUERY);
+    const sync = () => setDocked(mq.matches);
+    sync();
+    mq.addEventListener("change", sync);
+    return () => mq.removeEventListener("change", sync);
+  }, []);
+  return docked;
+}
+
 /**
- * The receipt of one movement, in the right-hand sheet. It only shows what the ledger row
- * says: a related record link appears when the reason carries its code, and the in-game chat
- * button appears only inside Minecraft.
+ * The receipt docked at the right of Movimientos (canvas: from 1100 px). The list stays usable
+ * beside it, so it is a labelled region, not a modal; Escape and the X close it, and focus moves
+ * to it when a movement is opened.
  */
-export function TxDetail({ movement: m, onClose }: { movement: Movement; onClose: () => void }) {
+function ReceiptPanel({ title, onClose, children }: { title: string; onClose: () => void; children: React.ReactNode }) {
+  const t = useTranslations("starbank");
+  const ref = React.useRef<HTMLElement>(null);
+  React.useEffect(() => { ref.current?.focus({ preventScroll: true }); }, []);
+  return (
+    <aside
+      ref={ref}
+      tabIndex={-1}
+      aria-label={title}
+      onKeyDown={(e) => { if (e.key === "Escape") onClose(); }}
+      className="sticky top-0 flex h-[calc(100dvh_-_var(--sr-nav-h,3rem))] w-[27.5rem] shrink-0 flex-col self-start overflow-y-auto rounded-l-[1.5rem] bg-sb-surface outline-none"
+    >
+      <div className="sticky top-0 z-[1] flex items-center gap-2.5 bg-sb-surface py-[1.125rem] pl-[1.375rem] pr-4">
+        <h2 className="m-0 mr-auto font-sb-display text-[1.25rem] font-semibold tracking-[-0.01em] text-sb-fg">{title}</h2>
+        <button type="button" onClick={onClose} aria-label={t("common.close")}
+          className="grid size-10 place-items-center rounded-sb-md text-sb-fg-2 transition-colors hover:bg-sb-surface-2">
+          <Ico name="x" size={16} />
+        </button>
+      </div>
+      <div className="flex flex-1 flex-col gap-5 px-[1.375rem] pb-6 pt-1">{children}</div>
+    </aside>
+  );
+}
+
+/**
+ * The receipt of one movement: a right-hand sheet, or docked beside the list (`docked`). It only
+ * shows what the ledger row says: a related record link appears when the reason carries its
+ * code, and the in-game chat button appears only inside Minecraft.
+ */
+export function TxDetail({ movement: m, onClose, docked = false }: { movement: Movement; onClose: () => void; docked?: boolean }) {
   const t = useTranslations("starbank");
   const locale = useLocale();
   const text = useMovementText()(m);
@@ -143,8 +188,8 @@ export function TxDetail({ movement: m, onClose }: { movement: Movement; onClose
     ? new URLSearchParams({ modo: "dividir", importe: String(m.amount), ...(m.reason ? { concepto: m.reason.slice(0, 60) } : {}) })
     : null;
 
-  return (
-    <Sheet title={t("recibo.title")} width={480} onClose={onClose}>
+  const body = (
+    <>
       <div className="rounded-sb-md border border-sb-border bg-sb-surface-2 p-5">
         <div className="flex items-center gap-3">
           <MovementAvatar m={m} size={48} />
@@ -200,6 +245,9 @@ export function TxDetail({ movement: m, onClose }: { movement: Movement; onClose
       </div>
 
       <ReportSection key={m.id} movement={m} />
-    </Sheet>
+    </>
   );
+  return docked
+    ? <ReceiptPanel title={t("recibo.title")} onClose={onClose}>{body}</ReceiptPanel>
+    : <Sheet title={t("recibo.title")} width={480} onClose={onClose}>{body}</Sheet>;
 }

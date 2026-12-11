@@ -2,6 +2,7 @@
 import * as React from "react";
 import { useTranslations } from "next-intl";
 import { useRotomUuid } from "@/components/smartrotom/behavior/useRotomUuid";
+import { cn } from "@/lib/utils";
 import { Money } from "../ui";
 import { useRequests } from "../../_hooks/queries";
 import { requestFigures } from "../../_utils/requests";
@@ -25,12 +26,20 @@ export function PendingStrip({ deposit, collect, toPay }: { deposit: PendingFigu
   ].filter((x) => x.fig.amount > 0);
   if (tiles.length === 0) return null;
   return (
-    <nav aria-label={t("inicio.pendingAria")} className="grid grid-cols-[repeat(auto-fit,minmax(11rem,1fr))] gap-3">
-      {tiles.map((x) => (
-        <a key={x.k} href={x.href} className="flex flex-col gap-0.5 rounded-sb-md border border-sb-border bg-sb-surface px-4 py-3 shadow-sb-1 transition-colors hover:bg-sb-surface-2">
-          <span className="text-[0.75rem] font-semibold uppercase tracking-[0.04em] text-sb-fg-muted">{x.k}</span>
-          <Money value={x.fig.amount} className="font-sb-display text-[1.375rem] font-extrabold tracking-[-0.02em] text-sb-fg" />
-          <span className="text-[0.75rem] text-sb-fg-muted">{x.sub}</span>
+    // One joined strip (the canvas `.pend`): equal columns split by hairlines; two by two on phones.
+    <nav aria-label={t("inicio.pendingAria")} className="grid grid-cols-2 overflow-hidden rounded-sb-md border border-sb-border bg-sb-surface shadow-sb-1 min-[700px]:auto-cols-fr min-[700px]:grid-flow-col min-[700px]:grid-cols-none">
+      {tiles.map((x, i) => (
+        <a key={x.k} href={x.href}
+          className={cn(
+            "flex min-w-0 flex-col gap-px px-4 py-3 text-sb-fg transition-colors hover:bg-sb-surface-2 focus-visible:-outline-offset-[3px] min-[700px]:px-5 min-[700px]:py-3.5 min-[1900px]:px-6 min-[1900px]:py-4 sb-low:!px-4 sb-low:!py-2",
+            i % 2 === 1 && "border-l border-sb-border",
+            i >= 2 && "border-t border-sb-border",
+            "min-[700px]:border-t-0",
+            i > 0 ? "min-[700px]:border-l min-[700px]:border-sb-border" : "",
+          )}>
+          <span className="text-[0.78125rem] text-sb-fg-muted sb-low:text-[0.71875rem]">{x.k}</span>
+          <Money value={x.fig.amount} className="whitespace-nowrap font-sb-display text-[1.0625rem] font-extrabold tracking-[-0.01em] text-sb-fg min-[700px]:text-[1.1875rem] min-[1900px]:text-[1.3125rem] sb-low:!text-[0.9375rem]" />
+          <span className="text-[0.75rem] text-sb-fg-muted min-[700px]:truncate sb-low:hidden">{x.sub}</span>
         </a>
       ))}
     </nav>

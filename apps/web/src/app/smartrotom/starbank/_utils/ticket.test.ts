@@ -18,11 +18,19 @@ describe("ticket Idempotency-Key", () => {
   it("is kept across a failed call and Reintentar", () => {
     const t = run(newTicket({ fromId: 1, amount: 10, recipient: { name: "Ash", accountId: 9 } }, mint), { type: "submit" })
     const k = t.key
-    const failed = ticketReducer(t, { type: "fail", offline: true }, mint)
+    const failed = ticketReducer(t, { type: "fail", failure: { kind: "offline" } }, mint)
     expect(failed.status).toBe("failed")
-    expect(failed.failedOffline).toBe(true)
+    expect(failed.failure).toEqual({ kind: "offline" })
     const retried = ticketReducer(failed, { type: "retry" }, mint)
-    expect(retried).toMatchObject({ status: "pending", key: k })
+    expect(retried).toMatchObject({ status: "pending", key: k, failure: null })
+  })
+
+  it("records why it failed, a plain refusal by default", () => {
+    const t = run(newTicket({}, mint), { type: "submit" })
+    expect(ticketReducer(t, { type: "fail" }, mint).failure).toEqual({ kind: "server" })
+    const replayed = ticketReducer(t, { type: "fail", failure: { kind: "replayed" } }, mint)
+    expect(replayed.failure?.kind).toBe("replayed")
+    expect(ticketReducer(replayed, { type: "edit" }, mint)).toMatchObject({ status: "draft", failure: null, key: t.key })
   })
 
   it("is kept when the player closes without sending and edits again", () => {

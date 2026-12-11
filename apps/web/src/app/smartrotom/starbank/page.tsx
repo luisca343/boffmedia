@@ -105,7 +105,7 @@ export default function Inicio() {
   const hasMarket = market.items.length > 0;
 
   return (
-    <div className="flex flex-col gap-6 px-[var(--sb-px)] py-6">
+    <div className="flex flex-col gap-6 px-[var(--sb-px)] py-6 sb-low:gap-3.5 sb-low:py-3">
       <HeroBalance
         name={displayName(username ?? main?.name ?? "")}
         total={total}

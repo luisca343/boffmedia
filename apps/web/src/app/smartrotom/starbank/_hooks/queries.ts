@@ -139,15 +139,17 @@ export interface NearbyRecipient {
  * «Cerca de ti»: players the game reports nearby, each resolved to a recipient through the same
  * search Enviar uses (exact name match; a name that does not resolve is skipped). Always empty
  * outside the game. The mod's list is display-only: what gets paid is the main account id the
- * API returned for that name.
+ * API returned for that name. `enabled: false` stops the 15 s poll (a player is picked, or a
+ * search is typed, so the list is not on screen).
  */
-export function useNearbyRecipients() {
-  const [inGame, setInGame] = React.useState(false)
+export function useNearbyRecipients(enabled = true) {
+  // null until mounted: the MCEF bridge is only visible in the browser.
+  const [inGame, setInGame] = React.useState<boolean | null>(null)
   React.useEffect(() => setInGame(isMinecraft()), [])
   const nearby = useQuery({
     queryKey: ["starbank", "nearby"] as const,
     queryFn: getNearbyPlayers,
-    enabled: inGame,
+    enabled: inGame === true && enabled,
     staleTime: 10_000,
     refetchInterval: 15_000,
   })
@@ -174,16 +176,21 @@ export function useNearbyRecipients() {
     })
     return out
   }, [players, lookups])
-  return { inGame, items }
+  // Settled = the mod answered and every name was looked up, so an empty list really is empty.
+  const loaded = nearby.isSuccess && lookups.every((l) => !l.isPending)
+  return { inGame, items, loaded }
 }
 
-/** Players with SmartRotom or the website open right now («Conectados ahora»), same shape as the recipients search. */
-export function useOnlineRecipients(uuid?: string | null) {
+/**
+ * Players with SmartRotom or the website open right now («Conectados ahora»), same shape as the
+ * recipients search. `enabled: false` stops the 15 s poll while the list is not on screen.
+ */
+export function useOnlineRecipients(uuid?: string | null, enabled = true) {
   return useQuery({
     queryKey: starbankKeys.online(uuid),
     // TODO(SL5-T3): the route is not in the generated client yet.
     queryFn: () => rotomAuthedGETOrThrow<StarBankRecipient[]>("/starbank/recipients/online"),
-    enabled: Boolean(uuid),
+    enabled: Boolean(uuid) && enabled,
     staleTime: 10_000,
     refetchInterval: 15_000,
   })
@@ -340,6 +347,11 @@ export function useTransferMutation(uuid?: string | null) {
       void qc.invalidateQueries({ queryKey: ["starbank", "history"] })
       // a Miembro's spent-today changed
       void qc.invalidateQueries({ queryKey: ["starbank", "members"] })
+    },
+    // A lost answer or a replayed key can mean the money DID move: show the balances as they are.
+    onError: () => {
+      void qc.invalidateQueries({ queryKey: starbankKeys.accounts(uuid) })
+      void qc.invalidateQueries({ queryKey: ["starbank", "history"] })
     },
   })
 }

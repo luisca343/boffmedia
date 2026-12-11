@@ -165,7 +165,7 @@ export function AccountSheet({ uuid, account, mainId, onClose, onDone }: {
         </div>
 
         <div>
-          <span className="mb-1.5 block text-[0.75rem] font-semibold uppercase tracking-[0.02em] text-sb-fg-muted">{t("cuenta.imageLabel")}</span>
+          <span className="mb-1.5 block text-[0.75rem] font-semibold text-sb-fg-muted">{t("cuenta.imageLabel")}</span>
           <div className="flex items-center gap-3">
             <span className="grid size-14 shrink-0 place-items-center overflow-hidden rounded-sb-md border border-sb-border bg-sb-surface-3 text-sb-fg-muted">
               {shown ? <img src={shown} alt="" className="block size-full object-cover [image-rendering:pixelated]" /> : <Ico name="imagePlus" size={20} />}
@@ -190,7 +190,7 @@ export function AccountSheet({ uuid, account, mainId, onClose, onDone }: {
 
         {!editing && (
           <div>
-            <span className="mb-1.5 block text-[0.75rem] font-semibold uppercase tracking-[0.02em] text-sb-fg-muted">{t("cuenta.who")}</span>
+            <span className="mb-1.5 block text-[0.75rem] font-semibold text-sb-fg-muted">{t("cuenta.who")}</span>
             <Seg
               aria-label={t("cuenta.who")}
               value={shared ? "shared" : "solo"}
@@ -218,7 +218,7 @@ export function AccountSheet({ uuid, account, mainId, onClose, onDone }: {
             )}
             <RecipientPicker key={invitees.length} label={t("cuenta.inviteTo")} value={null} recents={[]} onPick={pickInvitee} onClear={() => undefined} disabled={invitees.length >= MAX_INVITEES} />
             <div>
-              <span className="mb-1.5 block text-[0.75rem] font-semibold uppercase tracking-[0.02em] text-sb-fg-muted">{t("cuenta.limitLabel")}</span>
+              <span className="mb-1.5 block text-[0.75rem] font-semibold text-sb-fg-muted">{t("cuenta.limitLabel")}</span>
               <LimitPills value={limit} onChange={setLimit} ariaLabel={t("cuenta.limitGroup")} />
             </div>
             <p className="m-0 flex items-start gap-2 text-[0.8125rem] text-sb-fg-muted"><Ico name="users" size={15} className="mt-0.5 shrink-0" /> {t("cuenta.shareNote")}</p>

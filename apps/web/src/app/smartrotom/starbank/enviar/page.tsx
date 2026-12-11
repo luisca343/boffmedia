@@ -3,6 +3,7 @@ import * as React from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { ApiError } from "@/services/http/core";
+import { useApiError } from "@/hooks/useApiError";
 import useStarBank from "../_hooks/useStarBank";
 import { useConnection } from "../_hooks/useConnection";
 import { useAccountMembers, useMovements, useRecipients, useTransferMutation } from "../_hooks/queries";
@@ -16,7 +17,7 @@ import { InicioError, NoAccountGate } from "../_components/inicio/InicioStates";
 import { TxDetail } from "../_components/TxDetail";
 import { recentsFrom, type Recent } from "../_utils/movements";
 import { canReceiveRequests, isMiembro, limitsFor } from "../_utils/shared";
-import { canConfirm, newTicket, ticketBlockers, ticketReducer, transferBody, type Ticket, type TicketAction, type TicketMode } from "../_utils/ticket";
+import { canConfirm, newTicket, ticketBlockers, ticketReducer, transferBody, type Ticket, type TicketAction, type TicketFailure, type TicketMode } from "../_utils/ticket";
 import type { Movement } from "../_types";
 
 const BASE = "/smartrotom/starbank";
@@ -44,6 +45,7 @@ function Pagos() {
   const { uuid, accounts, main, isLoading, error, refetch, isFetching } = useStarBank();
   const { offline } = useConnection();
   const transfer = useTransferMutation(uuid);
+  const apiError = useApiError();
 
   const from90 = React.useMemo(() => startOfDayISO(89), []);
   const { movements } = useMovements(uuid, accounts, { from: from90, enabled: accounts.length > 0 });
@@ -112,7 +114,14 @@ function Pagos() {
       { ...body, idempotencyKey: ticket.key },
       {
         onSuccess: (res) => dispatch({ type: "success", transactionId: res.transactionId }),
-        onError: (e) => dispatch({ type: "fail", offline: offline || !(e instanceof ApiError) }),
+        onError: (e) => {
+          // No ApiError = no answer at all: either we were offline, or the answer got lost.
+          const failure: TicketFailure =
+            !(e instanceof ApiError) ? { kind: offline ? "offline" : "lost" }
+              : e.code === "BANK_IDEMPOTENCY_CONFLICT" ? { kind: "replayed" }
+                : { kind: "server", reason: apiError(e, "") || undefined };
+          dispatch({ type: "fail", failure });
+        },
       },
     );
   }
@@ -139,7 +148,7 @@ function Pagos() {
     return (
       <div className="flex flex-col gap-4 px-[var(--sb-px)] py-6" aria-busy="true" aria-label={t("estados.loading")}>
         <Skeleton className="h-9 w-48" />
-        <div className="grid gap-5 min-[1100px]:grid-cols-[minmax(0,1fr)_22rem]"><Skeleton className="h-72" /><Skeleton className="h-72" /></div>
+        <div className="grid gap-5 min-[800px]:grid-cols-[minmax(0,1fr)_16.5rem] min-[1100px]:grid-cols-[minmax(0,1fr)_22rem]"><Skeleton className="h-72" /><Skeleton className="h-72" /></div>
       </div>
     );
   }
@@ -163,12 +172,13 @@ function Pagos() {
         />
       </header>
 
-      <div className="grid items-start gap-x-6 gap-y-5 min-[1100px]:grid-cols-[minmax(0,1fr)_22rem] min-[1600px]:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)_24rem]">
+      <div className="grid items-start gap-x-6 gap-y-5 min-[800px]:grid-cols-[minmax(0,1fr)_16.5rem] min-[1100px]:grid-cols-[minmax(0,1fr)_22rem] min-[1600px]:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)_24rem]">
         {view === "pedir" && (
           <PedirFlow
             uuid={uuid}
             accounts={requestAccounts}
             mainId={main?.id ?? null}
+            initialReceiveId={intParam(sp, "a")}
             offline={offline}
             recents={recents}
             split={splitView}
@@ -189,7 +199,7 @@ function Pagos() {
         )}
 
         {view === "pedir" ? null : done ? (
-          <div className={ticket.status === "sent" ? "mx-auto w-full max-w-[30rem] min-[1100px]:col-span-full" : CELL_TICKET}>
+          <div className={ticket.status === "sent" ? "mx-auto w-full max-w-[30rem] min-[800px]:col-span-full" : CELL_TICKET}>
           <PayResult
             ticket={ticket}
             accounts={accounts}
@@ -199,6 +209,7 @@ function Pagos() {
             onDone={() => router.push(BASE)}
             onRetry={retry}
             onCloseUnsent={() => dispatch({ type: "edit" })}
+            onSeeMovements={() => router.push(`${BASE}/transacciones`)}
           />
           </div>
         ) : (

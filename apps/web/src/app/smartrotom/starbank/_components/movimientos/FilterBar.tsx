@@ -47,13 +47,15 @@ function periodFrom(id: string, prev: PeriodFilter): PeriodFilter {
  * Periodo, Sentido, Cuenta and Categoría. Used inline on wide screens and inside the
  * "Filtros" sheet on phones; the filters themselves live in the page (and its URL).
  */
-export function FilterControls({ filters, onChange, accounts, stacked = false, showAccountCategory = true }: {
+export function FilterControls({ filters, onChange, accounts, stacked = false, showAccountCategory = true, extraRowsClassName }: {
   filters: MovementFilters;
   onChange: (next: MovementFilters) => void;
   accounts: ReadonlyArray<{ id: number; name: string }>;
   /** Sheet layout: one control per row with a label above it. */
   stacked?: boolean;
   showAccountCategory?: boolean;
+  /** Extra classes for the Cuenta and Categoría rows (the low window folds them behind «Más filtros»). */
+  extraRowsClassName?: string;
 }) {
   const t = useTranslations("starbank");
   const pid = periodId(filters.period);
@@ -61,7 +63,7 @@ export function FilterControls({ filters, onChange, accounts, stacked = false, s
   const set = (patch: Partial<MovementFilters>) => onChange({ ...filters, ...patch });
   const group = (label: string, children: React.ReactNode) => (
     <div className={cn("flex min-w-0 flex-wrap items-center gap-2", stacked && "flex-col items-stretch gap-1.5")}>
-      {stacked && <span className="text-[0.75rem] font-semibold uppercase tracking-[0.02em] text-sb-fg-muted">{label}</span>}
+      {stacked && <span className="text-[0.75rem] font-semibold text-sb-fg-muted">{label}</span>}
       {children}
     </div>
   );
@@ -100,15 +102,15 @@ export function FilterControls({ filters, onChange, accounts, stacked = false, s
         ))}
       </div>
       {showAccountCategory && accounts.length > 1 && (
-        <div role="group" aria-label={t("common.account")} className="flex flex-wrap items-center gap-2">
-          <span className="text-[0.75rem] font-semibold uppercase tracking-[0.02em] text-sb-fg-muted">{t("common.account")}</span>
+        <div role="group" aria-label={t("common.account")} className={cn("flex flex-wrap items-center gap-2", extraRowsClassName)}>
+          <span className="text-[0.75rem] font-semibold text-sb-fg-muted">{t("common.account")}</span>
           <Pill on={filters.account === "all"} onClick={() => set({ account: "all" })}>{t("movimientos.accAll")}</Pill>
           {accounts.map((a) => <Pill key={a.id} on={filters.account === a.id} onClick={() => set({ account: a.id })}>{a.name}</Pill>)}
         </div>
       )}
       {showAccountCategory && (
-        <div role="group" aria-label={t("movimientos.category")} className="flex flex-wrap items-center gap-2">
-          <span className="text-[0.75rem] font-semibold uppercase tracking-[0.02em] text-sb-fg-muted">{t("movimientos.category")}</span>
+        <div role="group" aria-label={t("movimientos.category")} className={cn("flex flex-wrap items-center gap-2", extraRowsClassName)}>
+          <span className="text-[0.75rem] font-semibold text-sb-fg-muted">{t("movimientos.category")}</span>
           <Pill on={filters.category === "all"} onClick={() => set({ category: "all" })}>{t("movimientos.catAll")}</Pill>
           {(Object.keys(CATEGORIES) as CategoryId[]).map((id) => (
             <Pill key={id} on={filters.category === id} onClick={() => set({ category: id })}>{t(CATEGORIES[id].labelKey)}</Pill>
@@ -124,8 +126,8 @@ export function activeFilterCount(f: MovementFilters): number {
   return (f.period.kind !== "days" || f.period.days !== 30 ? 1 : 0) + (f.direction !== "all" ? 1 : 0) + (f.account !== "all" ? 1 : 0) + (f.category !== "all" ? 1 : 0);
 }
 
-/** The header of Movimientos: title, Lista/Calendario, search, Filtros (phone), and the desktop filter rows. */
-export function FilterBar({ filters, onChange, accounts, view, onView, q, onQ, onOpenSheet, chips, onDropChip }: {
+/** The header of Movimientos: title, Lista/Calendario, search, Filtros (phone), page actions, and the desktop filter rows. */
+export function FilterBar({ filters, onChange, accounts, view, onView, q, onQ, onOpenSheet, chips, onDropChip, actions }: {
   filters: MovementFilters;
   onChange: (next: MovementFilters) => void;
   accounts: ReadonlyArray<{ id: number; name: string }>;
@@ -138,6 +140,8 @@ export function FilterBar({ filters, onChange, accounts, view, onView, q, onQ, o
   /** Active filters as chips with their "drop" action. */
   chips: ReadonlyArray<{ key: string; label: string }>;
   onDropChip: (key: string) => void;
+  /** Page actions at the end of the title row (Exportar). */
+  actions?: React.ReactNode;
 }) {
   const t = useTranslations("starbank");
   const [more, setMore] = React.useState(false);
@@ -159,6 +163,7 @@ export function FilterBar({ filters, onChange, accounts, view, onView, q, onQ, o
         <Button variant="neutral" className="min-[700px]:hidden" aria-haspopup="dialog" onClick={onOpenSheet}>
           <Ico name="filter" size={16} /> {n > 0 ? t("movimientos.filtersActive", { count: n }) : t("movimientos.filters")}
         </Button>
+        {actions}
       </header>
 
       {chips.length > 0 && (
@@ -172,10 +177,12 @@ export function FilterBar({ filters, onChange, accounts, view, onView, q, onQ, o
         </div>
       )}
 
+      {/* From 700 px every filter is inline, as in the canvas. Only the low game window (854 × 480)
+          folds Cuenta and Categoría behind «Más filtros», so the list starts on the first screen. */}
       <div className="hidden flex-col gap-2.5 min-[700px]:flex">
         <div className="flex flex-wrap items-start gap-x-4 gap-y-2">
-          <div className="min-w-0 flex-1"><FilterControls filters={filters} onChange={onChange} accounts={accounts} showAccountCategory={more} /></div>
-          <Button size="sm" variant="neutral" aria-expanded={more} onClick={() => setMore((v) => !v)}>
+          <div className="min-w-0 flex-1"><FilterControls filters={filters} onChange={onChange} accounts={accounts} extraRowsClassName={more ? undefined : "sb-low:hidden"} /></div>
+          <Button size="sm" variant="neutral" className="hidden sb-low:inline-flex" aria-expanded={more} onClick={() => setMore((v) => !v)}>
             {more ? t("movimientos.filtersLess") : t("movimientos.filtersMore")}
           </Button>
         </div>

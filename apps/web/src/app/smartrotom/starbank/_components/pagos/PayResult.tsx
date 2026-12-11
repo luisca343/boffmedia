@@ -12,9 +12,11 @@ const SHELL = "flex flex-col gap-4 self-start rounded-sb-lg border border-sb-bor
 /**
  * What the ticket turns into once the request ended. "Enviado" / "Movido" exist ONLY after the
  * server settled the payment (the reference comes from its transaction id). A failure keeps the
- * ticket's key, so "Reintentar" cannot charge twice.
+ * ticket's key, so "Reintentar" cannot charge twice. A `replayed` failure means the first attempt
+ * of this ticket DID go through before the player edited it: retrying would only be refused
+ * again, so it points to Movimientos and a fresh ticket instead.
  */
-export function PayResult({ ticket, accounts, canSeeReceipt, onSeeReceipt, onAgain, onDone, onRetry, onCloseUnsent }: {
+export function PayResult({ ticket, accounts, canSeeReceipt, onSeeReceipt, onAgain, onDone, onRetry, onCloseUnsent, onSeeMovements }: {
   ticket: Ticket;
   accounts: ReadonlyArray<StarBankAccount>;
   /** The receipt row is already in the loaded history. */
@@ -24,6 +26,7 @@ export function PayResult({ ticket, accounts, canSeeReceipt, onSeeReceipt, onAga
   onDone: () => void;
   onRetry: () => void;
   onCloseUnsent: () => void;
+  onSeeMovements: () => void;
 }) {
   const t = useTranslations("starbank");
   const { money } = useMoney();
@@ -32,13 +35,31 @@ export function PayResult({ ticket, accounts, canSeeReceipt, onSeeReceipt, onAga
   const to = accounts.find((a) => a.id === ticket.toId);
 
   if (ticket.status === "failed") {
+    const failure = ticket.failure ?? { kind: "server" as const };
+    if (failure.kind === "replayed") {
+      return (
+        <aside role="alert" className={SHELL}>
+          <span className="grid size-12 place-items-center rounded-full bg-sb-warn-soft text-sb-warn"><Ico name="alert" size={24} /></span>
+          <h2 className="m-0 font-sb-display text-[1.25rem] font-bold text-sb-fg">{t("pagos.errReplayTitle")}</h2>
+          <p className="m-0 text-[0.875rem] text-sb-fg-2">{t("pagos.errReplayBody")}</p>
+          <Button variant="accent" size="lg" className="w-full" onClick={onSeeMovements}>{t("pagos.seeMovements")}</Button>
+          <Button variant="ghost" className="w-full" onClick={onAgain}>{t("pagos.again")}</Button>
+        </aside>
+      );
+    }
+    const body =
+      failure.kind === "offline" ? t("pagos.errBody")
+        : failure.kind === "lost" ? t("pagos.errBodyLost")
+          : failure.reason ? t("pagos.errBodyReason", { reason: failure.reason })
+            : t("pagos.errBodyServer");
     return (
       <aside role="alert" className={SHELL}>
         <span className="grid size-12 place-items-center rounded-full bg-sb-neg-soft text-sb-neg"><Ico name="alert" size={24} /></span>
-        <h2 className="m-0 font-sb-display text-[1.25rem] font-bold text-sb-fg">{send ? t("pagos.errSend") : t("pagos.errMove")}</h2>
-        <p className="m-0 text-[0.875rem] text-sb-fg-2">{ticket.failedOffline ? t("pagos.errBody") : t("pagos.errBodyServer")}</p>
+        <h2 className="m-0 font-sb-display text-[1.25rem] font-bold text-sb-fg">{failure.kind === "lost" ? t("pagos.errLostTitle") : send ? t("pagos.errSend") : t("pagos.errMove")}</h2>
+        <p className="m-0 text-[0.875rem] text-sb-fg-2">{body}</p>
         <Button variant="gold" size="lg" className="w-full" onClick={onRetry}><Ico name="refresh" size={16} /> {t("pagos.retry")}</Button>
-        <Button variant="ghost" className="w-full" onClick={onCloseUnsent}>{t("pagos.closeUnsent")}</Button>
+        {/* After a lost answer the payment may have gone through, so "sin enviar" would not be true. */}
+        <Button variant="ghost" className="w-full" onClick={onCloseUnsent}>{failure.kind === "lost" ? t("common.close") : t("pagos.closeUnsent")}</Button>
       </aside>
     );
   }

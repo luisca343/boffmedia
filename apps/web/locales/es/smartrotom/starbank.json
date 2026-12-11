@@ -27,7 +27,11 @@
       "account": "Cuenta",
       "all": "Todo",
       "clearFilters": "Quitar filtros",
-      "errorGeneric": "No se ha podido completar. Inténtalo de nuevo."
+      "errorGeneric": "No se ha podido completar. Inténtalo de nuevo.",
+      "chartNoData": "Sin datos suficientes",
+      "chartDaysAgo": "{days, plural, =0 {Hoy} one {Hace # día} other {Hace # días}}",
+      "chartTotal": "Total",
+      "chartThousands": "{n} k"
     },
     "shell": {
       "brand": "Starbank",
@@ -52,7 +56,7 @@
       "pay": {
         "mover": "Mover",
         "pedir": "Pedir",
-        "dividir": "Dividir"
+        "dividir": "Dividir un gasto"
       },
       "net": {
         "connected": "Conectado a Teras",
@@ -343,6 +347,7 @@
       "noteSecondary": "Solo tú mueves dinero a esta cuenta o desde ella.",
       "handle": "Tu nombre para recibir pagos",
       "handleCopied": "Nombre copiado",
+      "ask": "Pedir",
       "send": "Enviar",
       "addMoney": "Meter dinero",
       "takeMoney": "Sacar dinero",
@@ -502,12 +507,15 @@
       "searchFailed": "No se ha podido buscar. Inténtalo de nuevo.",
       "recents": "Recientes",
       "nearTitle": "Cerca de ti",
-      "nearLine": "A {n} bloques de ti",
+      "nearLine": "{n, plural, one {A # bloque de ti} other {A # bloques de ti}}",
       "nearOnline": "conectado",
+      "nearEmpty": "No hay nadie a menos de 32 bloques.",
+      "nearOutside": "Solo dentro del juego: abre Starbank en tu SmartRotom para ver quién tienes al lado.",
       "favTitle": "Favoritos",
       "favLabel": "Favorito: {name}",
       "favFailed": "No se pudo cambiar el favorito.",
       "onlineTitle": "Conectados ahora",
+      "onlineEmpty": "Nadie más conectado ahora mismo.",
       "favHint": "Marca con la estrella a quien pagas a menudo.",
       "change": "Cambiar",
       "landsMain": "llega a su cuenta principal",
@@ -562,6 +570,12 @@
       "errMove": "No se ha podido mover",
       "errBody": "No hay conexión con Teras. No se ha movido dinero y no se cobrará dos veces si lo reintentas.",
       "errBodyServer": "Teras no ha aceptado la operación. No se ha movido dinero y no se cobrará dos veces si lo reintentas.",
+      "errLostTitle": "Teras no ha respondido",
+      "errBodyLost": "Puede que la operación sí se hiciera. Si la reintentas con los mismos datos, no se cobrará dos veces.",
+      "errBodyReason": "{reason} No se ha movido dinero.",
+      "errReplayTitle": "El primer intento ya se había completado",
+      "errReplayBody": "Teras recibió la operación antes de que la cambiaras, así que el cambio no se ha enviado. Mira en Movimientos lo que se hizo antes de hacer otra.",
+      "seeMovements": "Ver movimientos",
       "retry": "Reintentar",
       "closeUnsent": "Cerrar sin enviar",
       "reference": "Referencia",

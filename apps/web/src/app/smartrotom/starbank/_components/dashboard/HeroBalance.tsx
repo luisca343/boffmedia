@@ -3,7 +3,7 @@ import * as React from "react";
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
-import { Button, Card, Ico, Money, useMoney } from "../ui";
+import { Card, Ico, Money, useMoney, type IconName } from "../ui";
 import { fmtAgo, fmtDate, fmtGrouped, MASKED_MONEY } from "../../_utils/format";
 import type { DayBalance, PeriodSummary, SinceLastVisit } from "../../_utils/analytics";
 
@@ -73,9 +73,18 @@ function BalanceChart({ series }: { series: readonly DayBalance[] }) {
   );
 }
 
+/** Pedir, Mover, Dividir as round buttons, in the canvas order. Enviar is the rail's big button. */
+const ROUND: Array<{ key: "ask" | "move" | "split"; modo: string; icon: IconName }> = [
+  { key: "ask", modo: "pedir", icon: "arrD" },
+  { key: "move", modo: "mover", icon: "arrows" },
+  { key: "split", modo: "dividir", icon: "users" },
+];
+
 /**
- * Inicio's top band: the greeting and the sum of ALL the player's accounts on the left,
- * the last 30 days of that total on the right (Entradas / Salidas / Resultado under it).
+ * Inicio's top band: the greeting and the sum of ALL the player's accounts on the left, flat on
+ * the page, the last 30 days of that total on the right (Entradas / Salidas / Resultado under it).
+ * The round actions exist only where the navigation is the rail or the phone bars; the wide
+ * sidebar lists Pagos itself, so there they are gone.
  */
 export function HeroBalance({ name, total, count, series, summary, since, welcome, onSeeMovements, onMarkSeen }: {
   name: string;
@@ -97,36 +106,39 @@ export function HeroBalance({ name, total, count, series, summary, since, welcom
   const showSince = since && since.count > 0;
 
   return (
-    <section aria-label={t("shell.nav.inicio")} className="grid gap-5 min-[1100px]:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
-      <div className="flex min-w-0 flex-col justify-between gap-5 rounded-sb-lg bg-gradient-to-br from-sb-nav-1 via-sb-nav-2 to-sb-nav-3 p-6 text-white shadow-sb-2">
-        <div className="min-w-0">
-          <p className="m-0 text-[0.84375rem] text-white/75">{t("inicio.greeting", { name, date: today })}</p>
-          <p className="m-0 mt-3 text-[0.875rem] font-semibold text-white/85">{count > 1 ? t("inicio.available", { count }) : t("inicio.availableOne")}</p>
-          <p className="m-0 mt-1 flex items-baseline gap-2.5 whitespace-nowrap font-sb-display text-[2.75rem] font-extrabold leading-none tracking-[-0.045em] min-[700px]:text-[3.5rem] min-[1500px]:text-[4.25rem]">
+    <section aria-label={t("shell.nav.inicio")} className={cn("grid gap-[1.125rem] min-[820px]:gap-x-6", "[@media(min-width:700px)_and_(min-height:561px)]:min-[820px]:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]", "[@media(min-width:700px)_and_(min-height:561px)]:min-[1100px]:gap-x-8", "[@media(min-width:700px)_and_(min-height:561px)]:min-[1900px]:grid-cols-[minmax(0,600px)_minmax(0,1fr)]", "sb-low:gap-2.5")}>
+      <div className={cn("flex min-w-0 flex-col items-stretch gap-[1.125rem]", "[@media(min-width:700px)_and_(min-height:561px)]:items-start [@media(min-width:700px)_and_(min-height:561px)]:justify-center [@media(min-width:700px)_and_(min-height:561px)]:gap-[1.625rem]", "sb-low:flex-row sb-low:items-end sb-low:justify-between sb-low:gap-4")}>
+        <div className="min-w-0 sb-low:flex-1">
+          <p className="m-0 mb-2 text-[0.875rem] text-sb-fg-muted min-[700px]:mb-3.5 sb-low:hidden">{t("inicio.greeting", { name, date: today })}</p>
+          <p className="m-0 text-[0.84375rem] font-semibold text-sb-fg-2 sb-low:text-[0.78125rem]">{count > 1 ? t("inicio.available", { count }) : t("inicio.availableOne")}</p>
+          <p className="m-0 mb-2.5 mt-1 whitespace-nowrap font-sb-display text-[2.875rem] font-extrabold leading-none tracking-[-0.045em] text-sb-fg min-[700px]:text-[3.625rem] min-[1100px]:text-[4.25rem] min-[1900px]:text-[4.75rem] sb-low:mb-1 sb-low:mt-0.5 sb-low:!text-[2.5rem]">
             <Money value={total} />
           </p>
           {showSince && (
-            <p className="m-0 mt-3 flex flex-wrap items-baseline gap-x-1 gap-y-1 text-[0.84375rem] text-white/85">
-              <b className={cn("tabular-nums", since.net < 0 ? "text-[#ffb4a8]" : "text-sb-pos-2")}><Money value={since.net} signed /></b>
+            <p className="m-0 text-[0.875rem] leading-relaxed text-sb-fg-2 sb-low:text-[0.78125rem]">
+              <b className={cn("font-extrabold tabular-nums", since.net < 0 ? "text-sb-fg" : "text-sb-pos")}><Money value={since.net} signed /></b>{" "}
               {t("inicio.sinceVisit")}
-              <span>{t("inicio.sinceWhen", { when: fmtAgo(new Date(since.since), Date.now(), locale) })}</span>
-              <span className="flex w-full flex-wrap gap-x-4">
-                <button type="button" onClick={onSeeMovements} className="font-semibold text-sb-gold underline-offset-2 hover:underline">{t("inicio.seeMovements", { count: since.count })}</button>
-                <button type="button" onClick={onMarkSeen} className="font-semibold text-sb-gold underline-offset-2 hover:underline">{t("inicio.markSeen")}</button>
+              <span className="max-[699px]:hidden sb-low:hidden">{t("inicio.sinceWhen", { when: fmtAgo(new Date(since.since), Date.now(), locale) })}</span>
+              <span className="mt-0.5 flex flex-wrap gap-x-[1.125rem] sb-low:ml-3 sb-low:mt-0 sb-low:inline-flex sb-low:gap-x-3">
+                <button type="button" onClick={onSeeMovements} className="min-h-6 font-bold text-sb-acc hover:underline">{t("inicio.seeMovements", { count: since.count })}</button>
+                <button type="button" onClick={onMarkSeen} className="min-h-6 font-bold text-sb-acc hover:underline">{t("inicio.markSeen")}</button>
               </span>
             </p>
           )}
-          {welcome && <p className="m-0 mt-3 text-[0.84375rem] text-white/85">{t("estados.newWelcome")}</p>}
+          {welcome && <p className="m-0 text-[0.875rem] text-sb-fg-2 sb-low:text-[0.78125rem]">{t("estados.newWelcome")}</p>}
         </div>
-        <div role="group" aria-label={t("inicio.actions")} className="flex flex-wrap gap-2.5">
-          <Button variant="solid" href={`${BASE}/enviar`}><Ico name="send" size={16} /> {t("inicio.send")}</Button>
-          <Button variant="glass" href={`${BASE}/enviar?modo=pedir`}><Ico name="arrD" size={16} /> {t("inicio.ask")}</Button>
-          <Button variant="glass" href={`${BASE}/enviar?modo=dividir`}><Ico name="users" size={16} /> {t("inicio.split")}</Button>
-          <Button variant="glass" href={`${BASE}/enviar?modo=mover`}><Ico name="arrows" size={16} /> {t("inicio.move")}</Button>
+        <div role="group" aria-label={t("inicio.actions")} className={cn("flex shrink-0 justify-around gap-2.5", "[@media(min-width:700px)_and_(min-height:561px)]:justify-start", "[@media(min-width:1280px)_and_(min-height:561px)]:hidden sb-low:gap-1")}>
+          {ROUND.map((a) => (
+            <Link key={a.key} href={`${BASE}/enviar?modo=${a.modo}`}
+              className="group flex w-[4.5rem] flex-col items-center gap-2 text-center text-[0.8125rem] font-bold text-sb-fg-2 hover:text-sb-fg sb-low:w-[3.875rem] sb-low:gap-[0.3125rem] sb-low:text-[0.75rem]">
+              <span className="grid size-14 place-items-center rounded-full bg-sb-surface-2 text-sb-fg transition-colors group-hover:bg-sb-surface-3 sb-low:size-11"><Ico name={a.icon} size={22} /></span>
+              {t(`inicio.${a.key}`)}
+            </Link>
+          ))}
         </div>
       </div>
 
-      <Card className="gap-0 p-5" aria-label={t("inicio.last30")}>
+      <Card className="gap-0 p-5 sb-low:hidden" aria-label={t("inicio.last30")}>
         <div className="flex items-start justify-between gap-3">
           <div>
             <h2 className="m-0 font-sb-display text-[1.0625rem] font-bold text-sb-fg">{t("inicio.last30")}</h2>
