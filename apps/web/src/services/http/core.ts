@@ -241,12 +241,13 @@ export async function DELETE<T>(url: string, options?: RequestOptions): Promise<
 
 // ─── Authenticated requests (sends Authorization: Bearer <token>) ──────────────
 
-export async function authedRequest<T>(method: string, url: string, token: string, data?: any): Promise<ApiResponse<T>> {
+export async function authedRequest<T>(method: string, url: string, token: string, data?: any, headers?: Record<string, string>): Promise<ApiResponse<T>> {
   const options: Options = {
     method,
     headers: {
       "Content-Type": "application/json",
       "Authorization": `Bearer ${token}`,
+      ...headers,
     },
     next: { revalidate: 0 },
   };

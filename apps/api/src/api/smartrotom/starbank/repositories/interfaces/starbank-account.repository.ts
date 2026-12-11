@@ -10,6 +10,15 @@ export interface CreateAccountData {
   image?: string;
 }
 
+/** A player the send-money picker may offer. `uuid` is server-side only. */
+export interface RecipientMatch {
+  uuid: string;
+  name: string;
+  accountId: number;
+  /** When the player's last SmartRotom socket closed; null before their first disconnect. */
+  lastSeenAt: Date | null;
+}
+
 export interface IStarbankAccountRepository extends BaseRepository<
   StarBankAccount,
   CreateAccountData,
@@ -32,6 +41,12 @@ export interface IStarbankAccountRepository extends BaseRepository<
     name: string,
   ): Promise<StarBankAccount | null>;
   createOwnerlessAccount(name: string, type: AccountType): Promise<number>;
+  /** MAIN accounts of players whose name starts with `query` (LIKE-escaped), never `excludeUuid`. */
+  searchRecipients(
+    query: string,
+    excludeUuid: string,
+    limit?: number,
+  ): Promise<RecipientMatch[]>;
   updateBalance(accountId: number, newBalance: number): Promise<boolean>;
   getUserBalance(uuid: string): Promise<number>;
   checkAccountExists(accountId: number): Promise<boolean>;

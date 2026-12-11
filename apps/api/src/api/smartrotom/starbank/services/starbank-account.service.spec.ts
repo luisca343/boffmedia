@@ -38,6 +38,7 @@ describe('StarbankAccountService', () => {
     checkAccountExists: jest.Mock;
     findAccountOwnerUuid: jest.Mock;
     updateAccountDetails: jest.Mock;
+    searchRecipients: jest.Mock;
   };
 
   beforeEach(async () => {
@@ -57,6 +58,7 @@ describe('StarbankAccountService', () => {
       checkAccountExists: jest.fn(),
       findAccountOwnerUuid: jest.fn(),
       updateAccountDetails: jest.fn(),
+      searchRecipients: jest.fn(),
     };
 
     const module: TestingModule = await Test.createTestingModule({
@@ -108,6 +110,35 @@ describe('StarbankAccountService', () => {
       );
     });
 
+    it('trims the name before it is stored', async () => {
+      accountRepository.create.mockResolvedValue(mockAccount);
+
+      await service.createAccount({ ...dto, name: '  Ahorros  ' });
+
+      expect(accountRepository.create).toHaveBeenCalledWith(
+        expect.objectContaining({ name: 'Ahorros' }),
+      );
+    });
+
+    it('treats a blank name as empty', async () => {
+      await expect(
+        service.createAccount({ ...dto, name: '   ' }),
+      ).rejects.toThrow('Account name is required');
+      expect(accountRepository.create).not.toHaveBeenCalled();
+    });
+
+    it('accepts a 32 character name and refuses a 33 character one', async () => {
+      accountRepository.create.mockResolvedValue(mockAccount);
+
+      await service.createAccount({ ...dto, name: 'a'.repeat(32) });
+      expect(accountRepository.create).toHaveBeenCalledTimes(1);
+
+      await expect(
+        service.createAccount({ ...dto, name: 'a'.repeat(33) }),
+      ).rejects.toThrow(BadRequestException);
+      expect(accountRepository.create).toHaveBeenCalledTimes(1);
+    });
+
     it('should throw when main account already exists', async () => {
       accountRepository.findUserMainAccount.mockResolvedValue({
         id: 5,
@@ -133,6 +164,26 @@ describe('StarbankAccountService', () => {
       });
 
       expect(result.type).toBe(AccountType.MAIN);
+    });
+  });
+
+  describe('searchRecipients()', () => {
+    it('passes the query and the caller to the repository, capped at 10', async () => {
+      accountRepository.searchRecipients.mockResolvedValue([]);
+
+      await service.searchRecipients('As', 'caller-uuid');
+      expect(accountRepository.searchRecipients).toHaveBeenLastCalledWith(
+        'As',
+        'caller-uuid',
+        10,
+      );
+
+      await service.searchRecipients('As', 'caller-uuid', 500);
+      expect(accountRepository.searchRecipients).toHaveBeenLastCalledWith(
+        'As',
+        'caller-uuid',
+        10,
+      );
     });
   });
 
@@ -238,6 +289,13 @@ describe('StarbankAccountService', () => {
       await expect(
         service.updateAccount(9, { name: '   ' }, OWNER),
       ).rejects.toThrow(BadRequestException);
+    });
+
+    it('refuses a name longer than 32 characters', async () => {
+      await expect(
+        service.updateAccount(9, { name: 'a'.repeat(33) }, OWNER),
+      ).rejects.toThrow(BadRequestException);
+      expect(accountRepository.updateAccountDetails).not.toHaveBeenCalled();
     });
 
     it("refuses to touch another player's account", async () => {

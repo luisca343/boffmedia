@@ -1,6 +1,6 @@
 import * as React from "react";
 
-export function Sparkline({ data, height = 60, color = "#60a5fa", fillFrom = "rgba(96,165,250,0.45)", fillTo = "rgba(96,165,250,0)", showArea = true, strokeWidth = 2 }: {
+export function Sparkline({ data, height = 60, color = "#0096d9", fillFrom = "rgba(0,150,217,0.38)", fillTo = "rgba(0,150,217,0)", showArea = true, strokeWidth = 2 }: {
   data: number[];
   height?: number;
   color?: string;
@@ -35,7 +35,7 @@ export function Sparkline({ data, height = 60, color = "#60a5fa", fillFrom = "rg
       </defs>
       {showArea && <path d={area} fill={`url(#${id})`} />}
       <path d={path} stroke={color} strokeWidth={strokeWidth} fill="none" strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
-      <circle cx={last[0]} cy={last[1]} r={3.5} fill={color} stroke="#fff" strokeWidth="1.5" />
+      <circle cx={last[0]} cy={last[1]} r={3.5} fill={color} stroke="rgb(var(--sb-surface))" strokeWidth="1.5" />
     </svg>
   );
 }

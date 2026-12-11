@@ -36,15 +36,23 @@ export const starBankAccounts = mysqlTable(
     balance: bigint('balance', { mode: 'number' }).notNull().default(0),
     type: mysqlEnum('type', STARBANK_ACCOUNT_TYPES).notNull(),
     image: varchar('image', { length: 255 }),
+    // The owner's uuid for MAIN/SECONDARY accounts, '' for house accounts. It is
+    // only the scope of the name-uniqueness rule below: not an FK on purpose ('' is
+    // a sentinel) and not the ownership source, which stays rotom_starbank_user_accounts.
+    nameScope: char('name_scope', { length: 36 }).notNull().default(''),
   },
-  // A unique `(type, name)` is what keeps the house accounts (src/seed/house-accounts.ts)
-  // singleton: it makes every house-account insert idempotent by construction,
-  // while still allowing many USER accounts and one SERVICE row per service
-  // name. An application-level `WHERE NOT EXISTS` races and cannot be trusted.
+  // A unique `(name_scope, type, name)` does two jobs. House accounts
+  // (src/seed/house-accounts.ts) all carry scope '', so `(type, name)` stays
+  // unique for them exactly as before: every house-account insert is idempotent
+  // by construction, with one SERVICE row per service name. Player accounts carry
+  // their owner's uuid, so two players may both own 'Ahorros' while one player
+  // cannot own it twice (case-insensitive through the column collation). An
+  // application-level `WHERE NOT EXISTS` races and cannot be trusted.
   // The plain `type` index serves the lookups that resolve a house account on
   // every transfer.
   (t) => ({
-    typeNameUq: uniqueIndex('starbank_accounts_type_name_uq').on(
+    scopeTypeNameUq: uniqueIndex('starbank_accounts_scope_type_name_uq').on(
+      t.nameScope,
       t.type,
       t.name,
     ),

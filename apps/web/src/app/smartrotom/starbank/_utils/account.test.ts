@@ -16,6 +16,7 @@ const THEM = 2
 
 function tx(over: Partial<SBTransaction> = {}): SBTransaction {
   return {
+    id: 1,
     from: THEM,
     to: ME,
     amount: 100,

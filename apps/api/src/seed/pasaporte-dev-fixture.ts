@@ -226,11 +226,17 @@ export async function main() {
     .values({ uuid: TRAINER_UUID, username: TRAINER_NAME })
     .onDuplicateKeyUpdate({ set: { username: TRAINER_NAME } });
 
-  // The trainer's MAIN account is the fixture's own; `(type, name)` is unique,
-  // which is what makes this safe to re-run.
+  // The trainer's MAIN account is the fixture's own; `(nameScope, type, name)` is
+  // unique, with the owner's uuid as the scope, which is what makes this safe to
+  // re-run.
   await db
     .insert(starBankAccounts)
-    .values({ name: TRAINER_NAME, type: 'MAIN', balance: 100_000 })
+    .values({
+      name: TRAINER_NAME,
+      type: 'MAIN',
+      balance: 100_000,
+      nameScope: TRAINER_UUID,
+    })
     .onDuplicateKeyUpdate({ set: { name: TRAINER_NAME } });
   const TRAINER_ACCOUNT = await findAccount(TRAINER_NAME, 'MAIN');
   if (!TRAINER_ACCOUNT)

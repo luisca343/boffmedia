@@ -11,8 +11,15 @@ import { StarBankAccount } from '../entities/starbank-account.entity';
 import { AccountType } from '../enums/account-type.enum';
 import { isHouseAccountType } from '../house-accounts';
 import { CreateAccountDto } from '../dto/create-account.dto';
-import { IStarbankAccountRepository } from '../repositories/interfaces/starbank-account.repository';
+import {
+  IStarbankAccountRepository,
+  RecipientMatch,
+} from '../repositories/interfaces/starbank-account.repository';
 import { Logger } from 'nestjs-pino';
+
+/** Matches the varchar(32) of rotom_starbank_accounts.name. */
+const MAX_ACCOUNT_NAME_LENGTH = 32;
+const MAX_RECIPIENT_RESULTS = 10;
 
 @Injectable()
 export class StarbankAccountService {
@@ -30,8 +37,14 @@ export class StarbankAccountService {
     if (!createAccountDto.uuid || createAccountDto.uuid.trim() === '') {
       throw new Error('UUID is required');
     }
-    if (!createAccountDto.name || createAccountDto.name.trim() === '') {
+    const name = createAccountDto.name?.trim() ?? '';
+    if (name === '') {
       throw new Error('Account name is required');
+    }
+    if (name.length > MAX_ACCOUNT_NAME_LENGTH) {
+      throw new BadRequestException(
+        `Account name cannot be longer than ${MAX_ACCOUNT_NAME_LENGTH} characters`,
+      );
     }
 
     // For main accounts, check if user already has one
@@ -46,7 +59,7 @@ export class StarbankAccountService {
 
     const accountData = {
       uuid: createAccountDto.uuid,
-      name: createAccountDto.name,
+      name,
       type: createAccountDto.type || AccountType.SECONDARY,
       initialBalance: createAccountDto.initialBalance || 0,
       image: createAccountDto.image,
@@ -99,6 +112,11 @@ export class StarbankAccountService {
     if (details.name !== undefined && !name) {
       throw new BadRequestException('Account name cannot be empty');
     }
+    if (name && name.length > MAX_ACCOUNT_NAME_LENGTH) {
+      throw new BadRequestException(
+        `Account name cannot be longer than ${MAX_ACCOUNT_NAME_LENGTH} characters`,
+      );
+    }
 
     await this.accountRepository.updateAccountDetails(accountId, {
       name,
@@ -138,6 +156,19 @@ export class StarbankAccountService {
   async getAllAccounts(): Promise<StarBankAccount[]> {
     const accounts = await this.accountRepository.findAll();
     return accounts.filter((account) => !isHouseAccountType(account.type));
+  }
+
+  /** Up to 10 players whose name starts with `query`; the caller is never in the list. */
+  async searchRecipients(
+    query: string,
+    callerUuid: string,
+    limit: number = MAX_RECIPIENT_RESULTS,
+  ): Promise<RecipientMatch[]> {
+    return await this.accountRepository.searchRecipients(
+      query,
+      callerUuid,
+      Math.min(Math.max(Math.trunc(limit) || 1, 1), MAX_RECIPIENT_RESULTS),
+    );
   }
 
   async getUserAccounts(uuid: string): Promise<StarBankAccount[]> {

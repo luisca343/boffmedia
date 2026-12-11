@@ -20,6 +20,7 @@ import { StarbankTransactionService } from './services/starbank-transaction.serv
 import { WingullFacadeService } from '../wingull/wingull.facade.service';
 import { AccountType } from './enums/account-type.enum';
 import { Logger } from 'nestjs-pino';
+import { PresenceService } from '@api/_utils/sockets/presence.service';
 
 const mockMainAccount = {
   id: 1,
@@ -58,6 +59,7 @@ describe('StarbankFacadeService', () => {
       | 'getUserMainAccount'
       | 'getUserBalance'
       | 'getAccountInfo'
+      | 'searchRecipients'
     >
   >;
   let transactionService: jest.Mocked<
@@ -80,6 +82,7 @@ describe('StarbankFacadeService', () => {
     Pick<WingullFacadeService, 'updateBalance' | 'getCurrentBalance'>
   >;
   let logger: jest.Mocked<Pick<Logger, 'log' | 'warn' | 'error'>>;
+  let presence: { isOnline: jest.Mock };
 
   beforeEach(async () => {
     const mockAccountService = {
@@ -90,6 +93,7 @@ describe('StarbankFacadeService', () => {
       getUserMainAccount: jest.fn(),
       getUserBalance: jest.fn(),
       getAccountInfo: jest.fn(),
+      searchRecipients: jest.fn(),
     };
 
     const mockTransactionService = {
@@ -111,6 +115,8 @@ describe('StarbankFacadeService', () => {
       getCurrentBalance: jest.fn(),
     };
 
+    const mockPresence = { isOnline: jest.fn() };
+
     const mockLogger = {
       log: jest.fn(),
       warn: jest.fn(),
@@ -126,6 +132,7 @@ describe('StarbankFacadeService', () => {
           useValue: mockTransactionService,
         },
         { provide: WingullFacadeService, useValue: mockWingullFacadeService },
+        { provide: PresenceService, useValue: mockPresence },
         { provide: Logger, useValue: mockLogger },
       ],
     }).compile();
@@ -135,6 +142,7 @@ describe('StarbankFacadeService', () => {
     transactionService = module.get(StarbankTransactionService);
     wingullFacadeService = module.get(WingullFacadeService);
     logger = module.get(Logger);
+    presence = module.get(PresenceService);
   });
 
   it('should be defined', () => {
@@ -276,13 +284,15 @@ describe('StarbankFacadeService', () => {
 
   describe('transfer', () => {
     it('should transfer and attempt to sync in-game balance for MAIN accounts', async () => {
-      transactionService.transfer.mockResolvedValue(undefined);
+      transactionService.transfer.mockResolvedValue({ transactionId: 55 });
       accountService.getAccountInfo
         .mockResolvedValueOnce(mockMainAccount as any)
         .mockResolvedValueOnce(mockSecondaryAccount as any);
       wingullFacadeService.updateBalance.mockResolvedValue(undefined);
 
-      await service.transfer(1, 2, 100, 'test transfer');
+      const result = await service.transfer(1, 2, 100, 'test transfer');
+
+      expect(result).toEqual({ transactionId: 55 });
 
       expect(transactionService.transfer).toHaveBeenCalledWith(
         {
@@ -299,12 +309,14 @@ describe('StarbankFacadeService', () => {
     });
 
     it('should not throw if in-game balance sync fails after transfer', async () => {
-      transactionService.transfer.mockResolvedValue(undefined);
+      transactionService.transfer.mockResolvedValue({ transactionId: 56 });
       accountService.getAccountInfo.mockRejectedValue(
         new Error('wingull down'),
       );
 
-      await expect(service.transfer(1, 2, 50, 'test')).resolves.not.toThrow();
+      await expect(service.transfer(1, 2, 50, 'test')).resolves.toEqual({
+        transactionId: 56,
+      });
       expect(logger.warn).toHaveBeenCalled();
     });
   });
@@ -424,11 +436,11 @@ describe('StarbankFacadeService', () => {
         mockTransaction,
       ] as any);
 
-      const result = await service.getTransactions(1, 50, OWNER);
+      const result = await service.getTransactions(1, { limit: 50 }, OWNER);
 
       expect(transactionService.getAccountTransactions).toHaveBeenCalledWith(
         1,
-        50,
+        { limit: 50 },
       );
       expect(result).toEqual([mockTransaction]);
     });
@@ -437,24 +449,42 @@ describe('StarbankFacadeService', () => {
       ownsAccountOne();
       transactionService.getAccountTransactions.mockResolvedValue([]);
 
-      await service.getTransactions(1, 10, OWNER);
+      await service.getTransactions(1, { limit: 10 }, OWNER);
 
       expect(transactionService.getAccountTransactions).toHaveBeenCalledWith(
         1,
-        10,
+        { limit: 10 },
+      );
+    });
+
+    it('forwards before / from / to to the service', async () => {
+      ownsAccountOne();
+      transactionService.getAccountTransactions.mockResolvedValue([]);
+      const range = {
+        limit: 500,
+        before: 90,
+        from: '2026-12-01T00:00:00.000Z',
+        to: '2027-01-01T00:00:00.000Z',
+      };
+
+      await service.getTransactions(1, range, OWNER);
+
+      expect(transactionService.getAccountTransactions).toHaveBeenCalledWith(
+        1,
+        range,
       );
     });
 
     it('refuses an account the caller does not own', async () => {
       accountService.getUserAccounts.mockResolvedValue([{ id: 99 }] as any);
 
-      await expectForbidden(service.getTransactions(1, 50, OWNER));
+      await expectForbidden(service.getTransactions(1, { limit: 50 }, OWNER));
       // The read must not happen at all, not merely be discarded afterwards.
       expect(transactionService.getAccountTransactions).not.toHaveBeenCalled();
     });
 
     it('refuses when no caller is supplied', async () => {
-      await expectForbidden(service.getTransactions(1, 50));
+      await expectForbidden(service.getTransactions(1, { limit: 50 }));
       expect(transactionService.getAccountTransactions).not.toHaveBeenCalled();
     });
   });
@@ -465,13 +495,54 @@ describe('StarbankFacadeService', () => {
         mockTransaction,
       ] as any);
 
-      const result = await service.getTransactionsByUUID('test-uuid-1234');
+      const result = await service.getTransactionsByUUID('test-uuid-1234', {
+        limit: 50,
+      });
 
       expect(transactionService.getUserTransactions).toHaveBeenCalledWith(
         'test-uuid-1234',
-        50,
+        { limit: 50 },
       );
       expect(result).toEqual([mockTransaction]);
+    });
+  });
+
+  describe('searchRecipients', () => {
+    const SEEN = new Date('2026-12-10T08:00:00.000Z');
+
+    it('maps presence to online, drops the uuid and sends lastSeen only when offline', async () => {
+      accountService.searchRecipients.mockResolvedValue([
+        { uuid: 'u-on', name: 'Ash', accountId: 11, lastSeenAt: SEEN },
+        { uuid: 'u-off', name: 'Ashley', accountId: 12, lastSeenAt: SEEN },
+        { uuid: 'u-new', name: 'Asher', accountId: 13, lastSeenAt: null },
+      ]);
+      presence.isOnline.mockImplementation((uuid: string) => uuid === 'u-on');
+
+      const result = await service.searchRecipients('As', 'caller-uuid');
+
+      expect(accountService.searchRecipients).toHaveBeenCalledWith(
+        'As',
+        'caller-uuid',
+      );
+      expect(result).toEqual([
+        { name: 'Ash', accountId: 11, online: true, lastSeen: null },
+        {
+          name: 'Ashley',
+          accountId: 12,
+          online: false,
+          lastSeen: SEEN.toISOString(),
+        },
+        { name: 'Asher', accountId: 13, online: false, lastSeen: null },
+      ]);
+      // The response carries no uuid and no balance.
+      for (const recipient of result) {
+        expect(Object.keys(recipient).sort()).toEqual([
+          'accountId',
+          'lastSeen',
+          'name',
+          'online',
+        ]);
+      }
     });
   });
 

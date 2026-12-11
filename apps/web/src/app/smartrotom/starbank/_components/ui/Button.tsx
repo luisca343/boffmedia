@@ -3,7 +3,8 @@ import Link from "next/link";
 import { cn } from "@/lib/utils";
 
 /**
- * Starbank control grammar: variant accent|neutral|soft|ghost|bad, size sm|md|lg by
+ * Starbank «Cartera» control grammar: accent (cobalt, ink label) | gold (the confirm button) |
+ * go (cobalt outline) | neutral | soft | ghost | bad, size sm|md|lg by
  * fixed height 32/40/48 (+ `iconOnly` for the square), `loading`, one disabled recipe.
  *
  * `glass` and `solid` are Starbank-only extras (not part of the shared grammar): they
@@ -13,14 +14,16 @@ import { cn } from "@/lib/utils";
  * Focus is never suppressed here: the `.sb-app :focus-visible` rule at the scope root
  * draws the ring.
  */
-type Variant = "accent" | "neutral" | "soft" | "ghost" | "bad" | "glass" | "solid";
+type Variant = "accent" | "neutral" | "soft" | "ghost" | "bad" | "glass" | "solid" | "gold" | "go";
 type Size = "sm" | "md" | "lg";
 
 const VARIANT: Record<Variant, string> = {
-  accent: "bg-sb-600 text-white shadow-sb-brand hover:bg-sb-700 active:translate-y-px",
-  neutral: "bg-sb-surface text-sb-fg border-sb-border hover:bg-sb-surface-2 hover:border-sb-border-strong",
-  soft: "bg-sb-info-soft text-sb-info hover:brightness-95",
-  ghost: "text-sb-info hover:bg-sb-info-soft",
+  accent: "bg-sb-cob text-sb-ink hover:bg-sb-cob-h active:translate-y-px",
+  gold: "bg-sb-gold text-sb-ink hover:bg-sb-gold-h active:translate-y-px",
+  go: "border-sb-cob bg-transparent text-sb-acc hover:bg-sb-acc-soft",
+  neutral: "bg-sb-surface text-sb-fg border-sb-border-strong hover:bg-sb-surface-2",
+  soft: "bg-sb-acc-soft text-sb-acc hover:brightness-95",
+  ghost: "text-sb-fg-2 hover:bg-sb-surface-3 hover:text-sb-fg",
   // destructive: red stroke and label at rest, tinted on hover
   bad: "bg-sb-surface text-sb-neg border-sb-neg hover:bg-sb-neg-soft",
   glass: "bg-white/[0.13] text-white border-white/[0.22] backdrop-blur-[8px] hover:bg-white/[0.22]",
@@ -40,7 +43,7 @@ const ICON_SIZE: Record<Size, string> = {
 };
 
 const BASE =
-  "relative inline-flex select-none items-center justify-center gap-2 whitespace-nowrap rounded-sb-md border border-transparent font-semibold no-underline transition-[background-color,border-color,color,box-shadow,transform,filter] duration-200";
+  "relative inline-flex select-none items-center justify-center gap-2 whitespace-nowrap rounded-lg border border-transparent font-semibold no-underline transition-[background-color,border-color,color,box-shadow,transform,filter] duration-200";
 
 type CommonProps = {
   variant?: Variant;

@@ -19,7 +19,10 @@ import { TransferFromMainDto } from '../dto/transfer-from-main.dto';
 import { TrainerDefeatMoneyDto } from '../dto/trainer-defeat-money.dto';
 import { StarBankTransaction } from '../entities/starbank-transaction.entity';
 import { IStarbankAccountRepository } from '../repositories/interfaces/starbank-account.repository';
-import { IStarbankTransactionRepository } from '../repositories/interfaces/starbank-transaction.repository';
+import {
+  HistoryRange,
+  IStarbankTransactionRepository,
+} from '../repositories/interfaces/starbank-transaction.repository';
 import { Logger } from 'nestjs-pino';
 import { StarbankHouseAccountService } from './starbank-house-account.service';
 import { SYSTEM_ACCOUNT } from '../house-accounts';
@@ -117,7 +120,7 @@ export class StarbankTransactionService {
     transferDto: CreateTransferDto,
     actor?: ActorContext,
     idempotencyKey?: string,
-  ): Promise<void> {
+  ): Promise<{ transactionId: number }> {
     await this.assertOwnsAccount(transferDto.from, actor);
 
     // Validate transfer data
@@ -191,6 +194,16 @@ export class StarbankTransactionService {
         userMessage: 'No se pudo completar la transferencia.',
       });
     }
+    if (result.transactionId === undefined) {
+      // A successful create always carries the ledger id; failing here beats
+      // telling the player "sent" with no reference.
+      throw new ConflictException({
+        message: 'Transfer succeeded without a ledger id',
+        code: ApiErrorCode.BANK_TRANSFER_FAILED,
+        userMessage: 'No se pudo completar la transferencia.',
+      });
+    }
+    return { transactionId: result.transactionId };
   }
 
   async transferFromMain(
@@ -222,7 +235,7 @@ export class StarbankTransactionService {
       concept: transferDto.concept,
     };
 
-    return await this.transfer(createTransferDto, actor);
+    await this.transfer(createTransferDto, actor);
   }
 
   async transferFromSystem(
@@ -396,16 +409,16 @@ export class StarbankTransactionService {
 
   async getAccountTransactions(
     accountId: number,
-    limit: number = 50,
+    range: HistoryRange = {},
   ): Promise<StarBankTransaction[]> {
-    return await this.transactionRepository.findByAccountId(accountId, limit);
+    return await this.transactionRepository.findByAccountId(accountId, range);
   }
 
   async getUserTransactions(
     uuid: string,
-    limit: number = 50,
+    range: HistoryRange = {},
   ): Promise<StarBankTransaction[]> {
-    return await this.transactionRepository.findByUserUuid(uuid, limit);
+    return await this.transactionRepository.findByUserUuid(uuid, range);
   }
 
   async getAccountTransfers(

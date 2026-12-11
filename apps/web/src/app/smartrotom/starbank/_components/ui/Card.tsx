@@ -5,7 +5,7 @@ export function Card({ className, flat = false, children, ...rest }: React.HTMLA
   return (
     <div
       className={cn(
-        "flex flex-col overflow-hidden rounded-sb-lg border border-sb-border bg-sb-surface",
+        "flex flex-col overflow-hidden rounded-sb-md border border-sb-border bg-sb-surface",
         flat ? "shadow-none" : "shadow-sb-1",
         className,
       )}

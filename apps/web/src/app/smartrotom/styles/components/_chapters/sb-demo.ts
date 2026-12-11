@@ -14,6 +14,7 @@ export const SB_ACCOUNTS: SBAccount[] = [
 
 export const SB_TXS: SBTransaction[] = [
   {
+    id: 1,
     from: 9,
     to: SB_ACCOUNT_ID,
     amount: 12_500,
@@ -25,6 +26,7 @@ export const SB_TXS: SBTransaction[] = [
     displayAccountType: "MAIN",
   },
   {
+    id: 2,
     from: SB_ACCOUNT_ID,
     to: 4,
     amount: 3_200,
@@ -36,6 +38,7 @@ export const SB_TXS: SBTransaction[] = [
     displayAccountType: "SECONDARY",
   },
   {
+    id: 3,
     from: SB_ACCOUNT_ID,
     to: 6,
     amount: 990,
@@ -47,6 +50,7 @@ export const SB_TXS: SBTransaction[] = [
     displayAccountType: "SECONDARY",
   },
   {
+    id: 4,
     from: SB_ACCOUNT_ID,
     to: 7,
     amount: 1_500,
@@ -58,6 +62,7 @@ export const SB_TXS: SBTransaction[] = [
     displayAccountType: "SECONDARY",
   },
   {
+    id: 5,
     from: 2,
     to: SB_ACCOUNT_ID,
     amount: 8_000,

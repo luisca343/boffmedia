@@ -1,5 +1,5 @@
 import { describe, expect, it, vi, afterEach } from "vitest"
-import { fmtDate, fmtInt, fmtSigned, fmtTime, parseAmount } from "./format"
+import { dayLabel, fmtAgo, fmtDate, fmtGrouped, fmtInt, fmtMoney, fmtMoneySigned, fmtSigned, fmtTime, MASKED_MONEY, parseAmount } from "./format"
 
 describe("parseAmount", () => {
   it("reads es-ES thousands separators as grouping, not decimals", () => {
@@ -93,5 +93,47 @@ describe("fmtDate", () => {
   it("adds the year only in long mode", () => {
     expect(fmtDate("2026-06-12T09:00:00Z", "long")).toContain("2026")
     expect(fmtDate("2026-06-12T09:00:00Z", "short")).not.toContain("2026")
+  })
+})
+
+describe("Cartera money", () => {
+  it("groups thousands with a thin space from four digits", () => {
+    expect(fmtGrouped(999)).toBe("999")
+    expect(fmtGrouped(1234)).toBe("1\u202f234")
+    expect(fmtGrouped(1234567)).toBe("1\u202f234\u202f567")
+    expect(fmtGrouped(-5000)).toBe("\u22125\u202f000")
+  })
+
+  it("formats ₽ and masks every amount when balances are hidden", () => {
+    expect(fmtMoney(12480)).toBe("12\u202f480\u00a0₽")
+    expect(fmtMoney(12480, true)).toBe(MASKED_MONEY)
+    expect(MASKED_MONEY).toBe("••••• ₽")
+    expect(fmtMoneySigned(500)).toBe("+\u00a0500\u00a0₽")
+    expect(fmtMoneySigned(-500)).toBe("\u2212\u00a0500\u00a0₽")
+    expect(fmtMoneySigned(0)).toBe("0\u00a0₽")
+    expect(fmtMoneySigned(500, true)).toBe(MASKED_MONEY)
+  })
+
+  it("never prints NaN", () => {
+    expect(fmtMoney(Number.NaN)).toBe("0\u00a0₽")
+  })
+})
+
+describe("dayLabel", () => {
+  const now = new Date(2026, 11, 11, 15, 0).getTime()
+  it("names today and yesterday and dates the rest", () => {
+    expect(dayLabel(new Date(2026, 11, 11, 1, 0), now)).toEqual({ kind: "today" })
+    expect(dayLabel(new Date(2026, 11, 10, 23, 0), now)).toEqual({ kind: "yesterday" })
+    expect(dayLabel(new Date(2026, 11, 3, 12, 0), now, "es").kind).toBe("date")
+  })
+})
+
+describe("fmtAgo", () => {
+  const now = new Date(2026, 11, 11, 15, 0).getTime()
+  it("picks minutes, hours then days", () => {
+    expect(fmtAgo(new Date(now - 5 * 60_000), now, "es")).toContain("5")
+    expect(fmtAgo(new Date(now - 2 * 3_600_000), now, "es")).toContain("2")
+    expect(fmtAgo(new Date(now - 3 * 86_400_000), now, "es")).toContain("3")
+    expect(fmtAgo("nope", now)).toBe("")
   })
 })

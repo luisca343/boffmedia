@@ -20,6 +20,7 @@ const daysAgo = (n: number) => new Date(NOW.getTime() - n * 86_400_000).toISOStr
 
 function tx(over: Partial<SBTransaction> = {}): SBTransaction {
   return {
+    id: 1,
     from: THEM,
     to: ME,
     amount: 100,
@@ -194,5 +195,115 @@ describe("periodDelta", () => {
     // The previous window has rows, but none of them are income — the baseline is 0.
     const txs = [inc(150, { date: daysAgo(2) }), out(100, { date: daysAgo(10) })]
     expect(periodDelta(txs, ME, 7, income)).toBeNull()
+  })
+})
+
+// ── «Cartera» aggregation over Movements ─────────────────────────────────────
+import { toMovement } from "./movements"
+import {
+  balanceDelta, biggestSpends, byCategory, calendarDays, dailyBalanceSeries, dayKey,
+  groupByDay, periodSummary, sinceLastVisit,
+} from "./analytics"
+
+describe("Cartera aggregation", () => {
+  const OWN = new Set([1, 2])
+  const D = 86_400_000
+  const NOW = new Date(2026, 11, 11, 12, 0).getTime()
+  let nextId = 1
+  const row = (over: Partial<SBTransaction>) =>
+    toMovement(
+      {
+        id: nextId++, from: 1, to: 50, amount: 100, reason: "Transferencia", date: new Date(NOW - D).toISOString(),
+        fromBalance: 0, toBalance: 0, type: "TRANSFERENCIA", fromName: "Luisca", toName: "Ash", fromType: "MAIN", toType: "MAIN",
+        ...over,
+      },
+      OWN,
+    )
+
+  // 120 rows = more than two pages of 50: sums must cover every one.
+  const many = Array.from({ length: 120 }, (_, i) =>
+    i % 2 === 0
+      ? row({ amount: 10, date: new Date(NOW - (i % 20) * D).toISOString() })
+      : row({ from: 60, to: 1, amount: 30, type: "PREMIO", reason: "Premio", fromName: "Teras", date: new Date(NOW - (i % 20) * D).toISOString() }),
+  )
+
+  it("sums the WHOLE set, not one page, and leaves internal moves out", () => {
+    const internal = row({ from: 1, to: 2, amount: 9_999, toName: "Ahorros", toType: "SECONDARY" })
+    const s = periodSummary([...many, internal])
+    expect(s.expense).toBe(60 * 10)
+    expect(s.income).toBe(60 * 30)
+    expect(s.net).toBe(1800 - 600)
+    expect(s.count).toBe(121)
+    expect(s.internal).toBe(1)
+  })
+
+  it("groups spending by category with shares that add to one", () => {
+    const out = byCategory([row({ amount: 300 }), row({ amount: 100, type: "COMPRA", reason: "Tienda", toType: "SHOP" })], "out")
+    expect(out.map((c) => [c.id, c.value])).toEqual([["transfer", 300], ["shop", 100]])
+    expect(out.reduce((a, c) => a + c.share, 0)).toBeCloseTo(1)
+    expect(byCategory([], "in")).toEqual([])
+  })
+
+  it("lists the biggest spends only from outgoing, non-internal rows", () => {
+    const list = [row({ amount: 5 }), row({ amount: 500 }), row({ amount: 800, from: 1, to: 2, toType: "SECONDARY" }), row({ from: 60, to: 1, amount: 900 })]
+    expect(biggestSpends(list, 2).map((m) => m.amount)).toEqual([500, 5])
+  })
+
+  it("rebuilds the balance series backwards from the current total", () => {
+    const list = [
+      row({ amount: 100, date: new Date(NOW).toISOString() }), // out today
+      row({ from: 60, to: 1, amount: 40, date: new Date(NOW - 2 * D).toISOString() }), // in two days ago
+      row({ from: 1, to: 2, amount: 77, toType: "SECONDARY", date: new Date(NOW - D).toISOString() }), // internal
+    ]
+    const series = dailyBalanceSeries(list, 1000, 4, { now: NOW })
+    // oldest first: 3 days ago, 2 days ago, yesterday, today
+    expect(series.map((p) => p.balance)).toEqual([1060, 1100, 1100, 1000])
+    expect(series[3].day).toBe(dayKey(NOW))
+    expect(series[3].balance).toBe(1000)
+  })
+
+  it("scopes the series to one account, where internal moves do change the balance", () => {
+    const toSavings = row({ from: 1, to: 2, amount: 77, toType: "SECONDARY", date: new Date(NOW).toISOString() })
+    expect(balanceDelta(toSavings)).toBe(0)
+    expect(balanceDelta(toSavings, 1)).toBe(-77)
+    expect(balanceDelta(toSavings, 2)).toBe(77)
+    const series = dailyBalanceSeries([toSavings], 200, 2, { scope: 2, now: NOW })
+    expect(series.map((p) => p.balance)).toEqual([123, 200])
+  })
+
+  it("builds per-day in/out for a month", () => {
+    const list = [
+      row({ amount: 10, date: new Date(2026, 11, 5, 9).toISOString() }),
+      row({ from: 60, to: 1, amount: 30, date: new Date(2026, 11, 5, 20).toISOString() }),
+      row({ amount: 5, date: new Date(2026, 10, 30, 9).toISOString() }),
+    ]
+    const cal = calendarDays(list, 2026, 11)
+    expect(cal.get(5)).toMatchObject({ income: 30, expense: 10, count: 2 })
+    expect(cal.has(30)).toBe(false)
+  })
+
+  it("groups by day and marks where the already-seen part starts", () => {
+    const list = [
+      row({ date: new Date(NOW).toISOString() }),
+      row({ date: new Date(NOW - 3_600_000).toISOString() }),
+      row({ date: new Date(NOW - 2 * D).toISOString() }),
+      row({ date: new Date(NOW - 3 * D).toISOString() }),
+    ]
+    const g = groupByDay(list, NOW - D)
+    expect(g.groups.map((x) => x.items.length)).toEqual([2, 1, 1])
+    expect(g.seenFromId).toBe(list[2].id)
+    expect(groupByDay(list, null).seenFromId).toBeNull()
+    expect(groupByDay(list, NOW - 10 * D).seenFromId).toBeNull() // everything is new
+  })
+
+  it("counts what is new since the last visit, internal moves excluded", () => {
+    const list = [
+      row({ amount: 100, date: new Date(NOW).toISOString() }),
+      row({ from: 60, to: 1, amount: 400, date: new Date(NOW - 3_600_000).toISOString() }),
+      row({ from: 1, to: 2, amount: 50, toType: "SECONDARY", date: new Date(NOW - 1_000).toISOString() }),
+      row({ amount: 999, date: new Date(NOW - 5 * D).toISOString() }),
+    ]
+    expect(sinceLastVisit(list, NOW - D)).toEqual({ count: 2, net: 300, since: NOW - D })
+    expect(sinceLastVisit(list, null)).toBeNull()
   })
 })

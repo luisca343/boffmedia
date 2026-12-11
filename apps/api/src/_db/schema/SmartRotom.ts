@@ -20,6 +20,9 @@ export const rotomUsers = mysqlTable('rotom_users', {
   lastCharge: timestamp('last_charge')
     .notNull()
     .default(sql`CURRENT_TIMESTAMP()`),
+  // When the player's last SmartRotom socket closed (PresenceService.setOffline).
+  // NULL until their first disconnect after it shipped.
+  lastSeenAt: timestamp('last_seen_at', { mode: 'date' }).default(sql`NULL`),
 });
 
 export type RotomUser = typeof rotomUsers.$inferSelect;

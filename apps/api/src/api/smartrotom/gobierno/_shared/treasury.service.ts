@@ -20,12 +20,16 @@ export class TreasuryService {
     return this.houseAccounts.getBalance(TREASURY_ACCOUNT);
   }
 
-  /** Pays money FROM a player's main account INTO the treasury. Returns the ledger tx id. */
+  /**
+   * Pays money FROM a player's main account INTO the treasury. Returns the ledger tx id.
+   * With an `idempotencyKey` a repeat of the same payment returns the first tx id and charges nothing.
+   */
   async credit(
     fromUuid: string,
     amount: number,
     type: TransactionType,
     reason: string,
+    idempotencyKey?: string,
   ): Promise<number> {
     return this.houseAccounts.credit(
       TREASURY_ACCOUNT,
@@ -33,6 +37,7 @@ export class TreasuryService {
       amount,
       type,
       reason,
+      idempotencyKey,
     );
   }
 

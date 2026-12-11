@@ -97,7 +97,9 @@ export class HaciendaRepository {
     await this.db
       .update(gobiernoMultas)
       .set({ status: 'paid', paidTxId, paidAt: new Date() })
-      .where(eq(gobiernoMultas.id, id));
+      .where(
+        and(eq(gobiernoMultas.id, id), eq(gobiernoMultas.status, 'pending')),
+      );
     return (await this.findMulta(id)) as GobiernoMulta;
   }
 

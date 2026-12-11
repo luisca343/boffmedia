@@ -1,41 +1,41 @@
-import { useEffect } from "react";
+import { useMemo } from "react";
 import { useTranslations } from "next-intl";
-import { useStarBankStore } from "../_stores/useStarBankStore";
+import type { StarBankAccount } from "@boffmedia/shared";
 import { useRotomUuid } from "@/components/smartrotom/behavior/useRotomUuid";
-import { getValidAccountId } from "../bankUtils";
 import { useApiError } from "@/hooks/useApiError";
 import { useAccounts } from "./queries";
 
 /**
- * The account list + the trainer's active selection — the same shape every page under
- * `/starbank` was already destructuring, now backed by the cached query instead of a
- * store-owned fetch. The active account is picked once per accounts load (from
- * localStorage via `getValidAccountId`, falling back to the first account) and then
- * left alone: a later refetch (e.g. after creating an account) must not silently swap
- * the account the trainer is looking at out from under them.
+ * The player's accounts, main first, with the totals every Cartera screen needs. There is
+ * no "active account": Inicio shows all of them together, and the screens that scope to one
+ * (Análisis pills, the Movimientos Cuenta filter, Cuentas) hold that choice themselves.
  */
 export default function useStarBank() {
   const t = useTranslations("starbank");
   const apiError = useApiError();
   const uuid = useRotomUuid();
-  const { data: accounts, error, isLoading, refetch } = useAccounts(uuid);
-  const { activeAccountId, setActiveAccountId } = useStarBankStore();
+  const { data, error, isLoading, isFetching, refetch, dataUpdatedAt } = useAccounts(uuid);
 
-  useEffect(() => {
-    if (!accounts || accounts.length === 0) return;
-    const stillValid = accounts.some((a) => a.id === activeAccountId);
-    if (activeAccountId != null && stillValid) return;
-    setActiveAccountId(getValidAccountId(accounts));
-  }, [accounts, activeAccountId, setActiveAccountId]);
-
-  const activeAccount = accounts?.find((a) => a.id === activeAccountId) ?? null;
+  const accounts = useMemo<StarBankAccount[]>(
+    () => [...(data ?? [])].sort((a, b) => Number(b.type === "MAIN") - Number(a.type === "MAIN") || a.id - b.id),
+    [data],
+  );
+  const total = useMemo(() => accounts.reduce((s, a) => s + a.balance, 0), [accounts]);
+  const ownedIds = useMemo(() => new Set(accounts.map((a) => a.id)), [accounts]);
+  const main = accounts.find((a) => a.type === "MAIN") ?? null;
 
   return {
-    accounts: accounts ?? [],
-    activeAccount,
-    setActiveAccount: setActiveAccountId,
-    error: error ? apiError(error, t("cuentas.errorCarga")) : null,
+    uuid,
+    accounts,
+    main,
+    count: accounts.length,
+    total,
+    ownedIds,
+    error: error ? apiError(error, t("estados.errorTitle")) : null,
     isLoading,
+    isFetching,
     refetch,
+    /** ms epoch of the last successful accounts load (0 = never). */
+    loadedAt: dataUpdatedAt,
   };
 }

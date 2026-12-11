@@ -71,6 +71,7 @@ const facade = {
   getBalance: jest.fn().mockResolvedValue({ balance: 0 }),
   getTransactionsByUUID: jest.fn().mockResolvedValue([]),
   getTransfersByUUID: jest.fn().mockResolvedValue([]),
+  searchRecipients: jest.fn().mockResolvedValue([]),
 };
 
 /**
@@ -200,6 +201,26 @@ describe('StarbankController — ownership (A15)', () => {
       // The facade refuses outright when this is missing, so a handler that
       // forgets to thread it cannot silently return another player's rows.
       expect((facade[fn] as jest.Mock).mock.calls[0]).toContain(PLAYER_A);
+    });
+  });
+
+  /**
+   * The recipient search carries no uuid at all, so the caller can only come
+   * from the session. It must be refused without one and must exclude whoever
+   * is asking, which the facade can only do if it is handed the caller's uuid.
+   */
+  describe('GET recipients (player search)', () => {
+    const path = '/smartrotom/starbank/recipients?q=ash';
+
+    it('rejects an anonymous caller', async () => {
+      principal = null;
+      await request(app.getHttpServer()).get(path).expect(401);
+      expect(facade.searchRecipients).not.toHaveBeenCalled();
+    });
+
+    it("hands the CALLER's uuid to the facade so they are left out of the results", async () => {
+      await request(app.getHttpServer()).get(path).expect(200);
+      expect(facade.searchRecipients).toHaveBeenCalledWith('ash', PLAYER_A);
     });
   });
 

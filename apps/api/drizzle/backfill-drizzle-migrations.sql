@@ -2,7 +2,7 @@
 -- Source:     apps/api/drizzle/migrations (read through drizzle-orm's own readMigrationFiles)
 -- Regenerate: node scripts/generate-migration-backfill.mjs
 --
--- Records the current journal (10 entries) in an empty ledger.
+-- Records the current journal (12 entries) in an empty ledger.
 --
 -- RUN THIS ONLY ON A DATABASE WHERE EVERY MIGRATION IN THE JOURNAL IS ALREADY
 -- APPLIED. On a fresh database, run the migrations instead -- backfilling there
@@ -35,11 +35,13 @@ SELECT * FROM (
   UNION ALL SELECT '08f18a528a7ffc57ed2820a434c343e2a4ea2847d5e3a2a713c02515adfd0a29', 1796730409614  -- 0007_furrettoday_comment_hide
   UNION ALL SELECT 'e7695111f1f153871ca461838c3be49eb625d75453cf709ca8abdeb3b479a67d', 1796732331936  -- 0008_furrettoday_extras
   UNION ALL SELECT '92c81205611905d02feaf220c9604de25e1362256fc6adea4eb17cf680dc975d', 1796744175721  -- 0009_arcade_delivered_at
+  UNION ALL SELECT 'f1f718708b93f718f089da37481067220f4c85d2b4175922cd86cea9a81ef49f', 1796828080521  -- 0010_misiones_events
+  UNION ALL SELECT 'e1dc90eecde645ce84673b7bd7033759fc76fc36be9c2b2e7e99f0b132c85f3d', 1797008883735  -- 0011_starbank_account_name_scope
 ) AS applied
 WHERE @ledger_rows = 0;
 
--- What you should see: 10 rows, and a newest `created_at` of
--- 1796744175721 (0009_arcade_delivered_at).
+-- What you should see: 12 rows, and a newest `created_at` of
+-- 1797008883735 (0011_starbank_account_name_scope).
 -- If `ledger_rows_before` is not 0, nothing was written and the ledger already
 -- had content -- work out why before forcing anything.
 SELECT

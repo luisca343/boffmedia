@@ -5,7 +5,7 @@ import { ConflictError } from '@/common/errors/domain-error';
 import { DRIZZLE } from '@api/_utils/drizzle/drizzle.module';
 import type { DrizzleTx } from '@api/_utils/drizzle/drizzle-tx';
 import { MySql2Database } from 'drizzle-orm/mysql2';
-import { and, eq, inArray, or, desc } from 'drizzle-orm';
+import { and, eq, gte, inArray, lt, or, desc, type SQL } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/mysql-core';
 import {
   starBankAccounts,
@@ -18,6 +18,7 @@ import { TransactionType } from '../enums/transaction-type.enum';
 import { Logger } from 'nestjs-pino';
 import {
   CreateTransactionData,
+  HistoryRange,
   IStarbankTransactionRepository,
 } from './interfaces/starbank-transaction.repository';
 
@@ -390,9 +391,24 @@ export class StarbankTransactionRepository implements IStarbankTransactionReposi
       .where(eq(starBankUserAccounts.uuid, uuid));
   }
 
+  /** The `before` / `from` / `to` part of a history WHERE, newest-first by id. */
+  private rangeConditions(range: HistoryRange): SQL[] {
+    const conditions: SQL[] = [];
+    if (range.before !== undefined) {
+      conditions.push(lt(starBankTransactions.id, range.before));
+    }
+    if (range.from !== undefined) {
+      conditions.push(gte(starBankTransactions.date, new Date(range.from)));
+    }
+    if (range.to !== undefined) {
+      conditions.push(lt(starBankTransactions.date, new Date(range.to)));
+    }
+    return conditions;
+  }
+
   async findByAccountId(
     accountId: number,
-    limit: number = 50,
+    range: HistoryRange = {},
   ): Promise<StarBankTransaction[]> {
     try {
       const toJoin = alias(starBankAccounts, 'to');
@@ -400,6 +416,7 @@ export class StarbankTransactionRepository implements IStarbankTransactionReposi
 
       const result = await this.db
         .select({
+          id: starBankTransactions.id,
           from: starBankTransactions.fromAccountId,
           to: starBankTransactions.toAccountId,
           isPayer: eq(starBankTransactions.fromAccountId, accountId),
@@ -421,13 +438,16 @@ export class StarbankTransactionRepository implements IStarbankTransactionReposi
           eq(starBankTransactions.fromAccountId, fromJoin.id),
         )
         .where(
-          or(
-            eq(starBankTransactions.fromAccountId, accountId),
-            eq(starBankTransactions.toAccountId, accountId),
+          and(
+            or(
+              eq(starBankTransactions.fromAccountId, accountId),
+              eq(starBankTransactions.toAccountId, accountId),
+            ),
+            ...this.rangeConditions(range),
           ),
         )
-        .limit(limit)
-        .orderBy(desc(starBankTransactions.date))
+        .limit(range.limit ?? 50)
+        .orderBy(desc(starBankTransactions.id))
         .execute();
 
       return result.map(this.mapToEntity);
@@ -445,7 +465,7 @@ export class StarbankTransactionRepository implements IStarbankTransactionReposi
 
   async findByUserUuid(
     uuid: string,
-    limit: number = 50,
+    range: HistoryRange = {},
   ): Promise<StarBankTransaction[]> {
     try {
       const toJoin = alias(starBankAccounts, 'to');
@@ -454,6 +474,7 @@ export class StarbankTransactionRepository implements IStarbankTransactionReposi
 
       const result = await this.db
         .select({
+          id: starBankTransactions.id,
           from: starBankTransactions.fromAccountId,
           to: starBankTransactions.toAccountId,
           isPayer: inArray(starBankTransactions.fromAccountId, owned),
@@ -475,13 +496,16 @@ export class StarbankTransactionRepository implements IStarbankTransactionReposi
           eq(starBankTransactions.fromAccountId, fromJoin.id),
         )
         .where(
-          or(
-            inArray(starBankTransactions.fromAccountId, owned),
-            inArray(starBankTransactions.toAccountId, owned),
+          and(
+            or(
+              inArray(starBankTransactions.fromAccountId, owned),
+              inArray(starBankTransactions.toAccountId, owned),
+            ),
+            ...this.rangeConditions(range),
           ),
         )
-        .limit(limit)
-        .orderBy(desc(starBankTransactions.date))
+        .limit(range.limit ?? 50)
+        .orderBy(desc(starBankTransactions.id))
         .execute();
 
       return result.map(this.mapToEntity);
@@ -504,6 +528,7 @@ export class StarbankTransactionRepository implements IStarbankTransactionReposi
 
       const result = await this.db
         .select({
+          id: starBankTransactions.id,
           from: starBankTransactions.fromAccountId,
           to: starBankTransactions.toAccountId,
           isPayer: eq(starBankTransactions.fromAccountId, accountId),
@@ -561,6 +586,7 @@ export class StarbankTransactionRepository implements IStarbankTransactionReposi
 
       const result = await this.db
         .select({
+          id: starBankTransactions.id,
           from: starBankTransactions.fromAccountId,
           to: starBankTransactions.toAccountId,
           isPayer: inArray(starBankTransactions.fromAccountId, owned),
@@ -614,6 +640,7 @@ export class StarbankTransactionRepository implements IStarbankTransactionReposi
 
       const result = await this.db
         .select({
+          id: starBankTransactions.id,
           from: starBankTransactions.fromAccountId,
           to: starBankTransactions.toAccountId,
           amount: starBankTransactions.amount,
@@ -651,6 +678,7 @@ export class StarbankTransactionRepository implements IStarbankTransactionReposi
 
   private mapToEntity(dbResult: any): StarBankTransaction {
     return {
+      id: dbResult.id,
       from: dbResult.from,
       to: dbResult.to,
       // MySQL returns 1/0 for boolean select expressions

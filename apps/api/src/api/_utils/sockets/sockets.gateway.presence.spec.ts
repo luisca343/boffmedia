@@ -4,6 +4,7 @@ import { PresenceService } from './presence.service';
 import { ChatappFacadeService } from '@api/smartrotom/chatapp/chatapp.facade.service';
 import { JwtService } from '@nestjs/jwt';
 import { Logger } from 'nestjs-pino';
+import { PresenceRepository } from './repositories/presence.repository';
 
 /**
  * Tests for global presence bookkeeping in the socket gateway.
@@ -24,6 +25,12 @@ describe('SocketsGateway - Presence', () => {
       providers: [
         SocketsGateway,
         PresenceService,
+        // Going offline stamps rotom_users.last_seen_at; this suite is about the
+        // in-memory bookkeeping, so the write goes to a stub.
+        {
+          provide: PresenceRepository,
+          useValue: { touchLastSeen: () => Promise.resolve() },
+        },
         {
           provide: ChatappFacadeService,
           useValue: {},

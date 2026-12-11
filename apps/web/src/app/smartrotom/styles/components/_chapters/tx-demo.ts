@@ -51,6 +51,7 @@ export const TX_STOPS: EnrichedStop[] = [
  *  the wallet renders. Direction is read from `from`/`to`, never from `isPayer`. */
 export const TX_TRANSACTIONS: StarBankTransaction[] = [
   {
+    id: 2,
     from: 1,
     to: 0,
     isPayer: true,
@@ -62,6 +63,7 @@ export const TX_TRANSACTIONS: StarBankTransaction[] = [
     date: new Date(Date.now() - 38 * 60_000).toISOString(),
   },
   {
+    id: 1,
     from: 0,
     to: 1,
     isPayer: false,

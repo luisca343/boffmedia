@@ -2,6 +2,18 @@ import type { DrizzleTx } from '@api/_utils/drizzle/drizzle-tx';
 import { StarBankTransaction } from '../../entities/starbank-transaction.entity';
 import { TransactionType } from '../../enums/transaction-type.enum';
 
+/** Paging and range for the history reads; every field is optional. */
+export interface HistoryRange {
+  /** Rows per page (default 50). */
+  limit?: number;
+  /** Exclusive id cursor: only rows with an id lower than this. */
+  before?: number;
+  /** Inclusive start instant, ISO 8601. */
+  from?: string;
+  /** Exclusive end instant, ISO 8601. */
+  to?: string;
+}
+
 export interface CreateTransactionData {
   from: number;
   to: number;
@@ -42,9 +54,12 @@ export interface IStarbankTransactionRepository {
   }>;
   findByAccountId(
     accountId: number,
-    limit?: number,
+    range?: HistoryRange,
   ): Promise<StarBankTransaction[]>;
-  findByUserUuid(uuid: string, limit?: number): Promise<StarBankTransaction[]>;
+  findByUserUuid(
+    uuid: string,
+    range?: HistoryRange,
+  ): Promise<StarBankTransaction[]>;
   findTransfersByAccount(
     accountId: number,
     limit?: number,

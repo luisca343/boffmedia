@@ -79,6 +79,7 @@ export class StarbankHouseAccountService {
     amount: number,
     type: TransactionType,
     reason: string,
+    idempotencyKey?: string,
   ): Promise<number> {
     const to = await this.resolveAccountId(account);
     return this.move(
@@ -88,6 +89,7 @@ export class StarbankHouseAccountService {
       type,
       reason,
       [fromUuid],
+      idempotencyKey,
     );
   }
 
@@ -121,6 +123,7 @@ export class StarbankHouseAccountService {
     type: TransactionType,
     reason: string,
     mirrorTo: string[],
+    idempotencyKey?: string,
   ): Promise<number> {
     if (!amount || amount <= 0) {
       throw new BadRequestException('Amount must be a positive number');
@@ -132,6 +135,7 @@ export class StarbankHouseAccountService {
       amount,
       reason,
       type,
+      idempotencyKey,
     });
 
     if (!result.success || !result.transactionId) {

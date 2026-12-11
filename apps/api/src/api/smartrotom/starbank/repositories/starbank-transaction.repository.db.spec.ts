@@ -1,8 +1,11 @@
+import { randomUUID } from 'node:crypto';
 import { asc, eq, inArray } from 'drizzle-orm';
 import type { Logger } from 'nestjs-pino';
+import { rotomUsers } from '@/_db/schema/SmartRotom';
 import {
   starBankAccounts,
   starBankTransactions,
+  starBankUserAccounts,
 } from '@/_db/schema/SmartRotomStarBank';
 import {
   describeIntegration,
@@ -235,6 +238,244 @@ describeIntegration('StarbankTransactionRepository (MySQL)', () => {
           }),
         ),
       ).rejects.toThrow('Insufficient balance');
+    });
+  });
+
+  /**
+   * S3: the history reads take { limit, before, from, to } and return the ledger
+   * id. Rows are inserted directly with fixed dates so the range edges are exact.
+   */
+  describe('history range and ids', () => {
+    const OWNER = randomUUID();
+    const STRANGER = randomUUID();
+    let owned: number;
+    let ownedSecondary: number;
+    let strangerAccount: number;
+    let counterparty: number;
+
+    const at = (iso: string) => new Date(iso);
+    const insertTx = async (
+      from: number,
+      to: number,
+      date: Date,
+      reason: string,
+    ) => {
+      const [row] = await db
+        .insert(starBankTransactions)
+        .values({
+          fromAccountId: from,
+          toAccountId: to,
+          amount: 1,
+          fromBalance: 0,
+          toBalance: 1,
+          reason,
+          type: TransactionType.TRANSFERENCIA,
+          date,
+        })
+        .$returningId();
+      return row.id;
+    };
+
+    beforeAll(async () => {
+      await db.insert(rotomUsers).values([
+        { uuid: OWNER, username: `hist-${OWNER.slice(0, 8)}` },
+        { uuid: STRANGER, username: `hist-${STRANGER.slice(0, 8)}` },
+      ]);
+      const accounts = await db
+        .insert(starBankAccounts)
+        .values([
+          { name: 'Hist owner main', type: AccountType.MAIN, nameScope: OWNER },
+          {
+            name: 'Hist owner savings',
+            type: AccountType.SECONDARY,
+            nameScope: OWNER,
+          },
+          {
+            name: 'Hist stranger main',
+            type: AccountType.MAIN,
+            nameScope: STRANGER,
+          },
+          { name: 'Hist counterparty', type: AccountType.SERVICE },
+        ])
+        .$returningId();
+      [owned, ownedSecondary, strangerAccount, counterparty] = accounts.map(
+        (a) => a.id,
+      );
+      await db.insert(starBankUserAccounts).values([
+        { uuid: OWNER, accountId: owned },
+        { uuid: OWNER, accountId: ownedSecondary },
+        { uuid: STRANGER, accountId: strangerAccount },
+      ]);
+    });
+
+    afterAll(async () => {
+      await db
+        .delete(starBankTransactions)
+        .where(
+          inArray(starBankTransactions.fromAccountId, [
+            owned,
+            ownedSecondary,
+            strangerAccount,
+            counterparty,
+          ]),
+        );
+      await db
+        .delete(starBankAccounts)
+        .where(
+          inArray(starBankAccounts.id, [
+            owned,
+            ownedSecondary,
+            strangerAccount,
+            counterparty,
+          ]),
+        );
+      await db
+        .delete(rotomUsers)
+        .where(inArray(rotomUsers.uuid, [OWNER, STRANGER]));
+    });
+
+    beforeEach(async () => {
+      await db
+        .delete(starBankTransactions)
+        .where(
+          inArray(starBankTransactions.fromAccountId, [
+            owned,
+            ownedSecondary,
+            strangerAccount,
+            counterparty,
+          ]),
+        );
+    });
+
+    it('returns the ledger id on every row, newest first by id', async () => {
+      const a = await insertTx(
+        counterparty,
+        owned,
+        at('2026-12-01T10:00:00Z'),
+        'a',
+      );
+      const b = await insertTx(
+        owned,
+        counterparty,
+        at('2026-12-01T10:00:00Z'),
+        'b',
+      );
+      const c = await insertTx(
+        counterparty,
+        owned,
+        at('2026-12-01T10:00:00Z'),
+        'c',
+      );
+
+      const rows = await repository.findByAccountId(owned);
+
+      // Equal timestamps: the id, not the date, decides the order.
+      expect(rows.map((r) => r.id)).toEqual([c, b, a]);
+      expect(rows.every((r) => Number.isInteger(r.id))).toBe(true);
+    });
+
+    it('walks pages with the before cursor without gaps or repeats', async () => {
+      const ids: number[] = [];
+      for (let i = 0; i < 5; i += 1) {
+        ids.push(
+          await insertTx(
+            counterparty,
+            owned,
+            at('2026-12-02T00:00:00Z'),
+            `p${i}`,
+          ),
+        );
+      }
+      const newestFirst = [...ids].reverse();
+
+      const first = await repository.findByAccountId(owned, { limit: 2 });
+      const second = await repository.findByAccountId(owned, {
+        limit: 2,
+        before: first[first.length - 1].id,
+      });
+      const third = await repository.findByAccountId(owned, {
+        limit: 2,
+        before: second[second.length - 1].id,
+      });
+
+      expect([...first, ...second, ...third].map((r) => r.id)).toEqual(
+        newestFirst,
+      );
+      expect(third).toHaveLength(1);
+    });
+
+    it('includes from and excludes to', async () => {
+      await insertTx(
+        counterparty,
+        owned,
+        at('2026-11-30T23:59:59Z'),
+        'before-from',
+      );
+      const atFrom = await insertTx(
+        counterparty,
+        owned,
+        at('2026-12-01T00:00:00Z'),
+        'at-from',
+      );
+      const inside = await insertTx(
+        counterparty,
+        owned,
+        at('2026-12-15T12:00:00Z'),
+        'inside',
+      );
+      await insertTx(counterparty, owned, at('2027-01-01T00:00:00Z'), 'at-to');
+
+      const rows = await repository.findByAccountId(owned, {
+        from: '2026-12-01T00:00:00Z',
+        to: '2027-01-01T00:00:00Z',
+      });
+
+      expect(rows.map((r) => r.id)).toEqual([inside, atFrom]);
+    });
+
+    it('scopes the per-user read to the owner accounts and carries the range', async () => {
+      const mine = await insertTx(
+        counterparty,
+        owned,
+        at('2026-12-03T00:00:00Z'),
+        'mine',
+      );
+      const mineSecondary = await insertTx(
+        ownedSecondary,
+        owned,
+        at('2026-12-04T00:00:00Z'),
+        'internal',
+      );
+      await insertTx(
+        counterparty,
+        strangerAccount,
+        at('2026-12-03T00:00:00Z'),
+        'theirs',
+      );
+
+      const all = await repository.findByUserUuid(OWNER);
+      expect(all.map((r) => r.id)).toEqual([mineSecondary, mine]);
+
+      const ranged = await repository.findByUserUuid(OWNER, {
+        from: '2026-12-04T00:00:00Z',
+      });
+      expect(ranged.map((r) => r.id)).toEqual([mineSecondary]);
+
+      const paged = await repository.findByUserUuid(OWNER, {
+        before: mineSecondary,
+      });
+      expect(paged.map((r) => r.id)).toEqual([mine]);
+    });
+
+    it('does not return another player rows from the per-account read of an owned id', async () => {
+      await insertTx(
+        counterparty,
+        strangerAccount,
+        at('2026-12-03T00:00:00Z'),
+        'theirs',
+      );
+
+      await expect(repository.findByAccountId(owned)).resolves.toEqual([]);
     });
   });
 });

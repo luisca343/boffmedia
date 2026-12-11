@@ -121,13 +121,32 @@ describe('StarbankTransactionService', () => {
       concept: 'Test transfer',
     };
 
+    it('returns the ledger id as the transfer result', async () => {
+      accountRepository.findById
+        .mockResolvedValueOnce(mockAccount(1, 500))
+        .mockResolvedValueOnce(mockAccount(2, 100));
+      transactionRepository.create.mockResolvedValue({
+        success: true,
+        transactionId: 4821,
+      });
+
+      await expect(service.transfer(transferDto)).resolves.toEqual({
+        transactionId: 4821,
+      });
+    });
+
     it('should complete a valid transfer', async () => {
       accountRepository.findById
         .mockResolvedValueOnce(mockAccount(1, 500))
         .mockResolvedValueOnce(mockAccount(2, 100));
-      transactionRepository.create.mockResolvedValue({ success: true });
+      transactionRepository.create.mockResolvedValue({
+        success: true,
+        transactionId: 7,
+      });
 
-      await expect(service.transfer(transferDto)).resolves.toBeUndefined();
+      await expect(service.transfer(transferDto)).resolves.toEqual({
+        transactionId: 7,
+      });
       expect(transactionRepository.create).toHaveBeenCalledWith(
         expect.objectContaining({ from: 1, to: 2, amount: 100 }),
       );
@@ -206,14 +225,17 @@ describe('StarbankTransactionService', () => {
       accountRepository.findById
         .mockResolvedValueOnce(mockAccount(1, 500))
         .mockResolvedValueOnce(mockAccount(2, 100));
-      transactionRepository.create.mockResolvedValue({ success: true });
+      transactionRepository.create.mockResolvedValue({
+        success: true,
+        transactionId: 7,
+      });
     };
 
     it('lets the trusted game server move any account (ownership skipped)', async () => {
       proceed();
       await expect(
         service.transfer(transferDto, { serverAuthed: true }),
-      ).resolves.toBeUndefined();
+      ).resolves.toEqual({ transactionId: 7 });
       expect(accountRepository.findByUuid).not.toHaveBeenCalled();
       expect(transactionRepository.create).toHaveBeenCalled();
     });
@@ -226,7 +248,7 @@ describe('StarbankTransactionService', () => {
           serverAuthed: false,
           mcUuid: 'owner-uuid',
         }),
-      ).resolves.toBeUndefined();
+      ).resolves.toEqual({ transactionId: 7 });
       expect(accountRepository.findByUuid).toHaveBeenCalledWith('owner-uuid');
       expect(transactionRepository.create).toHaveBeenCalled();
     });
@@ -246,7 +268,7 @@ describe('StarbankTransactionService', () => {
       proceed();
       await expect(
         service.transfer(transferDto, { serverAuthed: false }),
-      ).resolves.toBeUndefined();
+      ).resolves.toEqual({ transactionId: 7 });
       expect(accountRepository.findByUuid).not.toHaveBeenCalled();
     });
   });
@@ -270,7 +292,10 @@ describe('StarbankTransactionService', () => {
       accountRepository.findById
         .mockResolvedValueOnce(mockAccount(1, 500))
         .mockResolvedValueOnce(mockAccount(2, 100));
-      transactionRepository.create.mockResolvedValue({ success: true });
+      transactionRepository.create.mockResolvedValue({
+        success: true,
+        transactionId: 7,
+      });
 
       await expect(
         service.transferFromMain(
@@ -295,7 +320,10 @@ describe('StarbankTransactionService', () => {
 
     it('should process a purchase successfully', async () => {
       accountRepository.findUserMainAccount.mockResolvedValue(mainAccount);
-      transactionRepository.create.mockResolvedValue({ success: true });
+      transactionRepository.create.mockResolvedValue({
+        success: true,
+        transactionId: 7,
+      });
 
       await expect(
         service.processShopTransaction(buyDto),
@@ -322,7 +350,10 @@ describe('StarbankTransactionService', () => {
         operation: TransactionType.VENTA,
       };
       accountRepository.findUserMainAccount.mockResolvedValue(mainAccount);
-      transactionRepository.create.mockResolvedValue({ success: true });
+      transactionRepository.create.mockResolvedValue({
+        success: true,
+        transactionId: 7,
+      });
 
       await expect(
         service.processShopTransaction(sellDto),
@@ -353,7 +384,10 @@ describe('StarbankTransactionService', () => {
       accountRepository.findById
         .mockResolvedValueOnce(mockAccount(1, 500))
         .mockResolvedValueOnce(mockAccount(2, 100));
-      transactionRepository.create.mockResolvedValue({ success: true });
+      transactionRepository.create.mockResolvedValue({
+        success: true,
+        transactionId: 7,
+      });
 
       const idempotencyKey = 'transfer:test-key';
       await service.transfer(transferDto, undefined, idempotencyKey);
@@ -519,18 +553,37 @@ describe('StarbankTransactionService', () => {
       ];
       transactionRepository.findByAccountId.mockResolvedValue(mockTxns);
 
-      const result = await service.getAccountTransactions(1, 10);
+      const result = await service.getAccountTransactions(1, { limit: 10 });
 
       expect(result).toEqual(mockTxns);
-      expect(transactionRepository.findByAccountId).toHaveBeenCalledWith(1, 10);
+      expect(transactionRepository.findByAccountId).toHaveBeenCalledWith(1, {
+        limit: 10,
+      });
     });
 
-    it('should use default limit of 50', async () => {
+    it('forwards the whole range to the repository', async () => {
+      transactionRepository.findByAccountId.mockResolvedValue([]);
+      const range = {
+        limit: 500,
+        before: 90,
+        from: '2026-12-01T00:00:00.000Z',
+        to: '2027-01-01T00:00:00.000Z',
+      };
+
+      await service.getAccountTransactions(1, range);
+
+      expect(transactionRepository.findByAccountId).toHaveBeenCalledWith(
+        1,
+        range,
+      );
+    });
+
+    it('passes an empty range when none is given', async () => {
       transactionRepository.findByAccountId.mockResolvedValue([]);
 
       await service.getAccountTransactions(1);
 
-      expect(transactionRepository.findByAccountId).toHaveBeenCalledWith(1, 50);
+      expect(transactionRepository.findByAccountId).toHaveBeenCalledWith(1, {});
     });
   });
 });

@@ -21,7 +21,7 @@ const SIZE: Record<Size, string> = {
 
 // The scope-root `.sb-app :focus-visible` outline stays; the soft shadow ring is added on top.
 const CONTROL =
-  "w-full rounded-sb-md border border-sb-border bg-sb-surface text-sb-fg transition-[border-color,box-shadow] focus:border-sb-400 focus-visible:shadow-sb-focus disabled:pointer-events-none disabled:opacity-50";
+  "w-full rounded-lg border border-sb-border-strong bg-sb-surface-2 text-sb-fg transition-[border-color,box-shadow] focus:border-sb-acc focus-visible:shadow-[0_0_0_3px_var(--sb-acc-soft)] disabled:pointer-events-none disabled:opacity-50";
 
 type InputProps = Omit<React.InputHTMLAttributes<HTMLInputElement>, "size"> & { size?: Size };
 

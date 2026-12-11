@@ -32,6 +32,7 @@ const mockFacade = {
   getTransactionsByUUID: jest.fn(),
   getTransfers: jest.fn(),
   getTransfersByUUID: jest.fn(),
+  searchRecipients: jest.fn(),
 };
 
 const TEST_MC_UUID = '67d9b543-5ac9-41e1-a8a5-20d7689e24a4';
@@ -160,8 +161,28 @@ describe('StarbankController — integration (ValidationPipe + GlobalExceptionFi
       expect(res.status).toBe(400);
     });
 
+    it('answers the ledger id of the transfer', async () => {
+      mockFacade.transfer.mockResolvedValue({ transactionId: 4821 });
+
+      const res = await request(app.getHttpServer())
+        .post('/smartrotom/starbank/transfer')
+        .set('Idempotency-Key', 'ticket-1')
+        .send(validBody);
+
+      expect(res.status).toBeLessThan(300);
+      expect(res.body).toEqual({ transactionId: 4821 });
+      expect(mockFacade.transfer).toHaveBeenCalledWith(
+        1,
+        2,
+        100,
+        'payment',
+        expect.anything(),
+        'ticket-1',
+      );
+    });
+
     it('calls facade.transfer when body is valid', async () => {
-      mockFacade.transfer.mockResolvedValue(undefined);
+      mockFacade.transfer.mockResolvedValue({ transactionId: 1 });
 
       const res = await request(app.getHttpServer())
         .post('/smartrotom/starbank/transfer')
@@ -434,9 +455,55 @@ describe('StarbankController — integration (ValidationPipe + GlobalExceptionFi
       // forgets to thread it returns another player's history.
       expect(mockFacade.getTransactions).toHaveBeenCalledWith(
         1,
-        50,
+        expect.objectContaining({ limit: 50 }),
         TEST_MC_UUID,
       );
+    });
+
+    it('forwards before, from and to as the range', async () => {
+      mockFacade.getTransactions.mockResolvedValue([]);
+
+      const res = await request(app.getHttpServer()).get(
+        '/smartrotom/starbank/transactions/1?limit=500&before=90&from=2026-12-01T00:00:00.000Z&to=2027-01-01',
+      );
+
+      expect(res.status).toBe(200);
+      expect(mockFacade.getTransactions).toHaveBeenCalledWith(
+        1,
+        expect.objectContaining({
+          limit: 500,
+          before: 90,
+          from: '2026-12-01T00:00:00.000Z',
+          to: '2027-01-01',
+        }),
+        TEST_MC_UUID,
+      );
+    });
+
+    it.each([
+      ['limit above 500', 'limit=501'],
+      ['limit below 1', 'limit=0'],
+      ['a non-numeric limit', 'limit=lots'],
+      ['a bad from date', 'from=yesterday'],
+      ['a bad to date', 'to=2026-13-45'],
+      ['a before cursor below 1', 'before=0'],
+      ['an unknown parameter', 'offset=10'],
+    ])('returns 400 for %s', async (_label, query) => {
+      const res = await request(app.getHttpServer()).get(
+        `/smartrotom/starbank/transactions/1?${query}`,
+      );
+
+      expect(res.status).toBe(400);
+      expect(mockFacade.getTransactions).not.toHaveBeenCalled();
+    });
+
+    it('returns 400 when the account id is not a number', async () => {
+      const res = await request(app.getHttpServer()).get(
+        '/smartrotom/starbank/transactions/abc',
+      );
+
+      expect(res.status).toBe(400);
+      expect(mockFacade.getTransactions).not.toHaveBeenCalled();
     });
 
     it('passes custom limit query param to facade', async () => {
@@ -449,7 +516,7 @@ describe('StarbankController — integration (ValidationPipe + GlobalExceptionFi
       expect(res.status).toBe(200);
       expect(mockFacade.getTransactions).toHaveBeenCalledWith(
         1,
-        10,
+        expect.objectContaining({ limit: 10 }),
         TEST_MC_UUID,
       );
     });
@@ -469,8 +536,65 @@ describe('StarbankController — integration (ValidationPipe + GlobalExceptionFi
       expect(res.status).toBe(200);
       expect(mockFacade.getTransactionsByUUID).toHaveBeenCalledWith(
         VALID_UUID,
-        50,
+        expect.objectContaining({ limit: 50 }),
       );
+    });
+
+    it('validates the history range like the per-account route', async () => {
+      const VALID_UUID = '67d9b543-5ac9-41e1-a8a5-20d7689e24a4';
+      mockFacade.getTransactionsByUUID.mockResolvedValue([]);
+
+      const tooMany = await request(app.getHttpServer()).get(
+        `/smartrotom/starbank/transactions/user/${VALID_UUID}?limit=501`,
+      );
+      expect(tooMany.status).toBe(400);
+
+      const ok = await request(app.getHttpServer()).get(
+        `/smartrotom/starbank/transactions/user/${VALID_UUID}?before=12&from=2026-12-01T00:00:00Z`,
+      );
+      expect(ok.status).toBe(200);
+      expect(mockFacade.getTransactionsByUUID).toHaveBeenCalledWith(
+        VALID_UUID,
+        expect.objectContaining({ before: 12, from: '2026-12-01T00:00:00Z' }),
+      );
+    });
+  });
+
+  // ── GET /smartrotom/starbank/recipients ───────────────────────────────────
+
+  describe('GET /smartrotom/starbank/recipients', () => {
+    it('searches as the signed-in caller and returns the recipients as given', async () => {
+      const recipients = [
+        { name: 'Ash', accountId: 11, online: true, lastSeen: null },
+      ];
+      mockFacade.searchRecipients.mockResolvedValue(recipients);
+
+      const res = await request(app.getHttpServer()).get(
+        '/smartrotom/starbank/recipients?q=%20As%20',
+      );
+
+      expect(res.status).toBe(200);
+      expect(res.body).toEqual(recipients);
+      // The query is trimmed and the caller comes from the session.
+      expect(mockFacade.searchRecipients).toHaveBeenCalledWith(
+        'As',
+        TEST_MC_UUID,
+      );
+    });
+
+    it.each([
+      ['missing', ''],
+      ['one character', '?q=a'],
+      ['one character once trimmed', '?q=%20a%20'],
+      ['longer than 32 characters', `?q=${'a'.repeat(33)}`],
+      ['an unknown parameter', '?q=ash&uuid=someone'],
+    ])('returns 400 when q is %s', async (_label, query) => {
+      const res = await request(app.getHttpServer()).get(
+        `/smartrotom/starbank/recipients${query}`,
+      );
+
+      expect(res.status).toBe(400);
+      expect(mockFacade.searchRecipients).not.toHaveBeenCalled();
     });
   });
 

@@ -1,201 +1,207 @@
 "use client";
 import * as React from "react";
-import { useLocale, useTranslations } from "next-intl";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useTranslations } from "next-intl";
 import useStarBank from "../_hooks/useStarBank";
-import { useTransactions } from "../_hooks/queries";
-import { PageHeader, Card, Kpi, Button, CategoryChip, Ico, Seg, Input, Skeleton } from "../_components/ui";
+import { useMovements } from "../_hooks/queries";
+import { useStarBankStore } from "../_stores/useStarBankStore";
+import { Skeleton, Card, Button, Ico } from "../_components/ui";
+import { FilterBar, type MovView } from "../_components/movimientos/FilterBar";
+import { FiltersSheet } from "../_components/movimientos/FiltersSheet";
+import { MovementList } from "../_components/movimientos/MovementList";
+import { CalendarView } from "../_components/movimientos/CalendarView";
+import { PeriodSummary, SummaryLine } from "../_components/movimientos/PeriodSummary";
 import { TxDetail } from "../_components/TxDetail";
-import { CATEGORIES, resolveCategory, type CategoryId } from "../_utils/categories";
-import { income, expense, withinDays } from "../_utils/analytics";
-import { formatMoney, fmtDate, fmtTime } from "../_utils/format";
-import { isOutgoing, displayName, balanceAfter } from "../_utils/account";
-import { cn } from "@/lib/utils";
-import type { SBTransaction } from "../_types";
+import { isNewSince } from "../_components/TxRow";
+import { CATEGORIES, type CategoryId } from "../_utils/categories";
+import { periodSummary } from "../_utils/analytics";
+import { DEFAULT_FILTERS, filterMovements, hasActiveFilters, pageOf, periodBounds, type MovementFilters, type PeriodFilter } from "../_utils/movements";
+import type { Movement } from "../_types";
 
-type SortId = "amount" | "balance" | "date";
+const PAGE_SIZE = 20;
 
-export default function Transacciones() {
+// ── filters <-> URL ─────────────────────────────────────────────────────────
+
+function parseFilters(sp: URLSearchParams): MovementFilters {
+  const p = sp.get("p");
+  let period: PeriodFilter = DEFAULT_FILTERS.period;
+  if (p === "7" || p === "90") period = { kind: "days", days: Number(p) as 7 | 90 };
+  else if (p === "all") period = { kind: "all" };
+  else if (p === "range") period = { kind: "range", from: sp.get("from") || undefined, to: sp.get("to") || undefined };
+  const dir = sp.get("dir");
+  const cuenta = Number(sp.get("cuenta"));
+  const cat = sp.get("cat");
+  return {
+    period,
+    direction: dir === "in" || dir === "out" ? dir : "all",
+    account: Number.isFinite(cuenta) && cuenta > 0 ? cuenta : "all",
+    category: cat && cat in CATEGORIES ? (cat as CategoryId) : "all",
+    q: sp.get("q") ?? "",
+  };
+}
+
+function filtersToParams(f: MovementFilters, view: MovView): URLSearchParams {
+  const sp = new URLSearchParams();
+  if (view === "cal") sp.set("view", "cal");
+  if (f.period.kind === "days" && f.period.days !== 30) sp.set("p", String(f.period.days));
+  if (f.period.kind === "all") sp.set("p", "all");
+  if (f.period.kind === "range") {
+    sp.set("p", "range");
+    if (f.period.from) sp.set("from", f.period.from);
+    if (f.period.to) sp.set("to", f.period.to);
+  }
+  if (f.direction !== "all") sp.set("dir", f.direction);
+  if (f.account !== "all") sp.set("cuenta", String(f.account));
+  if (f.category !== "all") sp.set("cat", f.category);
+  if (f.q.trim()) sp.set("q", f.q.trim());
+  return sp;
+}
+
+/** The period as a server range, rounded to local midnight so the query key is stable all day. */
+function fetchRange(p: PeriodFilter): { from?: string; to?: string } {
+  const b = periodBounds(p, Date.now());
+  const day = (ms: number) => { const d = new Date(ms); d.setHours(0, 0, 0, 0); return d.toISOString(); };
+  return { from: b.from != null ? day(b.from) : undefined, to: b.to != null ? new Date(b.to).toISOString() : undefined };
+}
+
+function Skel() {
+  return (
+    <div className="flex flex-col gap-4 px-[var(--sb-px)] py-6" aria-busy="true">
+      <Skeleton className="h-9 w-56" />
+      <Skeleton className="h-9 w-full max-w-[40rem]" />
+      <Card className="gap-3 p-4">{[0, 1, 2, 3, 4, 5].map((i) => <Skeleton key={i} className="h-10 w-full" />)}</Card>
+    </div>
+  );
+}
+
+function Movimientos() {
   const t = useTranslations("starbank");
-  const locale = useLocale();
-  const { activeAccount } = useStarBank();
+  const router = useRouter();
+  const pathname = usePathname();
+  const sp = useSearchParams();
+  const { uuid, accounts, isLoading: loadingAccounts } = useStarBank();
 
-  const PERIODS = [
-    { id: "7d", label: t("graficas.rangeLabels.7d"), days: 7 },
-    { id: "30d", label: t("graficas.rangeLabels.30d"), days: 30 },
-    { id: "90d", label: t("graficas.rangeLabels.90d"), days: 90 },
-    { id: "all", label: t("transacciones.all"), days: 9999 },
-  ];
-  const TYPES = [
-    { id: "all", label: t("transacciones.all") },
-    { id: "in", label: t("transacciones.entriesLabel") },
-    { id: "out", label: t("transacciones.exitsLabel") },
-  ];
-  const accId = activeAccount?.id ?? -1;
-  const { data: transactions, isLoading } = useTransactions(accId, 100);
+  const view: MovView = sp.get("view") === "cal" ? "cal" : "list";
+  const filters = React.useMemo(() => parseFilters(new URLSearchParams(sp.toString())), [sp]);
+  const [q, setQ] = React.useState(filters.q);
+  const [page, setPage] = React.useState(0);
+  const [sheet, setSheet] = React.useState(false);
+  const [open, setOpen] = React.useState<Movement | null>(null);
 
-  const [period, setPeriod] = React.useState("30d");
-  const [type, setType] = React.useState("all");
-  const [cat, setCat] = React.useState<"all" | CategoryId>("all");
-  const [q, setQ] = React.useState("");
-  const [sort, setSort] = React.useState<{ id: SortId; dir: "asc" | "desc" }>({ id: "date", dir: "desc" });
-  const [openTx, setOpenTx] = React.useState<SBTransaction | null>(null);
+  // What was "seen" when the player came in; the visit is marked seen when they leave.
+  const [baseline] = React.useState(() => useStarBankStore.getState().lastVisitAt);
+  React.useEffect(() => () => useStarBankStore.getState().markSeen(), []);
 
-  const all = (transactions ?? []) as SBTransaction[];
+  const replace = React.useCallback((f: MovementFilters, v: MovView) => {
+    const qs = filtersToParams(f, v).toString();
+    router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
+    setPage(0);
+  }, [router, pathname]);
 
-  const filtered = React.useMemo(() => {
-    const days = PERIODS.find((p) => p.id === period)?.days ?? 30;
-    return withinDays(all, days)
-      .filter((t) => type === "all" || (type === "in" ? !isOutgoing(t, accId) : isOutgoing(t, accId)))
-      .filter((t) => cat === "all" || resolveCategory(t).id === cat)
-      .filter((t) => !q || t.reason?.toLowerCase().includes(q.toLowerCase()) || (t.displayName ?? "").toLowerCase().includes(q.toLowerCase()))
-      .sort((a, b) => {
-        const dir = sort.dir === "desc" ? -1 : 1;
-        if (sort.id === "amount") return ((isOutgoing(a, accId) ? -a.amount : a.amount) - (isOutgoing(b, accId) ? -b.amount : b.amount)) * dir;
-        if (sort.id === "balance") return (balanceAfter(a, accId) - balanceAfter(b, accId)) * dir;
-        return (+new Date(a.date) - +new Date(b.date)) * dir;
-      });
-  }, [all, accId, period, type, cat, q, sort]);
+  // The search box writes to the URL after a pause, not on every keystroke.
+  React.useEffect(() => {
+    if (q === filters.q) return;
+    const id = window.setTimeout(() => replace({ ...filters, q }, view), 300);
+    return () => window.clearTimeout(id);
+  }, [q, filters, view, replace]);
 
-  const inc = income(filtered, accId);
-  const exp = expense(filtered, accId);
+  const range = React.useMemo(() => fetchRange(filters.period), [filters.period]);
+  const { movements, isLoading, isError, refetch } = useMovements(uuid, accounts, { ...range, enabled: accounts.length > 0 });
 
-  function toggleSort(id: SortId) {
-    setSort((s) => ({ id, dir: s.id === id && s.dir === "desc" ? "asc" : "desc" }));
-  }
+  const filtered = React.useMemo(() => filterMovements(movements, filters), [movements, filters]);
+  const summary = React.useMemo(() => periodSummary(filtered), [filtered]);
+  const pg = pageOf(filtered, page, PAGE_SIZE);
+  const hasNew = filtered.some((m) => isNewSince(m, baseline));
+  const active = hasActiveFilters(filters);
 
-  function SortHead({ id, label }: { id: SortId; label: string }) {
-    const on = sort.id === id;
+  const chips = React.useMemo(() => {
+    const out: Array<{ key: string; label: string }> = [];
+    const p = filters.period;
+    if (p.kind === "days" && p.days !== 30) out.push({ key: "period", label: t(`movimientos.p${p.days}`) });
+    if (p.kind === "all") out.push({ key: "period", label: t("movimientos.pAll") });
+    if (p.kind === "range") out.push({ key: "period", label: [p.from, p.to].filter(Boolean).join(" – ") || t("movimientos.pDates") });
+    if (filters.direction !== "all") out.push({ key: "dir", label: filters.direction === "in" ? t("movimientos.dirIn") : t("movimientos.dirOut") });
+    if (filters.account !== "all") out.push({ key: "account", label: accounts.find((a) => a.id === filters.account)?.name ?? t("movimientos.archivedAccount") });
+    if (filters.category !== "all") out.push({ key: "cat", label: t(CATEGORIES[filters.category].labelKey) });
+    return out;
+  }, [filters, accounts, t]);
+
+  const drop = (key: string) => {
+    const next = { ...filters };
+    if (key === "period") next.period = DEFAULT_FILTERS.period;
+    if (key === "dir") next.direction = "all";
+    if (key === "account") next.account = "all";
+    if (key === "cat") next.category = "all";
+    replace(next, view);
+  };
+  const clear = () => { setQ(""); replace(DEFAULT_FILTERS, view); };
+
+  if (loadingAccounts || (isLoading && accounts.length > 0)) return <Skel />;
+  if (isError) {
     return (
-      <Button variant="ghost" size="sm" onClick={() => toggleSort(id)} className="-mx-2 gap-1.5 uppercase tracking-[0.06em] text-sb-fg-muted hover:text-sb-fg">
-        {label}
-        <Ico name="sort" size={12} className={on ? "opacity-100" : "opacity-40"} />
-      </Button>
-    );
-  }
-
-  if (isLoading || !activeAccount) {
-    return (
-      <>
-        <Skeleton className="h-8 w-48" />
-        <div className="grid gap-4 md:grid-cols-3">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-[6.5rem] rounded-sb-lg" />)}</div>
-        <Skeleton className="h-96 rounded-sb-lg" />
-      </>
+      <div className="px-[var(--sb-px)] py-6">
+        <Card>
+          <div role="alert" className="flex flex-col items-center gap-3 px-6 py-10 text-center">
+            <Ico name="alert" size={26} className="text-sb-warn" />
+            <b className="text-sb-fg">{t("movimientos.error")}</b>
+            <Button variant="accent" onClick={() => void refetch()}><Ico name="refresh" size={16} /> {t("common.retry")}</Button>
+          </div>
+        </Card>
+      </div>
     );
   }
 
   return (
-    <>
-      <PageHeader
-        title={t("transacciones.title")}
-        sub={t("transacciones.sub", { name: displayName(activeAccount.name) })}
-        actions={<Button variant="neutral"><Ico name="download" size={14} /> {t("common.export")}</Button>}
-      />
-
-      <div className="grid gap-4 md:grid-cols-3">
-        <Kpi label={t("transacciones.currentBalance")} value={formatMoney(activeAccount.balance)} icon="card" variant="accent" />
-        <Kpi label={t("transacciones.incomePeriod")} value={formatMoney(inc)} icon="arrUR" variant="ok" sub={t("transacciones.entries", { count: filtered.filter((t2) => !isOutgoing(t2, accId)).length })} />
-        <Kpi label={t("transacciones.expensePeriod")} value={formatMoney(exp)} icon="arrDR" variant="bad" sub={t("transacciones.exits", { count: filtered.filter((t2) => isOutgoing(t2, accId)).length })} />
+    <div className="flex flex-col gap-4 py-6">
+      <div className="px-[var(--sb-px)]">
+        <FilterBar
+          filters={filters}
+          onChange={(f) => replace(f, view)}
+          accounts={accounts}
+          view={view}
+          onView={(v) => replace(filters, v)}
+          q={q}
+          onQ={setQ}
+          onOpenSheet={() => setSheet(true)}
+          chips={chips}
+          onDropChip={drop}
+        />
       </div>
 
-      <Card>
-        <div className="flex flex-wrap items-center gap-2 border-b border-sb-border bg-sb-surface px-4 py-3">
-          <Seg options={PERIODS} value={period} onChange={setPeriod} />
-          <Seg options={TYPES} value={type} onChange={setType} />
-          <FChip active={cat === "all"} onClick={() => setCat("all")}><Ico name="filter" size={12} /> {t("transacciones.allCategories")}</FChip>
-          {Object.values(CATEGORIES).map((c) => (
-            <FChip key={c.id} active={cat === c.id} activeClass={cn(c.soft, c.text, "border-current")} onClick={() => setCat(cat === c.id ? "all" : c.id)}>
-              <span aria-hidden="true" className={cn("size-1.5 rounded-full", c.dotBg)} />
-              {t(`categories.${c.id}`)}
-            </FChip>
-          ))}
-          <div className="relative ml-auto min-w-[12.5rem]">
-            <Ico name="search" size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-sb-fg-subtle" />
-            <Input className="pl-8" placeholder={t("common.search") + "…"} value={q} onChange={(e) => setQ(e.target.value)} />
+      {view === "list" ? (
+        <>
+          <SummaryLine summary={summary} hasNew={hasNew} canClear={active} onClear={clear} />
+          <div className="grid items-start gap-4 px-[var(--sb-px)] min-[1100px]:grid-cols-[minmax(0,1fr)_19rem]">
+            <MovementList page={pg} onPage={setPage} lastVisitAt={baseline} selectedId={open?.id ?? null} onOpen={setOpen} onClear={clear} />
+            <PeriodSummary summary={summary} movements={filtered} />
           </div>
+        </>
+      ) : (
+        <div className="px-[var(--sb-px)]">
+          <CalendarView movements={filtered} selectedId={open?.id ?? null} onOpen={setOpen} />
         </div>
+      )}
 
-        <div className="overflow-auto">
-          <table className="w-full border-separate border-spacing-0">
-            <thead>
-              <tr>
-                <Th className="w-[17.5rem]">{t("transacciones.counterparty")}</Th>
-                <Th>{t("transacciones.concept")}</Th>
-                <Th>{t("transacciones.category")}</Th>
-                <Th align="right"><SortHead id="amount" label={t("transacciones.amount")} /></Th>
-                <Th align="right"><SortHead id="balance" label={t("transacciones.balance")} /></Th>
-                <Th align="right"><SortHead id="date" label={t("transacciones.date")} /></Th>
-              </tr>
-            </thead>
-            <tbody>
-              {filtered.length === 0 ? (
-                <tr><td colSpan={6} className="px-4 py-10 text-center text-sb-fg-muted">{t("transacciones.noResults")}</td></tr>
-              ) : (
-                filtered.map((tx, i) => {
-                  const c = resolveCategory(tx);
-                  const out = isOutgoing(tx, accId);
-                  return (
-                    <tr key={`${tx.date}-${i}`} onClick={() => setOpenTx(tx)} className="cursor-pointer transition-colors hover:bg-sb-surface-2">
-                      <Td>
-                        {/* Keyboard path to the detail; the row click is the mouse extra. */}
-                        <button
-                          type="button"
-                          onClick={(e) => { e.stopPropagation(); setOpenTx(tx); }}
-                          className="block rounded-sb-md text-left"
-                        >
-                          <span className="block text-[0.8125rem] font-semibold">{displayName(tx.displayName)}</span>
-                          <span className="block text-[0.6875rem] text-sb-fg-muted">{out ? t("transacciones.exit") : t("transacciones.entry")}</span>
-                        </button>
-                      </Td>
-                      <Td className="text-sb-fg-2">{tx.reason}</Td>
-                      <Td>
-                        <CategoryChip category={c} label={t(`categories.${c.id}`)} />
-                      </Td>
-                      <Td align="right">
-                        <span className={cn("font-semibold tabular-nums", out ? "text-sb-neg" : "text-sb-pos")}>{out ? "− " : "+ "}{formatMoney(tx.amount)}</span>
-                      </Td>
-                      <Td align="right" className="tabular-nums">{formatMoney(balanceAfter(tx, accId))}</Td>
-                      <Td align="right" className="text-sb-fg-muted tabular-nums">
-                        <div>{fmtDate(tx.date, "short", locale)}</div>
-                        <div className="text-[0.6875rem]">{fmtTime(tx.date, locale)}</div>
-                      </Td>
-                    </tr>
-                  );
-                })
-              )}
-            </tbody>
-          </table>
-        </div>
-
-        <div className="flex items-center justify-between border-t border-sb-border p-4">
-          <div className="text-[0.8125rem] text-sb-fg-muted">
-            {t("transacciones.showing", { count: filtered.length })}
-          </div>
-          <div className="flex gap-2">
-            <Button variant="neutral" size="sm" disabled><Ico name="arrL" size={14} /> {t("transacciones.previous")}</Button>
-            <Button variant="neutral" size="sm">{t("transacciones.next")} <Ico name="arrR" size={14} /></Button>
-          </div>
-        </div>
-      </Card>
-
-      {openTx && <TxDetail tx={openTx} activeAccountId={accId} onClose={() => setOpenTx(null)} />}
-    </>
+      {sheet && (
+        <FiltersSheet
+          filters={filters}
+          onChange={(f) => replace(f, view)}
+          accounts={accounts}
+          count={filtered.length}
+          onClose={() => setSheet(false)}
+          onClear={clear}
+          canClear={active}
+        />
+      )}
+      {open && <TxDetail movement={open} onClose={() => setOpen(null)} />}
+    </div>
   );
 }
 
-function Th({ children, align = "left", className }: { children: React.ReactNode; align?: "left" | "right"; className?: string }) {
+export default function MovimientosPage() {
   return (
-    <th className={cn("sticky top-0 border-b border-sb-border bg-sb-surface-2 px-4 py-3 text-[0.6875rem] font-semibold uppercase tracking-[0.06em] text-sb-fg-muted", align === "right" ? "text-right" : "text-left", className)}>
-      {children}
-    </th>
-  );
-}
-function Td({ children, align = "left", className }: { children: React.ReactNode; align?: "left" | "right"; className?: string }) {
-  return <td className={cn("border-b border-sb-border px-4 py-3 text-[0.8125rem]", align === "right" ? "text-right" : "text-left", className)}>{children}</td>;
-}
-function FChip({ children, active, activeClass, onClick }: { children: React.ReactNode; active?: boolean; activeClass?: string; onClick?: () => void }) {
-  return (
-    <Button variant={active ? "soft" : "neutral"} size="sm" aria-pressed={!!active} onClick={onClick} className={cn("rounded-sb-pill", active && activeClass)}>
-      {children}
-    </Button>
+    <React.Suspense fallback={<Skel />}>
+      <Movimientos />
+    </React.Suspense>
   );
 }

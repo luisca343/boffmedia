@@ -5,7 +5,7 @@ import { Ico, type IconName } from "./icons";
 type Variant = "accent" | "ok" | "warn" | "bad" | "info" | "neutral";
 
 const ICON_TONE: Record<Variant, string> = {
-  accent: "bg-sb-50 text-sb-700",
+  accent: "bg-sb-acc-soft text-sb-acc",
   ok: "bg-sb-pos-soft text-sb-pos",
   bad: "bg-sb-neg-soft text-sb-neg",
   warn: "bg-sb-warn-soft text-sb-warn",

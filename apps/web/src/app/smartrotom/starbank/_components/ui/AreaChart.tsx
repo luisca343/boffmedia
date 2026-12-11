@@ -7,7 +7,7 @@ import { formatMoney } from "../../_utils/format";
 
 interface Point { balance: number; day: number }
 
-export function AreaChart({ data, height = 240, color = "#2463eb", showAxis = true, valueFmt = (v: number) => formatMoney(v) }: {
+export function AreaChart({ data, height = 240, color = "#0096d9", showAxis = true, valueFmt = (v: number) => formatMoney(v) }: {
   data: Point[];
   height?: number;
   color?: string;

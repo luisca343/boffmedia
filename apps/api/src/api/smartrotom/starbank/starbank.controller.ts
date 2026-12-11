@@ -42,10 +42,14 @@ import { CreateShopTransactionDto } from './dto/create-shop-transaction.dto';
 import { CreateTransferDto } from './dto/create-transfer.dto';
 import { TransferFromMainDto } from './dto/transfer-from-main.dto';
 import { SetBalanceDto } from './dto/set-balance.dto';
+import { HistoryQueryDto } from './dto/history-query.dto';
+import { RecipientSearchQueryDto } from './dto/recipient-search-query.dto';
 
 // Import Entities
 import { StarBankAccount } from './entities/starbank-account.entity';
 import { StarBankTransaction } from './entities/starbank-transaction.entity';
+import { StarBankRecipient } from './entities/starbank-recipient.entity';
+import { StarBankTransferResult } from './entities/starbank-transfer-result.entity';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { Logger } from 'nestjs-pino';
 import { USER_ROLES } from '@api/_utils/auth/roles.constants';
@@ -61,6 +65,39 @@ export class StarbankController {
   ) {}
 
   // ==================== ACCOUNT OPERATIONS ====================
+
+  // Session-scoped on purpose: GET accounts below is admin-only and returns every account
+  // with its balance, so a player had no way to find who to pay. This answers the same
+  // question with a name, a main account id and presence, and nothing else. The caller comes
+  // from the session; there is no uuid in the path or the query to trust.
+  @RequireSession()
+  @Get('recipients')
+  @ApiOperation({
+    summary: 'Search players to send money to',
+    description:
+      'Up to 10 players whose name starts with `q` (2 to 32 characters), each with the main ' +
+      'account a payment lands on and whether they have SmartRotom open. Never returns ' +
+      'balances or uuids, and never the caller, house accounts or secondary accounts.',
+  })
+  @ApiQuery({
+    name: 'q',
+    description: 'Start of the player name',
+    type: String,
+  })
+  @ApiResponse({
+    status: HttpStatus.OK,
+    description: 'Matching players.',
+    type: [StarBankRecipient],
+  })
+  async searchRecipients(
+    @Query() query: RecipientSearchQueryDto,
+    @CurrentMcUuid() callerUuid: string,
+  ): Promise<StarBankRecipient[]> {
+    return await this.starbankFacadeService.searchRecipients(
+      query.q,
+      callerUuid,
+    );
+  }
 
   @Roles(USER_ROLES.ROTOM_ADMIN)
   @Get('accounts')
@@ -355,7 +392,10 @@ export class StarbankController {
   @ApiBody({ type: CreateTransferDto })
   @ApiResponse({
     status: HttpStatus.OK,
-    description: 'Transfer completed successfully.',
+    description:
+      'Transfer completed successfully. A replay of the same Idempotency-Key returns ' +
+      'the original transaction id.',
+    type: StarBankTransferResult,
   })
   @ApiResponse({
     status: HttpStatus.BAD_REQUEST,
@@ -368,7 +408,7 @@ export class StarbankController {
   async transfer(
     @Body(ValidationPipe) transferDto: CreateTransferDto,
     @Req() req: Request,
-  ): Promise<void> {
+  ): Promise<StarBankTransferResult> {
     const header = req.headers['idempotency-key'];
     if (Array.isArray(header) || (header && header.length > 255)) {
       throw new BadRequestException('Invalid idempotency key');
@@ -564,16 +604,11 @@ export class StarbankController {
     type: 'number',
     example: 123,
   })
-  @ApiQuery({
-    name: 'limit',
-    description: 'Number of transactions to retrieve (max 100)',
-    required: false,
-    type: 'number',
-    example: 50,
-  })
   @ApiResponse({
     status: HttpStatus.OK,
-    description: 'Transaction history retrieved successfully.',
+    description:
+      'Transaction history retrieved successfully, newest first. Page with ' +
+      '`before` (an id cursor) and narrow with `from` / `to`.',
     type: [StarBankTransaction],
   })
   @ApiResponse({
@@ -585,13 +620,13 @@ export class StarbankController {
     description: 'Failed to retrieve transaction history.',
   })
   async getAccountTransactions(
-    @Param('account') account: number,
+    @Param('account', ParseIntPipe) account: number,
     @CurrentMcUuid() callerUuid: string,
-    @Query('limit') limit: number = 50,
+    @Query() query: HistoryQueryDto,
   ): Promise<StarBankTransaction[]> {
     return await this.starbankFacadeService.getTransactions(
       account,
-      limit,
+      query,
       callerUuid,
     );
   }
@@ -611,16 +646,11 @@ export class StarbankController {
     format: 'uuid',
     example: '67d9b543-5ac9-41e1-a8a5-20d7689e24a4',
   })
-  @ApiQuery({
-    name: 'limit',
-    description: 'Number of transactions to retrieve (max 100)',
-    required: false,
-    type: 'number',
-    example: 50,
-  })
   @ApiResponse({
     status: HttpStatus.OK,
-    description: 'User transaction history retrieved successfully.',
+    description:
+      'User transaction history retrieved successfully, newest first. Page with ' +
+      '`before` (an id cursor) and narrow with `from` / `to`.',
     type: [StarBankTransaction],
   })
   @ApiResponse({
@@ -634,9 +664,9 @@ export class StarbankController {
   async getUserTransactions(
     @Param('uuid') _pathUuid: string,
     @CurrentMcUuid() uuid: string,
-    @Query('limit') limit: number = 50,
+    @Query() query: HistoryQueryDto,
   ): Promise<StarBankTransaction[]> {
-    return await this.starbankFacadeService.getTransactionsByUUID(uuid, limit);
+    return await this.starbankFacadeService.getTransactionsByUUID(uuid, query);
   }
 
   // ownership-ok: the account id is checked against the caller's own accounts

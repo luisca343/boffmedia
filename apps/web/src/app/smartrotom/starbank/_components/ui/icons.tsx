@@ -45,6 +45,12 @@ import {
   Pencil,
   ImagePlus,
   Trash2,
+  RefreshCw,
+  WifiOff,
+  Wallet,
+  ChevronLeft,
+  ChevronRight,
+  Users,
   type IconGlyph,
 } from "@boffmedia/ui";
 
@@ -110,6 +116,12 @@ export const I = {
   pencil: make(Pencil),
   imagePlus: make(ImagePlus),
   trash: make(Trash2),
+  refresh: make(RefreshCw),
+  wifiOff: make(WifiOff),
+  wallet: make(Wallet),
+  chevL: make(ChevronLeft),
+  chevR: make(ChevronRight),
+  users: make(Users),
 };
 
 export type IconName = keyof typeof I;

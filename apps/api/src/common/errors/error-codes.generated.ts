@@ -18,6 +18,7 @@ export const ApiErrorCode = {
   AUTH_TWO_FACTOR_NOT_ENROLLED: 'AUTH_TWO_FACTOR_NOT_ENROLLED',
   AUTH_TWO_FACTOR_REQUIRED: 'AUTH_TWO_FACTOR_REQUIRED',
   AUTH_TWO_FACTOR_UNAVAILABLE: 'AUTH_TWO_FACTOR_UNAVAILABLE',
+  BANK_ACCOUNT_NAME_TAKEN: 'BANK_ACCOUNT_NAME_TAKEN',
   BANK_ACCOUNT_NOT_OWNED: 'BANK_ACCOUNT_NOT_OWNED',
   BANK_ACCOUNT_NOT_YOURS: 'BANK_ACCOUNT_NOT_YOURS',
   BANK_AMOUNT_NOT_POSITIVE: 'BANK_AMOUNT_NOT_POSITIVE',
@@ -136,6 +137,7 @@ export const API_ERROR_FALLBACK_ES: Record<ApiErrorCode, string> = {
     'Introduce el código de verificación de tu aplicación de autenticación.',
   AUTH_TWO_FACTOR_UNAVAILABLE:
     'La verificación en dos pasos no está disponible en este servidor. Avisa a un administrador.',
+  BANK_ACCOUNT_NAME_TAKEN: 'Ya tienes una cuenta con ese nombre.',
   BANK_ACCOUNT_NOT_OWNED:
     'No puedes transferir desde una cuenta que no es tuya.',
   BANK_ACCOUNT_NOT_YOURS: 'Esa cuenta no es tuya.',

@@ -23,8 +23,11 @@ import {
 } from "@/app/smartrotom/starbank/_components/ui"
 import { TxRow } from "@/app/smartrotom/starbank/_components/TxRow"
 import { TxDetail } from "@/app/smartrotom/starbank/_components/TxDetail"
-import type { SBTransaction } from "@/app/smartrotom/starbank/_types"
+import type { Movement } from "@/app/smartrotom/starbank/_types"
+import { toMovement } from "@/app/smartrotom/starbank/_utils/movements"
 import { SB_ACCOUNT_ID, SB_BALANCE_SERIES, SB_BARS, SB_DONUT, SB_SPARK, SB_SPEND_BY_CATEGORY, SB_TXS } from "./sb-demo"
+
+const SB_MOVEMENTS: Movement[] = SB_TXS.map((tx) => toMovement(tx, new Set([SB_ACCOUNT_ID])))
 
 const RANGE_OPTIONS: SegOption[] = [
   { id: "7d", label: "7 días" },
@@ -44,7 +47,7 @@ export function SbDatosChapter() {
   const [range, setRange] = React.useState("30d")
   const [flow, setFlow] = React.useState("all")
   const [step, setStep] = React.useState(1)
-  const [detail, setDetail] = React.useState<SBTransaction | null>(null)
+  const [detail, setDetail] = React.useState<Movement | null>(null)
 
   return (
     <>
@@ -163,12 +166,12 @@ export function SbDatosChapter() {
         lead={
           <>
             La fila es la unidad del banco: contraparte, concepto, categoría deducida del texto, importe con
-            signo y fecha relativa. El signo sale de <code>activeAccountId</code>, no de un campo del API —
+            signo y fecha relativa. El signo sale de las cuentas del jugador (<code>ownedIds</code>), no de un campo del API —
             la misma transacción es gasto para uno e ingreso para el otro.
           </>
         }
       >
-        <Sample app="sb" title="Lista" code="<TxRow tx activeAccountId onClick>" col padded={false}>
+        <Sample app="sb" title="Lista" code="<TxRow movement onClick>" col padded={false}>
           <Card className="w-full rounded-none border-0">
             <SectionHead
               title="Movimientos"
@@ -180,8 +183,8 @@ export function SbDatosChapter() {
               }
             />
             <CardBody noPad className="pt-2">
-              {SB_TXS.map((tx) => (
-                <TxRow key={tx.date} tx={tx} activeAccountId={SB_ACCOUNT_ID} onClick={setDetail} />
+              {SB_MOVEMENTS.map((tx) => (
+                <TxRow key={tx.date} movement={tx} onClick={setDetail} />
               ))}
             </CardBody>
           </Card>
@@ -285,7 +288,7 @@ export function SbDatosChapter() {
             </>
           }
         >
-          <Button variant="accent" onClick={() => setDetail(SB_TXS[0])}>
+          <Button variant="accent" onClick={() => setDetail(SB_MOVEMENTS[0])}>
             <Ico name="receipt" size={16} /> Abrir detalle
           </Button>
           <Button variant="neutral" onClick={() => toast("Transferencia enviada")}>
@@ -295,7 +298,7 @@ export function SbDatosChapter() {
             <Ico name="alert" size={16} /> Aviso de error
           </Button>
 
-          {detail && <TxDetail tx={detail} activeAccountId={SB_ACCOUNT_ID} onClose={() => setDetail(null)} />}
+          {detail && <TxDetail movement={detail} onClose={() => setDetail(null)} />}
           <ToastHost />
         </Sample>
       </Section>

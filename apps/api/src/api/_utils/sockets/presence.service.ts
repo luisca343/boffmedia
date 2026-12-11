@@ -1,4 +1,5 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
+import { PresenceRepository } from './repositories/presence.repository';
 
 export type PresenceStatus = 'online' | 'ingame' | 'offline';
 
@@ -7,10 +8,17 @@ export type PresenceStatus = 'online' | 'ingame' | 'offline';
  * disconnect and read by the chat services. A user is `ingame` when their
  * socket connection reported itself as running inside Minecraft, `online`
  * when connected from the web, and `offline` when not connected.
+ *
+ * The map forgets a player the moment they disconnect, so going offline also
+ * stamps `rotom_users.last_seen_at` (one UPDATE per last-socket close, no cron,
+ * no cache) for the "Desconectado hace…" line of the Starbank picker.
  */
 @Injectable()
 export class PresenceService {
+  private readonly logger = new Logger(PresenceService.name);
   private readonly statuses = new Map<string, 'online' | 'ingame'>();
+
+  constructor(private readonly repository: PresenceRepository) {}
 
   setOnline(uuid: string, inGame = false): void {
     this.statuses.set(uuid, inGame ? 'ingame' : 'online');
@@ -18,6 +26,7 @@ export class PresenceService {
 
   setOffline(uuid: string): void {
     this.statuses.delete(uuid);
+    void this.recordLastSeen(uuid);
   }
 
   get(uuid: string): PresenceStatus {
@@ -26,5 +35,16 @@ export class PresenceService {
 
   isOnline(uuid: string): boolean {
     return this.statuses.has(uuid);
+  }
+
+  /** Never throws: a failed stamp must not break the disconnect that triggered it. */
+  private async recordLastSeen(uuid: string): Promise<void> {
+    try {
+      await this.repository.touchLastSeen(uuid, new Date());
+    } catch (error) {
+      this.logger.warn(
+        `Could not record last seen for ${uuid}: ${(error as Error).message}`,
+      );
+    }
   }
 }

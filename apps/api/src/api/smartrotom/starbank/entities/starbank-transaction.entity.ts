@@ -3,6 +3,12 @@ import { TransactionType } from '../enums/transaction-type.enum';
 
 export class StarBankTransaction {
   @ApiProperty({
+    example: 4821,
+    description: 'Stable ledger id (newest rows have the highest id)',
+  })
+  id: number;
+
+  @ApiProperty({
     example: 1,
     description: 'Source account ID (0 for system account)',
   })

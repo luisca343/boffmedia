@@ -25,8 +25,8 @@ export async function rotomPOST<T>(url: string, data: any): Promise<ApiResponse<
 }
 
 // `server` stays alongside the Bearer: MinecraftMiddleware still 403s a non-GET without it.
-export async function rotomAuthedPOST<T>(url: string, data: any): Promise<ApiResponse<T>> {
-  return authedRequest<T>("POST", `${getApiUrl()}/smartrotom${url}`, await sessionToken(), { ...data, server: getServer() });
+export async function rotomAuthedPOST<T>(url: string, data: any, headers?: Record<string, string>): Promise<ApiResponse<T>> {
+  return authedRequest<T>("POST", `${getApiUrl()}/smartrotom${url}`, await sessionToken(), { ...data, server: getServer() }, headers);
 }
 
 export async function rotomMultipartPOST<T>(
@@ -105,8 +105,8 @@ export async function rotomPOSTOrThrow<T>(url: string, data: any): Promise<T> {
   return orThrow(rotomPOST<T>(url, data));
 }
 
-export async function rotomAuthedPOSTOrThrow<T>(url: string, data: any): Promise<T> {
-  return orThrow(rotomAuthedPOST<T>(url, data));
+export async function rotomAuthedPOSTOrThrow<T>(url: string, data: any, headers?: Record<string, string>): Promise<T> {
+  return orThrow(rotomAuthedPOST<T>(url, data, headers));
 }
 
 export async function rotomPUTOrThrow<T>(url: string, data: any): Promise<T> {

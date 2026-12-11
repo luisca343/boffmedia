@@ -1,259 +1,185 @@
 "use client";
 import * as React from "react";
-import type { CreateTransferDto } from "@boffmedia/shared";
-import { useTranslations, useLocale } from "next-intl";
-import { useRotomUuid } from "@/components/smartrotom/behavior/useRotomUuid";
-import { useAccounts, useAllAccounts, useTransferMutation } from "../_hooks/queries";
-import { useApiError } from "@/hooks/useApiError";
-import { PageHeader, Card, Button, Ico, Stepper, Label, Input, Select, ContactAvatar, AccountAvatar } from "../_components/ui";
-import { formatMoney, parseAmount } from "../_utils/format";
-import { displayName, transferBlocker } from "../_utils/account";
-import { cn } from "@/lib/utils";
-import type { SBAccount } from "../_types";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useTranslations } from "next-intl";
+import { ApiError } from "@/services/http/core";
+import useStarBank from "../_hooks/useStarBank";
+import { useConnection } from "../_hooks/useConnection";
+import { useMovements, useRecipients, useTransferMutation } from "../_hooks/queries";
+import { Seg, Skeleton } from "../_components/ui";
+import { CELL_TICKET, EnviarForm } from "../_components/pagos/EnviarForm";
+import { MoverForm } from "../_components/pagos/MoverForm";
+import { Ticket as TicketCard } from "../_components/pagos/Ticket";
+import { PayResult } from "../_components/pagos/PayResult";
+import { InicioError, NoAccountGate } from "../_components/inicio/InicioStates";
+import { TxDetail } from "../_components/TxDetail";
+import { recentsFrom, type Recent } from "../_utils/movements";
+import { canConfirm, newTicket, ticketBlockers, ticketReducer, transferBody, type Ticket, type TicketAction, type TicketMode } from "../_utils/ticket";
+import type { Movement } from "../_types";
 
 const BASE = "/smartrotom/starbank";
-const PRESETS = [1000, 5000, 10000, 25000, 50000];
+const DAY = 86_400_000;
 
-export default function Enviar() {
+function startOfDayISO(daysAgo: number): string {
+  const d = new Date();
+  d.setHours(0, 0, 0, 0);
+  return new Date(d.getTime() - daysAgo * DAY).toISOString();
+}
+
+function intParam(sp: URLSearchParams, key: string): number | null {
+  const n = Number(sp.get(key));
+  return Number.isFinite(n) && n > 0 ? Math.trunc(n) : null;
+}
+
+// useReducer wants (state, action); the util's third parameter (key minting) stays for its tests.
+const reduce = (s: Ticket, a: TicketAction): Ticket => ticketReducer(s, a);
+
+function Pagos() {
   const t = useTranslations("starbank");
-  const apiError = useApiError();
-  const locale = useLocale();
-  const STEPS = [t("enviar.steps.recipient"), t("enviar.steps.amount"), t("enviar.steps.review")];
-  const uuid = useRotomUuid();
-  const { data: myAccounts } = useAccounts(uuid);
-  const { data: allAccounts } = useAllAccounts();
-  const transferMutation = useTransferMutation(uuid);
+  const router = useRouter();
+  const pathname = usePathname();
+  const sp = useSearchParams();
+  const { uuid, accounts, main, isLoading, error, refetch, isFetching } = useStarBank();
+  const { offline } = useConnection();
+  const transfer = useTransferMutation(uuid);
 
-  const [step, setStep] = React.useState(0);
-  const [recipient, setRecipient] = React.useState<SBAccount | null>(null);
-  const [from, setFrom] = React.useState<number>(-1);
-  const [amountStr, setAmountStr] = React.useState("");
-  const [concept, setConcept] = React.useState("");
-  const [q, setQ] = React.useState("");
-  const [done, setDone] = React.useState(false);
-  const [error, setError] = React.useState("");
+  const from90 = React.useMemo(() => startOfDayISO(89), []);
+  const { movements } = useMovements(uuid, accounts, { from: from90, enabled: accounts.length > 0 });
+  const recents: Recent[] = React.useMemo(() => recentsFrom(movements, 4), [movements]);
 
-  const mine = (myAccounts ?? []) as SBAccount[];
-  const everyone = (allAccounts ?? []) as SBAccount[];
+  // Prefill from the address: ?modo=enviar|mover &de=<cuenta> &a=<cuenta> &para=<jugador> &importe= &concepto=
+  const modoParam: TicketMode = sp.get("modo") === "mover" ? "mover" : "enviar";
+  const para = sp.get("para")?.trim() ?? "";
+  const [ticket, dispatch] = React.useReducer(
+    reduce,
+    undefined,
+    () => newTicket({
+      mode: modoParam,
+      fromId: intParam(sp, "de"),
+      toId: intParam(sp, "a"),
+      amount: intParam(sp, "importe") ?? 0,
+      concept: (sp.get("concepto") ?? "").slice(0, 60),
+    }),
+  );
+  const [open, setOpen] = React.useState<Movement | null>(null);
 
+  // The paying account defaults to the main one once the accounts are here.
   React.useEffect(() => {
-    if (from === -1 && mine.length > 0) setFrom(mine[0].id);
-  }, [mine, from]);
+    if (ticket.fromId == null && main) dispatch({ type: "from", id: main.id });
+  }, [ticket.fromId, main]);
 
-  const fromAcc = mine.find((a) => a.id === from);
-  const q2 = q.trim().toLowerCase();
-  const myTargets = React.useMemo(
-    () => mine.filter((a) => !q2 || a.name.toLowerCase().includes(q2)),
-    [mine, q2],
-  );
-  const otherTargets = React.useMemo(
-    () => everyone.filter((a) => !mine.some((m) => m.id === a.id) && (!q2 || a.name.toLowerCase().includes(q2))),
-    [everyone, mine, q2],
-  );
+  // The sidebar's "Mover" / "Enviar" change the mode through the address.
+  React.useEffect(() => {
+    if (ticket.status === "draft" && ticket.mode !== modoParam) dispatch({ type: "mode", mode: modoParam });
+  }, [modoParam]);
 
-  const amount = parseAmount(amountStr);
-  const canNext1 = !!recipient;
-  const canNext2 =
-    transferBlocker({ amount, fromId: fromAcc?.id, toId: recipient?.id, balance: fromAcc?.balance }) === null;
+  // "Repetir pago" names the player: find them once and select them.
+  const prefilled = React.useRef(false);
+  const found = useRecipients(modoParam === "enviar" ? para : "");
+  React.useEffect(() => {
+    if (prefilled.current || !para || ticket.recipient) return;
+    const hit = found.data?.find((r) => r.name.toLowerCase() === para.toLowerCase());
+    if (hit) {
+      prefilled.current = true;
+      dispatch({ type: "recipient", recipient: { name: hit.name, accountId: hit.accountId } });
+    }
+  }, [found.data, para, ticket.recipient]);
 
-  function finish() {
-    if (!recipient || !fromAcc) return;
-    // Money moves here: `disabled` only takes effect after a re-render, so a
-    // double-click landing before that would fire two transfers.
-    if (transferMutation.isPending) return;
-    setError("");
-    // `done` (the "¡Transferencia enviada!" screen) must only ever be set from
-    // `onSuccess` — that fires exclusively when `rotomPOSTOrThrow` resolved, i.e. the
-    // server's envelope really reported success. A rejected mutation calls `onError`
-    // instead, so a failed transfer can never reach the success screen.
-    const body: CreateTransferDto = {
-      from: fromAcc.id,
-      to: recipient.id,
-      amount,
-      concept: concept || "Transferencia",
-    };
-    transferMutation.mutate(body, {
-      onSuccess: () => setDone(true),
-      onError: (err) => setError(apiError(err, t("enviar.errorTransferencia"))),
-    });
+  const blockerCtx = React.useMemo(() => ({ accounts, offline }), [accounts, offline]);
+  const blockers = ticketBlockers(ticket, blockerCtx);
+  const pending = ticket.status === "pending" || transfer.isPending;
+
+  function send() {
+    const body = transferBody(ticket, { enviar: t("pagos.defaultConceptSend"), mover: t("pagos.defaultConceptMove") });
+    if (!body || transfer.isPending) return;
+    transfer.mutate(
+      { ...body, idempotencyKey: ticket.key },
+      {
+        onSuccess: (res) => dispatch({ type: "success", transactionId: res.transactionId }),
+        onError: (e) => dispatch({ type: "fail", offline: offline || !(e instanceof ApiError) }),
+      },
+    );
+  }
+  function confirm() {
+    if (!canConfirm(ticket, blockerCtx) || transfer.isPending) return;
+    dispatch({ type: "submit" });
+    send();
+  }
+  function retry() {
+    // Same ticket, same key: the server replays the original result instead of charging twice.
+    dispatch({ type: "retry" });
+    send();
+  }
+  function setMode(id: string) {
+    const next: TicketMode = id === "mover" ? "mover" : "enviar";
+    dispatch({ type: "mode", mode: next });
+    router.replace(next === "mover" ? `${pathname}?modo=mover` : pathname, { scroll: false });
   }
 
-  if (done && recipient && fromAcc) {
+  if (isLoading) {
     return (
-      <div className="mx-auto mt-14 w-full max-w-[28.75rem] animate-in fade-in animate-duration-300">
-        <Card className="p-10 text-center">
-          <div className="mx-auto mb-5 grid size-20 place-items-center rounded-full bg-sb-pos-soft text-sb-pos">
-            <Ico name="check" size={36} />
-          </div>
-          <h2 className="m-0 mb-1.5 font-sb-display text-[1.5rem] font-semibold">{t("enviar.transferSent")}</h2>
-          <div className="mb-4 text-sb-fg-muted">
-            {t("enviar.transferSentBody", { amount: formatMoney(amount), name: displayName(recipient.name) })}
-          </div>
-          <div className="mb-4 font-sb-display text-[clamp(2rem,9vw,3rem)] font-semibold tabular-nums text-sb-fg">{formatMoney(amount)}</div>
-          <div className="rounded-sb-md bg-sb-surface-2 p-3.5 text-left text-[0.8125rem]">
-            <div className="flex justify-between"><span className="text-sb-fg-muted">{t("enviar.from")}</span><span>{displayName(fromAcc.name)}</span></div>
-            <div className="mt-1.5 flex justify-between"><span className="text-sb-fg-muted">{t("enviar.concept")}</span><span>{concept || "—"}</span></div>
-            <div className="mt-1.5 flex justify-between"><span className="text-sb-fg-muted">{t("enviar.reference")}</span><span className="font-mono">SR-{Date.now().toString().slice(-8)}</span></div>
-          </div>
-          <div className="mt-5 flex justify-center gap-2">
-            <Button variant="neutral" onClick={() => { transferMutation.reset(); setDone(false); setStep(0); setRecipient(null); setAmountStr(""); setConcept(""); }}>{t("enviar.newTransfer")}</Button>
-            <Button variant="accent" href={`${BASE}/transacciones`}>{t("enviar.viewMovements")}</Button>
-          </div>
-        </Card>
+      <div className="flex flex-col gap-4 px-[var(--sb-px)] py-6" aria-busy="true" aria-label={t("estados.loading")}>
+        <Skeleton className="h-9 w-48" />
+        <div className="grid gap-5 min-[1100px]:grid-cols-[minmax(0,1fr)_22rem]"><Skeleton className="h-72" /><Skeleton className="h-72" /></div>
       </div>
     );
   }
+  if (error && accounts.length === 0) return <InicioError onRetry={() => void refetch()} retrying={isFetching} />;
+  if (accounts.length === 0) return <NoAccountGate onRetry={() => void refetch()} retrying={isFetching} />;
+
+  const done = ticket.status === "sent" || ticket.status === "failed";
+  const receipt = ticket.transactionId != null ? movements.find((m) => m.id === ticket.transactionId) ?? null : null;
+  const locked = ticket.status !== "draft";
 
   return (
-    <>
-      <PageHeader title={t("enviar.title")} sub={t("enviar.sub")} />
+    <div className="flex flex-col gap-5 px-[var(--sb-px)] py-6">
+      <header className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="m-0 font-sb-display text-[1.75rem] font-bold tracking-[-0.02em] text-sb-fg">{t("pagos.title")}</h1>
+        <Seg
+          aria-label={t("pagos.kind")}
+          value={ticket.mode}
+          disabled={locked}
+          onChange={setMode}
+          options={[{ id: "enviar", label: t("pagos.tabEnviar") }, { id: "mover", label: t("pagos.tabMover") }]}
+        />
+      </header>
 
-      <Card className="p-6">
-        <Stepper steps={STEPS} current={step} />
-
-        {step === 0 && (
-          <div className="mx-auto flex w-full max-w-[45rem] flex-col gap-[1.125rem]">
-            <div>
-              <Label htmlFor="recip">{t("enviar.searchRecipient")}</Label>
-              <div className="relative">
-                <Ico name="search" size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-sb-fg-subtle" />
-                <Input id="recip" className="pl-9" placeholder={t("enviar.searchPlaceholder")} value={q} onChange={(e) => setQ(e.target.value)} />
-              </div>
-            </div>
-            <div>
-              <Label>{t("enviar.myAccounts")}</Label>
-              <p className="-mt-1 mb-2 text-[0.75rem] text-sb-fg-muted">{t("enviar.myAccountsSub")}</p>
-              <div className="grid gap-2.5 [grid-template-columns:repeat(auto-fill,minmax(8.75rem,1fr))]">
-                {myTargets.map((c) => <RecipientCard key={c.id} account={c} selected={recipient?.id === c.id} onSelect={setRecipient} />)}
-                {myTargets.length === 0 && <div className="col-span-full py-4 text-center text-[0.8125rem] text-sb-fg-muted">{t("enviar.noMatches")}</div>}
-              </div>
-            </div>
-
-            <div>
-              <Label>{t("enviar.otherAccounts")}</Label>
-              <div className="grid gap-2.5 [grid-template-columns:repeat(auto-fill,minmax(8.75rem,1fr))]">
-                {otherTargets.slice(0, 12).map((c) => <RecipientCard key={c.id} account={c} selected={recipient?.id === c.id} onSelect={setRecipient} />)}
-                {otherTargets.length === 0 && <div className="col-span-full py-4 text-center text-[0.8125rem] text-sb-fg-muted">{q2 ? t("enviar.noMatches") : t("enviar.noOtherAccounts")}</div>}
-              </div>
-            </div>
-            <div className="mt-2 flex items-center justify-between">
-              <Button variant="ghost" href={BASE}>{t("enviar.cancel")}</Button>
-              <Button variant="accent" disabled={!canNext1} onClick={() => setStep(1)}>{t("enviar.continue")} <Ico name="arrR" size={14} /></Button>
-            </div>
-          </div>
+      <div className="grid items-start gap-x-6 gap-y-5 min-[1100px]:grid-cols-[minmax(0,1fr)_22rem] min-[1600px]:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)_24rem]">
+        {ticket.status !== "sent" && (
+          <fieldset disabled={locked} className="contents">
+            {ticket.mode === "enviar"
+              ? <EnviarForm ticket={ticket} dispatch={dispatch} accounts={accounts} recents={recents} />
+              : <MoverForm ticket={ticket} dispatch={dispatch} accounts={accounts} />}
+          </fieldset>
         )}
 
-        {step === 1 && recipient && (
-          <div className="mx-auto flex w-full max-w-[32.5rem] flex-col gap-5">
-            <div className="flex items-center justify-center gap-2.5 rounded-sb-md bg-sb-surface-2 p-3.5">
-              <span className="text-[0.8125rem] text-sb-fg-muted">{t("enviar.sendingTo")}</span>
-              <ContactAvatar name={recipient.name} type={recipient.type} image={recipient.image} id={recipient.id} size={28} />
-              <strong>{displayName(recipient.name)}</strong>
-              <Button variant="ghost" size="sm" onClick={() => setStep(0)}>{t("enviar.change")}</Button>
-            </div>
-
-            <div className="py-5 text-center">
-              <Label htmlFor="send-amount" className="text-center">{t("enviar.amountLabel")}</Label>
-              <input
-                id="send-amount"
-                autoFocus
-                inputMode="decimal"
-                value={amountStr}
-                onChange={(e) => setAmountStr(e.target.value.replace(/[^\d.,]/g, ""))}
-                placeholder="0"
-                className="w-full border-0 bg-transparent text-center font-sb-display text-[clamp(2rem,9vw,3.5rem)] font-semibold tabular-nums tracking-[-0.03em] text-sb-fg caret-sb-600"
-              />
-              <div className={cn("text-[0.8125rem]", fromAcc && amount > fromAcc.balance ? "text-sb-neg" : "text-sb-fg-muted")}>
-                {fromAcc && amount > fromAcc.balance
-                  ? t("enviar.exceedsBalance", { amount: formatMoney(fromAcc.balance) })
-                  : t("enviar.available", { name: fromAcc ? displayName(fromAcc.name) : "—", amount: formatMoney(fromAcc?.balance ?? 0) })}
-              </div>
-            </div>
-
-            <div className="flex flex-wrap justify-center gap-2">
-              {PRESETS.map((v) => (
-                <Button key={v} variant={amount === v ? "soft" : "neutral"} size="md" aria-pressed={amount === v} onClick={() => setAmountStr(v.toLocaleString(locale))} className="rounded-sb-pill">
-                  {formatMoney(v)}
-                </Button>
-              ))}
-            </div>
-
-            <div>
-              <Label htmlFor="from-acc">{t("enviar.payFrom")}</Label>
-              <Select id="from-acc" value={from} onChange={(e) => setFrom(Number(e.target.value))}>
-                {mine.map((a) => <option key={a.id} value={a.id}>{displayName(a.name)} — {formatMoney(a.balance)}</option>)}
-              </Select>
-              {recipient?.id === from && <p className="mt-1.5 text-[0.75rem] font-medium text-sb-neg">{t("enviar.differentAccount")}</p>}
-            </div>
-
-            <div>
-              <Label htmlFor="concept">{t("enviar.concept")}</Label>
-              <Input id="concept" value={concept} onChange={(e) => setConcept(e.target.value)} placeholder={t("enviar.conceptPlaceholder")} maxLength={50} />
-            </div>
-
-            <div className="flex items-center justify-between">
-              <Button variant="ghost" onClick={() => setStep(0)}><Ico name="arrL" size={14} /> {t("common.back")}</Button>
-              <Button variant="accent" disabled={!canNext2} onClick={() => setStep(2)}>{t("enviar.steps.review")} <Ico name="arrR" size={14} /></Button>
-            </div>
+        {done ? (
+          <div className={ticket.status === "sent" ? "mx-auto w-full max-w-[30rem] min-[1100px]:col-span-full" : CELL_TICKET}>
+          <PayResult
+            ticket={ticket}
+            accounts={accounts}
+            canSeeReceipt={receipt != null}
+            onSeeReceipt={() => receipt && setOpen(receipt)}
+            onAgain={() => dispatch({ type: "again" })}
+            onDone={() => router.push(BASE)}
+            onRetry={retry}
+            onCloseUnsent={() => dispatch({ type: "edit" })}
+          />
           </div>
+        ) : (
+          <TicketCard ticket={ticket} accounts={accounts} blockers={blockers} pending={pending} onConfirm={confirm} />
         )}
+      </div>
 
-        {step === 2 && recipient && fromAcc && (
-          <div className="mx-auto flex w-full max-w-[32.5rem] flex-col gap-[1.125rem]">
-            <div className="text-center">
-              <Label className="text-center">{t("enviar.reviewTitle")}</Label>
-              <div className="font-sb-display text-[clamp(2rem,9vw,3.5rem)] font-bold tabular-nums tracking-[-0.02em]">{formatMoney(amount)}</div>
-            </div>
-
-            <div className="flex flex-col gap-3 rounded-sb-md bg-sb-surface-2 p-[1.125rem]">
-              <div className="flex items-center justify-between">
-                <span className="text-sb-fg-muted">{t("enviar.from")}</span>
-                <span className="flex items-center gap-2"><AccountAvatar account={fromAcc} size={24} /><strong>{displayName(fromAcc.name)}</strong></span>
-              </div>
-              <div className="h-px bg-sb-border" />
-              <div className="flex items-center justify-between">
-                <span className="text-sb-fg-muted">{t("enviar.to")}</span>
-                <span className="flex items-center gap-2"><ContactAvatar name={recipient.name} type={recipient.type} image={recipient.image} id={recipient.id} size={24} /><strong>{displayName(recipient.name)}</strong></span>
-              </div>
-              <div className="h-px bg-sb-border" />
-              <div className="flex items-center justify-between"><span className="text-sb-fg-muted">{t("enviar.concept")}</span><span>{concept || "—"}</span></div>
-              <div className="h-px bg-sb-border" />
-              <div className="flex items-center justify-between"><span className="font-semibold">{t("enviar.totalDebit")}</span><span className="text-[1rem] font-bold tabular-nums">{formatMoney(amount)}</span></div>
-            </div>
-
-            <div className="flex items-center gap-2.5 rounded-sb-md bg-sb-info-soft p-3 text-sb-info">
-              <Ico name="shieldOk" size={16} />
-              <span className="text-[0.78125rem]">{t("enviar.instantProtected", { amount: formatMoney(fromAcc.balance - amount) })}</span>
-            </div>
-
-            {error && <div className="text-[0.8125rem] font-medium text-sb-neg">{error}</div>}
-
-            <div className="flex items-center justify-between">
-              <Button variant="ghost" onClick={() => setStep(1)} disabled={transferMutation.isPending}><Ico name="arrL" size={14} /> {t("common.back")}</Button>
-              <Button variant="accent" size="lg" onClick={finish} disabled={transferMutation.isPending}><Ico name="send" size={16} /> {transferMutation.isPending ? t("enviar.sending") : t("enviar.confirmSend")}</Button>
-            </div>
-          </div>
-        )}
-      </Card>
-    </>
+      {open && <TxDetail movement={open} onClose={() => setOpen(null)} />}
+    </div>
   );
 }
 
-function RecipientCard({ account: c, selected, onSelect }: { account: SBAccount; selected: boolean; onSelect: (a: SBAccount) => void }) {
-  const t = useTranslations("starbank");
+export default function PagosPage() {
   return (
-    <button
-      type="button"
-      onClick={() => onSelect(c)}
-      aria-pressed={selected}
-      className={cn(
-        "flex flex-col items-center gap-2 rounded-sb-md border bg-sb-surface p-3.5 transition-[background-color,border-color,box-shadow]",
-        selected ? "border-sb-600 bg-sb-50 shadow-sb-1" : "border-sb-border hover:border-sb-300 hover:bg-sb-50",
-      )}
-    >
-      <ContactAvatar name={c.name} type={c.type} image={c.image} id={c.id} size={44} />
-      <span className="text-center text-[0.8125rem] font-semibold">{displayName(c.name)}</span>
-      <span className="text-[0.6875rem] text-sb-fg-muted">{c.type === "MAIN" ? t("accounts.main") : t("accounts.secondary")}</span>
-    </button>
+    <React.Suspense fallback={null}>
+      <Pagos />
+    </React.Suspense>
   );
 }

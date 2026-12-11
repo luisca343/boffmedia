@@ -57,6 +57,10 @@
       "es": "La verificación en dos pasos no está disponible en este servidor. Avisa a un administrador.",
       "where": "api/auth/two-factor/two-factor.service.ts"
     },
+    "BANK_ACCOUNT_NAME_TAKEN": {
+      "es": "Ya tienes una cuenta con ese nombre.",
+      "where": "smartrotom/starbank"
+    },
     "BANK_ACCOUNT_NOT_OWNED": {
       "es": "No puedes transferir desde una cuenta que no es tuya.",
       "where": "smartrotom/starbank"

@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { LoggerModule } from '@api/_utils/logger/logger.module';
 import { ResponseModule } from '@api/_utils/response/response.module';
 import { DrizzleModule } from '@api/_utils/drizzle/drizzle.module';
+import { PresenceModule } from '@api/_utils/sockets/presence.module';
 import { WingullModule } from '../wingull/wingull.module';
 import { StarbankAccountRepository } from './repositories/starbank-account.repository';
 import { StarbankTransactionRepository } from './repositories/starbank-transaction.repository';
@@ -16,7 +17,14 @@ import {
 } from '@api/_utils/repositories/interfaces/repository.token';
 
 @Module({
-  imports: [LoggerModule, ResponseModule, DrizzleModule, WingullModule],
+  imports: [
+    LoggerModule,
+    ResponseModule,
+    DrizzleModule,
+    WingullModule,
+    // Presence is the source of the picker's online dot.
+    PresenceModule,
+  ],
   controllers: [StarbankController],
   providers: [
     // Repository providers with dependency injection tokens

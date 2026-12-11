@@ -78,6 +78,13 @@
       "when": 1796828080521,
       "tag": "0010_misiones_events",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "5",
+      "when": 1797008883735,
+      "tag": "0011_starbank_account_name_scope",
+      "breakpoints": true
     }
   ]
 }

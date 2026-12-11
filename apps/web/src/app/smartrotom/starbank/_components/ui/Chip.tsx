@@ -2,18 +2,19 @@ import * as React from "react";
 import { cn } from "@/lib/utils";
 import type { Category } from "../../_utils/categories";
 
-type Variant = "accent" | "ok" | "warn" | "bad" | "info" | "neutral";
+type Variant = "accent" | "ok" | "warn" | "bad" | "info" | "neutral" | "gold";
 
 const VARIANT: Record<Variant, string> = {
   neutral: "bg-sb-surface-3 text-sb-fg-2 border-sb-border",
-  accent: "bg-sb-50 text-sb-700 border-sb-100",
+  accent: "bg-sb-acc-soft text-sb-acc border-transparent",
+  gold: "bg-sb-gold-soft text-sb-goldt border-transparent",
   ok: "bg-sb-pos-soft text-sb-pos border-transparent",
   bad: "bg-sb-neg-soft text-sb-neg border-transparent",
   warn: "bg-sb-warn-soft text-sb-warn border-transparent",
   info: "bg-sb-info-soft text-sb-info border-transparent",
 };
 
-const BASE = "inline-flex items-center gap-1.5 whitespace-nowrap rounded-sb-pill border px-2.5 font-semibold";
+const BASE = "inline-flex items-center gap-1.5 whitespace-nowrap rounded-md border px-2.5 font-semibold";
 
 export function Chip({ variant = "neutral", lg = false, dot = false, className, children }: { variant?: Variant; lg?: boolean; dot?: boolean; className?: string; children: React.ReactNode }) {
   return (

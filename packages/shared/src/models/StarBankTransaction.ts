@@ -4,6 +4,10 @@
 /* eslint-disable */
 export type StarBankTransaction = {
     /**
+     * Stable ledger id (newest rows have the highest id)
+     */
+    id: number;
+    /**
      * Source account ID (0 for system account)
      */
     from: number;

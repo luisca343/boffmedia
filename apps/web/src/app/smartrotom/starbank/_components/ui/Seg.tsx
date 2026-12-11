@@ -34,7 +34,7 @@ export function Seg({ options, value, onChange, size = "md", disabled = false, "
       role="group"
       aria-label={ariaLabel}
       className={cn(
-        "inline-flex items-stretch rounded-[10px] border border-sb-border bg-sb-surface-2 p-[3px]",
+        "inline-flex items-stretch rounded-lg border border-sb-border bg-sb-surface-2 p-[3px]",
         TRACK[size],
         disabled && "pointer-events-none opacity-50",
         className,
@@ -50,7 +50,7 @@ export function Seg({ options, value, onChange, size = "md", disabled = false, "
             disabled={disabled}
             onClick={() => onChange(o.id)}
             className={cn(
-              "inline-flex items-center whitespace-nowrap rounded-[7px] font-medium transition-colors",
+              "inline-flex items-center whitespace-nowrap rounded-md font-semibold transition-colors",
               ITEM[size],
               on ? "bg-sb-surface text-sb-fg shadow-sb-1" : "text-sb-fg-muted hover:text-sb-fg",
             )}

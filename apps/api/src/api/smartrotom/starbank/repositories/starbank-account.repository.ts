@@ -1,8 +1,11 @@
 import { HttpException, Injectable, Inject } from '@nestjs/common';
 import { DRIZZLE } from '@api/_utils/drizzle/drizzle.module';
 import { MySql2Database } from 'drizzle-orm/mysql2';
-import { and, eq } from 'drizzle-orm';
+import { and, asc, eq, like, ne } from 'drizzle-orm';
 import { RowDataPacket } from 'mysql2';
+import { rotomUsers } from '@/_db/schema/SmartRotom';
+import { ConflictError } from '@/common/errors/domain-error';
+import { ApiErrorCode } from '@/common/errors/error-codes.generated';
 import {
   StarBankAccount as DbStarBankAccount,
   starBankAccounts,
@@ -15,6 +18,7 @@ import { Logger } from 'nestjs-pino';
 import {
   CreateAccountData,
   IStarbankAccountRepository,
+  RecipientMatch,
 } from './interfaces/starbank-account.repository';
 
 @Injectable()
@@ -150,6 +154,9 @@ export class StarbankAccountRepository
         .where(eq(starBankAccounts.id, accountId))
         .execute();
     } catch (error: any) {
+      // The per-owner unique rule (name_scope, type, name) is the guarantee; the form
+      // only shows its message.
+      if (this.isDuplicateEntry(error)) throw this.nameTaken();
       this.logger.error(`Failed to update account ${accountId}:`, error);
       // A typed HTTP error (404/403/409…) has to reach the client as itself;
       // wrapping it in a bare Error turned all of them into 500s.
@@ -233,6 +240,53 @@ export class StarbankAccountRepository
     }
   }
 
+  /**
+   * Players whose name starts with `query`, for the send-money picker. Only MAIN accounts
+   * qualify (a payment lands on the main account), so house and secondary accounts can never
+   * match. The uuid is returned for the caller to map to presence and then drop; it must not
+   * reach the client.
+   */
+  async searchRecipients(
+    query: string,
+    excludeUuid: string,
+    limit: number = 10,
+  ): Promise<RecipientMatch[]> {
+    // `%`, `_` and the escape character itself would otherwise act as wildcards.
+    const escaped = query.replace(/[\\%_]/g, (c) => `\\${c}`);
+    try {
+      return await this.db
+        .select({
+          uuid: rotomUsers.uuid,
+          name: rotomUsers.username,
+          accountId: starBankAccounts.id,
+          lastSeenAt: rotomUsers.lastSeenAt,
+        })
+        .from(rotomUsers)
+        .innerJoin(
+          starBankUserAccounts,
+          eq(starBankUserAccounts.uuid, rotomUsers.uuid),
+        )
+        .innerJoin(
+          starBankAccounts,
+          eq(starBankAccounts.id, starBankUserAccounts.accountId),
+        )
+        .where(
+          and(
+            eq(starBankAccounts.type, AccountType.MAIN),
+            ne(rotomUsers.uuid, excludeUuid),
+            like(rotomUsers.username, `${escaped}%`),
+          ),
+        )
+        .orderBy(asc(rotomUsers.username))
+        .limit(limit)
+        .execute();
+    } catch (error: any) {
+      this.logger.error('Failed to search recipients:', error);
+      if (error instanceof HttpException) throw error;
+      throw new Error(`Failed to search recipients: ${error.message}`);
+    }
+  }
+
   async updateBalance(accountId: number, newBalance: number): Promise<boolean> {
     try {
       await this.db
@@ -298,35 +352,61 @@ export class StarbankAccountRepository
     accountData: CreateAccountData,
   ): Promise<{ success: boolean; accountId?: number; message?: string }> {
     try {
-      const result = (await this.db
-        .insert(starBankAccounts)
-        .values({
-          name: accountData.name,
-          balance: accountData.initialBalance || 0,
-          type: accountData.type || AccountType.SECONDARY,
-          image: accountData.image,
-        } as DbStarBankAccount)
-        .execute()) as RowDataPacket[];
+      // One transaction: an account without its owner link would be invisible to
+      // everyone and would hold its name for nobody.
+      const accountId = await this.db.transaction(async (tx) => {
+        const result = (await tx
+          .insert(starBankAccounts)
+          .values({
+            name: accountData.name,
+            balance: accountData.initialBalance || 0,
+            type: accountData.type || AccountType.SECONDARY,
+            image: accountData.image,
+            // Scopes the name-uniqueness rule to this owner (house accounts keep '').
+            nameScope: accountData.uuid,
+          } as DbStarBankAccount)
+          .execute()) as RowDataPacket[];
+        const insertedId = result[0].insertId;
 
-      const accountId = result[0].insertId;
-
-      // Link account to user
-      await this.db
-        .insert(starBankUserAccounts)
-        .values({
-          uuid: accountData.uuid,
-          accountId: accountId,
-        })
-        .execute();
+        // Link account to user
+        await tx
+          .insert(starBankUserAccounts)
+          .values({
+            uuid: accountData.uuid,
+            accountId: insertedId,
+          })
+          .execute();
+        return insertedId;
+      });
 
       return { success: true, accountId };
     } catch (error: any) {
+      if (this.isDuplicateEntry(error)) throw this.nameTaken();
       this.logger.error('Failed to create account:', error);
       return {
         success: false,
         message: `Account creation failed: ${error.message}`,
       };
     }
+  }
+
+  private mysqlErrorCode(error: unknown): string | undefined {
+    const failure = error as {
+      code?: string;
+      cause?: { code?: string };
+    } | null;
+    return failure?.cause?.code ?? failure?.code;
+  }
+
+  private isDuplicateEntry(error: unknown): boolean {
+    return this.mysqlErrorCode(error) === 'ER_DUP_ENTRY';
+  }
+
+  private nameTaken(): ConflictError {
+    return new ConflictError(
+      ApiErrorCode.BANK_ACCOUNT_NAME_TAKEN,
+      'The player already has an account with that name',
+    );
   }
 
   private async findAccountById(

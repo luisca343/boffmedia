@@ -1,7 +1,8 @@
 "use client"
 
+import * as React from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import type { CreateTransferDto, StarBankAccount, StarBankTransaction } from "@boffmedia/shared"
+import type { CreateTransferDto, StarBankAccount, StarBankRecipient, StarBankTransaction, StarBankTransferResult } from "@boffmedia/shared"
 import {
   rotomAuthedGETOrThrow,
   rotomAuthedPOSTOrThrow,
@@ -9,19 +10,22 @@ import {
   rotomMultipartPOSTOrThrow,
 } from "@/services/boffAPI"
 import type { CreateAccountDto } from "@/types/dto/create-account-dto"
+import type { SBTransaction } from "../_types"
+import type { MarketOrder } from "../_utils/market"
+import { toMovement, sortNewestFirst } from "../_utils/movements"
 
 export const starbankKeys = {
   all: ["starbank"] as const,
   accounts: (uuid?: string | null) => ["starbank", "accounts", uuid] as const,
-  allAccounts: () => ["starbank", "accounts", "all"] as const,
-  balance: (uuid?: string | null) => ["starbank", "balance", uuid] as const,
-  transactions: (accountId: number, limit?: number) => ["starbank", "transactions", accountId, limit] as const,
-  transfers: (accountId: number) => ["starbank", "transfers", accountId] as const,
+  history: (scope: string | number, from?: string, to?: string) => ["starbank", "history", scope, from ?? null, to ?? null] as const,
+  recipients: (q: string) => ["starbank", "recipients", q] as const,
+  fines: (uuid?: string | null) => ["starbank", "fines", uuid] as const,
+  market: (uuid?: string | null) => ["starbank", "market", uuid] as const,
 }
 
 // ── Reads ────────────────────────────────────────────────────────────────────
 
-/** The signed-in trainer's own accounts — the set the active-account picker draws from. */
+/** The signed-in trainer's own accounts (house accounts never come back from here). */
 export function useAccounts(uuid?: string | null) {
   return useQuery({
     queryKey: starbankKeys.accounts(uuid),
@@ -30,46 +34,112 @@ export function useAccounts(uuid?: string | null) {
   })
 }
 
-/** Every StarBank account on the server — the recipient picker in `enviar` searches this. */
-export function useAllAccounts() {
+/** Page size of the history endpoints (the server clamps `limit` to 1..500). */
+export const HISTORY_PAGE = 500
+/** A safety stop, not a feature: 40 pages = 20 000 rows for ONE period. */
+const HISTORY_MAX_PAGES = 40
+
+export type HistoryScope = "user" | { account: number }
+
+export interface HistoryOpts {
+  scope?: HistoryScope
+  /** ISO timestamp, inclusive. Round it to the day so the cache key stays stable. */
+  from?: string
+  /** ISO timestamp, exclusive. */
+  to?: string
+  enabled?: boolean
+}
+
+/**
+ * Every movement of a period as ONE array, newest first. It walks the `before` cursor
+ * (page = 500 rows, stop on a short page), so every sum, chart and calendar covers the
+ * whole period and never "the latest N".
+ */
+export function useHistory(uuid: string | null | undefined, opts: HistoryOpts = {}) {
+  const scope = opts.scope ?? "user"
+  const scopeKey = scope === "user" ? "user" : scope.account
   return useQuery({
-    queryKey: starbankKeys.allAccounts(),
-    queryFn: () => rotomAuthedGETOrThrow<StarBankAccount[]>("/starbank/accounts"),
+    queryKey: starbankKeys.history(scopeKey, opts.from, opts.to),
+    enabled: Boolean(uuid) && (opts.enabled ?? true),
+    queryFn: async (): Promise<SBTransaction[]> => {
+      const base = scope === "user" ? `/starbank/transactions/user/${uuid}` : `/starbank/transactions/${scope.account}`
+      const rows: SBTransaction[] = []
+      let before: number | undefined
+      for (let page = 0; page < HISTORY_MAX_PAGES; page++) {
+        const qs = new URLSearchParams({ limit: String(HISTORY_PAGE) })
+        if (before !== undefined) qs.set("before", String(before))
+        if (opts.from) qs.set("from", opts.from)
+        if (opts.to) qs.set("to", opts.to)
+        const batch = await rotomAuthedGETOrThrow<StarBankTransaction[]>(`${base}?${qs.toString()}`)
+        rows.push(...(batch as SBTransaction[]))
+        if (batch.length < HISTORY_PAGE) break
+        before = Math.min(...batch.map((r) => r.id))
+      }
+      return rows
+    },
   })
 }
 
-export function useBalance(uuid?: string | null) {
+/** `useHistory` mapped to `Movement`s from the signed-in player's side (needs the account list). */
+export function useMovements(uuid: string | null | undefined, accounts: ReadonlyArray<{ id: number }>, opts: HistoryOpts = {}) {
+  const query = useHistory(uuid, opts)
+  const movements = React.useMemo(() => {
+    const owned = new Set(accounts.map((a) => a.id))
+    return sortNewestFirst((query.data ?? []).map((r) => toMovement(r, owned)))
+  }, [query.data, accounts])
+  return { ...query, movements }
+}
+
+/** Player search for Enviar: >= 2 characters, 250 ms debounce, up to 10 results. */
+export function useRecipients(q: string) {
+  const [debounced, setDebounced] = React.useState(q.trim())
+  React.useEffect(() => {
+    const t = setTimeout(() => setDebounced(q.trim()), 250)
+    return () => clearTimeout(t)
+  }, [q])
+  const query = useQuery({
+    queryKey: starbankKeys.recipients(debounced),
+    queryFn: () => rotomAuthedGETOrThrow<StarBankRecipient[]>(`/starbank/recipients?q=${encodeURIComponent(debounced)}`),
+    enabled: debounced.length >= 2,
+    staleTime: 15_000,
+  })
+  return { ...query, term: debounced }
+}
+
+export interface PendingFine {
+  id: number
+  code: string
+  amount: number
+  reason: string
+  status: string
+}
+
+/** The player's own pending fines (hacienda lists them by uuid; the API does not require a session for it). */
+export function usePendingFines(uuid?: string | null) {
   return useQuery({
-    queryKey: starbankKeys.balance(uuid),
-    queryFn: () => rotomAuthedGETOrThrow<{ balance: number }>(`/starbank/balance/${uuid}`),
+    queryKey: starbankKeys.fines(uuid),
+    queryFn: async () => {
+      const res = await rotomAuthedGETOrThrow<{ items?: PendingFine[] } | PendingFine[]>(
+        `/gobierno/hacienda/multas?player=${uuid}&status=pending`,
+      )
+      return (Array.isArray(res) ? res : res.items ?? []) as PendingFine[]
+    },
     enabled: Boolean(uuid),
   })
 }
 
-export function useTransactions(accountId: number, limit?: number) {
+/** Orders the player bought AND sold (own only — the path uuid is ignored server-side). */
+export function useMarketOrders(uuid?: string | null) {
   return useQuery({
-    queryKey: starbankKeys.transactions(accountId, limit),
-    queryFn: () =>
-      rotomAuthedGETOrThrow<StarBankTransaction[]>(`/starbank/transactions/${accountId}${limit ? `?limit=${limit}` : ""}`),
-    enabled: Number.isFinite(accountId) && accountId > 0,
-  })
-}
-
-export function useTransfers(accountId: number) {
-  return useQuery({
-    queryKey: starbankKeys.transfers(accountId),
-    queryFn: () => rotomAuthedGETOrThrow<StarBankTransaction[]>(`/starbank/transfers/${accountId}`),
-    enabled: Number.isFinite(accountId) && accountId > 0,
+    queryKey: starbankKeys.market(uuid),
+    queryFn: () => rotomAuthedGETOrThrow<MarketOrder[]>(`/wigglypop/orders/user/${uuid}`),
+    enabled: Boolean(uuid),
   })
 }
 
 // ── Writes ───────────────────────────────────────────────────────────────────
 
-/**
- * Creates a secondary account. Invalidates both the owner's own list and the global
- * directory — the new account has to be findable as a transfer recipient immediately,
- * not just show up in "Mis cuentas" on the next unrelated refetch.
- */
+/** Creates a secondary account. The server answers BANK_ACCOUNT_NAME_TAKEN (409) for a duplicate name of the same owner. */
 export function useCreateAccountMutation(uuid?: string | null) {
   const qc = useQueryClient()
   return useMutation({
@@ -77,31 +147,19 @@ export function useCreateAccountMutation(uuid?: string | null) {
       rotomMultipartPOSTOrThrow<StarBankAccount>("/starbank/accounts", data, images ?? {}),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: starbankKeys.accounts(uuid) })
-      void qc.invalidateQueries({ queryKey: starbankKeys.allAccounts() })
     },
   })
 }
 
 /**
- * Renames a secondary account and/or replaces its picture. Both fields are optional, and the
- * API refuses anything that is not a secondary account the caller owns (or, for ROTOM_ADMIN,
- * anyone's).
- *
- * Multipart even for a name-only edit, so one request covers both cases and the picture never
- * needs a second round trip.
+ * Renames a secondary account and/or replaces its picture. Both optional; the API refuses
+ * anything but a secondary account the caller owns (or, for ROTOM_ADMIN, anyone's).
+ * Multipart even for a name-only edit so the picture never needs a second round trip.
  */
 export function useUpdateAccountMutation(uuid?: string | null) {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: ({
-      id,
-      name,
-      image,
-    }: {
-      id: number
-      name?: string
-      image?: File | Blob
-    }) =>
+    mutationFn: ({ id, name, image }: { id: number; name?: string; image?: File | Blob }) =>
       rotomMultipartPATCHOrThrow<StarBankAccount>(
         `/starbank/accounts/${id}`,
         name === undefined ? {} : { name },
@@ -109,33 +167,49 @@ export function useUpdateAccountMutation(uuid?: string | null) {
       ),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: starbankKeys.accounts(uuid) })
-      void qc.invalidateQueries({ queryKey: starbankKeys.allAccounts() })
+      void qc.invalidateQueries({ queryKey: starbankKeys.all })
     },
   })
 }
 
+export type TransferVars = CreateTransferDto & {
+  /** The ticket's key, sent as the `Idempotency-Key` header. A retry MUST pass the same one. */
+  idempotencyKey?: string
+}
+
 /**
- * Real money moves here. `rotomPOSTOrThrow` throws on a failed envelope, so `onSuccess`
- * fires ONLY when the server actually settled the transfer — the caller's "sent" screen
- * must be gated on this mutation's success state, never on the promise merely resolving.
- *
- * Invalidates both sides of the transfer (a self-transfer between the sender's own
- * accounts hits both from the same query) plus the global directory, since any account's
- * balance card can be showing on screen regardless of who is signed in.
+ * Real money moves here. `rotomAuthedPOSTOrThrow` throws on a failed envelope, so `onSuccess`
+ * fires ONLY when the server settled the transfer — the "Enviado" screen must be gated on
+ * this mutation's success, never on the promise merely resolving. The server replays the
+ * original result for a repeated Idempotency-Key, so a retry cannot charge twice.
  */
 export function useTransferMutation(uuid?: string | null) {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: (data: CreateTransferDto) => rotomAuthedPOSTOrThrow<void>("/starbank/transfer", data),
-    onSuccess: (_result, variables) => {
+    mutationFn: ({ idempotencyKey, ...data }: TransferVars) =>
+      rotomAuthedPOSTOrThrow<StarBankTransferResult>(
+        "/starbank/transfer",
+        data,
+        idempotencyKey ? { "Idempotency-Key": idempotencyKey } : undefined,
+      ),
+    onSuccess: () => {
+      // balances, every history read and the recents all change
       void qc.invalidateQueries({ queryKey: starbankKeys.accounts(uuid) })
-      void qc.invalidateQueries({ queryKey: starbankKeys.allAccounts() })
-      void qc.invalidateQueries({ queryKey: starbankKeys.balance(uuid) })
-      void qc.invalidateQueries({ queryKey: starbankKeys.transactions(variables.from) })
-      void qc.invalidateQueries({ queryKey: starbankKeys.transactions(variables.to) })
-      void qc.invalidateQueries({ queryKey: starbankKeys.transfers(variables.from) })
-      void qc.invalidateQueries({ queryKey: starbankKeys.transfers(variables.to) })
+      void qc.invalidateQueries({ queryKey: ["starbank", "history"] })
     },
   })
 }
 
+/** Pays one pending fine (POST once; the button stays disabled while this is pending). */
+export function usePayFine(uuid?: string | null) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id }: { id: number; code: string }) =>
+      rotomAuthedPOSTOrThrow<unknown>(`/gobierno/hacienda/multas/${id}/pay`, {}),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: starbankKeys.accounts(uuid) })
+      void qc.invalidateQueries({ queryKey: ["starbank", "history"] })
+      void qc.invalidateQueries({ queryKey: starbankKeys.fines(uuid) })
+    },
+  })
+}

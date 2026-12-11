@@ -228,6 +228,9 @@ export class HaciendaService {
       existing.amount,
       TransactionType.MULTA,
       `Pago de multa ${existing.code}: ${existing.reason}`,
+      // Two concurrent requests both pass the status check above; the key makes the second
+      // one replay the first charge instead of taking the money again.
+      `multa:${id}`,
     );
 
     await this.haciendaRepository.payMulta(id, paidTxId);

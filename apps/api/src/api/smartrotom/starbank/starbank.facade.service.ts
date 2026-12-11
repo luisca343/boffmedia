@@ -11,6 +11,10 @@ import { TransferFromMainDto } from './dto/transfer-from-main.dto';
 import { TrainerDefeatMoneyDto } from './dto/trainer-defeat-money.dto';
 import { StarBankAccount } from './entities/starbank-account.entity';
 import { StarBankTransaction } from './entities/starbank-transaction.entity';
+import { StarBankRecipient } from './entities/starbank-recipient.entity';
+import { StarBankTransferResult } from './entities/starbank-transfer-result.entity';
+import type { HistoryRange } from './repositories/interfaces/starbank-transaction.repository';
+import { PresenceService } from '@api/_utils/sockets/presence.service';
 import { AccountType } from './enums/account-type.enum';
 import { ActorContext } from '@api/_utils/auth/actor';
 import type { DrizzleTx } from '@api/_utils/drizzle/drizzle-tx';
@@ -24,6 +28,7 @@ export class StarbankFacadeService {
     private readonly accountService: StarbankAccountService,
     private readonly transactionService: StarbankTransactionService,
     private readonly wingullFacadeService: WingullFacadeService,
+    private readonly presence: PresenceService,
   ) {}
 
   // ==================== ACCOUNT OPERATIONS ====================
@@ -62,6 +67,31 @@ export class StarbankFacadeService {
     return await this.accountService.updateAccount(accountId, details, actor);
   }
 
+  /**
+   * The send-money picker's search. The repository returns each player's uuid so presence can
+   * be looked up; it is mapped to `online` here and dropped, so nothing but the name, the main
+   * account id and presence reaches the client. `lastSeen` is only meaningful (and only sent)
+   * for a player who is offline.
+   */
+  async searchRecipients(
+    query: string,
+    callerUuid: string,
+  ): Promise<StarBankRecipient[]> {
+    const matches = await this.accountService.searchRecipients(
+      query,
+      callerUuid,
+    );
+    return matches.map((match) => {
+      const online = this.presence.isOnline(match.uuid);
+      return {
+        name: match.name,
+        accountId: match.accountId,
+        online,
+        lastSeen: online ? null : (match.lastSeenAt?.toISOString() ?? null),
+      };
+    });
+  }
+
   async getAllAccounts(): Promise<StarBankAccount[]> {
     return await this.accountService.getAllAccounts();
   }
@@ -93,7 +123,7 @@ export class StarbankFacadeService {
     concept: string,
     actor?: ActorContext,
     idempotencyKey?: string,
-  ): Promise<void> {
+  ): Promise<StarBankTransferResult> {
     const transferDto: CreateTransferDto = {
       from,
       to,
@@ -101,7 +131,11 @@ export class StarbankFacadeService {
       concept,
     };
 
-    await this.transactionService.transfer(transferDto, actor, idempotencyKey);
+    const result = await this.transactionService.transfer(
+      transferDto,
+      actor,
+      idempotencyKey,
+    );
 
     // Update balance in game after successful transfer (non-blocking)
     try {
@@ -127,6 +161,8 @@ export class StarbankFacadeService {
         error.message,
       );
     }
+
+    return result;
   }
 
   async transferFromMain(
@@ -364,7 +400,7 @@ export class StarbankFacadeService {
 
   async getTransactions(
     account: number,
-    limit: number = 50,
+    range: HistoryRange = {},
     callerUuid?: string,
   ): Promise<StarBankTransaction[]> {
     // Optional in the signature, required in practice: the parameter is new and
@@ -378,14 +414,14 @@ export class StarbankFacadeService {
       );
     }
     await this.assertOwnsAccount(account, callerUuid);
-    return await this.transactionService.getAccountTransactions(account, limit);
+    return await this.transactionService.getAccountTransactions(account, range);
   }
 
   async getTransactionsByUUID(
     uuid: string,
-    limit: number = 50,
+    range: HistoryRange = {},
   ): Promise<StarBankTransaction[]> {
-    return await this.transactionService.getUserTransactions(uuid, limit);
+    return await this.transactionService.getUserTransactions(uuid, range);
   }
 
   async getTransfers(

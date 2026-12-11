@@ -70,8 +70,9 @@ const config: Config = {
         // Legacy family retained for not-yet-migrated components
         orbitron: ["Orbitron", "sans-serif"],
         // Starbank (SmartRotom) — fintech dual type system (self-hosted)
-        sb: ["Inter", "ui-sans-serif", "system-ui", "-apple-system", "Segoe UI", "Roboto", "sans-serif"],
-        "sb-display": ["Space Grotesk", "Inter", "ui-sans-serif", "system-ui", "sans-serif"],
+        sb: ["Manrope", "ui-sans-serif", "system-ui", "-apple-system", "Segoe UI", "Roboto", "sans-serif"],
+        "sb-display": ["Manrope", "ui-sans-serif", "system-ui", "sans-serif"],
+        "sb-mono": ["JetBrains Mono", "ui-monospace", "SFMono-Regular", "Menlo", "Consolas", "monospace"],
         // ChatApp (SmartRotom) — native system UI stack, no external fonts.
         ca: ["-apple-system", "BlinkMacSystemFont", "Segoe UI", "Helvetica Neue", "Helvetica", "Arial", "sans-serif"],
         "ca-mono": ["ui-monospace", "SF Mono", "Roboto Mono", "Menlo", "Consolas", "monospace"],
@@ -435,6 +436,22 @@ const config: Config = {
           "fee-ink": "rgb(var(--sb-fee-ink) / <alpha-value>)",
           "subscription-ink": "rgb(var(--sb-subscription-ink) / <alpha-value>)",
           "other-ink": "rgb(var(--sb-other-ink) / <alpha-value>)",
+
+          // «Cartera» identity (2026-12-11): cobalt = the action colour, gold = the
+          // accent that marks "yours / pending", ink = the text that sits ON either.
+          // `acc`/`goldt` are the same hues re-picked as TEXT per theme (>= 4.5).
+          cob: "rgb(var(--sb-cob) / <alpha-value>)",
+          "cob-h": "rgb(var(--sb-cob-h) / <alpha-value>)",
+          gold: "rgb(var(--sb-gold) / <alpha-value>)",
+          "gold-h": "rgb(var(--sb-gold-h) / <alpha-value>)",
+          ink: "rgb(var(--sb-ink) / <alpha-value>)",
+          acc: "rgb(var(--sb-acc) / <alpha-value>)",
+          "acc-soft": "var(--sb-acc-soft)",
+          goldt: "rgb(var(--sb-goldt) / <alpha-value>)",
+          "gold-soft": "var(--sb-gold-soft)",
+          "nav-1": "rgb(var(--sb-nav-1) / <alpha-value>)",
+          "nav-2": "rgb(var(--sb-nav-2) / <alpha-value>)",
+          "nav-3": "rgb(var(--sb-nav-3) / <alpha-value>)",
         },
 
         // ════════════════════════════════════════════════════════════════════
@@ -2300,7 +2317,11 @@ const config: Config = {
     // SmartRotom theme picker via `useRotomMode()`). The brand ramp, the categorical
     // accents and the focus/brand shadows are CONSTANT — the handoff overrides only
     // surfaces, text, the `-soft` tints and elevation.
-    plugin(({ addBase }) => {
+    plugin(({ addBase, addVariant }) => {
+      // Low window (854x480 in game): sb-low: swaps the sidebar for the rail. Registered
+      // as a plugin variant, NEVER in `screens` (a raw height screen makes Tailwind 3
+      // drop every min-[…]/max-[…] variant in the app).
+      addVariant("sb-low", "@media (max-height: 560px)")
       const constant = {
         "--sb-50": "239 246 255", "--sb-100": "219 234 254", "--sb-200": "191 219 254",
         "--sb-300": "147 197 253", "--sb-400": "96 165 250", "--sb-500": "59 130 246",
@@ -2320,6 +2341,12 @@ const config: Config = {
         "--sb-league": "36 99 235", "--sb-shop": "6 182 212", "--sb-heal": "236 72 153",
         "--sb-transfer": "139 92 246", "--sb-reward": "16 185 129", "--sb-fee": "148 163 184",
         "--sb-subscription": "245 158 11", "--sb-other": "100 116 139",
+        // «Cartera»: navy sidebar ramp (same in both themes: the sidebar is always navy),
+        // cobalt + gold + the ink that sits on them.
+        "--sb-nav-1": "6 16 29", "--sb-nav-2": "11 31 58", "--sb-nav-3": "13 49 92",
+        "--sb-cob": "0 150 217", "--sb-cob-h": "27 169 234",
+        "--sb-gold": "248 184 48", "--sb-gold-h": "232 169 31",
+        "--sb-ink": "6 16 29",
         "--sb-sh-brand": "0 14px 40px -16px rgba(36, 99, 235, .55)",
         "--sb-sh-focus": "0 0 0 3px rgba(36, 99, 235, .22)",
       }
@@ -2331,6 +2358,8 @@ const config: Config = {
         "--sb-fg": "12 24 48", "--sb-fg-2": "44 58 85",
         // Faint text reads at 11px: subtle >= 4.6 on every light surface, muted a step above it.
         "--sb-fg-muted": "74 87 108", "--sb-fg-subtle": "100 109 127",
+        "--sb-acc": "0 111 171", "--sb-goldt": "122 86 0",
+        "--sb-acc-soft": "#ddf0fb", "--sb-gold-soft": "#fbf1d6",
         "--sb-pos-soft": "#e7f7ef", "--sb-neg-soft": "#fdecec",
         "--sb-warn-soft": "#fff5e0", "--sb-info-soft": "#e8f0ff",
         "--sb-sh-1": "0 1px 0 rgba(15, 30, 60, .04), 0 1px 2px rgba(15, 30, 60, .04)",
@@ -2351,6 +2380,8 @@ const config: Config = {
         "--sb-league-ink": "113 154 242", "--sb-shop-ink": "6 182 212", "--sb-heal-ink": "240 110 174",
         "--sb-transfer-ink": "171 138 249", "--sb-reward-ink": "16 185 129", "--sb-fee-ink": "148 163 184",
         "--sb-subscription-ink": "245 158 11", "--sb-other-ink": "147 158 174",
+        "--sb-acc": "98 195 245", "--sb-goldt": "248 184 48",
+        "--sb-acc-soft": "rgba(0, 150, 217, .17)", "--sb-gold-soft": "rgba(248, 184, 48, .13)",
         "--sb-pos-soft": "rgba(52, 211, 153, .14)", "--sb-neg-soft": "rgba(248, 113, 113, .10)",
         "--sb-warn-soft": "rgba(251, 191, 36, .14)", "--sb-info-soft": "rgba(122, 167, 255, .12)",
         "--sb-focus-line": "96 165 250",
