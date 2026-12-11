@@ -8,11 +8,24 @@ export function PageHead({
   title,
   desc,
   meta,
+  hideTitle,
 }: {
   title: string
-  desc: string
+  desc?: string
   meta?: ReactNode
+  /** The Consulta pages: the active tab above already names the page, so the h1 stays for screen readers only and the head shrinks to one row. */
+  hideTitle?: boolean
 }) {
+  if (hideTitle && !desc && !meta) return <h1 className="sr-only">{title}</h1>
+  if (hideTitle) {
+    return (
+      <div className="flex min-h-8 flex-wrap items-center justify-between gap-x-6 gap-y-2">
+        <h1 className="sr-only">{title}</h1>
+        {desc ? <p className="m-0 min-w-0 flex-1 text-[0.875rem] leading-[1.45] text-pk-surface-400">{desc}</p> : <span className="flex-1" />}
+        {meta}
+      </div>
+    )
+  }
   return (
     <div className="grid grid-cols-1 gap-x-6 gap-y-3 border-b border-white/[0.08] pb-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">
       <div className="min-w-0">

@@ -23,13 +23,14 @@ export function RefList({
   items,
   activeKey,
   onSelect,
-  countLabel,
+  countText,
   label,
 }: {
   items: RefListItem[]
   activeKey: string | null
   onSelect: (key: string) => void
-  countLabel: string
+  /** The number with its noun («1226 Pokémon»): a bare figure at the row's edge read as nothing. */
+  countText: (count: number) => string
   label: string
 }) {
   const click = (key: string) => (e: MouseEvent<HTMLAnchorElement>) => {
@@ -64,10 +65,7 @@ export function RefList({
                 </span>
                 {item.desc && <span className="truncate text-[0.8125rem] text-pk-surface-400">{item.desc}</span>}
               </span>
-              <span className="text-right font-pk-mono text-[0.8125rem] tabular-nums text-pk-surface-200" title={countLabel}>
-                {item.count}
-                <span className="sr-only"> {countLabel}</span>
-              </span>
+              <span className="whitespace-nowrap text-right font-pk-mono text-[0.8125rem] tabular-nums text-pk-surface-200">{countText(item.count)}</span>
               <ChevronRightIcon aria-hidden="true" className="h-4 w-4 text-pk-surface-500 transition-transform group-hover:translate-x-0.5 xl:hidden" />
             </Link>
           </li>

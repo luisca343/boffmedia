@@ -29,7 +29,7 @@ export function ProgressFigures({ breakdown, registries, streakDays }: { breakdo
       {/* unslop-anything-ignore sparkle-icon (Pokédex chart: the shiny mark, labelled) */}
       <Figure label={t("home.collection.statShiny")} value={breakdown?.shiny} icon={<SparklesIcon className="h-5 w-5 text-pk-shiny" aria-hidden="true" />} />
       <Figure
-        label={t("home.streak.streakLabel", { count: streakDays })}
+        label={streakDays > 0 ? t("home.streak.streakLabel", { count: streakDays }) : t("progreso.noStreak")}
         value={registries ? streakDays : undefined}
         icon={<Flame className="h-6 w-6" style={{ color: streakDays > 0 ? "var(--dx-a)" : "#75859d" }} aria-hidden="true" />}
       />

@@ -8,7 +8,7 @@ import { LOOKS, useLook, type Look } from "../_hooks/useLook"
 const SWATCH: Record<Look, { band: string; key: string }> = {
   rotom: { band: "#f97316", key: "#1a0f06" },
   rojo: { band: "#c81e1e", key: "#1a0505" },
-  grafito: { band: "#0c1219", key: "#5ff0c8" },
+  grafito: { band: "#0c1219", key: "#13806a" },
 }
 
 /**

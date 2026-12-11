@@ -29,6 +29,7 @@ const HOLD_MS = 3800
 const SHINY_ACCENT: Accent = { primary: "#f0abfc", secondary: "#e879f9" }
 
 type Phase = "scan" | "reveal" | "done"
+const identifiedNow = (phase: Phase) => phase === "done"
 type Kind = "entry" | "form" | "again" | "plain"
 
 /** What the player had before this registration, read once from the dex as it was when the screen opened. */
@@ -57,6 +58,8 @@ export default function Registro({ params }: { params: Promise<{ params?: string
   // Seconds left before the entry opens by itself; null once the player has touched the screen.
   const [held, setHeld] = useState(false)
   const [left, setLeft] = useState<number | null>(null)
+  // The countdown shows from the very frame the identification ends, not one effect later.
+  const shownLeft = identifiedNow(phase) && !held ? (left ?? Math.ceil(HOLD_MS / 1000)) : null
   const viewRef = useRef<HTMLButtonElement>(null)
   const titleId = useId()
   useCatalogue()
@@ -212,11 +215,11 @@ export default function Registro({ params }: { params: Promise<{ params?: string
             {identified && shiny && <b className="font-semibold text-[color:var(--dx-ink)]">{t("registro.shinyWord")}</b>}
           </p>
           <div className="dex-reg-actions">
-            <button ref={viewRef} type="button" onClick={() => leave(href)} className="dex-reg-go dex-focus" disabled={!identified}>
+            <button ref={viewRef} type="button" onClick={() => leave(href)} className="dex-reg-go dex-focus" hidden={!identified}>
               {t("registro_view")}
               <ArrowRightIcon className="h-4 w-4" aria-hidden="true" />
             </button>
-            <button type="button" onClick={() => leave("/smartrotom/pokedex")} className="dex-reg-go dex-reg-keep dex-focus" disabled={!identified}>
+            <button type="button" onClick={() => leave("/smartrotom/pokedex")} className="dex-reg-go dex-reg-keep dex-focus" hidden={!identified}>
               {t("registro.keepExploring")}
             </button>
             <button type="button" onClick={skip} className="dex-reg-skip dex-focus" hidden={identified}>
@@ -224,10 +227,10 @@ export default function Registro({ params }: { params: Promise<{ params?: string
             </button>
           </div>
           <p className="dex-reg-count m-0 text-[0.8125rem] tabular-nums text-pk-tx-2">
-            {left !== null && (
+            {shownLeft !== null && (
               <>
                 <span className="sr-only" role="status">{t("registro.opening", { s: Math.ceil(HOLD_MS / 1000) })}</span>
-                <span aria-hidden="true">{t("registro.opening", { s: left })}</span>
+                <span aria-hidden="true">{t("registro.opening", { s: shownLeft })}</span>
               </>
             )}
           </p>
@@ -301,7 +304,7 @@ const REG_CSS = `
 .dex-reg-actions .dex-reg-go { margin-top: 0; }
 .dex-reg-voice { max-width: 100%; justify-content: center; text-align: left; min-height: 2.25rem; }
 .dex-reg-skip { padding: .5rem .75rem; border-radius: 8px; font-size: .8125rem; color: var(--dx-ink); text-decoration: underline; text-underline-offset: 3px; background: transparent; }
-.dex-reg-skip[hidden] { display: none; }
+.dex-reg-skip[hidden], .dex-reg-go[hidden] { display: none; }
 .dex-reg[data-shiny] .dex-reg-screen { box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--dx-a) 80%, transparent), inset 0 0 28px color-mix(in oklab, var(--dx-a) 22%, transparent); }
 .dex-reg-go {
   position: relative; overflow: hidden; display: inline-flex; align-items: center; gap: .5rem; padding: .625rem 1.125rem; border-radius: 10px;
@@ -309,7 +312,6 @@ const REG_CSS = `
   box-shadow: inset 0 0 0 1px var(--dx-line); transition: background .2s, opacity .3s;
 }
 .dex-reg-go:not(:disabled):hover { background: color-mix(in oklab, var(--dx-a) 18%, rgba(255,255,255,.04)); }
-.dex-reg-go:disabled { opacity: .5; cursor: default; }
 
 /* Short in-game windows: everything stays on one screen. */
 @media (max-height: 560px) {

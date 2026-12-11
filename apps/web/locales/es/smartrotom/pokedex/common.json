@@ -185,6 +185,7 @@
     "move_accuracy": "Precisión",
     "move_pp": "PP",
     "move_pokemon": "Pokémon",
+    "learnersCount": "{count} Pokémon",
     "move_learners": "Pokémon que lo aprenden",
     "ability_carriers": "Portadores",
     "movimientos_search_placeholder": "Buscar por nombre o efecto…",
@@ -204,10 +205,10 @@
     "localizacion_section_ultra": "Ultraespacio",
     "localizacion_section_groups": "Grupos de biomas",
     "localizacion_groups_hint": "Cada grupo reúne varios biomas parecidos.",
-    "biome_progress": "{total} Pokémon · {caught} atrapados · {seen} vistos",
+    "biome_progress": "{total} Pokémon · {caught} capturados · {seen} vistos",
     "biome_back": "Biomas",
-    "biome_hide_seen": "Ocultar avistados",
-    "biome_hide_caught": "Ocultar atrapados",
+    "biome_hide_seen": "Ocultar vistos",
+    "biome_hide_caught": "Ocultar capturados",
     "biome_loading": "Cargando…",
     "biome_no_pokemon": "No se encontraron Pokémon en este bioma.",
     "topbar_search_placeholder": "Buscar Pokémon, movimiento, habilidad…",
@@ -234,7 +235,8 @@
     "entrada_moves": "Movimientos",
     "goals_edit": "Editar",
     "goals_title": "Objetivos",
-    "habilidades_desc": "Todas las habilidades del juego",
+    "habilidades_count": "{count, plural, one {# habilidad} other {# habilidades}}",
+    "habilidades_countOf": "{shown} de {total} habilidades",
     "habilidades_eyebrow": "Habilidades",
     "habilidades_loading": "Cargando habilidades...",
     "habilidades_title": "Habilidades",
@@ -244,10 +246,10 @@
     "info_height": "Altura",
     "info_weight": "Peso",
     "localizacion_biomes": "Biomas",
-    "localizacion_desc": "Dónde aparece cada Pokémon. El número indica cuántos Pokémon aparecen en cada sitio.",
+    "localizacion_desc": "Dónde aparece cada Pokémon. Cada bioma indica cuántas especies salen en él.",
     "localizacion_eyebrow": "Ubicación",
-    "localizacion_pokemon": "Pokémon",
-    "localizacion_title": "Ubicación",
+    "localizacion_species": "{count, plural, one {# especie} other {# especies}}",
+    "localizacion_title": "Hábitats",
     "movedetail_desc": "Detalles del movimiento",
     "movedetail_eyebrow": "Movimiento",
     "movedetail_title": "Detalles del movimiento",
@@ -261,15 +263,14 @@
     "moves_pow": "Pot",
     "moves_tutor": "Tutor",
     "moves_type": "Tipo",
-    "movimientos_desc": "Todos los movimientos del juego",
+    "movimientos_count": "{count, plural, one {# movimiento} other {# movimientos}}",
+    "movimientos_countOf": "{shown} de {total} movimientos",
     "movimientos_eyebrow": "Movimientos",
     "movimientos_loading": "Cargando movimientos...",
-    "movimientos_results": "resultados",
     "movimientos_title": "Movimientos",
-    "movimientos_total": "Total",
     "progress_captured": "Capturados",
     "progress_seen": "Vistos",
-    "progress_shiny": "Shiny",
+    "progress_shiny": "Variocolor",
     "registro_view": "Ver entrada",
     "registro_lcd_ok": "OK",
     "registro_lcd_id": "ID",
@@ -304,7 +305,7 @@
     "dexStatus": {
       "caught": "Capturado",
       "seen": "Visto",
-      "shiny": "Shiny",
+      "shiny": "Variocolor",
       "unknown": "Desconocido"
     },
     "rarity": {
@@ -391,7 +392,7 @@
       },
       "collection": {
         "title": "Tu colección",
-        "statShiny": "shiny",
+        "statShiny": "variocolor",
         "statGens": "generaciones completas",
         "statTypes": "tipos con capturas",
         "statLegendary": "legendarios",
@@ -471,8 +472,8 @@
             "desc": "El tipo que tienes más cerca"
           },
           "shinyHunter": {
-            "title": "Cazador shiny",
-            "desc": "Llega a {total} shiny"
+            "title": "Cazador de variocolores",
+            "desc": "Llega a {total} variocolores"
           },
           "explorer": {
             "title": "Explorador",
@@ -550,20 +551,20 @@
     "ref_show_all": "Ver los {count}",
     "ref_show_less": "Ver menos",
     "biome_all_hidden": "Todos los Pokémon de este bioma están ocultos por los filtros.",
-    "fav_only": "Solo favoritos",
-    "fav_none_hint": "Marca una forma con el marcador de su entrada para poder filtrar por ella aquí.",
+    "fav_only": "Solo seguidos",
+    "fav_none_hint": "Pulsa Seguir en la entrada de una forma para poder filtrar por ella aquí.",
     "fav_browse": "Explorar la Pokédex",
-    "fav_no_match_biome": "{count, plural, one {Tu favorito no puede aparecer en este bioma.} other {Ninguno de tus # favoritos puede aparecer en este bioma.}}",
+    "fav_no_match_biome": "{count, plural, one {Tu Pokémon seguido no puede aparecer en este bioma.} other {Ninguno de tus # seguidos puede aparecer en este bioma.}}",
     "fav_no_match_biome_hint": "{count, plural, one {Este bioma tiene # posible encuentro.} other {Este bioma tiene # posibles encuentros.}}",
     "fav_show_all_encounters": "Ver todos los encuentros",
     "mine": {
-      "title": "Mi Pokédex",
+      "title": "Progreso",
       "calendarAria": "{count, plural, one {# captura} other {# capturas}} en las últimas {weeks} semanas",
       "calendarDay": "{count, plural, =0 {sin capturas} one {# captura} other {# capturas}}",
       "calendarCaption": "{count, plural, one {# captura} other {# capturas}} en las últimas {weeks} semanas",
       "milestoneSpecies": "{count} especies capturadas",
       "milestoneRegion": "{region} completa",
-      "milestoneShiny": "Primer shiny",
+      "milestoneShiny": "Primer variocolor",
       "milestoneDone": "Conseguido"
     },
     "index": {
@@ -579,7 +580,6 @@
       "meter": "<b>{caught}</b> de {total} · {pct}%"
     },
     "tipos": {
-      "desc": "Qué tipos le hacen daño, cuáles lo resisten y a qué golpea fuerte.",
       "pickAria": "Elegir tipos",
       "pickOne": "Analizar {type}",
       "pokemonTitle": "Pokémon de tipo <types></types>",
@@ -805,10 +805,11 @@
       },
       "lost": {
         "title": "Sin señal del juego",
-        "hint": "No he podido leer las apariciones. Vuelvo a intentarlo en 30 s."
+        "auto": "si no, vuelvo a intentarlo en 30 s"
       },
       "banner": "Sin señal · última lectura {age}.",
       "retry": "Reintentar",
+      "retryNow": "Reintentar ahora",
       "loading": "Leyendo las señales",
       "readingNow": "leyendo…",
       "liveChange": "{count, plural, one {Nueva lectura: # señal} other {Nueva lectura: # señales}}; {added} nuevas y {gone} que ya no están."
@@ -947,6 +948,13 @@
     "tab_breeding": "Crianza",
     "entrada_breeding": "Crianza",
     "noData": "Sin datos",
+    "knowledge": {
+      "noteUnseen": "Aún no lo he visto: solo tengo su silueta, su número y su región.",
+      "noteSeen": "Solo lo he visto: el resto de la ficha se abre al capturarlo.",
+      "lockedUnseen": "Sin datos hasta verlo",
+      "lockedSeen": "Sin datos hasta capturarlo",
+      "hiddenName": "???"
+    },
     "eggGroup": {
       "monster": "Monstruo",
       "water1": "Agua 1",
@@ -1027,7 +1035,8 @@
         "dusk": "al anochecer",
         "night": "de noche"
       },
-      "count": "{count, plural, one {# puede salir {momento} según la hora} other {# pueden salir {momento} según la hora}}",
+      "count": "{count, plural, one {# de {total} puede salir {momento}} other {# de {total} pueden salir {momento}}}",
+      "overlap": "{sum} en los grupos: una especie cuenta en cada método donde sale",
       "momentoEmpty": "Ningún Pokémon de este bioma sale {momento} según la hora."
     },
     "progreso": {
@@ -1047,6 +1056,10 @@
       "legendLabel": "Leyenda",
       "unseen": "Sin ver",
       "viewEntry": "Ver entrada",
+      "latest": "Últimas capturas",
+      "seeDiary": "Ver el diario",
+      "noStreak": "Sin racha todavía",
+      "more": "Hay más abajo",
       "nextMissing": "Siguiente sin capturar",
       "regionDone": "Tienes todas las de esta región",
       "followNoReading": "Sin lectura del juego no sé si pueden salir cerca de ti."
@@ -1054,7 +1067,7 @@
     "registro": {
       "voice": {
         "scan": "Estoy escaneando, un momento.",
-        "reveal": "Casi lo tengo. Identificando…",
+        "reveal": "Identificando… ya casi.",
         "entry": "Lo tengo: {name}, una especie nueva para tu Pokédex.",
         "form": "Lo tengo: {name}, una forma nueva para tu Pokédex.",
         "again": "Lo tengo: {name}. Ya lo tenías registrado.",

@@ -5,14 +5,22 @@ import { memo, useCallback, useEffect, useMemo, useRef, useState, type KeyboardE
 import { useRouter } from "next/navigation"
 import { useTranslations } from "next-intl"
 import { collectibleForms, type DexBreakdown } from "../../_hooks/useDexBreakdown"
+import { PokemonSprite } from "../../_components/PokemonSprite"
 import { speciesLabel } from "../../_utils/entryNames"
 import { generationLabel, regionName } from "../../_utils/generation"
 import { moveInGrid, nextMissing, regionCells, type DexState, type RegionCell } from "../_utils/progreso"
 
-const MARK: Record<DexState, string> = {
-  caught: "bg-pk-mark-caught",
-  seen: "border-2 border-pk-mark-seen",
-  unseen: "border-2 border-dashed border-pk-mark-unseen",
+/** The three status marks of Inicio's legend: filled circle (caught), ring (seen), dashed ring (not seen). */
+function Mark({ state, className }: { state: DexState; className?: string }) {
+  return (
+    <svg aria-hidden="true" width="10" height="10" viewBox="0 0 10 10" className={`${className ?? ""} ${state === "caught" ? "text-pk-mark-caught" : state === "seen" ? "text-pk-mark-seen" : "text-pk-mark-unseen"}`}>
+      {state === "caught" ? (
+        <circle cx="5" cy="5" r="5" fill="currentColor" />
+      ) : (
+        <circle cx="5" cy="5" r="4" fill="none" stroke="currentColor" strokeWidth="2" strokeDasharray={state === "unseen" ? "2.4 1.8" : undefined} />
+      )}
+    </svg>
+  )
 }
 const STATE_KEY: Record<DexState, string> = { caught: "dexStatus.caught", seen: "dexStatus.seen", unseen: "progreso.unseen" }
 
@@ -39,9 +47,13 @@ const Cell = memo(function Cell({
       tabIndex={tabIndex}
       onClick={() => onPick(cell.dex)}
       onFocus={() => onPick(cell.dex)}
-      className={`flex h-12 cursor-pointer flex-col items-center justify-center gap-1 rounded-[5px] bg-pk-gr-1 hover:bg-pk-gr-2 ${selected ? "bg-pk-gr-3 shadow-[inset_0_0_0_3px_rgb(var(--pk-p-400))]" : ""}`}
+      className={`relative flex h-[4.75rem] cursor-pointer flex-col items-center justify-end gap-0.5 rounded-[5px] bg-pk-gr-1 pb-1 hover:bg-pk-gr-2 ${selected ? "bg-pk-gr-3 shadow-[inset_0_0_0_3px_rgb(var(--pk-p-400))]" : ""}`}
     >
-      <i aria-hidden="true" className={`block h-2.5 w-2.5 rounded-[2px] ${MARK[cell.state]}`} />
+      <Mark state={cell.state} className="absolute left-1.5 top-1.5" />
+      {/* Caught and seen show their art (D18); a not-seen one keeps the number only, which also keeps the grid cheap. The 40 px slot is always there, so nothing shifts when art arrives. */}
+      <span aria-hidden="true" className="grid h-10 w-10 place-items-center overflow-hidden">
+        {cell.state !== "unseen" && <PokemonSprite id={cell.dex} form="base" palette="none" width={40} height={40} />}
+      </span>
       <span aria-hidden="true" className="font-pk-mono text-[12px] tabular-nums text-pk-tx-2">
         {String(cell.dex).padStart(4, "0")}
       </span>
@@ -51,7 +63,7 @@ const Cell = memo(function Cell({
 
 /**
  * One region as a numbered living dex: every species of the generation in dex order, each cell marked by
- * shape (filled = caught, ring = seen, dashed = not seen). The selected Pokémon's line names it (an unseen
+ * shape (filled circle = caught, ring = seen, dashed = not seen) and showing its art unless unseen. The selected Pokémon's line names it (an unseen
  * one stays ???) and offers its entry and the next one still missing.
  */
 export function RegionPage({ gen, breakdown }: { gen: number; breakdown: DexBreakdown }) {
@@ -156,7 +168,7 @@ export function RegionPage({ gen, breakdown }: { gen: number; breakdown: DexBrea
       <ul aria-label={t("progreso.legendLabel")} className="m-0 flex list-none flex-wrap gap-x-5 gap-y-1 p-0 text-[13px] text-pk-tx-2">
         {(["caught", "seen", "unseen"] as DexState[]).map((state) => (
           <li key={state} className="inline-flex items-center gap-2">
-            <i aria-hidden="true" className={`block h-2.5 w-2.5 rounded-[2px] ${MARK[state]}`} />
+            <Mark state={state} />
             {t(STATE_KEY[state])}
           </li>
         ))}

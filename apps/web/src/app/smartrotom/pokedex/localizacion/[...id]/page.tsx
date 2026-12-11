@@ -11,7 +11,6 @@ import { ScreenMessage, SkeletonRows } from "../../_components/ScreenState"
 import type { PossibleSpawn } from "../../_components/PossibleSpawns"
 import { SpawnTile } from "../../_components/SpawnTile"
 import { getTranslatedBiomeName } from "@/utils/pokemonTranslations"
-import { resolveBiome } from "../../_data/biomes"
 import { favoriteKey, useFavoriteKeys } from "../../_hooks/useFavorites"
 import { BookmarkIcon } from "@boffmedia/ui"
 import { FilterChip, Segmented } from "../../_components/ui"
@@ -66,7 +65,6 @@ export default function BiomeDetailPage() {
   const { getPokemonStatus } = usePokedexData()
   const [hideSeen, setHideSeen] = useState(false)
   const [hideCaught, setHideCaught] = useState(false)
-  const meta = resolveBiome(biomeId)
   const favoriteKeys = useFavoriteKeys()
   const [favoritesOnly, setFavoritesOnly] = useState(false)
   const [momento, setMomento] = useState<Momento>("all")
@@ -198,8 +196,8 @@ export default function BiomeDetailPage() {
         />
       ) : (
         sections.map(([method, list]) => (
-          <section key={method} aria-labelledby={`method-${method}`} className="flex flex-col gap-4">
-            <h2 id={`method-${method}`} className="m-0 flex items-baseline gap-2 border-b border-white/[0.08] pb-2 font-pk-display text-[1rem] font-semibold text-pk-surface-50">
+          <section key={method} aria-labelledby={`method-${method}`} className="flex flex-col gap-4 pk-compact:gap-2.5">
+            <h2 id={`method-${method}`} className="m-0 flex items-baseline gap-2 border-b border-white/[0.08] pb-1.5 font-pk-display text-[1rem] font-semibold text-pk-surface-50">
               {methodLabel(method)}
               <span className="font-pk-mono text-[0.75rem] font-normal text-pk-surface-500">{list.length}</span>
             </h2>
@@ -232,42 +230,49 @@ export default function BiomeDetailPage() {
       )
   }
 
+  // The groups below count a species once per method it spawns by, so their numbers can add up to more than the readout; the line says so only when it is true.
+  const momentoRows = activeMomento === "all" ? 0 : groups.reduce((n, [, list]) => n + list.filter((s) => matchesMoment(s.times, activeMomento)).length, 0)
+
   return (
     <ScreenShell>
       <BackLink href="/smartrotom/pokedex/localizacion" label={t("biome_back")} />
-      <div className="relative flex flex-wrap items-end justify-between gap-x-6 gap-y-3 border-b border-white/[0.08] pb-4 pl-4">
-        <span aria-hidden="true" className="absolute bottom-4 left-0 top-0 w-[3px] rounded-full" style={{ background: meta.color }} />
-        <div className="min-w-0">
-          <h1 className="m-0 font-pk-display text-[1.625rem] font-bold tracking-tight text-pk-surface-50 sm:text-[1.75rem]">{getTranslatedBiomeName(biomeId, t)}</h1>
-          {pokemon && total > 0 && (
-            <p className="m-0 mt-1 font-pk-mono text-[0.8125rem] tabular-nums text-pk-surface-400">{t("biome_progress", progress)}</p>
-          )}
-          {/* The line keeps its height whether or not a momento is chosen, so the head never moves. */}
-          {pokemon && total > 0 && canFilterByTime && (
-            <p role="status" className="m-0 mt-0.5 min-h-5 text-[0.8125rem] text-pk-surface-300">
-              {activeMomento === "all" ? "" : t("habitats.count", { count: momentoCount, momento: t(`habitats.momentoWord.${activeMomento}`) })}
-            </p>
-          )}
+      <div className="flex flex-col gap-2 border-b border-white/[0.08] pb-3 pk-compact:gap-1.5">
+        <div className="flex min-w-0 flex-wrap items-baseline gap-x-4 gap-y-0.5">
+          <h1 className="m-0 font-pk-display text-[1.625rem] font-bold tracking-tight text-pk-surface-50 pk-compact:text-[1.375rem]">{getTranslatedBiomeName(biomeId, t)}</h1>
+          {pokemon && total > 0 && <p className="m-0 font-pk-mono text-[0.8125rem] tabular-nums text-pk-surface-400">{t("biome_progress", progress)}</p>}
         </div>
-        <div role="group" aria-label={t("dexlist_filters")} className="flex flex-wrap items-center gap-1.5">
-          <FilterChip pressed={favoritesOnly} onClick={() => setFavoritesOnly((v) => !v)}>
-            <BookmarkIcon className="h-3.5 w-3.5" aria-hidden="true" />
-            {t("fav_only")}
-          </FilterChip>
+        {/* The line keeps its height whether or not a momento is chosen, so the head never moves. */}
+        {pokemon && total > 0 && canFilterByTime && (
+          <p role="status" className="m-0 min-h-5 text-[0.8125rem] text-pk-surface-300">
+            {activeMomento === "all"
+              ? ""
+              : t("habitats.count", {
+                  count: momentoCount,
+                  total: progress.total,
+                  momento: t(`habitats.momentoWord.${activeMomento}`),
+                }) +
+                (momentoRows > momentoCount ? ` · ${t("habitats.overlap", { sum: momentoRows })}` : "")}
+          </p>
+        )}
+        <div role="group" aria-label={t("dexlist_filters")} className="flex flex-wrap items-center gap-x-2 gap-y-1.5">
           {canFilterByTime && (
             <Segmented
               label={t("habitats.momentoLabel")}
-              variant="plain"
+              mode="radio"
               value={activeMomento}
               onChange={(value) => setMomento(parseMomento(value))}
               options={MOMENTOS.map((m) => ({ value: m, label: t(`habitats.momento.${m}`) }))}
+              className="[&>*]:px-2.5 pk-compact:[&>*]:px-2"
             />
           )}
-          <span aria-hidden="true" className="mx-1 h-5 w-px bg-white/[0.1]" />
-          <FilterChip pressed={hideSeen} onClick={() => setHideSeen((v) => !v)}>
+          <FilterChip pressed={favoritesOnly} onClick={() => setFavoritesOnly((v) => !v)} className="pk-compact:px-2.5 pk-compact:text-[0.75rem]">
+            <BookmarkIcon className="h-3.5 w-3.5" aria-hidden="true" />
+            {t("fav_only")}
+          </FilterChip>
+          <FilterChip pressed={hideSeen} onClick={() => setHideSeen((v) => !v)} className="pk-compact:px-2.5 pk-compact:text-[0.75rem]">
             {t("biome_hide_seen")}
           </FilterChip>
-          <FilterChip pressed={hideCaught} onClick={() => setHideCaught((v) => !v)}>
+          <FilterChip pressed={hideCaught} onClick={() => setHideCaught((v) => !v)} className="pk-compact:px-2.5 pk-compact:text-[0.75rem]">
             {t("biome_hide_caught")}
           </FilterChip>
         </div>

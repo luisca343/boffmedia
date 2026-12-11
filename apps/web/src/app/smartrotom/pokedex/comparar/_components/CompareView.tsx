@@ -11,8 +11,10 @@ import { PokemonSprite } from "../../_components/PokemonSprite"
 import { ScreenShell } from "../../_components/ScreenShell"
 import { ScreenMessage } from "../../_components/ScreenState"
 import { VoiceLine } from "../../_components/VoiceLine"
+import { ArrowRightIcon } from "@boffmedia/ui"
 import { Button, TypeChips } from "../../_components/ui"
-import { PokedexStatus } from "../../dexUtils"
+import { knowledgeLevel, reveals, type Knowledge } from "../../_utils/knowledge"
+import { usePkCompact } from "../../entrada/[[...params]]/_components/VariantTray"
 import { useCatalogue } from "../../_hooks/useCatalogue"
 import { statColor } from "../../_utils/dexMeta"
 import { entryLabel } from "../../_utils/entryNames"
@@ -106,18 +108,22 @@ export function CompareView() {
 
   const rows = useMemo(() => statRows(statsOf(a), statsOf(b)), [a, b])
   const { getPokemonStatus } = usePokedexData()
+  // What the player's Pokédex knows of each side (D18): the same rule as its entry.
+  const levelOf = (slot: Slot): Knowledge => (slot.state !== "ready" ? "unseen" : knowledgeLevel(getPokemonStatus(slot.pokemon.dex, slot.form)))
   // An unseen Pokémon is never named, here as on its entry.
-  const nameOf = (slot: Slot) => (slot.state !== "ready" ? "" : getPokemonStatus(slot.pokemon.dex, slot.form) === PokedexStatus.UNSEEN ? "???" : entryLabel(t, slot.pokemon.name, slot.form))
+  const nameOf = (slot: Slot) => (slot.state !== "ready" ? "" : reveals(levelOf(slot), "name") ? entryLabel(t, slot.pokemon.name, slot.form) : "???")
+  const levelA = levelOf(a)
+  const levelB = levelOf(b)
 
   return (
     <ScreenShell>
-      <section aria-labelledby={titleId} className="flex min-w-0 flex-col gap-5">
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-pk-ln-1 pb-3">
-          <h1 id={titleId} className="m-0 font-pc-display text-[1.625rem] font-bold leading-tight text-pk-tx-1">
+      <section aria-labelledby={titleId} className="flex min-w-0 flex-col gap-5 pk-compact:gap-2">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-pk-ln-1 pb-3 pk-compact:pb-2">
+          <h1 id={titleId} className="m-0 font-pc-display text-[1.625rem] font-bold leading-tight text-pk-tx-1 pk-compact:text-[1.25rem]">
             {t("comparar.title")}
           </h1>
           {anySide && (
-            <Button variant="neutral" size="md" href={swapHref(rawA, rawB)} className="ml-auto">
+            <Button variant="neutral" size="sm" href={swapHref(rawA, rawB)} className="ml-auto">
               {t("comparar.swap")}
             </Button>
           )}
@@ -132,7 +138,13 @@ export function CompareView() {
           ))}
         </div>
 
-        {both && <StatsPaired rows={rows} nameA={nameOf(a)} nameB={nameOf(b)} />}
+        {both && <StatsPaired rows={rows} nameA={nameOf(a)} nameB={nameOf(b)} showA={reveals(levelA, "stats")} showB={reveals(levelB, "stats")} />}
+
+        {(a.state === "ready" || b.state === "ready") && (
+          <div className="grid min-w-0 grid-cols-2 gap-x-6 gap-y-4">
+            {([a, b] as const).map((slot, i) => (slot.state === "ready" ? <Weaknesses key={`${SIDES[i]}:${slot.pokemon.dex}:${slot.form}`} weak={answerFor(typesOf(slot)).weak} level={levelOf(slot)} /> : <div key={SIDES[i]} />))}
+          </div>
+        )}
       </section>
     </ScreenShell>
   )
@@ -159,7 +171,7 @@ function Chooser({ side, onChoose }: { side: string; onChoose: (param: string) =
       // The same rule as the columns: an unseen Pokémon shows its number and «???», and its name does not match.
       const hits: typeof options = []
       for (const o of options) {
-        const unseen = getPokemonStatus(o.dex, o.form) === PokedexStatus.UNSEEN
+        const unseen = !reveals(knowledgeLevel(getPokemonStatus(o.dex, o.form)), "name")
         if (unseen ? q === "???" || String(o.dex) === q.replace(/^#?0*/, "") : o.title.toLowerCase().includes(q) || String(o.dex) === q.replace(/^#?0*/, "")) hits.push(unseen ? { ...o, title: "???" } : o)
         if (hits.length === 8) break
       }
@@ -198,6 +210,7 @@ function Chooser({ side, onChoose }: { side: string; onChoose: (param: string) =
 function Column({ side, slot, onChoose }: { side: string; slot: Slot; onChoose: (param: string) => void }) {
   const t = useTranslations("pokedex")
   const { getPokemonStatus } = usePokedexData()
+  const compact = usePkCompact()
 
   if (slot.state === "empty") {
     return (
@@ -228,27 +241,30 @@ function Column({ side, slot, onChoose }: { side: string; slot: Slot; onChoose: 
 
   const { pokemon, form, formIndex } = slot
   const status = getPokemonStatus(pokemon.dex, form)
-  const visible = status !== PokedexStatus.UNSEEN
+  const level = knowledgeLevel(status)
+  const visible = reveals(level, "name")
   const name = visible ? entryLabel(t, pokemon.name, form) : "???"
   const types = typesOf(slot)
-  const weak = answerFor(types).weak
+  const art = compact ? 56 : 128
   return (
-    <div className="flex min-w-0 flex-col gap-3">
-      <SideTag side={side} />
-      <div className="flex min-w-0 items-center gap-4">
-        <PokemonSprite id={pokemon.dex} form={form} palette="none" width={128} height={128} pixelated hide showStatus={false} />
-        <div className="flex min-w-0 flex-col gap-1.5">
-          <span className="font-pk-mono text-[12px] tabular-nums text-pk-tx-3">{String(pokemon.dex).padStart(4, "0")}</span>
-          <h2 className="m-0 truncate font-pc-display text-[1.375rem] font-bold leading-tight text-pk-tx-1" title={name}>
+    <div className="flex min-w-0 flex-col gap-3 pk-compact:gap-1.5">
+      <div className="flex min-w-0 items-center gap-4 pk-compact:gap-3">
+        <PokemonSprite id={pokemon.dex} form={form} palette="none" width={art} height={art} pixelated hide showStatus={false} />
+        <div className="flex min-w-0 flex-1 flex-col gap-1.5 pk-compact:gap-0.5">
+          <div className="flex min-w-0 items-center gap-2">
+            <SideTag side={side} />
+            <span className="font-pk-mono text-[12px] tabular-nums text-pk-tx-3">{String(pokemon.dex).padStart(4, "0")}</span>
+            <Link href={`/smartrotom/pokedex/entrada/${pokemon.dex}/${formIndex + 1}`} className="ml-auto inline-flex h-8 flex-none items-center gap-1 text-[0.8125rem] font-medium text-pk-primary-300 hover:underline hover:underline-offset-4">
+              {t("registro_view")}
+              <ArrowRightIcon className="h-3 w-3" aria-hidden="true" />
+            </Link>
+          </div>
+          <h2 className="m-0 truncate font-pc-display text-[1.375rem] font-bold leading-tight text-pk-tx-1 pk-compact:text-[1.125rem]" title={name}>
             {name}
           </h2>
-          {visible && <TypeChips types={types} size="md" />}
+          <div className="flex h-7 items-center">{visible && <TypeChips types={types} size={compact ? "sm" : "md"} />}</div>
         </div>
       </div>
-      <Button variant="soft" size="md" href={`/smartrotom/pokedex/entrada/${pokemon.dex}/${formIndex + 1}`} className="self-start">
-        {t("registro_view")}
-      </Button>
-      <Weaknesses weak={weak} />
     </div>
   )
 }
@@ -257,13 +273,15 @@ function SideTag({ side }: { side: string }) {
   return <span className="flex h-6 w-6 flex-none items-center justify-center rounded-[5px] border border-pk-ln-3 font-pk-mono text-[12px] font-semibold text-pk-tx-2">{side}</span>
 }
 
-function Weaknesses({ weak }: { weak: { m: number; types: string[] }[] }) {
+function Weaknesses({ weak, level }: { weak: { m: number; types: string[] }[]; level: Knowledge }) {
   const t = useTranslations("pokedex")
   const locale = useLocale()
   return (
-    <section className="flex flex-col gap-2">
+    <section className="flex min-w-0 flex-col gap-2">
       <h3 className="m-0 text-[0.8125rem] font-semibold text-pk-tx-2">{t("comparar.weak")}</h3>
-      {weak.length === 0 ? (
+      {!reveals(level, "effectiveness") ? (
+        <p className="m-0 text-[13px] text-pk-tx-3">{t("knowledge.lockedUnseen")}</p>
+      ) : weak.length === 0 ? (
         <p className="m-0 text-[13px] text-pk-tx-2">{t("comparar.noWeak")}</p>
       ) : (
         weak.map((group) => (
@@ -277,14 +295,15 @@ function Weaknesses({ weak }: { weak: { m: number; types: string[] }[] }) {
   )
 }
 
-function StatsPaired({ rows, nameA, nameB }: { rows: ReturnType<typeof statRows>; nameA: string; nameB: string }) {
+function StatsPaired({ rows, nameA, nameB, showA, showB }: { rows: ReturnType<typeof statRows>; nameA: string; nameB: string; showA: boolean; showB: boolean }) {
   const t = useTranslations("pokedex")
   if (rows.length === 0) return <p className="m-0 text-[13px] text-pk-tx-2">{t("stats_not_available")}</p>
   return (
+    <div className="flex min-w-0 flex-col gap-1">
     <table className="w-full min-w-0 border-collapse">
-      <caption className="mb-2 text-left text-[0.8125rem] font-semibold text-pk-tx-2">{t("comparar.stats")}</caption>
+      <caption className="mb-2 text-left text-[0.8125rem] font-semibold text-pk-tx-2 pk-compact:sr-only">{t("comparar.stats")}</caption>
       <thead>
-        <tr className="grid grid-cols-[4.5rem_minmax(0,1fr)_minmax(0,1fr)] gap-x-6 border-b border-pk-ln-1 pb-2 sm:grid-cols-[6rem_minmax(0,1fr)_minmax(0,1fr)]">
+        <tr className="grid grid-cols-[4.5rem_minmax(0,1fr)_minmax(0,1fr)] gap-x-6 border-b border-pk-ln-1 pb-2 pk-compact:pb-1 sm:grid-cols-[6rem_minmax(0,1fr)_minmax(0,1fr)]">
           <th scope="col" className="text-left text-[12px] font-normal text-pk-tx-3">
             {t("stats_stat")}
           </th>
@@ -298,23 +317,36 @@ function StatsPaired({ rows, nameA, nameB }: { rows: ReturnType<typeof statRows>
       </thead>
       <tbody>
         {rows.map((row) => (
-          <tr key={row.key} className="grid grid-cols-[4.5rem_minmax(0,1fr)_minmax(0,1fr)] items-center gap-x-6 border-b border-pk-ln-1 py-2 last:border-0 sm:grid-cols-[6rem_minmax(0,1fr)_minmax(0,1fr)]">
+          <tr key={row.key} className="grid grid-cols-[4.5rem_minmax(0,1fr)_minmax(0,1fr)] items-center gap-x-6 border-b border-pk-ln-1 py-2 pk-compact:py-0.5 last:border-0 sm:grid-cols-[6rem_minmax(0,1fr)_minmax(0,1fr)]">
             <th scope="row" className="text-left text-[0.8125rem] font-medium text-pk-tx-2">
               {row.key === "total" ? t("stats_total") : t(STAT_LABELS[row.key])}
             </th>
-            <Cell value={row.a} other={row.b} win={row.side === "a"} name={nameA} total={row.key === "total"} />
-            <Cell value={row.b} other={row.a} win={row.side === "b"} name={nameB} total={row.key === "total"} />
+            <Cell value={row.a} other={showA && showB ? row.b : 0} win={row.side === "a" && showA && showB} name={nameA} total={row.key === "total"} shown={showA} />
+            <Cell value={row.b} other={showA && showB ? row.a : 0} win={row.side === "b" && showA && showB} name={nameB} total={row.key === "total"} shown={showB} />
           </tr>
         ))}
       </tbody>
     </table>
+    {!(showA && showB) && <p className="m-0 text-[12px] text-pk-tx-3">{t("knowledge.lockedSeen")}</p>}
+    </div>
   )
 }
 
 /** One side of a stat: the number, the bar and, on the larger side, how much larger. Never colour alone. */
-function Cell({ value, other, win, name, total }: { value: number; other: number; win: boolean; name: string; total: boolean }) {
+function Cell({ value, other, win, name, total, shown }: { value: number; other: number; win: boolean; name: string; total: boolean; shown: boolean }) {
   const t = useTranslations("pokedex")
   const max = total ? Math.max(value, other, 1) : SCALE
+  // A side whose stats are not known yet shows a dash, never a number or a bar (D18).
+  if (!shown) {
+    return (
+      <td className="flex min-w-0 items-center gap-2 text-[0.9375rem] text-pk-tx-3">
+        <span className="w-9 flex-none text-right">
+          <span aria-hidden="true">—</span>
+          <span className="sr-only">{name}: {t("noData")}</span>
+        </span>
+      </td>
+    )
+  }
   return (
     <td className="flex min-w-0 items-center gap-2">
       <span className={`w-9 flex-none text-right font-pk-mono text-[0.9375rem] tabular-nums ${win ? "font-bold text-pk-tx-1" : "font-medium text-pk-tx-2"}`}>

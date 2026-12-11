@@ -22,6 +22,7 @@ import { connection } from "next/server"
 import { isVisibleBiome } from "@/utils/pokemonTranslations"
 import { ScreenShell } from "../../_components/ScreenShell"
 import { ScreenMessage } from "../../_components/ScreenState"
+import { Gate } from "./_components/KnowledgeGate"
 
 // A missing entry or form is one line in the voice, not a bare heading (plain props: this is a server component).
 function NotFound({ title }: { title: string }) {
@@ -43,7 +44,7 @@ function SectionHead({
 }: {
   num: string
   title: string
-  meta?: string
+  meta?: React.ReactNode
   sub?: string
   action?: React.ReactNode
 }) {
@@ -61,13 +62,13 @@ function SectionHead({
 }
 
 /** The species it evolves from, found in the evolution tree: the node whose `evos` holds this dex. */
-function findEvolvesFrom(tree: SubTree | undefined, dex: number): { name: string; level?: number } | null {
-  const walk = (nodes: SubTree): { name: string; level?: number } | null => {
+function findEvolvesFrom(tree: SubTree | undefined, dex: number): { name: string; dex: number; level?: number } | null {
+  const walk = (nodes: SubTree): { name: string; dex: number; level?: number } | null => {
     for (const node of Object.values(nodes)) {
       for (const child of Object.values(node.evos ?? {})) {
         if (child.dex === dex) {
           const leveling = child.methods?.find((m) => m.evoType === "leveling" && m.level)
-          return { name: node.pkm, level: leveling?.level }
+          return { name: node.pkm, dex: node.dex, level: leveling?.level }
         }
       }
       const deeper = walk(node.evos ?? {})
@@ -147,47 +148,65 @@ export default async function EntradaPokedex({ params }: any) {
             <SectionHead
               num="02"
               title={t("entrada_spawn_locations")}
-              meta={`(${spawns?.length ?? 0})`}
+              meta={
+                <Gate dex={pokemon.dex} form={formName} facet="spawns" fallback={null}>
+                  {`(${spawns?.length ?? 0})`}
+                </Gate>
+              }
               action={
                 <Link href="/smartrotom/pokedex/localizacion" className="inline-flex items-center gap-1 text-xs text-pk-primary-300 hover:underline hover:underline-offset-4">
                   {t("entrada_view_biomes")} <ArrowRightIcon className="h-3 w-3" />
                 </Link>
               }
             />
-            <p className="m-0 mb-3 text-[0.8125rem] text-pk-tx-2">
-              {behaviour ? t("behaviour.line", { flee: behaviour.flee, ignore: behaviour.ignore, attack: behaviour.attack }) : t("behaviour.none")}
-            </p>
-            <SpawnTable spawns={spawns} />
+            <Gate dex={pokemon.dex} form={formName} facet="spawns">
+              <p className="m-0 mb-3 text-[0.8125rem] text-pk-tx-2">
+                {behaviour ? t("behaviour.line", { flee: behaviour.flee, ignore: behaviour.ignore, attack: behaviour.attack }) : t("behaviour.none")}
+              </p>
+              <SpawnTable spawns={spawns} />
+            </Gate>
           </section>
 
           <section id="evo" className="scroll-mt-4">
             <SectionHead num="03" title={t("entrada_evolution_chain")} />
-            <EvoTree params={{ id: pokemon.dex.toString(), form: formName }} />
+            <Gate dex={pokemon.dex} form={formName} facet="evolution">
+              <EvoTree params={{ id: pokemon.dex.toString(), form: formName }} />
+            </Gate>
           </section>
 
           <section id="breeding" className="scroll-mt-4">
             <SectionHead num="04" title={t("entrada_breeding")} />
-            <BreedingSection pokemon={pokemon} formIndex={formIndex} />
+            <Gate dex={pokemon.dex} form={formName} facet="breeding">
+              <BreedingSection pokemon={pokemon} formIndex={formIndex} />
+            </Gate>
           </section>
 
           <section id="stats" className="scroll-mt-4">
             <SectionHead num="05" title={t("entrada_base_stats")} sub={t("entrada_stats_sub")} />
-            <StatsTable pokemon={pokemon} formIndex={formIndex} />
+            <Gate dex={pokemon.dex} form={formName} facet="stats">
+              <StatsTable pokemon={pokemon} formIndex={formIndex} />
+            </Gate>
           </section>
 
           <section id="effect" className="scroll-mt-4">
             <SectionHead num="06" title={t("entrada_type_effectiveness")} />
-            <TypeEffectivenessSection type1={type1} type2={type2} />
+            <Gate dex={pokemon.dex} form={formName} facet="effectiveness">
+              <TypeEffectivenessSection type1={type1} type2={type2} />
+            </Gate>
           </section>
 
           <section id="moves" className="scroll-mt-4">
             <SectionHead num="07" title={t("entrada_moves")} />
-            <UnifiedMovesTable pokemon={pokemon} formIndex={formIndex} moveData={moves} />
+            <Gate dex={pokemon.dex} form={formName} facet="moves">
+              <UnifiedMovesTable pokemon={pokemon} formIndex={formIndex} moveData={moves} />
+            </Gate>
           </section>
 
           <section id="variants" className="scroll-mt-4">
             <SectionHead num="08" title={t("entrada_variants_and_shiny")} />
-            <PalettesSection pokemonIndex={pokemonIndex} formName={formName} />
+            <Gate dex={pokemon.dex} form={formName} facet="variants">
+              <PalettesSection pokemonIndex={pokemonIndex} formName={formName} />
+            </Gate>
           </section>
         </div>
       </EntryHeader>

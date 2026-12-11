@@ -185,6 +185,7 @@
     "move_accuracy": "Accuracy",
     "move_pp": "PP",
     "move_pokemon": "Pokémon",
+    "learnersCount": "{count} Pokémon",
     "move_learners": "Pokémon that learn it",
     "ability_carriers": "Carriers",
     "movimientos_search_placeholder": "Search by name or effect…",
@@ -234,7 +235,8 @@
     "entrada_moves": "Moves",
     "goals_edit": "Edit",
     "goals_title": "Goals",
-    "habilidades_desc": "All abilities in the game",
+    "habilidades_count": "{count, plural, one {# ability} other {# abilities}}",
+    "habilidades_countOf": "{shown} of {total} abilities",
     "habilidades_eyebrow": "Abilities",
     "habilidades_loading": "Loading abilities...",
     "habilidades_title": "Abilities",
@@ -244,10 +246,10 @@
     "info_height": "Height",
     "info_weight": "Weight",
     "localizacion_biomes": "Biomes",
-    "localizacion_desc": "Where each Pokémon appears. The number is how many Pokémon appear in each place.",
+    "localizacion_desc": "Where each Pokémon appears. Each biome shows how many species spawn in it.",
     "localizacion_eyebrow": "Location",
-    "localizacion_pokemon": "Pokémon",
-    "localizacion_title": "Location",
+    "localizacion_species": "{count, plural, one {# species} other {# species}}",
+    "localizacion_title": "Habitats",
     "movedetail_desc": "Move details",
     "movedetail_eyebrow": "Move",
     "movedetail_title": "Move Details",
@@ -261,12 +263,11 @@
     "moves_pow": "Pow",
     "moves_tutor": "Tutor",
     "moves_type": "Type",
-    "movimientos_desc": "All moves in the game",
+    "movimientos_count": "{count, plural, one {# move} other {# moves}}",
+    "movimientos_countOf": "{shown} of {total} moves",
     "movimientos_eyebrow": "Moves",
     "movimientos_loading": "Loading moves...",
-    "movimientos_results": "results",
     "movimientos_title": "Moves",
-    "movimientos_total": "Total",
     "progress_captured": "Captured",
     "progress_seen": "Seen",
     "progress_shiny": "Shiny",
@@ -550,14 +551,14 @@
     "ref_show_all": "Show all {count}",
     "ref_show_less": "Show fewer",
     "biome_all_hidden": "Every Pokémon in this biome is hidden by the filters.",
-    "fav_only": "Favorites only",
-    "fav_none_hint": "Bookmark a form from its entry to filter by it here.",
+    "fav_only": "Following only",
+    "fav_none_hint": "Press Follow on a form's entry to filter by it here.",
     "fav_browse": "Browse the Pokédex",
-    "fav_no_match_biome": "{count, plural, one {Your favorite can't appear in this biome.} other {None of your # favorites can appear in this biome.}}",
+    "fav_no_match_biome": "{count, plural, one {The Pokémon you follow can't appear in this biome.} other {None of the # you follow can appear in this biome.}}",
     "fav_no_match_biome_hint": "{count, plural, one {This biome has # possible encounter.} other {This biome has # possible encounters.}}",
     "fav_show_all_encounters": "Show all encounters",
     "mine": {
-      "title": "My Pokédex",
+      "title": "Progress",
       "calendarAria": "{count, plural, one {# capture} other {# captures}} in the last {weeks} weeks",
       "calendarDay": "{count, plural, =0 {no captures} one {# capture} other {# captures}}",
       "calendarCaption": "{count, plural, one {# capture} other {# captures}} in the last {weeks} weeks",
@@ -579,7 +580,6 @@
       "meter": "<b>{caught}</b> of {total} · {pct}%"
     },
     "tipos": {
-      "desc": "Which types hurt it, which it resists and what it hits hard.",
       "pickAria": "Choose types",
       "pickOne": "Analyse {type}",
       "pokemonTitle": "<types></types> Pokémon",
@@ -805,10 +805,11 @@
       },
       "lost": {
         "title": "No signal from the game",
-        "hint": "I could not read the spawns. I will try again in 30 s."
+        "auto": "if not, I will try again in 30 s"
       },
       "banner": "No signal · last reading {age}.",
       "retry": "Retry",
+      "retryNow": "Retry now",
       "loading": "Reading the signals",
       "readingNow": "reading…",
       "liveChange": "{count, plural, one {New reading: # signal} other {New reading: # signals}}; {added} new and {gone} gone."
@@ -947,6 +948,13 @@
     "tab_breeding": "Breeding",
     "entrada_breeding": "Breeding",
     "noData": "No data",
+    "knowledge": {
+      "noteUnseen": "I have not seen it yet: all I have is its silhouette, number and region.",
+      "noteSeen": "I have only seen it: the rest of the entry opens once it is caught.",
+      "lockedUnseen": "No data until you see it",
+      "lockedSeen": "No data until you catch it",
+      "hiddenName": "???"
+    },
     "eggGroup": {
       "monster": "Monster",
       "water1": "Water 1",
@@ -1027,7 +1035,8 @@
         "dusk": "at dusk",
         "night": "at night"
       },
-      "count": "{count, plural, one {# can appear {momento}, by the clock} other {# can appear {momento}, by the clock}}",
+      "count": "{count, plural, one {# of {total} can appear {momento}} other {# of {total} can appear {momento}}}",
+      "overlap": "{sum} in the groups: a species counts in every method it spawns by",
       "momentoEmpty": "No Pokémon in this biome appears {momento}, by the clock."
     },
     "progreso": {
@@ -1047,6 +1056,10 @@
       "legendLabel": "Legend",
       "unseen": "Not seen",
       "viewEntry": "View entry",
+      "latest": "Latest captures",
+      "seeDiary": "See the diary",
+      "noStreak": "No streak yet",
+      "more": "More below",
       "nextMissing": "Next not caught",
       "regionDone": "You have every one in this region",
       "followNoReading": "Without a reading from the game I cannot tell if they can appear near you."
@@ -1054,7 +1067,7 @@
     "registro": {
       "voice": {
         "scan": "I'm scanning, one moment.",
-        "reveal": "Almost there. Identifying…",
+        "reveal": "Identifying… almost there.",
         "entry": "Got it: {name}, a new species for your Pokédex.",
         "form": "Got it: {name}, a new form for your Pokédex.",
         "again": "Got it: {name}. You had already registered it.",

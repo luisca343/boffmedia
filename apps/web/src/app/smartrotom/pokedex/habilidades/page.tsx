@@ -4,7 +4,7 @@ import { useTranslations } from "next-intl"
 import { useGetAllAbilities } from "@/hooks/pokemon/useGetAllAbilities"
 import { ScreenShell } from "../_components/ScreenShell"
 import { ConsultaTabs } from "../_components/ConsultaTabs"
-import { PageHead, MetaStat } from "../_components/PageHead"
+import { PageHead } from "../_components/PageHead"
 import { RefList } from "../_components/RefList"
 import { SearchField } from "../_components/SearchField"
 import { RetryButton, ScreenMessage, SkeletonRows } from "../_components/ScreenState"
@@ -43,18 +43,16 @@ export default function HabilidadesPage() {
   return (
     <ScreenShell>
       <ConsultaTabs current="habilidades" />
-      <PageHead
-        title={t("habilidades_title")}
-        desc={t("habilidades_desc")}
-        meta={
-          <>
-            <MetaStat label={t("movimientos_total")} value={abilities?.length ?? 0} />
-            <MetaStat label={t("movimientos_results")} value={items.length} />
-          </>
-        }
-      />
+      <PageHead title={t("habilidades_title")} hideTitle />
 
-      <SearchField value={q} onChange={setQ} placeholder={t("habilidades_search_placeholder")} />
+      <div className="flex items-center gap-4">
+        <div className="min-w-0 flex-1">
+          <SearchField value={q} onChange={setQ} placeholder={t("habilidades_search_placeholder")} />
+        </div>
+        <span role="status" className="flex-none whitespace-nowrap font-pk-mono text-xs tabular-nums text-pk-surface-300">
+          {!abilities ? "" : items.length === abilities.length ? t("habilidades_count", { count: abilities.length }) : t("habilidades_countOf", { shown: items.length, total: abilities.length })}
+        </span>
+      </div>
 
       <div className="grid grid-cols-1 items-start gap-8 xl:grid-cols-[minmax(0,1fr)_26rem]">
         <div className="min-w-0">
@@ -63,7 +61,7 @@ export default function HabilidadesPage() {
           ) : error && !abilities ? (
             <ScreenMessage tone="error" title={t("ref_load_error")} action={<RetryButton onClick={() => void refetch()} label={t("dexlist_retry")} />} />
           ) : items.length ? (
-            <RefList items={items} activeKey={activeKey} onSelect={setSelected} countLabel={t("ability_carriers")} label={t("habilidades_title")} />
+            <RefList items={items} activeKey={activeKey} onSelect={setSelected} countText={(count) => t("learnersCount", { count })} label={t("habilidades_title")} />
           ) : (
             <ScreenMessage title={t("habilidades_no_results")} hint={t("dexlist_no_results_hint")} />
           )}

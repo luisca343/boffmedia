@@ -176,7 +176,7 @@ function BannerAge({ lastReadAt }: { lastReadAt: number | null }) {
 
 const REFRESH_PROPS = { width: 16, height: 16, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 2, strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": true } as const
 
-function RetryButton({ onClick, className = "" }: { onClick: () => void; className?: string }) {
+function RetryButton({ onClick, className = "", label }: { onClick: () => void; className?: string; label?: string }) {
   const t = useTranslations("pokedex")
   return (
     <button type="button" onClick={onClick} className={`inline-flex h-8 flex-none items-center gap-1.5 rounded-[7px] border border-pk-ln-3 px-2.5 text-[13px] font-semibold text-pk-tx-1 hover:bg-pk-gr-3 ${className}`}>
@@ -184,7 +184,7 @@ function RetryButton({ onClick, className = "" }: { onClick: () => void; classNa
         <path d="M20 12a8 8 0 1 1-2.6-5.9" />
         <path d="M20 4v5h-5" />
       </svg>
-      {t("inicio.retry")}
+      {label ?? t("inicio.retry")}
     </button>
   )
 }
@@ -375,7 +375,18 @@ export function InicioBoard(props: InicioBoardProps) {
   type Empty = { title: string; hint: string; action?: ReactNode }
   let empty: Empty | null = null
   if (!feedLoading) {
-    if (lost) empty = { title: t("inicio.lost.title"), hint: t("inicio.lost.hint"), action: <RetryButton onClick={onRetryReading} /> }
+    // One retry cue: the button and the automatic retry live in a single sentence.
+    if (lost)
+      empty = {
+        title: t("inicio.lost.title"),
+        hint: "",
+        action: (
+          <span className="inline-flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-[13px] text-pk-tx-2">
+            <RetryButton onClick={onRetryReading} label={t("inicio.retryNow")} />
+            <span>· {t("inicio.lost.auto")}</span>
+          </span>
+        ),
+      }
     else if (spawns.length === 0) empty = { title: t("inicio.empty.noneTitle"), hint: t("inicio.empty.noneHint") }
     else if (shown.length === 0) {
       const showAll = (
@@ -545,7 +556,7 @@ export function InicioBoard(props: InicioBoardProps) {
         ) : empty ? (
           <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 px-4 text-center">
             <p className="m-0 text-[15px] font-semibold text-pk-tx-1">{empty.title}</p>
-            <p className="m-0 max-w-[44ch] text-[13px] text-pk-tx-2">{empty.hint}</p>
+            {empty.hint && <p className="m-0 max-w-[44ch] text-[13px] text-pk-tx-2">{empty.hint}</p>}
             {empty.action && <div className="mt-1">{empty.action}</div>}
           </div>
         ) : (
@@ -558,7 +569,7 @@ export function InicioBoard(props: InicioBoardProps) {
             onBlur={(e) => {
               if (!e.currentTarget.contains(e.relatedTarget as Node | null)) onPreview(null)
             }}
-            className={`absolute inset-0 overflow-clip [overflow-clip-margin:6px] ${stale ? "pk-nb-old" : ""}`}
+            className={`absolute inset-0 overflow-clip [overflow-clip-margin:6px] ${stale ? "[&_.pk-nb-tile:not(.is-un)_.pk-nb-art_img]:opacity-80 [&_.pk-nb-tile:not(.is-un)_.pk-nb-art_img]:grayscale-[.5] [&_.pk-nb-fol]:opacity-80" : ""}`}
             style={{ "--ts": `${fit.step}px`, "--th": `${fit.th}px` } as CSSProperties}
           >
             {rows.map((row, i) => {

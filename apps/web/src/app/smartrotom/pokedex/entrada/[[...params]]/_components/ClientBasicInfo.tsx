@@ -4,8 +4,9 @@ import type { Abilities, Pokemon } from "@/types/Pokemon"
 import Link from "next/link"
 import { useLocale, useTranslations } from "next-intl"
 import { Check, ChevronRightIcon, Minus, X } from "@boffmedia/ui"
-import { PokedexStatus } from "../../../dexUtils"
 import { usePokedexData } from "@/hooks/usePokedexData"
+import { knowledgeLevel, reveals } from "../../../_utils/knowledge"
+import { Dash } from "./KnowledgeGate"
 import { speciesLabel } from "../../../_utils/entryNames"
 import { originParam } from "../../../_utils/originLink"
 import { rideLines, type Tri } from "../_utils/entryFacts"
@@ -23,10 +24,10 @@ function Label({ id, children }: { id: string; children: React.ReactNode }) {
 }
 
 /** One «En el servidor» line: icon and words, never colour alone. */
-function RideRow({ label, value }: { label: string; value: Tri }) {
+function RideRow({ label, value, hidden }: { label: string; value: Tri; hidden?: boolean }) {
   const t = useTranslations("pokedex")
-  const Icon = value === "yes" ? Check : value === "no" ? X : Minus
-  const word = value === "yes" ? t("ride.yes") : value === "no" ? t("ride.no") : t("noData")
+  const Icon = hidden || value === "unknown" ? Minus : value === "yes" ? Check : X
+  const word = hidden ? <Dash /> : value === "yes" ? t("ride.yes") : value === "no" ? t("ride.no") : t("noData")
   return (
     <div className="flex items-center gap-2 py-1.5">
       <Icon aria-hidden="true" className={`h-3.5 w-3.5 flex-none ${value === "yes" ? "text-pk-primary-300" : "text-pk-tx-3"}`} />
@@ -73,22 +74,26 @@ export function BasicInfo({
   /** Biomes it spawns in (GET biomes/:name); null when the read failed. */
   biomeCount: number | null
   /** The species it evolves from, from the evolution data; null when it evolves from none. */
-  evolvesFrom: { name: string; level?: number } | null
+  evolvesFrom: { name: string; dex: number; level?: number } | null
 }) {
   const t = useTranslations("pokedex")
   const { getPokemonStatus } = usePokedexData()
-  const isVisible = getPokemonStatus(pokemon.dex, formName) !== PokedexStatus.UNSEEN
-  const description = isVisible ? t(`pixelmon_${pokemon.name.toLowerCase()}_description`) : t("unknown_description")
+  const level = knowledgeLevel(getPokemonStatus(pokemon.dex, formName))
+  const isVisible = reveals(level, "name")
+  const showSize = reveals(level, "size")
+  const showDetail = reveals(level, "abilities")
+  const description = reveals(level, "description") ? t(`pixelmon_${pokemon.name.toLowerCase()}_description`) : null
   const abilities = (pokemon.forms[formIndex].abilities || pokemon.forms[0].abilities) as Abilities
 
   const height = pokemon.forms[formIndex].dimensions?.height || pokemon.forms[0]?.dimensions?.height
   const catchRate = pokemon.forms[formIndex].catchRate ?? pokemon.forms[0]?.catchRate
   const ride = rideLines(pokemon.forms[formIndex].movement ?? pokemon.forms[0]?.movement)
 
-  const facts = [
-    { label: t("info_height"), value: height ? `${height}` : "—", unit: "m" },
-    { label: t("info_weight"), value: pokemon.forms[formIndex].weight || pokemon.forms[0]?.weight || "—", unit: "kg" },
-    { label: t("info_catch_rate"), value: catchRate !== undefined ? `${catchRate}` : "—", unit: "/255" },
+  const weight = pokemon.forms[formIndex].weight || pokemon.forms[0]?.weight
+  const facts: { label: string; value: React.ReactNode; unit?: string }[] = [
+    { label: t("info_height"), value: !showSize ? <Dash /> : height ? `${height}` : "—", unit: showSize && height ? "m" : undefined },
+    { label: t("info_weight"), value: !showSize ? <Dash /> : weight || "—", unit: showSize && weight ? "kg" : undefined },
+    { label: t("info_catch_rate"), value: !showDetail ? <Dash /> : catchRate !== undefined ? `${catchRate}` : "—", unit: showDetail && catchRate !== undefined ? "/255" : undefined },
   ]
 
   const renderAbility = (ability: string, hidden: boolean) => {
@@ -115,20 +120,22 @@ export function BasicInfo({
   }
 
   const idBase = `info-${pokemon.dex}`
-  const evolvesName = evolvesFrom ? speciesLabel(t, evolvesFrom.name) : null
-  const hasWhere = biomeCount !== null || evolvesFrom !== null
+  const evolvesSeen = evolvesFrom ? knowledgeLevel(getPokemonStatus(evolvesFrom.dex, "base")) !== "unseen" : false
+  const evolvesName = evolvesFrom ? (evolvesSeen ? speciesLabel(t, evolvesFrom.name) : "???") : null
+  const hasWhere = showSize && (biomeCount !== null || evolvesFrom !== null)
 
   return (
     <div className="flex min-w-0 flex-col gap-6">
+      {level !== "caught" && <p className="m-0 max-w-[62ch] text-[0.8125rem] leading-[1.5] text-pk-tx-2">{level === "seen" ? t("knowledge.noteSeen") : t("knowledge.noteUnseen")}</p>}
       <section aria-labelledby={`${idBase}-desc`}>
         <Label id={`${idBase}-desc`}>{t("info_description")}</Label>
-        <p className="m-0 max-w-[62ch] text-[1.0625rem] leading-[1.6] text-pk-tx-1">{description}</p>
+        {description !== null ? <p className="m-0 max-w-[62ch] text-[1.0625rem] leading-[1.6] text-pk-tx-1">{description}</p> : <p className="m-0 text-[1.0625rem] text-pk-tx-3"><Dash /></p>}
       </section>
 
       <section aria-labelledby={`${idBase}-data`}>
         <Label id={`${idBase}-data`}>{t("info_data")}</Label>
         <div className="flex flex-wrap items-end gap-x-8 gap-y-4">
-          {height ? <HeightBars name={isVisible ? speciesLabel(t, pokemon.name) : "???"} height={Number(height)} /> : null}
+          {showSize && height ? <HeightBars name={isVisible ? speciesLabel(t, pokemon.name) : "???"} height={Number(height)} /> : null}
           <dl className="m-0 grid min-w-[15rem] flex-1 grid-cols-3 border-y border-pk-ln-1 pk-compact:grid-cols-2">
             {facts.map((fact, i) => (
               <div
@@ -149,9 +156,9 @@ export function BasicInfo({
         <div className="mt-4 max-w-[22rem]">
           <h4 className="m-0 mb-1 text-[0.8125rem] font-semibold text-pk-tx-2">{t("ride.title")}</h4>
           <dl className="m-0 divide-y divide-pk-ln-1 border-y border-pk-ln-1">
-            <RideRow label={t("ride.ride")} value={ride.ride} />
-            <RideRow label={t("ride.fly")} value={ride.fly} />
-            <RideRow label={t("ride.surf")} value={ride.surf} />
+            <RideRow label={t("ride.ride")} value={ride.ride} hidden={!reveals(level, "ride")} />
+            <RideRow label={t("ride.fly")} value={ride.fly} hidden={!reveals(level, "ride")} />
+            <RideRow label={t("ride.surf")} value={ride.surf} hidden={!reveals(level, "ride")} />
           </dl>
         </div>
       </section>
@@ -180,8 +187,16 @@ export function BasicInfo({
       <section aria-labelledby={`${idBase}-abilities`}>
         <Label id={`${idBase}-abilities`}>{t("info_abilities")}</Label>
         <ul className="m-0 list-none divide-y divide-pk-ln-1 border-y border-pk-ln-1 p-0">
-          {abilities?.abilities?.map((ability: string) => renderAbility(ability, false))}
-          {abilities?.hiddenAbilities?.map((ability: string) => renderAbility(ability, true))}
+          {showDetail ? (
+            <>
+              {abilities?.abilities?.map((ability: string) => renderAbility(ability, false))}
+              {abilities?.hiddenAbilities?.map((ability: string) => renderAbility(ability, true))}
+            </>
+          ) : (
+            <li className="py-3 text-[0.9375rem] text-pk-tx-3">
+              <Dash />
+            </li>
+          )}
         </ul>
       </section>
     </div>

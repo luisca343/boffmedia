@@ -1,10 +1,10 @@
 "use client"
-import { useState, useEffect, useId, useCallback, useMemo, useRef, type CSSProperties, type KeyboardEvent, type ReactNode } from "react"
+import { useState, useEffect, useId, useCallback, useMemo, useRef, type CSSProperties, type KeyboardEvent, type ReactNode, type SelectHTMLAttributes } from "react"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import Link from "next/link"
 import { useTranslations } from "next-intl"
 // unslop-anything-ignore sparkle-icon (Pokédex chart: the shiny mark, always beside its word)
-import { SearchIcon, BookmarkIcon, X as XIcon, SparklesIcon } from "@boffmedia/ui"
+import { SearchIcon, BookmarkIcon, ChevronDownIcon, X as XIcon, SparklesIcon } from "@boffmedia/ui"
 import { usePokedexData } from "@/hooks/usePokedexData"
 import { useGetAllMoves } from "@/hooks/pokemon/useGetAllMoves"
 import { useGetAllAbilities } from "@/hooks/pokemon/useGetAllAbilities"
@@ -14,7 +14,7 @@ import { useRotomUuid } from "@/components/smartrotom/behavior/useRotomUuid"
 import { useBoffSession } from "@/services/useBoffSession"
 import type { Pokemon } from "@/types/Pokemon"
 import { ModalShell } from "@/components/smartrotom/behavior/ModalShell"
-import { Button, FilterChip, Input, Segmented } from "../../../_components/ui"
+import { Button, FilterChip, Input, inputClass, Segmented } from "../../../_components/ui"
 import { FollowMark } from "../../../_components/DexBrand"
 import { DexCombobox } from "../../../_components/DexCombobox"
 import { PokemonSprite } from "../../../_components/PokemonSprite"
@@ -957,9 +957,23 @@ function ListRows({ d, current, rail, onNavigate }: { d: DexList; current: { dex
   )
 }
 
-const fieldCls = "h-8 min-w-0 w-full rounded-[7px] border border-pk-ln-2 bg-pk-gr-0 px-2 text-[12px] text-pk-tx-1"
+/** The kit's field recipe on a native select: the browser's own arrow and menu chrome are replaced by the same field and a chevron. */
+const selectCls = `${inputClass("sm")} min-w-0 appearance-none truncate pr-7 text-[0.75rem] [color-scheme:dark]`
 
-function ListColumn({ d, current, onNavigate }: { d: DexList; current: { dex: number; form: string }; onNavigate?: () => void }) {
+function SelectField({ label, children, ...rest }: { label: string } & SelectHTMLAttributes<HTMLSelectElement>) {
+  return (
+    <label className="relative block min-w-0">
+      <span className="sr-only">{label}</span>
+      <select {...rest} className={selectCls}>
+        {children}
+      </select>
+      <ChevronDownIcon aria-hidden="true" className="pointer-events-none absolute right-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-pk-surface-400" />
+    </label>
+  )
+}
+
+/** `dense`: the dialog under pk-compact. Filters and actions pack into fewer rows so the list keeps the room. */
+function ListColumn({ d, current, onNavigate, dense = false }: { d: DexList; current: { dex: number; form: string }; onNavigate?: () => void; dense?: boolean }) {
   const { t, searchQuery, setSearchQuery, gen, setGen, type, setType, show, setShow, unit, setUnit, onlyFavorites, setOnlyFavorites, breakdown, catalogue, entries, visible, tally, signedOut, failed, loading, showLabel, clearAll } = d
   const router = useRouter()
   const { refetch } = usePokedexData()
@@ -984,56 +998,66 @@ function ListColumn({ d, current, onNavigate }: { d: DexList; current: { dex: nu
   const noun = unit === "forms" ? t("index.formsResults") : t("index.unitSpecies").toLowerCase()
   const filtered = Boolean(searchQuery.trim()) || onlyFavorites || type !== null || show !== "all" || gen !== null || d.move !== null || d.ability !== null
   const learn = learnSummary(d, false)
+  const followButton = (
+    <button
+      type="button"
+      aria-pressed={onlyFavorites}
+      title={t("dexlist_favorites_filter")}
+      onClick={() => setOnlyFavorites((v) => !v)}
+      className={`inline-flex h-8 flex-none items-center gap-1.5 rounded-[7px] border border-pk-ln-2 text-[12px] font-semibold ${dense ? "w-8 justify-center" : "px-2.5"} ${onlyFavorites ? "bg-pk-gr-3 text-pk-tx-1 shadow-[inset_0_0_0_2px_rgb(var(--pk-p-400))]" : "text-pk-tx-2 hover:bg-pk-gr-2"}`}
+    >
+      <FollowMark size={12} />
+      <span className={dense ? "sr-only" : undefined}>{t("dexlist_favorites")}</span>
+    </button>
+  )
+  const statusLine = (
+    <p role="status" className="m-0 flex min-h-4 min-w-0 flex-1 items-center gap-2 text-[12px] leading-4 text-pk-tx-3">
+      <span className="min-w-0 truncate">{loading ? "" : learn.state === "none" ? t("elist.count", { shown: visible.length, total: entries.length, noun }) : learn.text}</span>
+      {learn.retry && (
+        <button type="button" onClick={learn.retry} className="inline-flex h-6 flex-none items-center rounded-[7px] border border-pk-ln-3 px-2 text-[12px] font-semibold text-pk-tx-1 hover:bg-pk-gr-3">
+          {t("dexlist_retry")}
+        </button>
+      )}
+    </p>
+  )
 
   return (
     <div className="flex h-full min-h-0 min-w-0 flex-col bg-pk-gr-1 text-pk-tx-1">
       <div className="flex flex-none flex-col gap-1.5 border-b border-pk-ln-1 p-3 pk-compact:p-2">
-        <label className="block">
-          <span className="sr-only">{t("dexlist_search_placeholder")}</span>
-          <input
-            type="search"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder={t("dexlist_search_placeholder")}
-            className={fieldCls}
-          />
-        </label>
+        <div className="flex gap-1.5">
+          <label className="block min-w-0 flex-1">
+            <span className="sr-only">{t("dexlist_search_placeholder")}</span>
+            <Input size="sm" type="search" value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} placeholder={t("dexlist_search_placeholder")} />
+          </label>
+          {dense && followButton}
+        </div>
         <div className="grid grid-cols-3 gap-1.5">
-          <label>
-            <span className="sr-only">{t("dexlist_filter_gen")}</span>
-            <select value={gen === null ? "" : String(gen)} onChange={(e) => setGen(e.target.value ? Number(e.target.value) : null)} className={fieldCls}>
-              <option value="">{t("index.allRegions")}</option>
-              {gens.map((g) => (
-                <option key={g} value={g}>
-                  {regionName(t, g) ?? generationLabel(t, g)}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label>
-            <span className="sr-only">{t("dexlist_filter_status")}</span>
-            <select value={show} onChange={(e) => setShow(e.target.value as Show)} className={fieldCls}>
-              {SHOWS.map((s) => (
-                <option key={s} value={s}>
-                  {showLabel[s]}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label>
-            <span className="sr-only">{t("dexlist_filter_type")}</span>
-            <select value={type ?? ""} onChange={(e) => setType(e.target.value || null)} className={fieldCls}>
-              <option value="">{t("dexlist_filter_type")}</option>
-              {ALL_TYPES.map((x) => (
-                <option key={x} value={x}>
-                  {t(TYPE_LABEL_KEYS[x] ?? x)}
-                </option>
-              ))}
-            </select>
-          </label>
+          <SelectField label={t("dexlist_filter_gen")} value={gen === null ? "" : String(gen)} onChange={(e) => setGen(e.target.value ? Number(e.target.value) : null)}>
+            <option value="">{t("index.allRegions")}</option>
+            {gens.map((g) => (
+              <option key={g} value={g}>
+                {regionName(t, g) ?? generationLabel(t, g)}
+              </option>
+            ))}
+          </SelectField>
+          <SelectField label={t("dexlist_filter_status")} value={show} onChange={(e) => setShow(e.target.value as Show)}>
+            {SHOWS.map((s) => (
+              <option key={s} value={s}>
+                {showLabel[s]}
+              </option>
+            ))}
+          </SelectField>
+          <SelectField label={t("dexlist_filter_type")} value={type ?? ""} onChange={(e) => setType(e.target.value || null)}>
+            <option value="">{t("dexlist_filter_type")}</option>
+            {ALL_TYPES.map((x) => (
+              <option key={x} value={x}>
+                {t(TYPE_LABEL_KEYS[x] ?? x)}
+              </option>
+            ))}
+          </SelectField>
         </div>
         <div className="flex gap-1.5">
-          <div role="radiogroup" aria-label={t("index.unitAria")} className="flex min-w-0 flex-1 overflow-hidden rounded-[7px] border border-pk-ln-2">
+          <div role="radiogroup" aria-label={t("index.unitAria")} className={`flex min-w-0 overflow-hidden rounded-[7px] border border-pk-ln-2 ${dense ? "w-[10.5rem] flex-none" : "flex-1"}`}>
             {(["species", "forms"] as Unit[]).map((u) => (
               <button
                 key={u}
@@ -1047,29 +1071,14 @@ function ListColumn({ d, current, onNavigate }: { d: DexList; current: { dex: nu
               </button>
             ))}
           </div>
-          <button
-            type="button"
-            aria-pressed={onlyFavorites}
-            title={t("dexlist_favorites_filter")}
-            onClick={() => setOnlyFavorites((v) => !v)}
-            className={`inline-flex h-8 flex-none items-center gap-1.5 rounded-[7px] border border-pk-ln-2 px-2.5 text-[12px] font-semibold ${onlyFavorites ? "bg-pk-gr-3 text-pk-tx-1 shadow-[inset_0_0_0_2px_rgb(var(--pk-p-400))]" : "text-pk-tx-2 hover:bg-pk-gr-2"}`}
-          >
-            <FollowMark size={12} />
-            {t("dexlist_favorites")}
-          </button>
+          {!dense && followButton}
+          {dense && statusLine}
         </div>
         <div className="grid grid-cols-2 gap-1.5">
           <LearnCombos d={d} size="sm" wrapperClassName="min-w-0" />
         </div>
         <LearnChips d={d} withLine={false} />
-        <p role="status" className="m-0 flex min-h-4 items-center gap-2 text-[12px] leading-4 text-pk-tx-3">
-          <span className="min-w-0 truncate">{loading ? "" : learn.state === "none" ? t("elist.count", { shown: visible.length, total: entries.length, noun }) : learn.text}</span>
-          {learn.retry && (
-            <button type="button" onClick={learn.retry} className="inline-flex h-6 flex-none items-center rounded-[7px] border border-pk-ln-3 px-2 text-[12px] font-semibold text-pk-tx-1 hover:bg-pk-gr-3">
-              {t("dexlist_retry")}
-            </button>
-          )}
-        </p>
+        {!dense && statusLine}
       </div>
 
       <div className="min-h-0 flex-1 overflow-y-auto" data-list-scroll="">
@@ -1109,7 +1118,7 @@ function ListColumn({ d, current, onNavigate }: { d: DexList; current: { dex: nu
             </>
           )}
         </div>
-        <div className="grid grid-cols-1 gap-1.5">
+        <div className={`grid gap-1.5 ${dense ? "grid-cols-2" : "grid-cols-1"}`}>
           <button
             type="button"
             onClick={nextMissing}
@@ -1190,7 +1199,7 @@ export function EntryList({ current, compact }: { current: { dex: number; form: 
           scrimClassName="z-[80] flex items-center justify-start bg-black/70 p-3"
           className="h-[min(560px,calc(100vh-24px))] w-[min(320px,100%)] overflow-hidden rounded-[10px] border border-pk-ln-2 shadow-[0_8px_40px_rgba(0,0,0,.6)]"
         >
-          <ListColumn d={d} current={current} onNavigate={() => setOpen(false)} />
+          <ListColumn d={d} current={current} onNavigate={() => setOpen(false)} dense />
         </ModalShell>
       )}
     </aside>

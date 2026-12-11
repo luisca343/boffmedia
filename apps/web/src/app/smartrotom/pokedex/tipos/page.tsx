@@ -77,10 +77,11 @@ function Tipos() {
 
   return (
     <>
-      <div ref={top} aria-hidden="true" className="-mb-[1.375rem] h-0" />
+      <div ref={top} aria-hidden="true" className="-mb-[1.375rem] h-0 pk-compact:-mb-3" />
       <PageHead
         title={t("tipos_title")}
-        desc={view === "analysis" ? t("tipos.desc") : t("tipos.chartDesc")}
+        hideTitle
+        desc={view === "chart" ? t("tipos.chartDesc") : undefined}
         meta={
           <Segmented
             label={t("tipos.viewAria")}

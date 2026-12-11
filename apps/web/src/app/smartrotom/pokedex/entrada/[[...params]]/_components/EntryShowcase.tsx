@@ -7,7 +7,7 @@ import { usePokedexData } from "@/hooks/usePokedexData"
 import type { Pokemon } from "@/types/Pokemon"
 import { findVariant, modelVariantKey, preloadModelAssets } from "@boffmedia/tools-pokemon/model-catalog"
 import type { ModelViewerStatus } from "@boffmedia/tools-pokemon/model-viewer"
-import { getForm, paletteLabel, PILL_STATUS, PokedexStatus, spriteVisibility } from "../../../dexUtils"
+import { getForm, paletteLabel, PILL_STATUS, spriteVisibility } from "../../../dexUtils"
 import { StatusPill, TypeChip } from "../../../_components/ui"
 import { useElementSize } from "../../../_components/inicio/InicioPanel"
 import { useModelPreference } from "../../../_hooks/useModelPreference"
@@ -15,6 +15,7 @@ import { useSpeciesModels } from "../../../_hooks/useSpeciesModels"
 import { speciesLabel } from "../../../_utils/entryNames"
 import { regionName } from "../../../_utils/generation"
 import { modelAssetUrl } from "../../../_utils/modelCatalog"
+import { knowledgeLevel, reveals } from "../../../_utils/knowledge"
 import { accentForUi, resolveAccent } from "../../../_utils/typeAccent"
 import { compareHref, slotParam } from "../../../comparar/_utils/compare"
 import { caption, isBattleOnly, palShort, paletteGroup } from "../_utils/variants"
@@ -28,6 +29,8 @@ const EntryModel = lazy(() => loadEntryModel().then((module) => ({ default: modu
 
 // Every Pixelmon sprite is 96 px square.
 const SPRITE = 96
+// Each side of the stage keeps this much clear of art: the Sprite | 3D switch lives in the left one.
+const GUTTER = 64
 
 /**
  * The showcase: identity, a stage of fixed size (sprite or 3D), Seguir and Compartir, and the
@@ -44,7 +47,10 @@ export function EntryShowcase({ pokemon, formIndex, formName }: { pokemon: Pokem
   const form = pokemon.forms[formIndex] ?? pokemon.forms[0]
 
   const status = getPokemonStatus(pokemon.dex, formName)
-  const isVisible = status !== PokedexStatus.UNSEEN
+  const level = knowledgeLevel(status)
+  const isVisible = reveals(level, "name")
+  // Form and palette names are a sighting's art; an unseen one never names them.
+  const namesShown = reveals(level, "variants")
   const dexLabel = String(pokemon.dex).padStart(4, "0")
   const displayName = isVisible ? speciesLabel(t, pokemon.name) : "???"
   const types = ((form?.types ?? pokemon.forms[0]?.types ?? []) as (string | null | undefined)[]).filter((x): x is string => Boolean(x))
@@ -54,7 +60,7 @@ export function EntryShowcase({ pokemon, formIndex, formName }: { pokemon: Pokem
 
   // ---- Stage and 3D ---------------------------------------------------------------------------
   const [stageRef, stage] = useElementSize<HTMLDivElement>()
-  const scale = stage ? Math.max(1, Math.floor(Math.min(stage.w, stage.h) / SPRITE)) : 1
+  const scale = stage ? Math.max(1, Math.floor(Math.min(stage.w - 2 * GUTTER, stage.h) / SPRITE)) : 1
   const art = SPRITE * scale
 
   const [showModel, setShowModel] = useModelPreference()
@@ -104,27 +110,30 @@ export function EntryShowcase({ pokemon, formIndex, formName }: { pokemon: Pokem
   const noArt = (tile: PaletteInfo) => tile.name !== "none" && !tile.sprite
   const stageArt = { form: formName, palette, resource: sprite, noArt: noArt(selectedTile), directUrl: !sprite && palette === "none" ? form?.spriteUrl : undefined }
 
+  const hidden = t("knowledge.hiddenName")
   const formItems: TrayItem[] = pokemon.forms.map((f, idx) => {
     const name = f.name || "base"
+    // Each form is judged by its own sighting: another form of a seen species can still be unknown.
+    const formKnown = reveals(knowledgeLevel(getPokemonStatus(pokemon.dex, name)), "variants")
     return {
       key: name,
-      label: getForm(name, t) || t("hero.baseForm"),
+      label: formKnown ? getForm(name, t) || t("hero.baseForm") : hidden,
       art: { form: name, palette: "none", directUrl: f.spriteUrl },
-      battleOnly: isBattleOnly(f.tags),
+      battleOnly: formKnown && isBattleOnly(f.tags),
       href: `/smartrotom/pokedex/entrada/${pokemon.dex}/${idx + 1}`,
     }
   })
   const paletteItems: TrayItem[] = tiles.map((tile) => ({
     key: `${tile.name}|${tile.sprite ?? ""}`,
-    label: paletteLabel(t, tile.name),
-    short: palShort(tile.name),
+    label: namesShown ? paletteLabel(t, tile.name) : hidden,
+    short: namesShown ? palShort(tile.name) : undefined,
     art: { form: formName, palette: tile.name, resource: tile.sprite, noArt: noArt(tile), directUrl: !tile.sprite && tile.name === "none" ? form?.spriteUrl : undefined },
     group: paletteGroup(tile.name),
   }))
   const paletteIndex = Math.max(0, tiles.findIndex((tile) => sameTile(tile, selectedTile)))
 
   const genderLabel = (value: string) =>
-    value === "MALE" ? t("hero.genderMale") : value === "FEMALE" ? t("hero.genderFemale") : value.charAt(0) + value.slice(1).toLowerCase()
+    !namesShown ? hidden : value === "MALE" ? t("hero.genderMale") : value === "FEMALE" ? t("hero.genderFemale") : value.charAt(0) + value.slice(1).toLowerCase()
   // Keep the palette across genders when the new gender has it, taking that gender's own sprite.
   const pickGender = (value: string) => {
     const next = palettes.find((entry) => entry.gender === value)
@@ -138,7 +147,7 @@ export function EntryShowcase({ pokemon, formIndex, formName }: { pokemon: Pokem
     gender === "FEMALE" && (!sprite || male?.palettes.some((p) => p.name === palette && (p.sprite ?? "") === (sprite ?? "")) === true)
 
   const showForms = pokemon.forms.length > 1
-  const showPalettes = paletteSlot > 1
+  const showPalettes = paletteSlot > 1 && namesShown
   const showGender = palettes.length > 1
   // A form with no gender choice keeps the row (disabled) when another form of the species has one, so the stage never moves.
   const reserveGender = !showGender && pokemon.forms.some((f) => ((f.genderProperties as unknown[] | undefined)?.length ?? 0) > 1)
@@ -146,8 +155,8 @@ export function EntryShowcase({ pokemon, formIndex, formName }: { pokemon: Pokem
   const tr = (c: ReturnType<typeof caption>) => t(c.key, c.values)
   const selectedForm = formItems[formIndex]
   const formCaption = tr(caption("form", selectedForm?.label ?? formLabel, { battleOnly: selectedForm?.battleOnly }))
-  const paletteCaption = tr(caption("palette", paletteItems[paletteIndex]?.label ?? paletteLabel(t, palette), { noArt: noArt(selectedTile) }))
-  const genderCaption = tr(caption("gender", genderLabel(gender), { sameAsMale }))
+  const paletteCaption = tr(caption("palette", paletteItems[paletteIndex]?.label ?? (namesShown ? paletteLabel(t, palette) : hidden), { noArt: namesShown && noArt(selectedTile) }))
+  const genderCaption = tr(caption("gender", genderLabel(gender), { sameAsMale: namesShown && sameAsMale }))
 
   return (
     <div
@@ -158,7 +167,7 @@ export function EntryShowcase({ pokemon, formIndex, formName }: { pokemon: Pokem
       <div className="flex min-w-0 flex-none flex-col gap-1 pk-compact:gap-0.5">
         {!short && <p className="m-0 h-4 truncate font-pk-mono text-[12px] leading-4 text-pk-tx-3">{region ?? ""}</p>}
         <div className="flex min-w-0 items-baseline gap-2.5">
-          <span className="flex-none font-pc-display text-[34px] font-bold leading-none pk-compact:text-[26px]" style={{ color: accentForUi(accent.primary) }}>
+          <span className="flex-none font-pc-display text-[34px] font-bold leading-none pk-compact:text-[26px]" style={{ color: `var(--pk-look-num, ${accentForUi(accent.primary)})` }}>
             {dexLabel}
           </span>
           <h1 className="m-0 min-w-0 flex-1 truncate font-pc-display text-[26px] font-bold leading-[1.25] text-pk-tx-1 pk-compact:text-[20px]" title={displayName}>
@@ -184,7 +193,7 @@ export function EntryShowcase({ pokemon, formIndex, formName }: { pokemon: Pokem
       <div
         ref={stageRef}
         data-stage=""
-        className="pk-brk relative isolate min-h-[64px] min-w-0 flex-1 basis-0 overflow-hidden rounded-[8px] border border-pk-ln-1"
+        className="pk-brk relative isolate min-h-[84px] min-w-0 flex-1 basis-0 overflow-hidden rounded-[8px] border border-pk-ln-1"
         style={{ backgroundColor: `color-mix(in srgb, ${accent.primary} 14%, #0e0c0b)` }}
       >
         <div aria-hidden="true" className="pk-radar" />
@@ -213,12 +222,12 @@ export function EntryShowcase({ pokemon, formIndex, formName }: { pokemon: Pokem
           </Suspense>
         )}
         {canToggle && (
-          <div role="group" aria-label={t("showcase.viewLabel")} aria-busy={modelPending} className="absolute bottom-2 left-2 z-[3] flex overflow-hidden rounded-[7px] border border-pk-ln-2 bg-pk-gr-1/90">
+          <div role="group" aria-label={t("showcase.viewLabel")} aria-busy={modelPending} className="absolute bottom-2 left-2 z-[3] flex w-14 flex-col overflow-hidden rounded-[7px] border border-pk-ln-2 bg-pk-gr-1/90">
             <button
               type="button"
               aria-pressed={!displayModel}
               onClick={() => setShowModel(false)}
-              className={`inline-flex h-8 items-center px-2.5 text-[12px] font-semibold ${!displayModel ? "bg-pk-gr-3 text-pk-tx-1 shadow-[inset_0_0_0_2px_rgb(var(--pk-p-400))]" : "text-pk-tx-2 hover:bg-pk-gr-2"}`}
+              className={`inline-flex h-8 items-center justify-center text-[12px] font-semibold ${!displayModel ? "bg-pk-gr-3 text-pk-tx-1 shadow-[inset_0_0_0_2px_rgb(var(--pk-p-400))]" : "text-pk-tx-2 hover:bg-pk-gr-2"}`}
             >
               {t("showcase.sprite")}
             </button>
@@ -234,10 +243,10 @@ export function EntryShowcase({ pokemon, formIndex, formName }: { pokemon: Pokem
                 if (!displayModel) setModelStatus("loading")
                 setShowModel(true)
               }}
-              className={`inline-flex h-8 items-center gap-1.5 px-2.5 text-[12px] font-semibold disabled:opacity-60 ${displayModel ? "bg-pk-gr-3 text-pk-tx-1 shadow-[inset_0_0_0_2px_rgb(var(--pk-p-400))]" : "text-pk-tx-2 hover:bg-pk-gr-2"}`}
+              className={`relative inline-flex h-8 items-center justify-center text-[12px] font-semibold disabled:opacity-60 ${displayModel ? "bg-pk-gr-3 text-pk-tx-1 shadow-[inset_0_0_0_2px_rgb(var(--pk-p-400))]" : "text-pk-tx-2 hover:bg-pk-gr-2"}`}
             >
-              {/* unslop-anything-ignore status-dot (loading spinner for the lazy 3D model, a real pending state) */}
-              {modelPending && <span aria-hidden="true" className="pk-spin h-3 w-3 rounded-full border border-current border-t-transparent" />}
+              {/* unslop-anything-ignore status-dot (loading spinner for the lazy 3D model, a real pending state; absolute so the label never shifts) */}
+              {modelPending && <span aria-hidden="true" className="pk-spin absolute left-1.5 h-3 w-3 rounded-full border border-current border-t-transparent" />}
               {t("showcase.model")}
             </button>
           </div>

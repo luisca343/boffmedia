@@ -3096,7 +3096,7 @@ const config: Config = {
         },
         // Aspecto: one data attribute on the root swaps the band, the lit key and the band ring.
         // Pairs measured from the hex values (4.5:1 text, 3:1 marks): rojo = #c81e1e band, white ink,
-        // #1a0505 key; grafito = #0c1219 band, mint ink, #506a82 key.
+        // #1a0505 key; grafito = #0c1219 band, mint ink, #13806a key.
         ".pk-app[data-look=rojo]": {
           "--pk-band": "200 30 30",
           "--pk-band-ink": "255 255 255",
@@ -3104,29 +3104,34 @@ const config: Config = {
           "--pk-key": "26 5 5",
           "--pk-key-ink": "254 202 202",
           "--pk-band-ring": "255 255 255",
-          "--pk-p-50": "254 242 242",
-          "--pk-p-100": "254 226 226",
-          "--pk-p-200": "254 202 202",
-          "--pk-p-300": "252 165 165",
-          "--pk-p-400": "248 113 113",
-          "--pk-p-500": "239 68 68",
-          "--pk-p-600": "220 38 38",
-          "--pk-p-700": "185 28 28",
-          "--pk-p-800": "153 27 27",
-          "--pk-p-900": "127 29 29",
+          // The content accent is a rose (hue 344), not the Fire type's red (hue 0): a link or a
+          // selection in this look must never read as a Fire chip. Measured on the lightest panel
+          // (#292421): p300 text 7.96, p400 mark 5.78, p500 fill 4.24; ink #1a0505 on p500 5.43.
+          "--pk-p-50": "255 241 244",
+          "--pk-p-100": "255 224 232",
+          "--pk-p-200": "254 197 211",
+          "--pk-p-300": "253 160 184",
+          "--pk-p-400": "251 113 150",
+          "--pk-p-500": "244 63 114",
+          "--pk-p-600": "225 29 90",
+          "--pk-p-700": "190 18 72",
+          "--pk-p-800": "157 18 64",
+          "--pk-p-900": "127 18 56",
           "--pk-p-ink": "26 5 5",
-          "--pk-accent": "#f87171",
-          "--pk-accent-2": "#f87171",
-          "--pk-accent-fill": "#ef4444",
-          "--pk-accent-ui": "#f87171",
-          "--pk-accent-text": "#fca5a5",
+          "--pk-accent": "#fb7196",
+          "--pk-accent-2": "#fb7196",
+          "--pk-accent-fill": "#f43f72",
+          "--pk-accent-ui": "#fb7196",
+          "--pk-accent-text": "#fda0b8",
           "--pk-on-accent": "#1a0505",
+          "--pk-look-num": "#fda0b8",
         },
         ".pk-app[data-look=grafito]": {
           "--pk-band": "12 18 25",
           "--pk-band-ink": "95 240 200",
           "--pk-band-ink2": "159 217 199",
-          "--pk-key": "80 106 130",
+          // The lit key is a mint-tinted green (#13806a): ink 4.74, 3.87 against the band, eyes 4.58.
+          "--pk-key": "19 128 106",
           "--pk-key-ink": "242 255 251",
           "--pk-band-ring": "95 240 200",
           "--pk-p-50": "240 253 250",
@@ -3146,6 +3151,7 @@ const config: Config = {
           "--pk-accent-ui": "#34d3a8",
           "--pk-accent-text": "#5ff0c8",
           "--pk-on-accent": "#04140f",
+          "--pk-look-num": "#5ff0c8",
           "--pk-band-edge-a": "1",
         },
         ".pk-app :focus-visible": {
@@ -3327,8 +3333,6 @@ const config: Config = {
           fontStyle: "normal",
         },
         // An old reading: the art fades, the words and marks keep their contrast.
-        ".pk-nb-old .pk-nb-art": { opacity: ".55", filter: "grayscale(1)" },
-        ".pk-nb-old .pk-nb-fol": { opacity: ".5" },
         // Static skeleton: no pulse, no sweep.
         ".pk-sk": { background: "#1e1a18", borderRadius: "6px" },
         // Refresh icon while a read is in flight.

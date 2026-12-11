@@ -4,7 +4,6 @@ import Link from "next/link"
 import { useLocale, useTranslations } from "next-intl"
 import { SearchField } from "../../_components/SearchField"
 import { ScreenMessage } from "../../_components/ScreenState"
-import { resolveBiome } from "../../_data/biomes"
 
 export type BiomeRow = { id: string; name: string; count: number }
 
@@ -83,21 +82,15 @@ export function BiomeIndex({ biomes }: { biomes: BiomeRow[] }) {
               <li key={b.id}>
                 <Link
                   href={href(b.id)}
-                  className="group flex h-full items-center gap-3 rounded-lg bg-white/[0.025] py-2.5 pl-3 pr-3 transition-colors hover:bg-white/[0.055] dex-focus"
+                  className="group flex h-full items-center gap-3 rounded-lg bg-white/[0.025] py-2.5 px-3 transition-colors hover:bg-white/[0.055] dex-focus"
                 >
-                  {/* The terrain family's colour, as a short mark: it groups oceans, forests and
-                      snow at a glance without colouring the tile. */}
-                  <span aria-hidden="true" className="h-6 w-[3px] shrink-0 rounded-full" style={{ background: resolveBiome(b.id).color }} />
                   <span className="flex min-w-0 flex-1 flex-col">
                     <span className="line-clamp-2 break-words text-[0.9375rem] font-medium leading-snug text-pk-surface-50">
                       {b.name}
                     </span>
                     {b.source && <span className="text-[0.75rem] text-pk-surface-500">{b.source}</span>}
                   </span>
-                  <span className="shrink-0 font-pk-mono text-[0.8125rem] tabular-nums text-pk-surface-300">
-                    {b.count}
-                    <span className="sr-only"> {t("localizacion_pokemon")}</span>
-                  </span>
+                  <span className="shrink-0 whitespace-nowrap font-pk-mono text-[0.75rem] tabular-nums text-pk-surface-300">{t("localizacion_species", { count: b.count })}</span>
                 </Link>
               </li>
             ))}
