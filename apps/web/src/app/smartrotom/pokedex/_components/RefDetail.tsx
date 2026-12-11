@@ -8,6 +8,7 @@ import { Button } from "./ui"
 import { useCatalogue } from "../_hooks/useCatalogue"
 import { speciesLabel } from "../_utils/entryNames"
 import { originHref, parseOrigin, type OriginSection } from "../_utils/originLink"
+import { ScreenMessage } from "./ScreenState"
 
 // Building blocks shared by the Move and Ability detail panes, so both read the same way:
 // heading, divided data strip, lead description, then the Pokémon that have it.
@@ -96,6 +97,43 @@ export function LearnerGrid({ title, pokemon, initial = 24, action }: { title: s
         </Button>
       )}
     </section>
+  )
+}
+
+/**
+ * What a move or ability page says when the API answers 404 for the name: it is not a load that failed
+ * (retrying cannot help), the name is unknown. The way out is the list.
+ */
+export function RefUnknown({ kind }: { kind: "move" | "ability" }) {
+  const t = useTranslations("pokedex")
+  const list = kind === "move" ? "movimientos" : "habilidades"
+  return (
+    <ScreenMessage
+      title={t(kind === "move" ? "ref_unknown_move" : "ref_unknown_ability")}
+      hint={t(kind === "move" ? "ref_unknown_move_hint" : "ref_unknown_ability_hint")}
+      action={
+        <Link href={`/smartrotom/pokedex/${list}`} className="rounded text-[13px] text-pk-tx-1 underline underline-offset-4 hover:text-pk-surface-50">
+          {t(`${list}_title`)}
+        </Link>
+      }
+    />
+  )
+}
+
+/** A move or ability read that failed for any reason other than an unknown name: say so, with a retry. */
+export function RefLoadFailed({ retry }: { retry: () => void }) {
+  const t = useTranslations("pokedex")
+  return (
+    <ScreenMessage
+      tone="error"
+      title={t("ref_load_error")}
+      hint={t("ref_load_error_hint")}
+      action={
+        <Button variant="ghost" size="sm" onClick={retry}>
+          {t("dexlist_retry")}
+        </Button>
+      }
+    />
   )
 }
 

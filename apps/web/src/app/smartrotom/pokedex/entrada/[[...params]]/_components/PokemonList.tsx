@@ -74,7 +74,7 @@ function readKey(raw: string | null | undefined): string | null {
   return key.length > 0 && key.length <= 60 && !/[\u0000-\u001f/\\?#]/.test(key) ? key : null
 }
 
-type LearnerStatus = "idle" | "loading" | "error" | "ready"
+type LearnerStatus = "idle" | "loading" | "error" | "unknown" | "ready"
 
 /**
  * Who learns a move / has an ability, from the existing `move/:name/pokemon` and `ability/:name/pokemon`
@@ -82,7 +82,7 @@ type LearnerStatus = "idle" | "loading" | "error" | "ready"
  * filter; until it lands (or when it fails) the caller keeps the list as it was.
  */
 function useLearners(kind: "move" | "ability", key: string | null) {
-  const [state, setState] = useState<{ key: string; status: "loading" | "error" | "ready"; learners: Learners | null } | null>(null)
+  const [state, setState] = useState<{ key: string; status: "loading" | "error" | "unknown" | "ready"; learners: Learners | null } | null>(null)
   const [attempt, setAttempt] = useState(0)
   useEffect(() => {
     if (!key) return
@@ -91,7 +91,8 @@ function useLearners(kind: "move" | "ability", key: string | null) {
     const read = kind === "move" ? PokemonService.getPokemonByMove : PokemonService.getPokemonByAbility
     read(key)
       .then((res) => {
-        if (live) setState(res.success === true ? { key, status: "ready", learners: toLearners(res.data ?? []) } : { key, status: "error", learners: null })
+        // 404 = the API does not know the name: an unknown filter, not a read that failed (retrying cannot help).
+        if (live) setState(res.success === true ? { key, status: "ready", learners: toLearners(res.data ?? []) } : { key, status: res.statusCode === 404 ? "unknown" : "error", learners: null })
       })
       .catch(() => {
         if (live) setState({ key, status: "error", learners: null })
@@ -793,7 +794,7 @@ function LearnCombos({ d, size, wrapperClassName }: { d: DexList; size: "sm" | "
 }
 
 /** What the count line says about the move and ability filters: searching, failed (with a retry), or the count. */
-function learnSummary(d: DexList, wide: boolean): { state: "none" | "loading" | "error" | "ready"; text: string; retry?: () => void } {
+function learnSummary(d: DexList, wide: boolean): { state: "none" | "loading" | "error" | "unknown" | "ready"; text: string; retry?: () => void } {
   const { t, move, ability, moveLearn, abilityLearn, visible, noData } = d
   const moveName = move ? moveLabel(t, move) : ""
   const abilityName = ability ? abilityLabel(t, ability) : ""
@@ -801,6 +802,9 @@ function learnSummary(d: DexList, wide: boolean): { state: "none" | "loading" | 
   // The list that validates the name failed: say so, with a retry, instead of waiting for it forever.
   if (move && d.movesList.error && !d.movesList.moves) return { state: "error", text: t("learn.moveListError"), retry: () => void d.movesList.refetch() }
   if (ability && d.abilitiesList.error && !d.abilitiesList.abilities) return { state: "error", text: t("learn.abilityListError"), retry: () => void d.abilitiesList.refetch() }
+  // The API answered 404 for a name the list had: said as unknown, with no retry (the chip beside it takes the filter off).
+  if (move && moveLearn.status === "unknown") return { state: "unknown", text: t("learn.unknownMove", { name: moveName }) }
+  if (ability && abilityLearn.status === "unknown") return { state: "unknown", text: t("learn.unknownAbility", { name: abilityName }) }
   if (move && moveLearn.status === "error") return { state: "error", text: t("learn.errorMove", { name: moveName }), retry: moveLearn.retry }
   if (ability && abilityLearn.status === "error") return { state: "error", text: t("learn.errorAbility", { name: abilityName }), retry: abilityLearn.retry }
   if (move && moveLearn.status !== "ready") return { state: "loading", text: t("learn.searchingMove", { name: moveName }) }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { anyTimes, matchesMoment, momentoParam, parseMomento } from "./momento"
+import { anyTimes, matchesMoment, momentoFromSlots, momentoParam, parseMomento } from "./momento"
 
 describe("parseMomento (D23)", () => {
   it("accepts the four parts of the day and Todo", () => {
@@ -58,5 +58,36 @@ describe("anyTimes (B-124)", () => {
 
   it("is true as soon as one row carries a time", () => {
     expect(anyTimes([{}, { times: ["DAY"] }])).toBe(true)
+  })
+})
+
+describe("momentoFromSlots (the hour the game is in)", () => {
+  it("maps one slot to its part of the day", () => {
+    expect(momentoFromSlots(["NIGHT"])).toBe("night")
+    expect(momentoFromSlots(["MIDNIGHT"])).toBe("night")
+    expect(momentoFromSlots(["MIDDAY"])).toBe("day")
+    expect(momentoFromSlots(["AFTERNOON"])).toBe("day")
+    expect(momentoFromSlots(["DUSK"])).toBe("dusk")
+    expect(momentoFromSlots(["DAWN"])).toBe("morning")
+  })
+
+  it("reads overlapping slots as one part when they agree (DAWN + MORNING)", () => {
+    expect(momentoFromSlots(["DAWN", "MORNING"])).toBe("morning")
+    expect(momentoFromSlots(["NIGHT", "MIDNIGHT"])).toBe("night")
+  })
+
+  it("lets the part holding most slots win and a tie go to the later part", () => {
+    expect(momentoFromSlots(["DAWN", "MORNING", "DAY"])).toBe("morning")
+    expect(momentoFromSlots(["DAY", "MIDDAY", "AFTERNOON", "DUSK"])).toBe("day")
+    expect(momentoFromSlots(["DUSK", "NIGHT"])).toBe("night")
+    expect(momentoFromSlots(["MORNING", "DAY"])).toBe("day")
+  })
+
+  it("is case-insensitive and says nothing without a recognisable slot", () => {
+    expect(momentoFromSlots(["night"])).toBe("night")
+    expect(momentoFromSlots([])).toBeNull()
+    expect(momentoFromSlots(null)).toBeNull()
+    expect(momentoFromSlots(undefined)).toBeNull()
+    expect(momentoFromSlots(["TEATIME"])).toBeNull()
   })
 })

@@ -38,3 +38,27 @@ export function anyTimes(rows: Iterable<{ times?: readonly string[] | null }>): 
   for (const row of rows) if (row.times && row.times.length > 0) return true
   return false
 }
+
+/** The parts of the day in the order they come; a tie between two parts goes to the later one. */
+const DAY_ORDER = ["morning", "day", "dusk", "night"] as const
+
+/**
+ * The part of the day the game is in, from the time slots it reports as active right now. The game's
+ * slots overlap (DAWN and MORNING together, DUSK and NIGHT at the turn), so the part holding most of
+ * the active slots wins and a tie goes to the later part: the day is already moving into it. No
+ * recognisable slot, or no list at all, answers null: the page then says nothing about the hour.
+ */
+export function momentoFromSlots(slots: readonly string[] | null | undefined): Exclude<Momento, "all"> | null {
+  if (!slots || slots.length === 0) return null
+  const active = new Set(slots.map((slot) => slot.toUpperCase()))
+  let best: Exclude<Momento, "all"> | null = null
+  let bestCount = 0
+  for (const part of DAY_ORDER) {
+    const count = SLOTS[part].filter((slot) => active.has(slot)).length
+    if (count > 0 && count >= bestCount) {
+      best = part
+      bestCount = count
+    }
+  }
+  return best
+}

@@ -10,7 +10,11 @@ import { useLiveReading } from "../_hooks/LiveReading"
 import { useFavoriteKeys } from "../_hooks/useFavorites"
 import { consultaHref, useConsultaTab } from "../_hooks/useConsultaTab"
 import { useShortcuts } from "../_hooks/useShortcuts"
+import { useBiomePages } from "../_hooks/useDexCounts"
 import { spawnLabel } from "../_utils/spawnRarity"
+import { biomeHref, biomePageId, weatherWord } from "../_utils/worldContext"
+import { momentoFromSlots } from "../localizacion/_utils/momento"
+import { getBiomeTranslationKey, getTranslatedBiomeName } from "@/utils/pokemonTranslations"
 import { isWide, readoutPick } from "../_utils/inicio"
 import type { PossibleSpawn } from "./PossibleSpawns"
 import { DexBrand, type EyesState } from "./DexBrand"
@@ -76,30 +80,54 @@ function isTypingTarget(target: EventTarget | null): boolean {
 
 /**
  * The readout's slot: it takes whatever room the keys and the tools leave, and the text is shown whole
- * or not at all. When the text does not fit it goes transparent (still in the page, still a live
- * status for a screen reader, never an ellipsis); the slot keeps its size so nothing around it moves.
+ * or not at all. It is given its wordings longest first and shows the first one that fits (each is
+ * measured in an invisible, inert copy); when none fits the longest goes transparent (still in the page,
+ * still a live status for a screen reader, never an ellipsis). The slot keeps its size so nothing around
+ * it moves.
  */
-function ReadoutSlot({ children }: { children: (fits: boolean) => ReactNode }) {
+function ReadoutSlot({ variants }: { variants: ((fits: boolean) => ReactNode)[] }) {
   const slot = useRef<HTMLDivElement>(null)
-  const text = useRef<HTMLSpanElement>(null)
-  const [fits, setFits] = useState(true)
+  const probes = useRef<(HTMLSpanElement | null)[]>([])
+  const [pick, setPick] = useState(0)
+  const count = variants.length
   const measure = useCallback(() => {
     const box = slot.current
-    const inner = text.current
-    if (box && inner) setFits(inner.getBoundingClientRect().width <= box.clientWidth + 0.5)
+    if (!box) return
+    const room = box.clientWidth + 0.5
+    let next = -1
+    for (let i = 0; i < probes.current.length; i++) {
+      const probe = probes.current[i]
+      if (probe && probe.getBoundingClientRect().width <= room) {
+        next = i
+        break
+      }
+    }
+    setPick(next)
   }, [])
   useLayoutEffect(measure)
   useEffect(() => {
     const observer = new ResizeObserver(measure)
     if (slot.current) observer.observe(slot.current)
-    if (text.current) observer.observe(text.current)
+    for (const probe of probes.current) if (probe) observer.observe(probe)
     return () => observer.disconnect()
-  }, [measure])
+  }, [measure, count])
+  const fits = pick >= 0 && pick < count
   return (
-    <div ref={slot} role="status" className="flex min-w-0 flex-1 items-center justify-end overflow-hidden whitespace-nowrap text-[13px] font-medium">
-      <span ref={text} className={`inline-flex items-center ${fits ? "" : "opacity-0"}`}>
-        {children(fits)}
-      </span>
+    <div ref={slot} role="status" className="relative flex min-w-0 flex-1 items-center justify-end overflow-hidden whitespace-nowrap text-[13px] font-medium">
+      {variants.map((render, i) => (
+        <span
+          key={i}
+          ref={(el) => {
+            probes.current[i] = el
+          }}
+          aria-hidden="true"
+          inert
+          className="pointer-events-none invisible absolute right-0 top-0 inline-flex items-center"
+        >
+          {render(true)}
+        </span>
+      ))}
+      <span className={`inline-flex items-center ${fits ? "" : "opacity-0"}`}>{count > 0 ? variants[fits ? pick : 0](fits) : null}</span>
     </div>
   )
 }
@@ -205,6 +233,102 @@ export function PokedexBand() {
     void reading.refresh()
   }, [busy, refetch, reading])
 
+  // ---- The readout: place · time · weather, then what the reading says --------------------
+  // One line, longest wording first (ReadoutSlot shows the first that fits, whole, or none). The place
+  // leads; the old readout (En directo on Inicio, «{name} puede salir cerca» elsewhere) trails it while
+  // there is room and stands alone when the place has nothing to say. Sample and lost signal replace both.
+  const { place } = reading
+  const biomePages = useBiomePages(Boolean(place?.biome))
+  const readoutVariants = useMemo(() => {
+    type Variant = (fits: boolean) => ReactNode
+    const sep = <span aria-hidden="true" className="px-1.5 opacity-70">·</span>
+    const tailLink = (label: ReactNode, fits: boolean) => (
+      <Link
+        href={BASE}
+        tabIndex={fits ? undefined : -1}
+        aria-label={near ? t("band.readout.nearAria", { name: near }) : undefined}
+        className="-mr-2 inline-flex h-8 items-center px-2 font-semibold underline-offset-[3px] hover:underline focus-visible:underline"
+      >
+        {label}
+      </Link>
+    )
+    if (signalLost) return [() => <span>{t("band.readout.lost")}</span>] as Variant[]
+    if (sample)
+      return [
+        () => (
+          <span>
+            <span className="pk-compact:hidden">{t("band.readout.sample")}</span>
+            <span className="hidden pk-compact:inline">{t("band.readout.sampleShort")}</span>
+          </span>
+        ),
+      ] as Variant[]
+
+    // What the old readout says, in the wordings it has, longest first.
+    const tails: Variant[] = []
+    if (onInicio) {
+      if (feed.state === "ready") tails.push(() => <span>{t("band.readout.live")}</span>)
+    } else if (near) {
+      tails.push((fits) => tailLink(t("band.readout.near", { name: near }), fits))
+      tails.push((fits) => tailLink(t("band.readout.nearShort", { name: near }), fits))
+      tails.push((fits) => tailLink(t("band.readout.nearTiny"), fits))
+    }
+
+    // Place: the biome only when it has a name in the catalogue; the time and weather when the game said them.
+    const biome = place?.biome && t.has(getBiomeTranslationKey(place.biome)) ? getTranslatedBiomeName(place.biome, t as (key: string) => string) : null
+    const pageId = biomePageId(place?.biome, biomePages)
+    const moment = momentoFromSlots(place?.timeSlots)
+    const time = moment ? t(`habitats.momento.${moment}`) : null
+    const wWord = weatherWord(place?.weather)
+    const weather = wWord ? t(`band.readout.weather.${wWord}`) : null
+    const placeNode = (withTime: boolean, withWeather: boolean): Variant => function PlaceText(fits) {
+      const parts: ReactNode[] = []
+      if (biome)
+        parts.push(
+          pageId ? (
+            <Link
+              key="biome"
+              href={biomeHref(pageId)}
+              tabIndex={fits ? undefined : -1}
+              aria-label={t("band.readout.placeAria", { name: biome })}
+              className="inline-flex h-8 items-center font-semibold underline-offset-[3px] hover:underline focus-visible:underline"
+            >
+              {biome}
+            </Link>
+          ) : (
+            <span key="biome">{biome}</span>
+          ),
+        )
+      if (withTime && time) parts.push(<span key="time">{time}</span>)
+      if (withWeather && weather) parts.push(<span key="weather">{weather}</span>)
+      return (
+        <span className="inline-flex items-center">
+          {parts.flatMap((part, i) => (i === 0 ? [part] : [<span key={`sep${i}`} aria-hidden="true" className="px-1.5 opacity-70">·</span>, part]))}
+        </span>
+      )
+    }
+    const levels: [boolean, boolean][] = []
+    if (weather) levels.push([true, true])
+    if (time && (weather || biome)) levels.push([true, false])
+    if (biome && (time || weather)) levels.push([false, false])
+    if (levels.length === 0 && (biome || time)) levels.push([true, true])
+    const hasPlace = Boolean(biome || time || weather)
+
+    const out: Variant[] = []
+    if (hasPlace) {
+      const [first] = levels
+      const lead = placeNode(first[0], first[1])
+      for (const tail of tails.slice(0, 2)) {
+        const joined: Variant = function PlaceAndTail(fits) {
+          return <>{lead(fits)}{sep}{tail(fits)}</>
+        }
+        out.push(joined)
+      }
+      for (const [withTime, withWeather] of levels) out.push(placeNode(withTime, withWeather))
+    }
+    out.push(...tails)
+    return out
+  }, [signalLost, sample, onInicio, feed.state, near, place, biomePages, t])
+
   const keysScreen: KeysScreen = lit === "inicio" ? "inicio" : lit === "consulta" ? "consulta" : lit === "pokemon" && !under(pathname, `${BASE}/comparar`) ? "pokemon" : lit === "habitats" ? "habitats" : lit === "progreso" ? "progreso" : "other"
   const where = lit ? t(`band.key.${lit}`) : t("home.masthead.title")
 
@@ -233,31 +357,7 @@ export function PokedexBand() {
         })}
       </nav>
       <div className="ml-auto flex min-w-0 flex-1 items-center justify-end gap-2 pk-phone:gap-1 pk-tiny:gap-0.5">
-        <ReadoutSlot>
-          {(fits) =>
-            signalLost ? (
-              <span>{t("band.readout.lost")}</span>
-            ) : sample ? (
-              <span>
-                <span className="pk-compact:hidden">{t("band.readout.sample")}</span>
-                <span className="hidden pk-compact:inline">{t("band.readout.sampleShort")}</span>
-              </span>
-            ) : onInicio ? (
-              feed.state === "ready" ? <span>{t("band.readout.live")}</span> : null
-            ) : near ? (
-              <Link
-                href={BASE}
-                tabIndex={fits ? undefined : -1}
-                aria-label={t("band.readout.nearAria", { name: near })}
-                className="-mr-2 inline-flex h-8 items-center px-2 font-semibold underline-offset-[3px] hover:underline focus-visible:underline"
-              >
-                <span className="pk-compact:hidden">{t("band.readout.near", { name: near })}</span>
-                <span className="hidden pk-compact:max-[799px]:inline">{t("band.readout.nearTiny")}</span>
-                <span className="hidden pk-compact:min-[800px]:inline">{t("band.readout.nearShort", { name: near })}</span>
-              </Link>
-            ) : null
-          }
-        </ReadoutSlot>
+        <ReadoutSlot variants={readoutVariants} />
         {!onInicio && (
           <button
             type="button"

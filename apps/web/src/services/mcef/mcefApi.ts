@@ -25,7 +25,26 @@ export type McUserData = {
      * step and a build-time flag could only ever be right for one of them.
      */
     cajaProtocol?: 'source';
+    /**
+     * World context, from the pokedex-world-context branch of the mod. All four are optional:
+     * an older jar sends none of them, and the page then behaves as it did before.
+     */
+    /** Biome resource location at the player's feet, e.g. `terralith:shrubland`. */
+    biome?: string;
+    /** Ticks into the Minecraft day, 0..23999. */
+    dayTime?: number;
+    /** Pixelmon WorldTime names active now (DAWN, MORNING, DAY, MIDDAY, AFTERNOON, DUSK, NIGHT, MIDNIGHT). */
+    timeSlots?: string[];
+    weather?: 'CLEAR' | 'RAIN' | 'STORM';
 };
+
+/**
+ * `GET_USER_DATA` as the game answers it, with no placeholder on error: callers that must tell
+ * "the game said nothing" from "the game said so" (the Pokédex's place reading) use this one.
+ */
+export async function readUserData(): Promise<QueryResult<McUserData>> {
+    return mcefQuery<McUserData>('GET_USER_DATA');
+}
 
 export async function getMcUserData(): Promise<QueryResult<McUserData>> {
     const result = await mcefQuery<McUserData>('GET_USER_DATA');

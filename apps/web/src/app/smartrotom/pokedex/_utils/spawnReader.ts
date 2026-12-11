@@ -1,5 +1,6 @@
 import type { PossibleSpawn } from "../_components/PossibleSpawns"
 import { spawnKey } from "./spawnRarity"
+import { parsePlace, samePlace, type Place } from "./worldContext"
 
 export const SPAWN_REFRESH_MS = 30_000
 
@@ -19,12 +20,20 @@ export type SpawnReaderState = {
   /** When the key set of the live reading last changed; null until it does. */
   changedAt: number | null
   busy: boolean
+  /**
+   * Where and when the player is (biome, time slots, weather), from the same cycle as the spawns.
+   * Null until a read carries any of it, and always null for an old mod. A failed place read keeps
+   * the last place; it never touches the spawn fields above.
+   */
+  place: Place | null
 }
 
 export type SpawnReadResult = { error?: unknown; data?: unknown }
 
 export type SpawnReaderOptions = {
   read: () => Promise<SpawnReadResult>
+  /** The place read (`GET_USER_DATA`). Optional: without it `place` stays null. Runs on the spawns' cycle, no timer of its own. */
+  readPlace?: () => Promise<SpawnReadResult>
   inGame: () => boolean
   /** The list shown once outside the game. */
   placeholder: PossibleSpawn[]
@@ -65,6 +74,7 @@ export function createSpawnReader(options: SpawnReaderOptions): SpawnReader {
     prevKeys: null,
     changedAt: null,
     busy: false,
+    place: null,
   }
   let running = false
   let timer: unknown = null
@@ -91,12 +101,30 @@ export function createSpawnReader(options: SpawnReaderOptions): SpawnReader {
     }, SPAWN_REFRESH_MS)
   }
 
+  let placeInFlight = false
+
+  /** Starts the place read next to a spawn read; it settles on its own and never blocks or fails the spawns. */
+  function readPlaceAlongside(): void {
+    if (!options.readPlace || placeInFlight) return
+    placeInFlight = true
+    options
+      .readPlace()
+      .catch((): SpawnReadResult => ({ error: true }))
+      .then((result) => {
+        placeInFlight = false
+        if (!running || result.error) return
+        const next = parsePlace(result.data)
+        if (!samePlace(state.place, next)) emit({ place: next })
+      })
+  }
+
   async function read(): Promise<void> {
     if (!options.inGame()) {
       emit({ feed: { state: "ready", spawns: options.placeholder, sample: true }, busy: false })
       return
     }
     emit({ busy: true })
+    readPlaceAlongside()
     let result: SpawnReadResult
     try {
       result = await options.read()

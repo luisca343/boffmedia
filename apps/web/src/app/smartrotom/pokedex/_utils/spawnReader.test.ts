@@ -140,4 +140,84 @@ describe("createSpawnReader", () => {
     await vi.advanceTimersByTimeAsync(SPAWN_REFRESH_MS * 2)
     expect(calls()).toBe(1)
   })
+
+  describe("place (GET_USER_DATA)", () => {
+    type PlaceStep = Record<string, unknown> | "fail" | "hang"
+    function withPlace(spawnSteps: Step[], placeSteps: PlaceStep[]) {
+      let n = 0
+      const states: SpawnReaderState[] = []
+      let spawnCalls = 0
+      const reader = createSpawnReader({
+        read: async () => {
+          const step = spawnSteps[Math.min(spawnCalls++, spawnSteps.length - 1)]
+          await new Promise((resolve) => setTimeout(resolve, READ_MS))
+          return step === "fail" ? { error: true } : { data: step }
+        },
+        readPlace: async () => {
+          const step = placeSteps[Math.min(n++, placeSteps.length - 1)]
+          if (step === "hang") return new Promise(() => {})
+          if (step === "fail") return { error: true }
+          return { data: step }
+        },
+        inGame: () => true,
+        placeholder: PLACEHOLDER,
+        now: () => Date.now(),
+        setTimer: (run, ms) => setTimeout(run, ms),
+        clearTimer: (handle) => clearTimeout(handle as ReturnType<typeof setTimeout>),
+        onChange: (state) => states.push(state),
+      })
+      return { reader, placeCalls: () => n }
+    }
+
+    it("exposes the place the game reports, on the spawns' own cycle", async () => {
+      const { reader, placeCalls } = withPlace([[spawn(1)]], [{ username: "x", biome: "terralith:shrubland", timeSlots: ["NIGHT"], weather: "RAIN" }])
+      reader.start()
+      await vi.advanceTimersByTimeAsync(READ_MS + 10)
+      expect(reader.getState().place).toEqual({ biome: "terralith:shrubland", timeSlots: ["NIGHT"], weather: "RAIN" })
+      await vi.advanceTimersByTimeAsync(SPAWN_REFRESH_MS + READ_MS + 10)
+      expect(placeCalls()).toBe(2)
+      reader.stop()
+    })
+
+    it("an old mod sends no field: place stays null and the spawns read as before", async () => {
+      const { reader } = withPlace([[spawn(1)]], [{ username: "x", world: "w", x: 0, y: 64, z: 0 }])
+      reader.start()
+      await vi.advanceTimersByTimeAsync(READ_MS + 10)
+      expect(reader.getState().place).toBeNull()
+      expect(reader.getState().feed).toEqual({ state: "ready", spawns: [spawn(1)], sample: false })
+      reader.stop()
+    })
+
+    it("a failed place read keeps the last place and never marks the spawns stale or lost", async () => {
+      const { reader } = withPlace([[spawn(1)]], [{ biome: "minecraft:plains" }, "fail"])
+      reader.start()
+      await vi.advanceTimersByTimeAsync(READ_MS + 10)
+      await vi.advanceTimersByTimeAsync(SPAWN_REFRESH_MS + READ_MS + 10)
+      const state = reader.getState()
+      expect(state.place).toEqual({ biome: "minecraft:plains" })
+      expect(state.stale).toBe(false)
+      expect(state.lost).toBe(false)
+      reader.stop()
+    })
+
+    it("a place read that never answers does not hold the spawns back", async () => {
+      const { reader, placeCalls } = withPlace([[spawn(1)]], ["hang"])
+      reader.start()
+      await vi.advanceTimersByTimeAsync(READ_MS + 10)
+      expect(reader.getState().feed.state).toBe("ready")
+      await vi.advanceTimersByTimeAsync(SPAWN_REFRESH_MS * 2)
+      expect(placeCalls()).toBe(1)
+      expect(reader.getState().stale).toBe(false)
+      reader.stop()
+    })
+
+    it("a failed spawn read does not clear the place", async () => {
+      const { reader } = withPlace(["fail"], [{ weather: "STORM" }])
+      reader.start()
+      await vi.advanceTimersByTimeAsync(READ_MS + 10)
+      expect(reader.getState().lost).toBe(true)
+      expect(reader.getState().place).toEqual({ weather: "STORM" })
+      reader.stop()
+    })
+  })
 })

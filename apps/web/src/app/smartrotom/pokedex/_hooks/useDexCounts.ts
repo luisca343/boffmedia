@@ -22,6 +22,7 @@ import { isVisibleBiome } from "@/utils/pokemonTranslations"
 export type DexCounts = Partial<Record<"pokemon" | "biomes" | "moves" | "abilities", number>>
 
 let counts: DexCounts = {}
+let biomeIds: ReadonlySet<string> | null = null
 let inFlight = false
 const listeners = new Set<() => void>()
 
@@ -47,7 +48,9 @@ function loadAll() {
   })
   const biomes = PokemonService.getBiomes().then((res) => {
     if (!res?.success || !Array.isArray(res.data)) return
-    counts = { ...counts, biomes: res.data.filter((b) => isVisibleBiome(b.name)).length }
+    const visible = res.data.filter((b) => isVisibleBiome(b.name))
+    biomeIds = new Set(visible.map((b) => b.name))
+    counts = { ...counts, biomes: visible.length }
     emit()
   })
   Promise.allSettled([catalogue, biomes]).finally(() => {
@@ -65,4 +68,16 @@ const EMPTY: DexCounts = {}
 export function useDexCounts(): DexCounts {
   useEffect(loadAll, [])
   return useSyncExternalStore(subscribe, () => counts, () => EMPTY)
+}
+
+/**
+ * The ids of the biomes that have a Hábitats page (the same visible list the index draws), from the
+ * same one read as the counts; null until it lands or when it failed. Used to link the player's biome
+ * only when its page exists.
+ */
+export function useBiomePages(enabled = true): ReadonlySet<string> | null {
+  useEffect(() => {
+    if (enabled) loadAll()
+  }, [enabled])
+  return useSyncExternalStore(subscribe, () => biomeIds, () => null)
 }

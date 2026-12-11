@@ -4,6 +4,8 @@ import Link from "next/link"
 import { useLocale, useTranslations } from "next-intl"
 import { SearchField } from "../../_components/SearchField"
 import { ScreenMessage } from "../../_components/ScreenState"
+import { useLiveReading } from "../../_hooks/LiveReading"
+import { biomeHref, isHere } from "../../_utils/worldContext"
 
 export type BiomeRow = { id: string; name: string; count: number }
 
@@ -28,15 +30,13 @@ function fold(s: string) {
   return s.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase()
 }
 
-function href(id: string) {
-  // A slash in the id (`terralith:cave/fungal_caves`) has to stay a real path separator - %2F
-  // gets normalised and redirected - so the route is a catch-all and only each segment is encoded.
-  return `/smartrotom/pokedex/localizacion/${id.split("/").map(encodeURIComponent).join("/")}`
-}
+// A slash in the id (`terralith:cave/fungal_caves`) has to stay a real path separator - %2F
+// gets normalised and redirected - so the route is a catch-all and only each segment is encoded (biomeHref).
 
 export function BiomeIndex({ biomes }: { biomes: BiomeRow[] }) {
   const t = useTranslations("pokedex")
   const locale = useLocale()
+  const { place } = useLiveReading()
   const [query, setQuery] = useState("")
 
   const sections = useMemo(() => {
@@ -79,10 +79,18 @@ export function BiomeIndex({ biomes }: { biomes: BiomeRow[] }) {
           </div>
           <ul className="m-0 grid list-none grid-cols-[repeat(auto-fill,minmax(13rem,1fr))] gap-1.5 p-0">
             {rows.map((b) => (
-              <li key={b.id}>
+              <li key={b.id} className="relative">
+                {/* The player's own biome: a tag laid over the tile's top edge, so marking it moves nothing. */}
+                {isHere(place, b.id) && (
+                  <span className="pointer-events-none absolute -top-1.5 left-2.5 z-10 rounded-[5px] bg-pk-key px-1.5 py-px text-[0.6875rem] font-semibold leading-4 text-pk-key-ink">
+                    {t("habitats.here")}
+                  </span>
+                )}
                 <Link
-                  href={href(b.id)}
-                  className="group flex h-full items-center gap-3 rounded-lg bg-white/[0.025] py-2.5 px-3 transition-colors hover:bg-white/[0.055] dex-focus"
+                  href={biomeHref(b.id)}
+                  className={`group flex h-full items-center gap-3 rounded-lg py-2.5 px-3 transition-colors hover:bg-white/[0.055] dex-focus ${
+                    isHere(place, b.id) ? "bg-white/[0.06] ring-1 ring-pk-key-ink/60" : "bg-white/[0.025]"
+                  }`}
                 >
                   <span className="flex min-w-0 flex-1 flex-col">
                     <span className="line-clamp-2 break-words text-[0.9375rem] font-medium leading-snug text-pk-surface-50">

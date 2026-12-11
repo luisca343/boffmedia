@@ -549,6 +549,10 @@
     "dexlist_no_results_hint": "Try another name or number, or remove a filter.",
     "evolution_interact_any": "Interact",
     "moves_effect": "Effect",
+    "ref_unknown_move": "I don't know that move.",
+    "ref_unknown_move_hint": "The link may be misspelled. Look it up in the list of moves.",
+    "ref_unknown_ability": "I don't know that ability.",
+    "ref_unknown_ability_hint": "The link may be misspelled. Look it up in the list of abilities.",
     "ref_load_error": "I couldn't load the data.",
     "ref_load_error_hint": "Check your connection and try again.",
     "ref_show_all": "Show all {count}",
@@ -648,7 +652,12 @@
         "nearShort": "{name} near",
         "nearTiny": "Near",
         "nearAria": "{name} can spawn near you, go to Home",
-        "live": "Live"
+        "live": "Live",
+        "placeAria": "You are in {name}, go to its habitat",
+        "weather": {
+          "rain": "Rain",
+          "storm": "Storm"
+        }
       },
       "refresh": "Read the Pokédex and the signals again",
       "search": "Search",
@@ -917,6 +926,8 @@
       "searchingAbility": "Looking up who has {name}…",
       "errorMove": "Could not read who learns {name}",
       "errorAbility": "Could not read who has {name}",
+      "unknownMove": "I don't know the move “{name}”",
+      "unknownAbility": "I don't know the ability “{name}”",
       "countMove": "In the list: {count} that learn {name} (by level, TM, tutor or egg)",
       "countMoveShort": "In the list: {count} that learn {name}",
       "countAbility": "In the list: {count} with {name}",
@@ -1045,7 +1056,10 @@
       "count": "Showing {count} of {total} · {momento}",
       "countFiltered": "Showing {count} of {total}",
       "alsoElsewhere": "{count, plural, one {# of them also spawns in another group} other {# of them also spawn in other groups}}",
-      "momentoEmpty": "No Pokémon in this biome appears {momento}, by the clock."
+      "momentoEmpty": "No Pokémon in this biome appears {momento}, by the clock.",
+      "here": "You are here",
+      "now": "Now",
+      "nowTitle": "It is this time in the game right now"
     },
     "progreso": {
       "indexLabel": "Progress sections",

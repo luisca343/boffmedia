@@ -549,6 +549,10 @@
     "dexlist_no_results_hint": "Prueba con otro nombre o número, o quita algún filtro.",
     "evolution_interact_any": "Interactuar",
     "moves_effect": "Efecto",
+    "ref_unknown_move": "No conozco ese movimiento.",
+    "ref_unknown_move_hint": "Puede que el enlace esté mal escrito. Búscalo en la lista de movimientos.",
+    "ref_unknown_ability": "No conozco esa habilidad.",
+    "ref_unknown_ability_hint": "Puede que el enlace esté mal escrito. Búscala en la lista de habilidades.",
     "ref_load_error": "No he podido cargar los datos.",
     "ref_load_error_hint": "Comprueba la conexión y vuelve a intentarlo.",
     "ref_show_all": "Ver los {count}",
@@ -648,7 +652,12 @@
         "nearShort": "{name} cerca",
         "nearTiny": "Cerca",
         "nearAria": "{name} puede salir cerca, ir a Inicio",
-        "live": "En directo"
+        "live": "En directo",
+        "placeAria": "Estás en {name}, ir a su hábitat",
+        "weather": {
+          "rain": "Lluvia",
+          "storm": "Tormenta"
+        }
       },
       "refresh": "Volver a leer la Pokédex y las señales",
       "search": "Buscar",
@@ -917,6 +926,8 @@
       "searchingAbility": "Buscando quién tiene {name}…",
       "errorMove": "No he podido leer quién aprende {name}",
       "errorAbility": "No he podido leer quién tiene {name}",
+      "unknownMove": "No conozco el movimiento «{name}»",
+      "unknownAbility": "No conozco la habilidad «{name}»",
       "countMove": "En la lista: {count} que aprenden {name} (por nivel, MT, tutor o huevo)",
       "countMoveShort": "En la lista: {count} que aprenden {name}",
       "countAbility": "En la lista: {count} con {name}",
@@ -1045,7 +1056,10 @@
       "count": "Mostrando {count} de {total} · {momento}",
       "countFiltered": "Mostrando {count} de {total}",
       "alsoElsewhere": "{count, plural, one {de ellos, # sale también en otro grupo} other {de ellos, # salen también en otros grupos}}",
-      "momentoEmpty": "Ningún Pokémon de este bioma sale {momento} según la hora."
+      "momentoEmpty": "Ningún Pokémon de este bioma sale {momento} según la hora.",
+      "here": "Estás aquí",
+      "now": "Ahora",
+      "nowTitle": "Es la hora del juego ahora mismo"
     },
     "progreso": {
       "indexLabel": "Apartados de Progreso",

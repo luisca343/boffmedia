@@ -17,7 +17,9 @@ import { BookmarkIcon } from "@boffmedia/ui"
 import { FilterChip, Segmented } from "../../_components/ui"
 import { classifyRarity, RARITY_ORDER, type RarityTier } from "../../_utils/spawnRarity"
 import { RARITY_META } from "../../_utils/dexMeta"
-import { anyTimes, matchesMoment, MOMENTOS, momentoParam, parseMomento, type Momento } from "../_utils/momento"
+import { anyTimes, matchesMoment, momentoFromSlots, MOMENTOS, momentoParam, parseMomento, type Momento } from "../_utils/momento"
+import { useLiveReading } from "../../_hooks/LiveReading"
+import { isHere } from "../../_utils/worldContext"
 
 type BiomeSpawn = { dex: number; species?: string; form?: string; palette?: string; rarity?: number; percentage?: number; times?: string[] }
 
@@ -69,27 +71,40 @@ export default function BiomeDetailPage() {
   const [hideCaught, setHideCaught] = useState(false)
   const favoriteKeys = useFavoriteKeys()
   const [favoritesOnly, setFavoritesOnly] = useState(false)
-  const [momento, setMomento] = useState<Momento>("all")
+  // The time-of-day filter: what the address or a click chose (null = nothing chosen), else, in the game,
+  // the moment it was when the page opened, else Todo. The game's own hour is read once for that default
+  // and then left alone, so the next 30 s reading never moves a filter the player is looking at.
+  const { place } = useLiveReading()
+  const nowMomento = momentoFromSlots(place?.timeSlots)
+  const [momentoChoice, setMomentoChoice] = useState<Momento | null>(null)
+  const [autoMomento, setAutoMomento] = useState<Momento | null>(null)
+  const momento: Momento = momentoChoice ?? autoMomento ?? "all"
+  const setMomento = setMomentoChoice
   const [urlRead, setUrlRead] = useState(false)
   // `?fav=1` and `?momento=` keep the view across Back and reloads; read after mount (the server has no URL).
   useEffect(() => {
     const params = new URLSearchParams(window.location.search)
     setFavoritesOnly(params.get("fav") === "1")
-    setMomento(parseMomento(params.get("momento")))
+    const raw = params.get("momento")
+    if (raw !== null) setMomentoChoice(parseMomento(raw))
     setUrlRead(true)
   }, [])
+  useEffect(() => {
+    if (urlRead && momentoChoice === null && autoMomento === null && nowMomento) setAutoMomento(nowMomento)
+  }, [urlRead, momentoChoice, autoMomento, nowMomento])
   useEffect(() => {
     if (!urlRead) return
     const next = new URLSearchParams(window.location.search)
     if (favoritesOnly) next.set("fav", "1")
     else next.delete("fav")
-    const param = momentoParam(momento)
+    // Only a choice is written to the address; the in-game default is not, so a shared link carries no hour.
+    const param = momentoParam(momentoChoice ?? "all")
     if (param) next.set("momento", param)
     else next.delete("momento")
     const qs = next.toString()
     const url = `${window.location.pathname}${qs ? `?${qs}` : ""}`
     if (url !== `${window.location.pathname}${window.location.search}`) window.history.replaceState(window.history.state, "", url)
-  }, [favoritesOnly, momento, urlRead])
+  }, [favoritesOnly, momentoChoice, urlRead])
 
   // The payload is grouped by spawn METHOD (standard, cave rock, curry…), not by biome: the
   // keys are labelled from spawns.json. Within a method, most likely encounters come first.
@@ -161,6 +176,7 @@ export default function BiomeDetailPage() {
     })
     .filter(([, list]) => list.length > 0)
   const shown = new Set(sections.flatMap(([, list]) => list.map(keyOf))).size
+  const here = isHere(place, biomeId)
   const filtered = activeMomento !== "all" || favoritesOnly || hideSeen || hideCaught
 
   let body: ReactNode
@@ -262,6 +278,15 @@ export default function BiomeDetailPage() {
       <div className="flex flex-col gap-2 border-b border-white/[0.08] pb-3 pk-compact:gap-1.5">
         <div className="flex min-w-0 flex-wrap items-baseline gap-x-4 gap-y-0.5">
           <h1 className="m-0 font-pk-display text-[1.625rem] font-bold tracking-tight text-pk-surface-50 pk-compact:text-[1.375rem]">{getTranslatedBiomeName(biomeId, t)}</h1>
+          {/* In the game the tag's room is always kept, so walking in or out of the biome moves nothing. */}
+          {place?.biome && (
+            <span
+              aria-hidden={!here}
+              className={`self-center rounded-[5px] bg-pk-key px-1.5 py-px text-[0.75rem] font-semibold leading-4 text-pk-key-ink ${here ? "" : "invisible"}`}
+            >
+              {t("habitats.here")}
+            </span>
+          )}
           {pokemon && total > 0 && <p className="m-0 font-pk-mono text-[0.8125rem] tabular-nums text-pk-surface-400">{t("biome_progress", progress)}</p>}
         </div>
         {/* The line keeps its height whether or not a filter is on, so the head never moves. */}
@@ -271,7 +296,7 @@ export default function BiomeDetailPage() {
               ? ""
               : activeMomento === "all"
                 ? t("habitats.countFiltered", { count: shown, total: progress.total })
-                : t("habitats.count", { count: shown, total: progress.total, momento: t(`habitats.momentoWord.${activeMomento}`) })}
+                : `${t("habitats.count", { count: shown, total: progress.total, momento: t(`habitats.momentoWord.${activeMomento}`) })}${activeMomento === nowMomento ? ` · ${t("habitats.now").toLowerCase()}` : ""}`}
           </p>
         )}
         <div role="group" aria-label={t("dexlist_filters")} className="flex flex-wrap items-center gap-x-2 gap-y-1.5">
@@ -281,7 +306,22 @@ export default function BiomeDetailPage() {
               mode="radio"
               value={activeMomento}
               onChange={(value) => setMomento(parseMomento(value))}
-              options={MOMENTOS.map((m) => ({ value: m, label: t(`habitats.momento.${m}`) }))}
+              options={MOMENTOS.map((m) => {
+                const isNow = m !== "all" && m === nowMomento
+                return {
+                  value: m,
+                  // The current hour is underlined with a dotted rule: it adds no width, so the clock moving the mark moves nothing.
+                  label: isNow ? (
+                    <span className="underline decoration-dotted decoration-2 underline-offset-[5px]">
+                      {t(`habitats.momento.${m}`)}
+                      <span className="sr-only"> · {t("habitats.now")}</span>
+                    </span>
+                  ) : (
+                    t(`habitats.momento.${m}`)
+                  ),
+                  title: isNow ? `${t("habitats.now")} · ${t("habitats.nowTitle")}` : undefined,
+                }
+              })}
               className="[&>*]:px-2.5 pk-compact:[&>*]:px-2"
             />
           )}
