@@ -1,0 +1,11 @@
+-- Starbank «Cartera» SL4: real «Sin límite» for shared-account Miembros. One column loosened, no data touched.
+-- APPLY AFTER 0014 (starbank_shared_accounts).
+-- rotom_starbank_account_invites.daily_limit becomes nullable: NULL = the Titular invited with no
+-- daily cap (an explicit choice; the API only writes NULL when the request says dailyLimit: null,
+-- an omitted value still defaults to 5000). Existing invitations keep their numbers.
+-- The MIEMBRO link column (rotom_starbank_user_accounts.daily_limit) was already nullable in 0014.
+-- MySQL DDL is not transactional; this is a single statement, so it either applies or it does not.
+-- PRE-CHECK (must return 'NO'; the column must still be NOT NULL):
+--   SELECT IS_NULLABLE FROM information_schema.COLUMNS
+--    WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'rotom_starbank_account_invites' AND COLUMN_NAME = 'daily_limit';
+ALTER TABLE `rotom_starbank_account_invites` MODIFY COLUMN `daily_limit` bigint DEFAULT NULL;

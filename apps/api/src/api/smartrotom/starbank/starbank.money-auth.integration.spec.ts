@@ -2,7 +2,7 @@ import { INestApplication, ValidationPipe } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { JwtModule, JwtService } from '@nestjs/jwt';
 import { PassportModule } from '@nestjs/passport';
-import { Reflector } from '@nestjs/core';
+import { APP_GUARD, Reflector } from '@nestjs/core';
 import { Logger } from 'nestjs-pino';
 import { BoffMediaUsersRepository } from '@api/boffmedia/users/repositories/users.repository';
 // eslint-disable-next-line @typescript-eslint/no-require-imports
@@ -27,6 +27,8 @@ jest.mock('@/config/env', () => ({
 }));
 
 /* eslint-disable @typescript-eslint/no-require-imports */
+const { JwtAuthGuard } =
+  require('@api/auth/jwt-auth.guard') as typeof import('@api/auth/jwt-auth.guard');
 const { StarbankController } =
   require('./starbank.controller') as typeof import('./starbank.controller');
 const { StarbankFacadeService } =
@@ -50,6 +52,8 @@ const mockLogger = {
 
 const mockFacade = {
   transfer: jest.fn(),
+  payRequest: jest.fn(),
+  archiveAccount: jest.fn(),
   shop: jest.fn(),
 };
 
@@ -102,6 +106,8 @@ describe('starbank money auth — guard contracts', () => {
           useValue: { getSessionVersion: jest.fn().mockResolvedValue(0) },
         },
         JwtStrategy,
+        // The global guard of app.module: session-only routes (pay, archive) authenticate through it.
+        { provide: APP_GUARD, useClass: JwtAuthGuard },
         ResponseInterceptor,
         Reflector,
       ],
@@ -208,6 +214,39 @@ describe('starbank money auth — guard contracts', () => {
         { serverAuthed: false, mcUuid: SESSION_UUID },
         undefined,
       );
+    });
+
+    // Owner decision: a website session with no linked Minecraft account has no claim on any
+    // account, so every Starbank money write refuses it instead of skipping the ownership checks.
+    describe('without a linked mcUuid', () => {
+      const noMc = () => `Bearer ${jwt.sign({ sub: 1, username: 'tester', roles: [] })}`;
+
+      it('is refused (403) on transfer', async () => {
+        const res = await request(app.getHttpServer())
+          .post(TRANSFER)
+          .set('Authorization', noMc())
+          .send(transferBody());
+        expect(res.status).toBe(403);
+        expect(res.body.code).toBe('BANK_MC_ACCOUNT_REQUIRED');
+        expect(mockFacade.transfer).not.toHaveBeenCalled();
+      });
+
+      it('is refused (403) on request pay', async () => {
+        const res = await request(app.getHttpServer())
+          .post('/smartrotom/starbank/requests/5/pay')
+          .set('Authorization', noMc())
+          .send({});
+        expect(res.status).toBe(403);
+        expect(mockFacade.payRequest).not.toHaveBeenCalled();
+      });
+
+      it('is refused (403) on archive', async () => {
+        const res = await request(app.getHttpServer())
+          .patch('/smartrotom/starbank/accounts/5/archive')
+          .set('Authorization', noMc());
+        expect(res.status).toBe(403);
+        expect(mockFacade.archiveAccount).not.toHaveBeenCalled();
+      });
     });
 
     it('is refused when the token is not signed by us', async () => {

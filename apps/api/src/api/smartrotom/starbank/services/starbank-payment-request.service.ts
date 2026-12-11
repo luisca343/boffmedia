@@ -116,10 +116,17 @@ export class StarbankPaymentRequestService {
     return record;
   }
 
-  /** An account of the caller's, or the main one when none is named. */
+  /**
+   * An account of the caller's, or the main one when none is named. `asTitular` is for the
+   * account a request LANDS on: its name_scope (the Titular) is what the request names, notifies
+   * and lets cancel it, so a Miembro of a shared account cannot ask for money into it. Paying
+   * may come from any account the caller is linked to; the Miembro's daily limit is enforced
+   * in the transfer's own transaction.
+   */
   private async ownAccountId(
     uuid: string,
     accountId: number | undefined,
+    asTitular = false,
   ): Promise<number> {
     if (accountId === undefined) {
       const main = await this.accountRepository.findUserMainAccount(uuid);
@@ -132,7 +139,12 @@ export class StarbankPaymentRequestService {
       return main.id;
     }
     const owned = await this.accountRepository.findByUuid(uuid);
-    if (!owned.some((account) => account.id === accountId)) {
+    if (
+      !owned.some(
+        (account) =>
+          account.id === accountId && (!asTitular || account.role === 'TITULAR'),
+      )
+    ) {
       throw new ForbiddenError(
         ApiErrorCode.BANK_ACCOUNT_NOT_OWNED,
         'That account does not belong to you',
@@ -176,6 +188,7 @@ export class StarbankPaymentRequestService {
     const requesterAccountId = await this.ownAccountId(
       requesterUuid,
       dto.requesterAccountId,
+      true,
     );
 
     // Each payer is the owner of a MAIN account; the client only ever knew that account's id.
@@ -270,6 +283,7 @@ export class StarbankPaymentRequestService {
               reason: request.concept,
               type: TransactionType.TRANSFERENCIA,
               idempotencyKey: `request:${request.id}`,
+              actorUuid: payerUuid,
             });
           return { transactionId };
         } catch (error: any) {
@@ -281,7 +295,9 @@ export class StarbankPaymentRequestService {
               'Insufficient balance',
             );
           }
-          if (error instanceof ConflictError) throw error;
+          if (error instanceof ConflictError || error instanceof ForbiddenError) {
+            throw error;
+          }
           throw new ConflictError(
             ApiErrorCode.BANK_TRANSFER_FAILED,
             error?.message ?? 'Transfer failed',

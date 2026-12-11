@@ -11,9 +11,11 @@ import type { Blocker, Ticket as TicketState } from "../../_utils/ticket";
  * confirm button. It reads "Enviar" with no amount until there is one, becomes "Un momento…"
  * while the request is out, and stays disabled offline.
  */
-export function Ticket({ ticket, accounts, blockers, pending, onConfirm }: {
+export function Ticket({ ticket, accounts, blockers, pending, limitLeft, onConfirm }: {
   ticket: TicketState;
   accounts: ReadonlyArray<StarBankAccount>;
+  /** What the player's daily limit still allows from the paying account (a Miembro of a shared account); null otherwise. */
+  limitLeft?: number | null;
   blockers: readonly Blocker[];
   pending: boolean;
   onConfirm: () => void;
@@ -31,6 +33,9 @@ export function Ticket({ ticket, accounts, blockers, pending, onConfirm }: {
       case "recipient": return t("pagos.blocker.recipient");
       case "amount": return send ? t("pagos.blocker.amountSend") : t("pagos.blocker.amountMove");
       case "funds": return t("pagos.blocker.funds", { account: b.params?.account ?? "", balance: money(b.params?.balance ?? 0) });
+      case "dailyLimit": return (b.params?.left ?? 0) > 0
+        ? t("pagos.blocker.dailyLimit", { account: b.params?.account ?? "", left: money(b.params?.left ?? 0) })
+        : t("pagos.blocker.dailyLimitNone", { account: b.params?.account ?? "" });
       case "sameAccounts": return t("pagos.blocker.same");
       case "noSource": return t("pagos.blocker.noSource");
       case "noTarget": return t("pagos.blocker.noTarget");
@@ -47,6 +52,7 @@ export function Ticket({ ticket, accounts, blockers, pending, onConfirm }: {
     if (to) rows.push([t("pagos.rowToAccount"), to.name]);
   }
   rows.push([t("pagos.rowConcept"), ticket.concept.trim() || (send ? t("pagos.defaultConceptSend") : t("pagos.defaultConceptMove"))]);
+  if (limitLeft != null) rows.push([t("pagos.rowLimit"), <Money key="limit" value={limitLeft} />]);
   if (from && ticket.amount > 0 && ticket.amount <= from.balance) rows.push([t("pagos.rowAfter"), <Money key="after" value={from.balance - ticket.amount} />]);
 
   const label = pending

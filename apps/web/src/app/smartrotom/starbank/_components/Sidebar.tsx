@@ -8,8 +8,9 @@ import { useRotomUsername } from "@/components/smartrotom/behavior/useRotomUuid"
 import { AccountAvatar, Ico, type IconName } from "./ui";
 import useStarBank from "../_hooks/useStarBank";
 import { useConnection, type ConnectionState } from "../_hooks/useConnection";
-import { usePendingFines, useRequests } from "../_hooks/queries";
+import { useMyInvites, usePendingFines, useRequests } from "../_hooks/queries";
 import { incomingPending } from "../_utils/requests";
+import { pendingInvites } from "../_utils/shared";
 import { useStarBankStore } from "../_stores/useStarBankStore";
 import { fmtTime } from "../_utils/format";
 
@@ -62,6 +63,7 @@ export function useShell() {
   const conn = useConnection();
   const { data: fines } = usePendingFines(uuid);
   const { data: requests } = useRequests(uuid);
+  const { data: invites } = useMyInvites(uuid);
   const hide = useStarBankStore((s) => s.hideBalances);
   const toggleHide = useStarBankStore((s) => s.toggleHideBalances);
   const pathname = usePathname();
@@ -73,8 +75,8 @@ export function useShell() {
     count,
     loadingAccounts: isLoading,
     hasAccounts: accounts.length > 0,
-    // Bandeja items that wait for the player to act: fines and requests addressed to them.
-    pending: (fines?.length ?? 0) + incomingPending(requests ?? []).length,
+    // Bandeja items that wait for the player to act: fines, requests and invites addressed to them.
+    pending: (fines?.length ?? 0) + incomingPending(requests ?? []).length + pendingInvites(invites ?? []).length,
     conn,
     hide,
     toggleHide,

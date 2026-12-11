@@ -17,6 +17,8 @@ import {
 import { AccountType } from '../enums/account-type.enum';
 import { TransactionType } from '../enums/transaction-type.enum';
 import { StarbankTransactionRepository } from './starbank-transaction.repository';
+import { StarbankAccountRepository } from './starbank-account.repository';
+import { StarbankMemberRepository } from './starbank-member.repository';
 
 describeIntegration('StarbankTransactionRepository (MySQL)', () => {
   let db: ReturnType<typeof getIntegrationDatabase>;
@@ -513,4 +515,222 @@ describeIntegration('StarbankTransactionRepository (MySQL)', () => {
       await expect(repository.findByAccountId(owned)).resolves.toEqual([]);
     });
   });
+
+  describe('shared accounts: roles and the daily limit', () => {
+    const TITULAR = randomUUID();
+    const MEMBER = randomUUID();
+    let shared: number;
+    let payee: number;
+    let members: StarbankMemberRepository;
+    let accounts: StarbankAccountRepository;
+
+    const pay = (
+      actorUuid: string | undefined,
+      amount: number,
+      idempotencyKey?: string,
+    ) =>
+      repository.create({
+        from: shared,
+        to: payee,
+        amount,
+        reason: 'Shared fixture',
+        type: TransactionType.TRANSFERENCIA,
+        idempotencyKey,
+        actorUuid,
+      });
+    const sharedBalance = async () =>
+      (
+        await db
+          .select({ balance: starBankAccounts.balance })
+          .from(starBankAccounts)
+          .where(eq(starBankAccounts.id, shared))
+      )[0].balance;
+
+    beforeAll(async () => {
+      members = new StarbankMemberRepository(db);
+      accounts = new StarbankAccountRepository(
+        { error: jest.fn() } as unknown as Logger,
+        db,
+      );
+      await db.insert(rotomUsers).values([
+        { uuid: TITULAR, username: `sh-t-${TITULAR.slice(0, 8)}` },
+        { uuid: MEMBER, username: `sh-m-${MEMBER.slice(0, 8)}` },
+      ]);
+      const created = await db
+        .insert(starBankAccounts)
+        .values([
+          {
+            name: 'Shared fixture',
+            type: AccountType.SECONDARY,
+            nameScope: TITULAR,
+          },
+          { name: 'Shared payee', type: AccountType.SERVICE },
+        ])
+        .$returningId();
+      [shared, payee] = created.map((a) => a.id);
+    });
+
+    beforeEach(async () => {
+      await db
+        .delete(starBankTransactions)
+        .where(inArray(starBankTransactions.fromAccountId, [shared, payee]));
+      await db
+        .update(starBankAccounts)
+        .set({ balance: 1000 })
+        .where(eq(starBankAccounts.id, shared));
+      await db
+        .delete(starBankUserAccounts)
+        .where(eq(starBankUserAccounts.accountId, shared));
+      await db.insert(starBankUserAccounts).values([
+        { uuid: TITULAR, accountId: shared, role: 'TITULAR' },
+        { uuid: MEMBER, accountId: shared, role: 'MIEMBRO', dailyLimit: 100 },
+      ]);
+    });
+
+    afterAll(async () => {
+      await db
+        .delete(starBankTransactions)
+        .where(inArray(starBankTransactions.fromAccountId, [shared, payee]));
+      await db
+        .delete(starBankAccounts)
+        .where(inArray(starBankAccounts.id, [shared, payee]));
+      await db
+        .delete(rotomUsers)
+        .where(inArray(rotomUsers.uuid, [TITULAR, MEMBER]));
+    });
+
+    it('lets a Miembro pay within the limit and records who did it', async () => {
+      const result = await pay(MEMBER, 60);
+      expect(result.success).toBe(true);
+      const [row] = await db
+        .select({ actorUuid: starBankTransactions.actorUuid })
+        .from(starBankTransactions)
+        .where(eq(starBankTransactions.id, result.transactionId!));
+      expect(row.actorUuid).toBe(MEMBER);
+      await expect(sharedBalance()).resolves.toBe(940);
+    });
+
+    it('refuses, inside the transaction, a payment that takes the Miembro over today\'s limit', async () => {
+      await pay(MEMBER, 60);
+      await expect(pay(MEMBER, 60)).rejects.toMatchObject({
+        code: 'BANK_DAILY_LIMIT_EXCEEDED',
+      });
+      // Nothing moved and nothing was ledgered for the refused payment.
+      await expect(sharedBalance()).resolves.toBe(940);
+      const ledger = await db
+        .select()
+        .from(starBankTransactions)
+        .where(eq(starBankTransactions.fromAccountId, shared));
+      expect(ledger).toHaveLength(1);
+    });
+
+    it('never lets concurrent payments by one Miembro add up past the limit', async () => {
+      const results = await Promise.allSettled(
+        Array.from({ length: 6 }, () => pay(MEMBER, 30)),
+      );
+      expect(results.filter((r) => r.status === 'fulfilled')).toHaveLength(3);
+      const rejected = results.filter((r) => r.status === 'rejected');
+      expect(rejected).toHaveLength(3);
+      for (const r of rejected) {
+        expect((r as PromiseRejectedResult).reason).toMatchObject({
+          code: 'BANK_DAILY_LIMIT_EXCEEDED',
+        });
+      }
+      await expect(sharedBalance()).resolves.toBe(910);
+    });
+
+    it('does not limit the Titular, nor a transfer the server makes without an actor', async () => {
+      expect((await pay(TITULAR, 500)).success).toBe(true);
+      const server = await pay(undefined, 200);
+      expect(server.success).toBe(true);
+      const [row] = await db
+        .select({ actorUuid: starBankTransactions.actorUuid })
+        .from(starBankTransactions)
+        .where(eq(starBankTransactions.id, server.transactionId!));
+      expect(row.actorUuid).toBeNull();
+    });
+
+    it('applies a changed limit on the next transfer', async () => {
+      await expect(pay(MEMBER, 150)).rejects.toMatchObject({
+        code: 'BANK_DAILY_LIMIT_EXCEEDED',
+      });
+      expect(await members.setLimit(shared, MEMBER, 200)).toBe(true);
+      expect((await pay(MEMBER, 150)).success).toBe(true);
+    });
+
+    it('lets a Miembro with an explicit NULL limit (Sin límite) pay above any amount', async () => {
+      expect(await members.setLimit(shared, MEMBER, null)).toBe(true);
+      // 800 > the 100 the fixture started with, and two payments add up: no cap applies.
+      expect((await pay(MEMBER, 400)).success).toBe(true);
+      expect((await pay(MEMBER, 400)).success).toBe(true);
+      await expect(sharedBalance()).resolves.toBe(200);
+    });
+
+    it('applies the Titular switching a member from NULL to 1000 on the next transfer', async () => {
+      await db
+        .update(starBankAccounts)
+        .set({ balance: 5000 })
+        .where(eq(starBankAccounts.id, shared));
+      expect(await members.setLimit(shared, MEMBER, null)).toBe(true);
+      expect((await pay(MEMBER, 800)).success).toBe(true);
+
+      expect(await members.setLimit(shared, MEMBER, 1000)).toBe(true);
+      // 800 already spent today: 800 + 300 > 1000 is refused, 800 + 200 is not.
+      await expect(pay(MEMBER, 300)).rejects.toMatchObject({
+        code: 'BANK_DAILY_LIMIT_EXCEEDED',
+      });
+      expect((await pay(MEMBER, 200)).success).toBe(true);
+      await expect(sharedBalance()).resolves.toBe(4000);
+    });
+
+    it('answers an idempotent retry with the original row even once the limit is used up', async () => {
+      const first = await pay(MEMBER, 100, 'shared-retry');
+      const retry = await pay(MEMBER, 100, 'shared-retry');
+      expect(retry).toEqual(first);
+      await expect(sharedBalance()).resolves.toBe(900);
+    });
+
+    it('denies a removed Miembro both write and read at once', async () => {
+      expect((await pay(MEMBER, 10)).success).toBe(true);
+      const own = await accounts.findByUuid(MEMBER);
+      expect(own.find((a) => a.id === shared)).toMatchObject({
+        role: 'MIEMBRO',
+        dailyLimit: 100,
+      });
+
+      expect(await members.remove(shared, MEMBER)).toBe(true);
+
+      // Write: refused under the same lock the transfer takes, not by a stale earlier read.
+      await expect(pay(MEMBER, 10)).rejects.toMatchObject({
+        code: 'BANK_ACCOUNT_NOT_OWNED',
+      });
+      // Read: the account list, the per-user history and the party check all lose it.
+      expect((await accounts.findByUuid(MEMBER)).map((a) => a.id)).not.toContain(
+        shared,
+      );
+      expect(await repository.findByUserUuid(MEMBER)).toEqual([]);
+      const [ledgerRow] = await db
+        .select({ id: starBankTransactions.id })
+        .from(starBankTransactions)
+        .where(eq(starBankTransactions.fromAccountId, shared));
+      await expect(
+        repository.isPartyToTransaction(ledgerRow.id, MEMBER),
+      ).resolves.toBe(false);
+      // The Titular still owns it, and only the Titular is "the owner".
+      await expect(accounts.findAccountOwnerUuid(shared)).resolves.toBe(TITULAR);
+    });
+
+    it('shows «por <jugador>» on the shared account history', async () => {
+      await pay(MEMBER, 10);
+      const rows = await repository.findByAccountId(shared, {}, TITULAR);
+      expect(rows[0].actorName).toBe(`sh-m-${MEMBER.slice(0, 8)}`);
+    });
+
+    it('keeps a Miembro out of the owner-only reads', async () => {
+      await expect(accounts.findAccountOwnerUuid(shared)).resolves.toBe(TITULAR);
+      const main = await accounts.findById(shared);
+      expect(main?.uuid).toBe(TITULAR);
+    });
+  });
+
 });

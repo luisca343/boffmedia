@@ -1,3 +1,4 @@
+import { requireStarbankActor } from '../starbank-actor';
 import {
   Injectable,
   Inject,
@@ -55,13 +56,15 @@ export class StarbankTransactionService {
 
   /**
    * A user (non-server actor with a known mcUuid) may only move money out of an
-   * account they own. Skipped for the trusted game server, and skipped on the
+   * account they are linked to: as Titular, or as Miembro of a shared account (whose daily
+   * limit the repository enforces inside the transfer's own transaction). Skipped for the trusted game server, and skipped on the
    * transitional tripwire path where no user identity is available yet.
    */
   private async assertOwnsAccount(
     accountId: number,
     actor?: ActorContext,
   ): Promise<void> {
+    requireStarbankActor(actor);
     if (!actor || actor.serverAuthed || !actor.mcUuid) return;
     const owned = await this.accountRepository.findByUuid(actor.mcUuid);
     if (!owned.some((account) => account.id === accountId)) {
@@ -174,6 +177,12 @@ export class StarbankTransactionService {
       reason: transferDto.concept,
       type: TransactionType.TRANSFERENCIA,
       idempotencyKey,
+      // A person pressed the button: the repository checks their link and, for a Miembro,
+      // their daily limit under the account lock. The game server has no actor.
+      actorUuid:
+        actor && !actor.serverAuthed && actor.mcUuid
+          ? actor.mcUuid
+          : undefined,
     };
 
     const result = await this.transactionRepository.create(transactionData);
@@ -211,6 +220,7 @@ export class StarbankTransactionService {
     actor?: ActorContext,
   ): Promise<void> {
     // A user may only spend from their own main account.
+    requireStarbankActor(actor);
     if (actor && !actor.serverAuthed && actor.mcUuid) {
       if (actor.mcUuid !== transferDto.uuid) {
         throw new ForbiddenException({

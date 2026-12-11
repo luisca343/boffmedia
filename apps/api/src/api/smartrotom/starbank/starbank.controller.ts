@@ -2,6 +2,7 @@ import {
   BadRequestException,
   Body,
   Controller,
+  Delete,
   Get,
   Param,
   ParseIntPipe,
@@ -22,6 +23,8 @@ import { RequireSession } from '@api/_utils/decorators/require-session.decorator
 import { CurrentMcUuid } from '@api/_utils/decorators/current-user.decorator';
 import { GameOrUserAuthGuard } from '@api/_utils/guards/game-or-user-auth.guard';
 import { GameServerAuthGuard } from '@api/_utils/guards/game-server-auth.guard';
+import { isClientIdempotencyKey, requireStarbankActor } from './starbank-actor';
+import { ApiErrorCode } from '@/common/errors/error-codes.generated';
 import { resolveActor, assertActsAsSelf } from '@api/_utils/auth/actor';
 import {
   ApiTags,
@@ -44,6 +47,11 @@ import { TransferFromMainDto } from './dto/transfer-from-main.dto';
 import { SetBalanceDto } from './dto/set-balance.dto';
 import { HistoryQueryDto } from './dto/history-query.dto';
 import { RecipientSearchQueryDto } from './dto/recipient-search-query.dto';
+import { InviteMemberDto, SetMemberLimitDto } from './dto/shared-account.dto';
+import {
+  StarBankAccountInvite,
+  StarBankAccountSharing,
+} from './entities/starbank-shared-account.entity';
 import {
   CreatePaymentRequestDto,
   PayPaymentRequestDto,
@@ -336,7 +344,9 @@ export class StarbankController {
   ): Promise<StarBankAccount> {
     // Auth is enforced by GameOrUserAuthGuard; a signed-in user may only create
     // their own account, the server Bearer may create any.
-    assertActsAsSelf(uuid, resolveActor(req));
+    const actor = resolveActor(req);
+    requireStarbankActor(actor);
+    assertActsAsSelf(uuid, actor);
 
     const account = await this.starbankFacadeService.createAccount(uuid, name);
     if (!image) return account;
@@ -348,6 +358,202 @@ export class StarbankController {
       account.id,
       { image: imagePath },
       null,
+    );
+  }
+
+  // ==================== SHARED ACCOUNTS (Titular / Miembro) ====================
+  // Every route is session-scoped. Players are addressed by their MAIN account id (as in the
+  // recipients search), never by uuid. The path account id alone never grants anything: the
+  // service reads the caller's role on it first.
+
+  @RequireSession()
+  @Get('invites')
+  @ApiOperation({
+    summary: 'Invitations to share an account that are waiting for me',
+    description:
+      'Pending invitations addressed to the caller (archived accounts omitted), oldest first.',
+  })
+  @ApiResponse({
+    status: HttpStatus.OK,
+    type: [StarBankAccountInvite],
+  })
+  async getMyInvites(
+    @CurrentMcUuid() callerUuid: string,
+  ): Promise<StarBankAccountInvite[]> {
+    return await this.starbankFacadeService.getMyAccountInvites(callerUuid);
+  }
+
+  // ownership-ok: the invitation is looked up by id AND the caller as invitee in one statement;
+  // somebody else's invitation is BANK_INVITE_NOT_FOUND.
+  @RequireSession()
+  @Post('invites/:id/accept')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary: 'Accept an invitation: I become a Miembro of the account',
+    description:
+      'In one transaction the invitation is marked accepted and the Miembro link is created ' +
+      'with the invited daily limit.',
+  })
+  @ApiParam({ name: 'id', type: Number })
+  @ApiResponse({
+    status: HttpStatus.OK,
+    type: StarBankAccountInvite,
+  })
+  @ApiResponse({
+    status: HttpStatus.NOT_FOUND,
+    description: 'BANK_INVITE_NOT_FOUND.',
+  })
+  @ApiResponse({
+    status: HttpStatus.CONFLICT,
+    description: 'BANK_INVITE_NOT_PENDING, or BANK_ACCOUNT_ARCHIVED.',
+  })
+  async acceptInvite(
+    @Param('id', ParseIntPipe) id: number,
+    @CurrentMcUuid() callerUuid: string,
+  ): Promise<StarBankAccountInvite> {
+    return await this.starbankFacadeService.acceptAccountInvite(id, callerUuid);
+  }
+
+  // ownership-ok: same as accept, scoped to the invitee in the statement.
+  @RequireSession()
+  @Post('invites/:id/decline')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Decline an invitation to share an account' })
+  @ApiParam({ name: 'id', type: Number })
+  @ApiResponse({
+    status: HttpStatus.OK,
+    type: StarBankAccountInvite,
+  })
+  @ApiResponse({
+    status: HttpStatus.CONFLICT,
+    description: 'BANK_INVITE_NOT_PENDING.',
+  })
+  async declineInvite(
+    @Param('id', ParseIntPipe) id: number,
+    @CurrentMcUuid() callerUuid: string,
+  ): Promise<StarBankAccountInvite> {
+    return await this.starbankFacadeService.declineAccountInvite(
+      id,
+      callerUuid,
+    );
+  }
+
+  // ownership-ok: the service reads the caller's role on the account (Titular or Miembro) and
+  // refuses everyone else with BANK_ACCOUNT_NOT_YOURS.
+  @RequireSession()
+  @Get('accounts/:id/members')
+  @ApiOperation({
+    summary: 'Who uses a shared account',
+    description:
+      'Any player linked to the account (Titular or Miembro) may read it; a removed Miembro ' +
+      'is refused at once. Each member has role, daily limit and what they moved out today. ' +
+      'Open invitations are included for the Titular only.',
+  })
+  @ApiParam({ name: 'id', type: Number })
+  @ApiResponse({ status: HttpStatus.OK, type: StarBankAccountSharing })
+  @ApiResponse({
+    status: HttpStatus.FORBIDDEN,
+    description: 'BANK_ACCOUNT_NOT_YOURS.',
+  })
+  async getMembers(
+    @Param('id', ParseIntPipe) id: number,
+    @CurrentMcUuid() callerUuid: string,
+  ): Promise<StarBankAccountSharing> {
+    return await this.starbankFacadeService.getAccountSharing(id, callerUuid);
+  }
+
+  // ownership-ok: Titular only; the service refuses everyone else with BANK_ACCOUNT_NOT_TITULAR.
+  @RequireSession()
+  @Post('accounts/:id/invites')
+  @HttpCode(HttpStatus.CREATED)
+  @ApiOperation({
+    summary: 'Invite a player to share one of my accounts',
+    description:
+      'Titular only, SECONDARY accounts only. The invitee is a main account id from the ' +
+      'recipients search. Sends a notification. Inviting again after a decline or a removal ' +
+      'reopens the invitation; the daily limit defaults to 5000.',
+  })
+  @ApiParam({ name: 'id', type: Number })
+  @ApiBody({ type: InviteMemberDto })
+  @ApiResponse({ status: HttpStatus.CREATED, type: StarBankAccountInvite })
+  @ApiResponse({
+    status: HttpStatus.FORBIDDEN,
+    description:
+      'BANK_ACCOUNT_NOT_TITULAR, or BANK_ACCOUNT_NOT_SHAREABLE for MAIN and house accounts.',
+  })
+  @ApiResponse({
+    status: HttpStatus.CONFLICT,
+    description: 'BANK_ALREADY_MEMBER, or BANK_ACCOUNT_ARCHIVED.',
+  })
+  async inviteMember(
+    @Param('id', ParseIntPipe) id: number,
+    @Body(ValidationPipe) dto: InviteMemberDto,
+    @CurrentMcUuid() callerUuid: string,
+  ): Promise<StarBankAccountInvite> {
+    return await this.starbankFacadeService.inviteMember(
+      id,
+      callerUuid,
+      dto.inviteeAccountId,
+      dto.dailyLimit,
+    );
+  }
+
+  // ownership-ok: Titular only (BANK_ACCOUNT_NOT_TITULAR).
+  @RequireSession()
+  @Patch('accounts/:id/members/:memberAccountId')
+  @ApiOperation({
+    summary: "Change a Miembro's daily limit",
+    description:
+      'Titular only. Applies from the next transfer: the limit is read inside the transfer ' +
+      "transaction under the account's row lock.",
+  })
+  @ApiParam({ name: 'id', type: Number })
+  @ApiParam({ name: 'memberAccountId', type: Number })
+  @ApiBody({ type: SetMemberLimitDto })
+  @ApiResponse({ status: HttpStatus.OK, type: StarBankAccountSharing })
+  @ApiResponse({
+    status: HttpStatus.NOT_FOUND,
+    description: 'BANK_MEMBER_NOT_FOUND.',
+  })
+  async setMemberLimit(
+    @Param('id', ParseIntPipe) id: number,
+    @Param('memberAccountId', ParseIntPipe) memberAccountId: number,
+    @Body(ValidationPipe) dto: SetMemberLimitDto,
+    @CurrentMcUuid() callerUuid: string,
+  ): Promise<StarBankAccountSharing> {
+    return await this.starbankFacadeService.setMemberLimit(
+      id,
+      callerUuid,
+      memberAccountId,
+      dto.dailyLimit,
+    );
+  }
+
+  // ownership-ok: Titular only (BANK_ACCOUNT_NOT_TITULAR).
+  @RequireSession()
+  @Delete('accounts/:id/members/:memberAccountId')
+  @ApiOperation({
+    summary: 'Remove a Miembro from a shared account',
+    description:
+      'Titular only. The Miembro loses read and write on the next request, and a payment in ' +
+      'flight either finishes first or is refused.',
+  })
+  @ApiParam({ name: 'id', type: Number })
+  @ApiParam({ name: 'memberAccountId', type: Number })
+  @ApiResponse({ status: HttpStatus.OK, type: StarBankAccountSharing })
+  @ApiResponse({
+    status: HttpStatus.NOT_FOUND,
+    description: 'BANK_MEMBER_NOT_FOUND.',
+  })
+  async removeMember(
+    @Param('id', ParseIntPipe) id: number,
+    @Param('memberAccountId', ParseIntPipe) memberAccountId: number,
+    @CurrentMcUuid() callerUuid: string,
+  ): Promise<StarBankAccountSharing> {
+    return await this.starbankFacadeService.removeMember(
+      id,
+      callerUuid,
+      memberAccountId,
     );
   }
 
@@ -451,6 +657,7 @@ export class StarbankController {
     @UploadedFile() image?: Express.Multer.File,
   ): Promise<StarBankAccount> {
     const actor = resolveActor(req);
+    requireStarbankActor(actor);
     const context = actor.serverAuthed
       ? null
       : {
@@ -628,13 +835,21 @@ export class StarbankController {
       throw new BadRequestException('Invalid idempotency key');
     }
     const idempotencyKey = header?.trim() || undefined;
+    if (idempotencyKey !== undefined && !isClientIdempotencyKey(idempotencyKey)) {
+      throw new BadRequestException({
+        message: 'Invalid idempotency key',
+        code: ApiErrorCode.BANK_IDEMPOTENCY_KEY_INVALID,
+      });
+    }
+    const actor = resolveActor(req);
+    requireStarbankActor(actor);
 
     return await this.starbankFacadeService.transfer(
       transferDto.from,
       transferDto.to,
       transferDto.amount,
       transferDto.concept,
-      resolveActor(req),
+      actor,
       idempotencyKey,
     );
   }
@@ -674,12 +889,14 @@ export class StarbankController {
     @Body(ValidationPipe) transferDto: TransferFromMainDto,
     @Req() req: Request,
   ): Promise<void> {
+    const actor = resolveActor(req);
+    requireStarbankActor(actor);
     return await this.starbankFacadeService.transferFromMain(
       transferDto.uuid,
       transferDto.to,
       transferDto.amount,
       transferDto.concept,
-      resolveActor(req),
+      actor,
     );
   }
 

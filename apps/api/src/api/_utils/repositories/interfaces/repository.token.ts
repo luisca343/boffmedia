@@ -51,3 +51,6 @@ export const NOTIFICATIONS_REPOSITORY_TOKEN = Symbol(
   'INotificationsRepository',
 );
 export const RANDOMIZER_REPOSITORY_TOKEN = Symbol('RANDOMIZER_REPOSITORY');
+export const STARBANK_MEMBER_REPOSITORY_TOKEN = Symbol(
+  'IStarbankMemberRepository',
+);

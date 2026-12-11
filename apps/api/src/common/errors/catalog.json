@@ -61,6 +61,42 @@
       "es": "Esa cuenta está archivada.",
       "where": "smartrotom/starbank"
     },
+    "BANK_ACCOUNT_NOT_TITULAR": {
+      "es": "Solo quien creó la cuenta puede hacer eso.",
+      "where": "smartrotom/starbank"
+    },
+    "BANK_ACCOUNT_NOT_SHAREABLE": {
+      "es": "Solo las cuentas secundarias se pueden compartir.",
+      "where": "smartrotom/starbank"
+    },
+    "BANK_DAILY_LIMIT_EXCEEDED": {
+      "es": "Has superado tu límite diario en esta cuenta.",
+      "where": "smartrotom/starbank"
+    },
+    "BANK_MEMBER_INVALID": {
+      "es": "A ese jugador no se le puede invitar.",
+      "where": "smartrotom/starbank"
+    },
+    "BANK_ALREADY_MEMBER": {
+      "es": "Ese jugador ya usa la cuenta.",
+      "where": "smartrotom/starbank"
+    },
+    "BANK_INVITE_NOT_FOUND": {
+      "es": "Esa invitación no existe.",
+      "where": "smartrotom/starbank"
+    },
+    "BANK_INVITE_NOT_PENDING": {
+      "es": "Esa invitación ya no está pendiente.",
+      "where": "smartrotom/starbank"
+    },
+    "BANK_MEMBER_NOT_FOUND": {
+      "es": "Ese jugador no usa la cuenta.",
+      "where": "smartrotom/starbank"
+    },
+    "BANK_ACCOUNT_NAME_INVALID": {
+      "es": "El nombre de la cuenta debe tener entre 1 y 32 caracteres.",
+      "where": "smartrotom/starbank"
+    },
     "BANK_ACCOUNT_NAME_TAKEN": {
       "es": "Ya tienes una cuenta con ese nombre.",
       "where": "smartrotom/starbank"
@@ -87,6 +123,22 @@
     },
     "BANK_BALANCE_ADJUST_FAILED": {
       "es": "No se pudo ajustar el saldo.",
+      "where": "smartrotom/starbank"
+    },
+    "BANK_IDEMPOTENCY_KEY_INVALID": {
+      "es": "La clave de reintento no es válida.",
+      "where": "smartrotom/starbank"
+    },
+    "BANK_ACCOUNT_OWNER_REQUIRED": {
+      "es": "Falta el titular de la cuenta.",
+      "where": "smartrotom/starbank"
+    },
+    "BANK_MAIN_ACCOUNT_EXISTS": {
+      "es": "Ese jugador ya tiene una cuenta principal.",
+      "where": "smartrotom/starbank"
+    },
+    "BANK_MC_ACCOUNT_REQUIRED": {
+      "es": "Vincula tu cuenta de Minecraft para usar Starbank.",
       "where": "smartrotom/starbank"
     },
     "BANK_IDEMPOTENCY_CONFLICT": {

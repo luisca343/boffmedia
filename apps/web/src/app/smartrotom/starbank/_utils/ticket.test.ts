@@ -98,3 +98,20 @@ describe("transferBody", () => {
     expect(transferBody(newTicket({}, mint), defaults)).toBeNull()
   })
 })
+
+describe("daily limit of a shared account", () => {
+  const t = newTicket({ fromId: 1, amount: 300, recipient: { name: "Ash", accountId: 9 } }, mint)
+  it("blocks an amount over what the Miembro can still pay today", () => {
+    const b = ticketBlockers(t, { ...ctx, limits: new Map([[1, 200]]) })
+    expect(b.map((x) => x.key)).toEqual(["dailyLimit"])
+    expect(b[0].params).toMatchObject({ account: "Principal", left: 200 })
+  })
+  it("lets an amount inside the limit through, and ignores accounts without one", () => {
+    expect(ticketBlockers(t, { ...ctx, limits: new Map([[1, 300]]) })).toEqual([])
+    expect(ticketBlockers(t, { ...ctx, limits: new Map([[2, 0]]) })).toEqual([])
+  })
+  it("reports missing funds before the limit", () => {
+    const poor = newTicket({ fromId: 2, amount: 80, recipient: { name: "Ash", accountId: 9 } }, mint)
+    expect(ticketBlockers(poor, { ...ctx, limits: new Map([[2, 10]]) }).map((x) => x.key)).toEqual(["funds"])
+  })
+})

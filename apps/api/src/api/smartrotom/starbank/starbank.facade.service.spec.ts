@@ -18,6 +18,7 @@ import { StarbankFacadeService } from './starbank.facade.service';
 import { StarbankAccountService } from './services/starbank-account.service';
 import { StarbankTransactionService } from './services/starbank-transaction.service';
 import { StarbankPaymentRequestService } from './services/starbank-payment-request.service';
+import { StarbankMemberService } from './services/starbank-member.service';
 import { WingullFacadeService } from '../wingull/wingull.facade.service';
 import { AccountType } from './enums/account-type.enum';
 import { Logger } from 'nestjs-pino';
@@ -143,6 +144,7 @@ describe('StarbankFacadeService', () => {
         { provide: WingullFacadeService, useValue: mockWingullFacadeService },
         { provide: PresenceService, useValue: mockPresence },
         { provide: StarbankPaymentRequestService, useValue: {} },
+        { provide: StarbankMemberService, useValue: {} },
         { provide: ModerationService, useValue: mockModeration },
         { provide: Logger, useValue: mockLogger },
       ],

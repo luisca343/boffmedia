@@ -181,6 +181,17 @@ describe('StarbankController — integration (ValidationPipe + GlobalExceptionFi
       );
     });
 
+    it.each(['archive:12', 'request:5', 'short'])('rejects the reserved or malformed key %s', async (key) => {
+      const res = await request(app.getHttpServer())
+        .post('/smartrotom/starbank/transfer')
+        .set('Idempotency-Key', key)
+        .send(validBody);
+
+      expect(res.status).toBe(400);
+      expect(res.body.code).toBe('BANK_IDEMPOTENCY_KEY_INVALID');
+      expect(mockFacade.transfer).not.toHaveBeenCalled();
+    });
+
     it('calls facade.transfer when body is valid', async () => {
       mockFacade.transfer.mockResolvedValue({ transactionId: 1 });
 

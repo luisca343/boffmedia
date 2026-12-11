@@ -4,9 +4,11 @@ import { useTranslations } from "next-intl";
 import type { StarBankAccount } from "@boffmedia/shared";
 import { Button, Card, Chip, Ico, Money, useMoney, toast } from "../ui";
 import { useApiError } from "@/hooks/useApiError";
-import { usePayFine, useRequests, type PendingFine } from "../../_hooks/queries";
+import { useMyInvites, usePayFine, useRequests, type PendingFine } from "../../_hooks/queries";
 import { incomingPending, outgoingGroups } from "../../_utils/requests";
 import { RequestItems } from "./RequestItems";
+import { InviteItems } from "./InviteItems";
+import { pendingInvites } from "../../_utils/shared";
 import { useConnection } from "../../_hooks/useConnection";
 
 /**
@@ -24,7 +26,9 @@ export function Bandeja({ uuid, fines, main }: { uuid: string | null | undefined
   const requests = useRequests(uuid);
   const incoming = React.useMemo(() => incomingPending(requests.data ?? []), [requests.data]);
   const outgoing = React.useMemo(() => outgoingGroups(requests.data ?? []), [requests.data]);
-  const total = fines.length + incoming.length + outgoing.length;
+  const invitesQuery = useMyInvites(uuid);
+  const invites = React.useMemo(() => pendingInvites(invitesQuery.data ?? []), [invitesQuery.data]);
+  const total = fines.length + incoming.length + outgoing.length + invites.length;
   const [confirming, setConfirming] = React.useState<number | null>(null);
 
   function confirm(fine: PendingFine) {
@@ -45,6 +49,12 @@ export function Bandeja({ uuid, fines, main }: { uuid: string | null | undefined
         <h2 className="m-0 font-sb-display text-[1.0625rem] font-bold text-sb-fg">{t("bandeja.title")}</h2>
         <span className="text-[0.8125rem] text-sb-fg-muted">{t("bandeja.count", { count: total })}</span>
       </div>
+      {invitesQuery.isError && (
+        <p role="alert" className="m-0 flex flex-wrap items-center gap-2 text-[0.8125rem] text-sb-fg-muted">
+          {t("bandeja.invitesFailed")}
+          <Button size="sm" variant="ghost" loading={invitesQuery.isFetching} onClick={() => void invitesQuery.refetch()}>{t("common.retry")}</Button>
+        </p>
+      )}
       {requests.isError && (
         <p role="alert" className="m-0 flex flex-wrap items-center gap-2 text-[0.8125rem] text-sb-fg-muted">
           {t("bandeja.requestsFailed")}
@@ -61,6 +71,7 @@ export function Bandeja({ uuid, fines, main }: { uuid: string | null | undefined
         </Card>
       ) : (
         <>
+        <InviteItems uuid={uuid} invites={invites} />
         <RequestItems uuid={uuid} main={main} incoming={incoming} outgoing={outgoing} />
         {fines.map((f) => {
           const asking = confirming === f.id;

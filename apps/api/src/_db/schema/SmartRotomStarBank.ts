@@ -99,6 +99,14 @@ export const starBankTransactions = mysqlTable(
      * because NULL never equals NULL in MySQL.
      */
     idempotencyKey: varchar('idempotency_key', { length: 255 }),
+    /**
+     * The player who pressed the button, for a transfer a person made from an account. NULL
+     * for everything the server wrote (rewards, shop, fines, adjustments, the game server's
+     * own calls) and for rows that predate shared accounts. Not an FK on purpose: the ledger
+     * must outlive a deleted player. On a shared account it is what the daily limit counts and
+     * what the statement shows as «por <jugador>».
+     */
+    actorUuid: char('actor_uuid', { length: 36 }).default(sql`NULL`),
   },
   (t) => ({
     dateIdx: index('sb_tx_date_idx').on(t.date),
@@ -127,6 +135,10 @@ export const starBankTransactions = mysqlTable(
 
 export type StarBankTransaction = typeof starBankTransactions.$inferSelect;
 
+// The two roles a link between a player and an account can carry. TITULAR is the one who
+// created it (and whose uuid is the account's name_scope); MIEMBRO was invited and accepted.
+export const STARBANK_ACCOUNT_ROLES = ['TITULAR', 'MIEMBRO'] as const;
+
 export const starBankUserAccounts = mysqlTable(
   'rotom_starbank_user_accounts',
   {
@@ -137,6 +149,10 @@ export const starBankUserAccounts = mysqlTable(
         onUpdate: 'cascade',
       }),
     accountId: int('account_id').notNull(),
+    // DEFAULT 'TITULAR': every link that existed before shared accounts is the creator's own.
+    role: mysqlEnum('role', STARBANK_ACCOUNT_ROLES).notNull().default('TITULAR'),
+    // What a MIEMBRO may move out of the account per day; NULL for a TITULAR (no limit).
+    dailyLimit: bigint('daily_limit', { mode: 'number' }).default(sql`NULL`),
   },
   // One link per (user, account) — shipped without a PK (migration 0036).
   (t) => ({
@@ -152,6 +168,68 @@ export const starBankUserAccounts = mysqlTable(
 );
 
 export type StarBankUserAccount = typeof starBankUserAccounts.$inferSelect;
+
+export const STARBANK_INVITE_STATUSES = [
+  'pending',
+  'accepted',
+  'declined',
+] as const;
+
+/**
+ * An invitation to share a SECONDARY account. ONE row per (account, invitee): inviting again
+ * after a decline, or after the player was removed, reuses the row and sets it back to
+ * 'pending', so the UNIQUE both rules out two open invitations and keeps the table small.
+ * Accepting inserts the MIEMBRO link in the same transaction; nothing else ever creates one.
+ */
+export const starBankAccountInvites = mysqlTable(
+  'rotom_starbank_account_invites',
+  {
+    id: int('id').primaryKey().autoincrement(),
+    accountId: int('account_id').notNull(),
+    inviteeUuid: char('invitee_uuid', { length: 36 }).notNull(),
+    inviterUuid: char('inviter_uuid', { length: 36 }).notNull(),
+    // The daily limit the member starts with once they accept.
+    dailyLimit: bigint('daily_limit', { mode: 'number' }).default(sql`NULL`),
+    status: mysqlEnum('status', STARBANK_INVITE_STATUSES)
+      .notNull()
+      .default('pending'),
+    createdAt: timestamp('created_at').notNull().defaultNow(),
+    resolvedAt: timestamp('resolved_at', { mode: 'date' }).default(sql`NULL`),
+  },
+  (t) => ({
+    accountInviteeUq: uniqueIndex('sb_invite_account_invitee_uq').on(
+      t.accountId,
+      t.inviteeUuid,
+    ),
+    inviteeStatusIdx: index('sb_invite_invitee_status_idx').on(
+      t.inviteeUuid,
+      t.status,
+    ),
+    accountFk: foreignKey({
+      name: 'sb_invite_account_fk',
+      columns: [t.accountId],
+      foreignColumns: [starBankAccounts.id],
+    })
+      .onDelete('cascade')
+      .onUpdate('cascade'),
+    inviteeFk: foreignKey({
+      name: 'sb_invite_invitee_fk',
+      columns: [t.inviteeUuid],
+      foreignColumns: [rotomUsers.uuid],
+    })
+      .onDelete('cascade')
+      .onUpdate('cascade'),
+    inviterFk: foreignKey({
+      name: 'sb_invite_inviter_fk',
+      columns: [t.inviterUuid],
+      foreignColumns: [rotomUsers.uuid],
+    })
+      .onDelete('cascade')
+      .onUpdate('cascade'),
+  }),
+);
+
+export type StarBankAccountInvite = typeof starBankAccountInvites.$inferSelect;
 
 // The closed set of states a payment request can be in; pending is the only open one.
 export const STARBANK_REQUEST_STATUSES = [

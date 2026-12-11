@@ -41,7 +41,61 @@ export interface SBTransaction {
    */
   fromOwned?: boolean;
   toOwned?: boolean;
+  /**
+   * Who of a shared account's members made the movement («por <jugador>»). Same TODO as above:
+   * read through this local type until `generate:shared` publishes it.
+   */
+  actorName?: string;
+  /** The caller made it («por ti»); only present on rows from the caller's own source account. */
+  actorIsYou?: boolean;
   balance?: number;
+}
+
+/**
+ * Cuenta compartida. TODO: drop these local types once `pnpm generate:shared` publishes the
+ * fields on `StarBankAccount` and the members/invites DTOs (the dev API was down for SL4).
+ */
+export type ShareRole = "TITULAR" | "MIEMBRO";
+
+/** The share fields the accounts list now carries (all optional: an old API omits them). */
+export interface AccountShare {
+  role?: ShareRole;
+  /** The Miembro's daily limit; null for the Titular. */
+  dailyLimit?: number | null;
+  /** More than 1 = shared. */
+  memberCount?: number;
+  ownerName?: string;
+}
+
+export interface SBMember {
+  name: string;
+  /** The player's MAIN account id: the handle every member action addresses them by. */
+  memberAccountId: number;
+  role: ShareRole;
+  isYou: boolean;
+  /** The Miembro's daily cap; null = «Sin límite» (the Titular's explicit choice, never a default). */
+  dailyLimit: number | null;
+  spentToday: number;
+}
+
+export type InviteStatus = "pending" | "accepted" | "declined";
+
+export interface SBInvite {
+  id: number;
+  accountId: number;
+  accountName: string;
+  inviterName: string;
+  inviteeName: string;
+  /** null = «Sin límite», only ever set explicitly by the Titular. */
+  dailyLimit: number | null;
+  status: InviteStatus;
+  createdAt: string;
+}
+
+export interface SBMembersResponse {
+  members: SBMember[];
+  /** Titular only. */
+  invites: SBInvite[];
 }
 
 /** A record a movement points at, resolved from the reason text (never guessed). */

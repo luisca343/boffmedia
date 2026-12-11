@@ -109,6 +109,7 @@ export function TxDetail({ movement: m, onClose }: { movement: Movement; onClose
     [t("recibo.date"), fmtDate(m.date, "long", locale)],
     [t("recibo.time"), fmtTime(m.date, locale)],
     [t("recibo.account"), text.account],
+    ...(text.madeBy ? [[t("recibo.madeBy"), text.madeBy] as [string, React.ReactNode]] : []),
     [t("recibo.concept"), m.reason || "—"],
     [t("recibo.balanceAfter"), <Money key="bal" value={m.balanceAfter} />],
     [t("recibo.ledgerType"), typeLabel],

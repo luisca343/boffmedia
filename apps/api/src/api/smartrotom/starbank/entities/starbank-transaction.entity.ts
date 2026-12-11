@@ -109,6 +109,26 @@ export class StarBankTransaction {
 
   @ApiProperty({
     example: 'Teras',
+    nullable: true,
+    description:
+      'Name of the player who made this transfer, shown as «por <jugador>» on shared accounts. ' +
+      'Null for movements the server made (rewards, shop, fines, adjustments) and for rows ' +
+      'that predate shared accounts.',
+    required: false,
+  })
+  actorName?: string | null;
+
+  @ApiProperty({
+    example: false,
+    description:
+      'True when the caller made this movement themself («por ti»). Only set on rows whose ' +
+      'source account the caller is linked to.',
+    required: false,
+  })
+  actorIsYou?: boolean;
+
+  @ApiProperty({
+    example: 'Teras',
     description: 'Display name for the transaction',
     required: false,
   })

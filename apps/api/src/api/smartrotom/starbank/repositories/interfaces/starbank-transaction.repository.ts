@@ -21,6 +21,13 @@ export interface CreateTransactionData {
   reason: string;
   type: TransactionType;
   idempotencyKey?: string;
+  /**
+   * The player who pressed the button, when a person (not the server) moved the money out of
+   * `from`. The repository then requires them to be linked to `from`, enforces a Miembro's
+   * daily limit inside the same transaction, and writes it on the ledger row. Leave it out for
+   * everything the server does on its own.
+   */
+  actorUuid?: string;
 }
 
 export interface IStarbankTransactionRepository {

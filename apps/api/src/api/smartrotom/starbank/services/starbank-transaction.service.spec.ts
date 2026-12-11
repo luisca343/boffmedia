@@ -12,6 +12,7 @@ import { CreateTransferDto } from '../dto/create-transfer.dto';
 import { CreateShopTransactionDto } from '../dto/create-shop-transaction.dto';
 
 const SYSTEM_ID = 2;
+const SERVER = { serverAuthed: true };
 
 const mockAccount = (id: number, balance: number) => ({
   id,
@@ -130,7 +131,7 @@ describe('StarbankTransactionService', () => {
         transactionId: 4821,
       });
 
-      await expect(service.transfer(transferDto)).resolves.toEqual({
+      await expect(service.transfer(transferDto, SERVER)).resolves.toEqual({
         transactionId: 4821,
       });
     });
@@ -144,7 +145,7 @@ describe('StarbankTransactionService', () => {
         transactionId: 7,
       });
 
-      await expect(service.transfer(transferDto)).resolves.toEqual({
+      await expect(service.transfer(transferDto, SERVER)).resolves.toEqual({
         transactionId: 7,
       });
       expect(transactionRepository.create).toHaveBeenCalledWith(
@@ -154,27 +155,27 @@ describe('StarbankTransactionService', () => {
 
     it('should reject zero amount', async () => {
       await expect(
-        service.transfer({ ...transferDto, amount: 0 }),
+        service.transfer({ ...transferDto, amount: 0 }, SERVER),
       ).rejects.toThrow('Transfer amount must be positive');
       expect(accountRepository.findById).not.toHaveBeenCalled();
     });
 
     it('should reject negative amount', async () => {
       await expect(
-        service.transfer({ ...transferDto, amount: -50 }),
+        service.transfer({ ...transferDto, amount: -50 }, SERVER),
       ).rejects.toThrow('Transfer amount must be positive');
     });
 
     it('should reject transfer to same account', async () => {
       await expect(
-        service.transfer({ ...transferDto, from: 1, to: 1 }),
+        service.transfer({ ...transferDto, from: 1, to: 1 }, SERVER),
       ).rejects.toThrow('Source and destination accounts must be different');
     });
 
     it('should throw when source account not found', async () => {
       accountRepository.findById.mockResolvedValueOnce(null);
 
-      await expect(service.transfer(transferDto)).rejects.toThrow(
+      await expect(service.transfer(transferDto, SERVER)).rejects.toThrow(
         'Source account not found',
       );
       expect(transactionRepository.create).not.toHaveBeenCalled();
@@ -185,7 +186,7 @@ describe('StarbankTransactionService', () => {
         .mockResolvedValueOnce(mockAccount(1, 500))
         .mockResolvedValueOnce(null);
 
-      await expect(service.transfer(transferDto)).rejects.toThrow(
+      await expect(service.transfer(transferDto, SERVER)).rejects.toThrow(
         'Destination account not found',
       );
     });
@@ -195,7 +196,7 @@ describe('StarbankTransactionService', () => {
         .mockResolvedValueOnce(mockAccount(1, 50))
         .mockResolvedValueOnce(mockAccount(2, 100));
 
-      await expect(service.transfer(transferDto)).rejects.toThrow(
+      await expect(service.transfer(transferDto, SERVER)).rejects.toThrow(
         'Insufficient balance',
       );
     });
@@ -209,7 +210,7 @@ describe('StarbankTransactionService', () => {
         message: 'DB error',
       });
 
-      await expect(service.transfer(transferDto)).rejects.toThrow('DB error');
+      await expect(service.transfer(transferDto, SERVER)).rejects.toThrow('DB error');
     });
   });
 
@@ -264,12 +265,24 @@ describe('StarbankTransactionService', () => {
       expect(transactionRepository.create).not.toHaveBeenCalled();
     });
 
-    it('skips ownership on the transitional path (no mcUuid)', async () => {
+    it('refuses a user session with no linked mcUuid (403)', async () => {
       proceed();
       await expect(
         service.transfer(transferDto, { serverAuthed: false }),
-      ).resolves.toEqual({ transactionId: 7 });
-      expect(accountRepository.findByUuid).not.toHaveBeenCalled();
+      ).rejects.toMatchObject({ status: 403 });
+      await expect(service.transfer(transferDto)).rejects.toMatchObject({
+        status: 403,
+      });
+      expect(transactionRepository.create).not.toHaveBeenCalled();
+    });
+
+    it('refuses transferFromMain for a user session with no mcUuid (403)', async () => {
+      await expect(
+        service.transferFromMain(
+          { uuid: 'owner-uuid', to: 5, amount: 10, concept: 'x' } as any,
+          { serverAuthed: false },
+        ),
+      ).rejects.toMatchObject({ status: 403 });
     });
   });
 
@@ -390,7 +403,7 @@ describe('StarbankTransactionService', () => {
       });
 
       const idempotencyKey = 'transfer:test-key';
-      await service.transfer(transferDto, undefined, idempotencyKey);
+      await service.transfer(transferDto, SERVER, idempotencyKey);
 
       expect(transactionRepository.create).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -416,9 +429,9 @@ describe('StarbankTransactionService', () => {
       });
 
       const idempotencyKey = 'transfer:replay-key';
-      await service.transfer(transferDto, undefined, idempotencyKey);
+      await service.transfer(transferDto, SERVER, idempotencyKey);
       // Second request with same key
-      await service.transfer(transferDto, undefined, idempotencyKey);
+      await service.transfer(transferDto, SERVER, idempotencyKey);
 
       // Both calls should succeed
       expect(transactionRepository.create).toHaveBeenCalledTimes(2);
@@ -446,8 +459,8 @@ describe('StarbankTransactionService', () => {
         .mockResolvedValueOnce({ success: true, transactionId: 123 });
 
       const idempotencyKey = 'transfer:money-once-key';
-      await service.transfer(transferDto, undefined, idempotencyKey);
-      await service.transfer(transferDto, undefined, idempotencyKey);
+      await service.transfer(transferDto, SERVER, idempotencyKey);
+      await service.transfer(transferDto, SERVER, idempotencyKey);
 
       // Repository is called twice, but returns the same transactionId both times
       expect(transactionRepository.create).toHaveBeenCalledTimes(2);

@@ -1,9 +1,9 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import {
-  BadRequestException,
-  ForbiddenException,
-  NotFoundException,
-} from '@nestjs/common';
+  ForbiddenError,
+  NotFoundError,
+  ValidationError,
+} from '@/common/errors/domain-error';
 import { Logger } from 'nestjs-pino';
 import { StarbankAccountService } from './starbank-account.service';
 import {
@@ -139,7 +139,7 @@ describe('StarbankAccountService', () => {
 
       await expect(
         service.createAccount({ ...dto, name: 'a'.repeat(33) }),
-      ).rejects.toThrow(BadRequestException);
+      ).rejects.toThrow(ValidationError);
       expect(accountRepository.create).toHaveBeenCalledTimes(1);
     });
 
@@ -292,13 +292,13 @@ describe('StarbankAccountService', () => {
 
       await expect(
         service.updateAccount(9, { name: '   ' }, OWNER),
-      ).rejects.toThrow(BadRequestException);
+      ).rejects.toThrow(ValidationError);
     });
 
     it('refuses a name longer than 32 characters', async () => {
       await expect(
         service.updateAccount(9, { name: 'a'.repeat(33) }, OWNER),
-      ).rejects.toThrow(BadRequestException);
+      ).rejects.toThrow(ValidationError);
       expect(accountRepository.updateAccountDetails).not.toHaveBeenCalled();
     });
 
@@ -307,7 +307,7 @@ describe('StarbankAccountService', () => {
 
       await expect(
         service.updateAccount(9, { name: 'Viajes' }, OWNER),
-      ).rejects.toThrow(ForbiddenException);
+      ).rejects.toThrow(ForbiddenError);
       expect(accountRepository.updateAccountDetails).not.toHaveBeenCalled();
     });
 
@@ -343,7 +343,7 @@ describe('StarbankAccountService', () => {
 
       await expect(
         service.updateAccount(9, { name: 'Viajes' }, OWNER),
-      ).rejects.toThrow(ForbiddenException);
+      ).rejects.toThrow(ForbiddenError);
       expect(accountRepository.updateAccountDetails).not.toHaveBeenCalled();
     });
 
@@ -352,7 +352,7 @@ describe('StarbankAccountService', () => {
 
       await expect(
         service.updateAccount(9, { name: 'Viajes' }, OWNER),
-      ).rejects.toThrow(NotFoundException);
+      ).rejects.toThrow(NotFoundError);
     });
   });
 });

@@ -1,7 +1,7 @@
 import { HttpException, Injectable, Inject } from '@nestjs/common';
 import { createHash } from 'node:crypto';
 import { setTimeout as delay } from 'node:timers/promises';
-import { ConflictError } from '@/common/errors/domain-error';
+import { ConflictError, ForbiddenError } from '@/common/errors/domain-error';
 import { ApiErrorCode } from '@/common/errors/error-codes.generated';
 import { DRIZZLE } from '@api/_utils/drizzle/drizzle.module';
 import type { DrizzleTx } from '@api/_utils/drizzle/drizzle-tx';
@@ -14,6 +14,7 @@ import {
   starBankUserAccounts,
 } from '@/_db/schema/SmartRotomStarBank';
 import { boffMediaUsers } from '@/_db/schema/BoffMedia';
+import { rotomUsers } from '@/_db/schema/SmartRotom';
 import { StarBankTransaction } from '../entities/starbank-transaction.entity';
 import { AccountType } from '../enums/account-type.enum';
 import { TransactionType } from '../enums/transaction-type.enum';
@@ -75,6 +76,69 @@ export class StarbankTransactionRepository implements IStarbankTransactionReposi
     return firstId < secondId ? [low, high] : [high, low];
   }
 
+  /**
+   * The shared-account gate, run on the transaction that already holds the source account's row
+   * lock (every transfer out of it serialises on that lock, so two payments by one Miembro cannot
+   * both read the same "spent today"). The actor must still be linked to `from` (a removed
+   * Miembro is refused here even if the service's earlier read let them through). A TITULAR has
+   * no limit. A MIEMBRO may move out at most `daily_limit` per day from this account. A NULL
+   * limit on a MIEMBRO means "Sin límite" and skips the sum: it is only ever written by the
+   * Titular (invite with dailyLimit null, or PATCH with null), never by a default or a fallback. "Today" starts at the server's
+   * local midnight. The day's rows are read with a locking read, so the sum is the latest
+   * committed state even when the caller's transaction already holds a snapshot.
+   */
+  private async assertActorMayMove(
+    tx: Pick<MySql2Database<Record<string, never>>, 'select'>,
+    fromId: number,
+    actorUuid: string,
+    amount: number,
+  ): Promise<void> {
+    const [link] = await tx
+      .select({
+        role: starBankUserAccounts.role,
+        dailyLimit: starBankUserAccounts.dailyLimit,
+      })
+      .from(starBankUserAccounts)
+      .where(
+        and(
+          eq(starBankUserAccounts.accountId, fromId),
+          eq(starBankUserAccounts.uuid, actorUuid),
+        ),
+      )
+      .for('update');
+    if (!link) {
+      throw new ForbiddenError(
+        ApiErrorCode.BANK_ACCOUNT_NOT_OWNED,
+        'The actor is not linked to the source account',
+      );
+    }
+    if (link.role !== 'MIEMBRO') return;
+    // An explicit NULL on a MIEMBRO link is "Sin límite": only the Titular can write it (invite or
+    // PATCH with null), so there is nothing to sum.
+    if (link.dailyLimit === null) return;
+
+    const startOfDay = new Date();
+    startOfDay.setHours(0, 0, 0, 0);
+    const today = await tx
+      .select({ amount: starBankTransactions.amount })
+      .from(starBankTransactions)
+      .where(
+        and(
+          eq(starBankTransactions.fromAccountId, fromId),
+          eq(starBankTransactions.actorUuid, actorUuid),
+          gte(starBankTransactions.date, startOfDay),
+        ),
+      )
+      .for('update');
+    const spent = today.reduce((sum, row) => sum + row.amount, 0);
+    if (spent + amount > link.dailyLimit) {
+      throw new ConflictError(
+        ApiErrorCode.BANK_DAILY_LIMIT_EXCEEDED,
+        'The daily limit on this shared account would be exceeded',
+      );
+    }
+  }
+
   private async findReplay(
     tx: Pick<MySql2Database<Record<string, never>>, 'select'>,
     data: CreateTransactionData,
@@ -87,6 +151,7 @@ export class StarbankTransactionRepository implements IStarbankTransactionReposi
         amount: starBankTransactions.amount,
         reason: starBankTransactions.reason,
         type: starBankTransactions.type,
+        actorUuid: starBankTransactions.actorUuid,
       })
       .from(starBankTransactions)
       .where(
@@ -99,8 +164,10 @@ export class StarbankTransactionRepository implements IStarbankTransactionReposi
     if (!existing) return undefined;
     // The ledger row itself preserves the canonical operation, including
     // transactions created before payload comparisons were enforced.
+    // The same key from a different person is a different operation, not a retry.
     if (
-      this.operationFingerprint(existing) !== this.operationFingerprint(data)
+      this.operationFingerprint(existing) !== this.operationFingerprint(data) ||
+      (existing.actorUuid ?? null) !== (data.actorUuid ?? null)
     ) {
       throw new ConflictError(
         'BANK_IDEMPOTENCY_CONFLICT',
@@ -180,6 +247,11 @@ export class StarbankTransactionRepository implements IStarbankTransactionReposi
         'Destination account is archived',
       );
     }
+    // A person-initiated move out of the account: link + daily limit, under the same row lock
+    // (after the replay lookup, so a replay returns the original row without re-checking).
+    if (transactionData.actorUuid) {
+      await this.assertActorMayMove(tx, fromId, transactionData.actorUuid, amount);
+    }
     if (
       !Number.isSafeInteger(fromAccount.balance) ||
       !Number.isSafeInteger(toAccount.balance)
@@ -232,6 +304,7 @@ export class StarbankTransactionRepository implements IStarbankTransactionReposi
         type: transactionData.type,
         date: new Date(),
         idempotencyKey: idempotencyKey ?? null,
+        actorUuid: transactionData.actorUuid ?? null,
       })
       .execute();
 
@@ -255,7 +328,9 @@ export class StarbankTransactionRepository implements IStarbankTransactionReposi
       );
       return result;
     } catch (error) {
-      if (error instanceof ConflictError) throw error;
+      if (error instanceof ConflictError || error instanceof ForbiddenError) {
+        throw error;
+      }
       if (this.mysqlErrorCode(error) === 'ER_DUP_ENTRY' && idempotencyKey) {
         const replay = await this.findReplay(this.db, transactionData);
         if (replay) return replay;
@@ -425,6 +500,7 @@ export class StarbankTransactionRepository implements IStarbankTransactionReposi
     try {
       const toJoin = alias(starBankAccounts, 'to');
       const fromJoin = alias(starBankAccounts, 'from');
+      const actorJoin = alias(rotomUsers, 'actor');
       // Ownership flags come from the caller's links, archived accounts included, so a row
       // between MAIN and an archived secondary keeps reading as internal. No caller = false.
       const owned = callerUuid ? this.ownedAccountIds(callerUuid) : null;
@@ -451,12 +527,20 @@ export class StarbankTransactionRepository implements IStarbankTransactionReposi
           toType: toJoin.type,
           fromType: fromJoin.type,
           date: starBankTransactions.date,
+          actorName: actorJoin.username,
+          actorIsYou: callerUuid
+            ? eq(starBankTransactions.actorUuid, callerUuid)
+            : sql<boolean>`false`,
         })
         .from(starBankTransactions)
         .innerJoin(toJoin, eq(starBankTransactions.toAccountId, toJoin.id))
         .innerJoin(
           fromJoin,
           eq(starBankTransactions.fromAccountId, fromJoin.id),
+        )
+        .leftJoin(
+          actorJoin,
+          eq(starBankTransactions.actorUuid, actorJoin.uuid),
         )
         .where(
           and(
@@ -491,6 +575,7 @@ export class StarbankTransactionRepository implements IStarbankTransactionReposi
     try {
       const toJoin = alias(starBankAccounts, 'to');
       const fromJoin = alias(starBankAccounts, 'from');
+      const actorJoin = alias(rotomUsers, 'actor');
       const owned = this.ownedAccountIds(uuid);
 
       const result = await this.db
@@ -511,12 +596,18 @@ export class StarbankTransactionRepository implements IStarbankTransactionReposi
           toType: toJoin.type,
           fromType: fromJoin.type,
           date: starBankTransactions.date,
+          actorName: actorJoin.username,
+          actorIsYou: eq(starBankTransactions.actorUuid, uuid),
         })
         .from(starBankTransactions)
         .innerJoin(toJoin, eq(starBankTransactions.toAccountId, toJoin.id))
         .innerJoin(
           fromJoin,
           eq(starBankTransactions.fromAccountId, fromJoin.id),
+        )
+        .leftJoin(
+          actorJoin,
+          eq(starBankTransactions.actorUuid, actorJoin.uuid),
         )
         .where(
           and(
@@ -753,6 +844,10 @@ export class StarbankTransactionRepository implements IStarbankTransactionReposi
       toName: dbResult.toName,
       fromType: dbResult.fromType,
       toType: dbResult.toType,
+      // Who made it is only told to callers linked to the SOURCE account: a payee must not learn
+      // which member paid from a shared account. The history reads select `fromOwned`.
+      actorName: dbResult.fromOwned ? (dbResult.actorName ?? null) : null,
+      actorIsYou: dbResult.fromOwned ? !!dbResult.actorIsYou : undefined,
       displayName: dbResult.isPayer ? dbResult.toName : dbResult.fromName,
       displayAccountType: dbResult.isPayer
         ? dbResult.toType

@@ -115,6 +115,8 @@ import {
 import {
   starBankAccounts,
   starBankTransactions,
+  starBankAccountInvites,
+  starBankPaymentRequests,
   starBankUserAccounts,
 } from '@/_db/schema/SmartRotomStarBank';
 import {
@@ -936,7 +938,20 @@ export const EXPORTED_TABLES: readonly ExportedTable[] = [
     section: 'economy',
     drizzle: starBankUserAccounts,
     ownedBy: [{ column: starBankUserAccounts.uuid, key: 'mcUuid' }],
-    meaning: 'Which bank accounts are yours.',
+    meaning:
+      'Which bank accounts are yours, your role on each (Titular or Miembro) and, as a Miembro, your daily limit.',
+  },
+  {
+    table: 'rotom_starbank_account_invites',
+    section: 'economy',
+    drizzle: starBankAccountInvites,
+    ownedBy: [
+      { column: starBankAccountInvites.inviteeUuid, key: 'mcUuid' },
+      { column: starBankAccountInvites.inviterUuid, key: 'mcUuid' },
+    ],
+    redact: ['inviteeUuid', 'inviterUuid'],
+    meaning:
+      'Invitations to share a bank account that you sent or received. The other player is not named.',
   },
   {
     table: 'rotom_starbank_accounts',
@@ -946,6 +961,22 @@ export const EXPORTED_TABLES: readonly ExportedTable[] = [
     meaning: 'Your bank accounts: name, type and balance.',
   },
   {
+    table: 'rotom_starbank_payment_requests',
+    section: 'economy',
+    drizzle: starBankPaymentRequests,
+    ownedBy: [
+      { column: starBankPaymentRequests.payerUuid, key: 'mcUuid' },
+      {
+        column: starBankPaymentRequests.requesterAccountId,
+        key: 'bankAccountIds',
+      },
+    ],
+    // When you are the requester this is the person you asked: another player.
+    redact: ['payerUuid'],
+    meaning:
+      'Payment requests you made or received: amount, concept and status. The person on the other side is not named.',
+  },
+  {
     table: 'rotom_starbank_transactions',
     section: 'economy',
     drizzle: starBankTransactions,
@@ -953,6 +984,8 @@ export const EXPORTED_TABLES: readonly ExportedTable[] = [
       { column: starBankTransactions.fromAccountId, key: 'bankAccountIds' },
       { column: starBankTransactions.toAccountId, key: 'bankAccountIds' },
     ],
+    // On a shared account this names the member who made the transfer: another person.
+    redact: ['actorUuid'],
     meaning:
       'Your bank statement. The other side of each transfer appears as an account number, the way it does on any statement — never as the other person’s name or uuid.',
   },

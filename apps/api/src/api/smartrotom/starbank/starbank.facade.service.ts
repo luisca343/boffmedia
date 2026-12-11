@@ -4,6 +4,11 @@ import { ApiErrorCode } from '@/common/errors/error-codes.generated';
 import { StarbankAccountService } from './services/starbank-account.service';
 import { StarbankTransactionService } from './services/starbank-transaction.service';
 import { StarbankPaymentRequestService } from './services/starbank-payment-request.service';
+import { StarbankMemberService } from './services/starbank-member.service';
+import {
+  StarBankAccountInvite,
+  StarBankAccountSharing,
+} from './entities/starbank-shared-account.entity';
 import { WingullFacadeService } from '../wingull/wingull.facade.service';
 import { CreateAccountDto } from './dto/create-account.dto';
 import { CreateTransferDto } from './dto/create-transfer.dto';
@@ -47,6 +52,7 @@ export class StarbankFacadeService {
     private readonly presence: PresenceService,
     private readonly requestService: StarbankPaymentRequestService,
     private readonly moderation: ModerationService,
+    private readonly memberService: StarbankMemberService,
   ) {}
 
   // ==================== ACCOUNT OPERATIONS ====================
@@ -395,6 +401,75 @@ export class StarbankFacadeService {
     callerUuid: string,
   ): Promise<StarBankPaymentRequest> {
     return await this.requestService.remind(id, callerUuid);
+  }
+
+  // ==================== SHARED ACCOUNTS (Titular / Miembro) ====================
+
+  async inviteMember(
+    accountId: number,
+    callerUuid: string,
+    inviteeAccountId: number,
+    dailyLimit?: number | null,
+  ): Promise<StarBankAccountInvite> {
+    return await this.memberService.invite(
+      accountId,
+      callerUuid,
+      inviteeAccountId,
+      dailyLimit,
+    );
+  }
+
+  async getMyAccountInvites(
+    callerUuid: string,
+  ): Promise<StarBankAccountInvite[]> {
+    return await this.memberService.listMyInvites(callerUuid);
+  }
+
+  async acceptAccountInvite(
+    id: number,
+    callerUuid: string,
+  ): Promise<StarBankAccountInvite> {
+    return await this.memberService.accept(id, callerUuid);
+  }
+
+  async declineAccountInvite(
+    id: number,
+    callerUuid: string,
+  ): Promise<StarBankAccountInvite> {
+    return await this.memberService.decline(id, callerUuid);
+  }
+
+  async getAccountSharing(
+    accountId: number,
+    callerUuid: string,
+  ): Promise<StarBankAccountSharing> {
+    return await this.memberService.getSharing(accountId, callerUuid);
+  }
+
+  async setMemberLimit(
+    accountId: number,
+    callerUuid: string,
+    memberAccountId: number,
+    dailyLimit: number | null,
+  ): Promise<StarBankAccountSharing> {
+    return await this.memberService.setLimit(
+      accountId,
+      callerUuid,
+      memberAccountId,
+      dailyLimit,
+    );
+  }
+
+  async removeMember(
+    accountId: number,
+    callerUuid: string,
+    memberAccountId: number,
+  ): Promise<StarBankAccountSharing> {
+    return await this.memberService.remove(
+      accountId,
+      callerUuid,
+      memberAccountId,
+    );
   }
 
   // ==================== REWARD MINT (inside the caller's transaction) ====================

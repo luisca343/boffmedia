@@ -14,6 +14,7 @@ import type {
   StarBankTransferResult,
 } from "@boffmedia/shared"
 import {
+  rotomAuthedDELETEOrThrow,
   rotomAuthedGETOrThrow,
   rotomAuthedPATCHOrThrow,
   rotomAuthedPOSTOrThrow,
@@ -21,7 +22,7 @@ import {
   rotomMultipartPOSTOrThrow,
 } from "@/services/boffAPI"
 import type { CreateAccountDto } from "@/types/dto/create-account-dto"
-import type { SBTransaction } from "../_types"
+import type { SBInvite, SBMembersResponse, SBTransaction } from "../_types"
 import type { MarketOrder } from "../_utils/market"
 import { toMovement, sortNewestFirst } from "../_utils/movements"
 
@@ -34,6 +35,8 @@ export const starbankKeys = {
   requests: (uuid?: string | null) => ["starbank", "requests", uuid] as const,
   market: (uuid?: string | null) => ["starbank", "market", uuid] as const,
   economy: ["starbank", "economy"] as const,
+  members: (accountId: number | null) => ["starbank", "members", accountId] as const,
+  invites: (uuid?: string | null) => ["starbank", "invites", uuid] as const,
 }
 
 // ── Reads ────────────────────────────────────────────────────────────────────
@@ -168,6 +171,24 @@ export function useEconomy() {
   })
 }
 
+/** Members of a shared account (and, for the Titular, its open invites). Session-scoped on the server. */
+export function useAccountMembers(accountId: number | null) {
+  return useQuery({
+    queryKey: starbankKeys.members(accountId),
+    queryFn: () => rotomAuthedGETOrThrow<SBMembersResponse>(`/starbank/accounts/${accountId}/members`),
+    enabled: accountId != null,
+  })
+}
+
+/** The invitations to a shared account that wait for the player's answer. */
+export function useMyInvites(uuid?: string | null) {
+  return useQuery({
+    queryKey: starbankKeys.invites(uuid),
+    queryFn: () => rotomAuthedGETOrThrow<SBInvite[]>("/starbank/invites"),
+    enabled: Boolean(uuid),
+  })
+}
+
 // ── Writes ───────────────────────────────────────────────────────────────────
 
 /** Creates a secondary account. The server answers BANK_ACCOUNT_NAME_TAKEN (409) for a duplicate name of the same owner. */
@@ -227,6 +248,8 @@ export function useTransferMutation(uuid?: string | null) {
       // balances, every history read and the recents all change
       void qc.invalidateQueries({ queryKey: starbankKeys.accounts(uuid) })
       void qc.invalidateQueries({ queryKey: ["starbank", "history"] })
+      // a Miembro's spent-today changed
+      void qc.invalidateQueries({ queryKey: ["starbank", "members"] })
     },
   })
 }
@@ -324,5 +347,58 @@ export function useReportMovementMutation() {
   return useMutation({
     mutationFn: ({ id, reason, detail }: { id: number; reason: MovementReportReason; detail?: string }) =>
       rotomAuthedPOSTOrThrow<MovementReportResult>(`/starbank/transactions/${id}/report`, detail ? { reason, detail } : { reason }),
+  })
+}
+
+// ── Cuenta compartida ────────────────────────────────────────────────────────
+
+/** What an invite, an answer to one, a limit change or a removal leaves stale. */
+function invalidateSharing(qc: ReturnType<typeof useQueryClient>, uuid?: string | null) {
+  void qc.invalidateQueries({ queryKey: starbankKeys.accounts(uuid) })
+  void qc.invalidateQueries({ queryKey: ["starbank", "members"] })
+  void qc.invalidateQueries({ queryKey: starbankKeys.invites(uuid) })
+  void qc.invalidateQueries({ queryKey: ["starbank", "history"] })
+}
+
+/**
+ * Invites a player (addressed by their MAIN account id, as the recipient search returns it) to a
+ * shared account. Titular only; `dailyLimit` null = no daily cap (sent on purpose, never omitted).
+ */
+export function useInviteMutation(uuid?: string | null) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({ accountId, inviteeAccountId, dailyLimit }: { accountId: number; inviteeAccountId: number; dailyLimit?: number | null }) =>
+      rotomAuthedPOSTOrThrow<SBInvite>(`/starbank/accounts/${accountId}/invites`, dailyLimit === undefined ? { inviteeAccountId } : { inviteeAccountId, dailyLimit }),
+    onSettled: () => invalidateSharing(qc, uuid),
+  })
+}
+
+/** Aceptar / Rechazar an invitation from the Bandeja. */
+export function useInviteAnswerMutation(uuid?: string | null) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, action }: { id: number; action: "accept" | "decline" }) =>
+      rotomAuthedPOSTOrThrow<SBInvite>(`/starbank/invites/${id}/${action}`, {}),
+    onSettled: () => invalidateSharing(qc, uuid),
+  })
+}
+
+/** Titular: changes one member's daily limit. */
+export function useMemberLimitMutation(uuid?: string | null) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({ accountId, memberAccountId, dailyLimit }: { accountId: number; memberAccountId: number; dailyLimit: number | null }) =>
+      rotomAuthedPATCHOrThrow<unknown>(`/starbank/accounts/${accountId}/members/${memberAccountId}`, { dailyLimit }),
+    onSettled: () => invalidateSharing(qc, uuid),
+  })
+}
+
+/** Titular: removes a member (they lose read and pay access at once). */
+export function useRemoveMemberMutation(uuid?: string | null) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({ accountId, memberAccountId }: { accountId: number; memberAccountId: number }) =>
+      rotomAuthedDELETEOrThrow<unknown>(`/starbank/accounts/${accountId}/members/${memberAccountId}`),
+    onSettled: () => invalidateSharing(qc, uuid),
   })
 }

@@ -9,6 +9,7 @@ import { AccountList } from "../_components/cuentas/AccountList";
 import { AccountDetail } from "../_components/cuentas/AccountDetail";
 import { ArchiveSheet } from "../_components/cuentas/ArchiveSheet";
 import { AccountSheet } from "../_components/cuentas/AccountSheet";
+import { InviteSheet } from "../_components/cuentas/InviteSheet";
 import { TxDetail } from "../_components/TxDetail";
 import { dailyBalanceSeries } from "../_utils/analytics";
 import type { Movement } from "../_types";
@@ -30,7 +31,7 @@ function Cuentas() {
   const { uuid, accounts, main, total, count, isLoading, error, refetch, isFetching } = useStarBank();
   const from = React.useMemo(() => startOfDayISO(89), []);
   const { movements } = useMovements(uuid, accounts, { from, enabled: accounts.length > 0 });
-  const [sheet, setSheet] = React.useState<"new" | "edit" | "archive" | null>(sp.get("nueva") ? "new" : null);
+  const [sheet, setSheet] = React.useState<"new" | "edit" | "archive" | "invite" | null>(sp.get("nueva") ? "new" : null);
   const [open, setOpen] = React.useState<Movement | null>(null);
 
   const wanted = Number(sp.get("cuenta"));
@@ -102,12 +103,15 @@ function Cuentas() {
         <AccountList accounts={accounts} selectedId={selected?.id ?? null} lastMovementAt={lastMovementAt} onSelect={select} onNew={() => setSheet("new")} />
         {selected && (
           <AccountDetail
+            uuid={uuid ?? ""}
+            accounts={accounts}
             account={selected}
             series={series}
             rows={mine.slice(0, 6)}
             onOpen={setOpen}
             onEdit={() => setSheet("edit")}
             onArchive={() => setSheet("archive")}
+            onInvite={() => setSheet("invite")}
           />
         )}
       </div>
@@ -115,9 +119,13 @@ function Cuentas() {
       {sheet === "archive" && uuid && selected && (
         <ArchiveSheet uuid={uuid} account={selected} onClose={() => setSheet(null)} onDone={() => { if (main) select(main.id); }} />
       )}
+      {sheet === "invite" && uuid && selected && (
+        <InviteSheet uuid={uuid} account={selected} selfAccountId={main?.id ?? null} onClose={() => setSheet(null)} />
+      )}
       {(sheet === "new" || sheet === "edit") && uuid && (
         <AccountSheet
           uuid={uuid}
+          mainId={main?.id ?? null}
           account={sheet === "edit" ? selected ?? undefined : undefined}
           onClose={() => setSheet(null)}
           onDone={(a) => { if (sheet === "new" && a?.id) select(a.id); }}

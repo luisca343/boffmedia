@@ -102,17 +102,19 @@ export function ticketReducer(state: Ticket, action: TicketAction, mint: KeyMint
 }
 
 export type BlockerKey =
-  | "recipient" | "amount" | "funds" | "sameAccounts" | "noSource" | "noTarget" | "offline";
+  | "recipient" | "amount" | "funds" | "dailyLimit" | "sameAccounts" | "noSource" | "noTarget" | "offline";
 
 export interface Blocker {
   key: BlockerKey;
-  /** For the copy that names the account and its balance. */
-  params?: { account: string; balance: number };
+  /** For the copy that names the account and its balance (`left` = what the daily limit still allows). */
+  params?: { account: string; balance: number; left?: number };
 }
 
 export interface BlockerContext {
   accounts: ReadonlyArray<{ id: number; name: string; balance: number }>;
   offline: boolean;
+  /** Account id -> what the player's daily limit still allows today (only accounts they use as a Miembro). */
+  limits?: ReadonlyMap<number, number>;
 }
 
 /**
@@ -131,6 +133,9 @@ export function ticketBlockers(t: Ticket, ctx: BlockerContext): Blocker[] {
   }
   if (!Number.isFinite(t.amount) || t.amount <= 0) out.push({ key: "amount" });
   else if (from && t.amount > from.balance) out.push({ key: "funds", params: { account: from.name, balance: from.balance } });
+  else if (from && ctx.limits?.has(from.id) && t.amount > (ctx.limits.get(from.id) ?? 0)) {
+    out.push({ key: "dailyLimit", params: { account: from.name, balance: from.balance, left: ctx.limits.get(from.id) ?? 0 } });
+  }
   if (ctx.offline) out.push({ key: "offline" });
   return out;
 }

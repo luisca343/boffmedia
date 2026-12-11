@@ -2,7 +2,7 @@ import { HttpException, Injectable, Inject } from '@nestjs/common';
 import { DRIZZLE } from '@api/_utils/drizzle/drizzle.module';
 import { MySql2Database } from 'drizzle-orm/mysql2';
 import type { DrizzleTx } from '@api/_utils/drizzle/drizzle-tx';
-import { and, asc, eq, isNull, like, ne } from 'drizzle-orm';
+import { and, asc, count, eq, inArray, isNull, like, ne } from 'drizzle-orm';
 import { RowDataPacket } from 'mysql2';
 import { rotomUsers } from '@/_db/schema/SmartRotom';
 import {
@@ -120,13 +120,23 @@ export class StarbankAccountRepository
     }
   }
 
-  /** Who owns an account, or null for a house account — those have no owner by design. */
+  /**
+   * Who owns an account — its TITULAR — or null for a house account, which has no owner by
+   * design. A Miembro of a shared account is not its owner: every "only the owner may" check
+   * (rename, archive, invite, limits, who a request names) goes through here, so it is the one
+   * place that keeps Miembros out of them.
+   */
   async findAccountOwnerUuid(accountId: number): Promise<string | null> {
     try {
       const result = await this.db
         .select({ uuid: starBankUserAccounts.uuid })
         .from(starBankUserAccounts)
-        .where(eq(starBankUserAccounts.accountId, accountId));
+        .where(
+          and(
+            eq(starBankUserAccounts.accountId, accountId),
+            eq(starBankUserAccounts.role, 'TITULAR'),
+          ),
+        );
 
       return result.length > 0 ? result[0].uuid : null;
     } catch (error: any) {
@@ -500,9 +510,13 @@ export class StarbankAccountRepository
           uuid: starBankUserAccounts.uuid,
         })
         .from(starBankAccounts)
+        // Only the Titular's link: a shared account has several, and `uuid` is "the owner".
         .leftJoin(
           starBankUserAccounts,
-          eq(starBankAccounts.id, starBankUserAccounts.accountId),
+          and(
+            eq(starBankAccounts.id, starBankUserAccounts.accountId),
+            eq(starBankUserAccounts.role, 'TITULAR'),
+          ),
         )
         .where(eq(starBankAccounts.id, accountId))
         .execute();
@@ -520,18 +534,24 @@ export class StarbankAccountRepository
   private async findUserAccounts(uuid: string): Promise<StarBankAccount[]> {
     try {
       const result = await this.db
-        .selectDistinct({
+        .select({
           id: starBankAccounts.id,
           balance: starBankAccounts.balance,
           name: starBankAccounts.name,
           type: starBankAccounts.type,
           image: starBankAccounts.image,
+          role: starBankUserAccounts.role,
+          dailyLimit: starBankUserAccounts.dailyLimit,
+          ownerName: rotomUsers.username,
         })
         .from(starBankAccounts)
         .innerJoin(
           starBankUserAccounts,
           eq(starBankAccounts.id, starBankUserAccounts.accountId),
         )
+        // name_scope is the Titular's uuid for player accounts; a house account has no link
+        // here at all, so the inner join above already excludes it.
+        .leftJoin(rotomUsers, eq(rotomUsers.uuid, starBankAccounts.nameScope))
         .where(
           and(
             eq(starBankUserAccounts.uuid, uuid),
@@ -540,7 +560,29 @@ export class StarbankAccountRepository
         )
         .execute();
 
-      return result.map(this.mapToEntity);
+      // How many players use each account (1 = not shared). One grouped read for the list.
+      const ids = result.map((row) => row.id);
+      const counts = ids.length
+        ? await this.db
+            .select({
+              accountId: starBankUserAccounts.accountId,
+              members: count(),
+            })
+            .from(starBankUserAccounts)
+            .where(inArray(starBankUserAccounts.accountId, ids))
+            .groupBy(starBankUserAccounts.accountId)
+        : [];
+      const memberCount = new Map(
+        counts.map((row) => [row.accountId, Number(row.members)]),
+      );
+
+      return result.map((row) => ({
+        ...this.mapToEntity(row),
+        role: row.role,
+        dailyLimit: row.dailyLimit ?? null,
+        memberCount: memberCount.get(row.id) ?? 1,
+        ownerName: row.ownerName ?? undefined,
+      }));
     } catch (error: any) {
       this.logger.error(`Failed to find accounts for ${uuid}:`, error);
       // A typed HTTP error (404/403/409…) has to reach the client as itself;

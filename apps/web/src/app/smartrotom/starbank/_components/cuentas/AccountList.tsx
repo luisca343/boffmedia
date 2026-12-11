@@ -3,8 +3,9 @@ import * as React from "react";
 import { useLocale, useTranslations } from "next-intl";
 import type { StarBankAccount } from "@boffmedia/shared";
 import { cn } from "@/lib/utils";
-import { AccountAvatar, Card, Ico, Money } from "../ui";
+import { AccountAvatar, Card, Chip, Ico, Money } from "../ui";
 import { fmtAgo } from "../../_utils/format";
+import { isSharedAccount, shareOf } from "../../_utils/shared";
 
 /**
  * The player's accounts, main first, with the balance and when each last moved. House
@@ -25,6 +26,8 @@ export function AccountList({ accounts, selectedId, lastMovementAt, onSelect, on
       {accounts.map((a) => {
         const last = lastMovementAt.get(a.id);
         const on = a.id === selectedId;
+        const shared = isSharedAccount(a);
+        const share = shareOf(a);
         return (
           <button
             key={a.id}
@@ -36,9 +39,12 @@ export function AccountList({ accounts, selectedId, lastMovementAt, onSelect, on
             {on && <span aria-hidden="true" className="absolute inset-y-2 left-0 w-[3px] rounded-r bg-sb-cob" />}
             <span className="inline-flex size-11 overflow-hidden rounded-[0.6875rem]"><AccountAvatar account={a} size={44} square /></span>
             <span className="min-w-0">
-              <b className="block truncate text-[0.9375rem] text-sb-fg">{a.name}</b>
+              <span className="flex min-w-0 items-center gap-2">
+                <b className="truncate text-[0.9375rem] text-sb-fg">{a.name}</b>
+                {shared && <Chip variant={share.role === "MIEMBRO" ? "neutral" : "accent"}>{share.role === "MIEMBRO" ? t("cuenta.roleMiembro") : t("cuenta.roleTitular")}</Chip>}
+              </span>
               <span className="block truncate text-[0.78125rem] text-sb-fg-muted">
-                {a.type === "MAIN" ? t("cuenta.main") : t("cuenta.secondary")} · {last ? t("cuenta.lastMovement", { when: fmtAgo(new Date(last), Date.now(), locale) }) : t("cuenta.noMovements")}
+                {a.type === "MAIN" ? t("cuenta.main") : shared ? (share.role === "MIEMBRO" && share.ownerName ? t("cuenta.sharedBy", { owner: share.ownerName }) : t("cuenta.sharedWith", { count: share.memberCount ?? 2 })) : t("cuenta.secondary")} · {last ? t("cuenta.lastMovement", { when: fmtAgo(new Date(last), Date.now(), locale) }) : t("cuenta.noMovements")}
               </span>
             </span>
             <Money value={a.balance} className="text-[1rem] font-extrabold text-sb-fg" />

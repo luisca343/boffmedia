@@ -5,7 +5,7 @@ import { useTranslations } from "next-intl";
 import { ApiError } from "@/services/http/core";
 import useStarBank from "../_hooks/useStarBank";
 import { useConnection } from "../_hooks/useConnection";
-import { useMovements, useRecipients, useTransferMutation } from "../_hooks/queries";
+import { useAccountMembers, useMovements, useRecipients, useTransferMutation } from "../_hooks/queries";
 import { Seg, Skeleton } from "../_components/ui";
 import { CELL_TICKET, EnviarForm } from "../_components/pagos/EnviarForm";
 import { MoverForm } from "../_components/pagos/MoverForm";
@@ -15,6 +15,7 @@ import { PayResult } from "../_components/pagos/PayResult";
 import { InicioError, NoAccountGate } from "../_components/inicio/InicioStates";
 import { TxDetail } from "../_components/TxDetail";
 import { recentsFrom, type Recent } from "../_utils/movements";
+import { canReceiveRequests, isMiembro, limitsFor } from "../_utils/shared";
 import { canConfirm, newTicket, ticketBlockers, ticketReducer, transferBody, type Ticket, type TicketAction, type TicketMode } from "../_utils/ticket";
 import type { Movement } from "../_types";
 
@@ -90,7 +91,17 @@ function Pagos() {
     }
   }, [found.data, para, ticket.recipient]);
 
-  const blockerCtx = React.useMemo(() => ({ accounts, offline }), [accounts, offline]);
+  // A Miembro of a shared account pays up to their daily limit minus what they spent today.
+  const payingAs = accounts.find((a) => a.id === ticket.fromId);
+  const membersOfPayer = useAccountMembers(payingAs && isMiembro(payingAs) ? payingAs.id : null);
+  const limits = React.useMemo(
+    () => limitsFor(ticket.fromId, membersOfPayer.data?.members.find((m) => m.isYou)),
+    [ticket.fromId, membersOfPayer.data],
+  );
+  // Pedir lands on an account the player owns, never on one they only use as a Miembro.
+  const requestAccounts = React.useMemo(() => canReceiveRequests(accounts), [accounts]);
+
+  const blockerCtx = React.useMemo(() => ({ accounts, offline, limits }), [accounts, offline, limits]);
   const blockers = ticketBlockers(ticket, blockerCtx);
   const pending = ticket.status === "pending" || transfer.isPending;
 
@@ -156,7 +167,7 @@ function Pagos() {
         {view === "pedir" && (
           <PedirFlow
             uuid={uuid}
-            accounts={accounts}
+            accounts={requestAccounts}
             mainId={main?.id ?? null}
             offline={offline}
             recents={recents}
@@ -191,7 +202,7 @@ function Pagos() {
           />
           </div>
         ) : (
-          <TicketCard ticket={ticket} accounts={accounts} blockers={blockers} pending={pending} onConfirm={confirm} />
+          <TicketCard ticket={ticket} accounts={accounts} blockers={blockers} pending={pending} limitLeft={ticket.fromId != null ? limits.get(ticket.fromId) ?? null : null} onConfirm={confirm} />
         )}
       </div>
 

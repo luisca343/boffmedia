@@ -1,12 +1,11 @@
+import { Inject, Injectable } from '@nestjs/common';
+import { ApiErrorCode } from '@/common/errors/user-error';
 import {
-  BadRequestException,
-  ForbiddenException,
-  Inject,
-  Injectable,
-  NotFoundException,
-} from '@nestjs/common';
-import { ApiErrorCode, userError } from '@/common/errors/user-error';
-import { ForbiddenError, NotFoundError } from '@/common/errors/domain-error';
+  ConflictError,
+  ForbiddenError,
+  NotFoundError,
+  ValidationError,
+} from '@/common/errors/domain-error';
 import {
   STARBANK_ACCOUNT_REPOSITORY_TOKEN,
   STARBANK_TRANSACTION_REPOSITORY_TOKEN,
@@ -44,14 +43,21 @@ export class StarbankAccountService {
   ): Promise<StarBankAccount> {
     // Validate inputs
     if (!createAccountDto.uuid || createAccountDto.uuid.trim() === '') {
-      throw new Error('UUID is required');
+      throw new ValidationError(
+        ApiErrorCode.BANK_ACCOUNT_OWNER_REQUIRED,
+        'UUID is required',
+      );
     }
     const name = createAccountDto.name?.trim() ?? '';
     if (name === '') {
-      throw new Error('Account name is required');
+      throw new ValidationError(
+        ApiErrorCode.BANK_ACCOUNT_NAME_INVALID,
+        'Account name is required',
+      );
     }
     if (name.length > MAX_ACCOUNT_NAME_LENGTH) {
-      throw new BadRequestException(
+      throw new ValidationError(
+        ApiErrorCode.BANK_ACCOUNT_NAME_INVALID,
         `Account name cannot be longer than ${MAX_ACCOUNT_NAME_LENGTH} characters`,
       );
     }
@@ -62,7 +68,10 @@ export class StarbankAccountService {
         createAccountDto.uuid,
       );
       if (existingMain) {
-        throw new Error('User already has a main account');
+        throw new ConflictError(
+          ApiErrorCode.BANK_MAIN_ACCOUNT_EXISTS,
+          'User already has a main account',
+        );
       }
     }
 
@@ -95,34 +104,45 @@ export class StarbankAccountService {
   ): Promise<StarBankAccount> {
     const account = await this.accountRepository.findById(accountId);
     if (!account) {
-      throw new NotFoundException(`Account ${accountId} does not exist`);
+      throw new NotFoundError(
+        ApiErrorCode.BANK_SOURCE_ACCOUNT_NOT_FOUND,
+        `Account ${accountId} does not exist`,
+      );
     }
     if (isHouseAccountType(account.type)) {
-      throw new ForbiddenException('House accounts cannot be edited');
+      throw new ForbiddenError(
+        ApiErrorCode.BANK_ACCOUNT_NOT_YOURS,
+        'House accounts cannot be edited',
+      );
     }
     if (account.type !== AccountType.SECONDARY) {
-      throw new ForbiddenException('Only secondary accounts can be edited');
+      throw new ForbiddenError(
+        ApiErrorCode.BANK_ACCOUNT_NOT_YOURS,
+        'Only secondary accounts can be edited',
+      );
     }
 
     if (actor && !actor.isAdmin) {
       const owner =
         await this.accountRepository.findAccountOwnerUuid(accountId);
       if (!owner || owner !== actor.uuid) {
-        throw new ForbiddenException(
-          userError(
-            ApiErrorCode.ACTOR_NOT_SELF,
-            'Actor may only edit their own accounts',
-          ),
+        throw new ForbiddenError(
+          ApiErrorCode.ACTOR_NOT_SELF,
+          'Actor may only edit their own accounts',
         );
       }
     }
 
     const name = details.name?.trim();
     if (details.name !== undefined && !name) {
-      throw new BadRequestException('Account name cannot be empty');
+      throw new ValidationError(
+        ApiErrorCode.BANK_ACCOUNT_NAME_INVALID,
+        'Account name cannot be empty',
+      );
     }
     if (name && name.length > MAX_ACCOUNT_NAME_LENGTH) {
-      throw new BadRequestException(
+      throw new ValidationError(
+        ApiErrorCode.BANK_ACCOUNT_NAME_INVALID,
         `Account name cannot be longer than ${MAX_ACCOUNT_NAME_LENGTH} characters`,
       );
     }
@@ -134,13 +154,17 @@ export class StarbankAccountService {
 
     const updated = await this.accountRepository.findById(accountId);
     if (!updated) {
-      throw new NotFoundException(`Account ${accountId} does not exist`);
+      throw new NotFoundError(
+        ApiErrorCode.BANK_SOURCE_ACCOUNT_NOT_FOUND,
+        `Account ${accountId} does not exist`,
+      );
     }
     return updated;
   }
 
   /**
-   * Archives one of the caller's SECONDARY accounts. Only the owner may (an admin may not: it
+   * Archives one of the caller's SECONDARY accounts. Only the owner (Titular) may; a Miembro of
+   * a shared account may not (the sweep lands on the Titular's main account), and an admin may not: it
    * is the player's money and the sweep lands on the player's own main account), and only
    * SECONDARY accounts: MAIN is the player and house accounts belong to nobody.
    *
@@ -191,6 +215,8 @@ export class StarbankAccountService {
           reason: `Cierre de «${locked.name}»`,
           type: TransactionType.TRANSFERENCIA,
           idempotencyKey: `archive:${accountId}`,
+          // The Titular closed it: shown as «por <titular>» to the members of a shared account.
+          actorUuid,
         });
       },
     );
@@ -212,7 +238,10 @@ export class StarbankAccountService {
     // Check if main account already exists
     const existingMain = await this.accountRepository.findUserMainAccount(uuid);
     if (existingMain) {
-      throw new Error('Main account already exists');
+      throw new ConflictError(
+        ApiErrorCode.BANK_ALREADY_MEMBER,
+        'Main account already exists',
+      );
     }
 
     const createAccountDto: CreateAccountDto = {

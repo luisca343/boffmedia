@@ -6,6 +6,8 @@ import { CategoryChip, ContactAvatar, Money } from "./ui";
 import { CATEGORIES } from "../_utils/categories";
 import { fmtTime, fmtDate } from "../_utils/format";
 import type { Movement } from "../_types";
+import useStarBank from "../_hooks/useStarBank";
+import { isSharedAccount } from "../_utils/shared";
 
 /** A row is new when it landed after the player last marked things as seen. */
 export function isNewSince(m: Pick<Movement, "date">, lastVisitAt: number | null): boolean {
@@ -19,14 +21,24 @@ export function isNewSince(m: Pick<Movement, "date">, lastVisitAt: number | null
  */
 export function useMovementText() {
   const t = useTranslations("starbank");
+  const { accounts } = useStarBank();
   return React.useCallback(
-    (m: Movement) => ({
-      title: m.internal ? t("movimientos.toAccount", { name: m.counterparty }) : m.counterparty,
-      sub: m.reason,
-      account: m.accountName || t("movimientos.archivedAccount"),
-      sr: m.internal ? t("movimientos.srInternal") : m.direction === "in" ? t("movimientos.srIn") : t("movimientos.srOut"),
-    }),
-    [t],
+    (m: Movement) => {
+      // The row's source account decides: a solo account never shows who paid, and the API only
+      // names the actor to callers linked to that source.
+      const source = accounts.find((a) => a.id === m.raw.from);
+      const shared = source ? isSharedAccount(source) : false;
+      const madeBy = !shared || !m.raw.actorName ? "" : m.raw.actorIsYou ? t("recibo.you") : m.raw.actorName;
+      const byline = !madeBy ? "" : m.raw.actorIsYou ? t("movimientos.byYou") : t("movimientos.byActor", { name: madeBy });
+      return {
+        title: m.internal ? t("movimientos.toAccount", { name: m.counterparty }) : m.counterparty,
+        sub: [m.reason, byline].filter(Boolean).join(" · "),
+        madeBy,
+        account: m.accountName || t("movimientos.archivedAccount"),
+        sr: m.internal ? t("movimientos.srInternal") : m.direction === "in" ? t("movimientos.srIn") : t("movimientos.srOut"),
+      };
+    },
+    [t, accounts],
   );
 }
 
