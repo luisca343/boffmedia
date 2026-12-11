@@ -53,7 +53,6 @@ export type InicioBoardProps = {
   isFollowed: (spawn: PossibleSpawn) => boolean
   /** The first followed Pokémon of the reading, and the rarest one, as the voice line names them. */
   followedRef: VoiceRef | null
-  rarestRef: VoiceRef | null
   newKeys: ReadonlySet<string>
   prevKeys: ReadonlySet<string> | null
   changedAt: number | null
@@ -318,7 +317,7 @@ const noop = () => {}
  * largest tile size that fits without scrolling, and a footer with the way down and the legend.
  */
 export function InicioBoard(props: InicioBoardProps) {
-  const { feedLoading, sample, lost, stale, spawns, shown, filter, counts, player, followedCount, tileStatus, isFollowed, followedRef, rarestRef, newKeys, prevKeys, changedAt, lastReadAt, busy, selected, onSelect, onPreview, onFilter, onRefresh, onRetryReading, onRetryDex } = props
+  const { feedLoading, sample, lost, stale, spawns, shown, filter, counts, player, followedCount, tileStatus, isFollowed, followedRef, newKeys, prevKeys, changedAt, lastReadAt, busy, selected, onSelect, onPreview, onFilter, onRefresh, onRetryReading, onRetryDex } = props
   const t = useTranslations("pokedex")
   const [allOpen, setAllOpen] = useState(false)
   const [liveText, setLiveText] = useState("")
@@ -365,11 +364,12 @@ export function InicioBoard(props: InicioBoardProps) {
     filter,
     followedCount,
     followed: followedRef,
-    rarest: rarestRef,
   })
   const sayRef = (ref: VoiceRef) => ("name" in ref ? ref.name : t("voice.unseenName", { no: ref.unseenNo }))
   // The head says «N señales» except under pk-compact; then the voice keeps the count clause.
   const voiceParts = voice.map((part, i) => ({ key: `${part.key}:${i}`, text: t(part.key, { count: part.count ?? 0, name: part.ref ? sayRef(part.ref) : "" }), headSaysIt: part.key === "voice.reading" && voice.length > 1 }))
+
+  const quiet = voice.length === 1 && voice[0].key === "voice.reading"
 
   // ---- What fills the body ----
   type Empty = { title: string; hint: string; action?: ReactNode }
@@ -476,7 +476,7 @@ export function InicioBoard(props: InicioBoardProps) {
                 }`}
               >
                 {filterLabels[f]}
-                <span className={`inline-block min-w-[24px] text-left font-pk-mono text-[12px] font-medium tabular-nums text-pk-tx-3 pk-compact:min-w-[16px] ${bannerOn && count !== null ? "italic underline decoration-dotted decoration-pk-tx-3 underline-offset-2" : ""}`}>
+                <span className="inline-block min-w-[24px] text-left font-pk-mono text-[12px] font-medium tabular-nums text-pk-tx-2 pk-compact:min-w-[16px]">
                   {count === null ? "" : count}
                   {bannerOn && count !== null && <span className="sr-only"> {t("inicio.countOld")}</span>}
                 </span>
@@ -521,6 +521,9 @@ export function InicioBoard(props: InicioBoardProps) {
         <VoiceLine role="alert" className="h-9 flex-none pk-compact:h-8" action={<RetryButton onClick={onRetryDex} className="ml-auto" />}>
           {t("voice.dexError")}
         </VoiceLine>
+      ) : quiet ? (
+        // Nothing new to say (the filter tabs already say the count): a blank of the same height, so nothing moves when a followed Pokémon shows up.
+        <div aria-hidden="true" className="h-9 flex-none pk-compact:h-8" />
       ) : (
         <VoiceLine state={lost ? "shut" : "normal"} className="h-9 flex-none pk-compact:h-8">
           <span key={voiceParts.map((part) => part.key).join("|")}>

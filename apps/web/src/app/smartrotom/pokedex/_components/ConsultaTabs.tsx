@@ -57,7 +57,7 @@ export function ConsultaTabs({ current }: { current: ConsultaTab }) {
             }`}
           >
             <span>{label}</span>
-            <span aria-hidden="true" className="min-w-[3ch] text-left font-pk-mono max-[399px]:hidden text-[12px] font-medium tabular-nums text-pk-tx-3">
+            <span aria-hidden="true" className="min-w-[3ch] text-left font-pk-mono max-[399px]:hidden text-[13px] font-medium tabular-nums text-pk-tx-2">
               {count === undefined ? "" : count}
             </span>
           </Link>

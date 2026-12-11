@@ -1,6 +1,6 @@
 "use client"
 
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react"
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react"
 import Link from "next/link"
 import { usePathname, useRouter } from "next/navigation"
 import { useTranslations } from "next-intl"
@@ -72,6 +72,36 @@ const ICONS: Record<KeyId, ReactNode> = {
 function isTypingTarget(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) return false
   return target.isContentEditable || ["INPUT", "SELECT", "TEXTAREA"].includes(target.tagName)
+}
+
+/**
+ * The readout's slot: it takes whatever room the keys and the tools leave, and the text is shown whole
+ * or not at all. When the text does not fit it goes transparent (still in the page, still a live
+ * status for a screen reader, never an ellipsis); the slot keeps its size so nothing around it moves.
+ */
+function ReadoutSlot({ children }: { children: (fits: boolean) => ReactNode }) {
+  const slot = useRef<HTMLDivElement>(null)
+  const text = useRef<HTMLSpanElement>(null)
+  const [fits, setFits] = useState(true)
+  const measure = useCallback(() => {
+    const box = slot.current
+    const inner = text.current
+    if (box && inner) setFits(inner.getBoundingClientRect().width <= box.clientWidth + 0.5)
+  }, [])
+  useLayoutEffect(measure)
+  useEffect(() => {
+    const observer = new ResizeObserver(measure)
+    if (slot.current) observer.observe(slot.current)
+    if (text.current) observer.observe(text.current)
+    return () => observer.disconnect()
+  }, [measure])
+  return (
+    <div ref={slot} role="status" className="flex min-w-0 flex-1 items-center justify-end overflow-hidden whitespace-nowrap text-[13px] font-medium">
+      <span ref={text} className={`inline-flex items-center ${fits ? "" : "opacity-0"}`}>
+        {children(fits)}
+      </span>
+    </div>
+  )
 }
 
 /**
@@ -181,7 +211,7 @@ export function PokedexBand() {
   return (
     <header className="pk-band flex h-12 shrink-0 items-center gap-3 bg-pk-band px-3 text-pk-band-ink pk-compact:h-10 pk-compact:gap-2 pk-phone:gap-1.5 pk-phone:px-2">
       <DexBrand eyes={eyes} />
-      <nav aria-label={t("band.navLabel")} className="flex shrink-0 items-center gap-0.5">
+      <nav aria-label={t("band.navLabel")} className="flex shrink-0 items-center gap-0.5 pk-tiny:gap-0">
         {KEY_IDS.map((id, i) => {
           const isLit = lit === id
           const label = t(`band.key.${id}`)
@@ -192,7 +222,7 @@ export function PokedexBand() {
               aria-current={isLit ? "page" : undefined}
               aria-keyshortcuts={shortcutsOn ? String(i + 1) : undefined}
               title={t("band.keyTitle", { label, n: i + 1 })}
-              className={`inline-flex h-8 min-w-8 items-center justify-center gap-1.5 rounded-[7px] px-2.5 text-[13.5px] font-semibold pk-phone:px-0 ${
+              className={`inline-flex h-8 min-w-8 items-center justify-center gap-1.5 rounded-[7px] px-2.5 text-[13.5px] font-semibold pk-phone:px-0 pk-tiny:min-w-7 ${
                 isLit ? "bg-pk-key text-pk-key-ink" : "text-pk-band-ink hover:bg-pk-band-ink/10"
               }`}
             >
@@ -202,29 +232,32 @@ export function PokedexBand() {
           )
         })}
       </nav>
-      <div className="ml-auto flex min-w-0 items-center gap-2 pk-phone:gap-1">
-        <div role="status" className={`flex min-w-0 items-center justify-end text-[13px] font-medium pk-phone:hidden ${onInicio ? "w-[100px]" : "w-[224px] pk-compact:w-[116px]"}`}>
-          {signalLost ? (
-            <span className="min-w-0 truncate">{t("band.readout.lost")}</span>
-          ) : sample ? (
-            <span className="min-w-0 truncate">
-              <span className="pk-compact:hidden">{t("band.readout.sample")}</span>
-              <span className="hidden pk-compact:inline">{t("band.readout.sampleShort")}</span>
-            </span>
-          ) : onInicio ? (
-            feed.state === "ready" ? <span className="min-w-0 truncate">{t("band.readout.live")}</span> : null
-          ) : near ? (
-            <Link
-              href={BASE}
-              aria-label={t("band.readout.nearAria", { name: near })}
-              className="-mr-2 inline-flex h-8 min-w-0 items-center px-2 font-semibold underline-offset-[3px] hover:underline focus-visible:underline"
-            >
-              <span className="truncate pk-compact:hidden">{t("band.readout.near", { name: near })}</span>
-              <span className="hidden truncate pk-compact:max-[799px]:inline">{t("band.readout.nearTiny")}</span>
-              <span className="hidden truncate pk-compact:min-[800px]:inline">{t("band.readout.nearShort", { name: near })}</span>
-            </Link>
-          ) : null}
-        </div>
+      <div className="ml-auto flex min-w-0 flex-1 items-center justify-end gap-2 pk-phone:gap-1 pk-tiny:gap-0.5">
+        <ReadoutSlot>
+          {(fits) =>
+            signalLost ? (
+              <span>{t("band.readout.lost")}</span>
+            ) : sample ? (
+              <span>
+                <span className="pk-compact:hidden">{t("band.readout.sample")}</span>
+                <span className="hidden pk-compact:inline">{t("band.readout.sampleShort")}</span>
+              </span>
+            ) : onInicio ? (
+              feed.state === "ready" ? <span>{t("band.readout.live")}</span> : null
+            ) : near ? (
+              <Link
+                href={BASE}
+                tabIndex={fits ? undefined : -1}
+                aria-label={t("band.readout.nearAria", { name: near })}
+                className="-mr-2 inline-flex h-8 items-center px-2 font-semibold underline-offset-[3px] hover:underline focus-visible:underline"
+              >
+                <span className="pk-compact:hidden">{t("band.readout.near", { name: near })}</span>
+                <span className="hidden pk-compact:max-[799px]:inline">{t("band.readout.nearTiny")}</span>
+                <span className="hidden pk-compact:min-[800px]:inline">{t("band.readout.nearShort", { name: near })}</span>
+              </Link>
+            ) : null
+          }
+        </ReadoutSlot>
         {!onInicio && (
           <button
             type="button"
@@ -232,7 +265,7 @@ export function PokedexBand() {
             aria-label={t("band.refresh")}
             aria-busy={busy}
             title={t("band.refresh")}
-            className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-[7px] border border-pk-band-ink/40 text-pk-band-ink hover:bg-pk-band-ink/10"
+            className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-[7px] border border-pk-band-ink/40 text-pk-band-ink hover:bg-pk-band-ink/10 pk-tiny:w-7"
           >
             <svg {...ICON_PROPS} strokeWidth={2} className={busy ? "pk-spin" : undefined}>
               <path d="M20 12a8 8 0 1 1-2.6-5.9" />

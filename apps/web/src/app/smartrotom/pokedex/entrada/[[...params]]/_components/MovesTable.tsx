@@ -31,7 +31,7 @@ const GRID_LEVEL =
 const GRID_PLAIN =
   "grid-cols-[minmax(0,1fr)_auto_auto_2.5rem_1rem] sm:grid-cols-[minmax(0,1fr)_6.5rem_6.5rem_3rem_3rem_4.5rem_1rem] xl:grid-cols-[minmax(9rem,14rem)_6.5rem_6.5rem_3rem_3rem_4.5rem_minmax(0,1fr)_1rem]"
 // unslop-anything-ignore tracked-caps-label (Pokédex chart: table column headers keep small caps)
-const headCls = "font-pk-mono text-[0.6875rem] uppercase tracking-[0.08em] text-pk-surface-500"
+const headCls = "font-pk-mono text-[0.75rem] uppercase tracking-[0.08em] text-pk-surface-400"
 
 export function UnifiedMovesTable({ pokemon, formIndex, moveData }: { pokemon: Pokemon; formIndex: number; moveData: any }) {
   const t = useTranslations("pokedex")
@@ -137,7 +137,7 @@ export function UnifiedMovesTable({ pokemon, formIndex, moveData }: { pokemon: P
               }`}
             >
               {tb.label}
-              <span className="font-pk-mono text-[0.6875rem] tabular-nums text-pk-surface-500">{tb.count}</span>
+              <span className="font-pk-mono text-[0.75rem] tabular-nums text-pk-surface-400">{tb.count}</span>
               {isActive && <span className="absolute inset-x-0 -bottom-px h-0.5 bg-[var(--pk-accent-ui,#fb923c)]" />}
             </button>
           )

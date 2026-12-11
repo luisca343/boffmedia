@@ -40,7 +40,7 @@ const ITEM: Record<SegmentedVariant, { base: string; idle: string; on: string }>
     on: `${PRESSED} text-pk-surface-50`,
   },
   overlay: {
-    base: `${ITEM_BASE} pointer-events-auto h-7 gap-1 rounded-[7px] border px-2.5 text-[0.6875rem] font-medium backdrop-blur-md`,
+    base: `${ITEM_BASE} pointer-events-auto h-7 gap-1 rounded-[7px] border px-2.5 text-[0.75rem] font-medium backdrop-blur-md`,
     idle: "border-white/[0.06] bg-[rgba(10,15,26,0.7)] text-pk-surface-300 hover:bg-white/[0.06] hover:text-pk-surface-50",
     on: "border-[var(--pk-accent-ui,#fb923c)] bg-[color-mix(in_oklab,var(--pk-accent-ui,#fb923c)_20%,transparent)] text-pk-surface-50",
   },

@@ -245,8 +245,8 @@
     "info_description": "Descripción",
     "info_height": "Altura",
     "info_weight": "Peso",
-    "localizacion_biomes": "Biomas",
-    "localizacion_desc": "Dónde aparece cada Pokémon. Cada bioma indica cuántas especies salen en él.",
+    "localizacion_biomes": "Lugares",
+    "localizacion_desc": "Dónde aparece cada Pokémon. Cada lugar indica cuántas especies salen en él.",
     "localizacion_eyebrow": "Ubicación",
     "localizacion_species": "{count, plural, one {# especie} other {# especies}}",
     "localizacion_title": "Hábitats",
@@ -306,7 +306,7 @@
       "caught": "Capturado",
       "seen": "Visto",
       "shiny": "Variocolor",
-      "unknown": "Desconocido"
+      "unknown": "Sin ver"
     },
     "rarity": {
       "common": "Común",
@@ -419,8 +419,8 @@
         "title": "Capturas recientes",
         "today": "Hoy",
         "yesterday": "Ayer",
-        "empty": "Aún no hay capturas",
-        "emptyHint": "Cuando atrapes un Pokémon aparecerá aquí, agrupado por día."
+        "empty": "Aún no hay capturas en el diario",
+        "emptyHint": "El diario cuenta las capturas de los últimos {days} días, agrupadas por día. Las anteriores no aparecen aquí, pero siguen en tu Pokédex."
       },
       "streak": {
         "legendCaught": "Capturas",
@@ -592,14 +592,15 @@
       "axisAtk": "Ataca",
       "axisDef": "Defiende",
       "legendAria": "Leyenda de multiplicadores",
-      "readoutIdle": "Pasa el cursor por una casilla para leer el enfrentamiento.",
+      "legendPicked": "Tipo elegido (fila y columna con borde)",
+      "readoutIdle": "Pasa el cursor o usa las flechas del teclado sobre una casilla para leer el enfrentamiento.",
       "against": "contra",
       "viewAnalysis": "Análisis",
       "viewAria": "Vista",
       "pokemonTitlePure": "Pokémon de tipo <types></types> puro",
       "change": "Cambiar",
       "slot": "Tipo {n}",
-      "slotEmpty": "Sin elegir",
+      "slotEmpty": "Elige un tipo",
       "clearSlot": "Quitar {type}",
       "byPokemon": "Elegir por Pokémon",
       "byPokemonPlaceholder": "Nombre o número",
@@ -735,7 +736,6 @@
       "unseenName": "el N.º {no}",
       "reading": "{count, plural, one {# señal cerca de ti.} other {# señales cerca de ti.}}",
       "following": "{name}, al que sigues, puede salir cerca de ti.",
-      "rarest": "Lo más raro ahora mismo es {name}.",
       "sample": "Fuera del juego no puedo escanear. Te enseño datos de ejemplo.",
       "lost": "Estoy sin señal del juego. Lo que ves puede haber cambiado.",
       "none": "No hay señales cerca de ti ahora.",
@@ -1036,7 +1036,7 @@
         "night": "de noche"
       },
       "count": "{count, plural, one {# de {total} puede salir {momento}} other {# de {total} pueden salir {momento}}}",
-      "overlap": "{sum} en los grupos: una especie cuenta en cada método donde sale",
+      "alsoElsewhere": "{count, plural, one {# sale también en otro grupo} other {# salen también en otros grupos}}",
       "momentoEmpty": "Ningún Pokémon de este bioma sale {momento} según la hora."
     },
     "progreso": {

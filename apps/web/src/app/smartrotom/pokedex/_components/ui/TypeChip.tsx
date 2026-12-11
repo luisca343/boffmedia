@@ -22,7 +22,7 @@ const CATEGORY_LABEL_KEYS: Record<string, string> = {
 export type TypeChipSize = "sm" | "md" | "lg"
 
 const SIZES: Record<TypeChipSize, { h: number; glyph: number; fs: number; padX: number; radius: number }> = {
-  sm: { h: 20, glyph: 12, fs: 11, padX: 7, radius: 4 },
+  sm: { h: 20, glyph: 12, fs: 12, padX: 7, radius: 4 },
   md: { h: 24, glyph: 14, fs: 12, padX: 9, radius: 5 },
   lg: { h: 30, glyph: 17, fs: 14, padX: 11, radius: 6 },
 }

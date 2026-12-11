@@ -83,7 +83,7 @@ export function SpawnTable({ spawns }: { spawns: SpawnInfo[] }) {
               >
                 {t(meta.labelKey)}
               </span>
-              <span className="font-pk-mono text-[0.6875rem] tabular-nums text-pk-surface-500" title={t("spawnTable.weightHint")}>
+              <span className="font-pk-mono text-[0.75rem] tabular-nums text-pk-surface-400" title={t("spawnTable.weightHint")}>
                 {t("spawnTable.weight", { weight: spawn.rarity })}
               </span>
             </div>

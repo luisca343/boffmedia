@@ -25,7 +25,7 @@ const TICK_BG = TICKS.map((v) => `linear-gradient(90deg, transparent calc(${(v /
 const NATURE_MULT = { neutral: 1, positive: 1.1, negative: 0.9 } as const
 
 // unslop-anything-ignore tracked-caps-label (Pokédex chart: table column headers keep small caps)
-const headCls = "font-pk-mono text-[0.6875rem] uppercase tracking-[0.08em] text-pk-surface-500"
+const headCls = "font-pk-mono text-[0.75rem] uppercase tracking-[0.08em] text-pk-surface-400"
 
 function calcStat(base: number, level: number, iv: number, ev: number, isHP: boolean, nature = 1): number {
   if (isHP) return Math.floor(((2 * base + iv + Math.floor(ev / 4)) * level) / 100 + level + 10)

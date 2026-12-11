@@ -510,7 +510,7 @@
     "attack_sketch": "Esquema",
     "attack_sketch_description": "Permite al usuario aprender de forma permanente el último movimiento del objetivo. Es de un solo uso.",
     "attack_sleep_talk": "Sonámbulo",
-    "attack_sleep_talk_description": "Mientras duerme,el usuario usa uno de sus movimientos elegido al azar.",
+    "attack_sleep_talk_description": "Mientras duerme, el usuario usa uno de sus movimientos elegido al azar.",
     "attack_sludge_bomb": "Bomba Lodo",
     "attack_sludge_bomb_description": "El usuario arroja residuos al objetivo. Puede llegar a envenenar.",
     "attack_snore": "Ronquido",

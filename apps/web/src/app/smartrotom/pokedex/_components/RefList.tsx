@@ -60,7 +60,7 @@ export function RefList({
                 <span className="flex min-w-0 items-baseline gap-2">
                   <span className="truncate text-[0.9375rem] font-semibold text-pk-surface-50">{item.title}</span>
                   {item.alias && item.alias !== item.title && (
-                    <span className="hidden truncate font-pk-mono text-[0.6875rem] text-pk-surface-500 sm:inline">{item.alias}</span>
+                    <span className="hidden truncate font-pk-mono text-[0.75rem] text-pk-surface-400 sm:inline">{item.alias}</span>
                   )}
                 </span>
                 {item.desc && <span className="truncate text-[0.8125rem] text-pk-surface-400">{item.desc}</span>}

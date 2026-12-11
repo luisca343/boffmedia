@@ -179,6 +179,11 @@ export default function BiomeDetailPage() {
     const sections = groups
       .map(([method, list]) => [method, list.filter((s) => (!favoritesOnly || isFavorite(s)) && !isHidden(s) && matchesMoment(s.times, activeMomento))] as const)
       .filter(([, list]) => list.length > 0)
+    // A species-form can spawn by several methods and counts once in each group: say so on the
+    // heading where it is true, so the group numbers never look like a miscount.
+    const groupsOf = new Map<string, number>()
+    for (const [, list] of sections) for (const k of new Set(list.map((s) => `${s.dex}:${s.form || "base"}`))) groupsOf.set(k, (groupsOf.get(k) ?? 0) + 1)
+    const alsoElsewhere = (list: readonly BiomeSpawn[]) => new Set(list.map((s) => `${s.dex}:${s.form || "base"}`).filter((k) => (groupsOf.get(k) ?? 0) > 1)).size
     body =
       sections.length === 0 ? (
         <ScreenMessage
@@ -200,6 +205,7 @@ export default function BiomeDetailPage() {
             <h2 id={`method-${method}`} className="m-0 flex items-baseline gap-2 border-b border-white/[0.08] pb-1.5 font-pk-display text-[1rem] font-semibold text-pk-surface-50">
               {methodLabel(method)}
               <span className="font-pk-mono text-[0.75rem] font-normal text-pk-surface-500">{list.length}</span>
+              {alsoElsewhere(list) > 0 && <span className="text-[0.75rem] font-normal text-pk-surface-400">{t("habitats.alsoElsewhere", { count: alsoElsewhere(list) })}</span>}
             </h2>
             {/* Rarity is said once per band instead of once per tile, which also keeps
                 "Ultra raro" from wrapping the percentage onto its own line. */}
@@ -207,7 +213,7 @@ export default function BiomeDetailPage() {
               <div key={tier} className="flex flex-col gap-1.5">
                 <h3 className="m-0 flex items-baseline gap-2 font-sans text-[0.8125rem] font-semibold" style={{ color: RARITY_META[tier].fg }}>
                   {t(RARITY_META[tier].labelKey)}
-                  <span className="font-pk-mono text-[0.6875rem] font-normal text-pk-surface-500">{band.length}</span>
+                  <span className="font-pk-mono text-[0.75rem] font-normal text-pk-surface-400">{band.length}</span>
                 </h3>
                 <ul className="m-0 grid list-none grid-cols-[repeat(auto-fill,minmax(6.25rem,1fr))] gap-2 p-0 sm:grid-cols-[repeat(auto-fill,minmax(7.5rem,1fr))]">
                   {band.map((s, i) => (
@@ -230,9 +236,6 @@ export default function BiomeDetailPage() {
       )
   }
 
-  // The groups below count a species once per method it spawns by, so their numbers can add up to more than the readout; the line says so only when it is true.
-  const momentoRows = activeMomento === "all" ? 0 : groups.reduce((n, [, list]) => n + list.filter((s) => matchesMoment(s.times, activeMomento)).length, 0)
-
   return (
     <ScreenShell>
       <BackLink href="/smartrotom/pokedex/localizacion" label={t("biome_back")} />
@@ -250,8 +253,7 @@ export default function BiomeDetailPage() {
                   count: momentoCount,
                   total: progress.total,
                   momento: t(`habitats.momentoWord.${activeMomento}`),
-                }) +
-                (momentoRows > momentoCount ? ` · ${t("habitats.overlap", { sum: momentoRows })}` : "")}
+                })}
           </p>
         )}
         <div role="group" aria-label={t("dexlist_filters")} className="flex flex-wrap items-center gap-x-2 gap-y-1.5">

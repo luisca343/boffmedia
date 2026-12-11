@@ -52,7 +52,7 @@ export function getEvolutionMethod(evolution: Evolution, t: any) {
       {conditions.map((condition, i) => (
         <div
           key={`cond-${i}`}
-          className={i === 0 ? "text-[0.75rem] font-semibold leading-snug text-pk-surface-50" : "text-[0.6875rem] leading-snug text-pk-surface-300"}
+          className={i === 0 ? "text-[0.75rem] font-semibold leading-snug text-pk-surface-50" : "text-[0.75rem] leading-snug text-pk-surface-300"}
         >
           {condition}
         </div>

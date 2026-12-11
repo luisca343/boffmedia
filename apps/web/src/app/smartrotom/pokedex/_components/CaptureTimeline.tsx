@@ -7,7 +7,7 @@ import { useFormat } from "@boffmedia/ui/useFormat"
 // unslop-anything-ignore sparkle-icon (Pokédex chart: the shiny mark, always beside its label)
 import { SparklesIcon } from "@boffmedia/ui"
 import { usePokemonStore } from "@/stores/pokemonStore"
-import { addDays, captureTimeline, startOfDay, type RegistryRow, type TimelineVariant } from "../_utils/captureLog"
+import { addDays, captureTimeline, REGISTRY_WINDOW_DAYS, startOfDay, type RegistryRow, type TimelineVariant } from "../_utils/captureLog"
 import { speciesLabel } from "../_utils/entryNames"
 import { PokemonSprite } from "./PokemonSprite"
 
@@ -71,7 +71,7 @@ export function CaptureTimeline({
       ) : days.length === 0 ? (
         <div className="flex flex-col items-center gap-1 rounded-xl bg-white/[0.02] px-4 py-6 text-center">
           <p className="m-0 text-[0.8125rem] font-bold text-pk-surface-100">{t("home.timeline.empty")}</p>
-          <p className="m-0 text-[0.75rem] text-pk-surface-400">{t("home.timeline.emptyHint")}</p>
+          <p className="m-0 text-[0.75rem] text-pk-surface-400">{t("home.timeline.emptyHint", { days: REGISTRY_WINDOW_DAYS })}</p>
         </div>
       ) : (
         <ol className="m-0 flex list-none flex-col gap-3 p-0">

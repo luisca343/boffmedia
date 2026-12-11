@@ -55,6 +55,12 @@ export function LearnerGrid({ title, pokemon, initial = 24, action }: { title: s
   const catalogue = useCatalogue()
   const names = useMemo(() => new Map(catalogue.map((p) => [p.dex, p.name])), [catalogue])
   if (pokemon.length === 0) return null
+  // The same number can be two forms (#0110 Weezing and its Galar form): the tile names a non-base form.
+  const formTag = (form?: string) => {
+    if (!form || form === "base") return ""
+    const key = `form_${form}`
+    return (t.has(key) && t(key).trim()) || form
+  }
   const shown = all ? pokemon : pokemon.slice(0, initial)
   return (
     <section>
@@ -68,11 +74,12 @@ export function LearnerGrid({ title, pokemon, initial = 24, action }: { title: s
           <li key={`${p.speciesID}-${p.form}-${i}`}>
             <Link
               href={`/smartrotom/pokedex/entrada/${p.speciesID}/${p.form || "base"}`}
-              aria-label={`${names.has(p.speciesID) ? speciesLabel(t, names.get(p.speciesID) as string) + " " : ""}#${String(p.speciesID).padStart(4, "0")}`}
+              aria-label={`${names.has(p.speciesID) ? speciesLabel(t, names.get(p.speciesID) as string) + " " : ""}#${String(p.speciesID).padStart(4, "0")}${formTag(p.form) ? ` ${formTag(p.form)}` : ""}`}
               className="flex flex-col items-center gap-0.5 rounded-md py-1.5 transition-colors hover:bg-white/[0.05]"
             >
               <PokemonSprite id={p.speciesID} form={p.form || "base"} palette="none" width={44} height={44} hide={true} showStatus={false} url={p.spriteUrl} />
-              <span className="font-pk-mono text-[0.6875rem] tabular-nums text-pk-surface-500">#{String(p.speciesID).padStart(4, "0")}</span>
+              <span className="font-pk-mono text-[0.75rem] tabular-nums text-pk-surface-300">#{String(p.speciesID).padStart(4, "0")}</span>
+              {formTag(p.form) && <span className="max-w-full truncate px-0.5 text-[0.75rem] leading-tight text-pk-surface-300">{formTag(p.form)}</span>}
             </Link>
           </li>
         ))}

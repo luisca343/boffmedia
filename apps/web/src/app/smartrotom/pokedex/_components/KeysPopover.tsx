@@ -77,7 +77,7 @@ export const KeysPopover = forwardRef<HTMLButtonElement, { open: boolean; onOpen
           aria-keyshortcuts={shortcutsOn ? "?" : undefined}
           aria-label={t("band.keys")}
           title={t("band.keys")}
-          className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-[7px] border border-pk-band-ink/40 text-[15px] font-bold text-pk-band-ink hover:bg-pk-band-ink/10 aria-expanded:bg-pk-key aria-expanded:text-pk-key-ink"
+          className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-[7px] border border-pk-band-ink/40 pk-tiny:w-7 text-[15px] font-bold text-pk-band-ink hover:bg-pk-band-ink/10 aria-expanded:bg-pk-key aria-expanded:text-pk-key-ink"
         >
           ?
         </button>
@@ -109,7 +109,7 @@ export const KeysPopover = forwardRef<HTMLButtonElement, { open: boolean; onOpen
               {ROWS[screen].map((row) => (
                 <div key={row} className="contents">
                   <dt>
-                    <kbd className="whitespace-nowrap rounded border border-pk-ln-3 bg-pk-gr-3 px-1.5 py-0.5 font-pk-mono text-[11.5px] text-pk-tx-1">
+                    <kbd className="whitespace-nowrap rounded border border-pk-ln-3 bg-pk-gr-3 px-1.5 py-0.5 font-pk-mono text-[12px] text-pk-tx-1">
                       {t(`teclas.row.${row}.k`)}
                     </kbd>
                   </dt>

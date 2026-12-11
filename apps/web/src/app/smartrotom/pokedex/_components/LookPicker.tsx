@@ -7,7 +7,7 @@ import { LOOKS, useLook, type Look } from "../_hooks/useLook"
 // What each option's swatch shows: the band colour and the lit-key colour of that look.
 const SWATCH: Record<Look, { band: string; key: string }> = {
   rotom: { band: "#f97316", key: "#1a0f06" },
-  rojo: { band: "#c81e1e", key: "#1a0505" },
+  rojo: { band: "#c6164a", key: "#1a0505" },
   grafito: { band: "#0c1219", key: "#13806a" },
 }
 
@@ -68,7 +68,7 @@ export function LookPicker() {
         aria-controls={open ? panelId : undefined}
         aria-label={t("look.button")}
         title={t("look.button")}
-        className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-[7px] border border-pk-band-ink/40 text-pk-band-ink hover:bg-pk-band-ink/10 aria-expanded:bg-pk-key aria-expanded:text-pk-key-ink"
+        className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-[7px] border border-pk-band-ink/40 text-pk-band-ink hover:bg-pk-band-ink/10 pk-tiny:w-7 aria-expanded:bg-pk-key aria-expanded:text-pk-key-ink"
       >
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
           <path d="M12 3a9 9 0 1 0 0 18c1.1 0 1.8-.8 1.8-1.7 0-.5-.2-.9-.5-1.2-.3-.3-.5-.7-.5-1.2 0-.9.7-1.6 1.6-1.6H16a5 5 0 0 0 5-5c0-4-4-7.3-9-7.3z" />

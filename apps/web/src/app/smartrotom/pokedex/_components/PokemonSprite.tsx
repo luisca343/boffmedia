@@ -131,6 +131,10 @@ export function PokemonSprite({
     />
   )
 
+  // The manifest has no sprite for this form (it answers the generic placeholder or the missingno square):
+  // the shared dashed placeholder, never that image as a solid black block.
+  if (imageUrl === "/placeholder.svg" || imageUrl.includes("/000_missingno/")) return <div style={{ width, height }} className={`grid place-items-center ${className ?? ""}`}>{iconFallback}</div>
+
   return (
     <>
       <div

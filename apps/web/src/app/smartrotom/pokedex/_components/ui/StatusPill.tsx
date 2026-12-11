@@ -2,8 +2,8 @@ import { useTranslations } from "next-intl"
 import { STATUS_META, type DexStatus } from "../../_utils/dexMeta"
 
 const SIZES = {
-  sm: { h: 20, padX: 7, gap: 5, fs: 11, dot: 6 },
-  md: { h: 22, padX: 8, gap: 6, fs: 11, dot: 7 },
+  sm: { h: 20, padX: 7, gap: 5, fs: 12, dot: 6 },
+  md: { h: 22, padX: 8, gap: 6, fs: 12, dot: 7 },
   lg: { h: 28, padX: 11, gap: 8, fs: 13, dot: 9 },
 }
 

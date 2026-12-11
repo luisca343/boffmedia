@@ -466,7 +466,7 @@ function RegionTabs({
             data-done={value === 100 || undefined}
           >
             <span className="whitespace-nowrap text-[0.8125rem] font-semibold">{label}</span>
-            <span className="font-pk-mono text-[0.6875rem] tabular-nums opacity-70">{value === null ? " " : `${value}%`}</span>
+            <span className="font-pk-mono text-[0.75rem] tabular-nums opacity-70">{value === null ? " " : `${value}%`}</span>
             <span className="dex-vtab-meter" aria-hidden="true">
               <span style={{ width: `${value ?? 0}%` }} />
             </span>
@@ -601,7 +601,7 @@ function SpeciesTile({ e }: { e: Entry }) {
         }`}
       >
         <span className="flex w-full items-center justify-between">
-          <span className="font-pk-mono text-[0.6875rem] tabular-nums text-pk-surface-500">#{dexNo(e.p.dex)}</span>
+          <span className="font-pk-mono text-[0.75rem] tabular-nums text-pk-surface-400">#{dexNo(e.p.dex)}</span>
           <StatusMark status={e.status} shiny={e.shiny} label={t(STATUS_META[e.status === "unseen" ? "unknown" : e.status].labelKey)} shinyLabel={t(STATUS_META.shiny.labelKey)} />
         </span>
         <PokemonSprite
@@ -634,7 +634,7 @@ function FormTile({ e }: { e: Entry }) {
         title={unseen ? `#${dexNo(e.p.dex)}` : `#${dexNo(e.p.dex)} ${e.label}`}
       >
         <span className="flex w-full items-center justify-between">
-          <span className="font-pk-mono text-[0.6875rem] tabular-nums text-pk-surface-500">#{dexNo(e.p.dex)}</span>
+          <span className="font-pk-mono text-[0.75rem] tabular-nums text-pk-surface-400">#{dexNo(e.p.dex)}</span>
           {e.shiny && e.status === "caught" && (
             <>
               {/* unslop-anything-ignore sparkle-icon (Pokédex chart: the shiny mark, labelled) */}
@@ -644,7 +644,7 @@ function FormTile({ e }: { e: Entry }) {
           )}
         </span>
         <PokemonSprite id={e.p.dex} form={e.form} palette="none" width={56} height={56} forceBlack={unseen} className="dex-cell-sprite" />
-        <span className={`w-full truncate text-center text-[0.6875rem] leading-tight ${unseen ? "text-pk-surface-500" : "text-pk-surface-100"}`}>{e.label}</span>
+        <span className={`w-full truncate text-center text-[0.75rem] leading-tight ${unseen ? "text-pk-surface-400" : "text-pk-surface-100"}`}>{e.label}</span>
       </Link>
     </li>
   )

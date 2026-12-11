@@ -303,7 +303,8 @@ const REG_CSS = `
 .dex-reg-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .5rem; min-height: 2.75rem; margin-top: .5rem; }
 .dex-reg-actions .dex-reg-go { margin-top: 0; }
 .dex-reg-voice { max-width: 100%; justify-content: center; text-align: left; min-height: 2.25rem; }
-.dex-reg-skip { padding: .5rem .75rem; border-radius: 8px; font-size: .8125rem; color: var(--dx-ink); text-decoration: underline; text-underline-offset: 3px; background: transparent; }
+.dex-reg-skip { display: inline-flex; align-items: center; min-height: 2rem; padding: 0 .875rem; border-radius: 8px; font-size: .875rem; font-weight: 600; color: var(--dx-ink); background: transparent; box-shadow: inset 0 0 0 1px var(--dx-line); transition: background .2s; }
+.dex-reg-skip:hover { background: color-mix(in oklab, var(--dx-a) 14%, transparent); }
 .dex-reg-skip[hidden], .dex-reg-go[hidden] { display: none; }
 .dex-reg[data-shiny] .dex-reg-screen { box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--dx-a) 80%, transparent), inset 0 0 28px color-mix(in oklab, var(--dx-a) 22%, transparent); }
 .dex-reg-go {

@@ -47,11 +47,11 @@ export const BandSearch = forwardRef<HTMLButtonElement, { open: boolean; onOpenC
           aria-haspopup="dialog"
           aria-keyshortcuts={keysOn ? "/ Control+K" : "Control+K"}
           title={t("band.searchTitle")}
-          className="inline-flex h-8 min-w-8 shrink-0 items-center justify-center gap-2 rounded-[7px] border border-pk-band-ink/40 px-2 text-[13.5px] font-semibold text-pk-band-ink hover:bg-pk-band-ink/10 pk-compact:px-0"
+          className="inline-flex h-8 min-w-8 shrink-0 items-center justify-center gap-2 rounded-[7px] border border-pk-band-ink/40 px-2 text-[13.5px] font-semibold text-pk-band-ink hover:bg-pk-band-ink/10 pk-compact:px-0 pk-tiny:min-w-7"
         >
           <SearchGlyph />
           <span className="pk-compact:hidden">{t("band.search")}</span>
-          <kbd className="rounded border border-pk-band-ink/40 px-1 font-pk-mono text-[11px] leading-4 pk-compact:hidden">/</kbd>
+          <kbd className="rounded border border-pk-band-ink/40 px-1 font-pk-mono text-[12px] leading-4 pk-compact:hidden">/</kbd>
         </button>
         {open && <SearchPalette onClose={() => onOpenChange(false)} />}
       </>

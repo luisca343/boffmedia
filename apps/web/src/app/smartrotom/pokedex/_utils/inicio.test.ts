@@ -189,7 +189,6 @@ describe("voiceSentence", () => {
     filter: "all",
     followedCount: 0,
     followed: null,
-    rarest: { name: "Pikachu" },
   }
 
   it("B-58: a followed Pokémon is named, with no place words", () => {
@@ -200,11 +199,9 @@ describe("voiceSentence", () => {
     ])
   })
 
-  it("names the rarest when none is followed, and an unseen one by its number only", () => {
-    expect(voiceSentence(base)[1]).toEqual({ key: "voice.rarest", ref: { name: "Pikachu" } })
-    const unseen = voiceSentence({ ...base, rarest: { unseenNo: "0074" } })
-    expect(unseen[1]).toEqual({ key: "voice.rarest", ref: { unseenNo: "0074" } })
-    expect(JSON.stringify(unseen)).not.toContain("name")
+  it("says only the count when nothing is followed: the rarest is the panel's sentence", () => {
+    expect(voiceSentence(base)).toEqual([{ key: "voice.reading", count: 12 }])
+    expect(voiceSentence({ ...base, followed: { unseenNo: "0074" }, followedCount: 1 })[1]).toEqual({ key: "voice.following", ref: { unseenNo: "0074" } })
   })
 
   it("B-116: a failed Pokédex request says dexError, never signedOut", () => {

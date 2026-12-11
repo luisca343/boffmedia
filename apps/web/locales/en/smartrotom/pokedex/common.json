@@ -245,8 +245,8 @@
     "info_description": "Description",
     "info_height": "Height",
     "info_weight": "Weight",
-    "localizacion_biomes": "Biomes",
-    "localizacion_desc": "Where each Pokémon appears. Each biome shows how many species spawn in it.",
+    "localizacion_biomes": "Places",
+    "localizacion_desc": "Where each Pokémon appears. Each place shows how many species spawn in it.",
     "localizacion_eyebrow": "Location",
     "localizacion_species": "{count, plural, one {# species} other {# species}}",
     "localizacion_title": "Habitats",
@@ -306,7 +306,7 @@
       "caught": "Caught",
       "seen": "Seen",
       "shiny": "Shiny",
-      "unknown": "Unknown"
+      "unknown": "Not seen"
     },
     "rarity": {
       "common": "Common",
@@ -385,7 +385,7 @@
     "dexlist_filter_status": "Status",
     "dexlist_filter_all": "All",
     "dexlist_filter_all_gens": "All",
-    "dexlist_filter_unseen": "Unseen",
+    "dexlist_filter_unseen": "Not seen",
     "home": {
       "spawns": {
         "tileAria": "{name} · {rarity} · {pct}%"
@@ -419,8 +419,8 @@
         "title": "Recent captures",
         "today": "Today",
         "yesterday": "Yesterday",
-        "empty": "No captures yet",
-        "emptyHint": "Pokémon you catch show up here, grouped by day."
+        "empty": "No captures in the journal yet",
+        "emptyHint": "The journal lists captures from the last {days} days, grouped by day. Older ones do not appear here but stay in your Pokédex."
       },
       "streak": {
         "legendCaught": "Captures",
@@ -592,14 +592,15 @@
       "axisAtk": "Attacks",
       "axisDef": "Defends",
       "legendAria": "Multiplier legend",
-      "readoutIdle": "Hover a cell to read the matchup.",
+      "legendPicked": "Picked type (row and column outlined)",
+      "readoutIdle": "Hover a cell, or move over it with the arrow keys, to read the matchup.",
       "against": "against",
       "viewAnalysis": "Analysis",
       "viewAria": "View",
       "pokemonTitlePure": "Pure <types></types> Pokémon",
       "change": "Change",
       "slot": "Type {n}",
-      "slotEmpty": "Not picked",
+      "slotEmpty": "Pick a type",
       "clearSlot": "Remove {type}",
       "byPokemon": "Pick by Pokémon",
       "byPokemonPlaceholder": "Name or number",
@@ -735,7 +736,6 @@
       "unseenName": "No. {no}",
       "reading": "{count, plural, one {# signal near you.} other {# signals near you.}}",
       "following": "{name}, which you follow, can spawn near you.",
-      "rarest": "The rarest right now is {name}.",
       "sample": "Outside the game I cannot scan. Here is sample data.",
       "lost": "I have no signal from the game. What you see may have changed.",
       "none": "There are no signals near you now.",
@@ -1036,7 +1036,7 @@
         "night": "at night"
       },
       "count": "{count, plural, one {# of {total} can appear {momento}} other {# of {total} can appear {momento}}}",
-      "overlap": "{sum} in the groups: a species counts in every method it spawns by",
+      "alsoElsewhere": "{count, plural, one {# also spawns in another group} other {# also spawn in other groups}}",
       "momentoEmpty": "No Pokémon in this biome appears {momento}, by the clock."
     },
     "progreso": {

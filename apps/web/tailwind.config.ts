@@ -3071,6 +3071,8 @@ const config: Config = {
     plugin(({ addBase, addComponents, addVariant }) => {
       addVariant("pk-compact", "@media (max-width: 1179.98px), (max-height: 560px)")
       addVariant("pk-phone", "@media (max-width: 639.98px)")
+      // Under 360 px the band's 9 buttons would not fit: they go from 32 to 28 px wide (WCAG 2.5.8 floor is 24).
+      addVariant("pk-tiny", "@media (max-width: 359.98px)")
       addBase({
         ".pk-app": {
           "--pk-band": "249 115 22",
@@ -3095,10 +3097,10 @@ const config: Config = {
           "--pk-band-edge-a": "0",
         },
         // Aspecto: one data attribute on the root swaps the band, the lit key and the band ring.
-        // Pairs measured from the hex values (4.5:1 text, 3:1 marks): rojo = #c81e1e band, white ink,
-        // #1a0505 key; grafito = #0c1219 band, mint ink, #13806a key.
+        // Pairs measured from the hex values (4.5:1 text, 3:1 marks): rojo = #c6164a band (hue 342, in the accent's rose family; white ink 5.81, band vs screen #0e0c0b 3.36, vs #161312 3.18),
+        // #1a0505 key (3.39 against the band); grafito = #0c1219 band, mint ink, #13806a key.
         ".pk-app[data-look=rojo]": {
-          "--pk-band": "200 30 30",
+          "--pk-band": "198 22 74",
           "--pk-band-ink": "255 255 255",
           "--pk-band-ink2": "255 241 241",
           "--pk-key": "26 5 5",

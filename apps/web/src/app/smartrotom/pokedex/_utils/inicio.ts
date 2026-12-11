@@ -180,7 +180,6 @@ export type VoiceState = {
   /** How many Pokémon the player follows, for the empty-following wording. */
   followedCount: number
   followed: VoiceRef | null
-  rarest: VoiceRef | null
 }
 
 export type VoicePart = { key: string; count?: number; ref?: VoiceRef }
@@ -198,8 +197,8 @@ export function voiceSentence(state: VoiceState): VoicePart[] {
     return [{ key: state.filter === "missing" ? "inicio.empty.missingTitle" : "inicio.empty.unseenTitle" }]
   }
   const reading: VoicePart = { key: "voice.reading", count: state.count }
+  // The rarest signal is the panel's sentence, not the voice's: the line only adds what the board does not say.
   if (state.followed) return [reading, { key: "voice.following", ref: state.followed }]
-  if (state.rarest) return [reading, { key: "voice.rarest", ref: state.rarest }]
   return [reading]
 }
 

@@ -105,7 +105,6 @@ export function InicioScreen() {
     [statusOf, t],
   )
   const followedRef = useMemo(() => refOf(ordered.find(isFollowed)), [ordered, isFollowed, refOf])
-  const rarestRef = useMemo(() => refOf(ordered[0]), [ordered, refOf])
 
   const busy = reading.busy
   const onRefresh = useCallback(() => {
@@ -133,7 +132,6 @@ export function InicioScreen() {
           tileStatus={tileStatus}
           isFollowed={isFollowed}
           followedRef={followedRef}
-          rarestRef={rarestRef}
           newKeys={newKeys}
           prevKeys={reading.prevKeys}
           changedAt={reading.changedAt}

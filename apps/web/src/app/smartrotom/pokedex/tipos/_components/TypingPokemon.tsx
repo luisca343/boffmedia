@@ -73,7 +73,7 @@ export function TypingPokemon({ types }: { types: string[] }) {
                     href={`${INDEX}/${p.dex}${form === "base" ? "" : `/${encodeURIComponent(form)}`}`}
                     className={`group flex h-full flex-col items-center rounded-lg bg-white/[0.025] px-2 pb-2.5 pt-1.5 transition-colors hover:bg-white/[0.06] ${FOCUS}`}
                   >
-                    <span className="self-start font-pk-mono text-[0.6875rem] tabular-nums text-pk-surface-500">#{String(p.dex).padStart(4, "0")}</span>
+                    <span className="self-start font-pk-mono text-[0.75rem] tabular-nums text-pk-surface-400">#{String(p.dex).padStart(4, "0")}</span>
                     <PokemonSprite id={p.dex} form={form} palette="none" width={64} height={64} forceBlack={hidden} />
                     <span className={`mt-1 w-full truncate text-center text-[0.8125rem] font-medium ${hidden ? "text-pk-surface-500" : "text-pk-surface-50"}`}>
                       {hidden ? "???" : entryLabel(t, p.name, form)}

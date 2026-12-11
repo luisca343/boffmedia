@@ -129,13 +129,19 @@ export function CompareView() {
           )}
         </div>
 
-        {!anySide && <VoiceLine role="status">{t("comparar.empty")}</VoiceLine>}
-
-        <div className="grid min-w-0 grid-cols-2 gap-x-6 gap-y-4">
-          {([a, b] as const).map((slot, i) => (
-            // Keyed by what it shows, so a swap remounts the column instead of re-rendering the type glyphs in place.
-            <Column key={slot.state === "ready" ? `${SIDES[i]}:${slot.pokemon.dex}:${slot.form}` : SIDES[i]} side={SIDES[i]} slot={slot} onChoose={(param) => choose(i as 0 | 1, param)} />
-          ))}
+        {/* With nothing chosen the voice line and the two choosers share one row (they wrap under each other when narrow), so the screen is not a title and two stretched fields. */}
+        <div className={anySide ? "contents" : "flex min-w-0 flex-wrap items-start gap-x-8 gap-y-3"}>
+          {!anySide && (
+            <div className="min-w-[14rem] flex-1 basis-[14rem] pt-1">
+              <VoiceLine role="status">{t("comparar.empty")}</VoiceLine>
+            </div>
+          )}
+          <div className={`grid min-w-0 grid-cols-2 gap-x-6 gap-y-4 ${anySide ? "" : "flex-[3_1_28rem]"}`}>
+            {([a, b] as const).map((slot, i) => (
+              // Keyed by what it shows, so a swap remounts the column instead of re-rendering the type glyphs in place.
+              <Column key={slot.state === "ready" ? `${SIDES[i]}:${slot.pokemon.dex}:${slot.form}` : SIDES[i]} side={SIDES[i]} slot={slot} onChoose={(param) => choose(i as 0 | 1, param)} />
+            ))}
+          </div>
         </div>
 
         {both && <StatsPaired rows={rows} nameA={nameOf(a)} nameB={nameOf(b)} showA={reveals(levelA, "stats")} showB={reveals(levelB, "stats")} />}
@@ -317,12 +323,12 @@ function StatsPaired({ rows, nameA, nameB, showA, showB }: { rows: ReturnType<ty
       </thead>
       <tbody>
         {rows.map((row) => (
-          <tr key={row.key} className="grid grid-cols-[4.5rem_minmax(0,1fr)_minmax(0,1fr)] items-center gap-x-6 border-b border-pk-ln-1 py-2 pk-compact:py-0.5 last:border-0 sm:grid-cols-[6rem_minmax(0,1fr)_minmax(0,1fr)]">
+          <tr key={row.key} className="grid grid-cols-[4.5rem_minmax(0,1fr)_minmax(0,1fr)] items-center gap-x-6 border-b border-pk-ln-1 py-2 pk-compact:py-0 pk-compact:min-h-6 last:border-0 sm:grid-cols-[6rem_minmax(0,1fr)_minmax(0,1fr)]">
             <th scope="row" className="text-left text-[0.8125rem] font-medium text-pk-tx-2">
               {row.key === "total" ? t("stats_total") : t(STAT_LABELS[row.key])}
             </th>
-            <Cell value={row.a} other={showA && showB ? row.b : 0} win={row.side === "a" && showA && showB} name={nameA} total={row.key === "total"} shown={showA} />
-            <Cell value={row.b} other={showA && showB ? row.a : 0} win={row.side === "b" && showA && showB} name={nameB} total={row.key === "total"} shown={showB} />
+            <Cell side="A" value={row.a} other={showA && showB ? row.b : 0} win={row.side === "a" && showA && showB} name={nameA} total={row.key === "total"} shown={showA} />
+            <Cell side="B" value={row.b} other={showA && showB ? row.a : 0} win={row.side === "b" && showA && showB} name={nameB} total={row.key === "total"} shown={showB} />
           </tr>
         ))}
       </tbody>
@@ -333,7 +339,7 @@ function StatsPaired({ rows, nameA, nameB, showA, showB }: { rows: ReturnType<ty
 }
 
 /** One side of a stat: the number, the bar and, on the larger side, how much larger. Never colour alone. */
-function Cell({ value, other, win, name, total, shown }: { value: number; other: number; win: boolean; name: string; total: boolean; shown: boolean }) {
+function Cell({ side, value, other, win, name, total, shown }: { side: string; value: number; other: number; win: boolean; name: string; total: boolean; shown: boolean }) {
   const t = useTranslations("pokedex")
   const max = total ? Math.max(value, other, 1) : SCALE
   // A side whose stats are not known yet shows a dash, never a number or a bar (D18).
@@ -349,6 +355,8 @@ function Cell({ value, other, win, name, total, shown }: { value: number; other:
   }
   return (
     <td className="flex min-w-0 items-center gap-2">
+      {/* The column header says «A · Charizard»; the letter repeats it per row so a bar is never traced up to the header by eye. */}
+      <span aria-hidden="true" className="w-3 flex-none text-center font-pk-mono text-[12px] font-semibold text-pk-tx-3">{side}</span>
       <span className={`w-9 flex-none text-right font-pk-mono text-[0.9375rem] tabular-nums ${win ? "font-bold text-pk-tx-1" : "font-medium text-pk-tx-2"}`}>
         <span className="sr-only">{name}: </span>
         {value}

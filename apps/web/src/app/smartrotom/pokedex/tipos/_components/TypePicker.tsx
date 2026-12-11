@@ -91,10 +91,10 @@ export function TypePicker({
           {[0, 1].map((slot) => {
             const tp = selected[slot]
             return (
-              <li key={slot} className="flex min-h-[3.25rem] min-w-0 items-center gap-2 rounded-lg bg-white/[0.03] py-1.5 pl-3 pr-1.5">
-                <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                  <span className="text-[0.75rem] text-pk-tx-3">{t("tipos.slot", { n: slot + 1 })}</span>
-                  {tp ? <TypeChip type={tp} size="md" /> : <span className="text-[0.875rem] text-pk-tx-3">{t("tipos.slotEmpty")}</span>}
+              <li key={slot} className={`flex h-11 min-w-0 items-center gap-2 rounded-full border py-1 pl-3 pr-1.5 ${tp ? "border-pk-ln-2 bg-white/[0.06]" : "border-dashed border-pk-ln-3 bg-transparent"}`}>
+                <span className="flex min-w-0 flex-1 items-center">
+                  <span className="sr-only">{t("tipos.slot", { n: slot + 1 })}: </span>
+                  {tp ? <TypeChip type={tp} size="md" /> : <span className="truncate text-[0.875rem] text-pk-tx-2">{t("tipos.slotEmpty")}</span>}
                 </span>
                 {tp && (
                   <button
@@ -134,7 +134,7 @@ export function TypePicker({
                 >
                   <TypeGlyph type={tp} size={13} />
                 </span>
-                <span className="max-w-full truncate pk-compact:text-[0.6875rem]">{label(tp)}</span>
+                <span className="max-w-full truncate pk-compact:text-[0.75rem]">{label(tp)}</span>
               </button>
             )
           })}
