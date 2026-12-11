@@ -5,7 +5,8 @@ import type { CSSProperties } from "react"
 import { useLocale, useTranslations } from "next-intl"
 import { PokemonSprite } from "./PokemonSprite"
 import { PokeballIcon } from "./ui"
-import { PokedexStatus } from "../dexUtils"
+import { PokedexStatus, paletteLabel } from "../dexUtils"
+import { knowledgeLevel, reveals } from "../_utils/knowledge"
 import { RARITY_META, STATUS_META } from "../_utils/dexMeta"
 import { classifyRarity, formatPct, spawnLabel, type RarityTier } from "../_utils/spawnRarity"
 import type { PossibleSpawn } from "./PossibleSpawns"
@@ -25,6 +26,7 @@ export function SpawnTile({
   showTier = true,
   markNew = true,
   hash,
+  variantTag = false,
 }: {
   spawn: PossibleSpawn
   status: PokedexStatus
@@ -39,6 +41,11 @@ export function SpawnTile({
   markNew?: boolean
   /** Section of the entry the tile opens at (biome rows open Área: `spawns`). */
   hash?: string
+  /**
+   * A palette variant says so on its own line under the name: its palette name once the player has seen
+   * it, a neutral «Variante» before (an unseen one never names its palette). Off, the name carries it.
+   */
+  variantTag?: boolean
 }) {
   const t = useTranslations("pokedex")
   const locale = useLocale()
@@ -47,10 +54,14 @@ export function SpawnTile({
   const shiny = status === PokedexStatus.SHINY
   const caught = status === PokedexStatus.CAUGHT || shiny
   const meta = RARITY_META[tier]
-  const name = spawnLabel(t, spawn, unseen)
+  const isVariant = variantTag && Boolean(spawn.palette) && spawn.palette !== "none"
+  const palettesKnown = reveals(knowledgeLevel(status), "variants")
+  const name = spawnLabel(t, isVariant ? { ...spawn, palette: "none" } : spawn, unseen)
+  const tag = isVariant ? (palettesKnown ? paletteLabel(t, spawn.palette) : t("habitats.variantTag")) : null
   const pct = formatPct(spawn.percentage, locale)
   const statusLabel = t(STATUS_META[shiny ? "shiny" : caught ? "caught" : unseen ? "unknown" : "seen"].labelKey)
-  const label = sample ? `${name} · ${statusLabel}` : `${t("home.spawns.tileAria", { name, rarity: t(meta.labelKey), pct })} · ${statusLabel}`
+  const fullName = tag ? `${name} · ${tag}` : name
+  const label = sample ? `${fullName} · ${statusLabel}` : `${t("home.spawns.tileAria", { name: fullName, rarity: t(meta.labelKey), pct })} · ${statusLabel}`
 
   return (
     <Link
@@ -83,9 +94,14 @@ export function SpawnTile({
         hide={true}
         showStatus={false}
       />
-      <span className={`line-clamp-2 w-full break-words text-center text-[0.8125rem] font-medium leading-tight ${unseen ? "text-pk-surface-400" : "text-pk-surface-50"}`}>
+      <span className={`${tag ? "line-clamp-1" : "line-clamp-2"} w-full break-words text-center text-[0.8125rem] font-medium leading-tight ${unseen ? "text-pk-surface-400" : "text-pk-surface-50"}`}>
         {name}
       </span>
+      {tag && (
+        <span aria-hidden="true" className="-mt-0.5 max-w-full truncate rounded bg-white/[0.07] px-1 py-px text-[0.75rem] font-medium leading-4 text-pk-surface-200">
+          {tag}
+        </span>
+      )}
       {!sample && (
         <span aria-hidden="true" className="mt-auto flex flex-wrap items-center justify-center gap-x-1.5 gap-y-0.5 pt-0.5">
           {showTier && (

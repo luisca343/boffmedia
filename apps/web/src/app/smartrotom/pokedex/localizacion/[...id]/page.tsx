@@ -20,6 +20,7 @@ import { RARITY_META } from "../../_utils/dexMeta"
 import { anyTimes, matchesMoment, momentoFromSlots, MOMENTOS, momentoParam, parseMomento, type Momento } from "../_utils/momento"
 import { useLiveReading } from "../../_hooks/LiveReading"
 import { isHere } from "../../_utils/worldContext"
+import { countUnits, isVariant, oneTilePerEntry, pokemonKey, tileKey, type Units } from "../_utils/biomeTiles"
 
 type BiomeSpawn = { dex: number; species?: string; form?: string; palette?: string; rarity?: number; percentage?: number; times?: string[] }
 
@@ -123,29 +124,33 @@ export default function BiomeDetailPage() {
   const momentoCount = useMemo(() => {
     if (activeMomento === "all") return 0
     const keys = new Set<string>()
-    for (const [, list] of groups) for (const s of list) if (matchesMoment(s.times, activeMomento)) keys.add(`${s.dex}:${s.form || "base"}`)
+    for (const [, list] of groups) for (const s of list) if (matchesMoment(s.times, activeMomento)) keys.add(tileKey(s))
     return keys.size
   }, [groups, activeMomento])
 
-  // The biome's own progress: distinct Pokémon (a species-form can spawn by several methods),
-  // so the header answers "how much of this place have I registered" in one line.
+  // The biome's own progress: distinct Pokémon (a species-form can spawn by several methods) and, apart,
+  // distinct variants. Captured and seen are about the Pokémon; a variant has no registration of its own.
   const progress = useMemo(() => {
+    const all = groups.flatMap(([, list]) => list)
+    const units = countUnits(all)
     const seenKeys = new Set<string>()
     let caught = 0
     let seen = 0
-    for (const [, list] of groups)
-      for (const s of list) {
-        const key = `${s.dex}:${s.form || "base"}`
-        if (seenKeys.has(key)) continue
-        seenKeys.add(key)
-        const st = getPokemonStatus(s.dex, s.form || "base")
-        if (st === PokedexStatus.CAUGHT || st === PokedexStatus.SHINY) caught++
-        if (st !== PokedexStatus.UNSEEN) seen++
-      }
-    return { total: seenKeys.size, caught, seen }
+    for (const s of all) {
+      if (isVariant(s)) continue
+      const key = pokemonKey(s)
+      if (seenKeys.has(key)) continue
+      seenKeys.add(key)
+      const st = getPokemonStatus(s.dex, s.form || "base")
+      if (st === PokedexStatus.CAUGHT || st === PokedexStatus.SHINY) caught++
+      if (st !== PokedexStatus.UNSEEN) seen++
+    }
+    return { units, caught, seen }
   }, [groups, getPokemonStatus])
+  const unitsText = (u: Units) => (u.variants > 0 ? t("biome_units_variants", u) : t("biome_units", u))
 
-  // "Caught" includes shiny catches, the same rule as Nearby Spawns.
+  // "Caught" includes shiny catches, the same rule as Nearby Spawns. The Pokédex registers species-forms,
+  // so a variant is hidden by the status of its Pokémon: that is the only status it has.
   const isHidden = (s: BiomeSpawn) => {
     const st = getPokemonStatus(s.dex, s.form || "base")
     const caught = st === PokedexStatus.CAUGHT || st === PokedexStatus.SHINY
@@ -157,25 +162,17 @@ export default function BiomeDetailPage() {
   const isFavorite = (s: BiomeSpawn) => favoriteKeys.has(favoriteKey(s.dex, s.form))
   const favoriteMatchCount = groups.reduce((n, [, list]) => n + list.filter(isFavorite).length, 0)
 
-  // One tile per Pokémon (species-form) in each group: its most likely variant. Colour variants of the
-  // same Pokémon are rarer rows of that same Pokémon, so every number on this screen counts Pokémon:
-  // the header counts the biome's, the line under it counts what the filters leave, a group head counts
-  // the Pokémon of that group, and its rarity bands add up to the group head.
-  const keyOf = (s: BiomeSpawn) => `${s.dex}:${s.form || "base"}`
+  // One tile per spawn entry (species-form-palette), each under its own rarity band and time filter with
+  // its own chance. Pokémon and variants are counted apart everywhere: the header counts the biome's, the
+  // line under it what the filters leave, a group head its own, and a group's rarity bands add up to
+  // that group's Pokémon plus variants.
   const sections = groups
     .map(([method, list]) => {
-      const seenKeys = new Set<string>()
-      const rows = list.filter((s) => {
-        if ((favoritesOnly && !isFavorite(s)) || isHidden(s) || !matchesMoment(s.times, activeMomento)) return false
-        const key = keyOf(s)
-        if (seenKeys.has(key)) return false
-        seenKeys.add(key)
-        return true
-      })
+      const rows = oneTilePerEntry(list.filter((s) => !(favoritesOnly && !isFavorite(s)) && !isHidden(s) && matchesMoment(s.times, activeMomento)))
       return [method, rows] as const
     })
     .filter(([, list]) => list.length > 0)
-  const shown = new Set(sections.flatMap(([, list]) => list.map(keyOf))).size
+  const shown = countUnits(sections.flatMap(([, list]) => list))
   const here = isHere(place, biomeId)
   const filtered = activeMomento !== "all" || favoritesOnly || hideSeen || hideCaught
 
@@ -206,7 +203,7 @@ export default function BiomeDetailPage() {
     body = (
       <ScreenMessage
         title={t("fav_no_match_biome", { count: favoriteKeys.size })}
-        hint={t("fav_no_match_biome_hint", { count: progress.total })}
+        hint={t("fav_no_match_biome_hint", { count: progress.units.pokemon })}
         action={
           <FilterChip onClick={() => setFavoritesOnly(false)}>
             {t("fav_show_all_encounters")}
@@ -218,8 +215,8 @@ export default function BiomeDetailPage() {
     // A species-form can spawn by several methods and counts once in each group: say so on the
     // heading where it is true, so the group numbers never look like a miscount.
     const groupsOf = new Map<string, number>()
-    for (const [, list] of sections) for (const k of new Set(list.map((s) => `${s.dex}:${s.form || "base"}`))) groupsOf.set(k, (groupsOf.get(k) ?? 0) + 1)
-    const alsoElsewhere = (list: readonly BiomeSpawn[]) => new Set(list.map((s) => `${s.dex}:${s.form || "base"}`).filter((k) => (groupsOf.get(k) ?? 0) > 1)).size
+    for (const [, list] of sections) for (const k of new Set(list.filter((s) => !isVariant(s)).map(pokemonKey))) groupsOf.set(k, (groupsOf.get(k) ?? 0) + 1)
+    const alsoElsewhere = (list: readonly BiomeSpawn[]) => new Set(list.filter((s) => !isVariant(s)).map(pokemonKey).filter((k) => (groupsOf.get(k) ?? 0) > 1)).size
     body =
       sections.length === 0 ? (
         <ScreenMessage
@@ -240,7 +237,7 @@ export default function BiomeDetailPage() {
           <section key={method} aria-labelledby={`method-${method}`} className="flex flex-col gap-4 pk-compact:gap-2.5">
             <h2 id={`method-${method}`} className="m-0 flex items-baseline gap-2 border-b border-white/[0.08] pb-1.5 font-pk-display text-[1rem] font-semibold text-pk-surface-50">
               {methodLabel(method)}
-              <span className="font-pk-mono text-[0.75rem] font-normal text-pk-surface-500">{list.length}</span>
+              <span className="font-pk-mono text-[0.75rem] font-normal text-pk-surface-500">{unitsText(countUnits(list))}</span>
               {alsoElsewhere(list) > 0 && <span className="text-[0.75rem] font-normal text-pk-surface-400">{t("habitats.alsoElsewhere", { count: alsoElsewhere(list) })}</span>}
             </h2>
             {/* Rarity is said once per band instead of once per tile, which also keeps
@@ -253,7 +250,7 @@ export default function BiomeDetailPage() {
                 </h3>
                 <ul className="m-0 grid list-none grid-cols-[repeat(auto-fill,minmax(6.25rem,1fr))] gap-2 p-0 sm:grid-cols-[repeat(auto-fill,minmax(7.5rem,1fr))]">
                   {band.map((s, i) => (
-                    <li key={`${s.dex}-${s.form}-${s.palette}-${i}`}>
+                    <li key={`${tileKey(s)}-${i}`}>
                       <SpawnTile
                         spawn={toSpawn(s)}
                         status={getPokemonStatus(s.dex, s.form || "base")}
@@ -261,6 +258,7 @@ export default function BiomeDetailPage() {
                         showTier={false}
                         markNew={false}
                         hash="spawns"
+                        variantTag
                       />
                     </li>
                   ))}
@@ -287,7 +285,7 @@ export default function BiomeDetailPage() {
               {t("habitats.here")}
             </span>
           )}
-          {pokemon && total > 0 && <p className="m-0 font-pk-mono text-[0.8125rem] tabular-nums text-pk-surface-400">{t("biome_progress", progress)}</p>}
+          {pokemon && total > 0 && <p className="m-0 font-pk-mono text-[0.8125rem] tabular-nums text-pk-surface-400">{t("biome_progress", { units: unitsText(progress.units), caught: progress.caught, seen: progress.seen })}</p>}
         </div>
         {/* The line keeps its height whether or not a filter is on, so the head never moves. */}
         {pokemon && total > 0 && (
@@ -295,8 +293,8 @@ export default function BiomeDetailPage() {
             {!filtered
               ? ""
               : activeMomento === "all"
-                ? t("habitats.countFiltered", { count: shown, total: progress.total })
-                : `${t("habitats.count", { count: shown, total: progress.total, momento: t(`habitats.momentoWord.${activeMomento}`) })}${activeMomento === nowMomento ? ` · ${t("habitats.now").toLowerCase()}` : ""}`}
+                ? t("habitats.countFiltered", { shown: unitsText(shown), total: unitsText(progress.units) })
+                : `${t("habitats.count", { shown: unitsText(shown), total: unitsText(progress.units), momento: t(`habitats.momentoWord.${activeMomento}`) })}${activeMomento === nowMomento ? ` · ${t("habitats.now").toLowerCase()}` : ""}`}
           </p>
         )}
         <div role="group" aria-label={t("dexlist_filters")} className="flex flex-wrap items-center gap-x-2 gap-y-1.5">
