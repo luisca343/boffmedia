@@ -18,6 +18,7 @@ import { Button, FilterChip, Input, inputClass, Segmented } from "../../../_comp
 import { FollowMark } from "../../../_components/DexBrand"
 import { DexCombobox } from "../../../_components/DexCombobox"
 import { PokemonSprite } from "../../../_components/PokemonSprite"
+import { ScrollStrip } from "../../../_components/ScrollStrip"
 import { ScreenShell } from "../../../_components/ScreenShell"
 import { MetaStat, PageHead } from "../../../_components/PageHead"
 import { DexHomeStyles } from "../../../_components/DexHomeStyles"
@@ -448,7 +449,15 @@ function RegionTabs({
   }
 
   return (
-    <div ref={ref} role="tablist" aria-label={t("index.regionsAria")} onKeyDown={onKeyDown} className="-mx-1 flex gap-1 overflow-x-auto px-1 pb-px scrollbar-none">
+    <ScrollStrip
+      scrollerRef={(el) => {
+        ref.current = el as HTMLDivElement | null
+      }}
+      role="tablist"
+      aria-label={t("index.regionsAria")}
+      onKeyDown={onKeyDown}
+      className="flex gap-1 overflow-x-auto px-1 pb-px scrollbar-none"
+    >
       {tabs.map((g) => {
         const selected = g === gen
         const value = share(g)
@@ -473,7 +482,7 @@ function RegionTabs({
           </button>
         )
       })}
-    </div>
+    </ScrollStrip>
   )
 }
 

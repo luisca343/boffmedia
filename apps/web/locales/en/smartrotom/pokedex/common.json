@@ -185,7 +185,9 @@
     "move_accuracy": "Accuracy",
     "move_pp": "PP",
     "move_pokemon": "Pokémon",
-    "learnersCount": "{count} Pokémon",
+    "learnersCount": "{count} Pokémon and forms",
+    "learnersWithForms": "{count} with forms",
+    "scrollStrip": { "prev": "Show previous tabs", "next": "Show more tabs" },
     "move_learners": "Pokémon that learn it",
     "ability_carriers": "Carriers",
     "movimientos_search_placeholder": "Search by name or effect…",
@@ -216,6 +218,7 @@
     "topbar_search_aria": "Search Pokémon, move, ability",
     "topbar_refresh_aria": "Refresh Pokédex data",
     "topbar_result": "{count, plural, one {# result} other {# results}}",
+    "topbar_resultOf": "{shown} of {count} results",
     "recent_view_all": "View all",
     "dexlist_search_placeholder": "Search by name or number…",
     "dexlist_no_results": "No Pokémon match the search.",
@@ -599,6 +602,7 @@
       "viewAria": "View",
       "pokemonTitlePure": "Pure <types></types> Pokémon",
       "change": "Change",
+      "changeTyping": "Change types",
       "slot": "Type {n}",
       "slotEmpty": "Pick a type",
       "clearSlot": "Remove {type}",
@@ -805,7 +809,7 @@
       },
       "lost": {
         "title": "No signal from the game",
-        "auto": "if not, I will try again in 30 s"
+        "auto": "If not, I will try again in 30 s."
       },
       "banner": "No signal · last reading {age}.",
       "retry": "Retry",
@@ -1003,7 +1007,11 @@
     "breeding": {
       "groups": "Egg groups",
       "cycles": "Egg cycles",
-      "ratio": "Gender ratio: see Data",
+      "ratio": "Gender ratio",
+      "ratioValue": "{male}% ♂ · {female}% ♀",
+      "genderless": "Genderless",
+      "noneSeen": "{count, plural, one {You have not seen the one species it can breed with.} other {You have not seen any of the # species it can breed with.}}",
+      "unseenMore": "and {count} more you have not seen yet",
       "partners": "Can breed with",
       "more": "and {count} more",
       "ditto": "Also with Ditto",

@@ -77,6 +77,8 @@ export function BasicInfo({
   evolvesFrom: { name: string; dex: number; level?: number } | null
 }) {
   const t = useTranslations("pokedex")
+  const locale = useLocale()
+  const nf = (n: number) => n.toLocaleString(locale, { maximumFractionDigits: 2 })
   const { getPokemonStatus } = usePokedexData()
   const level = knowledgeLevel(getPokemonStatus(pokemon.dex, formName))
   const isVisible = reveals(level, "name")
@@ -91,8 +93,8 @@ export function BasicInfo({
 
   const weight = pokemon.forms[formIndex].weight || pokemon.forms[0]?.weight
   const facts: { label: string; value: React.ReactNode; unit?: string }[] = [
-    { label: t("info_height"), value: !showSize ? <Dash /> : height ? `${height}` : "—", unit: showSize && height ? "m" : undefined },
-    { label: t("info_weight"), value: !showSize ? <Dash /> : weight || "—", unit: showSize && weight ? "kg" : undefined },
+    { label: t("info_height"), value: !showSize ? <Dash /> : height ? nf(Number(height)) : "—", unit: showSize && height ? "m" : undefined },
+    { label: t("info_weight"), value: !showSize ? <Dash /> : weight ? nf(Number(weight)) : "—", unit: showSize && weight ? "kg" : undefined },
     { label: t("info_catch_rate"), value: !showDetail ? <Dash /> : catchRate !== undefined ? `${catchRate}` : "—", unit: showDetail && catchRate !== undefined ? "/255" : undefined },
   ]
 

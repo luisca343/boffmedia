@@ -1,4 +1,5 @@
 "use client"
+import { ScrollStrip } from "../../_components/ScrollStrip"
 import { useRef, useState, type CSSProperties, type KeyboardEvent } from "react"
 import { useLocale, useTranslations } from "next-intl"
 import { typeChart } from "../../dexUtils"
@@ -105,14 +106,17 @@ export default function FullTypeChart({ selected, onPick }: { selected: string[]
         </p>
       </div>
 
-      <div
+      <ScrollStrip
+        wrapClassName="w-fit max-w-full"
+        bgClassName="bg-pk-surface-950"
+        arrowClassName="top-1.5 h-8 rounded-full"
         className="w-fit max-w-full overflow-auto rounded-xl bg-pk-surface-950 ring-1 ring-inset ring-white/[0.06]"
         onMouseLeave={() => setHover(null)}
         onBlur={(e) => {
           if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setFocus(null)
         }}
       >
-        <table ref={table} onKeyDown={move} className="border-separate border-spacing-[3px] p-1.5">
+        <table ref={table} onKeyDown={move} className="border-separate border-spacing-[2px] p-1.5">
           <caption className="sr-only">{t("tipos.chartCaption")}</caption>
           <thead>
             <tr>
@@ -138,10 +142,10 @@ export default function FullTypeChart({ selected, onPick }: { selected: string[]
                       title={label(def)}
                       aria-label={t("tipos.pickOne", { type: label(def) })}
                       aria-pressed={on}
-                      className={`mx-auto grid h-8 w-8 place-items-center rounded-full text-white transition-opacity ${FOCUS} ${point && !lit(null, def) ? "opacity-45" : ""}`}
+                      className={`mx-auto grid h-7 w-7 place-items-center rounded-full text-white transition-opacity ${FOCUS} ${point && !lit(null, def) ? "opacity-45" : ""}`}
                       style={{ background: TYPE_COLORS[def], boxShadow: on ? `0 0 0 2px #0a0d13, 0 0 0 4px ${MARK}` : undefined } as CSSProperties}
                     >
-                      <TypeGlyph type={def} size={on ? 17 : 15} />
+                      <TypeGlyph type={def} size={on ? 16 : 14} />
                     </button>
                   </th>
                 )
@@ -197,7 +201,7 @@ export default function FullTypeChart({ selected, onPick }: { selected: string[]
                           setFocus({ atk, def })
                         }}
                         title={`${label(atk)} → ${label(def)}: ${formatMultiplier(mult, locale)}`}
-                        className={`h-9 w-11 min-w-11 rounded-md p-0 text-center text-[0.75rem] font-bold tabular-nums transition-[box-shadow,opacity] ${FOCUS}`}
+                        className={`h-8 w-7 min-w-7 rounded-md p-0 text-center text-[0.75rem] font-bold tabular-nums tracking-tighter transition-[box-shadow,opacity] ${FOCUS}`}
                         style={{
                           background: tn.bg,
                           color: tn.fg,
@@ -217,7 +221,7 @@ export default function FullTypeChart({ selected, onPick }: { selected: string[]
             })}
           </tbody>
         </table>
-      </div>
+      </ScrollStrip>
     </section>
   )
 }

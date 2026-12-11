@@ -154,13 +154,13 @@ function SearchPalette({ onClose }: { onClose: () => void }) {
             </>
           )
         }
-        footer={(count) => (
+        footer={(count, shown) => (
           <div className="mt-2 flex justify-between border-t border-pk-ln-1 px-1 pt-2 text-xs text-pk-tx-3">
             <span>
               ↑↓ {t("topbar_navigate")} · ↵ {t("topbar_open")}
             </span>
             <span>
-              {t("topbar_result", { count })}
+              {shown < count ? t("topbar_resultOf", { shown, count }) : t("topbar_result", { count })}
             </span>
           </div>
         )}
@@ -185,7 +185,7 @@ function PokemonRow({ dex, name, types, status }: { dex: number; name: string; t
       />
       <span className="flex-1 text-sm text-pk-tx-1">{name}</span>
       <TypeChips types={types} size="sm" showLabel={false} className="flex" />
-      <StatusPill status={statusKey} size="sm" showLabel={false} />
+      <StatusPill status={statusKey} size="sm" showDot={false} />
     </>
   )
 }

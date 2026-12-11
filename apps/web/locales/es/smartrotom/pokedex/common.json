@@ -185,7 +185,9 @@
     "move_accuracy": "Precisión",
     "move_pp": "PP",
     "move_pokemon": "Pokémon",
-    "learnersCount": "{count} Pokémon",
+    "learnersCount": "{count} Pokémon y formas",
+    "learnersWithForms": "{count} con formas",
+    "scrollStrip": { "prev": "Ver pestañas anteriores", "next": "Ver más pestañas" },
     "move_learners": "Pokémon que lo aprenden",
     "ability_carriers": "Portadores",
     "movimientos_search_placeholder": "Buscar por nombre o efecto…",
@@ -216,6 +218,7 @@
     "topbar_search_aria": "Buscar Pokémon, movimiento, habilidad",
     "topbar_refresh_aria": "Actualizar datos de la Pokédex",
     "topbar_result": "{count, plural, one {# resultado} other {# resultados}}",
+    "topbar_resultOf": "{shown} de {count} resultados",
     "recent_view_all": "Ver todo",
     "dexlist_search_placeholder": "Buscar por nombre o número…",
     "dexlist_no_results": "No se encontraron Pokémon que coincidan con la búsqueda.",
@@ -599,6 +602,7 @@
       "viewAria": "Vista",
       "pokemonTitlePure": "Pokémon de tipo <types></types> puro",
       "change": "Cambiar",
+      "changeTyping": "Cambiar tipos",
       "slot": "Tipo {n}",
       "slotEmpty": "Elige un tipo",
       "clearSlot": "Quitar {type}",
@@ -805,7 +809,7 @@
       },
       "lost": {
         "title": "Sin señal del juego",
-        "auto": "si no, vuelvo a intentarlo en 30 s"
+        "auto": "Si no, vuelvo a intentarlo en 30 s."
       },
       "banner": "Sin señal · última lectura {age}.",
       "retry": "Reintentar",
@@ -1003,7 +1007,11 @@
     "breeding": {
       "groups": "Grupos de huevo",
       "cycles": "Ciclos de huevo",
-      "ratio": "Proporción de sexos: ver en Datos",
+      "ratio": "Proporción de sexos",
+      "ratioValue": "{male} % ♂ · {female} % ♀",
+      "genderless": "Sin sexo",
+      "noneSeen": "{count, plural, one {Aún no has visto la especie con la que puede criar.} other {Aún no has visto ninguna de las # especies con las que puede criar.}}",
+      "unseenMore": "y {count} más que aún no has visto",
       "partners": "Puede criar con",
       "more": "y {count} más",
       "ditto": "También con Ditto",

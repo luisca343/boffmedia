@@ -1,6 +1,7 @@
 "use client"
 import { LevelUpMove, Moves, Pokemon } from "@/types/Pokemon"
 import Link from "next/link"
+import { ScrollStrip } from "../../../_components/ScrollStrip"
 import { Input, TypeChip, TypeFilter } from "../../../_components/ui"
 import { ALL_TYPES } from "../../../_utils/typeColors"
 import { useTranslations } from "next-intl"
@@ -123,7 +124,7 @@ export function UnifiedMovesTable({ pokemon, formIndex, moveData }: { pokemon: P
 
   return (
     <div>
-      <div className="mb-3 flex gap-1 overflow-x-auto border-b border-white/[0.06]">
+      <ScrollStrip wrapClassName="mb-3" className="flex gap-1 overflow-x-auto border-b border-white/[0.06] scrollbar-none">
         {TABS.map((tb) => {
           const isActive = tab === tb.id
           return (
@@ -142,7 +143,7 @@ export function UnifiedMovesTable({ pokemon, formIndex, moveData }: { pokemon: P
             </button>
           )
         })}
-      </div>
+      </ScrollStrip>
 
       <div className="mb-2 flex flex-wrap items-center gap-2">
         <label className="min-w-[12rem] flex-1 sm:max-w-[18rem]">

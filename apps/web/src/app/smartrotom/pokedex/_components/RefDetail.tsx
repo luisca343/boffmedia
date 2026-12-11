@@ -48,6 +48,11 @@ export function LeadText({ children }: { children: ReactNode }) {
 
 type Learner = { speciesID: number; form?: string; spriteUrl?: string }
 
+/** Counting rule for moves and abilities: the number is of species; forms count only as the secondary «con formas» figure. */
+export function speciesCount(pokemon: Learner[]): number {
+  return new Set(pokemon.map((p) => p.speciesID)).size
+}
+
 /** The Pokémon that learn a move / carry an ability. Undiscovered ones stay silhouettes. */
 export function LearnerGrid({ title, pokemon, initial = 24, action }: { title: string; pokemon: Learner[]; initial?: number; action?: ReactNode }) {
   const t = useTranslations("pokedex")
@@ -66,7 +71,8 @@ export function LearnerGrid({ title, pokemon, initial = 24, action }: { title: s
     <section>
       <h3 className="m-0 mb-2 flex items-baseline gap-2 text-[0.8125rem] font-medium text-pk-surface-400">
         {title}
-        <span className="tabular-nums text-pk-surface-300">{pokemon.length}</span>
+        <span className="tabular-nums text-pk-surface-300">{speciesCount(pokemon)}</span>
+        {pokemon.length > speciesCount(pokemon) && <span className="font-normal tabular-nums text-pk-surface-400">· {t("learnersWithForms", { count: pokemon.length })}</span>}
         {action && <span className="ml-auto font-normal">{action}</span>}
       </h3>
       <ul className="m-0 grid list-none grid-cols-[repeat(auto-fill,minmax(3.75rem,1fr))] gap-1 p-0">

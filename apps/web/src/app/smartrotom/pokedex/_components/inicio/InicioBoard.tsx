@@ -383,7 +383,7 @@ export function InicioBoard(props: InicioBoardProps) {
         action: (
           <span className="inline-flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-[13px] text-pk-tx-2">
             <RetryButton onClick={onRetryReading} label={t("inicio.retryNow")} />
-            <span>· {t("inicio.lost.auto")}</span>
+            <span>{t("inicio.lost.auto")}</span>
           </span>
         ),
       }

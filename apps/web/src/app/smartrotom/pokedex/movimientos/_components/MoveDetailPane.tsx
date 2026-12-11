@@ -4,7 +4,7 @@ import { useGetPokemonByMove } from "@/hooks/pokemon/useGetPokemonByMove"
 import Link from "next/link"
 import { useTranslations } from "next-intl"
 import { TypeChip } from "../../_components/ui"
-import { DataStrip, DetailHeading, DetailSkeleton, LeadText, LearnerGrid } from "../../_components/RefDetail"
+import { DataStrip, DetailHeading, DetailSkeleton, LeadText, LearnerGrid, speciesCount } from "../../_components/RefDetail"
 import { getMoveTranslationKey, getTranslatedMoveName } from "@/utils/pokemonTranslations"
 
 export function MoveDetailPane({ moveKey, level = 2 }: { moveKey: string; level?: 1 | 2 }) {
@@ -38,7 +38,7 @@ export function MoveDetailPane({ moveKey, level = 2 }: { moveKey: string; level?
           { label: t("move_power"), value: move.basePower || "—" },
           { label: t("move_accuracy"), value: move.accuracy > 0 ? move.accuracy : "—" },
           { label: t("move_pp"), value: move.ppBase ?? "—" },
-          { label: t("move_pokemon"), value: learners.length },
+          { label: t("move_pokemon"), value: speciesCount(learners) },
         ]}
       />
       {t.has(descKey) && <LeadText>{t(descKey)}</LeadText>}

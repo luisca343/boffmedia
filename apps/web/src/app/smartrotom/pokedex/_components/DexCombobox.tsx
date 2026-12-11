@@ -1,6 +1,6 @@
 "use client"
 
-import { useId, useMemo, useState, type KeyboardEvent, type ReactNode } from "react"
+import { useCallback, useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react"
 import { Input, type InputSize } from "./ui"
 
 export type ComboStatus = "ready" | "loading" | "error"
@@ -28,7 +28,8 @@ type Props<T> = {
   listClassName?: string
   listMaxHeight?: string
   /** A footer under the list (the palette's key hints and count). */
-  footer?: (count: number) => ReactNode
+  /** `shown` is how many rows fit in the list's visible part right now (less than `count` while it scrolls). */
+  footer?: (count: number, shown: number) => ReactNode
   /** Empty the field after a pick (a picker keeps listening); the palette closes instead. */
   clearOnSelect?: boolean
   inputRef?: (node: HTMLInputElement | null) => void
@@ -68,11 +69,27 @@ export function DexCombobox<T>({
   const [query, setQuery] = useState("")
   const [active, setActive] = useState(0)
 
+  const list = useRef<HTMLDivElement>(null)
+  const [fits, setFits] = useState<number | null>(null)
   const term = query.trim()
   const searching = term.length >= minChars
   const results = useMemo(() => (searching ? search(term) : []), [searching, search, term])
   const current = results[active]
   const showStatus = searching && results.length === 0
+
+  // How many rows are fully inside the list's box (the box scrolls when the window is short).
+  const measure = useCallback(() => {
+    const box = list.current
+    if (!box) return
+    const bottom = box.getBoundingClientRect().bottom + 1
+    const rows = Array.from(box.querySelectorAll<HTMLElement>('[role="option"]'))
+    setFits(rows.filter((r) => r.getBoundingClientRect().bottom <= bottom && r.getBoundingClientRect().top >= box.getBoundingClientRect().top - 1).length)
+  }, [])
+  useEffect(() => {
+    measure()
+    window.addEventListener("resize", measure)
+    return () => window.removeEventListener("resize", measure)
+  }, [measure, results])
 
   const pick = (item: T) => {
     onSelect(item)
@@ -123,7 +140,7 @@ export function DexCombobox<T>({
       />
       {results.length > 0 && (
         <>
-          <div id={listId} role="listbox" aria-label={label} style={{ maxHeight: listMaxHeight }} className={`overflow-y-auto ${listClassName}`}>
+          <div ref={list} onScroll={measure} id={listId} role="listbox" aria-label={label} style={{ maxHeight: listMaxHeight }} className={`overflow-y-auto ${listClassName}`}>
             {results.map((item, i) => (
               <div
                 key={getKey(item)}
@@ -146,7 +163,7 @@ export function DexCombobox<T>({
               </div>
             ))}
           </div>
-          {footer?.(results.length)}
+          {footer?.(results.length, fits === null ? results.length : Math.max(fits, 1))}
         </>
       )}
       {showStatus && (

@@ -16,7 +16,6 @@ import { Button, TypeChips } from "../../_components/ui"
 import { knowledgeLevel, reveals, type Knowledge } from "../../_utils/knowledge"
 import { usePkCompact } from "../../entrada/[[...params]]/_components/VariantTray"
 import { useCatalogue } from "../../_hooks/useCatalogue"
-import { statColor } from "../../_utils/dexMeta"
 import { entryLabel } from "../../_utils/entryNames"
 import { answerFor, formatMultiplier } from "../../tipos/_utils/effectiveness"
 import { compareHref, formIndexOf, parseSlot, slotParam, statRows, swapHref, type SlotParse, type StatKey } from "../_utils/compare"
@@ -32,6 +31,8 @@ const STAT_LABELS: Record<StatKey, string> = {
 // The same fixed 0-255 scale as the entry's stat table, so a bar means the same thing here.
 const SCALE = 255
 const SIDES = ["A", "B"] as const
+// One fixed colour per side: the legend is the swatch in each column header, and the bars carry it.
+const SIDE_BAR = { A: "bg-pk-primary-400", B: "bg-pk-secondary-300" } as const
 
 type Slot =
   | { state: "empty" }
@@ -313,11 +314,17 @@ function StatsPaired({ rows, nameA, nameB, showA, showB }: { rows: ReturnType<ty
           <th scope="col" className="text-left text-[12px] font-normal text-pk-tx-3">
             {t("stats_stat")}
           </th>
-          <th scope="col" className="min-w-0 truncate text-left text-[12px] font-semibold text-pk-tx-2">
-            A · {nameA}
+          <th scope="col" className="min-w-0 text-left text-[12px] font-semibold text-pk-tx-2">
+            <span className="flex min-w-0 items-center gap-1.5">
+              <span aria-hidden="true" className={`h-2.5 w-4 flex-none rounded-full ${SIDE_BAR.A}`} />
+              <span className="truncate">{nameA}</span>
+            </span>
           </th>
-          <th scope="col" className="min-w-0 truncate text-left text-[12px] font-semibold text-pk-tx-2">
-            B · {nameB}
+          <th scope="col" className="min-w-0 text-left text-[12px] font-semibold text-pk-tx-2">
+            <span className="flex min-w-0 items-center gap-1.5">
+              <span aria-hidden="true" className={`h-2.5 w-4 flex-none rounded-full ${SIDE_BAR.B}`} />
+              <span className="truncate">{nameB}</span>
+            </span>
           </th>
         </tr>
       </thead>
@@ -339,7 +346,7 @@ function StatsPaired({ rows, nameA, nameB, showA, showB }: { rows: ReturnType<ty
 }
 
 /** One side of a stat: the number, the bar and, on the larger side, how much larger. Never colour alone. */
-function Cell({ side, value, other, win, name, total, shown }: { side: string; value: number; other: number; win: boolean; name: string; total: boolean; shown: boolean }) {
+function Cell({ side, value, other, win, name, total, shown }: { side: "A" | "B"; value: number; other: number; win: boolean; name: string; total: boolean; shown: boolean }) {
   const t = useTranslations("pokedex")
   const max = total ? Math.max(value, other, 1) : SCALE
   // A side whose stats are not known yet shows a dash, never a number or a bar (D18).
@@ -355,14 +362,12 @@ function Cell({ side, value, other, win, name, total, shown }: { side: string; v
   }
   return (
     <td className="flex min-w-0 items-center gap-2">
-      {/* The column header says «A · Charizard»; the letter repeats it per row so a bar is never traced up to the header by eye. */}
-      <span aria-hidden="true" className="w-3 flex-none text-center font-pk-mono text-[12px] font-semibold text-pk-tx-3">{side}</span>
       <span className={`w-9 flex-none text-right font-pk-mono text-[0.9375rem] tabular-nums ${win ? "font-bold text-pk-tx-1" : "font-medium text-pk-tx-2"}`}>
         <span className="sr-only">{name}: </span>
         {value}
       </span>
       <span aria-hidden="true" className="relative h-2.5 min-w-0 flex-1 overflow-hidden rounded-full bg-white/[0.05]">
-        <span className="absolute inset-y-0 left-0 rounded-full" style={{ width: `${Math.min((value / max) * 100, 100)}%`, background: total ? "rgb(var(--pk-p-400))" : statColor(value) }} />
+        <span className={`absolute inset-y-0 left-0 rounded-full ${SIDE_BAR[side]}`} style={{ width: `${Math.min((value / max) * 100, 100)}%` }} />
       </span>
       <span className="w-10 flex-none font-pk-mono text-[12px] tabular-nums text-pk-tx-1">{win ? t("comparar.more", { n: value - other }) : ""}</span>
     </td>

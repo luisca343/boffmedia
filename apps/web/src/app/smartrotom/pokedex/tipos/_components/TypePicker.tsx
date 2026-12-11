@@ -70,18 +70,9 @@ export function TypePicker({
   return (
     <div className="flex min-w-0 flex-col gap-3">
       {folded && (
-        <div className="hidden items-center gap-3 pk-compact:flex">
-          <span className="flex min-w-0 flex-wrap items-center gap-x-1.5 text-[0.9375rem] font-semibold text-pk-tx-1">
-            {selected.map((tp, i) => (
-              <span key={tp} className="inline-flex items-center gap-1.5">
-                {i > 0 && <span aria-hidden="true">/</span>}
-                {label(tp)}
-              </span>
-            ))}
-          </span>
-          <span aria-hidden="true" className="text-pk-tx-3">·</span>
+        <div className="hidden items-center pk-compact:flex">
           <button type="button" onClick={() => setOpen(true)} className={`rounded px-1 text-[0.875rem] font-semibold text-pk-primary-300 underline underline-offset-4 ${FOCUS}`}>
-            {t("tipos.change")}
+            {t("tipos.changeTyping")}
           </button>
         </div>
       )}
@@ -111,7 +102,7 @@ export function TypePicker({
           })}
         </ul>
 
-        <div role="group" aria-label={t("tipos.pickAria")} ref={grid} onKeyDown={move} className="grid grid-cols-3 gap-1.5 pk-compact:grid-cols-9">
+        <div role="group" aria-label={t("tipos.pickAria")} ref={grid} onKeyDown={move} className="grid grid-cols-3 gap-1.5 sm:pk-compact:grid-cols-9">
           {ALL_TYPES.map((tp, i) => {
             const on = selected.includes(tp)
             return (
@@ -123,7 +114,7 @@ export function TypePicker({
                 onFocus={() => setRove(i)}
                 onClick={() => change(pickType(selected, tp))}
                 style={{ "--tc": TYPE_COLORS[tp] } as CSSProperties}
-                className={`group relative flex h-10 min-w-0 items-center gap-1.5 rounded-lg px-2.5 text-left text-[0.8125rem] font-semibold transition-colors pk-compact:h-[3.25rem] pk-compact:flex-col pk-compact:justify-center pk-compact:gap-0.5 pk-compact:px-0.5 ${FOCUS} ${
+                className={`group relative flex h-[3.25rem] min-w-0 flex-col items-center justify-center gap-0.5 rounded-lg px-0.5 text-center text-[0.75rem] font-semibold leading-tight transition-colors ${FOCUS} ${
                   on ? "bg-[color-mix(in_oklab,var(--tc)_30%,#0a0d13)] text-white shadow-[inset_0_0_0_1.5px_var(--tc)]" : "bg-white/[0.03] text-pk-surface-200 hover:bg-white/[0.06] hover:text-pk-surface-50"
                 }`}
               >
@@ -134,7 +125,7 @@ export function TypePicker({
                 >
                   <TypeGlyph type={tp} size={13} />
                 </span>
-                <span className="max-w-full truncate pk-compact:text-[0.75rem]">{label(tp)}</span>
+                <span className="max-w-full break-words">{label(tp)}</span>
               </button>
             )
           })}
