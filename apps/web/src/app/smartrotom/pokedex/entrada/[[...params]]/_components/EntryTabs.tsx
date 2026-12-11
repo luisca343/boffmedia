@@ -53,13 +53,24 @@ export function EntryTabs({ resetKey }: { resetKey: string }) {
     return () => observer.disconnect()
   }, [resetKey])
 
-  // Keep the active tab visible when the strip overflows (compact). Horizontal only: scrollIntoView
-  // would also scroll the pane.
+  // Keep the active tab fully visible when the strip overflows (compact), clear of the 32 px arrows that
+  // overlay the strip's ends. Strip-only scroll: scrollIntoView would also scroll the pane and the shell.
+  const mounted = useRef(false)
   useEffect(() => {
     const nav = navRef.current
     const el = tabRefs.current[activeTab]
+    const first = !mounted.current
+    mounted.current = true
     if (!nav || !el || nav.scrollWidth <= nav.clientWidth) return
-    nav.scrollTo({ left: el.offsetLeft - nav.clientWidth / 2 + el.offsetWidth / 2, behavior: "smooth" })
+    const ARROW = 32
+    const left = el.offsetLeft - ARROW
+    const right = el.offsetLeft + el.offsetWidth + ARROW
+    let to = nav.scrollLeft
+    if (left < nav.scrollLeft) to = Math.max(0, left)
+    else if (right > nav.scrollLeft + nav.clientWidth) to = Math.min(nav.scrollWidth - nav.clientWidth, right - nav.clientWidth)
+    if (to === nav.scrollLeft) return
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    nav.scrollTo({ left: to, behavior: first || reduce ? "auto" : "smooth" })
   }, [activeTab])
 
   // A hash jump would also scroll every overflow-hidden ancestor (the screen shell), shifting the

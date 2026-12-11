@@ -2,7 +2,6 @@
 import { BattleStats, Pokemon } from "@/types/Pokemon"
 import { useState } from "react"
 import { useTranslations } from "next-intl"
-import { statColor, totalStatColor } from "../../../_utils/dexMeta"
 import { ChevronDownIcon, SettingsIcon } from "@boffmedia/ui"
 import { Button, Input, inputClass } from "../../../_components/ui"
 import { EXPERIENCE_GROUP_KEYS, evYieldList, experienceGroupKey } from "../_utils/entryFacts"
@@ -17,7 +16,7 @@ const STAT_LABELS: Record<string, string> = {
 }
 
 // Bars share one fixed 0–255 scale (the highest base stat a Pokémon can have), so a bar's
-// length means the same thing on every entry. Colour is the value band from `statColor`.
+// length means the same thing on every entry. One bar colour: the length and the number say the value, a colour ramp would be a second, unkeyed encoding.
 const SCALE = 255
 const TICKS = [50, 100, 150, 200]
 const TICK_BG = TICKS.map((v) => `linear-gradient(90deg, transparent calc(${(v / SCALE) * 100}% - 0.5px), rgba(255,255,255,.08) 0 calc(${(v / SCALE) * 100}% + 0.5px), transparent 0)`).join(",")
@@ -115,14 +114,13 @@ export function StatsTable({ pokemon, formIndex }: { pokemon: Pokemon; formIndex
               const min50 = calcStat(statValue, 50, 0, 0, isHP, 0.9)
               const max100 = calcStat(statValue, 100, 31, 252, isHP, 1.1)
               const calc = calcStat(statValue, level, iv, ev, isHP, NATURE_MULT[nature])
-              const band = statColor(statValue)
               return (
                 <tr key={stat} className={`grid ${cols} items-center gap-x-3 border-b border-white/[0.04] py-2 last:border-0`}>
                   <th scope="row" className="text-left text-[0.8125rem] font-medium text-pk-surface-200">{t(STAT_LABELS[stat] ?? stat)}</th>
                   <td className="text-right font-pk-mono text-[0.9375rem] font-semibold tabular-nums text-pk-surface-50">{statValue}</td>
                   <td aria-hidden="true">
                     <div className="relative h-2.5 overflow-hidden rounded-full bg-white/[0.04]" style={{ backgroundImage: TICK_BG }}>
-                      <div className="absolute inset-y-0 left-0 rounded-full" style={{ width: `${Math.min((statValue / SCALE) * 100, 100)}%`, background: band }} />
+                      <div className="absolute inset-y-0 left-0 rounded-full bg-pk-primary-400" style={{ width: `${Math.min((statValue / SCALE) * 100, 100)}%` }} />
                     </div>
                   </td>
                   <td className="text-right font-pk-mono text-xs tabular-nums text-pk-surface-400">{min50}</td>
@@ -135,7 +133,7 @@ export function StatsTable({ pokemon, formIndex }: { pokemon: Pokemon; formIndex
           <tfoot>
             <tr className={`grid ${cols} items-center gap-x-3 border-t border-white/[0.1] pt-2.5`}>
               <th scope="row" className={`${headCls} text-left font-normal`}>{t("stats_total")}</th>
-              <td className="text-right font-pk-display text-[1.0625rem] font-bold tabular-nums" style={{ color: totalStatColor(statTotal) }}>
+              <td className="text-right font-pk-display text-[1.0625rem] font-bold tabular-nums text-pk-surface-50">
                 {statTotal}
               </td>
               <td />

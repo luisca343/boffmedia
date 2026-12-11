@@ -142,6 +142,27 @@ export default function BiomeDetailPage() {
   const isFavorite = (s: BiomeSpawn) => favoriteKeys.has(favoriteKey(s.dex, s.form))
   const favoriteMatchCount = groups.reduce((n, [, list]) => n + list.filter(isFavorite).length, 0)
 
+  // One tile per Pokémon (species-form) in each group: its most likely variant. Colour variants of the
+  // same Pokémon are rarer rows of that same Pokémon, so every number on this screen counts Pokémon:
+  // the header counts the biome's, the line under it counts what the filters leave, a group head counts
+  // the Pokémon of that group, and its rarity bands add up to the group head.
+  const keyOf = (s: BiomeSpawn) => `${s.dex}:${s.form || "base"}`
+  const sections = groups
+    .map(([method, list]) => {
+      const seenKeys = new Set<string>()
+      const rows = list.filter((s) => {
+        if ((favoritesOnly && !isFavorite(s)) || isHidden(s) || !matchesMoment(s.times, activeMomento)) return false
+        const key = keyOf(s)
+        if (seenKeys.has(key)) return false
+        seenKeys.add(key)
+        return true
+      })
+      return [method, rows] as const
+    })
+    .filter(([, list]) => list.length > 0)
+  const shown = new Set(sections.flatMap(([, list]) => list.map(keyOf))).size
+  const filtered = activeMomento !== "all" || favoritesOnly || hideSeen || hideCaught
+
   let body: ReactNode
   if (!pokemon && error) body = <ScreenMessage tone="error" title={t("ref_load_error")} hint={t("ref_load_error_hint")} />
   else if (!pokemon) body = <SkeletonRows label={t("biome_loading")} rows={4} />
@@ -169,7 +190,7 @@ export default function BiomeDetailPage() {
     body = (
       <ScreenMessage
         title={t("fav_no_match_biome", { count: favoriteKeys.size })}
-        hint={t("fav_no_match_biome_hint", { count: total })}
+        hint={t("fav_no_match_biome_hint", { count: progress.total })}
         action={
           <FilterChip onClick={() => setFavoritesOnly(false)}>
             {t("fav_show_all_encounters")}
@@ -178,9 +199,6 @@ export default function BiomeDetailPage() {
       />
     )
   else {
-    const sections = groups
-      .map(([method, list]) => [method, list.filter((s) => (!favoritesOnly || isFavorite(s)) && !isHidden(s) && matchesMoment(s.times, activeMomento))] as const)
-      .filter(([, list]) => list.length > 0)
     // A species-form can spawn by several methods and counts once in each group: say so on the
     // heading where it is true, so the group numbers never look like a miscount.
     const groupsOf = new Map<string, number>()
@@ -246,16 +264,14 @@ export default function BiomeDetailPage() {
           <h1 className="m-0 font-pk-display text-[1.625rem] font-bold tracking-tight text-pk-surface-50 pk-compact:text-[1.375rem]">{getTranslatedBiomeName(biomeId, t)}</h1>
           {pokemon && total > 0 && <p className="m-0 font-pk-mono text-[0.8125rem] tabular-nums text-pk-surface-400">{t("biome_progress", progress)}</p>}
         </div>
-        {/* The line keeps its height whether or not a momento is chosen, so the head never moves. */}
-        {pokemon && total > 0 && canFilterByTime && (
+        {/* The line keeps its height whether or not a filter is on, so the head never moves. */}
+        {pokemon && total > 0 && (
           <p role="status" className="m-0 min-h-5 text-[0.8125rem] text-pk-surface-300">
-            {activeMomento === "all"
+            {!filtered
               ? ""
-              : t("habitats.count", {
-                  count: momentoCount,
-                  total: progress.total,
-                  momento: t(`habitats.momentoWord.${activeMomento}`),
-                })}
+              : activeMomento === "all"
+                ? t("habitats.countFiltered", { count: shown, total: progress.total })
+                : t("habitats.count", { count: shown, total: progress.total, momento: t(`habitats.momentoWord.${activeMomento}`) })}
           </p>
         )}
         <div role="group" aria-label={t("dexlist_filters")} className="flex flex-wrap items-center gap-x-2 gap-y-1.5">

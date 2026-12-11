@@ -55,9 +55,9 @@ const CSS = `
 .dex-rise { animation: dex-rise .5s var(--dx-ease) both; animation-delay: calc(var(--i, 0) * 34ms); }
 
 /* ── Mi Pokédex (journal) ───────────────────────────────────────────── */
-.dex-mine-figures { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1px; background: rgba(255,255,255,.07); border-block: 1px solid rgba(255,255,255,.07); }
+.dex-mine-figures { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1px; background: #2c2623; border-block: 1px solid #2c2623; } /* pk-ln-1 */
 @media (min-width: 1024px) { .dex-mine-figures { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
-.dex-mine-figures > li { background: #070b13; }
+.dex-mine-figures > li { background: #161312; } /* pk-gr-1, like every other panel */
 .dex-mine-regions { display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: .5rem; }
 .dex-mine-region { display: grid; grid-template-columns: minmax(0, 1fr); gap: .5rem; padding: .875rem 1rem; border-radius: 12px; background: rgba(255,255,255,.025); box-shadow: inset 0 0 0 1px rgba(255,255,255,.05); transition: background .2s, box-shadow .2s; }
 .dex-mine-region:hover, .dex-mine-region:focus-visible { background: color-mix(in oklab, var(--dx-a) 10%, rgba(255,255,255,.02)); box-shadow: inset 0 0 0 1px var(--dx-line); }
@@ -99,6 +99,19 @@ const CSS = `
 .dex-index-head [role="tablist"] { border-bottom: 1px solid rgba(255,255,255,.06); }
 .dex-index-head .dex-readout { height: auto; min-height: 7.5rem; padding: 1rem 1.25rem; }
 @media (max-width: 639.98px) { .dex-index-head .dex-readout-art { display: none; } }
+/* Compact screens: the head must leave the first row of the list above the fold. */
+@media (max-width: 1179.98px), (max-height: 560px) {
+  .dex-index-head { gap: .5rem; }
+  .dex-index-head .dex-vtab { padding-top: .375rem; padding-bottom: .625rem; }
+  .dex-index-head .dex-readout { min-height: 0; padding: .5rem 1rem; }
+  .dex-index-head .dex-readout-art { min-width: 4.5rem; transform: scale(.8); transform-origin: left center; }
+}
+@media (max-height: 560px) {
+  .dex-index-head .dex-readout-art { display: none; }
+}
+@media (max-width: 1179.98px), (max-height: 560px) {
+  .dex-index-head .dex-readout h2 { font-size: 1.375rem; }
+}
 .dex-readout[data-peek="true"] { animation: dex-peek .18s var(--dx-ease); }
 @keyframes dex-peek { from { opacity: .4; } to { opacity: 1; } }
 

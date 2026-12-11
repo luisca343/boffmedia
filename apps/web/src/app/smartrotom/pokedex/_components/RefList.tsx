@@ -63,7 +63,11 @@ export function RefList({
                     <span className="hidden truncate font-pk-mono text-[0.75rem] text-pk-surface-400 sm:inline">{item.alias}</span>
                   )}
                 </span>
-                {item.desc && <span className="truncate text-[0.8125rem] text-pk-surface-400">{item.desc}</span>}
+                {item.desc && (
+                  <span title={item.desc} className="line-clamp-2 text-[0.8125rem] leading-[1.4] text-pk-surface-400 [overflow-wrap:normal] [word-break:normal]">
+                    {item.desc}
+                  </span>
+                )}
               </span>
               <span className="whitespace-nowrap text-right font-pk-mono text-[0.8125rem] tabular-nums text-pk-surface-200">{countText(item.count)}</span>
               <ChevronRightIcon aria-hidden="true" className="h-4 w-4 text-pk-surface-500 transition-transform group-hover:translate-x-0.5 xl:hidden" />

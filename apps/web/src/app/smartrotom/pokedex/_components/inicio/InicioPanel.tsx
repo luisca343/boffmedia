@@ -184,8 +184,6 @@ export type InicioPanelProps = {
   ordinal: { n: number; total: number } | null
   /** Why nothing is chosen: the filter keeps none, or there are no signals yet. */
   empty: "filtered" | "yet"
-  /** The Pokédex request failed: the capture state is unknown, which is not «not captured». */
-  dexUnknown?: boolean
 }
 
 /**
@@ -193,7 +191,7 @@ export type InicioPanelProps = {
  * rarity order, name, types, state, chance and levels, and the two actions at the bottom. The stage
  * is the only flexible row: it gives way before anything else is cut, and the name wraps.
  */
-export function InicioPanel({ loading, spawn, status, sample, stale, ordinal, empty, dexUnknown = false }: InicioPanelProps) {
+export function InicioPanel({ loading, spawn, status, sample, stale, ordinal, empty }: InicioPanelProps) {
   const t = useTranslations("pokedex")
   const locale = useLocale()
   const pokemonByDex = usePokemonStore((state) => state.pokemonByDex)
@@ -276,11 +274,7 @@ export function InicioPanel({ loading, spawn, status, sample, stale, ordinal, em
             {catalogueReady ? (
               <>
                 <TypeChips types={types} size="md" />
-                {state ? (
-                  <StatusPill status={state} size="lg" />
-                ) : dexUnknown ? (
-                  <span className="inline-flex h-7 items-center whitespace-nowrap rounded-full border border-dashed border-pk-ln-3 px-[11px] text-[13px] font-semibold text-pk-tx-2">{t("panel.statusUnavailable")}</span>
-                ) : null}
+                {state ? <StatusPill status={state} size="lg" /> : null}
               </>
             ) : (
               <span aria-hidden="true" className="pk-sk block h-7 w-2/5" />

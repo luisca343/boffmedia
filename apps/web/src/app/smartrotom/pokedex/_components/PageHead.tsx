@@ -9,12 +9,15 @@ export function PageHead({
   desc,
   meta,
   hideTitle,
+  dense,
 }: {
   title: string
   desc?: string
   meta?: ReactNode
   /** The Consulta pages: the active tab above already names the page, so the h1 stays for screen readers only and the head shrinks to one row. */
   hideTitle?: boolean
+  /** Compact screens (small or short): the band's tab already names the page, so the title and description stay for screen readers only and the head is the meta row alone, so the content starts above the fold. */
+  dense?: boolean
 }) {
   if (hideTitle && !desc && !meta) return <h1 className="sr-only">{title}</h1>
   if (hideTitle) {
@@ -27,10 +30,10 @@ export function PageHead({
     )
   }
   return (
-    <div className="grid grid-cols-1 gap-x-6 gap-y-3 border-b border-white/[0.08] pb-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">
+    <div className={`grid grid-cols-1 gap-x-6 gap-y-3 border-b border-white/[0.08] pb-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end ${dense ? "pk-compact:gap-y-0 pk-compact:pb-2" : ""}`}>
       <div className="min-w-0">
-        <h1 className="m-0 mb-1 font-pk-display text-[1.625rem] font-bold tracking-tight text-pk-surface-50 sm:text-[1.75rem]">{title}</h1>
-        <p className="m-0 max-w-[40rem] text-[0.875rem] leading-[1.55] text-pk-surface-400">{desc}</p>
+        <h1 className={`m-0 mb-1 font-pk-display text-[1.625rem] font-bold tracking-tight text-pk-surface-50 sm:text-[1.75rem] ${dense ? "pk-compact:sr-only" : ""}`}>{title}</h1>
+        <p className={`m-0 max-w-[40rem] text-[0.875rem] leading-[1.55] text-pk-surface-400 ${dense ? "pk-compact:sr-only" : ""}`}>{desc}</p>
       </div>
       {meta && <div className="flex flex-wrap gap-x-5 gap-y-1 text-xs text-pk-surface-400 sm:flex-col sm:items-end sm:text-right">{meta}</div>}
     </div>

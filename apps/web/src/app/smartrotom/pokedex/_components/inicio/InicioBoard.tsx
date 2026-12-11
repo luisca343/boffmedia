@@ -198,9 +198,8 @@ function Legend({ showNote, dexUnknown }: { showNote: boolean; dexUnknown: boole
   return (
     <ul aria-label={t("inicio.legendLabel")} className="m-0 flex min-w-0 list-none flex-nowrap items-center gap-x-3 p-0 text-[12px] leading-8 whitespace-nowrap text-pk-tx-2 pk-compact:gap-x-2 pk-phone:flex-wrap pk-phone:leading-6 [&>li]:flex-none">
       {dexUnknown && (
-        <li className="!min-w-0 !flex-initial truncate text-pk-tx-2" title={t("inicio.legendNoDex")}>
-          {t("inicio.legendNoDex")}
-        </li>
+        // The banner above says the Pokédex failed; here the dimmed marks carry it and the words stay for screen readers.
+        <li className="sr-only">{t("inicio.legendNoDex")}</li>
       )}
       <li className={`inline-flex items-center gap-1.5 ${dim}`}>
         <svg aria-hidden="true" width="10" height="10" viewBox="0 0 10 10" className="text-pk-mark-caught"><circle cx="5" cy="5" r="5" fill="currentColor" /></svg>
@@ -462,6 +461,8 @@ export function InicioBoard(props: InicioBoardProps) {
             const on = filter === f && (f === "all" || playerReady)
             const off = hostile(f) || feedLoading
             const count = feedLoading || lost ? null : f === "all" ? counts.all : playerReady ? counts[f] : null
+            // The Pokédex failed: the three player counts read «—» (the banner says why), they do not vanish.
+            const unknown = f !== "all" && player === "error" && !feedLoading && !lost
             return (
               <button
                 key={f}
@@ -477,7 +478,12 @@ export function InicioBoard(props: InicioBoardProps) {
               >
                 {filterLabels[f]}
                 <span className="inline-block min-w-[24px] text-left font-pk-mono text-[12px] font-medium tabular-nums text-pk-tx-2 pk-compact:min-w-[16px]">
-                  {count === null ? "" : count}
+                  {unknown ? (
+                    <>
+                      <span aria-hidden="true">—</span>
+                      <span className="sr-only">{t("inicio.legendNoDex")}</span>
+                    </>
+                  ) : count === null ? "" : count}
                   {bannerOn && count !== null && <span className="sr-only"> {t("inicio.countOld")}</span>}
                 </span>
               </button>
@@ -621,9 +627,12 @@ export function InicioBoard(props: InicioBoardProps) {
                   onClick={() => setAllOpen(true)}
                   aria-haspopup="dialog"
                   aria-label={t("inicio.moreAria", { count: fit.hidden, rarities: hiddenByRarity })}
-                  className="inline-flex h-7 w-fit items-center rounded-[5px] border border-dashed border-pk-ln-3 px-2 font-pk-mono text-[12.5px] font-semibold text-pk-sel-ring"
+                  title={hiddenByRarity}
+                  className="col-span-full block h-7 w-fit max-w-full truncate rounded-[5px] border border-dashed border-pk-ln-3 px-2 font-pk-mono text-[12.5px] font-semibold leading-[26px] text-pk-sel-ring"
                 >
-                  {t("inicio.more", { count: fit.hidden })}
+                  <span>{t("inicio.more", { count: fit.hidden })}</span>
+                  {/* What the hidden signals are, so the button says what it hides; one line, cut by the row's width. */}
+                  {hiddenByRarity && <span className="ml-1.5 font-sans text-[12px] font-normal text-pk-tx-2">· {hiddenByRarity}</span>}
                 </button>
               </div>
             )}

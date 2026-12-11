@@ -124,16 +124,21 @@ export function BasicInfo({
   const idBase = `info-${pokemon.dex}`
   const evolvesSeen = evolvesFrom ? knowledgeLevel(getPokemonStatus(evolvesFrom.dex, "base")) !== "unseen" : false
   const evolvesName = evolvesFrom ? (evolvesSeen ? speciesLabel(t, evolvesFrom.name) : "???") : null
+  // Unseen: the sentence above already says nothing is known, so the unknown fields render nothing, not dashes.
+  const unseen = level === "unseen"
   const hasWhere = showSize && (biomeCount !== null || evolvesFrom !== null)
 
   return (
     <div className="flex min-w-0 flex-col gap-6">
       {level !== "caught" && <p className="m-0 max-w-[62ch] text-[0.8125rem] leading-[1.5] text-pk-tx-2">{level === "seen" ? t("knowledge.noteSeen") : t("knowledge.noteUnseen")}</p>}
+      {!unseen && (
       <section aria-labelledby={`${idBase}-desc`}>
         <Label id={`${idBase}-desc`}>{t("info_description")}</Label>
         {description !== null ? <p className="m-0 max-w-[62ch] text-[1.0625rem] leading-[1.6] text-pk-tx-1">{description}</p> : <p className="m-0 text-[1.0625rem] text-pk-tx-3"><Dash /></p>}
       </section>
+      )}
 
+      {!unseen && (
       <section aria-labelledby={`${idBase}-data`}>
         <Label id={`${idBase}-data`}>{t("info_data")}</Label>
         <div className="flex flex-wrap items-end gap-x-8 gap-y-4">
@@ -164,6 +169,7 @@ export function BasicInfo({
           </dl>
         </div>
       </section>
+      )}
 
       {hasWhere && (
         <section aria-labelledby={`${idBase}-where`}>
@@ -186,6 +192,7 @@ export function BasicInfo({
         </section>
       )}
 
+      {!unseen && (
       <section aria-labelledby={`${idBase}-abilities`}>
         <Label id={`${idBase}-abilities`}>{t("info_abilities")}</Label>
         <ul className="m-0 list-none divide-y divide-pk-ln-1 border-y border-pk-ln-1 p-0">
@@ -201,6 +208,7 @@ export function BasicInfo({
           )}
         </ul>
       </section>
+      )}
     </div>
   )
 }

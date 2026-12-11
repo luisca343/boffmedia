@@ -819,7 +819,6 @@
       "liveChange": "{count, plural, one {New reading: # signal} other {New reading: # signals}}; {added} new and {gone} gone."
     },
     "panel": {
-      "statusUnavailable": "Status unavailable",
       "label": "Chosen signal",
       "kickerFirst": "The rarest of {total}",
       "kickerNth": "{n, selectordinal, one {#st of {total} by rarity} two {#nd of {total} by rarity} few {#rd of {total} by rarity} other {#th of {total} by rarity}}",
@@ -1043,8 +1042,9 @@
         "dusk": "at dusk",
         "night": "at night"
       },
-      "count": "{count, plural, one {# of {total} can appear {momento}} other {# of {total} can appear {momento}}}",
-      "alsoElsewhere": "{count, plural, one {# also spawns in another group} other {# also spawn in other groups}}",
+      "count": "Showing {count} of {total} · {momento}",
+      "countFiltered": "Showing {count} of {total}",
+      "alsoElsewhere": "{count, plural, one {# of them also spawns in another group} other {# of them also spawn in other groups}}",
       "momentoEmpty": "No Pokémon in this biome appears {momento}, by the clock."
     },
     "progreso": {
@@ -1109,7 +1109,9 @@
       "weak": "Weaknesses",
       "noWeak": "No weaknesses",
       "stats": "Base stats",
-      "more": "+{n}"
+      "more": "+{n}",
+      "less": "−{n}",
+      "tie": "="
     }
   }
 }

@@ -153,7 +153,6 @@ export function InicioScreen() {
           stale={reading.stale}
           ordinal={shownKey ? ordinalOf(shownKey, shown) : null}
           empty={effective !== "all" && spawns.length > 0 ? "filtered" : "yet"}
-          dexUnknown={player === "error"}
         />
       </div>
       <InicioBelow />

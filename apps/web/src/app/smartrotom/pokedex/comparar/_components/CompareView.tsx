@@ -334,8 +334,8 @@ function StatsPaired({ rows, nameA, nameB, showA, showB }: { rows: ReturnType<ty
             <th scope="row" className="text-left text-[0.8125rem] font-medium text-pk-tx-2">
               {row.key === "total" ? t("stats_total") : t(STAT_LABELS[row.key])}
             </th>
-            <Cell side="A" value={row.a} other={showA && showB ? row.b : 0} win={row.side === "a" && showA && showB} name={nameA} total={row.key === "total"} shown={showA} />
-            <Cell side="B" value={row.b} other={showA && showB ? row.a : 0} win={row.side === "b" && showA && showB} name={nameB} total={row.key === "total"} shown={showB} />
+            <Cell side="A" value={row.a} other={showA && showB ? row.b : 0} win={row.side === "a" && showA && showB} name={nameA} total={row.key === "total"} shown={showA} compared={showA && showB} />
+            <Cell side="B" value={row.b} other={showA && showB ? row.a : 0} win={row.side === "b" && showA && showB} name={nameB} total={row.key === "total"} shown={showB} compared={showA && showB} />
           </tr>
         ))}
       </tbody>
@@ -346,7 +346,7 @@ function StatsPaired({ rows, nameA, nameB, showA, showB }: { rows: ReturnType<ty
 }
 
 /** One side of a stat: the number, the bar and, on the larger side, how much larger. Never colour alone. */
-function Cell({ side, value, other, win, name, total, shown }: { side: "A" | "B"; value: number; other: number; win: boolean; name: string; total: boolean; shown: boolean }) {
+function Cell({ side, value, other, win, name, total, shown, compared }: { side: "A" | "B"; value: number; other: number; win: boolean; name: string; total: boolean; shown: boolean; compared: boolean }) {
   const t = useTranslations("pokedex")
   const max = total ? Math.max(value, other, 1) : SCALE
   // A side whose stats are not known yet shows a dash, never a number or a bar (D18).
@@ -369,7 +369,9 @@ function Cell({ side, value, other, win, name, total, shown }: { side: "A" | "B"
       <span aria-hidden="true" className="relative h-2.5 min-w-0 flex-1 overflow-hidden rounded-full bg-white/[0.05]">
         <span className={`absolute inset-y-0 left-0 rounded-full ${SIDE_BAR[side]}`} style={{ width: `${Math.min((value / max) * 100, 100)}%` }} />
       </span>
-      <span className="w-10 flex-none font-pk-mono text-[12px] tabular-nums text-pk-tx-1">{win ? t("comparar.more", { n: value - other }) : ""}</span>
+      <span className={`w-10 flex-none font-pk-mono text-[12px] tabular-nums ${win ? "text-pk-tx-1" : "text-pk-tx-3"}`}>
+        {!compared ? "" : win ? t("comparar.more", { n: value - other }) : value < other ? t("comparar.less", { n: other - value }) : t("comparar.tie")}
+      </span>
     </td>
   )
 }

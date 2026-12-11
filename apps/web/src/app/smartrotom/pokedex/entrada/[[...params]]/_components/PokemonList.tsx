@@ -285,6 +285,7 @@ export default function PokemonList() {
       <DexHomeStyles />
       <ScreenShell scrollRef={scrollRef}>
         <PageHead
+          dense
           title={t("index.title")}
           desc={t("index.desc")}
           meta={!loading ? <MetaStat label={unit === "forms" ? t("index.formsResults") : t("dexlist_results")} value={visible.length} /> : undefined}
@@ -297,7 +298,7 @@ export default function PokemonList() {
 
         <div className="flex flex-col gap-3">
           <div className="flex flex-wrap items-center gap-2">
-            <label className="min-w-0 basis-full lg:basis-0 lg:flex-1">
+            <label className="min-w-0 basis-full lg:basis-0 lg:flex-1 pk-compact:basis-44 pk-compact:flex-1">
               <span className="sr-only">{t("dexlist_search_placeholder")}</span>
               <Input
                 type="search"
@@ -475,7 +476,7 @@ function RegionTabs({
             data-done={value === 100 || undefined}
           >
             <span className="whitespace-nowrap text-[0.8125rem] font-semibold">{label}</span>
-            <span className="font-pk-mono text-[0.75rem] tabular-nums opacity-70">{value === null ? " " : `${value}%`}</span>
+            <span className="font-pk-mono text-[0.75rem] tabular-nums">{value === null ? " " : `${value}%`}</span>
             <span className="dex-vtab-meter" aria-hidden="true">
               <span style={{ width: `${value ?? 0}%` }} />
             </span>

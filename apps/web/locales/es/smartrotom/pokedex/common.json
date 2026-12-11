@@ -819,7 +819,6 @@
       "liveChange": "{count, plural, one {Nueva lectura: # señal} other {Nueva lectura: # señales}}; {added} nuevas y {gone} que ya no están."
     },
     "panel": {
-      "statusUnavailable": "Estado sin datos",
       "label": "Señal elegida",
       "kickerFirst": "La más rara de {total}",
       "kickerNth": "{n, selectordinal, other {La #.ª de {total} por rareza}}",
@@ -1043,8 +1042,9 @@
         "dusk": "al anochecer",
         "night": "de noche"
       },
-      "count": "{count, plural, one {# de {total} puede salir {momento}} other {# de {total} pueden salir {momento}}}",
-      "alsoElsewhere": "{count, plural, one {# sale también en otro grupo} other {# salen también en otros grupos}}",
+      "count": "Mostrando {count} de {total} · {momento}",
+      "countFiltered": "Mostrando {count} de {total}",
+      "alsoElsewhere": "{count, plural, one {de ellos, # sale también en otro grupo} other {de ellos, # salen también en otros grupos}}",
       "momentoEmpty": "Ningún Pokémon de este bioma sale {momento} según la hora."
     },
     "progreso": {
@@ -1109,7 +1109,9 @@
       "weak": "Debilidades",
       "noWeak": "Sin debilidades",
       "stats": "Estadísticas base",
-      "more": "+{n}"
+      "more": "+{n}",
+      "less": "−{n}",
+      "tie": "="
     }
   }
 }
