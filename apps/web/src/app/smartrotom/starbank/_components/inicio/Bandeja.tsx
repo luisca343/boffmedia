@@ -4,13 +4,16 @@ import { useTranslations } from "next-intl";
 import type { StarBankAccount } from "@boffmedia/shared";
 import { Button, Card, Chip, Ico, Money, useMoney, toast } from "../ui";
 import { useApiError } from "@/hooks/useApiError";
-import { usePayFine, type PendingFine } from "../../_hooks/queries";
+import { usePayFine, useRequests, type PendingFine } from "../../_hooks/queries";
+import { incomingPending, outgoingGroups } from "../../_utils/requests";
+import { RequestItems } from "./RequestItems";
 import { useConnection } from "../../_hooks/useConnection";
 
 /**
- * Things that wait for the player. In this version that is fines: paying one asks first
- * ("Se descontarán … de …"), the button is disabled while the request is in flight, and an
- * offline or underfunded payment says why instead of failing quietly.
+ * Things that wait for the player: fines and payment requests (what others ask of them, and
+ * what they asked). Paying asks first ("Se descontarán … de …"), the button is disabled while
+ * the request is in flight, and an offline or underfunded payment says why instead of failing
+ * quietly.
  */
 export function Bandeja({ uuid, fines, main }: { uuid: string | null | undefined; fines: readonly PendingFine[]; main: StarBankAccount | null }) {
   const t = useTranslations("starbank");
@@ -18,6 +21,10 @@ export function Bandeja({ uuid, fines, main }: { uuid: string | null | undefined
   const { money } = useMoney();
   const { offline } = useConnection();
   const pay = usePayFine(uuid);
+  const requests = useRequests(uuid);
+  const incoming = React.useMemo(() => incomingPending(requests.data ?? []), [requests.data]);
+  const outgoing = React.useMemo(() => outgoingGroups(requests.data ?? []), [requests.data]);
+  const total = fines.length + incoming.length + outgoing.length;
   const [confirming, setConfirming] = React.useState<number | null>(null);
 
   function confirm(fine: PendingFine) {
@@ -36,9 +43,15 @@ export function Bandeja({ uuid, fines, main }: { uuid: string | null | undefined
     <section id="sb-bandeja" aria-label={t("bandeja.title")} className="flex min-w-0 scroll-mt-4 flex-col gap-3">
       <div className="flex items-baseline gap-3">
         <h2 className="m-0 font-sb-display text-[1.0625rem] font-bold text-sb-fg">{t("bandeja.title")}</h2>
-        <span className="text-[0.8125rem] text-sb-fg-muted">{t("bandeja.count", { count: fines.length })}</span>
+        <span className="text-[0.8125rem] text-sb-fg-muted">{t("bandeja.count", { count: total })}</span>
       </div>
-      {fines.length === 0 ? (
+      {requests.isError && (
+        <p role="alert" className="m-0 flex flex-wrap items-center gap-2 text-[0.8125rem] text-sb-fg-muted">
+          {t("bandeja.requestsFailed")}
+          <Button size="sm" variant="ghost" loading={requests.isFetching} onClick={() => void requests.refetch()}>{t("common.retry")}</Button>
+        </p>
+      )}
+      {total === 0 ? (
         <Card>
           <div className="flex flex-col items-center gap-2 px-6 py-8 text-center">
             <Ico name="check" size={22} className="text-sb-pos" />
@@ -47,7 +60,9 @@ export function Bandeja({ uuid, fines, main }: { uuid: string | null | undefined
           </div>
         </Card>
       ) : (
-        fines.map((f) => {
+        <>
+        <RequestItems uuid={uuid} main={main} incoming={incoming} outgoing={outgoing} />
+        {fines.map((f) => {
           const asking = confirming === f.id;
           const paying = pay.isPending && pay.variables?.id === f.id;
           return (
@@ -76,7 +91,8 @@ export function Bandeja({ uuid, fines, main }: { uuid: string | null | undefined
               )}
             </Card>
           );
-        })
+        })}
+        </>
       )}
     </section>
   );

@@ -148,3 +148,74 @@ export const starBankUserAccounts = mysqlTable(
 );
 
 export type StarBankUserAccount = typeof starBankUserAccounts.$inferSelect;
+
+// The closed set of states a payment request can be in; pending is the only open one.
+export const STARBANK_REQUEST_STATUSES = [
+  'pending',
+  'paid',
+  'declined',
+  'cancelled',
+] as const;
+
+/**
+ * One row per PAYER of a request. «Pedir» creates one row; «Dividir» creates one per person
+ * who owes a share, all sharing a `group_id` so the requester sees them as one expense. No
+ * money moves on creation: paying a request is an ordinary ledger transfer committed in the
+ * same transaction that flips `status` to 'paid' (`paid_tx_id` points at that ledger row).
+ * Nothing expires: a pending row stays pending until it is paid, declined or cancelled.
+ */
+export const starBankPaymentRequests = mysqlTable(
+  'rotom_starbank_payment_requests',
+  {
+    id: int('id').primaryKey().autoincrement(),
+    groupId: char('group_id', { length: 36 }).notNull(),
+    // The account the money lands on when the payer pays.
+    requesterAccountId: int('requester_account_id').notNull(),
+    payerUuid: char('payer_uuid', { length: 36 }).notNull(),
+    amount: bigint('amount', { mode: 'number' }).notNull(),
+    concept: varchar('concept', { length: 255 }).notNull(),
+    status: mysqlEnum('status', STARBANK_REQUEST_STATUSES)
+      .notNull()
+      .default('pending'),
+    // The ledger row of the payment. Nullable: set only when status is 'paid'.
+    paidTxId: int('paid_tx_id'),
+    createdAt: timestamp('created_at').notNull().defaultNow(),
+    resolvedAt: timestamp('resolved_at', { mode: 'date' }).default(sql`NULL`),
+    // Last «Recordar»; the once-per-hour limit is read from here, no job involved.
+    lastRemindedAt: timestamp('last_reminded_at', { mode: 'date' }).default(
+      sql`NULL`,
+    ),
+  },
+  (t) => ({
+    payerStatusIdx: index('sb_req_payer_status_idx').on(t.payerUuid, t.status),
+    requesterStatusIdx: index('sb_req_requester_status_idx').on(
+      t.requesterAccountId,
+      t.status,
+    ),
+    groupIdx: index('sb_req_group_idx').on(t.groupId),
+    payerFk: foreignKey({
+      name: 'sb_req_payer_fk',
+      columns: [t.payerUuid],
+      foreignColumns: [rotomUsers.uuid],
+    })
+      .onDelete('cascade')
+      .onUpdate('cascade'),
+    requesterFk: foreignKey({
+      name: 'sb_req_requester_fk',
+      columns: [t.requesterAccountId],
+      foreignColumns: [starBankAccounts.id],
+    })
+      .onDelete('cascade')
+      .onUpdate('cascade'),
+    paidTxFk: foreignKey({
+      name: 'sb_req_paid_tx_fk',
+      columns: [t.paidTxId],
+      foreignColumns: [starBankTransactions.id],
+    })
+      .onDelete('set null')
+      .onUpdate('cascade'),
+  }),
+);
+
+export type StarBankPaymentRequest =
+  typeof starBankPaymentRequests.$inferSelect;

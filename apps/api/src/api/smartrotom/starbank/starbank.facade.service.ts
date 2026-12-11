@@ -3,6 +3,7 @@ import { ForbiddenError } from '@/common/errors/domain-error';
 import { ApiErrorCode } from '@/common/errors/error-codes.generated';
 import { StarbankAccountService } from './services/starbank-account.service';
 import { StarbankTransactionService } from './services/starbank-transaction.service';
+import { StarbankPaymentRequestService } from './services/starbank-payment-request.service';
 import { WingullFacadeService } from '../wingull/wingull.facade.service';
 import { CreateAccountDto } from './dto/create-account.dto';
 import { CreateTransferDto } from './dto/create-transfer.dto';
@@ -13,6 +14,11 @@ import { StarBankAccount } from './entities/starbank-account.entity';
 import { StarBankTransaction } from './entities/starbank-transaction.entity';
 import { StarBankRecipient } from './entities/starbank-recipient.entity';
 import { StarBankTransferResult } from './entities/starbank-transfer-result.entity';
+import {
+  StarBankPaymentRequest,
+  StarBankPaymentRequestGroup,
+} from './entities/payment-request.entity';
+import { CreatePaymentRequestDto } from './dto/payment-request.dto';
 import type { HistoryRange } from './repositories/interfaces/starbank-transaction.repository';
 import { PresenceService } from '@api/_utils/sockets/presence.service';
 import { AccountType } from './enums/account-type.enum';
@@ -29,6 +35,7 @@ export class StarbankFacadeService {
     private readonly transactionService: StarbankTransactionService,
     private readonly wingullFacadeService: WingullFacadeService,
     private readonly presence: PresenceService,
+    private readonly requestService: StarbankPaymentRequestService,
   ) {}
 
   // ==================== ACCOUNT OPERATIONS ====================
@@ -320,6 +327,56 @@ export class StarbankFacadeService {
       trainerDto,
       currentGameBalance,
     );
+  }
+
+  // ==================== PAYMENT REQUESTS (Pedir / Dividir) ====================
+
+  async createPaymentRequest(
+    dto: CreatePaymentRequestDto,
+    callerUuid: string,
+  ): Promise<StarBankPaymentRequestGroup> {
+    return await this.requestService.create(dto, callerUuid);
+  }
+
+  async getMyPaymentRequests(
+    callerUuid: string,
+  ): Promise<StarBankPaymentRequest[]> {
+    return await this.requestService.listMine(callerUuid);
+  }
+
+  async payPaymentRequest(
+    id: number,
+    callerUuid: string,
+    fromAccountId?: number,
+  ): Promise<StarBankTransferResult> {
+    const result = await this.requestService.pay(id, callerUuid, fromAccountId);
+    // A replay moved nothing, so there is nothing new to mirror to the game.
+    if (!result.replayed) {
+      await this.pushBalanceToGame(callerUuid);
+      await this.pushBalanceToGame(result.requesterUuid);
+    }
+    return { transactionId: result.transactionId };
+  }
+
+  async declinePaymentRequest(
+    id: number,
+    callerUuid: string,
+  ): Promise<StarBankPaymentRequest> {
+    return await this.requestService.decline(id, callerUuid);
+  }
+
+  async cancelPaymentRequest(
+    id: number,
+    callerUuid: string,
+  ): Promise<StarBankPaymentRequest> {
+    return await this.requestService.cancel(id, callerUuid);
+  }
+
+  async remindPaymentRequest(
+    id: number,
+    callerUuid: string,
+  ): Promise<StarBankPaymentRequest> {
+    return await this.requestService.remind(id, callerUuid);
   }
 
   // ==================== REWARD MINT (inside the caller's transaction) ====================

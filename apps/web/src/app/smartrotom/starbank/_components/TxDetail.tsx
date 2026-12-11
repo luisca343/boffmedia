@@ -62,6 +62,11 @@ export function TxDetail({ movement: m, onClose }: { movement: Movement; onClose
     ? new URLSearchParams({ ...repeatPaymentParams(m), para: m.raw.toName || m.raw.displayName || m.counterparty })
     : null;
 
+  // An outgoing payment to someone can be divided afterwards: the amount and concept prefill Dividir un gasto.
+  const splitParams = m.direction === "out" && !m.internal && m.amount > 0
+    ? new URLSearchParams({ modo: "dividir", importe: String(m.amount), ...(m.reason ? { concepto: m.reason.slice(0, 60) } : {}) })
+    : null;
+
   return (
     <Sheet title={t("recibo.title")} width={480} onClose={onClose}>
       <div className="rounded-sb-md border border-sb-border bg-sb-surface-2 p-5">
@@ -104,6 +109,11 @@ export function TxDetail({ movement: m, onClose }: { movement: Movement; onClose
         {inGame && (
           <Button variant="neutral" onClick={sendToChat}>
             <Ico name="send" size={16} /> {t("recibo.chat")}
+          </Button>
+        )}
+        {splitParams && (
+          <Button variant="neutral" href={`${BASE}/enviar?${splitParams.toString()}`}>
+            <Ico name="users" size={16} /> {t("recibo.split")}
           </Button>
         )}
         {repeatParams && (

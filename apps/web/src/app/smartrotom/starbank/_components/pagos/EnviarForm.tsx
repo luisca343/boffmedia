@@ -66,7 +66,7 @@ export function AccountPicker({ label, accounts, value, onChange, disabledId, ar
 }
 
 /** Amount (whole ₽, quick pills) and the optional concept: the same two fields for Enviar and Mover. */
-export function AmountAndConcept({ ticket, dispatch, children }: { ticket: Ticket; dispatch: React.Dispatch<TicketAction>; children?: React.ReactNode }) {
+export function AmountAndConcept({ ticket, dispatch, children, amountLabel }: { ticket: Ticket; dispatch: React.Dispatch<TicketAction>; children?: React.ReactNode; amountLabel?: string }) {
   const t = useTranslations("starbank");
   const [text, setText] = React.useState(ticket.amount > 0 ? String(ticket.amount) : "");
   // A new ticket ("Otra operación") or an outside change starts the box over.
@@ -76,7 +76,7 @@ export function AmountAndConcept({ ticket, dispatch, children }: { ticket: Ticke
   return (
     <>
       <div>
-        <FieldLabel htmlFor="sb-amt">{t("pagos.amountLabel")}</FieldLabel>
+        <FieldLabel htmlFor="sb-amt">{amountLabel ?? t("pagos.amountLabel")}</FieldLabel>
         <div className="flex h-14 items-center gap-2 rounded-lg border border-sb-border-strong bg-sb-surface-2 px-3.5 focus-within:border-sb-acc focus-within:shadow-[0_0_0_3px_var(--sb-acc-soft)]">
           <input
             id="sb-amt"

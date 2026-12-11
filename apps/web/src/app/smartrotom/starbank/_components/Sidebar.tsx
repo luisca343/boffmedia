@@ -8,7 +8,8 @@ import { useRotomUsername } from "@/components/smartrotom/behavior/useRotomUuid"
 import { AccountAvatar, Ico, type IconName } from "./ui";
 import useStarBank from "../_hooks/useStarBank";
 import { useConnection, type ConnectionState } from "../_hooks/useConnection";
-import { usePendingFines } from "../_hooks/queries";
+import { usePendingFines, useRequests } from "../_hooks/queries";
+import { incomingPending } from "../_utils/requests";
 import { useStarBankStore } from "../_stores/useStarBankStore";
 import { fmtTime } from "../_utils/format";
 
@@ -19,6 +20,7 @@ export const LOGO = "/smartrotom/img/apps/starbank.webp";
 const NAVY = "bg-gradient-to-b from-sb-nav-1 via-sb-nav-2 to-sb-nav-3 text-white";
 
 export type NavKey = "inicio" | "movimientos" | "cuentas" | "analisis";
+export type PayKey = "pedir" | "dividir" | "mover";
 export interface NavItem { key: NavKey; href: string; icon: IconName }
 
 export const NAV: NavItem[] = [
@@ -26,6 +28,13 @@ export const NAV: NavItem[] = [
   { key: "movimientos", href: `${BASE}/transacciones`, icon: "list" },
   { key: "cuentas", href: `${BASE}/cuentas`, icon: "wallet" },
   { key: "analisis", href: `${BASE}/graficas`, icon: "chart" },
+];
+
+/** The Pagos group under "Tu dinero": Enviar is the big button, so only the other three are listed. */
+export const PAY: Array<{ key: PayKey; href: string; icon: IconName }> = [
+  { key: "pedir", href: `${BASE}/enviar?modo=pedir`, icon: "arrD" },
+  { key: "dividir", href: `${BASE}/enviar?modo=dividir`, icon: "users" },
+  { key: "mover", href: `${BASE}/enviar?modo=mover`, icon: "arrows" },
 ];
 
 /** Which top-level destination the current URL belongs to ("calendario" folds into Movimientos). */
@@ -52,6 +61,7 @@ export function useShell() {
   const username = useRotomUsername();
   const conn = useConnection();
   const { data: fines } = usePendingFines(uuid);
+  const { data: requests } = useRequests(uuid);
   const hide = useStarBankStore((s) => s.hideBalances);
   const toggleHide = useStarBankStore((s) => s.toggleHideBalances);
   const pathname = usePathname();
@@ -63,13 +73,13 @@ export function useShell() {
     count,
     loadingAccounts: isLoading,
     hasAccounts: accounts.length > 0,
-    // Bandeja items waiting for the player (fines now; requests join in a later slice).
-    pending: fines?.length ?? 0,
+    // Bandeja items that wait for the player to act: fines and requests addressed to them.
+    pending: (fines?.length ?? 0) + incomingPending(requests ?? []).length,
     conn,
     hide,
     toggleHide,
     here,
-    moverActive: here === "enviar" && modo === "mover",
+    payActive: (here === "enviar" && (modo === "pedir" || modo === "dividir" || modo === "mover") ? modo : null) as PayKey | null,
   };
 }
 export type ShellData = ReturnType<typeof useShell>;
@@ -166,12 +176,17 @@ function WideSidebar({ s }: { s: ShellData }) {
       })}
 
       <p className="px-3 pb-1 pt-4 text-[0.6875rem] font-bold uppercase tracking-[0.14em] text-white/65">{t("shell.groups.pay")}</p>
-      <Link href={`${BASE}/enviar?modo=mover`} aria-current={s.moverActive ? "page" : undefined}
-        className={cn("relative flex items-center gap-3 rounded-[0.625rem] px-3 py-[0.5625rem] text-[0.875rem] font-semibold transition-colors", s.moverActive ? "bg-sb-cob/20 text-white" : "text-white/80 hover:bg-white/[0.07] hover:text-white")}>
-        {s.moverActive && <span aria-hidden="true" className="absolute inset-y-2 left-0 w-[3px] rounded-r bg-sb-cob" />}
-        <Ico name="arrows" size={18} />
-        <span className="flex-1">{t("shell.pay.mover")}</span>
-      </Link>
+      {PAY.map((item) => {
+        const active = s.payActive === item.key;
+        return (
+          <Link key={item.key} href={item.href} aria-current={active ? "page" : undefined}
+            className={cn("relative flex items-center gap-3 rounded-[0.625rem] px-3 py-[0.5625rem] text-[0.875rem] font-semibold transition-colors", active ? "bg-sb-cob/20 text-white" : "text-white/80 hover:bg-white/[0.07] hover:text-white")}>
+            {active && <span aria-hidden="true" className="absolute inset-y-2 left-0 w-[3px] rounded-r bg-sb-cob" />}
+            <Ico name={item.icon} size={18} />
+            <span className="flex-1">{t(`shell.pay.${item.key}`)}</span>
+          </Link>
+        );
+      })}
 
       <ConnectionFoot conn={s.conn} className="mt-auto border-t border-white/10 px-2 pt-3" />
     </aside>
@@ -205,11 +220,16 @@ function Rail({ s }: { s: ShellData }) {
         );
       })}
 
-      <Link href={`${BASE}/enviar?modo=mover`} aria-current={s.moverActive ? "page" : undefined}
-        className={cn("group relative flex w-[4.75rem] flex-col items-center gap-1 pb-[0.4375rem] pt-1.5 text-[0.71875rem] font-semibold sb-low:gap-0.5 sb-low:pb-1 sb-low:pt-0.5 sb-low:text-[0.65625rem]", s.moverActive ? "text-white" : "text-white/75 hover:text-white")}>
-        <span className={cn("grid h-8 w-14 place-items-center rounded-2xl transition-colors sb-low:h-7 sb-low:w-12", s.moverActive ? "bg-sb-cob/25 text-[#7ccff7]" : "group-hover:bg-white/10")}><Ico name="arrows" size={20} /></span>
-        <span>{t("shell.pay.mover")}</span>
-      </Link>
+      {PAY.map((item) => {
+        const active = s.payActive === item.key;
+        return (
+          <Link key={item.key} href={item.href} aria-current={active ? "page" : undefined}
+            className={cn("group relative flex w-[4.75rem] flex-col items-center gap-1 pb-[0.4375rem] pt-1.5 text-[0.71875rem] font-semibold sb-low:gap-0.5 sb-low:pb-1 sb-low:pt-0.5 sb-low:text-[0.65625rem]", active ? "text-white" : "text-white/75 hover:text-white")}>
+            <span className={cn("grid h-8 w-14 place-items-center rounded-2xl transition-colors sb-low:h-7 sb-low:w-12", active ? "bg-sb-cob/25 text-[#7ccff7]" : "group-hover:bg-white/10")}><Ico name={item.icon} size={20} /></span>
+            <span>{t(`shell.pay.${item.key}`)}</span>
+          </Link>
+        );
+      })}
 
       <span className="flex-1" />
       <HideToggle s={s} className="mb-1" />

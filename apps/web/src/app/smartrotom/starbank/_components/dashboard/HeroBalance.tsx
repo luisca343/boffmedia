@@ -120,6 +120,8 @@ export function HeroBalance({ name, total, count, series, summary, since, welcom
         </div>
         <div role="group" aria-label={t("inicio.actions")} className="flex flex-wrap gap-2.5">
           <Button variant="solid" href={`${BASE}/enviar`}><Ico name="send" size={16} /> {t("inicio.send")}</Button>
+          <Button variant="glass" href={`${BASE}/enviar?modo=pedir`}><Ico name="arrD" size={16} /> {t("inicio.ask")}</Button>
+          <Button variant="glass" href={`${BASE}/enviar?modo=dividir`}><Ico name="users" size={16} /> {t("inicio.split")}</Button>
           <Button variant="glass" href={`${BASE}/enviar?modo=mover`}><Ico name="arrows" size={16} /> {t("inicio.move")}</Button>
         </div>
       </div>

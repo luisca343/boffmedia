@@ -36,6 +36,9 @@ export const STARBANK_ACCOUNT_REPOSITORY_TOKEN = Symbol(
 export const STARBANK_TRANSACTION_REPOSITORY_TOKEN = Symbol(
   'IStarbankTransactionRepository',
 );
+export const STARBANK_PAYMENT_REQUEST_REPOSITORY_TOKEN = Symbol(
+  'IStarbankPaymentRequestRepository',
+);
 export const USERS_REPOSITORY_TOKEN = Symbol('IUsersRepository');
 export const BOFFMEDIA_USERS_REPOSITORY_TOKEN = Symbol(
   'IBoffMediaUsersRepository',

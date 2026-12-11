@@ -50,7 +50,9 @@
         "analisis": "Análisis"
       },
       "pay": {
-        "mover": "Mover"
+        "mover": "Mover",
+        "pedir": "Pedir",
+        "dividir": "Dividir"
       },
       "net": {
         "connected": "Conectado a Teras",
@@ -112,9 +114,13 @@
         "collect": "Por cobrar",
         "collectSub": "{count, plural, one {1 venta por entregar} other {# ventas por entregar}}",
         "pay": "Por pagar",
-        "paySub": "{count, plural, one {1 pendiente en la Bandeja} other {# pendientes en la Bandeja}}"
+        "paySub": "{count, plural, one {1 pendiente en la Bandeja} other {# pendientes en la Bandeja}}",
+        "owed": "Te deben",
+        "owedSub": "{count, plural, one {1 solicitud tuya} other {# solicitudes tuyas}}"
       },
-      "biggestDrop": "Día de mayor bajada: {amount}"
+      "biggestDrop": "Día de mayor bajada: {amount}",
+      "ask": "Pedir",
+      "split": "Dividir"
     },
     "bandeja": {
       "title": "Bandeja",
@@ -132,7 +138,33 @@
       "paid": "Multa {code} pagada",
       "noFunds": "No hay saldo suficiente en {account}",
       "offline": "Sin conexión: el pago no se ha hecho",
-      "failed": "No se ha podido pagar la multa"
+      "failed": "No se ha podido pagar la multa",
+      "reqInTitle": "{name} te pide dinero",
+      "reqOutTitle": "Le has pedido a {name}",
+      "pay": "Pagar",
+      "decline": "Rechazar",
+      "declined": "Solicitud de {name} rechazada",
+      "reqPaid": "Pagado a {name}",
+      "reqFailed": "No se ha podido completar la acción",
+      "offlineAction": "Sin conexión: no se ha hecho nada",
+      "waiting": "Esperando su pago",
+      "remind": "Recordar",
+      "remindWait": "Ya enviaste un recordatorio hace poco. Prueba dentro de un rato.",
+      "reminded": "Recordatorio enviado a {names}",
+      "cancel": "Cancelar",
+      "cancelled": "Solicitud a {name} cancelada",
+      "cancelPending": "Cancelar lo pendiente",
+      "cancelledRest": "Solicitudes pendientes canceladas",
+      "remindMissing": "Recordar a quien falta",
+      "splitTitle": "Has dividido «{concept}»",
+      "splitSub": "{paid} de {total} han pagado · te deben {owed}",
+      "state": {
+        "pending": "Pendiente",
+        "paid": "Pagó",
+        "declined": "Rechazó",
+        "cancelled": "Cancelada"
+      },
+      "requestsFailed": "No se han podido cargar las solicitudes."
     },
     "mercado": {
       "title": "En el mercado",
@@ -249,7 +281,8 @@
         "MERCADO": "Mercado (compra)",
         "VENTA_P2P": "Mercado (venta)",
         "other": "Movimiento"
-      }
+      },
+      "split": "Dividir este gasto"
     },
     "cuenta": {
       "title": "Cuentas",
@@ -388,7 +421,8 @@
       "errBodyServer": "Teras no ha aceptado la operación. No se ha movido dinero y no se cobrará dos veces si lo reintentas.",
       "retry": "Reintentar",
       "closeUnsent": "Cerrar sin enviar",
-      "reference": "Referencia"
+      "reference": "Referencia",
+      "tabPedir": "Pedir"
     },
     "categories": {
       "league": "Liga",
@@ -401,6 +435,58 @@
       "other": "Otros",
       "market": "Mercado",
       "fine": "Multa"
+    },
+    "pedir": {
+      "how": "Cómo pedir",
+      "toOne": "A una persona",
+      "toSplit": "Dividir un gasto",
+      "whoAsk": "¿A quién se lo pides?",
+      "whoSplit": "¿Con quién lo divides?",
+      "pickedAria": "Jugadores elegidos",
+      "drop": "Quitar a {name}",
+      "maxPeople": "Puedes dividir entre {count} jugadores como máximo.",
+      "totalLabel": "Total a dividir",
+      "includeMe": "Contarme en el reparto",
+      "yourShare": "Tu parte:",
+      "leftNote": "Sobran {amount} por redondear: no se piden a nadie.",
+      "receiveIn": "Recibir en",
+      "defaultConceptAsk": "Solicitud",
+      "defaultConceptSplit": "Gasto compartido",
+      "failed": "No se ha podido enviar la solicitud. No se ha movido dinero.",
+      "offlineLine": "Sin conexión con Teras: ahora mismo la solicitud no saldrá.",
+      "ticketAsk": "Vas a pedir",
+      "ticketSplit": "Vas a dividir",
+      "rowTo": "A",
+      "rowReceives": "Recibes en",
+      "rowWhen": "Cuándo llega",
+      "whenPaid": "Cuando lo pague",
+      "noConcept": "Sin concepto",
+      "unpicked": "Sin elegir",
+      "rowTotal": "Total",
+      "rowBetween": "Entre",
+      "between": "{count, plural, one {# persona} other {# personas}}",
+      "betweenMe": "{count, plural, one {# persona, tú incluido} other {# personas, tú incluido}}",
+      "rowEach": "Cada uno paga",
+      "rowMine": "Tu parte",
+      "rowReceiveIn": "Lo recibes en",
+      "confirmAsk": "Pedir {amount}",
+      "confirmAskEmpty": "Pedir",
+      "confirmSplit": "Pedir {amount} a {count, plural, one {1 jugador} other {# jugadores}}",
+      "confirmSplitEmpty": "Pedir su parte",
+      "blocker": {
+        "payer": "Elige a quién se lo pides.",
+        "noPeople": "Elige al menos a un jugador.",
+        "amount": "Escribe un importe.",
+        "amountSplit": "Escribe el total a dividir.",
+        "tooSmall": "El total es demasiado pequeño para repartirlo.",
+        "noAccount": "Elige la cuenta en la que recibes."
+      },
+      "doneAsk": "Solicitud enviada",
+      "doneAskSub": "{name} la verá en su Bandeja. Te avisaremos cuando pague.",
+      "doneSplit": "Gasto dividido",
+      "doneSplitSub": "{count, plural, one {{names} ve} other {{names} ven}} tu solicitud de {amount} en su Bandeja. Sigue quién ha pagado desde la tuya.",
+      "seeBandeja": "Ver mi Bandeja",
+      "again": "Otra solicitud"
     }
   }
 }

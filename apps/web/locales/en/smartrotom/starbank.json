@@ -50,7 +50,9 @@
         "analisis": "Insights"
       },
       "pay": {
-        "mover": "Move"
+        "mover": "Move",
+        "pedir": "Request",
+        "dividir": "Split"
       },
       "net": {
         "connected": "Connected to Teras",
@@ -112,9 +114,13 @@
         "collect": "To collect",
         "collectSub": "{count, plural, one {1 sale to deliver} other {# sales to deliver}}",
         "pay": "To pay",
-        "paySub": "{count, plural, one {1 pending in the Inbox} other {# pending in the Inbox}}"
+        "paySub": "{count, plural, one {1 pending in the Inbox} other {# pending in the Inbox}}",
+        "owed": "Owed to you",
+        "owedSub": "{count, plural, one {1 request of yours} other {# requests of yours}}"
       },
-      "biggestDrop": "Biggest one-day drop: {amount}"
+      "biggestDrop": "Biggest one-day drop: {amount}",
+      "ask": "Request",
+      "split": "Split"
     },
     "bandeja": {
       "title": "Inbox",
@@ -132,7 +138,33 @@
       "paid": "Fine {code} paid",
       "noFunds": "Not enough balance in {account}",
       "offline": "Offline: the payment was not made",
-      "failed": "The fine could not be paid"
+      "failed": "The fine could not be paid",
+      "reqInTitle": "{name} is asking you for money",
+      "reqOutTitle": "You asked {name}",
+      "pay": "Pay",
+      "decline": "Decline",
+      "declined": "Request from {name} declined",
+      "reqPaid": "Paid to {name}",
+      "reqFailed": "The action could not be completed",
+      "offlineAction": "Offline: nothing was done",
+      "waiting": "Waiting for payment",
+      "remind": "Remind",
+      "remindWait": "You sent a reminder a moment ago. Try again in a while.",
+      "reminded": "Reminder sent to {names}",
+      "cancel": "Cancel",
+      "cancelled": "Request to {name} cancelled",
+      "cancelPending": "Cancel what's pending",
+      "cancelledRest": "Pending requests cancelled",
+      "remindMissing": "Remind whoever hasn't paid",
+      "splitTitle": "You split “{concept}”",
+      "splitSub": "{paid} of {total} have paid · {owed} owed to you",
+      "state": {
+        "pending": "Pending",
+        "paid": "Paid",
+        "declined": "Declined",
+        "cancelled": "Cancelled"
+      },
+      "requestsFailed": "Requests could not be loaded."
     },
     "mercado": {
       "title": "On the market",
@@ -249,7 +281,8 @@
         "MERCADO": "Market (purchase)",
         "VENTA_P2P": "Market (sale)",
         "other": "Movement"
-      }
+      },
+      "split": "Split this expense"
     },
     "cuenta": {
       "title": "Accounts",
@@ -388,7 +421,8 @@
       "errBodyServer": "Teras did not accept the operation. No money moved and you will not be charged twice if you retry.",
       "retry": "Retry",
       "closeUnsent": "Close without sending",
-      "reference": "Reference"
+      "reference": "Reference",
+      "tabPedir": "Request"
     },
     "categories": {
       "league": "League",
@@ -401,6 +435,58 @@
       "other": "Other",
       "market": "Market",
       "fine": "Fine"
+    },
+    "pedir": {
+      "how": "How to request",
+      "toOne": "From one person",
+      "toSplit": "Split an expense",
+      "whoAsk": "Who are you asking?",
+      "whoSplit": "Who are you splitting it with?",
+      "pickedAria": "Chosen players",
+      "drop": "Remove {name}",
+      "maxPeople": "You can split between {count} players at most.",
+      "totalLabel": "Total to split",
+      "includeMe": "Count me in the split",
+      "yourShare": "Your share:",
+      "leftNote": "{amount} left over from rounding: nobody is asked for it.",
+      "receiveIn": "Receive in",
+      "defaultConceptAsk": "Request",
+      "defaultConceptSplit": "Shared expense",
+      "failed": "The request could not be sent. No money was moved.",
+      "offlineLine": "No connection to Teras: the request can't go out right now.",
+      "ticketAsk": "You're about to request",
+      "ticketSplit": "You're about to split",
+      "rowTo": "From",
+      "rowReceives": "You receive in",
+      "rowWhen": "When it arrives",
+      "whenPaid": "When they pay",
+      "noConcept": "No concept",
+      "unpicked": "Not chosen",
+      "rowTotal": "Total",
+      "rowBetween": "Between",
+      "between": "{count, plural, one {# person} other {# people}}",
+      "betweenMe": "{count, plural, one {# person, you included} other {# people, you included}}",
+      "rowEach": "Each pays",
+      "rowMine": "Your share",
+      "rowReceiveIn": "You receive it in",
+      "confirmAsk": "Request {amount}",
+      "confirmAskEmpty": "Request",
+      "confirmSplit": "Request {amount} from {count, plural, one {1 player} other {# players}}",
+      "confirmSplitEmpty": "Request their share",
+      "blocker": {
+        "payer": "Choose who you're asking.",
+        "noPeople": "Choose at least one player.",
+        "amount": "Enter an amount.",
+        "amountSplit": "Enter the total to split.",
+        "tooSmall": "The total is too small to split.",
+        "noAccount": "Choose the account you receive in."
+      },
+      "doneAsk": "Request sent",
+      "doneAskSub": "{name} will see it in their inbox. We'll let you know when they pay.",
+      "doneSplit": "Expense split",
+      "doneSplitSub": "{count, plural, one {{names} can} other {{names} can}} see your request for {amount} in their inbox. Follow who has paid from yours.",
+      "seeBandeja": "See my inbox",
+      "again": "Another request"
     }
   }
 }

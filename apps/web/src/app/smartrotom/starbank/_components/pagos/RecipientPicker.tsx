@@ -32,12 +32,14 @@ function PresenceDot({ online }: { online: boolean }) {
  * Who gets the money. Search by Minecraft name (2+ letters), or pick one of the last four
  * players already paid. The picked player stays as a card with "Cambiar".
  */
-export function RecipientPicker({ value, onPick, onClear, recents, disabled }: {
+export function RecipientPicker({ value, onPick, onClear, recents, disabled, label }: {
   value: TicketRecipient | null;
   onPick: (r: TicketRecipient) => void;
   onClear: () => void;
   recents: readonly Recent[];
   disabled?: boolean;
+  /** Overrides the "¿A quién le envías?" label (Pedir and Dividir ask something else). */
+  label?: string;
 }) {
   const t = useTranslations("starbank");
   const presence = usePresence();
@@ -53,7 +55,7 @@ export function RecipientPicker({ value, onPick, onClear, recents, disabled }: {
   if (value) {
     return (
       <div>
-        <span className="mb-1.5 block text-[0.75rem] font-semibold uppercase tracking-[0.02em] text-sb-fg-muted">{t("pagos.whoLabel")}</span>
+        <span className="mb-1.5 block text-[0.75rem] font-semibold uppercase tracking-[0.02em] text-sb-fg-muted">{label ?? t("pagos.whoLabel")}</span>
         <div className="flex items-center gap-3 rounded-sb-md border border-sb-border bg-sb-surface-2 p-3">
           <ContactAvatar name={value.name} type="MAIN" size={40} />
           <div className="min-w-0 flex-1">
@@ -71,7 +73,7 @@ export function RecipientPicker({ value, onPick, onClear, recents, disabled }: {
 
   return (
     <div className="flex flex-col gap-2.5">
-      <label htmlFor="sb-who" className="block text-[0.75rem] font-semibold uppercase tracking-[0.02em] text-sb-fg-muted">{t("pagos.whoLabel")}</label>
+      <label htmlFor="sb-who" className="block text-[0.75rem] font-semibold uppercase tracking-[0.02em] text-sb-fg-muted">{label ?? t("pagos.whoLabel")}</label>
       <div className="relative">
         <Ico name="search" size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sb-fg-muted" />
         <Input id="sb-who" type="search" className="pl-9" autoComplete="off" disabled={disabled} aria-label={t("pagos.searchLabel")} placeholder={t("pagos.searchPlaceholder")} value={q} onChange={(e) => setQ(e.target.value)} />

@@ -9,6 +9,7 @@ import { useMovements, useRecipients, useTransferMutation } from "../_hooks/quer
 import { Seg, Skeleton } from "../_components/ui";
 import { CELL_TICKET, EnviarForm } from "../_components/pagos/EnviarForm";
 import { MoverForm } from "../_components/pagos/MoverForm";
+import { PedirFlow } from "../_components/pagos/PedirFlow";
 import { Ticket as TicketCard } from "../_components/pagos/Ticket";
 import { PayResult } from "../_components/pagos/PayResult";
 import { InicioError, NoAccountGate } from "../_components/inicio/InicioStates";
@@ -47,8 +48,12 @@ function Pagos() {
   const { movements } = useMovements(uuid, accounts, { from: from90, enabled: accounts.length > 0 });
   const recents: Recent[] = React.useMemo(() => recentsFrom(movements, 4), [movements]);
 
-  // Prefill from the address: ?modo=enviar|mover &de=<cuenta> &a=<cuenta> &para=<jugador> &importe= &concepto=
-  const modoParam: TicketMode = sp.get("modo") === "mover" ? "mover" : "enviar";
+  // Prefill from the address: ?modo=enviar|pedir|dividir|mover &de=<cuenta> &a=<cuenta> &para=<jugador> &importe= &concepto=
+  // "dividir" is the Pedir tab with Dividir un gasto selected.
+  const modo = sp.get("modo");
+  const view: "enviar" | "pedir" | "mover" = modo === "mover" ? "mover" : modo === "pedir" || modo === "dividir" ? "pedir" : "enviar";
+  const splitView = modo === "dividir";
+  const modoParam: TicketMode = view === "mover" ? "mover" : "enviar";
   const para = sp.get("para")?.trim() ?? "";
   const [ticket, dispatch] = React.useReducer(
     reduce,
@@ -111,9 +116,12 @@ function Pagos() {
     send();
   }
   function setMode(id: string) {
-    const next: TicketMode = id === "mover" ? "mover" : "enviar";
-    dispatch({ type: "mode", mode: next });
-    router.replace(next === "mover" ? `${pathname}?modo=mover` : pathname, { scroll: false });
+    const next = id === "mover" ? "mover" : id === "pedir" ? "pedir" : "enviar";
+    if (next !== "pedir") dispatch({ type: "mode", mode: next });
+    router.replace(next === "enviar" ? pathname : `${pathname}?modo=${next}`, { scroll: false });
+  }
+  function setSplit(split: boolean) {
+    router.replace(`${pathname}?modo=${split ? "dividir" : "pedir"}`, { scroll: false });
   }
 
   if (isLoading) {
@@ -129,7 +137,7 @@ function Pagos() {
 
   const done = ticket.status === "sent" || ticket.status === "failed";
   const receipt = ticket.transactionId != null ? movements.find((m) => m.id === ticket.transactionId) ?? null : null;
-  const locked = ticket.status !== "draft";
+  const locked = view !== "pedir" && ticket.status !== "draft";
 
   return (
     <div className="flex flex-col gap-5 px-[var(--sb-px)] py-6">
@@ -137,15 +145,31 @@ function Pagos() {
         <h1 className="m-0 font-sb-display text-[1.75rem] font-bold tracking-[-0.02em] text-sb-fg">{t("pagos.title")}</h1>
         <Seg
           aria-label={t("pagos.kind")}
-          value={ticket.mode}
+          value={view}
           disabled={locked}
           onChange={setMode}
-          options={[{ id: "enviar", label: t("pagos.tabEnviar") }, { id: "mover", label: t("pagos.tabMover") }]}
+          options={[{ id: "enviar", label: t("pagos.tabEnviar") }, { id: "pedir", label: t("pagos.tabPedir") }, { id: "mover", label: t("pagos.tabMover") }]}
         />
       </header>
 
       <div className="grid items-start gap-x-6 gap-y-5 min-[1100px]:grid-cols-[minmax(0,1fr)_22rem] min-[1600px]:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)_24rem]">
-        {ticket.status !== "sent" && (
+        {view === "pedir" && (
+          <PedirFlow
+            uuid={uuid}
+            accounts={accounts}
+            mainId={main?.id ?? null}
+            offline={offline}
+            recents={recents}
+            split={splitView}
+            onSplitChange={setSplit}
+            initialAmount={ticket.amount}
+            initialConcept={ticket.concept}
+            onBandeja={() => router.push(`${BASE}#sb-bandeja`)}
+            onDone={() => router.push(BASE)}
+          />
+        )}
+
+        {view !== "pedir" && ticket.status !== "sent" && (
           <fieldset disabled={locked} className="contents">
             {ticket.mode === "enviar"
               ? <EnviarForm ticket={ticket} dispatch={dispatch} accounts={accounts} recents={recents} />
@@ -153,7 +177,7 @@ function Pagos() {
           </fieldset>
         )}
 
-        {done ? (
+        {view === "pedir" ? null : done ? (
           <div className={ticket.status === "sent" ? "mx-auto w-full max-w-[30rem] min-[1100px]:col-span-full" : CELL_TICKET}>
           <PayResult
             ticket={ticket}

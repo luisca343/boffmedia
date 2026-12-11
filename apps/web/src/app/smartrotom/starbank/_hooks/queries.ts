@@ -2,7 +2,16 @@
 
 import * as React from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import type { CreateTransferDto, StarBankAccount, StarBankRecipient, StarBankTransaction, StarBankTransferResult } from "@boffmedia/shared"
+import type {
+  CreatePaymentRequestDto,
+  CreateTransferDto,
+  StarBankAccount,
+  StarBankPaymentRequest,
+  StarBankPaymentRequestGroup,
+  StarBankRecipient,
+  StarBankTransaction,
+  StarBankTransferResult,
+} from "@boffmedia/shared"
 import {
   rotomAuthedGETOrThrow,
   rotomAuthedPOSTOrThrow,
@@ -20,6 +29,7 @@ export const starbankKeys = {
   history: (scope: string | number, from?: string, to?: string) => ["starbank", "history", scope, from ?? null, to ?? null] as const,
   recipients: (q: string) => ["starbank", "recipients", q] as const,
   fines: (uuid?: string | null) => ["starbank", "fines", uuid] as const,
+  requests: (uuid?: string | null) => ["starbank", "requests", uuid] as const,
   market: (uuid?: string | null) => ["starbank", "market", uuid] as const,
 }
 
@@ -128,6 +138,15 @@ export function usePendingFines(uuid?: string | null) {
   })
 }
 
+/** Every pending request of the player plus the last 30 days of resolved ones, both directions (session-scoped on the server). */
+export function useRequests(uuid?: string | null) {
+  return useQuery({
+    queryKey: starbankKeys.requests(uuid),
+    queryFn: () => rotomAuthedGETOrThrow<StarBankPaymentRequest[]>("/starbank/requests"),
+    enabled: Boolean(uuid),
+  })
+}
+
 /** Orders the player bought AND sold (own only — the path uuid is ignored server-side). */
 export function useMarketOrders(uuid?: string | null) {
   return useQuery({
@@ -210,6 +229,56 @@ export function usePayFine(uuid?: string | null) {
       void qc.invalidateQueries({ queryKey: starbankKeys.accounts(uuid) })
       void qc.invalidateQueries({ queryKey: ["starbank", "history"] })
       void qc.invalidateQueries({ queryKey: starbankKeys.fines(uuid) })
+    },
+  })
+}
+
+/** Asks for money (one payer) or divides an expense (several). One POST per press; the caller disables the button while it is pending. */
+export function useCreateRequestsMutation(uuid?: string | null) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (data: CreatePaymentRequestDto) => rotomAuthedPOSTOrThrow<StarBankPaymentRequestGroup>("/starbank/requests", data),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: starbankKeys.requests(uuid) })
+    },
+  })
+}
+
+/**
+ * Pays an incoming request. The server locks the row and moves the money once per request id,
+ * so a repeat returns the same transaction without charging again.
+ */
+export function usePayRequestMutation(uuid?: string | null) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, fromAccountId }: { id: StarBankPaymentRequest["id"]; fromAccountId?: number }) =>
+      rotomAuthedPOSTOrThrow<{ transactionId: number }>(`/starbank/requests/${id}/pay`, fromAccountId != null ? { fromAccountId } : {}),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: starbankKeys.accounts(uuid) })
+      void qc.invalidateQueries({ queryKey: ["starbank", "history"] })
+    },
+    // BANK_REQUEST_NOT_PENDING (409) means the list is stale: refresh it either way.
+    onSettled: () => {
+      void qc.invalidateQueries({ queryKey: starbankKeys.requests(uuid) })
+    },
+  })
+}
+
+export type RequestAction = "decline" | "cancel" | "remind"
+
+/** Rechazar (payer), Cancelar (requester) and Recordar (requester): no money moves; Recordar refreshes nothing but the list. */
+export function useRequestActionMutation(uuid?: string | null) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, action }: { id: StarBankPaymentRequest["id"]; action: RequestAction }) =>
+      rotomAuthedPOSTOrThrow<StarBankPaymentRequest>(`/starbank/requests/${id}/${action}`, {}),
+    onSuccess: (_row, { action }) => {
+      if (action === "remind") return
+      void qc.invalidateQueries({ queryKey: starbankKeys.accounts(uuid) })
+      void qc.invalidateQueries({ queryKey: ["starbank", "history"] })
+    },
+    onSettled: () => {
+      void qc.invalidateQueries({ queryKey: starbankKeys.requests(uuid) })
     },
   })
 }

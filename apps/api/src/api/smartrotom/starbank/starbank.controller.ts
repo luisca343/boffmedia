@@ -44,12 +44,20 @@ import { TransferFromMainDto } from './dto/transfer-from-main.dto';
 import { SetBalanceDto } from './dto/set-balance.dto';
 import { HistoryQueryDto } from './dto/history-query.dto';
 import { RecipientSearchQueryDto } from './dto/recipient-search-query.dto';
+import {
+  CreatePaymentRequestDto,
+  PayPaymentRequestDto,
+} from './dto/payment-request.dto';
 
 // Import Entities
 import { StarBankAccount } from './entities/starbank-account.entity';
 import { StarBankTransaction } from './entities/starbank-transaction.entity';
 import { StarBankRecipient } from './entities/starbank-recipient.entity';
 import { StarBankTransferResult } from './entities/starbank-transfer-result.entity';
+import {
+  StarBankPaymentRequest,
+  StarBankPaymentRequestGroup,
+} from './entities/payment-request.entity';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { Logger } from 'nestjs-pino';
 import { USER_ROLES } from '@api/_utils/auth/roles.constants';
@@ -95,6 +103,145 @@ export class StarbankController {
   ): Promise<StarBankRecipient[]> {
     return await this.starbankFacadeService.searchRecipients(
       query.q,
+      callerUuid,
+    );
+  }
+
+  // ==================== PAYMENT REQUESTS (Pedir / Dividir) ====================
+  // Every route is session-scoped: the caller comes from the session and nothing in the path or
+  // body names a player, only account ids the caller already saw in the recipients search.
+
+  @RequireSession()
+  @Post('requests')
+  @ApiOperation({
+    summary: 'Ask players for money (Pedir) or divide a cost (Dividir)',
+    description:
+      'Creates one pending request per payer; no money moves. With `split` the `amount` is the ' +
+      'total, divided equally (floor), and whatever is left over stays with the caller. Each ' +
+      'payer gets a notification.',
+  })
+  @ApiBody({ type: CreatePaymentRequestDto })
+  @ApiResponse({
+    status: HttpStatus.CREATED,
+    description: 'The requests created.',
+    type: StarBankPaymentRequestGroup,
+  })
+  @ApiResponse({
+    status: HttpStatus.BAD_REQUEST,
+    description:
+      'BANK_REQUEST_INVALID: bad payers, self-request or a total too small to divide.',
+  })
+  async createRequest(
+    @Body(ValidationPipe) dto: CreatePaymentRequestDto,
+    @CurrentMcUuid() callerUuid: string,
+  ): Promise<StarBankPaymentRequestGroup> {
+    return await this.starbankFacadeService.createPaymentRequest(
+      dto,
+      callerUuid,
+    );
+  }
+
+  @RequireSession()
+  @Get('requests')
+  @ApiOperation({
+    summary: 'My payment requests, sent and received',
+    description:
+      'Every pending request the caller sent or must pay, plus those resolved in the last 30 ' +
+      'days, newest first (max 200). `direction` says which side the caller is.',
+  })
+  @ApiResponse({
+    status: HttpStatus.OK,
+    type: [StarBankPaymentRequest],
+  })
+  async getMyRequests(
+    @CurrentMcUuid() callerUuid: string,
+  ): Promise<StarBankPaymentRequest[]> {
+    return await this.starbankFacadeService.getMyPaymentRequests(callerUuid);
+  }
+
+  @RequireSession()
+  @Post('requests/:id/pay')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary: 'Pay a request addressed to me',
+    description:
+      'Locks the request, moves the money and marks it paid in one database transaction. A ' +
+      'second press or a retry pays once and returns the same transaction id.',
+  })
+  @ApiParam({ name: 'id', type: Number })
+  @ApiBody({ type: PayPaymentRequestDto, required: false })
+  @ApiResponse({
+    status: HttpStatus.OK,
+    description: 'Paid.',
+    type: StarBankTransferResult,
+  })
+  @ApiResponse({
+    status: HttpStatus.CONFLICT,
+    description:
+      'BANK_INSUFFICIENT_FUNDS, or BANK_REQUEST_NOT_PENDING if it was declined or cancelled.',
+  })
+  async payRequest(
+    @Param('id', ParseIntPipe) id: number,
+    @Body(ValidationPipe) dto: PayPaymentRequestDto,
+    @CurrentMcUuid() callerUuid: string,
+  ): Promise<StarBankTransferResult> {
+    return await this.starbankFacadeService.payPaymentRequest(
+      id,
+      callerUuid,
+      dto?.fromAccountId,
+    );
+  }
+
+  @RequireSession()
+  @Post('requests/:id/decline')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary: 'Decline a request addressed to me (no money moves)',
+  })
+  @ApiParam({ name: 'id', type: Number })
+  @ApiResponse({ status: HttpStatus.OK, type: StarBankPaymentRequest })
+  async declineRequest(
+    @Param('id', ParseIntPipe) id: number,
+    @CurrentMcUuid() callerUuid: string,
+  ): Promise<StarBankPaymentRequest> {
+    return await this.starbankFacadeService.declinePaymentRequest(
+      id,
+      callerUuid,
+    );
+  }
+
+  @RequireSession()
+  @Post('requests/:id/cancel')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Cancel a request I sent (no money moves)' })
+  @ApiParam({ name: 'id', type: Number })
+  @ApiResponse({ status: HttpStatus.OK, type: StarBankPaymentRequest })
+  async cancelRequest(
+    @Param('id', ParseIntPipe) id: number,
+    @CurrentMcUuid() callerUuid: string,
+  ): Promise<StarBankPaymentRequest> {
+    return await this.starbankFacadeService.cancelPaymentRequest(
+      id,
+      callerUuid,
+    );
+  }
+
+  @RequireSession()
+  @Post('requests/:id/remind')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary: 'Remind the payer of a request I sent',
+    description:
+      'Re-sends the notification. At most once per request per hour: BANK_REQUEST_REMIND_TOO_SOON otherwise.',
+  })
+  @ApiParam({ name: 'id', type: Number })
+  @ApiResponse({ status: HttpStatus.OK, type: StarBankPaymentRequest })
+  async remindRequest(
+    @Param('id', ParseIntPipe) id: number,
+    @CurrentMcUuid() callerUuid: string,
+  ): Promise<StarBankPaymentRequest> {
+    return await this.starbankFacadeService.remindPaymentRequest(
+      id,
       callerUuid,
     );
   }

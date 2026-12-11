@@ -85,6 +85,13 @@
       "when": 1797008883735,
       "tag": "0011_starbank_account_name_scope",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "5",
+      "when": 1797013568053,
+      "tag": "0012_starbank_payment_requests",
+      "breakpoints": true
     }
   ]
 }

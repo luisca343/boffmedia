@@ -89,6 +89,26 @@
       "es": "El saldo no puede ser negativo.",
       "where": "smartrotom/starbank"
     },
+    "BANK_REQUEST_INVALID": {
+      "es": "La solicitud no es válida.",
+      "where": "smartrotom/starbank"
+    },
+    "BANK_REQUEST_NOT_FOUND": {
+      "es": "Esa solicitud no existe.",
+      "where": "smartrotom/starbank"
+    },
+    "BANK_REQUEST_NOT_PENDING": {
+      "es": "Esa solicitud ya no está pendiente.",
+      "where": "smartrotom/starbank"
+    },
+    "BANK_REQUEST_NOT_YOURS": {
+      "es": "Esa solicitud no es tuya.",
+      "where": "smartrotom/starbank"
+    },
+    "BANK_REQUEST_REMIND_TOO_SOON": {
+      "es": "Ya enviaste un recordatorio hace poco. Prueba dentro de un rato.",
+      "where": "smartrotom/starbank"
+    },
     "BANK_SAME_ACCOUNT": {
       "es": "No puedes transferir a la misma cuenta.",
       "where": "smartrotom/starbank"
