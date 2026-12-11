@@ -19,7 +19,7 @@ import { FicusAiUserStatsEntity } from './entities/ficusai-user-stats.entity';
 import { FicusAiHealthEntity } from './entities/ficusai-health.entity';
 import { CurrentMcUuid } from '@api/_utils/decorators/current-user.decorator';
 import { RequireSession } from '@api/_utils/decorators/require-session.decorator';
-import { assertActsAsSelf } from '@api/_utils/auth/actor';
+import { assertActsAsSelfStrict } from '@api/_utils/auth/actor';
 
 @ApiTags('FicusAI - Chat Assistant')
 // The service health route is public. Chat history and its statistics belong
@@ -61,7 +61,7 @@ export class FicusAIController {
     @Query() getMessagesDto: GetMessagesDto,
     @CurrentMcUuid() uuid: string,
   ): Promise<FicusMessageContentDto[]> {
-    assertActsAsSelf(getMessagesDto.uuid, {
+    assertActsAsSelfStrict(getMessagesDto.uuid, {
       mcUuid: uuid,
       serverAuthed: false,
     });
@@ -88,7 +88,7 @@ export class FicusAIController {
     @Body() sendMessageDto: SendMessageDto,
     @CurrentMcUuid() uuid: string,
   ): Promise<FicusMessageContentDto> {
-    assertActsAsSelf(sendMessageDto.uuid, {
+    assertActsAsSelfStrict(sendMessageDto.uuid, {
       mcUuid: uuid,
       serverAuthed: false,
     });
@@ -167,7 +167,10 @@ export class FicusAIController {
     @Query('uuid') requestedUuid: string,
     @CurrentMcUuid() uuid: string,
   ) {
-    assertActsAsSelf(requestedUuid, { mcUuid: uuid, serverAuthed: false });
+    assertActsAsSelfStrict(requestedUuid, {
+      mcUuid: uuid,
+      serverAuthed: false,
+    });
     const messageCount =
       await this.ficusAIFacadeService.getUserMessageCount(uuid);
 

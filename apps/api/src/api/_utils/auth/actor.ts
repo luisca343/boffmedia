@@ -1,6 +1,7 @@
 import { ForbiddenException } from '@nestjs/common';
 import { Request } from 'express';
 import { ApiErrorCode } from '@/common/errors/error-codes.generated';
+import { ForbiddenError } from '@/common/errors/domain-error';
 import { USER_ROLES } from './roles.constants';
 
 /**
@@ -60,6 +61,38 @@ export function actingUuid(
   if (!actor || actor.serverAuthed || !actor.mcUuid) return claimed;
   if (claimed) assertActsAsSelf(claimed, actor);
   return actor.mcUuid;
+}
+
+// The strict gate for anything that writes on a player's behalf: the trusted game
+// server, or a signed-in user with a linked mcUuid. A website session with no
+// linked Minecraft account (and a missing actor) is refused, because the lax
+// helpers above have no identity to compare and would let any claimed uuid through.
+export function assertActorHasIdentity(actor?: ActorContext): void {
+  if (actor?.serverAuthed || actor?.mcUuid) return;
+  throw new ForbiddenError(
+    ApiErrorCode.ACTOR_NOT_SELF,
+    'A session with no linked Minecraft identity cannot act on a player',
+  );
+}
+
+// `assertActsAsSelf` that fails closed: same result for the server and for a
+// user with an mcUuid, 403 for a session without one.
+export function assertActsAsSelfStrict(
+  claimed: string,
+  actor?: ActorContext,
+): void {
+  assertActorHasIdentity(actor);
+  assertActsAsSelf(claimed, actor);
+}
+
+// `actingUuid` that fails closed: same result for the server and for a user with
+// an mcUuid, 403 for a session without one.
+export function actingUuidStrict(
+  claimed: string | undefined,
+  actor?: ActorContext,
+): string | undefined {
+  assertActorHasIdentity(actor);
+  return actingUuid(claimed, actor);
 }
 
 /**

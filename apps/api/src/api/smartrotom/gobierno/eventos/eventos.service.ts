@@ -3,7 +3,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { ActorContext, assertActsAsSelf } from '@api/_utils/auth/actor';
+import { ActorContext, assertActsAsSelfStrict } from '@api/_utils/auth/actor';
 import { Logger } from 'nestjs-pino';
 import { PeopleRepository } from '../_shared/people.repository';
 import { AuditoriaService } from '../_shared/auditoria.service';
@@ -260,7 +260,7 @@ export class EventosService {
     dto: VoteObraDto,
     actor?: ActorContext,
   ): Promise<GobiernoEventoObraEntity> {
-    assertActsAsSelf(dto.voterUuid, actor);
+    assertActsAsSelfStrict(dto.voterUuid, actor);
     const existing = await this.eventosRepository.findObra(id);
     if (!existing) throw new NotFoundException(`Obra ${id} not found`);
     await this.eventosRepository.voteObra(
@@ -430,7 +430,7 @@ export class EventosService {
     dto: RegisterCapturaDto,
     actor?: ActorContext,
   ): Promise<GobiernoEventoCapturaEntity> {
-    assertActsAsSelf(dto.uuid, actor);
+    assertActsAsSelfStrict(dto.uuid, actor);
     const evento = await this.eventosRepository.findEvento(eventoId);
     if (!evento) throw new NotFoundException(`Evento ${eventoId} not found`);
     if (evento.type !== 'caza') {

@@ -5,7 +5,11 @@ import {
   Inject,
   forwardRef,
 } from '@nestjs/common';
-import { ActorContext, assertActsAsSelf } from '@api/_utils/auth/actor';
+import {
+  ActorContext,
+  assertActorHasIdentity,
+  assertActsAsSelfStrict,
+} from '@api/_utils/auth/actor';
 import { Logger } from 'nestjs-pino';
 import { PeopleRepository } from '../_shared/people.repository';
 import { AuditoriaService } from '../_shared/auditoria.service';
@@ -132,7 +136,9 @@ export class HaciendaService {
   ): Promise<GobiernoMultaEntity> {
     // Authorization: an officer can only issue a fine as themselves. ROTOM_ADMIN can
     // issue on behalf of any officer (authorization is enforced at the controller
-    // guard level; here we just confirm for non-admin users).
+    // guard level; here we just confirm for non-admin users). A session with no linked
+    // mcUuid has nothing to compare `issuedBy` against, so it is refused, not waved through.
+    assertActorHasIdentity(actor);
     if (actor && !actor.serverAuthed && actor.mcUuid) {
       if (actor.mcUuid !== dto.issuedBy) {
         throw new BadRequestException({
@@ -171,6 +177,8 @@ export class HaciendaService {
     // The GameOrUserAuthGuard ensures actor.mcUuid is the signed-in player.
     // ROTOM_ADMIN bypasses the official check (role-based authorization is enforced
     // at the controller guard level; here we just confirm the actor is authorized).
+    // A session with no linked mcUuid cannot be matched to the issuer, so it is refused.
+    assertActorHasIdentity(actor);
     if (actor && !actor.serverAuthed && actor.mcUuid) {
       if (actor.mcUuid !== existing.issuedByUuid) {
         throw new BadRequestException({
@@ -217,7 +225,7 @@ export class HaciendaService {
   ): Promise<GobiernoMultaEntity> {
     const existing = await this.haciendaRepository.findMulta(id);
     if (!existing) throw new NotFoundException(`Multa ${id} not found`);
-    assertActsAsSelf(existing.playerUuid, actor);
+    assertActsAsSelfStrict(existing.playerUuid, actor);
     if (existing.status !== 'pending') {
       throw new BadRequestException(
         `Multa ${existing.code} is already ${existing.status}`,

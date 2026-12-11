@@ -20,7 +20,7 @@ import { Request } from 'express';
 import { Logger } from 'nestjs-pino';
 import { Public } from '@api/_utils/decorators/public.decorator';
 import { GameOrUserAuthGuard } from '@api/_utils/guards/game-or-user-auth.guard';
-import { actingUuid, resolveActor } from '@api/_utils/auth/actor';
+import { actingUuidStrict, resolveActor } from '@api/_utils/auth/actor';
 import { TaxiService } from './taxi.service';
 import { JwtAuthGuard } from '@api/auth/jwt-auth.guard';
 import { RolesGuard } from '@api/_utils/guards/roles.guard';
@@ -84,9 +84,10 @@ export class TaxiController {
     @Body() dto: TakeTripDto,
     @Req() req: Request,
   ): Promise<TripResult> {
-    // A signed-in caller always travels as themselves; `actingUuid` refuses a body uuid that
-    // is not theirs. Only the trusted game server may name a passenger.
-    const uuid = actingUuid(dto.uuid, resolveActor(req));
+    // A signed-in caller always travels as themselves; `actingUuidStrict` refuses a body uuid
+    // that is not theirs, and refuses a session with no linked Minecraft account outright.
+    // Only the trusted game server may name a passenger.
+    const uuid = actingUuidStrict(dto.uuid, resolveActor(req));
     if (!uuid) {
       throw new UnauthorizedException('A passenger uuid is required');
     }

@@ -5,7 +5,7 @@ import {
   Inject,
   forwardRef,
 } from '@nestjs/common';
-import { ActorContext, assertActsAsSelf } from '@api/_utils/auth/actor';
+import { ActorContext, assertActsAsSelfStrict } from '@api/_utils/auth/actor';
 import { Logger } from 'nestjs-pino';
 import { PeopleRepository } from '../_shared/people.repository';
 import { AuditoriaService } from '../_shared/auditoria.service';
@@ -113,7 +113,7 @@ export class SeguridadService {
     dto: CreateDenunciaDto,
     actor?: ActorContext,
   ): Promise<GobiernoDenunciaEntity> {
-    assertActsAsSelf(dto.reporterUuid, actor);
+    assertActsAsSelfStrict(dto.reporterUuid, actor);
     const d = await this.seguridadRepository.createDenuncia(dto);
     await this.auditoriaService.log({
       actorUuid: dto.reporterUuid,

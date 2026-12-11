@@ -74,7 +74,11 @@ describe('FicusAIController — integration (ValidationPipe + GlobalExceptionFil
 
         roles: ['BOFF_ADMIN', 'ROTOM_ADMIN'],
 
-        mcUuid: '67d9b543-5ac9-41e1-a8a5-20d7689e24a4',
+        // `x-test-unlinked` stands for an account that never linked a
+        // Minecraft account: its JWT carries no mcUuid claim.
+        mcUuid: req.headers['x-test-unlinked']
+          ? undefined
+          : '67d9b543-5ac9-41e1-a8a5-20d7689e24a4',
       };
 
       next();
@@ -118,6 +122,31 @@ describe('FicusAIController — integration (ValidationPipe + GlobalExceptionFil
       .expect(403);
     expect(mockFacade.sendMessage).not.toHaveBeenCalled();
   });
+
+  it.each([
+    ['get', 'messages'],
+    ['get', 'stats'],
+    ['post', 'send'],
+    ['post', 'initialize'],
+    ['delete', 'messages'],
+  ] as const)(
+    'a session without a linked mcUuid is 403 on %s %s',
+    async (method, route) => {
+      const res = await request(app.getHttpServer())
+        [method](`/smartrotom/ficusai/${route}`)
+        .set('x-test-unlinked', '1')
+        .query({ uuid: VALID_UUID })
+        .send(
+          method === 'post'
+            ? { uuid: VALID_UUID, server: 'server-1', mensaje: SAMPLE_MESSAGE }
+            : {},
+        );
+      expect(res.status).toBe(403);
+      for (const fn of Object.values(mockFacade)) {
+        expect(fn).not.toHaveBeenCalled();
+      }
+    },
+  );
 
   // ── GET /smartrotom/ficusai/health ────────────────────────────────────────
 

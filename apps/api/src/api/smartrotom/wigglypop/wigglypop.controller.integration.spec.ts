@@ -71,7 +71,7 @@ const OTHER_UUID = 'a1b2c3d4-1111-4222-8333-444455556666';
 /**
  * The DB-touching layer below the ownership check. Reaching one of these IS the
  * assertion for "the request got through the guard into business logic" — the
- * facade above them is real, so `assertActsAsSelf` still runs first.
+ * facade above them is real, so `assertActsAsSelfStrict` still runs first.
  */
 const listings = { create: jest.fn(), update: jest.fn(), remove: jest.fn() };
 const orders = { create: jest.fn() };
@@ -101,6 +101,15 @@ describe('WigglypopController — auth integration (real guard, real JWT, real o
       mcUuid,
     })}`;
 
+  /** A website session for an account that never linked a Minecraft account: no `mcUuid` claim. */
+  const unlinkedSessionBearer = () =>
+    `Bearer ${jwt.sign({
+      sub: 1,
+      username: 'tester',
+      email: 'tester@example.com',
+      roles: ['USER'],
+    })}`;
+
   type Method = 'post' | 'patch' | 'put' | 'delete';
 
   const send = (method: Method, url: string, body: Record<string, unknown>) => {
@@ -126,7 +135,7 @@ describe('WigglypopController — auth integration (real guard, real JWT, real o
       imports: [PassportModule.register({ defaultStrategy: 'jwt' })],
       controllers: [WigglypopController],
       providers: [
-        // REAL — this is what carries assertActsAsSelf / actingUuid.
+        // REAL — this is what carries assertActsAsSelfStrict / actingUuidStrict.
         WigglypopFacadeService,
         { provide: WigglypopListingsService, useValue: listings },
         { provide: WigglypopOrdersService, useValue: orders },
@@ -219,6 +228,30 @@ describe('WigglypopController — auth integration (real guard, real JWT, real o
     expect(listings.create).not.toHaveBeenCalled();
   });
 
+  // A session with no linked mcUuid has no identity to compare, so it may not
+  // name any player — not even by leaving the actor uuid out of the body.
+  it('a session Bearer without a linked mcUuid is 403 ACTOR_NOT_SELF', async () => {
+    const res = await request(app.getHttpServer())
+      .post(LISTINGS_URL)
+      .set('Authorization', unlinkedSessionBearer())
+      .send({ ...validListing(OTHER_UUID), server: mockEnv.MC_WORLD });
+
+    expect(res.status).toBe(403);
+    expect(res.body.code).toBe('ACTOR_NOT_SELF');
+    expect(listings.create).not.toHaveBeenCalled();
+  });
+
+  it('a session Bearer without a linked mcUuid cannot delete as another seller', async () => {
+    const res = await request(app.getHttpServer())
+      .delete(`${LISTINGS_URL}/1`)
+      .set('Authorization', unlinkedSessionBearer())
+      .send({ actorUuid: OTHER_UUID });
+
+    expect(res.status).toBe(403);
+    expect(res.body.code).toBe('ACTOR_NOT_SELF');
+    expect(listings.remove).not.toHaveBeenCalled();
+  });
+
   it('401s a session Bearer whose signature does not verify', async () => {
     const forged = new JwtService({ secret: 'not-the-real-secret' }).sign({
       sub: 1,
@@ -261,7 +294,7 @@ describe('WigglypopController — auth integration (real guard, real JWT, real o
     expect(listings.create).toHaveBeenCalledTimes(1);
   });
 
-  // serverAuthed carries no identity, so assertActsAsSelf is skipped by design:
+  // serverAuthed carries no identity, so the self check is skipped by design:
   // the game server legitimately acts on behalf of any player.
   it("the mod's Bearer may act on any player's uuid — ownership is skipped, not bypassed", async () => {
     const res = await request(app.getHttpServer())

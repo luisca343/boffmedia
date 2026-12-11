@@ -1,8 +1,8 @@
 import { Injectable } from '@nestjs/common';
 import {
   ActorContext,
-  actingUuid,
-  assertActsAsSelf,
+  actingUuidStrict,
+  assertActsAsSelfStrict,
 } from '@api/_utils/auth/actor';
 import { WigglypopListingsService } from './services/wigglypop-listings.service';
 import { WigglypopOrdersService } from './services/wigglypop-orders.service';
@@ -62,7 +62,7 @@ export class WigglypopFacadeService {
     dto: CreateListingDto,
     actor?: ActorContext,
   ): Promise<WigglypopListingEntity> {
-    assertActsAsSelf(dto.sellerUuid, actor);
+    assertActsAsSelfStrict(dto.sellerUuid, actor);
     return this.listings.create(dto);
   }
 
@@ -73,7 +73,7 @@ export class WigglypopFacadeService {
   ): Promise<WigglypopListingEntity> {
     return this.listings.update(id, {
       ...dto,
-      actorUuid: actingUuid(dto.actorUuid, actor),
+      actorUuid: actingUuidStrict(dto.actorUuid, actor),
     });
   }
 
@@ -82,7 +82,7 @@ export class WigglypopFacadeService {
     actorUuid?: string,
     actor?: ActorContext,
   ): Promise<{ success: boolean }> {
-    return this.listings.remove(id, actingUuid(actorUuid, actor));
+    return this.listings.remove(id, actingUuidStrict(actorUuid, actor));
   }
 
   // ─── Market data ────────────────────────────────────────────────────────────
@@ -113,7 +113,7 @@ export class WigglypopFacadeService {
     dto: WatchlistDto,
     actor?: ActorContext,
   ): Promise<{ watching: boolean }> {
-    assertActsAsSelf(dto.userUuid, actor);
+    assertActsAsSelfStrict(dto.userUuid, actor);
     return this.listings.setWatching(dto.userUuid, dto.listingId, dto.watching);
   }
 
@@ -124,7 +124,7 @@ export class WigglypopFacadeService {
     actor?: ActorContext,
     idempotencyKey?: string,
   ): Promise<WigglypopOrderEntity> {
-    assertActsAsSelf(dto.buyerUuid, actor);
+    assertActsAsSelfStrict(dto.buyerUuid, actor);
     return this.orders.create(dto, { idempotencyKey });
   }
 
@@ -137,7 +137,7 @@ export class WigglypopFacadeService {
     actorUuid?: string,
     actor?: ActorContext,
   ): Promise<WigglypopOrderEntity> {
-    return this.orders.markTransferred(id, actingUuid(actorUuid, actor));
+    return this.orders.markTransferred(id, actingUuidStrict(actorUuid, actor));
   }
 
   confirmOrder(
@@ -145,7 +145,7 @@ export class WigglypopFacadeService {
     actorUuid?: string,
     actor?: ActorContext,
   ): Promise<WigglypopOrderEntity> {
-    return this.orders.confirm(id, actingUuid(actorUuid, actor));
+    return this.orders.confirm(id, actingUuidStrict(actorUuid, actor));
   }
 
   cancelOrder(
@@ -153,14 +153,14 @@ export class WigglypopFacadeService {
     actorUuid?: string,
     actor?: ActorContext,
   ): Promise<WigglypopOrderEntity> {
-    return this.orders.cancel(id, actingUuid(actorUuid, actor));
+    return this.orders.cancel(id, actingUuidStrict(actorUuid, actor));
   }
 
   createReview(
     dto: CreateReviewDto,
     actor?: ActorContext,
   ): Promise<WigglypopReviewEntity> {
-    assertActsAsSelf(dto.reviewerUuid, actor);
+    assertActsAsSelfStrict(dto.reviewerUuid, actor);
     return this.orders.createReview(dto);
   }
 
@@ -174,7 +174,7 @@ export class WigglypopFacadeService {
     dto: CreateBidDto,
     actor?: ActorContext,
   ): Promise<WigglypopBidEntity> {
-    assertActsAsSelf(dto.bidderUuid, actor);
+    assertActsAsSelfStrict(dto.bidderUuid, actor);
     return this.trading.placeBid(dto);
   }
 
@@ -182,7 +182,7 @@ export class WigglypopFacadeService {
     dto: CreateOfferDto,
     actor?: ActorContext,
   ): Promise<WigglypopOfferEntity> {
-    assertActsAsSelf(dto.buyerUuid, actor);
+    assertActsAsSelfStrict(dto.buyerUuid, actor);
     return this.trading.createOffer(dto);
   }
 
@@ -195,7 +195,7 @@ export class WigglypopFacadeService {
     actorUuid?: string,
     actor?: ActorContext,
   ): Promise<WigglypopOrderEntity> {
-    return this.trading.acceptOffer(id, actingUuid(actorUuid, actor));
+    return this.trading.acceptOffer(id, actingUuidStrict(actorUuid, actor));
   }
 
   rejectOffer(
@@ -203,14 +203,14 @@ export class WigglypopFacadeService {
     actorUuid?: string,
     actor?: ActorContext,
   ): Promise<WigglypopOfferEntity> {
-    return this.trading.rejectOffer(id, actingUuid(actorUuid, actor));
+    return this.trading.rejectOffer(id, actingUuidStrict(actorUuid, actor));
   }
 
   createTrade(
     dto: CreateTradeDto,
     actor?: ActorContext,
   ): Promise<WigglypopTradeOfferEntity> {
-    assertActsAsSelf(dto.proposerUuid, actor);
+    assertActsAsSelfStrict(dto.proposerUuid, actor);
     return this.trading.createTrade(dto);
   }
 
@@ -223,7 +223,7 @@ export class WigglypopFacadeService {
     actorUuid?: string,
     actor?: ActorContext,
   ): Promise<WigglypopTradeOfferEntity> {
-    return this.trading.acceptTrade(id, actingUuid(actorUuid, actor));
+    return this.trading.acceptTrade(id, actingUuidStrict(actorUuid, actor));
   }
 
   rejectTrade(
@@ -231,7 +231,7 @@ export class WigglypopFacadeService {
     actorUuid?: string,
     actor?: ActorContext,
   ): Promise<WigglypopTradeOfferEntity> {
-    return this.trading.rejectTrade(id, actingUuid(actorUuid, actor));
+    return this.trading.rejectTrade(id, actingUuidStrict(actorUuid, actor));
   }
 
   /** Which custody path is live. The UI copy differs completely between the two. */
