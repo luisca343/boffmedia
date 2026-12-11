@@ -11,6 +11,7 @@ import { ScreenMessage, SkeletonRows } from "../../_components/ScreenState"
 import type { PossibleSpawn } from "../../_components/PossibleSpawns"
 import { SpawnTile } from "../../_components/SpawnTile"
 import { getTranslatedBiomeName } from "@/utils/pokemonTranslations"
+import { useCrumbLabel } from "@/components/smartrotom/behavior/crumbLabels"
 import { favoriteKey, useFavoriteKeys } from "../../_hooks/useFavorites"
 import { BookmarkIcon } from "@boffmedia/ui"
 import { FilterChip, Segmented } from "../../_components/ui"
@@ -61,6 +62,7 @@ export default function BiomeDetailPage() {
   const segments = Array.isArray(params.id) ? params.id : params.id ? [params.id] : []
   const biomeId = segments.map(decodeSegment).join("/")
   const t = useTranslations("pokedex")
+  useCrumbLabel(biomeId, getTranslatedBiomeName(biomeId, t))
   const { pokemon, error } = useGetPokemonByBiome(biomeId) as { pokemon?: Record<string, BiomeSpawn[]>; error?: unknown }
   const { getPokemonStatus } = usePokedexData()
   const [hideSeen, setHideSeen] = useState(false)

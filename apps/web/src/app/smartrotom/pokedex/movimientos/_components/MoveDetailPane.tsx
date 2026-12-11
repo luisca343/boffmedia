@@ -6,11 +6,14 @@ import { useTranslations } from "next-intl"
 import { TypeChip } from "../../_components/ui"
 import { DataStrip, DetailHeading, DetailSkeleton, LeadText, LearnerGrid, speciesCount } from "../../_components/RefDetail"
 import { getMoveTranslationKey, getTranslatedMoveName } from "@/utils/pokemonTranslations"
+import { useCrumbLabel } from "@/components/smartrotom/behavior/crumbLabels"
 
 export function MoveDetailPane({ moveKey, level = 2 }: { moveKey: string; level?: 1 | 2 }) {
   const t = useTranslations("pokedex")
   const { move } = useGetMove(moveKey)
   const { pokemon } = useGetPokemonByMove(moveKey)
+  // On its own page the URL segment is the move key; the breadcrumb shows the heading instead.
+  useCrumbLabel(level === 1 ? moveKey : undefined, move ? getTranslatedMoveName(move.attackName, t) : undefined)
 
   if (!move) return <DetailSkeleton />
 

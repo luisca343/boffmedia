@@ -1,6 +1,8 @@
 "use client"
 import type { ReactNode } from "react"
 import { usePathname } from "next/navigation"
+import { useTranslations } from "next-intl"
+import { useCrumbLabels } from "@/components/smartrotom/behavior/crumbLabels"
 import { useLoadPokedex, usePokedexData } from "@/hooks/usePokedexData"
 import { LiveReadingProvider } from "./_hooks/LiveReading"
 import { useLook } from "./_hooks/useLook"
@@ -17,6 +19,18 @@ export default function PokedexLayout({ children }: { children: ReactNode }) {
   useLoadPokedex()
   const { isLoading } = usePokedexData()
   const [look] = useLook()
+  const t = useTranslations("pokedex")
+  // The shell's breadcrumb names each screen as the band and the tabs do, not by its URL slug.
+  useCrumbLabels({
+    entrada: t("index.title"),
+    localizacion: t("localizacion_title"),
+    "mi-pokedex": t("mine.title"),
+    tipos: t("consulta.tab.tipos"),
+    movimientos: t("consulta.tab.movimientos"),
+    habilidades: t("consulta.tab.habilidades"),
+    comparar: t("comparar.title"),
+    registro: t("registro.title"),
+  })
   const pathname = usePathname() ?? ""
   const bare = pathname === REGISTRO || pathname.startsWith(`${REGISTRO}/`)
 

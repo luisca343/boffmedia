@@ -9,6 +9,7 @@ import { cn } from "@/lib/utils"
 import { ASSET, staticAsset } from "@/lib/assets"
 import { breadcrumbRewrite, breadcrumbSpan } from "@/utils/breadcrumb-rewrite"
 import { useRotomUuid } from "@/components/smartrotom/behavior/useRotomUuid"
+import { cleanSegment, useCrumbLabelLookup } from "@/components/smartrotom/behavior/crumbLabels"
 import { useGetAppsForPlayer } from "@/hooks/apps/useGetAppsForPlayer"
 import { SR_FOCUS_RING } from "@/components/smartrotom/ui/focus"
 
@@ -37,6 +38,8 @@ export default function BreadcrumbNav({ className }: { className?: string }) {
   const uuid = useRotomUuid()
   const { apps } = useGetAppsForPlayer(uuid!)
   const [iconFailed, setIconFailed] = useState<string | null>(null)
+  // Page and item names the app published (Hábitats, Matorral…); raw segments otherwise.
+  const crumbLabel = useCrumbLabelLookup()
 
   const crumbs = parts
     .map((_, index) => ({ index, label: breadcrumbRewrite(parts, index) }))
@@ -65,7 +68,7 @@ export default function BreadcrumbNav({ className }: { className?: string }) {
           // Only listed apps have an icon in img/apps; any other first segment (tiempo, styles…)
           // would request a .webp that does not exist and 404 through the image optimiser.
           const app = isApp ? apps.find((a) => a.url === slug) : undefined
-          const text = app?.name ?? label
+          const text = app?.name ?? crumbLabel(label) ?? cleanSegment(label)
           const content = isHome ? (
             <HomeIcon size={16} strokeWidth={2} aria-hidden="true" />
           ) : app && iconFailed !== slug ? (
@@ -113,8 +116,8 @@ export default function BreadcrumbNav({ className }: { className?: string }) {
                   {content}
                 </Link>
               ) : (
-                <span title={label} className={cn(CRUMB, "max-w-[10rem] px-1 text-sr-txt-dim")}>
-                  {label}
+                <span title={text} className={cn(CRUMB, "max-w-[10rem] px-1 text-sr-txt-dim")}>
+                  {text}
                 </span>
               )}
             </li>

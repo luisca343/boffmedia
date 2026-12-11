@@ -1073,6 +1073,7 @@
       "followNoReading": "Without a reading from the game I cannot tell if they can appear near you."
     },
     "registro": {
+      "title": "New capture",
       "voice": {
         "scan": "I'm scanning, one moment.",
         "reveal": "Identifying… almost there.",

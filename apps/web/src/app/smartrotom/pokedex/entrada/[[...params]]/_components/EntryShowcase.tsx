@@ -2,8 +2,10 @@
 
 import { lazy, Suspense, useEffect, useMemo, useState, type CSSProperties } from "react"
 import Link from "next/link"
+import { useParams } from "next/navigation"
 import { useTranslations } from "next-intl"
 import { usePokedexData } from "@/hooks/usePokedexData"
+import { useCrumbLabel } from "@/components/smartrotom/behavior/crumbLabels"
 import type { Pokemon } from "@/types/Pokemon"
 import { findVariant, modelVariantKey, preloadModelAssets } from "@boffmedia/tools-pokemon/model-catalog"
 import type { ModelViewerStatus } from "@boffmedia/tools-pokemon/model-viewer"
@@ -38,6 +40,14 @@ const GUTTER = 64
  * Paleta or Forma: the stage is the only flexible row, and the art box inside it depends on the
  * stage alone.
  */
+function safeDecode(segment: string): string {
+  try {
+    return decodeURIComponent(segment)
+  } catch {
+    return segment
+  }
+}
+
 export function EntryShowcase({ pokemon, formIndex, formName }: { pokemon: Pokemon; formIndex: number; formName: string }) {
   const t = useTranslations("pokedex")
   const compact = usePkCompact()
@@ -53,6 +63,9 @@ export function EntryShowcase({ pokemon, formIndex, formName }: { pokemon: Pokem
   const namesShown = reveals(level, "variants")
   const dexLabel = String(pokemon.dex).padStart(4, "0")
   const displayName = isVisible ? speciesLabel(t, pokemon.name) : "???"
+  // The breadcrumb names the entry as the heading does; an unseen one keeps its number, never its name.
+  const dexSegment = useParams<{ params?: string[] }>().params?.[0]
+  useCrumbLabel(dexSegment ? safeDecode(dexSegment) : undefined, isVisible ? displayName : `#${dexLabel}`)
   const types = ((form?.types ?? pokemon.forms[0]?.types ?? []) as (string | null | undefined)[]).filter((x): x is string => Boolean(x))
   const accent = resolveAccent(types)
   const generation = Number(pokemon.generation) || 0

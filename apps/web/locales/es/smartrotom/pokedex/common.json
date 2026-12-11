@@ -1073,6 +1073,7 @@
       "followNoReading": "Sin lectura del juego no sé si pueden salir cerca de ti."
     },
     "registro": {
+      "title": "Registro",
       "voice": {
         "scan": "Estoy escaneando, un momento.",
         "reveal": "Identificando… ya casi.",
