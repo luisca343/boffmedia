@@ -1,3 +1,4 @@
+import { NotFoundException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { Logger } from 'nestjs-pino';
 import { PokemonDataManagementService } from './pokemon-data-management.service';
@@ -319,6 +320,26 @@ describe('PokemonDataManagementService', () => {
       ]);
       const result = await service.getPmdPortrait('pikachu');
       expect(result.url).toBe('/smartrotom/img/pmd/portrait/0025/Normal.png');
+    });
+  });
+
+  describe('unknown move / ability names', () => {
+    it('getPokemonByMove throws NotFoundException for an unknown move', () => {
+      mockPokemonDataService.getSpeciesByMove.mockReturnValue(undefined);
+      expect(() => service.getPokemonByMove('nope')).toThrow(NotFoundException);
+      expect(mockPokemonDataService.sortByDex).not.toHaveBeenCalled();
+    });
+
+    it('getPokemonByAbility throws NotFoundException for an unknown ability', () => {
+      mockPokemonDataService.getSpeciesByAbility.mockReturnValue(undefined);
+      expect(() => service.getPokemonByAbility('nope')).toThrow(
+        NotFoundException,
+      );
+    });
+
+    it('getAbility throws NotFoundException for an unknown ability', () => {
+      mockPokemonDataService.getSpeciesByAbility.mockReturnValue(undefined);
+      expect(() => service.getAbility('nope')).toThrow(NotFoundException);
     });
   });
 });

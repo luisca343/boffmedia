@@ -10,6 +10,7 @@ import {
   UsePipes,
   ValidationPipe,
   UseGuards,
+  NotFoundException,
 } from '@nestjs/common';
 import {
   ApiTags,
@@ -277,7 +278,7 @@ export class PokemonController {
   async getMove(@Param('name') name: string): Promise<FullMove> {
     const move = this.pokemonFacadeService.getMove(name);
     if (!move) {
-      throw new Error('Move not found');
+      throw new NotFoundException('Move not found');
     }
     return move;
   }
@@ -289,6 +290,7 @@ export class PokemonController {
     description: 'Pokémon retrieved successfully.',
     type: [PokemonMoveEntry],
   })
+  @ApiNotFoundResponse({ description: 'Move not found.' })
   @ApiInternalServerErrorResponse({
     description: 'Failed to retrieve Pokémon.',
   })
@@ -340,6 +342,7 @@ export class PokemonController {
     description: 'Pokémon retrieved successfully.',
     type: [PokemonAbilityEntry],
   })
+  @ApiNotFoundResponse({ description: 'Ability not found.' })
   @ApiInternalServerErrorResponse({
     description: 'Failed to retrieve Pokémon.',
   })

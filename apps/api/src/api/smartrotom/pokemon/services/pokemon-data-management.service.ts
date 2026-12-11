@@ -1,4 +1,4 @@
-import { HttpException, Injectable } from '@nestjs/common';
+import { HttpException, Injectable, NotFoundException } from '@nestjs/common';
 import { PokemonDataService } from './data/pokemon-data.service';
 import { MoveDataService } from './data/move-data.service';
 import { SpawnDataService } from './data/spawn-data.service';
@@ -186,10 +186,9 @@ export class PokemonDataManagementService {
   getPokemonByMove(
     name: string,
   ): { speciesID: number; form: string }[] | undefined {
-    return this.pokemonDataService.sortByDex(
-      this.pokemonDataService.getSpeciesByMove(name),
-      'speciesID',
-    );
+    const species = this.pokemonDataService.getSpeciesByMove(name);
+    if (!species) throw new NotFoundException(`Move ${name} not found`);
+    return this.pokemonDataService.sortByDex(species, 'speciesID');
   }
 
   // ==================== ABILITY OPERATIONS ====================
@@ -212,7 +211,8 @@ export class PokemonDataManagementService {
   }
 
   getAbility(name: string): any {
-    const forms = this.pokemonDataService.getSpeciesByAbility(name) || [];
+    const forms = this.pokemonDataService.getSpeciesByAbility(name);
+    if (!forms) throw new NotFoundException(`Ability ${name} not found`);
 
     // Count unique Pokemon species with this ability
     const uniqueSpeciesWithAbility = new Set();
@@ -235,7 +235,8 @@ export class PokemonDataManagementService {
   getPokemonByAbility(
     name: string,
   ): { speciesID: number; form: string; speciesName: string }[] {
-    const forms = this.pokemonDataService.getSpeciesByAbility(name) || [];
+    const forms = this.pokemonDataService.getSpeciesByAbility(name);
+    if (!forms) throw new NotFoundException(`Ability ${name} not found`);
     const result: any[] = [];
 
     forms.forEach((form) => {

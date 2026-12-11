@@ -303,14 +303,14 @@ describe('PokemonController — integration (ValidationPipe + GlobalExceptionFil
       expect(mockPokemonFacade.getMove).toHaveBeenCalledWith('Thunderbolt');
     });
 
-    it('returns 500 when move not found', async () => {
+    it('returns 404 when move not found', async () => {
       mockPokemonFacade.getMove.mockReturnValue(null);
 
       const res = await request(app.getHttpServer()).get(
         '/smartrotom/pokemon/move/UnknownMove',
       );
 
-      expect(res.status).toBe(500);
+      expect(res.status).toBe(404);
     });
   });
 
