@@ -239,6 +239,27 @@ describe('SpawnDataService', () => {
       expect(pikachu).not.toHaveProperty('times');
     });
 
+    it('a timed rule plus an untimed rule means any time', async () => {
+      await load([
+        rule('species:pikachu', 10, { times: ['NIGHT'] }),
+        rule('species:pikachu', 5, {}),
+      ]);
+      const pikachu = rows().find((r) => r.species === 'pikachu');
+      expect(pikachu).toBeDefined();
+      expect(pikachu).not.toHaveProperty('times');
+    });
+
+    it('keeps a palette variant apart from its base form, with its own times', async () => {
+      await load([
+        rule('species:pikachu', 10, { times: ['DAY'] }),
+        rule('species:pikachu palette:pink', 1, { times: ['NIGHT'] }),
+      ]);
+      const all = rows().filter((r) => r.species === 'pikachu');
+      expect(all).toHaveLength(2);
+      expect(all.find((r) => r.palette === 'pink')?.times).toEqual(['NIGHT']);
+      expect(all.find((r) => !r.palette)?.times).toEqual(['DAY']);
+    });
+
     it('keeps the existing fields unchanged', async () => {
       await load([rule('species:pikachu', 10, { times: ['DAY'] })]);
       const pikachu = rows().find((r) => r.species === 'pikachu');

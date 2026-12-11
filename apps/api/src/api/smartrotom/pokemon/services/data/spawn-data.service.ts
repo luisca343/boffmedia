@@ -317,8 +317,14 @@ export class SpawnDataService extends BaseDataService {
       totals[spawn.spawnType] += spawn.rarity;
     });
 
+    // Rows with at least one rule that sets no time can spawn at any time, whatever their
+    // other rules say, so their `times` is dropped once all rules are merged.
+    const anyTime = new Set<string>();
+
     for (const spawn of biomeData) {
-      const id = `${spawn.spawnType}_${spawn.pokemonName}${spawn.pokemonForm}${spawn.pokemonPalette}`;
+      // Separators keep name, form and palette apart (no "ab"+"c" vs "a"+"bc" collision).
+      const id = `${spawn.spawnType}_${spawn.pokemonName}|${spawn.pokemonForm ?? ''}|${spawn.pokemonPalette ?? ''}`;
+      if (!this.hasTimes(spawn)) anyTime.add(id);
       if (!spawns[spawn.spawnType]) spawns[spawn.spawnType] = [];
       if (!pokemonAcc[id]) {
         pokemonAcc[id] = this.getPokemonSprite(spawn, totals[spawn.spawnType]);
@@ -330,6 +336,8 @@ export class SpawnDataService extends BaseDataService {
           (pokemonAcc[id].rarity / totals[spawn.spawnType]) * 100;
       }
     }
+
+    for (const id of anyTime) delete pokemonAcc[id].times;
 
     // Add each pokemonAcc to the spawns object
     for (const key in pokemonAcc) {
@@ -353,10 +361,15 @@ export class SpawnDataService extends BaseDataService {
     return sortedSpawnsObj;
   }
 
+  private hasTimes(spawn: SpawnInfo): boolean {
+    const slots = spawn.condition?.times;
+    return Array.isArray(slots) && slots.some((slot) => typeof slot === 'string' && slot);
+  }
+
   /**
    * Union of the merged rules' time slots, upper-cased. A rule with no times
-   * contributes nothing; a row that ends with none leaves `times` absent
-   * (any time).
+   * contributes nothing here; getPokemonByBiome then drops `times` from any row
+   * that has such a rule (it can spawn at any time).
    */
   private addTimes(row: { times?: string[] }, spawn: SpawnInfo): void {
     const slots = spawn.condition?.times;
