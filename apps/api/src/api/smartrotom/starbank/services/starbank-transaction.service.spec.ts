@@ -556,9 +556,11 @@ describe('StarbankTransactionService', () => {
       const result = await service.getAccountTransactions(1, { limit: 10 });
 
       expect(result).toEqual(mockTxns);
-      expect(transactionRepository.findByAccountId).toHaveBeenCalledWith(1, {
-        limit: 10,
-      });
+      expect(transactionRepository.findByAccountId).toHaveBeenCalledWith(
+        1,
+        { limit: 10 },
+        undefined,
+      );
     });
 
     it('forwards the whole range to the repository', async () => {
@@ -575,6 +577,7 @@ describe('StarbankTransactionService', () => {
       expect(transactionRepository.findByAccountId).toHaveBeenCalledWith(
         1,
         range,
+        undefined,
       );
     });
 
@@ -583,7 +586,23 @@ describe('StarbankTransactionService', () => {
 
       await service.getAccountTransactions(1);
 
-      expect(transactionRepository.findByAccountId).toHaveBeenCalledWith(1, {});
+      expect(transactionRepository.findByAccountId).toHaveBeenCalledWith(
+        1,
+        {},
+        undefined,
+      );
+    });
+
+    it('forwards the caller uuid so the repository can flag owned sides', async () => {
+      transactionRepository.findByAccountId.mockResolvedValue([]);
+
+      await service.getAccountTransactions(1, {}, 'caller-uuid');
+
+      expect(transactionRepository.findByAccountId).toHaveBeenCalledWith(
+        1,
+        {},
+        'caller-uuid',
+      );
     });
   });
 });

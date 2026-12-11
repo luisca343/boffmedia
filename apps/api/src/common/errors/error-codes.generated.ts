@@ -18,7 +18,9 @@ export const ApiErrorCode = {
   AUTH_TWO_FACTOR_NOT_ENROLLED: 'AUTH_TWO_FACTOR_NOT_ENROLLED',
   AUTH_TWO_FACTOR_REQUIRED: 'AUTH_TWO_FACTOR_REQUIRED',
   AUTH_TWO_FACTOR_UNAVAILABLE: 'AUTH_TWO_FACTOR_UNAVAILABLE',
+  BANK_ACCOUNT_ARCHIVED: 'BANK_ACCOUNT_ARCHIVED',
   BANK_ACCOUNT_NAME_TAKEN: 'BANK_ACCOUNT_NAME_TAKEN',
+  BANK_ACCOUNT_NOT_ARCHIVABLE: 'BANK_ACCOUNT_NOT_ARCHIVABLE',
   BANK_ACCOUNT_NOT_OWNED: 'BANK_ACCOUNT_NOT_OWNED',
   BANK_ACCOUNT_NOT_YOURS: 'BANK_ACCOUNT_NOT_YOURS',
   BANK_AMOUNT_NOT_POSITIVE: 'BANK_AMOUNT_NOT_POSITIVE',
@@ -27,6 +29,7 @@ export const ApiErrorCode = {
   BANK_INSUFFICIENT_FUNDS: 'BANK_INSUFFICIENT_FUNDS',
   BANK_INSUFFICIENT_FUNDS_PURCHASE: 'BANK_INSUFFICIENT_FUNDS_PURCHASE',
   BANK_NEGATIVE_BALANCE: 'BANK_NEGATIVE_BALANCE',
+  BANK_REPORT_NO_WEB_ACCOUNT: 'BANK_REPORT_NO_WEB_ACCOUNT',
   BANK_REQUEST_INVALID: 'BANK_REQUEST_INVALID',
   BANK_REQUEST_NOT_FOUND: 'BANK_REQUEST_NOT_FOUND',
   BANK_REQUEST_NOT_PENDING: 'BANK_REQUEST_NOT_PENDING',
@@ -35,6 +38,7 @@ export const ApiErrorCode = {
   BANK_SAME_ACCOUNT: 'BANK_SAME_ACCOUNT',
   BANK_SOURCE_ACCOUNT_NOT_FOUND: 'BANK_SOURCE_ACCOUNT_NOT_FOUND',
   BANK_TARGET_ACCOUNT_NOT_FOUND: 'BANK_TARGET_ACCOUNT_NOT_FOUND',
+  BANK_TRANSACTION_NOT_YOURS: 'BANK_TRANSACTION_NOT_YOURS',
   BANK_TRANSFER_FAILED: 'BANK_TRANSFER_FAILED',
   CHANGELOG_CONTENT_INVALID: 'CHANGELOG_CONTENT_INVALID',
   CHANGELOG_ENTRY_NOT_FOUND: 'CHANGELOG_ENTRY_NOT_FOUND',
@@ -142,7 +146,10 @@ export const API_ERROR_FALLBACK_ES: Record<ApiErrorCode, string> = {
     'Introduce el código de verificación de tu aplicación de autenticación.',
   AUTH_TWO_FACTOR_UNAVAILABLE:
     'La verificación en dos pasos no está disponible en este servidor. Avisa a un administrador.',
+  BANK_ACCOUNT_ARCHIVED: 'Esa cuenta está archivada.',
   BANK_ACCOUNT_NAME_TAKEN: 'Ya tienes una cuenta con ese nombre.',
+  BANK_ACCOUNT_NOT_ARCHIVABLE:
+    'Solo las cuentas secundarias se pueden archivar.',
   BANK_ACCOUNT_NOT_OWNED:
     'No puedes transferir desde una cuenta que no es tuya.',
   BANK_ACCOUNT_NOT_YOURS: 'Esa cuenta no es tuya.',
@@ -153,6 +160,8 @@ export const API_ERROR_FALLBACK_ES: Record<ApiErrorCode, string> = {
   BANK_INSUFFICIENT_FUNDS: 'Saldo insuficiente.',
   BANK_INSUFFICIENT_FUNDS_PURCHASE: 'Saldo insuficiente para la compra.',
   BANK_NEGATIVE_BALANCE: 'El saldo no puede ser negativo.',
+  BANK_REPORT_NO_WEB_ACCOUNT:
+    'Para reportar un movimiento necesitas vincular tu cuenta de la web a tu jugador.',
   BANK_REQUEST_INVALID: 'La solicitud no es válida.',
   BANK_REQUEST_NOT_FOUND: 'Esa solicitud no existe.',
   BANK_REQUEST_NOT_PENDING: 'Esa solicitud ya no está pendiente.',
@@ -162,6 +171,7 @@ export const API_ERROR_FALLBACK_ES: Record<ApiErrorCode, string> = {
   BANK_SAME_ACCOUNT: 'No puedes transferir a la misma cuenta.',
   BANK_SOURCE_ACCOUNT_NOT_FOUND: 'La cuenta de origen no existe.',
   BANK_TARGET_ACCOUNT_NOT_FOUND: 'La cuenta de destino no existe.',
+  BANK_TRANSACTION_NOT_YOURS: 'Ese movimiento no es tuyo.',
   BANK_TRANSFER_FAILED: 'No se pudo completar la transferencia.',
   CHANGELOG_CONTENT_INVALID:
     'Revisa el contenido de la novedad antes de guardarla.',

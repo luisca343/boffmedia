@@ -1,9 +1,10 @@
 import { randomUUID } from 'node:crypto';
-import { eq, inArray } from 'drizzle-orm';
+import { eq, inArray, or } from 'drizzle-orm';
 import type { Logger } from 'nestjs-pino';
 import { rotomUsers } from '@/_db/schema/SmartRotom';
 import {
   starBankAccounts,
+  starBankTransactions,
   starBankUserAccounts,
 } from '@/_db/schema/SmartRotomStarBank';
 import {
@@ -14,7 +15,9 @@ import {
   teardownIntegration,
 } from '@/_testing/integration-harness';
 import { AccountType } from '../enums/account-type.enum';
+import { TransactionType } from '../enums/transaction-type.enum';
 import { StarbankAccountRepository } from './starbank-account.repository';
+import { StarbankTransactionRepository } from './starbank-transaction.repository';
 
 /**
  * S9 (per-owner account names) and S1 (recipient search) against a real MySQL,
@@ -25,6 +28,7 @@ import { StarbankAccountRepository } from './starbank-account.repository';
 describeIntegration('StarbankAccountRepository (MySQL)', () => {
   let db: ReturnType<typeof getIntegrationDatabase>;
   let repository: StarbankAccountRepository;
+  let transactions: StarbankTransactionRepository;
 
   // Unique per run, so rows left by other suites never match the prefix.
   const RUN = randomUUID().slice(0, 6);
@@ -50,6 +54,7 @@ describeIntegration('StarbankAccountRepository (MySQL)', () => {
     db = getIntegrationDatabase();
     const logger = { error: jest.fn(), log: jest.fn() } as unknown as Logger;
     repository = new StarbankAccountRepository(logger, db);
+    transactions = new StarbankTransactionRepository(logger, db);
   });
 
   afterAll(async () => {
@@ -246,6 +251,180 @@ describeIntegration('StarbankAccountRepository (MySQL)', () => {
       const [found] = await search(prefix, caller);
 
       expect(found.lastSeenAt?.toISOString()).toBe(stamp.toISOString());
+    });
+  });
+
+  describe('archiving a secondary account (S5)', () => {
+    const fund = (accountId: number, balance: number) =>
+      db
+        .update(starBankAccounts)
+        .set({ balance })
+        .where(eq(starBankAccounts.id, accountId));
+
+    // The same sweep the service passes: the ordinary in-transaction ledger write.
+    const sweepTo =
+      (from: number, to: number) =>
+      async (
+        tx: Parameters<typeof transactions.createInTransaction>[0],
+        locked: { balance: number; name: string },
+      ) => {
+        await transactions.createInTransaction(tx, {
+          from,
+          to,
+          amount: locked.balance,
+          reason: `Cierre de «${locked.name}»`,
+          type: TransactionType.TRANSFERENCIA,
+          idempotencyKey: `archive:${from}`,
+        });
+      };
+
+    const balanceOf = async (id: number) =>
+      (
+        await db
+          .select({ balance: starBankAccounts.balance })
+          .from(starBankAccounts)
+          .where(eq(starBankAccounts.id, id))
+      )[0].balance;
+
+    const archivedAtOf = async (id: number) =>
+      (
+        await db
+          .select({ at: starBankAccounts.archivedAt })
+          .from(starBankAccounts)
+          .where(eq(starBankAccounts.id, id))
+      )[0].at;
+
+    it('sweeps the whole balance to MAIN, ledgers it and marks the account archived', async () => {
+      const owner = await newPlayer(`arch-ok-${RUN}`);
+      const main = await createFor(owner, `arch-ok-${RUN}`, AccountType.MAIN);
+      const savings = await createFor(owner, 'Ahorros');
+      await fund(savings.id, 700);
+      await fund(main.id, 50);
+
+      await repository.archiveSecondary(
+        savings.id,
+        main.id,
+        sweepTo(savings.id, main.id),
+      );
+
+      expect(await balanceOf(savings.id)).toBe(0);
+      expect(await balanceOf(main.id)).toBe(750);
+      expect(await archivedAtOf(savings.id)).not.toBeNull();
+      const [row] = await db
+        .select()
+        .from(starBankTransactions)
+        .where(eq(starBankTransactions.fromAccountId, savings.id));
+      expect(row).toMatchObject({
+        toAccountId: main.id,
+        amount: 700,
+        reason: 'Cierre de «Ahorros»',
+      });
+    });
+
+    it('archives an empty account without moving money or writing a ledger row', async () => {
+      const owner = await newPlayer(`arch-empty-${RUN}`);
+      const main = await createFor(
+        owner,
+        `arch-empty-${RUN}`,
+        AccountType.MAIN,
+      );
+      const empty = await createFor(owner, 'Vacia');
+      const sweep = jest.fn();
+
+      await repository.archiveSecondary(empty.id, main.id, sweep);
+
+      expect(sweep).not.toHaveBeenCalled();
+      expect(await archivedAtOf(empty.id)).not.toBeNull();
+    });
+
+    it('rolls the sweep back when the archive cannot finish (atomic)', async () => {
+      const owner = await newPlayer(`arch-atomic-${RUN}`);
+      const main = await createFor(
+        owner,
+        `arch-atomic-${RUN}`,
+        AccountType.MAIN,
+      );
+      const savings = await createFor(owner, 'Atomica');
+      await fund(savings.id, 300);
+
+      await expect(
+        repository.archiveSecondary(savings.id, main.id, async (tx, locked) => {
+          await sweepTo(savings.id, main.id)(tx, locked);
+          throw new Error('boom after the sweep');
+        }),
+      ).rejects.toThrow('boom after the sweep');
+
+      expect(await balanceOf(savings.id)).toBe(300);
+      expect(await balanceOf(main.id)).toBe(0);
+      expect(await archivedAtOf(savings.id)).toBeNull();
+      const rows = await db
+        .select({ id: starBankTransactions.id })
+        .from(starBankTransactions)
+        .where(
+          or(
+            eq(starBankTransactions.fromAccountId, savings.id),
+            eq(starBankTransactions.toAccountId, savings.id),
+          ),
+        );
+      expect(rows).toHaveLength(0);
+    });
+
+    it('refuses a second archive, and refuses MAIN', async () => {
+      const owner = await newPlayer(`arch-twice-${RUN}`);
+      const main = await createFor(
+        owner,
+        `arch-twice-${RUN}`,
+        AccountType.MAIN,
+      );
+      const savings = await createFor(owner, 'Dos veces');
+      await repository.archiveSecondary(savings.id, main.id, jest.fn());
+
+      await expect(
+        repository.archiveSecondary(savings.id, main.id, jest.fn()),
+      ).rejects.toMatchObject({
+        code: 'BANK_ACCOUNT_ARCHIVED',
+        statusCode: 409,
+      });
+      await expect(
+        repository.archiveSecondary(main.id, main.id, jest.fn()),
+      ).rejects.toMatchObject({ code: 'BANK_ACCOUNT_NOT_ARCHIVABLE' });
+    });
+
+    it('refuses transfers to an archived account and leaves both balances alone', async () => {
+      const owner = await newPlayer(`arch-dest-${RUN}`);
+      const main = await createFor(owner, `arch-dest-${RUN}`, AccountType.MAIN);
+      const savings = await createFor(owner, 'Cerrada');
+      await repository.archiveSecondary(savings.id, main.id, jest.fn());
+      await fund(main.id, 100);
+
+      await expect(
+        transactions.create({
+          from: main.id,
+          to: savings.id,
+          amount: 10,
+          reason: 'x',
+          type: TransactionType.TRANSFERENCIA,
+        }),
+      ).rejects.toMatchObject({ code: 'BANK_ACCOUNT_ARCHIVED' });
+
+      expect(await balanceOf(main.id)).toBe(100);
+      expect(await balanceOf(savings.id)).toBe(0);
+    });
+
+    it('hides archived accounts from the owner list, refuses a rename, and keeps the name reserved', async () => {
+      const owner = await newPlayer(`arch-list-${RUN}`);
+      const main = await createFor(owner, `arch-list-${RUN}`, AccountType.MAIN);
+      const savings = await createFor(owner, 'Oculta');
+      await repository.archiveSecondary(savings.id, main.id, jest.fn());
+
+      const visible = await repository.findByUuid(owner);
+      expect(visible.map((a) => a.id)).toEqual([main.id]);
+      await expect(
+        repository.updateAccountDetails(savings.id, { name: 'Otra' }),
+      ).rejects.toMatchObject({ code: 'BANK_ACCOUNT_ARCHIVED' });
+      await expect(createFor(owner, 'oculta')).rejects.toMatchObject({
+        code: 'BANK_ACCOUNT_NAME_TAKEN',
+      });
     });
   });
 });

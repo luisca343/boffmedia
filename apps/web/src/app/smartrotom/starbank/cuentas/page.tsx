@@ -7,6 +7,7 @@ import { useMovements } from "../_hooks/queries";
 import { Button, Card, Ico, Skeleton, useMoney } from "../_components/ui";
 import { AccountList } from "../_components/cuentas/AccountList";
 import { AccountDetail } from "../_components/cuentas/AccountDetail";
+import { ArchiveSheet } from "../_components/cuentas/ArchiveSheet";
 import { AccountSheet } from "../_components/cuentas/AccountSheet";
 import { TxDetail } from "../_components/TxDetail";
 import { dailyBalanceSeries } from "../_utils/analytics";
@@ -29,7 +30,7 @@ function Cuentas() {
   const { uuid, accounts, main, total, count, isLoading, error, refetch, isFetching } = useStarBank();
   const from = React.useMemo(() => startOfDayISO(89), []);
   const { movements } = useMovements(uuid, accounts, { from, enabled: accounts.length > 0 });
-  const [sheet, setSheet] = React.useState<"new" | "edit" | null>(sp.get("nueva") ? "new" : null);
+  const [sheet, setSheet] = React.useState<"new" | "edit" | "archive" | null>(sp.get("nueva") ? "new" : null);
   const [open, setOpen] = React.useState<Movement | null>(null);
 
   const wanted = Number(sp.get("cuenta"));
@@ -106,11 +107,15 @@ function Cuentas() {
             rows={mine.slice(0, 6)}
             onOpen={setOpen}
             onEdit={() => setSheet("edit")}
+            onArchive={() => setSheet("archive")}
           />
         )}
       </div>
 
-      {sheet && uuid && (
+      {sheet === "archive" && uuid && selected && (
+        <ArchiveSheet uuid={uuid} account={selected} onClose={() => setSheet(null)} onDone={() => { if (main) select(main.id); }} />
+      )}
+      {(sheet === "new" || sheet === "edit") && uuid && (
         <AccountSheet
           uuid={uuid}
           account={sheet === "edit" ? selected ?? undefined : undefined}

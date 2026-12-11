@@ -57,8 +57,24 @@
       "es": "La verificación en dos pasos no está disponible en este servidor. Avisa a un administrador.",
       "where": "api/auth/two-factor/two-factor.service.ts"
     },
+    "BANK_ACCOUNT_ARCHIVED": {
+      "es": "Esa cuenta está archivada.",
+      "where": "smartrotom/starbank"
+    },
     "BANK_ACCOUNT_NAME_TAKEN": {
       "es": "Ya tienes una cuenta con ese nombre.",
+      "where": "smartrotom/starbank"
+    },
+    "BANK_REPORT_NO_WEB_ACCOUNT": {
+      "es": "Para reportar un movimiento necesitas vincular tu cuenta de la web a tu jugador.",
+      "where": "smartrotom/starbank"
+    },
+    "BANK_TRANSACTION_NOT_YOURS": {
+      "es": "Ese movimiento no es tuyo.",
+      "where": "smartrotom/starbank"
+    },
+    "BANK_ACCOUNT_NOT_ARCHIVABLE": {
+      "es": "Solo las cuentas secundarias se pueden archivar.",
       "where": "smartrotom/starbank"
     },
     "BANK_ACCOUNT_NOT_OWNED": {

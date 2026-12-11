@@ -410,8 +410,13 @@ export class StarbankTransactionService {
   async getAccountTransactions(
     accountId: number,
     range: HistoryRange = {},
+    callerUuid?: string,
   ): Promise<StarBankTransaction[]> {
-    return await this.transactionRepository.findByAccountId(accountId, range);
+    return await this.transactionRepository.findByAccountId(
+      accountId,
+      range,
+      callerUuid,
+    );
   }
 
   async getUserTransactions(
@@ -419,6 +424,14 @@ export class StarbankTransactionService {
     range: HistoryRange = {},
   ): Promise<StarBankTransaction[]> {
     return await this.transactionRepository.findByUserUuid(uuid, range);
+  }
+
+  isPartyToTransaction(transactionId: number, uuid: string): Promise<boolean> {
+    return this.transactionRepository.isPartyToTransaction(transactionId, uuid);
+  }
+
+  findWebsiteUserId(uuid: string): Promise<number | null> {
+    return this.transactionRepository.findWebsiteUserId(uuid);
   }
 
   async getAccountTransfers(

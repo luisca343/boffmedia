@@ -34,6 +34,13 @@ export interface SBTransaction {
   displayAccountType?: string;
   displayImage?: string;
   isPayer?: boolean;
+  /**
+   * The row's side is one of the caller's own accounts, archived ones included (set by the
+   * history routes). TODO: drop these two once `pnpm generate:shared` publishes them on
+   * `StarBankTransaction`; until then they are read through this local type.
+   */
+  fromOwned?: boolean;
+  toOwned?: boolean;
   balance?: number;
 }
 

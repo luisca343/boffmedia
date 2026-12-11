@@ -2,16 +2,18 @@ import { HttpException, Injectable, Inject } from '@nestjs/common';
 import { createHash } from 'node:crypto';
 import { setTimeout as delay } from 'node:timers/promises';
 import { ConflictError } from '@/common/errors/domain-error';
+import { ApiErrorCode } from '@/common/errors/error-codes.generated';
 import { DRIZZLE } from '@api/_utils/drizzle/drizzle.module';
 import type { DrizzleTx } from '@api/_utils/drizzle/drizzle-tx';
 import { MySql2Database } from 'drizzle-orm/mysql2';
-import { and, eq, gte, inArray, lt, or, desc, type SQL } from 'drizzle-orm';
+import { and, eq, gte, inArray, lt, or, desc, sql, type SQL } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/mysql-core';
 import {
   starBankAccounts,
   starBankTransactions,
   starBankUserAccounts,
 } from '@/_db/schema/SmartRotomStarBank';
+import { boffMediaUsers } from '@/_db/schema/BoffMedia';
 import { StarBankTransaction } from '../entities/starbank-transaction.entity';
 import { AccountType } from '../enums/account-type.enum';
 import { TransactionType } from '../enums/transaction-type.enum';
@@ -60,6 +62,7 @@ export class StarbankTransactionRepository implements IStarbankTransactionReposi
           id: starBankAccounts.id,
           balance: starBankAccounts.balance,
           type: starBankAccounts.type,
+          archivedAt: starBankAccounts.archivedAt,
         })
         .from(starBankAccounts)
         .where(eq(starBankAccounts.id, id))
@@ -168,6 +171,14 @@ export class StarbankTransactionRepository implements IStarbankTransactionReposi
     }
     if (!toAccount) {
       return { success: false, message: 'Destination account not found' };
+    }
+    // An archived account has been swept and closed: nothing may land on it. Read under the
+    // same row lock the archive takes, so a transfer cannot slip in after the sweep.
+    if (toAccount.archivedAt) {
+      throw new ConflictError(
+        ApiErrorCode.BANK_ACCOUNT_ARCHIVED,
+        'Destination account is archived',
+      );
     }
     if (
       !Number.isSafeInteger(fromAccount.balance) ||
@@ -409,10 +420,14 @@ export class StarbankTransactionRepository implements IStarbankTransactionReposi
   async findByAccountId(
     accountId: number,
     range: HistoryRange = {},
+    callerUuid?: string,
   ): Promise<StarBankTransaction[]> {
     try {
       const toJoin = alias(starBankAccounts, 'to');
       const fromJoin = alias(starBankAccounts, 'from');
+      // Ownership flags come from the caller's links, archived accounts included, so a row
+      // between MAIN and an archived secondary keeps reading as internal. No caller = false.
+      const owned = callerUuid ? this.ownedAccountIds(callerUuid) : null;
 
       const result = await this.db
         .select({
@@ -420,6 +435,12 @@ export class StarbankTransactionRepository implements IStarbankTransactionReposi
           from: starBankTransactions.fromAccountId,
           to: starBankTransactions.toAccountId,
           isPayer: eq(starBankTransactions.fromAccountId, accountId),
+          fromOwned: owned
+            ? inArray(starBankTransactions.fromAccountId, owned)
+            : sql<boolean>`false`,
+          toOwned: owned
+            ? inArray(starBankTransactions.toAccountId, owned)
+            : sql<boolean>`false`,
           amount: starBankTransactions.amount,
           reason: starBankTransactions.reason,
           fromBalance: starBankTransactions.fromBalance,
@@ -478,6 +499,8 @@ export class StarbankTransactionRepository implements IStarbankTransactionReposi
           from: starBankTransactions.fromAccountId,
           to: starBankTransactions.toAccountId,
           isPayer: inArray(starBankTransactions.fromAccountId, owned),
+          fromOwned: inArray(starBankTransactions.fromAccountId, owned),
+          toOwned: inArray(starBankTransactions.toAccountId, owned),
           amount: starBankTransactions.amount,
           reason: starBankTransactions.reason,
           fromBalance: starBankTransactions.fromBalance,
@@ -516,6 +539,39 @@ export class StarbankTransactionRepository implements IStarbankTransactionReposi
       if (error instanceof HttpException) throw error;
       throw new Error(`Failed to find user transactions: ${error.message}`);
     }
+  }
+
+  async isPartyToTransaction(
+    transactionId: number,
+    uuid: string,
+  ): Promise<boolean> {
+    const [row] = await this.db
+      .select({ id: starBankTransactions.id })
+      .from(starBankTransactions)
+      .innerJoin(
+        starBankUserAccounts,
+        or(
+          eq(starBankUserAccounts.accountId, starBankTransactions.fromAccountId),
+          eq(starBankUserAccounts.accountId, starBankTransactions.toAccountId),
+        ),
+      )
+      .where(
+        and(
+          eq(starBankTransactions.id, transactionId),
+          eq(starBankUserAccounts.uuid, uuid),
+        ),
+      )
+      .limit(1);
+    return Boolean(row);
+  }
+
+  async findWebsiteUserId(uuid: string): Promise<number | null> {
+    const [row] = await this.db
+      .select({ id: boffMediaUsers.id })
+      .from(boffMediaUsers)
+      .where(eq(boffMediaUsers.uuid, uuid))
+      .limit(1);
+    return row?.id ?? null;
   }
 
   async findTransfersByAccount(
@@ -683,6 +739,10 @@ export class StarbankTransactionRepository implements IStarbankTransactionReposi
       to: dbResult.to,
       // MySQL returns 1/0 for boolean select expressions
       isPayer: !!dbResult.isPayer,
+      // Only the two history reads select these; other reads leave them absent.
+      fromOwned:
+        dbResult.fromOwned === undefined ? undefined : !!dbResult.fromOwned,
+      toOwned: dbResult.toOwned === undefined ? undefined : !!dbResult.toOwned,
       amount: dbResult.amount,
       reason: dbResult.reason,
       fromBalance: dbResult.fromBalance,

@@ -305,6 +305,7 @@ export type { GobiernoCensoListEntity } from './models/GobiernoCensoListEntity';
 export type { GobiernoCountersEntity } from './models/GobiernoCountersEntity';
 export type { GobiernoDenunciaEntity } from './models/GobiernoDenunciaEntity';
 export type { GobiernoDenunciaListEntity } from './models/GobiernoDenunciaListEntity';
+export type { GobiernoEconomiaEntity } from './models/GobiernoEconomiaEntity';
 export type { GobiernoEventoCapturaEntity } from './models/GobiernoEventoCapturaEntity';
 export type { GobiernoEventoCapturasResponseEntity } from './models/GobiernoEventoCapturasResponseEntity';
 export { GobiernoEventoEntity } from './models/GobiernoEventoEntity';

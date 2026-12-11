@@ -21,6 +21,7 @@ import { StarbankPaymentRequestService } from './services/starbank-payment-reque
 import { WingullFacadeService } from '../wingull/wingull.facade.service';
 import { AccountType } from './enums/account-type.enum';
 import { Logger } from 'nestjs-pino';
+import { ModerationService } from '@api/boffmedia/moderation/moderation.service';
 import { PresenceService } from '@api/_utils/sockets/presence.service';
 
 const mockMainAccount = {
@@ -77,6 +78,8 @@ describe('StarbankFacadeService', () => {
       | 'getUserTransfers'
       | 'resolveMintAccounts'
       | 'mintToMainInTransaction'
+      | 'isPartyToTransaction'
+      | 'findWebsiteUserId'
     >
   >;
   let wingullFacadeService: jest.Mocked<
@@ -84,6 +87,7 @@ describe('StarbankFacadeService', () => {
   >;
   let logger: jest.Mocked<Pick<Logger, 'log' | 'warn' | 'error'>>;
   let presence: { isOnline: jest.Mock };
+  let moderation: jest.Mocked<Pick<ModerationService, 'report'>>;
 
   beforeEach(async () => {
     const mockAccountService = {
@@ -109,7 +113,11 @@ describe('StarbankFacadeService', () => {
       getUserTransfers: jest.fn(),
       resolveMintAccounts: jest.fn(),
       mintToMainInTransaction: jest.fn(),
+      isPartyToTransaction: jest.fn(),
+      findWebsiteUserId: jest.fn(),
     };
+
+    const mockModeration = { report: jest.fn() };
 
     const mockWingullFacadeService = {
       updateBalance: jest.fn(),
@@ -135,6 +143,7 @@ describe('StarbankFacadeService', () => {
         { provide: WingullFacadeService, useValue: mockWingullFacadeService },
         { provide: PresenceService, useValue: mockPresence },
         { provide: StarbankPaymentRequestService, useValue: {} },
+        { provide: ModerationService, useValue: mockModeration },
         { provide: Logger, useValue: mockLogger },
       ],
     }).compile();
@@ -145,6 +154,7 @@ describe('StarbankFacadeService', () => {
     wingullFacadeService = module.get(WingullFacadeService);
     logger = module.get(Logger);
     presence = module.get(PresenceService);
+    moderation = module.get(ModerationService);
   });
 
   it('should be defined', () => {
@@ -443,6 +453,7 @@ describe('StarbankFacadeService', () => {
       expect(transactionService.getAccountTransactions).toHaveBeenCalledWith(
         1,
         { limit: 50 },
+        OWNER,
       );
       expect(result).toEqual([mockTransaction]);
     });
@@ -456,6 +467,7 @@ describe('StarbankFacadeService', () => {
       expect(transactionService.getAccountTransactions).toHaveBeenCalledWith(
         1,
         { limit: 10 },
+        OWNER,
       );
     });
 
@@ -474,6 +486,7 @@ describe('StarbankFacadeService', () => {
       expect(transactionService.getAccountTransactions).toHaveBeenCalledWith(
         1,
         range,
+        OWNER,
       );
     });
 
@@ -660,6 +673,68 @@ describe('StarbankFacadeService', () => {
       await service.pushBalanceToGame('test-uuid-1234');
 
       expect(wingullFacadeService.updateBalance).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('reportMovement', () => {
+    it('refuses a player who is not a party to the movement', async () => {
+      transactionService.isPartyToTransaction.mockResolvedValue(false);
+
+      await expect(
+        service.reportMovement(9, { reason: 'other' }, 'test-uuid-1234'),
+      ).rejects.toBeInstanceOf(ForbiddenError);
+      expect(moderation.report).not.toHaveBeenCalled();
+    });
+
+    it('refuses a player with no linked website account', async () => {
+      transactionService.isPartyToTransaction.mockResolvedValue(true);
+      transactionService.findWebsiteUserId.mockResolvedValue(null);
+
+      await expect(
+        service.reportMovement(9, { reason: 'other' }, 'test-uuid-1234'),
+      ).rejects.toMatchObject({ code: 'BANK_REPORT_NO_WEB_ACCOUNT' });
+      expect(moderation.report).not.toHaveBeenCalled();
+    });
+
+    it('files reason other with the Starbank reason and the text in detail', async () => {
+      transactionService.isPartyToTransaction.mockResolvedValue(true);
+      transactionService.findWebsiteUserId.mockResolvedValue(5);
+      moderation.report.mockResolvedValue({
+        received: true,
+        duplicate: false,
+        reportId: 31,
+      });
+
+      const res = await service.reportMovement(
+        9,
+        { reason: 'wrong_amount', detail: 'Eran 500' },
+        'test-uuid-1234',
+      );
+
+      expect(res).toEqual({ reportId: 31, duplicate: false });
+      expect(moderation.report).toHaveBeenCalledWith(
+        5,
+        {
+          contentType: 'starbank_movement',
+          contentId: '9',
+          reason: 'other',
+          detail: 'El importe no es correcto: Eran 500',
+        },
+        { dedicatedEntry: true },
+      );
+    });
+
+    it('throws instead of showing R-0000 when the report id cannot be read back', async () => {
+      transactionService.isPartyToTransaction.mockResolvedValue(true);
+      transactionService.findWebsiteUserId.mockResolvedValue(5);
+      moderation.report.mockResolvedValue({
+        received: true,
+        duplicate: false,
+      } as any);
+
+      await expect(
+        service.reportMovement(9, { reason: 'other' }, 'test-uuid-1234'),
+      ).rejects.toThrow(/could not be read back/);
     });
   });
 });

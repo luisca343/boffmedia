@@ -1,6 +1,6 @@
 import { Injectable, Inject } from '@nestjs/common';
 import { MySql2Database } from 'drizzle-orm/mysql2';
-import { and, desc, eq, or, sql } from 'drizzle-orm';
+import { and, desc, eq, gte, inArray, or, sql } from 'drizzle-orm';
 import { DRIZZLE } from '@api/_utils/drizzle/drizzle.module';
 import {
   gobiernoMultas,
@@ -9,6 +9,7 @@ import {
   GobiernoTasa,
 } from '@/_db/schema/SmartRotomGobierno';
 import {
+  starBankAccounts,
   starBankTransactions,
   StarBankTransaction,
 } from '@/_db/schema/SmartRotomStarBank';
@@ -194,5 +195,52 @@ export class HaciendaRepository {
           eq(starBankTransactions.toAccountId, treasuryId),
         ),
       );
+  }
+
+  // ==================== ECONOMÍA (public aggregate, computed on read) ====================
+
+  /**
+   * Four public figures and nothing per player: what the players hold between them (MAIN +
+   * SECONDARY balances), the treasury (GOVERNMENT), the market escrow (MARKET), and the total
+   * moved through the ledger since `since`. Two aggregate queries, no cache.
+   */
+  async getEconomySnapshot(since: Date): Promise<{
+    circulating: number;
+    treasury: number;
+    marketEscrow: number;
+    movedToday: number;
+  }> {
+    const balances = await this.db
+      .select({
+        type: starBankAccounts.type,
+        total: sql<string>`COALESCE(SUM(${starBankAccounts.balance}), 0)`,
+      })
+      .from(starBankAccounts)
+      .where(
+        inArray(starBankAccounts.type, [
+          'MAIN',
+          'SECONDARY',
+          'GOVERNMENT',
+          'MARKET',
+        ]),
+      )
+      .groupBy(starBankAccounts.type);
+    const byType = new Map(
+      balances.map((row) => [row.type, Number(row.total)]),
+    );
+
+    const [moved] = await this.db
+      .select({
+        total: sql<string>`COALESCE(SUM(${starBankTransactions.amount}), 0)`,
+      })
+      .from(starBankTransactions)
+      .where(gte(starBankTransactions.date, since));
+
+    return {
+      circulating: (byType.get('MAIN') ?? 0) + (byType.get('SECONDARY') ?? 0),
+      treasury: byType.get('GOVERNMENT') ?? 0,
+      marketEscrow: byType.get('MARKET') ?? 0,
+      movedToday: Number(moved?.total ?? 0),
+    };
   }
 }

@@ -5,12 +5,13 @@ import { useTranslations } from "next-intl";
 import useStarBank from "../_hooks/useStarBank";
 import { useMovements } from "../_hooks/queries";
 import { useStarBankStore } from "../_stores/useStarBankStore";
-import { Skeleton, Card, Button, Ico } from "../_components/ui";
+import { Skeleton, Card, Button, Ico, toast } from "../_components/ui";
 import { FilterBar, type MovView } from "../_components/movimientos/FilterBar";
 import { FiltersSheet } from "../_components/movimientos/FiltersSheet";
 import { MovementList } from "../_components/movimientos/MovementList";
 import { CalendarView } from "../_components/movimientos/CalendarView";
 import { PeriodSummary, SummaryLine } from "../_components/movimientos/PeriodSummary";
+import { csvFilename, downloadCsv, movementsToCsv } from "../_utils/csv";
 import { TxDetail } from "../_components/TxDetail";
 import { isNewSince } from "../_components/TxRow";
 import { CATEGORIES, type CategoryId } from "../_utils/categories";
@@ -134,6 +135,16 @@ function Movimientos() {
     if (key === "cat") next.category = "all";
     replace(next, view);
   };
+  const exportCsv = () => {
+    if (filtered.length === 0) return;
+    const labels = {
+      ref: t("movimientos.csv.ref"), date: t("movimientos.csv.date"), account: t("movimientos.csv.account"), counterparty: t("movimientos.csv.counterparty"),
+      concept: t("movimientos.csv.concept"), kind: t("movimientos.csv.kind"), amount: t("movimientos.csv.amount"), balance: t("movimientos.csv.balance"),
+      in: t("movimientos.csv.in"), out: t("movimientos.csv.out"), internal: t("movimientos.csv.internal"),
+    };
+    downloadCsv(csvFilename(filtered), movementsToCsv(filtered, labels));
+    toast(t("movimientos.exportDone", { count: filtered.length }));
+  };
   const clear = () => { setQ(""); replace(DEFAULT_FILTERS, view); };
 
   if (loadingAccounts || (isLoading && accounts.length > 0)) return <Skel />;
@@ -166,6 +177,12 @@ function Movimientos() {
           chips={chips}
           onDropChip={drop}
         />
+      </div>
+
+      <div className="flex justify-end px-[var(--sb-px)]">
+        <Button variant="neutral" size="sm" aria-label={t("movimientos.exportAria")} disabled={filtered.length === 0} onClick={exportCsv}>
+          <Ico name="download" size={16} /> {t("common.export")}
+        </Button>
       </div>
 
       {view === "list" ? (

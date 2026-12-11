@@ -1,10 +1,15 @@
 import { HttpException, Injectable, Inject } from '@nestjs/common';
 import { DRIZZLE } from '@api/_utils/drizzle/drizzle.module';
 import { MySql2Database } from 'drizzle-orm/mysql2';
-import { and, asc, eq, like, ne } from 'drizzle-orm';
+import type { DrizzleTx } from '@api/_utils/drizzle/drizzle-tx';
+import { and, asc, eq, isNull, like, ne } from 'drizzle-orm';
 import { RowDataPacket } from 'mysql2';
 import { rotomUsers } from '@/_db/schema/SmartRotom';
-import { ConflictError } from '@/common/errors/domain-error';
+import {
+  ConflictError,
+  ForbiddenError,
+  NotFoundError,
+} from '@/common/errors/domain-error';
 import { ApiErrorCode } from '@/common/errors/error-codes.generated';
 import {
   StarBankAccount as DbStarBankAccount,
@@ -148,6 +153,16 @@ export class StarbankAccountRepository
     if (Object.keys(changes).length === 0) return;
 
     try {
+      const [current] = await this.db
+        .select({ archivedAt: starBankAccounts.archivedAt })
+        .from(starBankAccounts)
+        .where(eq(starBankAccounts.id, accountId));
+      if (current?.archivedAt) {
+        throw new ConflictError(
+          ApiErrorCode.BANK_ACCOUNT_ARCHIVED,
+          'An archived account cannot be edited',
+        );
+      }
       await this.db
         .update(starBankAccounts)
         .set(changes as DbStarBankAccount)
@@ -157,6 +172,7 @@ export class StarbankAccountRepository
       // The per-owner unique rule (name_scope, type, name) is the guarantee; the form
       // only shows its message.
       if (this.isDuplicateEntry(error)) throw this.nameTaken();
+      if (error instanceof ConflictError) throw error;
       this.logger.error(`Failed to update account ${accountId}:`, error);
       // A typed HTTP error (404/403/409…) has to reach the client as itself;
       // wrapping it in a bare Error turned all of them into 500s.
@@ -285,6 +301,68 @@ export class StarbankAccountRepository
       if (error instanceof HttpException) throw error;
       throw new Error(`Failed to search recipients: ${error.message}`);
     }
+  }
+
+  /**
+   * Archives a SECONDARY account in ONE transaction: both account rows are locked (in id order,
+   * the order every transfer locks in, so this cannot deadlock against one), `sweep` moves the
+   * whole balance to MAIN on this same transaction, and `archived_at` is set. If any step throws,
+   * nothing is kept. `sweep` is not called for an empty account. A second call finds the account
+   * already archived and is refused with BANK_ACCOUNT_ARCHIVED.
+   */
+  async archiveSecondary(
+    accountId: number,
+    mainAccountId: number,
+    sweep: (
+      tx: DrizzleTx,
+      account: { balance: number; name: string },
+    ) => Promise<void>,
+  ): Promise<void> {
+    await this.db.transaction(async (tx) => {
+      const lock = async (id: number) => {
+        const [row] = await tx
+          .select({
+            id: starBankAccounts.id,
+            name: starBankAccounts.name,
+            balance: starBankAccounts.balance,
+            type: starBankAccounts.type,
+            archivedAt: starBankAccounts.archivedAt,
+          })
+          .from(starBankAccounts)
+          .where(eq(starBankAccounts.id, id))
+          .for('update');
+        return row;
+      };
+      const first = await lock(Math.min(accountId, mainAccountId));
+      const second = await lock(Math.max(accountId, mainAccountId));
+      const account = first?.id === accountId ? first : second;
+
+      if (!account) {
+        throw new NotFoundError(
+          ApiErrorCode.BANK_SOURCE_ACCOUNT_NOT_FOUND,
+          `Account ${accountId} does not exist`,
+        );
+      }
+      if (account.type !== AccountType.SECONDARY) {
+        throw new ForbiddenError(
+          ApiErrorCode.BANK_ACCOUNT_NOT_ARCHIVABLE,
+          'Only secondary accounts can be archived',
+        );
+      }
+      if (account.archivedAt) {
+        throw new ConflictError(
+          ApiErrorCode.BANK_ACCOUNT_ARCHIVED,
+          'Account is already archived',
+        );
+      }
+      if (account.balance > 0) {
+        await sweep(tx, { balance: account.balance, name: account.name });
+      }
+      await tx
+        .update(starBankAccounts)
+        .set({ archivedAt: new Date() })
+        .where(eq(starBankAccounts.id, accountId));
+    });
   }
 
   async updateBalance(accountId: number, newBalance: number): Promise<boolean> {
@@ -454,7 +532,12 @@ export class StarbankAccountRepository
           starBankUserAccounts,
           eq(starBankAccounts.id, starBankUserAccounts.accountId),
         )
-        .where(eq(starBankUserAccounts.uuid, uuid))
+        .where(
+          and(
+            eq(starBankUserAccounts.uuid, uuid),
+            isNull(starBankAccounts.archivedAt),
+          ),
+        )
         .execute();
 
       return result.map(this.mapToEntity);
@@ -477,6 +560,7 @@ export class StarbankAccountRepository
           type: starBankAccounts.type,
         })
         .from(starBankAccounts)
+        .where(isNull(starBankAccounts.archivedAt))
         .execute();
 
       return result.map(this.mapToEntity);

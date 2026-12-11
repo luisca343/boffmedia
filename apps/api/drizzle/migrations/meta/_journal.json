@@ -92,6 +92,13 @@
       "when": 1797013568053,
       "tag": "0012_starbank_payment_requests",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "5",
+      "when": 1797017570438,
+      "tag": "0013_starbank_account_archived_at",
+      "breakpoints": true
     }
   ]
 }

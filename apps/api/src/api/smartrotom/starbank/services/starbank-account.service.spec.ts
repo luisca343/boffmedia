@@ -6,7 +6,10 @@ import {
 } from '@nestjs/common';
 import { Logger } from 'nestjs-pino';
 import { StarbankAccountService } from './starbank-account.service';
-import { STARBANK_ACCOUNT_REPOSITORY_TOKEN } from '@api/_utils/repositories/interfaces/repository.token';
+import {
+  STARBANK_ACCOUNT_REPOSITORY_TOKEN,
+  STARBANK_TRANSACTION_REPOSITORY_TOKEN,
+} from '@api/_utils/repositories/interfaces/repository.token';
 import { AccountType } from '../enums/account-type.enum';
 import { CreateAccountDto } from '../dto/create-account.dto';
 
@@ -69,6 +72,7 @@ describe('StarbankAccountService', () => {
           provide: STARBANK_ACCOUNT_REPOSITORY_TOKEN,
           useValue: accountRepository,
         },
+        { provide: STARBANK_TRANSACTION_REPOSITORY_TOKEN, useValue: {} },
       ],
     }).compile();
 

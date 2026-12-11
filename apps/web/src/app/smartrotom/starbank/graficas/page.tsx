@@ -3,7 +3,7 @@ import * as React from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
 import useStarBank from "../_hooks/useStarBank";
-import { useMovements } from "../_hooks/queries";
+import { useEconomy, useMovements } from "../_hooks/queries";
 import { Button, Card, Ico, Money, Seg, Skeleton, useMoney } from "../_components/ui";
 import { Pill } from "../_components/movimientos/FilterBar";
 import { TxRow } from "../_components/TxRow";
@@ -157,6 +157,51 @@ function CategoryBars({ rows, empty }: { rows: readonly CategoryTotal[]; empty: 
   );
 }
 
+/** Minutes since `iso`, floored; 0 for anything in the future or unparseable. */
+function minutesSince(iso: string): number {
+  const ms = Date.now() - +new Date(iso);
+  return Number.isFinite(ms) && ms > 0 ? Math.floor(ms / 60_000) : 0;
+}
+
+/** «Economía de Teras»: public server-wide figures, independent of the period and account picked above. */
+function EconomyCard() {
+  const t = useTranslations("starbank");
+  const { data, isLoading, isError, refetch, isFetching } = useEconomy();
+  const minutes = data ? minutesSince(data.generatedAt) : 0;
+  const when = minutes < 1 ? t("analisis.eco.now") : t("analisis.eco.ago", { minutes });
+  const items = data
+    ? [
+        { k: "circulating", v: data.circulating },
+        { k: "treasury", v: data.treasury },
+        { k: "escrow", v: data.marketEscrow },
+        { k: "moved", v: data.movedToday },
+      ]
+    : [];
+  return (
+    <Card className="p-5 min-[1100px]:col-span-12" aria-label={t("analisis.eco.title")}>
+      <H2 sub={data ? t("analisis.eco.sub", { when }) : undefined}>{t("analisis.eco.title")}</H2>
+      {isLoading ? (
+        <div className="mt-3 grid gap-4 min-[700px]:grid-cols-4" aria-busy="true"><Skeleton className="h-16" /><Skeleton className="h-16" /><Skeleton className="h-16" /><Skeleton className="h-16" /></div>
+      ) : isError || !data ? (
+        <div role="alert" className="mt-3 flex flex-wrap items-center gap-3 text-[0.84375rem] text-sb-fg-muted">
+          <Ico name="alert" size={16} className="text-sb-warn" /> {t("analisis.eco.error")}
+          <Button size="sm" variant="neutral" loading={isFetching} onClick={() => void refetch()}><Ico name="refresh" size={14} /> {t("common.retry")}</Button>
+        </div>
+      ) : (
+        <dl className="m-0 mt-3 grid gap-4 min-[700px]:grid-cols-4">
+          {items.map((e) => (
+            <div key={e.k} className="flex flex-col gap-0.5">
+              <dt className="text-[0.78125rem] text-sb-fg-muted">{t(`analisis.eco.${e.k}`)}</dt>
+              <dd className="m-0"><Money value={e.v} className="font-sb-display text-[1.5rem] font-extrabold tracking-[-0.02em] text-sb-fg" /></dd>
+              <dd className="m-0 text-[0.75rem] text-sb-fg-muted">{t(`analisis.eco.${e.k}Sub`)}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
+    </Card>
+  );
+}
+
 function H2({ children, sub }: { children: React.ReactNode; sub?: React.ReactNode }) {
   return (
     <div className="flex items-baseline justify-between gap-3">
@@ -273,6 +318,7 @@ export default function Analisis() {
           <div className="mt-6"><H2>{t("analisis.from")}</H2></div>
           <CategoryBars rows={catsIn} empty={t("analisis.noIn")} />
         </Card>
+        <EconomyCard />
       </div>
 
       {open && <TxDetail movement={open} onClose={() => setOpen(null)} />}

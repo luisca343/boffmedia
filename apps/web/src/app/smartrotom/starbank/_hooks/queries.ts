@@ -5,6 +5,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import type {
   CreatePaymentRequestDto,
   CreateTransferDto,
+  GobiernoEconomiaEntity,
   StarBankAccount,
   StarBankPaymentRequest,
   StarBankPaymentRequestGroup,
@@ -14,6 +15,7 @@ import type {
 } from "@boffmedia/shared"
 import {
   rotomAuthedGETOrThrow,
+  rotomAuthedPATCHOrThrow,
   rotomAuthedPOSTOrThrow,
   rotomMultipartPATCHOrThrow,
   rotomMultipartPOSTOrThrow,
@@ -31,6 +33,7 @@ export const starbankKeys = {
   fines: (uuid?: string | null) => ["starbank", "fines", uuid] as const,
   requests: (uuid?: string | null) => ["starbank", "requests", uuid] as const,
   market: (uuid?: string | null) => ["starbank", "market", uuid] as const,
+  economy: ["starbank", "economy"] as const,
 }
 
 // ── Reads ────────────────────────────────────────────────────────────────────
@@ -153,6 +156,15 @@ export function useMarketOrders(uuid?: string | null) {
     queryKey: starbankKeys.market(uuid),
     queryFn: () => rotomAuthedGETOrThrow<MarketOrder[]>(`/wigglypop/orders/user/${uuid}`),
     enabled: Boolean(uuid),
+  })
+}
+
+/** Public server-wide figures for «Economía de Teras» (no player data; computed on read, refreshed at most once a minute). */
+export function useEconomy() {
+  return useQuery({
+    queryKey: starbankKeys.economy,
+    queryFn: () => rotomAuthedGETOrThrow<GobiernoEconomiaEntity>("/gobierno/hacienda/economia"),
+    staleTime: 60_000,
   })
 }
 
@@ -280,5 +292,37 @@ export function useRequestActionMutation(uuid?: string | null) {
     onSettled: () => {
       void qc.invalidateQueries({ queryKey: starbankKeys.requests(uuid) })
     },
+  })
+}
+
+/**
+ * Archives a secondary account: the server sweeps its whole balance to the main account and hides
+ * it in ONE transaction, so on success the accounts and every history read are stale.
+ */
+export function useArchiveAccountMutation(uuid?: string | null) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (id: number) => rotomAuthedPATCHOrThrow<StarBankAccount>(`/starbank/accounts/${id}/archive`, {}),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: starbankKeys.accounts(uuid) })
+      void qc.invalidateQueries({ queryKey: ["starbank", "history"] })
+    },
+  })
+}
+
+export type MovementReportReason = "not_recognized" | "wrong_amount" | "not_received" | "other"
+
+export interface MovementReportResult {
+  /** The stored report id, shown to the player as the report's reference. */
+  reportId: number
+  /** True when this replaced the player's earlier report on the same movement. */
+  duplicate: boolean
+}
+
+/** «Reportar un problema» on a receipt. The server checks the player is a party to the movement. */
+export function useReportMovementMutation() {
+  return useMutation({
+    mutationFn: ({ id, reason, detail }: { id: number; reason: MovementReportReason; detail?: string }) =>
+      rotomAuthedPOSTOrThrow<MovementReportResult>(`/starbank/transactions/${id}/report`, detail ? { reason, detail } : { reason }),
   })
 }

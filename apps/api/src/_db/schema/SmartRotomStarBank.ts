@@ -40,6 +40,10 @@ export const starBankAccounts = mysqlTable(
     // only the scope of the name-uniqueness rule below: not an FK on purpose ('' is
     // a sentinel) and not the ownership source, which stays rotom_starbank_user_accounts.
     nameScope: char('name_scope', { length: 36 }).notNull().default(''),
+    // Set when the owner archives a SECONDARY account (its balance was swept to MAIN in the
+    // same transaction). NULL = live. An archived account keeps its row, its ledger history
+    // and its name (the name_scope unique still covers it, so the name stays reserved).
+    archivedAt: timestamp('archived_at', { mode: 'date' }).default(sql`NULL`),
   },
   // A unique `(name_scope, type, name)` does two jobs. House accounts
   // (src/seed/house-accounts.ts) all carry scope '', so `(type, name)` stays

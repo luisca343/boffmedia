@@ -162,6 +162,17 @@ describe('ModerationService', () => {
       expect(repo.loadContent).not.toHaveBeenCalled();
     });
 
+    it('refuses a surface that has its own report route on the generic path', async () => {
+      await expect(
+        service.report(7, {
+          contentType: 'starbank_movement',
+          contentId: '12',
+          reason: REPORT_REASON.OTHER,
+        }),
+      ).rejects.toBeInstanceOf(BadRequestException);
+      expect(repo.upsertReport).not.toHaveBeenCalled();
+    });
+
     it('refuses an id the surface could not have', async () => {
       await expect(
         service.report(7, {

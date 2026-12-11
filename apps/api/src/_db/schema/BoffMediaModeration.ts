@@ -42,6 +42,9 @@ export const REPORTABLE_CONTENT = {
   FORUM_POST: 'forum_post',
   ROOKER_POST: 'rooker_post',
   USER_PROFILE: 'user_profile',
+  // A Starbank ledger row. Reported only through the Starbank report route (a
+  // party to the movement), never through the generic moderation endpoint.
+  STARBANK_MOVEMENT: 'starbank_movement',
 } as const;
 
 export type ReportableContentType =

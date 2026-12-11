@@ -238,7 +238,22 @@
       "srOut": "Outgoing",
       "srInternal": "Between your accounts",
       "toAccount": "To {name}",
-      "archivedAccount": "Archived account"
+      "archivedAccount": "Archived account",
+      "exportAria": "Export statement",
+      "exportDone": "{count, plural, one {Statement exported: 1 movement} other {Statement exported: # movements}}",
+      "csv": {
+        "ref": "Reference",
+        "date": "Date",
+        "account": "Account",
+        "counterparty": "Counterparty",
+        "concept": "Concept",
+        "kind": "Type",
+        "amount": "Amount (₽)",
+        "balance": "Balance after (₽)",
+        "in": "In",
+        "out": "Out",
+        "internal": "Internal"
+      }
     },
     "recibo": {
       "title": "Receipt",
@@ -282,7 +297,24 @@
         "VENTA_P2P": "Market (sale)",
         "other": "Movement"
       },
-      "split": "Split this expense"
+      "split": "Split this expense",
+      "report": "Report a problem",
+      "reportTitle": "What happened with this movement?",
+      "reportReasons": "Reason",
+      "reason": {
+        "not_recognized": "I don't recognise this movement",
+        "wrong_amount": "The amount is wrong",
+        "not_received": "I didn't get what was agreed",
+        "other": "Another reason"
+      },
+      "reportTextLabel": "Tell us in your own words (optional)",
+      "reportTextPlaceholder": "What you expected and what happened",
+      "reportHint": "Teras staff will receive the receipt with reference {ref}.",
+      "reportSend": "Send to staff",
+      "reportSending": "Sending…",
+      "reportSent": "Report {id} sent.",
+      "reportSentSub": "We will send you a notification when it has been reviewed.",
+      "reportFailed": "The report could not be sent."
     },
     "cuenta": {
       "title": "Accounts",
@@ -327,7 +359,17 @@
       "saving": "Saving…",
       "created": "Account “{name}” created",
       "saved": "Account updated",
-      "failed": "The account could not be saved"
+      "failed": "The account could not be saved",
+      "archive": "Archive",
+      "archiveTitle": "Archive “{name}”",
+      "archiveWithBalance": "Its {amount} will move to your main account and “{name}” will stop showing.",
+      "archiveEmpty": "“{name}” is empty and will stop showing.",
+      "archiveKeep": "Its movements stay in your history and receipts do not change.",
+      "archiveReserved": "The name “{name}” stays reserved.",
+      "archiveConfirm": "Archive account",
+      "archiving": "Archiving…",
+      "archived": "“{name}” archived",
+      "archiveFailed": "The account could not be archived."
     },
     "analisis": {
       "title": "Insights",
@@ -353,7 +395,22 @@
       "from": "Where it comes from",
       "noOut": "No outgoing money in this period.",
       "noIn": "No incoming money in this period.",
-      "barAria": "{label}: {inAmount} in and {outAmount} out"
+      "barAria": "{label}: {inAmount} in and {outAmount} out",
+      "eco": {
+        "title": "Teras economy",
+        "sub": "Public server data · {when}",
+        "now": "just now",
+        "ago": "{minutes, plural, one {1 min ago} other {# min ago}}",
+        "circulating": "Money in circulation",
+        "circulatingSub": "in player accounts",
+        "treasury": "Treasury of Hacienda",
+        "treasurySub": "fines, auctions and rewards",
+        "escrow": "On deposit at Wigglypop",
+        "escrowSub": "orders in progress",
+        "moved": "Moved today",
+        "movedSub": "since 0:00",
+        "error": "The server data could not be loaded."
+      }
     },
     "pagos": {
       "title": "Payments",

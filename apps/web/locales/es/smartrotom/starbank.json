@@ -238,7 +238,22 @@
       "srOut": "Salida",
       "srInternal": "Entre tus cuentas",
       "toAccount": "A {name}",
-      "archivedAccount": "Cuenta archivada"
+      "archivedAccount": "Cuenta archivada",
+      "exportAria": "Exportar extracto",
+      "exportDone": "{count, plural, one {Extracto exportado: 1 movimiento} other {Extracto exportado: # movimientos}}",
+      "csv": {
+        "ref": "Referencia",
+        "date": "Fecha",
+        "account": "Cuenta",
+        "counterparty": "Contraparte",
+        "concept": "Concepto",
+        "kind": "Tipo",
+        "amount": "Importe (₽)",
+        "balance": "Saldo después (₽)",
+        "in": "Entrada",
+        "out": "Salida",
+        "internal": "Interno"
+      }
     },
     "recibo": {
       "title": "Recibo",
@@ -282,7 +297,24 @@
         "VENTA_P2P": "Mercado (venta)",
         "other": "Movimiento"
       },
-      "split": "Dividir este gasto"
+      "split": "Dividir este gasto",
+      "report": "Reportar un problema",
+      "reportTitle": "¿Qué ha pasado con este movimiento?",
+      "reportReasons": "Motivo",
+      "reason": {
+        "not_recognized": "No reconozco este movimiento",
+        "wrong_amount": "El importe no es correcto",
+        "not_received": "No recibí lo acordado",
+        "other": "Otro motivo"
+      },
+      "reportTextLabel": "Cuéntalo con tus palabras (opcional)",
+      "reportTextPlaceholder": "Qué esperabas y qué ha ocurrido",
+      "reportHint": "El personal de Teras recibirá el recibo con la referencia {ref}.",
+      "reportSend": "Enviar al personal",
+      "reportSending": "Enviando…",
+      "reportSent": "Reporte {id} enviado.",
+      "reportSentSub": "Te avisaremos con una notificación cuando lo revisen.",
+      "reportFailed": "No se ha podido enviar el reporte."
     },
     "cuenta": {
       "title": "Cuentas",
@@ -327,7 +359,17 @@
       "saving": "Guardando…",
       "created": "Cuenta «{name}» creada",
       "saved": "Cuenta actualizada",
-      "failed": "No se ha podido guardar la cuenta"
+      "failed": "No se ha podido guardar la cuenta",
+      "archive": "Archivar",
+      "archiveTitle": "Archivar «{name}»",
+      "archiveWithBalance": "Sus {amount} pasarán a tu cuenta principal y «{name}» dejará de aparecer.",
+      "archiveEmpty": "«{name}» está vacía y dejará de aparecer.",
+      "archiveKeep": "Sus movimientos siguen en tu historial y los recibos no cambian.",
+      "archiveReserved": "El nombre «{name}» seguirá reservado.",
+      "archiveConfirm": "Archivar cuenta",
+      "archiving": "Archivando…",
+      "archived": "«{name}» archivada",
+      "archiveFailed": "No se ha podido archivar la cuenta."
     },
     "analisis": {
       "title": "Análisis",
@@ -353,7 +395,22 @@
       "from": "De dónde viene",
       "noOut": "Sin salidas en este periodo.",
       "noIn": "Sin entradas en este periodo.",
-      "barAria": "{label}: {inAmount} de entradas y {outAmount} de salidas"
+      "barAria": "{label}: {inAmount} de entradas y {outAmount} de salidas",
+      "eco": {
+        "title": "Economía de Teras",
+        "sub": "Datos públicos del servidor · {when}",
+        "now": "ahora mismo",
+        "ago": "{minutes, plural, one {hace 1 min} other {hace # min}}",
+        "circulating": "Dinero en circulación",
+        "circulatingSub": "en las cuentas de los jugadores",
+        "treasury": "Tesorería de Hacienda",
+        "treasurySub": "multas, subastas y recompensas",
+        "escrow": "En depósito en Wigglypop",
+        "escrowSub": "pedidos en curso",
+        "moved": "Movido hoy",
+        "movedSub": "desde las 0:00",
+        "error": "No se han podido cargar los datos del servidor."
+      }
     },
     "pagos": {
       "title": "Pagos",

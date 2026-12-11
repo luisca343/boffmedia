@@ -5,6 +5,7 @@ import { DrizzleModule } from '@api/_utils/drizzle/drizzle.module';
 import { PresenceModule } from '@api/_utils/sockets/presence.module';
 import { WingullModule } from '../wingull/wingull.module';
 import { NotificationsModule } from '../notifications/notifications.module';
+import { ModerationModule } from '@api/boffmedia/moderation/moderation.module';
 import { StarbankAccountRepository } from './repositories/starbank-account.repository';
 import { StarbankTransactionRepository } from './repositories/starbank-transaction.repository';
 import { StarbankPaymentRequestRepository } from './repositories/starbank-payment-request.repository';
@@ -30,6 +31,8 @@ import {
     PresenceModule,
     // Requests tell the other player through the existing SmartRotom bell.
     NotificationsModule,
+    // Movement reports go to the shared moderation registry.
+    ModerationModule,
   ],
   controllers: [StarbankController],
   providers: [

@@ -32,13 +32,16 @@ export function relatedLink(reason: string | undefined | null): RelatedLink | nu
 /**
  * One ledger row from the signed-in player's side. `ownedIds` is the set of the player's
  * own account ids: both sides in it = an internal move (it never counts as money in or out).
- * With an empty set (unknown) the row's own `isPayer` flag decides the direction.
+ * The row's `fromOwned`/`toOwned` (server-side, archived accounts included) take precedence.
+ * With neither flags nor a set (unknown) the row's own `isPayer` flag decides the direction.
  */
 export function toMovement(tx: SBTransaction, ownedIds: ReadonlySet<number>): Movement {
-  const fromOwned = ownedIds.has(tx.from);
-  const toOwned = ownedIds.has(tx.to);
+  // The server's flags win: they count archived accounts, which the owned set hides.
+  const fromOwned = tx.fromOwned ?? ownedIds.has(tx.from);
+  const toOwned = tx.toOwned ?? ownedIds.has(tx.to);
   const internal = fromOwned && toOwned;
-  const out = ownedIds.size === 0 ? !!tx.isPayer : fromOwned;
+  const hasFlags = tx.fromOwned !== undefined || tx.toOwned !== undefined;
+  const out = ownedIds.size === 0 && !hasFlags ? !!tx.isPayer : fromOwned;
   const accountId = out ? tx.from : tx.to;
   const accountName = displayName(out ? tx.fromName : tx.toName);
   const otherName = out ? tx.toName : tx.fromName;

@@ -6,15 +6,21 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { ApiErrorCode, userError } from '@/common/errors/user-error';
-import { STARBANK_ACCOUNT_REPOSITORY_TOKEN } from '@api/_utils/repositories/interfaces/repository.token';
+import { ForbiddenError, NotFoundError } from '@/common/errors/domain-error';
+import {
+  STARBANK_ACCOUNT_REPOSITORY_TOKEN,
+  STARBANK_TRANSACTION_REPOSITORY_TOKEN,
+} from '@api/_utils/repositories/interfaces/repository.token';
 import { StarBankAccount } from '../entities/starbank-account.entity';
 import { AccountType } from '../enums/account-type.enum';
+import { TransactionType } from '../enums/transaction-type.enum';
 import { isHouseAccountType } from '../house-accounts';
 import { CreateAccountDto } from '../dto/create-account.dto';
 import {
   IStarbankAccountRepository,
   RecipientMatch,
 } from '../repositories/interfaces/starbank-account.repository';
+import { IStarbankTransactionRepository } from '../repositories/interfaces/starbank-transaction.repository';
 import { Logger } from 'nestjs-pino';
 
 /** Matches the varchar(32) of rotom_starbank_accounts.name. */
@@ -28,6 +34,9 @@ export class StarbankAccountService {
 
     @Inject(STARBANK_ACCOUNT_REPOSITORY_TOKEN)
     private readonly accountRepository: IStarbankAccountRepository,
+
+    @Inject(STARBANK_TRANSACTION_REPOSITORY_TOKEN)
+    private readonly transactionRepository: IStarbankTransactionRepository,
   ) {}
 
   async createAccount(
@@ -128,6 +137,72 @@ export class StarbankAccountService {
       throw new NotFoundException(`Account ${accountId} does not exist`);
     }
     return updated;
+  }
+
+  /**
+   * Archives one of the caller's SECONDARY accounts. Only the owner may (an admin may not: it
+   * is the player's money and the sweep lands on the player's own main account), and only
+   * SECONDARY accounts: MAIN is the player and house accounts belong to nobody.
+   *
+   * The repository does the lock, the sweep and the archive mark in one database transaction;
+   * the sweep is the ordinary ledger write, keyed `archive:<id>`, ledgered as «Cierre de «X»».
+   * A name stays reserved after archiving (the per-owner unique still covers it).
+   */
+  async archiveAccount(
+    accountId: number,
+    actorUuid: string,
+  ): Promise<StarBankAccount> {
+    const account = await this.accountRepository.findById(accountId);
+    if (!account) {
+      throw new NotFoundError(
+        ApiErrorCode.BANK_SOURCE_ACCOUNT_NOT_FOUND,
+        `Account ${accountId} does not exist`,
+      );
+    }
+    const owner = await this.accountRepository.findAccountOwnerUuid(accountId);
+    if (!owner || owner !== actorUuid) {
+      throw new ForbiddenError(
+        ApiErrorCode.BANK_ACCOUNT_NOT_YOURS,
+        'Only the owner may archive an account',
+      );
+    }
+    if (account.type !== AccountType.SECONDARY) {
+      throw new ForbiddenError(
+        ApiErrorCode.BANK_ACCOUNT_NOT_ARCHIVABLE,
+        'Only secondary accounts can be archived',
+      );
+    }
+    const main = await this.accountRepository.findUserMainAccount(actorUuid);
+    if (!main) {
+      throw new NotFoundError(
+        ApiErrorCode.BANK_TARGET_ACCOUNT_NOT_FOUND,
+        'The player has no main account to receive the balance',
+      );
+    }
+
+    await this.accountRepository.archiveSecondary(
+      accountId,
+      main.id,
+      async (tx, locked) => {
+        await this.transactionRepository.createInTransaction(tx, {
+          from: accountId,
+          to: main.id,
+          amount: locked.balance,
+          reason: `Cierre de «${locked.name}»`,
+          type: TransactionType.TRANSFERENCIA,
+          idempotencyKey: `archive:${accountId}`,
+        });
+      },
+    );
+
+    const archived = await this.accountRepository.findById(accountId);
+    if (!archived) {
+      throw new NotFoundError(
+        ApiErrorCode.BANK_SOURCE_ACCOUNT_NOT_FOUND,
+        `Account ${accountId} does not exist`,
+      );
+    }
+    return archived;
   }
 
   async createMainAccount(

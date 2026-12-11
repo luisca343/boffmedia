@@ -467,6 +467,41 @@ describeIntegration('StarbankTransactionRepository (MySQL)', () => {
       expect(paged.map((r) => r.id)).toEqual([mine]);
     });
 
+    it('flags the caller-owned sides on both history reads, linked secondaries included', async () => {
+      const internal = await insertTx(
+        ownedSecondary,
+        owned,
+        at('2026-12-04T00:00:00Z'),
+        'internal',
+      );
+      const external = await insertTx(
+        counterparty,
+        owned,
+        at('2026-12-03T00:00:00Z'),
+        'external',
+      );
+
+      const byUser = await repository.findByUserUuid(OWNER);
+      expect(byUser.find((r) => r.id === internal)).toMatchObject({
+        fromOwned: true,
+        toOwned: true,
+      });
+      expect(byUser.find((r) => r.id === external)).toMatchObject({
+        fromOwned: false,
+        toOwned: true,
+      });
+
+      const byAccount = await repository.findByAccountId(owned, {}, OWNER);
+      expect(byAccount.find((r) => r.id === internal)).toMatchObject({
+        fromOwned: true,
+        toOwned: true,
+      });
+      expect(byAccount.find((r) => r.id === external)).toMatchObject({
+        fromOwned: false,
+        toOwned: true,
+      });
+    });
+
     it('does not return another player rows from the per-account read of an owned id', async () => {
       await insertTx(
         counterparty,

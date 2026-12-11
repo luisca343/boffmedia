@@ -25,6 +25,16 @@ import { AccountType } from './enums/account-type.enum';
 import { ActorContext } from '@api/_utils/auth/actor';
 import type { DrizzleTx } from '@api/_utils/drizzle/drizzle-tx';
 import { Logger } from 'nestjs-pino';
+import { ModerationService } from '@api/boffmedia/moderation/moderation.service';
+import {
+  REPORT_REASON,
+  REPORTABLE_CONTENT,
+} from '@/_db/schema/BoffMediaModeration';
+import {
+  MOVEMENT_REPORT_REASONS,
+  ReportMovementDto,
+} from './dto/report-movement.dto';
+import { StarBankMovementReportResult } from './entities/report-movement-result.entity';
 
 @Injectable()
 export class StarbankFacadeService {
@@ -36,6 +46,7 @@ export class StarbankFacadeService {
     private readonly wingullFacadeService: WingullFacadeService,
     private readonly presence: PresenceService,
     private readonly requestService: StarbankPaymentRequestService,
+    private readonly moderation: ModerationService,
   ) {}
 
   // ==================== ACCOUNT OPERATIONS ====================
@@ -72,6 +83,13 @@ export class StarbankFacadeService {
     actor: { uuid?: string; isAdmin: boolean } | null,
   ): Promise<StarBankAccount> {
     return await this.accountService.updateAccount(accountId, details, actor);
+  }
+
+  async archiveAccount(
+    accountId: number,
+    actorUuid: string,
+  ): Promise<StarBankAccount> {
+    return await this.accountService.archiveAccount(accountId, actorUuid);
   }
 
   /**
@@ -471,7 +489,61 @@ export class StarbankFacadeService {
       );
     }
     await this.assertOwnsAccount(account, callerUuid);
-    return await this.transactionService.getAccountTransactions(account, range);
+    return await this.transactionService.getAccountTransactions(
+      account,
+      range,
+      callerUuid,
+    );
+  }
+
+  /**
+   * «Reportar un problema» on a receipt. Files the report in the moderation registry as
+   * `other` with the Starbank reason and the player's text in `detail`. Only a party to the
+   * movement may report it (checked here, not in the client), and the registry's reporter is a
+   * website account, so a player with none linked is refused with a clear code.
+   */
+  async reportMovement(
+    transactionId: number,
+    dto: ReportMovementDto,
+    callerUuid: string,
+  ): Promise<StarBankMovementReportResult> {
+    const isParty = await this.transactionService.isPartyToTransaction(
+      transactionId,
+      callerUuid,
+    );
+    if (!isParty) {
+      throw new ForbiddenError(
+        ApiErrorCode.BANK_TRANSACTION_NOT_YOURS,
+        'The caller is not a party to that movement.',
+      );
+    }
+    const reporterUserId =
+      await this.transactionService.findWebsiteUserId(callerUuid);
+    if (reporterUserId == null) {
+      throw new ForbiddenError(
+        ApiErrorCode.BANK_REPORT_NO_WEB_ACCOUNT,
+        'The player has no linked website account to file a report from.',
+      );
+    }
+
+    const label = MOVEMENT_REPORT_REASONS[dto.reason];
+    const ack = await this.moderation.report(
+      reporterUserId,
+      {
+        contentType: REPORTABLE_CONTENT.STARBANK_MOVEMENT,
+        contentId: String(transactionId),
+        reason: REPORT_REASON.OTHER,
+        detail: dto.detail ? `${label}: ${dto.detail}` : label,
+      },
+      { dedicatedEntry: true },
+    );
+    if (ack.reportId == null) {
+      // The report was filed but the read-back found nothing: a fake R-0000 would hide that.
+      throw new Error(
+        `Report for movement ${transactionId} was filed but its id could not be read back.`,
+      );
+    }
+    return { reportId: ack.reportId, duplicate: ack.duplicate };
   }
 
   async getTransactionsByUUID(

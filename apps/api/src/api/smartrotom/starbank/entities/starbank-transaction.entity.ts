@@ -27,6 +27,22 @@ export class StarBankTransaction {
   isPayer: boolean;
 
   @ApiProperty({
+    example: true,
+    description:
+      "The source account is one of the caller's own, archived ones included (history reads only)",
+    required: false,
+  })
+  fromOwned?: boolean;
+
+  @ApiProperty({
+    example: true,
+    description:
+      "The destination account is one of the caller's own, archived ones included (history reads only)",
+    required: false,
+  })
+  toOwned?: boolean;
+
+  @ApiProperty({
     example: 500,
     description: 'Transaction amount in PokéDollars',
   })

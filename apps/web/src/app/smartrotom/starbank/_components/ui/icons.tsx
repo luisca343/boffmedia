@@ -51,6 +51,8 @@ import {
   ChevronLeft,
   ChevronRight,
   Users,
+  Flag,
+  Archive,
   type IconGlyph,
 } from "@boffmedia/ui";
 
@@ -122,6 +124,8 @@ export const I = {
   chevL: make(ChevronLeft),
   chevR: make(ChevronRight),
   users: make(Users),
+  flag: make(Flag),
+  archive: make(Archive),
 };
 
 export type IconName = keyof typeof I;

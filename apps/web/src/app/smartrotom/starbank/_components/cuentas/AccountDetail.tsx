@@ -12,9 +12,9 @@ const BASE = "/smartrotom/starbank";
 /**
  * One account: balance, a 30-day sparkline, what the account is for, and its last
  * movements. The main account shows the name others pay it by; a secondary one offers
- * moving money in and out of it and editing it. Nothing here archives or shares it.
+ * moving money in and out of it, editing it and archiving it. Nothing here shares it.
  */
-export function AccountDetail({ account, series, rows, onOpen, onEdit }: {
+export function AccountDetail({ account, series, rows, onOpen, onEdit, onArchive }: {
   account: StarBankAccount;
   /** Balance at the end of each of the last days, oldest first. */
   series: readonly number[];
@@ -22,6 +22,7 @@ export function AccountDetail({ account, series, rows, onOpen, onEdit }: {
   rows: readonly Movement[];
   onOpen: (m: Movement) => void;
   onEdit: () => void;
+  onArchive: () => void;
 }) {
   const t = useTranslations("starbank");
   const locale = useLocale();
@@ -66,6 +67,7 @@ export function AccountDetail({ account, series, rows, onOpen, onEdit }: {
               <Button variant="neutral" href={`${BASE}/enviar?modo=mover&a=${account.id}`}><Ico name="plus" size={16} /> {t("cuenta.addMoney")}</Button>
               <Button variant="neutral" href={`${BASE}/enviar?modo=mover&de=${account.id}`}><Ico name="arrows" size={16} /> {t("cuenta.takeMoney")}</Button>
               <Button variant="ghost" onClick={onEdit}><Ico name="pencil" size={16} /> {t("cuenta.edit")}</Button>
+              <Button variant="ghost" onClick={onArchive}><Ico name="archive" size={16} /> {t("cuenta.archive")}</Button>
             </>
           )}
         </div>

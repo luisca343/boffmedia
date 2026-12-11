@@ -54,8 +54,19 @@ export class ModerationService {
   async report(
     reporterUserId: number,
     dto: CreateContentReportDto,
+    opts: { dedicatedEntry?: boolean } = {},
   ): Promise<ReportAcknowledgementEntity> {
     const { surface, id } = this.resolveTarget(dto.contentType, dto.contentId);
+    // Surfaces that check who may report (Starbank: a party to the movement)
+    // are reachable only through their own route, which passes dedicatedEntry.
+    if (surface.dedicatedReportEntry && !opts.dedicatedEntry) {
+      throw new BadRequestException(
+        userError(
+          ApiErrorCode.MODERATION_CONTENT_TYPE_UNKNOWN,
+          `unknown content type: ${dto.contentType}`,
+        ),
+      );
+    }
     const content = await this.repo.loadContent(surface, id);
     if (!content) {
       throw new NotFoundException(
@@ -96,7 +107,16 @@ export class ModerationService {
       authorUuid: content.authorUuid,
     });
 
-    return { received: true, duplicate: Boolean(existing) };
+    const filed = await this.repo.findReportByReporter(
+      dto.contentType,
+      dto.contentId,
+      reporterUserId,
+    );
+    return {
+      received: true,
+      duplicate: Boolean(existing),
+      reportId: filed?.id,
+    };
   }
 
   // ─── the queue ────────────────────────────────────────────────────────────

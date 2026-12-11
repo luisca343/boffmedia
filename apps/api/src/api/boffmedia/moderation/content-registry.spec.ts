@@ -67,6 +67,12 @@ describe('content registry', () => {
 
   it('gives every surface an author to hold responsible', () => {
     for (const surface of CONTENT_SURFACES) {
+      // A ledger row has two parties and no author; it is reported only through
+      // its own route, by a party to it.
+      if (surface.dedicatedReportEntry) {
+        expect(surface.excerptColumns.length).toBeGreaterThan(0);
+        continue;
+      }
       expect(
         surface.authorUserIdColumn ?? surface.authorUuidColumn,
       ).toBeDefined();

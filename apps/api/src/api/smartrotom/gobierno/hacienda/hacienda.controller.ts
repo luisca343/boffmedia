@@ -45,6 +45,7 @@ import {
   GobiernoMultaEntity,
   GobiernoMultaListEntity,
   GobiernoTasaEntity,
+  GobiernoEconomiaEntity,
   GobiernoTesoreriaEntity,
 } from './entities/hacienda.entity';
 
@@ -233,5 +234,18 @@ export class HaciendaController {
     @Query() query: GetTesoreriaQueryDto,
   ): Promise<GobiernoTesoreriaEntity> {
     return this.haciendaService.getTesoreria(query.days ?? 30);
+  }
+
+  // Public on purpose, like tesoreria: four server-wide totals («Datos públicos del servidor»),
+  // no player, account or balance of any individual. Computed on every read.
+  @Get('economia')
+  @Public()
+  @ApiOperation({
+    summary:
+      'Public economy snapshot: money in circulation, treasury, market escrow, moved today',
+  })
+  @ApiResponse({ status: HttpStatus.OK, type: GobiernoEconomiaEntity })
+  async getEconomia(): Promise<GobiernoEconomiaEntity> {
+    return this.haciendaService.getEconomia();
   }
 }

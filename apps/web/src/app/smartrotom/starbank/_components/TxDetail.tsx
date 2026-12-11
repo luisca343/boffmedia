@@ -2,7 +2,10 @@
 import * as React from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
-import { Sheet, CategoryChip, Button, Ico, Money, toast } from "./ui";
+import { Sheet, CategoryChip, Button, Ico, Label, Money, toast } from "./ui";
+import { useApiError } from "@/hooks/useApiError";
+import { Pill } from "./movimientos/FilterBar";
+import { useReportMovementMutation, type MovementReportReason } from "../_hooks/queries";
 import { MovementAvatar, useMovementText } from "./TxRow";
 import { CATEGORIES } from "../_utils/categories";
 import { fmtDate, fmtTime } from "../_utils/format";
@@ -13,6 +16,78 @@ import type { Movement } from "../_types";
 
 const BASE = "/smartrotom/starbank";
 const KNOWN_TYPES = new Set(["TRANSFERENCIA", "COMPRA", "VENTA", "PREMIO", "DERROTA_ENTRENADOR", "DEPOSITO", "RETIRO", "MULTA", "TASA", "AJUSTE", "SUBASTA", "RECOMPENSA", "MERCADO", "VENTA_P2P"]);
+
+const REPORT_REASONS: readonly MovementReportReason[] = ["not_recognized", "wrong_amount", "not_received", "other"];
+const REPORT_TEXT_MAX = 400;
+
+/**
+ * «Reportar un problema»: files the movement with Teras staff (the moderation registry on the
+ * server, which only accepts a party to the movement). After sending, the form gives way to the
+ * confirmation; a failure keeps what the player typed.
+ */
+function ReportSection({ movement: m }: { movement: Movement }) {
+  const t = useTranslations("starbank");
+  const apiError = useApiError();
+  const report = useReportMovementMutation();
+  const [open, setOpen] = React.useState(false);
+  const [reason, setReason] = React.useState<MovementReportReason>("not_recognized");
+  const [text, setText] = React.useState("");
+  const [sentId, setSentId] = React.useState<number | null>(null);
+  const [error, setError] = React.useState("");
+
+  if (sentId != null) {
+    return (
+      <div role="status" className="flex items-start gap-2.5 rounded-sb-md border border-sb-border bg-sb-surface-2 p-3.5 text-[0.84375rem] text-sb-fg-2">
+        <Ico name="check" size={16} className="mt-0.5 shrink-0 text-sb-pos" />
+        <span><b className="text-sb-fg">{t("recibo.reportSent", { id: `R-${String(sentId).padStart(4, "0")}` })}</b> {t("recibo.reportSentSub")}</span>
+      </div>
+    );
+  }
+  if (!open) {
+    return (
+      <div>
+        <Button variant="ghost" onClick={() => setOpen(true)}><Ico name="flag" size={16} /> {t("recibo.report")}</Button>
+      </div>
+    );
+  }
+
+  function send(ev: React.FormEvent) {
+    ev.preventDefault();
+    if (report.isPending) return;
+    setError("");
+    report.mutate(
+      { id: m.id, reason, detail: text.trim() || undefined },
+      { onSuccess: (res) => setSentId(res.reportId), onError: (e) => setError(apiError(e, t("recibo.reportFailed"))) },
+    );
+  }
+
+  return (
+    <form onSubmit={send} className="flex flex-col gap-3 rounded-sb-md border border-sb-border bg-sb-surface-2 p-4">
+      <b className="text-[0.9375rem] text-sb-fg">{t("recibo.reportTitle")}</b>
+      <div role="group" aria-label={t("recibo.reportReasons")} className="flex flex-wrap gap-1.5">
+        {REPORT_REASONS.map((r) => <Pill key={r} on={reason === r} onClick={() => setReason(r)}>{t(`recibo.reason.${r}`)}</Pill>)}
+      </div>
+      <div>
+        <Label htmlFor="sb-rep">{t("recibo.reportTextLabel")}</Label>
+        <textarea
+          id="sb-rep"
+          rows={3}
+          maxLength={REPORT_TEXT_MAX}
+          value={text}
+          placeholder={t("recibo.reportTextPlaceholder")}
+          onChange={(e) => setText(e.target.value)}
+          className="block w-full resize-y rounded-lg border border-sb-border-strong bg-sb-surface-2 px-3 py-2 text-[0.875rem] text-sb-fg transition-[border-color,box-shadow] placeholder:text-sb-fg-muted focus:border-sb-acc focus-visible:shadow-[0_0_0_3px_var(--sb-acc-soft)]"
+        />
+        <p className="m-0 mt-1.5 text-[0.71875rem] text-sb-fg-muted">{t("recibo.reportHint", { ref: m.ref })}</p>
+      </div>
+      {error && <p role="alert" className="m-0 flex items-center gap-1.5 text-[0.78125rem] font-medium text-sb-neg"><Ico name="alert" size={13} /> {error}</p>}
+      <div className="flex gap-2">
+        <Button type="submit" variant="accent" loading={report.isPending}>{report.isPending ? t("recibo.reportSending") : t("recibo.reportSend")}</Button>
+        <Button type="button" variant="ghost" disabled={report.isPending} onClick={() => setOpen(false)}>{t("common.cancel")}</Button>
+      </div>
+    </form>
+  );
+}
 
 /**
  * The receipt of one movement, in the right-hand sheet. It only shows what the ledger row
@@ -122,6 +197,8 @@ export function TxDetail({ movement: m, onClose }: { movement: Movement; onClose
           </Button>
         )}
       </div>
+
+      <ReportSection key={m.id} movement={m} />
     </Sheet>
   );
 }

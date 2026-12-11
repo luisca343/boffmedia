@@ -15,6 +15,9 @@ export class ReportAcknowledgementEntity {
     description: 'True when this updated the reporter’s existing report.',
   })
   duplicate!: boolean;
+
+  @ApiPropertyOptional({ example: 31, description: 'The stored report id.' })
+  reportId?: number;
 }
 
 export class AuthorSummaryEntity {

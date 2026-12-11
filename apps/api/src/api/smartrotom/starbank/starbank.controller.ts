@@ -52,6 +52,8 @@ import {
 // Import Entities
 import { StarBankAccount } from './entities/starbank-account.entity';
 import { StarBankTransaction } from './entities/starbank-transaction.entity';
+import { ReportMovementDto } from './dto/report-movement.dto';
+import { StarBankMovementReportResult } from './entities/report-movement-result.entity';
 import { StarBankRecipient } from './entities/starbank-recipient.entity';
 import { StarBankTransferResult } from './entities/starbank-transfer-result.entity';
 import {
@@ -347,6 +349,71 @@ export class StarbankController {
       { image: imagePath },
       null,
     );
+  }
+
+  // ownership-ok: the caller is @CurrentMcUuid() and the service refuses any account it does
+  // not own (BANK_ACCOUNT_NOT_YOURS); the path id alone never grants anything.
+  @RequireSession()
+  @Patch('accounts/:id/archive')
+  @ApiOperation({
+    summary: 'Archive one of my secondary accounts',
+    description:
+      'Owner only, SECONDARY accounts only. In one database transaction the whole balance is ' +
+      "moved to the caller's main account (movement «Cierre de «<name>»») and the account is " +
+      'archived: it disappears from account lists, cannot receive transfers and cannot be ' +
+      'renamed; its history and receipts stay. Its name stays reserved.',
+  })
+  @ApiParam({ name: 'id', type: Number })
+  @ApiResponse({
+    status: HttpStatus.OK,
+    description: 'The archived account (balance 0).',
+    type: StarBankAccount,
+  })
+  @ApiResponse({
+    status: HttpStatus.FORBIDDEN,
+    description:
+      'BANK_ACCOUNT_NOT_YOURS, or BANK_ACCOUNT_NOT_ARCHIVABLE for MAIN and house accounts.',
+  })
+  @ApiResponse({
+    status: HttpStatus.CONFLICT,
+    description: 'BANK_ACCOUNT_ARCHIVED: it was already archived.',
+  })
+  async archiveAccount(
+    @Param('id', ParseIntPipe) id: number,
+    @CurrentMcUuid() callerUuid: string,
+  ): Promise<StarBankAccount> {
+    return await this.starbankFacadeService.archiveAccount(id, callerUuid);
+  }
+
+  // ownership-ok: the facade checks the caller is a party to the movement (source or destination
+  // account is one of theirs) and refuses otherwise with BANK_TRANSACTION_NOT_YOURS.
+  @RequireSession()
+  @Post('transactions/:id/report')
+  @HttpCode(HttpStatus.CREATED)
+  @ApiOperation({
+    summary: 'Report a problem with one of my movements',
+    description:
+      'Files a report in the moderation registry (reason other; the Starbank reason and the ' +
+      'optional text go in the detail). Only a party to the movement may report it. The reporter ' +
+      'is the website account linked to the session player.',
+  })
+  @ApiParam({ name: 'id', type: Number })
+  @ApiResponse({
+    status: HttpStatus.CREATED,
+    description: 'The stored report.',
+    type: StarBankMovementReportResult,
+  })
+  @ApiResponse({
+    status: HttpStatus.FORBIDDEN,
+    description:
+      'BANK_TRANSACTION_NOT_YOURS, or BANK_REPORT_NO_WEB_ACCOUNT when no website account is linked.',
+  })
+  async reportMovement(
+    @Param('id', ParseIntPipe) id: number,
+    @Body(ValidationPipe) dto: ReportMovementDto,
+    @CurrentMcUuid() callerUuid: string,
+  ): Promise<StarBankMovementReportResult> {
+    return await this.starbankFacadeService.reportMovement(id, dto, callerUuid);
   }
 
   @Patch('accounts/:id')

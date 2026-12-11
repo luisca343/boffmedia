@@ -28,6 +28,7 @@ import {
   GobiernoMultaEntity,
   GobiernoMultaListEntity,
   GobiernoTasaEntity,
+  GobiernoEconomiaEntity,
   GobiernoTesoreriaEntity,
   TesoreriaBreakdownItemEntity,
 } from './entities/hacienda.entity';
@@ -383,6 +384,17 @@ export class HaciendaService {
       dep: 'hacienda',
     });
     return { success: true };
+  }
+
+  // ==================== ECONOMÍA (public aggregate) ====================
+
+  async getEconomia(now: Date = new Date()): Promise<GobiernoEconomiaEntity> {
+    // Local midnight of the server: "today" in the game world's own clock.
+    const startOfDay = new Date(now);
+    startOfDay.setHours(0, 0, 0, 0);
+    const snapshot =
+      await this.haciendaRepository.getEconomySnapshot(startOfDay);
+    return { ...snapshot, generatedAt: now.toISOString() };
   }
 
   // ==================== TESORERIA (fully derived) ====================

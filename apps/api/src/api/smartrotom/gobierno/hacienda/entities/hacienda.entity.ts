@@ -156,3 +156,38 @@ export class GobiernoTesoreriaEntity {
   })
   tasas: GobiernoTasaEntity[];
 }
+
+export class GobiernoEconomiaEntity {
+  @ApiProperty({
+    example: 4820000,
+    description:
+      'Money held by players: the sum of every MAIN and SECONDARY balance',
+  })
+  circulating: number;
+
+  @ApiProperty({
+    example: 128500,
+    description: 'Treasury of Hacienda (the GOVERNMENT account balance)',
+  })
+  treasury: number;
+
+  @ApiProperty({
+    example: 31200,
+    description: 'Money held in Wigglypop escrow (the MARKET account balance)',
+  })
+  marketEscrow: number;
+
+  @ApiProperty({
+    example: 96000,
+    description:
+      'Sum of every ledger movement since local midnight of the server',
+  })
+  movedToday: number;
+
+  @ApiProperty({
+    example: '2026-12-11T10:15:00.000Z',
+    description:
+      'When these figures were computed (they are computed on every read)',
+  })
+  generatedAt: string;
+}

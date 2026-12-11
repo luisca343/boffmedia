@@ -6,6 +6,7 @@ import {
 } from '@/_db/schema/BoffMediaForum';
 import { boffMediaUsers } from '@/_db/schema/BoffMedia';
 import { rookerPosts } from '@/_db/schema/SmartRotomRooker';
+import { starBankTransactions } from '@/_db/schema/SmartRotomStarBank';
 import {
   REPORTABLE_CONTENT,
   ReportableContentType,
@@ -58,6 +59,11 @@ export interface ContentSurface {
   /** When the content was posted, for the queue's age column. */
   readonly createdAtColumn?: AnyMySqlColumn;
   readonly hide: HideStrategy;
+  /**
+   * True when only the owning feature may file reports for this surface (it
+   * checks who may). The generic `POST /moderation/reports` refuses it.
+   */
+  readonly dedicatedReportEntry?: boolean;
   /**
    * Only for `hide: 'column'` — the nullable column that takes the content out
    * of view when it holds a value.
@@ -131,6 +137,20 @@ export const CONTENT_SURFACES: readonly ContentSurface[] = [
     // not the same decision as hiding its bio. The ledger hides the bio; the
     // account keeps working.
     hide: 'ledger',
+  },
+  {
+    contentType: REPORTABLE_CONTENT.STARBANK_MOVEMENT,
+    table: starBankTransactions,
+    idColumn: starBankTransactions.id,
+    parseId: parseIntId,
+    // Two parties, no author: the queue shows the movement, not a culprit.
+    excerptColumns: [starBankTransactions.reason, starBankTransactions.type],
+    createdAtColumn: starBankTransactions.date,
+    // A ledger row can never be hidden or deleted. The ledger hide here only
+    // records staff's decision: no Starbank read path consults notHidden(), so
+    // the movement stays visible. Staff close the report with dismiss / act.
+    hide: 'ledger',
+    dedicatedReportEntry: true,
   },
 ];
 

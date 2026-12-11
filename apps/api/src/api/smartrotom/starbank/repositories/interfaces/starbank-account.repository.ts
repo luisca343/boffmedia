@@ -1,3 +1,4 @@
+import type { DrizzleTx } from '@api/_utils/drizzle/drizzle-tx';
 import { BaseRepository } from '@api/_utils/repositories/base-repository.interface';
 import { StarBankAccount } from '../../entities/starbank-account.entity';
 import { AccountType } from '../../enums/account-type.enum';
@@ -47,6 +48,20 @@ export interface IStarbankAccountRepository extends BaseRepository<
     excludeUuid: string,
     limit?: number,
   ): Promise<RecipientMatch[]>;
+  /**
+   * Archives a SECONDARY account atomically: locks it and MAIN, runs `sweep` (called only with
+   * a balance > 0, on the same transaction) and sets archived_at. Throws ConflictError
+   * BANK_ACCOUNT_ARCHIVED if already archived, ForbiddenError BANK_ACCOUNT_NOT_ARCHIVABLE if
+   * not SECONDARY.
+   */
+  archiveSecondary(
+    accountId: number,
+    mainAccountId: number,
+    sweep: (
+      tx: DrizzleTx,
+      account: { balance: number; name: string },
+    ) => Promise<void>,
+  ): Promise<void>;
   updateBalance(accountId: number, newBalance: number): Promise<boolean>;
   getUserBalance(uuid: string): Promise<number>;
   checkAccountExists(accountId: number): Promise<boolean>;

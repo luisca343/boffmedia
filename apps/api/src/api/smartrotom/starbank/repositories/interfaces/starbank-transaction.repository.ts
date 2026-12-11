@@ -55,6 +55,7 @@ export interface IStarbankTransactionRepository {
   findByAccountId(
     accountId: number,
     range?: HistoryRange,
+    callerUuid?: string,
   ): Promise<StarBankTransaction[]>;
   findByUserUuid(
     uuid: string,
@@ -68,6 +69,10 @@ export interface IStarbankTransactionRepository {
     uuid: string,
     limit?: number,
   ): Promise<StarBankTransaction[]>;
+  /** True when one of the player's accounts (archived ones too) is source or destination. */
+  isPartyToTransaction(transactionId: number, uuid: string): Promise<boolean>;
+  /** The website account linked to a player uuid, or null. */
+  findWebsiteUserId(uuid: string): Promise<number | null>;
   findByType(
     type: TransactionType,
     limit?: number,

@@ -43,6 +43,22 @@ describe("toMovement", () => {
     expect(m.counterpartyAccountId).toBeNull()
   })
 
+  it("keeps a Cierre row from an archived account internal via the server flags", () => {
+    const m = toMovement(
+      tx({ id: 20, from: 9, to: 1, fromName: "Viajes", fromType: "SECONDARY", toName: "Luisca", reason: "Cierre de «Viajes»", fromOwned: true, toOwned: true }),
+      OWNED,
+    )
+    expect(m.internal).toBe(true)
+    expect(m.direction).toBe("out")
+  })
+
+  it("keeps an external row external when the flags say so", () => {
+    const m = toMovement(tx({ id: 21, from: 60, to: 1, fromOwned: false, toOwned: true }), OWNED)
+    expect(m).toMatchObject({ internal: false, direction: "in" })
+    const o = toMovement(tx({ id: 22, from: 1, to: 50, fromOwned: true, toOwned: false }), new Set())
+    expect(o).toMatchObject({ internal: false, direction: "out" })
+  })
+
   it("falls back to isPayer when the owned set is unknown", () => {
     expect(toMovement(tx({ id: 1, isPayer: false }), new Set()).direction).toBe("in")
     expect(toMovement(tx({ id: 1, isPayer: true }), new Set()).direction).toBe("out")
