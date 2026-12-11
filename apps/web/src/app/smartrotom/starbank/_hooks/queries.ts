@@ -1,7 +1,7 @@
 "use client"
 
 import * as React from "react"
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query"
 import type {
   CreatePaymentRequestDto,
   CreateTransferDto,
@@ -21,6 +21,8 @@ import {
   rotomMultipartPATCHOrThrow,
   rotomMultipartPOSTOrThrow,
 } from "@/services/boffAPI"
+import { getNearbyPlayers } from "@/services/mcef/mcefApi"
+import { isMinecraft } from "@/services/mcef/mcefHelper"
 import type { CreateAccountDto } from "@/types/dto/create-account-dto"
 import type { SBInvite, SBMembersResponse, SBTransaction } from "../_types"
 import type { MarketOrder } from "../_utils/market"
@@ -37,6 +39,8 @@ export const starbankKeys = {
   economy: ["starbank", "economy"] as const,
   members: (accountId: number | null) => ["starbank", "members", accountId] as const,
   invites: (uuid?: string | null) => ["starbank", "invites", uuid] as const,
+  favorites: (uuid?: string | null) => ["starbank", "favorites", uuid] as const,
+  online: (uuid?: string | null) => ["starbank", "online", uuid] as const,
 }
 
 // ── Reads ────────────────────────────────────────────────────────────────────
@@ -120,6 +124,92 @@ export function useRecipients(q: string) {
     staleTime: 15_000,
   })
   return { ...query, term: debounced }
+}
+
+/** Most nearby players resolved to recipients: each one costs a search request. */
+const NEARBY_MAX = 8
+
+export interface NearbyRecipient {
+  recipient: StarBankRecipient
+  /** Blocks from the player, rounded. */
+  distance: number
+}
+
+/**
+ * «Cerca de ti»: players the game reports nearby, each resolved to a recipient through the same
+ * search Enviar uses (exact name match; a name that does not resolve is skipped). Always empty
+ * outside the game. The mod's list is display-only: what gets paid is the main account id the
+ * API returned for that name.
+ */
+export function useNearbyRecipients() {
+  const [inGame, setInGame] = React.useState(false)
+  React.useEffect(() => setInGame(isMinecraft()), [])
+  const nearby = useQuery({
+    queryKey: ["starbank", "nearby"] as const,
+    queryFn: getNearbyPlayers,
+    enabled: inGame,
+    staleTime: 10_000,
+    refetchInterval: 15_000,
+  })
+  const players = React.useMemo(
+    () =>
+      (nearby.data ?? [])
+        .filter((p) => p.name.length >= 2)
+        .sort((a, b) => a.distance - b.distance)
+        .slice(0, NEARBY_MAX),
+    [nearby.data],
+  )
+  const lookups = useQueries({
+    queries: players.map((p) => ({
+      queryKey: starbankKeys.recipients(p.name),
+      queryFn: () => rotomAuthedGETOrThrow<StarBankRecipient[]>(`/starbank/recipients?q=${encodeURIComponent(p.name)}`),
+      staleTime: 15_000,
+    })),
+  })
+  const items = React.useMemo(() => {
+    const out: NearbyRecipient[] = []
+    players.forEach((p, i) => {
+      const match = lookups[i]?.data?.find((r) => r.name.toLowerCase() === p.name.toLowerCase())
+      if (match) out.push({ recipient: match, distance: Math.round(p.distance) })
+    })
+    return out
+  }, [players, lookups])
+  return { inGame, items }
+}
+
+/** Players with SmartRotom or the website open right now («Conectados ahora»), same shape as the recipients search. */
+export function useOnlineRecipients(uuid?: string | null) {
+  return useQuery({
+    queryKey: starbankKeys.online(uuid),
+    // TODO(SL5-T3): the route is not in the generated client yet.
+    queryFn: () => rotomAuthedGETOrThrow<StarBankRecipient[]>("/starbank/recipients/online"),
+    enabled: Boolean(uuid),
+    staleTime: 10_000,
+    refetchInterval: 15_000,
+  })
+}
+
+/** The caller's starred players («Favoritos»), same shape as the recipients search. */
+export function useFavorites(uuid?: string | null) {
+  return useQuery({
+    queryKey: starbankKeys.favorites(uuid),
+    // TODO(SL5-T3): StarBankRecipient comes from @boffmedia/shared; the route itself is not in the generated client yet.
+    queryFn: () => rotomAuthedGETOrThrow<StarBankRecipient[]>("/starbank/favorites"),
+    enabled: Boolean(uuid),
+    staleTime: 30_000,
+  })
+}
+
+/** Stars or unstars a player by their MAIN account id; the favorites list refetches afterwards. */
+export function useFavoriteMutation(uuid?: string | null) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({ accountId, on }: { accountId: number; on: boolean }) =>
+      on
+        ? rotomAuthedPOSTOrThrow<unknown>("/starbank/favorites", { accountId })
+        : rotomAuthedDELETEOrThrow<unknown>(`/starbank/favorites/${accountId}`),
+    onSettled: () => qc.invalidateQueries({ queryKey: starbankKeys.favorites(uuid) }),
+  })
 }
 
 export interface PendingFine {

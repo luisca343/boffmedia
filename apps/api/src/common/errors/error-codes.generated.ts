@@ -31,6 +31,8 @@ export const ApiErrorCode = {
   BANK_AMOUNT_NOT_POSITIVE: 'BANK_AMOUNT_NOT_POSITIVE',
   BANK_BALANCE_ADJUST_FAILED: 'BANK_BALANCE_ADJUST_FAILED',
   BANK_DAILY_LIMIT_EXCEEDED: 'BANK_DAILY_LIMIT_EXCEEDED',
+  BANK_FAVORITE_INVALID: 'BANK_FAVORITE_INVALID',
+  BANK_FAVORITE_LIMIT: 'BANK_FAVORITE_LIMIT',
   BANK_IDEMPOTENCY_CONFLICT: 'BANK_IDEMPOTENCY_CONFLICT',
   BANK_IDEMPOTENCY_KEY_INVALID: 'BANK_IDEMPOTENCY_KEY_INVALID',
   BANK_INSUFFICIENT_FUNDS: 'BANK_INSUFFICIENT_FUNDS',
@@ -176,6 +178,9 @@ export const API_ERROR_FALLBACK_ES: Record<ApiErrorCode, string> = {
   BANK_AMOUNT_NOT_POSITIVE: 'El importe debe ser mayor que cero.',
   BANK_BALANCE_ADJUST_FAILED: 'No se pudo ajustar el saldo.',
   BANK_DAILY_LIMIT_EXCEEDED: 'Has superado tu límite diario en esta cuenta.',
+  BANK_FAVORITE_INVALID: 'Ese jugador no se puede añadir a favoritos.',
+  BANK_FAVORITE_LIMIT:
+    'Ya tienes el máximo de favoritos. Quita alguno para añadir otro.',
   BANK_IDEMPOTENCY_CONFLICT:
     'La clave de reintento ya está asociada a otra transferencia.',
   BANK_IDEMPOTENCY_KEY_INVALID: 'La clave de reintento no es válida.',

@@ -48,6 +48,12 @@ export interface IStarbankAccountRepository extends BaseRepository<
     excludeUuid: string,
     limit?: number,
   ): Promise<RecipientMatch[]>;
+  /** MAIN accounts of the given players (never `excludeUuid`), by name, at most `limit`. */
+  findRecipientsByUuids(
+    uuids: string[],
+    excludeUuid: string,
+    limit: number,
+  ): Promise<RecipientMatch[]>;
   /**
    * Archives a SECONDARY account atomically: locks it and MAIN, runs `sweep` (called only with
    * a balance > 0, on the same transaction) and sets archived_at. Throws ConflictError

@@ -5,6 +5,7 @@ import { StarbankAccountService } from './services/starbank-account.service';
 import { StarbankTransactionService } from './services/starbank-transaction.service';
 import { StarbankPaymentRequestService } from './services/starbank-payment-request.service';
 import { StarbankMemberService } from './services/starbank-member.service';
+import { StarbankFavoriteService } from './services/starbank-favorite.service';
 import {
   StarBankAccountInvite,
   StarBankAccountSharing,
@@ -53,6 +54,7 @@ export class StarbankFacadeService {
     private readonly requestService: StarbankPaymentRequestService,
     private readonly moderation: ModerationService,
     private readonly memberService: StarbankMemberService,
+    private readonly favoriteService: StarbankFavoriteService,
   ) {}
 
   // ==================== ACCOUNT OPERATIONS ====================
@@ -121,6 +123,42 @@ export class StarbankFacadeService {
         lastSeen: online ? null : (match.lastSeenAt?.toISOString() ?? null),
       };
     });
+  }
+
+  /** Players with a live socket right now (main accounts, never the caller), same shape as the search. */
+  async listOnlineRecipients(callerUuid: string): Promise<StarBankRecipient[]> {
+    const matches = await this.accountService.listRecipientsByUuids(
+      this.presence.onlineUuids(),
+      callerUuid,
+    );
+    return matches.map((match) => ({
+      name: match.name,
+      accountId: match.accountId,
+      online: true,
+      lastSeen: null,
+    }));
+  }
+
+  /** The caller's starred players, shaped and presence-checked like the recipients search. */
+  async listFavorites(callerUuid: string): Promise<StarBankRecipient[]> {
+    const matches = await this.favoriteService.list(callerUuid);
+    return matches.map((match) => {
+      const online = this.presence.isOnline(match.uuid);
+      return {
+        name: match.name,
+        accountId: match.accountId,
+        online,
+        lastSeen: online ? null : (match.lastSeenAt?.toISOString() ?? null),
+      };
+    });
+  }
+
+  async addFavorite(callerUuid: string, accountId: number): Promise<void> {
+    await this.favoriteService.add(callerUuid, accountId);
+  }
+
+  async removeFavorite(callerUuid: string, accountId: number): Promise<void> {
+    await this.favoriteService.remove(callerUuid, accountId);
   }
 
   async getAllAccounts(): Promise<StarBankAccount[]> {

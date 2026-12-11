@@ -53,6 +53,7 @@ import {
   Users,
   Flag,
   Archive,
+  Star,
   type IconGlyph,
 } from "@boffmedia/ui";
 
@@ -126,6 +127,7 @@ export const I = {
   users: make(Users),
   flag: make(Flag),
   archive: make(Archive),
+  star: make(Star),
 };
 
 export type IconName = keyof typeof I;

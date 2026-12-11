@@ -101,6 +101,14 @@
       "es": "Ya tienes una cuenta con ese nombre.",
       "where": "smartrotom/starbank"
     },
+    "BANK_FAVORITE_INVALID": {
+      "es": "Ese jugador no se puede añadir a favoritos.",
+      "where": "smartrotom/starbank"
+    },
+    "BANK_FAVORITE_LIMIT": {
+      "es": "Ya tienes el máximo de favoritos. Quita alguno para añadir otro.",
+      "where": "smartrotom/starbank"
+    },
     "BANK_REPORT_NO_WEB_ACCOUNT": {
       "es": "Para reportar un movimiento necesitas vincular tu cuenta de la web a tu jugador.",
       "where": "smartrotom/starbank"

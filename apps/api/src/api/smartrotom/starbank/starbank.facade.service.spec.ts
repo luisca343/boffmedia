@@ -19,6 +19,7 @@ import { StarbankAccountService } from './services/starbank-account.service';
 import { StarbankTransactionService } from './services/starbank-transaction.service';
 import { StarbankPaymentRequestService } from './services/starbank-payment-request.service';
 import { StarbankMemberService } from './services/starbank-member.service';
+import { StarbankFavoriteService } from './services/starbank-favorite.service';
 import { WingullFacadeService } from '../wingull/wingull.facade.service';
 import { AccountType } from './enums/account-type.enum';
 import { Logger } from 'nestjs-pino';
@@ -63,6 +64,7 @@ describe('StarbankFacadeService', () => {
       | 'getUserBalance'
       | 'getAccountInfo'
       | 'searchRecipients'
+      | 'listRecipientsByUuids'
     >
   >;
   let transactionService: jest.Mocked<
@@ -87,7 +89,8 @@ describe('StarbankFacadeService', () => {
     Pick<WingullFacadeService, 'updateBalance' | 'getCurrentBalance'>
   >;
   let logger: jest.Mocked<Pick<Logger, 'log' | 'warn' | 'error'>>;
-  let presence: { isOnline: jest.Mock };
+  let presence: { isOnline: jest.Mock; onlineUuids: jest.Mock };
+  let mockFavoriteService: { list: jest.Mock; add: jest.Mock; remove: jest.Mock };
   let moderation: jest.Mocked<Pick<ModerationService, 'report'>>;
 
   beforeEach(async () => {
@@ -100,6 +103,7 @@ describe('StarbankFacadeService', () => {
       getUserBalance: jest.fn(),
       getAccountInfo: jest.fn(),
       searchRecipients: jest.fn(),
+      listRecipientsByUuids: jest.fn(),
     };
 
     const mockTransactionService = {
@@ -125,7 +129,13 @@ describe('StarbankFacadeService', () => {
       getCurrentBalance: jest.fn(),
     };
 
-    const mockPresence = { isOnline: jest.fn() };
+    const mockPresence = { isOnline: jest.fn(), onlineUuids: jest.fn() };
+
+    mockFavoriteService = {
+      list: jest.fn(),
+      add: jest.fn(),
+      remove: jest.fn(),
+    };
 
     const mockLogger = {
       log: jest.fn(),
@@ -145,6 +155,7 @@ describe('StarbankFacadeService', () => {
         { provide: PresenceService, useValue: mockPresence },
         { provide: StarbankPaymentRequestService, useValue: {} },
         { provide: StarbankMemberService, useValue: {} },
+        { provide: StarbankFavoriteService, useValue: mockFavoriteService },
         { provide: ModerationService, useValue: mockModeration },
         { provide: Logger, useValue: mockLogger },
       ],
@@ -161,6 +172,41 @@ describe('StarbankFacadeService', () => {
 
   it('should be defined', () => {
     expect(service).toBeDefined();
+  });
+
+  describe('favorites', () => {
+    it('lists the starred players with presence and no uuid', async () => {
+      mockFavoriteService.list.mockResolvedValue([
+        {
+          uuid: 'u-1',
+          name: 'Brisa',
+          accountId: 7,
+          lastSeenAt: new Date('2026-12-11T10:00:00.000Z'),
+        },
+        { uuid: 'u-2', name: 'Nuez', accountId: 8, lastSeenAt: null },
+      ]);
+      presence.isOnline.mockImplementation((uuid: string) => uuid === 'u-2');
+
+      const result = await service.listFavorites('caller-uuid');
+
+      expect(mockFavoriteService.list).toHaveBeenCalledWith('caller-uuid');
+      expect(result).toEqual([
+        {
+          name: 'Brisa',
+          accountId: 7,
+          online: false,
+          lastSeen: '2026-12-11T10:00:00.000Z',
+        },
+        { name: 'Nuez', accountId: 8, online: true, lastSeen: null },
+      ]);
+    });
+
+    it('stars and unstars under the caller uuid', async () => {
+      await service.addFavorite('caller-uuid', 7);
+      await service.removeFavorite('caller-uuid', 7);
+      expect(mockFavoriteService.add).toHaveBeenCalledWith('caller-uuid', 7);
+      expect(mockFavoriteService.remove).toHaveBeenCalledWith('caller-uuid', 7);
+    });
   });
 
   describe('createAccount', () => {
@@ -521,6 +567,25 @@ describe('StarbankFacadeService', () => {
         { limit: 50 },
       );
       expect(result).toEqual([mockTransaction]);
+    });
+  });
+
+  describe('listOnlineRecipients', () => {
+    it('asks for the online uuids, excludes the caller and returns uuid-free recipients', async () => {
+      presence.onlineUuids.mockReturnValue(['u-1', 'u-2']);
+      accountService.listRecipientsByUuids.mockResolvedValue([
+        { uuid: 'u-1', name: 'Ash', accountId: 11, lastSeenAt: null },
+      ]);
+
+      const result = await service.listOnlineRecipients('caller-uuid');
+
+      expect(accountService.listRecipientsByUuids).toHaveBeenCalledWith(
+        ['u-1', 'u-2'],
+        'caller-uuid',
+      );
+      expect(result).toEqual([
+        { name: 'Ash', accountId: 11, online: true, lastSeen: null },
+      ]);
     });
   });
 

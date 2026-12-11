@@ -54,3 +54,6 @@ export const RANDOMIZER_REPOSITORY_TOKEN = Symbol('RANDOMIZER_REPOSITORY');
 export const STARBANK_MEMBER_REPOSITORY_TOKEN = Symbol(
   'IStarbankMemberRepository',
 );
+export const STARBANK_FAVORITE_REPOSITORY_TOKEN = Symbol(
+  'IStarbankFavoriteRepository',
+);

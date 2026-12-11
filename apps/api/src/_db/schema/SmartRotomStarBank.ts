@@ -231,6 +231,44 @@ export const starBankAccountInvites = mysqlTable(
 
 export type StarBankAccountInvite = typeof starBankAccountInvites.$inferSelect;
 
+/**
+ * A player the owner starred in the send-money picker («Favoritos»). `account_id` is the other
+ * player's MAIN account, the same handle the recipients search hands out, so no uuid of theirs is
+ * stored here. Private to the owner: nobody else reads this table, and the other player is never
+ * told. One row per owner + account.
+ */
+export const starBankFavorites = mysqlTable(
+  'rotom_starbank_favorites',
+  {
+    id: int('id').primaryKey().autoincrement(),
+    ownerUuid: char('owner_uuid', { length: 36 }).notNull(),
+    accountId: int('account_id').notNull(),
+    createdAt: timestamp('created_at').notNull().defaultNow(),
+  },
+  (t) => ({
+    ownerAccountUq: uniqueIndex('sb_fav_owner_account_uq').on(
+      t.ownerUuid,
+      t.accountId,
+    ),
+    ownerFk: foreignKey({
+      name: 'sb_fav_owner_fk',
+      columns: [t.ownerUuid],
+      foreignColumns: [rotomUsers.uuid],
+    })
+      .onDelete('cascade')
+      .onUpdate('cascade'),
+    accountFk: foreignKey({
+      name: 'sb_fav_account_fk',
+      columns: [t.accountId],
+      foreignColumns: [starBankAccounts.id],
+    })
+      .onDelete('cascade')
+      .onUpdate('cascade'),
+  }),
+);
+
+export type StarBankFavorite = typeof starBankFavorites.$inferSelect;
+
 // The closed set of states a payment request can be in; pending is the only open one.
 export const STARBANK_REQUEST_STATUSES = [
   'pending',

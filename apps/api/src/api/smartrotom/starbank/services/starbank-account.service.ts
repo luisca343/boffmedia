@@ -25,6 +25,7 @@ import { Logger } from 'nestjs-pino';
 /** Matches the varchar(32) of rotom_starbank_accounts.name. */
 const MAX_ACCOUNT_NAME_LENGTH = 32;
 const MAX_RECIPIENT_RESULTS = 10;
+const MAX_ONLINE_RECIPIENTS = 20;
 
 @Injectable()
 export class StarbankAccountService {
@@ -272,6 +273,19 @@ export class StarbankAccountService {
       query,
       callerUuid,
       Math.min(Math.max(Math.trunc(limit) || 1, 1), MAX_RECIPIENT_RESULTS),
+    );
+  }
+
+  /** Main accounts of the players in `uuids` (the ones online), capped, never `callerUuid`. */
+  async listRecipientsByUuids(
+    uuids: string[],
+    callerUuid: string,
+    limit: number = MAX_ONLINE_RECIPIENTS,
+  ): Promise<RecipientMatch[]> {
+    return await this.accountRepository.findRecipientsByUuids(
+      uuids,
+      callerUuid,
+      Math.min(Math.max(Math.trunc(limit) || 1, 1), MAX_ONLINE_RECIPIENTS),
     );
   }
 

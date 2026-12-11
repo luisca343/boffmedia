@@ -272,6 +272,46 @@ export class StarbankAccountRepository
    * match. The uuid is returned for the caller to map to presence and then drop; it must not
    * reach the client.
    */
+  async findRecipientsByUuids(
+    uuids: string[],
+    excludeUuid: string,
+    limit: number,
+  ): Promise<RecipientMatch[]> {
+    if (uuids.length === 0) return [];
+    try {
+      return await this.db
+        .select({
+          uuid: rotomUsers.uuid,
+          name: rotomUsers.username,
+          accountId: starBankAccounts.id,
+          lastSeenAt: rotomUsers.lastSeenAt,
+        })
+        .from(rotomUsers)
+        .innerJoin(
+          starBankUserAccounts,
+          eq(starBankUserAccounts.uuid, rotomUsers.uuid),
+        )
+        .innerJoin(
+          starBankAccounts,
+          eq(starBankAccounts.id, starBankUserAccounts.accountId),
+        )
+        .where(
+          and(
+            eq(starBankAccounts.type, AccountType.MAIN),
+            ne(rotomUsers.uuid, excludeUuid),
+            inArray(rotomUsers.uuid, uuids),
+          ),
+        )
+        .orderBy(asc(rotomUsers.username))
+        .limit(limit)
+        .execute();
+    } catch (error: any) {
+      this.logger.error('Failed to list online recipients:', error);
+      if (error instanceof HttpException) throw error;
+      throw new Error(`Failed to list online recipients: ${error.message}`);
+    }
+  }
+
   async searchRecipients(
     query: string,
     excludeUuid: string,

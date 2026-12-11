@@ -48,6 +48,7 @@ import { SetBalanceDto } from './dto/set-balance.dto';
 import { HistoryQueryDto } from './dto/history-query.dto';
 import { RecipientSearchQueryDto } from './dto/recipient-search-query.dto';
 import { InviteMemberDto, SetMemberLimitDto } from './dto/shared-account.dto';
+import { AddFavoriteDto } from './dto/favorite.dto';
 import {
   StarBankAccountInvite,
   StarBankAccountSharing,
@@ -115,6 +116,96 @@ export class StarbankController {
       query.q,
       callerUuid,
     );
+  }
+
+  // ownership-ok: reads only the caller's session identity to exclude self; no uuid in or out.
+  @RequireSession()
+  @Get('recipients/online')
+  @ApiOperation({
+    summary: 'Players online right now («Conectados ahora»)',
+    description:
+      'Up to 20 other players with SmartRotom or the website open right now, by name, in the ' +
+      'same shape as the recipients search. Never balances or uuids, and never the caller, ' +
+      'house accounts or secondary accounts.',
+  })
+  @ApiResponse({
+    status: HttpStatus.OK,
+    description: 'Players online.',
+    type: [StarBankRecipient],
+  })
+  async getOnlineRecipients(
+    @CurrentMcUuid() callerUuid: string,
+  ): Promise<StarBankRecipient[]> {
+    return await this.starbankFacadeService.listOnlineRecipients(callerUuid);
+  }
+
+  // ==================== FAVORITOS ====================
+  // Session-scoped: the caller comes from the session, the favorite is named by the main account
+  // id the recipients search gave out, and nothing in a response carries a uuid.
+
+  // ownership-ok: rows are always read and written under the caller's own uuid from the session.
+  @RequireSession()
+  @Get('favorites')
+  @ApiOperation({
+    summary: 'My starred players («Favoritos»)',
+    description:
+      'The players the caller starred, by name, in the same shape as the recipients search ' +
+      '(name, main account id, presence). Never balances or uuids.',
+  })
+  @ApiResponse({
+    status: HttpStatus.OK,
+    description: 'Starred players.',
+    type: [StarBankRecipient],
+  })
+  async getFavorites(
+    @CurrentMcUuid() callerUuid: string,
+  ): Promise<StarBankRecipient[]> {
+    return await this.starbankFacadeService.listFavorites(callerUuid);
+  }
+
+  // ownership-ok: written under the caller's own uuid; the target is a main account id that is
+  // validated server-side (a player other than the caller, MAIN accounts only).
+  @RequireSession()
+  @Post('favorites')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiOperation({
+    summary: 'Star a player',
+    description:
+      'Idempotent: starring an already starred player succeeds. At most 50 favorites.',
+  })
+  @ApiBody({ type: AddFavoriteDto })
+  @ApiResponse({ status: HttpStatus.NO_CONTENT })
+  @ApiResponse({
+    status: HttpStatus.BAD_REQUEST,
+    description:
+      'BANK_FAVORITE_INVALID: not a main account, or the caller themselves.',
+  })
+  @ApiResponse({
+    status: HttpStatus.CONFLICT,
+    description: 'BANK_FAVORITE_LIMIT.',
+  })
+  async addFavorite(
+    @Body(ValidationPipe) dto: AddFavoriteDto,
+    @CurrentMcUuid() callerUuid: string,
+  ): Promise<void> {
+    await this.starbankFacadeService.addFavorite(callerUuid, dto.accountId);
+  }
+
+  // ownership-ok: deletes only the row keyed by the caller's own uuid AND the account id.
+  @RequireSession()
+  @Delete('favorites/:accountId')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiOperation({
+    summary: 'Unstar a player',
+    description: 'Removing a player that is not starred is a no-op.',
+  })
+  @ApiParam({ name: 'accountId', type: Number })
+  @ApiResponse({ status: HttpStatus.NO_CONTENT })
+  async removeFavorite(
+    @Param('accountId', ParseIntPipe) accountId: number,
+    @CurrentMcUuid() callerUuid: string,
+  ): Promise<void> {
+    await this.starbankFacadeService.removeFavorite(callerUuid, accountId);
   }
 
   // ==================== PAYMENT REQUESTS (Pedir / Dividir) ====================

@@ -113,6 +113,13 @@
       "when": 1797021993025,
       "tag": "0015_starbank_invite_limit_nullable",
       "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "5",
+      "when": 1797025204442,
+      "tag": "0016_starbank_favorites",
+      "breakpoints": true
     }
   ]
 }

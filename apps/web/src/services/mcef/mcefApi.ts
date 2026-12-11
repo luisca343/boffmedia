@@ -555,3 +555,27 @@ export async function setFlashlight(on: boolean): Promise<FlashlightResponse> {
     active: result.data?.active
   };
 }
+export type McNearbyPlayer = {
+    name: string;
+    /** Blocks between the two players, as the mod measures it. */
+    distance: number;
+};
+
+const NEARBY_PLAYERS_TIMEOUT_MS = 3000;
+
+/**
+ * Players standing near this one, as the mod reports them. Display-only (Starbank's
+ * "Cerca de ti"): the names are resolved against the API before anything is paid, so a
+ * modified client gains nothing. Outside the game, on error or on timeout the list is
+ * empty, never an error.
+ */
+export async function getNearbyPlayers(): Promise<McNearbyPlayer[]> {
+    if (!isMinecraft()) return [];
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const timeout = new Promise<null>((resolve) => { timer = setTimeout(() => resolve(null), NEARBY_PLAYERS_TIMEOUT_MS); });
+    const result = await Promise.race([mcefQuery<McNearbyPlayer[]>('getNearbyPlayers'), timeout]).finally(() => clearTimeout(timer));
+    if (!result || result.error || !Array.isArray(result.data)) return [];
+    return result.data.filter(
+        (p) => p && typeof p.name === 'string' && p.name !== '' && typeof p.distance === 'number' && Number.isFinite(p.distance),
+    );
+}

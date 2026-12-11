@@ -3,8 +3,10 @@ import * as React from "react";
 import { useLocale, useTranslations } from "next-intl";
 import type { StarBankRecipient } from "@boffmedia/shared";
 import { cn } from "@/lib/utils";
-import { Button, ContactAvatar, Ico, Input } from "../ui";
-import { useRecipients } from "../../_hooks/queries";
+import { useApiError } from "@/hooks/useApiError";
+import { Button, ContactAvatar, Ico, Input, toast } from "../ui";
+import { useFavoriteMutation, useFavorites, useNearbyRecipients, useOnlineRecipients, useRecipients } from "../../_hooks/queries";
+import { useRotomUuid } from "@/components/smartrotom/behavior/useRotomUuid";
 import { fmtAgo } from "../../_utils/format";
 import type { Recent } from "../../_utils/movements";
 import type { TicketRecipient } from "../../_utils/ticket";
@@ -28,6 +30,49 @@ function PresenceDot({ online }: { online: boolean }) {
   return <span aria-hidden="true" className={cn("mr-1.5 inline-block size-2 rounded-full align-middle", online ? "bg-sb-pos-2" : "bg-sb-border-strong")} />;
 }
 
+/** Star toggle: marks a player as a favorite. Disabled while the change is in flight or the picker is. */
+function FavStar({ name, on, pending, disabled, onToggle }: { name: string; on: boolean; pending: boolean; disabled?: boolean; onToggle: () => void }) {
+  const t = useTranslations("starbank");
+  return (
+    <button type="button" aria-pressed={on} disabled={pending || disabled} onClick={onToggle}
+      aria-label={t("pagos.favLabel", { name })}
+      className={cn("grid size-9 shrink-0 place-items-center rounded-sb-md transition-colors hover:bg-sb-surface-2 disabled:opacity-50", on ? "text-sb-goldt" : "text-sb-fg-muted")}>
+      <Ico name="star" size={18} className={on ? "fill-current" : undefined} />
+    </button>
+  );
+}
+
+/** One player of a group: the pick button plus the star. */
+function PlayerRow({ r, sub, disabled, fav, onPick }: {
+  r: StarBankRecipient;
+  sub: React.ReactNode;
+  disabled?: boolean;
+  fav: { on: boolean; pending: boolean; toggle: () => void };
+  onPick: () => void;
+}) {
+  return (
+    <li className="flex items-center border-b border-sb-border pr-2 last:border-b-0 hover:bg-sb-surface-2">
+      <button type="button" disabled={disabled} onClick={onPick} className="flex min-w-0 flex-1 items-center gap-3 px-3 py-2.5 text-left">
+        <ContactAvatar name={r.name} type="MAIN" size={36} />
+        <span className="min-w-0 flex-1">
+          <b className="block truncate text-[0.875rem] text-sb-fg">{r.name}</b>
+          <span className="block text-[0.75rem] text-sb-fg-muted">{sub}</span>
+        </span>
+      </button>
+      <FavStar name={r.name} on={fav.on} pending={fav.pending} disabled={disabled} onToggle={fav.toggle} />
+    </li>
+  );
+}
+
+function Group({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <section aria-label={label} className="flex flex-col gap-1.5">
+      <h3 className="m-0 text-[0.75rem] font-semibold uppercase tracking-[0.02em] text-sb-fg-muted">{label}</h3>
+      <ul className="m-0 flex max-h-72 list-none flex-col overflow-auto rounded-sb-md border border-sb-border p-0">{children}</ul>
+    </section>
+  );
+}
+
 /**
  * Who gets the money. Search by Minecraft name (2+ letters), or pick one of the last four
  * players already paid. The picked player stays as a card with "Cambiar".
@@ -46,7 +91,26 @@ export function RecipientPicker({ value, onPick, onClear, recents, disabled, lab
   const [q, setQ] = React.useState("");
   const [info, setInfo] = React.useState<StarBankRecipient | null>(null);
   const { data, isFetching, isError, term } = useRecipients(q);
+  const uuid = useRotomUuid();
+  const favorites = useFavorites(uuid);
+  const favMutation = useFavoriteMutation(uuid);
+  const online = useOnlineRecipients(uuid);
+  const apiError = useApiError();
+  const nearby = useNearbyRecipients();
+  const favIds = React.useMemo(() => new Set((favorites.data ?? []).map((f) => f.accountId)), [favorites.data]);
+  const favOf = (accountId: number) => ({
+    on: favIds.has(accountId),
+    pending: favMutation.isPending,
+    toggle: () => favMutation.mutate(
+      { accountId, on: !favIds.has(accountId) },
+      { onError: (e) => toast(apiError(e, t("pagos.favFailed"))) },
+    ),
+  });
+  const pickRecipient = (r: StarBankRecipient) => { setInfo(r); onPick({ name: r.name, accountId: r.accountId }); };
   const results = data ?? [];
+  // In game "Cerca de ti" already lists the players next to you; do not repeat them.
+  const nearIds = new Set(nearby.items.map((n) => n.recipient.accountId));
+  const onlineItems = (online.data ?? []).filter((r) => !nearIds.has(r.accountId));
   const typing = q.trim().length >= 2;
 
   // A recipient set from outside (a recent, "Repetir pago") carries no presence data.
@@ -65,6 +129,10 @@ export function RecipientPicker({ value, onPick, onClear, recents, disabled, lab
               {t("pagos.landsMain")}
             </span>
           </div>
+          {/* Only a player the search gave out is known to be a MAIN account; a recent may be a secondary one. */}
+          {(shownInfo || favOf(value.accountId).on) && (
+            <FavStar name={value.name} on={favOf(value.accountId).on} pending={favMutation.isPending} disabled={disabled} onToggle={favOf(value.accountId).toggle} />
+          )}
           <Button size="sm" variant="ghost" disabled={disabled} onClick={() => { setInfo(null); setQ(""); onClear(); }}>{t("pagos.change")}</Button>
         </div>
       </div>
@@ -92,9 +160,43 @@ export function RecipientPicker({ value, onPick, onClear, recents, disabled, lab
         </div>
       )}
 
+      {!typing && nearby.items.length > 0 && (
+        <Group label={t("pagos.nearTitle")}>
+          {nearby.items.map(({ recipient: r, distance }) => (
+            <PlayerRow key={r.accountId} r={r} disabled={disabled} fav={favOf(r.accountId)} onPick={() => pickRecipient(r)}
+              sub={<>{r.online && <PresenceDot online />}{t("pagos.nearLine", { n: distance })}{r.online ? ` · ${t("pagos.nearOnline")}` : ""}</>} />
+          ))}
+        </Group>
+      )}
+
+      {!typing && onlineItems.length > 0 && (
+        <Group label={t("pagos.onlineTitle")}>
+          {onlineItems.map((r) => (
+            <PlayerRow key={r.accountId} r={r} disabled={disabled} fav={favOf(r.accountId)} onPick={() => pickRecipient(r)}
+              sub={<><PresenceDot online />{t("pagos.online")}</>} />
+          ))}
+        </Group>
+      )}
+
+      {!typing && favorites.isSuccess && (favorites.data ?? []).length === 0 && (
+        <section className="flex flex-col gap-1.5">
+          <h3 className="m-0 text-[0.75rem] font-semibold uppercase tracking-[0.02em] text-sb-fg-muted">{t("pagos.favTitle")}</h3>
+          <p className="m-0 text-[0.78125rem] text-sb-fg-muted">{t("pagos.favHint")}</p>
+        </section>
+      )}
+
+      {!typing && (favorites.data ?? []).length > 0 && (
+        <Group label={t("pagos.favTitle")}>
+          {(favorites.data ?? []).map((r) => (
+            <PlayerRow key={r.accountId} r={r} disabled={disabled} fav={favOf(r.accountId)} onPick={() => pickRecipient(r)}
+              sub={<><PresenceDot online={r.online} />{presence(r)}</>} />
+          ))}
+        </Group>
+      )}
+
       {!typing && <p className="m-0 text-[0.78125rem] text-sb-fg-muted">{t("pagos.searchHint")}</p>}
       {typing && (
-        <div role="listbox" aria-label={t("pagos.searchLabel")} className="flex max-h-72 flex-col overflow-auto rounded-sb-md border border-sb-border">
+        <div role="group" aria-label={t("pagos.searchLabel")} className="flex flex-col rounded-sb-md border border-sb-border">
           {isError ? (
             <p role="alert" className="m-0 px-4 py-3 text-[0.8125rem] text-sb-neg">{t("pagos.searchFailed")}</p>
           ) : term.length < 2 || (isFetching && results.length === 0) ? (
@@ -102,17 +204,12 @@ export function RecipientPicker({ value, onPick, onClear, recents, disabled, lab
           ) : results.length === 0 ? (
             <p className="m-0 px-4 py-3 text-[0.8125rem] text-sb-fg-muted">{t("pagos.noResults")}</p>
           ) : (
-            results.map((r) => (
-              <button key={r.accountId} type="button" role="option" aria-selected={false} disabled={disabled}
-                onClick={() => { setInfo(r); onPick({ name: r.name, accountId: r.accountId }); }}
-                className="flex items-center gap-3 border-b border-sb-border px-3 py-2.5 text-left transition-colors last:border-b-0 hover:bg-sb-surface-2">
-                <ContactAvatar name={r.name} type="MAIN" size={36} />
-                <span className="min-w-0 flex-1">
-                  <b className="block truncate text-[0.875rem] text-sb-fg">{r.name}</b>
-                  <span className="block text-[0.75rem] text-sb-fg-muted"><PresenceDot online={r.online} />{presence(r)}</span>
-                </span>
-              </button>
-            ))
+            <ul className="m-0 flex max-h-72 list-none flex-col overflow-auto p-0">
+              {results.map((r) => (
+                <PlayerRow key={r.accountId} r={r} disabled={disabled} fav={favOf(r.accountId)} onPick={() => pickRecipient(r)}
+                  sub={<><PresenceDot online={r.online} />{presence(r)}</>} />
+              ))}
+            </ul>
           )}
         </div>
       )}

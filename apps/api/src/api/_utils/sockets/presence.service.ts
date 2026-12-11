@@ -37,6 +37,11 @@ export class PresenceService {
     return this.statuses.has(uuid);
   }
 
+  /** Uuids with a live socket right now (web or in game). */
+  onlineUuids(): string[] {
+    return [...this.statuses.keys()];
+  }
+
   /** Never throws: a failed stamp must not break the disconnect that triggered it. */
   private async recordLastSeen(uuid: string): Promise<void> {
     try {

@@ -116,6 +116,7 @@ import {
   starBankAccounts,
   starBankTransactions,
   starBankAccountInvites,
+  starBankFavorites,
   starBankPaymentRequests,
   starBankUserAccounts,
 } from '@/_db/schema/SmartRotomStarBank';
@@ -952,6 +953,14 @@ export const EXPORTED_TABLES: readonly ExportedTable[] = [
     redact: ['inviteeUuid', 'inviterUuid'],
     meaning:
       'Invitations to share a bank account that you sent or received. The other player is not named.',
+  },
+  {
+    table: 'rotom_starbank_favorites',
+    section: 'economy',
+    drizzle: starBankFavorites,
+    ownedBy: [{ column: starBankFavorites.ownerUuid, key: 'mcUuid' }],
+    meaning:
+      'The players you starred as favorites in Starbank, as account numbers. They are not told.',
   },
   {
     table: 'rotom_starbank_accounts',

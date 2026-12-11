@@ -15,6 +15,8 @@
     "BANK_ACCOUNT_NOT_SHAREABLE": "Only secondary accounts can be shared.",
     "BANK_DAILY_LIMIT_EXCEEDED": "You've reached your daily limit on this account.",
     "BANK_MEMBER_INVALID": "That player can't be invited.",
+    "BANK_FAVORITE_INVALID": "That player can't be added to favorites.",
+    "BANK_FAVORITE_LIMIT": "You've reached the maximum number of favorites. Remove one to add another.",
     "BANK_IDEMPOTENCY_KEY_INVALID": "The retry key is not valid.",
     "BANK_ACCOUNT_OWNER_REQUIRED": "The account owner is missing.",
     "BANK_MAIN_ACCOUNT_EXISTS": "That player already has a main account.",
