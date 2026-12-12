@@ -32,6 +32,9 @@ import type {
   UpdateFolderDto,
   UpdateTagDto,
   CreateVersionDto,
+  NoteTemplate,
+  CreateNoteTemplateDto,
+  RenameNoteTemplateDto,
 } from '@boffmedia/shared';
 
 // Local request shapes for the three payloads whose owner uuid moved out of the
@@ -126,6 +129,26 @@ export class DocumentsService {
     return rotomAuthedPOST<SaveDocumentResponse>(`/documents/save/${id}`, data);
   }
   
+  // ==================== TEMPLATES ====================
+
+  /** The caller's own templates, newest first. Each carries its sanitised content. */
+  static getTemplates() {
+    return rotomAuthedGET<NoteTemplate[]>('/documents/templates');
+  }
+
+  /** Save a held note as a template. The server copies the note's content. */
+  static createTemplate(data: CreateNoteTemplateDto) {
+    return rotomAuthedPOST<NoteTemplate>('/documents/templates', data);
+  }
+
+  static renameTemplate(id: number, data: RenameNoteTemplateDto) {
+    return rotomAuthedPUT<NoteTemplate>(`/documents/templates/${id}`, data);
+  }
+
+  static deleteTemplate(id: number) {
+    return rotomAuthedDELETE<SuccessResponse>(`/documents/templates/${id}`);
+  }
+
   // ==================== SHARING ====================
 
   /** Everyone who holds the note, owner first. Any holder may read it. */

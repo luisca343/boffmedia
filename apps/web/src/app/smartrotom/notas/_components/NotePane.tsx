@@ -17,13 +17,14 @@ import {
   SessionEndedState,
 } from "./StateViews";
 import { TopNav } from "./TopNav";
-import { Button, Dab, Icon, IconButton, MiniTag, type IconName } from "./ui";
+import { Button, Dab, Icon, IconButton, MiniTag, type IconName, type MenuItem } from "./ui";
 import { useNoteContent } from "../_hooks/useNoteContent";
 import { useTurn } from "../_hooks/useTurn";
 import type { SaveResult } from "../_hooks/useNotesData";
 import { toast } from "./ui";
 import { extractTitle, wordCount } from "../_utils/content";
 import { markerOfType, type MarkerKey } from "../_utils/colors";
+import { htmlToMarkdown, markdownFilename } from "../_utils/htmlToMarkdown";
 import type { NoteVM } from "../_types";
 import type { Reading, Width } from "../_hooks/useNotesTheme";
 
@@ -71,7 +72,8 @@ export interface PaneHandlers {
   /** A sharee drops the note: «Dejar de ver esta nota». */
   onLeave: (n: NoteVM) => void;
   onTogglePin: (n: NoteVM) => void;
-  onMenu: (n: NoteVM, pos: Pos) => void;
+  /** `extra` items are added to the note menu before its trash entry (the page's own actions). */
+  onMenu: (n: NoteVM, pos: Pos, extra?: MenuItem[]) => void;
   onMove: (n: NoteVM) => void;
   onColor: (n: NoteVM, pos: Pos) => void;
   onAddTag: (n: NoteVM, pos: Pos) => void;
@@ -293,6 +295,51 @@ export function NotePane(props: NotePaneProps) {
       : STATUS_ICON[save];
   const ownerName = note.ownerName ?? "";
   const readMin = Math.max(1, Math.round(wc / 200));
+  // Exportar (RF-51, RF-52): read actions, so every role that can open the note has them.
+  const exportItems = (): MenuItem[] => {
+    const html = loaded?.content;
+    if (html == null) return [];
+    return [
+      { head: true, label: t("export.heading") },
+      {
+        icon: "download",
+        label: t("export.markdown"),
+        onClick: () => {
+          try {
+            const md = htmlToMarkdown(html, { imageNote: t("export.imageSkipped") });
+            const blob = new Blob([md], { type: "text/markdown;charset=utf-8" });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement("a");
+            a.href = url;
+            a.download = markdownFilename(
+              extractTitle(html) || note.title,
+              t("export.fallbackName"),
+            );
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            window.setTimeout(() => URL.revokeObjectURL(url), 10_000);
+          } catch {
+            toast(t("export.failed"), "error");
+          }
+        },
+      },
+      {
+        icon: "file-text",
+        label: t("export.print"),
+        // Let the menu close first so it is not in the printed page.
+        onClick: () => {
+          window.setTimeout(() => {
+            try {
+              window.print();
+            } catch {
+              toast(t("export.failed"), "error");
+            }
+          }, 50);
+        },
+      },
+    ];
+  };
   const posOf = (el: Element): Pos => {
     const r = el.getBoundingClientRect();
     return { x: r.left, y: r.bottom + 4 };
@@ -416,7 +463,7 @@ export function NotePane(props: NotePaneProps) {
           aria-haspopup="menu"
           onClick={(e) => {
             e.stopPropagation();
-            props.onMenu(note, posOf(e.currentTarget));
+            props.onMenu(note, posOf(e.currentTarget), exportItems());
           }}
         >
           <Icon name="more" size={18} />

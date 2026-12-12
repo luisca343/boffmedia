@@ -2633,6 +2633,56 @@ const config: Config = {
           outline: "2px solid rgb(var(--nt-pen))",
           outlineOffset: "2px",
         },
+        // Imprimir (RF-52): only the note page. Everything else on a page that holds `.nt-app` (shell
+        // nav, sidebar, list, panels, banners, toolbars) is invisible and un-clipped, the page is pulled
+        // to the top-left, black on white, no shadows. `:has` keeps every other route's print untouched.
+        "@media print": {
+          "@page": { margin: "16mm" },
+          "html:has(.nt-app), body:has(.nt-app)": {
+            height: "auto !important", minHeight: "0 !important", overflow: "visible !important",
+            display: "block !important", background: "#fff !important",
+          },
+          "body:has(.nt-app) *:not(.nt-doc *)": {
+            visibility: "hidden",
+            position: "static !important",
+            overflow: "visible !important",
+            height: "auto !important",
+            maxHeight: "none !important",
+            boxShadow: "none !important",
+            textShadow: "none !important",
+          },
+          // Chrome off the page's path takes no room (visibility alone leaves blank pages).
+          "body:has(.nt-app) *:not(:has(.nt-doc)):not(.nt-doc):not(.nt-doc *)": {
+            display: "none !important",
+          },
+          "body:has(.nt-app) *:has(.nt-doc)": {
+            display: "block !important",
+            width: "auto !important", minWidth: "0 !important",
+            margin: "0 !important", padding: "0 !important", border: "0 !important",
+          },
+          "body:has(.nt-app) .nt-app .nt-doc, body:has(.nt-app) .nt-app .nt-doc *": {
+            visibility: "visible",
+            color: "#000 !important",
+            boxShadow: "none !important",
+            textShadow: "none !important",
+          },
+          ".nt-app .nt-doc": {
+            position: "static !important",
+            width: "100%", maxWidth: "none !important",
+            margin: "0 !important", padding: "0 !important",
+            background: "#fff !important", minHeight: "0 !important",
+            outline: "none !important",
+          },
+          ".nt-app .nt-doc h1, .nt-app .nt-doc h2, .nt-app .nt-doc h3, .nt-app .nt-doc h4": {
+            breakAfter: "avoid", pageBreakAfter: "avoid",
+          },
+          ".nt-app .nt-doc pre, .nt-app .nt-doc blockquote, .nt-app .nt-doc tr, .nt-app .nt-doc img, .nt-app .nt-doc figure": {
+            breakInside: "avoid", pageBreakInside: "avoid",
+          },
+          ".nt-app .nt-doc a": { textDecoration: "underline" },
+          // The checkbox hangs in the left margin on screen; print has no margin.
+          ".nt-app .nt-doc .todo-list": { paddingLeft: "28px !important" },
+        },
       })
       const fg = "rgb(var(--nt-fg))"
       const border = "var(--nt-border)"

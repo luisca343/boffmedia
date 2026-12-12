@@ -76,6 +76,7 @@ import {
   rotomNoteFolders,
   rotomNoteTagLinks,
   rotomNoteTags,
+  rotomNoteTemplates,
   rotomNoteVersions,
   rotomUserDocuments,
 } from '@/_db/schema/SmartRotomDocuments';
@@ -885,6 +886,13 @@ export const EXPORTED_TABLES: readonly ExportedTable[] = [
     drizzle: rotomNoteTagLinks,
     ownedBy: [{ column: rotomNoteTagLinks.documentId, key: 'documentIds' }],
     meaning: 'Which tags you put on which of your notes.',
+  },
+  {
+    table: 'rotom_note_templates',
+    section: 'social',
+    drizzle: rotomNoteTemplates,
+    ownedBy: [{ column: rotomNoteTemplates.uuid, key: 'mcUuid' }],
+    meaning: 'Note templates you saved for yourself.',
   },
   {
     table: 'rotom_rooker_profiles',

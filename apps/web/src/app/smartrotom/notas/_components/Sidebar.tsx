@@ -97,6 +97,7 @@ export function Sidebar(props: SidebarProps) {
   const isAll = view.type === "smart" && view.id === "all";
   const isShared = view.type === "smart" && view.id === "shared";
   const isMap = view.type === "smart" && view.id === "map";
+  const isTemplates = view.type === "smart" && view.id === "templates";
   const isTrash = view.type === "trash";
 
   const openMenu = (items: MenuState["items"], pos: { x: number; y: number }) => setMenu({ ...pos, items });
@@ -406,6 +407,12 @@ export function Sidebar(props: SidebarProps) {
           </nav>
 
           <div className="border-t border-nt-line p-2 m-compact:px-1.5 m-compact:py-1">
+            {navBtn({
+              icon: "layers",
+              label: t("templates.title"),
+              on: isTemplates,
+              onClick: () => props.go({ type: "smart", id: "templates" }),
+            })}
             {navBtn({
               icon: "trash",
               label: t("shell.trash"),

@@ -13,6 +13,8 @@ import {
 } from './services/document.service';
 import { NoteService } from './services/note.service';
 import { NoteTurnService, TurnState } from './services/note-turn.service';
+import { NoteTemplateService } from './services/note-template.service';
+import { NoteTemplateRow } from './repositories/interfaces/note-templates.repository.interface';
 import { toSnippet } from './services/note-snippet';
 import { extractWikiTitles } from './services/note-links';
 import { toSearchWindow } from './services/note-search';
@@ -74,6 +76,7 @@ export class DocumentsFacadeService {
     private readonly noteTurnService: NoteTurnService,
     private readonly noteOrganizationService: NoteOrganizationService,
     private readonly newsService: NewsService,
+    private readonly noteTemplateService: NoteTemplateService,
   ) {}
 
   // Merge folder/pin metadata from rotom_documents with tag links and shares
@@ -505,6 +508,63 @@ export class DocumentsFacadeService {
       // wrapping it in a bare Error turned all of them into 500s.
       if (error instanceof HttpException) throw error;
       throw new Error(`Failed to delete folder: ${error.message}`);
+    }
+  }
+
+  // ==================== TEMPLATES ====================
+
+  async getTemplates(uuid: string): Promise<NoteTemplateRow[]> {
+    try {
+      return await this.noteTemplateService.list(uuid);
+    } catch (error: any) {
+      this.logger.error('Error list templates:', error);
+      // A typed HTTP error (404/403/409…) has to reach the client as itself.
+      if (error instanceof HttpException) throw error;
+      throw new Error(`Failed to list templates: ${error.message}`);
+    }
+  }
+
+  async createTemplateFromNote(
+    uuid: string,
+    noteId: number,
+    name: string,
+  ): Promise<NoteTemplateRow> {
+    try {
+      return await this.noteTemplateService.createFromNote(uuid, noteId, name);
+    } catch (error: any) {
+      this.logger.error('Error create template:', error);
+      // A typed HTTP error (404/403/409…) has to reach the client as itself.
+      if (error instanceof HttpException) throw error;
+      throw new Error(`Failed to create template: ${error.message}`);
+    }
+  }
+
+  async renameTemplate(
+    id: number,
+    uuid: string,
+    name: string,
+  ): Promise<NoteTemplateRow> {
+    try {
+      return await this.noteTemplateService.rename(id, uuid, name);
+    } catch (error: any) {
+      this.logger.error('Error rename template:', error);
+      // A typed HTTP error (404/403/409…) has to reach the client as itself.
+      if (error instanceof HttpException) throw error;
+      throw new Error(`Failed to rename template: ${error.message}`);
+    }
+  }
+
+  async deleteTemplate(
+    id: number,
+    uuid: string,
+  ): Promise<{ success: boolean }> {
+    try {
+      return await this.noteTemplateService.remove(id, uuid);
+    } catch (error: any) {
+      this.logger.error('Error delete template:', error);
+      // A typed HTTP error (404/403/409…) has to reach the client as itself.
+      if (error instanceof HttpException) throw error;
+      throw new Error(`Failed to delete template: ${error.message}`);
     }
   }
 

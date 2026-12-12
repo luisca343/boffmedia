@@ -15,12 +15,13 @@ import { useShortcuts } from "./_hooks/useShortcuts";
 import { descendants } from "./_utils/tree";
 import { MARKER_KEYS, markerOfType, type MarkerKey } from "./_utils/colors";
 import type { BulkResult } from "./_utils/bulk";
-import { toast, ToastHost, ContextMenu, ConfirmDialog, type MenuState } from "./_components/ui";
+import { toast, ToastHost, ContextMenu, ConfirmDialog, type MenuItem, type MenuState } from "./_components/ui";
 import { Sidebar, type SyncState } from "./_components/Sidebar";
 import { NoteList, TrashView, trashDays, type ListKind } from "./_components/NoteList";
 import { EditorColumn } from "./_components/EditorColumn";
 import { HomeView } from "./_components/HomeView";
 import { MapView } from "./_components/MapView";
+import { TemplatesView, TemplateNameDialog, useNoteTemplates } from "./_components/TemplatesView";
 import type { LinksData } from "./_components/ContextPanel";
 import { TabBar } from "./_components/TopNav";
 import { OfflineBand, SessionEndedState } from "./_components/StateViews";
@@ -70,16 +71,19 @@ export default function NotesPage() {
   const [selectionKey, setSelectionKey] = useState(0);
   const [saveState, setSaveState] = useState<SaveState>("saved");
   const [mapFocus, setMapFocus] = useState<number | null>(null);
+  const templates = useNoteTemplates();
+  const [saveTpl, setSaveTpl] = useState<NoteVM | null>(null);
 
   const phone = mode === "m-phone";
   const isHome = view.type === "smart" && view.id === "home";
   const isMap = view.type === "smart" && view.id === "map";
+  const isTemplates = view.type === "smart" && view.id === "templates";
   const isTrash = view.type === "trash";
   const active = openId != null ? notes.find((n) => n.id === openId) ?? null : null;
   // Wide layout with the details panel open and not much room: the list becomes an overlay.
-  const crowd = mode === "m-wide" && panel && !!active && !isHome && !isMap && !isTrash && size.w < 1400;
+  const crowd = mode === "m-wide" && panel && !!active && !isHome && !isMap && !isTemplates && !isTrash && size.w < 1400;
   const drawerOpen = drawer && mode !== "m-wide";
-  const listIsOverlay = !!active && (mode === "m-compact" || crowd) && !isHome && !isMap && !isTrash;
+  const listIsOverlay = !!active && (mode === "m-compact" || crowd) && !isHome && !isMap && !isTemplates && !isTrash;
 
   // Drop the drawer / list overlay when the layout stops needing them.
   useEffect(() => {
@@ -270,7 +274,7 @@ export default function NotesPage() {
   );
 
   const noteMenu = useCallback(
-    (n: NoteVM, pos: Pos) => {
+    (n: NoteVM, pos: Pos, extra: MenuItem[] = []) => {
       if (n.role !== "owner") {
         // A sharee keeps a copy, reads, or leaves: pin, move, colour, tags and the trash are the owner's.
         setMenu({
@@ -280,6 +284,8 @@ export default function NotesPage() {
             { icon: "user-plus", label: t("common.share"), onClick: () => setShareId(n.id) },
             { sep: true },
             { icon: "copy", label: t("contextMenu.duplicate"), onClick: () => void duplicate(n) },
+            { icon: "layers", label: t("templates.saveAs"), onClick: () => setSaveTpl(n) },
+            ...(extra.length ? [{ sep: true }, ...extra] : []),
             { sep: true },
             { icon: "log-out", label: t("share.leave"), danger: true, onClick: () => void leave(n) },
           ],
@@ -317,6 +323,8 @@ export default function NotesPage() {
           },
           { sep: true },
           { icon: "copy", label: t("contextMenu.duplicate"), onClick: () => void duplicate(n) },
+          { icon: "layers", label: t("templates.saveAs"), onClick: () => setSaveTpl(n) },
+          ...(extra.length ? [{ sep: true }, ...extra] : []),
           { sep: true },
           { icon: "trash", label: t("page.moveToTrash"), danger: true, onClick: () => void trashNote(n) },
         ],
@@ -474,7 +482,7 @@ export default function NotesPage() {
     .filter(Boolean)
     .join(" ");
 
-  const showList = !isHome && !isMap && !isTrash && !states.sessionEnded;
+  const showList = !isHome && !isMap && !isTemplates && !isTrash && !states.sessionEnded;
   const hasPage = showList && !!active;
 
   return (
@@ -550,6 +558,11 @@ export default function NotesPage() {
               focusId={mapFocus}
               onOpenNote={(id) => openNote(id)}
               onCreate={(title) => void createLinked(title)}
+            />
+          ) : isTemplates ? (
+            <TemplatesView
+              templates={templates}
+              onUse={(tpl) => void pickTemplate(tpl)}
             />
           ) : isTrash ? (
             <TrashView
@@ -698,11 +711,22 @@ export default function NotesPage() {
       )}
       {modal === "templates" && (
         <TemplatePicker
+          own={templates.list}
           onClose={() => setModal(null)}
           onPick={(tpl) => {
             setModal(null);
             void pickTemplate(tpl);
           }}
+        />
+      )}
+      {saveTpl && (
+        <TemplateNameDialog
+          title={t("templates.saveAs")}
+          hint={t("templates.saveHint")}
+          initialName={saveTpl.title || t("templates.untitled")}
+          submitLabel={t("templates.saveAction")}
+          onSubmit={(nm) => templates.create(nm, saveTpl.id)}
+          onClose={() => setSaveTpl(null)}
         />
       )}
       {modal === "settings" && <TweaksPanel trashDays={trashDays(trash)} onClose={() => setModal(null)} />}

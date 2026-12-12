@@ -10,9 +10,12 @@ import { MARKERS } from "../../_utils/colors";
 export function TemplatePicker({
   onClose,
   onPick,
+  own = [],
 }: {
   onClose: () => void;
   onPick: (tpl: { name: string; content: string }) => void;
+  /** The player's own templates (RF-50), listed after the built-ins. */
+  own?: { id: number; name: string; content: string }[];
 }) {
   const t = useTranslations("notas");
   const title = t("editor.fromTemplate");
@@ -44,6 +47,27 @@ export function TemplatePicker({
                 </span>
                 <span className="text-[15px] font-bold text-nt-ink">{t(tpl.nameKey)}</span>
                 <span className="text-[13px] text-nt-ink2">{t(tpl.descKey)}</span>
+              </button>
+            </li>
+          ))}
+          {own.map((tpl) => (
+            <li key={`own-${tpl.id}`} className="flex">
+              <button
+                type="button"
+                onClick={() => {
+                  onPick({ name: tpl.name, content: tpl.content });
+                  onClose();
+                }}
+                className="flex w-full flex-col gap-2 rounded-[14px] border border-nt-line2 bg-nt-raise p-3.5 text-left hover:bg-nt-hover-strong"
+              >
+                <span aria-hidden="true" className="flex h-[92px] w-full flex-col gap-1.5 rounded-[9px] bg-nt-side p-[11px]">
+                  <i className="block h-2.5 w-[55%] rounded-[3px]" style={{ background: `rgb(${MARKERS.m3.rgb})` }} />
+                  <i className="block h-1.5 rounded-[3px] bg-nt-line2" />
+                  <i className="block h-1.5 w-[80%] rounded-[3px] bg-nt-line2" />
+                  <i className="block h-1.5 w-[65%] rounded-[3px] bg-nt-line2" />
+                </span>
+                <span className="break-words text-[15px] font-bold text-nt-ink">{tpl.name}</span>
+                <span className="text-[13px] text-nt-ink2">{t("templates.own")}</span>
               </button>
             </li>
           ))}

@@ -175,6 +175,30 @@ export const rotomNoteVersions = mysqlTable('rotom_note_versions', {
 
 export type RotomNoteVersion = typeof rotomNoteVersions.$inferSelect;
 
+// Own templates (Notas Rotulador SL5): per player, never shared. Content is
+// sanitised HTML, same cap as a note body.
+export const rotomNoteTemplates = mysqlTable(
+  'rotom_note_templates',
+  {
+    id: int('id').primaryKey().autoincrement(),
+    uuid: char('uuid', { length: 36 })
+      .notNull()
+      .references(() => rotomUsers.uuid, {
+        onDelete: 'cascade',
+        onUpdate: 'cascade',
+      }),
+    name: varchar('name', { length: 255 }).notNull(),
+    content: text('content').notNull(),
+    createdAt: timestamp('created_at').notNull().defaultNow(),
+    updatedAt: timestamp('updated_at').notNull().defaultNow().onUpdateNow(),
+  },
+  (t) => ({
+    uuidIdx: index('rotom_note_templates_uuid_idx').on(t.uuid),
+  }),
+);
+
+export type RotomNoteTemplate = typeof rotomNoteTemplates.$inferSelect;
+
 // The five Furret Today sections (spec RF-47). The column is an enum of these
 // slugs; the old free-text category is kept in `categoryLegacy` until a later
 // cleanup migration drops it.
