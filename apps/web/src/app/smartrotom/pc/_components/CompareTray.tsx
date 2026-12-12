@@ -2,10 +2,10 @@
 
 import { useMemo, useState } from "react"
 import { useTranslations } from "next-intl"
+import { usePcNames } from "../_hooks/usePcNames"
 import { useMons } from "../_hooks/queries"
 import { locId, usePcUi } from "../_stores/pcUiStore"
 import type { Mon } from "../_types/pc.types"
-import { displayName } from "../_utils/derive"
 import { TONE_TEXT } from "../_utils/tones"
 import { ComparePanel } from "./ComparePanel"
 import { Button, Icon, Panel, Sprite } from "./ui"
@@ -17,6 +17,7 @@ import { Button, Icon, Panel, Sprite } from "./ui"
  */
 export function CompareTray() {
   const t = useTranslations("pc")
+  const names = usePcNames()
   const [open, setOpen] = useState(false)
   const compare = usePcUi((s) => s.compare)
   const setCompare = usePcUi((s) => s.setCompare)
@@ -58,7 +59,7 @@ export function CompareTray() {
                   variant="ghost"
                   size="sm"
                   iconOnly
-                  aria-label={t("compare.remove", { name: displayName(m.pokemon) })}
+                  aria-label={t("compare.remove", { name: names.pokemonName(m.pokemon) })}
                   onClick={() => remove(id)}
                   className="absolute -right-2 -top-2 !h-6 !w-6 !rounded-pc-pill !border-pc-line-strong !bg-pc-panel-solid !text-pc-bad"
                 >

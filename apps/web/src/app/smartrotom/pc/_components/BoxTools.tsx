@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react"
 import { useTranslations } from "next-intl"
+import { usePcNames } from "../_hooks/usePcNames"
 import { usePokemonStore } from "@/stores/pokemonStore"
 import type { Pokemon } from "@/types/Pokemon"
 import { useMons } from "../_hooks/queries"
@@ -11,7 +12,7 @@ import { locId, usePcUi } from "../_stores/pcUiStore"
 import type { Mon } from "../_types/pc.types"
 import { boxName } from "../_utils/boxMeta"
 import { POKEMON_PER_BOX } from "../_utils/constants"
-import { displayName, genOf, isShiny, typesOf } from "../_utils/derive"
+import { genOf, isShiny, typesOf } from "../_utils/derive"
 import { Bar, Button, Icon, Kbd, Sprite, toast, type IconName } from "./ui"
 
 type OrganizeMode = "dex" | "type" | "gen" | "level" | "shiny"
@@ -77,6 +78,7 @@ const ROW = "flex min-h-[2.625rem] flex-none flex-nowrap items-center gap-1.5 px
  */
 export function BoxTools({ box, contents, onUndo, onTheme, onShare, onOpenOverview }: BoxToolsProps) {
   const t = useTranslations("pc")
+  const names = usePcNames()
   const online = useOnline()
   const { mons } = useMons()
   const speciesByDex = usePokemonStore((s) => s.pokemonByDex)
@@ -154,7 +156,7 @@ export function BoxTools({ box, contents, onUndo, onTheme, onShare, onOpenOvervi
       <div role="status" aria-live="polite" className={`${ROW} gap-2.5`}>
         <Sprite dex={held.pokemon.dex} form={held.pokemon.form} palette={held.pokemon.palette} className="h-7 w-7 flex-none" />
         <b className="whitespace-nowrap text-[0.84375rem] font-semibold">
-          {t("tools.inHand", { name: displayName(held.pokemon) })}
+          {t("tools.inHand", { name: names.pokemonName(held.pokemon) })}
         </b>
         <span className="min-w-0 truncate text-[0.8125rem] text-pc-fg-muted pcq-999:hidden">{t("tools.handHint")}</span>
         <span className="flex-1" />

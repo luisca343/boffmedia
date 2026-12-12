@@ -1,4 +1,5 @@
 import { useTranslations } from "next-intl"
+import { usePcNames } from "../_hooks/usePcNames"
 import { moveName } from "../_utils/derive"
 
 export interface MovesGridProps {
@@ -18,7 +19,8 @@ export interface MovesGridProps {
  */
 export function MovesGrid({ moves }: MovesGridProps) {
   const t = useTranslations("pc")
-  const names = (moves ?? []).map(moveName).filter((n): n is string => !!n)
+  const pcNames = usePcNames()
+  const names = (moves ?? []).map(moveName).filter((n): n is string => !!n).map(pcNames.move)
 
   if (names.length === 0) {
     return <p className="text-xs text-pc-fg-subtle">{t("detail.none")}</p>

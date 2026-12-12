@@ -2,6 +2,7 @@
 
 import { useMemo, useState, type ReactNode } from "react"
 import { useTranslations } from "next-intl"
+import { usePcNames } from "../_hooks/usePcNames"
 import { usePokemonStore } from "@/stores/pokemonStore"
 import { useMarks, useMons } from "../_hooks/queries"
 import { usePcUi } from "../_stores/pcUiStore"
@@ -92,6 +93,7 @@ export interface FilterPanelProps {
 
 export function FilterPanel({ onClose }: FilterPanelProps) {
   const t = useTranslations("pc")
+  const names = usePcNames()
   const { mons } = useMons()
   const { data: marks } = useMarks()
   const pokemonByDex = usePokemonStore((s) => s.pokemonByDex)
@@ -119,15 +121,15 @@ export function FilterPanel({ onClose }: FilterPanelProps) {
       if (m.pokemon.nature) n.add(m.pokemon.nature)
       if (m.pokemon.ability) a.add(m.pokemon.ability)
     }
-    const by = (x: string, y: string) => x.localeCompare(y)
-    return { natures: [...n].sort(by), abilities: [...a].sort(by) }
-  }, [mons])
+    const by = (label: (v: string) => string) => (x: string, y: string) => label(x).localeCompare(label(y))
+    return { natures: [...n].sort(by(names.nature)), abilities: [...a].sort(by(names.ability)) }
+  }, [mons, names])
 
   const tags = useMemo(() => allTags(marks ?? {}), [marks])
 
   const count = useMemo(
     () => filterMons(mons, f, s, { speciesByDex: pokemonByDex, marks: marks ?? {} }).length,
-    [mons, f, s, pokemonByDex, marks],
+    [mons, f, s, pokemonByDex, marks, names.ready],
   )
 
   /** An off toggle is an *absent* key, so `hasAnyFilter` never counts a `false`. */
@@ -340,7 +342,7 @@ export function FilterPanel({ onClose }: FilterPanelProps) {
               <option value="">{t("filters.all")}</option>
               {natures.map((n) => (
                 <option key={n} value={n}>
-                  {n}
+                  {names.nature(n)}
                 </option>
               ))}
             </Select>
@@ -354,7 +356,7 @@ export function FilterPanel({ onClose }: FilterPanelProps) {
               <option value="">{t("filters.all")}</option>
               {abilities.map((a) => (
                 <option key={a} value={a}>
-                  {a}
+                  {names.ability(a)}
                 </option>
               ))}
             </Select>

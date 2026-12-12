@@ -2,6 +2,7 @@
 
 import { useMemo, useState, type ReactNode } from "react"
 import { useTranslations } from "next-intl"
+import { usePcNames } from "../_hooks/usePcNames"
 import { usePokemonStore } from "@/stores/pokemonStore"
 import { useBoxGrid, useBulkMark, useMarks, useMons, useSetMark } from "../_hooks/queries"
 import { planBulkMove, useMoveQueue } from "../_hooks/useMoveQueue"
@@ -10,7 +11,6 @@ import type { Mon } from "../_types/pc.types"
 import { boxName } from "../_utils/boxMeta"
 import { POKEMON_PER_BOX, STAT_KEYS, TOTAL_BOXES } from "../_utils/constants"
 import {
-  displayName,
   hasItem,
   isFainted,
   isLegendary,
@@ -102,6 +102,7 @@ function CloseButton({ onClose }: { onClose: () => void }) {
 
 function SingleView({ mon, onClose }: { mon: Mon; onClose: () => void }) {
   const t = useTranslations("pc")
+  const names = usePcNames()
   const speciesByDex = usePokemonStore((s) => s.pokemonByDex)
   const compare = usePcUi((s) => s.compare)
   const toggleCompare = usePcUi((s) => s.toggleCompare)
@@ -142,13 +143,13 @@ function SingleView({ mon, onClose }: { mon: Mon; onClose: () => void }) {
           </div>
           <div className="flex min-w-0 flex-col gap-1.5">
             <h2 className="flex items-center gap-1.5 font-pc-display text-xl font-bold leading-tight text-pc-fg">
-              <span className="truncate">{displayName(p)}</span>
+              <span className="truncate">{names.pokemonName(p)}</span>
               <GenderIconFor pokemon={p} size={16} />
               {isShiny(p) && <Icon name="sparkles" size={16} fill="currentColor" className={TONE_TEXT.warn} />}
             </h2>
             <div className="flex flex-wrap items-center gap-2 text-xs text-pc-fg-muted">
               <span className="font-pc-mono">#{String(p.dex).padStart(3, "0")}</span>
-              {isNicknamed(p) && <span>{p.species}</span>}
+              {isNicknamed(p) && <span>{names.speciesName(p.species)}</span>}
               <Chip className="font-pc-mono">
                 {t("detail.level")} {p.level}
               </Chip>
@@ -200,8 +201,8 @@ function SingleView({ mon, onClose }: { mon: Mon; onClose: () => void }) {
 
       <Section title={t("inspector.summary")}>
         <dl className="grid grid-cols-2 gap-x-3 gap-y-2.5 text-[0.8125rem]">
-          <Fact label={t("detail.nature")}>{p.nature}</Fact>
-          <Fact label={t("filters.ability")}>{p.ability}</Fact>
+          <Fact label={t("detail.nature")}>{names.nature(p.nature)}</Fact>
+          <Fact label={t("filters.ability")}>{names.ability(p.ability)}</Fact>
           <Fact label={t("detail.item")}>
             {hasItem(p) ? (
               <span className="flex items-center gap-1.5">

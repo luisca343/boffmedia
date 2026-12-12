@@ -29,6 +29,7 @@ import { useBoxGrid, useCanMove, useMarks, useMons } from "./_hooks/queries"
 import { DragProvider } from "./_hooks/useDrag"
 import { planBulkMove, useMoveQueue } from "./_hooks/useMoveQueue"
 import { usePcMove } from "./_hooks/usePcMove"
+import { usePcNames } from "./_hooks/usePcNames"
 import { locId, usePcUi } from "./_stores/pcUiStore"
 import type { Mon, SlotLoc } from "./_types/pc.types"
 import { hasAnyFilter, matches } from "./_utils/filters"
@@ -57,6 +58,7 @@ export default function PCPage() {
   const speciesByDex = usePokemonStore((s) => s.pokemonByDex)
 
   const activeBox = usePcUi((s) => s.activeBox)
+  const names = usePcNames()
   const sound = usePcUi((s) => s.sound)
   const filters = usePcUi((s) => s.filters)
   const search = usePcUi((s) => s.search)
@@ -74,7 +76,7 @@ export default function PCPage() {
     const ids = new Set<string>()
     for (const m of mons) if (!matches(m, filters, search, ctx)) ids.add(locId(m.loc))
     return ids
-  }, [filters, search, mons, speciesByDex, marksData])
+  }, [filters, search, mons, speciesByDex, marksData, names.ready])
 
   // The drag layer addresses slots by position; resolving one back to a Pokémon is the
   // one thing it cannot do for itself.

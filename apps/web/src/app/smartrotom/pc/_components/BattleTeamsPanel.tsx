@@ -1,10 +1,10 @@
 "use client"
 
 import { useTranslations } from "next-intl"
+import { usePcNames } from "../_hooks/usePcNames"
 import { useBattleTeams, useMons } from "../_hooks/queries"
 import type { ExtendedPokemonW, Mon } from "../_types/pc.types"
 import { PARTY_SIZE } from "../_utils/constants"
-import { displayName } from "../_utils/derive"
 import { pokemonKey } from "../_utils/pokemonKey"
 import { Icon, Skeleton, Sprite } from "./ui"
 import { PokemonSlot } from "./PokemonSlot"
@@ -93,6 +93,7 @@ function BattleSlot({
   pokemon: ExtendedPokemonW | null
   resolve: Map<string, Mon>
 }) {
+  const names = usePcNames()
   if (!pokemon) {
     return <div className="pc-slot pc-slot-empty" />
   }
@@ -103,7 +104,7 @@ function BattleSlot({
   }
 
   return (
-    <div className="pc-slot pc-slot-empty !cursor-default" title={displayName(pokemon)}>
+    <div className="pc-slot pc-slot-empty !cursor-default" title={names.pokemonName(pokemon)}>
       <span className="absolute inset-0 flex items-center justify-center opacity-70">
         <Sprite
           dex={pokemon.dex}

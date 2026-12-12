@@ -2,13 +2,14 @@
 
 import { useMemo } from "react"
 import { useTranslations } from "next-intl"
+import { usePcNames } from "../_hooks/usePcNames"
 import { useBoxGrid, useMons } from "../_hooks/queries"
 import { usePcUi } from "../_stores/pcUiStore"
 import type { Mon } from "../_types/pc.types"
 import { boxName, boxTheme } from "../_utils/boxMeta"
 import { WALLPAPER_CLASS } from "../_utils/boxThemes"
 import { POKEMON_PER_BOX } from "../_utils/constants"
-import { displayName, isShiny } from "../_utils/derive"
+import { isShiny } from "../_utils/derive"
 import { TONE_TEXT } from "../_utils/tones"
 import { Button, Icon, Modal, Sprite, Textarea, toast } from "./ui"
 
@@ -53,6 +54,7 @@ export interface ShareBoxProps {
 
 export function ShareBox({ box, onClose }: ShareBoxProps) {
   const t = useTranslations("pc")
+  const names = usePcNames()
   const { mons } = useMons()
   const boxes = useBoxGrid(mons)
   const boxMeta = usePcUi((s) => s.boxMeta)
@@ -82,11 +84,11 @@ export function ShareBox({ box, onClose }: ShareBoxProps) {
     for (const m of filled) {
       const p = m.pokemon
       lines.push(
-        `#${String(p.dex).padStart(3, "0")} ${displayName(p)}${isShiny(p) ? " ✨" : ""} · Nv${p.level}`,
+        `#${String(p.dex).padStart(3, "0")} ${names.pokemonName(p)}${isShiny(p) ? " ✨" : ""} · Nv${p.level}`,
       )
     }
     return lines.join("\n")
-  }, [name, filled])
+  }, [name, filled, names])
 
   return (
     <Modal
@@ -112,7 +114,7 @@ export function ShareBox({ box, onClose }: ShareBoxProps) {
                     form={m.pokemon.form}
                     palette={m.pokemon.palette}
                     className="h-[88%] w-[88%]"
-                    alt={displayName(m.pokemon)}
+                    alt={names.pokemonName(m.pokemon)}
                   />
                 )}
               </div>

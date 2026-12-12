@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react"
 import { useTranslations } from "next-intl"
 import { usePokemonStore } from "@/stores/pokemonStore"
 import { useMons } from "../_hooks/queries"
+import { usePcNames } from "../_hooks/usePcNames"
 import { usePcUi } from "../_stores/pcUiStore"
 import type { Mon } from "../_types/pc.types"
 import { genOf, isShiny } from "../_utils/derive"
@@ -27,6 +28,7 @@ export interface LivingDexProps {
  */
 export function LivingDex({ onClose }: LivingDexProps) {
   const t = useTranslations("pc")
+  const names = usePcNames()
   const { mons } = useMons()
   const allPokemon = usePokemonStore((s) => s.allPokemon)
   const isLoadingSpecies = usePokemonStore((s) => s.isLoading)
@@ -138,7 +140,7 @@ export function LivingDex({ onClose }: LivingDexProps) {
               type="button"
               disabled={!c}
               onClick={() => goTo(d.dex)}
-              title={c ? t("livingDex.goTo", { name: d.name }) : t("livingDex.notCaught", { name: d.name })}
+              title={c ? t("livingDex.goTo", { name: names.speciesName(d.name) }) : t("livingDex.notCaught", { name: names.speciesName(d.name) })}
               className={[
                 "relative flex aspect-square flex-col items-center justify-center rounded-[10px] p-1",
                 c
@@ -147,9 +149,9 @@ export function LivingDex({ onClose }: LivingDexProps) {
               ].join(" ")}
             >
               {c ? (
-                <Sprite dex={d.dex} palette={c.shiny ? "shiny" : undefined} className="h-[78%] w-[78%]" alt={d.name} />
+                <Sprite dex={d.dex} palette={c.shiny ? "shiny" : undefined} className="h-[78%] w-[78%]" alt={names.speciesName(d.name)} />
               ) : (
-                <span className="p-0.5 text-center text-[0.6875rem] leading-tight text-pc-fg-subtle [overflow-wrap:anywhere]">{d.name}</span>
+                <span className="p-0.5 text-center text-[0.6875rem] leading-tight text-pc-fg-subtle [overflow-wrap:anywhere]">{names.speciesName(d.name)}</span>
               )}
               <span className="absolute inset-x-0 bottom-0.5 text-center font-pc-mono text-[0.6875rem] leading-none text-pc-fg-subtle">
                 #{String(d.dex).padStart(3, "0")}

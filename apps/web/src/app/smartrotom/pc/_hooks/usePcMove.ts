@@ -8,10 +8,10 @@ import { toast } from "../_components/ui"
 import { locId, usePcUi } from "../_stores/pcUiStore"
 import type { SlotLoc, UndoMove } from "../_types/pc.types"
 import { SLOW_MOVE_MS } from "../_utils/constants"
-import { displayName } from "../_utils/derive"
 import { pokemonKey } from "../_utils/pokemonKey"
 import { classifyMoveError, pcKeys, useCanMove, useMovePokemon, usePcUuid } from "./queries"
 import { useOnline } from "./useOnline"
+import { usePcNames } from "./usePcNames"
 
 const sameLoc = (a: SlotLoc, b: SlotLoc) =>
   a.kind === b.kind && a.index === b.index && (a.kind === "party" || a.box === b.box)
@@ -26,6 +26,7 @@ const sameLoc = (a: SlotLoc, b: SlotLoc) =>
  */
 export function usePcMove() {
   const t = useTranslations("pc")
+  const names = usePcNames()
   const qc = useQueryClient()
   const uuid = usePcUuid()
   const mutation = useMovePokemon()
@@ -99,7 +100,7 @@ export function usePcMove() {
         return false
       }
 
-      const name = displayName(moving)
+      const name = names.pokemonName(moving)
       const failure = await send({ from, to })
       if (failure === "refused") {
         refused(name)
@@ -125,7 +126,7 @@ export function usePcMove() {
       after.selectOnly(to)
       return true
     },
-    [blocker, pokemonAt, refused, send, t],
+    [blocker, names, pokemonAt, refused, send, t],
   )
 
   const undo = useCallback(async (): Promise<boolean> => {

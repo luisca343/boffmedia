@@ -1,9 +1,10 @@
 "use client"
 
 import { useTranslations } from "next-intl"
+import { usePcNames } from "../_hooks/usePcNames"
 import { usePokemonStore } from "@/stores/pokemonStore"
 import type { Mon } from "../_types/pc.types"
-import { displayName, isShiny, ivPct, typesOf } from "../_utils/derive"
+import { isShiny, ivPct, typesOf } from "../_utils/derive"
 import { pcViewport, toPcCoords } from "../_utils/pcCoords"
 import { TONE_TEXT } from "../_utils/tones"
 import { Icon, Sprite, TypeBadge } from "./ui"
@@ -19,6 +20,7 @@ export interface HoverCardProps {
 /** The peek. Everything here is already on screen or one click away; nothing is fetched. */
 export function HoverCard({ mon, rect }: HoverCardProps) {
   const t = useTranslations("pc")
+  const names = usePcNames()
   const speciesByDex = usePokemonStore((s) => s.pokemonByDex)
   const p = mon.pokemon
 
@@ -47,7 +49,7 @@ export function HoverCard({ mon, rect }: HoverCardProps) {
         </span>
         <div className="min-w-0">
           <div className="flex items-center gap-1.5">
-            <span className="truncate text-[0.84375rem] font-bold">{displayName(p)}</span>
+            <span className="truncate text-[0.84375rem] font-bold">{names.pokemonName(p)}</span>
             {isShiny(p) && (
               <span className={`flex-none ${TONE_TEXT.warn}`}>
                 <Icon name="sparkles" size={12} fill="currentColor" />
@@ -70,13 +72,13 @@ export function HoverCard({ mon, rect }: HoverCardProps) {
 
       <div className="mt-2.5 flex flex-wrap gap-x-3 gap-y-1 text-[0.71875rem] text-pc-fg-muted">
         <span>
-          {t("detail.nature")}: <b className="text-pc-fg">{p.nature || "—"}</b>
+          {t("detail.nature")}: <b className="text-pc-fg">{names.nature(p.nature) || "—"}</b>
         </span>
         <span>
           {t("detail.stats")}: <b className={iv > 80 ? "text-pc-green" : "text-pc-fg"}>{iv}%</b>
         </span>
         <span className="w-full truncate">
-          {t("filters.ability")}: <b className="text-pc-fg">{p.ability || "—"}</b>
+          {t("filters.ability")}: <b className="text-pc-fg">{names.ability(p.ability) || "—"}</b>
         </span>
       </div>
 

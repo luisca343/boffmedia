@@ -1,8 +1,9 @@
 import { useTranslations } from "next-intl"
+import { usePcNames } from "../_hooks/usePcNames"
 import { locId } from "../_stores/pcUiStore"
 import type { Mon } from "../_types/pc.types"
 import { STAT_KEYS, STAT_SHORT } from "../_utils/constants"
-import { displayName, statAt } from "../_utils/derive"
+import { statAt } from "../_utils/derive"
 
 /**
  * One colour per compared Pokémon. Raw hex, because they are SVG strokes and fills —
@@ -32,6 +33,7 @@ export interface StatRadarProps {
 /** Six axes, one polygon per Pokémon. Scaled to the strongest stat on the board. */
 export function StatRadar({ mons }: StatRadarProps) {
   const t = useTranslations("pc")
+  const names = usePcNames()
   const maxStat = Math.max(150, ...mons.flatMap((m) => STAT_KEYS.map((k) => statAt(m.pokemon.stats, k))))
 
   return (
@@ -90,7 +92,7 @@ export function StatRadar({ mons }: StatRadarProps) {
             className="flex items-center gap-1.5 text-xs text-pc-fg"
           >
             <span className="h-[0.6875rem] w-[0.6875rem] rounded-[3px]" style={{ background: compareColor(mi) }} />
-            {displayName(m.pokemon)}
+            {names.pokemonName(m.pokemon)}
           </span>
         ))}
       </div>

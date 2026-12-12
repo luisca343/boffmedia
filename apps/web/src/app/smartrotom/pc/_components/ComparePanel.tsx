@@ -2,11 +2,12 @@
 
 import { Fragment } from "react"
 import { useTranslations } from "next-intl"
+import { usePcNames } from "../_hooks/usePcNames"
 import { usePokemonStore } from "@/stores/pokemonStore"
 import { locId } from "../_stores/pcUiStore"
 import type { Mon } from "../_types/pc.types"
 import { STAT_KEYS, STAT_LABELS } from "../_utils/constants"
-import { displayName, ivPct, statAt, statTotal, typesOf } from "../_utils/derive"
+import { ivPct, statAt, statTotal, typesOf } from "../_utils/derive"
 import { TONE_TEXT } from "../_utils/tones"
 import { StatRadar } from "./StatRadar"
 import { Bar, Modal, Sprite, TypeBadge } from "./ui"
@@ -19,6 +20,7 @@ export interface ComparePanelProps {
 /** Side-by-side, up to four. Everything shown is real: `stats` and `ivs`, nothing else. */
 export function ComparePanel({ mons, onClose }: ComparePanelProps) {
   const t = useTranslations("pc")
+  const names = usePcNames()
   const speciesByDex = usePokemonStore((s) => s.pokemonByDex)
 
   const best: Record<string, number> = {}
@@ -52,9 +54,9 @@ export function ComparePanel({ mons, onClose }: ComparePanelProps) {
                 palette={p.palette}
                 className="mx-auto h-24 w-24"
               />
-              <div className="truncate text-[0.84375rem] font-bold text-pc-fg">{displayName(p)}</div>
+              <div className="truncate text-[0.84375rem] font-bold text-pc-fg">{names.pokemonName(p)}</div>
               <div className="text-[0.6875rem] text-pc-fg-subtle">
-                {t("detail.level")} {p.level} · {p.nature}
+                {t("detail.level")} {p.level} · {names.nature(p.nature)}
               </div>
               <div className="mt-1.5 flex justify-center gap-1">
                 {typesOf(p, speciesByDex).map((t) => (

@@ -2,11 +2,12 @@
 
 import { memo, useCallback, type MouseEvent, type PointerEvent } from "react"
 import { useTranslations } from "next-intl"
+import { usePcNames } from "../_hooks/usePcNames"
 import { useMarks, useSetMark } from "../_hooks/queries"
 import { dropAttrs, isOver, useDragLayer } from "../_hooks/useDrag"
 import { locId, usePcUi } from "../_stores/pcUiStore"
 import type { Mon, SlotLoc } from "../_types/pc.types"
-import { displayName, hasItem, isFainted, isShiny, prettyItem } from "../_utils/derive"
+import { hasItem, isFainted, isShiny, prettyItem } from "../_utils/derive"
 import { markOf } from "../_utils/marks"
 import { TONE_TEXT } from "../_utils/tones"
 import { GenderIconFor, Icon, ItemDot, Sprite } from "./ui"
@@ -94,6 +95,7 @@ export const PokemonSlot = memo(function PokemonSlot({
   rangeIds,
 }: PokemonSlotProps) {
   const t = useTranslations("pc")
+  const names = usePcNames()
   const { drag, beginDrag } = useDragLayer()
   const id = loc ? locId(loc) : ""
 
@@ -153,7 +155,7 @@ export const PokemonSlot = memo(function PokemonSlot({
     ? t("common.loading")
     : p
       ? [
-          t("slot.label", { name: displayName(p), level: p.level }),
+          t("slot.label", { name: names.pokemonName(p), level: p.level }),
           isShiny(p) && t("slot.shiny"),
           hasItem(p) && t("slot.item", { item: prettyItem(p.item) }),
           favorite && t("slot.favorite"),

@@ -2,11 +2,12 @@
 
 import type { MouseEvent, PointerEvent as ReactPointerEvent } from "react"
 import { useTranslations } from "next-intl"
+import { usePcNames } from "../_hooks/usePcNames"
 import { useMarks, useSetMark } from "../_hooks/queries"
 import { dropAttrs, isOver, useDragLayer } from "../_hooks/useDrag"
 import { locId, usePcUi } from "../_stores/pcUiStore"
 import type { Mon, SlotLoc } from "../_types/pc.types"
-import { displayName, hpPct, isFainted, isShiny } from "../_utils/derive"
+import { hpPct, isFainted, isShiny } from "../_utils/derive"
 import { markOf } from "../_utils/marks"
 import { TONE_TEXT } from "../_utils/tones"
 import { useSlotClick } from "./PokemonSlot"
@@ -41,6 +42,7 @@ export function TeamRow({
   rangeIds,
 }: TeamRowProps) {
   const t = useTranslations("pc")
+  const names = usePcNames()
   const loc: SlotLoc = { kind: "party", index }
   const id = locId(loc)
   const { drag, beginDrag } = useDragLayer()
@@ -85,7 +87,7 @@ export function TeamRow({
       tabIndex={mon ? 0 : -1}
       aria-label={
         p
-          ? `${displayName(p)}, ${t("detail.level")} ${p.level}${fainted ? `, ${t("slot.fainted")}` : ""}`
+          ? `${names.pokemonName(p)}, ${t("detail.level")} ${p.level}${fainted ? `, ${t("slot.fainted")}` : ""}`
           : t("dock.freeLabel", { n: index + 1 })
       }
       className={className}
@@ -127,7 +129,7 @@ export function TeamRow({
 
           <span className="flex min-w-0 flex-1 flex-col gap-1 pcq-1359:w-full pcq-1359:flex-none">
             <span className="flex items-baseline gap-1.5 pcq-1359:hidden">
-              <span className="truncate text-xs font-semibold text-pc-fg">{displayName(p)}</span>
+              <span className="truncate text-xs font-semibold text-pc-fg">{names.pokemonName(p)}</span>
               <span className="flex-none font-pc-mono text-[0.6875rem] text-pc-fg-subtle">
                 {t("dock.level", { level: p.level })}
               </span>

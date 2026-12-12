@@ -1,8 +1,9 @@
-import { describe, expect, it } from "vitest"
+import { beforeAll, describe, expect, it } from "vitest"
 import type { Pokemon } from "@/types/Pokemon"
 import type { ExtendedPokemonW, Mon, PokemonFilter, SlotLoc } from "../_types/pc.types"
 import type { PcMarkMap } from "./marks"
 import { filterMons, hasAnyFilter, matches, sortMons } from "./filters"
+import { loadEsNames } from "./names"
 
 function mon(over: Partial<ExtendedPokemonW> = {}, loc: SlotLoc = { kind: "box", box: 0, index: 0 }, key = "k"): Mon {
   return {
@@ -159,6 +160,32 @@ describe("matches — every predicate must hold", () => {
     const m = mon({ palette: "shiny", level: 50, nature: "Jolly" })
     expect(matches(m, { isShiny: true, minLevel: 40, nature: "Jolly" }, "", ctx())).toBe(true)
     expect(matches(m, { isShiny: true, minLevel: 40, nature: "Adamant" }, "", ctx())).toBe(false)
+  })
+})
+
+describe("matches — Spanish and English names (owner Q15)", () => {
+  const f: PokemonFilter = {}
+  const m = mon({ name: "Chispas", species: "MrMime", ability: "Lightning Rod", moves: ["Fake Out"], dex: 122 })
+
+  beforeAll(async () => {
+    await loadEsNames()
+  })
+
+  it("matches the Spanish species, ability and move names", () => {
+    expect(matches(m, f, "mr. mime", ctx())).toBe(true)
+    expect(matches(m, f, "pararrayos", ctx())).toBe(true)
+    expect(matches(m, f, "sorpresa", ctx())).toBe(true)
+  })
+
+  it("still matches English names and the nickname", () => {
+    expect(matches(m, f, "mrmime", ctx())).toBe(true)
+    expect(matches(m, f, "lightning", ctx())).toBe(true)
+    expect(matches(m, f, "fake out", ctx())).toBe(true)
+    expect(matches(m, f, "chispas", ctx())).toBe(true)
+  })
+
+  it("rejects a Spanish term that belongs to no field", () => {
+    expect(matches(m, f, "trueno", ctx())).toBe(false)
   })
 })
 
