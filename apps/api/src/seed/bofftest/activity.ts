@@ -218,8 +218,9 @@ export async function seedPlayerActivity(
       );
       await tx
         .insert(rotomUserDocuments)
-        .values({ uuid, documentId })
-        .onDuplicateKeyUpdate({ set: { documentId: sql`document_id` } });
+        // The player wrote these notes, so they own them (the column defaults to editor).
+        .values({ uuid, documentId, role: 'owner' })
+        .onDuplicateKeyUpdate({ set: { role: 'owner' } });
     }
 
     const catches = Array.from({ length: 3 + (index % 5) }, (_, slot) => ({

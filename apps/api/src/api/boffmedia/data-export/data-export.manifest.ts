@@ -6,6 +6,7 @@ import {
   boffMediaUserRoles,
 } from '@/_db/schema/BoffMedia';
 import { boffMediaUserChangelogState } from '@/_db/schema/BoffMediaChangelog';
+import { boffMediaUserTwitchLinks } from '@/_db/schema/BoffMediaLinkedAccounts';
 import {
   boffMediaAudit,
   boffMediaEventInvites,
@@ -82,6 +83,12 @@ import {
   rotomUserDocuments,
 } from '@/_db/schema/SmartRotomDocuments';
 import { dungeonRunPlayers } from '@/_db/schema/SmartRotomDungeons';
+import {
+  rotomMediaFollows,
+  rotomMediaHistory,
+  rotomMediaSavedVideos,
+  rotomMediaSettings,
+} from '@/_db/schema/SmartRotomMedia';
 import {
   gobiernoAnuncios,
   gobiernoApelaciones,
@@ -253,6 +260,15 @@ export const EXPORTED_TABLES: readonly ExportedTable[] = [
     meaning:
       'Your Boffmedia account: username, email, avatar, bio, linked provider ids, language and the dates it was created and last seen.',
   },
+  {
+    table: 'boffmedia_user_twitch_links',
+    section: 'account',
+    drizzle: boffMediaUserTwitchLinks,
+    ownedBy: [{ column: boffMediaUserTwitchLinks.userId, key: 'accountId' }],
+    meaning:
+      'The Twitch account you linked and whether you agreed to appear on the MewTwitch wall.',
+  },
+
   {
     table: 'boffmedia_user_roles',
     section: 'account',
@@ -904,6 +920,34 @@ export const EXPORTED_TABLES: readonly ExportedTable[] = [
       'Quick captures waiting in your notes inbox, with the place you made them in game.',
   },
   {
+    table: 'rotom_media_follows',
+    section: 'social',
+    drizzle: rotomMediaFollows,
+    ownedBy: [{ column: rotomMediaFollows.uuid, key: 'mcUuid' }],
+    meaning: 'MewTube channels you follow.',
+  },
+  {
+    table: 'rotom_media_saved_videos',
+    section: 'social',
+    drizzle: rotomMediaSavedVideos,
+    ownedBy: [{ column: rotomMediaSavedVideos.uuid, key: 'mcUuid' }],
+    meaning: 'Videos you saved in MewTube.',
+  },
+  {
+    table: 'rotom_media_history',
+    section: 'social',
+    drizzle: rotomMediaHistory,
+    ownedBy: [{ column: rotomMediaHistory.uuid, key: 'mcUuid' }],
+    meaning: 'What you watched in MewTube and where you stopped.',
+  },
+  {
+    table: 'rotom_media_settings',
+    section: 'social',
+    drizzle: rotomMediaSettings,
+    ownedBy: [{ column: rotomMediaSettings.uuid, key: 'mcUuid' }],
+    meaning: 'Your MewTube settings, such as whether watch history is paused.',
+  },
+  {
     table: 'rotom_rooker_profiles',
     section: 'social',
     drizzle: rookerProfiles,
@@ -1507,5 +1551,19 @@ export const EXCLUDED_TABLES: readonly ExcludedTable[] = [
     table: 'boffmedia_data_exports',
     reason:
       'The record of these export requests themselves. Reported to you as the status of your request rather than as rows inside it.',
+  },
+  {
+    table: 'rotom_media_sources',
+    reason:
+      'Catalogue of MewTube channels curated by staff; created_by is the staff member, not your data.',
+  },
+  {
+    table: 'rotom_misiones_events',
+    reason:
+      'Catalogue of Misiones events created by staff, with staff authoring metadata.',
+  },
+  {
+    table: 'rotom_misiones_event_quests',
+    reason: 'Catalogue linking each Misiones event to its quests.',
   },
 ];
