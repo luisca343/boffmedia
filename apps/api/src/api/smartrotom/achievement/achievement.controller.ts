@@ -1,4 +1,6 @@
-import { Body, Controller, Post, UseGuards } from '@nestjs/common';
+import { Body, Controller, Post, Req, UseGuards } from '@nestjs/common';
+import { Request } from 'express';
+import { assertSelfOrServer, resolveActor } from '@api/_utils/auth/actor';
 import { Public } from '@api/_utils/decorators/public.decorator';
 import { ApiTags, ApiOperation, ApiResponse } from '@nestjs/swagger';
 import { AchievementFacadeService } from './achievement.facade.service';
@@ -96,7 +98,9 @@ export class AchievementController {
   })
   async checkUserHasAchievement(
     @Body() dto: CheckAchievementDto,
+    @Req() req: Request,
   ): Promise<AchievementStatusResponse> {
+    assertSelfOrServer(dto.uuid, resolveActor(req));
     return this.achievementFacadeService.checkUserHasAchievement(
       dto.uuid,
       dto.achievementId,
@@ -126,7 +130,9 @@ export class AchievementController {
   })
   async processBattleAchievement(
     @Body() dto: BattleAchievementDto,
+    @Req() req: Request,
   ): Promise<BattleAchievementResponse> {
+    assertSelfOrServer(dto.uuid, resolveActor(req));
     try {
       const battleData = {
         uuid: dto.uuid,
@@ -157,6 +163,10 @@ export class AchievementController {
 
   // ==================== REPLAY ENDPOINTS ====================
 
+  // ownership-ok: a replay names two sides, not one owner uuid, so there is no
+  // caller to compare. Battlesim saves it with the player's own session (web and
+  // desktop); linking it to a player goes through create-user-replay, which is
+  // self-or-server.
   @UseGuards(GameOrUserAuthGuard)
   @Post('create-replay')
   @ApiOperation({
@@ -204,7 +214,9 @@ export class AchievementController {
   })
   async createUserReplay(
     @Body() dto: CreateUserReplayDto,
+    @Req() req: Request,
   ): Promise<CreateUserReplayResponse> {
+    assertSelfOrServer(dto.uuid, resolveActor(req));
     const result = await this.achievementFacadeService.createUserReplay(
       dto.uuid,
       dto.replayId,

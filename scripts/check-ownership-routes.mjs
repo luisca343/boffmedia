@@ -279,7 +279,103 @@ for (const file of walk(API_SRC)) {
   }
 }
 
+/**
+ * Second pass: an owner id in the request BODY (blind spot 1 above).
+ *
+ * `GameOrUserAuthGuard` lets in the mod's server token AND any signed-in user's
+ * JWT, and leaves ownership to the handler. On 2026-12-12 sixteen handlers were
+ * found taking `{ uuid }` from the body and never comparing it with the caller
+ * (wingull money/PC/teams, pokemon dex writes, achievements), so any player could
+ * act on any other. The sweep that once called this class clean read `@Req()` in
+ * the signature as proof; it is not.
+ *
+ * So every handler behind that guard must, in its own body or signature, resolve
+ * the caller (`resolveActor`, `req.user`, `@CurrentMcUuid`, `adminTargetUuid`) or
+ * carry an `ownership-ok:` comment that says why no owner applies. A route the web
+ * never needs should take `GameServerAuthGuard` instead and drops out of this pass.
+ */
+const CALLER_RESOLVED =
+  /resolveActor\s*\(|req\.user\b|@CurrentMcUuid\b|adminTargetUuid\s*\(/;
+
+// The handler that follows a route decorator: its signature (parameter list,
+// which may hold `{ ... }` types) and then its body, brace-matched.
+function handlerSource(text, fromIndex) {
+  const sig = /\n\s*(?:async\s+)?[A-Za-z_$][\w$]*\s*\(/g;
+  sig.lastIndex = fromIndex;
+  const m = sig.exec(text);
+  if (!m) return '';
+  let i = m.index + m[0].length;
+  let parens = 1;
+  for (; i < text.length && parens > 0; i++) {
+    if (text[i] === '(') parens++;
+    else if (text[i] === ')') parens--;
+  }
+  const open = text.indexOf('{', i);
+  if (open < 0) return text.slice(m.index);
+  let depth = 0;
+  let j = open;
+  for (; j < text.length; j++) {
+    if (text[j] === '{') depth++;
+    else if (text[j] === '}' && --depth === 0) break;
+  }
+  return text.slice(m.index, j + 1);
+}
+
+const bodyViolations = [];
+let bodyChecked = 0;
+
+for (const file of walk(API_SRC)) {
+  const text = readFileSync(file, 'utf8');
+  const lines = text.split('\n');
+  const offsets = [];
+  let acc = 0;
+  for (const l of lines) {
+    offsets.push(acc);
+    acc += l.length + 1;
+  }
+  const classGuarded = /@Controller[\s\S]{0,400}?@UseGuards\([^)]*GameOrUserAuthGuard/.test(
+    text.slice(0, text.indexOf('export class')),
+  );
+
+  for (let i = 0; i < lines.length; i++) {
+    const methodMatch = lines[i].match(/@(Get|Post|Put|Patch|Delete)\s*\(\s*(?:['"]([^'"]*)['"])?\s*\)/);
+    if (!methodMatch) continue;
+    const { guards } = collectDecoratorBlock(lines, i);
+    if (!classGuarded && !guards.some(g => g.includes('GameOrUserAuthGuard'))) continue;
+    bodyChecked++;
+
+    const preamble = preambleFor(lines, i);
+    if (OPT_OUT.test(preamble)) continue;
+    if (CALLER_RESOLVED.test(handlerSource(text, offsets[i]))) continue;
+
+    bodyViolations.push({
+      file: relative(ROOT, file).split(BACKSLASH).join('/'),
+      line: i + 1,
+      method: methodMatch[1],
+      path: methodMatch[2] ?? '',
+    });
+  }
+}
+
 console.log(`Checked ${totalPerUserRoutes} per-user routes across all controllers.\n`);
+console.log(`Checked ${bodyChecked} GameOrUserAuthGuard handlers for a resolved caller.\n`);
+
+if (bodyViolations.length > 0) {
+  console.error('❌ GameOrUserAuthGuard handlers that never resolve the caller:\n');
+  for (const v of bodyViolations) {
+    console.error(`  ${v.file}:${v.line}`);
+    console.error(`    ${v.method} ${v.path}`);
+    console.error('');
+  }
+  console.error(
+    'A signed-in user reaches these with any uuid in the body. Each must either:\n' +
+      '  (a) call assertSelfOrServer / assertActsAsSelf* / actingUuid* on resolveActor(req)\n' +
+      '      (or read req.user / @CurrentMcUuid) before acting, or\n' +
+      '  (b) carry an `ownership-ok:` comment saying why no owner applies, or\n' +
+      '  (c) take GameServerAuthGuard if only the mod should call it.\n',
+  );
+  process.exit(1);
+}
 
 if (underReview.length > 0) {
   console.log(

@@ -1,4 +1,6 @@
 import { Roles } from '@api/_utils/decorators/roles.decorator';
+import { Request } from 'express';
+import { assertSelfOrServer, resolveActor } from '@api/_utils/auth/actor';
 import {
   Controller,
   Get,
@@ -11,6 +13,7 @@ import {
   ValidationPipe,
   UseGuards,
   NotFoundException,
+  Req,
 } from '@nestjs/common';
 import {
   ApiTags,
@@ -532,7 +535,8 @@ export class PokemonController {
     description: 'Failed to register Pokémon.',
   })
   @ApiBody({ type: RegisterPokemonDto })
-  async registerPokemon(@Body() body: RegisterPokemonDto) {
+  async registerPokemon(@Body() body: RegisterPokemonDto, @Req() req: Request) {
+    assertSelfOrServer(body.uuid, resolveActor(req));
     return await this.pokemonFacadeService.registerPokemon(
       body.uuid,
       body.pokemonId,
@@ -573,7 +577,8 @@ export class PokemonController {
   @ApiBadRequestResponse({ description: 'Invalid update data.' })
   @ApiInternalServerErrorResponse({ description: 'Failed to update Pokédex.' })
   @ApiBody({ type: UpdateDexDto })
-  async updateDex(@Body() body: UpdateDexDto) {
+  async updateDex(@Body() body: UpdateDexDto, @Req() req: Request) {
+    assertSelfOrServer(body.uuid, resolveActor(req));
     return await this.pokemonFacadeService.updateDex(body.uuid, {
       SEEN: body.SEEN,
       CAUGHT: body.CAUGHT,
@@ -598,7 +603,8 @@ export class PokemonController {
   @ApiBadRequestResponse({ description: 'Invalid sync data.' })
   @ApiInternalServerErrorResponse({ description: 'Failed to sync Pokédex.' })
   @ApiBody({ schema: { properties: { uuid: { type: 'string' } } } })
-  async syncDex(@Body() body: UuidDto) {
+  async syncDex(@Body() body: UuidDto, @Req() req: Request) {
+    assertSelfOrServer(body.uuid, resolveActor(req));
     const wingullDex = await this.wingullFacadeService.updateDex(body.uuid);
     return await this.pokemonFacadeService.updateDex(body.uuid, {
       SEEN: wingullDex.SEEN,

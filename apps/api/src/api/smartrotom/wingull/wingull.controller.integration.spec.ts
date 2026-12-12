@@ -10,6 +10,7 @@ import { GlobalExceptionFilter } from '@/common/filters/global-exception.filter'
 import { ResponseInterceptor } from '@api/_utils/interceptors/response.interceptor';
 import { Reflector } from '@nestjs/core';
 import { GameOrUserAuthGuard } from '@api/_utils/guards/game-or-user-auth.guard';
+import { GameServerAuthGuard } from '@api/_utils/guards/game-server-auth.guard';
 
 const mockLogger = {
   log: jest.fn(),
@@ -65,8 +66,13 @@ describe('WingullController — integration (ValidationPipe + GlobalExceptionFil
     })
       // The controller sits behind GameOrUserAuthGuard: these are the
       // game-server bridge routes and must not be reachable by anyone. This
-      // suite covers DTO validation, so the credential is stubbed here.
+      // suite covers DTO validation, so the credential is stubbed here. The
+      // server-only routes (updateBalance, givePokemon, message, globalchat,
+      // updateNPCs) take GameServerAuthGuard; who may call what is asserted in
+      // wingull.ownership.spec.ts.
       .overrideGuard(GameOrUserAuthGuard)
+      .useValue({ canActivate: () => true })
+      .overrideGuard(GameServerAuthGuard)
       .useValue({ canActivate: () => true })
       .compile();
 

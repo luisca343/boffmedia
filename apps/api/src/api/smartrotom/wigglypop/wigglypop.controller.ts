@@ -216,6 +216,8 @@ export class WigglypopController {
   // authenticates the Minecraft mod's OPAQUE server token, which is not a JWT.
   // The global JwtAuthGuard runs before route guards and would reject the mod
   // with 401 before this guard ever ran.
+  // ownership-ok: pure valuation of the Pokémon or items in the body; it reads
+  // and writes no player's data, so there is no owner to compare.
   @Public()
   @Post('valuate')
   @UseGuards(GameOrUserAuthGuard)

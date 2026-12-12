@@ -5,10 +5,14 @@ import {
   Post,
   HttpStatus,
   Param,
+  Req,
   UseGuards,
 } from '@nestjs/common';
+import { Request } from 'express';
 import { Public } from '@api/_utils/decorators/public.decorator';
 import { GameOrUserAuthGuard } from '@api/_utils/guards/game-or-user-auth.guard';
+import { GameServerAuthGuard } from '@api/_utils/guards/game-server-auth.guard';
+import { assertSelfOrServer, resolveActor } from '@api/_utils/auth/actor';
 import { JwtAuthGuard } from '@api/auth/jwt-auth.guard';
 import { RolesGuard } from '@api/_utils/guards/roles.guard';
 import { Roles } from '@api/_utils/decorators/roles.decorator';
@@ -43,9 +47,12 @@ import { Logger } from 'nestjs-pino';
 @ApiTags('SmartRotom | Wingull')
 // Game-server bridge routes, with two callers: the Minecraft plugin
 // server-to-server with its opaque token, and the web on behalf of a signed-in
-// player. `GameOrUserAuthGuard` accepts exactly those two credentials, and it
-// sits on the **writes only** — the money/state mutations that were once
-// reachable by anyone on the internet (`money`, `updateBalance`).
+// player. Routes that act on one player take `GameOrUserAuthGuard` (server
+// token or a user JWT) and then `assertSelfOrServer`: a signed-in user may only
+// name their own uuid in the body. Routes no web screen needs and that act on
+// the world or on someone else (`updateBalance`, `givePokemon`, `message`,
+// `globalchat`, `updateNPCs`) take `GameServerAuthGuard`: the mod only (owner
+// decision 2026-12-12).
 //
 // The guard must NOT go on the controller. `@Public()` only tells the global
 // JwtAuthGuard to stand down; an explicitly declared guard still runs. With it
@@ -94,7 +101,7 @@ export class WingullController {
   // Economy endpoints
   //=====================================================
 
-  @UseGuards(GameOrUserAuthGuard)
+  @UseGuards(GameServerAuthGuard)
   @Post('updateBalance')
   @ApiOperation({ summary: 'Update player balance in game' })
   @ApiResponse({
@@ -123,7 +130,11 @@ export class WingullController {
     description: 'Failed to retrieve current balance.',
   })
   @ApiBody({ type: UuidDto })
-  async getCurrentBalance(@Body() { uuid, amount }: GetBalanceDto) {
+  async getCurrentBalance(
+    @Body() { uuid, amount }: GetBalanceDto,
+    @Req() req: Request,
+  ) {
+    assertSelfOrServer(uuid, resolveActor(req));
     const balance = await this.wingullFacadeService.getCurrentBalance(
       uuid,
       amount,
@@ -143,7 +154,8 @@ export class WingullController {
     description: 'Failed to retrieve money amount.',
   })
   @ApiBody({ type: UuidDto })
-  async getMoney(@Body() { uuid }: UuidDto) {
+  async getMoney(@Body() { uuid }: UuidDto, @Req() req: Request) {
+    assertSelfOrServer(uuid, resolveActor(req));
     const money = await this.wingullFacadeService.getMoney(uuid);
     return { money };
   }
@@ -165,7 +177,8 @@ export class WingullController {
     description: 'Failed to retrieve player stats.',
   })
   @ApiBody({ type: UuidDto })
-  async getStats(@Body() { uuid }: UuidDto) {
+  async getStats(@Body() { uuid }: UuidDto, @Req() req: Request) {
+    assertSelfOrServer(uuid, resolveActor(req));
     return await this.wingullFacadeService.getStats(uuid);
   }
 
@@ -182,7 +195,8 @@ export class WingullController {
     description: 'Failed to retrieve player team.',
   })
   @ApiBody({ type: UuidDto })
-  async getTeam(@Body() { uuid }: UuidDto) {
+  async getTeam(@Body() { uuid }: UuidDto, @Req() req: Request) {
+    assertSelfOrServer(uuid, resolveActor(req));
     return await this.wingullFacadeService.getTeam(uuid);
   }
 
@@ -199,7 +213,8 @@ export class WingullController {
     description: 'Failed to retrieve player PC.',
   })
   @ApiBody({ type: UuidDto })
-  async getPC(@Body() { uuid }: UuidDto) {
+  async getPC(@Body() { uuid }: UuidDto, @Req() req: Request) {
+    assertSelfOrServer(uuid, resolveActor(req));
     return await this.wingullFacadeService.getPC(uuid);
   }
 
@@ -215,7 +230,11 @@ export class WingullController {
     description: 'Failed to move Pokémon.',
   })
   @ApiBody({ type: MovePokemonDto })
-  async movePokemon(@Body() movePokemonDto: MovePokemonDto) {
+  async movePokemon(
+    @Body() movePokemonDto: MovePokemonDto,
+    @Req() req: Request,
+  ) {
+    assertSelfOrServer(movePokemonDto.uuid, resolveActor(req));
     return await this.wingullFacadeService.movePokemon(movePokemonDto);
   }
 
@@ -231,7 +250,8 @@ export class WingullController {
     description: 'Failed to retrieve battle teams.',
   })
   @ApiBody({ type: UuidDto })
-  async getBattleTeams(@Body() { uuid }: UuidDto) {
+  async getBattleTeams(@Body() { uuid }: UuidDto, @Req() req: Request) {
+    assertSelfOrServer(uuid, resolveActor(req));
     return await this.wingullFacadeService.getBattleTeams(uuid);
   }
 
@@ -247,7 +267,11 @@ export class WingullController {
     description: 'Failed to update battle team.',
   })
   @ApiBody({ type: UpdateBattleTeamDto })
-  async updateBattleTeam(@Body() updateBattleTeamDto: UpdateBattleTeamDto) {
+  async updateBattleTeam(
+    @Body() updateBattleTeamDto: UpdateBattleTeamDto,
+    @Req() req: Request,
+  ) {
+    assertSelfOrServer(updateBattleTeamDto.uuid, resolveActor(req));
     return await this.wingullFacadeService.updateBattleTeam(
       updateBattleTeamDto,
     );
@@ -282,7 +306,8 @@ export class WingullController {
     description: 'Failed to update player Pokédex.',
   })
   @ApiBody({ type: UuidDto })
-  async updateDex(@Body() { uuid }: UuidDto) {
+  async updateDex(@Body() { uuid }: UuidDto, @Req() req: Request) {
+    assertSelfOrServer(uuid, resolveActor(req));
     return await this.wingullFacadeService.updateDex(uuid);
   }
 
@@ -298,11 +323,12 @@ export class WingullController {
     description: 'Failed to retrieve player quests.',
   })
   @ApiBody({ type: UuidDto })
-  async getQuests(@Body() { uuid }: UuidDto) {
+  async getQuests(@Body() { uuid }: UuidDto, @Req() req: Request) {
+    assertSelfOrServer(uuid, resolveActor(req));
     return await this.wingullFacadeService.getQuests(uuid);
   }
 
-  @UseGuards(GameOrUserAuthGuard)
+  @UseGuards(GameServerAuthGuard)
   @Post('message')
   @ApiOperation({ summary: 'Send message to player' })
   @ApiResponse({
@@ -317,7 +343,7 @@ export class WingullController {
     return await this.wingullFacadeService.sendMessage(uuid, message);
   }
 
-  @UseGuards(GameOrUserAuthGuard)
+  @UseGuards(GameServerAuthGuard)
   @Post('globalchat')
   @ApiOperation({ summary: 'Send message to player' })
   @ApiResponse({
@@ -332,7 +358,7 @@ export class WingullController {
     return await this.wingullFacadeService.globalchat(uuid, message);
   }
 
-  @UseGuards(GameOrUserAuthGuard)
+  @UseGuards(GameServerAuthGuard)
   @Post('givePokemon')
   @ApiOperation({ summary: 'Give a Pokémon to a player' })
   @ApiResponse({
@@ -412,7 +438,7 @@ export class WingullController {
     return weather;
   }
 
-  @UseGuards(GameOrUserAuthGuard)
+  @UseGuards(GameServerAuthGuard)
   @Post('updateNPCs')
   @ApiOperation({ summary: 'Update NPCs in game world' })
   @ApiResponse({
