@@ -16,7 +16,9 @@ export type SlashCommand =
   | "insertTable"
   | "wikilink"
   | "callout"
-  | "image";
+  | "image"
+  | "pokemon"
+  | "location";
 
 export interface SlashItem {
   id: string;
@@ -25,6 +27,8 @@ export interface SlashItem {
   command: SlashCommand;
   /** es + en search terms (matching strips accents and case) */
   keywords: string[];
+  /** Only offered inside the game (the stamp reads the player position from the mod). */
+  inGameOnly?: boolean;
 }
 
 export const SLASH_ITEMS: SlashItem[] = [
@@ -42,6 +46,8 @@ export const SLASH_ITEMS: SlashItem[] = [
   { id: "link", labelKey: "link", command: "wikilink", keywords: ["enlazar", "enlace", "nota", "link", "wikilink"] },
   { id: "callout", labelKey: "callout", command: "callout", keywords: ["aviso", "nota destacada", "llamada", "callout", "notice", "admonition"] },
   { id: "image", labelKey: "image", command: "image", keywords: ["imagen", "foto", "captura", "image", "picture", "photo"] },
+  { id: "pokemon", labelKey: "pokemon", command: "pokemon", keywords: ["pokemon", "tarjeta", "pokedex", "especie", "card", "species"] },
+  { id: "location", labelKey: "location", command: "location", keywords: ["ubicacion", "lugar", "coordenadas", "posicion", "location", "place", "coordinates", "stamp"], inGameOnly: true },
 ];
 
 /** Lowercase and strip accents so "Título" matches "titulo". */

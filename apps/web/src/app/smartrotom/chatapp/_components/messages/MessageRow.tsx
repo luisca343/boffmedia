@@ -1,5 +1,6 @@
 "use client";
 import { useState, type ReactNode } from "react";
+import { useRouter } from "next/navigation";
 import { toast } from "react-toastify";
 import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
@@ -143,6 +144,7 @@ function WaypointInner({ content, out, time }: { content: string; out: boolean; 
 
 function DocumentInner({ content, out, time }: { content: string; out: boolean; time: string }) {
   const t = useTranslations("chatapp");
+  const router = useRouter();
   const d = parseDocument(content);
   if (!d) return null;
   return (
@@ -158,7 +160,7 @@ function DocumentInner({ content, out, time }: { content: string; out: boolean; 
         </div>
       </div>
       <div className="flex gap-2 px-3 pb-3">
-        <Button size="sm" variant="neutral" className="flex-1 gap-1.5" onClick={() => toast.info(t("message.openingNote"))}><Icon name="eye" size={14} /> {t("message.openNote")}</Button>
+        <Button size="sm" variant="neutral" className="flex-1 gap-1.5" onClick={() => router.push(`/smartrotom/notas?nota=${d.documentId}`)}><Icon name="eye" size={14} /> {t("message.openNote")}</Button>
       </div>
       <div className={cn("px-[0.8125rem] pb-2 text-[0.6875rem]", out ? "text-ca-bubble-out-text/75" : "text-ca-meta")} style={{ textAlign: out ? "right" : "left" }}>{time}</div>
     </CardShell>

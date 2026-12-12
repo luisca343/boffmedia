@@ -6,8 +6,12 @@ import { CKEditor } from "@ckeditor/ckeditor5-react";
 import Bundle from "@/components/shared/ckeditor/ckeditor.js";
 import type { MarkerKey } from "../../_utils/colors";
 import type { Reading, Width } from "../../_hooks/useNotesTheme";
-import { SlashMenu } from "./SlashMenu";
+import { SlashMenu, type SlashActions } from "./SlashMenu";
 import { SelectionBubble } from "./SelectionBubble";
+import { PokemonCardPicker } from "./PokemonCardPicker";
+import { toast } from "../ui";
+import { readPlayerPosition } from "@/services/mcef/mcefApi";
+import { buildCard, cardTree, makeLocationCard, parseCardAttrs, type CardNode, type NoteCard } from "../../_utils/cards";
 
 // The prebuilt classic build compiles every plugin in, and a prebuilt bundle
 // cannot host plugins that import @ckeditor/* classes (duplicated-modules), so
@@ -46,6 +50,87 @@ export function upgradeLegacyContent(html: string): string {
   });
 }
 
+// Cards (RF-70, RF-71) are one atomic block object: model `ntCard` holding the card as a single
+// attribute. The prebuilt bundle cannot import `toWidget`, so the widget contract (custom property
+// `widget`, class `ck-widget`, contenteditable=false) is applied by hand on the editing view.
+// Upcast runs at high priority so the generic div / GHS handlers never see `div.nt-card`; its
+// children are never converted (the attributes are the data). `cardTree` is the one description
+// both this downcast and the HTML builder in _utils/cards.ts serialise.
+function cardView(node: CardNode, writer: any): any {
+  const el = writer.createContainerElement(node.tag, node.attrs);
+  for (const child of node.children) {
+    const at = writer.createPositionAt(el, "end");
+    writer.insert(at, typeof child === "string" ? writer.createText(child) : cardView(child, writer));
+  }
+  return el;
+}
+
+function noteCards(editor: Editor) {
+  editor.model.schema.register("ntCard", {
+    isObject: true,
+    isBlock: true,
+    allowWhere: "$block",
+    allowAttributes: ["ntData"],
+  });
+
+  editor.conversion.for("upcast").add((dispatcher: any) =>
+    dispatcher.on(
+      "element:div",
+      (_evt: unknown, data: any, api: any) => {
+        const el = data.viewItem;
+        if (!el.hasAttribute("data-nt-card") || !api.consumable.test(el, { name: true })) return;
+        const attrs: Record<string, string> = {};
+        for (const [k, v] of el.getAttributes()) attrs[k] = v;
+        const card = parseCardAttrs(attrs);
+        if (!card) return;
+        const model = api.writer.createElement("ntCard", { ntData: card });
+        if (!api.safeInsert(model, data.modelCursor)) return;
+        api.consumable.consume(el, { name: true });
+        api.updateConversionResult(model, data);
+      },
+      { priority: "high" },
+    ),
+  );
+
+  for (const pipeline of ["dataDowncast", "editingDowncast"] as const) {
+    editor.conversion.for(pipeline).add((dispatcher: any) =>
+      dispatcher.on("insert:ntCard", (_evt: unknown, data: any, api: any) => {
+        const card = data.item.getAttribute("ntData") as NoteCard | undefined;
+        if (!card || !api.consumable.consume(data.item, "insert")) return;
+        const view = cardView(cardTree(card), api.writer);
+        if (pipeline === "editingDowncast") {
+          api.writer.setCustomProperty("widget", true, view);
+          // toWidget's other half: WidgetTypeAround pushes onto this label list for every widget.
+          api.writer.setCustomProperty("widgetLabel", [], view);
+          view.getFillerOffset = () => null;
+          api.writer.addClass("ck-widget", view);
+          api.writer.setAttribute("contenteditable", "false", view);
+        }
+        api.mapper.bindElements(data.item, view);
+        api.writer.insert(api.mapper.toViewPosition(data.range.start), view);
+      }),
+    );
+  }
+}
+
+/** Parses the card's markup through the data pipeline and inserts it at the caret, with a paragraph after it when it ends the note. */
+function insertCard(editor: Editor, card: NoteCard) {
+  const content = editor.data.toModel(editor.data.processor.toView(buildCard(card)));
+  // One change block, so a single Undo removes the card and its trailing paragraph together.
+  editor.model.change((writer: any) => {
+    editor.model.insertContent(content);
+    const root = editor.model.document.getRoot();
+    const last = root.getChild(root.childCount - 1);
+    // Only when the card just inserted is the note's last block (an inserted object stays selected).
+    if (last?.is?.("element", "ntCard") && editor.model.document.selection.getSelectedElement() === last) {
+      const para = writer.createElement("paragraph");
+      writer.insert(para, root, "end");
+      writer.setSelection(para, "in");
+    }
+  });
+  editor.editing.view.focus();
+}
+
 interface NotesEditorProps {
   noteId: number;
   initialData: string;
@@ -74,6 +159,7 @@ export default function NotesEditor(props: NotesEditorProps) {
   const editorRef = useRef<Editor | null>(null);
   // The overlays (slash menu, bubble) need the live instance as render state.
   const [editor, setEditor] = useState<Editor | null>(null);
+  const [pickingPokemon, setPickingPokemon] = useState(false);
   // The config must stay referentially stable; every callback flows through this ref.
   const cb = useRef(props);
   cb.current = props;
@@ -194,7 +280,7 @@ export default function NotesEditor(props: NotesEditorProps) {
           return Promise.resolve();
         },
       },
-      extraPlugins: [wikiLinks],
+      extraPlugins: [wikiLinks, noteCards],
     };
   }, []);
 
@@ -248,6 +334,26 @@ export default function NotesEditor(props: NotesEditorProps) {
     if (props.readOnly) editor.enableReadOnlyMode?.("nt-turn");
     else editor.disableReadOnlyMode?.("nt-turn");
   }, [editor, props.readOnly]);
+
+  // «/ Ubicación»: where the player stands, from the mod, plus the local time. A read that fails
+  // (old jar, no world, plain browser) says so and inserts nothing.
+  const slashActions = useMemo<SlashActions>(
+    () => ({
+      onPokemon: () => setPickingPokemon(true),
+      onLocation: async () => {
+        try {
+          const res = await readPlayerPosition();
+          const p = res.data;
+          const card = !res.error && p ? makeLocationCard({ x: p.x, y: p.y, z: p.z, dimension: p.dimension }) : null;
+          if (!card || !editorRef.current) throw new Error("position");
+          insertCard(editorRef.current, card);
+        } catch {
+          toast(t("cards.locationFailed"), "error");
+        }
+      },
+    }),
+    [t],
+  );
 
   return (
     <>
@@ -316,7 +422,19 @@ export default function NotesEditor(props: NotesEditorProps) {
           });
         }}
       />
-      <SlashMenu editor={props.readOnly ? null : editor} />
+      <SlashMenu editor={props.readOnly ? null : editor} actions={slashActions} />
+      {pickingPokemon && (
+        <PokemonCardPicker
+          onClose={() => {
+            setPickingPokemon(false);
+            editorRef.current?.editing.view.focus();
+          }}
+          onPick={(card) => {
+            setPickingPokemon(false);
+            if (editorRef.current) insertCard(editorRef.current, card);
+          }}
+        />
+      )}
       <SelectionBubble editor={props.readOnly ? null : editor} marker={props.marker ?? "m1"} />
     </>
   );

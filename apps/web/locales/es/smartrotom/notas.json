@@ -152,6 +152,19 @@
       "restore": "Restaurar",
       "delete": "Eliminar"
     },
+    "sendChat": {
+      "menu": "Enviar a un chat",
+      "title": "Enviar a un chat",
+      "sent": "Nota enviada a «{chat}»",
+      "error": "No se pudieron cargar tus chats.",
+      "empty": "No tienes chats a los que enviarla.",
+      "saved": "Guardados",
+      "noAccessOwner": "{names} no tiene acceso a esta nota y verá «Sin acceso». Compártela antes de enviarla.",
+      "noAccessOther": "{names} no tiene acceso a esta nota y verá «Sin acceso». Solo el propietario puede compartirla.",
+      "shareFirst": "Compartir primero",
+      "send": "Enviar",
+      "sendAnyway": "Enviar de todos modos"
+    },
     "export": {
       "heading": "Exportar",
       "markdown": "Markdown",
@@ -360,6 +373,17 @@
       "tooLargeBody": "Esta nota es demasiado grande para guardarla. Quita imágenes o divídela en dos notas; lo que has escrito sigue aquí.",
       "conflictStatus": "Hay una versión más nueva"
     },
+    "cards": {
+      "pickerTitle": "Insertar un Pokémon",
+      "searchLabel": "Buscar un Pokémon",
+      "searchPlaceholder": "Nombre del Pokémon",
+      "noResults": "Ningún Pokémon coincide",
+      "searchFailed": "No se pudo buscar. Prueba de nuevo.",
+      "formsTitle": "Forma de {name}",
+      "formBase": "Forma normal",
+      "back": "Volver",
+      "locationFailed": "No se pudo leer dónde estás. Prueba de nuevo dentro del juego."
+    },
     "slash": {
       "title": "Insertar",
       "hint": "Insertar (o escribe /)",
@@ -378,6 +402,8 @@
       "link": "Enlazar otra nota",
       "callout": "Aviso",
       "image": "Imagen",
+      "pokemon": "Pokémon",
+      "location": "Ubicación",
       "close": "Cerrar el menú"
     },
     "bubble": {

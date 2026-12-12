@@ -78,6 +78,65 @@ const STYLED_PROPERTIES = [
   "list-style-type", "white-space",
 ];
 
+/**
+ * Notas cards (Pokémon and location stamp): `div.nt-card` carrying `data-nt-*`.
+ * The attributes are the data; the inner markup is only what a static reader
+ * (public page, print, version preview) draws. The `*` rule would let any class
+ * and any `data-*` through, so this transform runs first and keeps ONLY the
+ * values the card builders in `notas/_utils/cards.ts` can produce: a fixed kind,
+ * digits, a short slug, a bounded name. No style, no handler, no URL — the one
+ * link is `a.nt-card-link`, held to the Pokédex entry route below.
+ * Twin: `apps/api/src/common/html/sanitize-rich-text.ts` keeps the same block.
+ */
+const CARD_CLASSES = ["nt-card", "nt-card-pokemon", "nt-card-location"];
+const CARD_ATTRS: Record<string, { kinds: string[]; test: RegExp }> = {
+  "data-nt-dex": { kinds: ["pokemon"], test: /^\d{1,5}$/ },
+  "data-nt-form": { kinds: ["pokemon"], test: /^[a-z0-9][a-z0-9_.-]{0,39}$/ },
+  "data-nt-name": { kinds: ["pokemon"], test: /^[^<>"\r\n\t]{1,60}$/ },
+  "data-nt-x": { kinds: ["location"], test: /^-?\d{1,9}$/ },
+  "data-nt-y": { kinds: ["location"], test: /^-?\d{1,9}$/ },
+  "data-nt-z": { kinds: ["location"], test: /^-?\d{1,9}$/ },
+  "data-nt-dim": { kinds: ["location"], test: /^[a-z0-9_.:/-]{1,64}$/ },
+  "data-nt-at": {
+    kinds: ["location"],
+    test: /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/,
+  },
+};
+const CARD_LINK_HREF = /^\/smartrotom\/pokedex\/entrada\/\d{1,5}\/[a-z0-9][a-z0-9_.-]{0,39}$/;
+
+function cardDiv(attribs: sanitizeHtml.Attributes): sanitizeHtml.Attributes {
+  const kind = attribs["data-nt-card"];
+  if (kind !== "pokemon" && kind !== "location") {
+    // Not a card: whatever else the div carries stays, but no data-nt-* does.
+    const rest: sanitizeHtml.Attributes = {};
+    for (const [k, v] of Object.entries(attribs)) {
+      if (!k.startsWith("data-nt-")) rest[k] = v;
+    }
+    return rest;
+  }
+  // A card keeps only its classes and its validated data: no style, id or title.
+  const out: sanitizeHtml.Attributes = {};
+  const classes = (attribs.class ?? "")
+    .split(/\s+/)
+    .filter((c) => CARD_CLASSES.includes(c));
+  if (classes.length) out.class = classes.join(" ");
+  out["data-nt-card"] = kind;
+  for (const [name, rule] of Object.entries(CARD_ATTRS)) {
+    const value = attribs[name];
+    if (rule.kinds.includes(kind) && value !== undefined && rule.test.test(value)) {
+      out[name] = value;
+    }
+  }
+  return out;
+}
+
+function cardLink(attribs: sanitizeHtml.Attributes): sanitizeHtml.Attributes {
+  if (!/(^|\s)nt-card-link(\s|$)/.test(attribs.class ?? "")) return attribs;
+  const out = { ...attribs };
+  if (!CARD_LINK_HREF.test(out.href ?? "")) delete out.href;
+  return out;
+}
+
 const OPTIONS: sanitizeHtml.IOptions = {
   allowedTags: ALLOWED_TAGS,
   allowedAttributes: {
@@ -87,13 +146,17 @@ const OPTIONS: sanitizeHtml.IOptions = {
     a: ["href", "target", "rel", "name", "data-title"],
     img: ["src", "alt", "srcset", "sizes", "width", "height", "loading"],
     span: ["data-mention"],
-    div: ["data-kind"],
+    div: ["data-kind", "data-nt-card", "data-nt-dex", "data-nt-form", "data-nt-name", "data-nt-x", "data-nt-y", "data-nt-z", "data-nt-dim", "data-nt-at"],
     input: ["type", "checked", "disabled", "value"],
     td: ["colspan", "rowspan", "headers"],
     th: ["colspan", "rowspan", "headers", "scope"],
     col: ["span"],
     colgroup: ["span"],
     oembed: ["url"],
+  },
+  transformTags: {
+    div: (tagName, attribs) => ({ tagName, attribs: cardDiv(attribs) }),
+    a: (tagName, attribs) => ({ tagName, attribs: cardLink(attribs) }),
   },
   allowedStyles: {
     "*": Object.fromEntries(STYLED_PROPERTIES.map((p) => [p, SAFE_CSS_VALUE])),

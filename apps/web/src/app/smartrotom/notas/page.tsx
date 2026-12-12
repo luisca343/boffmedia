@@ -27,7 +27,7 @@ import { AppendPicker, InboxView, useInbox } from "./_components/InboxView";
 import { TemplatesView, TemplateNameDialog, useNoteTemplates } from "./_components/TemplatesView";
 import type { LinksData } from "./_components/ContextPanel";
 import { TabBar } from "./_components/TopNav";
-import { OfflineBand, SessionEndedState } from "./_components/StateViews";
+import { DeniedState, OfflineBand, SessionEndedState } from "./_components/StateViews";
 import type { SaveState } from "./_components/NotePane";
 import { CommandPalette, type Command } from "./_components/overlays/CommandPalette";
 import { TemplatePicker } from "./_components/overlays/TemplatePicker";
@@ -35,6 +35,7 @@ import { TweaksPanel } from "./_components/overlays/TweaksPanel";
 import { TagPicker } from "./_components/overlays/TagPicker";
 import { MoveDialog } from "./_components/overlays/MoveDialog";
 import { ShareDialog } from "./_components/overlays/ShareDialog";
+import { SendToChat } from "./_components/overlays/SendToChat";
 import { QuickCaptureHost } from "./_components/overlays/QuickCapture";
 import type { NoteVM, View, SortKey, ModalKind } from "./_types";
 
@@ -84,6 +85,12 @@ export default function NotesPage() {
   // Bumped when a capture is appended to the note that is open: the column remounts and reads it again.
   const [reloadTick, setReloadTick] = useState(0);
   const [saveTpl, setSaveTpl] = useState<NoteVM | null>(null);
+  const [sendId, setSendId] = useState<number | null>(null);
+  // Bumped when the share dialog closes, so «Enviar a un chat» reads who holds the note again.
+  const [shareTick, setShareTick] = useState(0);
+  // A card opened from ChatApp (?nota=<id>) for a note this player does not hold: «Sin acceso».
+  const [deniedNota, setDeniedNota] = useState(false);
+  const pendingNota = useRef<number | null>(null);
 
   const phone = mode === "m-phone";
   const isHome = view.type === "smart" && view.id === "home";
@@ -140,6 +147,7 @@ export default function NotesPage() {
 
   const openNote = useCallback(
     (id: number, fresh = false) => {
+      setDeniedNota(false);
       setOpenId(id);
       setSelectTitleId(fresh ? id : null);
       recents.visit(id);
@@ -169,9 +177,36 @@ export default function NotesPage() {
   );
 
   const closePage = useCallback(() => {
+    setDeniedNota(false);
     setOpenId(null);
     setListOn(false);
   }, []);
+
+  // ChatApp cards link here as /smartrotom/notas?nota=<id>. The param is read once and removed with
+  // replaceState (no new history entry: Back returns to the chat), then resolved when the list loads.
+  useEffect(() => {
+    const raw = new URLSearchParams(window.location.search).get("nota");
+    if (raw == null) return;
+    const id = Number.parseInt(raw, 10);
+    if (Number.isInteger(id) && id > 0) pendingNota.current = id;
+    const url = new URL(window.location.href);
+    url.searchParams.delete("nota");
+    window.history.replaceState(window.history.state, "", url.pathname + url.search + url.hash);
+  }, []);
+
+  useEffect(() => {
+    const id = pendingNota.current;
+    if (id == null || status !== "ready" || data.isLoading) return;
+    pendingNota.current = null;
+    if (notes.some((n) => n.id === id)) {
+      openNote(id);
+      return;
+    }
+    // Not in the list: the player does not hold it (the server answers 403/404 for strangers).
+    go({ type: "smart", id: "all" });
+    setOpenId(null);
+    setDeniedNota(true);
+  }, [data.isLoading, go, notes, openNote, status]);
 
   // ---- creating ----
   const { submit: newNote, isPending: creatingNote } = useGuardedSubmit(async () => {
@@ -351,6 +386,7 @@ export default function NotesPage() {
           items: [
             { icon: "file-text", label: t("contextMenu.open"), onClick: () => openNote(n.id) },
             { icon: "user-plus", label: t("common.share"), onClick: () => setShareId(n.id) },
+            { icon: "share", label: t("sendChat.menu"), onClick: () => setSendId(n.id) },
             { sep: true },
             { icon: "copy", label: t("contextMenu.duplicate"), onClick: () => void duplicate(n) },
             { icon: "layers", label: t("templates.saveAs"), onClick: () => setSaveTpl(n) },
@@ -367,6 +403,7 @@ export default function NotesPage() {
         items: [
           { icon: "file-text", label: t("contextMenu.open"), onClick: () => openNote(n.id) },
           { icon: "user-plus", label: t("common.share"), onClick: () => setShareId(n.id) },
+          { icon: "share", label: t("sendChat.menu"), onClick: () => setSendId(n.id) },
           { sep: true },
           {
             icon: "pin",
@@ -541,6 +578,7 @@ export default function NotesPage() {
   };
 
   const shareNote = shareId != null ? notes.find((n) => n.id === shareId) : undefined;
+  const sendNote = sendId != null ? notes.find((n) => n.id === sendId) : undefined;
   const tagNote = tagPick ? notes.find((n) => n.id === tagPick.noteId) : undefined;
   const rootCls = [
     "nt-app relative flex h-[calc(100dvh_-_var(--sr-nav-h,3rem))] w-full min-w-0 overflow-hidden bg-nt-desk font-nt text-[14px] leading-[1.45] text-nt-ink outline-none",
@@ -552,7 +590,8 @@ export default function NotesPage() {
     .join(" ");
 
   const showList = !isHome && !isMap && !isInbox && !isTemplates && !isTrash && !states.sessionEnded;
-  const hasPage = showList && !!active;
+  const showDenied = deniedNota && !active;
+  const hasPage = showList && (!!active || showDenied);
 
   return (
     <div ref={setRootEl} className={rootCls} data-theme={theme.theme} style={theme.rootStyle} tabIndex={-1}>
@@ -702,6 +741,11 @@ export default function NotesPage() {
                   hasPage ? "" : "m-phone:hidden"
                 }`}
               >
+                {showDenied ? (
+                  <div className="min-w-0 flex-1 overflow-y-auto">
+                    <DeniedState onRemove={closePage} />
+                  </div>
+                ) : (
                 <EditorColumn
                   key={`ec-${reloadTick}`}
                   active={active}
@@ -751,6 +795,7 @@ export default function NotesPage() {
                   newBusy={creatingNote}
                   onOpenTemplates={() => setModal("templates")}
                 />
+                )}
               </div>
             </>
           )}
@@ -839,12 +884,25 @@ export default function NotesPage() {
         />
       )}
 
+      {sendNote && (
+        <SendToChat
+          note={sendNote}
+          offline={states.offline}
+          shareTick={shareTick}
+          onShare={() => setShareId(sendNote.id)}
+          onClose={() => setSendId(null)}
+        />
+      )}
+
       {shareNote && (
         <ShareDialog
           note={shareNote}
           offline={states.offline}
           actions={actions}
-          onClose={() => setShareId(null)}
+          onClose={() => {
+            setShareId(null);
+            setShareTick((n) => n + 1);
+          }}
         />
       )}
 

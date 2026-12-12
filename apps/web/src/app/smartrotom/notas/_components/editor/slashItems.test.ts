@@ -49,4 +49,10 @@ describe("slash items", () => {
     const r = filterSlashItems("raro", (i) => labels[i.id] ?? i.labelKey);
     expect(r.map((i) => i.id)).toEqual(["code"]);
   });
+
+  it("offers the card commands, and only the location stamp is in-game only", () => {
+    const byCommand = (c: string) => SLASH_ITEMS.find((i) => i.command === c);
+    expect(byCommand("pokemon")?.inGameOnly).toBeUndefined();
+    expect(byCommand("location")?.inGameOnly).toBe(true);
+  });
 });

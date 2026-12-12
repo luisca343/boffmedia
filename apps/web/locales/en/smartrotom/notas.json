@@ -152,6 +152,19 @@
       "restore": "Restore",
       "delete": "Delete"
     },
+    "sendChat": {
+      "menu": "Send to a chat",
+      "title": "Send to a chat",
+      "sent": "Note sent to “{chat}”",
+      "error": "Your chats could not be loaded.",
+      "empty": "You have no chats to send it to.",
+      "saved": "Saved",
+      "noAccessOwner": "{names} does not have access to this note and will see “No access”. Share it before sending.",
+      "noAccessOther": "{names} does not have access to this note and will see “No access”. Only the owner can share it.",
+      "shareFirst": "Share first",
+      "send": "Send",
+      "sendAnyway": "Send anyway"
+    },
     "export": {
       "heading": "Export",
       "markdown": "Markdown",
@@ -360,6 +373,17 @@
       "tooLargeBody": "This note is too large to save. Remove images or split it into two notes; what you wrote is still here.",
       "conflictStatus": "A newer version exists"
     },
+    "cards": {
+      "pickerTitle": "Insert a Pokémon",
+      "searchLabel": "Search for a Pokémon",
+      "searchPlaceholder": "Pokémon name",
+      "noResults": "No Pokémon matches",
+      "searchFailed": "Search failed. Try again.",
+      "formsTitle": "Form of {name}",
+      "formBase": "Base form",
+      "back": "Back",
+      "locationFailed": "Could not read where you are. Try again inside the game."
+    },
     "slash": {
       "title": "Insert",
       "hint": "Insert (or type /)",
@@ -378,6 +402,8 @@
       "link": "Link another note",
       "callout": "Callout",
       "image": "Image",
+      "pokemon": "Pokémon",
+      "location": "Location",
       "close": "Close the menu"
     },
     "bubble": {

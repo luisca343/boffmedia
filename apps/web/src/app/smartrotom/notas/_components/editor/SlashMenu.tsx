@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
+import { useIsMinecraft } from "@/components/smartrotom/behavior/useIsMinecraft";
 import { Portal, Icon, type IconName } from "../ui";
 import { ThemedLayer } from "../ui/ThemedLayer";
 import { filterSlashItems, SLASH_ITEMS, type SlashCommand, type SlashItem } from "./slashItems";
@@ -28,6 +29,8 @@ const ICONS: Record<SlashCommand, IconName> = {
   wikilink: "link",
   callout: "info",
   image: "image",
+  pokemon: "zap",
+  location: "map-pin",
 };
 
 interface Trigger {
@@ -109,7 +112,13 @@ function pickImage(editor: Editor) {
   input.click();
 }
 
-function run(editor: Editor, command: SlashCommand) {
+/** Insertions that need more than the editor: the page opens the picker / asks the game. */
+export interface SlashActions {
+  onPokemon: () => void;
+  onLocation: () => void;
+}
+
+function run(editor: Editor, command: SlashCommand, actions?: SlashActions) {
   switch (command) {
     case "paragraph":
       editor.execute("paragraph");
@@ -132,13 +141,20 @@ function run(editor: Editor, command: SlashCommand) {
     case "image":
       pickImage(editor);
       break;
+    case "pokemon":
+      actions?.onPokemon();
+      break;
+    case "location":
+      actions?.onLocation();
+      break;
     default:
       editor.execute(command);
   }
 }
 
-export function SlashMenu({ editor }: { editor: Editor | null }) {
+export function SlashMenu({ editor, actions }: { editor: Editor | null; actions?: SlashActions }) {
   const t = useTranslations("notas");
+  const inGame = useIsMinecraft();
   const uid = useId();
   const [open, setOpen] = useState<Trigger | null>(null);
   const [sel, setSel] = useState(0);
@@ -146,10 +162,10 @@ export function SlashMenu({ editor }: { editor: Editor | null }) {
   const panel = useRef<HTMLDivElement>(null);
   const [at, setAt] = useState<{ x: number; y: number } | null>(null);
 
-  const items = useMemo<SlashItem[]>(
-    () => (open ? filterSlashItems(open.query, (i) => t(`slash.${i.labelKey}`)) : SLASH_ITEMS),
-    [open, t],
-  );
+  const items = useMemo<SlashItem[]>(() => {
+    const offered = SLASH_ITEMS.filter((i) => (i.inGameOnly ? inGame : true) && (actions || (i.command !== "pokemon" && i.command !== "location")));
+    return open ? filterSlashItems(open.query, (i) => t(`slash.${i.labelKey}`), offered) : offered;
+  }, [open, t, inGame, actions]);
 
   // Re-read the trigger whenever the model or the selection moves.
   useEffect(() => {
@@ -187,10 +203,10 @@ export function SlashMenu({ editor }: { editor: Editor | null }) {
         writer.remove(writer.createRange(from, pos));
       });
       setOpen(null);
-      run(editor, item.command);
+      run(editor, item.command, actions);
       editor.editing.view.focus();
     },
-    [editor, open],
+    [editor, open, actions],
   );
 
   // Keys go to the menu in the capture phase, before CKEditor sees them.
