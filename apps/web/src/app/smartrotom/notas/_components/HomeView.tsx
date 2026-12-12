@@ -8,7 +8,7 @@ import { CaptureBox } from "./CaptureBox";
 import { CaptureList, type UseInbox } from "./InboxView";
 import { EmptyNotebook, ErrorState, HomeSkeleton } from "./StateViews";
 import { Dab, Icon, PlayerHead } from "./ui";
-import { MARKERS, MARKER_STROKE, markerOfType } from "../_utils/colors";
+import { MARKERS, markerOfType } from "../_utils/colors";
 import { timeAgo } from "../_utils/format";
 import type { NoteVM } from "../_types";
 
@@ -180,10 +180,10 @@ export function HomeView({
                         key={n.id}
                         type="button"
                         onClick={() => onOpen(n.id)}
-                        style={{ ["--c" as string]: m ? `rgb(${MARKERS[m].rgb})` : "rgb(var(--nt-mk))", ["--dc" as string]: m ? `rgb(${MARKERS[m].rgb})` : "rgb(var(--nt-mk))" }}
-                        className="flex min-h-32 flex-col gap-1.5 rounded-xl border border-nt-line2 bg-nt-raise p-3.5 text-left shadow-[4px_5px_0_var(--c)] m-compact:min-h-[92px] m-compact:p-2.5"
+                        style={{ ["--nt-title-mk" as string]: m ? `rgb(${MARKERS[m].rgb})` : "rgb(var(--nt-mk))" }}
+                        className="flex min-h-32 flex-col gap-1.5 rounded-xl border border-nt-line2 bg-nt-raise p-3.5 text-left shadow-[4px_5px_0_var(--nt-title-mk)] m-compact:min-h-[92px] m-compact:p-2.5"
                       >
-                        <b className={`text-[16px] leading-tight text-nt-ink ${MARKER_STROKE}`}>{n.title || t("list.untitled")}</b>
+                        <b className="nt-marker-stroke text-[16px] leading-tight text-nt-ink">{n.title || t("list.untitled")}</b>
                         <span className="line-clamp-3 text-[13px] text-nt-ink2">
                           {(n as { snippet?: string }).snippet || t("list.emptyNote")}
                         </span>

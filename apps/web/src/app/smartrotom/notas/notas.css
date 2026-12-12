@@ -1,0 +1,11 @@
+.nt-app .nt-marker-stroke {
+  text-decoration-line: underline;
+  text-decoration-color: var(--nt-title-mk);
+  text-decoration-thickness: 0.62em;
+  text-underline-offset: -0.24em;
+  text-decoration-skip-ink: none;
+}
+
+.nt-app[data-theme="dark"] .nt-marker-stroke {
+  text-decoration-color: color-mix(in srgb, var(--nt-title-mk) 32%, transparent);
+}

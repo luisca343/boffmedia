@@ -6,7 +6,7 @@ import type { NoteFolder, NoteTag } from "@boffmedia/shared";
 import { BulkBar } from "./BulkBar";
 import { EmptyList, ErrorState, ListSkeleton } from "./StateViews";
 import { Button, ContextMenu, Dab, Icon, IconButton, PlayerHead, isMenuKey, menuAnchor } from "./ui";
-import { MARKERS, MARKER_STROKE, markerOfType } from "../_utils/colors";
+import { MARKERS, markerOfType } from "../_utils/colors";
 import { timeAgo, toMs } from "../_utils/format";
 import type { NoteVM, SortKey } from "../_types";
 
@@ -147,8 +147,8 @@ export function NoteList(props: NoteListProps) {
             )}
             {marker && <Dab color={marker} />}
             <span
-              className={`min-w-0 flex-1 truncate ${marker ? MARKER_STROKE : ""}`}
-              style={marker ? { ["--dc" as string]: `rgb(${MARKERS[marker].rgb})` } : undefined}
+              className={`min-w-0 flex-1 truncate${marker ? " nt-marker-stroke" : ""}`}
+              style={marker ? { ["--nt-title-mk" as string]: `rgb(${MARKERS[marker].rgb})` } : undefined}
             >
               {n.title || t("list.untitled")}
             </span>
