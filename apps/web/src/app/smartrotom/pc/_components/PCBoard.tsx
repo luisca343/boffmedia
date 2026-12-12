@@ -7,6 +7,7 @@ import { useDragLayer } from "../_hooks/useDrag"
 import { useOnline } from "../_hooks/useOnline"
 import { usePcUi } from "../_stores/pcUiStore"
 import type { Mon, SlotLoc } from "../_types/pc.types"
+import { TOTAL_BOXES } from "../_utils/constants"
 import { BoxPanel } from "./BoxPanel"
 import { BoxTools } from "./BoxTools"
 import { Dock } from "./Dock"
@@ -70,6 +71,7 @@ export function PCBoard({ dimmed, onMove, onUndo, onOpenOverview, onShareBox }: 
   )
 
   const showDual = dualMode && secondaryBox != null && secondaryBox !== activeBox
+  const nextBox = (activeBox + 1) % TOTAL_BOXES
   const storageEmpty = !isLoading && !mons.some((m) => m.loc.kind === "box")
   const matchCount = dimmed ? mons.length - dimmed.size : 0
 
@@ -110,7 +112,7 @@ export function PCBoard({ dimmed, onMove, onUndo, onOpenOverview, onShareBox }: 
               onHover={onHover}
               onMove={onMove}
             />
-            {showDual && (
+            {showDual ? (
               <BoxPanel
                 box={secondaryBox}
                 contents={boxes[secondaryBox] ?? []}
@@ -120,6 +122,20 @@ export function PCBoard({ dimmed, onMove, onUndo, onOpenOverview, onShareBox }: 
                 onHover={onHover}
                 onMove={onMove}
               />
+            ) : (
+              // Big web screens only: display none below 1800 and in game, so it is
+              // never hit-testable there. A chosen secondary box wins (above).
+              <div className="hidden min-w-0 flex-1 pcw-1800:flex [.pc-ig_&]:hidden">
+                <BoxPanel
+                  box={nextBox}
+                  contents={boxes[nextBox] ?? []}
+                  follow
+                  loading={isLoading}
+                  dimmed={dimmed ?? undefined}
+                  onHover={onHover}
+                  onMove={onMove}
+                />
+              </div>
             )}
           </>
         )}
