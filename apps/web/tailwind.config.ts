@@ -1759,6 +1759,10 @@ const config: Config = {
         },
         // Referenced by name from the `.pc-boot-scan::after` component class.
         pcBootSweep: { from: { transform: "translateY(0)" }, to: { transform: "translateY(420%)" } },
+        pcSlotFlash: {
+          "0%": { boxShadow: "0 0 0 4px rgb(56 211 159 / .7)" },
+          "100%": { boxShadow: "0 0 0 0 rgb(56 211 159 / 0)" },
+        },
         "pc-boot-cell": {
           "0%": { opacity: "0", transform: "scale(.5)" },
           "70%": { transform: "scale(1.08)" },
@@ -3105,9 +3109,21 @@ const config: Config = {
     // (a four-layer inset shadow plus six mutually-composable states), and the
     // ten box wallpapers — which MUST be literal classes, because the box theme
     // is data-driven and `theme-${t}` would never compile.
-    plugin(({ addBase, addComponents }) => {
+    plugin(({ addBase, addComponents, addVariant }) => {
+      // Container variants, never `theme.screens`: a height or raw media entry there
+      // kills every min-[]/max-[] variant in the app. `pc` is the .pc-app root, which
+      // in game measures 1440 because of the zoom below, so the same rules apply.
+      addVariant("pcq-1359", "@container pc (max-width: 1359px)")
+      addVariant("pcq-1279", "@container pc (max-width: 1279px)")
+      addVariant("pcq-999", "@container pc (max-width: 999px)")
+      addVariant("pcq-699", "@container pc (max-width: 699px)")
+      addVariant("pcw-1800", "@container pc (min-width: 1800px)")
+      addVariant("pcw-2300", "@container pc (min-width: 2300px)")
       addBase({
         ".pc-app": {
+          "--pc-zoom": "1",
+          containerType: "inline-size",
+          containerName: "pc",
           "--pc-bg": "7 11 22",
           "--pc-bg-1": "11 17 32",
           "--pc-bg-2": "15 23 42",
@@ -3132,6 +3148,8 @@ const config: Config = {
           "--pc-panel-solid": "17 26 46",
           colorScheme: "dark",
         },
+        // In the mod's 1920x1080 window the PC lays out as the 1440 design at 1.3333.
+        ".pc-app.pc-ig": { "--pc-zoom": "1.33334", zoom: "var(--pc-zoom)" },
         ".pc-app ::selection": { background: "rgb(var(--pc-accent) / .35)" },
         ".pc-app :focus-visible": {
           outline: "2px solid rgb(var(--pc-accent))",
@@ -3209,6 +3227,43 @@ const config: Config = {
           background: "rgb(var(--pc-green) / .12)",
         },
         ".pc-slot-dragging": { opacity: ".35" },
+        // Pick-place: the Pokemon in hand, where it would land, and the rest of the
+        // view stepping back. Flash is the only confirmation of a landed move.
+        ".pc-slot-hand": { opacity: ".38", borderStyle: "dashed", borderColor: "rgb(var(--pc-accent))" },
+        ".pc-slot-target": {
+          cursor: "copy",
+          "&:hover": {
+            borderColor: "rgb(var(--pc-green))",
+            boxShadow: "0 0 0 2px rgb(var(--pc-green) / .45), 0 0 18px -4px rgb(var(--pc-green))",
+            transform: "none",
+          },
+        },
+        ".pc-slot-dim": { opacity: ".2", filter: "saturate(.3)" },
+        ".pc-slot-ko": { borderColor: "rgb(var(--pc-rose) / .5)" },
+        ".pc-slot-ko img": { filter: "grayscale(1) opacity(.55)" },
+        ".pc-slot-flash": {
+          borderColor: "rgb(var(--pc-green))",
+          animation: "pcSlotFlash 1.1s ease-out",
+        },
+        ".pc-slot-pending": {
+          borderColor: "transparent",
+          background:
+            "linear-gradient(100deg, rgb(255 255 255 / .04) 30%, rgb(255 255 255 / .1) 50%, rgb(255 255 255 / .04) 70%)",
+          backgroundSize: "300% 100%",
+          animation: "pc-shimmer 1.4s linear infinite",
+        },
+        // The box's name plate between the arrows.
+        ".pc-plate": {
+          display: "flex",
+          alignItems: "center",
+          gap: "10px",
+          minWidth: "0",
+          padding: "5px 16px 5px 5px",
+          borderRadius: "12px",
+          background: "rgb(7 11 22 / .66)",
+          border: "1px solid var(--pc-plate-edge, var(--pc-line-strong))",
+          boxShadow: "inset 0 -2px 0 var(--pc-plate-edge, transparent), 0 8px 20px -12px rgb(0 0 0 / .8)",
+        },
         // The favourite ring is a pseudo-element so it layers under the sprite
         // without a wrapper and without eating pointer events.
         ".pc-slot-fav::before": {

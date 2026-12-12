@@ -21,7 +21,7 @@ export interface CollectionProgressProps {
 }
 
 /**
- * The side panel's crown. Every number here is counted off the real collection —
+ * The sidebar's compact crown (the sidebar hides it at `pcq-999`). Every number here is counted off the real collection —
  * the dex denominator is the species list the Pokédex already fetched, not a
  * hardcoded 1025, so it stays right when the game server's roster changes.
  */
@@ -55,7 +55,7 @@ export function CollectionProgress({ onOpenLivingDex }: CollectionProgressProps)
   ]
 
   return (
-    <div className="flex-none border-b border-pc-line p-3">
+    <div className="flex-none border-t border-pc-line px-2.5 py-2.5">
       <Button
         variant="ghost"
         onClick={onOpenLivingDex}
@@ -76,10 +76,10 @@ export function CollectionProgress({ onOpenLivingDex }: CollectionProgressProps)
         pct={dexPct}
         tone="linear-gradient(90deg, rgb(var(--pc-accent)), rgb(var(--pc-cyan)))"
         height={7}
-        className="mb-[0.6875rem]"
+        className="mb-2"
       />
 
-      <div className="grid grid-cols-4 gap-1.5">
+      <div className="grid grid-cols-4 gap-1">
         {tiles.map((t) => (
           <div
             key={t.label}

@@ -3,6 +3,7 @@
 import { useEffect, type ReactNode } from "react"
 import { useSpriteManifestStore } from "@/stores/spriteManifestStore"
 import { usePokemonStore } from "@/stores/pokemonStore"
+import { useIsMinecraft } from "@/components/smartrotom/behavior/useIsMinecraft"
 import { PCQueryProvider } from "./_components/PCQueryProvider"
 import { hydratePcUi } from "./_stores/pcUiStore"
 
@@ -14,12 +15,16 @@ import { hydratePcUi } from "./_stores/pcUiStore"
  * light skin — like the Pokédex, the Arcade and Misiones, it ignores the platform
  * theme picker's mode. The box wallpapers are the app's colour, not a theme.
  *
+ * In game the 1920 window is laid out as the 1440 design: `pc-ig` sets the zoom, and
+ * the height divides by it so the zoomed root still ends at the window's edge.
+ *
  * The height is pinned explicitly (viewport minus the 3rem Rotom nav) rather than
  * chained up through AppWrapper's flex tree, the same way Taxi and Starbank root
  * themselves — the board is a `min-h-0` flex child, so an unresolved height would
  * collapse the grid.
  */
 export default function PCLayout({ children }: { children: ReactNode }) {
+  const inGame = useIsMinecraft()
   const fetchManifest = useSpriteManifestStore((s) => s.fetchManifest)
   const manifest = useSpriteManifestStore((s) => s.manifest)
   const allPokemon = usePokemonStore((s) => s.allPokemon)
@@ -44,7 +49,9 @@ export default function PCLayout({ children }: { children: ReactNode }) {
 
   return (
     <PCQueryProvider>
-      <div className="pc-app pc-canvas flex h-[calc(100dvh_-_var(--sr-nav-h,3rem))] w-full min-w-0 flex-col overflow-hidden font-pc text-pc-fg antialiased">
+      <div
+        className={`pc-app pc-canvas flex h-[calc((100dvh_-_var(--sr-nav-h,3rem))_/_var(--pc-zoom))] w-full min-w-0 flex-col overflow-hidden font-pc text-pc-fg antialiased${inGame ? " pc-ig" : ""}`}
+      >
         {children}
       </div>
     </PCQueryProvider>

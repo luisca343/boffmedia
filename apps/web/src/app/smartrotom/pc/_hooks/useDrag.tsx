@@ -15,6 +15,7 @@ import type { Mon, SlotLoc } from "../_types/pc.types"
 import { Sprite, toast } from "../_components/ui"
 import { locId, parseLocId, usePcUi } from "../_stores/pcUiStore"
 import { startsDrag } from "../_utils/dragUtils"
+import { toPcCoords } from "../_utils/pcCoords"
 
 // Re-export types for use in tests and utilities
 export type { SlotLoc }
@@ -106,9 +107,8 @@ export function DragProvider({ children, monAt, onDropSingle, onDropMany, valida
   const [drag, setDrag] = useState<DragState | null>(null)
   const state = useRef<DragState & { startX: number; startY: number }>(null)
 
-  const multiMode = usePcUi((s) => s.multiMode)
   const selected = usePcUi((s) => s.selected)
-  const setMultiMode = usePcUi((s) => s.setMultiMode)
+  const clearSelection = usePcUi((s) => s.clearSelection)
 
   // The handlers are held in a ref so they can be added and removed by identity
   // across renders without re-binding the window on every pointer move.
@@ -131,13 +131,13 @@ export function DragProvider({ children, monAt, onDropSingle, onDropMany, valida
     // means "put these in there, wherever they fit".
     if (over.append && over.box != null) {
       onDropMany(items, over.box)
-      setMultiMode(false)
+      clearSelection()
       return
     }
     if (multi && items.length > 1) {
       if (over.kind === "box" && over.box != null) {
         onDropMany(items, over.box)
-        setMultiMode(false)
+        clearSelection()
       } else {
         toast(t("drag.dropHint"), "info")
       }
@@ -151,7 +151,7 @@ export function DragProvider({ children, monAt, onDropSingle, onDropMany, valida
       return
     }
     onDropSingle(from, to)
-  }, [monAt, onDropMany, onDropSingle, setMultiMode, t, validate])
+  }, [clearSelection, monAt, onDropMany, onDropSingle, t, validate])
 
   const abort = useCallback(() => {
     if (handlers.current) {
@@ -168,7 +168,7 @@ export function DragProvider({ children, monAt, onDropSingle, onDropMany, valida
       if (!startsDrag(e.button)) return
 
       // Dragging any member of a multi-selection drags the whole selection.
-      const isSelectionDrag = multiMode && selected.has(locId(mon.loc)) && selected.size > 1
+      const isSelectionDrag = selected.has(locId(mon.loc)) && selected.size > 1
       const items = isSelectionDrag
         ? [...selected]
             .map(parseLocId)
@@ -207,7 +207,7 @@ export function DragProvider({ children, monAt, onDropSingle, onDropMany, valida
       window.addEventListener("pointerup", onUp)
       window.addEventListener("pointercancel", onCancel)
     },
-    [finish, abort, monAt, multiMode, selected],
+    [finish, abort, monAt, selected],
   )
 
   useEffect(
@@ -220,10 +220,14 @@ export function DragProvider({ children, monAt, onDropSingle, onDropMany, valida
     [],
   )
 
+  // The ghost is `fixed`, but `.pc-app` is its containing block (container + zoom),
+  // so the pointer's client coordinates are converted into the PC's own space.
+  const ghost = drag?.active ? toPcCoords(drag.x, drag.y) : null
+
   return (
     <Ctx.Provider value={{ drag, beginDrag }}>
       {children}
-      {drag?.active && drag.items[0] && (
+      {drag?.active && drag.items[0] && ghost && (
         <div
           // The ghost's only stable identity. Its classes are all Tailwind
           // utilities that other elements share -- the e2e page object used to
@@ -234,7 +238,7 @@ export function DragProvider({ children, monAt, onDropSingle, onDropMany, valida
           // Rendered only while `drag.active`, so its presence IS the state.
           data-pc-drag-ghost=""
           className="pointer-events-none fixed z-[9999] h-[4.875rem] w-[4.875rem] -translate-x-1/2 -translate-y-1/2 rotate-[-4deg] scale-105 drop-shadow-[0_12px_14px_rgb(0_0_0_/_.6)]"
-          style={{ left: drag.x, top: drag.y }}
+          style={{ left: ghost.x, top: ghost.y }}
         >
           <Sprite
             dex={drag.items[0].pokemon.dex}

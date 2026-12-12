@@ -1,49 +1,39 @@
 "use client"
 
-import { useMemo } from "react"
+import { useEffect, useState } from "react"
 import { useTranslations } from "next-intl"
 import { useSpriteManifestStore } from "@/stores/spriteManifestStore"
-import { useMons, useParty, usePcBoxes, usePcUuid } from "../_hooks/queries"
-import { Icon, Sprite } from "./ui"
+import { usePcUuid } from "../_hooks/queries"
+import { Icon } from "./ui"
 
 const CELLS = 18
+/** The boot never holds the board hostage: past this it hands over regardless. */
+const MAX_BOOT_MS = 4000
 
 /**
- * The boot screen is bound to the *real* load, not a timer. Four things have to land
- * before the PC can draw itself, and each one is a quarter of the bar: the session
- * (which is what every endpoint is keyed by), storage, the party, and the sprite
- * manifest every slot resolves its image through. The grid fills with actual Pokémon
- * from the collection as they arrive — when it is full, the app is genuinely ready.
+ * A short boot bound to the two things the board cannot draw without: the session
+ * (every endpoint is keyed by it) and the sprite manifest (every slot resolves its
+ * image through it). The moment both land it returns null, and the board underneath is
+ * already showing its skeleton boxes for the storage and party reads, so the hand-over
+ * is the same frame and nothing jumps.
  */
 export function BootScreen() {
   const t = useTranslations("pc")
   const uuid = usePcUuid()
-  const pc = usePcBoxes()
-  const party = useParty()
   const manifest = useSpriteManifestStore((s) => s.manifest)
-  const { mons } = useMons()
+  const [late, setLate] = useState(false)
 
-  const steps = [
-    { done: !!uuid, label: t("boot.connecting") },
-    { done: !!manifest, label: t("boot.connecting") },
-    { done: !pc.isLoading && !!pc.data, label: t("boot.loading") },
-    { done: !party.isLoading && !!party.data, label: t("boot.loading") },
-  ]
+  useEffect(() => {
+    const id = window.setTimeout(() => setLate(true), MAX_BOOT_MS)
+    return () => window.clearTimeout(id)
+  }, [])
 
-  const done = steps.filter((s) => s.done).length
+  const steps = [!!uuid, !!manifest]
+  const done = steps.filter(Boolean).length
+  if (late || done === steps.length) return null
+
   const pct = Math.round((done / steps.length) * 100)
-  const phase = steps.find((s) => !s.done)?.label ?? t("common.loading")
-
-  /** A spread across the collection, so the grid looks like *your* PC booting up. */
-  const previews = useMemo(() => {
-    if (!mons.length) return []
-    const step = Math.max(1, Math.floor(mons.length / CELLS))
-    const out = []
-    for (let i = 0; i < mons.length && out.length < CELLS; i += step) out.push(mons[i])
-    return out
-  }, [mons])
-
-  const shown = Math.round((pct / 100) * previews.length)
+  const phase = t("boot.connecting")
 
   return (
     <div
@@ -75,28 +65,9 @@ export function BootScreen() {
       <div className="pc-glass relative z-10 w-[18.5rem] overflow-hidden rounded-[18px] p-[0.8125rem] shadow-[0_18px_40px_-18px_rgb(0_0_0_/_.7)]">
         <span className="pc-wp pc-wp-classic pc-wp-dots opacity-50" />
         <div className="relative z-10 grid grid-cols-6 gap-1.5">
-          {Array.from({ length: CELLS }, (_, i) => {
-            const m = previews[i]
-            const on = !!m && i < shown
-            return (
-              <div
-                key={i}
-                className={[
-                  "flex aspect-square items-center justify-center rounded-lg border bg-gradient-to-b from-[rgb(13_20_36_/_.5)] to-[rgb(9_14_26_/_.65)] transition-[opacity,transform] duration-300",
-                  on ? "scale-100 border-pc-line-strong opacity-100" : "scale-[.85] border-pc-line opacity-25",
-                ].join(" ")}
-              >
-                {on && (
-                  <Sprite
-                    dex={m.pokemon.dex}
-                    form={m.pokemon.form}
-                    palette={m.pokemon.palette}
-                    className="h-[82%] w-[82%] animate-pc-boot-cell motion-reduce:animate-none"
-                  />
-                )}
-              </div>
-            )
-          })}
+          {Array.from({ length: CELLS }, (_, i) => (
+            <div key={i} className="pc-slot pc-slot-empty pc-slot-pending aspect-square" />
+          ))}
         </div>
       </div>
 

@@ -67,4 +67,29 @@ export interface SmartView {
   custom?: boolean
 }
 
+/** A move as the swap endpoint takes it: `from` goes to `to`, the occupant comes back. */
+export interface UndoMove {
+  from: SlotLoc
+  to: SlotLoc
+}
+
+/**
+ * One reversible action. `expect` is what must still sit at each slot (by content key,
+ * `null` = empty) for the inverse swap to be safe; if the game changed them meanwhile
+ * the entry is dropped instead of swapping the wrong Pokémon.
+ */
+export interface UndoEntry {
+  label: string
+  /** In the order they were applied; undo sends the inverses in reverse. */
+  moves: UndoMove[]
+  expect: { loc: SlotLoc; key: string | null }[]
+}
+
+/**
+ * How a move failed. `refused`: the game answered 4xx, nothing moved, roll back.
+ * `unknown`: no answer (5xx, timeout, network), so nothing is known: refetch and let
+ * the server state win.
+ */
+export type MoveFailure = "refused" | "unknown"
+
 export type { ExtendedPokemonW, PCPokemon }

@@ -1,0 +1,109 @@
+"use client"
+
+import { useEffect, useRef, useState } from "react"
+import { useTranslations } from "next-intl"
+import { usePcUi } from "../_stores/pcUiStore"
+import { Button, Icon, Switch, type IconName } from "./ui"
+
+export interface PcMenuProps {
+  onOpenCommands: () => void
+  onOpenHelp: () => void
+}
+
+type View = "menu" | "settings"
+
+/** The sidebar's foot: commands, the few settings the PC has, and help. */
+export function PcMenu({ onOpenCommands, onOpenHelp }: PcMenuProps) {
+  const t = useTranslations("pc")
+  const tileMarks = usePcUi((s) => s.tileMarks)
+  const setTileMarks = usePcUi((s) => s.setTileMarks)
+  const sound = usePcUi((s) => s.sound)
+  const setSound = usePcUi((s) => s.setSound)
+
+  const [open, setOpen] = useState(false)
+  const [view, setView] = useState<View>("menu")
+  const rootRef = useRef<HTMLDivElement>(null)
+  const buttonRef = useRef<HTMLButtonElement>(null)
+
+  useEffect(() => {
+    if (!open) return
+    const onDown = (e: Event) => {
+      if (rootRef.current && !rootRef.current.contains(e.target as Node)) setOpen(false)
+    }
+    window.addEventListener("pointerdown", onDown)
+    return () => window.removeEventListener("pointerdown", onDown)
+  }, [open])
+
+  const close = () => {
+    setOpen(false)
+    setView("menu")
+  }
+
+  const choose = (action: () => void) => () => {
+    close()
+    action()
+  }
+
+  const ITEMS: Array<{ icon: IconName; label: string; run: () => void }> = [
+    { icon: "command", label: t("menu.commands"), run: choose(onOpenCommands) },
+    { icon: "settings", label: t("menu.settings"), run: () => setView("settings") },
+    { icon: "keyboard", label: t("menu.help"), run: choose(onOpenHelp) },
+  ]
+
+  return (
+    <div ref={rootRef} className="relative">
+      <Button
+        ref={buttonRef}
+        variant="ghost"
+        size="sm"
+        active={open}
+        aria-haspopup="menu"
+        aria-expanded={open}
+        aria-label={t("menu.aria")}
+        title={t("menu.aria")}
+        onClick={() => (open ? close() : setOpen(true))}
+        className="w-full justify-start"
+      >
+        <Icon name="menu" size={16} />
+        <span className="pcq-999:hidden">{t("menu.button")}</span>
+      </Button>
+
+      {open && (
+        <div
+          role="menu"
+          onKeyDown={(e) => {
+            if (e.key !== "Escape") return
+            e.stopPropagation()
+            close()
+            buttonRef.current?.focus()
+          }}
+          className="pc-glass absolute bottom-full left-0 z-40 mb-2 w-[16.5rem] animate-pc-slide-up rounded-xl border-pc-line-strong p-[0.4375rem] shadow-[0_24px_60px_-20px_rgb(0_0_0_/_.8)] motion-reduce:animate-none"
+        >
+          {view === "menu" ? (
+            ITEMS.map(({ icon, label, run }) => (
+              <Button key={icon} variant="ghost" role="menuitem" onClick={run} className="w-full justify-start">
+                <Icon name={icon} size={15} className="text-pc-fg-subtle" />
+                {label}
+              </Button>
+            ))
+          ) : (
+            <div className="flex flex-col gap-1">
+              <Button variant="ghost" size="sm" onClick={() => setView("menu")} className="w-full justify-start">
+                <Icon name="chevL" size={14} />
+                {t("menu.settings")}
+              </Button>
+              <div className="flex items-center justify-between gap-3 px-2.5 py-2 text-[0.8125rem] text-pc-fg">
+                <span>{t("menu.tileMarks")}</span>
+                <Switch checked={tileMarks} onChange={setTileMarks} label={t("menu.tileMarks")} />
+              </div>
+              <div className="flex items-center justify-between gap-3 px-2.5 py-2 text-[0.8125rem] text-pc-fg">
+                <span>{t("menu.sound")}</span>
+                <Switch checked={sound} onChange={setSound} label={t("menu.sound")} />
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  )
+}

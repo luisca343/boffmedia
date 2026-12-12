@@ -4,6 +4,13 @@ export const COLS_PER_ROW = 6
 export const TOTAL_BOXES = 30
 export const PARTY_SIZE = 6
 
+/** The server waits 5 s on a move; past this the user is told the game is slow. */
+export const SLOW_MOVE_MS = 3500
+/** Undo is session-local and bounded. */
+export const UNDO_LIMIT = 30
+/** How long a landed slot stays lit. */
+export const FLASH_MS = 1100
+
 /** The six stats, in the order the game server packs `ivs`, `evs` and `stats`. */
 export const STAT_KEYS = ["hp", "atk", "def", "spa", "spd", "spe"] as const
 export type StatKey = (typeof STAT_KEYS)[number]

@@ -19,14 +19,11 @@
       "searchAriaLabel": "Search Pokémon",
       "clearSearch": "Clear search",
       "filters": "Filters (F)",
-      "dualBox": "Dual box (D)",
-      "multiSelect": "Multi-select (M)",
       "livingDex": "Living Dex",
       "commands": "Commands (Ctrl/⌘K)",
-      "sound": "Sound",
       "muteSound": "Mute sounds",
       "unmuteSound": "Enable sounds",
-      "help": "Keyboard shortcuts"
+      "filtersLabel": "Filters"
     },
     "filters": {
       "title": "Filters and search",
@@ -107,22 +104,23 @@
     },
     "error": {
       "title": "Could not read your PC",
-      "retry": "Try again in a few seconds."
-    },
-    "empty": {
-      "noResults": "No results",
-      "noResultsBody": "No Pokémon match the current filters."
+      "retry": "Try again in a few seconds.",
+      "storageDownTitle": "Storage down",
+      "storageDownBody": "The Pokémon storage is not answering right now. Your Pokémon are safe: try again in a few seconds."
     },
     "help": {
       "title": "Keyboard shortcuts",
       "shortcuts": {
         "search": "Focus search",
         "filters": "Open filters",
-        "multiSelect": "Toggle multi-select",
         "dualBox": "Toggle dual box",
         "overview": "Box overview",
         "commands": "Command palette",
-        "help": "Show shortcuts"
+        "help": "Show shortcuts",
+        "pick": "Pick up or put down the open Pokémon",
+        "undo": "Undo the last move",
+        "multi": "Select several or a range",
+        "escape": "Put down, clear the selection or close"
       }
     },
     "toast": {
@@ -130,7 +128,11 @@
       "movedOverflow": "{count} moved · {overflow} didn't fit",
       "boxFull": "The box is full",
       "alreadyInBox": "Already in that box",
-      "partyEmpty": "You can't leave the party completely empty"
+      "partyEmpty": "You can't leave the party completely empty",
+      "moveRefused": "The game refused to move {name}. It went back to its slot.",
+      "moveUnknown": "The game did not answer when moving {name}. We are checking where it ended up.",
+      "offlineBlocked": "No connection to the game server: moving is paused.",
+      "partyLocked": "Your party cannot be changed right now. Boxes are still available."
     },
     "livingDex": {
       "title": "Pokédex Progress",
@@ -145,28 +147,22 @@
       "notCaught": "{name} — not caught"
     },
     "team": {
-      "title": "Team",
-      "battle": "Battle",
-      "inCombat": "{count}/6 in combat",
       "dragHint": "drag to reorder",
       "emptySlot": "Empty slot",
       "readOnly": "Read-only — battle teams are edited in-game.",
       "noTeams": "No saved battle teams.",
-      "loadError": "Could not read your team",
-      "loadErrorBody": "The game server didn't respond. Your boxes are still available.",
       "active": "active"
     },
     "box": {
       "nameAriaLabel": "Box name",
-      "themeAriaLabel": "Box theme",
-      "organizeAriaLabel": "Organize or share this box",
       "sortType": "Type",
       "sortGen": "Generation",
       "sortLevel": "Level",
       "sortShiny": "Shiny first",
       "sortDex": "Pokédex",
       "prev": "Previous box",
-      "next": "Next box"
+      "next": "Next box",
+      "rename": "Rename"
     },
     "share": {
       "title": "Share box",
@@ -215,10 +211,16 @@
     },
     "moveQueue": {
       "cancelled": "{label} cancelled — {applied} of {count} applied",
-      "interrupted": "{label} interrupted after {done} of {count} moves"
+      "interrupted": "{label} interrupted after {done} of {count} moves",
+      "unknown": "{label}: the game did not answer after {done} of {count} moves. We are checking the state of your Pokémon."
     },
     "commands": {
-      "title": "Command palette"
+      "title": "Command palette",
+      "compare": "Compare the selection",
+      "compareNeeds": "Select at least 2 Pokémon with Ctrl or Shift + click.",
+      "hideMarks": "Settings: hide gender and item on the tiles",
+      "showMarks": "Settings: show gender and item on the tiles",
+      "empty": "No results"
     },
     "matchups": {
       "weak": "Weak to",
@@ -227,6 +229,102 @@
     },
     "tags": {
       "remove": "Remove tag {tag}"
+    },
+    "offline": {
+      "title": "No connection to the game server",
+      "body": "Moving Pokémon is paused until it is back. What you see is the last thing that was read."
+    },
+    "slot": {
+      "label": "{name}, level {level}",
+      "shiny": "shiny",
+      "item": "holds {item}",
+      "favorite": "favorite",
+      "fainted": "fainted",
+      "faintedMark": "Fainted",
+      "empty": "Slot {n}, empty"
+    },
+    "dock": {
+      "aria": "Party",
+      "title": "Party · {count}/6",
+      "free": "Free",
+      "freeLabel": "Party, slot {n}, free",
+      "level": "Lv {level}",
+      "lockedTitle": "Party in battle",
+      "lockedBody": "The game does not accept changes to your party right now. Boxes are still available.",
+      "unavailableTitle": "Party unavailable",
+      "unavailableBody": "The game server did not answer. Your boxes are still available.",
+      "reread": "Read again"
+    },
+    "tools": {
+      "undo": "Undo · {name}",
+      "undoTitle": "Undo {name}",
+      "nothingToUndo": "Nothing to undo",
+      "organize": "Organize",
+      "background": "Background",
+      "dual": "Dual view",
+      "share": "Share",
+      "allBoxes": "All boxes",
+      "inHand": "{name} in hand",
+      "handHint": "Pick a slot, another box or the party.",
+      "drop": "Put down",
+      "queueHint": "Every move is sent to the game.",
+      "progress": "{done} of {total}",
+      "slow": "The game is slow to answer. Waiting for its confirmation…"
+    },
+    "menu": {
+      "button": "Menu",
+      "aria": "Menu: commands, settings and help",
+      "commands": "Commands",
+      "settings": "Settings",
+      "help": "Help",
+      "tileMarks": "Gender and item on the tiles",
+      "sound": "Sound"
+    },
+    "inspector": {
+      "aria": "Inspector",
+      "close": "Close the inspector",
+      "locBox": "Box {box} · slot {slot}",
+      "locParty": "Party · slot {slot}",
+      "pick": "Pick up",
+      "compare": "Compare",
+      "summary": "Summary",
+      "ivTotal": "Total IVs",
+      "evTotal": "EV {n} / 510",
+      "fainted": "Fainted",
+      "tags": "Tags",
+      "selection": "Selection",
+      "more": "+{n}",
+      "favoriteAll": "Mark as favorites",
+      "unfavoriteAll": "Remove from favorites",
+      "moveToBox": "Move to a box",
+      "boxFree": "{n} free",
+      "moveHint": "They take the first free slots. Any that do not fit stay where they are.",
+      "tagSelection": "Tag the selection",
+      "newTag": "New tag",
+      "add": "Add",
+      "clearSelection": "Clear the selection"
+    },
+    "sidebar": {
+      "aria": "PC navigation",
+      "who": "{name}'s PC",
+      "trainer": "trainer",
+      "sections": "Sections",
+      "boxes": "Boxes",
+      "summary": "{boxes} boxes · {count} Pokémon",
+      "boxList": "Your boxes",
+      "boxLabel": "{name}, {count} of {total}"
+    },
+    "teams": {
+      "title": "Battle teams"
+    },
+    "emptyStorage": {
+      "title": "Storage is empty",
+      "body": "Pokémon that reach your boxes will show up here. Your party is still available below."
+    },
+    "signedOut": {
+      "title": "Sign in to open your PC",
+      "body": "The PC holds the Pokémon of your SmartRotom account. Sign in with the account linked to your Minecraft user.",
+      "action": "Sign in"
     }
   }
 }

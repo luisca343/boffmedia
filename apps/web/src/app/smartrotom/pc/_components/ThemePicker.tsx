@@ -3,7 +3,7 @@
 import { useTranslations } from "next-intl"
 import { usePcUi } from "../_stores/pcUiStore"
 import { boxName, boxTheme } from "../_utils/boxMeta"
-import { BOX_THEMES, WALLPAPER_CLASS } from "../_utils/boxThemes"
+import { BOX_THEMES, WALLPAPER_CLASS, wallpaperPatternStyle } from "../_utils/boxThemes"
 import { Modal } from "./ui"
 
 export interface ThemePickerProps {
@@ -11,7 +11,7 @@ export interface ThemePickerProps {
   onClose: () => void
 }
 
-/** The ten wallpapers. Cosmetic, per-device — see `_utils/boxMeta.ts`. */
+/** The ten wallpapers, each swatch its gradient plus the small pattern. Cosmetic, per-device — see `_utils/boxMeta.ts`. */
 export function ThemePicker({ box, onClose }: ThemePickerProps) {
   const t = useTranslations("pc")
   const boxMeta = usePcUi((s) => s.boxMeta)
@@ -37,7 +37,8 @@ export function ThemePicker({ box, onClose }: ThemePickerProps) {
                 selected ? "border-2 border-pc-accent" : "border border-pc-line hover:border-pc-line-strong"
               }`}
             >
-              <span aria-hidden className={`pc-wp pc-wp-dots ${WALLPAPER_CLASS[theme]}`} />
+              <span aria-hidden className={`pc-wp ${WALLPAPER_CLASS[theme]}`} />
+              <span aria-hidden className="pointer-events-none absolute inset-0" style={wallpaperPatternStyle(theme, "small")} />
               <span className="absolute inset-x-0 bottom-1 z-[1] text-center text-[0.6875rem] font-semibold text-pc-fg [text-shadow:0_1px_3px_#000]">
                 {t(`themes.${theme}`)}
               </span>

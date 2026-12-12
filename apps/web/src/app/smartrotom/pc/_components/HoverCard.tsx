@@ -4,6 +4,7 @@ import { useTranslations } from "next-intl"
 import { usePokemonStore } from "@/stores/pokemonStore"
 import type { Mon } from "../_types/pc.types"
 import { displayName, isShiny, ivPct, typesOf } from "../_utils/derive"
+import { pcViewport, toPcCoords } from "../_utils/pcCoords"
 import { TONE_TEXT } from "../_utils/tones"
 import { Icon, Sprite, TypeBadge } from "./ui"
 
@@ -21,13 +22,15 @@ export function HoverCard({ mon, rect }: HoverCardProps) {
   const speciesByDex = usePokemonStore((s) => s.pokemonByDex)
   const p = mon.pokemon
 
-  const vw = typeof window === "undefined" ? 1280 : window.innerWidth
-  const vh = typeof window === "undefined" ? 800 : window.innerHeight
+  // Fixed children are placed in the PC's own (unzoomed) space, not the viewport's.
+  const { w: vw, h: vh } = pcViewport()
+  const tl = toPcCoords(rect.left, rect.top)
+  const br = toPcCoords(rect.right, rect.bottom)
 
   // Flip to the slot's left when there is no room on its right.
-  const flip = rect.right + 12 > vw - 240
-  const left = flip ? rect.left - (WIDTH + 12) : rect.right + 12
-  const top = Math.min(Math.max(12, rect.top + rect.height / 2 - 70), vh - 180)
+  const flip = br.x + 12 > vw - 240
+  const left = flip ? tl.x - (WIDTH + 12) : br.x + 12
+  const top = Math.min(Math.max(12, (tl.y + br.y) / 2 - 70), vh - 180)
 
   const types = typesOf(p, speciesByDex)
   const iv = ivPct(p)

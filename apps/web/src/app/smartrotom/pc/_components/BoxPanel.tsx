@@ -1,34 +1,37 @@
 "use client"
 
+import { useMemo } from "react"
 import { usePcUi } from "../_stores/pcUiStore"
-import type { Mon } from "../_types/pc.types"
+import type { Mon, SlotLoc } from "../_types/pc.types"
 import { boxTheme } from "../_utils/boxMeta"
-import { WALLPAPER_CLASS } from "../_utils/boxThemes"
+import { WALLPAPER_CLASS, wallpaperPatternStyle } from "../_utils/boxThemes"
 import { TOTAL_BOXES } from "../_utils/constants"
 import { BoxGrid, type GridCell } from "./BoxGrid"
 import { BoxHeader } from "./BoxHeader"
-import { Panel } from "./ui"
 
 export interface BoxPanelProps {
   box: number
   contents: (Mon | null)[]
   secondary?: boolean
-  onTheme: (box: number) => void
-  onShare?: (box: number) => void
+  /** The box is still being read: draws skeleton slots. */
+  loading?: boolean
+  dimmed?: ReadonlySet<string>
   onHover?: (mon: Mon | null, el: HTMLElement | null) => void
+  onMove?: (from: SlotLoc, to: SlotLoc) => void
 }
 
 /**
- * The stage: one box, on its wallpaper. The grid is clamped and centred rather than
- * stretched, so a box and the results view frame identically — switching between them
- * must not resize a single slot.
+ * The stage: one box, on its wallpaper. The grid fits the frame (`fit` is a size
+ * container) rather than stretching, so a box keeps its 6 × 5 proportions at any
+ * window size.
  */
-export function BoxPanel({ box, contents, secondary = false, onTheme, onShare, onHover }: BoxPanelProps) {
+export function BoxPanel({ box, contents, secondary = false, loading = false, dimmed, onHover, onMove }: BoxPanelProps) {
   const boxMeta = usePcUi((s) => s.boxMeta)
   const setActiveBox = usePcUi((s) => s.setActiveBox)
   const setSecondaryBox = usePcUi((s) => s.setSecondaryBox)
   const dualMode = usePcUi((s) => s.dualMode)
   const toggleDual = usePcUi((s) => s.toggleDual)
+  const theme = boxTheme(boxMeta, box)
 
   const go = (delta: number) => {
     const next = (box + delta + TOTAL_BOXES) % TOTAL_BOXES
@@ -41,14 +44,17 @@ export function BoxPanel({ box, contents, secondary = false, onTheme, onShare, o
     setSecondaryBox(null)
   }
 
-  const cells: GridCell[] = contents.map((mon, index) => ({
-    mon,
-    loc: { kind: "box", box, index },
-  }))
+  const cells: GridCell[] = useMemo(
+    () => contents.map((mon, index) => ({ mon, loc: { kind: "box", box, index } })),
+    [contents, box],
+  )
 
   return (
-    <Panel className="relative flex min-w-0 flex-1 flex-col overflow-hidden">
-      <span aria-hidden className={`pc-wp pc-wp-dots ${WALLPAPER_CLASS[boxTheme(boxMeta, box)]}`} />
+    <section className="relative flex min-w-0 flex-1 flex-col overflow-hidden rounded-[1rem] border border-pc-line-strong">
+      {/* The gradient and the pattern are two layers: the pattern is inline data and
+          must never be put on the gradient layer, which it would erase. */}
+      <span aria-hidden className={`pc-wp ${WALLPAPER_CLASS[theme]}`} />
+      <span aria-hidden className="pointer-events-none absolute inset-0" style={wallpaperPatternStyle(theme, "panel")} />
 
       <div className="relative z-[1] flex h-full min-h-0 flex-col">
         <BoxHeader
@@ -57,17 +63,13 @@ export function BoxPanel({ box, contents, secondary = false, onTheme, onShare, o
           secondary={secondary}
           onPrev={() => go(-1)}
           onNext={() => go(1)}
-          onTheme={() => onTheme(box)}
-          onShare={onShare}
           onClose={secondary ? closeSecondary : undefined}
         />
 
-        <div className="flex flex-1 items-center justify-center overflow-auto p-[clamp(0.75rem,1.7vw,1.25rem)]">
-          <div className={`w-full ${secondary ? "max-w-[33.75rem]" : "max-w-[41.25rem]"}`}>
-            <BoxGrid cells={cells} onHover={onHover} />
-          </div>
+        <div className="grid min-h-0 flex-1 place-items-center px-3.5 pb-3.5 pt-1 [container-type:size]">
+          <BoxGrid cells={cells} dimmed={dimmed} pending={loading} onHover={onHover} onMove={onMove} />
         </div>
       </div>
-    </Panel>
+    </section>
   )
 }

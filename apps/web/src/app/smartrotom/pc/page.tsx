@@ -1,64 +1,80 @@
 "use client"
 
-import { useCallback, useEffect, useRef, useState } from "react"
+import { useCallback, useEffect, useMemo, useRef, useState } from "react"
+import { signIn } from "next-auth/react"
 import { useTranslations } from "next-intl"
 import { userMessageFrom } from "@/services/boffAPI"
 import { ASSET, staticAsset } from '@/lib/assets'
+import { useRotomUuid } from "@/components/smartrotom/behavior/useRotomUuid"
 import PlayOnMountAudio from "@/components/shared/PlayOnMountAudio"
+import { useBoffSession } from "@/services/useBoffSession"
+import { usePokemonStore } from "@/stores/pokemonStore"
+import { BattleTeamsPanel } from "./_components/BattleTeamsPanel"
 import { BootScreen } from "./_components/BootScreen"
 import { BoxOverview } from "./_components/BoxOverview"
-import { BoxRail } from "./_components/BoxRail"
-import { BulkBar } from "./_components/BulkBar"
 import { CommandPalette } from "./_components/CommandPalette"
 import { CompareTray } from "./_components/CompareTray"
 import { ErrorOverlay } from "./_components/ErrorOverlay"
 import { FilterPanel } from "./_components/FilterPanel"
 import { HelpModal } from "./_components/HelpModal"
+import { Inspector } from "./_components/Inspector"
 import { LivingDex } from "./_components/LivingDex"
 import { PCBoard } from "./_components/PCBoard"
-import { PokemonDetail } from "./_components/PokemonDetail"
 import { ShareBox } from "./_components/ShareBox"
-import { SidePanel } from "./_components/SidePanel"
-import { SmartViewsBar } from "./_components/SmartViewsBar"
+import { Sidebar } from "./_components/Sidebar"
+import { StateScreen } from "./_components/StateScreen"
 import { Topbar } from "./_components/Topbar"
-import { ToastHost, toast } from "./_components/ui"
-import { useBoxGrid, useCanMove, useMons, useMovePokemon } from "./_hooks/queries"
+import { Modal, ToastHost, toast } from "./_components/ui"
+import { useBoxGrid, useCanMove, useMarks, useMons } from "./_hooks/queries"
 import { DragProvider } from "./_hooks/useDrag"
 import { planBulkMove, useMoveQueue } from "./_hooks/useMoveQueue"
-import { usePcUi } from "./_stores/pcUiStore"
+import { usePcMove } from "./_hooks/usePcMove"
+import { locId, usePcUi } from "./_stores/pcUiStore"
 import type { Mon, SlotLoc } from "./_types/pc.types"
+import { hasAnyFilter, matches } from "./_utils/filters"
 
-type OverlayKind = "filters" | "palette" | "help" | "overview" | "livingdex" | "share"
+type OverlayKind = "filters" | "palette" | "help" | "overview" | "livingdex" | "share" | "teams"
 
 /**
- * The PC is a single stage with a rail on each side. This page owns three things and
- * nothing else: which overlay is open, the global keyboard map, and the drag layer's
- * three callbacks — everything visible is a section component.
+ * The PC is a sidebar, a stage and an inspector. This page owns what crosses them: which
+ * overlay is open, the global keyboard map, the drag layer's callbacks and the gating
+ * (signed out, then a fatal read error, then the boot, then the board).
  */
 export default function PCPage() {
   const t = useTranslations("pc")
+  const { status } = useBoffSession()
+  const uuid = useRotomUuid()
   const [overlay, setOverlay] = useState<OverlayKind | null>(null)
   const [shareBox, setShareBox] = useState(0)
   const searchRef = useRef<HTMLInputElement>(null)
 
-  const { mons, isLoading, error } = useMons()
+  const { mons, error, storageStatus, refetch } = useMons()
   const boxes = useBoxGrid(mons)
-  const move = useMovePokemon()
   const canMove = useCanMove()
+  const { move, undo } = usePcMove()
   const { run, isRunning } = useMoveQueue()
+  const { data: marksData } = useMarks()
+  const speciesByDex = usePokemonStore((s) => s.pokemonByDex)
 
   const activeBox = usePcUi((s) => s.activeBox)
-  const multiMode = usePcUi((s) => s.multiMode)
-  const detail = usePcUi((s) => s.detail)
   const sound = usePcUi((s) => s.sound)
-  const setDetail = usePcUi((s) => s.setDetail)
-  const setMultiMode = usePcUi((s) => s.setMultiMode)
+  const filters = usePcUi((s) => s.filters)
+  const search = usePcUi((s) => s.search)
   const toggleDual = usePcUi((s) => s.toggleDual)
 
   const openShare = useCallback((box: number) => {
     setShareBox(box)
     setOverlay("share")
   }, [])
+
+  // Filters dim what does not match instead of swapping the stage for a results grid.
+  const dimmed = useMemo(() => {
+    if (!hasAnyFilter(filters, search)) return null
+    const ctx = { speciesByDex, marks: marksData ?? {} }
+    const ids = new Set<string>()
+    for (const m of mons) if (!matches(m, filters, search, ctx)) ids.add(locId(m.loc))
+    return ids
+  }, [filters, search, mons, speciesByDex, marksData])
 
   // The drag layer addresses slots by position; resolving one back to a Pokémon is the
   // one thing it cannot do for itself.
@@ -70,14 +86,6 @@ export default function PCPage() {
       return boxes[loc.box ?? 0]?.[loc.index] ?? null
     },
     [boxes, mons],
-  )
-
-  const onDropSingle = useCallback(
-    (from: SlotLoc, to: SlotLoc) => {
-      if (move.isPending) return
-      move.mutate({ from, to })
-    },
-    [move],
   )
 
   // Dropping a whole selection into a box is N real `/pc/move` calls — there is no
@@ -97,13 +105,15 @@ export default function PCPage() {
         )
       }
     },
-    [boxes, run, isRunning],
+    [boxes, run, isRunning, t],
   )
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      const tag = (e.target as HTMLElement | null)?.tagName?.toLowerCase() ?? ""
+      const target = e.target as HTMLElement | null
+      const tag = target?.tagName?.toLowerCase() ?? ""
       const typing = tag === "input" || tag === "textarea" || tag === "select"
+      const ui = usePcUi.getState()
 
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
         e.preventDefault()
@@ -111,14 +121,31 @@ export default function PCPage() {
         return
       }
 
+      if ((e.metaKey || e.ctrlKey) && !e.shiftKey && e.key.toLowerCase() === "z") {
+        if (typing || overlay) return
+        e.preventDefault()
+        void undo()
+        return
+      }
+
       // Every overlay sits on the shared scrim, which closes itself on Escape. So this
-      // handler only has to unwind the two states that are *not* overlays.
+      // handler only has to unwind the three states that are *not* overlays.
       if (e.key === "Escape" && !overlay) {
-        if (detail) setDetail(null)
-        else if (multiMode) setMultiMode(false)
+        if (ui.hand) ui.setHand(null)
+        else if (ui.selected.size > 0) ui.clearSelection()
+        else if (ui.detail) ui.setDetail(null)
         return
       }
       if (typing || overlay) return
+
+      // A focused button already acts on Enter, so only a bare Enter picks the open detail.
+      if (e.key === "Enter" && tag !== "button" && tag !== "a") {
+        if (ui.detail && ui.selected.size === 0 && !ui.hand && !ui.queue) {
+          e.preventDefault()
+          ui.setHand(ui.detail)
+        }
+        return
+      }
 
       switch (e.key.toLowerCase()) {
         case "/":
@@ -128,9 +155,6 @@ export default function PCPage() {
         case "f":
           e.preventDefault()
           setOverlay("filters")
-          break
-        case "m":
-          setMultiMode(!multiMode)
           break
         case "d":
           toggleDual()
@@ -145,59 +169,89 @@ export default function PCPage() {
     }
     window.addEventListener("keydown", onKey)
     return () => window.removeEventListener("keydown", onKey)
-  }, [detail, multiMode, overlay, setDetail, setMultiMode, toggleDual])
+  }, [overlay, toggleDual, undo])
 
-  if (error) {
+  const signedOut = status === "unauthenticated" || (status === "authenticated" && !uuid)
+  if (signedOut) {
     return (
-      <ErrorOverlay
-        message={userMessageFrom(error, t("error.retry"))}
-        onRetry={() => window.location.reload()}
+      <StateScreen
+        icon="users"
+        title={t("signedOut.title")}
+        body={t("signedOut.body")}
+        action={{ label: t("signedOut.action"), onClick: () => void signIn("boffmedia"), icon: "arrowR" }}
       />
     )
   }
 
+  // With data on screen a failed refresh is the offline banner's business, not a wall.
+  if (error && mons.length === 0) {
+    return (
+      <ErrorOverlay
+        message={userMessageFrom(error, t("error.retry"))}
+        status={storageStatus}
+        onRetry={refetch}
+      />
+    )
+  }
+
+  const closeOverlay = () => setOverlay(null)
+
   return (
-    <DragProvider monAt={monAt} onDropSingle={onDropSingle} onDropMany={onDropMany} validate={canMove}>
+    <DragProvider monAt={monAt} onDropSingle={move} onDropMany={onDropMany} validate={canMove}>
       {/* The directory is `apps/PC`, capitalised. The legacy page asked for `apps/pc`
           and had been silently 404ing on any case-sensitive filesystem. */}
       {sound && <PlayOnMountAudio src={staticAsset(ASSET.smartrotom.audio, 'apps/PC/TURN_ON.wav')} volume={0.4} />}
 
-      <div className="flex h-full min-h-0 flex-col gap-3 p-3.5">
-        <Topbar
-          searchRef={searchRef}
-          onOpenFilters={() => setOverlay("filters")}
-          onOpenLivingDex={() => setOverlay("livingdex")}
-          onOpenPalette={() => setOverlay("palette")}
+      <div className="flex min-h-0 flex-1 pcq-699:flex-col-reverse">
+        <Sidebar
+          dimmed={dimmed}
+          onOpenCommands={() => setOverlay("palette")}
           onOpenHelp={() => setOverlay("help")}
+          onOpenLivingDex={() => setOverlay("livingdex")}
         />
-        <SmartViewsBar />
-        <div className="flex min-h-0 flex-1 gap-3">
-          <BoxRail onOverview={() => setOverlay("overview")} />
-          <PCBoard onOpenFilters={() => setOverlay("filters")} onShareBox={openShare} />
-          <SidePanel onOpenLivingDex={() => setOverlay("livingdex")} />
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+          <Topbar searchRef={searchRef} onOpenFilters={() => setOverlay("filters")} />
+          <div className="relative flex min-h-0 flex-1">
+            <PCBoard
+              dimmed={dimmed}
+              onMove={move}
+              onUndo={undo}
+              onOpenOverview={() => setOverlay("overview")}
+              onShareBox={openShare}
+            />
+            <Inspector />
+          </div>
         </div>
       </div>
 
-      {overlay === "filters" && <FilterPanel onClose={() => setOverlay(null)} />}
-      {overlay === "overview" && <BoxOverview onClose={() => setOverlay(null)} />}
-      {overlay === "livingdex" && <LivingDex onClose={() => setOverlay(null)} />}
-      {overlay === "help" && <HelpModal onClose={() => setOverlay(null)} />}
-      {overlay === "share" && <ShareBox box={shareBox} onClose={() => setOverlay(null)} />}
+      {overlay === "filters" && <FilterPanel onClose={closeOverlay} />}
+      {overlay === "overview" && <BoxOverview onClose={closeOverlay} />}
+      {overlay === "livingdex" && <LivingDex onClose={closeOverlay} />}
+      {overlay === "help" && <HelpModal onClose={closeOverlay} />}
+      {overlay === "share" && <ShareBox box={shareBox} onClose={closeOverlay} />}
+      {overlay === "teams" && (
+        <Modal onClose={closeOverlay} title={t("teams.title")} icon="sword" width={520}>
+          <div className="h-[30rem] max-h-[70vh]">
+            <BattleTeamsPanel />
+          </div>
+        </Modal>
+      )}
       {overlay === "palette" && (
         <CommandPalette
-          onClose={() => setOverlay(null)}
+          onClose={closeOverlay}
           onOpenFilters={() => setOverlay("filters")}
           onOpenLivingDex={() => setOverlay("livingdex")}
           onOpenOverview={() => setOverlay("overview")}
           onOpenShare={() => openShare(activeBox)}
+          onOpenTeams={() => setOverlay("teams")}
+          onOpenHelp={() => setOverlay("help")}
+          onUndo={() => void undo()}
         />
       )}
 
-      {detail && <PokemonDetail />}
       <CompareTray />
-      <BulkBar />
 
-      {isLoading && <BootScreen />}
+      <BootScreen />
       <ToastHost />
     </DragProvider>
   )

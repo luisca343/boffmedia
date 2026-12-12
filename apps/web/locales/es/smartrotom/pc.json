@@ -19,14 +19,11 @@
       "searchAriaLabel": "Buscar Pokémon",
       "clearSearch": "Limpiar búsqueda",
       "filters": "Filtros (F)",
-      "dualBox": "Doble caja (D)",
-      "multiSelect": "Selección múltiple (M)",
       "livingDex": "Living Dex",
       "commands": "Comandos (Ctrl/⌘K)",
-      "sound": "Sonido",
       "muteSound": "Silenciar sonidos",
       "unmuteSound": "Activar sonidos",
-      "help": "Atajos de teclado"
+      "filtersLabel": "Filtros"
     },
     "filters": {
       "title": "Filtros y búsqueda",
@@ -107,22 +104,23 @@
     },
     "error": {
       "title": "No se pudo leer tu PC",
-      "retry": "Inténtalo de nuevo en unos segundos."
-    },
-    "empty": {
-      "noResults": "Sin resultados",
-      "noResultsBody": "Ningún Pokémon coincide con los filtros actuales."
+      "retry": "Inténtalo de nuevo en unos segundos.",
+      "storageDownTitle": "Almacén caído",
+      "storageDownBody": "El almacén de Pokémon no responde ahora mismo. Tus Pokémon están a salvo: vuelve a intentarlo en unos segundos."
     },
     "help": {
       "title": "Atajos de teclado",
       "shortcuts": {
         "search": "Enfocar búsqueda",
         "filters": "Abrir filtros",
-        "multiSelect": "Alternar selección múltiple",
         "dualBox": "Alternar doble caja",
         "overview": "Vista general de cajas",
         "commands": "Paleta de comandos",
-        "help": "Mostrar atajos"
+        "help": "Mostrar atajos",
+        "pick": "Coger o dejar el Pokémon abierto",
+        "undo": "Deshacer el último movimiento",
+        "multi": "Seleccionar varios o un rango",
+        "escape": "Soltar, quitar la selección o cerrar"
       }
     },
     "toast": {
@@ -130,7 +128,11 @@
       "movedOverflow": "{count} movidos · {overflow} no cabían",
       "boxFull": "La caja está llena",
       "alreadyInBox": "Ya están en esa caja",
-      "partyEmpty": "No puedes dejar el equipo completamente vacío"
+      "partyEmpty": "No puedes dejar el equipo completamente vacío",
+      "moveRefused": "El juego rechazó mover a {name}. Ha vuelto a su sitio.",
+      "moveUnknown": "El juego no respondió al mover a {name}. Estamos comprobando dónde ha quedado.",
+      "offlineBlocked": "Sin conexión con el servidor de juego: mover está en pausa.",
+      "partyLocked": "Tu equipo no admite cambios ahora mismo. Las cajas siguen disponibles."
     },
     "livingDex": {
       "title": "Progreso de Pokédex",
@@ -145,28 +147,22 @@
       "notCaught": "{name} — no capturado"
     },
     "team": {
-      "title": "Equipo",
-      "battle": "Batalla",
-      "inCombat": "{count}/6 en combate",
       "dragHint": "arrastra para ordenar",
       "emptySlot": "Espacio libre",
       "readOnly": "Solo lectura — los equipos de batalla se editan dentro del juego.",
       "noTeams": "No tienes equipos de batalla guardados.",
-      "loadError": "No se pudo leer tu equipo",
-      "loadErrorBody": "El servidor de juego no respondió. Tus cajas siguen disponibles.",
       "active": "activo"
     },
     "box": {
       "nameAriaLabel": "Nombre de la caja",
-      "themeAriaLabel": "Tema de la caja",
-      "organizeAriaLabel": "Organizar o compartir la caja",
       "sortType": "Tipo",
       "sortGen": "Generación",
       "sortLevel": "Nivel",
       "sortShiny": "Shiny primero",
       "sortDex": "Pokédex",
       "prev": "Caja anterior",
-      "next": "Caja siguiente"
+      "next": "Caja siguiente",
+      "rename": "Cambiar el nombre"
     },
     "share": {
       "title": "Compartir caja",
@@ -215,10 +211,16 @@
     },
     "moveQueue": {
       "cancelled": "{label} cancelado — {applied} de {count} aplicados",
-      "interrupted": "{label} interrumpido tras {done} de {count} movimientos"
+      "interrupted": "{label} interrumpido tras {done} de {count} movimientos",
+      "unknown": "{label}: el juego no respondió tras {done} de {count} movimientos. Estamos comprobando el estado de tus Pokémon."
     },
     "commands": {
-      "title": "Paleta de comandos"
+      "title": "Paleta de comandos",
+      "compare": "Comparar la selección",
+      "compareNeeds": "Selecciona al menos 2 Pokémon con Ctrl o Mayús + clic.",
+      "hideMarks": "Ajustes: ocultar género y objeto en las casillas",
+      "showMarks": "Ajustes: mostrar género y objeto en las casillas",
+      "empty": "Sin resultados"
     },
     "matchups": {
       "weak": "Débil contra",
@@ -227,6 +229,102 @@
     },
     "tags": {
       "remove": "Quitar etiqueta {tag}"
+    },
+    "offline": {
+      "title": "Sin conexión con el servidor de juego",
+      "body": "Mover Pokémon está en pausa hasta que vuelva. Lo que ves es lo último que se leyó."
+    },
+    "slot": {
+      "label": "{name}, nivel {level}",
+      "shiny": "shiny",
+      "item": "lleva {item}",
+      "favorite": "favorito",
+      "fainted": "debilitado",
+      "faintedMark": "Debilitado",
+      "empty": "Hueco {n}, vacío"
+    },
+    "dock": {
+      "aria": "Equipo",
+      "title": "Equipo · {count}/6",
+      "free": "Libre",
+      "freeLabel": "Equipo, hueco {n}, libre",
+      "level": "Nv {level}",
+      "lockedTitle": "Equipo en combate",
+      "lockedBody": "El juego no admite cambios en tu equipo ahora mismo. Las cajas siguen disponibles.",
+      "unavailableTitle": "Equipo no disponible",
+      "unavailableBody": "El servidor de juego no respondió. Tus cajas siguen disponibles.",
+      "reread": "Volver a leer"
+    },
+    "tools": {
+      "undo": "Deshacer · {name}",
+      "undoTitle": "Deshacer {name}",
+      "nothingToUndo": "Nada que deshacer",
+      "organize": "Organizar",
+      "background": "Fondo",
+      "dual": "Vista doble",
+      "share": "Compartir",
+      "allBoxes": "Todas las cajas",
+      "inHand": "{name} en mano",
+      "handHint": "Elige un hueco, otra caja o el equipo.",
+      "drop": "Soltar",
+      "queueHint": "Cada movimiento se envía al juego.",
+      "progress": "{done} de {total}",
+      "slow": "El juego tarda en responder. Esperando su confirmación…"
+    },
+    "menu": {
+      "button": "Menú",
+      "aria": "Menú: comandos, ajustes y ayuda",
+      "commands": "Comandos",
+      "settings": "Ajustes",
+      "help": "Ayuda",
+      "tileMarks": "Género y objeto en las casillas",
+      "sound": "Sonido"
+    },
+    "inspector": {
+      "aria": "Inspector",
+      "close": "Cerrar el inspector",
+      "locBox": "Caja {box} · hueco {slot}",
+      "locParty": "Equipo · hueco {slot}",
+      "pick": "Coger",
+      "compare": "Comparar",
+      "summary": "Resumen",
+      "ivTotal": "IV totales",
+      "evTotal": "EV {n} / 510",
+      "fainted": "Debilitado",
+      "tags": "Etiquetas",
+      "selection": "Selección",
+      "more": "+{n}",
+      "favoriteAll": "Marcar como favoritos",
+      "unfavoriteAll": "Quitar de favoritos",
+      "moveToBox": "Mover a una caja",
+      "boxFree": "{n} libres",
+      "moveHint": "Ocupan los primeros huecos libres. Los que no quepan se quedan donde están.",
+      "tagSelection": "Etiquetar la selección",
+      "newTag": "Nueva etiqueta",
+      "add": "Añadir",
+      "clearSelection": "Quitar la selección"
+    },
+    "sidebar": {
+      "aria": "Navegación del PC",
+      "who": "PC de {name}",
+      "trainer": "entrenador",
+      "sections": "Secciones",
+      "boxes": "Cajas",
+      "summary": "{boxes} cajas · {count} Pokémon",
+      "boxList": "Tus cajas",
+      "boxLabel": "{name}, {count} de {total}"
+    },
+    "teams": {
+      "title": "Equipos de combate"
+    },
+    "emptyStorage": {
+      "title": "Almacén vacío",
+      "body": "Aquí aparecerán los Pokémon que lleguen a tus cajas. Tu equipo sigue disponible abajo."
+    },
+    "signedOut": {
+      "title": "Inicia sesión para abrir tu PC",
+      "body": "El PC guarda los Pokémon de tu cuenta de SmartRotom. Entra con la cuenta vinculada a tu usuario de Minecraft.",
+      "action": "Iniciar sesión"
     }
   }
 }

@@ -1,6 +1,6 @@
 "use client"
 
-import type { PointerEvent as ReactPointerEvent } from "react"
+import type { MouseEvent, PointerEvent as ReactPointerEvent } from "react"
 import { useTranslations } from "next-intl"
 import { useMarks, useSetMark } from "../_hooks/queries"
 import { dropAttrs, isOver, useDragLayer } from "../_hooks/useDrag"
@@ -9,118 +9,142 @@ import type { Mon, SlotLoc } from "../_types/pc.types"
 import { displayName, hpPct, isFainted, isShiny } from "../_utils/derive"
 import { markOf } from "../_utils/marks"
 import { TONE_TEXT } from "../_utils/tones"
+import { useSlotClick } from "./PokemonSlot"
 import { Bar, Icon, ItemDot, Sprite, hpTone } from "./ui"
 
 export interface TeamRowProps {
   mon: Mon | null
   index: number
+  /** The game refused a party move: this tile takes no drops and cannot be dragged. */
+  locked?: boolean
+  hand?: boolean
+  target?: boolean
+  flash?: boolean
+  dim?: boolean
+  onMove?: (from: SlotLoc, to: SlotLoc) => void
+  rangeIds?: () => string[]
 }
 
 /**
- * One of the six live party slots. Unlike a storage slot it is a row, not a tile —
- * it has the room to carry the thing only a party member has: live HP.
+ * One of the six live party slots, as a dock tile. It takes the same tap model as a
+ * storage slot, and carries what only a party member has: live HP.
  */
-export function TeamRow({ mon, index }: TeamRowProps) {
+export function TeamRow({
+  mon,
+  index,
+  locked = false,
+  hand = false,
+  target = false,
+  flash = false,
+  dim = false,
+  onMove,
+  rangeIds,
+}: TeamRowProps) {
   const t = useTranslations("pc")
   const loc: SlotLoc = { kind: "party", index }
+  const id = locId(loc)
   const { drag, beginDrag } = useDragLayer()
-  const detail = usePcUi((s) => s.detail)
-  const setDetail = usePcUi((s) => s.setDetail)
-  const multiMode = usePcUi((s) => s.multiMode)
-  const selected = usePcUi((s) => s.selected)
-  const toggleSelected = usePcUi((s) => s.toggleSelected)
+  const isDetail = usePcUi((s) => s.selected.size === 0 && s.detail != null && locId(s.detail) === id)
+  const isMulti = usePcUi((s) => s.selected.has(id))
+  const isCompare = usePcUi((s) => s.compare.includes(id))
   const { data: marks } = useMarks()
   const setMark = useSetMark()
+  const handleClick = useSlotClick({ loc, occupied: !!mon, onMove, rangeIds })
 
-  const over = isOver(drag?.active ? drag.over : null, loc)
-  const id = locId(loc)
+  const over = !locked && isOver(drag?.active ? drag.over : null, loc)
+  const p = mon?.pokemon
+  const fainted = !!p && isFainted(p)
+  const fav = mon && marks ? markOf(marks, mon.key).favorite : false
 
-  if (!mon) {
-    return (
-      <div
-        {...dropAttrs(loc)}
-        className={[
-          "flex h-14 flex-none touch-none items-center gap-2.5 rounded-pc-sm border border-dashed pl-3.5",
-          "bg-gradient-to-b from-white/[.015] to-black/[.12] transition-colors",
-          over ? "border-solid border-pc-green bg-pc-green/[.12]" : "border-pc-line",
-        ].join(" ")}
-      >
-        <span className="flex h-[1.375rem] w-[1.375rem] items-center justify-center rounded-pc-pill border border-pc-line-strong font-pc-mono text-[0.6875rem] text-pc-fg-subtle">
-          {index + 1}
-        </span>
-        <span className="text-xs text-pc-fg-subtle">{t("team.emptySlot")}</span>
-      </div>
-    )
-  }
+  const className = [
+    "pc-slot !aspect-auto h-[3.25rem] flex items-center gap-1.5 px-1.5 text-left",
+    "pcq-1359:flex-col pcq-1359:justify-center pcq-1359:gap-[3px] pcq-1359:py-[3px]",
+    !mon && "pc-slot-empty justify-center text-xs text-pc-fg-subtle",
+    hand && "pc-slot-hand",
+    !hand && isMulti && "pc-slot-multi",
+    !hand && !isMulti && isDetail && "pc-slot-selected",
+    isCompare && "pc-slot-compare",
+    target && !hand && !locked && "pc-slot-target",
+    dim && "pc-slot-dim",
+    fainted && "pc-slot-ko",
+    flash && "pc-slot-flash",
+    over && "pc-slot-drop",
+    locked && "cursor-not-allowed opacity-[.55]",
+  ]
+    .filter(Boolean)
+    .join(" ")
 
-  const p = mon.pokemon
-  const fav = marks ? markOf(marks, mon.key).favorite : false
-  const isDetail = !multiMode && detail != null && locId(detail) === id
-  const isMulti = multiMode && selected.has(id)
-  const pct = Math.round(hpPct(p) * 100)
-
-  const onPointerDown = (e: ReactPointerEvent) => beginDrag(e, mon)
-  const onClick = () => {
-    if (multiMode) toggleSelected(id)
-    else setDetail(loc)
+  const onClick = (e: MouseEvent<HTMLButtonElement>) => {
+    if (drag?.active) return
+    handleClick(e)
   }
 
   return (
     <button
       type="button"
-      {...dropAttrs(loc)}
-      aria-label={displayName(p)}
-      aria-pressed={multiMode ? isMulti : undefined}
-      onPointerDown={onPointerDown}
+      tabIndex={mon ? 0 : -1}
+      aria-label={
+        p
+          ? `${displayName(p)}, ${t("detail.level")} ${p.level}${fainted ? `, ${t("slot.fainted")}` : ""}`
+          : t("dock.freeLabel", { n: index + 1 })
+      }
+      className={className}
+      style={{ touchAction: "none" }}
+      {...(locked ? {} : dropAttrs(loc))}
+      onPointerDown={(e: ReactPointerEvent) => {
+        if (mon && !locked) beginDrag(e, mon)
+      }}
       onClick={onClick}
       onContextMenu={(e) => {
+        if (!mon) return
         e.preventDefault()
         if (!setMark.isPending) setMark.mutate({ key: mon.key, patch: { favorite: !fav } })
       }}
-      className={[
-        "flex h-14 w-full flex-none cursor-pointer touch-none items-center gap-[0.5625rem] rounded-pc-sm border py-0 pl-1.5 pr-2.5 text-left",
-        "bg-gradient-to-b from-[rgb(13_20_36_/_.5)] to-[rgb(9_14_26_/_.65)] transition-colors",
-        over
-          ? "border-pc-green shadow-[0_0_0_2px_rgb(var(--pc-green))]"
-          : isDetail
-            ? "border-pc-accent shadow-[0_0_0_1px_rgb(var(--pc-accent)_/_.4),0_0_24px_-2px_rgb(var(--pc-accent)_/_.35)]"
-            : "border-pc-line hover:border-pc-line-strong",
-        isMulti ? "bg-pc-cyan/[.14]" : "",
-        isFainted(p) ? "opacity-60 grayscale" : "",
-      ].join(" ")}
     >
-      <Icon name="grip" size={14} className="flex-none text-pc-fg-subtle" />
+      {!mon || !p ? (
+        t("dock.free")
+      ) : (
+        <>
+          <span className="relative block h-9 w-9 flex-none pcq-1359:h-[1.875rem] pcq-1359:w-[1.875rem]">
+            <Sprite dex={p.dex} form={p.form} palette={p.palette} className="h-full w-full" />
+            {isShiny(p) && (
+              <Icon
+                name="sparkles"
+                size={10}
+                fill="currentColor"
+                className={`absolute -left-0.5 -top-0.5 ${TONE_TEXT.warn}`}
+              />
+            )}
+            {fav && (
+              <Icon
+                name="heart"
+                size={10}
+                fill="currentColor"
+                className={`absolute -right-0.5 -top-0.5 ${TONE_TEXT.bad}`}
+              />
+            )}
+          </span>
 
-      <span className="relative block h-10 w-10 flex-none">
-        <Sprite dex={p.dex} form={p.form} palette={p.palette} className="h-full w-full" />
-        {isShiny(p) && (
-          <Icon
-            name="sparkles"
-            size={10}
-            fill="currentColor"
-            className={`absolute -left-0.5 -top-0.5 ${TONE_TEXT.warn}`}
-          />
-        )}
-        {fav && (
-          <Icon
-            name="heart"
-            size={10}
-            fill="currentColor"
-            className={`absolute -right-0.5 -top-0.5 ${TONE_TEXT.bad}`}
-          />
-        )}
-      </span>
-
-      <span className="block min-w-0 flex-1">
-        <span className="flex items-center gap-1.5">
-          <span className="truncate text-[0.78125rem] font-bold text-pc-fg">{displayName(p)}</span>
-          <span className="flex-none font-pc-mono text-[0.6875rem] text-pc-fg-subtle">Nv{p.level}</span>
-        </span>
-        <span className="mt-[3px] flex items-center gap-[0.3125rem]">
-          <Bar pct={pct} tone={hpTone(hpPct(p))} height={5} className="flex-1" />
-          <ItemDot pokemon={p} />
-        </span>
-      </span>
+          <span className="flex min-w-0 flex-1 flex-col gap-1 pcq-1359:w-full pcq-1359:flex-none">
+            <span className="flex items-baseline gap-1.5 pcq-1359:hidden">
+              <span className="truncate text-xs font-semibold text-pc-fg">{displayName(p)}</span>
+              <span className="flex-none font-pc-mono text-[0.6875rem] text-pc-fg-subtle">
+                {t("dock.level", { level: p.level })}
+              </span>
+            </span>
+            <span className="flex items-center gap-1.5">
+              {fainted ? (
+                <span className="min-w-0 flex-1 text-[0.65625rem] font-semibold text-pc-rose">
+                  {t("slot.faintedMark")}
+                </span>
+              ) : (
+                <Bar pct={Math.round(hpPct(p) * 100)} tone={hpTone(hpPct(p))} height={5} className="max-w-[8.75rem] flex-1 pcq-1359:max-w-none" />
+              )}
+              <ItemDot pokemon={p} />
+            </span>
+          </span>
+        </>
+      )}
     </button>
   )
 }

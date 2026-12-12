@@ -4,11 +4,11 @@ import { useCallback, useMemo } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import type { PokemonW } from "@boffmedia/shared"
 import { PcMarksService } from "@/services/api/smartrotom/pcMarksService"
-import { wingullPOSTOrThrow } from "@/services/boffAPI"
+import { ApiError, wingullPOSTOrThrow } from "@/services/boffAPI"
 import { useRotomUuid } from "@/components/smartrotom/behavior/useRotomUuid"
 import type { BattleTeamData } from "@/types/dto/battle-team.dto"
 import type { ExtendedPokemonW, PCPokemon } from "@/types/dto/pc-pokemon.dto"
-import type { Mon, SlotLoc } from "../_types/pc.types"
+import type { MoveFailure, Mon, SlotLoc } from "../_types/pc.types"
 import { PARTY_SIZE, TOTAL_BOXES } from "../_utils/constants"
 import type { PcMarkMap, PcMarkState } from "../_utils/marks"
 import { pokemonKey } from "../_utils/pokemonKey"
@@ -95,6 +95,12 @@ export function useMons(): {
   isLoading: boolean
   /** Fatal: storage itself is unreachable, so there is no app to show. */
   error: Error | null
+  /** HTTP status of the storage failure (503 = the storage service is down), if it had one. */
+  storageStatus: number | null
+  /** Re-read storage and the party, without reloading the page. */
+  refetch: () => void
+  /** Re-read only the party (the dock's "Volver a leer"). */
+  refetchParty: () => void
   /**
    * Not fatal: the party call failed but storage answered. The game server 500s on
    * `/team` for a trainer who has never had one, and a dead party panel is no reason
@@ -133,9 +139,15 @@ export function useMons(): {
       // disabled for want of a uuid never claims to be loading at all.
       isLoading: pc.isLoading || party.isLoading,
       error: (pc.error as Error | null) ?? null,
+      storageStatus: pc.error instanceof ApiError ? pc.error.statusCode : null,
+      refetch: () => {
+        void pc.refetch()
+        void party.refetch()
+      },
+      refetchParty: () => void party.refetch(),
       partyError: (party.error as Error | null) ?? null,
     }
-  }, [pc.data, party.data, pc.isPending, party.isPending, pc.error, party.error])
+  }, [pc.data, party.data, pc.isPending, party.isPending, pc.error, party.error, pc.refetch, party.refetch])
 }
 
 /** The 30 boxes, materialised as fixed 30-slot grids. Boxes are pure derivation. */
@@ -192,6 +204,21 @@ function applyMoveLocally(
   return { pc: nextPc, party: nextParty }
 }
 
+/** Thrown before anything is sent: nothing moved, so there is nothing to reconcile. */
+class MoveNotSent extends Error {}
+
+/**
+ * `refused`: the game answered 4xx (409 party in use, slot invalid, no storage) or we
+ * never sent it, so nothing moved and the optimistic swap is rolled back.
+ * `unknown`: 5xx, timeout, dropped connection. The swap may or may not have happened,
+ * so no blind rollback and never a re-send (a swap sent twice swaps back): refetch.
+ */
+export function classifyMoveError(err: unknown): MoveFailure {
+  if (err instanceof MoveNotSent) return "refused"
+  if (err instanceof ApiError && err.statusCode >= 400 && err.statusCode < 500) return "refused"
+  return "unknown"
+}
+
 /**
  * The one write the game server actually offers. It is a *swap*: the destination's
  * occupant, if any, lands back in the source slot. Box↔box, box↔party and
@@ -203,7 +230,7 @@ export function useMovePokemon() {
 
   return useMutation({
     mutationFn: async ({ from, to }: { from: SlotLoc; to: SlotLoc }) => {
-      if (!uuid) throw new Error("Sesión no iniciada")
+      if (!uuid) throw new MoveNotSent("Sesión no iniciada")
       return wingullPOSTOrThrow("/pc/move", {
         uuid,
         sourceBox: boxOf(from),
@@ -227,14 +254,17 @@ export function useMovePokemon() {
 
       return { prevPc, prevParty }
     },
-    onError: (_err, _vars, ctx) => {
-      if (!uuid || !ctx) return
+    // Never retried: a swap that is re-sent after a timeout swaps back.
+    retry: 0,
+    onError: (err, _vars, ctx) => {
+      if (!uuid || !ctx || classifyMoveError(err) !== "refused") return
       qc.setQueryData(pcKeys.pc(uuid), ctx.prevPc)
       qc.setQueryData(pcKeys.party(uuid), ctx.prevParty)
     },
     onSettled: () => {
       if (!uuid) return
-      // One move can touch storage and the party at once, so both are refetched.
+      // One move can touch storage and the party at once, so both are refetched. On an
+      // unknown failure this refetch is the whole recovery: the server state wins.
       void qc.invalidateQueries({ queryKey: pcKeys.pc(uuid) })
       void qc.invalidateQueries({ queryKey: pcKeys.party(uuid) })
     },

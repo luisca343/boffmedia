@@ -1,15 +1,56 @@
 "use client"
 
-import { memo, type MouseEvent, type PointerEvent } from "react"
+import { memo, useCallback, type MouseEvent, type PointerEvent } from "react"
 import { useTranslations } from "next-intl"
 import { useMarks, useSetMark } from "../_hooks/queries"
 import { dropAttrs, isOver, useDragLayer } from "../_hooks/useDrag"
 import { locId, usePcUi } from "../_stores/pcUiStore"
 import type { Mon, SlotLoc } from "../_types/pc.types"
-import { displayName, hasItem, isFainted, isShiny } from "../_utils/derive"
+import { displayName, hasItem, isFainted, isShiny, prettyItem } from "../_utils/derive"
 import { markOf } from "../_utils/marks"
 import { TONE_TEXT } from "../_utils/tones"
 import { GenderIconFor, Icon, ItemDot, Sprite } from "./ui"
+
+export interface SlotClickOptions {
+  loc: SlotLoc | null
+  occupied: boolean
+  /** A hand click lands here: the one `usePcMove().move`, owned by the parent. */
+  onMove?: (from: SlotLoc, to: SlotLoc) => void
+  /** The locIds a Mayus-range runs through, in order. Only called on a Mayus click. */
+  rangeIds?: () => string[]
+}
+
+/**
+ * The tap model shared by storage tiles and dock tiles. Click selects; clicking the
+ * selected one again picks it up; with a hand, a click places it; Ctrl toggles and
+ * Mayus ranges. It reads the store on demand, so 60 tiles hold no subscription for it.
+ */
+export function useSlotClick({ loc, occupied, onMove, rangeIds }: SlotClickOptions) {
+  return useCallback(
+    (e: MouseEvent) => {
+      if (!loc) return
+      const ui = usePcUi.getState()
+      if (ui.queue) return
+      const id = locId(loc)
+
+      if (ui.hand) {
+        if (locId(ui.hand) === id) ui.setHand(null)
+        else onMove?.(ui.hand, loc)
+        return
+      }
+      if (!occupied) {
+        ui.setDetail(null)
+        ui.clearSelection()
+        return
+      }
+      if (e.ctrlKey || e.metaKey) ui.toggleSelected(id)
+      else if (e.shiftKey) ui.selectRange(id, rangeIds?.() ?? [id])
+      else if (ui.selected.size === 0 && ui.detail && locId(ui.detail) === id) ui.setHand(loc)
+      else ui.selectOnly(loc)
+    },
+    [loc, occupied, onMove, rangeIds],
+  )
+}
 
 export interface PokemonSlotProps {
   mon: Mon | null
@@ -19,7 +60,19 @@ export interface PokemonSlotProps {
    */
   loc: SlotLoc | null
   droppable?: boolean
+  /** This slot's Pokémon is the one in hand. */
+  hand?: boolean
+  /** A hand is up and this slot is somewhere it could land. */
+  target?: boolean
+  /** Filters are on and this one does not match. */
+  dim?: boolean
+  /** It just received a Pokémon. */
+  flash?: boolean
+  /** Still loading: draws a skeleton. */
+  pending?: boolean
   onHover?: (mon: Mon | null, el: HTMLElement | null) => void
+  onMove?: (from: SlotLoc, to: SlotLoc) => void
+  rangeIds?: () => string[]
 }
 
 /**
@@ -31,24 +84,31 @@ export const PokemonSlot = memo(function PokemonSlot({
   mon,
   loc,
   droppable = true,
+  hand = false,
+  target = false,
+  dim = false,
+  flash = false,
+  pending = false,
   onHover,
+  onMove,
+  rangeIds,
 }: PokemonSlotProps) {
   const t = useTranslations("pc")
   const { drag, beginDrag } = useDragLayer()
   const id = loc ? locId(loc) : ""
 
-  const isDetail = usePcUi((s) => id !== "" && !s.multiMode && s.detail != null && locId(s.detail) === id)
-  const isMulti = usePcUi((s) => id !== "" && s.multiMode && s.selected.has(id))
+  const isDetail = usePcUi((s) => id !== "" && s.selected.size === 0 && s.detail != null && locId(s.detail) === id)
+  const isMulti = usePcUi((s) => id !== "" && s.selected.has(id))
   const isCompare = usePcUi((s) => id !== "" && s.compare.includes(id))
-  const multiMode = usePcUi((s) => s.multiMode)
-  const setDetail = usePcUi((s) => s.setDetail)
-  const toggleSelected = usePcUi((s) => s.toggleSelected)
+  const tileMarks = usePcUi((s) => s.tileMarks)
 
   const { data: marks } = useMarks()
   const setMark = useSetMark()
+  const handleClick = useSlotClick({ loc, occupied: !!mon, onMove, rangeIds })
 
   const p = mon?.pokemon
   const favorite = mon ? markOf(marks ?? {}, mon.key).favorite : false
+  const fainted = !!p && isFainted(p)
   const dragging = !!drag?.active && id !== "" && drag.items.some((m) => locId(m.loc) === id)
   const dropping = !!drag?.active && droppable && !!loc && isOver(drag.over, loc)
 
@@ -56,10 +116,9 @@ export const PokemonSlot = memo(function PokemonSlot({
     if (mon) beginDrag(e, mon)
   }
 
-  const onClick = () => {
-    if (!mon || !loc || drag?.active) return
-    if (multiMode) toggleSelected(locId(loc))
-    else setDetail(loc)
+  const onClick = (e: MouseEvent<HTMLButtonElement>) => {
+    if (drag?.active || pending) return
+    handleClick(e)
   }
 
   // Right-click is the favourite toggle — the one destructive-free action worth a
@@ -70,12 +129,19 @@ export const PokemonSlot = memo(function PokemonSlot({
     setMark.mutate({ key: mon.key, patch: { favorite: !favorite } })
   }
 
+  // In hand, multi and selected are not drawn: the dashed slot is the only state that matters.
   const className = [
     "pc-slot",
     !mon && "pc-slot-empty",
-    isDetail && "pc-slot-selected",
-    isMulti && "pc-slot-multi",
+    pending && "pc-slot-pending",
+    hand && "pc-slot-hand",
+    !hand && isMulti && "pc-slot-multi",
+    !hand && !isMulti && isDetail && "pc-slot-selected",
     isCompare && "pc-slot-compare",
+    target && !hand && "pc-slot-target",
+    dim && "pc-slot-dim",
+    fainted && "pc-slot-ko",
+    flash && "pc-slot-flash",
     dropping && "pc-slot-drop",
     dragging && "pc-slot-dragging",
     favorite && "pc-slot-fav",
@@ -83,11 +149,25 @@ export const PokemonSlot = memo(function PokemonSlot({
     .filter(Boolean)
     .join(" ")
 
+  const label = pending
+    ? t("common.loading")
+    : p
+      ? [
+          t("slot.label", { name: displayName(p), level: p.level }),
+          isShiny(p) && t("slot.shiny"),
+          hasItem(p) && t("slot.item", { item: prettyItem(p.item) }),
+          favorite && t("slot.favorite"),
+          fainted && t("slot.fainted"),
+        ]
+          .filter(Boolean)
+          .join(", ")
+      : t("slot.empty", { n: (loc?.index ?? 0) + 1 })
+
   return (
     <button
       type="button"
       tabIndex={mon ? 0 : -1}
-      aria-label={p ? `${displayName(p)}, ${t("detail.level")} ${p.level}` : t("team.emptySlot")}
+      aria-label={label}
       className={className}
       style={{ touchAction: "none" }}
       {...(droppable && loc ? dropAttrs(loc) : {})}
@@ -97,7 +177,7 @@ export const PokemonSlot = memo(function PokemonSlot({
       onMouseEnter={(e) => mon && onHover?.(mon, e.currentTarget)}
       onMouseLeave={() => onHover?.(null, null)}
     >
-      {p && (
+      {p && !pending && (
         <>
           <Sprite
             dex={p.dex}
@@ -111,25 +191,29 @@ export const PokemonSlot = memo(function PokemonSlot({
               <Icon name="sparkles" size={13} fill="currentColor" />
             </span>
           )}
-          <span className="absolute right-[3px] top-[3px] flex">
-            <GenderIconFor pokemon={p} size={13} />
-          </span>
-          {hasItem(p) && (
-            <span className="absolute bottom-[3px] left-[3px] flex">
+          {tileMarks && (
+            <span className="absolute right-[3px] top-[3px] flex">
+              <GenderIconFor pokemon={p} size={13} />
+            </span>
+          )}
+          {tileMarks && hasItem(p) && (
+            <span className="absolute bottom-[3px] left-[3px] flex pcq-699:hidden">
               <ItemDot pokemon={p} />
             </span>
           )}
           {favorite && (
-            <span className={`absolute bottom-[3px] right-[3px] flex ${TONE_TEXT.bad}`}>
+            <span className={`absolute bottom-[3px] right-[3px] flex pcq-699:hidden ${TONE_TEXT.bad}`}>
               <Icon name="heart" size={12} fill="currentColor" />
             </span>
           )}
 
-          {isFainted(p) && (
-            <span className="pointer-events-none absolute inset-0 rounded-[inherit] opacity-50 shadow-[inset_0_0_0_2px_rgb(var(--pc-rose))]" />
+          {fainted && (
+            <span className="pointer-events-none absolute bottom-[5px] left-1/2 -translate-x-1/2 whitespace-nowrap rounded bg-pc-bg/[.85]px-[5px] text-[0.59375rem] font-semibold leading-[0.9375rem] text-pc-rose pcq-999:hidden">
+              {t("slot.faintedMark")}
+            </span>
           )}
 
-          {isMulti && (
+          {isMulti && !hand && (
             <span className="pointer-events-none absolute inset-0 flex items-start justify-end rounded-[inherit] bg-pc-cyan/[.18] p-1">
               <span className="flex h-[1.125rem] w-[1.125rem] items-center justify-center rounded-pc-pill bg-pc-cyan text-pc-bg">
                 <Icon name="check" size={12} stroke={3} />

@@ -3,17 +3,18 @@
 import { useTranslations } from "next-intl"
 import { Chip, Modal } from "./ui"
 
-/** Only the shortcuts that actually exist. There is no undo, so ⌘Z is not listed. */
+/** Only the shortcuts that actually exist. */
 const SHORTCUT_KEYS: [string, string][] = [
   ["⌘ / Ctrl + K", "help.shortcuts.commands"],
   ["/", "help.shortcuts.search"],
   ["F", "help.shortcuts.filters"],
-  ["M", "help.shortcuts.multiSelect"],
+  ["Enter", "help.shortcuts.pick"],
+  ["Ctrl + Z", "help.shortcuts.undo"],
+  ["Ctrl / Mayús + clic", "help.shortcuts.multi"],
   ["D", "help.shortcuts.dualBox"],
   ["G", "help.shortcuts.overview"],
-  ["← →", "detail.stats"],
   ["Clic der.", "filters.statusToggles.favorite"],
-  ["Esc", "common.close"],
+  ["Esc", "help.shortcuts.escape"],
 ]
 
 export interface HelpModalProps {

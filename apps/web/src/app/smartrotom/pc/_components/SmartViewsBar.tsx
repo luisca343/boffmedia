@@ -8,7 +8,13 @@ import { SMART_VIEWS } from "../_utils/smartViews"
 import { TONE_TEXT, toneOf } from "../_utils/tones"
 import { Button, ChipButton, Icon, toast, type IconName } from "./ui"
 
-export function SmartViewsBar() {
+export interface SmartViewsBarProps {
+  /** Called after a view is applied, so the host (the filter panel) can close. */
+  onApplied?: () => void
+}
+
+/** The views row. It lives at the top of the filter panel. */
+export function SmartViewsBar({ onApplied }: SmartViewsBarProps) {
   const t = useTranslations("pc")
   const filters = usePcUi((s) => s.filters)
   const search = usePcUi((s) => s.search)
@@ -49,7 +55,10 @@ export function SmartViewsBar() {
         const label = v.nameKey ? t(v.nameKey) : v.name ?? ""
         return (
           <div key={v.id} className="flex flex-none items-center">
-            <ChipButton onClick={() => applyView(v)} aria-pressed={on} active={on} className="flex-none">
+            <ChipButton onClick={() => {
+                applyView(v)
+                onApplied?.()
+              }} aria-pressed={on} active={on} className="flex-none">
               <Icon name={v.icon as IconName} size={12} className={TONE_TEXT[toneOf(v.tone)]} />
               {label}
             </ChipButton>

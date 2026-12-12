@@ -6,7 +6,7 @@ import { usePcUi } from "../_stores/pcUiStore"
 import { boxName } from "../_utils/boxMeta"
 import { TOTAL_BOXES } from "../_utils/constants"
 import { SMART_VIEWS } from "../_utils/smartViews"
-import { Button, Icon, Kbd, Overlay, type IconName } from "./ui"
+import { Button, Icon, Kbd, Overlay, toast, type IconName } from "./ui"
 
 interface Command {
   id: string
@@ -23,6 +23,9 @@ export interface CommandPaletteProps {
   onOpenLivingDex: () => void
   onOpenOverview: () => void
   onOpenShare: () => void
+  onOpenTeams: () => void
+  onOpenHelp: () => void
+  onUndo: () => void
 }
 
 export function CommandPalette({
@@ -31,11 +34,15 @@ export function CommandPalette({
   onOpenLivingDex,
   onOpenOverview,
   onOpenShare,
+  onOpenTeams,
+  onOpenHelp,
+  onUndo,
 }: CommandPaletteProps) {
   const t = useTranslations("pc")
-  const multiMode = usePcUi((s) => s.multiMode)
-  const setMultiMode = usePcUi((s) => s.setMultiMode)
-  const dualMode = usePcUi((s) => s.dualMode)
+  const lastUndo = usePcUi((s) => s.undo[s.undo.length - 1])
+  const tileMarks = usePcUi((s) => s.tileMarks)
+  const setTileMarks = usePcUi((s) => s.setTileMarks)
+  const setCompare = usePcUi((s) => s.setCompare)
   const toggleDual = usePcUi((s) => s.toggleDual)
   const sound = usePcUi((s) => s.sound)
   const setSound = usePcUi((s) => s.setSound)
@@ -53,8 +60,15 @@ export function CommandPalette({
 
   const commands = useMemo<Command[]>(() => {
     const list: Command[] = [
+      {
+        id: "undo",
+        label: lastUndo ? t("tools.undo", { name: lastUndo.label }) : t("tools.nothingToUndo"),
+        icon: "undo",
+        kw: "deshacer undo revertir",
+        run: onUndo,
+      },
       { id: "filters", label: t("topbar.filters"), icon: "sliders", kw: "filtro buscar", run: onOpenFilters },
-      { id: "overview", label: t("help.shortcuts.overview"), icon: "grid", kw: "cajas todas overview", run: onOpenOverview },
+      { id: "overview", label: t("tools.allBoxes"), icon: "grid", kw: "cajas todas overview", run: onOpenOverview },
       {
         id: "livingdex",
         label: t("topbar.livingDex"),
@@ -63,18 +77,46 @@ export function CommandPalette({
         run: onOpenLivingDex,
       },
       {
-        id: "multi",
-        label: multiMode ? t("bulk.deselectAll") : t("topbar.multiSelect"),
-        icon: "check",
-        kw: "seleccionar bulk multiple",
-        run: () => setMultiMode(!multiMode),
+        id: "teams",
+        label: t("teams.title"),
+        icon: "sword",
+        kw: "equipos combate batalla teams",
+        run: onOpenTeams,
+      },
+      {
+        id: "compare",
+        label: t("commands.compare"),
+        icon: "layers",
+        kw: "comparar comparacion",
+        run: () => {
+          const ids = [...usePcUi.getState().selected]
+          if (ids.length < 2) {
+            toast(t("commands.compareNeeds"), "info")
+            return
+          }
+          setCompare(ids.slice(0, 4))
+        },
       },
       {
         id: "dual",
-        label: dualMode ? t("topbar.dualBox") : t("topbar.dualBox"),
+        label: t("tools.dual"),
         icon: "columns",
         kw: "dual dos cajas",
         run: toggleDual,
+      },
+      {
+        id: "share",
+        label: t("tools.share"),
+        icon: "share",
+        kw: "compartir exportar codigo share",
+        run: onOpenShare,
+      },
+      {
+        id: "settings",
+        label: tileMarks ? t("commands.hideMarks") : t("commands.showMarks"),
+        icon: "settings",
+        kw: "ajustes configuracion genero objeto casillas",
+        run: () => setTileMarks(!tileMarks),
       },
       {
         id: "sound",
@@ -83,13 +125,7 @@ export function CommandPalette({
         kw: "sonido audio mute",
         run: () => setSound(!sound),
       },
-      {
-        id: "share",
-        label: t("topbar.commands"),
-        icon: "share",
-        kw: "compartir exportar codigo share",
-        run: onOpenShare,
-      },
+      { id: "help", label: t("menu.help"), icon: "keyboard", kw: "ayuda atajos teclado help", run: onOpenHelp },
     ]
 
     for (const v of SMART_VIEWS) {
@@ -115,19 +151,24 @@ export function CommandPalette({
 
     return list
   }, [
-    multiMode,
-    dualMode,
+    lastUndo,
+    tileMarks,
     sound,
     boxMeta,
-    setMultiMode,
     toggleDual,
     setSound,
+    setTileMarks,
+    setCompare,
     applyView,
     setActiveBox,
+    onUndo,
     onOpenFilters,
     onOpenLivingDex,
     onOpenOverview,
     onOpenShare,
+    onOpenTeams,
+    onOpenHelp,
+    t,
   ])
 
   const filtered = useMemo(() => {
@@ -183,7 +224,7 @@ export function CommandPalette({
 
         <div className="max-h-[22.5rem] overflow-auto p-[0.4375rem]">
           {filtered.length === 0 && (
-            <p className="p-6 text-center text-[0.8125rem] text-pc-fg-subtle">{t("empty.noResults")}</p>
+            <p className="p-6 text-center text-[0.8125rem] text-pc-fg-subtle">{t("commands.empty")}</p>
           )}
           {filtered.map((c, i) => (
             <Button

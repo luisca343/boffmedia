@@ -42,6 +42,10 @@ import {
   Target,
   Volume2,
   VolumeX,
+  Undo2,
+  Pin,
+  Settings,
+  MenuIcon,
   type IconGlyph,
 } from "@boffmedia/ui"
 import { Mars, Venus, Neuter } from "@boffmedia/ui"
@@ -96,6 +100,11 @@ const MAP = {
   target: Target,
   volume: Volume2,
   volumeOff: VolumeX,
+  undo: Undo2,
+  // The registry has no hand glyph; a pin reads as "held" until one exists.
+  hand: Pin,
+  settings: Settings,
+  menu: MenuIcon,
 } as const satisfies Record<string, IconGlyph>
 
 export type IconName = keyof typeof MAP
