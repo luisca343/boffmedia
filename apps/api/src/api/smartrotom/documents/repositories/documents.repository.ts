@@ -18,6 +18,7 @@ import { DRIZZLE } from '@api/_utils/drizzle/drizzle.module';
 import {
   rotomDocuments,
   rotomUserDocuments,
+  rotomNoteVersions,
   RotomDocument,
   RotomUserDocument,
   NewsSection,
@@ -316,6 +317,41 @@ export class DocumentsRepository implements IDocumentsRepository {
       .set(values as Partial<RotomDocument>)
       .where(where);
     return result[0].affectedRows > 0;
+  }
+
+  /**
+   * When the newest AUTOMATIC version (label IS NULL) of a note was written, or
+   * null when it has none. Named versions never move the automatic clock.
+   */
+  async findLatestAutoVersion(
+    documentId: number,
+  ): Promise<{ createdAt: Date } | null> {
+    const rows = await this.db
+      .select({ createdAt: rotomNoteVersions.createdAt })
+      .from(rotomNoteVersions)
+      .where(
+        and(
+          eq(rotomNoteVersions.documentId, documentId),
+          isNull(rotomNoteVersions.label),
+        ),
+      )
+      .orderBy(desc(rotomNoteVersions.createdAt))
+      .limit(1);
+    return rows[0] ?? null;
+  }
+
+  /** Writes one version row. A null label marks it automatic. */
+  async insertVersion(data: {
+    documentId: number;
+    label: string | null;
+    content: string;
+    authorUuid: string | null;
+    words: number;
+  }): Promise<void> {
+    await this.db.insert(rotomNoteVersions).values({
+      ...data,
+      createdAt: new Date(),
+    });
   }
 
   /** Sets or clears the public link token (and keeps the legacy flag in step). */

@@ -321,6 +321,41 @@
       "retry": "Retry",
       "removeFromList": "Remove from my list"
     },
+    "history": {
+      "label": "Version history",
+      "save": "Save this version",
+      "nameLabel": "Version name",
+      "namePlaceholder": "For example: Before reordering",
+      "saveAction": "Save",
+      "blankName": "Give the version a name.",
+      "saved": "Version “{name}” saved.",
+      "saveFailed": "The version could not be saved.",
+      "auto": "Automatic",
+      "beforeRestore": "Before restoring",
+      "unknownAuthor": "Someone",
+      "empty": "No versions yet. They are saved on their own as you write.",
+      "loadFailed": "The history could not be loaded.",
+      "loading": "Loading versions…",
+      "keep": "Automatic versions are renewed over time. Named ones are always kept.",
+      "viewerNote": "You can look at the versions. To save or restore you need edit permission.",
+      "openAria": "View the version from {when}, {kind}, by {name}",
+      "previewTitle": "Version from {when}",
+      "wasLabel": "How it was · {when} · {kind}",
+      "marks": "Mark changes",
+      "tagAdd": "Added",
+      "tagDel": "Removed",
+      "footMarks": "“Added” in green: in that version, and back if you restore it. “Removed” and struck through: written later, and gone if you restore it.",
+      "footPlain": "Before restoring, a copy of the current version is saved.",
+      "footSame": "This version is the same as the current text.",
+      "footNoRestore": "You need edit permission to restore.",
+      "empty2": "This version is empty.",
+      "restore": "Restore this version",
+      "restoreTitle": "Restore the version from {when}",
+      "restoreBody": "The note will go back to how it was then. A copy of the current version is saved first, so you can undo this from the history.",
+      "restoreAction": "Restore",
+      "restored": "Version from {when} restored.",
+      "restoreFailed": "The version could not be restored."
+    },
     "trash": {
       "title": "Trash",
       "empty": "The trash is empty",
@@ -332,7 +367,10 @@
       "wasIn": "was in {name}",
       "noFolder": "no folder",
       "restoreNamed": "Restore “{name}”",
-      "purgeNamed": "Delete “{name}” forever"
+      "purgeNamed": "Delete “{name}” forever",
+      "purgeIn": "{days, plural, =0 {Deleted today} one {Deleted in # day} other {Deleted in # days}}",
+      "autoNote": "Notes delete themselves after {days} days in here.",
+      "autoNoteNoDays": "Notes delete themselves after a while in the trash."
     },
     "settings": {
       "title": "Settings",
@@ -350,7 +388,8 @@
       "widthNormal": "Normal",
       "widthWide": "Wide",
       "shortcuts": "Shortcuts",
-      "done": "Done"
+      "done": "Done",
+      "trash": "Trash"
     },
     "keys": {
       "search": "Search and actions",
@@ -363,6 +402,7 @@
     },
     "panel": {
       "outline": "Outline",
+      "history": "History",
       "links": "Links",
       "info": "Info",
       "outlineEmpty": "Add headings to the note and they will show up here to jump between them.",

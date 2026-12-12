@@ -12,7 +12,7 @@ export type NoteVersion = {
      */
     documentId: number;
     /**
-     * Optional human label for the snapshot
+     * Name the player gave the version. Null marks an automatic one; ':before-restore' marks the safety copy written before a restore (the client localises it)
      */
     label: string | null;
     /**
@@ -23,6 +23,10 @@ export type NoteVersion = {
      * UUID of the author who produced this snapshot
      */
     authorUuid: string | null;
+    /**
+     * Name of the author, null when unknown
+     */
+    authorName: string | null;
     /**
      * Word count at snapshot time
      */

@@ -8,6 +8,7 @@ import {
   rotomNoteTagLinks,
   rotomNoteVersions,
 } from '@/_db/schema/SmartRotomDocuments';
+import { rotomUsers } from '@/_db/schema/SmartRotom';
 import {
   INoteOrganizationRepository,
   FolderRow,
@@ -198,10 +199,12 @@ export class NoteOrganizationRepository implements INoteOrganizationRepository {
         label: rotomNoteVersions.label,
         content: rotomNoteVersions.content,
         authorUuid: rotomNoteVersions.authorUuid,
+        authorName: rotomUsers.username,
         words: rotomNoteVersions.words,
         createdAt: rotomNoteVersions.createdAt,
       })
       .from(rotomNoteVersions)
+      .leftJoin(rotomUsers, eq(rotomUsers.uuid, rotomNoteVersions.authorUuid))
       .where(eq(rotomNoteVersions.documentId, documentId))
       .orderBy(desc(rotomNoteVersions.createdAt));
   }
@@ -214,10 +217,12 @@ export class NoteOrganizationRepository implements INoteOrganizationRepository {
         label: rotomNoteVersions.label,
         content: rotomNoteVersions.content,
         authorUuid: rotomNoteVersions.authorUuid,
+        authorName: rotomUsers.username,
         words: rotomNoteVersions.words,
         createdAt: rotomNoteVersions.createdAt,
       })
       .from(rotomNoteVersions)
+      .leftJoin(rotomUsers, eq(rotomUsers.uuid, rotomNoteVersions.authorUuid))
       .where(eq(rotomNoteVersions.id, id))
       .limit(1);
     return rows[0] || null;

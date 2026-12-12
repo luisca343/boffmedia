@@ -11,7 +11,10 @@ import {
 import { packAudit } from '@/_db/schema/Packs';
 import { randomizerAudit } from '@/_db/schema/Randomizer';
 import { gobiernoAuditoria } from '@/_db/schema/SmartRotomGobierno';
-import { rotomNoteVersions } from '@/_db/schema/SmartRotomDocuments';
+import {
+  rotomDocuments,
+  rotomNoteVersions,
+} from '@/_db/schema/SmartRotomDocuments';
 import { boffMediaOutbox } from '@/_db/schema/BoffMediaOutbox';
 import { retentionLease } from '@/_db/schema/Retention';
 
@@ -297,6 +300,10 @@ export class RetentionRepository {
    * reduces future work, and a concurrent insert increments a document's version
    * count. The row-number ranking is recalculated on each iteration, so the
    * invariant holds even under concurrent load.
+   *
+   * Only automatic versions (label IS NULL) are ranked: a version the player
+   * named is theirs to keep, and the ':before-restore' safety copy counts as
+   * named too, so neither is ever pruned.
    */
   async deleteOldNoteVersions(keepCount: number): Promise<number> {
     let totalDeleted = 0;
@@ -315,6 +322,7 @@ export class RetentionRepository {
               id,
               row_number() over (partition by document_id order by created_at desc) as rn
             from rotom_note_versions
+            where label is null
           ) ranked`,
         )
         .where(sql`ranked.rn > ${keepCount}`)
@@ -327,6 +335,32 @@ export class RetentionRepository {
       const [result] = await this.db
         .delete(rotomNoteVersions)
         .where(sql`id in (${sql.join(idsToDelete, sql`,`)})`);
+
+      totalDeleted += result.affectedRows;
+      if (result.affectedRows < this.BATCH_SIZE) break;
+    }
+
+    return totalDeleted;
+  }
+
+  /**
+   * S9 — hard-deletes notes that have sat in the trash since before `cutoff`.
+   * Versions, tags, shares and holder rows go with them through the FK
+   * cascades. Batched like its siblings. Returns how many notes were removed.
+   */
+  async purgeTrashedDocuments(cutoffDate: Date): Promise<number> {
+    let totalDeleted = 0;
+
+    while (true) {
+      const [result] = await this.db
+        .delete(rotomDocuments)
+        .where(
+          and(
+            isNotNull(rotomDocuments.deletedAt),
+            lt(rotomDocuments.deletedAt, cutoffDate),
+          ),
+        )
+        .limit(this.BATCH_SIZE);
 
       totalDeleted += result.affectedRows;
       if (result.affectedRows < this.BATCH_SIZE) break;

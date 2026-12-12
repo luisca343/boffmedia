@@ -10,10 +10,11 @@ import { wordCount } from "../_utils/content";
 import { fullDate } from "../_utils/format";
 import { MARKERS, markerOfType, toMarkerKey } from "../_utils/colors";
 import type { NoteVM } from "../_types";
+import { HistoryPanel } from "./HistoryPanel";
 
 // The page's details panel (RF-14): Esquema (jump between headings), Enlaces (RF-21: who links here,
 // what this note links to, a small local map) and Info. Info shows only what the API can back today:
-// created / edited, size, folder, tags and marker colour. No sharing or history (later slices).
+// created / edited, size, folder, tags and marker colour. Historial (RF-42..44) lists the note's versions.
 //
 // Layout: 300px beside the page (270 at m-compact). At m-narrow / m-compact it floats over the
 // page's right edge, at m-phone it is a bottom sheet; the parent must be `relative`.
@@ -33,6 +34,8 @@ interface ContextPanelProps {
   onColor?: () => void;
   /** Link data for the Enlaces tab; without it the tab is not offered. */
   links?: LinksData;
+  /** A restored version replaced the note: the page must load the new text. Without it the Historial tab is not offered. */
+  onRestored?: () => void;
 }
 
 /** What the Enlaces tab reads: the library link index joined with the live notes, plus handlers. */
@@ -49,7 +52,9 @@ export interface LinksData {
   onOpenMap: (id: number) => void;
 }
 
-type Tab = "outline" | "links" | "info";
+type Tab = "outline" | "links" | "info" | "history";
+
+const TABS: readonly Tab[] = ["outline", "links", "info", "history"];
 
 export function ContextPanel(props: ContextPanelProps) {
   const t = useTranslations("notas");
@@ -70,7 +75,7 @@ export function ContextPanel(props: ContextPanelProps) {
     >
       <div className="flex h-14 flex-none items-center gap-1 border-b border-nt-line px-2.5 m-compact:h-11">
         <div role="tablist" aria-label={t("panel.label")} className="inline-flex flex-1 gap-0.5 rounded-[9px] bg-nt-hover-strong p-[3px]">
-          {(props.links ? (["outline", "links", "info"] as const) : (["outline", "info"] as const)).map((k) => (
+          {TABS.filter((k) => (k === "links" ? !!props.links : k === "history" ? !!props.onRestored : true)).map((k) => (
             <button
               key={k}
               type="button"
@@ -79,7 +84,7 @@ export function ContextPanel(props: ContextPanelProps) {
               aria-selected={tab === k}
               aria-controls={`${uid}-body`}
               onClick={() => setTab(k)}
-              className={`inline-flex h-7 flex-1 items-center justify-center rounded-[7px] px-[11px] text-[13px] font-semibold m-phone:h-10 ${
+              className={`inline-flex h-7 min-w-0 flex-1 items-center justify-center rounded-[7px] px-1.5 text-[13px] font-semibold m-phone:h-10 ${
                 tab === k ? "bg-nt-raise text-nt-ink shadow-[0_1px_3px_rgb(20_27_45/.18)]" : "text-nt-ink2"
               }`}
             >
@@ -119,6 +124,16 @@ export function ContextPanel(props: ContextPanelProps) {
           ))}
 
         {tab === "links" && props.links && <LinksTab note={note} folders={folders} data={props.links} />}
+
+        {tab === "history" && props.onRestored && (
+          <HistoryPanel
+            noteId={note.id}
+            noteTitle={note.title}
+            role={note.role}
+            currentHtml={activeContent}
+            onRestored={props.onRestored}
+          />
+        )}
 
         {tab === "info" && (
           <dl className="m-0 grid grid-cols-[96px_1fr] items-start gap-x-2.5 gap-y-[9px]">

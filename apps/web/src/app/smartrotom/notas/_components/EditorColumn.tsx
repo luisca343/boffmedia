@@ -31,6 +31,8 @@ interface EditorColumnProps extends PaneHandlers {
   onOpenTemplates: () => void;
   /** Link index + handlers for the panel's Enlaces tab. */
   links?: LinksData;
+  /** A version was restored: the page refreshes what depends on the note text (the lists). */
+  onRestored?: () => void;
 }
 
 // The note page and, beside it, the details panel (Esquema + Enlaces + Info). The panel's outline and word
@@ -39,6 +41,8 @@ export function EditorColumn(props: EditorColumnProps) {
   const { active } = props;
   const [content, setContent] = useState<{ id: number; html: string }>({ id: -1, html: "" });
   const [words, setWords] = useState(0);
+  // A restore replaced the text on the server: rebuilding the page loads it and a fresh revision.
+  const [restoreKey, setRestoreKey] = useState(0);
 
   const scrollTo = useCallback((title: string) => {
     const doc = document.querySelector(".nt-doc");
@@ -59,7 +63,7 @@ export function EditorColumn(props: EditorColumnProps) {
   return (
     <div className="relative flex min-h-0 min-w-0 flex-1">
       <NotePane
-        key={active.id}
+        key={`${active.id}:${restoreKey}`}
         {...props}
         note={active}
         onContent={(html) => setContent({ id: active.id, html })}
@@ -78,6 +82,10 @@ export function EditorColumn(props: EditorColumnProps) {
           onMove={active.role === "owner" ? () => props.onMove(active) : undefined}
           onColor={active.role === "owner" ? () => props.onColor(active, { x: Math.max(8, window.innerWidth - 320), y: 180 }) : undefined}
           links={props.links}
+          onRestored={() => {
+            setRestoreKey((k) => k + 1);
+            props.onRestored?.();
+          }}
         />
       )}
     </div>

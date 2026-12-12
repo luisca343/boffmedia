@@ -270,6 +270,15 @@ export class NotePreview {
   deletedAt: Date | null;
 
   @ApiProperty({
+    type: String,
+    example: '2025-07-14T12:00:00.000Z',
+    description:
+      'When a trashed note is deleted for good; null for live notes and when automatic purging is off',
+    nullable: true,
+  })
+  purgeAt: Date | null;
+
+  @ApiProperty({
     example: '2025-06-14T12:00:00.000Z',
     description: 'Note creation date',
   })
@@ -338,7 +347,8 @@ export class NoteVersion {
   @ApiProperty({
     type: String,
     example: 'Ajuste de velocidad',
-    description: 'Optional human label for the snapshot',
+    description:
+      "Name the player gave the version. Null marks an automatic one; ':before-restore' marks the safety copy written before a restore (the client localises it)",
     nullable: true,
   })
   label: string | null;
@@ -356,6 +366,14 @@ export class NoteVersion {
     nullable: true,
   })
   authorUuid: string | null;
+
+  @ApiProperty({
+    type: String,
+    example: 'Luisca',
+    description: 'Name of the author, null when unknown',
+    nullable: true,
+  })
+  authorName: string | null;
 
   @ApiProperty({ example: 96, description: 'Word count at snapshot time' })
   words: number;

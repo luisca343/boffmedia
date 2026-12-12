@@ -1056,6 +1056,11 @@ class MemoryRepo {
   async findDocumentById(id: number) {
     return this.notes.get(id) ?? null;
   }
+  // Automatic history is not under test here.
+  async findLatestAutoVersion() {
+    return { createdAt: new Date() };
+  }
+  async insertVersion() {}
   async findDocumentUserAssociation(documentId: number, uuid: string) {
     return this.links.get(`${documentId}:${uuid}`) ?? null;
   }

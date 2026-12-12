@@ -24,6 +24,8 @@ export interface VersionRow {
   label: string | null;
   content: string;
   authorUuid: string | null;
+  /** Username of the author, null when unknown or the account is gone. */
+  authorName: string | null;
   words: number;
   createdAt: Date;
 }

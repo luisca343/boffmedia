@@ -23,6 +23,7 @@ const mockEnv = {
   RETENTION_OUTBOX_DAYS: 7,
   RETENTION_EVENT_INVITES_GRACE_DAYS: 7,
   RETENTION_NOTE_VERSIONS_KEEP: 50,
+  RETENTION_NOTE_TRASH_DAYS: 30,
   RETENTION_DELETED_USER_DAYS: 30,
 };
 
@@ -51,6 +52,7 @@ describe('RetentionService', () => {
       deleteDeliveredOutbox: jest.fn().mockResolvedValue(0),
       deleteExpiredEventInvites: jest.fn().mockResolvedValue(0),
       deleteOldNoteVersions: jest.fn().mockResolvedValue(0),
+      purgeTrashedDocuments: jest.fn().mockResolvedValue(0),
     } as unknown as jest.Mocked<RetentionRepository>;
 
     erasure = {
@@ -346,6 +348,42 @@ describe('RetentionService', () => {
       await service.sweep();
 
       expect(logger.error).toHaveBeenCalled();
+    });
+  });
+
+  describe('trashed notes (S9)', () => {
+    const DAY = 24 * 60 * 60 * 1000;
+
+    afterEach(() => {
+      mockEnv.RETENTION_NOTE_TRASH_DAYS = 30;
+    });
+
+    it('asks to purge notes trashed more than the window ago, and logs the count', async () => {
+      repo.purgeTrashedDocuments.mockResolvedValueOnce(4);
+      const before = Date.now();
+
+      await service.sweep();
+
+      expect(repo.purgeTrashedDocuments).toHaveBeenCalledTimes(1);
+      // A note trashed 31 days ago is older than the cutoff (purged); one
+      // trashed 29 days ago is newer (kept) — the repository deletes
+      // deleted_at < cutoff.
+      const cutoff = repo.purgeTrashedDocuments.mock.calls[0][0] as Date;
+      expect(cutoff.getTime()).toBeGreaterThan(before - 30 * DAY - 5000);
+      expect(cutoff.getTime()).toBeLessThan(Date.now() - 30 * DAY + 5000);
+      expect(cutoff.getTime() > before - 31 * DAY).toBe(true);
+      expect(cutoff.getTime() < before - 29 * DAY).toBe(true);
+      expect((logger as any).info).toHaveBeenCalledWith(
+        expect.stringContaining('trashed_notes: -4'),
+      );
+    });
+
+    it('purges nothing when the window is 0', async () => {
+      mockEnv.RETENTION_NOTE_TRASH_DAYS = 0;
+
+      await service.sweep();
+
+      expect(repo.purgeTrashedDocuments).not.toHaveBeenCalled();
     });
   });
 });

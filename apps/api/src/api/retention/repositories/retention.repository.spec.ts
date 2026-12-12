@@ -157,3 +157,49 @@ describe('RetentionRepository — Distributed Lease', () => {
     });
   });
 });
+
+describe('RetentionRepository — note versions and trash', () => {
+  let repository: RetentionRepository;
+  let mockDb: any;
+
+  beforeEach(async () => {
+    mockDb = {
+      select: jest.fn(),
+      delete: jest.fn(),
+    };
+    const module: TestingModule = await Test.createTestingModule({
+      providers: [RetentionRepository, { provide: DRIZZLE, useValue: mockDb }],
+    }).compile();
+    repository = module.get(RetentionRepository);
+  });
+
+  it('deleteOldNoteVersions ranks only unlabelled versions, so named ones are exempt', async () => {
+    let ranked: any;
+    mockDb.select.mockReturnValue({
+      from: jest.fn().mockImplementation((source: any) => {
+        ranked = source;
+        return { where: () => ({ limit: () => Promise.resolve([]) }) };
+      }),
+    });
+
+    await expect(repository.deleteOldNoteVersions(20)).resolves.toBe(0);
+
+    const text = ranked.queryChunks
+      .map((c: any) => (c?.value ? c.value.join('') : ''))
+      .join(' ');
+    expect(text).toContain('where label is null');
+  });
+
+  it('purgeTrashedDocuments deletes in batches and returns the total', async () => {
+    const limit = jest
+      .fn()
+      .mockResolvedValueOnce([{ affectedRows: 5000 }])
+      .mockResolvedValueOnce([{ affectedRows: 3 }]);
+    mockDb.delete.mockReturnValue({ where: () => ({ limit }) });
+
+    await expect(repository.purgeTrashedDocuments(new Date())).resolves.toBe(
+      5003,
+    );
+    expect(limit).toHaveBeenCalledTimes(2);
+  });
+});

@@ -17,7 +17,7 @@ import { MARKER_KEYS, markerOfType, type MarkerKey } from "./_utils/colors";
 import type { BulkResult } from "./_utils/bulk";
 import { toast, ToastHost, ContextMenu, ConfirmDialog, type MenuState } from "./_components/ui";
 import { Sidebar, type SyncState } from "./_components/Sidebar";
-import { NoteList, TrashView, type ListKind } from "./_components/NoteList";
+import { NoteList, TrashView, trashDays, type ListKind } from "./_components/NoteList";
 import { EditorColumn } from "./_components/EditorColumn";
 import { HomeView } from "./_components/HomeView";
 import { MapView } from "./_components/MapView";
@@ -636,6 +636,7 @@ export default function NotesPage() {
                   onShare={(n) => setShareId(n.id)}
                   onLeave={(n) => void leave(n)}
                   links={linksData}
+                  onRestored={states.retry}
                   onSaveState={setSaveState}
                   onTogglePin={(n) => void actions.setPinned(n.id, !n.pinned)}
                   onMenu={noteMenu}
@@ -704,7 +705,7 @@ export default function NotesPage() {
           }}
         />
       )}
-      {modal === "settings" && <TweaksPanel onClose={() => setModal(null)} />}
+      {modal === "settings" && <TweaksPanel trashDays={trashDays(trash)} onClose={() => setModal(null)} />}
 
       {moveDlg && (
         <MoveDialog

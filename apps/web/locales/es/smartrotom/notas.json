@@ -321,6 +321,41 @@
       "retry": "Reintentar",
       "removeFromList": "Quitar de mi lista"
     },
+    "history": {
+      "label": "Historial de versiones",
+      "save": "Guardar esta versión",
+      "nameLabel": "Nombre de la versión",
+      "namePlaceholder": "Por ejemplo: Antes de reordenar",
+      "saveAction": "Guardar",
+      "blankName": "Ponle un nombre a la versión.",
+      "saved": "Versión «{name}» guardada.",
+      "saveFailed": "No se pudo guardar la versión.",
+      "auto": "Automática",
+      "beforeRestore": "Antes de restaurar",
+      "unknownAuthor": "Alguien",
+      "empty": "Todavía no hay versiones. Se guardan solas mientras escribes.",
+      "loadFailed": "No se pudo cargar el historial.",
+      "loading": "Cargando versiones…",
+      "keep": "Las automáticas se renuevan con el tiempo. Las que tienen nombre se conservan siempre.",
+      "viewerNote": "Puedes mirar las versiones. Para guardar o restaurar necesitas permiso de edición.",
+      "openAria": "Ver la versión de {when}, {kind}, de {name}",
+      "previewTitle": "Versión de {when}",
+      "wasLabel": "Así estaba · {when} · {kind}",
+      "marks": "Marcar cambios",
+      "tagAdd": "Añadido",
+      "tagDel": "Quitado",
+      "footMarks": "«Añadido» en verde: está en esa versión y volvería al restaurarla. «Quitado» y tachado: lo escribiste después y se iría al restaurarla.",
+      "footPlain": "Antes de restaurar se guarda una copia de la versión actual.",
+      "footSame": "Esta versión es igual al texto actual.",
+      "footNoRestore": "Necesitas permiso de edición para restaurar.",
+      "empty2": "Esta versión está vacía.",
+      "restore": "Restaurar esta versión",
+      "restoreTitle": "Restaurar la versión de {when}",
+      "restoreBody": "La nota volverá a como estaba entonces. Antes se guarda una copia de la versión actual, así que puedes deshacerlo desde el historial.",
+      "restoreAction": "Restaurar",
+      "restored": "Versión de {when} restaurada.",
+      "restoreFailed": "No se pudo restaurar la versión."
+    },
     "trash": {
       "title": "Papelera",
       "empty": "La papelera está vacía",
@@ -332,7 +367,10 @@
       "wasIn": "estaba en {name}",
       "noFolder": "sin carpeta",
       "restoreNamed": "Restaurar «{name}»",
-      "purgeNamed": "Borrar «{name}» para siempre"
+      "purgeNamed": "Borrar «{name}» para siempre",
+      "purgeIn": "{days, plural, =0 {Se borra hoy} one {Se borra en # día} other {Se borra en # días}}",
+      "autoNote": "Las notas se borran solas a los {days} días de estar aquí.",
+      "autoNoteNoDays": "Las notas se borran solas pasado un tiempo en la papelera."
     },
     "settings": {
       "title": "Ajustes",
@@ -350,7 +388,8 @@
       "widthNormal": "Normal",
       "widthWide": "Ancho",
       "shortcuts": "Atajos",
-      "done": "Hecho"
+      "done": "Hecho",
+      "trash": "Papelera"
     },
     "keys": {
       "search": "Buscar y acciones",
@@ -363,6 +402,7 @@
     },
     "panel": {
       "outline": "Esquema",
+      "history": "Historial",
       "links": "Enlaces",
       "info": "Info",
       "outlineEmpty": "Añade títulos a la nota y aparecerán aquí para saltar entre ellos.",

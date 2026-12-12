@@ -7,7 +7,7 @@ import { BulkBar } from "./BulkBar";
 import { EmptyList, ErrorState, ListSkeleton } from "./StateViews";
 import { Button, ContextMenu, Dab, Icon, IconButton, PlayerHead, isMenuKey, menuAnchor } from "./ui";
 import { markerOfType } from "../_utils/colors";
-import { timeAgo } from "../_utils/format";
+import { timeAgo, toMs } from "../_utils/format";
 import type { NoteVM, SortKey } from "../_types";
 
 /** `shared` = Compartidas: what other players gave this one access to. */
@@ -328,8 +328,27 @@ export function NoteList(props: NoteListProps) {
   );
 }
 
-// Papelera (RF-11): deleted notes, each with Restaurar and Borrar para siempre. No promise about
-// automatic deletion: nothing purges the trash yet.
+const DAY_MS = 86_400_000;
+
+/** Days until the server purges a trashed note; null when the purge is off (no `purgeAt`). */
+export function daysLeft(n: Pick<NoteVM, "purgeAt">, now = Date.now()): number | null {
+  const at = n.purgeAt ? toMs(n.purgeAt) : 0;
+  return at ? Math.max(0, Math.ceil((at - now) / DAY_MS)) : null;
+}
+
+/** How long a note stays in the trash, read off the server's own dates; null when the purge is off or unknown. */
+export function trashDays(trash: readonly NoteVM[]): number | null {
+  for (const n of trash) {
+    const at = n.purgeAt ? toMs(n.purgeAt) : 0;
+    const from = toMs(n.deletedAt);
+    if (at && from && at > from) return Math.round((at - from) / DAY_MS);
+  }
+  return null;
+}
+
+// Papelera (RF-11, RF-45): deleted notes, each with Restaurar and Borrar para siempre. The days left and
+// the "se borran solas" line show only for notes the server will purge (purgeAt set); with the purge off
+// nothing promises an automatic deletion.
 export function TrashView({
   notes,
   folders,
@@ -348,6 +367,7 @@ export function TrashView({
   const t = useTranslations("notas");
   const locale = useLocale();
   const folderById = useMemo(() => new Map(folders.map((f) => [f.id, f])), [folders]);
+  const days = trashDays(notes);
   return (
     <div className="min-h-0 flex-1 overflow-y-auto bg-nt-paper">
       <div className="mx-auto max-w-[820px] px-9 pb-[60px] pt-[30px] m-compact:px-[18px] m-compact:pb-[30px] m-compact:pt-3.5 m-phone:px-4 m-phone:pt-[18px]">
@@ -356,7 +376,10 @@ export function TrashView({
             {t("trash.title")}
           </span>
         </h1>
-        <p className="mb-[18px] mt-2 text-nt-ink2">{t("trash.note")}</p>
+        <p className="mb-[18px] mt-2 text-nt-ink2">
+          {t("trash.note")}
+          {days != null && <> {t("trash.autoNote", { days })}</>}
+        </p>
         {status === "loading" && <ListSkeleton />}
         {status === "error" && <ErrorState onRetry={onRetry} />}
         {status === "ready" && notes.length === 0 && <EmptyList title={t("trash.empty")} body={t("trash.emptyBody")} />}
@@ -364,6 +387,7 @@ export function TrashView({
           notes.map((n) => {
             const folder = n.folderId != null ? folderById.get(n.folderId) : undefined;
             const name = n.title || t("list.untitled");
+            const left = daysLeft(n);
             return (
               <div key={n.id} className="flex flex-wrap items-center gap-3 border-b border-nt-line px-1 py-3">
                 <Icon name="file" size={18} />
@@ -374,6 +398,15 @@ export function TrashView({
                     {folder ? t("trash.wasIn", { name: folder.name }) : t("trash.noFolder")}
                   </span>
                 </span>
+                {left != null && (
+                  <span
+                    className={`inline-flex h-6 items-center rounded-xl px-[9px] text-xs font-semibold ${
+                      left <= 3 ? "bg-nt-warn-soft text-nt-ink" : "bg-nt-hover-strong text-nt-ink2"
+                    }`}
+                  >
+                    {t("trash.purgeIn", { days: left })}
+                  </span>
+                )}
                 <Button variant="neutral" size="sm" onClick={() => onRestore(n)} aria-label={t("trash.restoreNamed", { name })}>
                   {t("trash.restore")}
                 </Button>

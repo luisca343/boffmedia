@@ -38,6 +38,16 @@ export interface IDocumentsRepository {
     documentData: DocumentMutation,
     options?: { bumpRevision?: boolean; expectedRevision?: number },
   ): Promise<boolean>;
+  findLatestAutoVersion(
+    documentId: number,
+  ): Promise<{ createdAt: Date } | null>;
+  insertVersion(data: {
+    documentId: number;
+    label: string | null;
+    content: string;
+    authorUuid: string | null;
+    words: number;
+  }): Promise<void>;
   setPublicToken(id: number, token: string | null): Promise<void>;
   findLiveDocumentByPublicToken(token: string): Promise<PublicNoteRow | null>;
   takeTurn(

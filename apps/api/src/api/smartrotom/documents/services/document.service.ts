@@ -5,6 +5,7 @@ import {
   ForbiddenException,
   Inject,
   Injectable,
+  Logger,
   NotFoundException,
 } from '@nestjs/common';
 import { DOCUMENTS_REPOSITORY_TOKEN } from '../repositories/interfaces/documents.repository.token';
@@ -21,6 +22,7 @@ import {
   NoteHolderRole,
   RotomDocument,
 } from '@/_db/schema/SmartRotomDocuments';
+import { countWords } from './note-organization.service';
 import { sanitizeRichText } from '@/common/html/sanitize-rich-text';
 
 /** rotom_documents.content is a TEXT column: 65535 bytes. */
@@ -39,6 +41,13 @@ const ROLE_RANK: Record<NoteHolderRole, number> = {
   editor: 2,
   owner: 3,
 };
+
+/**
+ * A content-changing save writes an automatic version when the note's newest
+ * automatic one is older than this (D12). A code constant on purpose: nobody
+ * tunes it per environment.
+ */
+export const NOTE_AUTO_SNAPSHOT_MINUTES = 10;
 
 /** The edit turn lapses this long after its last heartbeat. */
 export const TURN_TTL_MS = 90_000;
@@ -103,6 +112,8 @@ function toDetails(row: RotomDocument): DocumentDetails {
  */
 @Injectable()
 export class DocumentService {
+  private readonly logger = new Logger(DocumentService.name);
+
   constructor(
     @Inject(DOCUMENTS_REPOSITORY_TOKEN)
     private readonly documentsRepository: IDocumentsRepository,
@@ -254,7 +265,7 @@ export class DocumentService {
     uuid: string,
     updateDocumentRequest: UpdateDocumentRequest,
   ): Promise<DocumentView> {
-    await this.requireDocument(id);
+    const current = await this.requireDocument(id);
     // Title and content are the editor's; every other field is the owner's.
     const ownerOnly =
       updateDocumentRequest.type !== undefined ||
@@ -314,7 +325,42 @@ export class DocumentService {
         'La nota cambió mientras la editabas. Recarga para ver la última versión.',
       );
     }
+    if (
+      updateData.content !== undefined &&
+      updateData.content !== current.content
+    ) {
+      await this.snapshotIfDue(id, updateData.content, uuid);
+    }
     return this.buildView(await this.requireRow(id), role, uuid);
+  }
+
+  /**
+   * Automatic history (D12): the content just saved becomes a version when the
+   * note's newest automatic one is older than NOTE_AUTO_SNAPSHOT_MINUTES (or
+   * there is none). Best effort: the save has already landed, and history
+   * failing must never turn it into an error.
+   */
+  private async snapshotIfDue(
+    id: number,
+    content: string,
+    authorUuid: string,
+  ): Promise<void> {
+    try {
+      const latest = await this.documentsRepository.findLatestAutoVersion(id);
+      const dueBefore = Date.now() - NOTE_AUTO_SNAPSHOT_MINUTES * 60_000;
+      if (latest && latest.createdAt.getTime() > dueBefore) return;
+      await this.documentsRepository.insertVersion({
+        documentId: id,
+        label: null,
+        content,
+        authorUuid,
+        words: countWords(content),
+      });
+    } catch (error: any) {
+      this.logger.error(
+        `Automatic snapshot of note ${id} failed: ${error?.message}`,
+      );
+    }
   }
 
   // Soft delete: moves the document to the trash (recoverable).

@@ -30,6 +30,8 @@ const mockRepo = {
   searchPlayers: jest.fn(),
   setPublicToken: jest.fn(),
   findLiveDocumentByPublicToken: jest.fn(),
+  findLatestAutoVersion: jest.fn(),
+  insertVersion: jest.fn(),
 };
 
 const SHAREE = '99999999-8888-7777-6666-555555555555';
@@ -65,6 +67,7 @@ describe('DocumentService', () => {
     // override this.
     holds('owner');
     mockRepo.updateDocument.mockResolvedValue(true);
+    mockRepo.findLatestAutoVersion.mockResolvedValue(null);
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         DocumentService,
@@ -117,9 +120,10 @@ describe('DocumentService', () => {
     it('returns the document to a holder', async () => {
       mockRepo.findDocumentById.mockResolvedValue(mockDocument);
 
-      await expect(service.getHeldDocument(1, OWNER)).resolves.toMatchObject(
-        { id: 1, title: 'Notes' },
-      );
+      await expect(service.getHeldDocument(1, OWNER)).resolves.toMatchObject({
+        id: 1,
+        title: 'Notes',
+      });
     });
 
     it('refuses a non-holder even when the note is public', async () => {
@@ -292,6 +296,66 @@ describe('DocumentService', () => {
         { title: 'Updated' },
         { bumpRevision: true, expectedRevision: undefined },
       );
+    });
+
+    describe('automatic snapshot (D12)', () => {
+      const MIN = 60_000;
+      const save = (content: string) => {
+        mockRepo.findDocumentById.mockResolvedValue(mockDocument);
+        return service.updateDocument(1, OWNER, { content });
+      };
+
+      it('writes a version when the note has none yet', async () => {
+        await save('<p>new text</p>');
+
+        expect(mockRepo.insertVersion).toHaveBeenCalledWith({
+          documentId: 1,
+          label: null,
+          content: '<p>new text</p>',
+          authorUuid: OWNER,
+          words: 2,
+        });
+      });
+
+      it('writes one when the newest automatic version is over 10 minutes old', async () => {
+        mockRepo.findLatestAutoVersion.mockResolvedValue({
+          createdAt: new Date(Date.now() - 11 * MIN),
+        });
+        await save('<p>new text</p>');
+        expect(mockRepo.insertVersion).toHaveBeenCalledTimes(1);
+      });
+
+      it('writes none when the newest automatic version is under 10 minutes old', async () => {
+        mockRepo.findLatestAutoVersion.mockResolvedValue({
+          createdAt: new Date(Date.now() - 9 * MIN),
+        });
+        await save('<p>new text</p>');
+        expect(mockRepo.insertVersion).not.toHaveBeenCalled();
+      });
+
+      it('writes none when the content did not change', async () => {
+        mockRepo.findDocumentById.mockResolvedValue(mockDocument);
+        await service.updateDocument(1, OWNER, { content: 'Hello' });
+        await service.updateDocument(1, OWNER, { title: 'Other' });
+        expect(mockRepo.insertVersion).not.toHaveBeenCalled();
+      });
+
+      it('writes none when the save itself was refused as stale', async () => {
+        mockRepo.updateDocument.mockResolvedValue(false);
+        mockRepo.findDocumentById.mockResolvedValue(mockDocument);
+        await expect(
+          service.updateDocument(1, OWNER, {
+            content: '<p>x</p>',
+            baseRevision: 0,
+          }),
+        ).rejects.toThrow(ConflictException);
+        expect(mockRepo.insertVersion).not.toHaveBeenCalled();
+      });
+
+      it('never fails the save when history cannot be written', async () => {
+        mockRepo.insertVersion.mockRejectedValueOnce(new Error('db down'));
+        await expect(save('<p>new text</p>')).resolves.toBeDefined();
+      });
     });
 
     it('throws when document not found', async () => {

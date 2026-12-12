@@ -56,6 +56,10 @@ export type NotePreview = {
      */
     deletedAt: string | null;
     /**
+     * When a trashed note is deleted for good; null for live notes and when automatic purging is off
+     */
+    purgeAt: string | null;
+    /**
      * Note creation date
      */
     createdAt: string;

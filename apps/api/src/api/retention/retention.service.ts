@@ -131,6 +131,16 @@ export class RetentionService {
         if (deleted > 0) summary.push(`note_versions: -${deleted}`);
       }
 
+      // Trashed notes: hard-deleted once they have sat in the trash this long
+      // (versions, tags and shares go with them through the FK cascades).
+      if (env.RETENTION_NOTE_TRASH_DAYS > 0) {
+        const cutoff = new Date(
+          now.getTime() - env.RETENTION_NOTE_TRASH_DAYS * 24 * 60 * 60 * 1000,
+        );
+        const deleted = await this.repo.purgeTrashedDocuments(cutoff);
+        if (deleted > 0) summary.push(`trashed_notes: -${deleted}`);
+      }
+
       // GDPR export archives: a full copy of one person's data sitting on disk,
       // so the window is short and the file is unlinked before the row forgets
       // its name.

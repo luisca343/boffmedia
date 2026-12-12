@@ -7,7 +7,7 @@ import { MARKER_KEYS, MARKERS } from "../../_utils/colors";
 import { useNotesTheme, type Theme, type Reading, type Width } from "../../_hooks/useNotesTheme";
 
 // The Ajustes sheet (RF-12): theme (follows SmartRotom), rotulador colour, page font, page width,
-// and the shortcuts that work in this slice. Changes apply at once and persist on this device.
+// the Papelera retention (only when the server purges, RF-45), and the shortcuts that work in this slice. Changes apply at once and persist on this device.
 // The page renders it while Ajustes is open; Esc, the scrim and the close button all call onClose.
 
 function Seg<T extends string>({
@@ -60,7 +60,7 @@ const SHORTCUTS: { id: "search" | "newNote" | "panel" | "back" | "forward" | "es
   { id: "escape", keys: "Esc" },
 ];
 
-export function TweaksPanel({ onClose }: { onClose: () => void }) {
+export function TweaksPanel({ onClose, trashDays }: { onClose: () => void; trashDays?: number | null }) {
   const t = useTranslations("notas");
   const theme = useNotesTheme();
 
@@ -135,6 +135,12 @@ export function TweaksPanel({ onClose }: { onClose: () => void }) {
               onChange={theme.setWidth}
             />
           </Field>
+
+          {trashDays != null && (
+            <Field label={t("settings.trash")}>
+              <p className="m-0 text-nt-ink2">{t("trash.autoNote", { days: trashDays })}</p>
+            </Field>
+          )}
 
           <Field label={t("settings.shortcuts")}>
             <ul className="m-0 flex list-none flex-col gap-[7px] p-0">

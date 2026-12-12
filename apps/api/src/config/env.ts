@@ -309,6 +309,7 @@ export const envSchema = z
     RETENTION_GOBIERNO_AUDIT_MONTHS: z.coerce.number().default(12), // rotom_gobierno_auditoria
     RETENTION_EVENT_INVITES_GRACE_DAYS: z.coerce.number().default(30), // expired + grace
     RETENTION_NOTE_VERSIONS_KEEP: z.coerce.number().default(20), // most recent N per note
+    RETENTION_NOTE_TRASH_DAYS: z.coerce.number().default(30), // trashed notes are hard-deleted after N days; 0 disables
     RETENTION_OUTBOX_DAYS: z.coerce.number().default(30), // DELIVERED rows only; failed ones are kept
     /**
      * How long a SOFT-DELETED account (`boffmedia_users.deleted_at`) is kept

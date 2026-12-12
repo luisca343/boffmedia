@@ -35,6 +35,7 @@ import {
   NewsIssueRow,
 } from './repositories/interfaces/news.repository.interface';
 import { Logger } from 'nestjs-pino';
+import { env } from '@/config/env';
 import {
   DocumentDetails,
   NotePreview as NotePreviewRow,
@@ -49,6 +50,12 @@ import {
   VersionRow,
 } from './repositories/interfaces/note-organization.repository.interface';
 import { NotePreview } from './entities/document.entity';
+
+/**
+ * Label of the safety copy written before a restore. A sentinel, not prose:
+ * the client shows it in the player's language ("Antes de restaurar").
+ */
+export const BEFORE_RESTORE_LABEL = ':before-restore';
 
 export interface CreateNoteWithUserRequest {
   title: string;
@@ -107,6 +114,7 @@ export class DocumentsFacadeService {
       snippet: toSnippet(contentHead, row.title),
       tags: tagsByDoc.get(row.id) ?? [],
       sharedWith: sharesByDoc.get(row.id) ?? [],
+      purgeAt: null,
     }));
   }
 
@@ -379,7 +387,17 @@ export class DocumentsFacadeService {
   async getTrashedNotes(uuid: string): Promise<NotePreview[]> {
     try {
       const rows = await this.documentService.getTrashedDocuments(uuid);
-      return await this.enrichNotes(rows, uuid);
+      const notes = await this.enrichNotes(rows, uuid);
+      // The retention sweep hard-deletes trashed notes after this many days
+      // (0 = never), so the client reads the date instead of hardcoding 30.
+      const days = env.RETENTION_NOTE_TRASH_DAYS;
+      return notes.map((note) => ({
+        ...note,
+        purgeAt:
+          days > 0 && note.deletedAt
+            ? new Date(note.deletedAt.getTime() + days * 24 * 60 * 60 * 1000)
+            : null,
+      }));
     } catch (error: any) {
       this.logger.error(`Error getting trash for user ${uuid}:`, error);
       // A typed HTTP error (404/403/409…) has to reach the client as itself;
@@ -576,25 +594,25 @@ export class DocumentsFacadeService {
     }
   }
 
+  /**
+   * "Guardar esta versión": a version the player names. A named version is
+   * never pruned, so the name is required (an unnamed one would be an
+   * automatic version in disguise) and the safety-copy sentinel is reserved.
+   */
   async snapshotVersion(
     documentId: number,
     label: string | undefined,
     authorUuid: string,
   ): Promise<VersionRow> {
+    const name = label?.trim();
     try {
-      // Snapshotting writes history: editor and up. Content is read from the
-      // row itself, never through the holder view.
-      await this.documentService.assertRole(documentId, authorUuid, 'editor');
-      const document = await this.documentService.getHeldDocument(
-        documentId,
-        authorUuid,
-      );
-      return await this.noteOrganizationService.createVersion({
-        documentId,
-        content: document.content,
-        label,
-        authorUuid,
-      });
+      if (!name) {
+        throw new BadRequestException('Ponle un nombre a la versión');
+      }
+      if (name.length > 255 || name === BEFORE_RESTORE_LABEL) {
+        throw new BadRequestException('Nombre de versión no válido');
+      }
+      return await this.writeVersion(documentId, name, authorUuid);
     } catch (error: any) {
       this.logger.error(`Error snapshotting ${documentId}:`, error);
       // A typed HTTP error (404/403/409…) has to reach the client as itself;
@@ -604,8 +622,29 @@ export class DocumentsFacadeService {
     }
   }
 
-  // Snapshots the current content first (so nothing is lost), then restores the
-  // chosen version's content onto the live document.
+  // Writing history is the editor's: the role is proved against the REQUESTER
+  // (never an anonymous read) before the content is copied. Content is read
+  // from the row itself, never through the holder view.
+  private async writeVersion(
+    documentId: number,
+    label: string,
+    authorUuid: string,
+  ): Promise<VersionRow> {
+    await this.documentService.assertRole(documentId, authorUuid, 'editor');
+    const document = await this.documentService.getHeldDocument(
+      documentId,
+      authorUuid,
+    );
+    return this.noteOrganizationService.createVersion({
+      documentId,
+      content: document.content,
+      label,
+      authorUuid,
+    });
+  }
+
+  // Keeps the current content as a ':before-restore' version first (so nothing
+  // is lost), then replaces the live content with the chosen version's.
   async restoreVersion(
     versionId: number,
     ownerUuid: string,
@@ -615,20 +654,21 @@ export class DocumentsFacadeService {
       if (!version) {
         throw new NotFoundException('Versión no encontrada');
       }
-      // Prove the caller holds the note BEFORE any write: the snapshot below
-      // would otherwise land on a note that is not theirs.
+      // Prove the caller holds the note BEFORE any write: the safety copy
+      // below would otherwise land on a note that is not theirs.
       await this.documentService.assertRole(
         version.documentId,
         ownerUuid,
         'editor',
       );
-      await this.snapshotVersion(
+      await this.writeVersion(
         version.documentId,
-        'Antes de restaurar',
+        BEFORE_RESTORE_LABEL,
         ownerUuid,
       );
-      // updateDocument re-checks ownership of the document the version belongs
-      // to, so restoring someone else's version is rejected there.
+      // updateDocument re-checks the role on the document the version belongs
+      // to, bumps the revision and, being a content change, may add an
+      // automatic version of the restored text.
       return await this.documentService.updateDocument(
         version.documentId,
         ownerUuid,

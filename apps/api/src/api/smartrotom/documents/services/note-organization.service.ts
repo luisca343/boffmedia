@@ -194,7 +194,7 @@ export class NoteOrganizationService {
 }
 
 // Strips HTML tags and counts whitespace-delimited words.
-function countWords(html: string): number {
+export function countWords(html: string): number {
   const text = html
     .replace(/<[^>]*>/g, ' ')
     .replace(/&[a-z]+;/gi, ' ')
