@@ -6,7 +6,7 @@ import type { NoteFolder, NoteTag } from "@boffmedia/shared";
 import { BulkBar } from "./BulkBar";
 import { EmptyList, ErrorState, ListSkeleton } from "./StateViews";
 import { Button, ContextMenu, Dab, Icon, IconButton, PlayerHead, isMenuKey, menuAnchor } from "./ui";
-import { markerOfType } from "../_utils/colors";
+import { MARKERS, MARKER_STROKE, markerOfType } from "../_utils/colors";
 import { timeAgo, toMs } from "../_utils/format";
 import type { NoteVM, SortKey } from "../_types";
 
@@ -98,7 +98,7 @@ export function NoteList(props: NoteListProps) {
     // Shared notes: whose they are and what this player may do; pin, tags and folder are the owner's.
     const mine = n.role === "owner";
     return (
-      <div key={n.id} className="group/row relative">
+      <div key={n.id} role="listitem" className="group/row relative">
         <button
           type="button"
           draggable={!selecting && mine}
@@ -146,7 +146,12 @@ export function NoteList(props: NoteListProps) {
               </span>
             )}
             {marker && <Dab color={marker} />}
-            <span className="min-w-0 flex-1 truncate">{n.title || t("list.untitled")}</span>
+            <span
+              className={`min-w-0 flex-1 truncate ${marker ? MARKER_STROKE : ""}`}
+              style={marker ? { ["--dc" as string]: `rgb(${MARKERS[marker].rgb})` } : undefined}
+            >
+              {n.title || t("list.untitled")}
+            </span>
             {!!n.pinned && mine && (
               <span role="img" aria-label={t("page.pinned")} className="flex-none text-nt-ink2">
                 <Icon name="pin" size={15} />
@@ -230,9 +235,9 @@ export function NoteList(props: NoteListProps) {
     body = (
       <>
         {pinned.length > 0 && label(t("list.pinned"))}
-        {pinned.map(row)}
+        {pinned.length > 0 && <div role="list">{pinned.map(row)}</div>}
         {pinned.length > 0 && rest.length > 0 && label(t("list.other"))}
-        {rest.map(row)}
+        {rest.length > 0 && <div role="list">{rest.map(row)}</div>}
       </>
     );
   }
@@ -337,8 +342,6 @@ export function daysLeft(n: Pick<NoteVM, "purgeAt">, now = Date.now()): number |
 }
 
 /** How long a note stays in the trash, read off the server's own dates; null when the purge is off or unknown. */
-const DEFAULT_TRASH_DAYS = 30;
-
 export function trashDays(trash: readonly NoteVM[]): number | null {
   for (const n of trash) {
     const at = n.purgeAt ? toMs(n.purgeAt) : 0;
@@ -353,6 +356,7 @@ export function trashDays(trash: readonly NoteVM[]): number | null {
 // nothing promises an automatic deletion.
 export function TrashView({
   notes,
+  retentionDays,
   folders,
   status,
   onRetry,
@@ -360,6 +364,8 @@ export function TrashView({
   onPurge,
 }: {
   notes: NoteVM[];
+  /** The server's window (RETENTION_NOTE_TRASH_DAYS); 0 = never purged, null/undefined = not known yet. */
+  retentionDays?: number | null;
   folders: NoteFolder[];
   status: "loading" | "error" | "ready";
   onRetry: () => void;
@@ -369,19 +375,20 @@ export function TrashView({
   const t = useTranslations("notas");
   const locale = useLocale();
   const folderById = useMemo(() => new Map(folders.map((f) => [f.id, f])), [folders]);
-  // An empty Papelera still states the rule: 30 days is the server default (RETENTION_NOTE_TRASH_DAYS).
-  const days = trashDays(notes) ?? (status === "ready" && notes.length === 0 ? DEFAULT_TRASH_DAYS : null);
+  // The window comes from the server (RETENTION_NOTE_TRASH_DAYS); an empty Papelera still states it.
+  // Offline of that answer, the dates on trashed notes. Never a number the server did not give: with an
+  // empty Papelera and no answer, the line says only that notes go away after a while.
+  const days = retentionDays ?? trashDays(notes);
+  const vague = days == null && status === "ready" && notes.length === 0;
   return (
     <div className="min-h-0 flex-1 overflow-y-auto bg-nt-paper">
       <div className="mx-auto max-w-[820px] px-9 pb-[60px] pt-[30px] m-compact:px-[18px] m-compact:pb-[30px] m-compact:pt-3.5 m-phone:px-4 m-phone:pt-[18px]">
         <h1 className="m-0 font-nt-display text-[38px] font-extrabold leading-[1.08] [font-variation-settings:'wdth'_82] m-compact:text-[25px] m-phone:text-[28px]">
-          <span className="-mx-[.12em] bg-[linear-gradient(transparent_var(--nt-band),rgb(var(--nt-mk))_var(--nt-band))] px-[.12em]">
-            {t("trash.title")}
-          </span>
+          {t("trash.title")}
         </h1>
         <p className="mb-[18px] mt-2 text-nt-ink2">
           {t("trash.note")}
-          {days != null && <> {t("trash.autoNote", { days })}</>}
+          {days === 0 ? <> {t("trash.noPurge")}</> : days != null ? <> {t("trash.autoNote", { days })}</> : vague && <> {t("trash.autoNoteNoDays")}</>}
         </p>
         {status === "loading" && <ListSkeleton />}
         {status === "error" && <ErrorState onRetry={onRetry} />}
@@ -393,7 +400,6 @@ export function TrashView({
             const left = daysLeft(n);
             return (
               <div key={n.id} className="flex flex-wrap items-center gap-3 border-b border-nt-line px-1 py-3">
-                <Icon name="file" size={18} />
                 <span className="min-w-40 flex-1">
                   <b className="block">{name}</b>
                   <span className="text-[12.5px] text-nt-ink3">

@@ -121,13 +121,6 @@ function Empty({
   );
 }
 
-/** `.band`: the marker band under a heading. */
-function Banded({ children }: { children: ReactNode }) {
-  return (
-    <span className="-mx-[.12em] bg-[linear-gradient(transparent_var(--nt-band),rgb(var(--nt-mk))_var(--nt-band))] px-[.12em]">{children}</span>
-  );
-}
-
 /** No notes at all: Nueva nota, or start from a template. */
 export function EmptyNotebook({ onNew, onTemplates, busy = false }: { onNew: () => void; onTemplates: () => void; busy?: boolean }) {
   const t = useTranslations("notas");
@@ -135,7 +128,7 @@ export function EmptyNotebook({ onNew, onTemplates, busy = false }: { onNew: () 
     <Empty
       dots
       className="mt-[30px] rounded-2xl !py-[46px]"
-      title={<Banded>{t("home.emptyTitle")}</Banded>}
+      title={t("home.emptyTitle")}
       body={t("home.emptyBody")}
     >
       <Button variant="accent" onClick={onNew} loading={busy}>
@@ -153,7 +146,7 @@ export function EmptyNotebook({ onNew, onTemplates, busy = false }: { onNew: () 
 export function EmptyList({ title, body, onNew, busy = false }: { title: string; body?: string; onNew?: () => void; busy?: boolean }) {
   const t = useTranslations("notas");
   return (
-    <Empty dots className="mx-1.5 my-2.5 rounded-[14px]" title={title} body={body ?? ""}>
+    <Empty className="mx-1.5 my-2.5 rounded-[14px]" title={title} body={body ?? ""}>
       {onNew && (
         <Button variant="accent" onClick={onNew} loading={busy}>
           <Icon name="plus" size={18} />
@@ -168,7 +161,7 @@ export function EmptyList({ title, body, onNew, busy = false }: { title: string;
 export function NoPane({ onNew, onTemplates, busy = false }: { onNew: () => void; onTemplates: () => void; busy?: boolean }) {
   const t = useTranslations("notas");
   return (
-    <Empty dots className="min-h-0 flex-1 m-phone:hidden" title={<Banded>{t("list.pick")}</Banded>} body={<>{t("list.pickBody")} <Kbd>[[</Kbd> <Kbd>/</Kbd></>}>
+    <Empty dots className="min-h-0 flex-1 m-phone:hidden" title={t("list.pick")} body={<>{t("list.pickBody")} <Kbd>[[</Kbd> <Kbd>/</Kbd></>}>
       <Button variant="accent" onClick={onNew} loading={busy}>
         <Icon name="plus" size={18} />
         {t("shell.newNote")}

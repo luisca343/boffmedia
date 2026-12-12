@@ -56,8 +56,12 @@
       "heading3": "Heading 3",
       "createLinked": "Create «{title}»",
       "addTag": "tag",
+      "addTagLabel": "Add tag",
       "untitled": "Untitled",
-      "fromTemplate": "From template"
+      "fromTemplate": "From template",
+      "ariaLabel": "Note content",
+      "moreOptions": "More options for {name}",
+      "todoItem": "Task"
     },
     "commands": {
       "newNote": "New note",
@@ -493,7 +497,8 @@
       "purgeNamed": "Delete “{name}” forever",
       "purgeIn": "{days, plural, =0 {Deleted today} one {Deleted in # day} other {Deleted in # days}}",
       "autoNote": "Notes delete themselves after {days} days in here.",
-      "autoNoteNoDays": "Notes delete themselves after a while in the trash."
+      "autoNoteNoDays": "Notes in the trash are deleted automatically after a while.",
+      "noPurge": "Trashed notes are not purged automatically: they stay until you delete them."
     },
     "settings": {
       "title": "Settings",

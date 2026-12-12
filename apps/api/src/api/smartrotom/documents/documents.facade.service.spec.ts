@@ -215,3 +215,27 @@ describe('DocumentsFacadeService link index and search', () => {
     expect(out[0].snippet.substr(out[0].matchStart, 4)).toBe('rara');
   });
 });
+
+describe('DocumentsFacadeService.getTrashRetentionDays', () => {
+  const facade = new DocumentsFacadeService(
+    { log: jest.fn(), error: jest.fn(), warn: jest.fn() } as any,
+    {} as any,
+    {} as any,
+    {} as any,
+    {} as any,
+    {} as any,
+    {} as any,
+    {} as any,
+  );
+
+  it('reads RETENTION_NOTE_TRASH_DAYS from the env', () => {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const { env } = require('@/config/env');
+    const prev = env.RETENTION_NOTE_TRASH_DAYS;
+    env.RETENTION_NOTE_TRASH_DAYS = 14;
+    expect(facade.getTrashRetentionDays()).toBe(14);
+    env.RETENTION_NOTE_TRASH_DAYS = 0;
+    expect(facade.getTrashRetentionDays()).toBe(0);
+    env.RETENTION_NOTE_TRASH_DAYS = prev;
+  });
+});

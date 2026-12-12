@@ -393,6 +393,11 @@ export class DocumentsFacadeService {
     }));
   }
 
+  /** Days a trashed note survives before the retention sweep deletes it (0 = never purged). */
+  getTrashRetentionDays(): number {
+    return Math.max(0, Math.floor(env.RETENTION_NOTE_TRASH_DAYS));
+  }
+
   async getTrashedNotes(uuid: string): Promise<NotePreview[]> {
     try {
       const rows = await this.documentService.getTrashedDocuments(uuid);

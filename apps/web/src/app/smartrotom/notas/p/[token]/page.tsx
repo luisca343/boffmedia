@@ -6,8 +6,10 @@ import { useParams, useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import type { PublicNote } from "@boffmedia/shared";
 import { sanitizeRichText } from "@/lib/sanitizeHtml";
+import { makeDimensionNamer, relabelLocationCaptions } from "../../_utils/cards";
 import { DocumentsService } from "@/services/api/smartrotom/documentsService";
 import { useNotesTheme } from "../../_hooks/useNotesTheme";
+import { useLayoutMode } from "../../_hooks/useLayoutMode";
 import { PageSkeleton } from "../../_components/StateViews";
 import { Button, Icon } from "../../_components/ui";
 import { timeAgo } from "../../_utils/format";
@@ -24,6 +26,7 @@ export default function PublicNotePage() {
   const t = useTranslations("notas");
   const locale = useLocale();
   const theme = useNotesTheme();
+  const { mode, rootRef } = useLayoutMode();
   const params = useParams<{ token: string }>();
   const token = Array.isArray(params?.token) ? params.token[0] : params?.token;
   const [load, setLoad] = useState<Load>({ state: "loading" });
@@ -59,26 +62,25 @@ export default function PublicNotePage() {
 
   return (
     <div
-      className={rootCls}
+      ref={rootRef}
+      className={`${rootCls} ${mode}`}
       data-theme={theme.theme}
       style={theme.rootStyle}
       onClickCapture={(e) => openCardLinkInPlace(e, inGame, router.push)}
     >
-      <header className="flex h-[60px] flex-none items-center gap-3 border-b border-nt-line bg-nt-side px-5 m-phone:gap-2 m-phone:px-3.5">
+      <header className="flex min-h-[60px] flex-none flex-wrap items-center gap-x-3 gap-y-1 border-b border-nt-line bg-nt-side px-5 m-phone:gap-x-2 m-phone:px-3.5 m-phone:py-2">
         <span className="font-nt-display text-[23px] font-extrabold leading-none [font-variation-settings:'wdth'_82]">
-          <span className="bg-[linear-gradient(transparent_var(--nt-band),rgb(var(--nt-mk))_var(--nt-band))] px-[3px]">
-            {t("shell.tabNotes")}
-          </span>
+          {t("shell.tabNotes")}
         </span>
         <span className="inline-flex h-6 items-center gap-[5px] rounded-xl bg-nt-hover-strong px-[9px] text-xs font-semibold text-nt-ink2">
           <Icon name="eye" size={13} />
           {t("share.readOnly")}
         </span>
         <span className="min-w-0 flex-1" />
-        <span className="text-[13px] text-nt-ink3 m-phone:hidden">{t("share.publicStrip")}</span>
+        <span className="text-[13px] text-nt-ink3 m-phone:order-last m-phone:basis-full m-phone:text-[12.5px]">{t("share.publicStrip")}</span>
         <Link
           href="/smartrotom/notas"
-          className="inline-flex h-9 flex-none items-center justify-center rounded-[8px] border border-transparent bg-nt-btn px-[13px] text-[13.5px] font-semibold text-nt-btn-ink hover:brightness-[1.18] m-phone:h-[42px]"
+          className="inline-flex h-9 flex-none items-center whitespace-nowrap justify-center rounded-[8px] border border-transparent bg-nt-btn px-[13px] text-[13.5px] font-semibold text-nt-btn-ink hover:brightness-[1.18] m-phone:h-[42px]"
         >
           {t("share.openNotes")}
         </Link>
@@ -122,10 +124,10 @@ export default function PublicNotePage() {
               {note.ownerName ? " · " : ""}
               {t("share.publicUpdated", { when: timeAgo(note.updatedAt, { locale }) })}
             </p>
-            <div className="nt-doc ck-content" dangerouslySetInnerHTML={{ __html: sanitizeRichText(note.content) }} />
+            <div className="nt-doc ck-content" dangerouslySetInnerHTML={{ __html: relabelLocationCaptions(sanitizeRichText(note.content), makeDimensionNamer(t)) }} />
             <footer className="mt-11 border-t border-nt-line pt-[18px] text-[13px] leading-normal text-nt-ink3">
               {t("share.publicFooter")}{" "}
-              <Link href="/smartrotom/notas" className="font-semibold text-nt-pen underline underline-offset-[3px]">
+              <Link href="/smartrotom/notas" className="whitespace-nowrap font-semibold text-nt-pen underline underline-offset-[3px]">
                 {t("share.backToApp")}
               </Link>
             </footer>

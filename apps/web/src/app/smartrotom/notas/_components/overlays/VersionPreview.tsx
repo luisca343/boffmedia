@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
 import { sanitizeRichText } from "@/lib/sanitizeHtml";
 import { Button, Icon, IconButton, MODAL_PANEL, Overlay } from "../ui";
+import { makeDimensionNamer, relabelLocationCaptions } from "../../_utils/cards";
 import { diffHtml, isUnchanged, type DiffBlock } from "../../_utils/htmlDiff";
 
 // A version read-only (RF-43), with what differs from the current text marked. It never writes to the
@@ -36,9 +37,14 @@ export function VersionPreview({
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
 
+  const nameDim = useMemo(() => makeDimensionNamer(t), [t]);
   const blocks = useMemo(
-    () => diffHtml(versionHtml, currentHtml),
-    [versionHtml, currentHtml],
+    () =>
+      diffHtml(
+        relabelLocationCaptions(versionHtml, nameDim),
+        relabelLocationCaptions(currentHtml, nameDim),
+      ),
+    [versionHtml, currentHtml, nameDim],
   );
   const same = isUnchanged(blocks);
   const heading = title || t("list.untitled");
@@ -108,6 +114,7 @@ export function VersionPreview({
                   <Block
                     key={i}
                     block={b}
+                    first={blocks[i - 1]?.kind !== b.kind}
                     addTag={t("history.tagAdd")}
                     delTag={t("history.tagDel")}
                   />
@@ -118,7 +125,10 @@ export function VersionPreview({
               <div
                 className="nt-doc ck-content"
                 dangerouslySetInnerHTML={{
-                  __html: sanitizeRichText(versionHtml),
+                  __html: relabelLocationCaptions(
+                    sanitizeRichText(versionHtml),
+                    nameDim,
+                  ),
                 }}
               />
             )}
@@ -174,10 +184,13 @@ export function VersionPreview({
 
 function Block({
   block,
+  first,
   addTag,
   delTag,
 }: {
   block: DiffBlock;
+  /** First block of a run of the same kind: only it carries the Añadido / Quitado pill. */
+  first: boolean;
   addTag: string;
   delTag: string;
 }) {
@@ -197,7 +210,8 @@ function Block({
     >
       {marked && (
         <span
-          className={`mt-[.35em] flex-none self-start rounded-[5px] px-1.5 py-1 font-nt-mono text-[11px] font-bold leading-none text-nt-paper ${
+          aria-hidden={first ? undefined : true}
+          className={`${first ? "" : "invisible "}mt-[.35em] flex-none self-start rounded-[5px] px-1.5 py-1 font-nt-mono text-[11px] font-bold leading-none text-nt-paper ${
             kind === "add" ? "bg-nt-ok" : "bg-nt-bad"
           }`}
         >

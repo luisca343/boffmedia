@@ -340,6 +340,22 @@ export class NotesController {
     return await this.documentsFacadeService.getTrashedNotes(uuid);
   }
 
+  @Get('trash/retention')
+  @ApiOperation({
+    summary: 'Days a trashed note is kept before it is deleted (0 = never)',
+  })
+  @ApiResponse({
+    status: HttpStatus.OK,
+    schema: {
+      type: 'object',
+      properties: { days: { type: 'number', example: 30 } },
+      required: ['days'],
+    },
+  })
+  getTrashRetention(): { days: number } {
+    return { days: this.documentsFacadeService.getTrashRetentionDays() };
+  }
+
   @Get('notes')
   @ApiOperation({ summary: "Get the caller's notes" })
   @ApiResponse({

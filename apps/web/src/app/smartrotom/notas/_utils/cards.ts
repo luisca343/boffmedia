@@ -291,3 +291,35 @@ export function parseCards(html: string): NoteCard[] {
   }
   return cards;
 }
+
+/** The namer every reader view builds from its `notas` translator (inbox.dimOverworld / dimNether / dimEnd). */
+export function makeDimensionNamer(t: (key: "inbox.dimOverworld" | "inbox.dimNether" | "inbox.dimEnd") => string): DimensionNamer {
+  return (dimension) => {
+    const id = dimension.startsWith("minecraft:") ? dimension.slice("minecraft:".length) : dimension;
+    return id === "overworld"
+      ? t("inbox.dimOverworld")
+      : id === "the_nether"
+        ? t("inbox.dimNether")
+        : id === "the_end"
+          ? t("inbox.dimEnd")
+          : dimensionLabel(dimension);
+  };
+}
+
+const RE_LOC_CARD = /(<div\b[^>]*\bnt-card-location\b[^>]*>)([\s\S]*?<span\b[^>]*\bnt-card-sub\b[^>]*>)([^<]*)(<\/span>)/g;
+
+/**
+ * Cards saved before captions were localised carry `The nether · 2026-…` as text. Readers that only
+ * print stored HTML (public page, version preview) relabel the dimension from `data-nt-dim` at render
+ * time, keeping the time part. String-level so it also runs during SSR; stored notes are never rewritten.
+ */
+export function relabelLocationCaptions(html: string, nameDimension: DimensionNamer): string {
+  if (!html.includes("nt-card-location")) return html;
+  return html.replace(RE_LOC_CARD, (whole, open: string, mid: string, text: string, close: string) => {
+    const dim = /\bdata-nt-dim="([^"]*)"/.exec(open)?.[1];
+    if (!dim) return whole;
+    const sep = text.indexOf(" · ");
+    const time = sep >= 0 ? text.slice(sep) : "";
+    return `${open}${mid}${esc(nameDimension(dim))}${time}${close}`;
+  });
+}

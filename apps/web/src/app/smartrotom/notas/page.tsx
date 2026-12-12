@@ -48,7 +48,7 @@ const LEAVE_UNDO_MS = 6000;
 export default function NotesPage() {
   const t = useTranslations("notas");
   const data = useNotesData();
-  const { notes, trash, folders, tags, actions, bulk, states } = data;
+  const { notes, trash, trashRetentionDays, folders, tags, actions, bulk, states } = data;
   // Shared notes the player chose to stop seeing and may still undo: out of the lists now, the request goes out later.
   const [leaving, setLeaving] = useState<ReadonlySet<number>>(new Set());
   const pendingLeave = useRef(new Map<number, ReturnType<typeof setTimeout>>());
@@ -101,6 +101,7 @@ export default function NotesPage() {
   const [deniedNota, setDeniedNota] = useState(false);
   const [deniedId, setDeniedId] = useState<number | null>(null);
   const pendingNota = useRef<number | null>(null);
+  const replaceUrlNext = useRef(false);
 
   const phone = mode === "m-phone";
   const isHome = view.type === "smart" && view.id === "home";
@@ -171,6 +172,7 @@ export default function NotesPage() {
   const stepRecent = useCallback(
     (to: number | null) => {
       if (to == null) return;
+      replaceUrlNext.current = true;
       setOpenId(to);
       setSelectTitleId(null);
       setView((v) => listFor(to, v));
@@ -192,16 +194,62 @@ export default function NotesPage() {
     setListOn(false);
   }, []);
 
-  // ChatApp cards link here as /smartrotom/notas?nota=<id>. The param is read once and removed with
-  // replaceState (no new history entry: Back returns to the chat), then resolved when the list loads.
+  // The open note lives in the URL as ?nota=<id>, so Back/Forward move between notes and a note can be
+  // bookmarked or shared. ChatApp cards link here the same way. The param is read once on mount and
+  // resolved when the list loads (a note the player does not hold shows «Sin acceso»).
   useEffect(() => {
     const raw = new URLSearchParams(window.location.search).get("nota");
     if (raw == null) return;
     const id = Number.parseInt(raw, 10);
-    if (Number.isInteger(id) && id > 0) pendingNota.current = id;
+    if (Number.isInteger(id) && id > 0) {
+      pendingNota.current = id;
+      return;
+    }
     const url = new URL(window.location.href);
     url.searchParams.delete("nota");
     window.history.replaceState(window.history.state, "", url.pathname + url.search + url.hash);
+  }, []);
+
+  // Keep ?nota in step with the open note. push when a different note opens from another state,
+  // replace when it closes or when stepping through recents (that has its own back/forward: one history).
+  const urlNote = openId ?? (deniedNota ? deniedId : null);
+  useEffect(() => {
+    if (pendingNota.current != null) return; // deep link not resolved yet
+    const raw = new URLSearchParams(window.location.search).get("nota");
+    const cur = raw == null ? null : Number.parseInt(raw, 10) || null;
+    if (cur === urlNote) {
+      replaceUrlNext.current = false;
+      return;
+    }
+    const url = new URL(window.location.href);
+    if (urlNote == null) url.searchParams.delete("nota");
+    else url.searchParams.set("nota", String(urlNote));
+    const href = url.pathname + url.search + url.hash;
+    if (urlNote == null || replaceUrlNext.current) {
+      window.history.replaceState(window.history.state, "", href);
+    } else {
+      window.history.pushState(window.history.state, "", href);
+    }
+    replaceUrlNext.current = false;
+  }, [urlNote]);
+
+  // Back/Forward: the URL already changed, so reopen (or close) to match; the effect above then finds
+  // nothing to write.
+  const popRef = useRef({ notes, openNote, closePage });
+  popRef.current = { notes, openNote, closePage };
+  useEffect(() => {
+    const onPop = () => {
+      const raw = new URLSearchParams(window.location.search).get("nota");
+      const id = raw == null ? null : Number.parseInt(raw, 10);
+      const { notes: ns, openNote: open, closePage: close } = popRef.current;
+      if (id == null || !Number.isInteger(id) || id <= 0) return close();
+      if (ns.some((n) => n.id === id)) return open(id);
+      setOpenId(null);
+      setDeniedId(id);
+      setDeniedNota(true);
+    };
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
   }, []);
 
   useEffect(() => {
@@ -754,6 +802,7 @@ export default function NotesPage() {
           ) : isTrash ? (
             <TrashView
               notes={trash}
+              retentionDays={trashRetentionDays}
               folders={folders}
               status={status}
               onRetry={states.retry}
@@ -933,7 +982,7 @@ export default function NotesPage() {
           onClose={() => setSaveTpl(null)}
         />
       )}
-      {modal === "settings" && <TweaksPanel trashDays={trashDays(trash)} onClose={() => setModal(null)} />}
+      {modal === "settings" && <TweaksPanel trashDays={trashRetentionDays ?? trashDays(trash)} onClose={() => setModal(null)} />}
 
       {moveDlg && (
         <MoveDialog

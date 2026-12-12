@@ -8,7 +8,7 @@ import { CaptureBox } from "./CaptureBox";
 import { CaptureList, type UseInbox } from "./InboxView";
 import { EmptyNotebook, ErrorState, HomeSkeleton } from "./StateViews";
 import { Dab, Icon, PlayerHead } from "./ui";
-import { MARKERS, markerOfType } from "../_utils/colors";
+import { MARKERS, MARKER_STROKE, markerOfType } from "../_utils/colors";
 import { timeAgo } from "../_utils/format";
 import type { NoteVM } from "../_types";
 
@@ -76,7 +76,7 @@ export function HomeView({
 
   const inboxBlock = (
     <section aria-labelledby="nt-home-inbox">
-      <div className="mb-2.5 flex items-baseline gap-2.5">
+      <div className="mb-2.5 flex min-w-0 flex-wrap items-baseline gap-x-2.5 gap-y-1">
         <h2 id="nt-home-inbox" className="m-0 font-nt-display text-[21px] font-[750] [font-variation-settings:'wdth'_84] m-compact:text-[17px]">
           {t("inbox.title")}
         </h2>
@@ -84,7 +84,7 @@ export function HomeView({
         <button
           type="button"
           onClick={onGoInbox}
-          className="-mr-2 ml-auto inline-flex rounded-md px-2 py-1 text-[13px] m-phone:min-h-11 m-phone:items-center font-semibold text-nt-ink2 hover:bg-nt-hover-strong hover:text-nt-ink hover:underline"
+          className="ml-auto inline-flex rounded-md px-2 py-1 text-[13px] m-phone:min-h-11 m-phone:items-center font-semibold text-nt-ink2 hover:bg-nt-hover-strong hover:text-nt-ink hover:underline"
         >
           {t("inbox.seeAll")}
         </button>
@@ -133,14 +133,14 @@ export function HomeView({
             <div className="min-w-0">
             {inboxBlock}
             <section aria-labelledby="nt-home-recent" className="mt-7">
-              <div className="mb-2.5 flex items-baseline gap-2.5">
+              <div className="mb-2.5 flex min-w-0 flex-wrap items-baseline gap-x-2.5 gap-y-1">
                 <h2 id="nt-home-recent" className="m-0 font-nt-display text-[21px] font-[750] [font-variation-settings:'wdth'_84] m-compact:text-[17px]">
                   {t("home.recent")}
                 </h2>
                 <button
                   type="button"
                   onClick={onGoAll}
-                  className="-mr-2 ml-auto inline-flex rounded-md px-2 py-1 text-[13px] m-phone:min-h-11 m-phone:items-center font-semibold text-nt-ink2 hover:bg-nt-hover-strong hover:text-nt-ink hover:underline"
+                  className="ml-auto inline-flex rounded-md px-2 py-1 text-[13px] m-phone:min-h-11 m-phone:items-center font-semibold text-nt-ink2 hover:bg-nt-hover-strong hover:text-nt-ink hover:underline"
                 >
                   {t("shell.all")}
                 </button>
@@ -154,7 +154,7 @@ export function HomeView({
                     onClick={() => onOpen(n.id)}
                     className="flex w-full items-center gap-2.5 rounded-[9px] border-b border-nt-line px-2 py-[9px] text-left m-phone:min-h-11 hover:bg-nt-hover-strong"
                   >
-                    <Dab color={dab} />
+                    {dab ? <Dab color={dab} /> : <span aria-hidden="true" className="w-[9px] flex-none" />}
                     <b className="min-w-0 flex-1 truncate">{n.title || t("list.untitled")}</b>
                     <span className="whitespace-nowrap text-[12.5px] text-nt-ink3">{timeAgo(n.updatedMs, { locale })}</span>
                   </button>
@@ -164,7 +164,7 @@ export function HomeView({
             </div>
 
             <section aria-labelledby="nt-home-pinned">
-              <div className="mb-2.5 flex items-baseline gap-2.5">
+              <div className="mb-2.5 flex min-w-0 flex-wrap items-baseline gap-x-2.5 gap-y-1">
                 <h2 id="nt-home-pinned" className="m-0 font-nt-display text-[21px] font-[750] [font-variation-settings:'wdth'_84] m-compact:text-[17px]">
                   {t("home.pinned")}
                 </h2>
@@ -180,10 +180,10 @@ export function HomeView({
                         key={n.id}
                         type="button"
                         onClick={() => onOpen(n.id)}
-                        style={{ ["--c" as string]: m ? `rgb(${MARKERS[m].rgb})` : "rgb(var(--nt-mk))" }}
-                        className="flex min-h-32 flex-col gap-1.5 rounded-xl border border-nt-line2 bg-nt-raise p-3.5 text-left transition-shadow hover:shadow-[4px_5px_0_var(--c)] m-compact:min-h-[92px] m-compact:p-2.5"
+                        style={{ ["--c" as string]: m ? `rgb(${MARKERS[m].rgb})` : "rgb(var(--nt-mk))", ["--dc" as string]: m ? `rgb(${MARKERS[m].rgb})` : "rgb(var(--nt-mk))" }}
+                        className="flex min-h-32 flex-col gap-1.5 rounded-xl border border-nt-line2 bg-nt-raise p-3.5 text-left shadow-[4px_5px_0_var(--c)] m-compact:min-h-[92px] m-compact:p-2.5"
                       >
-                        <b className="text-[16px] leading-tight text-nt-ink">{n.title || t("list.untitled")}</b>
+                        <b className={`text-[16px] leading-tight text-nt-ink ${MARKER_STROKE}`}>{n.title || t("list.untitled")}</b>
                         <span className="line-clamp-3 text-[13px] text-nt-ink2">
                           {(n as { snippet?: string }).snippet || t("list.emptyNote")}
                         </span>
@@ -200,7 +200,7 @@ export function HomeView({
             </section>
           </div>
           <section aria-labelledby="nt-home-shared" className="mt-[34px] m-compact:mt-4 m-phone:mt-6">
-            <div className="mb-2.5 flex items-baseline gap-2.5">
+            <div className="mb-2.5 flex min-w-0 flex-wrap items-baseline gap-x-2.5 gap-y-1">
               <h2 id="nt-home-shared" className="m-0 font-nt-display text-[21px] font-[750] [font-variation-settings:'wdth'_84] m-compact:text-[17px]">
                 {t("home.shared")}
               </h2>
@@ -208,7 +208,7 @@ export function HomeView({
                 <button
                   type="button"
                   onClick={onGoShared}
-                  className="-mr-2 ml-auto inline-flex rounded-md px-2 py-1 text-[13px] m-phone:min-h-11 m-phone:items-center font-semibold text-nt-ink2 hover:bg-nt-hover-strong hover:text-nt-ink hover:underline"
+                  className="ml-auto inline-flex rounded-md px-2 py-1 text-[13px] m-phone:min-h-11 m-phone:items-center font-semibold text-nt-ink2 hover:bg-nt-hover-strong hover:text-nt-ink hover:underline"
                 >
                   {t("home.seeAll")}
                 </button>
@@ -222,7 +222,7 @@ export function HomeView({
                   key={n.id}
                   type="button"
                   onClick={() => onOpen(n.id)}
-                  className="flex w-full items-center gap-2.5 rounded-[9px] border-b border-nt-line px-2 py-[9px] text-left m-phone:min-h-11 hover:bg-nt-hover-strong"
+                  className="flex w-full items-center gap-2.5 rounded-l-none rounded-r-[9px] border-b border-nt-line px-2 py-[9px] text-left shadow-[inset_3px_0_0_rgb(var(--nt-pen))] m-phone:min-h-11 hover:bg-nt-hover-strong"
                 >
                   <PlayerHead uuid={n.ownerUuid} name={n.ownerName ?? ""} size={26} decorative />
                   <span className="min-w-0 flex-1">

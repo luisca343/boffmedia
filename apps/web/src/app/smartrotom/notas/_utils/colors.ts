@@ -95,6 +95,13 @@ export function toMarkerKey(value: string | null | undefined): MarkerKey | null 
   return null;
 }
 
+/**
+ * The highlighter stroke under a title (Rotulador). Reads `--dc` (an rgb() colour) from the element or an
+ * ancestor; dark paper takes the same stroke at 32% so the light ink stays readable. Literal for the JIT.
+ */
+export const MARKER_STROKE =
+  "underline decoration-[color:var(--dc)] decoration-[0.62em] underline-offset-[-0.24em] [text-decoration-skip-ink:none] [[data-theme=dark]_&]:decoration-[color:color-mix(in_srgb,var(--dc)_32%,transparent)]";
+
 /** Note `type` (0 none, 1..6) -> marker key; null for none or out of range. */
 export function markerOfType(type: number | null | undefined): MarkerKey | null {
   if (type == null || !Number.isInteger(type) || type < 1 || type > 6) return null;

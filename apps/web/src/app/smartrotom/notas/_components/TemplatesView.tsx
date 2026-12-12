@@ -290,9 +290,7 @@ export function TemplatesView({
     <div className="min-h-0 flex-1 overflow-y-auto bg-nt-paper">
       <div className="mx-auto max-w-[820px] px-9 pb-[60px] pt-[30px] m-compact:px-[18px] m-compact:pb-[30px] m-compact:pt-3.5 m-phone:px-4 m-phone:pt-[18px]">
         <h1 className="m-0 font-nt-display text-[38px] font-extrabold leading-[1.08] [font-variation-settings:'wdth'_82] m-compact:text-[25px] m-phone:text-[28px]">
-          <span className="-mx-[.12em] bg-[linear-gradient(transparent_var(--nt-band),rgb(var(--nt-mk))_var(--nt-band))] px-[.12em]">
-            {t("templates.title")}
-          </span>
+          {t("templates.title")}
         </h1>
         <p className="mb-5 mt-2 max-w-[600px] text-nt-ink2">
           {t("templates.intro")}

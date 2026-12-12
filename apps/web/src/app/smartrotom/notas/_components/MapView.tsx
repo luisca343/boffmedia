@@ -327,7 +327,7 @@ export function MapView(props: MapViewProps) {
 
       <div data-nodrag className="pointer-events-none absolute inset-x-4 top-3.5 z-[5] flex flex-wrap items-center gap-2 [&>*]:pointer-events-auto">
         <h2 className="m-0 mr-1.5 font-nt-display text-2xl font-extrabold [font-variation-settings:'wdth'_84]">
-          <span className="-mx-[.12em] bg-[linear-gradient(transparent_var(--nt-band),rgb(var(--nt-mk))_var(--nt-band))] px-[.12em]">{t("map.title")}</span>
+          {t("map.title")}
         </h2>
         <div role="group" aria-label={t("map.filterLabel")} className="flex flex-wrap items-center gap-1 rounded-[11px] border border-nt-line2 bg-nt-raise p-[3px] shadow-[0_6px_18px_-8px_rgb(20_27_45/.3)]">
           <button

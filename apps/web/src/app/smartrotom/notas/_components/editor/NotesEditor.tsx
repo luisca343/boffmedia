@@ -418,6 +418,28 @@ export default function NotesEditor(props: NotesEditorProps) {
             if (cb.current.reading === "serif") writer.addClass("serif", root);
             if (cb.current.width === "wide") writer.addClass("wide", root);
           });
+          // Screen-reader names for what CKEditor leaves bare or in English: the editing area, the arrow of
+          // each split button (it shares its sibling's name) and every to-do checkbox (named by its text).
+          view.change((writer: any) => writer.setAttribute("aria-label", t("editor.ariaLabel"), view.document.getRoot()));
+          const nameWidgets = () => {
+            const top = editor.ui.view.element as HTMLElement | null;
+            top?.querySelectorAll<HTMLElement>(".ck-splitbutton").forEach((sb) => {
+              const name = sb.querySelector<HTMLElement>(".ck-splitbutton__action")?.getAttribute("data-cke-tooltip-text")?.trim();
+              const arrow = sb.querySelector<HTMLElement>(".ck-splitbutton__arrow");
+              if (name && arrow) {
+                // The arrow is labelled by the same node as its sibling; aria-labelledby would beat aria-label.
+                arrow.removeAttribute("aria-labelledby");
+                arrow.setAttribute("aria-label", t("editor.moreOptions", { name }));
+              }
+            });
+            (editor.ui.getEditableElement() as HTMLElement | null)?.querySelectorAll<HTMLInputElement>(".todo-list__label input[type=checkbox]").forEach((box) => {
+              const text = box.closest("label")?.querySelector(".todo-list__label__description")?.textContent?.trim();
+              const want = text || t("editor.todoItem");
+              if (box.getAttribute("aria-label") !== want) box.setAttribute("aria-label", want);
+            });
+          };
+          nameWidgets();
+          view.document.on("layoutChanged", nameWidgets);
           // Plain UI chrome (not renderer-managed) — direct DOM is fine here.
           editor.ui.view.element?.querySelector(".ck-editor__main")?.classList.add("nt-scroll");
   
@@ -436,6 +458,12 @@ export default function NotesEditor(props: NotesEditorProps) {
           // (key={note.id}), so this needs no teardown.
           const editableEl = editor.ui.getEditableElement() as HTMLElement;
           editableEl.addEventListener("click", (e: MouseEvent) => {
+            // The invisible pad around a to-do box (CSS) is a click on its wrapper: pass it on to the box.
+            const pad = e.target as HTMLElement | null;
+            if (pad?.matches?.(".todo-list__label > span[contenteditable=false]")) {
+              pad.querySelector<HTMLInputElement>("input[type=checkbox]")?.click();
+              return;
+            }
             const anchor = (e.target as HTMLElement | null)?.closest?.("a.wikilink");
             if (anchor) {
               e.preventDefault();

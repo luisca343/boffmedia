@@ -24,7 +24,7 @@ import { useTurn } from "../_hooks/useTurn";
 import type { SaveResult } from "../_hooks/useNotesData";
 import { toast } from "./ui";
 import { extractTitle, wordCount } from "../_utils/content";
-import { markerOfType, type MarkerKey } from "../_utils/colors";
+import { MARKERS, markerOfType, type MarkerKey } from "../_utils/colors";
 import { htmlToMarkdown, markdownFilename } from "../_utils/htmlToMarkdown";
 import { dimensionLabel } from "../_utils/cards";
 import type { NoteVM } from "../_types";
@@ -414,6 +414,8 @@ export function NotePane(props: NotePaneProps) {
       ref={pane}
       aria-label={note.title || t("page.untitled")}
       className="relative flex min-h-0 min-w-0 flex-1 flex-col"
+      // The note's marker for its title stroke (the editor reads it); the stored HTML is not touched.
+      style={marker ? { ["--nt-title-mk" as string]: `rgb(${MARKERS[marker].rgb})` } : undefined}
     >
       <TopNav
         {...props.nav}
@@ -624,17 +626,21 @@ export function NotePane(props: NotePaneProps) {
                 aria-haspopup="menu"
                 aria-label={`${t("page.color")}: ${t(`colors.${marker ?? "none"}`)}`}
                 title={t(`colors.${marker ?? "none"}`)}
-                className="inline-flex h-6 min-w-6 items-center justify-center gap-[5px] rounded-xl m-phone:h-11 m-phone:min-w-11 bg-nt-hover-strong px-[9px] text-xs font-semibold text-nt-ink2 hover:bg-nt-press hover:text-nt-ink"
+                style={marker ? { ["--mk" as string]: `rgb(${MARKERS[marker].rgb})` } : undefined}
+                className={`inline-flex h-6 min-w-6 items-center justify-center gap-[5px] rounded-xl m-phone:h-11 m-phone:min-w-11 px-[9px] text-xs font-semibold ${
+                  marker
+                    ? "bg-transparent text-[#141B2D] [background-image:linear-gradient(transparent_10%,var(--mk)_10%,var(--mk)_92%,transparent_92%)]"
+                    : "bg-nt-hover-strong text-nt-ink2 hover:bg-nt-press hover:text-nt-ink"
+                }`}
               >
-                <Dab color={marker} className="!h-[13px] !w-[7px]" />
-                {/* A set colour is named on screen, so it is not told by the dab alone; unset stays a bare dab. */}
-                {marker && <span aria-hidden="true">{t(`colors.${marker}`)}</span>}
+                {/* A set colour is a marker swipe behind its name; unset stays a bare dab (named by aria-label and title). */}
+                {marker ? <span aria-hidden="true">{t(`colors.${marker}`)}</span> : <Dab color={marker} className="!h-[13px] !w-[7px]" />}
               </button>
               <button
                 type="button"
                 onClick={() => props.onMove(note)}
                 aria-label={t("page.moveTo")}
-                className="inline-flex h-6 max-w-[200px] items-center gap-[5px] rounded-xl m-phone:h-11 bg-nt-hover-strong px-[9px] text-xs font-semibold text-nt-ink2 hover:bg-nt-press hover:text-nt-ink"
+                className="inline-flex h-6 max-w-[200px] items-center gap-[5px] rounded-xl bg-transparent px-[9px] text-xs font-semibold text-nt-ink2 [background-image:linear-gradient(transparent_84%,rgb(var(--nt-pen))_84%,rgb(var(--nt-pen))_97%,transparent_97%)] hover:text-nt-ink m-phone:h-11"
               >
                 <Icon name="folder" size={13} />
                 <span className="truncate">
@@ -653,7 +659,8 @@ export function NotePane(props: NotePaneProps) {
               <button
                 type="button"
                 onClick={(e) => props.onAddTag(note, posOf(e.currentTarget))}
-                className="inline-flex h-6 items-center gap-1 rounded-xl m-phone:h-11 bg-nt-hover-strong px-[9px] text-xs font-semibold text-nt-ink2 hover:bg-nt-press hover:text-nt-ink"
+                aria-label={t("editor.addTagLabel")}
+                className="inline-flex h-6 items-center gap-1 rounded-xl bg-transparent px-[9px] text-xs font-semibold text-nt-ink2 [background-image:repeating-linear-gradient(90deg,rgb(var(--nt-pen))_0_6px,transparent_6px_9px)] [background-position:0_100%] [background-repeat:no-repeat] [background-size:100%_2px] hover:text-nt-ink m-phone:h-11"
               >
                 <Icon name="plus" size={12} /> {t("editor.addTag")}
               </button>

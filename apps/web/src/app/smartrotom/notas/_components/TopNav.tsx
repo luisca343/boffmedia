@@ -39,7 +39,7 @@ export function TopNav({
 }) {
   const t = useTranslations("notas");
   return (
-    <header className="flex h-14 flex-none items-center gap-0.5 border-b border-nt-line pl-3 pr-2.5 m-compact:h-11">
+    <header className="flex min-h-14 flex-none flex-wrap items-center gap-x-0.5 border-b border-nt-line pl-3 pr-2.5 m-compact:min-h-11">
       <span className="hidden m-phone:contents">
         <IconButton onClick={onClosePage} aria-label={t("shell.backList")}>
           <Icon name="arrow-left" size={18} />
@@ -64,11 +64,13 @@ export function TopNav({
           <Icon name="arrow-right" size={18} />
         </IconButton>
       </span>
-      <div className="mx-2 ml-1 flex min-w-0 flex-1 items-center gap-1.5 text-[13px] text-nt-ink3">
+      <div className="mx-2 ml-1 flex min-w-0 flex-[1_1_0] min-w-[3rem] items-center gap-1.5 text-[13px] text-nt-ink3">
         <span className="min-w-0 truncate">{crumb}</span>
       </div>
-      {status}
-      {children}
+      <div className="ml-auto flex min-w-0 max-w-full flex-none flex-wrap items-center justify-end gap-0.5">
+        {status}
+        {children}
+      </div>
     </header>
   );
 }
@@ -112,7 +114,7 @@ export function TabBar({
   return (
     <nav
       aria-label={t("shell.sections")}
-      className="relative z-[22] hidden h-[60px] flex-none border-t border-nt-line bg-nt-side m-phone:flex"
+      className="relative z-[22] hidden min-h-[60px] flex-none border-t border-nt-line bg-nt-side m-phone:flex"
     >
       {tab("home", "home", t("shell.home"), onHome)}
       {tab("all", "file", t("shell.tabNotes"), onAll)}

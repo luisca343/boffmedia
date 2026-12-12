@@ -56,8 +56,12 @@
       "heading3": "Título 3",
       "createLinked": "Crear «{title}»",
       "addTag": "etiqueta",
+      "addTagLabel": "Añadir etiqueta",
       "untitled": "Sin título",
-      "fromTemplate": "Desde plantilla"
+      "fromTemplate": "Desde plantilla",
+      "ariaLabel": "Contenido de la nota",
+      "moreOptions": "Más opciones de {name}",
+      "todoItem": "Tarea"
     },
     "commands": {
       "newNote": "Nueva nota",
@@ -493,7 +497,8 @@
       "purgeNamed": "Borrar «{name}» para siempre",
       "purgeIn": "{days, plural, =0 {Se borra hoy} one {Se borra en # día} other {Se borra en # días}}",
       "autoNote": "Las notas se borran solas a los {days} días de estar aquí.",
-      "autoNoteNoDays": "Las notas se borran solas pasado un tiempo en la papelera."
+      "autoNoteNoDays": "Las notas de la papelera se borran solas pasado un tiempo.",
+      "noPurge": "Las notas de la papelera no se borran solas: se quedan hasta que las borres tú."
     },
     "settings": {
       "title": "Ajustes",

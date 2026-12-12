@@ -138,7 +138,7 @@ export function TweaksPanel({ onClose, trashDays }: { onClose: () => void; trash
 
           {trashDays != null && (
             <Field label={t("settings.trash")}>
-              <p className="m-0 text-nt-ink2">{t("trash.autoNote", { days: trashDays })}</p>
+              <p className="m-0 text-nt-ink2">{trashDays === 0 ? t("trash.noPurge") : t("trash.autoNote", { days: trashDays })}</p>
             </Field>
           )}
 

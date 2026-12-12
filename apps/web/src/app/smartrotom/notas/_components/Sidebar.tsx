@@ -299,7 +299,7 @@ export function Sidebar(props: SidebarProps) {
             className={`flex flex-col gap-2.5 px-3.5 pb-2 pt-3.5 ${rail("m-rail:items-center m-rail:px-2 m-rail:pb-1 m-rail:pt-2.5 m-compact:gap-[5px] m-compact:px-1.5 m-compact:pb-0.5 m-compact:pt-2")}`}
           >
             <div className={`px-0.5 pb-1 pt-0.5 font-nt-display text-[25px] font-extrabold leading-none [font-variation-settings:'wdth'_82] ${rail("m-rail:hidden")}`}>
-              <span className={BAND}>{t("shell.tabNotes")}</span>
+              {t("shell.tabNotes")}
             </div>
             <Button
               variant="accent"

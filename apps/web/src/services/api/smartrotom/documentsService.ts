@@ -252,6 +252,11 @@ export class DocumentsService {
     return rotomAuthedGET<NotePreview[]>('/documents/trash');
   }
 
+  /** Days the server keeps a trashed note (0 = never purged). */
+  static getTrashRetention() {
+    return rotomAuthedGET<{ days: number }>('/documents/trash/retention');
+  }
+
   /** Restore a soft-deleted note */
   static restoreDocument(id: number) {
     return rotomAuthedPOST<Document>(`/documents/document/${id}/restore`, {});
