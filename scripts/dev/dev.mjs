@@ -34,6 +34,7 @@ const flags = {
   web: !argv.has('--api-only'),
   discord: argv.has('--discord'),
   typed: argv.has('--typed'),
+  lowMemory: argv.has('--low-memory'),
   verbose: argv.has('--verbose') || argv.has('-v'),
   kill: argv.has('--kill'),
 };
@@ -47,6 +48,7 @@ if (argv.has('--help') || argv.has('-h')) {
   --typed         run the API through \`nest start --watch\` (full tsc). Slow,
                   but its OpenAPI matches production exactly: use it before
                   \`pnpm generate:shared\`
+  --low-memory    have Turbopack free cached data from RAM after saving to disk
   --verbose, -v   start with verbose logs (toggle any time with v)
   --kill          free busy ports without asking
 `);
@@ -234,7 +236,7 @@ const web = new App({
     return {
       cwd: webDir,
       args: [next, 'dev', '-p', String(WEB_PORT)],
-      env: {},
+      env: flags.lowMemory ? { BOFFMEDIA_DEV_LOW_MEMORY: '1' } : {},
       onLine: (line) => {
         if (!line.trim()) return;
         web.lastLine = line.trim();

@@ -1,4 +1,4 @@
-import { rotomGET, rotomPOST, rotomPOSTOrThrow } from '@/services/boffAPI';
+import { rotomAuthedGET, rotomGET, rotomPOST, rotomPOSTOrThrow } from '@/services/boffAPI';
 import type {
   PlayGameDto,
   ClaimRewardsDto,
@@ -23,7 +23,7 @@ export class MinaService {
    * Get energy status for a player
    */
   static getPlayerEnergy(uuid: string) {
-    return rotomGET<EnergyStatus>(`/mine/energy/${uuid}`);
+    return rotomAuthedGET<EnergyStatus>(`/mine/energy/${uuid}`);
   }
 
   // ==================== GAME OPERATIONS ====================
@@ -127,8 +127,8 @@ export class MinaService {
    */
   static async canPlayerPlay(uuid: string): Promise<boolean> {
     try {
-      const data = (await rotomGET<EnergyStatus>(`/mine/energy/${uuid}`)).data!;
-      return data.energy > 0;
+      const { data } = await MinaService.getPlayerEnergy(uuid);
+      return (data?.energy ?? 0) > 0;
     } catch {
       return false;
     }

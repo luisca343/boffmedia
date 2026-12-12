@@ -1,9 +1,12 @@
 import { useEffect, useState } from "react";
-import { useRotomRequest } from "../useRotomRequest";
+import { useSession } from "next-auth/react";
+import { useRotomRequestGated } from "../useRotomRequest";
 import { MinaService } from "@/services/api/smartrotom/minaService";
 
-export function useGetEnergy(uuid: string) {
-  const { data, error, isLoading, refetch, setData } = useRotomRequest(MinaService.getPlayerEnergy, uuid)
+export function useGetEnergy(uuid: string | null) {
+  const { data: session, status } = useSession()
+  const enabled = status === "authenticated" && Boolean(uuid && session?.user?.accessToken)
+  const { data, error, isLoading, refetch } = useRotomRequestGated(enabled, MinaService.getPlayerEnergy, uuid)
   const [maxEnergy, setMaxEnergy] = useState<number>(0)
   const [energy, setEnergy] = useState<number>(0)
   const [ultimaRecarga, setUltimaRecarga] = useState<Date>(new Date())

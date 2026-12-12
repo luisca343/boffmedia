@@ -152,35 +152,38 @@ async function bootstrap() {
       )
       .build();
 
-    const document = SwaggerModule.createDocument(app, config, {
-      deepScanRoutes: true,
-      operationIdFactory: (controllerKey: string, methodKey: string) => {
-        return `${controllerKey.replace('Controller', '')}${methodKey.charAt(0).toUpperCase() + methodKey.slice(1)}`;
-      },
-      extraModels: [ApiResponseEntity],
-    });
-
-    if (document.tags && document.tags.length > 0) {
-      document.tags.sort((a, b) => a.name.localeCompare(b.name));
-    } else {
-      // Extract tags from paths if they're not in the document.tags array
-      const tagsSet = new Set<string>();
-
-      Object.values(document.paths).forEach((pathItem: any) => {
-        Object.values(pathItem).forEach((operation: any) => {
-          if (operation.tags && Array.isArray(operation.tags)) {
-            operation.tags.forEach((tag: string) => tagsSet.add(tag));
-          }
-        });
+    // Swagger caches the first result, so API restarts only scan routes when docs are requested.
+    const documentFactory = () => {
+      const document = SwaggerModule.createDocument(app, config, {
+        deepScanRoutes: true,
+        operationIdFactory: (controllerKey: string, methodKey: string) => {
+          return `${controllerKey.replace('Controller', '')}${methodKey.charAt(0).toUpperCase() + methodKey.slice(1)}`;
+        },
+        extraModels: [ApiResponseEntity],
       });
 
-      // Convert to sorted array and add to document
-      document.tags = Array.from(tagsSet)
-        .sort((a, b) => a.localeCompare(b))
-        .map((tag) => ({ name: tag }));
-    }
+      if (document.tags && document.tags.length > 0) {
+        document.tags.sort((a, b) => a.name.localeCompare(b.name));
+      } else {
+        // Extract tags from paths if they're not in the document.tags array
+        const tagsSet = new Set<string>();
 
-    SwaggerModule.setup('api', app, document, {
+        Object.values(document.paths).forEach((pathItem: any) => {
+          Object.values(pathItem).forEach((operation: any) => {
+            if (operation.tags && Array.isArray(operation.tags)) {
+              operation.tags.forEach((tag: string) => tagsSet.add(tag));
+            }
+          });
+        });
+
+        document.tags = Array.from(tagsSet)
+          .sort((a, b) => a.localeCompare(b))
+          .map((tag) => ({ name: tag }));
+      }
+      return document;
+    };
+
+    SwaggerModule.setup('api', app, documentFactory, {
       swaggerOptions: {
         persistAuthorization: true,
         displayRequestDuration: true,

@@ -7,7 +7,7 @@ import { useTranslations } from 'next-intl';
 export function BarraEnergia() {
     const t = useTranslations('mina');
     const uuid = useRotomUuid();
-    const { energy, maxEnergy, diff } = useGetEnergy(uuid!)
+    const { energy, maxEnergy, diff } = useGetEnergy(uuid)
     
     function getHour() {
         const hours = Math.floor(diff / 3600000);

@@ -142,6 +142,9 @@ const nextConfig = {
     
     // Enable experimental features for better performance
     experimental: {
+        ...(isDevelopment && process.env.BOFFMEDIA_DEV_LOW_MEMORY === '1'
+            ? { turbopackMemoryEviction: 'full' }
+            : {}),
         // The production image is built in a small Docker VM. Keep static
         // generation serial so three workers do not exhaust its memory while
         // rendering the large SmartRotom route tree.
