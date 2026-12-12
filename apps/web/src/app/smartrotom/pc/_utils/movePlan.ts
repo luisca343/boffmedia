@@ -1,4 +1,4 @@
-import type { Mon, SlotLoc } from "../_types/pc.types"
+import type { Mon, SlotLoc, UndoEntry } from "../_types/pc.types"
 import { POKEMON_PER_BOX } from "./constants"
 
 export interface QueuedMove {
@@ -62,4 +62,33 @@ export function planBulkMove(
   }
 
   return { moves, placed: moves.length, overflow: moving.length - moves.length }
+}
+
+const slotId = (l: SlotLoc) => (l.kind === "party" ? `p:${l.index}` : `b:${l.box}:${l.index}`)
+
+/**
+ * One undo entry for a whole run. `applied` is only what the game accepted, so a
+ * partial or cancelled run undoes exactly that. `expect` is replayed from the keys
+ * the slots held before the run, so it does not depend on a refetch having landed.
+ */
+export function groupUndoEntry(
+  label: string,
+  applied: QueuedMove[],
+  keyAt: (loc: SlotLoc) => string | null,
+): UndoEntry {
+  const state = new Map<string, { loc: SlotLoc; key: string | null }>()
+  const read = (loc: SlotLoc) => {
+    const id = slotId(loc)
+    let cell = state.get(id)
+    if (!cell) state.set(id, (cell = { loc, key: keyAt(loc) }))
+    return cell
+  }
+  for (const { from, to } of applied) {
+    const a = read(from)
+    const b = read(to)
+    const tmp = a.key
+    a.key = b.key
+    b.key = tmp
+  }
+  return { label, moves: applied.map(({ from, to }) => ({ from, to })), expect: [...state.values()] }
 }

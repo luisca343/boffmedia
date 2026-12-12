@@ -1,7 +1,7 @@
 "use client"
 
 import { useCallback, useRef } from "react"
-import { useQueryClient } from "@tanstack/react-query"
+import { useQueryClient, type QueryClient } from "@tanstack/react-query"
 import { useTranslations } from "next-intl"
 import type { ExtendedPokemonW, PCPokemon } from "@/types/dto/pc-pokemon.dto"
 import { toast } from "../_components/ui"
@@ -12,6 +12,16 @@ import { pokemonKey } from "../_utils/pokemonKey"
 import { classifyMoveError, pcKeys, useCanMove, useMovePokemon, usePcUuid } from "./queries"
 import { useOnline } from "./useOnline"
 import { usePcNames } from "./usePcNames"
+
+/** What sits at a slot right now, read from the caches (no subscription, no re-render). */
+export function readSlot(qc: QueryClient, uuid: string | null, loc: SlotLoc): ExtendedPokemonW | null {
+  if (!uuid) return null
+  if (loc.kind === "party") {
+    return qc.getQueryData<(ExtendedPokemonW | null)[]>(pcKeys.party(uuid))?.[loc.index] ?? null
+  }
+  const rows = qc.getQueryData<PCPokemon[]>(pcKeys.pc(uuid)) ?? []
+  return rows.find((e) => e.box === loc.box && e.index === loc.index)?.pokemon ?? null
+}
 
 const sameLoc = (a: SlotLoc, b: SlotLoc) =>
   a.kind === b.kind && a.index === b.index && (a.kind === "party" || a.box === b.box)
@@ -34,18 +44,7 @@ export function usePcMove() {
   const online = useOnline()
   const busy = useRef(false)
 
-  /** What sits at a slot right now, read from the caches (no subscription, no re-render). */
-  const pokemonAt = useCallback(
-    (loc: SlotLoc): ExtendedPokemonW | null => {
-      if (!uuid) return null
-      if (loc.kind === "party") {
-        return qc.getQueryData<(ExtendedPokemonW | null)[]>(pcKeys.party(uuid))?.[loc.index] ?? null
-      }
-      const rows = qc.getQueryData<PCPokemon[]>(pcKeys.pc(uuid)) ?? []
-      return rows.find((e) => e.box === loc.box && e.index === loc.index)?.pokemon ?? null
-    },
-    [qc, uuid],
-  )
+  const pokemonAt = useCallback((loc: SlotLoc) => readSlot(qc, uuid, loc), [qc, uuid])
 
   const refused = useCallback(
     (name: string) => toast(t("toast.moveRefused", { name }), "error", 4500),
@@ -156,19 +155,27 @@ export function usePcMove() {
       return false
     }
 
-    for (let i = entry.moves.length - 1; i >= 0; i--) {
+    // New moves in reverse order, never a re-send of the originals. The first refusal
+    // stops the run: what is already undone stays undone.
+    const count = entry.moves.length
+    const group = count > 1
+    for (let i = count - 1; i >= 0; i--) {
       const m = entry.moves[i]
       const failure = await send({ from: m.to, to: m.from })
+      const done = count - 1 - i
       if (failure === "refused") {
-        refused(entry.label)
+        if (group) toast(t("moveQueue.undonePartial", { label: entry.label, done, count }), "error", 4500)
+        else refused(entry.label)
         if (touchesParty) usePcUi.getState().setPartyLock(true)
         return false
       }
       if (failure === "unknown") {
-        toast(t("toast.moveUnknown", { name: entry.label }), "info", 4500)
+        if (group) toast(t("moveQueue.undoneUnknown", { label: entry.label, done, count }), "info", 4500)
+        else toast(t("toast.moveUnknown", { name: entry.label }), "info", 4500)
         return false
       }
     }
+    if (group) toast(t("moveQueue.undone", { label: entry.label, count }), "success")
     usePcUi.getState().setFlash(entry.expect.map((x) => locId(x.loc)))
     return true
   }, [online, pokemonAt, refused, send, t])

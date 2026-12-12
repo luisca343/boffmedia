@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 import type { ExtendedPokemonW, Mon, SlotLoc } from "../_types/pc.types"
 import { POKEMON_PER_BOX } from "./constants"
-import { planBulkMove, planOrganize, type QueuedMove } from "./movePlan"
+import { groupUndoEntry, planBulkMove, planOrganize, type QueuedMove } from "./movePlan"
 
 /**
  * The game server exposes exactly one write, `POST /pc/move`, and it is a SWAP: the
@@ -207,5 +207,26 @@ describe("planBulkMove", () => {
     const incoming = Array.from({ length: 4 }, (_, i) => mon(`X${i}`, inBox(1, i)))
     const { moves } = planBulkMove(incoming, 0, boxOf([]))
     expect(moves).toHaveLength(4)
+  })
+})
+
+describe("groupUndoEntry", () => {
+  const at = (index: number): SlotLoc => ({ kind: "box", box: 0, index })
+
+  it("expects the swapped keys at every touched slot, replayed in order", () => {
+    const keys: Record<number, string | null> = { 0: "a", 1: "b", 2: null }
+    const entry = groupUndoEntry(
+      "Organizar",
+      [
+        { from: at(1), to: at(0) },
+        { from: at(0), to: at(2) },
+      ],
+      (l) => keys[l.index] ?? null,
+    )
+    const got = Object.fromEntries(entry.expect.map((e) => [e.loc.index, e.key]))
+    // 0:a 1:b 2:- -> swap(1,0): 0:b 1:a -> swap(0,2): 0:- 2:b
+    expect(got).toEqual({ 0: null, 1: "a", 2: "b" })
+    expect(entry.moves).toHaveLength(2)
+    expect(entry.label).toBe("Organizar")
   })
 })

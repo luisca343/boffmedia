@@ -1,11 +1,14 @@
 "use client"
 
 import { useCallback } from "react"
+import { useQueryClient } from "@tanstack/react-query"
 import { useTranslations } from "next-intl"
 import { toast } from "../_components/ui"
-import type { QueuedMove } from "../_utils/movePlan"
-import { usePcUi } from "../_stores/pcUiStore"
-import { classifyMoveError, useMovePokemon } from "./queries"
+import { groupUndoEntry, type QueuedMove } from "../_utils/movePlan"
+import { pokemonKey } from "../_utils/pokemonKey"
+import { locId, usePcUi } from "../_stores/pcUiStore"
+import { classifyMoveError, useMovePokemon, usePcUuid } from "./queries"
+import { readSlot } from "./usePcMove"
 
 // The move planners are pure and live in `_utils/movePlan`; re-exported here so the
 // call sites keep importing the queue and its plans from one place.
@@ -26,18 +29,23 @@ export type { QueueState as QueueProgress } from "../_stores/pcUiStore"
  * outcome is unknown is never re-sent (a swap sent twice swaps back): the mutation's
  * own refetch reconciles it.
  *
+ * A run — whole, partial or cancelled — leaves exactly one undo entry holding the moves
+ * that landed; `usePcMove().undo` reverses them as new moves.
+ *
  * Progress and cancel live in the store, so the toolbar shows one progress row
  * whoever started the queue, and a second queue cannot start while one runs.
  */
 export function useMoveQueue() {
   const t = useTranslations("pc")
   const move = useMovePokemon()
+  const qc = useQueryClient()
+  const uuid = usePcUuid()
   const progress = usePcUi((s) => s.queue)
 
   const cancel = useCallback(() => usePcUi.getState().requestQueueCancel(), [])
 
   const run = useCallback(
-    async (moves: QueuedMove[], label: string): Promise<boolean> => {
+    async (moves: QueuedMove[], label: string, undoLabel?: string): Promise<boolean> => {
       if (moves.length === 0) return true
       const ui = usePcUi.getState()
       if (ui.queue) return false
@@ -50,6 +58,14 @@ export function useMoveQueue() {
       if (ui.hand) ui.setHand(null)
 
       let applied = 0
+      // Keys before the first move: the undo entry replays them, so it never waits on a refetch.
+      const before = new Map<string, string | null>()
+      for (const { from, to } of moves) {
+        for (const l of [from, to]) {
+          const p = readSlot(qc, uuid, l)
+          before.set(locId(l), p ? pokemonKey(p) : null)
+        }
+      }
       try {
         for (let i = 0; i < moves.length; i++) {
           if (usePcUi.getState().queueCancel) {
@@ -70,13 +86,15 @@ export function useMoveQueue() {
         return true
       } finally {
         const after = usePcUi.getState()
-        // Group moves are not undoable yet, and an older single-move entry would now
-        // swap Pokémon the group already moved.
-        if (applied > 0) after.clearUndo()
+        if (applied > 0) {
+          const done = moves.slice(0, applied)
+          after.pushUndo(groupUndoEntry(undoLabel ?? t("moveQueue.undoGroup"), done, (l) => before.get(locId(l)) ?? null))
+          after.setFlash(done.map((m) => locId(m.to)))
+        }
         after.setQueue(null)
       }
     },
-    [move, t],
+    [move, qc, uuid, t],
   )
 
   return { run, cancel, progress, isRunning: progress !== null }

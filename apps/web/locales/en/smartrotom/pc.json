@@ -178,7 +178,18 @@
     "organize": {
       "by": "Auto-organize by",
       "done": "organized · {count} moves",
-      "alreadyOrdered": "The box is already in that order"
+      "alreadyOrdered": "The box is already in that order",
+      "title": "Organize {box}",
+      "now": "Now",
+      "after": "After",
+      "moves": "{count, plural, one {# move} other {# moves}}",
+      "byOrder": "By {order}",
+      "hint": "Each move is sent to the game one at a time. You can cancel halfway and undo what was done.",
+      "nothing": "The box is already in that order. Nothing to move.",
+      "apply": "Apply",
+      "back": "Pick another order",
+      "running": "Organizing {box}",
+      "undoLabel": "Organize {box}"
     },
     "views": {
       "title": "Views",
@@ -212,7 +223,11 @@
     "moveQueue": {
       "cancelled": "{label} cancelled — {applied} of {count} applied",
       "interrupted": "{label} interrupted after {done} of {count} moves",
-      "unknown": "{label}: the game did not answer after {done} of {count} moves. We are checking the state of your Pokémon."
+      "unknown": "{label}: the game did not answer after {done} of {count} moves. We are checking the state of your Pokémon.",
+      "undoGroup": "Group move",
+      "undone": "{label} undone · {count} moves",
+      "undonePartial": "{label}: undid {done} of {count} moves before the game refused",
+      "undoneUnknown": "{label}: the game did not answer after undoing {done} of {count} moves. We are checking your Pokémon."
     },
     "commands": {
       "title": "Command palette",

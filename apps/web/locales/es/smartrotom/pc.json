@@ -178,7 +178,18 @@
     "organize": {
       "by": "Auto-organizar por",
       "done": "organizada · {count} movimientos",
-      "alreadyOrdered": "La caja ya está en ese orden"
+      "alreadyOrdered": "La caja ya está en ese orden",
+      "title": "Organizar {box}",
+      "now": "Ahora",
+      "after": "Después",
+      "moves": "{count, plural, one {# movimiento} other {# movimientos}}",
+      "byOrder": "Por {order}",
+      "hint": "Cada movimiento se envía al juego uno a uno. Puedes cancelar a mitad y deshacer lo hecho.",
+      "nothing": "La caja ya está en ese orden. No hay nada que mover.",
+      "apply": "Aplicar",
+      "back": "Elegir otro orden",
+      "running": "Organizando {box}",
+      "undoLabel": "Organizar {box}"
     },
     "views": {
       "title": "Vistas",
@@ -212,7 +223,11 @@
     "moveQueue": {
       "cancelled": "{label} cancelado — {applied} de {count} aplicados",
       "interrupted": "{label} interrumpido tras {done} de {count} movimientos",
-      "unknown": "{label}: el juego no respondió tras {done} de {count} movimientos. Estamos comprobando el estado de tus Pokémon."
+      "unknown": "{label}: el juego no respondió tras {done} de {count} movimientos. Estamos comprobando el estado de tus Pokémon.",
+      "undoGroup": "Movimiento en grupo",
+      "undone": "{label} deshecho · {count} movimientos",
+      "undonePartial": "{label}: se deshicieron {done} de {count} movimientos antes de que el juego lo rechazara",
+      "undoneUnknown": "{label}: el juego no respondió tras deshacer {done} de {count} movimientos. Estamos comprobando el estado de tus Pokémon."
     },
     "commands": {
       "title": "Paleta de comandos",

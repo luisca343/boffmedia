@@ -13,6 +13,7 @@ import type { Mon } from "../_types/pc.types"
 import { boxName } from "../_utils/boxMeta"
 import { POKEMON_PER_BOX } from "../_utils/constants"
 import { genOf, isShiny, typesOf } from "../_utils/derive"
+import { OrganizePreview } from "./OrganizePreview"
 import { Bar, Button, Icon, Kbd, Sprite, toast, type IconName } from "./ui"
 
 type OrganizeMode = "dex" | "type" | "gen" | "level" | "shiny"
@@ -122,15 +123,20 @@ export function BoxTools({ box, contents, onUndo, onTheme, onShare, onOpenOvervi
     shiny: t("box.sortShiny"),
   }
 
-  const organize = async (mode: OrganizeMode) => {
-    if (isRunning) return
-    setMenu(false)
-    const moves = planOrganize(box, contents, desiredOrder(mode, contents, speciesByDex))
-    if (moves.length === 0) {
-      toast(t("organize.alreadyOrdered"), "info")
-      return
-    }
-    const ok = await run(moves, t("organize.by"))
+  // The plan is rebuilt from the live box every render, so Aplicar never sends moves
+  // computed against a box that has changed since the preview opened.
+  const [previewMode, setPreviewMode] = useState<OrganizeMode | null>(null)
+  const preview = useMemo(() => {
+    if (!previewMode) return null
+    const after = desiredOrder(previewMode, contents, speciesByDex)
+    return { after, moves: planOrganize(box, contents, after) }
+  }, [previewMode, box, contents, speciesByDex])
+
+  const apply = async () => {
+    if (isRunning || !preview || !previewMode) return
+    const { moves } = preview
+    setPreviewMode(null)
+    const ok = await run(moves, t("organize.running", { box: name }), t("organize.undoLabel", { box: name }))
     if (ok) toast(`${name} ${t("organize.done", { count: moves.length })}`, "success")
   }
 
@@ -225,7 +231,10 @@ export function BoxTools({ box, contents, onUndo, onTheme, onShare, onOpenOvervi
                   key={mode}
                   variant="ghost"
                   role="menuitem"
-                  onClick={() => void organize(mode)}
+                  onClick={() => {
+                    setMenu(false)
+                    setPreviewMode(mode)
+                  }}
                   className="w-full justify-start"
                 >
                   <Icon name={icon} size={14} className="text-pc-fg-subtle" />
@@ -260,6 +269,22 @@ export function BoxTools({ box, contents, onUndo, onTheme, onShare, onOpenOvervi
           <span className="pcq-699:hidden">{t("tools.allBoxes")}</span>
         </Button>
       </div>
+
+      {preview && previewMode && (
+        <OrganizePreview
+          boxName={name}
+          orderLabel={sortLabel[previewMode]}
+          before={contents.slice(0, POKEMON_PER_BOX)}
+          after={preview.after}
+          moveCount={preview.moves.length}
+          onApply={() => void apply()}
+          onBack={() => {
+            setPreviewMode(null)
+            setMenu(true)
+          }}
+          onClose={() => setPreviewMode(null)}
+        />
+      )}
 
       {moveNotice === "slow" && (
         <div
