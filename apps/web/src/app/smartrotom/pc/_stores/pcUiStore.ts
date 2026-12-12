@@ -2,11 +2,13 @@
 
 import { create } from "zustand"
 import type { PokemonFilter, SlotLoc, SmartView, Sort, UndoEntry } from "../_types/pc.types"
+import type { PcPrefs } from "@boffmedia/shared"
 import type { BoxTheme } from "../_utils/boxThemes"
 import { loadBoxMeta, saveBoxMeta, type BoxMetaMap } from "../_utils/boxMeta"
 import { loadSavedViews, saveSavedViews } from "../_utils/smartViews"
 import { FLASH_MS, TOTAL_BOXES, UNDO_LIMIT } from "../_utils/constants"
 import { loadSettings, saveSettings } from "../_utils/settings"
+import { fromWire } from "../_utils/prefsSync"
 
 /**
  * A slot's address as a string, so it can live in a Set. Selection, comparison and
@@ -27,6 +29,9 @@ export function parseLocId(id: string): SlotLoc | null {
   }
   return null
 }
+
+/** Where the account copy of the prefs stands. `idle` until the first load starts. */
+export type SyncState = "idle" | "saving" | "saved" | "error"
 
 /** Progress of the one move queue that may run at a time. */
 export interface QueueState {
@@ -69,6 +74,10 @@ interface PcUiState {
   savedViews: SmartView[]
 
   boxMeta: BoxMetaMap
+  syncState: SyncState
+  setSyncState: (s: SyncState) => void
+  /** Adopt the server's prefs and refresh the local cache from them. */
+  applyPrefs: (p: PcPrefs) => void
 
   /** The app's real audio (TURN_ON/TURN_OFF) plays only while this is on. */
   sound: boolean
@@ -143,6 +152,15 @@ export const usePcUi = create<PcUiState>((set, get) => ({
   savedViews: [],
 
   boxMeta: {},
+  syncState: "idle",
+  setSyncState: (syncState) => set({ syncState }),
+  applyPrefs: (p) => {
+    const { boxMeta, savedViews, tileMarks } = fromWire(p)
+    saveBoxMeta(boxMeta)
+    saveSavedViews(savedViews)
+    saveSettings({ tileMarks })
+    set({ boxMeta, savedViews, tileMarks })
+  },
 
   sound: true,
   setSound: (on) => set({ sound: on }),

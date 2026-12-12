@@ -111,7 +111,7 @@ import {
 import { kartRacePlayers } from '@/_db/schema/SmartRotomKarts';
 import { mineGameRewards, mineGames } from '@/_db/schema/SmartRotomMine';
 import { pasaporteProfiles } from '@/_db/schema/SmartRotomPasaporte';
-import { rotomPcMarks } from '@/_db/schema/SmartRotomPc';
+import { rotomPcMarks, rotomPcPrefs } from '@/_db/schema/SmartRotomPc';
 import { pokedexRegistry } from '@/_db/schema/SmartRotomPokedex';
 import {
   rookerBookmarks,
@@ -744,6 +744,13 @@ export const EXPORTED_TABLES: readonly ExportedTable[] = [
     drizzle: rotomPcMarks,
     ownedBy: [{ column: rotomPcMarks.userUuid, key: 'mcUuid' }],
     meaning: 'Favourites and tags you put on Pokémon in your PC boxes.',
+  },
+  {
+    table: 'rotom_pc_prefs',
+    section: 'minecraft',
+    drizzle: rotomPcPrefs,
+    ownedBy: [{ column: rotomPcPrefs.uuid, key: 'mcUuid' }],
+    meaning: 'Box names, wallpapers, saved views and settings of your PC.',
   },
   {
     table: 'rotom_mine_games',

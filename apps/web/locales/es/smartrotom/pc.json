@@ -347,7 +347,12 @@
       "settings": "Ajustes",
       "help": "Ayuda",
       "tileMarks": "Género y objeto en las casillas",
-      "sound": "Sonido"
+      "sound": "Sonido",
+      "sync": {
+        "saving": "Guardando…",
+        "saved": "Sincronizado",
+        "error": "No se pudo guardar"
+      }
     },
     "inspector": {
       "aria": "Inspector",

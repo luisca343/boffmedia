@@ -32,6 +32,7 @@ import { useBoxGrid, useCanMove, useMarks, useMons } from "./_hooks/queries"
 import { DragProvider } from "./_hooks/useDrag"
 import { planBulkMove, useMoveQueue } from "./_hooks/useMoveQueue"
 import { usePcMove } from "./_hooks/usePcMove"
+import { usePcPrefs } from "./_hooks/usePcPrefs"
 import { usePcNames } from "./_hooks/usePcNames"
 import { usePcSection } from "./_hooks/usePcSection"
 import { locId, usePcUi } from "./_stores/pcUiStore"
@@ -188,6 +189,7 @@ function PcShell() {
   }, [overlay, toggleDual, undo, section])
 
   const signedOut = status === "unauthenticated" || (status === "authenticated" && !uuid)
+  usePcPrefs(!signedOut && status === "authenticated")
   if (signedOut) {
     return (
       <StateScreen

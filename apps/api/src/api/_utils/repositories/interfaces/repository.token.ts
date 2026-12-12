@@ -27,6 +27,7 @@ export const MINE_REPOSITORY_TOKEN = Symbol('IMineRepository');
 export const DUNGEONS_REPOSITORY_TOKEN = Symbol('IDungeonsRepository');
 export const KARTS_REPOSITORY_TOKEN = Symbol('IKartsRepository');
 export const PC_MARKS_REPOSITORY_TOKEN = Symbol('IPcMarksRepository');
+export const PC_PREFS_REPOSITORY_TOKEN = Symbol('IPcPrefsRepository');
 export const QUEST_REPOSITORY_TOKEN = 'QuestRepository';
 export const POKEMON_REPOSITORY_TOKEN = 'PokemonRepository';
 

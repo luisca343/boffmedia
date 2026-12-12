@@ -347,7 +347,12 @@
       "settings": "Settings",
       "help": "Help",
       "tileMarks": "Gender and item on the tiles",
-      "sound": "Sound"
+      "sound": "Sound",
+      "sync": {
+        "saving": "Saving…",
+        "saved": "Synced",
+        "error": "Could not save"
+      }
     },
     "inspector": {
       "aria": "Inspector",

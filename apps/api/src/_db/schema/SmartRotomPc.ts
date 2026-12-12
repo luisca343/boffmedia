@@ -1,5 +1,6 @@
 import {
   char,
+  foreignKey,
   boolean,
   int,
   json,
@@ -44,3 +45,45 @@ export const rotomPcMarks = mysqlTable(
 );
 
 export type RotomPcMark = typeof rotomPcMarks.$inferSelect;
+
+// PC prefs: one row per player holding the box names/themes, saved views and
+// settings (tileMarks, lastVisit) so they follow the account across devices.
+// The shape of each json column is validated at the API edge (UpsertPcPrefsDto).
+export const rotomPcPrefs = mysqlTable(
+  'rotom_pc_prefs',
+  {
+    uuid: char('uuid', { length: 36 }).primaryKey(),
+    boxMeta: json('box_meta')
+      .$type<{ box: number; name?: string; theme?: string }[]>()
+      .notNull()
+      .default([]),
+    savedViews: json('saved_views')
+      .$type<
+        {
+          id: string;
+          name: string;
+          filters: Record<string, unknown>;
+          search?: string;
+        }[]
+      >()
+      .notNull()
+      .default([]),
+    settings: json('settings')
+      .$type<{ tileMarks?: boolean; lastVisit?: number }>()
+      .notNull()
+      .default({}),
+    createdAt: timestamp('created_at').notNull().defaultNow(),
+    updatedAt: timestamp('updated_at').notNull().defaultNow().onUpdateNow(),
+  },
+  (t) => ({
+    uuidFk: foreignKey({
+      name: 'rotom_pc_prefs_uuid_fk',
+      columns: [t.uuid],
+      foreignColumns: [rotomUsers.uuid],
+    })
+      .onDelete('cascade')
+      .onUpdate('cascade'),
+  }),
+);
+
+export type RotomPcPref = typeof rotomPcPrefs.$inferSelect;

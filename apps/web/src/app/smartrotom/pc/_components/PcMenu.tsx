@@ -12,12 +12,21 @@ export interface PcMenuProps {
 
 type View = "menu" | "settings"
 
+/** `idle` shows nothing: before the first load there is nothing to report yet. */
+const SYNC_LABEL = {
+  idle: null,
+  saving: "menu.sync.saving",
+  saved: "menu.sync.saved",
+  error: "menu.sync.error",
+} as const
+
 /** The sidebar's foot: commands, the few settings the PC has, and help. */
 export function PcMenu({ onOpenCommands, onOpenHelp }: PcMenuProps) {
   const t = useTranslations("pc")
   const tileMarks = usePcUi((s) => s.tileMarks)
   const setTileMarks = usePcUi((s) => s.setTileMarks)
   const sound = usePcUi((s) => s.sound)
+  const syncState = usePcUi((s) => s.syncState)
   const setSound = usePcUi((s) => s.setSound)
 
   const [open, setOpen] = useState(false)
@@ -49,6 +58,8 @@ export function PcMenu({ onOpenCommands, onOpenHelp }: PcMenuProps) {
     { icon: "settings", label: t("menu.settings"), run: () => setView("settings") },
     { icon: "keyboard", label: t("menu.help"), run: choose(onOpenHelp) },
   ]
+
+  const sync = SYNC_LABEL[syncState]
 
   return (
     <div ref={rootRef} className="relative">
@@ -101,6 +112,16 @@ export function PcMenu({ onOpenCommands, onOpenHelp }: PcMenuProps) {
                 <Switch checked={sound} onChange={setSound} label={t("menu.sound")} />
               </div>
             </div>
+          )}
+          {sync && (
+            <p
+              role="status"
+              className={`mt-1 border-t border-pc-line px-2.5 pt-2 pb-1 text-[0.75rem] ${
+                syncState === "error" ? "text-pc-bad" : "text-pc-fg-subtle"
+              }`}
+            >
+              {t(sync)}
+            </p>
           )}
         </div>
       )}

@@ -141,6 +141,13 @@
       "when": 1797077668595,
       "tag": "0019_note_captures",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "5",
+      "when": 1797107076936,
+      "tag": "0020_pc_prefs",
+      "breakpoints": true
     }
   ]
 }
