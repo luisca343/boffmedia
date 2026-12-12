@@ -1,11 +1,12 @@
 import type { CSSProperties } from "react";
 
-// A colored initial disc — the single source of avatar truth for shares/authors.
+// A coloured initial disc — the single source of avatar truth for authors. The initial
+// carries the meaning; colour is decoration (dark ink on the marker hues, white on others).
 export function Avatar({
   name,
   color,
   size = 18,
-  ring = "var(--nt-bg-1)",
+  ring = "rgb(var(--nt-paper))",
   decorative = false,
   className = "",
 }: {
@@ -26,9 +27,11 @@ export function Avatar({
   };
   return (
     <span
-      className={`grid flex-none place-items-center rounded-full border-[1.5px] font-bold text-white ${className}`}
+      className={`grid flex-none place-items-center rounded-full border-[1.5px] font-bold text-[#141B2D] ${className}`}
       style={style}
       title={decorative ? undefined : name}
+      role={decorative ? undefined : "img"}
+      aria-label={decorative ? undefined : name}
       aria-hidden={decorative || undefined}
     >
       {(name || "?").slice(0, 1).toUpperCase()}

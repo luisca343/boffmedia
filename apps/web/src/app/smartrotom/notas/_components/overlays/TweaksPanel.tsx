@@ -1,9 +1,14 @@
 "use client";
 
-import { useState } from "react";
+import type { ReactNode } from "react";
 import { useTranslations } from "next-intl";
-import { Icon, IconButton } from "../ui";
-import { useNotesTheme, ACCENT_OPTIONS, type Theme, type Reading, type Width } from "../../_hooks/useNotesTheme";
+import { Icon, IconButton, Kbd, Overlay } from "../ui";
+import { MARKER_KEYS, MARKERS } from "../../_utils/colors";
+import { useNotesTheme, type Theme, type Reading, type Width } from "../../_hooks/useNotesTheme";
+
+// The Ajustes sheet (RF-12): theme (follows SmartRotom), rotulador colour, page font, page width,
+// and the shortcuts that work in this slice. Changes apply at once and persist on this device.
+// The page renders it while Ajustes is open; Esc, the scrim and the close button all call onClose.
 
 function Seg<T extends string>({
   label,
@@ -13,106 +18,136 @@ function Seg<T extends string>({
 }: {
   label: string;
   value: T;
-  options: { v: T; l: string }[];
+  options: { v: T; l: string; icon?: "sun" | "moon" }[];
   onChange: (v: T) => void;
 }) {
   return (
-    <div className="flex items-center justify-between gap-3">
-      <span className="text-[0.78125rem] text-nt-fg-muted">{label}</span>
-      <div className="flex gap-0.5 rounded-nt-md border border-nt-border bg-nt-bg-1 p-0.5">
-        {options.map((o) => (
-          <button
-            key={o.v}
-            type="button"
-            aria-pressed={value === o.v}
-            onClick={() => onChange(o.v)}
-            className={`h-8 rounded-nt-sm px-2.5 text-[0.75rem] transition-colors ${
-              value === o.v ? "bg-nt-accent/15 text-nt-accent-fg" : "text-nt-fg-muted hover:text-nt-fg"
-            }`}
-          >
-            {o.l}
-          </button>
-        ))}
-      </div>
+    <div role="group" aria-label={label} className="inline-flex gap-0.5 rounded-[9px] bg-nt-hover-strong p-[3px]">
+      {options.map((o) => (
+        <button
+          key={o.v}
+          type="button"
+          aria-pressed={value === o.v}
+          onClick={() => onChange(o.v)}
+          className={`inline-flex h-7 items-center justify-center gap-[5px] rounded-[7px] px-[11px] text-[13px] font-semibold m-phone:h-10 ${
+            value === o.v ? "bg-nt-raise text-nt-ink shadow-[0_1px_3px_rgb(20_27_45/.18)]" : "text-nt-ink2"
+          }`}
+        >
+          {o.icon && <Icon name={o.icon} size={15} />}
+          {o.l}
+        </button>
+      ))}
     </div>
   );
 }
 
-export function TweaksPanel() {
-  const [open, setOpen] = useState(false);
+function Field({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
+  return (
+    <div>
+      <span className="mb-[5px] block text-xs font-semibold text-nt-ink2">{label}</span>
+      {children}
+      {hint && <p className="m-0 mt-1.5 text-[12.5px] text-nt-ink3">{hint}</p>}
+    </div>
+  );
+}
+
+const SHORTCUTS: { id: "search" | "newNote" | "panel" | "back" | "forward" | "escape"; keys: string }[] = [
+  { id: "search", keys: "Ctrl K" },
+  { id: "newNote", keys: "Ctrl Alt N" },
+  { id: "panel", keys: "Ctrl \\" },
+  { id: "back", keys: "Alt ←" },
+  { id: "forward", keys: "Alt →" },
+  { id: "escape", keys: "Esc" },
+];
+
+export function TweaksPanel({ onClose }: { onClose: () => void }) {
   const t = useTranslations("notas");
   const theme = useNotesTheme();
 
   return (
-    <div className="fixed bottom-4 left-4 z-[80] max-md:hidden">
-      {open && (
-        <div className="mb-2 w-[17.5rem] rounded-nt-xl border border-nt-border-2 bg-nt-panel p-3.5 shadow-[0_18px_50px_-12px_rgba(0,0,0,.7)]">
-          <div className="mb-3 font-nt-display text-[0.6875rem] font-semibold uppercase tracking-[.14em] text-nt-fg-subtle">
-            {t("tweaks.appearance")}
-          </div>
-          <div className="flex flex-col gap-3">
+    <Overlay onClose={onClose} label={t("settings.title")} align="start">
+      <aside className="fixed inset-y-0 right-0 z-[1] flex w-[380px] max-w-full animate-nt-in motion-reduce:animate-none flex-col border-l border-nt-line2 bg-nt-raise text-nt-ink shadow-[var(--nt-shadow)]">
+        <div className="flex flex-none items-center gap-2.5 border-b border-nt-line py-3.5 pl-[18px] pr-3">
+          <h2 className="m-0 min-w-0 flex-1 truncate font-nt-display text-[21px] font-bold [font-variation-settings:'wdth'_84]">
+            {t("settings.title")}
+          </h2>
+          <IconButton onClick={onClose} aria-label={t("settings.close")}>
+            <Icon name="x" size={18} />
+          </IconButton>
+        </div>
+        <div className="nt-scroll flex min-h-0 flex-1 flex-col gap-[22px] overflow-y-auto px-[18px] py-4">
+          <Field label={t("settings.theme")} hint={t("settings.themeHint")}>
             <Seg<Theme>
-              label={t("tweaks.theme")}
+              label={t("settings.theme")}
               value={theme.theme}
               options={[
-                { v: "dark", l: t("tweaks.dark") },
-                { v: "light", l: t("tweaks.light") },
+                { v: "light", l: t("settings.light"), icon: "sun" },
+                { v: "dark", l: t("settings.dark"), icon: "moon" },
               ]}
               onChange={theme.setTheme}
             />
-            <div className="flex items-center justify-between gap-3">
-              <span className="text-[0.78125rem] text-nt-fg-muted">{t("tweaks.accent")}</span>
-              <div className="flex gap-1.5">
-                {ACCENT_OPTIONS.map((hex) => (
+          </Field>
+
+          <Field label={t("settings.marker")} hint={t("settings.markerHint")}>
+            <div role="group" aria-label={t("settings.marker")} className="flex flex-wrap items-center gap-2.5">
+              {MARKER_KEYS.map((m) => {
+                const on = theme.marker === m;
+                return (
                   <button
-                    key={hex}
+                    key={m}
                     type="button"
-                    aria-pressed={theme.accent === hex}
-                    onClick={() => theme.setAccent(hex)}
-                    aria-label={`${t("tweaks.accent")} ${hex}`}
-                    className={`h-6 w-6 rounded-full border-2 transition-transform hover:scale-110 ${
-                      theme.accent === hex ? "border-nt-fg" : "border-transparent"
+                    aria-pressed={on}
+                    aria-label={t(`colors.${m}`)}
+                    title={t(`colors.${m}`)}
+                    onClick={() => theme.setMarker(m)}
+                    className={`size-[30px] -rotate-[4deg] rounded-[9px_12px_10px_13px] border-2 m-phone:size-10 ${
+                      on ? "border-nt-ink shadow-[inset_0_0_0_2px_rgb(var(--nt-paper))]" : "border-transparent"
                     }`}
-                    style={{ background: hex }}
-                  />
-                ))}
-              </div>
+                    style={{ background: `rgb(${MARKERS[m].rgb})` }}
+                  >
+                    {on && <Icon name="check" size={14} className="mx-auto text-[#141B2D]" />}
+                  </button>
+                );
+              })}
             </div>
-          </div>
-          <div className="mb-3 mt-4 font-nt-display text-[0.6875rem] font-semibold uppercase tracking-[.14em] text-nt-fg-subtle">
-            {t("tweaks.reading")}
-          </div>
-          <div className="flex flex-col gap-3">
+          </Field>
+
+          <Field label={t("settings.font")}>
             <Seg<Reading>
-              label={t("tweaks.typography")}
+              label={t("settings.font")}
               value={theme.reading}
               options={[
-                { v: "sans", l: "Sans" },
-                { v: "serif", l: "Serif" },
+                { v: "sans", l: t("settings.sans") },
+                { v: "serif", l: t("settings.serif") },
               ]}
               onChange={theme.setReading}
             />
+          </Field>
+
+          <Field label={t("settings.width")}>
             <Seg<Width>
-              label={t("tweaks.width")}
+              label={t("settings.width")}
               value={theme.width}
               options={[
-                { v: "normal", l: t("tweaks.normal") },
-                { v: "wide", l: t("tweaks.wide") },
+                { v: "normal", l: t("settings.widthNormal") },
+                { v: "wide", l: t("settings.widthWide") },
               ]}
               onChange={theme.setWidth}
             />
-          </div>
+          </Field>
+
+          <Field label={t("settings.shortcuts")}>
+            <ul className="m-0 flex list-none flex-col gap-[7px] p-0">
+              {SHORTCUTS.map((s) => (
+                <li key={s.id} className="flex items-center gap-2">
+                  <span className="min-w-0 flex-1 text-nt-ink2">{t(`keys.${s.id}`)}</span>
+                  <Kbd>{s.keys}</Kbd>
+                </li>
+              ))}
+            </ul>
+          </Field>
         </div>
-      )}
-      <IconButton
-        size="lg"
-        onClick={() => setOpen((o) => !o)}
-        aria-label={t("tweaks.settingsLabel")}
-        aria-expanded={open}
-        className="!rounded-full !border-nt-border-2 bg-nt-elevated shadow-[0_10px_30px_-10px_rgba(0,0,0,.6)]"
-      >
-        <Icon name="settings" size={18} />
-      </IconButton>
-    </div>
+      </aside>
+    </Overlay>
   );
 }

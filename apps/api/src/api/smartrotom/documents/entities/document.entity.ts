@@ -79,6 +79,13 @@ export class NotePreview {
   title: string;
 
   @ApiProperty({
+    example: 'Comprar pociones y revisar la ruta 3 antes del torneo…',
+    description:
+      'Plain-text preview of the body (max 140 chars, no leading title heading)',
+  })
+  snippet: string;
+
+  @ApiProperty({
     example: 1,
     description: 'Note type',
   })

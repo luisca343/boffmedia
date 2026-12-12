@@ -7,6 +7,7 @@ import {
   IsOptional,
   Min,
   IsBoolean,
+  MaxLength,
 } from 'class-validator';
 
 export class CreateDocumentDto extends BaseDto {
@@ -99,6 +100,7 @@ export class CreateFolderDto extends BaseDto {
   @ApiProperty({ description: 'Folder name', example: 'VGC 2026' })
   @IsNotEmpty()
   @IsString()
+  @MaxLength(255)
   name: string;
 
   @ApiProperty({
@@ -126,6 +128,7 @@ export class UpdateFolderDto extends BaseDto {
   @ApiProperty({ description: 'Folder name', required: false })
   @IsOptional()
   @IsString()
+  @MaxLength(255)
   name?: string;
 
   @ApiProperty({ description: 'Semantic palette key', required: false })
@@ -148,6 +151,7 @@ export class CreateTagDto extends BaseDto {
   @ApiProperty({ description: 'Tag label', example: 'meta' })
   @IsNotEmpty()
   @IsString()
+  @MaxLength(64)
   label: string;
 
   @ApiProperty({
@@ -164,6 +168,7 @@ export class UpdateTagDto extends BaseDto {
   @ApiProperty({ description: 'Tag label', required: false })
   @IsOptional()
   @IsString()
+  @MaxLength(64)
   label?: string;
 
   @ApiProperty({ description: 'Semantic palette key', required: false })

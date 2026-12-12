@@ -172,7 +172,7 @@ export class NotesController {
     @CurrentMcUuid() uuid: string,
   ): Promise<string[]> {
     // Reading the share list is itself an ownership-gated read.
-    await this.documentsFacadeService.getDocumentById(id, uuid);
+    await this.documentsFacadeService.getHeldDocument(id, uuid);
     return await this.documentsFacadeService.getDocumentShares(id);
   }
 
@@ -268,7 +268,7 @@ export class NotesController {
     @CurrentMcUuid() uuid: string,
   ): Promise<SuccessResponse> {
     // Only a holder may hand the note to someone else.
-    await this.documentsFacadeService.getDocumentById(
+    await this.documentsFacadeService.getHeldDocument(
       addNoteToUserDto.documentId,
       uuid,
     );
@@ -290,7 +290,7 @@ export class NotesController {
     @Body() removeNoteDto: AddNoteToUserDto,
     @CurrentMcUuid() uuid: string,
   ): Promise<SuccessResponse> {
-    await this.documentsFacadeService.getDocumentById(
+    await this.documentsFacadeService.getHeldDocument(
       removeNoteDto.documentId,
       uuid,
     );

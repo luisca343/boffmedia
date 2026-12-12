@@ -18,7 +18,8 @@ import {
 } from "../../../notas/_components/ui"
 import { NotesThemeProvider } from "../../../notas/_hooks/useNotesTheme"
 import { COLOR_KEYS } from "../../../notas/_utils/colors"
-import { ACCENT_OPTIONS } from "../../../notas/_hooks/useNotesTheme"
+// The accent picker left Notas (Rotulador); the legacy --nt-accent override is still demoed here.
+const ACCENT_OPTIONS = ["#f97316", "#3b82f6", "#d946ef", "#10b981"]
 
 type Variant = "accent" | "neutral" | "soft" | "ghost" | "bad"
 const VARIANTS: Variant[] = ["accent", "neutral", "soft", "ghost", "bad"]

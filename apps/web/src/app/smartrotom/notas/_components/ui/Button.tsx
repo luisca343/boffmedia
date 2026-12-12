@@ -3,34 +3,30 @@ import type { ButtonHTMLAttributes, ReactNode } from "react";
 export type ButtonVariant = "accent" | "neutral" | "soft" | "ghost" | "bad";
 export type ButtonSize = "sm" | "md" | "lg";
 
-// Notas control grammar: fixed heights 28/36/44, radius 9, Inter. Every variant keeps a
-// 1px border (transparent where it has no stroke) so all five share one height. Focus is
-// the scope-root `.nt-app :focus-visible` rule — nothing here suppresses it.
+// Rotulador control grammar (design/styles.css .btn): 36px at rest, sm 30, lg 44, radius 8, 1px stroke on
+// every variant so the five share one height. At m-phone the hit area grows to 42/36. Focus is the
+// scope-root `.nt-app :focus-visible` rule: nothing here suppresses it.
 const BASE =
-  "relative inline-flex shrink-0 select-none items-center justify-center gap-2 whitespace-nowrap rounded-nt-md border font-[550] transition-[background-color,border-color,color,filter,box-shadow] duration-[140ms] disabled:pointer-events-none disabled:opacity-50";
+  "relative inline-flex shrink-0 select-none items-center justify-center gap-[7px] whitespace-nowrap rounded-[8px] border font-semibold transition-[background-color,transform] duration-[120ms] active:translate-y-px disabled:cursor-not-allowed disabled:opacity-50";
 
 const VARIANT: Record<ButtonVariant, string> = {
-  // Follows the runtime accent; dark ink (--nt-on-accent) on every accent.
-  accent:
-    "border-transparent bg-nt-accent text-nt-on-accent shadow-[inset_0_1px_0_rgb(255_255_255/.2)] hover:brightness-[1.07] active:brightness-95",
-  neutral:
-    "border-nt-border-2 bg-nt-elevated text-nt-fg hover:bg-nt-hover-strong",
-  soft: "border-transparent bg-nt-accent/15 text-nt-accent-fg hover:bg-nt-accent/25",
-  ghost:
-    "border-nt-border bg-nt-hover text-nt-fg-muted hover:bg-nt-hover-strong hover:text-nt-fg",
-  // Reads as destructive at rest: red stroke + red label (darker red on light panels).
-  bad: "border-nt-bad/60 bg-transparent text-nt-bad hover:bg-nt-bad/10 [[data-theme=light]_&]:text-red-700",
+  // The one primary action per surface: --nt-btn (ink in light, the marker in dark).
+  accent: "border-transparent bg-nt-btn text-nt-btn-ink hover:brightness-[1.18] [[data-theme=dark]_&]:hover:brightness-[.93]",
+  neutral: "border-nt-line2 bg-nt-raise text-nt-ink hover:bg-nt-hover-strong active:bg-nt-press",
+  soft: "border-transparent bg-nt-pen-soft text-nt-pen hover:brightness-95",
+  ghost: "border-transparent bg-transparent text-nt-ink hover:bg-nt-hover-strong active:bg-nt-press",
+  bad: "border-nt-bad bg-transparent text-nt-bad hover:bg-nt-bad-soft",
 };
 
 const SIZE: Record<ButtonSize, string> = {
-  sm: "h-7 px-3 text-[0.75rem]",
-  md: "h-9 px-3.5 text-[0.84375rem]",
-  lg: "h-11 px-5 text-[0.9375rem]",
+  sm: "h-[30px] px-2.5 text-[13px] m-phone:h-9",
+  md: "h-9 px-[13px] text-[13.5px] m-phone:h-[42px]",
+  lg: "h-11 px-4 text-[14.5px]",
 };
 
 const ICON_ONLY: Record<ButtonSize, string> = {
-  sm: "w-7 px-0",
-  md: "w-9 px-0",
+  sm: "w-[30px] px-0 m-phone:w-9",
+  md: "w-9 px-0 m-phone:w-[42px]",
   lg: "w-11 px-0",
 };
 
@@ -40,7 +36,7 @@ function Spinner() {
       aria-hidden="true"
       viewBox="0 0 24 24"
       fill="none"
-      className="pointer-events-none absolute left-1/2 top-1/2 size-4 -translate-x-1/2 -translate-y-1/2 animate-spin motion-reduce:animate-none"
+      className="pointer-events-none absolute left-1/2 top-1/2 size-4 -translate-x-1/2 -translate-y-1/2 animate-nt-spin motion-reduce:animate-none"
     >
       <circle cx="12" cy="12" r="9" stroke="currentColor" strokeWidth="3" opacity="0.25" />
       <path d="M21 12a9 9 0 0 0-9-9" stroke="currentColor" strokeWidth="3" strokeLinecap="round" />
@@ -90,12 +86,12 @@ export function Button({
 }
 
 const ICON_SIZE: Record<ButtonSize, string> = {
-  sm: "h-7 min-w-7 px-1",
-  md: "h-9 min-w-9 px-1.5",
+  sm: "h-7 min-w-7 px-1 m-phone:h-10 m-phone:min-w-10",
+  md: "h-[34px] min-w-[34px] px-1.5 m-phone:h-[42px] m-phone:min-w-[42px]",
   lg: "h-11 min-w-11 px-2",
 };
 
-// Square chrome icon button (topnav, headers, toolbars): 28/36/44, md default.
+// Square chrome icon button (`.ib`): 28/34/44, 42 at m-phone. `active` = pen-soft with pen ink.
 export function IconButton({
   active,
   size = "md",
@@ -111,12 +107,12 @@ export function IconButton({
   return (
     <button
       type={type}
-      className={`inline-flex shrink-0 items-center justify-center gap-1.5 rounded-nt-sm border border-transparent text-[0.8125rem] transition-[background-color,color] duration-[140ms] disabled:pointer-events-none disabled:opacity-50 ${
+      className={`inline-flex shrink-0 items-center justify-center gap-1.5 rounded-[8px] border border-transparent text-[13px] transition-colors duration-[120ms] disabled:cursor-not-allowed disabled:opacity-40 ${
         ICON_SIZE[size]
       } ${
         active
-          ? "bg-nt-accent/15 text-nt-accent-fg"
-          : "text-nt-fg-muted hover:bg-nt-hover-strong hover:text-nt-fg"
+          ? "bg-nt-pen-soft text-nt-pen"
+          : "text-nt-ink2 hover:bg-nt-hover-strong hover:text-nt-ink active:bg-nt-press"
       } ${className}`}
       {...rest}
     >

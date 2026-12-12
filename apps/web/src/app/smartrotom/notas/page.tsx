@@ -1,416 +1,667 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState, type MouseEvent } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
-import { useNotesData } from "./_hooks/useNotesData";
-import { useNoteContents } from "./_hooks/useNoteContents";
-import { useNotesTheme } from "./_hooks/useNotesTheme";
-import { descendants } from "./_utils/tree";
-import { DocumentsService } from "@/services/api/smartrotom/documentsService";
-import { toast, ToastHost, ContextMenu, type MenuState } from "./_components/ui";
-import { TopNav } from "./_components/TopNav";
-import { Sidebar } from "./_components/Sidebar";
-import { NoteList } from "./_components/NoteList";
-import { EditorColumn } from "./_components/EditorColumn";
-import { CommandPalette, type Command } from "./_components/overlays/CommandPalette";
-import { QuickCapture } from "./_components/overlays/QuickCapture";
-import { TemplatePicker } from "./_components/overlays/TemplatePicker";
-import { TagPicker } from "./_components/overlays/TagPicker";
-import { ShareDialog } from "./_components/overlays/ShareDialog";
-import { VersionHistory } from "./_components/overlays/VersionHistory";
-import { GraphView } from "./_components/overlays/GraphView";
-import { TweaksPanel } from "./_components/overlays/TweaksPanel";
+import { signIn } from "next-auth/react";
+import { useRotomUsername } from "@/components/smartrotom/behavior/useRotomUuid";
 import { useGuardedSubmit } from "@/components/smartrotom/behavior/useGuardedSubmit";
+import { DocumentsService } from "@/services/api/smartrotom/documentsService";
+import { useNotesData } from "./_hooks/useNotesData";
+import { useNotesTheme } from "./_hooks/useNotesTheme";
+import { useLayoutMode } from "./_hooks/useLayoutMode";
+import { useRecents } from "./_hooks/useRecents";
+import { useShortcuts } from "./_hooks/useShortcuts";
+import { descendants } from "./_utils/tree";
+import { MARKER_KEYS, markerOfType, type MarkerKey } from "./_utils/colors";
+import type { BulkResult } from "./_utils/bulk";
+import { toast, ToastHost, ContextMenu, ConfirmDialog, type MenuState } from "./_components/ui";
+import { Sidebar, type SyncState } from "./_components/Sidebar";
+import { NoteList, TrashView, type ListKind } from "./_components/NoteList";
+import { EditorColumn } from "./_components/EditorColumn";
+import { HomeView } from "./_components/HomeView";
+import { TabBar } from "./_components/TopNav";
+import { OfflineBand, SessionEndedState } from "./_components/StateViews";
+import type { SaveState } from "./_components/NotePane";
+import { CommandPalette, type Command } from "./_components/overlays/CommandPalette";
+import { TemplatePicker } from "./_components/overlays/TemplatePicker";
+import { TweaksPanel } from "./_components/overlays/TweaksPanel";
+import { TagPicker } from "./_components/overlays/TagPicker";
+import { MoveDialog } from "./_components/overlays/MoveDialog";
 import type { NoteVM, View, SortKey, ModalKind } from "./_types";
+
+type Pos = { x: number; y: number };
 
 export default function NotesPage() {
   const t = useTranslations("notas");
-  const { notes, trash, folders, tags, actions } = useNotesData();
-  const { contentById, cacheContent } = useNoteContents(notes);
+  const data = useNotesData();
+  const { notes, trash, folders, tags, actions, bulk, states } = data;
   const theme = useNotesTheme();
-
-  const [view, setView] = useState<View>({ type: "smart", id: "all" });
-  const [search, setSearch] = useState("");
-  const [sort, setSort] = useState<SortKey>("updated");
-  const [tabs, setTabs] = useState<number[]>([]);
-  const [activeTab, setActiveTab] = useState<number | null>(null);
-  const [splitId, setSplitId] = useState<number | null>(null);
-  const [showCtx, setShowCtx] = useState(true);
-  const [expanded, setExpanded] = useState<Record<number, boolean>>({});
-  const [railOpen, setRailOpen] = useState(false);
-  const [modal, setModal] = useState<ModalKind | null>(null);
-  const [modalNote, setModalNote] = useState<NoteVM | null>(null);
-  const [menu, setMenu] = useState<MenuState | null>(null);
-  const [tagPick, setTagPick] = useState<{ note: NoteVM; x: number; y: number } | null>(null);
-  const [dropTarget, setDropTarget] = useState<number | null>(null);
-
-  const allNotes = view.type === "trash" ? trash : notes;
-  const noteById = useMemo(() => new Map(allNotes.map((n) => [n.id, n])), [allNotes]);
-  const tabNotes = tabs.map((id) => notes.find((n) => n.id === id)).filter(Boolean) as NoteVM[];
-  const active = activeTab != null ? notes.find((n) => n.id === activeTab) ?? null : null;
-  const splitNote = splitId != null ? notes.find((n) => n.id === splitId) ?? null : null;
-
-  const viewNotes = useMemo(() => {
-    let arr = view.type === "trash" ? trash : notes.slice();
-    if (view.type === "folder") {
-      const set = descendants(folders, Number(view.id));
-      arr = arr.filter((n) => n.folderId != null && set.has(n.folderId));
-    } else if (view.type === "tag") {
-      arr = arr.filter((n) => n.tags.includes(Number(view.id)));
-    } else if (view.id === "pinned") {
-      arr = arr.filter((n) => n.pinned);
-    } else if (view.id === "shared") {
-      arr = arr.filter((n) => n.sharedWith.length);
-    } else if (view.id === "recent") {
-      arr = arr.slice().sort((a, b) => b.updatedMs - a.updatedMs).slice(0, 8);
-    }
-    if (search) {
-      const q = search.toLowerCase();
-      arr = arr.filter((n) => n.title.toLowerCase().includes(q));
-    }
-    const s = arr.slice();
-    if (sort === "updated" || view.id === "recent") s.sort((a, b) => b.updatedMs - a.updatedMs);
-    else if (sort === "created") s.sort((a, b) => b.createdMs - a.createdMs);
-    else if (sort === "title") s.sort((a, b) => a.title.localeCompare(b.title));
-    if (view.id !== "recent") s.sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0));
-    return s;
-  }, [notes, trash, view, search, sort, folders]);
-
-  // ---- open / tabs ----
-  const openNote = useCallback((id: number, intoSplit?: boolean) => {
-    if (intoSplit) {
-      setSplitId(id);
-      return;
-    }
-    setTabs((t) => (t.includes(id) ? t : [...t, id]));
-    setActiveTab(id);
-    setRailOpen(false);
-  }, []);
-
-  const closeTab = useCallback(
-    (id: number) => {
-      setTabs((t) => {
-        const nt = t.filter((x) => x !== id);
-        if (activeTab === id) setActiveTab(nt[nt.length - 1] ?? null);
-        return nt;
-      });
-      if (splitId === id) setSplitId(null);
+  const recents = useRecents();
+  const name = useRotomUsername();
+  const { mode, rootRef, size } = useLayoutMode();
+  const [root, setRoot] = useState<HTMLElement | null>(null);
+  const setRootEl = useCallback(
+    (el: HTMLElement | null) => {
+      rootRef(el);
+      setRoot(el);
     },
-    [activeTab, splitId],
+    [rootRef],
   );
 
-  // Double-clicking "new note" must not create two notes: a bare async callback
-  // leaves every trigger enabled while it is in flight.
-  const { submit: newNote, isPending: creatingNote } = useGuardedSubmit(async () => {
-    const id = await actions.newNote({
-      folderId: view.type === "folder" ? Number(view.id) : null,
-    });
-    if (id != null) openNote(id);
-    toast(t("toast.created"));
-  });
+  const [view, setView] = useState<View>({ type: "smart", id: "home" });
+  const [openId, setOpenId] = useState<number | null>(null);
+  const [sort, setSort] = useState<SortKey>("updated");
+  const [panel, setPanel] = useState(false);
+  const [listOn, setListOn] = useState(false);
+  const [drawer, setDrawer] = useState(false);
+  const [modal, setModal] = useState<ModalKind | null>(null);
+  const [menu, setMenu] = useState<MenuState | null>(null);
+  const [tagPick, setTagPick] = useState<{ noteId: number; pos: Pos } | null>(null);
+  const [moveDlg, setMoveDlg] = useState<{ ids: number[]; subject: string; current?: number | null } | null>(null);
+  const [moveBusy, setMoveBusy] = useState(false);
+  const [purge, setPurge] = useState<NoteVM | null>(null);
+  const [purgeBusy, setPurgeBusy] = useState(false);
+  const [selectTitleId, setSelectTitleId] = useState<number | null>(null);
+  const [selectionKey, setSelectionKey] = useState(0);
+  const [saveState, setSaveState] = useState<SaveState>("saved");
 
-  const { submit: newFolder, isPending: creatingFolder } = useGuardedSubmit(async () => {
-    const name = window.prompt(t("sidebar.folderNamePrompt"));
-    if (!name?.trim()) return;
-    await actions.createFolder(name.trim());
-    toast(t("toast.folderCreated"), "info");
+  const phone = mode === "m-phone";
+  const isHome = view.type === "smart" && view.id === "home";
+  const isTrash = view.type === "trash";
+  const active = openId != null ? notes.find((n) => n.id === openId) ?? null : null;
+  // Wide layout with the details panel open and not much room: the list becomes an overlay.
+  const crowd = mode === "m-wide" && panel && !!active && !isHome && !isTrash && size.w < 1400;
+  const drawerOpen = drawer && mode !== "m-wide";
+  const listIsOverlay = !!active && (mode === "m-compact" || crowd) && !isHome && !isTrash;
+
+  // Drop the drawer / list overlay when the layout stops needing them.
+  useEffect(() => {
+    if (mode === "m-wide") setDrawer(false);
+  }, [mode]);
+
+  const status: "loading" | "error" | "ready" =
+    data.isLoading && notes.length === 0 ? "loading" : states.error && notes.length === 0 ? "error" : "ready";
+
+  // ---- navigation ----
+  const go = useCallback(
+    (v: View) => {
+      setView(v);
+      setDrawer(false);
+      setListOn(false);
+      setMenu(null);
+      if (mode === "m-phone" && v.type !== "smart") setOpenId(null);
+      if (mode === "m-phone" && v.type === "smart" && v.id === "all") setOpenId(null);
+    },
+    [mode],
+  );
+
+  const openNote = useCallback(
+    (id: number, fresh = false) => {
+      setOpenId(id);
+      setSelectTitleId(fresh ? id : null);
+      recents.visit(id);
+      setListOn(false);
+      setDrawer(false);
+      setView((v) => (v.type === "trash" || (v.type === "smart" && v.id === "home") ? { type: "smart", id: "all" } : v));
+    },
+    [recents],
+  );
+
+  const stepRecent = useCallback(
+    (to: number | null) => {
+      if (to == null) return;
+      setOpenId(to);
+      setSelectTitleId(null);
+      setView((v) => (v.type === "trash" || (v.type === "smart" && v.id === "home") ? { type: "smart", id: "all" } : v));
+    },
+    [],
+  );
+
+  const closePage = useCallback(() => {
+    setOpenId(null);
+    setListOn(false);
+  }, []);
+
+  // ---- creating ----
+  const { submit: newNote, isPending: creatingNote } = useGuardedSubmit(async () => {
+    const id = await actions.newNote({ folderId: view.type === "folder" ? Number(view.id) : null });
+    if (id != null) {
+      openNote(id, true);
+      toast(t("toast.created"));
+    }
   });
 
   const { submit: openTitle } = useGuardedSubmit(async (title: string) => {
     const found = notes.find((n) => n.title === title);
-    if (found) {
-      openNote(found.id);
-      return;
-    }
-    const id = await actions.newNote({ title, content: `<h1>${title}</h1><p><br></p>` });
+    if (found) return openNote(found.id);
+    const id = await actions.newNote({ title, content: `<h1>${escapeHtml(title)}</h1><p><br></p>` });
     if (id != null) openNote(id);
   });
 
-  // Creating from the link picker must not steal the writer's cursor, so the new
-  // note is created in the background instead of being opened like `openTitle` does.
+  // Creating from the link picker must not steal the writer's cursor: the note is made in the
+  // background instead of being opened like `openTitle` does.
   const { submit: createLinked } = useGuardedSubmit(async (title: string) => {
-    const id = await actions.newNote({ title, content: `<h1>${title}</h1><p><br></p>` });
+    const id = await actions.newNote({ title, content: `<h1>${escapeHtml(title)}</h1><p><br></p>` });
     if (id != null) toast(t("editor.createLinked", { title }));
   });
-
-  const { submit: quickCapture } = useGuardedSubmit(
-    async (init: { title: string; content: string }) => {
-      const id = await actions.newNote(init);
-      if (id != null) openNote(id);
-      toast(t("toast.created"));
-    },
-  );
 
   const { submit: pickTemplate } = useGuardedSubmit(async (tpl: { name: string; content: string }) => {
     const id = await actions.newNote({ title: tpl.name, content: tpl.content });
     if (id != null) openNote(id);
   });
 
-  // ---- pane handlers ----
-  const onCommit = useCallback(
-    (id: number, html: string, title: string) => {
-      cacheContent(id, html);
-      actions.saveNote(id, { content: html, title });
+  const captureNote = useCallback(
+    async (init: { title: string; content: string }) => {
+      const id = await actions.newNote(init);
+      if (id == null) return false;
+      openNote(id);
+      toast(t("toast.created"));
+      return true;
     },
-    [actions, cacheContent],
+    [actions, openNote, t],
+  );
+
+  // ---- note actions ----
+  const reportBulk = useCallback(
+    (r: BulkResult<number>) => {
+      if (r.failed.length || r.skipped.length) {
+        toast(t("bulk.resultFailed", { done: r.done.length, total: r.total, failed: r.failed.length }), "warn");
+      } else if (r.total) {
+        toast(t("bulk.result", { done: r.done.length, total: r.total }));
+      }
+    },
+    [t],
+  );
+
+  const trashNote = useCallback(
+    async (n: NoteVM) => {
+      const ok = await actions.deleteNote(n.id);
+      if (!ok) return;
+      recents.forget(n.id);
+      if (openId === n.id) closePage();
+      toast(t("toast.trashed"), "success", 6000, {
+        action: { label: t("common.restore"), onAction: () => void actions.restoreNote(n.id) },
+      });
+    },
+    [actions, closePage, openId, recents, t],
+  );
+
+  const duplicate = useCallback(
+    async (n: NoteVM) => {
+      const res = await DocumentsService.getDocument(n.id);
+      // Falling back to an empty body would copy the note with its text silently dropped.
+      if (!res.success || !res.data) {
+        toast(res.userMessage ?? t("toast.duplicateError"), "error");
+        return;
+      }
+      const id = await actions.newNote({
+        title: t("page.copyTitle", { title: n.title }),
+        content: res.data.content ?? `<h1>${escapeHtml(n.title)}</h1><p><br></p>`,
+        folderId: n.folderId,
+      });
+      if (id != null) toast(t("toast.duplicated"));
+    },
+    [actions, t],
+  );
+
+  const colorItems = useCallback(
+    (cur: MarkerKey | null, apply: (m: MarkerKey | null) => void): MenuState["items"] => [
+      { head: true, label: t("page.color") },
+      { label: t("colors.none"), dab: "none", on: cur === null, onClick: () => apply(null) },
+      ...MARKER_KEYS.map((k) => ({ label: t(`colors.${k}`), dab: k, on: cur === k, onClick: () => apply(k) })),
+    ],
+    [t],
+  );
+
+  const colorMenu = useCallback(
+    (n: NoteVM, pos: Pos) => {
+      const cur = markerOfType((n as { type?: number | null }).type);
+      setMenu({ ...pos, items: colorItems(cur, (m) => void actions.setMarker(n.id, m)) });
+    },
+    [actions, colorItems],
   );
 
   const noteMenu = useCallback(
-    (n: NoteVM, e: MouseEvent) => {
+    (n: NoteVM, pos: Pos) => {
+      const cur = markerOfType((n as { type?: number | null }).type);
       setMenu({
-        x: e.clientX,
-        y: e.clientY,
+        ...pos,
         items: [
           { icon: "file-text", label: t("contextMenu.open"), onClick: () => openNote(n.id) },
-          { icon: "split", label: t("contextMenu.openSplit"), onClick: () => setSplitId(n.id) },
           { sep: true },
           {
             icon: "pin",
             label: n.pinned ? t("contextMenu.unpin") : t("contextMenu.pin"),
-            onClick: () => actions.setPinned(n.id, !n.pinned),
+            onClick: () => void actions.setPinned(n.id, !n.pinned),
           },
-          { icon: "share", label: t("contextMenu.share"), onClick: () => { setModalNote(n); setModal("share"); } },
           {
-            icon: "copy",
-            label: t("contextMenu.duplicate"),
-            onClick: async () => {
-              const res = await DocumentsService.getDocument(n.id);
-              // Falling back to an empty template here would duplicate the note with its
-              // body silently dropped, so a failed read must abort the copy outright.
-              if (!res.success || !res.data) {
-                toast(res.userMessage ?? t("toast.duplicateError"), "error");
-                return;
-              }
-              await actions.newNote({
-                title: `${n.title} (copia)`,
-                content: res.data.content ?? `<h1>${n.title}</h1><p><br></p>`,
-              });
-            },
+            icon: "folder",
+            label: t("page.moveTo"),
+            onClick: () => setMoveDlg({ ids: [n.id], subject: n.title || t("list.untitled"), current: n.folderId ?? null }),
+          },
+          {
+            icon: "tag",
+            label: t("page.tag"),
+            onClick: () => setTagPick({ noteId: n.id, pos }),
+          },
+          {
+            icon: "swatch",
+            label: t("page.color"),
+            hint: t(`colors.${cur ?? "none"}`),
+            // Reopen as the colour menu once this one has closed itself.
+            onClick: () => window.setTimeout(() => colorMenu(n, pos), 0),
           },
           { sep: true },
-          view.type === "trash"
-            ? { icon: "history", label: t("contextMenu.restore"), onClick: () => actions.restoreNote(n.id) }
-            : {
-                icon: "trash",
-                label: t("contextMenu.delete"),
-                danger: true,
-                onClick: () => {
-                  actions.deleteNote(n.id);
-                  closeTab(n.id);
-                  toast(t("toast.deleted"), "warn");
-                },
-              },
+          { icon: "copy", label: t("contextMenu.duplicate"), onClick: () => void duplicate(n) },
+          { sep: true },
+          { icon: "trash", label: t("page.moveToTrash"), danger: true, onClick: () => void trashNote(n) },
         ],
       });
     },
-    [actions, openNote, closeTab, view.type],
+    [actions, colorMenu, duplicate, openNote, t, trashNote],
   );
 
-  const paneHandlers = {
-    onCommit,
-    onTogglePin: (n: NoteVM) => actions.setPinned(n.id, !n.pinned),
-    onShare: (n: NoteVM) => { setModalNote(n); setModal("share"); },
-    onHistory: (n: NoteVM) => { setModalNote(n); setModal("history"); },
-    onMore: noteMenu,
-    onOpenTitle: openTitle,
-    onCreateLinked: createLinked,
-    onAddTag: (n: NoteVM, e: MouseEvent) => setTagPick({ note: n, x: e.clientX, y: e.clientY }),
-    onRemoveTag: (id: number, tagId: number) => actions.toggleTag(id, tagId),
-  };
+  // ---- derived lists ----
+  const viewNotes = useMemo(() => {
+    let arr = notes.slice();
+    if (view.type === "folder") {
+      const set = descendants(folders, Number(view.id));
+      arr = arr.filter((n) => n.folderId != null && set.has(n.folderId));
+    } else if (view.type === "tag") {
+      arr = arr.filter((n) => n.tags.includes(Number(view.id)));
+    }
+    if (sort === "updated") arr.sort((a, b) => b.updatedMs - a.updatedMs);
+    else if (sort === "created") arr.sort((a, b) => b.createdMs - a.createdMs);
+    else arr.sort((a, b) => a.title.localeCompare(b.title));
+    return arr;
+  }, [notes, folders, view, sort]);
 
-  // ---- commands ----
+  const listKind: ListKind = view.type === "folder" ? "folder" : view.type === "tag" ? "tag" : "all";
+  const listTitle =
+    view.type === "folder"
+      ? folders.find((f) => f.id === Number(view.id))?.name ?? t("folders.title")
+      : view.type === "tag"
+        ? `#${tags.find((x) => x.id === Number(view.id))?.label ?? ""}`
+        : t("shell.all");
+
+  // ---- commands + keys ----
   const commands: Command[] = [
-    { id: "new", label: t("commands.newNote"), icon: "plus", kbd: "⌘N", run: newNote },
-    { id: "qc", label: t("commands.quickCapture"), icon: "zap", kbd: "⌘⇧N", run: () => setModal("qc") },
+    { id: "new", label: t("commands.newNote"), icon: "plus", kbd: "Ctrl Alt N", run: () => void newNote() },
     { id: "tpl", label: t("commands.fromTemplate"), icon: "layers", run: () => setModal("templates") },
-    { id: "split", label: t("commands.splitView"), icon: "split", kbd: "⌘\\", run: () => activeTab && setSplitId(activeTab) },
-    { id: "graph", label: t("commands.knowledgeGraph"), icon: "network", run: () => setModal("graph") },
     {
       id: "theme",
       label: t("commands.toggleTheme"),
       icon: theme.theme === "dark" ? "sun" : "moon",
       run: theme.toggleTheme,
     },
-    { id: "pin", label: t("commands.togglePin"), icon: "pin", run: () => active && actions.setPinned(active.id, !active.pinned) },
+    ...(active
+      ? [
+          {
+            id: "pin",
+            label: t("commands.togglePin"),
+            icon: "pin" as const,
+            run: () => void actions.setPinned(active.id, !active.pinned),
+          },
+          { id: "panel", label: t("commands.toggleDetails"), icon: "info" as const, kbd: "Ctrl \\", run: () => setPanel((p) => !p) },
+        ]
+      : []),
   ];
 
-  // ---- keyboard ----
-  useEffect(() => {
-    const h = (e: KeyboardEvent) => {
-      const mod = e.metaKey || e.ctrlKey;
-      if (mod && e.key.toLowerCase() === "k") {
-        e.preventDefault();
-        setModal((m) => (m === "cmdk" ? null : "cmdk"));
-      } else if (mod && e.shiftKey && e.key.toLowerCase() === "n") {
-        e.preventDefault();
-        setModal("qc");
-      } else if (mod && e.key.toLowerCase() === "n") {
-        e.preventDefault();
-        void newNote();
-      } else if (mod && e.key === "\\") {
-        e.preventDefault();
-        setSplitId((s) => (s ? null : activeTab));
-      }
-    };
-    window.addEventListener("keydown", h);
-    return () => window.removeEventListener("keydown", h);
-  }, [newNote, activeTab]);
+  useShortcuts(root, {
+    search: () => setModal((m) => (m === "cmdk" ? null : "cmdk")),
+    newNote: () => void newNote(),
+    splitToggle: () => active && setPanel((p) => !p),
+    back: () => stepRecent(recents.back()),
+    forward: () => stepRecent(recents.forward()),
+    escape: () => {
+      if (drawer) setDrawer(false);
+      else if (listOn) setListOn(false);
+    },
+  });
 
-  const liveNotes = notes; // for palette / graph / backlinks
+  const skipToMain = () => {
+    const main = document.getElementById("nt-main");
+    const all = main?.querySelectorAll<HTMLElement>('textarea,input,button,a[href],[contenteditable="true"]') ?? [];
+    for (const el of Array.from(all)) {
+      if ((el as HTMLButtonElement).disabled || el.offsetParent === null) continue;
+      el.focus();
+      return;
+    }
+  };
+
+  const sync: SyncState = states.offline
+    ? "offline"
+    : saveState === "saving"
+      ? "saving"
+      : saveState === "error" || saveState === "toolarge"
+        ? "error"
+        : "ok";
+
+  const folderActions = useMemo(
+    () => ({
+      create: async (n: string, color: string, parentId: number | null) => {
+        const ok = await actions.createFolder(n, color, parentId);
+        if (ok) toast(t("toast.folderCreated"), "info");
+        return ok;
+      },
+      update: (id: number, d: { name?: string; color?: string; parentId?: number | null }) => actions.updateFolder(id, d),
+      remove: async (id: number) => {
+        const gone = descendants(folders, id);
+        const ok = await actions.deleteFolder(id);
+        if (ok) {
+          if (view.type === "folder" && gone.has(Number(view.id))) go({ type: "smart", id: "all" });
+          toast(t("toast.folderDeleted"), "info");
+        }
+        return ok;
+      },
+    }),
+    [actions, folders, go, t, view],
+  );
+
+  const tagActions = useMemo(
+    () => ({
+      create: async (label: string, color: string) => {
+        const ok = await actions.createTag(label, color);
+        if (ok) toast(t("toast.tagCreated"), "info");
+        return ok;
+      },
+      update: (id: number, d: { label?: string; color?: string }) => actions.updateTag(id, d),
+      remove: async (id: number) => {
+        const ok = await actions.deleteTag(id);
+        if (ok) {
+          if (view.type === "tag" && Number(view.id) === id) go({ type: "smart", id: "all" });
+          toast(t("toast.tagDeleted"), "info");
+        }
+        return ok;
+      },
+    }),
+    [actions, go, t, view],
+  );
+
+  const tagNote = tagPick ? notes.find((n) => n.id === tagPick.noteId) : undefined;
+  const rootCls = [
+    "nt-app relative flex h-[calc(100dvh_-_var(--sr-nav-h,3rem))] w-full min-w-0 overflow-hidden bg-nt-desk font-nt text-[14px] leading-[1.45] text-nt-ink outline-none",
+    mode,
+    phone ? "flex-col" : "",
+    crowd ? "crowd" : "",
+  ]
+    .filter(Boolean)
+    .join(" ");
+
+  const showList = !isHome && !isTrash && !states.sessionEnded;
+  const hasPage = showList && !!active;
 
   return (
-    <div
-      className="nt-app flex h-[calc(100dvh_-_var(--sr-nav-h,3rem))] w-full min-w-0 flex-col overflow-hidden bg-nt-bg font-nt text-nt-fg"
-      data-theme={theme.theme}
-      style={theme.accentStyle}
-    >
-      <TopNav
-        activeTitle={active?.title ?? null}
-        onMenu={() => setRailOpen((o) => !o)}
-        onSearch={() => setModal("cmdk")}
-        onGraph={() => setModal("graph")}
-        onTemplates={() => setModal("templates")}
+    <div ref={setRootEl} className={rootCls} data-theme={theme.theme} style={theme.rootStyle} tabIndex={-1}>
+      <button
+        type="button"
+        onClick={skipToMain}
+        className="absolute left-3 top-2 z-[300] h-9 rounded-lg bg-nt-btn px-3.5 font-bold text-nt-btn-ink opacity-0 pointer-events-none focus:pointer-events-auto focus:opacity-100"
+      >
+        {t("shell.skip")}
+      </button>
+
+      <Sidebar
+        folders={folders}
+        tags={tags}
+        notes={notes}
+        trashCount={trash.length}
+        view={view}
+        go={go}
+        drawer={drawerOpen}
+        onOpenDrawer={() => setDrawer(true)}
+        onCloseDrawer={() => setDrawer(false)}
+        onNew={() => void newNote()}
+        newBusy={creatingNote}
+        onSearch={() => {
+          setDrawer(false);
+          setModal("cmdk");
+        }}
+        onSettings={() => {
+          setDrawer(false);
+          setModal("settings");
+        }}
+        settingsOpen={modal === "settings"}
+        onMoveNote={(id, folderId) => {
+          void actions.moveNote(id, folderId).then((ok) => ok && toast(t("move.done")));
+        }}
+        folderActions={folderActions}
+        tagActions={tagActions}
+        sync={sync}
       />
 
-      <div className="relative flex min-h-0 flex-1">
-        {railOpen && (
-          <div
-            className="fixed inset-x-0 bottom-0 top-[var(--sr-nav-h,3rem)] z-[55] bg-black/50 md:hidden"
-            onClick={() => setRailOpen(false)}
-          />
-        )}
-        <Sidebar
-          folders={folders}
-          tags={tags}
-          notes={notes}
-          view={view}
-          setView={(v) => { setView(v); setRailOpen(false); }}
-          expanded={expanded}
-          toggleExpand={(id) => setExpanded((x) => ({ ...x, [id]: !x[id] }))}
-          onNew={newNote}
-          newBusy={creatingNote}
-          onCapture={() => setModal("qc")}
-          onNewFolder={newFolder}
-          newFolderBusy={creatingFolder}
-          onMoveNote={(id, folderId) => actions.moveNote(id, folderId)}
-          dropTarget={dropTarget}
-          setDropTarget={setDropTarget}
-          theme={theme.theme}
-          toggleTheme={theme.toggleTheme}
-          railOpen={railOpen}
-        />
-
-        <NoteList
-          notes={viewNotes}
-          folders={folders}
-          tags={tags}
-          view={view}
-          search={search}
-          setSearch={setSearch}
-          sort={sort}
-          setSort={setSort}
-          activeId={activeTab}
-          onOpen={openNote}
-          onNew={newNote}
-          newBusy={creatingNote}
-          onContext={noteMenu}
-        />
-
-        <EditorColumn
-          {...paneHandlers}
-          active={active}
-          splitNote={splitNote}
-          tabs={tabNotes}
-          activeTab={activeTab}
-          onSelectTab={openNote}
-          onCloseTab={closeTab}
-          onNewTab={newNote}
-          newBusy={creatingNote}
-          showCtx={showCtx}
-          onToggleCtx={() => setShowCtx((s) => !s)}
-          onSplit={(id) => setSplitId(id)}
-          onCloseSplit={() => setSplitId(null)}
-          notes={liveNotes}
-          folders={folders}
-          tags={tags}
-          reading={theme.reading}
-          width={theme.width}
-          contentById={contentById}
-          onCacheContent={cacheContent}
-          onNew={newNote}
-          onOpenTemplates={() => setModal("templates")}
-          onOpenGraph={() => setModal("graph")}
-        />
+      <div id="nt-main" className="relative flex min-h-0 min-w-0 flex-1 flex-col">
+        {states.offline && <OfflineBand onRetry={states.retry} />}
+        <div className="relative flex min-h-0 flex-1">
+          {states.sessionEnded ? (
+            <div className="min-h-0 flex-1 overflow-y-auto bg-nt-paper">
+              <SessionEndedState onRelogin={() => void signIn("boffmedia")} />
+            </div>
+          ) : isHome ? (
+            <HomeView
+              notes={notes}
+              folders={folders}
+              name={name}
+              status={status}
+              busy={creatingNote}
+              onRetry={states.retry}
+              onOpen={openNote}
+              onCreate={captureNote}
+              onNew={() => void newNote()}
+              onTemplates={() => setModal("templates")}
+              onGoAll={() => go({ type: "smart", id: "all" })}
+            />
+          ) : isTrash ? (
+            <TrashView
+              notes={trash}
+              folders={folders}
+              status={status}
+              onRetry={states.retry}
+              onRestore={(n) => void actions.restoreNote(n.id).then((ok) => ok && toast(t("toast.restoredNote"), "info"))}
+              onPurge={setPurge}
+            />
+          ) : (
+            <>
+              <div
+                className={
+                  listIsOverlay
+                    ? listOn
+                      ? "absolute inset-y-0 left-0 z-[18] flex min-h-0 shadow-[var(--nt-shadow)]"
+                      : "hidden"
+                    : "flex min-h-0"
+                }
+              >
+                <NoteList
+                  notes={viewNotes}
+                  kind={listKind}
+                  title={listTitle}
+                  folders={folders}
+                  tags={tags}
+                  status={status}
+                  onRetry={states.retry}
+                  sort={sort}
+                  onSort={setSort}
+                  activeId={openId}
+                  overlay={listIsOverlay}
+                  onOpen={(id) => openNote(id)}
+                  onNew={() => void newNote()}
+                  newBusy={creatingNote}
+                  onMenu={noteMenu}
+                  onOpenDrawer={() => setDrawer(true)}
+                  selectionResetKey={selectionKey}
+                  onBulkMove={(ids) =>
+                    setMoveDlg({ ids, subject: t("bulk.selected", { count: ids.length }) })
+                  }
+                  onBulkPin={async (ids, pinned) => reportBulk(await bulk.setPinned(ids, pinned))}
+                  onBulkTrash={async (ids) => {
+                    const r = await bulk.trash(ids);
+                    ids.filter((id) => r.done.includes(id)).forEach((id) => recents.forget(id));
+                    if (openId != null && r.done.includes(openId)) closePage();
+                    reportBulk(r);
+                    setSelectionKey((k) => k + 1);
+                  }}
+                />
+              </div>
+              <div
+                className={`relative flex min-h-0 min-w-0 flex-1 bg-nt-paper m-phone:absolute m-phone:inset-0 m-phone:z-[15] ${
+                  hasPage ? "" : "m-phone:hidden"
+                }`}
+              >
+                <EditorColumn
+                  active={active}
+                  notes={notes}
+                  folders={folders}
+                  tags={tags}
+                  reading={theme.reading}
+                  width={theme.width}
+                  marker={theme.marker}
+                  offline={states.offline}
+                  nav={{
+                    canBack: recents.canBack,
+                    canForward: recents.canForward,
+                    onBack: () => stepRecent(recents.back()),
+                    onForward: () => stepRecent(recents.forward()),
+                    onClosePage: closePage,
+                    onToggleList: () => setListOn((o) => !o),
+                    listOpen: listOn,
+                  }}
+                  panelOn={panel}
+                  onTogglePanel={() => setPanel((p) => !p)}
+                  selectTitle={!!active && selectTitleId === active.id}
+                  onSave={(id, html, title) => actions.saveNote(id, { content: html, title })}
+                  onSaveState={setSaveState}
+                  onTogglePin={(n) => void actions.setPinned(n.id, !n.pinned)}
+                  onMenu={noteMenu}
+                  onMove={(n) => setMoveDlg({ ids: [n.id], subject: n.title || t("list.untitled"), current: n.folderId ?? null })}
+                  onColor={colorMenu}
+                  onAddTag={(n, pos) => setTagPick({ noteId: n.id, pos })}
+                  onRemoveTag={(id, tagId) => void actions.toggleTag(id, tagId)}
+                  onOpenTitle={(title) => void openTitle(title)}
+                  onCreateLinked={(title) => void createLinked(title)}
+                  onRemoveDenied={() => {
+                    if (openId != null) recents.forget(openId);
+                    closePage();
+                  }}
+                  onRelogin={() => void signIn("boffmedia")}
+                  onNew={() => void newNote()}
+                  newBusy={creatingNote}
+                  onOpenTemplates={() => setModal("templates")}
+                />
+              </div>
+            </>
+          )}
+        </div>
       </div>
+
+      <TabBar
+        active={modal === "settings" ? "settings" : isHome ? "home" : "all"}
+        onHome={() => go({ type: "smart", id: "home" })}
+        onAll={() => go({ type: "smart", id: "all" })}
+        onNew={() => void newNote()}
+        newBusy={creatingNote}
+        onSearch={() => setModal("cmdk")}
+        onSettings={() => setModal("settings")}
+      />
 
       {modal === "cmdk" && (
         <CommandPalette
-          notes={liveNotes}
+          notes={notes}
+          folders={folders}
+          tags={tags}
           commands={commands}
           onClose={() => setModal(null)}
-          onOpenNote={openNote}
-        />
-      )}
-      {modal === "qc" && (
-        <QuickCapture
-          onClose={() => setModal(null)}
-          onSave={quickCapture}
+          onOpenNote={(id) => {
+            setModal(null);
+            openNote(id);
+          }}
+          onOpenFolder={(id) => {
+            setModal(null);
+            go({ type: "folder", id });
+          }}
+          onOpenTag={(id) => {
+            setModal(null);
+            go({ type: "tag", id });
+          }}
+          onCreate={(title) => {
+            setModal(null);
+            void openTitle(title);
+          }}
         />
       )}
       {modal === "templates" && (
         <TemplatePicker
           onClose={() => setModal(null)}
-          onPick={pickTemplate}
-        />
-      )}
-      {modal === "share" && modalNote && (
-        <ShareDialog
-          note={notes.find((n) => n.id === modalNote.id) ?? modalNote}
-          onClose={() => setModal(null)}
-          onShare={(uuid) => { actions.shareNote(modalNote.id, uuid); toast(t("toast.shared")); }}
-          onUnshare={(uuid) => actions.unshareNote(modalNote.id, uuid)}
-          onTogglePublic={(isPublic) => actions.setPublic(modalNote.id, isPublic)}
-        />
-      )}
-      {modal === "history" && modalNote && (
-        <VersionHistory
-          note={modalNote}
-          onClose={() => setModal(null)}
-          onRestore={async (versionId) => {
-            await DocumentsService.restoreVersion(versionId);
-            await actions.refetchNotes();
-            toast(t("toast.restored"), "info");
+          onPick={(tpl) => {
+            setModal(null);
+            void pickTemplate(tpl);
           }}
         />
       )}
-      {modal === "graph" && (
-        <GraphView
-          notes={liveNotes}
-          activeId={activeTab}
-          contentById={contentById}
-          onClose={() => setModal(null)}
-          onOpenNote={openNote}
+      {modal === "settings" && <TweaksPanel onClose={() => setModal(null)} />}
+
+      {moveDlg && (
+        <MoveDialog
+          folders={folders}
+          subject={moveDlg.subject}
+          currentFolderId={moveDlg.current}
+          busy={moveBusy}
+          onClose={() => setMoveDlg(null)}
+          onPick={async (folderId) => {
+            setMoveBusy(true);
+            if (moveDlg.ids.length === 1) {
+              const ok = await actions.moveNote(moveDlg.ids[0], folderId);
+              if (ok) toast(t("move.done"));
+              setMoveBusy(false);
+              if (ok) setMoveDlg(null);
+              return;
+            }
+            const r = await bulk.move(moveDlg.ids, folderId);
+            setMoveBusy(false);
+            reportBulk(r);
+            setMoveDlg(null);
+            setSelectionKey((k) => k + 1);
+          }}
+        />
+      )}
+
+      {purge && (
+        <ConfirmDialog
+          kind="purge"
+          name={purge.title || t("list.untitled")}
+          busy={purgeBusy}
+          onClose={() => setPurge(null)}
+          onConfirm={async () => {
+            setPurgeBusy(true);
+            const ok = await actions.purgeNote(purge.id);
+            setPurgeBusy(false);
+            if (ok) {
+              setPurge(null);
+              toast(t("toast.purged"), "info");
+            }
+          }}
         />
       )}
 
       {menu && <ContextMenu x={menu.x} y={menu.y} items={menu.items} onClose={() => setMenu(null)} />}
-      {tagPick && (
+      {tagPick && tagNote && (
         <TagPicker
           tags={tags}
-          current={tagPick.note.tags}
-          x={tagPick.x}
-          y={tagPick.y}
+          current={tagNote.tags}
+          x={tagPick.pos.x}
+          y={tagPick.pos.y}
           onClose={() => setTagPick(null)}
-          onToggle={(tagId) => actions.toggleTag(tagPick.note.id, tagId)}
+          onToggle={(tagId) => void actions.toggleTag(tagNote.id, tagId)}
           onCreate={async (label) => {
-            await actions.createTag(label);
-            toast(t("toast.tagCreated"), "info");
+            if (await actions.createTag(label)) toast(t("toast.tagCreated"), "info");
           }}
         />
       )}
 
-      <TweaksPanel />
       <ToastHost />
     </div>
   );
+}
+
+function escapeHtml(s: string): string {
+  return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 }

@@ -84,9 +84,9 @@ const config: Config = {
         // Notes (SmartRotom) — linked-notes quad type system (self-hosted).
         // IBM Plex Mono stands in for the handoff's Roboto Mono; the optional
         // serif reading mode uses a system serif stack (no new font added).
-        nt: ["Inter", "ui-sans-serif", "system-ui", "sans-serif"],
-        "nt-display": ["Orbitron", "ui-sans-serif", "system-ui", "sans-serif"],
-        "nt-mono": ["IBM Plex Mono", "ui-monospace", "monospace"],
+        nt: ["Instrument Sans", "system-ui", "-apple-system", "Segoe UI", "sans-serif"],
+        "nt-display": ["Bricolage Grotesque", "Instrument Sans", "sans-serif"],
+        "nt-mono": ["JetBrains Mono", "ui-monospace", "Consolas", "monospace"],
         "nt-read": ["Georgia", "Cambria", "Times New Roman", "serif"],
         // Arcade (SmartRotom) — synthwave triple type system (self-hosted).
         // Press Start 2P is the pixel display face: it ships a single 400 weight
@@ -554,10 +554,37 @@ const config: Config = {
           accent: "rgb(var(--nt-accent) / <alpha-value>)",
           "accent-fg": "rgb(var(--nt-accent-fg) / <alpha-value>)",
           "on-accent": "rgb(var(--nt-on-accent) / <alpha-value>)",
-          ok: "rgb(var(--nt-c-success) / <alpha-value>)",
-          warn: "rgb(var(--nt-c-warning) / <alpha-value>)",
-          bad: "rgb(var(--nt-c-error) / <alpha-value>)",
+          ok: "rgb(var(--nt-ok) / <alpha-value>)",
+          warn: "rgb(var(--nt-warn) / <alpha-value>)",
+          bad: "rgb(var(--nt-bad) / <alpha-value>)",
           info: "rgb(var(--nt-c-info) / <alpha-value>)",
+          // ── Rotulador tokens (design/styles.css), var-backed, light default ──
+          paper: "rgb(var(--nt-paper) / <alpha-value>)",
+          desk: "rgb(var(--nt-desk) / <alpha-value>)",
+          side: "rgb(var(--nt-side) / <alpha-value>)",
+          raise: "rgb(var(--nt-raise) / <alpha-value>)",
+          ink: "rgb(var(--nt-ink) / <alpha-value>)",
+          ink2: "rgb(var(--nt-ink2) / <alpha-value>)",
+          ink3: "rgb(var(--nt-ink3) / <alpha-value>)",
+          line: "var(--nt-line)",
+          line2: "var(--nt-line2)",
+          press: "var(--nt-press)",
+          mk: "rgb(var(--nt-mk) / <alpha-value>)",
+          pen: "rgb(var(--nt-pen) / <alpha-value>)",
+          "pen-soft": "rgb(var(--nt-pen-soft) / <alpha-value>)",
+          "ok-soft": "rgb(var(--nt-ok-soft) / <alpha-value>)",
+          "warn-soft": "rgb(var(--nt-warn-soft) / <alpha-value>)",
+          "bad-soft": "rgb(var(--nt-bad-soft) / <alpha-value>)",
+          btn: "rgb(var(--nt-btn) / <alpha-value>)",
+          "btn-ink": "rgb(var(--nt-btn-ink) / <alpha-value>)",
+          dot: "var(--nt-dot)",
+          // six marker hues (D3 keys m1..m6 = amarillo, verde, rosa, azul, naranja, lila)
+          m1: "rgb(var(--nt-m1) / <alpha-value>)",
+          m2: "rgb(var(--nt-m2) / <alpha-value>)",
+          m3: "rgb(var(--nt-m3) / <alpha-value>)",
+          m4: "rgb(var(--nt-m4) / <alpha-value>)",
+          m5: "rgb(var(--nt-m5) / <alpha-value>)",
+          m6: "rgb(var(--nt-m6) / <alpha-value>)",
         },
 
         // ── Taxi (SmartRotom) · "Teras Transit" ─────────────────────────────
@@ -1558,6 +1585,11 @@ const config: Config = {
         },
       },
       keyframes: {
+        // Notas (Rotulador) — values from design/styles.css
+        "nt-spin": { to: { transform: "rotate(360deg)" } },
+        "nt-sk": { to: { backgroundPosition: "-200% 0" } },
+        "nt-pop": { from: { opacity: "0", transform: "translateY(6px) scale(.985)" } },
+        "nt-in": { from: { transform: "translateX(24px)", opacity: "0" } },
         // Existing animations
         "accordion-down": {
           from: { height: "0" },
@@ -1897,6 +1929,10 @@ const config: Config = {
         },
       },
       animation: {
+        "nt-spin": "nt-spin .7s linear infinite",
+        "nt-sk": "nt-sk 1.2s linear infinite",
+        "nt-pop": "nt-pop .16s ease-out",
+        "nt-in": "nt-in .18s ease-out",
         // v3 named animation (animate-fade). See @boffmedia/tailwind-config.
         ...scales.animation,
         // Existing animations
@@ -2513,7 +2549,14 @@ const config: Config = {
     // The editor prose (`.nt-app .nt-doc`) and thin scrollbar live here as components so
     // no per-app CSS file is needed — descendant-styled contentEditable output
     // is the "absolutely necessary" case.
-    plugin(({ addBase, addComponents }) => {
+    plugin(({ addBase, addComponents, addVariant }) => {
+      // Layout modes (set as a class on the `.nt-app` root by useLayoutMode):
+      // m-wide / m-narrow / m-compact (854x480) / m-phone, plus m-rail for the two rail modes.
+      addVariant("m-wide", ".nt-app.m-wide &")
+      addVariant("m-narrow", ".nt-app.m-narrow &")
+      addVariant("m-compact", ".nt-app.m-compact &")
+      addVariant("m-phone", ".nt-app.m-phone &")
+      addVariant("m-rail", [".nt-app.m-narrow &", ".nt-app.m-compact &"])
       const constant = {
         // orange brand ramp
         "--nt-50": "255 247 237", "--nt-100": "255 237 213", "--nt-200": "254 215 170",
@@ -2525,6 +2568,10 @@ const config: Config = {
         "--nt-c-accent": "217 70 239", "--nt-c-success": "16 185 129",
         "--nt-c-warning": "245 158 11", "--nt-c-error": "239 68 68",
         "--nt-c-info": "139 92 246",
+        // Rotulador marker hues (theme-independent)
+        "--nt-m1": "255 225 74", "--nt-m2": "164 232 140", "--nt-m3": "255 158 198",
+        "--nt-m4": "146 203 255", "--nt-m5": "255 184 110", "--nt-m6": "203 180 255",
+        "--nt-band": "56%",
       }
       const dark = {
         "--nt-bg": "3 6 9", "--nt-bg-1": "8 13 24", "--nt-bg-2": "12 19 33",
@@ -2537,6 +2584,18 @@ const config: Config = {
         "--nt-accent": "249 115 22", "--nt-accent-fg": "251 146 60", "--nt-on-accent": "31 13 2",
         // Tag labels: the tag colour pulled toward white until >= 4.6 on its own 14% tint (all 7 keys).
         "--nt-tag-ink-keep": "74%", "--nt-tag-ink-toward": "white",
+        // Rotulador (dark)
+        "--nt-paper": "27 30 38", "--nt-desk": "16 18 23", "--nt-side": "21 24 30", "--nt-raise": "36 40 50",
+        "--nt-ink": "236 238 243", "--nt-ink2": "177 184 199", "--nt-ink3": "141 150 169",
+        "--nt-line": "rgb(255 255 255 / .1)", "--nt-line2": "rgb(255 255 255 / .19)", "--nt-press": "rgb(255 255 255 / .12)",
+        "--nt-mk": "255 225 74", "--nt-band": "88%",
+        "--nt-pen": "163 185 255", "--nt-pen-soft": "35 43 71",
+        "--nt-ok": "116 216 160", "--nt-ok-soft": "23 48 34",
+        "--nt-warn": "242 198 94", "--nt-warn-soft": "58 47 18",
+        "--nt-bad": "255 144 133", "--nt-bad-soft": "59 31 29",
+        "--nt-btn": "255 225 74", "--nt-btn-ink": "20 27 45",
+        "--nt-dot": "rgb(255 255 255 / .1)",
+        "--nt-shadow": "0 22px 54px -14px rgb(0 0 0 / .75), 0 2px 8px rgb(0 0 0 / .4)",
       }
       const light = {
         "--nt-bg": "244 247 251", "--nt-bg-1": "248 250 253", "--nt-bg-2": "255 255 255",
@@ -2550,14 +2609,28 @@ const config: Config = {
         "--nt-accent": "234 88 12", "--nt-accent-fg": "160 54 9", "--nt-on-accent": "31 13 2",
         // Tag labels: the tag colour pulled toward black until >= 4.6 on its own 14% tint (all 7 keys).
         "--nt-tag-ink-keep": "58%", "--nt-tag-ink-toward": "black",
+        // Rotulador (light, default)
+        "--nt-paper": "252 252 253", "--nt-desk": "233 236 240", "--nt-side": "242 244 246", "--nt-raise": "255 255 255",
+        "--nt-ink": "20 27 45", "--nt-ink2": "67 77 102", "--nt-ink3": "98 108 133",
+        "--nt-line": "rgb(20 27 45 / .12)", "--nt-line2": "rgb(20 27 45 / .22)", "--nt-press": "rgb(20 27 45 / .11)",
+        "--nt-mk": "255 225 74", "--nt-band": "56%",
+        "--nt-pen": "36 67 198", "--nt-pen-soft": "231 236 252",
+        "--nt-ok": "23 104 63", "--nt-ok-soft": "223 243 231",
+        "--nt-warn": "122 79 0", "--nt-warn-soft": "255 241 201",
+        "--nt-bad": "176 42 32", "--nt-bad-soft": "252 230 227",
+        "--nt-btn": "20 27 45", "--nt-btn-ink": "255 255 255",
+        "--nt-dot": "rgb(20 27 45 / .13)",
+        "--nt-shadow": "0 20px 50px -16px rgb(20 27 45 / .38), 0 2px 8px rgb(20 27 45 / .08)",
       }
       addBase({
-        ".nt-app": { ...constant, ...dark, colorScheme: "dark" },
-        '.nt-app[data-theme="light"]': { ...light, colorScheme: "light" },
+        // Rotulador: light is the default, dark on [data-theme="dark"].
+        ".nt-app": { ...constant, ...light, colorScheme: "light" },
+        '.nt-app[data-theme="dark"]': { ...dark, colorScheme: "dark" },
+        ".nt-app.m-compact": { fontSize: "13px" },
         ".nt-app ::selection": { background: "rgb(var(--nt-accent) / .30)" },
         // accent-fg is the readable-as-text accent (>= 4.5 on white in light, >= 3:1 focus in both)
         ".nt-app :focus-visible": {
-          outline: "2px solid rgb(var(--nt-accent-fg))",
+          outline: "2px solid rgb(var(--nt-pen))",
           outlineOffset: "2px",
         },
       })
@@ -2710,6 +2783,16 @@ const config: Config = {
         ".nt-app .ck.ck-toolbar .ck.ck-toolbar__separator": { background: "var(--nt-border-2)" },
         ".nt-app .nt-mention-item": { fontSize: "0.8125rem" },
         ".nt-app .nt-mention-new": { fontStyle: "italic" },
+        // No toolbar: the "/" menu and the selection bubble replace it (SL1-T32).
+        ".nt-app .ck.ck-editor__top": { display: "none" },
+        // Rotulador mark: GHS-allowed <mark class="nt-mk-m1..m6"> — a marker band under the text.
+        ".nt-app .nt-doc mark[class*='nt-mk-']": { backgroundColor: "transparent", color: "inherit", padding: "0 .12em", margin: "0 -.12em" },
+        ...Object.fromEntries(
+          ["m1", "m2", "m3", "m4", "m5", "m6"].map((k) => [
+            `.nt-app .nt-doc mark.nt-mk-${k}`,
+            { backgroundImage: `linear-gradient(transparent var(--nt-band), rgb(var(--nt-${k})) var(--nt-band))` },
+          ]),
+        ),
         // CKEditor wraps tables in figure.table; its own `.ck-content .table table`
         // rules outrank the plain `.nt-doc table` look, so the nt table style is
         // re-stated at figure specificity.

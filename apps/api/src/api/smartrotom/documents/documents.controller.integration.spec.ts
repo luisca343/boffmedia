@@ -4,6 +4,7 @@ import {
   CanActivate,
   ExecutionContext,
   UnauthorizedException,
+  ForbiddenException,
   BadRequestException,
 } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
@@ -12,6 +13,8 @@ import { Reflector } from '@nestjs/core';
 const request = require('supertest') as typeof import('supertest');
 import { NotesController } from './notes.controller';
 import { NewsController } from './news.controller';
+import { FoldersTagsController } from './folders-tags.controller';
+import { VersionsController } from './versions.controller';
 import { NewsRuleError } from './services/news.service';
 import { DocumentsFacadeService } from './documents.facade.service';
 import { GlobalExceptionFilter } from '@/common/filters/global-exception.filter';
@@ -30,6 +33,12 @@ class AllowAllGuard implements CanActivate {
 
 const mockFacade: jest.Mocked<Partial<DocumentsFacadeService>> = {
   getDocumentById: jest.fn(),
+  getHeldDocument: jest.fn(),
+  getDocumentShares: jest.fn(),
+  getTags: jest.fn(),
+  toggleNoteTag: jest.fn(),
+  getVersions: jest.fn(),
+  snapshotVersion: jest.fn(),
   createDocument: jest.fn(),
   updateDocument: jest.fn(),
   deleteDocument: jest.fn(),
@@ -61,7 +70,12 @@ describe('DocumentsController — integration (ValidationPipe + GlobalExceptionF
 
   beforeAll(async () => {
     const module: TestingModule = await Test.createTestingModule({
-      controllers: [NotesController, NewsController],
+      controllers: [
+        NotesController,
+        NewsController,
+        FoldersTagsController,
+        VersionsController,
+      ],
       providers: [
         { provide: DocumentsFacadeService, useValue: mockFacade },
         { provide: Reflector, useValue: new Reflector() },
@@ -84,6 +98,8 @@ describe('DocumentsController — integration (ValidationPipe + GlobalExceptionF
     // runs as a signed-in caller.
 
     app.use((req: any, _res: any, next: any) => {
+      // `x-anonymous` models a signed-out reader on the optional-auth route.
+      if (req.headers['x-anonymous']) return next();
       req.user = {
         userId: 1,
 
@@ -136,6 +152,115 @@ describe('DocumentsController — integration (ValidationPipe + GlobalExceptionF
       );
 
       expect(res.status).toBe(400);
+    });
+
+    it('serves a public note to a signed-out reader (no holder check)', async () => {
+      (mockFacade.getDocumentById! as jest.Mock).mockResolvedValue({
+        id: 1,
+        title: 'Public',
+        public: true,
+      } as any);
+
+      const res = await request(app.getHttpServer())
+        .get('/smartrotom/documents/document/1')
+        .set('x-anonymous', '1');
+
+      expect(res.status).toBe(200);
+      expect(mockFacade.getDocumentById).toHaveBeenCalledWith(1, undefined);
+      expect(mockFacade.getHeldDocument).not.toHaveBeenCalled();
+    });
+  });
+
+  // ==================== SEC1: holder-only sites ====================
+
+  describe('holder-only routes prove the caller holds the note (SEC1)', () => {
+    const sites: Array<{
+      name: string;
+      call: () => PromiseLike<{ status: number }>;
+      guarded: () => jest.Mock;
+      setup?: () => void;
+    }> = [
+      {
+        name: 'GET document/:id/shares',
+        call: () =>
+          request(app.getHttpServer()).get('/smartrotom/documents/document/7/shares'),
+        guarded: () => mockFacade.getDocumentShares as jest.Mock,
+      },
+      {
+        name: 'POST note/user',
+        call: () =>
+          request(app.getHttpServer())
+            .post('/smartrotom/documents/note/user')
+            .send({ documentId: 7, uuid: '11111111-2222-3333-4444-555555555555' }),
+        guarded: () => mockFacade.addNoteToUser as jest.Mock,
+      },
+      {
+        name: 'DELETE note/user',
+        call: () =>
+          request(app.getHttpServer())
+            .delete('/smartrotom/documents/note/user')
+            .send({ documentId: 7, uuid: '11111111-2222-3333-4444-555555555555' }),
+        guarded: () => mockFacade.removeNoteFromUser as jest.Mock,
+      },
+      {
+        name: 'POST document/:id/tag/:tagId',
+        call: () =>
+          request(app.getHttpServer()).post('/smartrotom/documents/document/7/tag/3'),
+        guarded: () => mockFacade.getTags as jest.Mock,
+      },
+      {
+        name: 'GET document/:id/versions',
+        call: () =>
+          request(app.getHttpServer()).get('/smartrotom/documents/document/7/versions'),
+        guarded: () => mockFacade.getVersions as jest.Mock,
+      },
+      {
+        name: 'POST document/:id/versions',
+        call: () =>
+          request(app.getHttpServer())
+            .post('/smartrotom/documents/document/7/versions')
+            .send({ label: 'x' }),
+        guarded: () => mockFacade.snapshotVersion as jest.Mock,
+      },
+    ];
+
+    it.each(sites.map((s) => [s.name, s] as const))(
+      '%s: 403 for a non-holder, and nothing behind the check runs',
+      async (_name, site) => {
+        (mockFacade.getHeldDocument as jest.Mock).mockRejectedValue(
+          new ForbiddenException('Esta nota no te pertenece'),
+        );
+
+        const res = await site.call();
+
+        expect(res.status).toBe(403);
+        expect(mockFacade.getHeldDocument).toHaveBeenCalledWith(7, MOCK_UUID);
+        expect(mockFacade.getDocumentById).not.toHaveBeenCalled();
+        expect(site.guarded()).not.toHaveBeenCalled();
+      },
+    );
+
+    it('a holder passes the check on GET document/:id/shares (200)', async () => {
+      (mockFacade.getHeldDocument as jest.Mock).mockResolvedValue({ id: 7 });
+      (mockFacade.getDocumentShares as jest.Mock).mockResolvedValue([]);
+
+      const res = await request(app.getHttpServer()).get(
+        '/smartrotom/documents/document/7/shares',
+      );
+
+      expect(res.status).toBe(200);
+      expect(mockFacade.getHeldDocument).toHaveBeenCalledWith(7, MOCK_UUID);
+    });
+
+    it('a holder passes the check on GET document/:id/versions (200)', async () => {
+      (mockFacade.getHeldDocument as jest.Mock).mockResolvedValue({ id: 7 });
+      (mockFacade.getVersions as jest.Mock).mockResolvedValue([]);
+
+      const res = await request(app.getHttpServer()).get(
+        '/smartrotom/documents/document/7/versions',
+      );
+
+      expect(res.status).toBe(200);
     });
   });
 

@@ -3,7 +3,10 @@
 import { useTranslations } from "next-intl";
 import { IconButton, Overlay, MODAL_PANEL, Icon } from "../ui";
 import { TEMPLATES } from "../../_data/templates";
+import { MARKERS } from "../../_utils/colors";
 
+// "Desde plantilla" (RF-09): the built-in starters, from Nueva nota or the empty state. Choosing
+// one closes the dialog and hands name + content to the page, which creates the note.
 export function TemplatePicker({
   onClose,
   onPick,
@@ -12,36 +15,39 @@ export function TemplatePicker({
   onPick: (tpl: { name: string; content: string }) => void;
 }) {
   const t = useTranslations("notas");
+  const title = t("editor.fromTemplate");
   return (
-    <Overlay onClose={onClose} label={t("templates.title")} align="center">
-      <div className={`${MODAL_PANEL} w-[35rem] max-w-[92vw] max-h-[85dvh] overflow-auto`}>
-        <div className="flex items-center gap-2.5 border-b border-nt-border px-[1.125rem] py-4">
-          <Icon name="layers" size={18} className="text-nt-accent-fg" />
-          <h3 className="m-0 flex-1 text-[1rem] font-[650] text-nt-fg">{t("commands.fromTemplate")}</h3>
+    <Overlay onClose={onClose} label={title} align="center">
+      <div className={`${MODAL_PANEL} w-full max-w-[640px]`}>
+        <div className="flex items-center gap-2.5 border-b border-nt-line py-3.5 pl-[18px] pr-3">
+          <h2 className="m-0 min-w-0 flex-1 truncate font-nt-display text-[21px] font-bold [font-variation-settings:'wdth'_84]">{title}</h2>
           <IconButton onClick={onClose} aria-label={t("common.close")}>
             <Icon name="x" size={18} />
           </IconButton>
         </div>
-        <div className="grid gap-2 p-[1.125rem] sm:grid-cols-2">
+        <ul className="nt-scroll m-0 grid min-h-0 flex-1 list-none grid-cols-[repeat(auto-fill,minmax(210px,1fr))] gap-3.5 overflow-y-auto p-[18px]">
           {TEMPLATES.map((tpl) => (
-            <button
-              key={tpl.id}
-              onClick={() => {
-                onPick({ name: t(tpl.nameKey), content: t(tpl.contentKey) });
-                onClose();
-              }}
-              className="flex items-start gap-3 rounded-nt-md border border-nt-border bg-nt-bg-1 p-3 text-left transition-colors hover:border-nt-border-2 hover:bg-nt-hover"
-            >
-              <span className="grid h-9 w-9 flex-none place-items-center rounded-nt-md bg-nt-accent/15 text-nt-accent-fg">
-                <Icon name={tpl.icon} size={17} />
-              </span>
-              <span className="min-w-0">
-                <span className="block text-[0.84375rem] font-semibold text-nt-fg">{t(tpl.nameKey)}</span>
-                <span className="mt-0.5 block text-[0.75rem] leading-[1.4] text-nt-fg-muted">{t(tpl.descKey)}</span>
-              </span>
-            </button>
+            <li key={tpl.id} className="flex">
+              <button
+                type="button"
+                onClick={() => {
+                  onPick({ name: t(tpl.nameKey), content: t(tpl.contentKey) });
+                  onClose();
+                }}
+                className="flex w-full flex-col gap-2 rounded-[14px] border border-nt-line2 bg-nt-raise p-3.5 text-left hover:bg-nt-hover-strong"
+              >
+                <span aria-hidden="true" className="flex h-[92px] w-full flex-col gap-1.5 rounded-[9px] bg-nt-side p-[11px]">
+                  <i className="block h-2.5 w-[55%] rounded-[3px]" style={{ background: `rgb(${MARKERS[tpl.marker].rgb})` }} />
+                  <i className="block h-1.5 rounded-[3px] bg-nt-line2" />
+                  <i className="block h-1.5 w-[80%] rounded-[3px] bg-nt-line2" />
+                  <i className="block h-1.5 w-[65%] rounded-[3px] bg-nt-line2" />
+                </span>
+                <span className="text-[15px] font-bold text-nt-ink">{t(tpl.nameKey)}</span>
+                <span className="text-[13px] text-nt-ink2">{t(tpl.descKey)}</span>
+              </button>
+            </li>
           ))}
-        </div>
+        </ul>
       </div>
     </Overlay>
   );

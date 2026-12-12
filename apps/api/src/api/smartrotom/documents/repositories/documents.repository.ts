@@ -1,6 +1,6 @@
 import { Injectable, Inject } from '@nestjs/common';
 import { MySql2Database } from 'drizzle-orm/mysql2';
-import { eq, and, desc, isNull, isNotNull, inArray } from 'drizzle-orm';
+import { eq, and, desc, isNull, isNotNull, inArray, sql } from 'drizzle-orm';
 import { DRIZZLE } from '@api/_utils/drizzle/drizzle.module';
 import {
   rotomDocuments,
@@ -53,6 +53,8 @@ export interface NewsDetails {
 export interface NotePreview {
   id: number;
   title: string;
+  /** First 1200 characters of the HTML body; the facade turns it into `snippet`. */
+  contentHead: string;
   type: number;
   public: boolean;
   pinned: boolean;
@@ -79,6 +81,9 @@ interface DocumentMutation {
 const NOTE_PREVIEW_COLUMNS = {
   id: rotomDocuments.id,
   title: rotomDocuments.title,
+  contentHead: sql<string>`LEFT(${rotomDocuments.content}, 1200)`.as(
+    'contentHead',
+  ),
   type: rotomDocuments.type,
   public: rotomDocuments.public,
   pinned: rotomDocuments.pinned,

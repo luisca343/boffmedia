@@ -1,12 +1,10 @@
 "use client";
 import { useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
-import { useBoffSession } from "@/services/useBoffSession";
 import { useGetNotes } from "@/hooks/documents/useGetNotes";
-import { getSmartRotomUser } from "@/lib/utils";
 import { Icon, Modal, SearchBox } from "../ui";
 
-type Note = { id: number | string; title: string; content?: string };
+type Note = { id: number | string; title: string; snippet?: string };
 
 export function DocumentPicker({
   open,
@@ -18,8 +16,7 @@ export function DocumentPicker({
   onDocumentSelect: (doc: { id: string; title: string; content: string }) => void;
 }) {
   const t = useTranslations("chatapp");
-  const { session } = useBoffSession();
-  const { notes, isLoading } = useGetNotes(getSmartRotomUser(session)?.uuid as string);
+  const { notes, isLoading } = useGetNotes();
   const [query, setQuery] = useState("");
 
   const filtered = useMemo(
@@ -42,7 +39,7 @@ export function DocumentPicker({
           {filtered.map((n) => (
             <button
               key={n.id}
-              onClick={() => { onDocumentSelect({ id: String(n.id), title: n.title, content: n.content ?? "" }); close(); }}
+              onClick={() => { onDocumentSelect({ id: String(n.id), title: n.title, content: n.snippet ?? "" }); close(); }}
               className="flex w-full items-center gap-3 rounded-ca-md p-2 text-left transition-colors hover:bg-ca-500/10"
             >
               <span className="grid h-10 w-10 flex-none place-items-center rounded-ca-md bg-ca-info/20 text-ca-info">
@@ -50,7 +47,7 @@ export function DocumentPicker({
               </span>
               <span className="min-w-0">
                 <span className="block truncate text-[0.90625rem] font-semibold text-ca-50">{n.title || t("notePicker.untitled")}</span>
-                {n.content && <span className="block truncate text-[0.78125rem] text-ca-meta">{n.content}</span>}
+                {n.snippet && <span className="block truncate text-[0.78125rem] text-ca-meta">{n.snippet}</span>}
               </span>
             </button>
           ))}

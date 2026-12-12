@@ -1,72 +1,132 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { useTranslations } from "next-intl";
-import { Icon, IconButton, Tooltip, Kbd } from "./ui";
+import { Icon, IconButton } from "./ui";
 
-interface TopNavProps {
-  activeTitle: string | null;
-  onMenu: () => void;
-  onSearch: () => void;
-  onGraph: () => void;
-  onTemplates: () => void;
-}
+const BAND =
+  "bg-[linear-gradient(transparent_var(--nt-band),rgb(var(--nt-mk))_var(--nt-band))] px-[3px]";
 
-export function TopNav({ activeTitle, onMenu, onSearch, onGraph, onTemplates }: TopNavProps) {
+// The page's header row (`.ph`): where the player moves between notes. Alt Left / Alt Right walk
+// the recents (there is no tab strip); at m-phone the arrow returns to the list; where the list
+// is a drawer (compact, or a crowded wide layout) the menu button brings it back. The page
+// crumb and the right-hand actions are slots so the note page (NotePane) composes them.
+export function TopNav({
+  crumb,
+  status,
+  children,
+  canBack,
+  canForward,
+  onBack,
+  onForward,
+  onClosePage,
+  onToggleList,
+  listOpen,
+}: {
+  crumb: ReactNode;
+  /** Save status; sits left of the actions. */
+  status?: ReactNode;
+  /** Pin, details toggle, more menu. */
+  children?: ReactNode;
+  canBack: boolean;
+  canForward: boolean;
+  onBack: () => void;
+  onForward: () => void;
+  /** Phone: leave the note and show the list. */
+  onClosePage: () => void;
+  onToggleList: () => void;
+  listOpen: boolean;
+}) {
   const t = useTranslations("notas");
   return (
-    <header className="z-40 flex h-12 flex-none items-center gap-1 border-b border-nt-border bg-nt-bg-2 px-2.5">
-      <IconButton onClick={onMenu} aria-label={t("nav.menu")} className="md:hidden">
-        <Icon name="menu" size={18} />
-      </IconButton>
-
-      <div className="flex select-none items-center gap-2.5 pl-1 pr-2">
-        <span className="grid h-[1.625rem] w-[1.625rem] place-items-center rounded-nt-md bg-gradient-to-br from-nt-400 to-nt-600 text-nt-on-accent shadow-[0_0_14px_rgb(var(--nt-accent)/.45)]">
-          <Icon name="zap" size={15} />
-        </span>
-        <span className="font-nt-display text-[0.875rem] font-bold tracking-[.02em] text-nt-fg">
-          Smart<b className="text-nt-accent-fg">Rotom</b>
-        </span>
-        <span aria-hidden="true" className="rounded bg-nt-accent/15 px-[0.3125rem] py-0.5 font-nt-display text-[0.6875rem] font-bold tracking-[.1em] text-nt-accent-fg">
-          NOTAS
-        </span>
+    <header className="flex h-14 flex-none items-center gap-0.5 border-b border-nt-line pl-3 pr-2.5 m-compact:h-11">
+      <span className="hidden m-phone:contents">
+        <IconButton onClick={onClosePage} aria-label={t("shell.backList")}>
+          <Icon name="arrow-left" size={18} />
+        </IconButton>
+      </span>
+      <span className="hidden m-compact:contents [.nt-app.crowd_&]:contents">
+        <IconButton
+          onClick={onToggleList}
+          aria-label={t("list.listLabel")}
+          title={t("list.listLabel")}
+          aria-expanded={listOpen}
+          active={listOpen}
+        >
+          <Icon name="menu" size={18} />
+        </IconButton>
+      </span>
+      <span className="contents m-phone:hidden">
+        <IconButton onClick={onBack} disabled={!canBack} aria-label={t("shell.back")} title={t("shell.back")}>
+          <Icon name="arrow-left" size={18} />
+        </IconButton>
+        <IconButton onClick={onForward} disabled={!canForward} aria-label={t("shell.forward")} title={t("shell.forward")}>
+          <Icon name="arrow-right" size={18} />
+        </IconButton>
+      </span>
+      <div className="mx-2 ml-1 flex min-w-0 flex-1 items-center gap-1.5 text-[13px] text-nt-ink3">
+        <span className="min-w-0 truncate">{crumb}</span>
       </div>
-
-      <span className="mx-1.5 h-[1.375rem] w-px bg-nt-border-2" />
-
-      <nav className="flex min-w-0 flex-1 items-center gap-1.5 text-[0.8125rem] text-nt-fg-muted" aria-label={t("nav.breadcrumb")}>
-        <span className="whitespace-nowrap max-sm:hidden">SmartRotom</span>
-        <span className="text-nt-fg-subtle max-sm:hidden">/</span>
-        <span className="whitespace-nowrap">Notas</span>
-        {activeTitle && (
-          <>
-            <span className="text-nt-fg-subtle">/</span>
-            <span className="min-w-0 truncate font-medium text-nt-fg">{activeTitle}</span>
-          </>
-        )}
-      </nav>
-
-      <button
-        onClick={onSearch}
-        aria-label={t("common.search")}
-        className="flex h-9 min-w-0 items-center gap-2 rounded-nt-md border border-nt-border bg-nt-hover px-2.5 text-[0.8125rem] text-nt-fg-subtle transition-colors hover:border-nt-border-2 hover:text-nt-fg-muted sm:min-w-[12.5rem]"
-      >
-        <Icon name="search" size={14} />
-        <span className="max-sm:hidden">{t("common.search")}…</span>
-        <span className="ml-auto max-sm:hidden">
-          <Kbd>⌘K</Kbd>
-        </span>
-      </button>
-
-      <Tooltip label={t("graph.title")}>
-        <IconButton onClick={onGraph} aria-label={t("graph.title")}>
-          <Icon name="network" size={17} />
-        </IconButton>
-      </Tooltip>
-      <Tooltip label={t("templates.title")}>
-        <IconButton onClick={onTemplates} aria-label={t("templates.title")} className="max-sm:hidden">
-          <Icon name="layers" size={17} />
-        </IconButton>
-      </Tooltip>
+      {status}
+      {children}
     </header>
+  );
+}
+
+// m-phone only: Inicio, Notas, Nueva nota (centre), Buscar, Ajustes. The rail modes have the same
+// destinations in the sidebar; the phone has no sidebar, so they live here.
+export function TabBar({
+  active,
+  onHome,
+  onAll,
+  onNew,
+  newBusy = false,
+  onSearch,
+  onSettings,
+}: {
+  active: "home" | "all" | "settings" | null;
+  onHome: () => void;
+  onAll: () => void;
+  onNew: () => void;
+  newBusy?: boolean;
+  onSearch: () => void;
+  onSettings: () => void;
+}) {
+  const t = useTranslations("notas");
+  const tab = (id: "home" | "all" | "settings" | "search", icon: "home" | "file" | "search" | "settings", label: string, onClick: () => void) => {
+    const on = active === id;
+    return (
+      <button
+        type="button"
+        onClick={onClick}
+        aria-current={on ? "page" : undefined}
+        className={`flex min-h-11 flex-1 flex-col items-center justify-center gap-[3px] text-center text-[11px] font-[650] ${
+          on ? "text-nt-ink" : "text-nt-ink3"
+        }`}
+      >
+        <Icon name={icon} size={22} />
+        <span className={on ? BAND : ""}>{label}</span>
+      </button>
+    );
+  };
+  return (
+    <nav
+      aria-label={t("shell.sections")}
+      className="relative z-[22] hidden h-[60px] flex-none border-t border-nt-line bg-nt-side m-phone:flex"
+    >
+      {tab("home", "home", t("shell.home"), onHome)}
+      {tab("all", "file", t("shell.tabNotes"), onAll)}
+      <button
+        type="button"
+        onClick={onNew}
+        disabled={newBusy}
+        aria-label={t("shell.newNote")}
+        className="mx-1 h-11 w-[52px] flex-none self-center rounded-[13px] bg-nt-btn text-nt-btn-ink disabled:opacity-60"
+      >
+        <Icon name="plus" size={22} className="mx-auto" />
+      </button>
+      {tab("search", "search", t("shell.tabSearch"), onSearch)}
+      {tab("settings", "settings", t("shell.settings"), onSettings)}
+    </nav>
   );
 }

@@ -4,9 +4,8 @@ import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslations } from "next-intl";
 import type { NoteTag } from "@boffmedia/shared";
-import { Icon } from "../ui";
+import { Dab, Icon } from "../ui";
 import { ThemedLayer } from "../ui/ThemedLayer";
-import { rgbOf, colorKey } from "../../_utils/colors";
 
 export function TagPicker({
   tags,
@@ -43,7 +42,7 @@ export function TagPicker({
       <div className="fixed inset-0 z-[300]" onMouseDown={onClose}>
         <div
           onMouseDown={(e) => e.stopPropagation()}
-          className="absolute w-[15rem] overflow-hidden rounded-nt-md border border-nt-border-2 bg-nt-panel shadow-[0_18px_50px_-12px_rgba(0,0,0,.7)]"
+          className="absolute w-[15rem] overflow-hidden rounded-xl border border-nt-line2 bg-nt-raise text-nt-ink shadow-[var(--nt-shadow)]"
           style={{ left: Math.min(x, window.innerWidth - 250), top: Math.min(y, window.innerHeight - 300) }}
         >
           <input
@@ -58,7 +57,7 @@ export function TagPicker({
             }}
             placeholder={t("tagPicker.placeholder")}
             aria-label={t("tagPicker.placeholder")}
-            className="w-full border-b border-nt-border bg-transparent px-3 py-2.5 text-[0.8125rem] text-nt-fg placeholder:text-nt-fg-subtle"
+            className="h-10 w-full border-b border-nt-line bg-transparent px-3 text-[0.8125rem] text-nt-ink placeholder:text-nt-ink3"
           />
           <div className="nt-scroll max-h-[13.75rem] overflow-auto p-1.5">
             {filtered.map((t) => {
@@ -69,14 +68,11 @@ export function TagPicker({
                   key={t.id}
                   aria-pressed={on}
                   onClick={() => onToggle(t.id)}
-                  className="flex w-full cursor-pointer items-center gap-2 rounded-nt-sm px-2 py-2 text-left text-[0.8125rem] text-nt-fg-muted hover:bg-nt-hover hover:text-nt-fg"
+                  className="flex min-h-8 w-full cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 text-left text-[0.8125rem] text-nt-ink2 hover:bg-nt-hover-strong hover:text-nt-ink"
                 >
-                  <span
-                    className="h-2 w-2 flex-none rounded-full"
-                    style={{ background: `rgb(${rgbOf(colorKey(t.color))})` }}
-                  />
+                  <Dab color={t.color} />
                   <span className="flex-1 truncate">{t.label}</span>
-                  {on && <Icon name="check" size={14} className="text-nt-accent-fg" />}
+                  {on && <Icon name="check" size={14} />}
                 </button>
               );
             })}
@@ -87,7 +83,7 @@ export function TagPicker({
                   onCreate(q.trim());
                   setQ("");
                 }}
-                className="flex w-full cursor-pointer items-center gap-2 rounded-nt-sm px-2 py-2 text-left text-[0.8125rem] text-nt-accent-fg hover:bg-nt-hover"
+                className="flex min-h-8 w-full cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 text-left text-[0.8125rem] font-semibold text-nt-pen hover:bg-nt-hover-strong"
               >
                 <Icon name="plus" size={14} />
                 {t("tagPicker.create", { name: q.trim() })}

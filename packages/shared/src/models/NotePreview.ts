@@ -12,6 +12,10 @@ export type NotePreview = {
      */
     title: string;
     /**
+     * Plain-text preview of the body (max 140 chars, no leading title heading)
+     */
+    snippet: string;
+    /**
      * Note type
      */
     type: number;

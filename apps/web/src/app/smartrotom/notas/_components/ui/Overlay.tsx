@@ -3,11 +3,12 @@
 import type { ReactNode } from "react";
 import { ModalShell } from "@/components/smartrotom/behavior/ModalShell";
 import { useNotesTheme } from "../../_hooks/useNotesTheme";
-import { NT_SCOPE } from "./ThemedLayer";
+import { NT_SCOPE, useModeClass } from "./ThemedLayer";
 
 // Scrim over the shared ModalShell (portal, role=dialog, aria-modal, focus trap and
 // restore, Esc, scroll lock). Children supply their own panel (MODAL_PANEL + sizing).
-// `label` is the dialog's accessible name and is required.
+// `label` is the dialog's accessible name and is required. At m-phone the dialog is a
+// bottom sheet: the scrim aligns its child to the bottom.
 export function Overlay({
   onClose,
   label,
@@ -19,22 +20,24 @@ export function Overlay({
   align?: "start" | "center";
   children: ReactNode;
 }) {
-  // The runtime accent is an inline style, not part of the static scope string, so it
+  // The rotulador colour is an inline style, not part of the static scope string, so it
   // rides an inner display:contents wrapper (same trick as ThemedLayer here).
-  const { accentStyle } = useNotesTheme();
+  const { rootStyle } = useNotesTheme();
+  const mode = useModeClass();
   return (
     <ModalShell
       onClose={onClose}
       label={label}
-      scope={NT_SCOPE}
-      scrimClassName={`z-[100] flex justify-center bg-[rgb(2_4_8/.72)] animate-in fade-in ${
-        align === "center" ? "items-center" : "items-start"
+      scope={`${NT_SCOPE} ${mode}`.trim()}
+      scrimClassName={`z-[100] flex justify-center bg-[rgb(12_16_28/.45)] animate-in fade-in m-phone:items-end ${
+        align === "center" ? "items-center p-4" : "items-start px-4 pb-4 pt-[8vh]"
       }`}
     >
-      <div style={{ display: "contents", ...accentStyle }}>{children}</div>
+      <div style={{ display: "contents", ...rootStyle }}>{children}</div>
     </ModalShell>
   );
 }
 
+// `.dlg`: raise surface, radius 16, 1px line2, rotulador shadow. Bottom sheet at m-phone.
 export const MODAL_PANEL =
-  "animate-in fade-in slide-in-from-bottom-2 overflow-hidden rounded-nt-xl border border-nt-border-2 bg-nt-panel shadow-[0_18px_50px_-12px_rgba(0,0,0,.7)]";
+  "animate-nt-pop motion-reduce:animate-none flex max-h-full min-h-0 flex-col overflow-hidden rounded-[16px] border border-nt-line2 bg-nt-raise text-nt-ink shadow-[var(--nt-shadow)] m-phone:max-h-[92%] m-phone:max-w-none m-phone:rounded-b-none m-phone:rounded-t-[18px]";

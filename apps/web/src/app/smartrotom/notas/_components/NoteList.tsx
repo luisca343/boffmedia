@@ -1,206 +1,372 @@
 "use client";
 
-import { useCallback, useMemo, useState, type KeyboardEvent, type MouseEvent } from "react";
-import { useTranslations } from "next-intl";
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import { useLocale, useTranslations } from "next-intl";
 import type { NoteFolder, NoteTag } from "@boffmedia/shared";
-import { Button, ContextMenu, Icon, IconButton, Tooltip, MiniTag, Avatar } from "./ui";
-import { rgbOf, colorKey, hashColor, COLOR_RGB } from "../_utils/colors";
+import { BulkBar } from "./BulkBar";
+import { EmptyList, ErrorState, ListSkeleton } from "./StateViews";
+import { Button, ContextMenu, Dab, Icon, IconButton, isMenuKey, menuAnchor } from "./ui";
+import { markerOfType } from "../_utils/colors";
 import { timeAgo } from "../_utils/format";
-import type { NoteVM, View, SortKey } from "../_types";
+import type { NoteVM, SortKey } from "../_types";
 
-const SORT_LABELS: Record<SortKey, string> = {
-  updated: "sort.updated",
-  created: "sort.created",
-  title: "sort.title",
-};
+export type ListKind = "all" | "folder" | "tag";
 
 interface NoteListProps {
+  /** Already filtered for the view and sorted; pinned notes are grouped here. */
   notes: NoteVM[];
+  kind: ListKind;
+  title: string;
   folders: NoteFolder[];
   tags: NoteTag[];
-  view: View;
-  search: string;
-  setSearch: (s: string) => void;
+  status: "loading" | "error" | "ready";
+  onRetry: () => void;
   sort: SortKey;
-  setSort: (s: SortKey) => void;
+  onSort: (s: SortKey) => void;
   activeId: number | null;
   onOpen: (id: number) => void;
   onNew: () => void;
   newBusy?: boolean;
-  onContext: (n: NoteVM, e: MouseEvent) => void;
+  /** Row menu (right click, the ... button, Shift+F10): the page builds the items. */
+  onMenu: (n: NoteVM, pos: { x: number; y: number }) => void;
+  /** Options of the open folder or tag (rename, delete...); omit when the view has none. */
+  onKindMenu?: (pos: { x: number; y: number }) => void;
+  /** Phone only: opens the library drawer. */
+  onOpenDrawer: () => void;
+  onBulkMove: (ids: number[]) => void;
+  onBulkPin: (ids: number[], pinned: boolean) => Promise<void>;
+  onBulkTrash: (ids: number[]) => Promise<void>;
+  /** The list floats over the page (compact, or a crowded wide layout): ink edge instead of the hairline. */
+  overlay?: boolean;
+  /** Bumped by the page when a bulk action that left the list (move) finished. */
+  selectionResetKey?: number;
 }
+
+const SORTS: SortKey[] = ["updated", "created", "title"];
 
 export function NoteList(props: NoteListProps) {
   const t = useTranslations("notas");
-  const { notes, folders, tags, view, search, setSearch, sort, setSort, activeId } = props;
-  const tagById = useMemo(() => new Map(tags.map((t) => [t.id, t])), [tags]);
-  const folderById = useMemo(() => new Map(folders.map((f) => [f.id, f])), [folders]);
+  const locale = useLocale();
+  const { notes, kind, folders, tags, status, sort } = props;
   const [sortMenu, setSortMenu] = useState<{ x: number; y: number } | null>(null);
+  const [selecting, setSelecting] = useState(false);
+  const [selected, setSelected] = useState<ReadonlySet<number>>(new Set());
+  const [bulkBusy, setBulkBusy] = useState(false);
   const closeSort = useCallback(() => setSortMenu(null), []);
 
-  // Shift+F10 / ContextMenu key opens the same menu a right-click does, at the row.
-  const keyContext = (n: NoteVM, e: KeyboardEvent<HTMLButtonElement>) => {
-    if (e.key !== "ContextMenu" && !(e.shiftKey && e.key === "F10")) return;
-    e.preventDefault();
-    const r = e.currentTarget.getBoundingClientRect();
-    props.onContext(n, { clientX: r.left + 24, clientY: r.bottom - 8, preventDefault() {}, stopPropagation() {} } as unknown as MouseEvent);
+  const tagById = useMemo(() => new Map(tags.map((x) => [x.id, x])), [tags]);
+  const folderById = useMemo(() => new Map(folders.map((f) => [f.id, f])), [folders]);
+  const sortLabel = t(`sort.${sort}`);
+
+  // A note that left the list (moved, trashed, restored elsewhere) leaves the selection too.
+  useEffect(() => {
+    setSelected((s) => {
+      const live = new Set(notes.map((n) => n.id));
+      const next = new Set([...s].filter((id) => live.has(id)));
+      return next.size === s.size ? s : next;
+    });
+  }, [notes]);
+  useEffect(() => {
+    setSelecting(false);
+    setSelected(new Set());
+  }, [props.selectionResetKey, kind, props.title]);
+
+  const stopSelecting = () => {
+    setSelecting(false);
+    setSelected(new Set());
+  };
+  const ids = [...selected];
+  const allPinned = ids.length > 0 && ids.every((id) => notes.find((n) => n.id === id)?.pinned);
+
+  const bulk = async (run: () => Promise<void>) => {
+    setBulkBusy(true);
+    try {
+      await run();
+    } finally {
+      setBulkBusy(false);
+    }
   };
 
-  const viewTitle = () => {
-    if (view.type === "folder") return folderById.get(Number(view.id))?.name || "Carpeta";
-    if (view.type === "tag") return `#${tagById.get(Number(view.id))?.label || ""}`;
-    const map: Record<string, string> = {
-      all: t("sidebar.smartViews.all"),
-      recent: t("sidebar.smartViews.recent"),
-      pinned: t("sidebar.smartViews.pinned"),
-      shared: t("sidebar.smartViews.shared"),
-      trash: t("sidebar.smartViews.trash"),
-    };
-    return map[String(view.id)] || t("list.title");
+  const row = (n: NoteVM): ReactNode => {
+    const active = props.activeId === n.id;
+    const sel = selected.has(n.id);
+    const marker = markerOfType((n as { type?: number | null }).type);
+    const noteTags = n.tags.map((id) => tagById.get(id)).filter(Boolean) as NoteTag[];
+    const folder = n.folderId != null && kind !== "folder" ? folderById.get(n.folderId) : undefined;
+    const when = timeAgo(n.updatedMs, { locale });
+    return (
+      <div key={n.id} className="group/row relative">
+        <button
+          type="button"
+          draggable={!selecting}
+          aria-current={active ? "true" : undefined}
+          aria-pressed={selecting ? sel : undefined}
+          aria-keyshortcuts="Shift+F10"
+          onDragStart={(e) => {
+            e.dataTransfer.setData("text/note", String(n.id));
+            e.dataTransfer.effectAllowed = "move";
+          }}
+          onClick={() => {
+            if (!selecting) return props.onOpen(n.id);
+            setSelected((s) => {
+              const next = new Set(s);
+              if (!next.delete(n.id)) next.add(n.id);
+              return next;
+            });
+          }}
+          onKeyDown={(e) => {
+            if (!isMenuKey(e)) return;
+            e.preventDefault();
+            props.onMenu(n, menuAnchor(e.currentTarget));
+          }}
+          onContextMenu={(e) => {
+            e.preventDefault();
+            props.onMenu(n, { x: e.clientX, y: e.clientY });
+          }}
+          className={`block w-full rounded-[10px] border py-2.5 pl-2.5 pr-9 text-left m-compact:py-[7px] m-compact:pr-[34px] ${
+            selecting && sel
+              ? "border-nt-pen bg-nt-pen-soft"
+              : active && !selecting
+                ? "border-nt-line2 bg-nt-raise shadow-[0_1px_0_var(--nt-line)]"
+                : "border-transparent hover:bg-nt-hover-strong"
+          }`}
+        >
+          <span className="flex items-center gap-2 text-[14.5px] font-[650]">
+            {selecting && (
+              <span
+                aria-hidden="true"
+                className={`inline-flex size-[17px] flex-none items-center justify-center rounded-[5px] border-[1.6px] ${
+                  sel ? "border-nt-pen bg-nt-pen text-white [[data-theme=dark]_&]:text-[#101217]" : "border-nt-line2 text-transparent"
+                }`}
+              >
+                <Icon name="check" size={12} />
+              </span>
+            )}
+            {marker && <Dab color={marker} />}
+            <span className="min-w-0 flex-1 truncate">{n.title || t("list.untitled")}</span>
+            {!!n.pinned && (
+              <span role="img" aria-label={t("page.pinned")} className="flex-none text-nt-ink2">
+                <Icon name="pin" size={15} />
+              </span>
+            )}
+          </span>
+          <span className="mb-1.5 mt-[3px] line-clamp-2 text-[13px] text-nt-ink2 m-compact:mb-[3px] m-compact:mt-px m-compact:line-clamp-1">
+            {(n as { snippet?: string }).snippet || t("list.emptyNote")}
+          </span>
+          <span className="flex flex-wrap items-center gap-[7px] text-xs text-nt-ink3">
+            <span>
+              {when}
+              {folder ? ` · ${folder.name}` : ""}
+            </span>
+            {noteTags.slice(0, 2).map((g) => (
+              <span key={g.id} className="font-semibold text-nt-ink2">
+                #{g.label}
+              </span>
+            ))}
+            {noteTags.length > 2 && <span>+{noteTags.length - 2}</span>}
+          </span>
+        </button>
+        {!selecting && (
+          <IconButton
+            size="sm"
+            aria-label={t("list.rowActions", { title: n.title || t("list.untitled") })}
+            onClick={(e) => {
+              e.stopPropagation();
+              const r = e.currentTarget.getBoundingClientRect();
+              props.onMenu(n, { x: r.left, y: r.bottom + 4 });
+            }}
+            className="absolute right-[5px] top-[7px] opacity-0 focus-visible:opacity-100 group-hover/row:opacity-100 m-phone:opacity-100"
+          >
+            <Icon name="more" size={15} />
+          </IconButton>
+        )}
+      </div>
+    );
   };
+
+  const label = (text: string) => (
+    <h3 className="m-0 px-2 pb-1 pt-3 font-nt-display text-sm font-bold text-nt-ink2 [font-variation-settings:'wdth'_84]">{text}</h3>
+  );
+
+  const pinned = notes.filter((n) => n.pinned);
+  const rest = notes.filter((n) => !n.pinned);
+
+  let body: ReactNode;
+  if (status === "loading") body = <ListSkeleton />;
+  else if (status === "error") body = <ErrorState onRetry={props.onRetry} />;
+  else if (notes.length === 0) {
+    body = (
+      <EmptyList
+        title={t(kind === "folder" ? "list.emptyFolder" : kind === "tag" ? "list.emptyTag" : "list.emptyAll")}
+        body={t(kind === "folder" ? "list.emptyFolderBody" : kind === "tag" ? "list.emptyTagBody" : "list.emptyAllBody")}
+        onNew={props.onNew}
+        busy={props.newBusy}
+      />
+    );
+  } else {
+    body = (
+      <>
+        {pinned.length > 0 && label(t("list.pinned"))}
+        {pinned.map(row)}
+        {pinned.length > 0 && rest.length > 0 && label(t("list.other"))}
+        {rest.map(row)}
+      </>
+    );
+  }
 
   return (
     <section
-      className="flex w-[18.75rem] flex-none flex-col border-r border-nt-border bg-nt-bg-1 max-md:w-full"
-      aria-label={t("list.title")}
+      aria-label={t("list.listLabel")}
+      className={`flex min-h-0 w-[340px] flex-none flex-col bg-nt-paper m-narrow:w-[300px] m-compact:w-[300px] m-phone:w-full m-phone:border-r-0 ${
+        props.overlay ? "border-r-[1.5px] border-nt-ink" : "border-r border-nt-line"
+      }`}
     >
-      <div className="border-b border-nt-border px-3.5 pb-2 pt-3">
-        <div className="mb-2.5 flex items-center justify-between">
-          <h2 className="m-0 flex items-center gap-2 text-[0.9375rem] font-[650] tracking-[-.01em] text-nt-fg">
-            {view.type === "tag" && (
-              <span
-                className="h-2 w-2 rounded-full"
-                style={{ background: `rgb(${rgbOf(colorKey(tagById.get(Number(view.id))?.color))})` }}
-              />
-            )}
-            {viewTitle()}
+      {selecting ? (
+        <BulkBar
+          count={selected.size}
+          allPinned={allPinned}
+          busy={bulkBusy}
+          onClear={stopSelecting}
+          onMove={() => props.onBulkMove(ids)}
+          onPin={() => void bulk(async () => props.onBulkPin(ids, !allPinned))}
+          onTrash={() => void bulk(async () => props.onBulkTrash(ids))}
+        />
+      ) : (
+        <div className="flex h-14 flex-none items-center gap-1 border-b border-nt-line pl-4 pr-2.5 m-compact:h-11 m-phone:pl-2">
+          <IconButton className="hidden m-phone:inline-flex" onClick={props.onOpenDrawer} aria-label={t("shell.foldersAndTags")}>
+            <Icon name="folder" size={18} />
+          </IconButton>
+          <h2 className="m-0 min-w-0 flex-1 truncate font-nt-display text-xl font-[750] [font-variation-settings:'wdth'_82]">
+            {props.title}
           </h2>
-          <Tooltip label={t("sidebar.newNote")}>
-            <IconButton onClick={props.onNew} disabled={props.newBusy} aria-label={t("sidebar.newNote")}>
-              <Icon name="plus" size={17} />
+          <IconButton
+            aria-label={t("list.sort", { label: sortLabel })}
+            title={t("list.sort", { label: sortLabel })}
+            aria-haspopup="menu"
+            aria-expanded={!!sortMenu}
+            onClick={(e) => {
+              // Keep the click off the menu's window listener so opening does not close it.
+              e.stopPropagation();
+              if (sortMenu) return setSortMenu(null);
+              const r = e.currentTarget.getBoundingClientRect();
+              setSortMenu({ x: r.right - 200, y: r.bottom + 4 });
+            }}
+          >
+            <Icon name="sort" size={18} />
+          </IconButton>
+          <IconButton
+            aria-label={t("list.selectMany")}
+            title={t("list.selectMany")}
+            disabled={status !== "ready" || notes.length === 0}
+            onClick={() => setSelecting(true)}
+          >
+            <Icon name="check" size={18} />
+          </IconButton>
+          {props.onKindMenu && (
+            <IconButton
+              aria-label={t("list.options", { name: props.title })}
+              aria-haspopup="menu"
+              onClick={(e) => {
+                e.stopPropagation();
+                const r = e.currentTarget.getBoundingClientRect();
+                props.onKindMenu?.({ x: r.right - 220, y: r.bottom + 4 });
+              }}
+            >
+              <Icon name="more" size={18} />
             </IconButton>
-          </Tooltip>
+          )}
         </div>
-        <div className="relative">
-          <span className="pointer-events-none absolute left-[0.5625rem] top-1/2 -translate-y-1/2 text-nt-fg-subtle">
-            <Icon name="search" size={15} />
-          </span>
-          <input
-            className="h-[2.125rem] w-full rounded-nt-md border border-nt-border bg-nt-bg-2 pl-8 pr-2.5 text-[0.8125rem] text-nt-fg transition-colors placeholder:text-nt-fg-subtle focus:border-nt-accent focus:shadow-[0_0_0_3px_rgb(var(--nt-accent)/.15)]"
-            placeholder={t("list.searchPlaceholder")}
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            aria-label={t("common.search")}
-          />
-        </div>
-      </div>
+      )}
 
-      <div className="flex items-center justify-between px-3.5 py-2 text-[0.75rem] text-nt-fg-subtle">
-        <span>
-          {t("list.count", { count: notes.length })}
-        </span>
-        <Button
-          variant="ghost"
-          size="sm"
-          aria-haspopup="menu"
-          aria-expanded={!!sortMenu}
-          onClick={(e) => {
-            // Keep the click off the menu's window listener so opening does not close it.
-            e.stopPropagation();
-            if (sortMenu) return setSortMenu(null);
-            const r = e.currentTarget.getBoundingClientRect();
-            setSortMenu({ x: r.right - 150, y: r.bottom + 4 });
-          }}
-        >
-          <Icon name="sort" size={13} /> {t(SORT_LABELS[sort])}
-        </Button>
-        {sortMenu && (
-          <ContextMenu
-            x={sortMenu.x}
-            y={sortMenu.y}
-            onClose={closeSort}
-            items={(Object.keys(SORT_LABELS) as SortKey[]).map((k) => ({
-              label: t(SORT_LABELS[k]),
-              icon: sort === k ? ("check" as const) : undefined,
-              onClick: () => setSort(k),
-            }))}
-          />
+      <div className="flex min-h-[45px] items-center gap-2 border-b border-nt-line py-2 pl-4 pr-3 text-[12.5px] text-nt-ink3">
+        {status === "loading" ? t("list.loading") : t("list.subline", { count: notes.length, sort: sortLabel })}
+        {selecting && (
+          <Button variant="ghost" size="sm" className="ml-auto" onClick={stopSelecting}>
+            {t("list.exitSelect")}
+          </Button>
         )}
       </div>
 
-      <div className="nt-scroll flex-1 overflow-auto px-2 pb-5 pt-1">
-        {notes.length === 0 ? (
-          <div className="flex flex-col items-center justify-center gap-2 px-5 py-[3.125rem] text-center text-nt-fg-subtle">
-            <Icon name="file-text" size={34} className="opacity-40" />
-            <p className="m-0 text-[0.84375rem]">{search ? t("list.noResults") : t("list.emptyTitle")}</p>
-            {!search && (
-              <Button variant="neutral" size="md" className="mt-1.5" onClick={props.onNew} disabled={props.newBusy}>
-                <Icon name="plus" size={14} /> {t("list.createNote")}
-              </Button>
-            )}
-          </div>
-        ) : (
-          notes.map((n) => {
-            const noteTags = n.tags.map((t) => tagById.get(t)).filter(Boolean) as NoteTag[];
-            const active = activeId === n.id;
-            return (
-              <button
-                type="button"
-                key={n.id}
-                draggable
-                aria-current={active ? "true" : undefined}
-                onDragStart={(e) => e.dataTransfer.setData("text/note", String(n.id))}
-                onClick={() => props.onOpen(n.id)}
-                onKeyDown={(e) => keyContext(n, e)}
-                onContextMenu={(e) => {
-                  e.preventDefault();
-                  props.onContext(n, e);
-                }}
-                className={`relative mb-[3px] block w-full cursor-pointer rounded-nt-md text-left border px-3 py-[0.6875rem] transition-colors ${
-                  active
-                    ? "border-nt-accent/25 bg-nt-accent/15"
-                    : "border-transparent hover:bg-nt-hover"
-                }`}
-              >
-                <span className="flex items-start gap-2">
-                  <span
-                    className={`line-clamp-1 flex-1 text-[0.84375rem] font-semibold leading-[1.35] ${
-                      active ? "text-nt-accent-fg" : "text-nt-fg"
-                    }`}
-                  >
-                    {n.title || t("list.untitled")}
-                  </span>
-                  {!!n.pinned && <Icon name="pin" size={13} className="flex-none text-nt-accent-fg" />}
-                </span>
-                <span className="mt-2 flex flex-wrap items-center gap-1.5">
-                  <span className="whitespace-nowrap text-[0.6875rem] text-nt-fg-subtle">
-                    {timeAgo(n.updatedMs)}
-                  </span>
-                  {noteTags.slice(0, 2).map((t) => (
-                    <MiniTag key={t.id} label={t.label} color={t.color} />
-                  ))}
-                  {noteTags.length > 2 && (
-                    <span className="text-[0.6875rem] text-nt-fg-subtle">+{noteTags.length - 2}</span>
-                  )}
-                  {n.sharedWith.length > 0 && (
-                    <span className="ml-auto flex">
-                      {n.sharedWith.slice(0, 3).map((u) => (
-                        <Avatar
-                          key={u}
-                          name={u}
-                          color={`rgb(${COLOR_RGB[hashColor(u)]})`}
-                          size={18}
-                          className="-ml-1.5"
-                        />
-                      ))}
-                    </span>
-                  )}
-                </span>
-              </button>
-            );
-          })
-        )}
-      </div>
+      <div className="nt-scroll min-h-0 flex-1 overflow-y-auto px-2 pb-5 pt-1.5">{body}</div>
+
+      {sortMenu && (
+        <ContextMenu
+          x={sortMenu.x}
+          y={sortMenu.y}
+          onClose={closeSort}
+          items={SORTS.map((k) => ({
+            label: t(`sort.${k}`),
+            on: sort === k,
+            onClick: () => props.onSort(k),
+          }))}
+        />
+      )}
     </section>
+  );
+}
+
+// Papelera (RF-11): deleted notes, each with Restaurar and Borrar para siempre. No promise about
+// automatic deletion: nothing purges the trash yet.
+export function TrashView({
+  notes,
+  folders,
+  status,
+  onRetry,
+  onRestore,
+  onPurge,
+}: {
+  notes: NoteVM[];
+  folders: NoteFolder[];
+  status: "loading" | "error" | "ready";
+  onRetry: () => void;
+  onRestore: (n: NoteVM) => void;
+  onPurge: (n: NoteVM) => void;
+}) {
+  const t = useTranslations("notas");
+  const locale = useLocale();
+  const folderById = useMemo(() => new Map(folders.map((f) => [f.id, f])), [folders]);
+  return (
+    <div className="min-h-0 flex-1 overflow-y-auto bg-nt-paper">
+      <div className="mx-auto max-w-[820px] px-9 pb-[60px] pt-[30px] m-compact:px-[18px] m-compact:pb-[30px] m-compact:pt-3.5 m-phone:px-4 m-phone:pt-[18px]">
+        <h1 className="m-0 font-nt-display text-[38px] font-extrabold leading-[1.08] [font-variation-settings:'wdth'_82] m-compact:text-[25px] m-phone:text-[28px]">
+          <span className="-mx-[.12em] bg-[linear-gradient(transparent_var(--nt-band),rgb(var(--nt-mk))_var(--nt-band))] px-[.12em]">
+            {t("trash.title")}
+          </span>
+        </h1>
+        <p className="mb-[18px] mt-2 text-nt-ink2">{t("trash.note")}</p>
+        {status === "loading" && <ListSkeleton />}
+        {status === "error" && <ErrorState onRetry={onRetry} />}
+        {status === "ready" && notes.length === 0 && <EmptyList title={t("trash.empty")} body={t("trash.emptyBody")} />}
+        {status === "ready" &&
+          notes.map((n) => {
+            const folder = n.folderId != null ? folderById.get(n.folderId) : undefined;
+            const name = n.title || t("list.untitled");
+            return (
+              <div key={n.id} className="flex flex-wrap items-center gap-3 border-b border-nt-line px-1 py-3">
+                <Icon name="file" size={18} />
+                <span className="min-w-40 flex-1">
+                  <b className="block">{name}</b>
+                  <span className="text-[12.5px] text-nt-ink3">
+                    {t("trash.deleted", { when: timeAgo(n.deletedAt ?? n.updatedMs, { locale }) })} ·{" "}
+                    {folder ? t("trash.wasIn", { name: folder.name }) : t("trash.noFolder")}
+                  </span>
+                </span>
+                <Button variant="neutral" size="sm" onClick={() => onRestore(n)} aria-label={t("trash.restoreNamed", { name })}>
+                  {t("trash.restore")}
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="!text-nt-bad"
+                  onClick={() => onPurge(n)}
+                  aria-label={t("trash.purgeNamed", { name })}
+                >
+                  {t("trash.purge")}
+                </Button>
+              </div>
+            );
+          })}
+      </div>
+    </div>
   );
 }

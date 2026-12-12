@@ -1,0 +1,151 @@
+"use client";
+
+import { useMemo } from "react";
+import { useLocale, useTranslations } from "next-intl";
+import type { NoteFolder } from "@boffmedia/shared";
+import { CaptureBox } from "./CaptureBox";
+import { EmptyNotebook, ErrorState, HomeSkeleton } from "./StateViews";
+import { Dab, Icon } from "./ui";
+import { MARKERS, markerOfType } from "../_utils/colors";
+import { timeAgo } from "../_utils/format";
+import type { NoteVM } from "../_types";
+
+// Inicio (RF-03): the date, the question with the player's name, the capture box, then
+// Recientes (last edited) and Ancladas (pinned cards). No Bandeja, Compartido or Tareas blocks:
+// they come with the slices that can back them.
+export function HomeView({
+  notes,
+  folders,
+  name,
+  status,
+  busy = false,
+  onRetry,
+  onOpen,
+  onCreate,
+  onNew,
+  onTemplates,
+  onGoAll,
+}: {
+  notes: NoteVM[];
+  folders: NoteFolder[];
+  /** The linked SmartRotom username; null until known. */
+  name: string | null;
+  status: "loading" | "error" | "ready";
+  busy?: boolean;
+  onRetry: () => void;
+  onOpen: (id: number) => void;
+  onCreate: (init: { title: string; content: string }) => Promise<boolean | void>;
+  onNew: () => void;
+  onTemplates: () => void;
+  onGoAll: () => void;
+}) {
+  const t = useTranslations("notas");
+  const locale = useLocale();
+
+  const today = useMemo(() => {
+    const s = new Date().toLocaleDateString(locale, { weekday: "long", day: "numeric", month: "long" });
+    return s.charAt(0).toLocaleUpperCase(locale) + s.slice(1);
+  }, [locale]);
+
+  const folderColor = useMemo(() => new Map(folders.map((f) => [f.id, f.color])), [folders]);
+  const folderName = useMemo(() => new Map(folders.map((f) => [f.id, f.name])), [folders]);
+  const recent = useMemo(() => notes.slice().sort((a, b) => b.updatedMs - a.updatedMs).slice(0, 6), [notes]);
+  const pinned = useMemo(() => notes.filter((n) => n.pinned).sort((a, b) => b.updatedMs - a.updatedMs), [notes]);
+  const markerOf = (n: NoteVM) => markerOfType((n as { type?: number | null }).type);
+
+  return (
+    <div className="min-h-0 flex-1 overflow-y-auto bg-nt-paper">
+      <div className="mx-auto max-w-[1120px] px-9 pb-[60px] pt-[30px] m-compact:px-[18px] m-compact:pb-[30px] m-compact:pt-3.5 m-phone:px-4 m-phone:pb-10 m-phone:pt-[18px]">
+        <div className="font-semibold text-nt-ink3">{today}</div>
+        <h1 className="m-0 font-nt-display text-[38px] font-extrabold leading-[1.08] [font-variation-settings:'wdth'_82] m-compact:text-[25px] m-phone:text-[28px]">
+          {name
+            ? t.rich("home.greetingNamed", {
+                name,
+                b: (chunks) => (
+                  <span className="-mx-[.12em] bg-[linear-gradient(transparent_var(--nt-band),rgb(var(--nt-mk))_var(--nt-band))] px-[.12em]">
+                    {chunks}
+                  </span>
+                ),
+              })
+            : t("home.greeting")}
+        </h1>
+
+        <CaptureBox onCreate={onCreate} />
+
+        {status === "loading" && <HomeSkeleton />}
+        {status === "error" && <ErrorState onRetry={onRetry} />}
+        {status === "ready" && notes.length === 0 && <EmptyNotebook onNew={onNew} onTemplates={onTemplates} busy={busy} />}
+
+        {status === "ready" && notes.length > 0 && (
+          <div className="mt-[34px] grid grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] gap-9 m-narrow:gap-[26px] m-compact:mt-4 m-compact:gap-[18px] m-phone:mt-6 m-phone:grid-cols-[minmax(0,1fr)] m-phone:gap-[26px]">
+            <section aria-labelledby="nt-home-recent">
+              <div className="mb-2.5 flex items-baseline gap-2.5">
+                <h2 id="nt-home-recent" className="m-0 font-nt-display text-[21px] font-[750] [font-variation-settings:'wdth'_84] m-compact:text-[17px]">
+                  {t("home.recent")}
+                </h2>
+                <button
+                  type="button"
+                  onClick={onGoAll}
+                  className="-mr-2 ml-auto rounded-md px-2 py-1 text-[13px] font-semibold text-nt-ink2 hover:bg-nt-hover-strong hover:text-nt-ink hover:underline"
+                >
+                  {t("shell.all")}
+                </button>
+              </div>
+              {recent.map((n) => {
+                const dab = markerOf(n) ?? (n.folderId != null ? folderColor.get(n.folderId) : null);
+                return (
+                  <button
+                    key={n.id}
+                    type="button"
+                    onClick={() => onOpen(n.id)}
+                    className="flex w-full items-center gap-2.5 rounded-[9px] border-b border-nt-line px-2 py-[9px] text-left hover:bg-nt-hover-strong"
+                  >
+                    <Dab color={dab} />
+                    <b className="min-w-0 flex-1 truncate">{n.title || t("list.untitled")}</b>
+                    <span className="whitespace-nowrap text-[12.5px] text-nt-ink3">{timeAgo(n.updatedMs, { locale })}</span>
+                  </button>
+                );
+              })}
+            </section>
+
+            <section aria-labelledby="nt-home-pinned">
+              <div className="mb-2.5 flex items-baseline gap-2.5">
+                <h2 id="nt-home-pinned" className="m-0 font-nt-display text-[21px] font-[750] [font-variation-settings:'wdth'_84] m-compact:text-[17px]">
+                  {t("home.pinned")}
+                </h2>
+              </div>
+              {pinned.length === 0 ? (
+                <p className="m-0 text-nt-ink3">{t("home.pinnedEmpty")}</p>
+              ) : (
+                <div className="grid grid-cols-[repeat(auto-fill,minmax(210px,1fr))] gap-3">
+                  {pinned.map((n) => {
+                    const m = markerOf(n);
+                    return (
+                      <button
+                        key={n.id}
+                        type="button"
+                        onClick={() => onOpen(n.id)}
+                        style={{ ["--c" as string]: m ? `rgb(${MARKERS[m].rgb})` : "rgb(var(--nt-mk))" }}
+                        className="flex min-h-32 flex-col gap-1.5 rounded-xl border border-nt-line2 bg-nt-raise p-3.5 text-left transition-shadow hover:shadow-[4px_5px_0_var(--c)] m-compact:min-h-[92px] m-compact:p-2.5"
+                      >
+                        <b className="text-base leading-tight">{n.title || t("list.untitled")}</b>
+                        <span className="line-clamp-3 text-[13px] text-nt-ink2">
+                          {(n as { snippet?: string }).snippet || t("list.emptyNote")}
+                        </span>
+                        <span className="mt-auto flex items-center gap-2 text-xs text-nt-ink3">
+                          <Icon name="pin" size={15} />
+                          {n.folderId != null && folderName.get(n.folderId) ? `${folderName.get(n.folderId)} · ` : ""}
+                          {timeAgo(n.updatedMs, { locale })}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </section>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}

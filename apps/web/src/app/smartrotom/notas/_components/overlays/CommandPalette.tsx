@@ -2,7 +2,10 @@
 
 import { useId, useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
-import { Overlay, MODAL_PANEL, Icon, Kbd, type IconName } from "../ui";
+import type { NoteFolder, NoteTag } from "@boffmedia/shared";
+import { Button, Overlay, MODAL_PANEL, Icon, Kbd, type IconName } from "../ui";
+import { fold } from "../editor/slashItems";
+import { MARKERS, markerOfType, toMarkerKey } from "../../_utils/colors";
 import type { NoteVM } from "../../_types";
 
 export interface Command {
@@ -13,16 +16,36 @@ export interface Command {
   run: () => void;
 }
 
+type Row =
+  | { kind: "note"; id: string; note: NoteVM }
+  | { kind: "folder"; id: string; folder: NoteFolder }
+  | { kind: "tag"; id: string; tag: NoteTag }
+  | { kind: "cmd"; id: string; cmd: Command };
+
+// Ctrl K (RF-13): search over note TITLES, folders, tags and actions. Body search arrives with
+// SL2, so nothing here promises it. Arrows move, Enter runs, Esc closes (ModalShell).
+// `folders`, `tags` and their open handlers are optional so a caller can offer fewer destinations.
 export function CommandPalette({
   notes,
+  folders = [],
+  tags = [],
   commands,
   onClose,
   onOpenNote,
+  onOpenFolder,
+  onOpenTag,
+  onCreate,
 }: {
   notes: NoteVM[];
+  folders?: NoteFolder[];
+  tags?: NoteTag[];
   commands: Command[];
   onClose: () => void;
   onOpenNote: (id: number) => void;
+  onOpenFolder?: (id: number) => void;
+  onOpenTag?: (id: number) => void;
+  /** Offered when nothing matches: creates a note titled with the query. */
+  onCreate?: (title: string) => void;
 }) {
   const t = useTranslations("notas");
   const [q, setQ] = useState("");
@@ -30,38 +53,46 @@ export function CommandPalette({
   const uid = useId();
   const listId = `${uid}-list`;
   const optId = (i: number) => `${uid}-opt-${i}`;
+  const needle = fold(q);
 
-  const filteredCommands = useMemo(
-    () => commands.filter((c) => c.label.toLowerCase().includes(q.toLowerCase())),
-    [commands, q],
-  );
-  const filteredNotes = useMemo(() => {
-    if (!q) return notes.slice(0, 6);
-    const ql = q.toLowerCase();
-    return notes.filter((n) => n.title.toLowerCase().includes(ql)).slice(0, 8);
-  }, [notes, q]);
+  const groups = useMemo(() => {
+    const has = (s: string) => fold(s).includes(needle);
+    const noteRows: Row[] = (needle ? notes.filter((n) => has(n.title)) : notes.slice().sort((a, b) => b.updatedMs - a.updatedMs))
+      .slice(0, needle ? 8 : 5)
+      .map((n) => ({ kind: "note", id: `n${n.id}`, note: n }));
+    const folderRows: Row[] = needle
+      ? folders.filter((f) => has(f.name)).slice(0, 5).map((f) => ({ kind: "folder", id: `f${f.id}`, folder: f }))
+      : [];
+    const tagRows: Row[] = needle
+      ? tags.filter((x) => has(x.label)).slice(0, 5).map((x) => ({ kind: "tag", id: `t${x.id}`, tag: x }))
+      : [];
+    const cmdRows: Row[] = commands.filter((c) => !needle || has(c.label)).map((c) => ({ kind: "cmd", id: `c${c.id}`, cmd: c }));
+    return [
+      { key: "notes", label: t("palette.notes"), rows: noteRows },
+      { key: "folders", label: t("palette.folders"), rows: folderRows },
+      { key: "tags", label: t("palette.tags"), rows: tagRows },
+      { key: "actions", label: t("palette.actions"), rows: cmdRows },
+    ].filter((g) => g.rows.length);
+  }, [notes, folders, tags, commands, needle, t]);
 
-  const flat = useMemo(
-    () => [
-      ...filteredCommands.map((c) => ({ kind: "cmd" as const, cmd: c })),
-      ...filteredNotes.map((n) => ({ kind: "note" as const, note: n })),
-    ],
-    [filteredCommands, filteredNotes],
-  );
+  const flat = useMemo(() => groups.flatMap((g) => g.rows), [groups]);
 
   const run = (i: number) => {
-    const item = flat[i];
-    if (!item) return;
-    if (item.kind === "cmd") item.cmd.run();
-    else onOpenNote(item.note.id);
+    const r = flat[i];
+    if (!r) return;
     onClose();
+    if (r.kind === "cmd") r.cmd.run();
+    else if (r.kind === "note") onOpenNote(r.note.id);
+    else if (r.kind === "folder") onOpenFolder?.(r.folder.id);
+    else onOpenTag?.(r.tag.id);
   };
 
+  let index = -1;
   return (
     <Overlay onClose={onClose} label={t("palette.title")} align="start">
-      <div className={`${MODAL_PANEL} mt-[12vh] w-[37.5rem] max-w-[92vw]`}>
-        <div className="flex items-center gap-3 border-b border-nt-border px-[1.125rem] py-4">
-          <Icon name="search" size={18} className="text-nt-fg-subtle" />
+      <div className={`${MODAL_PANEL} w-full max-w-[640px]`}>
+        <div className="flex items-center gap-2.5 border-b border-nt-line px-3 py-2.5">
+          <Icon name="search" size={18} />
           <input
             autoFocus
             value={q}
@@ -88,66 +119,112 @@ export function CommandPalette({
             aria-autocomplete="list"
             aria-activedescendant={flat.length ? optId(sel) : undefined}
             aria-label={t("palette.title")}
-            className="flex-1 bg-transparent text-[1.0625rem] text-nt-fg placeholder:text-nt-fg-subtle"
+            className="h-[38px] min-w-0 flex-1 bg-transparent text-base text-nt-ink placeholder:text-nt-ink3 focus-visible:!outline-none"
           />
+          <span className="inline-flex m-phone:hidden">
+            <Kbd>Esc</Kbd>
+          </span>
         </div>
-        <div id={listId} role="listbox" aria-label={t("palette.title")} className="nt-scroll max-h-[23.75rem] overflow-auto p-2">
-          {filteredCommands.length > 0 && (
-            <div role="presentation" className="px-2.5 pb-1 pt-2 text-[0.6875rem] font-semibold uppercase tracking-[.08em] text-nt-fg-subtle">
-              {t("palette.actions")}
+
+        <div id={listId} role="listbox" aria-label={t("palette.title")} className="nt-scroll min-h-0 flex-1 overflow-y-auto px-2 pb-3 pt-1.5">
+          {groups.map((g) => (
+            <div key={g.key} role="group" aria-label={g.label}>
+              <div aria-hidden="true" className="px-2.5 pb-1.5 pt-3 font-nt-display text-sm font-bold text-nt-ink2 [font-variation-settings:'wdth'_84]">
+                {g.label}
+              </div>
+              {g.rows.map((r) => {
+                index += 1;
+                const i = index;
+                const active = i === sel;
+                return (
+                  <div
+                    key={r.id}
+                    id={optId(i)}
+                    role="option"
+                    aria-selected={active}
+                    onMouseEnter={() => setSel(i)}
+                    onClick={() => run(i)}
+                    className={`flex min-h-10 cursor-pointer items-center gap-2.5 rounded-[9px] px-2.5 py-2 ${active ? "bg-nt-hover-strong" : ""}`}
+                  >
+                    <RowBody row={r} untitled={t("list.untitled")} />
+                  </div>
+                );
+              })}
+            </div>
+          ))}
+
+          {flat.length === 0 && (
+            <div className="flex flex-col items-center gap-2.5 px-4 py-[26px] text-center text-nt-ink2">
+              <h3 className="m-0 font-nt-display text-[19px] font-bold text-nt-ink [font-variation-settings:'wdth'_82]">{t("palette.nothing")}</h3>
+              <p className="m-0">{t("list.noMatch")}</p>
+              {onCreate && q.trim() && (
+                <Button
+                  variant="accent"
+                  onClick={() => {
+                    onClose();
+                    onCreate(q.trim());
+                  }}
+                >
+                  <Icon name="plus" size={18} />
+                  {t("palette.createNamed", { q: q.trim() })}
+                </Button>
+              )}
             </div>
           )}
-          {flat.map((item, i) => {
-            const active = i === sel;
-            const icon: IconName = item.kind === "cmd" ? item.cmd.icon : "file-text";
-            const label = item.kind === "cmd" ? item.cmd.label : item.note.title || t("list.untitled");
-            return (
-              <div key={i} role="presentation">
-                {item.kind === "note" && i === filteredCommands.length && (
-                  <div role="presentation" className="px-2.5 pb-1 pt-2 text-[0.6875rem] font-semibold uppercase tracking-[.08em] text-nt-fg-subtle">
-                    {t("palette.notes")}
-                  </div>
-                )}
-                <div
-                  id={optId(i)}
-                  role="option"
-                  aria-selected={active}
-                  onMouseEnter={() => setSel(i)}
-                  onClick={() => run(i)}
-                  className={`flex cursor-pointer items-center gap-3 rounded-nt-md px-[0.6875rem] py-2.5 ${
-                    active ? "bg-nt-accent/15 text-nt-fg" : "text-nt-fg-muted"
-                  }`}
-                >
-                  <span
-                    className={`grid h-[1.875rem] w-[1.875rem] flex-none place-items-center rounded-nt-md ${
-                      active ? "bg-nt-accent text-nt-on-accent" : "bg-nt-hover-strong text-nt-fg-muted"
-                    }`}
-                  >
-                    <Icon name={icon} size={16} />
-                  </span>
-                  <span className="min-w-0 flex-1 truncate text-[0.875rem] text-nt-fg">{label}</span>
-                  {item.kind === "cmd" && item.cmd.kbd && <Kbd>{item.cmd.kbd}</Kbd>}
-                </div>
-              </div>
-            );
-          })}
-          {flat.length === 0 && (
-            <div className="px-3 py-8 text-center text-[0.8125rem] text-nt-fg-subtle">{t("palette.noResults")}</div>
-          )}
-        </div>
-        <div className="flex items-center gap-4 border-t border-nt-border px-4 py-2.5 text-[0.6875rem] text-nt-fg-subtle">
-          <span className="inline-flex items-center gap-1.5">
-            <Kbd>↑</Kbd>
-            <Kbd>↓</Kbd> {t("palette.navigate")}
-          </span>
-          <span className="inline-flex items-center gap-1.5">
-            <Kbd>↵</Kbd> {t("palette.open")}
-          </span>
-          <span className="inline-flex items-center gap-1.5">
-            <Kbd>esc</Kbd> {t("palette.close")}
-          </span>
         </div>
       </div>
     </Overlay>
+  );
+}
+
+function Dab({ rgb }: { rgb?: string }) {
+  return (
+    <span
+      aria-hidden="true"
+      className="inline-block h-[17px] w-[9px] flex-none -rotate-[8deg] rounded-[3px_5px_4px_6px]"
+      style={rgb ? { background: `rgb(${rgb})` } : { boxShadow: "inset 0 0 0 1.5px var(--nt-line2)" }}
+    />
+  );
+}
+
+function RowBody({ row, untitled }: { row: Row; untitled: string }) {
+  if (row.kind === "cmd") {
+    return (
+      <>
+        <Icon name={row.cmd.icon} size={18} />
+        <span className="min-w-0 flex-1 truncate">{row.cmd.label}</span>
+        {row.cmd.kbd && <Kbd>{row.cmd.kbd}</Kbd>}
+      </>
+    );
+  }
+  if (row.kind === "note") {
+    const m = markerOfType((row.note as { type?: number | null }).type);
+    return (
+      <>
+        <Dab rgb={m ? MARKERS[m].rgb : undefined} />
+        <span className="min-w-0 flex-1">
+          <b className="block truncate">{row.note.title || untitled}</b>
+          {row.note.snippet && <span className="block truncate text-[13px] text-nt-ink2">{row.note.snippet}</span>}
+        </span>
+      </>
+    );
+  }
+  if (row.kind === "folder") {
+    const m = toMarkerKey(row.folder.color);
+    return (
+      <>
+        <Icon name="folder" size={18} />
+        <span className="min-w-0 flex-1 truncate font-semibold">{row.folder.name}</span>
+        <Dab rgb={m ? MARKERS[m].rgb : undefined} />
+      </>
+    );
+  }
+  const m = toMarkerKey(row.tag.color);
+  return (
+    <>
+      <Icon name="hash" size={18} />
+      <span className="min-w-0 flex-1 truncate font-semibold">{row.tag.label}</span>
+      <Dab rgb={m ? MARKERS[m].rgb : undefined} />
+    </>
   );
 }

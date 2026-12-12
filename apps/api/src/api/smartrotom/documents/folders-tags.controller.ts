@@ -158,7 +158,7 @@ export class FoldersTagsController {
     @CurrentMcUuid() uuid: string,
   ): Promise<{ success: boolean; applied: boolean }> {
     // Both halves have to be the caller's: the note, and the tag being applied.
-    await this.documentsFacadeService.getDocumentById(id, uuid);
+    await this.documentsFacadeService.getHeldDocument(id, uuid);
     const tags = await this.documentsFacadeService.getTags(uuid);
     if (!tags.some((t) => t.id === tagId)) {
       return { success: false, applied: false };

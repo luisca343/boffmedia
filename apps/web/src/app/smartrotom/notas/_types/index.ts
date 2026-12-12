@@ -2,7 +2,7 @@ import type { NotePreview } from "@boffmedia/shared";
 
 export type ViewType = "smart" | "folder" | "tag" | "trash";
 
-// Smart-view ids: all | pinned | shared | recent
+// Smart-view ids in SL1: home (Inicio) | all (Todas las notas). Trash is its own type.
 export interface View {
   type: ViewType;
   id: string | number;
@@ -18,10 +18,4 @@ export interface NoteVM extends NotePreview {
 
 export type SortKey = "updated" | "created" | "title";
 
-export type ModalKind =
-  | "cmdk"
-  | "qc"
-  | "share"
-  | "history"
-  | "templates"
-  | "graph";
+export type ModalKind = "cmdk" | "templates" | "settings";

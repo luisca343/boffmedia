@@ -13,6 +13,15 @@ import {
 } from '../repositories/documents.repository';
 import { sanitizeRichText } from '@/common/html/sanitize-rich-text';
 
+/** rotom_documents.content is a TEXT column: 65535 bytes. */
+const MAX_CONTENT_BYTES = 65535;
+
+function assertContentFits(content: string): void {
+  if (Buffer.byteLength(content, 'utf8') > MAX_CONTENT_BYTES) {
+    throw new BadRequestException('La nota es demasiado grande');
+  }
+}
+
 export interface CreateDocumentRequest {
   title: string;
   content: string;
@@ -85,6 +94,20 @@ export class DocumentService {
     return document;
   }
 
+  /**
+   * Proves the caller HOLDS the note. Unlike getDocumentById there is no
+   * public-note shortcut: a public note is readable by anyone, but its shares,
+   * tags and versions belong to its holders only.
+   */
+  async getHeldDocument(
+    id: number,
+    requesterUuid: string,
+  ): Promise<DocumentDetails> {
+    const document = await this.requireDocument(id);
+    await this.assertOwner(id, requesterUuid);
+    return document;
+  }
+
   async getUserDocuments(uuid: string): Promise<NotePreview[]> {
     return this.documentsRepository.findUserDocuments(uuid);
   }
@@ -106,12 +129,15 @@ export class DocumentService {
       throw new BadRequestException('El tipo de nota es obligatorio');
     }
 
+    // Notes are CKEditor documents too — same allowlist, same reason as
+    // `news.service.ts`. Both note editors and the version restore path
+    // reach the database through here, so this is the one choke point.
+    const cleanContent = sanitizeRichText(content).trim();
+    assertContentFits(cleanContent);
+
     const result = await this.documentsRepository.createDocument({
       title: title.trim(),
-      // Notes are CKEditor documents too — same allowlist, same reason as
-      // `news.service.ts`. Both note editors and the version restore path
-      // reach the database through here, so this is the one choke point.
-      content: sanitizeRichText(content).trim(),
+      content: cleanContent,
       type,
       public: isPublic ?? false,
     });
@@ -137,6 +163,7 @@ export class DocumentService {
       updateData.content = sanitizeRichText(
         updateDocumentRequest.content,
       ).trim();
+      assertContentFits(updateData.content);
     }
 
     if (updateDocumentRequest.type !== undefined) {

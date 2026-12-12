@@ -10,6 +10,7 @@ import {
   UpdateDocumentRequest,
 } from './services/document.service';
 import { NoteService } from './services/note.service';
+import { toSnippet } from './services/note-snippet';
 import {
   NoteOrganizationService,
   CreateFolderRequest,
@@ -91,8 +92,9 @@ export class DocumentsFacadeService {
       sharesByDoc.set(share.documentId, list);
     }
 
-    return rows.map((row) => ({
+    return rows.map(({ contentHead, ...row }) => ({
       ...row,
+      snippet: toSnippet(contentHead, row.title),
       tags: tagsByDoc.get(row.id) ?? [],
       sharedWith: sharesByDoc.get(row.id) ?? [],
     }));
@@ -110,6 +112,19 @@ export class DocumentsFacadeService {
       this.logger.error(`Error getting document ${id}:`, error);
       // A typed HTTP error (404/403/409…) has to reach the client as itself;
       // wrapping it in a bare Error turned all of them into 500s.
+      if (error instanceof HttpException) throw error;
+      throw new Error(`Failed to retrieve document: ${error.message}`);
+    }
+  }
+
+  async getHeldDocument(
+    id: number,
+    requesterUuid: string,
+  ): Promise<DocumentDetails> {
+    try {
+      return await this.documentService.getHeldDocument(id, requesterUuid);
+    } catch (error: any) {
+      this.logger.error(`Error getting held document ${id}:`, error);
       if (error instanceof HttpException) throw error;
       throw new Error(`Failed to retrieve document: ${error.message}`);
     }
@@ -443,6 +458,9 @@ export class DocumentsFacadeService {
       if (!version) {
         throw new NotFoundException('Versión no encontrada');
       }
+      // Prove the caller holds the note BEFORE any write: the snapshot below
+      // would otherwise land on a note that is not theirs.
+      await this.documentService.getHeldDocument(version.documentId, ownerUuid);
       await this.snapshotVersion(version.documentId, 'Antes de restaurar');
       // updateDocument re-checks ownership of the document the version belongs
       // to, so restoring someone else's version is rejected there.

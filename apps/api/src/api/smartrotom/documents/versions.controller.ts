@@ -44,7 +44,7 @@ export class VersionsController {
     @Param('id', ParseIntPipe) id: number,
     @CurrentMcUuid() uuid: string,
   ): Promise<NoteVersion[]> {
-    await this.documentsFacadeService.getDocumentById(id, uuid);
+    await this.documentsFacadeService.getHeldDocument(id, uuid);
     return await this.documentsFacadeService.getVersions(id);
   }
 
@@ -58,7 +58,7 @@ export class VersionsController {
     @Body() dto: CreateVersionDto,
     @CurrentMcUuid() uuid: string,
   ): Promise<NoteVersion> {
-    await this.documentsFacadeService.getDocumentById(id, uuid);
+    await this.documentsFacadeService.getHeldDocument(id, uuid);
     return await this.documentsFacadeService.snapshotVersion(
       id,
       dto.label,

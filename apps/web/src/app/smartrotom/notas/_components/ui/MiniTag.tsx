@@ -5,10 +5,10 @@ import { useTranslations } from "next-intl";
 import { Icon } from "./Icon";
 import { rgbOf } from "../../_utils/colors";
 
-// Tag pill: ink at full over the same hue at ~14% — one pattern for list, header,
-// picker. Data-driven hue → inline style (Tailwind can't express arbitrary tints).
-// With `onClick` the label is a real button; `removable` adds a second, labelled
-// button (24px hit area, drawn inside the pill with negative margins).
+// Tag chip (`.chip`): 24px pill on the hover tint, the tag's marker as a small dab, then "#label".
+// The hue is data (inline style); the label stays ink so contrast never depends on it.
+// With `onClick` the label is a real button; `removable` adds a second, labelled button
+// whose 24px hit area is drawn inside the chip with negative margins.
 export function MiniTag({
   label,
   color,
@@ -23,24 +23,24 @@ export function MiniTag({
   onRemove?: () => void;
 }) {
   const t = useTranslations("notas");
-  const rgb = rgbOf(color);
   const body = (
     <>
-      <span className="opacity-70">#</span>
-      {label}
+      <span
+        aria-hidden="true"
+        className="inline-block h-[13px] w-[7px] flex-none -rotate-[8deg] rounded-[3px_5px_4px_6px]"
+        style={{ background: `rgb(${rgbOf(color)})` }}
+      />
+      <span className="truncate">#{label}</span>
     </>
   );
   return (
-    <span
-      className="inline-flex items-center gap-1 rounded-full px-[0.4375rem] py-px text-[0.6875rem] font-[550] leading-normal"
-      style={{
-        background: `rgb(${rgb} / .14)`,
-        // The label is the tag colour shifted per theme (tokens in the Notas theme) so it reads on its tint.
-        color: `color-mix(in srgb, rgb(${rgb}) var(--nt-tag-ink-keep), var(--nt-tag-ink-toward))`,
-      }}
-    >
+    <span className="inline-flex h-6 max-w-full items-center gap-[5px] whitespace-nowrap rounded-xl bg-nt-hover-strong px-[9px] text-xs font-semibold text-nt-ink2">
       {onClick ? (
-        <button type="button" onClick={onClick} className="inline-flex items-center gap-1 rounded-full">
+        <button
+          type="button"
+          onClick={onClick}
+          className="-mx-1 inline-flex h-6 min-w-0 items-center gap-[5px] rounded-full px-1 hover:text-nt-ink"
+        >
           {body}
         </button>
       ) : (
@@ -50,13 +50,13 @@ export function MiniTag({
         <button
           type="button"
           aria-label={t("common.removeTag", { label })}
-          className="-my-1 -mr-1.5 ml-0 inline-flex size-6 items-center justify-center rounded-full hover:bg-nt-hover-strong"
+          className="-my-1 -mr-[9px] -ml-0.5 inline-flex size-6 items-center justify-center rounded-md hover:bg-nt-hover-strong"
           onClick={(e) => {
             e.stopPropagation();
             onRemove?.();
           }}
         >
-          <Icon name="x" size={11} />
+          <Icon name="x" size={12} />
         </button>
       )}
     </span>

@@ -4,6 +4,8 @@ import { useEffect, useRef, type KeyboardEvent as ReactKeyboardEvent } from "rea
 import { Portal } from "./Portal";
 import { ThemedLayer } from "./ThemedLayer";
 import { Icon, type IconName } from "./Icon";
+import { Dab } from "./Dab";
+import type { MarkerKey } from "../../_utils/colors";
 
 export interface MenuItem {
   icon?: IconName;
@@ -11,6 +13,25 @@ export interface MenuItem {
   onClick?: () => void;
   danger?: boolean;
   sep?: boolean;
+  /** Section heading (not focusable). */
+  head?: boolean;
+  /** Marks the current choice (bold + a check). */
+  on?: boolean;
+  /** Right-aligned hint, e.g. a shortcut. */
+  hint?: string;
+  /** A marker swatch before the label ("none" = the outlined stroke). */
+  dab?: MarkerKey | "none";
+}
+
+/** True for the two keyboard ways to ask for a context menu: Shift+F10 and the ContextMenu key. */
+export function isMenuKey(e: { key: string; shiftKey: boolean }): boolean {
+  return e.key === "ContextMenu" || (e.shiftKey && e.key === "F10");
+}
+
+/** Where to anchor a menu opened from the keyboard: just under the element's left edge. */
+export function menuAnchor(el: Element): { x: number; y: number } {
+  const r = el.getBoundingClientRect();
+  return { x: Math.round(r.left + 12), y: Math.round(r.bottom - 4) };
 }
 
 export function ContextMenu({
@@ -70,20 +91,27 @@ export function ContextMenu({
     }
   };
 
+  const maxX = typeof window !== "undefined" ? window.innerWidth - 224 : 9999;
+  const maxY = typeof window !== "undefined" ? window.innerHeight - 24 : 9999;
+
   return (
     <Portal>
       <ThemedLayer>
         <div
           ref={menu}
           role="menu"
-          className="fixed z-[300] min-w-[11.875rem] animate-in fade-in zoom-in-95 overflow-hidden rounded-nt-md border border-nt-border-2 bg-nt-panel p-1.5 shadow-[0_18px_50px_-12px_rgba(0,0,0,.7)]"
-          style={{ left: Math.min(x, (typeof window !== "undefined" ? window.innerWidth : 9999) - 210), top: y }}
+          className="fixed z-[300] max-h-[70%] min-w-[216px] max-w-[300px] animate-nt-pop motion-reduce:animate-none overflow-y-auto rounded-xl border border-nt-line2 bg-nt-raise p-[5px] text-nt-ink shadow-[var(--nt-shadow)] m-phone:!inset-x-2 m-phone:!bottom-2 m-phone:!top-auto m-phone:max-w-none"
+          style={{ left: Math.max(8, Math.min(x, maxX)), top: Math.min(y, maxY - 120) }}
           onClick={(e) => e.stopPropagation()}
           onKeyDown={onKeyDown}
         >
           {items.map((it, i) =>
             it.sep ? (
-              <div key={i} role="separator" className="my-1.5 h-px bg-nt-border" />
+              <div key={i} role="separator" className="mx-1.5 my-[5px] h-px bg-nt-line" />
+            ) : it.head ? (
+              <div key={i} role="presentation" className="px-2.5 pb-1 pt-2 font-nt-display text-sm font-bold text-nt-ink2">
+                {it.label}
+              </div>
             ) : (
               <button
                 key={i}
@@ -93,14 +121,15 @@ export function ContextMenu({
                   it.onClick?.();
                   onClose();
                 }}
-                className={`flex w-full items-center gap-2.5 rounded-nt-sm px-2.5 py-2 text-[0.8125rem] transition-colors ${
-                  it.danger
-                    ? "text-nt-bad hover:bg-nt-bad/10 focus-visible:bg-nt-bad/10 [[data-theme=light]_&]:text-red-700"
-                    : "text-nt-fg-muted hover:bg-nt-hover hover:text-nt-fg focus-visible:bg-nt-hover focus-visible:text-nt-fg"
-                }`}
+                className={`flex h-[34px] w-full items-center gap-2.5 whitespace-nowrap rounded-lg px-2.5 text-left text-[13.5px] hover:bg-nt-hover-strong focus-visible:bg-nt-hover-strong m-phone:h-11 ${
+                  it.on ? "font-bold" : "font-[550]"
+                } ${it.danger ? "text-nt-bad" : "text-nt-ink"}`}
               >
                 {it.icon && <Icon name={it.icon} size={15} />}
-                {it.label}
+                {it.dab && <Dab color={it.dab === "none" ? null : it.dab} />}
+                <span>{it.label}</span>
+                {it.on && <Icon name="check" size={14} className="ml-auto" />}
+                {it.hint && <span className="ml-auto pl-3.5 text-xs text-nt-ink3">{it.hint}</span>}
               </button>
             ),
           )}

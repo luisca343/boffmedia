@@ -307,13 +307,6 @@ export class DocumentsService {
   // ==================== CONVENIENCE METHODS ====================
   
   /**
-   * Legacy method: Get notes for a user
-   */
-  static getNotes(uuid: string) {
-    return rotomGET<NotePreview[]>(`/documents/all/${uuid}`);
-  }
-
-  /**
    * Legacy method: Update active news (requires auth token)
    */
   static updateActiveNews(newsId: number, data: UpdateNewsDto, token: string) {

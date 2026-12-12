@@ -79,6 +79,86 @@ describe('DocumentService', () => {
     });
   });
 
+  // ─── getHeldDocument (SEC1) ───────────────────────────────────────────────────
+
+  describe('getHeldDocument()', () => {
+    it('returns the document to a holder', async () => {
+      mockRepo.findDocumentById.mockResolvedValue(mockDocument);
+
+      await expect(service.getHeldDocument(1, OWNER)).resolves.toEqual(
+        mockDocument,
+      );
+    });
+
+    it('refuses a non-holder even when the note is public', async () => {
+      mockRepo.findDocumentById.mockResolvedValue({
+        ...mockDocument,
+        public: true,
+      });
+      mockRepo.findDocumentUserAssociation.mockResolvedValue(null);
+
+      await expect(service.getHeldDocument(1, STRANGER)).rejects.toThrow(
+        'Esta nota no te pertenece',
+      );
+    });
+
+    it('getDocumentById still serves a public note to a non-holder', async () => {
+      mockRepo.findDocumentById.mockResolvedValue({
+        ...mockDocument,
+        public: true,
+      });
+      mockRepo.findDocumentUserAssociation.mockResolvedValue(null);
+
+      await expect(
+        service.getDocumentById(1, STRANGER),
+      ).resolves.toMatchObject({ public: true });
+      await expect(service.getDocumentById(1)).resolves.toMatchObject({
+        public: true,
+      });
+    });
+
+    it('throws when the note does not exist', async () => {
+      mockRepo.findDocumentById.mockResolvedValue(null);
+
+      await expect(service.getHeldDocument(99, OWNER)).rejects.toThrow(
+        'Nota no encontrada',
+      );
+    });
+  });
+
+  // ─── content size guard (D5) ──────────────────────────────────────────────────
+
+  describe('content size guard', () => {
+    // 'ñ' is 2 bytes in UTF-8: 32768 of them is 65536 bytes but 32768 chars.
+    const tooBig = 'ñ'.repeat(32768);
+    const justFits = 'a'.repeat(65535);
+
+    it('createDocument rejects content above 65535 bytes with 400', async () => {
+      await expect(
+        service.createDocument({ title: 'T', content: tooBig, type: 0 }),
+      ).rejects.toThrow('La nota es demasiado grande');
+      expect(mockRepo.createDocument).not.toHaveBeenCalled();
+    });
+
+    it('createDocument accepts content of exactly 65535 bytes', async () => {
+      mockRepo.createDocument.mockResolvedValue({ insertId: 1 });
+      mockRepo.findDocumentById.mockResolvedValue(mockDocument);
+
+      await service.createDocument({ title: 'T', content: justFits, type: 0 });
+
+      expect(mockRepo.createDocument).toHaveBeenCalled();
+    });
+
+    it('updateDocument rejects oversize content and writes nothing', async () => {
+      mockRepo.findDocumentById.mockResolvedValue(mockDocument);
+
+      await expect(
+        service.updateDocument(1, OWNER, { content: tooBig }),
+      ).rejects.toThrow('La nota es demasiado grande');
+      expect(mockRepo.updateDocument).not.toHaveBeenCalled();
+    });
+  });
+
   // ─── getUserDocuments ─────────────────────────────────────────────────────────
 
   describe('getUserDocuments()', () => {

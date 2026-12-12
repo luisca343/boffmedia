@@ -1,8 +1,8 @@
 import { useRotomRequest } from "../useRotomRequest";
 import { DocumentsService } from "@/services/api/smartrotom/documentsService";
 
-export function useGetNotes(uuid: string) {
-  const { data, error, isLoading, refetch, setData } = useRotomRequest(DocumentsService.getNotes, uuid)
+export function useGetNotes() {
+  const { data, error, isLoading, refetch, setData } = useRotomRequest(DocumentsService.getUserNotes)
 
   return {
     notes: data,
@@ -12,4 +12,3 @@ export function useGetNotes(uuid: string) {
     setNotes: setData
   }
 }
-

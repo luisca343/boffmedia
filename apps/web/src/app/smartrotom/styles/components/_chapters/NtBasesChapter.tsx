@@ -3,7 +3,8 @@
 import * as React from "react"
 import { cn } from "@/lib/utils"
 import { MONO_LABEL, Sample, Section, Swatches } from "../showcase-shared"
-import { ACCENT_OPTIONS } from "../../../notas/_hooks/useNotesTheme"
+// The accent picker left Notas (Rotulador); the legacy --nt-accent override is still demoed here.
+const ACCENT_OPTIONS = ["#f97316", "#3b82f6", "#d946ef", "#10b981"]
 
 // Constant across themes: the orange ramp + the seven category hues.
 const RAMP = [
@@ -118,21 +119,21 @@ export function NtBasesChapter() {
         id="nt-color"
         kicker="Notas"
         title="Color y temas"
-        lead={<>Notas es el único sistema de SmartRotom con tema doble real: oscuro por defecto, claro completo, y un acento que el usuario cambia en caliente. Las superficies y el texto viven en variables CSS que se intercambian bajo <code>.nt-app[data-theme]</code>; la rampa naranja y las siete tintas de categoría son constantes.</>}
+        lead={<>Notas es el único sistema de SmartRotom con tema doble real: claro por defecto, oscuro completo, y un acento que el usuario cambia en caliente. Las superficies y el texto viven en variables CSS que se intercambian bajo <code>.nt-app[data-theme]</code>; la rampa naranja y las siete tintas de categoría son constantes.</>}
       >
         <Sample
           title="Superficies y texto · oscuro"
-          code='.nt-app'
+          code='.nt-app[data-theme="dark"]'
           app="nt"
-          note={<>El tema por defecto. Los tokens <code>nt-hover</code> y <code>nt-border</code> son colores con alfa (no tripletes), por eso apenas se ven sobre el fondo: existen para teñir, no para rellenar.</>} canvas={false}>
+          theme="dark"
+          note={<>El tema oscuro (se activa con el selector). Los tokens <code>nt-hover</code> y <code>nt-border</code> son colores con alfa (no tripletes), por eso apenas se ven sobre el fondo: existen para teñir, no para rellenar.</>} canvas={false}>
           <Swatches tokens={[...SURFACES, ...TEXT]} />
         </Sample>
 
         <Sample
           title="Superficies y texto · claro"
-          code='.nt-app[data-theme="light"]'
+          code='.nt-app'
           app="nt"
-          theme="light"
           note={<>Mismos nombres de token, valores intercambiados. Ningún componente conoce el tema: pide <code>bg-nt-panel</code> y recibe lo que toque.</>} canvas={false}>
           <Swatches tokens={[...SURFACES, ...TEXT]} />
         </Sample>

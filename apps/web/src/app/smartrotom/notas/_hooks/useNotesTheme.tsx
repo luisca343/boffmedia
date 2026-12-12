@@ -11,50 +11,60 @@ import {
 } from "react";
 import { useRotomMode, useRotomThemeStore } from "@/components/smartrotom/theme/useRotomTheme";
 
+import { MARKERS, MARKER_KEYS, type MarkerKey } from "../_utils/colors";
+
 export type Theme = "dark" | "light";
 export type Reading = "sans" | "serif";
 export type Width = "normal" | "wide";
 
-const DEFAULT_ACCENT = "#f97316"; // brand orange → use theme default, no override
+const DEFAULT_MARKER: MarkerKey = "m1";
 
-interface Tweaks {
-  theme: Theme;
-  accent: string;
+/** Ajustes: everything Notas owns. Light/dark is the SmartRotom platform choice (useRotomMode). */
+interface LocalSettings {
+  /** Rotulador colour: the highlight under the active section, the selection and new marks. */
+  marker: MarkerKey;
+  /** Page font. */
   reading: Reading;
+  /** Page width (normal / ancho). */
   width: Width;
 }
 
-interface ThemeCtx extends Tweaks {
+interface ThemeCtx extends LocalSettings {
+  theme: Theme;
   setTheme: (t: Theme) => void;
   toggleTheme: () => void;
-  setAccent: (hex: string) => void;
+  setMarker: (m: MarkerKey) => void;
   setReading: (r: Reading) => void;
   setWidth: (w: Width) => void;
-  /** Inline style carrying the runtime accent override (empty for default). */
-  accentStyle: CSSProperties;
+  /** Inline style for the `.nt-app` root: carries the chosen rotulador colour as --nt-mk. */
+  rootStyle: CSSProperties;
 }
 
 const Ctx = createContext<ThemeCtx | null>(null);
 const STORAGE_KEY = "nt-tweaks";
 
-function hexToTriplet(hex: string): string | null {
-  const m = hex.replace("#", "");
-  if (m.length !== 6) return null;
-  const n = parseInt(m, 16);
-  return `${(n >> 16) & 255} ${(n >> 8) & 255} ${n & 255}`;
+function readStored(raw: string | null): Partial<LocalSettings> {
+  if (!raw) return {};
+  try {
+    const p = JSON.parse(raw) as Record<string, unknown>;
+    const out: Partial<LocalSettings> = {};
+    if (typeof p.marker === "string" && (MARKER_KEYS as string[]).includes(p.marker)) out.marker = p.marker as MarkerKey;
+    if (p.reading === "sans" || p.reading === "serif") out.reading = p.reading;
+    if (p.width === "normal" || p.width === "wide") out.width = p.width;
+    return out; // legacy `accent` and `theme` fields are dropped on purpose
+  } catch {
+    return {};
+  }
 }
 
-/** Everything Notas still owns. Light/dark left — it is now a platform choice. */
-type LocalTweaks = Omit<Tweaks, "theme">;
-
 export function NotesThemeProvider({ children }: { children: ReactNode }) {
-  const [tweaks, setTweaks] = useState<LocalTweaks>({
-    accent: DEFAULT_ACCENT,
+  const [settings, setSettings] = useState<LocalSettings>({
+    marker: DEFAULT_MARKER,
     reading: "sans",
     width: "normal",
   });
 
-  // Light/dark comes from the one SmartRotom theme picker (Ajustes → Temas), so a theme
+  // Light/dark comes from the one SmartRotom theme picker (Ajustes -> Temas), so a theme
   // Notas has no skin for still resolves to a sensible mode. The toggle below writes
   // back to that same picker rather than keeping a second, divergent preference.
   const theme = useRotomMode();
@@ -62,18 +72,15 @@ export function NotesThemeProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      if (raw) {
-        const { theme: _drop, ...rest } = JSON.parse(raw) as Partial<Tweaks>;
-        setTweaks((t) => ({ ...t, ...rest }));
-      }
+      const stored = readStored(localStorage.getItem(STORAGE_KEY));
+      setSettings((t) => ({ ...t, ...stored }));
     } catch {
       /* ignore */
     }
   }, []);
 
-  const patch = (p: Partial<LocalTweaks>) =>
-    setTweaks((t) => {
+  const patch = (p: Partial<LocalSettings>) =>
+    setSettings((t) => {
       const next = { ...t, ...p };
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
@@ -83,29 +90,20 @@ export function NotesThemeProvider({ children }: { children: ReactNode }) {
       return next;
     });
 
-  const accentStyle = useMemo<CSSProperties>(() => {
-    if (tweaks.accent === DEFAULT_ACCENT) return {};
-    const trip = hexToTriplet(tweaks.accent);
-    if (!trip) return {};
-    // accent-fg is the accent as TEXT/focus: darkened in light, lifted toward white in dark,
-    // so it stays >= 4.5 on its own soft tint (accent /25 over bg) for every option. The fill
-    // itself keeps the pure accent.
-    const rgb = trip.split(" ").map(Number);
-    const fg = rgb
-      .map((c) => Math.round(theme === "light" ? c * 0.58 : c * 0.7 + 255 * 0.3))
-      .join(" ");
-    return { ["--nt-accent" as string]: trip, ["--nt-accent-fg" as string]: fg };
-  }, [tweaks.accent, theme]);
+  const rootStyle = useMemo<CSSProperties>(
+    () => ({ ["--nt-mk" as string]: MARKERS[settings.marker].rgb }),
+    [settings.marker],
+  );
 
   const value: ThemeCtx = {
-    ...tweaks,
+    ...settings,
     theme,
     setTheme: (t) => setRotomTheme(t),
     toggleTheme: () => setRotomTheme(theme === "dark" ? "light" : "dark"),
-    setAccent: (accent) => patch({ accent }),
+    setMarker: (marker) => patch({ marker }),
     setReading: (reading) => patch({ reading }),
     setWidth: (width) => patch({ width }),
-    accentStyle,
+    rootStyle,
   };
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
@@ -116,5 +114,3 @@ export function useNotesTheme(): ThemeCtx {
   if (!ctx) throw new Error("useNotesTheme must be used within NotesThemeProvider");
   return ctx;
 }
-
-export const ACCENT_OPTIONS = ["#f97316", "#3b82f6", "#d946ef", "#10b981"];
