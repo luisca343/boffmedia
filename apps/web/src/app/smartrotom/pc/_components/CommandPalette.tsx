@@ -21,7 +21,6 @@ interface Command {
 export interface CommandPaletteProps {
   onClose: () => void
   onOpenFilters: () => void
-  onOpenLivingDex: () => void
   onOpenOverview: () => void
   onOpenShare: () => void
   onOpenTeams: () => void
@@ -32,7 +31,6 @@ export interface CommandPaletteProps {
 export function CommandPalette({
   onClose,
   onOpenFilters,
-  onOpenLivingDex,
   onOpenOverview,
   onOpenShare,
   onOpenTeams,
@@ -83,7 +81,7 @@ export function CommandPalette({
         label: t("topbar.livingDex"),
         icon: "book",
         kw: "living dex pokedex huecos completar",
-        run: onOpenLivingDex,
+        run: () => go("dex"),
       },
       {
         id: "teams",
@@ -180,8 +178,7 @@ export function CommandPalette({
     setActiveBox,
     onUndo,
     onOpenFilters,
-    onOpenLivingDex,
-    onOpenOverview,
+      onOpenOverview,
     onOpenShare,
     onOpenTeams,
     onOpenHelp,

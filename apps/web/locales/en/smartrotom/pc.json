@@ -163,16 +163,24 @@
       "partyLocked": "Your party cannot be changed right now. Boxes are still available."
     },
     "livingDex": {
-      "title": "Pokédex Progress",
-      "subtitle": "One of each species — track your gaps",
-      "complete": "{pct}% complete",
+      "title": "Living Dex",
       "missing": "You're missing {count} species.",
       "noGaps": "No gaps in this filter!",
       "loading": "Loading Pokédex…",
-      "all": "All",
       "onlyMissing": "Only gaps",
       "goTo": "{name} — go to Pokémon",
-      "notCaught": "{name} — not caught"
+      "notCaught": "{name} — not caught",
+      "track": "Track",
+      "normal": "Normal",
+      "shiny": "Shiny",
+      "of": " of {total} · {pct}%",
+      "dupes": "{count, plural, one {# duplicate} other {# duplicates}}",
+      "dupesShiny": "{count, plural, one {# repeated shiny} other {# repeated shinies}}",
+      "genAria": "Generation {gen}",
+      "generations": "Generations",
+      "genLabel": "Generation {gen}: {have} of {total}",
+      "gen": "Gen {gen}",
+      "noMatch": "Nothing matches in this generation."
     },
     "team": {
       "dragHint": "drag to reorder",
@@ -358,7 +366,8 @@
       "collection": "Collection",
       "summary": "{boxes} boxes · {count} Pokémon",
       "boxList": "Your boxes",
-      "boxLabel": "{name}, {count} of {total}"
+      "boxLabel": "{name}, {count} of {total}",
+      "livingDex": "Living Dex"
     },
     "teams": {
       "title": "Battle teams"

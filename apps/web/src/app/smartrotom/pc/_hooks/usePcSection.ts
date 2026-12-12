@@ -3,9 +3,15 @@
 import { useCallback } from "react"
 import { useSearchParams } from "next/navigation"
 
-export type PcSection = "cajas" | "coleccion" | "comparar"
+export type PcSection = "cajas" | "coleccion" | "comparar" | "dex"
 
-const SECTIONS: readonly PcSection[] = ["coleccion", "comparar"]
+const SECTIONS: readonly PcSection[] = ["coleccion", "comparar", "dex"]
+
+function pushParams(edit: (p: URLSearchParams) => void) {
+  const url = new URL(window.location.href)
+  edit(url.searchParams)
+  window.history.pushState(null, "", url)
+}
 
 /**
  * The open section lives in the URL (`?s=`), so back/forward and links work. Cajas has
@@ -18,11 +24,30 @@ export function usePcSection(): { section: PcSection; go: (s: PcSection) => void
   const section = SECTIONS.find((s) => s === raw) ?? "cajas"
 
   const go = useCallback((next: PcSection) => {
-    const url = new URL(window.location.href)
-    if (next === "cajas") url.searchParams.delete("s")
-    else url.searchParams.set("s", next)
-    window.history.pushState(null, "", url)
+    pushParams((p) => (next === "cajas" ? p.delete("s") : p.set("s", next)))
   }, [])
 
   return { section, go }
+}
+
+export type DexTrack = "normal" | "shiny"
+
+/** The Living Dex's generation and track, in the URL so the sidebar and the stage share them. */
+export function useDexView(): {
+  gen: number
+  track: DexTrack
+  setGen: (g: number) => void
+  setTrack: (t: DexTrack) => void
+} {
+  const params = useSearchParams()
+  const g = Number(params.get("g"))
+  const gen = Number.isInteger(g) && g >= 1 && g <= 9 ? g : 1
+  const track: DexTrack = params.get("t") === "shiny" ? "shiny" : "normal"
+
+  const setGen = useCallback((next: number) => pushParams((p) => p.set("g", String(next))), [])
+  const setTrack = useCallback(
+    (next: DexTrack) => pushParams((p) => (next === "normal" ? p.delete("t") : p.set("t", next))),
+    [],
+  )
+  return { gen, track, setGen, setTrack }
 }

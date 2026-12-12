@@ -163,16 +163,24 @@
       "partyLocked": "Tu equipo no admite cambios ahora mismo. Las cajas siguen disponibles."
     },
     "livingDex": {
-      "title": "Progreso de Pokédex",
-      "subtitle": "Un ejemplar de cada especie — rastrea tus huecos",
-      "complete": "{pct}% completo",
+      "title": "Living Dex",
       "missing": "Te faltan {count} especies.",
       "noGaps": "¡Sin huecos en este filtro!",
       "loading": "Cargando la Pokédex…",
-      "all": "Todas",
       "onlyMissing": "Solo huecos",
       "goTo": "{name} — ir al ejemplar",
-      "notCaught": "{name} — no capturado"
+      "notCaught": "{name} — no capturado",
+      "track": "Seguimiento",
+      "normal": "Normal",
+      "shiny": "Shiny",
+      "of": " de {total} · {pct}%",
+      "dupes": "{count, plural, one {# duplicado} other {# duplicados}}",
+      "dupesShiny": "{count, plural, one {# shiny repetido} other {# shiny repetidos}}",
+      "genAria": "Generación {gen}",
+      "generations": "Generaciones",
+      "genLabel": "Generación {gen}: {have} de {total}",
+      "gen": "Gen {gen}",
+      "noMatch": "Nada coincide en esta generación."
     },
     "team": {
       "dragHint": "arrastra para ordenar",
@@ -358,7 +366,8 @@
       "collection": "Colección",
       "summary": "{boxes} cajas · {count} Pokémon",
       "boxList": "Tus cajas",
-      "boxLabel": "{name}, {count} de {total}"
+      "boxLabel": "{name}, {count} de {total}",
+      "livingDex": "Living Dex"
     },
     "teams": {
       "title": "Equipos de combate"

@@ -37,7 +37,7 @@ import { locId, usePcUi } from "./_stores/pcUiStore"
 import type { Mon, SlotLoc } from "./_types/pc.types"
 import { hasAnyFilter, matches } from "./_utils/filters"
 
-type OverlayKind = "filters" | "palette" | "help" | "overview" | "livingdex" | "share" | "teams"
+type OverlayKind = "filters" | "palette" | "help" | "overview" | "share" | "teams"
 
 /**
  * The PC is a sidebar, a stage and an inspector. This page owns what crosses them: which
@@ -222,7 +222,6 @@ function PcShell() {
           dimmed={dimmed}
           onOpenCommands={() => setOverlay("palette")}
           onOpenHelp={() => setOverlay("help")}
-          onOpenLivingDex={() => setOverlay("livingdex")}
         />
         <div className="flex min-h-0 min-w-0 flex-1 flex-col">
           <Topbar searchRef={searchRef} onOpenFilters={() => setOverlay("filters")} />
@@ -238,14 +237,14 @@ function PcShell() {
             )}
             {section === "coleccion" && <CollectionView />}
             {section === "comparar" && <CompareView />}
-            {section !== "comparar" && <Inspector />}
+            {section === "dex" && <LivingDex />}
+            {section !== "comparar" && section !== "dex" && <Inspector />}
           </div>
         </div>
       </div>
 
       {overlay === "filters" && <FilterPanel onClose={closeOverlay} />}
       {overlay === "overview" && <BoxOverview onClose={closeOverlay} />}
-      {overlay === "livingdex" && <LivingDex onClose={closeOverlay} />}
       {overlay === "help" && <HelpModal onClose={closeOverlay} />}
       {overlay === "share" && <ShareBox box={shareBox} onClose={closeOverlay} />}
       {overlay === "teams" && (
@@ -259,7 +258,6 @@ function PcShell() {
         <CommandPalette
           onClose={closeOverlay}
           onOpenFilters={() => setOverlay("filters")}
-          onOpenLivingDex={() => setOverlay("livingdex")}
           onOpenOverview={() => setOverlay("overview")}
           onOpenShare={() => openShare(activeBox)}
           onOpenTeams={() => setOverlay("teams")}

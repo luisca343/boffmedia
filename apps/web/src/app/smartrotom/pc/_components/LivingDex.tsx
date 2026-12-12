@@ -5,20 +5,68 @@ import { useTranslations } from "next-intl"
 import { usePokemonStore } from "@/stores/pokemonStore"
 import { useMons } from "../_hooks/queries"
 import { usePcNames } from "../_hooks/usePcNames"
+import { useDexView, usePcSection, type DexTrack } from "../_hooks/usePcSection"
 import { usePcUi } from "../_stores/pcUiStore"
 import type { Mon } from "../_types/pc.types"
 import { genOf, isShiny } from "../_utils/derive"
-import { TONE_CHIP, TONE_TEXT } from "../_utils/tones"
-import { Bar, ChipButton, Icon, Modal, Sprite } from "./ui"
+import { TONE_TEXT } from "../_utils/tones"
+import { Bar, ChipButton, Icon, Sprite, Switch } from "./ui"
 
-interface Caught {
-  count: number
-  shiny: boolean
+export const DEX_GENS = [1, 2, 3, 4, 5, 6, 7, 8, 9] as const
+
+/**
+ * What the player holds for one track. The species list is the real Pokédex, not a
+ * hardcoded count; if nothing else has pulled it yet, pull it here (`isLoading` guards
+ * the double fetch). The shiny track counts only shiny copies.
+ */
+export function useDexProgress(track: DexTrack) {
+  const { mons } = useMons()
+  const allPokemon = usePokemonStore((s) => s.allPokemon)
+  const isLoading = usePokemonStore((s) => s.isLoading)
+  const fetchAllPokemon = usePokemonStore((s) => s.fetchAllPokemon)
+
+  useEffect(() => {
+    if (!allPokemon.length && !isLoading) void fetchAllPokemon()
+  }, [allPokemon.length, isLoading, fetchAllPokemon])
+
+  const species = useMemo(() => {
+    const seen = new Set<number>()
+    return allPokemon
+      .filter((p) => !seen.has(p.dex) && !!seen.add(p.dex))
+      .sort((a, b) => a.dex - b.dex)
+  }, [allPokemon])
+
+  const have = useMemo(() => {
+    const m = new Map<number, number>()
+    for (const { pokemon } of mons) {
+      if (track === "shiny" && !isShiny(pokemon)) continue
+      m.set(pokemon.dex, (m.get(pokemon.dex) ?? 0) + 1)
+    }
+    return m
+  }, [mons, track])
+
+  const perGen = useMemo(() => {
+    const out = new Map<number, { have: number; total: number }>()
+    for (const g of DEX_GENS) out.set(g, { have: 0, total: 0 })
+    for (const s of species) {
+      const e = out.get(genOf(s.dex))!
+      e.total += 1
+      if (have.has(s.dex)) e.have += 1
+    }
+    return out
+  }, [species, have])
+
+  const got = species.filter((s) => have.has(s.dex)).length
+  let dupes = 0
+  for (const n of have.values()) dupes += n - 1
+
+  return { species, have, perGen, got, total: species.length, dupes, loading: !species.length }
 }
 
-export interface LivingDexProps {
-  onClose: () => void
-}
+const trackBar = (track: DexTrack) =>
+  track === "shiny"
+    ? "linear-gradient(90deg, rgb(var(--pc-amber)), rgb(var(--pc-gold)))"
+    : "linear-gradient(90deg, rgb(var(--pc-accent)), rgb(var(--pc-cyan)))"
 
 /**
  * A read-only tracker. There is deliberately no "auto-organizar" button: with only a
@@ -26,153 +74,164 @@ export interface LivingDexProps {
  * round-trips against the game server. Showing the gaps is honest; moving 900 Pokémon
  * behind one click is not.
  */
-export function LivingDex({ onClose }: LivingDexProps) {
+export function LivingDex() {
   const t = useTranslations("pc")
   const names = usePcNames()
   const { mons } = useMons()
-  const allPokemon = usePokemonStore((s) => s.allPokemon)
-  const isLoadingSpecies = usePokemonStore((s) => s.isLoading)
-  const fetchAllPokemon = usePokemonStore((s) => s.fetchAllPokemon)
+  const { go } = usePcSection()
+  const { gen, track, setTrack } = useDexView()
+  const { species, have, got, total, dupes, loading } = useDexProgress(track)
+  const search = usePcUi((s) => s.search)
   const setActiveBox = usePcUi((s) => s.setActiveBox)
   const setDetail = usePcUi((s) => s.setDetail)
-
   const [onlyMissing, setOnlyMissing] = useState(false)
-  const [gen, setGen] = useState(0)
 
-  // The species list is the real Pokédex, not a hardcoded count. If nothing else has
-  // pulled it yet, pull it here — `isLoading` guards the double fetch.
-  useEffect(() => {
-    if (!allPokemon.length && !isLoadingSpecies) void fetchAllPokemon()
-  }, [allPokemon.length, isLoadingSpecies, fetchAllPokemon])
-
-  const caught = useMemo(() => {
-    const m = new Map<number, Caught>()
-    for (const { pokemon } of mons) {
-      const e = m.get(pokemon.dex) ?? { count: 0, shiny: false }
-      e.count += 1
-      if (isShiny(pokemon)) e.shiny = true
-      m.set(pokemon.dex, e)
-    }
-    return m
-  }, [mons])
-
-  const dex = useMemo(() => {
-    const seen = new Set<number>()
-    return allPokemon
-      .filter((p) => {
-        if (seen.has(p.dex)) return false
-        seen.add(p.dex)
-        return true
-      })
-      .sort((a, b) => a.dex - b.dex)
-  }, [allPokemon])
-
-  const gens = useMemo(() => [...new Set(dex.map((d) => genOf(d.dex)))].sort((a, b) => a - b), [dex])
-
-  const shown = dex.filter((d) => (gen === 0 || genOf(d.dex) === gen) && (!onlyMissing || !caught.has(d.dex)))
-  const total = dex.length
-  const have = dex.filter((d) => caught.has(d.dex)).length
-  const pct = total ? Math.round((have / total) * 100) : 0
+  const q = search.trim().toLowerCase().replace("#", "")
+  const shown = species.filter(
+    (d) =>
+      genOf(d.dex) === gen &&
+      (!onlyMissing || !have.has(d.dex)) &&
+      (!q || String(d.dex) === q || names.speciesName(d.name).toLowerCase().includes(q)),
+  )
+  const pct = total ? Math.round((got / total) * 100) : 0
 
   const goTo = (dexNum: number) => {
-    const inBox = mons.find((m) => m.pokemon.dex === dexNum && m.loc.kind === "box")
-    const found: Mon | undefined = inBox ?? mons.find((m) => m.pokemon.dex === dexNum)
+    const match = (m: Mon) => m.pokemon.dex === dexNum && (track === "normal" || isShiny(m.pokemon))
+    const found = mons.find((m) => match(m) && m.loc.kind === "box") ?? mons.find(match)
     if (!found) return
     if (found.loc.kind === "box") setActiveBox(found.loc.box ?? 0)
     setDetail(found.loc)
-    onClose()
+    go("cajas")
   }
 
   return (
-    <Modal
-      onClose={onClose}
-      title={t("livingDex.title")}
-      subtitle={t("livingDex.subtitle")}
-      icon="book"
-      tone={TONE_TEXT.warn}
-      width={920}
-      headerExtra={
-        <div className="mr-1.5 text-right">
-          <div className={`font-pc-mono text-[1.125rem] font-extrabold ${TONE_TEXT.warn}`}>
-            {have}
-            <span className="text-[0.8125rem] text-pc-fg-subtle">/{total}</span>
-          </div>
-          <div className="text-[0.6875rem] text-pc-fg-subtle">{t("livingDex.complete", { pct })}</div>
-        </div>
-      }
-      footer={
-        <p className="flex-1 text-[0.75rem] text-pc-fg-muted">
-          {t("livingDex.missing", { count: total - have })}
-        </p>
-      }
-    >
-      {/* `Modal` has no sub-header slot and its body is the scroll container, so the
-          filters pin themselves to the top of it. */}
-      <div className="sticky top-0 z-10 flex flex-wrap items-center gap-2.5 border-b border-pc-line bg-[var(--pc-panel)] px-[1.125rem] py-3 backdrop-blur-md">
-        <Bar pct={pct} tone="linear-gradient(90deg, rgb(var(--pc-amber)), rgb(var(--pc-gold)))" className="min-w-[10rem] flex-1" />
-        <div className="flex flex-wrap gap-[0.3125rem]">
-          <ChipButton active={gen === 0} onClick={() => setGen(0)}>
-            {t("livingDex.all")}
-          </ChipButton>
-          {gens.map((g) => (
-            <ChipButton key={g} active={gen === g} onClick={() => setGen(g)}>
-              Gen {g}
+    <section aria-label={t("livingDex.title")} className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto">
+      <header className="sticky top-0 z-10 flex flex-wrap items-center gap-x-4 gap-y-2.5 border-b border-pc-line bg-[var(--pc-panel)] px-4 py-3 backdrop-blur-md">
+        <h1 className="font-pc-display text-[1.0625rem] font-bold text-pc-fg">{t("livingDex.title")}</h1>
+        <div role="group" aria-label={t("livingDex.track")} className="flex gap-[0.3125rem]">
+          {(["normal", "shiny"] as const).map((k) => (
+            <ChipButton key={k} active={track === k} aria-pressed={track === k} onClick={() => setTrack(k)}>
+              {k === "shiny" && <Icon name="sparkles" size={12} />}
+              {t(`livingDex.${k}`)}
             </ChipButton>
           ))}
         </div>
-        <ChipButton
-          onClick={() => setOnlyMissing((v) => !v)}
-          active={onlyMissing}
-          aria-pressed={onlyMissing}
-          className={onlyMissing ? TONE_CHIP.bad : ""}
-        >
-          <Icon name="target" size={12} />
+        <div className="min-w-[10rem] flex-1">
+          <div className="mb-1 flex items-baseline justify-between gap-2 text-[0.75rem] text-pc-fg-muted">
+            <span>
+              <b className={`font-pc-mono text-[0.9375rem] font-extrabold ${TONE_TEXT.warn}`}>{got}</b>
+              {t("livingDex.of", { total, pct })}
+            </span>
+            <span>{t("livingDex.missing", { count: total - got })}</span>
+          </div>
+          <Bar pct={pct} tone={trackBar(track)} />
+        </div>
+        <span className="rounded-pc-pill border border-pc-line px-2.5 py-0.5 text-[0.75rem] text-pc-fg-muted pcq-699:hidden">
+          {t(track === "shiny" ? "livingDex.dupesShiny" : "livingDex.dupes", { count: dupes })}
+        </span>
+        <label className="flex items-center gap-2 text-[0.8125rem] text-pc-fg-muted">
+          <Switch checked={onlyMissing} onChange={setOnlyMissing} label={t("livingDex.onlyMissing")} />
           {t("livingDex.onlyMissing")}
-        </ChipButton>
-      </div>
+        </label>
+      </header>
 
-      <div className="grid grid-cols-[repeat(auto-fill,minmax(4rem,1fr))] gap-2 p-4">
-        {shown.map((d) => {
-          const c = caught.get(d.dex)
-          return (
-            <button
-              key={d.dex}
-              type="button"
-              disabled={!c}
-              onClick={() => goTo(d.dex)}
-              title={c ? t("livingDex.goTo", { name: names.speciesName(d.name) }) : t("livingDex.notCaught", { name: names.speciesName(d.name) })}
-              className={[
-                "relative flex aspect-square flex-col items-center justify-center rounded-[10px] p-1",
-                c
-                  ? "cursor-pointer border border-pc-line-strong bg-gradient-to-b from-[rgb(13_20_36_/_.5)] to-[rgb(9_14_26_/_.65)]"
-                  : "cursor-not-allowed border border-dashed border-pc-line bg-white/[.015] opacity-50",
-              ].join(" ")}
-            >
-              {c ? (
-                <Sprite dex={d.dex} palette={c.shiny ? "shiny" : undefined} className="h-[78%] w-[78%]" alt={names.speciesName(d.name)} />
-              ) : (
-                <span className="p-0.5 text-center text-[0.6875rem] leading-tight text-pc-fg-subtle [overflow-wrap:anywhere]">{names.speciesName(d.name)}</span>
-              )}
-              <span className="absolute inset-x-0 bottom-0.5 text-center font-pc-mono text-[0.6875rem] leading-none text-pc-fg-subtle">
-                #{String(d.dex).padStart(3, "0")}
-              </span>
-              {c?.shiny && (
-                <Icon name="sparkles" size={11} fill="currentColor" className={`absolute right-[3px] top-[3px] ${TONE_TEXT.warn}`} />
-              )}
-              {c && c.count > 1 && (
-                <span className={`absolute left-[3px] top-[3px] font-pc-mono text-[0.6875rem] font-extrabold leading-none ${TONE_TEXT.info}`}>
-                  ×{c.count}
+      {shown.length > 0 ? (
+        <div
+          role="list"
+          aria-label={t("livingDex.genAria", { gen })}
+          className="grid grid-cols-[repeat(auto-fill,minmax(4.5rem,1fr))] gap-2 p-4 pcq-699:grid-cols-[repeat(auto-fill,minmax(3.75rem,1fr))] pcq-699:gap-1.5 pcq-699:p-2.5"
+        >
+          {shown.map((d) => {
+            const n = have.get(d.dex)
+            const name = names.speciesName(d.name)
+            const num = `#${String(d.dex).padStart(4, "0")}`
+            return n ? (
+              <button
+                key={d.dex}
+                type="button"
+                role="listitem"
+                onClick={() => goTo(d.dex)}
+                aria-label={t("livingDex.goTo", { name })}
+                title={t("livingDex.goTo", { name })}
+                className="relative flex aspect-square min-w-0 flex-col items-center justify-center rounded-[10px] border border-pc-line-strong bg-gradient-to-b from-[rgb(13_20_36_/_.5)] to-[rgb(9_14_26_/_.65)] p-1 hover:border-pc-accent"
+              >
+                <Sprite dex={d.dex} palette={track === "shiny" ? "shiny" : undefined} className="h-[58%] w-[58%]" alt="" />
+                <span className="font-pc-mono text-[0.65625rem] leading-none text-pc-fg-subtle">{num}</span>
+                <span className="w-full truncate text-center text-[0.65625rem] leading-tight text-pc-fg-muted">{name}</span>
+                {n > 1 && (
+                  <span className={`absolute right-[3px] top-[3px] font-pc-mono text-[0.65625rem] font-extrabold leading-none ${TONE_TEXT.info}`}>
+                    ×{n}
+                  </span>
+                )}
+              </button>
+            ) : (
+              <div
+                key={d.dex}
+                role="listitem"
+                aria-label={t("livingDex.notCaught", { name })}
+                className="flex aspect-square min-w-0 flex-col items-center justify-center rounded-[10px] border border-dashed border-pc-line bg-white/[.015] p-1 opacity-60"
+              >
+                <span className="font-pc-mono text-[0.65625rem] leading-none text-pc-fg-subtle">{num}</span>
+                <span className="w-full text-center text-[0.65625rem] leading-tight text-pc-fg-subtle [overflow-wrap:anywhere]">{name}</span>
+              </div>
+            )
+          })}
+        </div>
+      ) : (
+        <p className="p-8 text-center text-pc-fg-subtle">
+          {loading ? t("livingDex.loading") : q ? t("livingDex.noMatch") : t("livingDex.noGaps")}
+        </p>
+      )}
+    </section>
+  )
+}
+
+/** The sidebar's generation list: a column, an icon-width column at pcq-999, a strip at pcq-699. */
+export function DexGenList() {
+  const t = useTranslations("pc")
+  const { gen, track, setGen } = useDexView()
+  const { perGen } = useDexProgress(track)
+  return (
+    <div
+      role="list"
+      aria-label={t("livingDex.generations")}
+      className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto px-2 pb-2 pt-1 pcq-999:items-center pcq-699:flex-row pcq-699:overflow-x-auto pcq-699:overflow-y-hidden pcq-699:p-1.5"
+    >
+      {DEX_GENS.map((g) => {
+        const e = perGen.get(g) ?? { have: 0, total: 0 }
+        const on = g === gen
+        const full = e.total > 0 && e.have === e.total
+        return (
+          <button
+            key={g}
+            type="button"
+            role="listitem"
+            aria-current={on ? "true" : undefined}
+            aria-label={t("livingDex.genLabel", { gen: g, have: e.have, total: e.total })}
+            title={t("livingDex.genLabel", { gen: g, have: e.have, total: e.total })}
+            onClick={() => setGen(g)}
+            className={`flex flex-none items-center gap-2.5 rounded-[11px] border px-2.5 py-1.5 text-left pcq-999:w-[3.25rem] pcq-999:justify-center pcq-999:px-0 pcq-699:h-full ${
+              on ? "border-pc-line-strong bg-pc-accent/[.13]" : "border-transparent hover:bg-white/[.04]"
+            }`}
+          >
+            <span className="font-pc-mono text-[0.75rem] font-extrabold text-pc-accent">{g}</span>
+            <span className="min-w-0 flex-1 pcq-999:hidden">
+              <span className="flex items-baseline justify-between gap-2 text-[0.78125rem]">
+                <b className={on ? "text-pc-fg" : "text-pc-fg-muted"}>{t("livingDex.gen", { gen: g })}</b>
+                <span className="font-pc-mono text-[0.6875rem] text-pc-fg-subtle">
+                  {e.have}/{e.total}
                 </span>
-              )}
-            </button>
-          )
-        })}
-        {shown.length === 0 && (
-          <p className="col-span-full p-8 text-center text-pc-fg-subtle">
-            {dex.length ? t("livingDex.noGaps") : t("livingDex.loading")}
-          </p>
-        )}
-      </div>
-    </Modal>
+              </span>
+              <Bar
+                pct={e.total ? (e.have / e.total) * 100 : 0}
+                tone={full ? "rgb(var(--pc-green))" : trackBar(track)}
+                height={4}
+                className="mt-1"
+              />
+            </span>
+          </button>
+        )
+      })}
+    </div>
   )
 }

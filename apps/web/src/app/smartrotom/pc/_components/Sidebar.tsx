@@ -14,7 +14,7 @@ import { ALL_TYPES, POKEMON_PER_BOX } from "../_utils/constants"
 import { hasAnyFilter } from "../_utils/filters"
 import { SMART_VIEWS } from "../_utils/smartViews"
 import { TONE_TEXT, toneOf } from "../_utils/tones"
-import { CollectionProgress } from "./CollectionProgress"
+import { DexGenList } from "./LivingDex"
 import { PcMenu } from "./PcMenu"
 import { Bar, Button, Icon, toast, TypeBadge, type IconName } from "./ui"
 
@@ -23,7 +23,6 @@ export interface SidebarProps {
   dimmed: ReadonlySet<string> | null
   onOpenCommands: () => void
   onOpenHelp: () => void
-  onOpenLivingDex: () => void
 }
 
 /**
@@ -36,6 +35,7 @@ export interface SidebarProps {
 const NAV: Array<{ id: PcSection; icon: IconName; label: string }> = [
   { id: "cajas", icon: "boxes", label: "sidebar.boxes" },
   { id: "coleccion", icon: "list", label: "sidebar.collection" },
+  { id: "dex", icon: "book", label: "sidebar.livingDex" },
 ]
 
 /** The Colección list: views (built-in and saved), save the current filters, and types. */
@@ -173,7 +173,7 @@ function CollectionList({ go }: { go: (s: PcSection) => void }) {
   )
 }
 
-export function Sidebar({ dimmed, onOpenCommands, onOpenHelp, onOpenLivingDex }: SidebarProps) {
+export function Sidebar({ dimmed, onOpenCommands, onOpenHelp }: SidebarProps) {
   const t = useTranslations("pc")
   const username = useRotomUsername()
   const { mons } = useMons()
@@ -215,7 +215,7 @@ export function Sidebar({ dimmed, onOpenCommands, onOpenHelp, onOpenLivingDex }:
         className="flex flex-none flex-col gap-1 px-2 pb-2 pcq-999:pt-2 pcq-699:flex-row pcq-699:items-center pcq-699:p-1.5"
       >
         {NAV.map(({ id, icon, label }) => {
-          const on = (id === "cajas") === (section === "cajas")
+          const on = id === section || (id === "coleccion" && section === "comparar")
           return (
             <button
               key={id}
@@ -235,7 +235,9 @@ export function Sidebar({ dimmed, onOpenCommands, onOpenHelp, onOpenLivingDex }:
       </nav>
 
       <div className="flex min-h-0 flex-1 flex-col pcq-699:min-w-0">
-        {section !== "cajas" ? (
+        {section === "dex" ? (
+          <DexGenList />
+        ) : section !== "cajas" ? (
           <CollectionList go={go} />
         ) : (
           <>
@@ -310,10 +312,6 @@ export function Sidebar({ dimmed, onOpenCommands, onOpenHelp, onOpenLivingDex }:
             </div>
           </>
         )}
-      </div>
-
-      <div className="flex-none pcq-999:hidden pcq-699:hidden">
-        <CollectionProgress onOpenLivingDex={onOpenLivingDex} />
       </div>
 
       <div className="flex-none border-t border-pc-line p-2 pcq-699:flex pcq-699:items-center pcq-699:border-l pcq-699:border-t-0 pcq-699:p-1.5">
