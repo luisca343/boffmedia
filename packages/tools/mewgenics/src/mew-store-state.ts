@@ -21,6 +21,21 @@ export function getMewDatasetVersion(): string {
   return datasetVersion
 }
 
+/** The game build the dataset was extracted from (manifest.game): the name
+ *  typed at publish time plus what Steam reported. Null until the manifest
+ *  lands, and for datasets published before the block existed. */
+export interface MewGameVersion { name?: string; steamBuild?: string; updatedAt?: string }
+
+let gameVersion: MewGameVersion | null = null
+
+export function setMewGameVersion(g: MewGameVersion | null) {
+  gameVersion = g
+}
+
+export function getMewGameVersion(): MewGameVersion | null {
+  return gameVersion
+}
+
 /** Resolve a dataset file under the Mewgenics asset prefix. A joiner, not a
  *  bare prefix: the prefix carries no trailing slash, so concatenating onto it
  *  silently produces `/boffmedia/tools/mewgenicsitems.json`. */

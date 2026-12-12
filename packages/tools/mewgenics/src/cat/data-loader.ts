@@ -1,5 +1,6 @@
 // Mewgenics cat part data loader — caches the large placements file
 
+import { ensureMewDatasetVersion } from "../dataset-version"
 import { mewUrl } from "../mew-store-state"
 import type { CatPartsData, CatPartsPlacements } from "./types"
 
@@ -11,7 +12,10 @@ export async function loadCatPartsPlacements(): Promise<CatPartsPlacements> {
   if (cachedPlacements) return cachedPlacements
   if (placementsPromise) return placementsPromise
 
-  placementsPromise = fetch(mewUrl("catparts_placements.json"))
+  // The builder can be opened directly, before the codex store has read the
+  // manifest: wait for the publish stamp so the url is version-tagged.
+  placementsPromise = ensureMewDatasetVersion()
+    .then(() => fetch(mewUrl("catparts_placements.json")))
     .then((r) => {
       if (!r.ok) throw new Error(`Failed to load catparts_placements: ${r.status}`)
       return r.json() as Promise<CatPartsPlacements>
@@ -25,6 +29,7 @@ export async function loadCatPartsPlacements(): Promise<CatPartsPlacements> {
 }
 
 export async function loadCatPartsManifest(): Promise<CatPartsData> {
+  await ensureMewDatasetVersion()
   const r = await fetch(mewUrl("catparts.json"))
   if (!r.ok) throw new Error(`Failed to load catparts.json: ${r.status}`)
   return r.json() as Promise<CatPartsData>
@@ -46,7 +51,8 @@ let framesPromise: Promise<CatPartsFrameIndex> | null = null
 
 export function loadCatPartsFrames(): Promise<CatPartsFrameIndex> {
   if (!framesPromise) {
-    framesPromise = fetch(mewUrl("catparts_frames.json"))
+    framesPromise = ensureMewDatasetVersion()
+      .then(() => fetch(mewUrl("catparts_frames.json")))
       .then((r) => {
         if (!r.ok) throw new Error(`Failed to load catparts_frames: ${r.status}`)
         return r.json() as Promise<CatPartsFrameIndex>

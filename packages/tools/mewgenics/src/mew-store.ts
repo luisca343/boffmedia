@@ -6,10 +6,10 @@
 // lazy-loads the large abilities file, and exposes the `useMewData` hook.
 
 import * as React from "react"
-import { mewRead, mewWrite } from "./storage"
 import { MEW, MEW_CATS, mewValidName, type MewCat } from "./mew-util"
 import { setMewArt } from "./mew-art"
-import { emit, getMewDatasetVersion, mewUrl, setMewDatasetVersion, store, subscribe, type CatData } from "./mew-store-state"
+import { emit, getMewDatasetVersion, mewUrl, store, subscribe, type CatData } from "./mew-store-state"
+import { ensureMewDatasetVersion } from "./dataset-version"
 import { compactAbility, normCharacters, normClasses, normEvents, normFurniture, normItems, normKeywords, normMaps, normMutations, normPassives, normSets, normStoryCats, normItemPools, normShops, normWorld, normSpawns, normMusic, normWeather, normInjuries, normEliteBuffs, normProgressionUnlocks } from "./mew-normalize"
 import { buildIndex, select } from "./mew-resolvers"
 import { readDatasetSnapshot, writeDatasetSnapshot, type DatasetSnapshot } from "./dataset-cache"
@@ -86,30 +86,6 @@ function loadExtras(): Promise<void> {
   })
 }
 
-/** Read the publish stamp before anything else, so every later asset URL is
- *  version-tagged. Fetched with `cache: "no-store"` because this one request
- *  is what detects that the cached copy of everything else is stale. */
-async function loadDatasetVersion(): Promise<void> {
-  try {
-    const r = await fetch(mewUrl("manifest.json"), { cache: "no-store" })
-    if (!r.ok) throw new Error("manifest unavailable")
-    const m = await r.json()
-    if (typeof m?.version === "string") {
-      setMewDatasetVersion(m.version)
-      mewWrite("dataset-version", m.version)
-    }
-  } catch {
-    // Falling back to the LAST KNOWN version rather than to no version at all,
-    // and that distinction is what makes the codex work offline in the desktop
-    // app. There the stamp is part of the asset cache's key, so an unstamped
-    // url is a different key: dropping it would have missed every one of the
-    // files this tool had already downloaded, and an offline launch would show
-    // an empty codex instead of the one the player was reading yesterday.
-    const remembered = await mewRead<string>("dataset-version")
-    if (remembered) setMewDatasetVersion(remembered)
-  }
-}
-
 /** Hydrate `store` from an already-normalised snapshot: no fetch, no
  *  normalizers, just the reverse index rebuilt over what was restored (the
  *  index is never itself persisted — see `dataset-cache.ts`). */
@@ -129,7 +105,7 @@ function loadAll(lang: "es" | "en" = "es"): Promise<void> {
   const cacheKey = `mew-promise-${lang}`
   if ((store as any)[cacheKey]) return (store as any)[cacheKey]
   const structural = MEW_CATS.filter((c) => c.file) as (MewCat & { file: string })[]
-  const promise = loadDatasetVersion().then(async () => {
+  const promise = ensureMewDatasetVersion().then(async () => {
     const version = getMewDatasetVersion()
     if (version) {
       const snapshot = await readDatasetSnapshot(version, lang)

@@ -4,6 +4,7 @@ import React from "react"
 import { useToolT, MEWGENICS_NS } from "../i18n"
 import { cn, Icon, CAPTION } from "@boffmedia/ui"
 import { mewCatSvgUrl } from "../cat"
+import { useMewDatasetVersion } from "../dataset-version"
 import { mewArtSrc } from "../mew-art"
 import type { MewRec } from "../ui"
 import {
@@ -39,6 +40,8 @@ export function BuilderSlotRail({
   onOpen: (target: DrawerTarget) => void
 }) {
   const t = useToolT(MEWGENICS_NS)
+  // Slot art urls are built while rendering: hold them until the stamp is settled.
+  const stampSettled = useMewDatasetVersion() !== null
 
   const isOpen = (target: DrawerTarget) =>
     open?.kind === target.kind &&
@@ -55,7 +58,7 @@ export function BuilderSlotRail({
               key={slot}
               label={t(`builder.parts.${slot}`)}
               caption={`#${slotFrame(state.parts, slot)}`}
-              art={mewCatSvgUrl(PART_CLIPS[slot].clipName, slotFrame(state.parts, slot))}
+              art={stampSettled ? mewCatSvgUrl(PART_CLIPS[slot].clipName, slotFrame(state.parts, slot)) : null}
               active={isOpen({ kind: "part", slot })}
               onClick={() => onOpen({ kind: "part", slot })}
             />

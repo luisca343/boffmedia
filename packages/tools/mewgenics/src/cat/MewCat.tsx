@@ -11,6 +11,7 @@ import type {
   SpriteTimeline,
 } from "./types"
 import { loadCatPartsPlacements, mewCatSvgUrl, mewPaletteUrl } from "./data-loader"
+import { ensureMewDatasetVersion, useMewDatasetVersion } from "../dataset-version"
 
 const IDENTITY: RigMatrix = { sx: 1, sy: 1, r0: 0, r1: 0, tx: 0, ty: 0 }
 
@@ -306,7 +307,7 @@ function loadPaletteImage(): Promise<HTMLImageElement | null> {
       img.crossOrigin = "anonymous"
       img.onload = () => resolve(img)
       img.onerror = () => resolve(null)
-      img.src = mewPaletteUrl()
+      void ensureMewDatasetVersion().then(() => { img.src = mewPaletteUrl() })
     })
   }
   return paletteImagePromise
@@ -396,6 +397,8 @@ export const MewCat = React.forwardRef<HTMLCanvasElement, CatCompositorProps>(
     const canvasRef = (ref as React.RefObject<HTMLCanvasElement>) || localRef
     const [error, setError] = useState<string | null>(null)
     const renderSeq = useRef(0)
+    // Held-gear urls are built while rendering: hold them until the stamp is settled.
+    const stampSettled = useMewDatasetVersion() !== null
 
     useEffect(() => {
       const seq = ++renderSeq.current
@@ -618,7 +621,7 @@ export const MewCat = React.forwardRef<HTMLCanvasElement, CatCompositorProps>(
           className={`border-2 border-solid border-[color:var(--mwp-ink)] [border-radius:var(--wob-sm)]${background ? "" : " bg-[color:var(--mwp-paper)]"}`}
           style={{ width: size, height: size, maxWidth: "100%", background }}
         />
-        {held.length > 0 && (
+        {stampSettled && held.length > 0 && (
           <div className="mt-2 flex items-center gap-2">
             {held.map((h) => (
               <img

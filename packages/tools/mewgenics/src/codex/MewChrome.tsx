@@ -6,12 +6,26 @@ import { useToolT, useLocale, MEWGENICS_NS } from "../i18n"
 import { Icon, ToolBarDivider, ToolBarSpacer, ToolHeaderButton } from "@boffmedia/ui"
 import { MewIconButton } from "../mew-kit"
 import { MewData } from "../mew-store"
+import { getMewGameVersion } from "../mew-store-state"
 import { MEW_CATS, mewCatKey } from "../mew-util"
 import { MEW_SOUND_ENABLED } from "./useMewSounds"
 import type { MewCodexModel } from "./useMewCodex"
 
 // Presentational chrome strips driven by the codex model: brand/actions bar, the
 // category tabs, and the visited-entity trail.
+
+/** "versión 1.0.3 · 7 sept 2026": which game build the data comes from. Null
+ *  for a dataset published without that block. */
+function mewGameLabel(t: ReturnType<typeof useToolT>, locale: string): string | null {
+  const game = getMewGameVersion()
+  const name = game?.name || game?.steamBuild
+  if (!name) return null
+  const when = game?.updatedAt ? new Date(game.updatedAt) : null
+  if (!when || Number.isNaN(when.getTime())) return t("chrome.gameVersion", { name })
+  // UTC: the stamp is the moment Steam published the build, not a local date.
+  const date = when.toLocaleDateString(locale, { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" })
+  return t("chrome.gameVersionDated", { name, date })
+}
 
 export function MewTopBar({ codex }: { codex: MewCodexModel }) {
   const t = useToolT(MEWGENICS_NS)
@@ -21,6 +35,8 @@ export function MewTopBar({ codex }: { codex: MewCodexModel }) {
     playSound("select")
     randomPick()
   }
+  // The manifest is read before the data, so this is settled once `ready`.
+  const gameLabel = ready ? mewGameLabel(t, locale) : null
 
   return (
     <>
@@ -31,6 +47,7 @@ export function MewTopBar({ codex }: { codex: MewCodexModel }) {
         </h1>
         <p className="truncate text-13 leading-[1.2] text-[color:var(--mwp-cream-dim)] max-sm:hidden">
           {ready ? t("chrome.entries", { total: total.toLocaleString(locale) }) : t("chrome.entriesLoading")}
+          {gameLabel ? ` · ${gameLabel}` : null}
         </p>
       </div>
       <ToolBarSpacer />

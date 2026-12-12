@@ -27,6 +27,8 @@ export const messages = {
         "codex": "Códice",
         "chrome": {
           "entries": "{total} entradas · datos wiki",
+          "gameVersion": "versión {name}",
+          "gameVersionDated": "versión {name} · {date}",
           "entriesLoading": "Desenterrando el códice…",
           "randomTitle": "Abrir una entrada al azar",
           "random": "Al azar",
@@ -687,6 +689,8 @@ export const messages = {
         "codex": "Codex",
         "chrome": {
           "entries": "{total} entries · wiki data",
+          "gameVersion": "version {name}",
+          "gameVersionDated": "version {name} · {date}",
           "entriesLoading": "Unearthing the codex…",
           "randomTitle": "Open a random entry",
           "random": "Random",

@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react"
 import { mewPaletteUrl } from "../cat"
+import { ensureMewDatasetVersion } from "../dataset-version"
 
 // palette.png read once per session, into one CSS gradient per palette row.
 // Module-level because the rail and the drawer both show the swatches and
@@ -55,7 +56,7 @@ function readPalettes(): Promise<string[]> {
       cache = colors
       resolve(colors)
     }
-    img.src = mewPaletteUrl()
+    void ensureMewDatasetVersion().then(() => { img.src = mewPaletteUrl() })
   })
   return pending
 }

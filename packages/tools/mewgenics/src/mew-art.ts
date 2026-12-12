@@ -1,4 +1,7 @@
-import { mewAssetUrl } from "./asset"
+// `mewUrl`, not the bare asset resolver: art is rewritten in place at the same
+// paths on every publish, so an unstamped url keeps showing the previous
+// picture until the browser's cached copy expires.
+import { mewUrl } from "./mew-store-state"
 // Mewgenics real-art singleton. The codex store fills this once the sprite/icon
 // maps load; MewTile reads it to render a real SVG when one exists (else the hue
 // monogram fallback). Kept dependency-free so the showcase — which never loads
@@ -101,7 +104,7 @@ export function mewArtSrc(cat: string, rec: ArtRec | null | undefined, setMember
   }
 
   if (!path) return null
-  return path.startsWith("http") || path.startsWith("/") ? path : mewAssetUrl(path)
+  return path.startsWith("http") || path.startsWith("/") ? path : mewUrl(path)
 }
 
 /** Resolve a token name (case-insensitive) to its SVG path via ui_map.tokens, or null. */
@@ -110,7 +113,7 @@ export function mewTokenSrc(token: string): string | null {
   const key = String(token).toLowerCase()
   const path = state.tokens[key]
   if (!path) return null
-  return path.startsWith("http") || path.startsWith("/") ? path : mewAssetUrl(path)
+  return path.startsWith("http") || path.startsWith("/") ? path : mewUrl(path)
 }
 
 /** Resolve any ui_map group entry by group and name, or null. */
@@ -122,7 +125,7 @@ export function mewUiSrc(group: string, name: string): string | null {
   else if (group === "backgrounds") path = state.backgrounds?.[name]
   else if (group === "cursors") path = state.cursors?.[name]
   if (!path) return null
-  return path.startsWith("http") || path.startsWith("/") ? path : mewAssetUrl(path)
+  return path.startsWith("http") || path.startsWith("/") ? path : mewUrl(path)
 }
 
 /** Resolve a texture name from media_map.textures, or null. */
@@ -130,7 +133,7 @@ export function mewTextureSrc(name: string): string | null {
   if (!name || !state.textures) return null
   const path = state.textures[name]
   if (!path) return null
-  return path.startsWith("http") || path.startsWith("/") ? path : mewAssetUrl(path)
+  return path.startsWith("http") || path.startsWith("/") ? path : mewUrl(path)
 }
 
 /** Resolve a cursor from media_map.cursors by key, returning {src, hotspot} or null. */
@@ -140,7 +143,7 @@ export function mewCursor(key: string): { src: string; hotspot: [number, number]
   if (!cursor) return null
   const src = cursor.src.startsWith("http") || cursor.src.startsWith("/")
     ? cursor.src
-    : mewAssetUrl(cursor.src)
+    : mewUrl(cursor.src)
   return { src, hotspot: cursor.hotspot }
 }
 
@@ -152,7 +155,7 @@ export function mewSfx(key: string): { opus: string; m4a: string } | null {
   const resolve = (path: string) =>
     path.startsWith("http") || path.startsWith("/")
       ? path
-      : mewAssetUrl(path)
+      : mewUrl(path)
   return { opus: resolve(sfx.opus), m4a: resolve(sfx.m4a) }
 }
 
@@ -171,7 +174,7 @@ export function mewMapArt(area: string | undefined): { graphic?: string; backgro
   const resolve = (path: string) =>
     path.startsWith("http") || path.startsWith("/")
       ? path
-      : mewAssetUrl(path)
+      : mewUrl(path)
   return {
     graphic: asset.graphic ? resolve(asset.graphic) : undefined,
     background: asset.background ? resolve(asset.background) : undefined,
@@ -184,7 +187,7 @@ export function mewFurnitureArt(id: string | undefined): string | null {
   if (!id) return null
   // Furniture PNGs are named by id directly in assets/furniture/
   const path = `assets/furniture/${id}.png`
-  return mewAssetUrl(path)
+  return mewUrl(path)
 }
 
 /** Resolve portrait by record id/name or by normalized token. Returns portrait path or null. */
@@ -197,7 +200,7 @@ export function mewPortraitSrc(recordOrName: string | undefined): string | null 
     const path = entry.asset
     return path.startsWith("http") || path.startsWith("/")
       ? path
-      : mewAssetUrl(path)
+      : mewUrl(path)
   }
   // Fallback: try common naming patterns if direct lookup fails
   // (in case record id doesn't map to portraits.json key)
@@ -212,5 +215,5 @@ export function mewClassBg(className: string | undefined): string | null {
   const path = asset.bg
   return path.startsWith("http") || path.startsWith("/")
     ? path
-    : mewAssetUrl(path)
+    : mewUrl(path)
 }
