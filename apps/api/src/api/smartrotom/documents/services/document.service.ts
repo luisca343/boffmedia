@@ -1,5 +1,7 @@
+import { randomBytes } from 'node:crypto';
 import {
   BadRequestException,
+  ConflictException,
   ForbiddenException,
   Inject,
   Injectable,
@@ -11,7 +13,14 @@ import {
   DocumentDetails,
   NotePreview,
   NoteBodyRow,
+  NoteHolderRow,
+  PlayerRow,
+  PublicNoteRow,
 } from '../repositories/documents.repository';
+import {
+  NoteHolderRole,
+  RotomDocument,
+} from '@/_db/schema/SmartRotomDocuments';
 import { sanitizeRichText } from '@/common/html/sanitize-rich-text';
 
 /** rotom_documents.content is a TEXT column: 65535 bytes. */
@@ -21,6 +30,33 @@ function assertContentFits(content: string): void {
   if (Buffer.byteLength(content, 'utf8') > MAX_CONTENT_BYTES) {
     throw new BadRequestException('La nota es demasiado grande');
   }
+}
+
+/** viewer reads; editor writes title/content; owner does everything else. */
+export type MinRole = NoteHolderRole;
+const ROLE_RANK: Record<NoteHolderRole, number> = {
+  viewer: 1,
+  editor: 2,
+  owner: 3,
+};
+
+/** The edit turn lapses this long after its last heartbeat. */
+export const TURN_TTL_MS = 90_000;
+
+export interface NoteTurnView {
+  name: string;
+  expiresAt: Date;
+  /** True when the caller is the one holding the turn. */
+  mine: boolean;
+}
+
+/** A note as one holder sees it: the row plus their role, turn and revision. */
+export interface DocumentView extends DocumentDetails {
+  role: NoteHolderRole;
+  revision: number;
+  /** The public link token; only the owner is ever given it. */
+  publicToken: string | null;
+  turn: NoteTurnView | null;
 }
 
 export interface CreateDocumentRequest {
@@ -37,6 +73,23 @@ export interface UpdateDocumentRequest {
   public?: boolean;
   pinned?: boolean;
   folderId?: number | null;
+  /** Revision the editor's copy was loaded at; a stale one answers 409. */
+  baseRevision?: number;
+}
+
+function toDetails(row: RotomDocument): DocumentDetails {
+  return {
+    id: row.id,
+    title: row.title,
+    content: row.content,
+    type: row.type,
+    public: row.public,
+    pinned: row.pinned,
+    folderId: row.folderId,
+    deletedAt: row.deletedAt,
+    createdAt: row.createdAt,
+    updatedAt: row.updatedAt,
+  };
 }
 
 /**
@@ -55,18 +108,34 @@ export class DocumentService {
     private readonly documentsRepository: IDocumentsRepository,
   ) {}
 
-  /** Throws unless `ownerUuid` holds this document. */
-  private async assertOwner(id: number, ownerUuid: string): Promise<void> {
+  /**
+   * Proves the caller holds the note with at least `min`, and returns their
+   * role. A stranger is 403 'no te pertenece'; a holder below `min` is 403 with
+   * the role they would need. The uuid comes from the JWT, never the request.
+   */
+  async assertRole(
+    id: number,
+    uuid: string,
+    min: MinRole,
+  ): Promise<NoteHolderRole> {
     const link = await this.documentsRepository.findDocumentUserAssociation(
       id,
-      ownerUuid,
+      uuid,
     );
     if (!link) {
       throw new ForbiddenException('Esta nota no te pertenece');
     }
+    if (ROLE_RANK[link.role] < ROLE_RANK[min]) {
+      throw new ForbiddenException(
+        min === 'owner'
+          ? 'Solo el propietario puede hacer esto'
+          : 'No tienes permiso para editar esta nota',
+      );
+    }
+    return link.role;
   }
 
-  private async requireDocument(id: number): Promise<DocumentDetails> {
+  private async requireRow(id: number): Promise<RotomDocument> {
     if (!id || id <= 0) {
       throw new BadRequestException('Identificador de nota inválido');
     }
@@ -77,35 +146,61 @@ export class DocumentService {
     return document;
   }
 
+  private async requireDocument(id: number): Promise<DocumentDetails> {
+    return toDetails(await this.requireRow(id));
+  }
+
+  private async buildView(
+    row: RotomDocument,
+    role: NoteHolderRole,
+    viewerUuid: string,
+    now: Date = new Date(),
+  ): Promise<DocumentView> {
+    let turn: NoteTurnView | null = null;
+    if (row.turnUuid && row.turnExpiresAt && row.turnExpiresAt > now) {
+      const name = await this.documentsRepository.findPlayerName(row.turnUuid);
+      turn = {
+        name: name ?? '',
+        expiresAt: row.turnExpiresAt,
+        mine: row.turnUuid === viewerUuid,
+      };
+    }
+    return {
+      ...toDetails(row),
+      role,
+      revision: row.revision,
+      publicToken: role === 'owner' ? row.publicToken : null,
+      turn,
+    };
+  }
+
   /**
-   * A note is readable by its holders, or by anyone when it is explicitly
-   * public. `public` is the only path that does not require ownership.
+   * Readable by its holders only (viewer and up). There is no public shortcut
+   * here any more: a public note is read through its unguessable token
+   * (`getPublicByToken`), never by integer id.
    */
   async getDocumentById(
     id: number,
     requesterUuid?: string,
-  ): Promise<DocumentDetails> {
-    const document = await this.requireDocument(id);
-    if (document.public) return document;
-
+  ): Promise<DocumentView> {
+    const row = await this.requireRow(id);
     if (!requesterUuid) {
       throw new ForbiddenException('Esta nota es privada');
     }
-    await this.assertOwner(id, requesterUuid);
-    return document;
+    const role = await this.assertRole(id, requesterUuid, 'viewer');
+    return this.buildView(row, role, requesterUuid);
   }
 
   /**
-   * Proves the caller HOLDS the note. Unlike getDocumentById there is no
-   * public-note shortcut: a public note is readable by anyone, but its shares,
-   * tags and versions belong to its holders only.
+   * Proves the caller HOLDS the note (any role). Its shares, tags and versions
+   * belong to its holders only.
    */
   async getHeldDocument(
     id: number,
     requesterUuid: string,
   ): Promise<DocumentDetails> {
     const document = await this.requireDocument(id);
-    await this.assertOwner(id, requesterUuid);
+    await this.assertRole(id, requesterUuid, 'viewer');
     return document;
   }
 
@@ -156,13 +251,23 @@ export class DocumentService {
 
   async updateDocument(
     id: number,
-    ownerUuid: string,
+    uuid: string,
     updateDocumentRequest: UpdateDocumentRequest,
-  ): Promise<DocumentDetails> {
+  ): Promise<DocumentView> {
     await this.requireDocument(id);
-    await this.assertOwner(id, ownerUuid);
+    // Title and content are the editor's; every other field is the owner's.
+    const ownerOnly =
+      updateDocumentRequest.type !== undefined ||
+      updateDocumentRequest.public !== undefined ||
+      updateDocumentRequest.pinned !== undefined ||
+      updateDocumentRequest.folderId !== undefined;
+    const role = await this.assertRole(
+      id,
+      uuid,
+      ownerOnly ? 'owner' : 'editor',
+    );
 
-    const updateData: UpdateDocumentRequest = {};
+    const updateData: Omit<UpdateDocumentRequest, 'baseRevision'> = {};
 
     if (updateDocumentRequest.title !== undefined) {
       updateData.title = updateDocumentRequest.title.trim();
@@ -191,32 +296,178 @@ export class DocumentService {
       updateData.folderId = updateDocumentRequest.folderId;
     }
 
-    await this.documentsRepository.updateDocument(id, updateData);
-    return this.requireDocument(id);
+    const changesText =
+      updateData.title !== undefined || updateData.content !== undefined;
+    const baseRevision = changesText
+      ? updateDocumentRequest.baseRevision
+      : undefined;
+
+    const applied = await this.documentsRepository.updateDocument(
+      id,
+      updateData,
+      { bumpRevision: changesText, expectedRevision: baseRevision },
+    );
+    if (!applied) {
+      // The generic 409: the client branches on the status, so no new error
+      // code. It reloads the note to learn the current revision.
+      throw new ConflictException(
+        'La nota cambió mientras la editabas. Recarga para ver la última versión.',
+      );
+    }
+    return this.buildView(await this.requireRow(id), role, uuid);
   }
 
   // Soft delete: moves the document to the trash (recoverable).
   async deleteDocument(id: number, ownerUuid: string): Promise<void> {
     await this.requireDocument(id);
-    await this.assertOwner(id, ownerUuid);
+    await this.assertRole(id, ownerUuid, 'owner');
     await this.documentsRepository.softDeleteDocument(id);
   }
 
-  async restoreDocument(
-    id: number,
-    ownerUuid: string,
-  ): Promise<DocumentDetails> {
+  async restoreDocument(id: number, ownerUuid: string): Promise<DocumentView> {
     await this.requireDocument(id);
-    await this.assertOwner(id, ownerUuid);
+    await this.assertRole(id, ownerUuid, 'owner');
     await this.documentsRepository.restoreDocument(id);
-    return this.requireDocument(id);
+    return this.buildView(await this.requireRow(id), 'owner', ownerUuid);
   }
 
   // Permanent removal (cascades to tags/versions/shares via FKs).
   async purgeDocument(id: number, ownerUuid: string): Promise<void> {
     await this.requireDocument(id);
-    await this.assertOwner(id, ownerUuid);
+    await this.assertRole(id, ownerUuid, 'owner');
     await this.documentsRepository.deleteDocument(id);
+  }
+
+  // ==================== SHARING (RF-31, RF-32) ====================
+
+  /** Everyone with access, owner first. Any holder may look. */
+  async getHolders(id: number, uuid: string): Promise<NoteHolderRow[]> {
+    await this.requireDocument(id);
+    await this.assertRole(id, uuid, 'viewer');
+    return this.documentsRepository.findHolders(id);
+  }
+
+  /** Owner adds a player as viewer or editor; an existing holder just changes role. */
+  async shareWith(
+    id: number,
+    ownerUuid: string,
+    targetUuid: string,
+    role: 'editor' | 'viewer',
+  ): Promise<void> {
+    await this.requireDocument(id);
+    await this.assertRole(id, ownerUuid, 'owner');
+    if (targetUuid === ownerUuid) {
+      throw new BadRequestException('Ya eres el propietario de esta nota');
+    }
+    const name = await this.documentsRepository.findPlayerName(targetUuid);
+    if (name === null) {
+      throw new NotFoundException('Jugador no encontrado');
+    }
+    const existing = await this.documentsRepository.findDocumentUserAssociation(
+      id,
+      targetUuid,
+    );
+    if (existing) {
+      if (existing.role === 'owner') {
+        throw new BadRequestException('No se puede cambiar al propietario');
+      }
+      await this.documentsRepository.setHolderRole(id, targetUuid, role);
+      return;
+    }
+    await this.documentsRepository.addDocumentToUser(id, targetUuid, role);
+  }
+
+  async setHolderRole(
+    id: number,
+    ownerUuid: string,
+    targetUuid: string,
+    role: 'editor' | 'viewer',
+  ): Promise<void> {
+    await this.requireDocument(id);
+    await this.assertRole(id, ownerUuid, 'owner');
+    const existing = await this.documentsRepository.findDocumentUserAssociation(
+      id,
+      targetUuid,
+    );
+    if (!existing) {
+      throw new NotFoundException('Esa persona no tiene acceso a la nota');
+    }
+    if (existing.role === 'owner') {
+      throw new BadRequestException('No se puede cambiar al propietario');
+    }
+    await this.documentsRepository.setHolderRole(id, targetUuid, role);
+  }
+
+  /** Owner revokes a sharee. The owner's own row can never be removed. */
+  async unshare(
+    id: number,
+    ownerUuid: string,
+    targetUuid: string,
+  ): Promise<void> {
+    await this.requireDocument(id);
+    await this.assertRole(id, ownerUuid, 'owner');
+    const existing = await this.documentsRepository.findDocumentUserAssociation(
+      id,
+      targetUuid,
+    );
+    if (!existing) {
+      throw new NotFoundException('Esa persona no tiene acceso a la nota');
+    }
+    if (existing.role === 'owner') {
+      throw new BadRequestException('No se puede quitar al propietario');
+    }
+    await this.documentsRepository.releaseTurn(id, targetUuid);
+    await this.documentsRepository.removeDocumentFromUser(id, targetUuid);
+  }
+
+  /** 'Dejar de ver esta nota': a sharee drops only their own row. */
+  async leave(id: number, uuid: string): Promise<void> {
+    await this.requireDocument(id);
+    const role = await this.assertRole(id, uuid, 'viewer');
+    if (role === 'owner') {
+      throw new BadRequestException(
+        'El propietario no puede dejar su nota; elimínala en su lugar',
+      );
+    }
+    await this.documentsRepository.releaseTurn(id, uuid);
+    await this.documentsRepository.removeDocumentFromUser(id, uuid);
+  }
+
+  /** Name prefix lookup for the share picker; never returns the caller. */
+  async searchPlayers(q: string, callerUuid: string): Promise<PlayerRow[]> {
+    return this.documentsRepository.searchPlayers(q, callerUuid);
+  }
+
+  // ==================== PUBLIC LINK (RF-34) ====================
+
+  /** Owner turns the public link on; an existing token is kept, not rotated. */
+  async enablePublicLink(
+    id: number,
+    ownerUuid: string,
+  ): Promise<{ token: string }> {
+    const row = await this.requireRow(id);
+    await this.assertRole(id, ownerUuid, 'owner');
+    if (row.publicToken) return { token: row.publicToken };
+    const token = randomBytes(32).toString('base64url');
+    await this.documentsRepository.setPublicToken(id, token);
+    return { token };
+  }
+
+  async disablePublicLink(id: number, ownerUuid: string): Promise<void> {
+    await this.requireDocument(id);
+    await this.assertRole(id, ownerUuid, 'owner');
+    await this.documentsRepository.setPublicToken(id, null);
+  }
+
+  /** The only unauthenticated read: a live note by its unguessable token. */
+  async getPublicByToken(token: string): Promise<PublicNoteRow> {
+    const note = token
+      ? await this.documentsRepository.findLiveDocumentByPublicToken(token)
+      : null;
+    if (!note) {
+      throw new NotFoundException('Enlace no válido');
+    }
+    return note;
   }
 
   /** `id === 0` creates; the caller is responsible for linking a new note. */
@@ -232,14 +483,18 @@ export class DocumentService {
       await this.documentsRepository.addDocumentToUser(
         newDocument.id,
         ownerUuid,
+        'owner',
       );
       return { success: true, id: newDocument.id };
     }
 
+    // The type is the owner's to change; an editor saving through this route
+    // writes title and content only.
+    const role = await this.assertRole(id, ownerUuid, 'viewer');
     const updatedDocument = await this.updateDocument(id, ownerUuid, {
       title,
       content,
-      type,
+      ...(role === 'owner' ? { type } : {}),
     });
     return { success: true, id: updatedDocument.id };
   }

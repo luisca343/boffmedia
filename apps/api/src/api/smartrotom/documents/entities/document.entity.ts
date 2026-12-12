@@ -1,5 +1,91 @@
 import { ApiProperty } from '@nestjs/swagger';
 
+export class NoteTurn {
+  @ApiProperty({ example: 'Luisca', description: 'Who is editing right now' })
+  name: string;
+
+  @ApiProperty({
+    example: '2025-06-14T12:01:30.000Z',
+    description: 'When the turn lapses unless a heartbeat renews it',
+  })
+  expiresAt: Date;
+
+  @ApiProperty({ description: 'True when the caller holds the turn' })
+  mine: boolean;
+}
+
+export class NotePlayer {
+  @ApiProperty({
+    example: '67d9b543-5ac9-41e1-a8a5-20d7689e24a4',
+    description: 'Player uuid (used to share, never shown)',
+  })
+  uuid: string;
+
+  @ApiProperty({ example: 'Luisca', description: 'Player name' })
+  name: string;
+}
+
+export class NoteHolder extends NotePlayer {
+  @ApiProperty({
+    enum: ['owner', 'editor', 'viewer'],
+    example: 'editor',
+    description: 'What this person may do with the note',
+  })
+  role: 'owner' | 'editor' | 'viewer';
+}
+
+export class NoteTurnState {
+  @ApiProperty({ description: 'True when the caller holds the turn now' })
+  taken: boolean;
+
+  @ApiProperty({
+    type: NoteTurn,
+    nullable: true,
+    description: 'Who holds the turn now; null when nobody does',
+  })
+  turn: NoteTurn | null;
+}
+
+export class NoteTurnReleased {
+  @ApiProperty({ description: 'True when the caller held the turn' })
+  released: boolean;
+}
+
+export class NoteTurnRequested {
+  @ApiProperty({
+    description: 'True when the holder was notified (false: free or throttled)',
+  })
+  requested: boolean;
+}
+
+export class NotePublicLink {
+  @ApiProperty({
+    example: 'q3Zr...',
+    description:
+      'Unguessable token; the public URL is /smartrotom/notas/p/<token>',
+  })
+  token: string;
+}
+
+export class PublicNote {
+  @ApiProperty({ example: 'My Important Notes' })
+  title: string;
+
+  @ApiProperty({ description: 'Note body (sanitised HTML)' })
+  content: string;
+
+  @ApiProperty({ example: '2025-06-14T12:00:00.000Z' })
+  updatedAt: Date;
+
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    example: 'Luisca',
+    description: 'Name of the note owner',
+  })
+  ownerName: string | null;
+}
+
 export class Document {
   @ApiProperty({
     example: 123,
@@ -63,6 +149,34 @@ export class Document {
     description: 'Document last update date',
   })
   updatedAt: Date;
+
+  @ApiProperty({
+    enum: ['owner', 'editor', 'viewer'],
+    example: 'owner',
+    description: "The caller's role on this note",
+  })
+  role: 'owner' | 'editor' | 'viewer';
+
+  @ApiProperty({
+    example: 4,
+    description:
+      'Bumped on every title/content save; send it back as baseRevision',
+  })
+  revision: number;
+
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    description: 'Public link token; only the owner receives it',
+  })
+  publicToken: string | null;
+
+  @ApiProperty({
+    type: NoteTurn,
+    nullable: true,
+    description: 'Who holds the edit turn now; null when nobody does',
+  })
+  turn: NoteTurn | null;
 }
 
 export class NotePreview {
@@ -71,6 +185,28 @@ export class NotePreview {
     description: 'Note ID',
   })
   id: number;
+
+  @ApiProperty({
+    enum: ['owner', 'editor', 'viewer'],
+    example: 'owner',
+    description: "The caller's role on this note",
+  })
+  role: 'owner' | 'editor' | 'viewer';
+
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    description: 'Uuid of the note owner; null for a legacy note nobody owns',
+  })
+  ownerUuid: string | null;
+
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    example: 'Luisca',
+    description: 'Name of the note owner',
+  })
+  ownerName: string | null;
 
   @ApiProperty({
     example: 'My Important Notes',

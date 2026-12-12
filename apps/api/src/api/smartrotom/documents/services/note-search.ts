@@ -32,7 +32,8 @@ export function toSearchWindow(
   const idx = needle ? text.toLowerCase().indexOf(needle) : -1;
 
   if (idx < 0) {
-    const head = text.length > WINDOW ? `${text.slice(0, WINDOW).trimEnd()}…` : text;
+    const head =
+      text.length > WINDOW ? `${text.slice(0, WINDOW).trimEnd()}…` : text;
     return { snippet: head, matchStart: 0, matchLength: 0 };
   }
 
@@ -42,7 +43,10 @@ export function toSearchWindow(
     const space = text.indexOf(' ', start);
     if (space >= 0 && space < idx) start = space + 1;
   }
-  const end = Math.min(text.length, Math.max(start + WINDOW, idx + needle.length));
+  const end = Math.min(
+    text.length,
+    Math.max(start + WINDOW, idx + needle.length),
+  );
   const prefix = start > 0 ? '…' : '';
   const suffix = end < text.length ? '…' : '';
   return {

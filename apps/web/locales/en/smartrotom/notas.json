@@ -38,7 +38,9 @@
       "emptyAll": "No notes yet",
       "emptyAllBody": "Start a note or capture something from Home.",
       "emptyFolderBody": "Drag notes here or create a new one inside.",
-      "emptyTagBody": "Add the tag from the header of any note."
+      "emptyTagBody": "Add the tag from the header of any note.",
+      "emptyShared": "Nobody has shared anything with you",
+      "emptySharedBody": "When another player gives you access to a note, it will show up here."
     },
     "sort": {
       "label": "Sort by",
@@ -163,7 +165,10 @@
       "restoredNote": "Note restored.",
       "purged": "Note deleted forever.",
       "folderUpdateFailed": "Could not save the folder",
-      "tagUpdateFailed": "Could not save the tag"
+      "tagUpdateFailed": "Could not save the tag",
+      "roleFailed": "Could not change the permission",
+      "leaveFailed": "Could not stop seeing the note",
+      "linkFailed": "Could not change the public link"
     },
     "colors": {
       "primary": "Orange",
@@ -208,7 +213,8 @@
       "backList": "Back to the list",
       "syncSaving": "Saving…",
       "syncError": "A change is not saved",
-      "map": "Map"
+      "map": "Map",
+      "shared": "Shared"
     },
     "home": {
       "title": "Home",
@@ -221,7 +227,10 @@
       "emptyTitle": "Your notebook is blank",
       "emptyBody": "Capture something above or start a note.",
       "createNote": "Create note",
-      "greetingNamed": "What are we jotting down, <b>{name}</b>?"
+      "greetingNamed": "What are we jotting down, <b>{name}</b>?",
+      "shared": "Shared with you",
+      "sharedEmpty": "When another player shares a note with you, it will show up here.",
+      "sharedBy": "{name} · edited {when}"
     },
     "page": {
       "title": "Note title",
@@ -258,7 +267,8 @@
       "tooLarge": "Too large",
       "noFolder": "No folder",
       "saveErrorBody": "The last change could not be saved. Your text is still here and has not been lost.",
-      "tooLargeBody": "This note is too large to save. Remove images or split it into two notes; what you wrote is still here."
+      "tooLargeBody": "This note is too large to save. Remove images or split it into two notes; what you wrote is still here.",
+      "conflictStatus": "A newer version exists"
     },
     "slash": {
       "title": "Insert",
@@ -486,6 +496,73 @@
       "nodeGhost": "{title}, note not created",
       "nodeSelected": "{title}, selected",
       "nodeDimmed": "not a neighbour"
+    },
+    "share": {
+      "title": "Share “{title}”",
+      "offline": "Offline: access cannot be changed right now.",
+      "addLabel": "Add players",
+      "searchPlaceholder": "Player name",
+      "roleForNew": "Permission for the person you add",
+      "canView": "Can view",
+      "canEdit": "Can edit",
+      "add": "Add",
+      "addNamed": "Add {name}: {role}",
+      "addedView": "{name} can now view the note",
+      "addedEdit": "{name} can now edit the note",
+      "searching": "Searching…",
+      "searchFailed": "Could not search for players.",
+      "noMatch": "Nobody with that name. Type the player's name as it appears in the game.",
+      "resultCount": "{count, plural, one {# player} other {# players}}",
+      "cantManage": "Only {name}, who created the note, can change who has access.",
+      "whoHas": "Who has access",
+      "peopleFailed": "Could not load who has access.",
+      "ownerRole": "Owner",
+      "ownerSub": "Created the note",
+      "you": "{name} (you)",
+      "roleOf": "Permission for {name}",
+      "remove": "Remove access",
+      "removeNamed": "Remove {name}'s access",
+      "removed": "{name} no longer has access",
+      "undo": "Undo",
+      "publicTitle": "Public link",
+      "publicBody": "Anyone with the link can read it",
+      "publicSub": "No sign-in needed. Nobody can edit it from the link.",
+      "publicSwitch": "Public link",
+      "urlLabel": "The note's public link",
+      "copy": "Copy link",
+      "copied": "Copied",
+      "copyManual": "Could not copy automatically: the link is selected, copy it with Ctrl C.",
+      "preview": "View as a visitor",
+      "done": "Done",
+      "unknownOwner": "Another player",
+      "ownerOwns": "Belongs to {name}: the folder, colour and tags are theirs.",
+      "crumbFrom": "From {name}",
+      "leave": "Stop seeing this note",
+      "left": "You no longer see “{title}”.",
+      "readOnly": "Read only",
+      "editingStatus": "{name} is editing",
+      "viewerBanner": "Read only. {name} gave you permission to view this note.",
+      "viewerEditing": "{name} is editing now.",
+      "editingBanner": "{name} is editing now. Only one person writes at a time; you will see their changes when they finish.",
+      "askTurn": "Ask for the turn",
+      "passTurn": "Pass the turn",
+      "passedBanner": "You passed the turn. The note stays read-only until you edit again.",
+      "writeAgain": "Edit again",
+      "turnAsked": "Turn requested",
+      "turnRequested": "{name} will see that you want to edit",
+      "turnRequestFailed": "Could not ask for the turn",
+      "turnFree": "{name} has finished. You can edit now.",
+      "conflictBody": "This note changed while you were writing. Your text is still here and has not been lost.",
+      "conflictKeep": "Save mine on top",
+      "conflictReload": "Load the new version",
+      "reloadFailed": "Could not load the new version",
+      "openNotes": "Open Notes",
+      "publicStrip": "Public link · no sign-in",
+      "publicUpdated": "updated {when}",
+      "publicFooter": "You are viewing a read-only copy. Links to other notes do not open from here.",
+      "backToApp": "Back to the app",
+      "goneTitle": "This link is no longer active",
+      "goneBody": "The author stopped sharing the note, or the link is wrong."
     }
   }
 }

@@ -8,8 +8,11 @@ import {
   DocumentService,
   CreateDocumentRequest,
   UpdateDocumentRequest,
+  DocumentView,
+  MinRole,
 } from './services/document.service';
 import { NoteService } from './services/note.service';
+import { NoteTurnService, TurnState } from './services/note-turn.service';
 import { toSnippet } from './services/note-snippet';
 import { extractWikiTitles } from './services/note-links';
 import { toSearchWindow } from './services/note-search';
@@ -36,6 +39,9 @@ import {
   DocumentDetails,
   NotePreview as NotePreviewRow,
   NewsDetails,
+  NoteHolderRow,
+  PlayerRow,
+  PublicNoteRow,
 } from '@api/smartrotom/documents/repositories/documents.repository';
 import {
   FolderRow,
@@ -58,6 +64,7 @@ export class DocumentsFacadeService {
 
     private readonly documentService: DocumentService,
     private readonly noteService: NoteService,
+    private readonly noteTurnService: NoteTurnService,
     private readonly noteOrganizationService: NoteOrganizationService,
     private readonly newsService: NewsService,
   ) {}
@@ -108,7 +115,7 @@ export class DocumentsFacadeService {
   async getDocumentById(
     id: number,
     requesterUuid?: string,
-  ): Promise<DocumentDetails> {
+  ): Promise<DocumentView> {
     try {
       return await this.documentService.getDocumentById(id, requesterUuid);
     } catch (error: any) {
@@ -133,6 +140,130 @@ export class DocumentsFacadeService {
     }
   }
 
+  /** Proves the caller holds the note with at least `min` (403 otherwise). */
+  async assertRole(id: number, uuid: string, min: MinRole): Promise<void> {
+    try {
+      await this.documentService.assertRole(id, uuid, min);
+    } catch (error: any) {
+      if (error instanceof HttpException) throw error;
+      this.logger.error(`Error checking role on document ${id}:`, error);
+      throw new Error(`Failed to check access: ${error.message}`);
+    }
+  }
+
+  /** Runs a sharing/turn call, letting typed HTTP errors through as themselves. */
+  private async guarded<T>(what: string, fn: () => Promise<T>): Promise<T> {
+    try {
+      return await fn();
+    } catch (error: any) {
+      if (error instanceof HttpException) throw error;
+      this.logger.error(`Error ${what}:`, error);
+      throw new Error(`Failed ${what}: ${error.message}`);
+    }
+  }
+
+  // ==================== SHARING, PUBLIC LINK, TURN ====================
+
+  getHolders(id: number, uuid: string): Promise<NoteHolderRow[]> {
+    return this.guarded('listing holders', () =>
+      this.documentService.getHolders(id, uuid),
+    );
+  }
+
+  async shareWith(
+    id: number,
+    ownerUuid: string,
+    targetUuid: string,
+    role: 'editor' | 'viewer',
+  ): Promise<{ success: boolean }> {
+    await this.guarded('sharing note', () =>
+      this.documentService.shareWith(id, ownerUuid, targetUuid, role),
+    );
+    return { success: true };
+  }
+
+  async setHolderRole(
+    id: number,
+    ownerUuid: string,
+    targetUuid: string,
+    role: 'editor' | 'viewer',
+  ): Promise<{ success: boolean }> {
+    await this.guarded('changing role', () =>
+      this.documentService.setHolderRole(id, ownerUuid, targetUuid, role),
+    );
+    return { success: true };
+  }
+
+  async unshare(
+    id: number,
+    ownerUuid: string,
+    targetUuid: string,
+  ): Promise<{ success: boolean }> {
+    await this.guarded('unsharing note', () =>
+      this.documentService.unshare(id, ownerUuid, targetUuid),
+    );
+    return { success: true };
+  }
+
+  async leaveNote(id: number, uuid: string): Promise<{ success: boolean }> {
+    await this.guarded('leaving note', () =>
+      this.documentService.leave(id, uuid),
+    );
+    return { success: true };
+  }
+
+  searchPlayers(q: string, callerUuid: string): Promise<PlayerRow[]> {
+    return this.guarded('searching players', () =>
+      this.documentService.searchPlayers(q, callerUuid),
+    );
+  }
+
+  enablePublicLink(id: number, ownerUuid: string): Promise<{ token: string }> {
+    return this.guarded('enabling public link', () =>
+      this.documentService.enablePublicLink(id, ownerUuid),
+    );
+  }
+
+  async disablePublicLink(
+    id: number,
+    ownerUuid: string,
+  ): Promise<{ success: boolean }> {
+    await this.guarded('disabling public link', () =>
+      this.documentService.disablePublicLink(id, ownerUuid),
+    );
+    return { success: true };
+  }
+
+  getPublicByToken(token: string): Promise<PublicNoteRow> {
+    return this.guarded('reading public note', () =>
+      this.documentService.getPublicByToken(token),
+    );
+  }
+
+  takeTurn(id: number, uuid: string): Promise<TurnState> {
+    return this.guarded('taking turn', () =>
+      this.noteTurnService.take(id, uuid),
+    );
+  }
+
+  heartbeatTurn(id: number, uuid: string): Promise<TurnState> {
+    return this.guarded('renewing turn', () =>
+      this.noteTurnService.heartbeat(id, uuid),
+    );
+  }
+
+  releaseTurn(id: number, uuid: string): Promise<{ released: boolean }> {
+    return this.guarded('releasing turn', () =>
+      this.noteTurnService.release(id, uuid),
+    );
+  }
+
+  requestTurn(id: number, uuid: string): Promise<{ requested: boolean }> {
+    return this.guarded('requesting turn', () =>
+      this.noteTurnService.request(id, uuid),
+    );
+  }
+
   async createDocument(
     createDocumentRequest: CreateDocumentRequest,
   ): Promise<DocumentDetails> {
@@ -151,7 +282,7 @@ export class DocumentsFacadeService {
     id: number,
     ownerUuid: string,
     updateDocumentRequest: UpdateDocumentRequest,
-  ): Promise<DocumentDetails> {
+  ): Promise<DocumentView> {
     try {
       return await this.documentService.updateDocument(
         id,
@@ -258,10 +389,7 @@ export class DocumentsFacadeService {
     }
   }
 
-  async restoreDocument(
-    id: number,
-    ownerUuid: string,
-  ): Promise<DocumentDetails> {
+  async restoreDocument(id: number, ownerUuid: string): Promise<DocumentView> {
     try {
       return await this.documentService.restoreDocument(id, ownerUuid);
     } catch (error: any) {
@@ -450,11 +578,17 @@ export class DocumentsFacadeService {
 
   async snapshotVersion(
     documentId: number,
-    label?: string,
-    authorUuid?: string,
+    label: string | undefined,
+    authorUuid: string,
   ): Promise<VersionRow> {
     try {
-      const document = await this.documentService.getDocumentById(documentId);
+      // Snapshotting writes history: editor and up. Content is read from the
+      // row itself, never through the holder view.
+      await this.documentService.assertRole(documentId, authorUuid, 'editor');
+      const document = await this.documentService.getHeldDocument(
+        documentId,
+        authorUuid,
+      );
       return await this.noteOrganizationService.createVersion({
         documentId,
         content: document.content,
@@ -475,7 +609,7 @@ export class DocumentsFacadeService {
   async restoreVersion(
     versionId: number,
     ownerUuid: string,
-  ): Promise<DocumentDetails> {
+  ): Promise<DocumentView> {
     try {
       const version = await this.noteOrganizationService.getVersion(versionId);
       if (!version) {
@@ -483,8 +617,16 @@ export class DocumentsFacadeService {
       }
       // Prove the caller holds the note BEFORE any write: the snapshot below
       // would otherwise land on a note that is not theirs.
-      await this.documentService.getHeldDocument(version.documentId, ownerUuid);
-      await this.snapshotVersion(version.documentId, 'Antes de restaurar');
+      await this.documentService.assertRole(
+        version.documentId,
+        ownerUuid,
+        'editor',
+      );
+      await this.snapshotVersion(
+        version.documentId,
+        'Antes de restaurar',
+        ownerUuid,
+      );
       // updateDocument re-checks ownership of the document the version belongs
       // to, so restoring someone else's version is rejected there.
       return await this.documentService.updateDocument(
@@ -511,7 +653,11 @@ export class DocumentsFacadeService {
         type: createNoteRequest.type,
       });
 
-      await this.noteService.addNoteToUser(document.id, createNoteRequest.uuid);
+      await this.noteService.addNoteToUser(
+        document.id,
+        createNoteRequest.uuid,
+        'owner',
+      );
 
       return { id: document.id, success: true };
     } catch (error: any) {
@@ -520,42 +666,6 @@ export class DocumentsFacadeService {
       // wrapping it in a bare Error turned all of them into 500s.
       if (error instanceof HttpException) throw error;
       throw new Error(`Failed to create note: ${error.message}`);
-    }
-  }
-
-  async addNoteToUser(
-    documentId: number,
-    uuid: string,
-  ): Promise<{ success: boolean }> {
-    try {
-      return await this.noteService.addNoteToUser(documentId, uuid);
-    } catch (error: any) {
-      this.logger.error(
-        `Error adding note ${documentId} to user ${uuid}:`,
-        error,
-      );
-      // A typed HTTP error (404/403/409…) has to reach the client as itself;
-      // wrapping it in a bare Error turned all of them into 500s.
-      if (error instanceof HttpException) throw error;
-      throw new Error(`Failed to add note to user: ${error.message}`);
-    }
-  }
-
-  async removeNoteFromUser(
-    documentId: number,
-    uuid: string,
-  ): Promise<{ success: boolean }> {
-    try {
-      return await this.noteService.removeNoteFromUser(documentId, uuid);
-    } catch (error: any) {
-      this.logger.error(
-        `Error removing note ${documentId} from user ${uuid}:`,
-        error,
-      );
-      // A typed HTTP error (404/403/409…) has to reach the client as itself;
-      // wrapping it in a bare Error turned all of them into 500s.
-      if (error instanceof HttpException) throw error;
-      throw new Error(`Failed to remove note from user: ${error.message}`);
     }
   }
 

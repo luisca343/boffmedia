@@ -7,6 +7,7 @@ import {
   IsOptional,
   Min,
   IsBoolean,
+  IsIn,
   MaxLength,
 } from 'class-validator';
 
@@ -94,6 +95,17 @@ export class UpdateDocumentDto extends BaseDto {
   @IsOptional()
   @IsInt()
   folderId?: number | null;
+
+  @ApiProperty({
+    description:
+      'Revision of the note the editor loaded; a save from an older one answers 409',
+    example: 4,
+    required: false,
+  })
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  baseRevision?: number;
 }
 
 export class CreateFolderDto extends BaseDto {
@@ -206,3 +218,31 @@ export class AddNoteToUserDto extends BaseDto {
   @IsString()
   uuid: string;
 }
+
+export const NOTE_SHARE_ROLES = ['editor', 'viewer'] as const;
+
+export class AddNoteHolderDto extends BaseDto {
+  @ApiProperty({ description: 'Document ID', example: 123 })
+  @IsNotEmpty()
+  @IsInt()
+  @Min(1)
+  documentId: number;
+
+  @ApiProperty({
+    description: 'UUID of the player the note is shared with (NOT the caller)',
+    example: '67d9b543-5ac9-41e1-a8a5-20d7689e24a4',
+  })
+  @IsNotEmpty()
+  @IsString()
+  uuid: string;
+
+  @ApiProperty({
+    description: 'What the player may do: editor edits, viewer only reads',
+    enum: NOTE_SHARE_ROLES,
+    example: 'viewer',
+  })
+  @IsIn(NOTE_SHARE_ROLES)
+  role: 'editor' | 'viewer';
+}
+
+export class SetNoteRoleDto extends AddNoteHolderDto {}

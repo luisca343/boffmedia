@@ -31,5 +31,9 @@ export type UpdateDocumentDto = {
      * Folder the document belongs to; null moves it to the root
      */
     folderId?: number | null;
+    /**
+     * Revision of the note the editor loaded; a save from an older one answers 409
+     */
+    baseRevision?: number;
 };
 

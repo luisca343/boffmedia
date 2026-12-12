@@ -1,5 +1,6 @@
 import {
   INestApplication,
+  Injectable,
   ValidationPipe,
   CanActivate,
   ExecutionContext,
@@ -9,13 +10,14 @@ import {
 } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { Reflector } from '@nestjs/core';
+import { Logger } from 'nestjs-pino';
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const request = require('supertest') as typeof import('supertest');
 import { NotesController } from './notes.controller';
 import { NewsController } from './news.controller';
 import { FoldersTagsController } from './folders-tags.controller';
 import { VersionsController } from './versions.controller';
-import { NewsRuleError } from './services/news.service';
+import { NewsRuleError, NewsService } from './services/news.service';
 import { DocumentsFacadeService } from './documents.facade.service';
 import { GlobalExceptionFilter } from '@/common/filters/global-exception.filter';
 import { ResponseInterceptor } from '@api/_utils/interceptors/response.interceptor';
@@ -23,6 +25,7 @@ import { JwtAuthGuard } from '@api/auth/jwt-auth.guard';
 import { RolesGuard } from '@api/_utils/guards/roles.guard';
 
 const MOCK_UUID = '67d9b543-5ac9-41e1-a8a5-20d7689e24a4';
+const SHAREE_UUID = '11111111-2222-3333-4444-555555555555';
 
 // Allow-all guard: bypasses JWT+Roles on admin endpoints for these tests
 class AllowAllGuard implements CanActivate {
@@ -47,8 +50,12 @@ const mockFacade: jest.Mocked<Partial<DocumentsFacadeService>> = {
   searchNotes: jest.fn(),
   createNoteWithUser: jest.fn(),
   saveDocument: jest.fn(),
-  addNoteToUser: jest.fn(),
-  removeNoteFromUser: jest.fn(),
+  assertRole: jest.fn(),
+  shareWith: jest.fn(),
+  setHolderRole: jest.fn(),
+  unshare: jest.fn(),
+  leaveNote: jest.fn(),
+  getPublicByToken: jest.fn(),
   getAllNews: jest.fn(),
   getPublishedNews: jest.fn(),
   getFeaturedNews: jest.fn(),
@@ -100,7 +107,7 @@ describe('DocumentsController — integration (ValidationPipe + GlobalExceptionF
     // runs as a signed-in caller.
 
     app.use((req: any, _res: any, next: any) => {
-      // `x-anonymous` models a signed-out reader on the optional-auth route.
+      // `x-anonymous` models a signed-out caller (no principal).
       if (req.headers['x-anonymous']) return next();
       req.user = {
         userId: 1,
@@ -155,22 +162,6 @@ describe('DocumentsController — integration (ValidationPipe + GlobalExceptionF
 
       expect(res.status).toBe(400);
     });
-
-    it('serves a public note to a signed-out reader (no holder check)', async () => {
-      (mockFacade.getDocumentById! as jest.Mock).mockResolvedValue({
-        id: 1,
-        title: 'Public',
-        public: true,
-      } as any);
-
-      const res = await request(app.getHttpServer())
-        .get('/smartrotom/documents/document/1')
-        .set('x-anonymous', '1');
-
-      expect(res.status).toBe(200);
-      expect(mockFacade.getDocumentById).toHaveBeenCalledWith(1, undefined);
-      expect(mockFacade.getHeldDocument).not.toHaveBeenCalled();
-    });
   });
 
   // ==================== SEC1: holder-only sites ====================
@@ -185,44 +176,18 @@ describe('DocumentsController — integration (ValidationPipe + GlobalExceptionF
       {
         name: 'GET document/:id/shares',
         call: () =>
-          request(app.getHttpServer()).get('/smartrotom/documents/document/7/shares'),
+          request(app.getHttpServer()).get(
+            '/smartrotom/documents/document/7/shares',
+          ),
         guarded: () => mockFacade.getDocumentShares as jest.Mock,
-      },
-      {
-        name: 'POST note/user',
-        call: () =>
-          request(app.getHttpServer())
-            .post('/smartrotom/documents/note/user')
-            .send({ documentId: 7, uuid: '11111111-2222-3333-4444-555555555555' }),
-        guarded: () => mockFacade.addNoteToUser as jest.Mock,
-      },
-      {
-        name: 'DELETE note/user',
-        call: () =>
-          request(app.getHttpServer())
-            .delete('/smartrotom/documents/note/user')
-            .send({ documentId: 7, uuid: '11111111-2222-3333-4444-555555555555' }),
-        guarded: () => mockFacade.removeNoteFromUser as jest.Mock,
-      },
-      {
-        name: 'POST document/:id/tag/:tagId',
-        call: () =>
-          request(app.getHttpServer()).post('/smartrotom/documents/document/7/tag/3'),
-        guarded: () => mockFacade.getTags as jest.Mock,
       },
       {
         name: 'GET document/:id/versions',
         call: () =>
-          request(app.getHttpServer()).get('/smartrotom/documents/document/7/versions'),
+          request(app.getHttpServer()).get(
+            '/smartrotom/documents/document/7/versions',
+          ),
         guarded: () => mockFacade.getVersions as jest.Mock,
-      },
-      {
-        name: 'POST document/:id/versions',
-        call: () =>
-          request(app.getHttpServer())
-            .post('/smartrotom/documents/document/7/versions')
-            .send({ label: 'x' }),
-        guarded: () => mockFacade.snapshotVersion as jest.Mock,
       },
     ];
 
@@ -395,7 +360,13 @@ describe('DocumentsController — integration (ValidationPipe + GlobalExceptionF
   describe('GET /smartrotom/documents/search', () => {
     it('searches as the caller and finds a body-only word', async () => {
       (mockFacade.searchNotes as jest.Mock).mockResolvedValue([
-        { id: 5, title: 'Compras', snippet: 'hay pociones', matchStart: 4, matchLength: 8 },
+        {
+          id: 5,
+          title: 'Compras',
+          snippet: 'hay pociones',
+          matchStart: 4,
+          matchLength: 8,
+        },
       ]);
 
       const res = await request(app.getHttpServer()).get(
@@ -403,7 +374,10 @@ describe('DocumentsController — integration (ValidationPipe + GlobalExceptionF
       );
 
       expect(res.status).toBe(200);
-      expect(mockFacade.searchNotes).toHaveBeenCalledWith(MOCK_UUID, 'pociones');
+      expect(mockFacade.searchNotes).toHaveBeenCalledWith(
+        MOCK_UUID,
+        'pociones',
+      );
       expect(JSON.stringify(res.body)).toContain('Compras');
     });
 
@@ -499,23 +473,37 @@ describe('DocumentsController — integration (ValidationPipe + GlobalExceptionF
 
   // ── POST /smartrotom/documents/note/user ───────────────────────────────
   describe('POST /smartrotom/documents/note/user', () => {
-    it('returns 201 and delegates to facade.addNoteToUser', async () => {
-      (mockFacade.addNoteToUser! as jest.Mock).mockResolvedValue({
+    it('returns 201 and delegates to facade.shareWith with the caller as owner', async () => {
+      (mockFacade.shareWith! as jest.Mock).mockResolvedValue({
         success: true,
       } as any);
 
       const res = await request(app.getHttpServer())
         .post('/smartrotom/documents/note/user')
-        .send({ documentId: 1, uuid: MOCK_UUID });
+        .send({ documentId: 1, uuid: SHAREE_UUID, role: 'viewer' });
 
       expect(res.status).toBe(201);
-      expect(mockFacade.addNoteToUser).toHaveBeenCalledWith(1, MOCK_UUID);
+      expect(mockFacade.shareWith).toHaveBeenCalledWith(
+        1,
+        MOCK_UUID,
+        SHAREE_UUID,
+        'viewer',
+      );
+    });
+
+    it('returns 400 for a role that is not editor or viewer (no owner grants)', async () => {
+      const res = await request(app.getHttpServer())
+        .post('/smartrotom/documents/note/user')
+        .send({ documentId: 1, uuid: SHAREE_UUID, role: 'owner' });
+
+      expect(res.status).toBe(400);
+      expect(mockFacade.shareWith).not.toHaveBeenCalled();
     });
 
     it('returns 400 when documentId is below Min(1)', async () => {
       const res = await request(app.getHttpServer())
         .post('/smartrotom/documents/note/user')
-        .send({ documentId: 0, uuid: MOCK_UUID });
+        .send({ documentId: 0, uuid: SHAREE_UUID, role: 'viewer' });
 
       expect(res.status).toBe(400);
     });
@@ -525,17 +513,21 @@ describe('DocumentsController — integration (ValidationPipe + GlobalExceptionF
 
   // ── DELETE /smartrotom/documents/note/user ─────────────────────────────
   describe('DELETE /smartrotom/documents/note/user', () => {
-    it('returns 200 and delegates to facade.removeNoteFromUser', async () => {
-      (mockFacade.removeNoteFromUser! as jest.Mock).mockResolvedValue({
+    it('returns 200 and delegates to facade.unshare with the caller as owner', async () => {
+      (mockFacade.unshare! as jest.Mock).mockResolvedValue({
         success: true,
       } as any);
 
       const res = await request(app.getHttpServer())
         .delete('/smartrotom/documents/note/user')
-        .send({ documentId: 1, uuid: MOCK_UUID });
+        .send({ documentId: 1, uuid: SHAREE_UUID });
 
       expect(res.status).toBe(200);
-      expect(mockFacade.removeNoteFromUser).toHaveBeenCalledWith(1, MOCK_UUID);
+      expect(mockFacade.unshare).toHaveBeenCalledWith(
+        1,
+        MOCK_UUID,
+        SHAREE_UUID,
+      );
     });
   });
 
@@ -833,6 +825,7 @@ describe('DocumentsFacadeService — NewsRuleError mapping', () => {
       {} as any,
       {} as any,
       {} as any,
+      {} as any,
       newsService,
     );
 
@@ -989,5 +982,611 @@ describe('NewsController — guard matrix and GET shape', () => {
     ]) {
       expect(item).toHaveProperty(key);
     }
+  });
+});
+
+// ──────────────────────────────────────────────────────────────────────────────
+// SL3 (share): the REAL facade + services over an in-memory repository, so the
+// role checks, the revision guard, the turn and the public token are exercised
+// end to end through the controllers, the ValidationPipe and the exception filter.
+// ──────────────────────────────────────────────────────────────────────────────
+
+import { APP_GUARD } from '@nestjs/core';
+import { DocumentService } from './services/document.service';
+import { NoteService } from './services/note.service';
+import { NoteTurnService } from './services/note-turn.service';
+import { DOCUMENTS_REPOSITORY_TOKEN } from './repositories/interfaces/documents.repository.token';
+import { NoteOrganizationService } from './services/note-organization.service';
+import { NotificationsService } from '../notifications/notifications.service';
+import { IS_PUBLIC_KEY } from '@api/_utils/decorators/public.decorator';
+
+const U_OWNER = 'aaaaaaaa-0000-0000-0000-000000000001';
+const U_EDITOR = 'aaaaaaaa-0000-0000-0000-000000000002';
+const U_VIEWER = 'aaaaaaaa-0000-0000-0000-000000000003';
+const U_STRANGER = 'aaaaaaaa-0000-0000-0000-000000000004';
+const NAMES: Record<string, string> = {
+  [U_OWNER]: 'Owner',
+  [U_EDITOR]: 'Editor',
+  [U_VIEWER]: 'Viewer',
+  [U_STRANGER]: 'Stranger',
+};
+
+type Role = 'owner' | 'editor' | 'viewer';
+
+/** Just enough of IDocumentsRepository to run the note services in memory. */
+class MemoryRepo {
+  notes = new Map<number, any>();
+  links = new Map<string, { documentId: number; uuid: string; role: Role }>();
+
+  seed(id: number, extra: Record<string, unknown> = {}) {
+    this.notes.set(id, {
+      id,
+      title: 'Nota',
+      content: '<p>cuerpo</p>',
+      type: 0,
+      public: false,
+      pinned: false,
+      folderId: null,
+      deletedAt: null,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+      publicToken: null,
+      turnUuid: null,
+      turnExpiresAt: null,
+      revision: 0,
+      ...extra,
+    });
+    this.links.set(`${id}:${U_OWNER}`, {
+      documentId: id,
+      uuid: U_OWNER,
+      role: 'owner',
+    });
+    this.links.set(`${id}:${U_EDITOR}`, {
+      documentId: id,
+      uuid: U_EDITOR,
+      role: 'editor',
+    });
+    this.links.set(`${id}:${U_VIEWER}`, {
+      documentId: id,
+      uuid: U_VIEWER,
+      role: 'viewer',
+    });
+  }
+
+  async findDocumentById(id: number) {
+    return this.notes.get(id) ?? null;
+  }
+  async findDocumentUserAssociation(documentId: number, uuid: string) {
+    return this.links.get(`${documentId}:${uuid}`) ?? null;
+  }
+  async updateDocument(
+    id: number,
+    data: Record<string, unknown>,
+    options: { bumpRevision?: boolean; expectedRevision?: number } = {},
+  ) {
+    const row = this.notes.get(id);
+    if (!row) return false;
+    if (
+      options.expectedRevision !== undefined &&
+      row.revision !== options.expectedRevision
+    ) {
+      return false;
+    }
+    Object.assign(row, data, { updatedAt: new Date() });
+    if (options.bumpRevision) row.revision += 1;
+    return true;
+  }
+  async softDeleteDocument(id: number) {
+    this.notes.get(id).deletedAt = new Date();
+  }
+  async restoreDocument(id: number) {
+    this.notes.get(id).deletedAt = null;
+  }
+  async deleteDocument(id: number) {
+    this.notes.delete(id);
+  }
+  async findPlayerName(uuid: string) {
+    return NAMES[uuid] ?? null;
+  }
+  async findHolders(documentId: number) {
+    return [...this.links.values()]
+      .filter((l) => l.documentId === documentId)
+      .map((l) => ({ uuid: l.uuid, name: NAMES[l.uuid], role: l.role }));
+  }
+  async addDocumentToUser(
+    documentId: number,
+    uuid: string,
+    role: Role = 'editor',
+  ) {
+    this.links.set(`${documentId}:${uuid}`, { documentId, uuid, role });
+    return { insertId: 0 };
+  }
+  async setHolderRole(documentId: number, uuid: string, role: Role) {
+    this.links.get(`${documentId}:${uuid}`)!.role = role;
+  }
+  async removeDocumentFromUser(documentId: number, uuid: string) {
+    this.links.delete(`${documentId}:${uuid}`);
+  }
+  async setPublicToken(id: number, token: string | null) {
+    const row = this.notes.get(id);
+    row.publicToken = token;
+    row.public = token !== null;
+  }
+  async findLiveDocumentByPublicToken(token: string) {
+    const row = [...this.notes.values()].find(
+      (n) => n.publicToken === token && !n.deletedAt,
+    );
+    return row
+      ? {
+          title: row.title,
+          content: row.content,
+          updatedAt: row.updatedAt,
+          ownerName: NAMES[U_OWNER],
+        }
+      : null;
+  }
+  async takeTurn(id: number, uuid: string, now: Date, expiresAt: Date) {
+    const row = this.notes.get(id);
+    const free =
+      !row.turnUuid ||
+      row.turnUuid === uuid ||
+      !row.turnExpiresAt ||
+      row.turnExpiresAt <= now;
+    if (!free) return false;
+    row.turnUuid = uuid;
+    row.turnExpiresAt = expiresAt;
+    return true;
+  }
+  async releaseTurn(id: number, uuid: string) {
+    const row = this.notes.get(id);
+    if (row?.turnUuid !== uuid) return false;
+    row.turnUuid = null;
+    row.turnExpiresAt = null;
+    return true;
+  }
+  async searchPlayers() {
+    return [];
+  }
+}
+
+/** Honours @Public like the real JwtAuthGuard; otherwise needs an x-uuid header. */
+@Injectable()
+class PublicAwareGuard implements CanActivate {
+  constructor(private readonly reflector: Reflector) {}
+  canActivate(ctx: ExecutionContext): boolean {
+    const isPublic = this.reflector.getAllAndOverride<boolean>(IS_PUBLIC_KEY, [
+      ctx.getHandler(),
+      ctx.getClass(),
+    ]);
+    if (isPublic) return true;
+    const req = ctx.switchToHttp().getRequest();
+    const uuid = req.headers['x-uuid'];
+    if (!uuid) throw new UnauthorizedException();
+    req.user = { userId: 1, roles: [], mcUuid: uuid };
+    return true;
+  }
+}
+
+describe('Notas share — roles, revision, turn and public link over real services', () => {
+  let app: INestApplication;
+  let repo: MemoryRepo;
+  const notifications = { createNotification: jest.fn() };
+  const as = (uuid: string) => ({ 'x-uuid': uuid });
+  const url = (path: string) => `/smartrotom/documents/${path}`;
+
+  beforeAll(async () => {
+    repo = new MemoryRepo();
+    const module = await Test.createTestingModule({
+      controllers: [NotesController, FoldersTagsController, VersionsController],
+      providers: [
+        DocumentsFacadeService,
+        DocumentService,
+        NoteService,
+        NoteTurnService,
+        { provide: DOCUMENTS_REPOSITORY_TOKEN, useValue: repo },
+        { provide: NotificationsService, useValue: notifications },
+        {
+          provide: NoteOrganizationService,
+          useValue: { getTags: jest.fn(), toggleTag: jest.fn() },
+        },
+        { provide: Logger, useValue: mockLogger },
+        { provide: NewsService, useValue: {} },
+        { provide: APP_GUARD, useClass: PublicAwareGuard },
+      ],
+    }).compile();
+
+    app = module.createNestApplication();
+    app.useGlobalPipes(
+      new ValidationPipe({
+        whitelist: true,
+        forbidNonWhitelisted: true,
+        transform: true,
+      }),
+    );
+    app.useGlobalFilters(new GlobalExceptionFilter(mockLogger as any));
+    await app.init();
+  });
+
+  afterAll(() => app.close());
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    repo.notes.clear();
+    repo.links.clear();
+    repo.seed(1);
+  });
+
+  describe('viewer', () => {
+    it('reads the note with role viewer and no public token', async () => {
+      repo.notes.get(1).publicToken = 'secret-token';
+
+      const res = await request(app.getHttpServer())
+        .get(url('document/1'))
+        .set(as(U_VIEWER));
+
+      expect(res.status).toBe(200);
+      expect(res.body).toMatchObject({ id: 1, role: 'viewer', revision: 0 });
+      expect(res.body.publicToken).toBeNull();
+    });
+
+    it('PUT document/:id -> 403 and nothing is written', async () => {
+      const res = await request(app.getHttpServer())
+        .put(url('document/1'))
+        .set(as(U_VIEWER))
+        .send({ title: 'pwned' });
+
+      expect(res.status).toBe(403);
+      expect(repo.notes.get(1).title).toBe('Nota');
+    });
+
+    it('cannot snapshot or restore a version, take the turn or request it', async () => {
+      const calls = [
+        () =>
+          request(app.getHttpServer())
+            .post(url('document/1/versions'))
+            .set(as(U_VIEWER))
+            .send({ label: 'x' }),
+        () =>
+          request(app.getHttpServer())
+            .post(url('document/1/turn'))
+            .set(as(U_VIEWER)),
+        () =>
+          request(app.getHttpServer())
+            .post(url('document/1/turn/request'))
+            .set(as(U_VIEWER)),
+      ];
+      for (const call of calls) {
+        expect((await call()).status).toBe(403);
+      }
+    });
+  });
+
+  describe('editor', () => {
+    it('changes title and content and the revision moves to 1', async () => {
+      const res = await request(app.getHttpServer())
+        .put(url('document/1'))
+        .set(as(U_EDITOR))
+        .send({ title: 'Nuevo', content: '<p>hola</p>', baseRevision: 0 });
+
+      expect(res.status).toBe(200);
+      expect(res.body).toMatchObject({
+        title: 'Nuevo',
+        role: 'editor',
+        revision: 1,
+      });
+    });
+
+    it.each([
+      ['folderId', { folderId: 4 }],
+      ['pinned', { pinned: true }],
+      ['public', { public: true }],
+    ])('cannot change %s (owner only) -> 403', async (_n, body) => {
+      const res = await request(app.getHttpServer())
+        .put(url('document/1'))
+        .set(as(U_EDITOR))
+        .send(body);
+
+      expect(res.status).toBe(403);
+      expect(repo.notes.get(1).pinned).toBe(false);
+      expect(repo.notes.get(1).folderId).toBeNull();
+    });
+
+    it('cannot tag the note (owner only) -> 403', async () => {
+      const res = await request(app.getHttpServer())
+        .post(url('document/1/tag/3'))
+        .set(as(U_EDITOR));
+
+      expect(res.status).toBe(403);
+    });
+  });
+
+  describe('owner-only actions', () => {
+    it.each([
+      [
+        'DELETE document/:id',
+        () => request(app.getHttpServer()).delete(url('document/1')),
+      ],
+      [
+        'DELETE document/:id/purge',
+        () => request(app.getHttpServer()).delete(url('document/1/purge')),
+      ],
+      [
+        'POST document/:id/restore',
+        () => request(app.getHttpServer()).post(url('document/1/restore')),
+      ],
+      [
+        'POST note/user',
+        () =>
+          request(app.getHttpServer())
+            .post(url('note/user'))
+            .send({ documentId: 1, uuid: U_STRANGER, role: 'viewer' }),
+      ],
+      [
+        'DELETE note/user',
+        () =>
+          request(app.getHttpServer())
+            .delete(url('note/user'))
+            .send({ documentId: 1, uuid: U_VIEWER }),
+      ],
+      [
+        'PATCH note/user',
+        () =>
+          request(app.getHttpServer())
+            .patch(url('note/user'))
+            .send({ documentId: 1, uuid: U_VIEWER, role: 'editor' }),
+      ],
+      [
+        'POST document/:id/public-link',
+        () => request(app.getHttpServer()).post(url('document/1/public-link')),
+      ],
+      [
+        'DELETE document/:id/public-link',
+        () =>
+          request(app.getHttpServer()).delete(url('document/1/public-link')),
+      ],
+    ])('%s -> 403 for an editor, the note is untouched', async (_n, call) => {
+      const res = await call().set(as(U_EDITOR));
+
+      expect(res.status).toBe(403);
+      expect(repo.notes.get(1).deletedAt).toBeNull();
+      expect(repo.links.size).toBe(3);
+      expect(repo.notes.get(1).publicToken).toBeNull();
+    });
+
+    it('the owner shares, changes a role, and revokes', async () => {
+      const share = await request(app.getHttpServer())
+        .post(url('note/user'))
+        .set(as(U_OWNER))
+        .send({ documentId: 1, uuid: U_STRANGER, role: 'viewer' });
+      expect(share.status).toBe(201);
+      expect(repo.links.get(`1:${U_STRANGER}`)?.role).toBe('viewer');
+
+      const patch = await request(app.getHttpServer())
+        .patch(url('note/user'))
+        .set(as(U_OWNER))
+        .send({ documentId: 1, uuid: U_STRANGER, role: 'editor' });
+      expect(patch.status).toBe(200);
+      expect(repo.links.get(`1:${U_STRANGER}`)?.role).toBe('editor');
+
+      const holders = await request(app.getHttpServer())
+        .get(url('document/1/holders'))
+        .set(as(U_VIEWER));
+      expect(holders.status).toBe(200);
+      expect(holders.body[0]).toMatchObject({ uuid: U_OWNER, role: 'owner' });
+
+      const revoke = await request(app.getHttpServer())
+        .delete(url('note/user'))
+        .set(as(U_OWNER))
+        .send({ documentId: 1, uuid: U_STRANGER });
+      expect(revoke.status).toBe(200);
+      expect(repo.links.has(`1:${U_STRANGER}`)).toBe(false);
+    });
+
+    it('the owner row can be neither removed nor demoted', async () => {
+      const del = await request(app.getHttpServer())
+        .delete(url('note/user'))
+        .set(as(U_OWNER))
+        .send({ documentId: 1, uuid: U_OWNER });
+      expect(del.status).toBe(400);
+      expect(repo.links.get(`1:${U_OWNER}`)?.role).toBe('owner');
+    });
+
+    it('a sharee leaves with DELETE note/user/me; the owner cannot', async () => {
+      const left = await request(app.getHttpServer())
+        .delete(url('note/user/me?documentId=1'))
+        .set(as(U_VIEWER));
+      expect(left.status).toBe(200);
+      expect(repo.links.has(`1:${U_VIEWER}`)).toBe(false);
+      expect(repo.links.has(`1:${U_OWNER}`)).toBe(true);
+
+      const owner = await request(app.getHttpServer())
+        .delete(url('note/user/me?documentId=1'))
+        .set(as(U_OWNER));
+      expect(owner.status).toBe(400);
+    });
+
+    it('a stranger gets 403 on read and cannot list holders', async () => {
+      for (const path of ['document/1', 'document/1/holders']) {
+        const res = await request(app.getHttpServer())
+          .get(url(path))
+          .set(as(U_STRANGER));
+        expect(res.status).toBe(403);
+      }
+    });
+  });
+
+  describe('stale saves', () => {
+    it('a save with an old baseRevision answers 409 and loses nothing', async () => {
+      const first = await request(app.getHttpServer())
+        .put(url('document/1'))
+        .set(as(U_EDITOR))
+        .send({ content: '<p>de Editor</p>', baseRevision: 0 });
+      expect(first.status).toBe(200);
+
+      const stale = await request(app.getHttpServer())
+        .put(url('document/1'))
+        .set(as(U_OWNER))
+        .send({ content: '<p>de Owner</p>', baseRevision: 0 });
+
+      expect(stale.status).toBe(409);
+      expect(repo.notes.get(1).content).toBe('<p>de Editor</p>');
+      expect(repo.notes.get(1).revision).toBe(1);
+
+      const reloaded = await request(app.getHttpServer())
+        .get(url('document/1'))
+        .set(as(U_OWNER));
+      expect(reloaded.body.revision).toBe(1);
+    });
+  });
+
+  describe('edit turn', () => {
+    it('the first editor takes it; the second sees who holds it and can ask', async () => {
+      const take = await request(app.getHttpServer())
+        .post(url('document/1/turn'))
+        .set(as(U_EDITOR));
+      expect(take.status).toBe(201);
+      expect(take.body).toMatchObject({
+        taken: true,
+        turn: { name: 'Editor', mine: true },
+      });
+
+      const second = await request(app.getHttpServer())
+        .post(url('document/1/turn'))
+        .set(as(U_OWNER));
+      expect(second.body).toMatchObject({
+        taken: false,
+        turn: { name: 'Editor', mine: false },
+      });
+
+      const doc = await request(app.getHttpServer())
+        .get(url('document/1'))
+        .set(as(U_OWNER));
+      expect(doc.body.turn).toMatchObject({ name: 'Editor', mine: false });
+
+      const ask = await request(app.getHttpServer())
+        .post(url('document/1/turn/request'))
+        .set(as(U_OWNER));
+      expect(ask.body).toEqual({ requested: true });
+      expect(notifications.createNotification).toHaveBeenCalledWith(
+        expect.objectContaining({ userUuid: U_EDITOR }),
+      );
+    });
+
+    it('heartbeat renews, release frees, then the other can take it', async () => {
+      await request(app.getHttpServer())
+        .post(url('document/1/turn'))
+        .set(as(U_EDITOR));
+
+      const beat = await request(app.getHttpServer())
+        .post(url('document/1/turn/heartbeat'))
+        .set(as(U_EDITOR));
+      expect(beat.body.taken).toBe(true);
+
+      const released = await request(app.getHttpServer())
+        .delete(url('document/1/turn'))
+        .set(as(U_EDITOR));
+      expect(released.body).toEqual({ released: true });
+
+      const next = await request(app.getHttpServer())
+        .post(url('document/1/turn'))
+        .set(as(U_OWNER));
+      expect(next.body.taken).toBe(true);
+    });
+
+    it('a lapsed turn can be taken by someone else', async () => {
+      repo.notes.get(1).turnUuid = U_EDITOR;
+      repo.notes.get(1).turnExpiresAt = new Date(Date.now() - 1000);
+
+      const take = await request(app.getHttpServer())
+        .post(url('document/1/turn'))
+        .set(as(U_OWNER));
+
+      expect(take.body.taken).toBe(true);
+    });
+  });
+
+  describe('public link', () => {
+    it('owner enables it; the token reads the note signed out; revoking kills it', async () => {
+      const on = await request(app.getHttpServer())
+        .post(url('document/1/public-link'))
+        .set(as(U_OWNER));
+      expect(on.status).toBe(201);
+      const token = on.body.token as string;
+      expect(token).toMatch(/^[A-Za-z0-9_-]{43}$/);
+
+      const seen = await request(app.getHttpServer()).get(
+        url(`public/${token}`),
+      );
+      expect(seen.status).toBe(200);
+      expect(seen.body).toMatchObject({ title: 'Nota', ownerName: 'Owner' });
+      expect(Object.keys(seen.body).sort()).toEqual(
+        ['content', 'ownerName', 'title', 'updatedAt'].sort(),
+      );
+
+      const doc = await request(app.getHttpServer())
+        .get(url('document/1'))
+        .set(as(U_OWNER));
+      expect(doc.body.publicToken).toBe(token);
+
+      const off = await request(app.getHttpServer())
+        .delete(url('document/1/public-link'))
+        .set(as(U_OWNER));
+      expect(off.status).toBe(200);
+
+      const gone = await request(app.getHttpServer()).get(
+        url(`public/${token}`),
+      );
+      expect(gone.status).toBe(404);
+    });
+
+    it('an unknown token and a trashed note are 404', async () => {
+      expect(
+        (await request(app.getHttpServer()).get(url('public/nope'))).status,
+      ).toBe(404);
+
+      repo.notes.get(1).publicToken = 'tok';
+      repo.notes.get(1).deletedAt = new Date();
+      expect(
+        (await request(app.getHttpServer()).get(url('public/tok'))).status,
+      ).toBe(404);
+    });
+
+    it('the old public read by integer id is closed', async () => {
+      repo.notes.get(1).public = true;
+      repo.notes.get(1).publicToken = 'tok';
+
+      const anonymous = await request(app.getHttpServer()).get(
+        url('document/1'),
+      );
+      const stranger = await request(app.getHttpServer())
+        .get(url('document/1'))
+        .set(as(U_STRANGER));
+
+      expect(anonymous.status).toBe(401);
+      expect(stranger.status).toBe(403);
+    });
+
+    it('only the public route is @Public; the controller class is not', () => {
+      expect(
+        Reflect.getMetadata(
+          IS_PUBLIC_KEY,
+          NotesController.prototype.getPublicNote,
+        ),
+      ).toBe(true);
+      expect(
+        Reflect.getMetadata(IS_PUBLIC_KEY, NotesController),
+      ).toBeUndefined();
+      for (const name of Object.getOwnPropertyNames(
+        NotesController.prototype,
+      )) {
+        if (name === 'constructor' || name === 'getPublicNote') continue;
+        expect(
+          Reflect.getMetadata(
+            IS_PUBLIC_KEY,
+            (NotesController.prototype as any)[name],
+          ),
+        ).toBeUndefined();
+      }
+    });
   });
 });

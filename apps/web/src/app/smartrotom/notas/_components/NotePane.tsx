@@ -1,25 +1,47 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import dynamic from "next/dynamic";
 import { useTranslations } from "next-intl";
 import type { NoteFolder, NoteTag } from "@boffmedia/shared";
-import { DeniedState, ErrorState, PageSkeleton, SessionEndedState } from "./StateViews";
+import {
+  DeniedState,
+  ErrorState,
+  PageSkeleton,
+  SessionEndedState,
+} from "./StateViews";
 import { TopNav } from "./TopNav";
 import { Button, Dab, Icon, IconButton, MiniTag, type IconName } from "./ui";
 import { useNoteContent } from "../_hooks/useNoteContent";
+import { useTurn } from "../_hooks/useTurn";
+import type { SaveResult } from "../_hooks/useNotesData";
+import { toast } from "./ui";
 import { extractTitle, wordCount } from "../_utils/content";
 import { markerOfType, type MarkerKey } from "../_utils/colors";
 import type { NoteVM } from "../_types";
 import type { Reading, Width } from "../_hooks/useNotesTheme";
 
 // The CKEditor bundle touches window at module scope — client-render only.
-const NotesEditor = dynamic(() => import("./editor/NotesEditor"), { ssr: false });
+const NotesEditor = dynamic(() => import("./editor/NotesEditor"), {
+  ssr: false,
+});
 
 /** The API refuses a body above 65535 bytes (D5): check here so the player is told before the call. */
 export const MAX_NOTE_BYTES = 65535;
 
-export type SaveState = "saved" | "saving" | "error" | "offline" | "toolarge";
+export type SaveState =
+  | "saved"
+  | "saving"
+  | "error"
+  | "offline"
+  | "toolarge"
+  | "conflict";
 
 type Pos = { x: number; y: number };
 
@@ -34,8 +56,20 @@ export interface PaneNav {
 }
 
 export interface PaneHandlers {
-  /** Resolves true when the note was saved; false keeps the text and shows Reintentar. */
-  onSave: (id: number, html: string, title: string) => Promise<boolean>;
+  /**
+   * Saves from `baseRevision`. `ok` keeps going; `conflict` (409) keeps the text and offers to reload;
+   * anything else keeps the text and shows Reintentar.
+   */
+  onSave: (
+    id: number,
+    html: string,
+    title: string,
+    baseRevision?: number,
+  ) => Promise<SaveResult>;
+  /** Owner and sharees: open Compartir (only the owner can change anything in it). */
+  onShare: (n: NoteVM) => void;
+  /** A sharee drops the note: «Dejar de ver esta nota». */
+  onLeave: (n: NoteVM) => void;
   onTogglePin: (n: NoteVM) => void;
   onMenu: (n: NoteVM, pos: Pos) => void;
   onMove: (n: NoteVM) => void;
@@ -75,12 +109,30 @@ const STATUS_ICON: Record<SaveState, IconName> = {
   error: "alert",
   offline: "wifi-off",
   toolarge: "alert",
+  conflict: "alert",
 };
 
 export function NotePane(props: NotePaneProps) {
   const t = useTranslations("notas");
   const { note, tags, folders } = props;
-  const { note: loaded, isLoading, problem, refetch } = useNoteContent(note.id);
+  const {
+    note: first,
+    isLoading,
+    problem: loadProblem,
+    refetch,
+  } = useNoteContent(note.id);
+  // The turno (RF-35): who may write now, the newest copy of the body, and the revision saves start from.
+  const turn = useTurn(note.id, first);
+  const loaded = turn.doc ?? first;
+  const problem = loadProblem ?? turn.problem;
+  const tr = useRef(turn);
+  tr.current = turn;
+  const role = loaded?.role ?? note.role;
+  const owner = role === "owner";
+  const viewer = role === "viewer";
+  // «Pasar el turno»: the holder handed it over, so the page stays read-only until they ask to write again.
+  const [passed, setPassed] = useState(false);
+  const readOnly = viewer || !!turn.blockedBy || passed;
   const [save, setSave] = useState<SaveState>("saved");
   const [wc, setWc] = useState(0);
   const pane = useRef<HTMLElement>(null);
@@ -89,14 +141,33 @@ export function NotePane(props: NotePaneProps) {
   const cb = useRef(props);
   cb.current = props;
 
-  const folder = folders.find((f) => f.id === note.folderId);
-  const noteTags = note.tags.map((id) => tags.find((x) => x.id === id)).filter(Boolean) as NoteTag[];
+  // Folder, colour, tags and pin belong to the owner: a sharee has none of them in their own tree.
+  const folder = owner
+    ? folders.find((f) => f.id === note.folderId)
+    : undefined;
+  const noteTags = owner
+    ? (note.tags
+        .map((id) => tags.find((x) => x.id === id))
+        .filter(Boolean) as NoteTag[])
+    : [];
   const marker = markerOfType((note as { type?: number | null }).type);
 
   const setState = useCallback((s: SaveState) => {
     setSave(s);
     cb.current.onSaveState(s);
   }, []);
+
+  // Whoever asked for the turno hears when it frees up.
+  const waited = useRef<{ name: string; asked: boolean } | null>(null);
+  useEffect(() => {
+    if (turn.blockedBy)
+      waited.current = { name: turn.blockedBy.name, asked: turn.requested };
+    else if (waited.current) {
+      if (waited.current.asked && !viewer)
+        toast(t("share.turnFree", { name: waited.current.name }), "success");
+      waited.current = null;
+    }
+  }, [turn.blockedBy, turn.requested, viewer, t]);
 
   // Word count + the page's copy of the body (details panel outline).
   useEffect(() => {
@@ -111,24 +182,60 @@ export function NotePane(props: NotePaneProps) {
     async (html: string) => {
       pending.current = html;
       cb.current.onContent(html);
-      if (new TextEncoder().encode(html).length > MAX_NOTE_BYTES) return setState("toolarge");
+      if (new TextEncoder().encode(html).length > MAX_NOTE_BYTES)
+        return setState("toolarge");
       if (cb.current.offline) return setState("offline");
+      // Waiting for the writer to choose after a 409: the text stays in `pending`, nothing is sent.
+      if (tr.current.conflict) return setState("conflict");
       const mine = ++seq.current;
       setState("saving");
-      const ok = await cb.current.onSave(note.id, html, extractTitle(html) || t("editor.untitled"));
+      const res = await cb.current.onSave(
+        note.id,
+        html,
+        extractTitle(html) || t("editor.untitled"),
+        tr.current.baseRevision(),
+      );
       if (mine !== seq.current) return; // a newer save is in flight and owns the status
-      if (ok) pending.current = null;
-      setState(ok ? "saved" : "error");
+      if (res.ok) {
+        pending.current = null;
+        tr.current.noteSaved(res.revision);
+        setState("saved");
+      } else if (res.conflict) {
+        tr.current.setConflict(true);
+        setState("conflict");
+      } else setState("error");
     },
     [note.id, setState, t],
   );
 
+  // «Guardar el mío encima»: take the server's revision and send the kept text again.
+  const overwrite = useCallback(async () => {
+    if (!(await tr.current.refreshRevision()))
+      return toast(t("share.reloadFailed"), "error");
+    if (pending.current != null) void send(pending.current);
+    else setState("saved");
+  }, [send, setState, t]);
+
+  // «Cargar la versión nueva»: drop the kept text and show the server's.
+  const reloadNew = useCallback(async () => {
+    if (!(await tr.current.reload()))
+      return toast(t("share.reloadFailed"), "error");
+    pending.current = null;
+    setState("saved");
+  }, [setState, t]);
+
   // Back online: send what was typed while the connection was down.
   useEffect(() => {
-    if (!props.offline && pending.current != null && save === "offline") void send(pending.current);
+    if (!props.offline && pending.current != null && save === "offline")
+      void send(pending.current);
   }, [props.offline, save, send]);
 
-  const onDirty = useCallback(() => setState(cb.current.offline ? "offline" : "saving"), [setState]);
+  const onDirty = useCallback(() => {
+    tr.current.touch();
+    // A change made without a focus event (slash menu, paste) still takes the turno.
+    if (!tr.current.mine) void tr.current.acquire();
+    setState(cb.current.offline ? "offline" : "saving");
+  }, [setState]);
 
   const linkTargets = useCallback(
     () =>
@@ -158,17 +265,33 @@ export function NotePane(props: NotePaneProps) {
     return () => window.clearInterval(timer);
   }, [props.selectTitle, loaded?.content, note.id]);
 
-  const statusText =
-    save === "saving"
-      ? t("page.saving")
-      : save === "error"
-        ? t("page.saveError")
-        : save === "offline"
-          ? t("page.offlinePending")
-          : save === "toolarge"
-            ? t("page.tooLarge")
-            : t("page.saved");
-  const bad = save === "error" || save === "offline" || save === "toolarge";
+  const statusText = viewer
+    ? t("share.readOnly")
+    : turn.blockedBy
+      ? t("share.editingStatus", { name: turn.blockedBy.name })
+      : save === "conflict"
+        ? t("page.conflictStatus")
+        : save === "saving"
+          ? t("page.saving")
+          : save === "error"
+            ? t("page.saveError")
+            : save === "offline"
+              ? t("page.offlinePending")
+              : save === "toolarge"
+                ? t("page.tooLarge")
+                : t("page.saved");
+  const bad =
+    !readOnly &&
+    (save === "error" ||
+      save === "offline" ||
+      save === "toolarge" ||
+      save === "conflict");
+  const statusIcon: IconName = viewer
+    ? "eye"
+    : turn.blockedBy
+      ? "pencil"
+      : STATUS_ICON[save];
+  const ownerName = note.ownerName ?? "";
   const readMin = Math.max(1, Math.round(wc / 200));
   const posOf = (el: Element): Pos => {
     const r = el.getBoundingClientRect();
@@ -176,17 +299,22 @@ export function NotePane(props: NotePaneProps) {
   };
 
   let body: ReactNode;
-  if (problem === "denied") body = <DeniedState onRemove={props.onRemoveDenied} />;
-  else if (problem === "session") body = <SessionEndedState onRelogin={props.onRelogin} />;
-  else if (problem === "error" && loaded?.content == null) body = <ErrorState onRetry={() => void refetch()} />;
+  if (problem === "denied")
+    body = <DeniedState onRemove={props.onRemoveDenied} />;
+  else if (problem === "session")
+    body = <SessionEndedState onRelogin={props.onRelogin} />;
+  else if (problem === "error" && loaded?.content == null)
+    body = <ErrorState onRetry={() => void refetch()} />;
   else if (loaded?.content == null || isLoading) body = <PageSkeleton />;
   else
     body = (
       <NotesEditor
-        key={note.id}
+        key={`${note.id}:${turn.reloadKey}`}
         noteId={note.id}
         initialData={loaded.content}
         content={loaded.content}
+        readOnly={readOnly}
+        onFocus={() => void turn.acquire()}
         linkTargets={linkTargets}
         reading={props.reading}
         width={props.width}
@@ -214,8 +342,15 @@ export function NotePane(props: NotePaneProps) {
         {...props.nav}
         crumb={
           <span aria-label={t("page.breadcrumb")}>
-            {folder ? folder.name : t("page.noFolder")} <span aria-hidden="true">›</span>{" "}
-            <span className="text-nt-ink2">{note.title || t("page.untitled")}</span>
+            {owner
+              ? folder
+                ? folder.name
+                : t("page.noFolder")
+              : t("share.crumbFrom", { name: note.ownerName ?? "" })}{" "}
+            <span aria-hidden="true">›</span>{" "}
+            <span className="text-nt-ink2">
+              {note.title || t("page.untitled")}
+            </span>
           </span>
         }
         status={
@@ -223,22 +358,49 @@ export function NotePane(props: NotePaneProps) {
             role="status"
             title={statusText}
             className={`inline-flex items-center gap-1.5 whitespace-nowrap px-2 text-[12.5px] font-semibold ${
-              bad ? "text-nt-bad" : save === "saving" ? "text-nt-warn" : "text-nt-ink3"
+              bad
+                ? "text-nt-bad"
+                : save === "saving"
+                  ? "text-nt-warn"
+                  : "text-nt-ink3"
             }`}
           >
-            <Icon name={STATUS_ICON[save]} size={15} />
+            <Icon name={statusIcon} size={15} />
             <span className="m-phone:hidden">{statusText}</span>
           </span>
         }
       >
+        {!viewer && turn.mine && !passed && (
+          <Button
+            variant="neutral"
+            size="sm"
+            className="min-h-6 min-w-6"
+            onClick={() => {
+              turn.release();
+              setPassed(true);
+            }}
+          >
+            {t("share.passTurn")}
+          </Button>
+        )}
+        {owner && (
+          <IconButton
+            active={!!note.pinned}
+            aria-pressed={!!note.pinned}
+            onClick={() => props.onTogglePin(note)}
+            aria-label={note.pinned ? t("page.unpin") : t("page.pin")}
+            title={note.pinned ? t("page.unpin") : t("page.pin")}
+          >
+            <Icon name="pin" size={18} />
+          </IconButton>
+        )}
         <IconButton
-          active={!!note.pinned}
-          aria-pressed={!!note.pinned}
-          onClick={() => props.onTogglePin(note)}
-          aria-label={note.pinned ? t("page.unpin") : t("page.pin")}
-          title={note.pinned ? t("page.unpin") : t("page.pin")}
+          onClick={() => props.onShare(note)}
+          aria-label={t("page.share")}
+          aria-haspopup="dialog"
+          title={t("page.share")}
         >
-          <Icon name="pin" size={18} />
+          <Icon name="user-plus" size={18} />
         </IconButton>
         <IconButton
           active={props.panelOn}
@@ -261,17 +423,115 @@ export function NotePane(props: NotePaneProps) {
         </IconButton>
       </TopNav>
 
+      {ok && viewer && (
+        <div
+          role="status"
+          className="flex flex-wrap items-center gap-2.5 border-b border-nt-line bg-nt-pen-soft px-4 py-2 text-[13.5px] font-[550] text-nt-pen"
+        >
+          <Icon name="eye" size={18} />
+          <span className="min-w-0 flex-1">
+            {t("share.viewerBanner", { name: ownerName })}
+            {turn.blockedBy
+              ? ` ${t("share.viewerEditing", { name: turn.blockedBy.name })}`
+              : ""}
+          </span>
+          <Button
+            variant="neutral"
+            size="sm"
+            onClick={() => props.onLeave(note)}
+          >
+            {t("share.leave")}
+          </Button>
+        </div>
+      )}
+      {ok && !viewer && passed && !turn.blockedBy && (
+        <div
+          role="status"
+          className="flex flex-wrap items-center gap-2.5 border-b border-nt-line bg-nt-pen-soft px-4 py-2 text-[13.5px] font-[550] text-nt-pen"
+        >
+          <Icon name="eye" size={18} />
+          <span className="min-w-0 flex-1">{t("share.passedBanner")}</span>
+          <Button
+            variant="neutral"
+            size="sm"
+            onClick={() =>
+              void turn.acquire().then((got) => {
+                if (got) setPassed(false);
+              })
+            }
+          >
+            {t("share.writeAgain")}
+          </Button>
+        </div>
+      )}
+      {ok && !viewer && turn.blockedBy && (
+        <div
+          role="status"
+          className="flex flex-wrap items-center gap-2.5 border-b border-nt-line bg-nt-warn-soft px-4 py-2 text-[13.5px] font-[550] text-nt-warn"
+        >
+          <Icon name="pencil" size={18} />
+          <span className="min-w-0 flex-1">
+            {t("share.editingBanner", { name: turn.blockedBy.name })}
+          </span>
+          <Button
+            variant="neutral"
+            size="sm"
+            disabled={turn.requested}
+            onClick={() =>
+              void turn.request().then((sent) => {
+                if (sent)
+                  toast(
+                    t("share.turnRequested", {
+                      name: turn.blockedBy?.name ?? "",
+                    }),
+                    "info",
+                  );
+                else toast(t("share.turnRequestFailed"), "error");
+              })
+            }
+          >
+            {turn.requested ? t("share.turnAsked") : t("share.askTurn")}
+          </Button>
+        </div>
+      )}
+      {ok && !readOnly && save === "conflict" && (
+        <div
+          role="alert"
+          className="flex flex-wrap items-center gap-2.5 border-b border-nt-line bg-nt-bad-soft px-4 py-2 text-[13.5px] font-[550] text-nt-bad"
+        >
+          <Icon name="alert" size={18} />
+          <span className="min-w-0 flex-1">{t("share.conflictBody")}</span>
+          <Button variant="neutral" size="sm" onClick={() => void overwrite()}>
+            {t("share.conflictKeep")}
+          </Button>
+          <Button variant="neutral" size="sm" onClick={() => void reloadNew()}>
+            {t("share.conflictReload")}
+          </Button>
+        </div>
+      )}
       {save === "error" && (
-        <div role="status" className="flex flex-wrap items-center gap-2.5 border-b border-nt-line bg-nt-bad-soft px-4 py-2 text-[13.5px] font-[550] text-nt-bad">
+        <div
+          role="status"
+          className="flex flex-wrap items-center gap-2.5 border-b border-nt-line bg-nt-bad-soft px-4 py-2 text-[13.5px] font-[550] text-nt-bad"
+        >
           <Icon name="alert" size={18} />
           <span className="min-w-0 flex-1">{t("page.saveErrorBody")}</span>
-          <Button variant="neutral" size="sm" onClick={() => pending.current != null && void send(pending.current)}>
+          <Button
+            variant="neutral"
+            size="sm"
+            onClick={() =>
+              pending.current != null && void send(pending.current)
+            }
+          >
             {t("common.retry")}
           </Button>
         </div>
       )}
       {save === "toolarge" && (
-        <div role="status" className="flex flex-wrap items-center gap-2.5 border-b border-nt-line bg-nt-bad-soft px-4 py-2 text-[13.5px] font-[550] text-nt-bad">
+        <div
+          role="status"
+          className="flex flex-wrap items-center gap-2.5 border-b border-nt-line bg-nt-bad-soft px-4 py-2 text-[13.5px] font-[550] text-nt-bad"
+        >
           <Icon name="alert" size={18} />
           <span className="min-w-0 flex-1">{t("page.tooLargeBody")}</span>
         </div>
@@ -279,35 +539,57 @@ export function NotePane(props: NotePaneProps) {
 
       {ok && (
         <div className="flex flex-wrap items-center gap-1.5 border-b border-nt-line px-4 py-1.5 text-[12.5px] text-nt-ink3">
-          <button
-            type="button"
-            onClick={(e) => props.onColor(note, posOf(e.currentTarget))}
-            aria-haspopup="menu"
-            aria-label={`${t("page.color")}: ${t(`colors.${marker ?? "none"}`)}`}
-            className="inline-flex h-6 items-center gap-[5px] rounded-xl bg-nt-hover-strong px-[9px] text-xs font-semibold text-nt-ink2 hover:bg-nt-press hover:text-nt-ink"
-          >
-            <Dab color={marker} className="!h-[13px] !w-[7px]" />
-            {t(`colors.${marker ?? "none"}`)}
-          </button>
-          <button
-            type="button"
-            onClick={() => props.onMove(note)}
-            aria-label={t("page.moveTo")}
-            className="inline-flex h-6 max-w-[200px] items-center gap-[5px] rounded-xl bg-nt-hover-strong px-[9px] text-xs font-semibold text-nt-ink2 hover:bg-nt-press hover:text-nt-ink"
-          >
-            <Icon name="folder" size={13} />
-            <span className="truncate">{folder ? folder.name : t("move.root")}</span>
-          </button>
-          {noteTags.map((g) => (
-            <MiniTag key={g.id} label={g.label} color={g.color} removable onRemove={() => props.onRemoveTag(note.id, g.id)} />
-          ))}
-          <button
-            type="button"
-            onClick={(e) => props.onAddTag(note, posOf(e.currentTarget))}
-            className="inline-flex h-6 items-center gap-1 rounded-xl bg-nt-hover-strong px-[9px] text-xs font-semibold text-nt-ink2 hover:bg-nt-press hover:text-nt-ink"
-          >
-            <Icon name="plus" size={12} /> {t("editor.addTag")}
-          </button>
+          {owner ? (
+            <>
+              <button
+                type="button"
+                onClick={(e) => props.onColor(note, posOf(e.currentTarget))}
+                aria-haspopup="menu"
+                aria-label={`${t("page.color")}: ${t(`colors.${marker ?? "none"}`)}`}
+                className="inline-flex h-6 items-center gap-[5px] rounded-xl bg-nt-hover-strong px-[9px] text-xs font-semibold text-nt-ink2 hover:bg-nt-press hover:text-nt-ink"
+              >
+                <Dab color={marker} className="!h-[13px] !w-[7px]" />
+                {t(`colors.${marker ?? "none"}`)}
+              </button>
+              <button
+                type="button"
+                onClick={() => props.onMove(note)}
+                aria-label={t("page.moveTo")}
+                className="inline-flex h-6 max-w-[200px] items-center gap-[5px] rounded-xl bg-nt-hover-strong px-[9px] text-xs font-semibold text-nt-ink2 hover:bg-nt-press hover:text-nt-ink"
+              >
+                <Icon name="folder" size={13} />
+                <span className="truncate">
+                  {folder ? folder.name : t("move.root")}
+                </span>
+              </button>
+              {noteTags.map((g) => (
+                <MiniTag
+                  key={g.id}
+                  label={g.label}
+                  color={g.color}
+                  removable
+                  onRemove={() => props.onRemoveTag(note.id, g.id)}
+                />
+              ))}
+              <button
+                type="button"
+                onClick={(e) => props.onAddTag(note, posOf(e.currentTarget))}
+                className="inline-flex h-6 items-center gap-1 rounded-xl bg-nt-hover-strong px-[9px] text-xs font-semibold text-nt-ink2 hover:bg-nt-press hover:text-nt-ink"
+              >
+                <Icon name="plus" size={12} /> {t("editor.addTag")}
+              </button>
+            </>
+          ) : (
+            <>
+              <span className="inline-flex h-6 items-center gap-[5px] rounded-xl bg-nt-hover-strong px-[9px] text-xs font-semibold text-nt-ink2">
+                <Icon name={viewer ? "eye" : "pencil"} size={13} />
+                {t(viewer ? "share.canView" : "share.canEdit")}
+              </span>
+              <span className="min-w-0 truncate">
+                {t("share.ownerOwns", { name: ownerName })}
+              </span>
+            </>
+          )}
           <span className="ml-auto">
             {t("panel.words", { count: wc })} · {readMin} min
           </span>

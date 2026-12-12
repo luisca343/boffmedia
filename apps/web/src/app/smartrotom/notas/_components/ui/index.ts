@@ -1,6 +1,6 @@
 export { Icon, type IconName } from "./Icon";
 export { Portal } from "./Portal";
-export { Avatar } from "./Avatar";
+export { Avatar, PlayerHead } from "./Avatar";
 export { MiniTag } from "./MiniTag";
 export { Tooltip } from "./Tooltip";
 export { Button, IconButton } from "./Button";

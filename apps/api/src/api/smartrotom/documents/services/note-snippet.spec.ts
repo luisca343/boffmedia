@@ -8,16 +8,23 @@ describe('toSnippet', () => {
 
   it('strips tags and decodes entities', () => {
     expect(
-      toSnippet('<p>Tom &amp; <strong>Jerry</strong>&nbsp;&#39;s &lt;b&gt;</p>', 'x'),
+      toSnippet(
+        '<p>Tom &amp; <strong>Jerry</strong>&nbsp;&#39;s &lt;b&gt;</p>',
+        'x',
+      ),
     ).toBe("Tom & Jerry 's <b>");
   });
 
   it('skips a leading heading equal to the title', () => {
-    expect(toSnippet('<h1>Mi Nota</h1><p>Cuerpo</p>', 'mi nota')).toBe('Cuerpo');
+    expect(toSnippet('<h1>Mi Nota</h1><p>Cuerpo</p>', 'mi nota')).toBe(
+      'Cuerpo',
+    );
   });
 
   it('keeps a leading heading that differs from the title', () => {
-    expect(toSnippet('<h2>Otro</h2><p>Cuerpo</p>', 'Mi nota')).toBe('Otro Cuerpo');
+    expect(toSnippet('<h2>Otro</h2><p>Cuerpo</p>', 'Mi nota')).toBe(
+      'Otro Cuerpo',
+    );
   });
 
   it('keeps wikilink text', () => {
@@ -40,15 +47,18 @@ describe('toSnippet', () => {
 
   it('separates table cells', () => {
     expect(
-      toSnippet('<table><tr><td>A</td><td>B</td></tr><tr><td>C</td><td>D</td></tr></table>', 'x'),
+      toSnippet(
+        '<table><tr><td>A</td><td>B</td></tr><tr><td>C</td><td>D</td></tr></table>',
+        'x',
+      ),
     ).toBe('A B C D');
   });
 
   it('drops base64 images and a tag cut by the head limit', () => {
     const img = `<img src="data:image/png;base64,${'A'.repeat(500)}">`;
-    expect(toSnippet(`<p>Antes</p>${img}<p>Despues</p><img src="data:ima`, 'x')).toBe(
-      'Antes Despues',
-    );
+    expect(
+      toSnippet(`<p>Antes</p>${img}<p>Despues</p><img src="data:ima`, 'x'),
+    ).toBe('Antes Despues');
   });
 
   it('cuts at 140 characters on a word boundary with an ellipsis', () => {

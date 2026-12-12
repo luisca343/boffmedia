@@ -58,7 +58,7 @@ export class VersionsController {
     @Body() dto: CreateVersionDto,
     @CurrentMcUuid() uuid: string,
   ): Promise<NoteVersion> {
-    await this.documentsFacadeService.getHeldDocument(id, uuid);
+    // snapshotVersion proves the caller is an editor of the note itself.
     return await this.documentsFacadeService.snapshotVersion(
       id,
       dto.label,

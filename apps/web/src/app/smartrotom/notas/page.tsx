@@ -30,6 +30,7 @@ import { TemplatePicker } from "./_components/overlays/TemplatePicker";
 import { TweaksPanel } from "./_components/overlays/TweaksPanel";
 import { TagPicker } from "./_components/overlays/TagPicker";
 import { MoveDialog } from "./_components/overlays/MoveDialog";
+import { ShareDialog } from "./_components/overlays/ShareDialog";
 import type { NoteVM, View, SortKey, ModalKind } from "./_types";
 
 type Pos = { x: number; y: number };
@@ -62,6 +63,7 @@ export default function NotesPage() {
   const [tagPick, setTagPick] = useState<{ noteId: number; pos: Pos } | null>(null);
   const [moveDlg, setMoveDlg] = useState<{ ids: number[]; subject: string; current?: number | null } | null>(null);
   const [moveBusy, setMoveBusy] = useState(false);
+  const [shareId, setShareId] = useState<number | null>(null);
   const [purge, setPurge] = useState<NoteVM | null>(null);
   const [purgeBusy, setPurgeBusy] = useState(false);
   const [selectTitleId, setSelectTitleId] = useState<number | null>(null);
@@ -100,9 +102,24 @@ export default function NotesPage() {
       setListOn(false);
       setMenu(null);
       if (mode === "m-phone" && v.type !== "smart") setOpenId(null);
-      if (mode === "m-phone" && v.type === "smart" && v.id === "all") setOpenId(null);
+      if (mode === "m-phone" && v.type === "smart" && (v.id === "all" || v.id === "shared")) setOpenId(null);
     },
     [mode],
+  );
+
+  // A note opened from Inicio, the Mapa or the Papelera lands in the list that holds it: Compartidas for
+  // what someone else owns, Todas las notas for the rest. A note opened from Compartidas stays there.
+  const listFor = useCallback(
+    (id: number, v: View): View => {
+      const shared = notes.find((n) => n.id === id)?.role !== "owner" && notes.some((n) => n.id === id);
+      if (v.type === "trash" || (v.type === "smart" && (v.id === "home" || v.id === "map"))) {
+        return { type: "smart", id: shared ? "shared" : "all" };
+      }
+      if (shared && v.type !== "smart") return { type: "smart", id: "shared" };
+      if (!shared && v.type === "smart" && v.id === "shared") return { type: "smart", id: "all" };
+      return v;
+    },
+    [notes],
   );
 
   const openNote = useCallback(
@@ -112,9 +129,9 @@ export default function NotesPage() {
       recents.visit(id);
       setListOn(false);
       setDrawer(false);
-      setView((v) => (v.type === "trash" || (v.type === "smart" && (v.id === "home" || v.id === "map")) ? { type: "smart", id: "all" } : v));
+      setView((v) => listFor(id, v));
     },
-    [recents],
+    [listFor, recents],
   );
 
   const stepRecent = useCallback(
@@ -122,9 +139,9 @@ export default function NotesPage() {
       if (to == null) return;
       setOpenId(to);
       setSelectTitleId(null);
-      setView((v) => (v.type === "trash" || (v.type === "smart" && (v.id === "home" || v.id === "map")) ? { type: "smart", id: "all" } : v));
+      setView((v) => listFor(to, v));
     },
-    [],
+    [listFor],
   );
 
   const openMapFor = useCallback(
@@ -204,6 +221,18 @@ export default function NotesPage() {
     [actions, closePage, openId, recents, t],
   );
 
+  // «Dejar de ver esta nota»: a sharee drops the note. The owner's copy is untouched.
+  const leave = useCallback(
+    async (n: NoteVM) => {
+      const ok = await actions.leaveNote(n.id);
+      if (!ok) return;
+      recents.forget(n.id);
+      if (openId === n.id) closePage();
+      toast(t("share.left", { title: n.title || t("list.untitled") }), "info");
+    },
+    [actions, closePage, openId, recents, t],
+  );
+
   const duplicate = useCallback(
     async (n: NoteVM) => {
       const res = await DocumentsService.getDocument(n.id);
@@ -215,7 +244,8 @@ export default function NotesPage() {
       const id = await actions.newNote({
         title: t("page.copyTitle", { title: n.title }),
         content: res.data.content ?? `<h1>${escapeHtml(n.title)}</h1><p><br></p>`,
-        folderId: n.folderId,
+        // The folder is the owner's: a copy of someone else's note starts at the root.
+        folderId: n.role === "owner" ? n.folderId : null,
       });
       if (id != null) toast(t("toast.duplicated"));
     },
@@ -241,11 +271,27 @@ export default function NotesPage() {
 
   const noteMenu = useCallback(
     (n: NoteVM, pos: Pos) => {
+      if (n.role !== "owner") {
+        // A sharee keeps a copy, reads, or leaves: pin, move, colour, tags and the trash are the owner's.
+        setMenu({
+          ...pos,
+          items: [
+            { icon: "file-text", label: t("contextMenu.open"), onClick: () => openNote(n.id) },
+            { icon: "user-plus", label: t("common.share"), onClick: () => setShareId(n.id) },
+            { sep: true },
+            { icon: "copy", label: t("contextMenu.duplicate"), onClick: () => void duplicate(n) },
+            { sep: true },
+            { icon: "log-out", label: t("share.leave"), danger: true, onClick: () => void leave(n) },
+          ],
+        });
+        return;
+      }
       const cur = markerOfType((n as { type?: number | null }).type);
       setMenu({
         ...pos,
         items: [
           { icon: "file-text", label: t("contextMenu.open"), onClick: () => openNote(n.id) },
+          { icon: "user-plus", label: t("common.share"), onClick: () => setShareId(n.id) },
           { sep: true },
           {
             icon: "pin",
@@ -276,12 +322,14 @@ export default function NotesPage() {
         ],
       });
     },
-    [actions, colorMenu, duplicate, openNote, t, trashNote],
+    [actions, colorMenu, duplicate, leave, openNote, t, trashNote],
   );
 
   // ---- derived lists ----
   const viewNotes = useMemo(() => {
-    let arr = notes.slice();
+    // Todas las notas, folders and tags hold what the player owns; Compartidas holds the rest, never both.
+    const isSharedView = view.type === "smart" && view.id === "shared";
+    let arr = notes.filter((n) => (n.role === "owner") !== isSharedView);
     if (view.type === "folder") {
       const set = descendants(folders, Number(view.id));
       arr = arr.filter((n) => n.folderId != null && set.has(n.folderId));
@@ -294,13 +342,16 @@ export default function NotesPage() {
     return arr;
   }, [notes, folders, view, sort]);
 
-  const listKind: ListKind = view.type === "folder" ? "folder" : view.type === "tag" ? "tag" : "all";
+  const listKind: ListKind =
+    view.type === "folder" ? "folder" : view.type === "tag" ? "tag" : view.type === "smart" && view.id === "shared" ? "shared" : "all";
   const listTitle =
     view.type === "folder"
       ? folders.find((f) => f.id === Number(view.id))?.name ?? t("folders.title")
       : view.type === "tag"
         ? `#${tags.find((x) => x.id === Number(view.id))?.label ?? ""}`
-        : t("shell.all");
+        : listKind === "shared"
+          ? t("shell.shared")
+          : t("shell.all");
 
   // ---- commands + keys ----
   const commands: Command[] = [
@@ -314,12 +365,17 @@ export default function NotesPage() {
     },
     ...(active
       ? [
-          {
-            id: "pin",
-            label: t("commands.togglePin"),
-            icon: "pin" as const,
-            run: () => void actions.setPinned(active.id, !active.pinned),
-          },
+          // Pinning is the owner's; the details panel is for anyone who can read the note.
+          ...(active.role === "owner"
+            ? [
+                {
+                  id: "pin",
+                  label: t("commands.togglePin"),
+                  icon: "pin" as const,
+                  run: () => void actions.setPinned(active.id, !active.pinned),
+                },
+              ]
+            : []),
           { id: "panel", label: t("commands.toggleDetails"), icon: "info" as const, kbd: "Ctrl \\", run: () => setPanel((p) => !p) },
         ]
       : []),
@@ -351,7 +407,7 @@ export default function NotesPage() {
     ? "offline"
     : saveState === "saving"
       ? "saving"
-      : saveState === "error" || saveState === "toolarge"
+      : saveState === "error" || saveState === "toolarge" || saveState === "conflict"
         ? "error"
         : "ok";
 
@@ -407,6 +463,7 @@ export default function NotesPage() {
     onOpenMap: openMapFor,
   };
 
+  const shareNote = shareId != null ? notes.find((n) => n.id === shareId) : undefined;
   const tagNote = tagPick ? notes.find((n) => n.id === tagPick.noteId) : undefined;
   const rootCls = [
     "nt-app relative flex h-[calc(100dvh_-_var(--sr-nav-h,3rem))] w-full min-w-0 overflow-hidden bg-nt-desk font-nt text-[14px] leading-[1.45] text-nt-ink outline-none",
@@ -479,6 +536,7 @@ export default function NotesPage() {
               onNew={() => void newNote()}
               onTemplates={() => setModal("templates")}
               onGoAll={() => go({ type: "smart", id: "all" })}
+              onGoShared={() => go({ type: "smart", id: "shared" })}
             />
           ) : isMap ? (
             <MapView
@@ -570,11 +628,13 @@ export default function NotesPage() {
                   panelOn={panel}
                   onTogglePanel={() => setPanel((p) => !p)}
                   selectTitle={!!active && selectTitleId === active.id}
-                  onSave={async (id, html, title) => {
-                    const ok = await actions.saveNote(id, { content: html, title });
-                    if (ok) linkIdx.noteSaved(id, html);
-                    return ok;
+                  onSave={async (id, html, title, baseRevision) => {
+                    const res = await actions.saveNote(id, { content: html, title, baseRevision });
+                    if (res.ok) linkIdx.noteSaved(id, html);
+                    return res;
                   }}
+                  onShare={(n) => setShareId(n.id)}
+                  onLeave={(n) => void leave(n)}
                   links={linksData}
                   onSaveState={setSaveState}
                   onTogglePin={(n) => void actions.setPinned(n.id, !n.pinned)}
@@ -668,6 +728,15 @@ export default function NotesPage() {
             setMoveDlg(null);
             setSelectionKey((k) => k + 1);
           }}
+        />
+      )}
+
+      {shareNote && (
+        <ShareDialog
+          note={shareNote}
+          offline={states.offline}
+          actions={actions}
+          onClose={() => setShareId(null)}
         />
       )}
 

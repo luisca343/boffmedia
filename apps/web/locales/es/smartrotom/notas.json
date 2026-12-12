@@ -38,7 +38,9 @@
       "emptyAll": "Aún no hay notas",
       "emptyAllBody": "Empieza una nota o captura algo desde Inicio.",
       "emptyFolderBody": "Arrastra notas hasta aquí o crea una nueva dentro.",
-      "emptyTagBody": "Añade la etiqueta desde la cabecera de cualquier nota."
+      "emptyTagBody": "Añade la etiqueta desde la cabecera de cualquier nota.",
+      "emptyShared": "Nadie ha compartido nada contigo",
+      "emptySharedBody": "Cuando otro jugador te dé acceso a una nota, aparecerá aquí."
     },
     "sort": {
       "label": "Ordenar por",
@@ -163,7 +165,10 @@
       "restoredNote": "Nota restaurada.",
       "purged": "Nota borrada para siempre.",
       "folderUpdateFailed": "No se pudo guardar la carpeta",
-      "tagUpdateFailed": "No se pudo guardar la etiqueta"
+      "tagUpdateFailed": "No se pudo guardar la etiqueta",
+      "roleFailed": "No se pudo cambiar el permiso",
+      "leaveFailed": "No se pudo dejar de ver la nota",
+      "linkFailed": "No se pudo cambiar el enlace público"
     },
     "colors": {
       "primary": "Naranja",
@@ -208,7 +213,8 @@
       "backList": "Volver a la lista",
       "syncSaving": "Guardando…",
       "syncError": "Un cambio sin guardar",
-      "map": "Mapa"
+      "map": "Mapa",
+      "shared": "Compartidas"
     },
     "home": {
       "title": "Inicio",
@@ -221,7 +227,10 @@
       "emptyTitle": "Tu cuaderno está en blanco",
       "emptyBody": "Captura algo arriba o empieza una nota.",
       "createNote": "Crear nota",
-      "greetingNamed": "¿Qué apuntamos, <b>{name}</b>?"
+      "greetingNamed": "¿Qué apuntamos, <b>{name}</b>?",
+      "shared": "Compartido contigo",
+      "sharedEmpty": "Cuando otro jugador comparta una nota contigo, aparecerá aquí.",
+      "sharedBy": "{name} · editada {when}"
     },
     "page": {
       "title": "Título de la nota",
@@ -258,7 +267,8 @@
       "tooLarge": "Demasiado grande",
       "noFolder": "Sin carpeta",
       "saveErrorBody": "No se pudo guardar el último cambio. Tu texto sigue aquí y no se ha perdido.",
-      "tooLargeBody": "Esta nota es demasiado grande para guardarla. Quita imágenes o divídela en dos notas; lo que has escrito sigue aquí."
+      "tooLargeBody": "Esta nota es demasiado grande para guardarla. Quita imágenes o divídela en dos notas; lo que has escrito sigue aquí.",
+      "conflictStatus": "Hay una versión más nueva"
     },
     "slash": {
       "title": "Insertar",
@@ -486,6 +496,73 @@
       "nodeGhost": "{title}, nota sin crear",
       "nodeSelected": "{title}, seleccionada",
       "nodeDimmed": "no vecina"
+    },
+    "share": {
+      "title": "Compartir «{title}»",
+      "offline": "Sin conexión: no se puede cambiar quién tiene acceso.",
+      "addLabel": "Añadir jugadores",
+      "searchPlaceholder": "Nombre de jugador",
+      "roleForNew": "Permiso para quien añadas",
+      "canView": "Puede ver",
+      "canEdit": "Puede editar",
+      "add": "Añadir",
+      "addNamed": "Añadir a {name}: {role}",
+      "addedView": "{name} ya puede ver la nota",
+      "addedEdit": "{name} ya puede editar la nota",
+      "searching": "Buscando…",
+      "searchFailed": "No se pudo buscar jugadores.",
+      "noMatch": "Nadie con ese nombre. Escribe el nombre del jugador tal como se ve en el juego.",
+      "resultCount": "{count, plural, one {# jugador} other {# jugadores}}",
+      "cantManage": "Solo {name}, que creó la nota, puede cambiar quién tiene acceso.",
+      "whoHas": "Quién tiene acceso",
+      "peopleFailed": "No se pudo cargar quién tiene acceso.",
+      "ownerRole": "Propietario",
+      "ownerSub": "Creó la nota",
+      "you": "{name} (tú)",
+      "roleOf": "Permiso de {name}",
+      "remove": "Quitar acceso",
+      "removeNamed": "Quitar el acceso de {name}",
+      "removed": "{name} ya no tiene acceso",
+      "undo": "Deshacer",
+      "publicTitle": "Enlace público",
+      "publicBody": "Cualquiera con el enlace puede leerla",
+      "publicSub": "Sin iniciar sesión. Nadie puede editarla desde el enlace.",
+      "publicSwitch": "Enlace público",
+      "urlLabel": "Enlace público de la nota",
+      "copy": "Copiar enlace",
+      "copied": "Copiado",
+      "copyManual": "No se pudo copiar solo: el enlace está seleccionado, cópialo con Ctrl C.",
+      "preview": "Ver como visitante",
+      "done": "Hecho",
+      "unknownOwner": "Otro jugador",
+      "ownerOwns": "Es de {name}: la carpeta, el color y las etiquetas son suyos.",
+      "crumbFrom": "De {name}",
+      "leave": "Dejar de ver esta nota",
+      "left": "Ya no ves «{title}».",
+      "readOnly": "Solo lectura",
+      "editingStatus": "{name} está editando",
+      "viewerBanner": "Solo lectura. {name} te ha dado permiso para ver esta nota.",
+      "viewerEditing": "{name} está editando ahora.",
+      "editingBanner": "{name} está editando ahora. Solo escribe una persona a la vez; verás sus cambios cuando termine.",
+      "askTurn": "Pedir el turno",
+      "passTurn": "Pasar el turno",
+      "passedBanner": "Has pasado el turno. La nota queda en solo lectura hasta que vuelvas a editar.",
+      "writeAgain": "Volver a editar",
+      "turnAsked": "Turno pedido",
+      "turnRequested": "{name} verá que quieres editar",
+      "turnRequestFailed": "No se pudo pedir el turno",
+      "turnFree": "{name} ha terminado. Ya puedes editar.",
+      "conflictBody": "Esta nota cambió mientras escribías. Tu texto sigue aquí y no se ha perdido.",
+      "conflictKeep": "Guardar el mío encima",
+      "conflictReload": "Cargar la versión nueva",
+      "reloadFailed": "No se pudo cargar la versión nueva",
+      "openNotes": "Abrir Notas",
+      "publicStrip": "Enlace público · sin iniciar sesión",
+      "publicUpdated": "actualizada {when}",
+      "publicFooter": "Estás viendo una copia de solo lectura. Los enlaces a otras notas no se abren desde aquí.",
+      "backToApp": "Volver a la app",
+      "goneTitle": "Este enlace ya no está activo",
+      "goneBody": "El autor dejó de compartir la nota o el enlace no es correcto."
     }
   }
 }

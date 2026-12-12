@@ -83,15 +83,19 @@ export function Sidebar(props: SidebarProps) {
   // At the rail modes everything but the icons hides; the open drawer shows it all again.
   const rail = (c: string) => (drawer ? "" : c);
 
-  const tree = useMemo(() => buildFolderTree(folders, notes), [folders, notes]);
+  // Folders, tags and «Todas las notas» count what the player owns; what others shared lives in Compartidas.
+  const owned = useMemo(() => notes.filter((n) => n.role === "owner"), [notes]);
+  const sharedCount = notes.length - owned.length;
+  const tree = useMemo(() => buildFolderTree(folders, owned), [folders, owned]);
   const tagCount = useMemo(() => {
     const m = new Map<number, number>();
-    for (const n of notes) for (const id of n.tags) m.set(id, (m.get(id) ?? 0) + 1);
+    for (const n of owned) for (const id of n.tags) m.set(id, (m.get(id) ?? 0) + 1);
     return m;
-  }, [notes]);
+  }, [owned]);
 
   const isHome = view.type === "smart" && view.id === "home";
   const isAll = view.type === "smart" && view.id === "all";
+  const isShared = view.type === "smart" && view.id === "shared";
   const isMap = view.type === "smart" && view.id === "map";
   const isTrash = view.type === "trash";
 
@@ -345,7 +349,14 @@ export function Sidebar(props: SidebarProps) {
               label: t("shell.all"),
               on: isAll,
               onClick: () => props.go({ type: "smart", id: "all" }),
-              count: notes.length,
+              count: owned.length,
+            })}
+            {navBtn({
+              icon: "users",
+              label: t("shell.shared"),
+              on: isShared,
+              onClick: () => props.go({ type: "smart", id: "shared" }),
+              count: sharedCount,
             })}
             {navBtn({ icon: "network", label: t("shell.map"), on: isMap, onClick: () => props.go({ type: "smart", id: "map" }) })}
 

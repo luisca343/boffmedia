@@ -74,8 +74,9 @@ export function EditorColumn(props: EditorColumnProps) {
           tags={props.tags}
           onScrollTo={scrollTo}
           onClose={props.onTogglePanel}
-          onMove={() => props.onMove(active)}
-          onColor={() => props.onColor(active, { x: Math.max(8, window.innerWidth - 320), y: 180 })}
+          // Folder and colour are the owner's: for a sharee the chips show but do nothing.
+          onMove={active.role === "owner" ? () => props.onMove(active) : undefined}
+          onColor={active.role === "owner" ? () => props.onColor(active, { x: Math.max(8, window.innerWidth - 320), y: 180 }) : undefined}
           links={props.links}
         />
       )}

@@ -1,6 +1,7 @@
 import { Injectable, Inject } from '@nestjs/common';
 import { DOCUMENTS_REPOSITORY_TOKEN } from '../repositories/interfaces/documents.repository.token';
 import { IDocumentsRepository } from '../repositories/interfaces/documents.repository.interface';
+import { NoteHolderRole } from '@/_db/schema/SmartRotomDocuments';
 
 @Injectable()
 export class NoteService {
@@ -9,9 +10,11 @@ export class NoteService {
     private readonly documentsRepository: IDocumentsRepository,
   ) {}
 
+  /** Links a player to a note. The author's own row is written with 'owner'. */
   async addNoteToUser(
     documentId: number,
     uuid: string,
+    role: NoteHolderRole = 'editor',
   ): Promise<{ success: boolean }> {
     if (!documentId || documentId <= 0) {
       throw new Error('Valid document ID is required');
@@ -38,7 +41,7 @@ export class NoteService {
       return { success: true };
     }
 
-    await this.documentsRepository.addDocumentToUser(documentId, uuid);
+    await this.documentsRepository.addDocumentToUser(documentId, uuid, role);
     return { success: true };
   }
 

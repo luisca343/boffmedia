@@ -29,7 +29,11 @@ describe('toSearchWindow', () => {
 
   it('title-only match returns the body start with no mark', () => {
     const w = toSearchWindow('<p>Nada que ver</p>', 'zzz');
-    expect(w).toEqual({ snippet: 'Nada que ver', matchStart: 0, matchLength: 0 });
+    expect(w).toEqual({
+      snippet: 'Nada que ver',
+      matchStart: 0,
+      matchLength: 0,
+    });
   });
 
   it('is safe on empty content', () => {

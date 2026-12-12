@@ -5,12 +5,13 @@ import { useLocale, useTranslations } from "next-intl";
 import type { NoteFolder, NoteTag } from "@boffmedia/shared";
 import { BulkBar } from "./BulkBar";
 import { EmptyList, ErrorState, ListSkeleton } from "./StateViews";
-import { Button, ContextMenu, Dab, Icon, IconButton, isMenuKey, menuAnchor } from "./ui";
+import { Button, ContextMenu, Dab, Icon, IconButton, PlayerHead, isMenuKey, menuAnchor } from "./ui";
 import { markerOfType } from "../_utils/colors";
 import { timeAgo } from "../_utils/format";
 import type { NoteVM, SortKey } from "../_types";
 
-export type ListKind = "all" | "folder" | "tag";
+/** `shared` = Compartidas: what other players gave this one access to. */
+export type ListKind = "all" | "folder" | "tag" | "shared";
 
 interface NoteListProps {
   /** Already filtered for the view and sorted; pinned notes are grouped here. */
@@ -94,11 +95,13 @@ export function NoteList(props: NoteListProps) {
     const noteTags = n.tags.map((id) => tagById.get(id)).filter(Boolean) as NoteTag[];
     const folder = n.folderId != null && kind !== "folder" ? folderById.get(n.folderId) : undefined;
     const when = timeAgo(n.updatedMs, { locale });
+    // Shared notes: whose they are and what this player may do; pin, tags and folder are the owner's.
+    const mine = n.role === "owner";
     return (
       <div key={n.id} className="group/row relative">
         <button
           type="button"
-          draggable={!selecting}
+          draggable={!selecting && mine}
           aria-current={active ? "true" : undefined}
           aria-pressed={selecting ? sel : undefined}
           aria-keyshortcuts="Shift+F10"
@@ -144,7 +147,7 @@ export function NoteList(props: NoteListProps) {
             )}
             {marker && <Dab color={marker} />}
             <span className="min-w-0 flex-1 truncate">{n.title || t("list.untitled")}</span>
-            {!!n.pinned && (
+            {!!n.pinned && mine && (
               <span role="img" aria-label={t("page.pinned")} className="flex-none text-nt-ink2">
                 <Icon name="pin" size={15} />
               </span>
@@ -154,16 +157,28 @@ export function NoteList(props: NoteListProps) {
             {(n as { snippet?: string }).snippet || t("list.emptyNote")}
           </span>
           <span className="flex flex-wrap items-center gap-[7px] text-xs text-nt-ink3">
+            {!mine && (
+              <>
+                <span className="inline-flex min-w-0 items-center gap-1.5 font-semibold text-nt-ink2">
+                  <PlayerHead uuid={n.ownerUuid} name={n.ownerName ?? ""} size={18} decorative />
+                  <span className="truncate">{n.ownerName ?? t("share.unknownOwner")}</span>
+                </span>
+                <span className="inline-flex h-5 flex-none items-center gap-1 rounded-[10px] bg-nt-hover-strong px-[7px] text-[11.5px] font-semibold text-nt-ink2">
+                  <Icon name={n.role === "editor" ? "pencil" : "eye"} size={11} />
+                  {t(n.role === "editor" ? "share.canEdit" : "share.canView")}
+                </span>
+              </>
+            )}
             <span>
               {when}
-              {folder ? ` · ${folder.name}` : ""}
+              {folder && mine ? ` · ${folder.name}` : ""}
             </span>
-            {noteTags.slice(0, 2).map((g) => (
+            {(mine ? noteTags : []).slice(0, 2).map((g) => (
               <span key={g.id} className="font-semibold text-nt-ink2">
                 #{g.label}
               </span>
             ))}
-            {noteTags.length > 2 && <span>+{noteTags.length - 2}</span>}
+            {mine && noteTags.length > 2 && <span>+{noteTags.length - 2}</span>}
           </span>
         </button>
         {!selecting && (
@@ -188,8 +203,8 @@ export function NoteList(props: NoteListProps) {
     <h3 className="m-0 px-2 pb-1 pt-3 font-nt-display text-sm font-bold text-nt-ink2 [font-variation-settings:'wdth'_84]">{text}</h3>
   );
 
-  const pinned = notes.filter((n) => n.pinned);
-  const rest = notes.filter((n) => !n.pinned);
+  const pinned = kind === "shared" ? [] : notes.filter((n) => n.pinned);
+  const rest = kind === "shared" ? notes : notes.filter((n) => !n.pinned);
 
   let body: ReactNode;
   if (status === "loading") body = <ListSkeleton />;
@@ -197,9 +212,17 @@ export function NoteList(props: NoteListProps) {
   else if (notes.length === 0) {
     body = (
       <EmptyList
-        title={t(kind === "folder" ? "list.emptyFolder" : kind === "tag" ? "list.emptyTag" : "list.emptyAll")}
-        body={t(kind === "folder" ? "list.emptyFolderBody" : kind === "tag" ? "list.emptyTagBody" : "list.emptyAllBody")}
-        onNew={props.onNew}
+        title={t(kind === "folder" ? "list.emptyFolder" : kind === "tag" ? "list.emptyTag" : kind === "shared" ? "list.emptyShared" : "list.emptyAll")}
+        body={t(
+          kind === "folder"
+            ? "list.emptyFolderBody"
+            : kind === "tag"
+              ? "list.emptyTagBody"
+              : kind === "shared"
+                ? "list.emptySharedBody"
+                : "list.emptyAllBody",
+        )}
+        onNew={kind === "shared" ? undefined : props.onNew}
         busy={props.newBusy}
       />
     );
@@ -257,7 +280,7 @@ export function NoteList(props: NoteListProps) {
           <IconButton
             aria-label={t("list.selectMany")}
             title={t("list.selectMany")}
-            disabled={status !== "ready" || notes.length === 0}
+            disabled={status !== "ready" || notes.length === 0 || kind === "shared"}
             onClick={() => setSelecting(true)}
           >
             <Icon name="check" size={18} />

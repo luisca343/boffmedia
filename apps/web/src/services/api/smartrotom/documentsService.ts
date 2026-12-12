@@ -1,4 +1,4 @@
-import { rotomGET, rotomPOST, rotomPUT, rotomDELETE, rotomAuthedGET, rotomAuthedPOST, rotomAuthedPUT, rotomAuthedDELETE, apiAuthedPOST, apiAuthedPUT, apiAuthedDELETE } from '@/services/boffAPI';
+import { rotomGET, rotomPOST, rotomPUT, rotomDELETE, rotomAuthedGET, rotomAuthedPOST, rotomAuthedPUT, rotomAuthedPATCH, rotomAuthedDELETE, apiAuthedPOST, apiAuthedPUT, apiAuthedDELETE } from '@/services/boffAPI';
 import type {
   CreateDocumentDto,
   CreateNewsDto,
@@ -22,6 +22,13 @@ import type {
   NoteFolder,
   NoteTag,
   NoteVersion,
+  NoteHolder,
+  NotePlayer,
+  NotePublicLink,
+  NoteTurnState,
+  NoteTurnReleased,
+  NoteTurnRequested,
+  PublicNote,
   UpdateFolderDto,
   UpdateTagDto,
   CreateVersionDto,
@@ -39,17 +46,20 @@ export type CreateFolderDto = {
 };
 export type CreateTagDto = { label: string; color?: string };
 
-// `public`/`pinned` are real booleans now (the columns were `int` 0/1). The
-// generated type still says `number` until `pnpm generate:shared` runs against a
-// rebuilt API.
+// `pinned` is a real boolean now (the column was `int` 0/1). There is no `public`
+// here on purpose: a note is made public through its link (`enablePublicLink`),
+// never by flipping a flag on the integer id.
+// `baseRevision` is the revision the text was loaded from; a stale one answers 409.
 export type UpdateDocumentDto = {
   title?: string;
   content?: string;
   type?: number;
-  public?: boolean;
   pinned?: boolean;
   folderId?: number | null;
+  baseRevision?: number;
 };
+
+export type NoteRole = "editor" | "viewer";
 
 export class DocumentsService {
   // ==================== DOCUMENT OPERATIONS ====================
@@ -116,24 +126,70 @@ export class DocumentsService {
     return rotomAuthedPOST<SaveDocumentResponse>(`/documents/save/${id}`, data);
   }
   
-  /**
-   * Add a note to a user
-   */
-  /** Share a note the caller owns with another player. */
-  static addNoteToUser(documentId: number, uuid: string) {
-    return rotomAuthedPOST<SuccessResponse>('/documents/note/user', { documentId, uuid });
+  // ==================== SHARING ====================
+
+  /** Everyone who holds the note, owner first. Any holder may read it. */
+  static getHolders(documentId: number) {
+    return rotomAuthedGET<NoteHolder[]>(`/documents/document/${documentId}/holders`);
   }
 
-  /**
-   * Remove a note from a user
-   */
-  static removeNoteFromUser(documentId: number, uuid: string) {
+  /** Players by name prefix (2..32 characters), never the caller. */
+  static searchPlayers(q: string) {
+    return rotomAuthedGET<NotePlayer[]>(`/documents/players?q=${encodeURIComponent(q)}`);
+  }
+
+  /** Share a note the caller owns (an existing holder gets the new role). */
+  static addHolder(documentId: number, uuid: string, role: NoteRole) {
+    return rotomAuthedPOST<SuccessResponse>('/documents/note/user', { documentId, uuid, role });
+  }
+
+  /** Change a holder's role. Owner only. */
+  static setHolderRole(documentId: number, uuid: string, role: NoteRole) {
+    return rotomAuthedPATCH<SuccessResponse>('/documents/note/user', { documentId, uuid, role });
+  }
+
+  /** Revoke someone's access. Owner only. */
+  static removeHolder(documentId: number, uuid: string) {
     return rotomAuthedDELETE<SuccessResponse>('/documents/note/user', { documentId, uuid });
   }
 
-  /** List the UUIDs a note is shared with */
-  static getDocumentShares(id: number) {
-    return rotomAuthedGET<string[]>(`/documents/document/${id}/shares`);
+  /** A sharee drops a note shared with them ("Dejar de ver esta nota"). */
+  static leaveNote(documentId: number) {
+    return rotomAuthedDELETE<SuccessResponse>(`/documents/note/user/me?documentId=${documentId}`);
+  }
+
+  /** Create (or return) the unguessable public link. Owner only. */
+  static enablePublicLink(documentId: number) {
+    return rotomAuthedPOST<NotePublicLink>(`/documents/document/${documentId}/public-link`, {});
+  }
+
+  /** Kill the public link at once. Owner only. */
+  static disablePublicLink(documentId: number) {
+    return rotomAuthedDELETE<SuccessResponse>(`/documents/document/${documentId}/public-link`);
+  }
+
+  /** The signed-out read behind the public link. */
+  static getPublicNote(token: string) {
+    return rotomGET<PublicNote>(`/documents/public/${encodeURIComponent(token)}`);
+  }
+
+  // ==================== TURN (one editor at a time) ====================
+
+  static takeTurn(documentId: number) {
+    return rotomAuthedPOST<NoteTurnState>(`/documents/document/${documentId}/turn`, {});
+  }
+
+  static heartbeatTurn(documentId: number) {
+    return rotomAuthedPOST<NoteTurnState>(`/documents/document/${documentId}/turn/heartbeat`, {});
+  }
+
+  static releaseTurn(documentId: number) {
+    return rotomAuthedDELETE<NoteTurnReleased>(`/documents/document/${documentId}/turn`);
+  }
+
+  /** Rings the holder's bell. `requested:false` = free, lapsed, your own, or asked in the last 20 s. */
+  static requestTurn(documentId: number) {
+    return rotomAuthedPOST<NoteTurnRequested>(`/documents/document/${documentId}/turn/request`, {});
   }
 
   // ==================== TRASH OPERATIONS ====================

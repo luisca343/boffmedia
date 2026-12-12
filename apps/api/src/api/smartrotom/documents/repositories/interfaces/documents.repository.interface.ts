@@ -1,11 +1,15 @@
 import {
   RotomDocument,
   RotomUserDocument,
+  NoteHolderRole,
 } from '@/_db/schema/SmartRotomDocuments';
 import {
   DocumentShare,
   NotePreview,
   NoteBodyRow,
+  NoteHolderRow,
+  PlayerRow,
+  PublicNoteRow,
 } from '../documents.repository';
 
 export interface DocumentMutation {
@@ -29,7 +33,22 @@ export interface IDocumentsRepository {
     type: number;
     public?: boolean;
   }): Promise<{ insertId: number }>;
-  updateDocument(id: number, documentData: DocumentMutation): Promise<void>;
+  updateDocument(
+    id: number,
+    documentData: DocumentMutation,
+    options?: { bumpRevision?: boolean; expectedRevision?: number },
+  ): Promise<boolean>;
+  setPublicToken(id: number, token: string | null): Promise<void>;
+  findLiveDocumentByPublicToken(token: string): Promise<PublicNoteRow | null>;
+  takeTurn(
+    id: number,
+    uuid: string,
+    now: Date,
+    expiresAt: Date,
+  ): Promise<boolean>;
+  releaseTurn(id: number, uuid: string): Promise<boolean>;
+  findPlayerName(uuid: string): Promise<string | null>;
+  searchPlayers(q: string, excludeUuid: string): Promise<PlayerRow[]>;
   softDeleteDocument(id: number): Promise<void>;
   restoreDocument(id: number): Promise<void>;
   deleteDocument(id: number): Promise<void>;
@@ -40,9 +59,16 @@ export interface IDocumentsRepository {
   ): Promise<RotomUserDocument | null>;
   findDocumentShares(documentId: number): Promise<DocumentShare[]>;
   findSharesByDocumentIds(ids: number[]): Promise<DocumentShare[]>;
+  findHolders(documentId: number): Promise<NoteHolderRow[]>;
   addDocumentToUser(
     documentId: number,
     uuid: string,
+    role?: NoteHolderRole,
   ): Promise<{ insertId: number }>;
+  setHolderRole(
+    documentId: number,
+    uuid: string,
+    role: NoteHolderRole,
+  ): Promise<void>;
   removeDocumentFromUser(documentId: number, uuid: string): Promise<void>;
 }

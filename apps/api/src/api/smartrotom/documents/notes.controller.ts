@@ -7,6 +7,7 @@ import {
   ParseIntPipe,
   Post,
   Put,
+  Patch,
   Delete,
   HttpStatus,
 } from '@nestjs/common';
@@ -16,13 +17,11 @@ import {
   ApiResponse,
   ApiParam,
   ApiBody,
+  ApiQuery,
   ApiBearerAuth,
 } from '@nestjs/swagger';
-import {
-  CurrentMcUuid,
-  CurrentMcUuidOptional,
-} from '@api/_utils/decorators/current-user.decorator';
-import { OptionalAuth } from '@api/_utils/decorators/optional-auth.decorator';
+import { CurrentMcUuid } from '@api/_utils/decorators/current-user.decorator';
+import { Public } from '@api/_utils/decorators/public.decorator';
 import {
   DocumentsFacadeService,
   CreateNoteWithUserRequest,
@@ -33,14 +32,24 @@ import {
   CreateDocumentDto,
   UpdateDocumentDto,
   AddNoteToUserDto,
+  AddNoteHolderDto,
+  SetNoteRoleDto,
 } from './dto/document.dto';
 import { NoteSearchQueryDto } from './dto/note-search-query.dto';
+import { PlayerSearchQueryDto } from './dto/player-search-query.dto';
 
 import {
   Document,
   NotePreview,
   NoteLinkIndexEntry,
   NoteSearchHit,
+  NoteHolder,
+  NotePlayer,
+  NotePublicLink,
+  NoteTurnState,
+  NoteTurnReleased,
+  NoteTurnRequested,
+  PublicNote,
   CreateNoteResponse,
   SaveDocumentResponse,
 } from './entities/document.entity';
@@ -53,7 +62,13 @@ import { SuccessResponse } from '@api/_utils/entities/common-response.entity';
  * Taking it from the URL or the body (`GET all/:uuid`, `POST create { uuid }`)
  * lets an unauthenticated caller read, edit and permanently purge anybody's
  * notes by guessing an integer, so no route does. The only one reachable
- * without a session reads a note explicitly marked public, checked server-side.
+ * without a session reads a note by its unguessable public-link token
+ * (`public/:token`), never by integer id.
+ *
+ * Roles (rotom_user_documents.role): viewer reads, editor changes title and
+ * content, owner does everything else (delete, purge, share, public link,
+ * folder, pin, type). The service enforces them; the routes only pass the
+ * caller's uuid.
  *
  * Do not reintroduce `:uuid` variants of these routes as a compatibility shim:
  * they are a second, unguarded way into the same data.
@@ -66,15 +81,19 @@ export class NotesController {
     private readonly documentsFacadeService: DocumentsFacadeService,
   ) {}
 
-  @OptionalAuth()
   @Get('document/:id')
   @ApiOperation({
-    summary: 'Get a document by ID (public notes need no session)',
+    summary:
+      'Get a note the caller holds (any role), with role, revision and edit turn',
   })
   @ApiResponse({
     status: HttpStatus.OK,
     description: 'Document retrieved successfully.',
     type: Document,
+  })
+  @ApiResponse({
+    status: HttpStatus.FORBIDDEN,
+    description: 'The caller does not hold this note.',
   })
   @ApiResponse({
     status: HttpStatus.NOT_FOUND,
@@ -83,9 +102,36 @@ export class NotesController {
   @ApiParam({ name: 'id', description: 'Document ID' })
   async getDocument(
     @Param('id', ParseIntPipe) id: number,
-    @CurrentMcUuidOptional() uuid: string | undefined,
+    @CurrentMcUuid() uuid: string,
   ): Promise<Document> {
     return await this.documentsFacadeService.getDocumentById(id, uuid);
+  }
+
+  @Public()
+  @Get('public/:token')
+  @ApiOperation({
+    summary: 'Read a note through its public link (no session needed)',
+  })
+  @ApiResponse({ status: HttpStatus.OK, type: PublicNote })
+  @ApiResponse({
+    status: HttpStatus.NOT_FOUND,
+    description: 'The link does not exist or was turned off.',
+  })
+  @ApiParam({ name: 'token', description: 'Public link token' })
+  async getPublicNote(@Param('token') token: string): Promise<PublicNote> {
+    return await this.documentsFacadeService.getPublicByToken(token);
+  }
+
+  @Get('players')
+  @ApiOperation({
+    summary: 'Find players by name prefix to share a note with (max 10)',
+  })
+  @ApiResponse({ status: HttpStatus.OK, type: [NotePlayer] })
+  async searchPlayers(
+    @Query() query: PlayerSearchQueryDto,
+    @CurrentMcUuid() uuid: string,
+  ): Promise<NotePlayer[]> {
+    return await this.documentsFacadeService.searchPlayers(query.q, uuid);
   }
 
   @Post('document')
@@ -121,7 +167,13 @@ export class NotesController {
   })
   @ApiResponse({
     status: HttpStatus.FORBIDDEN,
-    description: 'The document belongs to someone else.',
+    description:
+      'Not a holder, a viewer, or an editor touching an owner-only field.',
+  })
+  @ApiResponse({
+    status: HttpStatus.CONFLICT,
+    description:
+      'baseRevision is stale (another save landed first): plain 409, reload the note.',
   })
   @ApiParam({ name: 'id', description: 'Document ID' })
   @ApiBody({ type: UpdateDocumentDto })
@@ -137,6 +189,7 @@ export class NotesController {
       public: updateDocumentDto.public,
       pinned: updateDocumentDto.pinned,
       folderId: updateDocumentDto.folderId,
+      baseRevision: updateDocumentDto.baseRevision,
     };
     return await this.documentsFacadeService.updateDocument(
       id,
@@ -165,6 +218,91 @@ export class NotesController {
     @CurrentMcUuid() uuid: string,
   ): Promise<SuccessResponse> {
     return await this.documentsFacadeService.purgeDocument(id, uuid);
+  }
+
+  @Get('document/:id/holders')
+  @ApiOperation({
+    summary: 'List everyone with access to a note, owner first, with roles',
+  })
+  @ApiResponse({ status: HttpStatus.OK, type: [NoteHolder] })
+  @ApiParam({ name: 'id', description: 'Document ID' })
+  async getHolders(
+    @Param('id', ParseIntPipe) id: number,
+    @CurrentMcUuid() uuid: string,
+  ): Promise<NoteHolder[]> {
+    return await this.documentsFacadeService.getHolders(id, uuid);
+  }
+
+  @Post('document/:id/public-link')
+  @ApiOperation({
+    summary: 'Owner turns the public link on (idempotent) and gets its token',
+  })
+  @ApiResponse({ status: HttpStatus.CREATED, type: NotePublicLink })
+  @ApiParam({ name: 'id', description: 'Document ID' })
+  async enablePublicLink(
+    @Param('id', ParseIntPipe) id: number,
+    @CurrentMcUuid() uuid: string,
+  ): Promise<NotePublicLink> {
+    return await this.documentsFacadeService.enablePublicLink(id, uuid);
+  }
+
+  @Delete('document/:id/public-link')
+  @ApiOperation({ summary: 'Owner turns the public link off at once' })
+  @ApiResponse({ status: HttpStatus.OK, type: SuccessResponse })
+  @ApiParam({ name: 'id', description: 'Document ID' })
+  async disablePublicLink(
+    @Param('id', ParseIntPipe) id: number,
+    @CurrentMcUuid() uuid: string,
+  ): Promise<SuccessResponse> {
+    return await this.documentsFacadeService.disablePublicLink(id, uuid);
+  }
+
+  @Post('document/:id/turn')
+  @ApiOperation({
+    summary: 'Take the edit turn (free, lapsed or already yours)',
+  })
+  @ApiResponse({ status: HttpStatus.CREATED, type: NoteTurnState })
+  @ApiParam({ name: 'id', description: 'Document ID' })
+  async takeTurn(
+    @Param('id', ParseIntPipe) id: number,
+    @CurrentMcUuid() uuid: string,
+  ): Promise<NoteTurnState> {
+    return await this.documentsFacadeService.takeTurn(id, uuid);
+  }
+
+  @Post('document/:id/turn/heartbeat')
+  @ApiOperation({ summary: 'Keep the edit turn alive (90 s from now)' })
+  @ApiResponse({ status: HttpStatus.CREATED, type: NoteTurnState })
+  @ApiParam({ name: 'id', description: 'Document ID' })
+  async heartbeatTurn(
+    @Param('id', ParseIntPipe) id: number,
+    @CurrentMcUuid() uuid: string,
+  ): Promise<NoteTurnState> {
+    return await this.documentsFacadeService.heartbeatTurn(id, uuid);
+  }
+
+  @Post('document/:id/turn/request')
+  @ApiOperation({
+    summary: 'Ask the current editor to pass the turn (notification bell)',
+  })
+  @ApiResponse({ status: HttpStatus.CREATED, type: NoteTurnRequested })
+  @ApiParam({ name: 'id', description: 'Document ID' })
+  async requestTurn(
+    @Param('id', ParseIntPipe) id: number,
+    @CurrentMcUuid() uuid: string,
+  ): Promise<NoteTurnRequested> {
+    return await this.documentsFacadeService.requestTurn(id, uuid);
+  }
+
+  @Delete('document/:id/turn')
+  @ApiOperation({ summary: 'Give the edit turn up' })
+  @ApiResponse({ status: HttpStatus.OK, type: NoteTurnReleased })
+  @ApiParam({ name: 'id', description: 'Document ID' })
+  async releaseTurn(
+    @Param('id', ParseIntPipe) id: number,
+    @CurrentMcUuid() uuid: string,
+  ): Promise<NoteTurnReleased> {
+    return await this.documentsFacadeService.releaseTurn(id, uuid);
   }
 
   @Get('document/:id/shares')
@@ -281,30 +419,59 @@ export class NotesController {
   }
 
   @Post('note/user')
-  @ApiOperation({ summary: 'Share a note the caller owns with another player' })
+  @ApiOperation({
+    summary:
+      'Owner shares a note with a player as editor or viewer (or changes their role)',
+  })
   @ApiResponse({
-    status: HttpStatus.OK,
-    description: 'Note associated with user successfully.',
+    status: HttpStatus.CREATED,
+    description: 'Note shared successfully.',
     type: SuccessResponse,
   })
-  @ApiBody({ type: AddNoteToUserDto })
+  @ApiBody({ type: AddNoteHolderDto })
   async addNoteToUser(
-    @Body() addNoteToUserDto: AddNoteToUserDto,
+    @Body() dto: AddNoteHolderDto,
     @CurrentMcUuid() uuid: string,
   ): Promise<SuccessResponse> {
-    // Only a holder may hand the note to someone else.
-    await this.documentsFacadeService.getHeldDocument(
-      addNoteToUserDto.documentId,
+    return await this.documentsFacadeService.shareWith(
+      dto.documentId,
       uuid,
-    );
-    return await this.documentsFacadeService.addNoteToUser(
-      addNoteToUserDto.documentId,
-      addNoteToUserDto.uuid,
+      dto.uuid,
+      dto.role,
     );
   }
 
+  @Patch('note/user')
+  @ApiOperation({ summary: "Owner changes a sharee's role" })
+  @ApiResponse({ status: HttpStatus.OK, type: SuccessResponse })
+  @ApiBody({ type: SetNoteRoleDto })
+  async setNoteRole(
+    @Body() dto: SetNoteRoleDto,
+    @CurrentMcUuid() uuid: string,
+  ): Promise<SuccessResponse> {
+    return await this.documentsFacadeService.setHolderRole(
+      dto.documentId,
+      uuid,
+      dto.uuid,
+      dto.role,
+    );
+  }
+
+  @Delete('note/user/me')
+  @ApiOperation({
+    summary: "A sharee drops their own access ('Dejar de ver esta nota')",
+  })
+  @ApiResponse({ status: HttpStatus.OK, type: SuccessResponse })
+  @ApiQuery({ name: 'documentId', description: 'Document ID' })
+  async leaveNote(
+    @Query('documentId', ParseIntPipe) documentId: number,
+    @CurrentMcUuid() uuid: string,
+  ): Promise<SuccessResponse> {
+    return await this.documentsFacadeService.leaveNote(documentId, uuid);
+  }
+
   @Delete('note/user')
-  @ApiOperation({ summary: 'Remove a share from a note the caller owns' })
+  @ApiOperation({ summary: 'Owner removes a sharee from a note' })
   @ApiResponse({
     status: HttpStatus.OK,
     description: 'Note removed from user successfully.',
@@ -315,12 +482,9 @@ export class NotesController {
     @Body() removeNoteDto: AddNoteToUserDto,
     @CurrentMcUuid() uuid: string,
   ): Promise<SuccessResponse> {
-    await this.documentsFacadeService.getHeldDocument(
+    return await this.documentsFacadeService.unshare(
       removeNoteDto.documentId,
       uuid,
-    );
-    return await this.documentsFacadeService.removeNoteFromUser(
-      removeNoteDto.documentId,
       removeNoteDto.uuid,
     );
   }

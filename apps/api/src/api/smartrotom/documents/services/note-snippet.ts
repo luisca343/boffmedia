@@ -15,17 +15,20 @@ const NAMED_ENTITIES: Record<string, string> = {
 };
 
 export function decodeEntities(text: string): string {
-  return text.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (match, body: string) => {
-    if (body[0] === '#') {
-      const code =
-        body[1] === 'x' || body[1] === 'X'
-          ? parseInt(body.slice(2), 16)
-          : parseInt(body.slice(1), 10);
-      if (!Number.isFinite(code) || code <= 0 || code > 0x10ffff) return ' ';
-      return String.fromCodePoint(code);
-    }
-    return NAMED_ENTITIES[body.toLowerCase()] ?? match;
-  });
+  return text.replace(
+    /&(#x[0-9a-f]+|#\d+|[a-z]+);/gi,
+    (match, body: string) => {
+      if (body[0] === '#') {
+        const code =
+          body[1] === 'x' || body[1] === 'X'
+            ? parseInt(body.slice(2), 16)
+            : parseInt(body.slice(1), 10);
+        if (!Number.isFinite(code) || code <= 0 || code > 0x10ffff) return ' ';
+        return String.fromCodePoint(code);
+      }
+      return NAMED_ENTITIES[body.toLowerCase()] ?? match;
+    },
+  );
 }
 
 /** Tags -> text. Block and cell boundaries become spaces so words do not fuse. */
@@ -50,14 +53,19 @@ function cutOnWord(text: string): string {
   return `${cut.replace(/[\s.,;:!?-]+$/, '')}…`;
 }
 
-export function toSnippet(html: string | null | undefined, title: string): string {
+export function toSnippet(
+  html: string | null | undefined,
+  title: string,
+): string {
   if (!html) return '';
 
   let body = html.trimStart();
   const heading = /^<h([1-6])\b[^>]*>([\s\S]*?)<\/h\1>/i.exec(body);
   if (heading) {
     const headingText = toPlainText(heading[2]).toLowerCase();
-    if (headingText === (title ?? '').replace(/\s+/g, ' ').trim().toLowerCase()) {
+    if (
+      headingText === (title ?? '').replace(/\s+/g, ' ').trim().toLowerCase()
+    ) {
       body = body.slice(heading[0].length);
     }
   }

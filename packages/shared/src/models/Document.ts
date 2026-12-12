@@ -2,6 +2,7 @@
 /* istanbul ignore file */
 /* tslint:disable */
 /* eslint-disable */
+import type { NoteTurn } from './NoteTurn';
 export type Document = {
     /**
      * Document ID
@@ -43,5 +44,31 @@ export type Document = {
      * Document last update date
      */
     updatedAt: string;
+    /**
+     * The caller's role on this note
+     */
+    role: Document.role;
+    /**
+     * Bumped on every title/content save; send it back as baseRevision
+     */
+    revision: number;
+    /**
+     * Public link token; only the owner receives it
+     */
+    publicToken: string | null;
+    /**
+     * Who holds the edit turn now; null when nobody does
+     */
+    turn: NoteTurn | null;
 };
+export namespace Document {
+    /**
+     * The caller's role on this note
+     */
+    export enum role {
+        OWNER = 'owner',
+        EDITOR = 'editor',
+        VIEWER = 'viewer',
+    }
+}
 

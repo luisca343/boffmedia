@@ -13,6 +13,7 @@ import {
   smallint,
   text,
   timestamp,
+  uniqueIndex,
   varchar,
 } from 'drizzle-orm/mysql-core';
 import { rotomUsers } from './SmartRotom';
@@ -41,26 +42,52 @@ export const rotomNoteFolders = mysqlTable('rotom_note_folders', {
 
 export type RotomNoteFolder = typeof rotomNoteFolders.$inferSelect;
 
-export const rotomDocuments = mysqlTable('rotom_documents', {
-  id: int('id').primaryKey().autoincrement(),
-  title: varchar('title', { length: 255 }).notNull(),
-  type: int('type').notNull(),
-  content: text('content').notNull(),
-  // 0 = private, 1 = public. A real column: the DTOs and repository read it,
-  // and writing it through `as any` with no backing column silently drops it.
-  public: boolean('public').notNull().default(false),
-  pinned: boolean('pinned').notNull().default(false),
-  folderId: int('folder_id').references(() => rotomNoteFolders.id, {
-    onDelete: 'set null',
-    onUpdate: 'cascade',
+export const rotomDocuments = mysqlTable(
+  'rotom_documents',
+  {
+    id: int('id').primaryKey().autoincrement(),
+    title: varchar('title', { length: 255 }).notNull(),
+    type: int('type').notNull(),
+    content: text('content').notNull(),
+    // 0 = private, 1 = public. A real column: the DTOs and repository read it,
+    // and writing it through `as any` with no backing column silently drops it.
+    public: boolean('public').notNull().default(false),
+    pinned: boolean('pinned').notNull().default(false),
+    folderId: int('folder_id').references(() => rotomNoteFolders.id, {
+      onDelete: 'set null',
+      onUpdate: 'cascade',
+    }),
+    // Soft-delete: NULL = live, timestamp = in trash.
+    deletedAt: timestamp('deleted_at'),
+    // Unguessable public-link token (crypto.randomBytes(32) base64url); NULL =
+    // no public link. Unique so a token resolves to exactly one note.
+    publicToken: varchar('public_token', { length: 64 }),
+    // Edit turn (Notas Rotulador SL3): the holder who may type right now and
+    // when the turn lapses. Both NULL = nobody holds the turn.
+    turnUuid: char('turn_uuid', { length: 36 }),
+    turnExpiresAt: timestamp('turn_expires_at').default(sql`NULL`),
+    // Bumped on every content/title save; a PUT carrying an older
+    // baseRevision is a stale copy and answers 409.
+    revision: int('revision').notNull().default(0),
+    createdAt: timestamp('created_at').notNull().defaultNow(),
+    updatedAt: timestamp('updated_at').notNull().defaultNow().onUpdateNow(),
+  },
+  (t) => ({
+    publicTokenUq: uniqueIndex('rd_public_token_uq').on(t.publicToken),
+    turnFk: foreignKey({
+      name: 'rd_turn_uuid_fk',
+      columns: [t.turnUuid],
+      foreignColumns: [rotomUsers.uuid],
+    })
+      .onDelete('set null')
+      .onUpdate('cascade'),
   }),
-  // Soft-delete: NULL = live, timestamp = in trash.
-  deletedAt: timestamp('deleted_at'),
-  createdAt: timestamp('created_at').notNull().defaultNow(),
-  updatedAt: timestamp('updated_at').notNull().defaultNow().onUpdateNow(),
-});
+);
 
 export type RotomDocument = typeof rotomDocuments.$inferSelect;
+
+export const NOTE_HOLDER_ROLES = ['owner', 'editor', 'viewer'] as const;
+export type NoteHolderRole = (typeof NOTE_HOLDER_ROLES)[number];
 
 export const rotomUserDocuments = mysqlTable(
   'rotom_user_documents',
@@ -77,6 +104,10 @@ export const rotomUserDocuments = mysqlTable(
         onDelete: 'cascade',
         onUpdate: 'cascade',
       }),
+    // owner = created the note (delete, purge, share, public link, folder/pin);
+    // editor = title/content; viewer = read only. The default is the least
+    // surprising for rows written before roles existed (see the backfill).
+    role: mysqlEnum('role', NOTE_HOLDER_ROLES).notNull().default('editor'),
   },
   // One access row per (user, document) — shipped without a PK (migration 0036).
   (table) => ({

@@ -8,8 +8,12 @@ import {
   isNull,
   isNotNull,
   inArray,
+  like,
+  ne,
+  asc,
   sql,
 } from 'drizzle-orm';
+import { alias } from 'drizzle-orm/mysql-core';
 import { DRIZZLE } from '@api/_utils/drizzle/drizzle.module';
 import {
   rotomDocuments,
@@ -17,7 +21,9 @@ import {
   RotomDocument,
   RotomUserDocument,
   NewsSection,
+  NoteHolderRole,
 } from '@/_db/schema/SmartRotomDocuments';
+import { rotomUsers } from '@/_db/schema/SmartRotom';
 import { IDocumentsRepository } from './interfaces/documents.repository.interface';
 import { escapeLike } from '../services/note-search';
 
@@ -62,6 +68,11 @@ export interface NewsDetails {
 
 export interface NotePreview {
   id: number;
+  /** The caller's own role on the note. */
+  role: NoteHolderRole;
+  /** The holder whose row says 'owner'; null for a legacy multi-holder note nobody owns. */
+  ownerUuid: string | null;
+  ownerName: string | null;
   title: string;
   /** First 1200 characters of the HTML body; the facade turns it into `snippet`. */
   contentHead: string;
@@ -82,6 +93,27 @@ export interface NoteBodyRow {
 }
 
 export const NOTE_SEARCH_LIMIT = 30;
+export const PLAYER_SEARCH_LIMIT = 10;
+
+/** One person with access to a note. */
+export interface NoteHolderRow {
+  uuid: string;
+  name: string;
+  role: NoteHolderRole;
+}
+
+export interface PlayerRow {
+  uuid: string;
+  name: string;
+}
+
+/** What the public viewer route returns. */
+export interface PublicNoteRow {
+  title: string;
+  content: string;
+  updatedAt: Date;
+  ownerName: string | null;
+}
 
 export interface DocumentShare {
   documentId: number;
@@ -97,8 +129,17 @@ interface DocumentMutation {
   folderId?: number | null;
 }
 
+// The owner's access row and the owner's player row, joined next to the
+// caller's own row so a list shows who owns each shared note with no
+// per-note round-trip.
+const ownerLink = alias(rotomUserDocuments, 'owner_link');
+const ownerUser = alias(rotomUsers, 'owner_user');
+
 const NOTE_PREVIEW_COLUMNS = {
   id: rotomDocuments.id,
+  role: rotomUserDocuments.role,
+  ownerUuid: ownerLink.uuid,
+  ownerName: ownerUser.username,
   title: rotomDocuments.title,
   contentHead: sql<string>`LEFT(${rotomDocuments.content}, 1200)`.as(
     'contentHead',
@@ -136,6 +177,14 @@ export class DocumentsRepository implements IDocumentsRepository {
         rotomUserDocuments,
         eq(rotomDocuments.id, rotomUserDocuments.documentId),
       )
+      .leftJoin(
+        ownerLink,
+        and(
+          eq(ownerLink.documentId, rotomDocuments.id),
+          eq(ownerLink.role, 'owner'),
+        ),
+      )
+      .leftJoin(ownerUser, eq(ownerUser.uuid, ownerLink.uuid))
       .where(
         and(
           eq(rotomUserDocuments.uuid, uuid),
@@ -195,6 +244,7 @@ export class DocumentsRepository implements IDocumentsRepository {
       .limit(NOTE_SEARCH_LIMIT);
   }
 
+  /** The trash is the owner's: restore and purge are owner-only. */
   async findTrashedDocuments(uuid: string): Promise<NotePreview[]> {
     return this.db
       .select(NOTE_PREVIEW_COLUMNS)
@@ -203,9 +253,18 @@ export class DocumentsRepository implements IDocumentsRepository {
         rotomUserDocuments,
         eq(rotomDocuments.id, rotomUserDocuments.documentId),
       )
+      .leftJoin(
+        ownerLink,
+        and(
+          eq(ownerLink.documentId, rotomDocuments.id),
+          eq(ownerLink.role, 'owner'),
+        ),
+      )
+      .leftJoin(ownerUser, eq(ownerUser.uuid, ownerLink.uuid))
       .where(
         and(
           eq(rotomUserDocuments.uuid, uuid),
+          eq(rotomUserDocuments.role, 'owner'),
           isNotNull(rotomDocuments.deletedAt),
         ),
       )
@@ -227,17 +286,150 @@ export class DocumentsRepository implements IDocumentsRepository {
     return { insertId: result[0].insertId };
   }
 
+  /**
+   * Applies the mutation. A title/content change bumps `revision` in the same
+   * statement; with `expectedRevision` the UPDATE only matches the row while
+   * that revision is still current, so two racing saves cannot both win.
+   * Returns false when the guard matched nothing (a stale copy).
+   */
   async updateDocument(
     id: number,
     documentData: DocumentMutation,
-  ): Promise<void> {
+    options: { bumpRevision?: boolean; expectedRevision?: number } = {},
+  ): Promise<boolean> {
+    const values: Record<string, unknown> = {
+      ...documentData,
+      updatedAt: new Date(),
+    };
+    if (options.bumpRevision) {
+      values.revision = sql`${rotomDocuments.revision} + 1`;
+    }
+    const where =
+      options.expectedRevision === undefined
+        ? eq(rotomDocuments.id, id)
+        : and(
+            eq(rotomDocuments.id, id),
+            eq(rotomDocuments.revision, options.expectedRevision),
+          );
+    const result = await this.db
+      .update(rotomDocuments)
+      .set(values as Partial<RotomDocument>)
+      .where(where);
+    return result[0].affectedRows > 0;
+  }
+
+  /** Sets or clears the public link token (and keeps the legacy flag in step). */
+  async setPublicToken(id: number, token: string | null): Promise<void> {
     await this.db
       .update(rotomDocuments)
+      // updated_at is ON UPDATE CURRENT_TIMESTAMP: pin it, a link toggle is not an edit.
       .set({
-        ...documentData,
-        updatedAt: new Date(),
-      } as Partial<RotomDocument>)
+        publicToken: token,
+        public: token !== null,
+        updatedAt: sql`${rotomDocuments.updatedAt}`,
+      })
       .where(eq(rotomDocuments.id, id));
+  }
+
+  async findLiveDocumentByPublicToken(
+    token: string,
+  ): Promise<PublicNoteRow | null> {
+    const rows = await this.db
+      .select({
+        title: rotomDocuments.title,
+        content: rotomDocuments.content,
+        updatedAt: rotomDocuments.updatedAt,
+        ownerName: ownerUser.username,
+      })
+      .from(rotomDocuments)
+      .leftJoin(
+        ownerLink,
+        and(
+          eq(ownerLink.documentId, rotomDocuments.id),
+          eq(ownerLink.role, 'owner'),
+        ),
+      )
+      .leftJoin(ownerUser, eq(ownerUser.uuid, ownerLink.uuid))
+      .where(
+        and(
+          eq(rotomDocuments.publicToken, token),
+          isNull(rotomDocuments.deletedAt),
+        ),
+      )
+      .limit(1);
+    return rows[0] ?? null;
+  }
+
+  // ==================== EDIT TURN ====================
+  /**
+   * Takes (or renews) the turn for `uuid` in one conditional UPDATE: it only
+   * matches while the turn is free, lapsed, or already this player's, so two
+   * simultaneous takers cannot both succeed. True = `uuid` holds the turn.
+   */
+  async takeTurn(
+    id: number,
+    uuid: string,
+    now: Date,
+    expiresAt: Date,
+  ): Promise<boolean> {
+    const result = await this.db
+      .update(rotomDocuments)
+      // Pinned: a turn change is not an edit, so it must not move the note's recency.
+      .set({
+        turnUuid: uuid,
+        turnExpiresAt: expiresAt,
+        updatedAt: sql`${rotomDocuments.updatedAt}`,
+      })
+      .where(
+        and(
+          eq(rotomDocuments.id, id),
+          or(
+            isNull(rotomDocuments.turnUuid),
+            eq(rotomDocuments.turnUuid, uuid),
+            isNull(rotomDocuments.turnExpiresAt),
+            sql`${rotomDocuments.turnExpiresAt} <= ${now}`,
+          ),
+        ),
+      );
+    return result[0].affectedRows > 0;
+  }
+
+  /** Frees the turn, only if `uuid` still holds it. */
+  async releaseTurn(id: number, uuid: string): Promise<boolean> {
+    const result = await this.db
+      .update(rotomDocuments)
+      .set({
+        turnUuid: null,
+        turnExpiresAt: null,
+        updatedAt: sql`${rotomDocuments.updatedAt}`,
+      })
+      .where(and(eq(rotomDocuments.id, id), eq(rotomDocuments.turnUuid, uuid)));
+    return result[0].affectedRows > 0;
+  }
+
+  async findPlayerName(uuid: string): Promise<string | null> {
+    const rows = await this.db
+      .select({ name: rotomUsers.username })
+      .from(rotomUsers)
+      .where(eq(rotomUsers.uuid, uuid))
+      .limit(1);
+    return rows[0]?.name ?? null;
+  }
+
+  // ==================== PLAYER LOOKUP (S5) ====================
+  /** Name prefix over rotom_users, max 10, never the caller. */
+  async searchPlayers(q: string, excludeUuid: string): Promise<PlayerRow[]> {
+    return this.db
+      .select({ uuid: rotomUsers.uuid, name: rotomUsers.username })
+      .from(rotomUsers)
+      .where(
+        and(
+          ne(rotomUsers.uuid, excludeUuid),
+          like(rotomUsers.username, `${escapeLike(q)}%`),
+        ),
+      )
+      .orderBy(asc(rotomUsers.username))
+      .limit(PLAYER_SEARCH_LIMIT);
   }
 
   async softDeleteDocument(id: number): Promise<void> {
@@ -297,15 +489,50 @@ export class DocumentsRepository implements IDocumentsRepository {
       .where(inArray(rotomUserDocuments.documentId, ids));
   }
 
+  /** Everyone with access, owner first, then by name. */
+  async findHolders(documentId: number): Promise<NoteHolderRow[]> {
+    const rows = await this.db
+      .select({
+        uuid: rotomUserDocuments.uuid,
+        name: rotomUsers.username,
+        role: rotomUserDocuments.role,
+      })
+      .from(rotomUserDocuments)
+      .innerJoin(rotomUsers, eq(rotomUsers.uuid, rotomUserDocuments.uuid))
+      .where(eq(rotomUserDocuments.documentId, documentId))
+      .orderBy(asc(rotomUsers.username));
+    return rows.sort(
+      (a, b) => Number(b.role === 'owner') - Number(a.role === 'owner'),
+    );
+  }
+
   async addDocumentToUser(
     documentId: number,
     uuid: string,
+    role: NoteHolderRole = 'editor',
   ): Promise<{ insertId: number }> {
     const result = await this.db.insert(rotomUserDocuments).values({
       documentId,
       uuid,
+      role,
     } as RotomUserDocument);
     return { insertId: result[0].insertId };
+  }
+
+  async setHolderRole(
+    documentId: number,
+    uuid: string,
+    role: NoteHolderRole,
+  ): Promise<void> {
+    await this.db
+      .update(rotomUserDocuments)
+      .set({ role })
+      .where(
+        and(
+          eq(rotomUserDocuments.documentId, documentId),
+          eq(rotomUserDocuments.uuid, uuid),
+        ),
+      );
   }
 
   async removeDocumentFromUser(

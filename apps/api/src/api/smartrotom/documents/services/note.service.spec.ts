@@ -42,7 +42,11 @@ describe('NoteService', () => {
       const result = await service.addNoteToUser(1, UUID);
 
       expect(result.success).toBe(true);
-      expect(mockRepo.addDocumentToUser).toHaveBeenCalledWith(1, UUID);
+      expect(mockRepo.addDocumentToUser).toHaveBeenCalledWith(
+        1,
+        UUID,
+        'editor',
+      );
     });
 
     it('returns success without re-adding when association already exists', async () => {

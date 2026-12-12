@@ -73,6 +73,10 @@ import {
   Info,
   Image,
   LogIn,
+  LogOut,
+  Users,
+  UserPlus,
+  ExternalLink,
   type IconGlyph,
 } from "@boffmedia/ui";
 
@@ -150,6 +154,10 @@ const MAP = {
   info: Info,
   image: Image,
   "log-in": LogIn,
+  "log-out": LogOut,
+  users: Users,
+  "user-plus": UserPlus,
+  external: ExternalLink,
 } as const satisfies Record<string, IconGlyph>;
 
 export type IconName = keyof typeof MAP;

@@ -5,14 +5,15 @@ import { useLocale, useTranslations } from "next-intl";
 import type { NoteFolder } from "@boffmedia/shared";
 import { CaptureBox } from "./CaptureBox";
 import { EmptyNotebook, ErrorState, HomeSkeleton } from "./StateViews";
-import { Dab, Icon } from "./ui";
+import { Dab, Icon, PlayerHead } from "./ui";
 import { MARKERS, markerOfType } from "../_utils/colors";
 import { timeAgo } from "../_utils/format";
 import type { NoteVM } from "../_types";
 
 // Inicio (RF-03): the date, the question with the player's name, the capture box, then
-// Recientes (last edited) and Ancladas (pinned cards). No Bandeja, Compartido or Tareas blocks:
-// they come with the slices that can back them.
+// Recientes (last edited) and Ancladas (pinned cards) of the player's own notes, and «Compartido contigo»
+// (RF-33): the latest notes other players gave access to. No Bandeja or Tareas blocks: they come with the
+// slices that can back them.
 export function HomeView({
   notes,
   folders,
@@ -25,6 +26,7 @@ export function HomeView({
   onNew,
   onTemplates,
   onGoAll,
+  onGoShared,
 }: {
   notes: NoteVM[];
   folders: NoteFolder[];
@@ -38,6 +40,7 @@ export function HomeView({
   onNew: () => void;
   onTemplates: () => void;
   onGoAll: () => void;
+  onGoShared: () => void;
 }) {
   const t = useTranslations("notas");
   const locale = useLocale();
@@ -49,8 +52,13 @@ export function HomeView({
 
   const folderColor = useMemo(() => new Map(folders.map((f) => [f.id, f.color])), [folders]);
   const folderName = useMemo(() => new Map(folders.map((f) => [f.id, f.name])), [folders]);
-  const recent = useMemo(() => notes.slice().sort((a, b) => b.updatedMs - a.updatedMs).slice(0, 6), [notes]);
-  const pinned = useMemo(() => notes.filter((n) => n.pinned).sort((a, b) => b.updatedMs - a.updatedMs), [notes]);
+  const owned = useMemo(() => notes.filter((n) => n.role === "owner"), [notes]);
+  const sharedWithMe = useMemo(
+    () => notes.filter((n) => n.role !== "owner").sort((a, b) => b.updatedMs - a.updatedMs),
+    [notes],
+  );
+  const recent = useMemo(() => owned.slice().sort((a, b) => b.updatedMs - a.updatedMs).slice(0, 6), [owned]);
+  const pinned = useMemo(() => owned.filter((n) => n.pinned).sort((a, b) => b.updatedMs - a.updatedMs), [owned]);
   const markerOf = (n: NoteVM) => markerOfType((n as { type?: number | null }).type);
 
   return (
@@ -77,6 +85,7 @@ export function HomeView({
         {status === "ready" && notes.length === 0 && <EmptyNotebook onNew={onNew} onTemplates={onTemplates} busy={busy} />}
 
         {status === "ready" && notes.length > 0 && (
+          <>
           <div className="mt-[34px] grid grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] gap-9 m-narrow:gap-[26px] m-compact:mt-4 m-compact:gap-[18px] m-phone:mt-6 m-phone:grid-cols-[minmax(0,1fr)] m-phone:gap-[26px]">
             <section aria-labelledby="nt-home-recent">
               <div className="mb-2.5 flex items-baseline gap-2.5">
@@ -144,6 +153,47 @@ export function HomeView({
               )}
             </section>
           </div>
+          <section aria-labelledby="nt-home-shared" className="mt-[34px] m-compact:mt-4 m-phone:mt-6">
+            <div className="mb-2.5 flex items-baseline gap-2.5">
+              <h2 id="nt-home-shared" className="m-0 font-nt-display text-[21px] font-[750] [font-variation-settings:'wdth'_84] m-compact:text-[17px]">
+                {t("home.shared")}
+              </h2>
+              {sharedWithMe.length > 0 && (
+                <button
+                  type="button"
+                  onClick={onGoShared}
+                  className="-mr-2 ml-auto rounded-md px-2 py-1 text-[13px] font-semibold text-nt-ink2 hover:bg-nt-hover-strong hover:text-nt-ink hover:underline"
+                >
+                  {t("home.seeAll")}
+                </button>
+              )}
+            </div>
+            {sharedWithMe.length === 0 ? (
+              <p className="m-0 text-nt-ink3">{t("home.sharedEmpty")}</p>
+            ) : (
+              sharedWithMe.slice(0, 4).map((n) => (
+                <button
+                  key={n.id}
+                  type="button"
+                  onClick={() => onOpen(n.id)}
+                  className="flex w-full items-center gap-2.5 rounded-[9px] border-b border-nt-line px-2 py-[9px] text-left hover:bg-nt-hover-strong"
+                >
+                  <PlayerHead uuid={n.ownerUuid} name={n.ownerName ?? ""} size={26} decorative />
+                  <span className="min-w-0 flex-1">
+                    <b className="block truncate">{n.title || t("list.untitled")}</b>
+                    <span className="block truncate text-[12.5px] text-nt-ink3">
+                      {t("home.sharedBy", { name: n.ownerName ?? t("share.unknownOwner"), when: timeAgo(n.updatedMs, { locale }) })}
+                    </span>
+                  </span>
+                  <span className="inline-flex h-6 flex-none items-center gap-1 rounded-xl bg-nt-hover-strong px-[9px] text-xs font-semibold text-nt-ink2">
+                    <Icon name={n.role === "editor" ? "pencil" : "eye"} size={12} />
+                    {t(n.role === "editor" ? "share.canEdit" : "share.canView")}
+                  </span>
+                </button>
+              ))
+            )}
+          </section>
+          </>
         )}
       </div>
     </div>

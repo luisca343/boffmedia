@@ -1,12 +1,13 @@
 import { ForbiddenException } from '@nestjs/common';
 import { DocumentsFacadeService } from './documents.facade.service';
 
-// restoreVersion: the caller must hold the note BEFORE any snapshot or write.
+// restoreVersion: the caller must be an editor of the note BEFORE any snapshot or write.
 describe('DocumentsFacadeService.restoreVersion (SEC1)', () => {
   const UUID = '67d9b543-5ac9-41e1-a8a5-20d7689e24a4';
 
   const build = () => {
     const documentService = {
+      assertRole: jest.fn(),
       getHeldDocument: jest.fn(),
       getDocumentById: jest.fn(),
       updateDocument: jest.fn(),
@@ -24,6 +25,7 @@ describe('DocumentsFacadeService.restoreVersion (SEC1)', () => {
       logger as any,
       documentService as any,
       {} as any,
+      {} as any,
       noteOrganizationService as any,
       {} as any,
     );
@@ -32,7 +34,7 @@ describe('DocumentsFacadeService.restoreVersion (SEC1)', () => {
 
   it('refuses a non-holder before any snapshot or write', async () => {
     const { facade, documentService, noteOrganizationService } = build();
-    documentService.getHeldDocument.mockRejectedValue(
+    documentService.assertRole.mockRejectedValue(
       new ForbiddenException('Esta nota no te pertenece'),
     );
     const snapshot = jest.spyOn(facade, 'snapshotVersion');
@@ -41,7 +43,7 @@ describe('DocumentsFacadeService.restoreVersion (SEC1)', () => {
       ForbiddenException,
     );
 
-    expect(documentService.getHeldDocument).toHaveBeenCalledWith(7, UUID);
+    expect(documentService.assertRole).toHaveBeenCalledWith(7, UUID, 'editor');
     expect(snapshot).not.toHaveBeenCalled();
     expect(noteOrganizationService.createVersion).not.toHaveBeenCalled();
     expect(documentService.updateDocument).not.toHaveBeenCalled();
@@ -49,7 +51,7 @@ describe('DocumentsFacadeService.restoreVersion (SEC1)', () => {
 
   it('a holder gets the snapshot and then the restore', async () => {
     const { facade, documentService } = build();
-    documentService.getHeldDocument.mockResolvedValue({ id: 7 });
+    documentService.assertRole.mockResolvedValue('editor');
     const snapshot = jest
       .spyOn(facade, 'snapshotVersion')
       .mockResolvedValue(undefined as any);
@@ -57,7 +59,7 @@ describe('DocumentsFacadeService.restoreVersion (SEC1)', () => {
 
     await facade.restoreVersion(3, UUID);
 
-    expect(snapshot).toHaveBeenCalledWith(7, 'Antes de restaurar');
+    expect(snapshot).toHaveBeenCalledWith(7, 'Antes de restaurar', UUID);
     expect(documentService.updateDocument).toHaveBeenCalledWith(7, UUID, {
       content: '<p>old</p>',
     });
@@ -76,6 +78,7 @@ describe('DocumentsFacadeService link index and search', () => {
     const facade = new DocumentsFacadeService(
       logger as any,
       documentService as any,
+      {} as any,
       {} as any,
       {} as any,
       {} as any,

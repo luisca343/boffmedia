@@ -57,6 +57,10 @@ interface NotesEditorProps {
   width: Width;
   /** Rotulador colour (Ajustes) the selection bubble paints with. Defaults to the first marker. */
   marker?: MarkerKey;
+  /** Viewers, and a writer who lost the turno: the body cannot be edited (RF-32, RF-35). */
+  readOnly?: boolean;
+  /** The writer put the caret in the page: the page takes the turno. */
+  onFocus?: () => void;
   onSave: (html: string) => void;
   onDirty: () => void;
   onWords: (words: number) => void;
@@ -185,6 +189,7 @@ export default function NotesEditor(props: NotesEditorProps) {
       autosave: {
         waitingTime: 700,
         save: (editor: Editor) => {
+          if (cb.current.readOnly) return Promise.resolve();
           cb.current.onSave(editor.getData());
           return Promise.resolve();
         },
@@ -230,10 +235,19 @@ export default function NotesEditor(props: NotesEditorProps) {
   useEffect(() => {
     const ed = editorRef.current;
     if (!ed || props.content == null || props.content === rawInitial.current) return;
-    if (ed.ui.focusTracker.isFocused) return;
+    // A read-only page has no live typing to protect: it follows the note even with the caret in it.
+    if (ed.ui.focusTracker.isFocused && !props.readOnly) return;
     const next = upgradeLegacyContent(props.content);
     if (ed.getData() !== next) ed.setData(next);
   }, [props.content]);
+
+  // Read-only for viewers and for whoever is waiting on another writer's turno. Only the editable
+  // flag changes: the data pipeline (wikilinks, callouts, todos, tables, images) is untouched.
+  useEffect(() => {
+    if (!editor) return;
+    if (props.readOnly) editor.enableReadOnlyMode?.("nt-turn");
+    else editor.disableReadOnlyMode?.("nt-turn");
+  }, [editor, props.readOnly]);
 
   return (
     <>
@@ -262,7 +276,8 @@ export default function NotesEditor(props: NotesEditorProps) {
   
           // Blur commits.
           editor.ui.focusTracker.on("change:isFocused", (_e: unknown, _n: unknown, focused: boolean) => {
-            if (!focused) editor.plugins.get("Autosave").save();
+            if (focused) cb.current.onFocus?.();
+            else if (!cb.current.readOnly) editor.plugins.get("Autosave").save();
           });
   
           // Wikilink chip → open that note. A native DOM listener, NOT the view
@@ -301,8 +316,8 @@ export default function NotesEditor(props: NotesEditorProps) {
           });
         }}
       />
-      <SlashMenu editor={editor} />
-      <SelectionBubble editor={editor} marker={props.marker ?? "m1"} />
+      <SlashMenu editor={props.readOnly ? null : editor} />
+      <SelectionBubble editor={props.readOnly ? null : editor} marker={props.marker ?? "m1"} />
     </>
   );
 }

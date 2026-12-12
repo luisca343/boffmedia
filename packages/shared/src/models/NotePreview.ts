@@ -8,6 +8,18 @@ export type NotePreview = {
      */
     id: number;
     /**
+     * The caller's role on this note
+     */
+    role: NotePreview.role;
+    /**
+     * Uuid of the note owner; null for a legacy note nobody owns
+     */
+    ownerUuid: string | null;
+    /**
+     * Name of the note owner
+     */
+    ownerName: string | null;
+    /**
      * Note title
      */
     title: string;
@@ -52,4 +64,14 @@ export type NotePreview = {
      */
     updatedAt: string;
 };
+export namespace NotePreview {
+    /**
+     * The caller's role on this note
+     */
+    export enum role {
+        OWNER = 'owner',
+        EDITOR = 'editor',
+        VIEWER = 'viewer',
+    }
+}
 

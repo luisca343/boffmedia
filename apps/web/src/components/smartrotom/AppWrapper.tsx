@@ -69,7 +69,10 @@ export default function AppWrapper({
   const router = useRouter()
   const pathname = usePathname()
   const isPublicSmartRotomRoute =
-    pathname === "/smartrotom/changelog" || pathname.startsWith("/smartrotom/changelog/")
+    pathname === "/smartrotom/changelog" ||
+    pathname.startsWith("/smartrotom/changelog/") ||
+    // A note's public link opens for anyone, signed in or not (Notas, RF-34).
+    pathname.startsWith("/smartrotom/notas/p/")
 
   // Out of the game there is no MCEF bridge and no reason for SmartRotom to own
   // a login form: `/entrar` is the single entry point, and it comes back here.

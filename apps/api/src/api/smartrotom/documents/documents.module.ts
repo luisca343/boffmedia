@@ -5,6 +5,7 @@ import { ResponseModule } from '@api/_utils/response/response.module';
 import { DrizzleModule } from '@api/_utils/drizzle/drizzle.module';
 import { TournamentsModule } from '@api/boffmedia/tournaments/tournaments.module';
 import { GobiernoModule } from '@api/smartrotom/gobierno/gobierno.module';
+import { NotificationsModule } from '@api/smartrotom/notifications/notifications.module';
 
 // Import repositories and tokens
 import { DocumentsRepository } from '@api/smartrotom/documents/repositories/documents.repository';
@@ -21,6 +22,7 @@ import {
 // Import domain services
 import { DocumentService } from './services/document.service';
 import { NoteService } from './services/note.service';
+import { NoteTurnService } from './services/note-turn.service';
 import { NoteOrganizationService } from './services/note-organization.service';
 import { NewsService } from './services/news.service';
 import { FurretIssueService } from './services/furret-issue.service';
@@ -47,6 +49,7 @@ import { FurretController } from './furret.controller';
     DrizzleModule,
     TournamentsModule,
     GobiernoModule,
+    NotificationsModule,
   ],
   controllers: [
     NotesController,
@@ -67,6 +70,7 @@ import { FurretController } from './furret.controller';
     },
     DocumentService,
     NoteService,
+    NoteTurnService,
     NoteOrganizationService,
     NewsService,
     FurretIssueService,
