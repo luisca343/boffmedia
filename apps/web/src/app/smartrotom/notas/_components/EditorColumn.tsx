@@ -3,7 +3,7 @@
 import { useCallback, useState } from "react";
 import type { NoteFolder, NoteTag } from "@boffmedia/shared";
 import { NoPane } from "./StateViews";
-import { ContextPanel } from "./ContextPanel";
+import { ContextPanel, type LinksData } from "./ContextPanel";
 import { NotePane, type PaneHandlers, type PaneNav, type SaveState } from "./NotePane";
 import type { NoteVM } from "../_types";
 import type { Reading, Width } from "../_hooks/useNotesTheme";
@@ -29,9 +29,11 @@ interface EditorColumnProps extends PaneHandlers {
   onNew: () => void;
   newBusy?: boolean;
   onOpenTemplates: () => void;
+  /** Link index + handlers for the panel's Enlaces tab. */
+  links?: LinksData;
 }
 
-// The note page and, beside it, the details panel (Esquema + Info). The panel's outline and word
+// The note page and, beside it, the details panel (Esquema + Enlaces + Info). The panel's outline and word
 // count come from what the page reports (NotePane), not from a fetch of every note.
 export function EditorColumn(props: EditorColumnProps) {
   const { active } = props;
@@ -74,6 +76,7 @@ export function EditorColumn(props: EditorColumnProps) {
           onClose={props.onTogglePanel}
           onMove={() => props.onMove(active)}
           onColor={() => props.onColor(active, { x: Math.max(8, window.innerWidth - 320), y: 180 })}
+          links={props.links}
         />
       )}
     </div>

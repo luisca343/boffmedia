@@ -76,7 +76,10 @@
       "folders": "Carpetas",
       "tags": "Etiquetas",
       "nothing": "Nada con eso",
-      "createNamed": "Crear la nota «{q}»"
+      "createNamed": "Crear la nota «{q}»",
+      "searching": "Buscando en el texto…",
+      "searchFailed": "No se pudo buscar en el texto de las notas.",
+      "inBody": "En el texto"
     },
     "capture": {
       "text": "Texto de la captura",
@@ -204,7 +207,8 @@
       "forward": "Nota siguiente (Alt →)",
       "backList": "Volver a la lista",
       "syncSaving": "Guardando…",
-      "syncError": "Un cambio sin guardar"
+      "syncError": "Un cambio sin guardar",
+      "map": "Mapa"
     },
     "home": {
       "title": "Inicio",
@@ -434,6 +438,54 @@
       "tagTitle": "Eliminar etiqueta",
       "tagBody": "La etiqueta «{name}» se quitará de todas las notas. Las notas no se borran.",
       "tagAction": "Eliminar etiqueta"
+    },
+    "links": {
+      "from": "Enlazada desde · {count}",
+      "to": "Enlaza a · {count}",
+      "fromEmpty": "Ninguna nota enlaza aquí todavía. Escribe [[ en otra nota para enlazarla.",
+      "toEmpty": "Esta nota aún no enlaza a ninguna otra. Escribe [[ para enlazar una.",
+      "uncreated": "sin crear",
+      "create": "Crear",
+      "createAria": "Crear la nota «{title}»",
+      "openAria": "Abrir «{title}»",
+      "localMap": "Mapa de las notas vecinas",
+      "seeInMap": "Ver en el Mapa",
+      "loading": "Cargando enlaces…",
+      "failed": "No se pudieron cargar los enlaces.",
+      "retry": "Reintentar",
+      "created": "Nota «{title}» creada"
+    },
+    "map": {
+      "title": "Mapa",
+      "all": "Todas",
+      "filterLabel": "Filtrar por carpeta",
+      "near": "Solo vecinas",
+      "zoomIn": "Acercar",
+      "zoomOut": "Alejar",
+      "fit": "Ajustar",
+      "fitAria": "Ajustar a la ventana",
+      "zoomLevel": "Zoom {pct}%",
+      "tools": "Herramientas del mapa",
+      "canvas": "Mapa de las notas y sus enlaces. Arrastra para moverlo y usa la rueda para acercar. Con teclado, abre los enlaces desde la pestaña Enlaces de una nota.",
+      "legendFolder": "Color: carpeta",
+      "legendGhost": "Nota sin crear",
+      "stats": "{notes, plural, one {# nota} other {# notas}} · {links, plural, one {# enlace} other {# enlaces}}",
+      "emptyTitle": "Aún no hay nada que unir",
+      "emptyBody": "Cuando una nota enlace a otra con [[, las verás conectadas aquí.",
+      "loading": "Cargando el mapa…",
+      "failed": "No se pudo cargar el mapa.",
+      "retry": "Reintentar",
+      "clearSel": "Quitar la selección",
+      "openNote": "Abrir la nota",
+      "createNote": "Crear esta nota",
+      "ghostBody": "Hay un enlace a esta nota, pero todavía no existe.",
+      "noSnippet": "Esta nota aún no tiene texto.",
+      "neighbours": "{count, plural, one {# nota vecina} other {# notas vecinas}}",
+      "noFolder": "Sin carpeta",
+      "nodeNote": "{title}, nota",
+      "nodeGhost": "{title}, nota sin crear",
+      "nodeSelected": "{title}, seleccionada",
+      "nodeDimmed": "no vecina"
     }
   }
 }

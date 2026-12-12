@@ -2,7 +2,11 @@ import {
   RotomDocument,
   RotomUserDocument,
 } from '@/_db/schema/SmartRotomDocuments';
-import { DocumentShare, NotePreview } from '../documents.repository';
+import {
+  DocumentShare,
+  NotePreview,
+  NoteBodyRow,
+} from '../documents.repository';
 
 export interface DocumentMutation {
   title?: string;
@@ -17,6 +21,8 @@ export interface IDocumentsRepository {
   findDocumentById(id: number): Promise<RotomDocument | null>;
   findUserDocuments(uuid: string): Promise<NotePreview[]>;
   findTrashedDocuments(uuid: string): Promise<NotePreview[]>;
+  findLinkSources(uuid: string): Promise<NoteBodyRow[]>;
+  searchNotes(uuid: string, q: string): Promise<NoteBodyRow[]>;
   createDocument(documentData: {
     title: string;
     content: string;

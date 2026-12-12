@@ -3,6 +3,7 @@ import {
   Controller,
   Get,
   Param,
+  Query,
   ParseIntPipe,
   Post,
   Put,
@@ -33,10 +34,13 @@ import {
   UpdateDocumentDto,
   AddNoteToUserDto,
 } from './dto/document.dto';
+import { NoteSearchQueryDto } from './dto/note-search-query.dto';
 
 import {
   Document,
   NotePreview,
+  NoteLinkIndexEntry,
+  NoteSearchHit,
   CreateNoteResponse,
   SaveDocumentResponse,
 } from './entities/document.entity';
@@ -207,6 +211,27 @@ export class NotesController {
   })
   async getNotes(@CurrentMcUuid() uuid: string): Promise<NotePreview[]> {
     return await this.documentsFacadeService.getUserNotes(uuid);
+  }
+
+  @Get('index')
+  @ApiOperation({
+    summary: "Get the caller's link index (wiki links and snippet per note)",
+  })
+  @ApiResponse({ status: HttpStatus.OK, type: [NoteLinkIndexEntry] })
+  async getLinkIndex(
+    @CurrentMcUuid() uuid: string,
+  ): Promise<NoteLinkIndexEntry[]> {
+    return await this.documentsFacadeService.getLinkIndex(uuid);
+  }
+
+  @Get('search')
+  @ApiOperation({ summary: "Search titles and bodies of the caller's notes" })
+  @ApiResponse({ status: HttpStatus.OK, type: [NoteSearchHit] })
+  async searchNotes(
+    @Query() query: NoteSearchQueryDto,
+    @CurrentMcUuid() uuid: string,
+  ): Promise<NoteSearchHit[]> {
+    return await this.documentsFacadeService.searchNotes(uuid, query.q);
   }
 
   @Post('create')

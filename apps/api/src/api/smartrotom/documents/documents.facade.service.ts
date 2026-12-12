@@ -11,6 +11,9 @@ import {
 } from './services/document.service';
 import { NoteService } from './services/note.service';
 import { toSnippet } from './services/note-snippet';
+import { extractWikiTitles } from './services/note-links';
+import { toSearchWindow } from './services/note-search';
+import { NoteLinkIndexEntry, NoteSearchHit } from './entities/document.entity';
 import {
   NoteOrganizationService,
   CreateFolderRequest,
@@ -220,6 +223,26 @@ export class DocumentsFacadeService {
       if (error instanceof HttpException) throw error;
       throw new Error(`Failed to retrieve notes: ${error.message}`);
     }
+  }
+
+  /** One entry per live held note: its wiki-link titles and a body snippet. */
+  async getLinkIndex(uuid: string): Promise<NoteLinkIndexEntry[]> {
+    const rows = await this.documentService.getLinkSources(uuid);
+    return rows.map((row) => ({
+      id: row.id,
+      links: extractWikiTitles(row.content),
+      snippet: toSnippet(row.content, row.title),
+    }));
+  }
+
+  /** Title-or-body search over the caller's live held notes (max 30). */
+  async searchNotes(uuid: string, q: string): Promise<NoteSearchHit[]> {
+    const rows = await this.documentService.searchNotes(uuid, q);
+    return rows.map((row) => ({
+      id: row.id,
+      title: row.title,
+      ...toSearchWindow(row.content, q),
+    }));
   }
 
   async getTrashedNotes(uuid: string): Promise<NotePreview[]> {

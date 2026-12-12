@@ -289,3 +289,48 @@ export class SaveDocumentResponse {
   })
   id: number;
 }
+
+export class NoteLinkIndexEntry {
+  @ApiProperty({ example: 123, description: 'Note ID' })
+  id: number;
+
+  @ApiProperty({
+    type: [String],
+    example: ['Ruta 3', 'Torneo'],
+    description: 'Distinct wiki-link titles found in the note body',
+  })
+  links: string[];
+
+  @ApiProperty({
+    example: 'Comprar pociones y revisar la ruta 3…',
+    description: 'Plain-text preview of the body (max 140 chars)',
+  })
+  snippet: string;
+}
+
+export class NoteSearchHit {
+  @ApiProperty({ example: 123, description: 'Note ID' })
+  id: number;
+
+  @ApiProperty({ example: 'Lista de compras', description: 'Note title' })
+  title: string;
+
+  @ApiProperty({
+    example: '…revisar las pociones antes del torneo…',
+    description: 'Plain-text window around the first body match',
+  })
+  snippet: string;
+
+  @ApiProperty({
+    example: 11,
+    description: 'Offset of the match inside snippet',
+  })
+  matchStart: number;
+
+  @ApiProperty({
+    example: 8,
+    description:
+      'Length of the match inside snippet; 0 when only the title matched',
+  })
+  matchLength: number;
+}

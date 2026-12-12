@@ -1,8 +1,9 @@
 "use client";
 
-import { useId, useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
-import type { NoteFolder, NoteTag } from "@boffmedia/shared";
+import type { NoteFolder, NoteSearchHit, NoteTag } from "@boffmedia/shared";
+import { DocumentsService } from "@/services/api/smartrotom/documentsService";
 import { Button, Overlay, MODAL_PANEL, Icon, Kbd, type IconName } from "../ui";
 import { fold } from "../editor/slashItems";
 import { MARKERS, markerOfType, toMarkerKey } from "../../_utils/colors";
@@ -17,13 +18,14 @@ export interface Command {
 }
 
 type Row =
-  | { kind: "note"; id: string; note: NoteVM }
+  | { kind: "note"; id: string; note: NoteVM; hit?: NoteSearchHit }
   | { kind: "folder"; id: string; folder: NoteFolder }
   | { kind: "tag"; id: string; tag: NoteTag }
   | { kind: "cmd"; id: string; cmd: Command };
 
-// Ctrl K (RF-13): search over note TITLES, folders, tags and actions. Body search arrives with
-// SL2, so nothing here promises it. Arrows move, Enter runs, Esc closes (ModalShell).
+// Ctrl K (RF-13, RF-23): notes by title (instant, local) and, from 2 characters, by body (server,
+// debounced), plus folders, tags and actions. A body hit shows its snippet with the match marked
+// (rendered as text, never as HTML). Arrows move, Enter runs, Esc closes (ModalShell).
 // `folders`, `tags` and their open handlers are optional so a caller can offer fewer destinations.
 export function CommandPalette({
   notes,
@@ -55,11 +57,67 @@ export function CommandPalette({
   const optId = (i: number) => `${uid}-opt-${i}`;
   const needle = fold(q);
 
+  // Body search: one request per settled query; an older answer never replaces a newer one.
+  const term = q.trim().slice(0, 64);
+  const searchable = term.length >= 2;
+  const [found, setFound] = useState<{ term: string; hits: NoteSearchHit[] } | null>(null);
+  const [searchState, setSearchState] = useState<"idle" | "loading" | "error">("idle");
+  const seq = useRef(0);
+  useEffect(() => {
+    if (!searchable) {
+      seq.current += 1;
+      setFound(null);
+      setSearchState("idle");
+      return;
+    }
+    const mine = ++seq.current;
+    setSearchState("loading");
+    const timer = window.setTimeout(async () => {
+      try {
+        const res = await DocumentsService.searchNotes(term);
+        if (mine !== seq.current) return;
+        if (res.success && Array.isArray(res.data)) {
+          setFound({ term, hits: res.data });
+          setSearchState("idle");
+        } else {
+          setSearchState("error");
+        }
+      } catch {
+        if (mine === seq.current) setSearchState("error");
+      }
+    }, 250);
+    return () => window.clearTimeout(timer);
+  }, [term, searchable]);
+
   const groups = useMemo(() => {
     const has = (s: string) => fold(s).includes(needle);
-    const noteRows: Row[] = (needle ? notes.filter((n) => has(n.title)) : notes.slice().sort((a, b) => b.updatedMs - a.updatedMs))
-      .slice(0, needle ? 8 : 5)
-      .map((n) => ({ kind: "note", id: `n${n.id}`, note: n }));
+    let noteRows: Row[];
+    if (!needle) {
+      noteRows = notes
+        .slice()
+        .sort((a, b) => b.updatedMs - a.updatedMs)
+        .slice(0, 5)
+        .map((n) => ({ kind: "note", id: `n${n.id}`, note: n }));
+    } else {
+      // Server hits (title + body, ranked) first; local title matches fill in while it answers.
+      const byId = new Map(notes.map((n) => [n.id, n]));
+      const rows: Row[] = [];
+      const seen = new Set<number>();
+      if (found && found.term === term) {
+        for (const h of found.hits) {
+          const n = byId.get(h.id);
+          if (!n || seen.has(n.id)) continue;
+          seen.add(n.id);
+          rows.push({ kind: "note", id: `n${n.id}`, note: n, hit: h });
+        }
+      }
+      for (const n of notes) {
+        if (seen.has(n.id) || !has(n.title)) continue;
+        seen.add(n.id);
+        rows.push({ kind: "note", id: `n${n.id}`, note: n });
+      }
+      noteRows = rows.slice(0, 12);
+    }
     const folderRows: Row[] = needle
       ? folders.filter((f) => has(f.name)).slice(0, 5).map((f) => ({ kind: "folder", id: `f${f.id}`, folder: f }))
       : [];
@@ -73,7 +131,7 @@ export function CommandPalette({
       { key: "tags", label: t("palette.tags"), rows: tagRows },
       { key: "actions", label: t("palette.actions"), rows: cmdRows },
     ].filter((g) => g.rows.length);
-  }, [notes, folders, tags, commands, needle, t]);
+  }, [notes, folders, tags, commands, needle, t, found, term]);
 
   const flat = useMemo(() => groups.flatMap((g) => g.rows), [groups]);
 
@@ -146,14 +204,25 @@ export function CommandPalette({
                     onClick={() => run(i)}
                     className={`flex min-h-10 cursor-pointer items-center gap-2.5 rounded-[9px] px-2.5 py-2 ${active ? "bg-nt-hover-strong" : ""}`}
                   >
-                    <RowBody row={r} untitled={t("list.untitled")} />
+                    <RowBody row={r} untitled={t("list.untitled")} where={r.kind === "note" ? folderName(folders, r.note.folderId) : ""} />
                   </div>
                 );
               })}
             </div>
           ))}
 
-          {flat.length === 0 && (
+          {searchable && searchState === "loading" && (
+            <p role="status" className="m-0 px-2.5 py-2 text-[13px] text-nt-ink3">
+              {t("palette.searching")}
+            </p>
+          )}
+          {searchable && searchState === "error" && (
+            <p role="status" className="m-0 px-2.5 py-2 text-[13px] text-nt-ink3">
+              {t("palette.searchFailed")}
+            </p>
+          )}
+
+          {flat.length === 0 && searchState !== "loading" && (
             <div className="flex flex-col items-center gap-2.5 px-4 py-[26px] text-center text-nt-ink2">
               <h3 className="m-0 font-nt-display text-[19px] font-bold text-nt-ink [font-variation-settings:'wdth'_82]">{t("palette.nothing")}</h3>
               <p className="m-0">{t("list.noMatch")}</p>
@@ -187,7 +256,26 @@ function Dab({ rgb }: { rgb?: string }) {
   );
 }
 
-function RowBody({ row, untitled }: { row: Row; untitled: string }) {
+function folderName(folders: NoteFolder[], id: number | null | undefined): string {
+  return folders.find((f) => f.id === id)?.name ?? "";
+}
+
+/** A body-hit snippet with the matched run marked. `matchLength` 0 (title or accent-folded hit) marks nothing. */
+function Snippet({ hit }: { hit: NoteSearchHit }) {
+  const { snippet, matchStart, matchLength } = hit;
+  if (!matchLength || matchStart < 0 || matchStart + matchLength > snippet.length) return <>{snippet}</>;
+  return (
+    <>
+      {snippet.slice(0, matchStart)}
+      <mark className="rounded-[.2em_.5em_.25em_.55em/.5em_.2em_.5em_.25em] bg-nt-mk px-[.22em] py-[.04em] text-[#141B2D] [box-decoration-break:clone]">
+        {snippet.slice(matchStart, matchStart + matchLength)}
+      </mark>
+      {snippet.slice(matchStart + matchLength)}
+    </>
+  );
+}
+
+function RowBody({ row, untitled, where }: { row: Row; untitled: string; where: string }) {
   if (row.kind === "cmd") {
     return (
       <>
@@ -204,8 +292,15 @@ function RowBody({ row, untitled }: { row: Row; untitled: string }) {
         <Dab rgb={m ? MARKERS[m].rgb : undefined} />
         <span className="min-w-0 flex-1">
           <b className="block truncate">{row.note.title || untitled}</b>
-          {row.note.snippet && <span className="block truncate text-[13px] text-nt-ink2">{row.note.snippet}</span>}
+          {row.hit ? (
+            <span className="block truncate text-[13px] text-nt-ink2">
+              <Snippet hit={row.hit} />
+            </span>
+          ) : (
+            row.note.snippet && <span className="block truncate text-[13px] text-nt-ink2">{row.note.snippet}</span>
+          )}
         </span>
+        {where && <span className="whitespace-nowrap text-xs text-nt-ink3 m-phone:hidden">{where}</span>}
       </>
     );
   }

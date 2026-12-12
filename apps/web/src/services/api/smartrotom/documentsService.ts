@@ -12,6 +12,8 @@ import type {
   ClapResponse,
   Document,
   NotePreview,
+  NoteLinkIndexEntry,
+  NoteSearchHit,
   CreateNoteResponse,
   SaveDocumentResponse,
   News,
@@ -90,6 +92,16 @@ export class DocumentsService {
     return rotomAuthedGET<NotePreview[]>('/documents/notes');
   }
   
+  /** One request for the whole library's wikilinks: per live note, its link titles and snippet. */
+  static getLinkIndex() {
+    return rotomAuthedGET<NoteLinkIndexEntry[]>('/documents/index');
+  }
+
+  /** Body + title search over the caller's live notes. `q` is 2..64 characters. */
+  static searchNotes(q: string) {
+    return rotomAuthedGET<NoteSearchHit[]>(`/documents/search?q=${encodeURIComponent(q)}`);
+  }
+
   /**
    * Create a new note
    */

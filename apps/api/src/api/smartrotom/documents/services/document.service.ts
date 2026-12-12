@@ -10,6 +10,7 @@ import { IDocumentsRepository } from '../repositories/interfaces/documents.repos
 import {
   DocumentDetails,
   NotePreview,
+  NoteBodyRow,
 } from '../repositories/documents.repository';
 import { sanitizeRichText } from '@/common/html/sanitize-rich-text';
 
@@ -110,6 +111,14 @@ export class DocumentService {
 
   async getUserDocuments(uuid: string): Promise<NotePreview[]> {
     return this.documentsRepository.findUserDocuments(uuid);
+  }
+
+  async getLinkSources(uuid: string): Promise<NoteBodyRow[]> {
+    return this.documentsRepository.findLinkSources(uuid);
+  }
+
+  async searchNotes(uuid: string, q: string): Promise<NoteBodyRow[]> {
+    return this.documentsRepository.searchNotes(uuid, q);
   }
 
   async getTrashedDocuments(uuid: string): Promise<NotePreview[]> {

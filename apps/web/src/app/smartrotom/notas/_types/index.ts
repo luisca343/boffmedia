@@ -2,7 +2,7 @@ import type { NotePreview } from "@boffmedia/shared";
 
 export type ViewType = "smart" | "folder" | "tag" | "trash";
 
-// Smart-view ids in SL1: home (Inicio) | all (Todas las notas). Trash is its own type.
+// Smart-view ids: home (Inicio) | all (Todas las notas) | map (Mapa). Trash is its own type.
 export interface View {
   type: ViewType;
   id: string | number;

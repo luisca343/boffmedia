@@ -10,6 +10,7 @@ import { useNotesData } from "./_hooks/useNotesData";
 import { useNotesTheme } from "./_hooks/useNotesTheme";
 import { useLayoutMode } from "./_hooks/useLayoutMode";
 import { useRecents } from "./_hooks/useRecents";
+import { useLinkIndex } from "./_hooks/useLinkIndex";
 import { useShortcuts } from "./_hooks/useShortcuts";
 import { descendants } from "./_utils/tree";
 import { MARKER_KEYS, markerOfType, type MarkerKey } from "./_utils/colors";
@@ -19,6 +20,8 @@ import { Sidebar, type SyncState } from "./_components/Sidebar";
 import { NoteList, TrashView, type ListKind } from "./_components/NoteList";
 import { EditorColumn } from "./_components/EditorColumn";
 import { HomeView } from "./_components/HomeView";
+import { MapView } from "./_components/MapView";
+import type { LinksData } from "./_components/ContextPanel";
 import { TabBar } from "./_components/TopNav";
 import { OfflineBand, SessionEndedState } from "./_components/StateViews";
 import type { SaveState } from "./_components/NotePane";
@@ -64,15 +67,17 @@ export default function NotesPage() {
   const [selectTitleId, setSelectTitleId] = useState<number | null>(null);
   const [selectionKey, setSelectionKey] = useState(0);
   const [saveState, setSaveState] = useState<SaveState>("saved");
+  const [mapFocus, setMapFocus] = useState<number | null>(null);
 
   const phone = mode === "m-phone";
   const isHome = view.type === "smart" && view.id === "home";
+  const isMap = view.type === "smart" && view.id === "map";
   const isTrash = view.type === "trash";
   const active = openId != null ? notes.find((n) => n.id === openId) ?? null : null;
   // Wide layout with the details panel open and not much room: the list becomes an overlay.
-  const crowd = mode === "m-wide" && panel && !!active && !isHome && !isTrash && size.w < 1400;
+  const crowd = mode === "m-wide" && panel && !!active && !isHome && !isMap && !isTrash && size.w < 1400;
   const drawerOpen = drawer && mode !== "m-wide";
-  const listIsOverlay = !!active && (mode === "m-compact" || crowd) && !isHome && !isTrash;
+  const listIsOverlay = !!active && (mode === "m-compact" || crowd) && !isHome && !isMap && !isTrash;
 
   // Drop the drawer / list overlay when the layout stops needing them.
   useEffect(() => {
@@ -82,10 +87,15 @@ export default function NotesPage() {
   const status: "loading" | "error" | "ready" =
     data.isLoading && notes.length === 0 ? "loading" : states.error && notes.length === 0 ? "error" : "ready";
 
+  // One link index for the whole library (RF-20): feeds the panel's Enlaces tab and the Mapa.
+  const noteIds = useMemo(() => notes.map((n) => n.id), [notes]);
+  const linkIdx = useLinkIndex(noteIds);
+
   // ---- navigation ----
   const go = useCallback(
     (v: View) => {
       setView(v);
+      setMapFocus(null);
       setDrawer(false);
       setListOn(false);
       setMenu(null);
@@ -102,7 +112,7 @@ export default function NotesPage() {
       recents.visit(id);
       setListOn(false);
       setDrawer(false);
-      setView((v) => (v.type === "trash" || (v.type === "smart" && v.id === "home") ? { type: "smart", id: "all" } : v));
+      setView((v) => (v.type === "trash" || (v.type === "smart" && (v.id === "home" || v.id === "map")) ? { type: "smart", id: "all" } : v));
     },
     [recents],
   );
@@ -112,9 +122,17 @@ export default function NotesPage() {
       if (to == null) return;
       setOpenId(to);
       setSelectTitleId(null);
-      setView((v) => (v.type === "trash" || (v.type === "smart" && v.id === "home") ? { type: "smart", id: "all" } : v));
+      setView((v) => (v.type === "trash" || (v.type === "smart" && (v.id === "home" || v.id === "map")) ? { type: "smart", id: "all" } : v));
     },
     [],
+  );
+
+  const openMapFor = useCallback(
+    (id: number) => {
+      go({ type: "smart", id: "map" });
+      setMapFocus(id);
+    },
+    [go],
   );
 
   const closePage = useCallback(() => {
@@ -378,6 +396,17 @@ export default function NotesPage() {
     [actions, go, t, view],
   );
 
+  const linksData: LinksData = {
+    index: linkIdx.index,
+    loading: linkIdx.loading,
+    failed: linkIdx.failed,
+    onRetry: () => void linkIdx.refresh(),
+    notes,
+    onOpenNote: (id) => openNote(id),
+    onCreate: (title) => void createLinked(title),
+    onOpenMap: openMapFor,
+  };
+
   const tagNote = tagPick ? notes.find((n) => n.id === tagPick.noteId) : undefined;
   const rootCls = [
     "nt-app relative flex h-[calc(100dvh_-_var(--sr-nav-h,3rem))] w-full min-w-0 overflow-hidden bg-nt-desk font-nt text-[14px] leading-[1.45] text-nt-ink outline-none",
@@ -388,7 +417,7 @@ export default function NotesPage() {
     .filter(Boolean)
     .join(" ");
 
-  const showList = !isHome && !isTrash && !states.sessionEnded;
+  const showList = !isHome && !isMap && !isTrash && !states.sessionEnded;
   const hasPage = showList && !!active;
 
   return (
@@ -450,6 +479,19 @@ export default function NotesPage() {
               onNew={() => void newNote()}
               onTemplates={() => setModal("templates")}
               onGoAll={() => go({ type: "smart", id: "all" })}
+            />
+          ) : isMap ? (
+            <MapView
+              key={mapFocus ?? "all"}
+              notes={notes}
+              folders={folders}
+              index={linkIdx.index}
+              loading={linkIdx.loading}
+              failed={linkIdx.failed}
+              onRetry={() => void linkIdx.refresh()}
+              focusId={mapFocus}
+              onOpenNote={(id) => openNote(id)}
+              onCreate={(title) => void createLinked(title)}
             />
           ) : isTrash ? (
             <TrashView
@@ -528,7 +570,12 @@ export default function NotesPage() {
                   panelOn={panel}
                   onTogglePanel={() => setPanel((p) => !p)}
                   selectTitle={!!active && selectTitleId === active.id}
-                  onSave={(id, html, title) => actions.saveNote(id, { content: html, title })}
+                  onSave={async (id, html, title) => {
+                    const ok = await actions.saveNote(id, { content: html, title });
+                    if (ok) linkIdx.noteSaved(id, html);
+                    return ok;
+                  }}
+                  links={linksData}
                   onSaveState={setSaveState}
                   onTogglePin={(n) => void actions.setPinned(n.id, !n.pinned)}
                   onMenu={noteMenu}

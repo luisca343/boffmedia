@@ -3,16 +3,17 @@
 import { useId, useMemo, useState, type ReactNode } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import type { NoteFolder, NoteTag } from "@boffmedia/shared";
-import { Icon, IconButton, MiniTag } from "./ui";
-import { outline } from "../_utils/wikilinks";
+import { Button, Icon, IconButton, MiniTag } from "./ui";
+import { backlinks, outgoing, outline, type LinkIndexEntry } from "../_utils/wikilinks";
+import { buildGraph, filterNodes, layout, neighbours, noteNodeId, type GraphNode } from "../_utils/graphLayout";
 import { wordCount } from "../_utils/content";
 import { fullDate } from "../_utils/format";
-import { MARKERS, markerOfType } from "../_utils/colors";
+import { MARKERS, markerOfType, toMarkerKey } from "../_utils/colors";
 import type { NoteVM } from "../_types";
 
-// The page's details panel (RF-14): Esquema (jump between headings) and Info. Info shows only
-// what the API can back today: created / edited, size, folder, tags and marker colour. No links,
-// sharing or history (those arrive with their slices).
+// The page's details panel (RF-14): Esquema (jump between headings), Enlaces (RF-21: who links here,
+// what this note links to, a small local map) and Info. Info shows only what the API can back today:
+// created / edited, size, folder, tags and marker colour. No sharing or history (later slices).
 //
 // Layout: 300px beside the page (270 at m-compact). At m-narrow / m-compact it floats over the
 // page's right edge, at m-phone it is a bottom sheet; the parent must be `relative`.
@@ -30,9 +31,25 @@ interface ContextPanelProps {
   onMove?: () => void;
   /** Makes the Color chip a button that opens the marker picker. */
   onColor?: () => void;
+  /** Link data for the Enlaces tab; without it the tab is not offered. */
+  links?: LinksData;
 }
 
-type Tab = "outline" | "info";
+/** What the Enlaces tab reads: the library link index joined with the live notes, plus handlers. */
+export interface LinksData {
+  index: LinkIndexEntry[];
+  loading: boolean;
+  failed: boolean;
+  onRetry: () => void;
+  notes: NoteVM[];
+  onOpenNote: (id: number) => void;
+  /** Creates the note for an unresolved title. */
+  onCreate: (title: string) => void;
+  /** Opens the Mapa focused on this note. */
+  onOpenMap: (id: number) => void;
+}
+
+type Tab = "outline" | "links" | "info";
 
 export function ContextPanel(props: ContextPanelProps) {
   const t = useTranslations("notas");
@@ -53,7 +70,7 @@ export function ContextPanel(props: ContextPanelProps) {
     >
       <div className="flex h-14 flex-none items-center gap-1 border-b border-nt-line px-2.5 m-compact:h-11">
         <div role="tablist" aria-label={t("panel.label")} className="inline-flex flex-1 gap-0.5 rounded-[9px] bg-nt-hover-strong p-[3px]">
-          {(["outline", "info"] as const).map((k) => (
+          {(props.links ? (["outline", "links", "info"] as const) : (["outline", "info"] as const)).map((k) => (
             <button
               key={k}
               type="button"
@@ -100,6 +117,8 @@ export function ContextPanel(props: ContextPanelProps) {
           ) : (
             <p className="mx-2 my-1.5 text-nt-ink3">{t("panel.outlineEmpty")}</p>
           ))}
+
+        {tab === "links" && props.links && <LinksTab note={note} folders={folders} data={props.links} />}
 
         {tab === "info" && (
           <dl className="m-0 grid grid-cols-[96px_1fr] items-start gap-x-2.5 gap-y-[9px]">
@@ -171,5 +190,164 @@ function Chip({
     </button>
   ) : (
     <span className={cls}>{children}</span>
+  );
+}
+
+const LOCAL_W = 268;
+const LOCAL_H = 170;
+const LOCAL_MAX = 6;
+
+function folderRgb(folders: NoteFolder[], folderId: number | null | undefined): string | null {
+  const f = folders.find((x) => x.id === folderId);
+  const m = f ? toMarkerKey(f.color) : null;
+  return m ? MARKERS[m].rgb : null;
+}
+
+function LinksTab({ note, folders, data }: { note: NoteVM; folders: NoteFolder[]; data: LinksData }) {
+  const t = useTranslations("notas");
+  const { index, notes } = data;
+  const snippetOf = useMemo(() => new Map(index.map((e) => [e.id, e.snippet])), [index]);
+  const from = useMemo(() => backlinks(note.id, index, notes), [note.id, index, notes]);
+  const to = useMemo(() => outgoing(note.id, index, notes).filter((l) => l.id !== note.id), [note.id, index, notes]);
+
+  // Local map: the note, up to six of its neighbours, ghosts for the uncreated ones.
+  const local = useMemo(() => {
+    const g = buildGraph(notes, index);
+    const me = noteNodeId(note.id);
+    const near = [...neighbours(g.edges, me)].slice(0, LOCAL_MAX);
+    const keep = new Set([me, ...near]);
+    const sub = filterNodes(g, (n) => keep.has(n.id));
+    return { graph: sub, pos: layout(sub, { width: LOCAL_W, height: LOCAL_H, pad: 34, center: me }), me };
+  }, [note.id, notes, index]);
+
+  if (data.loading && index.length === 0) {
+    return <p className="mx-2 my-1.5 text-nt-ink3">{t("links.loading")}</p>;
+  }
+  if (data.failed) {
+    return (
+      <div className="mx-2 my-1.5 flex flex-col items-start gap-2 text-nt-ink2">
+        <p className="m-0">{t("links.failed")}</p>
+        <Button variant="neutral" size="sm" onClick={data.onRetry}>
+          {t("links.retry")}
+        </Button>
+      </div>
+    );
+  }
+
+  const nodeBtn = (n: GraphNode) => {
+    const p = local.pos.get(n.id);
+    if (!p) return null;
+    const self = n.id === local.me;
+    const rgb = n.ghost ? null : folderRgb(folders, n.folderId);
+    const label = n.title || t("list.untitled");
+    return (
+      <button
+        key={n.id}
+        type="button"
+        disabled={self}
+        onClick={() => (n.noteId != null ? data.onOpenNote(n.noteId) : data.onCreate(n.title))}
+        aria-label={n.ghost ? t("links.createAria", { title: label }) : t("links.openAria", { title: label })}
+        title={label}
+        style={{ left: `${(p.x / LOCAL_W) * 100}%`, top: `${(p.y / LOCAL_H) * 100}%` }}
+        className={`absolute z-[1] flex h-6 max-w-[104px] -translate-x-1/2 -translate-y-1/2 items-center gap-1.5 whitespace-nowrap rounded-full border-[1.5px] px-2 text-[11px] font-semibold disabled:cursor-default ${
+          n.ghost ? "border-dashed border-nt-line2 bg-nt-paper text-nt-ink3" : "border-nt-line2 bg-nt-raise text-nt-ink"
+        } ${self ? "!border-nt-ink shadow-[2px_3px_0_rgb(var(--nt-mk))]" : "hover:border-nt-ink"}`}
+      >
+        {!n.ghost && (
+          <i
+            aria-hidden="true"
+            className="size-2.5 flex-none rounded-full bg-nt-line2"
+            style={rgb ? { background: `rgb(${rgb})` } : undefined}
+          />
+        )}
+        <span className="truncate">{label}</span>
+      </button>
+    );
+  };
+
+  return (
+    <>
+      <div className="relative mb-3.5 h-[170px] overflow-hidden rounded-xl border border-nt-line" role="group" aria-label={t("links.localMap")}>
+        <svg aria-hidden="true" viewBox={`0 0 ${LOCAL_W} ${LOCAL_H}`} preserveAspectRatio="none" className="absolute inset-0 size-full">
+          {local.graph.edges.map((e, i) => {
+            const a = local.pos.get(e.a);
+            const b = local.pos.get(e.b);
+            if (!a || !b) return null;
+            return (
+              <line
+                key={i}
+                x1={a.x}
+                y1={a.y}
+                x2={b.x}
+                y2={b.y}
+                stroke="var(--nt-line2)"
+                strokeWidth={2}
+                strokeDasharray={e.ghost ? "5 4" : undefined}
+                vectorEffect="non-scaling-stroke"
+              />
+            );
+          })}
+        </svg>
+        {local.graph.nodes.map(nodeBtn)}
+      </div>
+
+      <h3 className="mx-2 mb-1 mt-1 font-nt-display text-[14px] font-bold text-nt-ink2 [font-variation-settings:'wdth'_84]">
+        {t("links.from", { count: from.length })}
+      </h3>
+      {from.length ? (
+        from.map((l) => (
+          <button
+            key={l.id}
+            type="button"
+            onClick={() => data.onOpenNote(l.id)}
+            className="block w-full rounded-[9px] px-[9px] py-2 text-left hover:bg-nt-hover-strong"
+          >
+            <b className="block truncate text-[13.5px]">{l.title || t("list.untitled")}</b>
+            {l.snippet && <span className="line-clamp-2 block text-[12.5px] text-nt-ink3">{l.snippet}</span>}
+          </button>
+        ))
+      ) : (
+        <p className="mx-2 my-1.5 text-nt-ink3">{t("links.fromEmpty")}</p>
+      )}
+
+      <h3 className="mx-2 mb-1 mt-3.5 font-nt-display text-[14px] font-bold text-nt-ink2 [font-variation-settings:'wdth'_84]">
+        {t("links.to", { count: to.length })}
+      </h3>
+      {to.length ? (
+        to.map((l) =>
+          l.id != null ? (
+            <button
+              key={l.title}
+              type="button"
+              onClick={() => data.onOpenNote(l.id!)}
+              className="block w-full rounded-[9px] px-[9px] py-2 text-left hover:bg-nt-hover-strong"
+            >
+              <b className="block truncate text-[13.5px]">{l.title}</b>
+              {snippetOf.get(l.id) && <span className="line-clamp-2 block text-[12.5px] text-nt-ink3">{snippetOf.get(l.id)}</span>}
+            </button>
+          ) : (
+            <div key={l.title} className="flex items-center gap-2 rounded-[9px] px-[9px] py-1.5">
+              <span className="min-w-0 flex-1">
+                <b className="block truncate text-[13.5px] text-nt-ink2">{l.title}</b>
+                <span className="inline-flex h-5 items-center rounded-full border border-dashed border-nt-line2 px-2 text-[11.5px] font-semibold text-nt-ink3">
+                  {t("links.uncreated")}
+                </span>
+              </span>
+              <Button variant="neutral" size="sm" onClick={() => data.onCreate(l.title)} aria-label={t("links.createAria", { title: l.title })}>
+                <Icon name="plus" size={14} />
+                {t("links.create")}
+              </Button>
+            </div>
+          ),
+        )
+      ) : (
+        <p className="mx-2 my-1.5 text-nt-ink3">{t("links.toEmpty")}</p>
+      )}
+
+      <Button variant="neutral" size="sm" className="ml-2 mt-3.5" onClick={() => data.onOpenMap(note.id)}>
+        <Icon name="network" size={14} />
+        {t("links.seeInMap")}
+      </Button>
+    </>
   );
 }

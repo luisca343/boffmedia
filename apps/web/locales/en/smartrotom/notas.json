@@ -76,7 +76,10 @@
       "folders": "Folders",
       "tags": "Tags",
       "nothing": "Nothing like that",
-      "createNamed": "Create the note “{q}”"
+      "createNamed": "Create the note “{q}”",
+      "searching": "Searching the text…",
+      "searchFailed": "The notes' text could not be searched.",
+      "inBody": "In the text"
     },
     "capture": {
       "text": "Capture text",
@@ -204,7 +207,8 @@
       "forward": "Next note (Alt →)",
       "backList": "Back to the list",
       "syncSaving": "Saving…",
-      "syncError": "A change is not saved"
+      "syncError": "A change is not saved",
+      "map": "Map"
     },
     "home": {
       "title": "Home",
@@ -434,6 +438,54 @@
       "tagTitle": "Delete tag",
       "tagBody": "The tag “{name}” will be removed from every note. The notes are not deleted.",
       "tagAction": "Delete tag"
+    },
+    "links": {
+      "from": "Linked from · {count}",
+      "to": "Links to · {count}",
+      "fromEmpty": "No note links here yet. Type [[ in another note to link it.",
+      "toEmpty": "This note does not link to any other yet. Type [[ to link one.",
+      "uncreated": "not created",
+      "create": "Create",
+      "createAria": "Create the note “{title}”",
+      "openAria": "Open “{title}”",
+      "localMap": "Map of neighbouring notes",
+      "seeInMap": "See in the Map",
+      "loading": "Loading links…",
+      "failed": "The links could not be loaded.",
+      "retry": "Retry",
+      "created": "Note “{title}” created"
+    },
+    "map": {
+      "title": "Map",
+      "all": "All",
+      "filterLabel": "Filter by folder",
+      "near": "Neighbours only",
+      "zoomIn": "Zoom in",
+      "zoomOut": "Zoom out",
+      "fit": "Fit",
+      "fitAria": "Fit to the window",
+      "zoomLevel": "Zoom {pct}%",
+      "tools": "Map tools",
+      "canvas": "Map of the notes and their links. Drag to move it and use the wheel to zoom. With a keyboard, open links from a note's Links tab.",
+      "legendFolder": "Colour: folder",
+      "legendGhost": "Note not created",
+      "stats": "{notes, plural, one {# note} other {# notes}} · {links, plural, one {# link} other {# links}}",
+      "emptyTitle": "Nothing to connect yet",
+      "emptyBody": "When a note links to another with [[, you will see them connected here.",
+      "loading": "Loading the map…",
+      "failed": "The map could not be loaded.",
+      "retry": "Retry",
+      "clearSel": "Clear the selection",
+      "openNote": "Open the note",
+      "createNote": "Create this note",
+      "ghostBody": "Something links to this note, but it does not exist yet.",
+      "noSnippet": "This note has no text yet.",
+      "neighbours": "{count, plural, one {# neighbouring note} other {# neighbouring notes}}",
+      "noFolder": "No folder",
+      "nodeNote": "{title}, note",
+      "nodeGhost": "{title}, note not created",
+      "nodeSelected": "{title}, selected",
+      "nodeDimmed": "not a neighbour"
     }
   }
 }

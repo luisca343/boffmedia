@@ -14,7 +14,7 @@ const NAMED_ENTITIES: Record<string, string> = {
   apos: "'",
 };
 
-function decodeEntities(text: string): string {
+export function decodeEntities(text: string): string {
   return text.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (match, body: string) => {
     if (body[0] === '#') {
       const code =
@@ -29,7 +29,7 @@ function decodeEntities(text: string): string {
 }
 
 /** Tags -> text. Block and cell boundaries become spaces so words do not fuse. */
-function toPlainText(html: string): string {
+export function toPlainText(html: string): string {
   const withoutImages = html
     .replace(/<img\b[^>]*>?/gi, ' ')
     // A tag cut in half by the 1200-char head has no closing '>'.

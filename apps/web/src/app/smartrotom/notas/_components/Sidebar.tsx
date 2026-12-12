@@ -92,6 +92,7 @@ export function Sidebar(props: SidebarProps) {
 
   const isHome = view.type === "smart" && view.id === "home";
   const isAll = view.type === "smart" && view.id === "all";
+  const isMap = view.type === "smart" && view.id === "map";
   const isTrash = view.type === "trash";
 
   const openMenu = (items: MenuState["items"], pos: { x: number; y: number }) => setMenu({ ...pos, items });
@@ -346,6 +347,7 @@ export function Sidebar(props: SidebarProps) {
               onClick: () => props.go({ type: "smart", id: "all" }),
               count: notes.length,
             })}
+            {navBtn({ icon: "network", label: t("shell.map"), on: isMap, onClick: () => props.go({ type: "smart", id: "map" }) })}
 
             {header(t("folders.title"), t("folders.new"), () => setDialog({ kind: "folder", parentId: null }))}
             <div className={rail("m-rail:hidden")}>

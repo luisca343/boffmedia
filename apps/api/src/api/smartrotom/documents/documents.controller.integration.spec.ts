@@ -43,6 +43,8 @@ const mockFacade: jest.Mocked<Partial<DocumentsFacadeService>> = {
   updateDocument: jest.fn(),
   deleteDocument: jest.fn(),
   getUserNotes: jest.fn(),
+  getLinkIndex: jest.fn(),
+  searchNotes: jest.fn(),
   createNoteWithUser: jest.fn(),
   saveDocument: jest.fn(),
   addNoteToUser: jest.fn(),
@@ -371,6 +373,58 @@ describe('DocumentsController — integration (ValidationPipe + GlobalExceptionF
 
       expect(res.status).toBe(200);
       expect(mockFacade.getUserNotes).toHaveBeenCalledWith(MOCK_UUID);
+    });
+  });
+
+  describe('GET /smartrotom/documents/index', () => {
+    it('is session scoped and not shadowed by a param route', async () => {
+      (mockFacade.getLinkIndex as jest.Mock).mockResolvedValue([
+        { id: 1, links: ['Ruta 3'], snippet: 'x' },
+      ]);
+
+      const res = await request(app.getHttpServer()).get(
+        '/smartrotom/documents/index',
+      );
+
+      expect(res.status).toBe(200);
+      expect(mockFacade.getLinkIndex).toHaveBeenCalledWith(MOCK_UUID);
+      expect(JSON.stringify(res.body)).toContain('Ruta 3');
+    });
+  });
+
+  describe('GET /smartrotom/documents/search', () => {
+    it('searches as the caller and finds a body-only word', async () => {
+      (mockFacade.searchNotes as jest.Mock).mockResolvedValue([
+        { id: 5, title: 'Compras', snippet: 'hay pociones', matchStart: 4, matchLength: 8 },
+      ]);
+
+      const res = await request(app.getHttpServer()).get(
+        '/smartrotom/documents/search?q=pociones',
+      );
+
+      expect(res.status).toBe(200);
+      expect(mockFacade.searchNotes).toHaveBeenCalledWith(MOCK_UUID, 'pociones');
+      expect(JSON.stringify(res.body)).toContain('Compras');
+    });
+
+    it('a uuid in the query never replaces the session', async () => {
+      (mockFacade.searchNotes as jest.Mock).mockResolvedValue([]);
+      await request(app.getHttpServer()).get(
+        '/smartrotom/documents/search?q=ab&uuid=other',
+      );
+      expect(mockFacade.searchNotes).not.toHaveBeenCalledWith(
+        'other',
+        expect.anything(),
+      );
+    });
+
+    it.each(['', 'a', 'x'.repeat(65)])('rejects q of length %#', async (q) => {
+      (mockFacade.searchNotes as jest.Mock).mockClear();
+      const res = await request(app.getHttpServer()).get(
+        `/smartrotom/documents/search?q=${q}`,
+      );
+      expect(res.status).toBe(400);
+      expect(mockFacade.searchNotes).not.toHaveBeenCalled();
     });
   });
 

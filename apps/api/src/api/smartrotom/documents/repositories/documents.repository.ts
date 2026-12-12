@@ -1,6 +1,15 @@
 import { Injectable, Inject } from '@nestjs/common';
 import { MySql2Database } from 'drizzle-orm/mysql2';
-import { eq, and, desc, isNull, isNotNull, inArray, sql } from 'drizzle-orm';
+import {
+  eq,
+  and,
+  or,
+  desc,
+  isNull,
+  isNotNull,
+  inArray,
+  sql,
+} from 'drizzle-orm';
 import { DRIZZLE } from '@api/_utils/drizzle/drizzle.module';
 import {
   rotomDocuments,
@@ -10,6 +19,7 @@ import {
   NewsSection,
 } from '@/_db/schema/SmartRotomDocuments';
 import { IDocumentsRepository } from './interfaces/documents.repository.interface';
+import { escapeLike } from '../services/note-search';
 
 export interface DocumentDetails {
   id: number;
@@ -63,6 +73,15 @@ export interface NotePreview {
   createdAt: Date;
   updatedAt: Date;
 }
+
+/** Full body of a live held note, for the link index and body search. */
+export interface NoteBodyRow {
+  id: number;
+  title: string;
+  content: string;
+}
+
+export const NOTE_SEARCH_LIMIT = 30;
 
 export interface DocumentShare {
   documentId: number;
@@ -124,6 +143,56 @@ export class DocumentsRepository implements IDocumentsRepository {
         ),
       )
       .orderBy(desc(rotomDocuments.updatedAt));
+  }
+
+  /** Live notes the caller holds, with their full body (link index source). */
+  async findLinkSources(uuid: string): Promise<NoteBodyRow[]> {
+    return this.db
+      .select({
+        id: rotomDocuments.id,
+        title: rotomDocuments.title,
+        content: rotomDocuments.content,
+      })
+      .from(rotomDocuments)
+      .innerJoin(
+        rotomUserDocuments,
+        eq(rotomDocuments.id, rotomUserDocuments.documentId),
+      )
+      .where(
+        and(
+          eq(rotomUserDocuments.uuid, uuid),
+          isNull(rotomDocuments.deletedAt),
+        ),
+      )
+      .orderBy(desc(rotomDocuments.updatedAt));
+  }
+
+  /** Title-or-body LIKE over the caller's live held notes, newest first. */
+  async searchNotes(uuid: string, q: string): Promise<NoteBodyRow[]> {
+    const pattern = `%${escapeLike(q)}%`;
+    return this.db
+      .select({
+        id: rotomDocuments.id,
+        title: rotomDocuments.title,
+        content: rotomDocuments.content,
+      })
+      .from(rotomDocuments)
+      .innerJoin(
+        rotomUserDocuments,
+        eq(rotomDocuments.id, rotomUserDocuments.documentId),
+      )
+      .where(
+        and(
+          eq(rotomUserDocuments.uuid, uuid),
+          isNull(rotomDocuments.deletedAt),
+          or(
+            sql`${rotomDocuments.title} LIKE ${pattern}`,
+            sql`${rotomDocuments.content} LIKE ${pattern}`,
+          ),
+        ),
+      )
+      .orderBy(desc(rotomDocuments.updatedAt))
+      .limit(NOTE_SEARCH_LIMIT);
   }
 
   async findTrashedDocuments(uuid: string): Promise<NotePreview[]> {
