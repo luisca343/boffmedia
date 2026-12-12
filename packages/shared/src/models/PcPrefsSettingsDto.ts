@@ -4,5 +4,6 @@
 /* eslint-disable */
 export type PcPrefsSettingsDto = {
     tileMarks?: boolean;
+    lastVisit?: number;
 };
 

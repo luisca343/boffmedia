@@ -1,6 +1,6 @@
 "use client"
 
-import { memo, useCallback, type MouseEvent, type PointerEvent } from "react"
+import { memo, useCallback, useEffect, type MouseEvent, type PointerEvent } from "react"
 import { useTranslations } from "next-intl"
 import { usePcNames } from "../_hooks/usePcNames"
 import { useMarks, useSetMark } from "../_hooks/queries"
@@ -9,6 +9,7 @@ import { locId, usePcUi } from "../_stores/pcUiStore"
 import type { Mon, SlotLoc } from "../_types/pc.types"
 import { hasItem, isFainted, isShiny, prettyItem } from "../_utils/derive"
 import { markOf } from "../_utils/marks"
+import { isNuevo } from "../_utils/nuevo"
 import { TONE_TEXT } from "../_utils/tones"
 import { GenderIconFor, Icon, ItemDot, Sprite } from "./ui"
 
@@ -110,6 +111,10 @@ export const PokemonSlot = memo(function PokemonSlot({
   const isMulti = usePcUi((s) => id !== "" && s.selected.has(id))
   const isCompare = usePcUi((s) => id !== "" && s.compare.includes(id))
   const tileMarks = usePcUi((s) => s.tileMarks)
+  const lastVisit = usePcUi((s) => s.lastVisit)
+  const highlight = usePcUi((s) => s.nuevoHighlight)
+  const seen = usePcUi((s) => !!mon && s.nuevoSeen.has(mon.key))
+  const markSeen = usePcUi((s) => s.markNuevoSeen)
 
   const { data: marks } = useMarks()
   const setMark = useSetMark()
@@ -118,6 +123,15 @@ export const PokemonSlot = memo(function PokemonSlot({
   const p = mon?.pokemon
   const favorite = mon && !readOnly ? markOf(marks ?? {}, mon.key).favorite : false
   const fainted = !!p && isFainted(p)
+  const nuevoRaw = !readOnly && isNuevo(p?.capturedAt, lastVisit)
+  const nuevo = nuevoRaw && !seen
+  const dimmed = dim || (highlight && !!mon && !nuevoRaw)
+
+  // Looking at it clears its mark for this session.
+  const looked = isDetail || isMulti
+  useEffect(() => {
+    if (nuevo && looked && mon) markSeen(mon.key)
+  }, [nuevo, looked, mon, markSeen])
   const dragging = !!drag?.active && id !== "" && drag.items.some((m) => locId(m.loc) === id)
   const dropping = !!drag?.active && droppable && !!loc && isOver(drag.over, loc)
 
@@ -149,7 +163,7 @@ export const PokemonSlot = memo(function PokemonSlot({
     !hand && !isMulti && (isDetail || selected) && "pc-slot-selected",
     isCompare && "pc-slot-compare",
     target && !hand && "pc-slot-target",
-    dim && "pc-slot-dim",
+    dimmed && "pc-slot-dim",
     fainted && "pc-slot-ko",
     flash && "pc-slot-flash",
     dropping && "pc-slot-drop",
@@ -168,6 +182,7 @@ export const PokemonSlot = memo(function PokemonSlot({
           hasItem(p) && t("slot.item", { item: prettyItem(p.item) }),
           favorite && t("slot.favorite"),
           fainted && t("slot.fainted"),
+          nuevo && t("nuevo.mark"),
         ]
           .filter(Boolean)
           .join(", ")
@@ -214,6 +229,12 @@ export const PokemonSlot = memo(function PokemonSlot({
           {favorite && (
             <span className={`absolute bottom-[3px] right-[3px] flex pcq-699:hidden ${TONE_TEXT.bad}`}>
               <Icon name="heart" size={12} fill="currentColor" />
+            </span>
+          )}
+
+          {nuevo && (
+            <span className="pointer-events-none absolute left-1/2 top-[3px] -translate-x-1/2 rounded bg-pc-accent px-1 text-[0.5625rem] font-bold uppercase leading-[0.875rem] text-pc-bg pcq-699:hidden">
+              {t("nuevo.mark")}
             </span>
           )}
 

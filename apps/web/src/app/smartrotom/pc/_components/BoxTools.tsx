@@ -8,6 +8,7 @@ import type { Pokemon } from "@/types/Pokemon"
 import { useMons } from "../_hooks/queries"
 import { planOrganize, useMoveQueue } from "../_hooks/useMoveQueue"
 import { useOnline } from "../_hooks/useOnline"
+import { useNuevo } from "../_hooks/useNuevo"
 import { usePcSection } from "../_hooks/usePcSection"
 import { locId, usePcUi } from "../_stores/pcUiStore"
 import type { Mon } from "../_types/pc.types"
@@ -96,6 +97,9 @@ export function BoxTools({ box, contents, onUndo, onTheme, onShare, onOpenOvervi
   const moveNotice = usePcUi((s) => s.moveNotice)
   const dualMode = usePcUi((s) => s.dualMode)
   const toggleDual = usePcUi((s) => s.toggleDual)
+  const nuevoHighlight = usePcUi((s) => s.nuevoHighlight)
+  const toggleNuevoHighlight = usePcUi((s) => s.toggleNuevoHighlight)
+  const nuevo = useNuevo()
 
   const name = boxName(boxMeta, box)
   const count = contents.filter(Boolean).length
@@ -281,6 +285,19 @@ export function BoxTools({ box, contents, onUndo, onTheme, onShare, onOpenOvervi
           <span className="pcq-699:hidden">{t("tools.allBoxes")}</span>
         </Button>
       </div>
+
+      {nuevo.enabled && nuevo.count > 0 && (
+        <div className="mx-3.5 mt-2 flex flex-none flex-nowrap items-center gap-2 rounded-pc-sm border border-pc-accent/40 bg-pc-accent/[.1] px-3 py-1.5 text-[0.8125rem]">
+          <span className="rounded bg-pc-accent px-1.5 text-[0.625rem] font-bold uppercase leading-4 text-pc-bg">
+            {t("nuevo.mark")}
+          </span>
+          <b className="min-w-0 truncate font-semibold text-pc-fg">{t("nuevo.line", { count: nuevo.count })}</b>
+          <span className="flex-1" />
+          <Button variant="neutral" size="sm" active={nuevoHighlight} aria-pressed={nuevoHighlight} onClick={toggleNuevoHighlight}>
+            {nuevoHighlight ? t("nuevo.highlightOff") : t("nuevo.highlightOn")}
+          </Button>
+        </div>
+      )}
 
       {preview && previewMode && (
         <OrganizePreview

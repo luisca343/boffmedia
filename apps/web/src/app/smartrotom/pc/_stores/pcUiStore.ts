@@ -66,6 +66,15 @@ interface PcUiState {
   queueCancel: boolean
   /** Gender and item marks on the tiles. Persisted per device. */
   tileMarks: boolean
+  /** Epoch ms of the previous visit (the Nuevo baseline); null until known. */
+  lastVisit: number | null
+  setLastVisit: (t: number) => void
+  /** Dim everything that is not Nuevo, in place. */
+  nuevoHighlight: boolean
+  toggleNuevoHighlight: () => void
+  /** Keys of Nuevo Pokémon already looked at this session. */
+  nuevoSeen: ReadonlySet<string>
+  markNuevoSeen: (key: string) => void
 
   filters: PokemonFilter
   search: string
@@ -144,6 +153,13 @@ export const usePcUi = create<PcUiState>((set, get) => ({
   queue: null,
   queueCancel: false,
   tileMarks: true,
+  lastVisit: null,
+  setLastVisit: (lastVisit) => set({ lastVisit }),
+  nuevoHighlight: false,
+  toggleNuevoHighlight: () => set((s) => ({ nuevoHighlight: !s.nuevoHighlight })),
+  nuevoSeen: new Set<string>(),
+  markNuevoSeen: (key) =>
+    set((s) => (s.nuevoSeen.has(key) ? s : { nuevoSeen: new Set(s.nuevoSeen).add(key) })),
 
   filters: {},
   search: "",
@@ -155,11 +171,11 @@ export const usePcUi = create<PcUiState>((set, get) => ({
   syncState: "idle",
   setSyncState: (syncState) => set({ syncState }),
   applyPrefs: (p) => {
-    const { boxMeta, savedViews, tileMarks } = fromWire(p)
+    const { boxMeta, savedViews, tileMarks, lastVisit } = fromWire(p)
     saveBoxMeta(boxMeta)
     saveSavedViews(savedViews)
     saveSettings({ tileMarks })
-    set({ boxMeta, savedViews, tileMarks })
+    set({ boxMeta, savedViews, tileMarks, lastVisit: lastVisit ?? null })
   },
 
   sound: true,

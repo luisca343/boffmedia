@@ -323,6 +323,13 @@
       "unavailableBody": "El servidor de juego no respondió. Tus cajas siguen disponibles.",
       "reread": "Volver a leer"
     },
+    "nuevo": {
+      "mark": "Nuevo",
+      "line": "{count, plural, one {# Pokémon nuevo desde tu última visita} other {# Pokémon nuevos desde tu última visita}}",
+      "highlightOn": "Resaltar en las cajas",
+      "highlightOff": "Quitar resaltado",
+      "filter": "Nuevos"
+    },
     "tools": {
       "undo": "Deshacer · {name}",
       "undoTitle": "Deshacer {name}",

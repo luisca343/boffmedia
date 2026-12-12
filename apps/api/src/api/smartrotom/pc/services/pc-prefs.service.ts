@@ -66,6 +66,10 @@ export class PcPrefsService {
       settings.tileMarks = data.settings.tileMarks;
     }
 
+    if (data.settings.lastVisit !== undefined) {
+      settings.lastVisit = data.settings.lastVisit;
+    }
+
     return this.pcPrefsRepository.upsert(ownerUuid, {
       boxMeta: [...byBox.values()],
       savedViews: data.savedViews.map((v) => ({

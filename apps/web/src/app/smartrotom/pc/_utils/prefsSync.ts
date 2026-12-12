@@ -9,6 +9,8 @@ export interface PrefsSnapshot {
   boxMeta: BoxMetaMap
   savedViews: SmartView[]
   tileMarks: boolean
+  /** Epoch ms of the previous visit; null until the account has one. */
+  lastVisit?: number | null
 }
 
 const isTheme = (v: unknown): v is BoxTheme => typeof v === "string" && (BOX_THEMES as readonly string[]).includes(v)
@@ -22,7 +24,7 @@ export function toWire(s: PrefsSnapshot): UpsertPcPrefsDto {
   const savedViews = s.savedViews
     .filter((v) => typeof v.name === "string" && v.name.trim() !== "")
     .map((v) => ({ id: v.id, name: v.name as string, filters: { ...(v.filters ?? {}) }, search: v.search || undefined }))
-  return { boxMeta, savedViews, settings: { tileMarks: s.tileMarks } } as UpsertPcPrefsDto
+  return { boxMeta, savedViews, settings: { tileMarks: s.tileMarks, ...(s.lastVisit != null ? { lastVisit: s.lastVisit } : {}) } } as UpsertPcPrefsDto
 }
 
 export function fromWire(p: PcPrefs): PrefsSnapshot {
@@ -39,7 +41,7 @@ export function fromWire(p: PcPrefs): PrefsSnapshot {
     filters: v.filters as PokemonFilter,
     search: v.search,
   }))
-  return { boxMeta, savedViews, tileMarks: p.settings?.tileMarks ?? true }
+  return { boxMeta, savedViews, tileMarks: p.settings?.tileMarks ?? true, lastVisit: p.settings?.lastVisit ?? null }
 }
 
 export const hasLocalData = (s: PrefsSnapshot): boolean =>

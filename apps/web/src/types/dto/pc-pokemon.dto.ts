@@ -5,6 +5,8 @@ export type ExtendedPokemonW = PokemonW & {
   status?: string;
   gender?: string;
   types?: string[];
+  /** Epoch ms the player got it. Sent only by a mod build that stamps it. */
+  capturedAt?: number;
 };
 
 export interface PCPokemon {

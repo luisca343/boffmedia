@@ -4,5 +4,9 @@
 /* eslint-disable */
 export type PcPrefsSettings = {
     tileMarks?: boolean;
+    /**
+     * Epoch ms of the last PC visit
+     */
+    lastVisit?: number;
 };
 

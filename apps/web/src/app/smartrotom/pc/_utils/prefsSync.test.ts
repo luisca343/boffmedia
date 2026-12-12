@@ -41,3 +41,14 @@ describe("wire mapping", () => {
     expect(back.tileMarks).toBe(true)
   })
 })
+
+describe("lastVisit", () => {
+  it("travels in settings and is omitted while unknown", () => {
+    expect(toWire({ ...empty, lastVisit: 1700 }).settings).toEqual({ tileMarks: true, lastVisit: 1700 })
+    expect(toWire({ ...empty, lastVisit: null }).settings).toEqual({ tileMarks: true })
+  })
+  it("reads back, null when the account has none", () => {
+    expect(fromWire(row({ settings: { lastVisit: 1700 } })).lastVisit).toBe(1700)
+    expect(fromWire(row()).lastVisit).toBeNull()
+  })
+})

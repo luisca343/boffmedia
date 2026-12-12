@@ -323,6 +323,13 @@
       "unavailableBody": "The game server did not answer. Your boxes are still available.",
       "reread": "Read again"
     },
+    "nuevo": {
+      "mark": "New",
+      "line": "{count, plural, one {# new Pokémon since your last visit} other {# new Pokémon since your last visit}}",
+      "highlightOn": "Highlight in the boxes",
+      "highlightOff": "Remove highlight",
+      "filter": "New"
+    },
     "tools": {
       "undo": "Undo · {name}",
       "undoTitle": "Undo {name}",

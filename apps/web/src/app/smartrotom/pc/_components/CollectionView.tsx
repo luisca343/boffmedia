@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl"
 import { usePokemonStore } from "@/stores/pokemonStore"
 import { useMarks, useMons } from "../_hooks/queries"
 import { usePcNames } from "../_hooks/usePcNames"
+import { useNuevo } from "../_hooks/useNuevo"
 import { usePcSection } from "../_hooks/usePcSection"
 import { locId, MAX_COMPARE, usePcUi } from "../_stores/pcUiStore"
 import type { Mon, SortField } from "../_types/pc.types"
@@ -51,14 +52,18 @@ export function CollectionView() {
   const setCompare = usePcUi((s) => s.setCompare)
 
   const [mode, setMode] = useState<ViewMode>("table")
+  const nuevo = useNuevo()
+  const [onlyNuevo, setOnlyNuevo] = useState(false)
 
   const rows = useMemo(() => {
     const found = filterMons(mons, filters, search, { speciesByDex, marks: marks ?? {} })
-    return sortMons(found, sort, names.pokemonName)
-  }, [mons, filters, search, sort, speciesByDex, marks, names])
+    const shown = onlyNuevo && nuevo.enabled ? found.filter((m) => nuevo.keys.has(m.key)) : found
+    return sortMons(shown, sort, names.pokemonName)
+  }, [mons, filters, search, sort, speciesByDex, marks, names, onlyNuevo, nuevo])
   const orderedIds = useMemo(() => rows.map((m) => locId(m.loc)), [rows])
 
-  const filtering = hasAnyFilter(filters, search)
+  const nuevoOn = onlyNuevo && nuevo.enabled
+  const filtering = hasAnyFilter(filters, search) || nuevoOn
   const detailId = detail ? locId(detail) : null
 
   const isOn = (id: string) => selected.has(id) || (selected.size === 0 && id === detailId)
@@ -127,11 +132,31 @@ export function CollectionView() {
             : t("collection.count", { count: rows.length })}
         </span>
         {filtering && (
-          <Button variant="ghost" size="sm" onClick={clearFilters}>
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => {
+              clearFilters()
+              setOnlyNuevo(false)
+            }}
+          >
             {t("common.clear")}
           </Button>
         )}
         <span className="flex-1" />
+
+        {nuevo.enabled && (nuevo.count > 0 || onlyNuevo) && (
+          <Button
+            variant="neutral"
+            size="sm"
+            active={onlyNuevo}
+            aria-pressed={onlyNuevo}
+            onClick={() => setOnlyNuevo((v) => !v)}
+          >
+            {t("nuevo.filter")}
+            <span className="font-pc-mono">{nuevo.count}</span>
+          </Button>
+        )}
 
         {mode === "grid" && (
           <>
@@ -232,6 +257,11 @@ export function CollectionView() {
                         <span className="min-w-0 truncate font-semibold text-pc-fg">{names.pokemonName(p)}</span>
                         {isShiny(p) && <Icon name="sparkles" size={13} className="flex-none text-pc-warn" />}
                         {fav && <Icon name="heart" size={13} fill="currentColor" className="flex-none text-pc-bad" />}
+                        {nuevo.keys.has(m.key) && (
+                          <span className="flex-none rounded bg-pc-accent px-1 text-[0.5625rem] font-bold uppercase leading-[0.875rem] text-pc-bg">
+                            {t("nuevo.mark")}
+                          </span>
+                        )}
                       </div>
                       <div role="cell" className="font-pc-mono text-pc-fg-muted">
                         {p.level}

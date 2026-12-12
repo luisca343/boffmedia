@@ -69,6 +69,12 @@ export class PcPrefsSettingsDto {
   @IsOptional()
   @IsBoolean()
   tileMarks?: boolean;
+
+  @ApiProperty({ required: false, minimum: 0, example: 1765540000000 })
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  lastVisit?: number;
 }
 
 export class UpsertPcPrefsDto extends BaseDto {

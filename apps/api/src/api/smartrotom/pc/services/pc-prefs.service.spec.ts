@@ -56,6 +56,19 @@ describe('PcPrefsService', () => {
     });
   });
 
+  it('keeps settings.lastVisit', async () => {
+    await service.put(
+      UUID,
+      dto({ settings: { tileMarks: true, lastVisit: 1765540000000 } }),
+    );
+    expect(mockRepo.upsert).toHaveBeenCalledWith(
+      UUID,
+      expect.objectContaining({
+        settings: { tileMarks: true, lastVisit: 1765540000000 },
+      }),
+    );
+  });
+
   it('keeps one entry per box, the last one winning', async () => {
     await service.put(
       UUID,

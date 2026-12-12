@@ -32,6 +32,13 @@ export class PcSavedView {
 export class PcPrefsSettings {
   @ApiProperty({ required: false, example: true })
   tileMarks?: boolean;
+
+  @ApiProperty({
+    required: false,
+    example: 1765540000000,
+    description: 'Epoch ms of the last PC visit',
+  })
+  lastVisit?: number;
 }
 
 export class PcPrefs {
