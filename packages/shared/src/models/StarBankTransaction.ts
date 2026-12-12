@@ -20,6 +20,14 @@ export type StarBankTransaction = {
      */
     isPayer: boolean;
     /**
+     * The source account is one of the caller's own, archived ones included (history reads only)
+     */
+    fromOwned?: boolean;
+    /**
+     * The destination account is one of the caller's own, archived ones included (history reads only)
+     */
+    toOwned?: boolean;
+    /**
      * Transaction amount in PokéDollars
      */
     amount: number;
@@ -59,6 +67,14 @@ export type StarBankTransaction = {
      * Destination account type
      */
     toType?: string;
+    /**
+     * Name of the player who made this transfer, shown as «por <jugador>» on shared accounts. Null for movements the server made (rewards, shop, fines, adjustments) and for rows that predate shared accounts.
+     */
+    actorName?: string | null;
+    /**
+     * True when the caller made this movement themself («por ti»). Only set on rows whose source account the caller is linked to.
+     */
+    actorIsYou?: boolean;
     /**
      * Display name for the transaction
      */

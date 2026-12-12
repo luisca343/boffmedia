@@ -8,5 +8,9 @@ export type ReportAcknowledgementEntity = {
      * True when this updated the reporter’s existing report.
      */
     duplicate: boolean;
+    /**
+     * The stored report id.
+     */
+    reportId?: number;
 };
 
