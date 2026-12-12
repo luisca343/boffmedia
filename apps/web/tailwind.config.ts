@@ -2840,12 +2840,12 @@ const config: Config = {
           border: "none",
         },
         ".nt-app .ck.ck-editor__editable.ck-focused:not(.ck-editor__nested-editable)": { border: "none", boxShadow: "none" },
-        ".nt-app .ck.ck-editor__top .ck-sticky-panel .ck-toolbar": { border: "none", borderBottom: "1px solid var(--nt-border)", padding: "4px 8px" },
+        ".nt-app .ck.ck-editor__top .ck-sticky-panel .ck-toolbar": { border: "none", borderBottom: "1px solid var(--nt-border)", padding: "4px 8px", background: "rgb(var(--nt-paper))" },
         ".nt-app .ck.ck-toolbar .ck.ck-toolbar__separator": { background: "var(--nt-border-2)" },
         ".nt-app .nt-mention-item": { fontSize: "0.8125rem" },
         ".nt-app .nt-mention-new": { fontStyle: "italic" },
-        // No toolbar: the "/" menu and the selection bubble replace it (SL1-T32).
-        ".nt-app .ck.ck-editor__top": { display: "none" },
+        // Formatting bar: paper-coloured, sticks to the top of the note column.
+        ".nt-app .ck.ck-editor__top": { position: "sticky", top: "0", zIndex: "5" },
         // Rotulador mark: GHS-allowed <mark class="nt-mk-m1..m6"> — a marker band under the text.
         ".nt-app .nt-doc mark[class*='nt-mk-']": { backgroundColor: "transparent", color: "inherit", padding: "0 .12em", margin: "0 -.12em" },
         ...Object.fromEntries(

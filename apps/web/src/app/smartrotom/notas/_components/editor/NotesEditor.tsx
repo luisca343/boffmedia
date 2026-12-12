@@ -240,9 +240,37 @@ export default function NotesEditor(props: NotesEditorProps) {
       // Markdown would flip the data format; Title hijacks the first <h1>.
       removePlugins: ["Markdown", "Title", "MediaEmbed", "MediaEmbedToolbar"],
       placeholder: t("editor.placeholder"),
-      // No toolbar: the "/" menu and the selection bubble replace it. The empty toolbar is
-      // hidden by CSS (`.ck-editor__top`). Italic and Link are not in the prebuilt bundle.
-      toolbar: { items: [] },
+      // A compact formatting bar on top of the "/" menu and the selection bubble (owner,
+      // 2026-12-12). Overflow folds into "⋮" on narrow screens. Italic and Link are not in the
+      // prebuilt bundle; font colours stay out (the marker highlights replace them).
+      toolbar: {
+        items: [
+          "heading",
+          "|",
+          "bold",
+          "underline",
+          "strikethrough",
+          "code",
+          "removeFormat",
+          "|",
+          "bulletedList",
+          "numberedList",
+          "todoList",
+          "outdent",
+          "indent",
+          "|",
+          "blockQuote",
+          "codeBlock",
+          "insertTable",
+          "imageInsert",
+          "horizontalLine",
+          "|",
+          "findAndReplace",
+          "undo",
+          "redo",
+        ],
+        shouldNotGroupWhenFull: false,
+      },
       heading: {
         options: [
           { model: "paragraph", title: t("editor.paragraph"), class: "ck-heading_paragraph" },
