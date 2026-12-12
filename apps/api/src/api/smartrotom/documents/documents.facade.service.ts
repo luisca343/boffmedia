@@ -15,6 +15,11 @@ import { NoteService } from './services/note.service';
 import { NoteTurnService, TurnState } from './services/note-turn.service';
 import { NoteTemplateService } from './services/note-template.service';
 import { NoteTemplateRow } from './repositories/interfaces/note-templates.repository.interface';
+import {
+  CreateCaptureRequest,
+  NoteCaptureService,
+} from './services/note-capture.service';
+import { NoteCaptureRow } from './repositories/interfaces/note-captures.repository.interface';
 import { toSnippet } from './services/note-snippet';
 import { extractWikiTitles } from './services/note-links';
 import { toSearchWindow } from './services/note-search';
@@ -77,6 +82,7 @@ export class DocumentsFacadeService {
     private readonly noteOrganizationService: NoteOrganizationService,
     private readonly newsService: NewsService,
     private readonly noteTemplateService: NoteTemplateService,
+    private readonly noteCaptureService: NoteCaptureService,
   ) {}
 
   // Merge folder/pin metadata from rotom_documents with tag links and shares
@@ -565,6 +571,73 @@ export class DocumentsFacadeService {
       // A typed HTTP error (404/403/409…) has to reach the client as itself.
       if (error instanceof HttpException) throw error;
       throw new Error(`Failed to delete template: ${error.message}`);
+    }
+  }
+
+  // ==================== CAPTURES ====================
+
+  async getCaptures(uuid: string): Promise<NoteCaptureRow[]> {
+    try {
+      return await this.noteCaptureService.list(uuid);
+    } catch (error: any) {
+      this.logger.error('Error list captures:', error);
+      // A typed HTTP error (404/403/409…) has to reach the client as itself.
+      if (error instanceof HttpException) throw error;
+      throw new Error(`Failed to list captures: ${error.message}`);
+    }
+  }
+
+  async createCapture(
+    uuid: string,
+    request: CreateCaptureRequest,
+  ): Promise<NoteCaptureRow> {
+    try {
+      return await this.noteCaptureService.create(uuid, request);
+    } catch (error: any) {
+      this.logger.error('Error create capture:', error);
+      // A typed HTTP error (404/403/409…) has to reach the client as itself.
+      if (error instanceof HttpException) throw error;
+      throw new Error(`Failed to create capture: ${error.message}`);
+    }
+  }
+
+  async deleteCapture(id: number, uuid: string): Promise<{ success: boolean }> {
+    try {
+      return await this.noteCaptureService.remove(id, uuid);
+    } catch (error: any) {
+      this.logger.error('Error delete capture:', error);
+      // A typed HTTP error (404/403/409…) has to reach the client as itself.
+      if (error instanceof HttpException) throw error;
+      throw new Error(`Failed to delete capture: ${error.message}`);
+    }
+  }
+
+  async convertCapture(
+    id: number,
+    uuid: string,
+  ): Promise<{ id: number; success: boolean }> {
+    try {
+      return await this.noteCaptureService.convertToNote(id, uuid);
+    } catch (error: any) {
+      this.logger.error('Error convert capture:', error);
+      // A typed HTTP error (404/403/409…) has to reach the client as itself.
+      if (error instanceof HttpException) throw error;
+      throw new Error(`Failed to convert capture: ${error.message}`);
+    }
+  }
+
+  async appendCapture(
+    id: number,
+    uuid: string,
+    documentId: number,
+  ): Promise<{ documentId: number; success: boolean }> {
+    try {
+      return await this.noteCaptureService.appendToNote(id, uuid, documentId);
+    } catch (error: any) {
+      this.logger.error('Error append capture:', error);
+      // A typed HTTP error (404/403/409…) has to reach the client as itself.
+      if (error instanceof HttpException) throw error;
+      throw new Error(`Failed to append capture: ${error.message}`);
     }
   }
 

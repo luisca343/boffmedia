@@ -1,12 +1,14 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { signIn } from "next-auth/react";
+import { useIsMinecraft } from "@/components/smartrotom/behavior/useIsMinecraft";
 import { useRotomUsername } from "@/components/smartrotom/behavior/useRotomUuid";
 import { useGuardedSubmit } from "@/components/smartrotom/behavior/useGuardedSubmit";
 import { DocumentsService } from "@/services/api/smartrotom/documentsService";
 import { useNotesData } from "./_hooks/useNotesData";
+import type { NoteCapture } from "@boffmedia/shared";
 import { useNotesTheme } from "./_hooks/useNotesTheme";
 import { useLayoutMode } from "./_hooks/useLayoutMode";
 import { useRecents } from "./_hooks/useRecents";
@@ -21,6 +23,7 @@ import { NoteList, TrashView, trashDays, type ListKind } from "./_components/Not
 import { EditorColumn } from "./_components/EditorColumn";
 import { HomeView } from "./_components/HomeView";
 import { MapView } from "./_components/MapView";
+import { AppendPicker, InboxView, useInbox } from "./_components/InboxView";
 import { TemplatesView, TemplateNameDialog, useNoteTemplates } from "./_components/TemplatesView";
 import type { LinksData } from "./_components/ContextPanel";
 import { TabBar } from "./_components/TopNav";
@@ -32,6 +35,7 @@ import { TweaksPanel } from "./_components/overlays/TweaksPanel";
 import { TagPicker } from "./_components/overlays/TagPicker";
 import { MoveDialog } from "./_components/overlays/MoveDialog";
 import { ShareDialog } from "./_components/overlays/ShareDialog";
+import { QuickCaptureHost } from "./_components/overlays/QuickCapture";
 import type { NoteVM, View, SortKey, ModalKind } from "./_types";
 
 type Pos = { x: number; y: number };
@@ -70,20 +74,28 @@ export default function NotesPage() {
   const [selectTitleId, setSelectTitleId] = useState<number | null>(null);
   const [selectionKey, setSelectionKey] = useState(0);
   const [saveState, setSaveState] = useState<SaveState>("saved");
+  const saveStateRef = useRef<SaveState>("saved");
+  saveStateRef.current = saveState;
   const [mapFocus, setMapFocus] = useState<number | null>(null);
   const templates = useNoteTemplates();
+  const inbox = useInbox();
+  const inMinecraft = useIsMinecraft();
+  const [appendFor, setAppendFor] = useState<NoteCapture | null>(null);
+  // Bumped when a capture is appended to the note that is open: the column remounts and reads it again.
+  const [reloadTick, setReloadTick] = useState(0);
   const [saveTpl, setSaveTpl] = useState<NoteVM | null>(null);
 
   const phone = mode === "m-phone";
   const isHome = view.type === "smart" && view.id === "home";
   const isMap = view.type === "smart" && view.id === "map";
+  const isInbox = view.type === "smart" && view.id === "inbox";
   const isTemplates = view.type === "smart" && view.id === "templates";
   const isTrash = view.type === "trash";
   const active = openId != null ? notes.find((n) => n.id === openId) ?? null : null;
   // Wide layout with the details panel open and not much room: the list becomes an overlay.
-  const crowd = mode === "m-wide" && panel && !!active && !isHome && !isMap && !isTemplates && !isTrash && size.w < 1400;
+  const crowd = mode === "m-wide" && panel && !!active && !isHome && !isMap && !isInbox && !isTemplates && !isTrash && size.w < 1400;
   const drawerOpen = drawer && mode !== "m-wide";
-  const listIsOverlay = !!active && (mode === "m-compact" || crowd) && !isHome && !isMap && !isTemplates && !isTrash;
+  const listIsOverlay = !!active && (mode === "m-compact" || crowd) && !isHome && !isMap && !isInbox && !isTemplates && !isTrash;
 
   // Drop the drawer / list overlay when the layout stops needing them.
   useEffect(() => {
@@ -116,7 +128,7 @@ export default function NotesPage() {
   const listFor = useCallback(
     (id: number, v: View): View => {
       const shared = notes.find((n) => n.id === id)?.role !== "owner" && notes.some((n) => n.id === id);
-      if (v.type === "trash" || (v.type === "smart" && (v.id === "home" || v.id === "map"))) {
+      if (v.type === "trash" || (v.type === "smart" && (v.id === "home" || v.id === "map" || v.id === "inbox"))) {
         return { type: "smart", id: shared ? "shared" : "all" };
       }
       if (shared && v.type !== "smart") return { type: "smart", id: "shared" };
@@ -198,6 +210,63 @@ export default function NotesPage() {
       return true;
     },
     [actions, openNote, t],
+  );
+
+  // ---- Bandeja (RF-60, RF-61) ----
+  // One entry for the capture box on Inicio and the Bandeja and for the in-game quick capture.
+  const addCapture = useCallback(
+    async (text: string, withLocation: boolean) => {
+      const ok = await inbox.add(text, withLocation);
+      if (ok) {
+        toast(
+          t("capture.savedToInbox"),
+          "success",
+          4000,
+          isHome || isInbox ? undefined : { action: { label: t("inbox.seeAll"), onAction: () => go({ type: "smart", id: "inbox" }) } },
+        );
+      }
+      return ok;
+    },
+    [go, inbox, isHome, isInbox, t],
+  );
+
+  const convertCapture = useCallback(
+    async (c: NoteCapture) => {
+      const id = await inbox.convert(c);
+      if (id == null) return;
+      await actions.refetchNotes();
+      toast(t("inbox.converted"));
+      openNote(id);
+    },
+    [actions, inbox, openNote, t],
+  );
+
+  const appendCapture = useCallback(
+    async (documentId: number) => {
+      if (!appendFor) return;
+      if (openId === documentId) {
+        // The open note remounts after the append. Opening the picker blurred the editor, which
+        // sent its pending text; wait for that save to land so no keystroke is lost.
+        for (let i = 0; i < 40 && saveStateRef.current === "saving"; i++)
+          await new Promise((r) => setTimeout(r, 200));
+        if (saveStateRef.current !== "saved") {
+          toast(t("inbox.appendWaitSave"), "warn");
+          return;
+        }
+      }
+      const result = await inbox.append(appendFor, documentId);
+      if (result === "error") return;
+      // «conflict»: the note moved, the capture stays in the picker's list for another try.
+      await actions.refetchNotes();
+      if (result !== "ok") return;
+      setAppendFor(null);
+      if (openId === documentId) setReloadTick((k) => k + 1);
+      const title = notes.find((n) => n.id === documentId)?.title || t("list.untitled");
+      toast(t("inbox.appended", { title }), "success", 6000, {
+        action: { label: t("inbox.open"), onAction: () => openNote(documentId) },
+      });
+    },
+    [actions, appendFor, inbox, notes, openId, openNote, t],
   );
 
   // ---- note actions ----
@@ -482,7 +551,7 @@ export default function NotesPage() {
     .filter(Boolean)
     .join(" ");
 
-  const showList = !isHome && !isMap && !isTemplates && !isTrash && !states.sessionEnded;
+  const showList = !isHome && !isMap && !isInbox && !isTemplates && !isTrash && !states.sessionEnded;
   const hasPage = showList && !!active;
 
   return (
@@ -500,6 +569,7 @@ export default function NotesPage() {
         tags={tags}
         notes={notes}
         trashCount={trash.length}
+        inboxCount={inbox.count}
         view={view}
         go={go}
         drawer={drawerOpen}
@@ -545,6 +615,18 @@ export default function NotesPage() {
               onTemplates={() => setModal("templates")}
               onGoAll={() => go({ type: "smart", id: "all" })}
               onGoShared={() => go({ type: "smart", id: "shared" })}
+              inbox={inbox}
+              onAddCapture={addCapture}
+              onConvertCapture={(c) => void convertCapture(c)}
+              onAppendCapture={setAppendFor}
+              onGoInbox={() => go({ type: "smart", id: "inbox" })}
+            />
+          ) : isInbox ? (
+            <InboxView
+              inbox={inbox}
+              onAdd={addCapture}
+              onConvert={(c) => void convertCapture(c)}
+              onAppend={setAppendFor}
             />
           ) : isMap ? (
             <MapView
@@ -621,6 +703,7 @@ export default function NotesPage() {
                 }`}
               >
                 <EditorColumn
+                  key={`ec-${reloadTick}`}
                   active={active}
                   notes={notes}
                   folders={folders}
@@ -797,6 +880,18 @@ export default function NotesPage() {
           }}
         />
       )}
+
+      {appendFor && (
+        <AppendPicker
+          capture={appendFor}
+          notes={notes}
+          openId={openId}
+          busy={inbox.busy.has(appendFor.id)}
+          onPick={(id) => void appendCapture(id)}
+          onClose={() => setAppendFor(null)}
+        />
+      )}
+      {inMinecraft && <QuickCaptureHost onAdd={addCapture} />}
 
       <ToastHost />
     </div>

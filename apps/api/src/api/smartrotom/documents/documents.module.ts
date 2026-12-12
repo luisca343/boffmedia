@@ -12,6 +12,7 @@ import { DocumentsRepository } from '@api/smartrotom/documents/repositories/docu
 import { NewsRepository } from '@api/smartrotom/documents/repositories/news.repository';
 import { NoteOrganizationRepository } from '@api/smartrotom/documents/repositories/note-organization.repository';
 import { NoteTemplatesRepository } from '@api/smartrotom/documents/repositories/note-templates.repository';
+import { NoteCapturesRepository } from '@api/smartrotom/documents/repositories/note-captures.repository';
 import { FurretRepository } from '@api/smartrotom/documents/repositories/furret.repository';
 import {
   DOCUMENTS_REPOSITORY_TOKEN,
@@ -19,6 +20,7 @@ import {
   NEWS_REPOSITORY_TOKEN,
   NOTE_ORGANIZATION_REPOSITORY_TOKEN,
   NOTE_TEMPLATES_REPOSITORY_TOKEN,
+  NOTE_CAPTURES_REPOSITORY_TOKEN,
 } from '@api/smartrotom/documents/repositories/interfaces/documents.repository.token';
 
 // Import domain services
@@ -27,6 +29,7 @@ import { NoteService } from './services/note.service';
 import { NoteTurnService } from './services/note-turn.service';
 import { NoteOrganizationService } from './services/note-organization.service';
 import { NoteTemplateService } from './services/note-template.service';
+import { NoteCaptureService } from './services/note-capture.service';
 import { NewsService } from './services/news.service';
 import { FurretIssueService } from './services/furret-issue.service';
 import { ServerFeedService } from './services/server-feed.service';
@@ -43,6 +46,7 @@ import { NotesController } from './notes.controller';
 import { FoldersTagsController } from './folders-tags.controller';
 import { VersionsController } from './versions.controller';
 import { TemplatesController } from './templates.controller';
+import { CapturesController } from './captures.controller';
 import { NewsController } from './news.controller';
 import { FurretController } from './furret.controller';
 
@@ -60,6 +64,7 @@ import { FurretController } from './furret.controller';
     FoldersTagsController,
     VersionsController,
     TemplatesController,
+    CapturesController,
     NewsController,
     FurretController,
   ],
@@ -77,10 +82,15 @@ import { FurretController } from './furret.controller';
       provide: NOTE_TEMPLATES_REPOSITORY_TOKEN,
       useClass: NoteTemplatesRepository,
     },
+    {
+      provide: NOTE_CAPTURES_REPOSITORY_TOKEN,
+      useClass: NoteCapturesRepository,
+    },
     DocumentService,
     NoteService,
     NoteTurnService,
     NoteTemplateService,
+    NoteCaptureService,
     NoteOrganizationService,
     NewsService,
     FurretIssueService,

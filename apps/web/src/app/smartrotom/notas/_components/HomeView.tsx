@@ -3,7 +3,9 @@
 import { useMemo } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import type { NoteFolder } from "@boffmedia/shared";
+import type { NoteCapture } from "@boffmedia/shared";
 import { CaptureBox } from "./CaptureBox";
+import { CaptureList, type UseInbox } from "./InboxView";
 import { EmptyNotebook, ErrorState, HomeSkeleton } from "./StateViews";
 import { Dab, Icon, PlayerHead } from "./ui";
 import { MARKERS, markerOfType } from "../_utils/colors";
@@ -12,8 +14,8 @@ import type { NoteVM } from "../_types";
 
 // Inicio (RF-03): the date, the question with the player's name, the capture box, then
 // Recientes (last edited) and Ancladas (pinned cards) of the player's own notes, and «Compartido contigo»
-// (RF-33): the latest notes other players gave access to. No Bandeja or Tareas blocks: they come with the
-// slices that can back them.
+// (RF-33): the latest notes other players gave access to, and the Bandeja (RF-60): the first captures waiting
+// to be sorted. No Tareas block: it comes with the slice that can back it.
 export function HomeView({
   notes,
   folders,
@@ -27,6 +29,11 @@ export function HomeView({
   onTemplates,
   onGoAll,
   onGoShared,
+  inbox,
+  onAddCapture,
+  onConvertCapture,
+  onAppendCapture,
+  onGoInbox,
 }: {
   notes: NoteVM[];
   folders: NoteFolder[];
@@ -41,6 +48,12 @@ export function HomeView({
   onTemplates: () => void;
   onGoAll: () => void;
   onGoShared: () => void;
+  /** The Bandeja (RF-60): its first captures show here, with the same three ways to sort them. */
+  inbox: UseInbox;
+  onAddCapture: (text: string, withLocation: boolean) => Promise<boolean>;
+  onConvertCapture: (c: NoteCapture) => void;
+  onAppendCapture: (c: NoteCapture) => void;
+  onGoInbox: () => void;
 }) {
   const t = useTranslations("notas");
   const locale = useLocale();
@@ -61,6 +74,35 @@ export function HomeView({
   const pinned = useMemo(() => owned.filter((n) => n.pinned).sort((a, b) => b.updatedMs - a.updatedMs), [owned]);
   const markerOf = (n: NoteVM) => markerOfType((n as { type?: number | null }).type);
 
+  const inboxBlock = (
+    <section aria-labelledby="nt-home-inbox">
+      <div className="mb-2.5 flex items-baseline gap-2.5">
+        <h2 id="nt-home-inbox" className="m-0 font-nt-display text-[21px] font-[750] [font-variation-settings:'wdth'_84] m-compact:text-[17px]">
+          {t("inbox.title")}
+        </h2>
+        {inbox.count > 0 && <span className="text-[12.5px] text-nt-ink3">{t("inbox.count", { count: inbox.count })}</span>}
+        <button
+          type="button"
+          onClick={onGoInbox}
+          className="-mr-2 ml-auto rounded-md px-2 py-1 text-[13px] font-semibold text-nt-ink2 hover:bg-nt-hover-strong hover:text-nt-ink hover:underline"
+        >
+          {t("inbox.seeAll")}
+        </button>
+      </div>
+      {inbox.count === 0 ? (
+        <p className="m-0 mb-2 text-nt-ink3">{t("inbox.homeEmpty")}</p>
+      ) : (
+        <CaptureList
+          items={inbox.list.slice(0, 3)}
+          busy={inbox.busy}
+          onConvert={onConvertCapture}
+          onAppend={onAppendCapture}
+          onDiscard={(c) => void inbox.discard(c)}
+        />
+      )}
+    </section>
+  );
+
   return (
     <div className="min-h-0 flex-1 overflow-y-auto bg-nt-paper">
       <div className="mx-auto max-w-[1120px] px-9 pb-[60px] pt-[30px] m-compact:px-[18px] m-compact:pb-[30px] m-compact:pt-3.5 m-phone:px-4 m-phone:pb-10 m-phone:pt-[18px]">
@@ -78,16 +120,19 @@ export function HomeView({
             : t("home.greeting")}
         </h1>
 
-        <CaptureBox onCreate={onCreate} />
+        <CaptureBox onCreate={onCreate} onInbox={onAddCapture} />
 
         {status === "loading" && <HomeSkeleton />}
         {status === "error" && <ErrorState onRetry={onRetry} />}
         {status === "ready" && notes.length === 0 && <EmptyNotebook onNew={onNew} onTemplates={onTemplates} busy={busy} />}
+        {status === "ready" && notes.length === 0 && inbox.count > 0 && <div className="mt-[34px]">{inboxBlock}</div>}
 
         {status === "ready" && notes.length > 0 && (
           <>
           <div className="mt-[34px] grid grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] gap-9 m-narrow:gap-[26px] m-compact:mt-4 m-compact:gap-[18px] m-phone:mt-6 m-phone:grid-cols-[minmax(0,1fr)] m-phone:gap-[26px]">
-            <section aria-labelledby="nt-home-recent">
+            <div className="min-w-0">
+            {inboxBlock}
+            <section aria-labelledby="nt-home-recent" className="mt-7">
               <div className="mb-2.5 flex items-baseline gap-2.5">
                 <h2 id="nt-home-recent" className="m-0 font-nt-display text-[21px] font-[750] [font-variation-settings:'wdth'_84] m-compact:text-[17px]">
                   {t("home.recent")}
@@ -116,6 +161,7 @@ export function HomeView({
                 );
               })}
             </section>
+            </div>
 
             <section aria-labelledby="nt-home-pinned">
               <div className="mb-2.5 flex items-baseline gap-2.5">

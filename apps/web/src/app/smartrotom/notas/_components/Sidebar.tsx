@@ -42,6 +42,8 @@ interface SidebarProps {
   tags: NoteTag[];
   notes: NoteVM[];
   trashCount: number;
+  /** Captures waiting in the Bandeja. */
+  inboxCount: number;
   view: View;
   go: (v: View) => void;
   /** The library opened over the page (from the rail's folder button, or the phone). */
@@ -94,6 +96,7 @@ export function Sidebar(props: SidebarProps) {
   }, [owned]);
 
   const isHome = view.type === "smart" && view.id === "home";
+  const isInbox = view.type === "smart" && view.id === "inbox";
   const isAll = view.type === "smart" && view.id === "all";
   const isShared = view.type === "smart" && view.id === "shared";
   const isMap = view.type === "smart" && view.id === "map";
@@ -345,6 +348,13 @@ export function Sidebar(props: SidebarProps) {
             }`}
           >
             {navBtn({ icon: "home", label: t("shell.home"), on: isHome, onClick: () => props.go({ type: "smart", id: "home" }) })}
+            {navBtn({
+              icon: "inbox",
+              label: t("shell.inbox"),
+              on: isInbox,
+              onClick: () => props.go({ type: "smart", id: "inbox" }),
+              count: props.inboxCount,
+            })}
             {navBtn({
               icon: "file",
               label: t("shell.all"),

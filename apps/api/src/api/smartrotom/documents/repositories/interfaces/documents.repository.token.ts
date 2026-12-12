@@ -7,3 +7,4 @@ export const FURRET_REPOSITORY_TOKEN = Symbol('IFurretRepository');
 export const NOTE_TEMPLATES_REPOSITORY_TOKEN = Symbol(
   'INoteTemplatesRepository',
 );
+export const NOTE_CAPTURES_REPOSITORY_TOKEN = Symbol('INoteCapturesRepository');

@@ -1,6 +1,6 @@
 import { PossibleSpawn } from '@/app/smartrotom/pokedex/_components/PossibleSpawns';
 import { QueryResult, isMinecraft, mcefQuery } from './mcefHelper';
-import { getSpawnsPlaceholder } from './mcefPlaceholders';
+import { getPlayerPositionPlaceholder, getSpawnsPlaceholder } from './mcefPlaceholders';
 import { CallData } from '@/components/smartrotom/types/call';
 import { UserQuestData } from '@/types/misiones';
 
@@ -340,6 +340,8 @@ declare global {
   interface WindowEventMap {
     'teras:zoomchanged': CustomEvent<ZoomChangedDetail>;
     'teras:flashlightchanged': CustomEvent<FlashlightChangedDetail>;
+    /** Ctrl+Alt+C in the game (notas-capture branch of the mod). Carries no data. */
+    'teras:capture': CustomEvent<Record<string, never>>;
   }
 }
 
@@ -351,7 +353,7 @@ declare global {
  * The mod emits each change twice, as a `window.on*Changed` global AND this event. Take one
  * or the other, never both, or every keypress lands twice.
  */
-function subscribe<K extends 'teras:zoomchanged' | 'teras:flashlightchanged'>(
+function subscribe<K extends 'teras:zoomchanged' | 'teras:flashlightchanged' | 'teras:capture'>(
   type: K,
   handler: (detail: WindowEventMap[K]['detail']) => void
 ): () => void {
@@ -368,6 +370,55 @@ export function subscribeZoomChanged(handler: (detail: ZoomChangedDetail) => voi
 /** @returns an unsubscribe function */
 export function subscribeFlashlightChanged(handler: (detail: FlashlightChangedDetail) => void): () => void {
   return subscribe('teras:flashlightchanged', handler);
+}
+
+/** Two pushes of one keypress land closer together than this (ms); a second press is further apart. */
+const CAPTURE_PUSH_WINDOW_MS = 400;
+
+/**
+ * Ctrl+Alt+C in the game. The mod pushes the event to EVERY live browser and the page also
+ * hears the key itself when focus is inside it, so one press can arrive twice: the handler runs
+ * once per press (a repeat inside the window is dropped).
+ * @returns an unsubscribe function
+ */
+export function subscribeCapture(handler: () => void): () => void {
+  let last = 0;
+  return subscribe('teras:capture', () => {
+    const now = Date.now();
+    if (now - last < CAPTURE_PUSH_WINDOW_MS) return;
+    last = now;
+    handler();
+  });
+}
+
+/** The player's feet block and dimension, from the light `getPlayerPosition` query. */
+export interface PlayerPosition {
+  x: number;
+  y: number;
+  z: number;
+  /** Dimension id, e.g. `minecraft:overworld`. */
+  dimension: string;
+}
+
+/**
+ * `getPlayerPosition` as the game answers it, with NO placeholder on error: an old jar, no
+ * world loaded or a plain browser all carry `error` and no data. Anything that stores the
+ * result (the capture's «Con ubicación») must use this one.
+ */
+export async function readPlayerPosition(): Promise<QueryResult<PlayerPosition>> {
+  return mcefQuery<PlayerPosition>('getPlayerPosition');
+}
+
+/**
+ * `readPlayerPosition` with a fixed placeholder on error, for screens that only need
+ * something to draw outside the game. Never store it: it is not where the player is.
+ */
+export async function getPlayerPosition(): Promise<QueryResult<PlayerPosition>> {
+  const result = await readPlayerPosition();
+  if (result.error || !result.data) {
+    return { data: getPlayerPositionPlaceholder, status: 200 };
+  }
+  return result;
 }
 
 /**

@@ -19,6 +19,7 @@ import { FoldersTagsController } from './folders-tags.controller';
 import { VersionsController } from './versions.controller';
 import { NewsRuleError, NewsService } from './services/news.service';
 import { NoteTemplateService } from './services/note-template.service';
+import { NoteCaptureService } from './services/note-capture.service';
 import { DocumentsFacadeService } from './documents.facade.service';
 import { GlobalExceptionFilter } from '@/common/filters/global-exception.filter';
 import { ResponseInterceptor } from '@api/_utils/interceptors/response.interceptor';
@@ -829,6 +830,7 @@ describe('DocumentsFacadeService — NewsRuleError mapping', () => {
       {} as any,
       newsService,
       {} as any,
+      {} as any,
     );
 
   it.each(['createNews', 'updateNews'] as const)(
@@ -1199,6 +1201,7 @@ describe('Notas share — roles, revision, turn and public link over real servic
         { provide: Logger, useValue: mockLogger },
         { provide: NewsService, useValue: {} },
         { provide: NoteTemplateService, useValue: {} },
+        { provide: NoteCaptureService, useValue: {} },
         { provide: APP_GUARD, useClass: PublicAwareGuard },
       ],
     }).compile();

@@ -22,3 +22,9 @@ export const getSpawnsPlaceholder = [
     { dex: 10013, species: 'Cocoareca', form: 'base', palette: 'none', rarity: 0, percentage: 5 },
     { dex: 10014, species: 'Cocolada', form: 'base', palette: 'none', rarity: 0, percentage: 5 },
 ]
+
+/**
+ * Shown outside the game only. NOT a real position: never send it to the server (the quick
+ * capture reads `readPlayerPosition`, which has no placeholder).
+ */
+export const getPlayerPositionPlaceholder = { x: 0, y: 64, z: 0, dimension: 'minecraft:overworld' };

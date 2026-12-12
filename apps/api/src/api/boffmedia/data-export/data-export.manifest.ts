@@ -73,6 +73,7 @@ import {
   rotomNewsIssueVotes,
   rotomNewsSubmissions,
   rotomNewsletterSubscribers,
+  rotomNoteCaptures,
   rotomNoteFolders,
   rotomNoteTagLinks,
   rotomNoteTags,
@@ -893,6 +894,14 @@ export const EXPORTED_TABLES: readonly ExportedTable[] = [
     drizzle: rotomNoteTemplates,
     ownedBy: [{ column: rotomNoteTemplates.uuid, key: 'mcUuid' }],
     meaning: 'Note templates you saved for yourself.',
+  },
+  {
+    table: 'rotom_note_captures',
+    section: 'social',
+    drizzle: rotomNoteCaptures,
+    ownedBy: [{ column: rotomNoteCaptures.uuid, key: 'mcUuid' }],
+    meaning:
+      'Quick captures waiting in your notes inbox, with the place you made them in game.',
   },
   {
     table: 'rotom_rooker_profiles',

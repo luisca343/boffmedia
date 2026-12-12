@@ -30,6 +30,7 @@ describe('DocumentsFacadeService.restoreVersion (SEC1)', () => {
       noteOrganizationService as any,
       {} as any,
       {} as any,
+      {} as any,
     );
     return { facade, documentService, noteOrganizationService };
   };
@@ -123,6 +124,7 @@ describe('DocumentsFacadeService.snapshotVersion (private note)', () => {
       noteOrganizationService as any,
       {} as any,
       {} as any,
+      {} as any,
     );
     return { facade, noteOrganizationService };
   };
@@ -178,6 +180,7 @@ describe('DocumentsFacadeService link index and search', () => {
     const facade = new DocumentsFacadeService(
       logger as any,
       documentService as any,
+      {} as any,
       {} as any,
       {} as any,
       {} as any,

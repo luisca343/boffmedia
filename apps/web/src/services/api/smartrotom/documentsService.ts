@@ -35,6 +35,11 @@ import type {
   NoteTemplate,
   CreateNoteTemplateDto,
   RenameNoteTemplateDto,
+  NoteCapture,
+  CreateNoteCaptureDto,
+  AppendNoteCaptureDto,
+  ConvertNoteCaptureResponse,
+  AppendNoteCaptureResponse,
 } from '@boffmedia/shared';
 
 // Local request shapes for the three payloads whose owner uuid moved out of the
@@ -147,6 +152,31 @@ export class DocumentsService {
 
   static deleteTemplate(id: number) {
     return rotomAuthedDELETE<SuccessResponse>(`/documents/templates/${id}`);
+  }
+
+  // ==================== CAPTURES (BANDEJA) ====================
+
+  /** The caller's unsorted captures, newest first. */
+  static getCaptures() {
+    return rotomAuthedGET<NoteCapture[]>('/documents/captures');
+  }
+
+  static createCapture(data: CreateNoteCaptureDto) {
+    return rotomAuthedPOST<NoteCapture>('/documents/captures', data);
+  }
+
+  static deleteCapture(id: number) {
+    return rotomAuthedDELETE<SuccessResponse>(`/documents/captures/${id}`);
+  }
+
+  /** Builds a note from the capture (the server deletes the capture); answers the new note's id. */
+  static convertCapture(id: number) {
+    return rotomAuthedPOST<ConvertNoteCaptureResponse>(`/documents/captures/${id}/convert`, {});
+  }
+
+  /** Appends the capture to an editable note (the server deletes the capture). 409 = the note moved. */
+  static appendCapture(id: number, data: AppendNoteCaptureDto) {
+    return rotomAuthedPOST<AppendNoteCaptureResponse>(`/documents/captures/${id}/append`, data);
   }
 
   // ==================== SHARING ====================

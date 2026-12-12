@@ -199,6 +199,41 @@ export const rotomNoteTemplates = mysqlTable(
 
 export type RotomNoteTemplate = typeof rotomNoteTemplates.$inferSelect;
 
+// Quick captures (Notas Rotulador SL6): per player inbox ("Bandeja"). A capture
+// is not a note: no title, no folder, no sharing. It is turned into a note,
+// appended to one, or discarded, and then the row is gone.
+export const NOTE_CAPTURE_SOURCES = ['web', 'juego'] as const;
+export type NoteCaptureSource = (typeof NOTE_CAPTURE_SOURCES)[number];
+
+export const rotomNoteCaptures = mysqlTable(
+  'rotom_note_captures',
+  {
+    id: int('id').primaryKey().autoincrement(),
+    uuid: char('uuid', { length: 36 })
+      .notNull()
+      .references(() => rotomUsers.uuid, {
+        onDelete: 'cascade',
+        onUpdate: 'cascade',
+      }),
+    text: varchar('text', { length: 2000 }).notNull(),
+    source: mysqlEnum('source', NOTE_CAPTURE_SOURCES).notNull().default('web'),
+    // Player position when captured in game; all NULL for a web capture.
+    x: int('x'),
+    y: int('y'),
+    z: int('z'),
+    dimension: varchar('dimension', { length: 64 }),
+    createdAt: timestamp('created_at').notNull().defaultNow(),
+  },
+  (t) => ({
+    uuidCreatedIdx: index('rotom_note_captures_uuid_created_idx').on(
+      t.uuid,
+      t.createdAt,
+    ),
+  }),
+);
+
+export type RotomNoteCapture = typeof rotomNoteCaptures.$inferSelect;
+
 // The five Furret Today sections (spec RF-47). The column is an enum of these
 // slugs; the old free-text category is kept in `categoryLegacy` until a later
 // cleanup migration drops it.

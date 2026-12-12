@@ -134,6 +134,13 @@
       "when": 1797074986799,
       "tag": "0018_note_templates",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "5",
+      "when": 1797077668595,
+      "tag": "0019_note_captures",
+      "breakpoints": true
     }
   ]
 }
