@@ -8,17 +8,15 @@ import { locId } from "../_stores/pcUiStore"
 import type { Mon } from "../_types/pc.types"
 import { STAT_KEYS, STAT_LABELS } from "../_utils/constants"
 import { ivPct, statAt, statTotal, typesOf } from "../_utils/derive"
-import { TONE_TEXT } from "../_utils/tones"
 import { StatRadar } from "./StatRadar"
-import { Bar, Modal, Sprite, TypeBadge } from "./ui"
+import { Bar, Sprite, TypeBadge } from "./ui"
 
 export interface ComparePanelProps {
   mons: Mon[]
-  onClose: () => void
 }
 
 /** Side-by-side, up to four. Everything shown is real: `stats` and `ivs`, nothing else. */
-export function ComparePanel({ mons, onClose }: ComparePanelProps) {
+export function ComparePanel({ mons }: ComparePanelProps) {
   const t = useTranslations("pc")
   const names = usePcNames()
   const speciesByDex = usePokemonStore((s) => s.pokemonByDex)
@@ -28,13 +26,7 @@ export function ComparePanel({ mons, onClose }: ComparePanelProps) {
   const bestTotal = Math.max(...mons.map((m) => statTotal(m.pokemon)))
 
   return (
-    <Modal
-      onClose={onClose}
-      title={t("compare.title")}
-      icon="layers"
-      tone={TONE_TEXT.info}
-      width={200 + mons.length * 200}
-    >
+    <div className="min-w-0">
       <div className="flex justify-center border-b border-pc-line px-[1.125rem] pb-1 pt-4">
         <StatRadar mons={mons} />
       </div>
@@ -114,7 +106,7 @@ export function ComparePanel({ mons, onClose }: ComparePanelProps) {
           )
         })}
 
-        <div className="border-t border-pc-line px-3.5 py-[0.6875rem] text-xs text-pc-fg-muted">{t("detail.stats")}</div>
+        <div className="border-t border-pc-line px-3.5 py-[0.6875rem] text-xs text-pc-fg-muted">{t("collection.cols.iv")}</div>
         {mons.map((m) => (
           <div
             key={locId(m.loc)}
@@ -124,6 +116,6 @@ export function ComparePanel({ mons, onClose }: ComparePanelProps) {
           </div>
         ))}
       </div>
-    </Modal>
+    </div>
   )
 }

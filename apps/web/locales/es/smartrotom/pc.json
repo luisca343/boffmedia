@@ -86,7 +86,35 @@
       "title": "Comparando",
       "empty": "Selecciona Pokémon para comparar",
       "remove": "Quitar {name} de la comparación",
-      "clear": "Vaciar comparación"
+      "clear": "Vaciar comparación",
+      "max": "Máximo {max} para comparar",
+      "open": "Comparar",
+      "back": "Colección",
+      "sectionTitle": "Comparar",
+      "count": "{count, plural, one {# Pokémon} other {# Pokémon}}",
+      "fewTitle": "Elige de 2 a 4 Pokémon",
+      "fewBody": "Selecciónalos en Colección o en Cajas y pulsa Comparar.",
+      "toCollection": "Ir a Colección"
+    },
+    "collection": {
+      "title": "Colección",
+      "count": "{count, plural, one {# Pokémon} other {# Pokémon}}",
+      "countOf": "{count} de {total}",
+      "party": "Equipo",
+      "view": "Vista",
+      "table": "Tabla",
+      "grid": "Cuadrícula",
+      "compareN": "Comparar ({count})",
+      "aria": "Todos tus Pokémon",
+      "all": "Toda la colección",
+      "levelIv": "Nv {level} · IV {iv}%",
+      "noneTitle": "Ningún Pokémon coincide",
+      "noneBody": "Quita algún filtro o revisa el texto de búsqueda.",
+      "clearFilters": "Limpiar filtros",
+      "cols": {
+        "types": "Tipos",
+        "iv": "IV %"
+      }
     },
     "detail": {
       "stats": "Estadísticas",
@@ -232,6 +260,7 @@
     "commands": {
       "title": "Paleta de comandos",
       "compare": "Comparar la selección",
+      "collection": "Abrir Colección",
       "compareNeeds": "Selecciona al menos 2 Pokémon con Ctrl o Mayús + clic.",
       "hideMarks": "Ajustes: ocultar género y objeto en las casillas",
       "showMarks": "Ajustes: mostrar género y objeto en las casillas",
@@ -279,6 +308,7 @@
       "dual": "Vista doble",
       "share": "Compartir",
       "allBoxes": "Todas las cajas",
+      "viewAll": "Ver todos en Colección",
       "inHand": "{name} en mano",
       "handHint": "Elige un hueco, otra caja o el equipo.",
       "drop": "Soltar",
@@ -325,6 +355,7 @@
       "trainer": "entrenador",
       "sections": "Secciones",
       "boxes": "Cajas",
+      "collection": "Colección",
       "summary": "{boxes} cajas · {count} Pokémon",
       "boxList": "Tus cajas",
       "boxLabel": "{name}, {count} de {total}"

@@ -2,7 +2,8 @@
 
 import { useEffect, useMemo, useRef, useState } from "react"
 import { useTranslations } from "next-intl"
-import { usePcUi } from "../_stores/pcUiStore"
+import { usePcSection } from "../_hooks/usePcSection"
+import { MAX_COMPARE, usePcUi } from "../_stores/pcUiStore"
 import { boxName } from "../_utils/boxMeta"
 import { TOTAL_BOXES } from "../_utils/constants"
 import { SMART_VIEWS } from "../_utils/smartViews"
@@ -39,6 +40,7 @@ export function CommandPalette({
   onUndo,
 }: CommandPaletteProps) {
   const t = useTranslations("pc")
+  const { go } = usePcSection()
   const lastUndo = usePcUi((s) => s.undo[s.undo.length - 1])
   const tileMarks = usePcUi((s) => s.tileMarks)
   const setTileMarks = usePcUi((s) => s.setTileMarks)
@@ -68,6 +70,13 @@ export function CommandPalette({
         run: onUndo,
       },
       { id: "filters", label: t("topbar.filters"), icon: "sliders", kw: "filtro buscar", run: onOpenFilters },
+      {
+        id: "collection",
+        label: t("commands.collection"),
+        icon: "list",
+        kw: "coleccion todos tabla lista collection",
+        run: () => go("coleccion"),
+      },
       { id: "overview", label: t("tools.allBoxes"), icon: "grid", kw: "cajas todas overview", run: onOpenOverview },
       {
         id: "livingdex",
@@ -94,7 +103,8 @@ export function CommandPalette({
             toast(t("commands.compareNeeds"), "info")
             return
           }
-          setCompare(ids.slice(0, 4))
+          setCompare(ids.slice(0, MAX_COMPARE))
+          go("comparar")
         },
       },
       {
@@ -134,7 +144,10 @@ export function CommandPalette({
         label: `${t("views.title")}: ${v.nameKey ? t(v.nameKey) : v.name ?? ""}`,
         icon: v.icon as IconName,
         kw: `${t("views.title")} ${v.nameKey ? t(v.nameKey) : v.name ?? ""}`,
-        run: () => applyView(v),
+        run: () => {
+          applyView(v)
+          go("coleccion")
+        },
       })
     }
 
@@ -145,7 +158,10 @@ export function CommandPalette({
         label: `${t("filters.sortFields.box")} ${i + 1} — ${name}`,
         icon: "box",
         kw: `caja ${i + 1} ${name}`,
-        run: () => setActiveBox(i),
+        run: () => {
+          setActiveBox(i)
+          go("cajas")
+        },
       })
     }
 
@@ -160,6 +176,7 @@ export function CommandPalette({
     setTileMarks,
     setCompare,
     applyView,
+    go,
     setActiveBox,
     onUndo,
     onOpenFilters,

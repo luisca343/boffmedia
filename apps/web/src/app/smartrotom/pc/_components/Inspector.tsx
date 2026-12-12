@@ -6,7 +6,7 @@ import { usePcNames } from "../_hooks/usePcNames"
 import { usePokemonStore } from "@/stores/pokemonStore"
 import { useBoxGrid, useBulkMark, useMarks, useMons, useSetMark } from "../_hooks/queries"
 import { planBulkMove, useMoveQueue } from "../_hooks/useMoveQueue"
-import { locId, usePcUi } from "../_stores/pcUiStore"
+import { locId, MAX_COMPARE, usePcUi } from "../_stores/pcUiStore"
 import type { Mon } from "../_types/pc.types"
 import { boxName } from "../_utils/boxMeta"
 import { POKEMON_PER_BOX, STAT_KEYS, TOTAL_BOXES } from "../_utils/constants"
@@ -126,7 +126,7 @@ function SingleView({ mon, onClose }: { mon: Mon; onClose: () => void }) {
 
   const onCompare = () => {
     const error = toggleCompare(id)
-    if (error) toast(error, "info")
+    if (error) toast(t(error, { max: MAX_COMPARE }), "info")
   }
 
   return (
@@ -287,7 +287,7 @@ function SelectionView({ picked, onClose }: { picked: Mon[]; onClose: () => void
       if (compare.includes(id)) continue
       const error = toggleCompare(id)
       if (error) {
-        toast(error, "info")
+        toast(t(error, { max: MAX_COMPARE }), "info")
         return
       }
     }

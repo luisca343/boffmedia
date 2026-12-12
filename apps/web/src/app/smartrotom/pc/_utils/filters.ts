@@ -73,7 +73,8 @@ export function filterMons(
   return mons.filter((m) => matches(m, f, search, ctx))
 }
 
-export function sortMons(mons: Mon[], sort: Sort): Mon[] {
+/** `nameOf` lets the caller sort by the name the player actually reads (Spanish, nickname). */
+export function sortMons(mons: Mon[], sort: Sort, nameOf: (p: Mon["pokemon"]) => string = displayName): Mon[] {
   const dir = sort.dir === "desc" ? -1 : 1
   return [...mons].sort((a, b) => {
     const pa = a.pokemon
@@ -87,7 +88,7 @@ export function sortMons(mons: Mon[], sort: Sort): Mon[] {
         r = pa.dex - pb.dex
         break
       case "name":
-        r = displayName(pa).localeCompare(displayName(pb))
+        r = nameOf(pa).localeCompare(nameOf(pb))
         break
       case "iv":
         r = totalIv(pa) - totalIv(pb)

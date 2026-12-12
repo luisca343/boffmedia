@@ -99,6 +99,7 @@ interface PcUiState {
   requestQueueCancel: () => void
   clearQueueCancel: () => void
   setTileMarks: (on: boolean) => void
+  /** `null` on success, or a `pc` message key (the caller translates it). */
   toggleCompare: (id: string) => string | null
   setCompare: (ids: string[]) => void
 
@@ -114,7 +115,7 @@ interface PcUiState {
   setBoxTheme: (box: number, theme: BoxTheme) => void
 }
 
-const MAX_COMPARE = 4
+export const MAX_COMPARE = 4
 
 export const usePcUi = create<PcUiState>((set, get) => ({
   activeBox: 0,
@@ -214,7 +215,7 @@ export const usePcUi = create<PcUiState>((set, get) => ({
       set({ compare: compare.filter((x) => x !== id) })
       return null
     }
-    if (compare.length >= MAX_COMPARE) return `Máx. ${MAX_COMPARE} para comparar`
+    if (compare.length >= MAX_COMPARE) return "compare.max"
     set({ compare: [...compare, id] })
     return null
   },

@@ -12,7 +12,6 @@ import { filterMons } from "../_utils/filters"
 import { allTags } from "../_utils/marks"
 import { TONE_ACTIVE, TONE_TEXT, type Tone } from "../_utils/tones"
 import { typeColor } from "../_utils/typeColors"
-import { SmartViewsBar } from "./SmartViewsBar"
 import { Button, GenderIcon, Icon, Input, Modal, Select, TypeBadge, type IconName } from "./ui"
 
 function Section({
@@ -186,9 +185,6 @@ export function FilterPanel({ onClose }: FilterPanelProps) {
       }
     >
       <div className="p-[1.125rem]">
-        <div className="mb-4 border-b border-pc-line pb-3">
-          <SmartViewsBar onApplied={onClose} />
-        </div>
         <Section icon="search" title={t("filters.searchAndSort")}>
           <div className="relative mb-2.5">
             <Icon name="search" size={15} className="absolute left-[0.6875rem] top-3 text-pc-fg-subtle" />

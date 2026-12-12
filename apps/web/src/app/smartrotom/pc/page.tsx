@@ -1,6 +1,6 @@
 "use client"
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react"
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { signIn } from "next-auth/react"
 import { useTranslations } from "next-intl"
 import { userMessageFrom } from "@/services/boffAPI"
@@ -12,7 +12,9 @@ import { usePokemonStore } from "@/stores/pokemonStore"
 import { BattleTeamsPanel } from "./_components/BattleTeamsPanel"
 import { BootScreen } from "./_components/BootScreen"
 import { BoxOverview } from "./_components/BoxOverview"
+import { CollectionView } from "./_components/CollectionView"
 import { CommandPalette } from "./_components/CommandPalette"
+import { CompareView } from "./_components/CompareView"
 import { CompareTray } from "./_components/CompareTray"
 import { ErrorOverlay } from "./_components/ErrorOverlay"
 import { FilterPanel } from "./_components/FilterPanel"
@@ -30,6 +32,7 @@ import { DragProvider } from "./_hooks/useDrag"
 import { planBulkMove, useMoveQueue } from "./_hooks/useMoveQueue"
 import { usePcMove } from "./_hooks/usePcMove"
 import { usePcNames } from "./_hooks/usePcNames"
+import { usePcSection } from "./_hooks/usePcSection"
 import { locId, usePcUi } from "./_stores/pcUiStore"
 import type { Mon, SlotLoc } from "./_types/pc.types"
 import { hasAnyFilter, matches } from "./_utils/filters"
@@ -42,7 +45,17 @@ type OverlayKind = "filters" | "palette" | "help" | "overview" | "livingdex" | "
  * (signed out, then a fatal read error, then the boot, then the board).
  */
 export default function PCPage() {
+  // `usePcSection` reads the search params, which needs a Suspense boundary above it.
+  return (
+    <Suspense fallback={null}>
+      <PcShell />
+    </Suspense>
+  )
+}
+
+function PcShell() {
   const t = useTranslations("pc")
+  const { section } = usePcSection()
   const { status } = useBoffSession()
   const uuid = useRotomUuid()
   const [overlay, setOverlay] = useState<OverlayKind | null>(null)
@@ -142,7 +155,7 @@ export default function PCPage() {
 
       // A focused button already acts on Enter, so only a bare Enter picks the open detail.
       if (e.key === "Enter" && tag !== "button" && tag !== "a") {
-        if (ui.detail && ui.selected.size === 0 && !ui.hand && !ui.queue) {
+        if (section === "cajas" && ui.detail && ui.selected.size === 0 && !ui.hand && !ui.queue) {
           e.preventDefault()
           ui.setHand(ui.detail)
         }
@@ -171,7 +184,7 @@ export default function PCPage() {
     }
     window.addEventListener("keydown", onKey)
     return () => window.removeEventListener("keydown", onKey)
-  }, [overlay, toggleDual, undo])
+  }, [overlay, toggleDual, undo, section])
 
   const signedOut = status === "unauthenticated" || (status === "authenticated" && !uuid)
   if (signedOut) {
@@ -214,14 +227,18 @@ export default function PCPage() {
         <div className="flex min-h-0 min-w-0 flex-1 flex-col">
           <Topbar searchRef={searchRef} onOpenFilters={() => setOverlay("filters")} />
           <div className="relative flex min-h-0 flex-1">
-            <PCBoard
-              dimmed={dimmed}
-              onMove={move}
-              onUndo={undo}
-              onOpenOverview={() => setOverlay("overview")}
-              onShareBox={openShare}
-            />
-            <Inspector />
+            {section === "cajas" && (
+              <PCBoard
+                dimmed={dimmed}
+                onMove={move}
+                onUndo={undo}
+                onOpenOverview={() => setOverlay("overview")}
+                onShareBox={openShare}
+              />
+            )}
+            {section === "coleccion" && <CollectionView />}
+            {section === "comparar" && <CompareView />}
+            {section !== "comparar" && <Inspector />}
           </div>
         </div>
       </div>

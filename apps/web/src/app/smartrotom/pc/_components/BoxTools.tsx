@@ -8,6 +8,7 @@ import type { Pokemon } from "@/types/Pokemon"
 import { useMons } from "../_hooks/queries"
 import { planOrganize, useMoveQueue } from "../_hooks/useMoveQueue"
 import { useOnline } from "../_hooks/useOnline"
+import { usePcSection } from "../_hooks/usePcSection"
 import { locId, usePcUi } from "../_stores/pcUiStore"
 import type { Mon } from "../_types/pc.types"
 import { boxName } from "../_utils/boxMeta"
@@ -69,6 +70,8 @@ export interface BoxToolsProps {
   onTheme: (box: number) => void
   onShare: (box: number) => void
   onOpenOverview: () => void
+  /** How many Pokémon the search or filters match across all boxes; 0 when none is active. */
+  matchCount: number
 }
 
 const ROW = "flex min-h-[2.625rem] flex-none flex-nowrap items-center gap-1.5 px-3.5 pt-2.5"
@@ -77,10 +80,11 @@ const ROW = "flex min-h-[2.625rem] flex-none flex-nowrap items-center gap-1.5 px
  * The strip above the stage. It has one of three faces: the tools; a queue running
  * (one progress row whoever started it); or a Pokémon in hand and where to put it.
  */
-export function BoxTools({ box, contents, onUndo, onTheme, onShare, onOpenOverview }: BoxToolsProps) {
+export function BoxTools({ box, contents, onUndo, onTheme, onShare, onOpenOverview, matchCount }: BoxToolsProps) {
   const t = useTranslations("pc")
   const names = usePcNames()
   const online = useOnline()
+  const { go } = usePcSection()
   const { mons } = useMons()
   const speciesByDex = usePokemonStore((s) => s.pokemonByDex)
   const { run, cancel, progress, isRunning } = useMoveQueue()
@@ -263,6 +267,14 @@ export function BoxTools({ box, contents, onUndo, onTheme, onShare, onOpenOvervi
         </Button>
 
         <span className="flex-1" />
+
+        {matchCount > 0 && (
+          <Button variant="soft" size="sm" onClick={() => go("coleccion")}>
+            <Icon name="list" size={14} />
+            <span className="pcq-699:hidden">{t("tools.viewAll")}</span>
+            <span className="font-pc-mono">{matchCount}</span>
+          </Button>
+        )}
 
         <Button variant="neutral" size="sm" aria-label={t("tools.allBoxes")} title={t("tools.allBoxes")} onClick={onOpenOverview}>
           <Icon name="grid" size={14} />

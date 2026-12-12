@@ -84,6 +84,7 @@ export function PCBoard({ dimmed, onMove, onUndo, onOpenOverview, onShareBox }: 
         onTheme={setThemeBox}
         onShare={onShareBox}
         onOpenOverview={onOpenOverview}
+        matchCount={dimmed ? matchCount : 0}
       />
 
       {dimmed && (

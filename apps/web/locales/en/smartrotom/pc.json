@@ -86,7 +86,35 @@
       "title": "Comparing",
       "empty": "Select Pokémon to compare",
       "remove": "Remove {name} from comparison",
-      "clear": "Clear comparison"
+      "clear": "Clear comparison",
+      "max": "Up to {max} can be compared",
+      "open": "Compare",
+      "back": "Collection",
+      "sectionTitle": "Compare",
+      "count": "{count, plural, one {# Pokémon} other {# Pokémon}}",
+      "fewTitle": "Pick 2 to 4 Pokémon",
+      "fewBody": "Select them in Collection or in Boxes, then press Compare.",
+      "toCollection": "Go to Collection"
+    },
+    "collection": {
+      "title": "Collection",
+      "count": "{count, plural, one {# Pokémon} other {# Pokémon}}",
+      "countOf": "{count} of {total}",
+      "party": "Party",
+      "view": "View",
+      "table": "Table",
+      "grid": "Grid",
+      "compareN": "Compare ({count})",
+      "aria": "All your Pokémon",
+      "all": "Whole collection",
+      "levelIv": "Lv {level} · IV {iv}%",
+      "noneTitle": "No Pokémon match",
+      "noneBody": "Remove a filter or check the search text.",
+      "clearFilters": "Clear filters",
+      "cols": {
+        "types": "Types",
+        "iv": "IV %"
+      }
     },
     "detail": {
       "stats": "Stats",
@@ -232,6 +260,7 @@
     "commands": {
       "title": "Command palette",
       "compare": "Compare the selection",
+      "collection": "Open Collection",
       "compareNeeds": "Select at least 2 Pokémon with Ctrl or Shift + click.",
       "hideMarks": "Settings: hide gender and item on the tiles",
       "showMarks": "Settings: show gender and item on the tiles",
@@ -279,6 +308,7 @@
       "dual": "Dual view",
       "share": "Share",
       "allBoxes": "All boxes",
+      "viewAll": "View all in Collection",
       "inHand": "{name} in hand",
       "handHint": "Pick a slot, another box or the party.",
       "drop": "Put down",
@@ -325,6 +355,7 @@
       "trainer": "trainer",
       "sections": "Sections",
       "boxes": "Boxes",
+      "collection": "Collection",
       "summary": "{boxes} boxes · {count} Pokémon",
       "boxList": "Your boxes",
       "boxLabel": "{name}, {count} of {total}"
