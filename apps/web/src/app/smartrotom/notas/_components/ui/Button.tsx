@@ -4,7 +4,7 @@ export type ButtonVariant = "accent" | "neutral" | "soft" | "ghost" | "bad";
 export type ButtonSize = "sm" | "md" | "lg";
 
 // Rotulador control grammar (design/styles.css .btn): 36px at rest, sm 30, lg 44, radius 8, 1px stroke on
-// every variant so the five share one height. At m-phone the hit area grows to 42/36. Focus is the
+// every variant so the five share one height. At m-phone every control is 44px (WCAG 2.5.5). Focus is the
 // scope-root `.nt-app :focus-visible` rule: nothing here suppresses it.
 const BASE =
   "relative inline-flex shrink-0 select-none items-center justify-center gap-[7px] whitespace-nowrap rounded-[8px] border font-semibold transition-[background-color,transform] duration-[120ms] active:translate-y-px disabled:cursor-not-allowed disabled:opacity-50";
@@ -19,14 +19,14 @@ const VARIANT: Record<ButtonVariant, string> = {
 };
 
 const SIZE: Record<ButtonSize, string> = {
-  sm: "h-[30px] px-2.5 text-[13px] m-phone:h-9",
-  md: "h-9 px-[13px] text-[13.5px] m-phone:h-[42px]",
+  sm: "h-[30px] px-2.5 text-[13px] m-phone:h-11",
+  md: "h-9 px-[13px] text-[13.5px] m-phone:h-11",
   lg: "h-11 px-4 text-[14.5px]",
 };
 
 const ICON_ONLY: Record<ButtonSize, string> = {
-  sm: "w-[30px] px-0 m-phone:w-9",
-  md: "w-9 px-0 m-phone:w-[42px]",
+  sm: "w-[30px] px-0 m-phone:w-11",
+  md: "w-9 px-0 m-phone:w-11",
   lg: "w-11 px-0",
 };
 
@@ -86,12 +86,12 @@ export function Button({
 }
 
 const ICON_SIZE: Record<ButtonSize, string> = {
-  sm: "h-7 min-w-7 px-1 m-phone:h-10 m-phone:min-w-10",
-  md: "h-[34px] min-w-[34px] px-1.5 m-phone:h-[42px] m-phone:min-w-[42px]",
+  sm: "h-7 min-w-7 px-1 m-phone:h-11 m-phone:min-w-11",
+  md: "h-[34px] min-w-[34px] px-1.5 m-phone:h-11 m-phone:min-w-11",
   lg: "h-11 min-w-11 px-2",
 };
 
-// Square chrome icon button (`.ib`): 28/34/44, 42 at m-phone. `active` = pen-soft with pen ink.
+// Square chrome icon button (`.ib`): 28/34/44, 44 at m-phone. `active` = pen-soft with pen ink.
 export function IconButton({
   active,
   size = "md",

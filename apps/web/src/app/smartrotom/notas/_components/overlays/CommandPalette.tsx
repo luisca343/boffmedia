@@ -177,7 +177,7 @@ export function CommandPalette({
             aria-autocomplete="list"
             aria-activedescendant={flat.length ? optId(sel) : undefined}
             aria-label={t("palette.title")}
-            className="h-[38px] min-w-0 flex-1 bg-transparent text-base text-nt-ink placeholder:text-nt-ink3 focus-visible:!outline-none"
+            className="h-[38px] min-w-0 flex-1 bg-transparent text-[16px] text-nt-ink placeholder:text-nt-ink3 focus-visible:!outline-none"
           />
           <span className="inline-flex m-phone:hidden">
             <Kbd>Esc</Kbd>

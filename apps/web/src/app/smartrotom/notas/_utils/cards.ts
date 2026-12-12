@@ -66,7 +66,7 @@ function cleanName(name: string): string {
     .slice(0, 60);
 }
 
-/** `minecraft:the_nether` → `The nether`: the card draws the id's own words, no translation table. */
+/** `minecraft:the_nether` → `The nether`: the language-free fallback; callers with a locale pass their own namer. */
 export function dimensionLabel(dimension: string): string {
   const raw = dimension.includes(":")
     ? dimension.slice(dimension.indexOf(":") + 1)
@@ -155,7 +155,10 @@ export function cardAttrs(card: NoteCard): Record<string, string> {
   };
 }
 
-export function cardTree(card: NoteCard): CardNode {
+/** Maps a dimension id to the words the reader sees; the caller owns the language. */
+export type DimensionNamer = (dimension: string) => string;
+
+export function cardTree(card: NoteCard, nameDimension: DimensionNamer = dimensionLabel): CardNode {
   if (card.kind === "pokemon") {
     const form =
       card.form === DEFAULT_FORM
@@ -206,7 +209,7 @@ export function cardTree(card: NoteCard): CardNode {
       node(
         "span",
         { class: "nt-card-sub" },
-        `${dimensionLabel(card.dimension)} · ${stampLabel(card.at)}`,
+        `${nameDimension(card.dimension)} · ${stampLabel(card.at)}`,
       ),
     ),
   );
@@ -228,8 +231,8 @@ function toHtml(n: CardNode | string): string {
   return `<${n.tag}${attrs}>${n.children.map(toHtml).join("")}</${n.tag}>`;
 }
 
-export function buildCard(card: NoteCard): string {
-  return toHtml(cardTree(card));
+export function buildCard(card: NoteCard, nameDimension?: DimensionNamer): string {
+  return toHtml(cardTree(card, nameDimension));
 }
 export const buildPokemonCard = (card: PokemonCard): string => buildCard(card);
 export const buildLocationCard = (card: LocationCard): string =>

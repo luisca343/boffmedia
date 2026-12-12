@@ -337,6 +337,8 @@ export function daysLeft(n: Pick<NoteVM, "purgeAt">, now = Date.now()): number |
 }
 
 /** How long a note stays in the trash, read off the server's own dates; null when the purge is off or unknown. */
+const DEFAULT_TRASH_DAYS = 30;
+
 export function trashDays(trash: readonly NoteVM[]): number | null {
   for (const n of trash) {
     const at = n.purgeAt ? toMs(n.purgeAt) : 0;
@@ -367,7 +369,8 @@ export function TrashView({
   const t = useTranslations("notas");
   const locale = useLocale();
   const folderById = useMemo(() => new Map(folders.map((f) => [f.id, f])), [folders]);
-  const days = trashDays(notes);
+  // An empty Papelera still states the rule: 30 days is the server default (RETENTION_NOTE_TRASH_DAYS).
+  const days = trashDays(notes) ?? (status === "ready" && notes.length === 0 ? DEFAULT_TRASH_DAYS : null);
   return (
     <div className="min-h-0 flex-1 overflow-y-auto bg-nt-paper">
       <div className="mx-auto max-w-[820px] px-9 pb-[60px] pt-[30px] m-compact:px-[18px] m-compact:pb-[30px] m-compact:pt-3.5 m-phone:px-4 m-phone:pt-[18px]">
@@ -407,13 +410,13 @@ export function TrashView({
                     {t("trash.purgeIn", { days: left })}
                   </span>
                 )}
-                <Button variant="neutral" size="sm" onClick={() => onRestore(n)} aria-label={t("trash.restoreNamed", { name })}>
+                <Button variant="neutral" size="sm" className="m-phone:!h-11" onClick={() => onRestore(n)} aria-label={t("trash.restoreNamed", { name })}>
                   {t("trash.restore")}
                 </Button>
                 <Button
                   variant="ghost"
                   size="sm"
-                  className="!text-nt-bad"
+                  className="!text-nt-bad m-phone:!h-11"
                   onClick={() => onPurge(n)}
                   aria-label={t("trash.purgeNamed", { name })}
                 >

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { sanitizeRichText } from "@/lib/sanitizeHtml";
 import {
+  buildCard,
   buildLocationCard,
   buildPokemonCard,
   dimensionLabel,
@@ -80,6 +81,12 @@ describe("builders", () => {
     expect(
       makeLocationCard({ x: 1, y: 1, z: 1, dimension: "bad dim" }),
     ).toBeNull();
+  });
+
+  it("draws the dimension in the caller's words but keeps the raw id as data", () => {
+    const html = buildCard(spot, () => "Mundo");
+    expect(html).toContain("Mundo · 2026-12-12 18:30");
+    expect(html).toContain('data-nt-dim="minecraft:overworld"');
   });
 
   it("formats helpers", () => {

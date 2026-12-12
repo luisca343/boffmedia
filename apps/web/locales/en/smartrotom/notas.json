@@ -131,6 +131,7 @@
       "appended": "Added to the end of “{title}”",
       "open": "Open",
       "discarded": "Capture discarded",
+      "undo": "Undo",
       "convertFailed": "Could not convert the capture",
       "appendFailed": "Could not add the capture",
       "appendWaitSave": "This note has unsaved changes. Wait for it to save and try again.",
@@ -156,6 +157,7 @@
       "menu": "Send to a chat",
       "title": "Send to a chat",
       "sent": "Note sent to “{chat}”",
+      "failed": "Could not send the note to “{chat}”. Try again.",
       "error": "Your chats could not be loaded.",
       "empty": "You have no chats to send it to.",
       "saved": "Saved",
@@ -171,7 +173,11 @@
       "print": "Print or save as PDF",
       "failed": "Could not download the note",
       "imageSkipped": "[Image omitted: too large for the file]",
-      "fallbackName": "note"
+      "fallbackName": "note",
+      "copyText": "Copy as text",
+      "copied": "Text copied",
+      "copyFailed": "Could not copy the text",
+      "location": "Location"
     },
     "templates": {
       "title": "Templates",
@@ -430,12 +436,13 @@
       "sessionTitle": "Your session has expired",
       "sessionBody": "Sign in to SmartRotom again to continue. What you last wrote is saved on this device and will be sent when you sign in.",
       "sessionAction": "Sign in again",
-      "deniedTitle": "You no longer have access to this note",
-      "deniedBody": "Your other notes are unchanged.",
+      "deniedTitle": "You can't open this note",
+      "deniedBody": "You may not have it, or it may no longer exist. Your other notes are unchanged.",
       "errorTitle": "Could not load",
       "errorBody": "Something went wrong talking to SmartRotom.",
       "retry": "Retry",
-      "removeFromList": "Remove from my list"
+      "removeFromList": "Remove from my list",
+      "goAll": "Go to all notes"
     },
     "history": {
       "label": "Version history",
@@ -460,7 +467,7 @@
       "marks": "Mark changes",
       "tagAdd": "Added",
       "tagDel": "Removed",
-      "footMarks": "“Added” in green: in that version, and back if you restore it. “Removed” and struck through: written later, and gone if you restore it.",
+      "footMarks": "“Added” in green: in that version, and back if you restore it; its new words are underlined. “Removed”: written later, and gone if you restore it; its changed words are struck through.",
       "footPlain": "Before restoring, a copy of the current version is saved.",
       "footSame": "This version is the same as the current text.",
       "footNoRestore": "You need edit permission to restore.",
@@ -535,7 +542,8 @@
       "color": "Colour",
       "noTags": "No tags",
       "size": "Size",
-      "words": "{count, plural, one {# word} other {# words}}"
+      "words": "{count, plural, one {# word} other {# words}}",
+      "sharedFolder": "In the owner's folder"
     },
     "bulk": {
       "selected": "{count, plural, one {# note selected} other {# notes selected}}",
@@ -628,7 +636,6 @@
       "near": "Neighbours only",
       "zoomIn": "Zoom in",
       "zoomOut": "Zoom out",
-      "fit": "Fit",
       "fitAria": "Fit to the window",
       "zoomLevel": "Zoom {pct}%",
       "tools": "Map tools",

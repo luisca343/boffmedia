@@ -9,6 +9,7 @@ import {
 } from "react";
 import dynamic from "next/dynamic";
 import { useTranslations } from "next-intl";
+import { useIsMinecraft } from "@/components/smartrotom/behavior/useIsMinecraft";
 import type { NoteFolder, NoteTag } from "@boffmedia/shared";
 import {
   DeniedState,
@@ -25,6 +26,7 @@ import { toast } from "./ui";
 import { extractTitle, wordCount } from "../_utils/content";
 import { markerOfType, type MarkerKey } from "../_utils/colors";
 import { htmlToMarkdown, markdownFilename } from "../_utils/htmlToMarkdown";
+import { dimensionLabel } from "../_utils/cards";
 import type { NoteVM } from "../_types";
 import type { Reading, Width } from "../_hooks/useNotesTheme";
 
@@ -116,6 +118,7 @@ const STATUS_ICON: Record<SaveState, IconName> = {
 
 export function NotePane(props: NotePaneProps) {
   const t = useTranslations("notas");
+  const inGame = useIsMinecraft();
   const { note, tags, folders } = props;
   const {
     note: first,
@@ -299,33 +302,60 @@ export function NotePane(props: NotePaneProps) {
   const exportItems = (): MenuItem[] => {
     const html = loaded?.content;
     if (html == null) return [];
+    const markdownOpts = {
+      imageNote: t("export.imageSkipped"),
+      locationLabel: t("export.location"),
+      dimensionName: (d: string) => {
+        const id = d.startsWith("minecraft:") ? d.slice("minecraft:".length) : d;
+        return id === "overworld"
+          ? t("inbox.dimOverworld")
+          : id === "the_nether"
+            ? t("inbox.dimNether")
+            : id === "the_end"
+              ? t("inbox.dimEnd")
+              : dimensionLabel(d);
+      },
+    };
     return [
       { head: true, label: t("export.heading") },
-      {
-        icon: "download",
-        label: t("export.markdown"),
-        onClick: () => {
-          try {
-            const md = htmlToMarkdown(html, { imageNote: t("export.imageSkipped") });
-            const blob = new Blob([md], { type: "text/markdown;charset=utf-8" });
-            const url = URL.createObjectURL(blob);
-            const a = document.createElement("a");
-            a.href = url;
-            a.download = markdownFilename(
-              extractTitle(html) || note.title,
-              t("export.fallbackName"),
-            );
-            document.body.appendChild(a);
-            a.click();
-            a.remove();
-            window.setTimeout(() => URL.revokeObjectURL(url), 10_000);
-          } catch {
-            toast(t("export.failed"), "error");
+      // The game's browser has no downloads folder: there the export is the clipboard.
+      inGame
+        ? {
+            icon: "copy",
+            label: t("export.copyText"),
+            onClick: () => {
+              const md = htmlToMarkdown(html, markdownOpts);
+              navigator.clipboard.writeText(md).then(
+                () => toast(t("export.copied")),
+                () => toast(t("export.copyFailed"), "error"),
+              );
+            },
           }
-        },
-      },
+        : {
+            icon: "download",
+            label: t("export.markdown"),
+            onClick: () => {
+              try {
+                const md = htmlToMarkdown(html, markdownOpts);
+                const blob = new Blob([md], { type: "text/markdown;charset=utf-8" });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement("a");
+                a.href = url;
+                a.download = markdownFilename(
+                  extractTitle(html) || note.title,
+                  t("export.fallbackName"),
+                );
+                document.body.appendChild(a);
+                a.click();
+                a.remove();
+                window.setTimeout(() => URL.revokeObjectURL(url), 10_000);
+              } catch {
+                toast(t("export.failed"), "error");
+              }
+            },
+          },
       {
-        icon: "file-text",
+        icon: "printer",
         label: t("export.print"),
         // Let the menu close first so it is not in the printed page.
         onClick: () => {
@@ -593,16 +623,18 @@ export function NotePane(props: NotePaneProps) {
                 onClick={(e) => props.onColor(note, posOf(e.currentTarget))}
                 aria-haspopup="menu"
                 aria-label={`${t("page.color")}: ${t(`colors.${marker ?? "none"}`)}`}
-                className="inline-flex h-6 items-center gap-[5px] rounded-xl bg-nt-hover-strong px-[9px] text-xs font-semibold text-nt-ink2 hover:bg-nt-press hover:text-nt-ink"
+                title={t(`colors.${marker ?? "none"}`)}
+                className="inline-flex h-6 min-w-6 items-center justify-center gap-[5px] rounded-xl m-phone:h-11 m-phone:min-w-11 bg-nt-hover-strong px-[9px] text-xs font-semibold text-nt-ink2 hover:bg-nt-press hover:text-nt-ink"
               >
                 <Dab color={marker} className="!h-[13px] !w-[7px]" />
-                {t(`colors.${marker ?? "none"}`)}
+                {/* A set colour is named on screen, so it is not told by the dab alone; unset stays a bare dab. */}
+                {marker && <span aria-hidden="true">{t(`colors.${marker}`)}</span>}
               </button>
               <button
                 type="button"
                 onClick={() => props.onMove(note)}
                 aria-label={t("page.moveTo")}
-                className="inline-flex h-6 max-w-[200px] items-center gap-[5px] rounded-xl bg-nt-hover-strong px-[9px] text-xs font-semibold text-nt-ink2 hover:bg-nt-press hover:text-nt-ink"
+                className="inline-flex h-6 max-w-[200px] items-center gap-[5px] rounded-xl m-phone:h-11 bg-nt-hover-strong px-[9px] text-xs font-semibold text-nt-ink2 hover:bg-nt-press hover:text-nt-ink"
               >
                 <Icon name="folder" size={13} />
                 <span className="truncate">
@@ -621,7 +653,7 @@ export function NotePane(props: NotePaneProps) {
               <button
                 type="button"
                 onClick={(e) => props.onAddTag(note, posOf(e.currentTarget))}
-                className="inline-flex h-6 items-center gap-1 rounded-xl bg-nt-hover-strong px-[9px] text-xs font-semibold text-nt-ink2 hover:bg-nt-press hover:text-nt-ink"
+                className="inline-flex h-6 items-center gap-1 rounded-xl m-phone:h-11 bg-nt-hover-strong px-[9px] text-xs font-semibold text-nt-ink2 hover:bg-nt-press hover:text-nt-ink"
               >
                 <Icon name="plus" size={12} /> {t("editor.addTag")}
               </button>

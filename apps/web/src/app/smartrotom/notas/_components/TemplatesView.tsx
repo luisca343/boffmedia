@@ -305,7 +305,7 @@ export function TemplatesView({
           {TEMPLATES.map((tpl) => (
             <li key={tpl.id} className={`${cardCls} flex-1`}>
               <Preview rgb={MARKERS[tpl.marker].rgb} />
-              <b className="text-base text-nt-ink">{t(tpl.nameKey)}</b>
+              <b className="text-[16px] text-nt-ink">{t(tpl.nameKey)}</b>
               <span className="flex-1 text-[13px] text-nt-ink2">
                 {t(tpl.descKey)}
               </span>
@@ -341,7 +341,7 @@ export function TemplatesView({
             {list.map((tpl) => (
               <li key={tpl.id} className={cardCls}>
                 <Preview rgb={MARKERS.m3.rgb} />
-                <b className="min-w-0 break-words text-base text-nt-ink">
+                <b className="min-w-0 break-words text-[16px] text-nt-ink">
                   {tpl.name}
                 </b>
                 <span className="flex-1" />

@@ -183,9 +183,11 @@ function Block({
 }) {
   const { kind } = block;
   const marked = kind !== "same";
+  // Paired blocks mark only their changed words; a block with no counterpart is marked whole.
+  const whole = marked && !block.segs;
   return (
     <div
-      className={`flex items-start gap-2 ${
+      className={`flex items-start gap-2 ${whole ? (kind === "add" ? "bg-nt-ok-soft" : "bg-nt-bad-soft") : ""} ${
         kind === "add"
           ? "rounded-[2px] pl-2 shadow-[inset_3px_0_0_rgb(var(--nt-ok))]"
           : kind === "del"
@@ -195,14 +197,14 @@ function Block({
     >
       {marked && (
         <span
-          className={`mt-[.35em] flex-none self-start rounded-[5px] px-1.5 py-1 font-nt-mono text-[11px] font-bold leading-none text-white ${
+          className={`mt-[.35em] flex-none self-start rounded-[5px] px-1.5 py-1 font-nt-mono text-[11px] font-bold leading-none text-nt-paper ${
             kind === "add" ? "bg-nt-ok" : "bg-nt-bad"
           }`}
         >
           {kind === "add" ? addTag : delTag}
         </span>
       )}
-      <div className={`min-w-0 flex-1 ${kind === "del" ? "line-through" : ""}`}>
+      <div className={`min-w-0 flex-1 ${whole && kind === "del" ? "line-through" : ""}`}>
         {block.segs
           ? block.segs.map((s, i) =>
               s.kind === "same" ? (
@@ -210,7 +212,11 @@ function Block({
               ) : (
                 <b
                   key={i}
-                  className="underline decoration-2 underline-offset-2"
+                  className={
+                    kind === "del"
+                      ? "rounded-[2px] bg-nt-bad-soft line-through decoration-2"
+                      : "rounded-[2px] bg-nt-ok-soft underline decoration-2 underline-offset-2"
+                  }
                 >
                   {s.text}
                 </b>

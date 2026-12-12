@@ -91,8 +91,19 @@ function caretRect(editor: Editor): Trigger["rect"] | null {
 function insertCallout(editor: Editor) {
   const view = editor.data.processor.toView('<div class="callout" data-kind="info"><p></p></div>');
   const content = editor.data.toModel(view);
-  editor.model.insertContent(content);
+  // A callout never nests: inside one, the new callout goes right after the outermost one.
+  const ancestors: any[] = editor.model.document.selection.getFirstPosition()?.getAncestors?.() ?? [];
+  const isCallout = (el: any) => el?.is?.("element") && /(^|\s)callout(\s|$)/.test(String(el.getAttribute("htmlDivAttributes")?.classes?.join(" ") ?? ""));
+  const outer = ancestors.find(isCallout);
   editor.model.change((writer: any) => {
+    if (outer) {
+      editor.model.insertContent(content, writer.createPositionAfter(outer));
+      const added: any = outer.nextSibling;
+      const first: any = added?.is?.("element") ? added.getChild(0) : null;
+      if (first?.is?.("element")) writer.setSelection(first, "in");
+      return;
+    }
+    editor.model.insertContent(content);
     const sel = editor.model.document.selection;
     const para = sel.getFirstPosition()?.parent;
     if (para?.is?.("element") && para.name === "paragraph" && para.isEmpty) writer.setSelection(para, "in");

@@ -121,7 +121,7 @@ export function CaptureBox({
         }}
         placeholder={placeholder ?? t("home.prompt")}
         aria-label={t("capture.text")}
-        className="block min-h-16 w-full resize-none border-0 bg-transparent px-4 pb-1 pt-3.5 text-base leading-normal text-nt-ink outline-none placeholder:text-nt-ink3 focus-visible:!outline-none m-compact:min-h-10 m-compact:pt-[9px] m-compact:text-[14.5px]"
+        className="block min-h-16 w-full resize-none border-0 bg-transparent px-4 pb-1 pt-3.5 text-[16px] leading-normal text-nt-ink outline-none placeholder:text-nt-ink3 focus-visible:!outline-none m-compact:min-h-10 m-compact:pt-[9px] m-compact:text-[14.5px]"
       />
       <div className="flex flex-wrap items-center gap-2 py-2 pl-3.5 pr-2.5 pb-2.5">
         {onInbox && <LocationChip on={loc} onChange={setLoc} />}

@@ -6,12 +6,18 @@
 // horizontal rules, images, and the legacy `div.callout[data-kind]`. Inline: bold, italic,
 // strike, code, links and wikilinks (`[[Title]]`). Anything else keeps its text.
 
+import { dimensionLabel, parseCardAttrs, stampLabel } from "./cards";
+
 /** Images embedded as data: URIs above this many characters are left out of the file. */
 export const IMAGE_MAX_CHARS = 200 * 1024;
 
 export interface MarkdownOptions {
   /** The line that stands in for a skipped image (already translated by the caller). */
   imageNote?: string;
+  /** The word that leads a location card line (translated by the caller). */
+  locationLabel?: string;
+  /** Dimension id -> the words the reader sees (translated by the caller). */
+  dimensionName?: (dimension: string) => string;
 }
 
 interface El {
@@ -158,6 +164,8 @@ function isWikilink(el: El): boolean {
 
 interface Ctx {
   note: string;
+  locationLabel: string;
+  dimensionName: (dimension: string) => string;
 }
 
 function image(el: El, ctx: Ctx): string {
@@ -397,6 +405,15 @@ function block(el: El, ctx: Ctx): string {
     case "hr":
       return "---";
     case "div":
+      if (hasClass(el, "nt-card")) {
+        const card = parseCardAttrs(el.attrs);
+        if (card?.kind === "pokemon") {
+          const form = card.form === "base" ? "" : ` (${card.form.replace(/[_.-]+/g, " ")})`;
+          return `**#${String(card.dex).padStart(3, "0")} ${escapeText(card.name)}**${form}`;
+        }
+        if (card?.kind === "location")
+          return `**${ctx.locationLabel}:** ${card.x}, ${card.y}, ${card.z} (${ctx.dimensionName(card.dimension)}, ${stampLabel(card.at)})`;
+      }
       if (hasClass(el, "callout")) {
         const kind = el.attrs["data-kind"] || "info";
         const inner = blocks(el.kids, ctx).join("\n\n");
@@ -418,7 +435,11 @@ export function htmlToMarkdown(
   opts: MarkdownOptions = {},
 ): string {
   if (!html) return "";
-  const ctx: Ctx = { note: opts.imageNote ?? "[image omitted: too large]" };
+  const ctx: Ctx = {
+    note: opts.imageNote ?? "[image omitted: too large]",
+    locationLabel: opts.locationLabel ?? "Location",
+    dimensionName: opts.dimensionName ?? dimensionLabel,
+  };
   const md = blocks(parse(html).kids, ctx).join("\n\n");
   return md ? md + "\n" : "";
 }

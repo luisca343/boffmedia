@@ -40,17 +40,22 @@ export function useSendMessage(chatId: number, session: unknown, onSent: (m: Cha
     async (content: string, type: string, apiType: CreateMessageDto.type, apiMessage: string, fail: string) => {
       onSent({ id: Date.now(), content, createdAt: new Date().toISOString(), uuid, chatId, type, status: "sent" });
       try {
-        await ChatAppService.createMessage(chatId, { message: apiMessage, uuid, type: apiType });
+        const res = await ChatAppService.createMessage(chatId, { message: apiMessage, uuid, type: apiType });
+        // The service answers a failed request with success:false instead of throwing; callers that
+        // await the result (Notas) need to tell it apart. Other callers ignore the return value.
+        return (res as { success?: boolean } | undefined)?.success !== false;
       } catch (e) {
         console.error(fail, e);
         toast.error(fail);
+        return false;
       }
     },
   );
 
   const push = useCallback(
     (content: string, type: string, apiType: CreateMessageDto.type, apiMessage = content, fail = t("toast.sendFailed")) => {
-      void submit(content, type, apiType, apiMessage, fail);
+      // Resolves true once the server accepted it, false when it failed, undefined when ignored (in flight).
+      return submit(content, type, apiType, apiMessage, fail);
     },
     [submit, t],
   );
@@ -85,7 +90,7 @@ export function useSendMessage(chatId: number, session: unknown, onSent: (m: Cha
   const sendDocument = useCallback(
     (d: { id: string; title: string; content: string }) => {
       const data = JSON.stringify({ documentId: parseInt(d.id, 10), title: d.title, content: d.content });
-      push(data, "document", CreateMessageDto.type.DOCUMENT, data, t("toast.sendDocumentFailed"));
+      return push(data, "document", CreateMessageDto.type.DOCUMENT, data, t("toast.sendDocumentFailed"));
     },
     [push, t],
   );

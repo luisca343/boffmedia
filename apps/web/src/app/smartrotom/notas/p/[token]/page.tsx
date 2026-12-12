@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import type { PublicNote } from "@boffmedia/shared";
 import { sanitizeRichText } from "@/lib/sanitizeHtml";
@@ -11,6 +11,8 @@ import { useNotesTheme } from "../../_hooks/useNotesTheme";
 import { PageSkeleton } from "../../_components/StateViews";
 import { Button, Icon } from "../../_components/ui";
 import { timeAgo } from "../../_utils/format";
+import { openCardLinkInPlace } from "../../_utils/cardLinkInPlace";
+import { useIsMinecraft } from "@/components/smartrotom/behavior/useIsMinecraft";
 
 // The public link (RF-34): one note, read-only, no session, in the Rotulador look. Anyone with the
 // link reads it; turning the link off in Compartir makes this page answer «ya no está activo» at once.
@@ -50,11 +52,18 @@ export default function PublicNotePage() {
     if (note?.title) document.title = `${note.title} · ${t("shell.tabNotes")}`;
   }, [note?.title, t]);
 
+  const inGame = useIsMinecraft();
+  const router = useRouter();
   const rootCls =
     "nt-app relative flex h-[calc(100dvh_-_var(--sr-nav-h,3rem))] w-full min-w-0 flex-col overflow-hidden bg-nt-paper font-nt text-[14px] leading-[1.45] text-nt-ink";
 
   return (
-    <div className={rootCls} data-theme={theme.theme} style={theme.rootStyle}>
+    <div
+      className={rootCls}
+      data-theme={theme.theme}
+      style={theme.rootStyle}
+      onClickCapture={(e) => openCardLinkInPlace(e, inGame, router.push)}
+    >
       <header className="flex h-[60px] flex-none items-center gap-3 border-b border-nt-line bg-nt-side px-5 m-phone:gap-2 m-phone:px-3.5">
         <span className="font-nt-display text-[23px] font-extrabold leading-none [font-variation-settings:'wdth'_82]">
           <span className="bg-[linear-gradient(transparent_var(--nt-band),rgb(var(--nt-mk))_var(--nt-band))] px-[3px]">

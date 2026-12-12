@@ -131,6 +131,7 @@
       "appended": "Añadida al final de «{title}»",
       "open": "Abrir",
       "discarded": "Captura descartada",
+      "undo": "Deshacer",
       "convertFailed": "No se pudo convertir la captura",
       "appendFailed": "No se pudo añadir la captura",
       "appendWaitSave": "Esta nota tiene cambios sin guardar. Espera a que se guarde y vuelve a intentarlo.",
@@ -156,6 +157,7 @@
       "menu": "Enviar a un chat",
       "title": "Enviar a un chat",
       "sent": "Nota enviada a «{chat}»",
+      "failed": "No se pudo enviar la nota a «{chat}». Inténtalo de nuevo.",
       "error": "No se pudieron cargar tus chats.",
       "empty": "No tienes chats a los que enviarla.",
       "saved": "Guardados",
@@ -171,7 +173,11 @@
       "print": "Imprimir o guardar PDF",
       "failed": "No se pudo descargar la nota",
       "imageSkipped": "[Imagen omitida: pesa demasiado para el archivo]",
-      "fallbackName": "nota"
+      "fallbackName": "nota",
+      "copyText": "Copiar como texto",
+      "copied": "Texto copiado",
+      "copyFailed": "No se pudo copiar el texto",
+      "location": "Ubicación"
     },
     "templates": {
       "title": "Plantillas",
@@ -430,12 +436,13 @@
       "sessionTitle": "Tu sesión ha caducado",
       "sessionBody": "Vuelve a entrar en SmartRotom para seguir. Lo último que escribiste está guardado en este dispositivo y se enviará al entrar.",
       "sessionAction": "Volver a entrar",
-      "deniedTitle": "Ya no tienes acceso a esta nota",
-      "deniedBody": "Tus otras notas siguen igual.",
+      "deniedTitle": "No puedes abrir esta nota",
+      "deniedBody": "Puede que no la tengas o que ya no exista. Tus otras notas siguen igual.",
       "errorTitle": "No se pudo cargar",
       "errorBody": "Algo ha fallado al hablar con SmartRotom.",
       "retry": "Reintentar",
-      "removeFromList": "Quitar de mi lista"
+      "removeFromList": "Quitar de mi lista",
+      "goAll": "Ir a todas las notas"
     },
     "history": {
       "label": "Historial de versiones",
@@ -460,7 +467,7 @@
       "marks": "Marcar cambios",
       "tagAdd": "Añadido",
       "tagDel": "Quitado",
-      "footMarks": "«Añadido» en verde: está en esa versión y volvería al restaurarla. «Quitado» y tachado: lo escribiste después y se iría al restaurarla.",
+      "footMarks": "«Añadido» en verde: está en esa versión y volvería al restaurarla; sus palabras nuevas van subrayadas. «Quitado»: lo escribiste después y se iría al restaurarla; sus palabras cambiadas van tachadas.",
       "footPlain": "Antes de restaurar se guarda una copia de la versión actual.",
       "footSame": "Esta versión es igual al texto actual.",
       "footNoRestore": "Necesitas permiso de edición para restaurar.",
@@ -535,7 +542,8 @@
       "color": "Color",
       "noTags": "Sin etiquetas",
       "size": "Tamaño",
-      "words": "{count, plural, one {# palabra} other {# palabras}}"
+      "words": "{count, plural, one {# palabra} other {# palabras}}",
+      "sharedFolder": "En una carpeta de quien la comparte"
     },
     "bulk": {
       "selected": "{count, plural, one {# nota seleccionada} other {# notas seleccionadas}}",
@@ -628,7 +636,6 @@
       "near": "Solo vecinas",
       "zoomIn": "Acercar",
       "zoomOut": "Alejar",
-      "fit": "Ajustar",
       "fitAria": "Ajustar a la ventana",
       "zoomLevel": "Zoom {pct}%",
       "tools": "Herramientas del mapa",

@@ -45,6 +45,11 @@ export function breadcrumbRewrite(parts: string[], index: number): string {
     return ""
   }
 
+  // A public Notas link (/notas/p/<token>) shows only the Notas crumb: the token is a credential,
+  // not a place, and "p" is not a page.
+  const notas = parts.indexOf('notas')
+  if (notas !== -1 && notas <= 1 && parts[notas + 1] === 'p' && index > notas) return ""
+
   const start = spannedIdStart(parts)
   if (start !== -1 && index >= start) {
     // The whole id on the first crumb; the segments it swallowed render nothing.

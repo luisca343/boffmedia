@@ -17,8 +17,24 @@ import { Button, Icon, IconButton, MODAL_PANEL, Overlay, PlayerHead, toast } fro
 
 const FIELD =
   "h-10 min-w-0 rounded-lg border border-nt-line2 bg-nt-raise px-3 text-nt-ink placeholder:text-nt-ink3 disabled:cursor-not-allowed disabled:opacity-50 m-phone:h-11";
+// The closed control is drawn here (nt tokens, local chevron); the list it opens stays the browser's.
 const SELECT =
-  "h-[30px] flex-none rounded-lg border border-nt-line2 bg-nt-raise px-2 text-[13px] font-semibold text-nt-ink disabled:cursor-not-allowed disabled:opacity-50 m-phone:h-9";
+  "h-8 w-full appearance-none rounded-[8px] border border-nt-line2 bg-nt-raise pl-2.5 pr-7 text-[13px] font-semibold text-nt-ink [[data-theme=dark]_&]:[color-scheme:dark] disabled:cursor-not-allowed disabled:opacity-50 m-phone:h-11";
+
+function RoleSelect({ className = "", children, ...rest }: React.ComponentProps<"select">) {
+  return (
+    <span className={`relative inline-flex flex-none ${className}`}>
+      <select {...rest} className={SELECT}>
+        {children}
+      </select>
+      <Icon
+        name="chevron-down"
+        size={14}
+        className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-nt-ink3"
+      />
+    </span>
+  );
+}
 const ROW = "flex min-h-[46px] items-center gap-2.5 rounded-[9px] px-2.5 py-1.5";
 
 type Actions = Pick<
@@ -225,15 +241,15 @@ export function ShareDialog({
                   onKeyDown={walk}
                   className={`${FIELD} flex-1`}
                 />
-                <select
+                <RoleSelect
                   aria-label={t("share.roleForNew")}
                   value={newRole}
                   onChange={(e) => setNewRole(e.target.value as NoteRole)}
-                  className={`${SELECT} !h-10 m-phone:!h-11`}
+                  className="self-stretch [&>select]:h-10 m-phone:[&>select]:h-11"
                 >
                   <option value="viewer">{roleLabel("viewer")}</option>
                   <option value="editor">{roleLabel("editor")}</option>
-                </select>
+                </RoleSelect>
               </div>
               <div ref={results} onKeyDown={walk} className="mt-2">
                 {matches.map((p) => (
@@ -303,16 +319,15 @@ export function ShareDialog({
                 </span>
                 {editable ? (
                   <>
-                    <select
+                    <RoleSelect
                       aria-label={t("share.roleOf", { name: h.name })}
                       value={h.role === "editor" ? "editor" : "viewer"}
                       disabled={busy === h.uuid}
                       onChange={(e) => void changeRole(h, e.target.value as NoteRole)}
-                      className={SELECT}
                     >
                       <option value="viewer">{roleLabel("viewer")}</option>
                       <option value="editor">{roleLabel("editor")}</option>
-                    </select>
+                    </RoleSelect>
                     <IconButton
                       size="sm"
                       disabled={busy === h.uuid}
@@ -346,7 +361,7 @@ export function ShareDialog({
               aria-label={t("share.publicSwitch")}
               disabled={!canChange || pubBusy}
               onClick={() => void togglePublic()}
-              className={`relative h-[22px] w-[38px] flex-none rounded-[11px] transition-colors before:absolute before:-inset-x-0.5 before:-inset-y-[3px] before:content-[''] after:absolute after:left-[3px] after:top-[3px] after:size-4 after:rounded-full after:bg-white after:shadow-[0_1px_2px_rgba(0,0,0,.3)] after:transition-transform after:content-[''] motion-reduce:transition-none motion-reduce:after:transition-none disabled:cursor-not-allowed disabled:opacity-50 ${
+              className={`relative h-[22px] w-[38px] flex-none rounded-[11px] transition-colors before:absolute before:-inset-x-0.5 before:-inset-y-[3px] before:content-[''] m-phone:before:-inset-x-[3px] m-phone:before:-inset-y-[11px] after:absolute after:left-[3px] after:top-[3px] after:size-4 after:rounded-full after:bg-white after:shadow-[0_1px_2px_rgba(0,0,0,.3)] after:transition-transform after:content-[''] motion-reduce:transition-none motion-reduce:after:transition-none disabled:cursor-not-allowed disabled:opacity-50 ${
                 isPublic
                   ? "bg-nt-btn after:translate-x-4 [[data-theme=dark]_&]:after:bg-[#101217]"
                   : "bg-nt-ink3 [[data-theme=dark]_&]:bg-nt-line2 [[data-theme=dark]_&]:shadow-[inset_0_0_0_1.5px_rgb(var(--nt-ink3))]"

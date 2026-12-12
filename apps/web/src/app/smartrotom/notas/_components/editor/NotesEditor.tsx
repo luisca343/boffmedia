@@ -11,7 +11,7 @@ import { SelectionBubble } from "./SelectionBubble";
 import { PokemonCardPicker } from "./PokemonCardPicker";
 import { toast } from "../ui";
 import { readPlayerPosition } from "@/services/mcef/mcefApi";
-import { buildCard, cardTree, makeLocationCard, parseCardAttrs, type CardNode, type NoteCard } from "../../_utils/cards";
+import { buildCard, cardTree, makeLocationCard, parseCardAttrs, type CardNode, dimensionLabel, type DimensionNamer, type NoteCard } from "../../_utils/cards";
 
 // The prebuilt classic build compiles every plugin in, and a prebuilt bundle
 // cannot host plugins that import @ckeditor/* classes (duplicated-modules), so
@@ -65,7 +65,7 @@ function cardView(node: CardNode, writer: any): any {
   return el;
 }
 
-function noteCards(editor: Editor) {
+function noteCards(editor: Editor, nameDimension: DimensionNamer) {
   editor.model.schema.register("ntCard", {
     isObject: true,
     isBlock: true,
@@ -97,7 +97,7 @@ function noteCards(editor: Editor) {
       dispatcher.on("insert:ntCard", (_evt: unknown, data: any, api: any) => {
         const card = data.item.getAttribute("ntData") as NoteCard | undefined;
         if (!card || !api.consumable.consume(data.item, "insert")) return;
-        const view = cardView(cardTree(card), api.writer);
+        const view = cardView(cardTree(card, nameDimension), api.writer);
         if (pipeline === "editingDowncast") {
           api.writer.setCustomProperty("widget", true, view);
           // toWidget's other half: WidgetTypeAround pushes onto this label list for every widget.
@@ -114,8 +114,8 @@ function noteCards(editor: Editor) {
 }
 
 /** Parses the card's markup through the data pipeline and inserts it at the caret, with a paragraph after it when it ends the note. */
-function insertCard(editor: Editor, card: NoteCard) {
-  const content = editor.data.toModel(editor.data.processor.toView(buildCard(card)));
+function insertCard(editor: Editor, card: NoteCard, nameDimension: DimensionNamer) {
+  const content = editor.data.toModel(editor.data.processor.toView(buildCard(card, nameDimension)));
   // One change block, so a single Undo removes the card and its trailing paragraph together.
   editor.model.change((writer: any) => {
     editor.model.insertContent(content);
@@ -157,6 +157,18 @@ export default function NotesEditor(props: NotesEditorProps) {
   const t = useTranslations("notas");
   const locale = useLocale();
   const editorRef = useRef<Editor | null>(null);
+  // Card captions are written in the reader's language; the ref keeps the stable editor config current.
+  const dimNamer = useRef<DimensionNamer>(dimensionLabel);
+  dimNamer.current = (dimension) => {
+    const id = dimension.startsWith("minecraft:") ? dimension.slice("minecraft:".length) : dimension;
+    return id === "overworld"
+      ? t("inbox.dimOverworld")
+      : id === "the_nether"
+        ? t("inbox.dimNether")
+        : id === "the_end"
+          ? t("inbox.dimEnd")
+          : dimensionLabel(dimension);
+  };
   // The overlays (slash menu, bubble) need the live instance as render state.
   const [editor, setEditor] = useState<Editor | null>(null);
   const [pickingPokemon, setPickingPokemon] = useState(false);
@@ -183,6 +195,9 @@ export default function NotesEditor(props: NotesEditorProps) {
       return matches;
     };
 
+    function ntCards(editor: Editor) {
+      noteCards(editor, (d) => dimNamer.current(d));
+    }
     function wikiLinks(editor: Editor) {
       editor.conversion.for("upcast").elementToAttribute({
         view: { name: "a", classes: ["wikilink"], attributes: { "data-title": true } },
@@ -280,7 +295,7 @@ export default function NotesEditor(props: NotesEditorProps) {
           return Promise.resolve();
         },
       },
-      extraPlugins: [wikiLinks, noteCards],
+      extraPlugins: [wikiLinks, ntCards],
     };
   }, []);
 
@@ -346,7 +361,7 @@ export default function NotesEditor(props: NotesEditorProps) {
           const p = res.data;
           const card = !res.error && p ? makeLocationCard({ x: p.x, y: p.y, z: p.z, dimension: p.dimension }) : null;
           if (!card || !editorRef.current) throw new Error("position");
-          insertCard(editorRef.current, card);
+          insertCard(editorRef.current, card, dimNamer.current);
         } catch {
           toast(t("cards.locationFailed"), "error");
         }
@@ -431,7 +446,7 @@ export default function NotesEditor(props: NotesEditorProps) {
           }}
           onPick={(card) => {
             setPickingPokemon(false);
-            if (editorRef.current) insertCard(editorRef.current, card);
+            if (editorRef.current) insertCard(editorRef.current, card, dimNamer.current);
           }}
         />
       )}

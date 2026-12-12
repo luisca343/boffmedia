@@ -82,18 +82,18 @@ export function TabBar({
   onNew,
   newBusy = false,
   onSearch,
-  onSettings,
+  onInbox,
 }: {
-  active: "home" | "all" | "settings" | null;
+  active: "home" | "all" | "inbox" | null;
   onHome: () => void;
   onAll: () => void;
   onNew: () => void;
   newBusy?: boolean;
   onSearch: () => void;
-  onSettings: () => void;
+  onInbox: () => void;
 }) {
   const t = useTranslations("notas");
-  const tab = (id: "home" | "all" | "settings" | "search", icon: "home" | "file" | "search" | "settings", label: string, onClick: () => void) => {
+  const tab = (id: "home" | "all" | "inbox" | "search", icon: "home" | "file" | "search" | "inbox", label: string, onClick: () => void) => {
     const on = active === id;
     return (
       <button
@@ -125,8 +125,8 @@ export function TabBar({
       >
         <Icon name="plus" size={22} className="mx-auto" />
       </button>
+      {tab("inbox", "inbox", t("shell.inbox"), onInbox)}
       {tab("search", "search", t("shell.tabSearch"), onSearch)}
-      {tab("settings", "settings", t("shell.settings"), onSettings)}
     </nav>
   );
 }

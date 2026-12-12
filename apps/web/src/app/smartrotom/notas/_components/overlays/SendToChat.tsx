@@ -65,9 +65,15 @@ export function SendToChat({
           .map((m) => m.username || m.uuid.slice(0, 8))
       : [];
 
-  const doSend = () => {
+  const doSend = async () => {
     if (!chat || send.isSending) return;
-    send.sendDocument({ id: String(note.id), title, content: "" });
+    // The server answers first: «enviada» and closing only follow a success.
+    const ok = await send.sendDocument({ id: String(note.id), title, content: "" });
+    if (ok === undefined) return;
+    if (!ok) {
+      toast(t("sendChat.failed", { chat: chat.name }), "error");
+      return;
+    }
     toast(t("sendChat.sent", { chat: chat.name }), "info");
     onClose();
   };
@@ -155,7 +161,7 @@ export function SendToChat({
             variant="accent"
             disabled={!chat || offline || holdersReq.isLoading}
             loading={send.isSending}
-            onClick={doSend}
+            onClick={() => void doSend()}
           >
             {missing.length > 0 ? t("sendChat.sendAnyway") : t("sendChat.send")}
           </Button>

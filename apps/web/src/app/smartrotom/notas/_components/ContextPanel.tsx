@@ -65,6 +65,9 @@ export function ContextPanel(props: ContextPanelProps) {
 
   const headings = useMemo(() => outline(activeContent), [activeContent]);
   const folder = folders.find((f) => f.id === note.folderId);
+  // A sharee does not own the folder: its id is not in their list, so it is not «Raíz» either.
+  const folderLabel = folder ? folder.name : note.folderId != null ? t("panel.sharedFolder") : t("move.root");
+  const resolvedTags = note.tags.map((id) => tags.find((x) => x.id === id)).filter((x): x is NoteTag => !!x);
   const marker = markerOfType((note as { type?: number | null }).type);
   const words = props.words ?? wordCount(activeContent);
 
@@ -73,8 +76,8 @@ export function ContextPanel(props: ContextPanelProps) {
       aria-label={t("panel.label")}
       className="flex min-h-0 w-[300px] flex-none flex-col border-l border-nt-line bg-nt-paper m-compact:w-[270px] m-rail:absolute m-rail:inset-y-0 m-rail:right-0 m-rail:z-20 m-rail:border-nt-line2 m-rail:shadow-[var(--nt-shadow)] m-phone:absolute m-phone:inset-x-0 m-phone:bottom-0 m-phone:left-0 m-phone:top-auto m-phone:h-[72%] m-phone:w-auto m-phone:rounded-t-[18px] m-phone:border m-phone:border-nt-line2"
     >
-      <div className="flex h-14 flex-none items-center gap-1 border-b border-nt-line px-2.5 m-compact:h-11">
-        <div role="tablist" aria-label={t("panel.label")} className="inline-flex flex-1 gap-0.5 rounded-[9px] bg-nt-hover-strong p-[3px]">
+      <div className="flex h-14 flex-none items-center gap-1 border-b border-nt-line px-2.5 m-compact:h-11 m-compact:px-1">
+        <div role="tablist" aria-label={t("panel.label")} className="inline-flex flex-1 gap-0.5 rounded-[9px] bg-nt-hover-strong p-[3px] m-compact:gap-px m-compact:p-0.5">
           {TABS.filter((k) => (k === "links" ? !!props.links : k === "history" ? !!props.onRestored : true)).map((k) => (
             <button
               key={k}
@@ -84,7 +87,7 @@ export function ContextPanel(props: ContextPanelProps) {
               aria-selected={tab === k}
               aria-controls={`${uid}-body`}
               onClick={() => setTab(k)}
-              className={`inline-flex h-7 min-w-0 flex-1 items-center justify-center rounded-[7px] px-1.5 text-[13px] font-semibold m-phone:h-10 ${
+              className={`inline-flex h-7 min-w-0 flex-1 items-center justify-center rounded-[7px] px-1.5 text-[13px] font-semibold m-compact:px-0.5 m-compact:text-[12px] m-phone:h-10 m-phone:px-1.5 m-phone:text-[13px] ${
                 tab === k ? "bg-nt-raise text-nt-ink shadow-[0_1px_3px_rgb(20_27_45/.18)]" : "text-nt-ink2"
               }`}
             >
@@ -140,7 +143,7 @@ export function ContextPanel(props: ContextPanelProps) {
             <Row label={t("panel.folder")}>
               <Chip onClick={props.onMove} aria-label={props.onMove ? t("page.moveTo") : undefined}>
                 <Icon name="folder" size={13} />
-                {folder?.name ?? t("move.root")}
+                {folderLabel}
               </Chip>
             </Row>
             <Row label={t("panel.color")}>
@@ -158,12 +161,11 @@ export function ContextPanel(props: ContextPanelProps) {
               </Chip>
             </Row>
             <Row label={t("panel.tags")}>
-              {note.tags.length ? (
+              {resolvedTags.length ? (
                 <span className="flex flex-wrap gap-1.5">
-                  {note.tags.map((id) => {
-                    const tag = tags.find((x) => x.id === id);
-                    return tag ? <MiniTag key={id} label={tag.label} color={tag.color} /> : null;
-                  })}
+                  {resolvedTags.map((tag) => (
+                    <MiniTag key={tag.id} label={tag.label} color={tag.color} />
+                  ))}
                 </span>
               ) : (
                 <span className="text-nt-ink3">{t("panel.noTags")}</span>

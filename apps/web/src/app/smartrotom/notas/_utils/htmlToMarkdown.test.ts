@@ -77,6 +77,17 @@ describe("htmlToMarkdown", () => {
     expect(htmlToMarkdown("</div><p>x</p></p>")).toBe("x\n");
   });
 
+  it("writes cards as one line each, in the caller's words", () => {
+    const html =
+      '<div class="nt-card nt-card-pokemon" data-nt-card="pokemon" data-nt-dex="25" data-nt-form="base" data-nt-name="Pikachu"><span class="nt-card-art">#025</span><span class="nt-card-body"><a href="/x">Pikachu</a></span></div>' +
+      '<div class="nt-card" data-nt-card="pokemon" data-nt-dex="37" data-nt-form="alola" data-nt-name="Vulpix"></div>' +
+      '<div class="nt-card nt-card-location" data-nt-card="location" data-nt-x="-405" data-nt-y="70" data-nt-z="1296" data-nt-dim="minecraft:the_nether" data-nt-at="2026-12-12T15:38"><span>-405, 70, 1296</span></div>';
+    expect(htmlToMarkdown(html, { locationLabel: "Ubicación", dimensionName: () => "Nether" })).toBe(
+      "**#025 Pikachu**\n\n**#037 Vulpix** (alola)\n\n**Ubicación:** -405, 70, 1296 (Nether, 2026-12-12 15:38)\n",
+    );
+    expect(htmlToMarkdown(html)).toContain("**Location:** -405, 70, 1296 (The nether, 2026-12-12 15:38)");
+  });
+
   it("stays fast on a 64 KB note", () => {
     const html = "<p>línea <strong>negrita</strong> con texto</p>".repeat(1500);
     const t = Date.now();

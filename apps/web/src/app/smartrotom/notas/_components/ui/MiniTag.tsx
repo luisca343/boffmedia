@@ -34,12 +34,16 @@ export function MiniTag({
     </>
   );
   return (
-    <span className="inline-flex h-6 max-w-full items-center gap-[5px] whitespace-nowrap rounded-xl bg-nt-hover-strong px-[9px] text-xs font-semibold text-nt-ink2">
+    <span
+      className={`inline-flex h-6 max-w-full items-center gap-[5px] whitespace-nowrap rounded-xl bg-nt-hover-strong px-[9px] text-xs font-semibold text-nt-ink2 ${
+        onClick || removable ? "m-phone:h-11" : ""
+      }`}
+    >
       {onClick ? (
         <button
           type="button"
           onClick={onClick}
-          className="-mx-1 inline-flex h-6 min-w-0 items-center gap-[5px] rounded-full px-1 hover:text-nt-ink"
+          className="-mx-1 inline-flex h-6 min-w-0 items-center gap-[5px] rounded-full px-1 hover:text-nt-ink m-phone:h-11"
         >
           {body}
         </button>
@@ -50,7 +54,7 @@ export function MiniTag({
         <button
           type="button"
           aria-label={t("common.removeTag", { label })}
-          className="-my-1 -mr-[9px] -ml-0.5 inline-flex size-6 items-center justify-center rounded-md hover:bg-nt-hover-strong"
+          className="-my-1 -mr-[9px] -ml-0.5 inline-flex size-6 items-center justify-center rounded-md hover:bg-nt-hover-strong m-phone:size-11"
           onClick={(e) => {
             e.stopPropagation();
             onRemove?.();

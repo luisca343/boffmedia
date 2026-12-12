@@ -15,6 +15,21 @@ describe("htmlToBlocks", () => {
       ),
     ).toEqual(["Equipo", "Uno & dos", "tres", "a", "b"]);
   });
+  it("keeps table cells apart in a row", () => {
+    expect(
+      htmlToBlocks(
+        "<table><tr><th>Movimiento</th><th>PP</th></tr><tr><td>Surf</td><td>15</td></tr></table>",
+      ),
+    ).toEqual(["Movimiento PP", "Surf 15"]);
+  });
+  it("keeps the parts of a card apart", () => {
+    expect(
+      htmlToBlocks(
+        '<div class="nt-card" data-nt-card="pokemon"><span class="nt-card-art">#130</span><span class="nt-card-body"><a class="nt-card-link" href="/x">Gyarados</a></span></div>' +
+          '<div class="nt-card" data-nt-card="location"><span class="nt-card-body"><span class="nt-card-coords">-405, 70, 1296</span><span class="nt-card-sub">Nether · hoy</span></span></div>',
+      ),
+    ).toEqual(["#130 Gyarados", "-405, 70, 1296 Nether · hoy"]);
+  });
   it("drops scripts and empty blocks", () => {
     expect(htmlToBlocks("<p></p><script>alert(1)</script><p>hola</p>")).toEqual(
       ["hola"],

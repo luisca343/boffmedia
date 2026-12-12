@@ -20,6 +20,9 @@ import type { NoteVM } from "../_types";
 // capture only when its action succeeded, so a failed call leaves it where it was.
 
 // The server takes a dimension id of this shape; anything else is dropped rather than rejected.
+// How long Deshacer stays on offer before the capture is really deleted.
+const DISCARD_UNDO_MS = 6000;
+
 const DIMENSION_RE = /^[A-Za-z0-9_.:/-]+$/;
 
 export interface UseInbox {
@@ -41,7 +44,11 @@ export function useInbox(): UseInbox {
   const t = useTranslations("notas");
   const req = useRotomRequest<NoteCapture[]>(DocumentsService.getCaptures);
   const { refetch } = req;
-  const list = req.data ?? [];
+  // Captures the player discarded and may still undo: hidden at once, deleted once the toast lapses.
+  const [hidden, setHidden] = useState<ReadonlySet<number>>(new Set());
+  const pendingDiscard = useRef(new Map<number, ReturnType<typeof setTimeout>>());
+  const all = req.data ?? [];
+  const list = useMemo(() => all.filter((c) => !hidden.has(c.id)), [all, hidden]);
   const status: UseInbox["status"] =
     req.isLoading && list.length === 0 ? "loading" : req.error && list.length === 0 ? "error" : "ready";
   const [busy, setBusy] = useState<ReadonlySet<number>>(new Set());
@@ -140,21 +147,48 @@ export function useInbox(): UseInbox {
     [guard, refetch, t],
   );
 
+  const unhide = useCallback((id: number) => {
+    setHidden((prev) => {
+      const next = new Set(prev);
+      next.delete(id);
+      return next;
+    });
+  }, []);
+
+  // Descartar is undoable: the row leaves the list now, the DELETE goes out when the toast lapses
+  // unless Deshacer was pressed. A failed DELETE puts the row back with an error toast.
   const discard = useCallback(
-    (c: NoteCapture) =>
-      guard<boolean>(c, false, async () => {
+    async (c: NoteCapture) => {
+      if (pendingDiscard.current.has(c.id) || inFlight.current.has(c.id)) return false;
+      setHidden((prev) => new Set(prev).add(c.id));
+      const timer = setTimeout(async () => {
         try {
           const res = await DocumentsService.deleteCapture(c.id);
           if (!res?.success) throw new Error(res?.userMessage ?? t("inbox.discardFailed"));
           await refetch();
-          toast(t("inbox.discarded"), "info");
-          return true;
         } catch (e) {
           toast(e instanceof Error && e.message ? e.message : t("inbox.discardFailed"), "error");
-          return false;
+        } finally {
+          pendingDiscard.current.delete(c.id);
+          unhide(c.id);
         }
-      }),
-    [guard, refetch, t],
+      }, DISCARD_UNDO_MS);
+      pendingDiscard.current.set(c.id, timer);
+      toast(t("inbox.discarded"), "info", DISCARD_UNDO_MS, {
+        action: {
+          label: t("inbox.undo"),
+          onAction: () => {
+            const pending = pendingDiscard.current.get(c.id);
+            if (pending === undefined) return;
+            clearTimeout(pending);
+            pendingDiscard.current.delete(c.id);
+            unhide(c.id);
+          },
+        },
+      });
+      return true;
+    },
+    [refetch, t, unhide],
   );
 
   return { list, status, count: list.length, reload, busy, add, convert, append, discard };

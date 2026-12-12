@@ -84,7 +84,7 @@ export function HomeView({
         <button
           type="button"
           onClick={onGoInbox}
-          className="-mr-2 ml-auto rounded-md px-2 py-1 text-[13px] font-semibold text-nt-ink2 hover:bg-nt-hover-strong hover:text-nt-ink hover:underline"
+          className="-mr-2 ml-auto inline-flex rounded-md px-2 py-1 text-[13px] m-phone:min-h-11 m-phone:items-center font-semibold text-nt-ink2 hover:bg-nt-hover-strong hover:text-nt-ink hover:underline"
         >
           {t("inbox.seeAll")}
         </button>
@@ -140,7 +140,7 @@ export function HomeView({
                 <button
                   type="button"
                   onClick={onGoAll}
-                  className="-mr-2 ml-auto rounded-md px-2 py-1 text-[13px] font-semibold text-nt-ink2 hover:bg-nt-hover-strong hover:text-nt-ink hover:underline"
+                  className="-mr-2 ml-auto inline-flex rounded-md px-2 py-1 text-[13px] m-phone:min-h-11 m-phone:items-center font-semibold text-nt-ink2 hover:bg-nt-hover-strong hover:text-nt-ink hover:underline"
                 >
                   {t("shell.all")}
                 </button>
@@ -152,7 +152,7 @@ export function HomeView({
                     key={n.id}
                     type="button"
                     onClick={() => onOpen(n.id)}
-                    className="flex w-full items-center gap-2.5 rounded-[9px] border-b border-nt-line px-2 py-[9px] text-left hover:bg-nt-hover-strong"
+                    className="flex w-full items-center gap-2.5 rounded-[9px] border-b border-nt-line px-2 py-[9px] text-left m-phone:min-h-11 hover:bg-nt-hover-strong"
                   >
                     <Dab color={dab} />
                     <b className="min-w-0 flex-1 truncate">{n.title || t("list.untitled")}</b>
@@ -183,7 +183,7 @@ export function HomeView({
                         style={{ ["--c" as string]: m ? `rgb(${MARKERS[m].rgb})` : "rgb(var(--nt-mk))" }}
                         className="flex min-h-32 flex-col gap-1.5 rounded-xl border border-nt-line2 bg-nt-raise p-3.5 text-left transition-shadow hover:shadow-[4px_5px_0_var(--c)] m-compact:min-h-[92px] m-compact:p-2.5"
                       >
-                        <b className="text-base leading-tight">{n.title || t("list.untitled")}</b>
+                        <b className="text-[16px] leading-tight text-nt-ink">{n.title || t("list.untitled")}</b>
                         <span className="line-clamp-3 text-[13px] text-nt-ink2">
                           {(n as { snippet?: string }).snippet || t("list.emptyNote")}
                         </span>
@@ -208,7 +208,7 @@ export function HomeView({
                 <button
                   type="button"
                   onClick={onGoShared}
-                  className="-mr-2 ml-auto rounded-md px-2 py-1 text-[13px] font-semibold text-nt-ink2 hover:bg-nt-hover-strong hover:text-nt-ink hover:underline"
+                  className="-mr-2 ml-auto inline-flex rounded-md px-2 py-1 text-[13px] m-phone:min-h-11 m-phone:items-center font-semibold text-nt-ink2 hover:bg-nt-hover-strong hover:text-nt-ink hover:underline"
                 >
                   {t("home.seeAll")}
                 </button>
@@ -222,7 +222,7 @@ export function HomeView({
                   key={n.id}
                   type="button"
                   onClick={() => onOpen(n.id)}
-                  className="flex w-full items-center gap-2.5 rounded-[9px] border-b border-nt-line px-2 py-[9px] text-left hover:bg-nt-hover-strong"
+                  className="flex w-full items-center gap-2.5 rounded-[9px] border-b border-nt-line px-2 py-[9px] text-left m-phone:min-h-11 hover:bg-nt-hover-strong"
                 >
                   <PlayerHead uuid={n.ownerUuid} name={n.ownerName ?? ""} size={26} decorative />
                   <span className="min-w-0 flex-1">

@@ -55,6 +55,12 @@ export function htmlToBlocks(html: string | null | undefined): string[] {
   if (!html) return [];
   const text = html
     .replace(/<(script|style)\b[\s\S]*?<\/\1>/gi, "")
+    // A card (div.nt-card) is spans side by side: a space between its parts, or they run together.
+    .replace(/<div\b[^>]*\bdata-nt-card=[^>]*>[\s\S]*?<\/div\s*>/gi, (card) =>
+      card.replace(/<\/(span|a)\s*>/gi, " "),
+    )
+    // Cells are separate words in a row; a space (not a break) keeps the row as one block.
+    .replace(/<\/(td|th)\s*>/gi, " ")
     .replace(/<br\s*\/?>/gi, "\n")
     .replace(
       /<\/(p|h[1-6]|li|div|blockquote|pre|tr|ul|ol|table|figure|figcaption|section|article)\s*>/gi,

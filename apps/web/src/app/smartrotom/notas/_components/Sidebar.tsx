@@ -206,7 +206,7 @@ export function Sidebar(props: SidebarProps) {
               tabIndex={-1}
               onClick={() => toggle(f.id)}
               aria-label={open ? t("folders.collapseNamed", { name: f.name }) : t("folders.expandNamed", { name: f.name })}
-              className="inline-flex h-7 w-6 flex-none items-center justify-center rounded-[5px] text-nt-ink3 hover:bg-nt-press m-phone:h-11"
+              className="inline-flex h-7 w-6 flex-none items-center justify-center rounded-[5px] text-nt-ink3 hover:bg-nt-press m-phone:-ml-2.5 m-phone:h-11 m-phone:w-11"
             >
               <Icon name={open ? "chevron-down" : "chevron-right"} size={15} />
             </button>

@@ -185,7 +185,7 @@ export function ErrorState({ onRetry, busy = false }: { onRetry: () => void; bus
   const t = useTranslations("notas");
   return (
     <Empty icon="alert" className="pt-16" title={t("states.errorTitle")} body={t("states.errorBody")}>
-      <Button variant="accent" onClick={onRetry} loading={busy}>
+      <Button variant="accent" className="m-phone:!h-11" onClick={onRetry} loading={busy}>
         {t("states.retry")}
       </Button>
     </Empty>
@@ -193,13 +193,18 @@ export function ErrorState({ onRetry, busy = false }: { onRetry: () => void; bus
 }
 
 /** 403/404 on a note: it is no longer visible to this player. */
-export function DeniedState({ onRemove }: { onRemove?: () => void }) {
+export function DeniedState({ onRemove, onAll }: { onRemove?: () => void; onAll?: () => void }) {
   const t = useTranslations("notas");
   return (
     <Empty icon="lock" className="pt-[90px]" title={t("states.deniedTitle")} body={t("states.deniedBody")}>
       {onRemove && (
         <Button variant="neutral" onClick={onRemove}>
           {t("states.removeFromList")}
+        </Button>
+      )}
+      {!onRemove && onAll && (
+        <Button variant="neutral" onClick={onAll}>
+          {t("states.goAll")}
         </Button>
       )}
     </Empty>

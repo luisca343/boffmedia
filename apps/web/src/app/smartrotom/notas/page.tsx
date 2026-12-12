@@ -3,11 +3,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { signIn } from "next-auth/react";
+import { useRouter } from "next/navigation";
 import { useIsMinecraft } from "@/components/smartrotom/behavior/useIsMinecraft";
 import { useRotomUsername } from "@/components/smartrotom/behavior/useRotomUuid";
 import { useGuardedSubmit } from "@/components/smartrotom/behavior/useGuardedSubmit";
 import { DocumentsService } from "@/services/api/smartrotom/documentsService";
 import { useNotesData } from "./_hooks/useNotesData";
+import { openCardLinkInPlace } from "./_utils/cardLinkInPlace";
 import type { NoteCapture } from "@boffmedia/shared";
 import { useNotesTheme } from "./_hooks/useNotesTheme";
 import { useLayoutMode } from "./_hooks/useLayoutMode";
@@ -41,10 +43,16 @@ import type { NoteVM, View, SortKey, ModalKind } from "./_types";
 
 type Pos = { x: number; y: number };
 
+const LEAVE_UNDO_MS = 6000;
+
 export default function NotesPage() {
   const t = useTranslations("notas");
   const data = useNotesData();
   const { notes, trash, folders, tags, actions, bulk, states } = data;
+  // Shared notes the player chose to stop seeing and may still undo: out of the lists now, the request goes out later.
+  const [leaving, setLeaving] = useState<ReadonlySet<number>>(new Set());
+  const pendingLeave = useRef(new Map<number, ReturnType<typeof setTimeout>>());
+  const listNotes = useMemo(() => (leaving.size ? notes.filter((n) => !leaving.has(n.id)) : notes), [notes, leaving]);
   const theme = useNotesTheme();
   const recents = useRecents();
   const name = useRotomUsername();
@@ -81,6 +89,7 @@ export default function NotesPage() {
   const templates = useNoteTemplates();
   const inbox = useInbox();
   const inMinecraft = useIsMinecraft();
+  const router = useRouter();
   const [appendFor, setAppendFor] = useState<NoteCapture | null>(null);
   // Bumped when a capture is appended to the note that is open: the column remounts and reads it again.
   const [reloadTick, setReloadTick] = useState(0);
@@ -90,6 +99,7 @@ export default function NotesPage() {
   const [shareTick, setShareTick] = useState(0);
   // A card opened from ChatApp (?nota=<id>) for a note this player does not hold: «Sin acceso».
   const [deniedNota, setDeniedNota] = useState(false);
+  const [deniedId, setDeniedId] = useState<number | null>(null);
   const pendingNota = useRef<number | null>(null);
 
   const phone = mode === "m-phone";
@@ -205,6 +215,7 @@ export default function NotesPage() {
     // Not in the list: the player does not hold it (the server answers 403/404 for strangers).
     go({ type: "smart", id: "all" });
     setOpenId(null);
+    setDeniedId(id);
     setDeniedNota(true);
   }, [data.isLoading, go, notes, openNote, status]);
 
@@ -330,15 +341,46 @@ export default function NotesPage() {
   );
 
   // «Dejar de ver esta nota»: a sharee drops the note. The owner's copy is untouched.
+  // Undoable: the row leaves Compartidas now, the request goes out when the toast lapses unless
+  // Deshacer was pressed. A failed request puts the row back (the data layer shows the error toast).
+  const latest = useRef({ openId, closePage, forget: recents.forget, leaveNote: actions.leaveNote });
+  latest.current = { openId, closePage, forget: recents.forget, leaveNote: actions.leaveNote };
+  const unhideLeaving = useCallback((id: number) => {
+    setLeaving((prev) => {
+      if (!prev.has(id)) return prev;
+      const next = new Set(prev);
+      next.delete(id);
+      return next;
+    });
+  }, []);
   const leave = useCallback(
-    async (n: NoteVM) => {
-      const ok = await actions.leaveNote(n.id);
-      if (!ok) return;
-      recents.forget(n.id);
-      if (openId === n.id) closePage();
-      toast(t("share.left", { title: n.title || t("list.untitled") }), "info");
+    (n: NoteVM) => {
+      if (pendingLeave.current.has(n.id)) return;
+      setLeaving((prev) => new Set(prev).add(n.id));
+      const timer = setTimeout(async () => {
+        const cur = latest.current;
+        const ok = await cur.leaveNote(n.id);
+        pendingLeave.current.delete(n.id);
+        unhideLeaving(n.id);
+        if (!ok) return;
+        cur.forget(n.id);
+        if (latest.current.openId === n.id) latest.current.closePage();
+      }, LEAVE_UNDO_MS);
+      pendingLeave.current.set(n.id, timer);
+      toast(t("share.left", { title: n.title || t("list.untitled") }), "info", LEAVE_UNDO_MS, {
+        action: {
+          label: t("share.undo"),
+          onAction: () => {
+            const pending = pendingLeave.current.get(n.id);
+            if (pending === undefined) return;
+            clearTimeout(pending);
+            pendingLeave.current.delete(n.id);
+            unhideLeaving(n.id);
+          },
+        },
+      });
     },
-    [actions, closePage, openId, recents, t],
+    [t, unhideLeaving],
   );
 
   const duplicate = useCallback(
@@ -443,7 +485,7 @@ export default function NotesPage() {
   const viewNotes = useMemo(() => {
     // Todas las notas, folders and tags hold what the player owns; Compartidas holds the rest, never both.
     const isSharedView = view.type === "smart" && view.id === "shared";
-    let arr = notes.filter((n) => (n.role === "owner") !== isSharedView);
+    let arr = listNotes.filter((n) => (n.role === "owner") !== isSharedView);
     if (view.type === "folder") {
       const set = descendants(folders, Number(view.id));
       arr = arr.filter((n) => n.folderId != null && set.has(n.folderId));
@@ -454,7 +496,7 @@ export default function NotesPage() {
     else if (sort === "created") arr.sort((a, b) => b.createdMs - a.createdMs);
     else arr.sort((a, b) => a.title.localeCompare(b.title));
     return arr;
-  }, [notes, folders, view, sort]);
+  }, [listNotes, folders, view, sort]);
 
   const listKind: ListKind =
     view.type === "folder" ? "folder" : view.type === "tag" ? "tag" : view.type === "smart" && view.id === "shared" ? "shared" : "all";
@@ -493,6 +535,23 @@ export default function NotesPage() {
           { id: "panel", label: t("commands.toggleDetails"), icon: "info" as const, kbd: "Ctrl \\", run: () => setPanel((p) => !p) },
         ]
       : []),
+    // Navigation: the same calls the sidebar makes.
+    { id: "go-home", label: t("shell.home"), icon: "home", run: () => go({ type: "smart", id: "home" }) },
+    { id: "go-inbox", label: t("shell.inbox"), icon: "inbox", run: () => go({ type: "smart", id: "inbox" }) },
+    { id: "go-all", label: t("shell.all"), icon: "file", run: () => go({ type: "smart", id: "all" }) },
+    { id: "go-shared", label: t("shell.shared"), icon: "users", run: () => go({ type: "smart", id: "shared" }) },
+    { id: "go-map", label: t("shell.map"), icon: "network", run: () => go({ type: "smart", id: "map" }) },
+    { id: "go-templates", label: t("templates.title"), icon: "layers", run: () => go({ type: "smart", id: "templates" }) },
+    { id: "go-trash", label: t("shell.trash"), icon: "trash", run: () => go({ type: "trash", id: "trash" }) },
+    {
+      id: "go-settings",
+      label: t("shell.settings"),
+      icon: "settings",
+      run: () => {
+        setDrawer(false);
+        setModal("settings");
+      },
+    },
   ];
 
   useShortcuts(root, {
@@ -594,7 +653,14 @@ export default function NotesPage() {
   const hasPage = showList && (!!active || showDenied);
 
   return (
-    <div ref={setRootEl} className={rootCls} data-theme={theme.theme} style={theme.rootStyle} tabIndex={-1}>
+    <div
+      ref={setRootEl}
+      className={rootCls}
+      data-theme={theme.theme}
+      style={theme.rootStyle}
+      tabIndex={-1}
+      onClickCapture={(e) => openCardLinkInPlace(e, inMinecraft, router.push)}
+    >
       <button
         type="button"
         onClick={skipToMain}
@@ -606,7 +672,7 @@ export default function NotesPage() {
       <Sidebar
         folders={folders}
         tags={tags}
-        notes={notes}
+        notes={listNotes}
         trashCount={trash.length}
         inboxCount={inbox.count}
         view={view}
@@ -743,7 +809,17 @@ export default function NotesPage() {
               >
                 {showDenied ? (
                   <div className="min-w-0 flex-1 overflow-y-auto">
-                    <DeniedState onRemove={closePage} />
+                    <DeniedState
+                      onRemove={
+                        deniedId != null && recents.recents.includes(deniedId)
+                          ? () => {
+                              recents.forget(deniedId);
+                              closePage();
+                            }
+                          : undefined
+                      }
+                      onAll={closePage}
+                    />
                   </div>
                 ) : (
                 <EditorColumn
@@ -803,13 +879,13 @@ export default function NotesPage() {
       </div>
 
       <TabBar
-        active={modal === "settings" ? "settings" : isHome ? "home" : "all"}
+        active={isInbox ? "inbox" : isHome ? "home" : "all"}
         onHome={() => go({ type: "smart", id: "home" })}
         onAll={() => go({ type: "smart", id: "all" })}
         onNew={() => void newNote()}
         newBusy={creatingNote}
         onSearch={() => setModal("cmdk")}
-        onSettings={() => setModal("settings")}
+        onInbox={() => go({ type: "smart", id: "inbox" })}
       />
 
       {modal === "cmdk" && (

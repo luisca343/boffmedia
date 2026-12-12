@@ -371,9 +371,15 @@ export function MapView(props: MapViewProps) {
           <IconButton size="sm" onClick={() => zoomTo(1.2)} aria-label={t("map.zoomIn")}>
             <Icon name="plus" size={16} />
           </IconButton>
-          <Button variant="ghost" size="sm" onClick={() => setManual(null)} aria-label={t("map.fitAria")} title={t("map.fitAria")}>
-            {t("map.fit")}
-          </Button>
+          <IconButton
+            size="sm"
+            className="!size-8 m-phone:!size-11"
+            onClick={() => setManual(null)}
+            aria-label={t("map.fitAria")}
+            title={t("map.fitAria")}
+          >
+            <Icon name="maximize" size={16} />
+          </IconButton>
         </div>
       </div>
 
@@ -395,7 +401,7 @@ export function MapView(props: MapViewProps) {
           className="absolute bottom-4 right-4 z-[6] w-[300px] max-w-[calc(100%-32px)] rounded-[14px] border-[1.5px] border-nt-ink bg-nt-raise p-3.5 shadow-[4px_5px_0_rgb(var(--nt-mk))] m-phone:inset-x-3 m-phone:bottom-3 m-phone:w-auto m-phone:max-w-none"
         >
           <div className="flex items-start gap-2">
-            <b className="min-w-0 flex-1 break-words text-base leading-tight">{selNode.title || t("list.untitled")}</b>
+            <b className="min-w-0 flex-1 break-words text-[16px] leading-tight text-nt-ink">{selNode.title || t("list.untitled")}</b>
             <IconButton size="sm" onClick={() => { setSelId(null); setNear(false); }} aria-label={t("map.clearSel")}>
               <Icon name="x" size={16} />
             </IconButton>

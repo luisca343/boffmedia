@@ -30,7 +30,7 @@ export function BulkBar({
   const off = count === 0 || over || busy;
   return (
     <div className="flex h-14 flex-none items-center gap-1 border-b border-nt-line bg-nt-pen-soft pl-3 pr-2.5 m-compact:h-11">
-      <IconButton onClick={onClear} aria-label={t("list.exitSelect")}>
+      <IconButton className="m-phone:!h-11 m-phone:!min-w-11" onClick={onClear} aria-label={t("list.exitSelect")}>
         <Icon name="x" size={18} />
       </IconButton>
       <b role="status" className={`min-w-0 flex-1 truncate ${over ? "text-nt-bad" : ""}`}>
