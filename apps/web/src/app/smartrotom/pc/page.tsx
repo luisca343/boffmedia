@@ -27,7 +27,7 @@ import { ShareViewer } from "./_components/ShareViewer"
 import { Sidebar } from "./_components/Sidebar"
 import { StateScreen } from "./_components/StateScreen"
 import { Topbar } from "./_components/Topbar"
-import { Modal, ToastHost, toast } from "./_components/ui"
+import { ToastHost, toast } from "./_components/ui"
 import { useBoxGrid, useCanMove, useMarks, useMons } from "./_hooks/queries"
 import { DragProvider } from "./_hooks/useDrag"
 import { planBulkMove, useMoveQueue } from "./_hooks/useMoveQueue"
@@ -38,7 +38,7 @@ import { locId, usePcUi } from "./_stores/pcUiStore"
 import type { Mon, SlotLoc } from "./_types/pc.types"
 import { hasAnyFilter, matches } from "./_utils/filters"
 
-type OverlayKind = "filters" | "palette" | "help" | "overview" | "share" | "viewer" | "teams"
+type OverlayKind = "filters" | "palette" | "help" | "overview" | "share" | "viewer"
 
 /**
  * The PC is a sidebar, a stage and an inspector. This page owns what crosses them: which
@@ -239,7 +239,8 @@ function PcShell() {
             {section === "coleccion" && <CollectionView />}
             {section === "comparar" && <CompareView />}
             {section === "dex" && <LivingDex />}
-            {section !== "comparar" && section !== "dex" && <Inspector />}
+            {section === "equipos" && <BattleTeamsPanel />}
+            {section !== "comparar" && section !== "dex" && section !== "equipos" && <Inspector />}
           </div>
         </div>
       </div>
@@ -249,13 +250,6 @@ function PcShell() {
       {overlay === "help" && <HelpModal onClose={closeOverlay} />}
       {overlay === "share" && <ShareBox box={shareBox} onClose={closeOverlay} onOpenCode={() => setOverlay("viewer")} />}
       {overlay === "viewer" && <ShareViewer onClose={closeOverlay} />}
-      {overlay === "teams" && (
-        <Modal onClose={closeOverlay} title={t("teams.title")} icon="sword" width={520}>
-          <div className="h-[30rem] max-h-[70vh]">
-            <BattleTeamsPanel />
-          </div>
-        </Modal>
-      )}
       {overlay === "palette" && (
         <CommandPalette
           onClose={closeOverlay}
@@ -263,7 +257,6 @@ function PcShell() {
           onOpenOverview={() => setOverlay("overview")}
           onOpenShare={() => openShare(activeBox)}
           onOpenViewer={() => setOverlay("viewer")}
-          onOpenTeams={() => setOverlay("teams")}
           onOpenHelp={() => setOverlay("help")}
           onUndo={() => void undo()}
         />

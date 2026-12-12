@@ -185,9 +185,7 @@
     "team": {
       "dragHint": "arrastra para ordenar",
       "emptySlot": "Espacio libre",
-      "readOnly": "Solo lectura — los equipos de batalla se editan dentro del juego.",
-      "noTeams": "No tienes equipos de batalla guardados.",
-      "active": "activo"
+      "noTeams": "No tienes equipos de batalla guardados."
     },
     "box": {
       "nameAriaLabel": "Nombre de la caja",
@@ -385,10 +383,49 @@
       "summary": "{boxes} cajas · {count} Pokémon",
       "boxList": "Tus cajas",
       "boxLabel": "{name}, {count} de {total}",
-      "livingDex": "Living Dex"
+      "livingDex": "Living Dex",
+      "teams": "Equipos"
     },
     "teams": {
-      "title": "Equipos de combate"
+      "title": "Equipos de combate",
+      "live": "Equipo que llevas",
+      "liveHint": "Lo que llevas ahora mismo. Se cambia desde Cajas.",
+      "partyError": "No se pudo leer tu equipo del servidor de juego.",
+      "hint": "El equipo con el que combates se elige dentro del juego. Aquí preparas y guardas los seis huecos de cada equipo.",
+      "saved": "Equipos de combate",
+      "unnamed": "Equipo {n}",
+      "members": "{count}/6 miembros",
+      "pickTeam": "Elige un equipo para editarlo.",
+      "copyShowdown": "Copiar para Showdown",
+      "copyLabel": "Copiar {name} para Showdown",
+      "copied": "Equipo copiado para Showdown",
+      "copyError": "No se pudo copiar el equipo",
+      "clear": "Vaciar equipo",
+      "clearConfirm": "Vaciar los seis huecos",
+      "add": "Añadir Pokémon",
+      "addLabel": "Añadir Pokémon al hueco {n}",
+      "remove": "Quitar {name} del equipo",
+      "pending": "Sin guardar",
+      "weaknesses": "Debilidades compartidas",
+      "noWeaknesses": "Ningún tipo golpea con ventaja a dos o más miembros.",
+      "unsaved": "Cambios sin guardar",
+      "unsavedHint": "{count, plural, one {# hueco} other {# huecos}} por guardar",
+      "discard": "Descartar",
+      "save": "Guardar",
+      "retry": "Reintentar",
+      "resultAll": "Equipo guardado",
+      "resultPartial": "Algunos huecos no se guardaron",
+      "slotSaved": "Hueco {n}: guardado",
+      "slotFailed": "Hueco {n}: no se guardó ({reason})",
+      "failNoPokemon": "ya no hay un Pokémon en ese lugar",
+      "failUnavailable": "equipo no disponible",
+      "failGeneric": "el servidor no lo aceptó",
+      "saveError": "No se pudo guardar el equipo",
+      "pickTitle": "Elige un Pokémon",
+      "pickEmpty": "No hay Pokémon con ese nombre.",
+      "fromParty": "Equipo",
+      "fromBox": "Caja {box}",
+      "savedOk": "Equipo guardado"
     },
     "emptyStorage": {
       "title": "Almacén vacío",

@@ -3,9 +3,9 @@
 import { useEffect, useMemo, useRef } from "react"
 import { useTranslations } from "next-intl"
 import { useRotomUsername } from "@/components/smartrotom/behavior/useRotomUuid"
-import { useBoxGrid, useMons } from "../_hooks/queries"
+import { useBattleTeams, useBoxGrid, useMons } from "../_hooks/queries"
 import { boxDropAttrs, useDragLayer } from "../_hooks/useDrag"
-import { usePcSection, type PcSection } from "../_hooks/usePcSection"
+import { usePcSection, useTeamView, type PcSection } from "../_hooks/usePcSection"
 import { locId, usePcUi } from "../_stores/pcUiStore"
 import type { SmartView } from "../_types/pc.types"
 import { boxName, boxTheme } from "../_utils/boxMeta"
@@ -36,6 +36,7 @@ const NAV: Array<{ id: PcSection; icon: IconName; label: string }> = [
   { id: "cajas", icon: "boxes", label: "sidebar.boxes" },
   { id: "coleccion", icon: "list", label: "sidebar.collection" },
   { id: "dex", icon: "book", label: "sidebar.livingDex" },
+  { id: "equipos", icon: "sword", label: "sidebar.teams" },
 ]
 
 /** The Colección list: views (built-in and saved), save the current filters, and types. */
@@ -173,6 +174,53 @@ function CollectionList({ go }: { go: (s: PcSection) => void }) {
   )
 }
 
+/** The Equipos list: the saved battle teams; picking one opens its editor. */
+function TeamsList() {
+  const t = useTranslations("pc")
+  const { data } = useBattleTeams()
+  const { team, setTeam } = useTeamView()
+  const teams = data?.teams ?? []
+
+  return (
+    <>
+      <div className="flex-none px-3.5 pb-1 pt-1 pcq-999:hidden pcq-699:hidden">
+        <span className="text-[0.6875rem] font-bold uppercase tracking-[.05em] text-pc-fg-subtle">{t("teams.saved")}</span>
+      </div>
+      <div
+        role="list"
+        aria-label={t("teams.saved")}
+        className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto px-2 pb-2 pcq-999:items-center pcq-699:flex-row pcq-699:overflow-x-auto pcq-699:overflow-y-hidden pcq-699:p-1.5"
+      >
+        {teams.map((tm, i) => {
+          const on = team === i
+          const label = tm.name || t("teams.unnamed", { n: i + 1 })
+          return (
+            <button
+              key={tm.id}
+              type="button"
+              role="listitem"
+              title={label}
+              aria-current={on ? "true" : undefined}
+              onClick={() => setTeam(i)}
+              className={`flex flex-none items-center gap-2.5 rounded-[11px] border px-2 py-1.5 text-left text-[0.78125rem] font-semibold pcq-999:w-[3.25rem] pcq-999:justify-center pcq-999:px-0 pcq-699:h-full ${
+                on ? "border-pc-line-strong bg-pc-accent/[.13] text-pc-fg" : "border-transparent text-pc-fg-muted hover:bg-white/[.04]"
+              }`}
+            >
+              <span className="flex h-[1.75rem] w-[1.75rem] flex-none items-center justify-center rounded-lg bg-white/[.06] font-pc-mono text-[0.6875rem] font-extrabold">
+                {i + 1}
+              </span>
+              <span className="min-w-0 flex-1 truncate pcq-999:hidden">{label}</span>
+              <span className="flex-none font-pc-mono text-[0.6875rem] text-pc-fg-subtle pcq-999:hidden">
+                {(tm.pokemon ?? []).filter(Boolean).length}/6
+              </span>
+            </button>
+          )
+        })}
+      </div>
+    </>
+  )
+}
+
 export function Sidebar({ dimmed, onOpenCommands, onOpenHelp }: SidebarProps) {
   const t = useTranslations("pc")
   const username = useRotomUsername()
@@ -237,6 +285,8 @@ export function Sidebar({ dimmed, onOpenCommands, onOpenHelp }: SidebarProps) {
       <div className="flex min-h-0 flex-1 flex-col pcq-699:min-w-0">
         {section === "dex" ? (
           <DexGenList />
+        ) : section === "equipos" ? (
+          <TeamsList />
         ) : section !== "cajas" ? (
           <CollectionList go={go} />
         ) : (

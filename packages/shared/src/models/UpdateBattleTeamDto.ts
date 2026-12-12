@@ -28,7 +28,7 @@ export type UpdateBattleTeamDto = {
      */
     teamSlot: number;
     /**
-     * Pokemon data or null for empty slot
+     * Source Pokemon as {box, slot}; null clears the slot
      */
     pokemon?: Record<string, any>;
 };

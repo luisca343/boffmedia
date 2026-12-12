@@ -24,7 +24,6 @@ export interface CommandPaletteProps {
   onOpenOverview: () => void
   onOpenShare: () => void
   onOpenViewer: () => void
-  onOpenTeams: () => void
   onOpenHelp: () => void
   onUndo: () => void
 }
@@ -35,7 +34,6 @@ export function CommandPalette({
   onOpenOverview,
   onOpenShare,
   onOpenViewer,
-  onOpenTeams,
   onOpenHelp,
   onUndo,
 }: CommandPaletteProps) {
@@ -90,7 +88,7 @@ export function CommandPalette({
         label: t("teams.title"),
         icon: "sword",
         kw: "equipos combate batalla teams",
-        run: onOpenTeams,
+        run: () => go("equipos"),
       },
       {
         id: "compare",
@@ -190,7 +188,6 @@ export function CommandPalette({
       onOpenOverview,
     onOpenShare,
     onOpenViewer,
-    onOpenTeams,
     onOpenHelp,
     t,
   ])

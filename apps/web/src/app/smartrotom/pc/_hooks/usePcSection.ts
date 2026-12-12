@@ -3,9 +3,9 @@
 import { useCallback } from "react"
 import { useSearchParams } from "next/navigation"
 
-export type PcSection = "cajas" | "coleccion" | "comparar" | "dex"
+export type PcSection = "cajas" | "coleccion" | "comparar" | "dex" | "equipos"
 
-const SECTIONS: readonly PcSection[] = ["coleccion", "comparar", "dex"]
+const SECTIONS: readonly PcSection[] = ["coleccion", "comparar", "dex", "equipos"]
 
 function pushParams(edit: (p: URLSearchParams) => void) {
   const url = new URL(window.location.href)
@@ -50,4 +50,16 @@ export function useDexView(): {
     [],
   )
   return { gen, track, setGen, setTrack }
+}
+
+/** The team open in Equipos (0-based, `?team=`), in the URL so the sidebar list and the editor share it. */
+export function useTeamView(): { team: number | null; setTeam: (i: number | null) => void } {
+  const raw = useSearchParams().get("team")
+  const n = raw == null ? NaN : Number(raw)
+  const team = Number.isInteger(n) && n >= 0 && n < 20 ? n : null
+  const setTeam = useCallback(
+    (next: number | null) => pushParams((p) => (next == null ? p.delete("team") : p.set("team", String(next)))),
+    [],
+  )
+  return { team, setTeam }
 }

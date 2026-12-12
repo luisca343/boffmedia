@@ -294,6 +294,59 @@ export function useCanMove() {
   )
 }
 
+// ── Battle teams ─────────────────────────────────────────────────────────────
+
+export interface TeamSlotChange {
+  /** 0-5 */
+  teamSlot: number
+  /** Source in box/party coordinates (party = box -1), or null to clear the slot. */
+  pokemon: { box: number; slot: number } | null
+}
+
+export interface TeamSlotResult {
+  teamSlot: number
+  ok: boolean
+  /** HTTP status of the failure (409 no Pokémon at that slot, 503 …), if it had one. */
+  status: number | null
+  error?: Error
+}
+
+/**
+ * Saves a team one slot at a time (the mod has no bulk route). Sequential and never
+ * retried: a failure on one slot does not stop the rest, and the per-slot result list
+ * says which saved and which did not, so the editor can keep the failed ones for retry.
+ */
+export function useUpdateBattleTeam() {
+  const uuid = usePcUuid()
+  const qc = useQueryClient()
+
+  return useMutation({
+    mutationFn: async ({ name, changes }: { name: string; changes: TeamSlotChange[] }): Promise<TeamSlotResult[]> => {
+      if (!uuid) throw new Error("Sesión no iniciada")
+      const results: TeamSlotResult[] = []
+      for (const c of changes) {
+        try {
+          await wingullPOSTOrThrow("/battleteams/update", {
+            uuid,
+            name,
+            teamSlot: c.teamSlot,
+            pokemon: c.pokemon ? { box: c.pokemon.box, slot: c.pokemon.slot } : null,
+          })
+          results.push({ teamSlot: c.teamSlot, ok: true, status: null })
+        } catch (e) {
+          const error = e instanceof Error ? e : new Error(String(e))
+          results.push({ teamSlot: c.teamSlot, ok: false, status: e instanceof ApiError ? e.statusCode : null, error })
+        }
+      }
+      return results
+    },
+    retry: 0,
+    onSettled: () => {
+      if (uuid) void qc.invalidateQueries({ queryKey: pcKeys.battleTeams(uuid) })
+    },
+  })
+}
+
 // ── Marks (favourites + tags) ────────────────────────────────────────────────
 
 /** Optimistically patch the marks cache, then reconcile with the server. */

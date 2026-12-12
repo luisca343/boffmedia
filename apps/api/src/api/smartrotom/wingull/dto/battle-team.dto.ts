@@ -67,8 +67,8 @@ export class UpdateBattleTeamDto extends BaseDto {
   teamSlot: number;
 
   @ApiProperty({
-    example: { box: 1, position: 3 },
-    description: 'Pokemon data or null for empty slot',
+    example: { box: 1, slot: 3 },
+    description: 'Source Pokemon as {box, slot}; null clears the slot',
     required: false,
   })
   @IsOptional()

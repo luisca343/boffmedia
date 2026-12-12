@@ -185,9 +185,7 @@
     "team": {
       "dragHint": "drag to reorder",
       "emptySlot": "Empty slot",
-      "readOnly": "Read-only — battle teams are edited in-game.",
-      "noTeams": "No saved battle teams.",
-      "active": "active"
+      "noTeams": "No saved battle teams."
     },
     "box": {
       "nameAriaLabel": "Box name",
@@ -385,10 +383,49 @@
       "summary": "{boxes} boxes · {count} Pokémon",
       "boxList": "Your boxes",
       "boxLabel": "{name}, {count} of {total}",
-      "livingDex": "Living Dex"
+      "livingDex": "Living Dex",
+      "teams": "Teams"
     },
     "teams": {
-      "title": "Battle teams"
+      "title": "Battle teams",
+      "live": "Team you carry",
+      "liveHint": "What you are carrying right now. Change it from Boxes.",
+      "partyError": "Could not read your team from the game server.",
+      "hint": "The team you battle with is chosen inside the game. Here you prepare and save the six slots of each team.",
+      "saved": "Battle teams",
+      "unnamed": "Team {n}",
+      "members": "{count}/6 members",
+      "pickTeam": "Pick a team to edit it.",
+      "copyShowdown": "Copy for Showdown",
+      "copyLabel": "Copy {name} for Showdown",
+      "copied": "Team copied for Showdown",
+      "copyError": "Could not copy the team",
+      "clear": "Clear team",
+      "clearConfirm": "Clear all six slots",
+      "add": "Add Pokémon",
+      "addLabel": "Add a Pokémon to slot {n}",
+      "remove": "Remove {name} from the team",
+      "pending": "Unsaved",
+      "weaknesses": "Shared weaknesses",
+      "noWeaknesses": "No type hits two or more members super-effectively.",
+      "unsaved": "Unsaved changes",
+      "unsavedHint": "{count, plural, one {# slot} other {# slots}} to save",
+      "discard": "Discard",
+      "save": "Save",
+      "retry": "Retry",
+      "resultAll": "Team saved",
+      "resultPartial": "Some slots were not saved",
+      "slotSaved": "Slot {n}: saved",
+      "slotFailed": "Slot {n}: not saved ({reason})",
+      "failNoPokemon": "there is no Pokémon at that spot any more",
+      "failUnavailable": "team unavailable",
+      "failGeneric": "the server did not accept it",
+      "saveError": "Could not save the team",
+      "pickTitle": "Pick a Pokémon",
+      "pickEmpty": "No Pokémon with that name.",
+      "fromParty": "Party",
+      "fromBox": "Box {box}",
+      "savedOk": "Team saved"
     },
     "emptyStorage": {
       "title": "Storage is empty",

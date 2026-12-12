@@ -9,35 +9,16 @@ import type { Mon } from "../_types/pc.types"
 import { boxName, boxTheme } from "../_utils/boxMeta"
 import { WALLPAPER_CLASS } from "../_utils/boxThemes"
 import { POKEMON_PER_BOX } from "../_utils/constants"
+import { copyToClipboard } from "../_utils/clipboard"
 import { isShiny } from "../_utils/derive"
 import { encodeShare } from "../_utils/shareCode"
 import { TONE_TEXT } from "../_utils/tones"
 import { Button, Icon, Modal, Sprite, Textarea, toast } from "./ui"
 
-/** Copying is client-only: the async clipboard first, a hidden textarea when it is blocked. */
-function copyText(text: string, label: string, errorMsg: string): void {
-  const done = () => toast(`${label}`, "success")
-  const fallback = () => {
-    try {
-      const ta = document.createElement("textarea")
-      ta.value = text
-      ta.style.position = "fixed"
-      ta.style.opacity = "0"
-      document.body.appendChild(ta)
-      ta.select()
-      document.execCommand("copy")
-      document.body.removeChild(ta)
-      done()
-    } catch {
-      toast(errorMsg, "error")
-    }
-  }
-
-  if (navigator.clipboard?.writeText) {
-    navigator.clipboard.writeText(text).then(done, fallback)
-    return
-  }
-  fallback()
+/** Copy, then toast the outcome. */
+async function copyText(text: string, label: string, errorMsg: string): Promise<void> {
+  if (await copyToClipboard(text)) toast(label, "success")
+  else toast(errorMsg, "error")
 }
 
 export interface ShareBoxProps {
@@ -134,7 +115,7 @@ export function ShareBox({ box, onClose, onOpenCode }: ShareBoxProps) {
               // utility we could add here, so the code block sets them inline to win.
               style={{ fontSize: 11, lineHeight: 1.5, resize: "none" }}
             />
-            <Button variant="accent" aria-label={t("share.copyCode")} onClick={() => copyText(code, t("share.copied"), t("share.copyError"))}>
+            <Button variant="accent" aria-label={t("share.copyCode")} onClick={() => void copyText(code, t("share.copied"), t("share.copyError"))}>
               <Icon name="copy" size={15} />
             </Button>
           </div>
@@ -157,7 +138,7 @@ export function ShareBox({ box, onClose, onOpenCode }: ShareBoxProps) {
               className="h-[7.5rem] flex-1 font-pc-mono"
               style={{ fontSize: 11.5, lineHeight: 1.5, resize: "none" }}
             />
-            <Button variant="neutral" aria-label={t("share.copySummary")} onClick={() => copyText(summary, t("share.summaryCopied"), t("share.copyError"))}>
+            <Button variant="neutral" aria-label={t("share.copySummary")} onClick={() => void copyText(summary, t("share.summaryCopied"), t("share.copyError"))}>
               <Icon name="copy" size={15} />
             </Button>
           </div>
