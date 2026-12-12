@@ -211,6 +211,24 @@
       "copyCode": "Copy code",
       "copySummary": "Copy summary"
     },
+    "viewer": {
+      "open": "Open a shared code",
+      "openAction": "Open",
+      "intro": "Paste the code you were given. You will see its box read-only; nothing moves.",
+      "codeLabel": "Shared code",
+      "errorEmpty": "Paste a code to open it.",
+      "errorPrefix": "That is not a SmartRotom PC code. It must start with SRPC1.",
+      "errorTooLong": "The code is too long to be a box.",
+      "errorFormat": "The code is invalid or incomplete. Copy it in full again.",
+      "sharedBox": "Shared box",
+      "count": "{count} of {max} Pokémon",
+      "readOnly": "Read-only",
+      "readOnlyHint": "You are viewing a shared box. Nothing you do here changes your storage.",
+      "pickHint": "Pick a Pokémon to see its card.",
+      "emptyBox": "This box is empty.",
+      "another": "Open another code",
+      "close": "Close"
+    },
     "organize": {
       "by": "Auto-organize by",
       "done": "organized · {count} moves",

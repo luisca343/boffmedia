@@ -23,6 +23,7 @@ export interface CommandPaletteProps {
   onOpenFilters: () => void
   onOpenOverview: () => void
   onOpenShare: () => void
+  onOpenViewer: () => void
   onOpenTeams: () => void
   onOpenHelp: () => void
   onUndo: () => void
@@ -33,6 +34,7 @@ export function CommandPalette({
   onOpenFilters,
   onOpenOverview,
   onOpenShare,
+  onOpenViewer,
   onOpenTeams,
   onOpenHelp,
   onUndo,
@@ -120,6 +122,13 @@ export function CommandPalette({
         run: onOpenShare,
       },
       {
+        id: "openCode",
+        label: t("viewer.open"),
+        icon: "arrowR",
+        kw: "abrir codigo compartido importar ver open shared code",
+        run: onOpenViewer,
+      },
+      {
         id: "settings",
         label: tileMarks ? t("commands.hideMarks") : t("commands.showMarks"),
         icon: "settings",
@@ -180,6 +189,7 @@ export function CommandPalette({
     onOpenFilters,
       onOpenOverview,
     onOpenShare,
+    onOpenViewer,
     onOpenTeams,
     onOpenHelp,
     t,

@@ -211,6 +211,24 @@
       "copyCode": "Copiar código",
       "copySummary": "Copiar resumen"
     },
+    "viewer": {
+      "open": "Abrir un código compartido",
+      "openAction": "Abrir",
+      "intro": "Pega el código que te han pasado. Verás su caja en solo lectura; nada se mueve.",
+      "codeLabel": "Código compartido",
+      "errorEmpty": "Pega un código para abrirlo.",
+      "errorPrefix": "Ese código no es de SmartRotom PC. Debe empezar por SRPC1.",
+      "errorTooLong": "El código es demasiado largo para ser una caja.",
+      "errorFormat": "El código no es válido o está incompleto. Cópialo entero otra vez.",
+      "sharedBox": "Caja compartida",
+      "count": "{count} de {max} Pokémon",
+      "readOnly": "Solo lectura",
+      "readOnlyHint": "Estás viendo una caja compartida. Nada de lo que hagas aquí cambia tu almacén.",
+      "pickHint": "Elige un Pokémon para ver su ficha.",
+      "emptyBox": "Esta caja está vacía.",
+      "another": "Abrir otro código",
+      "close": "Cerrar"
+    },
     "organize": {
       "by": "Auto-organizar por",
       "done": "organizada · {count} movimientos",

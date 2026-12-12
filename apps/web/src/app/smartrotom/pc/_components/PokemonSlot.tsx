@@ -74,6 +74,10 @@ export interface PokemonSlotProps {
   onHover?: (mon: Mon | null, el: HTMLElement | null) => void
   onMove?: (from: SlotLoc, to: SlotLoc) => void
   rangeIds?: () => string[]
+  /** A shared box: no pick, drag, drop or marks; a click only calls `onSelect`. */
+  readOnly?: boolean
+  selected?: boolean
+  onSelect?: () => void
 }
 
 /**
@@ -93,6 +97,9 @@ export const PokemonSlot = memo(function PokemonSlot({
   onHover,
   onMove,
   rangeIds,
+  readOnly = false,
+  selected = false,
+  onSelect,
 }: PokemonSlotProps) {
   const t = useTranslations("pc")
   const names = usePcNames()
@@ -109,24 +116,25 @@ export const PokemonSlot = memo(function PokemonSlot({
   const handleClick = useSlotClick({ loc, occupied: !!mon, onMove, rangeIds })
 
   const p = mon?.pokemon
-  const favorite = mon ? markOf(marks ?? {}, mon.key).favorite : false
+  const favorite = mon && !readOnly ? markOf(marks ?? {}, mon.key).favorite : false
   const fainted = !!p && isFainted(p)
   const dragging = !!drag?.active && id !== "" && drag.items.some((m) => locId(m.loc) === id)
   const dropping = !!drag?.active && droppable && !!loc && isOver(drag.over, loc)
 
   const onPointerDown = (e: PointerEvent<HTMLButtonElement>) => {
-    if (mon) beginDrag(e, mon)
+    if (mon && !readOnly) beginDrag(e, mon)
   }
 
   const onClick = (e: MouseEvent<HTMLButtonElement>) => {
     if (drag?.active || pending) return
-    handleClick(e)
+    if (readOnly) onSelect?.()
+    else handleClick(e)
   }
 
   // Right-click is the favourite toggle — the one destructive-free action worth a
   // shortcut, and the only use we make of the context menu.
   const onContextMenu = (e: MouseEvent<HTMLButtonElement>) => {
-    if (!mon || setMark.isPending) return
+    if (!mon || readOnly || setMark.isPending) return
     e.preventDefault()
     setMark.mutate({ key: mon.key, patch: { favorite: !favorite } })
   }
@@ -138,7 +146,7 @@ export const PokemonSlot = memo(function PokemonSlot({
     pending && "pc-slot-pending",
     hand && "pc-slot-hand",
     !hand && isMulti && "pc-slot-multi",
-    !hand && !isMulti && isDetail && "pc-slot-selected",
+    !hand && !isMulti && (isDetail || selected) && "pc-slot-selected",
     isCompare && "pc-slot-compare",
     target && !hand && "pc-slot-target",
     dim && "pc-slot-dim",
@@ -172,7 +180,7 @@ export const PokemonSlot = memo(function PokemonSlot({
       aria-label={label}
       className={className}
       style={{ touchAction: "none" }}
-      {...(droppable && loc ? dropAttrs(loc) : {})}
+      {...(droppable && loc && !readOnly ? dropAttrs(loc) : {})}
       onPointerDown={onPointerDown}
       onClick={onClick}
       onContextMenu={onContextMenu}

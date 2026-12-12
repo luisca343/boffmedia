@@ -23,6 +23,7 @@ import { Inspector } from "./_components/Inspector"
 import { LivingDex } from "./_components/LivingDex"
 import { PCBoard } from "./_components/PCBoard"
 import { ShareBox } from "./_components/ShareBox"
+import { ShareViewer } from "./_components/ShareViewer"
 import { Sidebar } from "./_components/Sidebar"
 import { StateScreen } from "./_components/StateScreen"
 import { Topbar } from "./_components/Topbar"
@@ -37,7 +38,7 @@ import { locId, usePcUi } from "./_stores/pcUiStore"
 import type { Mon, SlotLoc } from "./_types/pc.types"
 import { hasAnyFilter, matches } from "./_utils/filters"
 
-type OverlayKind = "filters" | "palette" | "help" | "overview" | "share" | "teams"
+type OverlayKind = "filters" | "palette" | "help" | "overview" | "share" | "viewer" | "teams"
 
 /**
  * The PC is a sidebar, a stage and an inspector. This page owns what crosses them: which
@@ -246,7 +247,8 @@ function PcShell() {
       {overlay === "filters" && <FilterPanel onClose={closeOverlay} />}
       {overlay === "overview" && <BoxOverview onClose={closeOverlay} />}
       {overlay === "help" && <HelpModal onClose={closeOverlay} />}
-      {overlay === "share" && <ShareBox box={shareBox} onClose={closeOverlay} />}
+      {overlay === "share" && <ShareBox box={shareBox} onClose={closeOverlay} onOpenCode={() => setOverlay("viewer")} />}
+      {overlay === "viewer" && <ShareViewer onClose={closeOverlay} />}
       {overlay === "teams" && (
         <Modal onClose={closeOverlay} title={t("teams.title")} icon="sword" width={520}>
           <div className="h-[30rem] max-h-[70vh]">
@@ -260,6 +262,7 @@ function PcShell() {
           onOpenFilters={() => setOverlay("filters")}
           onOpenOverview={() => setOverlay("overview")}
           onOpenShare={() => openShare(activeBox)}
+          onOpenViewer={() => setOverlay("viewer")}
           onOpenTeams={() => setOverlay("teams")}
           onOpenHelp={() => setOverlay("help")}
           onUndo={() => void undo()}

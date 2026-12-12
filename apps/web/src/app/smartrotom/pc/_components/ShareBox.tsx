@@ -10,16 +10,9 @@ import { boxName, boxTheme } from "../_utils/boxMeta"
 import { WALLPAPER_CLASS } from "../_utils/boxThemes"
 import { POKEMON_PER_BOX } from "../_utils/constants"
 import { isShiny } from "../_utils/derive"
+import { encodeShare } from "../_utils/shareCode"
 import { TONE_TEXT } from "../_utils/tones"
 import { Button, Icon, Modal, Sprite, Textarea, toast } from "./ui"
-
-/** `btoa` only speaks latin-1, and a nickname can be anything. UTF-8 first, then base64. */
-function toBase64(text: string): string {
-  const bytes = new TextEncoder().encode(text)
-  let binary = ""
-  for (const b of bytes) binary += String.fromCharCode(b)
-  return btoa(binary)
-}
 
 /** Copying is client-only: the async clipboard first, a hidden textarea when it is blocked. */
 function copyText(text: string, label: string, errorMsg: string): void {
@@ -50,9 +43,10 @@ function copyText(text: string, label: string, errorMsg: string): void {
 export interface ShareBoxProps {
   box: number
   onClose: () => void
+  onOpenCode: () => void
 }
 
-export function ShareBox({ box, onClose }: ShareBoxProps) {
+export function ShareBox({ box, onClose, onOpenCode }: ShareBoxProps) {
   const t = useTranslations("pc")
   const names = usePcNames()
   const { mons } = useMons()
@@ -65,19 +59,15 @@ export function ShareBox({ box, onClose }: ShareBoxProps) {
   const filled = useMemo(() => slots.filter((m): m is Mon => !!m), [slots])
   const shinies = filled.filter((m) => isShiny(m.pokemon)).length
 
-  const code = useMemo(() => {
-    const payload = {
-      v: 1,
-      n: name,
-      t: theme,
-      p: filled.map((m) => [m.pokemon.dex, m.pokemon.level, isShiny(m.pokemon) ? 1 : 0]),
-    }
-    try {
-      return `SRPC1.${toBase64(JSON.stringify(payload))}`
-    } catch {
-      return "SRPC1."
-    }
-  }, [name, theme, filled])
+  const code = useMemo(
+    () =>
+      encodeShare({
+        name,
+        theme,
+        mons: filled.map((m) => ({ dex: m.pokemon.dex, level: m.pokemon.level, shiny: isShiny(m.pokemon) })),
+      }),
+    [name, theme, filled],
+  )
 
   const summary = useMemo(() => {
     const lines = [`📦 ${name} — ${filled.length}/${POKEMON_PER_BOX}`]
@@ -98,6 +88,12 @@ export function ShareBox({ box, onClose }: ShareBoxProps) {
       icon="share"
       tone={TONE_TEXT.info}
       width={560}
+      footer={
+        <Button variant="neutral" onClick={onOpenCode}>
+          <Icon name="arrowR" size={15} />
+          {t("viewer.open")}
+        </Button>
+      }
     >
       <div className="flex flex-col gap-4 p-[1.125rem]">
         <div className="relative overflow-hidden rounded-[14px] border border-pc-line">
