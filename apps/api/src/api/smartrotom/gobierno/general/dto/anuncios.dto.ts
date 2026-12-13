@@ -7,23 +7,32 @@ import {
 import { Transform } from 'class-transformer';
 import {
   IsBoolean,
+  IsIn,
   IsOptional,
   IsString,
   IsUUID,
   MaxLength,
+  MinLength,
 } from 'class-validator';
 import { BaseDto } from '@api/_utils/dto/base.dto';
 import { PagedQueryDto } from '../../_shared/dto/paged-query.dto';
 
+export const ANUNCIO_KINDS = ['anuncio', 'alerta', 'evento'] as const;
+export type AnuncioKind = (typeof ANUNCIO_KINDS)[number];
+
 export class CreateAnuncioDto extends BaseDto {
-  @ApiPropertyOptional({ example: 'anuncio', default: 'anuncio' })
+  @ApiPropertyOptional({
+    enum: ANUNCIO_KINDS,
+    example: 'anuncio',
+    default: 'anuncio',
+  })
   @IsOptional()
-  @IsString()
-  @MaxLength(16)
-  kind?: string = 'anuncio';
+  @IsIn(ANUNCIO_KINDS)
+  kind?: AnuncioKind = 'anuncio';
 
   @ApiProperty({ example: 'Nuevo horario de la Torre de Combate' })
   @IsString()
+  @MinLength(6)
   @MaxLength(255)
   title: string;
 
@@ -31,6 +40,7 @@ export class CreateAnuncioDto extends BaseDto {
     example: 'A partir del lunes, la Torre abrirá de 18:00 a 00:00.',
   })
   @IsString()
+  @MinLength(10)
   body: string;
 
   @ApiPropertyOptional({ example: 'pueblo_mizu' })

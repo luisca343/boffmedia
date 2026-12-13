@@ -5,14 +5,15 @@ import { useRouter } from "next/navigation"
 import { useQuery } from "@tanstack/react-query"
 import { useFormatter, useTranslations } from "next-intl"
 import { GobiernoService } from "@/services/api/smartrotom/gobiernoService"
-import { gobKeys, useAnuncios, useBuscados } from "../../_hooks/queries"
+import { gobKeys, useAnuncios, useBuscados, useEventos } from "../../_hooks/queries"
 import { useGobMe } from "../../_hooks/useGobMe"
 import { useTramites } from "../../_hooks/useTramites"
 import type { Buscado, Paged } from "../../_types"
 import { GOBIERNO_ROOT } from "../../_utils/boletinNav"
+import { PHASE_TONE, isOpenPhase, phaseOf, relevantDate, sortEventos } from "../../_utils/eventos"
 import { townName } from "../../_utils/format"
 import { mapPaged, normalizeBuscado } from "../../_utils/personRef"
-import { Button, Head, LoadError, Skeleton, Why } from "../boletin"
+import { Button, Head, LoadError, Skeleton, Tag, Why } from "../boletin"
 import { citizenLock, useLockText, useShell } from "../shell/ShellContext"
 import { ReportDialog } from "./ReportDialog"
 import { dueAt, headline, isLate } from "./tramiteMeta"
@@ -39,12 +40,14 @@ type Matter = { key: string; title: string; meta: string; cta?: string; civ?: bo
  * Sede › Portada: today's front page. The left column is the Government's own voice (the lead
  * announcement and three briefs); the right is «Tus asuntos», what waits on the player, ordered by
  * rule: an order against them, fines to pay, then reports and appeals they are following. Under the
- * briefs, the top wanted posters tease Se busca. Pieces whose screens are not built yet (auctions,
- * polls, events) are not teased.
+ * briefs, what is open in Eventos today and the top wanted posters tease their screens. Pieces whose
+ * screens are not built yet (auctions, polls) are not teased.
  */
 export function Portada() {
   const t = useTranslations("boletin.sede.portada")
   const tn = useTranslations("boletin.sede.portada.noticeKind")
+  const tp = useTranslations("boletin.sede.eventos.phase")
+  const te = useTranslations("boletin.sede.eventos")
   const ts = useTranslations("boletin.status")
   const format = useFormatter()
   const router = useRouter()
@@ -55,6 +58,7 @@ export function Portada() {
   const anuncios = useAnuncios({ audience: "public", pageSize: 6 })
   const wanted = useWantedAgainstMe(uuid)
   const posters = useBuscados({ status: "active", pageSize: 20 })
+  const events = useEventos()
 
   const day = (iso: string | Date) => format.dateTime(new Date(iso), { day: "numeric", month: "short" })
   const money = (n: number) => `${format.number(n)} ₽`
@@ -67,6 +71,7 @@ export function Portada() {
     [anuncios.data],
   )
   const topPosters = useMemo(() => [...(posters.data?.items ?? [])].filter((b) => b.status === "active").sort((a, b) => b.bounty - a.bounty).slice(0, 3), [posters.data])
+  const openEvents = useMemo(() => sortEventos(events.data ?? []).filter((e) => isOpenPhase(phaseOf(e))).slice(0, 3), [events.data])
   const lead = notices[0]
   const briefs = notices.slice(1, 4)
   const kicker = (a: (typeof notices)[number]) => `${tn(a.kind)} · ${a.town ? townName(a.town) : t("allTeras")} · ${day(a.publishedAt)}`
@@ -130,7 +135,12 @@ export function Portada() {
                   {lead.title}
                 </h1>
                 <p className="lead max-w-[62ch] whitespace-pre-line">{lead.body}</p>
-                <p className="mut mt-3.5">{t("signedBy", { by: lead.author.username, date: day(lead.publishedAt) })}</p>
+                <div className="mt-3.5 flex flex-wrap items-center gap-x-4 gap-y-2">
+                  <p className="mut">{t("signedBy", { by: lead.author.username, date: day(lead.publishedAt) })}</p>
+                  <Button size="sm" onClick={() => router.push(`${GOBIERNO_ROOT}/tablon?id=${lead.id}`)}>
+                    {t("readNotice")}
+                  </Button>
+                </div>
               </article>
               {briefs.length > 0 && (
                 <div className="mt-5 grid grid-cols-3 gap-x-6 border-t border-[var(--i)] gbq-narrow:grid-cols-2 gbq-phone:grid-cols-1">
@@ -152,6 +162,40 @@ export function Portada() {
               <h1 className="h1">{t("noLeadTitle")}</h1>
               <p className="mut">{t("noLeadBody")}</p>
             </div>
+          )}
+          {openEvents.length > 0 && (
+            <section className="mt-6 border-t border-[var(--i)] pt-3" aria-label={t("liveTitle")}>
+              <div className="flex items-baseline justify-between gap-3">
+                <div>
+                  <h2 className="h3">{t("liveTitle")}</h2>
+                  <p className="mut text-[13px]">{t("liveSub")}</p>
+                </div>
+                <Button size="sm" onClick={() => router.push(`${GOBIERNO_ROOT}/eventos`)}>
+                  {t("liveAll")}
+                </Button>
+              </div>
+              <div className="mt-2 grid grid-cols-3 gap-x-6 gbq-phone:grid-cols-1">
+                {openEvents.map((e) => {
+                  const phase = phaseOf(e)
+                  const until = relevantDate(e)
+                  return (
+                    <button
+                      key={e.id}
+                      type="button"
+                      className="flex flex-col items-start gap-1 border-b border-[var(--h)] py-3 text-left gbq-short:py-2"
+                      onClick={() => router.push(`${GOBIERNO_ROOT}/eventos?id=${encodeURIComponent(e.code)}`)}
+                    >
+                      <span className="kick">{te(`type.${e.type}`)}</span>
+                      <span className="serif text-[18px] font-semibold leading-[1.2] gbq-short:text-[15px]">{e.title}</span>
+                      <span className="flex flex-wrap items-center gap-2 text-[13px] text-[var(--m)]">
+                        <Tag tone={PHASE_TONE[phase]}>{tp(phase)}</Tag>
+                        {until && t("liveUntil", { date: day(until) })}
+                      </span>
+                    </button>
+                  )
+                })}
+              </div>
+            </section>
           )}
           {topPosters.length > 0 && (
             <section className="mt-6 border-t border-[var(--i)] pt-3" aria-label={t("wantedTitle")}>

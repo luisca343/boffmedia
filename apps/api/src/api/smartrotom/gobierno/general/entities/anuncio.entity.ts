@@ -14,6 +14,18 @@ export class GobiernoAnuncioEntity {
   @ApiProperty()
   body: string;
 
+  @ApiProperty({
+    description: 'First paragraph of the body, derived (no stored column)',
+  })
+  standfirst: string;
+
+  @ApiPropertyOptional({
+    nullable: true,
+    example: '/smartrotom/gobierno/eventos',
+    description: 'Related screen, derived from the kind and town',
+  })
+  link?: string | null;
+
   @ApiPropertyOptional({ nullable: true })
   town?: string | null;
 

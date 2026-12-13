@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl"
 import { GobiernoService } from "@/services/api/smartrotom/gobiernoService"
 import { userMessageFrom } from "@/services/boffAPI"
 import { toast } from "../_components/ui"
+import type { Captura, CapturasResponse, PagedList } from "../_utils/eventos"
 import type {
   Anuncio,
   Apelacion,
@@ -17,12 +18,14 @@ import type {
   CasoNota,
   Counters,
   Denuncia,
+  Especie,
   Evento,
   Expediente,
   MegafoniaEntry,
   Me,
   Multa,
   NpcSkin,
+  Obra,
   Oficial,
   Paged,
   Parcela,
@@ -46,6 +49,7 @@ import {
   normalizeExpediente,
   normalizeMegafoniaEntry,
   normalizeMulta,
+  normalizeObra,
   normalizeParcela,
   normalizeParcelaHistorial,
   normalizePatrulla,
@@ -88,6 +92,11 @@ export const gobKeys = {
   auditoria: (q?: Query) => ["gob", "auditoria", q ?? {}] as const,
   eventos: (q?: Query) => ["gob", "eventos", q ?? {}] as const,
   evento: (id: number) => ["gob", "evento", id] as const,
+  /** Under ["gob","evento"], so every event mutation refetches them with the event itself. */
+  eventoObras: (id: number) => ["gob", "evento", id, "obras"] as const,
+  eventoEspecies: (id: number) => ["gob", "evento", id, "especies"] as const,
+  eventoCapturas: (id: number) => ["gob", "evento", id, "capturas"] as const,
+  eventoMiCaptura: (id: number, uuid: string | null) => ["gob", "evento", id, "captura", uuid] as const,
   npcSkins: ["gob", "npc-skins"] as const,
   megafonia: (q?: Query) => ["gob", "megafonia", q ?? {}] as const,
   carteles: ["gob", "carteles"] as const,
@@ -244,6 +253,43 @@ export const useEvento = (id: number | null) =>
     queryKey: gobKeys.evento(id ?? 0),
     queryFn: () => GobiernoService.evento(id as number).then(normalizeEvento) as Promise<Evento>,
     enabled: id != null,
+  })
+
+/** The obras of a build event, each with its vote averages (public). */
+export const useEventoObras = (eventoId: number | null) =>
+  useQuery({
+    queryKey: gobKeys.eventoObras(eventoId ?? 0),
+    enabled: eventoId != null,
+    queryFn: () =>
+      GobiernoService.obras(eventoId as number, { pageSize: 100 }).then((d) => mapPaged(d, normalizeObra)) as Promise<PagedList<Obra>>,
+  })
+
+/** The species table of a hunt (public). */
+export const useEventoEspecies = (eventoId: number | null) =>
+  useQuery({
+    queryKey: gobKeys.eventoEspecies(eventoId ?? 0),
+    enabled: eventoId != null,
+    queryFn: () => GobiernoService.especies(eventoId as number, { pageSize: 100 }) as Promise<PagedList<Especie>>,
+  })
+
+/** A hunt is blind: rows only come once it has closed, counters before. */
+export const useEventoCapturas = (eventoId: number | null) =>
+  useQuery({
+    queryKey: gobKeys.eventoCapturas(eventoId ?? 0),
+    enabled: eventoId != null,
+    queryFn: () =>
+      GobiernoService.capturas(eventoId as number, { pageSize: 50 }).then((d) => {
+        const r = d as CapturasResponse
+        return r && Array.isArray(r.items) ? { ...r, items: r.items.map((c) => ({ ...c, player: toPlayerRef(c.player) as Captura["player"] })) } : r
+      }) as Promise<CapturasResponse>,
+  })
+
+/** The caller's own capture for a hunt, or null. Private to them until the hunt closes. */
+export const useMiCaptura = (eventoId: number | null, uuid: string | null) =>
+  useQuery({
+    queryKey: gobKeys.eventoMiCaptura(eventoId ?? 0, uuid),
+    enabled: eventoId != null && Boolean(uuid),
+    queryFn: () => GobiernoService.myCaptura(eventoId as number, uuid as string).then((c) => (c ?? null) as Captura | null),
   })
 
 export const useNpcSkins = () =>
@@ -572,59 +618,80 @@ export const useUpdatePatrulla = () => {
   )
 }
 
-export const useCreateAnuncio = () => {
-  const t = useTranslations("gobierno")
-  return useGobMutation<unknown, Anuncio>((b) => GobiernoService.createAnuncio(b).then(normalizeAnuncio), {
+export const useCreateAnuncio = () =>
+  useGobMutation<unknown, Anuncio>((b) => GobiernoService.createAnuncio(b).then(normalizeAnuncio), { keys: [["gob", "anuncios"]] })
+
+/** Edit, pin or unpin: the same PATCH. The screen confirms with its own flash line (no undo, Q7). */
+export const useUpdateAnuncio = () =>
+  useGobMutation<{ id: number; [k: string]: unknown }, Anuncio>(({ id, ...b }) => GobiernoService.updateAnuncio(id, b).then(normalizeAnuncio), {
     keys: [["gob", "anuncios"]],
-    success: (a) => t("toast.anuncioTituloPublicado", { title: a.title }),
   })
-}
 
-export const useUpdateAnuncio = () => {
-  const t = useTranslations("gobierno")
-  return useGobMutation<{ id: number; [k: string]: unknown }, Anuncio>(
-    ({ id, ...b }) => GobiernoService.updateAnuncio(id, b).then(normalizeAnuncio),
-    { keys: [["gob", "anuncios"]], success: () => t("toast.anuncioActualizado") },
+export const useDeleteAnuncio = () => useGobMutation<number, unknown>((id) => GobiernoService.deleteAnuncio(id), { keys: [["gob", "anuncios"]] })
+
+export const useCreateEvento = () =>
+  useGobMutation<unknown, Evento>((b) => GobiernoService.createEvento(b).then(normalizeEvento), { keys: [["gob", "eventos"]] })
+
+/** Open a status, edit weights, open or close the rating window, close the event: all one PATCH. */
+export const useUpdateEvento = () =>
+  useGobMutation<{ id: number; [k: string]: unknown }, Evento>(({ id, ...b }) => GobiernoService.updateEvento(id, b).then(normalizeEvento), {
+    keys: [["gob", "eventos"], ["gob", "evento"]],
+  })
+
+/** Register an obra in a construcción event (Alcalde). */
+export const useCreateObra = () =>
+  useGobMutation<{ eventoId: number; town: string; buildName: string; description?: string }, Obra>(
+    ({ eventoId, ...b }) => GobiernoService.createObra(eventoId, b).then(normalizeObra),
+    { keys: [["gob", "evento"]] },
+  )
+
+/** Thrown by useSaveEspecies when some steps went through before one failed. */
+export class PartialSaveError extends Error {}
+
+/**
+ * Apply a hunt's species edit: remove the ticked rows, then add the new ones (one POST each; the
+ * server has no bulk route). A failure midway keeps what was already done, so the lists refresh
+ * either way, and it throws PartialSaveError so the dialog does not offer a retry on stale rows.
+ */
+export const useSaveEspecies = () => {
+  const qc = useQueryClient()
+  return useGobMutation<{ eventoId: number; remove: number[]; add: Array<{ name: string; rarity: string; rarityPts: number }> }, unknown>(
+    async ({ eventoId, remove, add }) => {
+      let done = 0
+      try {
+        for (const id of remove) {
+          await GobiernoService.deleteEspecie(id)
+          done++
+        }
+        for (const s of add) {
+          await GobiernoService.setEspecies(eventoId, s)
+          done++
+        }
+      } catch (e) {
+        throw done > 0 ? new PartialSaveError("partial species save") : e
+      } finally {
+        void qc.invalidateQueries({ queryKey: ["gob", "evento"] })
+      }
+    },
+    { keys: [["gob", "evento"]] },
   )
 }
 
-export const useDeleteAnuncio = () => {
-  const t = useTranslations("gobierno")
-  return useGobMutation<number, unknown>((id) => GobiernoService.deleteAnuncio(id), {
-    keys: [["gob", "anuncios"]],
-    success: () => t("toast.anuncioRetirado"),
-  })
-}
-
-export const useCreateEvento = () => {
-  const t = useTranslations("gobierno")
-  return useGobMutation<unknown, Evento>((b) => GobiernoService.createEvento(b).then(normalizeEvento), {
-    keys: [["gob", "eventos"]],
-    success: (e) => t("toast.eventoCreado", { code: e.code }),
-  })
-}
-
-export const useUpdateEvento = () => {
-  const t = useTranslations("gobierno")
-  return useGobMutation<{ id: number; [k: string]: unknown }, Evento>(
-    ({ id, ...b }) => GobiernoService.updateEvento(id, b).then(normalizeEvento),
-    { keys: [["gob", "eventos"], ["gob", "evento"]], success: () => t("toast.eventoActualizado") },
+/** A citizen's vote on an obra (one per player, replaced when sent again). The server refuses the player's own town. */
+export const useVoteObra = () => {
+  const qc = useQueryClient()
+  return useGobMutation<{ obraId: number; diseno: number; ambicion: number; fidelidad: number }, Obra>(
+    ({ obraId, ...scores }) => GobiernoService.voteObra(obraId, { ...scores, voterUuid: ownUuid(qc) }).then(normalizeObra),
+    { keys: [["gob", "evento"]] },
   )
 }
 
-export const useCreateObra = () => {
-  const t = useTranslations("gobierno")
-  return useGobMutation<{ eventoId: number; [k: string]: unknown }, unknown>(
-    ({ eventoId, ...b }) => GobiernoService.createObra(eventoId, b),
-    { keys: [["gob", "eventos"], ["gob", "evento"]], success: () => t("toast.obraRegistrada") },
-  )
-}
-
-export const useSetEspecies = () => {
-  const t = useTranslations("gobierno")
-  return useGobMutation<{ eventoId: number; especies: unknown[] }, unknown>(
-    ({ eventoId, especies }) => GobiernoService.setEspecies(eventoId, { especies }),
-    { keys: [["gob", "eventos"], ["gob", "evento"]], success: () => t("toast.tablaGuardada") },
+/** A citizen's capture in a live hunt. It replaces their previous one; the score is the server's. */
+export const useRegisterCaptura = () => {
+  const qc = useQueryClient()
+  return useGobMutation<{ eventoId: number; species: string; level: number; ivsTotal: number; shiny: boolean; size?: number }, Captura>(
+    ({ eventoId, ...c }) => GobiernoService.registerCaptura(eventoId, { ...c, uuid: ownUuid(qc) }) as Promise<Captura>,
+    { keys: [["gob", "evento"]] },
   )
 }
 

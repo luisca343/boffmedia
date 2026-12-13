@@ -160,7 +160,9 @@
           "alerta": "Alert",
           "evento": "Event"
         },
-        "matterFineNoDue": "{code} · no due date"
+        "matterFineNoDue": "{code} · no due date",
+        "liveAll": "See the events",
+        "liveUntil": "until {date}"
       },
       "tramites": {
         "title": "My filings",
@@ -400,6 +402,142 @@
           "textShort": "Tell us a little more: at least {min} characters.",
           "ok": "Send the sighting",
           "failed": "The sighting could not be sent. Nothing was sent."
+        }
+      },
+      "tablon": {
+        "title": "Notice board",
+        "sub": "Announcements, alerts and calls from the Government.",
+        "filterLabel": "Filter by type",
+        "chips": {
+          "all": "All",
+          "anuncio": "Announcements",
+          "alerta": "Alerts",
+          "evento": "Events"
+        },
+        "emptyTitle": "The notice board is empty",
+        "emptyBody": "When the Government publishes an announcement, an alert or a call, it appears here and on the front page.",
+        "noneTitle": "Nothing to read",
+        "noneBody": "Pick a notice from the list.",
+        "back": "Back to the notice board",
+        "allTeras": "All of Teras",
+        "pinned": "Pinned",
+        "badge": "Badge {badge}",
+        "signatureGov": "Government of Teras",
+        "signedBy": "Signed",
+        "link": {
+          "eventos": "See the events"
+        }
+      },
+      "eventos": {
+        "title": "Events",
+        "sub": "Build challenges and hunts on the server.",
+        "emptyTitle": "No events called",
+        "emptyBody": "The Government announces every challenge and hunt on the notice board. Come back when one is called.",
+        "noneTitle": "No event open",
+        "noneBody": "When an event is called, you will see its rules and how to take part here.",
+        "back": "Back to the events",
+        "type": {
+          "construccion": "Build challenge",
+          "caza": "Bug hunt"
+        },
+        "closesOn": "closes {date}",
+        "closedOn": "closed",
+        "noDate": "No date",
+        "phase": {
+          "upcoming": "Coming soon",
+          "building": "Open for builds",
+          "rating": "Rating open",
+          "tally": "Counting",
+          "live": "Running",
+          "closed": "Closed"
+        },
+        "facts": {
+          "zone": "Area",
+          "prize": "Prize",
+          "state": "Status",
+          "closes": "Closes",
+          "participants": "Participants",
+          "ratingCloses": "Rating closes",
+          "buildCloses": "Building closes",
+          "radius": "radius"
+        },
+        "best": "Your best capture: {score, plural, one {# point} other {# points}}",
+        "flash": {
+          "captured": "Capture registered: {species}, {score, plural, one {# point} other {# points}}.",
+          "kept": "Your earlier capture scores the same or more and stays: {score, plural, one {# point} other {# points}}.",
+          "improved": "Capture improved: {species}, {score, plural, one {# point} other {# points}}."
+        },
+        "obras": {
+          "title": "Submitted builds",
+          "winner": "{town} won with “{name}”.",
+          "noWinner": "The challenge closed with no winner: no build received any rating.",
+          "tally": "Rating has ended. The Mayor publishes the winner when the event is closed.",
+          "notRating": "Builds are rated once rating opens.",
+          "none": "No builds submitted yet.",
+          "winnerTag": "Winner",
+          "votes": "{count, plural, =0 {no ratings} one {# rating} other {# ratings}}",
+          "rate": "Rate",
+          "change": "Change",
+          "mine": "Your score: {score}",
+          "flash": {
+            "rated": "You rated “{name}” {score}."
+          }
+        },
+        "vote": {
+          "kicker": "Rating · {title}",
+          "title": "Rate “{name}”",
+          "intro": "A build from the town of {town}. Score each criterion from 0 to 10.",
+          "diseno": "Design",
+          "ambicion": "Ambition",
+          "fidelidad": "Fit to the theme",
+          "replace": "You get one vote per build: rating again replaces the previous one while rating is open.",
+          "ok": "Send rating",
+          "failed": "The rating could not be sent."
+        },
+        "capture": {
+          "cta": "Register a capture",
+          "kicker": "Hunt · {title}",
+          "title": "Register a capture",
+          "intro": "Your best capture is kept: a new one only replaces the previous one if it scores higher. The server works out the score from the published weights.",
+          "species": "Species",
+          "speciesFree": "This hunt has no species table: type the name.",
+          "speciesRequired": "Pick the species.",
+          "level": "Level",
+          "levelRange": "Enter a whole level from 1 to 100.",
+          "ivs": "Total IVs",
+          "ivsHint": "The sum of the six IVs.",
+          "ivsWhole": "Enter a whole number.",
+          "size": "Size (optional)",
+          "sizeHint": "Leave empty if you do not know it.",
+          "sizeNumber": "Enter a number, for example 1.8.",
+          "shiny": "Is it shiny?",
+          "yes": "Yes",
+          "no": "No",
+          "ok": "Register capture",
+          "failed": "The capture could not be registered.",
+          "keepsBest": "Your best capture is kept. The current one ({species}, {score, plural, one {# point} other {# points}}) is only replaced if this one scores higher."
+        },
+        "hunt": {
+          "scoring": "How it is scored",
+          "species": "Species in the area",
+          "mine": "Your capture",
+          "noWeights": "This hunt has no published weights.",
+          "noSpecies": "No species loaded yet.",
+          "shinyOf": "Shiny {species}",
+          "captureMeta": "Lv. {level} · IVs {ivs} · size {size}",
+          "points": "{score, plural, one {# point} other {# points}}",
+          "noneYet": "You have not registered any yet.",
+          "noneClosed": "You did not register a capture.",
+          "blind": "The hunt is blind: until it closes only how many take part ({participants}) and how many captures there are ({captures}) are public.",
+          "podium": "Podium",
+          "noPodium": "The hunt closed with no captures."
+        },
+        "weights": {
+          "tamano": "Size",
+          "ivs": "IVs",
+          "shiny": "Shiny",
+          "nivel": "Level",
+          "especie": "Species"
         }
       }
     },
@@ -820,6 +958,246 @@
         "capturedPaid": "Order {code} captured. {amount} from the Treasury to {name}.",
         "capturedNobody": "Order {code} captured. No reward was paid.",
         "orderWithdrawn": "Order {code} withdrawn. No reward is paid."
+      },
+      "publicar": {
+        "title": "Publish",
+        "sub": "What you read in the Sede, from the editing desk.",
+        "tabsLabel": "Publish sections",
+        "tabs": {
+          "tablon": "Notice board",
+          "eventos": "Events"
+        },
+        "tablon": {
+          "kicker": "Sede notice board · pinned first",
+          "new": "New announcement",
+          "emptyTitle": "No announcements published",
+          "emptyBody": "What you publish here appears on the Sede notice board and front page.",
+          "allTeras": "All of Teras",
+          "pinnedTag": "Pinned",
+          "pin": "Pin",
+          "unpin": "Unpin",
+          "edit": "Edit",
+          "withdraw": {
+            "cta": "Withdraw",
+            "kicker": "Publish · Notice board",
+            "title": "Withdraw the announcement",
+            "intro": "“{title}” disappears from the notice board and the front page. This cannot be undone.",
+            "ok": "Withdraw announcement"
+          },
+          "flash": {
+            "published": "Announcement “{title}” published on the notice board.",
+            "saved": "Announcement “{title}” saved.",
+            "pinned": "“{title}” pinned to the front page.",
+            "unpinned": "“{title}” unpinned: it no longer leads the front page.",
+            "withdrawn": "Announcement “{title}” withdrawn.",
+            "failed": "The action could not be completed."
+          },
+          "form": {
+            "kickerNew": "Publish · Notice board",
+            "kickerEdit": "Publish · Notice board",
+            "titleNew": "New announcement",
+            "titleEdit": "Edit announcement",
+            "intro": "It is published on the Sede notice board. The first paragraph of the text is the standfirst, what people read without opening the notice.",
+            "okNew": "Publish announcement",
+            "okEdit": "Save changes",
+            "kind": "Type",
+            "titleLabel": "Title",
+            "titlePlaceholder": "Route 2 closed for roadworks",
+            "titleShort": "The title needs at least {min} characters.",
+            "body": "Text",
+            "bodyPlaceholder": "Standfirst in the first paragraph; leave a blank line between paragraphs.",
+            "bodyHint": "At least 10 characters.",
+            "bodyShort": "The text needs at least {min} characters.",
+            "town": "Where it applies (optional)",
+            "townHint": "Leave empty for all of Teras.",
+            "pinLabel": "Front page",
+            "pin": "Pin to the front page",
+            "pinNote": "It stays at the top of the Sede until you unpin it."
+          }
+        },
+        "eventos": {
+          "title": "Events",
+          "new": "New event",
+          "emptyTitle": "No events",
+          "emptyBody": "A build challenge or a hunt appears here with its builds or captures.",
+          "noneTitle": "Pick an event",
+          "noneBody": "You will see its builds or captures, its scoring and what is left to do.",
+          "back": "Back to the list",
+          "type": {
+            "construccion": "Build challenge",
+            "caza": "Bug hunt"
+          },
+          "actions": {
+            "openBuild": "Open for builds",
+            "openHunt": "Open the hunt",
+            "openRating": "Open rating",
+            "closeRating": "Close rating and publish the winner",
+            "closeHunt": "Close the hunt and publish the podium"
+          },
+          "locks": {
+            "noObras": "No builds to rate."
+          },
+          "closedNote": "Event closed. It stays in the archive with its results and cannot be reopened.",
+          "bases": "Rules",
+          "facts": {
+            "prize": "Prize",
+            "closes": "Closes",
+            "zone": "Area",
+            "species": "Species",
+            "obras": "Builds",
+            "radius": "radius"
+          },
+          "obras": {
+            "title": "Submitted builds",
+            "winner": "Winner: {town}",
+            "noWinner": "Closed with no winner: no build received any rating.",
+            "none": "No builds submitted yet. Builds are rated once rating opens.",
+            "name": "Build",
+            "builders": "Builders",
+            "town": "Town",
+            "score": "Score",
+            "votes": "Votes",
+            "top": "Best rated",
+            "add": "Register build"
+          },
+          "weights": {
+            "title": "Scoring weights",
+            "tamano": "Size",
+            "ivs": "IVs",
+            "shiny": "Shiny",
+            "nivel": "Level",
+            "especie": "Species",
+            "total": "Total {total} %",
+            "none": "This hunt has no published weights.",
+            "edit": "Edit weights"
+          },
+          "species": {
+            "title": "Hunt species",
+            "none": "No species loaded.",
+            "edit": "Edit species",
+            "pts": "{pts} pts"
+          },
+          "confirm": {
+            "kicker": "Publish · {code}",
+            "open": {
+              "title": "Open the event",
+              "intro": "It becomes open: builds or captures start to count from now.",
+              "ok": "Open event"
+            },
+            "openRating": {
+              "title": "Open rating",
+              "intro": "Submitted builds can be rated from now on. You can close it whenever you like.",
+              "ok": "Open rating"
+            },
+            "closeRating": {
+              "title": "Close rating",
+              "intro": "The event is closed and the server publishes the town with the best average as the winner. It cannot be reopened.",
+              "ok": "Close and publish winner"
+            },
+            "closeHunt": {
+              "title": "Close the hunt and publish the podium",
+              "intro": "Captures are closed and the podium is published with the current weights. It cannot be reopened.",
+              "ok": "Close and publish podium"
+            }
+          },
+          "flash": {
+            "created": "Event {code} created. It shows as “Coming soon”: open it when it is ready.",
+            "opened": "Event {code} opened.",
+            "ratingOpened": "Rating of {code} opened.",
+            "ratingClosed": "Rating closed. Winner: {town}.",
+            "ratingClosedNone": "Rating closed. No winner: nobody rated a build.",
+            "huntClosed": "Hunt {code} closed. Podium published.",
+            "failed": "The action could not be completed.",
+            "edited": "Event {code} updated."
+          },
+          "form": {
+            "kicker": "Publish · Events",
+            "title": "New event",
+            "intro": "A build challenge receives builds and is rated; a hunt is scored with the weights you set. It starts as “Coming soon”.",
+            "type": "Type",
+            "construccion": "Build challenge",
+            "caza": "Bug hunt",
+            "titleLabel": "Title",
+            "titlePlaceholder": "A lookout for the harbour",
+            "titleShort": "The title needs at least {min} characters.",
+            "zone": "Area",
+            "zonePlaceholder": "Wingull Harbour · Lighthouse",
+            "zoneShort": "Enter the area (at least {min} characters).",
+            "prize": "Prize",
+            "prizePlaceholder": "10,000 ₽ and a plaque on the lookout",
+            "prizeRequired": "Enter the prize.",
+            "closesBuild": "Building closes",
+            "closesHunt": "Hunt closes",
+            "closesRequired": "Pick the closing date and time.",
+            "ok": "Create event",
+            "failed": "The event could not be created.",
+            "editTitle": "Edit rules and area",
+            "editIntro": "Change the title, prize, rules and area. The type and closing time stay as they are.",
+            "okEdit": "Save changes",
+            "brief": "Rules (optional)",
+            "briefPlaceholder": "What is asked, how it is scored, and any rule players must know.",
+            "briefHint": "Shown in the Sede. Leave empty if there are no rules.",
+            "coordX": "Area centre: X (optional)",
+            "coordZ": "Area centre: Z (optional)",
+            "radius": "Radius in blocks (optional)",
+            "areaHint": "Hunts only. Whole numbers; leave empty if the area has no coordinates.",
+            "coordWhole": "Enter a whole number.",
+            "radiusWhole": "Enter a whole radius, no sign."
+          },
+          "pesos": {
+            "kicker": "Publish · {code}",
+            "title": "Edit weights",
+            "intro": "The five weights are whole numbers adding up to 100. They apply to captures that arrive after the change.",
+            "ok": "Save weights",
+            "whole": "Enter a whole number from 0 to 100.",
+            "sum": "The weights add up to {sum}; they must add up to 100.",
+            "total": "Total",
+            "running": "{sum} of 100",
+            "saved": "Weights of {code} saved.",
+            "failed": "The weights could not be saved."
+          },
+          "editBases": "Edit rules and area",
+          "obraForm": {
+            "kicker": "Publish · {code}",
+            "title": "Register a build",
+            "intro": "A build is what a town hands in to the challenge. It is rated once you open rating.",
+            "town": "Town",
+            "townPlaceholder": "pueblo_mizu",
+            "townHint": "The town name as it appears in the cadastre.",
+            "townRequired": "Enter the town.",
+            "name": "Build name",
+            "namePlaceholder": "The Crystal Lighthouse",
+            "nameRequired": "Enter the build name.",
+            "description": "Description (optional)",
+            "descriptionPlaceholder": "What it is and what makes it special.",
+            "ok": "Register build",
+            "saved": "Build “{name}” registered for {town}.",
+            "failed": "The build could not be registered."
+          },
+          "especiesForm": {
+            "kicker": "Publish · {code}",
+            "title": "Hunt species",
+            "intro": "The species in the table score by rarity. Saved ones can only be removed; new ones are added when you save.",
+            "none": "No species. Add the first one.",
+            "name": "New species {n}",
+            "namePlaceholder": "Charizard",
+            "nameRequired": "Enter the species name.",
+            "duplicate": "That species is already in the table.",
+            "rarity": "Rarity",
+            "pts": "Rarity points",
+            "ptsHint": "Whole number. Filled from the rarity; you can change it.",
+            "ptsWhole": "Enter a whole number.",
+            "add": "Add species",
+            "remove": "Remove",
+            "removeNamed": "Remove {name}",
+            "discard": "Discard this row",
+            "nothing": "There are no changes to save.",
+            "ok": "Save species",
+            "saved": "Species of {code} saved.",
+            "failed": "The species could not be saved.",
+            "partial": "Some changes to {code} were saved and some were not. Open the species again to check them."
+          }
+        }
       }
     },
     "dialogs": {
@@ -842,8 +1220,6 @@
     "legacy": {
       "buscados": "Wanted",
       "recompensas": "Rewards",
-      "anuncios": "Announcements",
-      "eventos": "Events",
       "subastas": "Auctions",
       "mapa": "Map",
       "parcelas": "Plots",

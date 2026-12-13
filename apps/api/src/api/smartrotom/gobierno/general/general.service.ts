@@ -20,6 +20,25 @@ import {
   GobiernoAnuncioListEntity,
 } from './entities/anuncio.entity';
 
+const STANDFIRST_MAX = 220;
+
+// No standfirst or link column exists (Qd5): both are read off the body, kind and town.
+export function anuncioStandfirst(body: string): string {
+  const first =
+    body
+      .split(/\r?\n\s*\r?\n/)
+      .map((p) => p.trim())
+      .find((p) => p.length > 0) ?? '';
+  return first.length > STANDFIRST_MAX
+    ? `${first.slice(0, STANDFIRST_MAX - 1).trimEnd()}…`
+    : first;
+}
+
+export function anuncioLink(kind: string, town?: string | null): string | null {
+  if (kind === 'evento') return '/smartrotom/gobierno/eventos';
+  return town ? '/smartrotom/gobierno/mapa' : null;
+}
+
 @Injectable()
 export class GeneralService {
   constructor(
@@ -41,6 +60,8 @@ export class GeneralService {
       kind: a.kind,
       title: a.title,
       body: a.body,
+      standfirst: anuncioStandfirst(a.body),
+      link: anuncioLink(a.kind, a.town),
       town: a.town,
       author: toPersonRef(a.authorUuid, names) as any,
       pinned: a.pinned,
@@ -97,6 +118,14 @@ export class GeneralService {
       target: `anuncio "${a.title}"`,
       dep: 'gobierno',
     });
+    if (a.pinned) {
+      await this.auditoriaService.log({
+        actorUuid: author,
+        action: 'pin',
+        target: `anuncio "${a.title}"`,
+        dep: 'gobierno',
+      });
+    }
     return this.getAnuncio(a.id);
   }
 
@@ -121,6 +150,14 @@ export class GeneralService {
       target: `anuncio "${existing.title}"`,
       dep: 'gobierno',
     });
+    if (dto.pinned !== undefined && dto.pinned !== existing.pinned) {
+      await this.auditoriaService.log({
+        actorUuid: officerUuid,
+        action: dto.pinned ? 'pin' : 'unpin',
+        target: `anuncio "${existing.title}"`,
+        dep: 'gobierno',
+      });
+    }
     return this.getAnuncio(id);
   }
 

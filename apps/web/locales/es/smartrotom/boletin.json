@@ -160,7 +160,9 @@
           "alerta": "Alerta",
           "evento": "Evento"
         },
-        "matterFineNoDue": "{code} · sin plazo fijado"
+        "matterFineNoDue": "{code} · sin plazo fijado",
+        "liveAll": "Ver los eventos",
+        "liveUntil": "hasta el {date}"
       },
       "tramites": {
         "title": "Mis trámites",
@@ -400,6 +402,142 @@
           "textShort": "Cuéntanos algo más: al menos {min} caracteres.",
           "ok": "Enviar el aviso",
           "failed": "No se ha podido enviar el aviso. No se ha enviado nada."
+        }
+      },
+      "tablon": {
+        "title": "Tablón",
+        "sub": "Anuncios, alertas y convocatorias del Gobierno.",
+        "filterLabel": "Filtrar por tipo",
+        "chips": {
+          "all": "Todo",
+          "anuncio": "Anuncios",
+          "alerta": "Alertas",
+          "evento": "Eventos"
+        },
+        "emptyTitle": "El Tablón está vacío",
+        "emptyBody": "Cuando el Gobierno publique un anuncio, una alerta o una convocatoria, aparecerá aquí y en la Portada.",
+        "noneTitle": "Nada que leer",
+        "noneBody": "Elige un anuncio de la lista.",
+        "back": "Volver al Tablón",
+        "allTeras": "Todo Teras",
+        "pinned": "Fijado",
+        "badge": "Placa {badge}",
+        "signatureGov": "Gobierno de Teras",
+        "signedBy": "Firma",
+        "link": {
+          "eventos": "Ver los eventos"
+        }
+      },
+      "eventos": {
+        "title": "Eventos",
+        "sub": "Retos de construcción y cazas del servidor.",
+        "emptyTitle": "No hay eventos convocados",
+        "emptyBody": "El Gobierno anuncia cada reto y cada caza en el Tablón. Vuelve cuando haya convocatoria.",
+        "noneTitle": "Ningún evento abierto",
+        "noneBody": "Cuando haya convocatoria, aquí verás las bases y cómo participar.",
+        "back": "Volver a los eventos",
+        "type": {
+          "construccion": "Reto de construcción",
+          "caza": "Caza de bichos"
+        },
+        "closesOn": "cierra el {date}",
+        "closedOn": "cerrado",
+        "noDate": "Sin fecha",
+        "phase": {
+          "upcoming": "Próximamente",
+          "building": "Abierto a obras",
+          "rating": "Valoración abierta",
+          "tally": "En recuento",
+          "live": "En curso",
+          "closed": "Cerrado"
+        },
+        "facts": {
+          "zone": "Zona",
+          "prize": "Premio",
+          "state": "Estado",
+          "closes": "Cierra",
+          "participants": "Participantes",
+          "ratingCloses": "Cierra la valoración",
+          "buildCloses": "Cierra la construcción",
+          "radius": "radio"
+        },
+        "best": "Tu mejor captura: {score, plural, one {# punto} other {# puntos}}",
+        "flash": {
+          "captured": "Captura registrada: {species}, {score, plural, one {# punto} other {# puntos}}.",
+          "kept": "Tu captura anterior puntúa igual o más y se queda: {score, plural, one {# punto} other {# puntos}}.",
+          "improved": "Captura mejorada: {species}, {score, plural, one {# punto} other {# puntos}}."
+        },
+        "obras": {
+          "title": "Obras presentadas",
+          "winner": "Ganó {town} con «{name}».",
+          "noWinner": "El reto se cerró sin ganador: ninguna obra recibió valoraciones.",
+          "tally": "La valoración ha terminado. El Alcalde publicará el ganador al cerrar el evento.",
+          "notRating": "Las obras se valoran cuando se abre la valoración.",
+          "none": "Todavía no hay obras presentadas.",
+          "winnerTag": "Ganadora",
+          "votes": "{count, plural, =0 {sin valoraciones} one {# valoración} other {# valoraciones}}",
+          "rate": "Valorar",
+          "change": "Cambiar",
+          "mine": "Tu nota: {score}",
+          "flash": {
+            "rated": "Has valorado «{name}» con un {score}."
+          }
+        },
+        "vote": {
+          "kicker": "Valoración · {title}",
+          "title": "Valorar «{name}»",
+          "intro": "Obra del pueblo de {town}. Puntúa de 0 a 10 cada criterio.",
+          "diseno": "Diseño",
+          "ambicion": "Ambición",
+          "fidelidad": "Fidelidad al tema",
+          "replace": "Tienes un voto por obra: si vuelves a valorar, sustituye al anterior mientras la valoración esté abierta.",
+          "ok": "Enviar valoración",
+          "failed": "No se ha podido enviar la valoración."
+        },
+        "capture": {
+          "cta": "Registrar una captura",
+          "kicker": "Caza · {title}",
+          "title": "Registrar una captura",
+          "intro": "Se guarda tu mejor captura: una nueva solo sustituye a la anterior si puntúa más. La puntuación la calcula el servidor con los pesos publicados.",
+          "species": "Especie",
+          "speciesFree": "Esta caza no tiene tabla de especies: escribe el nombre.",
+          "speciesRequired": "Elige la especie.",
+          "level": "Nivel",
+          "levelRange": "Escribe un nivel entero de 1 a 100.",
+          "ivs": "IVs totales",
+          "ivsHint": "La suma de los seis IVs.",
+          "ivsWhole": "Escribe un número entero.",
+          "size": "Talla (opcional)",
+          "sizeHint": "Déjalo vacío si no la sabes.",
+          "sizeNumber": "Escribe un número, por ejemplo 1,8.",
+          "shiny": "¿Es shiny?",
+          "yes": "Sí",
+          "no": "No",
+          "ok": "Registrar captura",
+          "failed": "No se ha podido registrar la captura.",
+          "keepsBest": "Se guarda tu mejor captura. La actual ({species}, {score, plural, one {# punto} other {# puntos}}) solo se sustituye si esta puntúa más."
+        },
+        "hunt": {
+          "scoring": "Cómo se puntúa",
+          "species": "Especies de la zona",
+          "mine": "Tu captura",
+          "noWeights": "La caza no tiene pesos publicados.",
+          "noSpecies": "Todavía no hay especies cargadas.",
+          "shinyOf": "{species} shiny",
+          "captureMeta": "Nv. {level} · IVs {ivs} · talla {size}",
+          "points": "{score, plural, one {# punto} other {# puntos}}",
+          "noneYet": "Todavía no has registrado ninguna.",
+          "noneClosed": "No registraste ninguna captura.",
+          "blind": "La caza es a ciegas: hasta el cierre solo se publican cuántos participan ({participants}) y cuántas capturas hay ({captures}).",
+          "podium": "Podio",
+          "noPodium": "La caza se cerró sin capturas."
+        },
+        "weights": {
+          "tamano": "Talla",
+          "ivs": "IVs",
+          "shiny": "Shiny",
+          "nivel": "Nivel",
+          "especie": "Especie"
         }
       }
     },
@@ -820,6 +958,246 @@
         "capturedPaid": "Orden {code} capturada. {amount} de la Tesorería para {name}.",
         "capturedNobody": "Orden {code} capturada. No se ha pagado recompensa.",
         "orderWithdrawn": "Orden {code} retirada. No se paga recompensa."
+      },
+      "publicar": {
+        "title": "Publicar",
+        "sub": "Lo que lees en la Sede, desde la mesa de redacción.",
+        "tabsLabel": "Secciones de Publicar",
+        "tabs": {
+          "tablon": "Tablón",
+          "eventos": "Eventos"
+        },
+        "tablon": {
+          "kicker": "Tablón de la Sede · fijados primero",
+          "new": "Nuevo anuncio",
+          "emptyTitle": "Ningún anuncio publicado",
+          "emptyBody": "Lo que publiques aquí aparece en el Tablón y en la Portada de la Sede.",
+          "allTeras": "Todo Teras",
+          "pinnedTag": "Fijado",
+          "pin": "Fijar",
+          "unpin": "Soltar",
+          "edit": "Editar",
+          "withdraw": {
+            "cta": "Retirar",
+            "kicker": "Publicar · Tablón",
+            "title": "Retirar el anuncio",
+            "intro": "«{title}» desaparece del Tablón y de la Portada. No se puede deshacer.",
+            "ok": "Retirar anuncio"
+          },
+          "flash": {
+            "published": "Anuncio «{title}» publicado en el Tablón.",
+            "saved": "Anuncio «{title}» guardado.",
+            "pinned": "«{title}» fijado en la Portada.",
+            "unpinned": "«{title}» soltado: ya no encabeza la Portada.",
+            "withdrawn": "Anuncio «{title}» retirado.",
+            "failed": "No se ha podido completar la acción."
+          },
+          "form": {
+            "kickerNew": "Publicar · Tablón",
+            "kickerEdit": "Publicar · Tablón",
+            "titleNew": "Nuevo anuncio",
+            "titleEdit": "Editar anuncio",
+            "intro": "Se publica en el Tablón de la Sede. El primer párrafo del texto es la entradilla, lo que se lee sin abrir el anuncio.",
+            "okNew": "Publicar anuncio",
+            "okEdit": "Guardar cambios",
+            "kind": "Tipo",
+            "titleLabel": "Título",
+            "titlePlaceholder": "Corte de la Ruta 2 por obras",
+            "titleShort": "El título necesita al menos {min} caracteres.",
+            "body": "Texto",
+            "bodyPlaceholder": "La entradilla en el primer párrafo; deja una línea en blanco entre párrafos.",
+            "bodyHint": "Mínimo 10 caracteres.",
+            "bodyShort": "El texto necesita al menos {min} caracteres.",
+            "town": "Dónde se aplica (opcional)",
+            "townHint": "Déjalo vacío para todo Teras.",
+            "pinLabel": "Portada",
+            "pin": "Fijar en la Portada",
+            "pinNote": "Queda arriba en la Sede hasta que lo sueltes."
+          }
+        },
+        "eventos": {
+          "title": "Eventos",
+          "new": "Nuevo evento",
+          "emptyTitle": "Sin eventos",
+          "emptyBody": "Un reto de construcción o una caza aparecen aquí con sus obras o capturas.",
+          "noneTitle": "Elige un evento",
+          "noneBody": "Verás sus obras o capturas, su puntuación y lo que queda por hacer.",
+          "back": "Volver a la lista",
+          "type": {
+            "construccion": "Reto de construcción",
+            "caza": "Caza de bichos"
+          },
+          "actions": {
+            "openBuild": "Abrir a obras",
+            "openHunt": "Abrir la caza",
+            "openRating": "Abrir la valoración",
+            "closeRating": "Cerrar la valoración y publicar ganador",
+            "closeHunt": "Cerrar la caza y publicar el podio"
+          },
+          "locks": {
+            "noObras": "Sin obras que valorar."
+          },
+          "closedNote": "Evento cerrado. Queda en el archivo con sus resultados y no se puede reabrir.",
+          "bases": "Bases",
+          "facts": {
+            "prize": "Premio",
+            "closes": "Cierre",
+            "zone": "Zona",
+            "species": "Especies",
+            "obras": "Obras",
+            "radius": "radio"
+          },
+          "obras": {
+            "title": "Obras entregadas",
+            "winner": "Ganador: {town}",
+            "noWinner": "Cerrado sin ganador: ninguna obra recibió valoraciones.",
+            "none": "Ninguna obra entregada todavía. Las obras se valoran cuando se abre la valoración.",
+            "name": "Obra",
+            "builders": "Constructores",
+            "town": "Pueblo",
+            "score": "Puntuación",
+            "votes": "Votos",
+            "top": "Mejor valorada",
+            "add": "Registrar obra"
+          },
+          "weights": {
+            "title": "Pesos de la puntuación",
+            "tamano": "Talla",
+            "ivs": "IVs",
+            "shiny": "Shiny",
+            "nivel": "Nivel",
+            "especie": "Especie",
+            "total": "Total {total} %",
+            "none": "Esta caza no tiene pesos publicados.",
+            "edit": "Editar pesos"
+          },
+          "species": {
+            "title": "Especies de la caza",
+            "none": "Sin especies cargadas.",
+            "edit": "Editar especies",
+            "pts": "{pts} pts"
+          },
+          "confirm": {
+            "kicker": "Publicar · {code}",
+            "open": {
+              "title": "Abrir el evento",
+              "intro": "Pasa a estar abierto: las obras o las capturas empiezan a contar desde ahora.",
+              "ok": "Abrir evento"
+            },
+            "openRating": {
+              "title": "Abrir la valoración",
+              "intro": "Las obras entregadas se valoran desde ya. Puedes cerrarla cuando quieras.",
+              "ok": "Abrir la valoración"
+            },
+            "closeRating": {
+              "title": "Cerrar la valoración",
+              "intro": "El evento queda cerrado y el servidor publica como ganador el pueblo con mejor media. No se puede volver a abrir.",
+              "ok": "Cerrar y publicar ganador"
+            },
+            "closeHunt": {
+              "title": "Cerrar la caza y publicar el podio",
+              "intro": "Se cierran las capturas y se publica el podio con los pesos actuales. No se puede volver a abrir.",
+              "ok": "Cerrar y publicar el podio"
+            }
+          },
+          "flash": {
+            "created": "Evento {code} creado. Aparece como «Próximamente»: ábrelo cuando esté listo.",
+            "opened": "Evento {code} abierto.",
+            "ratingOpened": "Valoración de {code} abierta.",
+            "ratingClosed": "Valoración cerrada. Ganador: {town}.",
+            "ratingClosedNone": "Valoración cerrada. Sin ganador: nadie valoró ninguna obra.",
+            "huntClosed": "Caza {code} cerrada. Podio publicado.",
+            "failed": "No se ha podido completar la acción.",
+            "edited": "Evento {code} actualizado."
+          },
+          "form": {
+            "kicker": "Publicar · Eventos",
+            "title": "Nuevo evento",
+            "intro": "Un reto de construcción recibe obras y se valora; una caza se puntúa con los pesos que fijes. Empieza como «Próximamente».",
+            "type": "Tipo",
+            "construccion": "Reto de construcción",
+            "caza": "Caza de bichos",
+            "titleLabel": "Título",
+            "titlePlaceholder": "Un mirador para el puerto",
+            "titleShort": "El título necesita al menos {min} caracteres.",
+            "zone": "Zona o área",
+            "zonePlaceholder": "Puerto Wingull · Faro",
+            "zoneShort": "Escribe la zona (al menos {min} caracteres).",
+            "prize": "Premio",
+            "prizePlaceholder": "10.000 ₽ y placa en el mirador",
+            "prizeRequired": "Escribe el premio.",
+            "closesBuild": "Cierre de la construcción",
+            "closesHunt": "Cierre de la caza",
+            "closesRequired": "Elige la fecha y la hora del cierre.",
+            "ok": "Crear evento",
+            "failed": "No se ha podido crear el evento.",
+            "editTitle": "Editar bases y zona",
+            "editIntro": "Cambia el título, el premio, las bases y la zona. El tipo y el cierre se quedan como están.",
+            "okEdit": "Guardar cambios",
+            "brief": "Bases (opcional)",
+            "briefPlaceholder": "Qué se pide, cómo se puntúa y cualquier regla que deba saber el jugador.",
+            "briefHint": "Se muestra en la Sede. Déjalo vacío si no hay bases.",
+            "coordX": "Centro de la zona: X (opcional)",
+            "coordZ": "Centro de la zona: Z (opcional)",
+            "radius": "Radio en bloques (opcional)",
+            "areaHint": "Solo para la caza. Números enteros; déjalos vacíos si la zona no tiene coordenadas.",
+            "coordWhole": "Escribe un número entero.",
+            "radiusWhole": "Escribe un radio entero, sin signo."
+          },
+          "pesos": {
+            "kicker": "Publicar · {code}",
+            "title": "Editar pesos",
+            "intro": "Los cinco pesos son números enteros y suman 100. Se aplican a las capturas que lleguen después del cambio.",
+            "ok": "Guardar pesos",
+            "whole": "Escribe un número entero de 0 a 100.",
+            "sum": "Los pesos suman {sum} y deben sumar 100.",
+            "total": "Total",
+            "running": "{sum} de 100",
+            "saved": "Pesos de {code} guardados.",
+            "failed": "No se han podido guardar los pesos."
+          },
+          "editBases": "Editar bases y zona",
+          "obraForm": {
+            "kicker": "Publicar · {code}",
+            "title": "Registrar una obra",
+            "intro": "Una obra es lo que un pueblo entrega al reto. Se valorará cuando abras la valoración.",
+            "town": "Pueblo",
+            "townPlaceholder": "pueblo_mizu",
+            "townHint": "El nombre del pueblo tal como figura en el catastro.",
+            "townRequired": "Escribe el pueblo.",
+            "name": "Nombre de la obra",
+            "namePlaceholder": "El Faro de Cristal",
+            "nameRequired": "Escribe el nombre de la obra.",
+            "description": "Descripción (opcional)",
+            "descriptionPlaceholder": "Qué es y qué la hace especial.",
+            "ok": "Registrar obra",
+            "saved": "Obra «{name}» registrada para {town}.",
+            "failed": "No se ha podido registrar la obra."
+          },
+          "especiesForm": {
+            "kicker": "Publicar · {code}",
+            "title": "Especies de la caza",
+            "intro": "Las especies de la tabla puntúan según su rareza. Las ya guardadas solo se pueden quitar; las nuevas se añaden al guardar.",
+            "none": "Sin especies. Añade la primera.",
+            "name": "Especie nueva {n}",
+            "namePlaceholder": "Charizard",
+            "nameRequired": "Escribe el nombre de la especie.",
+            "duplicate": "Esa especie ya está en la tabla.",
+            "rarity": "Rareza",
+            "pts": "Puntos de rareza",
+            "ptsHint": "Entero. Se rellena según la rareza; puedes cambiarlo.",
+            "ptsWhole": "Escribe un número entero.",
+            "add": "Añadir especie",
+            "remove": "Quitar",
+            "removeNamed": "Quitar {name}",
+            "discard": "Descartar esta fila",
+            "nothing": "No hay cambios que guardar.",
+            "ok": "Guardar especies",
+            "saved": "Especies de {code} guardadas.",
+            "failed": "No se han podido guardar las especies.",
+            "partial": "Algunos cambios de {code} se han guardado y otros no. Vuelve a abrir las especies para revisarlas."
+          }
+        }
       }
     },
     "dialogs": {
@@ -842,8 +1220,6 @@
     "legacy": {
       "buscados": "Buscados",
       "recompensas": "Recompensas",
-      "anuncios": "Anuncios",
-      "eventos": "Eventos",
       "subastas": "Subastas",
       "mapa": "Mapa",
       "parcelas": "Parcelas",

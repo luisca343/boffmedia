@@ -12,44 +12,52 @@ import {
   IsEnum,
   IsInt,
   IsNumber,
-  IsObject,
   IsOptional,
   IsString,
   IsUUID,
   Max,
   MaxLength,
   Min,
+  ValidateNested,
 } from 'class-validator';
+import { Type } from 'class-transformer';
 import { BaseDto } from '@api/_utils/dto/base.dto';
 import { PagedQueryDto } from '../../_shared/dto/paged-query.dto';
 
 // ==================== EVENTOS ====================
 
+// Five whole-number weights that must add up to 100 (the service refuses any other sum and
+// reports it). All five are required so a hunt never scores with an implicit default.
 export class EventoWeightsDto {
-  @ApiPropertyOptional({ example: 1 })
-  @IsOptional()
-  @IsNumber()
-  tamano?: number;
+  @ApiProperty({ example: 10, minimum: 0, maximum: 100 })
+  @IsInt()
+  @Min(0)
+  @Max(100)
+  tamano: number;
 
-  @ApiPropertyOptional({ example: 1 })
-  @IsOptional()
-  @IsNumber()
-  ivs?: number;
+  @ApiProperty({ example: 25, minimum: 0, maximum: 100 })
+  @IsInt()
+  @Min(0)
+  @Max(100)
+  ivs: number;
 
-  @ApiPropertyOptional({ example: 50 })
-  @IsOptional()
-  @IsNumber()
-  shiny?: number;
+  @ApiProperty({ example: 25, minimum: 0, maximum: 100 })
+  @IsInt()
+  @Min(0)
+  @Max(100)
+  shiny: number;
 
-  @ApiPropertyOptional({ example: 1 })
-  @IsOptional()
-  @IsNumber()
-  nivel?: number;
+  @ApiProperty({ example: 20, minimum: 0, maximum: 100 })
+  @IsInt()
+  @Min(0)
+  @Max(100)
+  nivel: number;
 
-  @ApiPropertyOptional({ example: 2 })
-  @IsOptional()
-  @IsNumber()
-  especie?: number;
+  @ApiProperty({ example: 20, minimum: 0, maximum: 100 })
+  @IsInt()
+  @Min(0)
+  @Max(100)
+  especie: number;
 }
 
 export class CreateEventoDto extends BaseDto {
@@ -139,10 +147,11 @@ export class CreateEventoDto extends BaseDto {
 
   @ApiPropertyOptional({
     type: EventoWeightsDto,
-    description: 'caza: public scoring weights',
+    description: 'caza: public scoring weights, five integers summing 100',
   })
   @IsOptional()
-  @IsObject()
+  @ValidateNested()
+  @Type(() => EventoWeightsDto)
   weights?: EventoWeightsDto;
 
   @ApiPropertyOptional({
@@ -166,7 +175,9 @@ export class UpdateEventoDto extends PartialType(
 
   @ApiPropertyOptional({
     example: 'pueblo_mizu',
-    description: 'construcción: winning town',
+    deprecated: true,
+    description:
+      'Ignored: the winning town is computed by the server when a construcción closes',
   })
   @IsOptional()
   @IsString()

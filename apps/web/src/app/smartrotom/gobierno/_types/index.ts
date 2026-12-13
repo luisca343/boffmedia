@@ -325,6 +325,10 @@ export interface Evento
   ratingClosesAt: string | null
   winnerTown: string | null
   zone: string | null
+  /** A hunt's centre (X, Z) and radius in blocks; null while the Alcalde has not set them. */
+  coordsX?: number | null
+  coordsZ?: number | null
+  radius?: number | null
   opensAt: string | null
   closesAt: string | null
   rules: string | null

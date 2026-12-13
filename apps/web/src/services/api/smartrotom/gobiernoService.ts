@@ -150,16 +150,22 @@ export class GobiernoService {
   static updateEvento = (id: number, body: unknown) => rotomPATCH<unknown>(`${EVT}/${id}`, body)
   static deleteEvento = (id: number) => rotomDELETE<unknown>(`${EVT}/${id}`)
 
-  static obras = (eventoId: number) => rotomGET<unknown>(`${EVT}/${eventoId}/obras`)
+  static obras = (eventoId: number, q?: Query) => rotomGET<unknown>(`${EVT}/${eventoId}/obras${qs(q)}`)
   static createObra = (eventoId: number, body: unknown) => rotomPOST<unknown>(`${EVT}/${eventoId}/obras`, body)
   static updateObra = (obraId: number, body: unknown) => rotomPATCH<unknown>(`${EVT}/obras/${obraId}`, body)
   static deleteObra = (obraId: number) => rotomDELETE<unknown>(`${EVT}/obras/${obraId}`)
 
-  static especies = (eventoId: number) => rotomGET<unknown>(`${EVT}/${eventoId}/especies`)
+  static especies = (eventoId: number, q?: Query) => rotomGET<unknown>(`${EVT}/${eventoId}/especies${qs(q)}`)
   static setEspecies = (eventoId: number, body: unknown) => rotomPOST<unknown>(`${EVT}/${eventoId}/especies`, body)
   static deleteEspecie = (especieId: number) => rotomDELETE<unknown>(`${EVT}/especies/${especieId}`)
   /** A hunt is blind: this only answers once the event has closed. */
-  static capturas = (eventoId: number) => rotomGET<unknown>(`${EVT}/${eventoId}/capturas`)
+  static capturas = (eventoId: number, q?: Query) => rotomGET<unknown>(`${EVT}/${eventoId}/capturas${qs(q)}`)
+  /** One vote per player per obra; sending again replaces it. */
+  static voteObra = (obraId: number, body: unknown) => rotomPOST<unknown>(`${EVT}/obras/${obraId}/voto`, body)
+  /** The caller's own capture for a hunt (the path uuid is ignored by the server). */
+  static myCaptura = (eventoId: number, uuid: string) => rotomGET<unknown>(`${EVT}/${eventoId}/captura/${encodeURIComponent(uuid)}`)
+  /** One capture per player per hunt; registering again replaces it. */
+  static registerCaptura = (eventoId: number, body: unknown) => rotomPOST<unknown>(`${EVT}/${eventoId}/captura`, body)
 
   // ── Administración ─────────────────────────────────────────────────────────
   static npcSkins = () => rotomGET<unknown>(`${ADM}/npc-skins`)

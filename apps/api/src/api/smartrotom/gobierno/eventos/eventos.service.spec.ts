@@ -190,3 +190,244 @@ describe('EventosService.voteObra — window and own town', () => {
     expect(repo.voteObra).toHaveBeenCalledWith(1, PLAYER, 5, 5, 5);
   });
 });
+
+describe('EventosService — weights, closing and winner', () => {
+  const OFFICER = 'bbbbbbbb-2222-4222-8222-bbbbbbbbbbbb';
+  const base = {
+    id: 7,
+    code: 'EVT-1',
+    type: 'construccion',
+    status: 'live',
+    ratingOpensAt: null,
+    ratingClosesAt: null,
+    createdByUuid: OFFICER,
+    weights: null,
+  };
+
+  function make(evento: Record<string, unknown>) {
+    const repo = {
+      findEvento: jest.fn().mockResolvedValue(evento),
+      updateEvento: jest.fn().mockResolvedValue(evento),
+      listObras: jest.fn().mockResolvedValue({ items: [], total: 0 }),
+      getVoteAggregates: jest.fn().mockResolvedValue(new Map()),
+    };
+    const audit = { log: jest.fn() };
+    const service = new EventosService(
+      { log: jest.fn(), warn: jest.fn(), error: jest.fn() } as any,
+      repo as any,
+      { findUsernames: jest.fn().mockResolvedValue(new Map()) } as any,
+      audit as any,
+      {} as any,
+      {} as any,
+    );
+    return { service, repo, audit };
+  }
+
+  const w = (o: Partial<Record<string, number>> = {}) => ({
+    tamano: 10,
+    ivs: 25,
+    shiny: 25,
+    nivel: 20,
+    especie: 20,
+    ...o,
+  });
+
+  it('refuses weights that do not sum 100 and shows the sum', async () => {
+    const { service, repo } = make({ ...base, type: 'caza' });
+    const err = await service
+      .updateEvento(7, { weights: w({ ivs: 30 }) } as any, OFFICER)
+      .catch((e: any) => e);
+    expect(err.getStatus()).toBe(400);
+    expect(err.getResponse().userMessage).toContain('105');
+    expect(repo.updateEvento).not.toHaveBeenCalled();
+  });
+
+  it('accepts weights that sum 100 and audits the change', async () => {
+    const { service, repo, audit } = make({ ...base, type: 'caza' });
+    await service.updateEvento(7, { weights: w() } as any, OFFICER);
+    expect(repo.updateEvento).toHaveBeenCalled();
+    expect(audit.log).toHaveBeenCalledWith(
+      expect.objectContaining({ action: 'update', dep: 'eventos' }),
+    );
+  });
+
+  it('refuses reopening or editing a closed event', async () => {
+    const { service, repo } = make({ ...base, status: 'closed' });
+    const err = await service
+      .updateEvento(7, { status: 'live' } as any, OFFICER)
+      .catch((e: any) => e);
+    expect(err.getStatus()).toBe(409);
+    expect(repo.updateEvento).not.toHaveBeenCalled();
+  });
+
+  it('refuses a rating window that closes before it opens', async () => {
+    const { service } = make(base);
+    const err = await service
+      .updateEvento(
+        7,
+        {
+          ratingOpensAt: '2026-12-10T10:00:00Z',
+          ratingClosesAt: '2026-12-09T10:00:00Z',
+        } as any,
+        OFFICER,
+      )
+      .catch((e: any) => e);
+    expect(err.getStatus()).toBe(400);
+  });
+
+  it('closing a construccion stores the best-scored town as winner', async () => {
+    const { service, repo, audit } = make(base);
+    repo.listObras.mockResolvedValue({
+      items: [
+        { id: 1, town: 'mizu' },
+        { id: 2, town: 'kanto' },
+        { id: 3, town: 'kanto' },
+        { id: 4, town: 'sin_votos' },
+      ],
+      total: 4,
+    });
+    const agg = (d: number, a: number, f: number, votes: number) => ({
+      diseno: d,
+      ambicion: a,
+      fidelidad: f,
+      votes,
+    });
+    repo.getVoteAggregates.mockResolvedValue(
+      new Map([
+        [1, agg(8, 8, 8, 5)], // mizu 8
+        [2, agg(9, 9, 9, 3)], // kanto 9 and 5 -> 7
+        [3, agg(5, 5, 5, 3)],
+      ]),
+    );
+    await service.updateEvento(7, { status: 'closed' } as any, OFFICER);
+    expect(repo.updateEvento).toHaveBeenCalledWith(
+      7,
+      expect.objectContaining({ status: 'closed', winnerTown: 'mizu' }),
+    );
+    expect(audit.log).toHaveBeenCalledWith(
+      expect.objectContaining({
+        action: 'close',
+        target: expect.stringContaining('mizu'),
+      }),
+    );
+  });
+
+  it('closing with no votes leaves the winner unset', async () => {
+    const { service, repo } = make(base);
+    await service.updateEvento(7, { status: 'closed' } as any, OFFICER);
+    expect(repo.updateEvento.mock.calls[0][1].winnerTown).toBeUndefined();
+  });
+});
+
+// ---- Best capture kept; closed events are final for obras and species ----
+
+describe('EventosService — best capture and closed events', () => {
+  const OFFICER = 'bbbbbbbb-2222-4222-8222-bbbbbbbbbbbb';
+  const row = (score: number) => ({
+    id: 1,
+    eventoId: 7,
+    uuid: PLAYER,
+    species: 'Pikachu',
+    level: 10,
+    ivsTotal: 100,
+    shiny: 0,
+    size: null,
+    score,
+    createdAt: new Date(),
+    updatedAt: new Date(),
+  });
+
+  function make(evento: Record<string, unknown>, stored: unknown = null) {
+    const repo = {
+      findEvento: jest.fn().mockResolvedValue({
+        id: 7,
+        code: 'EVT-7',
+        type: 'caza',
+        status: 'live',
+        weights: { nivel: 1, ivs: 1, tamano: 0, shiny: 0, especie: 0 },
+        ...evento,
+      }),
+      findEspeciesByEvento: jest.fn().mockResolvedValue([]),
+      findCaptura: jest.fn().mockResolvedValue(stored),
+      upsertCaptura: jest.fn().mockResolvedValue(row(999)),
+      createObra: jest.fn(),
+      createEspecie: jest.fn(),
+      findEspecie: jest
+        .fn()
+        .mockResolvedValue({ id: 3, eventoId: 7, name: 'X' }),
+      deleteEspecie: jest.fn(),
+    };
+    const service = new EventosService(
+      { log: jest.fn(), warn: jest.fn(), error: jest.fn() } as any,
+      repo as any,
+      { findUsernames: jest.fn().mockResolvedValue(new Map()) } as any,
+      { log: jest.fn() } as any,
+      {} as any,
+      {} as any,
+    );
+    return { service, repo };
+  }
+
+  // score = level * 1 + ivsTotal * 1 with the weights above
+  const send = (level: number, ivsTotal: number) => ({
+    uuid: PLAYER,
+    species: 'Pikachu',
+    level,
+    ivsTotal,
+  });
+
+  it('a higher capture replaces the stored one', async () => {
+    const { service, repo } = make({}, row(110));
+    await service.registerCaptura(7, send(20, 100) as any, SELF);
+    expect(repo.upsertCaptura).toHaveBeenCalledWith(
+      7,
+      PLAYER,
+      expect.objectContaining({ score: 120 }),
+    );
+  });
+
+  it('a lower capture keeps the stored one and writes nothing', async () => {
+    const { service, repo } = make({}, row(110));
+    const res = await service.registerCaptura(7, send(5, 100) as any, SELF);
+    expect(repo.upsertCaptura).not.toHaveBeenCalled();
+    expect(res.score).toBe(110);
+  });
+
+  it('an equal capture keeps the stored one', async () => {
+    const { service, repo } = make({}, row(110));
+    const res = await service.registerCaptura(7, send(10, 100) as any, SELF);
+    expect(repo.upsertCaptura).not.toHaveBeenCalled();
+    expect(res.score).toBe(110);
+  });
+
+  it('a first capture is stored', async () => {
+    const { service, repo } = make({}, null);
+    await service.registerCaptura(7, send(10, 100) as any, SELF);
+    expect(repo.upsertCaptura).toHaveBeenCalled();
+  });
+
+  it('createObra on a closed event is 409', async () => {
+    const { service, repo } = make({ type: 'construccion', status: 'closed' });
+    const err = await service
+      .createObra(7, { town: 't', buildName: 'b' } as any, OFFICER)
+      .catch((e: any) => e);
+    expect(err.getStatus()).toBe(409);
+    expect(repo.createObra).not.toHaveBeenCalled();
+  });
+
+  it('createEspecie on a closed event is 409', async () => {
+    const { service, repo } = make({ status: 'closed' });
+    const err = await service
+      .createEspecie(7, { name: 'a', rarity: 'b' } as any, OFFICER)
+      .catch((e: any) => e);
+    expect(err.getStatus()).toBe(409);
+    expect(repo.createEspecie).not.toHaveBeenCalled();
+  });
+
+  it('deleteEspecie on a closed event is 409', async () => {
+    const { service, repo } = make({ status: 'closed' });
+    const err = await service.deleteEspecie(3, OFFICER).catch((e: any) => e);
+    expect(err.getStatus()).toBe(409);
+    expect(repo.deleteEspecie).not.toHaveBeenCalled();
+  });
+});

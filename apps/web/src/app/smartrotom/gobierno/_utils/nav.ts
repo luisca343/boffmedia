@@ -65,8 +65,6 @@ export const NAV_GROUPS: NavGroup[] = [
     dep: "gobierno",
     labelKey: "dep.gobierno",
     items: [
-      { slug: "eventos", labelKey: "nav.eventos", icon: "star" },
-      { slug: "anuncios", labelKey: "nav.anuncios", icon: "megaphone" },
       { slug: "auditoria", labelKey: "nav.auditoria", icon: "list" },
     ],
   },

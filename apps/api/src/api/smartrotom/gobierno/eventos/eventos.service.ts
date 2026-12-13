@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ConflictException,
   ForbiddenException,
   Injectable,
   NotFoundException,
@@ -16,6 +17,7 @@ import { labelFromRegionId } from '../urbanismo/urbanismo.service';
 import { EventosRepository } from './eventos.repository';
 import {
   CreateEventoDto,
+  EventoWeightsDto,
   UpdateEventoDto,
   ListEventosQueryDto,
   CreateObraDto,
@@ -34,6 +36,49 @@ import {
   GobiernoEventoCapturaEntity,
   GobiernoEventoCapturasResponseEntity,
 } from './entities/eventos.entity';
+
+const WEIGHTS_TOTAL = 100;
+
+// The hunt's five scoring weights are percentages: any other sum is refused and the sum shown.
+function assertWeightsSum(weights?: EventoWeightsDto | null): void {
+  if (!weights) return;
+  const sum =
+    weights.tamano +
+    weights.ivs +
+    weights.shiny +
+    weights.nivel +
+    weights.especie;
+  if (sum !== WEIGHTS_TOTAL) {
+    throw new BadRequestException({
+      message: `Weights must sum ${WEIGHTS_TOTAL}, got ${sum}`,
+      userMessage: `Los pesos deben sumar ${WEIGHTS_TOTAL}; ahora suman ${sum}.`,
+    });
+  }
+}
+
+// A closed event is final: no obras or species can be added or removed once it closed.
+function assertNotClosed(evento: { code: string; status: string }): void {
+  if (evento.status === 'closed') {
+    throw new ConflictException({
+      message: `Evento ${evento.code} is closed`,
+      userMessage: 'Un evento cerrado no se puede modificar ni reabrir.',
+    });
+  }
+}
+
+// Valoración window: it can only close after it opens.
+function assertRatingWindow(
+  opens?: string | Date | null,
+  closes?: string | Date | null,
+): void {
+  if (!opens || !closes) return;
+  if (new Date(closes).getTime() <= new Date(opens).getTime()) {
+    throw new BadRequestException({
+      message: 'ratingClosesAt must be after ratingOpensAt',
+      userMessage: 'La valoración debe cerrar después de abrir.',
+    });
+  }
+}
 
 @Injectable()
 export class EventosService {
@@ -81,6 +126,8 @@ export class EventosService {
     officerUuid: string,
   ): Promise<GobiernoEventoEntity> {
     const creator = officerOf(officerUuid, dto.createdBy);
+    assertWeightsSum(dto.weights);
+    assertRatingWindow(dto.ratingOpensAt, dto.ratingClosesAt);
     const e = await this.eventosRepository.createEvento({
       ...dto,
       createdBy: creator,
@@ -101,6 +148,25 @@ export class EventosService {
   ): Promise<GobiernoEventoEntity> {
     const existing = await this.eventosRepository.findEvento(id);
     if (!existing) throw new NotFoundException(`Evento ${id} not found`);
+    // A closed event is final: no reopening and no edits after the result was published.
+    if (existing.status === 'closed') {
+      throw new ConflictException({
+        message: `Evento ${existing.code} is closed`,
+        userMessage: 'Un evento cerrado no se puede modificar ni reabrir.',
+      });
+    }
+    assertWeightsSum(dto.weights);
+    assertRatingWindow(
+      dto.ratingOpensAt ?? existing.ratingOpensAt,
+      dto.ratingClosesAt ?? existing.ratingClosesAt,
+    );
+
+    const closing = dto.status === 'closed';
+    const winnerTown =
+      closing && existing.type === 'construccion'
+        ? await this.computeWinnerTown(id)
+        : undefined;
+
     await this.eventosRepository.updateEvento(id, {
       title: dto.title,
       brief: dto.brief,
@@ -109,7 +175,7 @@ export class EventosService {
       buildClosedAt: dto.buildClosedAt,
       ratingOpensAt: dto.ratingOpensAt,
       ratingClosesAt: dto.ratingClosesAt,
-      winnerTown: dto.winnerTown,
+      winnerTown,
       zone: dto.zone,
       coordsX: dto.coordsX,
       coordsZ: dto.coordsZ,
@@ -120,13 +186,62 @@ export class EventosService {
       weights: dto.weights,
       status: dto.status,
     });
+
+    let target = `evento ${existing.code}`;
+    if (closing) {
+      target += winnerTown ? ` · ganador: ${winnerTown}` : ' · sin ganador';
+    } else if (dto.ratingOpensAt || dto.ratingClosesAt) {
+      target += ' · ventana de valoración';
+    } else if (dto.weights) {
+      target += ' · pesos';
+    } else if (dto.status) {
+      target += ` · ${dto.status}`;
+    }
     await this.auditoriaService.log({
       actorUuid: officerUuid,
-      action: 'update',
-      target: `evento ${existing.code}`,
+      action: closing ? 'close' : 'update',
+      target,
       dep: 'eventos',
     });
     return this.getEvento(id);
+  }
+
+  // Best town = highest average of its obras' overall score (mean of the three criteria averaged
+  // over the votes). Obras without votes do not compete; ties go to the town with more votes.
+  // No votes at all means no winner.
+  private async computeWinnerTown(
+    eventoId: number,
+  ): Promise<string | undefined> {
+    const { items } = await this.eventosRepository.listObras(eventoId, 1, 1000);
+    const aggregates = await this.eventosRepository.getVoteAggregates(
+      items.map((o) => o.id),
+    );
+    const towns = new Map<
+      string,
+      { total: number; obras: number; votes: number }
+    >();
+    for (const o of items) {
+      const agg = aggregates.get(o.id);
+      if (!agg || agg.votes === 0) continue;
+      const score = (agg.diseno + agg.ambicion + agg.fidelidad) / 3;
+      const t = towns.get(o.town) ?? { total: 0, obras: 0, votes: 0 };
+      t.total += score;
+      t.obras += 1;
+      t.votes += agg.votes;
+      towns.set(o.town, t);
+    }
+    let best: { town: string; avg: number; votes: number } | undefined;
+    for (const [town, t] of towns) {
+      const avg = t.total / t.obras;
+      if (
+        !best ||
+        avg > best.avg ||
+        (avg === best.avg && t.votes > best.votes)
+      ) {
+        best = { town, avg, votes: t.votes };
+      }
+    }
+    return best?.town;
   }
 
   async deleteEvento(
@@ -225,6 +340,7 @@ export class EventosService {
         `Evento ${evento.code} is not a construcción event`,
       );
     }
+    assertNotClosed(evento);
 
     const o = await this.eventosRepository.createObra(eventoId, dto);
     await this.auditoriaService.log({
@@ -402,6 +518,7 @@ export class EventosService {
         `Evento ${evento.code} is not a caza event`,
       );
     }
+    assertNotClosed(evento);
 
     const e = await this.eventosRepository.createEspecie(eventoId, dto);
     await this.auditoriaService.log({
@@ -446,6 +563,8 @@ export class EventosService {
   ): Promise<{ success: boolean }> {
     const existing = await this.eventosRepository.findEspecie(id);
     if (!existing) throw new NotFoundException(`Especie ${id} not found`);
+    const evento = await this.eventosRepository.findEvento(existing.eventoId);
+    if (evento) assertNotClosed(evento);
     await this.eventosRepository.deleteEspecie(id);
     await this.auditoriaService.log({
       actorUuid: officerOf(officerUuid, claimedActor),
@@ -524,6 +643,19 @@ export class EventosService {
       evento.weights as Record<string, number> | null,
       rarityPts,
     );
+
+    // A player keeps their BEST capture: a re-send that does not score higher changes nothing.
+    // The reply is the stored row, so a score equal to the sender's previous one means «kept».
+    const previous = await this.eventosRepository.findCaptura(
+      eventoId,
+      dto.uuid,
+    );
+    if (previous && score <= previous.score) {
+      const keptNames = await this.peopleRepository.findUsernames([
+        previous.uuid,
+      ]);
+      return this.toCapturaEntity(previous, keptNames);
+    }
 
     const c = await this.eventosRepository.upsertCaptura(eventoId, dto.uuid, {
       species: dto.species,

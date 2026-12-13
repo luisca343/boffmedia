@@ -21,12 +21,15 @@ export type BoletinNavItem = {
 export const SEDE_ITEMS: readonly BoletinNavItem[] = [
   { id: "portada", slug: "", labelKey: "portada", icon: "portada" },
   { id: "tramites", slug: "tramites", labelKey: "tramites", icon: "tramites", badge: "tramites" },
+  { id: "tablon", slug: "tablon", labelKey: "tablon", icon: "tablon" },
   { id: "sebusca", slug: "se-busca", labelKey: "sebusca", icon: "sebusca" },
+  { id: "eventos", slug: "eventos", labelKey: "eventos", icon: "eventos" },
 ]
 
 export const DESPACHO_ITEMS: readonly BoletinNavItem[] = [
   { id: "bandeja", slug: "despacho/bandeja", labelKey: "bandeja", icon: "bandeja", badge: "bandeja" },
   { id: "casos", slug: "despacho/casos", labelKey: "casos", icon: "casos" },
+  { id: "publicar", slug: "despacho/publicar", labelKey: "publicar", icon: "publicar" },
 ]
 
 /** Administración's screens ship in the last slice; until then the area has no entry point. */
@@ -50,8 +53,6 @@ export type LegacyTool = {
 
 /** «Herramientas anteriores»: what Despacho still needs from the old pages, for rank >= 1. */
 export const LEGACY_TOOLS: readonly LegacyTool[] = [
-  { slug: "anuncios", labelKey: "anuncios", replacedIn: "SL4" },
-  { slug: "eventos", labelKey: "eventos", replacedIn: "SL4" },
   { slug: "subastas", labelKey: "subastas", replacedIn: "SL6" },
   { slug: "mapa", labelKey: "mapa", replacedIn: "SL7" },
   { slug: "parcelas", labelKey: "parcelas", replacedIn: "SL7" },
