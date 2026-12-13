@@ -49,7 +49,7 @@ export function Dock({ onMove, dimmed }: DockProps) {
   }
 
   return (
-    <div className="flex-none px-3.5 pb-3 pt-1.5">
+    <div className="flex-none px-3.5 pb-3 pt-1.5 pcq-999:pcig:px-1.5 pcq-999:pcig:pb-1">
       <section
         aria-label={t("dock.aria")}
         className={`pc-glass relative rounded-[14px] px-2 pb-2 pt-3 pcq-699:p-1.5 ${partyError ? "!border-dashed !border-pc-bad/50" : ""}`}

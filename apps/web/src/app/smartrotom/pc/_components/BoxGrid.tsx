@@ -38,7 +38,7 @@ export function BoxGrid({ cells, droppable = true, dimmed, pending = false, onHo
   )
 
   return (
-    <div className="grid aspect-[6/5] w-[min(100cqw,calc(100cqh*1.2))] max-w-[47.5rem] grid-cols-6 gap-[clamp(4px,1.3cqw,10px)]">
+    <div className="grid aspect-[6/5] w-[min(100cqw,calc(100cqh*1.2))] max-w-[47.5rem] grid-cols-6 gap-[clamp(4px,1.3cqw,10px)] pcq-999:pcig:!gap-1">
       {cells.map((c, i) => {
         const id = c.loc ? locId(c.loc) : ""
         const canDrop = droppable && !!c.loc

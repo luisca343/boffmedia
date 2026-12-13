@@ -2,7 +2,7 @@ import type { Pokemon } from "@/types/Pokemon"
 import type { Mon, PokemonFilter, Sort } from "../_types/pc.types"
 import type { PcMarkMap } from "./marks"
 import { displayName, genderOf, hasItem, isLegendary, isShiny, moveName, totalIv, typesOf } from "./derive"
-import { esAbility, esMove, esSpecies } from "./names"
+import { esAbility, esMove, esSpecies, namesLoaded } from "./names"
 
 /** Does any filter or search term actually narrow anything? */
 export function hasAnyFilter(f: PokemonFilter, search: string): boolean {
@@ -17,28 +17,39 @@ interface MatchCtx {
   marks: PcMarkMap
 }
 
+// Search haystack per Pokémon, built once; rebuilt when the es tables land.
+const hayCache = new WeakMap<object, { es: boolean; hay: string }>()
+
+function haystackOf(p: Mon["pokemon"]): string {
+  const es = namesLoaded()
+  const hit = hayCache.get(p)
+  if (hit && hit.es === es) return hit.hay
+  // English and Spanish (once the es tables are loaded) species, ability and move
+  // names, plus the nickname and dex number.
+  const moves = (p.moves ?? []).map(moveName).filter((n): n is string => !!n)
+  const hay = [
+    p.name,
+    p.species,
+    esSpecies(p.species),
+    p.ability,
+    esAbility(p.ability),
+    ...moves,
+    ...moves.map(esMove),
+    `${p.dex} #${p.dex}`,
+  ]
+    .filter(Boolean)
+    .join(" ")
+    .toLowerCase()
+  hayCache.set(p, { es, hay })
+  return hay
+}
+
 export function matches(m: Mon, f: PokemonFilter, search: string, ctx: MatchCtx): boolean {
   const p = m.pokemon
 
   if (search.trim()) {
     const q = search.trim().toLowerCase()
-    // English and Spanish (once the es tables are loaded) species, ability and move
-    // names, plus the nickname and dex number.
-    const moves = (p.moves ?? []).map(moveName).filter((n): n is string => !!n)
-    const hay = [
-      p.name,
-      p.species,
-      esSpecies(p.species),
-      p.ability,
-      esAbility(p.ability),
-      ...moves,
-      ...moves.map(esMove),
-      `${p.dex} #${p.dex}`,
-    ]
-      .filter(Boolean)
-      .join(" ")
-      .toLowerCase()
-    if (!hay.includes(q)) return false
+    if (!haystackOf(p).includes(q)) return false
   }
 
   if (f.types?.length) {

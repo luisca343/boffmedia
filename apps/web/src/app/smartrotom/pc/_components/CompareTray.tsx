@@ -39,8 +39,8 @@ export function CompareTray() {
   const remove = (id: string) => setCompare(compare.filter((x) => x !== id))
 
   return (
-    <Panel className="fixed bottom-4 left-1/2 z-[70] flex -translate-x-1/2 animate-pc-slide-up items-center gap-3 !rounded-pc-pill py-2 pl-4 pr-2 shadow-[0_18px_50px_-18px_rgb(0_0_0_/_.75)] motion-reduce:animate-none">
-      <span className={`flex items-center gap-1.5 text-xs font-semibold ${TONE_TEXT.info}`}>
+    <Panel className="fixed bottom-4 left-1/2 z-[70] flex max-w-[calc(100vw-1.5rem)] -translate-x-1/2 animate-pc-slide-up flex-wrap items-center justify-center gap-x-3 gap-y-2 pcq-699:hidden pcq-999:pcig:bottom-1 pcq-999:pcig:right-1 pcq-999:pcig:left-auto pcq-999:pcig:w-[14.75rem] pcq-999:pcig:translate-x-0 pcq-999:pcig:flex-nowrap pcq-999:pcig:gap-x-2 pcq-999:pcig:py-1 pcq-999:pcig:pl-2.5 pcq-999:pcig:!rounded-pc-lg pcq-999:pcig:!bg-pc-panel-solid !rounded-pc-pill py-2 pl-4 pr-2 shadow-[0_18px_50px_-18px_rgb(0_0_0_/_.75)] motion-reduce:animate-none">
+      <span className={`flex items-center gap-1.5 text-xs font-semibold pcq-999:pcig:hidden ${TONE_TEXT.info}`}>
         <Icon name="layers" size={14} />
         {t("compare.title")} {picked.length}
       </span>

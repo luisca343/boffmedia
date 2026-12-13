@@ -74,12 +74,13 @@ export function BoxPanel({
           box={box}
           contents={contents}
           secondary={secondary}
+          loading={loading}
           onPrev={() => go(-1)}
           onNext={() => go(1)}
           onClose={secondary ? closeSecondary : undefined}
         />
 
-        <div className="grid min-h-0 flex-1 place-items-center px-3.5 pb-3.5 pt-1 [container-type:size] pcw-1800:mx-auto pcw-1800:w-full pcw-1800:max-w-[42rem] pcw-2300:max-w-[46rem]">
+        <div className="grid min-h-0 flex-1 place-items-center px-3.5 pb-3.5 pt-1 pcq-999:pcig:px-2 pcq-999:pcig:pb-2 pcq-999:pcig:pt-0.5 [container-type:size] pcw-1800:mx-auto pcw-1800:w-full pcw-1800:max-w-[42rem] pcw-2300:max-w-[46rem]">
           <BoxGrid cells={cells} dimmed={dimmed} pending={loading} onHover={onHover} onMove={onMove} />
         </div>
       </div>

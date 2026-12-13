@@ -94,7 +94,9 @@
       "count": "{count, plural, one {# Pokémon} other {# Pokémon}}",
       "fewTitle": "Elige de 2 a 4 Pokémon",
       "fewBody": "Selecciónalos en Colección o en Cajas y pulsa Comparar.",
-      "toCollection": "Ir a Colección"
+      "toCollection": "Ir a Colección",
+      "scale": "Escala común: el borde es el valor más alto entre los comparados ({max}).",
+      "best": "Mejor"
     },
     "collection": {
       "title": "Colección",
@@ -189,6 +191,7 @@
     },
     "box": {
       "nameAriaLabel": "Nombre de la caja",
+      "loading": "Cargando…",
       "sortType": "Tipo",
       "sortGen": "Generación",
       "sortLevel": "Nivel",
@@ -283,6 +286,12 @@
     },
     "commands": {
       "title": "Paleta de comandos",
+      "groups": {
+        "actions": "Acciones",
+        "go": "Ir a",
+        "views": "Vistas",
+        "boxes": "Cajas"
+      },
       "compare": "Comparar la selección",
       "collection": "Abrir Colección",
       "compareNeeds": "Selecciona al menos 2 Pokémon con Ctrl o Mayús + clic.",
@@ -328,6 +337,7 @@
       "line": "{count, plural, one {# Pokémon nuevo desde tu última visita} other {# Pokémon nuevos desde tu última visita}}",
       "highlightOn": "Resaltar en las cajas",
       "highlightOff": "Quitar resaltado",
+      "highlightShort": "Resaltar",
       "filter": "Nuevos"
     },
     "tools": {
@@ -355,6 +365,13 @@
       "help": "Ayuda",
       "tileMarks": "Género y objeto en las casillas",
       "sound": "Sonido",
+      "legend": {
+        "title": "Marcas de las casillas",
+        "shiny": "Variocolor",
+        "item": "Lleva objeto",
+        "favorite": "Favorito",
+        "nuevo": "Nuevo desde tu última visita"
+      },
       "sync": {
         "saving": "Guardando…",
         "saved": "Sincronizado",
@@ -393,9 +410,11 @@
       "boxes": "Cajas",
       "collection": "Colección",
       "summary": "{boxes} cajas · {count} Pokémon",
+      "loading": "Cargando cajas…",
       "boxList": "Tus cajas",
       "boxLabel": "{name}, {count} de {total}",
       "livingDex": "Living Dex",
+      "livingDexShort": "Dex",
       "teams": "Equipos"
     },
     "teams": {
@@ -435,6 +454,7 @@
       "saveError": "No se pudo guardar el equipo",
       "pickTitle": "Elige un Pokémon",
       "pickEmpty": "No hay Pokémon con ese nombre.",
+      "pickLimit": "Mostrando {shown} de {total}. Busca por nombre para acotar.",
       "fromParty": "Equipo",
       "fromBox": "Caja {box}",
       "savedOk": "Equipo guardado"

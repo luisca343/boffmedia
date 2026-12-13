@@ -53,6 +53,7 @@ export function HoverCard({ mon, rect }: HoverCardProps) {
             {isShiny(p) && (
               <span className={`flex-none ${TONE_TEXT.warn}`}>
                 <Icon name="sparkles" size={12} fill="currentColor" />
+                <span className="sr-only">{t("slot.shiny")}</span>
               </span>
             )}
           </div>

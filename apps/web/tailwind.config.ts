@@ -3117,6 +3117,10 @@ const config: Config = {
       addVariant("pcq-1279", "@container pc (max-width: 1279px)")
       addVariant("pcq-999", "@container pc (max-width: 999px)")
       addVariant("pcq-699", "@container pc (max-width: 699px)")
+      // Viewport phone width, for overlays portaled outside `.pc-app` (no container).
+      addVariant("pc-phone", "@media (max-width: 699px)")
+      // In game only; stack it on a container variant: `pcq-999:pcig:static`.
+      addVariant("pcig", ".pc-app.pc-ig &")
       addVariant("pcw-1800", "@container pc (min-width: 1800px)")
       addVariant("pcw-2300", "@container pc (min-width: 2300px)")
       addBase({
@@ -3148,8 +3152,12 @@ const config: Config = {
           "--pc-panel-solid": "17 26 46",
           colorScheme: "dark",
         },
-        // In the mod's 1920x1080 window the PC lays out as the 1440 design at 1.3333.
-        ".pc-app.pc-ig": { "--pc-zoom": "1.33334", zoom: "var(--pc-zoom)" },
+        // Game: zoom 1 unless the window is big enough that the zoomed box (1440x810 at 1.33)
+        // stays >= 1279x700. Anything smaller lays out at 1:1, never as a phone.
+        ".pc-app.pc-ig": { "--pc-zoom": "1", zoom: "var(--pc-zoom)" },
+        "@media (min-width: 1279px) and (min-height: 700px)": {
+          ".pc-app.pc-ig": { "--pc-zoom": "1.33334" },
+        },
         ".pc-app ::selection": { background: "rgb(var(--pc-accent) / .35)" },
         ".pc-app :focus-visible": {
           outline: "2px solid rgb(var(--pc-accent))",

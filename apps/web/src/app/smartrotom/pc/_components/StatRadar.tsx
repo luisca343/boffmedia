@@ -3,7 +3,7 @@ import { usePcNames } from "../_hooks/usePcNames"
 import { locId } from "../_stores/pcUiStore"
 import type { Mon } from "../_types/pc.types"
 import { STAT_KEYS, STAT_SHORT } from "../_utils/constants"
-import { statAt } from "../_utils/derive"
+import { compareMax, statAt } from "../_utils/derive"
 
 /**
  * One colour per compared Pokémon. Raw hex, because they are SVG strokes and fills —
@@ -30,11 +30,11 @@ export interface StatRadarProps {
   mons: Mon[]
 }
 
-/** Six axes, one polygon per Pokémon. Scaled to the strongest stat on the board. */
+/** Six axes, one polygon per Pokémon. The rim is the highest value among them (`compareMax`). */
 export function StatRadar({ mons }: StatRadarProps) {
   const t = useTranslations("pc")
   const names = usePcNames()
-  const maxStat = Math.max(150, ...mons.flatMap((m) => STAT_KEYS.map((k) => statAt(m.pokemon.stats, k))))
+  const maxStat = compareMax(mons)
 
   return (
     <div className="flex flex-col items-center gap-2.5">
@@ -51,7 +51,7 @@ export function StatRadar({ mons }: StatRadarProps) {
 
         {STAT_KEYS.map((k, i) => {
           const [x, y] = point(i, R)
-          const [lx, ly] = point(i, R + 16)
+          const [lx, ly] = point(i, R + 18)
           return (
             <g key={k}>
               <line x1={CX} y1={CY} x2={x} y2={y} stroke="rgb(255 255 255 / .09)" strokeWidth="1" />
@@ -59,7 +59,7 @@ export function StatRadar({ mons }: StatRadarProps) {
                 x={lx}
                 y={ly}
                 fill="rgb(var(--pc-fg-subtle))"
-                fontSize="10"
+                fontSize="12"
                 textAnchor="middle"
                 dominantBaseline="middle"
                 className="font-pc-mono"

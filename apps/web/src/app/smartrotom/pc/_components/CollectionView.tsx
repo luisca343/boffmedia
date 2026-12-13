@@ -1,6 +1,6 @@
 "use client"
 
-import { useMemo, useState, type KeyboardEvent, type MouseEvent } from "react"
+import { useMemo, useRef, useState, type KeyboardEvent, type MouseEvent } from "react"
 import { useTranslations } from "next-intl"
 import { usePokemonStore } from "@/stores/pokemonStore"
 import { useMarks, useMons } from "../_hooks/queries"
@@ -22,8 +22,8 @@ const SORT_FIELDS: SortField[] = ["box", "level", "dex", "name", "iv"]
 
 // Columns drop by priority: nature and ability at pcq-999, types at pcq-699.
 const COLS =
-  "grid-cols-[minmax(0,2fr)_3.5rem_8.5rem_minmax(0,1fr)_minmax(0,1.2fr)_4rem_minmax(0,1fr)] " +
-  "pcq-999:grid-cols-[minmax(0,2fr)_3.5rem_8.5rem_4rem_minmax(0,1fr)] " +
+  "grid-cols-[minmax(0,1.6fr)_3.5rem_8.5rem_minmax(0,1fr)_minmax(0,1.2fr)_4rem_minmax(7.5rem,1fr)] " +
+  "pcq-999:grid-cols-[minmax(0,2fr)_3.5rem_8.5rem_4rem_minmax(7.5rem,1fr)] " +
   "pcq-699:grid-cols-[minmax(0,2fr)_3rem_3.5rem_minmax(0,1fr)]"
 
 const ROW_BASE =
@@ -74,10 +74,38 @@ export function CollectionView() {
     else if (e.ctrlKey || e.metaKey) toggleSelected(id)
     else selectOnly(m.loc)
   }
+  // Roving tabindex: one tab stop in the table, arrows move between rows.
+  const gridRef = useRef<HTMLDivElement>(null)
+  const [cursor, setCursor] = useState<string | null>(null)
+  const cursorId = cursor && orderedIds.includes(cursor) ? cursor : (orderedIds[0] ?? null)
+  const focusRow = (id: string) => {
+    setCursor(id)
+    gridRef.current?.querySelector<HTMLElement>(`[data-row-id="${CSS.escape(id)}"]`)?.focus()
+  }
   const pickKey = (e: KeyboardEvent, m: Mon) => {
-    if (e.key !== "Enter" && e.key !== " ") return
-    e.preventDefault()
-    selectOnly(m.loc)
+    const id = locId(m.loc)
+    const at = orderedIds.indexOf(id)
+    const jump =
+      e.key === "ArrowDown" ? at + 1
+      : e.key === "ArrowUp" ? at - 1
+      : e.key === "Home" ? 0
+      : e.key === "End" ? orderedIds.length - 1
+      : null
+    if (jump !== null) {
+      e.preventDefault()
+      const to = orderedIds[Math.max(0, Math.min(orderedIds.length - 1, jump))]
+      if (!to) return
+      if (e.shiftKey) selectRange(to, orderedIds)
+      focusRow(to)
+      return
+    }
+    if (e.key === " ") {
+      e.preventDefault()
+      toggleSelected(id)
+    } else if (e.key === "Enter") {
+      e.preventDefault()
+      selectOnly(m.loc)
+    }
   }
 
   const compare = () => {
@@ -101,13 +129,13 @@ export function CollectionView() {
       <div
         role="columnheader"
         aria-sort={on ? (sort.dir === "asc" ? "ascending" : "descending") : undefined}
-        className={`text-[0.6875rem] font-bold uppercase tracking-[.05em] text-pc-fg-subtle ${extra}`}
+        className={`text-xs font-bold text-pc-fg-subtle ${extra}`}
       >
         {field ? (
           <button
             type="button"
             onClick={() => sortBy(field)}
-            className={`inline-flex items-center gap-1 uppercase hover:text-pc-fg ${on ? "text-pc-accent" : ""}`}
+            className={`inline-flex items-center gap-1 hover:text-pc-fg ${on ? "text-pc-accent" : ""}`}
           >
             {label}
             {on && <span aria-hidden="true">{sort.dir === "asc" ? "↑" : "↓"}</span>}
@@ -200,7 +228,7 @@ export function CollectionView() {
           ))}
         </div>
 
-        <Button variant="accent" size="sm" disabled={selected.size < 2} onClick={compare}>
+        <Button variant="accent" size="sm" disabled={selected.size < 2} onClick={compare} className="pcq-699:hidden">
           <Icon name="layers" size={14} />
           {selected.size >= 2 ? t("collection.compareN", { count: selected.size }) : t("compare.open")}
         </Button>
@@ -217,7 +245,7 @@ export function CollectionView() {
         />
       ) : mode === "table" ? (
         <div className="min-h-0 flex-1 overflow-auto px-3.5 pb-3.5">
-          <div role="grid" aria-label={t("collection.aria")} aria-multiselectable="true" className="pc-glass rounded-pc-lg">
+          <div ref={gridRef} role="grid" aria-label={t("collection.aria")} aria-multiselectable="true" className="pc-glass rounded-pc-lg">
             <div role="row" className={`grid ${COLS} items-center gap-2 border-b border-pc-line-strong px-3 py-2`}>
               {head("name", t("filters.sortFields.name"))}
               {head("level", t("filters.sortFields.level"))}
@@ -244,7 +272,9 @@ export function CollectionView() {
                     <div
                       key={id}
                       role="row"
-                      tabIndex={0}
+                      data-row-id={id}
+                      tabIndex={id === cursorId ? 0 : -1}
+                      onFocus={() => setCursor(id)}
                       aria-selected={on}
                       onClick={(e) => pick(e, m)}
                       onKeyDown={(e) => pickKey(e, m)}
@@ -255,10 +285,15 @@ export function CollectionView() {
                       <div role="cell" className="flex min-w-0 items-center gap-2">
                         <Sprite dex={p.dex} form={p.form} palette={p.palette} className="h-9 w-9 flex-none" />
                         <span className="min-w-0 truncate font-semibold text-pc-fg">{names.pokemonName(p)}</span>
-                        {isShiny(p) && <Icon name="sparkles" size={13} className="flex-none text-pc-warn" />}
+                        {isShiny(p) && (
+                          <>
+                            <Icon name="sparkles" size={13} className="flex-none text-pc-warn" />
+                            <span className="sr-only">{t("slot.shiny")}</span>
+                          </>
+                        )}
                         {fav && <Icon name="heart" size={13} fill="currentColor" className="flex-none text-pc-bad" />}
                         {nuevo.keys.has(m.key) && (
-                          <span className="flex-none rounded bg-pc-accent px-1 text-[0.5625rem] font-bold uppercase leading-[0.875rem] text-pc-bg">
+                          <span className="flex-none rounded bg-pc-accent px-1 text-[0.6875rem] font-bold uppercase leading-[0.875rem] text-pc-bg">
                             {t("nuevo.mark")}
                           </span>
                         )}
@@ -280,7 +315,7 @@ export function CollectionView() {
                       <div role="cell" className="font-pc-mono font-bold text-pc-fg">
                         {ivPct(p)}%
                       </div>
-                      <div role="cell" className="truncate text-pc-fg-muted">
+                      <div role="cell" title={where(m)} className="truncate text-pc-fg-muted">
                         {where(m)}
                         {m.loc.kind === "box" && (
                           <span className="ml-1 font-pc-mono text-[0.6875rem] text-pc-fg-subtle">

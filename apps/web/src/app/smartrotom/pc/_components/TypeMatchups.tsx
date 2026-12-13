@@ -53,7 +53,7 @@ function Group({ label, entries, tone }: { label: string; entries: Entry[]; tone
   if (entries.length === 0) return null
   return (
     <div className="mb-2.5">
-      <div className={`mb-1.5 text-[0.6875rem] font-bold uppercase tracking-[.05em] ${TONE_TEXT[tone]}`}>{label}</div>
+      <div className={`mb-1.5 text-xs font-semibold ${TONE_TEXT[tone]}`}>{label}</div>
       <div className="flex flex-wrap gap-1.5">
         {entries.map(([type, mult]) => (
           <span key={type} className="inline-flex items-center gap-1">

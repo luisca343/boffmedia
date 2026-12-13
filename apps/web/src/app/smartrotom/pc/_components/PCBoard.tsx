@@ -72,7 +72,7 @@ export function PCBoard({ dimmed, onMove, onUndo, onOpenOverview, onShareBox }: 
 
   const showDual = dualMode && secondaryBox != null && secondaryBox !== activeBox
   const nextBox = (activeBox + 1) % TOTAL_BOXES
-  const storageEmpty = !isLoading && !mons.some((m) => m.loc.kind === "box")
+  const storageEmpty = !isLoading && !error && !mons.some((m) => m.loc.kind === "box")
   const matchCount = dimmed ? mons.length - dimmed.size : 0
 
   return (

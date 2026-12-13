@@ -32,10 +32,10 @@ export interface SidebarProps {
  *
  * There is no drag-to-reorder: the boxes are the game server's own fixed 0..29.
  */
-const NAV: Array<{ id: PcSection; icon: IconName; label: string }> = [
+const NAV: Array<{ id: PcSection; icon: IconName; label: string; short?: string }> = [
   { id: "cajas", icon: "boxes", label: "sidebar.boxes" },
   { id: "coleccion", icon: "list", label: "sidebar.collection" },
-  { id: "dex", icon: "book", label: "sidebar.livingDex" },
+  { id: "dex", icon: "book", label: "sidebar.livingDex", short: "sidebar.livingDexShort" },
   { id: "equipos", icon: "sword", label: "sidebar.teams" },
 ]
 
@@ -84,7 +84,7 @@ function CollectionList({ go }: { go: (s: PcSection) => void }) {
   return (
     <>
       <div className="flex-none px-3.5 pb-1 pt-1 pcq-999:hidden pcq-699:hidden">
-        <span className="text-[0.6875rem] font-bold uppercase tracking-[.05em] text-pc-fg-subtle">{t("views.title")}</span>
+        <span className="text-xs font-semibold text-pc-fg-muted">{t("views.title")}</span>
       </div>
       <div
         role="list"
@@ -95,6 +95,7 @@ function CollectionList({ go }: { go: (s: PcSection) => void }) {
           type="button"
           role="listitem"
           title={t("collection.all")}
+          aria-label={t("collection.all")}
           aria-current={!filtering ? "true" : undefined}
           onClick={() => {
             clearFilters()
@@ -114,6 +115,7 @@ function CollectionList({ go }: { go: (s: PcSection) => void }) {
               <button
                 type="button"
                 title={label}
+                aria-label={label}
                 aria-pressed={on}
                 onClick={() => {
                   applyView(v)
@@ -184,7 +186,7 @@ function TeamsList() {
   return (
     <>
       <div className="flex-none px-3.5 pb-1 pt-1 pcq-999:hidden pcq-699:hidden">
-        <span className="text-[0.6875rem] font-bold uppercase tracking-[.05em] text-pc-fg-subtle">{t("teams.saved")}</span>
+        <span className="text-xs font-semibold text-pc-fg-muted">{t("teams.saved")}</span>
       </div>
       <div
         role="list"
@@ -200,6 +202,7 @@ function TeamsList() {
               type="button"
               role="listitem"
               title={label}
+              aria-label={label}
               aria-current={on ? "true" : undefined}
               onClick={() => setTeam(i)}
               className={`flex flex-none items-center gap-2.5 rounded-[11px] border px-2 py-1.5 text-left text-[0.78125rem] font-semibold pcq-999:w-[3.25rem] pcq-999:justify-center pcq-999:px-0 pcq-699:h-full ${
@@ -224,7 +227,7 @@ function TeamsList() {
 export function Sidebar({ dimmed, onOpenCommands, onOpenHelp }: SidebarProps) {
   const t = useTranslations("pc")
   const username = useRotomUsername()
-  const { mons } = useMons()
+  const { mons, isLoading } = useMons()
   const boxes = useBoxGrid(mons)
   const { drag } = useDragLayer()
   const { section, go } = usePcSection()
@@ -262,7 +265,7 @@ export function Sidebar({ dimmed, onOpenCommands, onOpenHelp }: SidebarProps) {
         aria-label={t("sidebar.sections")}
         className="flex flex-none flex-col gap-1 px-2 pb-2 pcq-999:pt-2 pcq-699:flex-row pcq-699:items-center pcq-699:p-1.5"
       >
-        {NAV.map(({ id, icon, label }) => {
+        {NAV.map(({ id, icon, label, short }) => {
           const on = id === section || (id === "coleccion" && section === "comparar")
           return (
             <button
@@ -271,12 +274,15 @@ export function Sidebar({ dimmed, onOpenCommands, onOpenHelp }: SidebarProps) {
               aria-current={on ? "page" : undefined}
               title={t(label)}
               onClick={() => go(id)}
-              className={`flex w-full items-center gap-2.5 rounded-pc-sm border px-2.5 py-2 text-left text-[0.8125rem] font-semibold pcq-999:justify-center pcq-999:px-0 ${
+              className={`flex w-full items-center gap-2.5 rounded-pc-sm border px-2.5 py-2 text-left text-[0.8125rem] font-semibold pcq-999:justify-center pcq-999:px-0 pcq-699:w-[4rem] pcq-699:flex-col pcq-699:gap-0.5 pcq-699:px-0.5 pcq-699:py-1 ${
                 on ? "border-pc-line-strong bg-pc-accent/[.13] text-pc-fg" : "border-transparent text-pc-fg-muted hover:bg-white/[.04]"
               }`}
             >
               <Icon name={icon} size={16} className={on ? "flex-none text-pc-accent" : "flex-none"} />
-              <span className="pcq-999:hidden">{t(label)}</span>
+              <span className="pcq-999:hidden pcq-699:block pcq-699:max-w-full pcq-699:truncate pcq-699:text-[0.6875rem] pcq-699:leading-3">
+                <span className={short ? "pcq-699:hidden" : undefined}>{t(label)}</span>
+                {short && <span aria-hidden className="hidden pcq-699:inline">{t(short)}</span>}
+              </span>
             </button>
           )
         })}
@@ -292,8 +298,8 @@ export function Sidebar({ dimmed, onOpenCommands, onOpenHelp }: SidebarProps) {
         ) : (
           <>
             <div className="flex-none px-3.5 pb-1 pt-1 pcq-999:hidden">
-              <span className="text-[0.6875rem] font-bold uppercase tracking-[.05em] text-pc-fg-subtle">
-                {t("sidebar.summary", { boxes: boxes.length, count: total })}
+              <span className="text-xs font-semibold text-pc-fg-muted">
+                {isLoading ? t("sidebar.loading") : t("sidebar.summary", { boxes: boxes.length, count: total })}
               </span>
             </div>
 
@@ -301,7 +307,7 @@ export function Sidebar({ dimmed, onOpenCommands, onOpenHelp }: SidebarProps) {
               ref={listRef}
               role="list"
               aria-label={t("sidebar.boxList")}
-              className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto px-2 pb-2 pcq-999:items-center pcq-699:flex-row pcq-699:overflow-x-auto pcq-699:overflow-y-hidden pcq-699:p-1.5"
+              className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto px-2 pb-2 pcq-999:items-center pcq-999:pb-7 pcq-999:[mask-image:linear-gradient(to_bottom,#000_calc(100%-1.75rem),transparent)] pcq-699:flex-row pcq-699:overflow-x-auto pcq-699:overflow-y-hidden pcq-699:p-1.5 pcq-699:[mask-image:none]"
             >
               {boxes.map((contents, i) => {
                 const count = contents.filter(Boolean).length
@@ -347,14 +353,14 @@ export function Sidebar({ dimmed, onOpenCommands, onOpenHelp }: SidebarProps) {
                       <span className={`block truncate text-[0.78125rem] font-semibold ${active ? "text-pc-fg" : "text-pc-fg-muted"}`}>
                         {name}
                       </span>
-                      <Bar pct={(count / POKEMON_PER_BOX) * 100} tone={fillTone(count)} height={4} className="mt-[0.25rem]" />
+                      {!isLoading && <Bar pct={(count / POKEMON_PER_BOX) * 100} tone={fillTone(count)} height={4} className="mt-[0.25rem]" />}
                     </span>
 
                     <span className="flex flex-none items-center gap-1 font-pc-mono text-[0.6875rem] pcq-999:hidden">
                       {match != null && (
                         <span className="rounded-pc-pill bg-pc-accent/[.2] px-1.5 text-pc-accent">{match}</span>
                       )}
-                      <span className="text-pc-fg-subtle">{count}</span>
+                      {!isLoading && <span className="text-pc-fg-subtle">{count}</span>}
                     </span>
                   </button>
                 )

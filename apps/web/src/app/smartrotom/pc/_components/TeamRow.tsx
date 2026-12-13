@@ -110,12 +110,10 @@ export function TeamRow({
           <span className="relative block h-9 w-9 flex-none pcq-1359:h-[1.875rem] pcq-1359:w-[1.875rem]">
             <Sprite dex={p.dex} form={p.form} palette={p.palette} className="h-full w-full" />
             {isShiny(p) && (
-              <Icon
-                name="sparkles"
-                size={10}
-                fill="currentColor"
-                className={`absolute -left-0.5 -top-0.5 ${TONE_TEXT.warn}`}
-              />
+              <span className={`absolute -left-0.5 -top-0.5 flex ${TONE_TEXT.warn}`}>
+                <Icon name="sparkles" size={10} fill="currentColor" />
+                <span className="sr-only">{t("slot.shiny")}</span>
+              </span>
             )}
             {fav && (
               <Icon
@@ -129,7 +127,7 @@ export function TeamRow({
 
           <span className="flex min-w-0 flex-1 flex-col gap-1 pcq-1359:w-full pcq-1359:flex-none">
             <span className="flex items-baseline gap-1.5 pcq-1359:hidden">
-              <span className="truncate text-xs font-semibold text-pc-fg">{names.pokemonName(p)}</span>
+              <span title={names.pokemonName(p)} className="line-clamp-2 min-w-0 break-words text-xs font-semibold leading-tight text-pc-fg">{names.pokemonName(p)}</span>
               <span className="flex-none font-pc-mono text-[0.6875rem] text-pc-fg-subtle">
                 {t("dock.level", { level: p.level })}
               </span>

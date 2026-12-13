@@ -88,7 +88,7 @@ export function PcMenu({ onOpenCommands, onOpenHelp }: PcMenuProps) {
             close()
             buttonRef.current?.focus()
           }}
-          className="pc-glass absolute bottom-full left-0 z-40 mb-2 w-[16.5rem] animate-pc-slide-up rounded-xl border-pc-line-strong p-[0.4375rem] shadow-[0_24px_60px_-20px_rgb(0_0_0_/_.8)] motion-reduce:animate-none"
+          className="absolute bottom-full left-0 z-40 mb-2 w-[16.5rem] pcq-699:left-auto pcq-699:right-0 animate-pc-slide-up rounded-xl border border-pc-line-strong bg-pc-panel-solid p-[0.4375rem] shadow-[0_24px_60px_-20px_rgb(0_0_0_/_.8)] motion-reduce:animate-none"
         >
           {view === "menu" ? (
             ITEMS.map(({ icon, label, run }) => (
@@ -107,6 +107,24 @@ export function PcMenu({ onOpenCommands, onOpenHelp }: PcMenuProps) {
                 <span>{t("menu.tileMarks")}</span>
                 <Switch checked={tileMarks} onChange={setTileMarks} label={t("menu.tileMarks")} />
               </div>
+              <ul aria-label={t("menu.legend.title")} className="mx-2.5 mb-1 flex flex-col gap-1 border-b border-pc-line pb-2 text-xs text-pc-fg-muted">
+                <li className="flex items-center gap-2">
+                  <Icon name="sparkles" size={12} fill="currentColor" className="text-pc-amber" />
+                  {t("menu.legend.shiny")}
+                </li>
+                <li className="flex items-center gap-2">
+                  <Icon name="package" size={12} className="text-pc-amber" />
+                  {t("menu.legend.item")}
+                </li>
+                <li className="flex items-center gap-2">
+                  <Icon name="heart" size={12} fill="currentColor" className="text-pc-bad" />
+                  {t("menu.legend.favorite")}
+                </li>
+                <li className="flex items-center gap-2">
+                  <span className="rounded bg-pc-accent px-1 text-[0.6875rem] font-bold leading-[0.875rem] text-pc-bg">{t("nuevo.mark")}</span>
+                  {t("menu.legend.nuevo")}
+                </li>
+              </ul>
               <div className="flex items-center justify-between gap-3 px-2.5 py-2 text-[0.8125rem] text-pc-fg">
                 <span>{t("menu.sound")}</span>
                 <Switch checked={sound} onChange={setSound} label={t("menu.sound")} />

@@ -67,9 +67,10 @@ export function Inspector() {
     <aside
       aria-label={t("inspector.aria")}
       className={[
-        "pc-glass flex w-[22rem] flex-none flex-col overflow-y-auto border-y-0 border-r-0",
+        "flex w-[22rem] bg-pc-panel-solid border border-pc-line-strong flex-none flex-col overflow-y-auto border-y-0 border-r-0",
+        "pcq-999:pcig:static pcq-999:pcig:w-[15rem] pcq-999:pcig:shadow-none pcq-999:pcig:pb-14",
         "pcq-999:absolute pcq-999:inset-y-0 pcq-999:right-0 pcq-999:z-20 pcq-999:w-[min(22rem,100%)] pcq-999:shadow-[-24px_0_48px_-24px_rgb(0_0_0_/_.8)]",
-        "pcq-699:inset-x-0 pcq-699:inset-y-auto pcq-699:bottom-0 pcq-699:max-h-[78%] pcq-699:w-auto pcq-699:rounded-t-2xl pcq-699:border-x-0 pcq-699:border-t pcq-699:border-pc-line-strong",
+        "pcq-699:inset-x-0 pcq-699:inset-y-auto pcq-699:bottom-0 pcq-699:max-h-[48%] pcq-699:w-auto pcq-699:rounded-t-2xl pcq-699:border-x-0 pcq-699:border-t pcq-699:border-pc-line-strong",
       ].join(" ")}
     >
       {multi ? <SelectionView picked={picked} onClose={close} /> : single && <SingleView mon={single} onClose={close} />}
@@ -81,7 +82,7 @@ function Section({ title, aside, children }: { title: ReactNode; aside?: ReactNo
   return (
     <section className="flex flex-col gap-2.5 border-b border-pc-line px-4 py-3.5">
       <div className="flex items-center justify-between gap-2">
-        <span className="font-pc-display text-[0.71875rem] font-bold uppercase tracking-[.06em] text-pc-fg-subtle">
+        <span className="font-pc-display text-[0.8125rem] font-bold text-pc-fg-muted">
           {title}
         </span>
         {aside}
@@ -133,19 +134,24 @@ function SingleView({ mon, onClose }: { mon: Mon; onClose: () => void }) {
     <>
       <Section title={where} aside={<CloseButton onClose={onClose} />}>
         <div className="flex gap-3.5">
-          <div className="flex h-[6.5rem] w-[6.5rem] flex-none items-center justify-center rounded-xl border border-pc-line bg-white/[.04]">
+          <div className="flex h-[6.5rem] w-[6.5rem] flex-none items-center justify-center rounded-xl border border-pc-line bg-white/[.04] pcq-999:pcig:h-14 pcq-999:pcig:w-14">
             <Sprite
               dex={p.dex}
               form={p.form}
               palette={p.palette}
-              className={`h-[5.5rem] w-[5.5rem] ${fainted ? "grayscale" : ""}`}
+              className={`h-[5.5rem] w-[5.5rem] pcq-999:pcig:h-12 pcq-999:pcig:w-12 ${fainted ? "grayscale" : ""}`}
             />
           </div>
           <div className="flex min-w-0 flex-col gap-1.5">
-            <h2 className="flex items-center gap-1.5 font-pc-display text-xl font-bold leading-tight text-pc-fg">
+            <h2 className="flex items-center gap-1.5 font-pc-display text-xl font-bold leading-tight text-pc-fg pcq-999:pcig:text-[1rem]">
               <span className="truncate">{names.pokemonName(p)}</span>
               <GenderIconFor pokemon={p} size={16} />
-              {isShiny(p) && <Icon name="sparkles" size={16} fill="currentColor" className={TONE_TEXT.warn} />}
+              {isShiny(p) && (
+                <>
+                  <Icon name="sparkles" size={16} fill="currentColor" className={TONE_TEXT.warn} />
+                  <span className="sr-only">{t("slot.shiny")}</span>
+                </>
+              )}
             </h2>
             <div className="flex flex-wrap items-center gap-2 text-xs text-pc-fg-muted">
               <span className="font-pc-mono">#{String(p.dex).padStart(3, "0")}</span>
@@ -192,6 +198,7 @@ function SingleView({ mon, onClose }: { mon: Mon; onClose: () => void }) {
             active={inCompare}
             activeClass={TONE_ACTIVE.info}
             onClick={onCompare}
+            className="pcq-699:hidden"
           >
             <Icon name="layers" size={14} />
             {t("inspector.compare")}
@@ -326,7 +333,7 @@ function SelectionView({ picked, onClose }: { picked: Mon[]; onClose: () => void
             <Icon name="heart" size={14} fill={allFavorite ? "currentColor" : "none"} />
             {allFavorite ? t("inspector.unfavoriteAll") : t("inspector.favoriteAll")}
           </Button>
-          <Button variant="neutral" size="sm" disabled={n < 2} onClick={compareAll}>
+          <Button variant="neutral" size="sm" disabled={n < 2} onClick={compareAll} className="pcq-699:hidden">
             <Icon name="layers" size={14} />
             {t("inspector.compare")}
           </Button>

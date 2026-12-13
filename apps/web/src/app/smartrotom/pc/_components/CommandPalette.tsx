@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useMemo, useRef, useState } from "react"
+import { Fragment, useEffect, useMemo, useRef, useState } from "react"
 import { useTranslations } from "next-intl"
 import { usePcSection } from "../_hooks/usePcSection"
 import { MAX_COMPARE, usePcUi } from "../_stores/pcUiStore"
@@ -15,7 +15,21 @@ interface Command {
   icon: IconName
   /** Extra words the fuzzy match should hit — synonyms the label does not carry. */
   kw: string
+  /** Hidden below pcq-699 outside game: Comparar is dropped on phones. */
+  phoneHidden?: boolean
   run: () => void
+}
+
+type Group = "actions" | "go" | "views" | "boxes"
+
+const GROUP_ORDER: Group[] = ["actions", "go", "views", "boxes"]
+const GO_IDS = new Set(["collection", "livingdex", "teams", "overview"])
+
+function groupOf(id: string): Group {
+  if (id.startsWith("box-")) return "boxes"
+  if (GO_IDS.has(id)) return "go"
+  if (id.startsWith("sv-")) return "views"
+  return "actions"
 }
 
 export interface CommandPaletteProps {
@@ -60,13 +74,17 @@ export function CommandPalette({
 
   const commands = useMemo<Command[]>(() => {
     const list: Command[] = [
-      {
-        id: "undo",
-        label: lastUndo ? t("tools.undo", { name: lastUndo.label }) : t("tools.nothingToUndo"),
-        icon: "undo",
-        kw: "deshacer undo revertir",
-        run: onUndo,
-      },
+      ...(lastUndo
+        ? [
+            {
+              id: "undo",
+              label: t("tools.undo", { name: lastUndo.label }),
+              icon: "undo" as IconName,
+              kw: "deshacer undo revertir",
+              run: onUndo,
+            },
+          ]
+        : []),
       { id: "filters", label: t("topbar.filters"), icon: "sliders", kw: "filtro buscar", run: onOpenFilters },
       {
         id: "collection",
@@ -92,6 +110,7 @@ export function CommandPalette({
       },
       {
         id: "compare",
+        phoneHidden: true,
         label: t("commands.compare"),
         icon: "layers",
         kw: "comparar comparacion",
@@ -194,8 +213,11 @@ export function CommandPalette({
 
   const filtered = useMemo(() => {
     const t = q.toLowerCase().trim()
-    if (!t) return commands.slice(0, 8)
-    return commands.filter((c) => `${c.label} ${c.kw}`.toLowerCase().includes(t)).slice(0, 9)
+    // Every non-box command is shown at rest; the 30 boxes only when searched for.
+    const list = t
+      ? commands.filter((c) => `${c.label} ${c.kw}`.toLowerCase().includes(t)).slice(0, 24)
+      : commands.filter((c) => groupOf(c.id) !== "boxes")
+    return [...list].sort((a, b) => GROUP_ORDER.indexOf(groupOf(a.id)) - GROUP_ORDER.indexOf(groupOf(b.id)))
   }, [q, commands])
 
   useEffect(() => {
@@ -215,7 +237,7 @@ export function CommandPalette({
         aria-modal="true"
         aria-label={t("commands.title")}
         onClick={(e) => e.stopPropagation()}
-        className="pc-glass w-[35rem] max-w-[94vw] animate-pc-slide-up overflow-hidden rounded-pc-lg font-pc text-pc-fg motion-reduce:animate-none"
+        className="w-[35rem] max-w-[94vw] animate-pc-slide-up overflow-hidden rounded-pc-lg border border-pc-line-strong bg-pc-panel-solid font-pc text-pc-fg motion-reduce:animate-none"
       >
         {/* The bare input has no field chrome, so the ring lives on the row. */}
         <div className="flex items-center gap-2.5 border-b border-pc-line px-4 py-3.5 focus-within:shadow-[inset_0_0_0_2px_rgb(var(--pc-accent))]">
@@ -248,19 +270,23 @@ export function CommandPalette({
             <p className="p-6 text-center text-[0.8125rem] text-pc-fg-subtle">{t("commands.empty")}</p>
           )}
           {filtered.map((c, i) => (
+            <Fragment key={c.id}>
+            {(i === 0 || groupOf(filtered[i - 1].id) !== groupOf(c.id)) && (
+              <div className="px-2.5 pb-1 pt-2 text-xs font-semibold text-pc-fg-muted">{t(`commands.groups.${groupOf(c.id)}`)}</div>
+            )}
             <Button
-              key={c.id}
               variant="ghost"
               active={i === sel}
               activeClass="border-transparent bg-pc-accent/[.16] text-pc-fg"
               onClick={() => exec(c)}
               onMouseEnter={() => setSel(i)}
-              className="w-full justify-start gap-[0.6875rem] !font-medium"
+              className={c.phoneHidden ? "w-full justify-start gap-[0.6875rem] !font-medium pc-phone:hidden" : "w-full justify-start gap-[0.6875rem] !font-medium"}
             >
               <Icon name={c.icon} size={15} className={i === sel ? "text-pc-accent" : "text-pc-fg-subtle"} />
               <span className="min-w-0 flex-1 truncate text-left">{c.label}</span>
               {i === sel && <Icon name="arrowR" size={14} className="text-pc-accent" />}
             </Button>
+            </Fragment>
           ))}
         </div>
       </div>

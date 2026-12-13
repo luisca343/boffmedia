@@ -202,7 +202,7 @@ function PcShell() {
   }
 
   // With data on screen a failed refresh is the offline banner's business, not a wall.
-  if (error && mons.length === 0) {
+  if (error && !mons.some((m) => m.loc.kind === "box")) {
     return (
       <ErrorOverlay
         message={userMessageFrom(error, t("error.retry"))}

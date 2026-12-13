@@ -114,8 +114,7 @@ export function ShareViewer({ onClose }: { onClose: () => void }) {
               setInput(e.target.value)
               setError(null)
             }}
-            className="h-24 font-pc-mono"
-            style={{ fontSize: 11, lineHeight: 1.5, resize: "none" }}
+            className="h-24 resize-none font-pc-mono text-xs leading-normal"
           />
           {error && (
             <p role="alert" className="text-[0.8125rem] text-pc-rose">
@@ -134,7 +133,7 @@ export function ShareViewer({ onClose }: { onClose: () => void }) {
           <div className="relative overflow-hidden rounded-[14px] border border-pc-line">
             <span aria-hidden className={`pc-wp ${WALLPAPER_CLASS[box.theme]}`} />
             <span aria-hidden className="pointer-events-none absolute inset-0" style={wallpaperPatternStyle(box.theme, "panel")} />
-            <div className="relative z-10 grid grid-cols-10 gap-[0.3125rem] p-3.5">
+            <div className="relative z-10 grid grid-cols-10 gap-[0.3125rem] p-3.5 pc-phone:grid-cols-6">
               {cells.map((mon, i) => (
                 <PokemonSlot
                   key={i}

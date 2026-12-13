@@ -8,10 +8,9 @@ import { useTeamView } from "../_hooks/usePcSection"
 import { usePcUi } from "../_stores/pcUiStore"
 import type { Mon } from "../_types/pc.types"
 import { PARTY_SIZE } from "../_utils/constants"
-import { typesOf } from "../_utils/derive"
-import { teamWeaknesses } from "../_utils/teamWeaknesses"
 import { copyTeamForShowdown, TeamEditor } from "./TeamEditor"
-import { Button, Icon, Skeleton, Sprite, TypeBadge } from "./ui"
+import { WeaknessChips } from "./WeaknessChips"
+import { Button, Icon, Skeleton, Sprite } from "./ui"
 
 /**
  * The Equipos section. "Equipo que llevas" (the live party) first, then the saved battle
@@ -51,7 +50,7 @@ export function BattleTeamsPanel() {
 
   return (
     <div className="relative flex min-h-0 flex-1">
-      <div className="flex min-h-0 w-[24rem] flex-none flex-col gap-3 overflow-auto p-3.5 pcq-999:w-[20rem] pcq-699:w-full">
+      <div className="flex min-h-0 w-[24rem] flex-none flex-col gap-3 overflow-auto p-3.5 pcq-999:w-[20rem] pcq-999:pcig:w-[13rem] pcq-699:w-full">
         <p className="flex items-start gap-1.5 text-xs text-pc-fg-subtle">
           <Icon name="info" size={14} className="mt-px flex-none" />
           <span>{t("teams.hint")}</span>
@@ -78,7 +77,7 @@ export function BattleTeamsPanel() {
 
         <section aria-label={t("teams.live")} className="pc-glass rounded-[12px] bg-white/[.02] p-2.5">
           <div className="mb-2 flex items-center gap-2">
-            <Icon name="sparkles" size={14} className="text-pc-accent" />
+            <Icon name="users" size={14} className="text-pc-accent" />
             <span className="min-w-0 flex-1 truncate text-[0.78125rem] font-bold text-pc-fg">{t("teams.live")}</span>
             <span className="font-pc-mono text-[0.6875rem] text-pc-fg-subtle">{partyMembers.length}/6</span>
           </div>
@@ -93,12 +92,12 @@ export function BattleTeamsPanel() {
             <>
               <Minis members={party.map((m) => m?.pokemon ?? null)} />
               <p className="mt-1.5 text-[0.6875rem] text-pc-fg-subtle">{t("teams.liveHint")}</p>
-              <Weak members={partyMembers} speciesByDex={speciesByDex} />
+              <WeaknessChips members={partyMembers} speciesByDex={speciesByDex} className="mt-2" />
             </>
           )}
         </section>
 
-        <span className="text-[0.6875rem] font-bold uppercase tracking-[.05em] text-pc-fg-subtle">{t("teams.saved")}</span>
+        <span className="text-xs font-semibold text-pc-fg-subtle">{t("teams.saved")}</span>
 
         {isLoading ? (
           [0, 1].map((i) => <Skeleton key={i} className="h-[5.5rem] w-full" />)
@@ -125,7 +124,7 @@ export function BattleTeamsPanel() {
                     <span className="flex h-5 w-5 flex-none items-center justify-center rounded-md bg-white/[.06] font-pc-mono text-[0.6875rem] font-bold text-pc-fg-muted">
                       {i + 1}
                     </span>
-                    <span className="min-w-0 flex-1 truncate text-[0.78125rem] font-bold text-pc-fg">{label}</span>
+                    <span title={label} className="min-w-0 flex-1 line-clamp-2 break-words text-[0.78125rem] font-bold leading-tight text-pc-fg">{label}</span>
                     <span className="flex-none font-pc-mono text-[0.6875rem] text-pc-fg-subtle">{n}/6</span>
                   </span>
                   <Minis members={members} />
@@ -135,6 +134,7 @@ export function BattleTeamsPanel() {
                   size="sm"
                   iconOnly
                   disabled={n === 0}
+                  className="flex-none"
                   aria-label={t("teams.copyLabel", { name: label })}
                   title={t("teams.copyShowdown")}
                   onClick={() => void copyTeamForShowdown(members, t("teams.copied"), t("teams.copyError"))}
@@ -173,26 +173,5 @@ function Minis({ members }: { members: (ExtendedPokemonW | null)[] }) {
         </span>
       ))}
     </span>
-  )
-}
-
-function Weak({ members, speciesByDex }: { members: ExtendedPokemonW[]; speciesByDex: Parameters<typeof typesOf>[1] }) {
-  const t = useTranslations("pc")
-  if (members.length === 0) return null
-  const weak = teamWeaknesses(members.map((p) => typesOf(p, speciesByDex)))
-  return (
-    <div className="mt-2 flex flex-wrap items-center gap-1.5">
-      <span className="text-[0.6875rem] font-bold uppercase tracking-[.05em] text-pc-fg-subtle">{t("teams.weaknesses")}</span>
-      {weak.length === 0 ? (
-        <span className="text-xs text-pc-fg-subtle">{t("teams.noWeaknesses")}</span>
-      ) : (
-        weak.map((w) => (
-          <span key={w.type} className="inline-flex items-center gap-1">
-            <TypeBadge type={w.type} size="sm" />
-            <span className="font-pc-mono text-[0.6875rem] text-pc-fg-muted">×{w.count}</span>
-          </span>
-        ))
-      )}
-    </div>
   )
 }

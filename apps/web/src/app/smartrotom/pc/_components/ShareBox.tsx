@@ -55,7 +55,7 @@ export function ShareBox({ box, onClose, onOpenCode }: ShareBoxProps) {
     for (const m of filled) {
       const p = m.pokemon
       lines.push(
-        `#${String(p.dex).padStart(3, "0")} ${names.pokemonName(p)}${isShiny(p) ? " ✨" : ""} · Nv${p.level}`,
+        `#${String(p.dex).padStart(3, "0")} ${names.pokemonName(p)} · Nv${p.level}`,
       )
     }
     return lines.join("\n")

@@ -94,7 +94,9 @@
       "count": "{count, plural, one {# Pokémon} other {# Pokémon}}",
       "fewTitle": "Pick 2 to 4 Pokémon",
       "fewBody": "Select them in Collection or in Boxes, then press Compare.",
-      "toCollection": "Go to Collection"
+      "toCollection": "Go to Collection",
+      "scale": "Shared scale: the edge is the highest value among those compared ({max}).",
+      "best": "Best"
     },
     "collection": {
       "title": "Collection",
@@ -189,6 +191,7 @@
     },
     "box": {
       "nameAriaLabel": "Box name",
+      "loading": "Loading…",
       "sortType": "Type",
       "sortGen": "Generation",
       "sortLevel": "Level",
@@ -283,6 +286,12 @@
     },
     "commands": {
       "title": "Command palette",
+      "groups": {
+        "actions": "Actions",
+        "go": "Go to",
+        "views": "Views",
+        "boxes": "Boxes"
+      },
       "compare": "Compare the selection",
       "collection": "Open Collection",
       "compareNeeds": "Select at least 2 Pokémon with Ctrl or Shift + click.",
@@ -328,6 +337,7 @@
       "line": "{count, plural, one {# new Pokémon since your last visit} other {# new Pokémon since your last visit}}",
       "highlightOn": "Highlight in the boxes",
       "highlightOff": "Remove highlight",
+      "highlightShort": "Highlight",
       "filter": "New"
     },
     "tools": {
@@ -355,6 +365,13 @@
       "help": "Help",
       "tileMarks": "Gender and item on the tiles",
       "sound": "Sound",
+      "legend": {
+        "title": "Tile marks",
+        "shiny": "Shiny",
+        "item": "Holds an item",
+        "favorite": "Favorite",
+        "nuevo": "New since your last visit"
+      },
       "sync": {
         "saving": "Saving…",
         "saved": "Synced",
@@ -393,9 +410,11 @@
       "boxes": "Boxes",
       "collection": "Collection",
       "summary": "{boxes} boxes · {count} Pokémon",
+      "loading": "Loading boxes…",
       "boxList": "Your boxes",
       "boxLabel": "{name}, {count} of {total}",
       "livingDex": "Living Dex",
+      "livingDexShort": "Dex",
       "teams": "Teams"
     },
     "teams": {
@@ -435,6 +454,7 @@
       "saveError": "Could not save the team",
       "pickTitle": "Pick a Pokémon",
       "pickEmpty": "No Pokémon with that name.",
+      "pickLimit": "Showing {shown} of {total}. Search by name to narrow it down.",
       "fromParty": "Party",
       "fromBox": "Box {box}",
       "savedOk": "Team saved"

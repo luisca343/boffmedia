@@ -223,7 +223,7 @@ export const PokemonSlot = memo(function PokemonSlot({
           )}
           {tileMarks && hasItem(p) && (
             <span className="absolute bottom-[3px] left-[3px] flex pcq-699:hidden">
-              <ItemDot pokemon={p} />
+              <ItemDot pokemon={p} size={12} />
             </span>
           )}
           {favorite && (
@@ -233,13 +233,21 @@ export const PokemonSlot = memo(function PokemonSlot({
           )}
 
           {nuevo && (
-            <span className="pointer-events-none absolute left-1/2 top-[3px] -translate-x-1/2 rounded bg-pc-accent px-1 text-[0.5625rem] font-bold uppercase leading-[0.875rem] text-pc-bg pcq-699:hidden">
-              {t("nuevo.mark")}
-            </span>
+            <>
+              {/* Phone and game compact: the corner mark only, the chip would cover the sprite. */}
+              <span className="pointer-events-none absolute left-1/2 top-[3px] rounded bg-pc-accent px-1 text-[0.6875rem] font-bold leading-[0.875rem] text-pc-bg pcq-699:hidden pcig:hidden">
+                {t("nuevo.mark")}
+              </span>
+              <span
+                role="img"
+                aria-label={t("nuevo.mark")}
+                className="pointer-events-none absolute left-1/2 top-[3px] hidden h-2.5 w-2.5 -translate-x-1/2 rotate-45 rounded-[2px] bg-pc-accent ring-1 ring-pc-bg pcq-699:block pcig:block"
+              />
+            </>
           )}
 
           {fainted && (
-            <span className="pointer-events-none absolute bottom-[5px] left-1/2 -translate-x-1/2 whitespace-nowrap rounded bg-pc-bg/[.85]px-[5px] text-[0.59375rem] font-semibold leading-[0.9375rem] text-pc-rose pcq-999:hidden">
+            <span className="pointer-events-none absolute bottom-[5px] left-1/2 -translate-x-1/2 whitespace-nowrap rounded bg-pc-bg/[.85] px-[5px] text-[0.59375rem] font-semibold leading-[0.9375rem] text-pc-rose pcq-999:hidden">
               {t("slot.faintedMark")}
             </span>
           )}

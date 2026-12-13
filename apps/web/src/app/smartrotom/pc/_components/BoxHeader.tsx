@@ -14,6 +14,7 @@ export interface BoxHeaderProps {
   box: number
   contents: (Mon | null)[]
   secondary?: boolean
+  loading?: boolean
   onPrev: () => void
   onNext: () => void
   /** Only the secondary panel closes. */
@@ -24,7 +25,7 @@ export interface BoxHeaderProps {
  * The box's name plate between the arrows: number tile, name (click to rename in
  * place) and how full it is. The box's tools live in `BoxTools`, above the stage.
  */
-export function BoxHeader({ box, contents, secondary = false, onPrev, onNext, onClose }: BoxHeaderProps) {
+export function BoxHeader({ box, contents, secondary = false, loading = false, onPrev, onNext, onClose }: BoxHeaderProps) {
   const t = useTranslations("pc")
   const boxMeta = usePcUi((s) => s.boxMeta)
   const renameBox = usePcUi((s) => s.renameBox)
@@ -44,20 +45,20 @@ export function BoxHeader({ box, contents, secondary = false, onPrev, onNext, on
   }
 
   return (
-    <div className="flex flex-none items-center justify-between gap-2.5 bg-gradient-to-b from-pc-bg/[.55] to-transparent px-3 py-2.5">
+    <div className="flex flex-none items-center justify-between gap-2.5 bg-gradient-to-b from-pc-bg/[.55] to-transparent px-3 py-2.5 pcq-999:pcig:py-1">
       <Button variant="neutral" size="sm" iconOnly onClick={onPrev} aria-label={t("box.prev")}>
         <Icon name="chevL" size={16} />
       </Button>
 
-      <div className="pc-plate mx-auto" style={{ "--pc-plate-edge": accent } as CSSProperties}>
+      <div className="pc-plate mx-auto pcq-999:pcig:py-0.5" style={{ "--pc-plate-edge": accent } as CSSProperties}>
         <span
-          className="flex h-8 w-8 flex-none items-center justify-center rounded-lg border bg-pc-bg/[.55] font-pc-mono text-[0.8125rem] font-semibold pcq-699:h-7 pcq-699:w-7"
+          className="flex h-8 w-8 flex-none items-center justify-center rounded-lg border bg-pc-bg/[.55] font-pc-mono text-[0.8125rem] font-semibold pcq-699:h-7 pcq-699:w-7 pcq-999:pcig:h-6 pcq-999:pcig:w-6 pcq-999:pcig:text-xs"
           style={{ color: accent, borderColor: accent }}
         >
           {String(box + 1).padStart(2, "0")}
         </span>
 
-        <div className="flex min-w-0 flex-col gap-1">
+        <div className="flex min-w-0 flex-col gap-1 pcq-999:pcig:flex-row pcq-999:pcig:items-center pcq-999:pcig:gap-2.5">
           {editing ? (
             <Input
               autoFocus
@@ -84,19 +85,25 @@ export function BoxHeader({ box, contents, secondary = false, onPrev, onNext, on
               title={t("box.rename")}
               className="flex max-w-full cursor-text items-center gap-2 rounded-md px-1 text-left hover:bg-white/[.06]"
             >
-              <h3 className="truncate font-pc-display text-xl font-semibold leading-[1.1] text-pc-fg">{name}</h3>
+              <h3 className="truncate font-pc-display text-xl font-semibold leading-[1.1] text-pc-fg pcq-999:pcig:text-[1rem]">{name}</h3>
               {secondary && <Chip className={`flex-none ${TONE_CHIP.ok}`}>2ª</Chip>}
             </button>
           )}
 
           <div className="flex items-center gap-2 px-1 font-pc-mono text-[0.6875rem] text-pc-fg-muted">
-            <span>{count}/30</span>
-            <Bar
-              pct={(count / POKEMON_PER_BOX) * 100}
-              tone={fillTone(count)}
-              height={4}
-              className="w-24 pcq-699:w-[3.75rem]"
-            />
+            {loading ? (
+              <span>{t("box.loading")}</span>
+            ) : (
+              <>
+                <span>{count}/30</span>
+                <Bar
+                  pct={(count / POKEMON_PER_BOX) * 100}
+                  tone={fillTone(count)}
+                  height={4}
+                  className="w-24 pcq-699:w-[3.75rem]"
+                />
+              </>
+            )}
           </div>
         </div>
       </div>

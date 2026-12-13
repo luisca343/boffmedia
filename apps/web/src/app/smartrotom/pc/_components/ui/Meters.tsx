@@ -54,19 +54,13 @@ export function GenderIconFor({ pokemon, size = 13 }: { pokemon: ExtendedPokemon
   return <GenderIcon gender={genderOf(pokemon)} size={size} />
 }
 
-/**
- * The held-item indicator on a slot. Pixelmon sends a translation key, not a sprite
- * URL, and there is no item manifest — so this is a labelled dot, not an icon. It is
- * the honest version: it tells you *that* the Pokémon holds something, and the name
- * is one hover (or the detail drawer) away.
- */
-export function ItemDot({ pokemon }: { pokemon: ExtendedPokemonW }) {
+/** The held-item mark on a slot: a small bag icon, the name on hover. Legend in the PC menu. */
+export function ItemDot({ pokemon, size = 12 }: { pokemon: ExtendedPokemonW; size?: number }) {
   if (!hasItem(pokemon)) return null
   return (
-    <span
-      title={prettyItem(pokemon.item)}
-      className="flex h-[0.4375rem] w-[0.4375rem] rounded-pc-pill bg-pc-amber shadow-[0_0_0_2px_rgb(7_11_22_/_.6)]"
-    />
+    <span title={prettyItem(pokemon.item)} className="flex text-pc-amber">
+      <Icon name="package" size={size} />
+    </span>
   )
 }
 

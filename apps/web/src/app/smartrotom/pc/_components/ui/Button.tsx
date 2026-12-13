@@ -46,7 +46,7 @@ const VARIANTS: Record<Variant, string> = {
   // The primary action: deeper fill so the white label clears 4.5:1.
   accent:
     "border-transparent bg-gradient-to-b from-pc-accent-deep to-pc-accent-deep-2 text-white " +
-    "shadow-[0_6px_18px_-8px_rgb(47_123_240_/_.9)] hover:brightness-110",
+    "shadow-[0_2px_6px_-2px_rgb(0_0_0_/_.5)] hover:brightness-110",
   neutral: "border-pc-line-strong bg-pc-panel-2 text-pc-fg hover:bg-[rgb(50_66_94_/_.7)]",
   soft: "border-transparent bg-pc-accent/[.16] text-pc-accent hover:bg-pc-accent/[.26]",
   ghost: "border-transparent bg-transparent text-pc-fg hover:bg-pc-panel-2",

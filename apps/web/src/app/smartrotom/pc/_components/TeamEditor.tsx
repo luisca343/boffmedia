@@ -13,7 +13,7 @@ import { PARTY_SIZE } from "../_utils/constants"
 import { copyToClipboard } from "../_utils/clipboard"
 import { prettyItem, typesOf } from "../_utils/derive"
 import { showdownText } from "../_utils/showdown"
-import { teamWeaknesses } from "../_utils/teamWeaknesses"
+import { WeaknessChips } from "./WeaknessChips"
 import { Button, Icon, Input, Modal, Sprite, toast, TypeBadge } from "./ui"
 
 /** What a slot will hold once saved: what the server has, nothing, or a Pokémon picked from storage. */
@@ -68,11 +68,6 @@ export function TeamEditor({ team, index, onClose }: TeamEditorProps) {
   const dirtyCount = drafts.filter((d) => d.t !== "keep").length
   const failed = results?.filter((r) => !r.ok) ?? []
 
-  const weak = useMemo(
-    () => teamWeaknesses(members.filter((p): p is ExtendedPokemonW => !!p).map((p) => typesOf(p, speciesByDex))),
-    [drafts, saved, speciesByDex],
-  )
-
   const setDraft = (i: number, d: Draft) => setDrafts((all) => all.map((x, j) => (j === i ? d : x)))
   const remove = (i: number) => setDraft(i, saved[i] ? { t: "clear" } : KEEP)
 
@@ -111,15 +106,15 @@ export function TeamEditor({ team, index, onClose }: TeamEditorProps) {
 
   return (
     <div className="flex h-full min-h-0 flex-col">
-      <div className="flex flex-none items-center gap-2 border-b border-pc-line px-3.5 py-2.5">
+      <div className="flex flex-none flex-wrap items-center gap-2 border-b border-pc-line px-3.5 py-2.5">
         <Button variant="ghost" size="sm" iconOnly aria-label={t("common.close")} onClick={onClose} className="hidden pcq-699:inline-flex">
           <Icon name="x" size={16} />
         </Button>
-        <div className="min-w-0 flex-1">
-          <h2 className="truncate font-pc-display text-[0.9375rem] font-bold text-pc-fg">
+        <div className="min-w-[8rem] flex-1 pcq-699:basis-[calc(100%-3rem)]">
+          <h2 title={team.name || undefined} className="line-clamp-2 break-words font-pc-display text-[0.9375rem] font-bold leading-tight text-pc-fg">
             {team.name || t("teams.unnamed", { n: index + 1 })}
           </h2>
-          <span className="font-pc-mono text-[0.6875rem] text-pc-fg-subtle">{t("teams.members", { count })}</span>
+          <span className="whitespace-nowrap font-pc-mono text-[0.6875rem] text-pc-fg-subtle">{t("teams.members", { count })}</span>
         </div>
         <Button
           variant="neutral"
@@ -173,19 +168,19 @@ export function TeamEditor({ team, index, onClose }: TeamEditorProps) {
                   <>
                     <Sprite dex={p.dex} form={p.form} palette={p.palette} className="h-12 w-12 flex-none" />
                     <div className="flex min-w-0 flex-1 flex-col gap-1">
-                      <span className="flex items-baseline gap-1.5">
-                        <b className="truncate text-[0.8125rem] text-pc-fg">{names.pokemonName(p)}</b>
+                      <span className="flex flex-wrap items-baseline gap-x-1.5">
+                        <b title={names.pokemonName(p)} className="min-w-0 line-clamp-2 break-words text-[0.8125rem] leading-tight text-pc-fg">{names.pokemonName(p)}</b>
                         <span className="flex-none font-pc-mono text-[0.6875rem] text-pc-fg-subtle">{t("dock.level", { level: p.level })}</span>
                       </span>
                       <span className="flex flex-wrap items-center gap-1">
                         {typesOf(p, speciesByDex).map((ty) => (
                           <TypeBadge key={ty} type={ty} size="sm" />
                         ))}
-                        {p.item && <span className="truncate text-[0.6875rem] text-pc-fg-subtle">{prettyItem(p.item)}</span>}
+                        {p.item && <span title={prettyItem(p.item)} className="min-w-0 basis-full line-clamp-2 break-words text-[0.6875rem] text-pc-fg-subtle">{prettyItem(p.item)}</span>}
                       </span>
                       {drafts[i].t === "put" && <span className="text-[0.6875rem] font-semibold text-pc-accent">{t("teams.pending")}</span>}
                     </div>
-                    <Button variant="ghost" size="sm" iconOnly aria-label={t("teams.remove", { name: names.pokemonName(p) })} onClick={() => remove(i)}>
+                    <Button variant="ghost" size="sm" iconOnly aria-label={t("teams.remove", { name: names.pokemonName(p) })} onClick={() => remove(i)} className="pcq-699:!h-10 pcq-699:!w-10">
                       <Icon name="x" size={14} />
                     </Button>
                   </>
@@ -204,23 +199,7 @@ export function TeamEditor({ team, index, onClose }: TeamEditorProps) {
             ))}
           </div>
 
-          {count > 0 && (
-            <div>
-              <span className="text-[0.6875rem] font-bold uppercase tracking-[.05em] text-pc-fg-subtle">{t("teams.weaknesses")}</span>
-              <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
-                {weak.length === 0 ? (
-                  <span className="text-xs text-pc-fg-subtle">{t("teams.noWeaknesses")}</span>
-                ) : (
-                  weak.map((w) => (
-                    <span key={w.type} className="inline-flex items-center gap-1">
-                      <TypeBadge type={w.type} size="sm" />
-                      <span className="font-pc-mono text-[0.6875rem] text-pc-fg-muted">×{w.count}</span>
-                    </span>
-                  ))
-                )}
-              </div>
-            </div>
-          )}
+          <WeaknessChips members={members.filter((p): p is ExtendedPokemonW => !!p)} speciesByDex={speciesByDex} />
 
           {results && (
             <div role="status" className="rounded-pc-sm border border-pc-line-strong p-2.5 text-xs">
@@ -279,7 +258,7 @@ function MonPicker({ onClose, onPick }: { onClose: () => void; onPick: (m: Mon) 
     const list = needle
       ? mons.filter((m) => `${names.pokemonName(m.pokemon)} ${m.pokemon.species} ${m.pokemon.dex}`.toLowerCase().includes(needle))
       : mons
-    return list.slice(0, PICK_LIMIT)
+    return { rows: list.slice(0, PICK_LIMIT), total: list.length }
   }, [mons, q, names.ready])
 
   return (
@@ -293,7 +272,7 @@ function MonPicker({ onClose, onPick }: { onClose: () => void; onPick: (m: Mon) 
           aria-label={t("topbar.searchAriaLabel")}
         />
         <div className="grid max-h-[24rem] grid-cols-2 gap-1.5 overflow-auto">
-          {shown.map((m) => (
+          {shown.rows.map((m) => (
             <button
               key={`${m.loc.kind}-${m.loc.box ?? "p"}-${m.loc.index}`}
               type="button"
@@ -310,8 +289,11 @@ function MonPicker({ onClose, onPick }: { onClose: () => void; onPick: (m: Mon) 
               </span>
             </button>
           ))}
-          {shown.length === 0 && <p className="col-span-2 p-3 text-center text-xs text-pc-fg-subtle">{t("teams.pickEmpty")}</p>}
+          {shown.rows.length === 0 && <p className="col-span-2 p-3 text-center text-xs text-pc-fg-subtle">{t("teams.pickEmpty")}</p>}
         </div>
+        {shown.total > shown.rows.length && (
+          <p className="text-xs text-pc-fg-muted">{t("teams.pickLimit", { shown: shown.rows.length, total: shown.total })}</p>
+        )}
       </div>
     </Modal>
   )

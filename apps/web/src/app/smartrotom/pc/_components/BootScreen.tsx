@@ -46,10 +46,10 @@ export function BootScreen() {
       <span className="pc-boot-scan" />
 
       <div className="relative z-10 flex flex-col items-center gap-3.5">
-        <div className="relative flex h-[5.25rem] w-[5.25rem] animate-pc-pulse-glow items-center justify-center rounded-[23px] border border-pc-line-strong bg-gradient-to-br from-[#1f3a63] to-[#0c1830] shadow-[inset_0_0_24px_-6px_rgb(79_155_255_/_.7)] motion-reduce:animate-none">
+        <div className="relative flex h-[5.25rem] w-[5.25rem] animate-pc-pulse-glow items-center justify-center rounded-[23px] border border-pc-line-strong bg-gradient-to-br from-[#1f3a63] to-[#0c1830] motion-reduce:animate-none">
           <Icon name="boxes" size={42} className="text-pc-accent" />
           <span className="absolute inset-0 animate-pc-boot-spin motion-reduce:animate-none">
-            <i className="absolute -top-[0.3125rem] left-1/2 -ml-[0.34375rem] block h-[0.6875rem] w-[0.6875rem] rounded-pc-pill bg-pc-cyan shadow-[0_0_12px_rgb(var(--pc-cyan))]" />
+            <i className="absolute -top-[0.3125rem] left-1/2 -ml-[0.34375rem] block h-[0.6875rem] w-[0.6875rem] rounded-pc-pill bg-pc-cyan" />
           </span>
         </div>
         <div className="text-center">
@@ -74,7 +74,7 @@ export function BootScreen() {
       <div className="relative z-10 w-[18.5rem]">
         <div className="mb-2 flex items-center justify-between font-pc-mono text-[0.71875rem]">
           <span className="flex items-center gap-2 text-pc-fg-muted">
-            <span className="h-[0.4375rem] w-[0.4375rem] animate-pc-boot-blink rounded-pc-pill bg-pc-green shadow-[0_0_8px_rgb(var(--pc-green))] motion-reduce:animate-none" />
+            <span className="h-[0.4375rem] w-[0.4375rem] animate-pc-boot-blink rounded-pc-pill bg-pc-green motion-reduce:animate-none" />
             {phase}
           </span>
           <span className="font-bold text-pc-accent">{pct}%</span>
@@ -85,7 +85,6 @@ export function BootScreen() {
             style={{
               width: `${pct}%`,
               background: "linear-gradient(90deg, rgb(var(--pc-accent)), rgb(var(--pc-cyan)))",
-              boxShadow: "0 0 12px rgb(var(--pc-accent))",
             }}
           />
         </div>

@@ -1,11 +1,20 @@
 "use client"
 
-import { useCallback } from "react"
+import { useCallback, useSyncExternalStore } from "react"
 import { useSearchParams } from "next/navigation"
 
 export type PcSection = "cajas" | "coleccion" | "comparar" | "dex" | "equipos"
 
 const SECTIONS: readonly PcSection[] = ["coleccion", "comparar", "dex", "equipos"]
+
+/** Phone width, same breakpoint as pc-phone / pcq-699. */
+const PHONE_QUERY = "(max-width: 699px)"
+function subscribeNarrow(cb: () => void) {
+  const mq = window.matchMedia(PHONE_QUERY)
+  mq.addEventListener("change", cb)
+  return () => mq.removeEventListener("change", cb)
+}
+const isNarrow = () => window.matchMedia(PHONE_QUERY).matches
 
 function pushParams(edit: (p: URLSearchParams) => void) {
   const url = new URL(window.location.href)
@@ -21,7 +30,10 @@ function pushParams(edit: (p: URLSearchParams) => void) {
  */
 export function usePcSection(): { section: PcSection; go: (s: PcSection) => void } {
   const raw = useSearchParams().get("s")
-  const section = SECTIONS.find((s) => s === raw) ?? "cajas"
+  const narrow = useSyncExternalStore(subscribeNarrow, isNarrow, () => false)
+  const found = SECTIONS.find((s) => s === raw) ?? "cajas"
+  // Comparar is dropped on phones: a link to it lands on Colección.
+  const section: PcSection = found === "comparar" && narrow ? "coleccion" : found
 
   const go = useCallback((next: PcSection) => {
     pushParams((p) => (next === "cajas" ? p.delete("s") : p.set("s", next)))

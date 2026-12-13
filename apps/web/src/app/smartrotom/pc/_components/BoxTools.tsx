@@ -16,7 +16,7 @@ import { boxName } from "../_utils/boxMeta"
 import { POKEMON_PER_BOX } from "../_utils/constants"
 import { genOf, isShiny, typesOf } from "../_utils/derive"
 import { OrganizePreview } from "./OrganizePreview"
-import { Bar, Button, Icon, Kbd, Sprite, toast, type IconName } from "./ui"
+import { Bar, Button, Icon, Kbd, Sprite, type IconName } from "./ui"
 
 type OrganizeMode = "dex" | "type" | "gen" | "level" | "shiny"
 
@@ -75,7 +75,7 @@ export interface BoxToolsProps {
   matchCount: number
 }
 
-const ROW = "flex min-h-[2.625rem] flex-none flex-nowrap items-center gap-1.5 px-3.5 pt-2.5"
+const ROW = "flex min-h-[2.625rem] flex-none flex-wrap items-center gap-1.5 px-3.5 pt-2.5"
 
 /**
  * The strip above the stage. It has one of three faces: the tools; a queue running
@@ -144,8 +144,8 @@ export function BoxTools({ box, contents, onUndo, onTheme, onShare, onOpenOvervi
     if (isRunning || !preview || !previewMode) return
     const { moves } = preview
     setPreviewMode(null)
-    const ok = await run(moves, t("organize.running", { box: name }), t("organize.undoLabel", { box: name }))
-    if (ok) toast(`${name} ${t("organize.done", { count: moves.length })}`, "success")
+    // The moved slots flash; no toast.
+    await run(moves, t("organize.running", { box: name }), t("organize.undoLabel", { box: name }))
   }
 
   if (progress) {
@@ -229,9 +229,9 @@ export function BoxTools({ box, contents, onUndo, onTheme, onShare, onOpenOvervi
                 setMenu(false)
                 organizeRef.current?.focus()
               }}
-              className="pc-glass absolute left-0 top-9 z-30 w-[13.125rem] animate-pc-slide-up rounded-xl border-pc-line-strong p-[0.4375rem] shadow-[0_24px_60px_-20px_rgb(0_0_0_/_.8)] motion-reduce:animate-none"
+              className="absolute left-0 top-9 z-30 w-[13.125rem] animate-pc-slide-up rounded-xl border border-pc-line-strong bg-pc-panel-solid p-[0.4375rem] shadow-[0_24px_60px_-20px_rgb(0_0_0_/_.8)] motion-reduce:animate-none"
             >
-              <div className="px-2 pb-1.5 pt-1 text-[0.6875rem] font-bold uppercase tracking-[.05em] text-pc-fg-subtle">
+              <div className="px-2 pb-1.5 pt-1 text-xs font-semibold text-pc-fg-muted">
                 {t("organize.by")}
               </div>
               {ORGANIZE.map(({ mode, icon }) => (
@@ -258,7 +258,7 @@ export function BoxTools({ box, contents, onUndo, onTheme, onShare, onOpenOvervi
           <span className="pcq-1279:hidden">{t("tools.background")}</span>
         </Button>
 
-        <span className="pcq-699:hidden">
+        <span className="pcq-699:hidden pcq-999:pcig:hidden">
           <Button variant="neutral" size="sm" active={dualMode} aria-pressed={dualMode} onClick={toggleDual}>
             <Icon name="columns" size={14} />
             {t("tools.dual")}
@@ -270,27 +270,36 @@ export function BoxTools({ box, contents, onUndo, onTheme, onShare, onOpenOvervi
           <span className="pcq-1279:hidden">{t("tools.share")}</span>
         </Button>
 
+        {/* Game compact: the NUEVO banner folds into this row. */}
+        {nuevo.enabled && nuevo.count > 0 && (
+          <span className="hidden min-w-0 flex-none items-center gap-1.5 pcig:flex">
+            <span className="flex-none rounded bg-pc-accent px-1.5 text-[0.6875rem] font-bold leading-4 text-pc-bg">
+              {t("nuevo.mark")} {nuevo.count}
+            </span>
+            <Button variant="neutral" size="sm" active={nuevoHighlight} aria-pressed={nuevoHighlight} onClick={toggleNuevoHighlight}>
+              {t("nuevo.highlightShort")}
+            </Button>
+          </span>
+        )}
+
         <span className="flex-1" />
 
         {matchCount > 0 && (
           <Button variant="soft" size="sm" onClick={() => go("coleccion")}>
             <Icon name="list" size={14} />
-            <span className="pcq-699:hidden">{t("tools.viewAll")}</span>
+            <span className="pcq-699:hidden pcq-999:pcig:hidden">{t("tools.viewAll")}</span>
             <span className="font-pc-mono">{matchCount}</span>
           </Button>
         )}
 
         <Button variant="neutral" size="sm" aria-label={t("tools.allBoxes")} title={t("tools.allBoxes")} onClick={onOpenOverview}>
           <Icon name="grid" size={14} />
-          <span className="pcq-699:hidden">{t("tools.allBoxes")}</span>
+          <span className="pcq-1279:hidden">{t("tools.allBoxes")}</span>
         </Button>
       </div>
 
       {nuevo.enabled && nuevo.count > 0 && (
-        <div className="mx-3.5 mt-2 flex flex-none flex-nowrap items-center gap-2 rounded-pc-sm border border-pc-accent/40 bg-pc-accent/[.1] px-3 py-1.5 text-[0.8125rem]">
-          <span className="rounded bg-pc-accent px-1.5 text-[0.625rem] font-bold uppercase leading-4 text-pc-bg">
-            {t("nuevo.mark")}
-          </span>
+        <div className="mx-3.5 mt-2 flex flex-none flex-nowrap items-center gap-2 rounded-pc-sm border border-pc-accent/40 pcig:hidden bg-pc-accent/[.1] px-3 py-1.5 text-[0.8125rem]">
           <b className="min-w-0 truncate font-semibold text-pc-fg">{t("nuevo.line", { count: nuevo.count })}</b>
           <span className="flex-1" />
           <Button variant="neutral" size="sm" active={nuevoHighlight} aria-pressed={nuevoHighlight} onClick={toggleNuevoHighlight}>

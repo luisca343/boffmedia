@@ -102,7 +102,12 @@ export function Modal({
             </span>
           )}
           <div className="min-w-0 flex-1">
-            <h2 className="truncate font-pc-display text-[1.0625rem] font-bold">{title}</h2>
+            <h2
+              title={typeof title === "string" ? title : undefined}
+              className="line-clamp-2 break-words font-pc-display text-[1.0625rem] font-bold"
+            >
+              {title}
+            </h2>
             {subtitle && <p className="truncate text-[0.71875rem] text-pc-fg-subtle">{subtitle}</p>}
           </div>
           {headerExtra}

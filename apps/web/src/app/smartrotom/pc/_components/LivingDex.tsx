@@ -87,11 +87,27 @@ export function LivingDex() {
   const [onlyMissing, setOnlyMissing] = useState(false)
 
   const q = search.trim().toLowerCase().replace("#", "")
+  const qNum = /^\d+$/.test(q) ? Number(q) : null
+  // Nicknames of what the player holds, so "Rayo" finds the Pikachu they renamed.
+  const nicknames = useMemo(() => {
+    const m = new Map<number, string[]>()
+    for (const { pokemon: p } of mons) {
+      if (!p.name) continue
+      const list = m.get(p.dex) ?? []
+      list.push(p.name.toLowerCase())
+      m.set(p.dex, list)
+    }
+    return m
+  }, [mons])
   const shown = species.filter(
     (d) =>
       genOf(d.dex) === gen &&
       (!onlyMissing || !have.has(d.dex)) &&
-      (!q || String(d.dex) === q || names.speciesName(d.name).toLowerCase().includes(q)),
+      (!q ||
+        (qNum !== null && qNum === d.dex) ||
+        d.name.toLowerCase().includes(q) ||
+        names.speciesName(d.name).toLowerCase().includes(q) ||
+        (nicknames.get(d.dex) ?? []).some((n) => n.includes(q))),
   )
   const pct = total ? Math.round((got / total) * 100) : 0
 
@@ -136,8 +152,7 @@ export function LivingDex() {
       </header>
 
       {shown.length > 0 ? (
-        <div
-          role="list"
+        <ul
           aria-label={t("livingDex.genAria", { gen })}
           className="grid grid-cols-[repeat(auto-fill,minmax(4.5rem,1fr))] gap-2 p-4 pcq-699:grid-cols-[repeat(auto-fill,minmax(3.75rem,1fr))] pcq-699:gap-1.5 pcq-699:p-2.5"
         >
@@ -146,37 +161,35 @@ export function LivingDex() {
             const name = names.speciesName(d.name)
             const num = `#${String(d.dex).padStart(4, "0")}`
             return n ? (
+              <li key={d.dex} className="aspect-square min-w-0">
               <button
-                key={d.dex}
                 type="button"
-                role="listitem"
                 onClick={() => goTo(d.dex)}
                 aria-label={t("livingDex.goTo", { name })}
                 title={t("livingDex.goTo", { name })}
-                className="relative flex aspect-square min-w-0 flex-col items-center justify-center rounded-[10px] border border-pc-line-strong bg-gradient-to-b from-[rgb(13_20_36_/_.5)] to-[rgb(9_14_26_/_.65)] p-1 hover:border-pc-accent"
+                className="relative flex h-full w-full min-w-0 flex-col items-center justify-center rounded-[10px] border border-pc-line-strong bg-gradient-to-b from-[rgb(13_20_36_/_.5)] to-[rgb(9_14_26_/_.65)] p-1 hover:border-pc-accent"
               >
                 <Sprite dex={d.dex} palette={track === "shiny" ? "shiny" : undefined} className="h-[58%] w-[58%]" alt="" />
-                <span className="font-pc-mono text-[0.65625rem] leading-none text-pc-fg-subtle">{num}</span>
-                <span className="w-full truncate text-center text-[0.65625rem] leading-tight text-pc-fg-muted">{name}</span>
+                <span className="font-pc-mono text-[0.6875rem] leading-none text-pc-fg-subtle">{num}</span>
+                <span className="w-full truncate text-center text-[0.6875rem] leading-tight text-pc-fg-muted">{name}</span>
                 {n > 1 && (
-                  <span className={`absolute right-[3px] top-[3px] font-pc-mono text-[0.65625rem] font-extrabold leading-none ${TONE_TEXT.info}`}>
+                  <span className={`absolute right-[3px] top-[3px] font-pc-mono text-[0.6875rem] font-extrabold leading-none ${TONE_TEXT.info}`}>
                     ×{n}
                   </span>
                 )}
               </button>
+              </li>
             ) : (
-              <div
-                key={d.dex}
-                role="listitem"
-                aria-label={t("livingDex.notCaught", { name })}
-                className="flex aspect-square min-w-0 flex-col items-center justify-center rounded-[10px] border border-dashed border-pc-line bg-white/[.015] p-1 opacity-60"
-              >
-                <span className="font-pc-mono text-[0.65625rem] leading-none text-pc-fg-subtle">{num}</span>
-                <span className="w-full text-center text-[0.65625rem] leading-tight text-pc-fg-subtle [overflow-wrap:anywhere]">{name}</span>
-              </div>
+              <li key={d.dex} className="aspect-square min-w-0">
+                <div title={name} className="flex h-full w-full min-w-0 flex-col items-center justify-center rounded-[10px] border border-dashed border-pc-line bg-white/[.015] p-1">
+                  <span className="sr-only">{t("livingDex.notCaught", { name })}</span>
+                  <span aria-hidden className="font-pc-mono text-[0.6875rem] leading-none text-pc-fg-muted">{num}</span>
+                  <span aria-hidden className="w-full truncate text-center text-[0.6875rem] leading-tight text-pc-fg-muted">{name}</span>
+                </div>
+              </li>
             )
           })}
-        </div>
+        </ul>
       ) : (
         <p className="p-8 text-center text-pc-fg-subtle">
           {loading ? t("livingDex.loading") : q ? t("livingDex.noMatch") : t("livingDex.noGaps")}
@@ -192,8 +205,7 @@ export function DexGenList() {
   const { gen, track, setGen } = useDexView()
   const { perGen } = useDexProgress(track)
   return (
-    <div
-      role="list"
+    <ul
       aria-label={t("livingDex.generations")}
       className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto px-2 pb-2 pt-1 pcq-999:items-center pcq-699:flex-row pcq-699:overflow-x-auto pcq-699:overflow-y-hidden pcq-699:p-1.5"
     >
@@ -202,15 +214,14 @@ export function DexGenList() {
         const on = g === gen
         const full = e.total > 0 && e.have === e.total
         return (
+          <li key={g} className="flex-none pcq-699:h-full">
           <button
-            key={g}
             type="button"
-            role="listitem"
             aria-current={on ? "true" : undefined}
             aria-label={t("livingDex.genLabel", { gen: g, have: e.have, total: e.total })}
             title={t("livingDex.genLabel", { gen: g, have: e.have, total: e.total })}
             onClick={() => setGen(g)}
-            className={`flex flex-none items-center gap-2.5 rounded-[11px] border px-2.5 py-1.5 text-left pcq-999:w-[3.25rem] pcq-999:justify-center pcq-999:px-0 pcq-699:h-full ${
+            className={`flex w-full items-center gap-2.5 rounded-[11px] border px-2.5 py-1.5 text-left pcq-999:w-[3.25rem] pcq-999:justify-center pcq-999:px-0 pcq-699:h-full ${
               on ? "border-pc-line-strong bg-pc-accent/[.13]" : "border-transparent hover:bg-white/[.04]"
             }`}
           >
@@ -230,8 +241,9 @@ export function DexGenList() {
               />
             </span>
           </button>
+          </li>
         )
       })}
-    </div>
+    </ul>
   )
 }

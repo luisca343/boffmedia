@@ -49,6 +49,21 @@ export const statTotal = (p: ExtendedPokemonW) =>
 export const statAt = (arr: number[] | undefined, k: StatKey) =>
   arr?.[STAT_KEYS.indexOf(k)] ?? 0
 
+/**
+ * The one scale a comparison shares: the highest stat value among the picks. The radar
+ * edge and the bar ends are both this value. Never 0, so it is safe to divide by.
+ */
+export const compareMax = (mons: { pokemon: ExtendedPokemonW }[]) =>
+  Math.max(1, ...mons.flatMap((m) => STAT_KEYS.map((k) => statAt(m.pokemon.stats, k))))
+
+/** Stats whose value is the strict best among the picks; none on a tie or a single pick. */
+export function bestStats(mons: { pokemon: ExtendedPokemonW }[], values: (p: ExtendedPokemonW) => number): boolean[] {
+  const vs = mons.map((m) => values(m.pokemon))
+  const top = Math.max(...vs)
+  const winners = vs.filter((v) => v === top).length
+  return vs.map((v) => mons.length > 1 && winners === 1 && v === top)
+}
+
 /** Party members carry live HP; PC Pokémon do not (they are always at full). */
 export const hpPct = (p: ExtendedPokemonW) => {
   const max = statAt(p.stats, "hp")
@@ -82,13 +97,14 @@ export function typesOf(
   p: ExtendedPokemonW,
   speciesByDex: Record<number, Pokemon> | undefined,
 ): string[] {
-  if (p.types?.length) return p.types.map((t) => t.toLowerCase())
+  const own = (p.types ?? []).filter(Boolean).map((t) => t.toLowerCase())
+  if (own.length) return own
   const species = speciesByDex?.[p.dex]
   if (!species?.forms?.length) return []
   const form =
     species.forms.find((f) => f.name?.toLowerCase() === (p.form ?? "").toLowerCase()) ??
     species.forms[0]
-  return (form?.types ?? []).map((t) => t.toLowerCase())
+  return (form?.types ?? []).filter(Boolean).map((t) => t.toLowerCase())
 }
 
 /** Pixelmon ships translation-key-ish strings ("item.pixelmon.leftovers"). */
