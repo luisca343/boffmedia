@@ -79,7 +79,7 @@ export function LivingDex() {
   const names = usePcNames()
   const { mons } = useMons()
   const { go } = usePcSection()
-  const { gen, track, setTrack } = useDexView()
+  const { gen, track, setTrack, setGen } = useDexView()
   const { species, have, got, total, dupes, loading } = useDexProgress(track)
   const search = usePcUi((s) => s.search)
   const setActiveBox = usePcUi((s) => s.setActiveBox)
@@ -149,12 +149,20 @@ export function LivingDex() {
           <Switch checked={onlyMissing} onChange={setOnlyMissing} label={t("livingDex.onlyMissing")} />
           {t("livingDex.onlyMissing")}
         </label>
+        {/* Phone: the generations sit here; the sidebar strip has no room for them. */}
+        <div role="group" aria-label={t("livingDex.generations")} className="hidden w-full gap-1.5 overflow-x-auto pcq-699:flex">
+          {DEX_GENS.map((g) => (
+            <ChipButton key={g} active={g === gen} aria-pressed={g === gen} onClick={() => setGen(g)} className="flex-none">
+              {t("livingDex.gen", { gen: g })}
+            </ChipButton>
+          ))}
+        </div>
       </header>
 
       {shown.length > 0 ? (
         <ul
           aria-label={t("livingDex.genAria", { gen })}
-          className="grid grid-cols-[repeat(auto-fill,minmax(4.5rem,1fr))] gap-2 p-4 pcq-699:grid-cols-[repeat(auto-fill,minmax(3.75rem,1fr))] pcq-699:gap-1.5 pcq-699:p-2.5"
+          className="grid grid-cols-[repeat(auto-fill,minmax(5rem,1fr))] gap-2 p-4 pcq-699:grid-cols-[repeat(auto-fill,minmax(4.75rem,1fr))] pcq-699:gap-1.5 pcq-699:p-2.5"
         >
           {shown.map((d) => {
             const n = have.get(d.dex)

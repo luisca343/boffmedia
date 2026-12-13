@@ -318,6 +318,7 @@
       "favorite": "favorito",
       "fainted": "debilitado",
       "faintedMark": "Debilitado",
+      "faintedShort": "DEB",
       "empty": "Hueco {n}, vacío"
     },
     "dock": {

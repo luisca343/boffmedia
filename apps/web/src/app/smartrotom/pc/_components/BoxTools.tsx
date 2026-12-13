@@ -77,6 +77,13 @@ export interface BoxToolsProps {
 
 const ROW = "flex min-h-[2.625rem] flex-none flex-wrap items-center gap-1.5 px-3.5 pt-2.5"
 
+// Labels follow the board column's width (PCBoard is the container), not the window's:
+// at 1024 with the inspector open the column is ~400px, with it closed ~750px.
+const LABEL_WIDE = "[@container(max-width:879px)]:hidden"
+const LABEL_UNDO = "[@container(max-width:799px)]:hidden"
+const LABEL = "[@container(max-width:679px)]:hidden"
+const NARROW_OFF = "[@container(max-width:519px)]:hidden"
+
 /**
  * The strip above the stage. It has one of three faces: the tools; a queue running
  * (one progress row whoever started it); or a Pokémon in hand and where to put it.
@@ -198,7 +205,7 @@ export function BoxTools({ box, contents, onUndo, onTheme, onShare, onOpenOvervi
           title={undoTitle}
         >
           <Icon name="undo" size={14} />
-          <span className="pcq-1279:hidden">
+          <span className={`max-w-[8.5rem] truncate ${matchCount > 0 ? LABEL_WIDE : LABEL_UNDO}`}>
             {lastUndo ? t("tools.undo", { name: lastUndo.label }) : t("tools.nothingToUndo")}
           </span>
         </Button>
@@ -255,10 +262,10 @@ export function BoxTools({ box, contents, onUndo, onTheme, onShare, onOpenOvervi
 
         <Button variant="neutral" size="sm" aria-label={t("tools.background")} title={t("tools.background")} onClick={() => onTheme(box)}>
           <Icon name="palette" size={14} />
-          <span className="pcq-1279:hidden">{t("tools.background")}</span>
+          <span className={LABEL}>{t("tools.background")}</span>
         </Button>
 
-        <span className="pcq-699:hidden pcq-999:pcig:hidden">
+        <span className={`pcq-699:hidden pcq-999:pcig:hidden ${NARROW_OFF}`}>
           <Button variant="neutral" size="sm" active={dualMode} aria-pressed={dualMode} onClick={toggleDual}>
             <Icon name="columns" size={14} />
             {t("tools.dual")}
@@ -267,7 +274,7 @@ export function BoxTools({ box, contents, onUndo, onTheme, onShare, onOpenOvervi
 
         <Button variant="neutral" size="sm" aria-label={t("tools.share")} title={t("tools.share")} onClick={() => onShare(box)}>
           <Icon name="share" size={14} />
-          <span className="pcq-1279:hidden">{t("tools.share")}</span>
+          <span className={LABEL}>{t("tools.share")}</span>
         </Button>
 
         {/* Game compact: the NUEVO banner folds into this row. */}
@@ -287,22 +294,22 @@ export function BoxTools({ box, contents, onUndo, onTheme, onShare, onOpenOvervi
         {matchCount > 0 && (
           <Button variant="soft" size="sm" onClick={() => go("coleccion")}>
             <Icon name="list" size={14} />
-            <span className="pcq-699:hidden pcq-999:pcig:hidden">{t("tools.viewAll")}</span>
+            <span className={`pcq-699:hidden pcq-999:pcig:hidden ${LABEL_WIDE}`}>{t("tools.viewAll")}</span>
             <span className="font-pc-mono">{matchCount}</span>
           </Button>
         )}
 
         <Button variant="neutral" size="sm" aria-label={t("tools.allBoxes")} title={t("tools.allBoxes")} onClick={onOpenOverview}>
           <Icon name="grid" size={14} />
-          <span className="pcq-1279:hidden">{t("tools.allBoxes")}</span>
+          <span className={LABEL}>{t("tools.allBoxes")}</span>
         </Button>
       </div>
 
       {nuevo.enabled && nuevo.count > 0 && (
         <div className="mx-3.5 mt-2 flex flex-none flex-nowrap items-center gap-2 rounded-pc-sm border border-pc-accent/40 pcig:hidden bg-pc-accent/[.1] px-3 py-1.5 text-[0.8125rem]">
-          <b className="min-w-0 truncate font-semibold text-pc-fg">{t("nuevo.line", { count: nuevo.count })}</b>
+          <b className="min-w-0 font-semibold leading-snug text-pc-fg [text-wrap:pretty]">{t("nuevo.line", { count: nuevo.count })}</b>
           <span className="flex-1" />
-          <Button variant="neutral" size="sm" active={nuevoHighlight} aria-pressed={nuevoHighlight} onClick={toggleNuevoHighlight}>
+          <Button variant="neutral" size="sm" active={nuevoHighlight} aria-pressed={nuevoHighlight} onClick={toggleNuevoHighlight} className="flex-none">
             {nuevoHighlight ? t("nuevo.highlightOff") : t("nuevo.highlightOn")}
           </Button>
         </div>

@@ -46,7 +46,7 @@ export function BootScreen() {
       <span className="pc-boot-scan" />
 
       <div className="relative z-10 flex flex-col items-center gap-3.5">
-        <div className="relative flex h-[5.25rem] w-[5.25rem] animate-pc-pulse-glow items-center justify-center rounded-[23px] border border-pc-line-strong bg-gradient-to-br from-[#1f3a63] to-[#0c1830] motion-reduce:animate-none">
+        <div className="relative flex h-[5.25rem] w-[5.25rem] items-center justify-center rounded-[23px] border border-pc-line-strong bg-gradient-to-br from-[#1f3a63] to-[#0c1830]">
           <Icon name="boxes" size={42} className="text-pc-accent" />
           <span className="absolute inset-0 animate-pc-boot-spin motion-reduce:animate-none">
             <i className="absolute -top-[0.3125rem] left-1/2 -ml-[0.34375rem] block h-[0.6875rem] w-[0.6875rem] rounded-pc-pill bg-pc-cyan" />

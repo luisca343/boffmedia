@@ -116,29 +116,32 @@ export function TeamEditor({ team, index, onClose }: TeamEditorProps) {
           </h2>
           <span className="whitespace-nowrap font-pc-mono text-[0.6875rem] text-pc-fg-subtle">{t("teams.members", { count })}</span>
         </div>
-        <Button
-          variant="neutral"
-          size="sm"
-          disabled={count === 0}
-          onClick={() => void copyTeamForShowdown(members, t("teams.copied"), t("teams.copyError"))}
-        >
-          <Icon name="copy" size={14} />
-          {t("teams.copyShowdown")}
-        </Button>
-        {confirmClear ? (
-          <span className="flex items-center gap-1.5">
-            <Button variant="bad" size="sm" onClick={clearAll}>
-              {t("teams.clearConfirm")}
-            </Button>
-            <Button variant="ghost" size="sm" onClick={() => setConfirmClear(false)}>
-              {t("common.cancel")}
-            </Button>
-          </span>
-        ) : (
-          <Button variant="ghost" size="sm" disabled={count === 0} onClick={() => setConfirmClear(true)}>
-            {t("teams.clear")}
+        {/* The two actions wrap together, never one alone under the title. */}
+        <div className="flex flex-none flex-wrap items-center gap-1.5">
+          <Button
+            variant="neutral"
+            size="sm"
+            disabled={count === 0}
+            onClick={() => void copyTeamForShowdown(members, t("teams.copied"), t("teams.copyError"))}
+          >
+            <Icon name="copy" size={14} />
+            {t("teams.copyShowdown")}
           </Button>
-        )}
+          {confirmClear ? (
+            <span className="flex items-center gap-1.5">
+              <Button variant="bad" size="sm" onClick={clearAll}>
+                {t("teams.clearConfirm")}
+              </Button>
+              <Button variant="ghost" size="sm" onClick={() => setConfirmClear(false)}>
+                {t("common.cancel")}
+              </Button>
+            </span>
+          ) : (
+            <Button variant="ghost" size="sm" disabled={count === 0} onClick={() => setConfirmClear(true)}>
+              {t("teams.clear")}
+            </Button>
+          )}
+        </div>
       </div>
 
       {partyLock ? (

@@ -318,6 +318,7 @@
       "favorite": "favorite",
       "fainted": "fainted",
       "faintedMark": "Fainted",
+      "faintedShort": "FNT",
       "empty": "Slot {n}, empty"
     },
     "dock": {

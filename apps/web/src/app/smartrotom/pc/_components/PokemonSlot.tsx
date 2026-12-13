@@ -247,8 +247,8 @@ export const PokemonSlot = memo(function PokemonSlot({
           )}
 
           {fainted && (
-            <span className="pointer-events-none absolute bottom-[5px] left-1/2 -translate-x-1/2 whitespace-nowrap rounded bg-pc-bg/[.85] px-[5px] text-[0.59375rem] font-semibold leading-[0.9375rem] text-pc-rose pcq-999:hidden">
-              {t("slot.faintedMark")}
+            <span className="pointer-events-none absolute bottom-[5px] left-1/2 -translate-x-1/2 whitespace-nowrap rounded bg-pc-bg/[.85] px-[5px] font-pc-mono text-[0.6875rem] font-bold leading-[0.9375rem] tracking-[.04em] text-pc-rose pcq-999:hidden">
+              {t("slot.faintedShort")}
             </span>
           )}
 

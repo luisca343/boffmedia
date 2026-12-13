@@ -13,8 +13,10 @@ import { boxName } from "../_utils/boxMeta"
 import { ivPct, isShiny, typesOf } from "../_utils/derive"
 import { filterMons, hasAnyFilter, sortMons } from "../_utils/filters"
 import { markOf } from "../_utils/marks"
+import { SMART_VIEWS } from "../_utils/smartViews"
+import { TONE_TEXT, toneOf } from "../_utils/tones"
 import { StateScreen } from "./StateScreen"
-import { Button, Icon, Select, Skeleton, Sprite, toast, TypeBadge } from "./ui"
+import { Button, ChipButton, Icon, Select, Skeleton, Sprite, toast, TypeBadge, type IconName } from "./ui"
 
 type ViewMode = "table" | "grid"
 
@@ -43,6 +45,9 @@ export function CollectionView() {
   const sort = usePcUi((s) => s.sort)
   const setSort = usePcUi((s) => s.setSort)
   const clearFilters = usePcUi((s) => s.clearFilters)
+  const activeView = usePcUi((s) => s.activeView)
+  const savedViews = usePcUi((s) => s.savedViews)
+  const applyView = usePcUi((s) => s.applyView)
   const boxMeta = usePcUi((s) => s.boxMeta)
   const selected = usePcUi((s) => s.selected)
   const detail = usePcUi((s) => s.detail)
@@ -234,6 +239,19 @@ export function CollectionView() {
         </Button>
       </div>
 
+      {/* Phone: the views sit here with their names; the sidebar strip has no room for them. */}
+      <div role="group" aria-label={t("views.title")} className="hidden flex-none gap-1.5 overflow-x-auto px-3.5 pb-2 pcq-699:flex">
+        {[...SMART_VIEWS, ...savedViews].map((v) => {
+          const on = activeView?.id === v.id
+          return (
+            <ChipButton key={v.id} active={on} aria-pressed={on} onClick={() => (on ? clearFilters() : applyView(v))} className="flex-none">
+              <Icon name={v.icon as IconName} size={12} className={TONE_TEXT[toneOf(v.tone)]} />
+              {v.nameKey ? t(v.nameKey) : v.name ?? ""}
+            </ChipButton>
+          )
+        })}
+      </div>
+
       {empty ? (
         <StateScreen icon="boxes" title={t("emptyStorage.title")} body={t("emptyStorage.body")} />
       ) : none ? (
@@ -315,7 +333,7 @@ export function CollectionView() {
                       <div role="cell" className="font-pc-mono font-bold text-pc-fg">
                         {ivPct(p)}%
                       </div>
-                      <div role="cell" title={where(m)} className="truncate text-pc-fg-muted">
+                      <div role="cell" title={where(m)} className="truncate text-pc-fg-muted pcq-699:line-clamp-2 pcq-699:whitespace-normal pcq-699:break-words pcq-699:leading-tight">
                         {where(m)}
                         {m.loc.kind === "box" && (
                           <span className="ml-1 font-pc-mono text-[0.6875rem] text-pc-fg-subtle">

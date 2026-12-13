@@ -263,7 +263,7 @@ export function Sidebar({ dimmed, onOpenCommands, onOpenHelp }: SidebarProps) {
 
       <nav
         aria-label={t("sidebar.sections")}
-        className="flex flex-none flex-col gap-1 px-2 pb-2 pcq-999:pt-2 pcq-699:flex-row pcq-699:items-center pcq-699:p-1.5"
+        className="flex flex-none flex-col gap-1 px-2 pb-2 pcq-999:pt-2 pcq-699:flex-1 pcq-699:flex-row pcq-699:items-center pcq-699:p-1.5"
       >
         {NAV.map(({ id, icon, label, short }) => {
           const on = id === section || (id === "coleccion" && section === "comparar")
@@ -274,7 +274,7 @@ export function Sidebar({ dimmed, onOpenCommands, onOpenHelp }: SidebarProps) {
               aria-current={on ? "page" : undefined}
               title={t(label)}
               onClick={() => go(id)}
-              className={`flex w-full items-center gap-2.5 rounded-pc-sm border px-2.5 py-2 text-left text-[0.8125rem] font-semibold pcq-999:justify-center pcq-999:px-0 pcq-699:w-[4rem] pcq-699:flex-col pcq-699:gap-0.5 pcq-699:px-0.5 pcq-699:py-1 ${
+              className={`flex w-full items-center gap-2.5 rounded-pc-sm border px-2.5 py-2 text-left text-[0.8125rem] font-semibold pcq-999:justify-center pcq-999:px-0 pcq-699:w-auto pcq-699:min-w-0 pcq-699:flex-1 pcq-699:flex-col pcq-699:gap-0.5 pcq-699:px-0.5 pcq-699:py-1 ${
                 on ? "border-pc-line-strong bg-pc-accent/[.13] text-pc-fg" : "border-transparent text-pc-fg-muted hover:bg-white/[.04]"
               }`}
             >
@@ -288,7 +288,8 @@ export function Sidebar({ dimmed, onOpenCommands, onOpenHelp }: SidebarProps) {
         })}
       </nav>
 
-      <div className="flex min-h-0 flex-1 flex-col pcq-699:min-w-0">
+      {/* Phone: no room for a labelled list here, so each section carries its own switcher. */}
+      <div className="flex min-h-0 flex-1 flex-col pcq-699:hidden">
         {section === "dex" ? (
           <DexGenList />
         ) : section === "equipos" ? (

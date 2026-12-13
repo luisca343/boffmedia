@@ -76,7 +76,7 @@ export function PCBoard({ dimmed, onMove, onUndo, onOpenOverview, onShareBox }: 
   const matchCount = dimmed ? mons.length - dimmed.size : 0
 
   return (
-    <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+    <div className="flex min-h-0 min-w-0 flex-1 flex-col [container-type:inline-size]">
       {(!online || error) && <OfflineBanner />}
 
       <BoxTools

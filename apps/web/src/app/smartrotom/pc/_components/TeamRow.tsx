@@ -126,15 +126,15 @@ export function TeamRow({
           </span>
 
           <span className="flex min-w-0 flex-1 flex-col gap-1 pcq-1359:w-full pcq-1359:flex-none">
-            <span className="flex items-baseline gap-1.5 pcq-1359:hidden">
-              <span title={names.pokemonName(p)} className="line-clamp-2 min-w-0 break-words text-xs font-semibold leading-tight text-pc-fg">{names.pokemonName(p)}</span>
+            <span className="flex flex-wrap items-baseline gap-x-1.5 pcq-1359:hidden">
+              <span title={names.pokemonName(p)} className="min-w-0 max-w-full truncate text-xs font-semibold leading-tight text-pc-fg">{names.pokemonName(p)}</span>
               <span className="flex-none font-pc-mono text-[0.6875rem] text-pc-fg-subtle">
                 {t("dock.level", { level: p.level })}
               </span>
             </span>
             <span className="flex items-center gap-1.5">
               {fainted ? (
-                <span className="min-w-0 flex-1 text-[0.65625rem] font-semibold text-pc-rose">
+                <span className="min-w-0 flex-1 text-[0.6875rem] font-semibold leading-[0.875rem] text-pc-rose">
                   {t("slot.faintedMark")}
                 </span>
               ) : (

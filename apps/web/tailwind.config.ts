@@ -1770,10 +1770,6 @@ const config: Config = {
         },
         "pc-boot-spin": { to: { transform: "rotate(360deg)" } },
         "pc-boot-blink": { "50%": { opacity: ".2" } },
-        "pc-pulse-glow": {
-          "0%, 100%": { boxShadow: "0 0 0 1px rgb(var(--pc-accent) / .3)" },
-          "50%": { boxShadow: "0 0 18px -2px rgb(var(--pc-accent) / .5)" },
-        },
         "tx-sheet-up": {
           from: { opacity: "0", transform: "translateY(60px)" },
           to: { opacity: "1", transform: "none" },
@@ -1992,7 +1988,6 @@ const config: Config = {
         "pc-boot-cell": "pc-boot-cell .3s cubic-bezier(.22,.61,.36,1) both",
         "pc-boot-spin": "pc-boot-spin 1.5s linear infinite",
         "pc-boot-blink": "pc-boot-blink 1s steps(2) infinite",
-        "pc-pulse-glow": "pc-pulse-glow 1.5s infinite",
         "tx-sheet-up": "tx-sheet-up 0.34s cubic-bezier(.22,1,.36,1)",
         "tx-toast-in": "tx-toast-in 0.4s cubic-bezier(.22,1,.36,1)",
         "tx-fade": "tx-fade 0.22s ease",
