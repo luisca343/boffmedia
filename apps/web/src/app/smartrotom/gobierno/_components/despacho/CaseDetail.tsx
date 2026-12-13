@@ -1,0 +1,457 @@
+"use client"
+
+import { useState } from "react"
+import { useRouter } from "next/navigation"
+import { useFormatter, useTranslations } from "next-intl"
+import { useAuditoria, useCiudadano, useExpediente } from "../../_hooks/queries"
+import { useGobMe } from "../../_hooks/useGobMe"
+import type { Apelacion, Buscado, Case, CaseDep, Denuncia, Expediente, Multa, PlayerRef, Subasta } from "../../_types"
+import { hrefOf } from "../../_utils/boletinNav"
+import { PAY_DAYS, casesOfPerson } from "../../_utils/cases"
+import { townName } from "../../_utils/format"
+import { BackButton, Button, DetailPane, Facts, Parties, Section, Stamp, Tag, Timeline, Why, type Party, type TimelineEntry, type Tone } from "../boletin"
+import { useLockText } from "../shell/ShellContext"
+import { useCaseActions } from "./caseActions"
+
+/** Department inks, the same hexes the kit uses for its code colours. */
+export const DEP_INK: Record<CaseDep, string> = {
+  seguridad: "#2B5599",
+  justicia: "#862F4E",
+  urbanismo: "#9A4E27",
+  hacienda: "#1D6B47",
+  poblacion: "#476579",
+}
+
+const DAY_MS = 86_400_000
+
+const TONE: Record<string, Tone> = {
+  pending: "pend",
+  reviewing: "live",
+  resolved: "ok",
+  dismissed: "neu",
+  late: "bad",
+  paid: "ok",
+  cancelled: "neu",
+  appealed: "live",
+  upheld: "neu",
+  overturned: "ok",
+  live: "live",
+  closed: "neu",
+  active: "bad",
+  captured: "ok",
+  withdrawn: "neu",
+  open: "live",
+  shut: "neu",
+}
+
+/** The key under `boletin.status` for a case: an expediente reads Abierto/Cerrado, a wanted order Capturado/Retirada. */
+export function statusKeyOf(c: Pick<Case, "kind" | "status">): string {
+  if (c.kind === "expediente") return c.status === "closed" ? "shut" : "open"
+  if (c.kind === "buscado") return c.status === "resolved" ? "captured" : c.status === "cancelled" ? "withdrawn" : c.status
+  return c.status
+}
+
+export const toneOf = (statusKey: string): Tone => TONE[statusKey] ?? "neu"
+
+const ms = (v: string | Date | null | undefined): number => (v ? new Date(v).getTime() : Number.NaN)
+
+/** The first line of a report's story, trimmed: the title of a denuncia. */
+function firstLine(text: string, max = 90): string {
+  const line = text.trim().split(/\r?\n/)[0] ?? ""
+  return line.length > max ? `${line.slice(0, max - 1).trimEnd()}…` : line
+}
+
+/**
+ * What a case row says about itself: title, meta line and waiting time. Shared by Bandeja and
+ * Casos so both lists read the same. `cases` lets an appeal find its fine.
+ */
+export function useCaseText(cases: readonly Case[]) {
+  const t = useTranslations("boletin.despacho.caso")
+  const format = useFormatter()
+  const { uuid } = useGobMe()
+  const money = (n: number) => `${format.number(n)} ₽`
+  const day = (v: string | Date) => format.dateTime(new Date(v), { day: "numeric", month: "short" })
+  const multaOf = (id: number): Multa | null => (cases.find((c) => c.kind === "multa" && c.id === id)?.raw as Multa | undefined) ?? null
+
+  /** A report never shows its reporter to the person it accuses, even when that person is staff. */
+  const reporterHidden = (d: Denuncia) => Boolean(uuid && d.accused?.uuid === uuid)
+
+  const title = (c: Case): string => {
+    switch (c.kind) {
+      case "denuncia":
+        return firstLine((c.raw as Denuncia).description)
+      case "multa": {
+        const m = c.raw as Multa
+        return t("title.multa", { amount: money(m.amount), reason: m.reason })
+      }
+      case "apelacion": {
+        const a = c.raw as Apelacion
+        return t("title.apelacion", { code: multaOf(a.multaId)?.code ?? a.multa?.code ?? "—" })
+      }
+      case "subasta": {
+        const s = c.raw as Subasta
+        return t("title.subasta", { number: s.number, town: townName(s.town) })
+      }
+      case "buscado":
+        return t("title.buscado", { name: (c.raw as Buscado).player.username })
+      default:
+        return c.title
+    }
+  }
+
+  const meta = (c: Case): string => {
+    switch (c.kind) {
+      case "denuncia": {
+        const d = c.raw as Denuncia
+        const who = d.accused ? t("meta.against", { name: d.accused.username }) : t("meta.unidentified")
+        return reporterHidden(d) ? who : `${who} · ${t("meta.reportedBy", { name: d.reporter.username })}`
+      }
+      case "multa": {
+        const m = c.raw as Multa
+        const name = m.player.username
+        const due = new Date(ms(m.createdAt) + PAY_DAYS * DAY_MS)
+        if (m.status === "paid") return t("meta.multaPaid", { name, date: day(m.paidAt ?? m.createdAt) })
+        if (m.status === "cancelled") return t("meta.multaCancelled", { name })
+        if (m.status === "appealed") return t("meta.multaAppealed", { name })
+        return t(c.status === "late" ? "meta.multaLate" : "meta.multaDue", { name, date: day(due) })
+      }
+      case "apelacion": {
+        const a = c.raw as Apelacion
+        const m = multaOf(a.multaId) ?? a.multa ?? null
+        const name = a.player.username
+        if (!m) return name
+        return t(m.paidAt ? "meta.apelacionPaid" : "meta.apelacion", { name, amount: money(m.amount) })
+      }
+      case "subasta": {
+        const s = c.raw as Subasta
+        return s.bids > 0
+          ? t("meta.subastaBid", { amount: money(s.currentBid), date: day(s.endsAt) })
+          : t("meta.subastaNone", { amount: money(s.startBid) })
+      }
+      case "buscado": {
+        const b = c.raw as Buscado
+        return t("meta.buscado", { offense: b.offense, amount: money(b.bounty) })
+      }
+      case "expediente":
+        return t("meta.expediente", { name: (c.raw as Expediente).lead.username })
+      default:
+        return ""
+    }
+  }
+
+  /** How long an open case has waited, as the locale says it («hace 3 días»). */
+  const wait = (c: Case): string | undefined => {
+    if (!c.open) return undefined
+    const at = Date.parse(c.createdAt)
+    return Number.isNaN(at) ? undefined : format.relativeTime(new Date(at))
+  }
+
+  return { title, meta, wait, reporterHidden, money, multaOf }
+}
+
+type Entry = Omit<TimelineEntry, "id"> & { at: number }
+
+/**
+ * One case, read from top to bottom: kind and department ink, the people with their standing, the
+ * facts, the citizen's own words, the decision, linked cases and the log built from the record's
+ * own timestamps plus the audit rows that name its code. Actions live in the bar; a locked one
+ * stays visible and prints its reason beside it. The reporter appears here for staff only.
+ */
+export function CaseDetail({
+  item,
+  cases,
+  onSelect,
+  onBack,
+}: {
+  item: Case
+  cases: readonly Case[]
+  onSelect: (code: string) => void
+  onBack: () => void
+}) {
+  const t = useTranslations("boletin.despacho.caso")
+  const tk = useTranslations("boletin.kinds")
+  const ts = useTranslations("boletin.status")
+  const td = useTranslations("boletin.despacho.deps")
+  const tc = useTranslations("boletin.sede.report.categories")
+  const format = useFormatter()
+  const router = useRouter()
+  const lockText = useLockText()
+  const text = useCaseText(cases)
+  const { money, multaOf } = text
+  const [moreOpen, setMoreOpen] = useState(false)
+
+  const file = useExpediente(item.kind === "expediente" ? item.id : null)
+  const audit = useAuditoria({ ref: item.code, pageSize: 50 })
+  const { actions, note } = useCaseActions(item, cases)
+
+  const statusKey = statusKeyOf(item)
+  const day = (v: string | Date) => format.dateTime(new Date(v), { day: "numeric", month: "long", year: "numeric" })
+  const stamp = (v: string | Date) => format.dateTime(new Date(v), { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })
+  const sys = t("system")
+
+  // The people, then the two whose civic standing staff read (the citizen side of the case).
+  let people: Array<{ role: string; ref: PlayerRef | null; note?: string; standing?: boolean; empty?: string }> = []
+  let facts: Array<{ label: string; value: string }> = []
+  let bodyLabel = t(`bodyLabel.${item.kind}`)
+  let body = item.title
+  let decision: string | null = null
+  const bids: Array<{ id: string; when: string; who: string; amount: string }> = []
+  const links: Case[] = []
+  const entries: Entry[] = []
+  const add = (v: string | Date | null | undefined, who: string, line: string) => {
+    if (v) entries.push({ at: ms(v), when: stamp(v), who, text: line })
+  }
+  const link = (c: Case | undefined) => {
+    if (c && c.key !== item.key && !links.some((l) => l.key === c.key)) links.push(c)
+  }
+
+  if (item.kind === "denuncia") {
+    const d = item.raw as Denuncia
+    const hidden = text.reporterHidden(d)
+    people = [
+      ...(hidden ? [] : [{ role: t("parties.reporter"), ref: d.reporter, standing: true }]),
+      { role: t("parties.accused"), ref: d.accused, standing: true, empty: t("unknownAccused") },
+    ]
+    facts = [
+      { label: t("facts.category"), value: tc.has(d.category) ? tc(d.category) : d.category },
+      { label: t("facts.place"), value: d.town ? `${townName(d.town)}${d.plotNumber != null ? `, ${t("plot", { number: d.plotNumber })}` : ""}` : t("placeNone") },
+      { label: t("facts.filed"), value: day(d.createdAt) },
+    ]
+    body = d.description
+    decision = d.resolution ?? null
+    add(d.createdAt, hidden ? t("reserved") : d.reporter.username, t("log.reported"))
+    add(d.resolvedAt, d.resolvedBy?.username ?? sys, t(d.status === "dismissed" ? "log.dismissed" : "log.resolved"))
+    for (const c of cases) if (c.kind === "multa" && (c.raw as Multa).denunciaId === d.id) link(c)
+  } else if (item.kind === "multa") {
+    const m = item.raw as Multa
+    const due = new Date(ms(m.createdAt) + PAY_DAYS * DAY_MS)
+    people = [
+      { role: t("parties.sanctioned"), ref: m.player, standing: true },
+      { role: t("parties.issuer"), ref: m.issuedBy },
+    ]
+    facts = [
+      { label: t("facts.amount"), value: money(m.amount) },
+      m.paidAt ? { label: t("facts.paid"), value: day(m.paidAt) } : { label: t(item.status === "late" ? "facts.wasDue" : "facts.due"), value: day(due) },
+      { label: t("facts.issued"), value: day(m.createdAt) },
+    ]
+    body = m.reason
+    add(m.createdAt, m.issuedBy.username, t("log.fined"))
+    add(m.paidAt, m.player.username, t("log.paid"))
+    for (const c of cases) if (c.kind === "apelacion" && (c.raw as Apelacion).multaId === m.id) link(c)
+    if (m.denunciaId != null) link(cases.find((c) => c.kind === "denuncia" && c.id === m.denunciaId))
+  } else if (item.kind === "apelacion") {
+    const a = item.raw as Apelacion
+    const m = multaOf(a.multaId) ?? a.multa ?? null
+    people = [
+      { role: t("parties.appellant"), ref: a.player, standing: true },
+      { role: t("parties.issuer"), ref: m?.issuedBy ?? null },
+    ]
+    facts = [
+      { label: t("facts.fine"), value: m ? `${m.code} · ${money(m.amount)}` : "—" },
+      { label: t("facts.payment"), value: m ? (m.paidAt ? t("paidOn", { date: day(m.paidAt) }) : t("unpaid")) : "—" },
+      { label: t("facts.filedOn"), value: day(a.createdAt) },
+      ...(m ? [{ label: t("facts.ifVoided"), value: m.paidAt ? t("refundIfVoided", { amount: money(m.amount) }) : t("stopsIfVoided") }] : []),
+    ]
+    body = a.grounds
+    decision = a.decision ?? null
+    add(a.createdAt, a.player.username, t("log.appealFiled"))
+    add(a.resolvedAt, a.reviewer?.username ?? sys, t(a.status === "overturned" ? "log.appealOverturned" : "log.appealUpheld"))
+    link(cases.find((c) => c.kind === "multa" && c.id === a.multaId))
+  } else if (item.kind === "subasta") {
+    const s = item.raw as Subasta
+    people = [{ role: t("parties.bidder"), ref: s.bidder, standing: true, empty: t("noBidder") }]
+    facts = [
+      { label: t("facts.startBid"), value: money(s.startBid) },
+      { label: t("facts.bidCount"), value: s.bids > 0 ? String(s.bids) : t("none") },
+      { label: t("facts.topBid"), value: s.bids > 0 ? money(s.currentBid) : "—" },
+      { label: t("facts.closes"), value: stamp(s.endsAt) },
+    ]
+    body = s.reason ?? `${townName(s.town)} · ${t("plot", { number: s.number })}`
+    for (const b of s.recentBids ?? []) bids.push({ id: String(b.id), when: stamp(b.createdAt), who: b.bidder.username ?? "—", amount: money(b.amount) })
+    add(s.createdAt, sys, t("log.auctionOpened"))
+  } else if (item.kind === "buscado") {
+    const b = item.raw as Buscado
+    people = [
+      { role: t("parties.wanted"), ref: b.player, note: b.offense, standing: true },
+      { role: t("parties.orderBy"), ref: b.reportedBy },
+    ]
+    facts = [
+      { label: t("facts.severity"), value: t(`severity.${b.severity}`) },
+      { label: t("facts.bounty"), value: money(b.bounty) },
+      { label: t("facts.lastSeen"), value: b.lastSeen || "—" },
+    ]
+    body = b.notes ? `${b.offense}\n\n${b.notes}` : b.offense
+    add(b.createdAt, b.reportedBy.username, t("log.orderIssued", { amount: money(b.bounty) }))
+    add(b.capturedAt, b.capturedBy?.username ?? sys, t("log.captured"))
+  } else if (item.kind === "expediente") {
+    const e = item.raw as Expediente
+    const debt = cases
+      .filter((c) => c.kind === "multa" && (c.status === "pending" || c.status === "late") && (c.raw as Multa).player.uuid === e.subject.uuid)
+      .reduce((sum, c) => sum + (c.raw as Multa).amount, 0)
+    people = [
+      { role: t("parties.subject"), ref: e.subject, standing: true },
+      { role: t("parties.lead"), ref: e.lead },
+    ]
+    facts = [
+      { label: t("facts.severity"), value: t(`severity.${e.severity}`) },
+      { label: t("facts.opened"), value: day(e.openedAt ?? e.createdAt) },
+      ...(e.closedAt ? [{ label: t("facts.closed"), value: day(e.closedAt) }] : []),
+      { label: t("facts.debt"), value: money(debt) },
+    ]
+    body = e.title
+    // The person's existing cases belong to the file: the server stores no links, so they are read from the loaded cases.
+    for (const c of casesOfPerson(cases, e.subject.uuid, item.key)) link(c)
+    add(e.openedAt ?? e.createdAt, e.lead.username, t("log.fileOpened"))
+    for (const ev of file.data?.timeline ?? []) {
+      add(ev.at, t.has(`eventKinds.${ev.kind}`) ? t(`eventKinds.${ev.kind}`) : ev.kind, ev.ref ? `${ev.text} (${ev.ref})` : ev.text)
+      if (ev.kind === "cierre") decision = ev.text
+      if (ev.ref) link(cases.find((c) => c.code === ev.ref))
+    }
+  }
+
+  // Audit rows that name this code. Creation, resolution, payment and capture already read from the
+  // record's own timestamps above, so only the rest (review, voiding, closing) comes from here.
+  const COVERED = new Set(["create", "resolve", "pay", "capture"])
+  for (const a of audit.data?.items ?? []) {
+    if (COVERED.has(a.action)) continue
+    const verb = t.has(`audit.${a.action}`) ? t(`audit.${a.action}`) : a.action
+    add(a.createdAt, a.actor?.username ?? sys, `${verb} · ${a.target}`)
+  }
+
+  // Standing is for staff only and comes with the census record; two lookups at most per case.
+  const standingIds = people.map((p) => (p.standing ? (p.ref?.uuid ?? null) : null))
+  const first = useCiudadano(standingIds[0] ?? null)
+  const second = useCiudadano(standingIds[1] ?? null)
+  const standingOf = (i: number) => {
+    const s = (i === 0 ? first : second).data?.standing
+    return s ? t(`standing.${s}`) : undefined
+  }
+
+  const toFile = () => router.push(hrefOf("censo"))
+  const parties: Party[] = people.map((p, i) => ({
+    role: p.role,
+    name: p.ref?.username ?? p.empty ?? "—",
+    note: p.note ?? (p.standing ? standingOf(i) : undefined),
+    known: Boolean(p.ref),
+    onOpen: p.ref ? toFile : undefined,
+  }))
+
+  const log: TimelineEntry[] = entries.sort((x, y) => x.at - y.at).map((e, i) => ({ id: String(i), when: e.when, who: e.who, text: e.text }))
+
+  // The bar: the first two actions in the open, the rest behind «Más» when the window is short.
+  const reasons = actions.map((a) => lockText(a.lock))
+  const unique = [...new Set(reasons.filter((r): r is string => Boolean(r)))]
+  const describedBy = (i: number) => (reasons[i] ? `gb-case-why-${unique.indexOf(reasons[i] as string)}` : undefined)
+  const extra = actions.slice(2)
+
+  return (
+    <DetailPane
+      bar={
+        <>
+          {actions.map((a, i) => (
+            <Button
+              key={a.key}
+              tone={a.tone}
+              className={i >= 2 ? "x2" : undefined}
+              disabled={a.lock.off}
+              loading={a.busy}
+              aria-describedby={describedBy(i)}
+              onClick={a.run}
+            >
+              {a.label}
+            </Button>
+          ))}
+          {extra.length > 0 && (
+            <Button className="more" aria-expanded={moreOpen} onClick={() => setMoreOpen((o) => !o)}>
+              {t("more")}
+            </Button>
+          )}
+          {moreOpen && extra.length > 0 && (
+            <div className="menu" role="group" aria-label={t("bar.label")}>
+              {extra.map((a) => (
+                <button
+                  key={a.key}
+                  type="button"
+                  disabled={a.lock.off}
+                  onClick={() => {
+                    setMoreOpen(false)
+                    a.run()
+                  }}
+                >
+                  {a.label}
+                </button>
+              ))}
+            </div>
+          )}
+          {unique.map((r, i) => (
+            <Why key={r} id={`gb-case-why-${i}`}>
+              {r}
+            </Why>
+          ))}
+          {note && <span className="mut">{note}</span>}
+        </>
+      }
+    >
+      <BackButton onClick={onBack} label={t("back")} />
+      <Stamp tone={toneOf(statusKey)}>{ts(statusKey)}</Stamp>
+      <div className="kick" style={{ color: DEP_INK[item.ink], fontWeight: 600 }}>
+        {item.code} · {tk(item.kind)} · {td(item.dep)}
+      </div>
+      <h2 className="h2" style={{ margin: "8px 0 20px", maxWidth: 520 }}>
+        {text.title(item)}
+      </h2>
+      <Parties items={parties} />
+      <div className="mt-3.5 border-t-2 border-[var(--i)]">
+        <Facts items={facts} />
+      </div>
+      <Section kicker={bodyLabel}>
+        <p className="lead whitespace-pre-line" style={{ maxWidth: "64ch" }}>
+          {body}
+        </p>
+      </Section>
+      {decision && (
+        <Section kicker={t("resolution")}>
+          <p className="whitespace-pre-line" style={{ maxWidth: "64ch", fontSize: 15 }}>
+            {decision}
+          </p>
+        </Section>
+      )}
+      {bids.length > 0 && (
+        <Section kicker={t("bids")}>
+          {bids.map((b) => (
+            <div key={b.id} className="log">
+              <span className="wn">{b.when}</span>
+              <span className="gb-b">{b.who}</span>
+              <span className="num gb-b">{b.amount}</span>
+            </div>
+          ))}
+        </Section>
+      )}
+      {links.length > 0 && (
+        <Section kicker={t("linked")}>
+          {links.map((l) => {
+            const key = statusKeyOf(l)
+            return (
+              <button
+                key={l.key}
+                type="button"
+                className="line"
+                style={{ gridTemplateColumns: "72px minmax(0, 1fr) auto", width: "100%" }}
+                onClick={() => onSelect(l.code)}
+              >
+                <span className="mono gb-b" style={{ fontSize: 13, color: DEP_INK[l.ink] }}>
+                  {l.code}
+                </span>
+                <span className="plink ell">{text.title(l)}</span>
+                <Tag tone={toneOf(key)}>{ts(key)}</Tag>
+              </button>
+            )
+          })}
+        </Section>
+      )}
+      <Section kicker={t("steps")}>
+        <Timeline entries={log} />
+      </Section>
+    </DetailPane>
+  )
+}

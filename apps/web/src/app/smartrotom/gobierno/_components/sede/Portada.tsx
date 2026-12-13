@@ -1,0 +1,201 @@
+"use client"
+
+import { useMemo } from "react"
+import { useRouter } from "next/navigation"
+import { useQuery } from "@tanstack/react-query"
+import { useFormatter, useTranslations } from "next-intl"
+import { GobiernoService } from "@/services/api/smartrotom/gobiernoService"
+import { gobKeys, useAnuncios } from "../../_hooks/queries"
+import { useGobMe } from "../../_hooks/useGobMe"
+import { useTramites } from "../../_hooks/useTramites"
+import type { Buscado, Paged } from "../../_types"
+import { GOBIERNO_ROOT } from "../../_utils/boletinNav"
+import { townName } from "../../_utils/format"
+import { mapPaged, normalizeBuscado } from "../../_utils/personRef"
+import { Button, LoadError, Skeleton, Why } from "../boletin"
+import { citizenLock, useLockText, useShell } from "../shell/ShellContext"
+import { ReportDialog } from "./ReportDialog"
+import { dueAt, headline, isLate } from "./tramiteMeta"
+
+/** The announcement's first paragraph, cut to a standfirst. */
+function standfirst(body: string, max = 220): string {
+  const first = body.trim().split(/\n\s*\n/)[0]?.replace(/\s+/g, " ") ?? ""
+  return first.length > max ? `${first.slice(0, max - 1).trimEnd()}…` : first
+}
+
+/** Orders of capture against this player, from the public wanted list. */
+function useWantedAgainstMe(uuid: string | null) {
+  const q = { player: uuid ?? "", status: "active", pageSize: 10 }
+  return useQuery({
+    queryKey: gobKeys.buscados(q),
+    enabled: Boolean(uuid),
+    queryFn: () => GobiernoService.buscados(q).then((d) => mapPaged(d, normalizeBuscado)) as Promise<Paged<Buscado>>,
+  })
+}
+
+type Matter = { key: string; title: string; meta: string; cta?: string; civ?: boolean; go?: () => void }
+
+/**
+ * Sede › Portada: today's front page. The left column is the Government's own voice (the lead
+ * announcement and three briefs); the right is «Tus asuntos», what waits on the player, ordered by
+ * rule: an order against them, fines to pay, then reports and appeals they are following. Pieces whose
+ * screens are not built yet (auctions, polls, events, posters) are not teased.
+ */
+export function Portada() {
+  const t = useTranslations("boletin.sede.portada")
+  const tn = useTranslations("boletin.sede.portada.noticeKind")
+  const ts = useTranslations("boletin.status")
+  const format = useFormatter()
+  const router = useRouter()
+  const shell = useShell()
+  const lockText = useLockText()
+  const { me, uuid, balance, isLoading: meLoading } = useGobMe()
+  const tramites = useTramites()
+  const anuncios = useAnuncios({ audience: "public", pageSize: 6 })
+  const wanted = useWantedAgainstMe(uuid)
+
+  const day = (iso: string | Date) => format.dateTime(new Date(iso), { day: "numeric", month: "short" })
+  const money = (n: number) => `${format.number(n)} ₽`
+
+  const notices = useMemo(
+    () =>
+      [...(anuncios.data?.items ?? [])].sort(
+        (a, b) => Number(b.pinned) - Number(a.pinned) || Date.parse(b.publishedAt as unknown as string) - Date.parse(a.publishedAt as unknown as string),
+      ),
+    [anuncios.data],
+  )
+  const lead = notices[0]
+  const briefs = notices.slice(1, 4)
+  const kicker = (a: (typeof notices)[number]) => `${tn(a.kind)} · ${a.town ? townName(a.town) : t("allTeras")} · ${day(a.publishedAt)}`
+
+  const matters: Matter[] = []
+  for (const b of wanted.data?.items ?? []) {
+    if (b.status === "active") matters.push({ key: `buscado:${b.id}`, title: t("matterWanted"), meta: b.offense })
+  }
+  for (const i of tramites.items) {
+    if (i.kind === "multa" && i.toAct) {
+      matters.push({
+        key: i.key,
+        title: t("matterFine", { amount: money(i.raw.amount) }),
+        meta: t(isLate(i.raw) ? "matterFineLate" : "matterFineDue", { code: i.code, date: day(dueAt(i.raw)) }),
+        cta: t("pay"),
+        civ: true,
+        go: () => router.push(`${GOBIERNO_ROOT}/tramites?id=${encodeURIComponent(i.code)}`),
+      })
+    }
+  }
+  for (const i of tramites.items) {
+    const open = i.status === "pending" || i.status === "reviewing"
+    if (i.kind === "denuncia" && open) {
+      matters.push({ key: i.key, title: t("matterReport", { code: i.code }), meta: `${ts(i.status)} · ${headline(i.raw, 60)}`, cta: t("follow"), go: () => router.push(`${GOBIERNO_ROOT}/tramites?id=${encodeURIComponent(i.code)}`) })
+    }
+    if (i.kind === "apelacion" && open) {
+      matters.push({ key: i.key, title: t("matterAppeal", { code: i.code }), meta: t("matterAppealMeta"), cta: t("view"), go: () => router.push(`${GOBIERNO_ROOT}/tramites?id=${encodeURIComponent(i.code)}`) })
+    }
+  }
+
+  const report = citizenLock(me, { offline: shell.offline, money: true })
+  const reportWhy = lockText(report)
+  const openReport = () =>
+    shell.openDialog((close) => (
+      <ReportDialog
+        onClose={close}
+        onDone={(code) => {
+          shell.flash(t("reported", { code }))
+          router.push(`${GOBIERNO_ROOT}/tramites?id=${encodeURIComponent(code)}`)
+        }}
+      />
+    ))
+
+  if (meLoading) return <Skeleton />
+
+  return (
+    <div className="page scroll">
+      <div className="in grid grid-cols-[minmax(0,2.15fr)_minmax(0,1fr)] gap-x-7 gbq-narrow:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)] gbq-narrow:gap-x-[22px] gbq-phone:grid-cols-1">
+        <div>
+          {anuncios.isError ? (
+            <LoadError onRetry={() => void anuncios.refetch()} />
+          ) : anuncios.isLoading ? (
+            <Skeleton />
+          ) : lead ? (
+            <>
+              <article>
+                <div className="kick">{kicker(lead)}</div>
+                <h1 className="serif mb-3 mt-2 max-w-[17em] text-[46px] font-semibold leading-[1.04] tracking-[-0.02em] [text-wrap:balance] gbq-narrow:text-[38px] gbq-short:mb-1.5 gbq-short:mt-1 gbq-short:text-[27px] gbq-phone:text-[32px]">
+                  {lead.title}
+                </h1>
+                <p className="lead max-w-[62ch] whitespace-pre-line">{lead.body}</p>
+                <p className="mut mt-3.5">{t("signedBy", { by: lead.author.username, date: day(lead.publishedAt) })}</p>
+              </article>
+              {briefs.length > 0 && (
+                <div className="mt-5 grid grid-cols-3 gap-x-6 border-t border-[var(--i)] gbq-narrow:grid-cols-2 gbq-phone:grid-cols-1">
+                  {briefs.map((b, i) => (
+                    <div
+                      key={b.id}
+                      className={`flex flex-col gap-1 py-3 gbq-short:py-2 gbq-phone:border-b gbq-phone:border-[var(--h)] ${i === 2 ? "gbq-narrow:hidden gbq-phone:flex" : ""}`}
+                    >
+                      <span className="kick">{kicker(b)}</span>
+                      <span className="serif text-[18px] font-semibold leading-[1.2] gbq-short:text-[15px]">{b.title}</span>
+                      <span className="line-clamp-3 text-[13px] text-[var(--m)]">{standfirst(b.body)}</span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </>
+          ) : (
+            <div className="empty" style={{ padding: "8px 0 24px" }}>
+              <h1 className="h1">{t("noLeadTitle")}</h1>
+              <p className="mut">{t("noLeadBody")}</p>
+            </div>
+          )}
+        </div>
+
+        <aside className="colr self-start gbq-phone:order-first gbq-phone:!mt-0 gbq-phone:!border-t-0 gbq-phone:!pt-0 gbq-phone:mb-5">
+          <div className="flex items-baseline justify-between gap-3 border-b border-[var(--i)] pb-2">
+            <h2 className="h3">{t("mattersTitle")}</h2>
+            {matters.length > 0 && <span className="mono mut">{matters.length}</span>}
+          </div>
+          {tramites.isError ? (
+            <LoadError onRetry={() => void tramites.refetch()} />
+          ) : tramites.isLoading ? (
+            <Skeleton />
+          ) : matters.length === 0 ? (
+            <p className="mut py-3">{t("mattersEmpty")}</p>
+          ) : (
+            matters.map((m) => (
+              <div key={m.key} className="flex items-center gap-3 border-b border-[var(--h)] py-[11px] gbq-short:gap-2 gbq-short:py-[7px]">
+                <span className="gb-grow">
+                  <span className="gb-b">{m.title}</span>
+                  <span className="block text-[13px] text-[var(--m)]">{m.meta}</span>
+                </span>
+                {m.cta && m.go && (
+                  <Button size="sm" tone={m.civ ? "civ" : undefined} onClick={m.go}>
+                    {m.cta}
+                  </Button>
+                )}
+              </div>
+            ))
+          )}
+
+          <div className="flex items-baseline justify-between gap-2.5 border-b border-[var(--i)] py-3 gbq-short:py-2">
+            <span className="kick">{t("balance")}</span>
+            <span className="serif text-[22px] font-semibold tabular-nums gbq-short:text-[18px]">{me?.uuid ? money(balance) : "—"}</span>
+          </div>
+
+          <div className="kick" style={{ margin: "18px 0 8px" }}>
+            {t("actionsTitle")}
+          </div>
+          <div className="vstack" style={{ gap: 8 }}>
+            <Button tone="pri" icon="plus" style={{ justifyContent: "flex-start" }} disabled={report.off} aria-describedby={reportWhy ? "gb-portada-why" : undefined} onClick={openReport}>
+              {t("report")}
+            </Button>
+            {reportWhy && <Why id="gb-portada-why">{reportWhy}</Why>}
+            <Button icon="tramites" style={{ justifyContent: "flex-start" }} onClick={() => router.push(`${GOBIERNO_ROOT}/tramites`)}>
+              {t("goTramites")}
+            </Button>
+          </div>
+        </aside>
+      </div>
+    </div>
+  )
+}

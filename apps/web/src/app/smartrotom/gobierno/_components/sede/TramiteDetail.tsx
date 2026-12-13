@@ -1,0 +1,252 @@
+"use client"
+
+import { Fragment, type ReactNode } from "react"
+import { useFormatter, useTranslations } from "next-intl"
+import type { TramiteItem } from "../../_hooks/useTramites"
+import { useGobMe } from "../../_hooks/useGobMe"
+import { isAppealOpen } from "../../_utils/appeal"
+import { townName } from "../../_utils/format"
+import type { TramiteApelacion, TramiteDenuncia, TramiteMulta } from "../../_types"
+import { BackButton, Button, DetailPane, Facts, Section, Stamp, Tag, Timeline, Why, type TimelineEntry } from "../boletin"
+import { citizenLock, useLockText, useShell } from "../shell/ShellContext"
+import { AppealDialog } from "./AppealDialog"
+import { PayFineDialog } from "./PayFineDialog"
+import { apelacionOfMulta, canPay, dueAt, headline, isLate, lookOf, multaOfApelacion } from "./tramiteMeta"
+
+type Entry = Omit<TimelineEntry, "id"> & { at: number }
+
+/**
+ * One of the citizen's own records, read from top to bottom: what happens now, the facts, what they
+ * wrote, the decision, what it is linked to and the log built from the record's own timestamps.
+ * A fine never shows who reported it (the data does not even carry it). Actions live in the bar:
+ * Pagar and Apelar la multa, locked with a reason printed beside them.
+ */
+export function TramiteDetail({
+  item,
+  items,
+  onSelect,
+  onBack,
+}: {
+  item: TramiteItem
+  items: readonly TramiteItem[]
+  onSelect: (code: string) => void
+  onBack: () => void
+}) {
+  const t = useTranslations("boletin.sede.tramites")
+  const tk = useTranslations("boletin.kinds")
+  const ts = useTranslations("boletin.status")
+  const tc = useTranslations("boletin.sede.report.categories")
+  const format = useFormatter()
+  const lockText = useLockText()
+  const shell = useShell()
+  const { me } = useGobMe()
+
+  const look = lookOf(item)
+  const money = (n: number) => `${format.number(n)} ₽`
+  const day = (iso: string | Date) => format.dateTime(new Date(iso), { day: "numeric", month: "long", year: "numeric" })
+  const stamp = (iso: string | Date) => format.dateTime(new Date(iso), { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })
+  const you = t("who.you")
+  const gov = t("who.gobierno")
+
+  let title = ""
+  let bodyLabel = ""
+  let body = ""
+  let next = ""
+  let decision: string | null = null
+  let facts: Array<{ label: string; value: ReactNode }> = []
+  const entries: Entry[] = []
+  const links: Array<{ code: string; title: string; ink: string; status: string; tone: ReturnType<typeof lookOf>["tone"]; open: () => void }> = []
+  const actions: Array<{ key: string; node: (describedBy?: string) => ReactNode; lock: ReturnType<typeof citizenLock> }> = []
+
+  if (item.kind === "multa") {
+    const m: TramiteMulta = item.raw
+    const late = isLate(m)
+    const appeal = apelacionOfMulta(items, m)
+    title = m.reason
+    bodyLabel = t("facts")
+    body = m.reason
+    facts = [
+      { label: t("amount"), value: money(m.amount) },
+      m.paidAt ? { label: t("paid"), value: day(m.paidAt) } : { label: t("due"), value: day(dueAt(m)) },
+      { label: t("issued"), value: day(m.createdAt) },
+    ]
+    // `withFineStatus` already marked an unpaid fine under appeal; a paid one keeps `paid` but still waits on its appeal.
+    const underAppeal = m.status === "appealed" || (m.status === "paid" && isAppealOpen(appeal?.status))
+    next =
+      underAppeal
+        ? t(m.paidAt ? "next.multaAppealedPaid" : "next.multaAppealed", { code: appeal?.code ?? "", amount: money(m.amount) })
+        : m.status === "paid"
+          ? t("next.multaPaid")
+          : m.status === "cancelled"
+            ? t("next.multaCancelled")
+            : late
+              ? t("next.multaLate")
+              : t("next.multaPending", { date: day(dueAt(m)) })
+    entries.push({ at: Date.parse(m.createdAt), when: stamp(m.createdAt), who: gov, text: t("log.multaIssued") })
+    if (m.paidAt) entries.push({ at: Date.parse(m.paidAt), when: stamp(m.paidAt), who: you, text: t("log.multaPaid") })
+    if (appeal) {
+      entries.push({ at: Date.parse(appeal.createdAt), when: stamp(appeal.createdAt), who: you, text: t("log.appealFiled", { code: appeal.code }) })
+      if (appeal.resolvedAt) entries.push({ at: Date.parse(appeal.resolvedAt), when: stamp(appeal.resolvedAt), who: gov, text: t("log.appealDecided", { status: ts(appeal.status) }) })
+      const row = items.find((i) => i.kind === "apelacion" && i.raw.id === appeal.id)
+      if (row) {
+        const l = lookOf(row)
+        links.push({ code: appeal.code, title: t("appealTitle", { code: m.code }), ink: l.ink, status: ts(l.statusKey), tone: l.tone, open: () => onSelect(appeal.code) })
+      }
+    }
+
+    if (canPay(m)) {
+      actions.push({
+        key: "pay",
+        lock: citizenLock(me, { offline: shell.offline, money: true }),
+        node: (describedBy) => (
+          <Button
+            tone="civ"
+            disabled={citizenLock(me, { offline: shell.offline, money: true }).off}
+            aria-describedby={describedBy}
+            onClick={() =>
+              shell.openDialog((close) => (
+                <PayFineDialog multa={m} onClose={close} onPaid={() => shell.flash(t("flash.paid", { code: m.code }))} />
+              ))
+            }
+          >
+            {t("actions.pay", { amount: money(m.amount) })}
+          </Button>
+        ),
+      })
+    }
+    if (!appeal && !m.appealId && (m.status === "pending" || m.status === "paid")) {
+      const lock = citizenLock(me, { offline: shell.offline, money: true, state: m.canAppeal ? null : (m.appealWhy ?? t("actions.appealClosed")) })
+      actions.push({
+        key: "appeal",
+        lock,
+        node: (describedBy) => (
+          <Button
+            disabled={lock.off}
+            aria-describedby={describedBy}
+            onClick={() =>
+              shell.openDialog((close) => (
+                <AppealDialog
+                  multa={m}
+                  onClose={close}
+                  onDone={(code) => {
+                    shell.flash(t("flash.appealed"))
+                    onSelect(code)
+                  }}
+                />
+              ))
+            }
+          >
+            {t("actions.appeal")}
+          </Button>
+        ),
+      })
+    }
+  } else if (item.kind === "denuncia") {
+    const d: TramiteDenuncia = item.raw
+    title = headline(d)
+    bodyLabel = t("yourStory")
+    body = d.description
+    decision = d.resolution ?? null
+    facts = [
+      { label: t("category"), value: tc.has(d.category) ? tc(d.category) : d.category },
+      { label: t("place"), value: d.town ? townName(d.town) : t("placeNone") },
+      { label: t("filed"), value: day(d.createdAt) },
+    ]
+    next = t(`next.denuncia.${d.status}`)
+    entries.push({ at: Date.parse(d.createdAt), when: stamp(d.createdAt), who: you, text: t("log.denunciaFiled") })
+    if (d.resolvedAt) entries.push({ at: Date.parse(d.resolvedAt), when: stamp(d.resolvedAt), who: gov, text: t("log.denunciaClosed", { status: ts(d.status) }) })
+  } else {
+    const a: TramiteApelacion = item.raw
+    const m = multaOfApelacion(items, a)
+    title = t("appealTitle", { code: a.multaCode })
+    bodyLabel = t("yourGrounds")
+    body = a.grounds
+    decision = a.decision ?? null
+    facts = [
+      { label: t("fine"), value: m ? `${m.code} · ${money(m.amount)}` : a.multaCode },
+      ...(m ? [{ label: t("payment"), value: m.paidAt ? t("paidOn", { date: day(m.paidAt) }) : t("unpaid") }] : []),
+      { label: t("filedOn"), value: day(a.createdAt) },
+    ]
+    next =
+      a.status === "overturned"
+        ? t(m?.paidAt ? "next.appealOverturnedPaid" : "next.appealOverturned")
+        : a.status === "upheld"
+          ? t("next.appealUpheld")
+          : t("next.appealPending")
+    entries.push({ at: Date.parse(a.createdAt), when: stamp(a.createdAt), who: you, text: t("log.appealFiled", { code: a.code }) })
+    if (a.resolvedAt) entries.push({ at: Date.parse(a.resolvedAt), when: stamp(a.resolvedAt), who: gov, text: t("log.appealDecided", { status: ts(a.status) }) })
+    const row = m && items.find((i) => i.kind === "multa" && i.raw.id === m.id)
+    if (m && row) {
+      const l = lookOf(row)
+      links.push({ code: m.code, title: m.reason, ink: l.ink, status: ts(l.statusKey), tone: l.tone, open: () => onSelect(m.code) })
+    }
+  }
+
+  const log: TimelineEntry[] = entries.sort((x, y) => x.at - y.at).map((e, i) => ({ id: String(i), when: e.when, who: e.who, text: e.text }))
+  const whyId = "gb-tramite-why"
+  const reason = actions.map((a) => lockText(a.lock)).find(Boolean) ?? null
+
+  return (
+    <DetailPane
+      bar={
+        <>
+          {actions.map((a) => (
+            <Fragment key={a.key}>{a.node(reason ? whyId : undefined)}</Fragment>
+          ))}
+          {reason && <Why id={whyId}>{reason}</Why>}
+          {actions.length === 0 && <span className="mut">{t("nothingToDo")}</span>}
+        </>
+      }
+    >
+      <BackButton onClick={onBack} label={t("back")} />
+      <Stamp tone={look.tone}>{ts(look.statusKey)}</Stamp>
+      <div className="kick" style={{ color: look.ink, fontWeight: 600 }}>
+        {item.code} · {tk(item.kind === "multa" ? "multa" : item.kind === "denuncia" ? "denuncia" : "apelacion")}
+      </div>
+      <h2 className="h2" style={{ margin: "8px 0 0", maxWidth: 520 }}>
+        {title}
+      </h2>
+      <div className="mt-3.5 max-w-[68ch] border border-[var(--i)] bg-[var(--g)] px-3.5 py-3">
+        <div className="kick mb-1">{t("whatNow")}</div>
+        <p>{next}</p>
+      </div>
+      <div className="mt-3.5 border-t-2 border-[var(--i)]">
+        <Facts items={facts} />
+      </div>
+      <Section kicker={bodyLabel}>
+        <p className="lead whitespace-pre-line" style={{ maxWidth: "64ch" }}>
+          {body}
+        </p>
+      </Section>
+      {decision && (
+        <Section kicker={t("resolution")}>
+          <p className="whitespace-pre-line" style={{ maxWidth: "64ch", fontSize: 15 }}>
+            {decision}
+          </p>
+        </Section>
+      )}
+      {links.length > 0 && (
+        <Section kicker={t("related")}>
+          {links.map((l) => (
+            <button
+              key={l.code}
+              type="button"
+              className="line"
+              style={{ gridTemplateColumns: "72px minmax(0, 1fr) auto", width: "100%" }}
+              onClick={l.open}
+            >
+              <span className="mono gb-b" style={{ fontSize: 13, color: l.ink }}>
+                {l.code}
+              </span>
+              <span className="plink ell">{l.title}</span>
+              <Tag tone={l.tone}>{l.status}</Tag>
+            </button>
+          ))}
+        </Section>
+      )}
+      <Section kicker={t("log.title")}>
+        <Timeline entries={log} />
+      </Section>
+    </DetailPane>
+  )
+}

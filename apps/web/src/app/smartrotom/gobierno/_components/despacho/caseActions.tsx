@@ -1,0 +1,744 @@
+"use client"
+
+import { useEffect, useRef, useState } from "react"
+import { useQuery } from "@tanstack/react-query"
+import { useRouter } from "next/navigation"
+import { useFormatter, useTranslations } from "next-intl"
+import { GobiernoService } from "@/services/api/smartrotom/gobiernoService"
+import { userMessageFrom } from "@/services/boffAPI"
+import {
+  gobKeys,
+  useAddExpedienteEvento,
+  useCancelMulta,
+  useCloseExpediente,
+  useCreateBuscado,
+  useCreateExpediente,
+  useCreateMulta,
+  useResolveApelacion,
+  useResolveDenuncia,
+  useReviewDenuncia,
+  useTesoreria,
+} from "../../_hooks/queries"
+import { useGobMe } from "../../_hooks/useGobMe"
+import type { Apelacion, Case, Ciudadano, Denuncia, Multa, Paged } from "../../_types"
+import { hrefOf } from "../../_utils/boletinNav"
+import { PAY_DAYS, casesOfPerson } from "../../_utils/cases"
+import { gate, type Lock } from "../../_utils/locks"
+import { AreaField, Dialog, InfoField, MoneyField, PersonField, SegField, TextField, type ButtonTone } from "../boletin"
+import { useLockText, useShell } from "../shell/ShellContext"
+
+/** The Normativa's fine cap and the shortest written reasons the server accepts. Mirrors GOB_RULES. */
+const FINE_MAX = 5000
+const MIN_FINE_REASON = 6
+const MIN_WANTED_OFFENSE = 6
+const MIN_VOID_REASON = 6
+const MIN_NOTE = 6
+const MIN_DECISION = 10
+const MIN_CONCLUSION = 10
+const MIN_FILE_TITLE = 6
+
+export type CaseAction = {
+  key: string
+  label: string
+  tone?: ButtonTone
+  lock: Lock
+  busy?: boolean
+  run: () => void
+}
+
+/** Whole, positive ₽ amount from what the officer typed; null when it is not one. */
+function parseAmount(raw: string): number | null {
+  const clean = raw.replace(/\s/g, "")
+  if (!/^\d+$/.test(clean)) return null
+  return Number(clean)
+}
+
+/**
+ * The actions of one case for the signed-in officer, each already gated: no identity, offline
+ * (money only), the rank table from `me`, then the record's own state. A locked action is returned
+ * (not dropped) so the bar can print its reason beside it. What each kind offers is the whole of
+ * SL1: denuncias are reviewed, resolved, archived, fined or escalated; fines are voided only while
+ * unpaid (a paid fine is refunded only by an upheld appeal); appeals are decided; expedientes take
+ * diligencias and close. Auctions and wanted-order captures still live in the previous tools, so
+ * their one action is a link there until their own slices.
+ */
+export function useCaseActions(c: Case, cases: readonly Case[]): { actions: CaseAction[]; note: string | null } {
+  const t = useTranslations("boletin.despacho.caso")
+  const tf = useTranslations("boletin.despacho.flash")
+  const format = useFormatter()
+  const router = useRouter()
+  const shell = useShell()
+  const { me, uuid } = useGobMe()
+  const review = useReviewDenuncia()
+  const closed = t("closedNote")
+
+  // Every officer action files or moves something, so it is locked offline (RF-04) unless it only navigates.
+  const lockFor = (key: string, opts: { money?: boolean; state?: string | null } = {}): Lock =>
+    gate(me, key, { offline: shell.offline, money: opts.money ?? true, state: opts.state })
+  const make = (key: string, label: string, lock: Lock, run: () => void, tone?: ButtonTone, busy?: boolean): CaseAction => ({
+    key,
+    label,
+    lock,
+    run: lock.off ? () => {} : run,
+    tone,
+    busy,
+  })
+
+  if (!c.open) return { actions: [], note: c.kind === "multa" && c.status === "paid" ? t("notes.multaPaid") : closed }
+
+  const actions: CaseAction[] = []
+  let note: string | null = null
+
+  if (c.kind === "denuncia") {
+    const d = c.raw as Denuncia
+    const noAccused = d.accused ? null : t("locks.noAccused")
+    actions.push(make("resolve", t("actions.resolve"), lockFor("resolver"), () => shell.openDialog((close) => <ResolveDenunciaDialog denuncia={d} dismiss={false} onClose={close} />), "pri"))
+    if (d.status === "pending") {
+      actions.push(
+        make(
+          "review",
+          t("actions.review"),
+          lockFor("revisar"),
+          () => {
+            void review
+              .mutateAsync(d.id)
+              .then(() => shell.flash(tf("reviewed", { code: d.code })))
+              .catch((e) => shell.flash(userMessageFrom(e, tf("reviewFailed"))))
+          },
+          undefined,
+          review.isPending,
+        ),
+      )
+    }
+    actions.push(make("fine", t("actions.fine"), lockFor("multar", { state: noAccused }), () => shell.openDialog((close) => <FineDialog denuncia={d} onClose={close} />)))
+    actions.push(make("wanted", t("actions.wanted"), lockFor("buscar", { state: noAccused }), () => shell.openDialog((close) => <WantedDialog denuncia={d} onClose={close} />)))
+    actions.push(make("archive", t("actions.archive"), lockFor("archivar"), () => shell.openDialog((close) => <ResolveDenunciaDialog denuncia={d} dismiss onClose={close} />), "qui"))
+  } else if (c.kind === "multa") {
+    const m = c.raw as Multa
+    if (m.status === "pending") {
+      actions.push(make("void", t("actions.voidFine"), lockFor("anularMulta"), () => shell.openDialog((close) => <VoidFineDialog multa={m} onClose={close} />), "dan"))
+    } else {
+      note = m.status === "appealed" ? t("notes.multaAppealed") : m.status === "paid" ? t("notes.multaPaid") : null
+    }
+  } else if (c.kind === "apelacion") {
+    const a = c.raw as Apelacion
+    const m = (cases.find((x) => x.kind === "multa" && x.id === a.multaId)?.raw as Multa | undefined) ?? a.multa ?? null
+    const paid = Boolean(m?.paidAt)
+    // Whoever issued the fine cannot review the appeal against it (the server refuses too).
+    const state = !m ? t("locks.fineMissing") : uuid && m.issuedBy.uuid === uuid ? t("locks.issuer") : null
+    if (m) {
+      const label = paid ? t("actions.overturnRefund", { amount: `${format.number(m.amount)} ₽` }) : t("actions.overturn")
+      actions.push(make("overturn", label, lockFor("apelacion", { state }), () => shell.openDialog((close) => <DecideAppealDialog apelacion={a} multa={m} overturn onClose={close} />), "pri"))
+      actions.push(make("uphold", t("actions.uphold"), lockFor("apelacion", { state }), () => shell.openDialog((close) => <DecideAppealDialog apelacion={a} multa={m} overturn={false} onClose={close} />)))
+    } else {
+      actions.push(make("overturn", t("actions.overturn"), lockFor("apelacion", { state }), () => {}, "pri"))
+      actions.push(make("uphold", t("actions.uphold"), lockFor("apelacion", { state }), () => {}))
+    }
+  } else if (c.kind === "subasta") {
+    actions.push(make("auctions", t("actions.openAuctions"), lockFor("subasta", { money: false }), () => router.push(hrefOf("subastas")), "pri"))
+  } else if (c.kind === "buscado") {
+    actions.push(make("wantedOpen", t("actions.openWanted"), lockFor("capturar", { money: false }), () => router.push(hrefOf("buscados")), "pri"))
+  } else if (c.kind === "expediente") {
+    const e = c.raw as { id: number; code: string }
+    actions.push(make("closeFile", t("actions.closeFile"), lockFor("cerrarCaso"), () => shell.openDialog((close) => <CloseFileDialog code={e.code} id={e.id} onClose={close} />), "pri"))
+    actions.push(make("note", t("actions.addNote"), lockFor("nota"), () => shell.openDialog((close) => <NoteDialog code={e.code} id={e.id} onClose={close} />), "qui"))
+  }
+
+  if (actions.length === 0 && !note) note = t("notes.none")
+  return { actions, note }
+}
+
+// ─── Dialogs ──────────────────────────────────────────────────────────────────
+
+/** Resolve or archive a report with a written note (the citizen reads it in Mis trámites). */
+function ResolveDenunciaDialog({ denuncia, dismiss, onClose }: { denuncia: Denuncia; dismiss: boolean; onClose: () => void }) {
+  const tResolve = useTranslations("boletin.despacho.dialogs.resolve")
+  const tDismiss = useTranslations("boletin.despacho.dialogs.dismiss")
+  const pick = (key: "kicker" | "title" | "intro" | "label" | "placeholder" | "ok" | "failed") => {
+    if (key === "kicker") return dismiss ? tDismiss("kicker", { code: denuncia.code }) : tResolve("kicker", { code: denuncia.code })
+    if (key === "title") return dismiss ? tDismiss("title") : tResolve("title")
+    if (key === "intro") return dismiss ? tDismiss("intro") : tResolve("intro")
+    if (key === "label") return dismiss ? tDismiss("label") : tResolve("label")
+    if (key === "placeholder") return dismiss ? tDismiss("placeholder") : tResolve("placeholder")
+    if (key === "ok") return dismiss ? tDismiss("ok") : tResolve("ok")
+    return dismiss ? tDismiss("failed") : tResolve("failed")
+  }
+  const ts = useTranslations("boletin.despacho.dialogs")
+  const tf = useTranslations("boletin.despacho.flash")
+  const shell = useShell()
+  const resolve = useResolveDenuncia()
+  const [note, setNote] = useState("")
+  const [fieldError, setFieldError] = useState<string | null>(null)
+  const [error, setError] = useState<string | null>(null)
+
+  const submit = async () => {
+    setError(null)
+    if (note.trim().length < MIN_DECISION) {
+      setFieldError(ts("short", { min: MIN_DECISION }))
+      return
+    }
+    setFieldError(null)
+    try {
+      await resolve.mutateAsync({ id: denuncia.id, status: dismiss ? "dismissed" : "resolved", resolution: note.trim() })
+      shell.flash(tf(dismiss ? "dismissed" : "resolved", { code: denuncia.code }))
+      onClose()
+    } catch (e) {
+      setError(userMessageFrom(e, pick("failed")))
+    }
+  }
+
+  return (
+    <Dialog
+      kicker={pick("kicker")}
+      title={pick("title")}
+      intro={pick("intro")}
+      okLabel={pick("ok")}
+      busy={resolve.isPending}
+      blockError={error}
+      onOk={() => void submit()}
+      onClose={onClose}
+    >
+      <AreaField
+        label={pick("label")}
+        value={note}
+        placeholder={pick("placeholder")}
+        error={fieldError}
+        onChange={(v) => {
+          setNote(v)
+          if (fieldError && v.trim().length >= MIN_DECISION) setFieldError(null)
+        }}
+      />
+    </Dialog>
+  )
+}
+
+/**
+ * Fine the accused: amount within the Normativa cap and a written reason, then close the report
+ * with «Multa M-NNNN emitida». Two server calls, so once the fine exists a retry only closes the
+ * report: it can never issue a second fine.
+ */
+function FineDialog({ denuncia, onClose }: { denuncia: Denuncia; onClose: () => void }) {
+  const t = useTranslations("boletin.despacho.dialogs.fine")
+  const ts = useTranslations("boletin.despacho.dialogs")
+  const tf = useTranslations("boletin.despacho.flash")
+  const format = useFormatter()
+  const shell = useShell()
+  const createMulta = useCreateMulta()
+  const resolve = useResolveDenuncia()
+  const accused = denuncia.accused
+  const issued = useRef<{ code: string; amount: number; reason: string } | null>(null)
+  const [amount, setAmount] = useState("1000")
+  const [reason, setReason] = useState("")
+  const [errors, setErrors] = useState<{ amount?: string; reason?: string }>({})
+  const [error, setError] = useState<string | null>(null)
+  const money = (n: number) => `${format.number(n)} ₽`
+
+  const submit = async () => {
+    if (!accused) return
+    setError(null)
+    const value = parseAmount(amount)
+    const next: { amount?: string; reason?: string } = {}
+    if (!issued.current) {
+      if (value == null || value < 1 || value > FINE_MAX) next.amount = t("amountInvalid", { max: FINE_MAX })
+      if (reason.trim().length < MIN_FINE_REASON) next.reason = ts("short", { min: MIN_FINE_REASON })
+    }
+    setErrors(next)
+    if (next.amount || next.reason) return
+
+    if (!issued.current) {
+      try {
+        const created = await createMulta.mutateAsync({ playerUuid: accused.uuid, amount: value, reason: reason.trim(), denunciaId: denuncia.id })
+        issued.current = { code: created.code, amount: value as number, reason: reason.trim() }
+      } catch (e) {
+        setError(userMessageFrom(e, t("failed")))
+        return
+      }
+    }
+    const fine = issued.current
+    try {
+      await resolve.mutateAsync({ id: denuncia.id, status: "resolved", resolution: t("resolution", { code: fine.code, reason: fine.reason }) })
+      shell.flash(tf("fined", { fine: fine.code, name: accused.username, amount: money(fine.amount) }))
+      onClose()
+    } catch {
+      setError(t("closeFailed", { code: fine.code }))
+    }
+  }
+
+  return (
+    <Dialog
+      kicker={t("kicker", { code: denuncia.code })}
+      title={t("title", { name: accused?.username ?? "—" })}
+      intro={t("intro", { days: PAY_DAYS })}
+      okLabel={t("ok")}
+      okTone="dan"
+      busy={createMulta.isPending || resolve.isPending}
+      blockError={error}
+      onOk={() => void submit()}
+      onClose={onClose}
+    >
+      <MoneyField
+        label={t("amountLabel")}
+        value={amount}
+        onChange={setAmount}
+        hint={t("amountHint", { max: money(FINE_MAX) })}
+        error={errors.amount}
+        disabled={issued.current != null}
+      />
+      <TextField
+        label={t("reasonLabel")}
+        value={reason}
+        onChange={setReason}
+        maxLength={255}
+        error={errors.reason}
+        disabled={issued.current != null}
+      />
+    </Dialog>
+  )
+}
+
+const SEVERITIES = ["low", "medium", "high", "critical"] as const
+
+/**
+ * Publish a wanted order for the accused. The reward is checked against what the Treasury holds
+ * (shown beside the field) but not moved: it leaves the Treasury only when a capture is confirmed.
+ * Then the report closes as «Escalada a busca y captura (B-…)»; a retry after a failure on that
+ * second call never publishes a second order.
+ */
+function WantedDialog({ denuncia, onClose }: { denuncia: Denuncia; onClose: () => void }) {
+  const t = useTranslations("boletin.despacho.dialogs.wanted")
+  const ts = useTranslations("boletin.despacho.dialogs")
+  const tc = useTranslations("boletin.despacho.caso")
+  const tf = useTranslations("boletin.despacho.flash")
+  const format = useFormatter()
+  const shell = useShell()
+  const createBuscado = useCreateBuscado()
+  const resolve = useResolveDenuncia()
+  const treasury = useTesoreria()
+  const accused = denuncia.accused
+  const published = useRef<string | null>(null)
+  const [severity, setSeverity] = useState<string>("medium")
+  const [bounty, setBounty] = useState("2000")
+  const [offense, setOffense] = useState("")
+  const [seen, setSeen] = useState(denuncia.town ? denuncia.town.replace(/_/g, " ") : "")
+  const [errors, setErrors] = useState<{ bounty?: string; offense?: string }>({})
+  const [error, setError] = useState<string | null>(null)
+  const money = (n: number) => `${format.number(n)} ₽`
+  const balance = treasury.data?.balance
+
+  const submit = async () => {
+    if (!accused) return
+    setError(null)
+    const value = parseAmount(bounty)
+    const next: { bounty?: string; offense?: string } = {}
+    if (!published.current) {
+      if (value == null) next.bounty = t("bountyInvalid")
+      else if (balance != null && value > balance) next.bounty = t("bountyOver", { balance: money(balance) })
+      if (offense.trim().length < MIN_WANTED_OFFENSE) next.offense = ts("short", { min: MIN_WANTED_OFFENSE })
+    }
+    setErrors(next)
+    if (next.bounty || next.offense) return
+
+    if (!published.current) {
+      try {
+        const created = await createBuscado.mutateAsync({
+          playerUuid: accused.uuid,
+          severity,
+          bounty: value,
+          offense: offense.trim(),
+          ...(seen.trim() && { lastSeen: seen.trim() }),
+        })
+        published.current = created.code
+      } catch (e) {
+        setError(userMessageFrom(e, t("failed")))
+        return
+      }
+    }
+    const code = published.current
+    try {
+      await resolve.mutateAsync({ id: denuncia.id, status: "resolved", resolution: t("resolution", { code }) })
+      shell.flash(tf("wanted", { code, name: accused.username }))
+      onClose()
+    } catch {
+      setError(t("closeFailed", { code }))
+    }
+  }
+
+  return (
+    <Dialog
+      kicker={t("kicker", { code: denuncia.code })}
+      title={t("title", { name: accused?.username ?? "—" })}
+      intro={t("intro")}
+      okLabel={t("ok")}
+      okTone="dan"
+      busy={createBuscado.isPending || resolve.isPending}
+      blockError={error}
+      onOk={() => void submit()}
+      onClose={onClose}
+    >
+      <SegField
+        label={t("severityLabel")}
+        value={severity}
+        onChange={setSeverity}
+        options={SEVERITIES.map((s) => ({ value: s, label: tc(`severity.${s}`) }))}
+      />
+      <MoneyField
+        label={t("bountyLabel")}
+        value={bounty}
+        onChange={setBounty}
+        hint={balance != null ? t("bountyHint", { balance: money(balance) }) : undefined}
+        error={errors.bounty}
+        disabled={published.current != null}
+      />
+      <TextField label={t("offenseLabel")} value={offense} onChange={setOffense} maxLength={255} error={errors.offense} disabled={published.current != null} />
+      <TextField label={t("seenLabel")} value={seen} onChange={setSeen} maxLength={128} placeholder={t("seenPlaceholder")} disabled={published.current != null} />
+    </Dialog>
+  )
+}
+
+/**
+ * Void an UNPAID fine with a written reason (owner decision Qd11: a paid fine is never voided
+ * here, it is refunded only by an upheld appeal). No money moves; the dialog says so and shows the
+ * amount that stops being demanded.
+ */
+function VoidFineDialog({ multa, onClose }: { multa: Multa; onClose: () => void }) {
+  const t = useTranslations("boletin.despacho.dialogs.void")
+  const ts = useTranslations("boletin.despacho.dialogs")
+  const tf = useTranslations("boletin.despacho.flash")
+  const format = useFormatter()
+  const shell = useShell()
+  const cancel = useCancelMulta()
+  const [reason, setReason] = useState("")
+  const [fieldError, setFieldError] = useState<string | null>(null)
+  const [error, setError] = useState<string | null>(null)
+
+  const submit = async () => {
+    setError(null)
+    if (reason.trim().length < MIN_VOID_REASON) {
+      setFieldError(ts("short", { min: MIN_VOID_REASON }))
+      return
+    }
+    setFieldError(null)
+    try {
+      await cancel.mutateAsync({ id: multa.id, reason: reason.trim() })
+      shell.flash(tf("voided", { code: multa.code }))
+      onClose()
+    } catch (e) {
+      setError(userMessageFrom(e, t("failed")))
+    }
+  }
+
+  return (
+    <Dialog
+      kicker={t("kicker", { code: multa.code })}
+      title={t("title")}
+      intro={t("intro", { name: multa.player.username })}
+      okLabel={t("ok")}
+      okTone="dan"
+      busy={cancel.isPending}
+      blockError={error}
+      onOk={() => void submit()}
+      onClose={onClose}
+    >
+      <InfoField label={t("player")}>{multa.player.username}</InfoField>
+      <InfoField label={t("amount")}>{`${format.number(multa.amount)} ₽`}</InfoField>
+      <AreaField
+        label={t("label")}
+        value={reason}
+        error={fieldError}
+        onChange={(v) => {
+          setReason(v)
+          if (fieldError && v.trim().length >= MIN_VOID_REASON) setFieldError(null)
+        }}
+      />
+    </Dialog>
+  )
+}
+
+/**
+ * Decide an appeal: void the fine (refunding it through the Treasury when it was paid) or uphold
+ * it, with a written motivation the citizen reads. A refund shows the amount and what the Treasury
+ * holds, cannot be sent offline, and the issuer of the fine never reaches this dialog.
+ */
+function DecideAppealDialog({ apelacion, multa, overturn, onClose }: { apelacion: Apelacion; multa: Multa; overturn: boolean; onClose: () => void }) {
+  const t = useTranslations("boletin.despacho.dialogs.appeal")
+  const ts = useTranslations("boletin.despacho.dialogs")
+  const tf = useTranslations("boletin.despacho.flash")
+  const format = useFormatter()
+  const lockText = useLockText()
+  const shell = useShell()
+  const { me, uuid } = useGobMe()
+  const tl = useTranslations("boletin.despacho.caso.locks")
+  const decide = useResolveApelacion()
+  const treasury = useTesoreria()
+  const [motivation, setMotivation] = useState("")
+  const [fieldError, setFieldError] = useState<string | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const money = (n: number) => `${format.number(n)} ₽`
+  const refund = overturn && Boolean(multa.paidAt)
+  const name = apelacion.player.username
+
+  const lock = gate(me, "apelacion", {
+    offline: shell.offline,
+    money: true,
+    state: uuid && multa.issuedBy.uuid === uuid ? tl("issuer") : null,
+  })
+  const note = lockText(lock)
+
+  const submit = async () => {
+    setError(null)
+    if (motivation.trim().length < MIN_DECISION) {
+      setFieldError(ts("short", { min: MIN_DECISION }))
+      return
+    }
+    setFieldError(null)
+    try {
+      await decide.mutateAsync({ id: apelacion.id, outcome: overturn ? "overturned" : "upheld", decision: motivation.trim() })
+      shell.flash(
+        overturn
+          ? refund
+            ? tf("appealOverturnedRefund", { fine: multa.code, amount: money(multa.amount), name })
+            : tf("appealOverturned", { fine: multa.code })
+          : tf("appealUpheld", { fine: multa.code }),
+      )
+      onClose()
+    } catch (e) {
+      setError(userMessageFrom(e, t("failed")))
+    }
+  }
+
+  return (
+    <Dialog
+      kicker={t("kicker", { code: apelacion.code })}
+      title={t(overturn ? "titleOverturn" : "titleUphold", { fine: multa.code })}
+      intro={overturn ? (refund ? t("introOverturnPaid", { amount: money(multa.amount), name }) : t("introOverturn")) : t("introUphold")}
+      okLabel={overturn ? (refund ? t("okOverturnRefund", { amount: money(multa.amount) }) : t("okOverturn")) : t("okUphold")}
+      okTone={overturn ? "pri" : undefined}
+      okDisabled={lock.off}
+      okNote={note}
+      busy={decide.isPending}
+      blockError={error}
+      onOk={() => void submit()}
+      onClose={onClose}
+    >
+      <InfoField label={t("fine")}>{multa.code}</InfoField>
+      <InfoField label={t("amount")}>{money(multa.amount)}</InfoField>
+      {refund && <InfoField label={t("refund")}>{money(multa.amount)}</InfoField>}
+      {refund && treasury.data && <InfoField label={t("treasury")}>{money(treasury.data.balance)}</InfoField>}
+      <AreaField
+        label={t("label", { name })}
+        value={motivation}
+        error={fieldError}
+        onChange={(v) => {
+          setMotivation(v)
+          if (fieldError && v.trim().length >= MIN_DECISION) setFieldError(null)
+        }}
+      />
+    </Dialog>
+  )
+}
+
+/** Add a diligencia to an open expediente (its own timeline events). */
+function NoteDialog({ code, id, onClose }: { code: string; id: number; onClose: () => void }) {
+  const t = useTranslations("boletin.despacho.dialogs.note")
+  const ts = useTranslations("boletin.despacho.dialogs")
+  const tf = useTranslations("boletin.despacho.flash")
+  const shell = useShell()
+  const add = useAddExpedienteEvento()
+  const [text, setText] = useState("")
+  const [fieldError, setFieldError] = useState<string | null>(null)
+  const [error, setError] = useState<string | null>(null)
+
+  const submit = async () => {
+    setError(null)
+    if (text.trim().length < MIN_NOTE) {
+      setFieldError(ts("short", { min: MIN_NOTE }))
+      return
+    }
+    setFieldError(null)
+    try {
+      await add.mutateAsync({ id, kind: "nota", text: text.trim() })
+      shell.flash(tf("noteAdded", { code }))
+      onClose()
+    } catch (e) {
+      setError(userMessageFrom(e, t("failed")))
+    }
+  }
+
+  return (
+    <Dialog kicker={t("kicker", { code })} title={t("title")} okLabel={t("ok")} busy={add.isPending} blockError={error} onOk={() => void submit()} onClose={onClose}>
+      <AreaField
+        label={t("label")}
+        value={text}
+        error={fieldError}
+        onChange={(v) => {
+          setText(v)
+          if (fieldError && v.trim().length >= MIN_NOTE) setFieldError(null)
+        }}
+      />
+    </Dialog>
+  )
+}
+
+/** Close an expediente with a written conclusion; its linked cases keep their state. */
+function CloseFileDialog({ code, id, onClose }: { code: string; id: number; onClose: () => void }) {
+  const t = useTranslations("boletin.despacho.dialogs.closeFile")
+  const ts = useTranslations("boletin.despacho.dialogs")
+  const tf = useTranslations("boletin.despacho.flash")
+  const shell = useShell()
+  const close = useCloseExpediente()
+  const [text, setText] = useState("")
+  const [fieldError, setFieldError] = useState<string | null>(null)
+  const [error, setError] = useState<string | null>(null)
+
+  const submit = async () => {
+    setError(null)
+    if (text.trim().length < MIN_CONCLUSION) {
+      setFieldError(ts("short", { min: MIN_CONCLUSION }))
+      return
+    }
+    setFieldError(null)
+    try {
+      await close.mutateAsync({ id, conclusion: text.trim() })
+      shell.flash(tf("fileClosed", { code }))
+      onClose()
+    } catch (e) {
+      setError(userMessageFrom(e, t("failed")))
+    }
+  }
+
+  return (
+    <Dialog kicker={t("kicker", { code })} title={t("title")} intro={t("intro")} okLabel={t("ok")} busy={close.isPending} blockError={error} onOk={() => void submit()} onClose={onClose}>
+      <AreaField
+        label={t("label")}
+        value={text}
+        error={fieldError}
+        onChange={(v) => {
+          setText(v)
+          if (fieldError && v.trim().length >= MIN_CONCLUSION) setFieldError(null)
+        }}
+      />
+    </Dialog>
+  )
+}
+
+/** Census search for the person under investigation: waits for two letters and a pause in typing. */
+function useCensusSearch(text: string) {
+  const [term, setTerm] = useState("")
+  useEffect(() => {
+    const id = setTimeout(() => setTerm(text.trim()), 250)
+    return () => clearTimeout(id)
+  }, [text])
+  const q = { search: term, pageSize: 6 }
+  return useQuery({
+    queryKey: gobKeys.censo(q),
+    enabled: term.length >= 2,
+    queryFn: () => GobiernoService.censo(q) as Promise<Paged<Ciudadano>>,
+  })
+}
+
+/** «Abrir expediente»: the person, the subject and the severity. The lead is the session's officer. */
+export function OpenFileDialog({
+  cases,
+  onClose,
+  onDone,
+  onOpenCase,
+}: {
+  cases: readonly Case[]
+  onClose: () => void
+  onDone: (code: string, name: string) => void
+  /** Go to one of the person's existing cases (the dialog closes first). */
+  onOpenCase: (code: string) => void
+}) {
+  const t = useTranslations("boletin.despacho.dialogs.openFile")
+  const tk = useTranslations("boletin.kinds")
+  const ts = useTranslations("boletin.despacho.dialogs")
+  const tc = useTranslations("boletin.despacho.caso")
+  const create = useCreateExpediente()
+  const [query, setQuery] = useState("")
+  const [person, setPerson] = useState<{ uuid: string; name: string } | null>(null)
+  const [title, setTitle] = useState("")
+  const [severity, setSeverity] = useState<string>("medium")
+  const [errors, setErrors] = useState<{ person?: string; title?: string }>({})
+  const [error, setError] = useState<string | null>(null)
+  const census = useCensusSearch(query)
+  const results = census.data?.items ?? []
+  const existing = casesOfPerson(cases, person?.uuid)
+
+  const submit = async () => {
+    setError(null)
+    const next: { person?: string; title?: string } = {}
+    if (!person) next.person = t("personRequired")
+    if (title.trim().length < MIN_FILE_TITLE) next.title = ts("short", { min: MIN_FILE_TITLE })
+    setErrors(next)
+    if (!person || next.title) return
+    try {
+      const created = await create.mutateAsync({ title: title.trim(), subjectUuid: person.uuid, severity, dep: "justicia" })
+      onDone(created.code, person.name)
+      onClose()
+    } catch (e) {
+      setError(userMessageFrom(e, t("failed")))
+    }
+  }
+
+  return (
+    <Dialog
+      kicker={t("kicker")}
+      title={t("title")}
+      intro={t("intro")}
+      okLabel={t("ok")}
+      busy={create.isPending}
+      blockError={error}
+      onOk={() => void submit()}
+      onClose={onClose}
+    >
+      <PersonField
+        label={t("personLabel")}
+        selected={person?.name ?? null}
+        query={query}
+        onQueryChange={setQuery}
+        results={results.map((r) => ({ name: r.username }))}
+        onPick={(name) => {
+          const hit = results.find((r) => r.username === name)
+          if (hit) setPerson({ uuid: hit.uuid, name: hit.username })
+        }}
+        onClear={() => setPerson(null)}
+        placeholder={t("personPlaceholder")}
+        error={errors.person}
+      />
+      {person && (
+        <div>
+          <div className="kick">{t("existing")}</div>
+          {existing.length === 0 ? (
+            <p className="mut">{t("existingNone")}</p>
+          ) : (
+            <>
+              <div style={{ maxHeight: 132, overflowY: "auto" }}>
+                {existing.map((c) => (
+                  <button
+                    key={c.key}
+                    type="button"
+                    className="line"
+                    style={{ gridTemplateColumns: "72px minmax(0, 1fr) auto", width: "100%" }}
+                    onClick={() => {
+                      onClose()
+                      onOpenCase(c.code)
+                    }}
+                  >
+                    <span className="mono gb-b" style={{ fontSize: 13 }}>
+                      {c.code}
+                    </span>
+                    <span className="plink ell">{c.title}</span>
+                    <span className="mut">{tk(c.kind)}</span>
+                  </button>
+                ))}
+              </div>
+              <p className="mut">{t("existingHint")}</p>
+            </>
+          )}
+        </div>
+      )}
+      <TextField label={t("titleLabel")} value={title} onChange={setTitle} maxLength={255} placeholder={t("titlePlaceholder")} error={errors.title} />
+      <SegField label={t("severityLabel")} value={severity} onChange={setSeverity} options={SEVERITIES.map((s) => ({ value: s, label: tc(`severity.${s}`) }))} />
+    </Dialog>
+  )
+}

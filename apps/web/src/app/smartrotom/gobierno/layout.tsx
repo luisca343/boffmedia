@@ -1,11 +1,11 @@
 import type { ReactNode } from "react"
 import { CatalogScope } from "@/i18n/CatalogScope"
-import ClientLayout from "./layout-client"
+import { GobiernoRoot } from "./_components/GobiernoRoot"
 
 export default function Layout({ children }: { children: ReactNode }) {
   return (
     <CatalogScope prefix="/smartrotom/gobierno">
-      <ClientLayout>{children}</ClientLayout>
+      <GobiernoRoot>{children}</GobiernoRoot>
     </CatalogScope>
   )
 }

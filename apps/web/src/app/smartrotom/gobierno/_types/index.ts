@@ -338,3 +338,101 @@ export interface Cartel extends Omit<GobiernoCartelEntity, "destinations" | "cre
 
 /** The pending-work counts the sidebar badges read. */
 export type Counters = GobiernoCountersEntity
+
+// ─── Me, trámites and cases (Boletín shell) ────────────────────────────────────
+//
+// Defined here from the API entities (apps/api/.../gobierno/me/entities/me.entity.ts), not imported
+// from `@boffmedia/shared`: the generated types for these routes are not committed yet. Swap to the
+// generated ones when `pnpm generate:shared` lands them; the shapes are the same.
+
+/** One rank-table action as the server answers it. `why` is the reason shown on a locked control. */
+export type MeAction = { ok: boolean; why?: string }
+
+/** GET gobierno/me. The UI never derives rank from roles: it reads this. */
+export type Me = {
+  /** Minecraft uuid; null when the account has no linked Minecraft identity. */
+  uuid: string | null
+  username: string | null
+  /** 0 citizen · 1 Agente · 2 Inspector · 3 Alcalde (admins act as Alcalde). */
+  rank: 0 | 1 | 2 | 3
+  isAdmin: boolean
+  /** Starbank main-account balance; 0 without a linked identity or account. */
+  balance: number
+  actions: Record<string, MeAction>
+}
+
+export type TramiteMulta = {
+  id: number
+  code: string
+  amount: number
+  status: string
+  reason: string
+  createdAt: string
+  paidAt?: string | null
+  canAppeal: boolean
+  /** Why the fine cannot be appealed, when `canAppeal` is false. */
+  appealWhy?: string
+  appealId?: number | null
+}
+
+export type TramiteDenuncia = {
+  id: number
+  code: string
+  status: string
+  category: string
+  town?: string | null
+  description: string
+  resolution?: string | null
+  createdAt: string
+  resolvedAt?: string | null
+}
+
+export type TramiteApelacion = {
+  id: number
+  code: string
+  multaId: number
+  multaCode: string
+  status: string
+  grounds: string
+  decision?: string | null
+  createdAt: string
+  resolvedAt?: string | null
+}
+
+/** GET gobierno/me/tramites: only the caller's own fines, reports and appeals. */
+export type Tramites = {
+  multas: TramiteMulta[]
+  denuncias: TramiteDenuncia[]
+  apelaciones: TramiteApelacion[]
+}
+
+/** The kinds of record the Despacho case views aggregate. `aviso` has no source until SL3. */
+export type CaseKind = "denuncia" | "multa" | "apelacion" | "subasta" | "buscado" | "aviso" | "expediente"
+
+/** Department ink. The same words as the department tones in `_utils/tones.ts`. */
+export type CaseDep = "seguridad" | "justicia" | "urbanismo" | "hacienda" | "poblacion"
+
+/**
+ * A record of any kind, flattened to what Bandeja and Casos list. Derived on the client from the
+ * existing list endpoints; there is no case table. `raw` keeps the source row for the detail.
+ */
+export type Case = {
+  /** Unique across kinds: `<kind>:<id>`. */
+  key: string
+  id: number
+  kind: CaseKind
+  code: string
+  dep: CaseDep
+  /** Department ink, same value as `dep`; kept apart so a skin can diverge without touching routing. */
+  ink: CaseDep
+  title: string
+  /** The kind's own status, with a fine past its payment window shown as `late`. */
+  status: string
+  /** Still waiting for something (Abiertos) as opposed to settled (Cerrados). */
+  open: boolean
+  /** The person the case is about (accused, sanctioned, bidder, wanted, subject), when there is one. */
+  who: string | null
+  /** ISO timestamp the record was created, for ordering and the waiting time. */
+  createdAt: string
+  raw: Denuncia | Multa | Apelacion | Subasta | Buscado | Expediente
+}

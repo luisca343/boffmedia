@@ -40,7 +40,7 @@ export const SCOPED_NAMESPACES = [
   { prefix: "/smartrotom/starbank", namespaces: ["smartrotom/starbank.json"] },
   { prefix: "/smartrotom/pasaporte", namespaces: ["smartrotom/pasaporte.json"] },
   // 50 KB, the largest single app namespace — 28 routes, self-contained.
-  { prefix: "/smartrotom/gobierno", namespaces: ["smartrotom/gobierno.json"] },
+  { prefix: "/smartrotom/gobierno", namespaces: ["smartrotom/gobierno.json", "smartrotom/boletin.json"] },
   { prefix: "/smartrotom/furrettoday", namespaces: ["smartrotom/furrettoday.json"] },
   // The styles showcase renders the Rooker, Wigglypop, Starbank, Gobierno, Pasaporte and
   // Furret Today kit components, which call useTranslations for these namespaces.

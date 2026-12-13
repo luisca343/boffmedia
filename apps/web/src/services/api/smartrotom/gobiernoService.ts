@@ -4,6 +4,7 @@ import {
   rotomAuthedPATCHOrThrow as rotomPATCH,
   rotomAuthedDELETEOrThrow as rotomDELETE,
 } from "@/services/boffAPI"
+import type { Me, Tramites } from "@/app/smartrotom/gobierno/_types"
 
 // Transport for /smartrotom/gobierno. Every read AND write is authed (staff and self reads
 // need a login, writes carry @UseGuards(JwtAuthGuard, RolesGuard)) — the plain rotom*
@@ -35,9 +36,9 @@ const rid = (regionId: string) => encodeURIComponent(regionId)
 
 export class GobiernoService {
   /** The signed-in citizen's own gobierno profile (shape: server me/entities/me.entity.ts). */
-  static me = () => rotomGET<unknown>("/gobierno/me")
+  static me = () => rotomGET<Me>("/gobierno/me")
   /** The signed-in citizen's own pending tramites. */
-  static tramites = () => rotomGET<unknown>("/gobierno/me/tramites")
+  static tramites = () => rotomGET<Tramites>("/gobierno/me/tramites")
 
   /** The four pending-work counts the sidebar badges read, in one call. */
   static counters = () => rotomGET<unknown>("/gobierno/counters")

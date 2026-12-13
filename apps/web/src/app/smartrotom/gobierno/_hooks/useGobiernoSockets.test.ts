@@ -8,6 +8,9 @@ vi.mock("./queries", () => ({
     expedientes: () => ["gob", "expedientes", {}],
     multas: () => ["gob", "multas", {}],
     apelaciones: () => ["gob", "apelaciones", {}],
+    me: ["gobierno", "me"],
+    tramites: ["gobierno", "tramites"],
+    cases: ["gob", "cases"],
   },
 }))
 
@@ -49,13 +52,33 @@ describe("subscribeGobierno", () => {
     socket.emit("gobierno:expediente:evento")
     socket.emit("gobierno:multa:created")
 
-    expect(invalidated).toEqual(["denuncias", "expedientes", "multas"])
+    // Each event refreshes its own list, then the Boletín trio: cases, tramites, me.
+    expect(invalidated).toEqual([
+      "denuncias", "cases", "tramites", "me",
+      "expedientes", "cases", "tramites", "me",
+      "multas", "cases", "tramites", "me",
+    ])
+  })
+
+  it("also refreshes cases, tramites and me for every event", () => {
+    for (const event of [
+      "gobierno:denuncia:created",
+      "gobierno:denuncia:resolved",
+      "gobierno:expediente:created",
+      "gobierno:expediente:evento",
+      "gobierno:multa:created",
+      "gobierno:multa:status_changed",
+    ]) {
+      const { socket, invalidated } = wired()
+      socket.emit(event)
+      expect(invalidated).toEqual(expect.arrayContaining(["cases", "tramites", "me"]))
+    }
   })
 
   it("touches appeals as well when a fine changes status", () => {
     const { socket, invalidated } = wired()
     socket.emit("gobierno:multa:status_changed")
-    expect(invalidated).toEqual(["multas", "apelaciones"])
+    expect(invalidated).toEqual(["multas", "apelaciones", "cases", "tramites", "me"])
   })
 
   // A reconnect has a hole behind it: whatever was emitted while the tab was
@@ -64,7 +87,7 @@ describe("subscribeGobierno", () => {
   it("refetches everything on reconnect", () => {
     const { socket, invalidated } = wired()
     socket.emit("connect")
-    expect(invalidated).toEqual(["denuncias", "expedientes", "multas", "apelaciones"])
+    expect(invalidated).toEqual(["denuncias", "expedientes", "multas", "apelaciones", "cases", "tramites", "me"])
   })
 
   it("removes every listener it added", () => {

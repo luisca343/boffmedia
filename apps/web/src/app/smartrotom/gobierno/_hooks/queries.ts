@@ -18,6 +18,7 @@ import type {
   Evento,
   Expediente,
   MegafoniaEntry,
+  Me,
   Multa,
   NpcSkin,
   Oficial,
@@ -27,6 +28,7 @@ import type {
   Patrulla,
   Subasta,
   Tesoreria,
+  Tramites,
   Zona,
 } from "../_types"
 import {
@@ -50,6 +52,11 @@ import {
 type Query = Record<string, string | number | boolean | undefined | null>
 
 export const gobKeys = {
+  // The signed-in citizen's own view (rank, balance, tramites) and the officer case aggregate.
+  me: ["gobierno", "me"] as const,
+  tramites: ["gobierno", "tramites"] as const,
+  /** Prefix of every key useCases reads, so one invalidation refetches the whole aggregate. */
+  cases: ["gob", "cases"] as const,
   counters: ["gob", "counters"] as const,
   zonas: (q?: Query) => ["gob", "zonas", q ?? {}] as const,
   parcelas: (q?: Query) => ["gob", "parcelas", q ?? {}] as const,
@@ -78,6 +85,16 @@ export const gobKeys = {
 }
 
 // ─── Reads ────────────────────────────────────────────────────────────────────
+
+export const useMeQuery = () =>
+  useQuery({ queryKey: gobKeys.me, queryFn: () => GobiernoService.me() as Promise<Me>, staleTime: 30_000 })
+
+export const useTramitesQuery = () =>
+  useQuery({
+    queryKey: gobKeys.tramites,
+    queryFn: () => GobiernoService.tramites() as Promise<Tramites>,
+    staleTime: 30_000,
+  })
 
 export const useCounters = () =>
   useQuery({
@@ -233,17 +250,47 @@ export const useCarteles = () =>
  * invalidate `tesoreria`. Invalidating together is what keeps a paid fine from showing as
  * paid on one screen and pending on the next.
  */
+/**
+ * `scope` says whose screens change, on top of the explicit `keys`:
+ *  - "citizen": the caller's own file, so `me` (balance, rank) and `tramites` refetch;
+ *  - "officer": the case aggregate and the citizen-side `tramites` (the sanctioned person's
+ *    list changes when an officer acts).
+ * A money mutation also refetches `me` (the balance) and every Starbank query, so the wallet
+ * and the movement history never lag behind a payment or a refund.
+ */
+type GobScope = "citizen" | "officer"
+
+/**
+ * The staff identity is the session's; a uuid naming the actor is never sent. The server still
+ * accepts the deprecated fields when they match the session, so stripping them here only
+ * removes the chance of a stale client sending a wrong one.
+ */
+const ACTOR_KEYS = ["issuedBy", "resolvedBy", "capturedBy", "reviewerUuid", "leadUuid", "actorUuid", "createdBy", "reportedBy"]
+function withoutActor<T>(body: T): T {
+  if (!body || typeof body !== "object") return body
+  const copy = { ...(body as Record<string, unknown>) }
+  for (const k of ACTOR_KEYS) delete copy[k]
+  return copy as T
+}
+
 function useGobMutation<TArgs, TData>(
   fn: (args: TArgs) => Promise<unknown>,
-  opts: { keys: readonly unknown[][]; money?: boolean; success?: (data: TData, args: TArgs) => string },
+  opts: {
+    keys: readonly unknown[][]
+    money?: boolean
+    scope?: GobScope
+    success?: (data: TData, args: TArgs) => string
+  },
 ) {
   const qc = useQueryClient()
   const t = useTranslations("gobierno")
   return useMutation({
     mutationFn: (args: TArgs) => fn(args) as Promise<TData>,
     onSuccess: (data, args) => {
-      const keys = [...opts.keys, ["gob", "auditoria"], ["gob", "counters"]]
-      if (opts.money) keys.push(["gob", "tesoreria"])
+      const keys: (readonly unknown[])[] = [...opts.keys, ["gob", "auditoria"], ["gob", "counters"]]
+      if (opts.scope === "citizen") keys.push(gobKeys.me, gobKeys.tramites)
+      if (opts.scope === "officer") keys.push(gobKeys.cases, gobKeys.tramites)
+      if (opts.money) keys.push(["gob", "tesoreria"], gobKeys.me, ["starbank"])
       keys.forEach((key) => qc.invalidateQueries({ queryKey: key }))
       const msg = opts.success?.(data, args)
       if (msg) toast.success(msg)
@@ -252,26 +299,42 @@ function useGobMutation<TArgs, TData>(
   })
 }
 
+/** The caller's own Minecraft uuid, from the cached `me`. A citizen action without it is refused up front. */
+function ownUuid(qc: ReturnType<typeof useQueryClient>): string {
+  const uuid = qc.getQueryData<Me>(gobKeys.me)?.uuid
+  if (!uuid) throw new Error("no linked Minecraft identity")
+  return uuid
+}
+
 export const useCreateDenuncia = () => {
   const t = useTranslations("gobierno")
-  return useGobMutation<unknown, Denuncia>((b) => GobiernoService.createDenuncia(b).then(normalizeDenuncia), {
+  const qc = useQueryClient()
+  return useGobMutation<unknown, Denuncia>(
+    // The server wants the reporter's own uuid in the body and checks it against the session;
+    // it comes from `me`, never from the screen.
+    (b) =>
+      GobiernoService.createDenuncia({ ...(b as object), reporterUuid: ownUuid(qc) }).then(normalizeDenuncia),
+    {
     keys: [["gob", "denuncias"]],
+    scope: "citizen",
     success: (d) => t("toast.denunciaRegistrada", { code: d.code }),
-  })
+    },
+  )
 }
 
 export const useResolveDenuncia = () => {
   const t = useTranslations("gobierno")
   return useGobMutation<{ id: number; resolution: string; status: string }, Denuncia>(
-    ({ id, ...b }) => GobiernoService.resolveDenuncia(id, b).then(normalizeDenuncia),
-    { keys: [["gob", "denuncias"]], success: (d) => t("toast.denunciaResuelta", { code: d.code }) },
+    ({ id, ...b }) => GobiernoService.resolveDenuncia(id, withoutActor(b)).then(normalizeDenuncia),
+    { keys: [["gob", "denuncias"]], scope: "officer", success: (d) => t("toast.denunciaResuelta", { code: d.code }) },
   )
 }
 
 export const useCreateMulta = () => {
   const t = useTranslations("gobierno")
-  return useGobMutation<unknown, Multa>((b) => GobiernoService.createMulta(b).then(normalizeMulta), {
-    keys: [["gob", "multas"]],
+  return useGobMutation<unknown, Multa>((b) => GobiernoService.createMulta(withoutActor(b)).then(normalizeMulta), {
+    keys: [["gob", "multas"], ["gob", "denuncias"]],
+    scope: "officer",
     success: (m) => t("toast.multaEmitida", { code: m.code }),
   })
 }
@@ -281,23 +344,28 @@ export const usePayMulta = () => {
   return useGobMutation<number, Multa>((id) => GobiernoService.payMulta(id).then(normalizeMulta), {
     keys: [["gob", "multas"], ["gob", "apelaciones"]],
     money: true,
+    scope: "citizen",
     success: (m) => t("toast.multaPagada", { code: m.code }),
   })
 }
 
-// The officer comes from the session on the server; the body carries no uuid.
+// The officer comes from the session on the server; the body carries only the written reason
+// (the server refuses fewer than 6 characters). Owner decision Qd11: only an UNPAID fine can be
+// voided, so this moves no money; a paid fine is refunded only through an upheld appeal
+// (useResolveApelacion). The fine's pending state also shows in Starbank, so that refetches.
 export const useCancelMulta = () => {
   const t = useTranslations("gobierno")
-  return useGobMutation<number, Multa>(
-    (id) => GobiernoService.cancelMulta(id).then(normalizeMulta),
-    { keys: [["gob", "multas"]], success: (m) => t("toast.multaAnulada", { code: m.code }) },
+  return useGobMutation<{ id: number; reason: string }, Multa>(
+    ({ id, reason }) => GobiernoService.cancelMulta(id, { reason }).then(normalizeMulta),
+    { keys: [["gob", "multas"], ["starbank"]], scope: "officer", success: (m) => t("toast.multaAnulada", { code: m.code }) },
   )
 }
 
 export const useCreateBuscado = () => {
   const t = useTranslations("gobierno")
-  return useGobMutation<unknown, Buscado>((b) => GobiernoService.createBuscado(b).then(normalizeBuscado), {
-    keys: [["gob", "buscados"]],
+  return useGobMutation<unknown, Buscado>((b) => GobiernoService.createBuscado(withoutActor(b)).then(normalizeBuscado), {
+    keys: [["gob", "buscados"], ["gob", "denuncias"]],
+    scope: "officer",
     success: (b) => t("toast.buscadoAnadido", { username: b.player.username }),
   })
 }
@@ -305,10 +373,11 @@ export const useCreateBuscado = () => {
 export const useCaptureBuscado = () => {
   const t = useTranslations("gobierno")
   return useGobMutation<{ id: number }, Buscado>(
-    ({ id, ...b }) => GobiernoService.captureBuscado(id, b).then(normalizeBuscado),
+    ({ id, ...b }) => GobiernoService.captureBuscado(id, withoutActor(b)).then(normalizeBuscado),
     {
       keys: [["gob", "buscados"]],
       money: true,
+      scope: "officer",
       success: () => t("toast.capturaConfirmada"),
     },
   )
@@ -342,10 +411,11 @@ export const useCloseSubasta = () => {
 export const useResolveApelacion = () => {
   const t = useTranslations("gobierno")
   return useGobMutation<{ id: number; outcome: "upheld" | "overturned"; decision: string }, Apelacion>(
-    ({ id, ...b }) => GobiernoService.resolveApelacion(id, b).then(normalizeApelacion),
+    ({ id, ...b }) => GobiernoService.resolveApelacion(id, withoutActor(b)).then(normalizeApelacion),
     {
       keys: [["gob", "apelaciones"], ["gob", "multas"]],
       money: true,
+      scope: "officer",
       success: (a) =>
         a.status === "overturned"
           ? t("toast.apelacionEstimada", { code: a.code })
@@ -356,8 +426,9 @@ export const useResolveApelacion = () => {
 
 export const useCreateExpediente = () => {
   const t = useTranslations("gobierno")
-  return useGobMutation<unknown, Expediente>((b) => GobiernoService.createExpediente(b).then(normalizeExpediente), {
+  return useGobMutation<unknown, Expediente>((b) => GobiernoService.createExpediente(withoutActor(b)).then(normalizeExpediente), {
     keys: [["gob", "expedientes"]],
+    scope: "officer",
     success: (e) => t("toast.expedienteAbierto", { code: e.code }),
   })
 }
@@ -365,10 +436,40 @@ export const useCreateExpediente = () => {
 export const useAddExpedienteEvento = () => {
   const t = useTranslations("gobierno")
   return useGobMutation<{ id: number; kind: string; text: string; ref?: string }, unknown>(
-    ({ id, ...b }) => GobiernoService.addExpedienteEvento(id, b),
-    { keys: [["gob", "expedientes"], ["gob", "expediente"]], success: () => t("toast.notaAdded") },
+    ({ id, ...b }) => GobiernoService.addExpedienteEvento(id, withoutActor(b)),
+    { keys: [["gob", "expedientes"], ["gob", "expediente"]], scope: "officer", success: () => t("toast.notaAdded") },
   )
 }
+
+// New in the Boletín: no success toast. The screens confirm with their own flash line (no undo, Q7).
+
+/** A citizen appeals one of their own fines. The server checks the fine is theirs and the window is open. */
+export const useCreateApelacion = () => {
+  const qc = useQueryClient()
+  return useGobMutation<{ multaId: number; grounds: string }, Apelacion>(
+    (b) => GobiernoService.createApelacion({ ...b, playerUuid: ownUuid(qc) }).then(normalizeApelacion),
+    { keys: [["gob", "apelaciones"], ["gob", "multas"]], scope: "citizen" },
+  )
+}
+
+/** An Agente or higher takes a pending report into review. */
+export const useReviewDenuncia = () =>
+  useGobMutation<number, Denuncia>(
+    (id) => GobiernoService.updateDenuncia(id, { status: "reviewing" }).then(normalizeDenuncia),
+    { keys: [["gob", "denuncias"]], scope: "officer" },
+  )
+
+/** An Inspector or higher closes an expediente with a written conclusion. */
+export const useCloseExpediente = () =>
+  useGobMutation<{ id: number; conclusion: string }, Expediente>(
+    // Close first: the rank check lives there, so an Agente is refused before any note is written.
+    async ({ id, conclusion }) => {
+      const closed = await GobiernoService.updateExpediente(id, { status: "closed" })
+      await GobiernoService.addExpedienteEvento(id, { kind: "cierre", text: conclusion })
+      return normalizeExpediente(closed)
+    },
+    { keys: [["gob", "expedientes"], ["gob", "expediente"]], scope: "officer" },
+  )
 
 export const useCreateZona = () => {
   const t = useTranslations("gobierno")

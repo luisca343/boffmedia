@@ -52,6 +52,8 @@ const nextConfig = {
             // Bitácora and Mochila became the tabs of Archivo. Next appends the source query.
             { source: '/smartrotom/misiones/bitacora', destination: '/smartrotom/misiones/archivo?tab=personajes', permanent: true },
             { source: '/smartrotom/misiones/mochila', destination: '/smartrotom/misiones/archivo?tab=botin', permanent: true },
+            // Multas became Mis trámites in the Boletín. Next appends the source query.
+            { source: '/smartrotom/gobierno/multas', destination: '/smartrotom/gobierno/tramites', permanent: false },
         ];
     },
 

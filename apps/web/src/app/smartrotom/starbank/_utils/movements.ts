@@ -21,9 +21,9 @@ export function relatedLink(reason: string | undefined | null): RelatedLink | nu
   const order = r.match(/\b(ORD-[A-Z0-9]+)\b/);
   if (order) return { kind: "order", code: order[1], href: "/smartrotom/wigglypop/compras" };
   const refund = r.match(/Devoluci[oó]n de multa\s+([A-Z]{2,4}-[A-Z0-9_-]+)/);
-  if (refund) return { kind: "fineRefund", code: refund[1], href: "/smartrotom/gobierno/multas" };
+  if (refund) return { kind: "fineRefund", code: refund[1], href: `/smartrotom/gobierno/tramites?id=${refund[1]}` };
   const fine = r.match(/Pago de multa\s+([A-Z]{2,4}-[A-Z0-9_-]+)/);
-  if (fine) return { kind: "fine", code: fine[1], href: "/smartrotom/gobierno/multas" };
+  if (fine) return { kind: "fine", code: fine[1], href: `/smartrotom/gobierno/tramites?id=${fine[1]}` };
   const auction = r.match(/Subasta\s+([A-Z]{2,4}-[A-Z0-9_-]+)/);
   if (auction) return { kind: "auction", code: auction[1], href: "/smartrotom/gobierno/subastas" };
   return null;

@@ -52,24 +52,63 @@ export function subscribeGobierno(
   socket: MinimalSocket,
   invalidate: (queryKey: readonly unknown[]) => void,
 ): () => void {
+  // The Boletín screens read the case aggregate, the citizen's own tramites and `me` (balance,
+  // rank) rather than the per-list keys, so every event refreshes those too.
+  const own = () => {
+    invalidate(gobKeys.cases)
+    invalidate(gobKeys.tramites)
+    invalidate(gobKeys.me)
+  }
   const all = () => {
     invalidate(gobKeys.denuncias({}))
     invalidate(gobKeys.expedientes({}))
     invalidate(gobKeys.multas({}))
     invalidate(gobKeys.apelaciones({}))
+    own()
   }
 
   const listeners: Array<[string, () => void]> = [
-    ["gobierno:denuncia:created", () => invalidate(gobKeys.denuncias({}))],
-    ["gobierno:denuncia:resolved", () => invalidate(gobKeys.denuncias({}))],
-    ["gobierno:expediente:created", () => invalidate(gobKeys.expedientes({}))],
-    ["gobierno:expediente:evento", () => invalidate(gobKeys.expedientes({}))],
-    ["gobierno:multa:created", () => invalidate(gobKeys.multas({}))],
+    [
+      "gobierno:denuncia:created",
+      () => {
+        invalidate(gobKeys.denuncias({}))
+        own()
+      },
+    ],
+    [
+      "gobierno:denuncia:resolved",
+      () => {
+        invalidate(gobKeys.denuncias({}))
+        own()
+      },
+    ],
+    [
+      "gobierno:expediente:created",
+      () => {
+        invalidate(gobKeys.expedientes({}))
+        own()
+      },
+    ],
+    [
+      "gobierno:expediente:evento",
+      () => {
+        invalidate(gobKeys.expedientes({}))
+        own()
+      },
+    ],
+    [
+      "gobierno:multa:created",
+      () => {
+        invalidate(gobKeys.multas({}))
+        own()
+      },
+    ],
     [
       "gobierno:multa:status_changed",
       () => {
         invalidate(gobKeys.multas({}))
         invalidate(gobKeys.apelaciones({}))
+        own()
       },
     ],
     // Events emitted while the tab was offline are gone, so a reconnect refetches

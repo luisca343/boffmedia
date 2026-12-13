@@ -43,7 +43,6 @@ export const NAV_GROUPS: NavGroup[] = [
     dep: "seguridad",
     labelKey: "dep.seguridad",
     items: [
-      { slug: "denuncias", labelKey: "nav.denuncias", icon: "fileText", counter: "denuncias" },
       { slug: "buscados", labelKey: "nav.buscados", icon: "alert", counter: "buscados" },
       { slug: "patrullas", labelKey: "nav.patrullas", icon: "shield" },
       { slug: "recompensas", labelKey: "nav.recompensas", icon: "star" },
@@ -53,16 +52,7 @@ export const NAV_GROUPS: NavGroup[] = [
     dep: "hacienda",
     labelKey: "dep.hacienda",
     items: [
-      { slug: "multas", labelKey: "nav.multas", icon: "gavel", counter: "multas" },
       { slug: "tesoreria", labelKey: "nav.tesoreria", icon: "coins" },
-    ],
-  },
-  {
-    dep: "justicia",
-    labelKey: "dep.justicia",
-    items: [
-      { slug: "expedientes", labelKey: "nav.expedientes", icon: "folder" },
-      { slug: "apelaciones", labelKey: "nav.apelaciones", icon: "scale", counter: "apelaciones" },
     ],
   },
   {
