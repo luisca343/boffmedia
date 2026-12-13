@@ -100,11 +100,10 @@
       "authorityLong": "Control de fronteras",
       "badge": "TRS",
       "hoursValue": "{h} h",
-      "qrLabel": "Código QR",
-      "qrAlt": "Código QR del carné con tu número de entrenador",
+      "qrAlt": "Código QR del carné que abre este pasaporte",
       "copy": "Copiar número de entrenador",
       "copied": "Copiado",
-      "note": "El código QR lleva tu número de entrenador. Con la lámpara UV encendida, el carné se verifica."
+      "note": "El código QR abre este pasaporte en el navegador. Con la lámpara UV encendida, el carné se verifica."
     },
     "equipo": {
       "stats": {
@@ -123,7 +122,8 @@
         "noItem": "Sin objeto",
         "moves": "Movimientos",
         "stats": "Estadísticas"
-      }
+      },
+      "noTeamVisitor": "Este entrenador no lleva ningún Pokémon consigo"
     },
     "medallas": {
       "noCircuit": "Sin circuito"
@@ -214,7 +214,12 @@
         "originTaxi": "Primera llegada en taxi · tarifa {fare} ₽. Las visitas siguientes no vuelven a sellar.",
         "openFicha": "Abrir la ficha"
       },
-      "heading": "Sellos y visados"
+      "heading": "Sellos y visados",
+      "sealed": {
+        "title": "Visados reservados",
+        "body": "Los visados de viaje solo puede leerlos el titular del pasaporte."
+      },
+      "emptyVisitor": "Este pasaporte aún no tiene entradas selladas."
     },
     "cronica": {
       "arrival": {
@@ -419,6 +424,20 @@
       "replay": "Ver la repetición",
       "noReplay": "Este logro no guarda repetición.",
       "pendingNote": "Se sella cuando lo completes."
+    },
+    "visitor": {
+      "bar": "Estás leyendo el pasaporte de",
+      "barBare": "Estás leyendo un pasaporte",
+      "readOnly": "Solo lectura",
+      "slip": "Pasaporte de {name}",
+      "slipBody": "Abierto desde el registro de Gobierno. Puedes leer la identidad, el equipo, las medallas, la temporada y los logros. Los visados de viaje están reservados al titular.",
+      "open": "Abrir el pasaporte",
+      "noEmitido": {
+        "title": "Pasaporte no emitido",
+        "body": "Este entrenador todavía no ha abierto su pasaporte. Se emite la primera vez que su titular lo abre, y a partir de entonces se puede consultar desde Gobierno."
+      },
+      "destacados": "Lo más destacado",
+      "destacadosNone": "Todavía no ha sellado ningún logro."
     }
   }
 }

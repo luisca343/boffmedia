@@ -100,11 +100,10 @@
       "authorityLong": "Border control",
       "badge": "TRS",
       "hoursValue": "{h} h",
-      "qrLabel": "QR code",
-      "qrAlt": "Card QR code carrying your trainer number",
+      "qrAlt": "Card QR code that opens this passport",
       "copy": "Copy trainer number",
       "copied": "Copied",
-      "note": "The QR code carries your trainer number. With the UV lamp on, the card is verified."
+      "note": "The QR code opens this passport in the browser. With the UV lamp on, the card is verified."
     },
     "equipo": {
       "stats": {
@@ -123,7 +122,8 @@
         "noItem": "No item",
         "moves": "Moves",
         "stats": "Stats"
-      }
+      },
+      "noTeamVisitor": "This trainer is not carrying any Pokémon"
     },
     "medallas": {
       "noCircuit": "No circuit"
@@ -214,7 +214,12 @@
         "originTaxi": "First arrival by taxi · fare {fare} ₽. Later visits are not stamped again.",
         "openFicha": "Open the record"
       },
-      "heading": "Stamps and visas"
+      "heading": "Stamps and visas",
+      "sealed": {
+        "title": "Reserved visas",
+        "body": "Only the passport holder can read the travel visas."
+      },
+      "emptyVisitor": "This passport has no stamped entries yet."
     },
     "cronica": {
       "arrival": {
@@ -419,6 +424,20 @@
       "replay": "Watch the replay",
       "noReplay": "This logro keeps no replay.",
       "pendingNote": "It is sealed once you complete it."
+    },
+    "visitor": {
+      "bar": "You are reading the passport of",
+      "barBare": "You are reading a passport",
+      "readOnly": "Read only",
+      "slip": "Passport of {name}",
+      "slipBody": "Opened from the Government registry. You can read the identity, the team, the badges, the season and the logros. Travel visas are reserved for the holder.",
+      "open": "Open the passport",
+      "noEmitido": {
+        "title": "Passport not issued",
+        "body": "This trainer has not opened their passport yet. It is issued the first time its holder opens it, and from then on it can be looked up from the Government."
+      },
+      "destacados": "Highlights",
+      "destacadosNone": "They have not sealed any logro yet."
     }
   }
 }

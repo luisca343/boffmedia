@@ -1,4 +1,5 @@
 import QRCode from "qrcode"
+import { env } from "@/config/env.public"
 
 /**
  * A REAL QR code: the module matrix of `text`, error correction M.
@@ -18,4 +19,14 @@ export function qrModules(text: string): boolean[][] {
     rows.push(row)
   }
   return rows
+}
+
+/**
+ * What the carné's QR carries: the absolute link to a trainer's passport, which a phone camera
+ * opens straight into the read-only visitor book. The site address is `NEXT_PUBLIC_URL`; without
+ * it, the page's own origin (a trailing slash on either is dropped).
+ */
+export function passportUrl(uuid: string): string {
+  const origin = env.NEXT_PUBLIC_URL || (typeof window !== "undefined" ? window.location.origin : "")
+  return `${origin.replace(/\/+$/, "")}/smartrotom/pasaporte/${uuid}`
 }

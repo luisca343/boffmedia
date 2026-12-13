@@ -133,7 +133,11 @@ export function Resumen({ book }: ChapterProps) {
 
 // ── Destacados ───────────────────────────────────────────────────────────────
 
-export function Destacados({ book }: ChapterProps) {
+/**
+ * The highlights. `visitor` is the Índice's right leaf in someone else's book: same leaf, third-person
+ * heading and empty line.
+ */
+export function Destacados({ book, visitor = false }: ChapterProps & { visitor?: boolean }) {
   const t = useTranslations("pasaporte")
   const locale = useLocale()
   const format = useFormatter()
@@ -148,10 +152,10 @@ export function Destacados({ book }: ChapterProps) {
 
   return (
     <>
-      <LeafHead>{t("logros.highlights")}</LeafHead>
+      <LeafHead>{visitor ? t("visitor.destacados") : t("logros.highlights")}</LeafHead>
 
       {own.length === 0 ? (
-        <p className="text-[0.8125rem] text-ps-ink-soft">{t("logros.noneYet")}</p>
+        <p className="text-[0.8125rem] text-ps-ink-soft">{visitor ? t("visitor.destacadosNone") : t("logros.noneYet")}</p>
       ) : (
         <>
           {rarest && (

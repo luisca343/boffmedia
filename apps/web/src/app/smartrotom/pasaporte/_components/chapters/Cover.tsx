@@ -183,6 +183,17 @@ export function CoverSlip({ book }: { book: BookApi }) {
   const id = useId()
   const { profile } = book.data
 
+  // Someone else's passport that was never issued: told as a fact about THEM, never as the
+  // reader's own missing passport, and without a name (no route answers one).
+  if (!book.issued && book.visitor) {
+    return (
+      <SlipShell id={id} title={t("visitor.noEmitido.title")}>
+        <Icon name="lock" className="mb-1.5 h-[26px] w-[26px] text-ps-chapter-deep" />
+        <p className="text-[0.71875rem] leading-[1.4] text-ps-ink-soft">{t("visitor.noEmitido.body")}</p>
+      </SlipShell>
+    )
+  }
+
   if (!book.issued) {
     return (
       <SlipShell id={id} title={t("slip.noPassport.title")}>
@@ -202,7 +213,7 @@ export function CoverSlip({ book }: { book: BookApi }) {
         <Button variant="paper" size="md" className="w-full" onClick={() => profile.refetch()}>
           {t("states.retry")}
         </Button>
-        <p className="mt-2 text-center text-[0.6875rem] text-ps-ink-faint">{t("slip.error.hint")}</p>
+        {!book.visitor && <p className="mt-2 text-center text-[0.6875rem] text-ps-ink-faint">{t("slip.error.hint")}</p>}
       </SlipShell>
     )
   }
@@ -215,6 +226,21 @@ export function CoverSlip({ book }: { book: BookApi }) {
           <Skeleton className="h-9 w-4/5" />
           <Skeleton className="h-9 w-3/5" />
         </div>
+      </SlipShell>
+    )
+  }
+
+  if (book.visitor) {
+    return (
+      <SlipShell id={id} title={t("visitor.slip", { name: profile.data?.username ?? "" })}>
+        <p className="text-[0.71875rem] leading-[1.4] text-ps-ink-soft">{t("visitor.slipBody")}</p>
+        <Button variant="paper" size="md" className="mt-3 w-full" onClick={book.open}>
+          {t("visitor.open")}
+          <Icon name="arrow" className="h-4 w-4" />
+        </Button>
+        <p className="mt-2 text-center text-[0.6875rem] text-ps-ink-faint group-data-[mode=compact]/book:hidden">
+          {t("slip.drag")}
+        </p>
       </SlipShell>
     )
   }

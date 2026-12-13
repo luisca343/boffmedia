@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test"
+import { expect, test, type Page } from "@playwright/test"
 import { apiOk, mockGet } from "../../helpers/api"
 
 const uuid = "aaaaaaaa-1111-4111-8111-aaaaaaaaaaaa"
@@ -63,7 +63,11 @@ test("recovers the passport after a stale session, opens the book and reads the 
   // The card is the right leaf of Identidad on a spread, and the next sheet on a narrower layout.
   const trainerId = page.getByText("TR-12345", { exact: true }).filter({ visible: true })
   if ((await trainerId.count()) === 0) await page.keyboard.press("ArrowRight")
-  await expect(trainerId).toBeVisible()
+  // Printed in the number field and again under the QR code, which now carries the visitor link.
+  await expect(trainerId).toHaveCount(2)
+  const qr = page.getByRole("img", { name: "Código QR del carné que abre este pasaporte" }).filter({ visible: true })
+  await expect(qr).toBeVisible()
+  await expect(page.getByRole("button", { name: "Copiar número de entrenador" }).filter({ visible: true })).toBeVisible()
 })
 
 test("Temporada lists the season battles and highlights the trainer in the ranking", async ({ page }) => {
@@ -139,4 +143,122 @@ test("Temporada lists the season battles and highlights the trainer in the ranki
   const mine = page.locator('li[aria-current="true"]').filter({ hasText: "Trainer" }).filter({ visible: true })
   await expect(mine).toBeVisible()
   await expect(mine).toContainText("#12")
+})
+
+// ── Visitor: somebody else's passport, read-only (SL3) ───────────────────────
+
+const other = "bbbbbbbb-2222-4222-8222-bbbbbbbbbbbb"
+
+async function signInAs(page: Page) {
+  await mockGet(page, "**/smartrotom/pokemon/sprites/manifest", apiOk({ sprites: {} }))
+  await mockGet(page, "**/api/auth/csrf", { csrfToken: "test-csrf" })
+  await page.route("**/api/auth/session*", (route) =>
+    route.fulfill({
+      json: {
+        user: { id: 1, name: "Trainer", roles: [], smartRotomUser: { uuid, username: "Trainer" }, accessToken: token },
+        expires: "2099-01-01T00:00:00Z",
+      },
+    }),
+  )
+  await page.route("https://mc-heads.net/**", (route) => route.abort())
+}
+
+/** The visited trainer's public reads. `profile` null = the registry answers 404 (not issued). */
+async function mockVisited(page: Page, profile: Record<string, unknown> | null) {
+  await page.route(`**/smartrotom/pasaporte/profile/${other}`, (route) =>
+    route.fulfill(
+      profile
+        ? { json: apiOk(profile) }
+        : { status: 404, json: { statusCode: 404, message: "Passport has not been issued" } },
+    ),
+  )
+  await page.route("**/smartrotom/player/stats", (route) => route.fulfill({ json: apiOk({}) }))
+  await page.route("**/smartrotom/player/team", (route) => route.fulfill({ json: apiOk([]) }))
+  await page.route("**/smartrotom/achievement/get-achievements", (route) => route.fulfill({ json: apiOk([]) }))
+  await page.route(`**/smartrotom/pasaporte/logros/${other}`, (route) => route.fulfill({ json: apiOk([]) }))
+  await page.route(`**/smartrotom/pasaporte/season/${other}`, (route) =>
+    route.fulfill({ json: apiOk({ season: null, standing: null, ladder: [], battles: [], ranking: [] }) }),
+  )
+}
+
+const hinoki = {
+  uuid: other, username: "Hinoki", trainerId: "TRS-2093-M", region: "Teras",
+  memberSince: "2026-03-01T00:00:00Z", rank: 0, title: "Entrenador", titleKey: "entrenador",
+  classLadder: [{ key: "novato", min: 0 }, { key: "entrenador", min: 10 }], completionPct: 12,
+}
+
+test("another trainer's passport opens read-only, never reads the StarBank, and seals the visas", async ({ page }) => {
+  await signInAs(page)
+  await mockVisited(page, hinoki)
+  const requests: string[] = []
+  page.on("request", (req) => requests.push(req.url()))
+
+  await page.goto(`/smartrotom/pasaporte/${other}`)
+
+  const book = page.getByRole("region", { name: "Pasaporte de Hinoki" })
+  await expect(book).toBeVisible()
+  await expect(book.getByText("Estás leyendo el pasaporte de")).toBeVisible()
+  await expect(book.getByText("Solo lectura", { exact: true })).toBeVisible()
+  await expect(page.getByRole("heading", { name: "Pasaporte de Hinoki" })).toBeVisible()
+  // No «Próximos pasos» for a stranger's book, and the slip opens it.
+  await expect(page.getByRole("heading", { name: "Próximos pasos" })).toHaveCount(0)
+  await page.getByRole("button", { name: "Abrir el pasaporte" }).click()
+
+  const bar = book.getByRole("list", { name: "Capítulos" })
+  await expect(bar.getByRole("button", { name: "Índice" })).toHaveAttribute("aria-current", "true")
+  await expect(page.getByRole("heading", { name: "Lo más destacado" }).filter({ visible: true })).toBeVisible()
+
+  // Bitácora: no stamps, so the empty state faces the sealed leaf.
+  await page.keyboard.press("8")
+  await expect(bar.getByRole("button", { name: "Bitácora" })).toHaveAttribute("aria-current", "true")
+  await expect(page.getByText("Visados reservados").filter({ visible: true })).toBeVisible()
+  await expect(page.getByText("Este pasaporte aún no tiene entradas selladas.").filter({ visible: true })).toBeVisible()
+
+  // The carné: the id stays printed, there is no copy button.
+  await page.keyboard.press("2")
+  const trainerId = page.getByText("TRS-2093-M", { exact: true }).filter({ visible: true })
+  if ((await trainerId.count()) === 0) await page.keyboard.press("ArrowRight")
+  await expect(trainerId.first()).toBeVisible()
+  await expect(page.getByRole("button", { name: "Copiar número de entrenador" })).toHaveCount(0)
+
+  expect(requests.filter((url) => url.includes("/starbank"))).toEqual([])
+})
+
+test("a passport that was never issued shows «Pasaporte no emitido» and reads nothing else", async ({ page }) => {
+  await signInAs(page)
+  await mockVisited(page, null)
+  const requests: string[] = []
+  page.on("request", (req) => requests.push(req.url()))
+
+  await page.goto(`/smartrotom/pasaporte/${other}`)
+
+  await expect(page.getByRole("heading", { name: "Pasaporte no emitido" })).toBeVisible()
+  await expect(page.getByText("Estás leyendo un pasaporte")).toBeVisible()
+  // The book cannot open.
+  await page.keyboard.press("ArrowRight")
+  await expect(page.getByRole("heading", { name: "Pasaporte no emitido" })).toBeVisible()
+  await expect(page.getByRole("button", { name: "Abrir el pasaporte" })).toHaveCount(0)
+
+  // One request for the profile; nothing else about this trainer was asked.
+  expect(requests.filter((url) => /get-achievements|\/player\/(stats|team)|pasaporte\/(logros|season)|starbank/.test(url))).toEqual([])
+})
+
+test("opening your own link goes to the owner's passport", async ({ page }) => {
+  await signInAs(page)
+  await page.route(`**/smartrotom/pasaporte/profile/${uuid}`, (route) =>
+    route.fulfill({
+      json: apiOk({
+        uuid, username: "Trainer", trainerId: "TR-12345", region: "Teras",
+        memberSince: "2026-01-01T00:00:00Z", rank: 0, title: "Trainer", titleKey: "novato",
+        classLadder: [{ key: "novato", min: 0 }], completionPct: 0,
+      }),
+    }),
+  )
+  await page.route("**/smartrotom/player/stats", (route) => route.fulfill({ status: 503 }))
+
+  await page.goto(`/smartrotom/pasaporte/${uuid.toUpperCase()}`)
+
+  await expect(page).toHaveURL(/\/smartrotom\/pasaporte\/?$/)
+  await expect(page.getByText("Estás leyendo el pasaporte de")).toHaveCount(0)
+  await expect(page.getByRole("region", { name: "Pasaporte de Trainer" })).toBeVisible()
 })

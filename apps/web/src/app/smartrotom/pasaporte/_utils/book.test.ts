@@ -381,6 +381,68 @@ describe("no passport", () => {
   })
 })
 
+describe("visitor", () => {
+  const visitor = (over: Partial<BookView> = {}) => view({ visitor: true, ...over })
+
+  it("faces the Índice with the highlights, never the next steps", () => {
+    const owner = of(buildSpreads(view(), "wide"), "indice")[0]
+    const guest = of(buildSpreads(visitor(), "wide"), "indice")[0]
+    expect(owner.right?.kind).toBe("pasos")
+    expect(guest.left?.kind).toBe("indice")
+    expect(guest.right?.kind).toBe("destacadosVisita")
+  })
+
+  it("ends the Bitácora on ONE sealed leaf after the stamps", () => {
+    const n = POR.wide.sellos
+    // 20 stamps = 2 leaves of 9 (+ 2): the sealed leaf is the leaf right after the last stamp leaf.
+    const spreads = of(buildSpreads(visitor({ stamps: ids("s", 20) }), "wide"), "bitacora")
+    const leaves = spreads.flatMap((s) => [s.left, s.right]).filter((l) => l && l.kind !== "vacia")
+    const kinds = leaves.map((l) => (l!.kind === "estado" ? `estado:${l!.status}` : l!.kind))
+    expect(kinds.filter((k) => k === "estado:sealed")).toHaveLength(1)
+    expect(kinds.at(-1)).toBe("estado:sealed")
+    expect(kinds.filter((k) => k === "visados")).toHaveLength(Math.ceil(20 / n))
+    // the stamps are still all there
+    expect(leaves.flatMap((l) => l!.ids ?? [])).toEqual(ids("s", 20))
+  })
+
+  it("seals a book whose stamps fit one leaf: stamps left, sealed right", () => {
+    const [spread] = of(buildSpreads(visitor({ stamps: ids("s", 3) }), "wide"), "bitacora")
+    expect(spread.left?.kind).toBe("visados")
+    expect(spread.right).toMatchObject({ kind: "estado", status: "sealed" })
+  })
+
+  it("with no stamps: the empty state on the left, the sealed leaf on the right", () => {
+    const [spread] = of(buildSpreads(visitor({ stamps: [] }), "wide"), "bitacora")
+    expect(spread.left).toMatchObject({ kind: "estado", status: "empty" })
+    expect(spread.right).toMatchObject({ kind: "estado", status: "sealed" })
+  })
+
+  it("leaves the owner's Bitácora without a sealed leaf", () => {
+    const spreads = of(buildSpreads(view({ stamps: ids("s", 3) }), "wide"), "bitacora")
+    expect(spreads.flatMap((s) => [s.left, s.right]).some((l) => l?.status === "sealed")).toBe(false)
+    const [empty] = of(buildSpreads(view({ stamps: [] }), "wide"), "bitacora")
+    expect(empty.right?.kind).toBe("vacia")
+  })
+
+  it("a failed Bitácora read stays an error state, not a sealed leaf", () => {
+    const [spread] = of(buildSpreads(visitor({ status: { ...okStatus(), bitacora: "error" } }), "wide"), "bitacora")
+    expect(spread.left).toMatchObject({ kind: "estado", status: "error" })
+  })
+
+  it("on a phone the sealed leaf is its own turnable position", () => {
+    const spreads = buildSpreads(visitor({ stamps: ids("s", 3) }), "phone")
+    const sealed = positionsOf(spreads, true).filter((p) => p.leaves[0].status === "sealed")
+    expect(sealed).toHaveLength(1)
+  })
+
+  it("not issued: the closed cover only, positions locked", () => {
+    const s = buildSpreads(visitor({ issued: false }), "wide")
+    expect(s).toHaveLength(1)
+    expect(positionsOf(s, false)).toHaveLength(1)
+    expect(positionsOf(s, true)).toHaveLength(1)
+  })
+})
+
 describe("positions: lookup and readout", () => {
   const spreads = buildSpreads(view(), "wide")
   const pos = positionsOf(spreads, false)

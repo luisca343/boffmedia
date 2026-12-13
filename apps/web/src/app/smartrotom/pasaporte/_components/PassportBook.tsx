@@ -9,6 +9,7 @@
 // There is no flip-book library: a turn is a state change plus a 620 ms CSS layer. The book
 // never restores a remembered page — it always opens on the cover.
 
+import { useRouter } from "next/navigation"
 import { useTranslations } from "next-intl"
 import {
   useCallback,
@@ -18,7 +19,7 @@ import {
   useState,
   type CSSProperties,
 } from "react"
-import { usePasaporteUuid, usePassportData } from "../_hooks/queries"
+import { isNotIssued, usePasaporteUuid, usePassportData } from "../_hooks/queries"
 import { useBookLayout } from "../_hooks/useBookLayout"
 import { useReducedMotion } from "../_stores/usePassportStore"
 import type { ChapterKey } from "../_types"
@@ -42,23 +43,42 @@ import type { ReplayData } from "../_utils/replay"
 import { BookBar } from "./BookBar"
 import { BookOverlays, type PanelKind } from "./BookOverlays"
 import { BookSpread } from "./BookSpread"
+import { Icon } from "./ui"
 import { type BookApi, type BookSelection, type FichaChapter } from "./Leaf"
 import { ReplayModal } from "./ReplayModal"
 
 const TURN_MS = 620
 
+/** Height of the «read-only» bar a visitor sees above the book, in px (the layout subtracts it). */
+const VISITOR_BAR = 36
+
 const FICHA_CHAPTERS: readonly string[] = ["medallas", "competiciones", "logros"]
 
 const EMPTY_SELECTION: BookSelection = { medallas: null, competiciones: null, logros: null, mon: 0, stamp: null }
 
-export function PassportBook() {
+/**
+ * `subjectUuid` is set by the visitor route (`/smartrotom/pasaporte/<uuid>`). When it is somebody
+ * else's, the book is read-only; when it is the signed-in trainer's own, the page goes to
+ * `/smartrotom/pasaporte` (the owner's book).
+ */
+export function PassportBook({ subjectUuid }: { subjectUuid?: string }) {
   const t = useTranslations("pasaporte")
-  const uuid = usePasaporteUuid()
-  const data = usePassportData(uuid)
+  const router = useRouter()
+  const sessionUuid = usePasaporteUuid()
+  const ownLink = !!subjectUuid && !!sessionUuid && subjectUuid.toLowerCase() === sessionUuid.toLowerCase()
+  const visitor = !!subjectUuid && !ownLink
+  const uuid = visitor ? subjectUuid : sessionUuid
+  const data = usePassportData(uuid, { visitor })
   const reduced = useReducedMotion()
-  const { layout, stageRef } = useBookLayout(0)
+  const { layout, stageRef } = useBookLayout(visitor ? VISITOR_BAR : 0)
   const phone = layout.mode === "phone"
-  const issued = !!uuid
+  // The owner has a passport once linked; a visitor reads one only if the registry has it.
+  const issued = visitor ? !(data.profile.isError && isNotIssued(data.profile.error)) : !!uuid
+
+  // Opening your own link is the owner's book: one address for it.
+  useEffect(() => {
+    if (ownLink) router.replace("/smartrotom/pasaporte")
+  }, [ownLink, router])
 
   // ── Derived lists (the book's raw material) ───────────────────────────────
   const achievementsList = data.achievements.data
@@ -67,9 +87,10 @@ export function PassportBook() {
   const season = data.season.data
 
   const circuits = useMemo(() => circuitsOf(achievementsList ?? [], t), [achievementsList, t])
+  // A visitor has no ledger: the stamps are the achievement ones, the taxi visas stay sealed.
   const stamps = useMemo(
-    () => stampsFromHistory(achievementsList ?? [], data.ledger.data?.transactions ?? null, t),
-    [achievementsList, data.ledger.data, t],
+    () => stampsFromHistory(achievementsList ?? [], visitor ? null : (data.ledger.data?.transactions ?? null), t),
+    [achievementsList, data.ledger.data, visitor, t],
   )
   const milestones = useMemo(
     () => milestonesFromHistory(achievementsList ?? [], logrosList ?? [], profile, t),
@@ -116,11 +137,12 @@ export function PassportBook() {
     achievements: data.achievements,
     logros: data.logros,
     season: data.season,
-    ledger: data.ledger,
+    ledger: visitor ? null : data.ledger,
   })
 
   const view: BookView = {
     issued,
+    visitor,
     status,
     circuits: circuits.map((c) => ({ name: c.name, ids: c.badges.map((b) => b.id) })),
     ligas: (achievementsList ?? []).filter(isLiga).map((a) => a.id),
@@ -229,14 +251,14 @@ export function PassportBook() {
     competiciones: [data.achievements, data.logros],
     temporada: [data.season],
     logros: [data.logros, data.achievements],
-    bitacora: [data.achievements, data.ledger],
+    bitacora: visitor ? [data.achievements] : [data.achievements, data.ledger],
     cronica: [data.achievements, data.logros, data.profile],
   }
 
   const book: BookApi = {
     uuid,
     issued,
-    visitor: false,
+    visitor,
     layout,
     phone,
     uv,
@@ -360,6 +382,20 @@ export function PassportBook() {
       style={rootStyle}
       className="group/book relative flex min-h-0 flex-1 flex-col text-ps-chrome-fg outline-none"
     >
+      {visitor && (
+        <div
+          style={{ height: VISITOR_BAR }}
+          className="relative z-[2] flex flex-none items-center justify-center gap-2 border-b border-ps-gild-hi/25 bg-ps-navy-deep/80 px-3 text-[0.8125rem] text-ps-chrome-fg group-data-[mode=phone]/book:gap-1.5 group-data-[mode=phone]/book:text-xs"
+        >
+          <Icon name="eye" className="h-4 w-4 flex-none text-ps-gild-hi group-data-[mode=phone]/book:hidden" />
+          <span className="min-w-0 truncate">{name ? t("visitor.bar") : t("visitor.barBare")}</span>
+          {name && <b className="max-w-[45%] flex-none truncate font-semibold text-ps-gild-hi">{name}</b>}
+          <span className="flex-none rounded-full border border-ps-gild-hi/40 px-2 py-px font-ps-mono text-[0.6875rem] font-medium text-ps-gild-hi">
+            {t("visitor.readOnly")}
+          </span>
+        </div>
+      )}
+
       <BookSpread
         book={book}
         spread={spread}

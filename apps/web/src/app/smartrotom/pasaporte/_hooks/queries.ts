@@ -38,7 +38,20 @@ function mayNeedSessionRefresh(error: unknown) {
   return error instanceof ApiError && (error.statusCode === 401 || error.statusCode === 404)
 }
 
-export function usePassportProfile(uuid?: string | null) {
+/**
+ * A visitor's profile read answered «there is no passport»: 404 (not issued, or no such trainer)
+ * or 400 (not even a uuid). Never provisions anything — the API only does that for the owner.
+ */
+export function isNotIssued(error: unknown): boolean {
+  return error instanceof ApiError && (error.statusCode === 404 || error.statusCode === 400)
+}
+
+/**
+ * The profile. The OWNER's read keeps one session-refresh retry (an optional-auth 404 can mean
+ * a stale token). A VISITOR's read has no such retry: for someone else's uuid a 404 simply means
+ * «not issued», and refreshing the viewer's session would not change the answer.
+ */
+export function usePassportProfile(uuid?: string | null, visitor = false) {
   const { update } = useSession()
   return useQuery({
     queryKey: pasaporteKeys.profile(uuid ?? ""),
@@ -46,31 +59,39 @@ export function usePassportProfile(uuid?: string | null) {
       try {
         return await PasaporteService.getProfile(uuid!)
       } catch (error) {
-        if (!mayNeedSessionRefresh(error)) throw error
+        if (visitor || !mayNeedSessionRefresh(error)) throw error
         const renewed = await update({})
         if (!renewed?.user?.accessToken || renewed.user.smartRotomUser?.uuid !== uuid) throw error
         return PasaporteService.getProfile(uuid!)
       }
     },
-    retry: (attempt, error) => !mayNeedSessionRefresh(error) && attempt < 2,
+    retry: (attempt, error) =>
+      visitor ? !isNotIssued(error) && attempt < 2 : !mayNeedSessionRefresh(error) && attempt < 2,
     enabled: !!uuid,
   })
 }
 
 /** The raw Minecraft stats blob. Keys are sparse — read it only through `_utils/stats.ts`. */
-export function usePlayerStats(uuid?: string | null) {
+export function usePlayerStats(uuid?: string | null, enabled = true) {
   return useQuery({
     queryKey: pasaporteKeys.stats(uuid ?? ""),
     queryFn: () => rotomPOSTOrThrow<MinecraftStats>("/player/stats", { uuid: uuid! }),
-    enabled: !!uuid,
+    enabled: !!uuid && enabled,
   })
 }
 
-export function usePlayerTeam(uuid?: string | null) {
+/**
+ * The party. The owner keeps `/wingull/team`; a visitor reads the public `POST /player/team`, which
+ * posts the same `{uuid}` to the same upstream and answers the same payload.
+ */
+export function usePlayerTeam(uuid?: string | null, visitor = false, enabled = true) {
   return useQuery({
     queryKey: pasaporteKeys.team(uuid ?? ""),
-    queryFn: () => wingullPOSTOrThrow<PokemonW[]>("/team", { uuid: uuid! }),
-    enabled: !!uuid,
+    queryFn: () =>
+      visitor
+        ? rotomPOSTOrThrow<PokemonW[]>("/player/team", { uuid: uuid! })
+        : wingullPOSTOrThrow<PokemonW[]>("/team", { uuid: uuid! }),
+    enabled: !!uuid && enabled,
   })
 }
 
@@ -79,27 +100,27 @@ export function usePlayerTeam(uuid?: string | null) {
  * Competiciones the leagues and the Frente de Batalla, and each badge page inks one row
  * of it. `completed` is a NUMBER (0/1), not a boolean — check truthiness, never `=== true`.
  */
-export function useAchievements(uuid?: string | null) {
+export function useAchievements(uuid?: string | null, enabled = true) {
   return useQuery({
     queryKey: pasaporteKeys.achievements(uuid ?? ""),
     queryFn: () => rotomPOSTOrThrow<UserAchievement[]>("/achievement/get-achievements", { uuid: uuid! }),
-    enabled: !!uuid,
+    enabled: !!uuid && enabled,
   })
 }
 
-export function useLogros(uuid?: string | null) {
+export function useLogros(uuid?: string | null, enabled = true) {
   return useQuery({
     queryKey: pasaporteKeys.logros(uuid ?? ""),
     queryFn: () => PasaporteService.getLogros(uuid!),
-    enabled: !!uuid,
+    enabled: !!uuid && enabled,
   })
 }
 
-export function useSeason(uuid?: string | null) {
+export function useSeason(uuid?: string | null, enabled = true) {
   return useQuery({
     queryKey: pasaporteKeys.season(uuid ?? ""),
     queryFn: () => PasaporteService.getSeason(uuid!),
-    enabled: !!uuid,
+    enabled: !!uuid && enabled,
   })
 }
 
@@ -198,31 +219,56 @@ export interface PassportData {
 }
 
 /**
- * Every query of the passport, bundled, with the SAME query keys and the owner's one
- * session-refresh retry on the profile. `visitor` turns the ledger off (the StarBank is
- * owner-scoped); everything else is read the same way.
+ * A read that waits for the visitor's profile. While the profile is on its way the read is
+ * simply pending; if the profile failed, the read reports that same failure (a retry refetches
+ * the profile, which then lets the reads run) — never an empty list.
+ */
+function gated<T>(query: UseQueryResult<T>, profile: UseQueryResult<unknown>): Source<T> {
+  if (profile.isSuccess) return source(query)
+  if (profile.isError) {
+    return {
+      data: undefined,
+      isPending: false,
+      isError: true,
+      error: profile.error,
+      refetch: () => {
+        void profile.refetch()
+      },
+    }
+  }
+  return { data: undefined, isPending: true, isError: false, error: undefined, refetch: () => undefined }
+}
+
+/**
+ * Every query of the passport, bundled, with the SAME query keys. The owner keeps the session-refresh
+ * retry on the profile. A `visitor` reads someone else's book: the profile has no retry, the team
+ * comes from the public route, the StarBank ledger is never read (it is owner-scoped), and every
+ * other read waits for the profile to succeed, so an unissued uuid costs one request.
  */
 export function usePassportData(
   uuid: string | null | undefined,
   { visitor = false }: { visitor?: boolean } = {},
 ): PassportData {
-  const profile = usePassportProfile(uuid)
-  const stats = usePlayerStats(uuid)
-  const team = usePlayerTeam(uuid)
-  const achievements = useAchievements(uuid)
-  const logros = useLogros(uuid)
-  const season = useSeason(uuid)
+  const profile = usePassportProfile(uuid, visitor)
+  const open = !visitor || profile.isSuccess
+  const stats = usePlayerStats(uuid, open)
+  const team = usePlayerTeam(uuid, visitor, open)
+  const achievements = useAchievements(uuid, open)
+  const logros = useLogros(uuid, open)
+  const season = useSeason(uuid, open)
   const ledger = useLedger(uuid, !visitor)
+
+  const read = <T,>(query: UseQueryResult<T>): Source<T> => (visitor ? gated(query, profile) : source(query))
 
   return {
     // TODO(SL1-T05): the cast goes once @boffmedia/shared carries titleKey + classLadder.
     profile: source(profile as unknown as UseQueryResult<Passport>),
-    stats: source(stats),
-    team: source(team),
-    achievements: source(achievements),
-    logros: source(logros),
+    stats: read(stats),
+    team: read(team),
+    achievements: read(achievements),
+    logros: read(logros),
     // TODO(SL1-T05/SL2-T07): the cast goes once @boffmedia/shared carries battles + ranking.
-    season: source(season as unknown as UseQueryResult<Season>),
+    season: read(season as unknown as UseQueryResult<Season>),
     ledger: source(ledger, visitor),
   }
 }

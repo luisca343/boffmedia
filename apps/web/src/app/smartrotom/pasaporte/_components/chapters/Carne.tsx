@@ -8,7 +8,7 @@ import { useLocale, useTranslations } from "next-intl"
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react"
 import { cn } from "@/lib/utils"
 import { docDate, expiryDate } from "../../_utils/dates"
-import { qrModules } from "../../_utils/qr"
+import { passportUrl, qrModules } from "../../_utils/qr"
 import { playtime } from "../../_utils/stats"
 import type { ChapterProps } from "../Leaf"
 import { PassportPhoto } from "../PassportPhoto"
@@ -141,7 +141,7 @@ export function Carne({ book }: ChapterProps) {
 
           <div className="relative w-[104px] flex-none text-center group-data-[mode=narrow]/book:w-[88px] group-data-[mode=compact]/book:w-[70px] group-data-[mode=phone]/book:mx-auto group-data-[mode=phone]/book:w-24">
             <div className="relative overflow-hidden rounded-[7px] border border-ps-info/30 bg-[#f5efe1] p-[5px]">
-              {profile.trainerId ? <QrCode text={profile.trainerId} label={t("carne.qrAlt")} /> : null}
+              <QrCode text={passportUrl(book.uuid ?? profile.uuid)} label={t("carne.qrAlt")} />
               <span
                 aria-hidden="true"
                 style={SCANLINE}
@@ -150,7 +150,7 @@ export function Carne({ book }: ChapterProps) {
             </div>
             <p
               className={cn(
-                "mt-1.5 flex items-center justify-center gap-1 font-ps-mono text-[0.6875rem] font-medium tracking-[.04em]",
+                "mt-1.5 flex items-center justify-center gap-1 whitespace-nowrap font-ps-mono text-[0.6875rem] font-medium tracking-[.04em] group-data-[mode=compact]/book:text-[0.625rem] group-data-[mode=compact]/book:tracking-normal",
                 book.uv ? "font-bold text-ps-ok" : "text-ps-info-deep",
               )}
             >
@@ -160,7 +160,7 @@ export function Carne({ book }: ChapterProps) {
                   {t("carne.verified")}
                 </>
               ) : (
-                t("carne.qrLabel")
+                profile.trainerId
               )}
             </p>
           </div>
@@ -177,18 +177,22 @@ export function Carne({ book }: ChapterProps) {
       </div>
 
       <div className="mt-3.5 flex flex-wrap items-center gap-2 group-data-[mode=compact]/book:mt-2">
-        <Button
-          variant="paper"
-          size="md"
-          onClick={copy}
-          className="min-w-[182px] group-data-[mode=compact]/book:h-8 group-data-[mode=compact]/book:min-w-0 group-data-[mode=compact]/book:text-xs group-data-[mode=phone]/book:w-full"
-        >
-          <Icon name={copied ? "check" : "copy"} className="h-4 w-4" />
-          {copied ? t("carne.copied") : t("carne.copy")}
-        </Button>
-        <span role="status" className="sr-only">
-          {copied ? t("carne.copied") : ""}
-        </span>
+        {!book.visitor && (
+          <>
+            <Button
+              variant="paper"
+              size="md"
+              onClick={copy}
+              className="min-w-[182px] group-data-[mode=compact]/book:h-8 group-data-[mode=compact]/book:min-w-0 group-data-[mode=compact]/book:text-xs group-data-[mode=phone]/book:w-full"
+            >
+              <Icon name={copied ? "check" : "copy"} className="h-4 w-4" />
+              {copied ? t("carne.copied") : t("carne.copy")}
+            </Button>
+            <span role="status" className="sr-only">
+              {copied ? t("carne.copied") : ""}
+            </span>
+          </>
+        )}
         {book.uv && (
           <p className="ps-num flex items-center gap-1.5 font-ps-mono text-[0.71875rem] font-semibold text-ps-teal-deep">
             <Icon name="shield" className="h-3.5 w-3.5" />

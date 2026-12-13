@@ -1,5 +1,8 @@
-import { describe, expect, it } from "vitest"
-import { qrModules } from "./qr"
+import { afterEach, describe, expect, it, vi } from "vitest"
+import { passportUrl, qrModules } from "./qr"
+
+const mockEnv = vi.hoisted(() => ({ NEXT_PUBLIC_URL: "" }))
+vi.mock("@/config/env.public", () => ({ env: mockEnv }))
 
 const FINDER = [
   [1, 1, 1, 1, 1, 1, 1],
@@ -43,5 +46,34 @@ describe("qrModules", () => {
   it("grows with a longer payload", () => {
     const long = qrModules(`https://example.test/smartrotom/pasaporte/${"0123456789abcdef".repeat(4)}`)
     expect(long.length).toBeGreaterThan(m.length)
+  })
+})
+
+describe("passportUrl", () => {
+  const uuid = "67d9b543-5ac9-41e1-a8a5-20d7689e24a4"
+
+  afterEach(() => {
+    mockEnv.NEXT_PUBLIC_URL = ""
+    vi.unstubAllGlobals()
+  })
+
+  it("is the absolute visitor link on the configured site address", () => {
+    mockEnv.NEXT_PUBLIC_URL = "https://boffmedia.example"
+    expect(passportUrl(uuid)).toBe(`https://boffmedia.example/smartrotom/pasaporte/${uuid}`)
+  })
+
+  it("drops a trailing slash on the site address", () => {
+    mockEnv.NEXT_PUBLIC_URL = "https://boffmedia.example//"
+    expect(passportUrl(uuid)).toBe(`https://boffmedia.example/smartrotom/pasaporte/${uuid}`)
+  })
+
+  it("falls back to the page origin when no address is configured", () => {
+    vi.stubGlobal("window", { location: { origin: "http://localhost:3000" } })
+    expect(passportUrl(uuid)).toBe(`http://localhost:3000/smartrotom/pasaporte/${uuid}`)
+  })
+
+  it("encodes into a QR a phone can read (a longer payload than the bare id)", () => {
+    mockEnv.NEXT_PUBLIC_URL = "https://boffmedia.example"
+    expect(qrModules(passportUrl(uuid)).length).toBeGreaterThan(qrModules("TRS-7741-K").length)
   })
 })

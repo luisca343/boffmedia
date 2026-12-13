@@ -56,7 +56,10 @@ export interface BookApi {
   uuid: string | null
   /** The trainer has a passport (false = the closed «Sin emitir» cover and nothing else). */
   issued: boolean
-  /** SL3: reading someone else's book. Always false in SL1. */
+  /**
+   * Reading someone else's book (read-only): no copy button, no «Próximos pasos», no taxi visas,
+   * third-person copy. `issued` is then about THEIR passport — false = «Pasaporte no emitido».
+   */
   visitor: boolean
   /** The layout in force: mode, geometry, pageWidth, hideLadder, scale. */
   layout: BookLayout
@@ -185,6 +188,8 @@ const CombatesView: Slot = (p) => <Combates {...p} />
 const TablaView: Slot = (p) => <Tabla {...p} />
 const ResumenView: Slot = (p) => <Resumen {...p} />
 const DestacadosView: Slot = (p) => <Destacados {...p} />
+/** The Índice's right leaf for a visitor (their next steps are not a stranger's business). */
+const DestacadosVisitaView: Slot = (p) => <Destacados {...p} visitor />
 const ListaView: Slot = (p) => <Lista {...p} />
 const VisadosView: Slot = (p) => <Visados {...p} />
 const CronicaView: Slot = (p) => <Cronica {...p} />
@@ -196,6 +201,7 @@ const EMPTY_COPY = {
   noSeason: { title: "states.empty.noSeason.title", body: "states.empty.noSeason.body" },
   firstBattle: { title: "states.empty.firstBattle.title", body: "states.empty.firstBattle.body" },
   bitacora: { title: "states.empty.bitacora.title", body: "states.empty.bitacora.body" },
+  bitacoraVisitor: { title: "states.empty.bitacora.title", body: "bitacora.emptyVisitor" },
   cronica: { title: "states.empty.cronica.title", body: "states.empty.cronica.body" },
   fallback: { title: "states.empty.fallback.title", body: "states.empty.fallback.body" },
 } as const
@@ -210,15 +216,19 @@ export function StateLeaf({
   book,
 }: {
   chapter: ChapterKey
-  status: "error" | "offline" | "empty"
+  status: "error" | "offline" | "empty" | "sealed"
   book: BookApi
 }) {
   const t = useTranslations("pasaporte")
 
-  let icon: "alert" | "off" | "book" = "book"
+  let icon: "alert" | "off" | "book" | "lock" = "book"
   let title: string
   let body: string
-  if (status === "error") {
+  if (status === "sealed") {
+    icon = "lock"
+    title = t("bitacora.sealed.title")
+    body = t("bitacora.sealed.body")
+  } else if (status === "error") {
     icon = "alert"
     title = t("states.error.title")
     body = t("states.error.body")
@@ -235,20 +245,23 @@ export function StateLeaf({
             ? EMPTY_COPY.firstBattle
             : EMPTY_COPY.noSeason
           : chapterKey === "bitacora"
-            ? EMPTY_COPY.bitacora
+            ? book.visitor
+              ? EMPTY_COPY.bitacoraVisitor
+              : EMPTY_COPY.bitacora
             : chapterKey === "cronica"
               ? EMPTY_COPY.cronica
               : EMPTY_COPY.fallback
     title = t(copy.title)
-    body = t(copy.body)
+    // A visitor's empty team is told in the third person (RF-42).
+    body = chapterKey === "equipo" && book.visitor ? t("equipo.noTeamVisitor") : t(copy.body)
   }
 
   return (
-    <div role={status === "empty" ? undefined : "alert"} className="m-auto grid max-w-[24rem] justify-items-center gap-2 text-center">
+    <div role={status === "empty" || status === "sealed" ? undefined : "alert"} className="m-auto grid max-w-[24rem] justify-items-center gap-2 text-center">
       <Icon name={icon} className="h-8 w-8 text-ps-chapter-deep opacity-85 group-data-[mode=compact]/book:h-6 group-data-[mode=compact]/book:w-6" />
       <h2 className="font-ps-ceremony text-[1.5rem] leading-[1.1] text-ps-ink">{title}</h2>
       <p className="text-[0.8125rem] leading-snug text-ps-ink-soft">{body}</p>
-      {status !== "empty" && (
+      {status !== "empty" && status !== "sealed" && (
         <Button variant="line" size="md" className="mt-2" onClick={() => book.retry(chapterKey)}>
           {t("states.retry")}
         </Button>
@@ -331,6 +344,8 @@ function Body({ leaf, facing, side, book }: ChapterProps) {
       return <BackCoverView leaf={leaf} facing={facing} side={side} book={book} />
     case "indice":
       return <IndiceView leaf={leaf} facing={facing} side={side} book={book} />
+    case "destacadosVisita":
+      return <DestacadosVisitaView leaf={leaf} facing={facing} side={side} book={book} />
     case "pasos":
       return <PasosView leaf={leaf} facing={facing} side={side} book={book} />
     case "identidad":

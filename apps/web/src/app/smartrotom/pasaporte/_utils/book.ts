@@ -121,6 +121,7 @@ export type LeafKind =
   | "back"
   | "indice"
   | "pasos"
+  | "destacadosVisita"
   | "identidad"
   | "carne"
   | "equipo"
@@ -163,8 +164,8 @@ export interface Leaf {
   first?: boolean
   /** `sellos` in Competiciones: the larger seals. */
   large?: boolean
-  /** `estado` only: which state it tells. */
-  status?: "error" | "offline" | "empty"
+  /** `estado` only: which state it tells. `sealed` = the visitor's Bitácora, whose visas are the holder's alone. */
+  status?: "error" | "offline" | "empty" | "sealed"
   /** `vacia` only: plain paper with no notice (the page facing a state leaf). */
   mute?: boolean
 }
@@ -181,8 +182,10 @@ export interface Spread {
 }
 
 export interface BookView {
-  /** The trainer has a passport. False = the book is the closed cover and nothing else. */
+  /** The trainer has a passport. False = the book is the closed cover and nothing else (positions locked). */
   issued: boolean
+  /** Reading someone else's book: Índice faces the highlights, Bitácora ends on the sealed leaf. */
+  visitor?: boolean
   status: Record<ChapterKey, ChapterStatus>
   /** Gym badges grouped by circuit, in the order the API lists them. */
   circuits: { name: string; ids: string[] }[]
@@ -311,7 +314,12 @@ export function buildSpreads(view: BookView, mode: LayoutMode): Spread[] {
   const push = (s: Spread) => spreads.push(s)
 
   // indice — always drawn: failed sources print «—» inside it, the book itself stays readable.
-  push({ chapter: "indice", left: leaf("indice", "indice"), right: leaf("pasos", "indice"), ficha: false })
+  push({
+    chapter: "indice",
+    left: leaf("indice", "indice"),
+    right: leaf(view.visitor ? "destacadosVisita" : "pasos", "indice"),
+    ficha: false,
+  })
 
   // identidad — the identity page and the carné
   if (st.identidad !== "ok") push(stateSpread("identidad", st.identidad))
@@ -433,21 +441,35 @@ export function buildSpreads(view: BookView, mode: LayoutMode): Spread[] {
     })
   }
 
-  // bitacora — every stamp, `sellos` per leaf, two leaves per spread
+  // bitacora — every stamp, `sellos` per leaf, two leaves per spread. A visitor never gets the taxi
+  // visas (the StarBank is the holder's alone): the stamps are followed by ONE sealed leaf, and a
+  // book with no stamps shows the empty state facing it.
+  const sealed = (): Leaf => leaf("estado", "bitacora", { status: "sealed" })
   if (st.bitacora !== "ok") push(stateSpread("bitacora", st.bitacora))
-  else if (view.stamps.length === 0) push(stateSpread("bitacora", "empty"))
-  else {
-    const pages = chunk(view.stamps, n.sellos)
+  else if (view.stamps.length === 0) {
+    if (view.visitor) {
+      push({
+        chapter: "bitacora",
+        left: leaf("estado", "bitacora", { status: "empty" }),
+        right: sealed(),
+        ficha: false,
+      })
+    } else push(stateSpread("bitacora", "empty"))
+  } else {
+    const pages: (string[] | null)[] = chunk(view.stamps, n.sellos)
+    if (view.visitor) pages.push(null)
     for (let i = 0; i < pages.length; i += 2) {
-      const mk = (idx: number): Leaf =>
-        pages[idx] === undefined
-          ? leaf("vacia", "bitacora")
-          : leaf("visados", "bitacora", {
-              ids: pages[idx],
-              first: idx === 0,
-              from: idx * n.sellos + 1,
-              total: view.stamps.length,
-            })
+      const mk = (idx: number): Leaf => {
+        const page = pages[idx]
+        if (page === undefined) return leaf("vacia", "bitacora")
+        if (page === null) return sealed()
+        return leaf("visados", "bitacora", {
+          ids: page,
+          first: idx === 0,
+          from: idx * n.sellos + 1,
+          total: view.stamps.length,
+        })
+      }
       push({ chapter: "bitacora", left: mk(i), right: mk(i + 1), ficha: false })
     }
   }
