@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useState, type ReactNode } from "react"
 import { useRouter } from "next/navigation"
 import { useFormatter, useTranslations } from "next-intl"
 import { useAuditoria, useCiudadano, useExpediente, useNotas } from "../../_hooks/queries"
@@ -11,6 +11,7 @@ import { casesOfPerson } from "../../_utils/cases"
 import { townName } from "../../_utils/format"
 import { isReserved, nameOf } from "../../_utils/personRef"
 import { BackButton, Button, DetailPane, Facts, Parties, Section, Stamp, Tag, Timeline, Why, type Party, type TimelineEntry, type Tone } from "../boletin"
+import { ArticleLink } from "../sede/ArticleLink"
 import { outcomeText } from "../sede/outcomeText"
 import { useLockText } from "../shell/ShellContext"
 import { useCaseActions } from "./caseActions"
@@ -200,7 +201,7 @@ export function CaseDetail({
 
   // The people, then the two whose civic standing staff read (the citizen side of the case).
   let people: Array<{ role: string; ref: PlayerRef | null; note?: string; standing?: boolean; empty?: string }> = []
-  let facts: Array<{ label: string; value: string }> = []
+  let facts: Array<{ label: string; value: ReactNode }> = []
   let bodyLabel = t(`bodyLabel.${item.kind}`)
   let body = item.title
   let decision: string | null = null
@@ -245,6 +246,7 @@ export function CaseDetail({
       { label: t("facts.amount"), value: money(m.amount) },
       m.paidAt ? { label: t("facts.paid"), value: day(m.paidAt) } : { label: t(item.status === "late" ? "facts.wasDue" : "facts.due"), value: due ? day(due) : t("noDue") },
       { label: t("facts.issued"), value: day(m.createdAt) },
+      ...(m.article ? [{ label: t("facts.article"), value: <ArticleLink number={m.article} /> }] : []),
     ]
     body = m.reason
     add(m.createdAt, m.issuedBy.username, t("log.fined"))

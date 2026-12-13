@@ -108,6 +108,7 @@ export class HaciendaService {
       amount: m.amount,
       status: m.status,
       reason: m.reason,
+      article: m.article ?? null,
       issuedBy: toPersonRef(m.issuedByUuid, names) as any,
       denunciaId: m.denunciaId,
       paidTxId: m.paidTxId,
@@ -195,6 +196,16 @@ export class HaciendaService {
       throw new BadRequestException({
         message: `A fine cannot exceed ${GOB_RULES.multaMax}`,
         userMessage: `Una multa no puede superar los ${GOB_RULES.multaMax} ₽.`,
+      });
+    }
+    // The article is optional, but a cited one must be a stored Normativa article.
+    if (
+      dto.article &&
+      !(await this.haciendaRepository.normativaExists(dto.article))
+    ) {
+      throw new BadRequestException({
+        message: `Article ${dto.article} is not in the Normativa`,
+        userMessage: `El artículo ${dto.article} no existe en la Normativa.`,
       });
     }
 

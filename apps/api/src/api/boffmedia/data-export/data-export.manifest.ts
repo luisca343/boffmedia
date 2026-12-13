@@ -98,6 +98,7 @@ import {
   gobiernoBuscados,
   gobiernoCasoNotas,
   gobiernoCarteles,
+  gobiernoConsultaVotos,
   gobiernoDenuncias,
   gobiernoEventoCapturas,
   gobiernoEventoVotos,
@@ -1243,6 +1244,14 @@ export const EXPORTED_TABLES: readonly ExportedTable[] = [
       'Sightings you reported of a wanted person: where you saw them and what you wrote.',
   },
   {
+    table: 'rotom_gobierno_consulta_votos',
+    section: 'government',
+    drizzle: gobiernoConsultaVotos,
+    ownedBy: [{ column: gobiernoConsultaVotos.voterUuid, key: 'mcUuid' }],
+    meaning:
+      'Your votes in government consultas: which option you chose and when. Other voters and the counts are not included.',
+  },
+  {
     table: 'rotom_gobierno_patrulla_oficiales',
     section: 'government',
     drizzle: gobiernoPatrullaOficiales,
@@ -1446,6 +1455,16 @@ export const EXCLUDED_TABLES: readonly ExcludedTable[] = [
     reason: 'NPC appearance configuration.',
   },
   { table: 'rotom_gobierno_tasas', reason: 'Tax-rate configuration.' },
+  {
+    table: 'rotom_gobierno_consultas',
+    reason:
+      'Official consultas published by the government: public content, not personal data.',
+  },
+  {
+    table: 'rotom_gobierno_normativa',
+    reason:
+      'Official rules text published by the government, the same for everyone.',
+  },
   { table: 'rotom_gobierno_zonas', reason: 'Zoning configuration.' },
   {
     table: 'rotom_gobierno_patrullas',

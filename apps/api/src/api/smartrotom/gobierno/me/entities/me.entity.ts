@@ -66,6 +66,15 @@ export class GobiernoTramiteMultaEntity {
   @ApiPropertyOptional({ type: Date, nullable: true })
   expiresAt?: Date | null;
 
+  @ApiPropertyOptional({
+    type: String,
+    nullable: true,
+    example: '2.3',
+    description:
+      'Normativa article number the fine cites (null on older fines)',
+  })
+  article?: string | null;
+
   @ApiProperty({
     description: 'Derived: unpaid, past its due date and not appealed',
   })

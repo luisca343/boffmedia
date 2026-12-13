@@ -5,7 +5,10 @@ import { drizzle } from 'drizzle-orm/mysql2';
 import * as mysql from 'mysql2/promise';
 
 import { boffMediaRoles } from '../_db/schema/BoffMedia';
-import { gobiernoTasas } from '../_db/schema/SmartRotomGobierno';
+import {
+  gobiernoNormativa,
+  gobiernoTasas,
+} from '../_db/schema/SmartRotomGobierno';
 import { seedHouseAccounts } from './house-accounts';
 import pino from 'pino';
 
@@ -60,6 +63,123 @@ export const TASAS = [
   },
 ];
 
+// The Normativa as drawn in the design (4 titles, 13 articles). Seeded insert-if-missing on
+// `number`: once the Alcalde edits an article in Publicar the seed must never put the original
+// text back, so an existing row is left exactly as it is.
+export const NORMATIVA: ReadonlyArray<{
+  titleNumber: number;
+  titleName: string;
+  number: string;
+  name: string;
+  text: string;
+  sanction: string | null;
+}> = [
+  {
+    titleNumber: 1,
+    titleName: 'Convivencia',
+    number: '1.1',
+    name: 'Respeto entre entrenadores',
+    text: 'Se sancionan el acoso, los insultos y la suplantación de otro jugador.',
+    sanction: '500 – 3.000 ₽',
+  },
+  {
+    titleNumber: 1,
+    titleName: 'Convivencia',
+    number: '1.2',
+    name: 'Cofres y pertenencias',
+    text: 'Lo que hay en un cofre ajeno es de su dueño, esté protegido o no.',
+    sanction: '800 – 5.000 ₽ y devolución',
+  },
+  {
+    titleNumber: 1,
+    titleName: 'Convivencia',
+    number: '1.3',
+    name: 'Daños en parcela ajena',
+    text: 'Romper, quemar, inundar o pisar cultivos en una parcela que no es tuya.',
+    sanction: '600 – 4.000 ₽ y reparación',
+  },
+  {
+    titleNumber: 2,
+    titleName: 'Parcelas y construcción',
+    number: '2.1',
+    name: 'Límites de la parcela',
+    text: 'Nada puede sobresalir del límite marcado en el catastro, tampoco bajo tierra ni sobre el agua.',
+    sanction: '1.000 – 2.500 ₽',
+  },
+  {
+    titleNumber: 2,
+    titleName: 'Parcelas y construcción',
+    number: '2.2',
+    name: 'Altura y uso de la zona',
+    text: 'Cada zona fija una altura máxima y un uso. Consulta la ficha de tu zona en el Mapa.',
+    sanction: '500 – 2.000 ₽',
+  },
+  {
+    titleNumber: 2,
+    titleName: 'Parcelas y construcción',
+    number: '2.4',
+    name: 'Horario de obra',
+    text: 'En zona residencial, las obras con explosivos o maquinaria terminan a las 22:00.',
+    sanction: '300 – 900 ₽',
+  },
+  {
+    titleNumber: 2,
+    titleName: 'Parcelas y construcción',
+    number: '2.6',
+    name: 'Embargo de parcela',
+    text: 'Tres sanciones firmes por la misma parcela en treinta días permiten al Gobierno embargarla y sacarla a subasta.',
+    sanction: 'Pérdida de la parcela',
+  },
+  {
+    titleNumber: 3,
+    titleName: 'Comercio y vía pública',
+    number: '3.1',
+    name: 'Puestos del mercado',
+    text: 'Solo se vende en parcelas comerciales o en los puestos que el Gobierno reparte en las ferias.',
+    sanction: '800 ₽',
+  },
+  {
+    titleNumber: 3,
+    titleName: 'Comercio y vía pública',
+    number: '3.2',
+    name: 'Carteles',
+    text: 'Los carteles en rutas y plazas los coloca el Gobierno. Pide el tuyo en el Despacho.',
+    sanction: '300 ₽',
+  },
+  {
+    titleNumber: 3,
+    titleName: 'Comercio y vía pública',
+    number: '3.4',
+    name: 'Pokémon en zona comercial',
+    text: 'Sin combates entre los puestos; los Pokémon de más de dos metros van en su Poké Ball.',
+    sanction: '400 – 1.200 ₽',
+  },
+  {
+    titleNumber: 4,
+    titleName: 'Sanciones y recursos',
+    number: '4.1',
+    name: 'Plazo de pago',
+    text: 'Una multa se paga en siete días desde Mis trámites. Vencido el plazo, pasa a «Observado».',
+    sanction: null,
+  },
+  {
+    titleNumber: 4,
+    titleName: 'Sanciones y recursos',
+    number: '4.2',
+    name: 'Apelación',
+    text: 'Puedes apelar una multa mientras esté pendiente o hasta siete días después de pagarla. Si se anula, se devuelve el importe.',
+    sanction: null,
+  },
+  {
+    titleNumber: 4,
+    titleName: 'Sanciones y recursos',
+    number: '4.3',
+    name: 'Busca y captura',
+    text: 'Solo un oficial puede detener. Quien dé el aviso que lleve a la captura cobra la recompensa.',
+    sanction: null,
+  },
+];
+
 export async function main() {
   // This module's constants are also imported by the credential-free SQL drift check.
   dotenv.config({ quiet: true });
@@ -99,6 +219,16 @@ export async function main() {
           amount: tasa.amount,
         },
       });
+  }
+
+  // ── Normativa ─────────────────────────────────────────────────────────────────
+  // Insert-if-missing on the unique `number`: never overwrites an article the Alcalde edited.
+  logger.info('Seeding rotom_gobierno_normativa…');
+  for (const art of NORMATIVA) {
+    await db
+      .insert(gobiernoNormativa)
+      .values(art)
+      .onDuplicateKeyUpdate({ set: { number: sql`number` } });
   }
 
   // ── Zonas ──────────────────────────────────────────────────────────────────────

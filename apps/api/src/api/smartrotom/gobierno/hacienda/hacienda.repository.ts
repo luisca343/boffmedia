@@ -7,6 +7,7 @@ import {
   gobiernoAuditoria,
   gobiernoCasoNotas,
   gobiernoMultas,
+  gobiernoNormativa,
   gobiernoTasas,
   GobiernoMulta,
   GobiernoTasa,
@@ -75,9 +76,20 @@ export class HaciendaRepository {
       reason: data.reason,
       issuedByUuid: data.issuedBy,
       denunciaId: data.denunciaId,
+      article: data.article ?? null,
       expiresAt: data.expiresAt,
     });
     return (await this.findMulta(result[0].insertId)) as GobiernoMulta;
+  }
+
+  /** True when `number` is an article of the stored Normativa (the only articles a fine may cite). */
+  async normativaExists(number: string): Promise<boolean> {
+    const rows = await this.db
+      .select({ id: gobiernoNormativa.id })
+      .from(gobiernoNormativa)
+      .where(eq(gobiernoNormativa.number, number))
+      .limit(1);
+    return rows.length > 0;
   }
 
   /** Which of these fines have an OPEN appeal, pending or reviewing (those are never «Vencida»). */

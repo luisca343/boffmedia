@@ -5,11 +5,12 @@ import { useRouter } from "next/navigation"
 import { useQuery } from "@tanstack/react-query"
 import { useFormatter, useTranslations } from "next-intl"
 import { GobiernoService } from "@/services/api/smartrotom/gobiernoService"
-import { gobKeys, useAnuncios, useBuscados, useEventos } from "../../_hooks/queries"
+import { gobKeys, useAnuncios, useBuscados, useConsultas, useEventos } from "../../_hooks/queries"
 import { useGobMe } from "../../_hooks/useGobMe"
 import { useTramites } from "../../_hooks/useTramites"
 import type { Buscado, Paged } from "../../_types"
 import { GOBIERNO_ROOT } from "../../_utils/boletinNav"
+import { isConsultaOpen } from "../../_utils/consultas"
 import { PHASE_TONE, isOpenPhase, phaseOf, relevantDate, sortEventos } from "../../_utils/eventos"
 import { townName } from "../../_utils/format"
 import { mapPaged, normalizeBuscado } from "../../_utils/personRef"
@@ -40,8 +41,9 @@ type Matter = { key: string; title: string; meta: string; cta?: string; civ?: bo
  * Sede › Portada: today's front page. The left column is the Government's own voice (the lead
  * announcement and three briefs); the right is «Tus asuntos», what waits on the player, ordered by
  * rule: an order against them, fines to pay, then reports and appeals they are following. Under the
- * briefs, what is open in Eventos today and the top wanted posters tease their screens. Pieces whose
- * screens are not built yet (auctions, polls) are not teased.
+ * briefs, what is open in Eventos and Consultas today and the top wanted posters tease their screens.
+ * A consulta the player has not voted in also waits under «Tus asuntos». Pieces whose screens are not
+ * built yet (auctions) are not teased.
  */
 export function Portada() {
   const t = useTranslations("boletin.sede.portada")
@@ -59,6 +61,7 @@ export function Portada() {
   const wanted = useWantedAgainstMe(uuid)
   const posters = useBuscados({ status: "active", pageSize: 20 })
   const events = useEventos()
+  const consultas = useConsultas(uuid)
 
   const day = (iso: string | Date) => format.dateTime(new Date(iso), { day: "numeric", month: "short" })
   const money = (n: number) => `${format.number(n)} ₽`
@@ -72,6 +75,10 @@ export function Portada() {
   )
   const topPosters = useMemo(() => [...(posters.data?.items ?? [])].filter((b) => b.status === "active").sort((a, b) => b.bounty - a.bounty).slice(0, 3), [posters.data])
   const openEvents = useMemo(() => sortEventos(events.data ?? []).filter((e) => isOpenPhase(phaseOf(e))).slice(0, 3), [events.data])
+  const openConsultas = useMemo(
+    () => (consultas.data ?? []).filter((c) => isConsultaOpen(c, Date.now())).sort((a, b) => Date.parse(a.expiresAt) - Date.parse(b.expiresAt)),
+    [consultas.data],
+  )
   const lead = notices[0]
   const briefs = notices.slice(1, 4)
   const kicker = (a: (typeof notices)[number]) => `${tn(a.kind)} · ${a.town ? townName(a.town) : t("allTeras")} · ${day(a.publishedAt)}`
@@ -102,6 +109,11 @@ export function Portada() {
     if (i.kind === "apelacion" && open) {
       matters.push({ key: i.key, title: t("matterAppeal", { code: i.code }), meta: t("matterAppealMeta"), cta: t("view"), go: () => router.push(`${GOBIERNO_ROOT}/tramites?id=${encodeURIComponent(i.code)}`) })
     }
+  }
+
+  for (const c of openConsultas) {
+    if (c.myVote == null)
+      matters.push({ key: `consulta:${c.id}`, title: t("matterConsulta"), meta: c.question, cta: t("vote"), go: () => router.push(`${GOBIERNO_ROOT}/consultas?id=${encodeURIComponent(c.code)}`) })
   }
 
   const report = citizenLock(me, { offline: shell.offline, money: true })
@@ -197,6 +209,36 @@ export function Portada() {
               </div>
             </section>
           )}
+          {openConsultas.length > 0 && (
+            <section className="mt-6 border-t border-[var(--i)] pt-3" aria-label={t("consultasTitle")}>
+              <div className="flex items-baseline justify-between gap-3">
+                <div>
+                  <h2 className="h3">{t("consultasTitle")}</h2>
+                  <p className="mut text-[13px]">{t("consultasSub")}</p>
+                </div>
+                <Button size="sm" onClick={() => router.push(`${GOBIERNO_ROOT}/consultas`)}>
+                  {t("consultasAll")}
+                </Button>
+              </div>
+              <div className="mt-2 grid grid-cols-3 gap-x-6 gbq-phone:grid-cols-1">
+                {openConsultas.slice(0, 3).map((c) => (
+                  <button
+                    key={c.id}
+                    type="button"
+                    className="flex flex-col items-start gap-1 border-b border-[var(--h)] py-3 text-left gbq-short:py-2"
+                    onClick={() => router.push(`${GOBIERNO_ROOT}/consultas?id=${encodeURIComponent(c.code)}`)}
+                  >
+                    <span className="kick">{t("consultaKicker")}</span>
+                    <span className="serif text-[18px] font-semibold leading-[1.2] gbq-short:text-[15px]">{c.question}</span>
+                    <span className="flex flex-wrap items-center gap-2 text-[13px] text-[var(--m)]">
+                      <Tag tone={c.myVote != null ? "ok" : "live"}>{t(c.myVote != null ? "consultaVoted" : "consultaOpen")}</Tag>
+                      {t("consultaCloses", { date: day(c.expiresAt) })}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </section>
+          )}
           {topPosters.length > 0 && (
             <section className="mt-6 border-t border-[var(--i)] pt-3" aria-label={t("wantedTitle")}>
               <div className="flex items-baseline justify-between gap-3">
@@ -268,6 +310,9 @@ export function Portada() {
             {reportWhy && <Why id="gb-portada-why">{reportWhy}</Why>}
             <Button icon="tramites" style={{ justifyContent: "flex-start" }} onClick={() => router.push(`${GOBIERNO_ROOT}/tramites`)}>
               {t("goTramites")}
+            </Button>
+            <Button icon="normativa" style={{ justifyContent: "flex-start" }} onClick={() => router.push(`${GOBIERNO_ROOT}/normativa`)}>
+              {t("goNormativa")}
             </Button>
           </div>
         </aside>

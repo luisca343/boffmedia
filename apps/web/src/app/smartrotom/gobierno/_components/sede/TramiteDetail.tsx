@@ -12,6 +12,7 @@ import type { TramiteApelacion, TramiteAviso, TramiteDenuncia, TramiteMulta } fr
 import { BackButton, Button, Dialog, DetailPane, Facts, WrittenNoteDialog, Section, Stamp, Tag, Timeline, Why, type TimelineEntry } from "../boletin"
 import { citizenLock, useLockText, useShell } from "../shell/ShellContext"
 import { AppealDialog } from "./AppealDialog"
+import { ArticleLink } from "./ArticleLink"
 import { PayFineDialog } from "./PayFineDialog"
 import { apelacionOfMulta, canPay, dueAt, headline, isLate, lookOf, multaOfApelacion } from "./tramiteMeta"
 
@@ -77,6 +78,7 @@ export function TramiteDetail({
       { label: t("amount"), value: money(m.amount) },
       m.paidAt ? { label: t("paid"), value: day(m.paidAt) } : { label: t("due"), value: due ? day(due) : t("noDue") },
       { label: t("issued"), value: day(m.createdAt) },
+      ...(m.article ? [{ label: t("article"), value: <ArticleLink number={m.article} /> }] : []),
     ]
     // `withFineStatus` already marked an unpaid fine under appeal; a paid one keeps `paid` but still waits on its appeal.
     const underAppeal = m.status === "appealed" || (m.status === "paid" && isAppealOpen(appeal?.status))

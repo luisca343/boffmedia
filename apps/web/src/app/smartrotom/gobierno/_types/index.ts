@@ -186,7 +186,9 @@ export interface BitacoraEntry extends Omit<GobiernoBitacoraEntity, "officer" | 
 
 // ─── Hacienda ─────────────────────────────────────────────────────────────────
 
-export interface Multa extends Omit<GobiernoMultaEntity, "player" | "status" | "issuedBy" | "paidAt"> {
+export interface Multa extends Omit<GobiernoMultaEntity, "player" | "status" | "issuedBy" | "paidAt" | "article"> {
+  /** Number of the Normativa article the fine cites («2.4»); null on fines issued before Normativa existed. */
+  article?: string | null
   player: PlayerRef
   /** Narrows the wire's `string` to the statuses this app actually renders. */
   status: "pending" | "paid" | "cancelled" | "appealed"
@@ -402,6 +404,8 @@ export type TramiteMulta = {
   amount: number
   status: string
   reason: string
+  /** Number of the Normativa article the fine cites; absent or null when it cites none. */
+  article?: string | null
   createdAt: string
   paidAt?: string | null
   /** Pay-by date; null on fines issued before due dates existed (those never expire). */
@@ -501,3 +505,50 @@ export type CasoNota = {
   text: string
   createdAt: string
 }
+
+// ─── Consultas and Normativa ───────────────────────────────────────────────────
+//
+// Defined here from the API entities (apps/api/.../gobierno/{consultas,normativa}/entities), like
+// Me and Tramites above, until `pnpm generate:shared` lands the generated ones.
+
+export type ConsultaOption = {
+  index: number
+  label: string
+  /** Null while the server withholds results: the caller has not voted, the consulta is open and the caller is not staff. */
+  votes: number | null
+}
+
+export type Consulta = {
+  id: number
+  code: string
+  question: string
+  context: string
+  /** Derived by the server: closed early by the Alcalde or past its close time. */
+  status: "open" | "closed"
+  /** Close time. */
+  expiresAt: string
+  createdBy: PlayerRef
+  createdAt: string
+  options: ConsultaOption[]
+  /** True when per-option counts are included: the caller voted, it is closed, or the caller is staff. */
+  resultsVisible: boolean
+  totalVotes: number | null
+  /** The caller's own choice (an option index); never anyone else's. */
+  myVote: number | null
+}
+
+export type Articulo = {
+  id: number
+  titleNumber: number
+  titleName: string
+  /** «2.4»: the key an officer cites on a fine. */
+  number: string
+  name: string
+  text: string
+  sanction?: string | null
+  updatedAt: string
+}
+
+export type Titulo = { number: number; name: string; articles: Articulo[] }
+
+export type Normativa = { titles: Titulo[]; articleCount: number }

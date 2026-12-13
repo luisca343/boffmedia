@@ -4,11 +4,13 @@ import { IS_PUBLIC_KEY } from '@api/_utils/decorators/public.decorator';
 import { ROLES_METADATA_KEY } from '@api/_utils/decorators/roles.decorator';
 import { USER_ROLES } from '@api/_utils/auth/roles.constants';
 import { AdministracionController } from '../administracion/administracion.controller';
+import { ConsultasController } from '../consultas/consultas.controller';
 import { EventosController } from '../eventos/eventos.controller';
 import { GeneralController } from '../general/general.controller';
 import { HaciendaController } from '../hacienda/hacienda.controller';
 import { JusticiaController } from '../justicia/justicia.controller';
 import { MeController } from '../me/me.controller';
+import { NormativaController } from '../normativa/normativa.controller';
 import { NotasController } from '../notas/notas.controller';
 import { PoblacionController } from '../poblacion/poblacion.controller';
 import { SeguridadController } from '../seguridad/seguridad.controller';
@@ -20,11 +22,13 @@ type Ctor = { prototype: object; name: string };
 
 const CONTROLLERS: Ctor[] = [
   AdministracionController,
+  ConsultasController,
   EventosController,
   GeneralController,
   HaciendaController,
   JusticiaController,
   MeController,
+  NormativaController,
   NotasController,
   PoblacionController,
   SeguridadController,
@@ -103,6 +107,14 @@ const EXPECTED: Record<string, Record<string, GobNeedKey>> = {
     updateEspecie: 'evento',
     deleteEspecie: 'evento',
   },
+  ConsultasController: {
+    create: 'consulta',
+    close: 'consulta',
+  },
+  NormativaController: {
+    create: 'normativa',
+    update: 'normativa',
+  },
   PoblacionController: {
     grantRole: 'nombrar',
     revokeRole: 'nombrar',
@@ -122,6 +134,8 @@ const CITIZEN_WRITES = new Set([
   'HaciendaController.payMulta',
   'UrbanismoController.placeBid',
   'EventosController.voteObra',
+  // A citizen's vote: any signed-in identity; the voter is the session, never a body value.
+  'ConsultasController.vote',
   'EventosController.registerCaptura',
 ]);
 

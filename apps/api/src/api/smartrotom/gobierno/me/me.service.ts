@@ -91,6 +91,7 @@ export class MeService {
         createdAt: m.createdAt,
         paidAt: m.paidAt,
         expiresAt: m.expiresAt ?? null,
+        article: m.article ?? null,
         // Derived like the fines list: unpaid, past due, no OPEN appeal. No due date, never overdue.
         overdue:
           m.status === 'pending' &&

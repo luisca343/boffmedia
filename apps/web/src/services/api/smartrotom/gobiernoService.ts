@@ -141,6 +141,13 @@ export class GobiernoService {
   static createAnuncio = (body: unknown) => rotomPOST<unknown>("/gobierno/anuncios", body)
   static updateAnuncio = (id: number, body: unknown) => rotomPATCH<unknown>(`/gobierno/anuncios/${id}`, body)
   static deleteAnuncio = (id: number) => rotomDELETE<unknown>(`/gobierno/anuncios/${id}`)
+  static consultas = () => rotomGET<unknown>("/gobierno/consultas")
+  static createConsulta = (body: unknown) => rotomPOST<unknown>("/gobierno/consultas", body)
+  static closeConsulta = (id: number) => rotomPOST<unknown>(`/gobierno/consultas/${id}/close`, {})
+  static voteConsulta = (id: number, choice: number) => rotomPOST<unknown>(`/gobierno/consultas/${id}/voto`, { choice })
+  static normativa = () => rotomGET<unknown>("/gobierno/normativa")
+  static createArticulo = (body: unknown) => rotomPOST<unknown>("/gobierno/normativa", body)
+  static updateArticulo = (id: number, body: unknown) => rotomPATCH<unknown>(`/gobierno/normativa/${id}`, body)
   static auditoria = (q?: Query) => rotomGET<unknown>(`/gobierno/auditoria${qs(q)}`)
 
   // ── Eventos ────────────────────────────────────────────────────────────────

@@ -24,6 +24,8 @@ export const SEDE_ITEMS: readonly BoletinNavItem[] = [
   { id: "tablon", slug: "tablon", labelKey: "tablon", icon: "tablon" },
   { id: "sebusca", slug: "se-busca", labelKey: "sebusca", icon: "sebusca" },
   { id: "eventos", slug: "eventos", labelKey: "eventos", icon: "eventos" },
+  { id: "consultas", slug: "consultas", labelKey: "consultas", icon: "consultas" },
+  { id: "normativa", slug: "normativa", labelKey: "normativa", icon: "normativa" },
 ]
 
 export const DESPACHO_ITEMS: readonly BoletinNavItem[] = [

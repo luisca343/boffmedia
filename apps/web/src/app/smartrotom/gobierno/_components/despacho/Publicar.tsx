@@ -5,22 +5,30 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import { useFormatter, useTranslations } from "next-intl"
 import { userMessageFrom } from "@/services/boffAPI"
 import {
+  useCloseConsulta,
+  useConsultas,
   useCreateAnuncio,
+  useCreateArticulo,
+  useCreateConsulta,
   useCreateEvento,
   useDeleteAnuncio,
   useEventoEspecies,
   useEventoObras,
   useEventos,
   useAnuncios,
+  useNormativa,
   useUpdateAnuncio,
+  useUpdateArticulo,
   useUpdateEvento,
 } from "../../_hooks/queries"
 import { useGobMe } from "../../_hooks/useGobMe"
-import type { Anuncio, Evento, EventoWeights } from "../../_types"
+import type { Anuncio, Articulo, Consulta, Evento, EventoWeights, Titulo } from "../../_types"
 import { gate, type Lock } from "../../_utils/locks"
 import { GOBIERNO_ROOT } from "../../_utils/boletinNav"
 import { PHASE_TONE, WEIGHT_KEYS, obraScore, phaseOf, signedWhole, sortEventos, weightsSum, wholeNumber, zoneArea } from "../../_utils/eventos"
 import { townName } from "../../_utils/format"
+import { CONSULTA_CONTEXT, CONSULTA_OPTION_MAX, CONSULTA_OPTIONS, CONSULTA_QUESTION, hasConsultaErrors, isConsultaOpen, leadingOptions, sharePercent, validateConsulta, type ConsultaErrors } from "../../_utils/consultas"
+import { ARTICLE_NAME, ARTICLE_NUMBER_MAX, ARTICLE_SANCTION_MAX, ARTICLE_TEXT, TITLE_NAME, articleNumbers, hasArticleErrors, validateArticle, type ArticleErrors } from "../../_utils/normativa"
 import {
   AreaField,
   BackButton,
@@ -36,6 +44,7 @@ import {
   Rows,
   Section,
   SegField,
+  SelectField,
   Skeleton,
   Split,
   Stamp,
@@ -48,8 +57,8 @@ import {
 import { useLockText, useShell } from "../shell/ShellContext"
 import { EspeciesDialog, ObraDialog } from "./EventoRegistros"
 
-type TabId = "tablon" | "eventos"
-const TABS: TabId[] = ["tablon", "eventos"]
+type TabId = "tablon" | "eventos" | "consultas" | "normativa"
+const TABS: TabId[] = ["tablon", "eventos", "consultas", "normativa"]
 const KIND_TONE: Record<Anuncio["kind"], Tone> = { anuncio: "neu", alerta: "bad", evento: "live" }
 const TITLE_MIN = 6
 const BODY_MIN = 10
@@ -57,8 +66,8 @@ const BODY_MIN = 10
 const DEFAULT_WEIGHTS: EventoWeights = { tamano: 30, ivs: 30, shiny: 15, nivel: 10, especie: 15 }
 
 /**
- * Despacho › Publicar: the editing side of the Sede. Two tabs (`?tab=`): the Tablón notices and the
- * events. Everything here is the Alcalde's: below that rank the page stays readable, every control
+ * Despacho › Publicar: the editing side of the Sede. Four tabs (`?tab=`): the Tablón notices, the
+ * events, the consultas and the Normativa. Everything here is the Alcalde's: below that rank the page stays readable, every control
  * is disabled and ONE line at the top says why (the server's own sentence), not one per button.
  * Every action confirms with a flash line; there is no undo, so withdrawing and closing ask first.
  */
@@ -68,7 +77,7 @@ export function Publicar() {
   const pathname = usePathname()
   const params = useSearchParams()
   const { isLoading } = useGobMe()
-  const tab: TabId = params.get("tab") === "eventos" ? "eventos" : "tablon"
+  const tab: TabId = TABS.find((id) => id === params.get("tab")) ?? "tablon"
   const go = (id: string) => router.push(id === "tablon" ? pathname : `${pathname}?tab=${id}`, { scroll: false })
 
   if (isLoading) return <Skeleton />
@@ -83,14 +92,14 @@ export function Publicar() {
       </header>
       <Tabs label={t("tabsLabel")} idBase="gb-publicar" items={TABS.map((id) => ({ id, label: t(`tabs.${id}`) }))} value={tab} onChange={go} />
       <div role="tabpanel" id="gb-publicar-panel" aria-labelledby={`gb-publicar-${tab}`} className="flex min-h-0 flex-1 flex-col">
-        {tab === "tablon" ? <TablonTab /> : <EventosTab />}
+        {tab === "tablon" ? <TablonTab /> : tab === "eventos" ? <EventosTab /> : tab === "consultas" ? <ConsultasTab /> : <NormativaTab />}
       </div>
     </div>
   )
 }
 
 /** The page-wide lock of a tab: no identity, offline, or below Alcalde. Its reason is printed once, at the top. */
-function usePageLock(key: "publicar" | "evento"): { lock: Lock; why: string | null } {
+function usePageLock(key: "publicar" | "evento" | "consulta" | "normativa"): { lock: Lock; why: string | null } {
   const { me } = useGobMe()
   const shell = useShell()
   const lockText = useLockText()
@@ -751,6 +760,324 @@ function PesosDialog({ evento, onClose }: { evento: Evento; onClose: () => void 
       <InfoField label={t("total")}>
         <span style={{ color: valid && sum === 100 ? "var(--ok)" : "var(--bad)" }}>{t("running", { sum })}</span>
       </InfoField>
+    </Dialog>
+  )
+}
+
+// ─── Consultas tab ────────────────────────────────────────────────────────────
+
+function ConsultasTab() {
+  const t = useTranslations("boletin.despacho.publicar.consultas")
+  const ts = useTranslations("boletin.sede.consultas")
+  const format = useFormatter()
+  const shell = useShell()
+  const { uuid } = useGobMe()
+  const consultas = useConsultas(uuid)
+  const close = useCloseConsulta()
+  const { lock, why } = usePageLock("consulta")
+
+  const list = useMemo(() => [...(consultas.data ?? [])].sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt)), [consultas.data])
+
+  const compose = () => shell.openDialog((closeDialog) => <ConsultaDialog onClose={closeDialog} />)
+  const closeEarly = (c: Consulta) =>
+    shell.openDialog((closeDialog) => (
+      <ConfirmDialog
+        kicker={t("close.kicker", { code: c.code })}
+        title={t("close.title")}
+        intro={t("close.intro")}
+        okLabel={t("close.ok")}
+        failed={t("flash.failed")}
+        onConfirm={async () => {
+          await close.mutateAsync(c.id)
+          shell.flash(t("flash.closed", { code: c.code }))
+        }}
+        onClose={closeDialog}
+      />
+    ))
+
+  return (
+    <div className="page scroll">
+      <div className="in">
+        {why && <Why>{why}</Why>}
+        <div className="mt-2 flex items-center gap-3 border-b border-[var(--i)] pb-2">
+          <span className="kick gb-grow">{t("kicker")}</span>
+          <Button tone="pri" size="sm" icon="plus" disabled={lock.off} onClick={compose}>
+            {t("new")}
+          </Button>
+        </div>
+        {consultas.isError ? (
+          <LoadError onRetry={() => void consultas.refetch()} />
+        ) : consultas.isLoading ? (
+          <Skeleton />
+        ) : list.length === 0 ? (
+          <Empty title={t("emptyTitle")} body={t("emptyBody")} />
+        ) : (
+          list.map((c) => {
+            const open = isConsultaOpen(c, Date.now())
+            const total = c.totalVotes ?? 0
+            const leaders = open ? [] : leadingOptions(c)
+            return (
+              <article key={c.id} className="border-b border-[var(--h)] py-4">
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <span className="mono gb-b text-[13px]">{c.code}</span>
+                  <Tag tone={open ? "live" : "neu"}>{ts(open ? "status.open" : "status.closed")}</Tag>
+                  <span className="mut right text-[13px]">
+                    {t(open ? "closesAt" : "closedAt", { date: format.dateTime(new Date(c.expiresAt), { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) })}
+                  </span>
+                </div>
+                <h3 className="h3" style={{ marginTop: 8 }}>
+                  {c.question}
+                </h3>
+                <p className="mut whitespace-pre-line" style={{ marginTop: 4, maxWidth: "70ch" }}>
+                  {c.context}
+                </p>
+                <div className="mt-3 grid grid-cols-3 gap-3 gbq-phone:grid-cols-1">
+                  {c.options.map((o) => {
+                    const pct = sharePercent(o.votes ?? 0, total)
+                    return (
+                      <div key={o.index} className={`border p-2.5 ${leaders.includes(o.index) ? "border-[var(--i)] shadow-[inset_0_0_0_1px_var(--i)]" : "border-[var(--h)]"}`}>
+                        <div className="flex items-baseline gap-2">
+                          <span className="gb-grow gb-b">{o.label}</span>
+                          <span className="mono num text-[13px]">{`${o.votes ?? 0} · ${pct} %`}</span>
+                        </div>
+                        <div className="meter mt-1.5">
+                          <span style={{ width: `${pct}%` }} />
+                        </div>
+                      </div>
+                    )
+                  })}
+                </div>
+                <div className="mt-3 flex flex-wrap items-center gap-3">
+                  <span className="mut text-[13.5px]">{t("participation", { count: total })}</span>
+                  {!open && leaders.length > 0 && <span className="gb-b right text-[14px]">{t("winner", { option: leaders.map((i) => c.options[i]?.label).join(" · ") })}</span>}
+                  {open && (
+                    <Button size="sm" className="right" disabled={lock.off || close.isPending} onClick={() => closeEarly(c)}>
+                      {t("close.cta")}
+                    </Button>
+                  )}
+                </div>
+              </article>
+            )
+          })
+        )}
+      </div>
+    </div>
+  )
+}
+
+/** Publish a consulta: a question, its context, three distinct options and a close time in the future. */
+function ConsultaDialog({ onClose }: { onClose: () => void }) {
+  const t = useTranslations("boletin.despacho.publicar.consultas.form")
+  const tf = useTranslations("boletin.despacho.publicar.consultas.flash")
+  const shell = useShell()
+  const create = useCreateConsulta()
+  const [question, setQuestion] = useState("")
+  const [context, setContext] = useState("")
+  const [options, setOptions] = useState<string[]>(() => Array.from({ length: CONSULTA_OPTIONS }, () => ""))
+  const [closes, setCloses] = useState("")
+  const [errors, setErrors] = useState<ConsultaErrors | null>(null)
+  const [blockError, setBlockError] = useState<string | null>(null)
+
+  const setOption = (i: number, v: string) => setOptions((o) => o.map((x, j) => (j === i ? v : x)))
+
+  const submit = async () => {
+    setBlockError(null)
+    const found = validateConsulta({ question, context, options, closes }, Date.now())
+    setErrors(found)
+    if (hasConsultaErrors(found)) return
+    try {
+      const created = await create.mutateAsync({
+        question: question.trim(),
+        context: context.trim(),
+        options: options.map((o) => o.trim()),
+        expiresAt: new Date(closes).toISOString(),
+      })
+      shell.flash(tf("published", { code: created.code }))
+      onClose()
+    } catch (e) {
+      setBlockError(userMessageFrom(e, tf("failed")))
+    }
+  }
+
+  const optionError = (i: number) => {
+    const e = errors?.options[i]
+    return e ? t(`option.${e}`, { max: CONSULTA_OPTION_MAX }) : null
+  }
+
+  return (
+    <Dialog kicker={t("kicker")} title={t("title")} intro={t("intro")} okLabel={t("ok")} busy={create.isPending} blockError={blockError} onOk={() => void submit()} onClose={onClose}>
+      <TextField
+        label={t("questionLabel")}
+        value={question}
+        onChange={setQuestion}
+        maxLength={CONSULTA_QUESTION.max}
+        placeholder={t("questionPlaceholder")}
+        error={errors?.question ? t(`question.${errors.question}`, { min: CONSULTA_QUESTION.min }) : null}
+      />
+      <AreaField
+        label={t("contextLabel")}
+        value={context}
+        onChange={setContext}
+        maxLength={CONSULTA_CONTEXT.max}
+        placeholder={t("contextPlaceholder")}
+        error={errors?.context ? t(`context.${errors.context}`, { min: CONSULTA_CONTEXT.min }) : null}
+      />
+      {options.map((o, i) => (
+        <TextField key={i} label={t("optionLabel", { n: i + 1 })} value={o} onChange={(v) => setOption(i, v)} maxLength={CONSULTA_OPTION_MAX} placeholder={t(`optionPlaceholder.${i}`)} error={optionError(i)} />
+      ))}
+      <DateTimeField label={t("closes")} value={closes} onChange={setCloses} hint={t("closesHint")} error={errors?.closes ? t(`closesError.${errors.closes}`) : null} />
+    </Dialog>
+  )
+}
+
+// ─── Normativa tab ────────────────────────────────────────────────────────────
+
+const NEW_TITLE = "new"
+
+function NormativaTab() {
+  const t = useTranslations("boletin.despacho.publicar.normativa")
+  const shell = useShell()
+  const normativa = useNormativa()
+  const { lock, why } = usePageLock("normativa")
+  const titles = normativa.data?.titles ?? []
+
+  const add = (title: Titulo | null) => shell.openDialog((close) => <ArticuloDialog titles={titles} initialTitle={title ? String(title.number) : NEW_TITLE} onClose={close} />)
+  const edit = (a: Articulo) => shell.openDialog((close) => <ArticuloDialog titles={titles} article={a} initialTitle={String(a.titleNumber)} onClose={close} />)
+
+  return (
+    <div className="page scroll">
+      <div className="in">
+        {why && <Why>{why}</Why>}
+        <div className="mt-2 flex items-center gap-3 border-b border-[var(--i)] pb-2">
+          <span className="kick gb-grow">{t("kicker", { count: normativa.data?.articleCount ?? 0 })}</span>
+          <Button size="sm" icon="plus" disabled={lock.off} onClick={() => add(null)}>
+            {t("newTitle")}
+          </Button>
+        </div>
+        {normativa.isError ? (
+          <LoadError onRetry={() => void normativa.refetch()} />
+        ) : normativa.isLoading ? (
+          <Skeleton />
+        ) : titles.length === 0 ? (
+          <Empty title={t("emptyTitle")} body={t("emptyBody")} />
+        ) : (
+          titles.map((title) => (
+            <section key={title.number} style={{ marginTop: 22 }}>
+              <div className="flex items-center gap-3 border-b border-[var(--i)] pb-2">
+                <span className="kick gb-grow">{t("titleLine", { number: title.number, name: title.name, count: title.articles.length })}</span>
+                <Button size="sm" icon="plus" disabled={lock.off} onClick={() => add(title)}>
+                  {t("add")}
+                </Button>
+              </div>
+              {title.articles.map((a) => (
+                <div key={a.id} className="line items-start py-3" style={{ gridTemplateColumns: "56px minmax(0, 1fr) 170px auto" }}>
+                  <span className="mono gb-b text-[13px]">{a.number}</span>
+                  <span>
+                    <span className="gb-b block text-[15px]">{a.name}</span>
+                    <span className="block text-[14px] text-[var(--m)]">{a.text}</span>
+                  </span>
+                  <span className="num text-[13.5px]">{a.sanction || t("noSanction")}</span>
+                  <Button size="sm" disabled={lock.off} onClick={() => edit(a)}>
+                    {t("edit")}
+                  </Button>
+                </div>
+              ))}
+            </section>
+          ))
+        )}
+      </div>
+    </div>
+  )
+}
+
+/**
+ * Add or edit an article. The number is fixed once published (fines cite it), so editing changes
+ * only name, text and sanction. A new title needs its number and name.
+ */
+function ArticuloDialog({ titles, article, initialTitle, onClose }: { titles: Titulo[]; article?: Articulo; initialTitle: string; onClose: () => void }) {
+  const t = useTranslations("boletin.despacho.publicar.normativa.form")
+  const tf = useTranslations("boletin.despacho.publicar.normativa.flash")
+  const shell = useShell()
+  const create = useCreateArticulo()
+  const update = useUpdateArticulo()
+  const [title, setTitle] = useState(initialTitle)
+  const [titleNumber, setTitleNumber] = useState(() => String(titles.reduce((n, x) => Math.max(n, x.number), 0) + 1))
+  const [titleName, setTitleName] = useState("")
+  const [number, setNumber] = useState(article?.number ?? "")
+  const [name, setName] = useState(article?.name ?? "")
+  const [text, setText] = useState(article?.text ?? "")
+  const [sanction, setSanction] = useState(article?.sanction ?? "")
+  const [errors, setErrors] = useState<ArticleErrors & { titleNumber?: "invalid" | "taken" }>({})
+  const [blockError, setBlockError] = useState<string | null>(null)
+  const isNew = title === NEW_TITLE
+  const busy = create.isPending || update.isPending
+
+  const submit = async () => {
+    setBlockError(null)
+    const found: typeof errors = validateArticle({ number, name, text, sanction, titleName }, articleNumbers(titles), { edit: Boolean(article), newTitle: !article && isNew })
+    if (!article && isNew) {
+      const n = Number(titleNumber)
+      if (!Number.isInteger(n) || n < 1) found.titleNumber = "invalid"
+      else if (titles.some((x) => x.number === n)) found.titleNumber = "taken"
+    }
+    setErrors(found)
+    if (hasArticleErrors(found) || found.titleNumber) return
+    try {
+      if (article) {
+        await update.mutateAsync({ id: article.id, name: name.trim(), text: text.trim(), sanction: sanction.trim() || null })
+        shell.flash(tf("saved", { number: article.number }))
+      } else {
+        await create.mutateAsync({
+          titleNumber: isNew ? Number(titleNumber) : Number(title),
+          ...(isNew ? { titleName: titleName.trim() } : {}),
+          number: number.trim(),
+          name: name.trim(),
+          text: text.trim(),
+          ...(sanction.trim() ? { sanction: sanction.trim() } : {}),
+        })
+        shell.flash(tf("added", { number: number.trim() }))
+      }
+      onClose()
+    } catch (e) {
+      setBlockError(userMessageFrom(e, tf("failed")))
+    }
+  }
+
+  const err = (group: string, code?: string, vars?: Record<string, number>) => (code ? t(`${group}.${code}`, vars) : null)
+
+  return (
+    <Dialog
+      kicker={t("kicker")}
+      title={article ? t("titleEdit", { number: article.number }) : t("titleNew")}
+      intro={article ? t("introEdit") : t("introNew")}
+      okLabel={article ? t("okEdit") : t("okNew")}
+      busy={busy}
+      blockError={blockError}
+      onOk={() => void submit()}
+      onClose={onClose}
+    >
+      {article ? (
+        <InfoField label={t("title")}>{`${article.titleNumber} · ${article.titleName} · ${t("articleNo", { number: article.number })}`}</InfoField>
+      ) : (
+        <>
+          <SelectField
+            label={t("title")}
+            value={title}
+            onChange={setTitle}
+            options={[...titles.map((x) => ({ value: String(x.number), label: t("titleOption", { number: x.number, name: x.name })})), { value: NEW_TITLE, label: t("newTitleOption") }]}
+          />
+          {isNew && (
+            <>
+              <TextField label={t("titleNumber")} value={titleNumber} onChange={setTitleNumber} maxLength={4} error={err("titleNumberError", errors.titleNumber)} />
+              <TextField label={t("titleName")} value={titleName} onChange={setTitleName} maxLength={TITLE_NAME.max} error={err("titleNameError", errors.titleName, { min: TITLE_NAME.min })} />
+            </>
+          )}
+          <TextField label={t("number")} value={number} onChange={setNumber} maxLength={ARTICLE_NUMBER_MAX} placeholder="2.7" hint={t("numberHint")} error={err("numberError", errors.number)} />
+        </>
+      )}
+      <TextField label={t("name")} value={name} onChange={setName} maxLength={ARTICLE_NAME.max} error={err("nameError", errors.name, { min: ARTICLE_NAME.min })} />
+      <AreaField label={t("text")} value={text} onChange={setText} maxLength={ARTICLE_TEXT.max} placeholder={t("textPlaceholder")} error={err("textError", errors.text, { min: ARTICLE_TEXT.min })} />
+      <TextField label={t("sanction")} value={sanction} onChange={setSanction} maxLength={ARTICLE_SANCTION_MAX} placeholder="500 – 1.500 ₽" hint={t("sanctionHint")} error={errors.sanction ? t("sanctionError", { max: ARTICLE_SANCTION_MAX }) : null} />
     </Dialog>
   )
 }

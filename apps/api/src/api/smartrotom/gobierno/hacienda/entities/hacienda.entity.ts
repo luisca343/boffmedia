@@ -20,6 +20,15 @@ export class GobiernoMultaEntity {
   @ApiProperty()
   reason: string;
 
+  @ApiPropertyOptional({
+    type: String,
+    nullable: true,
+    example: '4.1',
+    description:
+      'Normativa article the fine cites. Null on fines issued before Normativa existed',
+  })
+  article?: string | null;
+
   @ApiProperty({ type: PersonRefEntity })
   issuedBy: PersonRefEntity;
 

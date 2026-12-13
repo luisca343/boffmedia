@@ -291,6 +291,9 @@ export const gobiernoMultas = mysqlTable(
     // Payment deadline (issue + 7 days, Art. 4.1). NULL on fines issued before it existed:
     // those are never overdue. "Vencida" is derived (pending + past this), never stored.
     expiresAt: timestamp('expires_at'),
+    // Normativa article the fine cites (rotom_gobierno_normativa.number). NULL on fines issued
+    // before Normativa existed, and when the officer picks none. No FK: articles can be edited.
+    article: varchar('article', { length: 8 }),
     createdAt: timestamp('created_at').notNull().defaultNow(),
     updatedAt: timestamp('updated_at').notNull().defaultNow().onUpdateNow(),
   },
@@ -385,6 +388,83 @@ export const gobiernoAvistamientos = mysqlTable(
 
 export type GobiernoAvistamiento = typeof gobiernoAvistamientos.$inferSelect;
 export type NewGobiernoAvistamiento = typeof gobiernoAvistamientos.$inferInsert;
+
+// ─── Consultas ciudadanas ─────────────────────────────────────────────────────
+
+export const GOB_CONSULTA_STATUSES = ['open', 'closed'] as const;
+export type GobConsultaStatus = (typeof GOB_CONSULTA_STATUSES)[number];
+
+// A question with exactly three options (kept as a json array of strings; a vote stores the
+// index). `expires_at` is the close time; closing early flips `status` and leaves it as is.
+export const gobiernoConsultas = mysqlTable('rotom_gobierno_consultas', {
+  id: int('id').primaryKey().autoincrement(),
+  code: varchar('code', { length: 16 }).notNull().unique(),
+  question: varchar('question', { length: 200 }).notNull(),
+  context: text('context').notNull(),
+  options: json('options').$type<string[]>().notNull(),
+  status: mysqlEnum('status', GOB_CONSULTA_STATUSES).notNull().default('open'),
+  expiresAt: timestamp('expires_at').notNull(),
+  createdByUuid: playerUuid('created_by_uuid').notNull(),
+  createdAt: timestamp('created_at').notNull().defaultNow(),
+  updatedAt: timestamp('updated_at').notNull().defaultNow().onUpdateNow(),
+});
+
+export type GobiernoConsulta = typeof gobiernoConsultas.$inferSelect;
+export type NewGobiernoConsulta = typeof gobiernoConsultas.$inferInsert;
+
+// One row per citizen per consulta (real UNIQUE). Changing a vote updates `choice`.
+// Counts are served without names; who voted what never leaves the voter's own export.
+export const gobiernoConsultaVotos = mysqlTable(
+  'rotom_gobierno_consulta_votos',
+  {
+    id: int('id').primaryKey().autoincrement(),
+    consultaId: int('consulta_id').notNull(),
+    voterUuid: playerUuid('voter_uuid').notNull(),
+    choice: tinyint('choice').notNull(),
+    createdAt: timestamp('created_at').notNull().defaultNow(),
+    updatedAt: timestamp('updated_at').notNull().defaultNow().onUpdateNow(),
+  },
+  (t) => ({
+    consultaVoterUq: uniqueIndex('gob_cvotos_consulta_voter_uq').on(
+      t.consultaId,
+      t.voterUuid,
+    ),
+    consultaFk: foreignKey({
+      name: 'gob_cvotos_consulta_fk',
+      columns: [t.consultaId],
+      foreignColumns: [gobiernoConsultas.id],
+    })
+      .onDelete('cascade')
+      .onUpdate('cascade'),
+  }),
+);
+
+export type GobiernoConsultaVoto = typeof gobiernoConsultaVotos.$inferSelect;
+export type NewGobiernoConsultaVoto = typeof gobiernoConsultaVotos.$inferInsert;
+
+// ─── Normativa ────────────────────────────────────────────────────────────────
+
+// The rules, one row per article. `number` ("2.4") is the key officers cite on a fine.
+export const gobiernoNormativa = mysqlTable(
+  'rotom_gobierno_normativa',
+  {
+    id: int('id').primaryKey().autoincrement(),
+    titleNumber: int('title_number').notNull(),
+    titleName: varchar('title_name', { length: 120 }).notNull(),
+    number: varchar('number', { length: 8 }).notNull(),
+    name: varchar('name', { length: 120 }).notNull(),
+    text: text('text').notNull(),
+    sanction: varchar('sanction', { length: 64 }),
+    createdAt: timestamp('created_at').notNull().defaultNow(),
+    updatedAt: timestamp('updated_at').notNull().defaultNow().onUpdateNow(),
+  },
+  (t) => ({
+    numberUq: uniqueIndex('gob_normativa_number_uq').on(t.number),
+  }),
+);
+
+export type GobiernoNormativa = typeof gobiernoNormativa.$inferSelect;
+export type NewGobiernoNormativa = typeof gobiernoNormativa.$inferInsert;
 
 // Rate card only. What was actually collected derives from the StarBank ledger
 // (transactions of type TASA into the treasury) — never stored here.

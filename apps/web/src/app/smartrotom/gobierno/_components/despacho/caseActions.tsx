@@ -18,6 +18,7 @@ import {
   useCreateBuscado,
   useCreateExpediente,
   useCreateMulta,
+  useNormativa,
   useResolveApelacion,
   useResolveAviso,
   useResolveDenuncia,
@@ -308,9 +309,13 @@ function FineDialog({ denuncia, onClose }: { denuncia: Denuncia; onClose: () => 
   const issued = useRef<{ code: string; amount: number; reason: string } | null>(null)
   const [amount, setAmount] = useState("1000")
   const [reason, setReason] = useState("")
+  const [article, setArticle] = useState("")
   const [errors, setErrors] = useState<{ amount?: string; reason?: string }>({})
   const [error, setError] = useState<string | null>(null)
+  const normativa = useNormativa()
   const money = (n: number) => `${format.number(n)} ₽`
+  const articles = (normativa.data?.titles ?? []).flatMap((x) => x.articles)
+  const cited = articles.find((a) => a.number === article)
 
   const submit = async () => {
     if (!accused) return
@@ -326,7 +331,7 @@ function FineDialog({ denuncia, onClose }: { denuncia: Denuncia; onClose: () => 
 
     if (!issued.current) {
       try {
-        const created = await createMulta.mutateAsync({ playerUuid: accused.uuid, amount: value, reason: reason.trim(), denunciaId: denuncia.id })
+        const created = await createMulta.mutateAsync({ playerUuid: accused.uuid, amount: value, reason: reason.trim(), denunciaId: denuncia.id, ...(article ? { article } : {}) })
         issued.current = { code: created.code, amount: value as number, reason: reason.trim() }
       } catch (e) {
         setError(userMessageFrom(e, t("failed")))
@@ -362,6 +367,14 @@ function FineDialog({ denuncia, onClose }: { denuncia: Denuncia; onClose: () => 
         hint={t("amountHint", { max: money(FINE_MAX) })}
         error={errors.amount}
         disabled={issued.current != null}
+      />
+      <SelectField
+        label={t("articleLabel")}
+        value={article}
+        onChange={setArticle}
+        disabled={issued.current != null || articles.length === 0}
+        hint={normativa.isError ? t("articleFailed") : cited?.sanction ? t("articleSanction", { sanction: cited.sanction }) : t("articleHint")}
+        options={[{ value: "", label: t("articleNone") }, ...articles.map((a) => ({ value: a.number, label: t("articleOption", { number: a.number, name: a.name }) }))]}
       />
       <TextField
         label={t("reasonLabel")}

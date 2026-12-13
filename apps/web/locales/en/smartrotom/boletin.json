@@ -162,7 +162,16 @@
         },
         "matterFineNoDue": "{code} · no due date",
         "liveAll": "See the events",
-        "liveUntil": "until {date}"
+        "liveUntil": "until {date}",
+        "matterConsulta": "A poll is open and you have not voted",
+        "vote": "Vote",
+        "consultasTitle": "Open polls",
+        "consultasSub": "The Government asks and you decide",
+        "consultasAll": "See the polls",
+        "consultaKicker": "Poll",
+        "consultaVoted": "You voted",
+        "consultaOpen": "Open",
+        "consultaCloses": "closes on {date}"
       },
       "tramites": {
         "title": "My filings",
@@ -292,7 +301,8 @@
           "body": "If anything new comes up later, you can file another report.",
           "ok": "Withdraw the report",
           "failed": "The report could not be withdrawn. Nothing was changed."
-        }
+        },
+        "article": "Article"
       },
       "report": {
         "kicker": "Seat · Report",
@@ -539,6 +549,64 @@
           "nivel": "Level",
           "especie": "Species"
         }
+      },
+      "consultas": {
+        "title": "Polls",
+        "sub": "The Government asks; every citizen has one vote.",
+        "emptyTitle": "No polls for now",
+        "emptyBody": "When the Mayor opens a poll you can vote here and see the tally straight away.",
+        "noneTitle": "No poll selected",
+        "noneBody": "Pick one from the list to read it and vote.",
+        "back": "Back to the polls",
+        "metaOpen": "Closes on {date}",
+        "metaClosed": "Closed · {date}",
+        "status": {
+          "open": "Open",
+          "voted": "You voted",
+          "closed": "Closed"
+        },
+        "kind": "Citizen poll",
+        "by": "Called by {name}",
+        "closedEarly": "Closed early by the Mayor",
+        "closesAt": "Closes on {date}",
+        "closedAt": "Closed on {date}",
+        "votes": "{count, plural, one {# vote} other {# votes}}",
+        "yourVote": "Your vote",
+        "vote": "Vote",
+        "change": "Change my vote",
+        "sameOption": "That is the option you already voted for.",
+        "tally": "Tally",
+        "wins": "Wins",
+        "yours": "Your vote: {option}.",
+        "canChange": "You can change it until the poll closes.",
+        "hidden": "The tally shows once you have voted, so nobody votes watching the count.",
+        "flash": {
+          "voted": "Vote recorded: {option}.",
+          "changed": "Vote changed to {option}.",
+          "failed": "The vote could not be recorded."
+        }
+      },
+      "normativa": {
+        "title": "Regulations",
+        "sub": "{count, plural, one {# article in force} other {# articles in force}} in {titles, plural, one {# title} other {# titles}}",
+        "searchPlaceholder": "Search: chests, hours, seizure…",
+        "searchLabel": "Search the Regulations",
+        "hitsLabel": "Articles found",
+        "hits": "{count, plural, one {# article} other {# articles}}",
+        "noHitsTitle": "No article mentions that",
+        "noHitsBody": "Try another word or browse the titles in the index.",
+        "clear": "Clear the search",
+        "article": "Art. {number}",
+        "titleLine": "Title {number} · {name}",
+        "count": "{count, plural, one {# article} other {# articles}}",
+        "emptyTitle": "No regulations published",
+        "emptyBody": "The Government has not published any article yet.",
+        "noneTitle": "Nothing to show",
+        "noneBody": "Pick a title from the index to read its articles.",
+        "back": "Back to the index",
+        "titleKicker": "Title {number}",
+        "sanction": "Penalty",
+        "openArticle": "Read article {number} in the Regulations"
       }
     },
     "despacho": {
@@ -661,7 +729,8 @@
           "notices": "Sightings received",
           "order": "Order",
           "seenAt": "Seen at",
-          "received": "Received"
+          "received": "Received",
+          "article": "Article"
         },
         "plot": "plot {number}",
         "placeNone": "Not determined",
@@ -814,7 +883,13 @@
           "ok": "Issue fine",
           "failed": "The fine could not be issued. Nothing was sent.",
           "closeFailed": "Fine {code} is already issued, but the report could not be closed. Press again to close it without issuing another fine.",
-          "resolution": "Fine {code} issued: {reason}"
+          "resolution": "Fine {code} issued: {reason}",
+          "articleLabel": "Regulations article (optional)",
+          "articleHint": "It is cited on the fine and the fined player reads it.",
+          "articleNone": "No article",
+          "articleOption": "Art. {number} · {name}",
+          "articleSanction": "Expected penalty: {sanction}.",
+          "articleFailed": "The Regulations could not be loaded: you can issue the fine without an article."
         },
         "wanted": {
           "kicker": "{code} · Wanted order",
@@ -965,7 +1040,9 @@
         "tabsLabel": "Publish sections",
         "tabs": {
           "tablon": "Notice board",
-          "eventos": "Events"
+          "eventos": "Events",
+          "consultas": "Polls",
+          "normativa": "Regulations"
         },
         "tablon": {
           "kicker": "Sede notice board · pinned first",
@@ -1196,6 +1273,122 @@
             "saved": "Species of {code} saved.",
             "failed": "The species could not be saved.",
             "partial": "Some changes to {code} were saved and some were not. Open the species again to check them."
+          }
+        },
+        "consultas": {
+          "kicker": "Polls to the citizens",
+          "new": "New poll",
+          "emptyTitle": "No polls",
+          "emptyBody": "Ask the citizens with three options and a deadline. The result is published when it closes.",
+          "closesAt": "Closes on {date}",
+          "closedAt": "Closed on {date}",
+          "participation": "{count, plural, one {# voter} other {# voters}}",
+          "winner": "Winner: {option}",
+          "close": {
+            "cta": "Close poll",
+            "kicker": "Publish · {code}",
+            "title": "Close the poll",
+            "intro": "Nobody else can vote and the result is published in the Sede. This cannot be undone.",
+            "ok": "Close poll"
+          },
+          "flash": {
+            "closed": "Poll {code} closed: the result is now in the Sede.",
+            "published": "Poll {code} published.",
+            "failed": "The action could not be completed."
+          },
+          "form": {
+            "kicker": "Publish · Polls",
+            "title": "New poll",
+            "intro": "Three options and a deadline. The result is published when it closes.",
+            "ok": "Publish poll",
+            "questionLabel": "Question",
+            "questionPlaceholder": "Do we open the bridge at night?",
+            "question": {
+              "short": "The question needs at least {min} characters.",
+              "long": "The question is too long."
+            },
+            "contextLabel": "Context",
+            "contextPlaceholder": "What changes depending on the answer.",
+            "context": {
+              "short": "The context needs at least {min} characters.",
+              "long": "The context is too long."
+            },
+            "optionLabel": "Option {n}",
+            "optionPlaceholder": {
+              "0": "Yes",
+              "1": "No",
+              "2": "Weekends only"
+            },
+            "option": {
+              "empty": "Write the option.",
+              "long": "At most {max} characters.",
+              "duplicate": "The three options must be different."
+            },
+            "closes": "Closes",
+            "closesHint": "Must be a future date.",
+            "closesError": {
+              "required": "Choose when it closes.",
+              "past": "The close time must be in the future."
+            }
+          }
+        },
+        "normativa": {
+          "kicker": "Regulations in force · {count, plural, one {# article} other {# articles}}",
+          "newTitle": "New title",
+          "emptyTitle": "No regulations",
+          "emptyBody": "The regulations appear in the Sede as soon as the first article is added.",
+          "titleLine": "Title {number} · {name} · {count, plural, one {# article} other {# articles}}",
+          "add": "Add article",
+          "edit": "Edit",
+          "noSanction": "No monetary penalty",
+          "flash": {
+            "added": "Article {number} added.",
+            "saved": "Article {number} saved.",
+            "failed": "The action could not be completed."
+          },
+          "form": {
+            "kicker": "Publish · Regulations",
+            "titleNew": "Add article",
+            "titleEdit": "Edit article {number}",
+            "introNew": "The article appears in the Regulations in the Sede and on every fine issued from now on.",
+            "introEdit": "The number does not change: fines already issued cite this article.",
+            "okNew": "Add article",
+            "okEdit": "Save article",
+            "title": "Title",
+            "titleOption": "Title {number} · {name}",
+            "newTitleOption": "A new title…",
+            "titleNumber": "New title number",
+            "titleNumberError": {
+              "invalid": "Write a whole number from 1.",
+              "taken": "A title with that number already exists."
+            },
+            "titleName": "New title name",
+            "titleNameError": {
+              "short": "The name needs at least {min} characters.",
+              "long": "The name is too long."
+            },
+            "number": "Article number",
+            "numberHint": "For example 2.7. It cannot be changed later.",
+            "numberError": {
+              "format": "Use digits only, with an optional dot (2.7).",
+              "long": "At most 8 characters.",
+              "taken": "An article with that number already exists."
+            },
+            "articleNo": "Art. {number}",
+            "name": "Name",
+            "nameError": {
+              "short": "The name needs at least {min} characters.",
+              "long": "The name is too long."
+            },
+            "text": "Text",
+            "textPlaceholder": "What is forbidden or required.",
+            "textError": {
+              "short": "The text needs at least {min} characters.",
+              "long": "The text is too long."
+            },
+            "sanction": "Penalty (optional)",
+            "sanctionHint": "Leave it empty if the article has no monetary penalty.",
+            "sanctionError": "At most {max} characters."
           }
         }
       }

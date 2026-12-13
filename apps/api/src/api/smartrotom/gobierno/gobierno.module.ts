@@ -64,6 +64,16 @@ import { EventosRepository } from './eventos/eventos.repository';
 import { EventosService } from './eventos/eventos.service';
 import { EventosController } from './eventos/eventos.controller';
 
+// Consultas
+import { ConsultasRepository } from './consultas/consultas.repository';
+import { ConsultasService } from './consultas/consultas.service';
+import { ConsultasController } from './consultas/consultas.controller';
+
+// Normativa
+import { NormativaRepository } from './normativa/normativa.repository';
+import { NormativaService } from './normativa/normativa.service';
+import { NormativaController } from './normativa/normativa.controller';
+
 // Me (caller identity, rank, own paperwork)
 import { MeService } from './me/me.service';
 import { MeController } from './me/me.controller';
@@ -92,6 +102,8 @@ import { AdministracionController } from './administracion/administracion.contro
     AdministracionController,
     MeController,
     NotasController,
+    ConsultasController,
+    NormativaController,
   ],
   providers: [
     // Unified audit service across all domains
@@ -142,6 +154,12 @@ import { AdministracionController } from './administracion/administracion.contro
 
     EventosRepository,
     EventosService,
+
+    ConsultasRepository,
+    ConsultasService,
+
+    NormativaRepository,
+    NormativaService,
 
     AdministracionRepository,
     AdministracionService,

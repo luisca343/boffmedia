@@ -74,6 +74,8 @@ export const normalizeApelacion = (a: any) => {
 
 export const normalizeAnuncio = (a: any) => withRefs(a, ["author"])
 
+export const normalizeConsulta = (c: any) => withRefs(c, ["createdBy"])
+
 export const normalizeAuditEntry = (e: any) => withRefs(e, ["actor"])
 
 export const normalizeObra = (o: any) => (o ? { ...o, builders: refArray(o.builders) } : o)

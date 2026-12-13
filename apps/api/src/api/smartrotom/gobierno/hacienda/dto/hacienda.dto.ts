@@ -11,6 +11,7 @@ import {
   IsOptional,
   IsString,
   IsUUID,
+  Matches,
   Max,
   MaxLength,
   Min,
@@ -54,10 +55,21 @@ export class CreateMultaDto extends BaseDto {
   @IsOptional()
   @IsInt()
   denunciaId?: number;
+
+  @ApiPropertyOptional({
+    example: '4.1',
+    description:
+      'Normativa article the fine cites; must exist in the stored Normativa',
+  })
+  @IsOptional()
+  @IsString()
+  @Matches(/^\d+(\.\d+)?$/)
+  @MaxLength(8)
+  article?: string;
 }
 
 export class UpdateMultaDto extends PartialType(
-  OmitType(CreateMultaDto, ['playerUuid', 'issuedBy'] as const),
+  OmitType(CreateMultaDto, ['playerUuid', 'issuedBy', 'article'] as const),
 ) {}
 
 export class PayMultaDto extends BaseDto {}

@@ -6,7 +6,7 @@ import { escape as escapeSql } from 'mysql2';
 import { HOUSE_ACCOUNTS } from '../api/smartrotom/starbank/house-accounts';
 import { AccountType } from '../api/smartrotom/starbank/enums/account-type.enum';
 import { CATEGORIES } from './forum-categories';
-import { GOB_ROLES, TASAS } from './gobierno';
+import { GOB_ROLES, NORMATIVA, TASAS } from './gobierno';
 import { REWARDS } from './mine-rewards';
 import {
   CATEGORY_WEIGHTS,
@@ -130,13 +130,26 @@ function gobierno(): string {
       '  rate = VALUES(rate), amount = VALUES(amount);',
   );
 
+  // Insert-if-missing: an article the Alcalde edited is never overwritten by a re-run.
+  const normativa = NORMATIVA.map(
+    (a) =>
+      'INSERT INTO rotom_gobierno_normativa (title_number, title_name, number, name, text, sanction)\n' +
+      `VALUES (${q(a.titleNumber)}, ${q(a.titleName)}, ${q(a.number)}, ${q(a.name)}, ${q(a.text)}, ${q(a.sanction)})\n` +
+      'ON DUPLICATE KEY UPDATE number = number;',
+  );
+
   return (
-    header('Gobierno: roles + tasas rate card', 'seed/gobierno.ts') +
+    header(
+      'Gobierno: roles + tasas rate card + normativa',
+      'seed/gobierno.ts',
+    ) +
     '\n-- House accounts are in 01-house-accounts.sql (the TS seed bundles them here).\n' +
     '\n-- ── Roles ──────────────────────────────────────────────────────────────────\n\n' +
     roles.join('\n\n') +
     '\n\n-- ── Tasas ──────────────────────────────────────────────────────────────────\n\n' +
     tasas.join('\n\n') +
+    '\n\n-- ── Normativa (insert-if-missing; never overwrites edits) ─────────────────\n\n' +
+    normativa.join('\n\n') +
     '\n'
   );
 }

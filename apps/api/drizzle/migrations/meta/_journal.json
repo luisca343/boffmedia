@@ -162,6 +162,13 @@
       "when": 1797188212507,
       "tag": "0022_gobierno_avistamientos",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "5",
+      "when": 1797200082841,
+      "tag": "0023_gobierno_consultas_normativa",
+      "breakpoints": true
     }
   ]
 }

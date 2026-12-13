@@ -162,7 +162,16 @@
         },
         "matterFineNoDue": "{code} · sin plazo fijado",
         "liveAll": "Ver los eventos",
-        "liveUntil": "hasta el {date}"
+        "liveUntil": "hasta el {date}",
+        "matterConsulta": "Hay una consulta abierta en la que no has votado",
+        "vote": "Votar",
+        "consultasTitle": "Consultas abiertas",
+        "consultasSub": "El Gobierno pregunta y tú decides",
+        "consultasAll": "Ver las consultas",
+        "consultaKicker": "Consulta",
+        "consultaVoted": "Has votado",
+        "consultaOpen": "Abierta",
+        "consultaCloses": "cierra el {date}"
       },
       "tramites": {
         "title": "Mis trámites",
@@ -292,7 +301,8 @@
           "body": "Si más adelante hay novedades, podrás presentar otra denuncia.",
           "ok": "Retirar la denuncia",
           "failed": "No se ha podido retirar la denuncia. No se ha cambiado nada."
-        }
+        },
+        "article": "Artículo"
       },
       "report": {
         "kicker": "Sede · Denuncia",
@@ -539,6 +549,64 @@
           "nivel": "Nivel",
           "especie": "Especie"
         }
+      },
+      "consultas": {
+        "title": "Consultas",
+        "sub": "El Gobierno pregunta; cada ciudadano tiene un voto.",
+        "emptyTitle": "Ninguna consulta por ahora",
+        "emptyBody": "Cuando el Alcalde abra una consulta, podrás votar aquí y verás el recuento al momento.",
+        "noneTitle": "Ninguna consulta abierta",
+        "noneBody": "Elige una de la lista para leerla y votar.",
+        "back": "Volver a las consultas",
+        "metaOpen": "Cierra el {date}",
+        "metaClosed": "Cerrada · {date}",
+        "status": {
+          "open": "Abierta",
+          "voted": "Has votado",
+          "closed": "Cerrada"
+        },
+        "kind": "Consulta ciudadana",
+        "by": "Convoca {name}",
+        "closedEarly": "Cerrada por el Alcalde antes del plazo",
+        "closesAt": "Cierra el {date}",
+        "closedAt": "Cerró el {date}",
+        "votes": "{count, plural, one {# voto} other {# votos}}",
+        "yourVote": "Tu voto",
+        "vote": "Votar",
+        "change": "Cambiar mi voto",
+        "sameOption": "Es la opción que ya tienes votada.",
+        "tally": "Recuento",
+        "wins": "Gana",
+        "yours": "Tu voto: {option}.",
+        "canChange": "Puedes cambiarlo hasta el cierre.",
+        "hidden": "El recuento se muestra cuando hayas votado, para que nadie vote mirando cómo va.",
+        "flash": {
+          "voted": "Voto registrado: {option}.",
+          "changed": "Voto cambiado a {option}.",
+          "failed": "No se ha podido registrar el voto."
+        }
+      },
+      "normativa": {
+        "title": "Normativa",
+        "sub": "{count, plural, one {# artículo en vigor} other {# artículos en vigor}} en {titles, plural, one {# título} other {# títulos}}",
+        "searchPlaceholder": "Buscar: cofres, horario, embargo…",
+        "searchLabel": "Buscar en la Normativa",
+        "hitsLabel": "Artículos encontrados",
+        "hits": "{count, plural, one {# artículo} other {# artículos}}",
+        "noHitsTitle": "Ningún artículo habla de eso",
+        "noHitsBody": "Prueba con otra palabra o repasa los títulos del índice.",
+        "clear": "Quitar la búsqueda",
+        "article": "Art. {number}",
+        "titleLine": "Título {number} · {name}",
+        "count": "{count, plural, one {# artículo} other {# artículos}}",
+        "emptyTitle": "Sin normativa publicada",
+        "emptyBody": "El Gobierno todavía no ha publicado ningún artículo.",
+        "noneTitle": "Nada que mostrar",
+        "noneBody": "Elige un título del índice para leer sus artículos.",
+        "back": "Volver al índice",
+        "titleKicker": "Título {number}",
+        "sanction": "Sanción",
+        "openArticle": "Leer el artículo {number} en la Normativa"
       }
     },
     "despacho": {
@@ -661,7 +729,8 @@
           "notices": "Avisos recibidos",
           "order": "Orden",
           "seenAt": "Visto en",
-          "received": "Recibido"
+          "received": "Recibido",
+          "article": "Artículo"
         },
         "plot": "parcela {number}",
         "placeNone": "Sin determinar",
@@ -814,7 +883,13 @@
           "ok": "Emitir multa",
           "failed": "No se ha podido emitir la multa. No se ha enviado nada.",
           "closeFailed": "La multa {code} ya está emitida, pero la denuncia no se ha podido cerrar. Vuelve a pulsar para cerrarla sin emitir otra multa.",
-          "resolution": "Multa {code} emitida: {reason}"
+          "resolution": "Multa {code} emitida: {reason}",
+          "articleLabel": "Artículo de la Normativa (opcional)",
+          "articleHint": "Queda citado en la multa y el sancionado lo lee.",
+          "articleNone": "Sin artículo",
+          "articleOption": "Art. {number} · {name}",
+          "articleSanction": "Sanción prevista: {sanction}.",
+          "articleFailed": "No se ha podido cargar la Normativa: puedes emitir la multa sin artículo."
         },
         "wanted": {
           "kicker": "{code} · Busca y captura",
@@ -965,7 +1040,9 @@
         "tabsLabel": "Secciones de Publicar",
         "tabs": {
           "tablon": "Tablón",
-          "eventos": "Eventos"
+          "eventos": "Eventos",
+          "consultas": "Consultas",
+          "normativa": "Normativa"
         },
         "tablon": {
           "kicker": "Tablón de la Sede · fijados primero",
@@ -1196,6 +1273,122 @@
             "saved": "Especies de {code} guardadas.",
             "failed": "No se han podido guardar las especies.",
             "partial": "Algunos cambios de {code} se han guardado y otros no. Vuelve a abrir las especies para revisarlas."
+          }
+        },
+        "consultas": {
+          "kicker": "Consultas a la ciudadanía",
+          "new": "Nueva consulta",
+          "emptyTitle": "Ninguna consulta",
+          "emptyBody": "Pregunta a la ciudadanía con tres opciones y un plazo. El resultado se publica al cerrar.",
+          "closesAt": "Cierra el {date}",
+          "closedAt": "Cerró el {date}",
+          "participation": "{count, plural, one {# votante} other {# votantes}}",
+          "winner": "Gana: {option}",
+          "close": {
+            "cta": "Cerrar consulta",
+            "kicker": "Publicar · {code}",
+            "title": "Cerrar la consulta",
+            "intro": "Nadie más puede votar y el resultado queda publicado en la Sede. No se puede deshacer.",
+            "ok": "Cerrar consulta"
+          },
+          "flash": {
+            "closed": "Consulta {code} cerrada: el resultado ya está en la Sede.",
+            "published": "Consulta {code} publicada.",
+            "failed": "No se ha podido completar la acción."
+          },
+          "form": {
+            "kicker": "Publicar · Consultas",
+            "title": "Nueva consulta",
+            "intro": "Tres opciones y un plazo. El resultado se publica al cerrar.",
+            "ok": "Publicar consulta",
+            "questionLabel": "Pregunta",
+            "questionPlaceholder": "¿Abrimos el puente de noche?",
+            "question": {
+              "short": "La pregunta necesita al menos {min} caracteres.",
+              "long": "La pregunta es demasiado larga."
+            },
+            "contextLabel": "Contexto",
+            "contextPlaceholder": "Qué cambia según la respuesta.",
+            "context": {
+              "short": "El contexto necesita al menos {min} caracteres.",
+              "long": "El contexto es demasiado largo."
+            },
+            "optionLabel": "Opción {n}",
+            "optionPlaceholder": {
+              "0": "Sí",
+              "1": "No",
+              "2": "Solo los fines de semana"
+            },
+            "option": {
+              "empty": "Escribe la opción.",
+              "long": "Máximo {max} caracteres.",
+              "duplicate": "Las tres opciones deben ser distintas."
+            },
+            "closes": "Cierre",
+            "closesHint": "Debe ser una fecha futura.",
+            "closesError": {
+              "required": "Elige cuándo se cierra.",
+              "past": "El cierre debe ser una fecha futura."
+            }
+          }
+        },
+        "normativa": {
+          "kicker": "Normativa en vigor · {count, plural, one {# artículo} other {# artículos}}",
+          "newTitle": "Nuevo título",
+          "emptyTitle": "Sin normativa",
+          "emptyBody": "La normativa aparece en la Sede en cuanto se añade el primer artículo.",
+          "titleLine": "Título {number} · {name} · {count, plural, one {# artículo} other {# artículos}}",
+          "add": "Añadir artículo",
+          "edit": "Editar",
+          "noSanction": "Sin sanción económica",
+          "flash": {
+            "added": "Artículo {number} añadido.",
+            "saved": "Artículo {number} guardado.",
+            "failed": "No se ha podido completar la acción."
+          },
+          "form": {
+            "kicker": "Publicar · Normativa",
+            "titleNew": "Añadir artículo",
+            "titleEdit": "Editar artículo {number}",
+            "introNew": "El artículo aparece en la Normativa de la Sede y en las multas que se emitan a partir de ahora.",
+            "introEdit": "El número no cambia: las multas ya emitidas citan este artículo.",
+            "okNew": "Añadir artículo",
+            "okEdit": "Guardar artículo",
+            "title": "Título",
+            "titleOption": "Título {number} · {name}",
+            "newTitleOption": "Un título nuevo…",
+            "titleNumber": "Número del título nuevo",
+            "titleNumberError": {
+              "invalid": "Escribe un número entero desde 1.",
+              "taken": "Ya existe un título con ese número."
+            },
+            "titleName": "Nombre del título nuevo",
+            "titleNameError": {
+              "short": "El nombre necesita al menos {min} caracteres.",
+              "long": "El nombre es demasiado largo."
+            },
+            "number": "Número del artículo",
+            "numberHint": "Por ejemplo 2.7. No se podrá cambiar.",
+            "numberError": {
+              "format": "Usa solo cifras, con un punto opcional (2.7).",
+              "long": "Máximo 8 caracteres.",
+              "taken": "Ya existe un artículo con ese número."
+            },
+            "articleNo": "Art. {number}",
+            "name": "Nombre",
+            "nameError": {
+              "short": "El nombre necesita al menos {min} caracteres.",
+              "long": "El nombre es demasiado largo."
+            },
+            "text": "Texto",
+            "textPlaceholder": "Qué se prohíbe o qué se exige.",
+            "textError": {
+              "short": "El texto necesita al menos {min} caracteres.",
+              "long": "El texto es demasiado largo."
+            },
+            "sanction": "Sanción (opcional)",
+            "sanctionHint": "Déjala vacía si el artículo no tiene sanción económica.",
+            "sanctionError": "Máximo {max} caracteres."
           }
         }
       }

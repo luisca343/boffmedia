@@ -12,10 +12,12 @@ import type {
   AuditEntry,
   Aviso,
   BitacoraEntry,
+  Articulo,
   Buscado,
   Cartel,
   Ciudadano,
   CasoNota,
+  Consulta,
   Counters,
   Denuncia,
   Especie,
@@ -24,6 +26,7 @@ import type {
   MegafoniaEntry,
   Me,
   Multa,
+  Normativa,
   NpcSkin,
   Obra,
   Oficial,
@@ -44,6 +47,7 @@ import {
   normalizeAviso,
   normalizeBitacoraEntry,
   normalizeBuscado,
+  normalizeConsulta,
   normalizeDenuncia,
   normalizeEvento,
   normalizeExpediente,
@@ -89,6 +93,9 @@ export const gobKeys = {
   ciudadano: (uuid: string) => ["gob", "ciudadano", uuid] as const,
   oficiales: ["gob", "oficiales"] as const,
   anuncios: (q?: Query) => ["gob", "anuncios", q ?? {}] as const,
+  /** Consultas depend on who asks (counts, myVote), so the session identity is part of the key. */
+  consultas: (uuid: string | null) => ["gob", "consultas", uuid] as const,
+  normativa: ["gob", "normativa"] as const,
   auditoria: (q?: Query) => ["gob", "auditoria", q ?? {}] as const,
   eventos: (q?: Query) => ["gob", "eventos", q ?? {}] as const,
   evento: (id: number) => ["gob", "evento", id] as const,
@@ -233,6 +240,15 @@ export const useAnuncios = (q?: Query) =>
     queryKey: gobKeys.anuncios(q),
     queryFn: () => GobiernoService.anuncios(q).then((d) => mapPaged(d, normalizeAnuncio)) as Promise<Paged<Anuncio>>,
   })
+
+export const useConsultas = (uuid: string | null) =>
+  useQuery({
+    queryKey: gobKeys.consultas(uuid),
+    queryFn: () => GobiernoService.consultas().then((d) => (d as unknown[]).map(normalizeConsulta)) as Promise<Consulta[]>,
+  })
+
+export const useNormativa = () =>
+  useQuery({ queryKey: gobKeys.normativa, queryFn: () => GobiernoService.normativa() as Promise<Normativa>, staleTime: 60_000 })
 
 export const useAuditoria = (q?: Query) =>
   useQuery({
@@ -626,6 +642,26 @@ export const useUpdateAnuncio = () =>
   useGobMutation<{ id: number; [k: string]: unknown }, Anuncio>(({ id, ...b }) => GobiernoService.updateAnuncio(id, b).then(normalizeAnuncio), {
     keys: [["gob", "anuncios"]],
   })
+
+export const useCreateConsulta = () =>
+  useGobMutation<unknown, Consulta>((b) => GobiernoService.createConsulta(b).then(normalizeConsulta), { keys: [["gob", "consultas"]] })
+
+export const useCloseConsulta = () =>
+  useGobMutation<number, Consulta>((id) => GobiernoService.closeConsulta(id).then(normalizeConsulta), { keys: [["gob", "consultas"]] })
+
+export const useVoteConsulta = () =>
+  useGobMutation<{ id: number; choice: number }, Consulta>(({ id, choice }) => GobiernoService.voteConsulta(id, choice).then(normalizeConsulta), {
+    keys: [["gob", "consultas"]],
+  })
+
+export const useCreateArticulo = () =>
+  useGobMutation<unknown, Articulo>((b) => GobiernoService.createArticulo(b) as Promise<Articulo>, { keys: [["gob", "normativa"]] })
+
+export const useUpdateArticulo = () =>
+  useGobMutation<{ id: number; name?: string; text?: string; sanction?: string | null }, Articulo>(
+    ({ id, ...b }) => GobiernoService.updateArticulo(id, b) as Promise<Articulo>,
+    { keys: [["gob", "normativa"]] },
+  )
 
 export const useDeleteAnuncio = () => useGobMutation<number, unknown>((id) => GobiernoService.deleteAnuncio(id), { keys: [["gob", "anuncios"]] })
 
